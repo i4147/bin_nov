@@ -13,13 +13,43 @@ Examples:
 from __future__ import annotations
 import datetime as dt
 from pathlib import Path
-from dh import gsz
 import sys
 
-
-# from dh import gsz2
-
 REVERSE: bool = "-r" in sys.argv
+
+
+def gsz(path: str | Path) -> int:
+    import os
+
+    path = Path(path)
+    try:
+        st = path.lstat()
+    except OSError:
+        return 0
+    if stat.S_ISREG(st.st_mode):
+        return st.st_size
+    if not stat.S_ISDIR(st.st_mode) or path.is_symlink():
+        return 0
+    total = 0
+    stack = [path]
+    while stack:
+        current = stack.pop()
+        try:
+            with os.scandir(current) as entries:
+                for entry in entries:
+                    try:
+                        # Never follow symlinks
+                        if entry.is_symlink():
+                            continue
+                        if entry.is_file(follow_symlinks=False):
+                            total += entry.stat(follow_symlinks=False).st_size
+                        elif entry.is_dir(follow_symlinks=False):
+                            stack.append(Path(entry.path))
+                    except OSError:
+                        continue
+        except OSError:
+            continue
+    return total
 
 
 def fsz(sz: float) -> str:
