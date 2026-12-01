@@ -1,20 +1,13 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""Annotate or strip Python type annotations in place using LibCST.
-By default the tool infers best-effort parameter, return, and variable
-annotations for every ``.py`` file it visits, adding any imports the new
-annotations require. Passing ``--strip`` (or ``--remove-annotations``)
-reverses the operation: existing annotations are removed from the input
-files and imports that only served those annotations are cleaned up. Both
-modes validate every rewrite for CST-level semantic equivalence before a
-file is touched.
-"""
-
 from __future__ import annotations
 from dataclasses import dataclass, field
 import re
 from typing import TYPE_CHECKING, cast
 from typing import TypedDict
-from typing import override
+try:
+    from typing import override
+except ImportError:  # Python 3.10–3.11
+    from typing_extensions import override
 
 if TYPE_CHECKING:
     import argparse
@@ -56,7 +49,7 @@ def _create_progress() -> Progress | None:
     )
 
 
-DEFAULT_JOBS: int = 4
+DEFAULT_JOBS: int = 2
 DEFAULT_PASSES: int = 6
 MAX_INFER_DEPTH: int = 6
 MAX_TUPLE_ELEMENTS: int = 4
@@ -1523,7 +1516,7 @@ def merge_generics(a: str, b: str) -> str | None:
                     return None
             return f"{base}[{', '.join(merged)}]"
     if {a, b} <= NUMERIC:
-        return "float" if "float" in (a, b) else "int"
+        return "complex" if "complex" in (a, b) else ("float" if "float" in (a, b) else "int")
     if "Any" in (a, b):
         return b if a == "Any" else a
     return None
@@ -1538,7 +1531,7 @@ def _union_none(ctx: FileCtx, typ: str) -> str:
     ctx.needed.add("Optional")
     if "|" in typ:
         ctx.needed.add("Union")
-        return f"Optional[Union[{typ}]]"
+        return f"Optional[Union[{", ".join(split_top_level(typ))}]]"
     return f"Optional[{typ}]"
 
 
@@ -1548,8 +1541,6 @@ def join_types(ctx: FileCtx, types: list[str]) -> str:
     for t in types:
         if t:
             flat.extend(split_top_level(t))
-    if any(t.startswith("tuple[") for t in flat) and len(flat) > 1:
-        flat = [t for t in flat if not t.startswith("tuple[")] or ["tuple[Any, ...]"]
     seen: list[str] = []
     for t in flat:
         if t not in seen:
@@ -1561,7 +1552,7 @@ def join_types(ctx: FileCtx, types: list[str]) -> str:
     if not rest:
         return "None"
     if set(rest) <= NUMERIC and len(rest) > 1:
-        rest = ["float" if "float" in rest else "int"]
+        rest = ["complex" if "complex" in rest else ("float" if "float" in rest else "int")]
     if len(rest) > TWO_ARGS_COUNT:
         rest = ["Any"]
     elif len(rest) == TWO_ARGS_COUNT:
@@ -2711,7 +2702,7 @@ def _yield_inner(ctx: FileCtx, yields: list[cst.Yield]) -> str:
             if m is not None:
                 inner_types.append(str(m[1]))
         else:
-            inner_types.append(infer_element(ctx, y.value))
+            inner_types.append(infer_expr(ctx, y.value))
     return join_types(ctx, [t for t in inner_types if t])
 
 
@@ -3770,7 +3761,7 @@ def _narrow_import_from(
     for alias in node.names:
         bound = _import_alias_bound(alias)
         if is_future:
-            drop = bound == "annotations"
+            drop = False  # Remaining annotations may still need postponed evaluation.
         else:
             drop = bound in annotation_refs and bound not in code_refs
         if drop:
@@ -3815,8 +3806,7 @@ def strip_source(ctx: FileCtx) -> tuple[str, list[Edit]]:
     """Remove every annotation from ``ctx`` and drop imports they orphaned."""
     remover = _AnnotationRemover(ctx.tree)
     stripped_tree = ctx.tree.visit(remover)
-    cleaned_tree, import_edits = _strip_unused_imports(stripped_tree, annotations_in(ctx.tree))
-    return cleaned_tree.code, remover.edits + import_edits
+    return stripped_tree.code, remover.edits
 
 
 class _AnnotationStripper(cst.CSTTransformer):
@@ -3992,6 +3982,32 @@ def load_for_run(
     return ctx
 
 
+def _live_diff(path: Path, original: str, current: str, label: str) -> None:
+    """Show a current-file preview on stderr; final diffs are emitted separately."""
+    import sys
+    if not _LIVE_DIFF or original == current:
+        return
+    lines = unified_diff(original, current, path, label=label)
+    sys.stderr.write(f"\n[preview: {path} — {label}]\n")
+    for line in colorize_diff(lines, enabled=color_enabled(_COLOR_MODE, sys.stderr)):
+        sys.stderr.write(line if line.endswith("\n") else line + "\n")
+    sys.stderr.flush()
+
+
+_LIVE_DIFF = False
+_COLOR_MODE = "auto"
+_VERBOSE = False
+
+
+def _init_worker(verbose: bool) -> None:
+    """Configure logging explicitly for both fork and spawn workers."""
+    import sys
+    from loguru import logger
+    logger.remove()
+    if verbose:
+        logger.add(sys.stderr, level="DEBUG", format="{time:HH:mm:ss} | {level} | {message}", colorize=False)
+
+
 def run_pass(
     ctx: FileCtx,
     passes: int,
@@ -3999,17 +4015,24 @@ def run_pass(
     style: str = "auto",
     add_future: bool = True,
 ) -> tuple[str, list[Edit], list[str]]:
-    """Iterate annotation passes until convergence or ``passes`` is reached."""
-    text, edits, imports = annotate_source(ctx, add_future=add_future)
-    all_edits, all_imports = list(edits), list(imports)
-    for _ in range(max(0, passes - 1)):
-        following = load_for_run(ctx.path, text, ctx.encoding, style=style)
-        next_text, next_edits, next_imports = annotate_source(following, add_future=add_future)
+    """Iterate passes; preview the cumulative diff as each pass completes."""
+    from loguru import logger
+
+    text = ctx.text
+    all_edits: list[Edit] = []
+    all_imports: list[str] = []
+    for index in range(passes):
+        logger.debug("{}: inference pass {}/{}", ctx.path, index + 1, passes)
+        current = ctx if index == 0 else load_for_run(ctx.path, text, ctx.encoding, style=style)
+        next_text, edits, imports = annotate_source(current, add_future=add_future)
+        logger.debug("{}: pass {} produced {} edits and {} imports", ctx.path, index + 1, len(edits), len(imports))
         if next_text == text:
+            logger.debug("{}: converged", ctx.path)
             break
         text = next_text
-        all_edits = merge_edits(all_edits, next_edits)
-        all_imports.extend(i for i in next_imports if i not in all_imports)
+        all_edits = merge_edits(all_edits, edits)
+        all_imports.extend(i for i in imports if i not in all_imports)
+        _live_diff(ctx.path, ctx.text, text, f"pass {index + 1}, provisional")
     return text, all_edits, all_imports
 
 
@@ -4170,16 +4193,37 @@ def emit_diffs(results: list[FileResult], color: str) -> None:
 
 
 def atomic_write(path: Path, payload: bytes) -> str:
-    """Atomically replace ``path`` with ``payload`` and verify the bytes landed.
-    Returns an error string on any failure, or an empty string on success.
-    """
-    from dh import atomic_write as _atomic_write
+    """Replace a regular file with a same-directory temporary, preserving mode.
 
+    Replacement is atomic, but cannot prevent a concurrent writer racing between
+    the caller's pre-write check and os.replace. Symlinks are refused.
+    """
+    import os
+    import stat
+    import tempfile
+
+    temp_name = None
     try:
-        _atomic_write(path, payload, format="bytes", verify=True)
+        if path.is_symlink():
+            return "refusing to replace a symlink"
+        mode = stat.S_IMODE(path.stat().st_mode)
+        fd, temp_name = tempfile.mkstemp(prefix="." + path.name + ".", suffix=".tmp", dir=path.parent)
+        with os.fdopen(fd, "wb") as stream:
+            stream.write(payload)
+            stream.flush()
+            os.fsync(stream.fileno())
+        os.chmod(temp_name, mode)
+        os.replace(temp_name, path)
+        temp_name = None
+        return ""
     except OSError as e:
         return f"write failed: {e}"
-    return ""
+    finally:
+        if temp_name is not None:
+            try:
+                os.unlink(temp_name)
+            except OSError:
+                pass
 
 
 def finalize_report(
@@ -4197,10 +4241,12 @@ def finalize_report(
 ) -> FileResult:
     """Validate rewritten output and optionally back up and overwrite the file."""
     import shutil
+    from loguru import logger
 
-    if not edits:
+    if not edits or new_text == ctx.text:
         info["status"] = "no-change"
         return info
+    logger.debug("{}: validating transformed source", path)
     status, reason = validate_result(ctx, path, new_text)
     if status != "changed":
         info["status"] = status
@@ -4217,10 +4263,24 @@ def finalize_report(
         info["added"] = added
         info["removed"] = removed
     if write:
-        if backup:
-            backup_path = path.with_name(f"{path.name}.bak")
-            shutil.copy2(path, backup_path)
-            info["backup"] = str(backup_path)
+        try:
+            if path.is_symlink():
+                raise OSError("refusing to replace a symlink")
+            if path.read_bytes() != ctx.text.encode(ctx.encoding):
+                raise OSError("file changed since it was read; refusing to overwrite")
+            if backup:
+                backup_path = path.with_name(f"{path.name}.bak")
+                # Never silently overwrite an existing backup.
+                with backup_path.open("xb") as dst, path.open("rb") as src:
+                    shutil.copyfileobj(src, dst)
+                shutil.copystat(path, backup_path)
+                info["backup"] = str(backup_path)
+                logger.debug("{}: backup saved to {}", path, backup_path)
+        except OSError as e:
+            info["status"] = "write-error"
+            info["error"] = str(e)
+            return info
+        logger.debug("{}: atomically writing file", path)
         write_error = atomic_write(path, new_text.encode(ctx.encoding))
         if write_error:
             info["status"] = "write-error"
@@ -4252,14 +4312,17 @@ def process_file(
         "error": "",
     }
     try:
+        logger.debug("{}: reading and parsing", path)
         ctx = load_ctx(path, style_override=style) if strip else load_for_run(path, style=style)
-    except (cst.ParserSyntaxError, SyntaxError, ValueError, UnicodeDecodeError) as e:
+    except (OSError, cst.ParserSyntaxError, SyntaxError, ValueError, UnicodeDecodeError) as e:
         info["status"] = "parse-error"
         info["error"] = str(e)
         return info
     if strip:
         try:
+            logger.debug("{}: stripping annotations", path)
             new_text, edits = strip_source(ctx)
+            _live_diff(path, ctx.text, new_text, "stripped, provisional")
             imports: list[str] = []
         except (
             cst.ParserSyntaxError,
@@ -4274,11 +4337,11 @@ def process_file(
     else:
         try:
             new_text, edits, imports = infer_file_text(ctx, passes, style=style, add_future=add_future)
-        except (cst.ParserSyntaxError, SyntaxError, ValueError, RecursionError) as e:
+        except (cst.ParserSyntaxError, cst.CSTValidationError, SyntaxError, ValueError, RecursionError) as e:
             info["status"] = "infer-error"
             info["error"] = f"{type(e).__name__}: {e}"
             return info
-    return finalize_report(
+    result = finalize_report(
         info,
         path,
         ctx,
@@ -4290,6 +4353,12 @@ def process_file(
         backup=backup,
         label="stripped" if strip else "annotated",
     )
+    logger.debug("{}: status={} edits={} imports={}", path, result["status"], len(result["edits"]), len(result["imports"]))
+    for edit in result["edits"]:
+        logger.debug("{}: {}", path, edit)
+    for added_import in result["imports"]:
+        logger.debug("{}: added {}", path, added_import)
+    return result
 
 
 def process_path(
@@ -4368,7 +4437,7 @@ def process_files(
                 strip=strip,
             )
         return
-    with ProcessPoolExecutor(max_workers=jobs) as pool:
+    with ProcessPoolExecutor(max_workers=jobs, initializer=_init_worker, initargs=(_VERBOSE,)) as pool:
         futures = [
             pool.submit(
                 process_path,
@@ -4578,7 +4647,7 @@ def build_parser() -> argparse.ArgumentParser:
         action="store_true",
         help="remove existing type annotations from input files instead of "
         "inferring new ones; imports that only served removed annotations "
-        "and a dead 'from __future__ import annotations' are dropped too",
+        "while keeping imports to avoid changing their side effects",
     )
     run = ap.add_argument_group("how results are applied")
     write_modes = run.add_mutually_exclusive_group()
@@ -4625,7 +4694,7 @@ def build_parser() -> argparse.ArgumentParser:
     output.add_argument(
         "--diff",
         action="store_true",
-        help="print a colored unified diff of annotation changes",
+        help="show provisional per-pass diffs on stderr and final diffs at end; uses sequential processing",
     )
     output.add_argument(
         "--color",
@@ -4643,7 +4712,7 @@ def build_parser() -> argparse.ArgumentParser:
         "-v",
         "--verbose",
         action="store_true",
-        help="print per-file edit and import details",
+        help="log processing steps and edits with loguru on stderr",
     )
     output.add_argument(
         "-q",
@@ -4689,6 +4758,11 @@ def build_parser() -> argparse.ArgumentParser:
         "worker startup overhead",
     )
     perf.add_argument(
+        "--no-parallel",
+        action="store_true",
+        help="process files one at a time without worker processes",
+    )
+    perf.add_argument(
         "--fail-fast",
         action="store_true",
         help="stop processing on the first file error",
@@ -4717,6 +4791,15 @@ def main(argv: list[str] | None = None) -> int:
 
     ap = build_parser()
     args = ap.parse_args(argv)
+    from loguru import logger
+    logger.remove()
+    if args.verbose:
+        logger.add(sys.stderr, level="DEBUG", format="{time:HH:mm:ss} | {level} | {message}", colorize=False)
+    global _LIVE_DIFF, _COLOR_MODE, _VERBOSE
+    _LIVE_DIFF, _COLOR_MODE, _VERBOSE = args.diff, args.color, args.verbose
+    if args.jobs < 0 or args.passes < 1 or args.limit < 0:
+        ap.error("--jobs and --limit must be nonnegative; --passes must be positive")
+    logger.debug("starting: mode={}, paths={}, passes={}", "strip" if args.strip else "annotate", args.files or ["."], args.passes)
     write = not args.dry_run and not args.check
     backup = bool(args.backup and write)
     add_future = not args.no_future
@@ -4726,7 +4809,10 @@ def main(argv: list[str] | None = None) -> int:
         args.exclude,
         use_default_excludes=not args.no_default_excludes,
     )
-    jobs = 1 if args.fail_fast else resolve_workers(args.jobs, len(files))
+    logger.debug("discovered {} files", len(files))
+    # A live current-file preview and fail-fast both require strictly serial work.
+    jobs = 1 if args.fail_fast or args.no_parallel or args.diff else resolve_workers(args.jobs, len(files))
+    logger.debug("workers={}, write={}, backup={}", jobs, write, backup)
     passes = max(1, args.passes)
     want_diff = bool(args.diff)
     results: list[FileResult]
@@ -4764,14 +4850,22 @@ def main(argv: list[str] | None = None) -> int:
                 break
     results.sort(key=lambda r: r["file"])
     if want_diff:
-        emit_diffs(results, args.color)
-    if args.verbose and not args.quiet and args.json != "-":
-        _emit_verbose(results)
+        if args.json == "-":
+            # Keep stdout valid JSON; previews and final human diff go to stderr.
+            old_stdout = sys.stdout
+            try:
+                sys.stdout = sys.stderr
+                emit_diffs(results, args.color)
+            finally:
+                sys.stdout = old_stdout
+        else:
+            emit_diffs(results, args.color)
     if args.json == "-":
         sys.stdout.write(json.dumps(results, indent=1) + "\n")
     elif args.json:
         Path(args.json).write_text(json.dumps(results, indent=1), encoding="utf-8")
     changed, edits, failed = summarize(results)
+    logger.debug("finished: processed={} changed={} edits={} failed={}", len(results), changed, edits, failed)
     if not args.quiet and args.json != "-":
         added = sum(r.get("added", 0) for r in results)
         removed = sum(r.get("removed", 0) for r in results)
