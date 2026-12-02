@@ -30,9 +30,9 @@ import sys
 import sysconfig
 
 
-BINARY_SUFFIXES = (".so", ".pyd", ".dylib", ".dll", ".a", ".lib")
-AUX_SUFFIXES = (".dist-info", ".egg-info", ".egg-link", ".pth")
-PYCACHE = "__pycache__"
+BINARY_SUFFIXES: tuple[str, ...] = (".so", ".pyd", ".dylib", ".dll", ".a", ".lib")
+AUX_SUFFIXES: tuple[str, str, str, str] = (".dist-info", ".egg-info", ".egg-link", ".pth")
+PYCACHE: str = "__pycache__"
 
 
 # ---------------------------------------------------------------------------
