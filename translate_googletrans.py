@@ -245,7 +245,7 @@ def main() -> int | None:
 
     from dh import (
         MAX_WORKERS,
-        contains_asian,  # ty: ignore[missing-module-member]  # upstream-only export
+        contains_asian,  # upstream-only export
     )
 
     global interrupted

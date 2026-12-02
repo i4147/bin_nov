@@ -40,13 +40,11 @@ _FULL_SKIP_SUFFIXES: tuple[str, ...] = (
     ".rar",
 )
 _NAMED_METHODS: tuple[str, str, str] = ("LZMA2", "LZMA", "PPMd")
-_FULL_SETTINGS: dict[str, Any] = {
-    "filters": [{"id": py7zr.FILTER_LZMA2, "preset": 9}],
-    "dictionary_size": 268435456,
-    "solid": True,
-    "header_compression": True,
-    "block_size": 4194304,
-}
+_FULL_DICTIONARY_SIZE: int = 268435456
+_FULL_BLOCK_SIZE: int = 4194304
+_FULL_FILTERS: list[dict[str, int]] = [
+    {"id": py7zr.FILTER_LZMA2, "preset": 9, "dict_size": _FULL_DICTIONARY_SIZE},
+]
 
 
 def _log_info(msg: str, *args: Any) -> None:
@@ -363,10 +361,8 @@ def _full_compress_inmem(src: Path, dst: Path) -> bool:
             with py7zr.SevenZipFile(
                 tmp,
                 mode="w",
-                filters=_FULL_SETTINGS["filters"],
-                dictionary_size=_FULL_SETTINGS["dictionary_size"],
-                solid=_FULL_SETTINGS["solid"],
-                header_compression=_FULL_SETTINGS["header_compression"],
+                filters=_FULL_FILTERS,
+                blocksize=_FULL_BLOCK_SIZE,
             ) as archive:
                 archive.write(src, arcname=src.name)
             atomic_write(dst, tmp.read_bytes())
@@ -431,10 +427,8 @@ def _full_compress_chunked(
         with py7zr.SevenZipFile(
             dst,
             mode="w",
-            filters=_FULL_SETTINGS["filters"],
-            dictionary_size=_FULL_SETTINGS["dictionary_size"],
-            solid=_FULL_SETTINGS["solid"],
-            header_compression=_FULL_SETTINGS["header_compression"],
+            filters=_FULL_FILTERS,
+            blocksize=_FULL_BLOCK_SIZE,
         ) as archive:
             for chunk_path in chunk_paths:
                 if chunk_path is not None:
@@ -459,11 +453,8 @@ def _full_compress_dir(dir_path: Path, archive_path: Path) -> bool:
         with py7zr.SevenZipFile(
             archive_path,
             mode="w",
-            filters=_FULL_SETTINGS["filters"],
-            dictionary_size=_FULL_SETTINGS["dictionary_size"],
-            solid=_FULL_SETTINGS["solid"],
-            header_compression=_FULL_SETTINGS["header_compression"],
-            recursive=True,
+            filters=_FULL_FILTERS,
+            blocksize=_FULL_BLOCK_SIZE,
         ) as archive:
             archive.writeall(dir_path, arcname=dir_path.name)
         if not archive_path.exists():
@@ -555,7 +546,7 @@ def _full_compress(base: Path, args: argparse.Namespace) -> None:
     print("\n🔧 7-Zip Compression Settings:")
     print("   Format: 7z")
     print(f"   Filter: LZMA2 (preset {args.preset} - maximum)")
-    print(f"   Dictionary size: {_FULL_SETTINGS['dictionary_size'] // (1024 * 1024)} MB")
+    print(f"   Dictionary size: {_FULL_DICTIONARY_SIZE // (1024 * 1024)} MB")
     print("   Solid compression: Yes")
     print("   Header compression: Yes")
     print("   Block size: 4 MB")

@@ -19,7 +19,7 @@ if TYPE_CHECKING:
 from pathlib import Path
 
 
-def create_english_style_art(word: Iterable[Any]):
+def create_english_style_art(word: str):
     letter_art = {
         "A": [
             " ███ ",
@@ -670,7 +670,7 @@ def create_english_style_art(word: Iterable[Any]):
     return art_lines
 
 
-def create_arabic_style_art(word: Iterable[Any]):
+def create_arabic_style_art(word: str):
     letter_art = {
         "ا": [
             "  █  ",

@@ -145,13 +145,13 @@ def _compress_with_algo(algo: str, level: int, subdir: Path, tar_path: Path) -> 
         return
     if algo == "lzma":
         with lzma.open(tar_path, "wb", preset=level) as compressed_out:
-            with tarfile.open(fileobj=compressed_out, mode="w|") as tar:  # ty: ignore[no-matching-overload]
+            with tarfile.open(fileobj=compressed_out, mode="w|") as tar:
                 tar.add(str(subdir), arcname=subdir.name, recursive=True)
         return
     if algo == "zstd":
         cctx = zstd.ZstdCompressor(level=level, threads=4)
         with open(tar_path, "wb") as f_out, cctx.stream_writer(f_out) as compressor:
-            with tarfile.open(fileobj=compressor, mode="w|") as tar:  # ty: ignore[no-matching-overload]
+            with tarfile.open(fileobj=compressor, mode="w|") as tar:
                 tar.add(str(subdir), arcname=subdir.name, recursive=True)
         return
     msg = f"Unknown compression algorithm: {algo}"

@@ -248,10 +248,10 @@ def clean_response(raw: str) -> tuple[str, str]:
 
 
 def to_docstring(text: str) -> str:
-    quote = '""'[:1]
+    quote = '"'
     escaped = text.replace("\\", "\\\\")
-    escaped = escaped.replace('"""', '"""'.replace(quote, "\\" + quote))
-    if quote and escaped.endswith(quote):
+    escaped = escaped.replace('"""', '\\"\\"\\"')
+    if escaped.endswith(quote):
         escaped = escaped[:-1] + "\\" + quote
     return '"""' + escaped + '"""' + "\n\n"
 

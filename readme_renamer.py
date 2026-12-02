@@ -35,9 +35,13 @@ def rename_readme(source: Path) -> tuple[Path, Path, str]:
 
 
 def main() -> None:
-    from concurrent.futures import InterpreterPoolExecutor
+    import sys
 
     from loguru import logger
+
+    if sys.version_info < (3, 14):
+        sys.exit("Error: This script requires Python 3.14 or newer (InterpreterPoolExecutor).")
+    from concurrent.futures import InterpreterPoolExecutor
 
     files: list[Path] = [
         path for path in Path().rglob("*") if path.is_file() and path.name in {"README.md", "README.rst"}

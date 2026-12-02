@@ -69,7 +69,11 @@ def main() -> None:
         if name:
             packages.append(name)
     seen = set()
-    cleaned = [p for p in packages if not (p in seen or seen.add(p))]
+    cleaned = []
+    for package in packages:
+        if package not in seen:
+            seen.add(package)
+            cleaned.append(package)
     atomic_write(path, "\n".join(cleaned) + "\n", encoding="utf-8")
 
 

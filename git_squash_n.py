@@ -158,7 +158,7 @@ class SubprocessBackend(Backend):
         return out_patch_path
 
     def write_commits_metadata(self, base_rev: str, head_rev: str, out_meta_path: Path) -> Path:
-        from datetime import datetime
+        from datetime import datetime, timezone
         import json
 
         git_log_fmt = "---%n%H|%an|%ae|%ad|%s"
@@ -198,7 +198,7 @@ class SubprocessBackend(Backend):
         meta = {
             "base": base_rev,
             "head": head_rev,
-            "generated_at": datetime.utcnow().isoformat() + "Z",
+            "generated_at": datetime.now(timezone.utc).isoformat().replace("+00:00", "Z"),
             "commit_count": len(commits),
             "commits": commits,
         }

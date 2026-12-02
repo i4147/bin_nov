@@ -15,11 +15,11 @@ from contextlib import contextmanager
 import gzip
 import io
 import lzma
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Literal
 
 
 if TYPE_CHECKING:
-    from typing import Any, BinaryIO, Iterator
+    from typing import Any, BinaryIO, Generator
 from pathlib import Path
 import tarfile
 import zipfile
@@ -54,7 +54,8 @@ SUFFIX_TYPES: tuple[tuple[str, str], ...] = (
     (".7z", "7z"),
 )
 SUPPORTED_EXT: set[str] = {suffix for suffix, _ in SUFFIX_TYPES}
-TARFILE_MODES: dict[str, str] = {
+TarReadMode = Literal["r:", "r:gz", "r:xz", "r:bz2"]
+TARFILE_MODES: dict[str, TarReadMode] = {
     "tar": "r:",
     "gz": "r:gz",
     "xz": "r:xz",
@@ -142,7 +143,7 @@ def zstd_reader(source: BinaryIO) -> BinaryIO:
 
 
 @contextmanager
-def decompression_stream(path: Path, compression_type: str) -> Iterator[Any]:
+def decompression_stream(path: Path, compression_type: str) -> Generator[Any, None, None]:
     backend: str | None = STREAM_BACKENDS.get(compression_type)
     if backend is None:
         msg = f"Unsupported stream compression: {compression_type}"
@@ -166,10 +167,10 @@ def decompression_stream(path: Path, compression_type: str) -> Iterator[Any]:
 
 
 @contextmanager
-def open_tar(path: Path, compression_type: str) -> Iterator[tarfile.TarFile]:
+def open_tar(path: Path, compression_type: str) -> Generator[tarfile.TarFile, None, None]:
     mode: str | None = TARFILE_MODES.get(compression_type)
     if mode is not None:
-        with tarfile.open(path, mode) as tar:  # ty: ignore[no-matching-overload]
+        with tarfile.open(path, mode) as tar:
             yield tar
         return
     with (

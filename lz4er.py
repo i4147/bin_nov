@@ -51,7 +51,8 @@ DEFAULT_MIN_SIZE: int = 1024
 DEFAULT_CHUNK_SIZE: int = 32768
 DEFAULT_CHUNK_THRESHOLD: int = 524288
 DEFAULT_LEVEL: int = 3
-BLOCK_SIZE_MAX = lz4.frame.BLOCKSIZE_MAX
+# lz4 removed the old `BLOCKSIZE_MAX` alias; the 4 MB variant is the maximum.
+BLOCK_SIZE_MAX: int = lz4.frame.BLOCKSIZE_MAX4MB
 
 
 def _compress_bytes(data: bytes, level: int, block_size: int, checksum: bool) -> bytes:

@@ -9,7 +9,7 @@ from pathlib import Path
 import shutil
 import sys
 import tarfile
-from typing import BinaryIO, Iterator
+from typing import BinaryIO, Generator, Literal, cast
 import zipfile
 
 import lz4.block
@@ -44,7 +44,8 @@ SUFFIX_TYPES: tuple[tuple[str, str], ...] = (
     (".7z", "7z"),
 )
 SUPPORTED_EXTENSIONS: set[str] = {suffix for suffix, _ in SUFFIX_TYPES}
-TARFILE_MODES: dict[str, str] = {"tar": "r:", "gz": "r:gz", "xz": "r:xz", "bz2": "r:bz2"}
+TarReadMode = Literal["r:", "r:gz", "r:xz", "r:bz2"]
+TARFILE_MODES: dict[str, TarReadMode] = {"tar": "r:", "gz": "r:gz", "xz": "r:xz", "bz2": "r:bz2"}
 STREAM_BACKENDS: dict[str, str] = {
     "tar.zst": "zstd",
     "zst": "zstd",
@@ -127,7 +128,7 @@ def zstd_reader(source: BinaryIO) -> BinaryIO:
 
 
 @contextmanager
-def decompression_stream(path: Path, compression_type: str) -> Iterator[BinaryIO]:
+def decompression_stream(path: Path, compression_type: str) -> Generator[BinaryIO, None, None]:
     backend: str | None = STREAM_BACKENDS.get(compression_type)
     if backend is None:
         msg = f"Unsupported stream compression: {compression_type}"
@@ -141,7 +142,7 @@ def decompression_stream(path: Path, compression_type: str) -> Iterator[BinaryIO
         if backend == "zstd":
             reader: BinaryIO = zstd_reader(source)
         else:
-            reader = BrotliStreamReader(source)
+            reader = cast(BinaryIO, BrotliStreamReader(source))
         try:
             yield reader
         finally:
@@ -151,7 +152,7 @@ def decompression_stream(path: Path, compression_type: str) -> Iterator[BinaryIO
 
 
 @contextmanager
-def open_tar(path: Path, compression_type: str) -> Iterator[tarfile.TarFile]:
+def open_tar(path: Path, compression_type: str) -> Generator[tarfile.TarFile, None, None]:
     mode: str | None = TARFILE_MODES.get(compression_type)
     if mode is not None:
         with tarfile.open(path, mode) as tar:
@@ -244,7 +245,7 @@ def extract_archive(archive_path: Path) -> bool:
         else:
             with open_tar(archive_path, compression_type) as tar:
                 tar.extractall(path=extract_dir, filter="data")
-                names = [member.name for member in tar.members if member.isfile()]
+                names = [member.name for member in tar.getmembers() if member.isfile()]
         archive_path.unlink(missing_ok=True)
         print(f"Successfully extracted and removed: {archive_path.name}")
     except ARCHIVE_ERRORS as e:

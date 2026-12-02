@@ -32,10 +32,12 @@ import sys
 def installer(batch: Iterable[Any]) -> None:
     from pip._internal.cli.main import main as pip_main
 
-    if not batch:
+    # `batch` is often a generator/iterator, so materialise it once.
+    items = list(batch)
+    if not items:
         return
-    print(f"[+] Reinstalling batch: {batch}")
-    args = ["install", "--no-deps", "--force-reinstall"] + list(batch)
+    print(f"[+] Reinstalling batch: {items}")
+    args = ["install", "--no-deps", "--force-reinstall"] + items
     pip_main(args)
 
 

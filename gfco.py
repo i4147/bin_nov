@@ -34,9 +34,9 @@ try:
 except ImportError:
     print("Error: 'fonttools' library is not installed. Install it using: pip install fonttools[woff] brotli")
     sys.exit(1)
-try:
+if sys.version_info >= (3, 14):
     from concurrent.futures import InterpreterPoolExecutor
-except ImportError:
+else:  # fallback for older interpreters
     InterpreterPoolExecutor: Any = None
 SUPPORTED_EXT: set[str] = {".ttf", ".otf", ".woff", ".woff2", ".eot"}
 

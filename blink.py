@@ -16,9 +16,10 @@ from typing import TYPE_CHECKING
 
 
 def blink(directory: Path) -> None:
+    import os
     import sys
 
-    for root, _, files in directory.walk():
+    for root, _, files in os.walk(directory):
         for f in files:
             fullpath = Path(root) / f
             if ".git" in fullpath.parts:

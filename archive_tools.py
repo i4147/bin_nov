@@ -52,6 +52,8 @@ if TYPE_CHECKING:
     import argparse
     import tarfile
     from typing import Iterable, Iterator, Optional, Sequence
+
+    from collections.abc import Generator
 import contextlib
 from dataclasses import dataclass
 import multiprocessing as mp
@@ -197,7 +199,7 @@ def detect_extension(path: Path) -> Optional[str]:
 
 
 @contextlib.contextmanager
-def _open_decompressor(path: Path, kind: str) -> Iterator:
+def _open_decompressor(path: Path, kind: str) -> Generator[Any, None, None]:
     import bz2
     import gzip
     import lzma

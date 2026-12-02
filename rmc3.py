@@ -18,7 +18,7 @@ if TYPE_CHECKING:
     import argparse
     import ast
     from collections.abc import Iterable, Iterator, Sequence
-    from typing import TypeAlias
+    from typing import Any, TypeAlias
 
 
 if TYPE_CHECKING:
@@ -321,7 +321,7 @@ def _libcst_docstring_content(node: object) -> str | None:
 def libcst_remover() -> type[cst.CSTTransformer]:
     import libcst as cst
 
-    def is_docstring(node: cst.BaseSmallStatement) -> bool:
+    def is_docstring(node: cst.BaseSmallStatement | cst.BaseStatement) -> bool:
         if not isinstance(node, cst.Expr):
             return False
         value = node.value
@@ -331,13 +331,14 @@ def libcst_remover() -> type[cst.CSTTransformer]:
 
     class Remover(cst.CSTTransformer):
         def __init__(self, drop_module: bool, drop_other: bool, preserve_commented_code: bool) -> None:
+            # MetadataDependent exposes no constructor state to set up.
             super().__init__()
             self.drop_module = drop_module
             self.drop_other = drop_other
             self.preserve_commented_code = preserve_commented_code
             self.removed = 0
 
-        def _is_commented_docstring(self, node: cst.BaseSmallStatement) -> bool:
+        def _is_commented_docstring(self, node: cst.BaseSmallStatement | cst.BaseStatement) -> bool:
             if not self.preserve_commented_code:
                 return False
             content = _libcst_docstring_content(node)
@@ -390,7 +391,10 @@ def libcst_remover() -> type[cst.CSTTransformer]:
 def strip_libcst(text: str, opts: Options) -> Stripped:
     import libcst as cst
 
-    remover = libcst_remover()(
+    # `libcst_remover()` is typed as the base transformer it subclasses, so
+    # the subclass constructor/attributes are only visible via Any here.
+    remover_cls: Any = libcst_remover()
+    remover = remover_cls(
         opts.drop_module_docstring,
         opts.drop_docstrings,
         not opts.strip_all,

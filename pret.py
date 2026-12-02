@@ -27,9 +27,8 @@ def process_file(path: str | Path) -> tuple[bool, Path]:
         ["prettier", "-w", str(path).replace("/storage/emulated/0", "/sdcard")],
         show_output=True,
     )
-    if not ret:
-        return (True, path)
-    return (False, path)
+    # runcmd() returns a RunResult, which is always truthy; success is code 0.
+    return (ret.code == 0, path)
 
 
 def main() -> None:

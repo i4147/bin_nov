@@ -2,12 +2,13 @@
 from __future__ import annotations
 from dataclasses import dataclass, field
 import re
+import sys
 from typing import TYPE_CHECKING, TypedDict, cast
 
 
-try:
+if sys.version_info >= (3, 12):
     from typing import override
-except ImportError:  # Python 3.10–3.11
+else:  # Python 3.10–3.11
     from typing_extensions import override
 
 if TYPE_CHECKING:

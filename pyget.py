@@ -27,6 +27,7 @@ from typing import TYPE_CHECKING
 if TYPE_CHECKING:
     import argparse
     from contextlib import AbstractContextManager
+    from collections.abc import Generator
     from typing import Any, Iterator, Self
 from contextlib import contextmanager
 from dataclasses import dataclass
@@ -284,7 +285,9 @@ class PurePythonBackend(Backend):
     name = "python"
 
     @contextmanager
-    def open(self, url: str, offset: int, timeout: float) -> Iterator[tuple[StreamInfo, Iterator[bytes]]]:
+    def open(
+        self, url: str, offset: int, timeout: float
+    ) -> Generator[tuple[StreamInfo, Iterator[bytes]], None, None]:
         from contextlib import suppress
         import urllib.error
         import urllib.parse
@@ -330,7 +333,9 @@ class RequestsBackend(Backend):
         self._requests = requests
 
     @contextmanager
-    def open(self, url: str, offset: int, timeout: float) -> Iterator[tuple[StreamInfo, Iterator[bytes]]]:
+    def open(
+        self, url: str, offset: int, timeout: float
+    ) -> Generator[tuple[StreamInfo, Iterator[bytes]], None, None]:
         headers = {"User-Agent": USER_AGENT, "Accept-Encoding": "identity"}
         if offset:
             headers["Range"] = f"bytes={offset}-"
@@ -373,7 +378,9 @@ class PycurlBackend(Backend):
         self._pc = pycurl
 
     @contextmanager
-    def open(self, url: str, offset: int, timeout: float) -> Iterator[tuple[StreamInfo, Iterator[bytes]]]:
+    def open(
+        self, url: str, offset: int, timeout: float
+    ) -> Generator[tuple[StreamInfo, Iterator[bytes]], None, None]:
         import queue
 
         pc = self._pc

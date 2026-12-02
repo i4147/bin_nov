@@ -255,6 +255,7 @@ class APKFontExtractor:
 
     def process(self, input_paths: list[Path] | None = None) -> int:
         import multiprocessing
+        import multiprocessing.pool
 
         from dh import MAX_WORKERS
         from loguru import logger

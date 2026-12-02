@@ -546,7 +546,7 @@ def _mdb_convert(
     tables: list[str] | None = None,
 ) -> tuple[str, bool, str]:
     import contextlib
-    from datetime import datetime
+    from datetime import datetime, timezone
     import json
     import traceback
 
@@ -573,7 +573,8 @@ def _mdb_convert(
             with out.open("w", encoding="utf-8") as fh:
                 fh.write("{\n")
                 fh.write(f'  "_source": {json.dumps(str(src_path))},\n')
-                fh.write(f'  "_converted_at": {json.dumps(datetime.utcnow().isoformat() + "Z")},\n')
+                converted_at = datetime.now(timezone.utc).isoformat().replace("+00:00", "Z")
+                fh.write(f'  "_converted_at": {json.dumps(converted_at)},\n')
                 fh.write('  "tables": {\n')
                 for idx, tbl in enumerate(names):
                     try:

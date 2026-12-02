@@ -107,9 +107,10 @@ class AnnotationStripper(cst.CSTTransformer):
             return updated_node
         return updated_node.with_changes(body=[cst.SimpleStatementLine(body=[cst.Pass()])])
 
-    def leave_Comment(self, original_node: cst.Comment, updated_node: cst.Comment) -> cst.Comment | cst.RemovalSentinel:
+    # libcst allows a RemovalSentinel from any leave_*; the stub declares Comment only.
+    def leave_Comment(self, original_node: cst.Comment, updated_node: cst.Comment) -> cst.Comment:
         if TYPE_COMMENT_RE.match(updated_node.value):
-            return cst.RemoveFromParent()
+            return cst.RemoveFromParent()  # ty: ignore[invalid-explicit-return]
         return updated_node
 
     def leave_TrailingWhitespace(

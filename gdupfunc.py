@@ -228,7 +228,6 @@ def generate_html_report(categorized_duplicates: dict[str, list[dict[str, Any]]]
 
 def main() -> None:
     import argparse
-    from concurrent.futures import InterpreterPoolExecutor
     import json
     import sys
 
@@ -236,6 +235,7 @@ def main() -> None:
 
     if sys.version_info < (3, 14):
         sys.exit("Error: This script requires Python 3.14 or newer to use InterpreterPoolExecutor.")
+    from concurrent.futures import InterpreterPoolExecutor
     parser = argparse.ArgumentParser(description="Python 3.14 Duplicate Detector via Subinterpreters")
     parser.add_argument("--dir", type=str, default=".", help="Root directory to scan recursively")
     parser.add_argument(

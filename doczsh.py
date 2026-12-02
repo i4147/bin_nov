@@ -7,6 +7,7 @@ Add short end-of-line explanations to zsh scripts for beginners.
 from __future__ import annotations
 from pathlib import Path
 import re
+import sys
 from typing import TYPE_CHECKING
 
 
@@ -14,9 +15,9 @@ if TYPE_CHECKING:
     from collections.abc import Iterator
 
 
-try:
+if sys.version_info >= (3, 14):
     from concurrent.futures import InterpreterPoolExecutor as Pool  # Python 3.14+
-except ImportError:  # fallback for older interpreters
+else:  # fallback for older interpreters
     from concurrent.futures import ProcessPoolExecutor as Pool
 
 # (pattern, note). Order matters: specific rules must come before generic ones.

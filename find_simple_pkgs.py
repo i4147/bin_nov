@@ -164,7 +164,7 @@ def collect_candidates(site_dirs: list[pathlib.Path]) -> list[Candidate]:
         version = dist.version or "?"
 
         try:
-            root = pathlib.Path(dist.locate_file("")).resolve()
+            root = pathlib.Path(str(dist.locate_file(""))).resolve()
         except Exception:
             root = pathlib.Path.cwd()
 

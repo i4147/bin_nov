@@ -143,7 +143,7 @@ def strip_comments_libcst(source: str, options: argparse.Namespace) -> str:
         def __init__(self, options: argparse.Namespace) -> None:
             self.options = options
 
-        def leave_Comment(  # ty: ignore[incompatible-method-override]
+        def leave_Comment(
             self, original_node: cst.Comment, updated_node: cst.Comment
         ) -> cst.Comment:
             comment_text = original_node.value

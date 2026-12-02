@@ -1,0 +1,16 @@
+# ty configuration for this collection of standalone utility scripts.
+#
+# Every script targets Python 3.12+ (they call `Path.walk`, `Path.is_junction`,
+# etc. and ship with `#!/data/data/com.termux/files/usr/bin/env python`).
+[environment]
+python-version = "3.12"
+
+# The private `dh` helper module used across these scripts is published on PyPI
+# as `dh-slim`, so install it alongside `loguru` for a complete run:
+#     pip install dh-slim loguru
+# Everything else imported inside functions is an optional, per-script
+# dependency that is not installed in a default environment. Unresolvable
+# imports are therefore environmental rather than code defects, so the
+# import-not-found rule is disabled.
+[rules]
+import-not-found = "ignore"

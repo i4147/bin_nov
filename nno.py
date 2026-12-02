@@ -35,7 +35,7 @@ import threading
 import time
 import traceback
 import types
-from typing import Any, Callable, Iterable, NoReturn, Sequence
+from typing import Any, Callable, Iterable, NoReturn, Sequence, cast
 import warnings
 
 
@@ -261,7 +261,7 @@ class State:
         base = os.environ.get("XDG_STATE_HOME") or os.path.join(os.path.expanduser("~"), ".local", "state")
         self.dir = os.path.join(base, "nano-py")
         self.file = os.path.join(self.dir, "state.json")
-        self.data = {"pos": {}, "search": [], "replace": []}
+        self.data: dict[str, Any] = {"pos": {}, "search": [], "replace": []}
         try:
             with open(self.file, encoding="utf-8") as f:
                 d = json.load(f)
@@ -272,7 +272,7 @@ class State:
             pass
 
     def remember(self, key: str, value: Any) -> None:
-        lst = self.data[key]
+        lst: list[Any] = self.data[key]
         if value in lst:
             lst.remove(value)
         lst.append(value)
@@ -309,7 +309,7 @@ DECO = re.compile(r"\s*@[\w.]*")
 # attr ids: 0 plain, 1 keyword, 2 builtin, 3 string, 4 comment, 5 number, 6 def/class name, 7 decorator
 
 
-def find_end(s: str, i: Any, q: Sequence[Any]):
+def find_end(s: str, i: int, q: str):
     n = len(s)
     ql = len(q)
     while i < n:
@@ -323,7 +323,7 @@ def find_end(s: str, i: Any, q: Sequence[Any]):
     return -1
 
 
-def lex_line(line: str, state: Any) -> tuple[None,]:
+def lex_line(line: str, state: Any) -> tuple[list[int], Any]:
     n = len(line)
     at = [0] * n
     i = 0
@@ -421,7 +421,7 @@ class OutBuf:
     """Captured program output.  lines: [text, kind]  kind 0 stdout, 1 stderr, 2 note."""
 
     def __init__(self) -> None:
-        self.lines = [["", 0]]
+        self.lines: list[list[Any]] = [["", 0]]
         self.lock = threading.Lock()
         self.version = 0
 
@@ -453,7 +453,7 @@ class OutStream:
     encoding = "utf-8"
     errors = "replace"
 
-    def __init__(self, buf: bytes, kind: Any) -> None:
+    def __init__(self, buf: OutBuf, kind: int) -> None:
         self.buf, self.kind = buf, kind
 
     def write(self, s: str) -> int:
@@ -534,8 +534,8 @@ class DebugEngine:
         self.bps, self.temp = set(), set()
         self.mode, self.step_frame, self.stop_req = "step", None, False
         self.thread = None
-        self.code = None
-        self.saved = None
+        self.code: types.CodeType | None = None
+        self.saved: dict[str, Any] | None = None
         self.R = reprlib.Repr()
         self.R.maxstring = self.R.maxother = 60
         self.R.maxlist = self.R.maxtuple = self.R.maxset = self.R.maxdeque = self.R.maxarray = 8
@@ -551,10 +551,10 @@ class DebugEngine:
     def compile(self) -> None:
         with warnings.catch_warnings():
             warnings.simplefilter("ignore")
-            self.code = compile(self.source, self.fname, "exec", dont_inherit=True)
+            self.code: types.CodeType = compile(self.source, self.fname, "exec", dont_inherit=True)
 
     def install(self) -> None:
-        self.saved = dict(
+        self.saved: dict[str, Any] | None = dict(
             out=sys.stdout,
             err=sys.stderr,
             inp=sys.stdin,
@@ -566,7 +566,9 @@ class DebugEngine:
         sys.stdout = OutStream(self.out, 0)
         sys.stderr = OutStream(self.out, 1)
         sys.stdin = InStream(self)
-        builtins.input = self._input
+        # typeshed models `input` as a builtin function that Python-level
+        # callables can never structurally satisfy.
+        builtins.input = cast(Any, self._input)
         sys.argv = [self.fname] + self.args
         sys.path.insert(0, self.pdir or os.getcwd())
         self.mod = types.ModuleType("__main__")
@@ -607,7 +609,9 @@ class DebugEngine:
             t.join(1.0)
             if t.is_alive():
                 with contextlib.suppress(Exception):
-                    ctypes.pythonapi.PyThreadState_SetAsyncExc(ctypes.c_ulong(t.ident), ctypes.py_object(DebugStop))
+                    ident = t.ident
+                    if ident is not None:
+                        ctypes.pythonapi.PyThreadState_SetAsyncExc(ctypes.c_ulong(ident), ctypes.py_object(DebugStop))
                 t.join(0.5)
         return not (t and t.is_alive())
 
@@ -632,7 +636,7 @@ class DebugEngine:
             raise DebugStop
         return s
 
-    def _input(self, prompt: str = ""):
+    def _input(self, prompt: object = "", /) -> str:
         if prompt:
             self.out.write(str(prompt))
         s = self.ask_input()
@@ -642,6 +646,7 @@ class DebugEngine:
         return s
 
     def _exec(self) -> None:
+        assert self.code is not None
         exec(self.code, self.mod.__dict__)
 
     def _run(self) -> None:
@@ -733,7 +738,7 @@ class DebugEngine:
             out.append((k, type(v).__name__, s, long, hidden))
         return out
 
-    def snapshot(self, frame: Any, lineno: int):
+    def snapshot(self, frame: Any, lineno: int | None):
         if frame is None:  # final state: module globals only
             return dict(line=None, func="<module>", stack=[], locals=None, globals=self._vars(self.mod.__dict__), fid=0)
         stack, f = [], frame
@@ -964,7 +969,9 @@ class Editor:
             self.hl_states.append(r[1])
         return self.hl_rows[idx]
 
-    def line_cells(self, idx: int, sel: Any = None, match: Sequence[Any] | None = None, maxcol: None | None = None):
+    def line_cells(
+        self, idx: int, sel: Any = None, match: Sequence[Any] | None = None, maxcol: int | None = None
+    ) -> tuple[list[str], list[Any]]:
         line, ts = self.lines[idx], self.ts
         hl = self.row_attrs(idx) if self.hl_on else None
         A = self.hl_attr
@@ -1003,22 +1010,22 @@ class Editor:
         return chars, attrs
 
     # ---- drawing
-    def kl(self, func: Callable[..., Any]):
+    def kl(self, func: Callable[..., Any]) -> str | None:
         keys = [k for k, f in self.cfg.binds.items() if f == func]
         if not keys:
             return None
         rank = lambda k: (0 if k.startswith("^") else 1 if k.startswith("M-") else 2, len(k), k)
         return min(keys, key=rank)
 
-    def default_hints(self, W: int):
-        items = []
+    def default_hints(self, W: int) -> list[tuple[str, str]]:
+        items: list[tuple[str, str]] = []
         for f in HINT_ORDER:
-            k = self.kl(f)
+            k = self.kl(getattr(self, "f_" + f))
             if k:
                 items.append((k, FUNCS[f]))
         return items[: 2 * max(1, W // 12)]
 
-    def draw_hints(self, items: list[Any], row0: Any, rows: Iterable[Any], W: Any) -> None:
+    def draw_hints(self, items: list[tuple[str, str]], row0: int, rows: int, W: int) -> None:
         if rows == 1:
             x = 0
             for k, l in items:
@@ -1036,7 +1043,11 @@ class Editor:
             self.put(row0 + r, x, k[: cwid - 1], curses.A_REVERSE)
             self.put(row0 + r, x + len(k) + 1, l[: max(0, cwid - len(k) - 2)])
 
-    def draw(self, prompt: str | None = None, hint: None | None = None) -> None:
+    def draw(
+        self,
+        prompt: tuple[str, str, int] | None = None,
+        hint: list[tuple[str, str]] | None = None,
+    ) -> None:
         scr = self.scr
         H, W = scr.getmaxyx()
         self.H, self.W = H, W
@@ -1073,7 +1084,7 @@ class Editor:
                 scr.move(min(cur[0], H - 1), min(cur[1], W - 1))
         scr.refresh()
 
-    def draw_text(self, st: int):
+    def draw_text(self, st: int) -> tuple[int, int]:
         W, n, cfg = self.W, len(self.lines), self.cfg
         th = max(1, st - 1)
         self.th = th
@@ -1113,9 +1124,9 @@ class Editor:
     def prompt(
         self,
         label: str,
-        default: Iterable[Any] = "",
-        hist: Sequence[Any] | None = None,
-        toggles: Iterable[Any] | None = None,
+        default: str = "",
+        hist: Sequence[str] | None = None,
+        toggles: Sequence[tuple[str, str]] | None = None,
         tstate: dict[str, Any] | None = None,
     ) -> str | None:
         buf, pos = list(default), len(default)
@@ -1212,7 +1223,7 @@ class Editor:
                 top = len(wrapped)
 
     # ---- undo machinery
-    def begin_edit(self, kind: None | None = None) -> None:
+    def begin_edit(self, kind: str | None = None) -> None:
         if kind is None or kind != self.last_kind:
             self.undo.append((tuple(self.lines), self.y, self.x))
             if len(self.undo) > 1000:
@@ -1260,7 +1271,7 @@ class Editor:
             self.y += len(parts) - 1
             self.x = len(parts[-1])
 
-    def _delete_range(self, a: Any, b: int) -> str:
+    def _delete_range(self, a: tuple[int, int], b: tuple[int, int]) -> str:
         (y1, x1), (y2, x2) = a, b
         L = self.lines
         if y1 == y2:
@@ -1272,7 +1283,7 @@ class Editor:
         self.y, self.x = y1, x1
         return text
 
-    def clamp(self, p: Sequence[Any]) -> tuple[Any,]:
+    def clamp(self, p: Sequence[int]) -> tuple[int, int]:
         y = min(max(p[0], 0), len(self.lines) - 1)
         return (y, min(max(p[1], 0), len(self.lines[y])))
 
@@ -1324,7 +1335,7 @@ class Editor:
         before = self.lines[self.y][: self.x]
         ind = ""
         if "autoindent" in self.cfg.flags:
-            ind = re.match(r"[ \t]*", before).group()
+            ind = " " * (len(before) - len(before.lstrip(" \t")))
             if "pyindent" in self.cfg.flags:
                 u = self.unit()
                 if before.split("#")[0].rstrip().endswith(":"):
@@ -1478,17 +1489,30 @@ class Editor:
     QUOTE = re.compile(r"^(?:[ \t]*(?:[!#%:;>|}]|//))*")
     LEAD = re.compile(r"^(?:[ \t]*(?:[!#%:;>|}]|//))*[ \t]*")
 
+    @classmethod
+    def _quote_of(cls, line: str) -> str:
+        # QUOTE can match the empty string, so a match always exists.
+        m = cls.QUOTE.match(line)
+        assert m is not None
+        return m.group()
+
+    @classmethod
+    def _lead_length(cls, line: str) -> int:
+        m = cls.LEAD.match(line)
+        assert m is not None
+        return m.end()
+
     def f_justify(self) -> None:
         L = self.lines
-        body = lambda i: L[i][self.LEAD.match(L[i]).end() :]
+        body = lambda i: L[i][self._lead_length(L[i]) :]
         y = self.y
         while y < len(L) and not body(y).strip():
             y += 1
         if y >= len(L):
             self.msg = "Nothing to justify"
             return
-        q = self.QUOTE.match(L[y]).group()
-        same = lambda i: body(i).strip() and self.QUOTE.match(L[i]).group() == q
+        q = self._quote_of(L[y])
+        same = lambda i: body(i).strip() and self._quote_of(L[i]) == q
         a = b = y
         while a > 0 and same(a - 1):
             a -= 1
@@ -1496,8 +1520,8 @@ class Editor:
             b += 1
         fill = self.cfg.opts["fill"]
         wrap = max(10, self.W + fill if fill <= 0 else fill)
-        first = self.LEAD.match(L[a]).group()
-        rest = self.LEAD.match(L[a + 1]).group() if b > a else first
+        first = L[a][: self._lead_length(L[a])]
+        rest = L[a + 1][: self._lead_length(L[a + 1])] if b > a else first
         words = [w for i in range(a, b + 1) for w in body(i).split()]
         out, cur, content = [], first, False
         for w in words:
@@ -1665,7 +1689,7 @@ class Editor:
             self.msg = "Bad regex: %s" % e
             return None
 
-    def search(self, rx: Any, back: Any) -> tuple[None, bool] | None:
+    def search(self, rx: Any, back: Any) -> tuple[int, re.Match[str], bool] | None:
         L, n, y, x = self.lines, len(self.lines), self.y, self.x
         for i in range(n + 1):
             if not back:
@@ -1925,7 +1949,7 @@ class Editor:
                 args = shlex.split(a)
             except ValueError:
                 args = a.split()
-        eng = DebugEngine(src, fname, args)
+        eng = DebugEngine(src, fname, tuple(args))
         try:
             eng.compile()
         except SyntaxError as e:
@@ -2015,9 +2039,10 @@ class DebugUI:
 
     def __init__(self, ed: Any, eng: Any) -> None:
         self.ed, self.eng = ed, eng
-        self.snap = self.prev = None
+        self.snap: dict[str, Any] | None = None
+        self.prev: dict[str, Any] | None = None
         self.chg = {1: set(), 2: set()}
-        self.items = {1: [], 2: []}
+        self.items: dict[int, list[tuple[Any, ...]]] = {1: [], 2: []}
         self.state = "running"
         self.focus = 0
         self.sel = {1: 0, 2: 0}
@@ -2236,6 +2261,8 @@ class DebugUI:
         if f in (1, 2) and self.items[f]:
             it = self.items[f][min(self.sel[f], len(self.items[f]) - 1)]
             return "%s: %s = %s" % (it[0], it[1], it[3] or it[2])
+        if snap is None:
+            return "No debugger snapshot yet"
         if self.state == "running":
             return "Running...  (q or ^C stops the program)"
         if self.state == "input":
@@ -2395,8 +2422,9 @@ def main(argv: list[str]) -> int:
             curses.set_escdelay(25)
         Editor(scr, cfg, state, path, goto).run(start_debug=dbg)
 
-    sys.stdout.write("\x1b[?2004h")
-    sys.stdout.flush()
+    if sys.stdout is not None:
+        sys.stdout.write("\x1b[?2004h")
+        sys.stdout.flush()
     try:
         curses.wrapper(run)
     finally:
@@ -2404,8 +2432,9 @@ def main(argv: list[str]) -> int:
         sys.stderr = sys.__stderr__
         sys.stdin = sys.__stdin__
         builtins.input = _ORIG_INPUT
-        sys.stdout.write("\x1b[?2004l")
-        sys.stdout.flush()
+        if sys.stdout is not None:
+            sys.stdout.write("\x1b[?2004l")
+            sys.stdout.flush()
     return 0
 
 

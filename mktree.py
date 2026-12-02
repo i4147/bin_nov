@@ -24,6 +24,7 @@ from typing import TYPE_CHECKING
 
 
 if TYPE_CHECKING:
+    from collections.abc import Callable
     from typing import Any, Iterable
 from pathlib import Path
 import re
@@ -159,7 +160,7 @@ def parse_tree_text(text: str, keep_suffix: bool = False, warn: Any = print):
     return entries
 
 
-def load_ocr(choice: str) -> tuple[str,]:
+def load_ocr(choice: str) -> tuple[str, Callable[[Any], list[tuple[float, float, float, str, float]]]]:
     import sys
 
     if choice in ("auto", "rapidocr"):

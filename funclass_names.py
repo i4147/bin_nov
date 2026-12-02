@@ -209,25 +209,6 @@ def _iter_tar_python(path: Path, messages: list[str]) -> Iterator[tuple[str, str
         messages.append(f"[skip] {path}: {e}")
 
 
-def _iter_tar_zst_native(path: Path, messages: list[str]) -> Iterator[tuple[str, str]]:
-    import tarfile
-
-    try:
-        with tarfile.open(path, "r:zst") as tf:
-            for member in tf.getmembers():
-                if member.isfile() and member.name.endswith(".py"):
-                    try:
-                        f = tf.extractfile(member)
-                        if f is None:
-                            continue
-                        source = f.read().decode("utf-8")
-                        yield f"{path}::{member.name}", source
-                    except (UnicodeDecodeError, KeyError) as e:
-                        messages.append(f"[skip] {path}::{member.name}: {e}")
-    except (tarfile.TarError, OSError) as e:
-        messages.append(f"[skip] {path}: {e}")
-
-
 def _iter_tar_zst_zstandard(path: Path, messages: list[str]) -> Iterator[tuple[str, str]]:
     import tarfile
 
@@ -249,6 +230,28 @@ def _iter_tar_zst_zstandard(path: Path, messages: list[str]) -> Iterator[tuple[s
                     except (UnicodeDecodeError, KeyError) as e:
                         messages.append(f"[skip] {path}::{member.name}: {e}")
     except (tarfile.TarError, OSError, zstandard.ZstdError) as e:
+        messages.append(f"[skip] {path}: {e}")
+
+
+def _iter_tar_zst_native(path: Path, messages: list[str]) -> Iterator[tuple[str, str]]:
+    import tarfile
+
+    if sys.version_info < (3, 14):
+        yield from _iter_tar_zst_zstandard(path, messages)
+        return
+    try:
+        with tarfile.open(path, "r:zst") as tf:
+            for member in tf.getmembers():
+                if member.isfile() and member.name.endswith(".py"):
+                    try:
+                        f = tf.extractfile(member)
+                        if f is None:
+                            continue
+                        source = f.read().decode("utf-8")
+                        yield f"{path}::{member.name}", source
+                    except (UnicodeDecodeError, KeyError) as e:
+                        messages.append(f"[skip] {path}::{member.name}: {e}")
+    except (tarfile.TarError, OSError) as e:
         messages.append(f"[skip] {path}: {e}")
 
 

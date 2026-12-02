@@ -163,8 +163,12 @@ def process(
 ) -> None:
     import concurrent.futures as cf
     import json
+    import sys
 
     from dh import atomic_write
+
+    if sys.version_info < (3, 14):
+        sys.exit("Error: This script requires Python 3.14 or newer (InterpreterPoolExecutor).")
 
     out_dir.mkdir(parents=True, exist_ok=True)
     files: list[Path] = sorted(root.rglob("*.py"))
