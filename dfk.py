@@ -43,17 +43,14 @@ import tokenize
 from typing import Any, Iterator, Sequence
 
 import libcst as cst
-from libcst import (
-    CSTTransformer,
-    CSTVisitor,
-    ParentNodeProvider,
-    PositionProvider,
-    RemovalSentinel,
-)
+from libcst import CSTTransformer, CSTVisitor, RemovalSentinel
+from libcst.helpers import get_full_name_for_node
 from libcst.metadata import (
     ExpressionContext,
     ExpressionContextProvider,
     MetadataWrapper,
+    ParentNodeProvider,
+    PositionProvider,
 )
 from loguru import logger
 
@@ -203,26 +200,23 @@ class _ImportInfo:
 
 
 def _import_alias_bound_name(alias: cst.ImportAlias) -> str:
-    if alias.asname is not None:
-        return alias.asname.name.value
-    name = alias.name
-    if isinstance(name, cst.Name):
-        return name.value
-    if isinstance(name, cst.Attribute):
-        root: cst.BaseExpression = name
-        while isinstance(root, cst.Attribute):
-            root = root.value
-        if isinstance(root, cst.Name):
-            return root.value
-    return ""
+    asname = alias.asname
+    if asname is not None and isinstance(asname.name, cst.Name):
+        return asname.name.value
+    # `a.b.c` binds `a`; the helper flattens the attribute chain for us.
+    return get_full_name_for_node(alias.name) or ""
+
+
+def _text_literal(node: cst.SimpleString) -> str:
+    value = node.evaluated_value
+    return value if isinstance(value, str) else value.decode("utf-8", "replace")
 
 
 def _is_explicit_reexport(alias: cst.ImportAlias) -> bool:
-    if alias.asname is None:
+    asname = alias.asname
+    if asname is None or not isinstance(asname.name, cst.Name):
         return False
-    if not isinstance(alias.name, cst.Name):
-        return False
-    return alias.asname.name.value == alias.name.value
+    return isinstance(alias.name, cst.Name) and asname.name.value == alias.name.value
 
 
 def _has_noqa(source_lines: list[str], start_line: int, end_line: int) -> bool:
@@ -250,29 +244,23 @@ class _UsageVisitor(CSTVisitor):
         super().__init__()
         self.used: set[str] = set()
         self.dynamic: bool = False
-        self._in_annotation: int = 0
 
     def visit_Name(self, node: cst.Name) -> None:
         ctx = self.get_metadata(ExpressionContextProvider, node, None)
         if ctx is None or ctx == ExpressionContext.LOAD:
             self.used.add(node.value)
 
-    def visit_Annotation(self, node: cst.Annotation) -> None:
-        self._in_annotation += 1
-
-    def leave_Annotation(self, node: cst.Annotation) -> None:
-        self._in_annotation -= 1
-
-    def visit_Constant(self, node: cst.Constant) -> None:
-        if self._in_annotation > 0 and isinstance(node.value, str):
-            self._parse_annotation_text(node.value)
+    def visit_SimpleString(self, node: cst.SimpleString) -> None:
+        # Any string literal reached here is a live expression (annotations
+        # included), so PEP 563 style forward references are picked up.
+        self._parse_annotation_text(_text_literal(node))
 
     def visit_Call(self, node: cst.Call) -> None:
         fname = self._call_name(node.func)
         if fname == "cast" and node.args:
             first = node.args[0].value
-            if isinstance(first, cst.Constant) and isinstance(first.value, str):
-                self._parse_annotation_text(first.value)
+            if isinstance(first, cst.SimpleString):
+                self._parse_annotation_text(_text_literal(first))
         if fname in {"globals", "locals", "eval", "exec"}:
             self.dynamic = True
 
@@ -288,10 +276,10 @@ class _UsageVisitor(CSTVisitor):
 
     def _collect_strings(self, node: cst.BaseExpression) -> None:
         if isinstance(node, (cst.List, cst.Tuple, cst.Set)):
-            for elt in node.elements:
+            for elt in node.elements or ():
                 val = elt.value
-                if isinstance(val, cst.Constant) and isinstance(val.value, str):
-                    self.used.add(val.value)
+                if isinstance(val, cst.SimpleString):
+                    self.used.add(_text_literal(val))
 
     @staticmethod
     def _call_name(node: cst.BaseExpression) -> str:

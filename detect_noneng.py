@@ -26,9 +26,9 @@ import sys
 from typing import TYPE_CHECKING
 
 
-try:
+if sys.version_info >= (3, 14):
     from concurrent.futures import InterpreterPoolExecutor
-except ImportError:
+else:  # fallback for older interpreters
     from concurrent.futures import ProcessPoolExecutor as InterpreterPoolExecutor
 CJK_RE = re.compile(r"[\u3400-\u4dbf\u4e00-\u9fff\uf900-\ufaff]")
 KANA_RE = re.compile(r"[\u3040-\u309f\u30a0-\u30ff]")

@@ -260,13 +260,13 @@ def hls_entry(url: str, quality: str, args: argparse.Namespace, extra: dict | No
         bw = entry.get("bandwidth")
         est = int(float(bw) * float(duration) / 8) if (bw and duration) else None
         entry["size_bytes"] = est
-        entry["size_human"] = fsz(est)
+        entry["size_human"] = human_size(est)
         entry["size_is_estimate"] = True
         entry["note"] = "estimated from BANDWIDTH x duration (--skip-segments)"
         return entry
     total, ok, unknown = sum_sizes(segs, args.timeout, MAX_WORKERS)
     entry["size_bytes"] = total if ok else None
-    entry["size_human"] = fsz(entry["size_bytes"])
+    entry["size_human"] = human_size(total if ok else None)
     entry["size_is_estimate"] = False
     entry["segments_sized"] = ok
     entry["segments_unknown"] = unknown
@@ -383,7 +383,7 @@ def analyze(
         "kind": "file",
         "content_type": ctype,
         "size_bytes": size,
-        "size_human": fsz(size),
+        "size_human": human_size(size),
         "size_is_estimate": False,
     })
     return entries
@@ -406,7 +406,7 @@ def build_report(source: str, entries: list) -> dict:
         "video_count": len(entries),
         "videos_with_known_size": len(known),
         "total_bytes": total,
-        "total_human": fsz(total),
+        "total_human": human_size(total),
         "total_is_complete": len(known) == len(entries) and bool(entries),
         "videos": entries,
     }

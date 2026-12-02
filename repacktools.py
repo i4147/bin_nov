@@ -133,7 +133,7 @@ def _has_binary(root: Path) -> bool:
 
 
 def _read_metadata(dist_info: Path) -> dict[str, str]:
-    import email
+    import email.parser
 
     for name in ("METADATA", "PKG-INFO"):
         p = dist_info / name

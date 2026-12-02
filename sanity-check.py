@@ -63,7 +63,8 @@ def main() -> None:
     for pkg_info in installed_pkgs:
         pkg_name, _status, _version = pkg_info.split("\t")
         pkg_name = pkg_name.strip("'")
-        is_ok, msg = check_package_health(pkg_name)
+        health = check_package_health(pkg_name)
+        is_ok, msg = health if health is not None else (False, "unknown")
         if not is_ok:
             print(f"[!] {pkg_name}: {msg}")
             issues_found += 1

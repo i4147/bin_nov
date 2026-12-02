@@ -204,15 +204,15 @@ def main() -> int:
     yaml_in_out.add_argument(
         "input",
         nargs="?",
-        type=argparse.FileType("r", encoding="utf-8"),
-        default=sys.stdin,
+        type=str,
+        default="-",
         help="Input YAML file (default: stdin)",
     )
     yaml_in_out.add_argument(
         "-o",
         "--output",
-        type=argparse.FileType("w", encoding="utf-8"),
-        default=sys.stdout,
+        type=str,
+        default="-",
         help="Output JSON file (default: stdout)",
     )
     yaml_fmt = yaml_parser.add_argument_group("Formatting")
@@ -292,9 +292,13 @@ def main() -> int:
         if args.allow_unicode:
             args.ensure_ascii = False
         try:
-            if args.input is sys.stdin and sys.stdin.isatty():
-                print("Enter YAML content (Ctrl+D to finish):", file=sys.stderr)
-            yaml_content = args.input.read()
+            if args.input == "-":
+                if sys.stdin.isatty():
+                    print("Enter YAML content (Ctrl+D to finish):", file=sys.stderr)
+                yaml_content = sys.stdin.read()
+            else:
+                with open(args.input, encoding="utf-8") as fh:
+                    yaml_content = fh.read()
         except Exception as e:
             print(f"Error reading input: {e}", file=sys.stderr)
             return 1
@@ -318,10 +322,14 @@ def main() -> int:
             return 1
         if not args.validate_only:
             try:
-                args.output.write(json_str)
-                if args.output is sys.stdout:
-                    args.output.write("\n")
-                args.output.flush()
+                if args.output == "-":
+                    sys.stdout.write(json_str)
+                    sys.stdout.write("\n")
+                    sys.stdout.flush()
+                else:
+                    with open(args.output, "w", encoding="utf-8") as fh:
+                        fh.write(json_str)
+                        fh.write("\n")
             except Exception as e:
                 print(f"Error writing output: {e}", file=sys.stderr)
                 return 1

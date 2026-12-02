@@ -24,6 +24,7 @@ if TYPE_CHECKING:
     from typing import Iterable, TextIO
 import contextlib
 from pathlib import Path
+from collections.abc import Generator
 from typing import Any, Iterator
 
 
@@ -292,7 +293,7 @@ def write_document(
 # output plumbing
 # --------------------------------------------------------------------------- #
 @contextlib.contextmanager
-def open_output(path: str) -> Iterator[TextIO]:
+def open_output(path: str) -> Generator[TextIO, None, None]:
     """Yield a text stream for *path* ('-' means stdout, which is not closed)."""
     import sys
 

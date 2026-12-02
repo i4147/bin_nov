@@ -10,6 +10,8 @@ from typing import TYPE_CHECKING, TypeGuard
 
 if TYPE_CHECKING:
     import argparse
+    from collections.abc import Collection
+    from libcst.metadata import BaseMetadataProvider
     from typing import ClassVar, Iterable, Iterator, Sequence
 from dataclasses import dataclass
 from pathlib import Path
@@ -191,8 +193,8 @@ def prepend_leading_lines(removed: cst.SimpleStatementLine, replacement: cst.Bas
     leading_lines = removed.leading_lines
     if not leading_lines:
         return replacement
-    current_lines = getattr(replacement, "leading_lines", ())
-    return replacement.with_changes(leading_lines=leading_lines + current_lines)
+    current_lines: Sequence[cst.EmptyLine] = getattr(replacement, "leading_lines", ())
+    return replacement.with_changes(leading_lines=tuple(leading_lines) + tuple(current_lines))
 
 
 def remove_docstring_from_suite(suite: cst.BaseSuite) -> tuple[cst.BaseSuite, bool]:
@@ -227,7 +229,7 @@ def remove_module_docstring(module: cst.Module) -> tuple[cst.Module, bool]:
 
 
 class StripTransformer(cst.CSTTransformer):
-    METADATA_DEPENDENCIES: ClassVar[tuple[object, ...]] = (PositionProvider,)
+    METADATA_DEPENDENCIES: ClassVar[Collection[type[BaseMetadataProvider[object]]]] = (PositionProvider,)
 
     def __init__(self, options: TransformOptions, protected_code_lines: frozenset[int]) -> None:
         self.options = options

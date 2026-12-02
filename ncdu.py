@@ -27,6 +27,7 @@ if TYPE_CHECKING:
     import argparse
     import curses
     import os
+    from multiprocessing.pool import AsyncResult
     from typing import Any, Iterator
 from dataclasses import dataclass, field
 import multiprocessing as mp
@@ -317,7 +318,7 @@ def parallel_scan(
     root_node.name = str(root)
     ctx = mp.get_context("fork" if sys.platform != "win32" else "spawn")
     LOG.debug("multiprocessing start method: {}", ctx.get_start_method())
-    results: list[tuple[Path, "mp.pool.AsyncResult[dict[str, Any]]"]] = []
+    results: list[tuple[Path, "AsyncResult[dict[str, Any]]"]] = []
     with ctx.Pool(processes=MAX_WORKERS) as pool:
         LOG.info("pool created with {} workers", MAX_WORKERS)
         for entry in top_entries:

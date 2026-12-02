@@ -122,7 +122,7 @@ def set_config() -> None:
         pickle.dump(ConfigTuple(**args), fp)
     if SYSTEM == "Windows":
         try:
-            import winreg  # ty: ignore[import-not-found]
+            import winreg
 
             import pythoncom
             from win32com.shell import shell

@@ -68,7 +68,8 @@ class EntityExtractor(cst.CSTVisitor):
         self._class_depth += 1
         return True
 
-    def leave_ClassDef(self, node: cst.ClassDef) -> None:
+    def leave_ClassDef(self, original_node: cst.ClassDef) -> None:
+        del original_node
         self._class_depth -= 1
 
     def visit_FunctionDef(self, node: cst.FunctionDef) -> bool:
@@ -78,7 +79,8 @@ class EntityExtractor(cst.CSTVisitor):
         self._func_depth += 1
         return True
 
-    def leave_FunctionDef(self, node: cst.FunctionDef) -> None:
+    def leave_FunctionDef(self, original_node: cst.FunctionDef) -> None:
+        del original_node
         self._func_depth -= 1
 
     def visit_Assign(self, node: cst.Assign) -> bool:

@@ -41,9 +41,7 @@ def should_preserve_comment(comment_text: str) -> bool:
 
 
 class StripTransformer(cst.CSTTransformer):
-    def leave_Comment(  # ty: ignore[incompatible-method-override]
-        self, original_node: cst.Comment, updated_node: cst.Comment
-    ) -> cst.Comment:
+    def leave_Comment(self, original_node: cst.Comment, updated_node: cst.Comment) -> cst.Comment:
         if should_preserve_comment(updated_node.value):
             return updated_node
         return cst.RemovalSentinel.REMOVE  # ty: ignore[invalid-explicit-return]

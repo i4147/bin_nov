@@ -192,7 +192,7 @@ def process_file(path_str: str):
     text = decode_bytes(data)
     if not text:
         return Counter()
-    return Counter(_TOKENIZER(text))  # ty: ignore[not-callable]
+    return Counter(_TOKENIZER(text))
 
 
 def write_json_stream(path: Path, pairs: Sequence[tuple[str, int]]) -> None:

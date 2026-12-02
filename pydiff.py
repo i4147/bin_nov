@@ -26,10 +26,13 @@ def file_hash(path: Path) -> str:
 
 
 class StripPythonTransformer(cst.CSTTransformer):
-    def leave_Comment(self, original_node: cst.Comment, updated_node: cst.Comment) -> cst.RemovalSentinel:
-        return cst.RemoveFromParent()
+    # libcst allows a RemovalSentinel from any leave_*; the stub declares Comment only.
+    def leave_Comment(self, original_node: cst.Comment, updated_node: cst.Comment) -> cst.Comment:
+        return cst.RemoveFromParent()  # ty: ignore[invalid-explicit-return]
 
-    def leave_EmptyLine(self, original_node: cst.EmptyLine, updated_node: cst.EmptyLine) -> cst.RemovalSentinel:
+    def leave_EmptyLine(
+        self, original_node: cst.EmptyLine, updated_node: cst.EmptyLine
+    ) -> cst.EmptyLine | cst.RemovalSentinel:
         return cst.RemoveFromParent()
 
     def _is_docstring(self, stmt: cst.BaseStatement) -> bool:
@@ -60,10 +63,14 @@ class StripPythonTransformer(cst.CSTTransformer):
             return updated_node.with_changes(body=body[1:])
         return updated_node
 
-    def leave_FunctionDef(self, original_node: cst.FunctionDef, updated_node: cst.FunctionDef) -> cst.FunctionDef:
+    def leave_FunctionDef(
+        self, original_node: cst.FunctionDef, updated_node: cst.FunctionDef
+    ) -> cst.BaseStatement | cst.RemovalSentinel:
         return self._strip_docstring(updated_node)
 
-    def leave_ClassDef(self, original_node: cst.ClassDef, updated_node: cst.ClassDef) -> cst.ClassDef:
+    def leave_ClassDef(
+        self, original_node: cst.ClassDef, updated_node: cst.ClassDef
+    ) -> cst.BaseStatement | cst.RemovalSentinel:
         return self._strip_docstring(updated_node)
 
 

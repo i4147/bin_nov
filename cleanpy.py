@@ -105,7 +105,7 @@ class _Transformer(cst.CSTTransformer):
         self.docstrings_removed: int = 0
 
     # libcst allows a RemovalSentinel from any leave_*; the stub declares Comment only.
-    def leave_Comment(  # ty: ignore[incompatible-method-override]
+    def leave_Comment(
         self, original_node: cst.Comment, updated_node: cst.Comment
     ) -> cst.Comment:
         from libcst.metadata import PositionProvider

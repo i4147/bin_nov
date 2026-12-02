@@ -386,7 +386,7 @@ class PeepholeOptimizer(ast.NodeTransformer):
             result = op_fn(node.left.value, node.right.value)
         except Exception:
             return node
-        new = ast.Constant(value=result)  # ty: ignore[invalid-argument-type]
+        new = ast.Constant(value=result)
         try:
             if len(ast.unparse(new)) < len(ast.unparse(node)):
                 return ast.copy_location(new, node)
@@ -405,7 +405,7 @@ class PeepholeOptimizer(ast.NodeTransformer):
             result = op_fn(node.operand.value)
         except Exception:
             return node
-        new = ast.Constant(value=result)  # ty: ignore[invalid-argument-type]
+        new = ast.Constant(value=result)
         try:
             if len(ast.unparse(new)) < len(ast.unparse(node)):
                 return ast.copy_location(new, node)

@@ -266,7 +266,7 @@ def _collect_py_string_tokens(source: str, source_lang: str) -> list[tuple[token
     import re
     import token
 
-    from dh import contains_asian  # ty: ignore[missing-module-member]  # upstream-only export
+    from dh import contains_asian  # upstream-only export
 
     tokens = list(tokenize.generate_tokens(io.StringIO(source).readline))
     out: list[tuple[tokenize.TokenInfo, str]] = []

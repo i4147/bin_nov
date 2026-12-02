@@ -625,6 +625,7 @@ def _process_zip(path: Path, targets: frozenset[str], tag: str) -> bool:
 
 
 def _process_tar(path: Path, targets: frozenset[str], tag: str) -> bool:
+    import os
     import shutil
     import tarfile
     import tempfile
@@ -651,13 +652,18 @@ def _process_tar(path: Path, targets: frozenset[str], tag: str) -> bool:
                     pass
         if not changed:
             return False
-        tmp_archive = Path(tempfile.mktemp(suffix=path.suffix))
+        tmp_fd, tmp_name = tempfile.mkstemp(suffix=path.suffix)
+        os.close(tmp_fd)
+        tmp_archive = Path(tmp_name)
         mode = "w:gz" if path.name.lower().endswith((".tar.gz", ".tgz")) else "w"
-        with tarfile.open(tmp_archive, mode) as tout:
-            for entry in sorted(tmpdir_p.rglob("*")):
-                arcname = entry.relative_to(tmpdir_p)
-                tout.add(entry, arcname=str(arcname), recursive=False)
-        shutil.move(str(tmp_archive), str(path))
+        try:
+            with tarfile.open(tmp_archive, mode) as tout:
+                for entry in sorted(tmpdir_p.rglob("*")):
+                    arcname = entry.relative_to(tmpdir_p)
+                    tout.add(entry, arcname=str(arcname), recursive=False)
+            shutil.move(str(tmp_archive), str(path))
+        finally:
+            tmp_archive.unlink(missing_ok=True)
         return True
 
 

@@ -470,7 +470,8 @@ def save_keep_file(path: Path, keep: Iterable[str]) -> None:
     from dh import atomic_write
 
     ensure_parent(path)
-    atomic_write(path, "\n".join(sorted(keep)) + ("\n" if keep else ""), encoding="utf-8")
+    entries = list(keep)
+    atomic_write(path, "\n".join(sorted(entries)) + ("\n" if entries else ""), encoding="utf-8")
 
 
 def termux_get_installed(pkg_cmd: str) -> set[str]:

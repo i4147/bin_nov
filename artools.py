@@ -71,7 +71,7 @@ from dh import MAX_WORKERS
 
 
 if TYPE_CHECKING:
-    from collections.abc import Iterable, Iterator
+    from collections.abc import Generator, Iterable, Iterator
 
 CHUNK: int = 1024 * 1024
 """Read/write block size for streaming codecs (matches originals)."""
@@ -154,7 +154,7 @@ def _copy_stream(src: BinaryIO, dst: BinaryIO) -> int:
 
 
 @contextlib.contextmanager
-def open_decompressed(src: Path, codec: str) -> Iterator[Any]:
+def open_decompressed(src: Path, codec: str) -> Generator[Any, None, None]:
     import bz2
     import gzip
     import io
@@ -191,7 +191,7 @@ def open_decompressed(src: Path, codec: str) -> Iterator[Any]:
 
 
 @contextlib.contextmanager
-def open_compressor(dst: Path, codec: str, level: int = DEFAULT_LEVEL) -> Iterator[Any]:
+def open_compressor(dst: Path, codec: str, level: int = DEFAULT_LEVEL) -> Generator[Any, None, None]:
     import bz2
     import gzip
     import io
@@ -747,8 +747,7 @@ def _copy_zipinfo_to_tarinfo(zinfo: zipfile.ZipInfo, tinfo: tarfile.TarInfo) -> 
     import tarfile
 
     tinfo.size = zinfo.file_size
-    if zinfo.date_time:
-        tinfo.mtime = _zip_dt_to_ts(zinfo.date_time)
+    tinfo.mtime = _zip_dt_to_ts(zinfo.date_time)
     if zinfo.external_attr:
         mode = (zinfo.external_attr >> 16) & TAR_MODE_MASK
         tinfo.mode = mode or (TAR_SCRIPT_MODE if zinfo.filename.endswith(WHEEL_SCRIPT_SUFFIXES) else TAR_DEFAULT_MODE)

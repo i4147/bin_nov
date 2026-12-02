@@ -376,6 +376,7 @@ def insert_import_after_shebang(code: str, import_line: str) -> str:
 
 
 def remove_snippets_from_code(code: str, objects: Iterable[Any]) -> str:
+    objects = list(objects)
     if not objects:
         return code
     if all(o.get("start_byte") is not None and o.get("end_byte") is not None for o in objects):

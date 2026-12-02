@@ -452,7 +452,7 @@ def _get_ts_parser() -> Any:
         _TS_PARSER = tree_sitter.Parser(lang)
     except TypeError:
         p = tree_sitter.Parser()
-        p.set_language(lang)  # ty: ignore[missing-attribute]  # tree_sitter<0.22 fallback
+        p.set_language(lang)  # tree_sitter<0.22 fallback
         _TS_PARSER = p
     return _TS_PARSER
 

@@ -104,6 +104,8 @@ def _strip_docstring_and_unparse(node: ast.FunctionDef) -> str:
             isinstance(stmt, ast.Expr) and isinstance(stmt.value, ast.Constant) and isinstance(stmt.value.value, str)
         )
     ]
+    # The AST node is rebuilt purely to normalise its unparsed source; the
+    # synthetic position info is irrelevant but required by the constructor.
     clone = ast.FunctionDef(
         name=node.name,
         args=node.args,
@@ -111,8 +113,11 @@ def _strip_docstring_and_unparse(node: ast.FunctionDef) -> str:
         decorator_list=node.decorator_list,
         returns=node.returns,
         type_comment=None,
+        type_params=[],
         lineno=node.lineno,
         col_offset=node.col_offset,
+        end_lineno=node.end_lineno,
+        end_col_offset=node.end_col_offset,
     )
     src = ast.unparse(clone)
     return "\n".join(line.strip() for line in src.split("\n") if line.strip())

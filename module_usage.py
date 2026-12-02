@@ -109,16 +109,7 @@ STDLIB_FALLBACK: set[str] = {
 
 
 def collect_stdlib_modules() -> set[str]:
-    import importlib
-
     modules: set[str] = set()
-    for info in importlib.machinery.all_suffixes():
-        _ = info
-    try:
-        for mod in importlib.machinery.PathFinder().iter_modules() if False else ():
-            _ = mod
-    except Exception:
-        pass
     import pkgutil
 
     for info in pkgutil.iter_modules():

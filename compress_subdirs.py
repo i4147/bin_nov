@@ -152,7 +152,11 @@ def _open_writer(
 
             return cast(
                 "BinaryIO",
-                zstandard.open(str(path), "wb", level=selected_level),
+                zstandard.open(
+                    str(path),
+                    "wb",
+                    cctx=zstandard.ZstdCompressor(level=selected_level),
+                ),
             )
         return cast("BinaryIO", zstd.open(path, "wb", level=selected_level))
     if compressor == "lz4":

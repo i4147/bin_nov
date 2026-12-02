@@ -23,13 +23,12 @@ def process_file(path: str | Path) -> tuple[bool, Path]:
         return (False, path)
     if sum(1 for _ in path.open()) == 1:
         return (False, path)
-    ret = runcmd(
+    code, _out, _err = runcmd(
         ["prettier", "-w", str(path).replace("/storage/emulated/0", "/sdcard")],
         show_output=True,
     )
-    if not ret:
-        return (True, path)
-    return (False, path)
+    # runcmd() returns (returncode, stdout, stderr); success is code 0.
+    return (code == 0, path)
 
 
 def main() -> None:

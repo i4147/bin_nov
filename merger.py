@@ -39,28 +39,30 @@ def _is_docstring_stmt(stmt: cst.BaseStatement | cst.BaseSmallStatement) -> bool
 
 
 class _PyStripper(cst.CSTTransformer):
-    def leave_EmptyLine(self, original_node: cst.EmptyLine, updated_node: cst.EmptyLine) -> cst.CSTNode:
+    def leave_EmptyLine(
+        self, original_node: cst.EmptyLine, updated_node: cst.EmptyLine
+    ) -> cst.EmptyLine | cst.RemovalSentinel:
         if updated_node.comment is not None:
             return cst.RemoveFromParent()
         return updated_node
 
     def leave_TrailingWhitespace(
         self, original_node: cst.TrailingWhitespace, updated_node: cst.TrailingWhitespace
-    ) -> cst.CSTNode:
+    ) -> cst.TrailingWhitespace:
         if updated_node.comment is None:
             return updated_node
         return updated_node.with_changes(whitespace=cst.SimpleWhitespace(""), comment=None)
 
-    def leave_Module(self, original_node: cst.Module, updated_node: cst.Module) -> cst.CSTNode:
+    def leave_Module(self, original_node: cst.Module, updated_node: cst.Module) -> cst.Module:
         body = list(updated_node.body)
         if body and _is_docstring_stmt(body[0]):
             body = body[1:]
         return updated_node.with_changes(body=body)
 
-    def _strip_body(self, node: cst.CSTNode):
+    def _strip_body(self, node: cst.FunctionDef | cst.ClassDef) -> cst.FunctionDef | cst.ClassDef:
         body = node.body
         if isinstance(body, cst.IndentedBlock):
-            stmts = list(body.body)
+            stmts: list[cst.BaseStatement] = list(body.body)
             if stmts and _is_docstring_stmt(stmts[0]):
                 stmts = stmts[1:]
                 if not stmts:
@@ -73,10 +75,14 @@ class _PyStripper(cst.CSTTransformer):
                 return node.with_changes(body=body.with_changes(body=smalls))
         return node
 
-    def leave_FunctionDef(self, original_node: cst.FunctionDef, updated_node: cst.FunctionDef) -> cst.CSTNode:
+    def leave_FunctionDef(
+        self, original_node: cst.FunctionDef, updated_node: cst.FunctionDef
+    ) -> cst.BaseStatement | cst.RemovalSentinel:
         return self._strip_body(updated_node)
 
-    def leave_ClassDef(self, original_node: cst.ClassDef, updated_node: cst.ClassDef) -> cst.CSTNode:
+    def leave_ClassDef(
+        self, original_node: cst.ClassDef, updated_node: cst.ClassDef
+    ) -> cst.BaseStatement | cst.RemovalSentinel:
         return self._strip_body(updated_node)
 
 

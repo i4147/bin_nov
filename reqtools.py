@@ -127,8 +127,12 @@ def cmd_clean_freeze(args: argparse.Namespace) -> None:
         m = parse_line(k)
         if m:
             names.append(m)
-    seen = set()
-    unique_names = [p for p in names if not (p in seen or seen.add(p))]
+    seen: set[str] = set()
+    unique_names = []
+    for p in names:
+        if p not in seen:
+            seen.add(p)
+            unique_names.append(p)
     atomic_write(file_path, "\n".join(unique_names) + "\n", encoding="utf-8")
     print(f"Cleaned freeze output in {file_path}")
 

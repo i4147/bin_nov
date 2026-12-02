@@ -12,10 +12,12 @@ Examples:
 
 from __future__ import annotations
 from pathlib import Path
+import sys
 from typing import TYPE_CHECKING
 
 
 if TYPE_CHECKING:
+    import tarfile
     from typing import Any
 
 
@@ -147,16 +149,29 @@ def _check_tar_with_brotli(path: str | Path) -> bool:
 
 
 def _check_tar_with_zstd(path: str | Path) -> bool:
+    import io
     import tarfile
 
     path = Path(path).resolve()
     xpath = path.with_name(path.name.replace(".tar.zst", ""))
     try:
-        with tarfile.open(path, "r:zst") as f:
-            f.extractall(path=xpath, filter="data")
-        return True
-    except:
+        if sys.version_info >= (3, 14):
+            with tarfile.open(path, "r:zst") as tf:
+                return _tar_is_ok(tf, xpath)
+        from zstandard import ZstdDecompressor
+
+        dctx = ZstdDecompressor()
+        with open(path, "rb") as raw, dctx.stream_reader(raw) as reader:
+            with tarfile.open(fileobj=io.BufferedReader(reader), mode="r:") as tf:
+                return _tar_is_ok(tf, xpath)
+    except Exception:
         return False
+
+
+def _tar_is_ok(tf: tarfile.TarFile, xpath: Path) -> bool:
+    tf.extractall(path=xpath, filter="data")
+    tf.getmembers()
+    return True
 
 
 def _check_tar_with_lz4(path: str | Path) -> bool:
