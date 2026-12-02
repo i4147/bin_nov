@@ -2,3 +2,6 @@
 !*.*
 !.gitignore
 !tools/
+!dh_refactor/
+__pycache__/
+*.pyc
