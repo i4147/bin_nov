@@ -351,7 +351,7 @@ def _get_size(q: Path) -> int:
         return 0
 
 
-def _parse_record_line(line: str):
+def _parse_record_line(line: str) -> tuple[str, str, str]:
     parts = line.strip().split(",")
     if len(parts) == 3:
         return parts[0], parts[1], parts[2]

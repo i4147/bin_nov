@@ -37,23 +37,25 @@ def _is_docstring_stmt(stmt: cst.BaseStatement | cst.BaseSmallStatement) -> bool
 
 
 class _PyStripper(cst.CSTTransformer):
-    def leave_EmptyLine(self, original_node: cst.EmptyLine, updated_node: cst.EmptyLine):
+    def leave_EmptyLine(self, original_node: cst.EmptyLine, updated_node: cst.EmptyLine) -> cst.CSTNode:
         if updated_node.comment is not None:
             return cst.RemoveFromParent()
         return updated_node
 
-    def leave_TrailingWhitespace(self, original_node: cst.TrailingWhitespace, updated_node: cst.TrailingWhitespace):
+    def leave_TrailingWhitespace(
+        self, original_node: cst.TrailingWhitespace, updated_node: cst.TrailingWhitespace
+    ) -> cst.CSTNode:
         if updated_node.comment is None:
             return updated_node
         return updated_node.with_changes(whitespace=cst.SimpleWhitespace(""), comment=None)
 
-    def leave_Module(self, original_node: cst.Module, updated_node: cst.Module):
+    def leave_Module(self, original_node: cst.Module, updated_node: cst.Module) -> cst.CSTNode:
         body = list(updated_node.body)
         if body and _is_docstring_stmt(body[0]):
             body = body[1:]
         return updated_node.with_changes(body=body)
 
-    def _strip_body(self, node):
+    def _strip_body(self, node: cst.CSTNode):
         body = node.body
         if isinstance(body, cst.IndentedBlock):
             stmts = list(body.body)
@@ -69,10 +71,10 @@ class _PyStripper(cst.CSTTransformer):
                 return node.with_changes(body=body.with_changes(body=smalls))
         return node
 
-    def leave_FunctionDef(self, original_node: cst.FunctionDef, updated_node: cst.FunctionDef):
+    def leave_FunctionDef(self, original_node: cst.FunctionDef, updated_node: cst.FunctionDef) -> cst.CSTNode:
         return self._strip_body(updated_node)
 
-    def leave_ClassDef(self, original_node: cst.ClassDef, updated_node: cst.ClassDef):
+    def leave_ClassDef(self, original_node: cst.ClassDef, updated_node: cst.ClassDef) -> cst.CSTNode:
         return self._strip_body(updated_node)
 
 

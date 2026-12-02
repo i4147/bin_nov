@@ -1,24 +1,7 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""
-Report the file extensions used below the current directory. Counts the files per extension with their sizes, prints a coloured table of the most common ones, and -s switches to the total size per extension while -p writes a Matplotlib pie chart (the top 30 are charted).
-
-Usage:
-    extz [-s] [-p] [--no-color]
-
-Options:
-    -s, --size Show total size per extension instead of example files -p, --pie-chart --no-color Disable color output
-
-Examples:
-    $ extz -s -p
-
-Command-line script:
-    run python extz.py or the extz command.
-
-"""
-
 from __future__ import annotations
-from pathlib import Path
 
+from pathlib import Path
 
 TOP_N_PIE: int = 30
 
@@ -47,7 +30,7 @@ def should_skip(path: Path) -> bool:
     return any(part in SKIP_DIRS for part in path.parts)
 
 
-def scan_extensions(show_size: bool = False) -> dict[str, tuple[list[Path], int]]:
+def scan_extensions(show_size: bool = True) -> dict[str, tuple[list[Path], int]]:
     from collections import defaultdict
 
     ext_map: dict[str, tuple[list[Path], int]] = defaultdict(lambda: ([], 0))
@@ -68,8 +51,6 @@ def scan_extensions(show_size: bool = False) -> dict[str, tuple[list[Path], int]
 
 def generate_report(
     ext_map: dict[str, tuple[list[Path], int]],
-    show_size: bool = False,
-    max_examples: int = 3,
 ) -> list[tuple[str, int, str]]:
     from dh import fsz
 
@@ -77,26 +58,21 @@ def generate_report(
     for ext in sorted(ext_map.keys(), key=lambda x: -len(ext_map[x][0])):
         paths, total_size = ext_map[ext]
         count = len(paths)
-        if show_size:
-            info = fsz(total_size)
-        else:
-            examples = ", ".join(str(p.relative_to(Path.cwd())) for p in paths[:max_examples])
-            info = examples
-        report_data.append((ext, count, info))
+        size_str = fsz(total_size)
+        report_data.append((ext, count, size_str))
     return report_data
 
 
 def format_table(
     report_data: list[tuple[str, int, str]],
     term_width: int,
-    show_size: bool = False,
     use_color: bool = True,
 ) -> str:
     col1_width = max(10, int(term_width * 0.15))
     col2_width = 12
-    col3_width = max(25, term_width - col1_width - col2_width - 5)
+    col3_width = max(16, term_width - col1_width - col2_width - 5)
     lines = []
-    col3_label = "Total Size" if show_size else "Example Files"
+    col3_label = "Total Size"
     if use_color:
         header = (
             f"{Colors.HEADER_FG}{'Extension':<{col1_width}}{Colors.RESET} | "
@@ -108,17 +84,17 @@ def format_table(
     lines.append(header)
     sep = "-" * len(header)
     lines.append(f"{Colors.DIM}{sep}{Colors.RESET}" if use_color else sep)
-    for ext, count, info in report_data:
-        if len(info) > col3_width:
-            info = info[: col3_width - 3] + "..."
+    for ext, count, size_str in report_data:
+        if len(size_str) > col3_width:
+            size_str = size_str[: col3_width - 3] + "..."
         if use_color:
             row = (
                 f"{Colors.EXT_FG}{ext:<{col1_width}}{Colors.RESET} | "
                 f"{Colors.COUNT_FG}{count:>{col2_width}}{Colors.RESET} | "
-                f"{Colors.DATA_FG}{info:<{col3_width}}{Colors.RESET}"
+                f"{Colors.DATA_FG}{size_str:<{col3_width}}{Colors.RESET}"
             )
         else:
-            row = f"{ext:<{col1_width}} | {count:>{col2_width}} | {info:<{col3_width}}"
+            row = f"{ext:<{col1_width}} | {count:>{col2_width}} | {size_str:<{col3_width}}"
         lines.append(row)
     return "\n".join(lines)
 
@@ -203,12 +179,6 @@ def main() -> None:
 
     parser = argparse.ArgumentParser(description="Report file extensions in current directory recursively.")
     parser.add_argument(
-        "-s",
-        "--size",
-        action="store_true",
-        help="Show total size per extension instead of example files",
-    )
-    parser.add_argument(
         "-p",
         "--pie-chart",
         action="store_true",
@@ -219,30 +189,21 @@ def main() -> None:
     try:
         term_width = shutil.get_terminal_size(fallback=(80, 24)).columns
         use_color = not args.no_color and sys.stdout.isatty()
-        mode_str = "size mode" if args.size else "example files mode"
-        cwd_str = str(Path.cwd())
-        need_sizes = args.size or args.pie_chart
-        ext_map = scan_extensions(show_size=need_sizes)
+        ext_map = scan_extensions(show_size=True)
         if not ext_map:
             print("No files found.")
             sys.exit(0)
-        report_data = generate_report(ext_map, show_size=args.size)
-        table = format_table(report_data, term_width, show_size=args.size, use_color=use_color)
+        report_data = generate_report(ext_map)
+        table = format_table(report_data, term_width, use_color=use_color)
         print(table)
         total_files = sum(count for _, count, _ in report_data)
         total_exts = len(report_data)
-        if args.size:
-            total_bytes = sum(ext_map[ext][1] for ext in ext_map)
-            lines = [
-                f"✓ Total unique extensions: {total_exts}",
-                f"✓ Total files: {total_files}",
-                f"✓ Total size: {fsz(total_bytes)}",
-            ]
-        else:
-            lines = [
-                f"✓ Total unique extensions: {total_exts}",
-                f"✓ Total files: {total_files}",
-            ]
+        total_bytes = sum(ext_map[ext][1] for ext in ext_map)
+        lines = [
+            f"✓ Total unique extensions: {total_exts}",
+            f"✓ Total files: {total_files}",
+            f"✓ Total size: {fsz(total_bytes)}",
+        ]
         print()
         for line in lines:
             print(f"{Colors.GRAY}{line}{Colors.RESET}" if use_color else line)

@@ -85,7 +85,7 @@ def _try_configs(image_input: Any) -> tuple[str, tuple[int, int] | None]:
     return best, best_cfg
 
 
-def process_image(img_path_str: str):
+def process_image(img_path_str: str) -> tuple[str, str]:
     from dh import atomic_write
     from PIL import Image
 

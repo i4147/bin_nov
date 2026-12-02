@@ -264,7 +264,7 @@ def _copy_file_buffered(src_path: str | Path, dst_path: str | Path, buffer_size:
             dst.write(chunk)
 
 
-def extract_archive(path: str | Path, out_dir: str | Path):
+def extract_archive(path: str | Path, out_dir: str | Path) -> tuple[bool, str]:
     import gzip
     from pathlib import Path
     import tarfile

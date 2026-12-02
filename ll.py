@@ -20,6 +20,7 @@ REVERSE: bool = "-r" in sys.argv
 
 def gsz(path: str | Path) -> int:
     import os
+    import stat
 
     path = Path(path)
     try:

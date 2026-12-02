@@ -23,7 +23,7 @@ def get_user_site_packages() -> Path:
     return Path(site.getusersitepackages())
 
 
-def check_dist_info_safely(dist_info_path: Path):
+def check_dist_info_safely(dist_info_path: Path) -> tuple[bool, str]:
     import csv
 
     top_level_path = dist_info_path / "top_level.txt"

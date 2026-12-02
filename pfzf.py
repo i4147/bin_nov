@@ -22,7 +22,7 @@ import select
 import sys
 
 
-def fuzzy_score(query: str, text: str):
+def fuzzy_score(query: str, text: str) -> tuple[float, list[Any]]:
     if not query:
         return (0, [])
     query_lower = query.lower()

@@ -159,7 +159,7 @@ def parse_tree_text(text: str, keep_suffix: bool = False, warn: Any = print):
     return entries
 
 
-def load_ocr(choice: str):
+def load_ocr(choice: str) -> tuple[str,]:
     import sys
 
     if choice in ("auto", "rapidocr"):

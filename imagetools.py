@@ -299,7 +299,7 @@ def save_png(src: Path, dst: Path, backend: str = "auto", preserve_alpha: bool =
         im.save(dst, "PNG")
 
 
-def _worker_jpg(task: Any):
+def _worker_jpg(task: Any) -> tuple[str, bool, str]:
     src, dst, quality, backend, delete_source = task
     try:
         save_jpeg(src, dst, quality=quality, backend=backend)
@@ -317,7 +317,7 @@ def _worker_jpg(task: Any):
     return (str(src), True, f"{src.name} -> {dst.name}")
 
 
-def _worker_png(task: Any):
+def _worker_png(task: Any) -> tuple[str, bool, str]:
     src, dst, backend, delete_source, preserve_alpha = task
     try:
         save_png(src, dst, backend=backend, preserve_alpha=preserve_alpha)
@@ -335,7 +335,7 @@ def _worker_png(task: Any):
     return (str(src), True, f"{src.name} -> {dst.name}")
 
 
-def _worker_invert(task: Any):
+def _worker_invert(task: Any) -> tuple[str, bool, str]:
     src, dry_run = task
     if dry_run:
         return (str(src), True, f"[DRY RUN] would invert {src}")
@@ -397,7 +397,7 @@ def _extract_gif_frames(path: Path, dup_mean: float, dup_frac: float) -> list["n
     return frames
 
 
-def _worker_gif(task: Any):
+def _worker_gif(task: Any) -> tuple[str, bool, str]:
     src, quality, dup_mean, dup_frac, overwrite = task
     try:
         frames = _extract_gif_frames(src, dup_mean, dup_frac)

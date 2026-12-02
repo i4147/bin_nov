@@ -44,7 +44,7 @@ except ImportError:
     pycurl: Any = None
 
 
-def validDir(userDir: str):
+def validDir(userDir: str) -> str:
     from pathlib import Path
 
     if userDir and Path(userDir).exists():

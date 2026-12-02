@@ -71,7 +71,7 @@ def cmd_clean_req(args: argparse.Namespace) -> str | None:
         parts = op_re.split(m_str, maxsplit=1)
         return parts[0].strip()
 
-    def sort_key(o: Sequence[Any]):
+    def sort_key(o: Sequence[Any]) -> tuple[int, Sequence[Any]]:
         g = o[0]
         if g.isupper():
             return (0, o)

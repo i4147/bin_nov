@@ -24,7 +24,7 @@ HEADER_C_EXTS: set[str] = {".h"}
 ALL_EXTS = CPP_EXTS | C_EXTS | HEADER_CPP_EXTS | HEADER_C_EXTS
 
 
-def run(cmd: str | list[str], input_bytes: bytes | None = None):
+def run(cmd: str | list[str], input_bytes: bytes | None = None) -> tuple[int, str]:
     import subprocess
 
     try:

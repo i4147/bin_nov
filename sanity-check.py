@@ -28,7 +28,7 @@ def get_installed_packages() -> list[str]:
         sys.exit(1)
 
 
-def check_package_health(package_name: str):
+def check_package_health(package_name: str) -> tuple[bool, str] | None:
     from dh import runcmd
 
     try:

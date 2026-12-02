@@ -257,7 +257,7 @@ def cmd_outline(args: argparse.Namespace) -> int:
 _NUM_SUFFIX_RE = re.compile(r"_(\d+)\.pdf$", re.IGNORECASE)
 
 
-def _merge_sort_key(name: str):
+def _merge_sort_key(name: str) -> tuple[float]:
     m = _NUM_SUFFIX_RE.search(name)
     if m:
         return (int(m.group(1)),)

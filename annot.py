@@ -4,6 +4,7 @@ from dataclasses import dataclass, field
 import re
 from typing import TYPE_CHECKING, cast
 from typing import TypedDict
+
 try:
     from typing import override
 except ImportError:  # Python 3.10–3.11
@@ -1531,7 +1532,7 @@ def _union_none(ctx: FileCtx, typ: str) -> str:
     ctx.needed.add("Optional")
     if "|" in typ:
         ctx.needed.add("Union")
-        return f"Optional[Union[{", ".join(split_top_level(typ))}]]"
+        return f"Optional[Union[{', '.join(split_top_level(typ))}]]"
     return f"Optional[{typ}]"
 
 
@@ -3985,6 +3986,7 @@ def load_for_run(
 def _live_diff(path: Path, original: str, current: str, label: str) -> None:
     """Show a current-file preview on stderr; final diffs are emitted separately."""
     import sys
+
     if not _LIVE_DIFF or original == current:
         return
     lines = unified_diff(original, current, path, label=label)
@@ -3994,15 +3996,16 @@ def _live_diff(path: Path, original: str, current: str, label: str) -> None:
     sys.stderr.flush()
 
 
-_LIVE_DIFF = False
-_COLOR_MODE = "auto"
-_VERBOSE = False
+_LIVE_DIFF: bool = False
+_COLOR_MODE: str = "auto"
+_VERBOSE: bool = False
 
 
 def _init_worker(verbose: bool) -> None:
     """Configure logging explicitly for both fork and spawn workers."""
     import sys
     from loguru import logger
+
     logger.remove()
     if verbose:
         logger.add(sys.stderr, level="DEBUG", format="{time:HH:mm:ss} | {level} | {message}", colorize=False)
@@ -4353,7 +4356,9 @@ def process_file(
         backup=backup,
         label="stripped" if strip else "annotated",
     )
-    logger.debug("{}: status={} edits={} imports={}", path, result["status"], len(result["edits"]), len(result["imports"]))
+    logger.debug(
+        "{}: status={} edits={} imports={}", path, result["status"], len(result["edits"]), len(result["imports"])
+    )
     for edit in result["edits"]:
         logger.debug("{}: {}", path, edit)
     for added_import in result["imports"]:
@@ -4792,6 +4797,7 @@ def main(argv: list[str] | None = None) -> int:
     ap = build_parser()
     args = ap.parse_args(argv)
     from loguru import logger
+
     logger.remove()
     if args.verbose:
         logger.add(sys.stderr, level="DEBUG", format="{time:HH:mm:ss} | {level} | {message}", colorize=False)
@@ -4799,7 +4805,12 @@ def main(argv: list[str] | None = None) -> int:
     _LIVE_DIFF, _COLOR_MODE, _VERBOSE = args.diff, args.color, args.verbose
     if args.jobs < 0 or args.passes < 1 or args.limit < 0:
         ap.error("--jobs and --limit must be nonnegative; --passes must be positive")
-    logger.debug("starting: mode={}, paths={}, passes={}", "strip" if args.strip else "annotate", args.files or ["."], args.passes)
+    logger.debug(
+        "starting: mode={}, paths={}, passes={}",
+        "strip" if args.strip else "annotate",
+        args.files or ["."],
+        args.passes,
+    )
     write = not args.dry_run and not args.check
     backup = bool(args.backup and write)
     add_future = not args.no_future

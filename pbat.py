@@ -231,7 +231,7 @@ class Printer:
             highlighted.pop()
         return highlighted
 
-    def _resolve_range(self, total: Any):
+    def _resolve_range(self, total: Any) -> tuple[int, Any]:
         if self.config.line_range:
             s, e = self.config.line_range
             e = e if e is not None else total
