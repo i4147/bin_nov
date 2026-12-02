@@ -21,9 +21,6 @@ TERMUX_BIN: Final[str] = "/data/data/com.termux/files/usr/bin"
 MAX_WORKERS: Final[int] = min(8, os.cpu_count() or 4)
 SNIFF_BYTES: Final[int] = 1024
 
-# Conservative content-based detection for extensionless Python scripts that
-# have no shebang. Requires *both* a Python-looking line and a successful
-# libcst parse, which keeps false positives from prose/config files out.
 PY_INDICATORS: Final[re.Pattern[str]] = re.compile(
     r"^(?:"
     r"\s*import\s+[\w.]+"
@@ -81,7 +78,6 @@ LANGUAGES: Final[dict[str, Language]] = {
     ".pl": Language("perl", f"#!{TERMUX_BIN}/env perl", re.compile(r"^#!.*\bperl[\d.]*\b")),
 }
 
-# Maps ``--assume`` values to the canonical suffix key in ``LANGUAGES``.
 ASSUME_TO_SUFFIX: Final[dict[str, str]] = {
     "python": ".py",
     "sh": ".sh",
