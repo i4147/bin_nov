@@ -5,11 +5,21 @@
 Setup used for the run:
 
 ```sh
+tools/setup_ty_env.sh            # venv + ty + deps + dh from GitHub
+tools/make_batches.py            # split root *.py into batches of 50
+tools/ty_batches.sh              # per-batch diagnostic counts
+```
+
+equivalently, by hand:
+
+```sh
 python3 -m venv .venv && . .venv/bin/activate
 pip install ty git+https://github.com/i4147/dh.git \
     loguru libcst brotli brotlicffi zstandard lz4 py7zr rich
 ty check --output-format concise $(ls *.py)
 ```
+
+The helper scripts themselves live in [`tools/`](tools/README.md).
 
 `dh` is installed from its own repository (`i4147/dh`), not the older PyPI
 release: the scripts rely on `dh.contains_asian`, which is present in the
