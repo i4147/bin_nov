@@ -7,10 +7,11 @@ Performs an initial filesystem walk, then watches with watchfiles (falling back 
 from __future__ import annotations
 from typing import TYPE_CHECKING
 
+
 if TYPE_CHECKING:
-    from pathlib import Path
     from typing import Any
 import pathlib
+from pathlib import Path
 import sys
 
 
@@ -44,7 +45,6 @@ ALLOWED_EXT: tuple[str, ...] = (
 
 
 def copy_if_match(src_path: Path | str) -> None:
-    from pathlib import Path
     import shutil
 
     if str(src_path).endswith(ALLOWED_EXT):
@@ -59,7 +59,6 @@ def copy_if_match(src_path: Path | str) -> None:
 
 def startup_scan(fpath: str) -> None:
     import os
-    from pathlib import Path
 
     for root, _dirs, files in os.walk(fpath):
         for f in files:

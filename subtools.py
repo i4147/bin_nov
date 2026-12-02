@@ -7,12 +7,11 @@ Unified subtitle toolkit: rename, folderize, convert and translate subtitle file
 from __future__ import annotations
 from typing import TYPE_CHECKING
 
+
 if TYPE_CHECKING:
     import argparse
-    from pathlib import Path
-    from typing import Any
-    from typing import Iterable
-    from typing import Optional
+    from typing import Any, Iterable, Optional
+from pathlib import Path
 import re
 
 
@@ -87,7 +86,6 @@ def _new_subtitle_name(name: str) -> Optional[str]:
 
 
 def cmd_rename(args: argparse.Namespace) -> int:
-    from pathlib import Path
 
     root = Path(args.directory)
     files = iter_srt(root, args.recursive)
@@ -200,7 +198,7 @@ def _folderize_cld2(path: Path) -> Optional[tuple[str, str]]:
 def cmd_folderize(args: argparse.Namespace) -> int:
     import multiprocessing as mp
     import os
-    from pathlib import Path
+
     from dh import MAX_WORKERS
 
     directory = Path(args.directory)
@@ -271,7 +269,6 @@ def _srt_to_text(path: Path) -> str:
 
 
 def cmd_srt2txt(args: argparse.Namespace) -> int:
-    from pathlib import Path
     from dh import atomic_write
 
     src = Path(args.input)
@@ -307,7 +304,6 @@ def _vtt_to_srt(content: str) -> str:
 
 
 def cmd_vtt2srt(args: argparse.Namespace) -> int:
-    from pathlib import Path
     from dh import atomic_write
 
     src = Path(args.input)
@@ -320,6 +316,7 @@ def cmd_vtt2srt(args: argparse.Namespace) -> int:
 
 def _translate_srt(input_path: Path, source: str, target: str, max_batch_chars: int, delay: float) -> None:
     import time
+
     from deep_translator import GoogleTranslator
     import pysrt
 
@@ -355,7 +352,6 @@ def _translate_srt(input_path: Path, source: str, target: str, max_batch_chars: 
 
 
 def cmd_translate(args: argparse.Namespace) -> int:
-    from pathlib import Path
 
     _translate_srt(Path(args.input), args.source, args.target, args.max_batch_chars, args.delay)
     return 0

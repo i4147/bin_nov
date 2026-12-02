@@ -19,12 +19,9 @@ Command-line script:
 from __future__ import annotations
 from typing import TYPE_CHECKING
 
+
 if TYPE_CHECKING:
-    from typing import Any
-    from typing import Callable
-    from typing import Iterable
-    from typing import Sequence
-    from typing import Iterator
+    from typing import Any, Callable, Iterable, Iterator, Sequence
 from pathlib import Path
 import re
 
@@ -39,6 +36,7 @@ _TOKENIZER: Any = None
 
 def _ensure_punkt() -> None:
     import contextlib
+
     import nltk
 
     for res in ("tokenizers/punkt", "tokenizers/punkt_tab"):
@@ -160,6 +158,7 @@ def decode_bytes(data: bytes) -> str:
 
 def walk(root: Path) -> Iterator[Path]:
     import os
+
     from dh import SKIP_DIRS
 
     stack = [root]
@@ -197,8 +196,9 @@ def process_file(path_str: str):
 
 
 def write_json_stream(path: Path, pairs: Sequence[tuple[str, int]]) -> None:
-    from dh import atomic_write
     import json
+
+    from dh import atomic_write
 
     n = len(pairs)
     lines = []
@@ -212,8 +212,8 @@ def main() -> None:
     import argparse
     from collections import Counter
     import multiprocessing as mp
-    from dh import BINARY_EXT
-    from dh import atomic_write
+
+    from dh import BINARY_EXT, atomic_write
 
     parser = argparse.ArgumentParser()
     parser.add_argument(

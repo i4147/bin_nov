@@ -7,18 +7,16 @@ Compress or decompress entries in the current directory using 7-Zip modes. The b
 from __future__ import annotations
 from typing import TYPE_CHECKING
 
+
 if TYPE_CHECKING:
     import argparse
-    from pathlib import Path
-    from typing import Any
-    from typing import Iterator
-    from typing import Optional
+    from typing import Any, Iterator, Optional
 import multiprocessing
-
-import py7zr
-
+from pathlib import Path
 
 from loguru import logger as _log
+import py7zr
+
 
 _BASIC_SKIP_SUFFIXES: set[str] = {
     ".7z",
@@ -91,6 +89,7 @@ def _sevenzip_write(
 
 def _basic_setup_logging(log_file: Path) -> None:
     import sys
+
     from loguru import logger
 
     logger.remove()
@@ -111,9 +110,9 @@ def _basic_iter_files(base: Path) -> Iterator[Path]:
 
 
 def _basic_compress_dir(payload: tuple[str, int]) -> tuple[str, bool, str]:
-    from pathlib import Path
     import shutil
     import tarfile
+
     from loguru import logger
 
     path_str, preset = payload
@@ -143,7 +142,6 @@ def _basic_compress_dir(payload: tuple[str, int]) -> tuple[str, bool, str]:
 
 
 def _basic_compress_file(payload: tuple[str, int]) -> tuple[str, bool, str]:
-    from pathlib import Path
     from loguru import logger
 
     path_str, preset = payload
@@ -172,7 +170,6 @@ def run_basic(args: argparse.Namespace) -> int:
     Successfully compressed source files and directories are removed.
     The namespace supplies the log file and compression preset.
     """
-    from pathlib import Path
     from dh import MAX_WORKERS
     from loguru import logger
 
@@ -248,8 +245,8 @@ def _named_best_method():
 
 
 def _named_compress_dir(path_str: str) -> NamedResult:
-    from pathlib import Path
     import tarfile
+
     from loguru import logger
 
     path = Path(path_str)
@@ -270,7 +267,6 @@ def _named_compress_dir(path_str: str) -> NamedResult:
 
 
 def _named_compress_file(path_str: str) -> NamedResult:
-    from pathlib import Path
     from loguru import logger
 
     path = Path(path_str)
@@ -297,7 +293,6 @@ def run_named(args: argparse.Namespace) -> int:
     Directories become tar files, files become 7z archives, and successful
     inputs are removed. The namespace supplies the log file.
     """
-    from pathlib import Path
     from loguru import logger
 
     base = Path.cwd()
@@ -355,8 +350,8 @@ def _full_list_dirs(base: Path) -> list[Path]:
 
 
 def _full_compress_inmem(src: Path, dst: Path) -> bool:
-    from pathlib import Path
     import tempfile
+
     from dh import atomic_write
 
     try:
@@ -384,7 +379,6 @@ def _full_compress_inmem(src: Path, dst: Path) -> bool:
 
 
 def _full_compress_chunk(payload: tuple[bytes, int, str, int]) -> Optional[str]:
-    from pathlib import Path
     from dh import atomic_write
 
     chunk_bytes, index, temp_dir_str, preset = payload
@@ -414,7 +408,6 @@ def _full_compress_chunked(
 ) -> bool:
     from concurrent.futures import ProcessPoolExecutor
     import mmap
-    from pathlib import Path
     import shutil
     import tempfile
 
@@ -458,8 +451,9 @@ def _full_compress_chunked(
 
 
 def _full_compress_dir(dir_path: Path, archive_path: Path) -> bool:
-    from dh import fsz
     import shutil
+
+    from dh import fsz
 
     try:
         with py7zr.SevenZipFile(
@@ -555,8 +549,7 @@ def _full_decompress_one(archive: Path) -> tuple[bool, int, int]:
 
 
 def _full_compress(base: Path, args: argparse.Namespace) -> None:
-    from dh import fsz
-    from dh import MAX_WORKERS
+    from dh import MAX_WORKERS, fsz
 
     base.mkdir(parents=True, exist_ok=True)
     print("\n🔧 7-Zip Compression Settings:")
@@ -637,7 +630,6 @@ def run_full(args: argparse.Namespace) -> int:
     The namespace selects the mode and supplies compression settings.
     Successfully processed inputs may be removed.
     """
-    from pathlib import Path
 
     base = Path.cwd()
     if args.mode == "compress":

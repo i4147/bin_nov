@@ -22,9 +22,9 @@ Requirements:
 from __future__ import annotations
 from typing import TYPE_CHECKING
 
+
 if TYPE_CHECKING:
-    from typing import Any
-    from typing import Iterator
+    from typing import Any, Iterator
 import sys
 
 
@@ -96,8 +96,9 @@ def _is_persian_word(text: str) -> bool:
 
 def iter_text_files(root: str) -> Iterator[str]:
     """Yield text file paths under `root` (generator, skips binaries)."""
-    from binaryornot.check import is_binary
     import os
+
+    from binaryornot.check import is_binary
 
     for dirpath, dirnames, filenames in os.walk(root):
         # prune hidden dirs and common VCS dirs
@@ -121,15 +122,17 @@ OUTPUT_DEFAULT: str = "fa.txt"
 
 def main(argv: list[str] | None = None) -> int:
     import argparse
-    from concurrent.futures import ProcessPoolExecutor
-    from concurrent.futures import as_completed
-    from rich.progress import BarColumn
-    from rich.progress import MofNCompleteColumn
-    from rich.progress import Progress
-    from rich.progress import SpinnerColumn
-    from rich.progress import TaskProgressColumn
-    from rich.progress import TextColumn
-    from rich.progress import TimeElapsedColumn
+    from concurrent.futures import ProcessPoolExecutor, as_completed
+
+    from rich.progress import (
+        BarColumn,
+        MofNCompleteColumn,
+        Progress,
+        SpinnerColumn,
+        TaskProgressColumn,
+        TextColumn,
+        TimeElapsedColumn,
+    )
 
     ap = argparse.ArgumentParser(description="Extract unique Persian words from text files under a directory.")
     ap.add_argument("root", nargs="?", default=".", help="directory to walk (default: .)")

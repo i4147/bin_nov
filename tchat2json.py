@@ -20,11 +20,9 @@ Command-line script:
 """
 
 from __future__ import annotations
-from typing import TYPE_CHECKING
-
-if TYPE_CHECKING:
-    from pathlib import Path
+from pathlib import Path
 import re
+from typing import TYPE_CHECKING
 
 
 LINE_RE = re.compile(r"^\[(\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2})\]\s+(.*?):\s?(.*)$")
@@ -57,6 +55,7 @@ def group_by_user(messages: list[dict[str, str]]) -> list[dict[str, object]]:
 
 def write_json(records: list[dict[str, object]], dst: Path) -> None:
     import json
+
     from dh import atomic_write
 
     atomic_write(dst, json.dumps(records, ensure_ascii=False, indent=2), encoding="utf-8")
@@ -98,7 +97,6 @@ def write_db(records: list[dict[str, object]], dst: Path, fields: list[str]) -> 
 
 def main() -> None:
     import argparse
-    from pathlib import Path
     import sys
 
     parser = argparse.ArgumentParser()

@@ -7,17 +7,18 @@ Strip comments and docstrings from Python files in place using the tree-sitter p
 from __future__ import annotations
 from dataclasses import dataclass
 import functools
+from pathlib import Path
 import re
 from typing import TYPE_CHECKING, NamedTuple
+
 
 if TYPE_CHECKING:
     import argparse
     import ast
     from concurrent.futures import Future
-    from pathlib import Path
+
     from rich.console import Console
-    from tree_sitter import Node
-    from tree_sitter import Parser
+    from tree_sitter import Node, Parser
 
 
 if TYPE_CHECKING:
@@ -43,8 +44,7 @@ DEFS: set[str] = {"function_definition", "class_definition"}
 
 @functools.cache
 def ts_parser() -> Parser:
-    from tree_sitter import Language
-    from tree_sitter import Parser
+    from tree_sitter import Language, Parser
     import tree_sitter_python as tspy
 
     return Parser(Language(tspy.language()))
@@ -196,7 +196,6 @@ class Stripper:
         self.opts = opts
 
     def run(self, path: str) -> Result:
-        from pathlib import Path
         from dh import atomic_write
 
         try:
@@ -292,7 +291,7 @@ class Walker:
 
     def __iter__(self) -> Iterator[str]:
         import os
-        from pathlib import Path
+
         from dh import SKIP_DIRS
         from rich.text import Text
 
@@ -311,7 +310,6 @@ class Walker:
                 self.err.print(Text.assemble(("warning", "yellow"), f": {root}: not found"))
 
     def fresh(self, path: str | Path) -> bool:
-        from pathlib import Path
 
         real = Path(path).resolve()
         if real in self.seen:

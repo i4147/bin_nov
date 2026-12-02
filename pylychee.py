@@ -20,11 +20,12 @@ Command-line script:
 """
 
 from __future__ import annotations
+from pathlib import Path
 import re
 from typing import TYPE_CHECKING
 
+
 if TYPE_CHECKING:
-    from pathlib import Path
     from typing import Final
 
 
@@ -61,7 +62,6 @@ def _strip_fragment_query(u: str) -> str:
 
 
 def _guess_ext(u: str) -> str:
-    from pathlib import Path
 
     p = _strip_fragment_query(u)
     return Path(p).suffix.lower()
@@ -225,7 +225,6 @@ def _replace_md(md: str, file_dir: Path, timeout: int) -> tuple[str, list[str]]:
 
 
 def process_file(args: tuple[str, int]) -> list[str]:
-    from pathlib import Path
     from dh import atomic_write
 
     path_str, timeout = args
@@ -257,7 +256,7 @@ def iter_files(root: Path, exts: tuple[str, ...]) -> list[str]:
 def main() -> int:
     import argparse
     from multiprocessing import Pool
-    from pathlib import Path
+
     from dh import MAX_WORKERS
     from loguru import logger
 

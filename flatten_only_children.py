@@ -17,14 +17,11 @@ Command-line script:
 """
 
 from __future__ import annotations
+from pathlib import Path
 from typing import TYPE_CHECKING
-
-if TYPE_CHECKING:
-    from pathlib import Path
 
 
 def flatten_only_children(root_dir: str | Path) -> list[tuple[Path, Path]]:
-    from pathlib import Path
 
     root = Path(root_dir).resolve()
     if not root.is_dir():
@@ -56,7 +53,6 @@ def flatten_only_children(root_dir: str | Path) -> list[tuple[Path, Path]]:
 
 
 def remove_empty_subdirs(root_dir: str | Path) -> list[Path]:
-    from pathlib import Path
 
     root = Path(root_dir).resolve()
     removed: list[Path] = []

@@ -11,11 +11,9 @@ Examples:
 """
 
 from __future__ import annotations
-from typing import TYPE_CHECKING
-
-if TYPE_CHECKING:
-    from pathlib import Path
+from pathlib import Path
 import re
+from typing import TYPE_CHECKING
 
 
 HEADER_RE: re.Pattern[str] = re.compile(r"^##\s+`([^`]+)`\s*$", re.MULTILINE)
@@ -67,8 +65,8 @@ def write_file(root: Path, rel: str, content: str) -> bool:
 
 
 def main() -> int:
-    from pathlib import Path
     import sys
+
     from loguru import logger
 
     if len(sys.argv) < 2:

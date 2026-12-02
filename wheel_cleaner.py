@@ -7,13 +7,12 @@ Detect and handle empty wheels and metadata-only installed packages.
 from __future__ import annotations
 from typing import TYPE_CHECKING
 
+
 if TYPE_CHECKING:
     import argparse
-    from pathlib import Path
-    from typing import Iterable
-    from typing import Optional
-from typing import Callable
-from typing import Sequence
+    from typing import Iterable, Optional
+from pathlib import Path
+from typing import Callable, Sequence
 import zipfile
 
 
@@ -133,7 +132,6 @@ def wheel_is_empty(path: Path, detectors: Sequence[str], quiet: bool = False) ->
 
 
 def find_wheels(directory: Path, recursive: bool, exclude: Optional[Path] = None) -> list[Path]:
-    from pathlib import Path
 
     candidates = directory.rglob("*.whl") if recursive else directory.glob("*.whl")
     result: list[Path] = []
@@ -151,7 +149,6 @@ def find_wheels(directory: Path, recursive: bool, exclude: Optional[Path] = None
 
 
 def unique_path(directory: Path, name: str) -> Path:
-    from pathlib import Path
 
     target = directory / name
     if not target.exists():
@@ -172,7 +169,6 @@ def parse_wheel_name(path: Path) -> tuple[Optional[str], Optional[str]]:
 
 
 def default_site_packages() -> Path:
-    from pathlib import Path
     import sysconfig
 
     return Path(sysconfig.get_paths()["purelib"])
@@ -285,7 +281,6 @@ def find_empty_installed_packages(site_packages: Path) -> list[str]:
 
 
 def cmd_wheels(args: argparse.Namespace) -> int:
-    from pathlib import Path
     import shutil
     import sys
 
@@ -398,7 +393,6 @@ def cmd_wheels(args: argparse.Namespace) -> int:
 
 
 def cmd_installed(args: argparse.Namespace) -> int:
-    from pathlib import Path
     import sys
 
     site_packages = Path(args.path) if args.path else default_site_packages()
@@ -419,7 +413,6 @@ def cmd_installed(args: argparse.Namespace) -> int:
 
 
 def cmd_scan(args: argparse.Namespace) -> int:
-    from pathlib import Path
     import sys
 
     directory = Path(args.directory)

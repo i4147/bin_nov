@@ -5,11 +5,12 @@ Extract URLs/links from a Telegram channel using Telethon.
 """
 
 from __future__ import annotations
+from pathlib import Path
 from typing import TYPE_CHECKING
+
 
 if TYPE_CHECKING:
     import argparse
-    from pathlib import Path
     from typing import Iterator
 
 
@@ -21,6 +22,7 @@ PATTERN_PRESETS: dict[str, str] = {
 
 def load_credentials(env_path: Path) -> tuple[str | None, str | None]:
     import os
+
     from dotenv import load_dotenv
 
     if env_path.exists():
@@ -38,8 +40,8 @@ def extract_matches(text: str, pattern: str) -> Iterator[str]:
 
 
 async def run_extractor(args: argparse.Namespace) -> None:
-    from pathlib import Path
     import sys
+
     from telethon import TelegramClient
 
     env_file = Path(args.env).expanduser()
@@ -90,7 +92,6 @@ async def run_extractor(args: argparse.Namespace) -> None:
 
 def build_parser() -> argparse.ArgumentParser:
     import argparse
-    from pathlib import Path
 
     parser = argparse.ArgumentParser(description="Extract URLs/links from a Telegram channel using Telethon.")
     parser.add_argument(

@@ -11,10 +11,10 @@ Examples:
 """
 
 from __future__ import annotations
+from pathlib import Path
 
 
 def split_file_by_delimiter(fname: str, delimiter: str) -> None:
-    from pathlib import Path
 
     content = Path(fname).read_text(encoding="utf-8")
     parts = content.split(delimiter)

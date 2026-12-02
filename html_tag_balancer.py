@@ -19,10 +19,11 @@ Command-line script:
 from __future__ import annotations
 from typing import TYPE_CHECKING
 
+
 if TYPE_CHECKING:
-    from pathlib import Path
     from typing import Any
 from html.parser import HTMLParser
+from pathlib import Path
 
 
 VOID_ELEMENTS = frozenset({
@@ -102,6 +103,7 @@ def check_html_file(path: Path) -> tuple[bool, list[str]]:
 def fix_html_file(path: Path) -> bool:
     import contextlib
     import sys
+
     from dh import atomic_write
 
     try:
@@ -219,7 +221,6 @@ def fix_html_file(path: Path) -> bool:
 
 def main() -> None:
     import argparse
-    from pathlib import Path
 
     parser = argparse.ArgumentParser(
         description="Check and optionally fix HTML tag balance in files recursively.",

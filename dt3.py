@@ -19,11 +19,12 @@ Command-line script:
 from __future__ import annotations
 from typing import TYPE_CHECKING
 
+
 if TYPE_CHECKING:
     import argparse
     from concurrent.futures import Future
-    from pathlib import Path
     from typing import TypeAlias
+from pathlib import Path
 import sys
 from tempfile import NamedTemporaryFile
 import threading
@@ -153,6 +154,7 @@ def _make_deep_translator(source: str, target: str) -> Translator:
 
 def _make_deepl(source: str, target: str) -> Translator:
     import os
+
     import deepl
 
     api_key = os.environ.get("DEEPL_API_KEY", "").strip()
@@ -346,8 +348,8 @@ def _make_azure(source: str, target: str) -> Translator:
 
 
 def _make_baidu(source: str, target: str) -> Translator:
-    import os
     import hashlib
+    import os
     import random
     import urllib.parse
     import urllib.request
@@ -585,7 +587,6 @@ def _append_failed(path: Path, index: int) -> None:
 
 def _parse_args() -> argparse.Namespace:
     import argparse
-    from pathlib import Path
 
     parser = argparse.ArgumentParser(
         description="Translate a text file in independently resumable chunks.",
@@ -647,10 +648,9 @@ def _parse_args() -> argparse.Namespace:
 
 
 def main() -> int:
-    from concurrent.futures import ThreadPoolExecutor
-    from concurrent.futures import as_completed
-    from dh import MAX_WORKERS
-    from dh import atomic_write
+    from concurrent.futures import ThreadPoolExecutor, as_completed
+
+    from dh import MAX_WORKERS, atomic_write
 
     args = _parse_args()
     if not 1 <= MAX_WORKERS <= 2:

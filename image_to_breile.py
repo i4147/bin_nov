@@ -7,10 +7,11 @@ Requires Pillow: pip install Pillow Run: python image_to_braille.py input.jpg -o
 """
 
 from __future__ import annotations
+from pathlib import Path
 from typing import TYPE_CHECKING
 
+
 if TYPE_CHECKING:
-    from pathlib import Path
     from typing import Any
 
 
@@ -49,9 +50,7 @@ def threshold_int(value: str) -> int:
 
 
 def convert(image_path: Path, columns: int, scale: float, invert: Any, threshold: float) -> tuple[str, Any]:
-    from PIL import Image
-    from PIL import ImageDraw
-    from PIL import ImageOps
+    from PIL import Image, ImageDraw, ImageOps
 
     with Image.open(image_path) as source:
         # Correct phone-camera orientation, and put transparent pixels on white.
@@ -98,8 +97,8 @@ def convert(image_path: Path, columns: int, scale: float, invert: Any, threshold
 
 def main() -> None:
     import argparse
-    from pathlib import Path
     import sys
+
     from dh import atomic_write
 
     parser = argparse.ArgumentParser(description=__doc__)

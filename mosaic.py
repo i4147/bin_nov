@@ -11,11 +11,11 @@ Examples:
 """
 
 from __future__ import annotations
-from typing import TYPE_CHECKING
 from pathlib import Path
+from typing import TYPE_CHECKING
+
 
 if TYPE_CHECKING:
-    from pathlib import Path
     from typing import Any
 
 import cv2
@@ -23,7 +23,7 @@ import cv2
 
 def load_tiles(tiles_folder: Path, tile_size: tuple[int, int] = (50, 50)):
     import os
-    from pathlib import Path
+
     import numpy as np
 
     tiles = []

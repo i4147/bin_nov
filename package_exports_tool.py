@@ -5,12 +5,13 @@ Check (and optionally fix) a package's __init__.py exports. Analysis / deduplica
 """
 
 from __future__ import annotations
+from pathlib import Path
 from typing import TYPE_CHECKING
+
 
 if TYPE_CHECKING:
     import argparse
     import ast
-    from pathlib import Path
 
 
 if TYPE_CHECKING:
@@ -99,7 +100,6 @@ def extract_exports(init_path: Path) -> tuple[set[str], ast.Assign | None]:
 
 def find_missing(directory: Path) -> MissingMap:
     """Return definitions that are not exported from ``directory/__init__.py``."""
-    from pathlib import Path
 
     init_path: Path = directory / "__init__.py"
     if not init_path.is_file():
@@ -119,7 +119,6 @@ def find_missing(directory: Path) -> MissingMap:
 
 def import_lines(missing: MissingMap) -> list[str]:
     """Build ``from .module import ...`` lines for the missing names."""
-    from pathlib import Path
 
     lines: list[str] = []
     for filename in sorted(missing):
@@ -168,7 +167,6 @@ def fix_init(init_path: Path, missing: MissingMap, dry_run: bool) -> bool:
 
 def cmd_check(args: argparse.Namespace) -> int:
     """Run the ``check`` subcommand."""
-    from pathlib import Path
 
     directory: Path = args.directory
     missing: MissingMap = find_missing(directory)
@@ -194,7 +192,6 @@ def cmd_check(args: argparse.Namespace) -> int:
 def build_parser() -> argparse.ArgumentParser:
     """Create the command-line parser."""
     import argparse
-    from pathlib import Path
 
     parser = argparse.ArgumentParser(description="Check __init__.py exports against package modules.")
     sub = parser.add_subparsers(dest="command", required=True)

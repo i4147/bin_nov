@@ -48,6 +48,7 @@ def get_unique_path(base_dir: Path, name: str, extension: str) -> Path:
 
 def extract_code_blocks(target_dir: Path = Path()) -> None:
     import re
+
     from dh import atomic_write
 
     output_dir = Path.cwd()

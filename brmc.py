@@ -17,11 +17,12 @@ Command-line script:
 """
 
 from __future__ import annotations
+from pathlib import Path
 from typing import TYPE_CHECKING
+
 
 if TYPE_CHECKING:
     import ast
-    from pathlib import Path
 
 
 def _first_statement_is_docstring(tree: ast.Module) -> bool:
@@ -54,7 +55,9 @@ def _remove_docstrings_from_source(source: str) -> tuple[str, int]:
         if preserve_module and tree.body and node is tree.body[0]:
             continue
         if hasattr(node, "lineno") and hasattr(node, "end_lineno"):
-            assert node.lineno is not None and node.end_lineno is not None and node.end_col_offset is not None
+            assert node.lineno is not None
+            assert node.end_lineno is not None
+            assert node.end_col_offset is not None
             to_remove.append((node.lineno, node.col_offset, node.end_lineno, node.end_col_offset))
     if not to_remove:
         return source, 0
@@ -90,7 +93,6 @@ def _validate_syntax(source: str) -> bool:
 
 
 def _collect_py_files(paths: list[Path], *, recursive: bool = True) -> list[Path]:
-    from pathlib import Path
 
     py_files: list[Path] = []
     for target in paths:
@@ -128,7 +130,7 @@ def process_file(path: Path, cwd: Path) -> tuple[str, int] | None:
 def main() -> None:
     import argparse
     import multiprocessing as mp
-    from pathlib import Path
+
     from dh import get_pyfiles
 
     parser = argparse.ArgumentParser(description="Strip docstrings from Python files (preserves module docstrings).")

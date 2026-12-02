@@ -14,10 +14,11 @@ Examples:
 """
 
 from __future__ import annotations
+from pathlib import Path
 from typing import TYPE_CHECKING
 
+
 if TYPE_CHECKING:
-    from pathlib import Path
     from typing import Any
 
 
@@ -51,7 +52,6 @@ def load_env_file(env_path: Path) -> None:
 class UniversalTranslator:
     def __init__(self) -> None:
         import os
-        from pathlib import Path
 
         home_env = Path.home() / ".env"
         load_env_file(home_env)

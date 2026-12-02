@@ -12,6 +12,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import TYPE_CHECKING, Literal
 
+
 if TYPE_CHECKING:
     import argparse
 
@@ -161,9 +162,10 @@ def print_verbose(result: Result) -> None:
 
 def main(argv: Iterable[str] | None = None) -> int:
     """Entry point. Returns a process exit code."""
-    from dh import fsz
     from collections import Counter
     import sys
+
+    from dh import fsz
 
     args = parse_args(argv)
     list_file: Path = args.list_file

@@ -7,13 +7,14 @@ Download a package from PyPI.
 from __future__ import annotations
 from typing import TYPE_CHECKING
 
+
 if TYPE_CHECKING:
-    from pathlib import Path
     import httpx
     from packaging.requirements import Requirement
     from packaging.tags import Tag
     from packaging.version import Version
 from dataclasses import dataclass
+from pathlib import Path
 from typing import Any, Iterable
 
 
@@ -34,10 +35,8 @@ class Link:
 
 def current_tags() -> list[Tag]:
     import sys
-    from packaging.tags import compatible_tags
-    from packaging.tags import cpython_tags
-    from packaging.tags import interpreter_name
-    from packaging.tags import interpreter_version
+
+    from packaging.tags import compatible_tags, cpython_tags, interpreter_name, interpreter_version
 
     py = sys.version_info[:2]
     interp = f"{interpreter_name()}{interpreter_version()}"
@@ -47,9 +46,8 @@ def current_tags() -> list[Tag]:
 
 
 def fetch_links(client: httpx.Client, name: str) -> list[Link]:
-    from urllib.parse import unquote
-    from urllib.parse import urljoin
-    from urllib.parse import urlparse
+    from urllib.parse import unquote, urljoin, urlparse
+
     from packaging.utils import canonicalize_name
 
     url = urljoin(PYPI, canonicalize_name(name) + "/")
@@ -73,8 +71,8 @@ def fetch_links(client: httpx.Client, name: str) -> list[Link]:
 
 def py_ok(spec: str | None) -> bool:
     import sys
-    from packaging.specifiers import InvalidSpecifier
-    from packaging.specifiers import SpecifierSet
+
+    from packaging.specifiers import InvalidSpecifier, SpecifierSet
 
     if not spec:
         return True
@@ -85,11 +83,13 @@ def py_ok(spec: str | None) -> bool:
 
 
 def select(links: list[Link], req: Requirement) -> tuple[Link, Version] | None:
-    from packaging.utils import InvalidSdistFilename
-    from packaging.utils import InvalidWheelFilename
-    from packaging.utils import canonicalize_name
-    from packaging.utils import parse_sdist_filename
-    from packaging.utils import parse_wheel_filename
+    from packaging.utils import (
+        InvalidSdistFilename,
+        InvalidWheelFilename,
+        canonicalize_name,
+        parse_sdist_filename,
+        parse_wheel_filename,
+    )
     from packaging.version import InvalidVersion
 
     tag_index = {t: i for i, t in enumerate(current_tags())}
@@ -133,13 +133,9 @@ def select(links: list[Link], req: Requirement) -> tuple[Link, Version] | None:
 
 def download(client: httpx.Client, link: Link, dest_dir: Path) -> Path:
     import hashlib
+
     from loguru import logger
-    from rich.progress import BarColumn
-    from rich.progress import DownloadColumn
-    from rich.progress import Progress
-    from rich.progress import TextColumn
-    from rich.progress import TimeRemainingColumn
-    from rich.progress import TransferSpeedColumn
+    from rich.progress import BarColumn, DownloadColumn, Progress, TextColumn, TimeRemainingColumn, TransferSpeedColumn
 
     dest_dir.mkdir(parents=True, exist_ok=True)
     dest = dest_dir / link.filename
@@ -186,8 +182,8 @@ def download(client: httpx.Client, link: Link, dest_dir: Path) -> Path:
 
 def main(argv: list[str] | None = None) -> int:
     import argparse
-    from pathlib import Path
     import sys
+
     import httpx
     from loguru import logger
     from packaging.requirements import Requirement

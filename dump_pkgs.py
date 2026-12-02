@@ -5,16 +5,16 @@ Categorize installed packages (editable/pure/non-pure) into a requirements.txt f
 """
 
 from __future__ import annotations
+from pathlib import Path
 from typing import TYPE_CHECKING
+
 
 if TYPE_CHECKING:
     import importlib.metadata
-    from pathlib import Path
 
 
 def get_site_packages_dirs() -> set[Path]:
     """Retrieves all standard site-packages paths for the current environment."""
-    from pathlib import Path
     import sysconfig
 
     paths = set()
@@ -48,7 +48,6 @@ def is_editable_install(dist: importlib.metadata.Distribution, dist_path: Path, 
 
 def is_pure_package(dist: importlib.metadata.Distribution) -> bool:
     """Determines if a package is pure Python or contains binary compilation wheels."""
-    from pathlib import Path
 
     try:
         wheel_content = dist.read_text("WHEEL")
@@ -70,7 +69,7 @@ def is_pure_package(dist: importlib.metadata.Distribution) -> bool:
 
 def main() -> None:
     import importlib.metadata
-    from pathlib import Path
+
     from dh import atomic_write
 
     site_dirs = get_site_packages_dirs()

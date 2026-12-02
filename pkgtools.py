@@ -46,12 +46,12 @@ pkgtools site-copy requests --dest ~/tmp/packages
 from __future__ import annotations
 from typing import TYPE_CHECKING
 
+
 if TYPE_CHECKING:
     import argparse
     import importlib.metadata
-    from pathlib import Path
-    from typing import Any
-    from typing import Sequence
+    from typing import Any, Sequence
+from pathlib import Path
 import site
 
 
@@ -60,7 +60,6 @@ def configure_logging(verbose: bool = False) -> None:
 
 
 def get_user_site() -> Path:
-    from pathlib import Path
 
     if not site.USER_SITE:
         site.main()
@@ -73,7 +72,6 @@ def get_site_packages_paths(
     include_pythonpath: bool = False,
 ) -> list[Path]:
     import os
-    from pathlib import Path
 
     paths: list[Path] = [Path(p) for p in site.getsitepackages()]
     if include_user:
@@ -95,7 +93,6 @@ def get_site_packages_paths(
 
 
 def find_site_packages_dirs(start: Path) -> list[Path]:
-    from pathlib import Path
     from loguru import logger
 
     found: set[Path] = set()
@@ -195,7 +192,6 @@ def read_metadata(dist_info: Path) -> dict[str, Any]:
 
 
 def get_dist_info_path(dist: importlib.metadata.Distribution) -> Path | None:
-    from pathlib import Path
 
     path = getattr(dist, "_path", None)
     if path is not None:
@@ -223,8 +219,8 @@ def copy_record_files(
     skip_pyc: bool = True,
     warn_missing: bool = True,
 ) -> tuple[int, int, int]:
-    from pathlib import Path
     import shutil
+
     from loguru import logger
 
     record = dist_info / "RECORD"
@@ -345,8 +341,8 @@ def repack_package(
     output_base: Path,
     verbose: bool = False,
 ) -> Path | None:
-    from pathlib import Path
     import shutil
+
     from dh import atomic_write
     from loguru import logger
 
@@ -403,7 +399,7 @@ def repack_package(
 
 def cmd_record(args: argparse.Namespace) -> int:
     import concurrent.futures
-    from pathlib import Path
+
     from dh import MAX_WORKERS
     from loguru import logger
 
@@ -466,7 +462,7 @@ def cmd_record(args: argparse.Namespace) -> int:
 
 def cmd_site_copy(args: argparse.Namespace) -> int:
     import concurrent.futures
-    from pathlib import Path
+
     from dh import MAX_WORKERS
     from loguru import logger
 
@@ -499,7 +495,7 @@ def cmd_site_copy(args: argparse.Namespace) -> int:
 
 def cmd_repack(args: argparse.Namespace) -> int:
     import concurrent.futures
-    from pathlib import Path
+
     from dh import MAX_WORKERS
     from loguru import logger
 
@@ -547,7 +543,7 @@ def cmd_entry_points(args: argparse.Namespace) -> int:
     import concurrent.futures
     import fnmatch
     import importlib.metadata
-    from pathlib import Path
+
     from dh import MAX_WORKERS
     from loguru import logger
 

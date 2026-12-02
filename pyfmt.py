@@ -26,11 +26,12 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
+
 if TYPE_CHECKING:
     import argparse
-    from pathlib import Path
-    from typing import Any
-    from typing import Optional
+    from typing import Any, Optional
+
+from pathlib import Path
 
 from loguru import logger
 
@@ -92,7 +93,6 @@ def discover(
     exts: set[str],
     skip_dir_names: Iterable[str] = (),
 ) -> list[Path]:
-    from pathlib import Path
 
     seen: set[Path] = set()
     skip = set(skip_dir_names)
@@ -274,6 +274,7 @@ def _beautify_jsbeautifier(
     json_indent: int = 4,
 ) -> FileResult:
     import json
+
     from dh import atomic_write
 
     src = read_text(path)
@@ -349,9 +350,7 @@ def run_batch(
     progress: bool = False,
     move_errors_dir: Optional[str] = None,
 ) -> dict[str, int]:
-    from concurrent.futures import ProcessPoolExecutor
-    from concurrent.futures import ThreadPoolExecutor
-    from concurrent.futures import as_completed
+    from concurrent.futures import ProcessPoolExecutor, ThreadPoolExecutor, as_completed
 
     stats = {"ok": 0, "fail": 0, "modified": 0, "bytes": 0, "detail": 0}
     pbar = None
@@ -402,7 +401,6 @@ def run_batch(
 
 
 def cmd_list_large(args: argparse.Namespace) -> int:
-    from pathlib import Path
 
     root = Path.home()
     min_bytes = int(args.min_size_mb * 1024 * 1024)
@@ -451,7 +449,6 @@ def _make_worker(args: argparse.Namespace) -> Callable[[Path], FileResult]:
 
 
 def cmd_format(args: argparse.Namespace) -> int:
-    from pathlib import Path
     from dh import MAX_WORKERS
 
     exts = _normalise_exts(args.ext, args.tool)
@@ -500,7 +497,6 @@ def cmd_format(args: argparse.Namespace) -> int:
 
 def build_parser() -> argparse.ArgumentParser:
     import argparse
-    from pathlib import Path
 
     parser = argparse.ArgumentParser(
         prog="fmt",

@@ -19,10 +19,10 @@ Command-line script:
 from __future__ import annotations
 from typing import TYPE_CHECKING
 
+
 if TYPE_CHECKING:
-    from pathlib import Path
-    from typing import Any
-    from typing import Callable
+    from typing import Any, Callable
+from pathlib import Path
 import sys
 
 from loguru import logger
@@ -51,7 +51,6 @@ class BackendError(Exception):
 
 
 def _make_translate(source: str, target: Path, script_path: Path) -> Callable[..., Any]:
-    from pathlib import Path
 
     try:
         import translate
@@ -80,7 +79,6 @@ def _make_translate(source: str, target: Path, script_path: Path) -> Callable[..
 
 
 def _make_deep_translator(source: str, target: Path, _script_path: Path) -> Callable[..., Any]:
-    from pathlib import Path
 
     try:
         from deep_translator import GoogleTranslator
@@ -100,7 +98,6 @@ def _make_deep_translator(source: str, target: Path, _script_path: Path) -> Call
 
 
 def _make_googletrans(source: str, target: Path, _script_path: Path) -> Callable[..., Any]:
-    from pathlib import Path
     import threading
 
     try:
@@ -173,7 +170,6 @@ class TranslatorWrapper:
 
 def load_progress(out_path: Path):
     import json
-    from pathlib import Path
 
     if not Path(out_path).exists():
         return {}
@@ -251,10 +247,9 @@ def parse_args():
 
 
 def main() -> None:
-    from concurrent.futures import ThreadPoolExecutor
-    from concurrent.futures import as_completed
-    from pathlib import Path
+    from concurrent.futures import ThreadPoolExecutor, as_completed
     import threading
+
     from dh import MAX_WORKERS
 
     args = parse_args()

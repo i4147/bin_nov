@@ -42,8 +42,8 @@ def read_lines(path: Path) -> list[str]:
 
 
 def sort_uniq(path: Path, start: int | None = None, end: int | None = None) -> tuple[int, list[str]]:
-    from multiprocessing import Pool
-    from multiprocessing import cpu_count
+    from multiprocessing import Pool, cpu_count
+
     from dh import atomic_write
 
     lines = read_lines(path)

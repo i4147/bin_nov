@@ -11,10 +11,8 @@ Examples:
 """
 
 from __future__ import annotations
+from pathlib import Path
 from typing import TYPE_CHECKING
-
-if TYPE_CHECKING:
-    from pathlib import Path
 
 
 class PythonDevSetup:
@@ -115,7 +113,6 @@ logs/
 """
 
     def __init__(self, project_path: Path | None = None) -> None:
-        from pathlib import Path
         import sys
 
         self.project_path = project_path or Path.cwd()
@@ -245,6 +242,7 @@ jobs:
 
     def setup_pre_commit(self) -> bool:
         import subprocess
+
         from dh import atomic_write
 
         print("\nSetting up pre-commit hooks...")
@@ -449,7 +447,6 @@ Debugging not working?
 
 
 def main() -> None:
-    from pathlib import Path
     import sys
 
     project_name = None

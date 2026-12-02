@@ -21,12 +21,13 @@ Command-line script:
 
 from __future__ import annotations
 from dataclasses import dataclass
+from pathlib import Path
 from typing import TYPE_CHECKING
+
 
 if TYPE_CHECKING:
     import argparse
     import ast
-    from pathlib import Path
 
 
 if TYPE_CHECKING:
@@ -199,7 +200,6 @@ def process_package(
     check: bool,
     recursive: bool,
 ) -> list[Path]:
-    from pathlib import Path
     from dh import atomic_write
 
     changed: list[Path] = []
@@ -231,7 +231,6 @@ def create_init_file(
     check: bool = False,
     recursive: bool = False,
 ) -> Path:
-    from pathlib import Path
 
     resolved = (project_dir or Path.cwd()).resolve()
     if not resolved.is_dir():
@@ -243,7 +242,6 @@ def create_init_file(
 
 def parse_args(argv: Sequence[str] | None) -> argparse.Namespace:
     import argparse
-    from pathlib import Path
 
     parser = argparse.ArgumentParser(prog="gen-init")
     parser.add_argument("path", nargs="?", type=Path, default=None)
@@ -258,7 +256,6 @@ def parse_args(argv: Sequence[str] | None) -> argparse.Namespace:
 
 
 def main(argv: Sequence[str] | None = None) -> int:
-    from pathlib import Path
     import sys
 
     args = parse_args(argv)

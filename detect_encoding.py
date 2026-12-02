@@ -11,9 +11,9 @@ Examples:
 """
 
 from __future__ import annotations
-
-
+from pathlib import Path
 from typing import Any
+
 
 try:
     import chardet
@@ -61,9 +61,9 @@ def normalize_encoding_name(name: str | None) -> str | None:
 def run_diagnostic() -> None:
     from collections import Counter
     import json
-    from pathlib import Path
     import sys
     import tokenize
+
     from dh import atomic_write
 
     if len(sys.argv) < 2:

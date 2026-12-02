@@ -9,6 +9,7 @@ from pathlib import Path
 import re
 from typing import TYPE_CHECKING
 
+
 if TYPE_CHECKING:
     import argparse
     from typing import Any
@@ -124,6 +125,7 @@ def dedup_preserving(lines: Sequence[str]) -> list[str]:
 def cmd_history(args: argparse.Namespace) -> int:
     """Deduplicate a history file, optionally dropping junk lines."""
     import shutil
+
     from dh import atomic_write
 
     target: Path = args.file.expanduser()

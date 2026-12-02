@@ -12,10 +12,11 @@ Examples:
 
 from __future__ import annotations
 from html.parser import HTMLParser
+from pathlib import Path
 from typing import TYPE_CHECKING
 
+
 if TYPE_CHECKING:
-    from pathlib import Path
     from typing import Any
 
 
@@ -180,7 +181,6 @@ def _parse_slice(args: tuple[str, int, int]) -> str:
 def process_file(path: Path, workers: int | None = None) -> bool:
     import multiprocessing as mp
     import os
-    from pathlib import Path
     import sys
 
     if workers is None:
@@ -209,7 +209,6 @@ def process_file(path: Path, workers: int | None = None) -> bool:
 
 
 def main() -> None:
-    from pathlib import Path
     import sys
 
     if len(sys.argv) < 2:

@@ -5,6 +5,7 @@ Extract sentences ending with Persian or English question marks into q.txt.
 """
 
 from __future__ import annotations
+from pathlib import Path
 import re
 
 
@@ -28,7 +29,6 @@ QUESTION_PATTERN = re.compile(r"[^؟?]*[؟?]")
 
 
 def main() -> None:
-    from pathlib import Path
     from dh import atomic_write
 
     questions = []

@@ -16,8 +16,8 @@ from pathlib import Path
 
 def clean_pycache(start_dir: Path = Path.cwd()) -> None:
     import shutil
-    from dh import fsz
-    from dh import gsz
+
+    from dh import fsz, gsz
 
     removed = 0
     sz = 0

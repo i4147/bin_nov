@@ -57,15 +57,13 @@ Command-line script:
 from __future__ import annotations
 from typing import TYPE_CHECKING
 
+
 if TYPE_CHECKING:
     import argparse
     import ast
-    from pathlib import Path
-    from typing import Any
-    from typing import Callable
-    from typing import Iterator
-    from typing import Sequence
+    from typing import Any, Callable, Iterator, Sequence
 from dataclasses import dataclass
+from pathlib import Path
 import re
 
 from dh import SKIP_DIRS
@@ -475,6 +473,7 @@ def translate_file(
     config: TranslationConfig,
 ) -> tuple[Path, bool, int]:
     import shutil
+
     from dh import atomic_write
 
     try:
@@ -514,8 +513,7 @@ def process_in_parallel(
     *,
     workers: int,
 ) -> TranslationStats:
-    from concurrent.futures import ThreadPoolExecutor
-    from concurrent.futures import as_completed
+    from concurrent.futures import ThreadPoolExecutor, as_completed
 
     stats = TranslationStats()
     if not files:
@@ -545,7 +543,6 @@ def run_python_mode(
     ast_mode: bool = False,
     batch: bool = False,
 ) -> int:
-    from pathlib import Path
     from dh import MAX_WORKERS
 
     excluded = frozenset(args.exclude)
@@ -632,7 +629,6 @@ def translate_plain_text(
 
 
 def run_batch_mode(args: argparse.Namespace) -> int:
-    from pathlib import Path
     from dh import MAX_WORKERS
 
     excluded = frozenset(args.exclude)

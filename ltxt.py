@@ -20,11 +20,13 @@ from __future__ import annotations
 from collections import Counter
 from typing import TYPE_CHECKING
 
+
 if TYPE_CHECKING:
     import argparse
     from multiprocessing.pool import AsyncResult
-    from pathlib import Path
     from typing import TypeAlias
+
+from pathlib import Path
 
 from dh import BINARY_EXT
 
@@ -53,7 +55,6 @@ def process_file(path: Path) -> LineCounter:
 
 
 def collect_files_by_extension() -> dict[str, list[Path]]:
-    from pathlib import Path
 
     ext_map: dict[str, list[Path]] = {}
     cwd = Path.cwd()
@@ -73,6 +74,7 @@ def collect_files_by_extension() -> dict[str, list[Path]]:
 
 def process_paths(paths: Sequence[Path], method: str) -> list[LineCounter]:
     from multiprocessing.pool import Pool
+
     from dh import MAX_WORKERS
 
     with Pool(processes=MAX_WORKERS) as pool:
@@ -90,7 +92,6 @@ def process_paths(paths: Sequence[Path], method: str) -> list[LineCounter]:
 
 
 def collect_lines_for_extension(ext: str, files: Sequence[Path], pool_method: str) -> None:
-    from pathlib import Path
     from loguru import logger
 
     if not files:
@@ -125,6 +126,7 @@ def parse_args() -> argparse.Namespace:
 
 def main() -> None:
     import argparse
+
     from loguru import logger
 
     args: argparse.Namespace = parse_args()

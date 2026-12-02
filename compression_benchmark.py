@@ -11,9 +11,8 @@ Examples:
 """
 
 from __future__ import annotations
-from typing import Any
 from pathlib import Path
-from typing import Callable, Optional
+from typing import Any, Callable, Optional
 
 
 try:
@@ -235,11 +234,12 @@ def compress_zip_bzip2(src: Path, dst: Path, _level: Optional[int]) -> None:
 
 
 def main() -> int:
-    from dh import fsz
     import shutil
     import sys
     import tempfile
     import time
+
+    from dh import fsz
 
     if len(sys.argv) != 2:
         print(f"Usage: {sys.argv[0]} <file_or_folder>")

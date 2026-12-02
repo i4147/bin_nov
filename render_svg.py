@@ -11,12 +11,13 @@ Examples:
 """
 
 from __future__ import annotations
+from pathlib import Path
 import sys
 
 
 def render_to_html(input_path_str: str) -> None:
     import base64
-    from pathlib import Path
+
     from dh import atomic_write
 
     input_path = Path(input_path_str).resolve()

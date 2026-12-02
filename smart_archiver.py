@@ -7,10 +7,10 @@ Archive files by automatically choosing the best compression algorithm.
 from __future__ import annotations
 from typing import TYPE_CHECKING
 
+
 if TYPE_CHECKING:
-    from pathlib import Path
-    from typing import Any
-    from typing import Sequence
+    from typing import Any, Sequence
+from pathlib import Path
 import sys
 
 from loguru import logger
@@ -181,7 +181,6 @@ def choose_algorithm(
     data: bytes | None = None,
     file_size: int | None = None,
 ) -> dict[str, str | int]:
-    from pathlib import Path
 
     ext = Path(path).suffix.lower()
     if ext in EXTENSION_MAP:
@@ -217,7 +216,6 @@ def compress_single_file(
     remove_original: bool = False,
     verbose: bool = False,
 ) -> dict[str, Any]:
-    from pathlib import Path
     import time
 
     start_time = time.time()
@@ -273,9 +271,7 @@ def compress_multiple_files(
     remove_original: bool = False,
     verbose: bool = False,
 ) -> list[dict[str, Any]]:
-    from concurrent.futures import ProcessPoolExecutor
-    from concurrent.futures import as_completed
-    from pathlib import Path
+    from concurrent.futures import ProcessPoolExecutor, as_completed
 
     if max_workers is None:
         max_workers = 8
@@ -306,7 +302,6 @@ def create_tar_archive(
     max_workers: int | None = None,
 ) -> tuple[Path, dict[str, Any]]:
     from datetime import datetime
-    from pathlib import Path
     import tarfile
     import time
 
@@ -388,8 +383,8 @@ def decompress_file(
     import gzip
     from io import BytesIO
     import lzma
-    from pathlib import Path
     import tarfile
+
     import brotli
     import lz4.frame
     import zstandard as zstd
@@ -453,9 +448,9 @@ def decompress_file(
 def main() -> None:
     import argparse
     import json
-    from pathlib import Path
     import tarfile
     import tempfile
+
     from dh import MAX_WORKERS
 
     parser = argparse.ArgumentParser(

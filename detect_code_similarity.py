@@ -19,10 +19,11 @@ Command-line script:
 from __future__ import annotations
 from typing import TYPE_CHECKING
 
+
 if TYPE_CHECKING:
-    from pathlib import Path
     from typing import Any
 import ast
+from pathlib import Path
 import sys
 from typing import NamedTuple
 
@@ -125,11 +126,7 @@ class CodeNormalizer(ast.NodeTransformer):
 
 def normalize_source(code_text: str) -> tuple[str, list[str]]:
     import io
-    from tokenize import COMMENT
-    from tokenize import ENDMARKER
-    from tokenize import NEWLINE
-    from tokenize import NL
-    from tokenize import generate_tokens
+    from tokenize import COMMENT, ENDMARKER, NEWLINE, NL, generate_tokens
 
     lines = code_text.splitlines()
     if lines and lines[0].startswith("#!"):
@@ -233,8 +230,7 @@ def compute_similarity(f1: FileRecord, f2: FileRecord) -> dict[str, Any]:
 
 
 def parallel_map(method: str, func: Any, items: list[Any], max_workers: int | None = None) -> list[Any]:
-    from concurrent.futures import ProcessPoolExecutor
-    from concurrent.futures import ThreadPoolExecutor
+    from concurrent.futures import ProcessPoolExecutor, ThreadPoolExecutor
     import multiprocessing as mp
 
     if method == "thread-pool":
@@ -257,14 +253,10 @@ def parallel_map(method: str, func: Any, items: list[Any], max_workers: int | No
 def main() -> None:
     import argparse
     import json
-    from pathlib import Path
     import time
+
     from dh import atomic_write
-    from rich.progress import BarColumn
-    from rich.progress import Progress
-    from rich.progress import SpinnerColumn
-    from rich.progress import TaskProgressColumn
-    from rich.progress import TextColumn
+    from rich.progress import BarColumn, Progress, SpinnerColumn, TaskProgressColumn, TextColumn
     from rich.table import Table
 
     parser = argparse.ArgumentParser(description="Detect identical and similar Python files recursively.")

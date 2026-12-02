@@ -21,13 +21,14 @@ Command-line script:
 
 from __future__ import annotations
 from dataclasses import dataclass
+from pathlib import Path
 import re
 from typing import TYPE_CHECKING, Literal
+
 
 if TYPE_CHECKING:
     import argparse
     import ast
-    from pathlib import Path
 
 
 if TYPE_CHECKING:
@@ -105,6 +106,7 @@ def indent_block(block: str, spaces: int = 4) -> str:
 
 def fix_file_ast(path: Path, dry_run: bool = False) -> FileResult:
     import ast
+
     from dh import atomic_write
 
     src: str = path.read_text(encoding="utf-8")
@@ -166,7 +168,6 @@ def fix_file_regex(path: Path, dry_run: bool = False) -> FileResult:
 
 
 def collect_files(inputs: Sequence[str], excludes: Sequence[str]) -> list[Path]:
-    from pathlib import Path
 
     excluded: frozenset[str] = frozenset(excludes)
     roots: list[Path] = [Path(item) for item in inputs] or [Path()]
@@ -181,7 +182,6 @@ def collect_files(inputs: Sequence[str], excludes: Sequence[str]) -> list[Path]:
 
 def cmd_check(files: list[Path]) -> int:
     import ast
-    from pathlib import Path
 
     missing: list[Path] = []
     guarded: int = 0
@@ -258,7 +258,6 @@ def build_parser() -> argparse.ArgumentParser:
 
 def main(argv: Sequence[str] | None = None) -> int:
     import argparse
-    from pathlib import Path
 
     args: argparse.Namespace = build_parser().parse_args(argv)
     files: list[Path] = collect_files(args.paths, (*SKIP_DIRS, *args.exclude))

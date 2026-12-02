@@ -13,9 +13,10 @@ Examples:
 from __future__ import annotations
 from typing import TYPE_CHECKING
 
+
 if TYPE_CHECKING:
-    from pathlib import Path
     from typing import Final
+from pathlib import Path
 from typing import NamedTuple
 
 
@@ -54,7 +55,6 @@ def should_format(path: Path) -> bool:
 
 
 def get_files_to_format(cwd: Path) -> list[Path]:
-    from pathlib import Path
 
     files: list[Path] = []
     for path in cwd.rglob("*"):
@@ -68,7 +68,6 @@ def get_files_to_format(cwd: Path) -> list[Path]:
 
 
 def unique_path(path: Path) -> Path:
-    from pathlib import Path
 
     if not path.exists():
         return path
@@ -84,8 +83,8 @@ def unique_path(path: Path) -> Path:
 
 
 def move_to_error_folder(path: Path) -> Path | None:
-    from pathlib import Path
     import shutil
+
     from loguru import logger
 
     error_dir: Path = path.parent / ERROR_DIR_NAME
@@ -130,7 +129,7 @@ def process_file_wrapper(path: Path) -> FormatResult:
 
 def main() -> None:
     from multiprocessing.pool import Pool
-    from pathlib import Path
+
     from dh import MAX_WORKERS
     from loguru import logger
 

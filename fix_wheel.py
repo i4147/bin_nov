@@ -18,9 +18,10 @@ Usage:
 from __future__ import annotations
 from typing import TYPE_CHECKING
 
+
 if TYPE_CHECKING:
-    from pathlib import Path
     import zipfile
+from pathlib import Path
 import re
 
 
@@ -82,7 +83,6 @@ def rewrite_wheel(src_path: Path, wheel_member: str, dst_path: Path, content: st
     """Write a copy of ``src_path`` with ``wheel_member`` replaced by ``content``,
     then move it to ``dst_path`` (removing ``src_path`` if different)."""
     import os
-    from pathlib import Path
     import tempfile
     import zipfile
 
@@ -111,7 +111,6 @@ def rewrite_wheel(src_path: Path, wheel_member: str, dst_path: Path, content: st
 
 def main(argv: list[str] | None = None) -> int:
     import argparse
-    from pathlib import Path
     import sys
     import zipfile
 

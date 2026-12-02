@@ -24,11 +24,11 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import TYPE_CHECKING
 
+
 if TYPE_CHECKING:
     import argparse
     import re
-    from typing import Any
-    from typing import TextIO
+    from typing import Any, TextIO
 
 from loguru import logger
 
@@ -298,6 +298,7 @@ def _walk_dir(
     search_hidden: bool,
 ) -> Iterator[Path]:
     import os
+
     from dh import SKIP_DIRS
 
     seen: set[tuple[int, int]] = set()
@@ -639,6 +640,7 @@ def _replace_spans(
 
 def worker(job: dict[str, Any]) -> FileResult:
     import re
+
     from dh import is_binary
 
     path_str: str = job["path"]
@@ -977,8 +979,8 @@ def _search_quiet(
     fixed: str,
     args: argparse.Namespace,
 ) -> bool:
-    from concurrent.futures import ProcessPoolExecutor
-    from concurrent.futures import as_completed
+    from concurrent.futures import ProcessPoolExecutor, as_completed
+
     from dh import MAX_WORKERS
 
     jobs = [
@@ -1020,6 +1022,7 @@ def main(argv: list[str] | None = None) -> int:
     import re
     import sys
     import time
+
     from dh import MAX_WORKERS
 
     cwd = Path.cwd()

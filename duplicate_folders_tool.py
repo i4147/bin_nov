@@ -5,11 +5,12 @@ Find duplicate folders by content hash or by tree structure. Analysis / deduplic
 """
 
 from __future__ import annotations
+from pathlib import Path
 from typing import TYPE_CHECKING
+
 
 if TYPE_CHECKING:
     import argparse
-    from pathlib import Path
 
 
 if TYPE_CHECKING:
@@ -39,7 +40,6 @@ def file_digest(path: Path) -> str:
 
 def folder_files(folder: Path) -> list[Path]:
     """Return all files inside *folder* (sorted), skipping junk dirs."""
-    from pathlib import Path
     from dh import SKIP_DIRS
 
     files: list[Path] = []
@@ -64,7 +64,6 @@ def folder_signature(job: tuple[Path, str]) -> tuple[Path, str]:
 
 def all_folders(root: Path) -> list[Path]:
     """Return every non-junk directory under *root* (including *root*)."""
-    from pathlib import Path
     from dh import SKIP_DIRS
 
     folders: list[Path] = [root]
@@ -81,7 +80,6 @@ def is_nested_pair(a: Path, b: Path) -> bool:
 
 def prune_nested_groups(groups: dict[str, list[Path]]) -> dict[str, list[Path]]:
     """Drop groups whose folders are all nested inside another group."""
-    from pathlib import Path
 
     kept: dict[str, list[Path]] = {}
     all_dupes: list[Path] = [p for paths in groups.values() for p in paths]
@@ -97,8 +95,8 @@ def cmd_find(args: argparse.Namespace) -> int:
     from collections import defaultdict
     from concurrent.futures import ProcessPoolExecutor
     import json
-    from pathlib import Path
     import sys
+
     from dh import atomic_write
 
     root: Path = args.root.resolve()
@@ -133,7 +131,7 @@ def cmd_find(args: argparse.Namespace) -> int:
 def build_parser() -> argparse.ArgumentParser:
     """Create the command-line parser."""
     import argparse
-    from pathlib import Path
+
     from dh import MAX_WORKERS
 
     parser = argparse.ArgumentParser(description="Find duplicate folders by content or structure.")

@@ -61,6 +61,7 @@ def parse_metadata_fields(content: str) -> dict[str, str]:
 
 def extract_metadata_code_blocks(target_dir: Path = Path()) -> None:
     import re
+
     from dh import atomic_write
 
     output_dir = Path.cwd() / "extracted_code"

@@ -11,6 +11,7 @@ Examples:
 """
 
 from __future__ import annotations
+from pathlib import Path
 import site
 
 
@@ -35,7 +36,6 @@ def parse_pkg_info(dirname: str):
 
 def find_multiple_versions() -> None:
     from collections import defaultdict
-    from pathlib import Path
 
     pkg_versions = defaultdict(set)
     for sp_dir in get_site_packages_dirs():

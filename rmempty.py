@@ -5,10 +5,8 @@ Skips __init__.py; lists every match and unlinks them in place. Permanent deleti
 """
 
 from __future__ import annotations
+from pathlib import Path
 from typing import TYPE_CHECKING
-
-if TYPE_CHECKING:
-    from pathlib import Path
 
 
 def wait_for_keypress(timeout: float) -> bool:
@@ -34,10 +32,9 @@ def _size(p: Path) -> int:
 
 
 def main() -> int:
-    from pathlib import Path
     import sys
-    from dh import cprint
-    from dh import get_files
+
+    from dh import cprint, get_files
 
     cwd = Path.cwd()
     zeroto100 = "-z" in sys.argv

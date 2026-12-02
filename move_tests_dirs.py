@@ -13,6 +13,7 @@ Examples:
 from __future__ import annotations
 from typing import TYPE_CHECKING
 
+
 if TYPE_CHECKING:
     from typing import Final
 from pathlib import Path
@@ -65,6 +66,7 @@ def move_tests_recursive(
     dry_run: bool = DRY_RUN,
 ) -> int:
     from multiprocessing.pool import Pool
+
     from dh import MAX_WORKERS
     from loguru import logger
 

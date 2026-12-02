@@ -26,11 +26,12 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
+
 if TYPE_CHECKING:
     import argparse
-    from pathlib import Path
-    from typing import Any
-    from typing import Callable
+    from typing import Any, Callable
+
+from pathlib import Path
 
 from loguru import logger
 
@@ -485,7 +486,6 @@ def iter_files(
     skip_mount_points: bool = False,
 ) -> Iterator[Path]:
     import os
-    from pathlib import Path
 
     if root.is_file():
         yield root
@@ -527,7 +527,6 @@ def collect_files(
     follow_symlinks: bool = False,
     skip_mount_points: bool = False,
 ) -> list[Path]:
-    from pathlib import Path
 
     files: list[Path] = []
     for raw in paths:
@@ -681,7 +680,6 @@ def detect_file_b(path: Path) -> Detection | None:
 
 
 def detect_shebang(path: Path) -> Detection | None:
-    from pathlib import Path
 
     try:
         with path.open("rb") as fh:
@@ -941,6 +939,7 @@ def process_fix_file(
 
 def run_fix_pass(files: Sequence[Path], args: argparse.Namespace, *, apply: bool) -> list[FixResult]:
     import concurrent.futures
+
     from dh import MAX_WORKERS
 
     engines = parse_engine_list(args.engines)
@@ -999,7 +998,6 @@ def print_fix_summary(results: Sequence[FixResult], *, verbose: bool) -> None:
 
 
 def cmd_fix(args: argparse.Namespace) -> int:
-    from pathlib import Path
 
     if args.scan_cwd:
         paths = [str(Path.cwd())]
@@ -1046,7 +1044,7 @@ def validate_one(path: Path, kind: str) -> tuple[Path, bool | None, str]:
 
 def cmd_validate(args: argparse.Namespace) -> int:
     import concurrent.futures
-    from pathlib import Path
+
     from dh import MAX_WORKERS
 
     root = Path(args.path).expanduser()
@@ -1143,7 +1141,6 @@ def is_python_construct(line: str) -> bool:
 
 
 def cmd_extract_python(args: argparse.Namespace) -> int:
-    from pathlib import Path
     from dh import atomic_write
 
     source = Path(args.file)

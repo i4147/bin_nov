@@ -5,11 +5,9 @@ Recursively scans the Python files under the target directory (default: cwd) wit
 """
 
 from __future__ import annotations
-from typing import TYPE_CHECKING
-
-if TYPE_CHECKING:
-    from pathlib import Path
+from pathlib import Path
 import sys
+from typing import TYPE_CHECKING
 
 import libcst as cst
 
@@ -91,8 +89,7 @@ class DataclassSlotsTransformer(cst.CSTTransformer):
 
 def process_file(file_path: Path) -> None:
     """Modifies dataclass decorators in a single file inplace."""
-    from dh import atomic_write
-    from dh import cprint
+    from dh import atomic_write, cprint
 
     try:
         source_code = file_path.read_text(encoding="utf-8")
@@ -117,9 +114,7 @@ def process_file(file_path: Path) -> None:
 
 def main(target_dir: str = ".") -> None:
     """Finds all Python files recursively in the target directory and processes them."""
-    from pathlib import Path
-    from dh import get_pyfiles
-    from dh import mpf
+    from dh import get_pyfiles, mpf
 
     root_path = Path(target_dir).resolve()
     print(f"Scanning directory: {root_path}")

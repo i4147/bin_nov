@@ -22,10 +22,11 @@ Command-line script:
 from __future__ import annotations
 from typing import TYPE_CHECKING
 
+
 if TYPE_CHECKING:
-    from pathlib import Path
     from typing import Iterator
 from dataclasses import dataclass
+from pathlib import Path
 import re
 
 from loguru import logger
@@ -121,6 +122,7 @@ def _process_file(
     from time import perf_counter
     import tokenize
     import traceback
+
     from dh import atomic_write
 
     started = perf_counter()
@@ -172,9 +174,7 @@ def _process_file(
 
 
 def create_stripper(config: dict):
-    from codeutils import ASTStripper
-    from codeutils import CSTStripper
-    from codeutils import TSStripper
+    from codeutils import ASTStripper, CSTStripper, TSStripper
 
     cfg = dict(config)
     cls_name = cfg.pop("class")
@@ -271,7 +271,6 @@ def check_budget(source: str, limits: Limits) -> None:
 
 
 def is_python_file(path: Path) -> bool:
-    from pathlib import Path
     import shlex
 
     if path.suffix.lower() == ".py":
@@ -312,7 +311,6 @@ def excluded(path: Path, root: Path, patterns: tuple[str, ...]) -> bool:
 
 
 def normalize_inputs(inputs: list[Path]) -> list[Path]:
-    from pathlib import Path
 
     paths = sorted(
         {Path(Path(path.expanduser()).absolute()) for path in inputs},
@@ -353,11 +351,9 @@ def walk_python_files(
     outputs: set[Path],
     stats: Stats,
 ) -> Iterator[Path]:
-    from pathlib import Path
 
     def visit(directory: Path, root: Path, depth: int) -> Iterator[Path]:
         import os
-        from pathlib import Path
 
         if depth > limits.max_depth:
             stats.skipped += 1
@@ -402,7 +398,6 @@ def walk_python_files(
 class StreamingReport:
     def __init__(self, path: Path) -> None:
         import os
-        from pathlib import Path
         import tempfile
 
         self.path = path
@@ -457,12 +452,11 @@ def configure_logging(error_log: Path, log_file: Path | None, level: str) -> Non
 def main() -> int:
     import argparse
     import os
-    from pathlib import Path
     import shutil
     import sys
     from time import perf_counter
-    from dh import MAX_WORKERS
-    from dh import SKIP_DIRS
+
+    from dh import MAX_WORKERS, SKIP_DIRS
 
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("inputs", nargs="*", type=Path, metavar="PATH")

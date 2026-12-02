@@ -9,8 +9,8 @@ import os
 from pathlib import Path
 import re
 import sys
-from typing import TYPE_CHECKING
-from typing import Protocol
+from typing import TYPE_CHECKING, Protocol
+
 
 if TYPE_CHECKING:
     import argparse
@@ -320,6 +320,7 @@ def _process_one(
 
 def _process_scripts(scripts: list[Path], args: argparse.Namespace, log: _LoggerProtocol) -> int:
     from multiprocessing import Pool
+
     from dh import MAX_WORKERS
 
     use_extension = not args.no_extension
@@ -346,6 +347,7 @@ def _process_scripts(scripts: list[Path], args: argparse.Namespace, log: _Logger
 
 def run(args: argparse.Namespace) -> int:
     import contextlib
+
     from dh import MAX_WORKERS
 
     log = make_logger(args.use_loguru, args.verbose)

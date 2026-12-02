@@ -5,11 +5,13 @@ Translate a text file between languages.
 """
 
 from __future__ import annotations
+from pathlib import Path
 from typing import TYPE_CHECKING
+
 
 if TYPE_CHECKING:
     import argparse
-    from pathlib import Path
+
     from translate import Translator
 
 
@@ -153,6 +155,7 @@ def run_chunked(
 ) -> int:
     import sys
     import time
+
     from dh import atomic_write
 
     if chunk_size > MAX_CHARS:
@@ -240,6 +243,7 @@ def run_line_mode(
     import json
     import sys
     import time
+
     from dh import atomic_write
 
     prog_path = progress_path(out_path)
@@ -313,7 +317,6 @@ def run_line_mode(
 
 
 def main() -> int:
-    from pathlib import Path
     import sys
 
     args = parse_args()

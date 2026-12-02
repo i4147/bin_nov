@@ -45,15 +45,13 @@ Command-line script:
 """
 
 from __future__ import annotations
+from pathlib import Path
 from typing import TYPE_CHECKING
+
 
 if TYPE_CHECKING:
     import argparse
-    from pathlib import Path
-    from typing import Any
-    from typing import Iterator
-    from typing import Optional
-    from typing import Sequence
+    from typing import Any, Iterator, Optional, Sequence
 
 
 MISSING_LIB_PATTERNS: tuple[str, ...] = (
@@ -101,7 +99,7 @@ def unique_path(p: Path) -> Path:
 
 def iter_files(root: Path, ext: Optional[Sequence[str]] = None, recursive: bool = False) -> Iterator[Path]:
     import os
-    from pathlib import Path
+
     from dh import SKIP_DIRS
 
     if root.is_file():
@@ -160,6 +158,7 @@ def is_shebang_script(path: Path) -> bool:
 
 def setup_logger(log_path: Path, verbose: bool = False) -> Any:
     import sys
+
     from loguru import logger
 
     log_path.parent.mkdir(parents=True, exist_ok=True)
@@ -205,7 +204,6 @@ def count_symbols(path: Path, timeout: float = 10.0) -> tuple[bool, int, str]:
 
 
 def cmd_sort(args: argparse.Namespace) -> int:
-    from pathlib import Path
 
     src = Path(args.directory).resolve()
     dst = Path(args.dest)
@@ -267,7 +265,6 @@ def _test_executable(path: Path, timeout: float) -> tuple[Path, Optional[str]]:
 
 
 def _collect_testable_executables(root: Path) -> list[Path]:
-    from pathlib import Path
 
     out: list[Path] = []
     for p in iter_files(root, recursive=True):
@@ -292,9 +289,8 @@ def _collect_testable_executables(root: Path) -> list[Path]:
 def cmd_sanity(args: argparse.Namespace) -> int:
     import concurrent.futures as _futures
     import os
-    from pathlib import Path
-    from dh import MAX_WORKERS
-    from dh import atomic_write
+
+    from dh import MAX_WORKERS, atomic_write
 
     root = Path(args.directory).resolve()
     err_dir = Path(args.err_dir)
@@ -361,7 +357,6 @@ def cmd_sanity(args: argparse.Namespace) -> int:
 
 
 def _collect_so_files(inputs: Sequence[str]) -> list[Path]:
-    from pathlib import Path
 
     if not inputs:
         return list(iter_files(Path.cwd(), ext=[".so"]))
@@ -378,7 +373,6 @@ def _collect_so_files(inputs: Sequence[str]) -> list[Path]:
 
 
 def cmd_verify_so(args: argparse.Namespace) -> int:
-    from pathlib import Path
 
     log_path = Path(args.log_file).expanduser()
     logger = setup_logger(log_path, verbose=args.verbose)
@@ -527,7 +521,6 @@ class SoStripper:
         return self._run(candidates)
 
     def strip_by_extension(self, root: Path, extensions: Sequence[str]) -> dict:
-        from pathlib import Path
 
         print(f"\nStripping .so files with extensions {list(extensions)} under {root} ...")
         seen: set[Path] = set()
@@ -602,7 +595,6 @@ def _strip_common_args(p: argparse.ArgumentParser) -> None:
 
 
 def cmd_strip(args: argparse.Namespace) -> int:
-    from pathlib import Path
 
     root = Path(args.directory).resolve()
     stripper = SoStripper(
@@ -626,7 +618,6 @@ def cmd_strip(args: argparse.Namespace) -> int:
 
 def build_parser() -> argparse.ArgumentParser:
     import argparse
-    from pathlib import Path
 
     parser = argparse.ArgumentParser(
         prog="binarytoolkit.py",

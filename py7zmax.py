@@ -11,14 +11,15 @@ Examples:
 """
 
 from __future__ import annotations
+from pathlib import Path
 
 
 def main() -> int:
     import contextlib
     import lzma
     import os
-    from pathlib import Path
     import sys
+
     import py7zr
 
     if len(sys.argv) != 2:

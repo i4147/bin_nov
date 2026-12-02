@@ -20,11 +20,8 @@ Command-line script:
 """
 
 from __future__ import annotations
-from typing import Any
-from typing import TYPE_CHECKING
-
-if TYPE_CHECKING:
-    from pathlib import Path
+from pathlib import Path
+from typing import TYPE_CHECKING, Any
 
 
 class Extractor(object):
@@ -42,7 +39,6 @@ class Extractor(object):
 
     def extract_pages(self, pdf_path: Path) -> list[str]:
         from io import StringIO
-        from pathlib import Path
         import re
 
         pdf_path = Path(pdf_path)
@@ -99,7 +95,7 @@ class Extractor(object):
 
 def main() -> None:
     import argparse
-    from pathlib import Path
+
     from dh import atomic_write
 
     parser = argparse.ArgumentParser()

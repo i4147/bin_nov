@@ -13,8 +13,10 @@ Examples:
 from __future__ import annotations
 from typing import TYPE_CHECKING
 
+
 if TYPE_CHECKING:
     from typing import Any
+from pathlib import Path
 import sys
 
 
@@ -31,8 +33,8 @@ int main() {
 
 
 def cppnew(*args: Any) -> int:
-    from pathlib import Path
     import subprocess
+
     from dh import atomic_write
 
     if not args:

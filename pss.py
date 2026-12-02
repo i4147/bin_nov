@@ -1,11 +1,12 @@
 #!/data/data/com.termux/files/usr/bin/env python
 from __future__ import annotations
-from typing import Any
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
+
 
 if TYPE_CHECKING:
     from typing import TypeAlias
 from pathlib import Path
+
 
 JSON_PATH: Path = Path("/sdcard/data/pip.json")
 DEFAULT_LIMIT: int = 20

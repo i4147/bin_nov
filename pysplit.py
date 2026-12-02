@@ -7,10 +7,11 @@ Parses a size like 512KB/10MB/1GB and writes sequential .partNNN files next to t
 from __future__ import annotations
 from typing import TYPE_CHECKING
 
+
 if TYPE_CHECKING:
     import argparse
-    from pathlib import Path
 from dataclasses import dataclass
+from pathlib import Path
 import re
 
 
@@ -76,7 +77,6 @@ def positive_int(value: str) -> int:
 
 def build_parser() -> argparse.ArgumentParser:
     import argparse
-    from pathlib import Path
 
     parser = argparse.ArgumentParser(
         prog="split-file",
@@ -207,7 +207,6 @@ def build_output_path(
 
 
 def split_file(options: SplitOptions) -> list[Path]:
-    from pathlib import Path
     from dh import atomic_write
 
     validate_options(options)

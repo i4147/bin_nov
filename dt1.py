@@ -19,10 +19,11 @@ Command-line script:
 from __future__ import annotations
 from typing import TYPE_CHECKING
 
+
 if TYPE_CHECKING:
     import argparse
     from concurrent.futures import Future
-    from pathlib import Path
+from pathlib import Path
 from typing import Callable
 
 
@@ -126,6 +127,7 @@ def _make_deep_translator(source: str, target: str) -> Translator:
 
 def _make_deepl(source: str, target: str) -> Translator:
     import os
+
     import deepl
 
     api_key = os.environ.get("DEEPL_API_KEY")
@@ -220,6 +222,7 @@ BACKEND_FACTORIES: dict[str, Callable[[str, str], Translator]] = {
 
 def configure_logging() -> None:
     import sys
+
     from loguru import logger
 
     logger.remove()
@@ -310,6 +313,7 @@ def is_identity_translation(source: str, translated: str) -> bool:
 
 def choose_backend(requested: str | None) -> str:
     import os
+
     from loguru import logger
 
     if requested:
@@ -357,6 +361,7 @@ def translate_one(
     attempts: int = 3,
 ) -> tuple[int, str]:
     import time
+
     from loguru import logger
 
     last_error: Exception | None = None
@@ -484,11 +489,9 @@ def read_input(path: Path) -> str:
 
 
 def run(args: argparse.Namespace) -> int:
-    from concurrent.futures import ThreadPoolExecutor
-    from concurrent.futures import as_completed
-    from pathlib import Path
-    from dh import MAX_WORKERS
-    from dh import atomic_write
+    from concurrent.futures import ThreadPoolExecutor, as_completed
+
+    from dh import MAX_WORKERS, atomic_write
     from loguru import logger
 
     validate_args(args)

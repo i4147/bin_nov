@@ -77,6 +77,7 @@ def remove(path: Path) -> None:
 
 def main() -> int:
     import shutil
+
     from rignore import walk as _walk
 
     cwd = Path.cwd()

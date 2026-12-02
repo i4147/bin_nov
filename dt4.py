@@ -17,13 +17,12 @@ Command-line script:
 """
 
 from __future__ import annotations
+from pathlib import Path
 from typing import TYPE_CHECKING
 
+
 if TYPE_CHECKING:
-    from pathlib import Path
-    from typing import Any
-    from typing import Callable
-    from typing import Optional
+    from typing import Any, Callable, Optional
 
 
 DEFAULT_INPUT: str = "input.txt"
@@ -115,6 +114,7 @@ shutdown_flag: bool = False
 
 def setup_logging(log_file: str = "translate_chunks.log") -> None:
     import sys
+
     from loguru import logger
 
     logger.remove()
@@ -151,6 +151,7 @@ def split_into_chunks(text: str, chunk_size: int) -> list[str]:
 
 def load_existing_output(output_path: Path) -> dict[str, str]:
     import json
+
     from loguru import logger
 
     if output_path.exists():
@@ -180,8 +181,7 @@ def make_deep_translator(source: str, target: str) -> Callable[[str], str]:
 
     def translate(text: str) -> str:
         from deep_translator import GoogleTranslator
-        from deep_translator.exceptions import NotValidPayload
-        from deep_translator.exceptions import TranslationNotFound
+        from deep_translator.exceptions import NotValidPayload, TranslationNotFound
         from loguru import logger
 
         try:
@@ -208,6 +208,7 @@ def make_deepl_translator(source: str, target: str) -> Callable[[str], str]:
 
     def translate(text: str) -> str:
         import os
+
         from loguru import logger
 
         try:
@@ -368,6 +369,7 @@ def translate_chunk(
     backoff_base: int = BACKOFF_BASE,
 ) -> tuple[int, Optional[str]]:
     import time
+
     from loguru import logger
 
     if shutdown_flag:
@@ -402,8 +404,8 @@ def process_chunks(
     failed_path: Path,
     existing_output: dict[str, str],
 ) -> None:
-    from concurrent.futures import ThreadPoolExecutor
-    from concurrent.futures import as_completed
+    from concurrent.futures import ThreadPoolExecutor, as_completed
+
     from loguru import logger
 
     results = existing_output.copy()
@@ -439,9 +441,9 @@ def process_chunks(
 
 def main() -> None:
     import argparse
-    from pathlib import Path
     import signal
     import sys
+
     from dh import MAX_WORKERS
     from loguru import logger
 

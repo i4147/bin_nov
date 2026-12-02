@@ -17,8 +17,8 @@ from pathlib import Path
 def wheel_cache_hash(link_url: str) -> str:
     import hashlib
     import json
-    from pip._internal.utils.compatibility_tags import interpreter_name
-    from pip._internal.utils.compatibility_tags import interpreter_version
+
+    from pip._internal.utils.compatibility_tags import interpreter_name, interpreter_version
 
     key_parts = {
         "url": link_url,
@@ -38,6 +38,7 @@ def extract_wheel_metadata(wheel_path: Path) -> dict:
     from email.parser import Parser
     import hashlib
     import zipfile
+
     from pip._internal.utils.urls import path_to_url
 
     with zipfile.ZipFile(wheel_path, "r") as wheel_zip:
@@ -75,6 +76,7 @@ def add_wheel_to_pip_cache(wheel_path: Path) -> None:
     import json
     import shutil
     import subprocess
+
     from dh import atomic_write
     from pip._internal.utils.urls import path_to_url
 

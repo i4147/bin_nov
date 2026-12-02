@@ -11,10 +11,8 @@ Examples:
 """
 
 from __future__ import annotations
+from pathlib import Path
 from typing import TYPE_CHECKING
-
-if TYPE_CHECKING:
-    from pathlib import Path
 
 
 def get_public_names(path: Path) -> list[str]:
@@ -76,7 +74,6 @@ def parse_existing_init(init_file: Path) -> tuple[set[str], set[str], list[str]]
 
 def main() -> None:
     import multiprocessing as mp
-    from pathlib import Path
     import shutil
 
     cwd = Path.cwd()

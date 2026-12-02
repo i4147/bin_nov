@@ -22,13 +22,12 @@ Command-line script:
 from __future__ import annotations
 from typing import TYPE_CHECKING
 
+
 if TYPE_CHECKING:
     import argparse
-    from pathlib import Path
-    from typing import Any
-    from typing import Iterable
-    from typing import Iterator
+    from typing import Any, Iterable, Iterator
 from dataclasses import dataclass
+from pathlib import Path
 
 
 CHUNK_SIZE: int = 64 * 1024
@@ -48,7 +47,6 @@ class ScanResult:
 
 def parse_arguments() -> argparse.Namespace:
     import argparse
-    from pathlib import Path
 
     parser = argparse.ArgumentParser(description="Detect non-English text in text-based files.")
     parser.add_argument(
@@ -75,7 +73,6 @@ def parse_arguments() -> argparse.Namespace:
 
 
 def create_detector(backend: str) -> Any:
-    from pathlib import Path
 
     if backend == "pycld2":
         import pycld2
@@ -183,6 +180,7 @@ def is_usable_text(text: str) -> bool:
 
 def text_samples(path: Path) -> Iterator[str]:
     import codecs
+
     from loguru import logger
 
     try:
@@ -251,7 +249,6 @@ def scan_file(path: Path) -> ScanResult:
 
 
 def collect_files(inputs: Iterable[Path]) -> list[Path]:
-    from pathlib import Path
     from dh import SKIP_DIRS
     from loguru import logger
 
@@ -333,7 +330,6 @@ def print_worker_error(
     error: BaseException,
     failures: list[ScanResult],
 ) -> None:
-    from pathlib import Path
     from loguru import logger
 
     logger.error("Worker failure: {}", error)
@@ -377,7 +373,7 @@ def save_report(matches: list[Path], report_path: Path) -> None:
 
 def main() -> int:
     import multiprocessing
-    from pathlib import Path
+
     from dh import MAX_WORKERS as WORKERS
     from loguru import logger
 

@@ -37,11 +37,12 @@ Command-line script:
 """
 
 from __future__ import annotations
+from pathlib import Path
 from typing import TYPE_CHECKING
+
 
 if TYPE_CHECKING:
     import argparse
-    from pathlib import Path
 
 
 if TYPE_CHECKING:
@@ -118,8 +119,8 @@ def file_stats(repo: Path, older: str, newer: str) -> list[dict[str, object]]:
 
 def cmd_diff(args: argparse.Namespace) -> int:
     import json
-    from pathlib import Path
     import sys
+
     from dh import atomic_write
 
     repo: Path = args.repo
@@ -145,7 +146,6 @@ def cmd_diff(args: argparse.Namespace) -> int:
 
 
 def find_repos(root: Path) -> list[Path]:
-    from pathlib import Path
 
     repos: list[Path] = []
     for git_dir in root.rglob(".git"):
@@ -171,8 +171,8 @@ def repo_status(repo: Path) -> dict[str, object]:
 
 def cmd_status(args: argparse.Namespace) -> int:
     from concurrent.futures import ProcessPoolExecutor
-    from pathlib import Path
     import sys
+
     from dh import MAX_WORKERS
 
     repos: list[Path] = find_repos(args.root)
@@ -195,8 +195,8 @@ def cmd_status(args: argparse.Namespace) -> int:
 
 def cmd_added_files(args: argparse.Namespace) -> int:
     import json
-    from pathlib import Path
     import sys
+
     from dh import atomic_write
 
     out: str | None = try_git(args.repo, "log", "--diff-filter=A", "--name-only", "--pretty=format:COMMIT %h")
@@ -221,7 +221,6 @@ def cmd_added_files(args: argparse.Namespace) -> int:
 
 def build_parser() -> argparse.ArgumentParser:
     import argparse
-    from pathlib import Path
 
     parser = argparse.ArgumentParser(description="Git diff/status reporting.")
     sub = parser.add_subparsers(dest="command", required=True)

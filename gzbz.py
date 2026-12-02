@@ -39,14 +39,13 @@ Command-line script:
 from __future__ import annotations
 from typing import TYPE_CHECKING
 
+
 if TYPE_CHECKING:
     import argparse
     from concurrent.futures import ProcessPoolExecutor
-    from pathlib import Path
-    from typing import Optional
-    from typing import Self
-    from typing import Sequence
+    from typing import Optional, Self, Sequence
 from dataclasses import dataclass
+from pathlib import Path
 
 
 DEFAULT_CHUNK_SIZE: int = 524_288
@@ -99,7 +98,6 @@ def _worker_compress_chunk(args: tuple[int, bytes, str, int]) -> tuple[int, byte
 def _worker_gzip_file(args: tuple[str, int, int]) -> tuple[str, bool, int, int, str]:
     import contextlib
     import gzip
-    from pathlib import Path
     import shutil
 
     path_str, chunk_size, level = args
@@ -182,6 +180,7 @@ class Tool:
 
     def _compress_chunked(self, src: Path, dst: Path, size: int) -> bool:
         import mmap
+
         from loguru import logger
 
         chunk = self.cfg.chunk_size
@@ -223,6 +222,7 @@ class Tool:
     @staticmethod
     def _create_tar(src_dir: Path, tar_path: Path) -> bool:
         import tarfile
+
         from loguru import logger
 
         try:
@@ -239,6 +239,7 @@ class Tool:
     @staticmethod
     def _extract_tar(tar_path: Path, dest: Path) -> bool:
         import tarfile
+
         from loguru import logger
 
         try:
@@ -251,9 +252,10 @@ class Tool:
             return False
 
     def compress_dir(self, src_dir: Path) -> bool:
-        from dh import fsz
         import shutil
         import tarfile
+
+        from dh import fsz
         from loguru import logger
 
         tar_path = src_dir.with_name(src_dir.name + ".tar")
@@ -293,7 +295,6 @@ class Tool:
 
     def compress_single_file(self, src: Path) -> tuple[bool, int, int]:
         from dh import fsz
-        from pathlib import Path
         from loguru import logger
 
         dst = Path(str(src) + self.cfg.file_ext)
@@ -324,8 +325,7 @@ class Tool:
             return (False, 0, 0)
 
     def decompress_single_file(self, src: Path) -> bool:
-        from dh import fsz
-        from dh import atomic_write
+        from dh import atomic_write, fsz
         from loguru import logger
 
         if src.suffix != self.cfg.file_ext:
@@ -345,6 +345,7 @@ class Tool:
 
     def decompress_archive(self, archive: Path) -> bool:
         import tarfile
+
         from dh import atomic_write
         from loguru import logger
 
@@ -372,7 +373,6 @@ class Tool:
         return [p for p in root.glob("*") if p.is_dir() and not p.is_symlink()]
 
     def collect_files(self, root: Path) -> list[Path]:
-        from pathlib import Path
 
         out: list[Path] = []
         for p in root.glob("*"):
@@ -400,7 +400,6 @@ class Tool:
 
     def compress(self, paths: Sequence[Path]) -> None:
         from dh import fsz
-        from pathlib import Path
         from loguru import logger
 
         cwd = Path.cwd()
@@ -447,9 +446,9 @@ class Tool:
             logger.error("\n❌ No files were successfully compressed")
 
     def decompress(self, paths: Sequence[Path]) -> None:
-        from dh import fsz
         import contextlib
-        from pathlib import Path
+
+        from dh import fsz
         from loguru import logger
 
         cwd = Path.cwd()
@@ -500,10 +499,10 @@ def run_gzip_files(
     chunk_size: int,
     level: int,
 ) -> int:
-    from dh import fsz
     from concurrent.futures import ProcessPoolExecutor
-    from pathlib import Path
     import time
+
+    from dh import fsz
     from loguru import logger
 
     exclude_set: set[str] = set(EXCLUDE_GZIPER)
@@ -579,7 +578,6 @@ def run_gzip_files(
 
 
 def _add_pool_options(sp: argparse.ArgumentParser, algo_default_level: int, chunk_default: int) -> None:
-    from pathlib import Path
 
     sp.add_argument("-d", "--decompress", action="store_true", help="Decompress instead of compress")
     sp.add_argument(
@@ -623,7 +621,6 @@ def _add_pool_options(sp: argparse.ArgumentParser, algo_default_level: int, chun
 
 def build_parser() -> argparse.ArgumentParser:
     import argparse
-    from pathlib import Path
 
     parser = argparse.ArgumentParser(
         prog="compress_tool",
@@ -674,7 +671,6 @@ def build_parser() -> argparse.ArgumentParser:
 
 
 def main(argv: Optional[Sequence[str]] = None) -> int:
-    from pathlib import Path
     from dh import MAX_WORKERS
     from loguru import logger
 

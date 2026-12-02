@@ -22,9 +22,9 @@ Command-line script:
 from __future__ import annotations
 from typing import TYPE_CHECKING
 
+
 if TYPE_CHECKING:
-    from typing import Final
-    from typing import Iterable
+    from typing import Final, Iterable
 from pathlib import Path
 
 
@@ -34,6 +34,7 @@ DICT_FILE: Final[Path] = Path("~/dic.json").expanduser()
 def load_dictionary(path: Path) -> tuple[dict[str, str], dict[str, str]]:
     import json
     import sys
+
     from loguru import logger
 
     if not path.exists():
@@ -77,6 +78,7 @@ def fuzzy_search(word: str, all_words: set[str], limit: int = 5, cutoff: float =
 def fzf_select(all_words: set[str]) -> str | None:
     import shutil
     import subprocess
+
     from loguru import logger
 
     if not shutil.which("fzf"):
@@ -131,6 +133,7 @@ def main() -> None:
     import argparse
     import shutil
     import sys
+
     from faprint import faprint
 
     parser = argparse.ArgumentParser(description="Offline Persian ↔ English translator")

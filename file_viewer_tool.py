@@ -5,11 +5,12 @@ Terminal file viewer: cat files with optional syntax highlighting. Analysis / de
 """
 
 from __future__ import annotations
+from pathlib import Path
 from typing import TYPE_CHECKING
+
 
 if TYPE_CHECKING:
     import argparse
-    from pathlib import Path
 
 
 if TYPE_CHECKING:
@@ -38,9 +39,7 @@ def highlight_text(text: str, filename: str, language: str | None, theme: str) -
     try:
         from pygments import highlight
         from pygments.formatters.terminal256 import Terminal256Formatter
-        from pygments.lexers import get_lexer_by_name
-        from pygments.lexers import get_lexer_for_filename
-        from pygments.lexers import guess_lexer
+        from pygments.lexers import get_lexer_by_name, get_lexer_for_filename, guess_lexer
         from pygments.lexers.special import TextLexer
         from pygments.util import ClassNotFound
     except ImportError:
@@ -87,7 +86,6 @@ def render(name: str, text: str, args: argparse.Namespace, color: bool) -> str:
 
 def read_source(target: str) -> tuple[str, str]:
     """Return (display name, text) for a path or ``-`` (stdin)."""
-    from pathlib import Path
     import sys
 
     if target == "-":
@@ -145,7 +143,6 @@ def cmd_view(args: argparse.Namespace) -> int:
 
 def cmd_head(args: argparse.Namespace) -> int:
     """Print the first N lines (or bytes) of a file."""
-    from pathlib import Path
     import sys
 
     path: Path = args.file
@@ -207,7 +204,6 @@ def browse_interactive(files: list[Path], preview_lines: int) -> None:
 
 def cmd_browse(args: argparse.Namespace) -> int:
     """Page every file in a directory, or open the curses browser."""
-    from pathlib import Path
     import sys
 
     files: list[Path] = collect(args.root, args.recursive)
@@ -232,7 +228,6 @@ def cmd_browse(args: argparse.Namespace) -> int:
 def build_parser() -> argparse.ArgumentParser:
     """Create the command-line parser."""
     import argparse
-    from pathlib import Path
 
     parser = argparse.ArgumentParser(description="Terminal file viewer / pager.")
     sub = parser.add_subparsers(dest="command", required=True)

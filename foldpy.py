@@ -17,11 +17,8 @@ Command-line script:
 """
 
 from __future__ import annotations
-from typing import TYPE_CHECKING
-
-if TYPE_CHECKING:
-    from pathlib import Path
-from typing import Literal
+from pathlib import Path
+from typing import TYPE_CHECKING, Literal
 
 
 Status = Literal["ok", "error", "warn"]
@@ -52,10 +49,9 @@ def check_file(path: Path) -> tuple[Path, Status]:
 
 def main() -> None:
     import argparse
-    from concurrent.futures import ProcessPoolExecutor
-    from concurrent.futures import as_completed
-    from pathlib import Path
+    from concurrent.futures import ProcessPoolExecutor, as_completed
     import shutil
+
     from rich.progress import Progress
 
     parser = argparse.ArgumentParser()

@@ -54,6 +54,7 @@ Command-line script:
 from __future__ import annotations
 from typing import TYPE_CHECKING
 
+
 if TYPE_CHECKING:
     import argparse
     import ast
@@ -234,6 +235,7 @@ def _apply_reverse_to_file(
     debug: bool,
 ) -> tuple[Path, bool, str]:
     import ast
+
     from dh import atomic_write
 
     source, tree = _read_and_parse(path)
@@ -281,6 +283,7 @@ def _reverse_worker(args: tuple) -> tuple[Path, bool, str]:
 
 def cmd_reverse(args: argparse.Namespace) -> int:
     from concurrent.futures import ProcessPoolExecutor
+
     from dh import MAX_WORKERS
 
     dh_path: Path = args.dh_path
@@ -413,6 +416,7 @@ def _collect_inline_source(module_file: Path, func_name: str) -> tuple[list[str]
 
 def _inline_file(path: Path, dh_map: dict[str, Path], apply: bool) -> tuple[Path, bool, str]:
     import ast
+
     from dh import atomic_write
 
     if path.resolve() == Path(__file__).resolve():
@@ -483,6 +487,7 @@ def _inline_worker(args: tuple) -> tuple[Path, bool, str]:
 
 def cmd_inline(args: argparse.Namespace) -> int:
     from concurrent.futures import ProcessPoolExecutor
+
     from dh import MAX_WORKERS
 
     dh_path: Path = args.dh_path

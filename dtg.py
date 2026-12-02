@@ -22,9 +22,9 @@ Command-line script:
 from __future__ import annotations
 from typing import TYPE_CHECKING
 
+
 if TYPE_CHECKING:
-    from typing import Any
-    from typing import Callable
+    from typing import Any, Callable
 import ast
 from pathlib import Path
 import re
@@ -79,9 +79,9 @@ def get_translator_func(backend_name: str):
             translator = GoogleTranslator(source="auto", target="en")
             return translator.translate
         elif backend_name == "googletrans":
-            from googletrans import Translator
-
             import asyncio
+
+            from googletrans import Translator
 
             translator = Translator()
             return lambda text: asyncio.run(translator.translate(text, dest="en")).text
@@ -118,8 +118,7 @@ def safe_translate(text: str, translate_func: Callable[..., Any], retries: int =
 
 
 def batch_translate(items: list[Any], translate_func: Any) -> None:
-    from concurrent.futures import ThreadPoolExecutor
-    from concurrent.futures import as_completed
+    from concurrent.futures import ThreadPoolExecutor, as_completed
     import time
 
     batch_size = 4
@@ -157,6 +156,7 @@ def apply_replacements(source_code: str, replacements: list[Any]) -> str:
 def process_file(filepath: Path, translate_func: Any) -> bool:
     from io import BytesIO
     import tokenize
+
     from dh import atomic_write
 
     try:
@@ -239,6 +239,7 @@ def load_state() -> dict[str, list[Any]]:
 
 def save_state(state: Any) -> None:
     import json
+
     from dh import atomic_write
 
     atomic_write(STATE_FILE, json.dumps(state, indent=2), encoding="utf-8")

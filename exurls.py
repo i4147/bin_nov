@@ -17,13 +17,13 @@ Command-line script:
 """
 
 from __future__ import annotations
-from typing import cast
-from typing import TYPE_CHECKING
+from pathlib import Path
+from typing import TYPE_CHECKING, cast
+
 
 if TYPE_CHECKING:
-    from typing import Any
-    from typing import Iterable
-    from typing import Sequence
+    from typing import Any, Iterable, Sequence
+
     import requests
 
 
@@ -50,8 +50,8 @@ def create_session() -> Session:
 
 
 def extract_links(url: str, session: requests.Session):
-    from urllib.parse import urljoin
-    from urllib.parse import urlparse
+    from urllib.parse import urljoin, urlparse
+
     from bs4 import BeautifulSoup
 
     resp = session.get(url, timeout=30, allow_redirects=True)
@@ -60,14 +60,14 @@ def extract_links(url: str, session: requests.Session):
     soup = BeautifulSoup(resp.text, "html.parser")
     links = set()
     for tag in soup.find_all("a", href=True):
-        href = cast(str, tag.get("href")).strip()
+        href = cast("str", tag.get("href")).strip()
         if href and not href.startswith("#") and not href.startswith("javascript:"):
             abs_url = urljoin(url, href)
             parsed = urlparse(abs_url)
             if parsed.scheme in {"http", "https"}:
                 links.add(abs_url)
     for tag in soup.find_all(["video", "source", "iframe"], src=True):
-        src = cast(str, tag.get("src")).strip()
+        src = cast("str", tag.get("src")).strip()
         if src:
             abs_url = urljoin(url, src)
             parsed = urlparse(abs_url)
@@ -91,7 +91,6 @@ def split_internal_external(base_url: str, links: Iterable[Any]) -> tuple[list[A
 
 
 def save_links(name: str, links: Sequence[Any]) -> None:
-    from pathlib import Path
     from dh import atomic_write
 
     path = Path(name)
@@ -103,6 +102,7 @@ def save_links(name: str, links: Sequence[Any]) -> None:
 def main() -> None:
     import argparse
     import sys
+
     import requests
 
     parser = argparse.ArgumentParser(description="Extract and save all URLs from a webpage")

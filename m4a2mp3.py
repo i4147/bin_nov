@@ -11,16 +11,14 @@ Examples:
 """
 
 from __future__ import annotations
-from typing import TYPE_CHECKING
-
-if TYPE_CHECKING:
-    from pathlib import Path
+from pathlib import Path
 import sys
+from typing import TYPE_CHECKING
 
 
 def convert_m4a_to_mp3(input_file: str | Path, bitrate: str = "64k") -> None:
-    from pathlib import Path
     import subprocess
+
     from dh import runcmd
 
     if not Path(input_file).exists():

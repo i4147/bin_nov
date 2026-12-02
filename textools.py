@@ -7,12 +7,12 @@ Text kit: count words and characters in text files in parallel.
 from __future__ import annotations
 from typing import TYPE_CHECKING
 
+
 if TYPE_CHECKING:
     import argparse
     from collections import Counter
-    from pathlib import Path
-    from typing import Any
-    from typing import Sequence
+    from typing import Any, Sequence
+from pathlib import Path
 import re
 
 
@@ -140,7 +140,6 @@ def is_text_file(path: Path) -> bool:
 
 
 def iter_text_files(root: Path) -> list[Path]:
-    from pathlib import Path
     from dh import SKIP_DIRS
 
     out: list[Path] = []
@@ -213,7 +212,6 @@ def _worker_word_counts(
     task: tuple[str, int, str, set[str]],
 ) -> tuple[str, Counter, str | None]:
     from collections import Counter
-    from pathlib import Path
 
     path_str, min_length, mode, stopwords = task
     try:
@@ -241,7 +239,6 @@ def _worker_collect_chars(path_str: str) -> set[str]:
 
 
 def _resolve_files(raw: Sequence[Path]) -> list[Path]:
-    from pathlib import Path
     import sys
 
     if not raw:
@@ -260,6 +257,7 @@ def _resolve_files(raw: Sequence[Path]) -> list[Path]:
 def _write_json(path: Path, counter: Counter, with_metadata: bool) -> None:
     from datetime import datetime
     import json
+
     from dh import atomic_write
 
     sorted_items = dict(sorted(counter.items(), key=lambda kv: (-kv[1], kv[0])))
@@ -311,6 +309,7 @@ def cmd_words(args: argparse.Namespace) -> int:
     import json
     from multiprocessing import Pool
     import sys
+
     from dh import MAX_WORKERS
 
     files = _resolve_files(args.files)
@@ -359,7 +358,6 @@ def cmd_words(args: argparse.Namespace) -> int:
 
 
 def cmd_chars(args: argparse.Namespace) -> int:
-    from pathlib import Path
     import sys
 
     path: Path = args.file
@@ -378,7 +376,7 @@ def cmd_chars(args: argparse.Namespace) -> int:
 
 def cmd_collect_chars(args: argparse.Namespace) -> int:
     from multiprocessing import Pool
-    from pathlib import Path
+
     from dh import MAX_WORKERS
 
     root: Path = args.directory.resolve()
@@ -452,7 +450,6 @@ def cmd_collect_chars(args: argparse.Namespace) -> int:
 
 def build_parser() -> argparse.ArgumentParser:
     import argparse
-    from pathlib import Path
 
     parser = argparse.ArgumentParser(
         prog="textkit",

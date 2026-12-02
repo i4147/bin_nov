@@ -7,10 +7,12 @@ Show packages with newer versions available on PyPI.
 from __future__ import annotations
 from typing import TYPE_CHECKING
 
+
 if TYPE_CHECKING:
-    from pathlib import Path
     from typing import Final
+
     import requests
+from pathlib import Path
 import re
 
 from dh import MAX_WORKERS
@@ -64,10 +66,9 @@ def find_upgradable(
     *,
     max_workers: int = MAX_WORKERS,
 ) -> dict[str, tuple[str, str]]:
-    from concurrent.futures import ThreadPoolExecutor
-    from concurrent.futures import as_completed
-    from packaging.version import InvalidVersion
-    from packaging.version import Version
+    from concurrent.futures import ThreadPoolExecutor, as_completed
+
+    from packaging.version import InvalidVersion, Version
     import requests
 
     if not installed:
@@ -123,7 +124,6 @@ def write_upgradable(
 
 def main(argv: list[str] | None = None) -> int:
     import argparse
-    from pathlib import Path
     import sys
 
     parser = argparse.ArgumentParser(

@@ -7,12 +7,11 @@ Sets directory modes to 775 and file modes to 644, flipping files with any execu
 from __future__ import annotations
 from typing import TYPE_CHECKING
 
+
 if TYPE_CHECKING:
     import argparse
-    from pathlib import Path
-    from typing import Iterator
-    from typing import Optional
-    from typing import Sequence
+    from typing import Iterator, Optional, Sequence
+from pathlib import Path
 import stat as st
 
 from dh import SKIP_DIRS
@@ -158,7 +157,6 @@ class Config:
         deexec_patterns: tuple[str, ...] = DEFAULT_DEEXEC_PATTERNS,
         keep_exec_parents: frozenset[str] = DEFAULT_KEEP_EXEC_PARENTS,
     ) -> None:
-        from pathlib import Path
 
         self.root: Path = root
         self.exec_dirs: frozenset[str] = exec_dirs
@@ -205,7 +203,6 @@ class Config:
 
 def walk_items(cfg: Config, include_dirs: bool = True, include_files: bool = True) -> Iterator[tuple[str, Path]]:
     import os
-    from pathlib import Path
 
     stack = [cfg.root]
     while stack:
@@ -401,7 +398,6 @@ def build_parser() -> argparse.ArgumentParser:
 
 
 def build_config(args: argparse.Namespace) -> Config:
-    from pathlib import Path
 
     skip = frozenset(args.skip_dir) if args.skip_dir else SKIP_DIRS
     execd = frozenset(args.exec_dir) if args.exec_dir else DEFAULT_EXEC_DIRS

@@ -25,13 +25,13 @@ Command-line script:
 from __future__ import annotations
 from typing import TYPE_CHECKING
 
+
 if TYPE_CHECKING:
     import argparse
-    from pathlib import Path
-    from typing import Optional
-    from typing import Sequence
+    from typing import Optional, Sequence
 from collections import namedtuple
 from functools import lru_cache
+from pathlib import Path
 
 from loguru import logger
 
@@ -75,7 +75,6 @@ def find_fonts(
     *,
     max_fonts: Optional[int] = None,
 ) -> list[Path]:
-    from pathlib import Path
 
     if not paths:
         paths = [Path.cwd()]
@@ -117,7 +116,6 @@ def font_format(ext: str) -> str:
 
 
 def _parse_paths(raw: Sequence[str]) -> list[Path]:
-    from pathlib import Path
 
     if not raw:
         return [Path.cwd()]
@@ -163,9 +161,7 @@ def _generate_simple_html(fonts: Sequence[Path], text: str, sizes: Sequence[int]
 
 
 def cmd_simple(args: argparse.Namespace) -> int:
-    from pathlib import Path
-    from dh import atomic_write
-    from dh import fsz
+    from dh import atomic_write, fsz
 
     preset = PRESETS[args.preset]
     text: str = args.text if args.text is not None else preset["text"]
@@ -225,6 +221,7 @@ def _rich_font_face(info: FontInfo, root: Path) -> str:
 
 def _rich_section(info: FontInfo, root: Path, text: str) -> str:
     import html
+
     from dh import fsz
 
     family = f"font_{info.index:04d}"
@@ -395,9 +392,7 @@ def _rich_footer() -> str:
 
 
 def cmd_rich(args: argparse.Namespace) -> int:
-    from pathlib import Path
-    from dh import atomic_write
-    from dh import fsz
+    from dh import atomic_write, fsz
 
     root = Path.cwd()
     paths = _parse_paths(args.paths)

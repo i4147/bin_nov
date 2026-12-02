@@ -46,14 +46,13 @@ Command-line script:
 """
 
 from __future__ import annotations
-from typing import Any
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
+
 
 if TYPE_CHECKING:
     import argparse
-    from pathlib import Path
-    from typing import Optional
-    from typing import Sequence
+    from typing import Optional, Sequence
+from pathlib import Path
 import re
 
 
@@ -157,9 +156,8 @@ def _probe_one(idx: int, total: int, proxy: str, timeout: float, delay: float) -
 
 def cmd_proxy_test(args: argparse.Namespace) -> int:
     from concurrent.futures import ThreadPoolExecutor
-    from pathlib import Path
-    from dh import MAX_WORKERS
-    from dh import atomic_write
+
+    from dh import MAX_WORKERS, atomic_write
 
     if requests is None:
         print("Error: 'requests' package is required for proxy-test. `pip install requests`")
@@ -241,7 +239,6 @@ def _speed_upload(url: str, size: int = 1024 * 1024, timeout: float = 20.0) -> O
 
 
 def cmd_net_info(args: argparse.Namespace) -> int:
-    from pathlib import Path
 
     print("-" * 40)
     print(" NETWORK STATES ")
@@ -398,8 +395,8 @@ DNS_PROVIDERS: dict[str, list[str]] = {
 
 
 def cmd_set_dns(args: argparse.Namespace) -> int:
-    from pathlib import Path
     import random
+
     from dh import atomic_write
 
     if args.list:

@@ -5,11 +5,12 @@ License-file utilities: find, collect, truncate, strip license text. Analysis / 
 """
 
 from __future__ import annotations
+from pathlib import Path
 from typing import TYPE_CHECKING
+
 
 if TYPE_CHECKING:
     import argparse
-    from pathlib import Path
     import re
 
 
@@ -42,7 +43,6 @@ UNITS: tuple[str, ...] = ("B", "KB", "MB", "GB")
 
 def find_license_files(root: Path, mode: str, exts: frozenset[str]) -> list[Path]:
     """License files under *root* (name check depends on *mode*)."""
-    from pathlib import Path
 
     found: list[Path] = []
     for path in root.rglob("*"):
@@ -61,10 +61,9 @@ def find_license_files(root: Path, mode: str, exts: frozenset[str]) -> list[Path
 
 def cmd_find(args: argparse.Namespace) -> int:
     """List license files; optionally truncate them to zero bytes."""
-    from dh import fsz
-    from pathlib import Path
     import sys
-    from dh import atomic_write
+
+    from dh import atomic_write, fsz
 
     files: list[Path] = find_license_files(args.root, args.match, LICENSE_EXTS)
     for path in files:
@@ -85,7 +84,6 @@ def cmd_find(args: argparse.Namespace) -> int:
 
 def cmd_collect(args: argparse.Namespace) -> int:
     """Concatenate all license files into one bundle."""
-    from pathlib import Path
 
     files: list[Path] = [
         p for p in find_license_files(args.root, "contains", LICENSE_EXTS) if p.resolve() != args.output.resolve()
@@ -142,7 +140,6 @@ def strip_one(job: tuple[Path, list[str], bool]) -> tuple[Path, int, int]:
 
 def text_files(root: Path, exclude: Path) -> list[Path]:
     """All non-binary files under *root* (pattern file excluded)."""
-    from pathlib import Path
 
     found: list[Path] = []
     for path in root.rglob("*"):
@@ -163,10 +160,10 @@ def text_files(root: Path, exclude: Path) -> list[Path]:
 
 def cmd_strip_text(args: argparse.Namespace) -> int:
     """Remove license-text blocks from all text files."""
-    from dh import fsz
     from concurrent.futures import ProcessPoolExecutor
-    from pathlib import Path
     import sys
+
+    from dh import fsz
 
     if not args.patterns.is_file():
         print(f"Error: pattern file not found: {args.patterns}", file=sys.stderr)
@@ -196,7 +193,6 @@ def cmd_strip_text(args: argparse.Namespace) -> int:
 def build_parser() -> argparse.ArgumentParser:
     """Create the command-line parser."""
     import argparse
-    from pathlib import Path
 
     parser = argparse.ArgumentParser(description="License file utilities.")
     sub = parser.add_subparsers(dest="command", required=True)

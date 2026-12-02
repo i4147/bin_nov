@@ -7,13 +7,11 @@ Unified shebang inspection and editing tool for source files.
 from __future__ import annotations
 from typing import TYPE_CHECKING
 
+
 if TYPE_CHECKING:
     import argparse
-    from pathlib import Path
-    from typing import Any
-    from typing import Iterator
-    from typing import Optional
-    from typing import Sequence
+    from typing import Any, Iterator, Optional, Sequence
+from pathlib import Path
 import re
 
 
@@ -124,7 +122,6 @@ _PY_INDICATOR: list[re.Pattern[str]] = [
 
 
 def _gather(paths: Sequence[str], exts: Optional[Sequence[str]] = None) -> list[Path]:
-    from pathlib import Path
     import sys
 
     ext_set = None
@@ -227,7 +224,6 @@ def _do_rename(src: Path, new_ext: str, verbose: bool) -> Optional[Path]:
 
 
 def _detect_ext_simple(path: Path) -> Optional[str]:
-    from pathlib import Path
 
     first = _read_first_line(path)
     if first is None:
@@ -255,7 +251,6 @@ def _match_shebang_broad(line: str) -> Optional[str]:
 
 def _worker_fix_sh(path_str: str, shebang: str) -> str:
     import contextlib
-    from pathlib import Path
 
     path = Path(path_str)
     try:
@@ -283,7 +278,6 @@ def _worker_fix_sh(path_str: str, shebang: str) -> str:
 
 
 def _worker_fix_python(path_str: str, shebang: str, cv2_shebang: str) -> tuple[str, bool, Optional[str], str]:
-    from pathlib import Path
     from dh import atomic_write
 
     path = Path(path_str)
@@ -313,7 +307,6 @@ def _worker_fix_python(path_str: str, shebang: str, cv2_shebang: str) -> tuple[s
 
 
 def _worker_rm(path_str: str) -> str:
-    from pathlib import Path
     from dh import atomic_write
 
     path = Path(path_str)
@@ -353,7 +346,6 @@ def _should_add_python(path: Path) -> bool:
 
 def _worker_add_python(path_str: str, shebang: str) -> str:
     import contextlib
-    from pathlib import Path
 
     path = Path(path_str)
     if path.is_symlink():
@@ -386,7 +378,6 @@ def _worker_add_python(path_str: str, shebang: str) -> str:
 
 
 def _convert_to_cloud(path_str: str) -> tuple[str, bool, Optional[str]]:
-    from pathlib import Path
     from dh import atomic_write
 
     path = Path(path_str)
@@ -436,6 +427,7 @@ def _cmd_check(args: argparse.Namespace) -> int:
 def _cmd_fix_sh(args: argparse.Namespace) -> int:
     from concurrent.futures import ProcessPoolExecutor
     import os
+
     from dh import MAX_WORKERS
 
     paths = args.paths or [os.getcwd()]
@@ -486,8 +478,8 @@ def _cmd_fix_ext(args: argparse.Namespace) -> int:
 
 def _cmd_fix(args: argparse.Namespace) -> int:
     from concurrent.futures import ProcessPoolExecutor
-    from pathlib import Path
     import sys
+
     from dh import MAX_WORKERS
 
     root = Path(args.paths[0]) if args.paths else Path.cwd()
@@ -551,7 +543,6 @@ def _cmd_fix(args: argparse.Namespace) -> int:
 
 
 def _cmd_rename(args: argparse.Namespace) -> int:
-    from pathlib import Path
 
     root = Path(args.paths[0]) if args.paths else Path.cwd()
     files = [f for f in root.iterdir() if f.is_file() and not f.name.startswith(".")]
@@ -593,6 +584,7 @@ def _cmd_rename(args: argparse.Namespace) -> int:
 def _cmd_rm(args: argparse.Namespace) -> int:
     from concurrent.futures import ProcessPoolExecutor
     import os
+
     from dh import MAX_WORKERS
 
     paths = args.paths or [os.getcwd()]
@@ -609,7 +601,7 @@ def _cmd_rm(args: argparse.Namespace) -> int:
 
 def _cmd_add(args: argparse.Namespace) -> int:
     from concurrent.futures import ProcessPoolExecutor
-    from pathlib import Path
+
     from dh import MAX_WORKERS
 
     root = Path(args.paths[0]) if args.paths else Path.cwd()
@@ -626,8 +618,8 @@ def _cmd_add(args: argparse.Namespace) -> int:
 
 def _cmd_to_cloud(args: argparse.Namespace) -> int:
     from concurrent.futures import ProcessPoolExecutor
-    from pathlib import Path
     import sys
+
     from dh import MAX_WORKERS
 
     root = Path(args.paths[0]) if args.paths else Path()

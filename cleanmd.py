@@ -20,15 +20,14 @@ Command-line script:
 """
 
 from __future__ import annotations
-from typing import cast
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, cast
+
 
 if TYPE_CHECKING:
     import argparse
-    from pathlib import Path
-    from typing import Optional
-    from typing import Sequence
+    from typing import Optional, Sequence
 from dataclasses import dataclass
+from pathlib import Path
 import re
 
 from loguru import logger
@@ -279,7 +278,7 @@ def _process_html_bs4(text: str, remote_only: bool) -> tuple[str, int]:
         img.decompose()
         removed += 1
     for tag in soup.find_all(style=True):
-        parts = [p.strip() for p in cast(str, tag["style"]).split(";") if p.strip()]
+        parts = [p.strip() for p in cast("str", tag["style"]).split(";") if p.strip()]
         kept: list[str] = []
         for part in parts:
             if "background-image" not in part.lower():
@@ -348,7 +347,6 @@ def process_file(
 
 
 def discover_files(paths: Sequence[Path], exts: Sequence[str]) -> list[Path]:
-    from pathlib import Path
 
     norm = {e.lower() if e.startswith(".") else "." + e.lower() for e in exts}
     found: set[Path] = set()
@@ -401,7 +399,6 @@ def print_summary(results: Sequence[Result]) -> None:
 
 def build_parser() -> argparse.ArgumentParser:
     import argparse
-    from pathlib import Path
 
     p = argparse.ArgumentParser(
         prog="remove_images",
@@ -452,10 +449,9 @@ def build_parser() -> argparse.ArgumentParser:
 
 
 def main(argv: Optional[Sequence[str]] = None) -> int:
-    from concurrent.futures import ProcessPoolExecutor
-    from concurrent.futures import as_completed
-    from pathlib import Path
+    from concurrent.futures import ProcessPoolExecutor, as_completed
     import sys
+
     from dh import MAX_WORKERS
 
     args = build_parser().parse_args(argv)

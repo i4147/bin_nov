@@ -19,10 +19,11 @@ Command-line script:
 from __future__ import annotations
 from typing import TYPE_CHECKING
 
+
 if TYPE_CHECKING:
-    from pathlib import Path
     import subprocess
     from typing import Any
+from pathlib import Path
 import sys
 
 from loguru import logger
@@ -154,7 +155,6 @@ def update_global_git_config(new_username: str, new_email: str, apply_changes: A
 
 def find_local_git_configs(home_dir: Path):
     import os
-    from pathlib import Path
 
     configs = []
     for root, dirs, files in os.walk(home_dir):
@@ -206,7 +206,6 @@ def update_local_git_configs(
 
 def scan_files(home_dir: Path):
     import os
-    from pathlib import Path
 
     matches = []
     for root, dirs, files in os.walk(home_dir):
@@ -410,7 +409,6 @@ def remove_old_ssh_keys(ssh_dir: Path, old_username: str, old_email: str, apply_
 
 def main() -> None:
     import argparse
-    from pathlib import Path
 
     parser = argparse.ArgumentParser(
         description="Migrate local GitHub identity (git config, files, SSH keys). "

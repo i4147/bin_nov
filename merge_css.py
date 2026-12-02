@@ -22,10 +22,11 @@ Command-line script:
 from __future__ import annotations
 from typing import TYPE_CHECKING
 
+
 if TYPE_CHECKING:
     import argparse
-    from pathlib import Path
     from typing import Optional
+from pathlib import Path
 import re
 
 
@@ -34,7 +35,6 @@ FONT_URL_RE = re.compile(r'url\((["\']?)(https?://[^)]+?\.(?:woff2?|ttf|otf|eot)
 
 
 def get_css_files(paths: list[str]) -> list[Path]:
-    from pathlib import Path
     import sys
 
     seen = set()
@@ -84,8 +84,8 @@ def process_css_files(files: list[Path], font_dir: str) -> tuple[Optional[str], 
 
 
 def cmd_join(args: argparse.Namespace) -> None:
-    from pathlib import Path
     import sys
+
     from dh import atomic_write
 
     files = get_css_files(args.input)

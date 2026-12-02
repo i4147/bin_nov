@@ -20,12 +20,13 @@ Command-line script:
 """
 
 from __future__ import annotations
+from pathlib import Path
 from typing import TYPE_CHECKING
+
 
 if TYPE_CHECKING:
     import argparse
     import ast
-    from pathlib import Path
     from typing import Any
 
 
@@ -145,7 +146,6 @@ def process_target_file(
 
 
 def expand_input_paths(inputs: Sequence[str]) -> list[Path]:
-    from pathlib import Path
 
     py_files: set[Path] = set()
     if not inputs:
@@ -188,7 +188,7 @@ def parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
 def main(argv: Sequence[str] | None = None) -> int:
     import argparse
     from multiprocessing import Pool
-    from pathlib import Path
+
     from loguru import logger
 
     args: argparse.Namespace = parse_args(argv)

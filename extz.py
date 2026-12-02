@@ -1,7 +1,7 @@
 #!/data/data/com.termux/files/usr/bin/env python
 from __future__ import annotations
-
 from pathlib import Path
+
 
 TOP_N_PIE: int = 30
 
@@ -106,6 +106,7 @@ def write_pie_chart(
 ) -> None:
     import contextlib
     import sys
+
     from dh import fsz
 
     try:
@@ -175,6 +176,7 @@ def main() -> None:
     import argparse
     import shutil
     import sys
+
     from dh import fsz
 
     parser = argparse.ArgumentParser(description="Report file extensions in current directory recursively.")

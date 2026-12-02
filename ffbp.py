@@ -42,10 +42,8 @@ Command-line script:
 """
 
 from __future__ import annotations
+from pathlib import Path
 from typing import TYPE_CHECKING
-
-if TYPE_CHECKING:
-    from pathlib import Path
 
 
 def is_extensionless_python(file_path: Path) -> bool:
@@ -117,7 +115,6 @@ def search_by_substring(cwd: Path, substring: str, show_symlinks: bool) -> None:
 
 def main() -> None:
     import argparse
-    from pathlib import Path
 
     parser = argparse.ArgumentParser(description="Unified File Utilities CLI")
     subparsers = parser.add_subparsers(dest="command", required=True)

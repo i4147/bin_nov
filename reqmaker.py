@@ -76,6 +76,7 @@ def _same_day(a: float, b: float) -> bool:
 def _cached_installed_list(cache_file: Path, refresh: bool = False) -> list[str]:
     import sys
     import time
+
     from dh import atomic_write
 
     if not refresh and cache_file.is_file():

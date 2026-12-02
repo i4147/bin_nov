@@ -13,9 +13,9 @@ Examples:
 from __future__ import annotations
 from typing import TYPE_CHECKING
 
+
 if TYPE_CHECKING:
-    from typing import Iterable
-    from typing import Iterator
+    from typing import Iterable, Iterator
 from pathlib import Path
 import re
 

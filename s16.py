@@ -11,10 +11,8 @@ Examples:
 """
 
 from __future__ import annotations
+from pathlib import Path
 from typing import TYPE_CHECKING
-
-if TYPE_CHECKING:
-    from pathlib import Path
 
 
 CHUNKSIZE: int = 15_850
@@ -38,7 +36,6 @@ def split_at_boundary(text: str, max_size: int) -> tuple[str, str]:
 
 
 def process_file(path: Path) -> None:
-    from pathlib import Path
     from dh import atomic_write
 
     path = Path(path)
@@ -73,8 +70,8 @@ def get_files(path: Path) -> list[Path]:
 
 
 def main() -> int:
-    from pathlib import Path
     import sys
+
     from dh import mpf
 
     cwd = Path.cwd()

@@ -23,13 +23,13 @@ Command-line script:
 """
 
 from __future__ import annotations
+from pathlib import Path
 from typing import TYPE_CHECKING
+
 
 if TYPE_CHECKING:
     import argparse
-    from pathlib import Path
-    from typing import Optional
-    from typing import Sequence
+    from typing import Optional, Sequence
 
 
 PLUGIN_PATTERNS: dict[str, list[str]] = {
@@ -471,7 +471,6 @@ def _safe_move(src: Path, dest_dir: Path) -> Path:
 
 def cmd_folderize(args: argparse.Namespace) -> int:
     from collections import defaultdict
-    from pathlib import Path
 
     root = Path.cwd()
     lua_files = list(root.rglob("*.lua"))
@@ -558,7 +557,6 @@ def _git_info(repo: Path) -> tuple[Optional[str], Optional[str]]:
 
 def cmd_lock_main(args: argparse.Namespace) -> int:
     import json
-    from pathlib import Path
 
     lazy_dir = Path(args.lazy_dir).expanduser()
     output = Path(args.output).expanduser()
@@ -768,9 +766,9 @@ def _lua_syntax_valid(code: str) -> bool:
 
 
 def cmd_split(args: argparse.Namespace) -> int:
-    from pathlib import Path
     import re
     import sys
+
     from dh import atomic_write
 
     strict = args.engine == "strict"
@@ -861,7 +859,6 @@ def cmd_split(args: argparse.Namespace) -> int:
 
 def build_parser() -> argparse.ArgumentParser:
     import argparse
-    from pathlib import Path
 
     parser = argparse.ArgumentParser(
         prog="nvim_plugin_toolbox.py",

@@ -14,6 +14,7 @@ from __future__ import annotations
 from pathlib import Path
 from typing import TYPE_CHECKING
 
+
 if TYPE_CHECKING:
     from typing import Any
 
@@ -183,8 +184,8 @@ def _check_tar_with_lzma(path: str | Path) -> bool:
 
 
 def _check_tar_bytes(raw: bytes) -> bool:
-    import tarfile
     from io import BytesIO as io_BytesIO
+    import tarfile
 
     try:
         with tarfile.open(fileobj=io_BytesIO(raw), mode="r:") as tf:

@@ -8,6 +8,7 @@ from __future__ import annotations
 from pathlib import Path
 from typing import TYPE_CHECKING
 
+
 if TYPE_CHECKING:
     import argparse
 
@@ -35,8 +36,9 @@ def iter_files(root: Path) -> list[tuple[Path, int]]:
 
 def cmd_largest(args: argparse.Namespace) -> int:
     """Print the N largest files under a directory."""
-    from dh import fsz
     import heapq
+
+    from dh import fsz
 
     count: int = max(1, args.number)
     top: list[tuple[int, str]] = []
@@ -61,8 +63,9 @@ def cmd_largest(args: argparse.Namespace) -> int:
 
 def cmd_above(args: argparse.Namespace) -> int:
     """Print files larger than a threshold."""
-    from dh import fsz
     import sys
+
+    from dh import fsz
 
     threshold: int = int(args.mb * 1024 * 1024) if args.mb is not None else args.bytes
     hits: list[tuple[Path, int]] = [(p, s) for p, s in iter_files(args.root) if s > threshold]
@@ -75,9 +78,10 @@ def cmd_above(args: argparse.Namespace) -> int:
 
 def cmd_similar(args: argparse.Namespace) -> int:
     """Group files that share the exact same byte size."""
-    from dh import fsz
     from collections import defaultdict
     import sys
+
+    from dh import fsz
 
     by_size: dict[int, list[Path]] = defaultdict(list)
     for path, size in iter_files(args.root):
@@ -97,10 +101,9 @@ def cmd_similar(args: argparse.Namespace) -> int:
 
 def cmd_entries(args: argparse.Namespace) -> int:
     """List top-level entries with (recursive) sizes, optionally as JSON."""
-    from dh import fsz
-    from dh import gsz
     import json
-    from dh import atomic_write
+
+    from dh import atomic_write, fsz, gsz
 
     items: list[dict[str, object]] = []
     total: int = 0
@@ -131,9 +134,10 @@ def random_name(length: int = 6) -> str:
 
 def cmd_copy_largest(args: argparse.Namespace) -> int:
     """Copy the single largest file out of a directory."""
-    from dh import fsz
     import shutil
     import sys
+
+    from dh import fsz
 
     files: list[tuple[Path, int]] = iter_files(args.source)
     if not files:

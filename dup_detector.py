@@ -19,10 +19,11 @@ Command-line script:
 from __future__ import annotations
 from typing import TYPE_CHECKING
 
+
 if TYPE_CHECKING:
-    from pathlib import Path
     from typing import Any
 import multiprocessing
+from pathlib import Path
 import sys
 from typing import TextIO
 
@@ -37,7 +38,6 @@ except ImportError:
 
 def get_py_files(directory: str | Path):
     import os
-    from pathlib import Path
 
     py_files = []
     for root, _, files in os.walk(directory):
@@ -151,7 +151,6 @@ def save_exact_duplicates(
 
 def refactor_duplicates(hash_groups: dict[str, Any]) -> None:
     from collections import defaultdict
-    from pathlib import Path
 
     utils_path = "utils.py"
     utils_content = ""

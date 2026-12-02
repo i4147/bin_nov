@@ -22,9 +22,10 @@ Command-line script:
 from __future__ import annotations
 from typing import TYPE_CHECKING
 
+
 if TYPE_CHECKING:
-    from pathlib import Path
     from typing import Any
+from pathlib import Path
 import sys
 
 
@@ -227,7 +228,6 @@ def collect_files_for_compress(root: Path, skip_suffixes: Any) -> list[Path]:
 
 
 def collect_files_for_decompress(root: Path, algo_filter: Any) -> list[Path]:
-    from pathlib import Path
 
     def matches(p: Path) -> bool:
         if algo_filter is not None:
@@ -252,7 +252,6 @@ def detect_algo(path: Path, forced: str) -> str | None:
 
 def main() -> None:
     import argparse
-    from pathlib import Path
 
     parser = argparse.ArgumentParser(
         description=__doc__,

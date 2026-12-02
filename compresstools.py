@@ -17,10 +17,11 @@ Command-line script:
 """
 
 from __future__ import annotations
+from pathlib import Path
 from typing import TYPE_CHECKING
 
+
 if TYPE_CHECKING:
-    from pathlib import Path
     from typing import Any
 
 
@@ -102,6 +103,7 @@ def should_compress(path: Path, compressor: str) -> bool:
 def compress_in_memory(path: Path, out_path: Path, compressor: str) -> bool:
     import bz2
     import gzip
+
     import brotlicffi as brotli
     import lz4.frame
     import py7zr
@@ -162,6 +164,7 @@ def compress_in_memory(path: Path, out_path: Path, compressor: str) -> bool:
 def compress_chunked(path: Path, out_path: Path, original_size: int, compressor: str) -> bool:
     import bz2
     import gzip
+
     import brotlicffi as brotli
     import lz4.frame
     import py7zr
@@ -257,6 +260,7 @@ def compress_chunked(path: Path, out_path: Path, original_size: int, compressor:
 def decompress_file(path: Path, compressor: str) -> bool:
     import bz2
     import gzip
+
     import brotlicffi as brotli
     import lz4.frame
     import py7zr
@@ -358,11 +362,7 @@ async def compress_folder_async(dir_path: Path, archive_path: str, compressor: s
 
 
 async def process_compress(compressor: str) -> None:
-    from pathlib import Path
-    from dh import MAX_WORKERS
-    from dh import fsz
-    from dh import get_dirs
-    from dh import get_files
+    from dh import MAX_WORKERS, fsz, get_dirs, get_files
 
     cwd = Path.cwd()
     print(f"\n🔧 {compressor.upper()} Compression settings:")
@@ -428,9 +428,7 @@ async def process_compress(compressor: str) -> None:
 
 
 async def process_decompress(compressor: str) -> None:
-    from pathlib import Path
-    from dh import fsz
-    from dh import get_files
+    from dh import fsz, get_files
 
     cwd = Path.cwd()
     archive_ext = COMPRESSORS[compressor]["tar_ext"]

@@ -13,10 +13,10 @@ Examples:
 from __future__ import annotations
 from typing import TYPE_CHECKING
 
+
 if TYPE_CHECKING:
-    from pathlib import Path
-    from typing import Any
-    from typing import Iterable
+    from typing import Any, Iterable
+from pathlib import Path
 import sys
 
 
@@ -33,7 +33,6 @@ def dedup_quotes(quotes: Iterable[Any]):
 
 def sort_quotes_by_author(path: str | Path) -> None:
     import json
-    from pathlib import Path
 
     if not Path(path).exists():
         print(f"Error: '{path}' could not be found.")

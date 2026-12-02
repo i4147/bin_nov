@@ -11,11 +11,11 @@ Examples:
 """
 
 from __future__ import annotations
+from pathlib import Path
 
 
 class Bidirectionaldictionary:
     def __init__(self, json_file: str = "/sdcard/dic/dic.json") -> None:
-        from pathlib import Path
 
         self.json_file = Path(json_file)
         self.persian_to_english: dict[str, str] = {}

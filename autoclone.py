@@ -13,6 +13,7 @@ Examples:
 from __future__ import annotations
 from typing import TYPE_CHECKING
 
+
 if TYPE_CHECKING:
     from typing import Any
 from pathlib import Path
@@ -44,8 +45,7 @@ def get_github_token():
 
 
 def load_size_cache():
-    from datetime import datetime
-    from datetime import timedelta
+    from datetime import datetime, timedelta
     import json
 
     cache_file = Path(SIZE_CACHE_FILE)
@@ -82,6 +82,7 @@ def save_size_cache(cache_data: dict[str, Any]) -> None:
 
 def get_repo_size(repo: str | Path, token: str | None = None, cache_data: Any = None):
     from datetime import datetime
+
     import requests
 
     if cache_data and repo in cache_data:

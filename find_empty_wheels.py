@@ -11,10 +11,8 @@ Examples:
 """
 
 from __future__ import annotations
+from pathlib import Path
 from typing import TYPE_CHECKING
-
-if TYPE_CHECKING:
-    from pathlib import Path
 
 
 def is_empty_wheel(whl_path: Path) -> bool | None:
@@ -32,7 +30,6 @@ def is_empty_wheel(whl_path: Path) -> bool | None:
 
 
 def main() -> None:
-    from pathlib import Path
 
     empty_wheels = []
     cwd = Path.cwd()

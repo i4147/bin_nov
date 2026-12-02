@@ -11,14 +11,11 @@ Examples:
 """
 
 from __future__ import annotations
+from pathlib import Path
 from typing import TYPE_CHECKING
-
-if TYPE_CHECKING:
-    from pathlib import Path
 
 
 def process_file(path: str | Path) -> tuple[bool, Path]:
-    from pathlib import Path
     from dh import runcmd
 
     path = Path(path)
@@ -36,10 +33,9 @@ def process_file(path: str | Path) -> tuple[bool, Path]:
 
 
 def main() -> None:
-    from pathlib import Path
     import sys
-    from dh import get_files
-    from dh import mpf
+
+    from dh import get_files, mpf
 
     cwd = Path.cwd()
     args = sys.argv[1:]

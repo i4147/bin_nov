@@ -5,10 +5,11 @@ Sanity check installed Termux Python packages.
 """
 
 from __future__ import annotations
+from pathlib import Path
 from typing import TYPE_CHECKING
 
+
 if TYPE_CHECKING:
-    from pathlib import Path
     from typing import Any
 
 
@@ -36,7 +37,6 @@ def should_ignore_file(path: Path, ignore_patterns: list[str]) -> bool:
 
 
 def check_package_files(dist: Any, ignore_patterns: list[str]) -> list[str]:
-    from pathlib import Path
 
     missing_files = []
     if dist.files is None:
@@ -74,7 +74,7 @@ def check_package_dependencies(dist: Any, installed_map: dict[str, str]) -> tupl
 
 def main() -> None:
     import importlib.metadata
-    from pathlib import Path
+
     from loguru import logger
 
     args = parse_arguments()

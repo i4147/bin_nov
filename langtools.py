@@ -37,14 +37,13 @@ Command-line script:
 """
 
 from __future__ import annotations
-from typing import Any
-from typing import TYPE_CHECKING
+from pathlib import Path
+from typing import TYPE_CHECKING, Any
+
 
 if TYPE_CHECKING:
     import argparse
-    from pathlib import Path
-    from typing import Iterator
-    from typing import Optional
+    from typing import Iterator, Optional
 
 
 try:
@@ -176,7 +175,6 @@ def iter_files(
     skip_hidden: bool = True,
 ) -> Iterator[Path]:
     import os
-    from pathlib import Path
 
     if not recursive:
         for entry in root.iterdir():
@@ -243,7 +241,6 @@ def detect_with_pycld2(text: str, min_bytes: int = 20):
 
 
 def cmd_move_chinese(args: argparse.Namespace) -> int:
-    from pathlib import Path
     import shutil
 
     root = Path(args.directory).resolve()
@@ -271,7 +268,6 @@ def cmd_move_chinese(args: argparse.Namespace) -> int:
 
 
 def _write_extraction(src: Path, kept: list[str], removed: list[str], out_name: str = DEFAULT_NONENG_FILE) -> None:
-    from pathlib import Path
     from dh import atomic_write
 
     if not removed:
@@ -285,7 +281,6 @@ def _write_extraction(src: Path, kept: list[str], removed: list[str], out_name: 
 
 
 def cmd_filter_lines(args: argparse.Namespace) -> int:
-    from pathlib import Path
 
     path = Path(args.file)
     if not path.is_file():
@@ -384,7 +379,6 @@ def _filter_strict(path: Path, move: bool, threshold: float, out_name: str) -> i
 
 
 def cmd_find_files(args: argparse.Namespace) -> int:
-    from pathlib import Path
 
     _require_pycld2()
     root = Path(args.directory).resolve()
@@ -485,8 +479,7 @@ def _report_simple(stats: dict, only_non_english: bool) -> None:
 
 
 def _scan_detailed(root: Path, min_bytes: int, max_bytes: int) -> dict:
-    from collections import Counter
-    from collections import defaultdict
+    from collections import Counter, defaultdict
 
     stats = {
         "total_files": 0,
@@ -597,7 +590,6 @@ def _report_detailed(stats: dict, show_files: bool) -> None:
 
 def cmd_find_lines(args: argparse.Namespace) -> int:
     import csv
-    from pathlib import Path
 
     _require_pycld2()
     root = Path(args.root)

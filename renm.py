@@ -17,15 +17,15 @@ Command-line script:
 """
 
 from __future__ import annotations
+from pathlib import Path
 import re
 from typing import TYPE_CHECKING
+
 
 if TYPE_CHECKING:
     import argparse
     from multiprocessing.pool import AsyncResult
-    from pathlib import Path
-    from typing import Final
-    from typing import TypeAlias
+    from typing import Final, TypeAlias
 
 
 if TYPE_CHECKING:
@@ -44,7 +44,6 @@ NamePair: TypeAlias = tuple[str, str]
 
 def walk_files(directory: str) -> Iterator[Path]:
     import os
-    from pathlib import Path
 
     for root, _dirs, files in os.walk(directory):
         for name in files:
@@ -56,7 +55,6 @@ def is_english(text: str) -> bool:
 
 
 def translate_name(name: str) -> NamePair:
-    from pathlib import Path
     from deep_translator import GoogleTranslator
     from loguru import logger
 
@@ -81,6 +79,7 @@ def _translate_name_tuple(item: tuple[str]) -> NamePair:
 
 def _run_pool(names: Sequence[str], method: str) -> list[NamePair]:
     from multiprocessing.pool import Pool
+
     from dh import MAX_WORKERS
 
     with Pool(processes=MAX_WORKERS) as pool:
@@ -114,7 +113,6 @@ def _build_translation_map(paths: Sequence[Path], pool_method: str) -> dict[str,
 
 
 def rename_files(directory: Path, pool_method: str) -> None:
-    from pathlib import Path
     from dh import unique_path
     from loguru import logger
 
@@ -161,7 +159,6 @@ def parse_args() -> argparse.Namespace:
 
 def main() -> int:
     import argparse
-    from pathlib import Path
 
     args: argparse.Namespace = parse_args()
     pool_method: str = args.pool_method

@@ -49,15 +49,13 @@ Command-line script:
 from __future__ import annotations
 from typing import TYPE_CHECKING
 
+
 if TYPE_CHECKING:
     import argparse
-    from pathlib import Path
     import subprocess
-    from typing import Any
-    from typing import Iterable
-    from typing import Optional
-    from typing import Sequence
+    from typing import Any, Iterable, Optional, Sequence
 from multiprocessing import freeze_support
+from pathlib import Path
 import re
 
 from loguru import logger
@@ -132,14 +130,12 @@ def sha256_file(path: Path, chunk_size: int = DEFAULT_CHUNK_SIZE) -> Optional[st
 
 
 def ensure_parent(path: Path) -> None:
-    from pathlib import Path
 
     if path.parent and path.parent != Path():
         path.parent.mkdir(parents=True, exist_ok=True)
 
 
 def cmd_check_system_bin(args: argparse.Namespace) -> int:
-    from pathlib import Path
     import shutil
 
     system_dir = Path(args.system_bin)
@@ -222,7 +218,6 @@ def get_dpkg_installed_packages() -> list[str]:
 
 
 def is_doc_path(path_str: str, mode: str) -> bool:
-    from pathlib import Path
 
     if mode == "none":
         return False
@@ -250,7 +245,6 @@ def is_doc_path(path_str: str, mode: str) -> bool:
 
 
 def check_package_missing_full(pkg: str, filter_mode: str, timeout: float) -> dict[str, Any]:
-    from pathlib import Path
     import subprocess
 
     try:
@@ -301,14 +295,12 @@ def check_package_missing_full(pkg: str, filter_mode: str, timeout: float) -> di
 
 
 def cmd_missing_files(args: argparse.Namespace) -> int:
-    from concurrent.futures import ProcessPoolExecutor
-    from concurrent.futures import as_completed
+    from concurrent.futures import ProcessPoolExecutor, as_completed
     from datetime import datetime
     import json
     import os
-    from pathlib import Path
-    from dh import MAX_WORKERS
-    from dh import atomic_write
+
+    from dh import MAX_WORKERS, atomic_write
 
     packages = get_dpkg_installed_packages()
     if not packages:
@@ -380,7 +372,6 @@ def get_package_files(pkg: str) -> list[str]:
 
 
 def cmd_copy_pkg_files(args: argparse.Namespace) -> int:
-    from pathlib import Path
     import shutil
 
     pkg = args.package
@@ -445,7 +436,6 @@ def parse_dpkg_status(status_text: str) -> dict[str, dict[str, list[str]]]:
 
 
 def cmd_orphan_libs_debian(args: argparse.Namespace) -> int:
-    from pathlib import Path
 
     status_path = Path(args.status_file)
     if not status_path.exists():
@@ -518,7 +508,6 @@ def analyze_termux_orphans(pkg_cmd: str, keep_file: Path) -> tuple[list[str], se
 
 
 def cmd_orphan_pkgs_termux(args: argparse.Namespace) -> int:
-    from pathlib import Path
 
     keep_file = Path(args.keep_file).expanduser()
     orphans, keep = analyze_termux_orphans(args.pkg_cmd, keep_file)
@@ -605,7 +594,6 @@ def cmd_list_installed_sizes(args: argparse.Namespace) -> int:
 
 
 def _make_deb_one(pkg: str, out_dir_str: str, log_path: str) -> bool:
-    from pathlib import Path
 
     try:
         import apt
@@ -645,8 +633,8 @@ def _make_deb_one(pkg: str, out_dir_str: str, log_path: str) -> bool:
 
 def cmd_make_deb(args: argparse.Namespace) -> int:
     from multiprocessing import Pool
-    from pathlib import Path
     import sys
+
     from dh import MAX_WORKERS
 
     try:
@@ -708,7 +696,6 @@ def cmd_make_deb(args: argparse.Namespace) -> int:
 
 
 def cmd_suggest_removals(args: argparse.Namespace) -> int:
-    from pathlib import Path
     import subprocess
 
     try:
@@ -761,8 +748,8 @@ def cmd_suggest_removals(args: argparse.Namespace) -> int:
 
 
 def cmd_save_deb_names(args: argparse.Namespace) -> int:
-    from pathlib import Path
     import subprocess
+
     from dh import atomic_write
 
     try:
@@ -799,7 +786,7 @@ def _show_big_worker(pkg: str) -> tuple[str, int, bool]:
 
 def _save_package_json(path: str, payload: dict[str, Any]) -> bool:
     import json
-    from pathlib import Path
+
     from dh import atomic_write
 
     try:
@@ -817,15 +804,13 @@ def _save_package_json(path: str, payload: dict[str, Any]) -> bool:
 
 
 def cmd_show_big_packages(args: argparse.Namespace) -> int:
-    from dh import fsz
     from datetime import datetime
     import json
     from multiprocessing import Pool
-    from pathlib import Path
     import subprocess
     import sys
-    from dh import MAX_WORKERS
-    from dh import atomic_write
+
+    from dh import MAX_WORKERS, atomic_write, fsz
 
     threshold_bytes = int(args.threshold_mb * 1024 * 1024)
     print(f"🔍 Scanning ALL available packages larger than {args.threshold_mb}MB...")
@@ -940,7 +925,6 @@ def cmd_show_big_packages(args: argparse.Namespace) -> int:
 
 def cmd_sort_csv(args: argparse.Namespace) -> int:
     import csv
-    from pathlib import Path
 
     csv_path = Path(args.csvfile)
     with csv_path.open(newline="", encoding="utf-8") as handle:

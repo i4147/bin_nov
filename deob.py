@@ -20,11 +20,9 @@ Command-line script:
 """
 
 from __future__ import annotations
-from typing import TYPE_CHECKING
-
-if TYPE_CHECKING:
-    from pathlib import Path
+from pathlib import Path
 import re
+from typing import TYPE_CHECKING
 
 
 _ASSIGN_RE = re.compile(
@@ -75,7 +73,6 @@ def pretty(code: str) -> str:
 
 
 def pick_output(inp: Path, explicit: str | None) -> Path:
-    from pathlib import Path
 
     if explicit:
         return Path(explicit)
@@ -93,8 +90,8 @@ def pick_output(inp: Path, explicit: str | None) -> Path:
 
 def main() -> int:
     import argparse
-    from pathlib import Path
     import sys
+
     from dh import atomic_write
 
     ap = argparse.ArgumentParser(add_help=True)

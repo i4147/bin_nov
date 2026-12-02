@@ -6,12 +6,13 @@ Merge a small Python package into one file (and split it back). Analysis / dedup
 
 from __future__ import annotations
 from dataclasses import dataclass, field
+from pathlib import Path
 import re
 from typing import TYPE_CHECKING
 
+
 if TYPE_CHECKING:
     import argparse
-    from pathlib import Path
 
 
 if TYPE_CHECKING:
@@ -33,7 +34,6 @@ class ModuleInfo:
 
 def find_py_files(root: Path, exclude: Path | None = None) -> list[Path]:
     """All ``*.py`` files under *root* (pycache/exclude skipped)."""
-    from pathlib import Path
 
     files: list[Path] = []
     for path in sorted(root.rglob("*.py")):
@@ -214,7 +214,6 @@ def rewrite_relative_imports(source: str, root: Path, path: Path, package_name: 
 
 def concat_source(files: list[Path], root: Path, package_name: str) -> str:
     """Naive concatenation with ``# File:`` headers (mergepy strategy)."""
-    from pathlib import Path
 
     chunks: list[str] = []
     for path in files:
@@ -226,8 +225,8 @@ def concat_source(files: list[Path], root: Path, package_name: str) -> str:
 
 def cmd_merge(args: argparse.Namespace) -> int:
     """Merge a package/script directory into one file."""
-    from pathlib import Path
     import sys
+
     from dh import atomic_write
 
     root: Path = args.input.resolve()
@@ -275,7 +274,6 @@ def cmd_merge(args: argparse.Namespace) -> int:
 
 def unique_path(path: Path) -> Path:
     """Return *path* or ``name_N.suffix`` when it exists."""
-    from pathlib import Path
 
     candidate: Path = path
     counter: int = 1
@@ -296,8 +294,8 @@ def parse_merged(text: str) -> dict[str, str]:
 
 def cmd_split(args: argparse.Namespace) -> int:
     """Undo a concat merge: recreate the original file tree."""
-    from pathlib import Path
     import sys
+
     from dh import atomic_write
 
     files: dict[str, str] = parse_merged(args.input.read_text(encoding="utf-8"))
@@ -320,7 +318,6 @@ def cmd_split(args: argparse.Namespace) -> int:
 def build_parser() -> argparse.ArgumentParser:
     """Create the command-line parser."""
     import argparse
-    from pathlib import Path
 
     parser = argparse.ArgumentParser(description="Merge/split small Python packages.")
     sub = parser.add_subparsers(dest="command", required=True)

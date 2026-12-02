@@ -5,12 +5,12 @@ Remove comments and docstrings from Python files in place using tree-sitter.
 """
 
 from __future__ import annotations
+from pathlib import Path
 from typing import TYPE_CHECKING
 
+
 if TYPE_CHECKING:
-    from pathlib import Path
-    from tree_sitter import Node
-    from tree_sitter import Parser
+    from tree_sitter import Node, Parser
 
 
 if TYPE_CHECKING:
@@ -21,8 +21,7 @@ _PARSER: Parser | None = None
 
 
 def get_parser() -> Parser:
-    from tree_sitter import Language
-    from tree_sitter import Parser
+    from tree_sitter import Language, Parser
     import tree_sitter_python as tsp
 
     global _PARSER
@@ -204,6 +203,7 @@ def apply_actions(content: bytes, actions: list[tuple[int, int, bytes]]) -> byte
 
 def strip_comments_and_docstrings(content: bytes) -> tuple[bytes, int]:
     import ast
+
     from tree_sitter import Parser
 
     parser: Parser = get_parser()
@@ -238,7 +238,6 @@ def process_file(path: Path, base: Path) -> tuple[str, int, str]:
 
 
 def iter_py_files(paths: list[Path]) -> Iterator[Path]:
-    from pathlib import Path
     from loguru import logger
 
     seen: set[Path] = set()
@@ -267,7 +266,6 @@ def iter_py_files(paths: list[Path]) -> Iterator[Path]:
 
 
 def _walker(root_dir: Path) -> Iterator[Path]:
-    from pathlib import Path
 
     for r, _, files in root_dir.walk():
         rp: Path = Path(r)
@@ -282,10 +280,8 @@ def _walker(root_dir: Path) -> Iterator[Path]:
 def main() -> int:
     import argparse
     from multiprocessing import Pool
-    from pathlib import Path
-    from dh import MAX_WORKERS
-    from dh import gsz
-    from dh import rrs
+
+    from dh import MAX_WORKERS, gsz, rrs
     from loguru import logger
 
     cwd: Path = Path.cwd()
@@ -312,7 +308,6 @@ def main() -> int:
         exhausted: bool = False
 
         def submit_until_full() -> bool:
-            from pathlib import Path
             from dh import MAX_WORKERS
 
             nonlocal exhausted

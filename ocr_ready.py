@@ -13,8 +13,10 @@ Examples:
 from __future__ import annotations
 from typing import TYPE_CHECKING
 
+
 if TYPE_CHECKING:
     from typing import Any
+
     from PIL import Image
 from pathlib import Path
 from typing import Union
@@ -118,8 +120,7 @@ def preprocess_image_cv2(img_path: Path) -> np.ndarray | None:
 
 def preprocess_image_skimage(img_path: Path) -> np.ndarray | None:
     from loguru import logger
-    from PIL import Image
-    from PIL import ImageOps
+    from PIL import Image, ImageOps
 
     try:
         pil = Image.open(str(img_path))
@@ -148,10 +149,7 @@ def preprocess_image_skimage(img_path: Path) -> np.ndarray | None:
 
 
 def preprocess_image_pillow(img_path: Path) -> Image.Image | None:
-    from PIL import Image
-    from PIL import ImageEnhance
-    from PIL import ImageFilter
-    from PIL import ImageOps
+    from PIL import Image, ImageEnhance, ImageFilter, ImageOps
 
     try:
         img = Image.open(str(img_path))
@@ -248,6 +246,7 @@ def get_image_files() -> list[Path]:
 
 def process() -> None:
     import multiprocessing
+
     from loguru import logger
 
     if HAS_CV2:
@@ -310,6 +309,7 @@ def process() -> None:
 
 def main() -> None:
     import sys
+
     from loguru import logger
 
     logger.warning("⚠️  WARNING: This script will MODIFY original image files in-place!")

@@ -8,6 +8,7 @@ from __future__ import annotations
 from pathlib import Path
 from typing import TYPE_CHECKING
 
+
 if TYPE_CHECKING:
     import argparse
     import subprocess
@@ -164,6 +165,7 @@ def unique_path(path: Path) -> Path:
 def cmd_paste(args: argparse.Namespace) -> int:
     """Write the clipboard to a new (script) file."""
     import shutil
+
     from dh import atomic_write
 
     output: Path = Path(args.filename)
@@ -199,6 +201,7 @@ def cmd_paste(args: argparse.Namespace) -> int:
 def cmd_to_list(args: argparse.Namespace) -> int:
     """Rewrite a file as ``{"line1", "line2"}`` and copy it."""
     import sys
+
     from dh import atomic_write
 
     if not args.path.is_file():

@@ -11,10 +11,8 @@ Examples:
 """
 
 from __future__ import annotations
+from pathlib import Path
 from typing import TYPE_CHECKING
-
-if TYPE_CHECKING:
-    from pathlib import Path
 
 
 DEFAULT_VERSION: str = "1.4.7"
@@ -33,7 +31,6 @@ def resolve_package(target: Path) -> tuple[str | None, Path | None, Path | None]
 
 
 def scrape_metadata(pkg_dir: Path, version: str) -> dict[str, str]:
-    from pathlib import Path
     import re
 
     meta: dict[str, str] = {
@@ -102,8 +99,8 @@ def build_setup_py(pkg_name: str, meta: dict[str, str], out_dir: Path) -> str:
 
 
 def main() -> None:
-    from pathlib import Path
     import sys
+
     from dh import atomic_write
 
     if len(sys.argv) < 2:

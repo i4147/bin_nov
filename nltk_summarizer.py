@@ -6,10 +6,8 @@ Scores sentences by stemmed word frequency minus stopwords and writes <stem>_sum
 
 from __future__ import annotations
 from collections import defaultdict
+from pathlib import Path
 from typing import TYPE_CHECKING
-
-if TYPE_CHECKING:
-    from pathlib import Path
 
 from loguru import logger
 import nltk
@@ -21,11 +19,11 @@ nltk.download("stopwords", quiet=True)
 
 def _score_sentences(text: str, top_n: int = 5) -> list[str]:
     import heapq
+
     from nltk.corpus import stopwords
     from nltk.probability import FreqDist
     from nltk.stem import PorterStemmer
-    from nltk.tokenize import sent_tokenize
-    from nltk.tokenize import word_tokenize
+    from nltk.tokenize import sent_tokenize, word_tokenize
 
     sentences = sent_tokenize(text)
     if len(sentences) <= top_n:
@@ -57,7 +55,6 @@ def _score_sentences(text: str, top_n: int = 5) -> list[str]:
 
 
 def summarize_file(input_path: str | Path, top_n: int = 5) -> Path:
-    from pathlib import Path
 
     src = Path(input_path)
     if not src.is_file():

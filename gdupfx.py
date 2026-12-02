@@ -22,10 +22,11 @@ Command-line script:
 from __future__ import annotations
 from typing import TYPE_CHECKING
 
+
 if TYPE_CHECKING:
-    from pathlib import Path
     from typing import Optional
 from dataclasses import dataclass, field
+from pathlib import Path
 import sys
 
 
@@ -88,11 +89,10 @@ class Finder:
 
     def scan_and_find_duplicates(self) -> list[str]:
         from collections import defaultdict
-        from concurrent.futures import ThreadPoolExecutor
-        from concurrent.futures import as_completed
+        from concurrent.futures import ThreadPoolExecutor, as_completed
         import os
-        from dh import MAX_WORKERS
-        from dh import SKIP_DIRS
+
+        from dh import MAX_WORKERS, SKIP_DIRS
 
         target_path = self.path.expanduser().resolve()
         file_sizes: dict[int, list[str]] = defaultdict(list)
@@ -219,10 +219,9 @@ class Finder:
 
     def run_benchmark(self, candidate_files: list[str]) -> None:
         from concurrent.futures import ThreadPoolExecutor
-        from pathlib import Path
         import time
-        from dh import MAX_WORKERS
-        from dh import fsz
+
+        from dh import MAX_WORKERS, fsz
 
         sample_files = candidate_files
         if not sample_files:
@@ -265,7 +264,6 @@ class Finder:
 
 def main() -> None:
     import argparse
-    from pathlib import Path
 
     parser = argparse.ArgumentParser(
         description="Fast duplicate file finder powered by xxHash (Parallel I/O, Dry-Run default)."

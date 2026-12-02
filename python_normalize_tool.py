@@ -12,12 +12,13 @@ Examples -------- python3 python_normalize_tool.py brackets src/ python3 python_
 
 from __future__ import annotations
 from dataclasses import dataclass
+from pathlib import Path
 import re
 from typing import TYPE_CHECKING
 
+
 if TYPE_CHECKING:
     import argparse
-    from pathlib import Path
     import tokenize
 
 
@@ -42,7 +43,6 @@ class ScanResult:
 
 def find_py_files(inputs: Sequence[Path]) -> list[Path]:
     """Collect .py files (excluding this script itself)."""
-    from pathlib import Path
     from dh import SKIP_DIRS
 
     roots: list[Path] = list(inputs) or [Path.cwd()]
@@ -122,6 +122,7 @@ def cmd_brackets(args: argparse.Namespace) -> int:
 def fix_is_not(path: Path, fix: bool) -> ScanResult:
     """Find (and optionally rewrite) ``is not`` -> ``!=`` via tokens."""
     import tokenize
+
     from dh import atomic_write
 
     result: ScanResult = ScanResult(path)
@@ -210,7 +211,6 @@ def cmd_print_sep(args: argparse.Namespace) -> int:
 def build_parser() -> argparse.ArgumentParser:
     """Create the command-line parser."""
     import argparse
-    from pathlib import Path
 
     parser = argparse.ArgumentParser(description="Python source normalizers/checks.")
     sub = parser.add_subparsers(dest="command", required=True)

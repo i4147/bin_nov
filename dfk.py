@@ -27,19 +27,19 @@ Notes:
 """
 
 from __future__ import annotations
-
 import argparse
+import contextlib
+from dataclasses import dataclass, field
 import difflib
 import fnmatch
 import io
 import json
+from multiprocessing import Pool
 import os
+from pathlib import Path
 import shutil
 import sys
 import tokenize
-from dataclasses import dataclass, field
-from multiprocessing import Pool
-from pathlib import Path
 from typing import Any, Iterator, Sequence
 
 import libcst as cst
@@ -56,6 +56,7 @@ from libcst.metadata import (
     MetadataWrapper,
 )
 from loguru import logger
+
 
 PROG: str = "cleanimports"
 DEFAULT_WORKERS: int = 4
@@ -225,10 +226,7 @@ def _is_explicit_reexport(alias: cst.ImportAlias) -> bool:
 
 
 def _has_noqa(source_lines: list[str], start_line: int, end_line: int) -> bool:
-    for ln in range(start_line - 1, min(end_line, len(source_lines))):
-        if "noqa" in source_lines[ln].lower():
-            return True
-    return False
+    return any("noqa" in source_lines[ln].lower() for ln in range(start_line - 1, min(end_line, len(source_lines))))
 
 
 # ---------------------------------------------------------------------------
@@ -611,10 +609,7 @@ def _matches_excludes(path: Path, base: Path, excludes: Sequence[str]) -> bool:
 
 
 def _name_matches_excludes(name: str, excludes: Sequence[str]) -> bool:
-    for pat in excludes:
-        if fnmatch.fnmatchcase(name, pat):
-            return True
-    return False
+    return any(fnmatch.fnmatchcase(name, pat) for pat in excludes)
 
 
 def _display_path(path: Path) -> str:
@@ -723,10 +718,8 @@ def _apply_write(path: Path, new_source: str, encoding: str, backup: bool) -> No
         tmp.write_bytes(data)
         os.replace(tmp, path)
     except Exception:
-        try:
+        with contextlib.suppress(OSError):
             tmp.unlink()
-        except OSError:
-            pass
         raise
 
 
@@ -926,7 +919,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         colorize=_color_enabled(color_mode),
     )
 
-    paths = [Path(p) for p in args.paths] if args.paths else [Path(".")]
+    paths = [Path(p) for p in args.paths] if args.paths else [Path()]
     excludes = list(args.exclude)
     stats = _Stats()
 

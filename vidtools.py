@@ -5,12 +5,13 @@ Cut or reverse videos.
 """
 
 from __future__ import annotations
+from pathlib import Path
 from typing import TYPE_CHECKING
+
 
 if TYPE_CHECKING:
     import argparse
-    from typing import Optional
-    from typing import Sequence
+    from typing import Optional, Sequence
 
 
 def parse_time(
@@ -42,7 +43,6 @@ def cut_video(
     time_scale: Optional[int] = None,
     ms_per_second: int = 1000,
 ) -> None:
-    from pathlib import Path
     import sys
 
     try:

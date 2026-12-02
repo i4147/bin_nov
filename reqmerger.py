@@ -17,10 +17,8 @@ Command-line script:
 """
 
 from __future__ import annotations
+from pathlib import Path
 from typing import TYPE_CHECKING
-
-if TYPE_CHECKING:
-    from pathlib import Path
 
 
 def merge_requirements(root: Path, remove_originals: bool = False) -> Path:
@@ -58,7 +56,6 @@ def merge_requirements(root: Path, remove_originals: bool = False) -> Path:
 
 def main() -> None:
     import argparse
-    from pathlib import Path
 
     parser = argparse.ArgumentParser(description="Merge requirements.txt from top-level subdirs.")
     parser.add_argument(

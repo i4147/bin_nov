@@ -7,10 +7,11 @@ Save full paths of files installed by selected Termux packages to ~/x11.txt. Pac
 from __future__ import annotations
 from typing import TYPE_CHECKING
 
+
 if TYPE_CHECKING:
-    from typing import Any
-    from typing import Iterable
+    from typing import Any, Iterable
 import os
+from pathlib import Path
 
 
 OUTPUT_FILE = os.path.join(os.path.expanduser("~"), "x11.txt")
@@ -119,7 +120,6 @@ def resolve_packages(installed: Iterable[Any]):
 
 def package_files(pkg: Any):
     """Return absolute paths of non-directory files owned by an installed package."""
-    from pathlib import Path
     import subprocess
 
     result = subprocess.run(

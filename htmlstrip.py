@@ -43,15 +43,13 @@ Command-line script:
 """
 
 from __future__ import annotations
-from typing import Any
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
+
 
 if TYPE_CHECKING:
     import argparse
-    from pathlib import Path
-    from typing import Iterable
-    from typing import Optional
-    from typing import Sequence
+    from typing import Iterable, Optional, Sequence
+from pathlib import Path
 import re
 
 from loguru import logger
@@ -124,7 +122,6 @@ def _remove_tag_from_file(path: Path, tag: str) -> bool:
 
 
 def cmd_tag(args: argparse.Namespace) -> int:
-    from pathlib import Path
 
     if not HAS_BS4:
         LOG.error("The 'tag' subcommand requires beautifulsoup4 (pip install beautifulsoup4).")
@@ -174,7 +171,6 @@ def _remove_meta_from_file(path: Path, pattern: str) -> Optional[bool]:
 
 
 def cmd_meta(args: argparse.Namespace) -> int:
-    from pathlib import Path
 
     root = Path(args.directory).resolve()
     print(f"Starting to remove meta tags from HTML files in '{root}' and its subdirectories...\n")
@@ -206,7 +202,6 @@ def _strip_all_tags(
 
 
 def cmd_all(args: argparse.Namespace) -> int:
-    from pathlib import Path
     from dh import atomic_write
 
     path = Path(args.file)

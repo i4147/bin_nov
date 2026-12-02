@@ -11,16 +11,13 @@ Examples:
 """
 
 from __future__ import annotations
-from typing import TYPE_CHECKING
-
-if TYPE_CHECKING:
-    from pathlib import Path
+from pathlib import Path
 import sys
+from typing import TYPE_CHECKING
 
 
 def pdf_to_png(pdf_path: str | Path, output_dir: str | Path | None = None, dpi: int = 200) -> None:
     import os
-    from pathlib import Path
     import shutil
     import subprocess
 

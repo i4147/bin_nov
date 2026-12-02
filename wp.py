@@ -10,10 +10,12 @@ Usage:
 from __future__ import annotations
 from typing import TYPE_CHECKING
 
+
 if TYPE_CHECKING:
     import argparse
     from typing import Optional
 from dataclasses import dataclass
+from pathlib import Path
 
 
 # ---------------------------------------------------------------------------
@@ -91,7 +93,6 @@ def verify_wheel(path: str) -> Optional[str]:
 def move_to_trash(path: str, trash_dir: str) -> str:
     """Move *path* into *trash_dir*, avoiding collisions. Return final path."""
     import os
-    from pathlib import Path
     import shutil
 
     os.makedirs(trash_dir, exist_ok=True)
@@ -175,8 +176,8 @@ def process_dir(
     import shutil
     import sys
     import time
-    from dh import fsz
-    from dh import runcmd
+
+    from dh import fsz, runcmd
 
     t0 = time.monotonic()
     res = DirResult(directory=directory, size=size, success=False)
@@ -268,15 +269,14 @@ def process_dir(
 
 
 def main() -> int:
-    from dh import gsz
     import argparse
     from dataclasses import asdict
     import json
     import os
-    from pathlib import Path
     import sys
     import time
-    from dh import fsz
+
+    from dh import fsz, gsz
 
     parser = argparse.ArgumentParser(
         description="Pack and remove directories with `wheel pack`.",

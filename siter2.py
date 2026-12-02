@@ -7,9 +7,10 @@ Build wheel files from the site-packages of a virtual environment.
 from __future__ import annotations
 from typing import TYPE_CHECKING
 
+
 if TYPE_CHECKING:
-    from pathlib import Path
     from typing import Optional
+from pathlib import Path
 from typing import Any
 
 
@@ -30,7 +31,6 @@ class WheelBuilder:
         max_workers: Optional[int] = None,
     ) -> None:
         from multiprocessing import cpu_count
-        from pathlib import Path
 
         self.site_packages: Path = Path(site_packages).resolve()
         self.output_dir: Path = Path(output_dir).resolve()
@@ -95,7 +95,6 @@ class WheelBuilder:
         return records
 
     def _find_scripts_for_package(self, records: dict[str, dict[str, str]]) -> list[Path]:
-        from pathlib import Path
 
         if not self.bin_dir or not self.bin_dir.exists():
             return []
@@ -128,7 +127,6 @@ class WheelBuilder:
         return scripts
 
     def _find_data_for_package(self, package_name: str) -> list[tuple[Path, str]]:
-        from pathlib import Path
 
         if not self.share_dir or not self.share_dir.exists():
             return []
@@ -168,7 +166,6 @@ class WheelBuilder:
 
     def build_wheel(self, dist_info_dir: Path) -> Optional[Path]:
         import csv
-        from pathlib import Path
         import shutil
         import tempfile
         import zipfile
@@ -284,7 +281,6 @@ class WheelBuilder:
             return None
 
     def build_all(self) -> list[Path]:
-        from pathlib import Path
 
         wheels: list[Path] = []
         for dist_info in self.site_packages.glob("*.dist-info"):
@@ -296,7 +292,7 @@ class WheelBuilder:
 
 def main() -> int:
     import argparse
-    from pathlib import Path
+
     from dh import MAX_WORKERS
 
     parser = argparse.ArgumentParser(description="Build wheel packages from a virtual environment's site-packages.")

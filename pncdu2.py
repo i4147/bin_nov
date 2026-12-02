@@ -1,11 +1,16 @@
 #!/data/data/com.termux/files/usr/bin/env python
 from __future__ import annotations
 import argparse
+from array import array
 import concurrent.futures as cf
+import contextlib
+from dataclasses import dataclass, field
+from enum import Enum
 import io
 import json
 import multiprocessing as mp
 import os
+from pathlib import Path
 import shutil
 import signal
 import stat
@@ -13,13 +18,13 @@ import sys
 import tarfile
 import tempfile
 import time
+from typing import IO, TYPE_CHECKING, Any, Final, TypeAlias
 import zipfile
-from array import array
-from collections.abc import Callable, Iterable, Iterator
-from dataclasses import dataclass, field
-from enum import Enum
-from pathlib import Path
-from typing import IO, Any, Final, TypeAlias
+
+
+if TYPE_CHECKING:
+    from collections.abc import Callable, Iterable, Iterator
+
 
 APP: Final[str] = "ncdu2"
 VERSION: Final[str] = "1.0.0"
@@ -130,15 +135,15 @@ class VFile:
 
 class Node:
     __slots__ = (
-        "name",
-        "kind",
-        "size",
-        "du",
-        "own_du",
-        "items",
-        "errs",
-        "link",
         "children",
+        "du",
+        "errs",
+        "items",
+        "kind",
+        "link",
+        "name",
+        "own_du",
+        "size",
     )
 
     def __init__(
@@ -256,10 +261,8 @@ def classify(child: Path, o: ScanOpts, seen: set[tuple[int, int]] | None = None)
     mode: int = st.st_mode
     if stat.S_ISLNK(mode):
         target: str | None = None
-        try:
+        with contextlib.suppress(OSError):
             target = os.readlink(child)
-        except OSError:
-            pass
         return ChildInfo(Kind.LINK, st.st_size, du, target, "", False, None)
     if stat.S_ISDIR(mode):
         excluded: bool = o.one_fs and st.st_dev != o.dev
@@ -333,7 +336,8 @@ def build(events: Iterable[Event], label: str) -> tuple[Node, list[str]]:
             if stack:
                 fold(stack[-1], node)
     if root is None:
-        raise ValueError(f"{label}: empty scan")
+        msg = f"{label}: empty scan"
+        raise ValueError(msg)
     return root, errors
 
 
@@ -392,10 +396,8 @@ def load_nested(
         if fh is not None:
             fh.close()
         if tmp is not None:
-            try:
+            with contextlib.suppress(OSError):
                 os.unlink(tmp)
-            except OSError:
-                pass
 
 
 def load_tar(
@@ -476,10 +478,8 @@ def load_zip(
             mode: int = info.external_attr >> 16
             if stat.S_ISLNK(mode):
                 target: str | None = None
-                try:
+                with contextlib.suppress(Exception):
                     target = zf.read(info)[:256].decode("utf-8", "replace").rstrip("\x00")
-                except Exception:
-                    pass
                 parent[base] = VFile(size, Kind.VLINK, target)
                 continue
             flavor: str = ""
@@ -692,7 +692,8 @@ def rehydrate(w: Wire, label: str) -> tuple[Node, list[str]]:
     while stack:
         close_top()
     if root is None:
-        raise ValueError(f"{label}: empty scan")
+        msg = f"{label}: empty scan"
+        raise ValueError(msg)
     return root, errors
 
 
@@ -736,10 +737,8 @@ def scan_single(root: Path, root_st: os.stat_result, o: ScanOpts) -> tuple[Node,
     du: int = getattr(root_st, "st_blocks", 0) * 512
     if stat.S_ISLNK(mode):
         target: str | None = None
-        try:
+        with contextlib.suppress(OSError):
             target = os.readlink(root)
-        except OSError:
-            pass
         return Node(root.name or str(root), Kind.LINK, root_st.st_size, du, link=target), []
     flavor: str | None = archive_flavor(root.name)
     if (

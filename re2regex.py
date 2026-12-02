@@ -20,11 +20,11 @@ from __future__ import annotations
 from pathlib import Path
 from typing import TYPE_CHECKING
 
+
 if TYPE_CHECKING:
     import argparse
     from multiprocessing.pool import AsyncResult
-    from typing import Final
-    from typing import TypeAlias
+    from typing import Final, TypeAlias
 
 
 if TYPE_CHECKING:
@@ -48,6 +48,7 @@ def get_pyfiles(root: Path) -> list[Path]:
 
 def update_file(file_path: Path, reverse: bool = False) -> FileResult:
     import re
+
     from dh import atomic_write
 
     try:
@@ -80,6 +81,7 @@ def _update_file_tuple(task: UpdateTask) -> FileResult:
 
 def _run_pool(tasks: Sequence[UpdateTask], method: str) -> list[FileResult]:
     from multiprocessing.pool import Pool
+
     from dh import MAX_WORKERS
 
     with Pool(processes=MAX_WORKERS) as pool:
@@ -119,6 +121,7 @@ def parse_args() -> argparse.Namespace:
 
 def main() -> int:
     import argparse
+
     from loguru import logger
 
     args: argparse.Namespace = parse_args()

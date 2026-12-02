@@ -12,10 +12,11 @@ Examples:
 
 from __future__ import annotations
 import ast
+from pathlib import Path
 from typing import TYPE_CHECKING
 
+
 if TYPE_CHECKING:
-    from pathlib import Path
     from typing import Any
 
 
@@ -110,7 +111,6 @@ def extract_objects_from_file(file_path: Path) -> list[dict[str, Any]]:
 def main() -> None:
     import json
     import multiprocessing as mp
-    from pathlib import Path
 
     current_dir = Path.cwd()
     output_dir = current_dir / "output"

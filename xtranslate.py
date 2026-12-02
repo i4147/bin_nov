@@ -7,23 +7,19 @@ Walks the target files (.txt/.md/.py/.js/...), translates their contents via Goo
 from __future__ import annotations
 from typing import TYPE_CHECKING
 
+
 if TYPE_CHECKING:
     import argparse
-    from pathlib import Path
-    from typing import Any
-    from typing import Iterator
-    from typing import Sequence
+    from typing import Any, Iterator, Sequence
+from pathlib import Path
 import re
 import sys
 
+from deep_translator import GoogleTranslator
+from dh import is_binary
 from loguru import logger
 
 
-try:
-    from deep_translator import GoogleTranslator
-except ImportError:
-    sys.stderr.write("Missing dependency: pip install deep-translator\n")
-    raise
 DEFAULT_EXT: tuple[str, ...] = (
     ".txt",
     ".md",
@@ -42,17 +38,6 @@ DEFAULT_TARGET: str = "en"
 DEFAULT_RETRIES: int = 3
 DEFAULT_DELAY: float = 0.5
 log = logger
-
-
-def is_binary(path: Path) -> bool:
-    try:
-        with path.open("rb") as fh:
-            head = fh.read(512)
-    except OSError:
-        return True
-    if not head:
-        return False
-    return b"\x00" in head
 
 
 def has_non_ascii(text: str) -> bool:
@@ -125,7 +110,6 @@ def iter_files(
     exclude: Sequence[str | Path] = (),
     skip_hidden: bool = True,
 ) -> Iterator[Path]:
-    from pathlib import Path
     from dh import SKIP_DIRS
 
     exclude_resolved = {Path(p).resolve() for p in exclude}
@@ -195,14 +179,12 @@ def _chunk_worker(task: tuple[str, str, str, int, float]) -> str:
 
 
 def _inline_file_worker(task: tuple) -> str:
-    from pathlib import Path
 
     path, opts = task
     return _inline_process_one(Path(path), opts)
 
 
 def _marked_file_worker(task: tuple) -> str:
-    from pathlib import Path
 
     path, opts = task
     return _marked_process_one(Path(path), opts)
@@ -246,6 +228,7 @@ def _inline_process_one(path: Path, opts: dict[str, Any]) -> str:
 
 def _marked_process_one(path: Path, opts: dict[str, Any]) -> str:
     import shutil
+
     from dh import atomic_write
 
     backup = path.with_suffix(path.suffix + opts["backup_suffix"])
@@ -334,8 +317,8 @@ def _run_file_api_mode(files: list[Path], opts: dict[str, Any], workers: int) ->
     tasks = [(str(f), opts) for f in files]
 
     def worker(task: tuple) -> str:
-        from pathlib import Path
         import time
+
         from dh import atomic_write
 
         path = Path(task[0])
@@ -368,8 +351,8 @@ def _run_file_api_mode(files: list[Path], opts: dict[str, Any], workers: int) ->
 
 def mode_copy(args: argparse.Namespace) -> int:
     import ast
-    from dh import MAX_WORKERS
-    from dh import atomic_write
+
+    from dh import MAX_WORKERS, atomic_write
 
     files = list(
         iter_files(
@@ -413,7 +396,6 @@ def mode_copy(args: argparse.Namespace) -> int:
 
 
 def _resolve_output_path(path: Path, args: argparse.Namespace) -> Path:
-    from pathlib import Path
 
     if args.output_dir:
         return Path(args.output_dir) / path.name
@@ -424,8 +406,8 @@ def _resolve_output_path(path: Path, args: argparse.Namespace) -> Path:
 
 def mode_json(args: argparse.Namespace) -> int:
     import json
-    from dh import MAX_WORKERS
-    from dh import atomic_write
+
+    from dh import MAX_WORKERS, atomic_write
 
     files = list(
         iter_files(
@@ -467,7 +449,6 @@ def mode_json(args: argparse.Namespace) -> int:
 
 
 def mode_pair(args: argparse.Namespace) -> int:
-    from pathlib import Path
     from dh import atomic_write
 
     paths = [Path(p) for p in args.paths]
@@ -549,8 +530,8 @@ def mode_segment(args: argparse.Namespace) -> int:
 
 def _segment_one(path: Path, args: argparse.Namespace, pattern: re.Pattern[str]) -> None:
     import json
-    from dh import MAX_WORKERS
-    from dh import atomic_write
+
+    from dh import MAX_WORKERS, atomic_write
 
     try:
         text = path.read_text(encoding="utf-8")
@@ -656,8 +637,8 @@ def mode_resume(args: argparse.Namespace) -> int:
 
 def _resume_one(path: Path, args: argparse.Namespace) -> None:
     import multiprocessing as mp
-    from pathlib import Path
     import time
+
     from dh import MAX_WORKERS
 
     try:
@@ -711,6 +692,7 @@ def _resume_flush(
 ) -> None:
     import json
     import time
+
     from dh import atomic_write
 
     merged = [translations.get(i, lines[i]) for i in range(len(lines))]

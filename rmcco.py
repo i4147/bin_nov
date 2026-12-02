@@ -7,11 +7,12 @@ Strip comments and docstrings from Python source files and wheel archives.
 from __future__ import annotations
 from typing import TYPE_CHECKING
 
+
 if TYPE_CHECKING:
-    from pathlib import Path
     from typing import Final
 import ast
 from dataclasses import dataclass, field
+from pathlib import Path
 
 
 POOL_SIZE: Final[int] = 8
@@ -267,7 +268,6 @@ def _remove_docstrings_from_source(source: str, remove_module_docstring: bool) -
 
 
 def process_single_file(path: Path, remove_module_docstring: bool = False, dry_run: bool = False) -> FileResult:
-    from pathlib import Path
     import shutil
     import tempfile
 
@@ -310,7 +310,6 @@ def process_single_file(path: Path, remove_module_docstring: bool = False, dry_r
 def process_wheel_file(
     wheel_path: Path, remove_module_docstring: bool = False, dry_run: bool = False
 ) -> list[FileResult]:
-    from pathlib import Path
     import shutil
     import tempfile
     import zipfile
@@ -357,7 +356,6 @@ def _worker_process_file(args: tuple[Path, bool, bool]) -> FileResult:
 
 
 def discover_files(start_path: str) -> tuple[list[Path], list[Path]]:
-    from pathlib import Path
     from dh import SKIP_DIRS
     from loguru import logger
 
@@ -435,7 +433,7 @@ def _accumulate_result(stats: ProcessingStats, result: FileResult) -> None:
 def main() -> int:
     import argparse
     from multiprocessing import Pool
-    from pathlib import Path
+
     from loguru import logger
 
     parser = argparse.ArgumentParser(

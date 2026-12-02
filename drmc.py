@@ -22,14 +22,13 @@ Command-line script:
 from __future__ import annotations
 from typing import TYPE_CHECKING
 
+
 if TYPE_CHECKING:
     import argparse
     import ast
-    from pathlib import Path
-    from typing import Callable
-    from typing import Iterable
-    from typing import Iterator
+    from typing import Callable, Iterable, Iterator
 from dataclasses import dataclass
+from pathlib import Path
 
 
 SKIP_DIR_GLOBS: tuple[str, ...] = ("*.dist-info",)
@@ -124,7 +123,7 @@ def is_python_candidate(path: Path) -> bool:
 
 def iter_targets(inputs: Iterable[Path]) -> Iterator[Path]:
     import os
-    from pathlib import Path
+
     from dh import SKIP_DIRS
     from loguru import logger
 
@@ -150,7 +149,6 @@ def iter_targets(inputs: Iterable[Path]) -> Iterator[Path]:
 
 
 def relpath(path: Path) -> str:
-    from pathlib import Path
 
     try:
         return str(path.resolve().relative_to(Path.cwd().resolve()))
@@ -521,6 +519,7 @@ def _print_diff(path: Path, before: str, after: str) -> None:
 
 def _make_backup(path: Path) -> None:
     import shutil
+
     from loguru import logger
 
     try:
@@ -587,10 +586,10 @@ def process_python_file(path: Path, opts: Options) -> FileResult:
 
 
 def process_wheel(path: Path, opts: Options) -> FileResult:
-    from pathlib import Path
     import shutil
     import tempfile
     import zipfile
+
     from loguru import logger
 
     result = FileResult(path=path)
@@ -676,6 +675,7 @@ def summarize(results: list[FileResult]) -> None:
 
 def copy_to_clipboard(code: str) -> None:
     import subprocess
+
     from loguru import logger
 
     try:
@@ -710,6 +710,7 @@ def run_parallel(
     method: str,
 ) -> Iterator[FileResult]:
     from multiprocessing import Pool
+
     from dh import MAX_WORKERS
 
     if method == "none":
@@ -751,7 +752,6 @@ def run_parallel(
 
 def build_parser() -> argparse.ArgumentParser:
     import argparse
-    from pathlib import Path
 
     p = argparse.ArgumentParser(description="Strip comments and docstrings from Python files.")
     p.add_argument("paths", nargs="*", type=Path, help="Files or directories (default: cwd)")
@@ -830,9 +830,9 @@ def build_options(ns: argparse.Namespace) -> Options:
 
 def main(argv: list[str] | None = None) -> int:
     from itertools import chain
-    from pathlib import Path
     import sys
     import time
+
     from loguru import logger
 
     t_start = time.perf_counter()

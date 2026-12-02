@@ -15,6 +15,7 @@ Press M-H (or ^G) inside the editor for the key list.
 
 from __future__ import annotations
 import builtins
+import contextlib
 import ctypes
 import curses
 import io
@@ -34,8 +35,9 @@ import threading
 import time
 import traceback
 import types
-import warnings
 from typing import Any, Callable, Iterable, NoReturn, Sequence
+import warnings
+
 
 VERSION: str = "1.0"
 _ORIG_INPUT = builtins.input
@@ -234,10 +236,8 @@ class Config:
             if cmd == "set" and len(parts) >= 2:
                 name = parts[1]
                 if name in ("tabsize", "fill") and len(parts) > 2:
-                    try:
+                    with contextlib.suppress(ValueError):
                         self.opts[name] = int(parts[2].strip('"'))
-                    except ValueError:
-                        pass
                 else:
                     self.flags.add(name)
             elif cmd == "unset" and len(parts) >= 2:
@@ -475,7 +475,8 @@ class OutStream:
         return True
 
     def fileno(self) -> NoReturn:
-        raise io.UnsupportedOperation("fileno")
+        msg = "fileno"
+        raise io.UnsupportedOperation(msg)
 
     def reconfigure(self, **kw: Any) -> None:
         pass
@@ -516,7 +517,8 @@ class InStream:
         return True
 
     def fileno(self) -> NoReturn:
-        raise io.UnsupportedOperation("fileno")
+        msg = "fileno"
+        raise io.UnsupportedOperation(msg)
 
     def close(self) -> None:
         pass
@@ -587,10 +589,8 @@ class DebugEngine:
         sys.argv = s["argv"]
         if s["main"] is not None:
             sys.modules["__main__"] = s["main"]
-        try:
+        with contextlib.suppress(ValueError):
             sys.path.remove(self.pdir or os.getcwd())
-        except ValueError:
-            pass
         linecache.cache.pop(self.fname, None)
         self.saved = None
 
@@ -606,10 +606,8 @@ class DebugEngine:
         if t and t.is_alive():
             t.join(1.0)
             if t.is_alive():
-                try:
+                with contextlib.suppress(Exception):
                     ctypes.pythonapi.PyThreadState_SetAsyncExc(ctypes.c_ulong(t.ident), ctypes.py_object(DebugStop))
-                except Exception:
-                    pass
                 t.join(0.5)
         return not (t and t.is_alive())
 
@@ -627,11 +625,11 @@ class DebugEngine:
     # -- target thread
     def ask_input(self):
         if self.stop_req:
-            raise DebugStop()
+            raise DebugStop
         self.q_ui.put(("input",))
         s = self.q_in.get()
         if self.stop_req:
-            raise DebugStop()
+            raise DebugStop
         return s
 
     def _input(self, prompt: str = ""):
@@ -639,7 +637,8 @@ class DebugEngine:
             self.out.write(str(prompt))
         s = self.ask_input()
         if s is None:
-            raise EOFError("EOF when reading a line")
+            msg = "EOF when reading a line"
+            raise EOFError(msg)
         return s
 
     def _exec(self) -> None:
@@ -682,20 +681,19 @@ class DebugEngine:
         if frame.f_code.co_filename != self.fname:
             return None
         if self.stop_req:
-            raise DebugStop()
+            raise DebugStop
         return self._ltrace
 
     def _ltrace(self, frame: Any, event: Any, arg: Any):
         if self.stop_req:
-            raise DebugStop()
+            raise DebugStop
         if event == "line":
             ln = frame.f_lineno
             m = self.mode
             if ln in self.bps or ln in self.temp or m == "step" or (m == "next" and frame is self.step_frame):
                 self._pause(frame)
-        elif event == "return":
-            if self.mode in ("next", "out") and frame is self.step_frame:
-                self.mode = "step"
+        elif event == "return" and self.mode in ("next", "out") and frame is self.step_frame:
+            self.mode = "step"
         return self._ltrace
 
     def _pause(self, frame: Any) -> None:
@@ -703,7 +701,7 @@ class DebugEngine:
         self.q_ui.put(("pause", self.snapshot(frame, frame.f_lineno)))
         c = self.q_cmd.get()
         if c[0] == "stop" or self.stop_req:
-            raise DebugStop()
+            raise DebugStop
         if c[0] == "step":
             self.mode = "step"
         elif c[0] in ("next", "out"):
@@ -848,10 +846,8 @@ class Editor:
     def put(self, y: int, x: int, s: Sequence[Any], attr: int = 0) -> None:
         if y < 0 or y >= self.H or x < 0 or x >= self.W or not s:
             return
-        try:
+        with contextlib.suppress(curses.error):
             self.scr.addstr(y, x, s[: self.W - x], attr)
-        except curses.error:
-            pass
 
     def put_cells(self, y: Any, x: Any, chars: Sequence[Any], attrs: Any) -> None:
         i, n = 0, len(chars)
@@ -1070,15 +1066,11 @@ class Editor:
         if hr:
             items = hint if hint is not None else (dbg.hints() if dbg else self.default_hints(W))
             self.draw_hints(items, H - hr, hr, W)
-        try:
+        with contextlib.suppress(curses.error):
             curses.curs_set(1 if cur else 0)
-        except curses.error:
-            pass
         if cur:
-            try:
+            with contextlib.suppress(curses.error):
                 scr.move(min(cur[0], H - 1), min(cur[1], W - 1))
-            except curses.error:
-                pass
         scr.refresh()
 
     def draw_text(self, st: int):
@@ -1103,7 +1095,7 @@ class Editor:
         )
         right_t = "%d/%d,%d " % (self.y + 1, n, col + 1)
         bar = left_t[:W].ljust(W)
-        if W > len(left_t) + len(right_t):
+        if len(left_t) + len(right_t) < W:
             bar = bar[: W - len(right_t)] + right_t
         self.put(0, 0, bar, curses.A_REVERSE)
         sel = self.sel_range()
@@ -1200,10 +1192,8 @@ class Editor:
                 if top + i < len(wrapped):
                     self.put(1 + i, 0, wrapped[top + i])
             self.put(H - 1, 0, " Up/Down PgUp/PgDn Home/End: scroll    q/Esc: close".ljust(W), curses.A_REVERSE)
-            try:
+            with contextlib.suppress(curses.error):
                 curses.curs_set(0)
-            except curses.error:
-                pass
             self.scr.refresh()
             name, ch = self.read_key()
             if name in ("ESC", "^C", "^X", "ENTER") or (name is None and ch in "qQ"):
@@ -1298,7 +1288,7 @@ class Editor:
         r = self.sel_range()
         if not r:
             return self.y, self.y
-        (y1, x1), (y2, x2) = r
+        (y1, _x1), (y2, x2) = r
         if x2 == 0 and y2 > y1:
             y2 -= 1
         return y1, y2
@@ -1358,6 +1348,7 @@ class Editor:
         line = self.lines[self.y]
         self.lines[self.y] = line[: self.x] + s + line[self.x :]
         self.x += len(s)
+        return None
 
     def f_backspace(self) -> None:
         if self.x > 0:
@@ -1667,7 +1658,7 @@ class Editor:
 
     # ---- search / replace
     def compile_search(self, pat: Any) -> re.Pattern[str] | None:
-        fl = 0 if self.sflags["Case Sens"] else re.I
+        fl = 0 if self.sflags["Case Sens"] else re.IGNORECASE
         try:
             return re.compile(pat if self.sflags["Regexp"] else re.escape(pat), fl)
         except re.error as e:
@@ -1736,11 +1727,13 @@ class Editor:
         if not self.last_pat:
             return self.f_whereis()
         self.search_next(self.sflags["Backwards"])
+        return None
 
     def f_findprev(self) -> None:
         if not self.last_pat:
             return self.f_whereis()
         self.search_next(not self.sflags["Backwards"])
+        return None
 
     def f_replace(self) -> None:
         if not self.ask_pattern("Search (to replace)"):
@@ -1830,10 +1823,8 @@ class Editor:
             data = data.replace("\n", "\r\n")
         try:
             if "backup" in self.cfg.flags and os.path.isfile(path):
-                try:
+                with contextlib.suppress(OSError):
                     shutil.copy2(path, path + "~")
-                except OSError:
-                    pass
             with open(path, "w", encoding="utf-8", errors="surrogateescape", newline="") as f:
                 f.write(data)
         except OSError as e:
@@ -1853,10 +1844,9 @@ class Editor:
                 self.msg = "Cancelled"
                 return False
             p = os.path.expanduser(p.strip())
-            if p != self.filename and os.path.exists(p):
-                if self.ask_yn("File exists, OVERWRITE?") != "y":
-                    self.msg = "Cancelled"
-                    return False
+            if p != self.filename and os.path.exists(p) and self.ask_yn("File exists, OVERWRITE?") != "y":
+                self.msg = "Cancelled"
+                return False
             path = p
         return self.write_file(path)
 
@@ -1896,7 +1886,7 @@ class Editor:
             "Key bindings (from nanorc):",
         ]
         for f in sorted(by, key=lambda f: FUNCS[f]):
-            if f in ("btab",):
+            if f == "btab":
                 continue
             L.append("  %-14s %s" % (", ".join(sorted(by[f])), FUNCS[f]))
         L += [
@@ -2215,13 +2205,12 @@ class DebugUI:
                 self.sel[f] = max(0, m - 1)
             else:
                 self.sel[f] = min(max(self.sel[f] + step, 0), max(0, m - 1))
+        elif name == "HOME":
+            self.out_off = 10**9
+        elif name == "END":
+            self.out_off = 0
         else:
-            if name == "HOME":
-                self.out_off = 10**9
-            elif name == "END":
-                self.out_off = 0
-            else:
-                self.out_off = max(0, self.out_off - step)
+            self.out_off = max(0, self.out_off - step)
 
     # ---- drawing
     def hints(self) -> list[tuple[str, str]]:
@@ -2346,7 +2335,7 @@ class DebugUI:
             k, y = off + r, y0 + 1 + r
             if k >= len(items) or y >= bot:
                 break
-            name, tn, val, lg, hid = items[k]
+            name, _tn, val, _lg, _hid = items[k]
             changed = name in self.chg[idx]
             text = "%s%s = %s" % ("*" if changed else " ", name, val)
             a = ed.A_chg if changed else 0
@@ -2394,20 +2383,16 @@ def main(argv: list[str]) -> int:
     cfg = Config()
     state = State(cfg)
     os.environ.setdefault("ESCDELAY", "25")
-    try:
+    with contextlib.suppress(locale.Error):
         locale.setlocale(locale.LC_ALL, "")
-    except locale.Error:
-        pass
 
     def run(scr: Any) -> None:
         curses.raw()
         curses.nonl()
         curses.noecho()
         scr.keypad(True)
-        try:
+        with contextlib.suppress(AttributeError, curses.error):
             curses.set_escdelay(25)
-        except (AttributeError, curses.error):
-            pass
         Editor(scr, cfg, state, path, goto).run(start_debug=dbg)
 
     sys.stdout.write("\x1b[?2004h")

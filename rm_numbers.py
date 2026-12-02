@@ -7,10 +7,11 @@ Batch-clean filenames recursively by stripping numbering patterns, with dry-run 
 from __future__ import annotations
 from typing import TYPE_CHECKING
 
+
 if TYPE_CHECKING:
-    from pathlib import Path
     from typing import Optional
 from dataclasses import dataclass, field
+from pathlib import Path
 import re
 import sys
 
@@ -103,14 +104,12 @@ def _matches(p: Path, cfg: CleanConfig) -> bool:
 
 
 def walk_files(root: Path, cfg: CleanConfig) -> list[Path]:
-    from pathlib import Path
 
     root = root.resolve()
     result: list[Path] = []
 
     def _walk(dir_: Path, depth: int) -> None:
         import os
-        from pathlib import Path
 
         if cfg.max_depth is not None and depth > cfg.max_depth:
             return
@@ -142,7 +141,6 @@ def _clean_worker(args: tuple[Path, CleanConfig]) -> tuple[Path, Path]:
 
 def build_plan(files: list[Path], cfg: CleanConfig) -> list[tuple[Path, Path]]:
     from multiprocessing import Pool
-    from pathlib import Path
 
     if not files:
         return []
@@ -179,9 +177,9 @@ def execute_plan(plan: list[tuple[Path, Path]], cfg: CleanConfig) -> list[Rename
     import contextlib
     import json
     import os
-    from pathlib import Path
     import time
     from uuid import uuid4
+
     from dh import atomic_write
 
     if cfg.dry_run:
@@ -234,7 +232,6 @@ def plan_renames(root: Path, cfg: CleanConfig) -> list[tuple[Path, Path]]:
 
 
 def clean_filenames(root: Optional[Path] = None, cfg: Optional[CleanConfig] = None) -> list[RenameResult]:
-    from pathlib import Path
 
     cfg = cfg or CleanConfig()
     root = root or Path.cwd()
@@ -245,7 +242,6 @@ def clean_filenames(root: Optional[Path] = None, cfg: Optional[CleanConfig] = No
 def undo_renames(log_path: Path) -> list[RenameResult]:
     import json
     import os
-    from pathlib import Path
 
     if not log_path.exists():
         return []
@@ -292,7 +288,7 @@ def _print_summary(results: list[RenameResult]) -> None:
 
 def cli(argv: Optional[list[str]] = None) -> int:
     import argparse
-    from pathlib import Path
+
     from dh import MAX_WORKERS
 
     p = argparse.ArgumentParser(prog="cleaner", description="Clean filenames recursively.")

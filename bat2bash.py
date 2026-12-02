@@ -11,10 +11,8 @@ Examples:
 """
 
 from __future__ import annotations
+from pathlib import Path
 from typing import TYPE_CHECKING
-
-if TYPE_CHECKING:
-    from pathlib import Path
 
 
 class BatToShConverter:
@@ -83,7 +81,6 @@ class BatToShConverter:
         return "".join(converted_lines)
 
     def process_directory(self, directory: Path | None = None) -> None:
-        from pathlib import Path
 
         if directory is None:
             directory = Path.cwd()
@@ -120,7 +117,6 @@ class BatToShConverter:
 
 
 def main() -> None:
-    from pathlib import Path
     import sys
 
     target_dir = Path(sys.argv[1]) if len(sys.argv) > 1 else Path.cwd()

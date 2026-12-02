@@ -23,12 +23,11 @@ from __future__ import annotations
 from pathlib import Path
 from typing import TYPE_CHECKING
 
+
 if TYPE_CHECKING:
     import argparse
     from multiprocessing.pool import AsyncResult
-    from typing import Any
-    from typing import Final
-    from typing import TypeAlias
+    from typing import Any, Final, TypeAlias
 
 
 if TYPE_CHECKING:
@@ -95,6 +94,7 @@ def _check_package_tuple(item: tuple[str]) -> PackageResult:
 
 def _run_pool(packages: Sequence[str], method: str) -> list[PackageResult]:
     from multiprocessing.pool import Pool
+
     from dh import MAX_WORKERS
 
     with Pool(processes=MAX_WORKERS) as pool:
@@ -149,6 +149,7 @@ def parse_args() -> argparse.Namespace:
 
 def main() -> int:
     import argparse
+
     from loguru import logger
 
     args: argparse.Namespace = parse_args()

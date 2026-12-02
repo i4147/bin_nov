@@ -17,15 +17,14 @@ Notes ----- * The database is opened read-only (falls back to read/write if the 
 from __future__ import annotations
 from typing import TYPE_CHECKING
 
+
 if TYPE_CHECKING:
     import argparse
-    from pathlib import Path
     import sqlite3
-    from typing import Iterable
-    from typing import TextIO
+    from typing import Iterable, TextIO
 import contextlib
-from typing import Any
-from typing import Iterator
+from pathlib import Path
+from typing import Any, Iterator
 
 
 __version__: str = "1.0.0"
@@ -92,7 +91,6 @@ def convert_value(
 # --------------------------------------------------------------------------- #
 def open_database(path: str | Path) -> sqlite3.Connection:
     """Open *path* read-only and validate that it really is a SQLite DB."""
-    from pathlib import Path
     import sqlite3
 
     p = Path(path)

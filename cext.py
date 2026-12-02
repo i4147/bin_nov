@@ -18,12 +18,12 @@ Command-line script:
 
 from __future__ import annotations
 import ast
+from pathlib import Path
 import re
-from typing import TYPE_CHECKING
-from typing import NamedTuple
+from typing import TYPE_CHECKING, NamedTuple
+
 
 if TYPE_CHECKING:
-    from pathlib import Path
     import tarfile
     from typing import Any
 
@@ -358,8 +358,8 @@ def process_python_file(
 
 
 def process_zip_archive(archive_path: Path) -> list[tuple[list[Entity], list[str]]]:
-    from pathlib import Path
     import zipfile
+
     from loguru import logger
 
     results: list[tuple[list[Entity], list[str]]] = []
@@ -396,6 +396,7 @@ def process_zip_archive(archive_path: Path) -> list[tuple[list[Entity], list[str
 def _open_tar(archive_path: Path) -> tarfile.TarFile | None:
     import io
     import tarfile
+
     from loguru import logger
 
     suffix: str = "".join(archive_path.suffixes).lower()
@@ -413,7 +414,6 @@ def _open_tar(archive_path: Path) -> tarfile.TarFile | None:
 
 
 def process_tar_archive(archive_path: Path) -> list[tuple[list[Entity], list[str]]]:
-    from pathlib import Path
     import tarfile
 
     results: list[tuple[list[Entity], list[str]]] = []
@@ -457,7 +457,7 @@ def _is_archive(path: Path) -> bool:
 
 def discover_files(root: Path) -> tuple[list[Path], list[Path]]:
     import os
-    from pathlib import Path
+
     from dh import SKIP_DIRS
 
     py_files: list[Path] = []
@@ -509,7 +509,6 @@ def _safe_filename(base: str) -> str:
 
 
 def _unique_path(directory: Path, stem: str, suffix: str = ".py") -> Path:
-    from pathlib import Path
 
     candidate: Path = directory / f"{stem}{suffix}"
     counter: int = 1
@@ -520,7 +519,6 @@ def _unique_path(directory: Path, stem: str, suffix: str = ".py") -> Path:
 
 
 def write_entity(entity: Entity, output_dir: Path) -> Path | None:
-    from pathlib import Path
     from dh import atomic_write
     from loguru import logger
 
@@ -551,7 +549,6 @@ def write_entity(entity: Entity, output_dir: Path) -> Path | None:
 
 
 def write_global_imports(imports: list[str], output_dir: Path) -> None:
-    from pathlib import Path
     from dh import atomic_write
     from loguru import logger
 
@@ -594,7 +591,7 @@ def report(entities: list[Entity], all_imports: list[str], saved_count: int) -> 
 def main(argv: list[str] | None = None) -> int:
     import argparse
     import multiprocessing as mp
-    from pathlib import Path
+
     from dh import MAX_WORKERS
     from loguru import logger
 

@@ -11,11 +11,9 @@ Examples:
 """
 
 from __future__ import annotations
-from typing import TYPE_CHECKING
-
-if TYPE_CHECKING:
-    from pathlib import Path
+from pathlib import Path
 import re
+from typing import TYPE_CHECKING
 
 
 IF_BLOCK_REGEX = re.compile(
@@ -26,6 +24,7 @@ IF_BLOCK_REGEX = re.compile(
 
 def remove_conditional_exit_blocks(path: Path) -> None:
     import sys
+
     from dh import atomic_write
 
     try:
@@ -44,8 +43,8 @@ def remove_conditional_exit_blocks(path: Path) -> None:
 
 
 def main() -> None:
-    from pathlib import Path
     import sys
+
     from dh import get_nobinary
 
     cwd = Path.cwd()

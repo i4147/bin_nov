@@ -22,11 +22,10 @@ Command-line script:
 from __future__ import annotations
 from typing import TYPE_CHECKING
 
+
 if TYPE_CHECKING:
-    from pathlib import Path
-    from typing import Any
-    from typing import Iterable
-    from typing import Sequence
+    from typing import Any, Iterable, Sequence
+from pathlib import Path
 import sys
 
 
@@ -45,7 +44,6 @@ except ImportError:
 
 
 def validDir(userDir: str) -> str:
-    from pathlib import Path
 
     if userDir and Path(userDir).exists():
         return userDir
@@ -223,7 +221,6 @@ def compileParams(params: dict[str, Any]):
 
 def getParamValue(k: str, v: Sequence[Any], imgQuery: str):
     import os
-    from pathlib import Path
     import re
 
     if v:
@@ -441,7 +438,6 @@ def get_extension_from_content_type(content_type: str, default: str = ".jpg") ->
 
 
 def single_download_worker(index: int, url: str, backend: Any, output_dir: Path, headers: Any) -> bool:
-    from pathlib import Path
 
     backend = backend.lower()
     try:
@@ -467,8 +463,7 @@ def single_download_worker(index: int, url: str, backend: Any, output_dir: Path,
 
 
 def downloadImages(params: dict[str, Any], imageUrls: Sequence[str]) -> None:
-    from concurrent.futures import ThreadPoolExecutor
-    from concurrent.futures import as_completed
+    from concurrent.futures import ThreadPoolExecutor, as_completed
     import os
 
     backend = params.get("backend", "requests")

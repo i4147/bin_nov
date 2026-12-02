@@ -21,13 +21,14 @@ Command-line script:
 
 from __future__ import annotations
 from dataclasses import dataclass, field
+from pathlib import Path
 import re
 from typing import TYPE_CHECKING
+
 
 if TYPE_CHECKING:
     import argparse
     import ast
-    from pathlib import Path
     from typing import Final
 
 
@@ -219,7 +220,8 @@ class DeprecatedFinder:
         return ast.get_source_segment(self.source, node)
 
     def _add_edit(self, node: ast.expr | ast.stmt, replacement: str, message: str) -> None:
-        assert node.end_lineno is not None and node.end_col_offset is not None
+        assert node.end_lineno is not None
+        assert node.end_col_offset is not None
         start = self._abs(node.lineno, node.col_offset)
         end = self._abs(node.end_lineno, node.end_col_offset)
         line, col = self._line_col(start)
@@ -232,8 +234,10 @@ class DeprecatedFinder:
         replacement: str,
         message: str,
     ) -> None:
-        assert value_node.end_lineno is not None and value_node.end_col_offset is not None
-        assert attr_node.end_lineno is not None and attr_node.end_col_offset is not None
+        assert value_node.end_lineno is not None
+        assert value_node.end_col_offset is not None
+        assert attr_node.end_lineno is not None
+        assert attr_node.end_col_offset is not None
         start = self._abs(value_node.end_lineno, value_node.end_col_offset)
         end = self._abs(attr_node.end_lineno, attr_node.end_col_offset)
         line, col = self._line_col(start)
@@ -775,7 +779,8 @@ class DeprecatedFinder:
         if any(a.name in DEPRECATED_FAMILY and a.asname for a in node.names) and "Constant" not in seen:
             entries.append("Constant")
         first, last = node.names[0], node.names[-1]
-        assert last.end_lineno is not None and last.end_col_offset is not None
+        assert last.end_lineno is not None
+        assert last.end_col_offset is not None
         start = self._abs(first.lineno, first.col_offset)
         end = self._abs(last.end_lineno, last.end_col_offset)
         line, col = self._line_col(start)
@@ -796,6 +801,7 @@ def process_file(path: Path, args: argparse.Namespace) -> FileResult:
     import difflib
     import io
     import tokenize
+
     from dh import atomic_write
 
     result = FileResult(path=path)
@@ -855,7 +861,7 @@ def _matches(name: str, rel: str, patterns: Sequence[str]) -> bool:
 
 def discover_files(root: Path, include: Sequence[str], exclude: Sequence[str], follow: bool) -> list[Path]:
     import os
-    from pathlib import Path
+
     from dh import SKIP_DIRS
 
     if root.is_file():
@@ -1070,7 +1076,6 @@ def build_parser() -> argparse.ArgumentParser:
 
 
 def main(argv: Sequence[str] | None = None) -> int:
-    from pathlib import Path
     import sys
 
     args = build_parser().parse_args(argv)

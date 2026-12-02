@@ -5,12 +5,12 @@ Convert XML, YAML and TOML configuration files to JSON.
 """
 
 from __future__ import annotations
+from pathlib import Path
 from typing import TYPE_CHECKING
 
+
 if TYPE_CHECKING:
-    from pathlib import Path
-    from typing import Any
-    from typing import Optional
+    from typing import Any, Optional
 
 
 try:
@@ -169,8 +169,8 @@ def convert_yaml_to_json_str(
 def main() -> int:
     import argparse
     import concurrent.futures
-    from pathlib import Path
     import sys
+
     from dh import MAX_WORKERS
 
     parser = argparse.ArgumentParser(

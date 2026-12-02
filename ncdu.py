@@ -20,18 +20,17 @@ Command-line script:
 """
 
 from __future__ import annotations
-from typing import TYPE_CHECKING
-from typing import cast
+from typing import TYPE_CHECKING, cast
+
 
 if TYPE_CHECKING:
     import argparse
     import curses
     import os
-    from pathlib import Path
-    from typing import Any
-    from typing import Iterator
+    from typing import Any, Iterator
 from dataclasses import dataclass, field
 import multiprocessing as mp
+from pathlib import Path
 
 from loguru import logger
 
@@ -107,7 +106,6 @@ def scan_subtree(
     exclude: tuple[str, ...],
     verbosity: int,
 ) -> dict[str, Any]:
-    from pathlib import Path
     import time
 
     log = logger
@@ -205,7 +203,6 @@ class Node:
 
     @property
     def path(self) -> Path:
-        from pathlib import Path
 
         parts: list[str] = []
         n: Node | None = self
@@ -284,10 +281,10 @@ def parallel_scan(
     exclude: tuple[str, ...],
     verbosity: int,
 ) -> Node:
-    from pathlib import Path
     import stat
     import sys
     import time
+
     from dh import MAX_WORKERS
 
     root = root.resolve()
@@ -397,6 +394,7 @@ def parallel_scan(
 def export_json(root: Node, out: Path) -> None:
     import json
     import time
+
     from dh import atomic_write
 
     LOG.info("exporting JSON v2 to {}", out)
@@ -724,7 +722,6 @@ class Browser:
         return scr.getch() in (ord("y"), ord("Y"))
 
     def do_delete(self, scr: Any, n: Node) -> None:
-        from pathlib import Path
         import shutil
 
         target = n.path
@@ -755,7 +752,6 @@ class Browser:
         self.message = f" deleted {target.name} ({fmt_size(d).strip()} freed) "
 
     def do_export(self, scr: Any) -> None:
-        from pathlib import Path
         import time
 
         out = Path.cwd() / f"ncdu2-export-{int(time.time())}.json"
@@ -768,6 +764,7 @@ class Browser:
 
     def rescan(self, scr: Any) -> None:
         import curses
+
         from dh import MAX_WORKERS
 
         target = self.cur.path
@@ -807,7 +804,6 @@ class Browser:
 
 def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     import argparse
-    from pathlib import Path
 
     ap = argparse.ArgumentParser(
         prog=PROGNAME,

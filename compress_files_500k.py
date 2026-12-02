@@ -17,10 +17,8 @@ Command-line script:
 """
 
 from __future__ import annotations
+from pathlib import Path
 from typing import TYPE_CHECKING
-
-if TYPE_CHECKING:
-    from pathlib import Path
 
 
 THRESHOLD: int = 500 * 1024
@@ -37,7 +35,6 @@ ARCHIVE_SUFFIXES: dict[str, str] = {
 
 
 def list_matches(root: Path, algorithm: str, show_reduction: bool) -> None:
-    from pathlib import Path
     import sys
     import tempfile
 
@@ -168,7 +165,6 @@ def algorithm_for(path: Path):
 
 def compress_tree(root: Path, algorithm: str) -> None:
     import os
-    from pathlib import Path
     import sys
     import tempfile
 
@@ -223,7 +219,6 @@ def compress_tree(root: Path, algorithm: str) -> None:
 
 def decompress_tree(root: Path) -> None:
     import os
-    from pathlib import Path
     import sys
     import tempfile
 
@@ -272,7 +267,6 @@ def decompress_tree(root: Path) -> None:
 
 def main() -> None:
     import argparse
-    from pathlib import Path
 
     parser = argparse.ArgumentParser(description="Recursively compress or decompress files under the current folder.")
     parser.add_argument(

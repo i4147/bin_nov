@@ -9,8 +9,10 @@ Recursively scan files under the current directory for non-English text (Persian
 from __future__ import annotations
 from typing import TYPE_CHECKING
 
+
 if TYPE_CHECKING:
     from fswalk import Entry
+from pathlib import Path
 from typing import Any, Iterable
 
 
@@ -89,6 +91,7 @@ def extract_sample(text: str, max_chars: int = 80) -> str:
 def process_entry(entry: Entry) -> dict | None:
     """Return a report dict if the entry contains target-script text, else None."""
     import sys
+
     from binaryornot.helpers import is_binary_string
 
     if entry.is_member and entry.size and entry.size > MAX_MEMBER_SCAN:
@@ -121,9 +124,8 @@ def process_entry(entry: Entry) -> dict | None:
 
 def main() -> None:
     import json
-    from pathlib import Path
-    from fswalk import WalkOptions
-    from fswalk import walk
+
+    from fswalk import WalkOptions, walk
 
     root = Path.cwd()
     report: list[dict] = []

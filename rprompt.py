@@ -14,8 +14,7 @@ from __future__ import annotations
 from pathlib import Path
 import sys
 
-from dh import get_pyfiles
-from dh import mpf
+from dh import get_pyfiles, mpf
 
 
 def remove_comments_and_docstrings(source_code: str) -> str:
@@ -55,6 +54,7 @@ def shorten_variable_name(name: str) -> str:
 
 def process_file(path: Path) -> None:
     import re
+
     from dh import atomic_write
 
     path = Path(path)

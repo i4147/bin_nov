@@ -11,10 +11,11 @@ Examples:
 """
 
 from __future__ import annotations
+from pathlib import Path
 from typing import TYPE_CHECKING
 
+
 if TYPE_CHECKING:
-    from pathlib import Path
     from typing import Iterator
 
 
@@ -81,7 +82,6 @@ def extract_sample(text: str, max_chars: int = 80) -> str:
 
 def iter_files(root: Path) -> Iterator[Path]:
     import os
-    from pathlib import Path
 
     root = root.resolve()
     for dirpath, dirnames, filenames in os.walk(root, followlinks=False):
@@ -96,6 +96,7 @@ def iter_files(root: Path) -> Iterator[Path]:
 
 def process_file(path: Path, root: Path) -> dict | None:
     import sys
+
     from binaryornot.check import is_binary
 
     try:
@@ -125,7 +126,6 @@ def process_file(path: Path, root: Path) -> dict | None:
 
 def main() -> None:
     import json
-    from pathlib import Path
 
     root = Path.cwd()
     report: list[dict] = []

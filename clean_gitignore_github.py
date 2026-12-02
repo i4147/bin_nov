@@ -8,10 +8,11 @@ Usage:
 """
 
 from __future__ import annotations
+from pathlib import Path
 from typing import TYPE_CHECKING
 
+
 if TYPE_CHECKING:
-    from pathlib import Path
     from typing import Iterator
 
 
@@ -56,12 +57,11 @@ def iter_targets(folder: Path, home: Path) -> Iterator[Path]:
 
 
 def main() -> int:
-    from dh import fsz
-    from dh import gsz
     import argparse
-    from pathlib import Path
     import shutil
     import sys
+
+    from dh import fsz, gsz
 
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[1])
     parser.add_argument(

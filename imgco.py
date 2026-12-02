@@ -20,15 +20,13 @@ Command-line script:
 """
 
 from __future__ import annotations
-from typing import Any
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
+
 
 if TYPE_CHECKING:
     import argparse
-    from pathlib import Path
-    from typing import Callable
-    from typing import Optional
-    from typing import Sequence
+    from typing import Callable, Optional, Sequence
+from pathlib import Path
 import shutil
 
 
@@ -128,7 +126,6 @@ def collect_images(
     recursive: bool,
 ) -> list[Path]:
     import os
-    from pathlib import Path
 
     found: list[Path] = []
     ext_set = {e.lower() if e.startswith(".") else f".{e.lower()}" for e in exts}
@@ -283,9 +280,9 @@ def process_file(
     keep: bool = False,
     force: bool = False,
 ) -> tuple[str, Optional[int], Optional[int]]:
-    from dh import fsz
     import contextlib
-    from pathlib import Path
+
+    from dh import fsz
 
     path = Path(path)
     if not path.is_file():
@@ -328,7 +325,6 @@ def process_file(
 
 def parse_args(argv: Optional[Sequence[str]] = None) -> argparse.Namespace:
     import argparse
-    from pathlib import Path
 
     installed = [n for n in PRIORITY if _HAS[n]]
     installed_str = " ".join(installed) or "(none)"
@@ -417,13 +413,11 @@ def parse_args(argv: Optional[Sequence[str]] = None) -> argparse.Namespace:
 
 
 def main(argv: Optional[Sequence[str]] = None) -> int:
-    from dh import fsz
-    from dh import gsz
     import concurrent.futures
     import os
-    from pathlib import Path
     import sys
-    from dh import MAX_WORKERS
+
+    from dh import MAX_WORKERS, fsz, gsz
 
     args = parse_args(argv)
     if args.list_backends:

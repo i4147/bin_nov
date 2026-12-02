@@ -5,10 +5,8 @@ Derives a directory name from each archive's stem (splitting on the first unders
 """
 
 from __future__ import annotations
+from pathlib import Path
 from typing import TYPE_CHECKING
-
-if TYPE_CHECKING:
-    from pathlib import Path
 
 
 TAR_MODES: dict[tuple[str, ...], str] = {
@@ -23,7 +21,6 @@ ZIP_SUFFIXES: frozenset[str] = frozenset({".zip", ".whl"})
 
 def safe_mkdir(base: Path) -> Path:
     """Create a directory, appending _1, _2, ... if the name is taken."""
-    from pathlib import Path
 
     candidate: Path = base
     i: int = 1
@@ -38,6 +35,7 @@ def extract_archive(archive: Path, target_dir: Path) -> bool:
     """Extract a tar or zip archive into target_dir. Return True on success."""
     import tarfile
     import zipfile
+
     from loguru import logger
 
     name: str = archive.name.lower()
@@ -60,8 +58,8 @@ def extract_archive(archive: Path, target_dir: Path) -> bool:
 
 
 def main() -> None:
-    from pathlib import Path
     import shutil
+
     from loguru import logger
 
     cwd: Path = Path.cwd()

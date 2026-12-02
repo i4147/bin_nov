@@ -13,9 +13,10 @@ Examples:
 from __future__ import annotations
 from typing import TYPE_CHECKING
 
+
 if TYPE_CHECKING:
-    from typing import Any
-    from typing import Iterable
+    from typing import Any, Iterable
+from pathlib import Path
 import sys
 
 
@@ -38,8 +39,8 @@ def _pick_compiler(candidates: Iterable[Any]):
 
 def cpp_run(*args: Any):
     import os
-    from pathlib import Path
     import stat
+
     import sh
 
     if not args:

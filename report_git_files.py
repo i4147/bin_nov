@@ -22,10 +22,11 @@ Command-line script:
 from __future__ import annotations
 from typing import TYPE_CHECKING
 
+
 if TYPE_CHECKING:
-    from pathlib import Path
     from typing import Sequence
 from dataclasses import dataclass
+from pathlib import Path
 
 
 class GitError(RuntimeError):
@@ -73,7 +74,6 @@ def run_git(cwd: Path, *args: str) -> bytes:
 
 def find_repository(path: Path) -> Path:
     import os
-    from pathlib import Path
 
     candidate = path.expanduser().resolve()
     if not candidate.is_dir():
@@ -203,7 +203,6 @@ def main(argv: Sequence[str] | None = None) -> int:
     import argparse
     from dataclasses import asdict
     import json
-    from pathlib import Path
     import sys
 
     parser = argparse.ArgumentParser(

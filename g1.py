@@ -20,16 +20,15 @@ Command-line script:
 """
 
 from __future__ import annotations
-from typing import Any
-from typing import TYPE_CHECKING
-from typing import Protocol
+from pathlib import Path
+from typing import TYPE_CHECKING, Any, Protocol
+
 
 if TYPE_CHECKING:
     import argparse
-    from pathlib import Path
     import subprocess
-    from typing import Final
-    from typing import Optional
+    from typing import Final, Optional
+
     from github import Github
 
 
@@ -79,6 +78,7 @@ def _run_subprocess(
     check: bool = True,
 ) -> subprocess.CompletedProcess[str]:
     import subprocess
+
     from loguru import logger
 
     logger.debug(f"Running: {' '.join(cmd)} (cwd={cwd})")
@@ -117,6 +117,7 @@ class SubprocessBackend:
         depth: Optional[int],
     ) -> None:
         import subprocess
+
         from loguru import logger
 
         if target.exists() and any(target.iterdir()):
@@ -292,8 +293,7 @@ def parse_repo_url(txt: str) -> tuple[str, str]:
 
 
 def get_repo(repo_url: str, github_client: Github) -> Repository:
-    from github.GithubException import GithubException
-    from github.GithubException import UnknownObjectException
+    from github.GithubException import GithubException, UnknownObjectException
 
     try:
         owner, repo_name = parse_repo_url(repo_url)
@@ -340,7 +340,6 @@ def build_clone_url(repo: Repository) -> str:
 
 
 def resolve_clone_target(clone_url: str) -> Path:
-    from pathlib import Path
 
     name = Path(clone_url.rstrip("/").removesuffix(".git")).name
     return Path.cwd() / name
@@ -410,7 +409,6 @@ def _subprocess_update_submodules(repo_root: Path) -> None:
 
 
 def _update_submodules_recursive(repo_root: Path, backend: CloneBackend) -> None:
-    from pathlib import Path
     from loguru import logger
 
     processed: set[Path] = set()

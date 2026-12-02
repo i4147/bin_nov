@@ -11,10 +11,8 @@ Examples:
 """
 
 from __future__ import annotations
+from pathlib import Path
 from typing import TYPE_CHECKING
-
-if TYPE_CHECKING:
-    from pathlib import Path
 
 
 EXT: list[str] = [
@@ -33,10 +31,7 @@ EXT: list[str] = [
 
 
 def process_file(path: Path) -> None:
-    from pathlib import Path
-    from dh import gsz
-    from dh import rrs
-    from dh import runcmd
+    from dh import gsz, rrs, runcmd
 
     path = Path(path)
     before = gsz(path)
@@ -51,13 +46,9 @@ def process_file(path: Path) -> None:
 
 
 def main() -> None:
-    from pathlib import Path
     import sys
-    from dh import cprint
-    from dh import fsz
-    from dh import get_files
-    from dh import gsz
-    from dh import mpf
+
+    from dh import cprint, fsz, get_files, gsz, mpf
 
     files: list = []
     cwd = Path.cwd()

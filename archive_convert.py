@@ -23,6 +23,7 @@ from __future__ import annotations
 from pathlib import Path
 from typing import TYPE_CHECKING
 
+
 if TYPE_CHECKING:
     import argparse
 
@@ -60,6 +61,7 @@ def relpath(p: Path, base: Path) -> Path:
 
 def find_archives(root: Path) -> Iterator[Path]:
     import os
+
     from dh import SKIP_DIRS
 
     for dirpath, dirnames, filenames in os.walk(root, followlinks=False):
@@ -144,6 +146,7 @@ def _to_tar(src: Path, workdir: Path) -> Path:
 
 def _brotli_stream(src: Path, dst: Path) -> None:
     import os
+
     import brotli
 
     size = src.stat().st_size
@@ -199,6 +202,7 @@ def process(src: Path) -> ProcResult:
 
 def decompress_one(src: Path) -> tuple[Path, int, int]:
     import os
+
     import brotli
 
     if not src.name.endswith(".tar.br"):
@@ -301,9 +305,9 @@ def run_decompress(paths: list[Path], cwd: Path) -> int:
 
 
 def main(argv: list[str] | None = None) -> int:
-    from dh import fsz
     import multiprocessing as mp
-    from dh import MAX_WORKERS
+
+    from dh import MAX_WORKERS, fsz
     from loguru import logger
 
     args = parse_args(argv)

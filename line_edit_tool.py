@@ -54,12 +54,13 @@ Command-line script:
 """
 
 from __future__ import annotations
+from pathlib import Path
 from typing import TYPE_CHECKING
+
 
 if TYPE_CHECKING:
     import argparse
     from collections.abc import Callable
-    from pathlib import Path
 
 
 if TYPE_CHECKING:
@@ -88,7 +89,6 @@ def emit(text: str, source: Path, output: Path | None, to_stdout: bool) -> None:
 
 
 def collect_text_files(inputs: Sequence[Path], glob: str = "*") -> list[Path]:
-    from pathlib import Path
     from dh import SKIP_DIRS
 
     roots: list[Path] = list(inputs) or [Path.cwd()]
@@ -131,8 +131,8 @@ def cmd_prefix(args: argparse.Namespace) -> int:
 
 
 def cmd_append(args: argparse.Namespace) -> int:
-    from pathlib import Path
     import sys
+
     from dh import atomic_write
 
     addition: str = args.text_file.read_text(encoding="utf-8") if args.text_file else args.text
@@ -159,9 +159,9 @@ def cmd_escape_nl(args: argparse.Namespace) -> int:
 
 
 def cmd_wrap(args: argparse.Namespace) -> int:
-    from pathlib import Path
     import shutil
     import textwrap
+
     from dh import atomic_write
 
     width: int = max(args.width or shutil.get_terminal_size().columns, 20)
@@ -197,7 +197,6 @@ def cmd_wrap(args: argparse.Namespace) -> int:
 
 
 def cmd_get_range(args: argparse.Namespace) -> int:
-    from pathlib import Path
     from dh import atomic_write
 
     lines: list[str] = read_lines(args.file)
@@ -269,7 +268,6 @@ def cmd_space_out(args: argparse.Namespace) -> int:
 
 
 def add_io(child: argparse.ArgumentParser) -> None:
-    from pathlib import Path
 
     child.add_argument("-o", "--output", type=Path, default=None, help="Write here instead of in place")
     child.add_argument("--stdout", action="store_true", help="Print the result")
@@ -277,7 +275,6 @@ def add_io(child: argparse.ArgumentParser) -> None:
 
 def build_parser() -> argparse.ArgumentParser:
     import argparse
-    from pathlib import Path
 
     parser = argparse.ArgumentParser(description="Line-oriented file editing operations.")
     sub = parser.add_subparsers(dest="command", required=True)

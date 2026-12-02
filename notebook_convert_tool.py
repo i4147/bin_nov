@@ -40,13 +40,14 @@ Command-line script:
 """
 
 from __future__ import annotations
+from pathlib import Path
 import re
 from typing import TYPE_CHECKING
+
 
 if TYPE_CHECKING:
     import argparse
     from collections.abc import Callable
-    from pathlib import Path
 
 
 if TYPE_CHECKING:
@@ -70,6 +71,7 @@ def load_notebook(path: Path) -> dict[str, object]:
 
 def save_notebook(notebook: dict[str, object], path: Path) -> None:
     import json
+
     from dh import atomic_write
 
     atomic_write(
@@ -123,7 +125,6 @@ def md_cell(source: str) -> Cell:
 
 
 def find_files(inputs: Sequence[Path], suffix: str) -> list[Path]:
-    from pathlib import Path
 
     roots: list[Path] = list(inputs) or [Path.cwd()]
     found: set[Path] = set()
@@ -195,8 +196,8 @@ def cmd_to_py(args: argparse.Namespace) -> int:
 
 def run_each(files: list[Path], dest_of: Callable[[Path], Path], convert: Callable[[Path], str]) -> int:
     import json
-    from pathlib import Path
     import sys
+
     from dh import atomic_write
 
     if not files:
@@ -269,7 +270,6 @@ def split_py(code: str, mode: str) -> list[str]:
 
 
 def cmd_to_ipynb(args: argparse.Namespace) -> int:
-    from pathlib import Path
 
     failed: int = 0
     for path in find_files(args.paths, ".py"):
@@ -306,7 +306,7 @@ def strip_one(job: tuple[Path, bool]) -> tuple[Path, bool, str]:
 
 def cmd_strip(args: argparse.Namespace) -> int:
     from concurrent.futures import ProcessPoolExecutor
-    from pathlib import Path
+
     from dh import MAX_WORKERS
 
     files: list[Path] = find_files(args.paths, ".ipynb")
@@ -338,7 +338,6 @@ def md_to_cells(text: str) -> list[Cell]:
 
 
 def cmd_meta_to_ipynb(args: argparse.Namespace) -> int:
-    from pathlib import Path
 
     text: str = args.input.read_text(encoding="utf-8", errors="replace")
     dest: Path = args.output or args.input.with_suffix(".ipynb")
@@ -350,7 +349,6 @@ def cmd_meta_to_ipynb(args: argparse.Namespace) -> int:
 
 def build_parser() -> argparse.ArgumentParser:
     import argparse
-    from pathlib import Path
 
     parser = argparse.ArgumentParser(description="Notebook <-> script/markdown conversion.")
     sub = parser.add_subparsers(dest="command", required=True)

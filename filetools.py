@@ -25,14 +25,14 @@ Command-line script:
 from __future__ import annotations
 from typing import TYPE_CHECKING
 
+
 if TYPE_CHECKING:
     import argparse
     from datetime import datetime
-    from pathlib import Path
-    from typing import Final
-    from typing import Sequence
+    from typing import Final, Sequence
 import ctypes
 import ctypes.util
+from pathlib import Path
 
 
 SECONDS_PER_MINUTE: Final[float] = 60.0
@@ -55,7 +55,6 @@ def _cprint(text: str, color: str = "yellow") -> None:
 
 
 def _iter_files(root: Path) -> list[Path]:
-    from pathlib import Path
 
     files: list[Path] = []
     for dirpath, dirnames, filenames in root.walk(follow_symlinks=False):
@@ -77,8 +76,8 @@ def _ctime_if_recent(path: Path, now: float, seconds: float) -> tuple[float, Pat
 def cmd_scan_ctime(args: argparse.Namespace) -> int:
     import multiprocessing as mp
     import operator
-    from pathlib import Path
     import time
+
     from dh import MAX_WORKERS
     from tqdm import tqdm
 
@@ -103,7 +102,6 @@ def cmd_scan_ctime(args: argparse.Namespace) -> int:
 def cmd_filter(args: argparse.Namespace) -> int:
     from datetime import datetime
     import operator
-    from pathlib import Path
     import time
 
     minutes: float = args.minutes
@@ -133,7 +131,6 @@ def cmd_filter(args: argparse.Namespace) -> int:
 def cmd_filter_recursive(args: argparse.Namespace) -> int:
     from datetime import datetime
     import operator
-    from pathlib import Path
     import time
 
     minutes: float = args.minutes
@@ -177,7 +174,7 @@ def _check_file_age(path: Path, n_minutes: float) -> tuple[str, datetime] | None
 def cmd_recent_modified(args: argparse.Namespace) -> int:
     from functools import partial
     import multiprocessing as mp
-    from pathlib import Path
+
     from dh import MAX_WORKERS
 
     n_minutes: int = args.minutes
@@ -221,7 +218,6 @@ def _get_file_creation_time(path: Path) -> datetime | None:
 def cmd_same_day(args: argparse.Namespace) -> int:
     from datetime import datetime
     import os
-    from pathlib import Path
 
     filename: str = args.filename
     target = Path(filename)
@@ -286,7 +282,6 @@ def _move_file(path: Path, start_dir: Path, target_dir: Path) -> Path:
 
 
 def cmd_move(args: argparse.Namespace) -> int:
-    from pathlib import Path
 
     start_dir = Path(args.dir).resolve()
     if not start_dir.is_dir():
@@ -338,7 +333,6 @@ def cmd_move(args: argparse.Namespace) -> int:
 
 
 def _collect_files(cwd: Path, recursive: bool) -> list[Path]:
-    from pathlib import Path
 
     files: list[Path] = []
     if recursive:
@@ -363,7 +357,6 @@ def _format_time(ts: float) -> str:
 
 
 def cmd_newest(args: argparse.Namespace) -> int:
-    from pathlib import Path
 
     cwd = Path.cwd()
     files = _collect_files(cwd, args.recursive)
@@ -375,7 +368,6 @@ def cmd_newest(args: argparse.Namespace) -> int:
 
 
 def cmd_oldest(args: argparse.Namespace) -> int:
-    from pathlib import Path
 
     cwd = Path.cwd()
     files = _collect_files(cwd, args.recursive)
@@ -421,8 +413,7 @@ class _Statx(ctypes.Structure):
 
 
 def _get_creation_time_statx(path: str) -> datetime | None:
-    from datetime import UTC
-    from datetime import datetime
+    from datetime import UTC, datetime
     import sys
 
     if sys.platform != "linux":

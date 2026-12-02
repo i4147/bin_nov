@@ -1,17 +1,17 @@
 #!/data/data/com.termux/files/usr/bin/env python
 from __future__ import annotations
-
 import argparse
 import ast
-import os
-import sys
 from collections import defaultdict
 from concurrent.futures import ProcessPoolExecutor
 from dataclasses import dataclass
+import os
 from pathlib import Path
+import sys
 from typing import TYPE_CHECKING, TypeAlias
 
 from xxhash import xxh64_hexdigest
+
 
 if TYPE_CHECKING:
     from collections.abc import Iterable
@@ -252,7 +252,7 @@ def _parse_args(argv: list[str] | None = None) -> argparse.Namespace:
         "roots",
         nargs="*",
         type=Path,
-        default=[Path(".")],
+        default=[Path()],
         help="directories to scan (default: current directory)",
     )
     parser.add_argument(

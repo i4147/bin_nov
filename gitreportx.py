@@ -20,18 +20,15 @@ Command-line script:
 """
 
 from __future__ import annotations
-from typing import Any
-from typing import cast
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any, cast
+
 
 if TYPE_CHECKING:
     import argparse
-    from pathlib import Path
-    from typing import Iterator
-    from typing import Sequence
+    from typing import Iterator, Sequence
 from dataclasses import dataclass
-from typing import Literal
-from typing import Protocol
+from pathlib import Path
+from typing import Literal, Protocol
 
 
 try:
@@ -170,7 +167,7 @@ class GitPythonBackend:
             added: list[str] = []
             removed: list[str] = []
             if not commit.parents:
-                for item in cast(Any, commit.tree.traverse()):
+                for item in cast("Any", commit.tree.traverse()):
                     if item.type == "blob":
                         added.append(item.path)
             else:
@@ -322,7 +319,6 @@ def create_backend(name: BackendName, repo: Path) -> GitBackend:
 
 def parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
     import argparse
-    from pathlib import Path
 
     parser = argparse.ArgumentParser(
         description="Report files added or removed in every commit of a Git repository.",
@@ -359,7 +355,6 @@ def parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
 
 
 def main(argv: Sequence[str] | None = None) -> int:
-    from pathlib import Path
     import sys
 
     args = parse_args(argv)

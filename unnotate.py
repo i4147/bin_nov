@@ -9,9 +9,11 @@ from dataclasses import dataclass
 import re
 from typing import TYPE_CHECKING
 
+
 if TYPE_CHECKING:
-    from pathlib import Path
     from rich.text import Text
+
+from pathlib import Path
 
 import libcst as cst
 
@@ -121,7 +123,6 @@ class AnnotationStripper(cst.CSTTransformer):
 
 
 def process_file(path_str: str) -> Result:
-    from pathlib import Path
     from dh import atomic_write
 
     path: Path = Path(path_str)
@@ -148,7 +149,7 @@ def process_file(path_str: str) -> Result:
 
 def walk_dir(root: Path) -> Iterable[Path]:
     import os
-    from pathlib import Path
+
     from dh import SKIP_DIRS
 
     for dirpath, dirnames, filenames in os.walk(root):
@@ -159,7 +160,6 @@ def walk_dir(root: Path) -> Iterable[Path]:
 
 
 def gather_files(paths: Sequence[str]) -> tuple[list[Path], list[str]]:
-    from pathlib import Path
 
     targets: list[str] = list(paths) if paths else ["."]
     found: set[Path] = set()
@@ -176,7 +176,6 @@ def gather_files(paths: Sequence[str]) -> tuple[list[Path], list[str]]:
 
 
 def display_path(path: Path) -> str:
-    from pathlib import Path
 
     try:
         return str(Path(path).relative_to(Path()))
@@ -223,7 +222,7 @@ def format_line(
 def main(argv: list[str] | None = None) -> int:
     import argparse
     import multiprocessing as mp
-    from pathlib import Path
+
     from dh import MAX_WORKERS
     from rich.console import Console
     from rich.text import Text

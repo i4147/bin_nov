@@ -29,6 +29,7 @@ from dh import MAX_WORKERS
 
 def process_line(line: str, autofix: bool = False) -> tuple:
     import re
+
     import hunspell
 
     h = hunspell.HunSpell("/usr/share/hunspell/en_US.dic", "/usr/share/hunspell/en_US.aff")
@@ -78,8 +79,7 @@ def process_file(
     dic_path: str = "/usr/share/hunspell/en_US.dic",
     aff_path: str = "/usr/share/hunspell/en_US.aff",
 ) -> None:
-    from multiprocessing import Pool
-    from multiprocessing import cpu_count
+    from multiprocessing import Pool, cpu_count
 
     try:
         with open(path, "r", encoding="utf-8") as f:

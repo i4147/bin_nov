@@ -133,6 +133,7 @@ def write_entity(directory: Path, name: str, src: str) -> None:
 def main() -> None:
     import multiprocessing as mp
     import sys
+
     from dh import MAX_WORKERS
 
     inputs = sys.argv[1:] or ["."]

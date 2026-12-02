@@ -11,10 +11,8 @@ Examples:
 """
 
 from __future__ import annotations
+from pathlib import Path
 from typing import TYPE_CHECKING
-
-if TYPE_CHECKING:
-    from pathlib import Path
 
 
 def find_whl(subdir: Path) -> Path | None:
@@ -48,7 +46,6 @@ def clean_subdir(subdir: Path) -> None:
 
 
 def main() -> None:
-    from pathlib import Path
 
     cwd = Path.cwd()
     subdirs = [p for p in cwd.iterdir() if p.is_dir() and not p.name.startswith(".")]

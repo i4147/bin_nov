@@ -11,11 +11,9 @@ Examples:
 """
 
 from __future__ import annotations
-from typing import TYPE_CHECKING
-
-if TYPE_CHECKING:
-    from pathlib import Path
+from pathlib import Path
 import re
+from typing import TYPE_CHECKING
 
 
 _BASE: str = (
@@ -64,7 +62,7 @@ def scan_file(path: Path) -> dict[str, str]:
 def main() -> None:
     import json
     from multiprocessing import Pool
-    from pathlib import Path
+
     from dh import atomic_write
 
     here = Path.cwd()

@@ -52,6 +52,7 @@ def build_wheel(pkg_dir: Path) -> tuple[str, bool, str]:
 
 def main() -> None:
     from multiprocessing import Pool
+
     from dh import MAX_WORKERS
 
     OUTPUT_DIR.mkdir(exist_ok=True)

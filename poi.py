@@ -5,16 +5,16 @@ Expands the given paths (directories or .whl files) into a sorted list, runs a s
 """
 
 from __future__ import annotations
+from pathlib import Path
 from typing import TYPE_CHECKING
+
 
 if TYPE_CHECKING:
     import argparse
-    from pathlib import Path
 
 
 def collect_wheels(targets: list[str]) -> list[Path]:
     """Expand the given paths into a sorted, de-duplicated list of wheel files."""
-    from pathlib import Path
     import sys
 
     wheels: set[Path] = set()

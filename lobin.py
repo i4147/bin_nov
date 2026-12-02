@@ -2,12 +2,12 @@
 """Report Python file names that appear more than once across ~/bin and ~/.local/bin."""
 
 from __future__ import annotations
-
-import multiprocessing as mp
 from collections import defaultdict
+import multiprocessing as mp
 from pathlib import Path
 
 from loguru import logger
+
 
 ROOTS: tuple[Path, ...] = (Path.home() / "bin", Path.home() / ".local" / "bin")
 SKIP_NAMES: frozenset[str] = frozenset({".git"})

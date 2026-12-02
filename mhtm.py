@@ -22,11 +22,12 @@ Command-line script:
 from __future__ import annotations
 from html.parser import HTMLParser
 import multiprocessing as mp
+from pathlib import Path
 from typing import TYPE_CHECKING
+
 
 if TYPE_CHECKING:
     import argparse
-    from pathlib import Path
     from typing import Any
 
 
@@ -138,7 +139,6 @@ def process_file(path: Path, backend: str) -> tuple[str, int, int, str]:
 
 
 def iter_html_files(targets: Iterable[Path]) -> Generator[Path, None, None]:
-    from pathlib import Path
 
     seen: set[Path] = set()
     for target in targets:
@@ -190,7 +190,6 @@ def run_pool(
 
 def parse_args() -> argparse.Namespace:
     import argparse
-    from pathlib import Path
 
     ap = argparse.ArgumentParser(
         description="Minify HTML files in place using a pluggable backend.",
@@ -218,10 +217,9 @@ def parse_args() -> argparse.Namespace:
 
 
 def main() -> int:
-    from dh import fsz
-    from pathlib import Path
     import sys
-    from dh import MAX_WORKERS
+
+    from dh import MAX_WORKERS, fsz
 
     args = parse_args()
     targets: list[Path] = args.paths or [Path.cwd()]

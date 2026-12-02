@@ -22,15 +22,12 @@ Command-line script:
 from __future__ import annotations
 from typing import TYPE_CHECKING
 
+
 if TYPE_CHECKING:
     import argparse
     import os
-    from pathlib import Path
-    from typing import Any
-    from typing import Iterable
-    from typing import Iterator
-    from typing import Optional
-    from typing import Sequence
+    from typing import Any, Iterable, Iterator, Optional, Sequence
+from pathlib import Path
 import re
 from typing import TextIO
 
@@ -311,7 +308,6 @@ def is_valid_module_name(name: str) -> bool:
 
 
 def load_pip_packages(path: str | os.PathLike | None) -> set[str]:
-    from pathlib import Path
     import sys
 
     out: set[str] = set()
@@ -334,7 +330,6 @@ def load_pip_packages(path: str | os.PathLike | None) -> set[str]:
 
 
 def load_mapping(path: str | os.PathLike | None) -> dict[str, str]:
-    from pathlib import Path
     import sys
 
     out: dict[str, str] = {}
@@ -356,7 +351,6 @@ def load_mapping(path: str | os.PathLike | None) -> dict[str, str]:
 
 
 def load_stdlib(source: str, extra_file: str | os.PathLike | None) -> set[str]:
-    from pathlib import Path
     import sys
 
     mods: set[str] = set()
@@ -398,7 +392,6 @@ def iter_candidate_files(
     include_notebooks: bool = True,
 ) -> Iterator[Path]:
     import os
-    from pathlib import Path
 
     ignore_set = set(ignore)
     root_path = Path(root)
@@ -421,7 +414,6 @@ def iter_candidate_files(
 
 def detect_local_modules(root: str | os.PathLike, ignore: Iterable[str]) -> set[str]:
     import os
-    from pathlib import Path
 
     local: set[str] = set()
     ignore_set = set(ignore)
@@ -607,7 +599,6 @@ def _extract_from_tar(path: Path, extractor: str) -> dict[str, set[str]]:
 
 
 def process_path(path: str | os.PathLike, extractor: str = "ast") -> dict[str, set[str]]:
-    from pathlib import Path
 
     p = Path(path)
     low = p.name.lower()
@@ -672,7 +663,6 @@ _WORKER_STATE: dict[str, Any] = {}
 
 
 def _init_worker(extractor: str, cache_file: Optional[str]) -> None:
-    from pathlib import Path
 
     _WORKER_STATE["extractor"] = extractor
     _WORKER_STATE["cache_file"] = cache_file
@@ -683,7 +673,6 @@ def _init_worker(extractor: str, cache_file: Optional[str]) -> None:
 
 
 def _worker_one(path_str: str) -> tuple[str, dict[str, set[str]]]:
-    from pathlib import Path
 
     extractor = _WORKER_STATE.get("extractor", "ast")
     cache = _WORKER_STATE.get("cache") or {}
@@ -739,8 +728,8 @@ def filter_packages(
 
 def run_scan(args: argparse.Namespace) -> int:
     import multiprocessing as mp
-    from pathlib import Path
     import sys
+
     from dh import MAX_WORKERS
 
     root = Path(args.directory).resolve()
@@ -840,7 +829,6 @@ def run_scan(args: argparse.Namespace) -> int:
 
 
 def _write_lines(path: str | os.PathLike, lines: Sequence[str]) -> None:
-    from pathlib import Path
 
     with Path(path).open("w", encoding="utf-8") as f:
         f.writelines(f"{line}\n" for line in lines)
@@ -889,7 +877,6 @@ def _parse_metadata(path: Path) -> list[str]:
 
 def run_metadata(args: argparse.Namespace) -> int:
     import os
-    from pathlib import Path
     import sys
 
     root = Path(args.directory).resolve()
@@ -1053,7 +1040,6 @@ def build_parser() -> argparse.ArgumentParser:
 
 
 def _dispatch_scan(args: argparse.Namespace) -> int:
-    from pathlib import Path
 
     if args.clear_cache:
         if args.cache and Path(args.cache).exists():

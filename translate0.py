@@ -5,13 +5,12 @@ Translate lines in a text file with persistent caching.
 """
 
 from __future__ import annotations
+from pathlib import Path
 from typing import TYPE_CHECKING
 
+
 if TYPE_CHECKING:
-    from pathlib import Path
-    from typing import Any
-    from typing import Callable
-    from typing import Final
+    from typing import Any, Callable, Final
 
 
 RETRY_ATTEMPTS: Final[int] = 4
@@ -51,7 +50,6 @@ def create_chunks(lines: list[str], max_chunk_size: int) -> list[list[str]]:
 
 class TranslationCache:
     def __init__(self, db_path: Path) -> None:
-        from pathlib import Path
         import sqlite3
         import threading
 
@@ -131,6 +129,7 @@ def translate_chunk_factory(source_lang: str, target_lang: str) -> Callable[...,
     def translate_chunk(chunk: list[str]) -> tuple[list[str], str | None]:
         import random
         import time
+
         from deep_translator import GoogleTranslator
         from loguru import logger
 
@@ -162,9 +161,8 @@ def translate_chunk_factory(source_lang: str, target_lang: str) -> Callable[...,
 
 def main() -> None:
     import argparse
-    from concurrent.futures import ThreadPoolExecutor
-    from concurrent.futures import as_completed
-    from pathlib import Path
+    from concurrent.futures import ThreadPoolExecutor, as_completed
+
     from deep_translator import GoogleTranslator
     from dh import MAX_WORKERS
     from loguru import logger

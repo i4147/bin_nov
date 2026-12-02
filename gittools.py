@@ -7,15 +7,12 @@ Typer app with repo/history/stage/log/crypt subcommands for scanning and pulling
 from __future__ import annotations
 from typing import TYPE_CHECKING
 
+
 if TYPE_CHECKING:
     from datetime import datetime
     import subprocess
-    from typing import Annotated
-    from typing import Any
-    from typing import Iterator
-    from typing import TextIO
-from dataclasses import dataclass
-from dataclasses import field
+    from typing import Annotated, Any, Iterator, TextIO
+from dataclasses import dataclass, field
 from enum import StrEnum
 from pathlib import Path
 import sys
@@ -94,6 +91,7 @@ def _git(
     timeout: int = 60,
 ) -> subprocess.CompletedProcess[str]:
     import subprocess
+
     from loguru import logger
 
     try:
@@ -139,9 +137,7 @@ def _is_dirty(repo: Path) -> bool:
 
 
 def _cutoff(days: int) -> datetime:
-    from datetime import datetime
-    from datetime import timedelta
-    from datetime import timezone
+    from datetime import datetime, timedelta, timezone
 
     return datetime.now(timezone.utc) - timedelta(days=days)
 
@@ -179,8 +175,7 @@ class Commit:
 
     @property
     def date(self) -> datetime:
-        from datetime import datetime
-        from datetime import timezone
+        from datetime import datetime, timezone
 
         return datetime.fromtimestamp(self.timestamp, tz=timezone.utc)
 
@@ -419,6 +414,7 @@ def _iter_git_log(
     rename: bool = False,
 ) -> Iterator[CommitRecord]:
     import subprocess
+
     from loguru import logger
 
     args = [
@@ -520,6 +516,7 @@ def _gh_available() -> bool:
 
 def _gh_repo_create(name: str, private: bool, description: str | None, branch: str) -> None:
     import subprocess
+
     from loguru import logger
 
     cwd = Path.cwd().resolve()
@@ -601,9 +598,8 @@ def repo_scan(
 ) -> None:
     import concurrent.futures
     import json
-    from rich.progress import Progress
-    from rich.progress import SpinnerColumn
-    from rich.progress import TextColumn
+
+    from rich.progress import Progress, SpinnerColumn, TextColumn
 
     root = path.resolve()
     repos = _find_repos(root)
@@ -671,9 +667,8 @@ def repo_pull(
     timeout: Annotated[int, typer.Option("--timeout", help="Per-repo timeout (s)")] = 120,
 ) -> None:
     import concurrent.futures
-    from rich.progress import Progress
-    from rich.progress import SpinnerColumn
-    from rich.progress import TextColumn
+
+    from rich.progress import Progress, SpinnerColumn, TextColumn
 
     root = path.resolve()
     repos = _find_repos(root)
@@ -729,6 +724,7 @@ def repo_create(
 ) -> None:
     import os
     import shutil
+
     from loguru import logger
 
     cwd = Path.cwd().resolve()
@@ -875,6 +871,7 @@ def history_prune(
     dry_run: Annotated[bool, typer.Option("--dry-run", help="Preview only")] = False,
 ) -> None:
     from datetime import datetime
+
     from loguru import logger
     from rich.panel import Panel
 
@@ -936,6 +933,7 @@ def history_cut(
     dry_run: Annotated[bool, typer.Option("--dry-run")] = False,
 ) -> None:
     from datetime import datetime
+
     from loguru import logger
     from rich.panel import Panel
 
@@ -1242,6 +1240,7 @@ def crypt_age_filter(
 ) -> None:
     import shutil
     import subprocess
+
     from loguru import logger
 
     if mode not in ("clean", "smudge"):

@@ -22,11 +22,12 @@ Command-line script:
 from __future__ import annotations
 from typing import TYPE_CHECKING
 
+
 if TYPE_CHECKING:
     import argparse
-    from pathlib import Path
-    from typing import Any
-    from typing import Sequence
+    from typing import Any, Sequence
+
+from pathlib import Path
 
 from loguru import logger
 
@@ -197,8 +198,9 @@ def compress_file(src: Path, args: argparse.Namespace) -> bool:
 
 
 def compress_dir(src_dir: Path, args: argparse.Namespace) -> bool:
-    from dh import fsz
     import shutil
+
+    from dh import fsz
 
     tmp_tar = src_dir.with_name(f"{src_dir.name}.tar")
     dst = src_dir.with_name(f"{src_dir.name}.tar.br")
@@ -262,7 +264,6 @@ def _iter_dirs(root: Path) -> list[Path]:
 
 
 def _iter_files(root: Path, self_name: str, skip_ext: Sequence[str], min_size: int) -> list[Path]:
-    from pathlib import Path
 
     out: list[Path] = []
     for p in root.iterdir():
@@ -290,10 +291,8 @@ def _iter_archives(root: Path) -> list[Path]:
 
 
 def cmd_compress(args: argparse.Namespace) -> int:
-    from concurrent.futures import ProcessPoolExecutor
-    from concurrent.futures import ThreadPoolExecutor
-    from concurrent.futures import as_completed
-    from pathlib import Path
+    from concurrent.futures import ProcessPoolExecutor, ThreadPoolExecutor, as_completed
+
     from dh import MAX_WORKERS
 
     root = Path.cwd()
@@ -320,9 +319,8 @@ def cmd_compress(args: argparse.Namespace) -> int:
 
 
 def cmd_decompress(args: argparse.Namespace) -> int:
-    from concurrent.futures import ThreadPoolExecutor
-    from concurrent.futures import as_completed
-    from pathlib import Path
+    from concurrent.futures import ThreadPoolExecutor, as_completed
+
     from dh import MAX_WORKERS
 
     root = Path.cwd()

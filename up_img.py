@@ -7,6 +7,7 @@ Upload image from clipboard and return Markdown link.
 from __future__ import annotations
 from typing import TYPE_CHECKING
 
+
 if TYPE_CHECKING:
     from typing import Any
 from collections import namedtuple
@@ -88,8 +89,8 @@ class ClipboardFile:
     @property
     def file_objects(self):
         from io import BytesIO
-        from PIL import Image
-        from PIL import ImageGrab
+
+        from PIL import Image, ImageGrab
 
         file_paths = get_clipboard_file_paths()
         if file_paths:
@@ -187,6 +188,7 @@ def parse_args():
 def main() -> None:
     from traceback import print_exc
     from urllib.parse import urljoin
+
     from pyperclip import copy as copy2clipboard
 
     args = parse_args()

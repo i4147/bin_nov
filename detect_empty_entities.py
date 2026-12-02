@@ -1,15 +1,16 @@
 #!/data/data/com.termux/files/usr/bin/env python
 from __future__ import annotations
-
 from typing import TYPE_CHECKING
 
+
 if TYPE_CHECKING:
-    from collections.abc import Sequence
     import argparse
-    from pathlib import Path
+    from collections.abc import Sequence
 from dataclasses import dataclass
+from pathlib import Path
 
 import libcst as cst
+
 
 DEFAULT_EXCLUDED_DIRS: frozenset[str] = frozenset({
     ".git",
@@ -56,6 +57,7 @@ class ScanOptions:
 def configure_logging(*, verbose: bool, quiet: bool, json_output: bool) -> None:
     """Configure loguru with multiprocess-safe enqueueing."""
     import sys
+
     from loguru import logger
 
     logger.remove()
@@ -331,7 +333,6 @@ def discover_files(
 ) -> list[Path]:
     """Discover .py files in root (non-recursively or recursively)."""
     import os
-    from pathlib import Path
 
     resolved_excluded_file = excluded_file.resolve()
     resolved_excluded_dirs = {
@@ -458,7 +459,6 @@ def _parse_kinds(kind_arg: str, include_nested: bool) -> frozenset[str]:
 
 def parse_args() -> argparse.Namespace:
     import argparse
-    from pathlib import Path
 
     parser = argparse.ArgumentParser(
         description="Detect and optionally move empty classes, functions, and stubs using LibCST."
@@ -557,13 +557,13 @@ def parse_args() -> argparse.Namespace:
 def main() -> int:
     from concurrent.futures import ProcessPoolExecutor
     import json
-    from pathlib import Path
+
     from loguru import logger
 
     args = parse_args()
     configure_logging(verbose=args.verbose, quiet=args.quiet, json_output=args.json_output)
 
-    cwd = Path(".").resolve()
+    cwd = Path.cwd()
     output_target = (cwd / args.output).resolve() if not args.output.is_absolute() else args.output.resolve()
     excluded_dirs = DEFAULT_EXCLUDED_DIRS | set(args.exclude_dir)
 

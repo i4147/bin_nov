@@ -11,10 +11,8 @@ Examples:
 """
 
 from __future__ import annotations
+from pathlib import Path
 from typing import TYPE_CHECKING
-
-if TYPE_CHECKING:
-    from pathlib import Path
 
 
 def unique_target(target: Path) -> Path:
@@ -32,7 +30,6 @@ def unique_target(target: Path) -> Path:
 
 
 def flatten_directory(directory: Path | str = ".") -> None:
-    from pathlib import Path
     import shutil
 
     root = Path(directory).resolve()

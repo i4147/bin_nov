@@ -5,10 +5,8 @@ Prints each wheel highlighted when it declares console entry points, and can fol
 """
 
 from __future__ import annotations
+from pathlib import Path
 from typing import TYPE_CHECKING
-
-if TYPE_CHECKING:
-    from pathlib import Path
 
 
 HIGHLIGHT: tuple[int, int, int] = (206, 236, 132)
@@ -63,9 +61,9 @@ def parse_args():
 
 
 def main() -> None:
-    from pathlib import Path
     import shutil
     import zipfile
+
     from dh import cprint
 
     args = parse_args()

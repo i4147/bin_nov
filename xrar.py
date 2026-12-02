@@ -13,14 +13,14 @@ Examples:
 from __future__ import annotations
 from typing import TYPE_CHECKING
 
+
 if TYPE_CHECKING:
-    from pathlib import Path
     from typing import Iterable
+from pathlib import Path
 import sys
 
 
 def find_rar_files(root: Path) -> list[Path]:
-    from pathlib import Path
 
     files = [p for p in root.rglob("*.rar") if p.is_file()]
     result: list[Path] = []
@@ -36,7 +36,6 @@ def find_rar_files(root: Path) -> list[Path]:
 
 
 def related_parts(rar_path: Path) -> list[Path]:
-    from pathlib import Path
 
     base = rar_path.stem.split(".part")[0]
     parts: list[Path] = []
@@ -47,8 +46,9 @@ def related_parts(rar_path: Path) -> list[Path]:
 
 
 def extract_one(rar_path: Path) -> tuple[Path, bool, str, int, int]:
-    from dh import gsz
     import contextlib
+
+    from dh import gsz
     import rarfile
 
     base = rar_path.stem.split(".part")[0]
@@ -70,7 +70,6 @@ def extract_one(rar_path: Path) -> tuple[Path, bool, str, int, int]:
 
 def main(root: str = ".") -> None:
     import multiprocessing as mp
-    from pathlib import Path
 
     root_path = Path(root).resolve()
     rar_files = find_rar_files(root_path)

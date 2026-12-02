@@ -5,12 +5,13 @@ Keeps the part of every line before (before) or after (after) the first occurren
 """
 
 from __future__ import annotations
+from pathlib import Path
 import sys
 from typing import TYPE_CHECKING
 
+
 if TYPE_CHECKING:
     import argparse
-    from pathlib import Path
 
 
 if TYPE_CHECKING:
@@ -78,7 +79,6 @@ def create_backup(path: Path) -> Path:
 def build_parser() -> argparse.ArgumentParser:
     """Build command-line argument parser."""
     import argparse
-    from pathlib import Path
 
     parser = argparse.ArgumentParser(
         description=("Remove content before or after a target character on each line."),
@@ -154,7 +154,6 @@ def build_parser() -> argparse.ArgumentParser:
 
 def main() -> int:
     """Application entry point."""
-    from pathlib import Path
     from dh import atomic_write
 
     parser = build_parser()

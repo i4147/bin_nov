@@ -17,14 +17,12 @@ Command-line script:
 """
 
 from __future__ import annotations
+from pathlib import Path
 from typing import TYPE_CHECKING
 
+
 if TYPE_CHECKING:
-    from pathlib import Path
-    from typing import Optional
-    from typing import Any
-    from typing import Iterable
-    from typing import TextIO
+    from typing import Any, Iterable, Optional, TextIO
 
 
 def X(h: Path, M: int = 1) -> Optional[str]:
@@ -51,7 +49,7 @@ def X(h: Path, M: int = 1) -> Optional[str]:
 
 def Z(ag: Iterable[Any], ai: int = 70):
     import operator
-    from pathlib import Path
+
     import ssdeep
 
     t = {}
@@ -86,7 +84,6 @@ def Z(ag: Iterable[Any], ai: int = 70):
 
 def ah(s: TextIO, J: Path | str = "simz.json") -> None:
     import json
-    from pathlib import Path
 
     try:
         with Path(J).open("w", encoding="utf-8") as d:
@@ -96,7 +93,6 @@ def ah(s: TextIO, J: Path | str = "simz.json") -> None:
 
 
 def U(name: str) -> str:
-    from pathlib import Path
 
     C = Path(name)
     if C.stem.endswith("_1"):
@@ -111,7 +107,6 @@ def V(k: Any, l: Any) -> bool:
 def group_similar(ae: str = "simz.json") -> None:
     from collections import defaultdict
     import json
-    from pathlib import Path
 
     cwd = Path.cwd()
     y = cwd / ae
@@ -170,7 +165,7 @@ def group_similar(ae: str = "simz.json") -> None:
 
 def af() -> None:
     import argparse
-    from pathlib import Path
+
     from dh import get_files
 
     N = argparse.ArgumentParser()

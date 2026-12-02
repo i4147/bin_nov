@@ -8,15 +8,16 @@ Report the size of videos behind direct links, web pages and HLS playlists.
 from __future__ import annotations
 from typing import TYPE_CHECKING
 
+
 if TYPE_CHECKING:
     import argparse
-    from pathlib import Path
     from typing import Any
+
     import requests
+from pathlib import Path
 import re
 import threading
-from typing import Iterable
-from typing import TextIO
+from typing import Iterable, TextIO
 
 
 UA: str = (
@@ -217,8 +218,7 @@ def parse_media_playlist(text: str, base_url: str) -> tuple[list[str], float, bo
 
 
 def sum_sizes(urls: list, timeout: float, workers: int = 16):
-    from concurrent.futures import ThreadPoolExecutor
-    from concurrent.futures import as_completed
+    from concurrent.futures import ThreadPoolExecutor, as_completed
 
     total, ok, unknown = 0, 0, 0
 
@@ -241,8 +241,7 @@ def sum_sizes(urls: list, timeout: float, workers: int = 16):
 
 
 def hls_entry(url: str, quality: str, args: argparse.Namespace, extra: dict | None = None) -> dict:
-    from dh import fsz
-    from dh import MAX_WORKERS
+    from dh import MAX_WORKERS, fsz
 
     text = fetch_text(url, args.timeout)
     segs, duration, byterange = parse_media_playlist(text, url)
@@ -305,10 +304,10 @@ def analyze(
     entries: list[Any] | None = None,
     seen: Any = None,
 ) -> list:
-    from dh import fsz
-    from pathlib import Path
     import sys
     from urllib.parse import urlparse
+
+    from dh import fsz
     import requests
 
     entries = [] if entries is None else entries
@@ -391,9 +390,9 @@ def analyze(
 
 
 def build_report(source: str, entries: list) -> dict:
+    from datetime import datetime, timezone
+
     from dh import fsz
-    from datetime import datetime
-    from datetime import timezone
 
     entries = sorted(
         entries,
@@ -422,10 +421,10 @@ def write_json(path: str | Path, data: dict) -> str | Path:
 
 
 def save_reports(report: dict, outdir: str) -> list:
-    from dh import fsz
     import os
-    from pathlib import Path
     from urllib.parse import urlparse
+
+    from dh import fsz
 
     os.makedirs(outdir, exist_ok=True)
     p = urlparse(report["source"])

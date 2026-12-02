@@ -19,11 +19,11 @@ Command-line script:
 from __future__ import annotations
 from typing import TYPE_CHECKING
 
+
 if TYPE_CHECKING:
     import argparse
-    from typing import Any
-    from typing import Iterator
-    from typing import Optional
+    from typing import Any, Iterator, Optional
+from pathlib import Path
 import sys
 import threading
 from typing import Callable
@@ -559,7 +559,6 @@ def iter_words(path: str) -> Iterator[str]:
 
 def load_results(path: str) -> dict[str, str]:
     import json
-    from pathlib import Path
 
     if not Path(path).exists():
         return {}
@@ -714,7 +713,6 @@ def run(args: argparse.Namespace) -> int:
     from collections import deque
     from concurrent.futures import ThreadPoolExecutor
     import os
-    from pathlib import Path
     import platform
     import signal
 

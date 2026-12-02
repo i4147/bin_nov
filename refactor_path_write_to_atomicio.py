@@ -11,12 +11,11 @@ from pathlib import Path
 import sys
 from typing import TYPE_CHECKING, Literal
 
+
 if TYPE_CHECKING:
     from concurrent.futures import Future
-    from parallel_runner import FileFilter
-    from parallel_runner import RunnerConfig
-    from parallel_runner import RunnerStats
-    from parallel_runner import TaskOutcome
+
+    from parallel_runner import FileFilter, RunnerConfig, RunnerStats, TaskOutcome
     from rich.progress import TaskID
 
 from dh import SKIP_DIRS
@@ -215,6 +214,7 @@ def write_atomically(path: Path, data: bytes, backup: bool) -> None:
 def refactor_file(path: Path, root: Path, opts: Options) -> TaskOutcome[RewritePayload]:
     """Run in a worker process; never raises, returning failures as TaskOutcome objects."""
     import traceback
+
     from parallel_runner import TaskOutcome
 
     rel: str = str(path.relative_to(root.resolve()))
@@ -368,20 +368,12 @@ def run_with_progress(
     opts: Options,
 ) -> tuple[int, RunnerStats, dict[Status, int], int]:
     """Walk twice using parallel_runner helpers while driving a Rich Progress bar."""
-    from concurrent.futures import ProcessPoolExecutor
-    from concurrent.futures import as_completed
+    from concurrent.futures import ProcessPoolExecutor, as_completed
     import traceback
-    from parallel_runner import RunnerStats
-    from parallel_runner import TaskOutcome
-    from parallel_runner import count_files
-    from parallel_runner import get_files
-    from parallel_runner import print_summary
+
+    from parallel_runner import RunnerStats, TaskOutcome, count_files, get_files, print_summary
     from rich.markup import escape
-    from rich.progress import BarColumn
-    from rich.progress import MofNCompleteColumn
-    from rich.progress import Progress
-    from rich.progress import TextColumn
-    from rich.progress import TimeElapsedColumn
+    from rich.progress import BarColumn, MofNCompleteColumn, Progress, TextColumn, TimeElapsedColumn
 
     root: Path = runner_cfg.root.resolve()
     worker_count: int = max(1, runner_cfg.workers)
@@ -522,10 +514,8 @@ def _resolve_mode(args: argparse.Namespace) -> MethodMode:
 
 def main(argv: Sequence[str] | None = None) -> int:
     from functools import partial
-    from parallel_runner import FileFilter
-    from parallel_runner import RunnerConfig
-    from parallel_runner import TaskOutcome
-    from parallel_runner import normalize_extensions
+
+    from parallel_runner import FileFilter, RunnerConfig, TaskOutcome, normalize_extensions
 
     parser: argparse.ArgumentParser = _build_parser()
     args: argparse.Namespace = parser.parse_args(argv)

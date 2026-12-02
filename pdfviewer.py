@@ -20,6 +20,7 @@ Command-line script:
 """
 
 from __future__ import annotations
+from pathlib import Path
 
 
 RESET: str = "\x1b[0m"
@@ -162,7 +163,6 @@ class Viewer:
         return "".join(out)
 
     def _status(self, cols: int) -> str:
-        from pathlib import Path
 
         name = Path(self.path).name
         total = self.doc.page_count
@@ -290,7 +290,6 @@ class Viewer:
 
 def main(argv: list[str] | None = None) -> int:
     import argparse
-    from pathlib import Path
     import sys
     import termios
     import tty

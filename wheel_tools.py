@@ -5,14 +5,13 @@ Unified wheel toolkit: check, prune, strip, validate, size and PyPI queries.
 """
 
 from __future__ import annotations
-from typing import Any
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
+
 
 if TYPE_CHECKING:
     import argparse
-    from pathlib import Path
-    from typing import Optional
-    from typing import Sequence
+    from typing import Optional, Sequence
+from pathlib import Path
 import re
 
 
@@ -67,7 +66,6 @@ def find_wheels(
     recursive: bool = False,
     exclude: Optional[Path] = None,
 ) -> list[Path]:
-    from pathlib import Path
 
     iterator = directory.rglob("*.whl") if recursive else directory.glob("*.whl")
     wheels: list[Path] = []
@@ -126,7 +124,6 @@ _BAD_ROOT_SUFFIXES: tuple[str, ...] = (".py", ".pyc", ".pyd", ".so", ".dll")
 
 
 def cmd_check(args: argparse.Namespace) -> int:
-    from pathlib import Path
     import shutil
     import zipfile
 
@@ -175,7 +172,6 @@ def cmd_check(args: argparse.Namespace) -> int:
 
 
 def wheel_has_entry_points(whl: Path) -> tuple[bool, Optional[str]]:
-    from pathlib import Path
     import sys
     import zipfile
 
@@ -193,7 +189,6 @@ def wheel_has_entry_points(whl: Path) -> tuple[bool, Optional[str]]:
 
 
 def cmd_entry_points(args: argparse.Namespace) -> int:
-    from pathlib import Path
     import sys
 
     directory = Path(args.directory)
@@ -285,7 +280,6 @@ def cmd_pypi(args: argparse.Namespace) -> int:
 
 def cmd_prune(args: argparse.Namespace) -> int:
     import importlib.metadata
-    from pathlib import Path
     import sys
 
     directory = Path(args.directory)
@@ -360,10 +354,10 @@ def _strip_with_rich(
 
 
 def cmd_strip(args: argparse.Namespace) -> int:
-    from dh import fsz
-    from pathlib import Path
     import shutil
     import sys
+
+    from dh import fsz
 
     if shutil.which(args.strip_tool) is None:
         print(f"Error: '{args.strip_tool}' not found on PATH", file=sys.stderr)
@@ -437,7 +431,6 @@ def _passes_structural_check(whl: Path) -> bool:
 
 
 def cmd_validate(args: argparse.Namespace) -> int:
-    from pathlib import Path
     import shutil
     import sys
 
@@ -494,12 +487,11 @@ def _wheel_unpacked_size(whl: Path) -> tuple[Path, int, Optional[str]]:
 
 
 def cmd_size(args: argparse.Namespace) -> int:
-    from dh import fsz
     import json
     from multiprocessing import Pool
-    from pathlib import Path
     import sys
-    from dh import MAX_WORKERS
+
+    from dh import MAX_WORKERS, fsz
 
     directory = Path(args.directory)
     if not directory.exists():
@@ -584,7 +576,6 @@ def cmd_size(args: argparse.Namespace) -> int:
 
 def build_parser() -> argparse.ArgumentParser:
     import argparse
-    from pathlib import Path
     import textwrap
 
     parser = argparse.ArgumentParser(

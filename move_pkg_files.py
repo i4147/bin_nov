@@ -9,6 +9,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import TYPE_CHECKING
 
+
 if TYPE_CHECKING:
     import argparse
     from typing import Final
@@ -95,6 +96,7 @@ def select_packages(
 ) -> tuple[list[PackageInfo], dict[str, list[str]]]:
     from difflib import get_close_matches
     import fnmatch
+
     from loguru import logger
 
     selected: dict[str, PackageInfo] = {}
@@ -145,6 +147,7 @@ def select_packages(
 
 def read_record(record_file: Path, site_packages: Path) -> Iterator[tuple[Path, Path]]:
     import csv
+
     from loguru import logger
 
     with record_file.open("r", encoding="utf-8", newline="") as handle:
@@ -232,6 +235,7 @@ def move_package(
 ) -> MoveResult:
     import csv
     import shutil
+
     from loguru import logger
 
     result = MoveResult(package=package)
@@ -433,6 +437,7 @@ def build_parser() -> argparse.ArgumentParser:
 
 def configure_logging(verbose: bool, log_file: Path | None) -> None:
     import sys
+
     from loguru import logger
 
     logger.remove()

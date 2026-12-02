@@ -15,14 +15,14 @@ from dataclasses import dataclass, field
 from enum import Enum, auto
 from typing import TYPE_CHECKING
 
-if TYPE_CHECKING:
-    from typing import Any
-
-from loguru import logger
-
 
 if TYPE_CHECKING:
     from pathlib import Path
+    from typing import Any
+
+
+from loguru import logger
+
 
 logger.enable("__main__")
 

@@ -8,10 +8,8 @@ Usage:
 """
 
 from __future__ import annotations
+from pathlib import Path
 from typing import TYPE_CHECKING
-
-if TYPE_CHECKING:
-    from pathlib import Path
 
 
 def split_into_lines(text: str):
@@ -97,7 +95,6 @@ def apply_translations(py_path: Path, json_path: Path) -> None:
 
 def main() -> int:
     import json
-    from pathlib import Path
     import sys
 
     if len(sys.argv) != 2:

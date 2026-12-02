@@ -11,12 +11,13 @@ Examples:
 """
 
 from __future__ import annotations
-from collections.abc import Callable
 from abc import ABCMeta
 from dataclasses import dataclass, field
 from typing import TYPE_CHECKING
 
+
 if TYPE_CHECKING:
+    from collections.abc import Callable
     from typing import Final
 from html.parser import HTMLParser
 from typing import Optional

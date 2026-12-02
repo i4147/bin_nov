@@ -19,6 +19,7 @@ Command-line script:
 from __future__ import annotations
 from typing import TYPE_CHECKING
 
+
 if TYPE_CHECKING:
     import argparse
     from typing import Any
@@ -756,9 +757,8 @@ def parse_arguments() -> argparse.Namespace:
 def main() -> int:
     import multiprocessing as mp
     import sys
-    from dh import MAX_WORKERS
-    from dh import atomic_write
-    from dh import runcmd
+
+    from dh import MAX_WORKERS, atomic_write, runcmd
 
     args = parse_arguments()
     files = discover_python_files(args.inputs)

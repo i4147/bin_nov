@@ -17,11 +17,12 @@ Usage ----- python repacker.py -a # repack every installed package python repack
 from __future__ import annotations
 from typing import TYPE_CHECKING
 
+
 if TYPE_CHECKING:
     import argparse
-    from pathlib import Path
     from typing import Optional
 from dataclasses import dataclass
+from pathlib import Path
 import re
 import sys
 import zipfile
@@ -190,7 +191,7 @@ def repack_package(
     """
     import contextlib
     import os
-    from pathlib import Path
+
     from loguru import logger
 
     logger.info(f"[start] {pkg.name}=={pkg.version} (tag={pkg.tag})")
@@ -308,7 +309,6 @@ def repack_package(
 
 def build_parser() -> argparse.ArgumentParser:
     import argparse
-    from pathlib import Path
 
     parser = argparse.ArgumentParser(
         prog="repacker.py",
@@ -362,10 +362,9 @@ def build_parser() -> argparse.ArgumentParser:
 
 
 def main(argv: Optional[list[str]] = None) -> int:
-    from concurrent.futures import ProcessPoolExecutor
-    from concurrent.futures import as_completed
+    from concurrent.futures import ProcessPoolExecutor, as_completed
     import os
-    from pathlib import Path
+
     from loguru import logger
 
     parser = build_parser()

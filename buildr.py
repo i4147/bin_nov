@@ -13,12 +13,12 @@ Examples:
 from __future__ import annotations
 from pathlib import Path
 
-from dh import get_files
-from dh import mpf
+from dh import get_files, mpf
 
 
 def process_file(path_str: str) -> None:
     from os import chdir as os_chdir
+
     from dh import runcmd
 
     path = Path(path_str)

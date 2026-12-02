@@ -10,6 +10,7 @@ Usage:
 """
 
 from __future__ import annotations
+from pathlib import Path
 
 
 _CLOSING: set[str] = {"return", "raise", "break", "continue", "pass"}
@@ -259,8 +260,8 @@ def reindent(src: str, unit: str = "    ") -> str:
 def main(argv: list[str] | None = None) -> int:
     import argparse
     import ast
-    from pathlib import Path
     import sys
+
     from dh import atomic_write
 
     ap = argparse.ArgumentParser(description="Heuristically restore lost indentation in Python.")

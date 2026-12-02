@@ -22,13 +22,12 @@ Command-line script:
 from __future__ import annotations
 from typing import TYPE_CHECKING
 
+
 if TYPE_CHECKING:
     import argparse
-    from pathlib import Path
-    from typing import Any
-    from typing import Optional
-    from typing import TextIO
+    from typing import Any, Optional, TextIO
 from dataclasses import dataclass, field
+from pathlib import Path
 import re
 
 
@@ -183,10 +182,8 @@ class Printer:
         return out.getvalue()
 
     def _get_lexer(self, filepath: Path | None, content: str):
+        from pygments.lexers import get_lexer_by_name, get_lexer_for_filename, guess_lexer
         from pygments.lexers.special import TextLexer
-        from pygments.lexers import get_lexer_by_name
-        from pygments.lexers import get_lexer_for_filename
-        from pygments.lexers import guess_lexer
         from pygments.util import ClassNotFound
 
         if self.config.language:
@@ -206,8 +203,8 @@ class Printer:
 
     def _get_formatter(self):
         import os
-        from pygments.formatters.terminal256 import Terminal256Formatter
-        from pygments.formatters.terminal256 import TerminalTrueColorFormatter
+
+        from pygments.formatters.terminal256 import Terminal256Formatter, TerminalTrueColorFormatter
         from pygments.styles import get_style_by_name
         from pygments.util import ClassNotFound
 
@@ -278,7 +275,6 @@ def parse_line_range(s: str):
 
 
 def read_input(path: str):
-    from pathlib import Path
     import sys
 
     if path == "-":

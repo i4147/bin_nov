@@ -21,14 +21,13 @@ Usage ----- python refactor_typer_fallback.py [PATH] [--dry-run] [-v]
 """
 
 from __future__ import annotations
+from pathlib import Path
 from typing import TYPE_CHECKING
+
 
 if TYPE_CHECKING:
     import ast
-    from pathlib import Path
-    from typing import Any
-    from typing import Iterable
-    from typing import Iterator
+    from typing import Any, Iterable, Iterator
 
 
 MARKER: str = "# __typer_argparse_fallback__"
@@ -460,8 +459,8 @@ def refactor(source: str, path: Path) -> str | None:
 
 def main(argv: list[str] | None = None) -> int:
     import argparse
-    from pathlib import Path
     import sys
+
     from dh import atomic_write
 
     ap = argparse.ArgumentParser(description="Add argparse fallback to typer-based scripts when typer isn't installed.")

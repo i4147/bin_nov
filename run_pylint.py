@@ -11,10 +11,11 @@ Examples:
 """
 
 from __future__ import annotations
+from pathlib import Path
 from typing import TYPE_CHECKING
 
+
 if TYPE_CHECKING:
-    from pathlib import Path
     from typing import Any
 
 
@@ -22,7 +23,6 @@ CHUNK_SIZE: int = 1024 * 1024
 
 
 def process_file(path: Path) -> Any:
-    from pathlib import Path
     from dh import runcmd
 
     path = Path(path)
@@ -39,8 +39,8 @@ def process_file(path: Path) -> Any:
 
 
 def main() -> None:
-    from pathlib import Path
     import sys
+
     from dh import get_pyfiles
 
     cwd = Path.cwd()

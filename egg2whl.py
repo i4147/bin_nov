@@ -11,15 +11,12 @@ Examples:
 """
 
 from __future__ import annotations
-from typing import TYPE_CHECKING
-
-if TYPE_CHECKING:
-    from pathlib import Path
+from pathlib import Path
 import sys
+from typing import TYPE_CHECKING
 
 
 def parse_pkg_info(egg_info_dir: Path):
-    from pathlib import Path
 
     pkg_info_path = egg_info_dir / "PKG-INFO"
     metadata = {}
@@ -34,7 +31,6 @@ def parse_pkg_info(egg_info_dir: Path):
 
 
 def create_setup_py(egg_root: Path, temp_dir: Path) -> tuple[str, str]:
-    from pathlib import Path
     from dh import atomic_write
 
     egg_info_dir = egg_root / "EGG-INFO"
@@ -64,7 +60,6 @@ setup(
 
 
 def convert_egg_to_wheel(egg_root_path: str) -> str | None:
-    from pathlib import Path
     import shutil
     import subprocess
     import tempfile

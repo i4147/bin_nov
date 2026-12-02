@@ -20,11 +20,12 @@ Command-line script:
 """
 
 from __future__ import annotations
+from pathlib import Path
 from typing import TYPE_CHECKING
 
+
 if TYPE_CHECKING:
-    from typing import Any
-    from typing import Callable
+    from typing import Any, Callable
 
 
 ENGLISH_FREQS: dict[str, float] = {
@@ -363,7 +364,6 @@ def search_pipeline(initial_string: str, max_depth: int, quiet: bool, no_color: 
 def main() -> None:
     import argparse
     import json
-    from pathlib import Path
     import sys
 
     parser = argparse.ArgumentParser()

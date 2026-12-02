@@ -22,9 +22,9 @@ Command-line script:
 from __future__ import annotations
 from typing import TYPE_CHECKING
 
+
 if TYPE_CHECKING:
-    from typing import Any
-    from typing import Sequence
+    from typing import Any, Sequence
 from pathlib import Path
 import sys
 
@@ -238,6 +238,7 @@ BACKENDS: dict[str, Any] = {
 
 def main() -> None:
     import argparse
+
     from dh import atomic_write
 
     ap = argparse.ArgumentParser(description="Edit Persian text with live faprint preview (Ctrl+Q saves & quits)")

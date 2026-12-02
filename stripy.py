@@ -13,10 +13,11 @@ Examples:
 from __future__ import annotations
 from typing import TYPE_CHECKING
 
+
 if TYPE_CHECKING:
-    from pathlib import Path
     from typing import Sequence
 from dataclasses import dataclass
+from pathlib import Path
 
 import libcst as cst
 
@@ -125,6 +126,7 @@ class StripTransformer(cst.CSTTransformer):
 
 def process_file(path: Path) -> FileReport:
     import ast
+
     from dh import atomic_write
     from loguru import logger
 
@@ -183,7 +185,6 @@ def process_file(path: Path) -> FileReport:
 
 
 def _collect_python_files(inputs: Sequence[Path]) -> list[Path]:
-    from pathlib import Path
     from loguru import logger
 
     seen: set[Path] = set()
@@ -212,6 +213,7 @@ def _collect_python_files(inputs: Sequence[Path]) -> list[Path]:
 
 def _configure_logger() -> None:
     import sys
+
     from loguru import logger
 
     logger.remove()
@@ -227,8 +229,8 @@ def _configure_logger() -> None:
 
 def main(argv: Sequence[str] | None = None) -> int:
     import multiprocessing as mp
-    from pathlib import Path
     import sys
+
     from dh import MAX_WORKERS
     from loguru import logger
 

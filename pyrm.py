@@ -12,11 +12,8 @@ Name matching is case-insensitive and exact.
 from __future__ import annotations
 import argparse
 from dataclasses import dataclass
-from typing import TYPE_CHECKING
-
-if TYPE_CHECKING:
-    from pathlib import Path
-from typing import Any, Sequence
+from pathlib import Path
+from typing import TYPE_CHECKING, Any, Sequence
 
 from rich.console import Console
 
@@ -41,8 +38,9 @@ def is_directory_entry(path: Path) -> bool:
 
 def remove_entry(path: Path) -> Result:
     """Measure and delete one entry. Runs in a worker process."""
-    from dh import gsz
     import shutil
+
+    from dh import gsz
 
     try:
         size = gsz(path)
@@ -57,7 +55,6 @@ def remove_entry(path: Path) -> Result:
 
 def find_by_name(root: Path, want_files: bool, want_dirs: bool) -> list[Path]:
     """Collect exact-name matches first so deletion does not alter the walk."""
-    from pathlib import Path
 
     targets: list[Path] = []
     for path in root.rglob("*"):
@@ -100,11 +97,10 @@ def print_line(index: int, total: int, rel: str, size: int) -> None:
 
 
 def main() -> int:
-    from dh import fsz
-    from dh import gsz
     import multiprocessing as mp
-    from pathlib import Path
     import sys
+
+    from dh import fsz, gsz
     from loguru import logger
 
     logger.remove()

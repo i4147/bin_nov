@@ -5,11 +5,12 @@ Find/list files by name pattern, prefix, extension, or script-ness. Analysis / d
 """
 
 from __future__ import annotations
+from pathlib import Path
 from typing import TYPE_CHECKING
+
 
 if TYPE_CHECKING:
     import argparse
-    from pathlib import Path
 
 
 if TYPE_CHECKING:
@@ -20,7 +21,6 @@ UNITS: tuple[str, ...] = ("B", "KB", "MB", "GB", "TB", "PB")
 
 def walk(root: Path, recursive: bool, follow_symlinks: bool) -> Iterator[Path]:
     """Yield entries under *root*, skipping ``.git`` and (optionally) symlinks."""
-    from pathlib import Path
 
     if recursive:
         stack: list[Path] = [root]
@@ -72,7 +72,6 @@ def display(path: Path, root: Path, show_size: bool) -> str:
 
 def cmd_find(args: argparse.Namespace) -> int:
     """List (or delete) entries matching name/prefix/glob criteria."""
-    from pathlib import Path
     import sys
 
     if not (args.name or args.prefix or args.glob):
@@ -104,9 +103,9 @@ def cmd_find(args: argparse.Namespace) -> int:
 
 def cmd_ext_stats(args: argparse.Namespace) -> int:
     """Count files (and total size) per extension, or for one extension."""
-    from dh import fsz
     from collections import Counter
-    from pathlib import Path
+
+    from dh import fsz
 
     root: Path = args.root
     counts: Counter[str] = Counter()
@@ -149,7 +148,6 @@ def looks_like_python_script(path: Path) -> bool:
 
 def cmd_scripts(args: argparse.Namespace) -> int:
     """Find Python scripts that lack the ``.py`` extension."""
-    from pathlib import Path
 
     root: Path = args.root
     found: list[Path] = [
@@ -169,7 +167,6 @@ def cmd_scripts(args: argparse.Namespace) -> int:
 def build_parser() -> argparse.ArgumentParser:
     """Create the command-line parser."""
     import argparse
-    from pathlib import Path
 
     parser = argparse.ArgumentParser(description="Find files by name/prefix/extension/script.")
     sub = parser.add_subparsers(dest="command", required=True)

@@ -19,8 +19,10 @@ Command-line script:
 from __future__ import annotations
 from typing import TYPE_CHECKING
 
+
 if TYPE_CHECKING:
     from typing import Optional
+
     import requests
 import os
 from pathlib import Path
@@ -357,6 +359,7 @@ def _sanity_check_environment(cwd: Path) -> Optional[int]:
 
 def main() -> int:
     import argparse
+
     import requests
 
     parser = argparse.ArgumentParser(

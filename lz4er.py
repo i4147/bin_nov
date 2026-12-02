@@ -25,10 +25,12 @@ Command-line script:
 from __future__ import annotations
 from typing import TYPE_CHECKING
 
+
 if TYPE_CHECKING:
     import argparse
-    from pathlib import Path
     from typing import Any
+
+from pathlib import Path
 
 import lz4.frame
 
@@ -81,6 +83,7 @@ def compress_file(
     from concurrent.futures import ProcessPoolExecutor
     import contextlib
     import sys
+
     from dh import atomic_write
 
     try:
@@ -115,8 +118,8 @@ def tar_compress_folder(folder: Path, *, level: int, checksum: bool, block_size:
     import io
     import shutil
     import tarfile
-    from dh import atomic_write
-    from dh import fsz
+
+    from dh import atomic_write, fsz
 
     dst = folder.parent / (folder.name + ".tar.lz4")
     if dst.exists():
@@ -163,8 +166,7 @@ def tar_decompress(archive: Path) -> tuple[bool, str]:
 
 
 def plain_decompress(archive: Path) -> tuple[bool, str]:
-    from dh import atomic_write
-    from dh import fsz
+    from dh import atomic_write, fsz
 
     target = archive.with_suffix("")
     try:
@@ -193,8 +195,8 @@ def _should_skip_file(p: Path, skip_ext: set, min_size: int) -> bool:
 
 
 def cmd_compress(args: argparse.Namespace) -> int:
-    from pathlib import Path
     import sys
+
     from dh import fsz
 
     skip_ext = {e.lower() for e in (args.skip_ext or DEFAULT_SKIP_EXT)}
@@ -203,8 +205,7 @@ def cmd_compress(args: argparse.Namespace) -> int:
     stats = {"ok": 0, "skip": 0, "err": 0, "before": 0, "after": 0}
 
     def _do_file(f: Path) -> None:
-        from dh import MAX_WORKERS
-        from dh import fsz
+        from dh import MAX_WORKERS, fsz
 
         if _should_skip_file(f, skip_ext, args.min_size):
             return
@@ -297,7 +298,6 @@ def cmd_compress(args: argparse.Namespace) -> int:
 
 
 def cmd_decompress(args: argparse.Namespace) -> int:
-    from pathlib import Path
     import sys
 
     stats = {"ok": 0, "skip": 0, "err": 0}

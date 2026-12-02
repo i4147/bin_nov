@@ -20,13 +20,14 @@ Command-line script:
 """
 
 from __future__ import annotations
+from pathlib import Path
 import re
 from typing import TYPE_CHECKING
+
 
 if TYPE_CHECKING:
     import argparse
     from concurrent.futures import ProcessPoolExecutor
-    from pathlib import Path
 
 
 if TYPE_CHECKING:
@@ -98,7 +99,6 @@ def scan_resources(job: tuple[str, int, int]) -> tuple[list[int], list[int]]:
 
 
 def extract_images(job: tuple[str, list[int], str]) -> int:
-    from pathlib import Path
     from dh import atomic_write
     import pymupdf
 
@@ -120,7 +120,6 @@ def extract_images(job: tuple[str, list[int], str]) -> int:
 
 
 def extract_fonts(job: tuple[str, list[int], str]) -> int:
-    from pathlib import Path
     from dh import atomic_write
     import pymupdf
 
@@ -141,7 +140,6 @@ def extract_fonts(job: tuple[str, list[int], str]) -> int:
 
 
 def extract_annotation_files(job: tuple[str, int, int, str]) -> int:
-    from pathlib import Path
     from dh import atomic_write
     import pymupdf
 
@@ -209,7 +207,6 @@ def run_split(pdf: Path, out_root: Path, pool: ProcessPoolExecutor, jobs: int) -
 
 
 def run_extract(pdf: Path, out_root: Path, pool: ProcessPoolExecutor, jobs: int) -> dict[str, int]:
-    from pathlib import Path
 
     total = count_pages(pdf)
     base = out_root / pdf.stem
@@ -253,7 +250,7 @@ def merge_pdfs(pdfs: Sequence[Path], target: Path) -> int:
 
 def parse_args(argv: Sequence[str] | None) -> argparse.Namespace:
     import argparse
-    from pathlib import Path
+
     from dh import MAX_WORKERS
 
     parser = argparse.ArgumentParser(
@@ -302,8 +299,8 @@ def parse_args(argv: Sequence[str] | None) -> argparse.Namespace:
 
 def main(argv: Sequence[str] | None = None) -> int:
     from concurrent.futures import ProcessPoolExecutor
-    from pathlib import Path
     import sys
+
     from dh import MAX_WORKERS
 
     args = parse_args(argv)

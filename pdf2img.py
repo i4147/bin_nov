@@ -16,6 +16,7 @@ from pathlib import Path
 
 def convert_pdf_to_jpg(pdf_path: Path, output_folder: Path) -> bool:
     import shutil
+
     import pymupdf
 
     pdf_output_dir: Path = output_folder / pdf_path.stem

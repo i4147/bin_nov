@@ -11,9 +11,9 @@ Examples:
 """
 
 from __future__ import annotations
-
-
+from pathlib import Path
 from typing import Any
+
 
 try:
     import chardet
@@ -45,9 +45,9 @@ except ImportError:
 
 def run_diagnostic() -> None:
     import json
-    from pathlib import Path
     import sys
     import tokenize
+
     from dh import atomic_write
 
     if len(sys.argv) < 2:

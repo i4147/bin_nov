@@ -7,10 +7,13 @@ Compare two files and show their differences in a textual TUI.
 from __future__ import annotations
 from typing import TYPE_CHECKING
 
+
 if TYPE_CHECKING:
-    from pathlib import Path
     from typing import ClassVar
+
     from textual.app import ComposeResult
+
+from pathlib import Path
 
 from textual.app import App
 from textual.containers import ScrollableContainer
@@ -120,7 +123,6 @@ class DiffViewerApp(App):
     ]
 
     def __init__(self, file1: str, file2: str) -> None:
-        from pathlib import Path
 
         super().__init__()
         self.file1 = Path(file1)
@@ -131,7 +133,6 @@ class DiffViewerApp(App):
         self.search_results = []
 
     def read_file(self, path: Path) -> list[str]:
-        from pathlib import Path
 
         try:
             with Path(path).open(encoding="utf-8") as f:
@@ -180,8 +181,7 @@ class DiffViewerApp(App):
 
     def compose(self) -> ComposeResult:
         from textual.containers import Horizontal
-        from textual.widgets import Footer
-        from textual.widgets import Header
+        from textual.widgets import Footer, Header
 
         yield Header()
         self.compute_diff()
@@ -236,7 +236,6 @@ class DiffViewerApp(App):
 
 def main() -> int:
     import argparse
-    from pathlib import Path
 
     parser = argparse.ArgumentParser(
         description="Compare two files and show their differences",

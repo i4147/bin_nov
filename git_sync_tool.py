@@ -5,11 +5,12 @@ Bulk git sync: pull/restore every repo, rebase-sync, publish to GitHub. Analysis
 """
 
 from __future__ import annotations
+from pathlib import Path
 from typing import TYPE_CHECKING
+
 
 if TYPE_CHECKING:
     import argparse
-    from pathlib import Path
     import subprocess
 
 
@@ -52,7 +53,6 @@ def is_clean(repo: Path) -> bool:
 # -------------------------------------------------------------- pull-all
 def cmd_pull_all(args: argparse.Namespace) -> int:
     """Pull (or restore) every repository below a root."""
-    from pathlib import Path
     import subprocess
     import sys
 
@@ -98,7 +98,6 @@ def cmd_pull_all(args: argparse.Namespace) -> int:
 # ------------------------------------------------------------ sync-branch
 def cmd_sync_branch(args: argparse.Namespace) -> int:
     """Rebase the current branch onto origin's main/master and push."""
-    from pathlib import Path
     import sys
 
     repo: Path = args.repo
@@ -173,7 +172,6 @@ def cmd_sync_branch(args: argparse.Namespace) -> int:
 # ---------------------------------------------------------------- publish
 def read_dotenv_token() -> str | None:
     """Minimal .env reader for GITHUB_TOKEN (no python-dotenv needed)."""
-    from pathlib import Path
 
     env_path: Path = Path(".env")
     if not env_path.is_file():
@@ -203,7 +201,6 @@ def github_request(token: str, method: str, url: str, payload: dict[str, object]
 def cmd_publish(args: argparse.Namespace) -> int:
     """Create GitHub repos for local repos that lack a remote, then push."""
     import os
-    from pathlib import Path
     import sys
 
     token: str | None = os.environ.get("GITHUB_TOKEN") or read_dotenv_token()
@@ -243,7 +240,6 @@ def cmd_publish(args: argparse.Namespace) -> int:
 def build_parser() -> argparse.ArgumentParser:
     """Create the command-line parser."""
     import argparse
-    from pathlib import Path
 
     parser = argparse.ArgumentParser(description="Bulk git pull / sync / publish.")
     sub = parser.add_subparsers(dest="command", required=True)

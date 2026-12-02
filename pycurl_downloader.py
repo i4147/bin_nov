@@ -21,8 +21,7 @@ USER_AGENT: str = "Mozilla/5.0 (compatible; PyCurlDownloader/1.0)"
 
 
 def filename_from_url(url: str) -> str:
-    from urllib.parse import unquote
-    from urllib.parse import urlparse
+    from urllib.parse import unquote, urlparse
 
     parsed = urlparse(url)
     path = unquote(parsed.path)
@@ -116,6 +115,7 @@ def save_failed(path: Path, failed_urls: list[str]) -> None:
 def main() -> None:
     import multiprocessing as mp
     import sys
+
     from dh import MAX_WORKERS
 
     if len(sys.argv) < 2:

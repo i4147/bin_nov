@@ -7,13 +7,11 @@ Translate text files into Vietnamese, Korean, Chinese or Russian (unified CLI).
 from __future__ import annotations
 from typing import TYPE_CHECKING
 
+
 if TYPE_CHECKING:
     import argparse
-    from pathlib import Path
-    from typing import Any
-    from typing import Final
-    from typing import Iterable
-    from typing import Sequence
+    from typing import Any, Final, Iterable, Sequence
+from pathlib import Path
 import re
 
 
@@ -148,6 +146,7 @@ def translate_with_retry(
 ) -> str:
     import random
     import time
+
     from deep_translator import GoogleTranslator
 
     translator = GoogleTranslator(source=source, target=target)
@@ -196,6 +195,7 @@ def make_output_path(src: Path, style: str) -> Path:
 def _save_vi_progress(src: Path, chunk_map: dict[int, str], total: int) -> None:
     from datetime import datetime
     import json
+
     from dh import atomic_write
 
     payload = {
@@ -216,7 +216,6 @@ def _save_vi_progress(src: Path, chunk_map: dict[int, str], total: int) -> None:
 
 def _load_vi_progress(src: Path) -> dict[int, str]:
     import json
-    from pathlib import Path
 
     p = make_progress_path(src)
     if not p.exists():
@@ -238,6 +237,7 @@ def _clear_vi_progress(src: Path) -> None:
 
 def _translate_one_vi_file(src: Path, args: argparse.Namespace, flag: InterruptFlag) -> bool:
     import time
+
     from dh import atomic_write
 
     out = make_output_path(src, "suffix")
@@ -301,9 +301,9 @@ def _translate_one_vi_file(src: Path, args: argparse.Namespace, flag: InterruptF
 
 
 def run_vi(args: argparse.Namespace) -> int:
-    from pathlib import Path
     import signal
     import time
+
     from dh import SKIP_DIRS
 
     files = [p for p in Path.cwd().glob("*.txt") if p.is_file() and p.name not in SKIP_DIRS]
@@ -323,8 +323,8 @@ def run_vi(args: argparse.Namespace) -> int:
 
 
 def run_ko(args: argparse.Namespace) -> int:
-    from pathlib import Path
     import sys
+
     from deep_translator import GoogleTranslator
     from dh import atomic_write
 
@@ -360,8 +360,8 @@ def run_ko(args: argparse.Namespace) -> int:
 
 def _translate_zh_file(path: Path, args: argparse.Namespace) -> None:
     from concurrent.futures import ThreadPoolExecutor
-    from dh import MAX_WORKERS
-    from dh import atomic_write
+
+    from dh import MAX_WORKERS, atomic_write
 
     try:
         text = path.read_text(encoding="utf-8")
@@ -387,10 +387,9 @@ def _translate_zh_file(path: Path, args: argparse.Namespace) -> None:
 
 
 def run_zh(args: argparse.Namespace) -> int:
-    from concurrent.futures import ThreadPoolExecutor
-    from concurrent.futures import as_completed
-    from pathlib import Path
+    from concurrent.futures import ThreadPoolExecutor, as_completed
     import sys
+
     from dh import MAX_WORKERS
 
     root = Path(args.root)
@@ -413,6 +412,7 @@ def run_zh(args: argparse.Namespace) -> int:
 def _ru_translate_chunk(line_group: list[str], args: argparse.Namespace):
     import random
     import time
+
     from deep_translator import GoogleTranslator
     from loguru import logger
 
@@ -495,8 +495,8 @@ def _ru_store_chunk(
 def run_ru(args: argparse.Namespace) -> int:
     import json
     from multiprocessing.pool import Pool
-    from pathlib import Path
     import sys
+
     from dh import MAX_WORKERS
     from loguru import logger
 

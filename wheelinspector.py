@@ -5,13 +5,13 @@ Unified tool for detecting and managing empty Python wheels.
 """
 
 from __future__ import annotations
-from typing import TYPE_CHECKING
+from pathlib import Path
+from typing import TYPE_CHECKING, TypedDict
+
 
 if TYPE_CHECKING:
     import argparse
-    from pathlib import Path
     from typing import Optional
-    from typing import TypedDict
 
 
 class WheelInfo(TypedDict):
@@ -83,7 +83,6 @@ def is_empty_wheel_record(wheel_path: Path) -> bool:
 
 
 def is_empty_wheel_ext(wheel_path: Path) -> bool:
-    from pathlib import Path
     import zipfile
 
     try:
@@ -230,7 +229,6 @@ def move_wheel(wheel_path: Path, dest_dir: Path) -> Path:
 
 def scan_site_packages() -> list[Path]:
     import csv
-    from pathlib import Path
     import sysconfig
 
     site_packages = Path(sysconfig.get_paths()["purelib"])
@@ -259,7 +257,6 @@ def scan_site_packages() -> list[Path]:
 
 
 def cmd_check(args: argparse.Namespace) -> int:
-    from pathlib import Path
 
     directory = Path(args.directory)
     wheels = find_wheels(directory, args.recursive)
@@ -288,7 +285,6 @@ def cmd_check(args: argparse.Namespace) -> int:
 
 
 def cmd_move(args: argparse.Namespace) -> int:
-    from pathlib import Path
 
     directory = Path(args.directory)
     dest_dir = directory / args.dest
@@ -323,7 +319,6 @@ def cmd_move(args: argparse.Namespace) -> int:
 
 
 def cmd_scan(args: argparse.Namespace) -> int:
-    from pathlib import Path
 
     empty_packages = scan_site_packages()
     cwd_wheels = find_wheels(Path.cwd(), args.recursive)
@@ -346,7 +341,6 @@ def cmd_scan(args: argparse.Namespace) -> int:
 
 
 def cmd_all(args: argparse.Namespace) -> int:
-    from pathlib import Path
 
     directory = Path(args.directory)
     dest_dir = directory / args.dest
@@ -561,7 +555,6 @@ Examples:
 
 
 def main() -> int:
-    from pathlib import Path
 
     parser = build_parser()
     args = parser.parse_args()

@@ -22,11 +22,11 @@ Command-line script:
 from __future__ import annotations
 from typing import TYPE_CHECKING
 
+
 if TYPE_CHECKING:
     import argparse
-    from pathlib import Path
-    from typing import Any
-    from typing import Final
+    from typing import Any, Final
+from pathlib import Path
 import re
 
 
@@ -54,6 +54,7 @@ Tags = tuple[str, str, str]
 def extract_metadata_from_wheel(wheel_path: Path) -> Metadata | None:
     from email.parser import HeaderParser
     import zipfile
+
     from loguru import logger
 
     try:
@@ -94,6 +95,7 @@ def extract_wheel_tags(filename: str) -> Tags | None:
 
 def reconstruct_wheel_name(wheel_path: Path, metadata: Metadata, original_filename: str) -> str | None:
     import zipfile
+
     from loguru import logger
 
     name = metadata["name"]
@@ -125,6 +127,7 @@ def reconstruct_wheel_name(wheel_path: Path, metadata: Metadata, original_filena
 
 def _process_single_file(path: Path, dry_run: bool, backup_dir: Path | None) -> tuple[bool, str | None]:
     import shutil
+
     from loguru import logger
 
     print("[{}] Processing", path.name)
@@ -155,7 +158,6 @@ def _process_single_file(path: Path, dry_run: bool, backup_dir: Path | None) -> 
 
 
 def fix_whl_files_by_metadata(directory: str = ".", dry_run: bool = True, backup: bool = True) -> tuple[int, list[str]]:
-    from pathlib import Path
     from loguru import logger
 
     path = Path(directory)
@@ -204,7 +206,7 @@ def _extract_info_worker(wheel_path: Path) -> tuple[str, Metadata | None, str | 
 
 def batch_fix_with_parallel(directory: str = ".") -> None:
     from multiprocessing import Pool
-    from pathlib import Path
+
     from dh import MAX_WORKERS
     from loguru import logger
 

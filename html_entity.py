@@ -11,11 +11,9 @@ Examples:
 """
 
 from __future__ import annotations
-from typing import TYPE_CHECKING
-
-if TYPE_CHECKING:
-    from pathlib import Path
+from pathlib import Path
 import re
+from typing import TYPE_CHECKING
 
 
 HTML_ENTITIES: dict[str, str] = {
@@ -69,8 +67,8 @@ def process_file(path: Path) -> tuple[Path, bool, str]:
 
 def main() -> None:
     import multiprocessing as mp
-    from pathlib import Path
     import sys
+
     from dh import get_nobinary
 
     cwd = Path.cwd().resolve()

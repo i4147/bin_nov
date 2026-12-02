@@ -43,14 +43,13 @@ Command-line script:
 """
 
 from __future__ import annotations
+from pathlib import Path
 from typing import TYPE_CHECKING
+
 
 if TYPE_CHECKING:
     import argparse
-    from pathlib import Path
-    from typing import Any
-    from typing import Callable
-    from typing import Sequence
+    from typing import Any, Callable, Sequence
 
 
 try:
@@ -80,7 +79,6 @@ def collect_files(
     paths: Sequence[str],
     extensions: Sequence[str],
 ) -> list[Path]:
-    from pathlib import Path
     import sys
 
     ext_set = {ext.lower() for ext in extensions}
@@ -157,6 +155,7 @@ def _convert_worker(src: Path, target_ext: str, remove_source: bool) -> None:
 
 def cmd_convert(args: argparse.Namespace) -> int:
     import sys
+
     from dh import MAX_WORKERS
 
     if not HAS_FONTTOOLS:
@@ -226,6 +225,7 @@ def _otf2ttf_worker(src: Path, keep_source: bool) -> dict:
 
 def cmd_otf2ttf(args: argparse.Namespace) -> int:
     import sys
+
     from dh import MAX_WORKERS
 
     if not HAS_FONTTOOLS:
@@ -394,6 +394,7 @@ def _woff22ttf_worker(src: Path, keep_source: bool) -> bool:
 
 def cmd_woff22ttf(args: argparse.Namespace) -> int:
     import sys
+
     from dh import MAX_WORKERS
 
     if not HAS_FONTTOOLS:

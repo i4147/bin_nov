@@ -7,12 +7,10 @@ Typer CLI with init/dev/new-script/wheel/setup/cargo/project command groups: sca
 from __future__ import annotations
 from typing import TYPE_CHECKING
 
+
 if TYPE_CHECKING:
     import configparser
-    from typing import Annotated
-    from typing import Any
-    from typing import Iterable
-    from typing import NoReturn
+    from typing import Annotated, Any, Iterable, NoReturn
 from dataclasses import dataclass, field
 from enum import StrEnum
 from pathlib import Path
@@ -1369,6 +1367,7 @@ def dev_cmd(
     install_hooks: Annotated[bool, typer.Option("--install-hooks", help="Install pre-commit hooks")] = False,
 ) -> None:
     import subprocess
+
     from dh import atomic_write
     from loguru import logger
     from rich.panel import Panel
@@ -1510,6 +1509,7 @@ def setup_wheel(
     import shutil
     import tempfile
     import zipfile
+
     from dh import atomic_write
     from rich.table import Table
 

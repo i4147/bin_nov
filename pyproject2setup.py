@@ -2,10 +2,10 @@
 from __future__ import annotations
 from typing import TYPE_CHECKING
 
+
 if TYPE_CHECKING:
-    from pathlib import Path
-    from typing import Any
-    from typing import Callable
+    from typing import Any, Callable
+from pathlib import Path
 import re
 import sys
 
@@ -193,7 +193,6 @@ ADAPTERS: dict[str, Callable[[dict[str, Any]], dict[str, Any] | None]] = {
 # ---------------------------------------------------------------------------
 def detect_where(data: dict[str, Any], root: Path) -> str:
     """Return the directory that contains importable packages ('.' or 'src' etc.)."""
-    from pathlib import Path
 
     tool = data.get("tool", {})
 
@@ -342,6 +341,7 @@ def render_setup(kwargs: dict[str, Any], where: str) -> str:
 # ---------------------------------------------------------------------------
 def convert(toml_path: Path) -> int:
     import tomllib
+
     from loguru import logger
 
     if not toml_path.is_file():
@@ -374,14 +374,13 @@ def convert(toml_path: Path) -> int:
 
 
 def _worker(path_str: str) -> tuple[str, int]:
-    from pathlib import Path
 
     return path_str, convert(Path(path_str))
 
 
 def main(argv: list[str]) -> int:
     import multiprocessing as mp
-    from pathlib import Path
+
     from loguru import logger
 
     targets = [str(Path(arg).resolve()) for arg in argv] or [str(Path("pyproject.toml").resolve())]

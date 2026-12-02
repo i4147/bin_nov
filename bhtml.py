@@ -20,13 +20,13 @@ Command-line script:
 """
 
 from __future__ import annotations
+from pathlib import Path
 from typing import TYPE_CHECKING
+
 
 if TYPE_CHECKING:
     import argparse
-    from pathlib import Path
-    from typing import Iterable
-    from typing import Iterator
+    from typing import Iterable, Iterator
 
 
 BEAUTIFIER: tuple[str, ...] = ("html-beautify", "--quiet")
@@ -41,7 +41,7 @@ def _is_html(path: Path, suffixes: frozenset[str]) -> bool:
 
 def iter_html_files(root: Path, suffixes: frozenset[str]) -> Iterator[Path]:
     import os
-    from pathlib import Path
+
     from dh import SKIP_DIRS
     from loguru import logger
 
@@ -81,7 +81,6 @@ def iter_html_files(root: Path, suffixes: frozenset[str]) -> Iterator[Path]:
 
 
 def collect_targets(raw_paths: Iterable[str], suffixes: frozenset[str]) -> list[Path]:
-    from pathlib import Path
 
     seen: set[Path] = set()
     targets: list[Path] = []
@@ -155,11 +154,10 @@ def build_parser() -> argparse.ArgumentParser:
 
 
 def main() -> int:
-    from concurrent.futures import ProcessPoolExecutor
-    from concurrent.futures import as_completed
-    from pathlib import Path
+    from concurrent.futures import ProcessPoolExecutor, as_completed
     import shutil
     import sys
+
     from dh import MAX_WORKERS
     from loguru import logger
 

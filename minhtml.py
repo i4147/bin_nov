@@ -6,16 +6,16 @@ Walks the given roots (default: cwd), runs min-html on each HTML file with optio
 
 from __future__ import annotations
 from dataclasses import dataclass
+from pathlib import Path
 import re
 from typing import TYPE_CHECKING
+
 
 if TYPE_CHECKING:
     import argparse
     from datetime import timedelta
     import os
-    from pathlib import Path
-    from typing import Any
-    from typing import TypeAlias
+    from typing import Any, TypeAlias
 
 
 if TYPE_CHECKING:
@@ -167,7 +167,7 @@ def _plan_renames(
     transliterate: bool,
 ) -> dict[Path, Path]:
     from collections import defaultdict
-    from pathlib import Path
+
     from loguru import logger
 
     if not slugify:
@@ -194,12 +194,12 @@ def _plan_renames(
 def _worker(job: Job) -> Result:
     import contextlib
     import os
-    from pathlib import Path
     import shutil
     import stat
     import subprocess
     import tempfile
     import time
+
     from dh import atomic_write
 
     path = Path(job.path)
@@ -344,7 +344,6 @@ def _matches_any(rel: str, patterns: Sequence[str]) -> bool:
 def _expand_arg(raw: str | os.PathLike[str]) -> list[Path]:
     import glob as _glob
     import os
-    from pathlib import Path
 
     expanded = os.path.expanduser(os.fspath(raw))
     matches = _glob.glob(expanded, recursive=True)
@@ -355,7 +354,7 @@ def _expand_arg(raw: str | os.PathLike[str]) -> list[Path]:
 
 def _collect(args: argparse.Namespace, cutoff: float | None) -> tuple[list[Path], int]:
     import os
-    from pathlib import Path
+
     from dh import SKIP_DIRS
     from loguru import logger
 
@@ -442,7 +441,6 @@ def _apply_renames(
     rename_plans: dict[Path, Path],
     dry_run: bool,
 ) -> tuple[list[Path], list[Rename]]:
-    from pathlib import Path
     from loguru import logger
 
     final: list[Path] = []
@@ -482,7 +480,6 @@ def _format_result(
     cw: int,
     use_color: bool,
 ) -> str:
-    from pathlib import Path
 
     name = Path(r.path).name
     if len(name) > fn_w:
@@ -512,7 +509,6 @@ def _format_result(
 
 
 def _print_top(results: list[Result], n: int, use_color: bool) -> None:
-    from pathlib import Path
 
     changed = [r for r in results if r.error is None and r.skip_reason is None and r.new < r.original]
     if not changed:
@@ -555,7 +551,6 @@ def _emit_json(results: list[Result], renames: list[Rename], summary: dict[str, 
 
 def _build_parser() -> argparse.ArgumentParser:
     import argparse
-    from pathlib import Path
 
     p = argparse.ArgumentParser(
         prog="minhtml-all",
@@ -706,17 +701,16 @@ def _build_parser() -> argparse.ArgumentParser:
 
 
 def main(argv: Sequence[str] | None = None) -> int:
-    from dh import fsz
     from collections import defaultdict
     from concurrent.futures import ProcessPoolExecutor
     import contextlib
     import os
-    from pathlib import Path
     import shutil
     import signal
     import sys
     import time
-    from dh import MAX_WORKERS
+
+    from dh import MAX_WORKERS, fsz
     from loguru import logger
 
     args = _build_parser().parse_args(argv)

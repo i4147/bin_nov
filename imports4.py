@@ -19,14 +19,13 @@ Command-line script:
 from __future__ import annotations
 from typing import TYPE_CHECKING
 
+
 if TYPE_CHECKING:
-    from typing import Any
-    from typing import Iterable
+    from typing import Any, Iterable
 from pathlib import Path
 from typing import Sequence
 
-from dh import PKG_MAPPING
-from dh import STDLIB
+from dh import PKG_MAPPING, STDLIB
 from loguru import logger
 
 
@@ -77,6 +76,7 @@ def write_cache(module: str, value: Any) -> None:
     import contextlib
     import json
     import time
+
     from dh import atomic_write
 
     CACHE_DIR.mkdir(parents=True, exist_ok=True)
@@ -279,8 +279,8 @@ def init(args: dict[str, Any]) -> int:
     import concurrent.futures
     import os
     import sys
-    from dh import SKIP_DIRS
-    from dh import atomic_write
+
+    from dh import SKIP_DIRS, atomic_write
 
     level = "WARNING" if args["quiet"] else ("DEBUG" if args["verbose"] else "INFO")
     logger.remove()

@@ -49,13 +49,11 @@ Command-line script:
 from __future__ import annotations
 from typing import TYPE_CHECKING
 
+
 if TYPE_CHECKING:
     import argparse
-    from pathlib import Path
-    from typing import Any
-    from typing import Callable
-    from typing import Iterable
-    from typing import Sequence
+    from typing import Any, Callable, Iterable, Sequence
+from pathlib import Path
 import re
 
 
@@ -120,7 +118,6 @@ def iter_files(
     extensions: set[str],
     recursive: bool = True,
 ) -> list[Path]:
-    from pathlib import Path
 
     exts = {e.lower() for e in extensions}
     found: list[Path] = []
@@ -169,9 +166,7 @@ def parallel_map(
     use_threads: bool = False,
     desc: str = "Processing",
 ) -> list[Any]:
-    from concurrent.futures import ProcessPoolExecutor
-    from concurrent.futures import ThreadPoolExecutor
-    from concurrent.futures import as_completed
+    from concurrent.futures import ProcessPoolExecutor, ThreadPoolExecutor, as_completed
     import os
 
     if not items:
@@ -246,7 +241,7 @@ def _auto_enhance_one(task: tuple[Path, bool]) -> bool:
 
 def cmd_auto_enhance(args: argparse.Namespace) -> int:
     import os
-    from pathlib import Path
+
     from dh import MAX_WORKERS
 
     inputs = [Path(p) for p in args.inputs] if args.inputs else [Path()]
@@ -297,7 +292,7 @@ def _downscale_one(task: tuple[Path, float]) -> tuple[Path, bool, str]:
 
 def cmd_downscale(args: argparse.Namespace) -> int:
     import os
-    from pathlib import Path
+
     from dh import MAX_WORKERS
 
     if not 0 < args.scale_factor <= 1.0:
@@ -372,8 +367,8 @@ def _optimize_embedded_resource(
 ) -> tuple[bytes | None, str | None]:
     import contextlib
     import os
-    from pathlib import Path
     import tempfile
+
     from dh import atomic_write
 
     ext = EMBED_MIME_EXT.get(mime)
@@ -437,6 +432,7 @@ def _optimize_embedded_resource(
 
 def _process_embed_file(path: Path, args: argparse.Namespace) -> dict[str, Any]:
     import base64
+
     from dh import atomic_write
 
     stats: dict[str, Any] = {
@@ -504,7 +500,6 @@ def _process_embed_file_task(task: tuple[Path, argparse.Namespace]) -> dict[str,
 
 
 def collect_embed_files(paths: Sequence[Path]) -> list[Path]:
-    from pathlib import Path
 
     found: list[Path] = []
     for p in paths:
@@ -546,11 +541,9 @@ def _print_embed_result(stats: dict[str, Any]) -> None:
 
 
 def cmd_embed_optimize(args: argparse.Namespace) -> int:
-    from dh import fsz
-    from concurrent.futures import ThreadPoolExecutor
-    from concurrent.futures import as_completed
-    from pathlib import Path
-    from dh import MAX_WORKERS
+    from concurrent.futures import ThreadPoolExecutor, as_completed
+
+    from dh import MAX_WORKERS, fsz
 
     inputs = [Path(p) for p in args.inputs] if args.inputs else [Path.cwd()]
     files = collect_embed_files(inputs)
@@ -630,10 +623,9 @@ def _optimize_png_one(
 
 
 def cmd_optimize_png(args: argparse.Namespace) -> int:
-    from dh import fsz
     import os
-    from pathlib import Path
-    from dh import MAX_WORKERS
+
+    from dh import MAX_WORKERS, fsz
 
     inputs = [Path(p) for p in args.inputs] if args.inputs else [Path.cwd()]
     files = iter_files(inputs, DEFAULT_PNG_EXTS, recursive=args.recursive)
@@ -687,7 +679,7 @@ def _pil_enhance_one(
 
 def cmd_pil_enhance(args: argparse.Namespace) -> int:
     import os
-    from pathlib import Path
+
     from dh import MAX_WORKERS
 
     inputs = [Path(p) for p in args.inputs] if args.inputs else [Path.cwd()]
@@ -722,7 +714,7 @@ def _resize_one(task: tuple[Path, float, int]) -> bool:
 
 def cmd_resize(args: argparse.Namespace) -> int:
     import os
-    from pathlib import Path
+
     from dh import MAX_WORKERS
 
     inputs = [Path(p) for p in args.inputs] if args.inputs else [Path.cwd()]
@@ -740,9 +732,9 @@ def cmd_resize(args: argparse.Namespace) -> int:
 
 
 def _strip_exif_one(task: tuple[Path, bool, bool]) -> dict[str, Any]:
-    from dh import fsz
     import io
-    from dh import atomic_write
+
+    from dh import atomic_write, fsz
 
     path, backup, verbose = task
     Image, _ = _import_pil()
@@ -795,10 +787,7 @@ def _strip_exif_one(task: tuple[Path, bool, bool]) -> dict[str, Any]:
 
 
 def cmd_strip_exif(args: argparse.Namespace) -> int:
-    from dh import fsz
-    from dh import gsz
-    from pathlib import Path
-    from dh import MAX_WORKERS
+    from dh import MAX_WORKERS, fsz, gsz
 
     paths = [Path(p) for p in args.paths] if args.paths else [Path()]
     extensions = parse_extensions(args.extensions)
@@ -900,7 +889,6 @@ def _upscale_one(path: Path) -> bool:
 
 
 def cmd_upscale(args: argparse.Namespace) -> int:
-    from pathlib import Path
 
     inputs = [Path(p) for p in args.inputs] if args.inputs else [Path.cwd()]
     exts = parse_extensions(args.extensions)
@@ -916,7 +904,6 @@ def cmd_upscale(args: argparse.Namespace) -> int:
 
 def build_parser() -> argparse.ArgumentParser:
     import argparse
-    from pathlib import Path
 
     parser = argparse.ArgumentParser(
         prog="imgtool.py",

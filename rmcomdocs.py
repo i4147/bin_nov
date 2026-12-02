@@ -7,12 +7,12 @@ Strip comments and docstrings from Python source trees.
 from __future__ import annotations
 from typing import TYPE_CHECKING
 
+
 if TYPE_CHECKING:
     import argparse
-    from pathlib import Path
-    from typing import Iterable
-    from typing import Sequence
+    from typing import Iterable, Sequence
 from dataclasses import dataclass
+from pathlib import Path
 import sys
 
 
@@ -238,6 +238,7 @@ def _apply_edits(source: bytes, edits: Iterable[Edit], cfg: StripConfig) -> byte
 def _process_file(path: Path, cfg: StripConfig, write: bool = True) -> FileResult:
     import ast
     import time
+
     from dh import atomic_write
 
     t0 = time.perf_counter()
@@ -313,7 +314,6 @@ def _process_file(path: Path, cfg: StripConfig, write: bool = True) -> FileResul
 
 
 def _discover_python_files(paths: Sequence[str]) -> list[Path]:
-    from pathlib import Path
 
     if not paths:
         paths = ["."]
@@ -375,6 +375,7 @@ def _build_keep_prefixes(args: argparse.Namespace) -> tuple[str, ...]:
 
 def cmd_strip(args: argparse.Namespace) -> int:
     import time
+
     from dh import MAX_WORKERS
 
     cfg = StripConfig(
@@ -412,6 +413,7 @@ def cmd_strip(args: argparse.Namespace) -> int:
 
 def cmd_compare(args: argparse.Namespace) -> int:
     import time
+
     from dh import MAX_WORKERS
 
     files = _discover_python_files(args.paths)

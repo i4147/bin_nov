@@ -5,11 +5,12 @@ Display images in the terminal as ANSI blocks or ASCII art. Analysis / deduplica
 """
 
 from __future__ import annotations
+from pathlib import Path
 from typing import TYPE_CHECKING
+
 
 if TYPE_CHECKING:
     import argparse
-    from pathlib import Path
     from typing import Any
 
 
@@ -150,7 +151,6 @@ def terminal_limits(args: argparse.Namespace) -> tuple[int, int | None]:
 
 def find_images(inputs: Sequence[Path], recursive: bool) -> list[Path]:
     """Collect image paths from file/dir arguments."""
-    from pathlib import Path
 
     roots: list[Path] = list(inputs) or [Path.cwd()]
     found: list[Path] = []
@@ -165,7 +165,6 @@ def find_images(inputs: Sequence[Path], recursive: bool) -> list[Path]:
 
 def cmd_show(args: argparse.Namespace) -> int:
     """Render each image to the terminal."""
-    from pathlib import Path
     import sys
 
     images: list[Path] = find_images(args.inputs, args.recursive)
@@ -193,7 +192,6 @@ def cmd_show(args: argparse.Namespace) -> int:
 def build_parser() -> argparse.ArgumentParser:
     """Create the command-line parser."""
     import argparse
-    from pathlib import Path
 
     parser = argparse.ArgumentParser(description="Render images in the terminal.")
     sub = parser.add_subparsers(dest="command", required=True)

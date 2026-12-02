@@ -45,11 +45,11 @@ Command-line script:
 from __future__ import annotations
 from typing import TYPE_CHECKING
 
+
 if TYPE_CHECKING:
     import argparse
-    from pathlib import Path
-    from typing import Any
-    from typing import Optional
+    from typing import Any, Optional
+from pathlib import Path
 import re
 
 
@@ -86,7 +86,6 @@ def safe_filename(name: str) -> str:
 
 
 def filename_from_url(url: str) -> str:
-    from pathlib import Path
     import urllib.error
     import urllib.parse
     import urllib.request
@@ -194,6 +193,7 @@ def _download_urllib(
     import urllib.error
     import urllib.parse
     import urllib.request
+
     from tqdm import tqdm
 
     dest.parent.mkdir(parents=True, exist_ok=True)
@@ -295,7 +295,6 @@ def _download_pycurl(
 
 
 def cmd_wget(args: argparse.Namespace) -> int:
-    from pathlib import Path
     import sys
     import urllib.error
     import urllib.parse
@@ -323,8 +322,8 @@ def cmd_wget(args: argparse.Namespace) -> int:
 
 
 def cmd_check(args: argparse.Namespace) -> int:
-    from pathlib import Path
     import time
+
     from dh import fsz
     import pycurl
 
@@ -357,6 +356,7 @@ def cmd_check(args: argparse.Namespace) -> int:
     def _write(data: bytes) -> None:
         import sys
         import time
+
         from dh import fsz
 
         nonlocal downloaded
@@ -400,6 +400,7 @@ def _process_size_url(url: str, download_small: bool, dest_dir: Path, max_size: 
     import urllib.error
     import urllib.parse
     import urllib.request
+
     from dh import fsz
 
     size = remote_size_urllib(url, timeout=timeout)
@@ -429,7 +430,6 @@ def _process_size_url(url: str, download_small: bool, dest_dir: Path, max_size: 
 
 
 def cmd_size(args: argparse.Namespace) -> int:
-    from pathlib import Path
     from dh import atomic_write
 
     inp = Path(args.input)
@@ -496,7 +496,6 @@ def _passes_ext_filter(url: str) -> bool:
 
 def _batch_worker(url: str, dest_dir: str, engine: str, resume: bool, timeout: float, ua: str) -> tuple[str, bool, str]:
     import contextlib
-    from pathlib import Path
 
     dest = Path(dest_dir)
     dest.mkdir(parents=True, exist_ok=True)
@@ -533,10 +532,9 @@ def _sig_ignore(_signum: int, _frame: Any) -> None:
 
 def cmd_batch(args: argparse.Namespace) -> int:
     import multiprocessing as mp
-    from pathlib import Path
     import signal
-    from dh import MAX_WORKERS
-    from dh import atomic_write
+
+    from dh import MAX_WORKERS, atomic_write
     from loguru import logger
 
     urls_path = Path(args.urls)
@@ -635,7 +633,7 @@ def _threaded_worker(
 def cmd_threaded(args: argparse.Namespace) -> int:
     import contextlib
     import multiprocessing as mp
-    from pathlib import Path
+
     from dh import fsz
     from loguru import logger
     import requests
@@ -732,7 +730,6 @@ def _download_chunk(url: str, dest: Path, start: int, end: int, timeout: float, 
 
 
 def _chunk_worker(url: str, dest_str: str, idx: int, start: int, end: int, timeout: float, ua: str) -> tuple[int, bool]:
-    from pathlib import Path
 
     try:
         _download_chunk(url, Path(dest_str), start, end, timeout, ua)
@@ -745,9 +742,8 @@ def cmd_chunked(args: argparse.Namespace) -> int:
     import hashlib
     import json
     import multiprocessing as mp
-    from pathlib import Path
-    from dh import MAX_WORKERS
-    from dh import atomic_write
+
+    from dh import MAX_WORKERS, atomic_write
     from loguru import logger
     import requests
 

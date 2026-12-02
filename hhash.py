@@ -19,10 +19,9 @@ Command-line script:
 from __future__ import annotations
 from typing import TYPE_CHECKING
 
+
 if TYPE_CHECKING:
-    from typing import Any
-    from typing import Optional
-    from typing import Sequence
+    from typing import Any, Optional, Sequence
     import uuid as uuidlib
 
 

@@ -11,14 +11,11 @@ Examples:
 """
 
 from __future__ import annotations
+from pathlib import Path
 from typing import TYPE_CHECKING
-
-if TYPE_CHECKING:
-    from pathlib import Path
 
 
 def is_git_repo_simple(folder_path: str | Path) -> bool:
-    from pathlib import Path
 
     try:
         target_dir = Path(folder_path).expanduser().resolve()
@@ -29,7 +26,6 @@ def is_git_repo_simple(folder_path: str | Path) -> bool:
 
 
 def clean_non_git_dir() -> None:
-    from pathlib import Path
     import shutil
 
     current_dir = Path.cwd().resolve()

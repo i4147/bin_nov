@@ -20,13 +20,13 @@ Command-line script:
 """
 
 from __future__ import annotations
+from pathlib import Path
 from typing import TYPE_CHECKING
+
 
 if TYPE_CHECKING:
     import argparse
-    from pathlib import Path
-    from typing import Any
-    from typing import Sequence
+    from typing import Any, Sequence
 
 
 LANGUAGE_EXT: dict[str, list[str]] = {
@@ -180,6 +180,7 @@ def print_report(stats: dict[str, Any]) -> None:
 
 def build_parser() -> argparse.ArgumentParser:
     import argparse
+
     from dh import SKIP_DIRS
 
     parser = argparse.ArgumentParser(
@@ -209,7 +210,6 @@ def build_parser() -> argparse.ArgumentParser:
 
 
 def main(argv: Sequence[str] | None = None) -> int:
-    from pathlib import Path
 
     parser = build_parser()
     args = parser.parse_args(argv)

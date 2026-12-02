@@ -19,15 +19,16 @@ Tested on Termux / CPython 3.14.
 """
 
 from __future__ import annotations
-
+from concurrent.futures import ThreadPoolExecutor
+import contextlib
+from dataclasses import dataclass
 import importlib.metadata as md
 import json
 import os
 import pathlib
 import sys
 import sysconfig
-from concurrent.futures import ThreadPoolExecutor
-from dataclasses import dataclass
+
 
 BINARY_SUFFIXES = (".so", ".pyd", ".dylib", ".dll", ".a", ".lib")
 AUX_SUFFIXES = (".dist-info", ".egg-info", ".egg-link", ".pth")
@@ -79,17 +80,13 @@ def system_site_dirs() -> list[pathlib.Path]:
         "installed_platbase": sys.base_exec_prefix,
     }
     for key in ("purelib", "platlib"):
-        try:
+        with contextlib.suppress(Exception):
             add(sysconfig.get_path(key, vars=base_vars))
-        except Exception:
-            pass
 
     if not dirs:  # last-ditch fallback
         for key in ("purelib", "platlib"):
-            try:
+            with contextlib.suppress(Exception):
                 add(sysconfig.get_path(key))
-            except Exception:
-                pass
 
     return dirs
 

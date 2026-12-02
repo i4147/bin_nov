@@ -11,11 +11,9 @@ Examples:
 """
 
 from __future__ import annotations
-from typing import TYPE_CHECKING
-
-if TYPE_CHECKING:
-    from pathlib import Path
+from pathlib import Path
 import sys
+from typing import TYPE_CHECKING
 
 
 SKIP_EXTS: frozenset[str] = frozenset({
@@ -192,7 +190,6 @@ def strip_comment(body: str) -> str:
 
 
 def process_file(path_str: str) -> tuple[str, int] | None:
-    from pathlib import Path
     from dh import atomic_write
 
     p = Path(path_str)
@@ -253,7 +250,7 @@ def process_file(path_str: str) -> tuple[str, int] | None:
 
 def collect_files(roots: list[Path]) -> tuple[list[Path], set[Path]]:
     import os
-    from pathlib import Path
+
     from dh import SKIP_DIRS
 
     files: list[Path] = []
@@ -261,7 +258,6 @@ def collect_files(roots: list[Path]) -> tuple[list[Path], set[Path]]:
     seen: set[Path] = set()
 
     def add(p: Path, is_explicit: bool) -> None:
-        from pathlib import Path
 
         key = Path(p).resolve()
         if key in seen:
@@ -309,7 +305,6 @@ def collect_files(roots: list[Path]) -> tuple[list[Path], set[Path]]:
 
 
 def main(argv: list[str]) -> int:
-    from pathlib import Path
 
     args = argv[1:]
     if args:

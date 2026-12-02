@@ -11,10 +11,8 @@ Examples:
 """
 
 from __future__ import annotations
+from pathlib import Path
 from typing import TYPE_CHECKING
-
-if TYPE_CHECKING:
-    from pathlib import Path
 
 
 REMOVE_ORIG: bool = False
@@ -24,7 +22,6 @@ OPTIMIZE_LEVEL: int = 0
 
 def process_file(path: Path) -> bool | None:
     import compileall
-    from pathlib import Path
 
     path = Path(path)
     if not path.exists() or path.is_symlink():
@@ -47,10 +44,9 @@ def process_file(path: Path) -> bool | None:
 
 def main() -> int:
     import os
-    from pathlib import Path
     import sys
-    from dh import get_pyfiles
-    from dh import mpf
+
+    from dh import get_pyfiles, mpf
 
     global REMOVE_ORIG, LEGACY_MODE, OPTIMIZE_LEVEL
     os.environ["PYTHONPYCACHEPREFIX"] = "__pycache__"

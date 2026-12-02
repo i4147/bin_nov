@@ -6,13 +6,15 @@ Remove comments from C/C++ files recursively.
 
 from __future__ import annotations
 from dataclasses import dataclass
+from pathlib import Path
+import sys
 from typing import TYPE_CHECKING
 
-if TYPE_CHECKING:
-    from pathlib import Path
-import sys
-
 from dh import MAX_WORKERS
+
+
+if TYPE_CHECKING:
+    import re
 
 
 @dataclass(slots=True)
@@ -76,7 +78,6 @@ class CommentRemover:
         return text
 
     def remove_comments(self, text: str) -> tuple[str, int]:
-        import re
 
         total_comments = 0
 
@@ -159,7 +160,6 @@ def find_source_files(root_dir: Path) -> list[Path]:
 
 
 def collect_source_files(targets: list[str]) -> list[Path]:
-    from pathlib import Path
     from loguru import logger
 
     all_files = set()
@@ -174,8 +174,8 @@ def collect_source_files(targets: list[str]) -> list[Path]:
 
 
 def process_files_parallel(paths: list[Path], num_workers: int | None = None) -> list[ProcessResult]:
-    from multiprocessing import Pool
-    from multiprocessing import cpu_count
+    from multiprocessing import Pool, cpu_count
+
     from tqdm import tqdm
 
     num_workers = num_workers or cpu_count()
@@ -238,9 +238,9 @@ def main(
     keep_backups: bool = True,
     dry_run: bool = False,
 ) -> int:
-    from dh import fsz
     from multiprocessing import cpu_count
-    from pathlib import Path
+
+    from dh import fsz
     from loguru import logger
 
     if not targets:

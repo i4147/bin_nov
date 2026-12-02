@@ -11,19 +11,17 @@ Examples:
 """
 
 from __future__ import annotations
+from pathlib import Path
 from typing import TYPE_CHECKING
-
-if TYPE_CHECKING:
-    from pathlib import Path
 
 
 def delete_from_tar_zst(archive_path: str | Path, file_to_delete: str) -> None:
     import os
-    from pathlib import Path
     import shutil
     import sys
     import tarfile
     import tempfile
+
     import zstandard as zstd
 
     if not Path(archive_path).exists():

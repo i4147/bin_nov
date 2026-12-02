@@ -13,8 +13,10 @@ Examples:
 from __future__ import annotations
 from typing import TYPE_CHECKING
 
+
 if TYPE_CHECKING:
     from typing import Optional
+
     import pymupdf
 from pathlib import Path
 
@@ -40,6 +42,7 @@ def _ocr_page(page_num: int) -> str:
 
 def extract_text(pdf_path: Path, workers: int = 4) -> str:
     import multiprocessing as mp
+
     import pymupdf
 
     with pymupdf.open(str(pdf_path)) as doc:

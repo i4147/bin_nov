@@ -14,12 +14,10 @@ from __future__ import annotations
 import re
 from typing import TYPE_CHECKING
 
+
 if TYPE_CHECKING:
     from collections.abc import Collection
-    from typing import Any
-    from typing import Iterable
-    from typing import Optional
-    from typing import TextIO
+    from typing import Any, Iterable, Optional, TextIO
 
 import click
 
@@ -154,8 +152,7 @@ def tag_with_attributes(node: Any, content: str, all_attrs: bool = False) -> str
 
 
 def process_node(node: Any, minify: Any, keep_tags: Collection[str] | str, all_attrs: bool = False):
-    from bs4 import Comment
-    from bs4 import NavigableString
+    from bs4 import Comment, NavigableString
 
     if isinstance(node, Comment):
         return ""

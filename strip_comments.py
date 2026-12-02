@@ -6,12 +6,13 @@ Strip comments from source files recursively (Python, shell, JS, TOML, Rust, Lua
 
 from __future__ import annotations
 from dataclasses import dataclass
+from pathlib import Path
 import re
 from typing import TYPE_CHECKING
 
+
 if TYPE_CHECKING:
     import argparse
-    from pathlib import Path
     from typing import Final
 
 
@@ -485,7 +486,6 @@ def print_header(active_exts: set[str]) -> None:
 
 
 def print_file_result(r: FileResult) -> None:
-    from pathlib import Path
     from dh import fsz
     from loguru import logger
 
@@ -565,7 +565,6 @@ def build_parser() -> argparse.ArgumentParser:
 
 
 def collect_files(dirs: list[str], active_exts: set[str]) -> list[Path]:
-    from pathlib import Path
     from loguru import logger
 
     files: list[Path] = []
@@ -585,9 +584,9 @@ def collect_files(dirs: list[str], active_exts: set[str]) -> list[Path]:
 
 def main() -> int:
     from multiprocessing import Pool
-    from pathlib import Path
-    from loguru import logger
     import time
+
+    from loguru import logger
 
     parser = build_parser()
     args = parser.parse_args()

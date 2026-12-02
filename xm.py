@@ -101,6 +101,7 @@ def unique_path(path: Path) -> Path:
 
 def remove_module_docstring(path: Path) -> bool:
     import ast
+
     from dh import atomic_write
 
     try:
@@ -162,6 +163,7 @@ def process(
 ) -> None:
     import concurrent.futures as cf
     import json
+
     from dh import atomic_write
 
     out_dir.mkdir(parents=True, exist_ok=True)

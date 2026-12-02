@@ -27,6 +27,7 @@ def get_sizes() -> list[tuple[Path, int]]:
 
 def main() -> None:
     import operator
+
     from dh import fsz
 
     sizez = get_sizes()

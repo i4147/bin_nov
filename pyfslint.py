@@ -20,13 +20,14 @@ Command-line script:
 """
 
 from __future__ import annotations
+from pathlib import Path
 import re
 from typing import TYPE_CHECKING
+
 
 if TYPE_CHECKING:
     import argparse
     from collections.abc import Callable
-    from pathlib import Path
 
 
 if TYPE_CHECKING:
@@ -79,7 +80,6 @@ def walk(
     yield_files: bool = True,
 ) -> Generator[Path, None, None]:
     import os
-    from pathlib import Path
 
     for root in roots:
         root = root.resolve() if follow_symlinks else root
@@ -115,7 +115,6 @@ def _file_hash(path: Path) -> str | None:
 def findup(roots: list[Path]) -> int:
     from collections import defaultdict
     import contextlib
-    from pathlib import Path
 
     header("findup — Duplicate Files")
     size_map: dict[int, list[Path]] = defaultdict(list)
@@ -178,7 +177,6 @@ def findnl(roots: list[Path]) -> int:
 
 def findu8(roots: list[Path]) -> int:
     import os
-    from pathlib import Path
 
     header("findu8 — Non-UTF-8 Filenames")
     total = 0
@@ -213,7 +211,6 @@ def _symlink_is_cyclic(path: Path, visited: set[Path] | None = None) -> bool:
 
 def findbl(roots: list[Path]) -> int:
     import os
-    from pathlib import Path
 
     header("findbl — Bad Symlinks")
     total = 0
@@ -235,7 +232,6 @@ def findbl(roots: list[Path]) -> int:
 
 
 def findem(roots: list[Path]) -> int:
-    from pathlib import Path
 
     header("findem — Empty Directories")
     total = 0
@@ -350,7 +346,6 @@ def findns(roots: list[Path]) -> int:
 def findsn(_roots: list[Path] | None = None) -> int:
     from collections import defaultdict
     import os
-    from pathlib import Path
 
     header("findsn — Shadowed PATH Executables")
     path_env = os.environ.get("PATH", "")
@@ -475,7 +470,6 @@ ALL_CHECKS: dict[str, tuple[str, Callable[..., int]]] = {
 
 def build_parser() -> argparse.ArgumentParser:
     import argparse
-    from pathlib import Path
 
     p = argparse.ArgumentParser(
         prog="fslint",
@@ -523,7 +517,6 @@ def print_summary(results: dict[str, int]) -> None:
 
 
 def main(argv: list[str] | None = None) -> int:
-    from pathlib import Path
     import sys
 
     parser = build_parser()

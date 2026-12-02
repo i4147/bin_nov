@@ -11,10 +11,8 @@ Examples:
 """
 
 from __future__ import annotations
+from pathlib import Path
 from typing import TYPE_CHECKING
-
-if TYPE_CHECKING:
-    from pathlib import Path
 
 
 CPP_EXTS: set[str] = {".cpp", ".cc", ".cxx"}
@@ -69,7 +67,6 @@ def check_file(path: Path):
 
 
 def gather_files(paths: list[str]):
-    from pathlib import Path
     import sys
 
     files = []
@@ -95,6 +92,7 @@ def gather_files(paths: list[str]):
 def main() -> int:
     import multiprocessing as mp
     import sys
+
     from dh import MAX_WORKERS
 
     args = sys.argv[1:]

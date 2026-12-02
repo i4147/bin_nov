@@ -22,11 +22,14 @@ Command-line script:
 from __future__ import annotations
 from typing import TYPE_CHECKING
 
+
 if TYPE_CHECKING:
     import argparse
-    from pathlib import Path
     from typing import Any
+
     import numpy as np
+
+from pathlib import Path
 
 from PIL import Image
 
@@ -43,6 +46,7 @@ RESAMPLING: dict[str, Any] = {
 
 def parse_color(value: str) -> tuple[int, int, int, int]:
     import argparse
+
     from PIL import ImageColor
 
     try:
@@ -508,8 +512,7 @@ def draw_text(
     font_size: int,
     gravity: str,
 ) -> Image.Image:
-    from PIL import ImageDraw
-    from PIL import ImageFont
+    from PIL import ImageDraw, ImageFont
 
     result = image.copy()
     draw = ImageDraw.Draw(result)
@@ -681,8 +684,7 @@ def build_parser() -> argparse.ArgumentParser:
 
 def apply_operations(image: Image.Image, args: argparse.Namespace) -> Image.Image:
     import numpy as np
-    from PIL import ImageEnhance
-    from PIL import ImageOps
+    from PIL import ImageEnhance, ImageOps
 
     if args.resize:
         image = resize_image(image, parse_geometry(args.resize), "resize", args.filter)
@@ -807,6 +809,7 @@ def apply_draw(
     stroke_width: int,
 ) -> Image.Image:
     import re
+
     from PIL import ImageDraw
 
     result = image.copy()
@@ -848,7 +851,6 @@ def apply_draw(
 
 
 def main() -> int:
-    from pathlib import Path
 
     parser = build_parser()
     args = parser.parse_args()

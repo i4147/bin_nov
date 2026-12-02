@@ -14,6 +14,7 @@ import typer
 if TYPE_CHECKING:
     from pathlib import Path
 
+
 LEGACY_COLORS: frozenset[str] = frozenset({
     "black",
     "red",

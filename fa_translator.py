@@ -42,14 +42,11 @@ Command-line script:
 from __future__ import annotations
 from typing import TYPE_CHECKING
 
+
 if TYPE_CHECKING:
     import argparse
-    from pathlib import Path
-    from typing import Any
-    from typing import Iterable
-    from typing import Optional
-    from typing import Self
-    from typing import Sequence
+    from typing import Any, Iterable, Optional, Self, Sequence
+from pathlib import Path
 import re
 
 from loguru import logger
@@ -268,11 +265,9 @@ def split_into_chunks(lines: list[str], max_chars: int) -> list[tuple[int, int, 
 
 
 def cmd_file(args: argparse.Namespace) -> int:
-    from concurrent.futures import ProcessPoolExecutor
-    from concurrent.futures import ThreadPoolExecutor
-    from pathlib import Path
-    from dh import MAX_WORKERS
-    from dh import atomic_write
+    from concurrent.futures import ProcessPoolExecutor, ThreadPoolExecutor
+
+    from dh import MAX_WORKERS, atomic_write
 
     input_path = Path(args.input)
     if not input_path.is_file():
@@ -385,10 +380,8 @@ def cmd_file(args: argparse.Namespace) -> int:
 
 
 def cmd_words(args: argparse.Namespace) -> int:
-    from concurrent.futures import ProcessPoolExecutor
-    from concurrent.futures import ThreadPoolExecutor
-    from concurrent.futures import as_completed
-    from pathlib import Path
+    from concurrent.futures import ProcessPoolExecutor, ThreadPoolExecutor, as_completed
+
     from dh import MAX_WORKERS
 
     input_path = Path(args.input)
@@ -559,7 +552,6 @@ def _interactive_loop(fwd: dict[str, str], rev: dict[str, str]) -> int:
 
 
 def cmd_lookup(args: argparse.Namespace) -> int:
-    from pathlib import Path
     import shutil
     import sys
 

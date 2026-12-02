@@ -23,11 +23,14 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
+
 if TYPE_CHECKING:
     import argparse
-    from pathlib import Path
     from typing import Any
+
     from libcst import RemovalSentinel
+
+from pathlib import Path
 
 import libcst as cst
 
@@ -49,7 +52,6 @@ class FileResult:
 
 
 def iter_python_files(paths: Iterable[Path]) -> Iterator[Path]:
-    from pathlib import Path
     from dh import SKIP_DIRS
     from loguru import logger
 
@@ -180,7 +182,7 @@ def _remove_blank_lines(data: str) -> str:
 
 def process_file(path_str: str, remove_module_docstring: bool) -> FileResult:
     import ast
-    from pathlib import Path
+
     from dh import atomic_write
     from libcst.metadata import MetadataWrapper
 
@@ -224,7 +226,6 @@ def process_file(path_str: str, remove_module_docstring: bool) -> FileResult:
 
 def parse_args() -> argparse.Namespace:
     import argparse
-    from pathlib import Path
 
     parser: argparse.ArgumentParser = argparse.ArgumentParser(
         description=(
@@ -250,7 +251,7 @@ def parse_args() -> argparse.Namespace:
 def main() -> int:
     import argparse
     from multiprocessing import Pool
-    from pathlib import Path
+
     from loguru import logger
 
     args: argparse.Namespace = parse_args()

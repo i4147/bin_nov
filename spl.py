@@ -7,12 +7,12 @@ Unified text splitting and merging toolkit.
 from __future__ import annotations
 from typing import TYPE_CHECKING
 
+
 if TYPE_CHECKING:
     import argparse
-    from pathlib import Path
-    from typing import Optional
-    from typing import Sequence
+    from typing import Optional, Sequence
 from dataclasses import dataclass
+from pathlib import Path
 import re
 
 
@@ -35,7 +35,6 @@ def collect_files(
     recursive: bool = True,
     extensions: Optional[set[str]] = None,
 ) -> list[Path]:
-    from pathlib import Path
 
     if not inputs:
         inputs = [Path.cwd()]
@@ -235,8 +234,7 @@ def read_text(path: Path) -> str | None:
 
 
 def process_split_chars_file(path: Path, config: SplitCharsConfig) -> tuple[Path, int]:
-    from dh import atomic_write
-    from dh import is_binary
+    from dh import atomic_write, is_binary
 
     if is_binary(path):
         print(f"Skipping binary file: {path}")
@@ -286,7 +284,7 @@ def process_split_chars_file(path: Path, config: SplitCharsConfig) -> tuple[Path
 
 def cmd_split_chars(args: argparse.Namespace) -> int:
     import concurrent.futures
-    from pathlib import Path
+
     from dh import MAX_WORKERS
     from loguru import logger
 
@@ -334,10 +332,9 @@ def cmd_split_chars(args: argparse.Namespace) -> int:
 
 
 def cmd_split_lines(args: argparse.Namespace) -> int:
-    from pathlib import Path
     import sys
-    from dh import atomic_write
-    from dh import is_binary
+
+    from dh import atomic_write, is_binary
 
     path = Path(args.path)
     n = args.n
@@ -375,8 +372,8 @@ def cmd_split_lines(args: argparse.Namespace) -> int:
 
 
 def cmd_split_delimiter(args: argparse.Namespace) -> int:
-    from pathlib import Path
     import sys
+
     from dh import atomic_write
 
     path = Path(args.path)
@@ -415,7 +412,6 @@ def cmd_split_delimiter(args: argparse.Namespace) -> int:
 
 
 def cmd_split_by_letter(args: argparse.Namespace) -> int:
-    from pathlib import Path
     import string
     import sys
 
@@ -442,7 +438,6 @@ def cmd_split_by_letter(args: argparse.Namespace) -> int:
 
 
 def collect_part_files(paths: Sequence[Path]) -> list[Path]:
-    from pathlib import Path
 
     if not paths:
         paths = [Path.cwd()]
@@ -456,7 +451,6 @@ def collect_part_files(paths: Sequence[Path]) -> list[Path]:
 
 
 def cmd_merge_parts(args: argparse.Namespace) -> int:
-    from pathlib import Path
 
     paths = [Path(p) for p in args.paths] if args.paths else []
     part_files = collect_part_files(paths)
@@ -493,7 +487,6 @@ def should_skip(path: Path) -> bool:
 
 
 def cmd_merge_text(args: argparse.Namespace) -> int:
-    from pathlib import Path
     from dh import is_binary
 
     cwd = Path.cwd()

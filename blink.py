@@ -11,14 +11,11 @@ Examples:
 """
 
 from __future__ import annotations
+from pathlib import Path
 from typing import TYPE_CHECKING
-
-if TYPE_CHECKING:
-    from pathlib import Path
 
 
 def blink(directory: Path) -> None:
-    from pathlib import Path
     import sys
 
     for root, _, files in directory.walk():
@@ -35,7 +32,6 @@ def blink(directory: Path) -> None:
 
 
 def main() -> None:
-    from pathlib import Path
 
     blink(Path.cwd())
 

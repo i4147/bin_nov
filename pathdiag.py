@@ -17,10 +17,8 @@ Command-line script:
 """
 
 from __future__ import annotations
+from pathlib import Path
 from typing import TYPE_CHECKING
-
-if TYPE_CHECKING:
-    from pathlib import Path
 
 
 def get_path_entries() -> list[str]:
@@ -50,7 +48,6 @@ def scan_executables(
 ) -> tuple[dict[str, list[tuple[Path, str]]], dict[str, list[str]]]:
     from collections import defaultdict
     import os
-    from pathlib import Path
 
     executables: dict[str, list[tuple[Path, str]]] = defaultdict(list)
     duplicates: dict[str, list[str]] = defaultdict(list)
@@ -124,6 +121,7 @@ def deduplicate_paths(entries: list[str]) -> list[str]:
 
 def update_rc_file(rc_path: Path, new_path_str: str) -> bool:
     import shutil
+
     from dh import atomic_write
 
     if not rc_path.exists():
@@ -152,7 +150,6 @@ def update_rc_file(rc_path: Path, new_path_str: str) -> bool:
 
 def main() -> int:
     import argparse
-    from pathlib import Path
 
     parser = argparse.ArgumentParser()
     parser.add_argument(

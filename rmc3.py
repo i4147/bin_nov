@@ -8,17 +8,16 @@ from __future__ import annotations
 from collections.abc import Callable
 from dataclasses import dataclass
 from functools import cache
+from pathlib import Path
 import re
 import sys
 from typing import TYPE_CHECKING
 
+
 if TYPE_CHECKING:
     import argparse
     import ast
-    from collections.abc import Iterable
-    from collections.abc import Iterator
-    from collections.abc import Sequence
-    from pathlib import Path
+    from collections.abc import Iterable, Iterator, Sequence
     from typing import TypeAlias
 
 
@@ -531,6 +530,7 @@ def resolve_backends(requested: str | None) -> tuple[str, ...]:
 
 def strip_source(text: str, opts: Options) -> Stripped:
     from dataclasses import replace
+
     from loguru import logger
 
     source_valid = parses(text)
@@ -595,11 +595,10 @@ def process_file(path: Path, opts: Options) -> FileResult:
 
 
 def process_wheel(path: Path, opts: Options) -> FileResult:
-    from contextlib import ExitStack
-    from contextlib import suppress
-    from pathlib import Path
+    from contextlib import ExitStack, suppress
     import tempfile
     import zipfile
+
     from loguru import logger
 
     result = FileResult(path)
@@ -691,6 +690,7 @@ def is_candidate(path: Path) -> bool:
 
 def walk_directory(root: Path) -> Iterator[Path]:
     from pathlib import PurePath
+
     from dh import SKIP_DIRS
 
     for current, directories, files in root.walk():
@@ -708,7 +708,6 @@ def walk_directory(root: Path) -> Iterator[Path]:
 
 
 def discover(roots: Iterable[Path]) -> Iterator[Path]:
-    from pathlib import Path
     from loguru import logger
 
     seen: set[Path] = set()
@@ -729,7 +728,6 @@ def discover(roots: Iterable[Path]) -> Iterator[Path]:
 
 
 def display_path(path: Path) -> str:
-    from pathlib import Path
 
     try:
         return str(path.resolve().relative_to(Path.cwd().resolve()))
@@ -799,6 +797,7 @@ def summarize(results: Sequence[FileResult]) -> None:
 
 def copy_to_clipboard(code: str) -> None:
     import subprocess
+
     from loguru import logger
 
     try:
@@ -812,6 +811,7 @@ def copy_to_clipboard(code: str) -> None:
 def run_sources(paths: Sequence[Path], opts: Options) -> Iterator[FileResult]:
     from functools import partial
     from multiprocessing import Pool
+
     from dh import MAX_WORKERS
 
     if not paths:
@@ -826,7 +826,6 @@ def run_sources(paths: Sequence[Path], opts: Options) -> Iterator[FileResult]:
 
 def build_parser() -> argparse.ArgumentParser:
     import argparse
-    from pathlib import Path
 
     parser = argparse.ArgumentParser(description="Strip comments and docstrings from Python files.")
     parser.add_argument("paths", nargs="*", type=Path, help="Files or directories (default: cwd)")
@@ -888,7 +887,6 @@ def make_options(args: argparse.Namespace) -> Options:
 
 
 def main(argv: Sequence[str] | None = None) -> int:
-    from pathlib import Path
     from loguru import logger
 
     configure_logging()

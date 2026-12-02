@@ -25,11 +25,11 @@ Command-line script:
 from __future__ import annotations
 from typing import TYPE_CHECKING
 
+
 if TYPE_CHECKING:
     import argparse
-    from pathlib import Path
-    from typing import Final
-    from typing import Sequence
+    from typing import Final, Sequence
+from pathlib import Path
 import re
 
 
@@ -91,6 +91,7 @@ def translate_with_retry(
     context: str = "text",
 ) -> str | None:
     import time
+
     from deep_translator import GoogleTranslator
     from loguru import logger
 
@@ -154,6 +155,7 @@ def translate_chunks(
     retry_delay: float,
 ) -> dict[str, str]:
     from multiprocessing.pool import Pool
+
     from loguru import logger
 
     translations: dict[str, str] = {}
@@ -203,6 +205,7 @@ def translate_words(
     retry_delay: float,
 ) -> dict[str, str]:
     from multiprocessing.pool import Pool
+
     from loguru import logger
 
     translations: dict[str, str] = {}
@@ -227,7 +230,6 @@ def translate_words(
 
 
 def cmd_lines(args: argparse.Namespace) -> int:
-    from pathlib import Path
     from dh import MAX_WORKERS
     from loguru import logger
 
@@ -291,7 +293,6 @@ def cmd_lines(args: argparse.Namespace) -> int:
 
 
 def cmd_words(args: argparse.Namespace) -> int:
-    from pathlib import Path
     from dh import MAX_WORKERS
     from loguru import logger
 
@@ -336,7 +337,6 @@ def cmd_words(args: argparse.Namespace) -> int:
 
 def build_parser() -> argparse.ArgumentParser:
     import argparse
-    from pathlib import Path
 
     parser = argparse.ArgumentParser(
         description=(
@@ -449,6 +449,7 @@ def build_parser() -> argparse.ArgumentParser:
 
 def main(argv: Sequence[str] | None = None) -> int:
     import sys
+
     from loguru import logger
 
     parser = build_parser()

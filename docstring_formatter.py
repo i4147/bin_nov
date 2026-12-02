@@ -13,9 +13,10 @@ Examples:
 from __future__ import annotations
 from typing import TYPE_CHECKING
 
+
 if TYPE_CHECKING:
     import ast
-    from pathlib import Path
+from pathlib import Path
 import re
 
 
@@ -65,6 +66,7 @@ def _offset(lines: list[str], lineno: int, col: int) -> int:
 
 def process_file(path: Path) -> bool:
     import ast
+
     from dh import atomic_write
 
     try:
@@ -79,7 +81,9 @@ def process_file(path: Path) -> bool:
     if node is None:
         return False
     lines = source.splitlines(keepends=True)
-    assert node.lineno is not None and node.end_lineno is not None and node.end_col_offset is not None
+    assert node.lineno is not None
+    assert node.end_lineno is not None
+    assert node.end_col_offset is not None
     start = _offset(lines, node.lineno, node.col_offset)
     end = _offset(lines, node.end_lineno, node.end_col_offset)
     raw = source[start:end]
@@ -113,7 +117,6 @@ def iter_python_files(root: Path):
 
 
 def main(root: Path | None = None) -> int:
-    from pathlib import Path
 
     root = (root or Path.cwd()).resolve()
     changed = 0

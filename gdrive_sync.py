@@ -22,10 +22,12 @@ Command-line script:
 from __future__ import annotations
 from typing import TYPE_CHECKING
 
+
 if TYPE_CHECKING:
     import argparse
-    from typing import Any
-    from typing import Optional
+    from typing import Any, Optional
+
+    from google.oauth2.credentials import Credentials
 from pathlib import Path
 
 
@@ -88,8 +90,8 @@ class DriveClient:
 
     def _authenticate(self):
         import pickle
+
         from google.auth.transport.requests import Request
-        from google.oauth2.credentials import Credentials
         from googleapiclient.discovery import build
 
         creds: Optional[Credentials] = None
@@ -136,6 +138,7 @@ class DriveClient:
 
     def _manual_oauth_flow(self):
         from urllib.parse import urlencode
+
         from google.oauth2.credentials import Credentials
         import requests
 
@@ -218,6 +221,7 @@ class DriveClient:
 
     def download_file(self, file_id: str, name: str, dest: str | Path) -> bool:
         import os
+
         from googleapiclient.errors import HttpError
         from googleapiclient.http import MediaIoBaseDownload
 

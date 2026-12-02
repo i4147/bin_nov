@@ -11,6 +11,7 @@ Examples:
 """
 
 from __future__ import annotations
+from pathlib import Path
 
 
 NEW_USER: str = "i4147"
@@ -19,7 +20,6 @@ IGNORE: set[str] = {"cpython", "neovim-source", ".git"}
 
 def migrate() -> None:
     import os
-    from pathlib import Path
     import subprocess
 
     for repo in [d for d in os.listdir(".") if Path(d).is_dir() and d not in IGNORE]:

@@ -10,10 +10,9 @@ from __future__ import annotations
 def main() -> None:
     import argparse
     import sys
+
     from babelfish import Language
-    from subliminal import download_best_subtitles
-    from subliminal import save_subtitles
-    from subliminal import scan_video
+    from subliminal import download_best_subtitles, save_subtitles, scan_video
 
     parser = argparse.ArgumentParser(
         description="A lightweight CLI tool to download English subtitles for movies or videos."

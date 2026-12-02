@@ -7,14 +7,13 @@ Unified Chinese-to-English translation utility.
 from __future__ import annotations
 from typing import TYPE_CHECKING
 
+
 if TYPE_CHECKING:
     import argparse
-    from pathlib import Path
-    from typing import Any
-    from typing import Iterable
-    from typing import Optional
-    from typing import Sequence
+    from typing import Any, Iterable, Optional, Sequence
+
     from deep_translator import GoogleTranslator
+from pathlib import Path
 import re
 
 
@@ -69,6 +68,7 @@ def translate_with_retries(
     success_delay: float = 0.0,
 ) -> Optional[str]:
     import time
+
     from loguru import logger
 
     for attempt in range(retries):
@@ -139,7 +139,6 @@ def _worker_single_line(task: Any):
 
 
 def _worker_walk_file(task: Any) -> dict[str, int]:
-    from pathlib import Path
     from dh import atomic_write
     from loguru import logger
 
@@ -209,7 +208,7 @@ def _worker_walk_file(task: Any) -> dict[str, int]:
 
 def cmd_chunked(args: argparse.Namespace) -> int:
     from multiprocessing import Pool
-    from pathlib import Path
+
     from dh import MAX_WORKERS
     from loguru import logger
 
@@ -277,7 +276,7 @@ def cmd_chunked(args: argparse.Namespace) -> int:
 
 def cmd_line(args: argparse.Namespace) -> int:
     from multiprocessing import Pool
-    from pathlib import Path
+
     from dh import MAX_WORKERS
     from loguru import logger
 
@@ -330,7 +329,6 @@ def _collect_walk_files(
     extensions: Sequence[str],
     excludes: Iterable[str],
 ) -> list[Path]:
-    from pathlib import Path
 
     exclude_set = {Path(p).resolve() for p in excludes}
     found: list[Path] = []
@@ -354,6 +352,7 @@ def _collect_walk_files(
 
 def cmd_walk(args: argparse.Namespace) -> int:
     from multiprocessing import Pool
+
     from dh import MAX_WORKERS
 
     files = _collect_walk_files(args.paths, args.extensions, args.exclude)
@@ -437,8 +436,8 @@ def _translate_python_source(text: str, translator: GoogleTranslator, chunk_size
 
 
 def cmd_whole(args: argparse.Namespace) -> int:
-    from pathlib import Path
     import sys
+
     from deep_translator import single_detection
     from dh import atomic_write
     from loguru import logger

@@ -11,11 +11,12 @@ Examples:
 """
 
 from __future__ import annotations
+from pathlib import Path
 from typing import TYPE_CHECKING
+
 
 if TYPE_CHECKING:
     import ast
-    from pathlib import Path
     from typing import Any
 
 
@@ -92,7 +93,6 @@ def compare_pair(pair: tuple[dict[str, Any], dict[str, Any]]) -> dict[str, Any]:
 def main() -> None:
     import json
     import multiprocessing as mp
-    from pathlib import Path
 
     current_dir = Path.cwd()
     py_files = sorted(current_dir.glob("*.py"))

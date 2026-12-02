@@ -6,9 +6,8 @@ Render Markdown or text (file, URL, stdin) in the terminal with rich and a pager
 
 from __future__ import annotations
 from pathlib import Path
-from typing import Annotated
-from typing import Any
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Annotated, Any
+
 
 if TYPE_CHECKING:
     from rich.console import Console
@@ -17,7 +16,6 @@ import typer
 
 
 def _read_source(source: str) -> str:
-    from pathlib import Path
     import sys
     from urllib.request import urlopen
 
@@ -163,6 +161,7 @@ def main(
     verbose: Annotated[bool, "Verbose logging to stderr"] = False,
 ) -> None:
     import sys
+
     from loguru import logger
     from pygments.styles import get_all_styles
     from rich.console import Console

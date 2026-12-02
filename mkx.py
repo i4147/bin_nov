@@ -11,11 +11,9 @@ Examples:
 """
 
 from __future__ import annotations
-from typing import TYPE_CHECKING
-
-if TYPE_CHECKING:
-    from pathlib import Path
+from pathlib import Path
 import re
+from typing import TYPE_CHECKING
 
 
 SUFFIXES: set[str] = {".py", ".sh", ".bash", ".pl", ".rb", ".pyw", ".txt"}
@@ -66,7 +64,6 @@ def should_execute(p: Path) -> bool:
 
 def process(path_str: str):
     import os
-    from pathlib import Path
 
     p = Path(path_str)
     try:
@@ -88,7 +85,7 @@ def process(path_str: str):
 def main() -> int:
     import multiprocessing as mp
     import os
-    from pathlib import Path
+
     from dh import MAX_WORKERS
 
     root = Path.cwd()

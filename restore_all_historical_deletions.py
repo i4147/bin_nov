@@ -11,6 +11,7 @@ Examples:
 """
 
 from __future__ import annotations
+from pathlib import Path
 
 
 def run_git_command(args: list[str]) -> str:
@@ -25,7 +26,6 @@ def run_git_command(args: list[str]) -> str:
 
 
 def main() -> None:
-    from pathlib import Path
 
     repo_root = Path()
     if not (repo_root / ".git").exists() and not run_git_command(["rev-parse", "--is-inside-work-tree"]) == "true":

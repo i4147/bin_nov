@@ -57,12 +57,10 @@ Command-line script:
 from __future__ import annotations
 from typing import TYPE_CHECKING
 
+
 if TYPE_CHECKING:
     import argparse
-    from typing import Any
-    from typing import Callable
-    from typing import Iterator
-    from typing import Sequence
+    from typing import Any, Callable, Iterator, Sequence
 from pathlib import Path
 import string
 
@@ -226,6 +224,7 @@ def cmd_invisible(args: argparse.Namespace) -> int:
 def cmd_pattern(args: argparse.Namespace) -> int:
     from concurrent.futures import ThreadPoolExecutor
     import sys
+
     from dh import MAX_WORKERS
 
     if args.inline is not None:

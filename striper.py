@@ -11,11 +11,11 @@ Examples:
 """
 
 from __future__ import annotations
+from pathlib import Path
 from sys import argv
 
 
 def remove_spaces_from_file(fname: str) -> None:
-    from pathlib import Path
 
     try:
         with Path(fname).open(encoding="utf-8") as file:

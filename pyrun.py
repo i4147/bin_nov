@@ -22,11 +22,12 @@ Command-line script:
 from __future__ import annotations
 from typing import TYPE_CHECKING
 
+
 if TYPE_CHECKING:
     import argparse
-    from pathlib import Path
 from dataclasses import dataclass, field
 from enum import Enum
+from pathlib import Path
 
 
 DEFAULT_TIMEOUT: float = 30.0
@@ -185,7 +186,6 @@ def report_summary(summary: Summary, elapsed: float) -> None:
 
 def _build_parser() -> argparse.ArgumentParser:
     import argparse
-    from pathlib import Path
 
     parser = argparse.ArgumentParser(
         prog="pyrunner",
@@ -221,6 +221,7 @@ def _build_parser() -> argparse.ArgumentParser:
 def main(argv: list[str] | None = None) -> int:
     from multiprocessing import Pool
     import time
+
     from dh import MAX_WORKERS
     from loguru import logger
 

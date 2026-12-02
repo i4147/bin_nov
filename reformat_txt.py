@@ -6,14 +6,13 @@ Greedy sentence-aware wrapper with an abbreviation list; defaults to 100 columns
 
 from __future__ import annotations
 from dataclasses import dataclass, field
+from pathlib import Path
 import re
-from typing import TYPE_CHECKING
-from typing import Literal
-from typing import NamedTuple
+from typing import TYPE_CHECKING, Literal, NamedTuple
+
 
 if TYPE_CHECKING:
     import argparse
-    from pathlib import Path
     from typing import Final
 
 
@@ -569,7 +568,7 @@ def paint_diff_line(line: str, color: bool) -> str:
 
 def process_file(path: Path, options: Options) -> Result:
     import codecs
-    from pathlib import Path
+
     from dh import atomic_write
 
     try:
@@ -654,7 +653,6 @@ def in_junk_dir(entry: Path, root: Path) -> bool:
 
 
 def walk_files(root: Path, exclude: Sequence[str]) -> Iterator[Path]:
-    from pathlib import Path
     import rignore
 
     for entry in rignore.walk(root):
@@ -672,7 +670,6 @@ def walk_files(root: Path, exclude: Sequence[str]) -> Iterator[Path]:
 
 
 def discover(inputs: Sequence[Path], exclude: Sequence[str]) -> tuple[list[Path], list[Path]]:
-    from pathlib import Path
 
     found: dict[Path, None] = {}
     missing: list[Path] = []
@@ -794,7 +791,6 @@ def summarize(results: Sequence[Result], options: Options, color: bool) -> list[
 
 def parse_args(argv: Sequence[str] | None) -> argparse.Namespace:
     import argparse
-    from pathlib import Path
 
     parser = argparse.ArgumentParser(
         description="Reformat .txt/.md files in place with sentence-aware wrapping.",
@@ -888,8 +884,8 @@ def parse_args(argv: Sequence[str] | None) -> argparse.Namespace:
 def main(argv: Sequence[str] | None = None) -> int:
     from concurrent.futures import ProcessPoolExecutor
     from functools import partial
-    from pathlib import Path
     import sys
+
     from dh import MAX_WORKERS
 
     args = parse_args(argv)

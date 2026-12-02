@@ -3,8 +3,10 @@ from __future__ import annotations
 import argparse
 from pathlib import Path
 import subprocess
-import libcst as cst
+
 from dh import atomic_write, get_nobinary, get_random_filename, should_skip
+import libcst as cst
+
 
 MAX_CLIPBOARD_BYTES: int = 1024 * 1024
 

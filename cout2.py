@@ -23,11 +23,12 @@ Command-line script:
 """
 
 from __future__ import annotations
+from pathlib import Path
 from typing import TYPE_CHECKING
+
 
 if TYPE_CHECKING:
     import argparse
-    from pathlib import Path
 
 
 if TYPE_CHECKING:
@@ -118,9 +119,9 @@ def process_lines(
 
 
 def cmd_comment(args: argparse.Namespace) -> int:
-    from pathlib import Path
     import shutil
     import sys
+
     from dh import atomic_write
 
     path: Path = args.file
@@ -155,7 +156,6 @@ def cmd_comment(args: argparse.Namespace) -> int:
 
 def build_parser() -> argparse.ArgumentParser:
     import argparse
-    from pathlib import Path
 
     parser = argparse.ArgumentParser(description="Comment/uncomment a line range in a file.")
     sub = parser.add_subparsers(dest="command", required=True)

@@ -11,11 +11,9 @@ Examples:
 """
 
 from __future__ import annotations
-from typing import TYPE_CHECKING
-
-if TYPE_CHECKING:
-    from pathlib import Path
+from pathlib import Path
 import re
+from typing import TYPE_CHECKING
 
 
 ANSI_ESCAPE_RE = re.compile(
@@ -66,6 +64,7 @@ def clean(text: str) -> str:
 
 def clean_file(path: Path) -> bool:
     import sys
+
     from dh import atomic_write
 
     try:
@@ -84,7 +83,6 @@ def clean_file(path: Path) -> bool:
 
 
 def main() -> int:
-    from pathlib import Path
     import sys
 
     args = sys.argv[1:]

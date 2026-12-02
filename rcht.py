@@ -5,11 +5,11 @@ Picks a random file from the ~/.cheats tree and renders it to the terminal with 
 """
 
 from __future__ import annotations
+from pathlib import Path
 from secrets import randbelow
 
 
 def select_random_cheat() -> str:
-    from pathlib import Path
     import random
     import sys
 

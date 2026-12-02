@@ -55,6 +55,7 @@ from pathlib import Path
 import site
 from typing import TYPE_CHECKING
 
+
 if TYPE_CHECKING:
     import argparse
 
@@ -197,6 +198,7 @@ def is_test_file(path: Path) -> bool:
 
 def cmd_move_tests(args: argparse.Namespace) -> int:
     import json
+
     from dh import atomic_write
 
     if args.reverse:

@@ -25,11 +25,12 @@ Command-line script:
 from __future__ import annotations
 from typing import TYPE_CHECKING
 
+
 if TYPE_CHECKING:
     import argparse
     import ast
-    from pathlib import Path
     from typing import Sequence
+from pathlib import Path
 import re
 
 
@@ -98,6 +99,7 @@ def fix_with_ast(
     dry_run: bool = False,
 ) -> tuple[str, str]:
     import ast
+
     from dh import atomic_write
 
     try:
@@ -194,7 +196,6 @@ def fix_with_template(path: Path, *, dry_run: bool = False) -> tuple[str, str]:
 
 
 def discover_files(paths: Sequence[str], excludes: frozenset[str]) -> list[Path]:
-    from pathlib import Path
 
     roots = [Path(p) for p in paths] if paths else [Path()]
     found: list[Path] = []
@@ -212,7 +213,6 @@ def discover_files(paths: Sequence[str], excludes: frozenset[str]) -> list[Path]
 
 
 def _fix_worker(payload: tuple[str, str, bool, int]) -> tuple[Path, str, str]:
-    from pathlib import Path
 
     path_str, strategy, dry_run, indent_size = payload
     path = Path(path_str)
@@ -225,7 +225,6 @@ def _fix_worker(payload: tuple[str, str, bool, int]) -> tuple[Path, str, str]:
 
 def _check_worker(payload: tuple[str, str]) -> tuple[Path, str, str]:
     import ast
-    from pathlib import Path
 
     path_str, detect = payload
     path = Path(path_str)
@@ -256,8 +255,8 @@ def _resolve_excludes(args: argparse.Namespace) -> frozenset[str]:
 
 def run_check(args: argparse.Namespace) -> int:
     from concurrent.futures import ProcessPoolExecutor
-    from pathlib import Path
     import sys
+
     from dh import MAX_WORKERS
     from loguru import logger
 
@@ -322,8 +321,8 @@ def _classify(
 
 def run_fix(args: argparse.Namespace) -> int:
     from concurrent.futures import ProcessPoolExecutor
-    from pathlib import Path
     import sys
+
     from dh import MAX_WORKERS
     from loguru import logger
 

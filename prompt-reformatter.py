@@ -11,11 +11,9 @@ Examples:
 """
 
 from __future__ import annotations
-from typing import TYPE_CHECKING
-
-if TYPE_CHECKING:
-    from pathlib import Path
+from pathlib import Path
 import re
+from typing import TYPE_CHECKING
 
 
 _BEFORE_MARKER = re.compile(r"[ \t\r\n]+(?=(?:\d+[.)]|\(\d+\)|[-*\u2022]|\*\*[^*\n]+\*\*)\s)")
@@ -71,7 +69,6 @@ def iter_files(root: Path):
 
 
 def main(root: Path | None = None) -> int:
-    from pathlib import Path
 
     root = (root or Path.cwd()).resolve()
     changed = 0

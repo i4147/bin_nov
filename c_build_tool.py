@@ -21,16 +21,16 @@ Command-line script:
 
 from __future__ import annotations
 from dataclasses import dataclass
+from pathlib import Path
 from typing import TYPE_CHECKING
+
 
 if TYPE_CHECKING:
     import argparse
-    from pathlib import Path
 
 
 if TYPE_CHECKING:
-    from collections.abc import Sequence
-    from collections.abc import Callable
+    from collections.abc import Callable, Sequence
     from typing import Any
 
 TIMEOUT_SECONDS: int = 60
@@ -50,7 +50,6 @@ class JobResult:
 
 
 def collect_sources(inputs: Sequence[Path], suffixes: frozenset[str]) -> list[Path]:
-    from pathlib import Path
     from dh import SKIP_DIRS
 
     roots: list[Path] = list(inputs) or [Path.cwd()]
@@ -67,7 +66,6 @@ def collect_sources(inputs: Sequence[Path], suffixes: frozenset[str]) -> list[Pa
 
 
 def compile_one(job: tuple[Path, str, tuple[str, ...], bool]) -> JobResult:
-    from pathlib import Path
     import subprocess
 
     source, _unused, flags, strip = job
@@ -116,8 +114,7 @@ def run_parallel(
     worker: str,
     workers: int,
 ) -> int:
-    from concurrent.futures import ProcessPoolExecutor
-    from concurrent.futures import as_completed
+    from concurrent.futures import ProcessPoolExecutor, as_completed
 
     failed: int = 0
     with ProcessPoolExecutor(max_workers=max(1, workers)) as pool:
@@ -138,8 +135,8 @@ def run_parallel(
 
 
 def cmd_build(args: argparse.Namespace) -> int:
-    from pathlib import Path
     import shlex
+
     from dh import MAX_WORKERS
 
     sources = collect_sources(args.paths, frozenset(COMPILERS))
@@ -168,7 +165,6 @@ def cmd_cythonize(args: argparse.Namespace) -> int:
 
 def build_parser() -> argparse.ArgumentParser:
     import argparse
-    from pathlib import Path
 
     parser = argparse.ArgumentParser(description="Parallel C/C++/Cython builder (clang by default).")
     sub = parser.add_subparsers(dest="command", required=True)

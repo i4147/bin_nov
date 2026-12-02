@@ -23,17 +23,14 @@ Command-line script:
 """
 
 from __future__ import annotations
-from typing import Any
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
+
 
 if TYPE_CHECKING:
     import argparse
-    from pathlib import Path
-    from typing import Iterable
-    from typing import Iterator
-    from typing import Mapping
-    from typing import Sequence
+    from typing import Iterable, Iterator, Mapping, Sequence
 from dataclasses import dataclass
+from pathlib import Path
 
 
 try:
@@ -96,7 +93,6 @@ def progress(
 
 def iter_files(options: ScanOptions) -> Iterator[Path]:
     import os
-    from pathlib import Path
     import sys
 
     root = options.root.resolve()
@@ -151,7 +147,6 @@ def hash_files(
     *,
     max_bytes: int | None,
 ) -> dict[Path, FileHash]:
-    from pathlib import Path
 
     result: dict[Path, FileHash] = {}
     for path in progress(paths, total=len(paths), description="Hashing"):
@@ -165,7 +160,6 @@ def exact_duplicate_groups(
     hashes: Mapping[Path, FileHash],
 ) -> dict[str, list[Path]]:
     from collections import defaultdict
-    from pathlib import Path
 
     groups: defaultdict[str, list[Path]] = defaultdict(list)
     for item in hashes.values():
@@ -181,7 +175,6 @@ def fuzzy_groups(
     mark_on_match: bool = True,
     minimum_group_size: int = 2,
 ) -> list[list[Path]]:
-    from pathlib import Path
     import sys
 
     exact_groups = exact_duplicate_groups(hashes)
@@ -424,7 +417,6 @@ def make_scan_options(
     *,
     profile: str,
 ) -> ScanOptions:
-    from pathlib import Path
 
     if profile == "fsim":
         include_symlinks = True
@@ -459,7 +451,6 @@ def make_scan_options(
 
 
 def run_scan(args: argparse.Namespace) -> int:
-    from pathlib import Path
 
     if not 0 <= args.threshold <= 100:
         msg = "Threshold must be an integer from 0 through 100."
@@ -504,7 +495,6 @@ def run_scan(args: argparse.Namespace) -> int:
 
 
 def run_report(args: argparse.Namespace) -> int:
-    from pathlib import Path
 
     if not 0 <= args.threshold <= 100:
         msg = "Threshold must be an integer from 0 through 100."
@@ -540,7 +530,6 @@ def run_report(args: argparse.Namespace) -> int:
 
 
 def run_move(args: argparse.Namespace) -> int:
-    from pathlib import Path
 
     if not 0 <= args.threshold <= 100:
         msg = "Threshold must be an integer from 0 through 100."

@@ -1,4 +1,6 @@
 #!/data/data/com.termux/files/usr/bin/env python
+from __future__ import annotations
+from pathlib import Path
 import re
 import sys
 from typing import Any
@@ -63,7 +65,7 @@ def subset_font_data(data: bytes, ext: str) -> bytes | None:
     import contextlib
     import os
     import tempfile
-    from pathlib import Path
+
     from fontTools import subset
 
     opts = make_options()
@@ -96,7 +98,6 @@ def subset_font_data(data: bytes, ext: str) -> bytes | None:
 
 
 def process_text_file(path: str) -> bool:
-    from pathlib import Path
 
     text = Path(path).read_text(encoding="utf-8", errors="replace")
     original = text
@@ -164,7 +165,7 @@ def subset_inplace(path: str) -> None:
     import contextlib
     import os
     import tempfile
-    from pathlib import Path
+
     from fontTools import subset
 
     opts = make_options()
@@ -206,7 +207,6 @@ def subset_inplace(path: str) -> None:
 
 def collect_targets(args: list[Any]):
     import os
-    from pathlib import Path
 
     if not args:
         args = ["."]

@@ -10,14 +10,11 @@ Examples:
 """
 
 from __future__ import annotations
+from pathlib import Path
 from typing import TYPE_CHECKING
-
-if TYPE_CHECKING:
-    from pathlib import Path
 
 
 def get_user_site_packages() -> Path:
-    from pathlib import Path
     import site
 
     return Path(site.getusersitepackages())
@@ -80,7 +77,6 @@ def create_loader_stub(pkg_name: str, site_packages: Path) -> None:
 def process_package(pkg_name: str, site_packages: Path) -> bool:
     import compileall
     import os
-    from pathlib import Path
     import shutil
 
     pkg_dir = site_packages / pkg_name

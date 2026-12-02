@@ -42,14 +42,13 @@ Command-line script:
 from __future__ import annotations
 from typing import TYPE_CHECKING
 
+
 if TYPE_CHECKING:
     import argparse
-    from pathlib import Path
     import re
-    from typing import Any
-    from typing import Optional
-    from typing import Sequence
+    from typing import Any, Optional, Sequence
 import ast
+from pathlib import Path
 
 from loguru import logger
 
@@ -94,7 +93,6 @@ def _read_source(path: Path) -> Optional[str]:
 
 
 def _collect_py_files(paths: Sequence[Path], recursive: bool = True) -> list[Path]:
-    from pathlib import Path
 
     out: list[Path] = []
     seen: set[Path] = set()
@@ -117,7 +115,6 @@ def _collect_py_files(paths: Sequence[Path], recursive: bool = True) -> list[Pat
 
 
 def _default_paths(raw: Sequence[str]) -> list[Path]:
-    from pathlib import Path
 
     if not raw:
         return [Path.cwd()]
@@ -426,7 +423,6 @@ def strip_libcst(
 
 
 def _process_strip(path_str: str, opts: dict) -> Optional[tuple[str, int, int, bool, Optional[str]]]:
-    from pathlib import Path
     from dh import atomic_write
 
     path = Path(path_str)
@@ -493,6 +489,7 @@ def cmd_strip(args: argparse.Namespace) -> int:
 
     def iter_results():
         from concurrent.futures import ProcessPoolExecutor
+
         from dh import MAX_WORKERS
 
         jobs = [str(p) for p in files]
@@ -530,7 +527,6 @@ def cmd_strip(args: argparse.Namespace) -> int:
 
 
 def _scan_file_for_findings(path_str: str) -> tuple[str, list[tuple[int, str, bool]]]:
-    from pathlib import Path
     import re
 
     path = Path(path_str)
@@ -578,10 +574,9 @@ def _scan_file_for_findings(path_str: str) -> tuple[str, list[tuple[int, str, bo
 
 
 def cmd_check(args: argparse.Namespace) -> int:
-    from pathlib import Path
     import sys
-    from dh import MAX_WORKERS
-    from dh import atomic_write
+
+    from dh import MAX_WORKERS, atomic_write
 
     root = Path(args.directory)
     if not root.is_dir():
@@ -595,6 +590,7 @@ def cmd_check(args: argparse.Namespace) -> int:
 
     def iter_results():
         from concurrent.futures import ProcessPoolExecutor
+
         from dh import MAX_WORKERS
 
         jobs = [str(p) for p in files]
@@ -644,8 +640,8 @@ def _default_module_pattern(name: str) -> re.Pattern[str]:
 def _clean_module_doc_worker(
     job: tuple[str, int, Optional[str]],
 ) -> Optional[tuple[str, bool, Optional[int]]]:
-    from pathlib import Path
     import re
+
     from dh import atomic_write
 
     path_str, top_n, pattern_str = job
@@ -681,7 +677,6 @@ def _clean_module_doc_worker(
 
 
 def cmd_clean_module_doc(args: argparse.Namespace) -> int:
-    from pathlib import Path
     from dh import MAX_WORKERS
 
     root = Path(args.directory)
@@ -696,6 +691,7 @@ def cmd_clean_module_doc(args: argparse.Namespace) -> int:
 
     def iter_results():
         from concurrent.futures import ProcessPoolExecutor
+
         from dh import MAX_WORKERS
 
         if MAX_WORKERS > 1 and len(jobs) > 1:

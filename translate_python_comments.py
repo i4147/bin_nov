@@ -7,17 +7,18 @@ Translate detectable non-English Python comments and strings.
 from __future__ import annotations
 from typing import TYPE_CHECKING
 
+
 if TYPE_CHECKING:
     import argparse
-    from multiprocessing.pool import Pool
     from multiprocessing.context import BaseContext
     from multiprocessing.managers import SyncManager
-    from multiprocessing.synchronize import Lock as LockType
+    from multiprocessing.pool import Pool
     from multiprocessing.sharedctypes import Synchronized
-    from pathlib import Path
+    from multiprocessing.synchronize import Lock as LockType
     from typing import Final
     from urllib.request import Request
 from dataclasses import dataclass
+from pathlib import Path
 import re
 
 from loguru import logger
@@ -97,7 +98,6 @@ class TranslationJob:
 
 def parse_arguments() -> argparse.Namespace:
     import argparse
-    from pathlib import Path
 
     parser = argparse.ArgumentParser(description="Translate detectable non-English Python comments and strings.")
     parser.add_argument(
@@ -150,7 +150,6 @@ def parse_arguments() -> argparse.Namespace:
 
 
 def discover_python_files(inputs: list[Path]) -> list[Path]:
-    from pathlib import Path
 
     roots = inputs or [Path.cwd()]
     discovered: set[Path] = set()
@@ -362,8 +361,7 @@ def translate_libretranslate(text: str, url: str, timeout: float) -> str:
 
 def translate_with_retry(text: str) -> str:
     import time
-    from urllib.error import HTTPError
-    from urllib.error import URLError
+    from urllib.error import HTTPError, URLError
 
     last_error: Exception | None = None
     for attempt in range(MAX_RETRIES):
@@ -475,6 +473,7 @@ def process_file(
 def main() -> int:
     import multiprocessing
     from multiprocessing import Pool
+
     from dh import MAX_WORKERS
 
     args = parse_arguments()

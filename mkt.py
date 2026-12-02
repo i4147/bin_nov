@@ -20,15 +20,14 @@ Command-line script:
 """
 
 from __future__ import annotations
-from typing import TYPE_CHECKING
-from typing import cast
+from pathlib import Path
+from typing import TYPE_CHECKING, cast
+
 
 if TYPE_CHECKING:
-    from pathlib import Path
     from typing import Optional
-    from bs4 import BeautifulSoup
-    from bs4 import NavigableString
-    from bs4 import Tag
+
+    from bs4 import BeautifulSoup, NavigableString, Tag
 
 
 TEMPLATES_DIR: str = "templates"
@@ -99,8 +98,7 @@ def skeletonize(
     depth: int = 0,
     max_depth: int = DEFAULT_MAX_DEPTH,
 ) -> Optional[Tag]:
-    from bs4 import Comment
-    from bs4 import Tag
+    from bs4 import Comment, Tag
 
     if isinstance(node, Comment):
         return None
@@ -158,8 +156,8 @@ def build_template(
     source_label: str,
     max_depth: int = DEFAULT_MAX_DEPTH,
 ) -> str:
-    from datetime import datetime
-    from datetime import timezone
+    from datetime import datetime, timezone
+
     from bs4 import BeautifulSoup
 
     src = BeautifulSoup(html, "html.parser")
@@ -259,7 +257,6 @@ def unique_path(directory: Path, base_name: str, ext: str = ".html") -> Path:
 
 
 def resolve_source(source: str) -> tuple[str, str, str]:
-    from pathlib import Path
     import re
 
     if re.match(r"^https?://", source):
@@ -276,8 +273,8 @@ def resolve_source(source: str) -> tuple[str, str, str]:
 
 def main() -> int:
     import argparse
-    from pathlib import Path
     import sys
+
     from dh import atomic_write
 
     ap = argparse.ArgumentParser(

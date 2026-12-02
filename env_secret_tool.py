@@ -5,12 +5,13 @@ Environment-variable inventory, secret-leak scan, and token harvesting. Analysis
 """
 
 from __future__ import annotations
+from pathlib import Path
 import re
 from typing import TYPE_CHECKING
 
+
 if TYPE_CHECKING:
     import argparse
-    from pathlib import Path
 
 
 if TYPE_CHECKING:
@@ -73,7 +74,6 @@ MODEL_TO_VAR: dict[str, str] = {
 
 def iter_text_files(root: Path, max_bytes: int) -> list[Path]:
     """Return scannable files under *root* (no symlinks/junk/binary)."""
-    from pathlib import Path
 
     self_path: Path = Path(__file__).resolve()
     files: list[Path] = []
@@ -108,6 +108,7 @@ def read_text(path: Path) -> str | None:
 def cmd_collect_vars(args: argparse.Namespace) -> int:
     """Collect environment-variable names from assignments (and code)."""
     import sys
+
     from dh import atomic_write
 
     found: set[str] = set()
@@ -158,8 +159,8 @@ def cmd_scan_secrets(args: argparse.Namespace) -> int:
     """Scan a tree for leaked secrets (exit 1 when any are found)."""
     from concurrent.futures import ProcessPoolExecutor
     import json
-    from pathlib import Path
     import sys
+
     from dh import atomic_write
 
     files: list[Path] = iter_text_files(args.root, args.max_kb * 1024)
@@ -225,6 +226,7 @@ def extract_model_tokens(text: str) -> list[tuple[str, str]]:
 def cmd_extract_tokens(args: argparse.Namespace) -> int:
     """Harvest model tokens from markdown into a table + env file."""
     from collections import defaultdict
+
     from dh import atomic_write
 
     text: str = args.source.read_text(encoding="utf-8", errors="ignore")
@@ -257,7 +259,6 @@ def cmd_extract_tokens(args: argparse.Namespace) -> int:
 def build_parser() -> argparse.ArgumentParser:
     """Create the command-line parser."""
     import argparse
-    from pathlib import Path
 
     parser = argparse.ArgumentParser(description="Env-var inventory, secret scan, token harvest.")
     parser.add_argument(

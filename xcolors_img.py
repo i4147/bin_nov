@@ -5,13 +5,12 @@ Converts the image to RGB, tallies pixel frequencies with a Counter and prints t
 """
 
 from __future__ import annotations
-from typing import TYPE_CHECKING
-from typing import cast
-from collections.abc import Iterable
+from typing import TYPE_CHECKING, cast
+
 
 if TYPE_CHECKING:
-    from typing import Any
-    from typing import Sequence
+    from collections.abc import Iterable
+    from typing import Any, Sequence
 
 
 def rgb_to_hex(rgb: Sequence[Any]) -> str:
@@ -20,6 +19,7 @@ def rgb_to_hex(rgb: Sequence[Any]) -> str:
 
 def get_colors(image_path: str) -> tuple[list[tuple[tuple[int, int, int], int]], int]:
     from collections import Counter
+
     from PIL import Image
 
     with Image.open(image_path) as img:

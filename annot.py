@@ -2,8 +2,8 @@
 from __future__ import annotations
 from dataclasses import dataclass, field
 import re
-from typing import TYPE_CHECKING, cast
-from typing import TypedDict
+from typing import TYPE_CHECKING, TypedDict, cast
+
 
 try:
     from typing import override
@@ -12,10 +12,13 @@ except ImportError:  # Python 3.10–3.11
 
 if TYPE_CHECKING:
     import argparse
-    from pathlib import Path
     from typing import NotRequired
 
+import contextlib
+from pathlib import Path
+
 import libcst as cst
+
 
 if TYPE_CHECKING:
     from collections.abc import Iterator, Sequence
@@ -3671,8 +3674,8 @@ class _AnnotationRemover(cst.CSTTransformer):
             targets=[
                 cst.AssignTarget(
                     target=updated_node.target,
-                    whitespace_before_equal=cast(cst.SimpleWhitespace, before),
-                    whitespace_after_equal=cast(cst.SimpleWhitespace, after),
+                    whitespace_before_equal=cast("cst.SimpleWhitespace", before),
+                    whitespace_after_equal=cast("cst.SimpleWhitespace", after),
                 )
             ],
             value=updated_node.value,
@@ -3852,6 +3855,7 @@ class _AnnotationStripper(cst.CSTTransformer):
 def _cst_structure(node: object) -> object:
     """Serialize a CST node tree ignoring formatting, defaults, and syntax tokens."""
     from typing import cast
+
     from libcst.helpers import filter_node_fields
 
     if isinstance(node, cst.CSTNode):
@@ -4004,6 +4008,7 @@ _VERBOSE: bool = False
 def _init_worker(verbose: bool) -> None:
     """Configure logging explicitly for both fork and spawn workers."""
     import sys
+
     from loguru import logger
 
     logger.remove()
@@ -4223,10 +4228,8 @@ def atomic_write(path: Path, payload: bytes) -> str:
         return f"write failed: {e}"
     finally:
         if temp_name is not None:
-            try:
+            with contextlib.suppress(OSError):
                 os.unlink(temp_name)
-            except OSError:
-                pass
 
 
 def finalize_report(
@@ -4244,6 +4247,7 @@ def finalize_report(
 ) -> FileResult:
     """Validate rewritten output and optionally back up and overwrite the file."""
     import shutil
+
     from loguru import logger
 
     if not edits or new_text == ctx.text:
@@ -4268,9 +4272,11 @@ def finalize_report(
     if write:
         try:
             if path.is_symlink():
-                raise OSError("refusing to replace a symlink")
+                msg = "refusing to replace a symlink"
+                raise OSError(msg)
             if path.read_bytes() != ctx.text.encode(ctx.encoding):
-                raise OSError("file changed since it was read; refusing to overwrite")
+                msg = "file changed since it was read; refusing to overwrite"
+                raise OSError(msg)
             if backup:
                 backup_path = path.with_name(f"{path.name}.bak")
                 # Never silently overwrite an existing backup.
@@ -4370,7 +4376,6 @@ def process_path(
     args: tuple[str, bool, int, bool, bool, str, bool, bool],
 ) -> FileResult:
     """Execute ``process_file`` in a worker process from a picklable tuple."""
-    from pathlib import Path
 
     path, write, passes, want_diff, backup, style, add_future, strip = args
     return process_file(
@@ -4426,8 +4431,7 @@ def process_files(
     strip: bool = False,
 ) -> Iterator[FileResult]:
     """Process files sequentially or in parallel and yield results as completed."""
-    from concurrent.futures import ProcessPoolExecutor
-    from concurrent.futures import as_completed
+    from concurrent.futures import ProcessPoolExecutor, as_completed
 
     if not _use_pool(files, jobs):
         for file_path in files:
@@ -4468,7 +4472,6 @@ def drain_with_progress(
     fail_fast: bool = False,
 ) -> list[FileResult]:
     """Process all files while displaying a ``rich`` progress bar if available."""
-    from pathlib import Path
     import sys
 
     progress = _create_progress()
@@ -4521,7 +4524,6 @@ def drain_with_progress(
 
 def report_failure(result: FileResult) -> None:
     """Print failed file statuses and reasons to stderr."""
-    from pathlib import Path
     import sys
 
     if result["status"] in ERROR_STATUSES:
@@ -4560,7 +4562,6 @@ def _walk_python_files(
 ) -> list[Path]:
     """Recursively collect ``.py`` files under ``root``, pruning excluded folders."""
     import os
-    from pathlib import Path
 
     collected: list[Path] = []
     for dirpath_str, dirnames, filenames in os.walk(root):
@@ -4590,7 +4591,6 @@ def expand_paths(
     use_default_excludes: bool = True,
 ) -> list[Path]:
     """Expand inputs (defaulting to ``.``) into deduplicated ``.py`` file paths."""
-    from pathlib import Path
 
     targets = paths or ["."]
     files: list[Path] = []
@@ -4791,7 +4791,6 @@ def _emit_verbose(results: list[FileResult]) -> None:
 def main(argv: list[str] | None = None) -> int:
     """Run the CLI annotator and return a process exit code."""
     import json
-    from pathlib import Path
     import sys
 
     ap = build_parser()

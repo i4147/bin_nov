@@ -20,25 +20,23 @@ Command-line script:
 """
 
 from __future__ import annotations
+from pathlib import Path
 from typing import TYPE_CHECKING
+
 
 if TYPE_CHECKING:
     import argparse
-    from pathlib import Path
-    from typing import Any
-    from typing import Generator
+    from typing import Any, Generator
 
 
 class PathRenamer:
     def __init__(self, args: argparse.Namespace) -> None:
-        from pathlib import Path
 
         self.args = args
         self.paths = [Path(p) for p in args.paths] if hasattr(args, "paths") and args.paths else [Path.cwd()]
         self.log_entries: list[dict] = []
 
     def should_skip(self, path: Path, root: Path) -> bool:
-        from pathlib import Path
 
         if not self.args.follow_symlinks and path.is_symlink():
             return True
@@ -70,7 +68,6 @@ class PathRenamer:
 
     def walk_files(self) -> Generator[Path, None, None]:
         import os
-        from pathlib import Path
 
         max_depth = self.args.max_depth if hasattr(self.args, "max_depth") and self.args.max_depth is not None else None
         for root_path in self.paths:
@@ -120,7 +117,6 @@ class PathRenamer:
 
     def transform_name(self, name: str, original_path: Path, index: int = 0) -> str:
         from datetime import datetime
-        from pathlib import Path
         import random
         import re
         import unicodedata
@@ -217,8 +213,8 @@ class PathRenamer:
 
     def run(self) -> int:
         import json
-        from pathlib import Path
         import random
+
         from dh import unique_path
 
         if hasattr(self.args, "undo") and self.args.undo:
@@ -295,7 +291,6 @@ class PathRenamer:
 
     def perform_undo(self) -> int:
         import json
-        from pathlib import Path
 
         undo_file = self.args.undo
         if not Path(undo_file).exists():

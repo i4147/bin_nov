@@ -11,6 +11,7 @@ Examples:
 """
 
 from __future__ import annotations
+from pathlib import Path
 
 
 def is_empty_wheel(wheel_path: str) -> bool:
@@ -48,7 +49,6 @@ def is_empty_wheel(wheel_path: str) -> bool:
 
 
 def main() -> None:
-    from pathlib import Path
 
     current_dir = Path()
     wheel_files = list(current_dir.glob("*.whl"))

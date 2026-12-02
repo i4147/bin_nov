@@ -20,11 +20,12 @@ Command-line script:
 """
 
 from __future__ import annotations
+from pathlib import Path
 from typing import TYPE_CHECKING
+
 
 if TYPE_CHECKING:
     import argparse
-    from pathlib import Path
 
 
 if TYPE_CHECKING:
@@ -35,6 +36,7 @@ ICONS: dict[str, str] = {"functions": "🔧", "classes": "🏛️ ", "constants"
 
 def extract_definitions(path: Path) -> dict[str, list[str]]:
     import ast
+
     from loguru import logger
 
     defs: dict[str, list[str]] = {"functions": [], "classes": [], "constants": []}
@@ -67,6 +69,7 @@ def extract_definitions(path: Path) -> dict[str, list[str]]:
 
 def extract_exports(init_path: Path) -> set[str]:
     import ast
+
     from loguru import logger
 
     exported: set[str] = set()
@@ -130,7 +133,6 @@ def iter_py_files(target: Path) -> Iterator[Path]:
 
 
 def collect_files(paths: list[Path]) -> list[Path]:
-    from pathlib import Path
     from loguru import logger
 
     files: list[Path] = []
@@ -153,6 +155,7 @@ def autofix_init(
     dry_run: bool,
 ) -> bool:
     import ast
+
     from dh import atomic_write
     from loguru import logger
 
@@ -244,7 +247,6 @@ def autofix_init(
 
 def parse_args() -> argparse.Namespace:
     import argparse
-    from pathlib import Path
 
     p = argparse.ArgumentParser(
         description=(
@@ -275,7 +277,6 @@ def parse_args() -> argparse.Namespace:
 
 
 def main() -> int:
-    from pathlib import Path
     from loguru import logger
 
     args = parse_args()

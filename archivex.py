@@ -1,4 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
+from __future__ import annotations
 from contextlib import contextmanager
 import gzip
 import io
@@ -15,6 +16,7 @@ import lz4.block
 import lz4.frame
 import py7zr
 import zstandard
+
 
 try:
     import brotli

@@ -5,18 +5,15 @@ Strips any trailing version suffix from the parent folder name and renames each 
 """
 
 from __future__ import annotations
-from typing import TYPE_CHECKING
-
-if TYPE_CHECKING:
-    from pathlib import Path
+from pathlib import Path
 import re
+from typing import TYPE_CHECKING
 
 
 VERSION_SUFFIX: re.Pattern[str] = re.compile(r"[-_]v?\d+(?:\.\d+)+(?:[-+][0-9A-Za-z.-]+)?$")
 
 
 def rename_readme(source: Path) -> tuple[Path, Path, str]:
-    from pathlib import Path
 
     folder_name: str = VERSION_SUFFIX.sub("", source.parent.name)
     if not folder_name:
@@ -39,7 +36,7 @@ def rename_readme(source: Path) -> tuple[Path, Path, str]:
 
 def main() -> None:
     from concurrent.futures import InterpreterPoolExecutor
-    from pathlib import Path
+
     from loguru import logger
 
     files: list[Path] = [

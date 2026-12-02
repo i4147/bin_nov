@@ -22,12 +22,13 @@ Command-line script:
 from __future__ import annotations
 from typing import TYPE_CHECKING
 
+
 if TYPE_CHECKING:
     import argparse
-    from pathlib import Path
     from typing import Any
 import ast
 from dataclasses import dataclass
+from pathlib import Path
 import sys
 
 from loguru import logger
@@ -460,7 +461,7 @@ def is_python_file(path: Path) -> bool:
 
 def discover_files(targets: list[Path]) -> list[Path]:
     import os
-    from pathlib import Path
+
     from dh import SKIP_DIRS
 
     found: list[Path] = []
@@ -484,7 +485,6 @@ def discover_files(targets: list[Path]) -> list[Path]:
 
 
 def process_file_worker(args_tuple: tuple[str, dict[str, Any]]) -> tuple[str, str, str]:
-    from pathlib import Path
     from dh import atomic_write
 
     file_path_str, options_dict = args_tuple
@@ -533,6 +533,7 @@ def process_file_worker(args_tuple: tuple[str, dict[str, Any]]) -> tuple[str, st
 
 def run_pipeline(paths: list[Path], options: StripOptions) -> None:
     import multiprocessing
+
     from dh import MAX_WORKERS
 
     actual_backend = options.backend
@@ -585,7 +586,6 @@ def run_pipeline(paths: list[Path], options: StripOptions) -> None:
 
 def build_arg_parser() -> argparse.ArgumentParser:
     import argparse
-    from pathlib import Path
 
     parser = argparse.ArgumentParser(
         description="Strip comments, docstrings, and type annotations from Python source files."

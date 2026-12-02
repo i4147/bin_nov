@@ -13,10 +13,10 @@ Examples:
 from __future__ import annotations
 from typing import TYPE_CHECKING
 
+
 if TYPE_CHECKING:
-    from pathlib import Path
-    from typing import Any
-    from typing import Iterator
+    from typing import Any, Iterator
+from pathlib import Path
 import sys
 
 
@@ -275,7 +275,6 @@ def _iter_sources_from_path(path: Path, messages: list[str]) -> Iterator[tuple[s
 
 
 def _collect_paths(directory: Path, messages: list[str]) -> list[Path]:
-    from pathlib import Path
     from dh import SKIP_DIRS
 
     results: list[Path] = []
@@ -336,6 +335,7 @@ def process_path(path: Path) -> Any:
 
 def write_json(path: Path, data: list[dict[str, int]]) -> None:
     import json
+
     from dh import atomic_write
 
     atomic_write(path, json.dumps(data, indent=2), encoding="utf-8")
@@ -344,14 +344,16 @@ def write_json(path: Path, data: list[dict[str, int]]) -> None:
 def main() -> None:
     from collections import defaultdict
     import multiprocessing as mp
-    from pathlib import Path
+
     from rich.console import Console
-    from rich.progress import BarColumn
-    from rich.progress import MofNCompleteColumn
-    from rich.progress import Progress
-    from rich.progress import TextColumn
-    from rich.progress import TimeElapsedColumn
-    from rich.progress import TimeRemainingColumn
+    from rich.progress import (
+        BarColumn,
+        MofNCompleteColumn,
+        Progress,
+        TextColumn,
+        TimeElapsedColumn,
+        TimeRemainingColumn,
+    )
 
     directory = Path()
     console = Console()

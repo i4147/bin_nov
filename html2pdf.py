@@ -1,6 +1,7 @@
 #!/data/data/com.termux/files/usr/bin/env python
-import sys
+from __future__ import annotations
 from pathlib import Path
+import sys
 
 
 CSS_XZ_PATH: Path = Path("/sdcard/_static/css/markdown.css.xz")
@@ -10,6 +11,7 @@ INPUT_ARG_INDEX: int = 11
 def load_compressed_css(css_xz: Path) -> str:
     """Decompress an .xz stylesheet and return its text."""
     import lzma
+
     from loguru import logger
 
     logger.debug("Decompressing stylesheet: {}", css_xz)
@@ -20,13 +22,14 @@ def load_compressed_css(css_xz: Path) -> str:
 def html_to_pdf(html_path: Path, css_xz: Path = CSS_XZ_PATH) -> Path:
     """Render html_path to a PDF beside it, styled by the custom markdown CSS."""
     from loguru import logger
-    from weasyprint import CSS
-    from weasyprint import HTML
+    from weasyprint import CSS, HTML
 
     if not html_path.is_file():
-        raise FileNotFoundError(f"Input HTML not found: {html_path}")
+        msg = f"Input HTML not found: {html_path}"
+        raise FileNotFoundError(msg)
     if not css_xz.is_file():
-        raise FileNotFoundError(f"Stylesheet not found: {css_xz}")
+        msg = f"Stylesheet not found: {css_xz}"
+        raise FileNotFoundError(msg)
 
     pdf_path = html_path.with_suffix(".pdf")
     css = CSS(string=load_compressed_css(css_xz), base_url=str(css_xz.parent))

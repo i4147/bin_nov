@@ -7,14 +7,12 @@ Unified document-to-PDF converter (HTML, Markdown, CHM, SVG, dictionaries).
 from __future__ import annotations
 from typing import TYPE_CHECKING
 
+
 if TYPE_CHECKING:
     import argparse
-    from pathlib import Path
-    from typing import Any
-    from typing import Iterable
-    from typing import Optional
-    from typing import Sequence
+    from typing import Any, Iterable, Optional, Sequence
 from html.parser import HTMLParser
+from pathlib import Path
 import re
 
 
@@ -36,7 +34,6 @@ def info(msg: str) -> None:
 
 
 def require_input(path: str | Path, *, check_suffix: Optional[str] = None) -> Path:
-    from pathlib import Path
 
     p = Path(path)
     if not p.exists():
@@ -51,7 +48,6 @@ def default_pdf_path(input_path: Path) -> Path:
 
 
 def resolve_output(input_path: Path, output: Optional[str | Path]) -> Path:
-    from pathlib import Path
 
     return Path(output) if output else default_pdf_path(Path(input_path))
 
@@ -367,7 +363,6 @@ def _strip_html_to_text(raw_html: str) -> str:
 
 
 def _chm_reportlab_convert(chm_path: Path, output: Path) -> None:
-    from pathlib import Path
 
     try:
         import chm
@@ -662,7 +657,6 @@ def _format_dictionary_entry(line: str) -> Optional[str]:
 
 
 def cmd_dict(args: argparse.Namespace) -> int:
-    from pathlib import Path
 
     inp = require_input(args.input)
     out = resolve_output(inp, args.output)
@@ -793,7 +787,6 @@ td { padding: 8pt 10pt; border-bottom: 1px solid #eee;
 
 
 def cmd_compile_css(args: argparse.Namespace) -> int:
-    from pathlib import Path
     from dh import atomic_write
 
     font_dir = Path(args.font_dir)

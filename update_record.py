@@ -114,8 +114,8 @@ def process_pkg(pkg_name: str, site_packages: Path) -> tuple[str, list[str], lis
 
 
 def process_all(site_packages: Path) -> None:
-    from concurrent.futures import ProcessPoolExecutor
-    from concurrent.futures import as_completed
+    from concurrent.futures import ProcessPoolExecutor, as_completed
+
     from loguru import logger
 
     dist_infos = list(site_packages.glob("*.dist-info"))
@@ -157,6 +157,7 @@ def process_single(pkg_name: str, site_packages: Path) -> None:
 
 def main() -> None:
     import argparse
+
     from loguru import logger
 
     parser = argparse.ArgumentParser(description="Update RECORD files for installed packages")

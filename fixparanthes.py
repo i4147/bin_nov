@@ -11,6 +11,7 @@ Examples:
 """
 
 from __future__ import annotations
+from pathlib import Path
 import re
 
 
@@ -64,8 +65,8 @@ def fix_literal(match: re.Match) -> str:
 
 def main() -> None:
     import json
-    from pathlib import Path
     import sys
+
     from dh import atomic_write
 
     if len(sys.argv) != 2:

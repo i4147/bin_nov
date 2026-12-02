@@ -23,11 +23,11 @@ from __future__ import annotations
 from pathlib import Path
 from typing import TYPE_CHECKING
 
+
 if TYPE_CHECKING:
     import argparse
     from multiprocessing.pool import AsyncResult
-    from typing import Final
-    from typing import TypeAlias
+    from typing import Final, TypeAlias
 
 
 if TYPE_CHECKING:
@@ -45,8 +45,7 @@ SplitResult: TypeAlias = tuple[Path, int]
 
 
 def split_pdf_by_page(pdf_path: Path, output_dir: Path) -> int:
-    from pypdf import PdfReader
-    from pypdf import PdfWriter
+    from pypdf import PdfReader, PdfWriter
 
     reader = PdfReader(pdf_path)
     stem = pdf_path.stem
@@ -99,6 +98,7 @@ def _process_pdf_tuple(item: tuple[SplitTask]) -> SplitResult:
 
 def _run_pool(tasks: Sequence[SplitTask], method: str) -> list[SplitResult]:
     from multiprocessing.pool import Pool
+
     from dh import MAX_WORKERS
 
     with Pool(processes=MAX_WORKERS) as pool:

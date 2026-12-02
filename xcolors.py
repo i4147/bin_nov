@@ -3,14 +3,14 @@
 
 from __future__ import annotations
 from dataclasses import dataclass, field
+from pathlib import Path
 import re
 from typing import TYPE_CHECKING
 
+
 if TYPE_CHECKING:
     import argparse
-    from pathlib import Path
-    from typing import Final
-    from typing import TextIO
+    from typing import Final, TextIO
 
 
 if TYPE_CHECKING:
@@ -184,7 +184,7 @@ def _matches_extensions(path: Path, extensions: frozenset[str]) -> bool:
 
 def _iter_files(source: Path, opts: Options) -> Iterator[Path]:
     import os
-    from pathlib import Path
+
     from loguru import logger
 
     if not source.is_dir():
@@ -212,7 +212,6 @@ def _iter_files(source: Path, opts: Options) -> Iterator[Path]:
 
 
 def collect_files(sources: list[Path], opts: Options) -> list[Path]:
-    from pathlib import Path
     from loguru import logger
 
     files: list[Path] = []
@@ -468,7 +467,6 @@ def _emit_unique(
 
 
 def _resolve_sources(inputs: list[str]) -> tuple[list[Path], int]:
-    from pathlib import Path
     from loguru import logger
 
     sources = inputs or ["."]
@@ -486,7 +484,7 @@ def _resolve_sources(inputs: list[str]) -> tuple[list[Path], int]:
 
 def _build_parser() -> argparse.ArgumentParser:
     import argparse
-    from pathlib import Path
+
     from dh import MAX_WORKERS
 
     parser = argparse.ArgumentParser(
@@ -688,6 +686,7 @@ def _build_parser() -> argparse.ArgumentParser:
 
 def _configure_logging(verbose: bool, quiet: bool) -> None:
     import sys
+
     from loguru import logger
 
     logger.remove()
@@ -707,6 +706,7 @@ def _configure_logging(verbose: bool, quiet: bool) -> None:
 
 def _read_stdin_paths() -> list[str]:
     import sys
+
     from loguru import logger
 
     if sys.stdin.isatty():
@@ -744,6 +744,7 @@ def main(argv: list[str] | None = None) -> int:
     import contextlib
     from multiprocessing import get_context
     import sys
+
     from loguru import logger
 
     parser = _build_parser()

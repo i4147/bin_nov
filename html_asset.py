@@ -7,11 +7,12 @@ Extract inline CSS/JS from HTML files into external asset files. Analysis / dedu
 from __future__ import annotations
 from dataclasses import dataclass
 import html.parser
+from pathlib import Path
 from typing import TYPE_CHECKING
+
 
 if TYPE_CHECKING:
     import argparse
-    from pathlib import Path
 
 
 if TYPE_CHECKING:
@@ -120,7 +121,6 @@ def attrs_text(attrs: dict[str, str | None], skip: set[str]) -> str:
 
 def unique_file(directory: Path, stem: str, suffix: str) -> Path:
     """First free ``stem[.N]suffix`` path inside *directory*."""
-    from pathlib import Path
 
     candidate: Path = directory / f"{stem}{suffix}"
     counter: int = 1
@@ -133,7 +133,7 @@ def unique_file(directory: Path, stem: str, suffix: str) -> Path:
 def process_rewrite(path: Path, assets_name: str, min_size: int, dry_run: bool) -> FileResult:
     """Extract blocks to hash-named files and link them from the HTML."""
     import hashlib
-    from pathlib import Path
+
     from dh import atomic_write
 
     source: str = path.read_text(encoding="utf-8", errors="replace")
@@ -171,8 +171,8 @@ def process_rewrite(path: Path, assets_name: str, min_size: int, dry_run: bool) 
 
 def process_dump(path: Path, out_root: Path, min_size: int, dry_run: bool) -> FileResult:
     """Dump block bodies into css/ / js/ without touching the HTML."""
-    from pathlib import Path
     import secrets
+
     from dh import atomic_write
 
     source: str = path.read_text(encoding="utf-8", errors="replace")
@@ -193,7 +193,6 @@ def process_dump(path: Path, out_root: Path, min_size: int, dry_run: bool) -> Fi
 
 def process_one(job: tuple[Path, str, str, int, bool]) -> FileResult:
     """Dispatch one file to the chosen mode (pool-worker friendly)."""
-    from pathlib import Path
 
     path, mode, assets_name, min_size, dry_run = job
     try:
@@ -208,7 +207,6 @@ def process_one(job: tuple[Path, str, str, int, bool]) -> FileResult:
 
 def find_html_files(inputs: Sequence[Path]) -> list[Path]:
     """Collect HTML files from file/dir arguments."""
-    from pathlib import Path
 
     roots: list[Path] = list(inputs) or [Path.cwd()]
     found: set[Path] = set()
@@ -223,7 +221,6 @@ def find_html_files(inputs: Sequence[Path]) -> list[Path]:
 def cmd_extract(args: argparse.Namespace) -> int:
     """Run the ``extract`` subcommand."""
     from concurrent.futures import ProcessPoolExecutor
-    from pathlib import Path
     import sys
 
     files: list[Path] = find_html_files(args.paths)
@@ -253,7 +250,6 @@ def cmd_extract(args: argparse.Namespace) -> int:
 def build_parser() -> argparse.ArgumentParser:
     """Create the command-line parser."""
     import argparse
-    from pathlib import Path
 
     parser = argparse.ArgumentParser(description="Extract inline CSS/JS from HTML.")
     sub = parser.add_subparsers(dest="command", required=True)

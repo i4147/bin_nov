@@ -13,6 +13,7 @@ Examples:
 from __future__ import annotations
 from typing import TYPE_CHECKING
 
+
 if TYPE_CHECKING:
     from typing import Any
 from dataclasses import dataclass
@@ -251,6 +252,7 @@ class AssetExtractor:
         import base64
         import hashlib
         import mimetypes
+
         from loguru import logger
 
         try:
@@ -309,6 +311,7 @@ class FileProcessor:
 
     def process_file(self, path: Path) -> ProcessingResult:
         from datetime import datetime
+
         from loguru import logger
 
         start_time = datetime.now()
@@ -413,8 +416,8 @@ class FileDiscovery:
     @staticmethod
     def discover_files(paths: list[str]) -> list[Path]:
         from concurrent.futures import ThreadPoolExecutor
-        from dh import MAX_WORKERS
-        from dh import SKIP_DIRS
+
+        from dh import MAX_WORKERS, SKIP_DIRS
         from loguru import logger
 
         discovered: list[Path] = []
@@ -476,6 +479,7 @@ class Base64AssetExtractor:
 
     def run(self) -> None:
         from multiprocessing import Pool
+
         from dh import MAX_WORKERS
         from loguru import logger
 
@@ -551,6 +555,7 @@ class Base64AssetExtractor:
 
 def main() -> None:
     import sys
+
     from loguru import logger
 
     logger.remove()

@@ -49,17 +49,16 @@ Command-line script:
 """
 
 from __future__ import annotations
-from typing import TYPE_CHECKING
-from typing import cast
+from typing import TYPE_CHECKING, cast
+
 
 if TYPE_CHECKING:
     import argparse
-    from pathlib import Path
     import subprocess
-    from typing import Any
-    from typing import Iterable
-    from typing import Optional
+    from typing import Any, Iterable, Optional
+
     import pypdf
+from pathlib import Path
 import re
 
 
@@ -72,7 +71,6 @@ def run_cmd(cmd: list[str], show_output: bool = True) -> subprocess.CompletedPro
 
 
 def collect_pdfs(inputs: Iterable[str]) -> list[Path]:
-    from pathlib import Path
 
     out: list[Path] = []
     for x in inputs:
@@ -182,6 +180,7 @@ def check_titles(base_dir: Path, node: TreeNode, sync: bool) -> bool:
 
 def add_outline(html_root: Any, reader: pypdf.PdfReader, writer: pypdf.PdfWriter, node: TreeNode) -> None:
     import urllib.parse
+
     import pypdf
     import pypdf.generic
 
@@ -218,8 +217,8 @@ def add_outline(html_root: Any, reader: pypdf.PdfReader, writer: pypdf.PdfWriter
 
 
 def cmd_outline(args: argparse.Namespace) -> int:
-    from pathlib import Path
     import sys
+
     import pypdf
     import pypdf.generic
 
@@ -265,7 +264,6 @@ def _merge_sort_key(name: str) -> tuple[float]:
 
 
 def cmd_merge(args: argparse.Namespace) -> int:
-    from pathlib import Path
     import pypdf
     import pypdf.generic
 
@@ -298,6 +296,7 @@ def cmd_merge(args: argparse.Namespace) -> int:
 
 def _convert_one_pdf(pdf_path: Path, out_root: Path, dpi: int, threads: int, poppler_path: Optional[str]) -> bool:
     import shutil
+
     from pdf2image import convert_from_path
 
     try:
@@ -329,7 +328,6 @@ def _convert_one_pdf(pdf_path: Path, out_root: Path, dpi: int, threads: int, pop
 
 
 def cmd_to_img(args: argparse.Namespace) -> int:
-    from pathlib import Path
 
     root = Path(args.directory).resolve()
     out_root = root / args.output_subdir
@@ -363,7 +361,6 @@ def cmd_to_img(args: argparse.Namespace) -> int:
 
 
 def _rename_one(path_str: str) -> None:
-    from pathlib import Path
     import pdfplumber
 
     path = Path(path_str)
@@ -385,7 +382,7 @@ def _rename_one(path_str: str) -> None:
 
 def cmd_rename_pages(args: argparse.Namespace) -> int:
     from concurrent.futures import ProcessPoolExecutor
-    from pathlib import Path
+
     from dh import MAX_WORKERS
 
     root = Path.cwd()
@@ -497,8 +494,9 @@ def _shrink_gs_screen(pdf: Path) -> None:
 
 
 def _shrink_gs_mobile(pdf: Path) -> None:
-    from dh import fsz
     import subprocess
+
+    from dh import fsz
 
     gs = find_ghostscript()
     if not gs:
@@ -535,9 +533,10 @@ def _shrink_gs_mobile(pdf: Path) -> None:
 
 
 def _shrink_qpdf(pdf: Path) -> None:
-    from dh import fsz
     import shutil
     import sys
+
+    from dh import fsz
 
     if not shutil.which("qpdf"):
         print("[ERROR] qpdf not found in PATH.")
@@ -572,17 +571,14 @@ _SHRINK_ENGINES: dict[str, Any] = {
 
 
 def _shrink_dispatch(path_str: str, engine: str) -> None:
-    from pathlib import Path
 
     _SHRINK_ENGINES[engine](Path(path_str))
 
 
 def cmd_shrink(args: argparse.Namespace) -> int:
-    from dh import fsz
-    from dh import gsz
     from concurrent.futures import ProcessPoolExecutor
-    from pathlib import Path
-    from dh import MAX_WORKERS
+
+    from dh import MAX_WORKERS, fsz, gsz
 
     files = collect_pdfs(args.inputs) if args.inputs else collect_pdfs([str(Path.cwd())])
     if not files:
@@ -609,6 +605,7 @@ def cmd_shrink(args: argparse.Namespace) -> int:
 
 def _split_by_size(input_path: Path, output_dir: Path, max_mb: int) -> None:
     import io
+
     from dh import atomic_write
     import pypdf
     import pypdf.generic
@@ -641,7 +638,6 @@ def _split_by_size(input_path: Path, output_dir: Path, max_mb: int) -> None:
 
 def cmd_split_size(args: argparse.Namespace) -> int:
     from concurrent.futures import ProcessPoolExecutor
-    from pathlib import Path
 
     out_dir = Path(args.output).resolve()
     out_dir.mkdir(exist_ok=True)
@@ -678,7 +674,6 @@ def _split_by_page(input_path: Path, output_dir: Path) -> None:
 
 def cmd_split_page(args: argparse.Namespace) -> int:
     from concurrent.futures import ProcessPoolExecutor
-    from pathlib import Path
 
     out_dir = Path(args.output).resolve()
     out_dir.mkdir(exist_ok=True)

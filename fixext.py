@@ -22,12 +22,12 @@ Command-line script:
 from __future__ import annotations
 from typing import TYPE_CHECKING
 
+
 if TYPE_CHECKING:
     import argparse
-    from pathlib import Path
-    from typing import Any
-    from typing import Final
+    from typing import Any, Final
 from dataclasses import dataclass
+from pathlib import Path
 
 
 class Color:
@@ -99,8 +99,8 @@ class Color:
 
     @classmethod
     def can_colorize(cls) -> bool:
-        import sys
         import os
+        import sys
 
         if os.environ.get("NO_COLOR"):
             return False
@@ -462,7 +462,6 @@ def safe_rename(old_path: Path, new_path: Path) -> bool:
 
 
 def detect_mismatch(base_dir: Path, path: Path) -> MismatchResult | None:
-    from pathlib import Path
     from dh import unique_path
 
     if path.suffix.lower() in SKIP_EXT:
@@ -512,9 +511,8 @@ def process_file_worker(args: tuple[Path, Path]) -> MismatchResult | None:
 
 def scan_directory(directory: str) -> list[MismatchResult]:
     from multiprocessing import Pool
-    from pathlib import Path
-    from dh import MAX_WORKERS
-    from dh import SKIP_DIRS
+
+    from dh import MAX_WORKERS, SKIP_DIRS
     from loguru import logger
 
     base_dir: Path = Path(directory).resolve()
@@ -554,7 +552,6 @@ def scan_directory(directory: str) -> list[MismatchResult]:
 
 
 def print_results(mismatches: list[MismatchResult], confirm: bool = False) -> int:
-    from pathlib import Path
     from loguru import logger
 
     if not mismatches:

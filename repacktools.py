@@ -22,16 +22,13 @@ Command-line script:
 from __future__ import annotations
 from typing import TYPE_CHECKING
 
+
 if TYPE_CHECKING:
     import argparse
     import asyncio
-    from pathlib import Path
-    from typing import Any
-    from typing import Iterable
-    from typing import Optional
-    from typing import Sequence
-from dataclasses import dataclass
-from dataclasses import field
+    from typing import Any, Iterable, Optional, Sequence
+from dataclasses import dataclass, field
+from pathlib import Path
 import site
 
 from loguru import logger
@@ -221,7 +218,6 @@ class PackageInfo:
 
 
 def resolve_source(source: str, explicit: Optional[Path]) -> Path:
-    from pathlib import Path
     import sysconfig
 
     if explicit is not None:
@@ -357,9 +353,9 @@ def _zip_directory(src: Path, dest: Path) -> None:
 
 
 def build_wheel_simple(pkg: PackageInfo, output_dir: Path, verbose: bool) -> tuple[bool, str, Optional[Path]]:
-    from pathlib import Path
     import shutil
     import tempfile
+
     from dh import atomic_write
 
     tag = "py3-none-any" if pkg.is_pure else "-".join(current_sys_tag())
@@ -413,9 +409,9 @@ def build_wheel_from_record(
     verbose: bool,
 ) -> tuple[bool, str, Optional[Path]]:
     import contextlib
-    from pathlib import Path
     import shutil
     import tempfile
+
     from dh import atomic_write
 
     rows = _read_record(pkg.dist_info)
@@ -577,7 +573,6 @@ class Repacker:
         self.results: list[dict[str, Any]] = []
 
     def repack_one(self, pkg: PackageInfo) -> tuple[bool, str, Optional[Path]]:
-        from pathlib import Path
         import tempfile
         import zipfile
 
@@ -640,6 +635,7 @@ class Repacker:
     def save_report(self, filename: str) -> Path:
         from datetime import datetime
         import json
+
         from dh import atomic_write
 
         payload = {
@@ -656,7 +652,6 @@ class Repacker:
 
 
 def _worker_repack(args_tuple: tuple[dict[str, Any], PackageInfo]) -> dict[str, Any]:
-    from pathlib import Path
 
     cfg, pkg = args_tuple
     if cfg["method"] == "simple":
@@ -767,8 +762,7 @@ def run_pack_dirs(
     verbose: bool,
 ) -> int:
     import asyncio
-    from multiprocessing import Pool
-    from multiprocessing import cpu_count
+    from multiprocessing import Pool, cpu_count
 
     if not directory.is_dir():
         log.error("directory not found: {}", directory)
@@ -833,7 +827,6 @@ def run_pack_dirs(
 
 def build_parser() -> argparse.ArgumentParser:
     import argparse
-    from pathlib import Path
 
     p = argparse.ArgumentParser(
         prog="repack_tool",
@@ -988,10 +981,9 @@ def cmd_repack(args: argparse.Namespace) -> int:
 def _run_parallel(args: argparse.Namespace, packages: Sequence[PackageInfo]) -> int:
     from datetime import datetime
     import json
-    from multiprocessing import Pool
-    from multiprocessing import cpu_count
-    from dh import MAX_WORKERS
-    from dh import atomic_write
+    from multiprocessing import Pool, cpu_count
+
+    from dh import MAX_WORKERS, atomic_write
 
     workers = MAX_WORKERS or min(cpu_count(), 8)
     log.info("Running with {} workers", workers)

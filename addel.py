@@ -22,14 +22,12 @@ Command-line script:
 from __future__ import annotations
 from typing import TYPE_CHECKING
 
+
 if TYPE_CHECKING:
     import argparse
-    from pathlib import Path
-    from typing import Callable
-    from typing import Iterable
-    from typing import Optional
-    from typing import Sequence
+    from typing import Callable, Iterable, Optional, Sequence
 from dataclasses import dataclass, field
+from pathlib import Path
 
 from dh import SKIP_DIRS
 
@@ -69,7 +67,6 @@ def painter(enabled: bool) -> Callable[..., str]:
 
 
 def discover_repo(start: Path) -> tuple[Path, Path]:
-    from pathlib import Path
 
     start = Path(start).expanduser()
     try:
@@ -259,7 +256,6 @@ def collect_ledger(
 
 
 def snapshot_tree(root: Path, skip: Iterable[str] = SKIP_DIRS) -> set[str]:
-    from pathlib import Path
 
     skip = set(skip)
     found: set[str] = set()
@@ -296,7 +292,6 @@ def walk_ledger(
     *,
     log: Callable[[str], None] = lambda _message: None,
 ) -> list[CommitEntry]:
-    from pathlib import Path
     import shutil
     import tempfile
 
@@ -355,7 +350,6 @@ def verify_against_disk(repo: Path, entries: Sequence[CommitEntry]) -> Verificat
 
 
 def directory_of(path: str, depth: int = 2) -> str:
-    from pathlib import Path
 
     parts = Path(path).parts
     if len(parts) == 1:
@@ -534,6 +528,7 @@ def render_text(
 
 def write_json(path: Path, payload: dict[str, object]) -> None:
     import json
+
     from dh import atomic_write
 
     path.parent.mkdir(parents=True, exist_ok=True)
@@ -612,7 +607,6 @@ def write_markdown(
 
 def parse_args(argv: Optional[Sequence[str]] = None) -> argparse.Namespace:
     import argparse
-    from pathlib import Path
     import sys
 
     parser = argparse.ArgumentParser(
@@ -679,8 +673,7 @@ def parse_args(argv: Optional[Sequence[str]] = None) -> argparse.Namespace:
 
 
 def main(argv: Optional[Sequence[str]] = None) -> int:
-    from datetime import datetime
-    from datetime import timezone
+    from datetime import datetime, timezone
     import os
     import shutil
     import sys

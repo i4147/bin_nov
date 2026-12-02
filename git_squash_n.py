@@ -20,13 +20,13 @@ Command-line script:
 """
 
 from __future__ import annotations
+from pathlib import Path
 from typing import TYPE_CHECKING
 
+
 if TYPE_CHECKING:
-    from typing import Sequence
-    from pathlib import Path
     import subprocess
-    from typing import Any
+    from typing import Any, Sequence
 
 
 def run(
@@ -56,7 +56,6 @@ def is_git_repo(path: str = ".") -> bool:
 
 class Backend:
     def __init__(self, repo_path: str | Path = ".") -> None:
-        from pathlib import Path
 
         self.repo_path = Path(repo_path).absolute()
         self.fallback = SubprocessBackend(self.repo_path)
@@ -94,7 +93,6 @@ class Backend:
 
 class SubprocessBackend(Backend):
     def __init__(self, repo_path: str | Path = ".") -> None:
-        from pathlib import Path
 
         self.repo_path = Path(repo_path).absolute()
 
@@ -239,7 +237,6 @@ class SubprocessBackend(Backend):
 
 class GenericBackend(Backend):
     def __init__(self, name: str, repo_path: str | Path = ".") -> None:
-        from pathlib import Path
 
         super().__init__(repo_path)
         self.name = name
@@ -354,7 +351,6 @@ def create_backend(name: str, repo_path: str = "."):
 def main() -> None:
     import argparse
     import json
-    from pathlib import Path
     import subprocess
     import sys
 

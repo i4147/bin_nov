@@ -5,10 +5,8 @@ Clean and filter wordlist files.
 """
 
 from __future__ import annotations
+from pathlib import Path
 from typing import TYPE_CHECKING
-
-if TYPE_CHECKING:
-    from pathlib import Path
 
 
 def read_lines_dynamically(file_path: Path, mmap_threshold_mb: float) -> list[str]:
@@ -90,7 +88,6 @@ def process_repeats(file_path: Path, pattern: str) -> None:
 
 def main() -> int:
     import argparse
-    from pathlib import Path
 
     parser = argparse.ArgumentParser(
         description="Clean and filter wordlist files.",

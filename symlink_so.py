@@ -11,10 +11,8 @@ Examples:
 """
 
 from __future__ import annotations
+from pathlib import Path
 from typing import TYPE_CHECKING
-
-if TYPE_CHECKING:
-    from pathlib import Path
 
 
 def should_skip(so_path: Path) -> bool:
@@ -41,7 +39,6 @@ def get_base_name(so_path: Path) -> str:
 def create_symlinks() -> None:
     import glob
     import os
-    from pathlib import Path
 
     lib_dir = Path.home() / ".local" / "lib"
     if not lib_dir.exists():

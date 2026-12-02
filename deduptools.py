@@ -23,17 +23,15 @@ Command-line script:
 """
 
 from __future__ import annotations
-from typing import TYPE_CHECKING
-from typing import TypeGuard
+from typing import TYPE_CHECKING, TypeGuard
+
 
 if TYPE_CHECKING:
     import argparse
-    from pathlib import Path
-    from typing import Any
-    from typing import Iterator
-    from typing import Sequence
+    from typing import Any, Iterator, Sequence
 import ast
 from dataclasses import dataclass
+from pathlib import Path
 
 
 def iter_py_files(root: Path, *, exclude_names: set[str] | None = None) -> Iterator[Path]:
@@ -106,13 +104,15 @@ def collect_ast_declarations(tree: ast.Module, lines: Sequence[str]) -> list[Dec
     out: list[Declaration] = []
     for node in tree.body:
         if is_simple_assign(node):
-            assert node.lineno is not None and node.end_lineno is not None
+            assert node.lineno is not None
+            assert node.end_lineno is not None
             src = slice_lines(lines, node.lineno, node.end_lineno)
             h = ast_hash(node)
             for name in assign_names(node):
                 out.append(Declaration("assign", name, node.lineno, node.end_lineno, src, h))
         elif isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
-            assert node.lineno is not None and node.end_lineno is not None
+            assert node.lineno is not None
+            assert node.end_lineno is not None
             out.append(
                 Declaration(
                     "function",
@@ -124,7 +124,8 @@ def collect_ast_declarations(tree: ast.Module, lines: Sequence[str]) -> list[Dec
                 )
             )
         elif isinstance(node, ast.ClassDef):
-            assert node.lineno is not None and node.end_lineno is not None
+            assert node.lineno is not None
+            assert node.end_lineno is not None
             out.append(
                 Declaration(
                     "class",
@@ -139,8 +140,8 @@ def collect_ast_declarations(tree: ast.Module, lines: Sequence[str]) -> list[Dec
 
 
 def cmd_const(args: argparse.Namespace) -> int:
-    from pathlib import Path
     import re
+
     from dh import atomic_write
 
     target: Path = args.file
@@ -179,7 +180,6 @@ def cmd_const(args: argparse.Namespace) -> int:
 
 
 def _ast_process_file(job: tuple[str, str]) -> tuple[str, int, str | None]:
-    from pathlib import Path
     from dh import atomic_write
 
     path_str, suffix = job
@@ -234,8 +234,8 @@ def _ast_process_file(job: tuple[str, str]) -> tuple[str, int, str | None]:
 def cmd_ast(args: argparse.Namespace) -> int:
     from concurrent.futures import ProcessPoolExecutor
     import os
-    from pathlib import Path
     import sys
+
     from dh import MAX_WORKERS
 
     targets: list[Path] = []
@@ -370,7 +370,6 @@ def _ts_write_output(representatives: dict[str, Declaration], out_path: Path) ->
 
 
 def cmd_ts(args: argparse.Namespace) -> int:
-    from pathlib import Path
     import sys
 
     try:
@@ -411,7 +410,6 @@ def _append(path: Path, text: str) -> None:
 
 
 def cmd_refactor(args: argparse.Namespace) -> int:
-    from pathlib import Path
     import sys
 
     input_dir: Path = args.input_dir.resolve()
@@ -457,7 +455,6 @@ def cmd_refactor(args: argparse.Namespace) -> int:
 
 def build_parser() -> argparse.ArgumentParser:
     import argparse
-    from pathlib import Path
 
     parser = argparse.ArgumentParser(
         prog="dedup_tool",

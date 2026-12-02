@@ -13,8 +13,10 @@ Examples:
 from __future__ import annotations
 from typing import TYPE_CHECKING
 
+
 if TYPE_CHECKING:
     from typing import Any
+
     import numpy as np
 
 import matplotlib as mpl
@@ -128,6 +130,7 @@ def _plot(function_expr: str, y: np.ndarray, x: np.ndarray) -> None:
 def main() -> None:
     from multiprocessing import Pool
     import sys
+
     import numpy as np
 
     if len(sys.argv) < 2:

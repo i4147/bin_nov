@@ -11,9 +11,10 @@ Requires Python 3.10+.
 from __future__ import annotations
 from typing import TYPE_CHECKING
 
+
 if TYPE_CHECKING:
-    from typing import Iterator
-    from typing import Sequence
+    from typing import Iterator, Sequence
+from pathlib import Path
 import sys
 
 
@@ -69,7 +70,6 @@ def _process_one(path_str: str) -> tuple[str, int, int, str | None]:
     ``before == after`` iff the file was not modified.  ``error`` non-None
     means the file was skipped (never a partial write).
     """
-    from pathlib import Path
     from dh import atomic_write
 
     path = Path(path_str)
@@ -146,7 +146,6 @@ def _iter_results(
 
 
 def main(argv: Sequence[str]) -> int:
-    from pathlib import Path
     from dh import get_pyfiles
 
     roots = [Path(r) for r in argv[1:]] or [Path.cwd()]

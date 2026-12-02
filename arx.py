@@ -17,11 +17,10 @@ import io
 import lzma
 from typing import TYPE_CHECKING
 
+
 if TYPE_CHECKING:
-    from pathlib import Path
-    from typing import Any
-    from typing import BinaryIO
-    from typing import Iterator
+    from typing import Any, BinaryIO, Iterator
+from pathlib import Path
 import tarfile
 import zipfile
 
@@ -206,7 +205,6 @@ def check_integrity(archive_path: Path) -> bool:
 
 
 def scan_archives(directory: Path) -> list[Path]:
-    from pathlib import Path
 
     found: set[Path] = set()
     for pattern in SUPPORTED_EXT:
@@ -215,7 +213,6 @@ def scan_archives(directory: Path) -> list[Path]:
 
 
 def nested_candidates(extract_dir: Path, names: list[str]) -> list[Path]:
-    from pathlib import Path
 
     base: Path = extract_dir.resolve()
     candidates: set[Path] = set()
@@ -232,7 +229,6 @@ def nested_candidates(extract_dir: Path, names: list[str]) -> list[Path]:
 
 
 def extract_archive(archive_path: Path) -> bool:
-    from pathlib import Path
     import shutil
 
     archive_path = Path(archive_path)
@@ -285,15 +281,14 @@ def extract_archive(archive_path: Path) -> bool:
 
 
 def find_archives(directory: str = ".") -> list[Path]:
-    from pathlib import Path
 
     return scan_archives(Path(directory))
 
 
 def main() -> None:
     from multiprocessing import Pool
-    from pathlib import Path
     import sys
+
     from dh import MAX_WORKERS
 
     if len(sys.argv) > 1:

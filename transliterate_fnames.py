@@ -7,9 +7,10 @@ Transliterate non-ASCII file/dir names in place.
 from __future__ import annotations
 from typing import TYPE_CHECKING
 
+
 if TYPE_CHECKING:
-    from pathlib import Path
     from typing import Any
+from pathlib import Path
 import re
 
 
@@ -164,7 +165,6 @@ def _ascii_fallback(text: str) -> str:
 
 
 def _clean(name: str, original: str) -> str:
-    from pathlib import Path
 
     name = BAD_CHARS.sub("_", name)
     name = re.sub(r"_{2,}", "_", name)
@@ -204,7 +204,6 @@ def _key(path: Path) -> str:
 
 
 def unique_target(path: Path, claimed: set) -> Path:
-    from pathlib import Path
 
     def free(p: Path) -> bool:
         return _key(p) not in claimed and not p.exists() and not p.is_symlink()
@@ -221,8 +220,8 @@ def unique_target(path: Path, claimed: set) -> Path:
 
 def main() -> int:
     import argparse
-    from pathlib import Path
     import sys
+
     from dh import SKIP_DIRS
 
     parser = argparse.ArgumentParser(description="Transliterate non-ASCII file/dir names in place.")
@@ -232,8 +231,8 @@ def main() -> int:
     if hasattr(sys.stdout, "reconfigure"):
         from typing import Any, cast
 
-        cast(Any, sys.stdout).reconfigure(errors="backslashreplace")
-        cast(Any, sys.stderr).reconfigure(errors="backslashreplace")
+        cast("Any", sys.stdout).reconfigure(errors="backslashreplace")
+        cast("Any", sys.stderr).reconfigure(errors="backslashreplace")
     for lib, label in (
         (lazy_pinyin, "pypinyin (Chinese)"),
         (_KAKASI, "pykakasi (Japanese)"),

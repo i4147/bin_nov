@@ -20,14 +20,13 @@ Command-line script:
 """
 
 from __future__ import annotations
-from typing import TYPE_CHECKING
-from collections.abc import Coroutine
-from typing import cast
+from typing import TYPE_CHECKING, cast
+
 
 if TYPE_CHECKING:
-    from pathlib import Path
-    from typing import Any
-    from typing import Final
+    from collections.abc import Coroutine
+    from typing import Any, Final
+from pathlib import Path
 import re
 import sys
 
@@ -128,7 +127,7 @@ def worker(args: tuple[Path, int]) -> None:
 def main() -> None:
     import argparse
     import multiprocessing as mp
-    from pathlib import Path
+
     from dh import MAX_WORKERS
 
     parser = argparse.ArgumentParser(description="Translate non-English (Chinese) lines in-place.")

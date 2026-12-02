@@ -17,13 +17,13 @@ Command-line script:
 """
 
 from __future__ import annotations
+from pathlib import Path
 from typing import TYPE_CHECKING
+
 
 if TYPE_CHECKING:
     from collections.abc import Callable
-    from pathlib import Path
-    from typing import Any
-    from typing import Iterator
+    from typing import Any, Iterator
 
 
 MIN_ARCHIVE_BYTES: int = 300
@@ -281,7 +281,6 @@ def analyze(path: Path):
 
 
 def _split_archive_name(name: str):
-    from pathlib import Path
 
     lower = name.lower()
     for compound in (".tar.gz",):
@@ -323,8 +322,8 @@ def parse_args():
 
 def main() -> None:
     import multiprocessing as mp
-    from pathlib import Path
     import shutil
+
     from dh import MAX_WORKERS
 
     args = parse_args()

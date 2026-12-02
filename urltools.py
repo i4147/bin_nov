@@ -7,12 +7,12 @@ Unified URL extraction and cleaning toolkit.
 from __future__ import annotations
 from typing import TYPE_CHECKING
 
+
 if TYPE_CHECKING:
     import argparse
     from collections.abc import Iterable
-    from pathlib import Path
-    from typing import Any
-    from typing import Optional
+    from typing import Any, Optional
+from pathlib import Path
 import re
 
 
@@ -317,7 +317,6 @@ def _classify_git(url: str, git_hosts: tuple[str, ...]) -> bool:
 
 
 def _scan_worker(task: tuple) -> set[str]:
-    from pathlib import Path
 
     path_str, max_size, archives_only, files_only = task
     path = Path(path_str)
@@ -347,8 +346,8 @@ def _scan_worker(task: tuple) -> set[str]:
 
 
 def cmd_clean(args: argparse.Namespace) -> int:
-    from pathlib import Path
     from urllib.parse import urlparse
+
     from dh import atomic_write
 
     domains: set[str] = set()
@@ -381,7 +380,7 @@ def cmd_clean(args: argparse.Namespace) -> int:
 
 def cmd_scan(args: argparse.Namespace) -> int:
     from multiprocessing import Pool
-    from pathlib import Path
+
     from dh import MAX_WORKERS
 
     inputs = [Path(p) for p in args.inputs] if args.inputs else [Path.cwd()]
@@ -422,7 +421,7 @@ def cmd_scan(args: argparse.Namespace) -> int:
 
 def _split_grouped(args: argparse.Namespace) -> int:
     from collections import defaultdict
-    from pathlib import Path
+
     from dh import atomic_write
 
     group_map = {
@@ -474,8 +473,8 @@ def _split_grouped(args: argparse.Namespace) -> int:
 
 def _split_by_ext(args: argparse.Namespace) -> int:
     from collections import defaultdict
-    from pathlib import Path
     from urllib.parse import urlparse
+
     from dh import atomic_write
 
     src = Path(args.input)
@@ -514,8 +513,8 @@ def cmd_split(args: argparse.Namespace) -> int:
 
 
 def cmd_filter_jscss(args: argparse.Namespace) -> int:
-    from pathlib import Path
     from urllib.parse import urlparse
+
     from dh import atomic_write
 
     pattern = re.compile(r"\.(min\.)?(js|css)$", re.IGNORECASE)
@@ -632,7 +631,6 @@ def _prune_aggressive(urls: list[str]) -> list[str]:
 
 
 def cmd_prune(args: argparse.Namespace) -> int:
-    from pathlib import Path
     from dh import atomic_write
 
     src = Path(args.input)
@@ -648,7 +646,6 @@ def cmd_prune(args: argparse.Namespace) -> int:
 
 
 def cmd_move_gitlinks(args: argparse.Namespace) -> int:
-    from pathlib import Path
 
     src = Path(args.input)
     if not src.exists():
@@ -696,8 +693,7 @@ def _strip_url_punct(url: str) -> str:
 
 
 def _has_fetch_ext(url: str) -> bool:
-    from urllib.parse import unquote
-    from urllib.parse import urlparse
+    from urllib.parse import unquote, urlparse
 
     try:
         path = unquote(urlparse(url).path).lower()
@@ -708,9 +704,7 @@ def _has_fetch_ext(url: str) -> bool:
 
 def _download_filename(url: str) -> str:
     import hashlib
-    from pathlib import Path
-    from urllib.parse import unquote
-    from urllib.parse import urlparse
+    from urllib.parse import unquote, urlparse
 
     p = urlparse(url)
     name = Path(unquote(p.path)).name or "downloaded_file"
@@ -721,7 +715,6 @@ def _download_filename(url: str) -> str:
 
 
 def _download_one(task: tuple) -> tuple[str, bool, str]:
-    from pathlib import Path
     from dh import atomic_write
 
     try:
@@ -746,9 +739,8 @@ def _download_one(task: tuple) -> tuple[str, bool, str]:
 
 def cmd_fetch_files(args: argparse.Namespace) -> int:
     from multiprocessing import Pool
-    from pathlib import Path
-    from dh import MAX_WORKERS
-    from dh import atomic_write
+
+    from dh import MAX_WORKERS, atomic_write
 
     src = Path(args.input)
     if not src.exists():
@@ -785,6 +777,7 @@ def cmd_fetch_files(args: argparse.Namespace) -> int:
 
 def build_parser() -> argparse.ArgumentParser:
     import argparse
+
     from dh import SKIP_DIRS
 
     p = argparse.ArgumentParser(

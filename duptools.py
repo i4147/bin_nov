@@ -39,14 +39,12 @@ Command-line script:
 """
 
 from __future__ import annotations
-from typing import Any
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
+
 
 if TYPE_CHECKING:
     import argparse
-    from typing import Iterable
-    from typing import Optional
-    from typing import Sequence
+    from typing import Iterable, Optional, Sequence
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -314,8 +312,8 @@ def _delete_file(path: Path, use_trash: bool) -> bool:
 
 def cmd_report(args: argparse.Namespace) -> int:
     import json
-    from dh import MAX_WORKERS
-    from dh import atomic_write
+
+    from dh import MAX_WORKERS, atomic_write
 
     root = Path(args.directory).resolve()
     if not root.is_dir():
@@ -438,8 +436,8 @@ def cmd_symlink(args: argparse.Namespace) -> int:
     import json
     import shutil
     import time
-    from dh import MAX_WORKERS
-    from dh import atomic_write
+
+    from dh import MAX_WORKERS, atomic_write
 
     root = Path(args.directory).resolve()
     if not root.is_dir():

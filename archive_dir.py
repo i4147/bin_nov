@@ -23,11 +23,12 @@ Command-line script:
 """
 
 from __future__ import annotations
+from pathlib import Path
 from typing import TYPE_CHECKING
+
 
 if TYPE_CHECKING:
     import argparse
-    from pathlib import Path
     from typing import Sequence
 
 
@@ -90,7 +91,6 @@ def remove_path(path: Path, *, safe_symlinks: bool = False, quiet: bool = False)
 
 
 def _remove_path_worker(path_str: str) -> None:
-    from pathlib import Path
 
     remove_path(Path(path_str), safe_symlinks=True, quiet=True)
 
@@ -145,7 +145,6 @@ def run_tgz(args: argparse.Namespace) -> int:
 
 def build_parser() -> argparse.ArgumentParser:
     import argparse
-    from pathlib import Path
 
     parser = argparse.ArgumentParser(prog="folder_archiver.py")
     subparsers = parser.add_subparsers(dest="command", required=True)

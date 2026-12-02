@@ -4,14 +4,14 @@
 from __future__ import annotations
 from typing import TYPE_CHECKING
 
+
 if TYPE_CHECKING:
     import argparse
-    from pathlib import Path
     import re
     from typing import Optional
 from dataclasses import dataclass
-from typing import Any
-from typing import Sequence
+from pathlib import Path
+from typing import Any, Sequence
 
 
 TAR_SUFFIXES: tuple[str, ...] = (
@@ -115,6 +115,7 @@ def search_archive_file(path: Path, cfg: SearchConfig) -> list[MatchResult]:
     import gzip
     import tarfile
     import zipfile
+
     from compression import zstd
 
     results: list[MatchResult] = []
@@ -179,7 +180,6 @@ def search_regular_file(path: Path, cfg: SearchConfig) -> list[MatchResult]:
 def discover_targets(roots: list[Path], cfg: SearchConfig) -> tuple[list[Path], list[Path]]:
     """Return (regular_or_archive_files, git_repo_roots)."""
     import os
-    from pathlib import Path
 
     files: list[Path] = []
     git_repos: list[Path] = []
@@ -333,9 +333,7 @@ def parse_args(argv: Optional[list[str]] = None) -> argparse.Namespace:
 
 
 def main(argv: Optional[list[str]] = None) -> int:
-    from concurrent.futures import ProcessPoolExecutor
-    from concurrent.futures import as_completed
-    from pathlib import Path
+    from concurrent.futures import ProcessPoolExecutor, as_completed
     import re
     import sys
 

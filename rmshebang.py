@@ -11,17 +11,14 @@ Examples:
 """
 
 from __future__ import annotations
+from pathlib import Path
 from typing import TYPE_CHECKING
-
-if TYPE_CHECKING:
-    from pathlib import Path
 
 
 MAX_QUEUE: int = 16
 
 
 def process_file(path: Path) -> None:
-    from pathlib import Path
     from dh import atomic_write
 
     path = Path(path)
@@ -43,11 +40,9 @@ def process_file(path: Path) -> None:
 def main() -> None:
     from collections import deque
     from multiprocessing import get_context
-    from pathlib import Path
     import sys
-    from dh import fsz
-    from dh import get_files
-    from dh import gsz
+
+    from dh import fsz, get_files, gsz
 
     cwd = Path.cwd()
     before = gsz(cwd)

@@ -9,13 +9,12 @@ The script never edits scanned source files. An optional --output-module writes 
 from __future__ import annotations
 from typing import TYPE_CHECKING
 
+
 if TYPE_CHECKING:
     import argparse
-    from pathlib import Path
-    from typing import Any
-    from typing import Iterable
-    from typing import Sequence
+    from typing import Any, Iterable, Sequence
 from dataclasses import dataclass
+from pathlib import Path
 
 import libcst as cst
 from libcst.metadata import ScopeProvider
@@ -82,8 +81,7 @@ class DefinitionCollector(cst.CSTVisitor):
         include_private: bool,
         all_assignments: bool,
     ) -> None:
-        from collections import Counter
-        from collections import defaultdict
+        from collections import Counter, defaultdict
 
         self.relative_path = relative_path
         self.source_module = source_module
@@ -179,7 +177,6 @@ class DefinitionCollector(cst.CSTVisitor):
 
 
 def analyze_file(task: tuple[str, str, bool, bool, bool]) -> FileResult:
-    from pathlib import Path
     from libcst.metadata import MetadataWrapper
     from loguru import logger
 
@@ -220,7 +217,6 @@ def matches_exclusion(path: Path, root: Path, patterns: Sequence[str]) -> bool:
 
 def find_files(root: Path, exclusions: Sequence[str], follow_symlinks: bool) -> list[Path]:
     import os
-    from pathlib import Path
 
     found: list[Path] = []
     for current, dirs, filenames in os.walk(root, followlinks=follow_symlinks):
@@ -240,8 +236,7 @@ def get_candidates(
     min_uses_per_file: int,
     cross_file_only: bool,
 ) -> tuple[list[Definition], list[Definition]]:
-    from collections import Counter
-    from collections import defaultdict
+    from collections import Counter, defaultdict
 
     definitions = [item for result in results for item in result.definitions]
     by_name: dict[str, list[Definition]] = defaultdict(list)
@@ -506,8 +501,8 @@ def parse_args() -> argparse.Namespace:
 
 def main() -> int:
     import concurrent.futures
-    from pathlib import Path
     import sys
+
     from dh import atomic_write
     from loguru import logger
 

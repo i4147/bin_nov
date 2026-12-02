@@ -11,11 +11,11 @@ Examples:
 """
 
 from __future__ import annotations
+from pathlib import Path
 import sys
 
 
 def read_requirements(filename: str) -> list[str]:
-    from pathlib import Path
 
     req_file = Path(filename)
     with req_file.open(encoding="utf-8") as f:
@@ -23,10 +23,7 @@ def read_requirements(filename: str) -> list[str]:
 
 
 def strip_installed_from_requirements(fname: str) -> None:
-    from pathlib import Path
-    from dh import STDLIB
-    from dh import atomic_write
-    from dh import get_installed_pkgs
+    from dh import STDLIB, atomic_write, get_installed_pkgs
 
     installed = get_installed_pkgs()
     installed = [p.lower().replace("-", "_") for p in installed if p]

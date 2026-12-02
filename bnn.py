@@ -21,11 +21,12 @@ Command-line script:
 
 from __future__ import annotations
 from dataclasses import dataclass
+from pathlib import Path
 from typing import TYPE_CHECKING
+
 
 if TYPE_CHECKING:
     from typing import Sequence
-    from pathlib import Path
 
 
 if TYPE_CHECKING:
@@ -42,7 +43,6 @@ class FileStats:
     error_msg: str | None = None
 
     def __str__(self) -> str:
-        from pathlib import Path
 
         try:
             relpath = self.path.relative_to(Path.cwd())
@@ -71,7 +71,6 @@ def should_process_file(path: Path, text_only: bool = True) -> bool:
 
 
 def collect_files(inputs: Sequence[str | Path]) -> Generator[Path, None, None]:
-    from pathlib import Path
     from loguru import logger
 
     for input_path in inputs:
@@ -91,7 +90,6 @@ def process_file_chunked(
     path: Path,
     chunk_size: int = 1024 * 1024,
 ) -> FileStats:
-    from pathlib import Path
     import tempfile
 
     stats = FileStats(path=path, success=True)
@@ -165,10 +163,9 @@ def process_file_chunked(
 
 def main() -> int:
     import argparse
-    from pathlib import Path
+
     from dh import MAX_WORKERS
-    from joblib import Parallel
-    from joblib import delayed
+    from joblib import Parallel, delayed
     from loguru import logger
 
     parser = argparse.ArgumentParser(

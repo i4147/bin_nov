@@ -5,13 +5,13 @@ Unified text summarizer (NLTK / NLTK-simple / Sumy backends).
 """
 
 from __future__ import annotations
+from pathlib import Path
 from typing import TYPE_CHECKING
+
 
 if TYPE_CHECKING:
     import argparse
-    from pathlib import Path
-    from typing import Optional
-    from typing import Sequence
+    from typing import Optional, Sequence
 
 
 def read_text(path: Path) -> str:
@@ -97,6 +97,7 @@ class NLTKFrequencySummarizer:
 
     def _word_frequencies(self, sentences: Sequence[str]) -> dict[str, float]:
         from collections import Counter
+
         from nltk.tokenize import word_tokenize
 
         counter: Counter = Counter()
@@ -222,7 +223,6 @@ def cmd_scores(args: argparse.Namespace) -> int:
 
 def build_parser() -> argparse.ArgumentParser:
     import argparse
-    from pathlib import Path
 
     parser = argparse.ArgumentParser(
         prog="summarizer.py",

@@ -11,10 +11,8 @@ Examples:
 """
 
 from __future__ import annotations
+from pathlib import Path
 from typing import TYPE_CHECKING
-
-if TYPE_CHECKING:
-    from pathlib import Path
 
 
 INVISIBLE_CHARS: set[str] = {
@@ -47,7 +45,6 @@ def clean_text(text: str) -> str:
 
 
 def process_file(path: Path) -> None:
-    from pathlib import Path
     from dh import atomic_write
 
     path = Path(path)
@@ -63,8 +60,8 @@ def process_file(path: Path) -> None:
 
 
 def main() -> None:
-    from pathlib import Path
     import sys
+
     from dh import get_nobinary
 
     cwd = Path.cwd()

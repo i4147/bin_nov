@@ -20,10 +20,8 @@ Command-line script:
 """
 
 from __future__ import annotations
+from pathlib import Path
 from typing import TYPE_CHECKING
-
-if TYPE_CHECKING:
-    from pathlib import Path
 
 
 def check_msgunfmt() -> bool:
@@ -42,7 +40,6 @@ def check_msgunfmt() -> bool:
 
 
 def mo_to_po(mo_path: Path, remove_orig: bool = True, verbose: bool = False) -> bool:
-    from pathlib import Path
     import subprocess
 
     mo_path = Path(mo_path)
@@ -85,7 +82,6 @@ def mo_to_po(mo_path: Path, remove_orig: bool = True, verbose: bool = False) -> 
 
 
 def mo_to_po_python_only(mo_path: Path, remove_orig: bool = True, verbose: bool = False) -> bool:
-    from pathlib import Path
     import struct
 
     mo_path = Path(mo_path)
@@ -155,7 +151,6 @@ def process_directory(
     verbose: bool = False,
     fallback: bool = False,
 ) -> None:
-    from pathlib import Path
 
     directory = Path(directory)
     if not directory.exists():
@@ -181,7 +176,6 @@ def process_directory(
 
 def main() -> None:
     import argparse
-    from pathlib import Path
     import sys
 
     parser = argparse.ArgumentParser(

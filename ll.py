@@ -15,6 +15,7 @@ import datetime as dt
 from pathlib import Path
 import sys
 
+
 REVERSE: bool = "-r" in sys.argv
 
 

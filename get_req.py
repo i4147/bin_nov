@@ -13,13 +13,13 @@ Examples:
 from __future__ import annotations
 from typing import TYPE_CHECKING
 
+
 if TYPE_CHECKING:
     from typing import Any
 
 
 def get_requires_dist(pkgname: Any):
-    from importlib.metadata import PackageNotFoundError
-    from importlib.metadata import metadata
+    from importlib.metadata import PackageNotFoundError, metadata
 
     try:
         return metadata(pkgname).get_all("Requires-Dist") or []

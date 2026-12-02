@@ -17,22 +17,18 @@ Command-line script:
 """
 
 from __future__ import annotations
+from pathlib import Path
 from typing import TYPE_CHECKING
-
-if TYPE_CHECKING:
-    from pathlib import Path
 
 
 class PackageRepacker:
     def __init__(self, output_base: str = "~/tmp/repack") -> None:
-        from pathlib import Path
 
         self.output_base = Path(output_base).expanduser()
         self.output_base.mkdir(parents=True, exist_ok=True)
         self.found_site_packages: list[Path] = []
 
     def find_site_packages_dirs(self) -> list[Path]:
-        from pathlib import Path
         from loguru import logger
 
         site_packages_dirs = []
@@ -75,7 +71,6 @@ class PackageRepacker:
         return unique_dirs
 
     def get_package_info_from_dist_info(self, dist_info_dir: Path) -> dict:
-        from pathlib import Path
         from loguru import logger
 
         metadata = {
@@ -114,9 +109,9 @@ class PackageRepacker:
         original_dist_info_dir: Path,
         is_pure_python: bool,
     ) -> Path | None:
-        from pathlib import Path
         import shutil
         import sys
+
         from loguru import logger
 
         version = metadata["version"] or "0.0.0"
@@ -195,7 +190,6 @@ class PackageRepacker:
         return wheel_dir
 
     def copy_package_files(self, dist_info_dir: Path, site_packages_path: Path, output_dir: Path) -> bool:
-        from pathlib import Path
         from loguru import logger
 
         try:
@@ -268,7 +262,7 @@ class PackageRepacker:
 
 def main() -> int:
     import argparse
-    from pathlib import Path
+
     from loguru import logger
 
     parser = argparse.ArgumentParser(description="Automatically find and copy Python packages to a wheel structure")

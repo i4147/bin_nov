@@ -7,8 +7,10 @@ Reads a JSON dict (or a list of {orig, translated} objects), removes every entry
 from __future__ import annotations
 from typing import TYPE_CHECKING
 
+
 if TYPE_CHECKING:
     from typing import Any
+from pathlib import Path
 from typing import TypedDict
 
 
@@ -36,7 +38,6 @@ def _is_failed(orig: str, value: Any) -> bool:
 
 def main() -> None:
     import json
-    from pathlib import Path
     import sys
 
     if len(sys.argv) != 2:

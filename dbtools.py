@@ -48,12 +48,14 @@ from multiprocessing import freeze_support
 import re
 from typing import TYPE_CHECKING
 
+
 if TYPE_CHECKING:
     import argparse
     from collections.abc import Sequence
-    from pathlib import Path
     import sqlite3
     from typing import Any
+
+from pathlib import Path
 
 from loguru import logger
 
@@ -203,7 +205,6 @@ def _collect_cwd_files(
 
 
 def cmd_add_files(args: argparse.Namespace) -> int:
-    from pathlib import Path
     import sqlite3
     import sys
 
@@ -269,9 +270,7 @@ def cmd_add_files(args: argparse.Namespace) -> int:
 
 
 def _serialize_value(value: Any, blob_format: str) -> Any:
-    from datetime import date
-    from datetime import datetime
-    from datetime import time
+    from datetime import date, datetime, time
     from decimal import Decimal
 
     if value is None:
@@ -313,6 +312,7 @@ def _dump_single(
 ) -> tuple[int, int]:
     import json
     import sqlite3
+
     from dh import atomic_write
 
     with sqlite3.connect(str(db_path)) as conn:
@@ -339,6 +339,7 @@ def _dump_per_table(
 ) -> tuple[int, int]:
     import json
     import sqlite3
+
     from dh import atomic_write
 
     outdir.mkdir(parents=True, exist_ok=True)
@@ -366,7 +367,6 @@ def _dump_per_table(
 
 
 def cmd_sqlite_to_json(args: argparse.Namespace) -> int:
-    from pathlib import Path
     import sqlite3
     import sys
 
@@ -410,7 +410,6 @@ def _md_extract_section(body: str, label: str) -> str | None:
 
 
 def cmd_md_to_sqlite(args: argparse.Namespace) -> int:
-    from pathlib import Path
     import sqlite3
     import sys
 
@@ -459,7 +458,6 @@ def cmd_md_to_sqlite(args: argparse.Namespace) -> int:
 
 
 def cmd_search_rule(args: argparse.Namespace) -> int:
-    from pathlib import Path
     import sqlite3
     import sys
 
@@ -497,9 +495,7 @@ MDB_FETCH: int = 1000
 
 
 def _mdb_serialize(v: Any) -> Any:
-    from datetime import date
-    from datetime import datetime
-    from datetime import time
+    from datetime import date, datetime, time
     from decimal import Decimal
 
     if v is None:
@@ -552,7 +548,6 @@ def _mdb_convert(
     import contextlib
     from datetime import datetime
     import json
-    from pathlib import Path
     import traceback
 
     src_path = Path(src)
@@ -614,7 +609,6 @@ def _mdb_convert(
 
 
 def _mdb_collect(paths: Sequence[str]) -> list[Path]:
-    from pathlib import Path
 
     seen: set[Path] = set()
     out: list[Path] = []
@@ -650,9 +644,8 @@ def _mdb_collect(paths: Sequence[str]) -> list[Path]:
 
 
 def cmd_mdb_to_json(args: argparse.Namespace) -> int:
-    from concurrent.futures import ProcessPoolExecutor
-    from concurrent.futures import as_completed
-    from pathlib import Path
+    from concurrent.futures import ProcessPoolExecutor, as_completed
+
     from dh import MAX_WORKERS
 
     _setup_logging(args.verbose)
@@ -965,7 +958,6 @@ def _convert_sql_file_star(args_tuple: tuple[SqlJob, str, bool]) -> SqlResult:
 
 
 def _collect_sql_inputs(paths: Sequence[Path]) -> list[Path]:
-    from pathlib import Path
 
     roots = list(paths) if paths else [Path.cwd()]
     seen: set[Path] = set()
@@ -999,6 +991,7 @@ def _sql_output_path(src: Path, outdir: Path | None) -> Path:
 
 def cmd_sql_to_json(args: argparse.Namespace) -> int:
     from multiprocessing import Pool
+
     from dh import MAX_WORKERS as SQL_MAX_WORKERS
 
     _setup_logging(False)
@@ -1033,7 +1026,6 @@ def cmd_sql_to_json(args: argparse.Namespace) -> int:
 
 def _build_parser() -> argparse.ArgumentParser:
     import argparse
-    from pathlib import Path
 
     parser = argparse.ArgumentParser(
         prog="merged.py",

@@ -20,7 +20,9 @@ Command-line script:
 """
 
 from __future__ import annotations
+from pathlib import Path
 from typing import TYPE_CHECKING
+
 
 if TYPE_CHECKING:
     from typing import Callable
@@ -75,6 +77,7 @@ def _detect_langdetect(text: str) -> DetectionResult:
 
 def _detect_pylangid(text: str) -> DetectionResult:
     import math
+
     import langid
 
     rankings = langid.rank(text)
@@ -146,7 +149,6 @@ def detect_language(text: str, backend: str) -> DetectionResult:
 def scan_and_detect(root_dir: str, backend: str, only_non_english: bool) -> None:
     import math
     import os
-    from pathlib import Path
 
     print(f"Backend : {backend}", flush=True)
     print(f"Scanning: {Path(root_dir).absolute()}\n", flush=True)

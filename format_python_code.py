@@ -54,11 +54,12 @@ Command-line script:
 from __future__ import annotations
 from typing import TYPE_CHECKING
 
+
 if TYPE_CHECKING:
     import argparse
     import ast
-    from pathlib import Path
     from typing import Optional
+from pathlib import Path
 import re
 
 
@@ -160,7 +161,6 @@ def _validate_python(source: str) -> tuple[bool, Optional[str]]:
 
 
 def cmd_fixcode(args: argparse.Namespace) -> int:
-    from pathlib import Path
     from dh import atomic_write
 
     src = Path(args.file)
@@ -223,7 +223,6 @@ def _fixindent_apply(path: Path, output: Optional[Path], indent_size: int) -> bo
 
 
 def cmd_fixindent(args: argparse.Namespace) -> int:
-    from pathlib import Path
 
     src = Path(args.file)
     out = Path(args.output) if args.output else src.with_stem(src.stem + "_fixed")
@@ -236,6 +235,7 @@ def cmd_fixindent(args: argparse.Namespace) -> int:
 def _tokenformat_apply(path: Path) -> None:
     import io
     import tokenize
+
     from dh import atomic_write
 
     src = path.read_text(encoding="utf-8")
@@ -308,7 +308,6 @@ def _tokenformat_apply(path: Path) -> None:
 
 
 def cmd_tokenformat(args: argparse.Namespace) -> int:
-    from pathlib import Path
     import sys
     import tokenize
 
@@ -355,8 +354,8 @@ def _reflow_docstring(body: str, token: str, width: int) -> str:
 
 def _reflow_apply(path: Path, width: int) -> None:
     import ast
-    from pathlib import Path
     import sys
+
     from dh import atomic_write
 
     if not path.exists():
@@ -435,7 +434,6 @@ def _reflow_apply(path: Path, width: int) -> None:
 
 
 def cmd_reflow(args: argparse.Namespace) -> int:
-    from pathlib import Path
 
     _reflow_apply(Path(args.file), args.width)
     return 0
@@ -444,8 +442,8 @@ def cmd_reflow(args: argparse.Namespace) -> int:
 def _astor_apply(path: Path, backup: bool) -> None:
     import ast
     import unicodedata
-    from dh import atomic_write
-    from dh import is_binary
+
+    from dh import atomic_write, is_binary
 
     if is_binary(path):
         return
@@ -473,7 +471,6 @@ def _astor_apply(path: Path, backup: bool) -> None:
 
 
 def cmd_astor(args: argparse.Namespace) -> int:
-    from pathlib import Path
     from dh import get_files
 
     targets = [Path(f) for f in args.files] if args.files else get_files(Path.cwd())
@@ -533,7 +530,6 @@ def _run_ruff(path: Path) -> tuple[bool, str]:
 
 
 def cmd_ruff(args: argparse.Namespace) -> int:
-    from pathlib import Path
     import sys
 
     root = Path(args.directory)
@@ -575,6 +571,7 @@ def _is_main_guard(node: ast.AST) -> bool:
 
 def _sort_apply(path: Path) -> None:
     import ast
+
     from dh import atomic_write
 
     try:
@@ -658,7 +655,6 @@ def _sort_apply(path: Path) -> None:
 
 
 def cmd_sort(args: argparse.Namespace) -> int:
-    from pathlib import Path
 
     _sort_apply(Path(args.file))
     return 0
@@ -704,12 +700,9 @@ def _format_with_style(text: str, style: str) -> str:
 
 
 def _format_one(path_str: str, style: str) -> bool:
-    from pathlib import Path
     import time
-    from dh import atomic_write
-    from dh import cprint
-    from dh import format_time
-    from dh import fsz
+
+    from dh import atomic_write, cprint, format_time, fsz
 
     start = time.time()
     path = Path(path_str)
@@ -736,9 +729,8 @@ def _format_one(path_str: str, style: str) -> bool:
 
 def cmd_format(args: argparse.Namespace) -> int:
     from functools import partial
-    from pathlib import Path
-    from dh import get_pyfiles
-    from dh import mpf
+
+    from dh import get_pyfiles, mpf
 
     files = [str(p) for p in get_pyfiles(Path.cwd())]
     worker = partial(_format_one, style=args.style)

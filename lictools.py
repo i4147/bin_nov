@@ -34,15 +34,15 @@ Command-line script:
 """
 
 from __future__ import annotations
+from pathlib import Path
 from typing import TYPE_CHECKING
 
+
 if TYPE_CHECKING:
-    from pathlib import Path
     from typing import Generator
 
 
 def cmd_collect(directory: Path, output_file: Path, exclude_dirs: set[str]) -> None:
-    from pathlib import Path
 
     output_file.parent.mkdir(parents=True, exist_ok=True)
 
@@ -90,9 +90,8 @@ def cmd_clear(directory: Path, valid_exts: list[str]) -> None:
 
 def cmd_strip(directory: Path, patterns_file: Path, gap: int) -> None:
     import re
-    from dh import atomic_write
-    from dh import fsz
-    from dh import get_nobinary
+
+    from dh import atomic_write, fsz, get_nobinary
 
     if not patterns_file.exists():
         print(f"Error: License file not found: {patterns_file}")
@@ -128,7 +127,6 @@ def cmd_strip(directory: Path, patterns_file: Path, gap: int) -> None:
 
 def main() -> None:
     import argparse
-    from pathlib import Path
 
     parser = argparse.ArgumentParser(description="Unified License Manager CLI")
     subparsers = parser.add_subparsers(dest="command", required=True)

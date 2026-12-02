@@ -21,10 +21,11 @@ Command-line script:
 
 from __future__ import annotations
 from dataclasses import dataclass, field
+from pathlib import Path
 from typing import TYPE_CHECKING
 
+
 if TYPE_CHECKING:
-    from pathlib import Path
     from typing import Final
 
 
@@ -130,7 +131,6 @@ def process_file_worker(path: Path, remove_spaces: bool = False) -> FileResult:
 
 
 def discover_files(paths: list[str]) -> tuple[list[Path], int]:
-    from pathlib import Path
     from dh import should_skip
     from loguru import logger
 
@@ -167,7 +167,6 @@ def discover_files(paths: list[str]) -> tuple[list[Path], int]:
 
 
 def print_input_paths(paths: list[str]) -> None:
-    from pathlib import Path
 
     print("Processing paths:")
     for path_str in paths:
@@ -192,7 +191,6 @@ def print_separator() -> None:
 
 
 def _rel(path: Path) -> Path:
-    from pathlib import Path
 
     try:
         return path.relative_to(Path.cwd())
@@ -248,6 +246,7 @@ def main() -> int:
     from multiprocessing import Pool
     import sys
     import time
+
     from dh import MAX_WORKERS
     from loguru import logger
 

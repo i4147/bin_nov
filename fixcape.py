@@ -11,10 +11,11 @@ Examples:
 """
 
 from __future__ import annotations
+from pathlib import Path
 from typing import TYPE_CHECKING
 
+
 if TYPE_CHECKING:
-    from pathlib import Path
     from typing import Iterator
 
 
@@ -81,8 +82,8 @@ def fix_source_code(source_bytes: bytes) -> tuple[bytes, bool]:
 
 def main() -> None:
     import ast
-    from pathlib import Path
     import sys
+
     from dh import atomic_write
 
     root = Path.cwd()

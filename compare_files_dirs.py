@@ -47,13 +47,13 @@ Command-line script:
 """
 
 from __future__ import annotations
+from pathlib import Path
 from typing import TYPE_CHECKING
+
 
 if TYPE_CHECKING:
     import argparse
-    from pathlib import Path
-    from typing import Any
-    from typing import Optional
+    from typing import Any, Optional
 
 
 try:
@@ -66,7 +66,6 @@ except ImportError:
 
 def _resolve(p: str) -> Path:
     import os
-    from pathlib import Path
     from string import Template
 
     return Path(Template(p).substitute(os.environ)).expanduser().resolve()
@@ -104,7 +103,6 @@ def _read_lines_udiffer(path: str, encoding: Optional[str] = None) -> list[str]:
 
 
 def cmd_a_b(args: argparse.Namespace) -> int:
-    from pathlib import Path
     from dh import atomic_write
 
     e = Path(args.first)
@@ -117,7 +115,6 @@ def cmd_a_b(args: argparse.Namespace) -> int:
 
 
 def cmd_compare_move(args: argparse.Namespace) -> int:
-    from pathlib import Path
     import shutil
 
     A = _resolve(args.source)
@@ -195,7 +192,6 @@ def cmd_compare_move(args: argparse.Namespace) -> int:
 
 
 def cmd_compare_dirs(args: argparse.Namespace) -> int:
-    from pathlib import Path
     from dh import atomic_write
 
     K = Path.cwd()
@@ -234,7 +230,6 @@ def cmd_compare_dirs(args: argparse.Namespace) -> int:
 
 
 def cmd_compare_dirz(args: argparse.Namespace) -> int:
-    from pathlib import Path
     from dh import atomic_write
 
     t = Path(args.dir1)
@@ -260,7 +255,6 @@ def cmd_compare_dirz(args: argparse.Namespace) -> int:
 
 def cmd_fcmp(args: argparse.Namespace) -> int:
     import filecmp
-    from pathlib import Path
 
     base = Path(args.base).resolve() if args.base else Path.cwd()
     target = Path(args.directory)
@@ -270,7 +264,6 @@ def cmd_fcmp(args: argparse.Namespace) -> int:
 
 
 def cmd_pdif(args: argparse.Namespace) -> int:
-    from pathlib import Path
 
     h = args.file1
     j = args.file2
@@ -311,7 +304,6 @@ def cmd_pdif(args: argparse.Namespace) -> int:
 
 
 def cmd_pycommon(args: argparse.Namespace) -> int:
-    from pathlib import Path
 
     g = Path(args.file1)
     h = Path(args.file2)
@@ -333,7 +325,6 @@ def cmd_pycommon(args: argparse.Namespace) -> int:
 
 
 def cmd_same_file(args: argparse.Namespace) -> int:
-    from pathlib import Path
     import sys
 
     try:

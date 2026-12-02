@@ -25,6 +25,7 @@ from pathlib import Path
 import sys
 from typing import TYPE_CHECKING
 
+
 if TYPE_CHECKING:
     import argparse
     from typing import Any
@@ -380,6 +381,7 @@ class NonEnglishDetector:
 
     def scan_directory(self, root_dir: Path = Path()) -> list[DetectionResult]:
         import multiprocessing as mp
+
         from dh import MAX_WORKERS
 
         results: list[DetectionResult] = []

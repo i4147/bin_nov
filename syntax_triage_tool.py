@@ -5,11 +5,12 @@ Syntax-check files and move/copy the invalid ones aside. Analysis / deduplicatio
 """
 
 from __future__ import annotations
+from pathlib import Path
 from typing import TYPE_CHECKING
+
 
 if TYPE_CHECKING:
     import argparse
-    from pathlib import Path
     from typing import Any
 
 
@@ -19,7 +20,6 @@ if TYPE_CHECKING:
 
 def unique_destination(dest: Path) -> Path:
     """Return *dest*, or ``name_N.suffix`` if it already exists."""
-    from pathlib import Path
 
     if not dest.exists():
         return dest
@@ -78,7 +78,6 @@ CHECKERS: dict[str, Any] = {
 
 def collect_files(inputs: Sequence[Path], suffix: str, excluded_names: frozenset[str]) -> list[Path]:
     """Collect files with *suffix*, skipping venvs and the output dirs."""
-    from pathlib import Path
     from dh import SKIP_DIRS
 
     roots: list[Path] = list(inputs) or [Path.cwd()]
@@ -95,7 +94,6 @@ def collect_files(inputs: Sequence[Path], suffix: str, excluded_names: frozenset
 
 def destination_for(path: Path, ok: bool, args: argparse.Namespace) -> Path | None:
     """Return where *path* should go, or None to leave it in place."""
-    from pathlib import Path
 
     if args.layout == "per-dir":
         return None if ok else path.parent / args.error_name / path.name
@@ -105,9 +103,7 @@ def destination_for(path: Path, ok: bool, args: argparse.Namespace) -> Path | No
 
 def cmd_triage(args: argparse.Namespace) -> int:
     """Run the ``triage`` subcommand."""
-    from concurrent.futures import ProcessPoolExecutor
-    from concurrent.futures import as_completed
-    from pathlib import Path
+    from concurrent.futures import ProcessPoolExecutor, as_completed
     import shutil
 
     suffix: str = ".lua" if args.language == "lua" else ".py"
@@ -148,7 +144,6 @@ def cmd_triage(args: argparse.Namespace) -> int:
 def build_parser() -> argparse.ArgumentParser:
     """Create the command-line parser."""
     import argparse
-    from pathlib import Path
 
     parser = argparse.ArgumentParser(description="Syntax-check files and sort the invalid ones aside.")
     sub = parser.add_subparsers(dest="command", required=True)

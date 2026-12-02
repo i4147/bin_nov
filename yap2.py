@@ -7,9 +7,10 @@ Format Python files (black, yapf, autopep8, ruff and more).
 from __future__ import annotations
 from typing import TYPE_CHECKING
 
+
 if TYPE_CHECKING:
     import argparse
-    from pathlib import Path
+from pathlib import Path
 from typing import Any, Callable
 
 
@@ -27,6 +28,7 @@ Emit = Callable[[int, Result], None]
 def _setup_logging(verbose: bool) -> None:
     import os
     import sys
+
     from loguru import logger
 
     logger.remove()
@@ -77,7 +79,6 @@ def is_python_file(path: Path, include_exts: tuple[str, ...]) -> bool:
 
 
 def _load_gitignore_spec() -> Any:
-    from pathlib import Path
     from loguru import logger
     import pathspec
 
@@ -92,7 +93,6 @@ def _load_gitignore_spec() -> Any:
 
 
 def _git_root() -> Path:
-    from pathlib import Path
     from dh import runcmd
     from loguru import logger
 
@@ -111,7 +111,6 @@ def _git_root() -> Path:
 
 
 def _git_paths(args: list[str]) -> set[Path]:
-    from pathlib import Path
     from dh import runcmd
     from loguru import logger
 
@@ -137,7 +136,6 @@ def _git_paths(args: list[str]) -> set[Path]:
 
 
 def _select_git_files(args: argparse.Namespace) -> set[Path] | None:
-    from pathlib import Path
 
     if not (args.since or args.staged or args.changed):
         return None
@@ -162,13 +160,11 @@ def discover_files(
     max_size: int | None,
     gitignore_spec: Any,
 ) -> list[Path]:
-    from pathlib import Path
     from loguru import logger
 
     found: list[Path] = []
 
     def gitignore_hit(p: Path, is_dir: bool) -> bool:
-        from pathlib import Path
 
         if gitignore_spec is None:
             return False
@@ -313,7 +309,7 @@ def run_backends(src: str, backends: list[str], opts: dict[str, Any]) -> str:
 
 def process_file(job: Job) -> Result:
     import difflib
-    from pathlib import Path
+
     from dh import atomic_write
 
     path_str, backends, opts, do_diff, dry_run, do_backup, encoding, diff_context = job
@@ -374,7 +370,6 @@ def process_file(job: Job) -> Result:
 
 
 def _row(i: int, total: int, res: Result, term_width: int, relative: bool, color: bool) -> str:
-    from pathlib import Path
 
     idx = f"[{i}/{total}]"
     if relative:
@@ -421,8 +416,11 @@ def _log_failure(res: Result) -> None:
 
 
 def _run_jobs(jobs: list[Job], workers: int, timeout: float | None, emit: Emit) -> list[Result | None]:
-    from concurrent.futures import ProcessPoolExecutor
-    from concurrent.futures import TimeoutError as FuturesTimeout
+    from concurrent.futures import (
+        ProcessPoolExecutor,
+        TimeoutError as FuturesTimeout,
+    )
+
     from loguru import logger
 
     results: list[Result | None] = [None] * len(jobs)
@@ -482,6 +480,7 @@ def _run_jobs(jobs: list[Job], workers: int, timeout: float | None, emit: Emit) 
 def _handle_stdin(args: argparse.Namespace, backends: list[str], opts: dict[str, Any]) -> int:
     import difflib
     import sys
+
     from loguru import logger
 
     src = sys.stdin.read()
@@ -521,8 +520,8 @@ def _list_backends() -> None:
 
 
 def _print_versions() -> None:
-    import sys
     from importlib.metadata import version as _pkg_version
+    import sys
 
     try:
         print(f"pyfmt {_pkg_version('pyfmt')}")
@@ -610,11 +609,10 @@ def _build_parser() -> argparse.ArgumentParser:
 def main() -> int:
     import json
     import os
-    from pathlib import Path
     import shutil
     import sys
-    from dh import MAX_WORKERS
-    from dh import SKIP_DIRS
+
+    from dh import MAX_WORKERS, SKIP_DIRS
     from loguru import logger
 
     args = _build_parser().parse_args()

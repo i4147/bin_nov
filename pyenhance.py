@@ -23,12 +23,13 @@ from __future__ import annotations
 import ast
 from collections import Counter
 from dataclasses import dataclass, field
+from pathlib import Path
 import re
 from typing import TYPE_CHECKING, NamedTuple
 
+
 if TYPE_CHECKING:
     import argparse
-    from pathlib import Path
 
 
 if TYPE_CHECKING:
@@ -394,6 +395,7 @@ def process_file(path: Path, cfg: Config) -> FileReport:
     import difflib
     import io
     import tokenize
+
     from dh import atomic_write
 
     try:
@@ -432,7 +434,6 @@ def process_file(path: Path, cfg: Config) -> FileReport:
 
 
 def discover(inputs: Sequence[str], excludes: set[str]) -> list[Path]:
-    from pathlib import Path
     from dh import SKIP_DIRS
     from loguru import logger
 
@@ -466,6 +467,7 @@ def discover(inputs: Sequence[str], excludes: set[str]) -> list[Path]:
 def iter_results(files: list[Path], cfg: Config) -> Iterator[FileReport]:
     from functools import partial
     import multiprocessing as mp
+
     from dh import MAX_WORKERS
     from loguru import logger
 
@@ -481,7 +483,6 @@ def iter_results(files: list[Path], cfg: Config) -> Iterator[FileReport]:
 
 
 def display(path: Path) -> str:
-    from pathlib import Path
 
     try:
         return str(path.relative_to(Path.cwd()))
@@ -535,6 +536,7 @@ def build_parser() -> argparse.ArgumentParser:
 
 def main(argv: Sequence[str] | None = None) -> int:
     import sys
+
     from loguru import logger
 
     logger.remove()

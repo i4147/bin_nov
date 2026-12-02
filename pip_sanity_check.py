@@ -22,6 +22,7 @@ def sanity_check_packages() -> None:
     import importlib
     import importlib.metadata
     import sys
+
     from dh import PKG_MAPPING as pkg_mapping
 
     print(f"Python Version: {sys.version.split()[0]}")

@@ -19,11 +19,13 @@ Command-line script:
 from __future__ import annotations
 from typing import TYPE_CHECKING
 
+
 if TYPE_CHECKING:
     import argparse
-    from pathlib import Path
+
     from rich.console import Console
 from dataclasses import dataclass
+from pathlib import Path
 
 
 try:
@@ -170,8 +172,8 @@ def build_parser() -> argparse.ArgumentParser:
 
 
 def main() -> int:
-    from pathlib import Path
     import sys
+
     from rich.console import Console
 
     args = build_parser().parse_args()

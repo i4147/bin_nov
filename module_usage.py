@@ -22,12 +22,12 @@ Command-line script:
 from __future__ import annotations
 from typing import TYPE_CHECKING
 
+
 if TYPE_CHECKING:
     import argparse
     import ast
     from collections import Counter
-    from typing import Any
-    from typing import Sequence
+    from typing import Any, Sequence
 from pathlib import Path
 
 
@@ -200,8 +200,7 @@ def count_calls(
     package: str,
 ) -> dict[str, Counter[str]]:
     import ast
-    from collections import Counter
-    from collections import defaultdict
+    from collections import Counter, defaultdict
 
     try:
         tree = ast.parse(path.read_text(encoding="utf-8"))
@@ -258,8 +257,7 @@ def analyze_directory(
     dict[str, int],
     dict[str, int],
 ]:
-    from collections import Counter
-    from collections import defaultdict
+    from collections import Counter, defaultdict
 
     files = sorted(directory.glob("*.py"))
     if not files:
@@ -524,6 +522,7 @@ def generate_charts(
 
 def _run_analysis(args: argparse.Namespace) -> tuple[Any, str]:
     import sys
+
     from dh import atomic_write
 
     directory: Path = Path(args.dir).expanduser()

@@ -13,9 +13,9 @@ Examples:
 from __future__ import annotations
 from typing import TYPE_CHECKING
 
+
 if TYPE_CHECKING:
-    from typing import Any
-    from typing import Iterator
+    from typing import Any, Iterator
 from pathlib import Path
 import re
 
@@ -69,6 +69,7 @@ def save_asset(mime: Any, data: Any):
 
 def main() -> None:
     import sys
+
     from dh import get_nobinary
 
     cwd = Path.cwd()

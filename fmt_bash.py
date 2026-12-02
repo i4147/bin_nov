@@ -20,14 +20,14 @@ Command-line script:
 """
 
 from __future__ import annotations
+from pathlib import Path
 from typing import TYPE_CHECKING
+
 
 if TYPE_CHECKING:
     import argparse
     from multiprocessing.pool import AsyncResult
-    from pathlib import Path
-    from typing import Final
-    from typing import TypeAlias
+    from typing import Final, TypeAlias
 
 
 if TYPE_CHECKING:
@@ -72,7 +72,6 @@ def is_formattable_file(path: Path) -> bool:
 
 
 def process_file(path_str: str) -> FormatResult:
-    from pathlib import Path
     from dh import runcmd
     from loguru import logger
 
@@ -91,6 +90,7 @@ def _process_file_tuple(item: tuple[str]) -> FormatResult:
 
 def _run_pool(paths: Sequence[str], method: str) -> list[FormatResult]:
     from multiprocessing.pool import Pool
+
     from dh import MAX_WORKERS
 
     with Pool(processes=MAX_WORKERS) as pool:
@@ -110,16 +110,15 @@ def _run_pool(paths: Sequence[str], method: str) -> list[FormatResult]:
 
 
 def collect_shell_files(cwd: Path) -> list[Path]:
-    from dh import get_files
-    from dh import is_binary
+    from dh import get_files, is_binary
 
     files = [p for p in get_files(cwd) if (not p.suffix and has_shell_shebang(p)) or p.suffix == ".sh"]
     return [p for p in files if not is_binary(p)]
 
 
 def move_failed_files(failed: Sequence[Path], cwd: Path) -> list[Path]:
-    from pathlib import Path
     import shutil
+
     from loguru import logger
 
     error_dir: Path = cwd / ERROR_DIR_NAME
@@ -182,7 +181,7 @@ def parse_args() -> argparse.Namespace:
 def main() -> int:
     import argparse
     import contextlib
-    from pathlib import Path
+
     from loguru import logger
 
     args: argparse.Namespace = parse_args()

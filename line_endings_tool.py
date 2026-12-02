@@ -5,11 +5,12 @@ Normalize line endings in text files (CRLF -> LF, or LF -> CRLF). Analysis / ded
 """
 
 from __future__ import annotations
+from pathlib import Path
 from typing import TYPE_CHECKING
+
 
 if TYPE_CHECKING:
     import argparse
-    from pathlib import Path
 
 
 if TYPE_CHECKING:
@@ -61,7 +62,6 @@ def convert_file(job: tuple[Path, str, bool]) -> tuple[Path, bool, str]:
 
 def collect_files(inputs: Sequence[Path]) -> list[Path]:
     """Collect non-binary files from file/dir arguments."""
-    from pathlib import Path
 
     roots: list[Path] = list(inputs) or [Path.cwd()]
     found: set[Path] = set()
@@ -76,7 +76,6 @@ def collect_files(inputs: Sequence[Path]) -> list[Path]:
 def cmd_convert(args: argparse.Namespace) -> int:
     """Run the ``convert`` subcommand."""
     from concurrent.futures import ProcessPoolExecutor
-    from pathlib import Path
 
     files: list[Path] = collect_files(args.paths)
     if not files:
@@ -100,7 +99,6 @@ def cmd_convert(args: argparse.Namespace) -> int:
 def build_parser() -> argparse.ArgumentParser:
     """Create the command-line parser."""
     import argparse
-    from pathlib import Path
 
     parser = argparse.ArgumentParser(description="Normalize text file line endings.")
     sub = parser.add_subparsers(dest="command", required=True)

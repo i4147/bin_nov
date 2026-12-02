@@ -5,13 +5,13 @@ Translate non-English string literals in Python scripts in place.
 """
 
 from __future__ import annotations
-from typing import Any
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
+
 
 if TYPE_CHECKING:
     import ast
-    from pathlib import Path
 from functools import lru_cache
+from pathlib import Path
 
 
 try:
@@ -91,6 +91,7 @@ def reformat_literal(orig_slice: str, translated_text: str) -> str:
 
 def process_python_file(file_path: Path) -> bool:
     import ast
+
     from dh import atomic_write
 
     try:
@@ -137,7 +138,6 @@ def process_python_file(file_path: Path) -> bool:
 
 
 def resolve_input_paths(inputs: list[str]) -> list[Path]:
-    from pathlib import Path
 
     current_script = Path(__file__).resolve()
     target_files: list[Path] = []

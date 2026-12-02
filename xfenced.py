@@ -11,11 +11,9 @@ Examples:
 """
 
 from __future__ import annotations
-from typing import TYPE_CHECKING
-
-if TYPE_CHECKING:
-    from pathlib import Path
+from pathlib import Path
 import re
+from typing import TYPE_CHECKING
 
 
 CODE_BLOCK_RE = re.compile(
@@ -29,7 +27,6 @@ def extract_blocks(text: str) -> list[str]:
 
 
 def markdown_files(argv: list[str]) -> list[Path]:
-    from pathlib import Path
 
     if len(argv) > 1:
         return [Path(arg) for arg in argv[1:]]
@@ -37,8 +34,8 @@ def markdown_files(argv: list[str]) -> list[Path]:
 
 
 def main() -> None:
-    from pathlib import Path
     import sys
+
     from dh import atomic_write
 
     out_dir = Path.cwd()

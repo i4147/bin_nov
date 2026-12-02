@@ -5,15 +5,16 @@ Unified multi-codec compression toolkit.
 """
 
 from __future__ import annotations
-from typing import Any
 from dataclasses import dataclass
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
+
 
 if TYPE_CHECKING:
     import argparse
-    from pathlib import Path
     import tarfile
     from typing import Optional
+
+from pathlib import Path
 
 from loguru import logger
 
@@ -67,8 +68,8 @@ def _lzma_c(d: bytes, l: int) -> bytes:
 
 
 def _sevenz_c(d: bytes, l: int, name: str = "data") -> bytes:
-    from pathlib import Path
     import tempfile
+
     from dh import atomic_write
 
     if py7zr is None:
@@ -84,8 +85,8 @@ def _sevenz_c(d: bytes, l: int, name: str = "data") -> bytes:
 
 
 def _zip_c(d: bytes, l: int, name: str = "data") -> bytes:
-    import zipfile
     import io
+    import zipfile
 
     buf = io.BytesIO()
     with zipfile.ZipFile(buf, "w", compression=zipfile.ZIP_DEFLATED, compresslevel=l) as zf:
@@ -94,8 +95,8 @@ def _zip_c(d: bytes, l: int, name: str = "data") -> bytes:
 
 
 def _zip_d(d: bytes) -> bytes:
-    import zipfile
     import io
+    import zipfile
 
     with zipfile.ZipFile(io.BytesIO(d), "r") as zf:
         return zf.read(zf.namelist()[0])
@@ -220,7 +221,6 @@ def is_archive(p: Path) -> bool:
 
 
 def tar_bytes(src: Path) -> tuple[bytes, str]:
-    from pathlib import Path
     import tarfile
     import tempfile
 
@@ -269,13 +269,11 @@ def _mp_chunk_worker(args: tuple[str, bytes]) -> bytes:
 
 
 def cmd_bench(args: argparse.Namespace) -> int:
-    from dh import fsz
     import contextlib
     import multiprocessing as mp
-    from pathlib import Path
     import time
-    from dh import MAX_WORKERS
-    from dh import atomic_write
+
+    from dh import MAX_WORKERS, atomic_write, fsz
 
     src = Path(args.path).expanduser()
     if not src.exists():
@@ -340,9 +338,7 @@ def cmd_bench(args: argparse.Namespace) -> int:
 
 
 def _archive_one_file(job: tuple[str, str, list[str], bool]) -> Optional[str]:
-    from dh import fsz
-    from pathlib import Path
-    from dh import atomic_write
+    from dh import atomic_write, fsz
 
     fpath, out_dir, codecs, _keep_all = job
     p = Path(fpath)
@@ -375,7 +371,7 @@ def _archive_one_file(job: tuple[str, str, list[str], bool]) -> Optional[str]:
 
 def cmd_archive(args: argparse.Namespace) -> int:
     import multiprocessing as mp
-    from pathlib import Path
+
     from dh import MAX_WORKERS
 
     target = Path(args.path).expanduser()
@@ -415,10 +411,10 @@ def _compress_one_file(
     verify: bool,
     out_dir: Optional[Path] = None,
 ) -> Optional[Path]:
-    from dh import fsz
     import contextlib
     import os
-    from dh import atomic_write
+
+    from dh import atomic_write, fsz
 
     try:
         data = src.read_bytes()
@@ -459,9 +455,9 @@ def _compress_dir_as_tar(
     verify: bool,
     out_dir: Optional[Path] = None,
 ) -> Optional[Path]:
-    from dh import fsz
     import shutil
-    from dh import atomic_write
+
+    from dh import atomic_write, fsz
 
     data, _arc = tar_bytes(src)
     try:
@@ -479,7 +475,7 @@ def _compress_dir_as_tar(
 
 def cmd_compress(args: argparse.Namespace) -> int:
     import multiprocessing as mp
-    from pathlib import Path
+
     from dh import MAX_WORKERS
 
     codec = CODECS.get(args.algo)
@@ -522,7 +518,6 @@ def cmd_compress(args: argparse.Namespace) -> int:
 
 
 def _compress_worker(job: tuple[str, str, int, bool, bool, Optional[str]]):
-    from pathlib import Path
 
     p, cname, lvl, keep, verify, out = job
     return _compress_one_file(Path(p), CODECS[cname], lvl, keep, verify, Path(out) if out else None)
@@ -538,10 +533,10 @@ def _guess_codec_from_name(name: str) -> Optional[Codec]:
 
 def _decompress_one_file(src: Path, codec: Codec, keep: bool, out_dir: Optional[Path] = None) -> Optional[Path]:
     import contextlib
-    from pathlib import Path
     import shutil
     import tarfile
     import tempfile
+
     from dh import atomic_write
 
     if codec.decompress is None:
@@ -594,7 +589,6 @@ def _decompress_one_file(src: Path, codec: Codec, keep: bool, out_dir: Optional[
 
 
 def _decompress_worker(job: tuple[str, str, bool, Optional[str]]):
-    from pathlib import Path
 
     p, cname, keep, out = job
     return _decompress_one_file(Path(p), CODECS[cname], keep, Path(out) if out else None)
@@ -602,8 +596,8 @@ def _decompress_worker(job: tuple[str, str, bool, Optional[str]]):
 
 def cmd_decompress(args: argparse.Namespace) -> int:
     import multiprocessing as mp
-    from pathlib import Path
     import zlib
+
     from dh import MAX_WORKERS
 
     src = Path(args.path).expanduser()
@@ -659,10 +653,9 @@ def cmd_decompress(args: argparse.Namespace) -> int:
 
 
 def _subdir_compress(job: tuple[str, str, int]) -> bool:
-    from dh import fsz
-    from pathlib import Path
     import shutil
-    from dh import atomic_write
+
+    from dh import atomic_write, fsz
 
     dpath, cname, level = job
     src = Path(dpath)
@@ -681,9 +674,9 @@ def _subdir_compress(job: tuple[str, str, int]) -> bool:
 
 
 def _subdir_decompress(job: tuple[str, bool]) -> bool:
-    from pathlib import Path
     import tarfile
     import tempfile
+
     from dh import atomic_write
 
     p, keep = job
@@ -720,7 +713,7 @@ def _subdir_decompress(job: tuple[str, bool]) -> bool:
 
 def cmd_subdirs(args: argparse.Namespace) -> int:
     import multiprocessing as mp
-    from pathlib import Path
+
     from dh import MAX_WORKERS
 
     codec = CODECS.get(args.algo)

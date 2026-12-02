@@ -5,11 +5,12 @@ Reads METADATA from *.dist-info, maps the core fields (name, version, dependenci
 """
 
 from __future__ import annotations
+from pathlib import Path
 from typing import TYPE_CHECKING
+
 
 if TYPE_CHECKING:
     import argparse
-    from pathlib import Path
 
 
 def toml_str(val: str) -> str:
@@ -64,7 +65,6 @@ def handle_data_folder(
 ) -> tuple[dict[str, list[str]], list[str]]:
     """Unpacks standard .data subdirectories into the root so setuptools finds them."""
     import os
-    from pathlib import Path
     import shutil
 
     data_dirs = sorted(base_dir.glob("*.data"))
@@ -130,7 +130,6 @@ def handle_data_folder(
 def detect_top_level_modules(base_dir: Path, exclude_names: set[str]) -> list[str]:
     """Finds standalone top-level .py modules (excluding setup/generator scripts)."""
     import os
-    from pathlib import Path
 
     py_modules: list[str] = []
     with os.scandir(base_dir) as entries:
@@ -202,7 +201,6 @@ def generate_pyproject(
 ) -> Path:
     import configparser
     from email.parser import HeaderParser
-    from pathlib import Path
     import shutil
 
     root = Path(base_dir).resolve()

@@ -7,23 +7,19 @@ repairing installed-package metadata
 """
 
 from __future__ import annotations
+from pathlib import Path
 from typing import TYPE_CHECKING
+
 
 if TYPE_CHECKING:
     import argparse
-    from pathlib import Path
-    from typing import Any
-    from typing import Iterable
+    from typing import Any, Iterable
 
 
 def cmd_clean_meta(args: argparse.Namespace) -> None:
-    from pathlib import Path
     import re
-    from dh import atomic_write
-    from dh import cprint
-    from dh import fsz
-    from dh import get_files
-    from dh import gsz
+
+    from dh import atomic_write, cprint, fsz, get_files, gsz
 
     img_regex = re.compile(r"^\s*(\.\.\s+image::|:target:|:alt:)", re.IGNORECASE)
     paths = [Path(p) for p in args.paths] if args.paths else []
@@ -86,7 +82,6 @@ def cmd_clean_meta(args: argparse.Namespace) -> None:
 
 
 def cmd_clean_record(args: argparse.Namespace) -> None:
-    from pathlib import Path
     from dh import atomic_write
 
     allowed = {"METADATA", "RECORD", "WHEEL", "entry_points.txt", "top_level.txt"}
@@ -111,9 +106,9 @@ def cmd_clean_record(args: argparse.Namespace) -> None:
 
 
 def cmd_clean_distinfo(args: argparse.Namespace) -> None:
-    from pathlib import Path
     import shutil
     import sys
+
     from dh import cprint
 
     py_ver = f"{sys.version_info.major}.{sys.version_info.minor}"
@@ -131,7 +126,6 @@ def cmd_clean_distinfo(args: argparse.Namespace) -> None:
 
 
 def cmd_fix_targz(args: argparse.Namespace) -> None:
-    from pathlib import Path
 
     target_dir = Path(args.directory)
     for l in target_dir.glob("*.tar.gz"):
@@ -195,7 +189,6 @@ def _extract_targz_meta(l: Any):
 def cmd_rename_json(args: argparse.Namespace) -> None:
     import json
     import os
-    from pathlib import Path
 
     for b in [f for f in os.listdir(".") if f.endswith(".json")]:
         try:
@@ -223,7 +216,6 @@ def cmd_rename_json(args: argparse.Namespace) -> None:
 
 
 def cmd_rename_meta(args: argparse.Namespace) -> None:
-    from pathlib import Path
     from dh import get_files
 
     target_c = Path(args.target_dir)
@@ -236,10 +228,8 @@ def cmd_rename_meta(args: argparse.Namespace) -> None:
 
 def _process_meta_file(o: Path, c: Any) -> None:
     import contextlib
-    from pathlib import Path
-    from dh import atomic_write
-    from dh import cprint
-    from dh import unique_path
+
+    from dh import atomic_write, cprint, unique_path
 
     if not o.exists():
         return
@@ -277,7 +267,6 @@ def _process_meta_file(o: Path, c: Any) -> None:
 
 
 def cmd_clean_pyc_record(args: argparse.Namespace) -> None:
-    from pathlib import Path
     import sysconfig
 
     lib_path = Path(sysconfig.get_paths()["purelib"])
@@ -302,8 +291,8 @@ def _clean_record_pyc_file(d: Path) -> None:
 
 def cmd_update_record(args: argparse.Namespace) -> None:
     import multiprocessing
-    from pathlib import Path
     import sys
+
     from dh import MAX_WORKERS
     from loguru import logger
 
@@ -326,6 +315,7 @@ def cmd_update_record(args: argparse.Namespace) -> None:
 def _hash_file(q: Path) -> str:
     import base64
     import hashlib
+
     from loguru import logger
 
     r = hashlib.sha256()
@@ -447,7 +437,6 @@ def cmd_clean_urecord(args: argparse.Namespace) -> None:
 
 
 def _get_default_site_packages() -> list[Path]:
-    from pathlib import Path
     import site
 
     try:
@@ -491,7 +480,6 @@ def _clean_single_urecord_file(k_path: Path, verbose: bool) -> bool:
 
 
 def _scan_and_clean_urecord(site_dirs: Iterable[Any], verbose: bool) -> tuple[int, int]:
-    from pathlib import Path
 
     total_found = 0
     total_updated = 0

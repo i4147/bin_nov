@@ -5,11 +5,9 @@ Distribute current-directory items into N size-balanced folders named by size ra
 """
 
 from __future__ import annotations
-from typing import TYPE_CHECKING
-
-if TYPE_CHECKING:
-    from pathlib import Path
+from pathlib import Path
 import re
+from typing import TYPE_CHECKING
 
 
 SKIP: set[str] = {".git", ".gitignore"}
@@ -36,11 +34,10 @@ def make_unique(labels: list[str]) -> list[str]:
 
 
 def main() -> None:
-    from dh import fsz
-    from dh import gsz
-    from pathlib import Path
     import shutil
     import sys
+
+    from dh import fsz, gsz
 
     if len(sys.argv) != 2:
         print(f"Usage: {sys.argv[0]} N", file=sys.stderr)

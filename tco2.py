@@ -7,10 +7,11 @@ Translate a one-word-per-line file into a JSON mapping.
 from __future__ import annotations
 from typing import TYPE_CHECKING
 
+
 if TYPE_CHECKING:
     import argparse
     from concurrent.futures import Future
-    from pathlib import Path
+from pathlib import Path
 import tempfile
 import threading
 from typing import Callable
@@ -110,6 +111,7 @@ _PROGRESS_LOCK = threading.Lock()
 
 def _configure_logging() -> None:
     import sys
+
     from loguru import logger
 
     logger.remove()
@@ -253,7 +255,6 @@ def _make_libretranslate_remote(source: str, target: str, script_path: str) -> T
 
 
 def _make_translate(source: str, target: str, script_path: str) -> TranslatorCallable:
-    from pathlib import Path
 
     if Path(script_path).stem.casefold() == "translate":
         msg = "the local script name resolves to the translate package; rename it"
@@ -612,6 +613,7 @@ def _translate_one(
     failed_path: Path,
 ) -> tuple[str, str | None]:
     import time
+
     from loguru import logger
 
     for attempt in range(1, 4):
@@ -638,6 +640,7 @@ def _translate_one(
 
 def _parse_args() -> argparse.Namespace:
     import argparse
+
     from dh import MAX_WORKERS
 
     parser = argparse.ArgumentParser(description="Translate a one-word-per-line file into a JSON mapping.")
@@ -661,11 +664,9 @@ def _parse_args() -> argparse.Namespace:
 
 
 def _run(args: argparse.Namespace) -> int:
-    from concurrent.futures import ThreadPoolExecutor
-    from concurrent.futures import as_completed
-    from pathlib import Path
-    from dh import MAX_WORKERS
-    from dh import atomic_write
+    from concurrent.futures import ThreadPoolExecutor, as_completed
+
+    from dh import MAX_WORKERS, atomic_write
 
     input_path = Path(args.input)
     output_path = Path(args.output)

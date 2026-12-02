@@ -11,10 +11,10 @@ Examples:
 """
 
 from __future__ import annotations
+from pathlib import Path
 
 
 def main() -> None:
-    from pathlib import Path
     import sys
 
     cwd = Path.cwd()

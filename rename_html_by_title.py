@@ -13,11 +13,12 @@ Examples:
 from __future__ import annotations
 from typing import TYPE_CHECKING
 
+
 if TYPE_CHECKING:
-    from pathlib import Path
     from typing import Any
 from dataclasses import dataclass
 from functools import lru_cache
+from pathlib import Path
 import re
 import sys
 
@@ -526,7 +527,6 @@ class FilenameNormalizer:
 
     @staticmethod
     def ensure_unique(filename: Path, existing_files: set[str]) -> Path:
-        from pathlib import Path
 
         if filename not in existing_files:
             return filename
@@ -547,7 +547,6 @@ class HtmlFileProcessor:
 
     def process_file(self, path: Path) -> ProcessingResult:
         from datetime import datetime
-        from pathlib import Path
 
         start_time: datetime = datetime.now()
         original_name: str = path.name
@@ -645,7 +644,6 @@ class FileDiscovery:
     @staticmethod
     def discover_files(paths: list[str]) -> list[Path]:
         from concurrent.futures import ThreadPoolExecutor
-        from pathlib import Path
 
         discovered: list[Path] = []
         seen: set[Path] = set()
@@ -676,7 +674,6 @@ class FileDiscovery:
     @staticmethod
     def _discover_in_directory(directory: Path) -> list[Path]:
         from dh import SKIP_DIRS
-        from pathlib import Path
 
         files: list[Path] = []
         try:
@@ -704,7 +701,7 @@ class HtmlRenamerApp:
 
     def run(self) -> None:
         from multiprocessing import Pool
-        from pathlib import Path
+
         from dh import MAX_WORKERS as WORKERS
 
         print("=" * 70)

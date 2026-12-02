@@ -23,11 +23,12 @@ Command-line script:
 """
 
 from __future__ import annotations
+from pathlib import Path
 from typing import TYPE_CHECKING
+
 
 if TYPE_CHECKING:
     import argparse
-    from pathlib import Path
 
 
 def get_py_files(target: Path) -> list[Path]:
@@ -52,7 +53,6 @@ def compile_single_file(
     legacy: bool = False,
     delete_source: bool = False,
 ) -> bool:
-    from pathlib import Path
     import py_compile
 
     file_path = Path(file_path)
@@ -72,7 +72,6 @@ def compile_single_file(
 def cmd_compile(args: argparse.Namespace) -> None:
     from concurrent.futures import ProcessPoolExecutor
     import os
-    from pathlib import Path
     import sys
 
     os.environ["PYTHONPYCACHEPREFIX"] = args.pycache_prefix
@@ -101,10 +100,9 @@ def cmd_compile(args: argparse.Namespace) -> None:
 
 
 def cmd_measure(args: argparse.Namespace) -> None:
-    from dh import gsz
     from concurrent.futures import ProcessPoolExecutor
-    from pathlib import Path
-    from dh import fsz
+
+    from dh import fsz, gsz
 
     cwd = Path.cwd()
     initial_size = gsz(cwd)

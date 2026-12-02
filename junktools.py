@@ -51,13 +51,12 @@ Command-line script:
 from __future__ import annotations
 from typing import TYPE_CHECKING
 
+
 if TYPE_CHECKING:
     import argparse
-    from pathlib import Path
-    from typing import Iterator
-    from typing import Optional
-    from typing import Sequence
+    from typing import Iterator, Optional, Sequence
 import multiprocessing
+from pathlib import Path
 
 
 _WIN_EXTS: set[str] = {".exe", ".dll", ".bat", ".com", ".msi", ".vbs", ".ps1"}
@@ -135,7 +134,6 @@ def _remove_path(path: Path) -> tuple[str, int]:
 
 def cmd_os_junk(args: argparse.Namespace) -> int:
     import os
-    from pathlib import Path
 
     base = Path.cwd()
     print(f"Scanning directory: {base}\n")
@@ -190,9 +188,9 @@ def _darwin_match(path: Path, patterns: Sequence[str]) -> bool:
 
 
 def cmd_darwin(args: argparse.Namespace) -> int:
-    from dh import fsz
-    from pathlib import Path
     import sys
+
+    from dh import fsz
 
     root = Path(args.directory).resolve()
     if not root.exists():
@@ -242,7 +240,6 @@ def _cache_candidates(root: Path) -> Iterator[Path]:
 
 
 def _remove_one(path: Path) -> None:
-    from pathlib import Path
     import shutil
 
     try:
@@ -257,7 +254,6 @@ def _remove_one(path: Path) -> None:
 
 
 def cmd_caches(_args: argparse.Namespace) -> int:
-    from pathlib import Path
 
     root = Path.cwd().resolve()
     targets = list(_cache_candidates(root))
@@ -270,7 +266,6 @@ def cmd_caches(_args: argparse.Namespace) -> int:
 
 def _iter_empty_files(root: Path, exclude: set[str]) -> Iterator[Path]:
     import os
-    from pathlib import Path
 
     for dirpath, _dirs, filenames in os.walk(root):
         for name in filenames:
@@ -305,7 +300,6 @@ def _wait_for_key(timeout: int) -> bool:
 
 
 def cmd_empty_files(args: argparse.Namespace) -> int:
-    from pathlib import Path
     import sys
 
     root = Path.cwd()
@@ -354,7 +348,6 @@ def _is_excluded_dir(path: Path, root: Path, name_ex: set[str], part_ex: set[str
 
 
 def cmd_empty_dirs(args: argparse.Namespace) -> int:
-    from pathlib import Path
     import sys
 
     root = Path(args.path).resolve()
@@ -422,7 +415,6 @@ def cmd_empty_dirs(args: argparse.Namespace) -> int:
 
 
 def cmd_twins(args: argparse.Namespace) -> int:
-    from pathlib import Path
     import sys
 
     root = Path.cwd()

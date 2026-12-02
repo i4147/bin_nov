@@ -20,11 +20,12 @@ Examples:
 """
 
 from __future__ import annotations
+from pathlib import Path
 from typing import TYPE_CHECKING
+
 
 if TYPE_CHECKING:
     import argparse
-    from pathlib import Path
 
 
 if TYPE_CHECKING:
@@ -54,7 +55,6 @@ def serialize(obj: object) -> object:
     import base64
     import datetime as dt
     from decimal import Decimal
-    from pathlib import Path
 
     if isinstance(obj, JSON_NATIVE):
         return obj
@@ -96,8 +96,8 @@ def stringify_key(key: object) -> str:
 
 def cmd_to_json(args: argparse.Namespace) -> int:
     import json
-    from pathlib import Path
     import sys
+
     from dh import atomic_write
 
     for path in args.files:
@@ -143,8 +143,8 @@ def cmd_inspect(args: argparse.Namespace) -> int:
 
 
 def cmd_to_raw(args: argparse.Namespace) -> int:
-    from pathlib import Path
     import sys
+
     from dh import atomic_write
 
     obj: object = load_pickle(args.file)
@@ -166,7 +166,6 @@ def cmd_to_raw(args: argparse.Namespace) -> int:
 
 def build_parser() -> argparse.ArgumentParser:
     import argparse
-    from pathlib import Path
 
     parser = argparse.ArgumentParser(description="Pickle -> JSON / inspect / raw (trusted files only!).")
     sub = parser.add_subparsers(dest="command", required=True)

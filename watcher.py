@@ -7,11 +7,13 @@ Unified recursive file/folder watcher.
 from __future__ import annotations
 from typing import TYPE_CHECKING
 
+
 if TYPE_CHECKING:
     import argparse
-    from pathlib import Path
     import threading
     from typing import Any
+
+from pathlib import Path
 
 from watchdog.events import FileSystemEventHandler
 
@@ -60,7 +62,6 @@ class ChangeHandler(FileSystemEventHandler):
         tail_n: int = 10,
         stop_event: threading.Event | None = None,
     ) -> None:
-        from pathlib import Path
         import threading
         import time
 
@@ -122,6 +123,7 @@ class ChangeHandler(FileSystemEventHandler):
 
     def flush(self) -> None:
         import time
+
         from dh import fsz
 
         if not self._pending:
@@ -163,25 +165,21 @@ class ChangeHandler(FileSystemEventHandler):
             self._errors.clear()
 
     def on_created(self, event: Any) -> None:
-        from pathlib import Path
 
         if not event.is_directory:
             self._queue(Path(event.src_path), "create")
 
     def on_modified(self, event: Any) -> None:
-        from pathlib import Path
 
         if not event.is_directory:
             self._queue(Path(event.src_path), "change")
 
     def on_deleted(self, event: Any) -> None:
-        from pathlib import Path
 
         if not event.is_directory:
             self._queue(Path(event.src_path), "delete")
 
     def on_moved(self, event: Any) -> None:
-        from pathlib import Path
 
         if not event.is_directory:
             self._queue(Path(event.src_path), "moved-out")
@@ -267,7 +265,6 @@ def do_initial_copy(
     excluded: tuple[str, ...] | None,
     dest_dir: Path,
 ) -> None:
-    from pathlib import Path
     import shutil
     import sys
 
@@ -298,10 +295,10 @@ def do_initial_copy(
 
 def main(argv: list[str] | None = None) -> int:
     import contextlib
-    from pathlib import Path
     import sys
     import threading
     import time
+
     from watchdog.observers import Observer
 
     args = build_parser().parse_args(argv)

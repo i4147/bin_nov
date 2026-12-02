@@ -5,11 +5,12 @@ Speech-to-text and text-to-speech utilities (transcribe, speak, play).
 """
 
 from __future__ import annotations
+from pathlib import Path
 from typing import TYPE_CHECKING
+
 
 if TYPE_CHECKING:
     import argparse
-    from pathlib import Path
 
 
 if TYPE_CHECKING:
@@ -49,8 +50,8 @@ def chunk_text(text: str, max_chars: int = DEFAULT_MAX_CHARS) -> list[str]:
 
 
 def transcribe_google(audio_path: Path, output: Path, chunk_seconds: int) -> int:
-    from pathlib import Path
     import tempfile
+
     from dh import atomic_write
 
     try:
@@ -144,7 +145,6 @@ def cmd_speak(args: argparse.Namespace) -> int:
 
 
 def cmd_play(args: argparse.Namespace) -> int:
-    from pathlib import Path
     import sys
     from urllib.request import pathname2url
 
@@ -173,7 +173,6 @@ def cmd_play(args: argparse.Namespace) -> int:
 
 def build_parser() -> argparse.ArgumentParser:
     import argparse
-    from pathlib import Path
 
     parser = argparse.ArgumentParser(description="Speech <-> text utilities.")
     sub = parser.add_subparsers(dest="command", required=True)

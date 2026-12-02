@@ -22,19 +22,18 @@ Command-line script:
 from __future__ import annotations
 from typing import TYPE_CHECKING
 
+
 if TYPE_CHECKING:
     import argparse
-    from pathlib import Path
-    from typing import Any
-    from typing import Iterable
-    from typing import Iterator
-    from typing import Self
+    from typing import Any, Iterable, Iterator, Self
+
     import httpx
     from packaging.requirements import Requirement
     from packaging.tags import Tag
     from packaging.version import Version
 from dataclasses import dataclass, field
 from html.parser import HTMLParser
+from pathlib import Path
 
 from dh import MAX_WORKERS as DEFAULT_PARALLEL_WORKERS
 
@@ -110,8 +109,7 @@ class Link:
     hashes: dict[str, str] = field(default_factory=dict)
 
     def __post_init__(self) -> None:
-        from urllib.parse import parse_qs
-        from urllib.parse import urlparse
+        from urllib.parse import parse_qs, urlparse
 
         fragment = urlparse(self.url).fragment
         if not fragment:
@@ -153,7 +151,6 @@ class Link:
 
     @property
     def file_path(self) -> Path:
-        from pathlib import Path
         from urllib.parse import unquote
 
         if not self.is_file:
@@ -209,11 +206,7 @@ class TargetPython:
         return ".".join(str(value) for value in version[:2])
 
     def _compute_tags(self) -> list[Tag]:
-        from packaging.tags import compatible_tags
-        from packaging.tags import cpython_tags
-        from packaging.tags import generic_tags
-        from packaging.tags import interpreter_name
-        from packaging.tags import interpreter_version
+        from packaging.tags import compatible_tags, cpython_tags, generic_tags, interpreter_name, interpreter_version
 
         implementation = self.implementation or interpreter_name()
         python_version = self.py_version[:2] if self.py_version else None
@@ -309,8 +302,7 @@ def requires_python_matches(
     target_python: TargetPython,
 ) -> bool:
     from loguru import logger
-    from packaging.specifiers import InvalidSpecifier
-    from packaging.specifiers import SpecifierSet
+    from packaging.specifiers import InvalidSpecifier, SpecifierSet
 
     try:
         specifier = SpecifierSet(requires_python)
@@ -324,8 +316,7 @@ def requires_python_matches(
 
 
 def wheel_tag_priority(link: Link, priorities: dict[Tag, int]) -> int:
-    from packaging.utils import InvalidWheelFilename
-    from packaging.utils import parse_wheel_filename
+    from packaging.utils import InvalidWheelFilename, parse_wheel_filename
     from packaging.version import InvalidVersion
 
     unsupported = len(priorities) + 1
@@ -351,11 +342,8 @@ def candidate_from_link(
     no_binary: bool,
     only_binary: bool,
 ) -> Package | None:
-    from packaging.utils import InvalidWheelFilename
-    from packaging.utils import canonicalize_name
-    from packaging.utils import parse_wheel_filename
-    from packaging.version import InvalidVersion
-    from packaging.version import Version
+    from packaging.utils import InvalidWheelFilename, canonicalize_name, parse_wheel_filename
+    from packaging.version import InvalidVersion, Version
 
     if link.is_wheel:
         if no_binary:
@@ -487,8 +475,8 @@ class PackageFinder:
         source_url: str,
         requirement: Requirement,
     ) -> list[Link]:
-        from pathlib import Path
         from urllib.parse import urljoin
+
         from packaging.utils import canonicalize_name
 
         if source_type == "index":
@@ -506,9 +494,7 @@ class PackageFinder:
 
     @staticmethod
     def _collect_file_links(url: str) -> list[Link]:
-        from pathlib import Path
-        from urllib.parse import unquote
-        from urllib.parse import urlparse
+        from urllib.parse import unquote, urlparse
 
         path = Path(unquote(urlparse(url).path))
         if path.is_file():
@@ -596,6 +582,7 @@ def verify_hashes(path: Path, hashes: dict[str, str]) -> bool:
 def verify_archive_integrity(path: Path) -> bool:
     import tarfile
     import zipfile
+
     from loguru import logger
 
     filename = path.name.lower()
@@ -670,7 +657,6 @@ def download_httpx_parallel(
     size: int,
     workers: int = DEFAULT_PARALLEL_WORKERS,
 ) -> None:
-    from pathlib import Path
     import shutil
 
     workers = min(workers, max(2, (size + CHUNK_SIZE - 1) // CHUNK_SIZE))
@@ -898,7 +884,7 @@ def parse_python_version(value: str) -> tuple[int, ...]:
 
 def build_parser() -> argparse.ArgumentParser:
     import argparse
-    from pathlib import Path
+
     from packaging.requirements import Requirement
 
     parser = argparse.ArgumentParser(
@@ -1015,6 +1001,7 @@ def build_parser() -> argparse.ArgumentParser:
 
 def configure_logging(verbose: bool) -> None:
     import sys
+
     from loguru import logger
 
     logger.remove()
@@ -1028,6 +1015,7 @@ def configure_logging(verbose: bool) -> None:
 def main(argv: list[str] | None = None) -> int:
     import json
     import subprocess
+
     import httpx
     from loguru import logger
 

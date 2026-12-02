@@ -2,11 +2,12 @@
 """List system-site distributions that install exactly one module: a top-level .py or a single-folder package with only __init__.py."""
 
 from __future__ import annotations
+from pathlib import Path
 from typing import TYPE_CHECKING
+
 
 if TYPE_CHECKING:
     from importlib.metadata import Distribution
-    from pathlib import Path
 
 
 WORKERS: int = 4
@@ -14,7 +15,6 @@ WORKERS: int = 4
 
 def system_site_dirs() -> list[Path]:
     """Return purelib/platlib of the base interpreter, ignoring any active venv."""
-    from pathlib import Path
     import sys
     import sysconfig
 
@@ -27,7 +27,6 @@ def system_site_dirs() -> list[Path]:
 
 
 def find_dist_infos(site_dirs: list[Path]) -> list[Path]:
-    from pathlib import Path
 
     found: set[Path] = set()
     for site in site_dirs:
@@ -46,6 +45,7 @@ def parse_record(dist: Distribution) -> list[str] | None:
 def is_editable(dist: Distribution, entries: list[str]) -> bool:
     """Detect PEP 660 editable installs via direct_url.json or setuptools editable artifacts."""
     import json
+
     from loguru import logger
 
     direct_url = dist.read_text("direct_url.json")
@@ -63,7 +63,6 @@ def is_editable(dist: Distribution, entries: list[str]) -> bool:
 
 def installed_module_files(entries: list[str]) -> list[str]:
     """Files the distribution installs into site-packages, excluding its own metadata and bytecode."""
-    from pathlib import Path
 
     kept = []
     for path in entries:
@@ -83,7 +82,6 @@ def installed_module_files(entries: list[str]) -> list[str]:
 
 def describe_single_module(path: str) -> str | None:
     """Return a label if the file is a qualifying single module, otherwise None."""
-    from pathlib import Path
 
     parts = Path(path).parts
     if len(parts) == 1 and path.endswith(".py"):
@@ -95,6 +93,7 @@ def describe_single_module(path: str) -> str | None:
 
 def inspect_dist(dist_path: Path) -> tuple[str, str, str] | None:
     from importlib.metadata import Distribution
+
     from loguru import logger
 
     try:
@@ -121,6 +120,7 @@ def inspect_dist(dist_path: Path) -> tuple[str, str, str] | None:
 def main() -> None:
     from multiprocessing import Pool
     import sys
+
     from loguru import logger
 
     logger.remove()

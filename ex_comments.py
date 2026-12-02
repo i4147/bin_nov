@@ -13,6 +13,7 @@ Examples:
 from __future__ import annotations
 from typing import TYPE_CHECKING
 
+
 if TYPE_CHECKING:
     from tree_sitter import Tree
 from pathlib import Path
@@ -29,9 +30,9 @@ def extract_file(src: bytes, tree: Tree) -> list[str]:
 
 def main() -> None:
     from collections import defaultdict
+
     from dh import atomic_write
-    from tree_sitter import Language
-    from tree_sitter import Parser
+    from tree_sitter import Language, Parser
     import tree_sitter_python as tsp
 
     parser = Parser()

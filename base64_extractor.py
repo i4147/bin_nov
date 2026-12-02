@@ -57,16 +57,14 @@ Command-line script:
 """
 
 from __future__ import annotations
-from typing import cast
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, cast
+
 
 if TYPE_CHECKING:
     import argparse
-    from pathlib import Path
-    from typing import Iterable
-    from typing import Iterator
-    from typing import Optional
+    from typing import Iterable, Iterator, Optional
 from dataclasses import dataclass
+from pathlib import Path
 import re
 
 from dh import SKIP_DIRS
@@ -175,7 +173,6 @@ def iter_files(
     follow_symlinks: bool = False,
 ) -> Iterator[Path]:
     import os
-    from pathlib import Path
 
     exts = {e.lower() if e.startswith(".") else f".{e.lower()}" for e in extensions}
     skip = {s.lower() for s in skip_dirs}
@@ -260,7 +257,6 @@ def decode_b64(data: str) -> Optional[bytes]:
 
 def relurl(target: Path, from_dir: Path) -> str:
     import os
-    from pathlib import Path
 
     try:
         return target.relative_to(from_dir).as_posix()
@@ -269,7 +265,6 @@ def relurl(target: Path, from_dir: Path) -> str:
 
 
 def cmd_extract_cleanuri(args: argparse.Namespace) -> int:
-    from pathlib import Path
     from dh import atomic_write
 
     root = Path(args.root).resolve()
@@ -288,6 +283,7 @@ def cmd_extract_cleanuri(args: argparse.Namespace) -> int:
 
         def repl(m: re.Match, _f: Path = f) -> str:
             import hashlib
+
             from dh import atomic_write
 
             uri = m.group(0)
@@ -323,7 +319,6 @@ def cmd_extract_cleanuri(args: argparse.Namespace) -> int:
 
 
 def cmd_extract_images(args: argparse.Namespace) -> int:
-    from pathlib import Path
     from dh import atomic_write
 
     root = Path(args.root).resolve()
@@ -358,7 +353,7 @@ def cmd_extract_images(args: argparse.Namespace) -> int:
 
 def cmd_ttf_to_base64(args: argparse.Namespace) -> int:
     import base64 as _b64
-    from pathlib import Path
+
     from dh import atomic_write
 
     root = Path(args.root).resolve()
@@ -381,8 +376,8 @@ def cmd_ttf_to_base64(args: argparse.Namespace) -> int:
 
 def cmd_file_to_base64(args: argparse.Namespace) -> int:
     import base64 as _b64
-    from pathlib import Path
     import sys
+
     from dh import atomic_write
 
     src = Path(args.file).expanduser().resolve()
@@ -403,8 +398,8 @@ def cmd_file_to_base64(args: argparse.Namespace) -> int:
 
 
 def cmd_extract_css(args: argparse.Namespace) -> int:
-    from pathlib import Path
     import sys
+
     from dh import atomic_write
 
     out = Path(args.out).resolve()
@@ -582,8 +577,8 @@ def _process_asset_file(
 
 def cmd_extract_assets(args: argparse.Namespace) -> int:
     import concurrent.futures as _cf
-    from pathlib import Path
     import sys
+
     from dh import MAX_WORKERS
 
     root = Path(args.root).resolve()
@@ -647,7 +642,6 @@ def cmd_extract_assets(args: argparse.Namespace) -> int:
 
 
 def cmd_extract_elements(args: argparse.Namespace) -> int:
-    from pathlib import Path
     from dh import atomic_write
 
     root = Path(args.root).resolve()
@@ -681,8 +675,8 @@ def cmd_extract_elements(args: argparse.Namespace) -> int:
 
 
 def cmd_extract_html(args: argparse.Namespace) -> int:
-    from pathlib import Path
     import sys
+
     from dh import atomic_write
 
     try:
@@ -708,6 +702,7 @@ def cmd_extract_html(args: argparse.Namespace) -> int:
 
     def save_asset(blob: bytes, mime_or_name: str, prefix: str) -> Path:
         import mimetypes
+
         from dh import atomic_write
 
         ext = mimetypes.guess_extension(mime_or_name) or ""
@@ -761,7 +756,7 @@ def cmd_extract_html(args: argparse.Namespace) -> int:
             tag.replace_with(link)
         for i, tag in enumerate(soup.find_all("script")):
             if tag.get("src"):
-                src = cast(str, tag["src"])
+                src = cast("str", tag["src"])
                 if src.startswith("http") and download_remote:
                     target = download(src, f"{stem}_script_remote")
                     if target:
@@ -772,7 +767,7 @@ def cmd_extract_html(args: argparse.Namespace) -> int:
             new = soup.new_tag("script", src=str(target.relative_to(output)))
             tag.replace_with(new)
         for tag in soup.find_all("img"):
-            src = cast(str, tag.get("src", ""))
+            src = cast("str", tag.get("src", ""))
             if src.startswith("data:"):
                 target = extract_data_uri(src, f"{stem}_img")
                 if target:
@@ -783,7 +778,7 @@ def cmd_extract_html(args: argparse.Namespace) -> int:
                     tag["src"] = str(target.relative_to(output))
         css_url_re = re.compile(r'url\("(data:.*?)"\)')
         for tag in soup.find_all(style=True):
-            style = cast(str, tag["style"])
+            style = cast("str", tag["style"])
             m = css_url_re.search(style)
             if m:
                 target = extract_data_uri(m.group(1), f"{stem}_bg")
@@ -804,7 +799,7 @@ def cmd_extract_html(args: argparse.Namespace) -> int:
                     txt = txt.replace(m, str(target.relative_to(output)))
             style_tag.string.replace_with(txt)
         for tag in soup.find_all("link", href=True):
-            href = cast(str, tag["href"])
+            href = cast("str", tag["href"])
             if href.startswith("http") and download_remote:
                 target = download(href, f"{stem}_css_remote")
                 if target:
@@ -818,7 +813,6 @@ def cmd_extract_html(args: argparse.Namespace) -> int:
 
 
 def cmd_list_lines(args: argparse.Namespace) -> int:
-    from pathlib import Path
 
     root = Path(args.root).resolve()
     report = Path(args.report)

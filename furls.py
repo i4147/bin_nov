@@ -19,10 +19,10 @@ Command-line script:
 from __future__ import annotations
 from typing import TYPE_CHECKING
 
+
 if TYPE_CHECKING:
     from tarfile import TarFile
-    from typing import Any
-    from typing import Iterable
+    from typing import Any, Iterable
     from zipfile import ZipFile
 from pathlib import Path
 import re
@@ -102,6 +102,7 @@ def open_tar_from_zst_path(path: str | Path):
     import contextlib
     import tarfile
     import tempfile
+
     import zstandard as zstd
 
     temp = tempfile.TemporaryFile()
@@ -192,6 +193,7 @@ def process_bytes_as_archive(
     import tarfile
     import tempfile
     import zipfile
+
     import zstandard as zstd
 
     lname = name.lower()
@@ -271,6 +273,7 @@ def process_path(
     import tarfile
     import zipfile
     from zipfile import ZipFile
+
     import zstandard as zstd
 
     p = Path(path)
@@ -387,6 +390,7 @@ def iter_files(root: Path):
 def main() -> None:
     import argparse
     import sys
+
     from dh import is_valid_url
 
     parser = argparse.ArgumentParser(

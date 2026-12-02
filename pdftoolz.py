@@ -25,15 +25,15 @@ Command-line script:
 from __future__ import annotations
 from typing import TYPE_CHECKING
 
+
 if TYPE_CHECKING:
     import argparse
-    from pathlib import Path
     import subprocess
-    from typing import Any
-    from typing import Iterable
-    from typing import Optional
+    from typing import Any, Iterable, Optional
+
     import pymupdf
 from html.parser import HTMLParser
+from pathlib import Path
 import re
 
 
@@ -46,7 +46,6 @@ def run_cmd(cmd: list[str], show_output: bool = True) -> subprocess.CompletedPro
 
 
 def collect_pdfs(inputs: Iterable[str]) -> list[Path]:
-    from pathlib import Path
 
     out: list[Path] = []
     for x in inputs:
@@ -246,7 +245,6 @@ def _build_toc(
 
 
 def cmd_outline(args: argparse.Namespace) -> int:
-    from pathlib import Path
     import pymupdf
 
     html_path = Path(args.html_path)
@@ -282,7 +280,6 @@ def _merge_sort_key(name: str) -> tuple[float]:
 
 
 def cmd_merge(args: argparse.Namespace) -> int:
-    from pathlib import Path
     import pymupdf
 
     cwd = Path.cwd()
@@ -317,6 +314,7 @@ def _convert_one_pdf(
     dpi: int,
 ) -> bool:
     import shutil
+
     import pymupdf
 
     target = out_root / pdf_path.stem
@@ -347,7 +345,6 @@ def _convert_one_pdf(
 
 
 def cmd_to_img(args: argparse.Namespace) -> int:
-    from pathlib import Path
 
     root = Path(args.directory).resolve()
     out_root = root / args.output_subdir
@@ -382,7 +379,6 @@ def cmd_to_img(args: argparse.Namespace) -> int:
 
 
 def _rename_one(path_str: str) -> None:
-    from pathlib import Path
     import pymupdf
 
     path = Path(path_str)
@@ -404,7 +400,7 @@ def _rename_one(path_str: str) -> None:
 
 def cmd_rename_pages(args: argparse.Namespace) -> int:
     from concurrent.futures import ProcessPoolExecutor
-    from pathlib import Path
+
     from dh import MAX_WORKERS
 
     root = Path.cwd()
@@ -516,8 +512,9 @@ def _shrink_gs_screen(pdf: Path) -> None:
 
 
 def _shrink_gs_mobile(pdf: Path) -> None:
-    from dh import fsz
     import subprocess
+
+    from dh import fsz
 
     gs = find_ghostscript()
     if not gs:
@@ -554,9 +551,10 @@ def _shrink_gs_mobile(pdf: Path) -> None:
 
 
 def _shrink_qpdf(pdf: Path) -> None:
-    from dh import fsz
     import shutil
     import sys
+
+    from dh import fsz
 
     if not shutil.which("qpdf"):
         print("[ERROR] qpdf not found in PATH.")
@@ -591,17 +589,14 @@ _SHRINK_ENGINES: dict[str, Any] = {
 
 
 def _shrink_dispatch(path_str: str, engine: str) -> None:
-    from pathlib import Path
 
     _SHRINK_ENGINES[engine](Path(path_str))
 
 
 def cmd_shrink(args: argparse.Namespace) -> int:
-    from dh import fsz
-    from dh import gsz
     from concurrent.futures import ProcessPoolExecutor
-    from pathlib import Path
-    from dh import MAX_WORKERS
+
+    from dh import MAX_WORKERS, fsz, gsz
 
     files = collect_pdfs(args.inputs) if args.inputs else collect_pdfs([str(Path.cwd())])
     if not files:
@@ -662,7 +657,6 @@ def _split_by_size(input_path: Path, output_dir: Path, max_mb: int) -> None:
 
 def cmd_split_size(args: argparse.Namespace) -> int:
     from concurrent.futures import ProcessPoolExecutor
-    from pathlib import Path
 
     out_dir = Path(args.output).resolve()
     out_dir.mkdir(exist_ok=True)
@@ -696,7 +690,6 @@ def _split_by_page(input_path: Path, output_dir: Path) -> None:
 
 def cmd_split_page(args: argparse.Namespace) -> int:
     from concurrent.futures import ProcessPoolExecutor
-    from pathlib import Path
 
     out_dir = Path(args.output).resolve()
     out_dir.mkdir(exist_ok=True)

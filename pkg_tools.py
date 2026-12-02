@@ -48,13 +48,11 @@ Command-line script:
 from __future__ import annotations
 from typing import TYPE_CHECKING
 
+
 if TYPE_CHECKING:
     import argparse
-    from pathlib import Path
-    from typing import Any
-    from typing import Callable
-    from typing import Optional
-    from typing import Sequence
+    from typing import Any, Callable, Optional, Sequence
+from pathlib import Path
 import re
 
 
@@ -75,7 +73,6 @@ except ImportError:
 
 
 def find_files(root: Path | str, extensions: Sequence[str]) -> list[Path]:
-    from pathlib import Path
 
     root = Path(root)
     exts = tuple(e.lower() for e in extensions)
@@ -115,7 +112,6 @@ def run_cmd(
 
 
 def read_package_list(path: Path | str) -> list[str]:
-    from pathlib import Path
     import sys
 
     path = Path(path).expanduser()
@@ -269,7 +265,6 @@ def _apt_reinstall_one(pkg: str) -> bool:
 
 def cmd_apt_reinstall(args: argparse.Namespace) -> int:
     import os
-    from pathlib import Path
 
     path = Path(args.file).expanduser()
     print(f"Reading packages from: {path}")
@@ -343,7 +338,6 @@ def describe_wheel(path: Path) -> str:
 
 
 def _install_one_wheel(arg: tuple[str, bool]) -> tuple[str, bool, str]:
-    from pathlib import Path
     import sys
 
     path_str, is_pure = arg
@@ -359,10 +353,9 @@ def _install_one_wheel(arg: tuple[str, bool]) -> tuple[str, bool, str]:
 
 
 def cmd_wheel_install(args: argparse.Namespace) -> int:
-    from pathlib import Path
     import sys
-    from dh import MAX_WORKERS
-    from dh import cprint
+
+    from dh import MAX_WORKERS, cprint
 
     root = Path(args.directory).resolve()
     wheels = sorted(root.glob("*.whl"))
@@ -401,8 +394,8 @@ def cmd_wheel_install(args: argparse.Namespace) -> int:
 
 
 def cmd_wheel_install_local(args: argparse.Namespace) -> int:
-    from pathlib import Path
     import sys
+
     from dh import cprint
 
     pip_args: list[str] = ["install"]
@@ -456,9 +449,9 @@ def _installed_versions() -> dict[str, Any]:
 
 
 def cmd_wheel_move_installed(args: argparse.Namespace) -> int:
-    from pathlib import Path
     import shutil
     import sys
+
     from dh import cprint
 
     if parse_wheel_filename is None or Version is None:
@@ -518,6 +511,7 @@ def _list_installed_packages() -> list[str]:
 
 def _cached_installed_list(cache_file: Path, max_age: float) -> list[str]:
     import time
+
     from dh import atomic_write
 
     if cache_file.exists() and (time.time() - cache_file.stat().st_mtime) < max_age:
@@ -529,7 +523,6 @@ def _cached_installed_list(cache_file: Path, max_age: float) -> list[str]:
 
 
 def cmd_pip_uninstall(args: argparse.Namespace) -> int:
-    from pathlib import Path
 
     pattern = args.pattern.lower()
     cache = Path(args.cache_file)
@@ -640,8 +633,8 @@ def _reinstall_one_subprocess(
 
 
 def cmd_pip_reinstall_list(args: argparse.Namespace) -> int:
-    from pathlib import Path
     import shutil
+
     from dh import MAX_WORKERS
 
     path = Path(args.file).expanduser()
@@ -717,9 +710,7 @@ def _reinstall_pypi_one(arg: tuple[str, bool, bool]) -> tuple[str, bool]:
 
 
 def cmd_pip_reinstall_pypi(args: argparse.Namespace) -> int:
-    from pathlib import Path
-    from dh import MAX_WORKERS
-    from dh import atomic_write
+    from dh import MAX_WORKERS, atomic_write
 
     path = Path(args.file).expanduser()
     if not path.exists():
@@ -827,8 +818,7 @@ def _prompt_reinstall(pkg: str, info: dict[str, Any], with_deps: bool) -> str:
 
 
 def cmd_pip_reinstall_entry_points(args: argparse.Namespace) -> int:
-    from dh import MAX_WORKERS
-    from dh import cprint
+    from dh import MAX_WORKERS, cprint
 
     excludes = set(args.exclude)
     all_pkgs = _packages_with_entry_points(excludes)
@@ -890,7 +880,6 @@ def cmd_pip_reinstall_entry_points(args: argparse.Namespace) -> int:
 
 def build_parser() -> argparse.ArgumentParser:
     import argparse
-    from pathlib import Path
 
     p = argparse.ArgumentParser(
         prog="pkgtool.py",

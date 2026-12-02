@@ -2,15 +2,13 @@
 """Remove Requires-Dist entries from METADATA of all installed distributions."""
 
 from __future__ import annotations
-
 from typing import TYPE_CHECKING
+
 
 if TYPE_CHECKING:
     import argparse
-    from collections.abc import Generator
-    from collections.abc import Iterable
-    from collections.abc import Iterator
-    from pathlib import Path
+    from collections.abc import Generator, Iterable, Iterator
+from pathlib import Path
 import re
 import site
 import sys
@@ -37,14 +35,12 @@ def load_deps(path: Path) -> frozenset[str]:
 
 
 def site_packages() -> list[Path]:
-    from pathlib import Path
 
     return [Path(p) for p in site.getsitepackages() if Path(p).is_dir()]
 
 
 def iter_metadata(roots: Iterable[Path]) -> Generator[Path, None, None]:
     """Yield every METADATA file under the given roots (iterative DFS)."""
-    from pathlib import Path
     from loguru import logger
 
     for root in roots:
@@ -110,7 +106,6 @@ def process(meta: Path, deps: frozenset[str], apply: bool) -> tuple[Path, str | 
 
 def build_parser() -> argparse.ArgumentParser:
     import argparse
-    from pathlib import Path
 
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("dependency", nargs="?", help="single requirement name, e.g. urllib3")
@@ -126,8 +121,9 @@ def build_parser() -> argparse.ArgumentParser:
 
 
 def main(argv: list[str] | None = None) -> int:
-    import multiprocessing as mp
     from functools import partial
+    import multiprocessing as mp
+
     from loguru import logger
 
     parser = build_parser()

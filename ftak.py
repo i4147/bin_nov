@@ -11,11 +11,12 @@ Examples:
 """
 
 from __future__ import annotations
+from pathlib import Path
 from typing import TYPE_CHECKING
+
 
 if TYPE_CHECKING:
     import ast
-    from pathlib import Path
     from typing import Iterator
 
 
@@ -67,7 +68,6 @@ def scan_file(path: Path) -> list[tuple[str, str, int]]:
 
 
 def main() -> None:
-    from pathlib import Path
 
     root = Path.cwd()
     for path in walk_py_files(root):

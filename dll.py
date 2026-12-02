@@ -11,11 +11,12 @@ Examples:
 """
 
 from __future__ import annotations
+from pathlib import Path
 
 
 def delete_lines_from_file() -> None:
-    from pathlib import Path
     import sys
+
     from dh import write_text_file
 
     if len(sys.argv) not in (3, 4):

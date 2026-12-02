@@ -18,11 +18,9 @@ Usage:
 """
 
 from __future__ import annotations
-from typing import TYPE_CHECKING
-
-if TYPE_CHECKING:
-    from pathlib import Path
+from pathlib import Path
 import re
+from typing import TYPE_CHECKING
 
 
 # --- normalization -------------------------------------------------------
@@ -140,7 +138,6 @@ def write_json_atomic(path: Path, data: dict, *, indent: int = 2, ensure_ascii: 
 
 def main(argv: list[str] | None = None) -> int:
     import argparse
-    from pathlib import Path
     import sys
 
     parser = argparse.ArgumentParser(

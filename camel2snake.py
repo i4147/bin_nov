@@ -22,9 +22,10 @@ Command-line script:
 from __future__ import annotations
 from typing import TYPE_CHECKING
 
+
 if TYPE_CHECKING:
-    from pathlib import Path
     from typing import Iterator
+from pathlib import Path
 import re
 from typing import NamedTuple
 
@@ -128,6 +129,7 @@ def load_json(path: Path) -> dict:
 
 def save_json(path: Path, obj: dict) -> None:
     import json
+
     from dh import atomic_write
     from loguru import logger
 
@@ -156,7 +158,7 @@ def snapshot_undo(store: dict[str, dict], path: Path, data: bytes, encoding: str
 
 def restore_undo(store: dict[str, dict]) -> int:
     import base64
-    from pathlib import Path
+
     from dh import atomic_write
     from loguru import logger
 
@@ -174,7 +176,6 @@ def restore_undo(store: dict[str, dict]) -> int:
 
 
 def iter_py_files(root: Path) -> Iterator[Path]:
-    from pathlib import Path
     from dh import SKIP_DIRS
     from loguru import logger
 
@@ -415,6 +416,7 @@ def process_file(
     payload: tuple[Path, dict[str, str], dict[str, str], str | None, bool, bool, bool],
 ) -> FileResult:
     import hashlib
+
     from dh import atomic_write
 
     path, renames, module_renames, cached_hash, apply, dry_run, want_diff = payload
@@ -506,7 +508,6 @@ def detect_module_renames(files: list[Path]) -> dict[str, str]:
 def apply_module_file_renames(
     files: list[Path], module_renames: dict[str, str], apply: bool
 ) -> list[tuple[Path, Path]]:
-    from pathlib import Path
     from loguru import logger
 
     moves: list[tuple[Path, Path]] = []
@@ -532,7 +533,6 @@ def apply_module_file_renames(
 
 
 def gather(targets: list[Path]) -> list[Path]:
-    from pathlib import Path
     from loguru import logger
 
     seen: set[Path] = set()
@@ -565,8 +565,8 @@ def parse_targets(value: str) -> set[str]:
 def main() -> int:
     import argparse
     from multiprocessing import Pool
-    from pathlib import Path
     import sys
+
     from dh import MAX_WORKERS
     from loguru import logger
 
@@ -685,6 +685,7 @@ def _handle_result(
     diff_requested: bool,
 ) -> int:
     import sys
+
     from loguru import logger
 
     if res.error:

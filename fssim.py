@@ -11,13 +11,12 @@ Examples:
 """
 
 from __future__ import annotations
-from typing import Any
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
+
 
 if TYPE_CHECKING:
-    from pathlib import Path
-    from typing import Any
-    from typing import Iterable
+    from typing import Any, Iterable
+from pathlib import Path
 from typing import Sequence
 
 
@@ -38,7 +37,6 @@ except ImportError:
 
 def get_all_files(root: str = "."):
     import os
-    from pathlib import Path
 
     paths = []
     for dirpath, _, filenames in os.walk(root):
@@ -59,7 +57,7 @@ def compute_hashes(files: list[Path]):
 
 def group_similar_files(hashes: dict[str, Any], threshold: int):
     import json
-    from pathlib import Path
+
     from ppdeep import compare
 
     matrx = {}
@@ -88,7 +86,6 @@ def group_similar_files(hashes: dict[str, Any], threshold: int):
 
 
 def copy_groups(groups: Iterable[Any], output_dir: Path | str = "output") -> None:
-    from pathlib import Path
     import shutil
 
     Path(output_dir).mkdir(exist_ok=True, parents=True)
@@ -105,7 +102,6 @@ def copy_groups(groups: Iterable[Any], output_dir: Path | str = "output") -> Non
 def write_report(groups: Iterable[Any], format: str = "csv", output_dir: str | Path = "output") -> None:
     import csv
     import json
-    from pathlib import Path
 
     Path(output_dir).mkdir(exist_ok=True, parents=True)
     if format == "csv":
@@ -142,7 +138,7 @@ def write_matrix(
     pretty: bool = False,
 ) -> None:
     import csv
-    from pathlib import Path
+
     import ssdeep
 
     Path(output_dir).mkdir(exist_ok=True, parents=True)

@@ -344,8 +344,8 @@ if __name__ == "__main__":
 def main() -> int:
     import ast
     import os
-    from dh import atomic_write
-    from dh import unique_path
+
+    from dh import atomic_write, unique_path
 
     folders = sorted([
         p for p in ROOT.iterdir() if p.is_dir() and not p.name.startswith(".") and p.name != "__pycache__"

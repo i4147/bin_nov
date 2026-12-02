@@ -5,11 +5,12 @@ Watch files/directories for changes (stdlib polling, no deps needed). Analysis /
 """
 
 from __future__ import annotations
+from pathlib import Path
 from typing import TYPE_CHECKING
+
 
 if TYPE_CHECKING:
     import argparse
-    from pathlib import Path
 
 
 if TYPE_CHECKING:
@@ -51,7 +52,6 @@ def matches(path: Path, allow: frozenset[str] | None, deny: frozenset[str] | Non
 
 def snapshot(root: Path, recursive: bool) -> dict[Path, float]:
     """Map every file under *root* to its mtime."""
-    from pathlib import Path
 
     state: dict[Path, float] = {}
     candidates = root.rglob("*") if recursive else root.iterdir()
@@ -66,7 +66,6 @@ def snapshot(root: Path, recursive: bool) -> dict[Path, float]:
 
 def safe_copy(src: Path, dest_root: Path, root: Path, preserve: bool) -> Path | None:
     """Copy *src* into *dest_root*, optionally preserving relative dirs."""
-    from pathlib import Path
     import shutil
     import sys
 
@@ -96,7 +95,6 @@ def until_hit(lines: Sequence[str], patterns: Sequence[str]) -> bool:
 
 def cmd_watch(args: argparse.Namespace) -> int:
     """Watch a directory (or single file) and report/copy changes."""
-    from pathlib import Path
     import sys
     import time
 
@@ -148,7 +146,6 @@ def cmd_watch(args: argparse.Namespace) -> int:
 
 def watch_single_file(args: argparse.Namespace) -> int:
     """Watch one file's mtime, printing its tail on each change."""
-    from pathlib import Path
     import time
 
     path: Path = args.target
@@ -196,7 +193,6 @@ def run_command(template: str, changed: Path) -> None:
 def build_parser() -> argparse.ArgumentParser:
     """Create the command-line parser."""
     import argparse
-    from pathlib import Path
 
     parser = argparse.ArgumentParser(description="Polling file/directory watcher (stdlib only).")
     sub = parser.add_subparsers(dest="command", required=True)

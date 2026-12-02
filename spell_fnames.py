@@ -7,10 +7,10 @@ Detect misspelled words in filenames recursively.
 from __future__ import annotations
 from typing import TYPE_CHECKING
 
+
 if TYPE_CHECKING:
-    from pathlib import Path
-    from typing import Any
-    from typing import Iterable
+    from typing import Any, Iterable
+from pathlib import Path
 import re
 
 
@@ -29,8 +29,8 @@ CAMEL_SPLIT_RE = re.compile(r"(?<=[a-z])(?=[A-Z])")
 
 
 def load_spellchecker():
-    from pathlib import Path
     import sys
+
     import hunspell
 
     for dic, aff in DICT_PATHS:
@@ -42,6 +42,7 @@ def load_spellchecker():
         file=sys.stderr,
     )
     sys.exit(1)
+    return None
 
 
 def split_words(stem: str):
@@ -110,7 +111,6 @@ def scan(root: Path, checker: Any, autofix: bool) -> None:
 
 def main() -> None:
     import argparse
-    from pathlib import Path
     import sys
 
     parser = argparse.ArgumentParser(description="Detect misspelled words in filenames recursively.")

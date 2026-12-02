@@ -20,10 +20,11 @@ Command-line script:
 """
 
 from __future__ import annotations
+from pathlib import Path
 from typing import TYPE_CHECKING
 
+
 if TYPE_CHECKING:
-    from pathlib import Path
     from typing import Any
 
 
@@ -91,7 +92,6 @@ def shuffle_lines(lines: list[str], method: str) -> None:
 
 
 def process_small_file(input_path: Path, output_path: Path, methods: list[str], repeats: int) -> bool:
-    from pathlib import Path
     import sys
 
     try:
@@ -172,7 +172,6 @@ def test_randomness(input_file: Path) -> None:
 
 def main() -> int:
     import argparse
-    from pathlib import Path
     import sys
 
     parser = argparse.ArgumentParser()

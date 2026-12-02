@@ -17,6 +17,7 @@ import sys
 import traceback
 from typing import TYPE_CHECKING
 
+
 if TYPE_CHECKING:
     from typing import Any
 
@@ -43,13 +44,7 @@ class CrawlerDb:
         self.connected = False
 
     def connect(self) -> None:
-        from sqlalchemy import Boolean
-        from sqlalchemy import Column
-        from sqlalchemy import Integer
-        from sqlalchemy import MetaData
-        from sqlalchemy import Table
-        from sqlalchemy import Unicode
-        from sqlalchemy import create_engine
+        from sqlalchemy import Boolean, Column, Integer, MetaData, Table, Unicode, create_engine
 
         Path(DATABASE_NAME).parent.mkdir(parents=True, exist_ok=True)
         self.engine = create_engine("sqlite:///" + DATABASE_NAME)
@@ -131,6 +126,7 @@ class CrawlerDb:
         import urllib.error
         import urllib.parse
         import urllib.request
+
         from sqlalchemy import select
 
         if not self.connected:

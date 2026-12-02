@@ -12,17 +12,14 @@ Examples:
 """
 
 from __future__ import annotations
+from pathlib import Path
 from typing import TYPE_CHECKING
-
-if TYPE_CHECKING:
-    from pathlib import Path
 
 
 def process_file(path: Path) -> None:
-    from pathlib import Path
     import sys
-    from dh import fsz
-    from dh import runcmd
+
+    from dh import fsz, runcmd
 
     path = Path(path)
     if not path.exists():
@@ -53,12 +50,9 @@ def process_file(path: Path) -> None:
 
 
 def main() -> None:
-    from pathlib import Path
     import sys
-    from dh import fsz
-    from dh import get_files
-    from dh import gsz
-    from dh import mpf
+
+    from dh import fsz, get_files, gsz, mpf
 
     cwd = Path.cwd()
     before = gsz(cwd)

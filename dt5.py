@@ -22,17 +22,17 @@ Command-line script:
 from __future__ import annotations
 from typing import TYPE_CHECKING
 
+
 if TYPE_CHECKING:
     import argparse
-    from pathlib import Path
-    from typing import Any
-    from typing import Callable
-    from typing import Optional
+    from typing import Any, Callable, Optional
 from dataclasses import dataclass, field
+from pathlib import Path
 
 
 def setup_logging(debug_log: Path, error_stderr: bool = True) -> None:
     import sys
+
     from loguru import logger
 
     logger.remove()
@@ -359,6 +359,7 @@ class TranslationState:
 
 def load_state(path: Path) -> Optional[TranslationState]:
     import json
+
     from loguru import logger
 
     if not path.exists():
@@ -387,6 +388,7 @@ def save_state(path: Path, state: TranslationState) -> None:
 def append_failed_chunk(path: Path, index: int, text: str, error: str) -> None:
     import json
     import time
+
     from loguru import logger
 
     record = {"index": index, "text": text, "error": error, "ts": time.time()}
@@ -404,6 +406,7 @@ def retry_with_backoff(
     max_delay: float = 15.0,
 ) -> str:
     import time
+
     from loguru import logger
 
     last_exc: Optional[BaseException] = None
@@ -430,6 +433,7 @@ class TranslatorEngine:
         attempts_per_backend: int = 3,
     ) -> None:
         import threading
+
         from loguru import logger
 
         self.source_lang = source_lang
@@ -495,6 +499,7 @@ class GracefulShutdown:
 
         def handler(signum: int, frame: Any) -> None:
             import sys
+
             from loguru import logger
 
             if not self.event.is_set():
@@ -532,11 +537,10 @@ def run_translation(
     max_workers: int = 2,
     save_every: int = 10,
 ) -> TranslationState:
-    from concurrent.futures import ThreadPoolExecutor
-    from concurrent.futures import as_completed
-    from pathlib import Path
+    from concurrent.futures import ThreadPoolExecutor, as_completed
     import threading
     import time
+
     from loguru import logger
 
     input_path = Path(input_path)
@@ -636,7 +640,6 @@ def run_translation(
 
 def parse_args(argv: Optional[list[str]] = None) -> argparse.Namespace:
     import argparse
-    from pathlib import Path
 
     parser = argparse.ArgumentParser(
         prog="translate_chunks",

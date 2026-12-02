@@ -5,20 +5,16 @@ Strip selected Python comments, docstrings, and annotations in place.
 """
 
 from __future__ import annotations
-from typing import TYPE_CHECKING
-from typing import TypeGuard
+from typing import TYPE_CHECKING, TypeGuard
+
 
 if TYPE_CHECKING:
     import argparse
-    from pathlib import Path
-    from typing import ClassVar
-    from typing import Iterable
-    from typing import Iterator
-    from typing import Sequence
+    from typing import ClassVar, Iterable, Iterator, Sequence
 from dataclasses import dataclass
+from pathlib import Path
 import re
-from typing import Literal
-from typing import cast
+from typing import Literal, cast
 
 import libcst as cst
 from libcst.metadata import PositionProvider
@@ -302,8 +298,8 @@ class StripTransformer(cst.CSTTransformer):
             if isinstance(statement.equal, cst.AssignEqual):
                 target = cst.AssignTarget(
                     target=statement.target,
-                    whitespace_before_equal=cast(cst.SimpleWhitespace, statement.equal.whitespace_before),
-                    whitespace_after_equal=cast(cst.SimpleWhitespace, statement.equal.whitespace_after),
+                    whitespace_before_equal=cast("cst.SimpleWhitespace", statement.equal.whitespace_before),
+                    whitespace_after_equal=cast("cst.SimpleWhitespace", statement.equal.whitespace_after),
                 )
             else:
                 target = cst.AssignTarget(target=statement.target)
@@ -371,6 +367,7 @@ def make_diff(path: Path, original: str, transformed: str) -> str:
 
 def process_file(item: WorkItem) -> FileResult:
     import stat
+
     from dh import atomic_write
     from libcst.metadata import MetadataWrapper
 
@@ -448,7 +445,6 @@ def scan_paths(
     excludes: Sequence[str],
     backup_directory: Path | None,
 ) -> tuple[list[tuple[Path, Path]], list[FileResult]]:
-    from pathlib import Path
 
     discovered: dict[Path, Path] = {}
     scan_results: list[FileResult] = []
@@ -520,7 +516,6 @@ def create_work_items(
     backup: bool,
     backup_directory: Path | None,
 ) -> list[WorkItem]:
-    from pathlib import Path
 
     roots = {root for _, root in discovered}
     multiple_roots = len(roots) > 1
@@ -653,7 +648,6 @@ def positive_integer(value: str) -> int:
 
 def build_parser() -> argparse.ArgumentParser:
     import argparse
-    from pathlib import Path
 
     parser = argparse.ArgumentParser(
         prog="pystrip",
@@ -693,6 +687,7 @@ def build_parser() -> argparse.ArgumentParser:
 
 def configure_logging(quiet: int, verbose: int) -> None:
     import sys
+
     from loguru import logger
 
     if quiet:

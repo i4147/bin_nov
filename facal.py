@@ -162,6 +162,7 @@ def format_calendar(jy: int, jm: int) -> list[str]:
 def main() -> None:
     from datetime import date
     import sys
+
     from faprint import faprint
 
     args: list[str] = sys.argv[1:]

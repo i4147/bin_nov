@@ -22,11 +22,13 @@ Command-line script:
 from __future__ import annotations
 from dataclasses import dataclass
 from enum import Enum
+from pathlib import Path
 from typing import TYPE_CHECKING
+
 
 if TYPE_CHECKING:
     import argparse
-    from pathlib import Path
+
     from rich.table import Table
 
 
@@ -131,6 +133,7 @@ def iter_text_files(
 
 def detect_encoding(data: bytes, assume: str | None, candidates: Sequence[str] = ()) -> str:
     import codecs
+
     from charset_normalizer import from_bytes
 
     if assume is not None:
@@ -174,6 +177,7 @@ def convert(data: bytes, encoding: str, opts: Options) -> bytes:
 
 def process_file(path: Path, opts: Options) -> Result:
     import os
+
     from dh import atomic_write
 
     encoding = "-"
@@ -246,6 +250,7 @@ def make_row(
 
 def configure_logging(log_file: Path | None) -> None:
     import sys
+
     from loguru import logger
 
     logger.remove()
@@ -271,7 +276,6 @@ def codec_list(value: str) -> tuple[str, ...]:
 
 def parse_args(argv: Sequence[str] | None) -> argparse.Namespace:
     import argparse
-    from pathlib import Path
 
     parser = argparse.ArgumentParser(
         prog="fix_encoding",
@@ -296,10 +300,9 @@ def parse_args(argv: Sequence[str] | None) -> argparse.Namespace:
 
 def main(argv: Sequence[str] | None = None) -> int:
     from collections import Counter
-    from pathlib import Path
     import time
-    from dh import MAX_WORKERS
-    from dh import SKIP_DIRS
+
+    from dh import MAX_WORKERS, SKIP_DIRS
     from loguru import logger
     from rich.console import Console
     from rich.text import Text

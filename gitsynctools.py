@@ -20,18 +20,18 @@ Command-line script:
 """
 
 from __future__ import annotations
+from pathlib import Path
 from typing import TYPE_CHECKING
+
 
 if TYPE_CHECKING:
     import argparse
-    from pathlib import Path
-    from typing import Optional
-    from typing import Sequence
+    from typing import Optional, Sequence
+
     from git import Repo
 
 
 def load_env() -> None:
-    from pathlib import Path
     from dotenv import load_dotenv
 
     path = Path.home() / ".env"
@@ -55,8 +55,8 @@ def get_token(names: Sequence[str]) -> Optional[str]:
 
 def open_repo(path: Path, search_parent: bool, init_if_missing: bool) -> Repo:
     import sys
-    from git import InvalidGitRepositoryError
-    from git import Repo
+
+    from git import InvalidGitRepositoryError, Repo
 
     try:
         return Repo(path, search_parent_directories=search_parent)
@@ -70,7 +70,6 @@ def open_repo(path: Path, search_parent: bool, init_if_missing: bool) -> Repo:
 
 
 def repo_root(repo: Repo) -> Path:
-    from pathlib import Path
 
     return Path(repo.working_tree_dir or ".")
 
@@ -98,7 +97,6 @@ def ensure_gitignore(repo: Repo, mode: str, source: Path, dest: Path) -> None:
 
 
 def find_python_files(root: Path) -> list[Path]:
-    from pathlib import Path
 
     files: set[Path] = set()
     for path in root.rglob("*.py"):
@@ -165,6 +163,7 @@ def active_branch(repo: Repo, branch: Optional[str]) -> str:
 
 def stage_and_commit(repo: Repo, message: str, add_mode: str) -> Optional[str]:
     import sys
+
     from git import GitCommandError
 
     if add_mode == "all":
@@ -228,8 +227,7 @@ def create_repo(
     auto_init: bool,
     reuse_existing: bool,
 ) -> str:
-    from github import Github
-    from github import GithubException
+    from github import Github, GithubException
 
     gh = Github(token)
     user = gh.get_user()
@@ -251,8 +249,7 @@ def create_repo(
 
 
 def fork_repo(token: str, owner: str, name: str) -> str:
-    from github import Github
-    from github import GithubException
+    from github import Github, GithubException
 
     gh = Github(token)
     user = gh.get_user()
@@ -351,6 +348,7 @@ def push_remote(
     set_upstream: bool,
 ) -> None:
     import sys
+
     from git import GitCommandError
 
     try:
@@ -561,7 +559,6 @@ def build_parser() -> argparse.ArgumentParser:
 
     def add_common(p: argparse.ArgumentParser, push_to_fork_default: bool = False) -> None:
         import argparse
-        from pathlib import Path
 
         p.add_argument("--repo", type=Path, default=Path())
         p.add_argument("--search-parent", action=argparse.BooleanOptionalAction, default=True)

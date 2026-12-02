@@ -11,18 +11,16 @@ Examples:
 """
 
 from __future__ import annotations
+from pathlib import Path
 from typing import TYPE_CHECKING
-
-if TYPE_CHECKING:
-    from pathlib import Path
 
 
 static_dir: str = "/sdcard/_static"
 
 
 def fix_links(path: Path) -> None:
-    from pathlib import Path
     import re
+
     from dh import atomic_write
 
     content: str = path.read_text(encoding="utf-8", errors="replace")
@@ -39,7 +37,6 @@ def fix_links(path: Path) -> None:
 
 def main() -> None:
     import os
-    from pathlib import Path
 
     for root, _dirs, files in os.walk("."):
         for file in files:

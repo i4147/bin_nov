@@ -11,11 +11,12 @@ Examples:
 """
 
 from __future__ import annotations
+from pathlib import Path
 
 
 def get_file_encoding() -> None:
-    from pathlib import Path
     import sys
+
     import chardet
     import charset_normalizer
 

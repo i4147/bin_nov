@@ -4,15 +4,14 @@
 from __future__ import annotations
 from typing import TYPE_CHECKING
 
+
 if TYPE_CHECKING:
     import argparse
-    from pathlib import Path
     from typing import TypeAlias
+from pathlib import Path
 import re
 import sys
-from typing import Any
-from typing import Callable
-from typing import TypedDict
+from typing import Any, Callable, TypedDict
 
 
 Digest: TypeAlias = Callable[[bytes], Any]
@@ -35,7 +34,6 @@ class UnionFind:
     """Weighted union-find with path compression over :class:`Path` keys."""
 
     def __init__(self) -> None:
-        from pathlib import Path
 
         self._parent: dict[Path, Path] = {}
         self._rank: dict[Path, int] = {}
@@ -70,7 +68,6 @@ class UnionFind:
 
     def groups(self) -> list[list[Path]]:
         from collections import defaultdict
-        from pathlib import Path
 
         buckets: dict[Path, list[Path]] = defaultdict(list)
         for path in list(self._parent):
@@ -222,7 +219,6 @@ def move_groups(
 
 def build_parser() -> argparse.ArgumentParser:
     import argparse
-    from pathlib import Path
 
     parser = argparse.ArgumentParser(
         description="Compare and group files by perceptual hash.",
@@ -284,7 +280,7 @@ def main() -> int:
     from concurrent.futures import ThreadPoolExecutor
     from itertools import combinations
     import os
-    from pathlib import Path
+
     from dh import SKIP_DIRS
     from rich.progress import (
         BarColumn,

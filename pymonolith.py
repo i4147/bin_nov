@@ -20,13 +20,15 @@ Command-line script:
 """
 
 from __future__ import annotations
-from typing import cast
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, cast
+
 
 if TYPE_CHECKING:
     import argparse
     from typing import Optional
+
     from bs4 import BeautifulSoup
+from pathlib import Path
 import re
 
 
@@ -81,7 +83,6 @@ class Monolith:
         self._cache: dict[str, bytes] = {}
 
     def fetch(self, url: str) -> bytes:
-        from pathlib import Path
         import sys
         from urllib.parse import urlparse
 
@@ -112,15 +113,13 @@ class Monolith:
         return f"data:{mime};base64,{b64}"
 
     def guess_mime(self, url: str, default: str = "application/octet-stream") -> str:
-        from pathlib import Path
         from urllib.parse import urlparse
 
         ext = Path(urlparse(url).path).suffix.lower()
         return self.mime_types.get(ext, default)
 
     def resolve_url(self, url: str) -> str:
-        from urllib.parse import urljoin
-        from urllib.parse import urlparse
+        from urllib.parse import urljoin, urlparse
 
         if url.startswith(("data:", "#")):
             return url
@@ -207,7 +206,7 @@ class Monolith:
             return
         for img in soup.find_all("img"):
             src = img.get("src")
-            if not src or cast(str, src).startswith("data:"):
+            if not src or cast("str", src).startswith("data:"):
                 continue
             url = self.resolve_url(src)
             try:
@@ -224,7 +223,7 @@ class Monolith:
                 print(f"⚠ Skipping image: {url} ({exc})", file=sys.stderr)
         for tag in soup.find_all(srcset=True):
             entries = []
-            for item in cast(str, tag.get("srcset", "")).split(","):
+            for item in cast("str", tag.get("srcset", "")).split(","):
                 item = item.strip()
                 if not item:
                     continue
@@ -296,7 +295,6 @@ class Monolith:
         return self.process_html(resp.text, url)
 
     def from_file(self, path: str) -> str:
-        from pathlib import Path
         import sys
 
         resolved = Path(path).resolve()
@@ -370,8 +368,8 @@ def build_parser() -> argparse.ArgumentParser:
 
 
 def main(argv: Optional[list] = None) -> int:
-    from pathlib import Path
     import sys
+
     from dh import atomic_write
     import requests
 

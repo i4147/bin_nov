@@ -5,12 +5,13 @@ from __future__ import annotations
 from dataclasses import dataclass
 from enum import StrEnum
 import os
+from pathlib import Path
 import re
 from typing import TYPE_CHECKING
 
+
 if TYPE_CHECKING:
     from concurrent.futures import Executor
-    from pathlib import Path
     from typing import Final
 
 
@@ -88,7 +89,6 @@ ASSUME_TO_SUFFIX: Final[dict[str, str]] = {
 
 
 def display(path: Path) -> str:
-    from pathlib import Path
 
     try:
         return str(path.relative_to(Path.cwd()))
@@ -143,6 +143,7 @@ def process_file(path: Path, config: Config) -> Result:
     import difflib
     import shutil
     import stat
+
     from dh import atomic_write
     import libcst as cst
 
@@ -273,7 +274,6 @@ class Args:
 
 def parse_args(argv: list[str] | None) -> Args:
     import argparse
-    from pathlib import Path
 
     parser = argparse.ArgumentParser(
         description="Normalise shebangs to Termux paths.",
@@ -355,8 +355,8 @@ def filter_targets(targets: list[Path], args: Args) -> list[Path]:
 
 
 def main(argv: list[str] | None = None) -> int:
-    from pathlib import Path
     import sys
+
     from loguru import logger
 
     args = parse_args(argv)

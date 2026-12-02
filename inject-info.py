@@ -13,19 +13,17 @@ Two engines are bundled:
 from __future__ import annotations
 from typing import TYPE_CHECKING
 
+
 if TYPE_CHECKING:
     import argparse
     import ast
-    from collections.abc import Iterable
-    from collections.abc import Iterator
-    from collections.abc import Sequence
+    from collections.abc import Iterable, Iterator, Sequence
     from typing import Any
 from collections.abc import Callable
 from pathlib import Path
 import re
 import sys
-from typing import NamedTuple
-from typing import TypedDict
+from typing import NamedTuple, TypedDict
 
 
 try:
@@ -118,6 +116,7 @@ def _emit(
 ) -> bool:
     """Write ``plan`` or preview it. Returns ``True`` when a change is pending."""
     import difflib
+
     from dh import atomic_write
 
     if plan.new == plan.original:
@@ -549,6 +548,7 @@ def build_transformations(info: Info) -> dict[str, list[Transform]]:
 def find_target_files(root: Path, extra: Iterable[str] = ()) -> Iterator[Path]:
     """Yield all target files under ``root``, pruning ``SKIP_DIRS``."""
     import os
+
     from dh import SKIP_DIRS
 
     wanted = TARGET_FILENAMES | frozenset(extra)

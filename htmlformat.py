@@ -21,11 +21,9 @@ Command-line script:
 
 from __future__ import annotations
 from dataclasses import dataclass
+from pathlib import Path
 import sys
 from typing import TYPE_CHECKING
-
-if TYPE_CHECKING:
-    from pathlib import Path
 
 
 if TYPE_CHECKING:
@@ -228,7 +226,6 @@ def write_file_atomic(path: Path, content: str) -> bool:
 
 
 def find_html_files(paths: list[Path]) -> Iterator[Path]:
-    from pathlib import Path
     from loguru import logger
 
     if not paths:
@@ -283,11 +280,11 @@ def process_file(path: Path) -> ProcessingResult:
 
 
 def main() -> int:
+    import argparse
     import multiprocessing as mp
-    from pathlib import Path
+
     from dh import MAX_WORKERS
     from loguru import logger
-    import argparse
 
     parser = argparse.ArgumentParser(
         description="Format HTML files so every tag starts on a new line",

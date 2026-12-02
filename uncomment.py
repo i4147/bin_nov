@@ -1,18 +1,20 @@
 #!/data/data/com.termux/files/usr/bin/env python
+from __future__ import annotations
 import argparse
+from collections.abc import Callable, Iterator, Sequence
+from dataclasses import dataclass
 import hashlib
 import importlib
 import importlib.util
 import multiprocessing as mp
 import os
+from pathlib import Path, PurePosixPath
 import re
 import shutil
 import sys
 import time
-from collections.abc import Callable, Iterator, Sequence
-from dataclasses import dataclass
-from pathlib import Path, PurePosixPath
 from typing import Final, Literal, NamedTuple, Protocol, cast
+
 from dh import SKIP_DIRS, atomic_write
 from loguru import logger
 from rich.console import Console
@@ -20,6 +22,7 @@ from rich.live import Live
 from rich.table import Table
 from rich.text import Text
 from tree_sitter import Language, Node, Parser, Tree
+
 
 Status = Literal["changed", "unchanged", "skipped", "unsupported", "invalid", "error"]
 VetoFn = Callable[[Node, bytes], bool]
@@ -357,7 +360,7 @@ def _load_tspack() -> tuple[_TsPackModule | None, frozenset[str]]:
     if not isinstance(raw_langs, tuple):
         return None, frozenset()
     compiled: frozenset[str] = frozenset(str(name) for name in raw_langs if isinstance(name, str) and name in LANGUAGES)
-    return cast(_TsPackModule, mod), compiled
+    return cast("_TsPackModule", mod), compiled
 
 
 def _probe_fallback_factories(skip_langs: frozenset[str]) -> dict[str, tuple[str, str]]:
@@ -596,7 +599,7 @@ def _scan_dir(root: Path, excludes: frozenset[str]) -> Iterator[Path]:
 
 
 def collect_supported_files(inputs: Sequence[Path], excludes: frozenset[str]) -> list[Path]:
-    targets: Sequence[Path] = inputs if inputs else (Path.cwd(),)
+    targets: Sequence[Path] = inputs or (Path.cwd(),)
     seen: set[Path] = set()
     unique_files: list[Path] = []
     for input_path in targets:
@@ -1412,7 +1415,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         len(_FALLBACK_FACTORIES),
     )
     excludes: frozenset[str] = frozenset(SKIP_DIRS) | frozenset(args.exclude)
-    target_paths: Sequence[Path] = args.paths if args.paths else (Path.cwd(),)
+    target_paths: Sequence[Path] = args.paths or (Path.cwd(),)
     files: list[Path] = collect_supported_files(target_paths, excludes)
     if not files:
         console.print("[yellow]No supported files found.[/]")

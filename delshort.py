@@ -11,10 +11,8 @@ Examples:
 """
 
 from __future__ import annotations
+from pathlib import Path
 from typing import TYPE_CHECKING
-
-if TYPE_CHECKING:
-    from pathlib import Path
 
 
 SIZE_THRESHOLD: int = 100
@@ -22,7 +20,6 @@ LINE_THRESHOLD: int = 3
 
 
 def process_file(path: Path) -> None:
-    from pathlib import Path
 
     path = Path(path)
     if not path.exists():
@@ -36,9 +33,7 @@ def process_file(path: Path) -> None:
 
 
 def main() -> None:
-    from pathlib import Path
-    from dh import get_files
-    from dh import is_binary
+    from dh import get_files, is_binary
 
     cwd = Path.cwd()
     files = get_files(cwd)

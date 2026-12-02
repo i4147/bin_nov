@@ -24,12 +24,12 @@ from dataclasses import dataclass
 import sys
 from typing import TYPE_CHECKING
 
+
 if TYPE_CHECKING:
     import argparse
-    from pathlib import Path
-    from typing import Iterable
-    from typing import Iterator
-    from typing import Sequence
+    from typing import Iterable, Iterator, Sequence
+
+from pathlib import Path
 
 from loguru import logger
 
@@ -68,7 +68,6 @@ def render_screen(part: ScreenPart, screen_index: int, screen_count: int) -> Non
 
 def parse_arguments(argv: Sequence[str]) -> argparse.Namespace:
     import argparse
-    from pathlib import Path
 
     parser: argparse.ArgumentParser = argparse.ArgumentParser(
         description="Display extracted PDF text in a scrollable terminal pager."
@@ -108,7 +107,6 @@ def configure_logging(level: str) -> None:
 
 
 def unique_paths(paths: Iterable[Path]) -> Iterator[Path]:
-    from pathlib import Path
 
     seen: set[Path] = set()
     for raw_path in paths:
@@ -138,7 +136,6 @@ def unique_paths(paths: Iterable[Path]) -> Iterator[Path]:
 
 
 def find_pdf_files(paths: Sequence[Path], recursive: bool) -> list[Path]:
-    from pathlib import Path
 
     if not paths:
         paths = (Path.cwd(),)
@@ -329,7 +326,6 @@ def extract_pymupdf_page(path: Path, page_number: int) -> str:
 
 
 def extract_system_page(path: Path, page_number: int) -> str:
-    from pathlib import Path
     import subprocess
     import tempfile
 
@@ -379,7 +375,6 @@ def extract_system_page(path: Path, page_number: int) -> str:
 
 
 def extract_page(task: tuple[str, int, str]) -> str:
-    from pathlib import Path
 
     path_string, page_number, backend = task
     path: Path = Path(path_string)
@@ -572,7 +567,7 @@ def process_file(path: Path, requested_backend: str, workers: int) -> None:
 
 def main(argv: Sequence[str]) -> int:
     import argparse
-    from pathlib import Path
+
     from dh import MAX_WORKERS
 
     arguments: argparse.Namespace = parse_arguments(argv)

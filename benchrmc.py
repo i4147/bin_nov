@@ -17,15 +17,17 @@ Command-line script:
 """
 
 from __future__ import annotations
+from pathlib import Path
 
 
 def main() -> int:
     import argparse
-    from pathlib import Path
     import shutil
     import tempfile
     import time
+
     from dh import MAX_WORKERS
+
     import rmc3 as sc
 
     parser = argparse.ArgumentParser()

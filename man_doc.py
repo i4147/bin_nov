@@ -11,15 +11,12 @@ Examples:
 """
 
 from __future__ import annotations
+from pathlib import Path
 from typing import TYPE_CHECKING
-
-if TYPE_CHECKING:
-    from pathlib import Path
 
 
 def get_files(path: str | Path, ext: list[str] | None = None) -> list[Path]:
     from collections import deque
-    from pathlib import Path
 
     path = Path(path)
     skip_dirs = {".git", "__pycache__"}
@@ -62,11 +59,10 @@ def get_files(path: str | Path, ext: list[str] | None = None) -> list[Path]:
 
 def safe_run(path: Path) -> bool:
     import gzip
-    from pathlib import Path
     import sys
     from tempfile import NamedTemporaryFile
-    from dh import atomic_write
-    from dh import runcmd
+
+    from dh import atomic_write, runcmd
 
     path = Path(path)
     is_gzipped = path.suffix == ".gz"
@@ -96,7 +92,6 @@ def safe_run(path: Path) -> bool:
 
 
 def process_file(path: Path) -> bool:
-    from pathlib import Path
     from dh import cprint
 
     path = Path(path)
@@ -112,8 +107,8 @@ def process_file(path: Path) -> bool:
 
 
 def main() -> None:
-    from pathlib import Path
     import sys
+
     from dh import mpf
 
     args = sys.argv[1:]

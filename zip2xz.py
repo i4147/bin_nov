@@ -5,19 +5,17 @@ Convert .zip archives to .tar.xz, preserving metadata and verifying the result.
 """
 
 from __future__ import annotations
+from pathlib import Path
 from typing import TYPE_CHECKING
-
-if TYPE_CHECKING:
-    from pathlib import Path
 
 
 def convert(zip_path: Path) -> Path:
     import calendar
     import os
-    from pathlib import Path
     import tarfile
     import tempfile
     import zipfile
+
     import lzma_mt
 
     tarxz_path = zip_path.with_suffix(".tar.xz")
@@ -69,7 +67,6 @@ def convert(zip_path: Path) -> Path:
 
 
 def main() -> int:
-    from pathlib import Path
     import sys
 
     zips = sorted(p for p in Path().rglob("*.zip") if p.is_file())

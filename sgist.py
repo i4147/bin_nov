@@ -1,4 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
+from __future__ import annotations
 import os
 
 
@@ -13,8 +14,8 @@ if TOKEN:
 
 
 def fetch_page(job: tuple[int, int]) -> list[dict]:
-    import requests
     from loguru import logger
+    import requests
 
     page, per_page = job
     try:
@@ -45,6 +46,7 @@ def matches(gist: dict, terms: list[str], language: str | None) -> bool:
 def main() -> None:
     import argparse
     import multiprocessing as mp
+
     from loguru import logger
 
     parser = argparse.ArgumentParser(description="Search public GitHub gists by keyword")

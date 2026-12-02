@@ -56,13 +56,12 @@ Command-line script:
 from __future__ import annotations
 from typing import TYPE_CHECKING
 
+
 if TYPE_CHECKING:
     import argparse
-    from pathlib import Path
-    from typing import Iterator
-    from typing import Optional
-    from typing import Sequence
+    from typing import Iterator, Optional, Sequence
 from dataclasses import dataclass
+from pathlib import Path
 import re
 
 from loguru import logger
@@ -78,7 +77,6 @@ def iter_paths(
     include_dirs: bool = False,
     suffixes: Optional[set[str]] = None,
 ) -> Iterator[Path]:
-    from pathlib import Path
 
     seen: set[Path] = set()
     out: list[Path] = []
@@ -141,7 +139,6 @@ def safe_rename(src: Path, dst: Path, *, dry_run: bool, verbose: bool = True) ->
 
 
 def _common_prefix(strings: Sequence[str]) -> str:
-    from pathlib import Path
 
     if not strings:
         return ""
@@ -191,8 +188,8 @@ def _lowercase_ext(paths: Sequence[Path], *, recursive: bool, dry_run: bool, ver
 
 
 def _lowercase_content(paths: Sequence[Path], *, dry_run: bool, verbose: bool) -> int:
-    from pathlib import Path
     import sys
+
     from dh import atomic_write
 
     count = 0
@@ -287,6 +284,7 @@ def _rename_image(args: tuple[Path, str, bool]) -> tuple[Path, bool, str]:
 def cmd_images(args: argparse.Namespace) -> int:
     from concurrent.futures import ProcessPoolExecutor
     import sys
+
     from dh import MAX_WORKERS
 
     root = args.root.resolve()
@@ -510,7 +508,7 @@ def _analyze(path: Path) -> NameSuggestion:
 
 def cmd_suggest_names(args: argparse.Namespace) -> int:
     from concurrent.futures import ProcessPoolExecutor
-    from pathlib import Path
+
     from dh import MAX_WORKERS
 
     py_files = list(iter_paths(args.paths, recursive=True, suffixes={".py"}))
@@ -632,7 +630,6 @@ def _pnr_replace(root: Path, old: str, new: str, *, dry_run: bool, recursive: bo
 
 
 def _pnr_template(root: Path, prefix: str, *, dry_run: bool, recursive: bool) -> int:
-    from pathlib import Path
     import sys
 
     count = 0
@@ -679,7 +676,6 @@ def cmd_pnr(args: argparse.Namespace) -> int:
 
 
 def _add_paths(p: argparse.ArgumentParser) -> None:
-    from pathlib import Path
 
     p.add_argument(
         "paths",
@@ -692,7 +688,6 @@ def _add_paths(p: argparse.ArgumentParser) -> None:
 
 def build_parser() -> argparse.ArgumentParser:
     import argparse
-    from pathlib import Path
 
     parser = argparse.ArgumentParser(
         prog="renametools",

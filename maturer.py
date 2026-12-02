@@ -11,6 +11,7 @@ Examples:
 """
 
 from __future__ import annotations
+from pathlib import Path
 
 
 def get_cargo_metadata() -> tuple[str, str]:
@@ -55,10 +56,10 @@ def build_cargo() -> None:
 
 def create_wheel() -> None:
     import os
-    from pathlib import Path
     import shutil
     import sys
     import zipfile
+
     from dh import atomic_write
 
     pkg_name, version = get_cargo_metadata()

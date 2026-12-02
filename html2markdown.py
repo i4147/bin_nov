@@ -38,12 +38,13 @@ Command-line script:
 
 from __future__ import annotations
 import html.parser
+from pathlib import Path
 import re
 from typing import TYPE_CHECKING
 
+
 if TYPE_CHECKING:
     import argparse
-    from pathlib import Path
 
 
 if TYPE_CHECKING:
@@ -247,8 +248,8 @@ def pick_engine(requested: str) -> str:
 
 
 def convert_one(job: tuple[Path, str, bool, bool, str, bool]) -> tuple[Path, bool, str]:
-    from pathlib import Path
     import subprocess
+
     from dh import atomic_write
 
     path, engine, keep_forms, only_main, command, remove_original = job
@@ -275,7 +276,6 @@ def convert_one(job: tuple[Path, str, bool, bool, str, bool]) -> tuple[Path, boo
 
 
 def find_html(inputs: Sequence[Path], recursive: bool) -> list[Path]:
-    from pathlib import Path
 
     roots: list[Path] = list(inputs) or [Path.cwd()]
     found: set[Path] = set()
@@ -290,7 +290,7 @@ def find_html(inputs: Sequence[Path], recursive: bool) -> list[Path]:
 
 def run_batch(files: list[Path], engine: str, args: argparse.Namespace) -> int:
     from concurrent.futures import ProcessPoolExecutor
-    from pathlib import Path
+
     from dh import MAX_WORKERS
 
     jobs: list[tuple[Path, str, bool, bool, str, bool]] = [
@@ -314,7 +314,6 @@ def run_batch(files: list[Path], engine: str, args: argparse.Namespace) -> int:
 
 
 def cmd_to_md(args: argparse.Namespace) -> int:
-    from pathlib import Path
 
     files: list[Path] = find_html(args.paths, args.recursive)
     if not files:
@@ -324,7 +323,6 @@ def cmd_to_md(args: argparse.Namespace) -> int:
 
 
 def cmd_to_text(args: argparse.Namespace) -> int:
-    from pathlib import Path
     from dh import atomic_write
 
     files: list[Path] = find_html(args.paths, args.recursive)
@@ -396,7 +394,6 @@ def write_fetch(args: argparse.Namespace, text: str) -> None:
 
 def build_parser() -> argparse.ArgumentParser:
     import argparse
-    from pathlib import Path
 
     parser = argparse.ArgumentParser(description="HTML -> Markdown/text conversion.")
     sub = parser.add_subparsers(dest="command", required=True)

@@ -11,12 +11,12 @@ Examples:
 """
 
 from __future__ import annotations
+from pathlib import Path
 from typing import TYPE_CHECKING
 
+
 if TYPE_CHECKING:
-    from pathlib import Path
-    from typing import Any
-    from typing import Iterable
+    from typing import Any, Iterable
 
 
 def clean_text(text: str, strtofind: Iterable[Any]) -> tuple[str, int]:
@@ -31,7 +31,6 @@ def clean_text(text: str, strtofind: Iterable[Any]) -> tuple[str, int]:
 
 
 def clean_file(path: Path, strtofind: Any):
-    from pathlib import Path
     from dh import atomic_write
 
     try:
@@ -46,11 +45,9 @@ def clean_file(path: Path, strtofind: Any):
 
 def main() -> int | None:
     from multiprocessing import Pool
-    from pathlib import Path
     import sys
-    from dh import fsz
-    from dh import get_nobinary
-    from dh import gsz
+
+    from dh import fsz, get_nobinary, gsz
 
     args = sys.argv[1:]
     if not args:

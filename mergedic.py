@@ -13,10 +13,10 @@ Examples:
 from __future__ import annotations
 from typing import TYPE_CHECKING
 
+
 if TYPE_CHECKING:
-    from pathlib import Path
-    from typing import Any
-    from typing import Iterable
+    from typing import Any, Iterable
+from pathlib import Path
 import re
 
 
@@ -67,14 +67,13 @@ def unique_path(base: Path) -> Path:
 
 
 def discover_inputs() -> list[Path]:
-    from pathlib import Path
 
     return sorted(Path.cwd().glob("*.json"))
 
 
 def collect_inputs(argv: list[str]) -> list[Path]:
-    from pathlib import Path
     import sys
+
     from loguru import logger
 
     if not argv:
@@ -103,8 +102,8 @@ def normalize_value(value: Iterable[Any]) -> list:
 def main() -> None:
     from collections import defaultdict
     import json
-    from pathlib import Path
     import sys
+
     from dh import get_random_filename
     from loguru import logger
 

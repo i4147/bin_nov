@@ -20,12 +20,10 @@ Command-line script:
 """
 
 from __future__ import annotations
-from typing import TYPE_CHECKING
-
-if TYPE_CHECKING:
-    from pathlib import Path
+from pathlib import Path
 import re
 import sys
+from typing import TYPE_CHECKING
 
 
 try:
@@ -50,7 +48,6 @@ def _looks_like_text(data: bytes) -> bool:
 
 
 def detect(path_str: str) -> tuple[str, list[str]] | None:
-    from pathlib import Path
 
     path = Path(path_str)
     try:
@@ -80,7 +77,6 @@ def detect(path_str: str) -> tuple[str, list[str]] | None:
 
 
 def _walk(root: Path) -> list[str]:
-    from pathlib import Path
     from dh import SKIP_DIRS
 
     out: list[str] = []
@@ -107,7 +103,6 @@ def _walk(root: Path) -> list[str]:
 
 
 def _unique_dest(dest_dir: Path, name: str) -> Path:
-    from pathlib import Path
 
     dest = dest_dir / name
     if not dest.exists():
@@ -124,16 +119,18 @@ def _unique_dest(dest_dir: Path, name: str) -> Path:
 def main() -> int:
     import argparse
     from concurrent.futures import as_completed
-    from pathlib import Path
     import shutil
+
     from rich.console import Console
-    from rich.progress import BarColumn
-    from rich.progress import MofNCompleteColumn
-    from rich.progress import Progress
-    from rich.progress import SpinnerColumn
-    from rich.progress import TextColumn
-    from rich.progress import TimeElapsedColumn
-    from rich.progress import TimeRemainingColumn
+    from rich.progress import (
+        BarColumn,
+        MofNCompleteColumn,
+        Progress,
+        SpinnerColumn,
+        TextColumn,
+        TimeElapsedColumn,
+        TimeRemainingColumn,
+    )
 
     parser = argparse.ArgumentParser(
         description="Recursively detect Chinese/Persian/Japanese/Korean text in files. Dry run by default.",

@@ -19,10 +19,10 @@ Command-line script:
 from __future__ import annotations
 from typing import TYPE_CHECKING
 
+
 if TYPE_CHECKING:
-    from pathlib import Path
-    from typing import Any
-    from typing import Final
+    from typing import Any, Final
+from pathlib import Path
 import re
 import sys
 
@@ -79,6 +79,7 @@ def translate_chunk(
 ) -> tuple[list[str], str | None]:
     import random
     import time
+
     from deep_translator import GoogleTranslator
 
     if interrupted:
@@ -188,10 +189,10 @@ def save_progress(
 def main() -> None:
     import argparse
     import multiprocessing as mp
-    from pathlib import Path
     import signal
     import threading
     import time
+
     from deep_translator import GoogleTranslator
     from dh import MAX_WORKERS
 

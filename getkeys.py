@@ -20,11 +20,12 @@ Command-line script:
 """
 
 from __future__ import annotations
+from pathlib import Path
 from typing import TYPE_CHECKING
+
 
 if TYPE_CHECKING:
     import argparse
-    from pathlib import Path
     from typing import Any
 
 
@@ -59,7 +60,6 @@ def write_keys(keys: list[str], path: Path) -> None:
 
 def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     import argparse
-    from pathlib import Path
 
     parser = argparse.ArgumentParser(description="Extract JSON keys to a text file.")
     parser.add_argument("input", type=Path, help="Path to input JSON file")

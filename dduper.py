@@ -5,13 +5,9 @@ Parses modules with libcst (with tree-sitter as a fallback extractor) including 
 """
 
 from __future__ import annotations
-from typing import Any
 from dataclasses import dataclass
-from typing import TYPE_CHECKING, Literal, TypedDict
-from typing import cast
-
-if TYPE_CHECKING:
-    from pathlib import Path
+from pathlib import Path
+from typing import TYPE_CHECKING, Any, Literal, TypedDict, cast
 
 import libcst as cst
 
@@ -48,7 +44,6 @@ except ImportError:
 
     def atomic_write(path: Path, content: str, encoding: str = "utf-8") -> None:
         """Fallback atomic-style writer when `dh.atomic_write` is unavailable."""
-        from pathlib import Path
         import tempfile
 
         path.parent.mkdir(parents=True, exist_ok=True)
@@ -201,8 +196,7 @@ def _assigned_name_if_single_target(assign: cst.Assign) -> str | None:
 
 def extract_with_libcst(code: str) -> list[RawExtractedObject]:
     """Extract top-level functions, classes, and simple constants using `libcst`."""
-    from libcst.metadata import MetadataWrapper
-    from libcst.metadata import PositionProvider
+    from libcst.metadata import MetadataWrapper, PositionProvider
 
     try:
         module = cst.parse_module(code)
@@ -341,7 +335,6 @@ def extract_archive(path: Path) -> Path:
     import bz2
     import gzip
     import lzma
-    from pathlib import Path
     import tarfile
     import tempfile
     import zipfile
@@ -403,7 +396,6 @@ def should_skip_dir(path: Path, *, include_tests: bool = False) -> bool:
 
 def collect_python_files(base: Path, *, include_tests: bool = False) -> list[Path]:
     """Collect `.py` files under `base`, including `.py` files inside supported archives."""
-    from pathlib import Path
 
     files: list[Path] = []
 
@@ -436,7 +428,6 @@ def collect_python_files(base: Path, *, include_tests: bool = False) -> list[Pat
 
 def process_file(path_str: str) -> list[IndexedObject]:
     """Read and extract normalized top-level objects from a single Python file."""
-    from pathlib import Path
 
     path = Path(path_str)
     raw = safe_read_text(path)
@@ -504,8 +495,7 @@ def _line_ranges_to_remove(objects: Iterable[IndexedObject]) -> set[tuple[int, i
 
 def _remove_objects_via_cst(code: str, objects: Iterable[IndexedObject]) -> str:
     """Remove statements matching `objects` using `libcst` line metadata."""
-    from libcst.metadata import MetadataWrapper
-    from libcst.metadata import PositionProvider
+    from libcst.metadata import MetadataWrapper, PositionProvider
 
     target_ranges = _line_ranges_to_remove(objects)
     if not target_ranges:
@@ -605,7 +595,6 @@ def update_file_for_move(
 def parse_args(argv: Sequence[str] | None = None) -> ScanOptions:
     """Parse CLI arguments into a strongly typed `ScanOptions` instance."""
     import argparse
-    from pathlib import Path
     import sys
 
     parser = argparse.ArgumentParser(
@@ -678,7 +667,6 @@ def main(argv: Sequence[str] | None = None) -> int:
     from collections import defaultdict
     import json
     import multiprocessing as mp
-    from pathlib import Path
 
     opts = parse_args(argv)
     files = collect_python_files(opts.root, include_tests=opts.include_tests)

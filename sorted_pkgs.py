@@ -84,6 +84,7 @@ def render(packages: list[tuple[str, int]], width: int) -> str:
 
 def main(argv: list[str]) -> int:
     import json
+
     from dh import atomic_write
 
     output_path: Path = Path(argv[1]) if len(argv) > 1 else DEFAULT_JSON

@@ -11,14 +11,11 @@ Examples:
 """
 
 from __future__ import annotations
+from pathlib import Path
 from typing import TYPE_CHECKING
-
-if TYPE_CHECKING:
-    from pathlib import Path
 
 
 def get_pkgname() -> str:
-    from pathlib import Path
     import re
     import sys
 
@@ -31,7 +28,6 @@ def get_pkgname() -> str:
 
 
 def write(path: Path, content: str) -> None:
-    from pathlib import Path
     from dh import atomic_write
 
     path.parent.mkdir(parents=True, exist_ok=True)
@@ -40,7 +36,6 @@ def write(path: Path, content: str) -> None:
 
 
 def main() -> None:
-    from pathlib import Path
     import subprocess
 
     pkgname = get_pkgname()

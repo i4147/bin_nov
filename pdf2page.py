@@ -20,17 +20,18 @@ Command-line script:
 """
 
 from __future__ import annotations
+from pathlib import Path
 from typing import TYPE_CHECKING
+
 
 if TYPE_CHECKING:
     import argparse
-    from pathlib import Path
-    from typing import Any
-    from typing import Sequence
+    from typing import Any, Sequence
 
 
 def _extract_plumber(pdf_path: str, page_indices: Sequence[int], opts: dict) -> list[tuple[int, str]]:
     import sys
+
     import pdfplumber
 
     out: list[tuple[int, str]] = []
@@ -50,6 +51,7 @@ def _extract_plumber(pdf_path: str, page_indices: Sequence[int], opts: dict) -> 
 
 def _extract_pymupdf(pdf_path: str, page_indices: Sequence[int], opts: dict) -> list[tuple[int, str]]:
     import sys
+
     import pymupdf
 
     sort = bool(opts.get("sort", False))
@@ -74,6 +76,7 @@ def _extract_pymupdf(pdf_path: str, page_indices: Sequence[int], opts: dict) -> 
 
 def _extract_pypdf(pdf_path: str, page_indices: Sequence[int], opts: dict) -> list[tuple[int, str]]:
     import sys
+
     from pypdf import PdfReader
 
     out: list[tuple[int, str]] = []
@@ -94,6 +97,7 @@ def _extract_pypdf(pdf_path: str, page_indices: Sequence[int], opts: dict) -> li
 
 def _extract_pypdf2(pdf_path: str, page_indices: Sequence[int], opts: dict) -> list[tuple[int, str]]:
     import sys
+
     import PyPDF2
 
     out: list[tuple[int, str]] = []
@@ -114,6 +118,7 @@ def _extract_pypdf2(pdf_path: str, page_indices: Sequence[int], opts: dict) -> l
 
 def _extract_pdfminer(pdf_path: str, page_indices: Sequence[int], opts: dict) -> list[tuple[int, str]]:
     import sys
+
     from pdfminer.high_level import extract_text
     from pdfminer.layout import LAParams
 
@@ -197,7 +202,6 @@ def _page_count(pdf_path: str, backend: str, password: str = "") -> int:
 
 
 def _collect_pdfs(inputs: Sequence[str], recursive: bool = True) -> list[Path]:
-    from pathlib import Path
     import sys
 
     if not inputs:
@@ -228,7 +232,6 @@ def _collect_pdfs(inputs: Sequence[str], recursive: bool = True) -> list[Path]:
 
 
 def _build_out_dir(pdf: Path, args: argparse.Namespace) -> Path:
-    from pathlib import Path
 
     if args.output_dir:
         return Path(args.output_dir).expanduser() / pdf.stem
@@ -256,12 +259,10 @@ def _build_opts(args: argparse.Namespace) -> dict:
 
 
 def process_pdf(pdf: Path, args: argparse.Namespace) -> int:
-    from concurrent.futures import ProcessPoolExecutor
-    from concurrent.futures import ThreadPoolExecutor
-    from concurrent.futures import as_completed
+    from concurrent.futures import ProcessPoolExecutor, ThreadPoolExecutor, as_completed
     import sys
-    from dh import MAX_WORKERS
-    from dh import atomic_write
+
+    from dh import MAX_WORKERS, atomic_write
 
     try:
         total = _page_count(str(pdf), args.backend, args.password or "")
@@ -450,6 +451,7 @@ def build_parser() -> argparse.ArgumentParser:
 
 def main(argv: Sequence[str] | None = None) -> int:
     import sys
+
     from dh import MAX_WORKERS
 
     parser = build_parser()

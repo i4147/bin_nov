@@ -18,8 +18,7 @@ cwd = Path.cwd()
 
 
 def process_file(path: Path) -> None:
-    from dh import cprint
-    from dh import unique_path
+    from dh import cprint, unique_path
     from fontTools.ttLib import TTFont
 
     path = Path(path)
@@ -38,8 +37,8 @@ def process_file(path: Path) -> None:
 
 def main() -> None:
     import sys
-    from dh import get_files
-    from dh import mpf
+
+    from dh import get_files, mpf
 
     args = sys.argv[1:]
     files = [Path(p) for p in args] if args else get_files(cwd, ext=[".ttf", ".otf"])

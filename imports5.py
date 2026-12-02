@@ -22,12 +22,11 @@ Command-line script:
 from __future__ import annotations
 from typing import TYPE_CHECKING
 
+
 if TYPE_CHECKING:
     import argparse
-    from pathlib import Path
-    from typing import Iterable
-    from typing import Iterator
-    from typing import Optional
+    from typing import Iterable, Iterator, Optional
+from pathlib import Path
 import sys
 
 
@@ -339,7 +338,6 @@ def scan_project(
 ) -> list[str]:
     import json
     import os
-    from pathlib import Path
 
     ignores: set[str] = set(ignore_set or ())
     if ignore:
@@ -414,7 +412,7 @@ def get_installed(pip_cmd: str = "pip3") -> tuple[list[str], set[str]]:
 
 def detect_local_modules(root: str) -> set[str]:
     import os
-    from pathlib import Path
+
     from dh import SKIP_DIRS
 
     local: set[str] = set()
@@ -440,7 +438,6 @@ def detect_local_modules(root: str) -> set[str]:
 
 def detect_local_names(root: str | Path) -> set[str]:
     import os
-    from pathlib import Path
 
     names: set[str] = set()
     for dirpath, _dirnames, filenames in os.walk(root):
@@ -463,7 +460,6 @@ def map_imports_to_pypi(names: Iterable[str]) -> list[str]:
 
 def get_local_packages(encoding: str = "utf-8") -> dict[str, dict[str, Optional[str]]]:
     import os
-    from pathlib import Path
 
     result: dict[str, dict[str, Optional[str]]] = {}
     skip = {"tests", "_tests", "egg", "EGG", "info"}
@@ -623,7 +619,7 @@ def write_requirements(
 
 def run_offline(args: argparse.Namespace) -> int:
     import os
-    from pathlib import Path
+
     from dh import SKIP_DIRS
 
     path = args.path or os.curdir
@@ -684,7 +680,6 @@ def run_offline(args: argparse.Namespace) -> int:
 
 def run_online(args: argparse.Namespace) -> int:
     import os
-    from pathlib import Path
 
     path = Path(args.path or os.curdir).absolute()
     imports = scan_project(

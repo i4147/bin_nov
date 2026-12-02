@@ -11,11 +11,11 @@ Examples:
 """
 
 from __future__ import annotations
+from pathlib import Path
 
 
 def main() -> None:
     import json
-    from pathlib import Path
     import sys
 
     input_path = Path(sys.argv[1])

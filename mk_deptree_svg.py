@@ -1,11 +1,11 @@
 #!/data/data/com.termux/files/usr/bin/env python
 from __future__ import annotations
-
 from typing import TYPE_CHECKING
+
 
 if TYPE_CHECKING:
     from importlib import metadata
-    from pathlib import Path
+from pathlib import Path
 import re
 
 
@@ -15,6 +15,7 @@ REQ_SPLIT_RE = re.compile(r"[<>=!~\[\s]")
 
 def setup_logging(verbose: bool = False) -> None:
     import sys
+
     from loguru import logger
 
     logger.remove()
@@ -34,6 +35,7 @@ def normalize_name(name: str) -> str:
 def get_installed_packages() -> dict[str, metadata.Distribution]:
     from importlib import metadata
     import time
+
     from loguru import logger
 
     t0 = time.perf_counter()
@@ -76,6 +78,7 @@ def build_dependency_graph(
     packages: dict[str, metadata.Distribution],
 ) -> dict[str, list[str]]:
     import time
+
     from loguru import logger
 
     t0 = time.perf_counter()
@@ -108,6 +111,7 @@ def reachable_graph(
 ) -> tuple[dict[str, list[str]], list[str]]:
     from collections import deque
     import time
+
     from loguru import logger
 
     t0 = time.perf_counter()
@@ -152,6 +156,7 @@ def reachable_graph(
 def find_cycles(graph: dict[str, list[str]]) -> tuple[list[list[str]], set[tuple[str, str]]]:
     """Find dependency cycles using Tarjan's strongly connected components algorithm."""
     import time
+
     from loguru import logger
 
     t0 = time.perf_counter()
@@ -231,6 +236,7 @@ def topological_levels(
     roots: list[str],
 ) -> dict[str, int]:
     from collections import deque
+
     from loguru import logger
 
     levels: dict[str, int] = dict.fromkeys(roots, 0)
@@ -290,6 +296,7 @@ def create_svg(
 ) -> None:
     from collections import defaultdict
     import time
+
     from dh import atomic_write
     from loguru import logger
 
@@ -459,8 +466,8 @@ def create_svg(
 
 def main() -> None:
     import argparse
-    from pathlib import Path
     import time
+
     from loguru import logger
 
     parser = argparse.ArgumentParser(description="Create an SVG dependency graph for installed Python packages.")
@@ -495,7 +502,8 @@ def main() -> None:
     packages = get_installed_packages()
     if not packages:
         logger.error("No installed Python packages were found.")
-        raise SystemExit("No installed Python packages were found.")
+        msg = "No installed Python packages were found."
+        raise SystemExit(msg)
 
     packages = dict(sorted(packages.items(), key=lambda item: item[0]))
     graph = build_dependency_graph(packages)

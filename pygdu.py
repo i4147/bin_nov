@@ -12,10 +12,11 @@ Examples:
 
 from __future__ import annotations
 from dataclasses import dataclass, field
+from pathlib import Path
 from typing import TYPE_CHECKING
 
+
 if TYPE_CHECKING:
-    from pathlib import Path
     from typing import Final
 
 
@@ -47,7 +48,6 @@ class FSItem:
 
 
 def _scan_recursive(path_str: str) -> FSItem:
-    from pathlib import Path
 
     path = Path(path_str)
     try:
@@ -82,13 +82,12 @@ def _scan_recursive(path_str: str) -> FSItem:
 
 class DiskAnalyzer:
     def __init__(self, root_path: Path) -> None:
-        from pathlib import Path
 
         self.root_path: Path = root_path.resolve()
 
     def scan(self) -> FSItem:
         from multiprocessing import Pool
-        from pathlib import Path
+
         from loguru import logger
 
         root_item = FSItem(path=self.root_path, name=str(self.root_path), is_dir=True)
@@ -148,6 +147,7 @@ def clear_screen() -> None:
 
 def draw_interface(current_node: FSItem, selected_idx: int) -> None:
     import sys
+
     from dh import fsz
 
     lines: list[str] = []
@@ -174,8 +174,8 @@ def draw_interface(current_node: FSItem, selected_idx: int) -> None:
 
 
 def main() -> int:
-    from pathlib import Path
     import sys
+
     from loguru import logger
 
     target_dir = Path(sys.argv[1]) if len(sys.argv) > 1 else Path()

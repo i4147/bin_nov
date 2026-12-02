@@ -38,11 +38,11 @@ Command-line script:
 from __future__ import annotations
 from typing import TYPE_CHECKING
 
+
 if TYPE_CHECKING:
     import argparse
-    from pathlib import Path
-    from typing import Final
-    from typing import Sequence
+    from typing import Final, Sequence
+from pathlib import Path
 import re
 
 
@@ -57,6 +57,7 @@ SENT_SPLIT: Final[re.Pattern[str]] = re.compile(r"(?<!\w\.\w.)(?<![A-Z][a-z]\.)(
 
 def _clean_file(filename: Path) -> None:
     import unicodedata
+
     from dh import atomic_write
 
     try:
@@ -71,7 +72,6 @@ def _clean_file(filename: Path) -> None:
 
 
 def cmd_clean(args: argparse.Namespace) -> int:
-    from pathlib import Path
 
     _clean_file(Path(args.filename))
     return 0
@@ -97,7 +97,6 @@ def _normalize_file_in_place(path: Path) -> None:
 
 
 def cmd_normalize_lines(args: argparse.Namespace) -> int:
-    from pathlib import Path
     import sys
 
     input_path = Path(args.filename)
@@ -122,7 +121,6 @@ def _normalize_white_space(input_path: Path) -> None:
 
 
 def cmd_norm_white(args: argparse.Namespace) -> int:
-    from pathlib import Path
     import sys
 
     path = Path(args.filename)
@@ -176,7 +174,6 @@ def _restructure_file(path: Path) -> None:
 
 
 def cmd_reformat_text(args: argparse.Namespace) -> int:
-    from pathlib import Path
 
     file_arg = Path(args.filename)
     if not file_arg.exists():
@@ -247,7 +244,6 @@ def _restructure_text_file(path: Path) -> None:
 
 
 def cmd_reformatext(args: argparse.Namespace) -> int:
-    from pathlib import Path
 
     path = Path(args.filename)
     _restructure_text_file(path)

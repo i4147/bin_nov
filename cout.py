@@ -21,13 +21,13 @@ Command-line script:
 
 from __future__ import annotations
 from dataclasses import dataclass
+from pathlib import Path
 from typing import TYPE_CHECKING
+
 
 if TYPE_CHECKING:
     import argparse
-    from pathlib import Path
-    from typing import Any
-    from typing import Iterable
+    from typing import Any, Iterable
 
 
 if TYPE_CHECKING:
@@ -346,7 +346,6 @@ def _build_parser() -> argparse.ArgumentParser:
 def _parse_args(
     argv: Sequence[str],
 ) -> tuple[argparse.Namespace, Path | None, list[tuple[int, int]]]:
-    from pathlib import Path
     from loguru import logger
 
     parser = _build_parser()
@@ -390,11 +389,10 @@ def _parse_args(
 
 
 def main(argv: Sequence[str] | None = None) -> int:
-    from contextlib import ExitStack
-    from contextlib import suppress
-    from pathlib import Path
-    from tempfile import NamedTemporaryFile
+    from contextlib import ExitStack, suppress
     import sys
+    from tempfile import NamedTemporaryFile
+
     from loguru import logger
 
     args = list(argv) if argv is not None else sys.argv

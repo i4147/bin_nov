@@ -12,7 +12,8 @@ Examples:
 
 from __future__ import annotations
 from pathlib import Path
-from typing import cast, TYPE_CHECKING
+from typing import TYPE_CHECKING, cast
+
 
 if TYPE_CHECKING:
     from typing import Any
@@ -137,6 +138,7 @@ def handle_flit(data: dict[str, Any]) -> None:
     from collections import defaultdict
     import importlib
     import sys
+
     from setuptools import setup
 
     setup_metadata = get_pep621_metadata(
@@ -195,6 +197,7 @@ def handle_flit(data: dict[str, Any]) -> None:
 def handle_flit_thyself(data: dict[str, Any]) -> None:
     import importlib
     import sys
+
     from setuptools import setup
 
     build_system = data["build-system"]
@@ -223,8 +226,8 @@ def handle_poetry(data: dict[str, Any]) -> None:
     from collections import defaultdict
     import email.utils
     import re
-    from setuptools import find_packages
-    from setuptools import setup
+
+    from setuptools import find_packages, setup
 
     metadata = data["tool"]["poetry"]
     authors: list[str] = []
@@ -296,6 +299,7 @@ def handle_poetry(data: dict[str, Any]) -> None:
 def handle_setuptools(data: dict[str, Any]) -> None:
     import subprocess
     import sys
+
     from setuptools import setup
 
     setup_py = ROOT / "setup.py"

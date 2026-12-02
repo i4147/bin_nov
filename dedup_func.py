@@ -42,15 +42,14 @@ Command-line script:
 from __future__ import annotations
 from typing import TYPE_CHECKING
 
+
 if TYPE_CHECKING:
     import argparse
-    from pathlib import Path
-    from typing import Any
-    from typing import Iterable
-    from typing import Optional
+    from typing import Any, Iterable, Optional
 import ast
 import contextlib
 import multiprocessing
+from pathlib import Path
 
 
 with contextlib.suppress(ImportError):
@@ -59,7 +58,6 @@ with contextlib.suppress(ImportError):
 
 def iter_python_files(root: Path, exclude_paths: Iterable[Path] = ()) -> list[Path]:
     import os
-    from pathlib import Path
 
     excludes = {Path(p).resolve() for p in exclude_paths if p is not None}
     results: list[Path] = []
@@ -228,7 +226,6 @@ def remove_duplicates_in_file(
 
 
 def cmd_single(args: argparse.Namespace) -> int:
-    from pathlib import Path
     from dh import atomic_write
 
     path = Path(args.file)
@@ -300,7 +297,6 @@ def extract_objects_from_file(path: Path) -> list[dict[str, Any]]:
 
 
 def _scan_worker(path_str: str) -> list[dict[str, Any]]:
-    from pathlib import Path
 
     return extract_objects_from_file(Path(path_str))
 
@@ -318,6 +314,7 @@ def find_exact_duplicates(
 
 def save_scan_reports(groups: dict[str, list[dict[str, Any]]], output_dir: Path) -> None:
     import json
+
     from dh import atomic_write
 
     output_dir.mkdir(parents=True, exist_ok=True)
@@ -370,7 +367,7 @@ def refactor_to_shared_module(
     min_occurrences: int,
 ) -> None:
     from collections import defaultdict
-    from pathlib import Path
+
     from dh import atomic_write
 
     content = shared_module.read_text(encoding="utf-8") if shared_module.exists() else ""
@@ -419,6 +416,7 @@ def find_fuzzy_duplicates(
     similarity_threshold: float,
 ) -> None:
     import json
+
     from dh import atomic_write
     from loguru import logger
 
@@ -464,7 +462,6 @@ def find_fuzzy_duplicates(
 
 
 def cmd_scan(args: argparse.Namespace) -> int:
-    from pathlib import Path
     from dh import MAX_WORKERS
 
     root = Path(args.path)
@@ -523,7 +520,6 @@ def extract_definitions(
 def _consolidate_worker(
     path_str: str,
 ) -> dict[tuple[str, str, str], tuple[str, dict[str, Any]]]:
-    from pathlib import Path
 
     return extract_definitions(Path(path_str))
 
@@ -564,9 +560,8 @@ def cmd_consolidate(args: argparse.Namespace) -> int:
     from collections import defaultdict
     import concurrent.futures
     import os
-    from pathlib import Path
-    from dh import MAX_WORKERS
-    from dh import atomic_write
+
+    from dh import MAX_WORKERS, atomic_write
 
     root = Path(args.path)
     shared_module = root / args.shared_module
@@ -669,7 +664,6 @@ def analyze_file_functions(path: Path) -> Optional[dict[str, dict[str, Any]]]:
 
 
 def _prune_worker(path_str: str, ref_hashes: dict[str, str], apply: bool) -> dict[str, Any]:
-    from pathlib import Path
     from dh import atomic_write
 
     path = Path(path_str)
@@ -707,7 +701,6 @@ def _prune_worker(path_str: str, ref_hashes: dict[str, str], apply: bool) -> dic
 
 
 def _collect_prune_targets(inputs: list[str]) -> list[Path]:
-    from pathlib import Path
 
     files: set[Path] = set()
     if not inputs:
@@ -723,7 +716,6 @@ def _collect_prune_targets(inputs: list[str]) -> list[Path]:
 
 
 def cmd_prune(args: argparse.Namespace) -> int:
-    from pathlib import Path
     from dh import MAX_WORKERS
     from loguru import logger
 

@@ -11,10 +11,10 @@ Examples:
 """
 
 from __future__ import annotations
+from pathlib import Path
 
 
 def convert_images_to_jpg_recursive() -> None:
-    from pathlib import Path
     from PIL import Image
 
     extensions = {".png", ".webp", ".bmp", ".tiff", ".tif", ".gif"}

@@ -17,11 +17,12 @@ Command-line script:
 """
 
 from __future__ import annotations
+from pathlib import Path
 from typing import TYPE_CHECKING
+
 
 if TYPE_CHECKING:
     import argparse
-    from pathlib import Path
 
 
 try:
@@ -36,7 +37,6 @@ except Exception:
 
 
 def read_markdown(path: str | Path) -> str:
-    from pathlib import Path
 
     path = Path(path)
     if not path.is_file():
@@ -64,6 +64,7 @@ def build_parser() -> argparse.ArgumentParser:
 
 def main() -> int:
     import sys
+
     from rich.console import Console
     from rich.markdown import Markdown
 

@@ -9,11 +9,13 @@ Review changes in version control and test scripts before using them.
 from __future__ import annotations
 from typing import TYPE_CHECKING
 
+
 if TYPE_CHECKING:
     import re
 import logging
 from pathlib import Path
 import sys
+
 
 ROOT: Path = Path(__file__).resolve().parent.parent
 SELF = Path(__file__).resolve()
@@ -178,6 +180,7 @@ def migrate(only: set[str] | None, reverse: bool) -> None:
     import os
     import stat
     import tempfile
+
     from dh import atomic_write
 
     src, dst = ("sh", "zsh") if reverse else ("zsh", "sh")

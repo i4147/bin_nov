@@ -20,10 +20,8 @@ Command-line script:
 """
 
 from __future__ import annotations
+from pathlib import Path
 from typing import TYPE_CHECKING
-
-if TYPE_CHECKING:
-    from pathlib import Path
 
 
 def is_empty_wheel(wheel_path: Path) -> bool:
@@ -49,7 +47,6 @@ def is_empty_wheel(wheel_path: Path) -> bool:
 
 
 def move_empty_wheels(source_dir: Path, dest_dir_name: str = "empty_wheels") -> None:
-    from pathlib import Path
     import shutil
 
     source_path = Path(source_dir)
@@ -91,7 +88,6 @@ def move_empty_wheels(source_dir: Path, dest_dir_name: str = "empty_wheels") -> 
 
 def main() -> None:
     import argparse
-    from pathlib import Path
 
     parser = argparse.ArgumentParser(
         description="Move empty .whl files (only dist-info, no Python code) to a subdirectory"

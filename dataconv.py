@@ -22,12 +22,11 @@ Command-line script:
 from __future__ import annotations
 from typing import TYPE_CHECKING
 
+
 if TYPE_CHECKING:
     import argparse
-    from pathlib import Path
-    from typing import Callable
-    from typing import Iterator
-    from typing import Optional
+    from typing import Callable, Iterator, Optional
+from pathlib import Path
 import re
 from typing import Any
 
@@ -48,6 +47,7 @@ def _require(modname: str):
 
 def read_text(path: Path) -> str:
     import mmap
+
     from loguru import logger
 
     size = path.stat().st_size
@@ -160,7 +160,6 @@ def load_csv(path: Path) -> Tables:
 
 def write_csv(tables: Tables, out_path: Path) -> list[Path]:
     import csv
-    from pathlib import Path
 
     multi = len(tables) > 1
     written: list[Path] = []
@@ -184,6 +183,7 @@ def load_json(path: Path) -> Tables:
 
 def write_json(tables: Tables, out_path: Path) -> list[Path]:
     import json
+
     from dh import atomic_write
 
     payload: Any = next(iter(tables.values())) if len(tables) == 1 else tables
@@ -221,6 +221,7 @@ def write_jsonl(tables: Tables, out_path: Path) -> list[Path]:
 
 def load_db(path: Path) -> Tables:
     import sqlite3
+
     from loguru import logger
 
     size = path.stat().st_size
@@ -243,6 +244,7 @@ def load_db(path: Path) -> Tables:
 
 def write_db(tables: Tables, out_path: Path) -> list[Path]:
     import sqlite3
+
     from loguru import logger
 
     if out_path.exists():
@@ -591,7 +593,6 @@ def write_xlsx(tables: Tables, out_path: Path) -> list[Path]:
 
 
 def write_ods(tables: Tables, out_path: Path) -> list[Path]:
-    from pathlib import Path
 
     odf_opendoc = _require("odf.opendocument")
     table_mod = _require("odf.table")
@@ -625,7 +626,6 @@ def load_parquet(path: Path) -> Tables:
 
 
 def write_parquet(tables: Tables, out_path: Path) -> list[Path]:
-    from pathlib import Path
 
     pa = _require("pyarrow")
     pq = _require("pyarrow.parquet")
@@ -767,8 +767,9 @@ def load_pickle(path: Path) -> Tables:
 
 
 def write_pickle(tables: Tables, out_path: Path) -> list[Path]:
-    from dh import atomic_write
     import pickle
+
+    from dh import atomic_write
 
     payload = next(iter(tables.values())) if len(tables) == 1 else tables
     atomic_write(out_path, pickle.dumps(payload, protocol=pickle.HIGHEST_PROTOCOL))
@@ -1058,6 +1059,7 @@ def load_fixed_width(path: Path) -> Tables:
 
 def write_fixed_width(tables: Tables, out_path: Path) -> list[Path]:
     import json
+
     from dh import atomic_write
 
     _, rows = next(iter(tables.items()))
@@ -1231,7 +1233,6 @@ def _output_path(src: Path, target_fmt: str, out_dir: Optional[Path]) -> Path:
 def convert_job(
     job: tuple[str, str, Optional[str]],
 ) -> tuple[str, bool, list[str], str]:
-    from pathlib import Path
     from loguru import logger
 
     src_str, target_fmt, out_dir_str = job
@@ -1269,7 +1270,6 @@ def detect_format(path: Path) -> Optional[str]:
 
 def parse_args(argv: Optional[list[str]] = None) -> argparse.Namespace:
     import argparse
-    from pathlib import Path
 
     parser = argparse.ArgumentParser(
         prog="dataconv",
@@ -1300,8 +1300,8 @@ def _resolve_target(args: argparse.Namespace) -> str:
 
 def main(argv: Optional[list[str]] = None) -> int:
     from multiprocessing import Pool
-    from pathlib import Path
     import sys
+
     from dh import MAX_WORKERS
     from loguru import logger
 

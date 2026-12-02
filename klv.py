@@ -25,12 +25,11 @@ Command-line script:
 from __future__ import annotations
 from typing import TYPE_CHECKING
 
+
 if TYPE_CHECKING:
     import argparse
-    from pathlib import Path
-    from typing import Any
-    from typing import Optional
-    from typing import Sequence
+    from typing import Any, Optional, Sequence
+from pathlib import Path
 import re
 
 
@@ -210,7 +209,6 @@ def process_clean_file(path: Path) -> Optional[tuple[str, str, Path]]:
 def process_clean_files(files: list[Path], workers: int) -> dict[str, list[tuple[str, Path]]]:
     from collections import defaultdict
     import multiprocessing as mp
-    from pathlib import Path
 
     if workers <= 1:
         results = [process_clean_file(f) for f in files]
@@ -228,7 +226,6 @@ def process_clean_files(files: list[Path], workers: int) -> dict[str, list[tuple
 def process_metadata_files(files: list[Path], workers: int) -> dict[str, list[tuple[str, Path]]]:
     from collections import defaultdict
     import multiprocessing as mp
-    from pathlib import Path
 
     if workers <= 1:
         results = [parse_metadata_filename(f) for f in files]
@@ -244,7 +241,6 @@ def process_metadata_files(files: list[Path], workers: int) -> dict[str, list[tu
 
 def process_metadata_batches(files: list[Path], workers: int, batch_size: int) -> dict[str, list[tuple[str, Path]]]:
     from collections import defaultdict
-    from pathlib import Path
 
     batches = [files[i : i + batch_size] for i in range(0, len(files), batch_size)]
     all_map: dict[str, list[tuple[str, Path]]] = defaultdict(list)
@@ -272,6 +268,7 @@ def remove_old_versions(
     verbose: bool,
 ) -> tuple[int, int]:
     import shutil
+
     from loguru import logger
 
     deleted = 0
@@ -311,8 +308,8 @@ def remove_old_versions(
 
 def cmd_urls(args: argparse.Namespace) -> int:
     from collections import defaultdict
-    from pathlib import Path
     import sys
+
     from dh import atomic_write
 
     lines: list[str] = []
@@ -374,7 +371,6 @@ def cmd_urls(args: argparse.Namespace) -> int:
 
 
 def cmd_clean(args: argparse.Namespace) -> int:
-    from pathlib import Path
     from dh import MAX_WORKERS
     from loguru import logger
 
@@ -418,7 +414,6 @@ def cmd_clean(args: argparse.Namespace) -> int:
 
 
 def cmd_metadata(args: argparse.Namespace) -> int:
-    from pathlib import Path
     from dh import MAX_WORKERS
     from loguru import logger
 

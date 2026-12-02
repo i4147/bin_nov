@@ -11,13 +11,11 @@ Examples:
 """
 
 from __future__ import annotations
-from typing import TYPE_CHECKING
-
-if TYPE_CHECKING:
-    from pathlib import Path
+from pathlib import Path
 import re
 import string
 import sys
+from typing import TYPE_CHECKING
 
 
 recursive: bool = "-r" in sys.argv
@@ -52,7 +50,6 @@ def process_file(path: Path) -> None:
 
 
 def main() -> None:
-    from pathlib import Path
 
     cwd = Path.cwd()
     for path in cwd.iterdir():

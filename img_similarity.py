@@ -20,15 +20,13 @@ Command-line script:
 """
 
 from __future__ import annotations
+from pathlib import Path
 from typing import TYPE_CHECKING
+
 
 if TYPE_CHECKING:
     import argparse
-    from pathlib import Path
-    from typing import Any
-    from typing import Iterable
-    from typing import Optional
-    from typing import Sequence
+    from typing import Any, Iterable, Optional, Sequence
 
 
 SUPPORTED_EXTS: set[str] = {
@@ -275,7 +273,6 @@ def max_hamming_distance(method: str, hash_size: int) -> Optional[int]:
 
 
 def collect_images(root: Path, recursive: bool, exclude_parts: Iterable[str]) -> list[Path]:
-    from pathlib import Path
 
     ex_set = {p for p in exclude_parts if p}
     iterator = root.rglob("*") if recursive else root.glob("*")
@@ -293,7 +290,6 @@ def collect_images(root: Path, recursive: bool, exclude_parts: Iterable[str]) ->
 
 def compute_features(paths: Sequence[Path], method: str, hash_size: int, workers: int) -> list[tuple[Path, Any]]:
     from concurrent.futures import ThreadPoolExecutor
-    from pathlib import Path
 
     items: list[tuple[Path, Any]] = []
     if workers <= 1 or len(paths) <= 1:
@@ -318,7 +314,6 @@ def group_items(
     similarity_mode: bool,
     hash_size: int,
 ) -> list[list[Path]]:
-    from pathlib import Path
 
     if similarity_mode:
         max_bits = max_hamming_distance(method, hash_size)
@@ -370,8 +365,8 @@ def resolve_hash_size(args: argparse.Namespace) -> int:
 
 
 def _pipeline(args: argparse.Namespace) -> tuple[Path, list[list[Path]], float] | None:
-    from pathlib import Path
     import time
+
     from dh import MAX_WORKERS
 
     root = Path(args.directory).resolve()
@@ -517,7 +512,6 @@ def cmd_dedup(args: argparse.Namespace) -> int:
 
 
 def cmd_keep_one(args: argparse.Namespace) -> int:
-    from pathlib import Path
     import re
 
     root = Path(args.directory).resolve()
@@ -560,7 +554,6 @@ def cmd_keep_one(args: argparse.Namespace) -> int:
 
 
 def cmd_cluster(args: argparse.Namespace) -> int:
-    from pathlib import Path
     import shutil
 
     root = Path(args.directory).resolve()

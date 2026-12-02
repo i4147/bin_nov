@@ -56,14 +56,12 @@ Command-line script:
 from __future__ import annotations
 from typing import TYPE_CHECKING
 
+
 if TYPE_CHECKING:
     import argparse
-    from pathlib import Path
-    from typing import Any
-    from typing import Iterator
-    from typing import Optional
-    from typing import Sequence
+    from typing import Any, Iterator, Optional, Sequence
 import multiprocessing
+from pathlib import Path
 import re
 
 
@@ -130,7 +128,7 @@ def _custom_load(path: Path) -> dict[str, list[dict[str, Any]]]:
 
 def cmd_custom2json(args: argparse.Namespace) -> int:
     import json
-    from pathlib import Path
+
     from dh import atomic_write
 
     data = _custom_load(Path(args.file))
@@ -145,7 +143,6 @@ def cmd_custom2json(args: argparse.Namespace) -> int:
 
 def cmd_freeze2json(args: argparse.Namespace) -> int:
     import json
-    from pathlib import Path
 
     src = Path(args.input)
     dst = Path(args.output)
@@ -194,7 +191,6 @@ def _jsonl_load_dict(path: Path, key: str) -> dict[Any, Any]:
 
 def cmd_jsonl2dict(args: argparse.Namespace) -> int:
     import json
-    from pathlib import Path
 
     src = Path(args.file)
     if args.key:
@@ -259,7 +255,6 @@ def _jsonl2json_destination(
     output_dir: Optional[Path],
     roots: Sequence[Path],
 ) -> Path:
-    from pathlib import Path
 
     name = source.with_suffix(".json").name
     if output_dir is None:
@@ -323,7 +318,6 @@ def _jsonl_to_json_text(source: Path, job: argparse.Namespace) -> tuple[str, int
 
 
 def _convert_one(job: argparse.Namespace) -> dict[str, Any]:
-    from pathlib import Path
 
     source: Path = job.source
     destination: Path = job.destination
@@ -363,8 +357,8 @@ def _convert_one(job: argparse.Namespace) -> dict[str, Any]:
 def cmd_jsonl2json(args: argparse.Namespace) -> int:
     import argparse
     import contextlib
-    from pathlib import Path
     import sys
+
     from dh import MAX_WORKERS
 
     if args.indent is not None and args.indent < 0:
@@ -428,7 +422,7 @@ def cmd_jsonl2json(args: argparse.Namespace) -> int:
 
 def cmd_lowerkeys(args: argparse.Namespace) -> int:
     import json
-    from pathlib import Path
+
     from dh import atomic_write
 
     path = Path(args.file)
@@ -470,7 +464,6 @@ def _load_json_as_list(path: Path) -> list[Any]:
 
 
 def _collect_json_files(paths: Sequence[str]) -> list[Path]:
-    from pathlib import Path
 
     files: list[Path] = []
     for entry in paths:
@@ -486,9 +479,8 @@ def _collect_json_files(paths: Sequence[str]) -> list[Path]:
 
 def cmd_merge_json(args: argparse.Namespace) -> int:
     import json
-    from pathlib import Path
-    from dh import MAX_WORKERS
-    from dh import atomic_write
+
+    from dh import MAX_WORKERS, atomic_write
 
     paths = args.inputs or ["."]
     files = _collect_json_files(paths)
@@ -534,7 +526,7 @@ def _deep_merge(left: Any, right: Any) -> Any:
 
 def cmd_mergejson(args: argparse.Namespace) -> int:
     import json
-    from pathlib import Path
+
     from dh import atomic_write
 
     inputs = args.inputs
@@ -612,7 +604,7 @@ def _mime_extract(node: Any) -> list[tuple[str, str]]:
 
 def cmd_mime2json(args: argparse.Namespace) -> int:
     import json
-    from pathlib import Path
+
     from dh import atomic_write
 
     root = Path(args.directory)
@@ -650,7 +642,6 @@ def _sortdict_key(line: str) -> str:
 
 
 def cmd_sortdict(args: argparse.Namespace) -> int:
-    from pathlib import Path
 
     path = Path(args.file)
     with path.open(encoding="utf-8", errors="replace") as f:
@@ -663,7 +654,6 @@ def cmd_sortdict(args: argparse.Namespace) -> int:
 
 
 def cmd_ss2json(args: argparse.Namespace) -> int:
-    from pathlib import Path
     import pandas as pd
 
     src = Path(args.csv)
@@ -712,7 +702,6 @@ def _tojson_parse(path: Path, delimiter: str) -> dict[str, int]:
 
 def cmd_tojson(args: argparse.Namespace) -> int:
     import json
-    from pathlib import Path
     import sys
 
     src = Path(args.file)

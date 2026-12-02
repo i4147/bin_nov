@@ -13,9 +13,10 @@ Examples:
 from __future__ import annotations
 from typing import TYPE_CHECKING
 
+
 if TYPE_CHECKING:
-    from pathlib import Path
     from typing import Final
+from pathlib import Path
 from typing import NamedTuple
 
 
@@ -29,7 +30,6 @@ class ProcessResult(NamedTuple):
 
 
 def process_symlink(symlink_path: Path) -> ProcessResult | None:
-    from pathlib import Path
     import shutil
 
     try:
@@ -62,9 +62,8 @@ def process_symlink(symlink_path: Path) -> ProcessResult | None:
 
 def main() -> None:
     from multiprocessing.pool import Pool
-    from pathlib import Path
-    from dh import MAX_WORKERS
-    from dh import atomic_write
+
+    from dh import MAX_WORKERS, atomic_write
     from loguru import logger
 
     current_dir: Path = Path.cwd()

@@ -26,6 +26,7 @@ def get_site_name(url: str) -> str:
 
 def main() -> None:
     import sys
+
     import pdfkit
 
     if len(sys.argv) < 2:

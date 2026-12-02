@@ -53,13 +53,11 @@ Command-line script:
 from __future__ import annotations
 from typing import TYPE_CHECKING
 
+
 if TYPE_CHECKING:
     import argparse
-    from pathlib import Path
-    from typing import Any
-    from typing import Iterable
-    from typing import Iterator
-    from typing import Sequence
+    from typing import Any, Iterable, Iterator, Sequence
+from pathlib import Path
 import site
 
 
@@ -74,14 +72,12 @@ GIT_HOSTS: tuple[str, ...] = (
 
 
 def system_site_dirs() -> list[Path]:
-    from pathlib import Path
 
     return [Path(p) for p in site.getsitepackages() if Path(p).exists()]
 
 
 def user_site_dir() -> Path | None:
     import contextlib
-    from pathlib import Path
 
     with contextlib.suppress(Exception):
         p = Path(site.getusersitepackages())
@@ -91,7 +87,6 @@ def user_site_dir() -> Path | None:
 
 
 def all_site_dirs(include_user: bool = True) -> list[Path]:
-    from pathlib import Path
 
     dirs = system_site_dirs()
     if include_user:
@@ -203,7 +198,6 @@ def parse_entry_points(path: Path) -> dict[str, list[str]]:
 
 
 def find_bin_dir() -> Path | None:
-    from pathlib import Path
     import sys
 
     for cand in (
@@ -237,7 +231,6 @@ def _iter_metadata_in_dirs(
     dirs: Sequence[Path],
 ) -> Iterator[tuple[Any, Path]]:
     from importlib import metadata
-    from pathlib import Path
 
     dir_strs = [str(d.resolve()) for d in dirs]
     for dist in metadata.distributions():
@@ -334,8 +327,8 @@ def cmd_multi_version(_: argparse.Namespace) -> int:
 
 def cmd_missing_scripts(args: argparse.Namespace) -> int:
     from datetime import datetime
-    from pathlib import Path
     import sys
+
     from dh import atomic_write
 
     bin_dir = find_bin_dir()
@@ -385,7 +378,6 @@ def cmd_missing_scripts(args: argparse.Namespace) -> int:
 
 def _entrypoints_pip_show(_: argparse.Namespace) -> int:
     import json
-    from pathlib import Path
     import subprocess
     import sys
 
@@ -451,7 +443,6 @@ def _find_entry_points_file(entry: Path, site_dir: Path, name: str) -> Path | No
 
 
 def cmd_entrypoints(args: argparse.Namespace) -> int:
-    from pathlib import Path
     from dh import atomic_write
 
     if args.mode == "pip-show":
@@ -521,7 +512,6 @@ def cmd_entrypoints(args: argparse.Namespace) -> int:
 
 
 def cmd_binary(args: argparse.Namespace) -> int:
-    from pathlib import Path
     from dh import atomic_write
 
     dirs = pick_scan_dirs(args.user_only, args.system_only)
@@ -576,8 +566,8 @@ def cmd_orphans(args: argparse.Namespace) -> int:
     from importlib import metadata
     import json
     import os
-    from pathlib import Path
     import sys
+
     from dh import atomic_write
 
     site_dirs = system_site_dirs()
@@ -649,7 +639,6 @@ def cmd_orphans(args: argparse.Namespace) -> int:
 
 
 def cmd_small(args: argparse.Namespace) -> int:
-    from pathlib import Path
     from dh import atomic_write
 
     results: list[tuple[str, int]] = []
@@ -684,7 +673,7 @@ def cmd_small(args: argparse.Namespace) -> int:
 
 def cmd_zpkg_list(args: argparse.Namespace) -> int:
     from importlib import metadata
-    from pathlib import Path
+
     from dh import atomic_write
 
     user_lib = (Path.home() / ".local" / "lib").resolve()
@@ -730,9 +719,9 @@ def cmd_zpkg_list(args: argparse.Namespace) -> int:
 
 def cmd_git_urls(args: argparse.Namespace) -> int:
     import json
-    from pathlib import Path
     import subprocess
     import sys
+
     from dh import atomic_write
 
     try:
@@ -813,9 +802,9 @@ def cmd_git_urls(args: argparse.Namespace) -> int:
 
 
 def cmd_save_deb(args: argparse.Namespace) -> int:
-    from pathlib import Path
     import subprocess
     import sys
+
     from dh import atomic_write
 
     try:
@@ -840,8 +829,8 @@ def cmd_save_deb(args: argparse.Namespace) -> int:
 
 def cmd_save_keys(args: argparse.Namespace) -> int:
     import json
-    from pathlib import Path
     import sys
+
     from dh import atomic_write
 
     try:
@@ -879,7 +868,6 @@ def cmd_save_keys(args: argparse.Namespace) -> int:
 
 def cmd_rename_node(args: argparse.Namespace) -> int:
     import json
-    from pathlib import Path
 
     root = Path(args.root).expanduser().resolve() if args.root else Path.cwd()
 

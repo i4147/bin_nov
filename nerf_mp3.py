@@ -22,10 +22,11 @@ Command-line script:
 from __future__ import annotations
 from typing import TYPE_CHECKING
 
+
 if TYPE_CHECKING:
-    from pathlib import Path
     from typing import Final
 from dataclasses import dataclass
+from pathlib import Path
 
 
 MIN_BITRATE_KBPS: Final[int] = 8
@@ -62,6 +63,7 @@ class ConversionStats:
 
 def check_ffmpeg() -> None:
     import sys
+
     import ffmpeg
     from loguru import logger
 
@@ -86,6 +88,7 @@ def format_duration(seconds: float) -> str:
 
 def get_audio_info(mp3_file: Path) -> tuple[int | None, int | None]:
     import json
+
     import ffmpeg
 
     try:
@@ -259,7 +262,6 @@ def print_final_summary(stats: list[ConversionStats], total_duration: float) -> 
 
 
 def find_mp3_files(directories: list[Path]) -> list[Path]:
-    from pathlib import Path
     from loguru import logger
 
     mp3_files: list[Path] = []
@@ -285,6 +287,7 @@ def find_mp3_files(directories: list[Path]) -> list[Path]:
 def process_directory(directory: Path) -> None:
     import multiprocessing as mp
     import time
+
     from dh import MAX_WORKERS as NUM_WORKERS
     from loguru import logger
 
@@ -316,8 +319,8 @@ def process_directory(directory: Path) -> None:
 
 def main() -> int:
     import argparse
-    from pathlib import Path
     import sys
+
     from dh import MAX_WORKERS as NUM_WORKERS
     from loguru import logger
 

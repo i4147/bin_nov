@@ -11,14 +11,13 @@ Examples:
 """
 
 from __future__ import absolute_import, annotations
-from typing import TYPE_CHECKING, cast
+from pathlib import Path
+from typing import TYPE_CHECKING, Any, cast
+
 
 if TYPE_CHECKING:
     import datetime as dt
-    from pathlib import Path
-    from typing import Any
-    from typing import Iterable
-    from typing import Optional
+    from typing import Iterable, Optional
 
 
 __version__: str = "0.0.0"
@@ -60,6 +59,7 @@ def _last_day_month(current_date: dt.date) -> dt.date:
 
 def _parse_field(field: str, to_add: Any, current_date: Any, date_format: str = "%Y-%m-%d"):
     import datetime as dt
+
     from dateutil.relativedelta import relativedelta
 
     if field == "CURRENT_DATE":
@@ -155,7 +155,6 @@ def handle_run_query2json(
     **kwargs: Any,
 ) -> None:
     import json
-    from pathlib import Path
     import sys
 
     try:
@@ -207,6 +206,7 @@ def run_query(
     **kwargs: Any,
 ) -> list | dict:
     import contextlib
+
     from sqlalchemy.sql import text
 
     read_only = _coerce_bool(read_only)
@@ -253,7 +253,6 @@ def load_config_file(config_path: str | Path) -> dict:
 
 def _find_config() -> Path:
     import os
-    from pathlib import Path
 
     candidates = [
         Path(os.getcwd()).joinpath("sql2json.json"),
@@ -529,7 +528,7 @@ def save_csv(
         writer = csv.DictWriter(
             csvfile,
             fieldnames=csv_columns,
-            dialect=cast(Any, dialect if dialect == "excel" else None),
+            dialect=cast("Any", dialect if dialect == "excel" else None),
         )
         writer.writeheader()
         for data in final_rows:
@@ -562,6 +561,7 @@ def emit_result(
 
 def main() -> None:
     import sys
+
     import fire
 
     if any(arg in ("--version", "-v") for arg in sys.argv[1:]):

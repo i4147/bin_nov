@@ -11,10 +11,11 @@ Examples:
 """
 
 from __future__ import annotations
+from pathlib import Path
 from typing import TYPE_CHECKING
 
+
 if TYPE_CHECKING:
-    from pathlib import Path
     from typing import Any
 
 
@@ -31,7 +32,6 @@ def mpf(process_function: Callable, files: list[Path], **kwargs: Any):
 
 def get_files(path: str | Path, ext: list[str] | None = None) -> list[Path]:
     from collections import deque
-    from pathlib import Path
 
     path = Path(path)
     skip_dirs = {".git", "__pycache__", "node_modules"}
@@ -70,7 +70,6 @@ def extract_text(image_path: Path) -> str:
 
 
 def process_file(path: Path) -> None:
-    from pathlib import Path
     from dh import atomic_write
 
     path = Path(path)
@@ -91,7 +90,6 @@ def process_file(path: Path) -> None:
 
 
 def main() -> None:
-    from pathlib import Path
     import sys
 
     cwd = Path.cwd()

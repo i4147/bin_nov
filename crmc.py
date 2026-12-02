@@ -26,14 +26,14 @@ import enum
 import re
 import sys
 import tempfile
-from typing import TYPE_CHECKING
-from typing import Literal
-from typing import get_args
+from typing import TYPE_CHECKING, Literal, get_args
+
 
 if TYPE_CHECKING:
     import argparse
-    from pathlib import Path
     from typing import Final
+
+from pathlib import Path
 
 from dh import MAX_WORKERS
 import libcst as cst
@@ -272,6 +272,7 @@ def _make_backup(path: Path) -> None:
 def _process_file(path: Path, options: Options) -> FileResult:
     import ast
     import os
+
     from dh import atomic_write
 
     try:
@@ -349,7 +350,6 @@ def _log_walk_error(error: OSError) -> None:
 
 
 def iter_python_files(targets: Iterable[Path], excludes: frozenset[str]) -> Iterator[Path]:
-    from pathlib import Path
 
     seen: set[Path] = set()
     for target in targets:
@@ -449,7 +449,6 @@ def _codec_name(value: str) -> str:
 
 def build_parser() -> argparse.ArgumentParser:
     import argparse
-    from pathlib import Path
 
     parser = argparse.ArgumentParser(
         prog="strip_comments",
@@ -516,7 +515,7 @@ def configure_logging(*, verbose: bool, quiet: bool) -> None:
 
 def main(argv: Sequence[str] | None = None) -> int:
     import multiprocessing as mp
-    from pathlib import Path
+
     from dh import SKIP_DIRS
     from loguru import logger
 

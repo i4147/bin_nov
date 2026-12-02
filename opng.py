@@ -20,12 +20,12 @@ Command-line script:
 """
 
 from __future__ import annotations
-from typing import TYPE_CHECKING
-from typing import NamedTuple
+from pathlib import Path
+from typing import TYPE_CHECKING, NamedTuple
+
 
 if TYPE_CHECKING:
     import argparse
-    from pathlib import Path
     from typing import Final
 
 
@@ -76,6 +76,7 @@ def _dedupe(path: Path, seen: set[Path]) -> bool:
 
 def _iter_directory(root: Path, seen: set[Path]) -> Iterator[Path]:
     import sys
+
     from dh import SKIP_DIRS
 
     try:
@@ -104,7 +105,6 @@ def _iter_directory(root: Path, seen: set[Path]) -> Iterator[Path]:
 
 
 def iter_png_files(roots: Sequence[Path]) -> Iterator[Path]:
-    from pathlib import Path
     import sys
 
     seen: set[Path] = set()
@@ -184,7 +184,6 @@ def process_file(
 ) -> ProcessResult:
     import contextlib
     import os
-    from pathlib import Path
     import shutil
     import stat
     import subprocess
@@ -447,8 +446,9 @@ def _emit_optipng_output(result: ProcessResult) -> None:
 
 
 def _print_status(result: ProcessResult, tag: str) -> None:
-    from dh import fsz
     import sys
+
+    from dh import fsz
 
     path = result.path
     orig = result.original_size
@@ -567,8 +567,8 @@ def _build_parser() -> argparse.ArgumentParser:
 def main(argv: Sequence[str] | None = None) -> int:
     from functools import partial
     from multiprocessing import Pool
-    from pathlib import Path
     import sys
+
     from dh import MAX_WORKERS
 
     args = _build_parser().parse_args(argv)

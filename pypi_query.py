@@ -6,7 +6,9 @@ PyPI queries: newest packages (RSS), name search, download stats. Analysis / ded
 
 from __future__ import annotations
 from dataclasses import dataclass
+from pathlib import Path
 from typing import TYPE_CHECKING
+
 
 if TYPE_CHECKING:
     import argparse
@@ -92,10 +94,9 @@ def cmd_latest(args: argparse.Namespace) -> int:
     """Show/save the newest packages/releases from a PyPI RSS feed."""
     import csv
     from dataclasses import asdict
-    from datetime import datetime
-    from datetime import timezone
+    from datetime import datetime, timezone
     import json
-    from pathlib import Path
+
     from dh import atomic_write
 
     xml_text: object = fetch(FEEDS[args.feed], args.timeout)
@@ -240,7 +241,6 @@ def cmd_stats(args: argparse.Namespace) -> int:
 def build_parser() -> argparse.ArgumentParser:
     """Create the command-line parser."""
     import argparse
-    from pathlib import Path
 
     parser = argparse.ArgumentParser(description="PyPI newest/search/stats queries.")
     parser.add_argument("-t", "--timeout", type=float, default=30.0, help="HTTP timeout s (default: 30)")

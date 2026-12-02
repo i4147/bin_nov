@@ -45,20 +45,17 @@ Command-line script:
 """
 
 from __future__ import annotations
-from typing import Any
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
+
 
 if TYPE_CHECKING:
     import argparse
-    from pathlib import Path
     import tarfile
-    from typing import Iterable
-    from typing import Iterator
-    from typing import Optional
-    from typing import Sequence
+    from typing import Iterable, Iterator, Optional, Sequence
 import contextlib
 from dataclasses import dataclass
 import multiprocessing as mp
+from pathlib import Path
 
 
 try:
@@ -253,7 +250,6 @@ def _safe_extract_tar(tar: tarfile.TarFile, dest: Path) -> None:
 
 
 def _extract_tar_python(archive: Path, dest: Path) -> None:
-    from pathlib import Path
     import tarfile
     import tempfile
 
@@ -444,7 +440,6 @@ def _try_extract(archive: Path, dest: Path, engine: str) -> None:
 
 
 def should_use_subdir(archive: Path) -> bool:
-    from pathlib import Path
     import tarfile
     import zipfile
 
@@ -525,7 +520,6 @@ def check_integrity(archive: Path) -> tuple[bool, str]:
 
 
 def find_archives(roots: Iterable[Path], recursive: bool, formats: Optional[set[str]] = None) -> list[Path]:
-    from pathlib import Path
 
     exts = formats or set(ALL_EXT)
     ordered = sorted(exts, key=len, reverse=True)
@@ -561,8 +555,9 @@ def extract_one(
     subdir_truncate: int = 0,
     quiet: bool = False,
 ) -> ExtractResult:
-    from dh import gsz
     import time
+
+    from dh import gsz
 
     start = time.time()
     size = archive.stat().st_size if archive.exists() else 0
@@ -653,9 +648,9 @@ def _summary(results: Sequence[ExtractResult], elapsed: float, *, quiet: bool) -
 
 
 def cmd_extract(args: argparse.Namespace) -> int:
-    from pathlib import Path
     import sys
     import time
+
     from dh import MAX_WORKERS
 
     roots = [Path(p) for p in (args.paths or ["."])]
@@ -748,7 +743,6 @@ def fix_misextracted(root: Path, do_fix: bool, verbose: bool) -> int:
 
 
 def cmd_fix(args: argparse.Namespace) -> int:
-    from pathlib import Path
     import sys
 
     root = Path(args.root).resolve()
@@ -764,7 +758,6 @@ def cmd_fix(args: argparse.Namespace) -> int:
 
 
 def cmd_whl(args: argparse.Namespace) -> int:
-    from pathlib import Path
     import sys
     import time
     import zipfile
@@ -801,7 +794,6 @@ def cmd_whl(args: argparse.Namespace) -> int:
 
 
 def cmd_check(args: argparse.Namespace) -> int:
-    from pathlib import Path
     import sys
     import time
 

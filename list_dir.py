@@ -39,12 +39,13 @@ Command-line script:
 from __future__ import annotations
 from typing import TYPE_CHECKING
 
+
 if TYPE_CHECKING:
     import argparse
     import os
-    from pathlib import Path
     from typing import Sequence
 from dataclasses import dataclass
+from pathlib import Path
 import re
 
 
@@ -96,9 +97,9 @@ class Entry:
 
 
 def effective_size(e: Entry) -> int:
-    from dh import gsz
-    from pathlib import Path
     import stat as statlib
+
+    from dh import gsz
 
     if statlib.S_ISDIR(e.st.st_mode):
         return gsz(Path(e.path))
@@ -260,8 +261,9 @@ def render_flat(entries: list[Entry], opts: LsOptions) -> None:
 
 
 def render_long(entries: list[Entry], opts: LsOptions) -> None:
-    from dh import fsz
     import stat as statlib
+
+    from dh import fsz
 
     pwd = None
     grp = None
@@ -343,7 +345,6 @@ def render_tree(
     prefix: str = "",
     is_root: bool = True,
 ) -> None:
-    from pathlib import Path
     import stat as statlib
 
     if is_root:
@@ -399,7 +400,6 @@ def recursive_ls(root: Path, opts: LsOptions) -> None:
 
 
 def run_stems(args: argparse.Namespace) -> int:
-    from pathlib import Path
     import sys
 
     root = Path(args.directory)
@@ -427,7 +427,6 @@ def run_stems(args: argparse.Namespace) -> int:
 
 
 def run_dirs(args: argparse.Namespace) -> int:
-    from pathlib import Path
     import sys
 
     root = Path(args.directory)
@@ -447,7 +446,6 @@ def run_dirs(args: argparse.Namespace) -> int:
 
 def run_ls(args: argparse.Namespace) -> int:
     import os
-    from pathlib import Path
     import stat as statlib
     import sys
 

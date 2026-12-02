@@ -19,9 +19,10 @@ Command-line script:
 from __future__ import annotations
 from typing import TYPE_CHECKING
 
+
 if TYPE_CHECKING:
-    from pathlib import Path
     from typing import Any
+from pathlib import Path
 import sys
 from typing import NamedTuple
 
@@ -112,6 +113,7 @@ def check_remaining_comments(source_bytes: bytes) -> int:
 
 def process_single_file(path: Path) -> ProcessResult:
     import ast
+
     from dh import atomic_write
 
     try:
@@ -137,7 +139,6 @@ def process_single_file(path: Path) -> ProcessResult:
 
 
 def collect_python_files(inputs: list[str]) -> list[Path]:
-    from pathlib import Path
 
     files: set[Path] = set()
     if not inputs:

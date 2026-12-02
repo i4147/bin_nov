@@ -17,10 +17,8 @@ Command-line script:
 """
 
 from __future__ import annotations
+from pathlib import Path
 from typing import TYPE_CHECKING
-
-if TYPE_CHECKING:
-    from pathlib import Path
 
 
 COMMON_SUBSTITUTIONS: dict[str, str] = {
@@ -88,7 +86,6 @@ class PatternLearner:
 
     def _load_learning_db(self) -> None:
         import json
-        from pathlib import Path
         import sys
 
         if Path(self.learning_db_path).exists():
@@ -337,7 +334,6 @@ class TypoFixerWithLearning:
         return changes > 0
 
     def process_directory(self, cwd: str) -> None:
-        from pathlib import Path
         import sys
 
         root_path = Path(cwd)

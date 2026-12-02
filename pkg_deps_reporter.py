@@ -20,10 +20,8 @@ Command-line script:
 """
 
 from __future__ import annotations
+from pathlib import Path
 from typing import TYPE_CHECKING
-
-if TYPE_CHECKING:
-    from pathlib import Path
 
 
 def parse_metadata_dependencies(metadata_path: Path) -> dict:
@@ -83,8 +81,8 @@ def generate_report(pkgs_data: list[dict]) -> str:
 
 def main() -> None:
     import argparse
-    from pathlib import Path
     import sys
+
     from dh import atomic_write
 
     parser = argparse.ArgumentParser(

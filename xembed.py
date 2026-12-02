@@ -5,14 +5,14 @@ Recursively extract embedded base64 data-URIs from files.
 """
 
 from __future__ import annotations
-from dataclasses import dataclass
-from dataclasses import field
+from dataclasses import dataclass, field
+from pathlib import Path
 import re
 from typing import TYPE_CHECKING
 
+
 if TYPE_CHECKING:
     import argparse
-    from pathlib import Path
     from typing import Final
 
 
@@ -177,7 +177,6 @@ def should_skip_dir(name: str, exclude: frozenset[str]) -> bool:
 
 def iter_sources(opts: Options) -> Iterator[Path]:
     import os
-    from pathlib import Path
 
     assets_resolved = opts.assets.resolve()
     root = opts.root
@@ -199,8 +198,8 @@ def process_file(
     *,
     is_asset: bool = False,
 ) -> list[Path]:
-    from pathlib import Path
     import sys
+
     from dh import atomic_write
 
     newly_created_text_assets: list[Path] = []
@@ -229,6 +228,7 @@ def process_file(
 
     def substitute(match: re.Match[str]) -> str:
         import hashlib
+
         from dh import atomic_write
 
         stats.found += 1
@@ -297,8 +297,8 @@ def process_file(
 def run_until_clean(opts: Options, stats: Stats) -> None:
     from collections import deque
     import concurrent.futures
-    from pathlib import Path
     import sys
+
     from dh import MAX_WORKERS
 
     queue: deque[Path] = deque(iter_sources(opts))
@@ -356,6 +356,7 @@ def write_manifest(opts: Options, stats: Stats) -> None:
     from dataclasses import asdict
     import json
     import sys
+
     from dh import atomic_write
 
     if not opts.manifest or opts.dry_run or not stats.manifest:
@@ -390,7 +391,7 @@ def write_manifest(opts: Options, stats: Stats) -> None:
 
 def parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
     import argparse
-    from pathlib import Path
+
     from dh import SKIP_DIRS
 
     parser = argparse.ArgumentParser(
@@ -470,7 +471,6 @@ def parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
 
 
 def main(argv: Sequence[str] | None = None) -> int:
-    from pathlib import Path
     import sys
 
     args = parse_args(argv)

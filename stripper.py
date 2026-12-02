@@ -8,11 +8,13 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
+
 if TYPE_CHECKING:
-    from pathlib import Path
-    from typing import IO
-    from typing import Final
+    from typing import IO, Final
+
     from rich.console import Console
+
+from pathlib import Path
 
 from dh import SKIP_DIRS
 
@@ -40,7 +42,6 @@ def walk_files(
     skip_dirs: AbstractSet[str] = SKIP_DIRS,
 ) -> Iterator[Path]:
     from collections import deque
-    from pathlib import Path
 
     stack: deque[Path] = deque()
     for root in roots:
@@ -182,7 +183,6 @@ def process_file(path: Path) -> tuple[Path, int]:
     import contextlib
     import io
     import os
-    from pathlib import Path
     import stat
     import tempfile
 
@@ -302,7 +302,6 @@ def format_freed_space(total_bytes: int) -> str:
 
 def deduplicate_inputs(paths: Sequence[Path]) -> tuple[Path, ...]:
     import os
-    from pathlib import Path
 
     seen: set[str] = set()
     unique: list[Path] = []
@@ -317,7 +316,6 @@ def deduplicate_inputs(paths: Sequence[Path]) -> tuple[Path, ...]:
 def parse_args(argv: Sequence[str] | None = None) -> CliConfig:
     import argparse
     import multiprocessing as mp
-    from pathlib import Path
 
     parser = argparse.ArgumentParser(description="Remove #-style comments from files in-place.")
     parser.add_argument(
@@ -341,6 +339,7 @@ def parse_args(argv: Sequence[str] | None = None) -> CliConfig:
 
 def main(argv: Sequence[str] | None = None) -> int:
     import multiprocessing as mp
+
     from rich.console import Console
     from rich.text import Text
 

@@ -7,11 +7,12 @@ Translate a text file in independently processed chunks.
 from __future__ import annotations
 from typing import TYPE_CHECKING
 
+
 if TYPE_CHECKING:
     import argparse
     from concurrent.futures import Future
-    from pathlib import Path
     from typing import Any
+from pathlib import Path
 import threading
 from typing import Callable
 
@@ -25,6 +26,7 @@ LAST_REQUEST_TIME: float = 0.0
 
 def configure_logging() -> None:
     import sys
+
     from loguru import logger
 
     logger.remove()
@@ -360,6 +362,7 @@ def select_backend(
     target: str,
 ) -> tuple[str, Translator]:
     import os
+
     from loguru import logger
 
     candidates = [requested] if requested else FALLBACK_ORDER
@@ -417,6 +420,7 @@ def split_chunks(text: str, chunk_size: int) -> list[str]:
 
 def load_results(path: Path, continue_mode: bool) -> dict[str, str]:
     import json
+
     from loguru import logger
 
     if not continue_mode or not path.exists():
@@ -447,6 +451,7 @@ def translate_with_retry(
     attempts: int = 3,
 ) -> tuple[int, str]:
     import time
+
     from loguru import logger
 
     last_error: Exception | None = None
@@ -570,11 +575,9 @@ def validate_args(args: argparse.Namespace) -> None:
 
 
 def run(args: argparse.Namespace) -> int:
-    from concurrent.futures import ThreadPoolExecutor
-    from concurrent.futures import as_completed
-    from pathlib import Path
-    from dh import MAX_WORKERS
-    from dh import atomic_write
+    from concurrent.futures import ThreadPoolExecutor, as_completed
+
+    from dh import MAX_WORKERS, atomic_write
     from loguru import logger
 
     validate_args(args)

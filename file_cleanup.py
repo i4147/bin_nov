@@ -42,14 +42,11 @@ Command-line script:
 from __future__ import annotations
 from typing import TYPE_CHECKING
 
+
 if TYPE_CHECKING:
     import argparse
-    from pathlib import Path
-    from typing import Any
-    from typing import Callable
-    from typing import Iterable
-    from typing import Optional
-    from typing import Sequence
+    from typing import Any, Callable, Iterable, Optional, Sequence
+from pathlib import Path
 import sys
 
 
@@ -143,8 +140,8 @@ def sort_lines(
 ) -> list[str]:
     import heapq
     import os
-    from pathlib import Path
     import tempfile
+
     from dh import atomic_write
 
     if len(lines) <= chunk_size:
@@ -169,7 +166,6 @@ def sort_lines(
 
 def cmd_analyze(args: argparse.Namespace) -> int:
     from collections import Counter
-    from pathlib import Path
 
     path = Path(args.file)
     if not path.is_file():
@@ -204,12 +200,10 @@ def cmd_analyze(args: argparse.Namespace) -> int:
 
 
 def cmd_sort_dedupe(args: argparse.Namespace) -> int:
-    from datetime import datetime
-    from datetime import timezone
+    from datetime import datetime, timezone
     import json
-    from pathlib import Path
-    from dh import MAX_WORKERS
-    from dh import atomic_write
+
+    from dh import MAX_WORKERS, atomic_write
 
     input_path = Path(args.file)
     if not input_path.is_file():
@@ -308,7 +302,6 @@ def cmd_sort_dedupe(args: argparse.Namespace) -> int:
 
 
 def cmd_dedupe_seq(args: argparse.Namespace) -> int:
-    from pathlib import Path
     from dh import atomic_write
 
     path = Path(args.file)
@@ -374,7 +367,6 @@ def _is_same_char_line(line: str) -> bool:
 
 
 def cmd_drop_same_char(args: argparse.Namespace) -> int:
-    from pathlib import Path
 
     path = Path(args.file)
     if not path.is_file():
@@ -395,7 +387,7 @@ def cmd_drop_same_char(args: argparse.Namespace) -> int:
 
 def cmd_dedupe_json(args: argparse.Namespace) -> int:
     import json
-    from pathlib import Path
+
     from dh import atomic_write
 
     path = Path(args.file)

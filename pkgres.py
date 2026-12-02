@@ -22,9 +22,10 @@ Command-line script:
 from __future__ import annotations
 from typing import TYPE_CHECKING
 
+
 if TYPE_CHECKING:
-    from pathlib import Path
     from typing import Any
+from pathlib import Path
 import re
 
 
@@ -98,7 +99,6 @@ GENERIC_USAGE_RE = re.compile(r"pkg_resources\.([A-Za-z_][A-Za-z0-9_]*)")
 
 
 def collect_python_files(paths: list[str]) -> list[Path]:
-    from pathlib import Path
     from dh import SKIP_DIRS as SKIPPED_DIRS
 
     py_files: list[Path] = []
@@ -210,6 +210,7 @@ def autofix_file(path: Path) -> dict[str, Any]:
 def main(argv: list[str] | None = None) -> int:
     import argparse
     from multiprocessing import Pool
+
     from dh import MAX_WORKERS
 
     parser = argparse.ArgumentParser(description="Detect and autofix deprecated pkg_resources usage.")

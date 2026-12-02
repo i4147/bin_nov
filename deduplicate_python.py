@@ -17,12 +17,12 @@ Command-line script:
 """
 
 from __future__ import annotations
+from pathlib import Path
 from typing import TYPE_CHECKING
 
+
 if TYPE_CHECKING:
-    from pathlib import Path
-    from typing import Any
-    from typing import Iterable
+    from typing import Any, Iterable
 
 
 try:
@@ -91,6 +91,7 @@ def normalize_newlines(s: str) -> str:
 
 def extract_with_tree_sitter(code: str):
     import ast
+
     from loguru import logger
 
     objects = []
@@ -139,6 +140,7 @@ def extract_with_tree_sitter(code: str):
 
 def extract_with_ast(code: str):
     import ast
+
     from loguru import logger
 
     objects = []
@@ -204,10 +206,10 @@ def extract_archive(path: Path) -> str:
     import bz2
     import gzip
     import lzma
-    from pathlib import Path
     import tarfile
     import tempfile
     import zipfile
+
     from loguru import logger
 
     temp_dir = tempfile.mkdtemp(prefix="dedup_py_")
@@ -275,12 +277,10 @@ def should_skip_dir(path: Path) -> bool:
 
 
 def collect_python_files(base: Path) -> list[Any] | None:
-    from pathlib import Path
 
     files = []
 
     def walk(p: Path) -> None:
-        from pathlib import Path
         from loguru import logger
 
         if should_skip_dir(p):
@@ -304,7 +304,6 @@ def collect_python_files(base: Path) -> list[Any] | None:
 
 
 def process_file(path_str: str):
-    from pathlib import Path
 
     path = Path(path_str)
     code = safe_read_text(path)
@@ -350,6 +349,7 @@ def build_import_line(utils_module_name: str, names: list[Any]) -> str:
 
 def write_utils_file(path: Path, objects: Iterable[Any]) -> bool:
     import ast
+
     from loguru import logger
 
     content = "\n\n".join(obj["snippet"].rstrip() for obj in objects).rstrip() + "\n"
@@ -400,6 +400,7 @@ def remove_snippets_from_code(code: str, objects: Iterable[Any]) -> str:
 
 def update_file_for_move(path: Path, objects_to_remove: Iterable[Any], utils_module_name: str) -> bool:
     import ast
+
     from loguru import logger
 
     code = safe_read_text(path)
@@ -427,8 +428,8 @@ def main() -> None:
     import argparse
     from collections import defaultdict
     import multiprocessing as mp
-    from pathlib import Path
     import sys
+
     from dh import MAX_WORKERS
     from loguru import logger
 

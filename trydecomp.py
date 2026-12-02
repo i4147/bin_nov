@@ -11,13 +11,13 @@ Examples:
 """
 
 from __future__ import annotations
-from typing import Any
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
+
 
 if TYPE_CHECKING:
-    from pathlib import Path
     from typing import Callable
 from dataclasses import dataclass
+from pathlib import Path
 import sys
 
 
@@ -501,7 +501,6 @@ def try_pickle(data: bytes) -> bool:
 
 
 def extract_tar(src: Path) -> None:
-    from pathlib import Path
     import tarfile
 
     with tarfile.open(src, "r") as tar:
@@ -513,7 +512,6 @@ def extract_tar(src: Path) -> None:
 
 
 def extract_zip(src: Path) -> None:
-    from pathlib import Path
     import zipfile
 
     with zipfile.ZipFile(src, "r") as zf:
@@ -525,7 +523,6 @@ def extract_zip(src: Path) -> None:
 
 
 def extract_7z(src: Path) -> None:
-    from pathlib import Path
 
     py7zr = _py7zr_mod
     if py7zr is None:
@@ -538,7 +535,6 @@ def extract_7z(src: Path) -> None:
 
 
 def extract_rar(src: Path) -> None:
-    from pathlib import Path
 
     rarfile = _rarfile_mod
     if rarfile is None:
@@ -552,7 +548,6 @@ def extract_rar(src: Path) -> None:
 
 
 def extract_ace(src: Path) -> None:
-    from pathlib import Path
 
     acefile = _acefile_mod
     if acefile is None:
@@ -569,7 +564,6 @@ def extract_ace(src: Path) -> None:
 
 
 def extract_cab(src: Path) -> None:
-    from pathlib import Path
     from dh import atomic_write
 
     cabarchive = _cabarchive_mod
@@ -595,7 +589,6 @@ def extract_iso(src: Path) -> None:
     try:
 
         def _walk(path: str) -> None:
-            from pathlib import Path
 
             for child in iso.list_children(iso_path=path):
                 if child is None:
@@ -623,7 +616,6 @@ def extract_iso(src: Path) -> None:
 
 
 def extract_libarchive(src: Path) -> None:
-    from pathlib import Path
 
     libarchive = _libarchive_mod
     if libarchive is None:
@@ -643,7 +635,6 @@ def extract_libarchive(src: Path) -> None:
 
 
 def extract_stream(name: str, blob: bytes, src_name: str) -> None:
-    from pathlib import Path
     from dh import atomic_write
 
     suffixes = {
@@ -672,8 +663,8 @@ def extract_stream(name: str, blob: bytes, src_name: str) -> None:
 
 
 def extract_pickle(src: Path) -> None:
-    from pathlib import Path
     import pickle
+
     from dh import atomic_write
 
     obj = pickle.loads(src.read_bytes())
@@ -683,7 +674,6 @@ def extract_pickle(src: Path) -> None:
 
 
 def run_extraction(src: Path) -> None:
-    from pathlib import Path
 
     if not _RECOGNIZED:
         print("Nothing recognized — no extraction performed.\n")
@@ -700,7 +690,6 @@ def run_extraction(src: Path) -> None:
 
 
 def process(filename: str) -> bool:
-    from pathlib import Path
 
     print(f"═══ Analyzing: {filename} ═══\n")
     _RECOGNIZED.clear()
@@ -745,7 +734,6 @@ def process(filename: str) -> bool:
 
 
 def main(argv: list[str]) -> int:
-    from pathlib import Path
 
     if len(argv) != 2:
         print(f"Usage: {Path(argv[0]).name} <filename>\n")

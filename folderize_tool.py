@@ -5,11 +5,12 @@ Organize files into folders by rule, plus related directory checks. Analysis / d
 """
 
 from __future__ import annotations
+from pathlib import Path
 from typing import TYPE_CHECKING
+
 
 if TYPE_CHECKING:
     import argparse
-    from pathlib import Path
 
 
 if TYPE_CHECKING:
@@ -31,7 +32,6 @@ UNITS: tuple[str, ...] = ("B", "KB", "MB", "GB", "TB")
 
 def unique_destination(dest: Path) -> Path:
     """Return *dest* or ``name_N.suffix`` when it already exists."""
-    from pathlib import Path
 
     if not dest.exists():
         return dest
@@ -51,7 +51,6 @@ def gather(root: Path, recursive: bool) -> list[Path]:
 
 def execute_plan(plan: list[tuple[Path, Path]], apply: bool, cleanup: bool, root: Path) -> int:
     """Print/apply (src -> dst) moves; return how many were planned."""
-    from pathlib import Path
     import shutil
 
     moved: int = 0
@@ -88,9 +87,9 @@ def ext_folder(path: Path) -> str:
 
 def cmd_by_ext(args: argparse.Namespace) -> int:
     """Move files into ``<ext>/`` folders (with per-extension stats)."""
-    from dh import fsz
     from collections import defaultdict
-    from pathlib import Path
+
+    from dh import fsz
 
     root: Path = args.root.resolve()
     files: list[Path] = gather(root, args.recursive)
@@ -112,7 +111,6 @@ def cmd_by_ext(args: argparse.Namespace) -> int:
 
 def cmd_by_initial(args: argparse.Namespace) -> int:
     """Move files into first-letter folders (a/, b/, ..., 0-9/)."""
-    from pathlib import Path
 
     root: Path = args.root.resolve()
     plan: list[tuple[Path, Path]] = []
@@ -137,7 +135,6 @@ def normalize_name(path: Path, strip_suffixes: bool) -> str:
 def cmd_by_name(args: argparse.Namespace) -> int:
     """Group files into folders named by their normalized filename."""
     from collections import defaultdict
-    from pathlib import Path
 
     root: Path = args.root.resolve()
     self_path: Path = Path(__file__).resolve()
@@ -160,7 +157,6 @@ def cmd_by_name(args: argparse.Namespace) -> int:
 
 def cmd_by_image_size(args: argparse.Namespace) -> int:
     """Group images into ``<W>x<H>/`` folders (needs Pillow)."""
-    from pathlib import Path
     import sys
 
     try:
@@ -188,7 +184,6 @@ def cmd_by_image_size(args: argparse.Namespace) -> int:
 
 def is_leaf_python_dir(path: Path, max_kb: float | None) -> bool:
     """True for dirs with .py files, no subdirs, optionally small enough."""
-    from pathlib import Path
 
     try:
         children: list[Path] = list(path.iterdir())
@@ -208,7 +203,6 @@ def is_leaf_python_dir(path: Path, max_kb: float | None) -> bool:
 
 def cmd_leaf_dirs(args: argparse.Namespace) -> int:
     """List top-level dirs without subdirs that contain .py files."""
-    from pathlib import Path
 
     root: Path = args.root
     dirs: list[Path] = sorted(p for p in root.iterdir() if p.is_dir())
@@ -226,7 +220,6 @@ def cmd_leaf_dirs(args: argparse.Namespace) -> int:
 
 def cmd_rename_by_parent(args: argparse.Namespace) -> int:
     """Rename matching files to ``<parent-dir-name><suffix>``."""
-    from pathlib import Path
 
     root: Path = args.root.resolve()
     renamed: int = 0
@@ -247,7 +240,6 @@ def cmd_rename_by_parent(args: argparse.Namespace) -> int:
 
 def add_common(child: argparse.ArgumentParser, recursive_default: bool) -> None:
     """Shared --apply/--recursive/--cleanup options for movers."""
-    from pathlib import Path
 
     child.add_argument("root", nargs="?", type=Path, default=Path.cwd())
     child.add_argument("--apply", action="store_true", help="Actually move (default: dry-run plan)")
@@ -264,7 +256,6 @@ def add_common(child: argparse.ArgumentParser, recursive_default: bool) -> None:
 def build_parser() -> argparse.ArgumentParser:
     """Create the command-line parser."""
     import argparse
-    from pathlib import Path
 
     parser = argparse.ArgumentParser(description="Organize files into folders by rule.")
     sub = parser.add_subparsers(dest="command", required=True)

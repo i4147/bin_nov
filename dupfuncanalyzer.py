@@ -22,6 +22,7 @@ Command-line script:
 from __future__ import annotations
 from typing import TYPE_CHECKING
 
+
 if TYPE_CHECKING:
     import ast
 from pathlib import Path
@@ -121,6 +122,7 @@ def save_dh_module(
 
 def refactor_file(path: Path, repeated: list[RepeatedItem]) -> None:
     import ast
+
     from dh import atomic_write
 
     try:

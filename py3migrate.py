@@ -57,12 +57,11 @@ Command-line script:
 from __future__ import annotations
 from typing import TYPE_CHECKING
 
+
 if TYPE_CHECKING:
     import argparse
-    from pathlib import Path
-    from typing import Any
-    from typing import Iterable
-    from typing import Sequence
+    from typing import Any, Iterable, Sequence
+from pathlib import Path
 import re
 
 from loguru import logger
@@ -136,7 +135,6 @@ def iter_files(
     *,
     skip: frozenset[str] = frozenset(),
 ) -> list[Path]:
-    from pathlib import Path
 
     out: list[Path] = []
     seen: set[Path] = set()
@@ -363,6 +361,7 @@ def detect_file(path: Path) -> tuple[Path, int | None, str]:
 
 def cmd_detect(args: argparse.Namespace) -> int:
     from concurrent.futures import ProcessPoolExecutor
+
     from dh import MAX_WORKERS
 
     files = iter_files(args.paths, args.ext)
@@ -382,6 +381,7 @@ def cmd_detect(args: argparse.Namespace) -> int:
 def cmd_refactor(args: argparse.Namespace) -> int:
     from concurrent.futures import ProcessPoolExecutor
     from functools import partial
+
     from dh import MAX_WORKERS
 
     fixers = resolve_fixers(args.fixers, args.fixer_module)
@@ -519,6 +519,7 @@ def _run_ruff_up010(path: Path) -> str:
 def cmd_fixprint(args: argparse.Namespace) -> int:
     from concurrent.futures import ProcessPoolExecutor
     from functools import partial
+
     from dh import MAX_WORKERS
 
     files = iter_files(args.paths)
@@ -571,6 +572,7 @@ def _run_2to3_cli(path: Path) -> tuple[Path, bool, str]:
 
 def cmd_run2to3(args: argparse.Namespace) -> int:
     from concurrent.futures import ProcessPoolExecutor
+
     from dh import MAX_WORKERS
 
     files = iter_files(args.paths)
@@ -593,7 +595,6 @@ def _strip_tag_from_text(text: str, tag: str) -> str:
 
 
 def _process_zip(path: Path, targets: frozenset[str], tag: str) -> bool:
-    from pathlib import Path
     import shutil
     import tempfile
     import zipfile
@@ -624,10 +625,10 @@ def _process_zip(path: Path, targets: frozenset[str], tag: str) -> bool:
 
 
 def _process_tar(path: Path, targets: frozenset[str], tag: str) -> bool:
-    from pathlib import Path
     import shutil
     import tarfile
     import tempfile
+
     from dh import atomic_write
 
     with tempfile.TemporaryDirectory() as tmpdir:
@@ -663,6 +664,7 @@ def _process_tar(path: Path, targets: frozenset[str], tag: str) -> bool:
 def _strip_tag_file(path: Path, targets: frozenset[str], tag: str) -> tuple[Path, bool, str]:
     import tarfile
     import zipfile
+
     from dh import atomic_write
 
     low = path.name.lower()
@@ -696,7 +698,7 @@ def _strip_tag_file(path: Path, targets: frozenset[str], tag: str) -> tuple[Path
 def cmd_strip_tag(args: argparse.Namespace) -> int:
     from concurrent.futures import ProcessPoolExecutor
     from functools import partial
-    from pathlib import Path
+
     from dh import MAX_WORKERS
 
     targets = frozenset(args.target)
@@ -727,7 +729,6 @@ def cmd_strip_tag(args: argparse.Namespace) -> int:
 
 
 def _add_common_opts(p: argparse.ArgumentParser) -> None:
-    from pathlib import Path
 
     p.add_argument(
         "paths",

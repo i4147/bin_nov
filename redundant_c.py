@@ -1,13 +1,10 @@
 #!/data/data/com.termux/files/usr/bin/env python
 from __future__ import annotations
+from pathlib import Path
 from typing import TYPE_CHECKING
-
-if TYPE_CHECKING:
-    from pathlib import Path
 
 
 def find_site_packages() -> Path:
-    from pathlib import Path
     import sys
 
     for path in sys.path:
@@ -17,9 +14,9 @@ def find_site_packages() -> Path:
 
 
 def scan_and_clean(site_packages_dir: Path, remove: bool = False) -> None:
-    from dh import fsz
     from collections import defaultdict
-    from pathlib import Path
+
+    from dh import fsz
 
     print(f"Scanning directory: {site_packages_dir}\n")
 
@@ -92,7 +89,6 @@ def scan_and_clean(site_packages_dir: Path, remove: bool = False) -> None:
 
 def main() -> None:
     import argparse
-    from pathlib import Path
     import sys
 
     parser = argparse.ArgumentParser(

@@ -20,6 +20,7 @@ Command-line script:
 """
 
 from __future__ import annotations
+from pathlib import Path
 import sys
 
 
@@ -211,7 +212,6 @@ class Viewer:
         sys.stdout.flush()
 
     def _status(self, cols: int, note: str, total: int, rows: int) -> str:
-        from pathlib import Path
 
         name = Path(self.path).name
         if note:
@@ -283,7 +283,6 @@ class Viewer:
 
 def main(argv: list[str] | None = None) -> int:
     import argparse
-    from pathlib import Path
     import termios
     import tty
 

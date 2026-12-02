@@ -16,10 +16,11 @@ Supports:
 from __future__ import annotations
 from typing import TYPE_CHECKING
 
+
 if TYPE_CHECKING:
     import argparse
-    from pathlib import Path
 import os
+from pathlib import Path
 
 
 PREFIX = os.environ.get("PREFIX", "/data/data/com.termux/files/usr")
@@ -34,7 +35,6 @@ MAX_FILE_SIZE: int = 2 * 1024 * 1024
 
 
 def resolve_input(raw: str, base_dir: Path) -> Path:
-    from pathlib import Path
 
     target = Path(raw).expanduser()
 
@@ -91,7 +91,6 @@ def discover_scripts(
     base_dir: Path,
 ) -> list[Path]:
     """Find .sh, .zsh, and eligible extensionless scripts."""
-    from pathlib import Path
 
     found: list[Path] = []
     seen: set[Path] = set()
@@ -128,7 +127,6 @@ def discover_scripts(
 
 
 def discover_symlinks(paths: list[str], base_dir: Path) -> list[Path]:
-    from pathlib import Path
 
     links: list[Path] = []
     seen: set[Path] = set()
@@ -237,7 +235,6 @@ def rewrite_zsh_to_sh(text: str) -> str:
 
 
 def find_git_root(start: Path) -> Path | None:
-    from pathlib import Path
     import subprocess
 
     try:
@@ -264,7 +261,6 @@ def rewrite_references(converted: dict[str, str], base_dir: Path) -> int:
     `converted` maps a script filename stem to its new extension:
     {"install": ".zsh"}, {"deploy": ".sh"}, etc.
     """
-    from pathlib import Path
     import re
     import subprocess
 
@@ -379,7 +375,6 @@ def migrate(
     base_dir: Path,
     direction: str,
 ) -> tuple[int, int, int]:
-    from pathlib import Path
 
     if direction == "sh2zsh":
         source_kinds = {"sh"}
@@ -674,7 +669,6 @@ def build_parser() -> argparse.ArgumentParser:
 
 
 def main() -> int:
-    from pathlib import Path
     import sys
 
     parser = build_parser()

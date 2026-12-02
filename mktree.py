@@ -22,10 +22,10 @@ Command-line script:
 from __future__ import annotations
 from typing import TYPE_CHECKING
 
+
 if TYPE_CHECKING:
-    from pathlib import Path
-    from typing import Any
-    from typing import Iterable
+    from typing import Any, Iterable
+from pathlib import Path
 import re
 
 
@@ -222,6 +222,7 @@ def load_ocr(choice: str) -> tuple[str,]:
         "    pip install rapidocr-onnxruntime     (recommended, self-contained)\n"
         "  or: pip install pytesseract            (requires the tesseract binary too)"
     )
+    return None
 
 
 def detect_marker_xs(img: Any, rows: Iterable[Any], pitch: float, char_width: float):
@@ -260,6 +261,7 @@ def image_to_entries(
 ) -> tuple[str, list[Any], dict[str, int]]:
     import itertools
     import sys
+
     from PIL import Image, ImageOps, ImageStat
 
     try:
@@ -388,14 +390,12 @@ def ambiguous_notes(entries: list[Any], assume_dir: bool = False):
 
 
 def _unsafe_name(name: str) -> bool:
-    from pathlib import Path
 
     p = Path(name)
     return not name or "\\" in name or p.is_absolute() or any(part in ("", ".", "..") for part in p.parts)
 
 
 def create_tree(entries: list[Any], base_dir: Path, dry_run: bool = False) -> dict[str, int]:
-    from pathlib import Path
     import sys
 
     base_dir = base_dir.resolve()
@@ -478,7 +478,6 @@ def detect_mode(path: Path) -> str:
 
 def main() -> None:
     import argparse
-    from pathlib import Path
     import sys
 
     parser = argparse.ArgumentParser(

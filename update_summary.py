@@ -11,10 +11,10 @@ Examples:
 """
 
 from __future__ import annotations
+from pathlib import Path
 
 
 def find_md_files():
-    from pathlib import Path
 
     cwd = Path.cwd()
     md_files = []
@@ -25,7 +25,6 @@ def find_md_files():
 
 
 def update_summary() -> None:
-    from pathlib import Path
 
     md_files = find_md_files()
     md_files.sort()

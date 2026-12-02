@@ -21,6 +21,7 @@ Command-line script:
 
 from __future__ import annotations
 import ast
+from pathlib import Path
 
 
 class FunctionInfo:
@@ -78,7 +79,6 @@ class DuplicateFunctionFinder(ast.NodeVisitor):
 
 class DuplicateFunctionRemover:
     def __init__(self, path: str) -> None:
-        from pathlib import Path
 
         self.path = Path(path)
         self.content = None
@@ -173,7 +173,6 @@ def get_user_choices(groups: dict[str, list[FunctionInfo]]) -> dict[str, int]:
 
 def main() -> None:
     import argparse
-    from pathlib import Path
     import sys
 
     parser = argparse.ArgumentParser(description="Find and optionally remove duplicate functions in Python files")

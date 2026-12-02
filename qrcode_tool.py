@@ -24,11 +24,12 @@ Command-line script:
 
 from __future__ import annotations
 from dataclasses import dataclass
+from pathlib import Path
 from typing import TYPE_CHECKING
+
 
 if TYPE_CHECKING:
     import argparse
-    from pathlib import Path
     from typing import Any
 
 
@@ -107,7 +108,6 @@ def decode_image(path: Path, qr_only: bool) -> list[DecodedCode]:
 
 
 def find_images(inputs: Sequence[Path]) -> list[Path]:
-    from pathlib import Path
 
     suffixes: frozenset[str] = frozenset({".png", ".jpg", ".jpeg", ".webp", ".bmp", ".gif"})
     found: list[Path] = []
@@ -122,7 +122,6 @@ def find_images(inputs: Sequence[Path]) -> list[Path]:
 def cmd_read(args: argparse.Namespace) -> int:
     from dataclasses import asdict
     import json
-    from pathlib import Path
     import sys
 
     images: list[Path] = find_images(args.images)
@@ -177,7 +176,6 @@ def cmd_make(args: argparse.Namespace) -> int:
 
 def build_parser() -> argparse.ArgumentParser:
     import argparse
-    from pathlib import Path
 
     parser = argparse.ArgumentParser(description="Read (and make) QR codes.")
     sub = parser.add_subparsers(dest="command", required=True)

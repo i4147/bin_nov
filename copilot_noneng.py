@@ -23,9 +23,11 @@ from __future__ import annotations
 import threading
 from typing import TYPE_CHECKING
 
+
 if TYPE_CHECKING:
-    from pathlib import Path
     from typing import Any
+
+from pathlib import Path
 
 import gcld3
 from langdetect import DetectorFactory
@@ -255,8 +257,8 @@ def run_per_line(files: list[Path], workers: int, max_len: int) -> None:
 def main(argv: list[str] | None = None) -> int:
     import argparse
     import json
-    from pathlib import Path
     import sys
+
     from dh import MAX_WORKERS
 
     parser = argparse.ArgumentParser(description="Detect non-English lines in text files.")

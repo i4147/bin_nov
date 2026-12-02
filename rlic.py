@@ -7,12 +7,12 @@ Find and remove repeated multiline blocks in text files.
 from __future__ import annotations
 from typing import TYPE_CHECKING
 
+
 if TYPE_CHECKING:
     import argparse
-    from pathlib import Path
-    from typing import Optional
-    from typing import Sequence
+    from typing import Optional, Sequence
 from dataclasses import dataclass, field
+from pathlib import Path
 
 
 DEFAULT_TEXT_EXTS: set[str] = {
@@ -157,7 +157,6 @@ def _is_probably_text(path: Path) -> bool:
 
 
 def collect_files(root: Path, *, block_mode: str, extensions: Optional[set[str]]) -> list[Path]:
-    from pathlib import Path
 
     if block_mode == "comment":
         wanted = extensions or {".py"}
@@ -190,7 +189,6 @@ def _normalize(lines: Sequence[str]) -> str:
 
 
 def extract_paragraph_blocks(lines: list[str], min_lines: int, min_chars: int) -> list[Occurrence]:
-    from pathlib import Path
 
     blocks: list[Occurrence] = []
     i = 0
@@ -228,7 +226,6 @@ def _is_generic_comment(line: str) -> bool:
 
 
 def extract_comment_blocks(lines: list[str], min_lines: int) -> list[Occurrence]:
-    from pathlib import Path
 
     blocks: list[Occurrence] = []
     i = 0
@@ -259,7 +256,6 @@ def extract_comment_blocks(lines: list[str], min_lines: int) -> list[Occurrence]
 
 
 def extract_segment_blocks(lines: list[str], min_lines: int) -> list[Occurrence]:
-    from pathlib import Path
 
     blocks: list[Occurrence] = []
     i = 0
@@ -418,7 +414,6 @@ def _remove_lines(path: Path, line_indices: set[int], validate_python: bool) -> 
 
 def remove_blocks(groups: dict[str, list[Occurrence]], validate_python: bool) -> tuple[int, int]:
     from collections import defaultdict
-    from pathlib import Path
 
     per_file: dict[Path, set[int]] = defaultdict(set)
     for occ_list in groups.values():
@@ -453,7 +448,6 @@ def _default_min_lines(block_mode: str) -> int:
 
 
 def cmd_scan(args: argparse.Namespace) -> int:
-    from pathlib import Path
     from dh import MAX_WORKERS
 
     root = Path(args.directory).resolve()
@@ -484,7 +478,6 @@ def cmd_scan(args: argparse.Namespace) -> int:
 
 
 def cmd_remove(args: argparse.Namespace) -> int:
-    from pathlib import Path
     from dh import MAX_WORKERS
 
     root = Path(args.directory).resolve()

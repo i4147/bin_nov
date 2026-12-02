@@ -19,6 +19,7 @@ Command-line script:
 from __future__ import annotations
 from typing import TYPE_CHECKING
 
+
 if TYPE_CHECKING:
     import argparse
     from typing import Iterator
@@ -126,6 +127,7 @@ def main() -> int:
     import json
     import sys
     import time
+
     from dh import STDLIB
 
     args = parse_args()

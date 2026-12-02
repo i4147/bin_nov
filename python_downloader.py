@@ -22,15 +22,11 @@ Command-line script:
 from __future__ import annotations
 from typing import TYPE_CHECKING
 
+
 if TYPE_CHECKING:
-    from typing import TextIO
     import argparse
-    from pathlib import Path
-    from typing import Any
-    from typing import Iterable
-    from typing import Iterator
-    from typing import Optional
-    from typing import Self
+    from typing import Any, Iterable, Iterator, Optional, Self, TextIO
+from pathlib import Path
 import re
 import sys
 import threading
@@ -90,7 +86,6 @@ def fmt_bar(fraction: float | None, width: int, spin: int = 0) -> str:
 
 
 def shorten(url: str, n: int = 42) -> str:
-    from pathlib import Path
     import urllib.parse
     import urllib.request
 
@@ -514,14 +509,12 @@ _CD_BARE = re.compile(r"filename\s*=\s*([^;]+)", re.IGNORECASE)
 
 
 def _sanitize(name: str) -> str:
-    from pathlib import Path
 
     name = Path(name.replace("\\", "/")).name.strip().strip('"')
     return "" if name in ("", ".", "..") else name
 
 
 def guess_filename(url: str, headers: dict) -> str:
-    from pathlib import Path
     import urllib.parse
     import urllib.request
 
@@ -607,7 +600,6 @@ def _chunked_download(
     nchunks: int = CHUNK_PARTS,
 ) -> None:
     from concurrent.futures import ThreadPoolExecutor
-    from pathlib import Path
     import shutil
 
     chunk_size = size // nchunks
@@ -618,7 +610,6 @@ def _chunked_download(
         ranges.append((i, start, end))
 
     def fetch(idx: int, start: int, end: int) -> Path:
-        from pathlib import Path
 
         cp = Path(str(part) + f".{idx}")
         expected = end - start + 1
@@ -666,7 +657,6 @@ def download_one(
     resume: bool = True,
     skip_existing: bool = True,
 ) -> tuple[Path, bool]:
-    from pathlib import Path
 
     try:
         try:
@@ -764,8 +754,8 @@ def build_parser() -> argparse.ArgumentParser:
 
 def main(argv: list[str] | None = None) -> int:
     from concurrent.futures import ThreadPoolExecutor
-    from pathlib import Path
     import time
+
     from dh import MAX_WORKERS
 
     parser = build_parser()

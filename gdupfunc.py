@@ -19,10 +19,11 @@ Command-line script:
 from __future__ import annotations
 from typing import TYPE_CHECKING
 
+
 if TYPE_CHECKING:
-    from pathlib import Path
     from typing import Any
 import ast
+from pathlib import Path
 
 
 MIN_AST_NODES: int = 5
@@ -132,7 +133,6 @@ def count_ast_nodes(node: ast.AST) -> int:
 
 
 def process_file_task(task_args: tuple[str, bool, int]) -> list[dict[str, Any]]:
-    from pathlib import Path
 
     file_str, enable_fuzzy, min_nodes = task_args
     file_path = Path(file_str)
@@ -230,10 +230,9 @@ def main() -> None:
     import argparse
     from concurrent.futures import InterpreterPoolExecutor
     import json
-    from pathlib import Path
     import sys
-    from dh import SKIP_DIRS
-    from dh import atomic_write
+
+    from dh import SKIP_DIRS, atomic_write
 
     if sys.version_info < (3, 14):
         sys.exit("Error: This script requires Python 3.14 or newer to use InterpreterPoolExecutor.")

@@ -25,12 +25,13 @@ Command-line script:
 from __future__ import annotations
 from typing import TYPE_CHECKING
 
+
 if TYPE_CHECKING:
     import argparse
-    from pathlib import Path
-    from typing import Any
-    from typing import Iterable
+    from typing import Any, Iterable
+
     from bs4 import Tag
+from pathlib import Path
 import re
 import sys
 from typing import cast
@@ -80,7 +81,6 @@ CID_RE = re.compile(r'(src|href)=["\']cid:([^"\']+)["\']', re.IGNORECASE)
 
 def guess_mime(name: str) -> str:
     import mimetypes
-    from pathlib import Path
 
     mime, _ = mimetypes.guess_type(name)
     if mime:
@@ -119,7 +119,6 @@ def is_remote(url: str) -> bool:
 
 
 def is_image_url(url: str) -> bool:
-    from pathlib import Path
     from urllib.parse import urlparse
 
     return Path(urlparse(url).path).suffix.lower() in IMAGE_EXTS
@@ -168,7 +167,7 @@ def fetch_remote(url: str, timeout: int) -> bytes | None:
 
 def cmd_bundle(args: argparse.Namespace) -> int:
     import base64
-    from pathlib import Path
+
     from bs4 import BeautifulSoup
     from dh import atomic_write
 
@@ -182,6 +181,7 @@ def cmd_bundle(args: argparse.Namespace) -> int:
     def save_asset(data: bytes, mime: str) -> Path:
         import hashlib
         import mimetypes
+
         from dh import atomic_write
 
         key = hashlib.sha256(data).hexdigest()
@@ -244,7 +244,7 @@ def cmd_bundle(args: argparse.Namespace) -> int:
             style.replace_with(soup.new_tag("link", rel="stylesheet", href=str(p.relative_to(out_dir))))
         for script in soup.find_all("script"):
             if script.get("src"):
-                src = cast(str, script["src"])
+                src = cast("str", script["src"])
                 if src.startswith("http") and args.remote_scripts:
                     p = curl_fetch(src)
                     if p:
@@ -253,7 +253,7 @@ def cmd_bundle(args: argparse.Namespace) -> int:
             p = save_asset((script.string or "").encode("utf-8"), "application/javascript")
             script.replace_with(soup.new_tag("script", src=str(p.relative_to(out_dir))))
         for img in soup.find_all("img"):
-            src = cast(str, img.get("src", ""))
+            src = cast("str", img.get("src", ""))
             if src.startswith("data:"):
                 dec = decode_data_uri(src)
                 if dec:
@@ -265,7 +265,7 @@ def cmd_bundle(args: argparse.Namespace) -> int:
                 dec = decode_data_uri(m.group(1))
                 if dec:
                     data, mime = dec
-                    tag["style"] = cast(str, tag["style"]).replace(
+                    tag["style"] = cast("str", tag["style"]).replace(
                         m.group(1), str(save_asset(data, mime).relative_to(out_dir))
                     )
         for svg in soup.find_all("svg"):
@@ -292,14 +292,14 @@ def cmd_bundle(args: argparse.Namespace) -> int:
         uri = to_data_uri(asset.read_bytes(), guess_mime(asset.name))
         merged = BeautifulSoup(str(merged).replace(str(asset.relative_to(out_dir)), uri), "html.parser")
     for link in merged.find_all("link", rel="stylesheet"):
-        href = cast(str, link.get("href", ""))
+        href = cast("str", link.get("href", ""))
         if href.startswith("data:"):
             css = base64.b64decode(re.sub(r"^data:.*?;base64,", "", href)).decode("utf-8", errors="ignore")
             s = merged.new_tag("style")
             s.string = css
             link.replace_with(s)
     for script in merged.find_all("script", src=True):
-        if cast(str, script["src"]).startswith("data:"):
+        if cast("str", script["src"]).startswith("data:"):
             js = base64.b64decode(re.sub(r"^data:.*?;base64,", "", script["src"])).decode("utf-8", errors="ignore")
             new = merged.new_tag("script")
             new.string = js
@@ -316,9 +316,7 @@ def _inline_urls_in_css(
     local = remote = 0
 
     def repl(m: re.Match) -> str:
-        from pathlib import Path
-        from urllib.parse import urljoin
-        from urllib.parse import urlparse
+        from urllib.parse import urljoin, urlparse
 
         nonlocal local, remote
         quote, url = m.group(1), m.group(2)
@@ -348,6 +346,7 @@ def _inline_urls_in_css(
 
 def _inline_html_file(path: Path, timeout: int) -> dict[str, Any]:
     import time
+
     from bs4 import BeautifulSoup
     from dh import atomic_write
 
@@ -362,7 +361,7 @@ def _inline_html_file(path: Path, timeout: int) -> dict[str, Any]:
     try:
         soup = BeautifulSoup(path.read_text(encoding="utf-8"), "html.parser")
         for img in soup.find_all("img"):
-            src = cast(str, img.get("src"))
+            src = cast("str", img.get("src"))
             if not src or src.startswith("data:") or is_remote(src):
                 continue
             p = (path.parent / strip_query_fragment(src)).resolve()
@@ -376,14 +375,14 @@ def _inline_html_file(path: Path, timeout: int) -> dict[str, Any]:
             if not href:
                 continue
             css, base_file, remote_base = "", path, None
-            if is_remote(cast(str, href)):
-                body = fetch_remote(cast(str, href), timeout)
+            if is_remote(cast("str", href)):
+                body = fetch_remote(cast("str", href), timeout)
                 if body:
                     css = body.decode("utf-8", errors="ignore")
                     remote_base = href
                     result["remote"] += 1
             else:
-                p = (path.parent / strip_query_fragment(cast(str, href))).resolve()
+                p = (path.parent / strip_query_fragment(cast("str", href))).resolve()
                 if p.exists():
                     css = p.read_text(encoding="utf-8", errors="ignore")
                     base_file = p
@@ -391,7 +390,7 @@ def _inline_html_file(path: Path, timeout: int) -> dict[str, Any]:
                 else:
                     logger.warning(f"Missing CSS: {p}")
             if css:
-                css, l, r = _inline_urls_in_css(css, base_file, cast(str | None, remote_base), timeout)
+                css, l, r = _inline_urls_in_css(css, base_file, cast("str | None", remote_base), timeout)
                 result["local"] += l
                 result["remote"] += r
                 s = soup.new_tag("style")
@@ -402,13 +401,13 @@ def _inline_html_file(path: Path, timeout: int) -> dict[str, Any]:
             if not src:
                 continue
             js = ""
-            if is_remote(cast(str, src)):
-                body = fetch_remote(cast(str, src), timeout)
+            if is_remote(cast("str", src)):
+                body = fetch_remote(cast("str", src), timeout)
                 if body:
                     js = body.decode("utf-8", errors="ignore")
                     result["remote"] += 1
             else:
-                p = (path.parent / strip_query_fragment(cast(str, src))).resolve()
+                p = (path.parent / strip_query_fragment(cast("str", src))).resolve()
                 if p.exists():
                     js = p.read_text(encoding="utf-8", errors="ignore")
                     result["local"] += 1
@@ -419,7 +418,7 @@ def _inline_html_file(path: Path, timeout: int) -> dict[str, Any]:
                 s.string = js
                 script.replace_with(s)
         for tag in soup.find_all(style=True):
-            css, l, r = _inline_urls_in_css(cast(str, tag["style"]), path, None, timeout)
+            css, l, r = _inline_urls_in_css(cast("str", tag["style"]), path, None, timeout)
             tag["style"] = css
             result["local"] += l
             result["remote"] += r
@@ -439,6 +438,7 @@ def _inline_html_file(path: Path, timeout: int) -> dict[str, Any]:
 
 def _inline_css_file(path: Path, timeout: int) -> dict[str, Any]:
     import time
+
     from dh import atomic_write
 
     result = {
@@ -478,8 +478,8 @@ def _inline_dispatch(args: tuple[Path, int]) -> dict[str, Any]:
 
 def cmd_inline(args: argparse.Namespace) -> int:
     from multiprocessing import Pool
-    from pathlib import Path
     import time
+
     from dh import MAX_WORKERS
 
     files: list[Path] = []
@@ -528,7 +528,6 @@ class _Isolator:
             print(f"[{level}] {msg}")
 
     def _find(self, ref: str, base: Path) -> Path | None:
-        from pathlib import Path
         from urllib.parse import urlparse
 
         url_p = urlparse(ref)
@@ -567,10 +566,10 @@ class _Isolator:
         return CSS_URL_RE.sub(repl, css)
 
     def _img(self, tag: Tag, base: Path) -> None:
-        src = cast(str | None, tag.get("src"))
+        src = cast("str | None", tag.get("src"))
         if not src or src.startswith(("http://", "https://", "data:")):
             return
-        p = self._find(cast(str, src), base)
+        p = self._find(cast("str", src), base)
         if not p:
             tag.decompose()
             return
@@ -583,7 +582,7 @@ class _Isolator:
 
         if tag.get("rel") != ["stylesheet"]:
             return
-        href = cast(str | None, tag.get("href"))
+        href = cast("str | None", tag.get("href"))
         if not href or href.startswith(("http://", "https://", "data:")):
             return
         p = self._find(href, base)
@@ -600,11 +599,11 @@ class _Isolator:
         src = tag.get("src")
         if not src:
             return
-        if cast(str, src).startswith(("http://", "https://")):
+        if cast("str", src).startswith(("http://", "https://")):
             self.log(f"Removing external script: {src}")
             tag.decompose()
             return
-        p = self._find(cast(str, src), base)
+        p = self._find(cast("str", src), base)
         if not p:
             tag.decompose()
             return
@@ -651,7 +650,6 @@ class _Isolator:
 
 
 def cmd_isolate(args: argparse.Namespace) -> int:
-    from pathlib import Path
 
     inp = Path(args.input)
     if not inp.exists():
@@ -671,10 +669,7 @@ def _init_standalone_worker(cache: dict[str, tuple[bytes, str]]) -> None:
 
 
 def _resolve_url(ref: str, base: Path | str) -> str:
-    from pathlib import Path
-    from urllib.parse import unquote
-    from urllib.parse import urldefrag
-    from urllib.parse import urljoin
+    from urllib.parse import unquote, urldefrag, urljoin
 
     ref = ref.strip()
     ref, _ = urldefrag(ref)
@@ -700,7 +695,6 @@ def _scan_css_refs(css: str, base: Path | str, urls: set[str]) -> None:
 
 
 def _collect_remote_urls(html_path: Path) -> set[str]:
-    from pathlib import Path
     from bs4 import BeautifulSoup
 
     urls: set[str] = set()
@@ -710,10 +704,10 @@ def _collect_remote_urls(html_path: Path) -> set[str]:
     except OSError:
         return urls
     for link in soup.find_all("link", href=True):
-        rel = cast(str | list[str], link.get("rel", cast("Any", [])))
+        rel = cast("str | list[str]", link.get("rel", cast("Any", [])))
         rel = rel if isinstance(rel, list) else [rel]
         if "stylesheet" in {r.lower() for r in rel if r}:
-            full = _resolve_url(cast(str, link["href"]), html_path.parent)
+            full = _resolve_url(cast("str", link["href"]), html_path.parent)
             if is_remote(full):
                 urls.add(full)
                 css_queue.append((full, full))
@@ -723,24 +717,24 @@ def _collect_remote_urls(html_path: Path) -> set[str]:
                     css_queue.append((str(p), p.parent))
     for tag in soup.find_all(["img", "source"]):
         if tag.get("src"):
-            full = _resolve_url(cast(str, tag["src"]), html_path.parent)
+            full = _resolve_url(cast("str", tag["src"]), html_path.parent)
             if is_remote(full) and not is_image_url(full):
                 urls.add(full)
         if tag.get("srcset"):
-            for entry in cast(str, tag["srcset"]).split(","):
+            for entry in cast("str", tag["srcset"]).split(","):
                 ref = entry.strip().split()[0] if entry.strip() else ""
                 if ref:
                     full = _resolve_url(ref, html_path.parent)
                     if is_remote(full) and not is_image_url(full):
                         urls.add(full)
     for sc in soup.find_all("script", src=True):
-        full = _resolve_url(cast(str, sc["src"]), html_path.parent)
+        full = _resolve_url(cast("str", sc["src"]), html_path.parent)
         if is_remote(full):
             urls.add(full)
     for st in soup.find_all("style"):
         _scan_css_refs(st.get_text(), html_path.parent, urls)
     for tag in soup.find_all(style=True):
-        _scan_css_refs(cast(str, tag["style"]), html_path.parent, urls)
+        _scan_css_refs(cast("str", tag["style"]), html_path.parent, urls)
     seen_css: set[str] = set()
     while css_queue:
         ref, _base = css_queue.pop()
@@ -807,7 +801,6 @@ def _download_remote_batch(
 
 
 def _asset_bytes(ref: str, base: Path | str, cache: dict[str, tuple[bytes, str]]) -> tuple[bytes, str] | None:
-    from pathlib import Path
 
     if not ref or ref.startswith(("data:", "#")):
         return None
@@ -826,7 +819,6 @@ def _asset_bytes(ref: str, base: Path | str, cache: dict[str, tuple[bytes, str]]
 
 def _rewrite_css(css: str, base: Path | str, cache: dict[str, tuple[bytes, str]]) -> str:
     def import_repl(m: re.Match) -> str:
-        from pathlib import Path
 
         ref = m.group(1).strip()
         got = _asset_bytes(ref, base, cache)
@@ -856,7 +848,6 @@ def _rewrite_css(css: str, base: Path | str, cache: dict[str, tuple[bytes, str]]
 
 
 def _process_standalone_html(html_str: str) -> bool:
-    from pathlib import Path
     from bs4 import BeautifulSoup
     from dh import atomic_write
 
@@ -876,7 +867,7 @@ def _process_standalone_html(html_str: str) -> bool:
         if "stylesheet" not in rel_set:
             continue
         href = link.get("href")
-        got = _asset_bytes(cast(str, href), base, cache)
+        got = _asset_bytes(cast("str", href), base, cache)
         if not got:
             continue
         body, _ = got
@@ -885,7 +876,7 @@ def _process_standalone_html(html_str: str) -> bool:
         s.string = css
         link.replace_with(s)
     for sc in soup.find_all("script", src=True):
-        got = _asset_bytes(cast(str, sc["src"]), base, cache)
+        got = _asset_bytes(cast("str", sc["src"]), base, cache)
         if not got:
             continue
         js = got[0].decode("utf-8", errors="replace")
@@ -894,12 +885,12 @@ def _process_standalone_html(html_str: str) -> bool:
         del sc["src"]
         sc.string = js
     for img in soup.find_all("img", src=True):
-        got = _asset_bytes(cast(str, img["src"]), base, cache)
+        got = _asset_bytes(cast("str", img["src"]), base, cache)
         if got:
             img["src"] = to_data_uri(got[0], got[1])
     for tag in soup.find_all(srcset=True):
         parts = []
-        for entry in cast(str, tag["srcset"]).split(","):
+        for entry in cast("str", tag["srcset"]).split(","):
             entry = entry.strip()
             if not entry:
                 continue
@@ -920,7 +911,7 @@ def _process_standalone_html(html_str: str) -> bool:
             st.string = _rewrite_css(css, base, cache)
     for tag in soup.find_all(style=True):
         if tag["style"]:
-            tag["style"] = _rewrite_css(cast(str, tag["style"]), base, cache)
+            tag["style"] = _rewrite_css(cast("str", tag["style"]), base, cache)
     try:
         atomic_write(html_path, str(soup), encoding="utf-8")
     except OSError as exc:
@@ -932,7 +923,7 @@ def _process_standalone_html(html_str: str) -> bool:
 
 def cmd_standalone(args: argparse.Namespace) -> int:
     from multiprocessing import Pool
-    from pathlib import Path
+
     from dh import MAX_WORKERS
 
     paths = [Path(p).resolve() for p in (args.paths or ["."])]
@@ -987,7 +978,7 @@ def _decode_data_uri_to_file(uri: str, dest_dir: Path) -> str | None:
 def cmd_mhtml(args: argparse.Namespace) -> int:
     from email import policy
     from email.parser import BytesParser
-    from pathlib import Path
+
     from dh import atomic_write
 
     inputs = args.inputs or [str(p) for p in Path.cwd().rglob("*.mhtml")]
@@ -1082,7 +1073,6 @@ def cmd_mhtml(args: argparse.Namespace) -> int:
 
 def _find_in_static(filename: str, static_root: Path) -> Path | None:
     import os
-    from pathlib import Path
 
     if not static_root.is_dir():
         return None
@@ -1103,7 +1093,6 @@ def _font_mime(ext: str) -> str | None:
 
 
 def _font_to_data_uri(path_or_url: str, static_root: Path, timeout: int) -> str | None:
-    from pathlib import Path
     from urllib.parse import urlparse
 
     ext = Path(urlparse(path_or_url).path).suffix.lower()
@@ -1129,7 +1118,6 @@ def _font_to_data_uri(path_or_url: str, static_root: Path, timeout: int) -> str 
 
 
 def cmd_css(args: argparse.Namespace) -> int:
-    from pathlib import Path
     from dh import atomic_write
 
     inp = Path(args.input).resolve()

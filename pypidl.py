@@ -48,13 +48,11 @@ Command-line script:
 from __future__ import annotations
 from typing import TYPE_CHECKING
 
+
 if TYPE_CHECKING:
     import argparse
-    from pathlib import Path
-    from typing import Any
-    from typing import Iterable
-    from typing import Optional
-    from typing import Sequence
+    from typing import Any, Iterable, Optional, Sequence
+from pathlib import Path
 import re
 
 
@@ -321,7 +319,6 @@ def verify_hash(path: Path, digests: dict) -> bool:
 
 
 def cmd_basic(args: argparse.Namespace) -> int:
-    from pathlib import Path
 
     _require(requests, "requests", "basic")
     meta = fetch_json_pypi(args.package)
@@ -347,7 +344,6 @@ def cmd_basic(args: argparse.Namespace) -> int:
 
 
 def cmd_download(args: argparse.Namespace) -> int:
-    from pathlib import Path
 
     _require(requests, "requests", "download")
     print(f"Fetching {args.package} (version: {args.version or 'latest'})...")
@@ -400,9 +396,8 @@ def _download_wheel_worker(pkg: str, out_dir: Path, python_version: str) -> tupl
 
 
 def cmd_wheels(args: argparse.Namespace) -> int:
-    from concurrent.futures import ThreadPoolExecutor
-    from concurrent.futures import as_completed
-    from pathlib import Path
+    from concurrent.futures import ThreadPoolExecutor, as_completed
+
     from dh import MAX_WORKERS
 
     out_dir = Path(args.output).resolve()
@@ -588,7 +583,6 @@ def _mirror_process_spec(spec: str, backend: str, output_dir: Path) -> None:
 
 
 def cmd_mirror(args: argparse.Namespace) -> int:
-    from pathlib import Path
 
     if args.backend == "pycurl":
         _require(pycurl, "pycurl", "mirror")
@@ -817,7 +811,6 @@ def _read_pkg_names_from_file(path: Path) -> list[str]:
 
 
 def cmd_scrape(args: argparse.Namespace) -> int:
-    from pathlib import Path
     import sys
     import time
 
@@ -918,7 +911,6 @@ def cmd_scrape(args: argparse.Namespace) -> int:
 
 def build_parser() -> argparse.ArgumentParser:
     import argparse
-    from pathlib import Path
 
     parser = argparse.ArgumentParser(
         prog="pypi_dl",

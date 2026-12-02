@@ -30,8 +30,8 @@ def process_file(path: Path) -> None:
 
 def main() -> None:
     import sys
-    from dh import get_files
-    from dh import mpf
+
+    from dh import get_files, mpf
 
     cwd = Path.cwd()
     args = sys.argv[1:]

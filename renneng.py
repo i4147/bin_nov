@@ -11,11 +11,9 @@ Examples:
 """
 
 from __future__ import annotations
-from typing import TYPE_CHECKING
-
-if TYPE_CHECKING:
-    from pathlib import Path
+from pathlib import Path
 import re
+from typing import TYPE_CHECKING
 
 
 DIRECTORY: str = "."
@@ -23,7 +21,6 @@ non_english_pattern = re.compile(r"[^\x00-\x7F]")
 
 
 def translate_if_needed(name: str) -> str:
-    from pathlib import Path
     from deep_translator import GoogleTranslator
 
     base, ext = (str(Path(name).with_suffix("")), Path(name).suffix)
@@ -53,7 +50,6 @@ def get_unique_path(path: Path) -> Path:
 
 def rename_files(directory: str) -> None:
     import os
-    from pathlib import Path
 
     for dirpath, dirnames, filenames in os.walk(directory, topdown=False):
         for name in filenames:

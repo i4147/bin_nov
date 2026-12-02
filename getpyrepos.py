@@ -11,8 +11,8 @@ Examples:
 """
 
 from __future__ import annotations
-
 from typing import TYPE_CHECKING
+
 
 if TYPE_CHECKING:
     from typing import Any
@@ -20,6 +20,7 @@ if TYPE_CHECKING:
 
 def get_user_repos(username: str) -> list[dict]:
     import sys
+
     import requests
 
     repos = []
@@ -57,9 +58,9 @@ def get_user_repos(username: str) -> list[dict]:
 
 
 def get_top_trending_users() -> list[dict]:
-    from datetime import datetime
-    from datetime import timedelta
+    from datetime import datetime, timedelta
     import sys
+
     import requests
 
     week_ago = (datetime.now() - timedelta(days=7)).strftime("%Y-%m-%d")

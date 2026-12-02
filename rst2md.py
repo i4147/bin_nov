@@ -11,10 +11,8 @@ Examples:
 """
 
 from __future__ import annotations
+from pathlib import Path
 from typing import TYPE_CHECKING
-
-if TYPE_CHECKING:
-    from pathlib import Path
 
 
 def rst_to_html(content: str) -> str:
@@ -38,7 +36,6 @@ def rst_to_html(content: str) -> str:
 
 
 def process_file(path: Path) -> None:
-    from pathlib import Path
     from dh import atomic_write
     from html_to_markdown import markdownify
 
@@ -52,10 +49,9 @@ def process_file(path: Path) -> None:
 
 
 def main() -> None:
-    from pathlib import Path
     import sys
-    from dh import get_files
-    from dh import mpf
+
+    from dh import get_files, mpf
 
     cwd = Path.cwd()
     args = sys.argv[1:]

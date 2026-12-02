@@ -5,11 +5,9 @@ Add short end-of-line explanations to zsh scripts for beginners.
 """
 
 from __future__ import annotations
+from pathlib import Path
 import re
 from typing import TYPE_CHECKING
-
-if TYPE_CHECKING:
-    from pathlib import Path
 
 
 if TYPE_CHECKING:
@@ -130,7 +128,6 @@ def annotate_text(text: str) -> tuple[str, int]:
 
 def process(src: str, dst: str) -> tuple[str, int, str | None]:
     """Worker: annotate one file. Errors are returned, not logged, so the main process logs them."""
-    from pathlib import Path
     from dh import atomic_write
 
     try:
@@ -152,8 +149,8 @@ def collect(target: Path) -> Iterator[Path]:
 
 def main() -> int:
     import argparse
-    from pathlib import Path
     import sys
+
     from loguru import logger
 
     parser = argparse.ArgumentParser(description="Annotate zsh scripts with beginner-friendly comments.")

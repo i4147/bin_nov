@@ -21,9 +21,10 @@ REMOVE: bool = "-r" in sys.argv
 
 
 def find_dups_optimized(root: Path):
+    from os import walk as os_walk
+
     from dh import mpf
     from xorhash import get_xorhash
-    from os import walk as os_walk
 
     file_hashes = {}
     paths_to_process = []

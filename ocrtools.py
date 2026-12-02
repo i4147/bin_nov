@@ -63,15 +63,13 @@ Examples:
 """
 
 from __future__ import annotations
+from pathlib import Path
 from typing import TYPE_CHECKING
+
 
 if TYPE_CHECKING:
     import argparse
-    from pathlib import Path
-    from typing import Any
-    from typing import Callable
-    from typing import Iterable
-    from typing import Sequence
+    from typing import Any, Callable, Iterable, Sequence
 
 
 try:
@@ -170,8 +168,7 @@ class AppError(RuntimeError):
 
 
 def _pmap(fn: Callable[[Any], Any], items: Sequence[Any], workers: int | None = None) -> list[Any]:
-    from multiprocessing import Pool
-    from multiprocessing import cpu_count
+    from multiprocessing import Pool, cpu_count
 
     items = list(items)
     if not items:
@@ -190,7 +187,6 @@ def find_images(
     recursive: bool = False,
     extensions: set[str] = IMAGE_EXT,
 ) -> list[Path]:
-    from pathlib import Path
 
     out: list[Path] = []
     seen: set[Path] = set()
@@ -294,10 +290,7 @@ def _enhance_one(path: Path, backend: str, suffix: str) -> bool:
 
 
 def cmd_enhance(args: argparse.Namespace) -> int:
-    from dh import fsz
-    from dh import gsz
-    from pathlib import Path
-    from dh import MAX_WORKERS
+    from dh import MAX_WORKERS, fsz, gsz
 
     backend = _pick_backend(args.backend)
     inputs = args.paths or [Path.cwd()]
@@ -362,8 +355,8 @@ def _prepare_pillow(path: Path) -> bool:
 
 
 def cmd_prepare(args: argparse.Namespace) -> int:
-    from pathlib import Path
     import sys
+
     from dh import MAX_WORKERS
     from loguru import logger
 
@@ -416,7 +409,7 @@ def _deskew_min_area_rect(bgr: "np.ndarray") -> "np.ndarray":
 def cmd_grid_variants(args: argparse.Namespace) -> int:
     from itertools import product
     import json
-    from pathlib import Path
+
     from dh import atomic_write
 
     if not (HAS_CV2 and HAS_NUMPY):
@@ -500,8 +493,8 @@ def _grid_search_preprocess(path: Path) -> "np.ndarray":
 
 def cmd_grid_search(args: argparse.Namespace) -> int:
     from itertools import product
-    from pathlib import Path
     import time
+
     from dh import atomic_write
 
     if not HAS_CV2:
@@ -611,9 +604,8 @@ def cmd_ocr(args: argparse.Namespace) -> int:
     from datetime import datetime
     import json
     from multiprocessing import cpu_count
-    from pathlib import Path
-    from dh import MAX_WORKERS
-    from dh import atomic_write
+
+    from dh import MAX_WORKERS, atomic_write
 
     _require_tesseract()
     if args.verbose if hasattr(args, "verbose") else False:
@@ -686,9 +678,8 @@ def _chunks(text: str, size: int) -> list[str]:
 
 
 def cmd_translate(args: argparse.Namespace) -> int:
-    from pathlib import Path
-    from dh import atomic_write
     from deep_translator import GoogleTranslator
+    from dh import atomic_write
 
     p: Path = args.input_path
     if not p.exists():
@@ -726,7 +717,6 @@ def cmd_translate(args: argparse.Namespace) -> int:
 
 def _build_parser() -> argparse.ArgumentParser:
     import argparse
-    from pathlib import Path
 
     parser = argparse.ArgumentParser(
         prog="ocr_toolkit.py",

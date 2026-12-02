@@ -11,6 +11,7 @@ import ast
 import builtins
 from typing import TYPE_CHECKING
 
+
 if TYPE_CHECKING:
     from typing import Annotated
 import os
@@ -185,6 +186,7 @@ def read_source(path: Path) -> str:
 def write_source(path: Path, text: str) -> None:
     """Write using the file's existing declared encoding."""
     import tokenize
+
     from dh import atomic_write
 
     with tokenize.open(path) as stream:
@@ -783,6 +785,7 @@ def requirements(
 ) -> None:
     """Generate unpinned, heuristic requirements and a missing-dependency script."""
     import shlex
+
     from dh import atomic_write
 
     root = validate_root(root)

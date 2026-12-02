@@ -7,12 +7,12 @@ Translate a word-list file into a JSON mapping on Termux.
 from __future__ import annotations
 from typing import TYPE_CHECKING
 
+
 if TYPE_CHECKING:
     import argparse
     from collections import OrderedDict
-    from pathlib import Path
-    from typing import Any
-    from typing import Optional
+    from typing import Any, Optional
+from pathlib import Path
 import tempfile
 import threading
 from typing import Callable
@@ -92,6 +92,7 @@ _counter_lock = threading.Lock()
 
 def _configure_logging() -> None:
     import sys
+
     from loguru import logger
 
     logger.remove()
@@ -198,7 +199,6 @@ def _make_libretranslate_remote(source: str, target: str, script_path: str) -> T
 
 
 def _make_translate(source: str, target: str, script_path: str) -> TranslationFunction:
-    from pathlib import Path
 
     try:
         module_file = __import__("translate").__file__
@@ -497,6 +497,7 @@ def _backend_chain(preferred: str) -> list[str]:
 
 def _select_backend(preferred: str, source: str, target: str, script_path: str) -> tuple[str, TranslationFunction]:
     import os
+
     from loguru import logger
 
     if preferred in _FORBIDDEN_BACKENDS:
@@ -591,6 +592,7 @@ def _translate_one(
     failed_path: Path,
 ) -> tuple[str, Optional[str]]:
     import time
+
     from loguru import logger
 
     last_error = "empty or identity translation"
@@ -630,6 +632,7 @@ def _print_progress(number: int, total: int, word: str, translation: Optional[st
 
 def _parse_args() -> argparse.Namespace:
     import argparse
+
     from dh import MAX_WORKERS
 
     parser = argparse.ArgumentParser(description="Translate a word-list file into a JSON mapping on Termux.")
@@ -677,12 +680,10 @@ def _parse_args() -> argparse.Namespace:
 
 def main() -> int:
     from collections import OrderedDict
-    from concurrent.futures import ThreadPoolExecutor
-    from concurrent.futures import as_completed
-    from pathlib import Path
+    from concurrent.futures import ThreadPoolExecutor, as_completed
     import sys
-    from dh import MAX_WORKERS
-    from dh import atomic_write
+
+    from dh import MAX_WORKERS, atomic_write
     from loguru import logger
 
     _configure_logging()

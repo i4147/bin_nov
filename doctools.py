@@ -56,12 +56,11 @@ Command-line script:
 from __future__ import annotations
 from typing import TYPE_CHECKING, cast
 
+
 if TYPE_CHECKING:
     import argparse
-    from pathlib import Path
-    from typing import Iterable
-    from typing import Optional
-    from typing import Sequence
+    from typing import Iterable, Optional, Sequence
+from pathlib import Path
 import re
 import sys
 
@@ -98,7 +97,6 @@ def _collect_by_ext(root: Path, exts: Iterable[str], recursive: bool = True) -> 
 
 def cmd_chat_export(args: argparse.Namespace) -> int:
     import json
-    from pathlib import Path
 
     src = Path(args.input)
     if not src.is_file():
@@ -129,6 +127,7 @@ def cmd_chat_export(args: argparse.Namespace) -> int:
 
 def _convert_one_info(src: Path) -> Optional[Path]:
     import subprocess
+
     from dh import atomic_write
 
     stem = re.sub(r"\.info(-\d+)?$", "", src.name)
@@ -154,7 +153,7 @@ def _convert_one_info(src: Path) -> Optional[Path]:
 
 def cmd_info_to_md(args: argparse.Namespace) -> int:
     from concurrent.futures import ProcessPoolExecutor
-    from pathlib import Path
+
     from dh import MAX_WORKERS
 
     root = Path(args.directory).resolve()
@@ -273,7 +272,6 @@ def _render_roff(text: str) -> str:
 
 
 def cmd_man_to_md(args: argparse.Namespace) -> int:
-    from pathlib import Path
     from dh import atomic_write
 
     src = Path(args.input)
@@ -354,8 +352,8 @@ _HTML_TEMPLATE: str = """\
 
 
 def cmd_md_to_html(args: argparse.Namespace) -> int:
-    from pathlib import Path
     import shutil
+
     from dh import atomic_write
 
     try:
@@ -436,7 +434,6 @@ def _md_to_rst(text: str) -> str:
 
 
 def _find_rst2html_helper() -> Optional[Path]:
-    from pathlib import Path
 
     candidates = [
         Path.cwd() / "doc" / "rest2html.py",
@@ -459,8 +456,8 @@ def _style_hash(style_path: Path) -> str:
 def _convert_one_to_html(
     args_tuple: tuple[Path, Optional[str]],
 ) -> tuple[Path, Optional[Path]]:
-    from pathlib import Path
     import subprocess
+
     from dh import atomic_write
 
     src, stylesheet = args_tuple
@@ -506,8 +503,8 @@ def _convert_one_to_html(
 
 def cmd_rst_to_html(args: argparse.Namespace) -> int:
     from concurrent.futures import ProcessPoolExecutor
-    from pathlib import Path
     import shutil
+
     from dh import MAX_WORKERS
 
     root = Path(args.directory).resolve()
@@ -557,8 +554,8 @@ def cmd_rst_to_html(args: argparse.Namespace) -> int:
 
 
 def cmd_mobi_to_html(args: argparse.Namespace) -> int:
-    from pathlib import Path
     import shutil
+
     from dh import atomic_write
 
     try:
@@ -592,7 +589,6 @@ def cmd_mobi_to_html(args: argparse.Namespace) -> int:
 
 
 def cmd_pptx_to_txt(args: argparse.Namespace) -> int:
-    from pathlib import Path
 
     try:
         from pptx import Presentation
@@ -661,7 +657,6 @@ def _rst_to_md_one(src: Path, *, backup: bool, remove_original: bool) -> bool:
 
 
 def cmd_rst_to_md(args: argparse.Namespace) -> int:
-    from pathlib import Path
     import subprocess
 
     try:

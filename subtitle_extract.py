@@ -5,15 +5,13 @@ Parses the EBML structure manually (segment, tracks, clusters), lists subtitle t
 """
 
 from __future__ import annotations
+from pathlib import Path
 from typing import TYPE_CHECKING
 
+
 if TYPE_CHECKING:
-    from pathlib import Path
-    from typing import Any
-    from typing import BinaryIO
-    from typing import Callable
-    from typing import Optional
     import mmap
+    from typing import Any, BinaryIO, Callable, Optional
 
 
 SEGMENT: int = 0x18538067
@@ -303,8 +301,8 @@ def get_output_srt_path(input_path: Path, index: int, total: int, lang: str) -> 
 
 
 def main() -> None:
-    from pathlib import Path
     import sys
+
     from dh import atomic_write
 
     if len(sys.argv) < 2:

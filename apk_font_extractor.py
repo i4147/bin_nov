@@ -22,6 +22,7 @@ Command-line script:
 from __future__ import annotations
 from typing import TYPE_CHECKING
 
+
 if TYPE_CHECKING:
     import argparse
 from dataclasses import dataclass, field
@@ -75,6 +76,7 @@ class APKFontExtractor:
 
     def _extract_fonts_from_apk(self, apk_path: Path) -> list[tuple[Path, bytes, str]]:
         import zipfile
+
         from loguru import logger
 
         fonts: list[tuple[Path, bytes, str]] = []
@@ -112,6 +114,7 @@ class APKFontExtractor:
 
     def _get_font_metadata(self, font_data: bytes) -> FontInfo | None:
         import contextlib
+
         from fontTools.ttLib import TTFont
         from loguru import logger
 
@@ -252,6 +255,7 @@ class APKFontExtractor:
 
     def process(self, input_paths: list[Path] | None = None) -> int:
         import multiprocessing
+
         from dh import MAX_WORKERS
         from loguru import logger
 
@@ -325,6 +329,7 @@ Examples:
 
 def main() -> int:
     import sys
+
     from loguru import logger
 
     args = parse_arguments()

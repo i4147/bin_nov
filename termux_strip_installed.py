@@ -8,6 +8,7 @@ Usage:
 """
 
 from __future__ import annotations
+from pathlib import Path
 import sys
 
 
@@ -44,7 +45,6 @@ def get_installed_packages() -> set[str]:
 
 
 def main(argv: list[str]) -> int:
-    from pathlib import Path
     from dh import atomic_write
 
     if len(argv) != 2:

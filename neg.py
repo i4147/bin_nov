@@ -13,9 +13,10 @@ Examples:
 from __future__ import annotations
 from typing import TYPE_CHECKING
 
+
 if TYPE_CHECKING:
-    from pathlib import Path
     from PIL import Image
+from pathlib import Path
 import sys
 
 
@@ -25,8 +26,7 @@ META_KEYS: tuple[str, str, str] = ("exif", "icc_profile", "dpi")
 
 
 def negate(img: Image.Image) -> Image.Image:
-    from PIL import Image
-    from PIL import ImageOps
+    from PIL import Image, ImageOps
 
     if img.mode in DIRECT_MODES:
         return ImageOps.invert(img)
@@ -43,6 +43,7 @@ def negate(img: Image.Image) -> Image.Image:
 
 def negate_inplace(path: Path) -> None:
     import io
+
     from dh import atomic_write
     from PIL import Image
 
@@ -69,7 +70,6 @@ def negate_inplace(path: Path) -> None:
 
 
 def main(argv: list[str]) -> int:
-    from pathlib import Path
     from PIL import UnidentifiedImageError
 
     if len(argv) < 2:

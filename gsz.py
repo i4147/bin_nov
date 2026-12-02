@@ -7,10 +7,11 @@ Resolves the size via the GitHub API (git trees or the zipball Content-Length) a
 from __future__ import annotations
 from typing import TYPE_CHECKING
 
+
 if TYPE_CHECKING:
-    from typing import Any
-    from typing import Optional
+    from typing import Any, Optional
 import os
+from pathlib import Path
 
 from dotenv import load_dotenv
 import typer
@@ -121,8 +122,8 @@ def get_remote_file_size(
     timeout: float,
     stream_size: bool = False,
 ) -> dict[str, Any]:
-    from pathlib import Path
     from urllib.parse import urlparse
+
     import requests
 
     headers = {"User-Agent": DEFAULT_USER_AGENT}
@@ -221,7 +222,6 @@ def main(
     ),
     verbose: bool = typer.Option(False, "--verbose", "-v", help="Re-raise unexpected exceptions"),
 ) -> None:
-    from pathlib import Path
     from dh import gsz
     import requests
 

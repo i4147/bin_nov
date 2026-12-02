@@ -5,12 +5,13 @@ File/text ciphers: AES files, Morse code, and a ZIP password tester. Analysis / 
 """
 
 from __future__ import annotations
+from pathlib import Path
 import string
 from typing import TYPE_CHECKING
 
+
 if TYPE_CHECKING:
     import argparse
-    from pathlib import Path
     from typing import Any
 
 
@@ -117,8 +118,8 @@ def aes_decrypt_blob(blob: bytes, key: str) -> bytes:
 
 def cmd_aes(args: argparse.Namespace) -> int:
     """Encrypt or decrypt each named file (never the whole directory)."""
-    from pathlib import Path
     import sys
+
     from dh import atomic_write
 
     key: str = args.key or (random_key() if args.command == "aes-encrypt" else "")
@@ -207,9 +208,7 @@ def wordlist_batches(path: Path, batch_size: int) -> Iterator[list[str]]:
 
 def cmd_zip_crack(args: argparse.Namespace) -> int:
     """Dictionary-attack a password-protected zip file."""
-    from concurrent.futures import ProcessPoolExecutor
-    from concurrent.futures import as_completed
-    from pathlib import Path
+    from concurrent.futures import ProcessPoolExecutor, as_completed
     import sys
     import time
     import zipfile
@@ -247,7 +246,6 @@ def build_parser() -> argparse.ArgumentParser:
     """Create the command-line parser."""
     import argparse
     import os
-    from pathlib import Path
 
     parser = argparse.ArgumentParser(description="AES files, Morse code, ZIP password tester.")
     sub = parser.add_subparsers(dest="command", required=True)

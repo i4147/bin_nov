@@ -17,11 +17,9 @@ Command-line script:
 """
 
 from __future__ import annotations
-from typing import TYPE_CHECKING
-
-if TYPE_CHECKING:
-    from pathlib import Path
 import ast
+from pathlib import Path
+from typing import TYPE_CHECKING
 
 
 class ImportVisitor(ast.NodeVisitor):
@@ -85,9 +83,8 @@ def find_imports_for_directory(
     dir_path: Path, start_path: Path, std_libs: set[str], all_local_packages: set[str]
 ) -> list[str]:
     from multiprocessing import Pool
-    from pathlib import Path
-    from dh import MAX_WORKERS
-    from dh import SKIP_DIRS
+
+    from dh import MAX_WORKERS, SKIP_DIRS
 
     files: list[Path] = []
     for py_file in dir_path.rglob("*.py"):
@@ -180,7 +177,6 @@ def get_version(module_name: str) -> str:
 
 
 def get_valid_subdirs(start_path: Path) -> list[Path]:
-    from pathlib import Path
     from dh import SKIP_DIRS
 
     subdirs: list[Path] = []
@@ -202,12 +198,9 @@ def main() -> None:
     import argparse
     from collections import defaultdict
     from multiprocessing import Pool
-    from pathlib import Path
     import time
-    from dh import MAX_WORKERS
-    from dh import SKIP_DIRS
-    from dh import STDLIB
-    from dh import get_installed_pkgs
+
+    from dh import MAX_WORKERS, SKIP_DIRS, STDLIB, get_installed_pkgs
 
     parser = argparse.ArgumentParser(description="Generate requirements.txt by inspecting Python files")
     parser.add_argument(

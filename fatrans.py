@@ -42,13 +42,11 @@ Command-line script:
 from __future__ import annotations
 from typing import TYPE_CHECKING
 
+
 if TYPE_CHECKING:
     import argparse
-    from pathlib import Path
-    from typing import Callable
-    from typing import Iterable
-    from typing import Optional
-    from typing import Sequence
+    from typing import Callable, Iterable, Optional, Sequence
+from pathlib import Path
 import re
 
 
@@ -68,7 +66,6 @@ DEFAULT_SUFFIXES: tuple[str, ...] = (".txt", ".md", ".py", ".json", ".csv")
 
 
 def read_text_any_encoding(path: Path) -> str:
-    from pathlib import Path
 
     for enc in ("utf-8", "latin-1", "cp1252", "iso-8859-1"):
         try:
@@ -96,6 +93,7 @@ def translate_with_retry(
 ) -> str:
     import sys
     import time
+
     from deep_translator import GoogleTranslator
 
     last_error: Optional[Exception] = None
@@ -175,7 +173,6 @@ def collect_files(
     suffixes: Iterable[str],
     exclude: Iterable[str],
 ) -> list[Path]:
-    from pathlib import Path
 
     suffix_set = {s.lower() for s in suffixes}
     exclude_set = set(exclude)
@@ -205,6 +202,7 @@ def _worker_line_to_en(line: str) -> Optional[tuple[str, str]]:
 
 def _worker_chunk_to_en(payload: tuple[str, float]) -> str:
     import time
+
     from deep_translator import GoogleTranslator
     from loguru import logger
 
@@ -258,7 +256,6 @@ def _worker_file_to_dict(path: Path) -> tuple[Path, dict[str, str]]:
 
 
 def cmd_to_fa(args: argparse.Namespace) -> int:
-    from pathlib import Path
     from dh import atomic_write
     from loguru import logger
 
@@ -335,9 +332,8 @@ def _translate_file_to_target(
 
 
 def cmd_lines_to_en(args: argparse.Namespace) -> int:
-    from concurrent.futures import ProcessPoolExecutor
-    from concurrent.futures import as_completed
-    from pathlib import Path
+    from concurrent.futures import ProcessPoolExecutor, as_completed
+
     from dh import MAX_WORKERS
     from loguru import logger
 
@@ -373,7 +369,6 @@ def cmd_lines_to_en(args: argparse.Namespace) -> int:
 
 
 def cmd_inplace_to_en(args: argparse.Namespace) -> int:
-    from pathlib import Path
     from dh import MAX_WORKERS
     from loguru import logger
 
@@ -406,6 +401,7 @@ def _inplace_translate_one(
 ) -> None:
     from multiprocessing import Pool
     import time
+
     from dh import atomic_write
     from loguru import logger
 
@@ -434,8 +430,8 @@ def _inplace_translate_one(
 
 def cmd_batch_json(args: argparse.Namespace) -> int:
     from multiprocessing import Pool
-    from pathlib import Path
     import time
+
     from dh import MAX_WORKERS
     from loguru import logger
 
@@ -480,7 +476,7 @@ def _save_translations(
     out_dir: str,
 ) -> Path:
     import json
-    from pathlib import Path
+
     from dh import atomic_write
 
     out = Path(out_dir)
@@ -497,6 +493,7 @@ def _save_translations(
 
 def build_parser() -> argparse.ArgumentParser:
     import argparse
+
     from dh import SKIP_DIRS
 
     parser = argparse.ArgumentParser(

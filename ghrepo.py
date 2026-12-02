@@ -7,14 +7,12 @@ Typer CLI with create/push/status/config commands. Uses the gh CLI when availabl
 from __future__ import annotations
 from typing import TYPE_CHECKING
 
+
 if TYPE_CHECKING:
     import subprocess
-    from typing import Any
-    from typing import Literal
-    from typing import NoReturn
+    from typing import Any, Literal, NoReturn
 from pathlib import Path
-from typing import Annotated
-from typing import Optional
+from typing import Annotated, Optional
 
 from loguru import logger
 from rich.console import Console
@@ -138,6 +136,7 @@ def _copy_gitignore(cwd: Path, source: Path) -> bool:
 
 def _ensure_readme(cwd: Path, name: str) -> bool:
     from datetime import datetime
+
     from dh import atomic_write
 
     if any(p.name not in {".git", ".gitignore"} for p in cwd.iterdir()):
@@ -362,6 +361,7 @@ def push(
     from datetime import datetime
     import shutil
     import sys
+
     from rich.panel import Panel
 
     if not shutil.which("git"):
@@ -496,6 +496,7 @@ def status() -> None:
 def config_cmd(env_file: EnvFileOpt = DEFAULT_ENV_FILE) -> None:
     import os
     import shutil
+
     from rich.table import Table
 
     git_bin = shutil.which("git")

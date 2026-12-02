@@ -5,13 +5,13 @@ Extract burned-in subtitles from a video using OCR.
 """
 
 from __future__ import annotations
+from pathlib import Path
 from typing import TYPE_CHECKING
+
 
 if TYPE_CHECKING:
     import argparse
-    from pathlib import Path
-    from typing import Optional
-    from typing import Sequence
+    from typing import Optional, Sequence
 
 
 if TYPE_CHECKING:
@@ -187,7 +187,6 @@ def run(
 ) -> None:
     from functools import partial
     import multiprocessing as mp
-    from pathlib import Path
 
     if workers is None or workers < 1:
         workers = max(1, mp.cpu_count() - 1)
@@ -289,6 +288,7 @@ def build_parser() -> argparse.ArgumentParser:
 
 def main(argv: Optional[Sequence[str]] = None) -> int:
     import re
+
     from dh import MAX_WORKERS
 
     parser = build_parser()

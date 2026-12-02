@@ -13,9 +13,11 @@ Examples:
 from __future__ import annotations
 from typing import TYPE_CHECKING
 
+
 if TYPE_CHECKING:
     from textual.app import ComposeResult
     from textual.widgets import TextEditor
+from pathlib import Path
 import sys
 
 from textual.app import App
@@ -43,9 +45,7 @@ class BasicEditor(App):
     def compose(self) -> ComposeResult:
         from textual.containers import Container
         from textual.log import TextLog
-        from textual.widgets import Footer
-        from textual.widgets import Header
-        from textual.widgets import TextEditor
+        from textual.widgets import Footer, Header, TextEditor
 
         self.setup_readline()
         yield Header()
@@ -55,7 +55,6 @@ class BasicEditor(App):
         yield Footer()
 
     def on_mount(self) -> None:
-        from pathlib import Path
         from textual.log import TextLog
         from textual.widgets import TextEditor
 
@@ -77,7 +76,6 @@ class BasicEditor(App):
             log.write("New file. Use Ctrl+O to open or Ctrl+S to save.")
 
     def action_open_file(self) -> None:
-        from pathlib import Path
         from textual.log import TextLog
         from textual.widgets import TextEditor
 
@@ -100,7 +98,6 @@ class BasicEditor(App):
             log.write(f"Error opening file: {e}")
 
     def action_save_file(self) -> None:
-        from pathlib import Path
         from dh import atomic_write
         from textual.log import TextLog
         from textual.widgets import TextEditor

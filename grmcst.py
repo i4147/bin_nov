@@ -17,12 +17,13 @@ Command-line script:
 """
 
 from __future__ import annotations
-from typing import TYPE_CHECKING
-from typing import cast
+from typing import TYPE_CHECKING, cast
+
 
 if TYPE_CHECKING:
-    from pathlib import Path
     from typing import Final
+
+from pathlib import Path
 
 import libcst as cst
 
@@ -92,6 +93,7 @@ class StripTransformer(cst.CSTTransformer):
 
 def process_file(file_path: Path) -> str:
     import ast
+
     from dh import atomic_write
 
     try:
@@ -122,7 +124,6 @@ def process_file(file_path: Path) -> str:
 
 
 def gather_files(inputs: list[str]) -> list[Path]:
-    from pathlib import Path
 
     files: set[Path] = set()
     if not inputs:
@@ -140,8 +141,8 @@ def gather_files(inputs: list[str]) -> list[Path]:
 def main() -> None:
     import argparse
     from multiprocessing import Pool
-    from pathlib import Path
     import sys
+
     from dh import MAX_WORKERS
 
     parser = argparse.ArgumentParser(description="Strip comments and docstrings using libcst safely.")

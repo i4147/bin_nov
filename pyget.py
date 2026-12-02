@@ -23,15 +23,14 @@ from __future__ import annotations
 from abc import ABC, abstractmethod
 from typing import TYPE_CHECKING
 
+
 if TYPE_CHECKING:
     import argparse
     from contextlib import AbstractContextManager
-    from pathlib import Path
-    from typing import Any
-    from typing import Iterator
-    from typing import Self
+    from typing import Any, Iterator, Self
 from contextlib import contextmanager
 from dataclasses import dataclass
+from pathlib import Path
 import re
 import sys
 import threading
@@ -92,7 +91,6 @@ def fmt_bar(fraction: float | None, width: int, spin: int = 0) -> str:
 
 
 def shorten(url: str, n: int = 42) -> str:
-    from pathlib import Path
     import urllib.error
     import urllib.parse
     import urllib.request
@@ -516,7 +514,6 @@ def parse_content_disposition(cd: str | None) -> str | None:
 
 
 def guess_from_url(url: str) -> str:
-    from pathlib import Path
     import urllib.error
     import urllib.parse
     import urllib.request
@@ -683,7 +680,6 @@ def build_parser() -> argparse.ArgumentParser:
 
 
 def collect_urls(args: argparse.Namespace, parser: argparse.ArgumentParser) -> list[str]:
-    from pathlib import Path
 
     urls: list[str] = list(args.urls)
     for path_str in args.file:
@@ -699,11 +695,10 @@ def collect_urls(args: argparse.Namespace, parser: argparse.ArgumentParser) -> l
 
 
 def main(argv: list[str] | None = None) -> int:
-    from concurrent.futures import ThreadPoolExecutor
-    from concurrent.futures import as_completed
+    from concurrent.futures import ThreadPoolExecutor, as_completed
     from contextlib import suppress
-    from pathlib import Path
     import time
+
     from dh import MAX_WORKERS
 
     parser = build_parser()

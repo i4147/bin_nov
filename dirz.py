@@ -17,14 +17,14 @@ Command-line script:
 """
 
 from __future__ import annotations
+from pathlib import Path
 from typing import TYPE_CHECKING
+
 
 if TYPE_CHECKING:
     import argparse
     import os
-    from pathlib import Path
-    from typing import Iterator
-    from typing import Optional
+    from typing import Iterator, Optional
 
 
 def walk_files(root: Path) -> Iterator[tuple[os.DirEntry, Optional[str]]]:
@@ -88,7 +88,6 @@ def print_directory_listing(
 
 def main(argv: Optional[list[str]] = None) -> None:
     import os
-    from pathlib import Path
 
     args = parse_args(argv)
     root = Path.cwd()

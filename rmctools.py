@@ -5,17 +5,15 @@ Unified cleaner for Python comments, docstrings and unused code (AST, regex, jus
 """
 
 from __future__ import annotations
-from typing import Any
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
+
 
 if TYPE_CHECKING:
     import argparse
-    from pathlib import Path
-    from typing import Callable
-    from typing import Iterable
-    from typing import Sequence
+    from typing import Callable, Iterable, Sequence
 import ast
 import multiprocessing as mp
+from pathlib import Path
 from typing import NamedTuple
 
 from dh import SKIP_DIRS
@@ -76,7 +74,6 @@ def gather_python_files(
     excludes: Iterable[str] = SKIP_DIRS,
     include_shebang_scripts: bool = False,
 ) -> list[Path]:
-    from pathlib import Path
 
     excl = {e.lower() for e in excludes}
     seen: set[Path] = set()
@@ -121,7 +118,6 @@ def run_parallel(
     files: Sequence[Path],
     workers: int,
 ) -> list[tuple[Path, object]]:
-    from pathlib import Path
 
     if not files:
         return []
@@ -330,6 +326,7 @@ if _HAS_LIBCST:
 
     def cmd_libcst(args: argparse.Namespace) -> int:
         import sys
+
         from dh import MAX_WORKERS
 
         if not _HAS_LIBCST:
@@ -537,6 +534,7 @@ def _ast_process_file(args: tuple[Path, str, bool, bool, bool, bool]) -> _ASTRes
 
 def cmd_ast(args: argparse.Namespace) -> int:
     import sys
+
     from dh import MAX_WORKERS
 
     if args.unparser == "astor" and not _HAS_ASTOR:
@@ -650,7 +648,6 @@ def _regex_process_file(args: tuple[Path, str, bool, bool, bool, bool]) -> _Rege
 
 
 def cmd_regex(args: argparse.Namespace) -> int:
-    from pathlib import Path
     from dh import MAX_WORKERS
 
     if args.lang == "all":
@@ -905,7 +902,6 @@ def _jtc_process_file(args: tuple[Path, str, bool]) -> _JTCResult:
 
 
 def cmd_jtc(args: argparse.Namespace) -> int:
-    from pathlib import Path
     from dh import MAX_WORKERS
 
     if args.language == "python":

@@ -5,15 +5,15 @@ Build every Python project under the current directory.
 """
 
 from __future__ import annotations
-from typing import Any
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
+
 
 if TYPE_CHECKING:
     import argparse
-    from pathlib import Path
     import subprocess
 from dataclasses import dataclass
 import multiprocessing as mp
+from pathlib import Path
 
 
 try:
@@ -34,13 +34,11 @@ class Result:
 
 
 def relpath(path: Path, base: Path) -> str:
-    from pathlib import Path
 
     return str(Path(path).relative_to(base))
 
 
 def find_projects(root: Path) -> list[Path]:
-    from pathlib import Path
     from dh import SKIP_DIRS
     from loguru import logger
 
@@ -104,7 +102,6 @@ def kill_tree(process: subprocess.Popen) -> None:
 
 def build_one(task: tuple[str, str], *, out_root: str | None, no_isolation: bool, timeout: int) -> Result:
     import os
-    from pathlib import Path
     import subprocess
     import sys
     import tempfile
@@ -205,8 +202,8 @@ def parse_args() -> argparse.Namespace:
 def main() -> int:
     import functools
     import importlib.util
-    from pathlib import Path
     import sys
+
     from dh import MAX_WORKERS
     from loguru import logger
 

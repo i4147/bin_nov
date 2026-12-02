@@ -11,11 +11,9 @@ Examples:
 """
 
 from __future__ import annotations
-from typing import TYPE_CHECKING
-
-if TYPE_CHECKING:
-    from pathlib import Path
+from pathlib import Path
 import re
+from typing import TYPE_CHECKING
 
 
 HEREDOC_START_RE = re.compile(
@@ -208,7 +206,6 @@ def format_python_code(code: str) -> str:
 
 
 def get_output_path(input_path: Path, idx: int, total: int) -> Path:
-    from pathlib import Path
 
     stem = input_path.stem or "extracted"
     if total == 1:
@@ -228,8 +225,8 @@ def get_output_path(input_path: Path, idx: int, total: int) -> Path:
 
 
 def main() -> None:
-    from pathlib import Path
     import sys
+
     from dh import atomic_write
 
     if len(sys.argv) < 2:

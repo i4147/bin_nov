@@ -5,10 +5,8 @@ With -s, strips leading/trailing whitespace (and comments and docstrings from .p
 """
 
 from __future__ import annotations
+from pathlib import Path
 from typing import TYPE_CHECKING
-
-if TYPE_CHECKING:
-    from pathlib import Path
 
 import libcst as cst
 
@@ -105,8 +103,8 @@ def next_group_dir(base: Path) -> Path:
 
 
 def move_files_to_group(path1: Path, path2: Path) -> None:
-    from pathlib import Path
     import shutil
+
     from dh import cprint
 
     base = Path.cwd()
@@ -124,8 +122,8 @@ def report_diff_lines(
     move: bool = False,
     num_workers: int = 2,
 ) -> None:
-    from concurrent.futures import ProcessPoolExecutor
-    from concurrent.futures import as_completed
+    from concurrent.futures import ProcessPoolExecutor, as_completed
+
     from dh import cprint
 
     if file_hash(path1) == file_hash(path2) and not strip:
@@ -180,7 +178,7 @@ def report_diff_lines(
 
 def main() -> None:
     import argparse
-    from pathlib import Path
+
     from dh import MAX_WORKERS
 
     parser = argparse.ArgumentParser(prog="pydiff", description="Diff two files line by line")

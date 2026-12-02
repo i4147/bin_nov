@@ -7,6 +7,7 @@ Scans for .ttf/.otf/.woff/.woff2 files, writes a self-contained HTML page with o
 from __future__ import annotations
 from typing import TYPE_CHECKING
 
+
 if TYPE_CHECKING:
     from typing import Any
 from pathlib import Path

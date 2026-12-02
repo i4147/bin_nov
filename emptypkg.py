@@ -11,15 +11,12 @@ Examples:
 """
 
 from __future__ import annotations
+from pathlib import Path
 from typing import TYPE_CHECKING
-
-if TYPE_CHECKING:
-    from pathlib import Path
 
 
 def is_empty_package(dist_info_path: Path) -> bool:
     import csv
-    from pathlib import Path
 
     dist_info_path = Path(dist_info_path)
     record_file = dist_info_path / "RECORD"
@@ -58,7 +55,6 @@ def is_empty_whl(whl_path: Path) -> bool:
 
 
 def find_empty_packages(site_packages: str):
-    from pathlib import Path
 
     site_packages_path = Path(site_packages)
     empty = []
@@ -79,7 +75,6 @@ def find_empty_wheels(cwd: Path) -> list:
 
 
 def main() -> None:
-    from pathlib import Path
     import sysconfig
 
     site_packages = sysconfig.get_paths()["purelib"]

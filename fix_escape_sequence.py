@@ -184,6 +184,7 @@ def main(argv: list[str] | None = None) -> int:
     import argparse
     import multiprocessing as mp
     import sys
+
     from dh import MAX_WORKERS
 
     ap = argparse.ArgumentParser()

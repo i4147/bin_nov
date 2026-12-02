@@ -22,6 +22,7 @@ Command-line script:
 from __future__ import annotations
 from dataclasses import dataclass, field
 import keyword
+from pathlib import Path
 import re
 
 
@@ -444,8 +445,8 @@ def convert(text: str, use_black: bool = True) -> tuple[str, list[tuple[str, str
 
 def main() -> None:
     import argparse
-    from pathlib import Path
     import sys
+
     from dh import atomic_write
 
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)

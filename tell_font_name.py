@@ -11,10 +11,11 @@ Examples:
 """
 
 from __future__ import annotations
+from pathlib import Path
 from typing import TYPE_CHECKING
 
+
 if TYPE_CHECKING:
-    from pathlib import Path
     from fontTools.ttLib import TTFont
 
 
@@ -62,9 +63,7 @@ def get_font_names(path: Path) -> tuple[str, str] | tuple[None, None]:
 
 
 def process_file(fn: Path) -> int:
-    from pathlib import Path
-    from dh import cprint
-    from dh import unique_path
+    from dh import cprint, unique_path
 
     fn = Path(fn)
     try:
@@ -100,10 +99,9 @@ def process_file(fn: Path) -> int:
 
 
 def main() -> None:
-    from pathlib import Path
     import sys
-    from dh import get_files
-    from dh import mpf
+
+    from dh import get_files, mpf
 
     cwd = Path.cwd()
     args = sys.argv[1:]

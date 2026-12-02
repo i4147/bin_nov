@@ -13,6 +13,7 @@ Examples:
 from __future__ import annotations
 from typing import TYPE_CHECKING
 
+
 if TYPE_CHECKING:
     from collections import Counter
     from typing import Any
@@ -26,6 +27,7 @@ OUTPUT_FILE: Path = Path("counter.json")
 
 def process_file(path: Path) -> Counter[str]:
     from collections import Counter
+
     from loguru import logger
 
     word_counter: Counter[str] = Counter()
@@ -53,6 +55,7 @@ def collect_text_files(directory: Path | None = None) -> list[Path]:
 def process_files_parallel(paths: list[Path]) -> Counter[str]:
     from collections import Counter
     from multiprocessing import Pool
+
     from dh import MAX_WORKERS
     from loguru import logger
 
@@ -94,6 +97,7 @@ def save_results_json(counter: Counter[str], output_file: Path) -> None:
 
 def main() -> int:
     from collections import Counter
+
     from loguru import logger
 
     directory: Path = Path.cwd()

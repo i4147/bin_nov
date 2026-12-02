@@ -58,15 +58,14 @@ from __future__ import annotations
 import contextlib
 from typing import TYPE_CHECKING
 
+
 if TYPE_CHECKING:
     import argparse
-    from pathlib import Path
     import tarfile
-    from typing import Any
-    from typing import BinaryIO
-    from typing import Callable
-    from typing import Optional
+    from typing import Any, BinaryIO, Callable, Optional
     import zipfile
+
+from pathlib import Path
 
 from dh import MAX_WORKERS
 
@@ -160,6 +159,7 @@ def open_decompressed(src: Path, codec: str) -> Iterator[Any]:
     import gzip
     import io
     import lzma
+
     import brotli
     import cramjam
     import lz4.frame
@@ -196,6 +196,7 @@ def open_compressor(dst: Path, codec: str, level: int = DEFAULT_LEVEL) -> Iterat
     import gzip
     import io
     import lzma
+
     import brotli
     import cramjam
     from dh import atomic_write
@@ -241,8 +242,8 @@ def _parse_tar_codec_name(p: Path) -> Optional[tuple[str, str]]:
 
 
 def _extract_7z_to_tar(src: Path, dst: Path) -> None:
-    from pathlib import Path
     import tempfile
+
     import py7zr
 
     tmp = Path(tempfile.mkdtemp(prefix="tar7z_dec_"))
@@ -268,7 +269,7 @@ def _extract_7z_to_tar(src: Path, dst: Path) -> None:
 
 def _tar_codec_job(job: tuple[str, str, int]) -> tuple[str, bool, str]:
     import os
-    from pathlib import Path
+
     import py7zr
 
     src_str, target, level = job
@@ -309,9 +310,7 @@ def _tar_codec_job(job: tuple[str, str, int]) -> tuple[str, bool, str]:
 
 
 def run_tar_codec(args: argparse.Namespace) -> int:
-    from dh import fsz
-    from dh import gsz
-    from pathlib import Path
+    from dh import fsz, gsz
 
     root: Path = args.root
     target: str = args.target
@@ -357,6 +356,7 @@ def _iter_archive_members(src: Path, ext: str) -> Iterator[tuple[str, bytes]]:
     import io
     import tarfile
     import zipfile
+
     import py7zr
 
     if ext in ZIP_FORMATS:
@@ -417,10 +417,10 @@ def _write_archive(
     ext: str,
     level: int = DEFAULT_LEVEL,
 ) -> int:
-    from pathlib import Path
     import tarfile
     import tempfile
     import zipfile
+
     import py7zr
 
     if ext in ZIP_FORMATS:
@@ -471,7 +471,6 @@ def _tar_add_members(tf: tarfile.TarFile, members: Iterable[tuple[str, bytes]]) 
 
 
 def _archive_convert_job(job: tuple[str, str, int]) -> tuple[str, int, bool, str]:
-    from pathlib import Path
 
     src_str, target_ext, level = job
     src = Path(src_str)
@@ -508,7 +507,6 @@ def _archive_convert_job(job: tuple[str, str, int]) -> tuple[str, int, bool, str
 
 def run_archive_convert(args: argparse.Namespace) -> int:
     from dh import fsz
-    from pathlib import Path
     from loguru import logger
 
     inputs: list[Path] = []
@@ -550,10 +548,8 @@ def run_archive_convert(args: argparse.Namespace) -> int:
 
 
 def run_br2zst(args: argparse.Namespace) -> int:
-    from dh import fsz
-    from pathlib import Path
     import brotli
-    from dh import atomic_write
+    from dh import atomic_write, fsz
     import zstandard as zstd
 
     root: Path = args.root
@@ -611,6 +607,7 @@ def _single_transcode(
 ) -> tuple[str, bool, str]:
     import gzip
     import lzma
+
     from dh import atomic_write
 
     dst = src.with_suffix(dst_suffix)
@@ -677,7 +674,6 @@ def _report_single_transcode(results: list[tuple[str, bool, str]]) -> int:
 
 
 def run_gz2xz(args: argparse.Namespace) -> int:
-    from pathlib import Path
 
     files = get_files(args.root, [".gz"])
     if not files:
@@ -697,7 +693,6 @@ def run_gz2xz(args: argparse.Namespace) -> int:
 
 
 def run_xz2gz(args: argparse.Namespace) -> int:
-    from pathlib import Path
 
     files = get_files(args.root, [".xz"])
     if not files:
@@ -876,7 +871,6 @@ def _tar_xz_to_whl(src: Path, remove_original: bool) -> tuple[bool, str, Optiona
 
 
 def _whl_txz_job(job: tuple[str, bool]) -> tuple[Path, bool, str, Optional[Path]]:
-    from pathlib import Path
 
     p = Path(job[0])
     remove_original = job[1]
@@ -894,6 +888,7 @@ def _whl_txz_job(job: tuple[str, bool]) -> tuple[Path, bool, str, Optional[Path]
 
 def _setup_logger(verbose: bool, quiet: bool) -> None:
     import sys
+
     from loguru import logger
 
     logger.remove()
@@ -911,7 +906,6 @@ def _setup_logger(verbose: bool, quiet: bool) -> None:
 
 
 def _collect_whl_txz_paths(paths: list[str], recursive: bool, to: str) -> list[Path]:
-    from pathlib import Path
     from loguru import logger
 
     out: list[Path] = []
@@ -983,7 +977,6 @@ def run_whl_txz(args: argparse.Namespace) -> int:
 
 def build_parser() -> argparse.ArgumentParser:
     import argparse
-    from pathlib import Path
 
     parser = argparse.ArgumentParser(
         prog="merged_archive_tools",

@@ -22,12 +22,13 @@ Command-line script:
 from __future__ import annotations
 from typing import TYPE_CHECKING
 
+
 if TYPE_CHECKING:
     import argparse
-    from pathlib import Path
     from typing import Iterator
 import ast
 from dataclasses import dataclass, field
+from pathlib import Path
 
 
 BOLD_BLUE: str = "\033[1;34m"
@@ -153,6 +154,7 @@ def analyze_similarity(
     verbose: bool = False,
 ) -> AnalysisResult:
     import sys
+
     import ssdeep
 
     target_src: str = target.read_text(encoding="utf-8", errors="replace")
@@ -248,7 +250,6 @@ def print_results(result: AnalysisResult) -> None:
 
 def parse_args(argv: list[str]) -> argparse.Namespace:
     import argparse
-    from pathlib import Path
 
     ap = argparse.ArgumentParser(
         prog=Path(argv[0]).name,
@@ -277,7 +278,6 @@ def parse_args(argv: list[str]) -> argparse.Namespace:
 
 
 def main(argv: list[str] | None = None) -> int:
-    from pathlib import Path
     import sys
 
     if argv is None:

@@ -11,12 +11,13 @@ Examples:
 """
 
 from __future__ import annotations
+from pathlib import Path
 
 
 def update_setup_files() -> None:
-    from pathlib import Path
     import re
     import sys
+
     from dh import atomic_write
 
     target_cp = f"cp3{sys.version_info.minor}"

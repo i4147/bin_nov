@@ -47,15 +47,14 @@ Command-line script:
 """
 
 from __future__ import annotations
-from typing import cast, TYPE_CHECKING
+from typing import TYPE_CHECKING, cast
+
 
 if TYPE_CHECKING:
     import argparse
-    from pathlib import Path
-    from typing import Any
-    from typing import Iterable
-    from typing import Optional
-    from typing import Sequence
+    from typing import Any, Iterable, Optional, Sequence
+
+from pathlib import Path
 
 from dh import SKIP_DIRS
 from loguru import logger
@@ -165,7 +164,6 @@ def find_files(
     recursive: bool = True,
     exclude_dirs: frozenset[str] = SKIP_DIRS,
 ) -> list[Path]:
-    from pathlib import Path
 
     exts = {e.lower() for e in extensions} if extensions else None
     results: list[Path] = []
@@ -210,8 +208,7 @@ def _run_parallel(
     tasks: list,
     workers: int,
 ) -> list:
-    from concurrent.futures import ProcessPoolExecutor
-    from concurrent.futures import as_completed
+    from concurrent.futures import ProcessPoolExecutor, as_completed
 
     if not tasks:
         return []
@@ -377,7 +374,7 @@ def _extract_gif_frames(path: Path, dup_mean: float, dup_frac: float) -> list["n
                 return frames
             canvas = Image.new("RGB", img.size, (255, 255, 255))
             prev = None
-            for idx in range(cast(int, img.n_frames)):
+            for idx in range(cast("int", img.n_frames)):
                 img.seek(idx)
                 disposal = img.info.get("disposal", 0)
                 if disposal == 3 and prev is not None:
@@ -426,7 +423,6 @@ def _worker_gif(task: Any) -> tuple[str, bool, str]:
 
 
 def cmd_to_jpg(args: argparse.Namespace) -> int:
-    from pathlib import Path
     from dh import MAX_WORKERS
 
     paths = [Path(p) for p in args.paths] if args.paths else [Path.cwd()]
@@ -459,7 +455,6 @@ def cmd_to_jpg(args: argparse.Namespace) -> int:
 
 
 def cmd_to_png(args: argparse.Namespace) -> int:
-    from pathlib import Path
     from dh import MAX_WORKERS
 
     paths = [Path(p) for p in args.paths] if args.paths else [Path.cwd()]
@@ -492,7 +487,6 @@ def cmd_to_png(args: argparse.Namespace) -> int:
 
 
 def cmd_gif_to_jpg(args: argparse.Namespace) -> int:
-    from pathlib import Path
     from dh import MAX_WORKERS
 
     paths = [Path(p) for p in args.paths] if args.paths else [Path.cwd()]
@@ -510,7 +504,6 @@ def cmd_gif_to_jpg(args: argparse.Namespace) -> int:
 
 
 def cmd_invert(args: argparse.Namespace) -> int:
-    from pathlib import Path
     from dh import MAX_WORKERS
 
     paths = [Path(p) for p in args.paths] if args.paths else [Path.cwd()]
@@ -569,7 +562,6 @@ def _html_to_png(src: str, dst: Path, method: str, width: Optional[int], dpi: in
 
 
 def cmd_html_to_png(args: argparse.Namespace) -> int:
-    from pathlib import Path
 
     if not _HAS_WEASYPRINT:
         LOG.error("weasyprint is required for html-to-png (pip install weasyprint)")

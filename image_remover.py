@@ -45,11 +45,11 @@ Command-line script:
 from __future__ import annotations
 from typing import TYPE_CHECKING
 
+
 if TYPE_CHECKING:
-    from pathlib import Path
-    from typing import Any
-    from typing import Optional
+    from typing import Any, Optional
 from dataclasses import dataclass
+from pathlib import Path
 import re
 
 
@@ -234,7 +234,6 @@ def clean_file_remote(path: Path) -> FileStats:
 
 
 def find_files(paths: list[str], extensions: tuple[str, ...]) -> list[Path]:
-    from pathlib import Path
 
     files = []
     search_paths = [Path(p) for p in paths] if paths else [Path.cwd()]
@@ -250,6 +249,7 @@ def find_files(paths: list[str], extensions: tuple[str, ...]) -> list[Path]:
 def main() -> int:
     import argparse
     import multiprocessing as mp
+
     from dh import MAX_WORKERS
 
     parser = argparse.ArgumentParser(description="Remove images from documentation")

@@ -20,11 +20,13 @@ Command-line script:
 """
 
 from __future__ import annotations
+from pathlib import Path
 from typing import TYPE_CHECKING
 
+
 if TYPE_CHECKING:
-    from pathlib import Path
     from typing import Any
+
     import pandas as pd
 
 
@@ -97,6 +99,7 @@ def _coerce_to_tables(obj: dict[str, Any]) -> dict[str, pd.DataFrame]:
 
 def read_json(path: Path) -> dict[str, pd.DataFrame]:
     import json
+
     import pandas as pd
 
     with open(path, "r", encoding="utf-8") as f:
@@ -138,6 +141,7 @@ def read_pkl(path: Path) -> dict[str, pd.DataFrame]:
 
 def read_sqlite(path: Path) -> dict[str, pd.DataFrame]:
     import sqlite3
+
     import pandas as pd
 
     con = sqlite3.connect(f"file:{path}?mode=ro", uri=True)
@@ -265,7 +269,6 @@ EXT_FOR: dict[str, str] = {
 
 def main(argv: list[str] | None = None) -> int:
     import argparse
-    from pathlib import Path
 
     parser = argparse.ArgumentParser(
         description="Convert between data container file formats.",

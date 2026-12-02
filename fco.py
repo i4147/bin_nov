@@ -21,15 +21,14 @@ Command-line script:
 
 from __future__ import annotations
 from dataclasses import dataclass
+from pathlib import Path
 import sys
 from typing import TYPE_CHECKING
 
+
 if TYPE_CHECKING:
     import argparse
-    from pathlib import Path
-    from typing import Any
-    from typing import Optional
-    from typing import Sequence
+    from typing import Any, Optional, Sequence
 
 
 if TYPE_CHECKING:
@@ -280,7 +279,6 @@ def convert_font(
 
 
 def find_font_files(paths: Sequence[Path]) -> list[Path]:
-    from pathlib import Path
     from loguru import logger
 
     files: list[Path] = []
@@ -361,7 +359,6 @@ def print_summary(results: Sequence[ConversionResult]) -> None:
 
 def parse_args(argv: Optional[Sequence[str]] = None) -> argparse.Namespace:
     import argparse
-    from pathlib import Path
 
     parser = argparse.ArgumentParser(
         prog="fontconverter.py",
@@ -442,7 +439,7 @@ Examples:
 def main(argv: Optional[Sequence[str]] = None) -> int:
     import contextlib
     from multiprocessing import Pool
-    from pathlib import Path
+
     from dh import MAX_WORKERS
     from loguru import logger
 

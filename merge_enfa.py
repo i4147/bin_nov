@@ -11,10 +11,8 @@ Examples:
 """
 
 from __future__ import annotations
+from pathlib import Path
 from typing import TYPE_CHECKING
-
-if TYPE_CHECKING:
-    from pathlib import Path
 
 
 def merge_translation_files(
@@ -23,7 +21,6 @@ def merge_translation_files(
     failed_file: str = "failed-en.txt",
 ):
     import json
-    from pathlib import Path
 
     base_path = Path(base_dir)
     existing_dictionary = {}

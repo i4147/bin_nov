@@ -19,10 +19,11 @@ Command-line script:
 from __future__ import annotations
 from typing import TYPE_CHECKING
 
+
 if TYPE_CHECKING:
-    from pathlib import Path
     from typing import Final
 from dataclasses import dataclass
+from pathlib import Path
 
 
 GREEN: str = "\033[32m"
@@ -110,7 +111,6 @@ def _validate_svg(p: Path) -> str | None:
 def optimize_jpg(path: Path, before: int, opts: dict, dry_run: bool) -> Result:
     import contextlib
     import os
-    from pathlib import Path
     import shutil
     import tempfile
 
@@ -204,7 +204,6 @@ def optimize_jpg(path: Path, before: int, opts: dict, dry_run: bool) -> Result:
 def optimize_png(path: Path, before: int, opts: dict, dry_run: bool) -> Result:
     import contextlib
     import os
-    from pathlib import Path
     import shutil
     import tempfile
 
@@ -273,7 +272,6 @@ def optimize_png(path: Path, before: int, opts: dict, dry_run: bool) -> Result:
 def optimize_svg(path: Path, before: int, opts: dict, dry_run: bool) -> Result:
     import contextlib
     import os
-    from pathlib import Path
     import shutil
     import tempfile
 
@@ -360,11 +358,10 @@ def optimize_one(args: tuple[Path, dict, bool]) -> Result:
 def main() -> int:
     import argparse
     import multiprocessing as mp
-    from pathlib import Path
     import shutil
     import sys
-    from dh import MAX_WORKERS
-    from dh import walker
+
+    from dh import MAX_WORKERS, walker
 
     ap = argparse.ArgumentParser()
     ap.add_argument("-n", "--dry-run", action="store_true")

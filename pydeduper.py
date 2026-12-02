@@ -22,15 +22,13 @@ Command-line script:
 from __future__ import annotations
 from typing import TYPE_CHECKING
 
+
 if TYPE_CHECKING:
     import argparse
     import ast
-    from pathlib import Path
-    from typing import Any
-    from typing import Iterable
-    from typing import Iterator
-    from typing import Optional
+    from typing import Any, Iterable, Iterator, Optional
 from dataclasses import dataclass, field
+from pathlib import Path
 
 
 try:
@@ -111,6 +109,7 @@ def _success(msg: str, *args: Any) -> None:
 
 def _setup_logging(level: str, verbose: bool) -> None:
     import sys
+
     from loguru import logger
 
     lvl = "DEBUG" if verbose else level.upper()
@@ -153,6 +152,7 @@ def _decompress(path: Path) -> Optional[bytes]:
     import bz2
     import gzip
     import lzma
+
     from loguru import logger
 
     suffix = path.suffix.lower()
@@ -185,6 +185,7 @@ def _decompress(path: Path) -> Optional[bytes]:
 
 def _iter_zip(path: Path) -> Iterator[Source]:
     import zipfile
+
     from loguru import logger
 
     try:
@@ -208,6 +209,7 @@ def _iter_zip(path: Path) -> Iterator[Source]:
 
 def _iter_tar(path: Path) -> Iterator[Source]:
     import tarfile
+
     from loguru import logger
 
     try:
@@ -375,6 +377,7 @@ def extract_definitions(
     const_mode: str = "all",
 ) -> list[Definition]:
     import ast
+
     from loguru import logger
 
     try:
@@ -459,6 +462,7 @@ def group_duplicates(
 
 def _read_existing_hashes(path: Path) -> set[str]:
     import ast
+
     from loguru import logger
 
     if not path.exists():
@@ -487,7 +491,7 @@ def write_utils(
 ) -> dict[str, Path]:
     import ast
     from collections import defaultdict
-    from pathlib import Path
+
     from dh import atomic_write
     from loguru import logger
 
@@ -582,6 +586,7 @@ def _patch_file(
 ) -> None:
     import ast
     from collections import defaultdict
+
     from dh import atomic_write
     from loguru import logger
 
@@ -634,7 +639,7 @@ def patch_originals(
     dry_run: bool = False,
 ) -> None:
     from collections import defaultdict
-    from pathlib import Path
+
     from loguru import logger
 
     try:
@@ -654,7 +659,6 @@ def patch_originals(
 
 
 def _add_common_args(p: argparse.ArgumentParser) -> None:
-    from pathlib import Path
 
     p.add_argument(
         "--dir",

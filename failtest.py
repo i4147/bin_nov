@@ -22,9 +22,9 @@ Command-line script:
 from __future__ import annotations
 from typing import TYPE_CHECKING
 
+
 if TYPE_CHECKING:
-    from typing import Optional
-    from typing import Sequence
+    from typing import Optional, Sequence
 
 
 def run_command(command: str, allowed_codes: tuple[int, ...], sleep: float, iteration: int) -> tuple[int, int]:
@@ -42,8 +42,7 @@ def run_command(command: str, allowed_codes: tuple[int, ...], sleep: float, iter
 
 def main(args: Optional[Sequence[str]] = None) -> int:
     import argparse
-    from concurrent.futures import ProcessPoolExecutor
-    from concurrent.futures import as_completed
+    from concurrent.futures import ProcessPoolExecutor, as_completed
     import time
 
     parser = argparse.ArgumentParser(description="run a program until it fails")

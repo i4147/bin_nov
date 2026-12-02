@@ -5,6 +5,7 @@ View a PDF file in the terminal.
 """
 
 from __future__ import annotations
+from pathlib import Path
 import re
 import subprocess
 
@@ -106,6 +107,7 @@ class Renderer:
             "    pkg install poppler        (provides pdftoppm + pdfinfo)\n"
             "    pkg install mupdf-tools    (provides mutool)"
         )
+        return None
 
     def close(self) -> None:
         import shutil
@@ -225,14 +227,12 @@ class Renderer:
     def _wipe_tmp(self) -> None:
         import contextlib
         import os
-        from pathlib import Path
 
         for name in os.listdir(self._tmp):
             with contextlib.suppress(OSError):
                 os.unlink(Path(self._tmp).joinpath(name))
 
     def _run_gs(self, index: int, width: int) -> bytes:
-        from pathlib import Path
 
         pw, _ph = self._gs_page_points(index)
         dpi = max(4.0, width * 72.0 / pw)
@@ -264,7 +264,6 @@ class Renderer:
 
     def _run_pdftoppm(self, index: int, width: int) -> bytes:
         import os
-        from pathlib import Path
 
         self._wipe_tmp()
         root = Path(self._tmp).joinpath("page")
@@ -296,7 +295,6 @@ class Renderer:
             return fh.read()
 
     def _run_mutool(self, index: int, width: int) -> bytes:
-        from pathlib import Path
 
         out = Path(self._tmp).joinpath("page.ppm")
         argv = [
@@ -445,7 +443,6 @@ class Viewer:
         return "".join(out)
 
     def _status(self, cols: int, note: str = "") -> str:
-        from pathlib import Path
 
         name = Path(self.path).name
         if note:
@@ -594,7 +591,6 @@ class Viewer:
 
 def main(argv: list[str] | None = None) -> int:
     import argparse
-    from pathlib import Path
     import sys
     import termios
     import tty

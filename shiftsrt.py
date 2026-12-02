@@ -7,12 +7,12 @@ Shift SRT subtitle timestamps in place.
 from __future__ import annotations
 from typing import TYPE_CHECKING
 
+
 if TYPE_CHECKING:
     import argparse
-    from pathlib import Path
     from re import Match
-    from typing import Optional
-    from typing import Sequence
+    from typing import Optional, Sequence
+from pathlib import Path
 import re
 
 
@@ -101,7 +101,6 @@ def process_srt_file(
 
 
 def _worker(payload: tuple[str, float, str, str]) -> tuple[str, Optional[str]]:
-    from pathlib import Path
 
     path_str, shift_sec, math_mode, encoding = payload
     try:
@@ -116,7 +115,6 @@ def collect_srt_files(
     recursive: bool,
     assume_yes: bool,
 ) -> list[Path]:
-    from pathlib import Path
 
     if not paths:
         paths = [Path.cwd()]
@@ -198,7 +196,7 @@ def build_parser() -> argparse.ArgumentParser:
 
 def main(argv: Optional[Sequence[str]] = None) -> int:
     from concurrent.futures import ProcessPoolExecutor
-    from pathlib import Path
+
     from dh import MAX_WORKERS
 
     parser = build_parser()

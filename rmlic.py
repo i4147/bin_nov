@@ -52,10 +52,7 @@ def remove_patterns_from_content(content: str, patterns: list[str]) -> str:
 
 
 def process_file(path: Path, patterns: list[str]) -> None:
-    from dh import atomic_write
-    from dh import cprint
-    from dh import fsz
-    from dh import gsz
+    from dh import atomic_write, cprint, fsz, gsz
 
     path = Path(path)
     path = Path(path)

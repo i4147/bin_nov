@@ -5,14 +5,13 @@ Extract unique Persian words from files.
 """
 
 from __future__ import annotations
+from pathlib import Path
 from typing import TYPE_CHECKING
+
 
 if TYPE_CHECKING:
     from collections import Counter
-    from pathlib import Path
-    from typing import Any
-    from typing import Generator
-    from typing import Optional
+    from typing import Any, Generator, Optional
 
 
 try:
@@ -92,6 +91,7 @@ DEFAULT_MIN_LENGTH: int = 0
 
 def setup_logger(verbose: bool) -> Any:
     import sys
+
     from loguru import logger
 
     logger.remove()
@@ -180,7 +180,6 @@ def read_file_content(file_path: Path) -> Optional[str]:
 
 
 def process_file(path_str: str, min_length: int) -> list[str]:
-    from pathlib import Path
     from loguru import logger
 
     file_path = Path(path_str)
@@ -228,10 +227,9 @@ def main() -> None:
     import argparse
     from collections import Counter
     from functools import partial
-    from multiprocessing import Pool
-    from multiprocessing import cpu_count
-    from pathlib import Path
+    from multiprocessing import Pool, cpu_count
     import sys
+
     from dh import MAX_WORKERS
 
     parser = argparse.ArgumentParser(description="Extract unique Persian words from files.")

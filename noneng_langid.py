@@ -13,6 +13,7 @@ Examples:
 from __future__ import annotations
 from typing import TYPE_CHECKING
 
+
 if TYPE_CHECKING:
     from typing import Iterator
 from pathlib import Path
@@ -90,6 +91,7 @@ def iter_lines(text: str) -> Iterator[tuple[int, str]]:
 
 def detect(text: str):
     import math
+
     import py3langid as langid
 
     results = langid.rank(text)

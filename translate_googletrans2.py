@@ -1,4 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
+from __future__ import annotations
 from pathlib import Path
 import sys
 import tokenize
@@ -264,6 +265,7 @@ def _collect_py_string_tokens(source: str, source_lang: str) -> list[tuple[token
     import io
     import re
     import token
+
     from dh import contains_asian  # ty: ignore[missing-module-member]  # upstream-only export
 
     tokens = list(tokenize.generate_tokens(io.StringIO(source).readline))
@@ -365,8 +367,7 @@ def translate_py_inplace(
     comment_prefix: str,
     dry_run: bool,
 ) -> int:
-    from concurrent.futures import ThreadPoolExecutor
-    from concurrent.futures import as_completed
+    from concurrent.futures import ThreadPoolExecutor, as_completed
 
     try:
         source = input_path.read_text(encoding="utf-8")
@@ -462,10 +463,10 @@ def translate_py_inplace(
 
 def main() -> int:
     import argparse
-    from concurrent.futures import ThreadPoolExecutor
-    from concurrent.futures import as_completed
+    from concurrent.futures import ThreadPoolExecutor, as_completed
     import signal
     import threading
+
     from dh import MAX_WORKERS
 
     global interrupted

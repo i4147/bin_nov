@@ -5,13 +5,13 @@ Image triage: brightness, face presence, NSFW sorting, face boxing. Analysis / d
 """
 
 from __future__ import annotations
-from typing import TYPE_CHECKING
-from typing import cast
-from collections.abc import Iterable
+from pathlib import Path
+from typing import TYPE_CHECKING, cast
+
 
 if TYPE_CHECKING:
     import argparse
-    from pathlib import Path
+    from collections.abc import Iterable
     from typing import Any
 
 
@@ -77,7 +77,6 @@ def analyze_brightness(path: Path, dark_threshold: int, ratio_threshold: float) 
 
 def cmd_brightness(args: argparse.Namespace) -> int:
     """Classify each image by its dark-pixel ratio."""
-    from pathlib import Path
     import shutil
 
     images: list[Path] = find_images(args.target)
@@ -97,7 +96,6 @@ def cmd_brightness(args: argparse.Namespace) -> int:
 # ------------------------------------------------------------------- faces
 def load_cascade(extra_dir: Path | None) -> Any:
     """Load the best available Haar frontal-face cascade."""
-    from pathlib import Path
 
     try:
         import cv2
@@ -138,7 +136,6 @@ def count_faces(path: Path, cascade: Any, max_dimension: int) -> int | None:
 
 def cmd_faces(args: argparse.Namespace) -> int:
     """Report face counts; optionally copy faceless images aside."""
-    from pathlib import Path
     import shutil
     import sys
 
@@ -260,7 +257,6 @@ def classify_nudenet(path: Path, threshold: float) -> str:
 
 def cmd_nsfw(args: argparse.Namespace) -> int:
     """Classify images as safe/sexy/porn (nudenet) or nude/not (nude)."""
-    from pathlib import Path
     import shutil
     import sys
 
@@ -285,7 +281,6 @@ def cmd_nsfw(args: argparse.Namespace) -> int:
 def build_parser() -> argparse.ArgumentParser:
     """Create the command-line parser."""
     import argparse
-    from pathlib import Path
 
     parser = argparse.ArgumentParser(description="Image brightness/face/NSFW triage.")
     sub = parser.add_subparsers(dest="command", required=True)

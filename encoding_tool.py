@@ -11,12 +11,13 @@ Examples -------- python3 encoding_tool.py to-utf8 legacy/ python3 encoding_tool
 from __future__ import annotations
 from typing import TYPE_CHECKING
 
+
 if TYPE_CHECKING:
     import argparse
     from collections.abc import Sequence
-    from pathlib import Path
     from typing import Any
 import html
+from pathlib import Path
 import re
 
 
@@ -83,8 +84,7 @@ def detect_encoding(data: bytes) -> str | None:
 
 def convert_one(job: tuple[Path, str | None, bool]) -> tuple[Path, str]:
     """Convert one file to UTF-8 in place; return (path, status line)."""
-    from dh import atomic_write
-    from dh import is_binary
+    from dh import atomic_write, is_binary
 
     path, source_encoding, dry_run = job
     try:
@@ -109,7 +109,6 @@ def convert_one(job: tuple[Path, str | None, bool]) -> tuple[Path, str]:
 
 def collect_files(inputs: Sequence[Path]) -> list[Path]:
     """Collect files from file/dir arguments."""
-    from pathlib import Path
 
     roots: list[Path] = list(inputs) or [Path.cwd()]
     found: set[Path] = set()
@@ -124,7 +123,6 @@ def collect_files(inputs: Sequence[Path]) -> list[Path]:
 def cmd_to_utf8(args: argparse.Namespace) -> int:
     """Run the ``to-utf8`` subcommand."""
     from concurrent.futures import ProcessPoolExecutor
-    from pathlib import Path
 
     files: list[Path] = collect_files(args.paths)
     if not files:
@@ -195,6 +193,7 @@ UNESCAPE_KINDS: dict[str, Any] = {
 def cmd_unescape(args: argparse.Namespace) -> int:
     """Decode escape sequences / HTML entities in place (or to stdout)."""
     import sys
+
     from dh import atomic_write
 
     decoder = UNESCAPE_KINDS[args.kind]
@@ -214,7 +213,7 @@ def cmd_unescape(args: argparse.Namespace) -> int:
 def build_parser() -> argparse.ArgumentParser:
     """Create the command-line parser."""
     import argparse
-    from pathlib import Path
+
     from dh import MAX_WORKERS
 
     parser = argparse.ArgumentParser(description="Encoding detection, UTF-8 conversion and unescaping.")

@@ -22,9 +22,9 @@ Command-line script:
 from __future__ import annotations
 from typing import TYPE_CHECKING
 
+
 if TYPE_CHECKING:
-    from typing import Any
-    from typing import Sequence
+    from typing import Any, Sequence
 from pathlib import Path
 
 
@@ -51,10 +51,10 @@ def md2pdf(
     extras_config: Any = None,
 ) -> None:
     import lzma
+
     from loguru import logger
     from markdown import markdown
-    from weasyprint import CSS
-    from weasyprint import HTML
+    from weasyprint import CSS, HTML
 
     extras_config = extras_config or {}
     extras = extras if extras and len(extras) else []
@@ -135,6 +135,7 @@ def convert_batch(
 def main() -> None:
     import argparse
     import sys
+
     from dh import MAX_WORKERS
 
     parser = argparse.ArgumentParser(prog="md2pdf", usage="python md2pdf.py readme.md")

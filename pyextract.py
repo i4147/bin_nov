@@ -23,18 +23,15 @@ Command-line script:
 """
 
 from __future__ import annotations
-from typing import TYPE_CHECKING
-from typing import cast
+from typing import TYPE_CHECKING, cast
+
 
 if TYPE_CHECKING:
     import argparse
-    from pathlib import Path
-    from typing import Any
-    from typing import Iterable
-    from typing import Iterator
-    from typing import Optional
+    from typing import Any, Iterable, Iterator, Optional
 import ast
 from dataclasses import dataclass, field
+from pathlib import Path
 import re
 
 from loguru import logger
@@ -117,7 +114,6 @@ def discover(
     root: Path, skip_dirs: set[str], skip_tests: bool, include_archives: bool
 ) -> tuple[list[Path], list[Path]]:
     import os
-    from pathlib import Path
 
     skip = set(skip_dirs)
     if skip_tests:
@@ -141,7 +137,6 @@ def discover(
 
 def iter_archive_python(archive: Path) -> Iterator[tuple[str, str]]:
     import io
-    from pathlib import Path
     import tarfile
     import zipfile
 
@@ -602,6 +597,7 @@ def _unique_path(directory: Path, stem: str, suffix: str) -> Path:
 def write_per_entity(entities: list[Entity], out_dir: Path, write_metadata: bool = False) -> dict[str, int]:
     from collections import defaultdict
     import json
+
     from dh import atomic_write
 
     out_dir.mkdir(parents=True, exist_ok=True)
@@ -666,7 +662,7 @@ def write_by_type(entities: list[Entity], out_dir: Path) -> None:
 
 def write_per_folder(entities: list[Entity], out_dir: Path, toc: bool = False) -> None:
     from collections import defaultdict
-    from pathlib import Path
+
     from dh import atomic_write
 
     cwd = Path.cwd().resolve()
@@ -706,7 +702,7 @@ def write_per_folder(entities: list[Entity], out_dir: Path, toc: bool = False) -
 
 def write_lists(entities: list[Entity], out_dir: Path) -> None:
     from collections import defaultdict
-    from pathlib import Path
+
     from dh import atomic_write
 
     out_dir.mkdir(parents=True, exist_ok=True)
@@ -770,7 +766,6 @@ def write_imports_file(imports: Iterable[str], out_dir: Path) -> None:
 
 
 def _worker(item: tuple) -> tuple:
-    from pathlib import Path
 
     path_str, parser_name, include_nested, constants_only, is_archive = item
     p = Path(path_str)
@@ -797,10 +792,9 @@ def _worker(item: tuple) -> tuple:
 def cmd_extract(args: argparse.Namespace) -> int:
     from collections import defaultdict
     import multiprocessing as mp
-    from pathlib import Path
     import shutil
-    from dh import MAX_WORKERS
-    from dh import SKIP_DIRS
+
+    from dh import MAX_WORKERS, SKIP_DIRS
 
     if args.parser == "treesitter" and not HAS_TS:
         log.error("--parser treesitter requires tree-sitter & tree-sitter-python")
@@ -903,9 +897,8 @@ NODE_KINDS["all"] = set().union(*NODE_KINDS.values())
 
 def cmd_nodes(args: argparse.Namespace) -> int:
     from collections import defaultdict
-    from pathlib import Path
-    from dh import SKIP_DIRS
-    from dh import atomic_write
+
+    from dh import SKIP_DIRS, atomic_write
 
     if not HAS_TS:
         log.error("`nodes` requires tree-sitter & tree-sitter-python")
@@ -967,7 +960,6 @@ def _node_to_sexpr(node: Any, data: bytes) -> str:
 
 
 def cmd_sexpr(args: argparse.Namespace) -> int:
-    from pathlib import Path
 
     if not HAS_TS:
         log.error("`sexpr` requires tree-sitter & tree-sitter-python")
@@ -980,7 +972,6 @@ def cmd_sexpr(args: argparse.Namespace) -> int:
 
 
 def cmd_funcnames(args: argparse.Namespace) -> int:
-    from pathlib import Path
 
     p = Path(args.file)
     try:
@@ -1001,7 +992,6 @@ def cmd_funcnames(args: argparse.Namespace) -> int:
 
 def build_parser() -> argparse.ArgumentParser:
     import argparse
-    from pathlib import Path
 
     p = argparse.ArgumentParser(
         prog="pyextract",

@@ -5,17 +5,15 @@ Format TOML files in place (taplo-style).
 """
 
 from __future__ import annotations
-from typing import NoReturn
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, NoReturn
+
 
 if TYPE_CHECKING:
     import argparse
-    from pathlib import Path
-    from typing import Any
-    from typing import Iterator
-    from typing import Sequence
+    from typing import Any, Iterator, Sequence
 from dataclasses import dataclass
 import multiprocessing as mp
+from pathlib import Path
 import re
 
 
@@ -517,7 +515,7 @@ class Result:
 
 def _process_file(path_str: str, check: bool) -> Result:
     import os
-    from pathlib import Path
+
     from dh import atomic_write
 
     path = Path(path_str)
@@ -573,6 +571,7 @@ def process_file(path_str: str, check: bool) -> Result:
 def walk_toml(root: str | Path) -> Iterator[str]:
     import os
     import sys
+
     from dh import SKIP_DIRS
 
     stack = [root]
@@ -599,7 +598,6 @@ def walk_toml(root: str | Path) -> Iterator[str]:
 
 def collect_files(paths: Sequence[Path]) -> list[str]:
     import os
-    from pathlib import Path
     import sys
 
     seen: set[str] = set()
@@ -621,7 +619,6 @@ def collect_files(paths: Sequence[Path]) -> list[str]:
 
 
 def display_path(path: str) -> str:
-    from pathlib import Path
 
     try:
         return str(Path(path).relative_to(Path()))
@@ -631,6 +628,7 @@ def display_path(path: str) -> str:
 
 def iter_results(files: list[str], check: bool) -> Iterator[Result]:
     import functools
+
     from dh import MAX_WORKERS as WORKERS
 
     worker = functools.partial(process_file, check=check)
@@ -644,7 +642,6 @@ def iter_results(files: list[str], check: bool) -> Iterator[Result]:
 
 def build_arg_parser() -> argparse.ArgumentParser:
     import argparse
-    from pathlib import Path
 
     parser = argparse.ArgumentParser(
         prog="tomlfmt",
@@ -661,7 +658,6 @@ def build_arg_parser() -> argparse.ArgumentParser:
 
 
 def main(argv: Sequence[str] | None = None) -> int:
-    from pathlib import Path
     import sys
 
     args = build_arg_parser().parse_args(argv)

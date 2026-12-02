@@ -19,24 +19,21 @@ Command-line script:
 from __future__ import annotations
 from typing import TYPE_CHECKING
 
+
 if TYPE_CHECKING:
-    from pathlib import Path
-    from typing import Any
-    from typing import ClassVar
+    from typing import Any, ClassVar
+
     from textual.app import ComposeResult
 from dataclasses import dataclass, field
-from typing import Iterable
-from typing import Sequence
+from pathlib import Path
+from typing import Iterable, Sequence
 
 from textual import on
 from textual.app import App
 from textual.binding import Binding
 from textual.screen import ModalScreen
 from textual.widget import Widget
-from textual.widgets import Button
-from textual.widgets import DirectoryTree
-from textual.widgets import Input
-from textual.widgets import RadioSet
+from textual.widgets import Button, DirectoryTree, Input, RadioSet
 
 
 @dataclass(slots=True)
@@ -80,7 +77,6 @@ def compute_file_hash(path: Path, chunk_size: int = 8192) -> str:
 
 
 def normalize_filename(filename: str) -> list[str]:
-    from pathlib import Path
     import re
 
     name = Path(filename).stem.lower()
@@ -239,8 +235,7 @@ class ScanSettings(Widget):
 
     def compose(self) -> ComposeResult:
         from textual.containers import Horizontal
-        from textual.widgets import Label
-        from textual.widgets import OptionList
+        from textual.widgets import Label, OptionList
 
         with Horizontal(classes="setting-row"):
             yield Label("Scan Mode:", id="mode-label")
@@ -351,8 +346,7 @@ class ScanProgress(ModalScreen):
 
     def compose(self) -> ComposeResult:
         from textual.containers import Container
-        from textual.widgets import Label
-        from textual.widgets import ProgressBar
+        from textual.widgets import Label, ProgressBar
 
         with Container():
             yield Label("Scanning...", id="status")
@@ -360,8 +354,7 @@ class ScanProgress(ModalScreen):
             yield Button("Cancel", id="cancel-btn", variant="error")
 
     def update_progress(self, current: int, total: int, message: str = "") -> None:
-        from textual.widgets import Label
-        from textual.widgets import ProgressBar
+        from textual.widgets import Label, ProgressBar
 
         progress = self.query_one("#progress", ProgressBar)
         status = self.query_one("#status", Label)
@@ -437,20 +430,14 @@ class DupeGuruApp(App):
     ]
 
     def __init__(self) -> None:
-        from pathlib import Path
 
         super().__init__()
         self.finder = DuplicateFinder()
         self.selected_path: Path | None = None
 
     def compose(self) -> ComposeResult:
-        from textual.containers import Container
-        from textual.containers import Horizontal
-        from textual.containers import Vertical
-        from textual.widgets import Footer
-        from textual.widgets import Header
-        from textual.widgets import Label
-        from textual.widgets import Static
+        from textual.containers import Container, Horizontal, Vertical
+        from textual.widgets import Footer, Header, Label, Static
 
         yield Header()
         with Horizontal(id="main-container"):
@@ -556,9 +543,8 @@ class DupeGuruApp(App):
 
 
 def main() -> None:
-    from pathlib import Path
-    import sys
     import argparse
+    import sys
 
     parser = argparse.ArgumentParser(
         description="dupeguru-ng: Find duplicate files",

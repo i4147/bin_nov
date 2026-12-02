@@ -11,11 +11,12 @@ Notes:
 """
 
 from __future__ import annotations
+from pathlib import Path
 from typing import TYPE_CHECKING
+
 
 if TYPE_CHECKING:
     import argparse
-    from pathlib import Path
 
 
 DEFAULT_SEPARATOR: str = "\n"
@@ -23,7 +24,6 @@ DEFAULT_SEPARATOR: str = "\n"
 
 def iter_targets(directory: Path, ext: str, exclude: Path) -> list[Path]:
     """Return matching files in `directory` (non-recursive), sorted, minus `exclude`."""
-    from pathlib import Path
 
     wanted = ext if ext.startswith(".") else "." + ext
     wanted = wanted.lower()
@@ -63,7 +63,6 @@ def append_content(target: Path, payload: str, separator: str, dry_run: bool) ->
 
 def build_parser() -> argparse.ArgumentParser:
     import argparse
-    from pathlib import Path
 
     p = argparse.ArgumentParser(
         prog="append_to_files.py",

@@ -7,20 +7,18 @@ Unified zstandard compression and decompression toolkit.
 from __future__ import annotations
 from typing import TYPE_CHECKING
 
+
 if TYPE_CHECKING:
     import argparse
-    from pathlib import Path
     import tarfile
-    from typing import Any
-    from typing import Iterable
-    from typing import Optional
-    from typing import Sequence
+    from typing import Any, Iterable, Optional, Sequence
 import contextlib
 from dataclasses import dataclass
+from pathlib import Path
+
+from loguru import logger
 
 
-with contextlib.suppress(ImportError):
-    from loguru import logger
 DEFAULT_LEVEL: int = 19
 DEFAULT_THREADS: int = 4
 DEFAULT_ARCHIVE_LEVEL: int = 3
@@ -207,6 +205,7 @@ def compress_file(
 ) -> TaskResult:
     import shutil
     import time
+
     import zstandard as zstd
 
     t0 = time.perf_counter()
@@ -284,10 +283,11 @@ def tar_compress_dir(
     threads: int,
     keep: bool,
 ) -> TaskResult:
-    from dh import gsz
     import shutil
     import tarfile
     import time
+
+    from dh import gsz
     import zstandard as zstd
 
     t0 = time.perf_counter()
@@ -348,6 +348,7 @@ def decompress_file(
     import shutil
     import tarfile
     import time
+
     import zstandard as zstd
 
     t0 = time.perf_counter()
@@ -432,9 +433,7 @@ def _should_skip_path(p: Path) -> bool:
 
 
 def discover_targets(root: Path, args: argparse.Namespace) -> tuple[list[Path], list[Path]]:
-    from dh import gsz
-    from pathlib import Path
-    from dh import SKIP_DIRS
+    from dh import SKIP_DIRS, gsz
 
     files: list[Path] = []
     dirs: list[Path] = []
@@ -499,7 +498,7 @@ def print_summary(results: Sequence[TaskResult], operation: str) -> None:
 
 def cmd_compress(args: argparse.Namespace) -> int:
     from functools import partial
-    from pathlib import Path
+
     from dh import MAX_WORKERS
     from loguru import logger
 
@@ -539,7 +538,7 @@ def cmd_compress(args: argparse.Namespace) -> int:
 
 def cmd_decompress(args: argparse.Namespace) -> int:
     from functools import partial
-    from pathlib import Path
+
     from dh import MAX_WORKERS
     from loguru import logger
 
@@ -561,6 +560,7 @@ def cmd_decompress(args: argparse.Namespace) -> int:
 
 def _verify_archive(archive: Path) -> None:
     import tarfile
+
     from loguru import logger
     import zstandard as zstd
 
@@ -586,10 +586,10 @@ def _verify_archive(archive: Path) -> None:
 
 
 def cmd_archive_cwd(args: argparse.Namespace) -> int:
-    from dh import fsz
-    from pathlib import Path
     import shutil
     import tarfile
+
+    from dh import fsz
     from loguru import logger
     import zstandard as zstd
 
@@ -649,8 +649,8 @@ def cmd_archive_cwd(args: argparse.Namespace) -> int:
 
 def cmd_split(args: argparse.Namespace) -> int:
     import io
-    from pathlib import Path
     import tarfile
+
     from loguru import logger
     import zstandard as zstd
 

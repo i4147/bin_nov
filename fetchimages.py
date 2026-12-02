@@ -22,10 +22,11 @@ Command-line script:
 from __future__ import annotations
 from typing import TYPE_CHECKING
 
+
 if TYPE_CHECKING:
-    from pathlib import Path
     from typing import Any
 from html.parser import HTMLParser
+from pathlib import Path
 import re
 
 
@@ -78,6 +79,7 @@ class LinkParser(HTMLParser):
 def fetch(url: str, timeout: int = 30):
     import io
     import sys
+
     import pycurl
 
     body = io.BytesIO()
@@ -110,8 +112,8 @@ def sanitize(segment: str) -> str:
 
 def save_image(url: str, data: bytes, out_dir: Path) -> Path:
     import hashlib
-    from urllib.parse import unquote
-    from urllib.parse import urlparse
+    from urllib.parse import unquote, urlparse
+
     from dh import atomic_write
 
     p = urlparse(url)
@@ -142,10 +144,8 @@ def crawl(
     timeout: int = 30,
 ) -> None:
     from collections import deque
-    from pathlib import Path
     import sys
-    from urllib.parse import urljoin
-    from urllib.parse import urlparse
+    from urllib.parse import urljoin, urlparse
 
     out_dir = Path(out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
@@ -213,7 +213,6 @@ def crawl(
 
 def main() -> int:
     import argparse
-    from pathlib import Path
 
     ap = argparse.ArgumentParser(description="Recursively download images from a website.")
     ap.add_argument("url", help="Starting URL, e.g. https://example.com/")

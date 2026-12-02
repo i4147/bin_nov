@@ -20,10 +20,11 @@ Command-line script:
 """
 
 from __future__ import annotations
+from pathlib import Path
 from typing import TYPE_CHECKING
 
+
 if TYPE_CHECKING:
-    from pathlib import Path
     from typing import Any
 
 
@@ -131,7 +132,6 @@ def check_package_location(
 
 
 def analyze_wheels(source_dir: Path, dest_dir_name: str = "empty_wheels", check_installed: bool = True) -> None:
-    from pathlib import Path
     import shutil
 
     source_path = Path(source_dir)
@@ -238,7 +238,6 @@ Move all {len(empty_wheels)} empty wheels to '{dest_dir_name}/'? (y/n): """)
 
 def main() -> None:
     import argparse
-    from pathlib import Path
 
     parser = argparse.ArgumentParser(
         description="Identify and move empty .whl files, with detection of potentially installed ones"

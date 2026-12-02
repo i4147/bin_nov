@@ -5,18 +5,17 @@ Detects each input's encoding with chardet, parses rows with the csv module and 
 """
 
 from __future__ import annotations
-from typing import cast
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, cast
+
 
 if TYPE_CHECKING:
+    import csv
     import json
 import asyncio
 from dataclasses import dataclass, field
 from pathlib import Path
 import sys
-from typing import Any
-from typing import Callable
-from typing import Protocol
+from typing import Any, Callable, Protocol
 
 from loguru import logger
 
@@ -90,7 +89,7 @@ class ConversionConfig:
 async def detect_encoding_async(file_path: Path, detector: EncodingDetector | None = None) -> str:
     import chardet
 
-    detector = cast(EncodingDetector, detector or chardet)
+    detector = cast("EncodingDetector", detector or chardet)
     data = await asyncio.to_thread(file_path.read_bytes)
     result = await asyncio.to_thread(detector.detect, data)
     return str(result.get("encoding") or "utf-8")
@@ -101,7 +100,6 @@ async def convert_csv_to_json_async(
     json_path: Path,
     config: ConversionConfig,
 ) -> None:
-    import csv
     import json
 
     encoding = config.encoding

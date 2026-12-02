@@ -13,6 +13,7 @@ Examples:
 from __future__ import annotations
 from typing import TYPE_CHECKING
 
+
 if TYPE_CHECKING:
     import subprocess
 from pathlib import Path
@@ -130,6 +131,7 @@ def should_skip_dir(dirpath: str | Path) -> bool:
 
 def find_target_files():
     import os
+
     from dh import SKIP_DIRS
 
     matched = set()
@@ -171,6 +173,7 @@ def scan_and_replace_all() -> None:
 
 def update_git_remotes_in_repos() -> None:
     import os
+
     from dh import SKIP_DIRS
 
     for root, dirs, files in os.walk(HOME):
@@ -222,6 +225,7 @@ def update_git_remotes_in_repos() -> None:
 
 def fix_git_config_files() -> None:
     import os
+
     from dh import SKIP_DIRS
 
     for root, dirs, files in os.walk(HOME):

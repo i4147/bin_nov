@@ -5,10 +5,8 @@ Rename font files based on their internal metadata.
 """
 
 from __future__ import annotations
+from pathlib import Path
 from typing import TYPE_CHECKING
-
-if TYPE_CHECKING:
-    from pathlib import Path
 
 
 STYLE_MAPPING: dict[str, str] = {
@@ -105,7 +103,6 @@ def rename_font_file(font_path: Path, apply: bool = False) -> tuple[str | None, 
 
 
 def process_directory(directory: Path, recursive: bool = True, apply: bool = False) -> int:
-    from pathlib import Path
     from dh import FONT_EXT
 
     directory = Path(directory)
@@ -126,7 +123,6 @@ def process_directory(directory: Path, recursive: bool = True, apply: bool = Fal
 
 def main() -> None:
     import argparse
-    from pathlib import Path
 
     parser = argparse.ArgumentParser(
         description="Rename font files based on their internal metadata",

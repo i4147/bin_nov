@@ -23,14 +23,14 @@ Command-line script:
 """
 
 from __future__ import annotations
-from typing import Any
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
+
 
 if TYPE_CHECKING:
     import argparse
     from collections.abc import Sequence
-    from pathlib import Path
 from dataclasses import dataclass
+from pathlib import Path
 
 
 try:
@@ -253,7 +253,6 @@ class ScanStats:
 
 
 def resolve_directory(positional: str | None, flag: str | None) -> Path | None:
-    from pathlib import Path
     from loguru import logger
 
     if positional is not None and flag is not None and positional != flag:
@@ -312,7 +311,6 @@ def collect_zstd_tasks(
     args: argparse.Namespace,
 ) -> tuple[list[tuple[Path, Path]], ScanStats]:
     import os
-    from pathlib import Path
 
     stats = ScanStats()
     tasks: list[tuple[Path, Path]] = []
@@ -418,6 +416,7 @@ def zstd_compress_file(
     use_writer: bool,
 ) -> tuple[bool, Path, Path, int, int, str | None]:
     import contextlib
+
     import zstandard as zstd
 
     try:
@@ -460,6 +459,7 @@ def zstd_decompress_file(
     remove_original: bool,
 ) -> tuple[bool, Path, Path, int, int, str | None]:
     import contextlib
+
     import zstandard as zstd
 
     try:
@@ -515,7 +515,7 @@ def _handle_zstd_result(
 
 def run_zstd(args: argparse.Namespace) -> int:
     from multiprocessing import Pool
-    from pathlib import Path
+
     from loguru import logger
 
     compress = args.compress or not args.decompress
@@ -636,7 +636,6 @@ def collect_xz_tasks(
     skip_extensions: set[str] | frozenset[str],
     excluded_dirs: set[str] | frozenset[str],
 ) -> list[Path]:
-    from pathlib import Path
 
     tasks: list[Path] = []
     for path in root.rglob("*"):
@@ -694,7 +693,7 @@ def xz_decompress_file(
 
 def run_xz(args: argparse.Namespace) -> int:
     from multiprocessing import Pool
-    from pathlib import Path
+
     from loguru import logger
 
     if lzma_mt is None:
@@ -772,8 +771,11 @@ def run_xz(args: argparse.Namespace) -> int:
 
 def build_parser() -> argparse.ArgumentParser:
     import argparse
-    from dh import MAX_WORKERS as DEFAULT_XZ_MAX_WORKERS
-    from dh import MAX_WORKERS as DEFAULT_ZSTD_MAX_WORKERS
+
+    from dh import (
+        MAX_WORKERS as DEFAULT_XZ_MAX_WORKERS,
+        MAX_WORKERS as DEFAULT_ZSTD_MAX_WORKERS,
+    )
 
     parser = argparse.ArgumentParser(
         description="Recursively compress/decompress files with zstd or xz.",

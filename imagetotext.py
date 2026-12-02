@@ -17,6 +17,7 @@ Examples:
 from __future__ import annotations
 from typing import TYPE_CHECKING
 
+
 if TYPE_CHECKING:
     from typing import Any
 import os
@@ -123,6 +124,7 @@ def process_image(img_path_str: str) -> tuple[str, str]:
 
 def main() -> None:
     from multiprocessing import Pool
+
     from dh import IMAGE_EXT
 
     root = Path()

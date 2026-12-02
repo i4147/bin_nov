@@ -11,6 +11,7 @@ Examples:
 """
 
 from __future__ import annotations
+from pathlib import Path
 
 
 def custom_persian_to_finglish(text: str) -> str:
@@ -73,7 +74,6 @@ def custom_persian_to_finglish(text: str) -> str:
 
 
 def convert_filenames_with_pathlib(directory: str = ".") -> None:
-    from pathlib import Path
     import unicodedata
 
     start_path = Path(directory)

@@ -23,12 +23,13 @@ from __future__ import annotations
 import sys
 from typing import TYPE_CHECKING
 
+
 if TYPE_CHECKING:
     import argparse
-    from pathlib import Path
     import tarfile
-    from typing import Any
-    from typing import Self
+    from typing import Any, Self
+
+from pathlib import Path
 
 from loguru import logger
 
@@ -43,7 +44,6 @@ ARCHIVE_SUFFIXES: tuple[str, ...] = (".tar.zst", ".tar.br", ".tar.xz")
 
 
 def iter_target_dirs(paths: Sequence[str], recursive: bool = True) -> list[Path]:
-    from pathlib import Path
     from dh import SKIP_DIRS
 
     out: list[Path] = []
@@ -73,7 +73,6 @@ def iter_target_dirs(paths: Sequence[str], recursive: bool = True) -> list[Path]
 
 
 def iter_target_archives(paths: Sequence[str]) -> list[Path]:
-    from pathlib import Path
 
     out: list[Path] = []
     for raw in paths:
@@ -104,6 +103,7 @@ def _has_archive_suffix(path: Path) -> bool:
 
 def _open_compressor(algo: str, level: int, f_out: Any) -> Any:
     import lzma
+
     import brotli
     import zstandard as zstd
 
@@ -132,6 +132,7 @@ def _archive_suffix(algo: str) -> str:
 def _compress_with_algo(algo: str, level: int, subdir: Path, tar_path: Path) -> None:
     import lzma
     import tarfile
+
     import brotli
     import zstandard as zstd
 
@@ -173,9 +174,9 @@ class _BrotliWriter:
 
 
 def compress_directory(subdir: Path, algo: str, level: int) -> dict[str, Any]:
-    from dh import gsz
-    from pathlib import Path
     import shutil
+
+    from dh import gsz
 
     subdir = Path(subdir)
     suffix = _archive_suffix(algo)
@@ -205,7 +206,6 @@ def compress_directory(subdir: Path, algo: str, level: int) -> dict[str, Any]:
 
 
 def is_within_directory(directory: Path, target: Path) -> bool:
-    from pathlib import Path
 
     directory = Path(directory).resolve()
     target = Path(target).resolve()
@@ -213,7 +213,6 @@ def is_within_directory(directory: Path, target: Path) -> bool:
 
 
 def safe_extract_stream(tar: tarfile.TarFile, dest_dir: Path) -> None:
-    from pathlib import Path
 
     dest_dir = Path(dest_dir)
     dest_dir.mkdir(parents=True, exist_ok=True)
@@ -240,6 +239,7 @@ def _detect_algo(archive_path: Path) -> str:
 
 def _open_decompressed_stream(archive_path: Path) -> Any:
     import lzma
+
     import brotli
     import zstandard as zstd
 
@@ -286,7 +286,6 @@ class _ClosingReader:
 
 
 def decompress_archive(archive_path: Path) -> dict[str, Any]:
-    from pathlib import Path
     import tarfile
 
     archive_path = Path(archive_path)
@@ -390,8 +389,8 @@ def _resolve_level(algo: str, level_arg: int | None) -> int:
 
 def _run_compression(args: argparse.Namespace) -> int:
     from multiprocessing import Pool
-    from dh import MAX_WORKERS
-    from dh import fsz
+
+    from dh import MAX_WORKERS, fsz
 
     paths: Sequence[str] = args.paths or ["."]
     recursive = not args.no_recursive
@@ -442,8 +441,8 @@ def _run_compression(args: argparse.Namespace) -> int:
 
 def _run_decompression(args: argparse.Namespace) -> int:
     from multiprocessing import Pool
-    from dh import MAX_WORKERS
-    from dh import fsz
+
+    from dh import MAX_WORKERS, fsz
 
     paths: Sequence[str] = args.paths or ["."]
     archives = [a for a in iter_target_archives(paths) if a.is_file()]

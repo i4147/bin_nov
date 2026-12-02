@@ -8,9 +8,11 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Literal
 
+
 if TYPE_CHECKING:
     import argparse
-    from pathlib import Path
+
+from pathlib import Path
 
 import libcst as cst
 
@@ -105,6 +107,7 @@ def _decompress_single_stream(path: Path, tmpdir: Path) -> None:
     import bz2
     import gzip
     import lzma
+
     from loguru import logger
 
     low = str(path).lower()
@@ -140,10 +143,10 @@ def _decompress_single_stream(path: Path, tmpdir: Path) -> None:
 
 def extract_archive(path: Path) -> str:
     """Extract an archive into a temporary directory and return its path."""
-    from pathlib import Path
     import tarfile
     import tempfile
     import zipfile
+
     from loguru import logger
 
     tmpdir_str = tempfile.mkdtemp(prefix="dedup_py_")
@@ -165,12 +168,10 @@ def extract_archive(path: Path) -> str:
 
 def collect_python_files(base: Path) -> list[Path]:
     """Collect Python files under base, including inside supported archives."""
-    from pathlib import Path
 
     files: list[Path] = []
 
     def walk(current: Path) -> None:
-        from pathlib import Path
         from loguru import logger
 
         if should_skip_dir(current.name):
@@ -279,7 +280,6 @@ def extract_objects_with_cst(code: str, file_path: str = "") -> list[ExtractedOb
 
 def process_file(path_str: str) -> list[ExtractedObject]:
     """Read a Python file and return extracted top-level objects."""
-    from pathlib import Path
 
     path = Path(path_str)
     code = safe_read_text(path)
@@ -481,7 +481,7 @@ def update_file_for_move(
 def _parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
     """Parse CLI arguments for duplicate detection and consolidation."""
     import argparse
-    from pathlib import Path
+
     from dh import MAX_WORKERS
 
     parser = argparse.ArgumentParser(
@@ -537,8 +537,8 @@ def main(argv: Sequence[str] | None = None) -> int:
     from collections import defaultdict
     import json
     import multiprocessing as mp
-    from pathlib import Path
     import sys
+
     from loguru import logger
 
     args = _parse_args(argv)

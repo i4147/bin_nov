@@ -11,15 +11,12 @@ Examples:
 """
 
 from __future__ import annotations
-from typing import TYPE_CHECKING
-
-if TYPE_CHECKING:
-    from pathlib import Path
+from pathlib import Path
 import sys
+from typing import TYPE_CHECKING
 
 
 def split_pdf_by_page(pdf_path: Path, output_dir: Path) -> None:
-    from pathlib import Path
     import pymupdf
 
     with pymupdf.open(pdf_path) as document:
@@ -36,7 +33,6 @@ def split_pdf_by_page(pdf_path: Path, output_dir: Path) -> None:
 
 
 def extract_text_by_page(pdf_path: Path, output_dir: Path) -> None:
-    from pathlib import Path
     from dh import atomic_write
     import pymupdf
 
@@ -58,7 +54,6 @@ def process_pdfs(
     text_mode: bool = False,
 ) -> None:
     from concurrent.futures import ThreadPoolExecutor
-    from pathlib import Path
 
     if output_dir is None:
         output_dir = Path.cwd() / "output"

@@ -23,13 +23,13 @@ Command-line script:
 """
 
 from __future__ import annotations
+from pathlib import Path
 from typing import TYPE_CHECKING
+
 
 if TYPE_CHECKING:
     import argparse
-    from pathlib import Path
-    from typing import Iterator
-    from typing import Optional
+    from typing import Iterator, Optional
 
 
 def _extract_pages_pypdf2(pdf_path: Path) -> Iterator[str]:
@@ -71,13 +71,11 @@ def write_text(path: Path, text: str, encoding: str) -> None:
 
 
 def default_concat_output(pdf_path: Path) -> Path:
-    from pathlib import Path
 
     return Path(str(pdf_path).replace(".pdf", ".txt"))
 
 
 def default_split_output_dir(pdf_path: Path) -> Path:
-    from pathlib import Path
 
     return Path(pdf_path.stem)
 
@@ -149,7 +147,6 @@ def run_split(args: argparse.Namespace) -> int:
 
 def build_parser() -> argparse.ArgumentParser:
     import argparse
-    from pathlib import Path
 
     parser = argparse.ArgumentParser(
         prog="pdf_text_extractor.py",

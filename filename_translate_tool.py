@@ -5,12 +5,13 @@ Rename non-English filenames to English (translate or transliterate). Analysis /
 """
 
 from __future__ import annotations
+from pathlib import Path
 import re
 from typing import TYPE_CHECKING
 
+
 if TYPE_CHECKING:
     import argparse
-    from pathlib import Path
 
 
 if TYPE_CHECKING:
@@ -70,7 +71,6 @@ def sanitize(name: str, space_replacement: str) -> str:
 
 def unique_path(path: Path) -> Path:
     """Return *path* or ``name_N.suffix`` when it exists."""
-    from pathlib import Path
 
     candidate: Path = path
     counter: int = 1
@@ -82,7 +82,6 @@ def unique_path(path: Path) -> Path:
 
 def gather_paths(root: Path, include_dirs: bool) -> list[Path]:
     """All rename candidates, deepest first (safe for dir renames)."""
-    from pathlib import Path
 
     found: list[Path] = []
     for path in root.rglob("*"):
@@ -93,7 +92,6 @@ def gather_paths(root: Path, include_dirs: bool) -> list[Path]:
 
 def execute_renames(plan: list[tuple[Path, Path]], apply: bool) -> int:
     """Print/apply rename pairs; return how many were applied/planned."""
-    from pathlib import Path
     import sys
 
     done: int = 0
@@ -144,7 +142,7 @@ class Translator:
 def cmd_translate(args: argparse.Namespace) -> int:
     """Translate non-ASCII filenames to the target language."""
     from concurrent.futures import ThreadPoolExecutor
-    from pathlib import Path
+
     from dh import MAX_WORKERS
 
     translator: Translator = Translator(args.source_lang, args.target_lang)
@@ -193,7 +191,6 @@ def persian_to_finglish(text: str) -> str:
 
 def cmd_finglish(args: argparse.Namespace) -> int:
     """Transliterate Persian filenames to Finglish locally."""
-    from pathlib import Path
     import unicodedata
 
     plan: list[tuple[Path, Path]] = []
@@ -213,7 +210,6 @@ def cmd_finglish(args: argparse.Namespace) -> int:
 def build_parser() -> argparse.ArgumentParser:
     """Create the command-line parser."""
     import argparse
-    from pathlib import Path
 
     parser = argparse.ArgumentParser(description="Rename non-English filenames.")
     sub = parser.add_subparsers(dest="command", required=True)

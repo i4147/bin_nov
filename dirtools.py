@@ -41,14 +41,13 @@ Command-line script:
 """
 
 from __future__ import annotations
+from pathlib import Path
 from typing import TYPE_CHECKING
+
 
 if TYPE_CHECKING:
     import argparse
-    from pathlib import Path
-    from typing import Iterable
-    from typing import Optional
-    from typing import Sequence
+    from typing import Iterable, Optional, Sequence
 
 
 def human_size(n: int) -> str:
@@ -71,7 +70,6 @@ def iter_files(
     include_hidden: bool = False,
     exclude_names: Iterable[str] = (),
 ) -> list[Path]:
-    from pathlib import Path
 
     exclude = set(exclude_names)
     it = root.rglob("*") if recursive else root.glob("*")
@@ -122,8 +120,8 @@ def _safe_folder_name(name: str) -> str:
 
 def cmd_info(args: argparse.Namespace) -> int:
     from collections import defaultdict
-    from pathlib import Path
     import sys
+
     from dh import atomic_write
 
     root = Path(args.directory).resolve()
@@ -209,7 +207,6 @@ def cmd_info(args: argparse.Namespace) -> int:
 
 
 def cmd_subdirs(args: argparse.Namespace) -> int:
-    from pathlib import Path
     import sys
 
     root = Path(args.directory).resolve()
@@ -295,7 +292,6 @@ def cmd_subdirs(args: argparse.Namespace) -> int:
 
 
 def cmd_list(args: argparse.Namespace) -> int:
-    from pathlib import Path
     import sys
 
     root = Path(args.directory).resolve()
@@ -322,7 +318,6 @@ def cmd_list(args: argparse.Namespace) -> int:
 
 
 def cmd_tree(args: argparse.Namespace) -> int:
-    from pathlib import Path
     import sys
 
     root = Path(args.directory).resolve()
@@ -366,7 +361,6 @@ def cmd_tree(args: argparse.Namespace) -> int:
 
 
 def cmd_split_range(args: argparse.Namespace) -> int:
-    from pathlib import Path
     import shutil
     import sys
 
@@ -455,7 +449,6 @@ def _files_per_folder(count: int) -> int:
 
 def cmd_split_count(args: argparse.Namespace) -> int:
     import math
-    from pathlib import Path
     import shutil
     import sys
 
@@ -536,7 +529,6 @@ def cmd_split_count(args: argparse.Namespace) -> int:
 
 def cmd_split_greedy(args: argparse.Namespace) -> int:
     import math
-    from pathlib import Path
     import shutil
     import sys
 
@@ -609,7 +601,6 @@ def cmd_split_greedy(args: argparse.Namespace) -> int:
 
 def cmd_split_even(args: argparse.Namespace) -> int:
     import math
-    from pathlib import Path
     import shutil
     import sys
 

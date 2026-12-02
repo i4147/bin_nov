@@ -17,15 +17,15 @@ Command-line script:
 """
 
 from __future__ import annotations
-from collections.abc import Sequence
 import argparse
 from typing import TYPE_CHECKING
 
+
 if TYPE_CHECKING:
-    from pathlib import Path
-    from typing import Any
-    from typing import Iterable
+    from collections.abc import Sequence
+    from typing import Any, Iterable
 import multiprocessing
+from pathlib import Path
 import sys
 
 
@@ -86,7 +86,6 @@ def chunked(iterable: Sequence[Any], n: int):
 
 
 def parse_package_file(file_path: Path):
-    from pathlib import Path
 
     path = Path(file_path)
     if not path.exists():

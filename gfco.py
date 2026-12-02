@@ -20,12 +20,12 @@ Command-line script:
 """
 
 from __future__ import annotations
-from typing import Any
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
+
 
 if TYPE_CHECKING:
-    from pathlib import Path
     from typing import Optional
+from pathlib import Path
 import sys
 
 
@@ -105,7 +105,6 @@ def _worker_wrapper(args: tuple[Path, str, Optional[Path], bool]) -> None:
 
 
 def find_fonts_in_current_dir() -> list[Path]:
-    from pathlib import Path
 
     current_dir = Path.cwd()
     found_fonts = [f for f in current_dir.rglob("*") if f.is_file() and f.suffix.lower() in SUPPORTED_EXT]
@@ -116,7 +115,6 @@ def main() -> None:
     import argparse
     import concurrent.futures
     import multiprocessing as mp
-    from pathlib import Path
 
     parser = argparse.ArgumentParser(
         description="Convert font files between formats using fonttools with multiprocessing / concurrent.futures."

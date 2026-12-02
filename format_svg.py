@@ -1,15 +1,17 @@
 #!/data/data/com.termux/files/usr/bin/env python
 from __future__ import annotations
+from pathlib import Path
 from typing import TYPE_CHECKING
 
+
 if TYPE_CHECKING:
-    from tree_sitter import Parser
     from typing import Any
+
+    from tree_sitter import Parser
 
 
 def build_parser() -> Parser:
-    from tree_sitter import Language
-    from tree_sitter import Parser
+    from tree_sitter import Language, Parser
     import tree_sitter_xml
 
     lang = Language(tree_sitter_xml.language_xml())
@@ -61,7 +63,6 @@ def _walk(node: Any, depth: int, lines: list[str]) -> None:
 
 
 def main() -> None:
-    from pathlib import Path
     import sys
 
     if len(sys.argv) != 2:

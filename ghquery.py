@@ -40,11 +40,12 @@ Command-line script:
 
 from __future__ import annotations
 from dataclasses import dataclass
+from pathlib import Path
 from typing import TYPE_CHECKING
+
 
 if TYPE_CHECKING:
     import argparse
-    from pathlib import Path
 
 
 if TYPE_CHECKING:
@@ -68,7 +69,6 @@ class Repo:
 
 def load_token() -> str | None:
     import os
-    from pathlib import Path
 
     token: str | None = os.environ.get("GITHUB_TOKEN")
     if token:
@@ -151,6 +151,7 @@ def save_repos(repos: list[Repo], output: Path | None, fmt: str) -> None:
     import csv
     from dataclasses import asdict
     import json
+
     from dh import atomic_write
 
     if output is None:
@@ -202,10 +203,7 @@ def cmd_user_repos(args: argparse.Namespace) -> int:
 
 
 def cmd_search(args: argparse.Namespace) -> int:
-    from datetime import datetime
-    from datetime import timedelta
-    from datetime import timezone
-    from pathlib import Path
+    from datetime import datetime, timedelta, timezone
 
     if args.query:
         query: str = args.query
@@ -236,7 +234,6 @@ def cmd_search(args: argparse.Namespace) -> int:
 
 
 def cmd_trending(args: argparse.Namespace) -> int:
-    from pathlib import Path
     import sys
 
     try:
@@ -271,10 +268,9 @@ def cmd_trending(args: argparse.Namespace) -> int:
 
 def cmd_trending_users(args: argparse.Namespace) -> int:
     from dataclasses import asdict
-    from datetime import datetime
-    from datetime import timedelta
-    from datetime import timezone
+    from datetime import datetime, timedelta, timezone
     import json
+
     from dh import atomic_write
 
     since: str = (datetime.now(timezone.utc) - timedelta(days=args.days)).strftime("%Y-%m-%d")
@@ -354,7 +350,6 @@ def cmd_repo_size(args: argparse.Namespace) -> int:
 
 
 def add_output(child: argparse.ArgumentParser) -> None:
-    from pathlib import Path
 
     child.add_argument("-o", "--output", type=Path, default=None, help="Output file (default: print)")
     child.add_argument("--format", choices=("txt", "json", "csv"), default="txt")
@@ -362,7 +357,6 @@ def add_output(child: argparse.ArgumentParser) -> None:
 
 def build_parser() -> argparse.ArgumentParser:
     import argparse
-    from pathlib import Path
 
     parser = argparse.ArgumentParser(description="GitHub repository/user queries.")
     sub = parser.add_subparsers(dest="command", required=True)

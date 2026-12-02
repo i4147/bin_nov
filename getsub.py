@@ -25,10 +25,12 @@ Command-line script:
 from __future__ import annotations
 from typing import TYPE_CHECKING
 
+
 if TYPE_CHECKING:
     import argparse
-    from typing import Any
-    from typing import Sequence
+    from typing import Any, Sequence
+
+from pathlib import Path
 
 from loguru import logger
 
@@ -65,7 +67,6 @@ def search_output_name(title: str, extension: str) -> str:
 
 
 def run_file_mode(args: argparse.Namespace) -> int:
-    from pathlib import Path
 
     try:
         import babelfish
@@ -291,7 +292,6 @@ class TitleSubtitleClient:
 
 
 def run_search_mode(args: argparse.Namespace) -> int:
-    from pathlib import Path
     from dh import atomic_write
 
     title = " ".join(args.query)
@@ -323,7 +323,6 @@ def run_search_mode(args: argparse.Namespace) -> int:
 
 def build_parser() -> argparse.ArgumentParser:
     import argparse
-    from pathlib import Path
 
     parser = argparse.ArgumentParser(
         description="Download English subtitles for a local video or search by movie/series title."

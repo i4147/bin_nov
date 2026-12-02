@@ -11,10 +11,11 @@ Examples:
 """
 
 from __future__ import annotations
+from pathlib import Path
 from typing import TYPE_CHECKING
 
+
 if TYPE_CHECKING:
-    from pathlib import Path
     from typing import Any
 
 
@@ -34,9 +35,7 @@ def process_file(cli_app: Any, cli_args: list[Any], path: Path) -> str:
 
 def main() -> None:
     from functools import partial
-    from multiprocessing import Pool
-    from multiprocessing import cpu_count
-    from pathlib import Path
+    from multiprocessing import Pool, cpu_count
     import sys
 
     if len(sys.argv) < 3:

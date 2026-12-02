@@ -11,17 +11,14 @@ Examples:
 """
 
 from __future__ import annotations
+from pathlib import Path
 from typing import TYPE_CHECKING
-
-if TYPE_CHECKING:
-    from pathlib import Path
 
 from loguru import logger
 
 
 def load_existing_translations(json_path: str) -> dict[str, str]:
     import json
-    from pathlib import Path
 
     if Path(json_path).exists():
         try:
@@ -38,7 +35,6 @@ def load_existing_translations(json_path: str) -> dict[str, str]:
 
 
 def load_failed_words(failed_path: str) -> set[str]:
-    from pathlib import Path
 
     if Path(failed_path).exists():
         try:
@@ -89,7 +85,6 @@ def process_file_pair(fa_path: Path, en_path: Path) -> tuple[dict[str, str], set
 def merge_translations(src_dir: str = ".") -> None:
     import json
     import os
-    from pathlib import Path
 
     output_json = "dic_fa_en.json"
     output_failed = "failed-fa.txt"

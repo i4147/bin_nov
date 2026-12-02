@@ -5,10 +5,8 @@ Inspect and validate .whl files.
 """
 
 from __future__ import annotations
+from pathlib import Path
 from typing import TYPE_CHECKING
-
-if TYPE_CHECKING:
-    from pathlib import Path
 
 
 class WheelInspector:
@@ -91,7 +89,6 @@ class WheelInspector:
         return results
 
     def print_inspection(self, wheel_path: Path) -> None:
-        from pathlib import Path
         from loguru import logger
 
         info = self.inspect_wheel(wheel_path)
@@ -131,7 +128,6 @@ class WheelInspector:
 
 
 def main() -> None:
-    from pathlib import Path
     import argparse
 
     parser = argparse.ArgumentParser(description="Inspect and validate .whl files")

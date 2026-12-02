@@ -22,12 +22,13 @@ Command-line script:
 from __future__ import annotations
 from typing import TYPE_CHECKING
 
+
 if TYPE_CHECKING:
-    from pathlib import Path
-    from typing import Any
-    from typing import Optional
+    from typing import Any, Optional
+
     from tree_sitter import Language
 from dataclasses import dataclass
+from pathlib import Path
 
 
 @dataclass(slots=True)
@@ -258,9 +259,8 @@ def find_toml_files(start_path: Path) -> list[Path]:
 
 def main() -> int:
     import argparse
-    from multiprocessing import Pool
-    from multiprocessing import cpu_count
-    from pathlib import Path
+    from multiprocessing import Pool, cpu_count
+
     from dh import MAX_WORKERS
 
     parser_obj: argparse.ArgumentParser = argparse.ArgumentParser(

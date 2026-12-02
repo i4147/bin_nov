@@ -14,6 +14,7 @@ from __future__ import annotations
 import ast
 from typing import TYPE_CHECKING
 
+
 if TYPE_CHECKING:
     from typing import Any
 from pathlib import Path
@@ -216,8 +217,7 @@ def worker_process(path_str: str) -> list[dict[str, Any]]:
 
 
 def main() -> None:
-    from multiprocessing import Pool
-    from multiprocessing import cpu_count
+    from multiprocessing import Pool, cpu_count
     import os
     import shutil
 

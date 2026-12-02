@@ -11,6 +11,7 @@ Examples:
 """
 
 from __future__ import annotations
+from pathlib import Path
 
 
 def safe_filename(name: str) -> str:
@@ -35,7 +36,6 @@ def extract_movie_name(url: str) -> str | None:
 
 
 def main() -> None:
-    from pathlib import Path
     import sys
 
     if len(sys.argv) < 2:

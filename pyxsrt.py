@@ -45,10 +45,11 @@ Command-line script:
 from __future__ import annotations
 from typing import TYPE_CHECKING
 
+
 if TYPE_CHECKING:
     import argparse
-    from pathlib import Path
 from dataclasses import dataclass
+from pathlib import Path
 
 
 SRT_CODEC_NAMES: frozenset[str] = frozenset({"subrip", "srt"})
@@ -174,7 +175,6 @@ def load_streams(video: Path) -> tuple[list[dict], list[SubtitleStream]]:
 
 
 def cmd_extract(args: argparse.Namespace) -> int:
-    from pathlib import Path
 
     video: Path = Path(args.video)
     if not video.exists():
@@ -236,7 +236,6 @@ def cmd_extract(args: argparse.Namespace) -> int:
 
 
 def cmd_first(args: argparse.Namespace) -> int:
-    from pathlib import Path
 
     video: Path = Path(args.video)
     if not video.exists():
@@ -257,7 +256,6 @@ def cmd_first(args: argparse.Namespace) -> int:
 
 
 def cmd_list(args: argparse.Namespace) -> int:
-    from pathlib import Path
 
     video: Path = Path(args.video)
     if not video.exists():

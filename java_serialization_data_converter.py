@@ -11,14 +11,15 @@ Examples:
 """
 
 from __future__ import annotations
+from pathlib import Path
 from typing import TYPE_CHECKING
+
 
 if TYPE_CHECKING:
     from typing import Any
 
 
 def read_java_serialization(file_path: str) -> list:
-    from pathlib import Path
     import javaobj
 
     if not Path(file_path).exists():

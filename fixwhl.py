@@ -11,15 +11,14 @@ Examples:
 """
 
 from __future__ import annotations
+from pathlib import Path
 from typing import TYPE_CHECKING
-
-if TYPE_CHECKING:
-    from pathlib import Path
 
 
 def parse_metadata_from_wheel(wheel_path: Path) -> tuple[str, str]:
     from email.parser import Parser
     from zipfile import ZipFile
+
     from packaging.utils import canonicalize_name
 
     with ZipFile(wheel_path) as zf:
@@ -54,7 +53,6 @@ def safe_target_path(dest: Path) -> Path:
 
 def restore_wheel_names(folder: str | Path) -> None:
     from collections import defaultdict
-    from pathlib import Path
 
     folder = Path(folder)
     conflict_dir = folder / "_wheel_name_conflicts"

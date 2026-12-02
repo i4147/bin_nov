@@ -22,13 +22,12 @@ Command-line script:
 from __future__ import annotations
 from typing import TYPE_CHECKING
 
+
 if TYPE_CHECKING:
     import argparse
-    from pathlib import Path
-    from typing import Optional
-    from typing import Sequence
-from dataclasses import dataclass
-from dataclasses import field
+    from typing import Optional, Sequence
+from dataclasses import dataclass, field
+from pathlib import Path
 
 
 DEFAULT_EXT: frozenset[str] = frozenset({
@@ -278,7 +277,6 @@ def _read_text(path: Path) -> Optional[str]:
 
 def _process_file(task: tuple[str, str, bool, float, int]) -> FileResult:
     from collections import Counter
-    from pathlib import Path
 
     path_str, backend_name, detailed, min_conf, max_bytes = task
     path = Path(path_str)
@@ -336,7 +334,6 @@ def _discover_files(
     extensions: set[str],
     exclude_dirs: set[str],
 ) -> list[Path]:
-    from pathlib import Path
     import sys
 
     found: set[Path] = set()
@@ -513,12 +510,10 @@ def _build_parser() -> argparse.ArgumentParser:
 
 
 def main(argv: Optional[Sequence[str]] = None) -> int:
-    from concurrent.futures import ProcessPoolExecutor
-    from concurrent.futures import as_completed
-    from pathlib import Path
+    from concurrent.futures import ProcessPoolExecutor, as_completed
     import sys
-    from dh import MAX_WORKERS
-    from dh import SKIP_DIRS
+
+    from dh import MAX_WORKERS, SKIP_DIRS
 
     parser = _build_parser()
     args = parser.parse_args(argv)

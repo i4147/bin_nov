@@ -13,9 +13,9 @@ Examples:
 from __future__ import annotations
 from typing import TYPE_CHECKING
 
+
 if TYPE_CHECKING:
-    from typing import Any
-    from typing import Sequence
+    from typing import Any, Sequence
 from pathlib import Path
 import sys
 
@@ -37,6 +37,7 @@ if not out_dir.exists():
 
 def try_again(txt: str, fout: Path) -> None:
     import base64
+
     from dh import atomic_write
 
     try:
@@ -65,8 +66,8 @@ def clean_line(txt: str) -> str:
 
 def decode_base64_lines(path: Path) -> None:
     import base64
-    from dh import atomic_write
-    from dh import cprint
+
+    from dh import atomic_write, cprint
 
     success_count = 0
     error_count = 0

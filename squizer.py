@@ -14,13 +14,12 @@ from __future__ import annotations
 import ast
 from typing import TYPE_CHECKING
 
+
 if TYPE_CHECKING:
-    from typing import Any
-    from typing import Callable
-    from typing import Iterator
-    from typing import Sequence
+    from typing import Any, Callable, Iterator, Sequence
 import builtins
 import operator
+from pathlib import Path
 import sys
 
 
@@ -35,7 +34,6 @@ PROTECTED_NAMES: frozenset[str] = frozenset(dir(builtins)) | {
 
 
 def get_stdlib_modules() -> set[str]:
-    from pathlib import Path
 
     if hasattr(sys, "stdlib_module_names"):
         return set(sys.stdlib_module_names)
@@ -455,7 +453,6 @@ _STUB_HEADER: str = "import base64 as _b,zlib as _z\nexec(_z.decompress(_b.b85de
 
 def wrap_payload(source: str, *, level: int = 9) -> str:
     import base64
-    from pathlib import Path
     import zlib
 
     raw = source.encode("utf-8")
@@ -483,9 +480,7 @@ def _render_file(filepath: str, tree: ast.AST) -> str:
 
 
 def compress_files(file_paths: Sequence[str]) -> None:
-    from pathlib import Path
-    from dh import atomic_write
-    from dh import cprint
+    from dh import atomic_write, cprint
 
     name_map: dict[str, str] = {}
     name_gen = generate_short_names()
@@ -549,7 +544,6 @@ def compress_files(file_paths: Sequence[str]) -> None:
 
 
 def get_python_files() -> list[str]:
-    from pathlib import Path
 
     return [str(p) for p in Path().rglob("*.py") if p.is_file()]
 

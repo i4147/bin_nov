@@ -7,9 +7,10 @@ Walks a file or directory tree, tokenizes each source with tokenize and rewrites
 from __future__ import annotations
 from typing import TYPE_CHECKING
 
+
 if TYPE_CHECKING:
-    from pathlib import Path
     from typing import Iterator
+from pathlib import Path
 import re
 import tokenize
 
@@ -65,7 +66,7 @@ _AUTOFIX_RE: re.Pattern[str] = re.compile(r"([ \t]*)print(?:[ \t]+(.*?))?(\r?\n)
 
 def iter_files(path: str | Path, ext: list[str] | None = None) -> Iterator[Path]:
     import os
-    from pathlib import Path
+
     from dh import SKIP_DIRS
 
     root = Path(path)

@@ -19,11 +19,11 @@ Command-line script:
 from __future__ import annotations
 from typing import TYPE_CHECKING
 
+
 if TYPE_CHECKING:
-    from pathlib import Path
-    from typing import Iterator
-    from typing import Optional
+    from typing import Iterator, Optional
 import codecs
+from pathlib import Path
 
 
 BOMS: tuple[tuple[bytes, str], ...] = (
@@ -60,7 +60,7 @@ def iter_files(root: Path) -> Iterator[Path]:
 
 def main() -> int:
     import argparse
-    from pathlib import Path
+
     from dh import atomic_write
 
     parser = argparse.ArgumentParser(

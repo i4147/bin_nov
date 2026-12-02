@@ -22,21 +22,15 @@ Command-line script:
 from __future__ import annotations
 from typing import TYPE_CHECKING
 
+
 if TYPE_CHECKING:
     import argparse
-    from pathlib import Path
-    from typing import Final
-    from typing import Iterable
-    from typing import Iterator
-    from typing import Optional
-    from libcst import BaseStatement
-    from libcst import ClassDef
-    from libcst import EmptyLine
-    from libcst import FunctionDef
-    from libcst import Module
-    from libcst import TrailingWhitespace
+    from typing import Final, Iterable, Iterator, Optional
+
+    from libcst import BaseStatement, ClassDef, EmptyLine, FunctionDef, Module, TrailingWhitespace
 from dataclasses import dataclass
 import multiprocessing as mp
+from pathlib import Path
 
 import libcst as cst
 
@@ -49,6 +43,7 @@ PY_SHEBANG_HINTS: Final[tuple[str, ...]] = ("python",)
 
 def configure_logging(verbose: bool = False) -> None:
     import sys
+
     from loguru import logger
 
     logger.remove()
@@ -105,7 +100,6 @@ def is_python_file(path: Path) -> bool:
 
 
 def iter_target_files(inputs: Iterable[Path]) -> Iterator[Path]:
-    from pathlib import Path
     from dh import SKIP_DIRS
     from loguru import logger
 
@@ -231,7 +225,6 @@ def validate_python_source(source: str, filename: str) -> None:
 
 
 def process_file(path_str: str, dry_run: bool) -> ProcessResult:
-    from pathlib import Path
     from dh import atomic_write
 
     path = Path(path_str)
@@ -266,7 +259,6 @@ def process_file(path_str: str, dry_run: bool) -> ProcessResult:
 
 
 def run(paths: list[Path], workers: int, dry_run: bool) -> int:
-    from pathlib import Path
     from loguru import logger
 
     search_roots = paths or [Path.cwd()]
@@ -304,7 +296,6 @@ def run(paths: list[Path], workers: int, dry_run: bool) -> int:
 
 def parse_args(argv: Optional[list[str]] = None) -> argparse.Namespace:
     import argparse
-    from pathlib import Path
 
     parser = argparse.ArgumentParser(description="Strip comments and docstrings from Python files using LibCST.")
     parser.add_argument(

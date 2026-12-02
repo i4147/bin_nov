@@ -11,10 +11,8 @@ Examples:
 """
 
 from __future__ import annotations
+from pathlib import Path
 from typing import TYPE_CHECKING
-
-if TYPE_CHECKING:
-    from pathlib import Path
 
 
 DRY_RUN: bool = False
@@ -38,7 +36,6 @@ def get_font_ps_name(file_path: Path) -> str | None:
 
 def main() -> None:
     import os
-    from pathlib import Path
 
     seen_fonts = {}
     duplicates = []

@@ -1,17 +1,11 @@
 #!/data/data/com.termux/files/usr/bin/env python
 from __future__ import annotations
+from pathlib import Path
 from typing import TYPE_CHECKING
-
-if TYPE_CHECKING:
-    from pathlib import Path
 
 
 def process_file(path: Path, *, mode: str) -> bool | None:
-    from pathlib import Path
-    from dh import cprint
-    from dh import fsz
-    from dh import gsz
-    from dh import runcmd
+    from dh import cprint, fsz, gsz, runcmd
 
     path = Path(path)
     before = gsz(path)
@@ -60,7 +54,6 @@ def process_file(path: Path, *, mode: str) -> bool | None:
 
 
 def parse_args(argv: list[str]) -> tuple[str, list[Path]]:
-    from pathlib import Path
 
     mode: str | None = None
     paths: list[Path] = []
@@ -74,13 +67,9 @@ def parse_args(argv: list[str]) -> tuple[str, list[Path]]:
 
 def main() -> None:
     from functools import partial
-    from pathlib import Path
     import sys
-    from dh import cprint
-    from dh import fsz
-    from dh import get_files
-    from dh import gsz
-    from dh import mpf
+
+    from dh import cprint, fsz, get_files, gsz, mpf
 
     mode, paths = parse_args(sys.argv[1:])
 

@@ -5,13 +5,12 @@ Rebuild wheel files from packages installed in site-packages.
 """
 
 from __future__ import annotations
+from pathlib import Path
 from typing import TYPE_CHECKING
 
+
 if TYPE_CHECKING:
-    from pathlib import Path
-    from typing import Any
-    from typing import Iterable
-    from typing import Sequence
+    from typing import Any, Iterable, Sequence
 
 
 class WheelBuilder:
@@ -157,7 +156,6 @@ class WheelBuilder:
 
     def build_wheel(self, dist_info_dir: Path):
         import csv
-        from pathlib import Path
         import shutil
         import tempfile
         import zipfile
@@ -322,7 +320,7 @@ class WheelBuilder:
 
 def main() -> int:
     import argparse
-    from pathlib import Path
+
     from dh import MAX_WORKERS
 
     parser = argparse.ArgumentParser(

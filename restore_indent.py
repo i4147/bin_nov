@@ -5,6 +5,7 @@ Restore indentation to unindented Python files.
 """
 
 from __future__ import annotations
+from pathlib import Path
 
 
 def restore_indentation(source_code: str, indent_size: int = 4) -> str:
@@ -55,8 +56,8 @@ def restore_indentation(source_code: str, indent_size: int = 4) -> str:
 
 def main() -> None:
     import argparse
-    from pathlib import Path
     import sys
+
     from dh import atomic_write
 
     parser = argparse.ArgumentParser(description="Restore indentation to unindented Python files.")

@@ -6,10 +6,8 @@ Loads a {pairs: [...]} document (algorithm, file1, file2, similarity_score), sor
 
 from __future__ import annotations
 from dataclasses import dataclass
+from pathlib import Path
 from typing import TYPE_CHECKING
-
-if TYPE_CHECKING:
-    from pathlib import Path
 
 
 @dataclass(slots=True)
@@ -52,8 +50,8 @@ def write_output(pairs: list[Pair], path: Path) -> None:
 
 
 def main() -> None:
-    from pathlib import Path
     import sys
+
     import loguru
 
     if len(sys.argv) != 2:

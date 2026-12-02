@@ -5,14 +5,13 @@ Convert a SQLite database to JSON.
 """
 
 from __future__ import annotations
+from pathlib import Path
 from typing import TYPE_CHECKING
 
+
 if TYPE_CHECKING:
-    from pathlib import Path
     import sqlite3
-    from typing import Any
-    from typing import Callable
-    from typing import TextIO
+    from typing import Any, Callable, TextIO
 
 
 BLOB_BASE64: str = "__blob_base64"
@@ -53,7 +52,6 @@ def encode_value(value: Any, blob_fn: Callable[[bytes], Any]) -> Any:
 
 
 def open_readonly(db_path: str, text_errors: str) -> sqlite3.Connection:
-    from pathlib import Path
     import sqlite3
 
     uri = Path(db_path).resolve().as_uri() + "?mode=ro"
@@ -136,12 +134,10 @@ def convert_sqlite_to_json(
     jobs: int = 1,
     fail_fast: bool = False,
 ) -> list[str]:
-    from concurrent.futures import ProcessPoolExecutor
-    from concurrent.futures import as_completed
+    from concurrent.futures import ProcessPoolExecutor, as_completed
     from contextlib import closing
     import json
     import os
-    from pathlib import Path
     import shutil
     import tempfile
 
@@ -213,9 +209,9 @@ def convert_sqlite_to_json(
 
 def main(argv: list[str] | None = None) -> int:
     import argparse
-    from pathlib import Path
     import sqlite3
     import sys
+
     from dh import MAX_WORKERS
 
     parser = argparse.ArgumentParser(description="Convert a SQLite database to JSON.")

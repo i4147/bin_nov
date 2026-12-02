@@ -19,14 +19,12 @@ Command-line script:
 from __future__ import annotations
 from typing import TYPE_CHECKING
 
+
 if TYPE_CHECKING:
-    from typing import BinaryIO
-    from typing import Callable
-    from typing import Final
+    from typing import BinaryIO, Callable, Final
 import multiprocessing as mp
 from pathlib import Path
-from typing import Literal
-from typing import TypeVar
+from typing import Literal, TypeVar
 
 
 Compressor = Literal["xz", "gz", "bz2", "zstd", "lz4", "snappy"]
@@ -216,6 +214,7 @@ def _read_exact(stream: BinaryIO, size: int) -> bytes:
 
 def _write_snappy(source: BinaryIO, destination: BinaryIO) -> None:
     import struct
+
     from snapy import compress
 
     destination.write(SNAPPY_MAGIC)
@@ -231,6 +230,7 @@ def _write_snappy(source: BinaryIO, destination: BinaryIO) -> None:
 
 def _read_snappy(source: BinaryIO, destination: BinaryIO) -> None:
     import struct
+
     from snapy import decompress
 
     if _read_exact(source, len(SNAPPY_MAGIC)) != SNAPPY_MAGIC:
@@ -378,8 +378,7 @@ def parallel_map(
     items: list[T],
     max_workers: int,
 ) -> list[R]:
-    from concurrent.futures import ProcessPoolExecutor
-    from concurrent.futures import ThreadPoolExecutor
+    from concurrent.futures import ProcessPoolExecutor, ThreadPoolExecutor
 
     if method == "thread-pool":
         with ThreadPoolExecutor(max_workers=max_workers) as executor:
@@ -398,14 +397,13 @@ def parallel_map(
 
 
 def main() -> None:
-    from dh import gsz
     import argparse
     import fnmatch
     import os
     import sys
     from typing import cast
-    from dh import MAX_WORKERS
-    from dh import fsz
+
+    from dh import MAX_WORKERS, fsz, gsz
 
     parser = argparse.ArgumentParser(
         prog="tardirs",

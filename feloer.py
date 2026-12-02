@@ -27,6 +27,7 @@ from pathlib import Path
 import re
 from typing import TYPE_CHECKING
 
+
 if TYPE_CHECKING:
     import argparse
     import asyncio
@@ -115,6 +116,7 @@ class FeloOutput:
 
 def configure_logging(verbose: bool, log_file: Path) -> None:
     import sys
+
     from loguru import logger
 
     logger.remove()
@@ -196,6 +198,7 @@ class Simplifier(ast.NodeTransformer):
 
 def simplify_source(code: str, label: str) -> str:
     import warnings
+
     from loguru import logger
 
     try:
@@ -283,6 +286,7 @@ def remove_docstring_prefix(body: str) -> str:
 async def run_felo(prompt: str, label: str) -> FeloOutput:
     import asyncio
     import time
+
     from loguru import logger
 
     size = len(prompt.encode("utf-8"))
@@ -412,6 +416,7 @@ async def guarded(
 
 def collect_files(targets: Sequence[str], pattern: str) -> list[Path]:
     import fnmatch
+
     from dh import SKIP_DIRS
     from loguru import logger
 
@@ -499,6 +504,7 @@ def build_parser() -> argparse.ArgumentParser:
 def main(argv: Sequence[str] | None = None) -> int:
     import asyncio
     import shutil
+
     from loguru import logger
 
     parser = build_parser()

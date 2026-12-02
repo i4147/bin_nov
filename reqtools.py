@@ -7,10 +7,11 @@ Unified command-line tool for cleaning requirements.txt files and inspecting ins
 from __future__ import annotations
 from typing import TYPE_CHECKING
 
+
 if TYPE_CHECKING:
     import argparse
-    from typing import Any
-    from typing import Sequence
+    from typing import Any, Sequence
+from pathlib import Path
 import site
 import sys
 
@@ -46,8 +47,8 @@ def get_installed_pkgs():
 
 
 def cmd_clean_req(args: argparse.Namespace) -> str | None:
-    from pathlib import Path
     import re
+
     from dh import atomic_write
 
     req_path = Path(args.file)
@@ -96,8 +97,8 @@ def cmd_clean_req(args: argparse.Namespace) -> str | None:
 
 
 def cmd_clean_freeze(args: argparse.Namespace) -> None:
-    from pathlib import Path
     import re
+
     from dh import atomic_write
 
     file_path = Path(args.file)
@@ -133,7 +134,6 @@ def cmd_clean_freeze(args: argparse.Namespace) -> None:
 
 
 def cmd_strip_versions(args: argparse.Namespace) -> None:
-    from pathlib import Path
     from dh import atomic_write
 
     file_path = Path(args.file)
@@ -170,14 +170,12 @@ def cmd_strip_versions(args: argparse.Namespace) -> None:
 
 
 def cmd_keep_pure(args: argparse.Namespace) -> Any | None:
-    from pathlib import Path
     from dh import atomic_write
 
     req_file = args.file
     binary_output = Path(args.binary_output)
 
     def get_site_packages():
-        from pathlib import Path
 
         dirs = []
         for q in [
@@ -191,7 +189,6 @@ def cmd_keep_pure(args: argparse.Namespace) -> Any | None:
         return [d for d in dirs if d and Path(d).exists()]
 
     def get_dist_infos():
-        from pathlib import Path
 
         h = []
         for q in get_site_packages():
@@ -202,7 +199,6 @@ def cmd_keep_pure(args: argparse.Namespace) -> Any | None:
 
     def check_binary(i: Path) -> str | None:
         import csv
-        from pathlib import Path
 
         i_path = Path(i)
         record_path = i_path / "RECORD"
@@ -258,7 +254,6 @@ def cmd_keep_pure(args: argparse.Namespace) -> Any | None:
 
 
 def cmd_extract_reqs(args: argparse.Namespace) -> bool | None:
-    from pathlib import Path
 
     output_path = Path(args.output)
     meta_names = {"METADATA", "PKGINFO", "PKG-INFO"}
@@ -291,7 +286,6 @@ def cmd_extract_reqs(args: argparse.Namespace) -> bool | None:
             atomic_write(af, normal, encoding="utf-8")
 
     def is_valid_archive(af: Path) -> bool:
-        from pathlib import Path
         import tarfile
         import zipfile
 
@@ -321,7 +315,6 @@ def cmd_extract_reqs(args: argparse.Namespace) -> bool | None:
             return False
 
     def process_zip_archive(af: str | Path) -> None:
-        from pathlib import Path
         import shutil
         import tempfile
         import zipfile
@@ -351,7 +344,6 @@ def cmd_extract_reqs(args: argparse.Namespace) -> bool | None:
             tmp_path.unlink(missing_ok=True)
 
     def process_tar_archive(af: str | Path) -> None:
-        from pathlib import Path
         import shutil
         import tarfile
         import tempfile
@@ -407,7 +399,6 @@ def cmd_extract_reqs(args: argparse.Namespace) -> bool | None:
 
 
 def cmd_remove_req(args: argparse.Namespace) -> None:
-    from pathlib import Path
 
     req_to_remove = args.requirement
     site_pkgs = site.getsitepackages()
@@ -423,7 +414,6 @@ def cmd_remove_req(args: argparse.Namespace) -> None:
         target_dir = termux_path if termux_path.exists() else Path(site_pkgs[0]) if site_pkgs else Path.cwd()
 
     def process_metadata(meta_path: Path, req_str: str) -> None:
-        from pathlib import Path
         from dh import atomic_write
 
         meta_path = Path(meta_path)
@@ -441,7 +431,6 @@ def cmd_remove_req(args: argparse.Namespace) -> None:
 
 
 def cmd_strip_installed(args: argparse.Namespace) -> list[str] | None:
-    from pathlib import Path
     from dh import atomic_write
 
     req_file = args.file
@@ -466,7 +455,6 @@ def cmd_strip_installed(args: argparse.Namespace) -> list[str] | None:
 
 
 def cmd_strip_stdlib(args: argparse.Namespace) -> list[str] | None:
-    from pathlib import Path
     from dh import atomic_write
 
     req_file = args.file
@@ -488,7 +476,6 @@ def cmd_strip_stdlib(args: argparse.Namespace) -> list[str] | None:
 
 def cmd_trim_imports(args: argparse.Namespace) -> bool | None:
     import importlib.metadata
-    from pathlib import Path
 
     log_path = Path(args.log_file)
     try:
@@ -533,7 +520,6 @@ def cmd_trim_imports(args: argparse.Namespace) -> bool | None:
 
 
 def cmd_uv_req(args: argparse.Namespace) -> None:
-    from pathlib import Path
 
     lock_path = Path(args.lock_file)
     req_path = Path(args.req_file)

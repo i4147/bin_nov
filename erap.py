@@ -23,13 +23,13 @@ Command-line script:
 """
 
 from __future__ import annotations
+from pathlib import Path
 from typing import TYPE_CHECKING
+
 
 if TYPE_CHECKING:
     import argparse
-    from pathlib import Path
-    from typing import Iterable
-    from typing import Iterator
+    from typing import Iterable, Iterator
 
 
 APPEND_TOOLS: dict[str, list[str]] = {
@@ -69,7 +69,6 @@ def _run_tool(name: str, base_cmd: list[str], target: Path) -> tuple[str, str | 
 
 
 def _iter_py_files(paths: Iterable[str]) -> Iterator[Path]:
-    from pathlib import Path
 
     for raw in paths:
         p = Path(raw)
@@ -108,6 +107,7 @@ def _process_append(target: Path, tools: list[str]) -> str:
 def _process_report(target: Path, out_dir: Path) -> None:
     import json
     import shutil
+
     from dh import atomic_write
 
     print(f"Processing:{target.name}")
@@ -141,6 +141,7 @@ def _process_report(target: Path, out_dir: Path) -> None:
 
 def _cmd_append(args: argparse.Namespace) -> int:
     import multiprocessing
+
     from dh import MAX_WORKERS
 
     paths = args.paths or ["."]
@@ -171,7 +172,6 @@ def _cmd_append(args: argparse.Namespace) -> int:
 
 
 def _cmd_report(args: argparse.Namespace) -> int:
-    from pathlib import Path
 
     cwd = Path.cwd()
     out_dir = Path(args.output) if args.output else cwd / DEFAULT_REPORT_DIR

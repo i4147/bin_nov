@@ -5,12 +5,13 @@ CSV utilities: CSV->JSON, duplicated-line reports, dpkg inventory. Analysis / de
 """
 
 from __future__ import annotations
+from pathlib import Path
 from typing import TYPE_CHECKING
+
 
 if TYPE_CHECKING:
     import argparse
     from collections import Counter
-    from pathlib import Path
 
 
 if TYPE_CHECKING:
@@ -96,8 +97,8 @@ def csv_map(path: Path) -> dict[str, str]:
 def cmd_to_json(args: argparse.Namespace) -> int:
     """Run the ``to-json`` subcommand."""
     import json
-    from pathlib import Path
     import sys
+
     from dh import atomic_write
 
     if not args.input.is_file():
@@ -130,7 +131,6 @@ def count_lines(path: Path) -> Counter[str]:
 def group_by_extension(root: Path, excluded: frozenset[str]) -> dict[str, list[Path]]:
     """Group readable files under *root* by extension."""
     from collections import defaultdict
-    from pathlib import Path
 
     groups: dict[str, list[Path]] = defaultdict(list)
     for path in root.rglob("*"):
@@ -147,7 +147,7 @@ def cmd_dup_lines(args: argparse.Namespace) -> int:
     from collections import Counter
     from concurrent.futures import ThreadPoolExecutor
     import csv
-    from pathlib import Path
+
     from dh import atomic_write
 
     excluded: frozenset[str] = BINARY_EXT | {(e if e.startswith(".") else "." + e).lower() for e in args.exclude}
@@ -204,7 +204,7 @@ def query_packages() -> list[list[str]]:
 def cmd_dpkg_export(args: argparse.Namespace) -> int:
     """Write installed.tsv / installed.csv for all dpkg packages."""
     import csv
-    from pathlib import Path
+
     from dh import atomic_write
 
     rows: list[list[str]] = query_packages()
@@ -227,7 +227,6 @@ def cmd_dpkg_export(args: argparse.Namespace) -> int:
 def build_parser() -> argparse.ArgumentParser:
     """Create the command-line parser."""
     import argparse
-    from pathlib import Path
 
     parser = argparse.ArgumentParser(description="CSV conversion and reporting utilities.")
     sub = parser.add_subparsers(dest="command", required=True)

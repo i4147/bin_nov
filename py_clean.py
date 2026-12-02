@@ -22,16 +22,13 @@ Command-line script:
 from __future__ import annotations
 from typing import TYPE_CHECKING
 
+
 if TYPE_CHECKING:
     import argparse
     from collections.abc import Set as AbstractSet
-    from pathlib import Path
-    from typing import Any
-    from typing import Callable
-    from typing import Iterable
-    from typing import Optional
-    from typing import Sequence
+    from typing import Any, Callable, Iterable, Optional, Sequence
 from dataclasses import dataclass, field
+from pathlib import Path
 import re
 
 import libcst as cst
@@ -487,8 +484,8 @@ def init_worker(config: Config, run_options: RunOptions) -> None:
 
 
 def process_file(path_str: str) -> FileResult:
-    from pathlib import Path
     import shutil
+
     from dh import atomic_write
 
     ctx = _worker_context
@@ -596,7 +593,6 @@ def read_ignore_file(path: Path) -> list[str]:
 
 
 def find_files(paths: Sequence[Path], extra_ignore: Sequence[str], ignore_file_path: Optional[Path]) -> list[str]:
-    from pathlib import Path
     from loguru import logger
 
     seen: set[Path] = set()
@@ -752,7 +748,6 @@ def print_stats(tracker: StatsTracker, dry_run: bool) -> None:
 
 def parse_args(args: Optional[Sequence[str]] = None) -> argparse.Namespace:
     import argparse
-    from pathlib import Path
 
     parser = argparse.ArgumentParser(
         prog="pyclean",
@@ -813,6 +808,7 @@ def parse_args(args: Optional[Sequence[str]] = None) -> argparse.Namespace:
 
 def setup_logger(verbose: bool) -> None:
     import sys
+
     from loguru import logger
 
     logger.remove()
@@ -825,8 +821,8 @@ def setup_logger(verbose: bool) -> None:
 
 
 def main(args: Optional[Sequence[str]] = None) -> int:
-    from pathlib import Path
     import sys
+
     from loguru import logger
 
     if sys.version_info < PYTHON_VERSION:
@@ -858,8 +854,8 @@ def main(args: Optional[Sequence[str]] = None) -> int:
     show_diff = parsed_args.diff or parsed_args.dry_run
 
     def on_result(res: FileResult) -> None:
-        from pathlib import Path
         import sys
+
         from loguru import logger
 
         stats.add(res)

@@ -13,12 +13,13 @@ Examples:
 from __future__ import annotations
 from typing import TYPE_CHECKING
 
+
 if TYPE_CHECKING:
-    from pathlib import Path
-    from typing import Any
-    from typing import Callable
-    from typing import Optional
+    from typing import Any, Callable, Optional
+
     from requests import Response
+
+from pathlib import Path
 
 from loguru import logger
 from requests import get
@@ -31,7 +32,6 @@ __version__: str = "1.0.5"
 class SaveToDisk:
     def __init__(self, file_path: Path, url: str) -> None:
         from hashlib import sha224
-        from pathlib import Path
         from tempfile import gettempdir
 
         self._temp_path: Path = Path(
@@ -107,7 +107,6 @@ def save_file(
     tries: int = 10,
     save_class: Callable[..., SaveToDisk] = SaveToDisk,
 ) -> bool:
-    from pathlib import Path
 
     if not file_name:
         file_name = _get_file_name(url=url)

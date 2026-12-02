@@ -74,6 +74,7 @@ def strip_notebook_output(notebook_path: Path) -> StripResult:
 
 def process_notebooks(paths: list[Path]) -> None:
     from multiprocessing import Pool
+
     from dh import MAX_WORKERS
     from loguru import logger
 
@@ -105,6 +106,7 @@ def process_notebooks(paths: list[Path]) -> None:
 def main() -> None:
     import argparse
     import sys
+
     from loguru import logger
 
     parser = argparse.ArgumentParser(

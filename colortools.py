@@ -49,14 +49,12 @@ Command-line script:
 from __future__ import annotations
 from typing import TYPE_CHECKING
 
+
 if TYPE_CHECKING:
     import argparse
-    from pathlib import Path
-    from typing import Any
-    from typing import Iterator
-    from typing import Optional
-    from typing import Sequence
+    from typing import Any, Iterator, Optional, Sequence
 from dataclasses import dataclass
+from pathlib import Path
 import re
 
 
@@ -95,7 +93,6 @@ RESET: str = "\x1b[0m"
 
 def _walk_files(root: Path) -> Iterator[Path]:
     import os
-    from pathlib import Path
 
     if root.is_file():
         yield root
@@ -233,7 +230,6 @@ def _decode_file(path: Path, max_size: int) -> Optional[str]:
 
 
 def cmd_html(args: argparse.Namespace) -> int:
-    from pathlib import Path
     from dh import atomic_write
 
     in_path = Path(args.input)
@@ -266,7 +262,6 @@ def cmd_html(args: argparse.Namespace) -> int:
 
 
 def cmd_extract(args: argparse.Namespace) -> int:
-    from pathlib import Path
     from dh import atomic_write
 
     root = Path(args.path)
@@ -290,7 +285,6 @@ def cmd_extract(args: argparse.Namespace) -> int:
 
 
 def cmd_extract_show(args: argparse.Namespace) -> int:
-    from pathlib import Path
 
     root = Path(args.path)
     allowed_ext: set[str] = set(args.ext or [])
@@ -351,7 +345,6 @@ def cmd_showcolor(args: argparse.Namespace) -> int:
 
 
 def cmd_sorthue(args: argparse.Namespace) -> int:
-    from pathlib import Path
 
     p = Path(args.file)
 
