@@ -6,7 +6,7 @@ Usage:
     dll FILE START_LINE [END_LINE]
 
 Examples:
-    $ dll notes.txt 10 20 Runs as a script (python dll.py) in the directory it should act on; the module can also be imported.
+    $ dll notes.txt 10 20
 
 """
 
@@ -16,7 +16,7 @@ from __future__ import annotations
 def delete_lines_from_file() -> None:
     from pathlib import Path
     import sys
-    from dh import write_txt_file
+    from dh import write_text_file
 
     if len(sys.argv) not in (3, 4):
         msg = f"Usage: {sys.argv[0]} <file> <start_line> [end_line]"
@@ -34,7 +34,7 @@ def delete_lines_from_file() -> None:
         msg = "Line range must start at 1 or greater and end on or after the start"
         raise SystemExit(msg)
     new_lines = lines[: fromline - 1] + lines[toline:]
-    write_txt_file(path, "\n".join(new_lines), overwrite=True)
+    write_text_file(path, "\n".join(new_lines), overwrite=True)
     print(f"remained: {len(new_lines)} lines")
 
 
