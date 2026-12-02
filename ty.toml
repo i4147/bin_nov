@@ -5,9 +5,10 @@
 [environment]
 python-version = "3.12"
 
-# The private `dh` helper module used across these scripts is published on PyPI
-# as `dh-slim`, so install it alongside `loguru` for a complete run:
-#     pip install dh-slim loguru
+# The `dh` helper package used across these scripts lives at
+# https://github.com/i4147/dh (also published to PyPI as `dh-slim`);
+# install it straight from the repository for a complete run:
+#     pip install git+https://github.com/i4147/dh.git
 # Everything else imported inside functions is an optional, per-script
 # dependency that is not installed in a default environment. Unresolvable
 # imports are therefore environmental rather than code defects, so the
