@@ -11,11 +11,16 @@ Examples:
 """
 
 from __future__ import annotations
+
+import os
+import shutil
+import subprocess
+import sys
+import textwrap
 from typing import TYPE_CHECKING
 
 
 if TYPE_CHECKING:
-    import subprocess
     from typing import Any
 from pathlib import Path
 
@@ -44,23 +49,20 @@ IGNORE_PATTERNS: list[str] = [
 
 
 def run(cmd: list[str], **kw: Any) -> subprocess.CompletedProcess:
-    import subprocess
 
     return subprocess.run(cmd, check=True, **kw)
 
 
 def which(binary: str) -> str | None:
-    import shutil
 
     found = shutil.which(binary)
     if found:
         return found
-    candidate = f"/data/data/com.termux/files/usr/bin/{binary}"
+    candidate = f"#!/data/data/com.termux/files/usr/bin/{binary}"
     return candidate if Path(candidate).exists() else None
 
 
 def ensure_tools() -> None:
-    import sys
 
     missing = [b for b in ("age", "age-keygen", "git") if not which(b)]
     if missing:
@@ -70,9 +72,6 @@ def ensure_tools() -> None:
 
 
 def ensure_age_key() -> str:
-    import os
-    import subprocess
-    import sys
 
     os.makedirs(AGE_DIR, mode=0o700, exist_ok=True)
     if not Path(AGE_KEY).exists():
@@ -101,7 +100,7 @@ def ensure_age_key() -> str:
     return pubkey
 
 
-FILTER_SOURCE: str = r'''#!/data/data/com.termux/files/usr/bin/python
+FILTER_SOURCE: str = r'''#!#!/data/data/com.termux/files/usr/bin/python
 """Git clean/smudge filter using age. Managed by setup_dotfiles.py."""
 import os, subprocess, sys
 from pathlib import Path
@@ -142,7 +141,6 @@ if __name__ == "__main__":
 
 
 def write_filter() -> None:
-    import os
 
     os.makedirs(Path(FILTER_PATH).parent, exist_ok=True)
     with open(FILTER_PATH, "w") as f:
@@ -174,7 +172,6 @@ def write_gitignore() -> None:
 
 
 def git(*args: str | Path, cwd: str | None = None) -> None:
-    import subprocess
 
     cmd = ["git", f"--git-dir={REPO_DIR}", f"--work-tree={HOME}", *args]
     subprocess.run(cmd, check=True, cwd=cwd)
@@ -194,7 +191,6 @@ def init_repo() -> None:
 
 
 def main() -> None:
-    import textwrap
 
     ensure_tools()
     ensure_age_key()

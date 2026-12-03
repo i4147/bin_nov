@@ -20,6 +20,8 @@ Command-line script:
 """
 
 from __future__ import annotations
+
+import argparse
 from typing import TYPE_CHECKING
 
 
@@ -251,7 +253,6 @@ def detect_algo(path: Path, forced: str) -> str | None:
 
 
 def main() -> None:
-    import argparse
 
     parser = argparse.ArgumentParser(
         description=__doc__,

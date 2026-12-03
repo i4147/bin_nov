@@ -20,6 +20,10 @@ Command-line script:
 """
 
 from __future__ import annotations
+
+import argparse
+import itertools
+import sys
 from typing import TYPE_CHECKING
 
 
@@ -87,7 +91,6 @@ def median(values: list[Any]) -> float:
 
 
 def cluster_means(values: list[Any], min_gap: Any = None) -> list[float]:
-    import itertools
 
     values = sorted(values)
     if len(values) <= 1:
@@ -161,7 +164,6 @@ def parse_tree_text(text: str, keep_suffix: bool = False, warn: Any = print):
 
 
 def load_ocr(choice: str) -> tuple[str, Callable[[Any], list[tuple[float, float, float, str, float]]]]:
-    import sys
 
     if choice in ("auto", "rapidocr"):
         try:
@@ -260,8 +262,6 @@ def detect_marker_xs(img: Any, rows: Iterable[Any], pitch: float, char_width: fl
 def image_to_entries(
     path: Path, keep_suffix: bool = False, engine: str = "auto"
 ) -> tuple[str, list[Any], dict[str, int]]:
-    import itertools
-    import sys
 
     from PIL import Image, ImageOps, ImageStat
 
@@ -397,7 +397,6 @@ def _unsafe_name(name: str) -> bool:
 
 
 def create_tree(entries: list[Any], base_dir: Path, dry_run: bool = False) -> dict[str, int]:
-    import sys
 
     base_dir = base_dir.resolve()
     if not dry_run:
@@ -478,8 +477,6 @@ def detect_mode(path: Path) -> str:
 
 
 def main() -> None:
-    import argparse
-    import sys
 
     parser = argparse.ArgumentParser(
         prog="mktree",

@@ -17,11 +17,19 @@ Command-line script:
 """
 
 from __future__ import annotations
+
+import argparse
+import asyncio
+import json
+import os
+import sys
+import threading
+import time
+from concurrent.futures import ThreadPoolExecutor, as_completed
 from typing import TYPE_CHECKING
 
 
 if TYPE_CHECKING:
-    import argparse
     from concurrent.futures import Future
 from pathlib import Path
 from typing import Callable
@@ -56,14 +64,12 @@ class TranslationError(RuntimeError):
 
 class RequestLimiter:
     def __init__(self, delay: float) -> None:
-        import threading
 
         self.delay = max(0.0, delay)
         self._lock = threading.Lock()
         self._next_request_time = 0.0
 
     def wait(self) -> None:
-        import time
 
         with self._lock:
             now = time.monotonic()
@@ -75,7 +81,6 @@ class RequestLimiter:
 
 class SerializedTranslator:
     def __init__(self, translator: Translator) -> None:
-        import threading
 
         self._translator = translator
         self._lock = threading.Lock()
@@ -126,7 +131,6 @@ def _make_deep_translator(source: str, target: str) -> Translator:
 
 
 def _make_deepl(source: str, target: str) -> Translator:
-    import os
 
     import deepl
 
@@ -187,7 +191,6 @@ def _make_googletrans(source: str, target: str) -> Translator:
     target_code = _google_language(target)
 
     def translate_text(text: str) -> str:
-        import asyncio
 
         client = GoogleTransClient()
         result = asyncio.run(client.translate(text, src=source_code, dest=target_code))
@@ -221,7 +224,6 @@ BACKEND_FACTORIES: dict[str, Callable[[str, str], Translator]] = {
 
 
 def configure_logging() -> None:
-    import sys
 
     from loguru import logger
 
@@ -277,7 +279,6 @@ def split_into_chunks(text: str, chunk_size: int) -> list[str]:
 
 def atomic_save(path: Path, translations: dict[str, str]) -> None:
     """Write the translation map as JSON, atomically."""
-    import json
 
     from dh import atomic_write
 
@@ -285,7 +286,6 @@ def atomic_save(path: Path, translations: dict[str, str]) -> None:
 
 
 def load_existing_output(path: Path, continue_run: bool) -> dict[str, str]:
-    import json
 
     if not continue_run or not path.exists():
         return {}
@@ -312,7 +312,6 @@ def is_identity_translation(source: str, translated: str) -> bool:
 
 
 def choose_backend(requested: str | None) -> str:
-    import os
 
     from loguru import logger
 
@@ -360,7 +359,6 @@ def translate_one(
     limiter: RequestLimiter,
     attempts: int = 3,
 ) -> tuple[int, str]:
-    import time
 
     from loguru import logger
 
@@ -397,7 +395,6 @@ def translate_one(
 
 
 def parse_args() -> argparse.Namespace:
-    import argparse
 
     parser = argparse.ArgumentParser(description="Translate a text file in resumable chunks.")
     parser.add_argument(
@@ -489,7 +486,6 @@ def read_input(path: Path) -> str:
 
 
 def run(args: argparse.Namespace) -> int:
-    from concurrent.futures import ThreadPoolExecutor, as_completed
 
     from dh import MAX_WORKERS, atomic_write
     from loguru import logger

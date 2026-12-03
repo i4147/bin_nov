@@ -54,11 +54,15 @@ Command-line script:
 """
 
 from __future__ import annotations
+
+import argparse
+import ast
+import sys
+from concurrent.futures import ProcessPoolExecutor
 from typing import TYPE_CHECKING
 
 
 if TYPE_CHECKING:
-    import argparse
     from typing import Iterator, Optional, Sequence
 from dataclasses import dataclass
 from pathlib import Path
@@ -120,7 +124,6 @@ def unique_path(target: Path) -> Path:
 
 
 def safe_rename(src: Path, dst: Path, *, dry_run: bool, verbose: bool = True) -> bool:
-    import sys
 
     if dst.exists() and dst != src:
         dst = unique_path(dst)
@@ -188,7 +191,6 @@ def _lowercase_ext(paths: Sequence[Path], *, recursive: bool, dry_run: bool, ver
 
 
 def _lowercase_content(paths: Sequence[Path], *, dry_run: bool, verbose: bool) -> int:
-    import sys
 
     from dh import atomic_write
 
@@ -282,8 +284,6 @@ def _rename_image(args: tuple[Path, str, bool]) -> tuple[Path, bool, str]:
 
 
 def cmd_images(args: argparse.Namespace) -> int:
-    from concurrent.futures import ProcessPoolExecutor
-    import sys
 
     from dh import MAX_WORKERS
 
@@ -439,7 +439,6 @@ class NameSuggestion:
 
 class SourceAnalyzer:
     def __init__(self, path: Path) -> None:
-        import ast
 
         self.path = path
         self.tree: Optional[ast.Module] = None
@@ -454,7 +453,6 @@ class SourceAnalyzer:
             raise RuntimeError(msg) from e
 
     def module_docstring(self) -> Optional[str]:
-        import ast
 
         return ast.get_docstring(self.tree) if self.tree else None
 
@@ -463,7 +461,6 @@ class SourceAnalyzer:
         return m.group(1) if m else None
 
     def main_docstring(self) -> Optional[str]:
-        import ast
 
         if not self.tree:
             return None
@@ -507,7 +504,6 @@ def _analyze(path: Path) -> NameSuggestion:
 
 
 def cmd_suggest_names(args: argparse.Namespace) -> int:
-    from concurrent.futures import ProcessPoolExecutor
 
     from dh import MAX_WORKERS
 
@@ -576,7 +572,6 @@ def _is_skippable(p: Path) -> bool:
 
 
 def _pnr_remove(root: Path, needle: str, *, dry_run: bool, recursive: bool) -> int:
-    import sys
 
     count = 0
     try:
@@ -603,7 +598,6 @@ def _pnr_remove(root: Path, needle: str, *, dry_run: bool, recursive: bool) -> i
 
 
 def _pnr_replace(root: Path, old: str, new: str, *, dry_run: bool, recursive: bool) -> int:
-    import sys
 
     count = 0
     try:
@@ -630,7 +624,6 @@ def _pnr_replace(root: Path, old: str, new: str, *, dry_run: bool, recursive: bo
 
 
 def _pnr_template(root: Path, prefix: str, *, dry_run: bool, recursive: bool) -> int:
-    import sys
 
     count = 0
     try:
@@ -687,7 +680,6 @@ def _add_paths(p: argparse.ArgumentParser) -> None:
 
 
 def build_parser() -> argparse.ArgumentParser:
-    import argparse
 
     parser = argparse.ArgumentParser(
         prog="renametools",
@@ -801,7 +793,6 @@ def build_parser() -> argparse.ArgumentParser:
 
 
 def main(argv: Optional[Sequence[str]] = None) -> int:
-    import sys
 
     parser = build_parser()
     args = parser.parse_args(argv)

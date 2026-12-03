@@ -11,6 +11,8 @@ Examples:
 """
 
 from __future__ import annotations
+
+import json
 from typing import TYPE_CHECKING
 
 
@@ -32,7 +34,6 @@ def dedup_quotes(quotes: Iterable[Any]):
 
 
 def sort_quotes_by_author(path: str | Path) -> None:
-    import json
 
     if not Path(path).exists():
         print(f"Error: '{path}' could not be found.")

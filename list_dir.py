@@ -37,12 +37,18 @@ Command-line script:
 """
 
 from __future__ import annotations
+
+import argparse
+import datetime as dt
+import json as jsonlib
+import os
+import stat as statlib
+import subprocess
+import sys
 from typing import TYPE_CHECKING
 
 
 if TYPE_CHECKING:
-    import argparse
-    import os
     from typing import Sequence
 from dataclasses import dataclass
 from pathlib import Path
@@ -97,7 +103,6 @@ class Entry:
 
 
 def effective_size(e: Entry) -> int:
-    import stat as statlib
 
     from dh import gsz
 
@@ -107,7 +112,6 @@ def effective_size(e: Entry) -> int:
 
 
 def colorize(text: str, st_mode: int, enabled: bool) -> str:
-    import stat as statlib
 
     if not enabled:
         return text
@@ -125,13 +129,11 @@ def visible_len(s: str) -> int:
 
 
 def format_time(ts: float, fmt: str) -> str:
-    import datetime as dt
 
     return dt.datetime.fromtimestamp(ts).strftime(fmt)
 
 
 def icon_for(e: Entry) -> str:
-    import stat as statlib
 
     m = e.st.st_mode
     if statlib.S_ISDIR(m):
@@ -150,7 +152,6 @@ def icon_for(e: Entry) -> str:
 
 
 def resolve_color(mode: str) -> bool:
-    import sys
 
     if mode == "always":
         return True
@@ -160,7 +161,6 @@ def resolve_color(mode: str) -> bool:
 
 
 def git_status_map(directory: Path) -> dict[str, str]:
-    import subprocess
 
     try:
         proc = subprocess.run(
@@ -185,9 +185,6 @@ def git_status_map(directory: Path) -> dict[str, str]:
 
 
 def list_entries(directory: Path, opts: LsOptions) -> list[Entry]:
-    import os
-    import stat as statlib
-    import sys
 
     try:
         raw = list(directory.iterdir())
@@ -217,7 +214,6 @@ def list_entries(directory: Path, opts: LsOptions) -> list[Entry]:
 
 
 def sort_entries(entries: list[Entry], opts: LsOptions) -> list[Entry]:
-    import stat as statlib
 
     keyfuncs = {
         "name": lambda e: e.name.lower(),
@@ -261,7 +257,6 @@ def render_flat(entries: list[Entry], opts: LsOptions) -> None:
 
 
 def render_long(entries: list[Entry], opts: LsOptions) -> None:
-    import stat as statlib
 
     from dh import fsz
 
@@ -307,8 +302,6 @@ def render_long(entries: list[Entry], opts: LsOptions) -> None:
 
 
 def render_json(entries: list[Entry], opts: LsOptions) -> None:
-    import json as jsonlib
-    import stat as statlib
 
     out = []
     for e in entries:
@@ -345,7 +338,6 @@ def render_tree(
     prefix: str = "",
     is_root: bool = True,
 ) -> None:
-    import stat as statlib
 
     if is_root:
         print(f"{directory}")
@@ -365,8 +357,6 @@ def render_tree(
 
 
 def recursive_ls(root: Path, opts: LsOptions) -> None:
-    import os
-    import stat as statlib
 
     all_entries: list[Entry] = []
     try:
@@ -400,7 +390,6 @@ def recursive_ls(root: Path, opts: LsOptions) -> None:
 
 
 def run_stems(args: argparse.Namespace) -> int:
-    import sys
 
     root = Path(args.directory)
     try:
@@ -427,7 +416,6 @@ def run_stems(args: argparse.Namespace) -> int:
 
 
 def run_dirs(args: argparse.Namespace) -> int:
-    import sys
 
     root = Path(args.directory)
     try:
@@ -445,9 +433,6 @@ def run_dirs(args: argparse.Namespace) -> int:
 
 
 def run_ls(args: argparse.Namespace) -> int:
-    import os
-    import stat as statlib
-    import sys
 
     opts = LsOptions(
         recursive=args.recursive,
@@ -507,7 +492,6 @@ def run_ls(args: argparse.Namespace) -> int:
 
 
 def build_parser() -> argparse.ArgumentParser:
-    import argparse
 
     parser = argparse.ArgumentParser(
         prog="listpy",

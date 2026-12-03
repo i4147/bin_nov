@@ -5,14 +5,16 @@ Extract inline CSS/JS from HTML files into external asset files. Analysis / dedu
 """
 
 from __future__ import annotations
+
+import argparse
+import hashlib
+import secrets
+import sys
+from concurrent.futures import ProcessPoolExecutor
 from dataclasses import dataclass
 import html.parser
 from pathlib import Path
 from typing import TYPE_CHECKING
-
-
-if TYPE_CHECKING:
-    import argparse
 
 
 if TYPE_CHECKING:
@@ -132,7 +134,6 @@ def unique_file(directory: Path, stem: str, suffix: str) -> Path:
 
 def process_rewrite(path: Path, assets_name: str, min_size: int, dry_run: bool) -> FileResult:
     """Extract blocks to hash-named files and link them from the HTML."""
-    import hashlib
 
     from dh import atomic_write
 
@@ -171,7 +172,6 @@ def process_rewrite(path: Path, assets_name: str, min_size: int, dry_run: bool) 
 
 def process_dump(path: Path, out_root: Path, min_size: int, dry_run: bool) -> FileResult:
     """Dump block bodies into css/ / js/ without touching the HTML."""
-    import secrets
 
     from dh import atomic_write
 
@@ -220,8 +220,6 @@ def find_html_files(inputs: Sequence[Path]) -> list[Path]:
 
 def cmd_extract(args: argparse.Namespace) -> int:
     """Run the ``extract`` subcommand."""
-    from concurrent.futures import ProcessPoolExecutor
-    import sys
 
     files: list[Path] = find_html_files(args.paths)
     if not files:
@@ -249,7 +247,6 @@ def cmd_extract(args: argparse.Namespace) -> int:
 
 def build_parser() -> argparse.ArgumentParser:
     """Create the command-line parser."""
-    import argparse
 
     parser = argparse.ArgumentParser(description="Extract inline CSS/JS from HTML.")
     sub = parser.add_subparsers(dest="command", required=True)
@@ -272,7 +269,6 @@ def build_parser() -> argparse.ArgumentParser:
 
 def main(argv: Sequence[str] | None = None) -> int:
     """Entry point."""
-    import argparse
 
     args: argparse.Namespace = build_parser().parse_args(argv)
     return int(args.handler(args))

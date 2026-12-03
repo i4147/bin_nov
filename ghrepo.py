@@ -5,11 +5,19 @@ Typer CLI with create/push/status/config commands. Uses the gh CLI when availabl
 """
 
 from __future__ import annotations
+
+import json
+import os
+import shutil
+import subprocess
+import sys
+import urllib.error
+import urllib.request
+from datetime import datetime
 from typing import TYPE_CHECKING
 
 
 if TYPE_CHECKING:
-    import subprocess
     from typing import Any, Literal, NoReturn
 from pathlib import Path
 from typing import Annotated, Optional
@@ -52,7 +60,6 @@ UsernameOpt = Annotated[str, typer.Option("--username", help="GitHub username")]
 
 
 def _run(cmd: list[str], cwd: Optional[Path] = None, check: bool = False) -> subprocess.CompletedProcess[str]:
-    import subprocess
 
     return subprocess.run(cmd, cwd=str(cwd) if cwd else None, text=True, capture_output=True, check=check)
 
@@ -62,7 +69,6 @@ def _git(args: list[str], cwd: Path, check: bool = False) -> subprocess.Complete
 
 
 def _gh_available() -> bool:
-    import shutil
 
     return shutil.which("gh") is not None
 
@@ -125,7 +131,6 @@ def _pull_rebase(path: Path, remote: str, branch: str) -> None:
 
 
 def _copy_gitignore(cwd: Path, source: Path) -> bool:
-    import shutil
 
     target = cwd / ".gitignore"
     if source.exists() and not target.exists():
@@ -135,7 +140,6 @@ def _copy_gitignore(cwd: Path, source: Path) -> bool:
 
 
 def _ensure_readme(cwd: Path, name: str) -> bool:
-    from datetime import datetime
 
     from dh import atomic_write
 
@@ -240,9 +244,6 @@ class GitHubClient:
         }
 
     def _rest(self, method: str, path: str, payload: Optional[dict[str, Any]]) -> tuple[int, Any]:
-        import json
-        import urllib.error
-        import urllib.request
 
         url = f"https://api.github.com{path}"
         data = json.dumps(payload).encode() if payload else None
@@ -264,7 +265,6 @@ class GitHubClient:
 
 
 def _build_client(token: Optional[str], env_file: Path, username: str) -> GitHubClient:
-    import os
 
     resolved = token or os.environ.get("GITHUB_TOKEN") or _load_token_file(env_file)
     return GitHubClient(resolved, username)
@@ -290,7 +290,6 @@ def _main(
     ] = False,
     verbose: Annotated[bool, typer.Option("--verbose", "-v", help="Enable debug logging to stderr")] = False,
 ) -> None:
-    import sys
 
     if verbose:
         logger.add(sys.stderr, level="DEBUG", format="<level>{level}</level> | {message}")
@@ -358,9 +357,6 @@ def push(
         Path, typer.Option("--global-gitignore", help="Path to global .gitignore")
     ] = DEFAULT_GLOBAL_GITIGNORE,
 ) -> None:
-    from datetime import datetime
-    import shutil
-    import sys
 
     from rich.panel import Panel
 
@@ -494,8 +490,6 @@ def status() -> None:
 
 @app.command(name="config")
 def config_cmd(env_file: EnvFileOpt = DEFAULT_ENV_FILE) -> None:
-    import os
-    import shutil
 
     from rich.table import Table
 

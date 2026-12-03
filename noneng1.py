@@ -20,11 +20,14 @@ Command-line script:
 """
 
 from __future__ import annotations
+
+import argparse
+import codecs
+import multiprocessing
 from typing import TYPE_CHECKING
 
 
 if TYPE_CHECKING:
-    import argparse
     from typing import Any, Iterable, Iterator
 from dataclasses import dataclass
 from pathlib import Path
@@ -46,7 +49,6 @@ class ScanResult:
 
 
 def parse_arguments() -> argparse.Namespace:
-    import argparse
 
     parser = argparse.ArgumentParser(description="Detect non-English text in text-based files.")
     parser.add_argument(
@@ -179,7 +181,6 @@ def is_usable_text(text: str) -> bool:
 
 
 def text_samples(path: Path) -> Iterator[str]:
-    import codecs
 
     from loguru import logger
 
@@ -372,7 +373,6 @@ def save_report(matches: list[Path], report_path: Path) -> None:
 
 
 def main() -> int:
-    import multiprocessing
 
     from dh import MAX_WORKERS as WORKERS
     from loguru import logger

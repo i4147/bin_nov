@@ -11,6 +11,10 @@ Examples:
 """
 
 from __future__ import annotations
+
+import base64
+import hashlib
+import sys
 from typing import TYPE_CHECKING
 
 
@@ -31,14 +35,12 @@ def infer_extension(mime: str) -> str:
 
 
 def decode_base64(data: str):
-    import base64
 
     cleaned = "".join(data.split())
     return base64.b64decode(cleaned, validate=False)
 
 
 def content_hash(data: Any) -> str:
-    import hashlib
 
     return hashlib.sha256(data).hexdigest()[:15]
 
@@ -68,7 +70,6 @@ def save_asset(mime: Any, data: Any):
 
 
 def main() -> None:
-    import sys
 
     from dh import get_nobinary
 

@@ -5,11 +5,10 @@ Parses a size like 512KB/10MB/1GB and writes sequential .partNNN files next to t
 """
 
 from __future__ import annotations
+
+import argparse
+import sys
 from typing import TYPE_CHECKING
-
-
-if TYPE_CHECKING:
-    import argparse
 from dataclasses import dataclass
 from pathlib import Path
 import re
@@ -47,7 +46,6 @@ class SplitError(Exception):
 
 
 def parse_size(value: str) -> int:
-    import argparse
 
     match = _SIZE_RE.fullmatch(value.strip())
     if not match:
@@ -62,7 +60,6 @@ def parse_size(value: str) -> int:
 
 
 def positive_int(value: str) -> int:
-    import argparse
 
     try:
         number = int(value)
@@ -76,7 +73,6 @@ def positive_int(value: str) -> int:
 
 
 def build_parser() -> argparse.ArgumentParser:
-    import argparse
 
     parser = argparse.ArgumentParser(
         prog="split-file",
@@ -242,7 +238,6 @@ def split_file(options: SplitOptions) -> list[Path]:
 
 
 def main(argv: list[str] | None = None) -> int:
-    import sys
 
     parser = build_parser()
     args = parser.parse_args(argv)

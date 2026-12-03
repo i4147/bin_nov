@@ -20,11 +20,16 @@ Command-line script:
 """
 
 from __future__ import annotations
+
+import argparse
+import mmap
+import shutil
+import tarfile
+from concurrent.futures import ProcessPoolExecutor, ThreadPoolExecutor, as_completed
 from typing import TYPE_CHECKING
 
 
 if TYPE_CHECKING:
-    import argparse
     from typing import Any, Sequence
 
 from pathlib import Path
@@ -91,8 +96,6 @@ def _chunked_compress(
     lgwin: int,
     workers: int,
 ) -> bool:
-    from concurrent.futures import ThreadPoolExecutor
-    import mmap
 
     try:
         n = (size + chunk_size - 1) // chunk_size
@@ -129,7 +132,6 @@ def _chunked_compress(
 
 
 def _tar(src_dir: Path, tar_path: Path) -> bool:
-    import tarfile
 
     try:
         with tarfile.open(tar_path, "w") as tar:
@@ -143,7 +145,6 @@ def _tar(src_dir: Path, tar_path: Path) -> bool:
 
 
 def _untar(tar_path: Path, dest: Path) -> bool:
-    import tarfile
 
     try:
         with tarfile.open(tar_path, "r") as tar:
@@ -198,7 +199,6 @@ def compress_file(src: Path, args: argparse.Namespace) -> bool:
 
 
 def compress_dir(src_dir: Path, args: argparse.Namespace) -> bool:
-    import shutil
 
     from dh import fsz
 
@@ -291,7 +291,6 @@ def _iter_archives(root: Path) -> list[Path]:
 
 
 def cmd_compress(args: argparse.Namespace) -> int:
-    from concurrent.futures import ProcessPoolExecutor, ThreadPoolExecutor, as_completed
 
     from dh import MAX_WORKERS
 
@@ -319,7 +318,6 @@ def cmd_compress(args: argparse.Namespace) -> int:
 
 
 def cmd_decompress(args: argparse.Namespace) -> int:
-    from concurrent.futures import ThreadPoolExecutor, as_completed
 
     from dh import MAX_WORKERS
 
@@ -344,7 +342,6 @@ def cmd_decompress(args: argparse.Namespace) -> int:
 
 
 def build_parser() -> argparse.ArgumentParser:
-    import argparse
 
     parser = argparse.ArgumentParser(
         prog="merged.py",

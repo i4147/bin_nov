@@ -39,11 +39,21 @@ Command-line script:
 """
 
 from __future__ import annotations
+
+import argparse
+import contextlib
+import hashlib
+import json
+import shutil
+import subprocess
+import sys
+import time
+from collections import defaultdict
+from concurrent.futures import ThreadPoolExecutor
 from typing import TYPE_CHECKING, Any
 
 
 if TYPE_CHECKING:
-    import argparse
     from typing import Iterable, Optional, Sequence
 from dataclasses import dataclass
 from pathlib import Path
@@ -83,19 +93,16 @@ def info(msg: str) -> None:
 
 
 def warn(msg: str) -> None:
-    import sys
 
     print(f"[WARN] {msg}", file=sys.stderr)
 
 
 def err(msg: str) -> None:
-    import sys
 
     print(f"[ERROR] {msg}", file=sys.stderr)
 
 
 def _new_hasher(algorithm: str):
-    import hashlib
 
     if algorithm == "xxhash" and _HAS_XXHASH:
         return xxhash.xxh64()
@@ -132,7 +139,6 @@ class _PPDeepHasher:
     __slots__ = ("_buf", "_h")
 
     def __init__(self) -> None:
-        import hashlib
 
         self._h = hashlib.blake2b(digest_size=8)
         self._buf = bytearray()
@@ -174,7 +180,6 @@ def hash_file(path: Path, algorithm: str = "xxhash", chunk_size: int = BIG_CHUNK
 
 
 def quick_hash(path: Path, head: int = QUICK_HEAD) -> Optional[str]:
-    import hashlib
 
     try:
         size = path.stat().st_size
@@ -235,8 +240,6 @@ def find_duplicates(
     quick_first: bool,
     chunk_size: int,
 ) -> dict[str, list[Path]]:
-    from collections import defaultdict
-    from concurrent.futures import ThreadPoolExecutor
 
     by_size: dict[int, list[Path]] = defaultdict(list)
     for p in files:
@@ -291,13 +294,11 @@ def select_keeper(group: list[Path], policy: str) -> Path:
 
 
 def _trash_available() -> bool:
-    import shutil
 
     return shutil.which("gio") is not None
 
 
 def _delete_file(path: Path, use_trash: bool) -> bool:
-    import subprocess
 
     try:
         if use_trash and _trash_available():
@@ -311,7 +312,6 @@ def _delete_file(path: Path, use_trash: bool) -> bool:
 
 
 def cmd_report(args: argparse.Namespace) -> int:
-    import json
 
     from dh import MAX_WORKERS, atomic_write
 
@@ -433,9 +433,6 @@ class SymlinkOp:
 
 
 def cmd_symlink(args: argparse.Namespace) -> int:
-    import json
-    import shutil
-    import time
 
     from dh import MAX_WORKERS, atomic_write
 
@@ -545,10 +542,6 @@ def cmd_symlink(args: argparse.Namespace) -> int:
 
 
 def cmd_restore(args: argparse.Namespace) -> int:
-    import contextlib
-    import json
-    import shutil
-    import time
 
     manifest_path = Path(args.manifest).expanduser()
     if not manifest_path.exists():
@@ -643,7 +636,6 @@ def _add_scan_args(p: argparse.ArgumentParser, *, recursive_default: bool) -> No
 
 
 def build_parser() -> argparse.ArgumentParser:
-    import argparse
 
     parser = argparse.ArgumentParser(
         prog="dupe_tool.py",

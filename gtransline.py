@@ -20,6 +20,9 @@ Command-line script:
 """
 
 from __future__ import annotations
+
+import argparse
+import multiprocessing as mp
 from typing import TYPE_CHECKING, cast
 
 
@@ -125,8 +128,6 @@ def worker(args: tuple[Path, int]) -> None:
 
 
 def main() -> None:
-    import argparse
-    import multiprocessing as mp
 
     from dh import MAX_WORKERS
 

@@ -6,11 +6,19 @@ Report the size of videos behind direct links, web pages and HLS playlists.
 """
 
 from __future__ import annotations
+
+import argparse
+import contextlib
+import json
+import os
+import sys
+from concurrent.futures import ThreadPoolExecutor, as_completed
+from datetime import datetime, timezone
+from urllib.parse import urljoin, urlparse
 from typing import TYPE_CHECKING
 
 
 if TYPE_CHECKING:
-    import argparse
     from typing import Any
 
     import requests
@@ -151,7 +159,6 @@ def parse_attr_list(s: str) -> dict:
 
 
 def parse_master_playlist(text: str, base_url: str) -> list:
-    from urllib.parse import urljoin
 
     lines = [l.strip() for l in text.splitlines()]
     variants, seen = [], set()
@@ -196,8 +203,6 @@ def human_size(n: Any) -> str:
 
 
 def parse_media_playlist(text: str, base_url: str) -> tuple[list[str], float, bool]:
-    import contextlib
-    from urllib.parse import urljoin
 
     segs, duration, byterange = [], 0.0, False
     for raw in text.splitlines():
@@ -218,7 +223,6 @@ def parse_media_playlist(text: str, base_url: str) -> tuple[list[str], float, bo
 
 
 def sum_sizes(urls: list, timeout: float, workers: int = 16):
-    from concurrent.futures import ThreadPoolExecutor, as_completed
 
     total, ok, unknown = 0, 0, 0
 
@@ -280,7 +284,6 @@ def extract_links(html: str, base_url: str) -> list:
     found, seen = [], set()
 
     def add(u: str) -> None:
-        from urllib.parse import urljoin
 
         u = u.strip().rstrip(".,;)\"'")
         if not u:
@@ -304,8 +307,6 @@ def analyze(
     entries: list[Any] | None = None,
     seen: Any = None,
 ) -> list:
-    import sys
-    from urllib.parse import urlparse
 
     from dh import fsz
     import requests
@@ -390,7 +391,6 @@ def analyze(
 
 
 def build_report(source: str, entries: list) -> dict:
-    from datetime import datetime, timezone
 
     from dh import fsz
 
@@ -413,7 +413,6 @@ def build_report(source: str, entries: list) -> dict:
 
 
 def write_json(path: str | Path, data: dict) -> str | Path:
-    import json
 
     with open(path, "w", encoding="utf-8") as f:
         json.dump(data, f, indent=2, ensure_ascii=False)
@@ -421,8 +420,6 @@ def write_json(path: str | Path, data: dict) -> str | Path:
 
 
 def save_reports(report: dict, outdir: str) -> list:
-    import os
-    from urllib.parse import urlparse
 
     from dh import fsz
 
@@ -474,9 +471,6 @@ def print_report(report: dict) -> None:
 
 
 def main(argv: list[str] | None = None) -> int:
-    import argparse
-    import json
-    import sys
 
     ap = argparse.ArgumentParser(
         description="Report the size of videos behind direct links, web pages and HLS playlists."

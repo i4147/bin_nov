@@ -5,6 +5,18 @@ Archive files by automatically choosing the best compression algorithm.
 """
 
 from __future__ import annotations
+
+import argparse
+import bz2
+import gzip
+import json
+import lzma
+import tarfile
+import tempfile
+import time
+from concurrent.futures import ProcessPoolExecutor, as_completed
+from datetime import datetime
+from io import BytesIO
 from typing import TYPE_CHECKING
 
 
@@ -111,14 +123,11 @@ def compress_brotli_streaming(data: bytes, level: int, chunk_size: int = 512 * 1
 
 
 def compress_lzma(data: bytes, level: int) -> bytes:
-    import lzma
 
     return lzma.compress(data, preset=level)
 
 
 def compress_gzip(data: bytes, level: int) -> bytes:
-    import gzip
-    from io import BytesIO
 
     out = BytesIO()
     with gzip.GzipFile(fileobj=out, mode="wb", compresslevel=level) as gz:
@@ -127,7 +136,6 @@ def compress_gzip(data: bytes, level: int) -> bytes:
 
 
 def compress_bz2(data: bytes, level: int) -> bytes:
-    import bz2
 
     return bz2.compress(data, compresslevel=level)
 
@@ -216,7 +224,6 @@ def compress_single_file(
     remove_original: bool = False,
     verbose: bool = False,
 ) -> dict[str, Any]:
-    import time
 
     start_time = time.time()
     try:
@@ -271,7 +278,6 @@ def compress_multiple_files(
     remove_original: bool = False,
     verbose: bool = False,
 ) -> list[dict[str, Any]]:
-    from concurrent.futures import ProcessPoolExecutor, as_completed
 
     if max_workers is None:
         max_workers = 8
@@ -301,9 +307,6 @@ def create_tar_archive(
     parallel: bool = False,
     max_workers: int | None = None,
 ) -> tuple[Path, dict[str, Any]]:
-    from datetime import datetime
-    import tarfile
-    import time
 
     start_time = time.time()
     source_dir = Path(source_dir)
@@ -379,11 +382,6 @@ def decompress_file(
     output_dir: str | Path | None = None,
     verbose: bool = False,
 ) -> Path | str:
-    import bz2
-    import gzip
-    from io import BytesIO
-    import lzma
-    import tarfile
 
     import brotli
     import lz4.frame
@@ -446,10 +444,6 @@ def decompress_file(
 
 
 def main() -> None:
-    import argparse
-    import json
-    import tarfile
-    import tempfile
 
     from dh import MAX_WORKERS
 

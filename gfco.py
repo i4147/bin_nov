@@ -20,6 +20,10 @@ Command-line script:
 """
 
 from __future__ import annotations
+
+import argparse
+import concurrent.futures
+import multiprocessing as mp
 from typing import TYPE_CHECKING, Any
 
 
@@ -112,9 +116,6 @@ def find_fonts_in_current_dir() -> list[Path]:
 
 
 def main() -> None:
-    import argparse
-    import concurrent.futures
-    import multiprocessing as mp
 
     parser = argparse.ArgumentParser(
         description="Convert font files between formats using fonttools with multiprocessing / concurrent.futures."

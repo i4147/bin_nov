@@ -11,6 +11,8 @@ Examples:
 """
 
 from __future__ import annotations
+
+import sys
 from pathlib import Path
 
 
@@ -23,7 +25,6 @@ def split_file_by_delimiter(fname: str, delimiter: str) -> None:
 
 
 def main() -> None:
-    import sys
 
     if len(sys.argv) != 3:
         print("Usage: python script.py <filename> <delimiter>")

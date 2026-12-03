@@ -11,6 +11,10 @@ Examples:
 """
 
 from __future__ import annotations
+
+import json
+import sys
+from collections import defaultdict
 from typing import TYPE_CHECKING
 
 
@@ -28,7 +32,6 @@ def looks_english(text: str) -> bool:
 
 
 def load_json(path: Path) -> dict:
-    import json
 
     with path.open("r", encoding="utf-8") as f:
         data = json.load(f)
@@ -72,7 +75,6 @@ def discover_inputs() -> list[Path]:
 
 
 def collect_inputs(argv: list[str]) -> list[Path]:
-    import sys
 
     from loguru import logger
 
@@ -100,9 +102,6 @@ def normalize_value(value: Iterable[Any]) -> list:
 
 
 def main() -> None:
-    from collections import defaultdict
-    import json
-    import sys
 
     from dh import get_random_filename
     from loguru import logger

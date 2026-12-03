@@ -11,6 +11,11 @@ Examples:
 """
 
 from __future__ import annotations
+
+import json
+import sys
+import tokenize
+from collections import Counter
 from pathlib import Path
 from typing import Any
 
@@ -59,10 +64,6 @@ def normalize_encoding_name(name: str | None) -> str | None:
 
 
 def run_diagnostic() -> None:
-    from collections import Counter
-    import json
-    import sys
-    import tokenize
 
     from dh import atomic_write
 

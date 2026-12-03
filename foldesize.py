@@ -5,6 +5,9 @@ Distribute current-directory items into N size-balanced folders named by size ra
 """
 
 from __future__ import annotations
+
+import shutil
+import sys
 from pathlib import Path
 import re
 from typing import TYPE_CHECKING
@@ -34,8 +37,6 @@ def make_unique(labels: list[str]) -> list[str]:
 
 
 def main() -> None:
-    import shutil
-    import sys
 
     from dh import fsz, gsz
 

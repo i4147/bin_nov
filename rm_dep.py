@@ -2,11 +2,15 @@
 """Remove Requires-Dist entries from METADATA of all installed distributions."""
 
 from __future__ import annotations
+
+import argparse
+import difflib
+import multiprocessing as mp
+from functools import partial
 from typing import TYPE_CHECKING
 
 
 if TYPE_CHECKING:
-    import argparse
     from collections.abc import Generator, Iterable, Iterator
 from pathlib import Path
 import re
@@ -89,7 +93,6 @@ def colorize(diff: Iterator[str]) -> str:
 
 def process(meta: Path, deps: frozenset[str], apply: bool) -> tuple[Path, str | None, str | None]:
     """Return (path, colored diff or None, error or None). Runs in a worker."""
-    import difflib
 
     try:
         original = meta.read_text(encoding="utf-8").splitlines(keepends=True)
@@ -105,7 +108,6 @@ def process(meta: Path, deps: frozenset[str], apply: bool) -> tuple[Path, str | 
 
 
 def build_parser() -> argparse.ArgumentParser:
-    import argparse
 
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("dependency", nargs="?", help="single requirement name, e.g. urllib3")
@@ -121,8 +123,6 @@ def build_parser() -> argparse.ArgumentParser:
 
 
 def main(argv: list[str] | None = None) -> int:
-    from functools import partial
-    import multiprocessing as mp
 
     from loguru import logger
 

@@ -17,18 +17,18 @@ Command-line script:
 """
 
 from __future__ import annotations
+
+import argparse
+import os
 from pathlib import Path
 from typing import TYPE_CHECKING
 
 
 if TYPE_CHECKING:
-    import argparse
-    import os
     from typing import Iterator, Optional
 
 
 def walk_files(root: Path) -> Iterator[tuple[os.DirEntry, Optional[str]]]:
-    import os
 
     stack: list[tuple[str, Optional[str]]] = [(str(root), None)]
     while stack:
@@ -50,7 +50,6 @@ def walk_files(root: Path) -> Iterator[tuple[os.DirEntry, Optional[str]]]:
 
 
 def parse_args(argv: Optional[list[str]] = None) -> argparse.Namespace:
-    import argparse
 
     parser = argparse.ArgumentParser(
         description="List top-level directories of the CWD, optionally with total sizes.",
@@ -87,7 +86,6 @@ def print_directory_listing(
 
 
 def main(argv: Optional[list[str]] = None) -> None:
-    import os
 
     args = parse_args(argv)
     root = Path.cwd()

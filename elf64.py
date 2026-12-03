@@ -20,12 +20,15 @@ Command-line script:
 """
 
 from __future__ import annotations
+
+import argparse
+import multiprocessing as mp
+import sys
 from pathlib import Path
 from typing import TYPE_CHECKING
 
 
 if TYPE_CHECKING:
-    import argparse
     from typing import Iterator
 
 
@@ -88,7 +91,6 @@ def iter_files(root: Path, follow_symlinks: bool = False) -> Iterator[Path]:
 
 
 def scan(root: Path, follow_symlinks: bool = False) -> Iterator[dict]:
-    import multiprocessing as mp
 
     from dh import MAX_WORKERS
 
@@ -100,7 +102,6 @@ def scan(root: Path, follow_symlinks: bool = False) -> Iterator[dict]:
 
 
 def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
-    import argparse
 
     parser = argparse.ArgumentParser(
         description="Recursively find 64-bit ELF binaries.",
@@ -129,7 +130,6 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
 
 
 def main(argv: list[str] | None = None) -> int:
-    import sys
 
     args = parse_args(argv)
     root: Path = args.directory.resolve()

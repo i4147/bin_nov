@@ -11,12 +11,14 @@ Examples:
 """
 
 from __future__ import annotations
+
+import re
+import sys
+from urllib.parse import unquote
 from pathlib import Path
 
 
 def safe_filename(name: str) -> str:
-    import re
-    from urllib.parse import unquote
 
     name = unquote(name).strip()
     name = re.sub(r'[<>:"/\\|?*\x00-\x1F]', "_", name)
@@ -24,7 +26,6 @@ def safe_filename(name: str) -> str:
 
 
 def extract_movie_name(url: str) -> str | None:
-    from urllib.parse import unquote
 
     parts = url.split("/")
     try:
@@ -36,7 +37,6 @@ def extract_movie_name(url: str) -> str | None:
 
 
 def main() -> None:
-    import sys
 
     if len(sys.argv) < 2:
         print(f"Usage: python {Path(sys.argv[0]).name} movies.txt")

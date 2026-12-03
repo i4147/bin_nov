@@ -11,6 +11,8 @@ Examples:
 """
 
 from __future__ import annotations
+
+import rlcompleter
 from typing import TYPE_CHECKING
 
 
@@ -37,7 +39,6 @@ class BasicEditor(App):
 
     def setup_readline(self) -> None:
         import readline
-        import rlcompleter
 
         readline.parse_and_bind("tab: complete")
         readline.set_completer(rlcompleter.Completer(namespace=sys.modules).complete)

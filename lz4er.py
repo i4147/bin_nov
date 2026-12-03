@@ -23,11 +23,18 @@ Command-line script:
 """
 
 from __future__ import annotations
+
+import argparse
+import contextlib
+import io
+import shutil
+import sys
+import tarfile
+from concurrent.futures import ProcessPoolExecutor
 from typing import TYPE_CHECKING
 
 
 if TYPE_CHECKING:
-    import argparse
     from typing import Any
 
 from pathlib import Path
@@ -81,9 +88,6 @@ def compress_file(
     checksum: bool = True,
     block_size: int = BLOCK_SIZE_MAX,
 ) -> bool:
-    from concurrent.futures import ProcessPoolExecutor
-    import contextlib
-    import sys
 
     from dh import atomic_write
 
@@ -115,10 +119,6 @@ def compress_file(
 
 
 def tar_compress_folder(folder: Path, *, level: int, checksum: bool, block_size: int, keep: bool) -> tuple[bool, str]:
-    import contextlib
-    import io
-    import shutil
-    import tarfile
 
     from dh import atomic_write, fsz
 
@@ -143,8 +143,6 @@ def tar_compress_folder(folder: Path, *, level: int, checksum: bool, block_size:
 
 
 def tar_decompress(archive: Path) -> tuple[bool, str]:
-    import io
-    import tarfile
 
     name = archive.name
     if not name.endswith(".tar.lz4"):
@@ -196,7 +194,6 @@ def _should_skip_file(p: Path, skip_ext: set, min_size: int) -> bool:
 
 
 def cmd_compress(args: argparse.Namespace) -> int:
-    import sys
 
     from dh import fsz
 
@@ -299,7 +296,6 @@ def cmd_compress(args: argparse.Namespace) -> int:
 
 
 def cmd_decompress(args: argparse.Namespace) -> int:
-    import sys
 
     stats = {"ok": 0, "skip": 0, "err": 0}
     for root_str in args.paths:
@@ -331,7 +327,6 @@ def cmd_decompress(args: argparse.Namespace) -> int:
 
 
 def build_parser() -> argparse.ArgumentParser:
-    import argparse
 
     p = argparse.ArgumentParser(
         prog="merged.py",
@@ -410,7 +405,6 @@ def build_parser() -> argparse.ArgumentParser:
 
 
 def main(argv: list[str] | None = None) -> int:
-    import sys
 
     args = build_parser().parse_args(argv)
     try:

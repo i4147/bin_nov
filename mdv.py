@@ -17,12 +17,11 @@ Command-line script:
 """
 
 from __future__ import annotations
+
+import argparse
+import sys
 from pathlib import Path
 from typing import TYPE_CHECKING
-
-
-if TYPE_CHECKING:
-    import argparse
 
 
 try:
@@ -46,7 +45,6 @@ def read_markdown(path: str | Path) -> str:
 
 
 def build_parser() -> argparse.ArgumentParser:
-    import argparse
 
     parser = argparse.ArgumentParser(
         prog="mdview",
@@ -63,7 +61,6 @@ def build_parser() -> argparse.ArgumentParser:
 
 
 def main() -> int:
-    import sys
 
     from rich.console import Console
     from rich.markdown import Markdown

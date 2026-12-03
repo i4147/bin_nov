@@ -20,6 +20,12 @@ Command-line script:
 """
 
 from __future__ import annotations
+
+import argparse
+import hashlib
+import multiprocessing as mp
+import os
+from collections import defaultdict
 from typing import TYPE_CHECKING
 
 
@@ -35,7 +41,6 @@ DIGEST_BYTES: int = 16
 
 
 def walk_files(roots: Iterable[Path]) -> Iterator[Path]:
-    import os
 
     from dh import SKIP_DIRS
 
@@ -66,7 +71,6 @@ def walk_files(roots: Iterable[Path]) -> Iterator[Path]:
 
 
 def _hash_worker(task: tuple[str, int | None]) -> tuple[str, str, int, str | None]:
-    import hashlib
 
     path, limit = task
     try:
@@ -93,8 +97,6 @@ def find_duplicates(
     min_size: int,
     log: Any,
 ) -> list[list[Path]]:
-    from collections import defaultdict
-    import multiprocessing as mp
 
     by_size: dict[int, list[Path]] = defaultdict(list)
     seen_inodes: set[tuple[int, int]] = set()
@@ -149,7 +151,6 @@ def find_duplicates(
 
 
 def main(argv: list[str] | None = None) -> int:
-    import argparse
 
     from dh import MAX_WORKERS, fsz
 

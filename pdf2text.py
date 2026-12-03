@@ -23,12 +23,14 @@ Command-line script:
 """
 
 from __future__ import annotations
+
+import argparse
+import sys
 from pathlib import Path
 from typing import TYPE_CHECKING
 
 
 if TYPE_CHECKING:
-    import argparse
     from typing import Iterator, Optional
 
 
@@ -146,7 +148,6 @@ def run_split(args: argparse.Namespace) -> int:
 
 
 def build_parser() -> argparse.ArgumentParser:
-    import argparse
 
     parser = argparse.ArgumentParser(
         prog="pdf_text_extractor.py",
@@ -219,7 +220,6 @@ def build_parser() -> argparse.ArgumentParser:
 
 
 def main(argv: Optional[list[str]] = None) -> int:
-    import sys
 
     parser = build_parser()
     args = parser.parse_args(argv)

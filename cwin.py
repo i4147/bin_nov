@@ -11,6 +11,8 @@ Examples:
 """
 
 from __future__ import annotations
+
+import sys
 from pathlib import Path
 
 
@@ -61,7 +63,6 @@ def matches_pattern(path: Path, patterns: set) -> bool:
 
 
 def process_path(path: Path) -> tuple[str, int]:
-    import sys
 
     try:
         size = path.stat().st_size

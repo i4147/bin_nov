@@ -11,6 +11,13 @@ Examples:
 """
 
 from __future__ import annotations
+
+import ast
+import json
+import multiprocessing as mp
+import tarfile
+import zipfile
+from collections import defaultdict
 from typing import TYPE_CHECKING
 
 
@@ -169,7 +176,6 @@ def _is_relevant(path: Path) -> bool:
 
 
 def _iter_zip_python(path: Path, messages: list[str]) -> Iterator[tuple[str, str]]:
-    import zipfile
 
     try:
         with zipfile.ZipFile(path, "r") as zf:
@@ -185,7 +191,6 @@ def _iter_zip_python(path: Path, messages: list[str]) -> Iterator[tuple[str, str
 
 
 def _iter_tar_python(path: Path, messages: list[str]) -> Iterator[tuple[str, str]]:
-    import tarfile
 
     if path.name.endswith(".tar.gz"):
         mode = "r:gz"
@@ -210,7 +215,6 @@ def _iter_tar_python(path: Path, messages: list[str]) -> Iterator[tuple[str, str
 
 
 def _iter_tar_zst_zstandard(path: Path, messages: list[str]) -> Iterator[tuple[str, str]]:
-    import tarfile
 
     try:
         import zstandard
@@ -234,7 +238,6 @@ def _iter_tar_zst_zstandard(path: Path, messages: list[str]) -> Iterator[tuple[s
 
 
 def _iter_tar_zst_native(path: Path, messages: list[str]) -> Iterator[tuple[str, str]]:
-    import tarfile
 
     if sys.version_info < (3, 14):
         yield from _iter_tar_zst_zstandard(path, messages)
@@ -302,8 +305,6 @@ def _collect_paths(directory: Path, messages: list[str]) -> list[Path]:
 
 
 def process_path(path: Path) -> Any:
-    import ast
-    from collections import defaultdict
 
     func_defs: dict[str, int] = defaultdict(int)
     class_defs: dict[str, int] = defaultdict(int)
@@ -337,7 +338,6 @@ def process_path(path: Path) -> Any:
 
 
 def write_json(path: Path, data: list[dict[str, int]]) -> None:
-    import json
 
     from dh import atomic_write
 
@@ -345,8 +345,6 @@ def write_json(path: Path, data: list[dict[str, int]]) -> None:
 
 
 def main() -> None:
-    from collections import defaultdict
-    import multiprocessing as mp
 
     from rich.console import Console
     from rich.progress import (

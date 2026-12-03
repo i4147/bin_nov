@@ -20,13 +20,16 @@ Command-line script:
 """
 
 from __future__ import annotations
+
+import argparse
+import ast
+import hashlib
+from multiprocessing import Pool
 from pathlib import Path
 from typing import TYPE_CHECKING
 
 
 if TYPE_CHECKING:
-    import argparse
-    import ast
     from typing import Any
 
 
@@ -48,8 +51,6 @@ def normalize_function_body(lines: Sequence[str], start_idx: int, end_idx: int) 
 
 
 def compute_function_hash(path: Path, func_node: ast.FunctionDef) -> str | None:
-    import ast
-    import hashlib
 
     try:
         lines: list[str] = path.read_text().splitlines(keepends=True)
@@ -74,7 +75,6 @@ def compute_function_hash(path: Path, func_node: ast.FunctionDef) -> str | None:
 def extract_top_level_functions(
     path: Path,
 ) -> dict[str, dict[str, Any]] | None:
-    import ast
 
     try:
         tree: ast.Module = ast.parse(path.read_text(), filename=str(path))
@@ -161,7 +161,6 @@ def expand_input_paths(inputs: Sequence[str]) -> list[Path]:
 
 
 def parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
-    import argparse
 
     parser: argparse.ArgumentParser = argparse.ArgumentParser(
         description="Remove duplicate functions from Python files",
@@ -186,8 +185,6 @@ def parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
 
 
 def main(argv: Sequence[str] | None = None) -> int:
-    import argparse
-    from multiprocessing import Pool
 
     from loguru import logger
 

@@ -5,13 +5,18 @@ Clean terminal transcripts/logs and shell histories; trim audio tails. Analysis 
 """
 
 from __future__ import annotations
+
+import argparse
+import shutil
+import subprocess
+import sys
+from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
 import re
 from typing import TYPE_CHECKING
 
 
 if TYPE_CHECKING:
-    import argparse
     from typing import Any
 
 
@@ -94,7 +99,6 @@ def cmd_transcript(args: argparse.Namespace) -> int:
 
 def cmd_logs(args: argparse.Namespace) -> int:
     """Literal-clean every ``*.log`` under a root."""
-    from concurrent.futures import ProcessPoolExecutor
 
     files: list[Path] = sorted(args.root.rglob("*.log")) if args.root.is_dir() else [args.root]
     if not files:
@@ -124,7 +128,6 @@ def dedup_preserving(lines: Sequence[str]) -> list[str]:
 
 def cmd_history(args: argparse.Namespace) -> int:
     """Deduplicate a history file, optionally dropping junk lines."""
-    import shutil
 
     from dh import atomic_write
 
@@ -150,7 +153,6 @@ def cmd_history(args: argparse.Namespace) -> int:
 
 def cmd_mc_import(args: argparse.Namespace) -> int:
     """Append Midnight Commander's [cmdline] history to bash history."""
-    import sys
 
     if not args.source.is_file():
         print(f"MC history not found: {args.source}", file=sys.stderr)
@@ -183,9 +185,6 @@ def cmd_mc_import(args: argparse.Namespace) -> int:
 
 def cmd_trim_audio(args: argparse.Namespace) -> int:
     """Keep only the last N minutes of an audio file."""
-    import shutil
-    import subprocess
-    import sys
 
     output: Path = args.output or Path(f"last_{args.minutes:g}_minutes.mp3")
     seconds: float = args.minutes * 60
@@ -244,7 +243,6 @@ def cmd_trim_audio(args: argparse.Namespace) -> int:
 
 def build_parser() -> argparse.ArgumentParser:
     """Create the command-line parser."""
-    import argparse
 
     parser = argparse.ArgumentParser(description="Transcript/log/history cleaning.")
     sub = parser.add_subparsers(dest="command", required=True)
@@ -292,7 +290,6 @@ def build_parser() -> argparse.ArgumentParser:
 
 def main(argv: Sequence[str] | None = None) -> int:
     """Entry point."""
-    import argparse
 
     args: argparse.Namespace = build_parser().parse_args(argv)
     return int(args.handler(args))

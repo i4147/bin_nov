@@ -1,4 +1,4 @@
-#!/usr/bin/env bash
+#!#!/data/data/com.termux/files/usr/bin/sh
 # Smoke-test that the touched scripts still import and respond to --help.
 #
 #   tools/runtime_smoke.sh [--timeout SECS] [FILES...]

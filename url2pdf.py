@@ -12,9 +12,10 @@ Examples:
 
 from __future__ import annotations
 
+import sys
+
 
 def convert_url_to_pdf(url: str, output_filename: str) -> None:
-    import sys
 
     from weasyprint import HTML
 

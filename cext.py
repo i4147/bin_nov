@@ -17,6 +17,14 @@ Command-line script:
 """
 
 from __future__ import annotations
+
+import argparse
+import io
+import multiprocessing as mp
+import os
+import tarfile
+import zipfile
+from collections import defaultdict
 import ast
 from pathlib import Path
 import re
@@ -24,7 +32,6 @@ from typing import TYPE_CHECKING, NamedTuple
 
 
 if TYPE_CHECKING:
-    import tarfile
     from typing import Any
 
 
@@ -358,7 +365,6 @@ def process_python_file(
 
 
 def process_zip_archive(archive_path: Path) -> list[tuple[list[Entity], list[str]]]:
-    import zipfile
 
     from loguru import logger
 
@@ -394,8 +400,6 @@ def process_zip_archive(archive_path: Path) -> list[tuple[list[Entity], list[str
 
 
 def _open_tar(archive_path: Path) -> tarfile.TarFile | None:
-    import io
-    import tarfile
 
     from loguru import logger
 
@@ -414,7 +418,6 @@ def _open_tar(archive_path: Path) -> tarfile.TarFile | None:
 
 
 def process_tar_archive(archive_path: Path) -> list[tuple[list[Entity], list[str]]]:
-    import tarfile
 
     results: list[tuple[list[Entity], list[str]]] = []
     tf: tarfile.TarFile | None = _open_tar(archive_path)
@@ -456,7 +459,6 @@ def _is_archive(path: Path) -> bool:
 
 
 def discover_files(root: Path) -> tuple[list[Path], list[Path]]:
-    import os
 
     from dh import SKIP_DIRS
 
@@ -564,7 +566,6 @@ def write_global_imports(imports: list[str], output_dir: Path) -> None:
 
 
 def report(entities: list[Entity], all_imports: list[str], saved_count: int) -> None:
-    from collections import defaultdict
 
     print("=" * 40)
     print("EXTRACTION SUMMARY")
@@ -589,8 +590,6 @@ def report(entities: list[Entity], all_imports: list[str], saved_count: int) -> 
 
 
 def main(argv: list[str] | None = None) -> int:
-    import argparse
-    import multiprocessing as mp
 
     from dh import MAX_WORKERS
     from loguru import logger

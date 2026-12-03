@@ -11,11 +11,12 @@ Examples:
 """
 
 from __future__ import annotations
+
+import base64
 from pathlib import Path
 
 
 def get_font_b64_or_fallback(filename: str) -> str:
-    import base64
 
     path = Path(filename)
     if not path.exists():

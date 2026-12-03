@@ -11,6 +11,9 @@ Examples:
 """
 
 from __future__ import annotations
+
+import os
+import subprocess
 from pathlib import Path
 
 
@@ -19,8 +22,6 @@ IGNORE: set[str] = {"cpython", "neovim-source", ".git"}
 
 
 def migrate() -> None:
-    import os
-    import subprocess
 
     for repo in [d for d in os.listdir(".") if Path(d).is_dir() and d not in IGNORE]:
         os.chdir(repo)

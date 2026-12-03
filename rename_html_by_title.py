@@ -11,6 +11,12 @@ Examples:
 """
 
 from __future__ import annotations
+
+import html
+import unicodedata
+from concurrent.futures import ThreadPoolExecutor
+from datetime import datetime
+from multiprocessing import Pool
 from typing import TYPE_CHECKING
 
 
@@ -344,7 +350,6 @@ class LanguageTransliterator:
 
     @staticmethod
     def transliterate(text: str) -> str:
-        import unicodedata
 
         if not text:
             return text
@@ -442,7 +447,6 @@ class HtmlTitleExtractor:
 
     @staticmethod
     def _decode_html_entities(text: str) -> str:
-        import html
 
         return html.unescape(text)
 
@@ -546,7 +550,6 @@ class HtmlFileProcessor:
         self.existing_names: set[str] = set()
 
     def process_file(self, path: Path) -> ProcessingResult:
-        from datetime import datetime
 
         start_time: datetime = datetime.now()
         original_name: str = path.name
@@ -643,7 +646,6 @@ class HtmlFileProcessor:
 class FileDiscovery:
     @staticmethod
     def discover_files(paths: list[str]) -> list[Path]:
-        from concurrent.futures import ThreadPoolExecutor
 
         discovered: list[Path] = []
         seen: set[Path] = set()
@@ -700,7 +702,6 @@ class HtmlRenamerApp:
         self.results: list[ProcessingResult] = []
 
     def run(self) -> None:
-        from multiprocessing import Pool
 
         from dh import MAX_WORKERS as WORKERS
 

@@ -11,12 +11,13 @@ Examples:
 """
 
 from __future__ import annotations
+
+import re
+import sys
 from pathlib import Path
 
 
 def update_setup_files() -> None:
-    import re
-    import sys
 
     from dh import atomic_write
 

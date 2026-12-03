@@ -10,6 +10,10 @@ Name matching is case-insensitive and exact.
 """
 
 from __future__ import annotations
+
+import multiprocessing as mp
+import shutil
+import sys
 import argparse
 from dataclasses import dataclass
 from pathlib import Path
@@ -38,7 +42,6 @@ def is_directory_entry(path: Path) -> bool:
 
 def remove_entry(path: Path) -> Result:
     """Measure and delete one entry. Runs in a worker process."""
-    import shutil
 
     from dh import gsz
 
@@ -97,15 +100,12 @@ def print_line(index: int, total: int, rel: str, size: int) -> None:
 
 
 def main() -> int:
-    import multiprocessing as mp
-    import sys
 
     from dh import fsz, gsz
     from loguru import logger
 
     logger.remove()
     logger.add(sys.stderr, format="<level>{level: <8}</level> {message}")
-    import argparse
 
     parser = argparse.ArgumentParser(description="Remove readme.md entries or files by extension (dry-run by default).")
     scope = parser.add_mutually_exclusive_group()

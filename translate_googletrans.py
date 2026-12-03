@@ -5,6 +5,15 @@ Chunks text into 2,000-character segments with retries and delay, persists progr
 """
 
 from __future__ import annotations
+
+import argparse
+import json
+import random
+import signal
+import sqlite3
+import threading
+import time
+from concurrent.futures import ThreadPoolExecutor, as_completed
 from typing import TYPE_CHECKING
 
 
@@ -63,8 +72,6 @@ def create_chunks(lines: list[str], max_chunk_size: int) -> list[list[str]]:
 
 class TranslationCache:
     def __init__(self, db_path: Path) -> None:
-        import sqlite3
-        import threading
 
         self.db_path: Path = db_path.expanduser()
         self.db_path.parent.mkdir(parents=True, exist_ok=True)
@@ -146,8 +153,6 @@ class TranslationCache:
 
 
 def translate_text(text: str, source_lang: str, target_lang: str) -> str | None:
-    import random
-    import time
 
     from googletrans import Translator
 
@@ -222,7 +227,6 @@ def save_json(
     results: dict[str, str],
     json_path: Path,
 ) -> None:
-    import json
 
     try:
         translations: dict[str, str] = {line: results.get(line, line) for line in all_lines}
@@ -238,10 +242,6 @@ def save_json(
 
 
 def main() -> int | None:
-    import argparse
-    from concurrent.futures import ThreadPoolExecutor, as_completed
-    import signal
-    import threading
 
     from dh import (
         MAX_WORKERS,

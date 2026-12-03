@@ -43,11 +43,22 @@ Command-line script:
 """
 
 from __future__ import annotations
+
+import argparse
+import contextlib
+import hashlib
+import json
+import multiprocessing as mp
+import signal
+import sys
+import time
+import urllib.error
+import urllib.parse
+import urllib.request
 from typing import TYPE_CHECKING
 
 
 if TYPE_CHECKING:
-    import argparse
     from typing import Any, Optional
 from pathlib import Path
 import re
@@ -76,9 +87,6 @@ _FILENAME_BAD = re.compile(r'[<>:"|?*]')
 
 
 def safe_filename(name: str) -> str:
-    import urllib.error
-    import urllib.parse
-    import urllib.request
 
     name = urllib.parse.unquote(name)
     name = _FILENAME_BAD.sub("_", name)
@@ -86,9 +94,6 @@ def safe_filename(name: str) -> str:
 
 
 def filename_from_url(url: str) -> str:
-    import urllib.error
-    import urllib.parse
-    import urllib.request
 
     q = urllib.parse.urlparse(url)
     name = Path(urllib.parse.unquote(q.path)).name
@@ -122,9 +127,6 @@ def unique_path(p: Path) -> Path:
 
 
 def remote_size_urllib(url: str, timeout: float = 10.0, ua: str = _DEFAULT_UA) -> Optional[int]:
-    import urllib.error
-    import urllib.parse
-    import urllib.request
 
     try:
         req = urllib.request.Request(url, method="HEAD", headers={"User-Agent": ua})
@@ -190,9 +192,6 @@ def _download_urllib(
     resume: bool = False,
     quiet: bool = False,
 ) -> Path:
-    import urllib.error
-    import urllib.parse
-    import urllib.request
 
     from tqdm import tqdm
 
@@ -295,10 +294,6 @@ def _download_pycurl(
 
 
 def cmd_wget(args: argparse.Namespace) -> int:
-    import sys
-    import urllib.error
-    import urllib.parse
-    import urllib.request
 
     url = args.url
     out: Optional[Path] = Path(args.output) if args.output else None
@@ -322,7 +317,6 @@ def cmd_wget(args: argparse.Namespace) -> int:
 
 
 def cmd_check(args: argparse.Namespace) -> int:
-    import time
 
     from dh import fsz
     import pycurl
@@ -354,8 +348,6 @@ def cmd_check(args: argparse.Namespace) -> int:
     t0 = time.time()
 
     def _write(data: bytes) -> None:
-        import sys
-        import time
 
         from dh import fsz
 
@@ -397,9 +389,6 @@ def cmd_check(args: argparse.Namespace) -> int:
 
 
 def _process_size_url(url: str, download_small: bool, dest_dir: Path, max_size: int, timeout: float) -> str:
-    import urllib.error
-    import urllib.parse
-    import urllib.request
 
     from dh import fsz
 
@@ -485,9 +474,6 @@ _EXT_RE = re.compile("|".join(_EXT_WHITELIST), re.IGNORECASE)
 
 
 def _passes_ext_filter(url: str) -> bool:
-    import urllib.error
-    import urllib.parse
-    import urllib.request
 
     path = urllib.parse.urlparse(url).path
     tail = path.split("/")[-1].split("?")[0].split("#")[0]
@@ -495,7 +481,6 @@ def _passes_ext_filter(url: str) -> bool:
 
 
 def _batch_worker(url: str, dest_dir: str, engine: str, resume: bool, timeout: float, ua: str) -> tuple[str, bool, str]:
-    import contextlib
 
     dest = Path(dest_dir)
     dest.mkdir(parents=True, exist_ok=True)
@@ -531,8 +516,6 @@ def _sig_ignore(_signum: int, _frame: Any) -> None:
 
 
 def cmd_batch(args: argparse.Namespace) -> int:
-    import multiprocessing as mp
-    import signal
 
     from dh import MAX_WORKERS, atomic_write
     from loguru import logger
@@ -631,8 +614,6 @@ def _threaded_worker(
 
 
 def cmd_threaded(args: argparse.Namespace) -> int:
-    import contextlib
-    import multiprocessing as mp
 
     from dh import fsz
     from loguru import logger
@@ -739,9 +720,6 @@ def _chunk_worker(url: str, dest_str: str, idx: int, start: int, end: int, timeo
 
 
 def cmd_chunked(args: argparse.Namespace) -> int:
-    import hashlib
-    import json
-    import multiprocessing as mp
 
     from dh import MAX_WORKERS, atomic_write
     from loguru import logger
@@ -852,7 +830,6 @@ def cmd_chunked(args: argparse.Namespace) -> int:
 
 
 def _build_parser() -> argparse.ArgumentParser:
-    import argparse
 
     p = argparse.ArgumentParser(
         prog="dl.py",

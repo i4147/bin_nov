@@ -1,4 +1,4 @@
-#!/usr/bin/env bash
+#!#!/data/data/com.termux/files/usr/bin/sh
 # Run ty over the root-level scripts one batch at a time and print a summary.
 #
 #   tools/ty_batches.sh [BATCHDIR] [TY]
@@ -10,11 +10,12 @@
 # Each batch prints its diagnostic count; the exit status is non-zero if any
 # batch reported anything.
 set -uo pipefail
+PREFIX="#!/data/data/com.termux/files/usr"
 
-BATCHDIR="${1:-/tmp/tywork}"
+BATCHDIR="#!/data/data/com.termux/files/usr/tmp/tywork"
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-TY="${2:-/tmp/tyenv/bin/ty}"
-PYTHON="$(dirname "${TY}")/python"
+TY="ty"
+PYTHON="python"
 
 if [[ ! -d "${BATCHDIR}" ]]; then
     echo "error: ${BATCHDIR} does not exist; run tools/make_batches.py first" >&2

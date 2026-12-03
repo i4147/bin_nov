@@ -17,12 +17,14 @@ Command-line script:
 """
 
 from __future__ import annotations
+
+import argparse
+from multiprocessing.pool import Pool
 from collections import Counter
 from typing import TYPE_CHECKING
 
 
 if TYPE_CHECKING:
-    import argparse
     from multiprocessing.pool import AsyncResult
     from typing import TypeAlias
 
@@ -73,7 +75,6 @@ def collect_files_by_extension() -> dict[str, list[Path]]:
 
 
 def process_paths(paths: Sequence[Path], method: str) -> list[LineCounter]:
-    from multiprocessing.pool import Pool
 
     from dh import MAX_WORKERS
 
@@ -112,7 +113,6 @@ def collect_lines_for_extension(ext: str, files: Sequence[Path], pool_method: st
 
 
 def parse_args() -> argparse.Namespace:
-    import argparse
 
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
@@ -125,7 +125,6 @@ def parse_args() -> argparse.Namespace:
 
 
 def main() -> None:
-    import argparse
 
     from loguru import logger
 

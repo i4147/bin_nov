@@ -20,12 +20,22 @@ Command-line script:
 """
 
 from __future__ import annotations
+
+import argparse
+import ast
+import bz2
+import gzip
+import hashlib
+import lzma
+import sys
+import tarfile
+import zipfile
+from collections import defaultdict
+from multiprocessing import Pool
 from typing import TYPE_CHECKING
 
 
 if TYPE_CHECKING:
-    import argparse
-    import ast
     from typing import Any, Iterable, Iterator, Optional
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -108,7 +118,6 @@ def _success(msg: str, *args: Any) -> None:
 
 
 def _setup_logging(level: str, verbose: bool) -> None:
-    import sys
 
     from loguru import logger
 
@@ -122,7 +131,7 @@ def _setup_logging(level: str, verbose: bool) -> None:
             colorize=True,
         )
         logger.add(
-            "/data/data/com.termux/files/home/tmp/apps/pydedup.log",
+            "#!/data/data/com.termux/files/home/tmp/apps/pydedup.log",
             level="DEBUG",
             rotation="5 MB",
             retention=3,
@@ -149,9 +158,6 @@ def _safe_read_text(path: Path) -> Optional[str]:
 
 
 def _decompress(path: Path) -> Optional[bytes]:
-    import bz2
-    import gzip
-    import lzma
 
     from loguru import logger
 
@@ -184,7 +190,6 @@ def _decompress(path: Path) -> Optional[bytes]:
 
 
 def _iter_zip(path: Path) -> Iterator[Source]:
-    import zipfile
 
     from loguru import logger
 
@@ -208,7 +213,6 @@ def _iter_zip(path: Path) -> Iterator[Source]:
 
 
 def _iter_tar(path: Path) -> Iterator[Source]:
-    import tarfile
 
     from loguru import logger
 
@@ -282,13 +286,11 @@ def iter_sources(root: Path, include_archives: bool = True) -> Iterator[Source]:
 
 
 def _sha256(text: str) -> str:
-    import hashlib
 
     return hashlib.sha256(text.encode("utf-8")).hexdigest()
 
 
 def _collect_imports(tree: ast.Module, node: ast.AST) -> list[str]:
-    import ast
 
     used: set[str] = set()
     for sub in ast.walk(node):
@@ -318,7 +320,6 @@ def _collect_imports(tree: ast.Module, node: ast.AST) -> list[str]:
 
 
 def _is_literal_value(node: ast.AST) -> bool:
-    import ast
 
     if isinstance(node, ast.Constant):
         return True
@@ -332,7 +333,6 @@ def _is_literal_value(node: ast.AST) -> bool:
 
 
 def _is_typevar_call(node: ast.Assign) -> bool:
-    import ast
 
     value = node.value
     if not isinstance(value, ast.Call):
@@ -346,7 +346,6 @@ def _is_typevar_call(node: ast.Assign) -> bool:
 
 
 def _const_names(node: ast.AST, mode: str) -> list[str]:
-    import ast
 
     if isinstance(node, ast.AnnAssign) and isinstance(node.target, ast.Name):
         names = [node.target.id]
@@ -376,7 +375,6 @@ def extract_definitions(
     path: Optional[Path],
     const_mode: str = "all",
 ) -> list[Definition]:
-    import ast
 
     from loguru import logger
 
@@ -430,7 +428,6 @@ def _collect_all(
     workers: int,
     const_mode: str,
 ) -> list[Definition]:
-    from multiprocessing import Pool
 
     payloads = [(s.text, s.origin, s.path, const_mode) for s in sources]
     if workers <= 1:
@@ -451,7 +448,6 @@ def group_duplicates(
     min_occurs: int = 2,
     match_mode: str = "content",
 ) -> dict[str, list[Definition]]:
-    from collections import defaultdict
 
     groups: dict[str, list[Definition]] = defaultdict(list)
     for d in defs:
@@ -461,7 +457,6 @@ def group_duplicates(
 
 
 def _read_existing_hashes(path: Path) -> set[str]:
-    import ast
 
     from loguru import logger
 
@@ -489,8 +484,6 @@ def write_utils(
     const_file: str,
     dry_run: bool = False,
 ) -> dict[str, Path]:
-    import ast
-    from collections import defaultdict
 
     from dh import atomic_write
     from loguru import logger
@@ -554,7 +547,6 @@ def write_utils(
 
 
 def _insert_imports(lines: list[str], imports: list[str]) -> list[str]:
-    import ast
 
     if not imports:
         return lines
@@ -584,8 +576,6 @@ def _patch_file(
     file_map: dict[str, str],
     dry_run: bool,
 ) -> None:
-    import ast
-    from collections import defaultdict
 
     from dh import atomic_write
     from loguru import logger
@@ -638,7 +628,6 @@ def patch_originals(
     const_file: str,
     dry_run: bool = False,
 ) -> None:
-    from collections import defaultdict
 
     from loguru import logger
 
@@ -846,7 +835,6 @@ def cmd_move(args: argparse.Namespace) -> int:
 
 
 def build_parser() -> argparse.ArgumentParser:
-    import argparse
 
     parser = argparse.ArgumentParser(
         prog="pydedup",

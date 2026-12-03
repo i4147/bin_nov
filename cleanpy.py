@@ -20,12 +20,15 @@ Command-line script:
 """
 
 from __future__ import annotations
+
+import argparse
+import ast
+from multiprocessing import Pool
 from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
 
 if TYPE_CHECKING:
-    import argparse
     from typing import Any
 
     from libcst import RemovalSentinel
@@ -105,9 +108,7 @@ class _Transformer(cst.CSTTransformer):
         self.docstrings_removed: int = 0
 
     # libcst allows a RemovalSentinel from any leave_*; the stub declares Comment only.
-    def leave_Comment(
-        self, original_node: cst.Comment, updated_node: cst.Comment
-    ) -> cst.Comment:
+    def leave_Comment(self, original_node: cst.Comment, updated_node: cst.Comment) -> cst.Comment:
         from libcst.metadata import PositionProvider
 
         pos = self.get_metadata(PositionProvider, original_node, None)
@@ -181,7 +182,6 @@ def _remove_blank_lines(data: str) -> str:
 
 
 def process_file(path_str: str, remove_module_docstring: bool) -> FileResult:
-    import ast
 
     from dh import atomic_write
     from libcst.metadata import MetadataWrapper
@@ -225,7 +225,6 @@ def process_file(path_str: str, remove_module_docstring: bool) -> FileResult:
 
 
 def parse_args() -> argparse.Namespace:
-    import argparse
 
     parser: argparse.ArgumentParser = argparse.ArgumentParser(
         description=(
@@ -249,8 +248,6 @@ def parse_args() -> argparse.Namespace:
 
 
 def main() -> int:
-    import argparse
-    from multiprocessing import Pool
 
     from loguru import logger
 

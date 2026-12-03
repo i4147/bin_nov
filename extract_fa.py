@@ -20,6 +20,10 @@ Requirements:
 """
 
 from __future__ import annotations
+
+import argparse
+import os
+from concurrent.futures import ProcessPoolExecutor, as_completed
 from typing import TYPE_CHECKING
 
 
@@ -96,7 +100,6 @@ def _is_persian_word(text: str) -> bool:
 
 def iter_text_files(root: str) -> Iterator[str]:
     """Yield text file paths under `root` (generator, skips binaries)."""
-    import os
 
     from binaryornot.check import is_binary
 
@@ -121,8 +124,6 @@ OUTPUT_DEFAULT: str = "fa.txt"
 
 
 def main(argv: list[str] | None = None) -> int:
-    import argparse
-    from concurrent.futures import ProcessPoolExecutor, as_completed
 
     from rich.progress import (
         BarColumn,

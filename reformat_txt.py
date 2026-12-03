@@ -5,6 +5,15 @@ Greedy sentence-aware wrapper with an abbreviation list; defaults to 100 columns
 """
 
 from __future__ import annotations
+
+import argparse
+import codecs
+import difflib
+import fnmatch
+import os
+import sys
+from concurrent.futures import ProcessPoolExecutor
+from functools import partial
 from dataclasses import dataclass, field
 from pathlib import Path
 import re
@@ -12,7 +21,6 @@ from typing import TYPE_CHECKING, Literal, NamedTuple
 
 
 if TYPE_CHECKING:
-    import argparse
     from typing import Final
 
 
@@ -542,7 +550,6 @@ def make_backup(path: Path, raw: bytes, options: Options) -> Path | None:
 
 
 def build_diff(path: Path, before: str, after: str) -> str:
-    import difflib
 
     return "".join(
         difflib.unified_diff(
@@ -567,7 +574,6 @@ def paint_diff_line(line: str, color: bool) -> str:
 
 
 def process_file(path: Path, options: Options) -> Result:
-    import codecs
 
     from dh import atomic_write
 
@@ -627,7 +633,6 @@ def process_file(path: Path, options: Options) -> Result:
 
 
 def is_excluded(path: Path, root: Path, patterns: Sequence[str]) -> bool:
-    import fnmatch
 
     if not patterns:
         return False
@@ -709,8 +714,6 @@ def signed_size(size: int) -> str:
 
 
 def choose_color(mode: str) -> bool:
-    import os
-    import sys
 
     if mode == "always":
         return True
@@ -790,7 +793,6 @@ def summarize(results: Sequence[Result], options: Options, color: bool) -> list[
 
 
 def parse_args(argv: Sequence[str] | None) -> argparse.Namespace:
-    import argparse
 
     parser = argparse.ArgumentParser(
         description="Reformat .txt/.md files in place with sentence-aware wrapping.",
@@ -882,9 +884,6 @@ def parse_args(argv: Sequence[str] | None) -> argparse.Namespace:
 
 
 def main(argv: Sequence[str] | None = None) -> int:
-    from concurrent.futures import ProcessPoolExecutor
-    from functools import partial
-    import sys
 
     from dh import MAX_WORKERS
 

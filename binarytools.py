@@ -45,12 +45,21 @@ Command-line script:
 """
 
 from __future__ import annotations
+
+import argparse
+import concurrent.futures as _futures
+import ctypes
+import os
+import shutil
+import subprocess
+import sys
+import time
 from pathlib import Path
 from typing import TYPE_CHECKING
+from dh import should_skip
 
 
 if TYPE_CHECKING:
-    import argparse
     from typing import Any, Iterator, Optional, Sequence
 
 
@@ -72,18 +81,11 @@ _ANSI: dict[str, str] = {
 
 
 def cprint(msg: str, color: Optional[str] = None) -> None:
-    import sys
 
     if color and sys.stdout.isatty() and color in _ANSI:
         print(f"{_ANSI[color]}{msg}{_ANSI['reset']}")
     else:
         print(msg)
-
-
-def should_skip(path: Path) -> bool:
-    from dh import SKIP_DIRS
-
-    return any(part in SKIP_DIRS for part in path.parts)
 
 
 def unique_path(p: Path) -> Path:
@@ -98,7 +100,6 @@ def unique_path(p: Path) -> Path:
 
 
 def iter_files(root: Path, ext: Optional[Sequence[str]] = None, recursive: bool = False) -> Iterator[Path]:
-    import os
 
     from dh import SKIP_DIRS
 
@@ -157,7 +158,6 @@ def is_shebang_script(path: Path) -> bool:
 
 
 def setup_logger(log_path: Path, verbose: bool = False) -> Any:
-    import sys
 
     from loguru import logger
 
@@ -170,7 +170,6 @@ def setup_logger(log_path: Path, verbose: bool = False) -> Any:
 
 
 def verify_so_load(path: Path) -> tuple[bool, str]:
-    import ctypes
 
     if not path.exists():
         return False, "File does not exist"
@@ -187,7 +186,6 @@ def verify_so_load(path: Path) -> tuple[bool, str]:
 
 
 def count_symbols(path: Path, timeout: float = 10.0) -> tuple[bool, int, str]:
-    import subprocess
 
     try:
         res = subprocess.run(["nm", str(path)], capture_output=True, text=True, timeout=timeout)
@@ -230,7 +228,6 @@ def cmd_sort(args: argparse.Namespace) -> int:
 
 
 def _test_executable(path: Path, timeout: float) -> tuple[Path, Optional[str]]:
-    import subprocess
 
     for probe in PROBE_ARGS:
         try:
@@ -287,8 +284,6 @@ def _collect_testable_executables(root: Path) -> list[Path]:
 
 
 def cmd_sanity(args: argparse.Namespace) -> int:
-    import concurrent.futures as _futures
-    import os
 
     from dh import MAX_WORKERS, atomic_write
 
@@ -434,8 +429,6 @@ class SoStripper:
         }
 
     def process_file(self, path: Path) -> dict:
-        import shutil
-        import subprocess
 
         self.stats["total"] += 1
         result: dict = {"path": path, "success": False, "reason": ""}
@@ -506,7 +499,6 @@ class SoStripper:
 
     @staticmethod
     def _restore(backup: Path, target: Path) -> None:
-        import shutil
 
         try:
             if backup.exists():
@@ -540,7 +532,6 @@ class SoStripper:
         return self._run(candidates)
 
     def strip_with_retry(self, root: Path, max_retries: int) -> dict:
-        import time
 
         print(f"\nStripping with retry logic (max {max_retries} attempts) under {root} ...")
         candidates = list(iter_files(root, ext=[".so"], recursive=True))
@@ -617,7 +608,6 @@ def cmd_strip(args: argparse.Namespace) -> int:
 
 
 def build_parser() -> argparse.ArgumentParser:
-    import argparse
 
     parser = argparse.ArgumentParser(
         prog="binarytoolkit.py",

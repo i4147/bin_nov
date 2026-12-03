@@ -11,6 +11,8 @@ Examples:
 """
 
 from __future__ import annotations
+
+import subprocess
 import ctypes
 from pathlib import Path
 import sys
@@ -20,7 +22,7 @@ from loguru import logger
 
 
 logger.remove()
-logger.add("/data/data/com.termux/files/home/tmp/apps/soverify.log")
+logger.add("#!/data/data/com.termux/files/home/tmp/apps/soverify.log")
 
 
 class CtypesVerifier:
@@ -53,7 +55,6 @@ class CtypesVerifier:
             return (False, error_msg)
 
     def verify_with_symbols(self, path: Path) -> tuple[bool, dict]:
-        import subprocess
 
         can_load, msg = self.verify_so_file(path)
         symbol_info = {

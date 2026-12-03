@@ -15,6 +15,8 @@ Examples:
 """
 
 from __future__ import annotations
+
+from multiprocessing import Pool
 from typing import TYPE_CHECKING
 
 
@@ -123,7 +125,6 @@ def process_image(img_path_str: str) -> tuple[str, str]:
 
 
 def main() -> None:
-    from multiprocessing import Pool
 
     from dh import IMAGE_EXT
 

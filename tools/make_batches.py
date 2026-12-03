@@ -1,4 +1,4 @@
-#!/usr/bin/env python3
+#!/data/data/com.termux/files/usr/bin/env python
 """Split the root-level Python scripts into fixed-size batch lists.
 
     tools/make_batches.py [-n SIZE] [-d OUTDIR] [--glob PATTERN]
@@ -23,7 +23,12 @@ import sys
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("-n", "--size", type=int, default=50, help="files per batch (default: 50)")
-    parser.add_argument("-d", "--outdir", default="/tmp/tywork", help="where to write the lists (default: /tmp/tywork)")
+    parser.add_argument(
+        "-d",
+        "--outdir",
+        default="#!/data/data/com.termux/files/usr/tmp/tywork",
+        help="where to write the lists (default: $PREFIX/tmp/tywork)",
+    )
     parser.add_argument(
         "--glob",
         default="*.py",

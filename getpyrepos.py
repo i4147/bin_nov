@@ -11,6 +11,10 @@ Examples:
 """
 
 from __future__ import annotations
+
+import json
+import sys
+from datetime import datetime, timedelta
 from typing import TYPE_CHECKING
 
 
@@ -19,7 +23,6 @@ if TYPE_CHECKING:
 
 
 def get_user_repos(username: str) -> list[dict]:
-    import sys
 
     import requests
 
@@ -58,8 +61,6 @@ def get_user_repos(username: str) -> list[dict]:
 
 
 def get_top_trending_users() -> list[dict]:
-    from datetime import datetime, timedelta
-    import sys
 
     import requests
 
@@ -96,7 +97,6 @@ def get_top_trending_users() -> list[dict]:
 
 
 def save_to_json(data: Any, filename: str = "github_repos.json") -> None:
-    import json
 
     with open(filename, "w", encoding="utf-8") as f:
         json.dump(data, f, indent=2, ensure_ascii=False)
@@ -104,8 +104,6 @@ def save_to_json(data: Any, filename: str = "github_repos.json") -> None:
 
 
 def main() -> None:
-    from datetime import datetime
-    import sys
 
     if len(sys.argv) > 1:
         username = sys.argv[1]

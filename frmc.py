@@ -11,6 +11,8 @@ Examples:
 """
 
 from __future__ import annotations
+
+import os
 from pathlib import Path
 import sys
 from typing import TYPE_CHECKING
@@ -249,7 +251,6 @@ def process_file(path_str: str) -> tuple[str, int] | None:
 
 
 def collect_files(roots: list[Path]) -> tuple[list[Path], set[Path]]:
-    import os
 
     from dh import SKIP_DIRS
 

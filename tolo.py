@@ -11,6 +11,10 @@ Examples:
 """
 
 from __future__ import annotations
+
+import glob
+import shutil
+import sys
 from pathlib import Path
 
 
@@ -18,7 +22,6 @@ h = Path.home() / ".local" / "bin"
 
 
 def i(a: str | Path) -> list[Path]:
-    import glob
 
     g = Path(a)
     if g.exists():
@@ -28,8 +31,6 @@ def i(a: str | Path) -> list[Path]:
 
 
 def main() -> None:
-    import shutil
-    import sys
 
     from dh import unique_path
 

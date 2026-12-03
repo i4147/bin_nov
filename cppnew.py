@@ -11,6 +11,8 @@ Examples:
 """
 
 from __future__ import annotations
+
+import subprocess
 from typing import TYPE_CHECKING
 
 
@@ -33,7 +35,6 @@ int main() {
 
 
 def cppnew(*args: Any) -> int:
-    import subprocess
 
     from dh import atomic_write
 

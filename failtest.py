@@ -20,6 +20,11 @@ Command-line script:
 """
 
 from __future__ import annotations
+
+import argparse
+import subprocess
+import time
+from concurrent.futures import ProcessPoolExecutor, as_completed
 from typing import TYPE_CHECKING
 
 
@@ -28,8 +33,6 @@ if TYPE_CHECKING:
 
 
 def run_command(command: str, allowed_codes: tuple[int, ...], sleep: float, iteration: int) -> tuple[int, int]:
-    import subprocess
-    import time
 
     process = subprocess.Popen(command, shell=True, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
     _stdout, _stderr = process.communicate()
@@ -41,9 +44,6 @@ def run_command(command: str, allowed_codes: tuple[int, ...], sleep: float, iter
 
 
 def main(args: Optional[Sequence[str]] = None) -> int:
-    import argparse
-    from concurrent.futures import ProcessPoolExecutor, as_completed
-    import time
 
     parser = argparse.ArgumentParser(description="run a program until it fails")
     parser.add_argument("command", type=str, help="command to run")

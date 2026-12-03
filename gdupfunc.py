@@ -17,6 +17,11 @@ Command-line script:
 """
 
 from __future__ import annotations
+
+import argparse
+import json
+import sys
+from concurrent.futures import InterpreterPoolExecutor
 from typing import TYPE_CHECKING
 
 
@@ -227,15 +232,12 @@ def generate_html_report(categorized_duplicates: dict[str, list[dict[str, Any]]]
 
 
 def main() -> None:
-    import argparse
-    import json
-    import sys
 
     from dh import SKIP_DIRS, atomic_write
 
     if sys.version_info < (3, 14):
         sys.exit("Error: This script requires Python 3.14 or newer to use InterpreterPoolExecutor.")
-    from concurrent.futures import InterpreterPoolExecutor
+
     parser = argparse.ArgumentParser(description="Python 3.14 Duplicate Detector via Subinterpreters")
     parser.add_argument("--dir", type=str, default=".", help="Root directory to scan recursively")
     parser.add_argument(

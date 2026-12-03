@@ -11,12 +11,15 @@ Examples:
 """
 
 from __future__ import annotations
+
+import glob
+import os
+import re
 from pathlib import Path
 from typing import TYPE_CHECKING
 
 
 def should_skip(so_path: Path) -> bool:
-    import re
 
     if so_path.is_symlink():
         return True
@@ -27,7 +30,6 @@ def should_skip(so_path: Path) -> bool:
 
 
 def get_base_name(so_path: Path) -> str:
-    import re
 
     name = so_path.name
     match = re.match(r"(.+\.so)(?:\.\d+)*$", name)
@@ -37,8 +39,6 @@ def get_base_name(so_path: Path) -> str:
 
 
 def create_symlinks() -> None:
-    import glob
-    import os
 
     lib_dir = Path.home() / ".local" / "lib"
     if not lib_dir.exists():

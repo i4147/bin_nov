@@ -5,6 +5,11 @@ Download a package from PyPI.
 """
 
 from __future__ import annotations
+
+import argparse
+import hashlib
+import sys
+from urllib.parse import unquote, urljoin, urlparse
 from typing import TYPE_CHECKING
 
 
@@ -34,7 +39,6 @@ class Link:
 
 
 def current_tags() -> list[Tag]:
-    import sys
 
     from packaging.tags import compatible_tags, cpython_tags, interpreter_name, interpreter_version
 
@@ -46,7 +50,6 @@ def current_tags() -> list[Tag]:
 
 
 def fetch_links(client: httpx.Client, name: str) -> list[Link]:
-    from urllib.parse import unquote, urljoin, urlparse
 
     from packaging.utils import canonicalize_name
 
@@ -70,7 +73,6 @@ def fetch_links(client: httpx.Client, name: str) -> list[Link]:
 
 
 def py_ok(spec: str | None) -> bool:
-    import sys
 
     from packaging.specifiers import InvalidSpecifier, SpecifierSet
 
@@ -132,7 +134,6 @@ def select(links: list[Link], req: Requirement) -> tuple[Link, Version] | None:
 
 
 def download(client: httpx.Client, link: Link, dest_dir: Path) -> Path:
-    import hashlib
 
     from loguru import logger
     from rich.progress import BarColumn, DownloadColumn, Progress, TextColumn, TimeRemainingColumn, TransferSpeedColumn
@@ -181,8 +182,6 @@ def download(client: httpx.Client, link: Link, dest_dir: Path) -> Path:
 
 
 def main(argv: list[str] | None = None) -> int:
-    import argparse
-    import sys
 
     import httpx
     from loguru import logger

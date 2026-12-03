@@ -20,6 +20,13 @@ Command-line script:
 """
 
 from __future__ import annotations
+
+import argparse
+import json
+import lzma
+import sys
+from concurrent.futures import ThreadPoolExecutor
+from time import time
 from typing import TYPE_CHECKING
 
 
@@ -50,7 +57,6 @@ def md2pdf(
     extras: Sequence[Any] | None = None,
     extras_config: Any = None,
 ) -> None:
-    import lzma
 
     from loguru import logger
     from markdown import markdown
@@ -83,7 +89,6 @@ def md2pdf(
 
 
 def parse_config(config: str):
-    import json
 
     try:
         parsed = json.loads(config)
@@ -118,8 +123,6 @@ def convert_batch(
     extras: Any = None,
     extras_config: Any = None,
 ) -> None:
-    from concurrent.futures import ThreadPoolExecutor
-    from time import time
 
     started_at = time()
     with ThreadPoolExecutor(max_workers=workers) as pool:
@@ -133,8 +136,6 @@ def convert_batch(
 
 
 def main() -> None:
-    import argparse
-    import sys
 
     from dh import MAX_WORKERS
 

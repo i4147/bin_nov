@@ -17,12 +17,14 @@ Command-line script:
 """
 
 from __future__ import annotations
+
+import argparse
+import ast
+import sys
 from typing import TYPE_CHECKING
 
 
 if TYPE_CHECKING:
-    import argparse
-
     from rich.console import Console
 from dataclasses import dataclass
 from pathlib import Path
@@ -98,7 +100,6 @@ class Document:
 
 
 def extract_docstring(path: Path) -> Document:
-    import ast
 
     try:
         source = path.read_text(encoding="utf-8")
@@ -146,7 +147,6 @@ def paginate(lines: list[str], height: int) -> list[list[str]]:
 
 
 def build_parser() -> argparse.ArgumentParser:
-    import argparse
 
     parser = argparse.ArgumentParser(
         prog="pydocview",
@@ -172,7 +172,6 @@ def build_parser() -> argparse.ArgumentParser:
 
 
 def main() -> int:
-    import sys
 
     from rich.console import Console
 

@@ -20,11 +20,13 @@ Command-line script:
 """
 
 from __future__ import annotations
+
+import argparse
+import sys
 from typing import TYPE_CHECKING
 
 
 if TYPE_CHECKING:
-    import argparse
     from typing import Final, Iterable, Iterator, Optional
 
     from libcst import BaseStatement, ClassDef, EmptyLine, FunctionDef, Module, TrailingWhitespace
@@ -42,7 +44,6 @@ PY_SHEBANG_HINTS: Final[tuple[str, ...]] = ("python",)
 
 
 def configure_logging(verbose: bool = False) -> None:
-    import sys
 
     from loguru import logger
 
@@ -295,7 +296,6 @@ def run(paths: list[Path], workers: int, dry_run: bool) -> int:
 
 
 def parse_args(argv: Optional[list[str]] = None) -> argparse.Namespace:
-    import argparse
 
     parser = argparse.ArgumentParser(description="Strip comments and docstrings from Python files using LibCST.")
     parser.add_argument(

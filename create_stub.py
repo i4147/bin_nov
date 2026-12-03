@@ -11,12 +11,14 @@ Examples:
 """
 
 from __future__ import annotations
+
+import subprocess
+import sys
 from pathlib import Path
 from typing import TYPE_CHECKING
 
 
 def process_file(path: Path) -> None:
-    import subprocess
 
     path = Path(path)
     print(f"processing {path.name}")
@@ -34,7 +36,6 @@ def process_file(path: Path) -> None:
 
 
 def main() -> None:
-    import sys
 
     from dh import get_files, mpf
 

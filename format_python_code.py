@@ -52,12 +52,21 @@ Command-line script:
 """
 
 from __future__ import annotations
+
+import argparse
+import ast
+import io
+import subprocess
+import sys
+import time
+import tokenize
+import unicodedata
+from functools import partial
+from textwrap import fill as _fill
 from typing import TYPE_CHECKING
 
 
 if TYPE_CHECKING:
-    import argparse
-    import ast
     from typing import Optional
 from pathlib import Path
 import re
@@ -151,7 +160,6 @@ def _fixcode_apply(source: str) -> str:
 
 
 def _validate_python(source: str) -> tuple[bool, Optional[str]]:
-    import ast
 
     try:
         ast.parse(source)
@@ -233,8 +241,6 @@ def cmd_fixindent(args: argparse.Namespace) -> int:
 
 
 def _tokenformat_apply(path: Path) -> None:
-    import io
-    import tokenize
 
     from dh import atomic_write
 
@@ -308,8 +314,6 @@ def _tokenformat_apply(path: Path) -> None:
 
 
 def cmd_tokenformat(args: argparse.Namespace) -> int:
-    import sys
-    import tokenize
 
     path = Path(args.file)
     if not path.is_file():
@@ -324,7 +328,6 @@ def cmd_tokenformat(args: argparse.Namespace) -> int:
 
 
 def _reflow_comment(text: str, indent: str, width: int) -> str:
-    from textwrap import fill as _fill
 
     return _fill(
         text,
@@ -337,7 +340,6 @@ def _reflow_comment(text: str, indent: str, width: int) -> str:
 
 
 def _reflow_docstring(body: str, token: str, width: int) -> str:
-    from textwrap import fill as _fill
 
     filled = _fill(
         body,
@@ -353,8 +355,6 @@ def _reflow_docstring(body: str, token: str, width: int) -> str:
 
 
 def _reflow_apply(path: Path, width: int) -> None:
-    import ast
-    import sys
 
     from dh import atomic_write
 
@@ -440,8 +440,6 @@ def cmd_reflow(args: argparse.Namespace) -> int:
 
 
 def _astor_apply(path: Path, backup: bool) -> None:
-    import ast
-    import unicodedata
 
     from dh import atomic_write, is_binary
 
@@ -508,7 +506,6 @@ def _looks_like_python(path: Path) -> bool:
 
 
 def _run_ruff(path: Path) -> tuple[bool, str]:
-    import subprocess
 
     try:
         result = subprocess.run(
@@ -530,7 +527,6 @@ def _run_ruff(path: Path) -> tuple[bool, str]:
 
 
 def cmd_ruff(args: argparse.Namespace) -> int:
-    import sys
 
     root = Path(args.directory)
     if not root.exists():
@@ -554,7 +550,6 @@ def cmd_ruff(args: argparse.Namespace) -> int:
 
 
 def _is_main_guard(node: ast.AST) -> bool:
-    import ast
 
     return (
         isinstance(node, ast.If)
@@ -570,7 +565,6 @@ def _is_main_guard(node: ast.AST) -> bool:
 
 
 def _sort_apply(path: Path) -> None:
-    import ast
 
     from dh import atomic_write
 
@@ -700,7 +694,6 @@ def _format_with_style(text: str, style: str) -> str:
 
 
 def _format_one(path_str: str, style: str) -> bool:
-    import time
 
     from dh import atomic_write, cprint, format_time, fsz
 
@@ -728,7 +721,6 @@ def _format_one(path_str: str, style: str) -> bool:
 
 
 def cmd_format(args: argparse.Namespace) -> int:
-    from functools import partial
 
     from dh import get_pyfiles, mpf
 
@@ -739,7 +731,6 @@ def cmd_format(args: argparse.Namespace) -> int:
 
 
 def build_parser() -> argparse.ArgumentParser:
-    import argparse
 
     parser = argparse.ArgumentParser(
         description="Merged Python source code formatter/rewriter",

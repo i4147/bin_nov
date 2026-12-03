@@ -11,26 +11,22 @@ Examples:
 """
 
 from __future__ import annotations
+
+import os
+import subprocess
+from datetime import datetime
 from typing import TYPE_CHECKING
-
-
-if TYPE_CHECKING:
-    import subprocess
 from pathlib import Path
 import sys
 
 
 def run_command(command: list[str]) -> subprocess.CompletedProcess:
-    import subprocess
 
     print(f"Running: {' '.join(command)}")
     return subprocess.run(command, capture_output=True, text=True, check=True)
 
 
 def auto_git_workflow() -> None:
-    from datetime import datetime
-    import os
-    import subprocess
 
     from git import Repo
 

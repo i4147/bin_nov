@@ -11,11 +11,12 @@ Examples:
 """
 
 from __future__ import annotations
+
+import shutil
 from pathlib import Path
 
 
 def process_dir(pardir: Path) -> bool:
-    import shutil
 
     dotgit = pardir / ".git"
     if not dotgit.exists():

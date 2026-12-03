@@ -20,11 +20,16 @@ Command-line script:
 """
 
 from __future__ import annotations
+
+import argparse
+import shutil
+import zipfile
+from email.parser import HeaderParser
+from multiprocessing import Pool
 from typing import TYPE_CHECKING
 
 
 if TYPE_CHECKING:
-    import argparse
     from typing import Any, Final
 from pathlib import Path
 import re
@@ -52,8 +57,6 @@ Tags = tuple[str, str, str]
 
 
 def extract_metadata_from_wheel(wheel_path: Path) -> Metadata | None:
-    from email.parser import HeaderParser
-    import zipfile
 
     from loguru import logger
 
@@ -94,7 +97,6 @@ def extract_wheel_tags(filename: str) -> Tags | None:
 
 
 def reconstruct_wheel_name(wheel_path: Path, metadata: Metadata, original_filename: str) -> str | None:
-    import zipfile
 
     from loguru import logger
 
@@ -126,7 +128,6 @@ def reconstruct_wheel_name(wheel_path: Path, metadata: Metadata, original_filena
 
 
 def _process_single_file(path: Path, dry_run: bool, backup_dir: Path | None) -> tuple[bool, str | None]:
-    import shutil
 
     from loguru import logger
 
@@ -205,7 +206,6 @@ def _extract_info_worker(wheel_path: Path) -> tuple[str, Metadata | None, str | 
 
 
 def batch_fix_with_parallel(directory: str = ".") -> None:
-    from multiprocessing import Pool
 
     from dh import MAX_WORKERS
     from loguru import logger
@@ -239,7 +239,6 @@ def batch_fix_with_parallel(directory: str = ".") -> None:
 
 
 def _build_arg_parser() -> argparse.ArgumentParser:
-    import argparse
 
     parser = argparse.ArgumentParser(
         description=("Fix batch-renamed .whl files by reading METADATA from inside each wheel"),

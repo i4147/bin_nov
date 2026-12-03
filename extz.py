@@ -1,6 +1,13 @@
 #!/data/data/com.termux/files/usr/bin/env python
 from __future__ import annotations
+
+import argparse
+import contextlib
+import shutil
+import sys
+from collections import defaultdict
 from pathlib import Path
+from dh import should_skip
 
 
 TOP_N_PIE: int = 30
@@ -22,16 +29,7 @@ class Colors:
     DATA_FG = YELLOW
 
 
-def should_skip(path: Path) -> bool:
-    from dh import SKIP_DIRS
-
-    if path.is_symlink():
-        return True
-    return any(part in SKIP_DIRS for part in path.parts)
-
-
 def scan_extensions(show_size: bool = True) -> dict[str, tuple[list[Path], int]]:
-    from collections import defaultdict
 
     ext_map: dict[str, tuple[list[Path], int]] = defaultdict(lambda: ([], 0))
     cwd = Path.cwd()
@@ -104,8 +102,6 @@ def write_pie_chart(
     out_path: Path = Path("extinfo.png"),
     top_n: int = TOP_N_PIE,
 ) -> None:
-    import contextlib
-    import sys
 
     from dh import fsz
 
@@ -173,9 +169,6 @@ def write_pie_chart(
 
 
 def main() -> None:
-    import argparse
-    import shutil
-    import sys
 
     from dh import fsz
 

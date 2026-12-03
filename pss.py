@@ -1,5 +1,10 @@
 #!/data/data/com.termux/files/usr/bin/env python
 from __future__ import annotations
+
+import argparse
+import heapq
+import json
+import sys
 from typing import TYPE_CHECKING, Any
 
 
@@ -22,7 +27,6 @@ def to_int(value: Any) -> int:
 
 
 def load_json_records(json_path: Path) -> list[PackageRecord]:
-    import json
 
     try:
         with json_path.open("r", encoding="utf-8") as file:
@@ -53,7 +57,6 @@ def search_json(
     limit: int,
     nonzero_only: bool,
 ) -> list[PackageRecord]:
-    import heapq
 
     if limit <= 0:
         return []
@@ -91,8 +94,6 @@ def resolve_json_path(user_path: str | None) -> Path:
 
 
 def main() -> int:
-    import argparse
-    import sys
 
     parser: argparse.ArgumentParser = argparse.ArgumentParser(description="Search PyPI package names using pip.json.")
     parser.add_argument(

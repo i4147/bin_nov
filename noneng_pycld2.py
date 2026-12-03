@@ -11,6 +11,8 @@ Examples:
 """
 
 from __future__ import annotations
+
+import os
 from pathlib import Path
 
 
@@ -27,7 +29,6 @@ def detect_language(text: str) -> tuple[str, float]:
 
 
 def scan_and_detect(root_dir: Path) -> None:
-    import os
 
     print(f"{'File Path':<40} | {'pycld2':<15} | Snippet", flush=True)
 

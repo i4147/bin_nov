@@ -20,6 +20,10 @@ Command-line script:
 """
 
 from __future__ import annotations
+
+import argparse
+import sys
+from functools import partial
 from html.parser import HTMLParser
 import multiprocessing as mp
 from pathlib import Path
@@ -27,7 +31,6 @@ from typing import TYPE_CHECKING
 
 
 if TYPE_CHECKING:
-    import argparse
     from typing import Any
 
 
@@ -159,7 +162,6 @@ def iter_html_files(targets: Iterable[Path]) -> Generator[Path, None, None]:
 
 
 def _starmap_adapter(backend: str) -> Callable[[Path], tuple[str, int, int, str]]:
-    from functools import partial
 
     return partial(process_file, backend=backend)
 
@@ -189,7 +191,6 @@ def run_pool(
 
 
 def parse_args() -> argparse.Namespace:
-    import argparse
 
     ap = argparse.ArgumentParser(
         description="Minify HTML files in place using a pluggable backend.",
@@ -217,7 +218,6 @@ def parse_args() -> argparse.Namespace:
 
 
 def main() -> int:
-    import sys
 
     from dh import MAX_WORKERS, fsz
 

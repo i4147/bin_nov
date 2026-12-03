@@ -5,11 +5,15 @@ Unified code-snippet extractor for Markdown, HTML and other text files.
 """
 
 from __future__ import annotations
+
+import argparse
+import json
+import sys
+from multiprocessing import Pool
 from typing import TYPE_CHECKING
 
 
 if TYPE_CHECKING:
-    import argparse
     from typing import Any, Iterable, Iterator, Sequence
 from dataclasses import dataclass
 from pathlib import Path
@@ -338,7 +342,6 @@ def _collect_snips_targets(roots: Sequence[Path], exts: frozenset[str]) -> list[
 
 
 def cmd_snips(args: argparse.Namespace) -> int:
-    from multiprocessing import Pool
 
     from dh import MAX_WORKERS
 
@@ -468,7 +471,6 @@ def _pytext_worker(pair: tuple[Path, Path]) -> tuple[str, int]:
 
 
 def cmd_pytext(args: argparse.Namespace) -> int:
-    from multiprocessing import Pool
 
     from dh import MAX_WORKERS
 
@@ -628,7 +630,6 @@ class HtmlCodeExtractor:
         return out
 
     def _from_script_json(self, soup: Any, source: str) -> list[CodeBlock]:
-        import json
 
         out: list[CodeBlock] = []
         offset = len(soup.find_all("pre")) + len(soup.find_all("code"))
@@ -766,7 +767,6 @@ def _html_file_worker(pair: tuple[str, str]) -> int:
 
 
 def _html_run_multi(files: Sequence[str], output_dir: Path, workers: int) -> int:
-    from multiprocessing import Pool
 
     total = 0
     pool = Pool(processes=workers)
@@ -786,7 +786,6 @@ def _html_run_multi(files: Sequence[str], output_dir: Path, workers: int) -> int
 
 
 def cmd_html(args: argparse.Namespace) -> int:
-    import sys
 
     from dh import MAX_WORKERS
 
@@ -838,7 +837,6 @@ def cmd_html(args: argparse.Namespace) -> int:
 
 
 def build_parser() -> argparse.ArgumentParser:
-    import argparse
 
     parser = argparse.ArgumentParser(
         prog="snippetforge.py",

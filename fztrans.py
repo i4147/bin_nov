@@ -20,6 +20,13 @@ Command-line script:
 """
 
 from __future__ import annotations
+
+import argparse
+import json
+import shutil
+import subprocess
+import sys
+from difflib import get_close_matches
 from typing import TYPE_CHECKING
 
 
@@ -32,8 +39,6 @@ DICT_FILE: Final[Path] = Path("~/dic.json").expanduser()
 
 
 def load_dictionary(path: Path) -> tuple[dict[str, str], dict[str, str]]:
-    import json
-    import sys
 
     from loguru import logger
 
@@ -70,14 +75,11 @@ def translate(word: str, fa_en: dict[str, str], en_fa: dict[str, str]) -> str | 
 
 
 def fuzzy_search(word: str, all_words: set[str], limit: int = 5, cutoff: float = 0.6) -> list[str]:
-    from difflib import get_close_matches
 
     return get_close_matches(word, all_words, n=limit, cutoff=cutoff)
 
 
 def fzf_select(all_words: set[str]) -> str | None:
-    import shutil
-    import subprocess
 
     from loguru import logger
 
@@ -130,9 +132,6 @@ def interactive_mode(fa_en: dict[str, str], en_fa: dict[str, str]) -> None:
 
 
 def main() -> None:
-    import argparse
-    import shutil
-    import sys
 
     from faprint import faprint
 

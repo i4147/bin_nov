@@ -11,6 +11,9 @@ Examples:
 """
 
 from __future__ import annotations
+
+import re
+import sys
 from datetime import date
 import os
 from pathlib import Path
@@ -62,8 +65,6 @@ def read_cache() -> str:
 
 
 def read_author(cache: str) -> str:
-    import re
-    import sys
 
     match = re.search(r"\s*author\s*=\s*([a-zA-Z -]+)", cache)
     if match is None:
@@ -74,8 +75,6 @@ def read_author(cache: str) -> str:
 
 
 def read_kind(cache: str) -> str:
-    import re
-    import sys
 
     match = re.search(r"\s*kind\s*=\s*(\w+)", cache)
     if match is None:
@@ -111,7 +110,6 @@ def fetch(kind: str) -> str:
 
 
 def insert(template: str, author: str, year: str) -> str:
-    import re
 
     template = re.sub(r"<author>", author, template)
     template = re.sub(r"<year>", year, template)
@@ -119,7 +117,6 @@ def insert(template: str, author: str, year: str) -> str:
 
 
 def validate(author: str, year: str, kind: str) -> None:
-    import re
 
     author_pattern = r"^[a-zA-Z -]+$"
     year_pattern = r"^\d{4}$"

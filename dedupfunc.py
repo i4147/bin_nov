@@ -20,6 +20,11 @@ Command-line script:
 """
 
 from __future__ import annotations
+
+import argparse
+import re
+import sys
+from collections import defaultdict
 import ast
 from pathlib import Path
 
@@ -34,7 +39,6 @@ class FunctionInfo:
 
     @staticmethod
     def _normalize_body(body: str) -> str:
-        import re
 
         lines = []
         for line in body.split("\n"):
@@ -60,7 +64,6 @@ class DuplicateFunctionFinder(ast.NodeVisitor):
         self.generic_visit(node)
 
     def analyze_file(self, path: str) -> dict[str, list[FunctionInfo]]:
-        from collections import defaultdict
 
         with open(path, encoding="utf-8") as f:
             content = f.read()
@@ -172,8 +175,6 @@ def get_user_choices(groups: dict[str, list[FunctionInfo]]) -> dict[str, int]:
 
 
 def main() -> None:
-    import argparse
-    import sys
 
     parser = argparse.ArgumentParser(description="Find and optionally remove duplicate functions in Python files")
     parser.add_argument("file", help="Python file to analyze")

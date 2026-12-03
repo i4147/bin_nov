@@ -20,11 +20,14 @@ Command-line script:
 """
 
 from __future__ import annotations
+
+import argparse
+import subprocess
+import sys
 from typing import TYPE_CHECKING
 
 
 if TYPE_CHECKING:
-    import argparse
     from typing import Optional
 from pathlib import Path
 import re
@@ -35,7 +38,6 @@ FONT_URL_RE = re.compile(r'url\((["\']?)(https?://[^)]+?\.(?:woff2?|ttf|otf|eot)
 
 
 def get_css_files(paths: list[str]) -> list[Path]:
-    import sys
 
     seen = set()
     files = []
@@ -84,7 +86,6 @@ def process_css_files(files: list[Path], font_dir: str) -> tuple[Optional[str], 
 
 
 def cmd_join(args: argparse.Namespace) -> None:
-    import sys
 
     from dh import atomic_write
 
@@ -104,8 +105,6 @@ def cmd_join(args: argparse.Namespace) -> None:
 
 
 def cmd_minify(args: argparse.Namespace) -> None:
-    import subprocess
-    import sys
 
     cmd = [
         "cleancss",
@@ -130,7 +129,6 @@ def cmd_minify(args: argparse.Namespace) -> None:
 
 
 def main() -> None:
-    import argparse
 
     parser = argparse.ArgumentParser(description="Unified CSS Merger and Minifier")
     subparsers = parser.add_subparsers(dest="command", required=True)

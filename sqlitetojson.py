@@ -15,12 +15,18 @@ Notes ----- * The database is opened read-only (falls back to read/write if the 
 """
 
 from __future__ import annotations
+
+import argparse
+import base64
+import json
+import math
+import os
+import sqlite3
+import sys
 from typing import TYPE_CHECKING
 
 
 if TYPE_CHECKING:
-    import argparse
-    import sqlite3
     from typing import Iterable, TextIO
 import contextlib
 from pathlib import Path
@@ -62,8 +68,6 @@ def convert_value(
     context: str = "",
 ) -> Any:
     """Convert one SQLite value into something json.dumps can serialise."""
-    import base64
-    import math
 
     if isinstance(value, (bytes, bytearray, memoryview)):
         raw = bytes(value)
@@ -92,7 +96,6 @@ def convert_value(
 # --------------------------------------------------------------------------- #
 def open_database(path: str | Path) -> sqlite3.Connection:
     """Open *path* read-only and validate that it really is a SQLite DB."""
-    import sqlite3
 
     p = Path(path)
     if not p.exists():
@@ -202,7 +205,6 @@ def iter_rows(
 # --------------------------------------------------------------------------- #
 def _j(value: Any, indent: int | None = None) -> str:
     """json.dumps with our defaults (unicode kept as-is)."""
-    import json
 
     if indent:
         return json.dumps(value, ensure_ascii=False, indent=indent)
@@ -295,7 +297,6 @@ def write_document(
 @contextlib.contextmanager
 def open_output(path: str) -> Generator[TextIO, None, None]:
     """Yield a text stream for *path* ('-' means stdout, which is not closed)."""
-    import sys
 
     if path == "-":
         try:
@@ -324,7 +325,6 @@ def _split_names(values: list[str] | None) -> list[str]:
 # CLI
 # --------------------------------------------------------------------------- #
 def build_parser() -> argparse.ArgumentParser:
-    import argparse
 
     parser = argparse.ArgumentParser(
         prog=PROG,
@@ -462,9 +462,6 @@ def _run(args: argparse.Namespace) -> int:
 
 
 def main(argv: list[str] | None = None) -> int:
-    import os
-    import sqlite3
-    import sys
 
     args = build_parser().parse_args(argv)
     try:

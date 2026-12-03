@@ -20,13 +20,15 @@ Command-line script:
 """
 
 from __future__ import annotations
+
+import argparse
+import shutil
+import subprocess
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, Protocol
 
 
 if TYPE_CHECKING:
-    import argparse
-    import subprocess
     from typing import Final, Optional
 
     from github import Github
@@ -77,7 +79,6 @@ def _run_subprocess(
     cwd: Optional[Path] = None,
     check: bool = True,
 ) -> subprocess.CompletedProcess[str]:
-    import subprocess
 
     from loguru import logger
 
@@ -92,13 +93,11 @@ def _run_subprocess(
 
 
 def _git_available() -> bool:
-    import shutil
 
     return shutil.which("git") is not None
 
 
 def _gh_available() -> bool:
-    import shutil
 
     return shutil.which("gh") is not None
 
@@ -116,7 +115,6 @@ class SubprocessBackend:
         branch: str,
         depth: Optional[int],
     ) -> None:
-        import subprocess
 
         from loguru import logger
 
@@ -393,7 +391,6 @@ def has_submodules(repo_path: Path) -> bool:
 
 
 def _subprocess_update_submodules(repo_root: Path) -> None:
-    import subprocess
 
     if not _git_available():
         msg = "'git' is not available for submodule update."
@@ -470,7 +467,6 @@ def confirm_large_repo(size_mb: float) -> bool:
 
 
 def build_arg_parser() -> argparse.ArgumentParser:
-    import argparse
 
     parser = argparse.ArgumentParser(
         prog="script.py",

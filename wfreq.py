@@ -11,6 +11,9 @@ Examples:
 """
 
 from __future__ import annotations
+
+import multiprocessing as mp
+import sys
 from typing import TYPE_CHECKING
 
 
@@ -143,7 +146,6 @@ def _iter_candidate_files(root: Path, skip: Path) -> Iterator[Path]:
 
 
 def collect_words(root_dir: Path, output_path: Path, workers: int | None = None) -> set[str]:
-    import multiprocessing as mp
 
     all_words: set[str] = set()
     files = [str(p) for p in _iter_candidate_files(root_dir, output_path)]
@@ -205,7 +207,6 @@ def save_words(words: Iterable[str], output_path: Path) -> int:
 
 
 def main() -> int:
-    import sys
 
     root_dir = Path.cwd()
     output_path = _OUTPUT_PATH

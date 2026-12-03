@@ -23,12 +23,17 @@ Command-line script:
 """
 
 from __future__ import annotations
+
+import argparse
+import json
+import shutil
+from concurrent.futures import ProcessPoolExecutor, ThreadPoolExecutor, as_completed
+from functools import partial
 from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
 
 if TYPE_CHECKING:
-    import argparse
     from typing import Any, Optional
 
 from pathlib import Path
@@ -132,7 +137,6 @@ def _unique_path(target: Path) -> Path:
 
 
 def _move_to_error(path: Path, dest_dir: str) -> None:
-    import shutil
 
     target_dir = path.parent / dest_dir
     try:
@@ -273,7 +277,6 @@ def _beautify_jsbeautifier(
     indent_size: int = 4,
     json_indent: int = 4,
 ) -> FileResult:
-    import json
 
     from dh import atomic_write
 
@@ -350,7 +353,6 @@ def run_batch(
     progress: bool = False,
     move_errors_dir: Optional[str] = None,
 ) -> dict[str, int]:
-    from concurrent.futures import ProcessPoolExecutor, ThreadPoolExecutor, as_completed
 
     stats = {"ok": 0, "fail": 0, "modified": 0, "bytes": 0, "detail": 0}
     pbar = None
@@ -431,7 +433,6 @@ def _normalise_exts(raw: Optional[Sequence[str]], tool: str) -> set[str]:
 
 
 def _make_worker(args: argparse.Namespace) -> Callable[[Path], FileResult]:
-    from functools import partial
 
     tool = args.tool
     if tool == "treesitter":
@@ -496,7 +497,6 @@ def cmd_format(args: argparse.Namespace) -> int:
 
 
 def build_parser() -> argparse.ArgumentParser:
-    import argparse
 
     parser = argparse.ArgumentParser(
         prog="fmt",

@@ -45,12 +45,22 @@ Command-line script:
 """
 
 from __future__ import annotations
+
+import argparse
+import bz2
+import gzip
+import lzma
+import shutil
+import subprocess
+import sys
+import tarfile
+import tempfile
+import time
+import zipfile
 from typing import TYPE_CHECKING, Any
 
 
 if TYPE_CHECKING:
-    import argparse
-    import tarfile
     from typing import Iterable, Iterator, Optional, Sequence
 
     from collections.abc import Generator
@@ -200,9 +210,6 @@ def detect_extension(path: Path) -> Optional[str]:
 
 @contextlib.contextmanager
 def _open_decompressor(path: Path, kind: str) -> Generator[Any, None, None]:
-    import bz2
-    import gzip
-    import lzma
 
     if kind == "gz":
         with gzip.open(path, "rb") as f:
@@ -238,7 +245,6 @@ def _open_decompressor(path: Path, kind: str) -> Generator[Any, None, None]:
 
 
 def _decompress_stream(src: Path, dst: Path, kind: str) -> None:
-    import shutil
 
     with _open_decompressor(src, kind) as f, open(dst, "wb") as o:
         shutil.copyfileobj(f, o, CHUNK)
@@ -252,8 +258,6 @@ def _safe_extract_tar(tar: tarfile.TarFile, dest: Path) -> None:
 
 
 def _extract_tar_python(archive: Path, dest: Path) -> None:
-    import tarfile
-    import tempfile
 
     name = archive.name.lower()
     dest.mkdir(parents=True, exist_ok=True)
@@ -284,7 +288,6 @@ def _extract_tar_python(archive: Path, dest: Path) -> None:
 
 
 def extract_with_python(archive: Path, dest: Path) -> None:
-    import zipfile
 
     name = archive.name.lower()
     dest.mkdir(parents=True, exist_ok=True)
@@ -332,8 +335,6 @@ def extract_with_python(archive: Path, dest: Path) -> None:
 
 
 def extract_with_external(archive: Path, dest: Path, cwd: Path) -> None:
-    import shutil
-    import subprocess
 
     ext = detect_extension(archive)
     if not ext or ext not in CLI_COMMANDS:
@@ -442,8 +443,6 @@ def _try_extract(archive: Path, dest: Path, engine: str) -> None:
 
 
 def should_use_subdir(archive: Path) -> bool:
-    import tarfile
-    import zipfile
 
     name = archive.name.lower()
     for ext in (".gz", ".bz2", ".xz", ".lz4", ".lzma", ".zst", ".br"):
@@ -468,8 +467,6 @@ def should_use_subdir(archive: Path) -> bool:
 
 
 def check_integrity(archive: Path) -> tuple[bool, str]:
-    import tarfile
-    import zipfile
 
     name = archive.name.lower()
     try:
@@ -557,7 +554,6 @@ def extract_one(
     subdir_truncate: int = 0,
     quiet: bool = False,
 ) -> ExtractResult:
-    import time
 
     from dh import gsz
 
@@ -650,8 +646,6 @@ def _summary(results: Sequence[ExtractResult], elapsed: float, *, quiet: bool) -
 
 
 def cmd_extract(args: argparse.Namespace) -> int:
-    import sys
-    import time
 
     from dh import MAX_WORKERS
 
@@ -707,8 +701,6 @@ def cmd_extract(args: argparse.Namespace) -> int:
 
 
 def fix_misextracted(root: Path, do_fix: bool, verbose: bool) -> int:
-    import shutil
-    import sys
 
     count = 0
     dirs = sorted(
@@ -745,7 +737,6 @@ def fix_misextracted(root: Path, do_fix: bool, verbose: bool) -> int:
 
 
 def cmd_fix(args: argparse.Namespace) -> int:
-    import sys
 
     root = Path(args.root).resolve()
     if not root.exists():
@@ -760,9 +751,6 @@ def cmd_fix(args: argparse.Namespace) -> int:
 
 
 def cmd_whl(args: argparse.Namespace) -> int:
-    import sys
-    import time
-    import zipfile
 
     roots = [Path(p) for p in (args.paths or ["."])]
     wheels: list[Path] = []
@@ -796,8 +784,6 @@ def cmd_whl(args: argparse.Namespace) -> int:
 
 
 def cmd_check(args: argparse.Namespace) -> int:
-    import sys
-    import time
 
     roots = [Path(p) for p in (args.paths or ["."])]
     archives = find_archives(roots, args.recursive, _parse_formats(args.formats))
@@ -821,7 +807,6 @@ def cmd_check(args: argparse.Namespace) -> int:
 
 
 def build_parser() -> argparse.ArgumentParser:
-    import argparse
 
     parser = argparse.ArgumentParser(
         prog="archive_tool.py",

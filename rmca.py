@@ -5,11 +5,14 @@ Strip comments and docstrings from Python files (LibCST, AST and tree-sitter eng
 """
 
 from __future__ import annotations
+
+import argparse
+import multiprocessing as mp
+import sys
 from typing import TYPE_CHECKING
 
 
 if TYPE_CHECKING:
-    import argparse
     from typing import Sequence
 import ast as ast_module
 from pathlib import Path
@@ -40,7 +43,6 @@ SHEBANG_PREFIX: str = "#!"
 
 
 def setup_logger(verbose: bool = False) -> None:
-    import sys
 
     from loguru import logger
 
@@ -56,7 +58,6 @@ def setup_logger(verbose: bool = False) -> None:
 
 
 def parse_args() -> argparse.Namespace:
-    import argparse
 
     parser = argparse.ArgumentParser(
         description="Strip comments and docstrings from Python files.",
@@ -131,7 +132,6 @@ def _looks_like_python(path: Path) -> bool:
 
 
 def strip_comments_libcst(source: str, options: argparse.Namespace) -> str:
-    import argparse
 
     if not HAS_LIBCST:
         msg = "libcst is required for this backend. Install with: pip install libcst"
@@ -143,9 +143,7 @@ def strip_comments_libcst(source: str, options: argparse.Namespace) -> str:
         def __init__(self, options: argparse.Namespace) -> None:
             self.options = options
 
-        def leave_Comment(
-            self, original_node: cst.Comment, updated_node: cst.Comment
-        ) -> cst.Comment:
+        def leave_Comment(self, original_node: cst.Comment, updated_node: cst.Comment) -> cst.Comment:
             comment_text = original_node.value
             if comment_text.startswith(SHEBANG_PREFIX):
                 return updated_node
@@ -359,8 +357,6 @@ def process_file(file_path: Path, options: argparse.Namespace) -> tuple[Path, bo
 
 
 def main() -> None:
-    import multiprocessing as mp
-    import sys
 
     from dh import MAX_WORKERS
     from loguru import logger

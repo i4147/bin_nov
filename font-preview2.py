@@ -5,6 +5,9 @@ Scans for .ttf/.otf/.woff/.woff2 files, writes a self-contained HTML page with o
 """
 
 from __future__ import annotations
+
+from html import escape
+from urllib.parse import quote
 from typing import TYPE_CHECKING
 
 
@@ -23,8 +26,6 @@ FONT_FORMATS: dict[str, tuple[Any, ...]] = {
 
 
 def main() -> None:
-    from html import escape
-    from urllib.parse import quote
 
     root = Path.cwd()
     fonts = sorted(

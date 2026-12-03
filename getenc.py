@@ -11,6 +11,10 @@ Examples:
 """
 
 from __future__ import annotations
+
+import json
+import sys
+import tokenize
 from pathlib import Path
 from typing import Any
 
@@ -44,9 +48,6 @@ except ImportError:
 
 
 def run_diagnostic() -> None:
-    import json
-    import sys
-    import tokenize
 
     from dh import atomic_write
 

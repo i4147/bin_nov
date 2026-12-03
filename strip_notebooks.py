@@ -5,6 +5,11 @@ Strip outputs from Jupyter notebook (.ipynb) files.
 """
 
 from __future__ import annotations
+
+import argparse
+import json
+import sys
+from multiprocessing import Pool
 from pathlib import Path
 from typing import TYPE_CHECKING
 
@@ -35,7 +40,6 @@ def find_notebook_files(paths: list[Path]) -> set[Path]:
 
 
 def strip_notebook_output(notebook_path: Path) -> StripResult:
-    import json
 
     try:
         with notebook_path.open("r", encoding="utf-8") as f:
@@ -73,7 +77,6 @@ def strip_notebook_output(notebook_path: Path) -> StripResult:
 
 
 def process_notebooks(paths: list[Path]) -> None:
-    from multiprocessing import Pool
 
     from dh import MAX_WORKERS
     from loguru import logger
@@ -104,8 +107,6 @@ def process_notebooks(paths: list[Path]) -> None:
 
 
 def main() -> None:
-    import argparse
-    import sys
 
     from loguru import logger
 

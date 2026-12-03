@@ -5,6 +5,8 @@ Extract fenced code snippets from site-package METADATA files.
 """
 
 from __future__ import annotations
+
+import re
 import argparse
 from pathlib import Path
 
@@ -35,7 +37,6 @@ EXTENSION_MAP: dict[str, str] = {
 
 
 def get_unique_path(base_dir: Path, name: str, extension: str) -> Path:
-    import re
 
     counter = 1
     safe_name = re.sub(r"[^\w\-_]", "_", name)
@@ -60,7 +61,6 @@ def parse_metadata_fields(content: str) -> dict[str, str]:
 
 
 def extract_metadata_code_blocks(target_dir: Path = Path()) -> None:
-    import re
 
     from dh import atomic_write
 

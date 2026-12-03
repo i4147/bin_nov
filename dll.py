@@ -11,11 +11,12 @@ Examples:
 """
 
 from __future__ import annotations
+
+import sys
 from pathlib import Path
 
 
 def delete_lines_from_file() -> None:
-    import sys
 
     from dh import write_text_file
 

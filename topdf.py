@@ -5,11 +5,15 @@ Unified document-to-PDF converter (HTML, Markdown, CHM, SVG, dictionaries).
 """
 
 from __future__ import annotations
+
+import argparse
+import base64
+import sys
+from html import escape
 from typing import TYPE_CHECKING
 
 
 if TYPE_CHECKING:
-    import argparse
     from typing import Any, Iterable, Optional, Sequence
 from html.parser import HTMLParser
 from pathlib import Path
@@ -17,14 +21,12 @@ import re
 
 
 def die(msg: str, code: int = 1) -> "None":
-    import sys
 
     print(f"Error: {msg}", file=sys.stderr)
     sys.exit(code)
 
 
 def warn(msg: str) -> None:
-    import sys
 
     print(f"Warning: {msg}", file=sys.stderr)
 
@@ -338,7 +340,6 @@ def _render_multiple_topics(cf: Any, topics: Iterable[str]) -> str:
 
 
 def _escape(s: str) -> str:
-    from html import escape
 
     return escape(s)
 
@@ -705,7 +706,6 @@ _PRECISE_FONTS: list[tuple[Any, ...]] = [
 
 
 def _font_face(font_dir: Path, family: str, style: str, weight: int, filename: str) -> str:
-    import base64
 
     p = font_dir / filename
     if not p.exists():
@@ -808,7 +808,6 @@ def cmd_compile_css(args: argparse.Namespace) -> int:
 
 
 def build_parser() -> argparse.ArgumentParser:
-    import argparse
 
     p = argparse.ArgumentParser(
         prog="pdfkit.py",
@@ -887,7 +886,6 @@ def build_parser() -> argparse.ArgumentParser:
 
 
 def main(argv: Optional[Sequence[str]] = None) -> int:
-    import sys
 
     parser = build_parser()
     args = parser.parse_args(argv)

@@ -5,12 +5,16 @@ Extract burned-in subtitles from a video using OCR.
 """
 
 from __future__ import annotations
+
+import argparse
+import multiprocessing as mp
+import re
+from functools import partial
 from pathlib import Path
 from typing import TYPE_CHECKING
 
 
 if TYPE_CHECKING:
-    import argparse
     from typing import Optional, Sequence
 
 
@@ -116,7 +120,6 @@ def extract_frames(
 
 
 def read_srt(path: Path) -> list[dict]:
-    import re
 
     if not path.is_file():
         return []
@@ -185,8 +188,6 @@ def run(
     merge_gap: float = 1.0,
     verbose: bool = False,
 ) -> None:
-    from functools import partial
-    import multiprocessing as mp
 
     if workers is None or workers < 1:
         workers = max(1, mp.cpu_count() - 1)
@@ -232,7 +233,6 @@ def run(
 
 
 def build_parser() -> argparse.ArgumentParser:
-    import argparse
 
     p = argparse.ArgumentParser(
         description="Extract burned-in subtitles from a video using OCR.",
@@ -287,7 +287,6 @@ def build_parser() -> argparse.ArgumentParser:
 
 
 def main(argv: Optional[Sequence[str]] = None) -> int:
-    import re
 
     from dh import MAX_WORKERS
 

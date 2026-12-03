@@ -11,6 +11,13 @@ Examples:
 """
 
 from __future__ import annotations
+
+import email.utils
+import importlib
+import re
+import subprocess
+import sys
+from collections import defaultdict
 from pathlib import Path
 from typing import TYPE_CHECKING, cast
 
@@ -62,7 +69,6 @@ def find_package_data(
     packages: list[str],
     package_dirs: dict[str, str] | None = None,
 ) -> dict[str, list[str]]:
-    from collections import defaultdict
 
     package_dirs = package_dirs or {}
     result: defaultdict[str, list[str]] = defaultdict(list)
@@ -91,7 +97,6 @@ def get_pep621_metadata(
     data: dict[str, Any],
     allow_dynamic: tuple[str, ...] = (),
 ) -> dict[str, Any] | None:
-    from collections import defaultdict
 
     if "project" not in data:
         return None
@@ -135,9 +140,6 @@ def get_pep621_metadata(
 
 
 def handle_flit(data: dict[str, Any]) -> None:
-    from collections import defaultdict
-    import importlib
-    import sys
 
     from setuptools import setup
 
@@ -195,8 +197,6 @@ def handle_flit(data: dict[str, Any]) -> None:
 
 
 def handle_flit_thyself(data: dict[str, Any]) -> None:
-    import importlib
-    import sys
 
     from setuptools import setup
 
@@ -223,9 +223,6 @@ def handle_flit_thyself(data: dict[str, Any]) -> None:
 
 
 def handle_poetry(data: dict[str, Any]) -> None:
-    from collections import defaultdict
-    import email.utils
-    import re
 
     from setuptools import find_packages, setup
 
@@ -297,8 +294,6 @@ def handle_poetry(data: dict[str, Any]) -> None:
 
 
 def handle_setuptools(data: dict[str, Any]) -> None:
-    import subprocess
-    import sys
 
     from setuptools import setup
 

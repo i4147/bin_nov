@@ -11,6 +11,9 @@ Examples:
 """
 
 from __future__ import annotations
+
+import os
+from collections import defaultdict
 from pathlib import Path
 
 
@@ -19,8 +22,6 @@ IMAGE_EXT: tuple[str, ...] = (".webp", ".jpg", ".jpeg", ".png", ".tiff", ".tif")
 
 
 def main() -> None:
-    from collections import defaultdict
-    import os
 
     import imagehash
     from PIL import Image

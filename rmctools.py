@@ -5,11 +5,19 @@ Unified cleaner for Python comments, docstrings and unused code (AST, regex, jus
 """
 
 from __future__ import annotations
+
+import argparse
+import io
+import re
+import shutil
+import subprocess
+import sys
+import tokenize
+import traceback
 from typing import TYPE_CHECKING, Any
 
 
 if TYPE_CHECKING:
-    import argparse
     from typing import Callable, Iterable, Sequence
 import ast
 import multiprocessing as mp
@@ -47,12 +55,10 @@ try:
 except ImportError:
 
     def log_error(msg: str) -> None:
-        import sys
 
         print(f"ERROR: {msg}", file=sys.stderr)
 
     def log_warning(msg: str) -> None:
-        import sys
 
         print(f"WARNING: {msg}", file=sys.stderr)
 
@@ -98,7 +104,6 @@ def gather_python_files(
 
 
 def safe_read_text(path: Path) -> tuple[str | None, str | None]:
-    import tokenize
 
     try:
         with tokenize.open(path) as fh:
@@ -325,7 +330,6 @@ if _HAS_LIBCST:
         return _LibCSTResult(path, stripper.comments_removed, stripper.docstrings_removed, None, True)
 
     def cmd_libcst(args: argparse.Namespace) -> int:
-        import sys
 
         from dh import MAX_WORKERS
 
@@ -431,8 +435,6 @@ class _DocstringStripper(ast.NodeTransformer):
 
 
 def _extract_kept_comments(src: str, keep_noqa: bool) -> tuple[dict[int, list[str]], int]:
-    import io
-    import tokenize
 
     kept: dict[int, list[str]] = {}
     hash_only = 0
@@ -533,7 +535,6 @@ def _ast_process_file(args: tuple[Path, str, bool, bool, bool, bool]) -> _ASTRes
 
 
 def cmd_ast(args: argparse.Namespace) -> int:
-    import sys
 
     from dh import MAX_WORKERS
 
@@ -589,7 +590,6 @@ _LANG_EXTS: dict[str, str] = {
 
 
 def _regex_strip_text(src: str, ext: str, keep_strings: bool) -> str:
-    import re
 
     if ext in {"c", "cpp", "h", "hpp"}:
         src = re.sub(r"//.*", "", src)
@@ -619,7 +619,6 @@ class _RegexResult(NamedTuple):
 
 
 def _regex_process_file(args: tuple[Path, str, bool, bool, bool, bool]) -> _RegexResult:
-    import re
 
     path, lang_override, keep_strings, hash_only, dry_run, validate_python = args
     src, err = safe_read_text(path)
@@ -792,8 +791,6 @@ class _UnusedResult(NamedTuple):
 
 
 def _unused_process_file(args: tuple[Path, bool]) -> _UnusedResult:
-    import shutil
-    import traceback
 
     path, dry_run = args
     src, err = safe_read_text(path)
@@ -857,7 +854,6 @@ def _detect_jtc_language(path: Path, override: str) -> str | None:
 
 
 def _run_just_the_code(path: Path, language: str | None) -> tuple[bool, str | None]:
-    import subprocess
 
     cmd = ["just-the-code", "-s"]
     if language:
@@ -950,7 +946,6 @@ def _add_common_options(p: argparse.ArgumentParser) -> None:
 
 
 def build_parser() -> argparse.ArgumentParser:
-    import argparse
 
     parser = argparse.ArgumentParser(
         prog="merged.py",
@@ -1038,7 +1033,6 @@ def build_parser() -> argparse.ArgumentParser:
 
 
 def main(argv: Sequence[str] | None = None) -> int:
-    import sys
 
     parser = build_parser()
     args = parser.parse_args(argv)

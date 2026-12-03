@@ -11,6 +11,12 @@ Examples:
 """
 
 from __future__ import annotations
+
+from hashlib import sha224
+from re import findall
+from shutil import move
+from tempfile import gettempdir
+from time import sleep
 from typing import TYPE_CHECKING
 
 
@@ -31,8 +37,6 @@ __version__: str = "1.0.5"
 
 class SaveToDisk:
     def __init__(self, file_path: Path, url: str) -> None:
-        from hashlib import sha224
-        from tempfile import gettempdir
 
         self._temp_path: Path = Path(
             gettempdir(),
@@ -41,7 +45,6 @@ class SaveToDisk:
         self._file_path: Path = file_path
 
     def _move_temporary(self, url: str) -> bool:
-        from shutil import move
 
         if self._file_path.exists():
             logger.info("File already exists")
@@ -71,7 +74,6 @@ def _get_url_data(
     timeout: int,
     wait: int,
 ) -> Optional[Any]:
-    from time import sleep
 
     for i in range(wait, tries):
         try:
@@ -89,7 +91,6 @@ def _get_url_data(
 
 
 def _get_file_name(url: str) -> str:
-    from re import findall
 
     url = url.strip("/")
     result = findall(r"/(\w+\.\w+)[?|$]", url)

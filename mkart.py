@@ -11,6 +11,8 @@ Examples:
 """
 
 from __future__ import annotations
+
+import os
 from typing import TYPE_CHECKING
 
 
@@ -943,7 +945,6 @@ def detect_script(text: str) -> str:
 
 
 def main() -> None:
-    import os
 
     print("Text Art Generator (English & Arabic)")
     print("=" * 40)

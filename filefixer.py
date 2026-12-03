@@ -23,12 +23,24 @@ Command-line script:
 """
 
 from __future__ import annotations
+
+import argparse
+import concurrent.futures
+import mimetypes
+import os
+import re
+import shutil
+import subprocess
+import sys
+import tarfile
+import tokenize
+import zipfile
+from io import StringIO
 from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
 
 if TYPE_CHECKING:
-    import argparse
     from typing import Any, Callable
 
 from pathlib import Path
@@ -363,7 +375,6 @@ class FixResult:
 
 
 def eprint(*args: Any, **kwargs: Any) -> None:
-    import sys
 
     print(*args, file=sys.stderr, **kwargs)
 
@@ -386,7 +397,6 @@ def parse_ext_set(value: str | None) -> set[str]:
 
 
 def parse_engine_list(value: str | None) -> list[str]:
-    import argparse
 
     if not value or value.lower() == "auto":
         return [
@@ -485,7 +495,6 @@ def iter_files(
     follow_symlinks: bool = False,
     skip_mount_points: bool = False,
 ) -> Iterator[Path]:
-    import os
 
     if root.is_file():
         yield root
@@ -549,8 +558,6 @@ def collect_files(
 
 
 def detect_signature(path: Path, sample_size: int = 8192) -> Detection | None:
-    import tarfile
-    import zipfile
 
     try:
         with path.open("rb") as fh:
@@ -644,7 +651,6 @@ def detect_filetype(path: Path) -> Detection | None:
 
 
 def detect_file_mime(path: Path) -> Detection | None:
-    import subprocess
 
     try:
         out = subprocess.check_output(
@@ -662,7 +668,6 @@ def detect_file_mime(path: Path) -> Detection | None:
 
 
 def detect_file_b(path: Path) -> Detection | None:
-    import subprocess
 
     try:
         out = subprocess.check_output(
@@ -705,7 +710,6 @@ def detect_shebang(path: Path) -> Detection | None:
 
 
 def detect_mimetypes(path: Path) -> Detection | None:
-    import mimetypes
 
     mime, _ = mimetypes.guess_type(str(path))
     ext = mime_to_ext(mime)
@@ -793,7 +797,6 @@ def rename_with_policy(
     dst: Path,
     collision: str,
 ) -> tuple[Path, bool, str | None]:
-    import shutil
 
     if src == dst:
         return src, False, "target equals source"
@@ -938,7 +941,6 @@ def process_fix_file(
 
 
 def run_fix_pass(files: Sequence[Path], args: argparse.Namespace, *, apply: bool) -> list[FixResult]:
-    import concurrent.futures
 
     from dh import MAX_WORKERS
 
@@ -1043,7 +1045,6 @@ def validate_one(path: Path, kind: str) -> tuple[Path, bool | None, str]:
 
 
 def cmd_validate(args: argparse.Namespace) -> int:
-    import concurrent.futures
 
     from dh import MAX_WORKERS
 
@@ -1110,7 +1111,6 @@ PY_KEYWORDS: set[str] = {
 
 
 def looks_like_python_line(line: str) -> bool:
-    import re
 
     if any(keyword in line for keyword in PY_KEYWORDS):
         return True
@@ -1120,8 +1120,6 @@ def looks_like_python_line(line: str) -> bool:
 
 
 def is_valid_python_token_stream(text: str) -> bool:
-    from io import StringIO
-    import tokenize
 
     try:
         tokenize.generate_tokens(StringIO(text).readline)
@@ -1131,7 +1129,6 @@ def is_valid_python_token_stream(text: str) -> bool:
 
 
 def is_python_construct(line: str) -> bool:
-    import re
 
     if re.match(r"\s*(def|class|if|elif|else|for|while|try|except|with)\b.*:", line):
         return True
@@ -1170,7 +1167,6 @@ def cmd_extract_python(args: argparse.Namespace) -> int:
 
 
 def build_parser() -> argparse.ArgumentParser:
-    import argparse
 
     parser = argparse.ArgumentParser(
         prog="filefixer.py",
@@ -1245,7 +1241,7 @@ def build_parser() -> argparse.ArgumentParser:
     fix.add_argument("--verbose", "-v", action="store_true", help="Verbose output.")
     val = sub.add_parser("validate", help="Validate binary or text extensions.")
     val.add_argument("kind", choices=("binary", "text"), help="Which extension set to validate.")
-    val.add_argument("path", nargs="?", default="/data/data/com.termux", help="Root path to scan.")
+    val.add_argument("path", nargs="?", default="#!/data/data/com.termux", help="Root path to scan.")
     val.add_argument(
         "--skip-mount-points",
         action="store_true",

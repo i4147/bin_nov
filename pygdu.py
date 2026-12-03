@@ -11,6 +11,9 @@ Examples:
 """
 
 from __future__ import annotations
+
+import sys
+from multiprocessing import Pool
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import TYPE_CHECKING
@@ -86,7 +89,6 @@ class DiskAnalyzer:
         self.root_path: Path = root_path.resolve()
 
     def scan(self) -> FSItem:
-        from multiprocessing import Pool
 
         from loguru import logger
 
@@ -122,7 +124,6 @@ def get_progress_bar(item_size: int, max_size: int) -> str:
 
 
 def get_key() -> str:
-    import sys
     import termios
     import tty
 
@@ -139,14 +140,12 @@ def get_key() -> str:
 
 
 def clear_screen() -> None:
-    import sys
 
     sys.stdout.write("\x1b[2J\x1b[H")
     sys.stdout.flush()
 
 
 def draw_interface(current_node: FSItem, selected_idx: int) -> None:
-    import sys
 
     from dh import fsz
 
@@ -174,7 +173,6 @@ def draw_interface(current_node: FSItem, selected_idx: int) -> None:
 
 
 def main() -> int:
-    import sys
 
     from loguru import logger
 

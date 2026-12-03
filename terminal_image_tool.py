@@ -5,12 +5,15 @@ Display images in the terminal as ANSI blocks or ASCII art. Analysis / deduplica
 """
 
 from __future__ import annotations
+
+import argparse
+import shutil
+import sys
 from pathlib import Path
 from typing import TYPE_CHECKING
 
 
 if TYPE_CHECKING:
-    import argparse
     from typing import Any
 
 
@@ -139,7 +142,6 @@ def render_ascii(image: Any, max_w: int, max_h: int | None, invert: bool) -> str
 
 def terminal_limits(args: argparse.Namespace) -> tuple[int, int | None]:
     """Resolve -W/-H against the actual terminal size."""
-    import shutil
 
     size = shutil.get_terminal_size()
     width: int = args.width or size.columns
@@ -165,7 +167,6 @@ def find_images(inputs: Sequence[Path], recursive: bool) -> list[Path]:
 
 def cmd_show(args: argparse.Namespace) -> int:
     """Render each image to the terminal."""
-    import sys
 
     images: list[Path] = find_images(args.inputs, args.recursive)
     if not images:
@@ -191,7 +192,6 @@ def cmd_show(args: argparse.Namespace) -> int:
 
 def build_parser() -> argparse.ArgumentParser:
     """Create the command-line parser."""
-    import argparse
 
     parser = argparse.ArgumentParser(description="Render images in the terminal.")
     sub = parser.add_subparsers(dest="command", required=True)
@@ -212,7 +212,6 @@ def build_parser() -> argparse.ArgumentParser:
 
 def main(argv: Sequence[str] | None = None) -> int:
     """Entry point."""
-    import argparse
 
     args: argparse.Namespace = build_parser().parse_args(argv)
     return int(args.handler(args))

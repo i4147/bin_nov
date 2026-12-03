@@ -5,6 +5,15 @@ Strip comments and docstrings from Python files in place using the tree-sitter p
 """
 
 from __future__ import annotations
+
+import argparse
+import ast
+import itertools
+import keyword
+import os
+import textwrap
+from collections import deque
+from concurrent.futures import ProcessPoolExecutor
 from dataclasses import dataclass
 import functools
 from pathlib import Path
@@ -13,8 +22,6 @@ from typing import TYPE_CHECKING, NamedTuple
 
 
 if TYPE_CHECKING:
-    import argparse
-    import ast
     from concurrent.futures import Future
 
     from rich.console import Console
@@ -64,7 +71,6 @@ class Result(NamedTuple):
 
 
 def is_trivial_expr(expr: ast.expr) -> bool:
-    import ast
 
     match expr:
         case ast.Name() | ast.Constant() | ast.Attribute():
@@ -80,7 +86,6 @@ def is_trivial_expr(expr: ast.expr) -> bool:
 
 
 def is_trivial(stmt: ast.stmt) -> bool:
-    import ast
 
     match stmt:
         case ast.Expr(value=value):
@@ -109,8 +114,6 @@ def candidates(body: str, first: str) -> list[str]:
 
 @functools.lru_cache(maxsize=1024)
 def is_code(body: str) -> bool:
-    import ast
-    import keyword
 
     word = WORD.match(body)
     first = word.group() if word else ""
@@ -140,8 +143,6 @@ def is_plain(src: bytes, pos: int) -> bool:
 
 
 def code_block_rows(lines: list[bytes]) -> set[int]:
-    import itertools
-    import textwrap
 
     rows: set[int] = set()
     groups = itertools.groupby(range(len(lines)), key=lambda i: bool(COMMENT_LINE.match(lines[i])))
@@ -176,7 +177,6 @@ def apply_edits(src: bytes, edits: list[Edit]) -> bytes:
 
 
 def parses(src: bytes) -> bool:
-    import ast
 
     try:
         ast.parse(src)
@@ -290,7 +290,6 @@ class Walker:
         self.seen: set[Path] = set()
 
     def __iter__(self) -> Iterator[str]:
-        import os
 
         from dh import SKIP_DIRS
         from rich.text import Text
@@ -332,8 +331,6 @@ class App:
 
     @staticmethod
     def build_parser() -> argparse.ArgumentParser:
-        import argparse
-        import os
 
         ap = argparse.ArgumentParser(description="Strip comments/docstrings from Python files in place.")
         ap.add_argument("paths", nargs="*", default=[os.getcwd()], help="files or directories")
@@ -359,8 +356,6 @@ class App:
                 yield self.stripper.run(path)
 
     def parallel(self, paths: Walker) -> Iterator[Result]:
-        from collections import deque
-        from concurrent.futures import ProcessPoolExecutor
 
         window = 4 * self.workers
         pool = ProcessPoolExecutor(max_workers=self.workers)

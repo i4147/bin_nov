@@ -39,13 +39,19 @@ Command-line script:
 """
 
 from __future__ import annotations
+
+import argparse
+import csv
+import json
+import os
+import sys
+import urllib.parse
+import urllib.request
+from dataclasses import asdict
+from datetime import datetime, timedelta, timezone
 from dataclasses import dataclass
 from pathlib import Path
 from typing import TYPE_CHECKING
-
-
-if TYPE_CHECKING:
-    import argparse
 
 
 if TYPE_CHECKING:
@@ -68,7 +74,6 @@ class Repo:
 
 
 def load_token() -> str | None:
-    import os
 
     token: str | None = os.environ.get("GITHUB_TOKEN")
     if token:
@@ -83,9 +88,6 @@ def load_token() -> str | None:
 
 
 def get_json(url: str, params: dict[str, object] | None = None) -> object:
-    import json
-    import urllib.parse
-    import urllib.request
 
     full_url: str = url
     if params:
@@ -111,8 +113,6 @@ def get_json(url: str, params: dict[str, object] | None = None) -> object:
 
 
 def get_textpage(url: str) -> str:
-    import urllib.parse
-    import urllib.request
 
     try:
         import requests
@@ -148,9 +148,6 @@ def to_repo(raw: dict[str, object]) -> Repo:
 
 
 def save_repos(repos: list[Repo], output: Path | None, fmt: str) -> None:
-    import csv
-    from dataclasses import asdict
-    import json
 
     from dh import atomic_write
 
@@ -203,7 +200,6 @@ def cmd_user_repos(args: argparse.Namespace) -> int:
 
 
 def cmd_search(args: argparse.Namespace) -> int:
-    from datetime import datetime, timedelta, timezone
 
     if args.query:
         query: str = args.query
@@ -234,7 +230,6 @@ def cmd_search(args: argparse.Namespace) -> int:
 
 
 def cmd_trending(args: argparse.Namespace) -> int:
-    import sys
 
     try:
         from bs4 import BeautifulSoup
@@ -267,9 +262,6 @@ def cmd_trending(args: argparse.Namespace) -> int:
 
 
 def cmd_trending_users(args: argparse.Namespace) -> int:
-    from dataclasses import asdict
-    from datetime import datetime, timedelta, timezone
-    import json
 
     from dh import atomic_write
 
@@ -332,7 +324,6 @@ def parse_repo_spec(spec: str) -> tuple[str, str]:
 
 
 def cmd_repo_size(args: argparse.Namespace) -> int:
-    import sys
 
     user, repo = parse_repo_spec(args.repo)
     data: object = get_json(f"{API}/repos/{user}/{repo}")
@@ -356,7 +347,6 @@ def add_output(child: argparse.ArgumentParser) -> None:
 
 
 def build_parser() -> argparse.ArgumentParser:
-    import argparse
 
     parser = argparse.ArgumentParser(description="GitHub repository/user queries.")
     sub = parser.add_subparsers(dest="command", required=True)
@@ -395,8 +385,6 @@ def build_parser() -> argparse.ArgumentParser:
 
 
 def main(argv: Sequence[str] | None = None) -> int:
-    import argparse
-    import sys
 
     args: argparse.Namespace = build_parser().parse_args(argv)
     try:

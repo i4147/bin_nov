@@ -14,6 +14,11 @@ Examples:
 """
 
 from __future__ import annotations
+
+import argparse
+import glob
+import os
+import sys
 from pathlib import Path
 from typing import TYPE_CHECKING
 
@@ -34,7 +39,6 @@ except ImportError:
 
 
 def load_env_file(env_path: Path) -> None:
-    import os
 
     if not env_path.exists():
         return
@@ -51,7 +55,6 @@ def load_env_file(env_path: Path) -> None:
 
 class UniversalTranslator:
     def __init__(self) -> None:
-        import os
 
         home_env = Path.home() / ".env"
         load_env_file(home_env)
@@ -68,7 +71,6 @@ class UniversalTranslator:
         return self.openai_client is not None or self.gemini_client is not None
 
     def translate_text(self, text: str, target_lang: str = "English") -> str:
-        import sys
 
         if not text.strip():
             return text
@@ -119,7 +121,6 @@ class UniversalTranslator:
 
 
 def process_file(file_path: str | Path, translator: Any, target_lang: str) -> None:
-    import sys
 
     print(f"📄 Processing: {file_path}...")
     try:
@@ -137,9 +138,6 @@ def process_file(file_path: str | Path, translator: Any, target_lang: str) -> No
 
 
 def main() -> None:
-    import argparse
-    import glob
-    import sys
 
     parser = argparse.ArgumentParser(description="Inplace file translator using ChatGPT (with Gemini fallback).")
     parser.add_argument(

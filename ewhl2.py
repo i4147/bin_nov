@@ -20,6 +20,12 @@ Command-line script:
 """
 
 from __future__ import annotations
+
+import argparse
+import shutil
+import subprocess
+import sys
+import zipfile
 from pathlib import Path
 from typing import TYPE_CHECKING
 
@@ -29,7 +35,6 @@ if TYPE_CHECKING:
 
 
 def is_empty_wheel(wheel_path: Path) -> bool:
-    import zipfile
 
     try:
         with zipfile.ZipFile(wheel_path, "r") as zip_ref:
@@ -59,8 +64,6 @@ def extract_package_info(wheel_path: Path) -> tuple[str, str] | tuple[None, None
 
 
 def get_installed_packages():
-    import subprocess
-    import sys
 
     try:
         result = subprocess.run(
@@ -81,8 +84,6 @@ def get_installed_packages():
 
 
 def check_pip_show(package_name: str) -> dict[str, Any] | None:
-    import subprocess
-    import sys
 
     try:
         result = subprocess.run(
@@ -105,8 +106,6 @@ def check_pip_show(package_name: str) -> dict[str, Any] | None:
 def check_package_location(
     package_name: str,
 ) -> tuple[str | None, bool] | tuple[None, bool]:
-    import subprocess
-    import sys
 
     try:
         result = subprocess.run(
@@ -132,7 +131,6 @@ def check_package_location(
 
 
 def analyze_wheels(source_dir: Path, dest_dir_name: str = "empty_wheels", check_installed: bool = True) -> None:
-    import shutil
 
     source_path = Path(source_dir)
     dest_path = source_path / dest_dir_name
@@ -237,7 +235,6 @@ Move all {len(empty_wheels)} empty wheels to '{dest_dir_name}/'? (y/n): """)
 
 
 def main() -> None:
-    import argparse
 
     parser = argparse.ArgumentParser(
         description="Identify and move empty .whl files, with detection of potentially installed ones"

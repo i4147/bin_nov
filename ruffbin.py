@@ -15,6 +15,9 @@ from pathlib import Path
 
 
 def process_file(path: Path) -> None:
+
+    if path.name == ".gitignore":
+        return
     from dh import runcmd
 
     try:

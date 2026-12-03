@@ -20,16 +20,21 @@ Command-line script:
 """
 
 from __future__ import annotations
+
+import argparse
+import difflib
+import io
+import multiprocessing as mp
+import sys
+import tokenize
+import warnings
+from functools import partial
 import ast
 from collections import Counter
 from dataclasses import dataclass, field
 from pathlib import Path
 import re
 from typing import TYPE_CHECKING, NamedTuple
-
-
-if TYPE_CHECKING:
-    import argparse
 
 
 if TYPE_CHECKING:
@@ -92,7 +97,6 @@ class FileReport:
 
 class Positions:
     def __init__(self, text: str) -> None:
-        import io
 
         self.lines = io.StringIO(text).readlines()
         self.starts = [0]
@@ -121,8 +125,6 @@ def splice(src: bytes, edits: Sequence[Edit]) -> bytes:
 
 
 def iter_string_tokens(src: bytes, text: str, pos: Positions) -> Iterator[tuple[int, int, str, str]]:
-    import io
-    import tokenize
 
     fmiddle = getattr(tokenize, "FSTRING_MIDDLE", None)
     for tok in tokenize.generate_tokens(io.StringIO(text).readline):
@@ -143,7 +145,6 @@ def split_literal(tok: str) -> tuple[str, str, str] | None:
 
 
 def parse(text: str) -> ast.Module:
-    import warnings
 
     with warnings.catch_warnings():
         warnings.simplefilter("ignore")
@@ -151,7 +152,6 @@ def parse(text: str) -> ast.Module:
 
 
 def compile_check(text: str) -> None:
-    import warnings
 
     with warnings.catch_warnings():
         warnings.simplefilter("ignore")
@@ -159,7 +159,6 @@ def compile_check(text: str) -> None:
 
 
 def compile_warnings(text: str) -> list[str]:
-    import warnings
 
     with warnings.catch_warnings(record=True) as caught:
         warnings.simplefilter("always")
@@ -392,9 +391,6 @@ def looks_like_python(text: str) -> bool:
 
 
 def process_file(path: Path, cfg: Config) -> FileReport:
-    import difflib
-    import io
-    import tokenize
 
     from dh import atomic_write
 
@@ -465,8 +461,6 @@ def discover(inputs: Sequence[str], excludes: set[str]) -> list[Path]:
 
 
 def iter_results(files: list[Path], cfg: Config) -> Iterator[FileReport]:
-    from functools import partial
-    import multiprocessing as mp
 
     from dh import MAX_WORKERS
     from loguru import logger
@@ -491,7 +485,6 @@ def display(path: Path) -> str:
 
 
 def build_parser() -> argparse.ArgumentParser:
-    import argparse
 
     parser = argparse.ArgumentParser(
         prog="pyenhance",
@@ -535,7 +528,6 @@ def build_parser() -> argparse.ArgumentParser:
 
 
 def main(argv: Sequence[str] | None = None) -> int:
-    import sys
 
     from loguru import logger
 

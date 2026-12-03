@@ -5,6 +5,10 @@ Parses each input module with libcst and writes one file per top-level class, fu
 """
 
 from __future__ import annotations
+
+import multiprocessing as mp
+import os
+import sys
 from pathlib import Path
 
 import libcst as cst
@@ -29,7 +33,6 @@ def is_python_script(path: Path) -> bool:
 
 
 def collect_files(inputs: list[str]) -> list[Path]:
-    import os
 
     files: list[Path] = []
     for inp in inputs:
@@ -124,7 +127,6 @@ def extract_from_file(
 
 
 def write_entity(directory: Path, name: str, src: str) -> None:
-    import os
 
     safe = name.replace(os.sep, "_").replace("/", "_")
     fpath = directory.joinpath(f"{safe}.py")
@@ -133,8 +135,6 @@ def write_entity(directory: Path, name: str, src: str) -> None:
 
 
 def main() -> None:
-    import multiprocessing as mp
-    import sys
 
     from dh import MAX_WORKERS
 

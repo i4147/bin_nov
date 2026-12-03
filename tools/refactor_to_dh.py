@@ -1,4 +1,4 @@
-#!/usr/bin/env python3
+#!/data/data/com.termux/files/usr/bin/env python
 """Refactor root scripts to reuse helpers from the custom `dh` module.
 
 Reads the pristine originals in the repo root, removes the *locally defined*
@@ -52,11 +52,11 @@ TOOL = "refactor_to_dh"
 # --------------------------------------------------------------------------- #
 @dataclass(frozen=True)
 class Rule:
-    local: str                     # name defined locally
-    dh_symbol: str                 # name to import from dh
-    files: frozenset[str] | None   # None = every file; else the audited set
+    local: str  # name defined locally
+    dh_symbol: str  # name to import from dh
+    files: frozenset[str] | None  # None = every file; else the audited set
     reason: str
-    probe: str = ""                # probe family; defaults to `local`
+    probe: str = ""  # probe family; defaults to `local`
 
     @property
     def alias(self) -> str | None:
@@ -84,8 +84,7 @@ RULES: tuple[Rule, ...] = (
         local="should_skip_dir",
         dh_symbol="should_skip",
         files=frozenset({"migrate_git_user.py"}),
-        reason="body is `any(p in SKIP_DIRS for p in Path(dirpath).parts)`; "
-        "path-shape equivalent of dh.should_skip",
+        reason="body is `any(p in SKIP_DIRS for p in Path(dirpath).parts)`; path-shape equivalent of dh.should_skip",
     ),
     Rule(
         local="is_within",
@@ -107,20 +106,13 @@ RULES: tuple[Rule, ...] = (
         local="is_git_repo",
         dh_symbol="is_git_repo",
         files=frozenset({"nr.py"}),
-        reason="`(cwd/'.git').exists()`; dh.is_git_repo is the same check "
-        "plus resolve()+is_dir()",
+        reason="`(cwd/'.git').exists()`; dh.is_git_repo is the same check plus resolve()+is_dir()",
     ),
     Rule(
         local="fsz",
         dh_symbol="fsz",
         files=frozenset({"fast_compress.py"}),
         reason="base-1024 B/KB/MB/GB formatter, same contract as dh.fsz",
-    ),
-    Rule(
-        local="gsz",
-        dh_symbol="gsz",
-        files=frozenset({"ll.py"}),
-        reason="body is byte-for-byte identical to dh.gsz (scandir, no symlinks)",
     ),
 )
 
@@ -168,7 +160,7 @@ REJECTED: dict[str, str] = {
 @dataclass
 class FileResult:
     filename: str
-    applied: list[tuple[str, str]] = field(default_factory=list)   # (local, dh)
+    applied: list[tuple[str, str]] = field(default_factory=list)  # (local, dh)
     skipped: list[tuple[str, str, str]] = field(default_factory=list)  # (local, dh, why)
     written: bool = False
     diagnostics_before: int = 0
@@ -214,7 +206,7 @@ def strip_defs_text(source: str, tree: ast.Module, names: set[str]) -> tuple[str
     blank lines, quoting, formatting -- survives byte-for-byte.
     """
     lines = source.splitlines(keepends=True)
-    spans: list[tuple[int, int]] = []   # 1-based inclusive line ranges
+    spans: list[tuple[int, int]] = []  # 1-based inclusive line ranges
     removed: set[str] = set()
     for n in tree.body:
         if isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef)) and n.name in names:
@@ -249,13 +241,10 @@ def patch_dh_import(source: str, wanted: dict[str, str | None]) -> str:
     tree = ast.parse(source)
     lines = source.splitlines(keepends=True)
     target = next(
-        (
-            n
-            for n in tree.body
-            if isinstance(n, ast.ImportFrom) and n.module == "dh" and n.level == 0
-        ),
+        (n for n in tree.body if isinstance(n, ast.ImportFrom) and n.module == "dh" and n.level == 0),
         None,
     )
+
     def _fmt(pairs: list[tuple[str, str | None]]) -> str:
         return ", ".join(sym if alias is None else f"{sym} as {alias}" for sym, alias in pairs)
 
@@ -302,7 +291,7 @@ def diagnostic_count(code: str, path_hint: Path, ty: str, py: str) -> tuple[int,
         p = Path(td) / "snippet.py"
         p.write_text(code, encoding="utf-8")
         proc = subprocess.run(
-            [ty, "check", "--python", py, "--output-format", "concise", str(p)],
+            ["ty", "check", "--python", py, "--output-format", "concise", str(p)],
             capture_output=True,
             text=True,
             check=False,
@@ -337,11 +326,9 @@ def _probe_dir() -> Path:
 
 def _probes(name: str, d: Path) -> list[Any]:
     return {
-        "should_skip": [d / "a.py", d / "node_modules" / "c.py", d / "sub" / "b.py", d / "link",
-                        Path("plain/x.py")],
+        "should_skip": [d / "a.py", d / "node_modules" / "c.py", d / "sub" / "b.py", d / "link", Path("plain/x.py")],
         # subset contract: no symlink probe (dh.should_skip also rejects symlinks)
-        "should_skip_parts": [d / "a.py", d / "node_modules" / "c.py", d / "sub" / "b.py",
-                              Path("plain/x.py")],
+        "should_skip_parts": [d / "a.py", d / "node_modules" / "c.py", d / "sub" / "b.py", Path("plain/x.py")],
         # dh.get_pyfiles returns a *sorted* list; ordering is not part of the contract
         "get_pyfiles_sorted": [d, d / "sub", d / "node_modules"],
         "should_skip_dir": [d, d / "node_modules", d / "sub", str(d / ".git")],
@@ -401,8 +388,9 @@ def main() -> int:
     ap.add_argument("--only", default="", help="comma separated filenames to touch")
     ap.add_argument("--json-out", default="", help="write the summary as json here")
     ap.add_argument("--verbose", action="store_true", help="also print the rejected-candidate catalogue")
-    ap.add_argument("--allow-behaviour-diff", action="store_true",
-                    help="write even when the probe set disagrees with dh")
+    ap.add_argument(
+        "--allow-behaviour-diff", action="store_true", help="write even when the probe set disagrees with dh"
+    )
     args = ap.parse_args()
 
     root = Path(args.root).resolve()
@@ -430,11 +418,7 @@ def main() -> int:
             results.append(FileResult(filename, skipped=[("*", "*", f"syntax error: {exc}")]))
             continue
 
-        local_defs = {
-            n.name
-            for n in tree.body
-            if isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef))
-        }
+        local_defs = {n.name for n in tree.body if isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef))}
         before_used = referenced_names(tree)
 
         res = FileResult(filename)
@@ -442,11 +426,12 @@ def main() -> int:
         to_import: dict[str, str | None] = {}
         for rule in by_file[filename]:
             if rule.local not in local_defs:
-                res.skipped.append(
-                    (rule.local, rule.dh_symbol,
-                     "no module-level def (nested inside a `try: from dh import ... / "
-                     "except ImportError:` fallback shim -> not a duplicate)")
-                )
+                res.skipped.append((
+                    rule.local,
+                    rule.dh_symbol,
+                    "no module-level def (nested inside a `try: from dh import ... / "
+                    "except ImportError:` fallback shim -> not a duplicate)",
+                ))
                 continue
             # only remove when the two are interchangeable for this file
             to_remove.add(rule.local)
@@ -477,11 +462,7 @@ def main() -> int:
         # --- validation 2: every removed name is still resolvable
         new_tree = ast.parse(new_code)
         still_defined = defined_names(new_tree)
-        dangling = [
-            n
-            for n in to_remove
-            if n not in still_defined and n in before_used
-        ]
+        dangling = [n for n in to_remove if n not in still_defined and n in before_used]
         if dangling:
             for d in dangling:
                 res.skipped.append((d, "?", "name still referenced but no longer bound"))
@@ -494,9 +475,7 @@ def main() -> int:
         res.diagnostics_before, res.diagnostics_after = n_before, n_after
 
         if n_after > n_before:
-            res.skipped.append(
-                ("*", "*", f"ty diagnostics {n_before} -> {n_after}: {raw.splitlines()[:2]}")
-            )
+            res.skipped.append(("*", "*", f"ty diagnostics {n_before} -> {n_after}: {raw.splitlines()[:2]}"))
             results.append(res)
             continue
 
@@ -504,9 +483,7 @@ def main() -> int:
         beh: list[str] = []
         for rule in by_file[filename]:
             if rule.local in removed:
-                beh.extend(
-                    behaviour_diff(original, rule.local, rule.dh_symbol, rule.probe or rule.local)
-                )
+                beh.extend(behaviour_diff(original, rule.local, rule.dh_symbol, rule.probe or rule.local))
         if beh and not args.allow_behaviour_diff:
             res.skipped.append(("*", "*", f"behaviour differs on {len(beh)} probe(s): {beh[0]}"))
             results.append(res)
@@ -537,8 +514,9 @@ def main() -> int:
     for r in results:
         if r.applied or r.skipped:
             tag = "WRITE" if r.written else ("DRY" if args.dry_run else "----")
-            print(f"  [{tag}] {r.filename}: applied={r.applied or '-'} "
-                  f"ty={r.diagnostics_before}->{r.diagnostics_after}")
+            print(
+                f"  [{tag}] {r.filename}: applied={r.applied or '-'} ty={r.diagnostics_before}->{r.diagnostics_after}"
+            )
             for s in r.skipped:
                 print(f"        skip {s[0]}: {s[2]}")
             for b in r.behaviour_diffs:

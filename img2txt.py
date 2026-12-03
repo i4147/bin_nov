@@ -11,6 +11,9 @@ Examples:
 """
 
 from __future__ import annotations
+
+import sys
+from collections import deque
 from pathlib import Path
 from typing import TYPE_CHECKING
 
@@ -31,7 +34,6 @@ def mpf(process_function: Callable, files: list[Path], **kwargs: Any):
 
 
 def get_files(path: str | Path, ext: list[str] | None = None) -> list[Path]:
-    from collections import deque
 
     path = Path(path)
     skip_dirs = {".git", "__pycache__", "node_modules"}
@@ -90,7 +92,6 @@ def process_file(path: Path) -> None:
 
 
 def main() -> None:
-    import sys
 
     cwd = Path.cwd()
     args = sys.argv[1:]

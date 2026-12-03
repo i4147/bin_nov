@@ -1,4 +1,4 @@
-#!/usr/bin/env python3
+#!/data/data/com.termux/files/usr/bin/env python
 """Confirm that edited scripts still parse before calling them fixed.
 
     tools/parse_check.py [--staged | --modified | FILES...]

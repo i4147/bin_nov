@@ -23,12 +23,19 @@ Command-line script:
 """
 
 from __future__ import annotations
+
+import argparse
+import json
+import re
+import shutil
+import subprocess
+import sys
+from collections import defaultdict
 from pathlib import Path
 from typing import TYPE_CHECKING
 
 
 if TYPE_CHECKING:
-    import argparse
     from typing import Optional, Sequence
 
 
@@ -431,8 +438,6 @@ def _unique_path(path: Path) -> Path:
 
 
 def find_plugin_refs(path: Path, patterns: dict[str, list[str]] = PLUGIN_PATTERNS) -> set[str]:
-    import re
-    import sys
 
     found: set[str] = set()
     try:
@@ -454,7 +459,6 @@ def find_plugin_refs(path: Path, patterns: dict[str, list[str]] = PLUGIN_PATTERN
 
 
 def _safe_move(src: Path, dest_dir: Path) -> Path:
-    import shutil
 
     dest_dir.mkdir(exist_ok=True)
     dest = dest_dir / src.name
@@ -470,7 +474,6 @@ def _safe_move(src: Path, dest_dir: Path) -> Path:
 
 
 def cmd_folderize(args: argparse.Namespace) -> int:
-    from collections import defaultdict
 
     root = Path.cwd()
     lua_files = list(root.rglob("*.lua"))
@@ -535,7 +538,6 @@ def cmd_folderize(args: argparse.Namespace) -> int:
 
 
 def _git_info(repo: Path) -> tuple[Optional[str], Optional[str]]:
-    import subprocess
 
     try:
         commit = subprocess.check_output(
@@ -556,7 +558,6 @@ def _git_info(repo: Path) -> tuple[Optional[str], Optional[str]]:
 
 
 def cmd_lock_main(args: argparse.Namespace) -> int:
-    import json
 
     lazy_dir = Path(args.lazy_dir).expanduser()
     output = Path(args.output).expanduser()
@@ -689,7 +690,6 @@ _URL_PATTERNS: tuple[str, str, str, str] = (
 
 
 def _extract_plugin_url(block: str) -> Optional[str]:
-    import re
 
     for pat in _URL_PATTERNS:
         m = re.search(pat, block)
@@ -738,7 +738,6 @@ def _balanced_braces(code: str) -> bool:
 
 
 def _lua_syntax_valid(code: str) -> bool:
-    import subprocess
 
     try:
         proc = subprocess.run(
@@ -766,8 +765,6 @@ def _lua_syntax_valid(code: str) -> bool:
 
 
 def cmd_split(args: argparse.Namespace) -> int:
-    import re
-    import sys
 
     from dh import atomic_write
 
@@ -858,7 +855,6 @@ def cmd_split(args: argparse.Namespace) -> int:
 
 
 def build_parser() -> argparse.ArgumentParser:
-    import argparse
 
     parser = argparse.ArgumentParser(
         prog="nvim_plugin_toolbox.py",

@@ -20,6 +20,9 @@ Command-line script:
 """
 
 from __future__ import annotations
+
+import argparse
+from multiprocessing import Pool
 from typing import TYPE_CHECKING
 
 
@@ -208,8 +211,6 @@ def autofix_file(path: Path) -> dict[str, Any]:
 
 
 def main(argv: list[str] | None = None) -> int:
-    import argparse
-    from multiprocessing import Pool
 
     from dh import MAX_WORKERS
 

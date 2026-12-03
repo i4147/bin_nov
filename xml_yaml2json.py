@@ -5,6 +5,11 @@ Convert XML, YAML and TOML configuration files to JSON.
 """
 
 from __future__ import annotations
+
+import argparse
+import concurrent.futures
+import json
+import sys
 from pathlib import Path
 from typing import TYPE_CHECKING
 
@@ -38,7 +43,6 @@ def write_json_file(
     ensure_ascii: bool = False,
     sort_keys: bool = False,
 ) -> None:
-    import json
 
     with output_path.open("w", encoding="utf-8") as f:
         json.dump(data, f, indent=indent, ensure_ascii=ensure_ascii, sort_keys=sort_keys)
@@ -52,7 +56,6 @@ def get_files_in_dir(directory: Path, extensions: list[str]) -> list[Path]:
 
 
 def process_toml(filepath: Path) -> None:
-    import sys
 
     if toml is None:
         print("Error: 'toml' package is required. Run 'pip install toml'", file=sys.stderr)
@@ -97,7 +100,6 @@ def _element_to_dict_recursive(element: Any) -> dict[str, Any]:
 
 
 def process_xml_file(filepath: Path, engine: str, delete_source: bool) -> None:
-    import sys
 
     out_path = filepath.with_suffix(".json")
     try:
@@ -134,7 +136,6 @@ def convert_yaml_to_json_str(
     ensure_ascii: bool = True,
     strict: bool = False,
 ) -> str:
-    import json
 
     try:
         if strict:
@@ -167,9 +168,6 @@ def convert_yaml_to_json_str(
 
 
 def main() -> int:
-    import argparse
-    import concurrent.futures
-    import sys
 
     from dh import MAX_WORKERS
 

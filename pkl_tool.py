@@ -20,12 +20,16 @@ Examples:
 """
 
 from __future__ import annotations
+
+import argparse
+import base64
+import datetime as dt
+import json
+import pickle
+import sys
+from decimal import Decimal
 from pathlib import Path
 from typing import TYPE_CHECKING
-
-
-if TYPE_CHECKING:
-    import argparse
 
 
 if TYPE_CHECKING:
@@ -35,7 +39,6 @@ JSON_NATIVE: tuple[type, ...] = (str, int, float, bool, type(None))
 
 
 def warn_unpickle(path: Path) -> None:
-    import sys
 
     print(
         f"warning: unpickling {path} executes embedded code - trusted files only!",
@@ -44,7 +47,6 @@ def warn_unpickle(path: Path) -> None:
 
 
 def load_pickle(path: Path) -> object:
-    import pickle
 
     warn_unpickle(path)
     with path.open("rb") as handle:
@@ -52,9 +54,6 @@ def load_pickle(path: Path) -> object:
 
 
 def serialize(obj: object) -> object:
-    import base64
-    import datetime as dt
-    from decimal import Decimal
 
     if isinstance(obj, JSON_NATIVE):
         return obj
@@ -85,7 +84,6 @@ def serialize(obj: object) -> object:
 
 
 def stringify_key(key: object) -> str:
-    import json
 
     if isinstance(key, str):
         return key
@@ -95,8 +93,6 @@ def stringify_key(key: object) -> str:
 
 
 def cmd_to_json(args: argparse.Namespace) -> int:
-    import json
-    import sys
 
     from dh import atomic_write
 
@@ -143,7 +139,6 @@ def cmd_inspect(args: argparse.Namespace) -> int:
 
 
 def cmd_to_raw(args: argparse.Namespace) -> int:
-    import sys
 
     from dh import atomic_write
 
@@ -165,7 +160,6 @@ def cmd_to_raw(args: argparse.Namespace) -> int:
 
 
 def build_parser() -> argparse.ArgumentParser:
-    import argparse
 
     parser = argparse.ArgumentParser(description="Pickle -> JSON / inspect / raw (trusted files only!).")
     sub = parser.add_subparsers(dest="command", required=True)
@@ -188,7 +182,6 @@ def build_parser() -> argparse.ArgumentParser:
 
 
 def main(argv: Sequence[str] | None = None) -> int:
-    import argparse
 
     args: argparse.Namespace = build_parser().parse_args(argv)
     return int(args.handler(args))

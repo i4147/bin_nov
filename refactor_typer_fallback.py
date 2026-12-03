@@ -21,12 +21,15 @@ Usage ----- python refactor_typer_fallback.py [PATH] [--dry-run] [-v]
 """
 
 from __future__ import annotations
+
+import argparse
+import ast
+import sys
 from pathlib import Path
 from typing import TYPE_CHECKING
 
 
 if TYPE_CHECKING:
-    import ast
     from typing import Any, Iterable, Iterator
 
 
@@ -47,7 +50,6 @@ def iter_py_files(root: Path) -> Iterator[Path]:
 
 def find_typer_imports(tree: ast.Module):
     """All top-level typer import statements."""
-    import ast
 
     nodes = []
     for node in tree.body:
@@ -61,7 +63,6 @@ def find_typer_imports(tree: ast.Module):
 
 def find_typer_app(tree: ast.Module):
     """Locate ``name = typer.Typer(...)``; returns (name, node) or (None, None)."""
-    import ast
 
     for node in tree.body:
         if isinstance(node, ast.Assign) and len(node.targets) == 1:
@@ -80,7 +81,6 @@ def find_typer_app(tree: ast.Module):
 
 def find_commands(tree: ast.Module, app_name: str):
     """Return list of (command_name, func_node) for ``@<app>.command()``."""
-    import ast
 
     cmds = []
     for node in tree.body:
@@ -109,7 +109,6 @@ def find_commands(tree: ast.Module, app_name: str):
 
 
 def find_main_guard(tree: ast.Module):
-    import ast
 
     for node in tree.body:
         if isinstance(node, ast.If) and isinstance(node.test, ast.Compare):
@@ -136,7 +135,6 @@ _TYPER_CALLABLE_NAMES: tuple[str, str, str, str] = (
 
 
 def _is_typer_callable_ref(node: ast.AST) -> bool:
-    import ast
 
     if isinstance(node, ast.Attribute) and node.attr in _TYPER_CALLABLE_NAMES:
         return True
@@ -145,7 +143,6 @@ def _is_typer_callable_ref(node: ast.AST) -> bool:
 
 def _extract_option_meta(call_node: ast.Call) -> tuple[bool, str | None, list[str]]:
     """Return (has_default, default_repr, option_names) from a typer.Option/Arg."""
-    import ast
 
     has_def, def_repr = False, None
     if call_node.args:
@@ -171,7 +168,6 @@ def _extract_option_meta(call_node: ast.Call) -> tuple[bool, str | None, list[st
 
 def parse_annotation(ann: ast.AST | None):
     """Return dict: type_name, has_default, default_repr, option_names."""
-    import ast
 
     info = {
         "type_name": "str",
@@ -205,7 +201,6 @@ def parse_annotation(ann: ast.AST | None):
 
 def _default_from_node(node: ast.AST | None) -> tuple[bool, str | None]:
     """Return (has_default, default_repr) from a default-value AST node."""
-    import ast
 
     if node is None:
         return False, None
@@ -222,7 +217,6 @@ def _default_from_node(node: ast.AST | None) -> tuple[bool, str | None]:
 
 def iter_params(fn: ast.FunctionDef) -> Iterator[tuple[Any, ...]]:
     """Yield (name, info_dict) for each parameter of ``fn``."""
-    import ast
 
     a = fn.args
     pos = list(a.posonlyargs) + list(a.args)
@@ -257,7 +251,6 @@ def iter_params(fn: ast.FunctionDef) -> Iterator[tuple[Any, ...]]:
 
 
 def render_argparse_function(fn_name: str, cmds: Iterable[Any]) -> list[str]:
-    import ast
 
     L = [f"def {fn_name}():"]
     L.append("    import argparse")
@@ -296,7 +289,6 @@ def render_argparse_function(fn_name: str, cmds: Iterable[Any]) -> list[str]:
 
 
 def build_import_shim(node: ast.Import | ast.ImportFrom, indent: str, flag_name: str, is_first: bool) -> list[str]:
-    import ast
 
     marker = f"  {MARKER}" if is_first else ""
     if isinstance(node, ast.Import):
@@ -342,8 +334,6 @@ def _top_level_end(lines: list[str], start: int) -> int:
 
 
 def refactor(source: str, path: Path) -> str | None:
-    import ast
-    import sys
 
     try:
         tree = ast.parse(source)
@@ -458,8 +448,6 @@ def refactor(source: str, path: Path) -> str | None:
 
 
 def main(argv: list[str] | None = None) -> int:
-    import argparse
-    import sys
 
     from dh import atomic_write
 

@@ -11,6 +11,9 @@ Examples:
 """
 
 from __future__ import annotations
+
+import datetime as dt
+import sys
 from typing import TYPE_CHECKING
 
 
@@ -41,7 +44,6 @@ class PersianDateConverter:
 
     @staticmethod
     def persian_to_gregorian(persian_year: int, persian_month: int, persian_day: int):
-        import datetime as dt
 
         if persian_month < 1 or persian_month > 12:
             msg = f"Month must be between 1 and 12, got {persian_month}"
@@ -70,7 +72,6 @@ class PersianDateConverter:
 
     @staticmethod
     def days_since(gregorian_year: Any, gregorian_month: Any, gregorian_day: Any):
-        import datetime as dt
 
         input_date = dt.date(gregorian_year, gregorian_month, gregorian_day)
         today = dt.date.today()
@@ -122,7 +123,6 @@ class PersianDateConverter:
 
 
 def main() -> None:
-    import sys
 
     if len(sys.argv) != 4:
         print("Usage: python convert_date.py <day> <month> <year>")

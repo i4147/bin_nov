@@ -20,6 +20,17 @@ Command-line script:
 """
 
 from __future__ import annotations
+
+import argparse
+import ast
+import bisect
+import difflib
+import fnmatch
+import io
+import json
+import os
+import sys
+import tokenize
 from dataclasses import dataclass, field
 from pathlib import Path
 import re
@@ -27,8 +38,6 @@ from typing import TYPE_CHECKING
 
 
 if TYPE_CHECKING:
-    import argparse
-    import ast
     from typing import Final
 
 
@@ -86,7 +95,6 @@ class FileResult:
 
 
 def _flatten_and(expr: ast.expr) -> Iterator[ast.expr]:
-    import ast
 
     if isinstance(expr, ast.BoolOp) and isinstance(expr.op, ast.And):
         for value in expr.values:
@@ -133,7 +141,6 @@ class DeprecatedFinder:
         self._visit_body(tree.body, frozenset())
 
     def _prescan(self, tree: ast.AST) -> None:
-        import ast
 
         bound: set[str] = set()
         func_names: set[str] = set()
@@ -209,13 +216,11 @@ class DeprecatedFinder:
         return base + min(char_col, len(line))
 
     def _line_col(self, pos: int) -> tuple[int, int]:
-        import bisect
 
         idx = bisect.bisect_right(self.line_starts, pos) - 1
         return idx + 1, pos - self.line_starts[idx] + 1
 
     def _seg(self, node: ast.expr | ast.stmt) -> str | None:
-        import ast
 
         return ast.get_source_segment(self.source, node)
 
@@ -257,7 +262,6 @@ class DeprecatedFinder:
         self.flags.append(Edit(start, start, "", line, col, message))
 
     def _family_of(self, expr: ast.expr) -> str | None:
-        import ast
 
         if isinstance(expr, ast.Attribute):
             if (
@@ -272,7 +276,6 @@ class DeprecatedFinder:
         return None
 
     def _families_of(self, expr: ast.expr) -> tuple[str, ...] | None:
-        import ast
 
         if isinstance(expr, ast.Tuple):
             fams = tuple(self._family_of(e) for e in expr.elts)
@@ -283,14 +286,12 @@ class DeprecatedFinder:
         return (fam,) if fam else None
 
     def _constant_ref(self, expr: ast.expr) -> str:
-        import ast
 
         if isinstance(expr, ast.Attribute) and isinstance(expr.value, ast.Name):
             return f"{expr.value.id}.Constant"
         return "Constant"
 
     def _guard_name(self, test: ast.expr) -> str | None:
-        import ast
 
         if (
             isinstance(test, ast.Call)
@@ -305,7 +306,6 @@ class DeprecatedFinder:
         return None
 
     def _compare_guard_name(self, node: ast.Compare) -> str | None:
-        import ast
 
         if not isinstance(node.ops[0], (ast.Is, ast.Eq)):
             return None
@@ -332,7 +332,6 @@ class DeprecatedFinder:
         return frozenset(out)
 
     def _neg_guard_names(self, test: ast.expr) -> frozenset[str]:
-        import ast
 
         if isinstance(test, ast.UnaryOp) and isinstance(test.op, ast.Not):
             name = self._guard_name(test.operand)
@@ -341,12 +340,10 @@ class DeprecatedFinder:
         return frozenset()
 
     def _target_names(self, node: ast.AST) -> set[str]:
-        import ast
 
         return {n.id for n in ast.walk(node) if isinstance(n, ast.Name)}
 
     def _rebound(self, stmt: ast.stmt) -> set[str] | None:
-        import ast
 
         if isinstance(stmt, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)):
             return {stmt.name}
@@ -359,7 +356,6 @@ class DeprecatedFinder:
         return out
 
     def _visit_body(self, stmts: list[ast.stmt], narrowed: frozenset[str]) -> None:
-        import ast
 
         for stmt in stmts:
             self._visit(stmt, narrowed)
@@ -376,7 +372,6 @@ class DeprecatedFinder:
                     narrowed = narrowed | {seg}
 
     def _visit(self, node: ast.AST, narrowed: frozenset[str], annotation: bool = False) -> None:
-        import ast
 
         if isinstance(node, ast.Call):
             self._on_call(node, narrowed, annotation)
@@ -491,7 +486,6 @@ class DeprecatedFinder:
         node: ast.ListComp | ast.SetComp | ast.GeneratorExp | ast.DictComp,
         narrowed: frozenset[str],
     ) -> None:
-        import ast
 
         cur = narrowed
         for comp in node.generators:
@@ -507,7 +501,6 @@ class DeprecatedFinder:
             self._visit(node.elt, cur)
 
     def _on_call(self, node: ast.Call, narrowed: frozenset[str], annotation: bool) -> None:
-        import ast
 
         if (
             isinstance(node.func, ast.Name)
@@ -559,7 +552,6 @@ class DeprecatedFinder:
             self._visit(kw.value, narrowed, annotation)
 
     def _try_isinstance(self, call: ast.Call) -> bool:
-        import ast
 
         target, second = call.args
         seg_t = self._seg(target)
@@ -619,7 +611,6 @@ class DeprecatedFinder:
         return True
 
     def _try_type_compare(self, node: ast.Compare) -> bool:
-        import ast
 
         positive = isinstance(node.ops[0], (ast.Is, ast.Eq))
         negative = isinstance(node.ops[0], (ast.IsNot, ast.NotEq))
@@ -661,7 +652,6 @@ class DeprecatedFinder:
         return False
 
     def _fix_constructor(self, call: ast.Call, fam: str) -> None:
-        import ast
 
         old = f"ast.{FAMILY_NAMES[fam]}" if isinstance(call.func, ast.Attribute) else FAMILY_NAMES[fam]
         if fam == "ellipsis":
@@ -685,7 +675,6 @@ class DeprecatedFinder:
         self._add_edit(call.func, repl, f"{old}(...) -> {repl}(...)")
 
     def _try_getattr(self, call: ast.Call, narrowed: frozenset[str]) -> bool:
-        import ast
 
         target, name = call.args
         if isinstance(name, ast.Constant) and isinstance(name.value, str) and name.value in ATTR_TO_VALUE:
@@ -797,10 +786,6 @@ class DeprecatedFinder:
 
 
 def process_file(path: Path, args: argparse.Namespace) -> FileResult:
-    import ast
-    import difflib
-    import io
-    import tokenize
 
     from dh import atomic_write
 
@@ -854,13 +839,11 @@ def process_file(path: Path, args: argparse.Namespace) -> FileResult:
 
 
 def _matches(name: str, rel: str, patterns: Sequence[str]) -> bool:
-    import fnmatch
 
     return any(fnmatch.fnmatch(name, pat) or fnmatch.fnmatch(rel, pat) for pat in patterns)
 
 
 def discover_files(root: Path, include: Sequence[str], exclude: Sequence[str], follow: bool) -> list[Path]:
-    import os
 
     from dh import SKIP_DIRS
 
@@ -889,9 +872,6 @@ def discover_files(root: Path, include: Sequence[str], exclude: Sequence[str], f
 
 
 def run_stdin(args: argparse.Namespace) -> int:
-    import ast
-    import difflib
-    import sys
 
     source = sys.stdin.read()
     try:
@@ -927,8 +907,6 @@ def run_stdin(args: argparse.Namespace) -> int:
 
 
 def print_report(results: Sequence[FileResult], args: argparse.Namespace) -> int:
-    import json
-    import sys
 
     total_fixes = sum(len(r.fixes) for r in results)
     total_flags = sum(len(r.flags) for r in results)
@@ -990,7 +968,6 @@ def print_report(results: Sequence[FileResult], args: argparse.Namespace) -> int
 
 
 def build_parser() -> argparse.ArgumentParser:
-    import argparse
 
     parser = argparse.ArgumentParser(
         prog="fix-ast-str",
@@ -1076,7 +1053,6 @@ def build_parser() -> argparse.ArgumentParser:
 
 
 def main(argv: Sequence[str] | None = None) -> int:
-    import sys
 
     args = build_parser().parse_args(argv)
     if args.stdin:

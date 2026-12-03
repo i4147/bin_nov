@@ -17,6 +17,8 @@ Command-line script:
 """
 
 from __future__ import annotations
+
+import importlib.metadata
 import argparse
 from typing import TYPE_CHECKING
 
@@ -71,7 +73,6 @@ def _inspect_distribution(dist: Any) -> tuple[str, int] | None:
 
 
 def get_pure_python_packages_sorted():
-    import importlib.metadata
 
     dists = list(importlib.metadata.distributions())
     print(f"[*] Scanning {len(dists)} distributions using multiprocessing...")

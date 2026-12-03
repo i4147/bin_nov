@@ -11,6 +11,9 @@ Examples:
 """
 
 from __future__ import annotations
+
+import re
+import sys
 from pathlib import Path
 from typing import TYPE_CHECKING
 
@@ -67,13 +70,11 @@ class HTMLMinifier:
                 child.tail = self._collapse_whitespace(child.tail)
 
     def _collapse_whitespace(self, text: str) -> str:
-        import re
 
         text = re.sub(r"\s+", " ", text)
         return text.strip()
 
     def _post_process(self, html_str: str) -> str:
-        import re
 
         if self.remove_comments:
             html_str = re.sub(r"<!--.*?-->", "", html_str, flags=re.DOTALL)
@@ -86,10 +87,8 @@ class HTMLMinifier:
         return html_str
 
     def _minify_style_tags(self, html_str: str) -> str:
-        import re
 
         def minify_css(match: re.Match[str]) -> str:
-            import re
 
             css = match.group(1)
             css = re.sub(r"/\*.*?\*/", "", css, flags=re.DOTALL)
@@ -100,10 +99,8 @@ class HTMLMinifier:
         return re.sub(r"<style[^>]*>(.*?)</style>", minify_css, html_str, flags=re.DOTALL)
 
     def _minify_script_tags(self, html_str: str) -> str:
-        import re
 
         def minify_js(match: re.Match[str]) -> str:
-            import re
 
             js = match.group(1)
             js = re.sub(r"//.*?$", "", js, flags=re.MULTILINE)
@@ -142,7 +139,6 @@ def process_file(
 
 
 def main() -> None:
-    import sys
 
     from dh import get_files, mpf
 

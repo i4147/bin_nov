@@ -8,11 +8,11 @@ Usage:
 """
 
 from __future__ import annotations
+
+import argparse
+import sys
+from textwrap import dedent
 from typing import TYPE_CHECKING
-
-
-if TYPE_CHECKING:
-    import argparse
 from pathlib import Path
 import re
 
@@ -43,7 +43,6 @@ def init_project(
     description: str,
     python_version: str,
 ) -> Path:
-    from textwrap import dedent
 
     if not PROJECT_NAME_RE.fullmatch(project_name):
         msg = "Project name may contain letters, numbers, dots, underscores, and hyphens only."
@@ -180,7 +179,6 @@ py-modules = ["{module_name}"]
 
 
 def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
-    import argparse
 
     parser = argparse.ArgumentParser(description="Create a minimal single-module Python CLI project.")
     parser.add_argument("project_name", help="Distribution/project name, e.g. my-project")
@@ -200,7 +198,6 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
 
 
 def main(argv: list[str] | None = None) -> int:
-    import sys
 
     args = parse_args(argv)
     entry_point = args.entry or safe_identifier(args.project_name)

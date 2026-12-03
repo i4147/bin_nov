@@ -5,6 +5,17 @@ Build wheel files from the site-packages of a virtual environment.
 """
 
 from __future__ import annotations
+
+import argparse
+import base64
+import csv
+import hashlib
+import platform
+import shutil
+import sys
+import tempfile
+import zipfile
+from multiprocessing import cpu_count
 from typing import TYPE_CHECKING
 
 
@@ -30,7 +41,6 @@ class WheelBuilder:
         parallel: bool = True,
         max_workers: Optional[int] = None,
     ) -> None:
-        from multiprocessing import cpu_count
 
         self.site_packages: Path = Path(site_packages).resolve()
         self.output_dir: Path = Path(output_dir).resolve()
@@ -65,8 +75,6 @@ class WheelBuilder:
         return None
 
     def _compute_hash(self, path: Path) -> str:
-        import base64
-        import hashlib
 
         h = hashlib.sha256()
         with path.open("rb") as f:
@@ -76,7 +84,6 @@ class WheelBuilder:
         return f"sha256={base64.urlsafe_b64encode(digest).decode().rstrip('=')}"
 
     def _read_record(self, dist_info: Path) -> dict[str, dict[str, str]]:
-        import csv
 
         record_file = dist_info / "RECORD"
         if not record_file.exists():
@@ -144,8 +151,6 @@ class WheelBuilder:
         return data_files
 
     def _get_wheel_tags(self) -> tuple[str, str, str]:
-        import platform
-        import sys
 
         if sys_tags is not None:
             try:
@@ -165,10 +170,6 @@ class WheelBuilder:
         return all(not path.endswith((".so", ".pyd", ".dll")) for path in records)
 
     def build_wheel(self, dist_info_dir: Path) -> Optional[Path]:
-        import csv
-        import shutil
-        import tempfile
-        import zipfile
 
         if not dist_info_dir.is_dir():
             return None
@@ -291,7 +292,6 @@ class WheelBuilder:
 
 
 def main() -> int:
-    import argparse
 
     from dh import MAX_WORKERS
 

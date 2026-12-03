@@ -11,13 +11,14 @@ Examples:
 """
 
 from __future__ import annotations
+
+import os
+import sys
 from pathlib import Path
 from typing import TYPE_CHECKING
 
 
 def blink(directory: Path) -> None:
-    import os
-    import sys
 
     for root, _, files in os.walk(directory):
         for f in files:

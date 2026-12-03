@@ -17,11 +17,16 @@ Command-line script:
 """
 
 from __future__ import annotations
+
+import argparse
+import os
+import shutil
+import subprocess
+from datetime import datetime
 from typing import TYPE_CHECKING
 
 
 if TYPE_CHECKING:
-    import subprocess
     from typing import Any
 from pathlib import Path
 import sys
@@ -109,8 +114,6 @@ def matches_target_file(path: Path) -> bool:
 
 
 def backup_file(path: Path) -> Path:
-    from datetime import datetime
-    import shutil
 
     ts = datetime.now().strftime("%Y%m%d_%H%M%S")
     backup_path = path.with_name(f"{path.name}.{ts}.bak")
@@ -121,7 +124,6 @@ def backup_file(path: Path) -> Path:
 def run_cmd(
     cmd: str | list[str], input_text: str | None = None, check: bool = False
 ) -> subprocess.CompletedProcess[str]:
-    import subprocess
 
     logger.debug(f"Running command: {' '.join(cmd)}")
     result = subprocess.run(
@@ -154,7 +156,6 @@ def update_global_git_config(new_username: str, new_email: str, apply_changes: A
 
 
 def find_local_git_configs(home_dir: Path):
-    import os
 
     configs = []
     for root, dirs, files in os.walk(home_dir):
@@ -205,7 +206,6 @@ def update_local_git_configs(
 
 
 def scan_files(home_dir: Path):
-    import os
 
     matches = []
     for root, dirs, files in os.walk(home_dir):
@@ -408,7 +408,6 @@ def remove_old_ssh_keys(ssh_dir: Path, old_username: str, old_email: str, apply_
 
 
 def main() -> None:
-    import argparse
 
     parser = argparse.ArgumentParser(
         description="Migrate local GitHub identity (git config, files, SSH keys). "

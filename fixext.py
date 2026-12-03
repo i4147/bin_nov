@@ -20,11 +20,15 @@ Command-line script:
 """
 
 from __future__ import annotations
+
+import argparse
+import os
+import sys
+from multiprocessing import Pool
 from typing import TYPE_CHECKING
 
 
 if TYPE_CHECKING:
-    import argparse
     from typing import Any, Final
 from dataclasses import dataclass
 from pathlib import Path
@@ -99,8 +103,6 @@ class Color:
 
     @classmethod
     def can_colorize(cls) -> bool:
-        import os
-        import sys
 
         if os.environ.get("NO_COLOR"):
             return False
@@ -510,7 +512,6 @@ def process_file_worker(args: tuple[Path, Path]) -> MismatchResult | None:
 
 
 def scan_directory(directory: str) -> list[MismatchResult]:
-    from multiprocessing import Pool
 
     from dh import MAX_WORKERS, SKIP_DIRS
     from loguru import logger
@@ -583,7 +584,6 @@ def print_results(mismatches: list[MismatchResult], confirm: bool = False) -> in
 
 
 def build_arg_parser() -> argparse.ArgumentParser:
-    import argparse
 
     parser = argparse.ArgumentParser(
         description="Detect and fix file extension mismatches by analyzing MIME types",
@@ -617,7 +617,6 @@ def build_arg_parser() -> argparse.ArgumentParser:
 
 
 def main() -> int:
-    import argparse
 
     parser: argparse.ArgumentParser = build_arg_parser()
     args: argparse.Namespace = parser.parse_args()

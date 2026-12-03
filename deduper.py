@@ -5,12 +5,21 @@ Parses modules with libcst (including .zip/.tar archives), hashes top-level func
 """
 
 from __future__ import annotations
+
+import argparse
+import bz2
+import gzip
+import hashlib
+import json
+import lzma
+import multiprocessing as mp
+import sys
+import tarfile
+import tempfile
+import zipfile
+from collections import defaultdict
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Literal
-
-
-if TYPE_CHECKING:
-    import argparse
 
 from pathlib import Path
 
@@ -55,7 +64,6 @@ class ExtractedObject:
 
 def sha256(text: str) -> str:
     """Return the hex-encoded SHA-256 digest of a UTF-8 string."""
-    import hashlib
 
     return hashlib.sha256(text.encode("utf-8")).hexdigest()
 
@@ -104,9 +112,6 @@ def should_skip_dir(name: str) -> bool:
 
 def _decompress_single_stream(path: Path, tmpdir: Path) -> None:
     """Decompress a single-file archive (.gz, .bz2, .xz, .zst, .br) into tmpdir."""
-    import bz2
-    import gzip
-    import lzma
 
     from loguru import logger
 
@@ -143,9 +148,6 @@ def _decompress_single_stream(path: Path, tmpdir: Path) -> None:
 
 def extract_archive(path: Path) -> str:
     """Extract an archive into a temporary directory and return its path."""
-    import tarfile
-    import tempfile
-    import zipfile
 
     from loguru import logger
 
@@ -480,7 +482,6 @@ def update_file_for_move(
 
 def _parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
     """Parse CLI arguments for duplicate detection and consolidation."""
-    import argparse
 
     from dh import MAX_WORKERS
 
@@ -534,10 +535,6 @@ def _parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
 
 def main(argv: Sequence[str] | None = None) -> int:
     """Run duplicate object discovery and optional consolidation."""
-    from collections import defaultdict
-    import json
-    import multiprocessing as mp
-    import sys
 
     from loguru import logger
 

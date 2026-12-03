@@ -11,6 +11,9 @@ Examples:
 """
 
 from __future__ import annotations
+
+import re
+import sys
 from pathlib import Path
 from typing import TYPE_CHECKING
 
@@ -40,7 +43,6 @@ class BatToShConverter:
         self.error_count = 0
 
     def convert_line(self, line: str) -> str:
-        import re
 
         line = line.rstrip("\r\n")
         if not line.strip() or line.strip().startswith("REM"):
@@ -117,7 +119,6 @@ class BatToShConverter:
 
 
 def main() -> None:
-    import sys
 
     target_dir = Path(sys.argv[1]) if len(sys.argv) > 1 else Path.cwd()
     converter = BatToShConverter()

@@ -1,5 +1,7 @@
 #!/data/data/com.termux/files/usr/bin/env python
 from __future__ import annotations
+
+import shlex
 import argparse
 from collections.abc import Callable, Iterator, Sequence
 from dataclasses import dataclass
@@ -503,7 +505,6 @@ def _get_parser(lang: str) -> Parser | None:
 
 
 def _shebang_language(first_line: bytes) -> str | None:
-    import shlex
 
     if not first_line.startswith(b"#!"):
         return None

@@ -1,4 +1,4 @@
-#!/usr/bin/env bash
+#!#!/data/data/com.termux/files/usr/bin/sh
 # Summarise a ty run: total counts and a breakdown by diagnostic rule.
 #
 #   tools/ty_summary.sh [LOGFILE]
@@ -9,8 +9,8 @@
 set -uo pipefail
 
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-TY="${TY:-/tmp/tyenv/bin/ty}"
-PYTHON="${PYTHON:-$(dirname "${TY}")/python}"
+TY="${PREFIX}/bin/ty"
+PYTHON="${PREFIX}/bin/python"
 
 cd "${REPO_ROOT}" || exit 2
 

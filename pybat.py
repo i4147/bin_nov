@@ -20,11 +20,17 @@ Command-line script:
 """
 
 from __future__ import annotations
+
+import argparse
+import io
+import os
+import shutil
+import subprocess
+import sys
 from typing import TYPE_CHECKING
 
 
 if TYPE_CHECKING:
-    import argparse
     from typing import Any, Optional, TextIO
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -77,8 +83,6 @@ class GitDiffCalculator:
         self._compute()
 
     def _compute(self) -> None:
-        import shutil
-        import subprocess
 
         if not shutil.which("git"):
             return
@@ -157,8 +161,6 @@ class Printer:
         self.config = config
 
     def print_file(self, filepath: Optional[Path], content: str) -> str:
-        import io
-        import shutil
 
         lines = content.splitlines()
         total = len(lines)
@@ -202,7 +204,6 @@ class Printer:
             return TextLexer(stripnl=False)
 
     def _get_formatter(self):
-        import os
 
         from pygments.formatters.terminal256 import Terminal256Formatter, TerminalTrueColorFormatter
         from pygments.styles import get_style_by_name
@@ -275,7 +276,6 @@ def parse_line_range(s: str):
 
 
 def read_input(path: str):
-    import sys
 
     if path == "-":
         return None, sys.stdin.read()
@@ -312,7 +312,6 @@ def list_themes() -> None:
 
 
 def build_arg_parser() -> argparse.ArgumentParser:
-    import argparse
 
     p = argparse.ArgumentParser(
         prog="pybat",
@@ -384,8 +383,6 @@ def config_from_args(args: argparse.Namespace) -> BatConfig:
 
 
 def should_page(cfg: BatConfig, line_count: int) -> bool:
-    import shutil
-    import sys
 
     if cfg.paging == "always":
         return True
@@ -397,9 +394,6 @@ def should_page(cfg: BatConfig, line_count: int) -> bool:
 
 
 def page_output(text: str) -> None:
-    import os
-    import subprocess
-    import sys
 
     pager = os.environ.get("PAGER", "less")
     try:
@@ -410,7 +404,6 @@ def page_output(text: str) -> None:
 
 
 def main(argv: Optional[list[str]] = None) -> int:
-    import sys
 
     args = build_arg_parser().parse_args(argv)
     if args.list_languages:
