@@ -1,118 +1,128 @@
 #!/data/data/com.termux/files/usr/bin/env python
 import re
+from collections import Counter
+from functools import partial
 from multiprocessing import Pool
 from pathlib import Path
-from typing import Any, Final
+from typing import Callable, Final
 
-SHEBANG_PATTERN = re.compile(r"^#!.*python[23]?(?:\.\d+)?(?:[ \t]+.*)?$", re.MULTILINE)
-PY_SHEBANG = "#!/data/data/com.termux/files/usr/bin/env python"
+from dh import atomic_write, get_files
+
+SH_SHEBANG: Final = "#!/data/data/com.termux/files/usr/bin/bash"
+ZSH_SHEBANG: Final = "#!/data/data/com.termux/files/usr/bin/zsh"
+PY_SHEBANG: Final = "#!/data/data/com.termux/files/usr/bin/env python"
+
+# group 1 is the interpreter name: python, python3, python3.12, sh, bash, zsh
+SHEBANG_PATTERN = re.compile(r"^#!.*?\b(python[23]?(?:\.\d+)?|bash|zsh|sh)\b.*$", re.MULTILINE)
+
+# ext -> (unified shebang, predicate that accepts an interpreter name for this ext)
+EXT_RULES: Final[dict[str, tuple[str, Callable[[str], bool]]]] = {
+    ".py": (PY_SHEBANG, lambda name: name.startswith("python")),
+    ".sh": (SH_SHEBANG, lambda name: name in ("sh", "bash")),
+    ".zsh": (ZSH_SHEBANG, lambda name: name == "zsh"),
+}
+
+SKIP_LABELS: Final = {
+    "symlink": "Skipped (symlinks)",
+    "unsupported": "Unsupported shebang",
+    "wrong family": "Shebang doesn't match extension",
+}
 
 
-def find_python_files(directory):
-    from dh import get_pyfiles
-
-    return get_pyfiles(directory)
+def find_files(directory: Path) -> list[Path]:
+    return list(get_files(directory, ext=list(EXT_RULES)))
 
 
-def process_file(path, root_dir):
+def process_file(path: Path, root_dir: Path) -> tuple[Path, str, str | None, str]:
+    """Return (path, status, detail, rel_path).
+    status is one of: added, updated, unchanged, skipped, error."""
     rel_path = str(path.relative_to(root_dir))
     if path.is_symlink():
-        return (path, False, "Symlink skipped", rel_path, "skipped")
+        return path, "skipped", "symlink", rel_path
+
+    rule = EXT_RULES.get(path.suffix)
+    if rule is None:
+        return path, "skipped", "unsupported", rel_path
+    new_shebang, accepts = rule
+
     try:
         content = path.read_text(encoding="utf-8")
-        new_shebang = PY_SHEBANG
-        has_shebang = content.startswith("#!")
-        if not has_shebang:
-            path.write_text(f"{new_shebang}\n{content}", encoding="utf-8")
-            return (path, True, None, rel_path, "added")
-        first_line = content.split("\n", 1)[0]
-        if "python" not in first_line.lower():
-            return (path, False, "Not a Python shebang", rel_path, "skipped")
+        if not content.startswith("#!"):
+            atomic_write(path, f"{new_shebang}\n{content}", encoding="utf-8")
+            return path, "added", None, rel_path
+
+        first_line, _, rest = content.partition("\n")
+        match = SHEBANG_PATTERN.match(first_line)
+        if match is None:
+            return path, "skipped", "unsupported", rel_path
+        if not accepts(match.group(1)):
+            return path, "skipped", "wrong family", rel_path
         if first_line.strip() == new_shebang:
-            return (path, False, "Already correct", rel_path, "unchanged")
-        lines = content.split("\n")
-        lines[0] = new_shebang
-        path.write_text("\n".join(lines), encoding="utf-8")
-        return (path, True, None, rel_path, "updated")
-    except Exception as e:
-        return (path, False, str(e), rel_path, "error")
+            return path, "unchanged", None, rel_path
+
+        atomic_write(path, f"{new_shebang}\n{rest}", encoding="utf-8")
+        return path, "updated", None, rel_path
+    except (OSError, UnicodeError) as e:
+        return path, "error", str(e), rel_path
 
 
-def _process_file_star(
-    args,
-):
-    return process_file(*args)
-
-
-def main():
+def main() -> int:
     current_dir = Path.cwd()
     print(f"📁 Scanning directory: {current_dir}")
     print("-" * 40)
-    python_files = list(find_python_files(current_dir))
-    if not python_files:
-        print("No Python files found.")
+    files = find_files(current_dir)
+    if not files:
+        print("No .py, .sh or .zsh files found.")
         return 0
-    print(f"Found {len(python_files)} Python files to check.")
+    print(f"Found {len(files)} files to check.")
     print("-" * 40)
-    updated_files = []
-    added_shebang_files = []
-    errors = []
-    skipped_count = 0
-    already_correct_count = 0
-    not_python_count = 0
+
+    added: list[str] = []
+    updated: list[str] = []
+    errors: list[tuple[str, str]] = []
+    skipped: Counter[str] = Counter()
+    unchanged = 0
+
+    worker = partial(process_file, root_dir=current_dir)
     with Pool(processes=8) as pool:
-        async_results = []
-        for path in python_files:
-            async_results.append(pool.apply_async(_process_file_star, ((path, current_dir),)))
-        for async_result in async_results:
-            path, was_changed, error, rel_path, action_type = async_result.get()
-            if error:
-                if "Symlink" in error:
-                    skipped_count += 1
-                elif "Not a Python shebang" in error:
-                    not_python_count += 1
-                elif "Already correct" in error:
-                    already_correct_count += 1
-                else:
-                    errors.append((rel_path, error))
-            elif was_changed and action_type == "updated":
-                updated_files.append((path, rel_path))
-            elif was_changed and action_type == "added":
-                added_shebang_files.append((path, rel_path))
+        for _path, status, detail, rel_path in pool.imap_unordered(worker, files, chunksize=4):
+            if status == "added":
+                added.append(rel_path)
+            elif status == "updated":
+                updated.append(rel_path)
+            elif status == "unchanged":
+                unchanged += 1
+            elif status == "skipped":
+                skipped[detail] += 1
             else:
-                skipped_count += 1
-    if updated_files:
-        print(f"\n✅ Updated existing shebangs in {len(updated_files)} files:")
+                errors.append((rel_path, detail))
+
+    if updated:
+        print(f"\n✅ Updated existing shebangs in {len(updated)} files:")
         print("-" * 40)
-        for path, rel_path in updated_files:
-            file_info = rel_path
-            if "." not in Path(rel_path).name:
-                file_info += " (no extension)"
-            print(f"  ✏️  {file_info}")
-    if added_shebang_files:
-        print(f"\n➕ Added new shebang to {len(added_shebang_files)} files:")
+        for rel in sorted(updated):
+            print(f"  ✏️  {rel}")
+    if added:
+        print(f"\n➕ Added new shebang to {len(added)} files:")
         print("-" * 40)
-        for path, rel_path in added_shebang_files:
-            file_info = rel_path
-            if "." not in Path(rel_path).name:
-                file_info += " (no extension)"
-            print(f"  ➕ {file_info}")
-    if not updated_files and not added_shebang_files:
+        for rel in sorted(added):
+            print(f"  ➕ {rel}")
+    if not updated and not added:
         print("\n✅ No files needed updating.")
+
     print("\n" + "=" * 40)
     print("📊 Summary:")
-    print(f"  ✏️  Updated existing shebangs: {len(updated_files)} files")
-    print(f"  ➕ Added new shebangs: {len(added_shebang_files)} files")
-    print(f"  ⏭️  Skipped (symlinks): {skipped_count} files")
-    print(f"  ⏭️  Not Python shebang: {not_python_count} files")
-    print(f"  ⏭️  Already correct: {already_correct_count} files")
-    print(f"  📝 Total processed: {len(python_files)} files")
+    print(f"  ✏️  Updated existing shebangs: {len(updated)} files")
+    print(f"  ➕ Added new shebangs: {len(added)} files")
+    for key, label in SKIP_LABELS.items():
+        print(f"  ⏭️  {label}: {skipped[key]} files")
+    print(f"  ⏭️  Already correct: {unchanged} files")
+    print(f"  📝 Total processed: {len(files)} files")
     if errors:
         print(f"  ❌ Errors: {len(errors)} files")
-    if errors:
         print("\n❌ Errors:")
-        for rel_path, error in errors:
-            print(f"  - {rel_path}: {error}")
+        for rel, err in sorted(errors):
+            print(f"  - {rel}: {err}")
         return 1
     return 0
 

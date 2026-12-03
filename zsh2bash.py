@@ -20,7 +20,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Sequence
 
-NEW_SHEBANG = "#!#!/data/data/com.termux/files/usr/bin/sh"
+NEW_SHEBANG = "#!#!/data/data/com.termux/files/usr/bin/bash"
 SKIP_DIRS = {".git", ".venv", "node_modules"}
 SUFFIX_IN = ".zsh"
 SUFFIX_OUT = ".sh"
@@ -367,24 +367,52 @@ def build_parser() -> argparse.ArgumentParser:
     return parser
 
 
-def main(argv: Sequence[str] | None = None) -> int:
-    parser = build_parser()
-    args = parser.parse_args(argv)
+def build_parser() -> argparse.ArgumentParser:
+    parser = argparse.ArgumentParser(
+        description="Convert .zsh files to .sh files. Paths may be files or directories; default is the current directory.",
+        usage="%(prog)s [options] [PATH ...]",
+    )
+    parser.add_argument(
+        "--check",
+        action="store_true",
+        help="exit non-zero if any file is convertible",
+    )
+    parser.add_argument(
+        "--diff",
+        action="store_true",
+        help="print unified diffs for convertible files",
+    )
+    parser.add_argument(
+        "--apply",
+        action="store_true",
+        help="write converted files; otherwise only report or preview",
+    )
+    parser.add_argument(
+        "--dry-run",
+        action="store_true",
+        help="report only; overrides --apply",
+    )
+    parser.add_argument(
+        "--backup",
+        action="store_true",
+        help="keep originals as NAME.zsh.bak instead of deleting them",
+    )
+    parser.add_argument(
+        "--max-lines",
+        type=int,
+        default=5,
+        metavar="N",
+        help="with --apply, convert only files with fewer than N lines (default: 5; use 0 to disable the limit)",
+    )
+    parser.add_argument(
+        "--no-gate",
+        action="store_true",
+        help="skip the optional tree-sitter syntax check",
+    )
+    return parser
 
-    if args.max_lines < 0:
-        parser.error("--max-lines must be zero or greater")
-    if args.workers < 1:
-        parser.error("--workers must be at least 1")
 
-    apply_mode = args.apply and not args.dry_run
-    use_color = sys.stdout.isatty() and "NO_COLOR" not in os.environ
-
-    files = collect_files(Path(args.root))
-    if not files:
-        print("No .zsh files found.")
-        return 0
-
-    results = run_workers(files, args.workers, use_gate=not args.no_gate)
+def _report(results: list[Result], args: argparse.Namespace, apply_mode: bool, use_color: bool) -> int:
     n_ok = n_skipped = n_errors = n_written = 0
 
     for result in results:
@@ -431,6 +459,43 @@ def main(argv: Sequence[str] | None = None) -> int:
     if args.check and n_ok:
         return 1
     return 0
+
+
+def main() -> None:
+    import sys
+    from dh import get_files, mpf  # parallel runner
+
+    parser = build_parser()
+    args, paths = parser.parse_known_args(sys.argv[1:])
+
+    if args.max_lines < 0:
+        parser.error("--max-lines must be zero or greater")
+
+    files: list[Path] = []
+    if paths:
+        for arg in paths:
+            p = Path(arg)
+            if p.is_file():
+                files.append(p)
+            elif p.is_dir():
+                files.extend(get_files(p))
+    else:
+        cwd = Path.cwd()
+        files = get_files(cwd)
+
+    files = sorted({f for f in files if f.name.endswith(SUFFIX_IN)})
+    if not files:
+        print("No .zsh files found.")
+        sys.exit(1)
+
+    apply_mode = args.apply and not args.dry_run
+    use_color = sys.stdout.isatty() and "NO_COLOR" not in os.environ
+
+    _init_worker(not args.no_gate)
+    results = mpf(process_file, files)
+    results = sorted(results, key=lambda result: str(result.src))
+
+    sys.exit(_report(results, args, apply_mode, use_color))
 
 
 if __name__ == "__main__":
