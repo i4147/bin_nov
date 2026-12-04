@@ -6,15 +6,12 @@ Usage:
     mkpic [-o LEVEL] [-l] [paths ...]
 
 Examples:
-    $ mkpic -o 2 pkg/ Runs as a script (python mkpic.py) in the directory it should act on; .
+    $ mkpic -o 2 pkg/ Runs as a script (python mkpic.py) in the directory it should act on; the module can also be imported.
 
 """
 
 from __future__ import annotations
-import compileall
-import os
 from pathlib import Path
-import sys
 from typing import TYPE_CHECKING
 
 
@@ -24,6 +21,7 @@ OPTIMIZE_LEVEL: int = 0
 
 
 def process_file(path: Path) -> bool | None:
+    import compileall
 
     path = Path(path)
     if not path.exists() or path.is_symlink():
@@ -45,6 +43,8 @@ def process_file(path: Path) -> bool | None:
 
 
 def main() -> int:
+    import os
+    import sys
 
     from dh import get_pyfiles, mpf
 

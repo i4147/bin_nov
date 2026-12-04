@@ -6,22 +6,21 @@ Usage:
     obf SCRIPT.sh
 
 Examples:
-    $ obf install.sh > obfuscated.sh Runs as a script (python obf.py) in the directory it should act on; .
+    $ obf install.sh > obfuscated.sh Runs as a script (python obf.py) in the directory it should act on; the module can also be imported.
 
 """
 
 from __future__ import annotations
-import string
 from typing import TYPE_CHECKING
 
 
 if TYPE_CHECKING:
     from typing import Iterator
-
 import sys
 
 
 def varnames() -> Iterator[str]:
+    import string
 
     letters = string.ascii_letters
     for c in letters:

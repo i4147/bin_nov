@@ -17,19 +17,14 @@ Examples:
 """
 
 from __future__ import annotations
-import argparse
-from datetime import datetime
-import os
 from pathlib import Path
-import re
-import subprocess
-import sys
 
 
 SAVE_DIR = Path("~/tmp/apps").expanduser()
 
 
 def extract_code_blocks(text: str) -> list[str]:
+    import re
 
     pattern = re.compile(r"```(?:python)?\s*\n(.*?)```", re.DOTALL)
     blocks = pattern.findall(text)
@@ -40,6 +35,11 @@ def extract_code_blocks(text: str) -> list[str]:
 
 
 def main() -> None:
+    import argparse
+    from datetime import datetime
+    import os
+    import subprocess
+    import sys
 
     parser = argparse.ArgumentParser(description="Run felo superagent and save returned code as a Python file.")
     parser.add_argument(

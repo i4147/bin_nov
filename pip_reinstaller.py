@@ -18,14 +18,12 @@ Command-line script:
 
 from __future__ import annotations
 import argparse
-import importlib.metadata
 from typing import TYPE_CHECKING
 
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
     from typing import Any, Iterable
-
 import multiprocessing
 from pathlib import Path
 import sys
@@ -73,6 +71,7 @@ def _inspect_distribution(dist: Any) -> tuple[str, int] | None:
 
 
 def get_pure_python_packages_sorted():
+    import importlib.metadata
 
     dists = list(importlib.metadata.distributions())
     print(f"[*] Scanning {len(dists)} distributions using multiprocessing...")

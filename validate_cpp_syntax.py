@@ -6,15 +6,12 @@ Usage:
     validate_cpp_syntax [paths ...]
 
 Examples:
-    $ validate_cpp_syntax src/ Runs as a script (python validate_cpp_syntax.py) in the directory it should act on; .
+    $ validate_cpp_syntax src/ Runs as a script (python validate_cpp_syntax.py) in the directory it should act on; the module can also be imported.
 
 """
 
 from __future__ import annotations
-import multiprocessing as mp
 from pathlib import Path
-import subprocess
-import sys
 from typing import TYPE_CHECKING
 
 
@@ -26,6 +23,7 @@ ALL_EXTS = CPP_EXTS | C_EXTS | HEADER_CPP_EXTS | HEADER_C_EXTS
 
 
 def run(cmd: str | list[str], input_bytes: bytes | None = None) -> tuple[int, str]:
+    import subprocess
 
     try:
         proc = subprocess.run(
@@ -69,6 +67,7 @@ def check_file(path: Path):
 
 
 def gather_files(paths: list[str]):
+    import sys
 
     files = []
     if not paths:
@@ -91,6 +90,8 @@ def gather_files(paths: list[str]):
 
 
 def main() -> int:
+    import multiprocessing as mp
+    import sys
 
     from dh import MAX_WORKERS
 

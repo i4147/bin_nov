@@ -20,16 +20,14 @@ Command-line script:
 """
 
 from __future__ import annotations
-import argparse
-from datetime import datetime
-import subprocess
-import sys
 from typing import TYPE_CHECKING
 
 
 if TYPE_CHECKING:
+    import argparse
+    from datetime import datetime
+    import subprocess
     from typing import Any, Sequence
-
 from pathlib import Path
 from typing import Literal, Protocol
 
@@ -68,6 +66,7 @@ if HAS_DULWICH:
 
 
 def format_commit_message(when: datetime | None = None) -> str:
+    from datetime import datetime
 
     dt = when or datetime.now().astimezone()
     day_name = dt.strftime("%A")
@@ -136,6 +135,7 @@ class SubprocessBackend:
         check: bool = True,
         capture: bool = True,
     ) -> subprocess.CompletedProcess[str]:
+        import subprocess
 
         return subprocess.run(
             ["git", *args],
@@ -395,6 +395,7 @@ def create_backend(name: BackendName, repo: Path) -> GitBackend:
 
 
 def parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
+    import argparse
 
     parser = argparse.ArgumentParser(
         description="Stage all changes, commit with a datetime message, and push.",
@@ -467,6 +468,7 @@ def parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
 
 
 def main(argv: Sequence[str] | None = None) -> int:
+    import sys
 
     args = parse_args(argv)
     repo: Path = args.repo.resolve()

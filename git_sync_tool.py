@@ -5,14 +5,13 @@ Bulk git sync: pull/restore every repo, rebase-sync, publish to GitHub. Analysis
 """
 
 from __future__ import annotations
-import argparse
-import json
-import os
 from pathlib import Path
-import subprocess
-import sys
 from typing import TYPE_CHECKING
-import urllib.request
+
+
+if TYPE_CHECKING:
+    import argparse
+    import subprocess
 
 
 if TYPE_CHECKING:
@@ -23,6 +22,7 @@ GITHUB_API: str = "https://api.github.com"
 
 def run_git(repo: Path, *git_args: str, check: bool = True) -> subprocess.CompletedProcess[str]:
     """Run ``git -C repo ...`` capturing output."""
+    import subprocess
 
     proc = subprocess.run(["git", "-C", str(repo), *git_args], capture_output=True, text=True)
     if check and proc.returncode != 0:
@@ -32,6 +32,7 @@ def run_git(repo: Path, *git_args: str, check: bool = True) -> subprocess.Comple
 
 def git_out(repo: Path, *git_args: str) -> str | None:
     """Stripped stdout of a git command, or None on failure."""
+    import subprocess
 
     proc: subprocess.CompletedProcess[str] = run_git(repo, *git_args, check=False)
     return proc.stdout.strip() if proc.returncode == 0 else None
@@ -52,6 +53,8 @@ def is_clean(repo: Path) -> bool:
 # -------------------------------------------------------------- pull-all
 def cmd_pull_all(args: argparse.Namespace) -> int:
     """Pull (or restore) every repository below a root."""
+    import subprocess
+    import sys
 
     root: Path = args.root
     repos: list[Path] = find_repos(root)
@@ -95,6 +98,7 @@ def cmd_pull_all(args: argparse.Namespace) -> int:
 # ------------------------------------------------------------ sync-branch
 def cmd_sync_branch(args: argparse.Namespace) -> int:
     """Rebase the current branch onto origin's main/master and push."""
+    import sys
 
     repo: Path = args.repo
     branch: str | None = git_out(repo, "rev-parse", "--abbrev-ref", "HEAD")
@@ -181,6 +185,8 @@ def read_dotenv_token() -> str | None:
 
 def github_request(token: str, method: str, url: str, payload: dict[str, object] | None = None) -> dict[str, object]:
     """Small GitHub REST helper returning the parsed JSON body."""
+    import json
+    import urllib.request
 
     data: bytes | None = json.dumps(payload).encode() if payload is not None else None
     request = urllib.request.Request(url, data=data, method=method)
@@ -194,6 +200,8 @@ def github_request(token: str, method: str, url: str, payload: dict[str, object]
 
 def cmd_publish(args: argparse.Namespace) -> int:
     """Create GitHub repos for local repos that lack a remote, then push."""
+    import os
+    import sys
 
     token: str | None = os.environ.get("GITHUB_TOKEN") or read_dotenv_token()
     repos: list[Path] = [r for r in find_repos(args.root) if git_out(r, "remote") in (None, "")]
@@ -231,6 +239,7 @@ def cmd_publish(args: argparse.Namespace) -> int:
 
 def build_parser() -> argparse.ArgumentParser:
     """Create the command-line parser."""
+    import argparse
 
     parser = argparse.ArgumentParser(description="Bulk git pull / sync / publish.")
     sub = parser.add_subparsers(dest="command", required=True)
@@ -256,6 +265,7 @@ def build_parser() -> argparse.ArgumentParser:
 
 def main(argv: Sequence[str] | None = None) -> int:
     """Entry point."""
+    import argparse
 
     args: argparse.Namespace = build_parser().parse_args(argv)
     return int(args.handler(args))

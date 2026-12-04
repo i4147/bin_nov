@@ -20,11 +20,7 @@ Command-line script:
 """
 
 from __future__ import annotations
-import argparse
-import contextlib
 from pathlib import Path
-import select
-import shutil
 import sys
 
 
@@ -84,6 +80,7 @@ class TextExtractor:
         self._cache: dict[tuple[int, int], list[str]] = {}
 
     def close(self) -> None:
+        import contextlib
 
         with contextlib.suppress(Exception):
             self.doc.close()
@@ -128,6 +125,7 @@ class TextExtractor:
 
 
 def _timed_getchar() -> str:
+    import select
 
     ready, _, _ = select.select([sys.stdin], [], [], 0.05)
     if not ready:
@@ -150,6 +148,7 @@ class Viewer:
         self.running = True
 
     def term_size(self) -> tuple[int, int]:
+        import shutil
 
         size = shutil.get_terminal_size((80, 24))
         return size.columns, size.lines
@@ -254,6 +253,7 @@ class Viewer:
         self._clamp()
 
     def run(self, fd: int) -> None:
+        import select
 
         dirty = True
         last_size = (0, 0)
@@ -282,6 +282,7 @@ class Viewer:
 
 
 def main(argv: list[str] | None = None) -> int:
+    import argparse
     import termios
     import tty
 

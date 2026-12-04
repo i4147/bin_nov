@@ -5,22 +5,12 @@ Convert a SQLite database to JSON.
 """
 
 from __future__ import annotations
-import argparse
-import base64
-from concurrent.futures import ProcessPoolExecutor, as_completed
-from contextlib import closing
-import json
-import math
-import os
 from pathlib import Path
-import shutil
-import sqlite3
-import sys
-import tempfile
 from typing import TYPE_CHECKING
 
 
 if TYPE_CHECKING:
+    import sqlite3
     from typing import Any, Callable, TextIO
 
 
@@ -34,6 +24,7 @@ def quote_identifier(name: str) -> str:
 
 
 def make_blob_encoder(blob_encoding: str) -> Callable[[bytes], Any]:
+    import base64
 
     encoders: dict[str, Callable[[bytes], Any]] = {
         "base64": lambda d: {BLOB_BASE64: base64.b64encode(d).decode("ascii")},
@@ -49,6 +40,7 @@ def make_blob_encoder(blob_encoding: str) -> Callable[[bytes], Any]:
 
 
 def encode_value(value: Any, blob_fn: Callable[[bytes], Any]) -> Any:
+    import math
 
     if value is None or isinstance(value, (int, str)):
         return value
@@ -60,6 +52,7 @@ def encode_value(value: Any, blob_fn: Callable[[bytes], Any]) -> Any:
 
 
 def open_readonly(db_path: str, text_errors: str) -> sqlite3.Connection:
+    import sqlite3
 
     uri = Path(db_path).resolve().as_uri() + "?mode=ro"
     conn = sqlite3.connect(uri, uri=True)
@@ -83,6 +76,7 @@ def write_table_array(
     indent: int,
     ensure_ascii: bool,
 ) -> None:
+    import json
 
     nl = "\n" if indent else ""
     pad1 = " " * indent
@@ -111,6 +105,7 @@ def write_table_array(
 
 
 def export_table(args: tuple) -> tuple[str, str | None]:
+    from contextlib import closing
 
     db_path, table, frag_path, blob_encoding, text_errors, indent, ensure_ascii = args
     try:
@@ -139,6 +134,12 @@ def convert_sqlite_to_json(
     jobs: int = 1,
     fail_fast: bool = False,
 ) -> list[str]:
+    from concurrent.futures import ProcessPoolExecutor, as_completed
+    from contextlib import closing
+    import json
+    import os
+    import shutil
+    import tempfile
 
     make_blob_encoder(blob_encoding)
     indent = max(0, indent)
@@ -207,6 +208,9 @@ def convert_sqlite_to_json(
 
 
 def main(argv: list[str] | None = None) -> int:
+    import argparse
+    import sqlite3
+    import sys
 
     from dh import MAX_WORKERS
 

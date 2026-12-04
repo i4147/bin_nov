@@ -17,15 +17,8 @@ Command-line script:
 """
 
 from __future__ import annotations
-import argparse
 import ast
-from collections import defaultdict
-import importlib.metadata
-import importlib.util
-from multiprocessing import Pool
-import numbers
 from pathlib import Path
-import time
 from typing import TYPE_CHECKING
 
 
@@ -89,6 +82,7 @@ def has_python_files(dir_path: Path) -> bool:
 def find_imports_for_directory(
     dir_path: Path, start_path: Path, std_libs: set[str], all_local_packages: set[str]
 ) -> list[str]:
+    from multiprocessing import Pool
 
     from dh import MAX_WORKERS, SKIP_DIRS
 
@@ -161,6 +155,9 @@ def save_requirements_file(modules: list[str], output_path: Path, pkgz: set[str]
 
 
 def get_version(module_name: str) -> str:
+    import importlib.metadata
+    import importlib.util
+    import numbers
 
     try:
         return importlib.metadata.version(module_name)
@@ -198,6 +195,10 @@ def get_valid_subdirs(start_path: Path) -> list[Path]:
 
 
 def main() -> None:
+    import argparse
+    from collections import defaultdict
+    from multiprocessing import Pool
+    import time
 
     from dh import MAX_WORKERS, SKIP_DIRS, STDLIB, get_installed_pkgs
 

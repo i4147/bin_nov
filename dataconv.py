@@ -20,23 +20,12 @@ Command-line script:
 """
 
 from __future__ import annotations
-import argparse
-import configparser
-import csv
-import importlib
-import io
-import json
-import mmap
-from multiprocessing import Pool
-import pickle
-import sqlite3
-import sys
 from typing import TYPE_CHECKING
 
 
 if TYPE_CHECKING:
+    import argparse
     from typing import Callable, Iterator, Optional
-
 from pathlib import Path
 import re
 from typing import Any
@@ -47,6 +36,7 @@ MMAP_THRESHOLD: int = 5 * 1024 * 1024
 
 
 def _require(modname: str):
+    import importlib
 
     try:
         return importlib.import_module(modname)
@@ -56,6 +46,7 @@ def _require(modname: str):
 
 
 def read_text(path: Path) -> str:
+    import mmap
 
     from loguru import logger
 
@@ -84,6 +75,7 @@ def _columns(rows: list[dict[str, Any]]) -> list[str]:
 
 
 def _flat(value: Any) -> Any:
+    import json
 
     if value is None:
         return ""
@@ -117,6 +109,7 @@ def _infer_sql_type(values: list[Any]) -> str:
 
 
 def _sqlite_val(value: Any) -> Any:
+    import json
 
     if value is None:
         return None
@@ -128,6 +121,7 @@ def _sqlite_val(value: Any) -> Any:
 
 
 def _sql_literal(value: Any) -> str:
+    import json
 
     if value is None:
         return "NULL"
@@ -155,6 +149,8 @@ def _as_tables(data: Any, fallback_name: str) -> Tables:
 
 
 def load_csv(path: Path) -> Tables:
+    import csv
+    import io
 
     text = read_text(path)
     dialect: Any = "excel-tab" if path.suffix.lower() == ".tsv" else "excel"
@@ -163,6 +159,7 @@ def load_csv(path: Path) -> Tables:
 
 
 def write_csv(tables: Tables, out_path: Path) -> list[Path]:
+    import csv
 
     multi = len(tables) > 1
     written: list[Path] = []
@@ -179,11 +176,13 @@ def write_csv(tables: Tables, out_path: Path) -> list[Path]:
 
 
 def load_json(path: Path) -> Tables:
+    import json
 
     return _as_tables(json.loads(read_text(path)), path.stem)
 
 
 def write_json(tables: Tables, out_path: Path) -> list[Path]:
+    import json
 
     from dh import atomic_write
 
@@ -197,6 +196,7 @@ def write_json(tables: Tables, out_path: Path) -> list[Path]:
 
 
 def load_jsonl(path: Path) -> Tables:
+    import json
 
     rows: list[dict[str, Any]] = []
     with path.open("r", encoding="utf-8") as fh:
@@ -210,6 +210,7 @@ def load_jsonl(path: Path) -> Tables:
 
 
 def write_jsonl(tables: Tables, out_path: Path) -> list[Path]:
+    import json
 
     _name, rows = next(iter(tables.items()))
     with out_path.open("w", encoding="utf-8") as fh:
@@ -219,6 +220,7 @@ def write_jsonl(tables: Tables, out_path: Path) -> list[Path]:
 
 
 def load_db(path: Path) -> Tables:
+    import sqlite3
 
     from loguru import logger
 
@@ -241,6 +243,7 @@ def load_db(path: Path) -> Tables:
 
 
 def write_db(tables: Tables, out_path: Path) -> list[Path]:
+    import sqlite3
 
     from loguru import logger
 
@@ -758,11 +761,13 @@ def write_xml(tables: Tables, out_path: Path) -> list[Path]:
 
 
 def load_pickle(path: Path) -> Tables:
+    import pickle
 
     return _as_tables(pickle.loads(path.read_bytes()), path.stem)
 
 
 def write_pickle(tables: Tables, out_path: Path) -> list[Path]:
+    import pickle
 
     from dh import atomic_write
 
@@ -1008,6 +1013,7 @@ def write_shapefile(tables: Tables, out_path: Path) -> list[Path]:
 
 
 def load_ini(path: Path) -> Tables:
+    import configparser
 
     cp = configparser.ConfigParser()
     cp.read(path)
@@ -1018,6 +1024,7 @@ def load_ini(path: Path) -> Tables:
 
 
 def write_ini(tables: Tables, out_path: Path) -> list[Path]:
+    import configparser
 
     cp = configparser.ConfigParser()
     for name, rows in tables.items():
@@ -1028,6 +1035,7 @@ def write_ini(tables: Tables, out_path: Path) -> list[Path]:
 
 
 def load_fixed_width(path: Path) -> Tables:
+    import json
 
     schema_path = path.with_suffix(path.suffix + ".schema.json")
     if not schema_path.exists():
@@ -1050,6 +1058,7 @@ def load_fixed_width(path: Path) -> Tables:
 
 
 def write_fixed_width(tables: Tables, out_path: Path) -> list[Path]:
+    import json
 
     from dh import atomic_write
 
@@ -1260,6 +1269,7 @@ def detect_format(path: Path) -> Optional[str]:
 
 
 def parse_args(argv: Optional[list[str]] = None) -> argparse.Namespace:
+    import argparse
 
     parser = argparse.ArgumentParser(
         prog="dataconv",
@@ -1289,6 +1299,8 @@ def _resolve_target(args: argparse.Namespace) -> str:
 
 
 def main(argv: Optional[list[str]] = None) -> int:
+    from multiprocessing import Pool
+    import sys
 
     from dh import MAX_WORKERS
     from loguru import logger

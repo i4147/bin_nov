@@ -6,7 +6,7 @@ Usage:
     ww
 
 Examples:
-    $ cd mypkg && ww Runs as a script (python ww.py) in the directory it should act on; .
+    $ cd mypkg && ww Runs as a script (python ww.py) in the directory it should act on; the module can also be imported.
 
 """
 

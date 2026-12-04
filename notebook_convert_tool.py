@@ -40,16 +40,13 @@ Command-line script:
 """
 
 from __future__ import annotations
-import argparse
-from concurrent.futures import ProcessPoolExecutor
-import json
 from pathlib import Path
 import re
-import sys
 from typing import TYPE_CHECKING
 
 
 if TYPE_CHECKING:
+    import argparse
     from collections.abc import Callable
 
 
@@ -63,6 +60,7 @@ Cell = dict[str, object]
 
 
 def load_notebook(path: Path) -> dict[str, object]:
+    import json
 
     data: object = json.loads(path.read_text(encoding="utf-8"))
     if not isinstance(data, dict) or not isinstance(data.get("cells"), list):
@@ -72,6 +70,7 @@ def load_notebook(path: Path) -> dict[str, object]:
 
 
 def save_notebook(notebook: dict[str, object], path: Path) -> None:
+    import json
 
     from dh import atomic_write
 
@@ -196,6 +195,8 @@ def cmd_to_py(args: argparse.Namespace) -> int:
 
 
 def run_each(files: list[Path], dest_of: Callable[[Path], Path], convert: Callable[[Path], str]) -> int:
+    import json
+    import sys
 
     from dh import atomic_write
 
@@ -280,6 +281,7 @@ def cmd_to_ipynb(args: argparse.Namespace) -> int:
 
 
 def strip_one(job: tuple[Path, bool]) -> tuple[Path, bool, str]:
+    import json
 
     path, dry_run = job
     try:
@@ -303,6 +305,7 @@ def strip_one(job: tuple[Path, bool]) -> tuple[Path, bool, str]:
 
 
 def cmd_strip(args: argparse.Namespace) -> int:
+    from concurrent.futures import ProcessPoolExecutor
 
     from dh import MAX_WORKERS
 
@@ -345,6 +348,7 @@ def cmd_meta_to_ipynb(args: argparse.Namespace) -> int:
 
 
 def build_parser() -> argparse.ArgumentParser:
+    import argparse
 
     parser = argparse.ArgumentParser(description="Notebook <-> script/markdown conversion.")
     sub = parser.add_subparsers(dest="command", required=True)
@@ -383,6 +387,7 @@ def build_parser() -> argparse.ArgumentParser:
 
 
 def main(argv: Sequence[str] | None = None) -> int:
+    import argparse
 
     args: argparse.Namespace = build_parser().parse_args(argv)
     return int(args.handler(args))

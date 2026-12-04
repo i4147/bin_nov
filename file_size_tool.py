@@ -5,16 +5,12 @@ Size-based file listings: largest files, thresholds, same-size groups. Analysis 
 """
 
 from __future__ import annotations
-import argparse
-from collections import defaultdict
-import heapq
-import json
 from pathlib import Path
-import secrets
-import shutil
-import string
-import sys
 from typing import TYPE_CHECKING
+
+
+if TYPE_CHECKING:
+    import argparse
 
 
 if TYPE_CHECKING:
@@ -40,6 +36,7 @@ def iter_files(root: Path) -> list[tuple[Path, int]]:
 
 def cmd_largest(args: argparse.Namespace) -> int:
     """Print the N largest files under a directory."""
+    import heapq
 
     from dh import fsz
 
@@ -66,6 +63,7 @@ def cmd_largest(args: argparse.Namespace) -> int:
 
 def cmd_above(args: argparse.Namespace) -> int:
     """Print files larger than a threshold."""
+    import sys
 
     from dh import fsz
 
@@ -80,6 +78,8 @@ def cmd_above(args: argparse.Namespace) -> int:
 
 def cmd_similar(args: argparse.Namespace) -> int:
     """Group files that share the exact same byte size."""
+    from collections import defaultdict
+    import sys
 
     from dh import fsz
 
@@ -101,6 +101,7 @@ def cmd_similar(args: argparse.Namespace) -> int:
 
 def cmd_entries(args: argparse.Namespace) -> int:
     """List top-level entries with (recursive) sizes, optionally as JSON."""
+    import json
 
     from dh import atomic_write, fsz, gsz
 
@@ -125,12 +126,16 @@ def cmd_entries(args: argparse.Namespace) -> int:
 
 def random_name(length: int = 6) -> str:
     """Random lowercase filename stem (outcast behaviour)."""
+    import secrets
+    import string
 
     return "".join(secrets.choice(string.ascii_lowercase) for _ in range(length))
 
 
 def cmd_copy_largest(args: argparse.Namespace) -> int:
     """Copy the single largest file out of a directory."""
+    import shutil
+    import sys
 
     from dh import fsz
 
@@ -148,6 +153,7 @@ def cmd_copy_largest(args: argparse.Namespace) -> int:
 
 def build_parser() -> argparse.ArgumentParser:
     """Create the command-line parser."""
+    import argparse
 
     parser = argparse.ArgumentParser(description="Find/list files by size.")
     sub = parser.add_subparsers(dest="command", required=True)
@@ -198,6 +204,7 @@ def build_parser() -> argparse.ArgumentParser:
 
 def main(argv: Sequence[str] | None = None) -> int:
     """Entry point."""
+    import argparse
 
     args: argparse.Namespace = build_parser().parse_args(argv)
     return int(args.handler(args))

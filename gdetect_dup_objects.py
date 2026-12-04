@@ -6,14 +6,12 @@ Usage:
     gdetect_dup_objects
 
 Examples:
-    $ gdetect_dup_objects Runs as a script (python gdetect_dup_objects.py) in the directory it should act on; .
+    $ gdetect_dup_objects Runs as a script (python gdetect_dup_objects.py) in the directory it should act on; the module can also be imported.
 
 """
 
 from __future__ import annotations
 import ast
-import json
-import multiprocessing as mp
 from pathlib import Path
 from typing import TYPE_CHECKING
 
@@ -111,6 +109,8 @@ def extract_objects_from_file(file_path: Path) -> list[dict[str, Any]]:
 
 
 def main() -> None:
+    import json
+    import multiprocessing as mp
 
     current_dir = Path.cwd()
     output_dir = current_dir / "output"

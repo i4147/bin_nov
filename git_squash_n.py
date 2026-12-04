@@ -20,22 +20,19 @@ Command-line script:
 """
 
 from __future__ import annotations
-import argparse
-from datetime import datetime, timezone
-import json
 from pathlib import Path
-import subprocess
-import sys
 from typing import TYPE_CHECKING
 
 
 if TYPE_CHECKING:
+    import subprocess
     from typing import Any, Sequence
 
 
 def run(
     cmd: str | Sequence[str | Path], cwd: str | Path | None = None, capture: bool = False, check: bool = True
 ) -> subprocess.CompletedProcess[str]:
+    import subprocess
 
     if capture:
         res = subprocess.run(cmd, cwd=cwd, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
@@ -144,6 +141,7 @@ class SubprocessBackend(Backend):
         return shas
 
     def write_combined_diff(self, base_rev: str, head_rev: str, out_patch_path: Path) -> Path:
+        import subprocess
 
         with open(out_patch_path, "wb") as f:
             p = subprocess.Popen(
@@ -160,6 +158,8 @@ class SubprocessBackend(Backend):
         return out_patch_path
 
     def write_commits_metadata(self, base_rev: str, head_rev: str, out_meta_path: Path) -> Path:
+        from datetime import datetime, timezone
+        import json
 
         git_log_fmt = "---%n%H|%an|%ae|%ad|%s"
         res = run(
@@ -349,6 +349,10 @@ def create_backend(name: str, repo_path: str = "."):
 
 
 def main() -> None:
+    import argparse
+    import json
+    import subprocess
+    import sys
 
     parser = argparse.ArgumentParser(description="Squash last N commits into one via saved patch + reset + apply.")
     parser.add_argument("N", type=int, help="Number of commits to squash (e.g., 3)")

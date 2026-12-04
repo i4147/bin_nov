@@ -23,17 +23,12 @@ Command-line script:
 """
 
 from __future__ import annotations
-import argparse
-import json
-from multiprocessing.pool import Pool
-import sys
-import time
 from typing import TYPE_CHECKING
 
 
 if TYPE_CHECKING:
+    import argparse
     from typing import Final, Sequence
-
 from pathlib import Path
 import re
 
@@ -51,6 +46,7 @@ def read_nonempty_lines(path: Path) -> list[str]:
 
 
 def write_json(path: Path, data: dict[str, str]) -> None:
+    import json
 
     with path.open("w", encoding="utf-8") as file:
         json.dump(data, file, ensure_ascii=False, indent=2)
@@ -94,6 +90,7 @@ def translate_with_retry(
     retry_delay: float,
     context: str = "text",
 ) -> str | None:
+    import time
 
     from deep_translator import GoogleTranslator
     from loguru import logger
@@ -157,6 +154,7 @@ def translate_chunks(
     retries: int,
     retry_delay: float,
 ) -> dict[str, str]:
+    from multiprocessing.pool import Pool
 
     from loguru import logger
 
@@ -206,6 +204,7 @@ def translate_words(
     retries: int,
     retry_delay: float,
 ) -> dict[str, str]:
+    from multiprocessing.pool import Pool
 
     from loguru import logger
 
@@ -337,6 +336,7 @@ def cmd_words(args: argparse.Namespace) -> int:
 
 
 def build_parser() -> argparse.ArgumentParser:
+    import argparse
 
     parser = argparse.ArgumentParser(
         description=(
@@ -448,6 +448,7 @@ def build_parser() -> argparse.ArgumentParser:
 
 
 def main(argv: Sequence[str] | None = None) -> int:
+    import sys
 
     from loguru import logger
 

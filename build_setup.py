@@ -6,14 +6,12 @@ Usage:
     build_setup PACKAGE_FOLDER [VERSION]
 
 Examples:
-    $ build_setup ./mypkg 1.4.7 Runs as a script (python build_setup.py) in the directory it should act on; .
+    $ build_setup ./mypkg 1.4.7 Runs as a script (python build_setup.py) in the directory it should act on; the module can also be imported.
 
 """
 
 from __future__ import annotations
 from pathlib import Path
-import re
-import sys
 from typing import TYPE_CHECKING
 
 
@@ -33,6 +31,7 @@ def resolve_package(target: Path) -> tuple[str | None, Path | None, Path | None]
 
 
 def scrape_metadata(pkg_dir: Path, version: str) -> dict[str, str]:
+    import re
 
     meta: dict[str, str] = {
         "version": version,
@@ -100,6 +99,7 @@ def build_setup_py(pkg_name: str, meta: dict[str, str], out_dir: Path) -> str:
 
 
 def main() -> None:
+    import sys
 
     from dh import atomic_write
 

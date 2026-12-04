@@ -6,18 +6,18 @@ Usage:
     csvtojson INPUT.csv
 
 Examples:
-    $ csvtojson table.csv Runs as a script (python csvtojson.py) in the directory it should act on; .
+    $ csvtojson table.csv Runs as a script (python csvtojson.py) in the directory it should act on; the module can also be imported.
 
 """
 
 from __future__ import annotations
-import csv
-import json
 from pathlib import Path
 import sys
 
 
 def convert_csv_to_json(input_path: Path) -> None:
+    import csv
+    import json
 
     output_path = input_path.with_suffix(".json")
     with input_path.open("r", encoding="utf-8", newline="") as csv_file:

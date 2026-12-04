@@ -43,13 +43,13 @@ Command-line script:
 """
 
 from __future__ import annotations
-import argparse
-from dataclasses import dataclass
-import json
-from pathlib import Path
-import subprocess
-import sys
 from typing import TYPE_CHECKING
+
+
+if TYPE_CHECKING:
+    import argparse
+from dataclasses import dataclass
+from pathlib import Path
 
 
 SRT_CODEC_NAMES: frozenset[str] = frozenset({"subrip", "srt"})
@@ -75,6 +75,7 @@ class SubtitleStream:
 
 
 def require_ffmpeg() -> None:
+    import subprocess
 
     try:
         subprocess.run(["ffmpeg", "-version"], check=True, capture_output=True)
@@ -84,6 +85,8 @@ def require_ffmpeg() -> None:
 
 
 def probe_subtitles(video: Path) -> list[dict]:
+    import json
+    import subprocess
 
     cmd: list[str] = [
         "ffprobe",
@@ -121,6 +124,7 @@ def parse_stream(raw: dict, relative_index: int) -> SubtitleStream:
 
 
 def run_ffmpeg(args: list[str]) -> None:
+    import subprocess
 
     try:
         proc: subprocess.CompletedProcess[str] = subprocess.run(["ffmpeg", *args], capture_output=True, text=True)
@@ -278,6 +282,7 @@ def cmd_list(args: argparse.Namespace) -> int:
 
 
 def build_parser() -> argparse.ArgumentParser:
+    import argparse
 
     parser: argparse.ArgumentParser = argparse.ArgumentParser(
         prog="extract_subs.py",
@@ -339,6 +344,8 @@ def build_parser() -> argparse.ArgumentParser:
 
 
 def main(argv: list[str] | None = None) -> int:
+    import argparse
+    import sys
 
     parser: argparse.ArgumentParser = build_parser()
     if argv is None and len(sys.argv) == 1:

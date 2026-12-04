@@ -6,14 +6,13 @@ Usage:
     xfenced [markdown files ...]
 
 Examples:
-    $ xfenced tutorial.md Runs as a script (python xfenced.py) in the directory it should act on; .
+    $ xfenced tutorial.md Runs as a script (python xfenced.py) in the directory it should act on; the module can also be imported.
 
 """
 
 from __future__ import annotations
 from pathlib import Path
 import re
-import sys
 from typing import TYPE_CHECKING
 
 
@@ -35,6 +34,7 @@ def markdown_files(argv: list[str]) -> list[Path]:
 
 
 def main() -> None:
+    import sys
 
     from dh import atomic_write
 

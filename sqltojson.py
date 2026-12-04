@@ -6,25 +6,17 @@ Usage:
     sqltojson run_query CONFIG --params '{"key": "value"}'
 
 Examples:
-    $ sqltojson run_query reports.yml --params '{"year": 2024}' Runs as a script (python sqltojson.py) in the directory it should act on; .
+    $ sqltojson run_query reports.yml --params '{"year": 2024}' Runs as a script (python sqltojson.py) in the directory it should act on; the module can also be imported.
 
 """
 
 from __future__ import absolute_import, annotations
-import calendar
-import contextlib
-import csv
-import datetime as dt
-from decimal import Decimal
-import json
-import os
 from pathlib import Path
-import sys
 from typing import TYPE_CHECKING, Any, cast
-from zoneinfo import ZoneInfo
 
 
 if TYPE_CHECKING:
+    import datetime as dt
     from typing import Iterable, Optional
 
 
@@ -59,12 +51,14 @@ def _last_day_year(current_date: dt.date) -> dt.date:
 
 
 def _last_day_month(current_date: dt.date) -> dt.date:
+    import calendar
 
     month_last_day = calendar.monthrange(current_date.year, current_date.month)[1]
     return current_date.replace(day=month_last_day)
 
 
 def _parse_field(field: str, to_add: Any, current_date: Any, date_format: str = "%Y-%m-%d"):
+    import datetime as dt
 
     from dateutil.relativedelta import relativedelta
 
@@ -106,6 +100,8 @@ def parse_parameter(param_value: str, current_date: Any, format_separator: str =
 
 
 def _current_date(timezone: Optional[str] = None) -> dt.date:
+    import datetime as dt
+    from zoneinfo import ZoneInfo
 
     if timezone:
         return dt.datetime.now(ZoneInfo(timezone)).date()
@@ -158,6 +154,8 @@ def handle_run_query2json(
     read_only: bool = False,
     **kwargs: Any,
 ) -> None:
+    import json
+    import sys
 
     try:
         if isinstance(name, str) and name.endswith(".sql") and Path(name).is_file():
@@ -207,6 +205,7 @@ def run_query(
     read_only: bool = False,
     **kwargs: Any,
 ) -> list | dict:
+    import contextlib
 
     from sqlalchemy.sql import text
 
@@ -239,6 +238,7 @@ def run_query(
 
 
 def load_config_file(config_path: str | Path) -> dict:
+    import json
 
     try:
         with open(config_path) as json_file:
@@ -252,6 +252,7 @@ def load_config_file(config_path: str | Path) -> dict:
 
 
 def _find_config() -> Path:
+    import os
 
     candidates = [
         Path(os.getcwd()).joinpath("sql2json.json"),
@@ -371,6 +372,7 @@ def run_query_by_name(
 
 
 def parse_json_columns(result: dict, jsonkeys: str = "") -> dict:
+    import json
 
     jsonkeys_list = []
     if type(jsonkeys) is tuple:
@@ -425,6 +427,7 @@ def apply_output_transforms(
 
 
 def _warn_read_only_write(result: dict) -> None:
+    import sys
 
     print(
         "read-only mode: write not persisted (re-run without --read-only to commit the change).",
@@ -467,6 +470,7 @@ def parse_filename(file_name: str | Path, current_date: Any) -> str:
 
 
 def json_default(value: float) -> float:
+    from decimal import Decimal
 
     if isinstance(value, Decimal):
         return float(value)
@@ -475,6 +479,7 @@ def json_default(value: float) -> float:
 
 
 def json_dumps(value: Any) -> str:
+    import json
 
     return json.dumps(value, default=json_default)
 
@@ -494,6 +499,7 @@ def save_csv(
     key: str,
     timezone: str | None = None,
 ) -> None:
+    import csv
 
     current_date = _current_date(timezone)
     parsed_filename = parse_filename(file_name, current_date)
@@ -554,6 +560,7 @@ def emit_result(
 
 
 def main() -> None:
+    import sys
 
     import fire
 

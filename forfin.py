@@ -6,16 +6,12 @@ Usage:
     forfin EXTENSION COMMAND [args ...]
 
 Examples:
-    $ forfin .svg svgo -o out/ Runs as a script (python forfin.py) in the directory it should act on; .
+    $ forfin .svg svgo -o out/ Runs as a script (python forfin.py) in the directory it should act on; the module can also be imported.
 
 """
 
 from __future__ import annotations
-from functools import partial
-from multiprocessing import Pool, cpu_count
 from pathlib import Path
-import subprocess
-import sys
 from typing import TYPE_CHECKING
 
 
@@ -24,6 +20,7 @@ if TYPE_CHECKING:
 
 
 def process_file(cli_app: Any, cli_args: list[Any], path: Path) -> str:
+    import subprocess
 
     try:
         cmd = [cli_app] + cli_args + [str(path)]
@@ -37,6 +34,9 @@ def process_file(cli_app: Any, cli_args: list[Any], path: Path) -> str:
 
 
 def main() -> None:
+    from functools import partial
+    from multiprocessing import Pool, cpu_count
+    import sys
 
     if len(sys.argv) < 3:
         print("Usage: python run_script.py <extension> <cli_app> [args...]")

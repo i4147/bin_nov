@@ -6,20 +6,16 @@ Usage:
     pret2
 
 Examples:
-    $ pret2 Runs as a script (python pret2.py) in the directory it should act on; .
+    $ pret2 Runs as a script (python pret2.py) in the directory it should act on; the module can also be imported.
 
 """
 
 from __future__ import annotations
-from multiprocessing.pool import Pool
-import shutil
-import subprocess
 from typing import TYPE_CHECKING
 
 
 if TYPE_CHECKING:
     from typing import Final
-
 from pathlib import Path
 from typing import NamedTuple
 
@@ -87,6 +83,7 @@ def unique_path(path: Path) -> Path:
 
 
 def move_to_error_folder(path: Path) -> Path | None:
+    import shutil
 
     from loguru import logger
 
@@ -102,6 +99,7 @@ def move_to_error_folder(path: Path) -> Path | None:
 
 
 def format_file(path: Path) -> FormatResult:
+    import subprocess
 
     try:
         result: subprocess.CompletedProcess[str] = subprocess.run(
@@ -130,6 +128,7 @@ def process_file_wrapper(path: Path) -> FormatResult:
 
 
 def main() -> None:
+    from multiprocessing.pool import Pool
 
     from dh import MAX_WORKERS
     from loguru import logger

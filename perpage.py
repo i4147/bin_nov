@@ -20,13 +20,12 @@ Command-line script:
 """
 
 from __future__ import annotations
-import argparse
-from multiprocessing.pool import Pool
 from pathlib import Path
 from typing import TYPE_CHECKING
 
 
 if TYPE_CHECKING:
+    import argparse
     from multiprocessing.pool import AsyncResult
     from typing import Final, TypeAlias
 
@@ -98,6 +97,7 @@ def _process_pdf_tuple(item: tuple[SplitTask]) -> SplitResult:
 
 
 def _run_pool(tasks: Sequence[SplitTask], method: str) -> list[SplitResult]:
+    from multiprocessing.pool import Pool
 
     from dh import MAX_WORKERS
 
@@ -153,6 +153,7 @@ def process_pdfs(
 
 
 def parse_args() -> argparse.Namespace:
+    import argparse
 
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
@@ -182,6 +183,7 @@ def parse_args() -> argparse.Namespace:
 
 
 def main() -> int:
+    import argparse
 
     args: argparse.Namespace = parse_args()
     pool_method: str = args.pool_method

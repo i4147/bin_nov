@@ -21,16 +21,14 @@ Command-line script:
 
 from __future__ import annotations
 import argparse
-import glob
-from multiprocessing import Pool, cpu_count
 from pathlib import Path
-import re
 import sys
 
 from dh import MAX_WORKERS
 
 
 def process_line(line: str, autofix: bool = False) -> tuple:
+    import re
 
     import hunspell
 
@@ -81,6 +79,7 @@ def process_file(
     dic_path: str = "/usr/share/hunspell/en_US.dic",
     aff_path: str = "/usr/share/hunspell/en_US.aff",
 ) -> None:
+    from multiprocessing import Pool, cpu_count
 
     try:
         with open(path, "r", encoding="utf-8") as f:
@@ -162,12 +161,13 @@ def process_file(
 
 
 def find_hunspell_dicts():
+    import glob
 
     common_paths = [
         "/usr/share/hunspell/",
         "/usr/share/myspell/",
         "/usr/local/share/hunspell/",
-        "#!/data/data/com.termux/files/usr/share/hunspell/",
+        "/data/data/com.termux/files/usr/share/hunspell/",
     ]
     found_dicts = []
     for path in common_paths:

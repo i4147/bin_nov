@@ -6,19 +6,16 @@ Usage:
     replace_symlink_with_orig [paths ...]
 
 Examples:
-    $ replace_symlink_with_orig ./bin Runs as a script (python replace_symlink_with_orig.py) in the directory it should act on; .
+    $ replace_symlink_with_orig ./bin Runs as a script (python replace_symlink_with_orig.py) in the directory it should act on; the module can also be imported.
 
 """
 
 from __future__ import annotations
-from multiprocessing.pool import Pool
-import shutil
 from typing import TYPE_CHECKING
 
 
 if TYPE_CHECKING:
     from typing import Final
-
 from pathlib import Path
 from typing import NamedTuple
 
@@ -33,6 +30,7 @@ class ProcessResult(NamedTuple):
 
 
 def process_symlink(symlink_path: Path) -> ProcessResult | None:
+    import shutil
 
     try:
         raw_target: Path = symlink_path.readlink()
@@ -63,6 +61,7 @@ def process_symlink(symlink_path: Path) -> ProcessResult | None:
 
 
 def main() -> None:
+    from multiprocessing.pool import Pool
 
     from dh import MAX_WORKERS, atomic_write
     from loguru import logger

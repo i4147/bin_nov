@@ -2,13 +2,12 @@
 """List system-site distributions that install exactly one module: a top-level .py or a single-folder package with only __init__.py."""
 
 from __future__ import annotations
-from importlib.metadata import Distribution
-import json
-from multiprocessing import Pool
 from pathlib import Path
-import sys
-import sysconfig
 from typing import TYPE_CHECKING
+
+
+if TYPE_CHECKING:
+    from importlib.metadata import Distribution
 
 
 WORKERS: int = 4
@@ -16,6 +15,8 @@ WORKERS: int = 4
 
 def system_site_dirs() -> list[Path]:
     """Return purelib/platlib of the base interpreter, ignoring any active venv."""
+    import sys
+    import sysconfig
 
     scheme_vars = {"base": sys.base_prefix, "platbase": sys.base_prefix}
     dirs = {
@@ -43,6 +44,7 @@ def parse_record(dist: Distribution) -> list[str] | None:
 
 def is_editable(dist: Distribution, entries: list[str]) -> bool:
     """Detect PEP 660 editable installs via direct_url.json or setuptools editable artifacts."""
+    import json
 
     from loguru import logger
 
@@ -90,6 +92,7 @@ def describe_single_module(path: str) -> str | None:
 
 
 def inspect_dist(dist_path: Path) -> tuple[str, str, str] | None:
+    from importlib.metadata import Distribution
 
     from loguru import logger
 
@@ -115,6 +118,8 @@ def inspect_dist(dist_path: Path) -> tuple[str, str, str] | None:
 
 
 def main() -> None:
+    from multiprocessing import Pool
+    import sys
 
     from loguru import logger
 

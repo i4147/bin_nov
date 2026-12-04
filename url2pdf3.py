@@ -6,16 +6,16 @@ Usage:
     url2pdf3 URL
 
 Examples:
-    $ url2pdf3 example.com Runs as a script (python url2pdf3.py) in the directory it should act on; .
+    $ url2pdf3 example.com Runs as a script (python url2pdf3.py) in the directory it should act on; the module can also be imported.
 
 """
 
 from __future__ import annotations
 import sys
-from urllib.parse import urlparse
 
 
 def url_to_filename(url: str) -> str:
+    from urllib.parse import urlparse
 
     parsed = urlparse(url)
     if not parsed.scheme:

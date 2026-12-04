@@ -20,28 +20,11 @@ Command-line script:
 """
 
 from __future__ import annotations
-import argparse
-import ast
-from dataclasses import asdict
-import difflib
-import fnmatch
-import io
-import json
-import os
-import shlex
-import shutil
-import stat
-import sys
-import tempfile
-from time import perf_counter
-import tokenize
-import traceback
 from typing import TYPE_CHECKING
 
 
 if TYPE_CHECKING:
     from typing import Iterator
-
 from dataclasses import dataclass
 from pathlib import Path
 import re
@@ -67,6 +50,7 @@ class StripFileResult:
 
 
 def make_diff(before: str, after: str, name: str) -> str:
+    import difflib
 
     output: list[str] = []
     for line in difflib.unified_diff(
@@ -82,6 +66,8 @@ def make_diff(before: str, after: str, name: str) -> str:
 
 
 def create_backup(path: Path, original: bytes) -> Path:
+    import os
+    import stat
 
     backup = path.with_name(path.name + ".bak")
     with backup.open("xb") as stream:
@@ -97,6 +83,9 @@ def create_backup(path: Path, original: bytes) -> Path:
 
 
 def remove_blank_lines(source: str) -> str:
+    import ast
+    import io
+    import tokenize
 
     protected: set[int] = set()
     tokens = tokenize.generate_tokens(io.StringIO(source).readline)
@@ -129,6 +118,10 @@ def _process_file(
     remove_blank_lines_flag: bool = False,
     force_utf8: bool = False,
 ) -> StripFileResult:
+    import io
+    from time import perf_counter
+    import tokenize
+    import traceback
 
     from dh import atomic_write
 
@@ -265,6 +258,8 @@ def read_bounded(path: Path, limit: int) -> bytes:
 
 
 def check_budget(source: str, limits: Limits) -> None:
+    import io
+    import tokenize
 
     if source.count("\n") + 1 > limits.max_lines:
         msg = f"file exceeds {limits.max_lines:,} lines"
@@ -276,6 +271,7 @@ def check_budget(source: str, limits: Limits) -> None:
 
 
 def is_python_file(path: Path) -> bool:
+    import shlex
 
     if path.suffix.lower() == ".py":
         return True
@@ -306,6 +302,7 @@ def has_symlink_component(path: Path) -> bool:
 
 
 def excluded(path: Path, root: Path, patterns: tuple[str, ...]) -> bool:
+    import fnmatch
 
     relative = path.relative_to(root).as_posix()
     return any(
@@ -356,6 +353,7 @@ def walk_python_files(
 ) -> Iterator[Path]:
 
     def visit(directory: Path, root: Path, depth: int) -> Iterator[Path]:
+        import os
 
         if depth > limits.max_depth:
             stats.skipped += 1
@@ -399,6 +397,8 @@ def walk_python_files(
 
 class StreamingReport:
     def __init__(self, path: Path) -> None:
+        import os
+        import tempfile
 
         self.path = path
         fd, name = tempfile.mkstemp(dir=path.parent, prefix=f".{path.name}.", suffix=".tmp")
@@ -408,6 +408,8 @@ class StreamingReport:
         self.stream.write('{"version":1,"files":[')
 
     def add(self, result: StripFileResult) -> None:
+        from dataclasses import asdict
+        import json
 
         data = asdict(result)
         data["path"] = str(result.path)
@@ -420,6 +422,9 @@ class StreamingReport:
         self.first = False
 
     def finish(self, stats: Stats, dryrun: bool, elapsed: float) -> None:
+        from dataclasses import asdict
+        import json
+        import os
 
         self.stream.write('],"summary":')
         json.dump({**asdict(stats), "dryrun": dryrun, "elapsed_seconds": elapsed}, self.stream)
@@ -435,6 +440,7 @@ class StreamingReport:
 
 
 def configure_logging(error_log: Path, log_file: Path | None, level: str) -> None:
+    import sys
 
     logger.remove()
     logger.add(sys.stderr, level=level, format="{level} | {message}")
@@ -444,6 +450,11 @@ def configure_logging(error_log: Path, log_file: Path | None, level: str) -> Non
 
 
 def main() -> int:
+    import argparse
+    import os
+    import shutil
+    import sys
+    from time import perf_counter
 
     from dh import MAX_WORKERS, SKIP_DIRS
 

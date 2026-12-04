@@ -5,11 +5,13 @@ Convert web pages or local HTML files to PDF (WeasyPrint backend).
 """
 
 from __future__ import annotations
-import argparse
-from pathlib import Path
 from typing import TYPE_CHECKING
-from urllib.parse import urlparse
-from urllib.request import Request, urlopen
+
+
+if TYPE_CHECKING:
+    import argparse
+
+from pathlib import Path
 
 from rich.console import Console
 
@@ -27,6 +29,7 @@ UA: str = "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko
 
 
 def is_url(s: str) -> bool:
+    from urllib.parse import urlparse
 
     p = urlparse(s)
     return p.scheme in {"http", "https", "file", "data"} and bool(p.netloc or p.scheme == "file")
@@ -43,6 +46,7 @@ def to_target(raw: str) -> str:
 
 
 def fetch(url: str, timeout: float, user_agent: str) -> str:
+    from urllib.request import Request, urlopen
 
     req = Request(
         url,
@@ -128,6 +132,7 @@ def build_css(
 
 
 def default_output(target: str) -> Path:
+    from urllib.parse import urlparse
 
     if target.startswith("file://"):
         return Path(urlparse(target).path).with_suffix(".pdf")
@@ -137,6 +142,7 @@ def default_output(target: str) -> Path:
 
 
 def build_parser() -> argparse.ArgumentParser:
+    import argparse
 
     p = argparse.ArgumentParser(
         prog="web2pdf",
@@ -159,6 +165,7 @@ def build_parser() -> argparse.ArgumentParser:
 
 
 def main(argv: list[str] | None = None) -> int:
+    from urllib.parse import urlparse
 
     from weasyprint import CSS, HTML
 

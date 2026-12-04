@@ -6,15 +6,12 @@ Usage:
     noneng_unicode_range
 
 Examples:
-    $ noneng_unicode_range Runs as a script (python noneng_unicode_range.py) in the directory it should act on; .
+    $ noneng_unicode_range Runs as a script (python noneng_unicode_range.py) in the directory it should act on; the module can also be imported.
 
 """
 
 from __future__ import annotations
-import json
-import os
 from pathlib import Path
-import sys
 from typing import TYPE_CHECKING
 
 
@@ -84,6 +81,7 @@ def extract_sample(text: str, max_chars: int = 80) -> str:
 
 
 def iter_files(root: Path) -> Iterator[Path]:
+    import os
 
     root = root.resolve()
     for dirpath, dirnames, filenames in os.walk(root, followlinks=False):
@@ -97,6 +95,7 @@ def iter_files(root: Path) -> Iterator[Path]:
 
 
 def process_file(path: Path, root: Path) -> dict | None:
+    import sys
 
     from binaryornot.check import is_binary
 
@@ -126,6 +125,7 @@ def process_file(path: Path, root: Path) -> dict | None:
 
 
 def main() -> None:
+    import json
 
     root = Path.cwd()
     report: list[dict] = []

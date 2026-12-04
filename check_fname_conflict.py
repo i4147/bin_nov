@@ -6,13 +6,12 @@ Usage:
     check_fname_conflict
 
 Examples:
-    $ check_fname_conflict Runs as a script (python check_fname_conflict.py) in the directory it should act on; .
+    $ check_fname_conflict Runs as a script (python check_fname_conflict.py) in the directory it should act on; the module can also be imported.
 
 """
 
 from __future__ import annotations
 from pathlib import Path
-import sys
 
 
 PIP_LIST: Path = Path("/sdcard/data/pip.txt")
@@ -20,6 +19,7 @@ TARGET_DIR = Path.cwd()
 
 
 def load_third_party(path: Path) -> set[str]:
+    import sys
 
     names: set[str] = set()
     if not path.is_file():
@@ -38,6 +38,7 @@ def load_third_party(path: Path) -> set[str]:
 
 
 def main() -> int:
+    import sys
 
     stdlib = {n.lower() for n in getattr(sys, "stdlib_module_names", set())}
     third_party = load_third_party(PIP_LIST)

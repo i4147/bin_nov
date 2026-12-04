@@ -5,20 +5,15 @@ Build every Python project under the current directory.
 """
 
 from __future__ import annotations
-import argparse
-import contextlib
-from dataclasses import dataclass
-import functools
-import importlib.util
-import multiprocessing as mp
-import os
-from pathlib import Path
-import signal
-import subprocess
-import sys
-import tempfile
-import time
 from typing import TYPE_CHECKING, Any
+
+
+if TYPE_CHECKING:
+    import argparse
+    import subprocess
+from dataclasses import dataclass
+import multiprocessing as mp
+from pathlib import Path
 
 
 try:
@@ -88,6 +83,10 @@ def is_buildable(directory: Path) -> bool:
 
 
 def kill_tree(process: subprocess.Popen) -> None:
+    import contextlib
+    import os
+    import signal
+    import subprocess
 
     with contextlib.suppress(OSError, ProcessLookupError):
         if os.name == "posix":
@@ -102,12 +101,18 @@ def kill_tree(process: subprocess.Popen) -> None:
 
 
 def build_one(task: tuple[str, str], *, out_root: str | None, no_isolation: bool, timeout: int) -> Result:
+    import os
+    import subprocess
+    import sys
+    import tempfile
+    import time
 
     path_str, rel = task
     directory = Path(path_str)
     started = time.perf_counter()
 
     def elapsed() -> float:
+        import time
 
         return time.perf_counter() - started
 
@@ -175,6 +180,7 @@ def tail(text: str | None) -> str:
 
 
 def parse_args() -> argparse.Namespace:
+    import argparse
 
     parser = argparse.ArgumentParser(description="Build every Python project under the current directory.")
     parser.add_argument("--out", metavar="DIR", help="keep built artifacts here (default: discard)")
@@ -194,6 +200,9 @@ def parse_args() -> argparse.Namespace:
 
 
 def main() -> int:
+    import functools
+    import importlib.util
+    import sys
 
     from dh import MAX_WORKERS
     from loguru import logger

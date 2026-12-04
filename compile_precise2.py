@@ -6,16 +6,16 @@ Usage:
     compile_precise2
 
 Examples:
-    $ compile_precise2 Runs as a script (python compile_precise2.py) in the directory it should act on; .
+    $ compile_precise2 Runs as a script (python compile_precise2.py) in the directory it should act on; the module can also be imported.
 
 """
 
 from __future__ import annotations
-import base64
 from pathlib import Path
 
 
 def get_font_b64_or_fallback(filename: str) -> str:
+    import base64
 
     path = Path(filename)
     if not path.exists():

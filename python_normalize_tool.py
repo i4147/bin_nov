@@ -11,12 +11,15 @@ Examples -------- python3 python_normalize_tool.py brackets src/ python3 python_
 """
 
 from __future__ import annotations
-import argparse
 from dataclasses import dataclass
 from pathlib import Path
 import re
-import tokenize
 from typing import TYPE_CHECKING
+
+
+if TYPE_CHECKING:
+    import argparse
+    import tokenize
 
 
 if TYPE_CHECKING:
@@ -55,6 +58,7 @@ def find_py_files(inputs: Sequence[Path]) -> list[Path]:
 
 def tokens_of(path: Path) -> list[tokenize.TokenInfo]:
     """Tokenize a Python file."""
+    import tokenize
 
     with path.open("rb") as handle:
         return list(tokenize.tokenize(handle.readline))
@@ -63,6 +67,7 @@ def tokens_of(path: Path) -> list[tokenize.TokenInfo]:
 # --------------------------------------------------------------- brackets
 def brackets_balanced_tokens(path: Path) -> bool:
     """Bracket balance over real OP tokens only."""
+    import tokenize
 
     stack: list[str] = []
     for tok in tokens_of(path):
@@ -90,6 +95,7 @@ def brackets_balanced_naive(text: str) -> bool:
 
 def cmd_brackets(args: argparse.Namespace) -> int:
     """List files whose brackets balance (or, with --bad-only, don't)."""
+    import tokenize
 
     bad: int = 0
     for path in find_py_files(args.paths):
@@ -115,6 +121,7 @@ def cmd_brackets(args: argparse.Namespace) -> int:
 # ----------------------------------------------------------------- is-not
 def fix_is_not(path: Path, fix: bool) -> ScanResult:
     """Find (and optionally rewrite) ``is not`` -> ``!=`` via tokens."""
+    import tokenize
 
     from dh import atomic_write
 
@@ -203,6 +210,7 @@ def cmd_print_sep(args: argparse.Namespace) -> int:
 
 def build_parser() -> argparse.ArgumentParser:
     """Create the command-line parser."""
+    import argparse
 
     parser = argparse.ArgumentParser(description="Python source normalizers/checks.")
     sub = parser.add_subparsers(dest="command", required=True)
@@ -226,6 +234,7 @@ def build_parser() -> argparse.ArgumentParser:
 
 def main(argv: Sequence[str] | None = None) -> int:
     """Entry point."""
+    import argparse
 
     args: argparse.Namespace = build_parser().parse_args(argv)
     return int(args.handler(args))

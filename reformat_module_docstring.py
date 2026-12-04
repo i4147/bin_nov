@@ -5,12 +5,9 @@ libcst-based codemod that reflows each module docstring to the target width (tex
 """
 
 from __future__ import annotations
-import difflib
-from functools import partial
 import os
 import re
 import sys
-import textwrap
 from typing import TYPE_CHECKING
 
 
@@ -18,6 +15,7 @@ if TYPE_CHECKING:
     from pathlib import Path
 
     from parallel_runner import FileFilter, TaskOutcome
+
 
 import libcst as cst
 
@@ -96,6 +94,7 @@ def _indent_sentences(text: str, indent: str) -> str:
     Every line, including wrapped continuation lines, starts with indent and
     stays within MAX_DOCSTRING_LINE_LENGTH characters where possible.
     """
+    import textwrap
 
     blocks: list[str] = [
         textwrap.fill(
@@ -256,6 +255,7 @@ def process_file(
     max_file_bytes: int,
 ) -> TaskOutcome[None]:
     """Reformat one Python file or extracted text file inside a worker process."""
+    import difflib
 
     from dh import atomic_write
     from parallel_runner import TaskOutcome
@@ -346,6 +346,7 @@ def _build_parser() -> argparse.ArgumentParser:
 
 def main(argv: Sequence[str] | None = None) -> int:
     """Parse CLI arguments and run the two-pass docstring/text formatter."""
+    from functools import partial
 
     from parallel_runner import FileFilter, RunnerConfig, TaskOutcome, run_two_pass
 

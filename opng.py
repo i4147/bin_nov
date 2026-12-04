@@ -20,21 +20,12 @@ Command-line script:
 """
 
 from __future__ import annotations
-import argparse
-import contextlib
-from functools import partial
-from multiprocessing import Pool
-import os
 from pathlib import Path
-import shutil
-import stat
-import subprocess
-import sys
-import tempfile
 from typing import TYPE_CHECKING, NamedTuple
 
 
 if TYPE_CHECKING:
+    import argparse
     from typing import Final
 
 
@@ -84,6 +75,7 @@ def _dedupe(path: Path, seen: set[Path]) -> bool:
 
 
 def _iter_directory(root: Path, seen: set[Path]) -> Iterator[Path]:
+    import sys
 
     from dh import SKIP_DIRS
 
@@ -113,6 +105,7 @@ def _iter_directory(root: Path, seen: set[Path]) -> Iterator[Path]:
 
 
 def iter_png_files(roots: Sequence[Path]) -> Iterator[Path]:
+    import sys
 
     seen: set[Path] = set()
     for raw_root in roots:
@@ -189,6 +182,12 @@ def process_file(
     timeout: float,
     dry_run: bool,
 ) -> ProcessResult:
+    import contextlib
+    import os
+    import shutil
+    import stat
+    import subprocess
+    import tempfile
 
     try:
         target = path.resolve(strict=True)
@@ -432,6 +431,7 @@ def _classify(result: ProcessResult, dry_run: bool) -> str:
 
 
 def _emit_optipng_output(result: ProcessResult) -> None:
+    import sys
 
     if result.stdout:
         sys.stdout.write(result.stdout)
@@ -446,6 +446,7 @@ def _emit_optipng_output(result: ProcessResult) -> None:
 
 
 def _print_status(result: ProcessResult, tag: str) -> None:
+    import sys
 
     from dh import fsz
 
@@ -501,6 +502,7 @@ def _print_summary(counters: dict[str, int], total_before: int, total_after: int
 
 
 def _build_parser() -> argparse.ArgumentParser:
+    import argparse
 
     parser = argparse.ArgumentParser(
         prog="optipng-optimize",
@@ -563,6 +565,9 @@ def _build_parser() -> argparse.ArgumentParser:
 
 
 def main(argv: Sequence[str] | None = None) -> int:
+    from functools import partial
+    from multiprocessing import Pool
+    import sys
 
     from dh import MAX_WORKERS
 

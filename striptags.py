@@ -6,7 +6,7 @@ Usage:
     striptags [options] FILE.html
 
 Examples:
-    $ striptags page.html --remove hs $ striptags --help Runs as a script (python striptags.py) in the directory it should act on; .
+    $ striptags page.html --remove hs $ striptags --help Runs as a script (python striptags.py) in the directory it should act on; the module can also be imported.
 
 """
 

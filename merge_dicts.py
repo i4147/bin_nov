@@ -18,11 +18,8 @@ Usage:
 """
 
 from __future__ import annotations
-import argparse
-import json
 from pathlib import Path
 import re
-import sys
 from typing import TYPE_CHECKING
 
 
@@ -62,6 +59,7 @@ def normalize(text: str) -> str:
 
 def load_translations(path: Path) -> dict[str, list[str]]:
     """Load a JSON file and normalize every value to a list of strings."""
+    import json
 
     with path.open("r", encoding="utf-8") as f:
         raw = json.load(f)
@@ -139,6 +137,8 @@ def write_json_atomic(path: Path, data: dict, *, indent: int = 2, ensure_ascii: 
 
 
 def main(argv: list[str] | None = None) -> int:
+    import argparse
+    import sys
 
     parser = argparse.ArgumentParser(
         description="Convert (one file) or merge (two+ files) "

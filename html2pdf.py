@@ -1,6 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
 from __future__ import annotations
-import lzma
 from pathlib import Path
 import sys
 
@@ -11,6 +10,7 @@ INPUT_ARG_INDEX: int = 11
 
 def load_compressed_css(css_xz: Path) -> str:
     """Decompress an .xz stylesheet and return its text."""
+    import lzma
 
     from loguru import logger
 

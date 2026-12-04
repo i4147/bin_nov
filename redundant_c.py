@@ -1,13 +1,11 @@
 #!/data/data/com.termux/files/usr/bin/env python
 from __future__ import annotations
-import argparse
-from collections import defaultdict
 from pathlib import Path
-import sys
 from typing import TYPE_CHECKING
 
 
 def find_site_packages() -> Path:
+    import sys
 
     for path in sys.path:
         if path and "".join(Path(path).parts[-2:]) == "site-packages":
@@ -16,6 +14,7 @@ def find_site_packages() -> Path:
 
 
 def scan_and_clean(site_packages_dir: Path, remove: bool = False) -> None:
+    from collections import defaultdict
 
     from dh import fsz
 
@@ -89,6 +88,8 @@ def scan_and_clean(site_packages_dir: Path, remove: bool = False) -> None:
 
 
 def main() -> None:
+    import argparse
+    import sys
 
     parser = argparse.ArgumentParser(
         description="Detect and optionally remove redundant .c/.cpp files inside site-packages where compiled extensions exist."

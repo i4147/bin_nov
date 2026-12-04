@@ -6,7 +6,7 @@ Usage:
     revdic FILE.json
 
 Examples:
-    $ revdic words.json Runs as a script (python revdic.py) in the directory it should act on; .
+    $ revdic words.json Runs as a script (python revdic.py) in the directory it should act on; the module can also be imported.
 
 """
 

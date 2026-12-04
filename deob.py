@@ -20,10 +20,8 @@ Command-line script:
 """
 
 from __future__ import annotations
-import argparse
 from pathlib import Path
 import re
-import sys
 from typing import TYPE_CHECKING
 
 
@@ -91,6 +89,8 @@ def pick_output(inp: Path, explicit: str | None) -> Path:
 
 
 def main() -> int:
+    import argparse
+    import sys
 
     from dh import atomic_write
 

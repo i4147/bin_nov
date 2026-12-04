@@ -6,17 +6,17 @@ Usage:
     lastncommits N
 
 Examples:
-    $ lastncommits 10 Runs as a script (python lastncommits.py) in the directory it should act on; .
+    $ lastncommits 10 Runs as a script (python lastncommits.py) in the directory it should act on; the module can also be imported.
 
 """
 
 from __future__ import annotations
 from pathlib import Path
-import subprocess
-import sys
 
 
 def get_created_files(n_commits: int) -> list:
+    import subprocess
+    import sys
 
     try:
         cmd = [
@@ -49,6 +49,7 @@ def get_created_files(n_commits: int) -> list:
 
 
 def main() -> None:
+    import sys
 
     if len(sys.argv) < 2:
         print("Usage: python3 list_commits.py <N>")

@@ -9,16 +9,13 @@ Examples -------- python3 encoding_tool.py to-utf8 legacy/ python3 encoding_tool
 """
 
 from __future__ import annotations
-import argparse
-from concurrent.futures import ProcessPoolExecutor
-import sys
 from typing import TYPE_CHECKING
 
 
 if TYPE_CHECKING:
+    import argparse
     from collections.abc import Sequence
     from typing import Any
-
 import html
 from pathlib import Path
 import re
@@ -125,6 +122,7 @@ def collect_files(inputs: Sequence[Path]) -> list[Path]:
 
 def cmd_to_utf8(args: argparse.Namespace) -> int:
     """Run the ``to-utf8`` subcommand."""
+    from concurrent.futures import ProcessPoolExecutor
 
     files: list[Path] = collect_files(args.paths)
     if not files:
@@ -194,6 +192,7 @@ UNESCAPE_KINDS: dict[str, Any] = {
 
 def cmd_unescape(args: argparse.Namespace) -> int:
     """Decode escape sequences / HTML entities in place (or to stdout)."""
+    import sys
 
     from dh import atomic_write
 
@@ -213,6 +212,7 @@ def cmd_unescape(args: argparse.Namespace) -> int:
 
 def build_parser() -> argparse.ArgumentParser:
     """Create the command-line parser."""
+    import argparse
 
     from dh import MAX_WORKERS
 
@@ -263,6 +263,7 @@ def build_parser() -> argparse.ArgumentParser:
 
 def main(argv: Sequence[str] | None = None) -> int:
     """Entry point."""
+    import argparse
 
     args: argparse.Namespace = build_parser().parse_args(argv)
     return int(args.handler(args))

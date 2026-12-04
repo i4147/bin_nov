@@ -6,7 +6,7 @@ Usage:
     fasort FILE
 
 Examples:
-    $ fasort words.txt Runs as a script (python fasort.py) in the directory it should act on; .
+    $ fasort words.txt Runs as a script (python fasort.py) in the directory it should act on; the module can also be imported.
 
 """
 

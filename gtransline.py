@@ -20,15 +20,12 @@ Command-line script:
 """
 
 from __future__ import annotations
-import argparse
-import multiprocessing as mp
 from typing import TYPE_CHECKING, cast
 
 
 if TYPE_CHECKING:
     from collections.abc import Coroutine
     from typing import Any, Final
-
 from pathlib import Path
 import re
 import sys
@@ -128,6 +125,8 @@ def worker(args: tuple[Path, int]) -> None:
 
 
 def main() -> None:
+    import argparse
+    import multiprocessing as mp
 
     from dh import MAX_WORKERS
 

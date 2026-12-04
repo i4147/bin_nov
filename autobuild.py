@@ -6,15 +6,12 @@ Usage:
     autobuild
 
 Examples:
-    $ autobuild Runs as a script (python autobuild.py) in the directory it should act on; .
+    $ autobuild Runs as a script (python autobuild.py) in the directory it should act on; the module can also be imported.
 
 """
 
 from __future__ import annotations
-from multiprocessing import Pool
 from pathlib import Path
-import subprocess
-import sys
 
 
 CURRENT_DIR = Path.cwd()
@@ -28,6 +25,8 @@ def is_package_dir(path: Path) -> bool:
 
 
 def build_wheel(pkg_dir: Path) -> tuple[str, bool, str]:
+    import subprocess
+    import sys
 
     try:
         result = subprocess.run(
@@ -52,6 +51,7 @@ def build_wheel(pkg_dir: Path) -> tuple[str, bool, str]:
 
 
 def main() -> None:
+    from multiprocessing import Pool
 
     from dh import MAX_WORKERS
 

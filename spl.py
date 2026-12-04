@@ -5,17 +5,12 @@ Unified text splitting and merging toolkit.
 """
 
 from __future__ import annotations
-import argparse
-import concurrent.futures
-import string
-import sys
 from typing import TYPE_CHECKING
-import uuid
 
 
 if TYPE_CHECKING:
+    import argparse
     from typing import Optional, Sequence
-
 from dataclasses import dataclass
 from pathlib import Path
 import re
@@ -57,6 +52,7 @@ def collect_files(
 
 
 def random_filename(ext: str = "txt") -> str:
+    import uuid
 
     return f"{uuid.uuid4().hex}.{ext}" if ext else f"{uuid.uuid4().hex}.txt"
 
@@ -287,6 +283,7 @@ def process_split_chars_file(path: Path, config: SplitCharsConfig) -> tuple[Path
 
 
 def cmd_split_chars(args: argparse.Namespace) -> int:
+    import concurrent.futures
 
     from dh import MAX_WORKERS
     from loguru import logger
@@ -335,6 +332,7 @@ def cmd_split_chars(args: argparse.Namespace) -> int:
 
 
 def cmd_split_lines(args: argparse.Namespace) -> int:
+    import sys
 
     from dh import atomic_write, is_binary
 
@@ -374,6 +372,7 @@ def cmd_split_lines(args: argparse.Namespace) -> int:
 
 
 def cmd_split_delimiter(args: argparse.Namespace) -> int:
+    import sys
 
     from dh import atomic_write
 
@@ -413,6 +412,8 @@ def cmd_split_delimiter(args: argparse.Namespace) -> int:
 
 
 def cmd_split_by_letter(args: argparse.Namespace) -> int:
+    import string
+    import sys
 
     path = Path(args.path)
     if not path.is_file():
@@ -543,6 +544,7 @@ def cmd_merge_text(args: argparse.Namespace) -> int:
 
 
 def build_parser() -> argparse.ArgumentParser:
+    import argparse
 
     parser = argparse.ArgumentParser(
         prog="text_toolkit.py",

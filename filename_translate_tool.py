@@ -5,13 +5,13 @@ Rename non-English filenames to English (translate or transliterate). Analysis /
 """
 
 from __future__ import annotations
-import argparse
-from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 import re
-import sys
 from typing import TYPE_CHECKING
-import unicodedata
+
+
+if TYPE_CHECKING:
+    import argparse
 
 
 if TYPE_CHECKING:
@@ -92,6 +92,7 @@ def gather_paths(root: Path, include_dirs: bool) -> list[Path]:
 
 def execute_renames(plan: list[tuple[Path, Path]], apply: bool) -> int:
     """Print/apply rename pairs; return how many were applied/planned."""
+    import sys
 
     done: int = 0
     for src, dst in plan:
@@ -125,6 +126,7 @@ class Translator:
 
     def translate_stem(self, stem: str) -> str:
         """Translate one filename stem (unchanged when ASCII/failing)."""
+        import sys
 
         if is_ascii_text(stem):
             return stem
@@ -139,6 +141,7 @@ class Translator:
 
 def cmd_translate(args: argparse.Namespace) -> int:
     """Translate non-ASCII filenames to the target language."""
+    from concurrent.futures import ThreadPoolExecutor
 
     from dh import MAX_WORKERS
 
@@ -188,6 +191,7 @@ def persian_to_finglish(text: str) -> str:
 
 def cmd_finglish(args: argparse.Namespace) -> int:
     """Transliterate Persian filenames to Finglish locally."""
+    import unicodedata
 
     plan: list[tuple[Path, Path]] = []
     for path in gather_paths(args.root, args.include_dirs):
@@ -205,6 +209,7 @@ def cmd_finglish(args: argparse.Namespace) -> int:
 
 def build_parser() -> argparse.ArgumentParser:
     """Create the command-line parser."""
+    import argparse
 
     parser = argparse.ArgumentParser(description="Rename non-English filenames.")
     sub = parser.add_subparsers(dest="command", required=True)
@@ -226,6 +231,7 @@ def build_parser() -> argparse.ArgumentParser:
 
 def main(argv: Sequence[str] | None = None) -> int:
     """Entry point."""
+    import argparse
 
     args: argparse.Namespace = build_parser().parse_args(argv)
     return int(args.handler(args))

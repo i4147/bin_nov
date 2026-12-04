@@ -20,9 +20,6 @@ Command-line script:
 """
 
 from __future__ import annotations
-import argparse
-from io import StringIO
-from multiprocessing import Pool, cpu_count
 from typing import TYPE_CHECKING
 
 
@@ -30,7 +27,6 @@ if TYPE_CHECKING:
     from typing import Any, Optional
 
     from tree_sitter import Language
-
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -63,6 +59,7 @@ def init_tree_sitter() -> None:
 
 class TomlVisitor:
     def __init__(self, source: bytes, tree: Any, config: FormatConfig) -> None:
+        from io import StringIO
 
         self.source: bytes = source
         self.tree: Any = tree
@@ -261,6 +258,8 @@ def find_toml_files(start_path: Path) -> list[Path]:
 
 
 def main() -> int:
+    import argparse
+    from multiprocessing import Pool, cpu_count
 
     from dh import MAX_WORKERS
 

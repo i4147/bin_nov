@@ -17,18 +17,11 @@ Command-line script:
 """
 
 from __future__ import annotations
-import argparse
-from collections import Counter
-import contextlib
-import json
-import multiprocessing as mp
-import os
 from typing import TYPE_CHECKING
 
 
 if TYPE_CHECKING:
     from typing import Any, Callable, Iterable, Iterator, Sequence
-
 from pathlib import Path
 import re
 
@@ -42,6 +35,7 @@ _TOKENIZER: Any = None
 
 
 def _ensure_punkt() -> None:
+    import contextlib
 
     import nltk
 
@@ -163,6 +157,7 @@ def decode_bytes(data: bytes) -> str:
 
 
 def walk(root: Path) -> Iterator[Path]:
+    import os
 
     from dh import SKIP_DIRS
 
@@ -186,6 +181,7 @@ def walk(root: Path) -> Iterator[Path]:
 
 
 def process_file(path_str: str):
+    from collections import Counter
 
     try:
         data = Path(path_str).read_bytes()
@@ -200,6 +196,7 @@ def process_file(path_str: str):
 
 
 def write_json_stream(path: Path, pairs: Sequence[tuple[str, int]]) -> None:
+    import json
 
     from dh import atomic_write
 
@@ -212,6 +209,9 @@ def write_json_stream(path: Path, pairs: Sequence[tuple[str, int]]) -> None:
 
 
 def main() -> None:
+    import argparse
+    from collections import Counter
+    import multiprocessing as mp
 
     from dh import BINARY_EXT, atomic_write
 

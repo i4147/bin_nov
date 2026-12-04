@@ -5,14 +5,12 @@ Find duplicate folders by content hash or by tree structure. Analysis / deduplic
 """
 
 from __future__ import annotations
-import argparse
-from collections import defaultdict
-from concurrent.futures import ProcessPoolExecutor
-import hashlib
-import json
 from pathlib import Path
-import sys
 from typing import TYPE_CHECKING
+
+
+if TYPE_CHECKING:
+    import argparse
 
 
 if TYPE_CHECKING:
@@ -23,6 +21,7 @@ CHUNK_SIZE: int = 1 << 20
 
 def file_digest(path: Path) -> str:
     """Return a content hash of one file (xxhash if available)."""
+    import hashlib
 
     try:
         import xxhash
@@ -52,6 +51,7 @@ def folder_files(folder: Path) -> list[Path]:
 
 def folder_signature(job: tuple[Path, str]) -> tuple[Path, str]:
     """Return (folder, signature) for content or structure mode."""
+    import hashlib
 
     folder, mode = job
     lines: list[str] = []
@@ -92,6 +92,10 @@ def prune_nested_groups(groups: dict[str, list[Path]]) -> dict[str, list[Path]]:
 
 def cmd_find(args: argparse.Namespace) -> int:
     """Run the ``find`` subcommand."""
+    from collections import defaultdict
+    from concurrent.futures import ProcessPoolExecutor
+    import json
+    import sys
 
     from dh import atomic_write
 
@@ -126,6 +130,7 @@ def cmd_find(args: argparse.Namespace) -> int:
 
 def build_parser() -> argparse.ArgumentParser:
     """Create the command-line parser."""
+    import argparse
 
     from dh import MAX_WORKERS
 
@@ -160,6 +165,7 @@ def build_parser() -> argparse.ArgumentParser:
 
 def main(argv: Sequence[str] | None = None) -> int:
     """Entry point."""
+    import argparse
 
     args: argparse.Namespace = build_parser().parse_args(argv)
     return int(args.handler(args))

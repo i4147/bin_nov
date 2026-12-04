@@ -6,13 +6,12 @@ Usage:
     nolua
 
 Examples:
-    $ nolua Runs as a script (python nolua.py) in the directory it should act on; .
+    $ nolua Runs as a script (python nolua.py) in the directory it should act on; the module can also be imported.
 
 """
 
 from __future__ import annotations
 from pathlib import Path
-import shutil
 
 
 def has_lua(root_dir: Path) -> bool:
@@ -24,9 +23,10 @@ def has_lua(root_dir: Path) -> bool:
 
 
 def move_to_start(src: Path) -> None:
-    dest = "#!/data/data/com.termux/files/home/.vim/pack/plugins/start"
+    dest = "/data/data/com.termux/files/home/.vim/pack/plugins/start"
     if not Path(dest).exists():
         Path(dest).mkdir(exist_ok=True)
+    import shutil
 
     target_path = f"{dest}/{src.name}"
     shutil.copytree(str(src), target_path)

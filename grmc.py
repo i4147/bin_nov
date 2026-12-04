@@ -20,16 +20,12 @@ Command-line script:
 """
 
 from __future__ import annotations
-import argparse
-import dataclasses
-import multiprocessing
-import os
 from typing import TYPE_CHECKING
 
 
 if TYPE_CHECKING:
+    import argparse
     from typing import Any
-
 import ast
 from dataclasses import dataclass
 from pathlib import Path
@@ -92,6 +88,7 @@ class StripOptions:
         )
 
     def to_dict(self) -> dict[str, Any]:
+        import dataclasses
 
         return dataclasses.asdict(self)
 
@@ -463,6 +460,7 @@ def is_python_file(path: Path) -> bool:
 
 
 def discover_files(targets: list[Path]) -> list[Path]:
+    import os
 
     from dh import SKIP_DIRS
 
@@ -534,6 +532,7 @@ def process_file_worker(args_tuple: tuple[str, dict[str, Any]]) -> tuple[str, st
 
 
 def run_pipeline(paths: list[Path], options: StripOptions) -> None:
+    import multiprocessing
 
     from dh import MAX_WORKERS
 
@@ -586,6 +585,7 @@ def run_pipeline(paths: list[Path], options: StripOptions) -> None:
 
 
 def build_arg_parser() -> argparse.ArgumentParser:
+    import argparse
 
     parser = argparse.ArgumentParser(
         description="Strip comments, docstrings, and type annotations from Python source files."

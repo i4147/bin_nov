@@ -20,16 +20,9 @@ Command-line script:
 """
 
 from __future__ import annotations
-import argparse
-import base64
-import mimetypes
-from multiprocessing import Pool
 from pathlib import Path
 import re
 from typing import TYPE_CHECKING
-import urllib.error
-from urllib.parse import unquote, urldefrag
-import urllib.request
 
 
 if TYPE_CHECKING:
@@ -60,6 +53,7 @@ TARGET_EXTS: Final[tuple[str, ...]] = (".md", ".html", ".htm")
 
 
 def _strip_fragment_query(u: str) -> str:
+    from urllib.parse import urldefrag
 
     v, _ = urldefrag(u)
     if "?" in v:
@@ -96,6 +90,7 @@ def _read_bytes(path: Path) -> bytes:
 
 
 def _local_target_resolve(base_dir: Path, u: str) -> Path | None:
+    from urllib.parse import unquote
 
     s = u.strip()
     if not s:
@@ -112,6 +107,7 @@ def _local_target_resolve(base_dir: Path, u: str) -> Path | None:
 
 
 def _mime_for_local(path: Path) -> str:
+    import mimetypes
 
     if path.suffix.lower() == ".svg":
         return "image/svg+xml"
@@ -120,6 +116,7 @@ def _mime_for_local(path: Path) -> str:
 
 
 def _to_data_uri(path: Path) -> str:
+    import base64
 
     mime = _mime_for_local(path)
     raw = _read_bytes(path)
@@ -128,6 +125,8 @@ def _to_data_uri(path: Path) -> str:
 
 
 def _http_check(url: str, timeout: int) -> bool:
+    import urllib.error
+    import urllib.request
 
     req = urllib.request.Request(url, method="HEAD")
     try:
@@ -255,6 +254,8 @@ def iter_files(root: Path, exts: tuple[str, ...]) -> list[str]:
 
 
 def main() -> int:
+    import argparse
+    from multiprocessing import Pool
 
     from dh import MAX_WORKERS
     from loguru import logger

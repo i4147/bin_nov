@@ -20,24 +20,13 @@ Command-line script:
 """
 
 from __future__ import annotations
-import argparse
-from collections import deque
-import difflib
-import fnmatch
-import io
-import multiprocessing
-import os
-import shutil
-import signal
-import sys
-import tokenize
-from typing import TYPE_CHECKING, Sequence
+from typing import TYPE_CHECKING
 
 
 if TYPE_CHECKING:
+    import argparse
     from collections.abc import Set as AbstractSet
-    from typing import Any, Callable, Iterable, Optional
-
+    from typing import Any, Callable, Iterable, Optional, Sequence
 from dataclasses import dataclass, field
 from pathlib import Path
 import re
@@ -188,6 +177,7 @@ class CodeCleaner(BaseTransformer):
     def on_leave(
         self, original_node: cst.CSTNode, updated_node: cst.CSTNode
     ) -> cst.CSTNode | cst.RemovalSentinel | cst.FlattenSentinel[cst.CSTNode]:
+        from typing import Sequence
 
         res = super().on_leave(original_node, updated_node)
         if self.config.strip_comments and isinstance(res, cst.CSTNode):
@@ -428,6 +418,8 @@ class DecodedFile:
 
 
 def decode_file(raw_bytes: bytes) -> DecodedFile:
+    import io
+    import tokenize
 
     has_bom = raw_bytes.startswith(b"\xef\xbb\xbf")
     content = raw_bytes[len(b"\xef\xbb\xbf") :] if has_bom else raw_bytes
@@ -462,6 +454,7 @@ def is_python_file(path: Path) -> bool:
 
 
 def get_diff(path: str, original: str, modified: str) -> str:
+    import difflib
 
     return "".join(
         difflib.unified_diff(
@@ -483,6 +476,7 @@ _worker_context: Optional[WorkerContext] = None
 
 
 def init_worker(config: Config, run_options: RunOptions) -> None:
+    import signal
 
     global _worker_context
     _worker_context = WorkerContext(config, run_options)
@@ -490,6 +484,7 @@ def init_worker(config: Config, run_options: RunOptions) -> None:
 
 
 def process_file(path_str: str) -> FileResult:
+    import shutil
 
     from dh import atomic_write
 
@@ -573,6 +568,7 @@ class IgnoreMatcher:
                 self._rules.append(IgnoreRule(text, dir_only, anchored))
 
     def matches(self, parts: tuple[str, ...], is_dir: bool) -> bool:
+        import fnmatch
 
         for rule in self._rules:
             for depth in range(1, len(parts) + 1):
@@ -645,6 +641,8 @@ class PoolExecutor:
         self.run = run_options
 
     def execute(self, paths: list[str], callback: Callable[[FileResult], None]) -> None:
+        from collections import deque
+        import multiprocessing
 
         cpu_count = max(1, min(64, len(paths) // 32 or 1))
         context = multiprocessing.get_context()
@@ -704,6 +702,8 @@ class StatsTracker:
 
 
 def supports_color() -> bool:
+    import os
+    import sys
 
     return sys.stderr.isatty() and "NO_COLOR" not in os.environ
 
@@ -747,6 +747,7 @@ def print_stats(tracker: StatsTracker, dry_run: bool) -> None:
 
 
 def parse_args(args: Optional[Sequence[str]] = None) -> argparse.Namespace:
+    import argparse
 
     parser = argparse.ArgumentParser(
         prog="pyclean",
@@ -806,6 +807,7 @@ def parse_args(args: Optional[Sequence[str]] = None) -> argparse.Namespace:
 
 
 def setup_logger(verbose: bool) -> None:
+    import sys
 
     from loguru import logger
 
@@ -819,6 +821,7 @@ def setup_logger(verbose: bool) -> None:
 
 
 def main(args: Optional[Sequence[str]] = None) -> int:
+    import sys
 
     from loguru import logger
 
@@ -851,6 +854,7 @@ def main(args: Optional[Sequence[str]] = None) -> int:
     show_diff = parsed_args.diff or parsed_args.dry_run
 
     def on_result(res: FileResult) -> None:
+        import sys
 
         from loguru import logger
 

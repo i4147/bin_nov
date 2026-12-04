@@ -6,16 +6,16 @@ Usage:
     joinlines FILE
 
 Examples:
-    $ joinlines words.txt Runs as a script (python joinlines.py) in the directory it should act on; .
+    $ joinlines words.txt Runs as a script (python joinlines.py) in the directory it should act on; the module can also be imported.
 
 """
 
 from __future__ import annotations
 from pathlib import Path
-from sys import argv
 
 
 def main() -> None:
+    from sys import argv
 
     from dh import atomic_write
 

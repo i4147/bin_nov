@@ -5,14 +5,12 @@ Speech-to-text and text-to-speech utilities (transcribe, speak, play).
 """
 
 from __future__ import annotations
-import argparse
 from pathlib import Path
-import shlex
-import subprocess
-import sys
-import tempfile
 from typing import TYPE_CHECKING
-from urllib.request import pathname2url
+
+
+if TYPE_CHECKING:
+    import argparse
 
 
 if TYPE_CHECKING:
@@ -52,6 +50,7 @@ def chunk_text(text: str, max_chars: int = DEFAULT_MAX_CHARS) -> list[str]:
 
 
 def transcribe_google(audio_path: Path, output: Path, chunk_seconds: int) -> int:
+    import tempfile
 
     from dh import atomic_write
 
@@ -111,6 +110,7 @@ def transcribe_whisper(audio_path: Path, output: Path, model_name: str) -> int:
 
 
 def cmd_transcribe(args: argparse.Namespace) -> int:
+    import sys
 
     if not args.input.is_file():
         print(f"Error: input not found: {args.input}", file=sys.stderr)
@@ -121,6 +121,9 @@ def cmd_transcribe(args: argparse.Namespace) -> int:
 
 
 def cmd_speak(args: argparse.Namespace) -> int:
+    import shlex
+    import subprocess
+    import sys
 
     if not args.file.is_file():
         print(f"Error: file not found: {args.file}", file=sys.stderr)
@@ -142,6 +145,8 @@ def cmd_speak(args: argparse.Namespace) -> int:
 
 
 def cmd_play(args: argparse.Namespace) -> int:
+    import sys
+    from urllib.request import pathname2url
 
     try:
         import gi
@@ -167,6 +172,7 @@ def cmd_play(args: argparse.Namespace) -> int:
 
 
 def build_parser() -> argparse.ArgumentParser:
+    import argparse
 
     parser = argparse.ArgumentParser(description="Speech <-> text utilities.")
     sub = parser.add_subparsers(dest="command", required=True)
@@ -215,6 +221,7 @@ def build_parser() -> argparse.ArgumentParser:
 
 
 def main(argv: Sequence[str] | None = None) -> int:
+    import argparse
 
     args: argparse.Namespace = build_parser().parse_args(argv)
     handler = args.handler

@@ -6,15 +6,18 @@ Usage:
     docstring_formatter [paths ...]
 
 Examples:
-    $ docstring_formatter pkg/ Runs as a script (python docstring_formatter.py) in the directory it should act on; .
+    $ docstring_formatter pkg/ Runs as a script (python docstring_formatter.py) in the directory it should act on; the module can also be imported.
 
 """
 
 from __future__ import annotations
-import ast
+from typing import TYPE_CHECKING
+
+
+if TYPE_CHECKING:
+    import ast
 from pathlib import Path
 import re
-from typing import TYPE_CHECKING
 
 
 _BEFORE_MARKER = re.compile(r"[ \t\r\n]+(?=(?:\d+[.)]|\(\d+\)|[-*\u2022]|\*\*[^*\n]+\*\*)\s)")
@@ -47,6 +50,7 @@ def reformat_docstring_body(text: str) -> str:
 
 
 def _module_docstring_node(tree: ast.Module) -> ast.Constant | None:
+    import ast
 
     if not tree.body:
         return None
@@ -61,6 +65,7 @@ def _offset(lines: list[str], lineno: int, col: int) -> int:
 
 
 def process_file(path: Path) -> bool:
+    import ast
 
     from dh import atomic_write
 

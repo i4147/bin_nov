@@ -6,13 +6,12 @@ Usage:
     tnn [paths ...]
 
 Examples:
-    $ tnn src/ Runs as a script (python tnn.py) in the directory it should act on; .
+    $ tnn src/ Runs as a script (python tnn.py) in the directory it should act on; the module can also be imported.
 
 """
 
 from __future__ import annotations
 from pathlib import Path
-import sys
 from typing import TYPE_CHECKING
 
 
@@ -32,6 +31,7 @@ def process_file(path: str | Path) -> None:
 
 
 def main() -> None:
+    import sys
 
     from dh import get_nobinary, mpf
 

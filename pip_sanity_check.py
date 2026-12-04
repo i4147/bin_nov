@@ -6,14 +6,11 @@ Usage:
     pip_sanity_check
 
 Examples:
-    $ pip_sanity_check Runs as a script (python pip_sanity_check.py) in the directory it should act on; .
+    $ pip_sanity_check Runs as a script (python pip_sanity_check.py) in the directory it should act on; the module can also be imported.
 
 """
 
 from __future__ import annotations
-import importlib
-import importlib.metadata
-import sys
 
 
 GREEN: str = "\033[32m"
@@ -22,6 +19,9 @@ RESET: str = "\033[0m"
 
 
 def sanity_check_packages() -> None:
+    import importlib
+    import importlib.metadata
+    import sys
 
     from dh import PKG_MAPPING as pkg_mapping
 

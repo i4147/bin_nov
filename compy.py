@@ -17,20 +17,12 @@ Command-line script:
 """
 
 from __future__ import annotations
-import argparse
-from io import StringIO
-import multiprocessing as mp
-import re
-import sys
-import sysconfig
-import token
-import tokenize
 from typing import TYPE_CHECKING
 
 
 if TYPE_CHECKING:
+    import argparse
     from typing import Any
-
 import ast
 import builtins
 import keyword
@@ -90,6 +82,9 @@ SHORT_NAMES: list[str] = [
 
 
 def strip_comments_and_shebang(source: str) -> str:
+    from io import StringIO
+    import token
+    import tokenize
 
     lines = source.splitlines()
     if lines and lines[0].startswith("#!"):
@@ -108,6 +103,8 @@ def strip_comments_and_shebang(source: str) -> str:
 
 
 def get_stdlib_modules() -> set[str]:
+    import sys
+    import sysconfig
 
     modules = set(getattr(sys, "stdlib_module_names", set()))
     if not modules:
@@ -634,6 +631,7 @@ def join_simple_lines(source: str) -> str:
 
 
 def compact_spacing(source: str) -> str:
+    import re
 
     source = re.sub(r",\s+", ",", source)
     source = re.sub(r":\s+", ":", source)
@@ -745,6 +743,7 @@ def format_output(results: list[tuple[str, str, str | None]]) -> str:
 
 
 def parse_arguments() -> argparse.Namespace:
+    import argparse
 
     parser = argparse.ArgumentParser(description="Compress Python files for LLM input.")
     parser.add_argument(
@@ -756,6 +755,8 @@ def parse_arguments() -> argparse.Namespace:
 
 
 def main() -> int:
+    import multiprocessing as mp
+    import sys
 
     from dh import MAX_WORKERS, atomic_write, runcmd
 

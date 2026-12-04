@@ -6,22 +6,16 @@ Usage:
     rename_html_by_title
 
 Examples:
-    $ rename_html_by_title Runs as a script (python rename_html_by_title.py) in the directory it should act on; .
+    $ rename_html_by_title Runs as a script (python rename_html_by_title.py) in the directory it should act on; the module can also be imported.
 
 """
 
 from __future__ import annotations
-from concurrent.futures import ThreadPoolExecutor
-from datetime import datetime
-import html
-from multiprocessing import Pool
 from typing import TYPE_CHECKING
-import unicodedata
 
 
 if TYPE_CHECKING:
     from typing import Any
-
 from dataclasses import dataclass
 from functools import lru_cache
 from pathlib import Path
@@ -350,6 +344,7 @@ class LanguageTransliterator:
 
     @staticmethod
     def transliterate(text: str) -> str:
+        import unicodedata
 
         if not text:
             return text
@@ -447,6 +442,7 @@ class HtmlTitleExtractor:
 
     @staticmethod
     def _decode_html_entities(text: str) -> str:
+        import html
 
         return html.unescape(text)
 
@@ -550,6 +546,7 @@ class HtmlFileProcessor:
         self.existing_names: set[str] = set()
 
     def process_file(self, path: Path) -> ProcessingResult:
+        from datetime import datetime
 
         start_time: datetime = datetime.now()
         original_name: str = path.name
@@ -646,6 +643,7 @@ class HtmlFileProcessor:
 class FileDiscovery:
     @staticmethod
     def discover_files(paths: list[str]) -> list[Path]:
+        from concurrent.futures import ThreadPoolExecutor
 
         discovered: list[Path] = []
         seen: set[Path] = set()
@@ -702,6 +700,7 @@ class HtmlRenamerApp:
         self.results: list[ProcessingResult] = []
 
     def run(self) -> None:
+        from multiprocessing import Pool
 
         from dh import MAX_WORKERS as WORKERS
 

@@ -5,10 +5,7 @@ Sort .whl files in a directory into `installed/` and `not_installed/`. A wheel i
 """
 
 from __future__ import annotations
-from importlib import metadata
 from pathlib import Path
-import re
-import shutil
 import sys
 from typing import TYPE_CHECKING, Any
 
@@ -21,6 +18,7 @@ except ImportError:  # packaging is optional, fall back to manual parsing
 
 def canon(name: str) -> str:
     """PEP 503 canonical form of a distribution name."""
+    import re
 
     if canonicalize_name is not None:
         return canonicalize_name(name)
@@ -44,6 +42,7 @@ def wheel_name(path: Path):
 
 
 def is_installed(name: str) -> bool:
+    from importlib import metadata
 
     try:
         metadata.version(name)  # any version counts
@@ -53,6 +52,7 @@ def is_installed(name: str) -> bool:
 
 
 def main(directory: str = ".") -> None:
+    import shutil
 
     root = Path(directory).resolve()
     installed_dir = root / "installed"

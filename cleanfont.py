@@ -1,40 +1,27 @@
 #!/data/data/com.termux/files/usr/bin/env python
 from __future__ import annotations
-import base64
-import contextlib
-from io import BytesIO
-import os
 from pathlib import Path
 import re
 import sys
-import tempfile
 from typing import Any
-
-from dh import atomic_write
 
 
 CJK_BLOCKS: list[tuple[Any, ...]] = [
     (0x2E80, 0x2EFF),
     (0x2F00, 0x2FDF),
     (0x3000, 0x303F),
-    (0x3040, 0x30FF),  # Hiragana and Katakana
     (0x31C0, 0x31EF),
     (0x3200, 0x32FF),
     (0x3300, 0x33FF),
     (0x3400, 0x4DBF),
     (0x4E00, 0x9FFF),
-    (0xA960, 0xA97F),  # Hangul Jamo Extended-A
-    (0xAC00, 0xD7AF),  # Hangul syllables
-    (0xD7B0, 0xD7FF),  # Hangul Jamo Extended-B
     (0xF900, 0xFAFF),
     (0xFE30, 0xFE4F),
     (0xFF00, 0xFFEF),
-    (0x1100, 0x11FF),  # Hangul Jamo
     (0x20000, 0x2A6DF),
     (0x2A700, 0x2EBEF),
     (0x2F800, 0x2FA1F),
     (0x30000, 0x323AF),
-    (0x1B000, 0x1B16F),  # Kana Supplement and Kana Extended
 ]
 
 FONT_EXTS: set[str] = {".ttf", ".otf", ".woff", ".woff2"}
@@ -75,31 +62,39 @@ def make_options():
 
 
 def subset_font_data(data: bytes, ext: str) -> bytes | None:
+    import contextlib
+    import os
+    import tempfile
 
     from fontTools import subset
 
     opts = make_options()
-    font = None
-
+    fd, tmp = tempfile.mkstemp(prefix=".cleanfont-", suffix=f".{ext}")
+    os.close(fd)
     try:
-        # FontTools accepts file-like objects, so no temporary files are needed.
-        font = subset.load_font(BytesIO(data), opts)
-
-        cmap = font.getBestCmap()
-        keep = sorted(cp for cp in cmap if not is_cjk(cp))
-        if len(keep) == len(cmap):
-            return None
-
-        sub = subset.Subsetter(options=opts)
-        sub.populate(unicodes=keep)
-        sub.subset(font)
-
-        output = BytesIO()
-        subset.save_font(font, output, opts)
-        return output.getvalue()
-    finally:
-        if font is not None:
+        Path(tmp).write_bytes(data)
+        font = subset.load_font(tmp, opts)
+        try:
+            cmap = font.getBestCmap()
+            keep = sorted(cp for cp in cmap if not is_cjk(cp))
+            if len(keep) == len(cmap):
+                return None
+            sub = subset.Subsetter(options=opts)
+            sub.populate(unicodes=keep)
+            sub.subset(font)
+            out_fd, out_tmp = tempfile.mkstemp(prefix=".cleanfont-out-", suffix=f".{ext}")
+            os.close(out_fd)
+            try:
+                subset.save_font(font, out_tmp, opts)
+                return Path(out_tmp).read_bytes()
+            finally:
+                with contextlib.suppress(OSError):
+                    os.unlink(out_tmp)
+        finally:
             font.close()
+    finally:
+        with contextlib.suppress(OSError):
+            os.unlink(tmp)
 
 
 def process_text_file(path: str) -> bool:
@@ -109,6 +104,7 @@ def process_text_file(path: str) -> bool:
     changed = False
 
     def replace_css(m: re.Match) -> str:
+        import base64
 
         nonlocal changed
         ext = (
@@ -131,6 +127,7 @@ def process_text_file(path: str) -> bool:
             return m.group(0)
 
     def replace_html(m: re.Match) -> str:
+        import base64
 
         nonlocal changed
         ext = (
@@ -165,6 +162,9 @@ def process_text_file(path: str) -> bool:
 
 
 def subset_inplace(path: str) -> None:
+    import contextlib
+    import os
+    import tempfile
 
     from fontTools import subset
 
@@ -206,6 +206,7 @@ def subset_inplace(path: str) -> None:
 
 
 def collect_targets(args: list[Any]):
+    import os
 
     if not args:
         args = ["."]
@@ -230,6 +231,7 @@ def collect_targets(args: list[Any]):
 
 
 def main(argv: list[Any]) -> int:
+    import os
 
     files = collect_targets(argv)
     if not files:

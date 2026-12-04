@@ -6,7 +6,7 @@ Usage:
     quickview
 
 Examples:
-    $ quickview Runs as a script (python quickview.py) in the directory it should act on; .
+    $ quickview Runs as a script (python quickview.py) in the directory it should act on; the module can also be imported.
 
 """
 

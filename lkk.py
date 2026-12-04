@@ -6,16 +6,16 @@ Usage:
     lkk [-s] SUBSTRING
 
 Examples:
-    $ lkk dup Runs as a script (python lkk.py) in the directory it should act on; .
+    $ lkk dup Runs as a script (python lkk.py) in the directory it should act on; the module can also be imported.
 
 """
 
 from __future__ import annotations
 from pathlib import Path
-import sys
 
 
 def main() -> None:
+    import sys
 
     cwd = Path.cwd()
     args = sys.argv[1:]

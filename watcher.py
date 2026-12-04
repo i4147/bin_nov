@@ -5,17 +5,12 @@ Unified recursive file/folder watcher.
 """
 
 from __future__ import annotations
-import argparse
-import contextlib
-import shutil
-import sys
-import threading
-import time
-import traceback
 from typing import TYPE_CHECKING
 
 
 if TYPE_CHECKING:
+    import argparse
+    import threading
     from typing import Any
 
 from pathlib import Path
@@ -24,6 +19,7 @@ from watchdog.events import FileSystemEventHandler
 
 
 def tail_file(fname: str | Path, n: int = 10) -> list[str]:
+    import sys
 
     try:
         with open(fname) as f:
@@ -66,6 +62,8 @@ class ChangeHandler(FileSystemEventHandler):
         tail_n: int = 10,
         stop_event: threading.Event | None = None,
     ) -> None:
+        import threading
+        import time
 
         super().__init__()
         self.root = root
@@ -99,6 +97,8 @@ class ChangeHandler(FileSystemEventHandler):
         return not (self.excluded_exts is not None and path_matches_ext(src_path, self.excluded_exts))
 
     def _safe_copy(self, src: Path, rel: str) -> None:
+        import shutil
+        import traceback
 
         try:
             dst = self.dest_dir / rel
@@ -113,6 +113,7 @@ class ChangeHandler(FileSystemEventHandler):
         return self.pattern in "".join(tail_file(path, self.tail_n))
 
     def _queue(self, src_path: Path, reason: str) -> None:
+        import time
 
         if not self._should_process(src_path):
             return
@@ -121,6 +122,7 @@ class ChangeHandler(FileSystemEventHandler):
             self.flush()
 
     def flush(self) -> None:
+        import time
 
         from dh import fsz
 
@@ -185,6 +187,7 @@ class ChangeHandler(FileSystemEventHandler):
 
 
 def build_parser() -> argparse.ArgumentParser:
+    import argparse
 
     p = argparse.ArgumentParser(
         description="Unified recursive file/folder watcher.",
@@ -262,6 +265,8 @@ def do_initial_copy(
     excluded: tuple[str, ...] | None,
     dest_dir: Path,
 ) -> None:
+    import shutil
+    import sys
 
     for t in targets:
         if t.is_file():
@@ -289,6 +294,10 @@ def do_initial_copy(
 
 
 def main(argv: list[str] | None = None) -> int:
+    import contextlib
+    import sys
+    import threading
+    import time
 
     from watchdog.observers import Observer
 

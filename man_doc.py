@@ -6,20 +6,17 @@ Usage:
     man_doc [files ...]
 
 Examples:
-    $ man_doc /usr/share/man/man1/ Runs as a script (python man_doc.py) in the directory it should act on; .
+    $ man_doc /usr/share/man/man1/ Runs as a script (python man_doc.py) in the directory it should act on; the module can also be imported.
 
 """
 
 from __future__ import annotations
-from collections import deque
-import gzip
 from pathlib import Path
-import sys
-from tempfile import NamedTemporaryFile
 from typing import TYPE_CHECKING
 
 
 def get_files(path: str | Path, ext: list[str] | None = None) -> list[Path]:
+    from collections import deque
 
     path = Path(path)
     skip_dirs = {".git", "__pycache__"}
@@ -61,6 +58,9 @@ def get_files(path: str | Path, ext: list[str] | None = None) -> list[Path]:
 
 
 def safe_run(path: Path) -> bool:
+    import gzip
+    import sys
+    from tempfile import NamedTemporaryFile
 
     from dh import atomic_write, runcmd
 
@@ -107,6 +107,7 @@ def process_file(path: Path) -> bool:
 
 
 def main() -> None:
+    import sys
 
     from dh import mpf
 

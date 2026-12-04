@@ -5,16 +5,13 @@ Extract on-screen text from a video using Tesseract OCR.
 """
 
 from __future__ import annotations
-import argparse
-import os
 from pathlib import Path
-from queue import Queue
-import sys
-import threading
 from typing import TYPE_CHECKING
 
 
 if TYPE_CHECKING:
+    import argparse
+    from queue import Queue
     from typing import Any, Optional
 
 
@@ -22,6 +19,7 @@ _ANSI: dict[str, str] = {"cyan": "\033[36m", "blue": "\033[34m", "reset": "\033[
 
 
 def cprint(message: str, color: str = "cyan") -> None:
+    import sys
 
     prefix = _ANSI.get(color, "")
     sys.stdout.write(f"{prefix}{message}{_ANSI['reset']}\n")
@@ -79,6 +77,8 @@ def worker(
 
 
 def run_threaded(video: Path, out_path: Path, opts: argparse.Namespace) -> None:
+    from queue import Queue
+    import threading
 
     import cv2
     from dh import MAX_WORKERS
@@ -127,6 +127,8 @@ def run_sequential(video: Path, out_path: Path, opts: argparse.Namespace) -> Non
 
 
 def build_parser() -> argparse.ArgumentParser:
+    import argparse
+    import os
 
     parser = argparse.ArgumentParser(
         prog="video_ocr",

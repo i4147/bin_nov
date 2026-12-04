@@ -6,14 +6,13 @@ Usage:
     soverify [paths ...]
 
 Examples:
-    $ soverify $PREFIX/lib Runs as a script (python soverify.py) in the directory it should act on; .
+    $ soverify $PREFIX/lib Runs as a script (python soverify.py) in the directory it should act on; the module can also be imported.
 
 """
 
 from __future__ import annotations
 import ctypes
 from pathlib import Path
-import subprocess
 import sys
 
 from dh import cprint
@@ -21,7 +20,7 @@ from loguru import logger
 
 
 logger.remove()
-logger.add("#!/data/data/com.termux/files/home/tmp/apps/soverify.log")
+logger.add("/data/data/com.termux/files/home/tmp/apps/soverify.log")
 
 
 class CtypesVerifier:
@@ -54,6 +53,7 @@ class CtypesVerifier:
             return (False, error_msg)
 
     def verify_with_symbols(self, path: Path) -> tuple[bool, dict]:
+        import subprocess
 
         can_load, msg = self.verify_so_file(path)
         symbol_info = {

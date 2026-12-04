@@ -5,13 +5,12 @@ Organize files into folders by rule, plus related directory checks. Analysis / d
 """
 
 from __future__ import annotations
-import argparse
-from collections import defaultdict
 from pathlib import Path
-import re
-import shutil
-import sys
 from typing import TYPE_CHECKING
+
+
+if TYPE_CHECKING:
+    import argparse
 
 
 if TYPE_CHECKING:
@@ -52,6 +51,7 @@ def gather(root: Path, recursive: bool) -> list[Path]:
 
 def execute_plan(plan: list[tuple[Path, Path]], apply: bool, cleanup: bool, root: Path) -> int:
     """Print/apply (src -> dst) moves; return how many were planned."""
+    import shutil
 
     moved: int = 0
     for src, dst in plan:
@@ -87,6 +87,7 @@ def ext_folder(path: Path) -> str:
 
 def cmd_by_ext(args: argparse.Namespace) -> int:
     """Move files into ``<ext>/`` folders (with per-extension stats)."""
+    from collections import defaultdict
 
     from dh import fsz
 
@@ -123,6 +124,7 @@ def cmd_by_initial(args: argparse.Namespace) -> int:
 
 def normalize_name(path: Path, strip_suffixes: bool) -> str:
     """Group key: lowercase stem, no trailing ``_123``, dashes for junk."""
+    import re
 
     name: str = path.stem if strip_suffixes else path.name
     name = re.sub(r"_\d+$", "", name).strip().lower()
@@ -132,6 +134,7 @@ def normalize_name(path: Path, strip_suffixes: bool) -> str:
 
 def cmd_by_name(args: argparse.Namespace) -> int:
     """Group files into folders named by their normalized filename."""
+    from collections import defaultdict
 
     root: Path = args.root.resolve()
     self_path: Path = Path(__file__).resolve()
@@ -154,6 +157,7 @@ def cmd_by_name(args: argparse.Namespace) -> int:
 
 def cmd_by_image_size(args: argparse.Namespace) -> int:
     """Group images into ``<W>x<H>/`` folders (needs Pillow)."""
+    import sys
 
     try:
         from PIL import Image
@@ -251,6 +255,7 @@ def add_common(child: argparse.ArgumentParser, recursive_default: bool) -> None:
 
 def build_parser() -> argparse.ArgumentParser:
     """Create the command-line parser."""
+    import argparse
 
     parser = argparse.ArgumentParser(description="Organize files into folders by rule.")
     sub = parser.add_subparsers(dest="command", required=True)
@@ -283,6 +288,7 @@ def build_parser() -> argparse.ArgumentParser:
 
 def main(argv: Sequence[str] | None = None) -> int:
     """Entry point."""
+    import argparse
 
     args: argparse.Namespace = build_parser().parse_args(argv)
     return int(args.handler(args))

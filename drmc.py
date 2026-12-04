@@ -20,26 +20,13 @@ Command-line script:
 """
 
 from __future__ import annotations
-import argparse
-import ast
-import difflib
-import io
-from itertools import chain
-from multiprocessing import Pool
-import os
-import shutil
-import subprocess
-import sys
-import tempfile
-import time
-import tokenize
 from typing import TYPE_CHECKING
-import zipfile
 
 
 if TYPE_CHECKING:
+    import argparse
+    import ast
     from typing import Callable, Iterable, Iterator
-
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -113,6 +100,7 @@ def read_text(path: Path) -> str:
 
 
 def is_python_candidate(path: Path) -> bool:
+    import ast
 
     if path.suffix == ".py":
         return True
@@ -134,6 +122,7 @@ def is_python_candidate(path: Path) -> bool:
 
 
 def iter_targets(inputs: Iterable[Path]) -> Iterator[Path]:
+    import os
 
     from dh import SKIP_DIRS
     from loguru import logger
@@ -190,11 +179,13 @@ def _is_preserved_comment(text: str, lineno: int) -> bool:
 
 
 def _is_string_stmt(node: ast.AST) -> bool:
+    import ast
 
     return isinstance(node, ast.Expr) and isinstance(node.value, ast.Constant) and isinstance(node.value.value, str)
 
 
 def _docstring_edits(source: str, tree: ast.Module, opts: Options) -> list[Edit]:
+    import ast
 
     offsets = _line_offsets(source)
     edits: list[Edit] = []
@@ -225,6 +216,8 @@ def _docstring_edits(source: str, tree: ast.Module, opts: Options) -> list[Edit]
 
 
 def _comment_edits(source: str, opts: Options) -> list[Edit]:
+    import io
+    import tokenize
 
     edits: list[Edit] = []
     lines = source.splitlines(keepends=True)
@@ -262,6 +255,7 @@ def _comment_edits(source: str, opts: Options) -> list[Edit]:
 
 
 def _type_annotation_edits(source: str, tree: ast.Module) -> list[Edit]:
+    import ast
 
     offsets = _line_offsets(source)
     edits: list[Edit] = []
@@ -342,6 +336,7 @@ def _count(edits: list[Edit]) -> tuple[int, int]:
 
 
 def backend_ast(source: str, opts: Options) -> Stripped:
+    import ast
 
     tree = ast.parse(source)
     edits: list[Edit] = []
@@ -495,6 +490,7 @@ def check_backend_available(name: str) -> None:
 
 
 def process_source(source: str, opts: Options) -> Stripped:
+    import ast
 
     result = BACKENDS[opts.backend](source, opts)
     ast.parse(result.code)
@@ -502,6 +498,8 @@ def process_source(source: str, opts: Options) -> Stripped:
 
 
 def _print_diff(path: Path, before: str, after: str) -> None:
+    import difflib
+    import sys
 
     diff_text = "".join(
         difflib.unified_diff(
@@ -520,6 +518,7 @@ def _print_diff(path: Path, before: str, after: str) -> None:
 
 
 def _make_backup(path: Path) -> None:
+    import shutil
 
     from loguru import logger
 
@@ -587,6 +586,9 @@ def process_python_file(path: Path, opts: Options) -> FileResult:
 
 
 def process_wheel(path: Path, opts: Options) -> FileResult:
+    import shutil
+    import tempfile
+    import zipfile
 
     from loguru import logger
 
@@ -672,6 +674,7 @@ def summarize(results: list[FileResult]) -> None:
 
 
 def copy_to_clipboard(code: str) -> None:
+    import subprocess
 
     from loguru import logger
 
@@ -706,6 +709,7 @@ def run_parallel(
     args_iter: Iterable[tuple[Path, Options]],
     method: str,
 ) -> Iterator[FileResult]:
+    from multiprocessing import Pool
 
     from dh import MAX_WORKERS
 
@@ -747,6 +751,7 @@ def run_parallel(
 
 
 def build_parser() -> argparse.ArgumentParser:
+    import argparse
 
     p = argparse.ArgumentParser(description="Strip comments and docstrings from Python files.")
     p.add_argument("paths", nargs="*", type=Path, help="Files or directories (default: cwd)")
@@ -824,6 +829,9 @@ def build_options(ns: argparse.Namespace) -> Options:
 
 
 def main(argv: list[str] | None = None) -> int:
+    from itertools import chain
+    import sys
+    import time
 
     from loguru import logger
 

@@ -6,19 +6,18 @@ Usage:
     initmat [PACKAGE_NAME]
 
 Examples:
-    $ initmat fastsum Runs as a script (python initmat.py) in the directory it should act on; .
+    $ initmat fastsum Runs as a script (python initmat.py) in the directory it should act on; the module can also be imported.
 
 """
 
 from __future__ import annotations
 from pathlib import Path
-import re
-import subprocess
-import sys
 from typing import TYPE_CHECKING
 
 
 def get_pkgname() -> str:
+    import re
+    import sys
 
     raw = sys.argv[1] if len(sys.argv) > 1 else Path.cwd().name
     pkgname = re.sub(r"[^0-9A-Za-z_]", "_", raw)
@@ -37,6 +36,7 @@ def write(path: Path, content: str) -> None:
 
 
 def main() -> None:
+    import subprocess
 
     pkgname = get_pkgname()
     root = Path.cwd()

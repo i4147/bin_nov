@@ -37,18 +37,12 @@ Command-line script:
 """
 
 from __future__ import annotations
-import argparse
-from collections import Counter, defaultdict
-import csv
-import os
 from pathlib import Path
-import re
-import shutil
-import sys
 from typing import TYPE_CHECKING, Any
 
 
 if TYPE_CHECKING:
+    import argparse
     from typing import Iterator, Optional
 
 
@@ -180,6 +174,7 @@ def iter_files(
     exts: Optional[set[str]] = None,
     skip_hidden: bool = True,
 ) -> Iterator[Path]:
+    import os
 
     if not recursive:
         for entry in root.iterdir():
@@ -207,6 +202,7 @@ def _matches_ext(p: Path, exts: Optional[set[str]]) -> bool:
 
 
 def _require_pycld2():
+    import sys
 
     if pycld2 is None:
         print(
@@ -220,6 +216,7 @@ def _require_pycld2():
 
 
 def _require_gcld3():
+    import sys
 
     if gcld3 is None:
         print(
@@ -244,6 +241,7 @@ def detect_with_pycld2(text: str, min_bytes: int = 20):
 
 
 def cmd_move_chinese(args: argparse.Namespace) -> int:
+    import shutil
 
     root = Path(args.directory).resolve()
     target_dir = (root / args.target).resolve()
@@ -324,6 +322,8 @@ def _filter_simple(path: Path, move: bool, out_name: str) -> int:
 
 
 def _filter_strict(path: Path, move: bool, threshold: float, out_name: str) -> int:
+    import re
+    import sys
 
     gcld3_mod = _require_gcld3()
     try:
@@ -395,6 +395,7 @@ def cmd_find_files(args: argparse.Namespace) -> int:
 
 
 def _scan_simple(root: Path, min_bytes: int, max_bytes: int, show_progress: bool) -> dict:
+    from collections import Counter
 
     stats = {
         "total_files": 0,
@@ -441,6 +442,7 @@ def _scan_simple(root: Path, min_bytes: int, max_bytes: int, show_progress: bool
 
 
 def _report_simple(stats: dict, only_non_english: bool) -> None:
+    from collections import defaultdict
 
     print("\n" + "=" * 40)
     print("\n📊 SCAN RESULTS")
@@ -477,6 +479,7 @@ def _report_simple(stats: dict, only_non_english: bool) -> None:
 
 
 def _scan_detailed(root: Path, min_bytes: int, max_bytes: int) -> dict:
+    from collections import Counter, defaultdict
 
     stats = {
         "total_files": 0,
@@ -586,6 +589,7 @@ def _report_detailed(stats: dict, show_files: bool) -> None:
 
 
 def cmd_find_lines(args: argparse.Namespace) -> int:
+    import csv
 
     _require_pycld2()
     root = Path(args.root)
@@ -628,6 +632,7 @@ def cmd_find_lines(args: argparse.Namespace) -> int:
 
 
 def build_parser() -> argparse.ArgumentParser:
+    import argparse
 
     p = argparse.ArgumentParser(
         prog="langtool.py",
@@ -771,6 +776,7 @@ def build_parser() -> argparse.ArgumentParser:
 
 
 def main(argv: Optional[list[str]] = None) -> int:
+    import sys
 
     parser = build_parser()
     args = parser.parse_args(argv)

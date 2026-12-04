@@ -51,14 +51,13 @@ Command-line script:
 """
 
 from __future__ import annotations
-import argparse
-import hashlib
-import json
 from pathlib import Path
-import shutil
 import site
-import sys
 from typing import TYPE_CHECKING
+
+
+if TYPE_CHECKING:
+    import argparse
 
 from dh import SKIP_DIRS
 
@@ -83,6 +82,7 @@ def unique_destination(dest: Path) -> Path:
 
 
 def do_move(src: Path, dest: Path, copy: bool, dry_run: bool) -> Path:
+    import shutil
 
     real: Path = unique_destination(dest) if not dry_run else dest
     verb: str = "copy" if copy else "move"
@@ -109,6 +109,7 @@ def is_binary(path: Path) -> bool:
 
 
 def sha256_of(path: Path) -> str:
+    import hashlib
 
     digest = hashlib.sha256()
     with path.open("rb") as handle:
@@ -131,6 +132,7 @@ def cmd_collect(args: argparse.Namespace) -> int:
 
 
 def cmd_move_subdirs(args: argparse.Namespace) -> int:
+    import sys
 
     source, dest = args.source.resolve(), args.dest.resolve()
     if not source.is_dir() or not dest.is_dir() or source == dest:
@@ -195,6 +197,7 @@ def is_test_file(path: Path) -> bool:
 
 
 def cmd_move_tests(args: argparse.Namespace) -> int:
+    import json
 
     from dh import atomic_write
 
@@ -234,6 +237,8 @@ def cmd_move_tests(args: argparse.Namespace) -> int:
 
 
 def reverse_moves(log_path: Path, dry_run: bool) -> int:
+    import json
+    import sys
 
     if not log_path.is_file():
         print(f"Log file not found: {log_path}", file=sys.stderr)
@@ -264,6 +269,7 @@ def cmd_move_binary(args: argparse.Namespace) -> int:
 
 
 def cmd_send(args: argparse.Namespace) -> int:
+    import sys
 
     dest_dir: Path = args.to.expanduser()
     dest_dir.mkdir(parents=True, exist_ok=True)
@@ -286,6 +292,7 @@ def cmd_send(args: argparse.Namespace) -> int:
 
 
 def build_parser() -> argparse.ArgumentParser:
+    import argparse
 
     parser = argparse.ArgumentParser(description="Collect/move files and directories.")
     sub = parser.add_subparsers(dest="command", required=True)
@@ -343,6 +350,7 @@ def build_parser() -> argparse.ArgumentParser:
 
 
 def main(argv: Sequence[str] | None = None) -> int:
+    import argparse
 
     args: argparse.Namespace = build_parser().parse_args(argv)
     return int(args.handler(args))

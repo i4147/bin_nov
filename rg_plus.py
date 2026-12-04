@@ -2,23 +2,13 @@
 """ripgrep-like search across files, compressed archives, and removed Git files (Python 3.14+)."""
 
 from __future__ import annotations
-import argparse
-from concurrent.futures import ProcessPoolExecutor, as_completed
-import gzip
-import os
-import re
-import subprocess
-import sys
-import tarfile
 from typing import TYPE_CHECKING
-import zipfile
-
-from compression import zstd
 
 
 if TYPE_CHECKING:
+    import argparse
+    import re
     from typing import Optional
-
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Sequence
@@ -62,6 +52,7 @@ def compile_pattern(
     smart_case: bool,
     fixed_strings: bool,
 ) -> re.Pattern[str]:
+    import re
 
     flags = re.MULTILINE
     expr = re.escape(raw_pattern) if fixed_strings else raw_pattern
@@ -121,6 +112,11 @@ def is_archive_file(path: Path) -> bool:
 
 
 def search_archive_file(path: Path, cfg: SearchConfig) -> list[MatchResult]:
+    import gzip
+    import tarfile
+    import zipfile
+
+    from compression import zstd
 
     results: list[MatchResult] = []
     try:
@@ -183,6 +179,7 @@ def search_regular_file(path: Path, cfg: SearchConfig) -> list[MatchResult]:
 
 def discover_targets(roots: list[Path], cfg: SearchConfig) -> tuple[list[Path], list[Path]]:
     """Return (regular_or_archive_files, git_repo_roots)."""
+    import os
 
     files: list[Path] = []
     git_repos: list[Path] = []
@@ -214,6 +211,7 @@ def discover_targets(roots: list[Path], cfg: SearchConfig) -> tuple[list[Path], 
 
 def search_git_deleted_files(repo_root: Path, cfg: SearchConfig) -> list[MatchResult]:
     """Search content of files that were deleted in Git commits within repo_root."""
+    import subprocess
 
     results: list[MatchResult] = []
     cmd = ["git", "-C", str(repo_root), "rev-list", "--all"]
@@ -285,6 +283,8 @@ def _worker_git(args: tuple[Path, SearchConfig]) -> list[MatchResult]:
 
 
 def parse_args(argv: Optional[list[str]] = None) -> argparse.Namespace:
+    import argparse
+    import os
 
     parser = argparse.ArgumentParser(
         description="Search files, compressed archives (including zstd), and removed Git files using regex."
@@ -333,6 +333,9 @@ def parse_args(argv: Optional[list[str]] = None) -> argparse.Namespace:
 
 
 def main(argv: Optional[list[str]] = None) -> int:
+    from concurrent.futures import ProcessPoolExecutor, as_completed
+    import re
+    import sys
 
     if sys.version_info < (3, 14):
         print(

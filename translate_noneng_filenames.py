@@ -6,12 +6,11 @@ Usage:
     translate_noneng_filenames
 
 Examples:
-    $ translate_noneng_filenames Runs as a script (python translate_noneng_filenames.py) in the directory it should act on; .
+    $ translate_noneng_filenames Runs as a script (python translate_noneng_filenames.py) in the directory it should act on; the module can also be imported.
 
 """
 
 from __future__ import annotations
-import os
 from pathlib import Path
 import re
 
@@ -35,6 +34,7 @@ def translate_filename(filename: str):
 
 
 def rename_files(directory: str | Path) -> None:
+    import os
 
     for dirpath, dirnames, filenames in os.walk(directory, topdown=False):
         for name in filenames:

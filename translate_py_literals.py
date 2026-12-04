@@ -5,13 +5,13 @@ Translate non-English string literals in Python scripts in place.
 """
 
 from __future__ import annotations
-import argparse
-import ast
+from typing import TYPE_CHECKING, Any
+
+
+if TYPE_CHECKING:
+    import ast
 from functools import lru_cache
 from pathlib import Path
-import re
-import sys
-from typing import TYPE_CHECKING, Any
 
 
 try:
@@ -61,6 +61,7 @@ def get_node_char_offsets(source_code: str, node: ast.stmt | ast.expr) -> tuple[
 
 
 def reformat_literal(orig_slice: str, translated_text: str) -> str:
+    import re
 
     if not orig_slice:
         return f'"{translated_text}"'
@@ -89,6 +90,7 @@ def reformat_literal(orig_slice: str, translated_text: str) -> str:
 
 
 def process_python_file(file_path: Path) -> bool:
+    import ast
 
     from dh import atomic_write
 
@@ -156,6 +158,8 @@ def resolve_input_paths(inputs: list[str]) -> list[Path]:
 
 
 def main() -> None:
+    import argparse
+    import sys
 
     parser = argparse.ArgumentParser(description="Translate non-English string literals in Python scripts in-place.")
     parser.add_argument(

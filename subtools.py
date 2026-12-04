@@ -5,17 +5,12 @@ Unified subtitle toolkit: rename, folderize, convert and translate subtitle file
 """
 
 from __future__ import annotations
-import argparse
-from collections import Counter
-import multiprocessing as mp
-import os
-import time
 from typing import TYPE_CHECKING
 
 
 if TYPE_CHECKING:
+    import argparse
     from typing import Any, Iterable, Optional
-
 from pathlib import Path
 import re
 
@@ -143,6 +138,7 @@ def _lingua_detect_batch(
 
 
 def _folderize_lingua(path: Path, pool: Any, batch_size: int) -> Optional[tuple[str, str]]:
+    from collections import Counter
 
     try:
         lines, skipped = read_srt_dialogue(path)
@@ -200,6 +196,8 @@ def _folderize_cld2(path: Path) -> Optional[tuple[str, str]]:
 
 
 def cmd_folderize(args: argparse.Namespace) -> int:
+    import multiprocessing as mp
+    import os
 
     from dh import MAX_WORKERS
 
@@ -317,6 +315,7 @@ def cmd_vtt2srt(args: argparse.Namespace) -> int:
 
 
 def _translate_srt(input_path: Path, source: str, target: str, max_batch_chars: int, delay: float) -> None:
+    import time
 
     from deep_translator import GoogleTranslator
     import pysrt
@@ -359,6 +358,7 @@ def cmd_translate(args: argparse.Namespace) -> int:
 
 
 def build_parser() -> argparse.ArgumentParser:
+    import argparse
 
     parser = argparse.ArgumentParser(
         prog="merged.py",

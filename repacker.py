@@ -15,18 +15,12 @@ Usage ----- python repacker.py -a # repack every installed package python repack
 """
 
 from __future__ import annotations
-import argparse
-from concurrent.futures import ProcessPoolExecutor, as_completed
-import contextlib
-import csv
-import io
-import os
 from typing import TYPE_CHECKING
 
 
 if TYPE_CHECKING:
+    import argparse
     from typing import Optional
-
 from dataclasses import dataclass
 from pathlib import Path
 import re
@@ -152,6 +146,7 @@ def find_packages(site_packages: Path) -> list[PackageInfo]:
 
 def parse_record(record_path: Path) -> list[tuple[str, str, str]]:
     """Parse a ``RECORD`` CSV file into ``(path, hash, size)`` tuples."""
+    import csv
 
     rows: list[tuple[str, str, str]] = []
     with record_path.open("r", encoding="utf-8", newline="") as fh:
@@ -166,6 +161,8 @@ def parse_record(record_path: Path) -> list[tuple[str, str, str]]:
 
 def render_record(entries: list[tuple[str, str, str]]) -> str:
     """Serialise *entries* back into RECORD CSV text (``\\n`` line endings)."""
+    import csv
+    import io
 
     buf = io.StringIO()
     csv.writer(buf, lineterminator="\n").writerows(entries)
@@ -192,6 +189,8 @@ def repack_package(
 
     Returns ``None`` on any failure (errors are logged).
     """
+    import contextlib
+    import os
 
     from loguru import logger
 
@@ -309,6 +308,7 @@ def repack_package(
 
 
 def build_parser() -> argparse.ArgumentParser:
+    import argparse
 
     parser = argparse.ArgumentParser(
         prog="repacker.py",
@@ -362,6 +362,8 @@ def build_parser() -> argparse.ArgumentParser:
 
 
 def main(argv: Optional[list[str]] = None) -> int:
+    from concurrent.futures import ProcessPoolExecutor, as_completed
+    import os
 
     from loguru import logger
 

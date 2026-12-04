@@ -5,10 +5,8 @@ Tokenizes each file with word_tokenize, keeps tokens present in the NLTK words c
 """
 
 from __future__ import annotations
-from concurrent.futures import ProcessPoolExecutor, as_completed
 from dataclasses import dataclass
 from pathlib import Path
-import tempfile
 from typing import TYPE_CHECKING
 
 import nltk
@@ -47,6 +45,8 @@ def get_text_files(root: Path) -> list[Path]:
 
 
 def main() -> None:
+    from concurrent.futures import ProcessPoolExecutor, as_completed
+    import tempfile
 
     from loguru import logger
     from rich.progress import (

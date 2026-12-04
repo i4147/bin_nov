@@ -6,13 +6,12 @@ Usage:
     dj2
 
 Examples:
-    $ cd archived_project && dj2 Runs as a script (python dj2.py) in the directory it should act on; .
+    $ cd archived_project && dj2 Runs as a script (python dj2.py) in the directory it should act on; the module can also be imported.
 
 """
 
 from __future__ import annotations
 from pathlib import Path
-import shutil
 from typing import TYPE_CHECKING
 
 
@@ -27,6 +26,7 @@ def is_git_repo_simple(folder_path: str | Path) -> bool:
 
 
 def clean_non_git_dir() -> None:
+    import shutil
 
     current_dir = Path.cwd().resolve()
 

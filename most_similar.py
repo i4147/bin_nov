@@ -20,15 +20,12 @@ Command-line script:
 """
 
 from __future__ import annotations
-import argparse
-import hashlib
-import sys
 from typing import TYPE_CHECKING
 
 
 if TYPE_CHECKING:
+    import argparse
     from typing import Iterator
-
 import ast
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -114,6 +111,7 @@ def iter_py_files(root: Path) -> Iterator[Path]:
 
 
 def sha256_hash(content: str) -> str:
+    import hashlib
 
     return hashlib.sha256(content.encode("utf-8")).hexdigest()
 
@@ -155,6 +153,7 @@ def analyze_similarity(
     top_n: int = 3,
     verbose: bool = False,
 ) -> AnalysisResult:
+    import sys
 
     import ssdeep
 
@@ -250,6 +249,7 @@ def print_results(result: AnalysisResult) -> None:
 
 
 def parse_args(argv: list[str]) -> argparse.Namespace:
+    import argparse
 
     ap = argparse.ArgumentParser(
         prog=Path(argv[0]).name,
@@ -278,6 +278,7 @@ def parse_args(argv: list[str]) -> argparse.Namespace:
 
 
 def main(argv: list[str] | None = None) -> int:
+    import sys
 
     if argv is None:
         argv = sys.argv

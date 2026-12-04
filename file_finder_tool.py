@@ -5,12 +5,12 @@ Find/list files by name pattern, prefix, extension, or script-ness. Analysis / d
 """
 
 from __future__ import annotations
-import argparse
-from collections import Counter
-import fnmatch
 from pathlib import Path
-import sys
 from typing import TYPE_CHECKING
+
+
+if TYPE_CHECKING:
+    import argparse
 
 
 if TYPE_CHECKING:
@@ -48,6 +48,7 @@ def walk(root: Path, recursive: bool, follow_symlinks: bool) -> Iterator[Path]:
 
 def name_matches(path: Path, name: str | None, prefix: str | None, glob: str | None) -> bool:
     """True when the filename satisfies all given criteria."""
+    import fnmatch
 
     if name is not None and name not in path.name:
         return False
@@ -71,6 +72,7 @@ def display(path: Path, root: Path, show_size: bool) -> str:
 
 def cmd_find(args: argparse.Namespace) -> int:
     """List (or delete) entries matching name/prefix/glob criteria."""
+    import sys
 
     if not (args.name or args.prefix or args.glob):
         print("Error: give at least one of --name, --prefix, --glob.", file=sys.stderr)
@@ -101,6 +103,7 @@ def cmd_find(args: argparse.Namespace) -> int:
 
 def cmd_ext_stats(args: argparse.Namespace) -> int:
     """Count files (and total size) per extension, or for one extension."""
+    from collections import Counter
 
     from dh import fsz
 
@@ -163,6 +166,7 @@ def cmd_scripts(args: argparse.Namespace) -> int:
 
 def build_parser() -> argparse.ArgumentParser:
     """Create the command-line parser."""
+    import argparse
 
     parser = argparse.ArgumentParser(description="Find files by name/prefix/extension/script.")
     sub = parser.add_subparsers(dest="command", required=True)
@@ -192,6 +196,7 @@ def build_parser() -> argparse.ArgumentParser:
 
 def main(argv: Sequence[str] | None = None) -> int:
     """Entry point."""
+    import argparse
 
     args: argparse.Namespace = build_parser().parse_args(argv)
     return int(args.handler(args))

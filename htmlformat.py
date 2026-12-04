@@ -20,9 +20,7 @@ Command-line script:
 """
 
 from __future__ import annotations
-import argparse
 from dataclasses import dataclass
-import multiprocessing as mp
 from pathlib import Path
 import sys
 from typing import TYPE_CHECKING
@@ -282,6 +280,8 @@ def process_file(path: Path) -> ProcessingResult:
 
 
 def main() -> int:
+    import argparse
+    import multiprocessing as mp
 
     from dh import MAX_WORKERS
     from loguru import logger

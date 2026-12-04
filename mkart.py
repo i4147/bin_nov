@@ -6,18 +6,16 @@ Usage:
     mkart
 
 Examples:
-    $ mkart Runs as a script (python mkart.py) in the directory it should act on; .
+    $ mkart Runs as a script (python mkart.py) in the directory it should act on; the module can also be imported.
 
 """
 
 from __future__ import annotations
-import os
 from typing import TYPE_CHECKING
 
 
 if TYPE_CHECKING:
     from typing import Any, Iterable
-
 from pathlib import Path
 
 
@@ -945,6 +943,7 @@ def detect_script(text: str) -> str:
 
 
 def main() -> None:
+    import os
 
     print("Text Art Generator (English & Arabic)")
     print("=" * 40)

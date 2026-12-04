@@ -5,19 +5,13 @@ Text kit: count words and characters in text files in parallel.
 """
 
 from __future__ import annotations
-import argparse
-from collections import Counter
-from datetime import datetime
-import json
-import mimetypes
-from multiprocessing import Pool
-import sys
 from typing import TYPE_CHECKING
 
 
 if TYPE_CHECKING:
+    import argparse
+    from collections import Counter
     from typing import Any, Sequence
-
 from pathlib import Path
 import re
 
@@ -117,6 +111,7 @@ SPECIAL_NAMES: set[str] = {
 
 
 def is_text_file(path: Path) -> bool:
+    import mimetypes
 
     suffix = path.suffix.lower()
     if suffix in BINARY_EXTS:
@@ -182,6 +177,7 @@ def tokenize(text: str, min_length: int = 3, mode: str = "regex") -> list[str]:
 
 
 def load_stopwords(source: str, path: Path | None) -> set[str]:
+    import sys
 
     if source == "none":
         return set()
@@ -215,6 +211,7 @@ def load_stopwords(source: str, path: Path | None) -> set[str]:
 def _worker_word_counts(
     task: tuple[str, int, str, set[str]],
 ) -> tuple[str, Counter, str | None]:
+    from collections import Counter
 
     path_str, min_length, mode, stopwords = task
     try:
@@ -242,6 +239,7 @@ def _worker_collect_chars(path_str: str) -> set[str]:
 
 
 def _resolve_files(raw: Sequence[Path]) -> list[Path]:
+    import sys
 
     if not raw:
         return iter_text_files(Path.cwd())
@@ -257,6 +255,8 @@ def _resolve_files(raw: Sequence[Path]) -> list[Path]:
 
 
 def _write_json(path: Path, counter: Counter, with_metadata: bool) -> None:
+    from datetime import datetime
+    import json
 
     from dh import atomic_write
 
@@ -277,6 +277,7 @@ def _write_json(path: Path, counter: Counter, with_metadata: bool) -> None:
 
 
 def _emit_aggregate(counter: Counter, args: argparse.Namespace) -> None:
+    import json
 
     total_tokens = sum(counter.values())
     items = counter.most_common()
@@ -304,6 +305,10 @@ def _emit_aggregate(counter: Counter, args: argparse.Namespace) -> None:
 
 
 def cmd_words(args: argparse.Namespace) -> int:
+    from collections import Counter
+    import json
+    from multiprocessing import Pool
+    import sys
 
     from dh import MAX_WORKERS
 
@@ -353,6 +358,7 @@ def cmd_words(args: argparse.Namespace) -> int:
 
 
 def cmd_chars(args: argparse.Namespace) -> int:
+    import sys
 
     path: Path = args.file
     if not path.exists():
@@ -369,6 +375,7 @@ def cmd_chars(args: argparse.Namespace) -> int:
 
 
 def cmd_collect_chars(args: argparse.Namespace) -> int:
+    from multiprocessing import Pool
 
     from dh import MAX_WORKERS
 
@@ -442,6 +449,7 @@ def cmd_collect_chars(args: argparse.Namespace) -> int:
 
 
 def build_parser() -> argparse.ArgumentParser:
+    import argparse
 
     parser = argparse.ArgumentParser(
         prog="textkit",
@@ -568,6 +576,7 @@ def build_parser() -> argparse.ArgumentParser:
 
 
 def main(argv: Sequence[str] | None = None) -> int:
+    import sys
 
     parser = build_parser()
     args = parser.parse_args(argv)

@@ -6,13 +6,12 @@ Usage:
     spdf [pdfs ...]
 
 Examples:
-    $ spdf scans/ Runs as a script (python spdf.py) in the directory it should act on; .
+    $ spdf scans/ Runs as a script (python spdf.py) in the directory it should act on; the module can also be imported.
 
 """
 
 from __future__ import annotations
 from pathlib import Path
-import sys
 from typing import TYPE_CHECKING
 
 
@@ -63,6 +62,7 @@ def process_file(path: Path) -> None:
 
 
 def main() -> None:
+    import sys
 
     from dh import fsz, get_files, gsz, mpf
 

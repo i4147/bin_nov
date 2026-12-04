@@ -23,16 +23,13 @@ Command-line script:
 """
 
 from __future__ import annotations
-import argparse
-import contextlib
-from dataclasses import asdict, dataclass
-import json
+from dataclasses import dataclass
 from pathlib import Path
-import sys
 from typing import TYPE_CHECKING
 
 
 if TYPE_CHECKING:
+    import argparse
     from typing import Any
 
 
@@ -69,6 +66,7 @@ def decode_with_pyzbar(image: object, qr_only: bool) -> list[DecodedCode] | None
 
 
 def decode_with_opencv(path: Path) -> list[DecodedCode] | None:
+    import contextlib
 
     try:
         import cv2
@@ -122,6 +120,9 @@ def find_images(inputs: Sequence[Path]) -> list[Path]:
 
 
 def cmd_read(args: argparse.Namespace) -> int:
+    from dataclasses import asdict
+    import json
+    import sys
 
     images: list[Path] = find_images(args.images)
     if not images:
@@ -158,6 +159,7 @@ def cmd_read(args: argparse.Namespace) -> int:
 
 
 def cmd_make(args: argparse.Namespace) -> int:
+    import sys
 
     try:
         import qrcode
@@ -173,6 +175,7 @@ def cmd_make(args: argparse.Namespace) -> int:
 
 
 def build_parser() -> argparse.ArgumentParser:
+    import argparse
 
     parser = argparse.ArgumentParser(description="Read (and make) QR codes.")
     sub = parser.add_subparsers(dest="command", required=True)
@@ -192,6 +195,7 @@ def build_parser() -> argparse.ArgumentParser:
 
 
 def main(argv: Sequence[str] | None = None) -> int:
+    import argparse
 
     args: argparse.Namespace = build_parser().parse_args(argv)
     return int(args.handler(args))

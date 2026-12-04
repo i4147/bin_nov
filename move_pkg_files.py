@@ -5,18 +5,13 @@ Run from inside site-packages; accepts package names, wildcards or `all`, preser
 """
 
 from __future__ import annotations
-import argparse
-import csv
 from dataclasses import dataclass
-from difflib import get_close_matches
-import fnmatch
 from pathlib import Path
-import shutil
-import sys
 from typing import TYPE_CHECKING
 
 
 if TYPE_CHECKING:
+    import argparse
     from typing import Final
 
 
@@ -99,6 +94,8 @@ def discover_packages(site_packages: Path) -> list[PackageInfo]:
 def select_packages(
     patterns: Sequence[str], packages: Sequence[PackageInfo]
 ) -> tuple[list[PackageInfo], dict[str, list[str]]]:
+    from difflib import get_close_matches
+    import fnmatch
 
     from loguru import logger
 
@@ -149,6 +146,7 @@ def select_packages(
 
 
 def read_record(record_file: Path, site_packages: Path) -> Iterator[tuple[Path, Path]]:
+    import csv
 
     from loguru import logger
 
@@ -235,6 +233,8 @@ def move_package(
     overwrite: bool,
     cleanup_empty_dirs: bool,
 ) -> MoveResult:
+    import csv
+    import shutil
 
     from loguru import logger
 
@@ -349,6 +349,7 @@ def move_package(
 
 
 def build_parser() -> argparse.ArgumentParser:
+    import argparse
 
     parser = argparse.ArgumentParser(
         description=(
@@ -435,6 +436,7 @@ def build_parser() -> argparse.ArgumentParser:
 
 
 def configure_logging(verbose: bool, log_file: Path | None) -> None:
+    import sys
 
     from loguru import logger
 

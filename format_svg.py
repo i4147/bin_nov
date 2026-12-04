@@ -1,7 +1,6 @@
 #!/data/data/com.termux/files/usr/bin/env python
 from __future__ import annotations
 from pathlib import Path
-import sys
 from typing import TYPE_CHECKING
 
 
@@ -64,6 +63,7 @@ def _walk(node: Any, depth: int, lines: list[str]) -> None:
 
 
 def main() -> None:
+    import sys
 
     if len(sys.argv) != 2:
         print("Usage: python format_svg.py <input.svg>")

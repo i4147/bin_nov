@@ -57,7 +57,7 @@ from loguru import logger
 
 PROG: str = "cleanimports"
 DEFAULT_WORKERS: int = 4
-CACHE_FILE: str = ".cache.json"
+CACHE_FILE: str = ".cleanimports_cache.json"
 CACHE_VERSION: int = 1
 BACKUP_SUFFIX: str = ".bak"
 

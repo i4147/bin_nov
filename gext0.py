@@ -6,24 +6,17 @@ Usage:
     gext0 [paths ...]
 
 Examples:
-    $ gext0 src/ Runs as a script (python gext0.py) in the directory it should act on; .
+    $ gext0 src/ Runs as a script (python gext0.py) in the directory it should act on; the module can also be imported.
 
 """
 
 from __future__ import annotations
 import ast
-from multiprocessing import Pool, cpu_count
-import os
-import re
-import shutil
-import tarfile
 from typing import TYPE_CHECKING
-import zipfile
 
 
 if TYPE_CHECKING:
     from typing import Any
-
 from pathlib import Path
 
 
@@ -94,6 +87,7 @@ class EntityExtractor(ast.NodeVisitor):
         self.scope_depth -= 1
 
     def visit_Assign(self, node: ast.Assign) -> None:
+        import re
 
         if self.scope_depth == 0 and len(node.targets) == 1 and isinstance(node.targets[0], ast.Name):
             target_name = node.targets[0].id
@@ -145,6 +139,7 @@ def extract_entities_from_content(content: str, path: Path) -> list[dict[str, An
 
 
 def is_python_file_no_extension(path: Path) -> bool:
+    import re
 
     if path.suffix:
         return False
@@ -172,6 +167,8 @@ def process_single_file(path: Path) -> list[dict[str, Any]]:
 
 
 def process_archive(path: Path) -> list[dict[str, Any]]:
+    import tarfile
+    import zipfile
 
     entities = []
     if path.suffix in (".zip", ".whl"):
@@ -220,6 +217,9 @@ def worker_process(path_str: str) -> list[dict[str, Any]]:
 
 
 def main() -> None:
+    from multiprocessing import Pool, cpu_count
+    import os
+    import shutil
 
     print(f"Starting analysis in {Path.cwd()}...")
     if OUTPUT_DIR.exists():

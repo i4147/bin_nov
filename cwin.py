@@ -6,13 +6,12 @@ Usage:
     cwin [paths ...]
 
 Examples:
-    $ cwin ~/downloads --dry-run Runs as a script (python cwin.py) in the directory it should act on; .
+    $ cwin ~/downloads --dry-run Runs as a script (python cwin.py) in the directory it should act on; the module can also be imported.
 
 """
 
 from __future__ import annotations
 from pathlib import Path
-import sys
 
 
 DARWIN_PATTERNS: set[str] = {
@@ -62,6 +61,7 @@ def matches_pattern(path: Path, patterns: set) -> bool:
 
 
 def process_path(path: Path) -> tuple[str, int]:
+    import sys
 
     try:
         size = path.stat().st_size

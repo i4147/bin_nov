@@ -6,13 +6,12 @@ Usage:
     pret [files ...]
 
 Examples:
-    $ pret src/ Runs as a script (python pret.py) in the directory it should act on; .
+    $ pret src/ Runs as a script (python pret.py) in the directory it should act on; the module can also be imported.
 
 """
 
 from __future__ import annotations
 from pathlib import Path
-import sys
 from typing import TYPE_CHECKING
 
 
@@ -33,6 +32,7 @@ def process_file(path: str | Path) -> tuple[bool, Path]:
 
 
 def main() -> None:
+    import sys
 
     from dh import get_files, mpf
 

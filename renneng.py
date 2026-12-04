@@ -6,12 +6,11 @@ Usage:
     renneng
 
 Examples:
-    $ renneng Runs as a script (python renneng.py) in the directory it should act on; .
+    $ renneng Runs as a script (python renneng.py) in the directory it should act on; the module can also be imported.
 
 """
 
 from __future__ import annotations
-import os
 from pathlib import Path
 import re
 from typing import TYPE_CHECKING
@@ -50,6 +49,7 @@ def get_unique_path(path: Path) -> Path:
 
 
 def rename_files(directory: str) -> None:
+    import os
 
     for dirpath, dirnames, filenames in os.walk(directory, topdown=False):
         for name in filenames:

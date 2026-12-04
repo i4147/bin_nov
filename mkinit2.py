@@ -6,20 +6,18 @@ Usage:
     mkinit2 [package_dir]
 
 Examples:
-    $ mkinit2 mypkg/ Runs as a script (python mkinit2.py) in the directory it should act on; .
+    $ mkinit2 mypkg/ Runs as a script (python mkinit2.py) in the directory it should act on; the module can also be imported.
 
 """
 
 from __future__ import annotations
-import ast
-import multiprocessing as mp
 from pathlib import Path
-import shutil
-import sys
 from typing import TYPE_CHECKING
 
 
 def get_public_names(path: Path) -> list[str]:
+    import ast
+    import sys
 
     try:
         with open(path, "r", encoding="utf-8") as f:
@@ -50,6 +48,7 @@ def process_module(module_path: Path) -> tuple[str, list[str]]:
 
 
 def parse_existing_init(init_file: Path) -> tuple[set[str], set[str], list[str]]:
+    import ast
 
     existing_imports: set[str] = set()
     existing_all: set[str] = set()
@@ -74,6 +73,8 @@ def parse_existing_init(init_file: Path) -> tuple[set[str], set[str], list[str]]
 
 
 def main() -> None:
+    import multiprocessing as mp
+    import shutil
 
     cwd = Path.cwd()
     print(f"Scanning directory: {cwd}")

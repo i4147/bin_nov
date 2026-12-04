@@ -12,10 +12,10 @@ Examples:
 
 from __future__ import annotations
 from pathlib import Path
-import sys
 
 
 def delete_lines_from_file() -> None:
+    import sys
 
     from dh import write_text_file
 

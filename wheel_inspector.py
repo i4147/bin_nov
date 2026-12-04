@@ -5,10 +5,8 @@ Inspect and validate .whl files.
 """
 
 from __future__ import annotations
-import argparse
 from pathlib import Path
 from typing import TYPE_CHECKING
-import zipfile
 
 
 class WheelInspector:
@@ -20,6 +18,7 @@ class WheelInspector:
             print(f"[INSPECT] {message}")
 
     def inspect_wheel(self, wheel_path: Path) -> dict:
+        import zipfile
 
         if not wheel_path.exists():
             return {"error": f"File not found: {wheel_path}"}
@@ -55,6 +54,7 @@ class WheelInspector:
             return {"error": str(e)}
 
     def validate_wheel(self, wheel_path: Path) -> tuple[bool, list[str]]:
+        import zipfile
 
         issues = []
         try:
@@ -128,6 +128,7 @@ class WheelInspector:
 
 
 def main() -> None:
+    import argparse
 
     parser = argparse.ArgumentParser(description="Inspect and validate .whl files")
     parser.add_argument("wheel", nargs="?", help="Path to .whl file or directory")

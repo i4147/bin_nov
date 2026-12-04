@@ -11,22 +11,21 @@ Examples:
 """
 
 from __future__ import annotations
-import importlib
-import os
-import pkgutil
-import py_compile
 from typing import TYPE_CHECKING
 
 
 if TYPE_CHECKING:
     from typing import Any
-
 import json
 from pathlib import Path
 import site
 
 
 def run_sanity_check() -> dict[str, list[Any]]:
+    import importlib
+    import os
+    import pkgutil
+    import py_compile
 
     issues = {"compilation_errors": [], "import_errors": []}
     site_dirs = site.getsitepackages()

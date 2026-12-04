@@ -17,20 +17,11 @@ Command-line script:
 """
 
 from __future__ import annotations
-import argparse
-import ast
-import contextlib
-import difflib
-import io
-import opcode
-import pprint
-import types
 from typing import TYPE_CHECKING
 
 
 if TYPE_CHECKING:
     from typing import IO, Any, TextIO
-
 import sys
 
 
@@ -43,6 +34,8 @@ def diff_bytecode_of_files(filename_a: Any, filename_b: Any):
 
 
 def diff_bytecode(source_a: Any, source_b: Any, filename_a: str = "", filename_b: str = "") -> str:
+    import difflib
+    import pprint
 
     if dump_ast(source_a, filename_a) == dump_ast(source_b, filename_b):
         return ""
@@ -63,11 +56,15 @@ def disassemble(source: str, filename: str | None = None):
 
 
 def dump_ast(source: str, filename: str | None = None) -> str:
+    import ast
 
     return ast.dump(ast.parse(source, filename or "<string>", "exec"))
 
 
 def tree(code: Any) -> dict[str, list[Any]]:
+    import contextlib
+    import opcode
+    import types
 
     dictionary = {"co_consts": [], "co_code": []}
     for name in dir(code):
@@ -95,6 +92,7 @@ def tree(code: Any) -> dict[str, list[Any]]:
 def open_with_encoding(filename: str, encoding: str | None = None, mode: str = "r") -> IO[str]:
     if not encoding:
         encoding = detect_encoding(filename)
+    import io
 
     return io.open(filename, mode=mode, encoding=encoding, newline="")
 
@@ -113,6 +111,7 @@ def detect_encoding(filename: str):
 
 
 def parse_args(argv: list[Any]):
+    import argparse
 
     parser = argparse.ArgumentParser(description=__doc__, prog="pydiff")
     parser.add_argument("files", nargs=2, help="files to compare")

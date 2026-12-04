@@ -6,15 +6,15 @@ Usage:
     sanity-check
 
 Examples:
-    $ sanity-check Runs as a script (python sanity-check.py) in the directory it should act on; .
+    $ sanity-check Runs as a script (python sanity-check.py) in the directory it should act on; the module can also be imported.
 
 """
 
 from __future__ import annotations
-import sys
 
 
 def get_installed_packages() -> list[str]:
+    import sys
 
     from dh import runcmd
 

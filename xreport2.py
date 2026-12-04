@@ -5,15 +5,8 @@ Scan archives in a directory (sizes, integrity, extraction).
 """
 
 from __future__ import annotations
-import argparse
-import gzip
-import json
-import os
 from pathlib import Path
-import struct
-import tarfile
 from typing import TYPE_CHECKING
-import zipfile
 
 
 try:
@@ -118,6 +111,8 @@ def get_archive_type_info(path: Path):
 
 
 def analyze_gz_uncompressed_size(path: Path):
+    import os
+    import struct
 
     try:
         with open(path, "rb") as f:
@@ -153,6 +148,8 @@ def analyze_zstd_size(path: Path):
 
 
 def analyze_archive(path: Path):
+    import tarfile
+    import zipfile
 
     path = Path(path)
     ext, archive_type = get_archive_type_info(path)
@@ -265,6 +262,9 @@ def _copy_file_buffered(src_path: str | Path, dst_path: str | Path, buffer_size:
 
 
 def extract_archive(path: str | Path, out_dir: str | Path) -> tuple[bool, str]:
+    import gzip
+    import tarfile
+    import zipfile
 
     path = Path(path)
     out_dir = Path(out_dir)
@@ -363,6 +363,8 @@ def scan_directory(
 
 
 def main() -> None:
+    import argparse
+    import json
 
     parser = argparse.ArgumentParser(description="ArchiveScan CLI v1.4.2")
     parser.add_argument("directory", nargs="?", default=".", help="Directory to scan")

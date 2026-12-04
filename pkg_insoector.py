@@ -51,24 +51,12 @@ Command-line script:
 """
 
 from __future__ import annotations
-import argparse
-from collections import defaultdict
-import configparser
-import contextlib
-import csv
-from datetime import datetime
-from importlib import metadata
-import json
-import os
-import re
-import subprocess
-import sys
 from typing import TYPE_CHECKING
 
 
 if TYPE_CHECKING:
+    import argparse
     from typing import Any, Iterable, Iterator, Sequence
-
 from pathlib import Path
 import site
 
@@ -89,6 +77,7 @@ def system_site_dirs() -> list[Path]:
 
 
 def user_site_dir() -> Path | None:
+    import contextlib
 
     with contextlib.suppress(Exception):
         p = Path(site.getusersitepackages())
@@ -127,12 +116,14 @@ def pick_scan_dirs(user_only: bool, system_only: bool) -> list[Path]:
 
 
 def parse_dist_name(name: str) -> tuple[str | None, str | None]:
+    import re
 
     m = re.match(r"^(.+?)-(\d+.*?)(\.dist-info|\.egg-info)$", name)
     return (m.group(1).lower(), m.group(2)) if m else (None, None)
 
 
 def strip_dist_suffix(name: str) -> str:
+    import re
 
     for suf in (".dist-info", ".egg-info"):
         if name.endswith(suf):
@@ -144,6 +135,7 @@ def strip_dist_suffix(name: str) -> str:
 
 
 def read_metadata_version(path: Path) -> str | None:
+    import contextlib
 
     for fname in ("METADATA", "PKG-INFO"):
         f = path / fname
@@ -166,6 +158,7 @@ def has_binary_ext(pkg_dir: Path, exts: Sequence[str] = BINARY_EXTS) -> bool:
 
 
 def parse_entry_points(path: Path) -> dict[str, list[str]]:
+    import configparser
 
     out: dict[str, list[str]] = {"console_scripts": [], "gui_scripts": [], "other": []}
     if not path or not path.exists():
@@ -205,10 +198,11 @@ def parse_entry_points(path: Path) -> dict[str, list[str]]:
 
 
 def find_bin_dir() -> Path | None:
+    import sys
 
     for cand in (
         Path(sys.prefix) / "bin",
-        Path("#!/data/data/com.termux/files/usr/bin"),
+        Path("/data/data/com.termux/files/usr/bin"),
         Path("/usr/bin"),
         Path("/usr/local/bin"),
     ):
@@ -236,6 +230,7 @@ def _is_within(needle: str, haystack: Sequence[str]) -> bool:
 def _iter_metadata_in_dirs(
     dirs: Sequence[Path],
 ) -> Iterator[tuple[Any, Path]]:
+    from importlib import metadata
 
     dir_strs = [str(d.resolve()) for d in dirs]
     for dist in metadata.distributions():
@@ -311,6 +306,7 @@ def cmd_duplicates(args: argparse.Namespace) -> int:
 
 
 def cmd_multi_version(_: argparse.Namespace) -> int:
+    from collections import defaultdict
 
     versions: dict[str, set[str]] = defaultdict(set)
     for di in iter_dist_infos(all_site_dirs()):
@@ -330,6 +326,8 @@ def cmd_multi_version(_: argparse.Namespace) -> int:
 
 
 def cmd_missing_scripts(args: argparse.Namespace) -> int:
+    from datetime import datetime
+    import sys
 
     from dh import atomic_write
 
@@ -379,6 +377,9 @@ def cmd_missing_scripts(args: argparse.Namespace) -> int:
 
 
 def _entrypoints_pip_show(_: argparse.Namespace) -> int:
+    import json
+    import subprocess
+    import sys
 
     try:
         r = subprocess.run(
@@ -560,6 +561,12 @@ def _is_ignorable(p: Path) -> bool:
 
 
 def cmd_orphans(args: argparse.Namespace) -> int:
+    import contextlib
+    import csv
+    from importlib import metadata
+    import json
+    import os
+    import sys
 
     from dh import atomic_write
 
@@ -665,6 +672,7 @@ def cmd_small(args: argparse.Namespace) -> int:
 
 
 def cmd_zpkg_list(args: argparse.Namespace) -> int:
+    from importlib import metadata
 
     from dh import atomic_write
 
@@ -710,6 +718,9 @@ def cmd_zpkg_list(args: argparse.Namespace) -> int:
 
 
 def cmd_git_urls(args: argparse.Namespace) -> int:
+    import json
+    import subprocess
+    import sys
 
     from dh import atomic_write
 
@@ -791,6 +802,8 @@ def cmd_git_urls(args: argparse.Namespace) -> int:
 
 
 def cmd_save_deb(args: argparse.Namespace) -> int:
+    import subprocess
+    import sys
 
     from dh import atomic_write
 
@@ -815,6 +828,8 @@ def cmd_save_deb(args: argparse.Namespace) -> int:
 
 
 def cmd_save_keys(args: argparse.Namespace) -> int:
+    import json
+    import sys
 
     from dh import atomic_write
 
@@ -852,10 +867,12 @@ def cmd_save_keys(args: argparse.Namespace) -> int:
 
 
 def cmd_rename_node(args: argparse.Namespace) -> int:
+    import json
 
     root = Path(args.root).expanduser().resolve() if args.root else Path.cwd()
 
     def safe_name(name: str) -> str:
+        import re
 
         name = name.lstrip("@").replace("/", "__")
         return re.sub(r"[^\w.-]", "_", name)
@@ -887,6 +904,7 @@ def cmd_rename_node(args: argparse.Namespace) -> int:
 
 
 def build_parser() -> argparse.ArgumentParser:
+    import argparse
 
     p = argparse.ArgumentParser(
         prog="pkg_inspector.py",
@@ -1006,6 +1024,7 @@ def build_parser() -> argparse.ArgumentParser:
 
 
 def main(argv: Sequence[str] | None = None) -> int:
+    import sys
 
     parser = build_parser()
     args = parser.parse_args(argv)

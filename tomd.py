@@ -6,7 +6,7 @@ Usage:
     tomd [html files ...]
 
 Examples:
-    $ tomd saved_pages/ Runs as a script (python tomd.py) in the directory it should act on; .
+    $ tomd saved_pages/ Runs as a script (python tomd.py) in the directory it should act on; the module can also be imported.
 
 """
 

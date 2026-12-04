@@ -6,7 +6,7 @@ Usage:
     prompt-reformatter
 
 Examples:
-    $ prompt-reformatter Runs as a script (python prompt-reformatter.py) in the directory it should act on; .
+    $ prompt-reformatter Runs as a script (python prompt-reformatter.py) in the directory it should act on; the module can also be imported.
 
 """
 

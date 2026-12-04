@@ -6,21 +6,21 @@ Usage:
     rm_from_archive ARCHIVE.tar.zst MEMBER
 
 Examples:
-    $ rm_from_archive pkg.tar.zst pkg/tests.py Runs as a script (python rm_from_archive.py) in the directory it should act on; .
+    $ rm_from_archive pkg.tar.zst pkg/tests.py Runs as a script (python rm_from_archive.py) in the directory it should act on; the module can also be imported.
 
 """
 
 from __future__ import annotations
-import os
 from pathlib import Path
-import shutil
-import sys
-import tarfile
-import tempfile
 from typing import TYPE_CHECKING
 
 
 def delete_from_tar_zst(archive_path: str | Path, file_to_delete: str) -> None:
+    import os
+    import shutil
+    import sys
+    import tarfile
+    import tempfile
 
     import zstandard as zstd
 
@@ -79,6 +79,7 @@ def delete_from_tar_zst(archive_path: str | Path, file_to_delete: str) -> None:
 
 
 def main() -> None:
+    import sys
 
     if len(sys.argv) != 3:
         print("Usage: python script.py <archive.tar.zst> <file-to-delete>")

@@ -5,21 +5,13 @@ Unified zstandard compression and decompression toolkit.
 """
 
 from __future__ import annotations
-import argparse
-from functools import partial
-import io
-from multiprocessing import Pool
-import shutil
-import sys
-import tarfile
-import threading
-import time
 from typing import TYPE_CHECKING
 
 
 if TYPE_CHECKING:
+    import argparse
+    import tarfile
     from typing import Any, Iterable, Optional, Sequence
-
 import contextlib
 from dataclasses import dataclass
 from pathlib import Path
@@ -151,6 +143,9 @@ def run_parallel(
     operation: str,
     dry_run: bool = False,
 ) -> list[TaskResult]:
+    from multiprocessing import Pool
+    import threading
+    import time
 
     if not tasks:
         return []
@@ -163,6 +158,8 @@ def run_parallel(
     state = {"done": 0, "orig": 0, "proc": 0, "start": time.time()}
 
     def render(last: Optional[TaskResult], final: bool = False) -> None:
+        import sys
+        import time
 
         done = state["done"]
         pct = done / total * 100 if total else 0.0
@@ -206,6 +203,8 @@ def compress_file(
     keep: bool,
     only_if_smaller: bool = False,
 ) -> TaskResult:
+    import shutil
+    import time
 
     import zstandard as zstd
 
@@ -284,6 +283,9 @@ def tar_compress_dir(
     threads: int,
     keep: bool,
 ) -> TaskResult:
+    import shutil
+    import tarfile
+    import time
 
     from dh import gsz
     import zstandard as zstd
@@ -343,6 +345,9 @@ def decompress_file(
     keep: bool = True,
     untar: bool = True,
 ) -> TaskResult:
+    import shutil
+    import tarfile
+    import time
 
     import zstandard as zstd
 
@@ -492,6 +497,7 @@ def print_summary(results: Sequence[TaskResult], operation: str) -> None:
 
 
 def cmd_compress(args: argparse.Namespace) -> int:
+    from functools import partial
 
     from dh import MAX_WORKERS
     from loguru import logger
@@ -531,6 +537,7 @@ def cmd_compress(args: argparse.Namespace) -> int:
 
 
 def cmd_decompress(args: argparse.Namespace) -> int:
+    from functools import partial
 
     from dh import MAX_WORKERS
     from loguru import logger
@@ -552,6 +559,7 @@ def cmd_decompress(args: argparse.Namespace) -> int:
 
 
 def _verify_archive(archive: Path) -> None:
+    import tarfile
 
     from loguru import logger
     import zstandard as zstd
@@ -578,6 +586,8 @@ def _verify_archive(archive: Path) -> None:
 
 
 def cmd_archive_cwd(args: argparse.Namespace) -> int:
+    import shutil
+    import tarfile
 
     from dh import fsz
     from loguru import logger
@@ -638,6 +648,8 @@ def cmd_archive_cwd(args: argparse.Namespace) -> int:
 
 
 def cmd_split(args: argparse.Namespace) -> int:
+    import io
+    import tarfile
 
     from loguru import logger
     import zstandard as zstd
@@ -700,6 +712,7 @@ def cmd_split(args: argparse.Namespace) -> int:
 
 
 def build_parser() -> argparse.ArgumentParser:
+    import argparse
 
     parser = argparse.ArgumentParser(
         prog="zstd_toolkit.py",

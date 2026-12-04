@@ -20,12 +20,14 @@ Command-line script:
 """
 
 from __future__ import annotations
-import argparse
-from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
 import re
-import sys
 from typing import TYPE_CHECKING
+
+
+if TYPE_CHECKING:
+    import argparse
+    from concurrent.futures import ProcessPoolExecutor
 
 
 if TYPE_CHECKING:
@@ -247,6 +249,7 @@ def merge_pdfs(pdfs: Sequence[Path], target: Path) -> int:
 
 
 def parse_args(argv: Sequence[str] | None) -> argparse.Namespace:
+    import argparse
 
     from dh import MAX_WORKERS
 
@@ -295,6 +298,8 @@ def parse_args(argv: Sequence[str] | None) -> argparse.Namespace:
 
 
 def main(argv: Sequence[str] | None = None) -> int:
+    from concurrent.futures import ProcessPoolExecutor
+    import sys
 
     from dh import MAX_WORKERS
 

@@ -6,14 +6,12 @@ Usage:
     dj [paths ...]
 
 Examples:
-    $ dj ~/tmp Runs as a script (python dj.py) in the directory it should act on; .
+    $ dj ~/tmp Runs as a script (python dj.py) in the directory it should act on; the module can also be imported.
 
 """
 
 from __future__ import annotations
 from pathlib import Path
-import shutil
-import sys
 
 
 JUNK_FILE: Path = Path("/sdcard/data/junk")
@@ -38,6 +36,7 @@ GIT_META_DIRS = frozenset({".github"})
 
 
 def load_junk_names(path: Path = JUNK_FILE) -> frozenset[str]:
+    import sys
 
     try:
         with path.open(encoding="utf-8") as fh:
@@ -68,6 +67,7 @@ def in_git_repo(path: Path) -> bool:
 
 
 def remove(path: Path) -> None:
+    import shutil
 
     if path.is_dir() and not path.is_symlink():
         shutil.rmtree(path)
@@ -76,6 +76,7 @@ def remove(path: Path) -> None:
 
 
 def main() -> int:
+    import shutil
 
     from rignore import walk as _walk
 

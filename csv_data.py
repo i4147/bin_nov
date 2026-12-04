@@ -5,15 +5,13 @@ CSV utilities: CSV->JSON, duplicated-line reports, dpkg inventory. Analysis / de
 """
 
 from __future__ import annotations
-import argparse
-from collections import Counter, defaultdict
-from concurrent.futures import ThreadPoolExecutor
-import csv
-import json
 from pathlib import Path
-import subprocess
-import sys
 from typing import TYPE_CHECKING
+
+
+if TYPE_CHECKING:
+    import argparse
+    from collections import Counter
 
 
 if TYPE_CHECKING:
@@ -73,6 +71,7 @@ PKG_FORMAT: str = (
 # ---------------------------------------------------------------- to-json
 def csv_rows(path: Path) -> list[dict[str, str]]:
     """Read a CSV file as a list of row dicts (header row required)."""
+    import csv
 
     with path.open(newline="", encoding="utf-8") as handle:
         return [dict(row) for row in csv.DictReader(handle)]
@@ -80,6 +79,7 @@ def csv_rows(path: Path) -> list[dict[str, str]]:
 
 def csv_map(path: Path) -> dict[str, str]:
     """Read the first two columns of a CSV file as a dict."""
+    import csv
 
     result: dict[str, str] = {}
     with path.open(newline="", encoding="utf-8") as handle:
@@ -96,6 +96,8 @@ def csv_map(path: Path) -> dict[str, str]:
 
 def cmd_to_json(args: argparse.Namespace) -> int:
     """Run the ``to-json`` subcommand."""
+    import json
+    import sys
 
     from dh import atomic_write
 
@@ -112,6 +114,8 @@ def cmd_to_json(args: argparse.Namespace) -> int:
 # ------------------------------------------------------------- dup-lines
 def count_lines(path: Path) -> Counter[str]:
     """Count non-empty stripped lines in one text file."""
+    from collections import Counter
+    import sys
 
     counter: Counter[str] = Counter()
     try:
@@ -126,6 +130,7 @@ def count_lines(path: Path) -> Counter[str]:
 
 def group_by_extension(root: Path, excluded: frozenset[str]) -> dict[str, list[Path]]:
     """Group readable files under *root* by extension."""
+    from collections import defaultdict
 
     groups: dict[str, list[Path]] = defaultdict(list)
     for path in root.rglob("*"):
@@ -139,6 +144,9 @@ def group_by_extension(root: Path, excluded: frozenset[str]) -> dict[str, list[P
 
 def cmd_dup_lines(args: argparse.Namespace) -> int:
     """Report lines that occur at least --min-count times, per extension."""
+    from collections import Counter
+    from concurrent.futures import ThreadPoolExecutor
+    import csv
 
     from dh import atomic_write
 
@@ -170,6 +178,7 @@ def cmd_dup_lines(args: argparse.Namespace) -> int:
 # ------------------------------------------------------------ dpkg export
 def query_packages() -> list[list[str]]:
     """Return installed dpkg packages sorted by installed size (largest first)."""
+    import subprocess
 
     try:
         proc = subprocess.run(
@@ -194,6 +203,7 @@ def query_packages() -> list[list[str]]:
 
 def cmd_dpkg_export(args: argparse.Namespace) -> int:
     """Write installed.tsv / installed.csv for all dpkg packages."""
+    import csv
 
     from dh import atomic_write
 
@@ -216,6 +226,7 @@ def cmd_dpkg_export(args: argparse.Namespace) -> int:
 
 def build_parser() -> argparse.ArgumentParser:
     """Create the command-line parser."""
+    import argparse
 
     parser = argparse.ArgumentParser(description="CSV conversion and reporting utilities.")
     sub = parser.add_subparsers(dest="command", required=True)
@@ -266,6 +277,7 @@ def build_parser() -> argparse.ArgumentParser:
 
 def main(argv: Sequence[str] | None = None) -> int:
     """Entry point."""
+    import argparse
 
     args: argparse.Namespace = build_parser().parse_args(argv)
     return int(args.handler(args))

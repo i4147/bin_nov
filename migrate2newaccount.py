@@ -6,14 +6,12 @@ Usage:
     migrate2newaccount
 
 Examples:
-    $ migrate2newaccount Runs as a script (python migrate2newaccount.py) in the directory it should act on; .
+    $ migrate2newaccount Runs as a script (python migrate2newaccount.py) in the directory it should act on; the module can also be imported.
 
 """
 
 from __future__ import annotations
-import os
 from pathlib import Path
-import subprocess
 
 
 NEW_USER: str = "i4147"
@@ -21,6 +19,8 @@ IGNORE: set[str] = {"cpython", "neovim-source", ".git"}
 
 
 def migrate() -> None:
+    import os
+    import subprocess
 
     for repo in [d for d in os.listdir(".") if Path(d).is_dir() and d not in IGNORE]:
         os.chdir(repo)

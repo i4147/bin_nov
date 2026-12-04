@@ -12,7 +12,6 @@ Examples:
 
 from __future__ import annotations
 from pathlib import Path
-import shutil
 from typing import TYPE_CHECKING
 
 
@@ -25,6 +24,7 @@ def find_whl(subdir: Path) -> Path | None:
 
 
 def clean_subdir(subdir: Path) -> None:
+    import shutil
 
     whl = find_whl(subdir)
     if whl is None:

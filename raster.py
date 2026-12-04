@@ -6,7 +6,7 @@ Usage:
     raster FILE.so NEW_STEM
 
 Examples:
-    $ raster _speedups.so _speedups Runs as a script (python raster.py) in the directory it should act on; .
+    $ raster _speedups.so _speedups Runs as a script (python raster.py) in the directory it should act on; the module can also be imported.
 
 """
 

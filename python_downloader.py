@@ -20,20 +20,12 @@ Command-line script:
 """
 
 from __future__ import annotations
-import argparse
-from concurrent.futures import ThreadPoolExecutor
-import contextlib
-import queue
-import shutil
-import time
 from typing import TYPE_CHECKING
-import urllib.parse
-import urllib.request
 
 
 if TYPE_CHECKING:
+    import argparse
     from typing import Any, Iterable, Iterator, Optional, Self, TextIO
-
 from pathlib import Path
 import re
 import sys
@@ -94,6 +86,8 @@ def fmt_bar(fraction: float | None, width: int, spin: int = 0) -> str:
 
 
 def shorten(url: str, n: int = 42) -> str:
+    import urllib.parse
+    import urllib.request
 
     name = Path(urllib.parse.urlparse(url).path).name or url
     return name if len(name) <= n else name[: n - 1] + "…"
@@ -101,6 +95,7 @@ def shorten(url: str, n: int = 42) -> str:
 
 class Bar:
     def __init__(self, label: str, total: int | None = None) -> None:
+        import time
 
         self.label = label
         self.total = total
@@ -121,10 +116,12 @@ class Bar:
 
     @property
     def elapsed(self) -> float:
+        import time
 
         return max(time.monotonic() - self.start, 1e-6)
 
     def _tick(self) -> None:
+        import time
 
         now = time.monotonic()
         dt = now - self._last_t
@@ -208,6 +205,7 @@ class Progress:
             self._paint()
 
     def _width(self) -> int:
+        import shutil
 
         return max(shutil.get_terminal_size((80, 24)).columns - 1, 24)
 
@@ -282,6 +280,7 @@ class _UrllibStream(StreamResponse):
             yield data
 
     def close(self) -> None:
+        import contextlib
 
         with contextlib.suppress(Exception):
             self._resp.close()
@@ -297,6 +296,8 @@ class PureBackend(Backend):
         end: int | None = None,
         timeout: float = 30.0,
     ) -> _UrllibStream:
+        import urllib.parse
+        import urllib.request
 
         headers = {"User-Agent": UA, "Accept-Encoding": "identity"}
         if start is not None or end is not None:
@@ -321,6 +322,7 @@ class _RequestsStream(StreamResponse):
                 yield data
 
     def close(self) -> None:
+        import contextlib
 
         with contextlib.suppress(Exception):
             self._r.close()
@@ -353,6 +355,7 @@ class RequestsBackend(Backend):
 
 class _PycurlStream(StreamResponse):
     def __init__(self, pycurl_mod: Any, url: str, start: int | None, end: int | None, timeout: float) -> None:
+        import queue
 
         self._pycurl = pycurl_mod
         self.status: int = 0
@@ -406,6 +409,8 @@ class _PycurlStream(StreamResponse):
                 self.headers[k.strip().lower()] = v.strip()
 
     def _run(self, url: str, start: int, end: int, timeout: float) -> None:
+        import contextlib
+        import queue
 
         c = self._pycurl.Curl()
         try:
@@ -450,6 +455,8 @@ class _PycurlStream(StreamResponse):
             yield item
 
     def close(self) -> None:
+        import queue
+        import time
 
         if self._thread_done.is_set() and self._queue.empty():
             return
@@ -508,6 +515,8 @@ def _sanitize(name: str) -> str:
 
 
 def guess_filename(url: str, headers: dict) -> str:
+    import urllib.parse
+    import urllib.request
 
     cd = headers.get("content-disposition") if headers else None
     if cd:
@@ -590,6 +599,8 @@ def _chunked_download(
     size: int,
     nchunks: int = CHUNK_PARTS,
 ) -> None:
+    from concurrent.futures import ThreadPoolExecutor
+    import shutil
 
     chunk_size = size // nchunks
     ranges = []
@@ -696,6 +707,7 @@ def read_urls_from_file(path: Path) -> list[str]:
 
 
 def build_parser() -> argparse.ArgumentParser:
+    import argparse
 
     p = argparse.ArgumentParser(
         prog="dl",
@@ -741,6 +753,8 @@ def build_parser() -> argparse.ArgumentParser:
 
 
 def main(argv: list[str] | None = None) -> int:
+    from concurrent.futures import ThreadPoolExecutor
+    import time
 
     from dh import MAX_WORKERS
 

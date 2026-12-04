@@ -23,20 +23,17 @@ Command-line script:
 """
 
 from __future__ import annotations
-import argparse
-import multiprocessing as mp
 from pathlib import Path
-import shutil
-import sys
-import tarfile
 from typing import TYPE_CHECKING
 
 
 if TYPE_CHECKING:
+    import argparse
     from typing import Sequence
 
 
 def positive_int(value: str) -> int:
+    import argparse
 
     ivalue = int(value)
     if ivalue < 1:
@@ -65,12 +62,15 @@ def default_tgz_output(source: Path) -> Path:
 
 
 def create_archive(source: Path, output: Path, mode: str) -> None:
+    import tarfile
 
     with tarfile.open(output, mode) as tar:  # ty: ignore[no-matching-overload]
         tar.add(source, arcname=source.name)
 
 
 def remove_path(path: Path, *, safe_symlinks: bool = False, quiet: bool = False) -> None:
+    import shutil
+    import sys
 
     try:
         if path.is_file():
@@ -96,6 +96,7 @@ def _remove_path_worker(path_str: str) -> None:
 
 
 def cleanup_entries_parallel(entries: Sequence[Path], workers: int) -> None:
+    import multiprocessing as mp
 
     if not entries:
         return
@@ -143,6 +144,7 @@ def run_tgz(args: argparse.Namespace) -> int:
 
 
 def build_parser() -> argparse.ArgumentParser:
+    import argparse
 
     parser = argparse.ArgumentParser(prog="folder_archiver.py")
     subparsers = parser.add_subparsers(dest="command", required=True)
@@ -166,6 +168,7 @@ def build_parser() -> argparse.ArgumentParser:
 
 
 def main(argv: Sequence[str] | None = None) -> int:
+    import sys
 
     parser = build_parser()
     args = parser.parse_args(argv)

@@ -6,7 +6,7 @@ Usage:
     del10 FILE [MIN_LENGTH]
 
 Examples:
-    $ del10 links.txt 20 Runs as a script (python del10.py) in the directory it should act on; .
+    $ del10 links.txt 20 Runs as a script (python del10.py) in the directory it should act on; the module can also be imported.
 
 """
 

@@ -7,22 +7,19 @@ Review changes in version control and test scripts before using them.
 """
 
 from __future__ import annotations
-import argparse
-import logging
-import os
-from pathlib import Path
-import re
-import shutil
-import stat
-import subprocess
-import sys
-import tempfile
 from typing import TYPE_CHECKING
+
+
+if TYPE_CHECKING:
+    import re
+import logging
+from pathlib import Path
+import sys
 
 
 ROOT: Path = Path(__file__).resolve().parent.parent
 SELF = Path(__file__).resolve()
-PREFIX: str = "#!/data/data/com.termux/files/usr"
+PREFIX: str = "/data/data/com.termux/files/usr"
 PROLOGUE: tuple[str, str] = ("setopt SH_WORD_SPLIT GLOB_SUBST", "unsetopt NOMATCH")
 LOG = logging.getLogger("migration")
 
@@ -34,6 +31,8 @@ def scripts(ext: str, only: set[str] | None) -> list[Path]:
 
 
 def repo_files() -> list[Path]:
+    import os
+    import subprocess
 
     try:
         result = subprocess.run(
@@ -60,6 +59,7 @@ def read_utf8(path: Path) -> str | None:
 
 
 def transform(text: str, reverse: bool) -> str:
+    import re
 
     lines = text.splitlines(keepends=True)
     nl = "\r\n" if lines and lines[0].endswith("\r\n") else "\n"
@@ -97,12 +97,14 @@ def transform(text: str, reverse: bool) -> str:
 
 
 def reference_regex(names: list[str], ext: str) -> re.Pattern[str]:
+    import re
 
     alternatives = "|".join(re.escape(n) for n in sorted(names, key=len, reverse=True))
     return re.compile(rf"(?<![A-Za-z0-9_.-])({alternatives})\.{ext}(?![A-Za-z0-9_.-])")
 
 
 def selected_links(names: set[str], src: str) -> list[tuple[Path, str]]:
+    import os
 
     result = []
     for path in sorted(ROOT.iterdir()):
@@ -118,6 +120,8 @@ def selected_links(names: set[str], src: str) -> list[tuple[Path, str]]:
 
 
 def syntax_check(path: Path, shell: str, problems: list[str]) -> None:
+    import shutil
+    import subprocess
 
     executable = shutil.which(shell)
     if not executable:
@@ -134,6 +138,7 @@ def syntax_check(path: Path, shell: str, problems: list[str]) -> None:
 
 
 def check(only: set[str] | None, reverse: bool) -> list[str]:
+    import shutil
 
     src, dst = ("sh", "zsh") if reverse else ("zsh", "sh")
     problems = []
@@ -172,6 +177,9 @@ def check(only: set[str] | None, reverse: bool) -> list[str]:
 
 
 def migrate(only: set[str] | None, reverse: bool) -> None:
+    import os
+    import stat
+    import tempfile
 
     from dh import atomic_write
 
@@ -247,6 +255,7 @@ def migrate(only: set[str] | None, reverse: bool) -> None:
 
 
 def main() -> int:
+    import argparse
 
     parser = argparse.ArgumentParser(description=__doc__)
     mode = parser.add_mutually_exclusive_group()

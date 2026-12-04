@@ -6,17 +6,17 @@ Usage:
     emptywhl
 
 Examples:
-    $ emptywhl Runs as a script (python emptywhl.py) in the directory it should act on; .
+    $ emptywhl Runs as a script (python emptywhl.py) in the directory it should act on; the module can also be imported.
 
 """
 
 from __future__ import annotations
-import csv
 from pathlib import Path
-import zipfile
 
 
 def is_empty_wheel(wheel_path: str) -> bool:
+    import csv
+    import zipfile
 
     print(f"checking {wheel_path}")
     try:

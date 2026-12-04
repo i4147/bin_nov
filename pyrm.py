@@ -12,10 +12,7 @@ Name matching is case-insensitive and exact.
 from __future__ import annotations
 import argparse
 from dataclasses import dataclass
-import multiprocessing as mp
 from pathlib import Path
-import shutil
-import sys
 from typing import TYPE_CHECKING, Any, Sequence
 
 from rich.console import Console
@@ -41,6 +38,7 @@ def is_directory_entry(path: Path) -> bool:
 
 def remove_entry(path: Path) -> Result:
     """Measure and delete one entry. Runs in a worker process."""
+    import shutil
 
     from dh import gsz
 
@@ -99,12 +97,15 @@ def print_line(index: int, total: int, rel: str, size: int) -> None:
 
 
 def main() -> int:
+    import multiprocessing as mp
+    import sys
 
     from dh import fsz, gsz
     from loguru import logger
 
     logger.remove()
     logger.add(sys.stderr, format="<level>{level: <8}</level> {message}")
+    import argparse
 
     parser = argparse.ArgumentParser(description="Remove readme.md entries or files by extension (dry-run by default).")
     scope = parser.add_mutually_exclusive_group()

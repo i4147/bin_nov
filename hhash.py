@@ -17,18 +17,12 @@ Command-line script:
 """
 
 from __future__ import annotations
-import argparse
-from functools import reduce
-import hashlib
-import json
-import operator
-import sys
 from typing import TYPE_CHECKING
-import uuid as uuidlib
 
 
 if TYPE_CHECKING:
     from typing import Any, Optional, Sequence
+    import uuid as uuidlib
 
 
 DEFAULT_WORDLIST: tuple[str, ...] = (
@@ -335,6 +329,8 @@ class HumanHasher:
 
     @staticmethod
     def compress(byte_values: Sequence[int], target: int) -> list[int]:
+        from functools import reduce
+        import operator
 
         length = len(byte_values)
         if target > length:
@@ -347,23 +343,27 @@ class HumanHasher:
         return [checksum(seg) for seg in segments]
 
     def uuid(self, words: int = 4, separator: str = "-") -> tuple[str, str]:
+        import uuid as uuidlib
 
         digest = uuidlib.uuid4().hex
         return self.humanize(digest, words, separator), digest
 
     def uuid_obj(self, words: int = 4, separator: str = "-") -> tuple[uuidlib.UUID, str, str]:
+        import uuid as uuidlib
 
         u = uuidlib.uuid4()
         digest = u.hex
         return u, self.humanize(digest, words, separator), digest
 
     def uuid5(self, namespace: uuidlib.UUID, name: str, words: int = 4, separator: str = "-") -> tuple[str, str]:
+        import uuid as uuidlib
 
         u = uuidlib.uuid5(namespace, name)
         digest = u.hex
         return self.humanize(digest, words, separator), digest
 
     def uuid3(self, namespace: uuidlib.UUID, name: str, words: int = 4, separator: str = "-") -> tuple[str, str]:
+        import uuid as uuidlib
 
         u = uuidlib.uuid3(namespace, name)
         digest = u.hex
@@ -376,6 +376,7 @@ class HumanHasher:
         words: int = 4,
         separator: str = "-",
     ) -> tuple[str, str]:
+        import hashlib
 
         if isinstance(data, str):
             data = data.encode("utf-8")
@@ -409,6 +410,7 @@ def _read_binary_file(path: str) -> bytes:
 
 
 def _resolve_namespace(ns_str: str) -> uuidlib.UUID:
+    import uuid as uuidlib
 
     try:
         return uuidlib.UUID(ns_str)
@@ -421,6 +423,9 @@ def _resolve_namespace(ns_str: str) -> uuidlib.UUID:
 
 
 def main() -> None:
+    import argparse
+    import json
+    import sys
 
     parser = argparse.ArgumentParser(description="Human-readable UUID/hash tool")
     parser.add_argument("--uuid", action="store_true", help="Generate a human-readable UUID")

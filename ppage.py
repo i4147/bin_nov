@@ -6,12 +6,11 @@ Usage:
     ppage [pdfs ...] [-t]
 
 Examples:
-    $ ppage book.pdf $ ppage book.pdf -t Runs as a script (python ppage.py) in the directory it should act on; .
+    $ ppage book.pdf $ ppage book.pdf -t Runs as a script (python ppage.py) in the directory it should act on; the module can also be imported.
 
 """
 
 from __future__ import annotations
-from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 import sys
 from typing import TYPE_CHECKING
@@ -54,6 +53,7 @@ def process_pdfs(
     output_dir: Path | None = None,
     text_mode: bool = False,
 ) -> None:
+    from concurrent.futures import ThreadPoolExecutor
 
     if output_dir is None:
         output_dir = Path.cwd() / "output"

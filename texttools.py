@@ -36,15 +36,12 @@ Command-line script:
 """
 
 from __future__ import annotations
-import argparse
-import sys
 from typing import TYPE_CHECKING
-import unicodedata
 
 
 if TYPE_CHECKING:
+    import argparse
     from typing import Final, Sequence
-
 from pathlib import Path
 import re
 
@@ -59,6 +56,7 @@ SENT_SPLIT: Final[re.Pattern[str]] = re.compile(r"(?<!\w\.\w.)(?<![A-Z][a-z]\.)(
 
 
 def _clean_file(filename: Path) -> None:
+    import unicodedata
 
     from dh import atomic_write
 
@@ -80,6 +78,7 @@ def cmd_clean(args: argparse.Namespace) -> int:
 
 
 def _normalize_line(line: str) -> str:
+    import unicodedata
 
     text = unicodedata.normalize("NFKC", line)
     text = "".join(ch for ch in text if ch.isprintable())
@@ -98,6 +97,7 @@ def _normalize_file_in_place(path: Path) -> None:
 
 
 def cmd_normalize_lines(args: argparse.Namespace) -> int:
+    import sys
 
     input_path = Path(args.filename)
     if not input_path.is_file():
@@ -121,6 +121,7 @@ def _normalize_white_space(input_path: Path) -> None:
 
 
 def cmd_norm_white(args: argparse.Namespace) -> int:
+    import sys
 
     path = Path(args.filename)
     if not path.is_file():
@@ -250,6 +251,7 @@ def cmd_reformatext(args: argparse.Namespace) -> int:
 
 
 def build_parser() -> argparse.ArgumentParser:
+    import argparse
 
     parser = argparse.ArgumentParser(prog="texttools")
     sub = parser.add_subparsers(dest="command", required=True)

@@ -52,18 +52,13 @@ Command-line script:
 """
 
 from __future__ import annotations
-import argparse
-import ast
-from concurrent.futures import ProcessPoolExecutor
-from datetime import datetime
-import hashlib
-import re
 from typing import TYPE_CHECKING
 
 
 if TYPE_CHECKING:
+    import argparse
+    import ast
     from typing import Iterable
-
 from pathlib import Path
 
 from loguru import logger
@@ -90,6 +85,7 @@ def _iter_py_files(paths: Iterable[Path], skip: frozenset[str] = frozenset()) ->
 
 
 def _read_and_parse(path: Path) -> tuple[str, ast.Module] | tuple[None, None]:
+    import ast
 
     try:
         src = path.read_text(encoding="utf-8")
@@ -99,6 +95,7 @@ def _read_and_parse(path: Path) -> tuple[str, ast.Module] | tuple[None, None]:
 
 
 def _strip_docstring_and_unparse(node: ast.FunctionDef) -> str:
+    import ast
 
     body = [
         stmt
@@ -127,6 +124,7 @@ def _strip_docstring_and_unparse(node: ast.FunctionDef) -> str:
 
 
 def _normalized_hash(node: ast.FunctionDef) -> str:
+    import hashlib
 
     return hashlib.sha256(_strip_docstring_and_unparse(node).encode()).hexdigest()
 
@@ -137,6 +135,7 @@ def _raw_source(source: str, node: ast.FunctionDef) -> str:
 
 
 def _raw_hash(source: str, node: ast.FunctionDef) -> str:
+    import hashlib
 
     return hashlib.sha256(_raw_source(source, node).encode()).hexdigest()
 
@@ -146,6 +145,7 @@ def _function_hash(source: str, node: ast.FunctionDef, match: str) -> str:
 
 
 def _build_dh_map(dh_path: Path, match: str) -> dict[str, tuple[str, str]]:
+    import ast
 
     result: dict[str, tuple[str, str]] = {}
     for py_file in sorted(dh_path.glob("**/*.py")):
@@ -167,6 +167,7 @@ def _insert_dh_imports(
     matched: dict[str, str],
     style: str,
 ) -> str:
+    import ast
 
     try:
         tree = ast.parse(source)
@@ -199,6 +200,7 @@ def _insert_dh_imports(
 
 
 def _prune_unused_imports(source: str) -> str:
+    import ast
 
     try:
         tree = ast.parse(source)
@@ -237,6 +239,7 @@ def _apply_reverse_to_file(
     prune: bool,
     debug: bool,
 ) -> tuple[Path, bool, str]:
+    import ast
 
     from dh import atomic_write
 
@@ -284,6 +287,7 @@ def _reverse_worker(args: tuple) -> tuple[Path, bool, str]:
 
 
 def cmd_reverse(args: argparse.Namespace) -> int:
+    from concurrent.futures import ProcessPoolExecutor
 
     from dh import MAX_WORKERS
 
@@ -330,6 +334,7 @@ def cmd_reverse(args: argparse.Namespace) -> int:
 
 
 def _build_dh_export_map(dh_path: Path) -> dict[str, Path]:
+    import ast
 
     init = dh_path / "__init__.py"
     if not init.exists():
@@ -349,6 +354,7 @@ def _build_dh_export_map(dh_path: Path) -> dict[str, Path]:
 
 
 def _collect_local_refs(node: ast.AST, names: set[str]) -> set[str]:
+    import ast
 
     refs: set[str] = set()
     for child in ast.walk(node):
@@ -358,6 +364,8 @@ def _collect_local_refs(node: ast.AST, names: set[str]) -> set[str]:
 
 
 def _collect_inline_source(module_file: Path, func_name: str) -> tuple[list[str], list[str]]:
+    import ast
+    import re
 
     if not module_file.exists():
         return ([], [])
@@ -412,6 +420,7 @@ def _collect_inline_source(module_file: Path, func_name: str) -> tuple[list[str]
 
 
 def _inline_file(path: Path, dh_map: dict[str, Path], apply: bool) -> tuple[Path, bool, str]:
+    import ast
 
     from dh import atomic_write
 
@@ -482,6 +491,7 @@ def _inline_worker(args: tuple) -> tuple[Path, bool, str]:
 
 
 def cmd_inline(args: argparse.Namespace) -> int:
+    from concurrent.futures import ProcessPoolExecutor
 
     from dh import MAX_WORKERS
 
@@ -520,6 +530,7 @@ def cmd_inline(args: argparse.Namespace) -> int:
 
 
 def _scan_dh_references(py_file: Path, dh_name: str) -> list[str]:
+    import ast
 
     _source, tree = _read_and_parse(py_file)
     if tree is None:
@@ -557,6 +568,7 @@ def _scan_dh_references(py_file: Path, dh_name: str) -> list[str]:
 
 
 def _count_dh_calls(py_file: Path, names: set[str]) -> dict[str, int]:
+    import ast
 
     _, tree = _read_and_parse(py_file)
     if tree is None:
@@ -574,6 +586,7 @@ def _format_usage_report(
     per_function: dict[str, dict[str, int]],
     dh_name: str,
 ) -> str:
+    from datetime import datetime
 
     lines: list[str] = []
     lines.append("=" * 40)
@@ -643,6 +656,7 @@ def cmd_usage(args: argparse.Namespace) -> int:
 
 
 def _build_parser() -> argparse.ArgumentParser:
+    import argparse
 
     parser = argparse.ArgumentParser(
         prog="dh_tools",

@@ -23,13 +23,12 @@ Command-line script:
 """
 
 from __future__ import annotations
-import argparse
-from concurrent.futures import ProcessPoolExecutor
-import os
 from pathlib import Path
-import py_compile
-import sys
 from typing import TYPE_CHECKING
+
+
+if TYPE_CHECKING:
+    import argparse
 
 
 def get_py_files(target: Path) -> list[Path]:
@@ -54,6 +53,7 @@ def compile_single_file(
     legacy: bool = False,
     delete_source: bool = False,
 ) -> bool:
+    import py_compile
 
     file_path = Path(file_path)
     if not file_path.exists() or file_path.is_symlink() or ".git" in file_path.parts:
@@ -70,6 +70,9 @@ def compile_single_file(
 
 
 def cmd_compile(args: argparse.Namespace) -> None:
+    from concurrent.futures import ProcessPoolExecutor
+    import os
+    import sys
 
     os.environ["PYTHONPYCACHEPREFIX"] = args.pycache_prefix
     sys.pycache_prefix = args.pycache_prefix
@@ -97,6 +100,7 @@ def cmd_compile(args: argparse.Namespace) -> None:
 
 
 def cmd_measure(args: argparse.Namespace) -> None:
+    from concurrent.futures import ProcessPoolExecutor
 
     from dh import fsz, gsz
 
@@ -124,6 +128,7 @@ def cmd_measure(args: argparse.Namespace) -> None:
 
 
 def main() -> None:
+    import argparse
 
     parser = argparse.ArgumentParser(description="Unified Python Bytecode Compiler and Disk Space Tracker")
     subparsers = parser.add_subparsers(dest="command", required=True)

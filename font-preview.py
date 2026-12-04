@@ -5,14 +5,11 @@ Generate an HTML preview page for the fonts found under the current directory.
 """
 
 from __future__ import annotations
-from base64 import b64encode
-from html import escape
 from typing import TYPE_CHECKING
 
 
 if TYPE_CHECKING:
     from typing import Any
-
 from pathlib import Path
 
 
@@ -26,6 +23,8 @@ FONT_FORMATS: dict[str, tuple[Any, ...]] = {
 
 
 def main() -> None:
+    from base64 import b64encode
+    from html import escape
 
     from dh import atomic_write
 

@@ -6,16 +6,13 @@ Usage:
     bash2py SCRIPT.sh
 
 Examples:
-    $ bash2py install.sh Runs as a script (python bash2py.py) in the directory it should act on; .
+    $ bash2py install.sh Runs as a script (python bash2py.py) in the directory it should act on; the module can also be imported.
 
 """
 
 from __future__ import annotations
-import io
 from pathlib import Path
 import re
-import sys
-import tokenize
 from typing import TYPE_CHECKING
 
 
@@ -62,6 +59,8 @@ def extract_python_heredocs(bash_text: str) -> list[str]:
 
 
 def format_python_code(code: str) -> str:
+    import io
+    import tokenize
 
     if not code.endswith("\n"):
         code += "\n"
@@ -226,6 +225,7 @@ def get_output_path(input_path: Path, idx: int, total: int) -> Path:
 
 
 def main() -> None:
+    import sys
 
     from dh import atomic_write
 

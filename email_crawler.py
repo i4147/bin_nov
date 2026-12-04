@@ -6,19 +6,14 @@ Usage:
     email_crawler URL
 
 Examples:
-    $ email_crawler https://example.com Runs as a script (python email_crawler.py) in the directory it should act on; .
+    $ email_crawler https://example.com Runs as a script (python email_crawler.py) in the directory it should act on; the module can also be imported.
 
 """
 
 from __future__ import annotations
 from pathlib import Path
 import re
-import sys
-import traceback
 from typing import TYPE_CHECKING
-import urllib.error
-import urllib.parse
-import urllib.request
 
 
 if TYPE_CHECKING:
@@ -123,6 +118,9 @@ class CrawlerDb:
         return email_set
 
     def get_all_domains(self) -> set[str] | None:
+        import urllib.error
+        import urllib.parse
+        import urllib.request
 
         from sqlalchemy import select
 
@@ -168,6 +166,9 @@ db.connect()
 
 
 def retrieve_html(url: str) -> str | None:
+    import urllib.error
+    import urllib.parse
+    import urllib.request
 
     req = urllib.request.Request(url, headers={"User-Agent": "Just-Crawling/0.2"})
     try:
@@ -188,6 +189,9 @@ def find_emails_in_html(html: str | None) -> set[str]:
 
 
 def find_links_in_html_with_same_hostname(url: str, html: str | None) -> set[str]:
+    import urllib.error
+    import urllib.parse
+    import urllib.request
 
     if not html:
         return set()
@@ -224,6 +228,9 @@ def find_emails_2_level_deep(url: str) -> set[str]:
 
 
 def crawl(keywords: str) -> None:
+    import urllib.error
+    import urllib.parse
+    import urllib.request
 
     logger.info("-" * 40)
     logger.info("Keywords to Google for: {}", keywords)
@@ -247,6 +254,8 @@ def crawl(keywords: str) -> None:
 
 
 def main() -> None:
+    import sys
+    import traceback
 
     from dh import atomic_write
 

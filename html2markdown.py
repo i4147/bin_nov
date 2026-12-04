@@ -37,16 +37,14 @@ Command-line script:
 """
 
 from __future__ import annotations
-import argparse
-from concurrent.futures import ProcessPoolExecutor
 import html.parser
-import importlib.util
 from pathlib import Path
 import re
-import subprocess
-import sys
 from typing import TYPE_CHECKING
-import urllib.request
+
+
+if TYPE_CHECKING:
+    import argparse
 
 
 if TYPE_CHECKING:
@@ -183,6 +181,7 @@ def convert_engine(
     command: str,
     source_path: Path,
 ) -> str:
+    import subprocess
 
     body: str = main_content(source) if only_main else source
     if engine == "trafilatura":
@@ -240,6 +239,7 @@ def pick_engine(requested: str) -> str:
         ("html2text", "html2text"),
         ("markdownify", "markdownify"),
     ]
+    import importlib.util
 
     for module, engine in candidates:
         if importlib.util.find_spec(module) is not None:
@@ -248,6 +248,7 @@ def pick_engine(requested: str) -> str:
 
 
 def convert_one(job: tuple[Path, str, bool, bool, str, bool]) -> tuple[Path, bool, str]:
+    import subprocess
 
     from dh import atomic_write
 
@@ -288,6 +289,7 @@ def find_html(inputs: Sequence[Path], recursive: bool) -> list[Path]:
 
 
 def run_batch(files: list[Path], engine: str, args: argparse.Namespace) -> int:
+    from concurrent.futures import ProcessPoolExecutor
 
     from dh import MAX_WORKERS
 
@@ -341,6 +343,7 @@ def cmd_to_text(args: argparse.Namespace) -> int:
 
 
 def fetch_plain(url: str) -> str:
+    import urllib.request
 
     request = urllib.request.Request(url, headers={"User-Agent": "html-to-markdown-tool"})
     with urllib.request.urlopen(request, timeout=30) as response:
@@ -349,6 +352,7 @@ def fetch_plain(url: str) -> str:
 
 
 def cmd_fetch(args: argparse.Namespace) -> int:
+    import sys
 
     if args.render:
         try:
@@ -389,6 +393,7 @@ def write_fetch(args: argparse.Namespace, text: str) -> None:
 
 
 def build_parser() -> argparse.ArgumentParser:
+    import argparse
 
     parser = argparse.ArgumentParser(description="HTML -> Markdown/text conversion.")
     sub = parser.add_subparsers(dest="command", required=True)
@@ -443,6 +448,7 @@ def build_parser() -> argparse.ArgumentParser:
 
 
 def main(argv: Sequence[str] | None = None) -> int:
+    import argparse
 
     args: argparse.Namespace = build_parser().parse_args(argv)
     return int(args.handler(args))

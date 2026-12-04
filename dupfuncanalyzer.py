@@ -20,12 +20,13 @@ Command-line script:
 """
 
 from __future__ import annotations
-import argparse
-import ast
-from collections import defaultdict
-from multiprocessing import Pool
+from typing import TYPE_CHECKING
+
+
+if TYPE_CHECKING:
+    import ast
 from pathlib import Path
-from typing import TYPE_CHECKING, Any
+from typing import Any
 
 
 POOL_SIZE: int = 8
@@ -38,6 +39,7 @@ RepeatedItem = dict[str, Any]
 
 
 def get_source(node: ast.AST, content: str) -> str:
+    import ast
 
     return ast.get_source_segment(content, node) or ""
 
@@ -49,6 +51,8 @@ def normalize_source(source: str) -> str:
 
 
 def analyze_file(path: Path) -> dict[str, Any]:
+    import ast
+    from collections import defaultdict
 
     definitions: defaultdict[DefinitionKey, list[str]] = defaultdict(list)
     source_map: SourceMap = {}
@@ -69,6 +73,8 @@ def analyze_file(path: Path) -> dict[str, Any]:
 
 
 def analyze_files(target_dirs: list[Path] | None = None) -> list[RepeatedItem]:
+    from collections import defaultdict
+    from multiprocessing import Pool
 
     resolved_dirs: list[Path] = target_dirs or [Path.cwd()]
     py_files: list[Path] = []
@@ -115,6 +121,7 @@ def save_dh_module(
 
 
 def refactor_file(path: Path, repeated: list[RepeatedItem]) -> None:
+    import ast
 
     from dh import atomic_write
 
@@ -159,6 +166,7 @@ def apply_refactoring(
     repeated: list[RepeatedItem],
     target_dirs: list[Path] | None = None,
 ) -> None:
+    from multiprocessing import Pool
 
     resolved_dirs: list[Path] = target_dirs or [Path.cwd()]
     py_files: list[Path] = []
@@ -172,6 +180,7 @@ def apply_refactoring(
 
 
 def main() -> None:
+    import argparse
 
     parser = argparse.ArgumentParser(description="Detect and refactor duplicate functions")
     parser.add_argument(

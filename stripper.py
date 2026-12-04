@@ -5,16 +5,7 @@ strip comments from files that use # as comment char
 """
 
 from __future__ import annotations
-import argparse
-import codecs
-from collections import deque
-import contextlib
 from dataclasses import dataclass
-import io
-import multiprocessing as mp
-import os
-import stat
-import tempfile
 from typing import TYPE_CHECKING
 
 
@@ -50,6 +41,7 @@ def walk_files(
     roots: Iterable[Path],
     skip_dirs: AbstractSet[str] = SKIP_DIRS,
 ) -> Iterator[Path]:
+    from collections import deque
 
     stack: deque[Path] = deque()
     for root in roots:
@@ -162,6 +154,7 @@ def strip_line_comment(
 
 
 def is_valid_text_head(raw: IO[bytes]) -> bool:
+    import codecs
 
     head = raw.read(PROBE_BYTES)
     if not head or b"\x00" in head:
@@ -187,6 +180,11 @@ def copy_exact_bytes(src_path: Path, dst: IO[bytes], count: int) -> None:
 
 
 def process_file(path: Path) -> tuple[Path, int]:
+    import contextlib
+    import io
+    import os
+    import stat
+    import tempfile
 
     try:
         st = path.stat(follow_symlinks=False)
@@ -303,6 +301,7 @@ def format_freed_space(total_bytes: int) -> str:
 
 
 def deduplicate_inputs(paths: Sequence[Path]) -> tuple[Path, ...]:
+    import os
 
     seen: set[str] = set()
     unique: list[Path] = []
@@ -315,6 +314,8 @@ def deduplicate_inputs(paths: Sequence[Path]) -> tuple[Path, ...]:
 
 
 def parse_args(argv: Sequence[str] | None = None) -> CliConfig:
+    import argparse
+    import multiprocessing as mp
 
     parser = argparse.ArgumentParser(description="Remove #-style comments from files in-place.")
     parser.add_argument(
@@ -337,6 +338,7 @@ def parse_args(argv: Sequence[str] | None = None) -> CliConfig:
 
 
 def main(argv: Sequence[str] | None = None) -> int:
+    import multiprocessing as mp
 
     from rich.console import Console
     from rich.text import Text

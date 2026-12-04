@@ -20,19 +20,14 @@ Command-line script:
 """
 
 from __future__ import annotations
-import argparse
-from datetime import datetime
-import os
-import pickle
 from typing import TYPE_CHECKING
-from urllib.parse import urlencode
 
 
 if TYPE_CHECKING:
+    import argparse
     from typing import Any, Optional
 
     from google.oauth2.credentials import Credentials
-
 from pathlib import Path
 
 
@@ -53,6 +48,7 @@ DEFAULT_BACKUP_DIR: str = "./google_drive_backup"
 
 
 def _iso_to_timestamp(value: str) -> Optional[float]:
+    from datetime import datetime
 
     if not value:
         return None
@@ -80,6 +76,7 @@ class DriveClient:
         client_id: Optional[str] = None,
         client_secret: Optional[str] = None,
     ) -> None:
+        import os
 
         self.auth_mode = auth_mode
         self.credentials_file = credentials_file
@@ -92,6 +89,7 @@ class DriveClient:
         self.service = self._authenticate()
 
     def _authenticate(self):
+        import pickle
 
         from google.auth.transport.requests import Request
         from googleapiclient.discovery import build
@@ -139,6 +137,7 @@ class DriveClient:
         return flow.run_local_server(port=0)
 
     def _manual_oauth_flow(self):
+        from urllib.parse import urlencode
 
         from google.oauth2.credentials import Credentials
         import requests
@@ -221,6 +220,7 @@ class DriveClient:
         return files[0] if files else None
 
     def download_file(self, file_id: str, name: str, dest: str | Path) -> bool:
+        import os
 
         from googleapiclient.errors import HttpError
         from googleapiclient.http import MediaIoBaseDownload
@@ -253,6 +253,7 @@ class DriveClient:
         sanitize: bool = False,
         indent: int = 0,
     ) -> None:
+        import os
 
         prefix = "  " * indent
         print(f"{prefix}📁 Syncing: {label}")
@@ -295,6 +296,7 @@ def _make_client(args: argparse.Namespace) -> DriveClient:
 
 
 def cmd_download(args: argparse.Namespace) -> int:
+    import os
 
     try:
         client = _make_client(args)
@@ -401,6 +403,7 @@ def _add_auth_arguments(parser: argparse.ArgumentParser) -> None:
 
 
 def build_parser() -> argparse.ArgumentParser:
+    import argparse
 
     parser = argparse.ArgumentParser(
         prog="gdrive_sync.py",

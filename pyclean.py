@@ -40,17 +40,13 @@ Command-line script:
 """
 
 from __future__ import annotations
-import argparse
-from concurrent.futures import ProcessPoolExecutor
-import io
-import re
-import sys
 from typing import TYPE_CHECKING
 
 
 if TYPE_CHECKING:
+    import argparse
+    import re
     from typing import Any, Optional, Sequence
-
 import ast
 from pathlib import Path
 
@@ -302,6 +298,7 @@ def strip_text_fallback(source: str, *, preserve_module_docstring: bool = True) 
 
 
 def _tidy(source: str) -> str:
+    import re
 
     source = re.sub(r"\n\n+", "\n", source)
     return "\n".join(line.rstrip() for line in source.split("\n"))
@@ -396,6 +393,7 @@ def strip_libcst(
     preserve_shebang: bool = True,
     preserve_fmt_type: bool = True,
 ) -> tuple[Optional[str], int, int]:
+    import io
 
     if not HAS_LIBCST:
         return None, 0, 0
@@ -490,6 +488,7 @@ def cmd_strip(args: argparse.Namespace) -> int:
     failures = 0
 
     def iter_results():
+        from concurrent.futures import ProcessPoolExecutor
 
         from dh import MAX_WORKERS
 
@@ -528,6 +527,7 @@ def cmd_strip(args: argparse.Namespace) -> int:
 
 
 def _scan_file_for_findings(path_str: str) -> tuple[str, list[tuple[int, str, bool]]]:
+    import re
 
     path = Path(path_str)
     findings: list[tuple[int, str, bool]] = []
@@ -574,6 +574,7 @@ def _scan_file_for_findings(path_str: str) -> tuple[str, list[tuple[int, str, bo
 
 
 def cmd_check(args: argparse.Namespace) -> int:
+    import sys
 
     from dh import MAX_WORKERS, atomic_write
 
@@ -588,6 +589,7 @@ def cmd_check(args: argparse.Namespace) -> int:
     print(f"Scanning {len(files)} Python files with {MAX_WORKERS} workers...\n")
 
     def iter_results():
+        from concurrent.futures import ProcessPoolExecutor
 
         from dh import MAX_WORKERS
 
@@ -630,6 +632,7 @@ def cmd_check(args: argparse.Namespace) -> int:
 
 
 def _default_module_pattern(name: str) -> re.Pattern[str]:
+    import re
 
     return re.compile(rf'^\s*"""\s*Module for\s+{re.escape(name)}\s*\.?\s*"""\s*$')
 
@@ -637,6 +640,7 @@ def _default_module_pattern(name: str) -> re.Pattern[str]:
 def _clean_module_doc_worker(
     job: tuple[str, int, Optional[str]],
 ) -> Optional[tuple[str, bool, Optional[int]]]:
+    import re
 
     from dh import atomic_write
 
@@ -686,6 +690,7 @@ def cmd_clean_module_doc(args: argparse.Namespace) -> int:
     jobs = [(str(f), args.top, args.pattern) for f in files]
 
     def iter_results():
+        from concurrent.futures import ProcessPoolExecutor
 
         from dh import MAX_WORKERS
 
@@ -711,6 +716,7 @@ def cmd_clean_module_doc(args: argparse.Namespace) -> int:
 
 
 def build_parser() -> argparse.ArgumentParser:
+    import argparse
 
     parser = argparse.ArgumentParser(
         prog="pyclean.py",

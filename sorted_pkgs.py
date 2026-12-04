@@ -6,15 +6,12 @@ Usage:
     sorted_pkgs [-r] [N]
 
 Examples:
-    $ sorted_pkgs 20 Runs as a script (python sorted_pkgs.py) in the directory it should act on; .
+    $ sorted_pkgs 20 Runs as a script (python sorted_pkgs.py) in the directory it should act on; the module can also be imported.
 
 """
 
 from __future__ import annotations
-import json
 from pathlib import Path
-import shutil
-import subprocess
 import sys
 
 
@@ -32,6 +29,7 @@ def human_size(kib: int) -> str:
 
 
 def get_installed() -> list[tuple[str, int]]:
+    import subprocess
 
     proc = subprocess.run(
         [
@@ -62,6 +60,7 @@ def get_installed() -> list[tuple[str, int]]:
 
 
 def term_width() -> int:
+    import shutil
 
     return shutil.get_terminal_size(fallback=(80, 24)).columns
 
@@ -84,6 +83,7 @@ def render(packages: list[tuple[str, int]], width: int) -> str:
 
 
 def main(argv: list[str]) -> int:
+    import json
 
     from dh import atomic_write
 

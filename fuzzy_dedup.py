@@ -23,19 +23,12 @@ Command-line script:
 """
 
 from __future__ import annotations
-import argparse
-from collections import defaultdict
-import csv
-import json
-import os
-import shutil
-import sys
 from typing import TYPE_CHECKING, Any
 
 
 if TYPE_CHECKING:
+    import argparse
     from typing import Iterable, Iterator, Mapping, Sequence
-
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -99,6 +92,8 @@ def progress(
 
 
 def iter_files(options: ScanOptions) -> Iterator[Path]:
+    import os
+    import sys
 
     root = options.root.resolve()
     if not root.exists():
@@ -133,6 +128,7 @@ def read_for_hash(path: Path, max_bytes: int | None) -> bytes:
 
 
 def hash_file(path: Path, max_bytes: int | None) -> FileHash | None:
+    import sys
 
     try:
         data = read_for_hash(path, max_bytes)
@@ -163,6 +159,7 @@ def hash_files(
 def exact_duplicate_groups(
     hashes: Mapping[Path, FileHash],
 ) -> dict[str, list[Path]]:
+    from collections import defaultdict
 
     groups: defaultdict[str, list[Path]] = defaultdict(list)
     for item in hashes.values():
@@ -178,6 +175,7 @@ def fuzzy_groups(
     mark_on_match: bool = True,
     minimum_group_size: int = 2,
 ) -> list[list[Path]]:
+    import sys
 
     exact_groups = exact_duplicate_groups(hashes)
     excluded: set[Path] = set()
@@ -248,6 +246,8 @@ def copy_groups(
     *,
     prefix: str = "similarity_group",
 ) -> None:
+    import shutil
+    import sys
 
     output.mkdir(parents=True, exist_ok=True)
     for number, group in enumerate(groups, start=1):
@@ -268,6 +268,8 @@ def move_groups(
     prefix: str = "group",
     delete_rest: bool = False,
 ) -> None:
+    import shutil
+    import sys
 
     output.mkdir(parents=True, exist_ok=True)
     for number, group in enumerate(groups, start=1):
@@ -319,6 +321,8 @@ def write_group_report(
     output: Path,
     report_format: str,
 ) -> None:
+    import csv
+    import json
 
     output.mkdir(parents=True, exist_ok=True)
     if report_format == "csv":
@@ -364,6 +368,7 @@ def write_similarity_matrix(
     *,
     display: bool,
 ) -> None:
+    import csv
 
     output.mkdir(parents=True, exist_ok=True)
     paths = list(hashes)
@@ -560,6 +565,7 @@ def run_move(args: argparse.Namespace) -> int:
 
 
 def add_common_scan_arguments(parser: argparse.ArgumentParser) -> None:
+    import argparse
 
     parser.add_argument(
         "threshold",
@@ -645,6 +651,7 @@ def add_common_scan_arguments(parser: argparse.ArgumentParser) -> None:
 
 
 def build_parser() -> argparse.ArgumentParser:
+    import argparse
 
     parser = argparse.ArgumentParser(description="Find and manage exact and fuzzy duplicate files.")
     subparsers = parser.add_subparsers(dest="command")

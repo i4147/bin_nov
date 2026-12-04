@@ -6,14 +6,13 @@ Usage:
     cleanlog [files ...]
 
 Examples:
-    $ cleanlog build.log Runs as a script (python cleanlog.py) in the directory it should act on; .
+    $ cleanlog build.log Runs as a script (python cleanlog.py) in the directory it should act on; the module can also be imported.
 
 """
 
 from __future__ import annotations
 from pathlib import Path
 import re
-import sys
 from typing import TYPE_CHECKING
 
 
@@ -64,6 +63,7 @@ def clean(text: str) -> str:
 
 
 def clean_file(path: Path) -> bool:
+    import sys
 
     from dh import atomic_write
 
@@ -83,6 +83,7 @@ def clean_file(path: Path) -> bool:
 
 
 def main() -> int:
+    import sys
 
     args = sys.argv[1:]
     if args:

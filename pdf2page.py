@@ -20,18 +20,17 @@ Command-line script:
 """
 
 from __future__ import annotations
-import argparse
-from concurrent.futures import ProcessPoolExecutor, ThreadPoolExecutor, as_completed
 from pathlib import Path
-import sys
 from typing import TYPE_CHECKING
 
 
 if TYPE_CHECKING:
+    import argparse
     from typing import Any, Sequence
 
 
 def _extract_plumber(pdf_path: str, page_indices: Sequence[int], opts: dict) -> list[tuple[int, str]]:
+    import sys
 
     import pdfplumber
 
@@ -51,6 +50,7 @@ def _extract_plumber(pdf_path: str, page_indices: Sequence[int], opts: dict) -> 
 
 
 def _extract_pymupdf(pdf_path: str, page_indices: Sequence[int], opts: dict) -> list[tuple[int, str]]:
+    import sys
 
     import pymupdf
 
@@ -75,6 +75,7 @@ def _extract_pymupdf(pdf_path: str, page_indices: Sequence[int], opts: dict) -> 
 
 
 def _extract_pypdf(pdf_path: str, page_indices: Sequence[int], opts: dict) -> list[tuple[int, str]]:
+    import sys
 
     from pypdf import PdfReader
 
@@ -95,6 +96,7 @@ def _extract_pypdf(pdf_path: str, page_indices: Sequence[int], opts: dict) -> li
 
 
 def _extract_pypdf2(pdf_path: str, page_indices: Sequence[int], opts: dict) -> list[tuple[int, str]]:
+    import sys
 
     import PyPDF2
 
@@ -115,6 +117,7 @@ def _extract_pypdf2(pdf_path: str, page_indices: Sequence[int], opts: dict) -> l
 
 
 def _extract_pdfminer(pdf_path: str, page_indices: Sequence[int], opts: dict) -> list[tuple[int, str]]:
+    import sys
 
     from pdfminer.high_level import extract_text
     from pdfminer.layout import LAParams
@@ -199,6 +202,7 @@ def _page_count(pdf_path: str, backend: str, password: str = "") -> int:
 
 
 def _collect_pdfs(inputs: Sequence[str], recursive: bool = True) -> list[Path]:
+    import sys
 
     if not inputs:
         inputs = ["."]
@@ -255,6 +259,8 @@ def _build_opts(args: argparse.Namespace) -> dict:
 
 
 def process_pdf(pdf: Path, args: argparse.Namespace) -> int:
+    from concurrent.futures import ProcessPoolExecutor, ThreadPoolExecutor, as_completed
+    import sys
 
     from dh import MAX_WORKERS, atomic_write
 
@@ -332,6 +338,7 @@ def process_pdf(pdf: Path, args: argparse.Namespace) -> int:
 
 
 def build_parser() -> argparse.ArgumentParser:
+    import argparse
 
     p = argparse.ArgumentParser(
         prog="pdf_pages_to_txt.py",
@@ -443,6 +450,7 @@ def build_parser() -> argparse.ArgumentParser:
 
 
 def main(argv: Sequence[str] | None = None) -> int:
+    import sys
 
     from dh import MAX_WORKERS
 

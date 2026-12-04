@@ -20,13 +20,13 @@ Command-line script:
 """
 
 from __future__ import annotations
-import argparse
-from concurrent.futures import ProcessPoolExecutor, as_completed
 from dataclasses import dataclass
 from pathlib import Path
-import shlex
-import subprocess
 from typing import TYPE_CHECKING
+
+
+if TYPE_CHECKING:
+    import argparse
 
 
 if TYPE_CHECKING:
@@ -66,6 +66,7 @@ def collect_sources(inputs: Sequence[Path], suffixes: frozenset[str]) -> list[Pa
 
 
 def compile_one(job: tuple[Path, str, tuple[str, ...], bool]) -> JobResult:
+    import subprocess
 
     source, _unused, flags, strip = job
     compiler: str = COMPILERS[source.suffix.lower()]
@@ -89,6 +90,7 @@ def compile_one(job: tuple[Path, str, tuple[str, ...], bool]) -> JobResult:
 
 
 def cythonize_one(source: Path) -> JobResult:
+    import subprocess
 
     try:
         proc = subprocess.run(
@@ -112,6 +114,7 @@ def run_parallel(
     worker: str,
     workers: int,
 ) -> int:
+    from concurrent.futures import ProcessPoolExecutor, as_completed
 
     failed: int = 0
     with ProcessPoolExecutor(max_workers=max(1, workers)) as pool:
@@ -132,6 +135,7 @@ def run_parallel(
 
 
 def cmd_build(args: argparse.Namespace) -> int:
+    import shlex
 
     from dh import MAX_WORKERS
 
@@ -160,6 +164,7 @@ def cmd_cythonize(args: argparse.Namespace) -> int:
 
 
 def build_parser() -> argparse.ArgumentParser:
+    import argparse
 
     parser = argparse.ArgumentParser(description="Parallel C/C++/Cython builder (clang by default).")
     sub = parser.add_subparsers(dest="command", required=True)
@@ -178,6 +183,7 @@ def build_parser() -> argparse.ArgumentParser:
 
 
 def main(argv: Sequence[str] | None = None) -> int:
+    import argparse
 
     args: argparse.Namespace = build_parser().parse_args(argv)
     return int(args.handler(args))

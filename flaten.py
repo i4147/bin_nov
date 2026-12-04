@@ -6,14 +6,12 @@ Usage:
     flaten [SOURCE_DIR] [TARGET_DIR]
 
 Examples:
-    $ flaten ~/downloads ~/flat Runs as a script (python flaten.py) in the directory it should act on; .
+    $ flaten ~/downloads ~/flat Runs as a script (python flaten.py) in the directory it should act on; the module can also be imported.
 
 """
 
 from __future__ import annotations
 from pathlib import Path
-import shutil
-import sys
 from typing import TYPE_CHECKING
 
 
@@ -32,6 +30,7 @@ def unique_target(target: Path) -> Path:
 
 
 def flatten_directory(directory: Path | str = ".") -> None:
+    import shutil
 
     root = Path(directory).resolve()
     if not root.is_dir():
@@ -80,6 +79,7 @@ def flatten_directory(directory: Path | str = ".") -> None:
 
 
 def main() -> None:
+    import sys
 
     target_dir = sys.argv[1] if len(sys.argv) > 1 else "."
     flatten_directory(target_dir)

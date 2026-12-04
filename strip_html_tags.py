@@ -6,16 +6,13 @@ Usage:
     strip_html_tags [paths ...]
 
 Examples:
-    $ strip_html_tags pages/ Runs as a script (python strip_html_tags.py) in the directory it should act on; .
+    $ strip_html_tags pages/ Runs as a script (python strip_html_tags.py) in the directory it should act on; the module can also be imported.
 
 """
 
 from __future__ import annotations
 from html.parser import HTMLParser
-import multiprocessing as mp
-import os
 from pathlib import Path
-import sys
 from typing import TYPE_CHECKING
 
 
@@ -182,6 +179,9 @@ def _parse_slice(args: tuple[str, int, int]) -> str:
 
 
 def process_file(path: Path, workers: int | None = None) -> bool:
+    import multiprocessing as mp
+    import os
+    import sys
 
     if workers is None:
         workers = min(4, os.cpu_count() or 1)
@@ -209,6 +209,7 @@ def process_file(path: Path, workers: int | None = None) -> bool:
 
 
 def main() -> None:
+    import sys
 
     if len(sys.argv) < 2:
         print(f"usage: {sys.argv[0]} FILE [workers]", file=sys.stderr)

@@ -20,18 +20,14 @@ Command-line script:
 """
 
 from __future__ import annotations
-import argparse
-import base64
-import sys
 from typing import TYPE_CHECKING, cast
-from urllib.parse import urljoin, urlparse
 
 
 if TYPE_CHECKING:
+    import argparse
     from typing import Optional
 
     from bs4 import BeautifulSoup
-
 from pathlib import Path
 import re
 
@@ -87,6 +83,8 @@ class Monolith:
         self._cache: dict[str, bytes] = {}
 
     def fetch(self, url: str) -> bytes:
+        import sys
+        from urllib.parse import urlparse
 
         if url in self._cache:
             return self._cache[url]
@@ -107,6 +105,7 @@ class Monolith:
             return b""
 
     def to_data_uri(self, data: bytes, mime: str = "application/octet-stream") -> str:
+        import base64
 
         if not data:
             return ""
@@ -114,11 +113,13 @@ class Monolith:
         return f"data:{mime};base64,{b64}"
 
     def guess_mime(self, url: str, default: str = "application/octet-stream") -> str:
+        from urllib.parse import urlparse
 
         ext = Path(urlparse(url).path).suffix.lower()
         return self.mime_types.get(ext, default)
 
     def resolve_url(self, url: str) -> str:
+        from urllib.parse import urljoin, urlparse
 
         if url.startswith(("data:", "#")):
             return url
@@ -129,6 +130,7 @@ class Monolith:
 
     def replace_css_urls(self, css: str, base_url: str) -> str:
         def repl(match: "re.Match[str]") -> str:
+            from urllib.parse import urljoin
 
             raw = match.group(1).strip()
             if raw.startswith(("data:", "#")):
@@ -149,6 +151,7 @@ class Monolith:
         return CSS_URL_RE.sub(repl, css)
 
     def inline_stylesheets(self, soup: BeautifulSoup) -> None:
+        import sys
 
         for link in soup.find_all("link", rel="stylesheet"):
             href = link.get("href")
@@ -176,6 +179,7 @@ class Monolith:
                 print(f"⚠ Skipping CSS: {url} ({exc})", file=sys.stderr)
 
     def inline_scripts(self, soup: BeautifulSoup) -> None:
+        import sys
 
         for script in soup.find_all("script", src=True):
             src = script.get("src")
@@ -194,6 +198,7 @@ class Monolith:
                 print(f"⚠ Skipping script: {url} ({exc})", file=sys.stderr)
 
     def inline_images(self, soup: BeautifulSoup) -> None:
+        import sys
 
         if self.no_images:
             for img in soup.find_all("img"):
@@ -280,6 +285,7 @@ class Monolith:
         return soup.prettify() if self.prettify else str(soup)
 
     def from_url(self, url: str) -> str:
+        import sys
 
         print(f"📥 Fetching {url}...", file=sys.stderr)
         resp = self.session.get(url, timeout=self.timeout)
@@ -289,6 +295,7 @@ class Monolith:
         return self.process_html(resp.text, url)
 
     def from_file(self, path: str) -> str:
+        import sys
 
         resolved = Path(path).resolve()
         print(f"📂 Loading {resolved}...", file=sys.stderr)
@@ -297,6 +304,7 @@ class Monolith:
 
 
 def build_parser() -> argparse.ArgumentParser:
+    import argparse
 
     parser = argparse.ArgumentParser(
         prog="monolith",
@@ -360,6 +368,7 @@ def build_parser() -> argparse.ArgumentParser:
 
 
 def main(argv: Optional[list] = None) -> int:
+    import sys
 
     from dh import atomic_write
     import requests

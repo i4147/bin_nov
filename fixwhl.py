@@ -6,19 +6,18 @@ Usage:
     fixwhl
 
 Examples:
-    $ fixwhl Runs as a script (python fixwhl.py) in the directory it should act on; .
+    $ fixwhl Runs as a script (python fixwhl.py) in the directory it should act on; the module can also be imported.
 
 """
 
 from __future__ import annotations
-from collections import defaultdict
-from email.parser import Parser
 from pathlib import Path
 from typing import TYPE_CHECKING
-from zipfile import ZipFile
 
 
 def parse_metadata_from_wheel(wheel_path: Path) -> tuple[str, str]:
+    from email.parser import Parser
+    from zipfile import ZipFile
 
     from packaging.utils import canonicalize_name
 
@@ -53,6 +52,7 @@ def safe_target_path(dest: Path) -> Path:
 
 
 def restore_wheel_names(folder: str | Path) -> None:
+    from collections import defaultdict
 
     folder = Path(folder)
     conflict_dir = folder / "_wheel_name_conflicts"

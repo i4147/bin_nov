@@ -5,14 +5,12 @@ Image triage: brightness, face presence, NSFW sorting, face boxing. Analysis / d
 """
 
 from __future__ import annotations
-import argparse
 from pathlib import Path
-import shutil
-import sys
 from typing import TYPE_CHECKING, cast
 
 
 if TYPE_CHECKING:
+    import argparse
     from collections.abc import Iterable
     from typing import Any
 
@@ -79,6 +77,7 @@ def analyze_brightness(path: Path, dark_threshold: int, ratio_threshold: float) 
 
 def cmd_brightness(args: argparse.Namespace) -> int:
     """Classify each image by its dark-pixel ratio."""
+    import shutil
 
     images: list[Path] = find_images(args.target)
     if not images:
@@ -137,6 +136,8 @@ def count_faces(path: Path, cascade: Any, max_dimension: int) -> int | None:
 
 def cmd_faces(args: argparse.Namespace) -> int:
     """Report face counts; optionally copy faceless images aside."""
+    import shutil
+    import sys
 
     cascade: Any = load_cascade(args.cascade_dir)
     images: list[Path] = find_images(args.target)
@@ -161,6 +162,7 @@ def cmd_faces(args: argparse.Namespace) -> int:
 
 def cmd_box_faces(args: argparse.Namespace) -> int:
     """Draw rectangles around faces in every frame of a video."""
+    import sys
 
     try:
         import cv2
@@ -255,6 +257,8 @@ def classify_nudenet(path: Path, threshold: float) -> str:
 
 def cmd_nsfw(args: argparse.Namespace) -> int:
     """Classify images as safe/sexy/porn (nudenet) or nude/not (nude)."""
+    import shutil
+    import sys
 
     images: list[Path] = find_images(args.target)
     out_root: Path = args.out_dir
@@ -276,6 +280,7 @@ def cmd_nsfw(args: argparse.Namespace) -> int:
 
 def build_parser() -> argparse.ArgumentParser:
     """Create the command-line parser."""
+    import argparse
 
     parser = argparse.ArgumentParser(description="Image brightness/face/NSFW triage.")
     sub = parser.add_subparsers(dest="command", required=True)
@@ -316,6 +321,7 @@ def build_parser() -> argparse.ArgumentParser:
 
 def main(argv: Sequence[str] | None = None) -> int:
     """Entry point."""
+    import argparse
 
     args: argparse.Namespace = build_parser().parse_args(argv)
     return int(args.handler(args))

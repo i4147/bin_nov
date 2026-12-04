@@ -6,19 +6,16 @@ Usage:
     pyrgb [--demo]
 
 Examples:
-    $ pyrgb Runs as a script (python pyrgb.py) in the directory it should act on; .
+    $ pyrgb Runs as a script (python pyrgb.py) in the directory it should act on; the module can also be imported.
 
 """
 
 from __future__ import annotations
-import os
-import select
 from typing import TYPE_CHECKING
 
 
 if TYPE_CHECKING:
     from typing import Any, Sequence
-
 from pathlib import Path
 import sys
 
@@ -103,6 +100,7 @@ def print_usage() -> None:
 
 
 def get_terminal_size():
+    import os
 
     try:
         sz = os.get_terminal_size()
@@ -181,6 +179,8 @@ def render_page(
 
 
 def read_key(fd: Any) -> str:
+    import os
+    import select
 
     ch = os.read(fd, 1)
     if ch == b"\x1b":

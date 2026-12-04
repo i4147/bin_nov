@@ -17,14 +17,14 @@ Command-line script:
 """
 
 from __future__ import annotations
-import argparse
 from pathlib import Path
-import shutil
-import tempfile
-import time
 
 
 def main() -> int:
+    import argparse
+    import shutil
+    import tempfile
+    import time
 
     from dh import MAX_WORKERS
 

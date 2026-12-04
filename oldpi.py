@@ -5,15 +5,11 @@ Walks a file or directory tree, tokenizes each source with tokenize and rewrites
 """
 
 from __future__ import annotations
-import argparse
-import mmap
-import os
 from typing import TYPE_CHECKING
 
 
 if TYPE_CHECKING:
     from typing import Iterator
-
 from pathlib import Path
 import re
 import tokenize
@@ -69,6 +65,7 @@ _AUTOFIX_RE: re.Pattern[str] = re.compile(r"([ \t]*)print(?:[ \t]+(.*?))?(\r?\n)
 
 
 def iter_files(path: str | Path, ext: list[str] | None = None) -> Iterator[Path]:
+    import os
 
     from dh import SKIP_DIRS
 
@@ -96,6 +93,7 @@ def _read_text(path: Path) -> str | None:
 
 
 def _iter_tokens(path: Path) -> list[tokenize.TokenInfo] | None:
+    import mmap
 
     try:
         if path.stat().st_size > SIZE_THRESHOLD:
@@ -187,6 +185,7 @@ def process_file(path: Path, autofix: bool = False) -> str | None:
 
 
 def main() -> None:
+    import argparse
 
     parser = argparse.ArgumentParser(description="Detect and fix Python 2 print statements")
     parser.add_argument("path", nargs="?", default=".", help="Path to file or directory to scan")

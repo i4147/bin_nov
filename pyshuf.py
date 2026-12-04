@@ -20,12 +20,7 @@ Command-line script:
 """
 
 from __future__ import annotations
-import argparse
-import mmap
 from pathlib import Path
-import random
-import secrets
-import sys
 from typing import TYPE_CHECKING
 
 
@@ -37,6 +32,7 @@ MMAP_THRESHOLD_BYTES: int = 5 * 1024 * 1024
 
 
 def get_line_offsets(path: Path) -> list[int]:
+    import mmap
 
     offsets: list[int] = []
     with path.open("rb") as f, mmap.mmap(f.fileno(), 0, access=mmap.ACCESS_READ) as mm:
@@ -51,6 +47,7 @@ def get_line_offsets(path: Path) -> list[int]:
 
 
 def crypto_shuffle(lst: list[Any]) -> None:
+    import secrets
 
     n = len(lst)
     for i in range(n - 1, 0, -1):
@@ -59,6 +56,7 @@ def crypto_shuffle(lst: list[Any]) -> None:
 
 
 def shuffle3(lst: list[Any]) -> None:
+    import random
 
     sys_random = random.SystemRandom()
     n = len(lst)
@@ -68,6 +66,7 @@ def shuffle3(lst: list[Any]) -> None:
 
 
 def weighted_shuffle(lst: list[Any]) -> None:
+    import random
 
     n = len(lst)
     for i in range(n - 1, 0, -1):
@@ -80,6 +79,7 @@ def weighted_shuffle(lst: list[Any]) -> None:
 
 
 def shuffle_lines(lines: list[str], method: str) -> None:
+    import random
 
     if method == "basic":
         random.shuffle(lines)
@@ -92,6 +92,7 @@ def shuffle_lines(lines: list[str], method: str) -> None:
 
 
 def process_small_file(input_path: Path, output_path: Path, methods: list[str], repeats: int) -> bool:
+    import sys
 
     try:
         with input_path.open(encoding="utf-8") as f:
@@ -120,6 +121,9 @@ def process_small_file(input_path: Path, output_path: Path, methods: list[str], 
 
 
 def process_large_file(input_path: Path, output_path: Path) -> bool:
+    import mmap
+    import random
+    import sys
 
     file_size = input_path.stat().st_size
     line_offsets = get_line_offsets(input_path)
@@ -167,6 +171,8 @@ def test_randomness(input_file: Path) -> None:
 
 
 def main() -> int:
+    import argparse
+    import sys
 
     parser = argparse.ArgumentParser()
     parser.add_argument("input_file")

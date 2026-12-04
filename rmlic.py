@@ -6,13 +6,12 @@ Usage:
     rmlic [paths ...]
 
 Examples:
-    $ rmlic src/ Runs as a script (python rmlic.py) in the directory it should act on; .
+    $ rmlic src/ Runs as a script (python rmlic.py) in the directory it should act on; the module can also be imported.
 
 """
 
 from __future__ import annotations
 from pathlib import Path
-import re
 
 
 LIC_FILE: Path = Path("/sdcard/lic")
@@ -20,6 +19,7 @@ MIN_BLANK_LINES: int = 3
 
 
 def load_patterns(lic_path: Path) -> list[str]:
+    import re
 
     try:
         content = Path(lic_path).read_text(encoding="utf-8", errors="ignore")
@@ -35,12 +35,14 @@ def load_patterns(lic_path: Path) -> list[str]:
 
 
 def escape_for_regex(text: str) -> str:
+    import re
 
     escaped = re.escape(text)
     return escaped.replace("\\n", "\\s*\\n\\s*")
 
 
 def remove_patterns_from_content(content: str, patterns: list[str]) -> str:
+    import re
 
     cleaned = content
     for pattern in patterns:

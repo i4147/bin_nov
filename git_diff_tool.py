@@ -37,13 +37,12 @@ Command-line script:
 """
 
 from __future__ import annotations
-import argparse
-from concurrent.futures import ProcessPoolExecutor
-import json
 from pathlib import Path
-import subprocess
-import sys
 from typing import TYPE_CHECKING
+
+
+if TYPE_CHECKING:
+    import argparse
 
 
 if TYPE_CHECKING:
@@ -51,6 +50,7 @@ if TYPE_CHECKING:
 
 
 def run_git(repo: Path, *git_args: str) -> str:
+    import subprocess
 
     proc = subprocess.run(["git", *git_args], cwd=repo, capture_output=True, text=True)
     if proc.returncode != 0:
@@ -118,6 +118,8 @@ def file_stats(repo: Path, older: str, newer: str) -> list[dict[str, object]]:
 
 
 def cmd_diff(args: argparse.Namespace) -> int:
+    import json
+    import sys
 
     from dh import atomic_write
 
@@ -168,6 +170,8 @@ def repo_status(repo: Path) -> dict[str, object]:
 
 
 def cmd_status(args: argparse.Namespace) -> int:
+    from concurrent.futures import ProcessPoolExecutor
+    import sys
 
     from dh import MAX_WORKERS
 
@@ -190,6 +194,8 @@ def cmd_status(args: argparse.Namespace) -> int:
 
 
 def cmd_added_files(args: argparse.Namespace) -> int:
+    import json
+    import sys
 
     from dh import atomic_write
 
@@ -214,6 +220,7 @@ def cmd_added_files(args: argparse.Namespace) -> int:
 
 
 def build_parser() -> argparse.ArgumentParser:
+    import argparse
 
     parser = argparse.ArgumentParser(description="Git diff/status reporting.")
     sub = parser.add_subparsers(dest="command", required=True)
@@ -248,6 +255,7 @@ def build_parser() -> argparse.ArgumentParser:
 
 
 def main(argv: Sequence[str] | None = None) -> int:
+    import argparse
 
     args: argparse.Namespace = build_parser().parse_args(argv)
     return int(args.handler(args))

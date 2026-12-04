@@ -6,16 +6,12 @@ Usage:
     pycurl_downloader URLS.txt
 
 Examples:
-    $ pycurl_downloader urls.txt Runs as a script (python pycurl_downloader.py) in the directory it should act on; .
+    $ pycurl_downloader urls.txt Runs as a script (python pycurl_downloader.py) in the directory it should act on; the module can also be imported.
 
 """
 
 from __future__ import annotations
-import multiprocessing as mp
 from pathlib import Path
-import signal
-import sys
-from urllib.parse import unquote, urlparse
 
 
 OUTPUT_DIR: Path = Path("downloads")
@@ -25,6 +21,7 @@ USER_AGENT: str = "Mozilla/5.0 (compatible; PyCurlDownloader/1.0)"
 
 
 def filename_from_url(url: str) -> str:
+    from urllib.parse import unquote, urlparse
 
     parsed = urlparse(url)
     path = unquote(parsed.path)
@@ -93,6 +90,7 @@ def download_one(url: str) -> tuple[str, bool, str]:
 
 
 def worker_init() -> None:
+    import signal
 
     signal.signal(signal.SIGINT, signal.SIG_IGN)
 
@@ -115,6 +113,8 @@ def save_failed(path: Path, failed_urls: list[str]) -> None:
 
 
 def main() -> None:
+    import multiprocessing as mp
+    import sys
 
     from dh import MAX_WORKERS
 

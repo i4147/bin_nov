@@ -6,7 +6,7 @@ Usage:
     ruffbin
 
 Examples:
-    $ ruffbin Runs as a script (python ruffbin.py) in the directory it should act on; .
+    $ ruffbin Runs as a script (python ruffbin.py) in the directory it should act on; the module can also be imported.
 
 """
 
@@ -15,9 +15,6 @@ from pathlib import Path
 
 
 def process_file(path: Path) -> None:
-
-    if path.name == ".gitignore":
-        return
     from dh import runcmd
 
     try:

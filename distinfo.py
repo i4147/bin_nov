@@ -6,19 +6,17 @@ Usage:
     distinfo
 
 Examples:
-    $ distinfo Runs as a script (python distinfo.py) in the directory it should act on; .
+    $ distinfo Runs as a script (python distinfo.py) in the directory it should act on; the module can also be imported.
 
 """
 
 from __future__ import annotations
-from collections import defaultdict
-import contextlib
 from pathlib import Path
-import re
 import site
 
 
 def get_site_packages_dirs():
+    import contextlib
 
     dirs = []
     with contextlib.suppress(Exception):
@@ -28,6 +26,7 @@ def get_site_packages_dirs():
 
 
 def parse_pkg_info(dirname: str):
+    import re
 
     m = re.match(r"(.+)-(\d+.*?)(\.dist-info|\.egg-info)$", dirname)
     if m:
@@ -36,6 +35,7 @@ def parse_pkg_info(dirname: str):
 
 
 def find_multiple_versions() -> None:
+    from collections import defaultdict
 
     pkg_versions = defaultdict(set)
     for sp_dir in get_site_packages_dirs():

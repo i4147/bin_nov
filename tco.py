@@ -5,15 +5,13 @@ Translate a text file between languages.
 """
 
 from __future__ import annotations
-import argparse
-import json
 from pathlib import Path
-import sys
-import time
 from typing import TYPE_CHECKING
 
 
 if TYPE_CHECKING:
+    import argparse
+
     from translate import Translator
 
 
@@ -41,6 +39,8 @@ def make_translator(source: str, target: str) -> Translator:
 
 
 def translate_text(translator: Translator, text: str) -> str:
+    import sys
+    import time
 
     if not text.strip():
         return text
@@ -109,6 +109,7 @@ def chunk_lines(lines: list[str], max_chars: int = CHUNK_SIZE) -> list[list[str]
 
 
 def parse_args() -> argparse.Namespace:
+    import argparse
 
     parser = argparse.ArgumentParser(description="Translate a text file between languages.")
     parser.add_argument("input", help="Path to the input file (UTF-8).")
@@ -152,6 +153,8 @@ def run_chunked(
     source: str,
     target: str,
 ) -> int:
+    import sys
+    import time
 
     from dh import atomic_write
 
@@ -211,6 +214,8 @@ def run_chunked(
 
 
 def load_pairs(json_path: Path, src_key: str, tgt_key: str) -> list[dict[str, str]]:
+    import json
+    import sys
 
     if not json_path.is_file():
         return []
@@ -235,6 +240,9 @@ def run_line_mode(
     source: str,
     target: str,
 ) -> int:
+    import json
+    import sys
+    import time
 
     from dh import atomic_write
 
@@ -309,6 +317,7 @@ def run_line_mode(
 
 
 def main() -> int:
+    import sys
 
     args = parse_args()
     in_path = Path(args.input).expanduser().resolve()

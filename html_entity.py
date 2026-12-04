@@ -6,15 +6,13 @@ Usage:
     html_entity [paths ...]
 
 Examples:
-    $ html_entity page.html Runs as a script (python html_entity.py) in the directory it should act on; .
+    $ html_entity page.html Runs as a script (python html_entity.py) in the directory it should act on; the module can also be imported.
 
 """
 
 from __future__ import annotations
-import multiprocessing as mp
 from pathlib import Path
 import re
-import sys
 from typing import TYPE_CHECKING
 
 
@@ -68,6 +66,8 @@ def process_file(path: Path) -> tuple[Path, bool, str]:
 
 
 def main() -> None:
+    import multiprocessing as mp
+    import sys
 
     from dh import get_nobinary
 

@@ -6,7 +6,7 @@ Usage:
     bbc
 
 Examples:
-    $ bbc Runs as a script (python bbc.py) in the directory it should act on; .
+    $ bbc Runs as a script (python bbc.py) in the directory it should act on; the module can also be imported.
 
 """
 

@@ -17,26 +17,11 @@ Command-line script:
 """
 
 from __future__ import annotations
-import argparse
-import bz2
-from concurrent.futures import ProcessPoolExecutor, ThreadPoolExecutor
-from decimal import Decimal
-import fnmatch
-import gzip
-import lzma
-import os
-import re
-import shutil
-import struct
-import sys
-import tarfile
-import tempfile
-from typing import TYPE_CHECKING, cast
+from typing import TYPE_CHECKING
 
 
 if TYPE_CHECKING:
     from typing import BinaryIO, Callable, Final
-
 import multiprocessing as mp
 from pathlib import Path
 from typing import Literal, TypeVar
@@ -88,6 +73,9 @@ SNAPPY_MAX_BLOCK_SIZE: Final[int] = 2 * SNAPPY_CHUNK_SIZE
 
 
 def parse_size(value: str) -> int:
+    import argparse
+    from decimal import Decimal
+    import re
 
     match = re.fullmatch(
         r"\s*(\d+(?:\.\d+)?)\s*(B|KB|MB|GB|TB|KIB|MIB|GIB|TIB)?\s*",
@@ -142,6 +130,10 @@ def _open_writer(
     level: int | None,
     extreme: bool,
 ) -> BinaryIO:
+    import bz2
+    import gzip
+    import lzma
+    from typing import cast
 
     selected_level = DEFAULT_LEVELS.get(compressor, 0) if level is None else level
 
@@ -186,6 +178,10 @@ def _open_writer(
 
 
 def _open_reader(archive: Path, compressor: Compressor) -> BinaryIO:
+    import bz2
+    import gzip
+    import lzma
+    from typing import cast
 
     if compressor == "xz":
         return cast("BinaryIO", lzma.open(archive, "rb"))
@@ -221,6 +217,7 @@ def _read_exact(stream: BinaryIO, size: int) -> bytes:
 
 
 def _write_snappy(source: BinaryIO, destination: BinaryIO) -> None:
+    import struct
 
     from snapy import compress
 
@@ -236,6 +233,7 @@ def _write_snappy(source: BinaryIO, destination: BinaryIO) -> None:
 
 
 def _read_snappy(source: BinaryIO, destination: BinaryIO) -> None:
+    import struct
 
     from snapy import decompress
 
@@ -265,6 +263,10 @@ def _read_snappy(source: BinaryIO, destination: BinaryIO) -> None:
 
 
 def _compress_one(task: CompressTask) -> Result:
+    import os
+    import shutil
+    import tarfile
+    import tempfile
 
     directory, compressor, force, keep, level, extreme = task
     archive = directory.with_name(directory.name + EXTENSIONS[compressor])
@@ -307,8 +309,10 @@ def _compress_one(task: CompressTask) -> Result:
 
 
 def _extract_tar(reader: BinaryIO, staging: Path, expected_name: str) -> None:
+    import tarfile
 
     def safe_filter(member: tarfile.TarInfo, destination: str) -> tarfile.TarInfo | None:
+        import tarfile
 
         filtered = tarfile.data_filter(member, destination)
         if filtered is None:
@@ -331,6 +335,8 @@ def _extract_tar(reader: BinaryIO, staging: Path, expected_name: str) -> None:
 
 
 def _decompress_one(task: DecompressTask) -> Result:
+    import os
+    import tempfile
 
     archive, keep = task
     try:
@@ -376,6 +382,7 @@ def parallel_map(
     items: list[T],
     max_workers: int,
 ) -> list[R]:
+    from concurrent.futures import ProcessPoolExecutor, ThreadPoolExecutor
 
     if method == "thread-pool":
         with ThreadPoolExecutor(max_workers=max_workers) as executor:
@@ -394,6 +401,11 @@ def parallel_map(
 
 
 def main() -> None:
+    import argparse
+    import fnmatch
+    import os
+    import sys
+    from typing import cast
 
     from dh import MAX_WORKERS, fsz, gsz
 

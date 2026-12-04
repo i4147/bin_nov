@@ -5,11 +5,13 @@ Check (and optionally fix) a package's __init__.py exports. Analysis / deduplica
 """
 
 from __future__ import annotations
-import argparse
-import ast
 from pathlib import Path
-import sys
 from typing import TYPE_CHECKING
+
+
+if TYPE_CHECKING:
+    import argparse
+    import ast
 
 
 if TYPE_CHECKING:
@@ -26,6 +28,8 @@ def empty_categories() -> Categories:
 
 def parse_file(path: Path) -> ast.Module | None:
     """Parse *path*, returning None (with a warning) on failure."""
+    import ast
+    import sys
 
     try:
         return ast.parse(path.read_text(encoding="utf-8"), filename=str(path))
@@ -41,6 +45,7 @@ def is_constant_name(name: str) -> bool:
 
 def extract_definitions(path: Path) -> Categories:
     """Return public top-level functions/classes/constants defined in *path*."""
+    import ast
 
     result: Categories = empty_categories()
     tree: ast.Module | None = parse_file(path)
@@ -63,6 +68,7 @@ def extract_definitions(path: Path) -> Categories:
 
 def literal_str_list(node: ast.expr) -> list[str]:
     """Return string constants of a list/tuple literal."""
+    import ast
 
     if not isinstance(node, (ast.List, ast.Tuple)):
         return []
@@ -71,6 +77,7 @@ def literal_str_list(node: ast.expr) -> list[str]:
 
 def extract_exports(init_path: Path) -> tuple[set[str], ast.Assign | None]:
     """Return (exported names, the ``__all__`` assignment node if present)."""
+    import ast
 
     exported: set[str] = set()
     all_node: ast.Assign | None = None
@@ -184,6 +191,7 @@ def cmd_check(args: argparse.Namespace) -> int:
 
 def build_parser() -> argparse.ArgumentParser:
     """Create the command-line parser."""
+    import argparse
 
     parser = argparse.ArgumentParser(description="Check __init__.py exports against package modules.")
     sub = parser.add_subparsers(dest="command", required=True)
@@ -203,6 +211,7 @@ def build_parser() -> argparse.ArgumentParser:
 
 def main(argv: Sequence[str] | None = None) -> int:
     """Entry point."""
+    import argparse
 
     args: argparse.Namespace = build_parser().parse_args(argv)
     return int(args.handler(args))

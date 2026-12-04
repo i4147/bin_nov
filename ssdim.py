@@ -6,22 +6,16 @@ Usage:
     ssdim [--copy] [threshold]
 
 Examples:
-    $ ssdim 60 Runs as a script (python ssdim.py) in the directory it should act on; .
+    $ ssdim 60 Runs as a script (python ssdim.py) in the directory it should act on; the module can also be imported.
 
 """
 
 from __future__ import annotations
-import csv
-import json
-import os
-import shutil
-import sys
 from typing import TYPE_CHECKING, Any
 
 
 if TYPE_CHECKING:
     from typing import Any, Iterable
-
 from pathlib import Path
 from typing import Sequence
 
@@ -42,6 +36,7 @@ except ImportError:
 
 
 def get_all_files(root: str = "."):
+    import os
 
     paths = []
     for dirpath, _, filenames in os.walk(root):
@@ -88,6 +83,7 @@ def group_similar_files(hashes: dict[str, Any], threshold: int):
 
 
 def copy_groups(groups: Iterable[Any], output_dir: Path | str = "output") -> None:
+    import shutil
 
     Path(output_dir).mkdir(exist_ok=True, parents=True)
     for idx, group in enumerate(groups, start=1):
@@ -101,6 +97,8 @@ def copy_groups(groups: Iterable[Any], output_dir: Path | str = "output") -> Non
 
 
 def write_report(groups: Iterable[Any], furmat: str = "json", output_dir: str | Path = "output") -> None:
+    import csv
+    import json
 
     Path(output_dir).mkdir(exist_ok=True, parents=True)
     if furmat == "csv":
@@ -136,6 +134,7 @@ def write_matrix(
     output_dir: Path | str = "output",
     pretty: bool = False,
 ) -> None:
+    import csv
 
     import ssdeep
 
@@ -175,6 +174,7 @@ def write_matrix(
 
 
 def main() -> None:
+    import sys
 
     if len(sys.argv) < 2:
         print(f"Usage: {sys.argv[0]} <threshold> [copy|csv|json|matrix]")

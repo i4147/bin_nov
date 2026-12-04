@@ -9,14 +9,11 @@ Requires Python 3.10+.
 """
 
 from __future__ import annotations
-import ast
-from concurrent.futures import ProcessPoolExecutor
 from typing import TYPE_CHECKING
 
 
 if TYPE_CHECKING:
     from typing import Iterator, Sequence
-
 from pathlib import Path
 import sys
 
@@ -31,6 +28,7 @@ def strip_future_imports(text: str) -> str:
 
     Raises :class:`SyntaxError` if *text* is not valid Python.
     """
+    import ast
 
     tree = ast.parse(text)
 
@@ -126,6 +124,7 @@ def _iter_results(
     workers: int,
 ) -> Iterator[tuple[str, int, int, str | None]]:
     """Yield per-file results, in walk order, sequential or parallel."""
+    from concurrent.futures import ProcessPoolExecutor
 
     if len(paths) < _PARALLEL_THRESHOLD or workers <= 1:
         for p in paths:

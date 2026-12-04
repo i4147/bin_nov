@@ -12,10 +12,10 @@ Examples:
 
 from __future__ import annotations
 from pathlib import Path
-import shutil
 
 
 def convert_pdf_to_jpg(pdf_path: Path, output_folder: Path) -> bool:
+    import shutil
 
     import pymupdf
 

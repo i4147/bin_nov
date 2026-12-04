@@ -6,20 +6,20 @@ Usage:
     pdf2png FILE.pdf [OUTPUT_DIR] [DPI]
 
 Examples:
-    $ pdf2png report.pdf pages/ 150 Runs as a script (python pdf2png.py) in the directory it should act on; .
+    $ pdf2png report.pdf pages/ 150 Runs as a script (python pdf2png.py) in the directory it should act on; the module can also be imported.
 
 """
 
 from __future__ import annotations
-import os
 from pathlib import Path
-import shutil
-import subprocess
 import sys
 from typing import TYPE_CHECKING
 
 
 def pdf_to_png(pdf_path: str | Path, output_dir: str | Path | None = None, dpi: int = 200) -> None:
+    import os
+    import shutil
+    import subprocess
 
     if not Path(pdf_path).is_file():
         print(f"Error: file not found: {pdf_path}", file=sys.stderr)

@@ -6,7 +6,7 @@ Usage:
     get_lic [-a AUTHOR] [-y YEAR] [-k KIND]
 
 Examples:
-    $ get_lic -a 'Jane Doe' -k mit Runs as a script (python get_lic.py) in the directory it should act on; .
+    $ get_lic -a 'Jane Doe' -k mit Runs as a script (python get_lic.py) in the directory it should act on; the module can also be imported.
 
 """
 
@@ -14,8 +14,6 @@ from __future__ import annotations
 from datetime import date
 import os
 from pathlib import Path
-import re
-import sys
 from typing import TYPE_CHECKING
 
 
@@ -64,6 +62,8 @@ def read_cache() -> str:
 
 
 def read_author(cache: str) -> str:
+    import re
+    import sys
 
     match = re.search(r"\s*author\s*=\s*([a-zA-Z -]+)", cache)
     if match is None:
@@ -74,6 +74,8 @@ def read_author(cache: str) -> str:
 
 
 def read_kind(cache: str) -> str:
+    import re
+    import sys
 
     match = re.search(r"\s*kind\s*=\s*(\w+)", cache)
     if match is None:
@@ -109,6 +111,7 @@ def fetch(kind: str) -> str:
 
 
 def insert(template: str, author: str, year: str) -> str:
+    import re
 
     template = re.sub(r"<author>", author, template)
     template = re.sub(r"<year>", year, template)
@@ -116,6 +119,7 @@ def insert(template: str, author: str, year: str) -> str:
 
 
 def validate(author: str, year: str, kind: str) -> None:
+    import re
 
     author_pattern = r"^[a-zA-Z -]+$"
     year_pattern = r"^\d{4}$"

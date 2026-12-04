@@ -6,14 +6,12 @@ Usage:
     sjby [-v] FILE.json
 
 Examples:
-    $ sjby words.json Runs as a script (python sjby.py) in the directory it should act on; .
+    $ sjby words.json Runs as a script (python sjby.py) in the directory it should act on; the module can also be imported.
 
 """
 
 from __future__ import annotations
-import json
 from pathlib import Path
-import sys
 from typing import TYPE_CHECKING
 
 
@@ -22,6 +20,8 @@ if TYPE_CHECKING:
 
 
 def main() -> None:
+    import json
+    import sys
 
     from dh import atomic_write
 

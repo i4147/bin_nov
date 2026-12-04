@@ -6,19 +6,16 @@ Usage:
     noneng_langid
 
 Examples:
-    $ noneng_langid Runs as a script (python noneng_langid.py) in the directory it should act on; .
+    $ noneng_langid Runs as a script (python noneng_langid.py) in the directory it should act on; the module can also be imported.
 
 """
 
 from __future__ import annotations
-import math
-import sys
 from typing import TYPE_CHECKING
 
 
 if TYPE_CHECKING:
     from typing import Iterator
-
 from pathlib import Path
 
 
@@ -93,6 +90,7 @@ def iter_lines(text: str) -> Iterator[tuple[int, str]]:
 
 
 def detect(text: str):
+    import math
 
     import py3langid as langid
 
@@ -112,6 +110,7 @@ def detect(text: str):
 
 
 def main() -> None:
+    import sys
 
     print(f"{BOLD}Scanning: {ROOT}{RESET}")
     for path in walk_files(ROOT):

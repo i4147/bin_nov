@@ -6,14 +6,12 @@ Usage:
     tell_font_name FONT [... ]
 
 Examples:
-    $ tell_font_name ~/fonts/*.ttf Runs as a script (python tell_font_name.py) in the directory it should act on; .
+    $ tell_font_name ~/fonts/*.ttf Runs as a script (python tell_font_name.py) in the directory it should act on; the module can also be imported.
 
 """
 
 from __future__ import annotations
 from pathlib import Path
-import re
-import sys
 from typing import TYPE_CHECKING
 
 
@@ -26,6 +24,7 @@ def is_ascii_printable(s: str) -> bool:
 
 
 def clean_filename(s: str) -> str:
+    import re
 
     s = re.sub(r"[^\w\\-\.]", "", s)
     return s.strip("_-.")
@@ -100,6 +99,7 @@ def process_file(fn: Path) -> int:
 
 
 def main() -> None:
+    import sys
 
     from dh import get_files, mpf
 

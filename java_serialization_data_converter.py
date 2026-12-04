@@ -6,14 +6,12 @@ Usage:
     java_serialization_data_converter INPUT.bin OUTPUT.json
 
 Examples:
-    $ java_serialization_data_converter session.bin session.json Runs as a script (python java_serialization_data_converter.py) in the directory it should act on; .
+    $ java_serialization_data_converter session.bin session.json Runs as a script (python java_serialization_data_converter.py) in the directory it should act on; the module can also be imported.
 
 """
 
 from __future__ import annotations
-import json
 from pathlib import Path
-import sys
 from typing import TYPE_CHECKING
 
 
@@ -51,6 +49,7 @@ def default_json_encoder(obj: Any) -> Any:
 
 
 def save_as_json(parsed_data: list, output_path: str) -> None:
+    import json
 
     serializable_data = []
     for item in parsed_data:
@@ -69,6 +68,7 @@ def save_as_json(parsed_data: list, output_path: str) -> None:
 
 
 def main() -> None:
+    import sys
 
     if len(sys.argv) < 3:
         print("Usage: python java_serializer.py <input_java_serialized_bin> <output_data_json>")

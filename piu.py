@@ -6,16 +6,15 @@ Usage:
     piu [-w] PATTERN [PATTERN ...]
 
 Examples:
-    $ piu requests $ piu -w numpy Runs as a script (python piu.py) in the directory it should act on; .
+    $ piu requests $ piu -w numpy Runs as a script (python piu.py) in the directory it should act on; the module can also be imported.
 
 """
 
 from __future__ import annotations
-from importlib.metadata import distributions
-import sys
 
 
 def get_installed_packages() -> list[str]:
+    from importlib.metadata import distributions
 
     return [dist.metadata["Name"] for dist in distributions() if dist.metadata["Name"] is not None]
 
@@ -28,6 +27,7 @@ def uninstall(packages: list[str]) -> int:
 
 
 def main() -> None:
+    import sys
 
     argv: list[str] = sys.argv[1:]
     if not argv:

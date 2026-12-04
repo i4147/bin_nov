@@ -17,12 +17,6 @@ Command-line script:
 """
 
 from __future__ import annotations
-import argparse
-from collections import defaultdict
-from difflib import SequenceMatcher
-import hashlib
-import re
-import sys
 from typing import TYPE_CHECKING
 
 
@@ -30,7 +24,6 @@ if TYPE_CHECKING:
     from typing import Any, ClassVar
 
     from textual.app import ComposeResult
-
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Iterable, Sequence
@@ -74,6 +67,7 @@ class DuplicateGroup:
 
 
 def compute_file_hash(path: Path, chunk_size: int = 8192) -> str:
+    import hashlib
 
     sha256 = hashlib.sha256()
     with path.open("rb") as f:
@@ -83,6 +77,7 @@ def compute_file_hash(path: Path, chunk_size: int = 8192) -> str:
 
 
 def normalize_filename(filename: str) -> list[str]:
+    import re
 
     name = Path(filename).stem.lower()
     words = re.split(r"[\s\-_.]+", name)
@@ -90,6 +85,7 @@ def normalize_filename(filename: str) -> list[str]:
 
 
 def fuzzy_match_score(words1: list[str], words2: list[str], similarity_threshold: float = 0.8) -> float:
+    from difflib import SequenceMatcher
 
     if not words1 or not words2:
         return 0.0
@@ -152,6 +148,7 @@ class DuplicateFinder:
         return self.duplicates
 
     def _find_by_filename(self, progress_callback: Any = None) -> None:
+        from collections import defaultdict
 
         groups: dict[str, list[FileEntry]] = defaultdict(list)
         for file in self.files:
@@ -188,6 +185,7 @@ class DuplicateFinder:
                         )
 
     def _find_by_contents(self, progress_callback: Any = None) -> None:
+        from collections import defaultdict
 
         by_size: dict[int, list[FileEntry]] = defaultdict(list)
         for file in self.files:
@@ -545,6 +543,8 @@ class DupeGuruApp(App):
 
 
 def main() -> None:
+    import argparse
+    import sys
 
     parser = argparse.ArgumentParser(
         description="dupeguru-ng: Find duplicate files",

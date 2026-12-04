@@ -23,12 +23,11 @@ Command-line script:
 """
 
 from __future__ import annotations
-import argparse
-import re
 from typing import TYPE_CHECKING
 
 
 if TYPE_CHECKING:
+    import argparse
     from typing import Any, Sequence
 
 from pathlib import Path
@@ -42,6 +41,7 @@ DEFAULT_USER_AGENT: str = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit
 
 
 def normalize_extension(value: str) -> str:
+    import argparse
 
     if not value:
         msg = "extension must not be empty"
@@ -54,6 +54,7 @@ def normalize_title(title: str) -> str:
 
 
 def search_output_name(title: str, extension: str) -> str:
+    import re
 
     name = title.replace(" ", "_").replace(".", "_")
     name = re.sub(r"[^\w\s-]", "", name)
@@ -321,6 +322,7 @@ def run_search_mode(args: argparse.Namespace) -> int:
 
 
 def build_parser() -> argparse.ArgumentParser:
+    import argparse
 
     parser = argparse.ArgumentParser(
         description="Download English subtitles for a local video or search by movie/series title."

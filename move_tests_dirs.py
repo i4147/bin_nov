@@ -6,25 +6,22 @@ Usage:
     move_tests_dirs [-d]
 
 Examples:
-    $ move_tests_dirs -d $ move_tests_dirs Runs as a script (python move_tests_dirs.py) in the directory it should act on; .
+    $ move_tests_dirs -d $ move_tests_dirs Runs as a script (python move_tests_dirs.py) in the directory it should act on; the module can also be imported.
 
 """
 
 from __future__ import annotations
-from multiprocessing.pool import Pool
-import shutil
 from typing import TYPE_CHECKING
 
 
 if TYPE_CHECKING:
     from typing import Final
-
 from pathlib import Path
 import sys
 from typing import NamedTuple
 
 
-SRC: Final[Path] = Path("#!/data/data/com.termux/files/usr/lib/python3.14/site-packages")
+SRC: Final[Path] = Path("/data/data/com.termux/files/usr/lib/python3.14/site-packages")
 DEST: Final[Path] = Path.home() / "tmp" / "tests_dirs"
 EXCLUDED: Final[tuple[str, ...]] = ("numpy", "pandas", "scipy", "numba")
 DRY_RUN: Final[bool] = "-d" in sys.argv
@@ -47,6 +44,7 @@ def move_tests_folder(
     base_dst: Path,
     dry_run: bool = DRY_RUN,
 ) -> MoveResult:
+    import shutil
 
     if _is_excluded(tests_path):
         return MoveResult(tests_path, False, f"excluded path: {tests_path}")
@@ -67,6 +65,7 @@ def move_tests_recursive(
     destination_dir: Path = DEST,
     dry_run: bool = DRY_RUN,
 ) -> int:
+    from multiprocessing.pool import Pool
 
     from dh import MAX_WORKERS
     from loguru import logger

@@ -5,14 +5,17 @@ Detects each input's encoding with chardet, parses rows with the csv module and 
 """
 
 from __future__ import annotations
-import argparse
+from typing import TYPE_CHECKING, cast
+
+
+if TYPE_CHECKING:
+    import csv
+    import json
 import asyncio
-import csv
 from dataclasses import dataclass, field
-import json
 from pathlib import Path
 import sys
-from typing import TYPE_CHECKING, Any, Callable, Protocol, cast
+from typing import Any, Callable, Protocol
 
 from loguru import logger
 
@@ -97,6 +100,7 @@ async def convert_csv_to_json_async(
     json_path: Path,
     config: ConversionConfig,
 ) -> None:
+    import json
 
     encoding = config.encoding
     if encoding == "auto":
@@ -108,6 +112,7 @@ async def convert_csv_to_json_async(
     dialect: csv.Dialect | type[csv.Dialect] | None = None
 
     def read_csv() -> None:
+        import csv
 
         nonlocal dialect
         with csv_path.open(
@@ -255,6 +260,7 @@ async def convert_directory_async(directory: Path, config: ConversionConfig) -> 
 
 
 def parse_args() -> ConversionConfig:
+    import argparse
 
     parser = argparse.ArgumentParser(
         description="Convert CSV files to JSON",
@@ -401,6 +407,7 @@ async def main_async() -> int:
 
 
 async def main_async_fixed() -> int:
+    import argparse
 
     parser = argparse.ArgumentParser(description="Convert CSV files to JSON")
     # ... (same parser setup as parse_args)
@@ -416,6 +423,7 @@ async def main_async_fixed() -> int:
 
 
 async def run() -> int:
+    import argparse
 
     parser = argparse.ArgumentParser(description="Convert CSV files to JSON")
     parser.add_argument("path", type=Path, help="File or directory path")

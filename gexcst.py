@@ -6,23 +6,16 @@ Usage:
     gexcst [paths ...]
 
 Examples:
-    $ gexcst pkg/ dist/pkg.whl Runs as a script (python gexcst.py) in the directory it should act on; .
+    $ gexcst pkg/ dist/pkg.whl Runs as a script (python gexcst.py) in the directory it should act on; the module can also be imported.
 
 """
 
 from __future__ import annotations
-from multiprocessing import Pool, cpu_count
-import os
-import re
-import shutil
-import tarfile
 from typing import TYPE_CHECKING
-import zipfile
 
 
 if TYPE_CHECKING:
     from typing import Any
-
 from pathlib import Path
 
 import libcst as cst
@@ -105,6 +98,7 @@ class EntityExtractor(cst.CSTVisitor):
         return True
 
     def visit_Assign(self, node: cst.Assign) -> bool | None:
+        import re
 
         if self.scope_depth == 0 and len(node.targets) == 1:
             target = node.targets[0].target
@@ -115,6 +109,7 @@ class EntityExtractor(cst.CSTVisitor):
         return True
 
     def visit_AnnAssign(self, node: cst.AnnAssign) -> bool | None:
+        import re
 
         if self.scope_depth == 0:
             target = node.target
@@ -165,6 +160,7 @@ def extract_entities_from_content(content: str, path: Path) -> list[dict[str, An
 
 
 def is_python_file_no_extension(path: Path) -> bool:
+    import re
 
     if path.suffix:
         return False
@@ -192,6 +188,8 @@ def process_single_file(path: Path) -> list[dict[str, Any]]:
 
 
 def process_archive(path: Path) -> list[dict[str, Any]]:
+    import tarfile
+    import zipfile
 
     entities: list[dict[str, Any]] = []
     if path.suffix in (".zip", ".whl"):
@@ -240,6 +238,9 @@ def worker_process(path_str: str) -> list[dict[str, Any]]:
 
 
 def main() -> int:
+    from multiprocessing import Pool, cpu_count
+    import os
+    import shutil
 
     print(f"Starting analysis in {Path.cwd()}...")
     if OUTPUT_DIR.exists():

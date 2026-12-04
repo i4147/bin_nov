@@ -6,17 +6,17 @@ Usage:
     split_json INPUT.json
 
 Examples:
-    $ split_json records.json Runs as a script (python split_json.py) in the directory it should act on; .
+    $ split_json records.json Runs as a script (python split_json.py) in the directory it should act on; the module can also be imported.
 
 """
 
 from __future__ import annotations
-import json
 from pathlib import Path
-import sys
 
 
 def main() -> None:
+    import json
+    import sys
 
     from dh import atomic_write
 

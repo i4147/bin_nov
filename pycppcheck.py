@@ -6,7 +6,7 @@ Usage:
     pycppcheck [files ...]
 
 Examples:
-    $ pycppcheck src/ Runs as a script (python pycppcheck.py) in the directory it should act on; .
+    $ pycppcheck src/ Runs as a script (python pycppcheck.py) in the directory it should act on; the module can also be imported.
 
 """
 
@@ -14,8 +14,6 @@ from __future__ import annotations
 from collections import deque
 from multiprocessing import get_context
 from pathlib import Path
-import shlex
-import subprocess
 import sys
 
 from dh import cprint, get_files
@@ -23,6 +21,7 @@ from dh import cprint, get_files
 
 def run_command(cmd: str) -> tuple[int, str, str]:
     """Run a shell command; return (returncode, stdout, stderr)."""
+    import subprocess
 
     proc = subprocess.run(cmd, shell=True, capture_output=True, text=True)
     return proc.returncode, proc.stdout, proc.stderr
@@ -33,6 +32,7 @@ cpp_files: set[str] = {".cpp", ".cc", ".cxx", ".hpp", ".hpp11", ".hh", ".hxx"}
 
 
 def validate_cpp(path: Path) -> tuple[Path, int, str, str]:
+    import shlex
 
     cmd = ""
     if path.suffix in c_files:

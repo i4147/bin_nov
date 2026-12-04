@@ -20,17 +20,7 @@ Command-line script:
 """
 
 from __future__ import annotations
-import argparse
-import ast
-import contextlib
-import io
-import multiprocessing as mp
-import pathlib
-import re
-import sys
-import tokenize
 from typing import TYPE_CHECKING
-import warnings
 
 
 if TYPE_CHECKING:
@@ -43,6 +33,13 @@ RESET: str = "\033[0m"
 
 
 def check_and_fix_file(args: tuple[str, bool]):
+    import ast
+    import contextlib
+    import io
+    import pathlib
+    import re
+    import tokenize
+    import warnings
 
     filepath_str, fix = args
     filepath = pathlib.Path(filepath_str)
@@ -154,6 +151,10 @@ def check_and_fix_file(args: tuple[str, bool]):
 
 
 def main() -> None:
+    import argparse
+    import multiprocessing as mp
+    import pathlib
+    import sys
 
     parser = argparse.ArgumentParser(
         description="Recursively find and fix 'invalid escape sequence' SyntaxWarnings in Python code."

@@ -6,12 +6,11 @@ Usage:
     jb2
 
 Examples:
-    $ jb2 Runs as a script (python jb2.py) in the directory it should act on; .
+    $ jb2 Runs as a script (python jb2.py) in the directory it should act on; the module can also be imported.
 
 """
 
 from __future__ import annotations
-import json
 from pathlib import Path
 import sys
 
@@ -19,6 +18,7 @@ from dh import cprint, fsz, get_files, gsz, mpf
 
 
 def process_file(path: Path) -> None:
+    import json
 
     path = Path(path)
     before = gsz(path)

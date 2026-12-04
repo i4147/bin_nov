@@ -6,18 +6,17 @@ Usage:
     split_movies_list MOVIES.txt
 
 Examples:
-    $ split_movies_list links.txt Runs as a script (python split_movies_list.py) in the directory it should act on; .
+    $ split_movies_list links.txt Runs as a script (python split_movies_list.py) in the directory it should act on; the module can also be imported.
 
 """
 
 from __future__ import annotations
 from pathlib import Path
-import re
-import sys
-from urllib.parse import unquote
 
 
 def safe_filename(name: str) -> str:
+    import re
+    from urllib.parse import unquote
 
     name = unquote(name).strip()
     name = re.sub(r'[<>:"/\\|?*\x00-\x1F]', "_", name)
@@ -25,6 +24,7 @@ def safe_filename(name: str) -> str:
 
 
 def extract_movie_name(url: str) -> str | None:
+    from urllib.parse import unquote
 
     parts = url.split("/")
     try:
@@ -36,6 +36,7 @@ def extract_movie_name(url: str) -> str | None:
 
 
 def main() -> None:
+    import sys
 
     if len(sys.argv) < 2:
         print(f"Usage: python {Path(sys.argv[0]).name} movies.txt")

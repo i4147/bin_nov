@@ -6,17 +6,17 @@ Usage:
     update_abi
 
 Examples:
-    $ update_abi Runs as a script (python update_abi.py) in the directory it should act on; .
+    $ update_abi Runs as a script (python update_abi.py) in the directory it should act on; the module can also be imported.
 
 """
 
 from __future__ import annotations
 from pathlib import Path
-import re
-import sys
 
 
 def update_setup_files() -> None:
+    import re
+    import sys
 
     from dh import atomic_write
 

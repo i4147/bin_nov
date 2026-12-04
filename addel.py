@@ -20,23 +20,12 @@ Command-line script:
 """
 
 from __future__ import annotations
-import argparse
-from collections import Counter
-import contextlib
-import csv
-from datetime import datetime, timezone
-import json
-import os
-import shutil
-import subprocess
-import sys
-import tempfile
 from typing import TYPE_CHECKING
 
 
 if TYPE_CHECKING:
+    import argparse
     from typing import Callable, Iterable, Optional, Sequence
-
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -94,6 +83,7 @@ def discover_repo(start: Path) -> tuple[Path, Path]:
 
 
 def git(repo: Path, *args: str) -> str:
+    import subprocess
 
     command = ["git", "-C", str(repo), *args]
     try:
@@ -131,6 +121,7 @@ class Commit:
         return not self.parents
 
     def when(self) -> str:
+        from datetime import datetime
 
         try:
             return datetime.fromisoformat(self.date).strftime("%Y-%m-%d %H:%M")
@@ -216,6 +207,7 @@ def collect_ledger(
     diff_merges: bool = True,
     first_parent: bool = False,
 ) -> list[CommitEntry]:
+    import sys
 
     base = [
         "log",
@@ -281,6 +273,8 @@ def snapshot_tree(root: Path, skip: Iterable[str] = SKIP_DIRS) -> set[str]:
 
 
 def drop_worktree(repo: Path, tree: Path) -> None:
+    import contextlib
+    import shutil
 
     if not tree.exists():
         return
@@ -298,6 +292,8 @@ def walk_ledger(
     *,
     log: Callable[[str], None] = lambda _message: None,
 ) -> list[CommitEntry]:
+    import shutil
+    import tempfile
 
     sandbox = Path(tempfile.mkdtemp(prefix="addel-walk-"))
     tree = sandbox / "tree"
@@ -380,6 +376,7 @@ class Summary:
 
 
 def summarize(entries: Sequence[CommitEntry], top: int = 8) -> Summary:
+    from collections import Counter
 
     added_paths = [p for e in entries for p in e.added]
     removed_paths = [p for e in entries for p in e.removed]
@@ -530,6 +527,7 @@ def render_text(
 
 
 def write_json(path: Path, payload: dict[str, object]) -> None:
+    import json
 
     from dh import atomic_write
 
@@ -538,6 +536,7 @@ def write_json(path: Path, payload: dict[str, object]) -> None:
 
 
 def write_csv(path: Path, entries: Sequence[CommitEntry]) -> None:
+    import csv
 
     path.parent.mkdir(parents=True, exist_ok=True)
     with path.open("w", newline="", encoding="utf-8") as handle:
@@ -607,6 +606,8 @@ def write_markdown(
 
 
 def parse_args(argv: Optional[Sequence[str]] = None) -> argparse.Namespace:
+    import argparse
+    import sys
 
     parser = argparse.ArgumentParser(
         prog="addel.py",
@@ -672,6 +673,10 @@ def parse_args(argv: Optional[Sequence[str]] = None) -> argparse.Namespace:
 
 
 def main(argv: Optional[Sequence[str]] = None) -> int:
+    from datetime import datetime, timezone
+    import os
+    import shutil
+    import sys
 
     args = parse_args(argv)
 

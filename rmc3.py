@@ -5,30 +5,18 @@ Strip comments and docstrings from Python files.
 """
 
 from __future__ import annotations
-import argparse
-import ast
-import codecs
-from collections import Counter
 from collections.abc import Callable
-from contextlib import ExitStack, suppress
-from dataclasses import dataclass, replace
-from functools import cache, partial
-import importlib.util
-import io
-from multiprocessing import Pool
-from pathlib import Path, PurePath
+from dataclasses import dataclass
+from functools import cache
+from pathlib import Path
 import re
-import subprocess
 import sys
-import tempfile
-import textwrap
-import tokenize
 from typing import TYPE_CHECKING
-import warnings
-import zipfile
 
 
 if TYPE_CHECKING:
+    import argparse
+    import ast
     from collections.abc import Iterable, Iterator, Sequence
     from typing import Any, TypeAlias
 
@@ -130,6 +118,7 @@ def configure_logging() -> None:
 
 
 def decode_source(raw: bytes) -> tuple[str, str]:
+    import codecs
 
     if raw.startswith(codecs.BOM_UTF8):
         return raw.decode("utf-8-sig"), "utf-8-sig"
@@ -140,6 +129,8 @@ def decode_source(raw: bytes) -> tuple[str, str]:
 
 
 def parse_tree(text: str) -> ast.Module:
+    import ast
+    import warnings
 
     with warnings.catch_warnings():
         warnings.simplefilter("ignore")
@@ -155,6 +146,7 @@ def parses(text: str) -> bool:
 
 
 def _parses_as_meaningful_code(code: str) -> bool:
+    import ast
 
     try:
         module = parse_tree(code)
@@ -168,6 +160,7 @@ def _parses_as_meaningful_code(code: str) -> bool:
 
 
 def _looks_like_code(comment_texts: Sequence[str]) -> bool:
+    import textwrap
 
     if not comment_texts:
         return False
@@ -190,6 +183,7 @@ def _looks_like_code(comment_texts: Sequence[str]) -> bool:
 
 
 def _is_commented_out_docstring(content: str) -> bool:
+    import textwrap
 
     if "\n" not in content.strip():
         return False
@@ -280,6 +274,8 @@ def _filter_comments(entries: Sequence[_CommentEntry], opts: Options) -> list[Ed
 
 
 def strip_comments(text: str, opts: Options) -> tuple[str, int]:
+    import io
+    import tokenize
 
     if not opts.drop_comments:
         return text, 0
@@ -429,6 +425,7 @@ def is_plain_string(node: Node, raw: bytes) -> bool:
 
 
 def _extract_string_content(raw: bytes, node: Node) -> str | None:
+    import ast
 
     try:
         text = raw[node.start_byte : node.end_byte].decode("utf-8", "replace")
@@ -514,6 +511,7 @@ BACKENDS: dict[str, Backend] = {
 
 
 def backend_available(name: str) -> bool:
+    import importlib.util
 
     if name == "libcst":
         return importlib.util.find_spec("libcst") is not None
@@ -535,6 +533,7 @@ def resolve_backends(requested: str | None) -> tuple[str, ...]:
 
 
 def strip_source(text: str, opts: Options) -> Stripped:
+    from dataclasses import replace
 
     from loguru import logger
 
@@ -600,6 +599,9 @@ def process_file(path: Path, opts: Options) -> FileResult:
 
 
 def process_wheel(path: Path, opts: Options) -> FileResult:
+    from contextlib import ExitStack, suppress
+    import tempfile
+    import zipfile
 
     from loguru import logger
 
@@ -691,6 +693,7 @@ def is_candidate(path: Path) -> bool:
 
 
 def walk_directory(root: Path) -> Iterator[Path]:
+    from pathlib import PurePath
 
     from dh import SKIP_DIRS
 
@@ -771,6 +774,7 @@ def report(
 
 
 def summarize(results: Sequence[FileResult]) -> None:
+    from collections import Counter
 
     changed = sum(1 for item in results if item.changed)
     removed = sum(item.bytes_removed for item in results)
@@ -796,6 +800,7 @@ def summarize(results: Sequence[FileResult]) -> None:
 
 
 def copy_to_clipboard(code: str) -> None:
+    import subprocess
 
     from loguru import logger
 
@@ -808,6 +813,8 @@ def copy_to_clipboard(code: str) -> None:
 
 
 def run_sources(paths: Sequence[Path], opts: Options) -> Iterator[FileResult]:
+    from functools import partial
+    from multiprocessing import Pool
 
     from dh import MAX_WORKERS
 
@@ -822,6 +829,7 @@ def run_sources(paths: Sequence[Path], opts: Options) -> Iterator[FileResult]:
 
 
 def build_parser() -> argparse.ArgumentParser:
+    import argparse
 
     parser = argparse.ArgumentParser(description="Strip comments and docstrings from Python files.")
     parser.add_argument("paths", nargs="*", type=Path, help="Files or directories (default: cwd)")

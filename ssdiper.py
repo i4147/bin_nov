@@ -2,18 +2,12 @@
 """simz: perceptual hash comparison and grouping for local files."""
 
 from __future__ import annotations
-import argparse
-from collections import Counter, defaultdict
-from concurrent.futures import ThreadPoolExecutor
-import importlib
-from itertools import combinations
-import os
 from typing import TYPE_CHECKING
 
 
 if TYPE_CHECKING:
+    import argparse
     from typing import TypeAlias
-
 from pathlib import Path
 import re
 import sys
@@ -73,6 +67,7 @@ class UnionFind:
         return True
 
     def groups(self) -> list[list[Path]]:
+        from collections import defaultdict
 
         buckets: dict[Path, list[Path]] = defaultdict(list)
         for path in list(self._parent):
@@ -95,6 +90,7 @@ def is_name_pair(first: Path, second: Path) -> bool:
 
 
 def backend(name: str) -> Backend:
+    import importlib
 
     if name == "tlsh":
         module = importlib.import_module("tlsh")
@@ -119,6 +115,7 @@ def backend(name: str) -> Backend:
         from simhash import Simhash  # type: ignore[import-untyped]
 
         def digest_simhash(data: bytes) -> int:
+            from collections import Counter
 
             counts = Counter(data[index : index + 3].hex() for index in range(max(1, len(data) - 2)))
             return int(Simhash(counts, f=64).value)
@@ -221,6 +218,7 @@ def move_groups(
 
 
 def build_parser() -> argparse.ArgumentParser:
+    import argparse
 
     parser = argparse.ArgumentParser(
         description="Compare and group files by perceptual hash.",
@@ -278,9 +276,19 @@ def build_parser() -> argparse.ArgumentParser:
 
 
 def main() -> int:
+    from collections import defaultdict
+    from concurrent.futures import ThreadPoolExecutor
+    from itertools import combinations
+    import os
 
     from dh import SKIP_DIRS
-    from rich.progress import BarColumn, MofNCompleteColumn, Progress, TextColumn, TimeElapsedColumn
+    from rich.progress import (
+        BarColumn,
+        MofNCompleteColumn,
+        Progress,
+        TextColumn,
+        TimeElapsedColumn,
+    )
 
     parser = build_parser()
     args = parser.parse_args()

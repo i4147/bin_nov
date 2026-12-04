@@ -20,13 +20,11 @@ Command-line script:
 """
 
 from __future__ import annotations
-import argparse
 from typing import TYPE_CHECKING
 
 
 if TYPE_CHECKING:
     from typing import Any
-
 from pathlib import Path
 import sys
 
@@ -253,6 +251,7 @@ def detect_algo(path: Path, forced: str) -> str | None:
 
 
 def main() -> None:
+    import argparse
 
     parser = argparse.ArgumentParser(
         description=__doc__,

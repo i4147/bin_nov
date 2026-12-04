@@ -5,24 +5,14 @@ Recursively extract embedded base64 data-URIs from files.
 """
 
 from __future__ import annotations
-import argparse
-import base64
-import binascii
-from collections import deque
-import concurrent.futures
-from dataclasses import asdict, dataclass, field
-import hashlib
-import json
-import mimetypes
-import os
+from dataclasses import dataclass, field
 from pathlib import Path
 import re
-import sys
 from typing import TYPE_CHECKING
-from urllib.parse import quote
 
 
 if TYPE_CHECKING:
+    import argparse
     from typing import Final
 
 
@@ -124,6 +114,8 @@ class Stats:
 
 
 def decode_payload(raw: str) -> bytes | None:
+    import base64
+    import binascii
 
     cleaned = raw.replace("-", "+").replace("_", "/")
     cleaned += "=" * (-len(cleaned) % 4)
@@ -146,6 +138,7 @@ def sniff_extension(payload: bytes) -> str | None:
 
 
 def resolve_extension(mime: str | None, payload: bytes) -> str:
+    import mimetypes
 
     if mime:
         key = mime.lower().split(";", 1)[0].strip()
@@ -172,6 +165,7 @@ def safe_relative_to(path: Path, start: Path) -> Path:
 
 
 def build_link(asset: Path, source: Path) -> str:
+    from urllib.parse import quote
 
     relative = safe_relative_to(asset.resolve(), source.parent.resolve())
     return quote(relative.as_posix())
@@ -182,6 +176,7 @@ def should_skip_dir(name: str, exclude: frozenset[str]) -> bool:
 
 
 def iter_sources(opts: Options) -> Iterator[Path]:
+    import os
 
     assets_resolved = opts.assets.resolve()
     root = opts.root
@@ -203,6 +198,7 @@ def process_file(
     *,
     is_asset: bool = False,
 ) -> list[Path]:
+    import sys
 
     from dh import atomic_write
 
@@ -231,6 +227,7 @@ def process_file(
             source_label = str(path)
 
     def substitute(match: re.Match[str]) -> str:
+        import hashlib
 
         from dh import atomic_write
 
@@ -298,6 +295,9 @@ def process_file(
 
 
 def run_until_clean(opts: Options, stats: Stats) -> None:
+    from collections import deque
+    import concurrent.futures
+    import sys
 
     from dh import MAX_WORKERS
 
@@ -353,6 +353,9 @@ def run_until_clean(opts: Options, stats: Stats) -> None:
 
 
 def write_manifest(opts: Options, stats: Stats) -> None:
+    from dataclasses import asdict
+    import json
+    import sys
 
     from dh import atomic_write
 
@@ -387,6 +390,7 @@ def write_manifest(opts: Options, stats: Stats) -> None:
 
 
 def parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
+    import argparse
 
     from dh import SKIP_DIRS
 
@@ -467,6 +471,7 @@ def parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
 
 
 def main(argv: Sequence[str] | None = None) -> int:
+    import sys
 
     args = parse_args(argv)
     root: Path = args.root.resolve()

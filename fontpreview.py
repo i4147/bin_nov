@@ -23,15 +23,12 @@ Command-line script:
 """
 
 from __future__ import annotations
-import argparse
-from datetime import datetime
-import html
 from typing import TYPE_CHECKING
 
 
 if TYPE_CHECKING:
+    import argparse
     from typing import Optional, Sequence
-
 from collections import namedtuple
 from functools import lru_cache
 from pathlib import Path
@@ -136,6 +133,7 @@ def _parse_paths(raw: Sequence[str]) -> list[Path]:
 
 
 def _generate_simple_html(fonts: Sequence[Path], text: str, sizes: Sequence[int]) -> str:
+    import html
 
     esc_text = html.escape(text)
     parts: list[str] = [
@@ -222,6 +220,7 @@ def _rich_font_face(info: FontInfo, root: Path) -> str:
 
 
 def _rich_section(info: FontInfo, root: Path, text: str) -> str:
+    import html
 
     from dh import fsz
 
@@ -356,6 +355,7 @@ footer {
 
 
 def _generate_rich_html(infos: Sequence[FontInfo], root: Path, text: str) -> str:
+    from datetime import datetime
 
     timestamp = datetime.now().isoformat(timespec="seconds")
     head = (
@@ -416,6 +416,7 @@ def cmd_rich(args: argparse.Namespace) -> int:
 
 
 def build_parser() -> argparse.ArgumentParser:
+    import argparse
 
     parser = argparse.ArgumentParser(
         prog="fontpreview.py",

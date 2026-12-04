@@ -6,15 +6,15 @@ Skips __init__.py; lists every match and unlinks them in place. Permanent deleti
 
 from __future__ import annotations
 from pathlib import Path
-import select
-import sys
 from typing import TYPE_CHECKING
 
 
 def wait_for_keypress(timeout: float) -> bool:
+    import sys
 
     if timeout <= 0:
         return False
+    import select
 
     sys.stdout.flush()
     r, _, _ = select.select([sys.stdin], [], [], timeout)
@@ -32,6 +32,7 @@ def _size(p: Path) -> int:
 
 
 def main() -> int:
+    import sys
 
     from dh import cprint, get_files
 

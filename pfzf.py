@@ -6,18 +6,16 @@ Usage:
     pfzf [--filter QUERY]
 
 Examples:
-    $ ls | pfzf $ pfzf --filter btn Runs as a script (python pfzf.py) in the directory it should act on; .
+    $ ls | pfzf $ pfzf --filter btn Runs as a script (python pfzf.py) in the directory it should act on; the module can also be imported.
 
 """
 
 from __future__ import annotations
-import os
 from typing import TYPE_CHECKING
 
 
 if TYPE_CHECKING:
     from typing import Any, Iterable, Sequence
-
 from pathlib import Path
 import select
 import sys
@@ -103,6 +101,7 @@ def render_match(text: str, positions: Iterable[Any], width: int, selected: bool
 
 
 def get_terminal_size():
+    import os
 
     try:
         import shutil
@@ -113,6 +112,7 @@ def get_terminal_size():
 
 
 def read_key() -> str | None:
+    import os
     import termios
     import tty
 

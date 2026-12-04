@@ -6,14 +6,12 @@ Usage:
     fix_html_md_broken_links
 
 Examples:
-    $ fix_html_md_broken_links Runs as a script (python fix_html_md_broken_links.py) in the directory it should act on; .
+    $ fix_html_md_broken_links Runs as a script (python fix_html_md_broken_links.py) in the directory it should act on; the module can also be imported.
 
 """
 
 from __future__ import annotations
-import os
 from pathlib import Path
-import re
 from typing import TYPE_CHECKING
 
 
@@ -21,6 +19,7 @@ static_dir: str = "/sdcard/_static"
 
 
 def fix_links(path: Path) -> None:
+    import re
 
     from dh import atomic_write
 
@@ -37,6 +36,7 @@ def fix_links(path: Path) -> None:
 
 
 def main() -> None:
+    import os
 
     for root, _dirs, files in os.walk("."):
         for file in files:

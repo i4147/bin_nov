@@ -6,16 +6,16 @@ Usage:
     pyco
 
 Examples:
-    $ pyco Runs as a script (python pyco.py) in the directory it should act on; .
+    $ pyco Runs as a script (python pyco.py) in the directory it should act on; the module can also be imported.
 
 """
 
 from __future__ import annotations
 from pathlib import Path
-import shutil
 
 
 def clean_pycache(start_dir: Path = Path.cwd()) -> None:
+    import shutil
 
     from dh import fsz, gsz
 

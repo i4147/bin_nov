@@ -6,13 +6,12 @@ Usage:
     noneng_gcld3
 
 Examples:
-    $ noneng_gcld3 Runs as a script (python noneng_gcld3.py) in the directory it should act on; .
+    $ noneng_gcld3 Runs as a script (python noneng_gcld3.py) in the directory it should act on; the module can also be imported.
 
 """
 
 from __future__ import annotations
 from dataclasses import dataclass
-import os
 from typing import TYPE_CHECKING
 
 
@@ -66,6 +65,7 @@ def detect_language(text: str) -> Detection:
 
 
 def scan_and_detect(root_dir: str = ".") -> None:
+    import os
 
     print(f"Scanning directory: {Path(root_dir).absolute()}\n")
     print(f"{'File Path':<40} | {'Language':<12} | {'Prob':>6} | {'Source':<10} | Snippet")

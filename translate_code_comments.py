@@ -55,18 +55,13 @@ Command-line script:
 """
 
 from __future__ import annotations
-import argparse
-import ast
-from concurrent.futures import ThreadPoolExecutor, as_completed
-import io
-import shutil
-import tokenize
 from typing import TYPE_CHECKING
 
 
 if TYPE_CHECKING:
+    import argparse
+    import ast
     from typing import Any, Callable, Iterator, Sequence
-
 from dataclasses import dataclass
 from pathlib import Path
 import re
@@ -324,6 +319,7 @@ def encode_literal(value: str, original_token: str) -> str:
 def ast_string_locations(
     tree: ast.AST,
 ) -> tuple[set[tuple[int, int]], set[tuple[int, int]]]:
+    import ast
 
     print_locations: set[tuple[int, int]] = set()
     docstring_locations: set[tuple[int, int]] = set()
@@ -378,6 +374,9 @@ def translate_python_tokens(
     include_comments: bool,
     batch: bool = False,
 ) -> tuple[str, int]:
+    import ast
+    import io
+    import tokenize
 
     try:
         tokens = list(tokenize.generate_tokens(io.StringIO(source).readline))
@@ -473,6 +472,7 @@ def translate_file(
     *,
     config: TranslationConfig,
 ) -> tuple[Path, bool, int]:
+    import shutil
 
     from dh import atomic_write
 
@@ -513,6 +513,7 @@ def process_in_parallel(
     *,
     workers: int,
 ) -> TranslationStats:
+    from concurrent.futures import ThreadPoolExecutor, as_completed
 
     stats = TranslationStats()
     if not files:
@@ -753,6 +754,7 @@ def add_common_arguments(parser: argparse.ArgumentParser) -> None:
 
 
 def build_parser() -> argparse.ArgumentParser:
+    import argparse
 
     parser = argparse.ArgumentParser(
         description=__doc__,

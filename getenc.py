@@ -6,15 +6,12 @@ Usage:
     getenc
 
 Examples:
-    $ getenc Runs as a script (python getenc.py) in the directory it should act on; .
+    $ getenc Runs as a script (python getenc.py) in the directory it should act on; the module can also be imported.
 
 """
 
 from __future__ import annotations
-import json
 from pathlib import Path
-import sys
-import tokenize
 from typing import Any
 
 
@@ -47,6 +44,9 @@ except ImportError:
 
 
 def run_diagnostic() -> None:
+    import json
+    import sys
+    import tokenize
 
     from dh import atomic_write
 

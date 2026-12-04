@@ -20,20 +20,8 @@ Command-line script:
 """
 
 from __future__ import annotations
-import argparse
-import base64
-import binascii
-import bz2
-import gzip
-import json
-import lzma
 from pathlib import Path
-import re
-import sys
 from typing import TYPE_CHECKING
-import urllib.parse
-import urllib.request
-import zlib
 
 
 if TYPE_CHECKING:
@@ -108,6 +96,7 @@ def register_decoder(name: str) -> Callable[..., Any]:
 
 @register_decoder("base64")
 def decode_base64(s: str) -> list[str]:
+    import base64
 
     res = []
     clean = s.strip().encode("utf-8")
@@ -129,6 +118,7 @@ def decode_base64(s: str) -> list[str]:
 
 @register_decoder("base32")
 def decode_base32(s: str) -> list[str]:
+    import base64
 
     res = []
     clean = s.strip().encode("utf-8")
@@ -144,6 +134,7 @@ def decode_base32(s: str) -> list[str]:
 
 @register_decoder("base16")
 def decode_base16(s: str) -> list[str]:
+    import base64
 
     res = []
     clean = s.strip().encode("utf-8")
@@ -158,6 +149,7 @@ def decode_base16(s: str) -> list[str]:
 
 @register_decoder("base58")
 def decode_base58(s: str) -> list[str]:
+    import binascii
 
     res = []
     alphabet = "123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz"
@@ -180,6 +172,8 @@ def decode_base58(s: str) -> list[str]:
 
 @register_decoder("hex")
 def decode_hex(s: str) -> list[str]:
+    import binascii
+    import re
 
     res = []
     clean = re.sub(r"[^0-9a-fA-F]", "", s)
@@ -195,6 +189,8 @@ def decode_hex(s: str) -> list[str]:
 
 @register_decoder("url")
 def decode_url(s: str) -> list[str]:
+    import urllib.parse
+    import urllib.request
 
     res = []
     try:
@@ -259,6 +255,7 @@ def decode_atbash(s: str) -> list[str]:
 
 @register_decoder("binary")
 def decode_binary(s: str) -> list[str]:
+    import re
 
     res = []
     clean = s.strip().replace(" ", "")
@@ -301,6 +298,10 @@ def decode_unicode(s: str) -> list[str]:
 
 @register_decoder("gzip_zlib")
 def decode_compression(s: str) -> list[str]:
+    import bz2
+    import gzip
+    import lzma
+    import zlib
 
     res = []
     try:
@@ -361,6 +362,9 @@ def search_pipeline(initial_string: str, max_depth: int, quiet: bool, no_color: 
 
 
 def main() -> None:
+    import argparse
+    import json
+    import sys
 
     parser = argparse.ArgumentParser()
     parser.add_argument("string", nargs="?", help="String to be decoded")

@@ -6,13 +6,12 @@ Usage:
     s16 [files ...]
 
 Examples:
-    $ s16 article.txt Runs as a script (python s16.py) in the directory it should act on; .
+    $ s16 article.txt Runs as a script (python s16.py) in the directory it should act on; the module can also be imported.
 
 """
 
 from __future__ import annotations
 from pathlib import Path
-import sys
 from typing import TYPE_CHECKING
 
 
@@ -71,6 +70,7 @@ def get_files(path: Path) -> list[Path]:
 
 
 def main() -> int:
+    import sys
 
     from dh import mpf
 

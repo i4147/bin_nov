@@ -12,7 +12,6 @@ Examples:
 
 from __future__ import annotations
 from pathlib import Path
-import sys
 from typing import TYPE_CHECKING
 
 
@@ -50,6 +49,7 @@ def process_file(path: Path) -> None:
 
 
 def main() -> None:
+    import sys
 
     from dh import get_files, mpf
 

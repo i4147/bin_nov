@@ -21,21 +21,18 @@ Command-line script:
 
 from __future__ import annotations
 import argparse
-from collections import defaultdict
-import operator
-import sys
 from typing import TYPE_CHECKING
 
 
 if TYPE_CHECKING:
     from typing import Any
-
 from pathlib import Path
 
 
 def scan_directory(
     path: str = ".",
 ) -> tuple[int, int, int, set[str], dict[str, int]]:
+    from collections import defaultdict
 
     total_size = 0
     file_count = 0
@@ -60,6 +57,8 @@ def scan_directory(
 
 
 def write_summary(filename: Path | None = None) -> None:
+    import operator
+    import sys
 
     from dh import fsz
 
@@ -94,6 +93,8 @@ def write_summary(filename: Path | None = None) -> None:
 
 
 def create_bar_chart(chart_type: str, output_filename: str = "/sdcard/dirinfo.png") -> None:
+    import operator
+    import sys
 
     import matplotlib.pyplot as plt
 

@@ -24,7 +24,7 @@ def process_file(path: Path, text: str) -> None:
 
 
 if __name__ == "__main__":
-    cwd = Path("#!/data/data/com.termux/files/home/.local/lib/python3.14/site-packages")
+    cwd = Path("/data/data/com.termux/files/home/.local/lib/python3.14/site-packages")
     target = sys.argv[1]
     for path in cwd.rglob("METADATA"):
         process_file(path, target)

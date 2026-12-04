@@ -5,11 +5,7 @@ With -s, strips leading/trailing whitespace (and comments and docstrings from .p
 """
 
 from __future__ import annotations
-import argparse
-from concurrent.futures import ProcessPoolExecutor, as_completed
-import hashlib
 from pathlib import Path
-import shutil
 from typing import TYPE_CHECKING
 
 import libcst as cst
@@ -20,6 +16,7 @@ def count_lines(path: Path) -> int:
 
 
 def file_hash(path: Path) -> str:
+    import hashlib
 
     h = hashlib.sha256()
     with path.open("rb") as f:
@@ -113,6 +110,7 @@ def next_group_dir(base: Path) -> Path:
 
 
 def move_files_to_group(path1: Path, path2: Path) -> None:
+    import shutil
 
     from dh import cprint
 
@@ -131,6 +129,7 @@ def report_diff_lines(
     move: bool = False,
     num_workers: int = 2,
 ) -> None:
+    from concurrent.futures import ProcessPoolExecutor, as_completed
 
     from dh import cprint
 
@@ -185,6 +184,7 @@ def report_diff_lines(
 
 
 def main() -> None:
+    import argparse
 
     from dh import MAX_WORKERS
 

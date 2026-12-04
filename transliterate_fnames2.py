@@ -5,11 +5,13 @@ Recursively transliterate Persian filenames/directories.
 """
 
 from __future__ import annotations
-import argparse
-import pathlib
-import re
 from typing import TYPE_CHECKING
-import unicodedata
+
+
+if TYPE_CHECKING:
+    import argparse
+    import pathlib
+import re
 
 
 PERSIAN_MAP: dict[str, str] = {
@@ -96,6 +98,7 @@ MULTIPLE_UNDERSCORES = re.compile(r"_+")
 
 
 def transliterate(text: str) -> str:
+    import unicodedata
 
     result: list[str] = []
     i = 0
@@ -150,6 +153,7 @@ def collect_entries(root: pathlib.Path) -> list[pathlib.Path]:
 
 
 def rename_tree(root: pathlib.Path, dry_run: bool) -> None:
+    import pathlib
 
     entries = collect_entries(root)
     reserved: set[pathlib.Path] = set()
@@ -178,6 +182,8 @@ def rename_tree(root: pathlib.Path, dry_run: bool) -> None:
 
 
 def parse_args() -> argparse.Namespace:
+    import argparse
+    import pathlib
 
     parser = argparse.ArgumentParser(
         description="Recursively transliterate Persian filenames/directories.",
@@ -198,6 +204,7 @@ def parse_args() -> argparse.Namespace:
 
 
 def main() -> None:
+    import pathlib
 
     args = parse_args()
     roots = args.paths or [pathlib.Path()]

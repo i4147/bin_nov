@@ -6,14 +6,11 @@ Usage:
     get_req [PACKAGE]
 
 Examples:
-    $ get_req requests $ get_req Runs as a script (python get_req.py) in the directory it should act on; .
+    $ get_req requests $ get_req Runs as a script (python get_req.py) in the directory it should act on; the module can also be imported.
 
 """
 
 from __future__ import annotations
-from importlib.metadata import PackageNotFoundError, distributions, metadata
-import json
-import sys
 from typing import TYPE_CHECKING
 
 
@@ -22,6 +19,7 @@ if TYPE_CHECKING:
 
 
 def get_requires_dist(pkgname: Any):
+    from importlib.metadata import PackageNotFoundError, metadata
 
     try:
         return metadata(pkgname).get_all("Requires-Dist") or []
@@ -30,6 +28,9 @@ def get_requires_dist(pkgname: Any):
 
 
 def main() -> None:
+    from importlib.metadata import distributions
+    import json
+    import sys
 
     if len(sys.argv) > 1:
         pkgname = sys.argv[1]

@@ -5,19 +5,17 @@ Reads METADATA from *.dist-info, maps the core fields (name, version, dependenci
 """
 
 from __future__ import annotations
-import argparse
-import configparser
-from email.parser import HeaderParser
-import json
-import os
 from pathlib import Path
-import shutil
-import sys
 from typing import TYPE_CHECKING
+
+
+if TYPE_CHECKING:
+    import argparse
 
 
 def toml_str(val: str) -> str:
     """Safely formats strings for TOML using JSON escaping."""
+    import json
 
     return json.dumps(val)
 
@@ -33,6 +31,7 @@ def toml_list(items: list[str], indent: int = 4) -> str:
 
 def _safe_move(src: Path, dst: Path, *, overwrite: bool = False) -> bool:
     """Moves a file or directory safely, handling existing targets and cross-device moves."""
+    import shutil
 
     if not src.exists():
         return False
@@ -65,6 +64,8 @@ def handle_data_folder(
     dry_run: bool = False,
 ) -> tuple[dict[str, list[str]], list[str]]:
     """Unpacks standard .data subdirectories into the root so setuptools finds them."""
+    import os
+    import shutil
 
     data_dirs = sorted(base_dir.glob("*.data"))
     if not data_dirs:
@@ -128,6 +129,7 @@ def handle_data_folder(
 
 def detect_top_level_modules(base_dir: Path, exclude_names: set[str]) -> list[str]:
     """Finds standalone top-level .py modules (excluding setup/generator scripts)."""
+    import os
 
     py_modules: list[str] = []
     with os.scandir(base_dir) as entries:
@@ -144,6 +146,7 @@ def preserve_wheel_tags(
     dry_run: bool = False,
 ) -> list[str] | None:
     """Reads *.dist-info/WHEEL and writes [bdist_wheel] options to setup.cfg."""
+    from email.parser import HeaderParser
 
     wheel_file = dist_info / "WHEEL"
     if not wheel_file.is_file():
@@ -196,6 +199,9 @@ def generate_pyproject(
     dry_run: bool = False,
     quiet: bool = False,
 ) -> Path:
+    import configparser
+    from email.parser import HeaderParser
+    import shutil
 
     root = Path(base_dir).resolve()
     dist_info_dirs = sorted(p for p in root.glob("*.dist-info") if p.is_dir())
@@ -379,6 +385,7 @@ def generate_pyproject(
 
 
 def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
+    import argparse
 
     parser = argparse.ArgumentParser(
         description="Convert an unpacked Python wheel (.dist-info / .data) into pyproject.toml."
@@ -416,6 +423,7 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
 
 
 def main(argv: list[str] | None = None) -> int:
+    import sys
 
     args = parse_args(argv)
     try:

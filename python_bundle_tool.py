@@ -5,14 +5,14 @@ Merge a small Python package into one file (and split it back). Analysis / dedup
 """
 
 from __future__ import annotations
-import argparse
-import ast
-from collections import deque
 from dataclasses import dataclass, field
 from pathlib import Path
 import re
-import sys
 from typing import TYPE_CHECKING
+
+
+if TYPE_CHECKING:
+    import argparse
 
 
 if TYPE_CHECKING:
@@ -79,6 +79,7 @@ def analyze(
     known: set[str],
 ) -> ModuleInfo:
     """Parse one module and collect its local import dependencies."""
+    import ast
 
     source: str = path.read_text(encoding="utf-8")
     fullname: str = fullname_for(root, path, package_mode, package_name)
@@ -115,6 +116,7 @@ def analyze(
 
 def topological_order(modules: dict[str, ModuleInfo]) -> tuple[list[str], bool]:
     """Dependency-first order (cycles appended alphabetically)."""
+    from collections import deque
 
     edges: dict[str, set[str]] = {name: {d for d in info.deps if d in modules} for name, info in modules.items()}
     indegree: dict[str, int] = {name: len(deps) for name, deps in edges.items()}
@@ -182,6 +184,7 @@ def bundle_source(modules: dict[str, ModuleInfo], ordered: list[str], top_name: 
 
 def rewrite_relative_imports(source: str, root: Path, path: Path, package_name: str) -> str:
     """``from .x import y`` -> ``from <pkg>.x import y`` (concat mode)."""
+    import ast
 
     fullname: str = fullname_for(root, path, True, package_name)
     try:
@@ -222,6 +225,7 @@ def concat_source(files: list[Path], root: Path, package_name: str) -> str:
 
 def cmd_merge(args: argparse.Namespace) -> int:
     """Merge a package/script directory into one file."""
+    import sys
 
     from dh import atomic_write
 
@@ -290,6 +294,7 @@ def parse_merged(text: str) -> dict[str, str]:
 
 def cmd_split(args: argparse.Namespace) -> int:
     """Undo a concat merge: recreate the original file tree."""
+    import sys
 
     from dh import atomic_write
 
@@ -312,6 +317,7 @@ def cmd_split(args: argparse.Namespace) -> int:
 
 def build_parser() -> argparse.ArgumentParser:
     """Create the command-line parser."""
+    import argparse
 
     parser = argparse.ArgumentParser(description="Merge/split small Python packages.")
     sub = parser.add_subparsers(dest="command", required=True)
@@ -338,6 +344,7 @@ def build_parser() -> argparse.ArgumentParser:
 
 def main(argv: Sequence[str] | None = None) -> int:
     """Entry point."""
+    import argparse
 
     args: argparse.Namespace = build_parser().parse_args(argv)
     return int(args.handler(args))

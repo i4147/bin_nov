@@ -5,14 +5,11 @@ Reads a JSON dict (or a list of {orig, translated} objects), removes every entry
 """
 
 from __future__ import annotations
-import json
-import sys
 from typing import TYPE_CHECKING
 
 
 if TYPE_CHECKING:
     from typing import Any
-
 from pathlib import Path
 from typing import TypedDict
 
@@ -40,6 +37,8 @@ def _is_failed(orig: str, value: Any) -> bool:
 
 
 def main() -> None:
+    import json
+    import sys
 
     if len(sys.argv) != 2:
         print(f"Usage: {sys.argv[0]} <dic.json>")

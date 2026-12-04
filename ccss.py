@@ -1,8 +1,6 @@
 #!/data/data/com.termux/files/usr/bin/env python
 from __future__ import annotations
-from functools import partial
 from pathlib import Path
-import sys
 from typing import TYPE_CHECKING
 
 
@@ -68,6 +66,8 @@ def parse_args(argv: list[str]) -> tuple[str, list[Path]]:
 
 
 def main() -> None:
+    from functools import partial
+    import sys
 
     from dh import cprint, fsz, get_files, gsz, mpf
 

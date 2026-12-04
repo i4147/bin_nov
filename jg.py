@@ -12,10 +12,10 @@ Examples:
 
 from __future__ import annotations
 from pathlib import Path
-import shutil
 
 
 def process_dir(pardir: Path) -> bool:
+    import shutil
 
     dotgit = pardir / ".git"
     if not dotgit.exists():

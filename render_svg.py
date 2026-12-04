@@ -6,17 +6,17 @@ Usage:
     render_diagram FILE.mmd
 
 Examples:
-    $ render_diagram flow.mmd Runs as a script (python render_diagram.py) in the directory it should act on; .
+    $ render_diagram flow.mmd Runs as a script (python render_diagram.py) in the directory it should act on; the module can also be imported.
 
 """
 
 from __future__ import annotations
-import base64
 from pathlib import Path
 import sys
 
 
 def render_to_html(input_path_str: str) -> None:
+    import base64
 
     from dh import atomic_write
 

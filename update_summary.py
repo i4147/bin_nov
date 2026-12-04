@@ -6,7 +6,7 @@ Usage:
     update_summary
 
 Examples:
-    $ update_summary Runs as a script (python update_summary.py) in the directory it should act on; .
+    $ update_summary Runs as a script (python update_summary.py) in the directory it should act on; the module can also be imported.
 
 """
 

@@ -6,7 +6,7 @@ Usage:
     new2old
 
 Examples:
-    $ new2old Runs as a script (python new2old.py) in the directory it should act on; .
+    $ new2old Runs as a script (python new2old.py) in the directory it should act on; the module can also be imported.
 
 """
 

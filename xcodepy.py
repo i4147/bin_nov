@@ -7,7 +7,6 @@ Recursively extract fenced markdown code blocks.
 from __future__ import annotations
 import argparse
 from pathlib import Path
-import re
 
 
 EXTENSION_MAP: dict[str, str] = {
@@ -36,6 +35,7 @@ EXTENSION_MAP: dict[str, str] = {
 
 
 def get_unique_path(base_dir: Path, name: str, extension: str) -> Path:
+    import re
 
     counter = 1
     safe_name = re.sub(r"[^\w\-_]", "_", name)
@@ -47,6 +47,7 @@ def get_unique_path(base_dir: Path, name: str, extension: str) -> Path:
 
 
 def extract_code_blocks(target_dir: Path = Path()) -> None:
+    import re
 
     from dh import atomic_write
 

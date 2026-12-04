@@ -6,21 +6,19 @@ Usage:
     tolo [-f LISTFILE] [files ...]
 
 Examples:
-    $ tolo tool.py $ tolo -f scripts.txt Runs as a script (python tolo.py) in the directory it should act on; .
+    $ tolo tool.py $ tolo -f scripts.txt Runs as a script (python tolo.py) in the directory it should act on; the module can also be imported.
 
 """
 
 from __future__ import annotations
-import glob
 from pathlib import Path
-import shutil
-import sys
 
 
 h = Path.home() / ".local" / "bin"
 
 
 def i(a: str | Path) -> list[Path]:
+    import glob
 
     g = Path(a)
     if g.exists():
@@ -30,6 +28,8 @@ def i(a: str | Path) -> list[Path]:
 
 
 def main() -> None:
+    import shutil
+    import sys
 
     from dh import unique_path
 

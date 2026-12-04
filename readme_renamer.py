@@ -5,10 +5,8 @@ Strips any trailing version suffix from the parent folder name and renames each 
 """
 
 from __future__ import annotations
-from concurrent.futures import InterpreterPoolExecutor
 from pathlib import Path
 import re
-import sys
 from typing import TYPE_CHECKING
 
 
@@ -37,11 +35,13 @@ def rename_readme(source: Path) -> tuple[Path, Path, str]:
 
 
 def main() -> None:
+    import sys
 
     from loguru import logger
 
     if sys.version_info < (3, 14):
         sys.exit("Error: This script requires Python 3.14 or newer (InterpreterPoolExecutor).")
+    from concurrent.futures import InterpreterPoolExecutor
 
     files: list[Path] = [
         path for path in Path().rglob("*") if path.is_file() and path.name in {"README.md", "README.rst"}

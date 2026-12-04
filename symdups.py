@@ -5,10 +5,6 @@ Find duplicate files and replace them with symlinks (reversible).
 """
 
 from __future__ import annotations
-import argparse
-from collections import defaultdict
-from datetime import UTC, datetime
-import json
 from pathlib import Path
 from typing import TYPE_CHECKING
 
@@ -38,6 +34,7 @@ def calculate_file_hash(path: Path, chunk_size: int = 32768) -> str | None:
 
 
 def find_duplicates(directory: str = "."):
+    from collections import defaultdict
 
     print(f"[INFO] Scanning directory: {Path(directory).resolve()}")
     size_map = defaultdict(list)
@@ -70,6 +67,8 @@ def choose_keeper(files: list[Path]):
 
 
 def create_symlinks(duplicates: dict[str, Any], dry_run: bool = False) -> int:
+    from datetime import UTC, datetime
+    import json
 
     backup_data = {"timestamp": datetime.now(tz=UTC).isoformat(), "operations": []}
     total_saved = 0
@@ -112,6 +111,8 @@ def create_symlinks(duplicates: dict[str, Any], dry_run: bool = False) -> int:
 
 
 def reverse_symlinks(backup_file: str = BACKUP_FILE) -> bool:
+    from datetime import UTC, datetime
+    import json
 
     if not Path(backup_file).exists():
         print(f"[ERROR] Backup file {backup_file} not found!")
@@ -141,6 +142,7 @@ def reverse_symlinks(backup_file: str = BACKUP_FILE) -> bool:
 
 
 def main() -> None:
+    import argparse
 
     parser = argparse.ArgumentParser(description="Find duplicate files and replace with symlinks (reversible)")
     parser.add_argument(

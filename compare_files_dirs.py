@@ -47,19 +47,12 @@ Command-line script:
 """
 
 from __future__ import annotations
-import argparse
-import difflib
-import filecmp
-import hashlib
-import os
 from pathlib import Path
-import shutil
-from string import Template
-import sys
 from typing import TYPE_CHECKING
 
 
 if TYPE_CHECKING:
+    import argparse
     from typing import Any, Optional
 
 
@@ -72,11 +65,14 @@ except ImportError:
 
 
 def _resolve(p: str) -> Path:
+    import os
+    from string import Template
 
     return Path(Template(p).substitute(os.environ)).expanduser().resolve()
 
 
 def _sha256_file(path: Path, chunk_size: int = 65536) -> str:
+    import hashlib
 
     h = hashlib.sha256()
     with path.open("rb") as f:
@@ -119,6 +115,7 @@ def cmd_a_b(args: argparse.Namespace) -> int:
 
 
 def cmd_compare_move(args: argparse.Namespace) -> int:
+    import shutil
 
     A = _resolve(args.source)
     B = _resolve(args.target)
@@ -257,6 +254,7 @@ def cmd_compare_dirz(args: argparse.Namespace) -> int:
 
 
 def cmd_fcmp(args: argparse.Namespace) -> int:
+    import filecmp
 
     base = Path(args.base).resolve() if args.base else Path.cwd()
     target = Path(args.directory)
@@ -327,6 +325,7 @@ def cmd_pycommon(args: argparse.Namespace) -> int:
 
 
 def cmd_same_file(args: argparse.Namespace) -> int:
+    import sys
 
     try:
         result = Path(args.file1).samefile(args.file2)
@@ -340,6 +339,8 @@ def cmd_same_file(args: argparse.Namespace) -> int:
 
 
 def cmd_udiffer(args: argparse.Namespace) -> int:
+    import difflib
+    import sys
 
     j = _read_lines_udiffer(args.first, args.encoding)
     h = _read_lines_udiffer(args.second, args.encoding)
@@ -351,6 +352,7 @@ def cmd_udiffer(args: argparse.Namespace) -> int:
 
 
 def main(argv: Optional[list[str]] = None) -> int:
+    import argparse
 
     parser = argparse.ArgumentParser(description="Merged file utilities.")
     sub = parser.add_subparsers(dest="command", required=True)

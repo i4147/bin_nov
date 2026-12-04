@@ -6,13 +6,12 @@ Usage:
     splitby FILE DELIMITER
 
 Examples:
-    $ splitby tags.txt , Runs as a script (python splitby.py) in the directory it should act on; .
+    $ splitby tags.txt , Runs as a script (python splitby.py) in the directory it should act on; the module can also be imported.
 
 """
 
 from __future__ import annotations
 from pathlib import Path
-import sys
 
 
 def split_file_by_delimiter(fname: str, delimiter: str) -> None:
@@ -24,6 +23,7 @@ def split_file_by_delimiter(fname: str, delimiter: str) -> None:
 
 
 def main() -> None:
+    import sys
 
     if len(sys.argv) != 3:
         print("Usage: python script.py <filename> <delimiter>")

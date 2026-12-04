@@ -41,16 +41,12 @@ Command-line script:
 """
 
 from __future__ import annotations
-import argparse
-from collections import defaultdict
-import math
 from pathlib import Path
-import shutil
-import sys
 from typing import TYPE_CHECKING
 
 
 if TYPE_CHECKING:
+    import argparse
     from typing import Iterable, Optional, Sequence
 
 
@@ -123,6 +119,8 @@ def _safe_folder_name(name: str) -> str:
 
 
 def cmd_info(args: argparse.Namespace) -> int:
+    from collections import defaultdict
+    import sys
 
     from dh import atomic_write
 
@@ -209,6 +207,7 @@ def cmd_info(args: argparse.Namespace) -> int:
 
 
 def cmd_subdirs(args: argparse.Namespace) -> int:
+    import sys
 
     root = Path(args.directory).resolve()
     if not root.is_dir():
@@ -293,6 +292,7 @@ def cmd_subdirs(args: argparse.Namespace) -> int:
 
 
 def cmd_list(args: argparse.Namespace) -> int:
+    import sys
 
     root = Path(args.directory).resolve()
     if not root.is_dir():
@@ -318,6 +318,7 @@ def cmd_list(args: argparse.Namespace) -> int:
 
 
 def cmd_tree(args: argparse.Namespace) -> int:
+    import sys
 
     root = Path(args.directory).resolve()
     if not root.exists():
@@ -360,6 +361,8 @@ def cmd_tree(args: argparse.Namespace) -> int:
 
 
 def cmd_split_range(args: argparse.Namespace) -> int:
+    import shutil
+    import sys
 
     root = Path(args.directory).resolve()
     if not root.is_dir():
@@ -445,6 +448,9 @@ def _files_per_folder(count: int) -> int:
 
 
 def cmd_split_count(args: argparse.Namespace) -> int:
+    import math
+    import shutil
+    import sys
 
     root = Path(args.directory).resolve()
     if not root.is_dir():
@@ -522,6 +528,9 @@ def cmd_split_count(args: argparse.Namespace) -> int:
 
 
 def cmd_split_greedy(args: argparse.Namespace) -> int:
+    import math
+    import shutil
+    import sys
 
     root = Path(args.directory).resolve()
     if not root.is_dir():
@@ -591,6 +600,9 @@ def cmd_split_greedy(args: argparse.Namespace) -> int:
 
 
 def cmd_split_even(args: argparse.Namespace) -> int:
+    import math
+    import shutil
+    import sys
 
     root = Path(args.directory).resolve()
     if not root.is_dir():
@@ -658,6 +670,7 @@ def cmd_split_even(args: argparse.Namespace) -> int:
 
 
 def build_parser() -> argparse.ArgumentParser:
+    import argparse
 
     parser = argparse.ArgumentParser(
         prog="dir_tools.py",

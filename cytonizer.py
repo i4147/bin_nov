@@ -6,15 +6,12 @@ Usage:
     cytonizer [paths ...]
 
 Examples:
-    $ cytonizer src/ Runs as a script (python cytonizer.py) in the directory it should act on; .
+    $ cytonizer src/ Runs as a script (python cytonizer.py) in the directory it should act on; the module can also be imported.
 
 """
 
 from __future__ import annotations
-import os
-from os import chdir as os_chdir
 from pathlib import Path
-import sys
 
 
 START_DIR = Path.cwd()
@@ -22,6 +19,8 @@ NUM_PROCESSES: int = 4
 
 
 def process_file(path: Path) -> None:
+    import os
+    from os import chdir as os_chdir
 
     path = Path(path)
     pardir = path.parent
@@ -30,6 +29,7 @@ def process_file(path: Path) -> None:
 
 
 def main() -> None:
+    import sys
 
     from dh import get_files, mpf
 

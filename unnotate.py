@@ -5,10 +5,7 @@ Remove Python type annotations from files in place.
 """
 
 from __future__ import annotations
-import argparse
 from dataclasses import dataclass
-import multiprocessing as mp
-import os
 import re
 from typing import TYPE_CHECKING
 
@@ -152,6 +149,7 @@ def process_file(path_str: str) -> Result:
 
 
 def walk_dir(root: Path) -> Iterable[Path]:
+    import os
 
     from dh import SKIP_DIRS
 
@@ -223,6 +221,8 @@ def format_line(
 
 
 def main(argv: list[str] | None = None) -> int:
+    import argparse
+    import multiprocessing as mp
 
     from dh import MAX_WORKERS
     from rich.console import Console

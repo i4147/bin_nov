@@ -5,16 +5,14 @@ Accepts file paths, recursive globs and -f LISTFILE lists; resolves matches, ass
 """
 
 from __future__ import annotations
-import glob
 from pathlib import Path
-import shutil
-import sys
 
 
 h = Path.home() / ".local" / "lib" / "python3.14" / "site-packages"
 
 
 def i(a: str | Path) -> list[Path]:
+    import glob
 
     g = Path(a)
     if g.exists():
@@ -24,6 +22,8 @@ def i(a: str | Path) -> list[Path]:
 
 
 def j() -> None:
+    import shutil
+    import sys
 
     from dh import unique_path
 

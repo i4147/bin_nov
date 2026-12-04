@@ -6,14 +6,13 @@ Usage:
     ans2proj SOURCE.md [OUTPUT_DIR]
 
 Examples:
-    $ ans2proj answer.md ./project Runs as a script (python ans2proj.py) in the directory it should act on; .
+    $ ans2proj answer.md ./project Runs as a script (python ans2proj.py) in the directory it should act on; the module can also be imported.
 
 """
 
 from __future__ import annotations
 from pathlib import Path
 import re
-import sys
 from typing import TYPE_CHECKING
 
 
@@ -66,6 +65,7 @@ def write_file(root: Path, rel: str, content: str) -> bool:
 
 
 def main() -> int:
+    import sys
 
     from loguru import logger
 

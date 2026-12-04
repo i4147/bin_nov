@@ -6,14 +6,12 @@ Usage:
     pyruf [ruff arguments ...]
 
 Examples:
-    $ pyruf --fix Runs as a script (python pyruf.py) in the directory it should act on; .
+    $ pyruf --fix Runs as a script (python pyruf.py) in the directory it should act on; the module can also be imported.
 
 """
 
 from __future__ import annotations
 from pathlib import Path
-import subprocess
-import sys
 from typing import TYPE_CHECKING
 
 
@@ -29,6 +27,8 @@ def is_extensionless_python(file_path: Path) -> bool:
 
 
 def main() -> None:
+    import subprocess
+    import sys
 
     from dh import atomic_write
 

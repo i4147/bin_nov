@@ -20,12 +20,8 @@ Command-line script:
 """
 
 from __future__ import annotations
-import argparse
 from dataclasses import dataclass, field
-from multiprocessing import Pool
 from pathlib import Path
-import sys
-import time
 from typing import TYPE_CHECKING
 
 
@@ -246,6 +242,10 @@ def print_summary(stats: ProcessingStats) -> None:
 
 
 def main() -> int:
+    import argparse
+    from multiprocessing import Pool
+    import sys
+    import time
 
     from dh import MAX_WORKERS
     from loguru import logger

@@ -6,12 +6,11 @@ Usage:
     xordup [-r]
 
 Examples:
-    $ xordup $ xordup -r Runs as a script (python xordup.py) in the directory it should act on; .
+    $ xordup $ xordup -r Runs as a script (python xordup.py) in the directory it should act on; the module can also be imported.
 
 """
 
 from __future__ import annotations
-from os import walk as os_walk
 from pathlib import Path
 import sys
 
@@ -22,6 +21,7 @@ REMOVE: bool = "-r" in sys.argv
 
 
 def find_dups_optimized(root: Path):
+    from os import walk as os_walk
 
     from dh import mpf
     from xorhash import get_xorhash

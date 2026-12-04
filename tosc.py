@@ -6,21 +6,19 @@ Usage:
     tosc [-f LISTFILE] [files ...]
 
 Examples:
-    $ tosc tool.py Runs as a script (python tosc.py) in the directory it should act on; .
+    $ tosc tool.py Runs as a script (python tosc.py) in the directory it should act on; the module can also be imported.
 
 """
 
 from __future__ import annotations
-import glob
 from pathlib import Path
-import shutil
-import sys
 
 
 h = Path.home() / "isaac" / "may" / "scripts"
 
 
 def i(a: str | Path) -> list[Path]:
+    import glob
 
     g = Path(a)
     if g.exists():
@@ -30,6 +28,8 @@ def i(a: str | Path) -> list[Path]:
 
 
 def j() -> None:
+    import shutil
+    import sys
 
     from dh import unique_path
 

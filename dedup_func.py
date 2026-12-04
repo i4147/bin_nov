@@ -40,19 +40,12 @@ Command-line script:
 """
 
 from __future__ import annotations
-import argparse
-from collections import defaultdict
-import concurrent.futures
-import hashlib
-import json
-import os
-import re
 from typing import TYPE_CHECKING
 
 
 if TYPE_CHECKING:
+    import argparse
     from typing import Any, Iterable, Optional
-
 import ast
 import contextlib
 import multiprocessing
@@ -64,6 +57,7 @@ with contextlib.suppress(ImportError):
 
 
 def iter_python_files(root: Path, exclude_paths: Iterable[Path] = ()) -> list[Path]:
+    import os
 
     excludes = {Path(p).resolve() for p in exclude_paths if p is not None}
     results: list[Path] = []
@@ -92,6 +86,7 @@ def parse_file(path: Path) -> tuple[Optional[str], Optional[ast.Module]]:
 
 
 def normalize_body(body: str) -> str:
+    import re
 
     lines: list[str] = []
     for line in body.split("\n"):
@@ -147,6 +142,7 @@ class FunctionCollector(ast.NodeVisitor):
 
 
 def find_duplicates_in_file(path: Path) -> dict[str, list[FunctionRecord]]:
+    from collections import defaultdict
 
     src, tree = parse_file(path)
     if tree is None:
@@ -267,6 +263,7 @@ def cmd_single(args: argparse.Namespace) -> int:
 
 
 def extract_objects_from_file(path: Path) -> list[dict[str, Any]]:
+    import hashlib
 
     _src, tree = parse_file(path)
     if tree is None:
@@ -307,6 +304,7 @@ def _scan_worker(path_str: str) -> list[dict[str, Any]]:
 def find_exact_duplicates(
     objects: list[dict[str, Any]],
 ) -> dict[str, list[dict[str, Any]]]:
+    from collections import defaultdict
 
     by_hash: dict[str, list[dict[str, Any]]] = defaultdict(list)
     for obj in objects:
@@ -315,6 +313,7 @@ def find_exact_duplicates(
 
 
 def save_scan_reports(groups: dict[str, list[dict[str, Any]]], output_dir: Path) -> None:
+    import json
 
     from dh import atomic_write
 
@@ -367,6 +366,7 @@ def refactor_to_shared_module(
     shared_module: Path,
     min_occurrences: int,
 ) -> None:
+    from collections import defaultdict
 
     from dh import atomic_write
 
@@ -415,6 +415,7 @@ def find_fuzzy_duplicates(
     output_path: Path,
     similarity_threshold: float,
 ) -> None:
+    import json
 
     from dh import atomic_write
     from loguru import logger
@@ -556,6 +557,9 @@ def strip_definition_from_source(source: str, name: str, kind: str, source_code:
 
 
 def cmd_consolidate(args: argparse.Namespace) -> int:
+    from collections import defaultdict
+    import concurrent.futures
+    import os
 
     from dh import MAX_WORKERS, atomic_write
 
@@ -621,6 +625,7 @@ def cmd_consolidate(args: argparse.Namespace) -> int:
 
 
 def _hash_function(node: ast.FunctionDef, lines: list[str]) -> str:
+    import hashlib
 
     start = node.lineno - 1
     end = node.end_lineno if node.end_lineno is not None else start + 1
@@ -770,6 +775,7 @@ def cmd_prune(args: argparse.Namespace) -> int:
 
 
 def build_parser() -> argparse.ArgumentParser:
+    import argparse
 
     parser = argparse.ArgumentParser(
         prog="dedup_tool.py",

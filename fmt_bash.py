@@ -20,15 +20,12 @@ Command-line script:
 """
 
 from __future__ import annotations
-import argparse
-import contextlib
-from multiprocessing.pool import Pool
 from pathlib import Path
-import shutil
 from typing import TYPE_CHECKING
 
 
 if TYPE_CHECKING:
+    import argparse
     from multiprocessing.pool import AsyncResult
     from typing import Final, TypeAlias
 
@@ -92,6 +89,7 @@ def _process_file_tuple(item: tuple[str]) -> FormatResult:
 
 
 def _run_pool(paths: Sequence[str], method: str) -> list[FormatResult]:
+    from multiprocessing.pool import Pool
 
     from dh import MAX_WORKERS
 
@@ -119,6 +117,7 @@ def collect_shell_files(cwd: Path) -> list[Path]:
 
 
 def move_failed_files(failed: Sequence[Path], cwd: Path) -> list[Path]:
+    import shutil
 
     from loguru import logger
 
@@ -154,6 +153,7 @@ def move_failed_files(failed: Sequence[Path], cwd: Path) -> list[Path]:
 
 
 def parse_args() -> argparse.Namespace:
+    import argparse
 
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
@@ -179,6 +179,8 @@ def parse_args() -> argparse.Namespace:
 
 
 def main() -> int:
+    import argparse
+    import contextlib
 
     from loguru import logger
 

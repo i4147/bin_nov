@@ -20,26 +20,17 @@ Command-line script:
 """
 
 from __future__ import annotations
-import argparse
-import hashlib
-import json
-import shutil
-import subprocess
-import sys
-import tarfile
 from typing import TYPE_CHECKING
-from urllib.parse import parse_qs, unquote, urljoin, urlparse
-import zipfile
 
 
 if TYPE_CHECKING:
+    import argparse
     from typing import Any, Iterable, Iterator, Self
 
     import httpx
     from packaging.requirements import Requirement
     from packaging.tags import Tag
     from packaging.version import Version
-
 from dataclasses import dataclass, field
 from html.parser import HTMLParser
 from pathlib import Path
@@ -118,6 +109,7 @@ class Link:
     hashes: dict[str, str] = field(default_factory=dict)
 
     def __post_init__(self) -> None:
+        from urllib.parse import parse_qs, urlparse
 
         fragment = urlparse(self.url).fragment
         if not fragment:
@@ -135,11 +127,13 @@ class Link:
 
     @property
     def parsed_url(self):
+        from urllib.parse import urlparse
 
         return urlparse(self.url_without_fragment)
 
     @property
     def filename(self) -> str:
+        from urllib.parse import unquote
 
         return unquote(self.parsed_url.path.rsplit("/", 1)[-1])
 
@@ -157,6 +151,7 @@ class Link:
 
     @property
     def file_path(self) -> Path:
+        from urllib.parse import unquote
 
         if not self.is_file:
             msg = f"not a file URL: {self.url}"
@@ -205,6 +200,7 @@ class TargetPython:
         return self._tags
 
     def python_version_str(self) -> str:
+        import sys
 
         version = self.py_version or sys.version_info[:2]
         return ".".join(str(value) for value in version[:2])
@@ -243,6 +239,7 @@ class SimpleHTMLParser(HTMLParser):
 
 
 def parse_html_simple_page(response: httpx.Response) -> Iterator[Link]:
+    from urllib.parse import urljoin
 
     parser = SimpleHTMLParser()
     parser.feed(response.text)
@@ -261,6 +258,7 @@ def parse_html_simple_page(response: httpx.Response) -> Iterator[Link]:
 
 
 def parse_json_simple_page(response: httpx.Response) -> Iterator[Link]:
+    from urllib.parse import urljoin
 
     data = response.json()
     base_url = str(response.url)
@@ -477,6 +475,7 @@ class PackageFinder:
         source_url: str,
         requirement: Requirement,
     ) -> list[Link]:
+        from urllib.parse import urljoin
 
         from packaging.utils import canonicalize_name
 
@@ -495,6 +494,7 @@ class PackageFinder:
 
     @staticmethod
     def _collect_file_links(url: str) -> list[Link]:
+        from urllib.parse import unquote, urlparse
 
         path = Path(unquote(urlparse(url).path))
         if path.is_file():
@@ -545,6 +545,7 @@ def choose_hash(hashes: dict[str, str]) -> tuple[str, str] | None:
 
 
 def calculate_file_hash(path: Path, algorithm: str) -> str:
+    import hashlib
 
     digest = hashlib.new(algorithm)
     with path.open("rb") as file:
@@ -579,6 +580,8 @@ def verify_hashes(path: Path, hashes: dict[str, str]) -> bool:
 
 
 def verify_archive_integrity(path: Path) -> bool:
+    import tarfile
+    import zipfile
 
     from loguru import logger
 
@@ -654,6 +657,7 @@ def download_httpx_parallel(
     size: int,
     workers: int = DEFAULT_PARALLEL_WORKERS,
 ) -> None:
+    import shutil
 
     workers = min(workers, max(2, (size + CHUNK_SIZE - 1) // CHUNK_SIZE))
     part_dir = destination.with_name(destination.name + ".parts")
@@ -752,6 +756,8 @@ def download_pycurl(url: str, destination: Path) -> None:
 
 
 def download_aria2c(url: str, destination: Path) -> None:
+    import shutil
+    import subprocess
 
     aria2c = shutil.which("aria2c")
     if aria2c is None:
@@ -867,6 +873,7 @@ def download(
 
 
 def parse_python_version(value: str) -> tuple[int, ...]:
+    import argparse
 
     parts = value.split(".")
     if not parts or any(not part.isdigit() for part in parts):
@@ -876,6 +883,7 @@ def parse_python_version(value: str) -> tuple[int, ...]:
 
 
 def build_parser() -> argparse.ArgumentParser:
+    import argparse
 
     from packaging.requirements import Requirement
 
@@ -992,6 +1000,7 @@ def build_parser() -> argparse.ArgumentParser:
 
 
 def configure_logging(verbose: bool) -> None:
+    import sys
 
     from loguru import logger
 
@@ -1004,6 +1013,8 @@ def configure_logging(verbose: bool) -> None:
 
 
 def main(argv: list[str] | None = None) -> int:
+    import json
+    import subprocess
 
     import httpx
     from loguru import logger

@@ -5,14 +5,13 @@ Environment-variable inventory, secret-leak scan, and token harvesting. Analysis
 """
 
 from __future__ import annotations
-import argparse
-from collections import defaultdict
-from concurrent.futures import ProcessPoolExecutor
-import json
 from pathlib import Path
 import re
-import sys
 from typing import TYPE_CHECKING
+
+
+if TYPE_CHECKING:
+    import argparse
 
 
 if TYPE_CHECKING:
@@ -108,6 +107,7 @@ def read_text(path: Path) -> str | None:
 # ----------------------------------------------------------- collect-vars
 def cmd_collect_vars(args: argparse.Namespace) -> int:
     """Collect environment-variable names from assignments (and code)."""
+    import sys
 
     from dh import atomic_write
 
@@ -157,6 +157,9 @@ def scan_one(
 
 def cmd_scan_secrets(args: argparse.Namespace) -> int:
     """Scan a tree for leaked secrets (exit 1 when any are found)."""
+    from concurrent.futures import ProcessPoolExecutor
+    import json
+    import sys
 
     from dh import atomic_write
 
@@ -222,6 +225,7 @@ def extract_model_tokens(text: str) -> list[tuple[str, str]]:
 
 def cmd_extract_tokens(args: argparse.Namespace) -> int:
     """Harvest model tokens from markdown into a table + env file."""
+    from collections import defaultdict
 
     from dh import atomic_write
 
@@ -254,6 +258,7 @@ def cmd_extract_tokens(args: argparse.Namespace) -> int:
 
 def build_parser() -> argparse.ArgumentParser:
     """Create the command-line parser."""
+    import argparse
 
     parser = argparse.ArgumentParser(description="Env-var inventory, secret scan, token harvest.")
     parser.add_argument(
@@ -305,6 +310,7 @@ def build_parser() -> argparse.ArgumentParser:
 
 def main(argv: Sequence[str] | None = None) -> int:
     """Entry point."""
+    import argparse
 
     args: argparse.Namespace = build_parser().parse_args(argv)
     return int(args.handler(args))

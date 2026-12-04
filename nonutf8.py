@@ -17,13 +17,11 @@ Command-line script:
 """
 
 from __future__ import annotations
-import argparse
 from typing import TYPE_CHECKING
 
 
 if TYPE_CHECKING:
     from typing import Iterator, Optional
-
 import codecs
 from pathlib import Path
 
@@ -61,6 +59,7 @@ def iter_files(root: Path) -> Iterator[Path]:
 
 
 def main() -> int:
+    import argparse
 
     from dh import atomic_write
 

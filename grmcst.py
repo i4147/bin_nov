@@ -17,10 +17,6 @@ Command-line script:
 """
 
 from __future__ import annotations
-import argparse
-import ast
-from multiprocessing import Pool
-import sys
 from typing import TYPE_CHECKING, cast
 
 
@@ -94,6 +90,7 @@ class StripTransformer(cst.CSTTransformer):
 
 
 def process_file(file_path: Path) -> str:
+    import ast
 
     from dh import atomic_write
 
@@ -140,6 +137,9 @@ def gather_files(inputs: list[str]) -> list[Path]:
 
 
 def main() -> None:
+    import argparse
+    from multiprocessing import Pool
+    import sys
 
     from dh import MAX_WORKERS
 

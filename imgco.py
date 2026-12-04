@@ -20,18 +20,12 @@ Command-line script:
 """
 
 from __future__ import annotations
-import argparse
-import concurrent.futures
-import contextlib
-import os
-import subprocess
-import sys
 from typing import TYPE_CHECKING, Any
 
 
 if TYPE_CHECKING:
+    import argparse
     from typing import Callable, Optional, Sequence
-
 from pathlib import Path
 import shutil
 
@@ -131,6 +125,7 @@ def collect_images(
     exts: Sequence[str],
     recursive: bool,
 ) -> list[Path]:
+    import os
 
     found: list[Path] = []
     ext_set = {e.lower() if e.startswith(".") else f".{e.lower()}" for e in exts}
@@ -252,6 +247,7 @@ def process_pillow(src: Path, dst: Path, quality: int, to_ext: str) -> bool:
 
 
 def process_imagemagick(src: Path, dst: Path, quality: int, to_ext: str) -> bool:
+    import subprocess
 
     cmd = shutil.which("magick") or shutil.which("convert")
     if not cmd:
@@ -284,6 +280,7 @@ def process_file(
     keep: bool = False,
     force: bool = False,
 ) -> tuple[str, Optional[int], Optional[int]]:
+    import contextlib
 
     from dh import fsz
 
@@ -327,6 +324,7 @@ def process_file(
 
 
 def parse_args(argv: Optional[Sequence[str]] = None) -> argparse.Namespace:
+    import argparse
 
     installed = [n for n in PRIORITY if _HAS[n]]
     installed_str = " ".join(installed) or "(none)"
@@ -415,6 +413,9 @@ def parse_args(argv: Optional[Sequence[str]] = None) -> argparse.Namespace:
 
 
 def main(argv: Optional[Sequence[str]] = None) -> int:
+    import concurrent.futures
+    import os
+    import sys
 
     from dh import MAX_WORKERS, fsz, gsz
 

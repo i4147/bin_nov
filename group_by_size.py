@@ -19,7 +19,6 @@ Command-line script:
 from __future__ import annotations
 import argparse
 from pathlib import Path
-import shutil
 from typing import TYPE_CHECKING
 
 
@@ -28,6 +27,7 @@ if TYPE_CHECKING:
 
 
 def folderize_directories(n_parts: int) -> None:
+    import shutil
 
     from dh import gsz
 

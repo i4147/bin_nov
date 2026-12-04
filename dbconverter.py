@@ -20,11 +20,7 @@ Command-line script:
 """
 
 from __future__ import annotations
-import argparse
-import json
 from pathlib import Path
-import pickle
-import sqlite3
 from typing import TYPE_CHECKING
 
 
@@ -102,6 +98,7 @@ def _coerce_to_tables(obj: dict[str, Any]) -> dict[str, pd.DataFrame]:
 
 
 def read_json(path: Path) -> dict[str, pd.DataFrame]:
+    import json
 
     import pandas as pd
 
@@ -136,12 +133,14 @@ def read_tsv(path: Path) -> dict[str, pd.DataFrame]:
 
 
 def read_pkl(path: Path) -> dict[str, pd.DataFrame]:
+    import pickle
 
     with open(path, "rb") as f:
         return _coerce_to_tables(pickle.load(f))
 
 
 def read_sqlite(path: Path) -> dict[str, pd.DataFrame]:
+    import sqlite3
 
     import pandas as pd
 
@@ -176,6 +175,7 @@ def _single(tables: dict[str, pd.DataFrame]) -> pd.DataFrame:
 
 
 def write_json(tables: dict[str, pd.DataFrame], path: Path) -> None:
+    import json
 
     if len(tables) == 1:
         payload = _single(tables).to_dict(orient="records")
@@ -205,6 +205,7 @@ def write_tsv(tables: dict[str, pd.DataFrame], path: Path) -> None:
 
 
 def write_pkl(tables: dict[str, pd.DataFrame], path: Path) -> None:
+    import pickle
 
     obj = next(iter(tables.values())) if len(tables) == 1 else tables
     with open(path, "wb") as f:
@@ -212,6 +213,7 @@ def write_pkl(tables: dict[str, pd.DataFrame], path: Path) -> None:
 
 
 def write_sqlite(tables: dict[str, pd.DataFrame], path: Path) -> None:
+    import sqlite3
 
     con = sqlite3.connect(path)
     try:
@@ -266,6 +268,7 @@ EXT_FOR: dict[str, str] = {
 
 
 def main(argv: list[str] | None = None) -> int:
+    import argparse
 
     parser = argparse.ArgumentParser(
         description="Convert between data container file formats.",

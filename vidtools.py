@@ -5,14 +5,12 @@ Cut or reverse videos.
 """
 
 from __future__ import annotations
-import argparse
 from pathlib import Path
-import subprocess
-import sys
 from typing import TYPE_CHECKING
 
 
 if TYPE_CHECKING:
+    import argparse
     from typing import Optional, Sequence
 
 
@@ -45,6 +43,7 @@ def cut_video(
     time_scale: Optional[int] = None,
     ms_per_second: int = 1000,
 ) -> None:
+    import sys
 
     try:
         import cv2
@@ -143,6 +142,8 @@ def reverse_video(
     preset: str = "ultrafast",
     crf: Optional[int] = 23,
 ) -> None:
+    import subprocess
+    import sys
 
     cmd = ["ffmpeg", "-i", input_path, "-vf", "reverse"]
     if keep_audio:
@@ -172,6 +173,7 @@ def reverse_video(
 
 
 def build_parser() -> argparse.ArgumentParser:
+    import argparse
 
     parser = argparse.ArgumentParser(
         prog="vidtools.py",

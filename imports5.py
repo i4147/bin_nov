@@ -20,20 +20,12 @@ Command-line script:
 """
 
 from __future__ import annotations
-import argparse
-import ast
-import json
-import os
-import re
-import subprocess
 from typing import TYPE_CHECKING
-import urllib.error
-import urllib.request
 
 
 if TYPE_CHECKING:
+    import argparse
     from typing import Iterable, Iterator, Optional
-
 from pathlib import Path
 import sys
 
@@ -303,6 +295,7 @@ def parse_imports_lines(lines: Iterable[str]) -> Iterator[str]:
 
 
 def parse_imports_ast(source: str) -> set[str]:
+    import ast
 
     result: set[str] = set()
     try:
@@ -319,6 +312,7 @@ def parse_imports_ast(source: str) -> set[str]:
 
 
 def read_notebook(path: str | Path, encoding: str = "utf-8") -> str:
+    import json
 
     with open(path, "r", encoding=encoding) as f:
         nb = json.load(f)
@@ -342,6 +336,8 @@ def scan_project(
     use_ast: bool = False,
     ignore_set: Optional[set[str] | frozenset[str]] = None,
 ) -> list[str]:
+    import json
+    import os
 
     ignores: set[str] = set(ignore_set or ())
     if ignore:
@@ -390,6 +386,7 @@ def load_offline_list(path: str) -> set[str]:
 
 
 def get_installed(pip_cmd: str = "pip3") -> tuple[list[str], set[str]]:
+    import subprocess
 
     try:
         proc = subprocess.Popen(
@@ -414,6 +411,7 @@ def get_installed(pip_cmd: str = "pip3") -> tuple[list[str], set[str]]:
 
 
 def detect_local_modules(root: str) -> set[str]:
+    import os
 
     from dh import SKIP_DIRS
 
@@ -439,6 +437,7 @@ def detect_local_modules(root: str) -> set[str]:
 
 
 def detect_local_names(root: str | Path) -> set[str]:
+    import os
 
     names: set[str] = set()
     for dirpath, _dirnames, filenames in os.walk(root):
@@ -460,6 +459,7 @@ def map_imports_to_pypi(names: Iterable[str]) -> list[str]:
 
 
 def get_local_packages(encoding: str = "utf-8") -> dict[str, dict[str, Optional[str]]]:
+    import os
 
     result: dict[str, dict[str, Optional[str]]] = {}
     skip = {"tests", "_tests", "egg", "EGG", "info"}
@@ -510,6 +510,9 @@ def resolve_from_pypi(
     server: str = "https://pypi.python.org/pypi/",
     proxy: Optional[str] = None,
 ) -> list[dict[str, Optional[str]]]:
+    import json
+    import urllib.error
+    import urllib.request
 
     results: list[dict[str, Optional[str]]] = []
     opener = urllib.request.build_opener()
@@ -572,6 +575,7 @@ def show_diff(req_file: str, resolved: list[dict[str, Optional[str]]]) -> None:
 
 
 def clean_file(req_file: str, resolved: list[dict[str, Optional[str]]]) -> None:
+    import re
 
     existing = {r["name"] for r in parse_requirements_file(req_file)}
     imported = {r["name"] for r in resolved}
@@ -614,6 +618,7 @@ def write_requirements(
 
 
 def run_offline(args: argparse.Namespace) -> int:
+    import os
 
     from dh import SKIP_DIRS
 
@@ -674,6 +679,7 @@ def run_offline(args: argparse.Namespace) -> int:
 
 
 def run_online(args: argparse.Namespace) -> int:
+    import os
 
     path = Path(args.path or os.curdir).absolute()
     imports = scan_project(
@@ -734,6 +740,7 @@ def run_online(args: argparse.Namespace) -> int:
 
 
 def build_parser() -> argparse.ArgumentParser:
+    import argparse
 
     parser = argparse.ArgumentParser(
         prog="merged.py",

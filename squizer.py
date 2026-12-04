@@ -6,22 +6,17 @@ Usage:
     squizer [paths ...] [--payload]
 
 Examples:
-    $ squizer script.py Runs as a script (python squizer.py) in the directory it should act on; .
+    $ squizer script.py Runs as a script (python squizer.py) in the directory it should act on; the module can also be imported.
 
 """
 
 from __future__ import annotations
 import ast
-import base64
-import string
-import sysconfig
 from typing import TYPE_CHECKING
-import zlib
 
 
 if TYPE_CHECKING:
     from typing import Any, Callable, Iterator, Sequence
-
 import builtins
 import operator
 from pathlib import Path
@@ -42,6 +37,7 @@ def get_stdlib_modules() -> set[str]:
 
     if hasattr(sys, "stdlib_module_names"):
         return set(sys.stdlib_module_names)
+    import sysconfig
 
     stdlib_path = Path(sysconfig.get_paths()["stdlib"])
     mods: set[str] = set(sys.builtin_module_names)
@@ -145,6 +141,7 @@ class FutureImportGuard(ast.NodeTransformer):
 
 
 def generate_short_names() -> Iterator[str]:
+    import string
 
     letters = string.ascii_lowercase
     idx = 0
@@ -455,6 +452,8 @@ _STUB_HEADER: str = "import base64 as _b,zlib as _z\nexec(_z.decompress(_b.b85de
 
 
 def wrap_payload(source: str, *, level: int = 9) -> str:
+    import base64
+    import zlib
 
     raw = source.encode("utf-8")
     packed = zlib.compress(raw, level)

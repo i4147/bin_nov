@@ -20,19 +20,12 @@ Command-line script:
 """
 
 from __future__ import annotations
-import argparse
-import contextlib
-from datetime import datetime
-import os
 from pathlib import Path
-import re
-import shutil
-import subprocess
-import sys
 from typing import TYPE_CHECKING
 
 
 if TYPE_CHECKING:
+    import argparse
     from typing import Optional, Sequence
 
     from git import Repo
@@ -51,6 +44,7 @@ def token_names(raw: str) -> list[str]:
 
 
 def get_token(names: Sequence[str]) -> Optional[str]:
+    import os
 
     for name in names:
         value = os.getenv(name)
@@ -60,6 +54,7 @@ def get_token(names: Sequence[str]) -> Optional[str]:
 
 
 def open_repo(path: Path, search_parent: bool, init_if_missing: bool) -> Repo:
+    import sys
 
     from git import InvalidGitRepositoryError, Repo
 
@@ -80,6 +75,7 @@ def repo_root(repo: Repo) -> Path:
 
 
 def ensure_gitignore(repo: Repo, mode: str, source: Path, dest: Path) -> None:
+    import shutil
 
     if mode == "none":
         return
@@ -119,6 +115,8 @@ def find_python_files(root: Path) -> list[Path]:
 
 
 def run_cmd(cmd: Sequence[str]) -> bool:
+    import subprocess
+    import sys
 
     try:
         subprocess.check_call(cmd)
@@ -143,6 +141,7 @@ def format_black(repo: Repo, black_cmd: str) -> bool:
 
 
 def current_message(args: argparse.Namespace) -> str:
+    from datetime import datetime
 
     if args.message:
         return args.message
@@ -151,6 +150,7 @@ def current_message(args: argparse.Namespace) -> str:
 
 
 def active_branch(repo: Repo, branch: Optional[str]) -> str:
+    import sys
 
     if branch:
         return branch
@@ -162,6 +162,7 @@ def active_branch(repo: Repo, branch: Optional[str]) -> str:
 
 
 def stage_and_commit(repo: Repo, message: str, add_mode: str) -> Optional[str]:
+    import sys
 
     from git import GitCommandError
 
@@ -185,6 +186,7 @@ def stage_and_commit(repo: Repo, message: str, add_mode: str) -> Optional[str]:
 
 
 def parse_github_url(url: str) -> Optional[tuple[str, str]]:
+    import re
 
     patterns = [
         r"https://(?:[^@/]+@)?github\.com/([^/]+)/([^/]+?)(?:\.git)?$",
@@ -264,6 +266,7 @@ def fork_repo(token: str, owner: str, name: str) -> str:
 
 
 def sanitize_repo_name(name: str) -> str:
+    import re
 
     return re.sub(r"[^\w\-\.]", "-", name).lower()
 
@@ -274,6 +277,7 @@ def ensure_remote(
     token: Optional[str],
     github_user: Optional[str],
 ) -> bool:
+    import sys
 
     remote_name = args.remote_name
     names = [remote.name for remote in repo.remotes]
@@ -343,6 +347,7 @@ def push_remote(
     token_url_format: str,
     set_upstream: bool,
 ) -> None:
+    import sys
 
     from git import GitCommandError
 
@@ -376,6 +381,7 @@ def push_remote(
 
 
 def cmd_commit(args: argparse.Namespace) -> int:
+    import sys
 
     load_env()
     repo = open_repo(args.repo, args.search_parent, args.init_if_missing)
@@ -388,6 +394,7 @@ def cmd_commit(args: argparse.Namespace) -> int:
 
 
 def cmd_push(args: argparse.Namespace) -> int:
+    import sys
 
     load_env()
     names = token_names(args.token_env_vars)
@@ -460,6 +467,8 @@ def cmd_push(args: argparse.Namespace) -> int:
 
 
 def cmd_sync(args: argparse.Namespace) -> int:
+    import contextlib
+    import sys
 
     load_env()
     names = token_names(args.token_env_vars)
@@ -543,11 +552,13 @@ def cmd_sync(args: argparse.Namespace) -> int:
 
 
 def build_parser() -> argparse.ArgumentParser:
+    import argparse
 
     parser = argparse.ArgumentParser(description="Merged git commit/push/sync tool")
     sub = parser.add_subparsers(dest="command", required=True)
 
     def add_common(p: argparse.ArgumentParser, push_to_fork_default: bool = False) -> None:
+        import argparse
 
         p.add_argument("--repo", type=Path, default=Path())
         p.add_argument("--search-parent", action=argparse.BooleanOptionalAction, default=True)

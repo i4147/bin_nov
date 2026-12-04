@@ -6,12 +6,11 @@ Usage:
     calc [EXPRESSION ...]
 
 Examples:
-    $ calc '(3 + 4) * 2' $ calc Runs as a script (python calc.py) in the directory it should act on; .
+    $ calc '(3 + 4) * 2' $ calc Runs as a script (python calc.py) in the directory it should act on; the module can also be imported.
 
 """
 
 from __future__ import annotations
-import re
 from typing import TYPE_CHECKING
 
 
@@ -20,7 +19,6 @@ if TYPE_CHECKING:
 
     from textual.app import ComposeResult
     from textual.widgets import Button
-
 import sys
 
 from textual.app import App
@@ -143,6 +141,7 @@ class Calculator(Static):
 
 
 def parse_expression(expr: str):
+    import re
 
     expr = expr.replace(" ", "")
     pattern = r"^([\d.]+)\s*([+\-*/×÷])\s*([\d.]+)$"

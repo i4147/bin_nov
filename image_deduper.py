@@ -6,13 +6,11 @@ Usage:
     image_deduper
 
 Examples:
-    $ image_deduper Runs as a script (python image_deduper.py) in the directory it should act on; .
+    $ image_deduper Runs as a script (python image_deduper.py) in the directory it should act on; the module can also be imported.
 
 """
 
 from __future__ import annotations
-from collections import defaultdict
-import os
 from pathlib import Path
 
 
@@ -21,6 +19,8 @@ IMAGE_EXT: tuple[str, ...] = (".webp", ".jpg", ".jpeg", ".png", ".tiff", ".tif")
 
 
 def main() -> None:
+    from collections import defaultdict
+    import os
 
     import imagehash
     from PIL import Image

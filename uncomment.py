@@ -10,7 +10,6 @@ import multiprocessing as mp
 import os
 from pathlib import Path, PurePosixPath
 import re
-import shlex
 import shutil
 import sys
 import time
@@ -504,6 +503,7 @@ def _get_parser(lang: str) -> Parser | None:
 
 
 def _shebang_language(first_line: bytes) -> str | None:
+    import shlex
 
     if not first_line.startswith(b"#!"):
         return None

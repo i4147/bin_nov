@@ -23,11 +23,12 @@ Command-line script:
 """
 
 from __future__ import annotations
-import argparse
 from pathlib import Path
-import shutil
-import sys
 from typing import TYPE_CHECKING
+
+
+if TYPE_CHECKING:
+    import argparse
 
 
 if TYPE_CHECKING:
@@ -62,6 +63,7 @@ COMMENT_TOKENS: dict[str, tuple[str, str]] = {
 
 
 def tokens_for(path: Path, override: str | None) -> tuple[str, str]:
+    import sys
 
     if override:
         return override, ""
@@ -117,6 +119,8 @@ def process_lines(
 
 
 def cmd_comment(args: argparse.Namespace) -> int:
+    import shutil
+    import sys
 
     from dh import atomic_write
 
@@ -151,6 +155,7 @@ def cmd_comment(args: argparse.Namespace) -> int:
 
 
 def build_parser() -> argparse.ArgumentParser:
+    import argparse
 
     parser = argparse.ArgumentParser(description="Comment/uncomment a line range in a file.")
     sub = parser.add_subparsers(dest="command", required=True)
@@ -168,6 +173,7 @@ def build_parser() -> argparse.ArgumentParser:
 
 
 def main(argv: Sequence[str] | None = None) -> int:
+    import argparse
 
     args: argparse.Namespace = build_parser().parse_args(argv)
     return int(args.handler(args))

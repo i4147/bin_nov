@@ -5,14 +5,7 @@ Translate lines in a text file with persistent caching.
 """
 
 from __future__ import annotations
-import argparse
-from concurrent.futures import ThreadPoolExecutor, as_completed
 from pathlib import Path
-import random
-import re
-import sqlite3
-import threading
-import time
 from typing import TYPE_CHECKING
 
 
@@ -26,6 +19,7 @@ MAX_CHUNK_SIZE: Final[int] = 2000
 
 
 def contains_cyrillic(text: str) -> bool:
+    import re
 
     return bool(re.search(r"[\u0400-\u04FF\u0500-\u052F\u2DE0-\u2DFF\uA640-\uA69F\u1C80-\u1C8F]", text))
 
@@ -56,6 +50,8 @@ def create_chunks(lines: list[str], max_chunk_size: int) -> list[list[str]]:
 
 class TranslationCache:
     def __init__(self, db_path: Path) -> None:
+        import sqlite3
+        import threading
 
         self.db_path = db_path.expanduser()
         parent = Path(self.db_path).parent
@@ -131,6 +127,8 @@ class TranslationCache:
 
 def translate_chunk_factory(source_lang: str, target_lang: str) -> Callable[..., Any]:
     def translate_chunk(chunk: list[str]) -> tuple[list[str], str | None]:
+        import random
+        import time
 
         from deep_translator import GoogleTranslator
         from loguru import logger
@@ -162,6 +160,8 @@ def translate_chunk_factory(source_lang: str, target_lang: str) -> Callable[...,
 
 
 def main() -> None:
+    import argparse
+    from concurrent.futures import ThreadPoolExecutor, as_completed
 
     from deep_translator import GoogleTranslator
     from dh import MAX_WORKERS

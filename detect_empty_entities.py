@@ -1,16 +1,11 @@
 #!/data/data/com.termux/files/usr/bin/env python
 from __future__ import annotations
-import argparse
-from concurrent.futures import ProcessPoolExecutor
-import json
-import os
-import sys
 from typing import TYPE_CHECKING
 
 
 if TYPE_CHECKING:
+    import argparse
     from collections.abc import Sequence
-
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -61,6 +56,7 @@ class ScanOptions:
 
 def configure_logging(*, verbose: bool, quiet: bool, json_output: bool) -> None:
     """Configure loguru with multiprocess-safe enqueueing."""
+    import sys
 
     from loguru import logger
 
@@ -336,6 +332,7 @@ def discover_files(
     excluded_dirs: frozenset[str],
 ) -> list[Path]:
     """Discover .py files in root (non-recursively or recursively)."""
+    import os
 
     resolved_excluded_file = excluded_file.resolve()
     resolved_excluded_dirs = {
@@ -461,6 +458,7 @@ def _parse_kinds(kind_arg: str, include_nested: bool) -> frozenset[str]:
 
 
 def parse_args() -> argparse.Namespace:
+    import argparse
 
     parser = argparse.ArgumentParser(
         description="Detect and optionally move empty classes, functions, and stubs using LibCST."
@@ -557,6 +555,8 @@ def parse_args() -> argparse.Namespace:
 
 
 def main() -> int:
+    from concurrent.futures import ProcessPoolExecutor
+    import json
 
     from loguru import logger
 

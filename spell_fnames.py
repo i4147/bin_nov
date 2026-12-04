@@ -5,26 +5,23 @@ Detect misspelled words in filenames recursively.
 """
 
 from __future__ import annotations
-import argparse
-import sys
 from typing import TYPE_CHECKING
 
 
 if TYPE_CHECKING:
     from typing import Any, Iterable
-
 from pathlib import Path
 import re
 
 
 DICT_PATHS: list[tuple[Any, ...]] = [
     (
-        "#!/data/data/com.termux/files/usr/share/hunspell/en_US.dic",
-        "#!/data/data/com.termux/files/usr/share/hunspell/en_US.aff",
+        "/data/data/com.termux/files/usr/share/hunspell/en_US.dic",
+        "/data/data/com.termux/files/usr/share/hunspell/en_US.aff",
     ),
     (
-        "#!/data/data/com.termux/files/home/.local/share/hunspell/fa_IR.dic",
-        "#!/data/data/com.termux/files/home/.local/share/hunspell/fa_IR.aff",
+        "/data/data/com.termux/files/home/.local/share/hunspell/fa_IR.dic",
+        "/data/data/com.termux/files/home/.local/share/hunspell/fa_IR.aff",
     ),
 ]
 WORD_SPLIT_RE = re.compile(r"[^A-Za-z]+")
@@ -32,6 +29,7 @@ CAMEL_SPLIT_RE = re.compile(r"(?<=[a-z])(?=[A-Z])")
 
 
 def load_spellchecker():
+    import sys
 
     import hunspell
 
@@ -83,6 +81,7 @@ def suggest_fix(stem: str, misspelled_words: Iterable[Any], checker: Any) -> str
 
 
 def scan(root: Path, checker: Any, autofix: bool) -> None:
+    import sys
 
     found_any = False
     for path in sorted(root.rglob("*")):
@@ -111,6 +110,8 @@ def scan(root: Path, checker: Any, autofix: bool) -> None:
 
 
 def main() -> None:
+    import argparse
+    import sys
 
     parser = argparse.ArgumentParser(description="Detect misspelled words in filenames recursively.")
     parser.add_argument(

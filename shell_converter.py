@@ -14,17 +14,16 @@ Supports:
 """
 
 from __future__ import annotations
-import argparse
-import os
-from pathlib import Path
-import re
-import shutil
-import subprocess
-import sys
 from typing import TYPE_CHECKING
 
 
-PREFIX = os.environ.get("PREFIX", "#!/data/data/com.termux/files/usr")
+if TYPE_CHECKING:
+    import argparse
+import os
+from pathlib import Path
+
+
+PREFIX = os.environ.get("PREFIX", "/data/data/com.termux/files/usr")
 ZSH_SHEBANG: str = f"#!{PREFIX}/bin/zsh"
 SH_SHEBANG: str = f"#!{PREFIX}/bin/bash"
 
@@ -55,6 +54,7 @@ def detect_script_kind(path: Path, text: str | None = None) -> str | None:
     Extensioned files are classified by suffix. Extensionless files require
     a recognizable Bash/sh or Zsh shebang.
     """
+    import re
 
     suffix = path.suffix.lower()
 
@@ -169,6 +169,7 @@ def replace_shebang(lines: list[str], shebang: str) -> list[str]:
 
 
 def rewrite_sh_to_zsh(text: str) -> str:
+    import re
 
     replacements = {
         "shopt -s nullglob dotglob": "setopt NULL_GLOB GLOB_DOTS",
@@ -202,6 +203,7 @@ def rewrite_sh_to_zsh(text: str) -> str:
 
 
 def rewrite_zsh_to_sh(text: str) -> str:
+    import re
 
     lines = text.splitlines(keepends=True)
     lines = replace_shebang(lines, SH_SHEBANG)
@@ -233,6 +235,7 @@ def rewrite_zsh_to_sh(text: str) -> str:
 
 
 def find_git_root(start: Path) -> Path | None:
+    import subprocess
 
     try:
         result = subprocess.run(
@@ -258,6 +261,8 @@ def rewrite_references(converted: dict[str, str], base_dir: Path) -> int:
     `converted` maps a script filename stem to its new extension:
     {"install": ".zsh"}, {"deploy": ".sh"}, etc.
     """
+    import re
+    import subprocess
 
     if not converted:
         return 0
@@ -539,6 +544,7 @@ def check(
 
 
 def find_bash_only_syntax(path: Path, text: str) -> str | None:
+    import re
 
     bash_only_patterns = (
         r"\bshopt\b",
@@ -580,6 +586,7 @@ def find_wrong_symlink_targets(
 
 
 def validate_syntax(scripts: list[Path]) -> list[str]:
+    import shutil
 
     problems: list[str] = []
     zsh = shutil.which("zsh")
@@ -602,6 +609,7 @@ def run_syntax_check(
     path: Path,
     shell_name: str,
 ) -> list[str]:
+    import subprocess
 
     try:
         result = subprocess.run(
@@ -621,6 +629,7 @@ def run_syntax_check(
 
 
 def build_parser() -> argparse.ArgumentParser:
+    import argparse
 
     parser = argparse.ArgumentParser(
         description=(
@@ -660,6 +669,7 @@ def build_parser() -> argparse.ArgumentParser:
 
 
 def main() -> int:
+    import sys
 
     parser = build_parser()
     args = parser.parse_args()

@@ -6,17 +6,16 @@ Usage:
     url2pdf2 URL
 
 Examples:
-    $ url2pdf2 https://example.com/docs Runs as a script (python url2pdf2.py) in the directory it should act on; .
+    $ url2pdf2 https://example.com/docs Runs as a script (python url2pdf2.py) in the directory it should act on; the module can also be imported.
 
 """
 
 from __future__ import annotations
-import re
-import sys
-from urllib.parse import urlparse
 
 
 def get_site_name(url: str) -> str:
+    import re
+    from urllib.parse import urlparse
 
     if "://" not in url:
         url = "http://" + url
@@ -26,6 +25,7 @@ def get_site_name(url: str) -> str:
 
 
 def main() -> None:
+    import sys
 
     import pdfkit
 

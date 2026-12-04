@@ -9,19 +9,11 @@ Install the CLI dependency with pip install typer. The find-py2 command also req
 from __future__ import annotations
 import ast
 import builtins
-from concurrent.futures import ProcessPoolExecutor
-import importlib.metadata
-import importlib.util
-import re
-import shlex
-import tokenize
-import traceback
 from typing import TYPE_CHECKING
 
 
 if TYPE_CHECKING:
     from typing import Annotated
-
 import os
 from pathlib import Path
 import sys
@@ -185,6 +177,7 @@ def python_files(root: Path, extra_excludes: set[str] | None = None) -> list[Pat
 
 def read_source(path: Path) -> str:
     """Read Python source using its declared encoding."""
+    import tokenize
 
     with tokenize.open(path) as stream:
         return stream.read()
@@ -192,6 +185,7 @@ def read_source(path: Path) -> str:
 
 def write_source(path: Path, text: str) -> None:
     """Write using the file's existing declared encoding."""
+    import tokenize
 
     from dh import atomic_write
 
@@ -220,6 +214,7 @@ def validate_root(root: Path, *, directory: bool = False) -> Path:
 
 def insertion_line(tree: ast.Module, lines: list[str]) -> int:
     """Return the line index after the docstring and future imports."""
+    import re
 
     pos = 0
     if lines and lines[0].startswith("#!"):
@@ -285,6 +280,8 @@ def collect_names(tree: ast.Module) -> tuple[set[str], set[str]]:
 
 def detect_missing(path: Path, strategy: str) -> list[str]:
     """Suggest possible imports for unbound names using a selected heuristic."""
+    import importlib.metadata
+    import importlib.util
 
     tree = parse_file(path)
     if tree is None:
@@ -449,6 +446,9 @@ def check_load(
     files: Annotated[list[Path], typer.Argument(help="Files to execute as modules.")],
 ) -> None:
     """Execute each file as a module to detect load errors (executes arbitrary code)."""
+    import importlib.metadata
+    import importlib.util
+    import traceback
 
     failed = False
     for index, path in enumerate(files):
@@ -473,6 +473,7 @@ def check_load(
 
 def extract_module_name(text: str) -> str:
     """Extract the first absolute module from an import statement."""
+    import re
 
     match = re.match(r"\s*(?:from|import)\s+([\w.]+)", text)
     if not match or match.group(1).startswith("."):
@@ -606,6 +607,7 @@ class ImportTransformer(ast.NodeTransformer):
 @app.command("transform")
 def transform(file: Path) -> None:
     """Rewrite simple imports using AST; comments and formatting will be lost."""
+    import re
 
     if not file.is_file() or file.suffix != ".py":
         msg = "Expected an existing .py file."
@@ -688,6 +690,7 @@ def local_module_names(root: Path) -> set[str]:
 
 def all_modules(files: list[Path]) -> set[str]:
     """Collect imported names across files using worker processes."""
+    from concurrent.futures import ProcessPoolExecutor
 
     names: set[str] = set()
     if files:
@@ -761,6 +764,8 @@ def modules(
 
 def is_installed(module_name: str) -> bool:
     """Check whether a distribution or importable module appears installed."""
+    import importlib.metadata
+    import importlib.util
 
     distribution = PACKAGE_MAPPING.get(module_name, module_name)
     try:
@@ -779,6 +784,7 @@ def requirements(
     out: Annotated[Path, typer.Option("--out", "-o")] = Path("requirements.txt"),
 ) -> None:
     """Generate unpinned, heuristic requirements and a missing-dependency script."""
+    import shlex
 
     from dh import atomic_write
 

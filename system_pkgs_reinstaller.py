@@ -6,20 +6,16 @@ Usage:
     system_pkgs_reinstaller PACKAGE_LIST
 
 Examples:
-    $ system_pkgs_reinstaller pkgs.txt Runs as a script (python system_pkgs_reinstaller.py) in the directory it should act on; .
+    $ system_pkgs_reinstaller pkgs.txt Runs as a script (python system_pkgs_reinstaller.py) in the directory it should act on; the module can also be imported.
 
 """
 
 from __future__ import annotations
-import glob
-import json
-import sys
 from typing import TYPE_CHECKING
 
 
 if TYPE_CHECKING:
     from typing import Any
-
 import os
 from pathlib import Path
 
@@ -41,6 +37,7 @@ def read_packages(filepath: Path) -> list[str]:
 
 
 def load_progress(progress_file: Path) -> dict[str, Any]:
+    import json
 
     if not progress_file.exists():
         return {"completed": [], "failed": [], "current": None}
@@ -63,6 +60,7 @@ def save_progress(progress_file: Path, progress: dict[str, Any]) -> None:
 
 
 def cleanup_deb(pkg: str) -> list[Path]:
+    import glob
 
     patterns: list[str] = [
         f"{pkg}_*.deb",
@@ -98,6 +96,7 @@ def reinstall(pkg: str) -> None:
 
 
 def main() -> None:
+    import sys
 
     args: list[str] = [a for a in sys.argv[1:] if not a.startswith("--")]
     flags: set[str] = {a for a in sys.argv[1:] if a.startswith("--")}

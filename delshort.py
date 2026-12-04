@@ -6,7 +6,7 @@ Usage:
     delshort
 
 Examples:
-    $ delshort Runs as a script (python delshort.py) in the directory it should act on; .
+    $ delshort Runs as a script (python delshort.py) in the directory it should act on; the module can also be imported.
 
 """
 

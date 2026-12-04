@@ -20,17 +20,12 @@ Command-line script:
 """
 
 from __future__ import annotations
-import argparse
-from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
-import re
-import shutil
-import sys
-import time
 from typing import TYPE_CHECKING
 
 
 if TYPE_CHECKING:
+    import argparse
     from typing import Any, Iterable, Optional, Sequence
 
 
@@ -82,6 +77,7 @@ def warn(msg: str) -> None:
 
 
 def err(msg: str) -> None:
+    import sys
 
     print(f"[ERROR] {msg}", file=sys.stderr)
 
@@ -293,6 +289,7 @@ def collect_images(root: Path, recursive: bool, exclude_parts: Iterable[str]) ->
 
 
 def compute_features(paths: Sequence[Path], method: str, hash_size: int, workers: int) -> list[tuple[Path, Any]]:
+    from concurrent.futures import ThreadPoolExecutor
 
     items: list[tuple[Path, Any]] = []
     if workers <= 1 or len(paths) <= 1:
@@ -368,6 +365,7 @@ def resolve_hash_size(args: argparse.Namespace) -> int:
 
 
 def _pipeline(args: argparse.Namespace) -> tuple[Path, list[list[Path]], float] | None:
+    import time
 
     from dh import MAX_WORKERS
 
@@ -428,6 +426,7 @@ def cmd_scan(args: argparse.Namespace) -> int:
 
 
 def cmd_organize(args: argparse.Namespace) -> int:
+    import shutil
 
     res = _pipeline(args)
     if res is None:
@@ -513,6 +512,7 @@ def cmd_dedup(args: argparse.Namespace) -> int:
 
 
 def cmd_keep_one(args: argparse.Namespace) -> int:
+    import re
 
     root = Path(args.directory).resolve()
     if not root.is_dir():
@@ -554,6 +554,7 @@ def cmd_keep_one(args: argparse.Namespace) -> int:
 
 
 def cmd_cluster(args: argparse.Namespace) -> int:
+    import shutil
 
     root = Path(args.directory).resolve()
     if not root.is_dir():
@@ -682,6 +683,7 @@ def _add_pipeline_args(sp: argparse.ArgumentParser) -> None:
 
 
 def build_parser() -> argparse.ArgumentParser:
+    import argparse
 
     parser = argparse.ArgumentParser(
         prog="img_similarity.py",

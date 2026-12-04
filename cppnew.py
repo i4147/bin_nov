@@ -6,18 +6,16 @@ Usage:
     cppnew FILE.cpp
 
 Examples:
-    $ cppnew a.cpp Runs as a script (python cppnew.py) in the directory it should act on; .
+    $ cppnew a.cpp Runs as a script (python cppnew.py) in the directory it should act on; the module can also be imported.
 
 """
 
 from __future__ import annotations
-import subprocess
 from typing import TYPE_CHECKING
 
 
 if TYPE_CHECKING:
     from typing import Any
-
 from pathlib import Path
 import sys
 
@@ -35,6 +33,7 @@ int main() {
 
 
 def cppnew(*args: Any) -> int:
+    import subprocess
 
     from dh import atomic_write
 

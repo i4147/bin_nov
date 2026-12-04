@@ -23,22 +23,12 @@ Command-line script:
 """
 
 from __future__ import annotations
-import argparse
-from collections import defaultdict
-import io
-import json
-import multiprocessing as mp
-import os
-import shutil
-import sqlite3
-import tarfile
 from typing import TYPE_CHECKING, cast
-import zipfile
 
 
 if TYPE_CHECKING:
+    import argparse
     from typing import Any, Iterable, Iterator, Optional
-
 import ast
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -123,6 +113,7 @@ def is_archive(path: Path) -> bool:
 def discover(
     root: Path, skip_dirs: set[str], skip_tests: bool, include_archives: bool
 ) -> tuple[list[Path], list[Path]]:
+    import os
 
     skip = set(skip_dirs)
     if skip_tests:
@@ -145,6 +136,9 @@ def discover(
 
 
 def iter_archive_python(archive: Path) -> Iterator[tuple[str, str]]:
+    import io
+    import tarfile
+    import zipfile
 
     n = archive.name.lower()
     if n.endswith((".whl", ".zip")):
@@ -601,6 +595,8 @@ def _unique_path(directory: Path, stem: str, suffix: str) -> Path:
 
 
 def write_per_entity(entities: list[Entity], out_dir: Path, write_metadata: bool = False) -> dict[str, int]:
+    from collections import defaultdict
+    import json
 
     from dh import atomic_write
 
@@ -665,6 +661,7 @@ def write_by_type(entities: list[Entity], out_dir: Path) -> None:
 
 
 def write_per_folder(entities: list[Entity], out_dir: Path, toc: bool = False) -> None:
+    from collections import defaultdict
 
     from dh import atomic_write
 
@@ -704,6 +701,7 @@ def write_per_folder(entities: list[Entity], out_dir: Path, toc: bool = False) -
 
 
 def write_lists(entities: list[Entity], out_dir: Path) -> None:
+    from collections import defaultdict
 
     from dh import atomic_write
 
@@ -727,6 +725,7 @@ def write_lists(entities: list[Entity], out_dir: Path) -> None:
 
 
 def write_sqlite(entities: list[Entity], db_path: Path) -> None:
+    import sqlite3
 
     db_path.parent.mkdir(parents=True, exist_ok=True)
     conn = sqlite3.connect(str(db_path))
@@ -791,6 +790,9 @@ def _worker(item: tuple) -> tuple:
 
 
 def cmd_extract(args: argparse.Namespace) -> int:
+    from collections import defaultdict
+    import multiprocessing as mp
+    import shutil
 
     from dh import MAX_WORKERS, SKIP_DIRS
 
@@ -894,6 +896,7 @@ NODE_KINDS["all"] = set().union(*NODE_KINDS.values())
 
 
 def cmd_nodes(args: argparse.Namespace) -> int:
+    from collections import defaultdict
 
     from dh import SKIP_DIRS, atomic_write
 
@@ -988,6 +991,7 @@ def cmd_funcnames(args: argparse.Namespace) -> int:
 
 
 def build_parser() -> argparse.ArgumentParser:
+    import argparse
 
     p = argparse.ArgumentParser(
         prog="pyextract",

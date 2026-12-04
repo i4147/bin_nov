@@ -6,17 +6,17 @@ Usage:
     save_en FILE.json
 
 Examples:
-    $ save_en pairs.json Runs as a script (python save_en.py) in the directory it should act on; .
+    $ save_en pairs.json Runs as a script (python save_en.py) in the directory it should act on; the module can also be imported.
 
 """
 
 from __future__ import annotations
-import json
 from pathlib import Path
-import sys
 
 
 def main() -> None:
+    import json
+    import sys
 
     input_path = Path(sys.argv[1])
     output_path = input_path.with_suffix(".txt")

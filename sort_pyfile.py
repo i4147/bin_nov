@@ -11,12 +11,12 @@ Examples:
 """
 
 from __future__ import annotations
-import ast
 from pathlib import Path
 import sys
 
 
 def sort_python_script(path: Path) -> None:
+    import ast
 
     try:
         source_code = path.read_text(encoding="utf-8")

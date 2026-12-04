@@ -6,14 +6,12 @@ Usage:
     img2txt [images ...]
 
 Examples:
-    $ img2txt scan.png Runs as a script (python img2txt.py) in the directory it should act on; .
+    $ img2txt scan.png Runs as a script (python img2txt.py) in the directory it should act on; the module can also be imported.
 
 """
 
 from __future__ import annotations
-from collections import deque
 from pathlib import Path
-import sys
 from typing import TYPE_CHECKING
 
 
@@ -33,6 +31,7 @@ def mpf(process_function: Callable, files: list[Path], **kwargs: Any):
 
 
 def get_files(path: str | Path, ext: list[str] | None = None) -> list[Path]:
+    from collections import deque
 
     path = Path(path)
     skip_dirs = {".git", "__pycache__", "node_modules"}
@@ -91,6 +90,7 @@ def process_file(path: Path) -> None:
 
 
 def main() -> None:
+    import sys
 
     cwd = Path.cwd()
     args = sys.argv[1:]

@@ -5,15 +5,17 @@ Expands the given paths (directories or .whl files) into a sorted list, runs a s
 """
 
 from __future__ import annotations
-import argparse
 from pathlib import Path
-import subprocess
-import sys
 from typing import TYPE_CHECKING
+
+
+if TYPE_CHECKING:
+    import argparse
 
 
 def collect_wheels(targets: list[str]) -> list[Path]:
     """Expand the given paths into a sorted, de-duplicated list of wheel files."""
+    import sys
 
     wheels: set[Path] = set()
     for target in targets:
@@ -29,6 +31,8 @@ def collect_wheels(targets: list[str]) -> list[Path]:
 
 def install_wheels(wheels: list[Path]) -> bool:
     """Install all wheels in one pip invocation. Returns True on success."""
+    import subprocess
+    import sys
 
     print(f"[+] installing {len(wheels)} package(s):")
     for wheel in wheels:
@@ -48,6 +52,7 @@ def install_wheels(wheels: list[Path]) -> bool:
 
 
 def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
+    import argparse
 
     parser = argparse.ArgumentParser(description="Install wheel files without dependencies and remove them afterwards.")
     parser.add_argument(
@@ -64,6 +69,7 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
 
 
 def main(argv: list[str] | None = None) -> int:
+    import sys
 
     args = parse_args(argv)
     wheels = collect_wheels(args.targets)

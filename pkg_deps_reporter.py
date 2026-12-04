@@ -20,14 +20,13 @@ Command-line script:
 """
 
 from __future__ import annotations
-import argparse
 from pathlib import Path
-import re
-import sys
 from typing import TYPE_CHECKING
 
 
 def parse_metadata_dependencies(metadata_path: Path) -> dict:
+    import re
+    import sys
 
     pkg_info = {"name": "Unknown", "version": "Unknown", "dependencies": []}
     req_pattern = re.compile(r"^Requires-Dist:\s*(.+)$", re.IGNORECASE)
@@ -81,6 +80,8 @@ def generate_report(pkgs_data: list[dict]) -> str:
 
 
 def main() -> None:
+    import argparse
+    import sys
 
     from dh import atomic_write
 

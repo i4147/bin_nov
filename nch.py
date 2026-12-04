@@ -5,17 +5,12 @@ Sets directory modes to 775 and file modes to 644, flipping files with any execu
 """
 
 from __future__ import annotations
-import argparse
-import fnmatch
-import os
-import sys
-import time
 from typing import TYPE_CHECKING
 
 
 if TYPE_CHECKING:
+    import argparse
     from typing import Iterator, Optional, Sequence
-
 from pathlib import Path
 import stat as st
 
@@ -194,6 +189,7 @@ class Config:
         return self.in_exec_dir(p)
 
     def matches_deexec(self, p: Path) -> bool:
+        import fnmatch
 
         name = p.name
         return any(fnmatch.fnmatch(name, pat) for pat in self.deexec_patterns)
@@ -206,6 +202,7 @@ class Config:
 
 
 def walk_items(cfg: Config, include_dirs: bool = True, include_files: bool = True) -> Iterator[tuple[str, Path]]:
+    import os
 
     stack = [cfg.root]
     while stack:
@@ -366,6 +363,7 @@ def report(s: Stats, elapsed: float) -> None:
 
 
 def parse_mode(s: str) -> int:
+    import argparse
 
     try:
         return int(s, 8)
@@ -375,6 +373,7 @@ def parse_mode(s: str) -> int:
 
 
 def build_parser() -> argparse.ArgumentParser:
+    import argparse
 
     p = argparse.ArgumentParser(prog="chmodnorm.py")
     p.add_argument("path", nargs="?", default=".")
@@ -423,6 +422,8 @@ def build_config(args: argparse.Namespace) -> Config:
 
 
 def main(argv: Optional[Sequence[str]] = None) -> int:
+    import sys
+    import time
 
     parser = build_parser()
     args = parser.parse_args(argv)

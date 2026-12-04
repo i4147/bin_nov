@@ -5,21 +5,12 @@ Unified command-line tool for cleaning requirements.txt files and inspecting ins
 """
 
 from __future__ import annotations
-import argparse
-from concurrent.futures import ProcessPoolExecutor
-import csv
-import importlib.metadata
-import re
-import shutil
-import tarfile
-import tempfile
 from typing import TYPE_CHECKING
-import zipfile
 
 
 if TYPE_CHECKING:
+    import argparse
     from typing import Any, Sequence
-
 from pathlib import Path
 import site
 import sys
@@ -47,6 +38,7 @@ except AttributeError:
 
 
 def get_installed_pkgs():
+    import importlib.metadata
 
     try:
         return [dist.metadata["Name"] for dist in importlib.metadata.distributions()]
@@ -55,6 +47,7 @@ def get_installed_pkgs():
 
 
 def cmd_clean_req(args: argparse.Namespace) -> str | None:
+    import re
 
     from dh import atomic_write
 
@@ -65,6 +58,7 @@ def cmd_clean_req(args: argparse.Namespace) -> str | None:
     op_re = re.compile(r"\s*(?:===|==|!=|>=|<=|~=|>|<)\s*")
 
     def clean_line(m_str: str) -> str:
+        import re
 
         m_str = m_str.split("#", 1)[0].strip()
         if not m_str:
@@ -103,6 +97,7 @@ def cmd_clean_req(args: argparse.Namespace) -> str | None:
 
 
 def cmd_clean_freeze(args: argparse.Namespace) -> None:
+    import re
 
     from dh import atomic_write
 
@@ -207,6 +202,7 @@ def cmd_keep_pure(args: argparse.Namespace) -> Any | None:
         return h
 
     def check_binary(i: Path) -> str | None:
+        import csv
 
         i_path = Path(i)
         record_path = i_path / "RECORD"
@@ -223,6 +219,7 @@ def cmd_keep_pure(args: argparse.Namespace) -> Any | None:
         return None
 
     def find_binaries():
+        from concurrent.futures import ProcessPoolExecutor
 
         h = get_dist_infos()
         with ProcessPoolExecutor() as executor:
@@ -293,6 +290,8 @@ def cmd_extract_reqs(args: argparse.Namespace) -> bool | None:
             atomic_write(af, normal, encoding="utf-8")
 
     def is_valid_archive(af: Path) -> bool:
+        import tarfile
+        import zipfile
 
         af = Path(af)
         try:
@@ -320,6 +319,9 @@ def cmd_extract_reqs(args: argparse.Namespace) -> bool | None:
             return False
 
     def process_zip_archive(af: str | Path) -> None:
+        import shutil
+        import tempfile
+        import zipfile
 
         with tempfile.NamedTemporaryFile(suffix=".zip", delete=False) as tmp:
             tmp_path = Path(tmp.name)
@@ -346,6 +348,9 @@ def cmd_extract_reqs(args: argparse.Namespace) -> bool | None:
             tmp_path.unlink(missing_ok=True)
 
     def process_tar_archive(af: str | Path) -> None:
+        import shutil
+        import tarfile
+        import tempfile
 
         with tempfile.TemporaryDirectory() as temp_dir:
             temp_path = Path(temp_dir)
@@ -409,7 +414,7 @@ def cmd_remove_req(args: argparse.Namespace) -> None:
             break
     if not target_dir:
         g, h = sys.version_info[:2]
-        termux_path = Path(f"#!/data/data/com.termux/files/usr/lib/python{g}{h}/site-packages")
+        termux_path = Path(f"/data/data/com.termux/files/usr/lib/python{g}{h}/site-packages")
         target_dir = termux_path if termux_path.exists() else Path(site_pkgs[0]) if site_pkgs else Path.cwd()
 
     def process_metadata(meta_path: Path, req_str: str) -> None:
@@ -474,6 +479,7 @@ def cmd_strip_stdlib(args: argparse.Namespace) -> list[str] | None:
 
 
 def cmd_trim_imports(args: argparse.Namespace) -> bool | None:
+    import importlib.metadata
 
     log_path = Path(args.log_file)
     try:
@@ -535,6 +541,7 @@ def cmd_uv_req(args: argparse.Namespace) -> None:
 
 
 def main() -> None:
+    import argparse
 
     parser = argparse.ArgumentParser(description="Unified Python Package and Requirements Management Tool")
     subparsers = parser.add_subparsers(dest="command", required=True)

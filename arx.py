@@ -6,7 +6,7 @@ Usage:
     arx [directory]
 
 Examples:
-    $ arx $ arx ~/Downloads Runs as a script (python arx.py) in the directory it should act on; .
+    $ arx $ arx ~/Downloads Runs as a script (python arx.py) in the directory it should act on; the module can also be imported.
 
 """
 
@@ -15,15 +15,11 @@ from contextlib import contextmanager
 import gzip
 import io
 import lzma
-from multiprocessing import Pool
-import shutil
-import sys
 from typing import TYPE_CHECKING, Literal
 
 
 if TYPE_CHECKING:
     from typing import Any, BinaryIO, Generator
-
 from pathlib import Path
 import tarfile
 import zipfile
@@ -234,6 +230,7 @@ def nested_candidates(extract_dir: Path, names: list[str]) -> list[Path]:
 
 
 def extract_archive(archive_path: Path) -> bool:
+    import shutil
 
     archive_path = Path(archive_path)
     if not archive_path.exists():
@@ -290,6 +287,8 @@ def find_archives(directory: str = ".") -> list[Path]:
 
 
 def main() -> None:
+    from multiprocessing import Pool
+    import sys
 
     from dh import MAX_WORKERS
 

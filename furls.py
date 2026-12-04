@@ -17,23 +17,13 @@ Command-line script:
 """
 
 from __future__ import annotations
-import argparse
-import contextlib
-import io
-import os
-import sys
-import tarfile
-import tempfile
 from typing import TYPE_CHECKING
-from urllib.parse import urlparse
-import zipfile
-from zipfile import ZipFile
 
 
 if TYPE_CHECKING:
     from tarfile import TarFile
     from typing import Any, Iterable
-
+    from zipfile import ZipFile
 from pathlib import Path
 import re
 
@@ -69,6 +59,7 @@ ARCHIVE_SUFFIXES: tuple[str, ...] = (
 
 
 def should_skip_dir(dirname: str) -> bool:
+    import os
 
     return any(part in EXCLUDE_DIRS for part in dirname.split(os.sep))
 
@@ -108,6 +99,9 @@ def is_archive_name(name: str) -> bool:
 
 
 def open_tar_from_zst_path(path: str | Path):
+    import contextlib
+    import tarfile
+    import tempfile
 
     import zstandard as zstd
 
@@ -195,6 +189,10 @@ def process_bytes_as_archive(
     recursion_depth: int = 0,
     max_recursion: int = 3,
 ) -> None:
+    import io
+    import tarfile
+    import tempfile
+    import zipfile
 
     import zstandard as zstd
 
@@ -271,6 +269,10 @@ def process_path(
     found: set[str],
     recursion_limit: int = 999,
 ) -> None:
+    import contextlib
+    import tarfile
+    import zipfile
+    from zipfile import ZipFile
 
     import zstandard as zstd
 
@@ -340,6 +342,7 @@ def process_path(
 
 
 def is_github_url(url: str) -> bool:
+    from urllib.parse import urlparse
 
     try:
         result = urlparse(url)
@@ -371,6 +374,7 @@ def extract_and_save_gitlinks(urllist: Iterable[Any]) -> None:
 
 
 def iter_files(root: Path):
+    import os
 
     root = root.resolve()
     for current_dir, dirnames, filenames in os.walk(str(root), topdown=True, followlinks=False):
@@ -384,6 +388,8 @@ def iter_files(root: Path):
 
 
 def main() -> None:
+    import argparse
+    import sys
 
     from dh import is_valid_url
 

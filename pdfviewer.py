@@ -20,13 +20,7 @@ Command-line script:
 """
 
 from __future__ import annotations
-import argparse
-import math
-import os
 from pathlib import Path
-import select
-import shutil
-import sys
 
 
 RESET: str = "\x1b[0m"
@@ -41,6 +35,8 @@ HALF_BLOCK: str = "\u2580"
 
 
 def read_key(fd: int, timeout: float | None = None) -> str | None:
+    import os
+    import select
 
     ready, _, _ = select.select([fd], [], [], timeout)
     if not ready:
@@ -83,6 +79,7 @@ class Viewer:
         self._cache: dict[tuple[int, int], tuple[int, int, bytes]] = {}
 
     def term_size(self) -> tuple[int, int]:
+        import shutil
 
         size = shutil.get_terminal_size((80, 24))
         return size.columns, size.lines
@@ -96,6 +93,7 @@ class Viewer:
         return max(1, round(cols * self.zoom))
 
     def page_px_size(self, index: int | None = None) -> tuple[int, int]:
+        import math
 
         index = self.page_index if index is None else index
         width = self.render_width()
@@ -180,6 +178,7 @@ class Viewer:
         return REVERSE + line[:cols].ljust(cols) + RESET
 
     def draw(self) -> None:
+        import sys
 
         cols, _ = self.term_size()
         rows = self.view_rows()
@@ -290,6 +289,8 @@ class Viewer:
 
 
 def main(argv: list[str] | None = None) -> int:
+    import argparse
+    import sys
     import termios
     import tty
 

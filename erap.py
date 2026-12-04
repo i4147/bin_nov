@@ -23,16 +23,12 @@ Command-line script:
 """
 
 from __future__ import annotations
-import argparse
-import json
-import multiprocessing
 from pathlib import Path
-import shutil
-import subprocess
 from typing import TYPE_CHECKING
 
 
 if TYPE_CHECKING:
+    import argparse
     from typing import Iterable, Iterator
 
 
@@ -56,6 +52,7 @@ _DH_IMPORT_PATTERN: str = "error[unresolved-import]:cannot resolve imported modu
 
 
 def _run(cmd: list[str]) -> tuple[int, str]:
+    import subprocess
 
     proc = subprocess.run(cmd, capture_output=True, text=True, check=False)
     return proc.returncode, proc.stdout + proc.stderr
@@ -108,6 +105,8 @@ def _process_append(target: Path, tools: list[str]) -> str:
 
 
 def _process_report(target: Path, out_dir: Path) -> None:
+    import json
+    import shutil
 
     from dh import atomic_write
 
@@ -141,6 +140,7 @@ def _process_report(target: Path, out_dir: Path) -> None:
 
 
 def _cmd_append(args: argparse.Namespace) -> int:
+    import multiprocessing
 
     from dh import MAX_WORKERS
 
@@ -189,6 +189,7 @@ def _cmd_report(args: argparse.Namespace) -> int:
 
 
 def _build_parser() -> argparse.ArgumentParser:
+    import argparse
 
     parser = argparse.ArgumentParser(
         description="Run code checkers and either append outputs to Python files or generate JSON reports.",

@@ -6,19 +6,16 @@ Usage:
     xrar [DIRECTORY]
 
 Examples:
-    $ xrar ~/Downloads Runs as a script (python xrar.py) in the directory it should act on; .
+    $ xrar ~/Downloads Runs as a script (python xrar.py) in the directory it should act on; the module can also be imported.
 
 """
 
 from __future__ import annotations
-import contextlib
-import multiprocessing as mp
 from typing import TYPE_CHECKING
 
 
 if TYPE_CHECKING:
     from typing import Iterable
-
 from pathlib import Path
 import sys
 
@@ -49,6 +46,7 @@ def related_parts(rar_path: Path) -> list[Path]:
 
 
 def extract_one(rar_path: Path) -> tuple[Path, bool, str, int, int]:
+    import contextlib
 
     from dh import gsz
     import rarfile
@@ -71,6 +69,7 @@ def extract_one(rar_path: Path) -> tuple[Path, bool, str, int, int]:
 
 
 def main(root: str = ".") -> None:
+    import multiprocessing as mp
 
     root_path = Path(root).resolve()
     rar_files = find_rar_files(root_path)

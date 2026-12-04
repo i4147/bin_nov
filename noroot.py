@@ -6,14 +6,13 @@ Usage:
     noroot
 
 Examples:
-    $ noroot Runs as a script (python noroot.py) in the directory it should act on; .
+    $ noroot Runs as a script (python noroot.py) in the directory it should act on; the module can also be imported.
 
 """
 
 from __future__ import annotations
 from pathlib import Path
 import re
-import sys
 from typing import TYPE_CHECKING
 
 
@@ -24,6 +23,7 @@ IF_BLOCK_REGEX = re.compile(
 
 
 def remove_conditional_exit_blocks(path: Path) -> None:
+    import sys
 
     from dh import atomic_write
 
@@ -43,6 +43,7 @@ def remove_conditional_exit_blocks(path: Path) -> None:
 
 
 def main() -> None:
+    import sys
 
     from dh import get_nobinary
 

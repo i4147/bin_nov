@@ -11,18 +11,14 @@ Two engines are bundled:
 """
 
 from __future__ import annotations
-import argparse
-import ast
-import difflib
-import json
-import os
 from typing import TYPE_CHECKING
 
 
 if TYPE_CHECKING:
+    import argparse
+    import ast
     from collections.abc import Iterable, Iterator, Sequence
     from typing import Any
-
 from collections.abc import Callable
 from pathlib import Path
 import re
@@ -81,6 +77,7 @@ class Plan(NamedTuple):
 
 def load_info(path: Path) -> Info:
     """Read and validate the ``~/.myinfo`` JSON file."""
+    import json
 
     if not path.is_file():
         sys.exit(f"Missing info file: {path}")
@@ -118,6 +115,7 @@ def _emit(
     quiet: bool,
 ) -> bool:
     """Write ``plan`` or preview it. Returns ``True`` when a change is pending."""
+    import difflib
 
     from dh import atomic_write
 
@@ -251,6 +249,7 @@ def _node_end_offset(src: str, node: ast.expr) -> int:
 
 
 def _find_setup_call(src: str) -> tuple[ast.Call | None, str | None]:
+    import ast
 
     try:
         tree = ast.parse(src)
@@ -296,6 +295,7 @@ def _guess_indent(src: str, call: ast.Call) -> str:
 
 
 def _setup_slug(src: str, call: ast.Call) -> str:
+    import ast
 
     for kw in call.keywords:
         if kw.arg == "name" and isinstance(kw.value, ast.Constant) and isinstance(kw.value.value, str):
@@ -312,6 +312,7 @@ def _apply_edits(src: str, edits: list[Edit]) -> str:
 
 def plan_setuppy(info: Info, path: Path) -> Plan | None:
     """Plan ``setup()`` keyword updates for ``setup.py``."""
+    import ast
 
     original = path.read_text(encoding="utf-8")
     call, err = _find_setup_call(original)
@@ -546,6 +547,7 @@ def build_transformations(info: Info) -> dict[str, list[Transform]]:
 
 def find_target_files(root: Path, extra: Iterable[str] = ()) -> Iterator[Path]:
     """Yield all target files under ``root``, pruning ``SKIP_DIRS``."""
+    import os
 
     from dh import SKIP_DIRS
 
@@ -610,6 +612,7 @@ _DESCRIPTION: str = (__doc__ or "Inject personal metadata into project files.").
 
 def main(argv: Sequence[str] | None = None) -> int:
     """Entry point for the ``myinfo`` CLI."""
+    import argparse
 
     parser = argparse.ArgumentParser(prog="myinfo", description=_DESCRIPTION)
     parser.add_argument("--version", action="version", version=f"%(prog)s {__version__}")

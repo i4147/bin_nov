@@ -6,13 +6,11 @@ Usage:
     ocr_ready
 
 Examples:
-    $ ocr_ready Runs as a script (python ocr_ready.py) in the directory it should act on; .
+    $ ocr_ready Runs as a script (python ocr_ready.py) in the directory it should act on; the module can also be imported.
 
 """
 
 from __future__ import annotations
-import multiprocessing
-import sys
 from typing import TYPE_CHECKING
 
 
@@ -20,7 +18,6 @@ if TYPE_CHECKING:
     from typing import Any
 
     from PIL import Image
-
 from pathlib import Path
 from typing import Union
 
@@ -248,6 +245,7 @@ def get_image_files() -> list[Path]:
 
 
 def process() -> None:
+    import multiprocessing
 
     from loguru import logger
 
@@ -310,6 +308,7 @@ def process() -> None:
 
 
 def main() -> None:
+    import sys
 
     from loguru import logger
 

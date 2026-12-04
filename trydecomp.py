@@ -6,25 +6,16 @@ Usage:
     trydecomp FILE [OUTDIR]
 
 Examples:
-    $ trydecomp mystery.bin out/ Runs as a script (python trydecomp.py) in the directory it should act on; .
+    $ trydecomp mystery.bin out/ Runs as a script (python trydecomp.py) in the directory it should act on; the module can also be imported.
 
 """
 
 from __future__ import annotations
-import bz2
-import contextlib
-import gzip
-import lzma
-import pickle
-import tarfile
 from typing import TYPE_CHECKING, Any
-import zipfile
-import zlib
 
 
 if TYPE_CHECKING:
     from typing import Callable
-
 from dataclasses import dataclass
 from pathlib import Path
 import sys
@@ -226,6 +217,10 @@ def try_libarchive(filename: str) -> bool:
 
 
 def _build_decompressors() -> dict[str, Callable[[bytes], bytes]]:
+    import bz2
+    import gzip
+    import lzma
+    import zlib
 
     methods: dict[str, Callable[[bytes], bytes]] = {
         "zlib": zlib.decompress,
@@ -337,6 +332,7 @@ def try_stream_decompressors(data: bytes, hint: Detection) -> bool:
 
 
 def try_tarfile(filename: str) -> bool:
+    import tarfile
 
     if not tarfile.is_tarfile(filename):
         return False
@@ -356,6 +352,7 @@ def try_tarfile(filename: str) -> bool:
 
 
 def try_zipfile(filename: str) -> bool:
+    import zipfile
 
     if not zipfile.is_zipfile(filename):
         return False
@@ -454,6 +451,7 @@ def try_cabarchive(filename: str) -> bool:
 
 
 def try_pycdlib(filename: str) -> bool:
+    import contextlib
 
     pycdlib = _pycdlib_mod
     if pycdlib is None:
@@ -487,6 +485,7 @@ def try_pycdlib(filename: str) -> bool:
 
 
 def try_pickle(data: bytes) -> bool:
+    import pickle
 
     if not (data.startswith((b"\x80\x04", b"\x80\x05", b"c", b"("))):
         return False
@@ -502,6 +501,7 @@ def try_pickle(data: bytes) -> bool:
 
 
 def extract_tar(src: Path) -> None:
+    import tarfile
 
     with tarfile.open(src, "r") as tar:
         for m in tar.getmembers():
@@ -512,6 +512,7 @@ def extract_tar(src: Path) -> None:
 
 
 def extract_zip(src: Path) -> None:
+    import zipfile
 
     with zipfile.ZipFile(src, "r") as zf:
         for info in zf.infolist():
@@ -662,6 +663,7 @@ def extract_stream(name: str, blob: bytes, src_name: str) -> None:
 
 
 def extract_pickle(src: Path) -> None:
+    import pickle
 
     from dh import atomic_write
 

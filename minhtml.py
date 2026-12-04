@@ -5,30 +5,16 @@ Walks the given roots (default: cwd), runs min-html on each HTML file with optio
 """
 
 from __future__ import annotations
-import argparse
-from collections import defaultdict
-from concurrent.futures import ProcessPoolExecutor
-import contextlib
 from dataclasses import dataclass
-from datetime import timedelta
-import fnmatch
-import glob as _glob
-import json
-import os
 from pathlib import Path
 import re
-import shutil
-import signal
-import stat
-import subprocess
-import sys
-import tempfile
-import time
 from typing import TYPE_CHECKING
-import unicodedata
 
 
 if TYPE_CHECKING:
+    import argparse
+    from datetime import timedelta
+    import os
     from typing import Any, TypeAlias
 
 
@@ -131,6 +117,7 @@ def _worker_entry(job_tuple: JobTuple) -> ResultTuple:
 
 
 def _probe_minhtml_version(binary: str) -> str:
+    import subprocess
 
     try:
         proc = subprocess.run(
@@ -147,6 +134,8 @@ def _probe_minhtml_version(binary: str) -> str:
 
 
 def _slugify_stem(stem: str, lowercase: bool, transliterate: bool) -> str:
+    import contextlib
+    import unicodedata
 
     if transliterate and _HAS_TRANSLIT and _translit is not None:
         with contextlib.suppress(Exception):
@@ -177,6 +166,7 @@ def _plan_renames(
     lowercase: bool,
     transliterate: bool,
 ) -> dict[Path, Path]:
+    from collections import defaultdict
 
     from loguru import logger
 
@@ -202,6 +192,13 @@ def _plan_renames(
 
 
 def _worker(job: Job) -> Result:
+    import contextlib
+    import os
+    import shutil
+    import stat
+    import subprocess
+    import tempfile
+    import time
 
     from dh import atomic_write
 
@@ -214,6 +211,7 @@ def _worker(job: Job) -> Result:
         orig: int = 0,
         new: int = 0,
     ) -> Result:
+        import time
 
         return Result(str(path), orig, new, err, skip, (time.perf_counter() - t0) * 1000.0)
 
@@ -319,6 +317,7 @@ def _resolve_minhtml_args(args: argparse.Namespace) -> tuple[str, ...]:
 
 
 def _parse_duration(s: str) -> timedelta:
+    from datetime import timedelta
 
     s = s.strip().lower()
     units = {"s": 1, "m": 60, "h": 3600, "d": 86400, "w": 604800}
@@ -337,11 +336,14 @@ def _parse_duration(s: str) -> timedelta:
 
 
 def _matches_any(rel: str, patterns: Sequence[str]) -> bool:
+    import fnmatch
 
     return any(fnmatch.fnmatch(rel, p) for p in patterns)
 
 
 def _expand_arg(raw: str | os.PathLike[str]) -> list[Path]:
+    import glob as _glob
+    import os
 
     expanded = os.path.expanduser(os.fspath(raw))
     matches = _glob.glob(expanded, recursive=True)
@@ -351,6 +353,7 @@ def _expand_arg(raw: str | os.PathLike[str]) -> list[Path]:
 
 
 def _collect(args: argparse.Namespace, cutoff: float | None) -> tuple[list[Path], int]:
+    import os
 
     from dh import SKIP_DIRS
     from loguru import logger
@@ -521,6 +524,8 @@ def _print_top(results: list[Result], n: int, use_color: bool) -> None:
 
 
 def _emit_json(results: list[Result], renames: list[Rename], summary: dict[str, Any], dry_run: bool) -> None:
+    import json
+    import sys
 
     payload: dict[str, Any] = {
         "dry_run": dry_run,
@@ -545,6 +550,7 @@ def _emit_json(results: list[Result], renames: list[Rename], summary: dict[str, 
 
 
 def _build_parser() -> argparse.ArgumentParser:
+    import argparse
 
     p = argparse.ArgumentParser(
         prog="minhtml-all",
@@ -695,6 +701,14 @@ def _build_parser() -> argparse.ArgumentParser:
 
 
 def main(argv: Sequence[str] | None = None) -> int:
+    from collections import defaultdict
+    from concurrent.futures import ProcessPoolExecutor
+    import contextlib
+    import os
+    import shutil
+    import signal
+    import sys
+    import time
 
     from dh import MAX_WORKERS, fsz
     from loguru import logger

@@ -6,18 +6,18 @@ Usage:
     m4a2mp3 SONG.m4a
 
 Examples:
-    $ m4a2mp3 podcast.m4a Runs as a script (python m4a2mp3.py) in the directory it should act on; .
+    $ m4a2mp3 podcast.m4a Runs as a script (python m4a2mp3.py) in the directory it should act on; the module can also be imported.
 
 """
 
 from __future__ import annotations
 from pathlib import Path
-import subprocess
 import sys
 from typing import TYPE_CHECKING
 
 
 def convert_m4a_to_mp3(input_file: str | Path, bitrate: str = "64k") -> None:
+    import subprocess
 
     from dh import runcmd
 

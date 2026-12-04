@@ -6,7 +6,7 @@ Usage:
     csym
 
 Examples:
-    $ csym Runs as a script (python csym.py) in the directory it should act on; .
+    $ csym Runs as a script (python csym.py) in the directory it should act on; the module can also be imported.
 
 """
 

@@ -6,16 +6,13 @@ Usage:
     egg2whl EGG_DIRECTORY
 
 Examples:
-    $ egg2whl ./SomePackage-1.0-py3.9.egg Runs as a script (python egg2whl.py) in the directory it should act on; .
+    $ egg2whl ./SomePackage-1.0-py3.9.egg Runs as a script (python egg2whl.py) in the directory it should act on; the module can also be imported.
 
 """
 
 from __future__ import annotations
 from pathlib import Path
-import shutil
-import subprocess
 import sys
-import tempfile
 from typing import TYPE_CHECKING
 
 
@@ -63,6 +60,9 @@ setup(
 
 
 def convert_egg_to_wheel(egg_root_path: str) -> str | None:
+    import shutil
+    import subprocess
+    import tempfile
 
     egg_root = Path(egg_root_path)
     if not egg_root.exists():

@@ -20,13 +20,10 @@ Command-line script:
 """
 
 from __future__ import annotations
-import argparse
-import ast
 from dataclasses import dataclass, field
 import keyword
 from pathlib import Path
 import re
-import sys
 
 
 _S: str = (
@@ -385,6 +382,8 @@ def rebuild_python(source: str) -> str:
 
 
 def polish(code: str, use_black: bool) -> str:
+    import ast
+    import sys
 
     try:
         ast.parse(code)
@@ -416,9 +415,7 @@ def clean_cmd(cmd: str) -> str:
 
 def convert(text: str, use_black: bool = True) -> tuple[str, list[tuple[str, str]]]:
     text, pos = text.strip(), 0
-    lines: list[str] = [
-        "#!/usr/bin/env bash",
-    ]
+    lines: list[str] = ["#!/usr/bin/env bash"]
     files: list[tuple[str, str]] = []
     n_patch = 0
     while True:
@@ -447,6 +444,8 @@ def convert(text: str, use_black: bool = True) -> tuple[str, list[tuple[str, str
 
 
 def main() -> None:
+    import argparse
+    import sys
 
     from dh import atomic_write
 

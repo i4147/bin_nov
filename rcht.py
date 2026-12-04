@@ -6,12 +6,12 @@ Picks a random file from the ~/.cheats tree and renders it to the terminal with 
 
 from __future__ import annotations
 from pathlib import Path
-import random
 from secrets import randbelow
-import sys
 
 
 def select_random_cheat() -> str:
+    import random
+    import sys
 
     cheat_dir = Path("~/.cheats").expanduser()
 

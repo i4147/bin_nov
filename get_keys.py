@@ -20,18 +20,17 @@ Command-line script:
 """
 
 from __future__ import annotations
-import argparse
-import json
 from pathlib import Path
-import sys
 from typing import TYPE_CHECKING
 
 
 if TYPE_CHECKING:
+    import argparse
     from typing import Any, Iterator
 
 
 def load_json(path: Path) -> Any:
+    import json
 
     with path.open("r", encoding="utf-8") as f:
         return json.load(f)
@@ -56,6 +55,7 @@ def flatten(data: Any, parent: str = "") -> Iterator[tuple[str, Any]]:
 
 
 def format_value(value: Any) -> str:
+    import json
 
     if isinstance(value, str):
         return value
@@ -69,6 +69,7 @@ def write_lines(lines: list[str], path: Path) -> None:
 
 
 def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
+    import argparse
 
     parser = argparse.ArgumentParser(description="Extract JSON keys or values to a text file.")
     parser.add_argument("input", type=Path, help="Path to input JSON file")
@@ -97,6 +98,9 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
 
 
 def main(argv: list[str] | None = None) -> int:
+    import argparse
+    import json
+    import sys
 
     args: argparse.Namespace = parse_args(argv)
     try:

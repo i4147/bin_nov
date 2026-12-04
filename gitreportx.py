@@ -20,15 +20,12 @@ Command-line script:
 """
 
 from __future__ import annotations
-import argparse
-import subprocess
-import sys
 from typing import TYPE_CHECKING, Any, cast
 
 
 if TYPE_CHECKING:
+    import argparse
     from typing import Iterator, Sequence
-
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Literal, Protocol
@@ -88,6 +85,7 @@ class SubprocessBackend:
         self._repo = repo.resolve()
 
     def _run(self, *args: str) -> str:
+        import subprocess
 
         result = subprocess.run(
             ["git", *args],
@@ -99,6 +97,7 @@ class SubprocessBackend:
         return result.stdout
 
     def iter_commits(self) -> Iterator[CommitReport]:
+        import subprocess
 
         log = self._run("log", "--pretty=format:%H")
         shas = [line.strip() for line in log.splitlines() if line.strip()]
@@ -319,6 +318,7 @@ def create_backend(name: BackendName, repo: Path) -> GitBackend:
 
 
 def parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
+    import argparse
 
     parser = argparse.ArgumentParser(
         description="Report files added or removed in every commit of a Git repository.",
@@ -355,6 +355,7 @@ def parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
 
 
 def main(argv: Sequence[str] | None = None) -> int:
+    import sys
 
     args = parse_args(argv)
     repo: Path = args.repo.resolve()

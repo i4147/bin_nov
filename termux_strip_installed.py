@@ -9,12 +9,12 @@ Usage:
 
 from __future__ import annotations
 from pathlib import Path
-import subprocess
 import sys
 
 
 def get_installed_packages() -> set[str]:
     """Return the set of packages whose dpkg status is 'install ok installed'."""
+    import subprocess
 
     try:
         proc = subprocess.run(

@@ -6,7 +6,7 @@ Usage:
     email_collector URL | --emails
 
 Examples:
-    $ email_collector https://example.com $ email_collector --emails Runs as a script (python email_collector.py) in the directory it should act on; .
+    $ email_collector https://example.com $ email_collector --emails Runs as a script (python email_collector.py) in the directory it should act on; the module can also be imported.
 
 """
 
@@ -16,9 +16,6 @@ import re
 import sys
 import traceback
 from typing import TYPE_CHECKING
-import urllib.error
-import urllib.parse
-import urllib.request
 
 
 if TYPE_CHECKING:
@@ -126,6 +123,9 @@ class CrawlerDb:
         return email_set
 
     def get_all_domains(self) -> set[Any] | None:
+        import urllib.error
+        import urllib.parse
+        import urllib.request
 
         from sqlalchemy import select
 
@@ -164,6 +164,9 @@ db.connect()
 
 
 def retrieve_html(url: str) -> str | None:
+    import urllib.error
+    import urllib.parse
+    import urllib.request
 
     req = urllib.request.Request(url)
     req.add_header("User-Agent", "Just-Crawling 0.1")
@@ -199,6 +202,9 @@ def find_emails_in_html(html: str | None):
 
 
 def find_links_in_html_with_same_hostname(url: str, html: str | None):
+    import urllib.error
+    import urllib.parse
+    import urllib.request
 
     if html is None:
         return set()
@@ -242,6 +248,9 @@ def find_emails_2_level_deep(url: str):
 
 
 def crawl(keywords: str) -> None:
+    import urllib.error
+    import urllib.parse
+    import urllib.request
 
     logger.info("-" * 40)
     logger.info("Keywords to Google for: %s" % keywords)

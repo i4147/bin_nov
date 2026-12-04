@@ -5,18 +5,17 @@ Walks the tree, creates one folder per lowercased extension (no_extension when a
 """
 
 from __future__ import annotations
-import contextlib
-import shutil
 from typing import TYPE_CHECKING
 
 
 if TYPE_CHECKING:
     from typing import Any
-
 from pathlib import Path
 
 
 def folderize_by_extension(cwd: Path) -> tuple[set[Any], dict[str, Any]]:
+    import contextlib
+    import shutil
 
     from dh import fsz
 

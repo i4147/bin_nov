@@ -6,15 +6,15 @@ Usage:
     python url2pdf.py
 
 Examples:
-    $ python url2pdf.py Runs as a script (python url2pdf.py) in the directory it should act on; .
+    $ python url2pdf.py Runs as a script (python url2pdf.py) in the directory it should act on; the module can also be imported.
 
 """
 
 from __future__ import annotations
-import sys
 
 
 def convert_url_to_pdf(url: str, output_filename: str) -> None:
+    import sys
 
     from weasyprint import HTML
 
