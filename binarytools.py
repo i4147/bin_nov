@@ -47,7 +47,6 @@ Command-line script:
 from __future__ import annotations
 from pathlib import Path
 from typing import TYPE_CHECKING
-from dh import should_skip
 
 
 if TYPE_CHECKING:
@@ -79,6 +78,12 @@ def cprint(msg: str, color: Optional[str] = None) -> None:
         print(f"{_ANSI[color]}{msg}{_ANSI['reset']}")
     else:
         print(msg)
+
+
+def should_skip(path: Path) -> bool:
+    from dh import SKIP_DIRS
+
+    return any(part in SKIP_DIRS for part in path.parts)
 
 
 def unique_path(p: Path) -> Path:

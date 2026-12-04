@@ -30,7 +30,6 @@ import re
 import sys
 
 from loguru import logger
-from dh import is_git_repo
 
 
 ENV_FILE = Path.home() / ".env"
@@ -204,6 +203,10 @@ def run_git_command(
         msg = f"Command failed ({result.returncode}): {' '.join(cmd)}\n{detail}"
         raise RuntimeError(msg)
     return stdout, result.returncode
+
+
+def is_git_repo(cwd: Path) -> bool:
+    return (cwd / ".git").exists()
 
 
 def get_remote_url(cwd: Path, remote: str = "origin") -> Optional[str]:

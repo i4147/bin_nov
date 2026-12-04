@@ -5,26 +5,10 @@
 Setup used for the run:
 
 ```sh
-tools/setup_ty_env.sh            # venv + ty + deps + dh from GitHub
-tools/make_batches.py            # split root *.py into batches of 50
-tools/ty_batches.sh              # per-batch diagnostic counts
-```
-
-equivalently, by hand:
-
-```sh
 python3 -m venv .venv && . .venv/bin/activate
-pip install ty git+https://github.com/i4147/dh.git \
-    loguru libcst brotli brotlicffi zstandard lz4 py7zr rich
+pip install ty dh-slim loguru libcst brotli brotlicffi zstandard lz4 py7zr rich
 ty check --output-format concise $(ls *.py)
 ```
-
-The helper scripts themselves live in [`tools/`](tools/README.md).
-
-`dh` is installed from its own repository (`i4147/dh`), not the older PyPI
-release: the scripts rely on `dh.contains_asian`, which is present in the
-repository HEAD but missing from `dh-slim` 1.4.8. The repository version also
-types `runcmd()` as returning a plain `tuple[int, str, str]`.
 
 `ty.toml` pins `python-version = "3.12"` (the scripts use `Path.walk`,
 `Path.is_junction`, …) and disables `import-not-found`, since most third-party
@@ -78,10 +62,11 @@ Several diagnostics were not annotation noise but latent runtime failures:
 
 - **`sanity-check.py`** — `check_package_health()` returns `tuple | None` yet was
   unpacked unconditionally; the `None` path (package not in `dpkg -l` output)
-  would raise `TypeError`.
-- **`pret.py`** — `if not ret:` on `runcmd()`'s result tuple is always true, so
-  `process_file()` reported every success/failure inverted. Now unpacks
-  `(code, out, err)` and tests `code == 0`.
+  would raise `TypeError`. Also `runcmd()` returns a `RunResult` NamedTuple,
+  whose `stdout`/`stderr` were being discarded correctly, but the health check
+  needed a fallback.
+- **`pret.py`** — `if not ret:` on a `RunResult` is always true, so
+  `process_file()` always reported success/failure inverted. Now uses `ret.code == 0`.
 - **`vidsize.py`** — `fsz(None)` raises `ValueError`; three call sites passed a
   possibly-`None` size. They now use the file's own `human_size()` helper.
 - **`7ziper.py`** — `py7zr` 1.x dropped the `dictionary_size` / `solid` /

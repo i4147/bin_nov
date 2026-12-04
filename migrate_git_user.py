@@ -17,7 +17,6 @@ from typing import TYPE_CHECKING
 if TYPE_CHECKING:
     import subprocess
 from pathlib import Path
-from dh import should_skip as should_skip_dir
 
 
 OLD_USERNAME: str = "iho147"
@@ -121,6 +120,13 @@ def write_ssh_config() -> None:
     with open(ssh_config_path, "w") as f:
         f.write(config_block)
     os.chmod(ssh_config_path, 0o600)
+
+
+def should_skip_dir(dirpath: str | Path) -> bool:
+    from dh import SKIP_DIRS
+
+    parts = Path(dirpath).parts
+    return any(p in SKIP_DIRS for p in parts)
 
 
 def find_target_files():

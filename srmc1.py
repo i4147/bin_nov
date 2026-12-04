@@ -20,7 +20,6 @@ from typing import Literal, cast
 
 import libcst as cst
 from libcst.metadata import PositionProvider
-from dh import is_within
 
 
 VERSION: str = "1.0.0"
@@ -422,6 +421,14 @@ def process_file(item: WorkItem) -> FileResult:
             original_bytes=len(raw),
             message=f"{type(error).__name__}: {error}",
         )
+
+
+def is_within(path: Path, parent: Path) -> bool:
+    try:
+        path.relative_to(parent)
+    except ValueError:
+        return False
+    return True
 
 
 def matches_patterns(path: Path, root: Path, includes: Sequence[str], excludes: Sequence[str]) -> bool:

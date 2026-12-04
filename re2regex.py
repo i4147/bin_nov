@@ -19,7 +19,6 @@ Command-line script:
 from __future__ import annotations
 from pathlib import Path
 from typing import TYPE_CHECKING
-from dh import get_pyfiles
 
 
 if TYPE_CHECKING:
@@ -41,6 +40,10 @@ NORMAL_IMPORT: Final[str] = r"^import re\b"
 REGEX_IMPORT: Final[str] = r"^import regex as re\b"
 FileResult: TypeAlias = str | None
 UpdateTask: TypeAlias = tuple[Path, bool]
+
+
+def get_pyfiles(root: Path) -> list[Path]:
+    return [p for p in root.rglob("*.py") if p.is_file()]
 
 
 def update_file(file_path: Path, reverse: bool = False) -> FileResult:
