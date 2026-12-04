@@ -6,15 +6,14 @@ Usage:
     java_serialization_data_converter INPUT.bin OUTPUT.json
 
 Examples:
-    $ java_serialization_data_converter session.bin session.json Runs as a script (python java_serialization_data_converter.py) in the directory it should act on; the module can also be imported.
+    $ java_serialization_data_converter session.bin session.json Runs as a script (python java_serialization_data_converter.py) in the directory it should act on; .
 
 """
 
 from __future__ import annotations
-
 import json
-import sys
 from pathlib import Path
+import sys
 from typing import TYPE_CHECKING
 
 

@@ -6,12 +6,11 @@ Usage:
     xrar [DIRECTORY]
 
 Examples:
-    $ xrar ~/Downloads Runs as a script (python xrar.py) in the directory it should act on; the module can also be imported.
+    $ xrar ~/Downloads Runs as a script (python xrar.py) in the directory it should act on; .
 
 """
 
 from __future__ import annotations
-
 import contextlib
 import multiprocessing as mp
 from typing import TYPE_CHECKING
@@ -19,6 +18,7 @@ from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
     from typing import Iterable
+
 from pathlib import Path
 import sys
 

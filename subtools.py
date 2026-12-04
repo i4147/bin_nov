@@ -5,17 +5,17 @@ Unified subtitle toolkit: rename, folderize, convert and translate subtitle file
 """
 
 from __future__ import annotations
-
 import argparse
+from collections import Counter
 import multiprocessing as mp
 import os
 import time
-from collections import Counter
 from typing import TYPE_CHECKING
 
 
 if TYPE_CHECKING:
     from typing import Any, Iterable, Optional
+
 from pathlib import Path
 import re
 

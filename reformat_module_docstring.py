@@ -5,13 +5,12 @@ libcst-based codemod that reflows each module docstring to the target width (tex
 """
 
 from __future__ import annotations
-
 import difflib
-import textwrap
 from functools import partial
 import os
 import re
 import sys
+import textwrap
 from typing import TYPE_CHECKING
 
 
@@ -19,7 +18,6 @@ if TYPE_CHECKING:
     from pathlib import Path
 
     from parallel_runner import FileFilter, TaskOutcome
-
 
 import libcst as cst
 

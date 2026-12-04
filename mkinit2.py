@@ -6,17 +6,16 @@ Usage:
     mkinit2 [package_dir]
 
 Examples:
-    $ mkinit2 mypkg/ Runs as a script (python mkinit2.py) in the directory it should act on; the module can also be imported.
+    $ mkinit2 mypkg/ Runs as a script (python mkinit2.py) in the directory it should act on; .
 
 """
 
 from __future__ import annotations
-
 import ast
 import multiprocessing as mp
+from pathlib import Path
 import shutil
 import sys
-from pathlib import Path
 from typing import TYPE_CHECKING
 
 

@@ -6,18 +6,18 @@ Usage:
     mkart
 
 Examples:
-    $ mkart Runs as a script (python mkart.py) in the directory it should act on; the module can also be imported.
+    $ mkart Runs as a script (python mkart.py) in the directory it should act on; .
 
 """
 
 from __future__ import annotations
-
 import os
 from typing import TYPE_CHECKING
 
 
 if TYPE_CHECKING:
     from typing import Any, Iterable
+
 from pathlib import Path
 
 

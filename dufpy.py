@@ -252,7 +252,7 @@ def _parse_args(argv: list[str] | None = None) -> argparse.Namespace:
         "roots",
         nargs="*",
         type=Path,
-        default=[Path()],
+        default=[Path(".")],
         help="directories to scan (default: current directory)",
     )
     parser.add_argument(

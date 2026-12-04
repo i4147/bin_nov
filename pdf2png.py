@@ -6,16 +6,15 @@ Usage:
     pdf2png FILE.pdf [OUTPUT_DIR] [DPI]
 
 Examples:
-    $ pdf2png report.pdf pages/ 150 Runs as a script (python pdf2png.py) in the directory it should act on; the module can also be imported.
+    $ pdf2png report.pdf pages/ 150 Runs as a script (python pdf2png.py) in the directory it should act on; .
 
 """
 
 from __future__ import annotations
-
 import os
+from pathlib import Path
 import shutil
 import subprocess
-from pathlib import Path
 import sys
 from typing import TYPE_CHECKING
 

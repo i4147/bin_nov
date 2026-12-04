@@ -6,17 +6,16 @@ Usage:
     egg2whl EGG_DIRECTORY
 
 Examples:
-    $ egg2whl ./SomePackage-1.0-py3.9.egg Runs as a script (python egg2whl.py) in the directory it should act on; the module can also be imported.
+    $ egg2whl ./SomePackage-1.0-py3.9.egg Runs as a script (python egg2whl.py) in the directory it should act on; .
 
 """
 
 from __future__ import annotations
-
+from pathlib import Path
 import shutil
 import subprocess
-import tempfile
-from pathlib import Path
 import sys
+import tempfile
 from typing import TYPE_CHECKING
 
 

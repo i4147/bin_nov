@@ -5,10 +5,10 @@ Unified multi-codec compression toolkit.
 """
 
 from __future__ import annotations
-
 import argparse
 import bz2
 import contextlib
+from dataclasses import dataclass
 import gzip
 import hashlib
 import io
@@ -20,10 +20,9 @@ import sys
 import tarfile
 import tempfile
 import time
+from typing import TYPE_CHECKING, Any
 import zipfile
 import zlib
-from dataclasses import dataclass
-from typing import TYPE_CHECKING, Any
 
 
 if TYPE_CHECKING:

@@ -5,13 +5,12 @@ Watch files/directories for changes (stdlib polling, no deps needed). Analysis /
 """
 
 from __future__ import annotations
-
 import argparse
+from pathlib import Path
 import shutil
 import subprocess
 import sys
 import time
-from pathlib import Path
 from typing import TYPE_CHECKING
 
 

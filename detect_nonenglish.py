@@ -20,19 +20,19 @@ Command-line script:
 """
 
 from __future__ import annotations
-
 import argparse
-import json
-import sys
 from collections import Counter
 from concurrent.futures import ProcessPoolExecutor, as_completed
 from dataclasses import asdict
 from datetime import datetime
+import json
+import sys
 from typing import TYPE_CHECKING
 
 
 if TYPE_CHECKING:
     from typing import Optional, Sequence
+
 from dataclasses import dataclass, field
 from pathlib import Path
 

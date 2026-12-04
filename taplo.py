@@ -6,23 +6,21 @@ Usage:
     taplo [FILE]
 
 Examples:
-    $ taplo pyproject.toml Runs as a script (python taplo.py) in the directory it should act on; the module can also be imported.
+    $ taplo pyproject.toml Runs as a script (python taplo.py) in the directory it should act on; .
 
 """
 
 from __future__ import annotations
-
-import re
-from io import StringIO
 from dataclasses import dataclass, field
 from enum import Enum, auto
+from io import StringIO
+import re
 from typing import TYPE_CHECKING
 
 
 if TYPE_CHECKING:
     from pathlib import Path
     from typing import Any
-
 
 from loguru import logger
 

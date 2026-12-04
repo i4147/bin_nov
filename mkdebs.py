@@ -6,18 +6,17 @@ Usage:
     mkdebs [packages ...]
 
 Examples:
-    $ mkdebs bash curl Runs as a script (python mkdebs.py) in the directory it should act on; the module can also be imported.
+    $ mkdebs bash curl Runs as a script (python mkdebs.py) in the directory it should act on; .
 
 """
 
 from __future__ import annotations
-
 import contextlib
 import os
+from pathlib import Path
 import shutil
 import sys
 import tarfile
-from pathlib import Path
 
 import apt_pkg
 

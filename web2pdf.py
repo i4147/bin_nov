@@ -5,13 +5,11 @@ Convert web pages or local HTML files to PDF (WeasyPrint backend).
 """
 
 from __future__ import annotations
-
 import argparse
+from pathlib import Path
+from typing import TYPE_CHECKING
 from urllib.parse import urlparse
 from urllib.request import Request, urlopen
-from typing import TYPE_CHECKING
-
-from pathlib import Path
 
 from rich.console import Console
 

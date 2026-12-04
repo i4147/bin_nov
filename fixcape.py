@@ -6,18 +6,17 @@ Usage:
     fixcape
 
 Examples:
-    $ fixcape Runs as a script (python fixcape.py) in the directory it should act on; the module can also be imported.
+    $ fixcape Runs as a script (python fixcape.py) in the directory it should act on; .
 
 """
 
 from __future__ import annotations
-
 import ast
 import io
+from pathlib import Path
 import re
 import sys
 import tokenize
-from pathlib import Path
 from typing import TYPE_CHECKING
 
 

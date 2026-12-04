@@ -20,14 +20,13 @@ Command-line script:
 """
 
 from __future__ import annotations
-
 import argparse
 import io
 import multiprocessing as mp
-import sys
-import warnings
 from pathlib import Path
+import sys
 import tokenize
+import warnings
 
 
 VALID_ESCAPES: frozenset[str] = frozenset("\\'\"abfnrtv\n\r01234567xNuU")

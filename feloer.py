@@ -20,21 +20,20 @@ Command-line script:
 """
 
 from __future__ import annotations
-
 import argparse
-import asyncio
-import fnmatch
-import shutil
-import sys
-import time
-import warnings
-from collections import Counter
 import ast
+import asyncio
+from collections import Counter
 from dataclasses import dataclass
+import fnmatch
 from os import environ
 from pathlib import Path
 import re
+import shutil
+import sys
+import time
 from typing import TYPE_CHECKING
+import warnings
 
 
 if TYPE_CHECKING:

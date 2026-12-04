@@ -5,21 +5,21 @@ Unified zstandard compression and decompression toolkit.
 """
 
 from __future__ import annotations
-
 import argparse
+from functools import partial
 import io
+from multiprocessing import Pool
 import shutil
 import sys
 import tarfile
 import threading
 import time
-from functools import partial
-from multiprocessing import Pool
 from typing import TYPE_CHECKING
 
 
 if TYPE_CHECKING:
     from typing import Any, Iterable, Optional, Sequence
+
 import contextlib
 from dataclasses import dataclass
 from pathlib import Path

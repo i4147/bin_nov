@@ -20,12 +20,11 @@ Command-line script:
 """
 
 from __future__ import annotations
-
 import argparse
+from pathlib import Path
 import struct
 import subprocess
 import sys
-from pathlib import Path
 from typing import TYPE_CHECKING
 
 

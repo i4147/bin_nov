@@ -17,8 +17,8 @@ Command-line script:
 """
 
 from __future__ import annotations
-
 import argparse
+from concurrent.futures import ProcessPoolExecutor, ThreadPoolExecutor
 import contextlib
 import difflib
 import hashlib
@@ -26,13 +26,13 @@ import io
 import json
 import multiprocessing as mp
 import time
-from concurrent.futures import ProcessPoolExecutor, ThreadPoolExecutor
 from tokenize import COMMENT, ENDMARKER, NEWLINE, NL, generate_tokens
 from typing import TYPE_CHECKING
 
 
 if TYPE_CHECKING:
     from typing import Any
+
 import ast
 from pathlib import Path
 import sys

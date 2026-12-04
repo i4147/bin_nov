@@ -54,18 +54,18 @@ Command-line script:
 """
 
 from __future__ import annotations
-
 import argparse
+from concurrent.futures import ProcessPoolExecutor
 import hashlib
 import json
 import shutil
 import subprocess
-from concurrent.futures import ProcessPoolExecutor
 from typing import TYPE_CHECKING, cast
 
 
 if TYPE_CHECKING:
     from typing import Iterable, Optional, Sequence
+
 from pathlib import Path
 import re
 import sys

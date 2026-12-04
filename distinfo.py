@@ -6,16 +6,15 @@ Usage:
     distinfo
 
 Examples:
-    $ distinfo Runs as a script (python distinfo.py) in the directory it should act on; the module can also be imported.
+    $ distinfo Runs as a script (python distinfo.py) in the directory it should act on; .
 
 """
 
 from __future__ import annotations
-
-import contextlib
-import re
 from collections import defaultdict
+import contextlib
 from pathlib import Path
+import re
 import site
 
 

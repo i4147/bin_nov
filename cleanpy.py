@@ -20,11 +20,10 @@ Command-line script:
 """
 
 from __future__ import annotations
-
 import argparse
 import ast
-from multiprocessing import Pool
 from dataclasses import dataclass
+from multiprocessing import Pool
 from typing import TYPE_CHECKING
 
 

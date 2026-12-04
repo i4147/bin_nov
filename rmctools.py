@@ -5,7 +5,6 @@ Unified cleaner for Python comments, docstrings and unused code (AST, regex, jus
 """
 
 from __future__ import annotations
-
 import argparse
 import io
 import re
@@ -19,6 +18,7 @@ from typing import TYPE_CHECKING, Any
 
 if TYPE_CHECKING:
     from typing import Callable, Iterable, Sequence
+
 import ast
 import multiprocessing as mp
 from pathlib import Path

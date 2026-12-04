@@ -6,7 +6,7 @@ Usage:
     pathcmd
 
 Examples:
-    $ pathcmd Runs as a script (python pathcmd.py) in the directory it should act on; the module can also be imported.
+    $ pathcmd Runs as a script (python pathcmd.py) in the directory it should act on; .
 
 """
 

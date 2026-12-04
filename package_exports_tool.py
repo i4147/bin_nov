@@ -5,11 +5,10 @@ Check (and optionally fix) a package's __init__.py exports. Analysis / deduplica
 """
 
 from __future__ import annotations
-
 import argparse
 import ast
-import sys
 from pathlib import Path
+import sys
 from typing import TYPE_CHECKING
 
 

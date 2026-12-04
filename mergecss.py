@@ -6,7 +6,7 @@ Usage:
     mergecss
 
 Examples:
-    $ mergecss Runs as a script (python mergecss.py) in the directory it should act on; the module can also be imported.
+    $ mergecss Runs as a script (python mergecss.py) in the directory it should act on; .
 
 """
 

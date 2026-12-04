@@ -1,15 +1,14 @@
 #!/data/data/com.termux/files/usr/bin/env python
 from __future__ import annotations
-
 import argparse
-import html
-import sys
-import time
 from collections import defaultdict, deque
+import html
 from importlib import metadata
-from typing import TYPE_CHECKING
 from pathlib import Path
 import re
+import sys
+import time
+from typing import TYPE_CHECKING
 
 
 NORM_RE = re.compile(r"[-_.]+")

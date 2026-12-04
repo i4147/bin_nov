@@ -20,14 +20,13 @@ Command-line script:
 """
 
 from __future__ import annotations
-
 import argparse
 import math
 import os
+from pathlib import Path
 import select
 import shutil
 import sys
-from pathlib import Path
 
 
 RESET: str = "\x1b[0m"

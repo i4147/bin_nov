@@ -23,15 +23,15 @@ Command-line script:
 """
 
 from __future__ import annotations
-
 import argparse
-import html
 from datetime import datetime
+import html
 from typing import TYPE_CHECKING
 
 
 if TYPE_CHECKING:
     from typing import Optional, Sequence
+
 from collections import namedtuple
 from functools import lru_cache
 from pathlib import Path

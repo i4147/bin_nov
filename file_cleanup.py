@@ -40,21 +40,21 @@ Command-line script:
 """
 
 from __future__ import annotations
-
 import argparse
+from collections import Counter
+from datetime import datetime, timezone
 import heapq
 import json
 import mmap
 import os
 import shutil
 import tempfile
-from collections import Counter
-from datetime import datetime, timezone
 from typing import TYPE_CHECKING
 
 
 if TYPE_CHECKING:
     from typing import Any, Callable, Iterable, Optional, Sequence
+
 from pathlib import Path
 import sys
 

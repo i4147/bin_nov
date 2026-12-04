@@ -6,24 +6,24 @@ Usage:
     xbase64_assets [paths ...]
 
 Examples:
-    $ xbase64_assets dist/ Runs as a script (python xbase64_assets.py) in the directory it should act on; the module can also be imported.
+    $ xbase64_assets dist/ Runs as a script (python xbase64_assets.py) in the directory it should act on; .
 
 """
 
 from __future__ import annotations
-
 import base64
-import hashlib
-import mimetypes
-import sys
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime
+import hashlib
+import mimetypes
 from multiprocessing import Pool
+import sys
 from typing import TYPE_CHECKING
 
 
 if TYPE_CHECKING:
     from typing import Any
+
 from dataclasses import dataclass
 from functools import lru_cache
 from pathlib import Path

@@ -20,13 +20,12 @@ Command-line script:
 """
 
 from __future__ import annotations
-
 import argparse
 import mmap
+from pathlib import Path
 import random
 import secrets
 import sys
-from pathlib import Path
 from typing import TYPE_CHECKING
 
 

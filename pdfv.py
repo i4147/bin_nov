@@ -20,12 +20,11 @@ Command-line script:
 """
 
 from __future__ import annotations
-
 import argparse
 import contextlib
+from pathlib import Path
 import select
 import shutil
-from pathlib import Path
 import sys
 
 

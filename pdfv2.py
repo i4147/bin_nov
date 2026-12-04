@@ -20,17 +20,16 @@ Command-line script:
 """
 
 from __future__ import annotations
-
 import argparse
 import contextlib
 import os
-import select
-import shutil
-import sys
-import tempfile
 from pathlib import Path
 import re
+import select
+import shutil
 import subprocess
+import sys
+import tempfile
 
 
 RESET: str = "\x1b[0m"

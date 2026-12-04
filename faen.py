@@ -6,17 +6,16 @@ Usage:
     faen [DICTIONARY.json]
 
 Examples:
-    $ faen Runs as a script (python faen.py) in the directory it should act on; the module can also be imported.
+    $ faen Runs as a script (python faen.py) in the directory it should act on; .
 
 """
 
 from __future__ import annotations
-
 import json
 import os
+from pathlib import Path
 import random
 import sys
-from pathlib import Path
 
 
 class Bidirectionaldictionary:

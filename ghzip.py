@@ -20,7 +20,6 @@ Command-line script:
 """
 
 from __future__ import annotations
-
 import argparse
 import functools
 import json
@@ -29,13 +28,14 @@ import os
 import shutil
 import subprocess
 import sys
-import urllib.request
-from urllib.parse import urlparse
 from typing import TYPE_CHECKING
+from urllib.parse import urlparse
+import urllib.request
 
 
 if TYPE_CHECKING:
     from typing import Optional
+
 from pathlib import Path
 
 

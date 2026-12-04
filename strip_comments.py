@@ -5,16 +5,15 @@ Strip comments from source files recursively (Python, shell, JS, TOML, Rust, Lua
 """
 
 from __future__ import annotations
-
 import argparse
+from dataclasses import dataclass
 import io
+from multiprocessing import Pool
+from pathlib import Path
+import re
 import time
 import token as token_mod
 import tokenize
-from multiprocessing import Pool
-from dataclasses import dataclass
-from pathlib import Path
-import re
 from typing import TYPE_CHECKING
 
 

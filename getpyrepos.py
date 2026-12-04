@@ -6,15 +6,14 @@ Usage:
     getpyrepos [USERNAME]
 
 Examples:
-    $ getpyrepos psf Runs as a script (python getpyrepos.py) in the directory it should act on; the module can also be imported.
+    $ getpyrepos psf Runs as a script (python getpyrepos.py) in the directory it should act on; .
 
 """
 
 from __future__ import annotations
-
+from datetime import datetime, timedelta
 import json
 import sys
-from datetime import datetime, timedelta
 from typing import TYPE_CHECKING
 
 

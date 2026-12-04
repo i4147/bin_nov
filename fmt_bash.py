@@ -20,12 +20,11 @@ Command-line script:
 """
 
 from __future__ import annotations
-
 import argparse
 import contextlib
-import shutil
 from multiprocessing.pool import Pool
 from pathlib import Path
+import shutil
 from typing import TYPE_CHECKING
 
 

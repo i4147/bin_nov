@@ -6,15 +6,14 @@ Usage:
     dj [paths ...]
 
 Examples:
-    $ dj ~/tmp Runs as a script (python dj.py) in the directory it should act on; the module can also be imported.
+    $ dj ~/tmp Runs as a script (python dj.py) in the directory it should act on; .
 
 """
 
 from __future__ import annotations
-
+from pathlib import Path
 import shutil
 import sys
-from pathlib import Path
 
 
 JUNK_FILE: Path = Path("/sdcard/data/junk")

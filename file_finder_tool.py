@@ -5,12 +5,11 @@ Find/list files by name pattern, prefix, extension, or script-ness. Analysis / d
 """
 
 from __future__ import annotations
-
 import argparse
-import fnmatch
-import sys
 from collections import Counter
+import fnmatch
 from pathlib import Path
+import sys
 from typing import TYPE_CHECKING
 
 

@@ -5,18 +5,17 @@ Greedy sentence-aware wrapper with an abbreviation list; defaults to 100 columns
 """
 
 from __future__ import annotations
-
 import argparse
 import codecs
+from concurrent.futures import ProcessPoolExecutor
+from dataclasses import dataclass, field
 import difflib
 import fnmatch
-import os
-import sys
-from concurrent.futures import ProcessPoolExecutor
 from functools import partial
-from dataclasses import dataclass, field
+import os
 from pathlib import Path
 import re
+import sys
 from typing import TYPE_CHECKING, Literal, NamedTuple
 
 

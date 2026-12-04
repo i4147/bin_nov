@@ -6,7 +6,7 @@ Usage:
     pyhead FILE
 
 Examples:
-    $ pyhead data.bin Runs as a script (python pyhead.py) in the directory it should act on; the module can also be imported.
+    $ pyhead data.bin Runs as a script (python pyhead.py) in the directory it should act on; .
 
 """
 

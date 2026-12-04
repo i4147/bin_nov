@@ -20,19 +20,19 @@ Command-line script:
 """
 
 from __future__ import annotations
-
 import argparse
+from datetime import datetime
 import os
 import pickle
-from datetime import datetime
-from urllib.parse import urlencode
 from typing import TYPE_CHECKING
+from urllib.parse import urlencode
 
 
 if TYPE_CHECKING:
     from typing import Any, Optional
 
     from google.oauth2.credentials import Credentials
+
 from pathlib import Path
 
 

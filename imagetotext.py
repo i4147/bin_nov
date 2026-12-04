@@ -11,17 +11,17 @@ Usage:
     imagetotext
 
 Examples:
-    $ imagetotext Runs as a script (python imagetotext.py) in the directory it should act on; the module can also be imported.
+    $ imagetotext Runs as a script (python imagetotext.py) in the directory it should act on; .
 """
 
 from __future__ import annotations
-
 from multiprocessing import Pool
 from typing import TYPE_CHECKING
 
 
 if TYPE_CHECKING:
     from typing import Any
+
 import os
 from pathlib import Path
 import re

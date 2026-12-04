@@ -6,18 +6,18 @@ Usage:
     cppnew FILE.cpp
 
 Examples:
-    $ cppnew a.cpp Runs as a script (python cppnew.py) in the directory it should act on; the module can also be imported.
+    $ cppnew a.cpp Runs as a script (python cppnew.py) in the directory it should act on; .
 
 """
 
 from __future__ import annotations
-
 import subprocess
 from typing import TYPE_CHECKING
 
 
 if TYPE_CHECKING:
     from typing import Any
+
 from pathlib import Path
 import sys
 

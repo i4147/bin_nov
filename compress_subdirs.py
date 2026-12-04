@@ -17,9 +17,10 @@ Command-line script:
 """
 
 from __future__ import annotations
-
 import argparse
 import bz2
+from concurrent.futures import ProcessPoolExecutor, ThreadPoolExecutor
+from decimal import Decimal
 import fnmatch
 import gzip
 import lzma
@@ -30,14 +31,12 @@ import struct
 import sys
 import tarfile
 import tempfile
-from concurrent.futures import ProcessPoolExecutor, ThreadPoolExecutor
-from decimal import Decimal
-from typing import cast
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, cast
 
 
 if TYPE_CHECKING:
     from typing import BinaryIO, Callable, Final
+
 import multiprocessing as mp
 from pathlib import Path
 from typing import Literal, TypeVar

@@ -15,7 +15,6 @@ Notes ----- * The database is opened read-only (falls back to read/write if the 
 """
 
 from __future__ import annotations
-
 import argparse
 import base64
 import json
@@ -28,9 +27,10 @@ from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
     from typing import Iterable, TextIO
+
+from collections.abc import Generator
 import contextlib
 from pathlib import Path
-from collections.abc import Generator
 from typing import Any, Iterator
 
 

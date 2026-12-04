@@ -17,7 +17,6 @@ Command-line script:
 """
 
 from __future__ import annotations
-
 import argparse
 import contextlib
 import io
@@ -25,15 +24,16 @@ import os
 import sys
 import tarfile
 import tempfile
-import zipfile
-from urllib.parse import urlparse
-from zipfile import ZipFile
 from typing import TYPE_CHECKING
+from urllib.parse import urlparse
+import zipfile
+from zipfile import ZipFile
 
 
 if TYPE_CHECKING:
     from tarfile import TarFile
     from typing import Any, Iterable
+
 from pathlib import Path
 import re
 

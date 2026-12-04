@@ -17,15 +17,15 @@ Command-line script:
 """
 
 from __future__ import annotations
-
 import argparse
 from html import escape
-from xml.etree import ElementTree as ET
 from typing import TYPE_CHECKING
+from xml.etree import ElementTree as ET
 
 
 if TYPE_CHECKING:
     from typing import Any, Callable, Iterable
+
 from html.parser import HTMLParser
 from pathlib import Path
 

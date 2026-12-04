@@ -6,12 +6,11 @@ Usage:
     soniq FILE [START_LINE END_LINE] [--quiet]
 
 Examples:
-    $ soniq words.txt $ soniq dump.txt 100 2000 -q Runs as a script (python soniq.py) in the directory it should act on; the module can also be imported.
+    $ soniq words.txt $ soniq dump.txt 100 2000 -q Runs as a script (python soniq.py) in the directory it should act on; .
 
 """
 
 from __future__ import annotations
-
 import mmap
 from multiprocessing import Pool, cpu_count
 from pathlib import Path

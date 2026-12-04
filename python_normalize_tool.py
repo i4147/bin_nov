@@ -11,12 +11,11 @@ Examples -------- python3 python_normalize_tool.py brackets src/ python3 python_
 """
 
 from __future__ import annotations
-
 import argparse
-import tokenize
 from dataclasses import dataclass
 from pathlib import Path
 import re
+import tokenize
 from typing import TYPE_CHECKING
 
 

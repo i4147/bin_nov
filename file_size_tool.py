@@ -5,16 +5,15 @@ Size-based file listings: largest files, thresholds, same-size groups. Analysis 
 """
 
 from __future__ import annotations
-
 import argparse
+from collections import defaultdict
 import heapq
 import json
+from pathlib import Path
 import secrets
 import shutil
 import string
 import sys
-from collections import defaultdict
-from pathlib import Path
 from typing import TYPE_CHECKING
 
 

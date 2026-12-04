@@ -20,20 +20,20 @@ Command-line script:
 """
 
 from __future__ import annotations
-
 import argparse
 import ast
 import json
 import os
 import re
 import subprocess
+from typing import TYPE_CHECKING
 import urllib.error
 import urllib.request
-from typing import TYPE_CHECKING
 
 
 if TYPE_CHECKING:
     from typing import Iterable, Iterator, Optional
+
 from pathlib import Path
 import sys
 

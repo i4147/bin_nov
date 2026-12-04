@@ -5,18 +5,17 @@ File/text ciphers: AES files, Morse code, and a ZIP password tester. Analysis / 
 """
 
 from __future__ import annotations
-
 import argparse
-import os
-import secrets
-import sys
-import time
-import zipfile
 from concurrent.futures import ProcessPoolExecutor, as_completed
 from itertools import islice
+import os
 from pathlib import Path
+import secrets
 import string
+import sys
+import time
 from typing import TYPE_CHECKING
+import zipfile
 
 
 if TYPE_CHECKING:

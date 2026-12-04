@@ -6,16 +6,15 @@ Usage:
     reinstall_system_pkgs PACKAGE_LIST
 
 Examples:
-    $ reinstall_system_pkgs packages.txt Runs as a script (python reinstall_system_pkgs.py) in the directory it should act on; the module can also be imported.
+    $ reinstall_system_pkgs packages.txt Runs as a script (python reinstall_system_pkgs.py) in the directory it should act on; .
 
 """
 
 from __future__ import annotations
-
+from pathlib import Path
 import subprocess
 import sys
 import time
-from pathlib import Path
 
 
 def main() -> None:

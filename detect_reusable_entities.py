@@ -7,22 +7,22 @@ The script never edits scanned source files. An optional --output-module writes 
 """
 
 from __future__ import annotations
-
 import argparse
+from collections import Counter, defaultdict
 import concurrent.futures
 import csv
+from dataclasses import asdict
 import fnmatch
 import io
 import json
 import os
 import sys
-from collections import Counter, defaultdict
-from dataclasses import asdict
 from typing import TYPE_CHECKING
 
 
 if TYPE_CHECKING:
     from typing import Any, Iterable, Sequence
+
 from dataclasses import dataclass
 from pathlib import Path
 

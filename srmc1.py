@@ -5,31 +5,32 @@ Strip selected Python comments, docstrings, and annotations in place.
 """
 
 from __future__ import annotations
-
 import argparse
 import ast
+from dataclasses import asdict
 import difflib
 import json
 import multiprocessing
 import stat
 import sys
 import textwrap
-from dataclasses import asdict
 from typing import TYPE_CHECKING, TypeGuard
 
 
 if TYPE_CHECKING:
     from collections.abc import Collection
-    from libcst.metadata import BaseMetadataProvider
     from typing import ClassVar, Iterable, Iterator, Sequence
+
+    from libcst.metadata import BaseMetadataProvider
+
 from dataclasses import dataclass
 from pathlib import Path
 import re
 from typing import Literal, cast
 
+from dh import is_within
 import libcst as cst
 from libcst.metadata import PositionProvider
-from dh import is_within
 
 
 VERSION: str = "1.0.0"

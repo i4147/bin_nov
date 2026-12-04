@@ -5,15 +5,14 @@ Extract inline CSS/JS from HTML files into external asset files. Analysis / dedu
 """
 
 from __future__ import annotations
-
 import argparse
-import hashlib
-import secrets
-import sys
 from concurrent.futures import ProcessPoolExecutor
 from dataclasses import dataclass
+import hashlib
 import html.parser
 from pathlib import Path
+import secrets
+import sys
 from typing import TYPE_CHECKING
 
 

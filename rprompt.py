@@ -11,13 +11,12 @@ Examples:
 """
 
 from __future__ import annotations
-
 import io
 import keyword
-import re
-import tokenize
 from pathlib import Path
+import re
 import sys
+import tokenize
 
 from dh import get_pyfiles, mpf
 

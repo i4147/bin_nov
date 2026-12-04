@@ -6,17 +6,16 @@ Usage:
     emptypkg [paths ...]
 
 Examples:
-    $ emptypkg ~/wheels Runs as a script (python emptypkg.py) in the directory it should act on; the module can also be imported.
+    $ emptypkg ~/wheels Runs as a script (python emptypkg.py) in the directory it should act on; .
 
 """
 
 from __future__ import annotations
-
 import csv
-import sysconfig
-import zipfile
 from pathlib import Path
+import sysconfig
 from typing import TYPE_CHECKING
+import zipfile
 
 
 def is_empty_package(dist_info_path: Path) -> bool:

@@ -6,24 +6,24 @@ Usage:
     gext0 [paths ...]
 
 Examples:
-    $ gext0 src/ Runs as a script (python gext0.py) in the directory it should act on; the module can also be imported.
+    $ gext0 src/ Runs as a script (python gext0.py) in the directory it should act on; .
 
 """
 
 from __future__ import annotations
-
+import ast
+from multiprocessing import Pool, cpu_count
 import os
 import re
 import shutil
 import tarfile
-import zipfile
-from multiprocessing import Pool, cpu_count
-import ast
 from typing import TYPE_CHECKING
+import zipfile
 
 
 if TYPE_CHECKING:
     from typing import Any
+
 from pathlib import Path
 
 

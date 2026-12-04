@@ -17,13 +17,12 @@ Command-line script:
 """
 
 from __future__ import annotations
-
 import argparse
+from collections import defaultdict
+from difflib import SequenceMatcher
 import hashlib
 import re
 import sys
-from collections import defaultdict
-from difflib import SequenceMatcher
 from typing import TYPE_CHECKING
 
 
@@ -31,6 +30,7 @@ if TYPE_CHECKING:
     from typing import Any, ClassVar
 
     from textual.app import ComposeResult
+
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Iterable, Sequence

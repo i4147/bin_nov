@@ -5,20 +5,20 @@ Translate a text file in independently processed chunks.
 """
 
 from __future__ import annotations
-
 import argparse
+from concurrent.futures import ThreadPoolExecutor, as_completed
 import importlib
 import json
 import os
 import sys
 import time
-from concurrent.futures import ThreadPoolExecutor, as_completed
 from typing import TYPE_CHECKING
 
 
 if TYPE_CHECKING:
     from concurrent.futures import Future
     from typing import Any
+
 from pathlib import Path
 import threading
 from typing import Callable

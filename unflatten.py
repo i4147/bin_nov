@@ -20,14 +20,13 @@ Command-line script:
 """
 
 from __future__ import annotations
-
 import argparse
 import ast
-import sys
 from dataclasses import dataclass, field
 import keyword
 from pathlib import Path
 import re
+import sys
 
 
 _S: str = (
@@ -417,7 +416,9 @@ def clean_cmd(cmd: str) -> str:
 
 def convert(text: str, use_black: bool = True) -> tuple[str, list[tuple[str, str]]]:
     text, pos = text.strip(), 0
-    lines: list[str] = ["#!/usr/bin/env bash"]
+    lines: list[str] = [
+        "#!/usr/bin/env bash",
+    ]
     files: list[tuple[str, str]] = []
     n_patch = 0
     while True:

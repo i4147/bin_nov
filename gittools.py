@@ -5,23 +5,23 @@ Typer app with repo/history/stage/log/crypt subcommands for scanning and pulling
 """
 
 from __future__ import annotations
-
 import concurrent.futures
 import csv
+from dataclasses import asdict
+from datetime import datetime, timedelta, timezone
 import fnmatch
 import json
 import os
 import shutil
 import subprocess
+from typing import TYPE_CHECKING
 import urllib.error
 import urllib.request
-from dataclasses import asdict
-from datetime import datetime, timedelta, timezone
-from typing import TYPE_CHECKING
 
 
 if TYPE_CHECKING:
     from typing import Annotated, Any, Iterator, TextIO
+
 from dataclasses import dataclass, field
 from enum import StrEnum
 from pathlib import Path

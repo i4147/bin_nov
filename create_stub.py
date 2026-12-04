@@ -6,15 +6,14 @@ Usage:
     create_stub [files ...]
 
 Examples:
-    $ create_stub pkg/ Runs as a script (python create_stub.py) in the directory it should act on; the module can also be imported.
+    $ create_stub pkg/ Runs as a script (python create_stub.py) in the directory it should act on; .
 
 """
 
 from __future__ import annotations
-
+from pathlib import Path
 import subprocess
 import sys
-from pathlib import Path
 from typing import TYPE_CHECKING
 
 

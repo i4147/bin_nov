@@ -43,23 +43,21 @@ Command-line script:
 """
 
 from __future__ import annotations
-
 import argparse
 import base64
 import codecs
+from concurrent.futures import ProcessPoolExecutor, as_completed
 import contextlib
+from dataclasses import dataclass
+from datetime import date, datetime, time, timezone
+from decimal import Decimal
 import io
 import json
+from multiprocessing import Pool, freeze_support
+import re
 import sqlite3
 import sys
 import traceback
-from concurrent.futures import ProcessPoolExecutor, as_completed
-from datetime import date, datetime, time, timezone
-from decimal import Decimal
-from multiprocessing import Pool
-from dataclasses import dataclass
-from multiprocessing import freeze_support
-import re
 from typing import TYPE_CHECKING
 
 

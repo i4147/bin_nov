@@ -2,19 +2,18 @@
 """Extract CSS hex colors (#RGB, #RGBA, #RRGGBB, #RRGGBBAA) from text files."""
 
 from __future__ import annotations
-
 import argparse
 import contextlib
 import csv
+from dataclasses import dataclass, field
 import fnmatch
 import html
 import json
-import os
-import sys
 from multiprocessing import get_context
-from dataclasses import dataclass, field
+import os
 from pathlib import Path
 import re
+import sys
 from typing import TYPE_CHECKING
 
 

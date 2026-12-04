@@ -5,33 +5,27 @@ Translate text files into Vietnamese, Korean, Chinese or Russian (unified CLI).
 """
 
 from __future__ import annotations
-
 import argparse
+from concurrent.futures import ThreadPoolExecutor, as_completed
+from datetime import datetime
 import json
+from multiprocessing.pool import Pool
 import random
 import signal
 import sys
 import time
-from concurrent.futures import ThreadPoolExecutor, as_completed
-from datetime import datetime
-from multiprocessing.pool import Pool
 from typing import TYPE_CHECKING
 
 
 if TYPE_CHECKING:
     from typing import Any, Final, Iterable, Sequence
+
 from pathlib import Path
 import re
 
 
 try:
-    from tenacity import (
-        before_sleep_log,
-        retry,
-        retry_if_exception_type,
-        stop_after_attempt,
-        wait_exponential_jitter,
-    )
+    from tenacity import before_sleep_log, retry, retry_if_exception_type, stop_after_attempt, wait_exponential_jitter
 
     _HAS_TENACITY = True
 except ImportError:

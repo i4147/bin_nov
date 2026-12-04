@@ -5,9 +5,8 @@ Convert declarative sentences found in text files into questions written to qmad
 """
 
 from __future__ import annotations
-
-import re
 from pathlib import Path
+import re
 
 
 EXTENSIONS: set[str] = {".txt", ".md", ".csv", ".json", ".xml", ".html", ".htm", ".log"}

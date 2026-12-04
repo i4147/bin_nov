@@ -11,7 +11,6 @@ Examples:
 """
 
 from __future__ import annotations
-
 from hashlib import sha224
 from re import findall
 from shutil import move

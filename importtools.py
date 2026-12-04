@@ -7,21 +7,21 @@ Install the CLI dependency with pip install typer. The find-py2 command also req
 """
 
 from __future__ import annotations
-
+import ast
+import builtins
+from concurrent.futures import ProcessPoolExecutor
 import importlib.metadata
 import importlib.util
 import re
 import shlex
 import tokenize
 import traceback
-from concurrent.futures import ProcessPoolExecutor
-import ast
-import builtins
 from typing import TYPE_CHECKING
 
 
 if TYPE_CHECKING:
     from typing import Annotated
+
 import os
 from pathlib import Path
 import sys
@@ -36,7 +36,7 @@ SKIP_DIRS = frozenset({".git", ".venv", "venv", "node_modules", "__pycache__", "
 STDLIB = frozenset(sys.stdlib_module_names)
 BUILTINS = frozenset(dir(builtins))
 IGNORED_AUTOFIX = frozenset({"imp", "cmd", "keyword", "token"})
-DEFAULT_SHEBANG: str = "#!#!/data/data/com.termux/files/usr/bin/env python"
+DEFAULT_SHEBANG: str = "#!/data/data/com.termux/files/usr/bin/env python"
 PACKAGE_MAPPING: dict[str, str] = {
     "cv2": "opencv-python",
     "PIL": "Pillow",

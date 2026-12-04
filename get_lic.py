@@ -6,17 +6,16 @@ Usage:
     get_lic [-a AUTHOR] [-y YEAR] [-k KIND]
 
 Examples:
-    $ get_lic -a 'Jane Doe' -k mit Runs as a script (python get_lic.py) in the directory it should act on; the module can also be imported.
+    $ get_lic -a 'Jane Doe' -k mit Runs as a script (python get_lic.py) in the directory it should act on; .
 
 """
 
 from __future__ import annotations
-
-import re
-import sys
 from datetime import date
 import os
 from pathlib import Path
+import re
+import sys
 from typing import TYPE_CHECKING
 
 

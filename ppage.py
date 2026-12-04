@@ -6,12 +6,11 @@ Usage:
     ppage [pdfs ...] [-t]
 
 Examples:
-    $ ppage book.pdf $ ppage book.pdf -t Runs as a script (python ppage.py) in the directory it should act on; the module can also be imported.
+    $ ppage book.pdf $ ppage book.pdf -t Runs as a script (python ppage.py) in the directory it should act on; .
 
 """
 
 from __future__ import annotations
-
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 import sys

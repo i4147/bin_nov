@@ -20,21 +20,20 @@ Command-line script:
 """
 
 from __future__ import annotations
-
 import argparse
-import difflib
-import io
-import multiprocessing as mp
-import sys
-import tokenize
-import warnings
-from functools import partial
 import ast
 from collections import Counter
 from dataclasses import dataclass, field
+import difflib
+from functools import partial
+import io
+import multiprocessing as mp
 from pathlib import Path
 import re
+import sys
+import tokenize
 from typing import TYPE_CHECKING, NamedTuple
+import warnings
 
 
 if TYPE_CHECKING:

@@ -20,17 +20,17 @@ Command-line script:
 """
 
 from __future__ import annotations
-
 import argparse
+from collections import defaultdict
 import hashlib
 import multiprocessing as mp
 import os
-from collections import defaultdict
 from typing import TYPE_CHECKING
 
 
 if TYPE_CHECKING:
     from typing import Any, Iterable, Iterator
+
 from pathlib import Path
 import sys
 

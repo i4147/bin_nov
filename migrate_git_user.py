@@ -11,13 +11,13 @@ Examples:
 """
 
 from __future__ import annotations
-
 import contextlib
 import os
+from pathlib import Path
 import re
 import subprocess
 from typing import TYPE_CHECKING
-from pathlib import Path
+
 from dh import should_skip as should_skip_dir
 
 

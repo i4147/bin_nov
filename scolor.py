@@ -1,13 +1,12 @@
 #!/data/data/com.termux/files/usr/bin/env python
 from __future__ import annotations
-
 import argparse
 import os
+from secrets import randbelow
 import shutil
 import subprocess
-from secrets import randbelow
-from typing import TYPE_CHECKING
 import sys
+from typing import TYPE_CHECKING
 
 
 RESET: str = "\033[0m"

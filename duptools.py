@@ -39,8 +39,9 @@ Command-line script:
 """
 
 from __future__ import annotations
-
 import argparse
+from collections import defaultdict
+from concurrent.futures import ThreadPoolExecutor
 import contextlib
 import hashlib
 import json
@@ -48,13 +49,12 @@ import shutil
 import subprocess
 import sys
 import time
-from collections import defaultdict
-from concurrent.futures import ThreadPoolExecutor
 from typing import TYPE_CHECKING, Any
 
 
 if TYPE_CHECKING:
     from typing import Iterable, Optional, Sequence
+
 from dataclasses import dataclass
 from pathlib import Path
 

@@ -5,21 +5,21 @@ Unified wheel toolkit: check, prune, strip, validate, size and PyPI queries.
 """
 
 from __future__ import annotations
-
 import argparse
 import importlib.metadata
 import json
+from multiprocessing import Pool
 import shutil
 import subprocess
 import sys
 import textwrap
-import zipfile
-from multiprocessing import Pool
 from typing import TYPE_CHECKING, Any
+import zipfile
 
 
 if TYPE_CHECKING:
     from typing import Optional, Sequence
+
 from pathlib import Path
 import re
 

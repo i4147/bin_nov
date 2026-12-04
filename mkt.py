@@ -20,14 +20,13 @@ Command-line script:
 """
 
 from __future__ import annotations
-
 import argparse
+from datetime import datetime, timezone
+from pathlib import Path
 import re
 import sys
-from datetime import datetime, timezone
-from urllib.parse import urlparse
-from pathlib import Path
 from typing import TYPE_CHECKING, cast
+from urllib.parse import urlparse
 
 
 if TYPE_CHECKING:

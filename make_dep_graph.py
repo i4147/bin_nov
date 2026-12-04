@@ -6,17 +6,16 @@ Usage:
     make_dep_graph
 
 Examples:
-    $ make_dep_graph Runs as a script (python make_dep_graph.py) in the directory it should act on; the module can also be imported.
+    $ make_dep_graph Runs as a script (python make_dep_graph.py) in the directory it should act on; .
 
 """
 
 from __future__ import annotations
-
+import json
 import os
+from pathlib import Path
 import re
 import sys
-import json
-from pathlib import Path
 
 
 def get_installed_packages_dependencies():

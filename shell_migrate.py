@@ -7,18 +7,17 @@ Review changes in version control and test scripts before using them.
 """
 
 from __future__ import annotations
-
 import argparse
+import logging
 import os
+from pathlib import Path
 import re
 import shutil
 import stat
 import subprocess
+import sys
 import tempfile
 from typing import TYPE_CHECKING
-import logging
-from pathlib import Path
-import sys
 
 
 ROOT: Path = Path(__file__).resolve().parent.parent

@@ -6,17 +6,16 @@ Usage:
     pycurl_downloader URLS.txt
 
 Examples:
-    $ pycurl_downloader urls.txt Runs as a script (python pycurl_downloader.py) in the directory it should act on; the module can also be imported.
+    $ pycurl_downloader urls.txt Runs as a script (python pycurl_downloader.py) in the directory it should act on; .
 
 """
 
 from __future__ import annotations
-
 import multiprocessing as mp
+from pathlib import Path
 import signal
 import sys
 from urllib.parse import unquote, urlparse
-from pathlib import Path
 
 
 OUTPUT_DIR: Path = Path("downloads")

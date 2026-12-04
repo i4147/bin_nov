@@ -5,7 +5,6 @@ Shift SRT subtitle timestamps in place.
 """
 
 from __future__ import annotations
-
 import argparse
 from concurrent.futures import ProcessPoolExecutor
 from typing import TYPE_CHECKING
@@ -14,6 +13,7 @@ from typing import TYPE_CHECKING
 if TYPE_CHECKING:
     from re import Match
     from typing import Optional, Sequence
+
 from pathlib import Path
 import re
 

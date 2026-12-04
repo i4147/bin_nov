@@ -17,7 +17,6 @@ Command-line script:
 """
 
 from __future__ import annotations
-
 import argparse
 import json
 import re
@@ -28,6 +27,7 @@ from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
     from typing import Iterator
+
 from pathlib import Path
 
 

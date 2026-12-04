@@ -6,14 +6,13 @@ Usage:
     nolua
 
 Examples:
-    $ nolua Runs as a script (python nolua.py) in the directory it should act on; the module can also be imported.
+    $ nolua Runs as a script (python nolua.py) in the directory it should act on; .
 
 """
 
 from __future__ import annotations
-
-import shutil
 from pathlib import Path
+import shutil
 
 
 def has_lua(root_dir: Path) -> bool:

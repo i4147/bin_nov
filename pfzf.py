@@ -6,18 +6,18 @@ Usage:
     pfzf [--filter QUERY]
 
 Examples:
-    $ ls | pfzf $ pfzf --filter btn Runs as a script (python pfzf.py) in the directory it should act on; the module can also be imported.
+    $ ls | pfzf $ pfzf --filter btn Runs as a script (python pfzf.py) in the directory it should act on; .
 
 """
 
 from __future__ import annotations
-
 import os
 from typing import TYPE_CHECKING
 
 
 if TYPE_CHECKING:
     from typing import Any, Iterable, Sequence
+
 from pathlib import Path
 import select
 import sys

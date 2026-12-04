@@ -37,17 +37,16 @@ Command-line script:
 """
 
 from __future__ import annotations
-
 import argparse
-import importlib.util
-import subprocess
-import sys
-import urllib.request
 from concurrent.futures import ProcessPoolExecutor
 import html.parser
+import importlib.util
 from pathlib import Path
 import re
+import subprocess
+import sys
 from typing import TYPE_CHECKING
+import urllib.request
 
 
 if TYPE_CHECKING:

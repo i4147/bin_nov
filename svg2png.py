@@ -6,14 +6,13 @@ Usage:
     svg2png FILE.svg [-r]
 
 Examples:
-    $ svg2png logo.svg Runs as a script (python svg2png.py) in the directory it should act on; the module can also be imported.
+    $ svg2png logo.svg Runs as a script (python svg2png.py) in the directory it should act on; .
 
 """
 
 from __future__ import annotations
-
-import sys
 from pathlib import Path
+import sys
 
 
 def main() -> int:

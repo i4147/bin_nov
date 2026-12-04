@@ -20,11 +20,12 @@ Command-line script:
 """
 
 from __future__ import annotations
-
 import argparse
 import ast
 import difflib
 import io
+from itertools import chain
+from multiprocessing import Pool
 import os
 import shutil
 import subprocess
@@ -32,14 +33,13 @@ import sys
 import tempfile
 import time
 import tokenize
-import zipfile
-from itertools import chain
-from multiprocessing import Pool
 from typing import TYPE_CHECKING
+import zipfile
 
 
 if TYPE_CHECKING:
     from typing import Callable, Iterable, Iterator
+
 from dataclasses import dataclass
 from pathlib import Path
 

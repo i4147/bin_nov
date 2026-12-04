@@ -5,15 +5,14 @@ Reads METADATA from *.dist-info, maps the core fields (name, version, dependenci
 """
 
 from __future__ import annotations
-
 import argparse
 import configparser
+from email.parser import HeaderParser
 import json
 import os
+from pathlib import Path
 import shutil
 import sys
-from email.parser import HeaderParser
-from pathlib import Path
 from typing import TYPE_CHECKING
 
 

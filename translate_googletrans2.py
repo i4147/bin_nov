@@ -1,20 +1,19 @@
 #!/data/data/com.termux/files/usr/bin/env python
 from __future__ import annotations
-
 import argparse
 import ast
+from concurrent.futures import ThreadPoolExecutor, as_completed
 import io
 import json
+from pathlib import Path
 import random
 import re
 import signal
 import sqlite3
+import sys
 import threading
 import time
 import token
-from concurrent.futures import ThreadPoolExecutor, as_completed
-from pathlib import Path
-import sys
 import tokenize
 from typing import Any, Callable, Sequence, TypedDict
 

@@ -6,23 +6,22 @@ Usage:
     sqltojson run_query CONFIG --params '{"key": "value"}'
 
 Examples:
-    $ sqltojson run_query reports.yml --params '{"year": 2024}' Runs as a script (python sqltojson.py) in the directory it should act on; the module can also be imported.
+    $ sqltojson run_query reports.yml --params '{"year": 2024}' Runs as a script (python sqltojson.py) in the directory it should act on; .
 
 """
 
 from __future__ import absolute_import, annotations
-
 import calendar
 import contextlib
 import csv
 import datetime as dt
+from decimal import Decimal
 import json
 import os
-import sys
-from decimal import Decimal
-from zoneinfo import ZoneInfo
 from pathlib import Path
+import sys
 from typing import TYPE_CHECKING, Any, cast
+from zoneinfo import ZoneInfo
 
 
 if TYPE_CHECKING:

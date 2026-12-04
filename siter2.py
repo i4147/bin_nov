@@ -5,22 +5,22 @@ Build wheel files from the site-packages of a virtual environment.
 """
 
 from __future__ import annotations
-
 import argparse
 import base64
 import csv
 import hashlib
+from multiprocessing import cpu_count
 import platform
 import shutil
 import sys
 import tempfile
-import zipfile
-from multiprocessing import cpu_count
 from typing import TYPE_CHECKING
+import zipfile
 
 
 if TYPE_CHECKING:
     from typing import Optional
+
 from pathlib import Path
 from typing import Any
 

@@ -6,12 +6,11 @@ Usage:
     setup_dotfiles
 
 Examples:
-    $ setup_dotfiles Runs as a script (python setup_dotfiles.py) in the directory it should act on; the module can also be imported.
+    $ setup_dotfiles Runs as a script (python setup_dotfiles.py) in the directory it should act on; .
 
 """
 
 from __future__ import annotations
-
 import os
 import shutil
 import subprocess
@@ -22,6 +21,7 @@ from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
     from typing import Any
+
 from pathlib import Path
 
 
@@ -100,7 +100,7 @@ def ensure_age_key() -> str:
     return pubkey
 
 
-FILTER_SOURCE: str = r'''#!#!/data/data/com.termux/files/usr/bin/python
+FILTER_SOURCE: str = r'''#!/data/data/com.termux/files/usr/bin/python
 """Git clean/smudge filter using age. Managed by setup_dotfiles.py."""
 import os, subprocess, sys
 from pathlib import Path

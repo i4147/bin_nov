@@ -6,22 +6,22 @@ Usage:
     autoclone REPOS_FILE
 
 Examples:
-    $ autoclone repos.txt Runs as a script (python autoclone.py) in the directory it should act on; the module can also be imported.
+    $ autoclone repos.txt Runs as a script (python autoclone.py) in the directory it should act on; .
 
 """
 
 from __future__ import annotations
-
+from datetime import datetime, timedelta
 import json
 import os
 import subprocess
 import sys
-from datetime import datetime, timedelta
 from typing import TYPE_CHECKING
 
 
 if TYPE_CHECKING:
     from typing import Any
+
 from pathlib import Path
 
 from dotenv import load_dotenv

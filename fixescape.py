@@ -20,7 +20,6 @@ Command-line script:
 """
 
 from __future__ import annotations
-
 import argparse
 import ast
 import contextlib
@@ -30,8 +29,8 @@ import pathlib
 import re
 import sys
 import tokenize
-import warnings
 from typing import TYPE_CHECKING
+import warnings
 
 
 if TYPE_CHECKING:

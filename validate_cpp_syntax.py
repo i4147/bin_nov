@@ -6,16 +6,15 @@ Usage:
     validate_cpp_syntax [paths ...]
 
 Examples:
-    $ validate_cpp_syntax src/ Runs as a script (python validate_cpp_syntax.py) in the directory it should act on; the module can also be imported.
+    $ validate_cpp_syntax src/ Runs as a script (python validate_cpp_syntax.py) in the directory it should act on; .
 
 """
 
 from __future__ import annotations
-
 import multiprocessing as mp
+from pathlib import Path
 import subprocess
 import sys
-from pathlib import Path
 from typing import TYPE_CHECKING
 
 

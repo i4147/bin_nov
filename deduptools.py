@@ -23,19 +23,19 @@ Command-line script:
 """
 
 from __future__ import annotations
-
 import argparse
+from concurrent.futures import ProcessPoolExecutor
 import copy
 import hashlib
 import os
 import re
 import sys
-from concurrent.futures import ProcessPoolExecutor
 from typing import TYPE_CHECKING, TypeGuard
 
 
 if TYPE_CHECKING:
     from typing import Any, Iterator, Sequence
+
 import ast
 from dataclasses import dataclass
 from pathlib import Path

@@ -5,15 +5,14 @@ Run from inside site-packages; accepts package names, wildcards or `all`, preser
 """
 
 from __future__ import annotations
-
 import argparse
 import csv
+from dataclasses import dataclass
+from difflib import get_close_matches
 import fnmatch
+from pathlib import Path
 import shutil
 import sys
-from difflib import get_close_matches
-from dataclasses import dataclass
-from pathlib import Path
 from typing import TYPE_CHECKING
 
 

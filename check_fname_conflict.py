@@ -6,14 +6,13 @@ Usage:
     check_fname_conflict
 
 Examples:
-    $ check_fname_conflict Runs as a script (python check_fname_conflict.py) in the directory it should act on; the module can also be imported.
+    $ check_fname_conflict Runs as a script (python check_fname_conflict.py) in the directory it should act on; .
 
 """
 
 from __future__ import annotations
-
-import sys
 from pathlib import Path
+import sys
 
 
 PIP_LIST: Path = Path("/sdcard/data/pip.txt")

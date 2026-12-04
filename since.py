@@ -6,12 +6,11 @@ Usage:
     since DAY MONTH YEAR
 
 Examples:
-    $ since 10 12 1404 Runs as a script (python since.py) in the directory it should act on; the module can also be imported.
+    $ since 10 12 1404 Runs as a script (python since.py) in the directory it should act on; .
 
 """
 
 from __future__ import annotations
-
 import datetime as dt
 import sys
 from typing import TYPE_CHECKING

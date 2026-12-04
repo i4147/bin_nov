@@ -5,7 +5,6 @@ Walks the target files (.txt/.md/.py/.js/...), translates their contents via Goo
 """
 
 from __future__ import annotations
-
 import argparse
 import ast
 import json
@@ -18,6 +17,7 @@ from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
     from typing import Any, Iterator, Sequence
+
 from pathlib import Path
 import re
 import sys

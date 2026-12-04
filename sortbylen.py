@@ -6,7 +6,7 @@ Usage:
     sortbylen [-r] FILE
 
 Examples:
-    $ sortbylen words.txt -r Runs as a script (python sortbylen.py) in the directory it should act on; the module can also be imported.
+    $ sortbylen words.txt -r Runs as a script (python sortbylen.py) in the directory it should act on; .
 
 """
 

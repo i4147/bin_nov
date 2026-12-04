@@ -20,18 +20,18 @@ Command-line script:
 """
 
 from __future__ import annotations
-
 import argparse
 import base64
 import sys
-from urllib.parse import urljoin, urlparse
 from typing import TYPE_CHECKING, cast
+from urllib.parse import urljoin, urlparse
 
 
 if TYPE_CHECKING:
     from typing import Optional
 
     from bs4 import BeautifulSoup
+
 from pathlib import Path
 import re
 

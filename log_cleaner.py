@@ -5,14 +5,13 @@ Clean terminal transcripts/logs and shell histories; trim audio tails. Analysis 
 """
 
 from __future__ import annotations
-
 import argparse
-import shutil
-import subprocess
-import sys
 from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
 import re
+import shutil
+import subprocess
+import sys
 from typing import TYPE_CHECKING
 
 

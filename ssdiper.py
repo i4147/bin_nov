@@ -2,18 +2,18 @@
 """simz: perceptual hash comparison and grouping for local files."""
 
 from __future__ import annotations
-
 import argparse
-import importlib
-import os
 from collections import Counter, defaultdict
 from concurrent.futures import ThreadPoolExecutor
+import importlib
 from itertools import combinations
+import os
 from typing import TYPE_CHECKING
 
 
 if TYPE_CHECKING:
     from typing import TypeAlias
+
 from pathlib import Path
 import re
 import sys
@@ -280,13 +280,7 @@ def build_parser() -> argparse.ArgumentParser:
 def main() -> int:
 
     from dh import SKIP_DIRS
-    from rich.progress import (
-        BarColumn,
-        MofNCompleteColumn,
-        Progress,
-        TextColumn,
-        TimeElapsedColumn,
-    )
+    from rich.progress import BarColumn, MofNCompleteColumn, Progress, TextColumn, TimeElapsedColumn
 
     parser = build_parser()
     args = parser.parse_args()

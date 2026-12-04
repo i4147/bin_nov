@@ -20,26 +20,26 @@ Command-line script:
 """
 
 from __future__ import annotations
-
+from abc import ABC, abstractmethod
 import argparse
+from concurrent.futures import ThreadPoolExecutor, as_completed
+from contextlib import suppress
 import hashlib
 import os
 import queue
 import shutil
 import time
+from typing import TYPE_CHECKING
 import urllib.error
 import urllib.parse
 import urllib.request
-from concurrent.futures import ThreadPoolExecutor, as_completed
-from contextlib import suppress
-from abc import ABC, abstractmethod
-from typing import TYPE_CHECKING
 
 
 if TYPE_CHECKING:
-    from contextlib import AbstractContextManager
     from collections.abc import Generator
+    from contextlib import AbstractContextManager
     from typing import Any, Iterator, Self
+
 from contextlib import contextmanager
 from dataclasses import dataclass
 from pathlib import Path

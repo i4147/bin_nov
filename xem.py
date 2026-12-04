@@ -6,12 +6,11 @@ Usage:
     xem [html files ...]
 
 Examples:
-    $ xem page.html Runs as a script (python xem.py) in the directory it should act on; the module can also be imported.
+    $ xem page.html Runs as a script (python xem.py) in the directory it should act on; .
 
 """
 
 from __future__ import annotations
-
 import base64
 import hashlib
 import sys
@@ -20,6 +19,7 @@ from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
     from typing import Any, Iterator
+
 from pathlib import Path
 import re
 

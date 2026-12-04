@@ -5,13 +5,12 @@ Clean and filter wordlist files.
 """
 
 from __future__ import annotations
-
 import argparse
+from collections import defaultdict
 import mmap
+from pathlib import Path
 import re
 import sys
-from collections import defaultdict
-from pathlib import Path
 from typing import TYPE_CHECKING
 
 

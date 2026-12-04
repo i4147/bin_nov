@@ -6,16 +6,15 @@ Usage:
     noneng_unicode_range
 
 Examples:
-    $ noneng_unicode_range Runs as a script (python noneng_unicode_range.py) in the directory it should act on; the module can also be imported.
+    $ noneng_unicode_range Runs as a script (python noneng_unicode_range.py) in the directory it should act on; .
 
 """
 
 from __future__ import annotations
-
 import json
 import os
-import sys
 from pathlib import Path
+import sys
 from typing import TYPE_CHECKING
 
 

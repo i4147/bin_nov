@@ -52,22 +52,22 @@ Command-line script:
 """
 
 from __future__ import annotations
-
 import argparse
 import ast
+from functools import partial
 import io
 import subprocess
 import sys
+from textwrap import fill as _fill
 import time
 import tokenize
-import unicodedata
-from functools import partial
-from textwrap import fill as _fill
 from typing import TYPE_CHECKING
+import unicodedata
 
 
 if TYPE_CHECKING:
     from typing import Optional
+
 from pathlib import Path
 import re
 

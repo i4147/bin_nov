@@ -6,17 +6,16 @@ Usage:
     man_doc [files ...]
 
 Examples:
-    $ man_doc /usr/share/man/man1/ Runs as a script (python man_doc.py) in the directory it should act on; the module can also be imported.
+    $ man_doc /usr/share/man/man1/ Runs as a script (python man_doc.py) in the directory it should act on; .
 
 """
 
 from __future__ import annotations
-
-import gzip
-import sys
 from collections import deque
-from tempfile import NamedTemporaryFile
+import gzip
 from pathlib import Path
+import sys
+from tempfile import NamedTemporaryFile
 from typing import TYPE_CHECKING
 
 

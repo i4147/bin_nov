@@ -17,7 +17,6 @@ Command-line script:
 """
 
 from __future__ import annotations
-
 import argparse
 import shutil
 import subprocess
@@ -28,13 +27,14 @@ if TYPE_CHECKING:
     from typing import Optional
 
     import requests
+
 import os
 from pathlib import Path
 import re
 import sys
 
-from loguru import logger
 from dh import is_git_repo
+from loguru import logger
 
 
 ENV_FILE = Path.home() / ".env"

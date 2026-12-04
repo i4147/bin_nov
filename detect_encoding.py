@@ -6,17 +6,16 @@ Usage:
     detect_encoding
 
 Examples:
-    $ detect_encoding Runs as a script (python detect_encoding.py) in the directory it should act on; the module can also be imported.
+    $ detect_encoding Runs as a script (python detect_encoding.py) in the directory it should act on; .
 
 """
 
 from __future__ import annotations
-
+from collections import Counter
 import json
+from pathlib import Path
 import sys
 import tokenize
-from collections import Counter
-from pathlib import Path
 from typing import Any
 
 

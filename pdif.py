@@ -6,7 +6,7 @@ Usage:
     pdif FILE1 FILE2
 
 Examples:
-    $ pdif old.txt new.txt Runs as a script (python pdif.py) in the directory it should act on; the module can also be imported.
+    $ pdif old.txt new.txt Runs as a script (python pdif.py) in the directory it should act on; .
 
 """
 

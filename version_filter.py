@@ -6,12 +6,11 @@ Usage:
     version_filter
 
 Examples:
-    $ cd ~/wheels && version_filter Runs as a script (python version_filter.py) in the directory it should act on; the module can also be imported.
+    $ cd ~/wheels && version_filter Runs as a script (python version_filter.py) in the directory it should act on; .
 
 """
 
 from __future__ import annotations
-
 import os
 from pathlib import Path
 import re

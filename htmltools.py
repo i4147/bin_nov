@@ -23,26 +23,26 @@ Command-line script:
 """
 
 from __future__ import annotations
-
 import argparse
 import base64
 import contextlib
-import hashlib
-import mimetypes
-import os
-import time
 from email import policy
 from email.parser import BytesParser
+import hashlib
 from io import BytesIO
+import mimetypes
 from multiprocessing import Pool
-from urllib.parse import unquote, urldefrag, urljoin, urlparse
+import os
+import time
 from typing import TYPE_CHECKING
+from urllib.parse import unquote, urldefrag, urljoin, urlparse
 
 
 if TYPE_CHECKING:
     from typing import Any, Iterable
 
     from bs4 import Tag
+
 from pathlib import Path
 import re
 import sys

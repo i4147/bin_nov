@@ -6,15 +6,14 @@ Usage:
     get_req [PACKAGE]
 
 Examples:
-    $ get_req requests $ get_req Runs as a script (python get_req.py) in the directory it should act on; the module can also be imported.
+    $ get_req requests $ get_req Runs as a script (python get_req.py) in the directory it should act on; .
 
 """
 
 from __future__ import annotations
-
+from importlib.metadata import PackageNotFoundError, distributions, metadata
 import json
 import sys
-from importlib.metadata import PackageNotFoundError, distributions, metadata
 from typing import TYPE_CHECKING
 
 

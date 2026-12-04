@@ -6,14 +6,13 @@ Usage:
     show_encodings FILE
 
 Examples:
-    $ show_encodings legacy.txt Runs as a script (python show_encodings.py) in the directory it should act on; the module can also be imported.
+    $ show_encodings legacy.txt Runs as a script (python show_encodings.py) in the directory it should act on; .
 
 """
 
 from __future__ import annotations
-
-import sys
 from pathlib import Path
+import sys
 
 
 def get_file_encoding() -> None:

@@ -5,13 +5,12 @@ Parses a size like 512KB/10MB/1GB and writes sequential .partNNN files next to t
 """
 
 from __future__ import annotations
-
 import argparse
-import sys
-from typing import TYPE_CHECKING
 from dataclasses import dataclass
 from pathlib import Path
 import re
+import sys
+from typing import TYPE_CHECKING
 
 
 _SIZE_RE = re.compile(r"^(\d+(?:\.\d+)?)\s*([kKmMgG]?[bB]?)$")

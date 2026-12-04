@@ -5,20 +5,20 @@ Upload image from clipboard and return Markdown link.
 """
 
 from __future__ import annotations
-
 import argparse
+from datetime import datetime
+from io import BytesIO
 import pickle
 import subprocess
 import sys
-from datetime import datetime
-from io import BytesIO
 from traceback import print_exc
-from urllib.parse import urljoin
 from typing import TYPE_CHECKING
+from urllib.parse import urljoin
 
 
 if TYPE_CHECKING:
     from typing import Any
+
 from collections import namedtuple
 from pathlib import Path
 import platform
@@ -71,7 +71,10 @@ def get_clipboard_file_paths():
         except Exception:
             pass
     elif SYSTEM == "Windows":
-        from ctypes import create_unicode_buffer, windll  # ty: ignore[missing-module-member]
+        from ctypes import (  # ty: ignore[missing-module-member]
+            create_unicode_buffer,
+            windll,
+        )
 
         user32 = windll.user32
         kernel32 = windll.kernel32

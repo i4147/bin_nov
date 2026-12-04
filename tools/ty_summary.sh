@@ -1,4 +1,4 @@
-#!#!/data/data/com.termux/files/usr/bin/sh
+#!/data/data/com.termux/files/usr/bin/bash
 # Summarise a ty run: total counts and a breakdown by diagnostic rule.
 #
 #   tools/ty_summary.sh [LOGFILE]

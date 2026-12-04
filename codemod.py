@@ -5,7 +5,6 @@ Targets the second positional argument (foreground) and an on_-prefixed third (b
 """
 
 from __future__ import annotations
-
 from concurrent.futures import ProcessPoolExecutor
 from functools import partial
 from typing import TYPE_CHECKING, NamedTuple

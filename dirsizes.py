@@ -17,7 +17,6 @@ Command-line script:
 """
 
 from __future__ import annotations
-
 import argparse
 import heapq
 import os

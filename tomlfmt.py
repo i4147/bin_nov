@@ -5,17 +5,17 @@ Format TOML files in place (taplo-style).
 """
 
 from __future__ import annotations
-
 import argparse
+from collections import Counter
 import functools
 import os
 import sys
-from collections import Counter
 from typing import TYPE_CHECKING, NoReturn
 
 
 if TYPE_CHECKING:
     from typing import Any, Iterator, Sequence
+
 from dataclasses import dataclass
 import multiprocessing as mp
 from pathlib import Path

@@ -20,9 +20,9 @@ Command-line script:
 """
 
 from __future__ import annotations
-
 import argparse
 import ast
+from dataclasses import asdict
 import difflib
 import fnmatch
 import io
@@ -33,15 +33,15 @@ import shutil
 import stat
 import sys
 import tempfile
+from time import perf_counter
 import tokenize
 import traceback
-from dataclasses import asdict
-from time import perf_counter
 from typing import TYPE_CHECKING
 
 
 if TYPE_CHECKING:
     from typing import Iterator
+
 from dataclasses import dataclass
 from pathlib import Path
 import re

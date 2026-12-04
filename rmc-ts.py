@@ -5,19 +5,18 @@ Strip comments and docstrings from Python files in place using the tree-sitter p
 """
 
 from __future__ import annotations
-
 import argparse
 import ast
-import itertools
-import keyword
-import os
-import textwrap
 from collections import deque
 from concurrent.futures import ProcessPoolExecutor
 from dataclasses import dataclass
 import functools
+import itertools
+import keyword
+import os
 from pathlib import Path
 import re
+import textwrap
 from typing import TYPE_CHECKING, NamedTuple
 
 

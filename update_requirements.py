@@ -5,10 +5,9 @@ Show packages with newer versions available on PyPI.
 """
 
 from __future__ import annotations
-
 import argparse
-import sys
 from concurrent.futures import ThreadPoolExecutor, as_completed
+import sys
 from typing import TYPE_CHECKING
 
 
@@ -16,6 +15,7 @@ if TYPE_CHECKING:
     from typing import Final
 
     import requests
+
 from pathlib import Path
 import re
 

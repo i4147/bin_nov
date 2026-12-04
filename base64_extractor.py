@@ -57,7 +57,6 @@ Command-line script:
 """
 
 from __future__ import annotations
-
 import argparse
 import base64 as _b64
 import concurrent.futures as _cf
@@ -70,6 +69,7 @@ from typing import TYPE_CHECKING, cast
 
 if TYPE_CHECKING:
     from typing import Iterable, Iterator, Optional
+
 from dataclasses import dataclass
 from pathlib import Path
 import re

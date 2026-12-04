@@ -47,23 +47,23 @@ Command-line script:
 """
 
 from __future__ import annotations
-
 import argparse
+from concurrent.futures import ProcessPoolExecutor, as_completed
 import csv
+from datetime import datetime
 import hashlib
 import json
+from multiprocessing import Pool
 import os
 import shutil
 import subprocess
 import sys
-from concurrent.futures import ProcessPoolExecutor, as_completed
-from datetime import datetime
-from multiprocessing import Pool
 from typing import TYPE_CHECKING
 
 
 if TYPE_CHECKING:
     from typing import Any, Iterable, Optional, Sequence
+
 from multiprocessing import freeze_support
 from pathlib import Path
 import re

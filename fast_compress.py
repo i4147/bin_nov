@@ -23,19 +23,19 @@ Command-line script:
 """
 
 from __future__ import annotations
-
 import argparse
 import contextlib
 import fnmatch
 import json
+from multiprocessing import Pool
 import os
 import sys
-from multiprocessing import Pool
 from typing import TYPE_CHECKING, Any
 
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
+
 from dataclasses import dataclass
 from pathlib import Path
 

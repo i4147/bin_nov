@@ -6,15 +6,14 @@ Usage:
     py_dev [PROJECT_NAME]
 
 Examples:
-    $ py_dev mylib Runs as a script (python py_dev.py) in the directory it should act on; the module can also be imported.
+    $ py_dev mylib Runs as a script (python py_dev.py) in the directory it should act on; .
 
 """
 
 from __future__ import annotations
-
+from pathlib import Path
 import subprocess
 import sys
-from pathlib import Path
 from typing import TYPE_CHECKING
 
 

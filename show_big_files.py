@@ -8,19 +8,22 @@ THRESHOLD examples: 5MB (default), 500k, 1.5GB, 1048576 (plain bytes)
 ROOT defaults to the current working directory.
 """
 
-import re
-import sys
+from __future__ import annotations
 from multiprocessing import Pool, cpu_count
 from pathlib import Path
+import re
+import sys
+from typing import Any
 
 from rich.console import Console
 from rich.progress import Progress, SpinnerColumn, TextColumn, TimeElapsedColumn
 from rich.table import Table
 
+
 console = Console()
 
-DEFAULT_THRESHOLD = "5MB"
-UNITS = {
+DEFAULT_THRESHOLD: str = "5MB"
+UNITS: dict[str, int] = {
     "": 1,
     "b": 1,
     "k": 1024,
@@ -74,7 +77,7 @@ def iter_files(root: Path):
                 continue
 
 
-def check_file(args):
+def check_file(args: list[Any]) -> tuple[Path,] | None:
     """Worker: return (relative_path, size) if the file exceeds the threshold."""
     path, root, threshold = args
     try:

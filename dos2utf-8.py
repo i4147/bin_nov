@@ -6,7 +6,7 @@ Usage:
     dos2utf-8
 
 Examples:
-    $ dos2utf-8 Runs as a script (python dos2utf-8.py) in the directory it should act on; the module can also be imported.
+    $ dos2utf-8 Runs as a script (python dos2utf-8.py) in the directory it should act on; .
 
 """
 
@@ -17,6 +17,7 @@ from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
     from archive_walker import VirtualFile
+
 from loguru import logger
 
 

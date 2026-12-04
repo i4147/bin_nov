@@ -5,20 +5,20 @@ Typer CLI with create/push/status/config commands. Uses the gh CLI when availabl
 """
 
 from __future__ import annotations
-
+from datetime import datetime
 import json
 import os
 import shutil
 import subprocess
 import sys
+from typing import TYPE_CHECKING
 import urllib.error
 import urllib.request
-from datetime import datetime
-from typing import TYPE_CHECKING
 
 
 if TYPE_CHECKING:
     from typing import Any, Literal, NoReturn
+
 from pathlib import Path
 from typing import Annotated, Optional
 

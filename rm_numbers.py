@@ -5,20 +5,20 @@ Batch-clean filenames recursively by stripping numbering patterns, with dry-run 
 """
 
 from __future__ import annotations
-
 import argparse
 import contextlib
 import json
+from multiprocessing import Pool
 import os
 import time
-import unicodedata
-from multiprocessing import Pool
-from uuid import uuid4
 from typing import TYPE_CHECKING
+import unicodedata
+from uuid import uuid4
 
 
 if TYPE_CHECKING:
     from typing import Optional
+
 from dataclasses import dataclass, field
 from pathlib import Path
 import re

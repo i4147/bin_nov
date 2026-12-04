@@ -20,20 +20,19 @@ Command-line script:
 """
 
 from __future__ import annotations
-
 import argparse
 import bisect
+from concurrent.futures import ProcessPoolExecutor, as_completed
+from dataclasses import dataclass, field
 import fnmatch
 import json
 import os
+from pathlib import Path
 import re
 import sys
 import time
-from concurrent.futures import ProcessPoolExecutor, as_completed
-from zlib import crc32
-from dataclasses import dataclass, field
-from pathlib import Path
 from typing import TYPE_CHECKING
+from zlib import crc32
 
 
 if TYPE_CHECKING:

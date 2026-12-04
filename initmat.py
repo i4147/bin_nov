@@ -6,16 +6,15 @@ Usage:
     initmat [PACKAGE_NAME]
 
 Examples:
-    $ initmat fastsum Runs as a script (python initmat.py) in the directory it should act on; the module can also be imported.
+    $ initmat fastsum Runs as a script (python initmat.py) in the directory it should act on; .
 
 """
 
 from __future__ import annotations
-
+from pathlib import Path
 import re
 import subprocess
 import sys
-from pathlib import Path
 from typing import TYPE_CHECKING
 
 

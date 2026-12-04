@@ -5,14 +5,13 @@ Rename non-English filenames to English (translate or transliterate). Analysis /
 """
 
 from __future__ import annotations
-
 import argparse
-import sys
-import unicodedata
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 import re
+import sys
 from typing import TYPE_CHECKING
+import unicodedata
 
 
 if TYPE_CHECKING:

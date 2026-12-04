@@ -20,19 +20,19 @@ Command-line script:
 """
 
 from __future__ import annotations
-
 import argparse
+from concurrent.futures import ThreadPoolExecutor, as_completed
+from io import BytesIO
 import json
 import sys
 import time
 import tokenize
-from concurrent.futures import ThreadPoolExecutor, as_completed
-from io import BytesIO
 from typing import TYPE_CHECKING
 
 
 if TYPE_CHECKING:
     from typing import Any, Callable
+
 import ast
 from pathlib import Path
 import re

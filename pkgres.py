@@ -20,7 +20,6 @@ Command-line script:
 """
 
 from __future__ import annotations
-
 import argparse
 from multiprocessing import Pool
 from typing import TYPE_CHECKING
@@ -28,6 +27,7 @@ from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
     from typing import Any
+
 from pathlib import Path
 import re
 

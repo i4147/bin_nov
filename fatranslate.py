@@ -23,17 +23,17 @@ Command-line script:
 """
 
 from __future__ import annotations
-
 import argparse
 import json
+from multiprocessing.pool import Pool
 import sys
 import time
-from multiprocessing.pool import Pool
 from typing import TYPE_CHECKING
 
 
 if TYPE_CHECKING:
     from typing import Final, Sequence
+
 from pathlib import Path
 import re
 

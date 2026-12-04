@@ -5,11 +5,10 @@ Remove comments from C/C++ files recursively.
 """
 
 from __future__ import annotations
-
-import re
-from multiprocessing import Pool, cpu_count
 from dataclasses import dataclass
+from multiprocessing import Pool, cpu_count
 from pathlib import Path
+import re
 import sys
 from typing import TYPE_CHECKING
 

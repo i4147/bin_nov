@@ -8,17 +8,17 @@ Usage:
 """
 
 from __future__ import annotations
-
 import re
 import sys
-import urllib.error
-import urllib.request
-from urllib.parse import urljoin, urlparse
 from typing import TYPE_CHECKING
+import urllib.error
+from urllib.parse import urljoin, urlparse
+import urllib.request
 
 
 if TYPE_CHECKING:
     from typing import Any, Iterable
+
 from typing import Sequence
 
 

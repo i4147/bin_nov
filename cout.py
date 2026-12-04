@@ -20,15 +20,14 @@ Command-line script:
 """
 
 from __future__ import annotations
-
 import argparse
-import sys
 from contextlib import ExitStack, suppress
+from dataclasses import dataclass
 from itertools import islice
 from multiprocessing import Pool
-from tempfile import NamedTemporaryFile
-from dataclasses import dataclass
 from pathlib import Path
+import sys
+from tempfile import NamedTemporaryFile
 from typing import TYPE_CHECKING
 
 

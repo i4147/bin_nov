@@ -6,12 +6,11 @@ Usage:
     ocrpdf FILE.pdf
 
 Examples:
-    $ ocrpdf scan.pdf > scan.txt Runs as a script (python ocrpdf.py) in the directory it should act on; the module can also be imported.
+    $ ocrpdf scan.pdf > scan.txt Runs as a script (python ocrpdf.py) in the directory it should act on; .
 
 """
 
 from __future__ import annotations
-
 import multiprocessing as mp
 from typing import TYPE_CHECKING
 
@@ -20,6 +19,7 @@ if TYPE_CHECKING:
     from typing import Optional
 
     import pymupdf
+
 from pathlib import Path
 
 

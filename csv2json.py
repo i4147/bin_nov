@@ -5,16 +5,14 @@ Detects each input's encoding with chardet, parses rows with the csv module and 
 """
 
 from __future__ import annotations
-
 import argparse
-import csv
-import json
-from typing import TYPE_CHECKING, cast
 import asyncio
+import csv
 from dataclasses import dataclass, field
+import json
 from pathlib import Path
 import sys
-from typing import Any, Callable, Protocol
+from typing import TYPE_CHECKING, Any, Callable, Protocol, cast
 
 from loguru import logger
 

@@ -6,25 +6,25 @@ Usage:
     trydecomp FILE [OUTDIR]
 
 Examples:
-    $ trydecomp mystery.bin out/ Runs as a script (python trydecomp.py) in the directory it should act on; the module can also be imported.
+    $ trydecomp mystery.bin out/ Runs as a script (python trydecomp.py) in the directory it should act on; .
 
 """
 
 from __future__ import annotations
-
 import bz2
 import contextlib
 import gzip
 import lzma
 import pickle
 import tarfile
+from typing import TYPE_CHECKING, Any
 import zipfile
 import zlib
-from typing import TYPE_CHECKING, Any
 
 
 if TYPE_CHECKING:
     from typing import Callable
+
 from dataclasses import dataclass
 from pathlib import Path
 import sys

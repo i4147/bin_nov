@@ -43,7 +43,6 @@ Command-line script:
 """
 
 from __future__ import annotations
-
 import argparse
 import contextlib
 import hashlib
@@ -52,14 +51,15 @@ import multiprocessing as mp
 import signal
 import sys
 import time
+from typing import TYPE_CHECKING
 import urllib.error
 import urllib.parse
 import urllib.request
-from typing import TYPE_CHECKING
 
 
 if TYPE_CHECKING:
     from typing import Any, Optional
+
 from pathlib import Path
 import re
 

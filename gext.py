@@ -5,11 +5,10 @@ Parses each input module with libcst and writes one file per top-level class, fu
 """
 
 from __future__ import annotations
-
 import multiprocessing as mp
 import os
-import sys
 from pathlib import Path
+import sys
 
 import libcst as cst
 

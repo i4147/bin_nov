@@ -6,18 +6,18 @@ Usage:
     sort_quotes QUOTES.json
 
 Examples:
-    $ sort_quotes quotes.json Runs as a script (python sort_quotes.py) in the directory it should act on; the module can also be imported.
+    $ sort_quotes quotes.json Runs as a script (python sort_quotes.py) in the directory it should act on; .
 
 """
 
 from __future__ import annotations
-
 import json
 from typing import TYPE_CHECKING
 
 
 if TYPE_CHECKING:
     from typing import Any, Iterable
+
 from pathlib import Path
 import sys
 

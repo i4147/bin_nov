@@ -6,12 +6,11 @@ Usage:
     url2pdf2 URL
 
 Examples:
-    $ url2pdf2 https://example.com/docs Runs as a script (python url2pdf2.py) in the directory it should act on; the module can also be imported.
+    $ url2pdf2 https://example.com/docs Runs as a script (python url2pdf2.py) in the directory it should act on; .
 
 """
 
 from __future__ import annotations
-
 import re
 import sys
 from urllib.parse import urlparse

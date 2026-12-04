@@ -6,20 +6,19 @@ Usage:
     email_collector URL | --emails
 
 Examples:
-    $ email_collector https://example.com $ email_collector --emails Runs as a script (python email_collector.py) in the directory it should act on; the module can also be imported.
+    $ email_collector https://example.com $ email_collector --emails Runs as a script (python email_collector.py) in the directory it should act on; .
 
 """
 
 from __future__ import annotations
-
-import urllib.error
-import urllib.parse
-import urllib.request
 from pathlib import Path
 import re
 import sys
 import traceback
 from typing import TYPE_CHECKING
+import urllib.error
+import urllib.parse
+import urllib.request
 
 
 if TYPE_CHECKING:

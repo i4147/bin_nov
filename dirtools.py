@@ -41,13 +41,12 @@ Command-line script:
 """
 
 from __future__ import annotations
-
 import argparse
+from collections import defaultdict
 import math
+from pathlib import Path
 import shutil
 import sys
-from collections import defaultdict
-from pathlib import Path
 from typing import TYPE_CHECKING
 
 

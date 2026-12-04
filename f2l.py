@@ -6,15 +6,14 @@ Usage:
     f2l FILE
 
 Examples:
-    $ f2l words.txt Runs as a script (python f2l.py) in the directory it should act on; the module can also be imported.
+    $ f2l words.txt Runs as a script (python f2l.py) in the directory it should act on; .
 
 """
 
 from __future__ import annotations
-
+from pathlib import Path
 import subprocess
 import sys
-from pathlib import Path
 
 
 def main() -> None:

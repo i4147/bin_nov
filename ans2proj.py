@@ -6,15 +6,14 @@ Usage:
     ans2proj SOURCE.md [OUTPUT_DIR]
 
 Examples:
-    $ ans2proj answer.md ./project Runs as a script (python ans2proj.py) in the directory it should act on; the module can also be imported.
+    $ ans2proj answer.md ./project Runs as a script (python ans2proj.py) in the directory it should act on; .
 
 """
 
 from __future__ import annotations
-
-import sys
 from pathlib import Path
 import re
+import sys
 from typing import TYPE_CHECKING
 
 

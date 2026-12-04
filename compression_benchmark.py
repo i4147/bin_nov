@@ -6,23 +6,22 @@ Usage:
     compression_benchmark FILE_OR_FOLDER
 
 Examples:
-    $ compression_benchmark dump.sql Runs as a script (python compression_benchmark.py) in the directory it should act on; the module can also be imported.
+    $ compression_benchmark dump.sql Runs as a script (python compression_benchmark.py) in the directory it should act on; .
 
 """
 
 from __future__ import annotations
-
 import bz2
 import gzip
 import lzma
+from pathlib import Path
 import shutil
 import sys
 import tarfile
 import tempfile
 import time
-import zipfile
-from pathlib import Path
 from typing import Any, Callable, Optional
+import zipfile
 
 
 try:

@@ -20,12 +20,11 @@ Command-line script:
 """
 
 from __future__ import annotations
-
-import glob
-import re
-from multiprocessing import Pool, cpu_count
 import argparse
+import glob
+from multiprocessing import Pool, cpu_count
 from pathlib import Path
+import re
 import sys
 
 from dh import MAX_WORKERS

@@ -20,23 +20,23 @@ Command-line script:
 """
 
 from __future__ import annotations
-
 import argparse
 import ast
 import bz2
+from collections import defaultdict
 import gzip
 import hashlib
 import lzma
+from multiprocessing import Pool
 import sys
 import tarfile
-import zipfile
-from collections import defaultdict
-from multiprocessing import Pool
 from typing import TYPE_CHECKING
+import zipfile
 
 
 if TYPE_CHECKING:
     from typing import Any, Iterable, Iterator, Optional
+
 from dataclasses import dataclass, field
 from pathlib import Path
 

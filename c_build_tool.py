@@ -20,13 +20,12 @@ Command-line script:
 """
 
 from __future__ import annotations
-
 import argparse
-import shlex
-import subprocess
 from concurrent.futures import ProcessPoolExecutor, as_completed
 from dataclasses import dataclass
 from pathlib import Path
+import shlex
+import subprocess
 from typing import TYPE_CHECKING
 
 

@@ -6,17 +6,16 @@ Usage:
     pysanity-check
 
 Examples:
-    $ pysanity-check Runs as a script (python pysanity-check.py) in the directory it should act on; the module can also be imported.
+    $ pysanity-check Runs as a script (python pysanity-check.py) in the directory it should act on; .
 
 """
 
 from __future__ import annotations
-
 import importlib
 import re
+from re import sub as re_sub
 import subprocess
 import sys
-from re import sub as re_sub
 
 
 def _normalize_name(name: str) -> str:

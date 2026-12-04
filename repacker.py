@@ -15,18 +15,18 @@ Usage ----- python repacker.py -a # repack every installed package python repack
 """
 
 from __future__ import annotations
-
 import argparse
+from concurrent.futures import ProcessPoolExecutor, as_completed
 import contextlib
 import csv
 import io
 import os
-from concurrent.futures import ProcessPoolExecutor, as_completed
 from typing import TYPE_CHECKING
 
 
 if TYPE_CHECKING:
     from typing import Optional
+
 from dataclasses import dataclass
 from pathlib import Path
 import re

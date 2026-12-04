@@ -6,12 +6,11 @@ Usage:
     xordup [-r]
 
 Examples:
-    $ xordup $ xordup -r Runs as a script (python xordup.py) in the directory it should act on; the module can also be imported.
+    $ xordup $ xordup -r Runs as a script (python xordup.py) in the directory it should act on; .
 
 """
 
 from __future__ import annotations
-
 from os import walk as os_walk
 from pathlib import Path
 import sys

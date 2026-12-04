@@ -9,16 +9,16 @@ Examples -------- python3 encoding_tool.py to-utf8 legacy/ python3 encoding_tool
 """
 
 from __future__ import annotations
-
 import argparse
-import sys
 from concurrent.futures import ProcessPoolExecutor
+import sys
 from typing import TYPE_CHECKING
 
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
     from typing import Any
+
 import html
 from pathlib import Path
 import re

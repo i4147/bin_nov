@@ -43,13 +43,13 @@ Command-line script:
 """
 
 from __future__ import annotations
-
 import argparse
 from typing import TYPE_CHECKING, Any
 
 
 if TYPE_CHECKING:
     from typing import Iterable, Optional, Sequence
+
 from pathlib import Path
 import re
 

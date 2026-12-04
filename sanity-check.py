@@ -6,12 +6,11 @@ Usage:
     sanity-check
 
 Examples:
-    $ sanity-check Runs as a script (python sanity-check.py) in the directory it should act on; the module can also be imported.
+    $ sanity-check Runs as a script (python sanity-check.py) in the directory it should act on; .
 
 """
 
 from __future__ import annotations
-
 import sys
 
 

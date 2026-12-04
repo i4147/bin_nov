@@ -6,17 +6,16 @@ Usage:
     bash2py SCRIPT.sh
 
 Examples:
-    $ bash2py install.sh Runs as a script (python bash2py.py) in the directory it should act on; the module can also be imported.
+    $ bash2py install.sh Runs as a script (python bash2py.py) in the directory it should act on; .
 
 """
 
 from __future__ import annotations
-
 import io
-import sys
-import tokenize
 from pathlib import Path
 import re
+import sys
+import tokenize
 from typing import TYPE_CHECKING
 
 

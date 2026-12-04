@@ -6,7 +6,7 @@ Usage:
     www
 
 Examples:
-    $ www Runs as a script (python www.py) in the directory it should act on; the module can also be imported.
+    $ www Runs as a script (python www.py) in the directory it should act on; .
 
 """
 

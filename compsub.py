@@ -20,14 +20,13 @@ Command-line script:
 """
 
 from __future__ import annotations
-
 import argparse
 import contextlib
 import lzma
-import shutil
-import tarfile
 from multiprocessing import Pool
+import shutil
 import sys
+import tarfile
 from typing import TYPE_CHECKING
 
 

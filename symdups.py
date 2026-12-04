@@ -5,11 +5,10 @@ Find duplicate files and replace them with symlinks (reversible).
 """
 
 from __future__ import annotations
-
 import argparse
-import json
 from collections import defaultdict
 from datetime import UTC, datetime
+import json
 from pathlib import Path
 from typing import TYPE_CHECKING
 

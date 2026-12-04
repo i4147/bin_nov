@@ -1,7 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
 from __future__ import annotations
-
-import shlex
 import argparse
 from collections.abc import Callable, Iterator, Sequence
 from dataclasses import dataclass
@@ -12,6 +10,7 @@ import multiprocessing as mp
 import os
 from pathlib import Path, PurePosixPath
 import re
+import shlex
 import shutil
 import sys
 import time

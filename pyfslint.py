@@ -20,17 +20,16 @@ Command-line script:
 """
 
 from __future__ import annotations
-
 import argparse
+from collections import defaultdict
 import contextlib
 import hashlib
 import os
+from pathlib import Path
+import re
 import stat
 import subprocess
 import sys
-from collections import defaultdict
-from pathlib import Path
-import re
 from typing import TYPE_CHECKING
 
 

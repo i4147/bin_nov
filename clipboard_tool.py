@@ -5,13 +5,12 @@ Clipboard helpers: file -> clipboard, clipboard -> script file. Analysis / dedup
 """
 
 from __future__ import annotations
-
 import argparse
+from pathlib import Path
 import shlex
 import shutil
 import subprocess
 import sys
-from pathlib import Path
 from typing import TYPE_CHECKING
 
 
@@ -20,12 +19,12 @@ if TYPE_CHECKING:
 
 DEFAULT_GET_CMD: str = "termux-clipboard-get"
 DEFAULT_SET_CMD: str = "termux-clipboard-set"
-SHEBANG_PREFIX: str = "#!#!/data/data/com.termux/files/usr/bin"
+SHEBANG_PREFIX: str = "#!/data/data/com.termux/files/usr/bin"
 SHEBANGS: dict[str, str] = {
     "python": f"{SHEBANG_PREFIX}/python",
     "bash": f"{SHEBANG_PREFIX}/bash",
     "sh": f"{SHEBANG_PREFIX}/sh",
-    "rust": "#!#!/data/data/com.termux/files/home/.cargo/bin/rust-script",
+    "rust": "#!/data/data/com.termux/files/home/.cargo/bin/rust-script",
 }
 EXT_TO_LANG: dict[str, str] = {
     ".py": "python",

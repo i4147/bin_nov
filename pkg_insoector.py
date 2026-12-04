@@ -51,24 +51,24 @@ Command-line script:
 """
 
 from __future__ import annotations
-
 import argparse
+from collections import defaultdict
 import configparser
 import contextlib
 import csv
+from datetime import datetime
+from importlib import metadata
 import json
 import os
 import re
 import subprocess
 import sys
-from collections import defaultdict
-from datetime import datetime
-from importlib import metadata
 from typing import TYPE_CHECKING
 
 
 if TYPE_CHECKING:
     from typing import Any, Iterable, Iterator, Sequence
+
 from pathlib import Path
 import site
 

@@ -6,22 +6,22 @@ Report the size of videos behind direct links, web pages and HLS playlists.
 """
 
 from __future__ import annotations
-
 import argparse
+from concurrent.futures import ThreadPoolExecutor, as_completed
 import contextlib
+from datetime import datetime, timezone
 import json
 import os
 import sys
-from concurrent.futures import ThreadPoolExecutor, as_completed
-from datetime import datetime, timezone
-from urllib.parse import urljoin, urlparse
 from typing import TYPE_CHECKING
+from urllib.parse import urljoin, urlparse
 
 
 if TYPE_CHECKING:
     from typing import Any
 
     import requests
+
 from pathlib import Path
 import re
 import threading

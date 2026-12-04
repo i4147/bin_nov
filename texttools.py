@@ -36,15 +36,15 @@ Command-line script:
 """
 
 from __future__ import annotations
-
 import argparse
 import sys
-import unicodedata
 from typing import TYPE_CHECKING
+import unicodedata
 
 
 if TYPE_CHECKING:
     from typing import Final, Sequence
+
 from pathlib import Path
 import re
 

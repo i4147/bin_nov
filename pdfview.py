@@ -20,16 +20,15 @@ Command-line script:
 """
 
 from __future__ import annotations
-
 import argparse
+from concurrent.futures import ProcessPoolExecutor
+from dataclasses import dataclass
+from io import StringIO
 import shutil
 import subprocess
+import sys
 import tempfile
 import textwrap
-from concurrent.futures import ProcessPoolExecutor
-from io import StringIO
-from dataclasses import dataclass
-import sys
 from typing import TYPE_CHECKING
 
 

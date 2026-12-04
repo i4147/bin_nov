@@ -6,14 +6,13 @@ Usage:
     uzz [DIRECTORY]
 
 Examples:
-    $ uzz ~/wheels Runs as a script (python uzz.py) in the directory it should act on; the module can also be imported.
+    $ uzz ~/wheels Runs as a script (python uzz.py) in the directory it should act on; .
 
 """
 
 from __future__ import annotations
-
-from zipfile import BadZipFile, ZipFile
 from pathlib import Path
+from zipfile import BadZipFile, ZipFile
 
 
 def process_wheels(cwd: Path = Path.cwd()) -> None:

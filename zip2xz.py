@@ -5,15 +5,14 @@ Convert .zip archives to .tar.xz, preserving metadata and verifying the result.
 """
 
 from __future__ import annotations
-
 import calendar
 import os
+from pathlib import Path
 import sys
 import tarfile
 import tempfile
-import zipfile
-from pathlib import Path
 from typing import TYPE_CHECKING
+import zipfile
 
 
 def convert(zip_path: Path) -> Path:

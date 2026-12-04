@@ -20,17 +20,16 @@ Command-line script:
 """
 
 from __future__ import annotations
-
 import argparse
+from datetime import datetime
 import json
 import os
+from pathlib import Path
 import random
 import re
+from typing import TYPE_CHECKING
 import unicodedata
 import uuid
-from datetime import datetime
-from pathlib import Path
-from typing import TYPE_CHECKING
 
 
 if TYPE_CHECKING:

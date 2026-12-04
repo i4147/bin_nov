@@ -11,9 +11,8 @@ Examples:
 """
 
 from __future__ import annotations
-
-import sys
 from pathlib import Path
+import sys
 from typing import TYPE_CHECKING
 
 

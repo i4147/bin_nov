@@ -6,12 +6,11 @@ Usage:
     xemoji
 
 Examples:
-    $ xemoji Runs as a script (python xemoji.py) in the directory it should act on; the module can also be imported.
+    $ xemoji Runs as a script (python xemoji.py) in the directory it should act on; .
 
 """
 
 from __future__ import annotations
-
 import json
 from multiprocessing import Pool
 from pathlib import Path

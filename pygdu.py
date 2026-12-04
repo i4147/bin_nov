@@ -6,16 +6,15 @@ Usage:
     pygdu [DIRECTORY]
 
 Examples:
-    $ pygdu ~ Runs as a script (python pygdu.py) in the directory it should act on; the module can also be imported.
+    $ pygdu ~ Runs as a script (python pygdu.py) in the directory it should act on; .
 
 """
 
 from __future__ import annotations
-
-import sys
-from multiprocessing import Pool
 from dataclasses import dataclass, field
+from multiprocessing import Pool
 from pathlib import Path
+import sys
 from typing import TYPE_CHECKING
 
 

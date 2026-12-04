@@ -6,16 +6,15 @@ Usage:
     symlink_so
 
 Examples:
-    $ symlink_so Runs as a script (python symlink_so.py) in the directory it should act on; the module can also be imported.
+    $ symlink_so Runs as a script (python symlink_so.py) in the directory it should act on; .
 
 """
 
 from __future__ import annotations
-
 import glob
 import os
-import re
 from pathlib import Path
+import re
 from typing import TYPE_CHECKING
 
 

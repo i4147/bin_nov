@@ -6,15 +6,14 @@ Usage:
     find_empty_wheels
 
 Examples:
-    $ find_empty_wheels Runs as a script (python find_empty_wheels.py) in the directory it should act on; the module can also be imported.
+    $ find_empty_wheels Runs as a script (python find_empty_wheels.py) in the directory it should act on; .
 
 """
 
 from __future__ import annotations
-
-import zipfile
 from pathlib import Path
 from typing import TYPE_CHECKING
+import zipfile
 
 
 def is_empty_wheel(whl_path: Path) -> bool | None:

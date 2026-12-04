@@ -20,8 +20,8 @@ Command-line script:
 """
 
 from __future__ import annotations
-
 import argparse
+from concurrent.futures import ThreadPoolExecutor, as_completed
 import difflib
 import json
 import os
@@ -29,12 +29,12 @@ import signal
 import sys
 import threading
 import time
-from concurrent.futures import ThreadPoolExecutor, as_completed
 from typing import TYPE_CHECKING
 
 
 if TYPE_CHECKING:
     from typing import Any, Callable, Optional
+
 from dataclasses import dataclass, field
 from pathlib import Path
 

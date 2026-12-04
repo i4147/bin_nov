@@ -6,12 +6,11 @@ Usage:
     pip_sanity_check
 
 Examples:
-    $ pip_sanity_check Runs as a script (python pip_sanity_check.py) in the directory it should act on; the module can also be imported.
+    $ pip_sanity_check Runs as a script (python pip_sanity_check.py) in the directory it should act on; .
 
 """
 
 from __future__ import annotations
-
 import importlib
 import importlib.metadata
 import sys

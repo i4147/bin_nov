@@ -5,7 +5,6 @@ Detect and handle empty wheels and metadata-only installed packages.
 """
 
 from __future__ import annotations
-
 import argparse
 import csv
 import shutil
@@ -18,6 +17,7 @@ from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
     from typing import Iterable, Optional
+
 from pathlib import Path
 from typing import Callable, Sequence
 import zipfile

@@ -20,23 +20,23 @@ Command-line script:
 """
 
 from __future__ import annotations
-
 import argparse
+from collections import Counter
 import contextlib
 import csv
+from datetime import datetime, timezone
 import json
 import os
 import shutil
 import subprocess
 import sys
 import tempfile
-from collections import Counter
-from datetime import datetime, timezone
 from typing import TYPE_CHECKING
 
 
 if TYPE_CHECKING:
     from typing import Callable, Iterable, Optional, Sequence
+
 from dataclasses import dataclass, field
 from pathlib import Path
 

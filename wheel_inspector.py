@@ -5,11 +5,10 @@ Inspect and validate .whl files.
 """
 
 from __future__ import annotations
-
 import argparse
-import zipfile
 from pathlib import Path
 from typing import TYPE_CHECKING
+import zipfile
 
 
 class WheelInspector:

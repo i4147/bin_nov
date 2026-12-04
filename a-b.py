@@ -5,9 +5,8 @@ Remove lines from the first file that also occur in the second file. Pass the tw
 """
 
 from __future__ import annotations
-
-import sys
 from pathlib import Path
+import sys
 
 
 def main() -> None:

@@ -47,20 +47,20 @@ Command-line script:
 """
 
 from __future__ import annotations
-
 import argparse
 import base64
+from concurrent.futures import ProcessPoolExecutor, ThreadPoolExecutor, as_completed
 import contextlib
 import io
 import os
 import subprocess
 import tempfile
-from concurrent.futures import ProcessPoolExecutor, ThreadPoolExecutor, as_completed
 from typing import TYPE_CHECKING
 
 
 if TYPE_CHECKING:
     from typing import Any, Callable, Iterable, Sequence
+
 from pathlib import Path
 import re
 

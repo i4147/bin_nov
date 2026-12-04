@@ -23,14 +23,13 @@ Command-line script:
 """
 
 from __future__ import annotations
-
 import argparse
+from concurrent.futures import ProcessPoolExecutor
 import contextlib
 import io
 import shutil
 import sys
 import tarfile
-from concurrent.futures import ProcessPoolExecutor
 from typing import TYPE_CHECKING
 
 

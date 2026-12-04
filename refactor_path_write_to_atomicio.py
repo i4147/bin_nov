@@ -5,15 +5,14 @@ libcst-based codemod that finds path.write_text/open(...,'w')-style writes and r
 """
 
 from __future__ import annotations
-
-import difflib
-import traceback
 from concurrent.futures import ProcessPoolExecutor, as_completed
-from functools import partial
 from dataclasses import dataclass
+import difflib
+from functools import partial
 import os
 from pathlib import Path
 import sys
+import traceback
 from typing import TYPE_CHECKING, Literal
 
 

@@ -6,16 +6,15 @@ Usage:
     mkpic [-o LEVEL] [-l] [paths ...]
 
 Examples:
-    $ mkpic -o 2 pkg/ Runs as a script (python mkpic.py) in the directory it should act on; the module can also be imported.
+    $ mkpic -o 2 pkg/ Runs as a script (python mkpic.py) in the directory it should act on; .
 
 """
 
 from __future__ import annotations
-
 import compileall
 import os
-import sys
 from pathlib import Path
+import sys
 from typing import TYPE_CHECKING
 
 

@@ -6,20 +6,20 @@ Usage:
     mergedic [inputs ...]
 
 Examples:
-    $ mergedic dic/*.json Runs as a script (python mergedic.py) in the directory it should act on; the module can also be imported.
+    $ mergedic dic/*.json Runs as a script (python mergedic.py) in the directory it should act on; .
 
 """
 
 from __future__ import annotations
-
+from collections import defaultdict
 import json
 import sys
-from collections import defaultdict
 from typing import TYPE_CHECKING
 
 
 if TYPE_CHECKING:
     from typing import Any, Iterable
+
 from pathlib import Path
 import re
 

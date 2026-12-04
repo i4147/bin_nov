@@ -6,7 +6,7 @@ Usage:
     count_chars FILE
 
 Examples:
-    $ count_chars article.txt Runs as a script (python count_chars.py) in the directory it should act on; the module can also be imported.
+    $ count_chars article.txt Runs as a script (python count_chars.py) in the directory it should act on; .
 
 """
 

@@ -5,11 +5,10 @@ Remove Python type annotations from files in place.
 """
 
 from __future__ import annotations
-
 import argparse
+from dataclasses import dataclass
 import multiprocessing as mp
 import os
-from dataclasses import dataclass
 import re
 from typing import TYPE_CHECKING
 

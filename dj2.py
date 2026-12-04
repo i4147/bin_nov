@@ -6,14 +6,13 @@ Usage:
     dj2
 
 Examples:
-    $ cd archived_project && dj2 Runs as a script (python dj2.py) in the directory it should act on; the module can also be imported.
+    $ cd archived_project && dj2 Runs as a script (python dj2.py) in the directory it should act on; .
 
 """
 
 from __future__ import annotations
-
-import shutil
 from pathlib import Path
+import shutil
 from typing import TYPE_CHECKING
 
 

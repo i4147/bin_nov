@@ -20,17 +20,16 @@ Command-line script:
 """
 
 from __future__ import annotations
-
 import argparse
 import base64
 import mimetypes
-import urllib.error
-import urllib.request
 from multiprocessing import Pool
-from urllib.parse import unquote, urldefrag
 from pathlib import Path
 import re
 from typing import TYPE_CHECKING
+import urllib.error
+from urllib.parse import unquote, urldefrag
+import urllib.request
 
 
 if TYPE_CHECKING:

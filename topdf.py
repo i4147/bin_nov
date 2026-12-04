@@ -5,16 +5,16 @@ Unified document-to-PDF converter (HTML, Markdown, CHM, SVG, dictionaries).
 """
 
 from __future__ import annotations
-
 import argparse
 import base64
-import sys
 from html import escape
+import sys
 from typing import TYPE_CHECKING
 
 
 if TYPE_CHECKING:
     from typing import Any, Iterable, Optional, Sequence
+
 from html.parser import HTMLParser
 from pathlib import Path
 import re

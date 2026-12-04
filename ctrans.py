@@ -17,9 +17,10 @@ Command-line script:
 """
 
 from __future__ import annotations
-
 import argparse
 import asyncio
+from collections import deque
+from concurrent.futures import ThreadPoolExecutor
 import importlib
 import inspect
 import json
@@ -27,13 +28,12 @@ import os
 import platform
 import shutil
 import signal
-from collections import deque
-from concurrent.futures import ThreadPoolExecutor
 from typing import TYPE_CHECKING
 
 
 if TYPE_CHECKING:
     from typing import Any, Iterator, Optional
+
 from pathlib import Path
 import sys
 import threading

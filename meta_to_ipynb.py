@@ -6,16 +6,15 @@ Usage:
     meta_to_ipynb METADATA
 
 Examples:
-    $ meta_to_ipynb pkg/METADATA Runs as a script (python meta_to_ipynb.py) in the directory it should act on; the module can also be imported.
+    $ meta_to_ipynb pkg/METADATA Runs as a script (python meta_to_ipynb.py) in the directory it should act on; .
 
 """
 
 from __future__ import annotations
-
 import json
+from pathlib import Path
 import re
 import sys
-from pathlib import Path
 from typing import TYPE_CHECKING
 
 

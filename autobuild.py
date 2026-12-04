@@ -6,16 +6,15 @@ Usage:
     autobuild
 
 Examples:
-    $ autobuild Runs as a script (python autobuild.py) in the directory it should act on; the module can also be imported.
+    $ autobuild Runs as a script (python autobuild.py) in the directory it should act on; .
 
 """
 
 from __future__ import annotations
-
-import subprocess
-import sys
 from multiprocessing import Pool
 from pathlib import Path
+import subprocess
+import sys
 
 
 CURRENT_DIR = Path.cwd()

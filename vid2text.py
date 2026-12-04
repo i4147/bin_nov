@@ -5,13 +5,12 @@ Extract on-screen text from a video using Tesseract OCR.
 """
 
 from __future__ import annotations
-
 import argparse
 import os
+from pathlib import Path
+from queue import Queue
 import sys
 import threading
-from queue import Queue
-from pathlib import Path
 from typing import TYPE_CHECKING
 
 

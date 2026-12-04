@@ -5,16 +5,16 @@ Unified code-snippet extractor for Markdown, HTML and other text files.
 """
 
 from __future__ import annotations
-
 import argparse
 import json
-import sys
 from multiprocessing import Pool
+import sys
 from typing import TYPE_CHECKING
 
 
 if TYPE_CHECKING:
     from typing import Any, Iterable, Iterator, Sequence
+
 from dataclasses import dataclass
 from pathlib import Path
 import re

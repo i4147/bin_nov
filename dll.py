@@ -11,9 +11,8 @@ Examples:
 """
 
 from __future__ import annotations
-
-import sys
 from pathlib import Path
+import sys
 
 
 def delete_lines_from_file() -> None:

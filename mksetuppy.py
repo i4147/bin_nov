@@ -6,19 +6,18 @@ Usage:
     mksetuppy
 
 Examples:
-    $ mksetuppy Runs as a script (python mksetuppy.py) in the directory it should act on; the module can also be imported.
+    $ mksetuppy Runs as a script (python mksetuppy.py) in the directory it should act on; .
 
 """
 
 from __future__ import annotations
-
+from collections import defaultdict
 import email.utils
 import importlib
+from pathlib import Path
 import re
 import subprocess
 import sys
-from collections import defaultdict
-from pathlib import Path
 from typing import TYPE_CHECKING, cast
 
 

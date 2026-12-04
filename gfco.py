@@ -20,7 +20,6 @@ Command-line script:
 """
 
 from __future__ import annotations
-
 import argparse
 import concurrent.futures
 import multiprocessing as mp
@@ -29,6 +28,7 @@ from typing import TYPE_CHECKING, Any
 
 if TYPE_CHECKING:
     from typing import Optional
+
 from pathlib import Path
 import sys
 

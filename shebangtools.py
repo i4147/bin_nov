@@ -5,23 +5,23 @@ Unified shebang inspection and editing tool for source files.
 """
 
 from __future__ import annotations
-
 import argparse
+from concurrent.futures import ProcessPoolExecutor
 import contextlib
 import os
 import sys
-from concurrent.futures import ProcessPoolExecutor
 from typing import TYPE_CHECKING
 
 
 if TYPE_CHECKING:
     from typing import Any, Iterator, Optional, Sequence
+
 from pathlib import Path
 import re
 
 
 TERMUX_PREFIX: str = "#!/data/data/com.termux/files/usr"
-DEFAULT_SHEBANG_FIX: str = "#!#!/data/data/com.termux/usr"
+DEFAULT_SHEBANG_FIX: str = "#!/data/data/com.termux/usr"
 DEFAULT_SHEBANG_ADD: str = f"#!{TERMUX_PREFIX}/bin/env python"
 DEFAULT_SHEBANG_SH: str = f"#!{TERMUX_PREFIX}/bin/bash"
 _TERMUX_PY_SHEBANGS: set[str] = {
@@ -44,44 +44,44 @@ _SHEBANG_TO_EXT: dict[str, str] = {
     "dash": ".sh",
 }
 _RENAME_PATTERNS: list[tuple[Any, ...]] = [
-    (r"#!#!/data/data/com.termux/files/usr/bin/python3?", ".py"),
-    (r"#!#!/data/data/com.termux/files/usr/bin/python3.14?", ".py"),
-    (r"#!#!/data/data/com.termux/files/usr/bin/python3.14?", ".py"),
-    (r"#!#!/data/data/com.termux/files/usr/bin/env python3?", ".py"),
+    (r"#!/data/data/com.termux/files/usr/bin/python3?", ".py"),
+    (r"#!/data/data/com.termux/files/usr/bin/python3.14?", ".py"),
+    (r"#!/data/data/com.termux/files/usr/bin/python3.14?", ".py"),
+    (r"#!/data/data/com.termux/files/usr/bin/env python3?", ".py"),
     (r"#!/usr/bin/env python", ".py"),
     (r"#!/usr/bin/python", ".py"),
-    (r"#!#!/data/data/com.termux/files/usr/bin/env sh", ".sh"),
-    (r"#!#!/data/data/com.termux/files/usr/bin/bash", ".sh"),
-    (r"#!#!/data/data/com.termux/files/usr/bin/sh", ".sh"),
-    (r"#!#!/data/data/com.termux/files/usr/bin/env bash", ".sh"),
+    (r"#!/data/data/com.termux/files/usr/bin/env sh", ".sh"),
+    (r"#!/data/data/com.termux/files/usr/bin/bash", ".sh"),
+    (r"#!/data/data/com.termux/files/usr/bin/sh", ".sh"),
+    (r"#!/data/data/com.termux/files/usr/bin/env bash", ".sh"),
     (r"#!/usr/bin/env bash", ".sh"),
     (r"#!/bin/bash", ".sh"),
     (r"#!/bin/sh", ".sh"),
-    (r"#!#!/data/data/com.termux/files/usr/bin/node", ".js"),
-    (r"#!#!/data/data/com.termux/files/usr/bin/env node", ".js"),
+    (r"#!/data/data/com.termux/files/usr/bin/node", ".js"),
+    (r"#!/data/data/com.termux/files/usr/bin/env node", ".js"),
     (r"#!/usr/bin/env node", ".js"),
     (r"#!/usr/bin/node", ".js"),
-    (r"#!#!/data/data/com.termux/files/usr/bin/ruby", ".rb"),
-    (r"#!#!/data/data/com.termux/files/usr/bin/env ruby", ".rb"),
+    (r"#!/data/data/com.termux/files/usr/bin/ruby", ".rb"),
+    (r"#!/data/data/com.termux/files/usr/bin/env ruby", ".rb"),
     (r"#!/usr/bin/env ruby", ".rb"),
     (r"#!/usr/bin/ruby", ".rb"),
-    (r"#!#!/data/data/com.termux/files/usr/bin/perl", ".pl"),
-    (r"#!#!/data/data/com.termux/files/usr/bin/env perl", ".pl"),
+    (r"#!/data/data/com.termux/files/usr/bin/perl", ".pl"),
+    (r"#!/data/data/com.termux/files/usr/bin/env perl", ".pl"),
     (r"#!/usr/bin/env perl", ".pl"),
     (r"#!/usr/bin/perl", ".pl"),
-    (r"#!#!/data/data/com.termux/files/usr/bin/lua", ".lua"),
-    (r"#!#!/data/data/com.termux/files/usr/bin/env lua", ".lua"),
+    (r"#!/data/data/com.termux/files/usr/bin/lua", ".lua"),
+    (r"#!/data/data/com.termux/files/usr/bin/env lua", ".lua"),
     (r"#!/usr/bin/env lua", ".lua"),
     (r"#!/usr/bin/lua", ".lua"),
-    (r"#!#!/data/data/com.termux/files/usr/bin/php", ".php"),
-    (r"#!#!/data/data/com.termux/files/usr/bin/env php", ".php"),
+    (r"#!/data/data/com.termux/files/usr/bin/php", ".php"),
+    (r"#!/data/data/com.termux/files/usr/bin/env php", ".php"),
     (r"#!/usr/bin/env php", ".php"),
     (r"#!/usr/bin/php", ".php"),
-    (r"#!#!/data/data/com.termux/files/usr/bin/Rscript", ".r"),
+    (r"#!/data/data/com.termux/files/usr/bin/Rscript", ".r"),
     (r"#!/usr/bin/env Rscript", ".r"),
     (r"#!/usr/bin/Rscript", ".r"),
-    (r"#!#!/data/data/com.termux/files/usr/bin/fish", ".fish"),
-    (r"#!#!/data/data/com.termux/files/usr/bin/env fish", ".fish"),
+    (r"#!/data/data/com.termux/files/usr/bin/fish", ".fish"),
+    (r"#!/data/data/com.termux/files/usr/bin/env fish", ".fish"),
     (r"#!/usr/bin/env fish", ".fish"),
     (r"#!/usr/bin/fish", ".fish"),
     (r"#!/usr/bin/awk", ".awk"),

@@ -20,20 +20,20 @@ Command-line script:
 """
 
 from __future__ import annotations
-
 import argparse
+from concurrent.futures import ThreadPoolExecutor
 import contextlib
 import queue
 import shutil
 import time
+from typing import TYPE_CHECKING
 import urllib.parse
 import urllib.request
-from concurrent.futures import ThreadPoolExecutor
-from typing import TYPE_CHECKING
 
 
 if TYPE_CHECKING:
     from typing import Any, Iterable, Iterator, Optional, Self, TextIO
+
 from pathlib import Path
 import re
 import sys

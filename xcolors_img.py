@@ -5,10 +5,9 @@ Converts the image to RGB, tallies pixel frequencies with a Counter and prints t
 """
 
 from __future__ import annotations
-
 import argparse
-import os
 from collections import Counter
+import os
 from typing import TYPE_CHECKING, cast
 
 

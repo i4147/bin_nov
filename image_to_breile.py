@@ -7,10 +7,9 @@ Requires Pillow: pip install Pillow Run: python image_to_braille.py input.jpg -o
 """
 
 from __future__ import annotations
-
 import argparse
-import sys
 from pathlib import Path
+import sys
 from typing import TYPE_CHECKING
 
 

@@ -5,11 +5,10 @@ Image triage: brightness, face presence, NSFW sorting, face boxing. Analysis / d
 """
 
 from __future__ import annotations
-
 import argparse
+from pathlib import Path
 import shutil
 import sys
-from pathlib import Path
 from typing import TYPE_CHECKING, cast
 
 

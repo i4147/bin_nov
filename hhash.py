@@ -17,15 +17,14 @@ Command-line script:
 """
 
 from __future__ import annotations
-
 import argparse
+from functools import reduce
 import hashlib
 import json
 import operator
 import sys
-import uuid as uuidlib
-from functools import reduce
 from typing import TYPE_CHECKING
+import uuid as uuidlib
 
 
 if TYPE_CHECKING:

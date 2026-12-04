@@ -11,13 +11,13 @@ Examples:
 """
 
 from __future__ import annotations
-
 from collections import defaultdict
 from typing import TYPE_CHECKING
 
 
 if TYPE_CHECKING:
     from tree_sitter import Tree
+
 from pathlib import Path
 
 

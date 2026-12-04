@@ -39,19 +39,17 @@ Command-line script:
 """
 
 from __future__ import annotations
-
 import argparse
 import csv
+from dataclasses import asdict, dataclass
+from datetime import datetime, timedelta, timezone
 import json
 import os
+from pathlib import Path
 import sys
+from typing import TYPE_CHECKING
 import urllib.parse
 import urllib.request
-from dataclasses import asdict
-from datetime import datetime, timedelta, timezone
-from dataclasses import dataclass
-from pathlib import Path
-from typing import TYPE_CHECKING
 
 
 if TYPE_CHECKING:

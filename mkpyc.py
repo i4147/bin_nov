@@ -6,17 +6,16 @@ Usage:
     mkpyc [files ...]
 
 Examples:
-    $ mkpyc src/ Runs as a script (python mkpyc.py) in the directory it should act on; the module can also be imported.
+    $ mkpyc src/ Runs as a script (python mkpyc.py) in the directory it should act on; .
 
 """
 
 from __future__ import annotations
-
-import compileall
-import sys
 from collections import deque
+import compileall
 from multiprocessing import get_context
 from pathlib import Path
+import sys
 from typing import TYPE_CHECKING
 
 

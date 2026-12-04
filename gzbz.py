@@ -37,22 +37,22 @@ Command-line script:
 """
 
 from __future__ import annotations
-
 import argparse
 import bz2
+from concurrent.futures import ProcessPoolExecutor
 import contextlib
+from datetime import timedelta
 import gzip
 import mmap
 import shutil
 import tarfile
 import time
-from concurrent.futures import ProcessPoolExecutor
-from datetime import timedelta
 from typing import TYPE_CHECKING
 
 
 if TYPE_CHECKING:
     from typing import Optional, Self, Sequence
+
 from dataclasses import dataclass
 from pathlib import Path
 

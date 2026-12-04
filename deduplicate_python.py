@@ -17,21 +17,20 @@ Command-line script:
 """
 
 from __future__ import annotations
-
 import argparse
 import ast
 import bz2
+from collections import defaultdict
 import gzip
 import hashlib
 import lzma
 import multiprocessing as mp
+from pathlib import Path
 import sys
 import tarfile
 import tempfile
-import zipfile
-from collections import defaultdict
-from pathlib import Path
 from typing import TYPE_CHECKING
+import zipfile
 
 
 if TYPE_CHECKING:

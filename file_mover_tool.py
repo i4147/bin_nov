@@ -51,14 +51,13 @@ Command-line script:
 """
 
 from __future__ import annotations
-
 import argparse
 import hashlib
 import json
-import shutil
-import sys
 from pathlib import Path
+import shutil
 import site
+import sys
 from typing import TYPE_CHECKING
 
 from dh import SKIP_DIRS

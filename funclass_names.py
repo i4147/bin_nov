@@ -6,23 +6,23 @@ Usage:
     funclass_names
 
 Examples:
-    $ funclass_names Runs as a script (python funclass_names.py) in the directory it should act on; the module can also be imported.
+    $ funclass_names Runs as a script (python funclass_names.py) in the directory it should act on; .
 
 """
 
 from __future__ import annotations
-
 import ast
+from collections import defaultdict
 import json
 import multiprocessing as mp
 import tarfile
-import zipfile
-from collections import defaultdict
 from typing import TYPE_CHECKING
+import zipfile
 
 
 if TYPE_CHECKING:
     from typing import Any, Iterator
+
 from pathlib import Path
 import sys
 

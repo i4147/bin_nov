@@ -6,12 +6,11 @@ Usage:
     system_pkgs_reinstaller PACKAGE_LIST
 
 Examples:
-    $ system_pkgs_reinstaller pkgs.txt Runs as a script (python system_pkgs_reinstaller.py) in the directory it should act on; the module can also be imported.
+    $ system_pkgs_reinstaller pkgs.txt Runs as a script (python system_pkgs_reinstaller.py) in the directory it should act on; .
 
 """
 
 from __future__ import annotations
-
 import glob
 import json
 import sys
@@ -20,12 +19,13 @@ from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
     from typing import Any
+
 import os
 from pathlib import Path
 
 
 PROGRESS_SUFFIX: str = ".progress"
-APT_ARCHIVES: Path = Path("#!/data/data/com.termux/cache/apt/archives")
+APT_ARCHIVES: Path = Path("/data/data/com.termux/cache/apt/archives")
 APT_ENV: dict[str, str] = {**os.environ, "APT_CONFIG": os.environ.get("APT_CONFIG", "")}
 
 

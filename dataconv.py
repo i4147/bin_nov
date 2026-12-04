@@ -20,7 +20,6 @@ Command-line script:
 """
 
 from __future__ import annotations
-
 import argparse
 import configparser
 import csv
@@ -28,15 +27,16 @@ import importlib
 import io
 import json
 import mmap
+from multiprocessing import Pool
 import pickle
 import sqlite3
 import sys
-from multiprocessing import Pool
 from typing import TYPE_CHECKING
 
 
 if TYPE_CHECKING:
     from typing import Callable, Iterator, Optional
+
 from pathlib import Path
 import re
 from typing import Any

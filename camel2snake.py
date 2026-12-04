@@ -20,7 +20,6 @@ Command-line script:
 """
 
 from __future__ import annotations
-
 import argparse
 import base64
 import difflib
@@ -28,15 +27,16 @@ import hashlib
 import io
 import json
 import mmap
+from multiprocessing import Pool
 import os
 import sys
 import tokenize
-from multiprocessing import Pool
 from typing import TYPE_CHECKING
 
 
 if TYPE_CHECKING:
     from typing import Iterator
+
 from pathlib import Path
 import re
 from typing import NamedTuple

@@ -7,6 +7,7 @@ Usage:
     python fontconv.py -t ttf
 """
 
+from __future__ import annotations
 import argparse
 from functools import partial
 from pathlib import Path
@@ -15,9 +16,10 @@ from dh import cprint, get_files, mpf, unique_path
 from fontTools.pens.ttGlyphPen import TTGlyphPen
 from fontTools.ttLib import TTFont, newTable
 
+
 CWD = Path.cwd()
-SOURCE_EXTS = [".otf", ".ttf", ".woff", ".woff2"]
-TARGETS = ["woff", "woff2", "ttf"]
+SOURCE_EXTS: list[str] = [".otf", ".ttf", ".woff", ".woff2"]
+TARGETS: list[str] = ["woff", "woff2", "ttf"]
 
 
 def outlines_to_truetype(font: TTFont) -> None:

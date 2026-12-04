@@ -6,16 +6,15 @@ Usage:
     fixparanthes FILE.json
 
 Examples:
-    $ fixparanthes data.json Runs as a script (python fixparanthes.py) in the directory it should act on; the module can also be imported.
+    $ fixparanthes data.json Runs as a script (python fixparanthes.py) in the directory it should act on; .
 
 """
 
 from __future__ import annotations
-
 import json
-import sys
 from pathlib import Path
 import re
+import sys
 
 
 STRING_RE = re.compile(r'"(?:[^"\\]|\\.)*"')

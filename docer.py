@@ -6,7 +6,7 @@ Usage:
     docer FILE
 
 Examples:
-    $ docer invoice.pdf Runs as a script (python docer.py) in the directory it should act on; the module can also be imported.
+    $ docer invoice.pdf Runs as a script (python docer.py) in the directory it should act on; .
 
 """
 

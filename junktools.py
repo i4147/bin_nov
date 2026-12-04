@@ -49,7 +49,6 @@ Command-line script:
 """
 
 from __future__ import annotations
-
 import argparse
 import contextlib
 import os
@@ -61,6 +60,7 @@ from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
     from typing import Iterator, Optional, Sequence
+
 import multiprocessing
 from pathlib import Path
 

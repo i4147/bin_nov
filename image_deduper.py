@@ -6,14 +6,13 @@ Usage:
     image_deduper
 
 Examples:
-    $ image_deduper Runs as a script (python image_deduper.py) in the directory it should act on; the module can also be imported.
+    $ image_deduper Runs as a script (python image_deduper.py) in the directory it should act on; .
 
 """
 
 from __future__ import annotations
-
-import os
 from collections import defaultdict
+import os
 from pathlib import Path
 
 

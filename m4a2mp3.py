@@ -6,14 +6,13 @@ Usage:
     m4a2mp3 SONG.m4a
 
 Examples:
-    $ m4a2mp3 podcast.m4a Runs as a script (python m4a2mp3.py) in the directory it should act on; the module can also be imported.
+    $ m4a2mp3 podcast.m4a Runs as a script (python m4a2mp3.py) in the directory it should act on; .
 
 """
 
 from __future__ import annotations
-
-import subprocess
 from pathlib import Path
+import subprocess
 import sys
 from typing import TYPE_CHECKING
 

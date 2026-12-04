@@ -6,14 +6,13 @@ Usage:
     spdf [pdfs ...]
 
 Examples:
-    $ spdf scans/ Runs as a script (python spdf.py) in the directory it should act on; the module can also be imported.
+    $ spdf scans/ Runs as a script (python spdf.py) in the directory it should act on; .
 
 """
 
 from __future__ import annotations
-
-import sys
 from pathlib import Path
+import sys
 from typing import TYPE_CHECKING
 
 

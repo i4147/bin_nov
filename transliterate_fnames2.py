@@ -5,12 +5,11 @@ Recursively transliterate Persian filenames/directories.
 """
 
 from __future__ import annotations
-
 import argparse
 import pathlib
-import unicodedata
-from typing import TYPE_CHECKING
 import re
+from typing import TYPE_CHECKING
+import unicodedata
 
 
 PERSIAN_MAP: dict[str, str] = {

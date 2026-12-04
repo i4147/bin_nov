@@ -6,12 +6,11 @@ Usage:
     mynano [FILE]
 
 Examples:
-    $ mynano notes.txt Runs as a script (python mynano.py) in the directory it should act on; the module can also be imported.
+    $ mynano notes.txt Runs as a script (python mynano.py) in the directory it should act on; .
 
 """
 
 from __future__ import annotations
-
 import rlcompleter
 from typing import TYPE_CHECKING
 
@@ -19,6 +18,7 @@ from typing import TYPE_CHECKING
 if TYPE_CHECKING:
     from textual.app import ComposeResult
     from textual.widgets import TextEditor
+
 from pathlib import Path
 import sys
 

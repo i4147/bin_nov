@@ -17,15 +17,14 @@ Command-line script:
 """
 
 from __future__ import annotations
-
 import argparse
-import subprocess
-import sys
-import time
 from collections import defaultdict
 from datetime import date
 from pathlib import Path
 import re
+import subprocess
+import sys
+import time
 
 
 REQ: Path = Path("requirements.txt")

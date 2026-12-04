@@ -5,11 +5,10 @@ Sort .whl files in a directory into `installed/` and `not_installed/`. A wheel i
 """
 
 from __future__ import annotations
-
-import re
-import shutil
 from importlib import metadata
 from pathlib import Path
+import re
+import shutil
 import sys
 from typing import TYPE_CHECKING, Any
 

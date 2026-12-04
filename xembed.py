@@ -5,23 +5,21 @@ Recursively extract embedded base64 data-URIs from files.
 """
 
 from __future__ import annotations
-
 import argparse
 import base64
 import binascii
+from collections import deque
 import concurrent.futures
+from dataclasses import asdict, dataclass, field
 import hashlib
 import json
 import mimetypes
 import os
-import sys
-from collections import deque
-from dataclasses import asdict
-from urllib.parse import quote
-from dataclasses import dataclass, field
 from pathlib import Path
 import re
+import sys
 from typing import TYPE_CHECKING
+from urllib.parse import quote
 
 
 if TYPE_CHECKING:

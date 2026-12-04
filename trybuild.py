@@ -5,21 +5,20 @@ Build every Python project under the current directory.
 """
 
 from __future__ import annotations
-
 import argparse
 import contextlib
+from dataclasses import dataclass
 import functools
 import importlib.util
+import multiprocessing as mp
 import os
+from pathlib import Path
 import signal
 import subprocess
 import sys
 import tempfile
 import time
 from typing import TYPE_CHECKING, Any
-from dataclasses import dataclass
-import multiprocessing as mp
-from pathlib import Path
 
 
 try:

@@ -20,7 +20,6 @@ Command-line script:
 """
 
 from __future__ import annotations
-
 import argparse
 import bz2
 import contextlib
@@ -28,13 +27,13 @@ import gzip
 import lzma
 import multiprocessing as mp
 import os
+from pathlib import Path
 import shutil
 import subprocess
 import tarfile
 import tempfile
-import zipfile
-from pathlib import Path
 from typing import TYPE_CHECKING
+import zipfile
 
 
 if TYPE_CHECKING:

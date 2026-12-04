@@ -6,22 +6,22 @@ Usage:
     squizer [paths ...] [--payload]
 
 Examples:
-    $ squizer script.py Runs as a script (python squizer.py) in the directory it should act on; the module can also be imported.
+    $ squizer script.py Runs as a script (python squizer.py) in the directory it should act on; .
 
 """
 
 from __future__ import annotations
-
+import ast
 import base64
 import string
 import sysconfig
-import zlib
-import ast
 from typing import TYPE_CHECKING
+import zlib
 
 
 if TYPE_CHECKING:
     from typing import Any, Callable, Iterator, Sequence
+
 import builtins
 import operator
 from pathlib import Path

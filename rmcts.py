@@ -5,7 +5,6 @@ Remove comments and docstrings from Python files in place using tree-sitter.
 """
 
 from __future__ import annotations
-
 import argparse
 import ast
 from multiprocessing import Pool

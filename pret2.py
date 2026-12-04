@@ -6,20 +6,20 @@ Usage:
     pret2
 
 Examples:
-    $ pret2 Runs as a script (python pret2.py) in the directory it should act on; the module can also be imported.
+    $ pret2 Runs as a script (python pret2.py) in the directory it should act on; .
 
 """
 
 from __future__ import annotations
-
+from multiprocessing.pool import Pool
 import shutil
 import subprocess
-from multiprocessing.pool import Pool
 from typing import TYPE_CHECKING
 
 
 if TYPE_CHECKING:
     from typing import Final
+
 from pathlib import Path
 from typing import NamedTuple
 

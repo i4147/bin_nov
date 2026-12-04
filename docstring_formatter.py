@@ -6,16 +6,15 @@ Usage:
     docstring_formatter [paths ...]
 
 Examples:
-    $ docstring_formatter pkg/ Runs as a script (python docstring_formatter.py) in the directory it should act on; the module can also be imported.
+    $ docstring_formatter pkg/ Runs as a script (python docstring_formatter.py) in the directory it should act on; .
 
 """
 
 from __future__ import annotations
-
 import ast
-from typing import TYPE_CHECKING
 from pathlib import Path
 import re
+from typing import TYPE_CHECKING
 
 
 _BEFORE_MARKER = re.compile(r"[ \t\r\n]+(?=(?:\d+[.)]|\(\d+\)|[-*\u2022]|\*\*[^*\n]+\*\*)\s)")

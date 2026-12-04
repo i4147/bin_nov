@@ -5,13 +5,11 @@ Convert SQL INSERT dump files to streaming newline-delimited JSON.
 """
 
 from __future__ import annotations
-
 import argparse
 import codecs
-import json
-from multiprocessing import Pool
 from dataclasses import dataclass
-from multiprocessing import freeze_support
+import json
+from multiprocessing import Pool, freeze_support
 from pathlib import Path
 import re
 from typing import TYPE_CHECKING

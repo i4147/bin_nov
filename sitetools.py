@@ -7,7 +7,6 @@ repairing installed-package metadata
 """
 
 from __future__ import annotations
-
 import argparse
 import base64
 import contextlib
@@ -16,13 +15,13 @@ import hashlib
 import json
 import multiprocessing
 import os
+from pathlib import Path
 import re
 import shutil
 import site
 import sys
 import sysconfig
 import tarfile
-from pathlib import Path
 from typing import TYPE_CHECKING
 
 

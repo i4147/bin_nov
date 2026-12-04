@@ -10,16 +10,15 @@ Examples:
 """
 
 from __future__ import annotations
-
 import compileall
 import csv
 import os
+from pathlib import Path
 import shutil
 import site
 import sys
-import zipfile
-from pathlib import Path
 from typing import TYPE_CHECKING
+import zipfile
 
 
 def get_user_site_packages() -> Path:

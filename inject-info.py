@@ -11,7 +11,6 @@ Two engines are bundled:
 """
 
 from __future__ import annotations
-
 import argparse
 import ast
 import difflib
@@ -23,6 +22,7 @@ from typing import TYPE_CHECKING
 if TYPE_CHECKING:
     from collections.abc import Iterable, Iterator, Sequence
     from typing import Any
+
 from collections.abc import Callable
 from pathlib import Path
 import re

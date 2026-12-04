@@ -23,14 +23,12 @@ Command-line script:
 """
 
 from __future__ import annotations
-
 import argparse
 import contextlib
+from dataclasses import asdict, dataclass
 import json
-import sys
-from dataclasses import asdict
-from dataclasses import dataclass
 from pathlib import Path
+import sys
 from typing import TYPE_CHECKING
 
 

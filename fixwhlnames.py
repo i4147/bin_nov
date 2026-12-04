@@ -20,17 +20,17 @@ Command-line script:
 """
 
 from __future__ import annotations
-
 import argparse
-import shutil
-import zipfile
 from email.parser import HeaderParser
 from multiprocessing import Pool
+import shutil
 from typing import TYPE_CHECKING
+import zipfile
 
 
 if TYPE_CHECKING:
     from typing import Any, Final
+
 from pathlib import Path
 import re
 

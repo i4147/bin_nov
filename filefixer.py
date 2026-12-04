@@ -23,9 +23,10 @@ Command-line script:
 """
 
 from __future__ import annotations
-
 import argparse
 import concurrent.futures
+from dataclasses import dataclass
+from io import StringIO
 import mimetypes
 import os
 import re
@@ -34,10 +35,8 @@ import subprocess
 import sys
 import tarfile
 import tokenize
-import zipfile
-from io import StringIO
-from dataclasses import dataclass
 from typing import TYPE_CHECKING
+import zipfile
 
 
 if TYPE_CHECKING:

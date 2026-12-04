@@ -11,7 +11,6 @@ Examples:
 """
 
 from __future__ import annotations
-
 import importlib
 import os
 import pkgutil
@@ -21,6 +20,7 @@ from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
     from typing import Any
+
 import json
 from pathlib import Path
 import site

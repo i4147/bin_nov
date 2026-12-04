@@ -20,20 +20,19 @@ Command-line script:
 """
 
 from __future__ import annotations
-
 import argparse
 import codecs
-import fnmatch
-import math
-import os
-import sys
-import time
 from collections import Counter
 from concurrent.futures import ProcessPoolExecutor
-from functools import partial
 from dataclasses import dataclass
 from enum import Enum
+import fnmatch
+from functools import partial
+import math
+import os
 from pathlib import Path
+import sys
+import time
 from typing import TYPE_CHECKING
 
 

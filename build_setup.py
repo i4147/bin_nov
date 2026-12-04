@@ -6,15 +6,14 @@ Usage:
     build_setup PACKAGE_FOLDER [VERSION]
 
 Examples:
-    $ build_setup ./mypkg 1.4.7 Runs as a script (python build_setup.py) in the directory it should act on; the module can also be imported.
+    $ build_setup ./mypkg 1.4.7 Runs as a script (python build_setup.py) in the directory it should act on; .
 
 """
 
 from __future__ import annotations
-
+from pathlib import Path
 import re
 import sys
-from pathlib import Path
 from typing import TYPE_CHECKING
 
 

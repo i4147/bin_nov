@@ -20,17 +20,16 @@ Command-line script:
 """
 
 from __future__ import annotations
-
 import argparse
 import contextlib
+from dataclasses import dataclass, field
 import multiprocessing
 import multiprocessing.pool
+from pathlib import Path
 import re
 import sys
-import zipfile
 from typing import TYPE_CHECKING
-from dataclasses import dataclass, field
-from pathlib import Path
+import zipfile
 
 
 DEFAULT_OUTPUT_DIR: Path = Path("/sdcard/_static/fonts")

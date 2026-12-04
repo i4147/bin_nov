@@ -6,7 +6,7 @@ Usage:
     bf_nlp FILE
 
 Examples:
-    $ bf_nlp article.txt Runs as a script (python bf_nlp.py) in the directory it should act on; the module can also be imported.
+    $ bf_nlp article.txt Runs as a script (python bf_nlp.py) in the directory it should act on; .
 
 """
 

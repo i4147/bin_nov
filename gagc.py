@@ -6,18 +6,17 @@ Usage:
     gagc
 
 Examples:
-    $ gagc Runs as a script (python gagc.py) in the directory it should act on; the module can also be imported.
+    $ gagc Runs as a script (python gagc.py) in the directory it should act on; .
 
 """
 
 from __future__ import annotations
-
-import os
-import subprocess
 from datetime import datetime
-from typing import TYPE_CHECKING
+import os
 from pathlib import Path
+import subprocess
 import sys
+from typing import TYPE_CHECKING
 
 
 def run_command(command: list[str]) -> subprocess.CompletedProcess:

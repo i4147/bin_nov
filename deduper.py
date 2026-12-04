@@ -5,23 +5,21 @@ Parses modules with libcst (including .zip/.tar archives), hashes top-level func
 """
 
 from __future__ import annotations
-
 import argparse
 import bz2
+from collections import defaultdict
+from dataclasses import dataclass
 import gzip
 import hashlib
 import json
 import lzma
 import multiprocessing as mp
+from pathlib import Path
 import sys
 import tarfile
 import tempfile
-import zipfile
-from collections import defaultdict
-from dataclasses import dataclass
 from typing import TYPE_CHECKING, Literal
-
-from pathlib import Path
+import zipfile
 
 import libcst as cst
 

@@ -6,17 +6,16 @@ Usage:
     forfin EXTENSION COMMAND [args ...]
 
 Examples:
-    $ forfin .svg svgo -o out/ Runs as a script (python forfin.py) in the directory it should act on; the module can also be imported.
+    $ forfin .svg svgo -o out/ Runs as a script (python forfin.py) in the directory it should act on; .
 
 """
 
 from __future__ import annotations
-
-import subprocess
-import sys
 from functools import partial
 from multiprocessing import Pool, cpu_count
 from pathlib import Path
+import subprocess
+import sys
 from typing import TYPE_CHECKING
 
 

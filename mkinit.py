@@ -20,13 +20,12 @@ Command-line script:
 """
 
 from __future__ import annotations
-
 import argparse
 import ast
-import fnmatch
-import sys
 from dataclasses import dataclass
+import fnmatch
 from pathlib import Path
+import sys
 from typing import TYPE_CHECKING
 
 

@@ -6,7 +6,7 @@ Usage:
     ruffbin
 
 Examples:
-    $ ruffbin Runs as a script (python ruffbin.py) in the directory it should act on; the module can also be imported.
+    $ ruffbin Runs as a script (python ruffbin.py) in the directory it should act on; .
 
 """
 

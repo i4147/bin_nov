@@ -5,15 +5,14 @@ Split a text file into chunks, translate each chunk, and save results to JSON.
 """
 
 from __future__ import annotations
-
 import argparse
+from concurrent.futures import ThreadPoolExecutor
 import json
 import os
 import signal
 import sys
-import time
-from concurrent.futures import ThreadPoolExecutor
 import threading
+import time
 from typing import TYPE_CHECKING
 
 
@@ -22,12 +21,7 @@ if TYPE_CHECKING:
 
 from pathlib import Path
 
-from tenacity import (
-    retry,
-    retry_if_exception_type,
-    stop_after_attempt,
-    wait_exponential,
-)
+from tenacity import retry, retry_if_exception_type, stop_after_attempt, wait_exponential
 
 
 if TYPE_CHECKING:

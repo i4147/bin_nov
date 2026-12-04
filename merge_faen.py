@@ -6,12 +6,11 @@ Usage:
     merge_faen
 
 Examples:
-    $ merge_faen Runs as a script (python merge_faen.py) in the directory it should act on; the module can also be imported.
+    $ merge_faen Runs as a script (python merge_faen.py) in the directory it should act on; .
 
 """
 
 from __future__ import annotations
-
 import json
 import os
 from pathlib import Path

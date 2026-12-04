@@ -20,10 +20,9 @@ Command-line script:
 """
 
 from __future__ import annotations
-
 import argparse
-import multiprocessing as mp
 from dataclasses import dataclass
+import multiprocessing as mp
 from pathlib import Path
 import sys
 from typing import TYPE_CHECKING

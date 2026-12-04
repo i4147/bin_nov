@@ -5,19 +5,19 @@ Translate a word-list file into a JSON mapping on Termux.
 """
 
 from __future__ import annotations
-
 import argparse
+from collections import OrderedDict
+from concurrent.futures import ThreadPoolExecutor, as_completed
 import json
 import os
 import sys
 import time
-from collections import OrderedDict
-from concurrent.futures import ThreadPoolExecutor, as_completed
 from typing import TYPE_CHECKING
 
 
 if TYPE_CHECKING:
     from typing import Any, Optional
+
 from pathlib import Path
 import tempfile
 import threading

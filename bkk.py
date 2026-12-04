@@ -6,7 +6,7 @@ Usage:
     bkk
 
 Examples:
-    $ bkk Runs as a script (python bkk.py) in the directory it should act on; the module can also be imported.
+    $ bkk Runs as a script (python bkk.py) in the directory it should act on; .
 
 """
 

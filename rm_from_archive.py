@@ -6,18 +6,17 @@ Usage:
     rm_from_archive ARCHIVE.tar.zst MEMBER
 
 Examples:
-    $ rm_from_archive pkg.tar.zst pkg/tests.py Runs as a script (python rm_from_archive.py) in the directory it should act on; the module can also be imported.
+    $ rm_from_archive pkg.tar.zst pkg/tests.py Runs as a script (python rm_from_archive.py) in the directory it should act on; .
 
 """
 
 from __future__ import annotations
-
 import os
+from pathlib import Path
 import shutil
 import sys
 import tarfile
 import tempfile
-from pathlib import Path
 from typing import TYPE_CHECKING
 
 

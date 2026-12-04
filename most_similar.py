@@ -20,7 +20,6 @@ Command-line script:
 """
 
 from __future__ import annotations
-
 import argparse
 import hashlib
 import sys
@@ -29,6 +28,7 @@ from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
     from typing import Iterator
+
 import ast
 from dataclasses import dataclass, field
 from pathlib import Path

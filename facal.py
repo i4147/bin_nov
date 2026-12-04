@@ -6,14 +6,13 @@ Usage:
     facal
 
 Examples:
-    $ facal Runs as a script (python facal.py) in the directory it should act on; the module can also be imported.
+    $ facal Runs as a script (python facal.py) in the directory it should act on; .
 
 """
 
 from __future__ import annotations
-
-import sys
 from datetime import date
+import sys
 
 
 _PERSIAN_DIGITS: dict[int, int] = str.maketrans("0123456789", "۰۱۲۳۴۵۶۷۸۹")

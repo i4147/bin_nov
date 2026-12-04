@@ -6,15 +6,14 @@ Usage:
     pyruf [ruff arguments ...]
 
 Examples:
-    $ pyruf --fix Runs as a script (python pyruf.py) in the directory it should act on; the module can also be imported.
+    $ pyruf --fix Runs as a script (python pyruf.py) in the directory it should act on; .
 
 """
 
 from __future__ import annotations
-
+from pathlib import Path
 import subprocess
 import sys
-from pathlib import Path
 from typing import TYPE_CHECKING
 
 

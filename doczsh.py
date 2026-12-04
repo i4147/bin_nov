@@ -5,7 +5,6 @@ Add short end-of-line explanations to zsh scripts for beginners.
 """
 
 from __future__ import annotations
-
 import argparse
 from pathlib import Path
 import re

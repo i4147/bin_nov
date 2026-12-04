@@ -5,15 +5,14 @@ Speech-to-text and text-to-speech utilities (transcribe, speak, play).
 """
 
 from __future__ import annotations
-
 import argparse
+from pathlib import Path
 import shlex
 import subprocess
 import sys
 import tempfile
-from urllib.request import pathname2url
-from pathlib import Path
 from typing import TYPE_CHECKING
+from urllib.request import pathname2url
 
 
 if TYPE_CHECKING:

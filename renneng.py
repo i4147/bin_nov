@@ -6,12 +6,11 @@ Usage:
     renneng
 
 Examples:
-    $ renneng Runs as a script (python renneng.py) in the directory it should act on; the module can also be imported.
+    $ renneng Runs as a script (python renneng.py) in the directory it should act on; .
 
 """
 
 from __future__ import annotations
-
 import os
 from pathlib import Path
 import re

@@ -6,12 +6,11 @@ Usage:
     gitclone URL [DESTINATION]
 
 Examples:
-    $ gitclone https://github.com/user/repo.git Runs as a script (python gitclone.py) in the directory it should act on; the module can also be imported.
+    $ gitclone https://github.com/user/repo.git Runs as a script (python gitclone.py) in the directory it should act on; .
 
 """
 
 from __future__ import annotations
-
 import re
 import subprocess
 from typing import TYPE_CHECKING
@@ -19,6 +18,7 @@ from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
     from typing import Any
+
 from pathlib import Path
 import sys
 

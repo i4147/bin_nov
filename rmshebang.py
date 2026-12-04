@@ -1,13 +1,16 @@
 #!/data/data/com.termux/files/usr/bin/env python
+from __future__ import annotations
 import argparse
-import os
-import re
-import sys
 from concurrent.futures import ThreadPoolExecutor
 from functools import partial
+import os
 from pathlib import Path
+import re
+import sys
+from typing import TextIO
 
 from dh import atomic_write, fsz, get_files
+
 
 SCAN_LINES: int = 3
 MAX_WORKERS: int = min(8, os.cpu_count() or 4)
@@ -17,7 +20,7 @@ TERMUX_ENV: str = "/data/data/com.termux/files/usr/bin/env"
 MIN_SCORE: int = 2
 
 # each pattern counts once if it matches anywhere in the file
-PY_PATTERNS = [
+PY_PATTERNS: list[re.Pattern[str]] = [
     re.compile(p, re.M)
     for p in (
         r"^\s*def \w+\(",
@@ -34,7 +37,7 @@ PY_PATTERNS = [
         r"\blambda\b.*:",
     )
 ]
-SH_PATTERNS = [
+SH_PATTERNS: list[re.Pattern[str]] = [
     re.compile(p, re.M)
     for p in (
         r"^\s*(then|fi|esac|done)\b",
@@ -50,7 +53,7 @@ SH_PATTERNS = [
         r"2>&1|>\s*/dev/null",
     )
 ]
-ZSH_PATTERNS = [
+ZSH_PATTERNS: list[re.Pattern[str]] = [
     re.compile(p, re.M)
     for p in (
         r"\b(typeset|setopt|unsetopt|autoload|compdef|zstyle|bindkey|zmodload|emulate|precmd|preexec)\b",
@@ -87,7 +90,7 @@ def interp_name(shebang: str) -> str | None:
     return name
 
 
-def scan_head(fh) -> tuple[list[str], int | None, str | None]:
+def scan_head(fh: TextIO) -> tuple[list[str], int | None, str | None]:
     """Read up to SCAN_LINES lines. Return (lines, shebang index, interpreter)."""
     head: list[str] = []
     for i in range(SCAN_LINES):

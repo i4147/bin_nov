@@ -11,7 +11,6 @@ Examples:
 """
 
 from __future__ import annotations
-
 import datetime as dt
 import os
 import subprocess
@@ -22,11 +21,12 @@ from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
     from typing import Any
+
 from pathlib import Path
 
 
 LOG_DIR = Path.home() / "tmp" / "log" / "apps"
-REAL_GH: str = "#!/data/data/com.termux/files/usr/bin/gh"
+REAL_GH: str = "/data/data/com.termux/files/usr/bin/gh"
 
 
 def find_real_gh() -> Any | None:

@@ -20,18 +20,18 @@ Command-line script:
 """
 
 from __future__ import annotations
-
 import argparse
+from collections import defaultdict
+from concurrent.futures import ThreadPoolExecutor, as_completed
 import hashlib
 import os
 import time
-from collections import defaultdict
-from concurrent.futures import ThreadPoolExecutor, as_completed
 from typing import TYPE_CHECKING
 
 
 if TYPE_CHECKING:
     from typing import Optional
+
 from dataclasses import dataclass, field
 from pathlib import Path
 import sys

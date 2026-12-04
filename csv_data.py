@@ -5,15 +5,14 @@ CSV utilities: CSV->JSON, duplicated-line reports, dpkg inventory. Analysis / de
 """
 
 from __future__ import annotations
-
 import argparse
-import csv
-import json
-import subprocess
-import sys
 from collections import Counter, defaultdict
 from concurrent.futures import ThreadPoolExecutor
+import csv
+import json
 from pathlib import Path
+import subprocess
+import sys
 from typing import TYPE_CHECKING
 
 

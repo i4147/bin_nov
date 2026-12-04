@@ -6,16 +6,15 @@ Usage:
     tolo [-f LISTFILE] [files ...]
 
 Examples:
-    $ tolo tool.py $ tolo -f scripts.txt Runs as a script (python tolo.py) in the directory it should act on; the module can also be imported.
+    $ tolo tool.py $ tolo -f scripts.txt Runs as a script (python tolo.py) in the directory it should act on; .
 
 """
 
 from __future__ import annotations
-
 import glob
+from pathlib import Path
 import shutil
 import sys
-from pathlib import Path
 
 
 h = Path.home() / ".local" / "bin"

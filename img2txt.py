@@ -6,15 +6,14 @@ Usage:
     img2txt [images ...]
 
 Examples:
-    $ img2txt scan.png Runs as a script (python img2txt.py) in the directory it should act on; the module can also be imported.
+    $ img2txt scan.png Runs as a script (python img2txt.py) in the directory it should act on; .
 
 """
 
 from __future__ import annotations
-
-import sys
 from collections import deque
 from pathlib import Path
+import sys
 from typing import TYPE_CHECKING
 
 

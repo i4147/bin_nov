@@ -40,19 +40,19 @@ Command-line script:
 """
 
 from __future__ import annotations
-
 import argparse
+from collections import defaultdict
 import concurrent.futures
 import hashlib
 import json
 import os
 import re
-from collections import defaultdict
 from typing import TYPE_CHECKING
 
 
 if TYPE_CHECKING:
     from typing import Any, Iterable, Optional
+
 import ast
 import contextlib
 import multiprocessing

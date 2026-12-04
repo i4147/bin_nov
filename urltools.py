@@ -5,21 +5,21 @@ Unified URL extraction and cleaning toolkit.
 """
 
 from __future__ import annotations
-
 import argparse
+from collections import defaultdict
 import hashlib
+from multiprocessing import Pool
 import sys
 import tarfile
-import zipfile
-from collections import defaultdict
-from multiprocessing import Pool
-from urllib.parse import unquote, urlparse
 from typing import TYPE_CHECKING
+from urllib.parse import unquote, urlparse
+import zipfile
 
 
 if TYPE_CHECKING:
     from collections.abc import Iterable
     from typing import Any, Optional
+
 from pathlib import Path
 import re
 

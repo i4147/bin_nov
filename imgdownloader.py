@@ -20,18 +20,18 @@ Command-line script:
 """
 
 from __future__ import annotations
-
 import argparse
+from concurrent.futures import ThreadPoolExecutor, as_completed
 import io
 import os
 import re
-import urllib.parse
-from concurrent.futures import ThreadPoolExecutor, as_completed
 from typing import TYPE_CHECKING
+import urllib.parse
 
 
 if TYPE_CHECKING:
     from typing import Any, Iterable, Sequence
+
 from pathlib import Path
 import sys
 

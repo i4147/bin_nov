@@ -6,24 +6,24 @@ Usage:
     arx [directory]
 
 Examples:
-    $ arx $ arx ~/Downloads Runs as a script (python arx.py) in the directory it should act on; the module can also be imported.
+    $ arx $ arx ~/Downloads Runs as a script (python arx.py) in the directory it should act on; .
 
 """
 
 from __future__ import annotations
-
-import shutil
-import sys
-from multiprocessing import Pool
 from contextlib import contextmanager
 import gzip
 import io
 import lzma
+from multiprocessing import Pool
+import shutil
+import sys
 from typing import TYPE_CHECKING, Literal
 
 
 if TYPE_CHECKING:
     from typing import Any, BinaryIO, Generator
+
 from pathlib import Path
 import tarfile
 import zipfile

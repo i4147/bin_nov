@@ -5,11 +5,10 @@ Renders the picked quote rainbow-wrapped in the terminal with the author line; s
 """
 
 from __future__ import annotations
-
 import json
+from pathlib import Path
 import random
 from shutil import get_terminal_size
-from pathlib import Path
 
 
 FILE_NAME: str = "/sdcard/data/quotes/quotes.json"

@@ -6,14 +6,13 @@ Usage:
     rename_svg_fonts [FILE.svg | DIRECTORY]
 
 Examples:
-    $ rename_svg_fonts fonts/ Runs as a script (python rename_svg_fonts.py) in the directory it should act on; the module can also be imported.
+    $ rename_svg_fonts fonts/ Runs as a script (python rename_svg_fonts.py) in the directory it should act on; .
 
 """
 
 from __future__ import annotations
-
-import re
 from pathlib import Path
+import re
 import sys
 
 

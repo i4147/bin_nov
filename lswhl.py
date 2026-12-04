@@ -5,12 +5,11 @@ Prints each wheel highlighted when it declares console entry points, and can fol
 """
 
 from __future__ import annotations
-
 import argparse
-import shutil
-import zipfile
 from pathlib import Path
+import shutil
 from typing import TYPE_CHECKING
+import zipfile
 
 
 HIGHLIGHT: tuple[int, int, int] = (206, 236, 132)

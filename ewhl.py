@@ -20,12 +20,11 @@ Command-line script:
 """
 
 from __future__ import annotations
-
 import argparse
-import shutil
-import zipfile
 from pathlib import Path
+import shutil
 from typing import TYPE_CHECKING
+import zipfile
 
 
 def is_empty_wheel(wheel_path: Path) -> bool:

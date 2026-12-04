@@ -17,12 +17,11 @@ Command-line script:
 """
 
 from __future__ import annotations
-
 import argparse
-import sys
-from urllib.parse import urljoin, urlparse
 from pathlib import Path
+import sys
 from typing import TYPE_CHECKING, cast
+from urllib.parse import urljoin, urlparse
 
 
 if TYPE_CHECKING:

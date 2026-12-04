@@ -6,7 +6,7 @@ Usage:
     striper FILE
 
 Examples:
-    $ striper notes.txt Runs as a script (python striper.py) in the directory it should act on; the module can also be imported.
+    $ striper notes.txt Runs as a script (python striper.py) in the directory it should act on; .
 
 """
 

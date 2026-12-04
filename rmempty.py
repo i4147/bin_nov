@@ -5,10 +5,9 @@ Skips __init__.py; lists every match and unlinks them in place. Permanent deleti
 """
 
 from __future__ import annotations
-
+from pathlib import Path
 import select
 import sys
-from pathlib import Path
 from typing import TYPE_CHECKING
 
 

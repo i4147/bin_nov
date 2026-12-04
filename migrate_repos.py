@@ -17,17 +17,17 @@ Command-line script:
 """
 
 from __future__ import annotations
-
 import argparse
+from datetime import datetime
 import os
 import shutil
 import subprocess
-from datetime import datetime
 from typing import TYPE_CHECKING
 
 
 if TYPE_CHECKING:
     from typing import Any
+
 from pathlib import Path
 import sys
 

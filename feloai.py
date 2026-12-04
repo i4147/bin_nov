@@ -6,17 +6,16 @@ Usage:
     feloai PROMPT
 
 Examples:
-    $ feloai 'write a python script that renames files' Runs as a script (python feloai.py) in the directory it should act on; the module can also be imported.
+    $ feloai 'write a python script that renames files' Runs as a script (python feloai.py) in the directory it should act on; .
 
 """
 
 from __future__ import annotations
-
 import datetime as dt
 import os
+from pathlib import Path
 import subprocess
 import sys
-from pathlib import Path
 
 
 LOG_DIR = Path.home() / "tmp" / "apps"

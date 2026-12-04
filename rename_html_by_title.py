@@ -6,22 +6,22 @@ Usage:
     rename_html_by_title
 
 Examples:
-    $ rename_html_by_title Runs as a script (python rename_html_by_title.py) in the directory it should act on; the module can also be imported.
+    $ rename_html_by_title Runs as a script (python rename_html_by_title.py) in the directory it should act on; .
 
 """
 
 from __future__ import annotations
-
-import html
-import unicodedata
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime
+import html
 from multiprocessing import Pool
 from typing import TYPE_CHECKING
+import unicodedata
 
 
 if TYPE_CHECKING:
     from typing import Any
+
 from dataclasses import dataclass
 from functools import lru_cache
 from pathlib import Path

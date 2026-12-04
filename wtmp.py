@@ -5,7 +5,6 @@ Performs an initial filesystem walk, then watches with watchfiles (falling back 
 """
 
 from __future__ import annotations
-
 import os
 import shutil
 import time
@@ -14,6 +13,7 @@ from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
     from typing import Any
+
 import pathlib
 from pathlib import Path
 import sys
@@ -106,7 +106,7 @@ if _BACKEND == "watchdog":
 
 
 if __name__ == "__main__":
-    path = sys.argv[1] if len(sys.argv) > 1 else "#!/data/data/com.termux/files/usr/tmp"
+    path = sys.argv[1] if len(sys.argv) > 1 else "/data/data/com.termux/files/usr/tmp"
     startup_scan(path)
     if _BACKEND == "watchfiles":
         run_watchfiles(path)

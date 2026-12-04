@@ -20,12 +20,11 @@ Command-line script:
 """
 
 from __future__ import annotations
-
 import argparse
-import shutil
 from concurrent.futures import as_completed
 from pathlib import Path
 import re
+import shutil
 import sys
 from typing import TYPE_CHECKING
 

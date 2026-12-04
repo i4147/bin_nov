@@ -5,15 +5,15 @@ Transliterate non-ASCII file/dir names in place.
 """
 
 from __future__ import annotations
-
 import argparse
 import sys
-import unicodedata
 from typing import TYPE_CHECKING
+import unicodedata
 
 
 if TYPE_CHECKING:
     from typing import Any
+
 from pathlib import Path
 import re
 

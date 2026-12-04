@@ -5,13 +5,12 @@ Syntax-check files and move/copy the invalid ones aside. Analysis / deduplicatio
 """
 
 from __future__ import annotations
-
 import argparse
 import ast
-import shutil
-import subprocess
 from concurrent.futures import ProcessPoolExecutor, as_completed
 from pathlib import Path
+import shutil
+import subprocess
 from typing import TYPE_CHECKING
 
 

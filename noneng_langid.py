@@ -6,12 +6,11 @@ Usage:
     noneng_langid
 
 Examples:
-    $ noneng_langid Runs as a script (python noneng_langid.py) in the directory it should act on; the module can also be imported.
+    $ noneng_langid Runs as a script (python noneng_langid.py) in the directory it should act on; .
 
 """
 
 from __future__ import annotations
-
 import math
 import sys
 from typing import TYPE_CHECKING
@@ -19,6 +18,7 @@ from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
     from typing import Iterator
+
 from pathlib import Path
 
 

@@ -6,15 +6,14 @@ Usage:
     bat2bash [DIRECTORY]
 
 Examples:
-    $ bat2bash ./scripts Runs as a script (python bat2bash.py) in the directory it should act on; the module can also be imported.
+    $ bat2bash ./scripts Runs as a script (python bat2bash.py) in the directory it should act on; .
 
 """
 
 from __future__ import annotations
-
+from pathlib import Path
 import re
 import sys
-from pathlib import Path
 from typing import TYPE_CHECKING
 
 

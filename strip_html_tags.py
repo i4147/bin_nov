@@ -6,17 +6,16 @@ Usage:
     strip_html_tags [paths ...]
 
 Examples:
-    $ strip_html_tags pages/ Runs as a script (python strip_html_tags.py) in the directory it should act on; the module can also be imported.
+    $ strip_html_tags pages/ Runs as a script (python strip_html_tags.py) in the directory it should act on; .
 
 """
 
 from __future__ import annotations
-
+from html.parser import HTMLParser
 import multiprocessing as mp
 import os
-import sys
-from html.parser import HTMLParser
 from pathlib import Path
+import sys
 from typing import TYPE_CHECKING
 
 

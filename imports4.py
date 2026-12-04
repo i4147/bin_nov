@@ -17,7 +17,6 @@ Command-line script:
 """
 
 from __future__ import annotations
-
 import argparse
 import ast
 import concurrent.futures
@@ -34,6 +33,7 @@ from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
     from typing import Any, Iterable
+
 from pathlib import Path
 from typing import Sequence
 

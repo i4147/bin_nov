@@ -17,16 +17,15 @@ Command-line script:
 """
 
 from __future__ import annotations
-
 import argparse
 import bz2
 import gzip
 import lzma
 import os
+from pathlib import Path
 import shutil
 import sys
 import tempfile
-from pathlib import Path
 from typing import TYPE_CHECKING
 
 

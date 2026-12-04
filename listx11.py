@@ -5,7 +5,6 @@ Save full paths of files installed by selected Termux packages to ~/x11.txt. Pac
 """
 
 from __future__ import annotations
-
 import fnmatch
 import subprocess
 import sys
@@ -14,6 +13,7 @@ from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
     from typing import Any, Iterable
+
 import os
 from pathlib import Path
 

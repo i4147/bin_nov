@@ -6,12 +6,11 @@ Usage:
     stripy [paths ...]
 
 Examples:
-    $ stripy pkg/ Runs as a script (python stripy.py) in the directory it should act on; the module can also be imported.
+    $ stripy pkg/ Runs as a script (python stripy.py) in the directory it should act on; .
 
 """
 
 from __future__ import annotations
-
 import ast
 import multiprocessing as mp
 import sys
@@ -20,6 +19,7 @@ from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
     from typing import Sequence
+
 from dataclasses import dataclass
 from pathlib import Path
 

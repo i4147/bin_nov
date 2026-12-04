@@ -47,16 +47,15 @@ Command-line script:
 """
 
 from __future__ import annotations
-
 import argparse
 import difflib
 import filecmp
 import hashlib
 import os
-import shutil
-import sys
-from string import Template
 from pathlib import Path
+import shutil
+from string import Template
+import sys
 from typing import TYPE_CHECKING
 
 

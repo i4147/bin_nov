@@ -5,21 +5,21 @@ Typer CLI with init/dev/new-script/wheel/setup/cargo/project command groups: sca
 """
 
 from __future__ import annotations
-
 import configparser
+from email.parser import Parser
 import json
 import re
 import shutil
 import subprocess
 import tempfile
-import zipfile
-from email.parser import Parser
 from typing import TYPE_CHECKING
+import zipfile
 
 
 if TYPE_CHECKING:
     import configparser
     from typing import Annotated, Any, Iterable, NoReturn
+
 from dataclasses import dataclass, field
 from enum import StrEnum
 from pathlib import Path

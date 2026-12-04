@@ -5,7 +5,6 @@ Extract shell function definitions from scripts into individual files.
 """
 
 from __future__ import annotations
-
 import argparse
 import contextlib
 from multiprocessing import Pool

@@ -44,7 +44,6 @@ pkgtools site-copy requests --dest ~/tmp/packages
 """
 
 from __future__ import annotations
-
 import argparse
 import concurrent.futures
 import csv
@@ -58,6 +57,7 @@ from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
     from typing import Any, Sequence
+
 from pathlib import Path
 import site
 

@@ -6,20 +6,19 @@ Usage:
     inject_wheel_to_pip_cache WHEEL.whl
 
 Examples:
-    $ inject_wheel_to_pip_cache dist/pkg-1.0-py3-none-any.whl Runs as a script (python inject_wheel_to_pip_cache.py) in the directory it should act on; the module can also be imported.
+    $ inject_wheel_to_pip_cache dist/pkg-1.0-py3-none-any.whl Runs as a script (python inject_wheel_to_pip_cache.py) in the directory it should act on; .
 
 """
 
 from __future__ import annotations
-
+from email import policy
+from email.parser import Parser
 import hashlib
 import json
+from pathlib import Path
 import shutil
 import subprocess
 import zipfile
-from email import policy
-from email.parser import Parser
-from pathlib import Path
 
 
 def wheel_cache_hash(link_url: str) -> str:

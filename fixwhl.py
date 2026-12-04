@@ -6,17 +6,16 @@ Usage:
     fixwhl
 
 Examples:
-    $ fixwhl Runs as a script (python fixwhl.py) in the directory it should act on; the module can also be imported.
+    $ fixwhl Runs as a script (python fixwhl.py) in the directory it should act on; .
 
 """
 
 from __future__ import annotations
-
 from collections import defaultdict
 from email.parser import Parser
-from zipfile import ZipFile
 from pathlib import Path
 from typing import TYPE_CHECKING
+from zipfile import ZipFile
 
 
 def parse_metadata_from_wheel(wheel_path: Path) -> tuple[str, str]:

@@ -6,14 +6,13 @@ Usage:
     finglish
 
 Examples:
-    $ finglish Runs as a script (python finglish.py) in the directory it should act on; the module can also be imported.
+    $ finglish Runs as a script (python finglish.py) in the directory it should act on; .
 
 """
 
 from __future__ import annotations
-
-import unicodedata
 from pathlib import Path
+import unicodedata
 
 
 def custom_persian_to_finglish(text: str) -> str:

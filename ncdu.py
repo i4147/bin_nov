@@ -20,7 +20,6 @@ Command-line script:
 """
 
 from __future__ import annotations
-
 import argparse
 import json
 import os
@@ -35,6 +34,7 @@ if TYPE_CHECKING:
     import curses
     from multiprocessing.pool import AsyncResult
     from typing import Any, Iterator
+
 from dataclasses import dataclass, field
 import multiprocessing as mp
 from pathlib import Path

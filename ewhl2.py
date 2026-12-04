@@ -20,14 +20,13 @@ Command-line script:
 """
 
 from __future__ import annotations
-
 import argparse
+from pathlib import Path
 import shutil
 import subprocess
 import sys
-import zipfile
-from pathlib import Path
 from typing import TYPE_CHECKING
+import zipfile
 
 
 if TYPE_CHECKING:

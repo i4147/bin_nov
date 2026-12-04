@@ -20,18 +20,18 @@ Command-line script:
 """
 
 from __future__ import annotations
-
 import argparse
+from concurrent.futures import ThreadPoolExecutor
 import json
 import lzma
 import sys
-from concurrent.futures import ThreadPoolExecutor
 from time import time
 from typing import TYPE_CHECKING
 
 
 if TYPE_CHECKING:
     from typing import Any, Sequence
+
 from pathlib import Path
 
 

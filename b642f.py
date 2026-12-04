@@ -6,12 +6,11 @@ Usage:
     b642f FILE
 
 Examples:
-    $ b642f payloads.txt Runs as a script (python b642f.py) in the directory it should act on; the module can also be imported.
+    $ b642f payloads.txt Runs as a script (python b642f.py) in the directory it should act on; .
 
 """
 
 from __future__ import annotations
-
 import base64
 from hashlib import sha256
 from typing import TYPE_CHECKING
@@ -19,6 +18,7 @@ from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
     from typing import Any, Sequence
+
 from pathlib import Path
 import sys
 

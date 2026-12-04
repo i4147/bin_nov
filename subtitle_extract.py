@@ -5,11 +5,10 @@ Parses the EBML structure manually (segment, tracks, clusters), lists subtitle t
 """
 
 from __future__ import annotations
-
-import mmap
-import sys
 from io import BytesIO
+import mmap
 from pathlib import Path
+import sys
 from typing import TYPE_CHECKING
 
 

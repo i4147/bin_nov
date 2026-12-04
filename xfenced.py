@@ -6,15 +6,14 @@ Usage:
     xfenced [markdown files ...]
 
 Examples:
-    $ xfenced tutorial.md Runs as a script (python xfenced.py) in the directory it should act on; the module can also be imported.
+    $ xfenced tutorial.md Runs as a script (python xfenced.py) in the directory it should act on; .
 
 """
 
 from __future__ import annotations
-
-import sys
 from pathlib import Path
 import re
+import sys
 from typing import TYPE_CHECKING
 
 

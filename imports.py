@@ -17,16 +17,15 @@ Command-line script:
 """
 
 from __future__ import annotations
-
 import argparse
+import ast
+from collections import defaultdict
 import importlib.metadata
 import importlib.util
-import numbers
-import time
-from collections import defaultdict
 from multiprocessing import Pool
-import ast
+import numbers
 from pathlib import Path
+import time
 from typing import TYPE_CHECKING
 
 

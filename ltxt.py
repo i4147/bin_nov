@@ -17,10 +17,9 @@ Command-line script:
 """
 
 from __future__ import annotations
-
 import argparse
-from multiprocessing.pool import Pool
 from collections import Counter
+from multiprocessing.pool import Pool
 from typing import TYPE_CHECKING
 
 

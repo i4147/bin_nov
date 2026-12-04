@@ -5,23 +5,23 @@ Archive files by automatically choosing the best compression algorithm.
 """
 
 from __future__ import annotations
-
 import argparse
 import bz2
+from concurrent.futures import ProcessPoolExecutor, as_completed
+from datetime import datetime
 import gzip
+from io import BytesIO
 import json
 import lzma
 import tarfile
 import tempfile
 import time
-from concurrent.futures import ProcessPoolExecutor, as_completed
-from datetime import datetime
-from io import BytesIO
 from typing import TYPE_CHECKING
 
 
 if TYPE_CHECKING:
     from typing import Any, Sequence
+
 from pathlib import Path
 import sys
 

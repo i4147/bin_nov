@@ -47,7 +47,6 @@ Command-line script:
 """
 
 from __future__ import annotations
-
 import argparse
 import colorsys
 import contextlib
@@ -59,6 +58,7 @@ from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
     from typing import Any, Iterator, Optional, Sequence
+
 from dataclasses import dataclass
 from pathlib import Path
 import re

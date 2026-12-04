@@ -1,6 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
 from __future__ import annotations
-
 import multiprocessing as mp
 import pprint
 import tomllib
@@ -9,6 +8,7 @@ from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
     from typing import Any, Callable
+
 from pathlib import Path
 import re
 import sys

@@ -6,14 +6,13 @@ Usage:
     plotter 'f(x)=EXPRESSION'
 
 Examples:
-    $ plotter 'f(x)=sin(x)/x' Runs as a script (python plotter.py) in the directory it should act on; the module can also be imported.
+    $ plotter 'f(x)=sin(x)/x' Runs as a script (python plotter.py) in the directory it should act on; .
 
 """
 
 from __future__ import annotations
-
-import sys
 from multiprocessing import Pool
+import sys
 from typing import TYPE_CHECKING
 
 

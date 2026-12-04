@@ -20,13 +20,12 @@ Command-line script:
 """
 
 from __future__ import annotations
-
 import argparse
+from dataclasses import dataclass, field
+from multiprocessing import Pool
+from pathlib import Path
 import sys
 import time
-from multiprocessing import Pool
-from dataclasses import dataclass, field
-from pathlib import Path
 from typing import TYPE_CHECKING
 
 

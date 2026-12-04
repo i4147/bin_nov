@@ -7,14 +7,13 @@ Usage:
     spdf2 [pdfs ...]
 
 Examples:
-    $ spdf2 books/ Runs as a script (python spdf2.py) in the directory it should act on; the module can also be imported.
+    $ spdf2 books/ Runs as a script (python spdf2.py) in the directory it should act on; .
 
 """
 
 from __future__ import annotations
-
-import sys
 from pathlib import Path
+import sys
 from typing import TYPE_CHECKING
 
 

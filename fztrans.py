@@ -20,18 +20,18 @@ Command-line script:
 """
 
 from __future__ import annotations
-
 import argparse
+from difflib import get_close_matches
 import json
 import shutil
 import subprocess
 import sys
-from difflib import get_close_matches
 from typing import TYPE_CHECKING
 
 
 if TYPE_CHECKING:
     from typing import Final, Iterable
+
 from pathlib import Path
 
 

@@ -5,17 +5,17 @@ Unified text splitting and merging toolkit.
 """
 
 from __future__ import annotations
-
 import argparse
 import concurrent.futures
 import string
 import sys
-import uuid
 from typing import TYPE_CHECKING
+import uuid
 
 
 if TYPE_CHECKING:
     from typing import Optional, Sequence
+
 from dataclasses import dataclass
 from pathlib import Path
 import re

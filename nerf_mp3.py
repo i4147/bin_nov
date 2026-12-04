@@ -20,7 +20,6 @@ Command-line script:
 """
 
 from __future__ import annotations
-
 import argparse
 import json
 import multiprocessing as mp
@@ -32,6 +31,7 @@ from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
     from typing import Final
+
 from dataclasses import dataclass
 from pathlib import Path
 

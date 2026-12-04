@@ -20,19 +20,19 @@ Command-line script:
 """
 
 from __future__ import annotations
-
 import argparse
 import ast
+from collections import Counter, defaultdict
 import contextlib
+from datetime import datetime
 import pkgutil
 import sys
-from collections import Counter, defaultdict
-from datetime import datetime
 from typing import TYPE_CHECKING
 
 
 if TYPE_CHECKING:
     from typing import Any, Sequence
+
 from pathlib import Path
 
 

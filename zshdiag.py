@@ -6,21 +6,21 @@ Usage:
     zshdiag
 
 Examples:
-    $ zshdiag Runs as a script (python zshdiag.py) in the directory it should act on; the module can also be imported.
+    $ zshdiag Runs as a script (python zshdiag.py) in the directory it should act on; .
 
 """
 
 from __future__ import annotations
-
+from collections import defaultdict
 import contextlib
 import os
 import shutil
-from collections import defaultdict
 from typing import TYPE_CHECKING
 
 
 if TYPE_CHECKING:
     from typing import Any, Iterable
+
 from pathlib import Path
 import re
 

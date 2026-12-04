@@ -5,18 +5,18 @@ Strip comments and docstrings from Python source files and wheel archives.
 """
 
 from __future__ import annotations
-
 import argparse
+from multiprocessing import Pool
 import re
 import shutil
 import tempfile
-import zipfile
-from multiprocessing import Pool
 from typing import TYPE_CHECKING
+import zipfile
 
 
 if TYPE_CHECKING:
     from typing import Final
+
 import ast
 from dataclasses import dataclass, field
 from pathlib import Path

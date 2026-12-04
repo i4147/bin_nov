@@ -23,8 +23,8 @@ Command-line script:
 """
 
 from __future__ import annotations
-
 import argparse
+from collections import defaultdict
 import io
 import json
 import multiprocessing as mp
@@ -32,13 +32,13 @@ import os
 import shutil
 import sqlite3
 import tarfile
-import zipfile
-from collections import defaultdict
 from typing import TYPE_CHECKING, cast
+import zipfile
 
 
 if TYPE_CHECKING:
     from typing import Any, Iterable, Iterator, Optional
+
 import ast
 from dataclasses import dataclass, field
 from pathlib import Path

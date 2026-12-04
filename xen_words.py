@@ -5,11 +5,10 @@ Tokenizes each file with word_tokenize, keeps tokens present in the NLTK words c
 """
 
 from __future__ import annotations
-
-import tempfile
 from concurrent.futures import ProcessPoolExecutor, as_completed
 from dataclasses import dataclass
 from pathlib import Path
+import tempfile
 from typing import TYPE_CHECKING
 
 import nltk

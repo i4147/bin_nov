@@ -17,20 +17,20 @@ Command-line script:
 """
 
 from __future__ import annotations
-
 import argparse
+from io import StringIO
 import multiprocessing as mp
 import re
 import sys
 import sysconfig
 import token
 import tokenize
-from io import StringIO
 from typing import TYPE_CHECKING
 
 
 if TYPE_CHECKING:
     from typing import Any
+
 import ast
 import builtins
 import keyword

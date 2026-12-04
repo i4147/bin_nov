@@ -5,19 +5,19 @@ Build Python wheels from package sources.
 """
 
 from __future__ import annotations
-
 import argparse
+from multiprocessing import Pool, cpu_count
 import shutil
 import subprocess
 import sys
 import tarfile
 import tempfile
-from multiprocessing import Pool, cpu_count
 from typing import TYPE_CHECKING
 
 
 if TYPE_CHECKING:
     from typing import Optional
+
 from pathlib import Path
 
 

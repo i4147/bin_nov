@@ -20,18 +20,18 @@ Command-line script:
 """
 
 from __future__ import annotations
-
 import argparse
+from collections import deque
 import hashlib
 import io
 import sys
-from collections import deque
-from urllib.parse import unquote, urljoin, urlparse
 from typing import TYPE_CHECKING
+from urllib.parse import unquote, urljoin, urlparse
 
 
 if TYPE_CHECKING:
     from typing import Any
+
 from html.parser import HTMLParser
 from pathlib import Path
 import re

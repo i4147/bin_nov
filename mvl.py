@@ -6,7 +6,7 @@ Usage:
     mvl SRC_FILE START_LINE END_LINE DEST_FILE
 
 Examples:
-    $ mvl notes.txt 10 20 archive.txt Runs as a script (python mvl.py) in the directory it should act on; the module can also be imported.
+    $ mvl notes.txt 10 20 archive.txt Runs as a script (python mvl.py) in the directory it should act on; .
 
 """
 

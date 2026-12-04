@@ -45,7 +45,6 @@ Command-line script:
 """
 
 from __future__ import annotations
-
 import argparse
 import bz2
 import gzip
@@ -56,14 +55,14 @@ import sys
 import tarfile
 import tempfile
 import time
-import zipfile
 from typing import TYPE_CHECKING, Any
+import zipfile
 
 
 if TYPE_CHECKING:
+    from collections.abc import Generator
     from typing import Iterable, Iterator, Optional, Sequence
 
-    from collections.abc import Generator
 import contextlib
 from dataclasses import dataclass
 import multiprocessing as mp

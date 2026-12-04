@@ -6,20 +6,19 @@ Usage:
     email_crawler URL
 
 Examples:
-    $ email_crawler https://example.com Runs as a script (python email_crawler.py) in the directory it should act on; the module can also be imported.
+    $ email_crawler https://example.com Runs as a script (python email_crawler.py) in the directory it should act on; .
 
 """
 
 from __future__ import annotations
-
+from pathlib import Path
+import re
 import sys
 import traceback
+from typing import TYPE_CHECKING
 import urllib.error
 import urllib.parse
 import urllib.request
-from pathlib import Path
-import re
-from typing import TYPE_CHECKING
 
 
 if TYPE_CHECKING:

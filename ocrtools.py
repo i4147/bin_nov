@@ -63,16 +63,15 @@ Examples:
 """
 
 from __future__ import annotations
-
 import argparse
 import csv
-import json
-import sys
-import time
 from datetime import datetime
 from itertools import product
+import json
 from multiprocessing import Pool, cpu_count
 from pathlib import Path
+import sys
+import time
 from typing import TYPE_CHECKING
 
 

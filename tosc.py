@@ -6,16 +6,15 @@ Usage:
     tosc [-f LISTFILE] [files ...]
 
 Examples:
-    $ tosc tool.py Runs as a script (python tosc.py) in the directory it should act on; the module can also be imported.
+    $ tosc tool.py Runs as a script (python tosc.py) in the directory it should act on; .
 
 """
 
 from __future__ import annotations
-
 import glob
+from pathlib import Path
 import shutil
 import sys
-from pathlib import Path
 
 
 h = Path.home() / "isaac" / "may" / "scripts"

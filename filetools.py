@@ -23,21 +23,21 @@ Command-line script:
 """
 
 from __future__ import annotations
-
 import argparse
+from datetime import UTC, datetime
+from functools import partial
 import multiprocessing as mp
 import operator
 import os
 import shutil
 import sys
 import time
-from datetime import UTC, datetime
-from functools import partial
 from typing import TYPE_CHECKING
 
 
 if TYPE_CHECKING:
     from typing import Final, Sequence
+
 import ctypes
 import ctypes.util
 from pathlib import Path

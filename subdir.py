@@ -5,12 +5,11 @@ Derives a directory name from each archive's stem (splitting on the first unders
 """
 
 from __future__ import annotations
-
+from pathlib import Path
 import shutil
 import tarfile
-import zipfile
-from pathlib import Path
 from typing import TYPE_CHECKING
+import zipfile
 
 
 TAR_MODES: dict[tuple[str, ...], str] = {

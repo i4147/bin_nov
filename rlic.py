@@ -5,17 +5,17 @@ Find and remove repeated multiline blocks in text files.
 """
 
 from __future__ import annotations
-
 import argparse
 import ast
-import sys
 from collections import defaultdict
 from concurrent.futures import ThreadPoolExecutor
+import sys
 from typing import TYPE_CHECKING
 
 
 if TYPE_CHECKING:
     from typing import Optional, Sequence
+
 from dataclasses import dataclass, field
 from pathlib import Path
 

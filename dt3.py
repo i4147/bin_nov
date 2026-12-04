@@ -17,25 +17,25 @@ Command-line script:
 """
 
 from __future__ import annotations
-
 import argparse
+from concurrent.futures import ThreadPoolExecutor, as_completed
+from difflib import SequenceMatcher
 import hashlib
 import importlib.util
 import json
 import os
 import random
 import time
+from typing import TYPE_CHECKING
 import urllib.error
 import urllib.parse
 import urllib.request
-from concurrent.futures import ThreadPoolExecutor, as_completed
-from difflib import SequenceMatcher
-from typing import TYPE_CHECKING
 
 
 if TYPE_CHECKING:
     from concurrent.futures import Future
     from typing import TypeAlias
+
 from pathlib import Path
 import sys
 from tempfile import NamedTemporaryFile

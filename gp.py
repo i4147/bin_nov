@@ -20,16 +20,16 @@ Command-line script:
 """
 
 from __future__ import annotations
-
 import argparse
+from datetime import datetime
 import subprocess
 import sys
-from datetime import datetime
 from typing import TYPE_CHECKING
 
 
 if TYPE_CHECKING:
     from typing import Any, Sequence
+
 from pathlib import Path
 from typing import Literal, Protocol
 

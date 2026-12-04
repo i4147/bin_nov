@@ -5,15 +5,15 @@ Resolves the size via the GitHub API (git trees or the zipball Content-Length) a
 """
 
 from __future__ import annotations
-
 import json
 import re
-from urllib.parse import urlparse
 from typing import TYPE_CHECKING
+from urllib.parse import urlparse
 
 
 if TYPE_CHECKING:
     from typing import Any, Optional
+
 import os
 from pathlib import Path
 

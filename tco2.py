@@ -5,20 +5,20 @@ Translate a one-word-per-line file into a JSON mapping.
 """
 
 from __future__ import annotations
-
 import argparse
+from concurrent.futures import ThreadPoolExecutor, as_completed
 import importlib
 import json
 import os
 import platform
 import sys
 import time
-from concurrent.futures import ThreadPoolExecutor, as_completed
 from typing import TYPE_CHECKING
 
 
 if TYPE_CHECKING:
     from concurrent.futures import Future
+
 from pathlib import Path
 import tempfile
 import threading

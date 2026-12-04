@@ -5,19 +5,19 @@ Compress or decompress entries in the current directory using 7-Zip modes. The b
 """
 
 from __future__ import annotations
-
 import argparse
+from concurrent.futures import ProcessPoolExecutor
 import mmap
 import shutil
 import sys
 import tarfile
 import tempfile
-from concurrent.futures import ProcessPoolExecutor
 from typing import TYPE_CHECKING
 
 
 if TYPE_CHECKING:
     from typing import Any, Iterator, Optional
+
 import multiprocessing
 from pathlib import Path
 

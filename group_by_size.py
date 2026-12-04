@@ -17,10 +17,9 @@ Command-line script:
 """
 
 from __future__ import annotations
-
-import shutil
 import argparse
 from pathlib import Path
+import shutil
 from typing import TYPE_CHECKING
 
 

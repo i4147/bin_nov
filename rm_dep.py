@@ -2,24 +2,23 @@
 """Remove Requires-Dist entries from METADATA of all installed distributions."""
 
 from __future__ import annotations
-
 import argparse
 import difflib
-import multiprocessing as mp
 from functools import partial
+import multiprocessing as mp
 from typing import TYPE_CHECKING
 
 
 if TYPE_CHECKING:
     from collections.abc import Generator, Iterable, Iterator
+
 from pathlib import Path
 import re
 import site
 import sys
 
 
-RED, GREEN, CYAN, RESET = "\033[31m", "\033[32m", "\033[36m", "\033[0m"
-NAME_RE = re.compile(r"^([A-Za-z0-9][A-Za-z0-9._-]*)")
+RED, GREEN, CYAN, RESET = "\033[31m", "\033[32m", "\033[36m", "\033[0m"                                                                    NAME_RE = re.compile(r"^([A-Za-z0-9][A-Za-z0-9._-]*)")
 SEP_RE = re.compile(r"[-_.]+")
 
 
@@ -91,7 +90,7 @@ def colorize(diff: Iterator[str]) -> str:
     return "\n".join(out)
 
 
-def process(meta: Path, deps: frozenset[str], apply: bool) -> tuple[Path, str | None, str | None]:
+def process(meta: Path, deps: set[str], apply: bool) -> tuple[Path, str | None, str | None]:
     """Return (path, colored diff or None, error or None). Runs in a worker."""
 
     try:
@@ -118,7 +117,7 @@ def build_parser() -> argparse.ArgumentParser:
         metavar="PATH",
         help="file with one requirement name per line ('#' comments allowed)",
     )
-    parser.add_argument("-a", "--apply", action="store_true", help="write changes in place")
+    parser.add_argument("-a", "--apply",default=True, action="store_true", help="write changes in place")
     return parser
 
 
@@ -126,24 +125,10 @@ def main(argv: list[str] | None = None) -> int:
 
     from loguru import logger
 
-    parser = build_parser()
-    args = parser.parse_args(argv)
+    args=sys.argv[1:]
 
-    if bool(args.dependency) == bool(args.file):
-        parser.error("provide exactly one of DEPENDENCY or -f/--file")
-
-    if args.file:
-        try:
-            deps = load_deps(args.file)
-        except OSError as exc:
-            logger.error("cannot read {}: {}", args.file, exc)
-            return 1
-        if not deps:
-            logger.error("no dependencies found in {}", args.file)
-            return 1
-        logger.info("loaded {} dependenc(y/ies) from {}", len(deps), args.file)
-    else:
-        deps = frozenset({normalize(args.dependency)})
+    deps = [ normalize(p) for p in args]
+    deps = set(deps)
 
     roots = site_packages()
     if not roots:
@@ -162,7 +147,8 @@ def main(argv: list[str] | None = None) -> int:
                 changed += 1
                 print(diff)
 
-    mode = "applied" if args.apply else "dry run (use -a to write)"
+    mode = "applied"
+    #if args.apply else "dry run (use -a to write)"
     logger.info("{} file(s) affected, {} error(s) — {}", changed, errors, mode)
     return 1 if errors else 0
 

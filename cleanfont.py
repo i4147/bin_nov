@@ -1,16 +1,17 @@
 #!/data/data/com.termux/files/usr/bin/env python
 from __future__ import annotations
-
 import base64
 import contextlib
-import os
-import tempfile
 from io import BytesIO
+import os
 from pathlib import Path
 import re
 import sys
+import tempfile
 from typing import Any
+
 from dh import atomic_write
+
 
 CJK_BLOCKS: list[tuple[Any, ...]] = [
     (0x2E80, 0x2EFF),

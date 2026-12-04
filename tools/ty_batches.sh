@@ -1,4 +1,4 @@
-#!#!/data/data/com.termux/files/usr/bin/sh
+#!/data/data/com.termux/files/usr/bin/bash
 # Run ty over the root-level scripts one batch at a time and print a summary.
 #
 #   tools/ty_batches.sh [BATCHDIR] [TY]

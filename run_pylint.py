@@ -6,14 +6,13 @@ Usage:
     run_pylint [paths ...]
 
 Examples:
-    $ run_pylint src/ Runs as a script (python run_pylint.py) in the directory it should act on; the module can also be imported.
+    $ run_pylint src/ Runs as a script (python run_pylint.py) in the directory it should act on; .
 
 """
 
 from __future__ import annotations
-
-import sys
 from pathlib import Path
+import sys
 from typing import TYPE_CHECKING
 
 

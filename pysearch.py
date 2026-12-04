@@ -43,21 +43,20 @@ Command-line script:
 """
 
 from __future__ import annotations
-
 import argparse
+from collections import Counter
+from concurrent.futures import ProcessPoolExecutor
 import fnmatch
 import os
+from pathlib import Path
 import re
 import shutil
 import subprocess
 import sys
 import tarfile
 import threading
-import zipfile
-from collections import Counter
-from concurrent.futures import ProcessPoolExecutor
-from pathlib import Path
 from typing import TYPE_CHECKING
+import zipfile
 
 
 if TYPE_CHECKING:

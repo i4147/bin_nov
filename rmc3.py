@@ -5,31 +5,27 @@ Strip comments and docstrings from Python files.
 """
 
 from __future__ import annotations
-
 import argparse
 import ast
 import codecs
+from collections import Counter
+from collections.abc import Callable
+from contextlib import ExitStack, suppress
+from dataclasses import dataclass, replace
+from functools import cache, partial
 import importlib.util
 import io
+from multiprocessing import Pool
+from pathlib import Path, PurePath
+import re
 import subprocess
+import sys
 import tempfile
 import textwrap
 import tokenize
+from typing import TYPE_CHECKING
 import warnings
 import zipfile
-from collections import Counter
-from contextlib import ExitStack, suppress
-from dataclasses import replace
-from functools import partial
-from multiprocessing import Pool
-from pathlib import PurePath
-from collections.abc import Callable
-from dataclasses import dataclass
-from functools import cache
-from pathlib import Path
-import re
-import sys
-from typing import TYPE_CHECKING
 
 
 if TYPE_CHECKING:

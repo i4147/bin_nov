@@ -17,18 +17,17 @@ Command-line script:
 """
 
 from __future__ import annotations
-
 import argparse
+import ast
+from collections import defaultdict
 import io
 import multiprocessing as mp
 import os
-import tarfile
-import zipfile
-from collections import defaultdict
-import ast
 from pathlib import Path
 import re
+import tarfile
 from typing import TYPE_CHECKING, NamedTuple
+import zipfile
 
 
 if TYPE_CHECKING:

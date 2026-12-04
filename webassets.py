@@ -5,22 +5,22 @@ Unified web-asset minifier and Meson JSON-doc validator.
 """
 
 from __future__ import annotations
-
 import argparse
+from concurrent.futures import ProcessPoolExecutor
 import contextlib
+from functools import partial
 import json
 import os
 import shutil
 import subprocess
 import sys
 import tempfile
-from concurrent.futures import ProcessPoolExecutor
-from functools import partial
 from typing import TYPE_CHECKING
 
 
 if TYPE_CHECKING:
     from typing import Any, Callable, Optional, Sequence
+
 from dataclasses import dataclass
 from pathlib import Path
 import re

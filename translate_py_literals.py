@@ -5,14 +5,13 @@ Translate non-English string literals in Python scripts in place.
 """
 
 from __future__ import annotations
-
 import argparse
 import ast
+from functools import lru_cache
+from pathlib import Path
 import re
 import sys
 from typing import TYPE_CHECKING, Any
-from functools import lru_cache
-from pathlib import Path
 
 
 try:

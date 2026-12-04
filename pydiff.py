@@ -5,12 +5,11 @@ With -s, strips leading/trailing whitespace (and comments and docstrings from .p
 """
 
 from __future__ import annotations
-
 import argparse
-import hashlib
-import shutil
 from concurrent.futures import ProcessPoolExecutor, as_completed
+import hashlib
 from pathlib import Path
+import shutil
 from typing import TYPE_CHECKING
 
 import libcst as cst

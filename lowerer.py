@@ -6,14 +6,13 @@ Usage:
     lowerer FILE
 
 Examples:
-    $ lowerer notes.txt Runs as a script (python lowerer.py) in the directory it should act on; the module can also be imported.
+    $ lowerer notes.txt Runs as a script (python lowerer.py) in the directory it should act on; .
 
 """
 
 from __future__ import annotations
-
-import sys
 from pathlib import Path
+import sys
 
 
 def main() -> None:

@@ -6,14 +6,13 @@ Usage:
     restore_all_historical_deletions
 
 Examples:
-    $ restore_all_historical_deletions Runs as a script (python restore_all_historical_deletions.py) in the directory it should act on; the module can also be imported.
+    $ restore_all_historical_deletions Runs as a script (python restore_all_historical_deletions.py) in the directory it should act on; .
 
 """
 
 from __future__ import annotations
-
-import subprocess
 from pathlib import Path
+import subprocess
 
 
 def run_git_command(args: list[str]) -> str:

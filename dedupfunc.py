@@ -20,13 +20,12 @@ Command-line script:
 """
 
 from __future__ import annotations
-
 import argparse
+import ast
+from collections import defaultdict
+from pathlib import Path
 import re
 import sys
-from collections import defaultdict
-import ast
-from pathlib import Path
 
 
 class FunctionInfo:

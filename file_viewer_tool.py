@@ -5,12 +5,11 @@ Terminal file viewer: cat files with optional syntax highlighting. Analysis / de
 """
 
 from __future__ import annotations
-
 import argparse
 import os
+from pathlib import Path
 import pydoc
 import sys
-from pathlib import Path
 from typing import TYPE_CHECKING
 
 

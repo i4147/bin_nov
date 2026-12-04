@@ -6,7 +6,7 @@ Usage:
     trafila [-r] [html files ...]
 
 Examples:
-    $ trafila -r pages/ Runs as a script (python trafila.py) in the directory it should act on; the module can also be imported.
+    $ trafila -r pages/ Runs as a script (python trafila.py) in the directory it should act on; .
 
 """
 

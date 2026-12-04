@@ -20,7 +20,6 @@ Command-line script:
 """
 
 from __future__ import annotations
-
 import argparse
 import hashlib
 import json
@@ -28,9 +27,9 @@ import shutil
 import subprocess
 import sys
 import tarfile
-import zipfile
-from urllib.parse import parse_qs, unquote, urljoin, urlparse
 from typing import TYPE_CHECKING
+from urllib.parse import parse_qs, unquote, urljoin, urlparse
+import zipfile
 
 
 if TYPE_CHECKING:
@@ -40,6 +39,7 @@ if TYPE_CHECKING:
     from packaging.requirements import Requirement
     from packaging.tags import Tag
     from packaging.version import Version
+
 from dataclasses import dataclass, field
 from html.parser import HTMLParser
 from pathlib import Path

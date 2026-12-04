@@ -20,7 +20,6 @@ Command-line script:
 """
 
 from __future__ import annotations
-
 import argparse
 from multiprocessing.pool import Pool
 from pathlib import Path

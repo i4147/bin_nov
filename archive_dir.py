@@ -23,13 +23,12 @@ Command-line script:
 """
 
 from __future__ import annotations
-
 import argparse
 import multiprocessing as mp
+from pathlib import Path
 import shutil
 import sys
 import tarfile
-from pathlib import Path
 from typing import TYPE_CHECKING
 
 

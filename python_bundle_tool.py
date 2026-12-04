@@ -5,14 +5,13 @@ Merge a small Python package into one file (and split it back). Analysis / dedup
 """
 
 from __future__ import annotations
-
 import argparse
 import ast
-import sys
 from collections import deque
 from dataclasses import dataclass, field
 from pathlib import Path
 import re
+import sys
 from typing import TYPE_CHECKING
 
 

@@ -6,12 +6,11 @@ Usage:
     mkx [paths ...]
 
 Examples:
-    $ mkx Runs as a script (python mkx.py) in the directory it should act on; the module can also be imported.
+    $ mkx Runs as a script (python mkx.py) in the directory it should act on; .
 
 """
 
 from __future__ import annotations
-
 import multiprocessing as mp
 import os
 from pathlib import Path

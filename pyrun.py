@@ -20,16 +20,15 @@ Command-line script:
 """
 
 from __future__ import annotations
-
 import argparse
+from dataclasses import dataclass, field
+from enum import Enum
+from multiprocessing import Pool
+from pathlib import Path
 import subprocess
 import sys
 import time
-from multiprocessing import Pool
 from typing import TYPE_CHECKING
-from dataclasses import dataclass, field
-from enum import Enum
-from pathlib import Path
 
 
 DEFAULT_TIMEOUT: float = 30.0

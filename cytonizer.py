@@ -6,16 +6,15 @@ Usage:
     cytonizer [paths ...]
 
 Examples:
-    $ cytonizer src/ Runs as a script (python cytonizer.py) in the directory it should act on; the module can also be imported.
+    $ cytonizer src/ Runs as a script (python cytonizer.py) in the directory it should act on; .
 
 """
 
 from __future__ import annotations
-
 import os
-import sys
 from os import chdir as os_chdir
 from pathlib import Path
+import sys
 
 
 START_DIR = Path.cwd()

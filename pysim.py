@@ -6,12 +6,11 @@ Usage:
     pysim
 
 Examples:
-    $ pysim Runs as a script (python pysim.py) in the directory it should act on; the module can also be imported.
+    $ pysim Runs as a script (python pysim.py) in the directory it should act on; .
 
 """
 
 from __future__ import annotations
-
 import ast
 import hashlib
 import json
@@ -124,6 +123,10 @@ def main() -> None:
         "results": comparisons,
     }
     print(json.dumps(report, indent=2))
+    report_path = Path.home() / "pysim.json"
+    with open(report_path, "w") as f:
+        json.dump(report, f, indent=2, ensure_ascii=False)
+    print(f"{report_path} created.")
 
 
 if __name__ == "__main__":

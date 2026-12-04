@@ -5,21 +5,21 @@ Unified command-line tool for cleaning requirements.txt files and inspecting ins
 """
 
 from __future__ import annotations
-
 import argparse
+from concurrent.futures import ProcessPoolExecutor
 import csv
 import importlib.metadata
 import re
 import shutil
 import tarfile
 import tempfile
-import zipfile
-from concurrent.futures import ProcessPoolExecutor
 from typing import TYPE_CHECKING
+import zipfile
 
 
 if TYPE_CHECKING:
     from typing import Any, Sequence
+
 from pathlib import Path
 import site
 import sys

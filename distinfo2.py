@@ -6,14 +6,13 @@ Usage:
     distinfo2 [paths ...]
 
 Examples:
-    $ distinfo2 site-packages/ Runs as a script (python distinfo2.py) in the directory it should act on; the module can also be imported.
+    $ distinfo2 site-packages/ Runs as a script (python distinfo2.py) in the directory it should act on; .
 
 """
 
 from __future__ import annotations
-
-import shutil
 from pathlib import Path
+import shutil
 import sys
 from typing import TYPE_CHECKING
 

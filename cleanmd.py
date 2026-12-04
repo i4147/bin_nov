@@ -20,15 +20,15 @@ Command-line script:
 """
 
 from __future__ import annotations
-
 import argparse
-import sys
 from concurrent.futures import ProcessPoolExecutor, as_completed
+import sys
 from typing import TYPE_CHECKING, cast
 
 
 if TYPE_CHECKING:
     from typing import Optional, Sequence
+
 from dataclasses import dataclass
 from pathlib import Path
 import re

@@ -6,16 +6,15 @@ Usage:
     getenc
 
 Examples:
-    $ getenc Runs as a script (python getenc.py) in the directory it should act on; the module can also be imported.
+    $ getenc Runs as a script (python getenc.py) in the directory it should act on; .
 
 """
 
 from __future__ import annotations
-
 import json
+from pathlib import Path
 import sys
 import tokenize
-from pathlib import Path
 from typing import Any
 
 

@@ -40,17 +40,17 @@ Command-line script:
 """
 
 from __future__ import annotations
-
 import argparse
+from concurrent.futures import ProcessPoolExecutor
 import io
 import re
 import sys
-from concurrent.futures import ProcessPoolExecutor
 from typing import TYPE_CHECKING
 
 
 if TYPE_CHECKING:
     from typing import Any, Optional, Sequence
+
 import ast
 from pathlib import Path
 

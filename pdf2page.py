@@ -20,11 +20,10 @@ Command-line script:
 """
 
 from __future__ import annotations
-
 import argparse
-import sys
 from concurrent.futures import ProcessPoolExecutor, ThreadPoolExecutor, as_completed
 from pathlib import Path
+import sys
 from typing import TYPE_CHECKING
 
 

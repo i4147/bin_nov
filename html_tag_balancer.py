@@ -17,7 +17,6 @@ Command-line script:
 """
 
 from __future__ import annotations
-
 import argparse
 import contextlib
 import sys
@@ -26,6 +25,7 @@ from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
     from typing import Any
+
 from html.parser import HTMLParser
 from pathlib import Path
 

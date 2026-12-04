@@ -5,12 +5,11 @@ License-file utilities: find, collect, truncate, strip license text. Analysis / 
 """
 
 from __future__ import annotations
-
 import argparse
-import re
-import sys
 from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
+import re
+import sys
 from typing import TYPE_CHECKING
 
 

@@ -6,17 +6,16 @@ Usage:
     check_duplicate_packages
 
 Examples:
-    $ check_duplicate_packages Runs as a script (python check_duplicate_packages.py) in the directory it should act on; the module can also be imported.
+    $ check_duplicate_packages Runs as a script (python check_duplicate_packages.py) in the directory it should act on; .
 
 """
 
 from __future__ import annotations
-
 import concurrent.futures
 import pathlib
+import site
 import sys
 from typing import TYPE_CHECKING
-import site
 
 
 def get_site_directories() -> tuple[list[pathlib.Path], list[pathlib.Path]]:

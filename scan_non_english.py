@@ -7,7 +7,6 @@ Recursively scan files under the current directory for non-English text (Persian
 """
 
 from __future__ import annotations
-
 import json
 import sys
 from typing import TYPE_CHECKING
@@ -15,6 +14,7 @@ from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
     from fswalk import Entry
+
 from pathlib import Path
 from typing import Any, Iterable
 

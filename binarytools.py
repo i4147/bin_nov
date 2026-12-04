@@ -45,17 +45,17 @@ Command-line script:
 """
 
 from __future__ import annotations
-
 import argparse
 import concurrent.futures as _futures
 import ctypes
 import os
+from pathlib import Path
 import shutil
 import subprocess
 import sys
 import time
-from pathlib import Path
 from typing import TYPE_CHECKING
+
 from dh import should_skip
 
 

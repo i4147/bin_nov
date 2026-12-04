@@ -6,19 +6,19 @@ Usage:
     move_tests_dirs [-d]
 
 Examples:
-    $ move_tests_dirs -d $ move_tests_dirs Runs as a script (python move_tests_dirs.py) in the directory it should act on; the module can also be imported.
+    $ move_tests_dirs -d $ move_tests_dirs Runs as a script (python move_tests_dirs.py) in the directory it should act on; .
 
 """
 
 from __future__ import annotations
-
-import shutil
 from multiprocessing.pool import Pool
+import shutil
 from typing import TYPE_CHECKING
 
 
 if TYPE_CHECKING:
     from typing import Final
+
 from pathlib import Path
 import sys
 from typing import NamedTuple

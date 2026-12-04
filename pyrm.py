@@ -10,13 +10,12 @@ Name matching is case-insensitive and exact.
 """
 
 from __future__ import annotations
-
-import multiprocessing as mp
-import shutil
-import sys
 import argparse
 from dataclasses import dataclass
+import multiprocessing as mp
 from pathlib import Path
+import shutil
+import sys
 from typing import TYPE_CHECKING, Any, Sequence
 
 from rich.console import Console

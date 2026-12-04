@@ -55,23 +55,23 @@ Command-line script:
 """
 
 from __future__ import annotations
-
 import argparse
 import ast
+from concurrent.futures import ProcessPoolExecutor
+from functools import partial
 import os
 import pkgutil
 import shutil
 import subprocess
 import tarfile
 import tempfile
-import zipfile
-from concurrent.futures import ProcessPoolExecutor
-from functools import partial
 from typing import TYPE_CHECKING
+import zipfile
 
 
 if TYPE_CHECKING:
     from typing import Any, Iterable, Sequence
+
 from pathlib import Path
 import re
 

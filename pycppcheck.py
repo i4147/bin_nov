@@ -6,17 +6,16 @@ Usage:
     pycppcheck [files ...]
 
 Examples:
-    $ pycppcheck src/ Runs as a script (python pycppcheck.py) in the directory it should act on; the module can also be imported.
+    $ pycppcheck src/ Runs as a script (python pycppcheck.py) in the directory it should act on; .
 
 """
 
 from __future__ import annotations
-
-import shlex
-import subprocess
 from collections import deque
 from multiprocessing import get_context
 from pathlib import Path
+import shlex
+import subprocess
 import sys
 
 from dh import cprint, get_files

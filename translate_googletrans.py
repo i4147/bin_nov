@@ -5,20 +5,20 @@ Chunks text into 2,000-character segments with retries and delay, persists progr
 """
 
 from __future__ import annotations
-
 import argparse
+from concurrent.futures import ThreadPoolExecutor, as_completed
 import json
 import random
 import signal
 import sqlite3
 import threading
 import time
-from concurrent.futures import ThreadPoolExecutor, as_completed
 from typing import TYPE_CHECKING
 
 
 if TYPE_CHECKING:
     from typing import Any, Callable, Sequence
+
 from pathlib import Path
 import re
 import sys

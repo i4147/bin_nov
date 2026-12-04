@@ -1,30 +1,31 @@
 #!/data/data/com.termux/files/usr/bin/env python
+
 """
 Format Python files (black, yapf, autopep8, ruff and more).
 
 """
 
 from __future__ import annotations
-
 import argparse
+from concurrent.futures import (
+    ProcessPoolExecutor,
+    TimeoutError as FuturesTimeout,
+)
 import difflib
 import fnmatch
+from importlib.metadata import version as _pkg_version
 import json
 import os
+from pathlib import Path
 import shutil
 import sys
-from concurrent.futures import ProcessPoolExecutor, TimeoutError as FuturesTimeout
-from importlib.metadata import version as _pkg_version
-from typing import TYPE_CHECKING
-from pathlib import Path
-from typing import Any, Callable
+from typing import TYPE_CHECKING, Any, Callable
 
 
 BACKENDS: tuple[str, ...] = ("black", "yapf", "autopep8", "ruff", "isort", "autoflake")
 DEFAULT_LINE_LENGTH: int = 120
 DEFAULT_TARGET: str = "3.11"
 DEFAULT_EXTS: tuple[str, ...] = (".py", ".pyi", ".pyw")
-
 
 Result = dict[str, Any]
 Job = tuple[str, list[str], dict[str, Any], bool, bool, bool, str, int]

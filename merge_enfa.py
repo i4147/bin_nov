@@ -6,12 +6,11 @@ Usage:
     merge_enfa
 
 Examples:
-    $ merge_enfa Runs as a script (python merge_enfa.py) in the directory it should act on; the module can also be imported.
+    $ merge_enfa Runs as a script (python merge_enfa.py) in the directory it should act on; .
 
 """
 
 from __future__ import annotations
-
 import json
 from pathlib import Path
 from typing import TYPE_CHECKING

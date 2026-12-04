@@ -21,18 +21,18 @@ Usage:
 """
 
 from __future__ import annotations
-
 import argparse
 import ast
+from dataclasses import dataclass, field
 import json
+from pathlib import Path
 import subprocess
 import sys
 import tempfile
-from dataclasses import dataclass, field
-from pathlib import Path
 from typing import Any, Callable
 
-TOOL = "refactor_to_dh"
+
+TOOL: str = "refactor_to_dh"
 
 
 # --------------------------------------------------------------------------- #

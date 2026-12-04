@@ -5,18 +5,17 @@ Rebuild wheel files from packages installed in site-packages.
 """
 
 from __future__ import annotations
-
 import argparse
 import base64
 import csv
 import hashlib
+from multiprocessing import cpu_count, get_context
+from pathlib import Path
 import shutil
 import sys
 import tempfile
-import zipfile
-from multiprocessing import cpu_count, get_context
-from pathlib import Path
 from typing import TYPE_CHECKING
+import zipfile
 
 
 if TYPE_CHECKING:

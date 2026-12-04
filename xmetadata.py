@@ -5,10 +5,9 @@ Extract fenced code snippets from site-package METADATA files.
 """
 
 from __future__ import annotations
-
-import re
 import argparse
 from pathlib import Path
+import re
 
 
 EXTENSION_MAP: dict[str, str] = {

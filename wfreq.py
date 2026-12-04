@@ -6,12 +6,11 @@ Usage:
     wfreq [paths ...]
 
 Examples:
-    $ wfreq ~/notes Runs as a script (python wfreq.py) in the directory it should act on; the module can also be imported.
+    $ wfreq ~/notes Runs as a script (python wfreq.py) in the directory it should act on; .
 
 """
 
 from __future__ import annotations
-
 import multiprocessing as mp
 import sys
 from typing import TYPE_CHECKING
@@ -19,6 +18,7 @@ from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
     from typing import Iterable, Iterator
+
 from pathlib import Path
 import re
 

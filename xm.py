@@ -17,15 +17,14 @@ Command-line script:
 """
 
 from __future__ import annotations
-
 import argparse
 import ast
 import concurrent.futures as cf
 import json
-import sys
-import textwrap
 from pathlib import Path
 import re
+import sys
+import textwrap
 
 from dh import MAX_WORKERS
 

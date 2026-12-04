@@ -20,13 +20,12 @@ Command-line script:
 """
 
 from __future__ import annotations
-
 import argparse
-import multiprocessing as mp
-import time
 from dataclasses import dataclass, field
+import multiprocessing as mp
 from pathlib import Path
 import sys
+import time
 from typing import TYPE_CHECKING
 
 

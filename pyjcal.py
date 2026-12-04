@@ -6,12 +6,11 @@ Usage:
     pyjcal [jdate [-f FORMAT] [-l LANG] [YYYY-MM-DD]]
 
 Examples:
-    $ pyjcal $ pyjcal jdate -f '%Y/%m/%d' Runs as a script (python pyjcal.py) in the directory it should act on; the module can also be imported.
+    $ pyjcal $ pyjcal jdate -f '%Y/%m/%d' Runs as a script (python pyjcal.py) in the directory it should act on; .
 
 """
 
 from __future__ import annotations
-
 from datetime import datetime
 from typing import TYPE_CHECKING
 

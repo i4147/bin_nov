@@ -6,7 +6,7 @@ Usage:
     comprust FILE
 
 Examples:
-    $ comprust notes.md Runs as a script (python comprust.py) in the directory it should act on; the module can also be imported.
+    $ comprust notes.md Runs as a script (python comprust.py) in the directory it should act on; .
 
 """
 

@@ -5,12 +5,11 @@ Extract burned-in subtitles from a video using OCR.
 """
 
 from __future__ import annotations
-
 import argparse
-import multiprocessing as mp
-import re
 from functools import partial
+import multiprocessing as mp
 from pathlib import Path
+import re
 from typing import TYPE_CHECKING
 
 

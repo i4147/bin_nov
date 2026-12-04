@@ -23,16 +23,16 @@ Command-line script:
 """
 
 from __future__ import annotations
-
 import argparse
 import ast
-import sys
 from concurrent.futures import ProcessPoolExecutor
+import sys
 from typing import TYPE_CHECKING
 
 
 if TYPE_CHECKING:
     from typing import Sequence
+
 from pathlib import Path
 import re
 

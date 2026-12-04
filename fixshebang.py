@@ -1,12 +1,14 @@
 #!/data/data/com.termux/files/usr/bin/env python
-import re
+from __future__ import annotations
 from collections import Counter
 from functools import partial
 from multiprocessing import Pool
 from pathlib import Path
+import re
 from typing import Callable, Final
 
 from dh import atomic_write, get_files
+
 
 SH_SHEBANG: Final = "#!/data/data/com.termux/files/usr/bin/bash"
 ZSH_SHEBANG: Final = "#!/data/data/com.termux/files/usr/bin/zsh"

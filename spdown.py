@@ -5,12 +5,11 @@ Download a package from PyPI.
 """
 
 from __future__ import annotations
-
 import argparse
 import hashlib
 import sys
-from urllib.parse import unquote, urljoin, urlparse
 from typing import TYPE_CHECKING
+from urllib.parse import unquote, urljoin, urlparse
 
 
 if TYPE_CHECKING:
@@ -18,6 +17,7 @@ if TYPE_CHECKING:
     from packaging.requirements import Requirement
     from packaging.tags import Tag
     from packaging.version import Version
+
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Iterable

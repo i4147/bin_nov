@@ -5,17 +5,16 @@ Universal command wrapper with logging, colors, and clipboard support.
 """
 
 from __future__ import annotations
-
 import argparse
 import datetime as dt
 import glob
 import os
+from pathlib import Path
 import shlex
 import subprocess
 import sys
 import time
 from typing import TYPE_CHECKING
-from pathlib import Path
 
 
 LOG_DIR = Path.home() / "tmp" / "log" / "apps"

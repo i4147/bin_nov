@@ -6,7 +6,7 @@ Usage:
     strip_installed_pkgs [requirements.txt]
 
 Examples:
-    $ strip_installed_pkgs Runs as a script (python strip_installed_pkgs.py) in the directory it should act on; the module can also be imported.
+    $ strip_installed_pkgs Runs as a script (python strip_installed_pkgs.py) in the directory it should act on; .
 
 """
 

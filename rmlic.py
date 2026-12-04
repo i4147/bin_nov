@@ -6,14 +6,13 @@ Usage:
     rmlic [paths ...]
 
 Examples:
-    $ rmlic src/ Runs as a script (python rmlic.py) in the directory it should act on; the module can also be imported.
+    $ rmlic src/ Runs as a script (python rmlic.py) in the directory it should act on; .
 
 """
 
 from __future__ import annotations
-
-import re
 from pathlib import Path
+import re
 
 
 LIC_FILE: Path = Path("/sdcard/lic")

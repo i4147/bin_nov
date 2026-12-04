@@ -5,11 +5,10 @@ Generate HTML templates: blank pages, CodePen wrapping, multi-file merge. Analys
 """
 
 from __future__ import annotations
-
 import argparse
-import sys
 import html.parser
 from pathlib import Path
+import sys
 from typing import TYPE_CHECKING
 
 

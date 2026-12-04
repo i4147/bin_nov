@@ -6,16 +6,15 @@ Usage:
     generate_unified
 
 Examples:
-    $ generate_unified Runs as a script (python generate_unified.py) in the directory it should act on; the module can also be imported.
+    $ generate_unified Runs as a script (python generate_unified.py) in the directory it should act on; .
 
 """
 
 from __future__ import annotations
-
 import ast
 import os
-import re
 from pathlib import Path
+import re
 
 
 ROOT = Path.cwd().resolve()

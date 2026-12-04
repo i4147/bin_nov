@@ -6,12 +6,11 @@ Usage:
     hijri
 
 Examples:
-    $ hijri Runs as a script (python hijri.py) in the directory it should act on; the module can also be imported.
+    $ hijri Runs as a script (python hijri.py) in the directory it should act on; .
 
 """
 
 from __future__ import annotations
-
 import datetime as dt
 from datetime import date as datetime_date
 from string import digits as string_digits

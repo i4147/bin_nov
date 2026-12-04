@@ -7,23 +7,23 @@ Use --max-lines 0 to disable the line-count limit.
 """
 
 from __future__ import annotations
-
 import argparse
 import codecs
+from dataclasses import dataclass
 import difflib
 import multiprocessing as mp
 import os
+from pathlib import Path
 import re
 import shutil
 import sys
-from dataclasses import dataclass
-from pathlib import Path
-from typing import Sequence
+from typing import Callable, Sequence
 
-NEW_SHEBANG = "#!#!/data/data/com.termux/files/usr/bin/bash"
-SKIP_DIRS = {".git", ".venv", "node_modules"}
-SUFFIX_IN = ".zsh"
-SUFFIX_OUT = ".sh"
+
+NEW_SHEBANG: str = "#!/data/data/com.termux/files/usr/bin/bash"
+SKIP_DIRS: set[str] = {".git", ".venv", "node_modules"}
+SUFFIX_IN: str = ".zsh"
+SUFFIX_OUT: str = ".sh"
 
 SHEBANG_RE = re.compile(
     r"^#!\s*(?:\S*/)?(?:env\s+(?:-\S+\s+)*)?zsh"
@@ -463,7 +463,9 @@ def _report(results: list[Result], args: argparse.Namespace, apply_mode: bool, u
 
 def main() -> None:
     import sys
-    from dh import get_files, mpf  # parallel runner
+
+    from dh import get_files
+    from pmap import mpf
 
     parser = build_parser()
     args, paths = parser.parse_known_args(sys.argv[1:])
@@ -483,7 +485,8 @@ def main() -> None:
         cwd = Path.cwd()
         files = get_files(cwd)
 
-    files = sorted({f for f in files if f.name.endswith(SUFFIX_IN)})
+    files = sorted(f for f in files if f.name.endswith(SUFFIX_IN))
+    files = sorted(files, key=lambda f: f.stat().st_size, reverse=True)
     if not files:
         print("No .zsh files found.")
         sys.exit(1)

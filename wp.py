@@ -8,8 +8,8 @@ Usage:
 """
 
 from __future__ import annotations
-
 import argparse
+from dataclasses import asdict
 import fnmatch
 import glob
 import json
@@ -17,13 +17,13 @@ import os
 import shutil
 import sys
 import time
-import zipfile
-from dataclasses import asdict
 from typing import TYPE_CHECKING
+import zipfile
 
 
 if TYPE_CHECKING:
     from typing import Optional
+
 from dataclasses import dataclass
 from pathlib import Path
 

@@ -49,21 +49,21 @@ Command-line script:
 """
 
 from __future__ import annotations
-
 import argparse
+from concurrent.futures import ProcessPoolExecutor
 import io
 import shutil
 import subprocess
 import sys
-import urllib.parse
-from concurrent.futures import ProcessPoolExecutor
 from typing import TYPE_CHECKING, cast
+import urllib.parse
 
 
 if TYPE_CHECKING:
     from typing import Any, Iterable, Optional
 
     import pypdf
+
 from pathlib import Path
 import re
 

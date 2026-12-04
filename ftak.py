@@ -6,12 +6,11 @@ Usage:
     ftak
 
 Examples:
-    $ ftak Runs as a script (python ftak.py) in the directory it should act on; the module can also be imported.
+    $ ftak Runs as a script (python ftak.py) in the directory it should act on; .
 
 """
 
 from __future__ import annotations
-
 import ast
 from pathlib import Path
 from typing import TYPE_CHECKING

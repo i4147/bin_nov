@@ -11,17 +11,16 @@ Examples:
 """
 
 from __future__ import annotations
-
 import io
-import shutil
-import tarfile
-import tempfile
-import zipfile
 from io import BytesIO as io_BytesIO
 from lzma import decompress as lzma_decompress
 from pathlib import Path
+import shutil
 import sys
+import tarfile
+import tempfile
 from typing import TYPE_CHECKING
+import zipfile
 
 
 if TYPE_CHECKING:

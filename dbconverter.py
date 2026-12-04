@@ -20,12 +20,11 @@ Command-line script:
 """
 
 from __future__ import annotations
-
 import argparse
 import json
+from pathlib import Path
 import pickle
 import sqlite3
-from pathlib import Path
 from typing import TYPE_CHECKING
 
 

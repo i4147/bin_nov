@@ -17,15 +17,15 @@ Command-line script:
 """
 
 from __future__ import annotations
-
-import importlib.metadata
 import argparse
+import importlib.metadata
 from typing import TYPE_CHECKING
 
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
     from typing import Any, Iterable
+
 import multiprocessing
 from pathlib import Path
 import sys

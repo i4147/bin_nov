@@ -20,30 +20,30 @@ Command-line script:
 """
 
 from __future__ import annotations
-
 import argparse
 import asyncio
 import base64
 import contextlib
 import csv
+from dataclasses import asdict
+from datetime import datetime
 import email.parser
 import hashlib
 import json
+from multiprocessing import Pool, cpu_count
 import platform
 import shutil
 import subprocess
 import sys
 import sysconfig
 import tempfile
-import zipfile
-from dataclasses import asdict
-from datetime import datetime
-from multiprocessing import Pool, cpu_count
 from typing import TYPE_CHECKING
+import zipfile
 
 
 if TYPE_CHECKING:
     from typing import Any, Iterable, Optional, Sequence
+
 from dataclasses import dataclass, field
 from pathlib import Path
 import site

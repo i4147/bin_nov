@@ -5,11 +5,10 @@ Render Markdown or text (file, URL, stdin) in the terminal with rich and a pager
 """
 
 from __future__ import annotations
-
-import sys
-from urllib.request import urlopen
 from pathlib import Path
+import sys
 from typing import TYPE_CHECKING, Annotated, Any
+from urllib.request import urlopen
 
 
 if TYPE_CHECKING:

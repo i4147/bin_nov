@@ -20,8 +20,8 @@ Command-line script:
 """
 
 from __future__ import annotations
-
 import argparse
+from collections import deque
 import difflib
 import fnmatch
 import io
@@ -31,14 +31,13 @@ import shutil
 import signal
 import sys
 import tokenize
-from collections import deque
-from typing import Sequence
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Sequence
 
 
 if TYPE_CHECKING:
     from collections.abc import Set as AbstractSet
     from typing import Any, Callable, Iterable, Optional
+
 from dataclasses import dataclass, field
 from pathlib import Path
 import re

@@ -5,17 +5,16 @@ strip comments from files that use # as comment char
 """
 
 from __future__ import annotations
-
 import argparse
 import codecs
+from collections import deque
 import contextlib
+from dataclasses import dataclass
 import io
 import multiprocessing as mp
 import os
 import stat
 import tempfile
-from collections import deque
-from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
 

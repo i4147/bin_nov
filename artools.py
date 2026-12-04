@@ -55,21 +55,20 @@ Command-line script:
 """
 
 from __future__ import annotations
-
 import argparse
 import bz2
+import contextlib
+from datetime import datetime
 import gzip
 import io
 import lzma
+from multiprocessing import Pool
 import os
 import sys
 import tarfile
 import tempfile
-import zipfile
-from datetime import datetime
-from multiprocessing import Pool
-import contextlib
 from typing import TYPE_CHECKING
+import zipfile
 
 
 if TYPE_CHECKING:

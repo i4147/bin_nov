@@ -5,19 +5,19 @@ Text kit: count words and characters in text files in parallel.
 """
 
 from __future__ import annotations
-
 import argparse
-import json
-import mimetypes
-import sys
 from collections import Counter
 from datetime import datetime
+import json
+import mimetypes
 from multiprocessing import Pool
+import sys
 from typing import TYPE_CHECKING
 
 
 if TYPE_CHECKING:
     from typing import Any, Sequence
+
 from pathlib import Path
 import re
 

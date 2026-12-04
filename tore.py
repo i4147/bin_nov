@@ -6,7 +6,7 @@ Usage:
     tore PATH
 
 Examples:
-    $ tore ~/Downloads/project Runs as a script (python tore.py) in the directory it should act on; the module can also be imported.
+    $ tore ~/Downloads/project Runs as a script (python tore.py) in the directory it should act on; .
 
 """
 

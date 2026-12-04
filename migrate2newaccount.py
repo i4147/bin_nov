@@ -6,15 +6,14 @@ Usage:
     migrate2newaccount
 
 Examples:
-    $ migrate2newaccount Runs as a script (python migrate2newaccount.py) in the directory it should act on; the module can also be imported.
+    $ migrate2newaccount Runs as a script (python migrate2newaccount.py) in the directory it should act on; .
 
 """
 
 from __future__ import annotations
-
 import os
-import subprocess
 from pathlib import Path
+import subprocess
 
 
 NEW_USER: str = "i4147"

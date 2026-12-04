@@ -6,12 +6,11 @@ Usage:
     top11 [N]
 
 Examples:
-    $ top11 20 Runs as a script (python top11.py) in the directory it should act on; the module can also be imported.
+    $ top11 20 Runs as a script (python top11.py) in the directory it should act on; .
 
 """
 
 from __future__ import annotations
-
 import operator
 from pathlib import Path
 import sys

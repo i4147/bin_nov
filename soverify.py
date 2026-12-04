@@ -6,15 +6,14 @@ Usage:
     soverify [paths ...]
 
 Examples:
-    $ soverify $PREFIX/lib Runs as a script (python soverify.py) in the directory it should act on; the module can also be imported.
+    $ soverify $PREFIX/lib Runs as a script (python soverify.py) in the directory it should act on; .
 
 """
 
 from __future__ import annotations
-
-import subprocess
 import ctypes
 from pathlib import Path
+import subprocess
 import sys
 
 from dh import cprint

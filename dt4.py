@@ -17,16 +17,15 @@ Command-line script:
 """
 
 from __future__ import annotations
-
 import argparse
+from concurrent.futures import ThreadPoolExecutor, as_completed
 import json
 import os
+from pathlib import Path
 import signal
 import sys
-import time
-from concurrent.futures import ThreadPoolExecutor, as_completed
 from threading import Lock
-from pathlib import Path
+import time
 from typing import TYPE_CHECKING
 
 

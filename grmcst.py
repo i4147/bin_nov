@@ -17,11 +17,10 @@ Command-line script:
 """
 
 from __future__ import annotations
-
 import argparse
 import ast
-import sys
 from multiprocessing import Pool
+import sys
 from typing import TYPE_CHECKING, cast
 
 

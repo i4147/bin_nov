@@ -5,13 +5,18 @@ Walks the given roots (default: cwd), runs min-html on each HTML file with optio
 """
 
 from __future__ import annotations
-
 import argparse
+from collections import defaultdict
+from concurrent.futures import ProcessPoolExecutor
 import contextlib
+from dataclasses import dataclass
+from datetime import timedelta
 import fnmatch
 import glob as _glob
 import json
 import os
+from pathlib import Path
+import re
 import shutil
 import signal
 import stat
@@ -19,14 +24,8 @@ import subprocess
 import sys
 import tempfile
 import time
-import unicodedata
-from collections import defaultdict
-from concurrent.futures import ProcessPoolExecutor
-from datetime import timedelta
-from dataclasses import dataclass
-from pathlib import Path
-import re
 from typing import TYPE_CHECKING
+import unicodedata
 
 
 if TYPE_CHECKING:

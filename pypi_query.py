@@ -5,19 +5,17 @@ PyPI queries: newest packages (RSS), name search, download stats. Analysis / ded
 """
 
 from __future__ import annotations
-
 import argparse
+from collections import defaultdict
 import csv
+from dataclasses import asdict, dataclass
+from datetime import datetime, timezone
 import json
+from pathlib import Path
 import sys
+from typing import TYPE_CHECKING
 import urllib.request
 import xml.etree.ElementTree as ET
-from collections import defaultdict
-from dataclasses import asdict
-from datetime import datetime, timezone
-from dataclasses import dataclass
-from pathlib import Path
-from typing import TYPE_CHECKING
 
 
 if TYPE_CHECKING:

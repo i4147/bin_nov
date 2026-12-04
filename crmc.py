@@ -20,25 +20,24 @@ Command-line script:
 """
 
 from __future__ import annotations
-
 import argparse
 import ast
 import codecs
+from collections import deque
+import contextlib
+from dataclasses import dataclass
 import difflib
+import enum
 import functools
 import io
 import multiprocessing as mp
 import os
+import re
 import shutil
 import signal
-import tokenize
-from collections import deque
-import contextlib
-from dataclasses import dataclass
-import enum
-import re
 import sys
 import tempfile
+import tokenize
 from typing import TYPE_CHECKING, Literal, get_args
 
 

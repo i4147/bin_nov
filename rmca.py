@@ -5,7 +5,6 @@ Strip comments and docstrings from Python files (LibCST, AST and tree-sitter eng
 """
 
 from __future__ import annotations
-
 import argparse
 import multiprocessing as mp
 import sys
@@ -14,6 +13,7 @@ from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
     from typing import Sequence
+
 import ast as ast_module
 from pathlib import Path
 

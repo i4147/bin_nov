@@ -46,8 +46,8 @@ Command-line script:
 """
 
 from __future__ import annotations
-
 import argparse
+from concurrent.futures import ProcessPoolExecutor
 import difflib
 import io
 import os
@@ -55,15 +55,15 @@ import shutil
 import subprocess
 import sys
 import time
+from typing import TYPE_CHECKING
 import urllib.error
 import urllib.request
 import zipfile
-from concurrent.futures import ProcessPoolExecutor
-from typing import TYPE_CHECKING
 
 
 if TYPE_CHECKING:
     from typing import Any, Callable, Optional, Sequence
+
 from pathlib import Path
 import re
 

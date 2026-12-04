@@ -6,14 +6,13 @@ Usage:
     randomize_dircolors
 
 Examples:
-    $ randomize_dircolors Runs as a script (python randomize_dircolors.py) in the directory it should act on; the module can also be imported.
+    $ randomize_dircolors Runs as a script (python randomize_dircolors.py) in the directory it should act on; .
 
 """
 
 from __future__ import annotations
-
-from random import choice as random_choice
 from pathlib import Path
+from random import choice as random_choice
 from typing import TYPE_CHECKING
 
 

@@ -5,11 +5,10 @@ Accepts file paths, recursive globs and -f LISTFILE lists; resolves matches, ass
 """
 
 from __future__ import annotations
-
 import glob
+from pathlib import Path
 import shutil
 import sys
-from pathlib import Path
 
 
 h = Path.home() / ".local" / "lib" / "python3.14" / "site-packages"

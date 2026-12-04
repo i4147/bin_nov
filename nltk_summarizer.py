@@ -5,9 +5,8 @@ Scores sentences by stemmed word frequency minus stopwords and writes <stem>_sum
 """
 
 from __future__ import annotations
-
-import heapq
 from collections import defaultdict
+import heapq
 from pathlib import Path
 from typing import TYPE_CHECKING
 

@@ -17,18 +17,18 @@ Command-line script:
 """
 
 from __future__ import annotations
-
 import argparse
+from collections import Counter
 import contextlib
 import json
 import multiprocessing as mp
 import os
-from collections import Counter
 from typing import TYPE_CHECKING
 
 
 if TYPE_CHECKING:
     from typing import Any, Callable, Iterable, Iterator, Sequence
+
 from pathlib import Path
 import re
 

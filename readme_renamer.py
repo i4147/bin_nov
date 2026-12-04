@@ -5,11 +5,10 @@ Strips any trailing version suffix from the parent folder name and renames each 
 """
 
 from __future__ import annotations
-
-import sys
 from concurrent.futures import InterpreterPoolExecutor
 from pathlib import Path
 import re
+import sys
 from typing import TYPE_CHECKING
 
 

@@ -6,12 +6,11 @@ Usage:
     ssdim [--copy] [threshold]
 
 Examples:
-    $ ssdim 60 Runs as a script (python ssdim.py) in the directory it should act on; the module can also be imported.
+    $ ssdim 60 Runs as a script (python ssdim.py) in the directory it should act on; .
 
 """
 
 from __future__ import annotations
-
 import csv
 import json
 import os
@@ -22,6 +21,7 @@ from typing import TYPE_CHECKING, Any
 
 if TYPE_CHECKING:
     from typing import Any, Iterable
+
 from pathlib import Path
 from typing import Sequence
 

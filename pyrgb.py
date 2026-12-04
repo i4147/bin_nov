@@ -6,12 +6,11 @@ Usage:
     pyrgb [--demo]
 
 Examples:
-    $ pyrgb Runs as a script (python pyrgb.py) in the directory it should act on; the module can also be imported.
+    $ pyrgb Runs as a script (python pyrgb.py) in the directory it should act on; .
 
 """
 
 from __future__ import annotations
-
 import os
 import select
 from typing import TYPE_CHECKING
@@ -19,6 +18,7 @@ from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
     from typing import Any, Sequence
+
 from pathlib import Path
 import sys
 

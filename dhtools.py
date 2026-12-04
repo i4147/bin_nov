@@ -52,18 +52,18 @@ Command-line script:
 """
 
 from __future__ import annotations
-
 import argparse
 import ast
-import hashlib
-import re
 from concurrent.futures import ProcessPoolExecutor
 from datetime import datetime
+import hashlib
+import re
 from typing import TYPE_CHECKING
 
 
 if TYPE_CHECKING:
     from typing import Iterable
+
 from pathlib import Path
 
 from loguru import logger

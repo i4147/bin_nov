@@ -6,16 +6,15 @@ Usage:
     sorted_pkgs [-r] [N]
 
 Examples:
-    $ sorted_pkgs 20 Runs as a script (python sorted_pkgs.py) in the directory it should act on; the module can also be imported.
+    $ sorted_pkgs 20 Runs as a script (python sorted_pkgs.py) in the directory it should act on; .
 
 """
 
 from __future__ import annotations
-
 import json
+from pathlib import Path
 import shutil
 import subprocess
-from pathlib import Path
 import sys
 
 

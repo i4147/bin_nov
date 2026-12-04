@@ -6,12 +6,11 @@ Usage:
     csvtojson INPUT.csv
 
 Examples:
-    $ csvtojson table.csv Runs as a script (python csvtojson.py) in the directory it should act on; the module can also be imported.
+    $ csvtojson table.csv Runs as a script (python csvtojson.py) in the directory it should act on; .
 
 """
 
 from __future__ import annotations
-
 import csv
 import json
 from pathlib import Path

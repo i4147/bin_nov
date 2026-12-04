@@ -6,15 +6,14 @@ Usage:
     remove_lines_containing_str_from_files [files ...] STRING
 
 Examples:
-    $ remove_lines_containing_str_from_files src/ 'DEBUG' Runs as a script (python remove_lines_containing_str_from_files.py) in the directory it should act on; the module can also be imported.
+    $ remove_lines_containing_str_from_files src/ 'DEBUG' Runs as a script (python remove_lines_containing_str_from_files.py) in the directory it should act on; .
 
 """
 
 from __future__ import annotations
-
-import sys
 from multiprocessing import Pool
 from pathlib import Path
+import sys
 from typing import TYPE_CHECKING
 
 

@@ -6,12 +6,11 @@ Usage:
     buildr
 
 Examples:
-    $ buildr Runs as a script (python buildr.py) in the directory it should act on; the module can also be imported.
+    $ buildr Runs as a script (python buildr.py) in the directory it should act on; .
 
 """
 
 from __future__ import annotations
-
 from os import chdir as os_chdir
 from pathlib import Path
 

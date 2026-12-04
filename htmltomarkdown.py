@@ -6,24 +6,23 @@ Usage:
     htmltomarkdown INPUT.html [OUTPUT.md]
 
 Examples:
-    $ htmltomarkdown page.html page.md Runs as a script (python htmltomarkdown.py) in the directory it should act on; the module can also be imported.
+    $ htmltomarkdown page.html page.md Runs as a script (python htmltomarkdown.py) in the directory it should act on; .
 
 """
 
 from __future__ import annotations
-
-import re
-import sys
-from html import unescape
-from typing import cast
 from abc import ABCMeta
 from dataclasses import dataclass, field
-from typing import TYPE_CHECKING
+from html import unescape
+import re
+import sys
+from typing import TYPE_CHECKING, cast
 
 
 if TYPE_CHECKING:
     from collections.abc import Callable
     from typing import Final
+
 from html.parser import HTMLParser
 from typing import Optional
 

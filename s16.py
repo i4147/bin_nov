@@ -6,14 +6,13 @@ Usage:
     s16 [files ...]
 
 Examples:
-    $ s16 article.txt Runs as a script (python s16.py) in the directory it should act on; the module can also be imported.
+    $ s16 article.txt Runs as a script (python s16.py) in the directory it should act on; .
 
 """
 
 from __future__ import annotations
-
-import sys
 from pathlib import Path
+import sys
 from typing import TYPE_CHECKING
 
 

@@ -6,7 +6,7 @@ Usage:
     loname
 
 Examples:
-    $ loname Runs as a script (python loname.py) in the directory it should act on; the module can also be imported.
+    $ loname Runs as a script (python loname.py) in the directory it should act on; .
 
 """
 

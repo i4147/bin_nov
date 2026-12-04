@@ -6,14 +6,13 @@ Usage:
     random_font
 
 Examples:
-    $ random_font Runs as a script (python random_font.py) in the directory it should act on; the module can also be imported.
+    $ random_font Runs as a script (python random_font.py) in the directory it should act on; .
 
 """
 
 from __future__ import annotations
-
-import secrets
 from pathlib import Path
+import secrets
 from typing import TYPE_CHECKING
 
 

@@ -6,14 +6,13 @@ Usage:
     piu [-w] PATTERN [PATTERN ...]
 
 Examples:
-    $ piu requests $ piu -w numpy Runs as a script (python piu.py) in the directory it should act on; the module can also be imported.
+    $ piu requests $ piu -w numpy Runs as a script (python piu.py) in the directory it should act on; .
 
 """
 
 from __future__ import annotations
-
-import sys
 from importlib.metadata import distributions
+import sys
 
 
 def get_installed_packages() -> list[str]:

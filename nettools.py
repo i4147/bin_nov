@@ -46,8 +46,9 @@ Command-line script:
 """
 
 from __future__ import annotations
-
 import argparse
+from concurrent.futures import ThreadPoolExecutor
+from datetime import datetime
 import io
 import json
 import os
@@ -56,14 +57,13 @@ import socket
 import string
 import subprocess
 import time
-from concurrent.futures import ThreadPoolExecutor
-from datetime import datetime
-from urllib import request as urlrequest
 from typing import TYPE_CHECKING, Any
+from urllib import request as urlrequest
 
 
 if TYPE_CHECKING:
     from typing import Optional, Sequence
+
 from pathlib import Path
 import re
 

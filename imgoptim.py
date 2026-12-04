@@ -17,7 +17,6 @@ Command-line script:
 """
 
 from __future__ import annotations
-
 import argparse
 import contextlib
 import multiprocessing as mp
@@ -26,12 +25,13 @@ import shutil
 import subprocess
 import sys
 import tempfile
-import xml.etree.ElementTree as ET
 from typing import TYPE_CHECKING
+import xml.etree.ElementTree as ET
 
 
 if TYPE_CHECKING:
     from typing import Final
+
 from dataclasses import dataclass
 from pathlib import Path
 

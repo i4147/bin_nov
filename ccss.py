@@ -1,9 +1,8 @@
 #!/data/data/com.termux/files/usr/bin/env python
 from __future__ import annotations
-
-import sys
 from functools import partial
 from pathlib import Path
+import sys
 from typing import TYPE_CHECKING
 
 

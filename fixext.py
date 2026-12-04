@@ -20,16 +20,16 @@ Command-line script:
 """
 
 from __future__ import annotations
-
 import argparse
+from multiprocessing import Pool
 import os
 import sys
-from multiprocessing import Pool
 from typing import TYPE_CHECKING
 
 
 if TYPE_CHECKING:
     from typing import Any, Final
+
 from dataclasses import dataclass
 from pathlib import Path
 

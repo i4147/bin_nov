@@ -5,17 +5,16 @@ Translate detectable non-English Python comments and strings.
 """
 
 from __future__ import annotations
-
 import argparse
 import ast
 import json
 import multiprocessing
 import time
 import tokenize
+from typing import TYPE_CHECKING
 from urllib.error import HTTPError, URLError
 from urllib.parse import urlencode
 from urllib.request import Request, urlopen
-from typing import TYPE_CHECKING
 
 
 if TYPE_CHECKING:
@@ -25,6 +24,7 @@ if TYPE_CHECKING:
     from multiprocessing.sharedctypes import Synchronized
     from multiprocessing.synchronize import Lock as LockType
     from typing import Final
+
 from dataclasses import dataclass
 from pathlib import Path
 import re

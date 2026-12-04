@@ -5,14 +5,13 @@ Find duplicate folders by content hash or by tree structure. Analysis / deduplic
 """
 
 from __future__ import annotations
-
 import argparse
-import hashlib
-import json
-import sys
 from collections import defaultdict
 from concurrent.futures import ProcessPoolExecutor
+import hashlib
+import json
 from pathlib import Path
+import sys
 from typing import TYPE_CHECKING
 
 

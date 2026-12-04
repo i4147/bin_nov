@@ -5,15 +5,14 @@ Bulk git sync: pull/restore every repo, rebase-sync, publish to GitHub. Analysis
 """
 
 from __future__ import annotations
-
 import argparse
 import json
 import os
+from pathlib import Path
 import subprocess
 import sys
-import urllib.request
-from pathlib import Path
 from typing import TYPE_CHECKING
+import urllib.request
 
 
 if TYPE_CHECKING:

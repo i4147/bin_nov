@@ -6,12 +6,11 @@ Usage:
     frmc [paths ...]
 
 Examples:
-    $ frmc . $ frmc ~/dotfiles Runs as a script (python frmc.py) in the directory it should act on; the module can also be imported.
+    $ frmc . $ frmc ~/dotfiles Runs as a script (python frmc.py) in the directory it should act on; .
 
 """
 
 from __future__ import annotations
-
 import os
 from pathlib import Path
 import sys

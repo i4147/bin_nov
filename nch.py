@@ -5,7 +5,6 @@ Sets directory modes to 775 and file modes to 644, flipping files with any execu
 """
 
 from __future__ import annotations
-
 import argparse
 import fnmatch
 import os
@@ -16,6 +15,7 @@ from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
     from typing import Iterator, Optional, Sequence
+
 from pathlib import Path
 import stat as st
 

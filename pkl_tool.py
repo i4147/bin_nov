@@ -20,15 +20,14 @@ Examples:
 """
 
 from __future__ import annotations
-
 import argparse
 import base64
 import datetime as dt
+from decimal import Decimal
 import json
+from pathlib import Path
 import pickle
 import sys
-from decimal import Decimal
-from pathlib import Path
 from typing import TYPE_CHECKING
 
 

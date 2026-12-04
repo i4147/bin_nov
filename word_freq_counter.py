@@ -6,21 +6,21 @@ Usage:
     word_freq_counter
 
 Examples:
-    $ word_freq_counter Runs as a script (python word_freq_counter.py) in the directory it should act on; the module can also be imported.
+    $ word_freq_counter Runs as a script (python word_freq_counter.py) in the directory it should act on; .
 
 """
 
 from __future__ import annotations
-
-import json
 from collections import Counter
 from datetime import datetime
+import json
 from multiprocessing import Pool
 from typing import TYPE_CHECKING
 
 
 if TYPE_CHECKING:
     from typing import Any
+
 from pathlib import Path
 import re
 

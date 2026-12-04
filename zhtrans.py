@@ -5,11 +5,10 @@ Unified Chinese-to-English translation utility.
 """
 
 from __future__ import annotations
-
 import argparse
+from multiprocessing import Pool
 import sys
 import time
-from multiprocessing import Pool
 from typing import TYPE_CHECKING
 
 
@@ -17,6 +16,7 @@ if TYPE_CHECKING:
     from typing import Any, Iterable, Optional, Sequence
 
     from deep_translator import GoogleTranslator
+
 from pathlib import Path
 import re
 

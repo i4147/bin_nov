@@ -5,7 +5,6 @@ Walks a file or directory tree, tokenizes each source with tokenize and rewrites
 """
 
 from __future__ import annotations
-
 import argparse
 import mmap
 import os
@@ -14,6 +13,7 @@ from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
     from typing import Iterator
+
 from pathlib import Path
 import re
 import tokenize

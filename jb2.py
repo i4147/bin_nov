@@ -6,12 +6,11 @@ Usage:
     jb2
 
 Examples:
-    $ jb2 Runs as a script (python jb2.py) in the directory it should act on; the module can also be imported.
+    $ jb2 Runs as a script (python jb2.py) in the directory it should act on; .
 
 """
 
 from __future__ import annotations
-
 import json
 from pathlib import Path
 import sys

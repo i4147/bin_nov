@@ -6,18 +6,18 @@ Usage:
     neg IMAGE [IMAGE ...]
 
 Examples:
-    $ neg photo.jpg scan.png Runs as a script (python neg.py) in the directory it should act on; the module can also be imported.
+    $ neg photo.jpg scan.png Runs as a script (python neg.py) in the directory it should act on; .
 
 """
 
 from __future__ import annotations
-
 import io
 from typing import TYPE_CHECKING
 
 
 if TYPE_CHECKING:
     from PIL import Image
+
 from pathlib import Path
 import sys
 

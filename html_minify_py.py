@@ -6,15 +6,14 @@ Usage:
     html_minify_py [paths ...]
 
 Examples:
-    $ html_minify_py site/ Runs as a script (python html_minify_py.py) in the directory it should act on; the module can also be imported.
+    $ html_minify_py site/ Runs as a script (python html_minify_py.py) in the directory it should act on; .
 
 """
 
 from __future__ import annotations
-
+from pathlib import Path
 import re
 import sys
-from pathlib import Path
 from typing import TYPE_CHECKING
 
 

@@ -5,7 +5,6 @@ Strip comments and docstrings from Python source trees.
 """
 
 from __future__ import annotations
-
 import argparse
 import ast
 import multiprocessing as mp
@@ -15,6 +14,7 @@ from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
     from typing import Iterable, Sequence
+
 from dataclasses import dataclass
 from pathlib import Path
 import sys

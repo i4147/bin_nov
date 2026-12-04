@@ -6,15 +6,14 @@ Usage:
     gdetect_dup_objects
 
 Examples:
-    $ gdetect_dup_objects Runs as a script (python gdetect_dup_objects.py) in the directory it should act on; the module can also be imported.
+    $ gdetect_dup_objects Runs as a script (python gdetect_dup_objects.py) in the directory it should act on; .
 
 """
 
 from __future__ import annotations
-
+import ast
 import json
 import multiprocessing as mp
-import ast
 from pathlib import Path
 from typing import TYPE_CHECKING
 

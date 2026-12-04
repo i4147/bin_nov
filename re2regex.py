@@ -17,12 +17,12 @@ Command-line script:
 """
 
 from __future__ import annotations
-
 import argparse
-import re
 from multiprocessing.pool import Pool
 from pathlib import Path
+import re
 from typing import TYPE_CHECKING
+
 from dh import get_pyfiles
 
 

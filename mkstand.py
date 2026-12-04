@@ -17,18 +17,18 @@ Command-line script:
 """
 
 from __future__ import annotations
-
 import argparse
 import base64
 import mimetypes
-import time
 from multiprocessing import Pool
-from urllib.parse import urljoin, urlparse
+import time
 from typing import TYPE_CHECKING, cast
+from urllib.parse import urljoin, urlparse
 
 
 if TYPE_CHECKING:
     from typing import Any
+
 from pathlib import Path
 import re
 import sys

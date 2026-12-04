@@ -6,16 +6,15 @@ Usage:
     split_movies_list MOVIES.txt
 
 Examples:
-    $ split_movies_list links.txt Runs as a script (python split_movies_list.py) in the directory it should act on; the module can also be imported.
+    $ split_movies_list links.txt Runs as a script (python split_movies_list.py) in the directory it should act on; .
 
 """
 
 from __future__ import annotations
-
+from pathlib import Path
 import re
 import sys
 from urllib.parse import unquote
-from pathlib import Path
 
 
 def safe_filename(name: str) -> str:

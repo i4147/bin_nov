@@ -5,7 +5,6 @@ Normalize line endings in text files (CRLF -> LF, or LF -> CRLF). Analysis / ded
 """
 
 from __future__ import annotations
-
 import argparse
 from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path

@@ -20,7 +20,6 @@ Command-line script:
 """
 
 from __future__ import annotations
-
 import argparse
 from io import StringIO
 from multiprocessing import Pool, cpu_count
@@ -31,6 +30,7 @@ if TYPE_CHECKING:
     from typing import Any, Optional
 
     from tree_sitter import Language
+
 from dataclasses import dataclass
 from pathlib import Path
 

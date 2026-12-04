@@ -20,20 +20,19 @@ Command-line script:
 """
 
 from __future__ import annotations
-
 import argparse
 import ast
 import bisect
+from dataclasses import dataclass, field
 import difflib
 import fnmatch
 import io
 import json
 import os
-import sys
-import tokenize
-from dataclasses import dataclass, field
 from pathlib import Path
 import re
+import sys
+import tokenize
 from typing import TYPE_CHECKING
 
 

@@ -20,19 +20,19 @@ Command-line script:
 """
 
 from __future__ import annotations
-
 import argparse
+from dataclasses import asdict
 import json
 import os
+from pathlib import PurePosixPath
 import subprocess
 import sys
-from dataclasses import asdict
-from pathlib import PurePosixPath
 from typing import TYPE_CHECKING
 
 
 if TYPE_CHECKING:
     from typing import Sequence
+
 from dataclasses import dataclass
 from pathlib import Path
 

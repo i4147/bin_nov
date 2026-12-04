@@ -6,7 +6,7 @@ Usage:
     empt FILE
 
 Examples:
-    $ empt notes.log Runs as a script (python empt.py) in the directory it should act on; the module can also be imported.
+    $ empt notes.log Runs as a script (python empt.py) in the directory it should act on; .
 
 """
 
