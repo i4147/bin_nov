@@ -38,13 +38,36 @@ PROG = "cclean"
 # --------------------------------------------------------------------------- #
 
 DEFAULT_EXCLUDES = (
-    ".git", ".hg", ".svn", ".bzr",
-    "__pycache__", "*.pyc", "*.pyo", "*.pyd",
-    ".mypy_cache", ".pytest_cache", ".ruff_cache", ".cache", ".hypothesis",
-    ".tox", ".nox", ".eggs", "*.egg-info",
-    ".venv", "venv", "env", ".env", "virtualenv",
-    "node_modules", "build", "dist", "site-packages",
-    ".idea", ".vscode", ".direnv", ".pixi",
+    ".git",
+    ".hg",
+    ".svn",
+    ".bzr",
+    "__pycache__",
+    "*.pyc",
+    "*.pyo",
+    "*.pyd",
+    ".mypy_cache",
+    ".pytest_cache",
+    ".ruff_cache",
+    ".cache",
+    ".hypothesis",
+    ".tox",
+    ".nox",
+    ".eggs",
+    "*.egg-info",
+    ".venv",
+    "venv",
+    "env",
+    ".env",
+    "virtualenv",
+    "node_modules",
+    "build",
+    "dist",
+    "site-packages",
+    ".idea",
+    ".vscode",
+    ".direnv",
+    ".pixi",
 )
 
 TAR_EXTS = (".tar", ".tar.gz", ".tgz", ".tar.bz2", ".tbz2", ".tar.xz", ".txz")
@@ -80,6 +103,7 @@ class Issue:
 @dataclass
 class Edit:
     """A replacement of source lines [start, end] (1-based, inclusive)."""
+
     start: int
     end: int
     new_lines: List[str]
@@ -89,7 +113,7 @@ class Edit:
 @dataclass
 class FileReport:
     path: str
-    status: str = "ok"          # ok | changed | skipped | error
+    status: str = "ok"  # ok | changed | skipped | error
     issues: List[Issue] = field(default_factory=list)
     changed: bool = False
     diff: str = ""
@@ -98,7 +122,7 @@ class FileReport:
 
 @dataclass
 class Target:
-    kind: str                   # 'file' | 'archive'
+    kind: str  # 'file' | 'archive'
     path: str
     display: str
 
@@ -232,8 +256,7 @@ def _handler_catches_import_error(handler: ast.ExceptHandler) -> bool:
         for elt in node.elts:
             if isinstance(elt, ast.Name):
                 names.append(elt.id)
-    return any(n in ("ImportError", "ModuleNotFoundError", "Exception", "BaseException")
-               for n in names)
+    return any(n in ("ImportError", "ModuleNotFoundError", "Exception", "BaseException") for n in names)
 
 
 def _iter_annotation_strings(tree: ast.AST):
@@ -247,7 +270,7 @@ def _iter_annotation_strings(tree: ast.AST):
 def _plan_import_edit(node, keep: List[ast.alias], lines: Sequence[str]) -> Optional[Edit]:
     """Build an edit that rewrites or deletes an import statement."""
     # Do not touch statements that share a line with other code.
-    tail_last = lines[node.end_lineno - 1][node.end_col_offset:]
+    tail_last = lines[node.end_lineno - 1][node.end_col_offset :]
     if tail_last.strip() and not tail_last.strip().startswith("#"):
         return None
 
@@ -258,7 +281,7 @@ def _plan_import_edit(node, keep: List[ast.alias], lines: Sequence[str]) -> Opti
         return None  # partial removal from a multi-line import: report only
 
     line = lines[node.lineno - 1]
-    tail = line[node.end_col_offset:]
+    tail = line[node.end_col_offset :]
     if tail.strip() and not tail.strip().startswith("#"):
         return None
 
@@ -292,14 +315,11 @@ def analyze_source(text: str, display: str, cfg: Config) -> Tuple[List[Issue], L
     for lineno, line in enumerate(lines, 1):
         length = len(line)
         if length > cfg.max_line_length and cfg.enabled("E501"):
-            issues.append(Issue("E501", lineno,
-                                f"line too long ({length} > {cfg.max_line_length})"))
+            issues.append(Issue("E501", lineno, f"line too long ({length} > {cfg.max_line_length})"))
         stripped = line.rstrip()
         if stripped != line and cfg.enabled("W291"):
             if lineno in string_lines:
-                issues.append(Issue("W291", lineno,
-                                    "trailing whitespace inside a string literal "
-                                    "(not auto-fixed)"))
+                issues.append(Issue("W291", lineno, "trailing whitespace inside a string literal (not auto-fixed)"))
             else:
                 issues.append(Issue("W291", lineno, "trailing whitespace", fixable=True))
                 edits.append(Edit(lineno, lineno, [stripped], "W291"))
@@ -362,8 +382,7 @@ def analyze_source(text: str, display: str, cfg: Config) -> Tuple[List[Issue], L
             continue
         if any(alias.name == "*" for alias in node.names):
             if cfg.enabled("F403"):
-                issues.append(Issue("F403", node.lineno,
-                                    "wildcard import 'from ... import *'"))
+                issues.append(Issue("F403", node.lineno, "wildcard import 'from ... import *'"))
             continue
         if protected:
             continue
@@ -389,15 +408,15 @@ def analyze_source(text: str, display: str, cfg: Config) -> Tuple[List[Issue], L
             for idx in unused_idx:
                 alias = node.names[idx]
                 where = f" at line {node.lineno}" if node.lineno != node.end_lineno else ""
-                issues.append(Issue("F401", node.lineno,
-                                    f"'{alias.name}' imported but unused{where}",
-                                    fixable=True))
+                issues.append(Issue("F401", node.lineno, f"'{alias.name}' imported but unused{where}", fixable=True))
         if cfg.enabled("W2901"):
             for idx in redundant_idx:
                 alias = node.names[idx]
-                issues.append(Issue("W2901", node.lineno,
-                                    f"redundant import alias '{alias.name} as {alias.asname}'",
-                                    fixable=True))
+                issues.append(
+                    Issue(
+                        "W2901", node.lineno, f"redundant import alias '{alias.name} as {alias.asname}'", fixable=True
+                    )
+                )
 
         drop = set(unused_idx)
         keep = [a for i, a in enumerate(node.names) if i not in drop]
@@ -410,50 +429,41 @@ def analyze_source(text: str, display: str, cfg: Config) -> Tuple[List[Issue], L
         if isinstance(node, ast.ExceptHandler):
             if node.type is None:
                 if cfg.enabled("E722"):
-                    issues.append(Issue("E722", node.lineno, "bare 'except:' clause",
-                                        fixable=True))
+                    issues.append(Issue("E722", node.lineno, "bare 'except:' clause", fixable=True))
                 line = lines[node.lineno - 1] if node.lineno <= len(lines) else ""
-                new_line, count = re.subn(r"^(\s*)except\s*:", r"\1except Exception:",
-                                          line, count=1)
+                new_line, count = re.subn(r"^(\s*)except\s*:", r"\1except Exception:", line, count=1)
                 if count and new_line != line:
                     edits.append(Edit(node.lineno, node.lineno, [new_line], "E722"))
                 if len(node.body) == 1 and isinstance(node.body[0], ast.Pass):
                     if cfg.enabled("S110"):
-                        issues.append(Issue("S110", node.lineno,
-                                            "exception handler does nothing but 'pass'"))
-            elif isinstance(node.type, ast.Name) and node.type.id in ("Exception",
-                                                                     "BaseException"):
+                        issues.append(Issue("S110", node.lineno, "exception handler does nothing but 'pass'"))
+            elif isinstance(node.type, ast.Name) and node.type.id in ("Exception", "BaseException"):
                 if cfg.enabled("W0703"):
-                    issues.append(Issue("W0703", node.lineno,
-                                        f"overly broad exception handler "
-                                        f"('{node.type.id}')"))
+                    issues.append(Issue("W0703", node.lineno, f"overly broad exception handler ('{node.type.id}')"))
 
         elif isinstance(node, ast.Compare):
             if cfg.enabled("E711"):
                 for op, comp in zip(node.ops, node.comparators):
-                    if isinstance(op, (ast.Eq, ast.NotEq)) and \
-                            isinstance(comp, ast.Constant) and comp.value is None:
+                    if isinstance(op, (ast.Eq, ast.NotEq)) and isinstance(comp, ast.Constant) and comp.value is None:
                         symbol = "==" if isinstance(op, ast.Eq) else "!="
-                        issues.append(Issue("E711", node.lineno,
-                                            f"comparison to None with '{symbol}' "
-                                            f"(use 'is' / 'is not')"))
+                        issues.append(
+                            Issue("E711", node.lineno, f"comparison to None with '{symbol}' (use 'is' / 'is not')")
+                        )
 
         elif isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
             if cfg.enabled("B006"):
                 defaults = list(node.args.defaults)
                 defaults += [d for d in node.args.kw_defaults if d is not None]
                 for default in defaults:
-                    mutable = isinstance(default, (ast.List, ast.Dict, ast.Set,
-                                                   ast.ListComp, ast.DictComp,
-                                                   ast.SetComp))
+                    mutable = isinstance(
+                        default, (ast.List, ast.Dict, ast.Set, ast.ListComp, ast.DictComp, ast.SetComp)
+                    )
                     if not mutable and isinstance(default, ast.Call):
                         func = default.func
                         name = getattr(func, "id", None) or getattr(func, "attr", None)
                         mutable = name in ("list", "dict", "set")
                     if mutable:
-                        issues.append(Issue("B006", default.lineno,
-                                            f"mutable default argument in "
-                                            f"'{node.name}()'"))
+                        issues.append(Issue("B006", default.lineno, f"mutable default argument in '{node.name}()'"))
 
     issues.sort(key=lambda i: (i.lineno, i.code))
     return issues, edits
@@ -471,21 +481,23 @@ def apply_edits(text: str, edits: Sequence[Edit]) -> str:
     for edit in sorted(edits, key=lambda e: (e.start, e.end)):
         if edit.start < cursor:
             continue  # overlapping edit; skip defensively
-        out.extend(lines[cursor - 1: edit.start - 1])
+        out.extend(lines[cursor - 1 : edit.start - 1])
         out.extend(edit.new_lines)
         cursor = edit.end + 1
-    out.extend(lines[cursor - 1:])
+    out.extend(lines[cursor - 1 :])
     return "\n".join(out)
 
 
 def make_diff(old: str, new: str, display: str) -> str:
-    return "".join(difflib.unified_diff(
-        old.splitlines(keepends=True),
-        new.splitlines(keepends=True),
-        fromfile=f"a/{display}",
-        tofile=f"b/{display}",
-        n=3,
-    ))
+    return "".join(
+        difflib.unified_diff(
+            old.splitlines(keepends=True),
+            new.splitlines(keepends=True),
+            fromfile=f"a/{display}",
+            tofile=f"b/{display}",
+            n=3,
+        )
+    )
 
 
 # --------------------------------------------------------------------------- #
@@ -493,8 +505,7 @@ def make_diff(old: str, new: str, display: str) -> str:
 # --------------------------------------------------------------------------- #
 
 
-def _analyze_bytes(raw: bytes, display: str, cfg: Config,
-                   write_path: Optional[str]) -> FileReport:
+def _analyze_bytes(raw: bytes, display: str, cfg: Config, write_path: Optional[str]) -> FileReport:
     try:
         text, encoding, newline = decode_source(raw)
     except SkipError as exc:
@@ -536,8 +547,7 @@ def process_path(path: str, display: str, cfg: Config) -> FileReport:
     if not stat.S_ISREG(st.st_mode):
         return FileReport(display, status="skipped", note="not a regular file")
     if st.st_size > cfg.max_file_size:
-        return FileReport(display, status="skipped",
-                          note=f"file too large ({st.st_size} > {cfg.max_file_size} bytes)")
+        return FileReport(display, status="skipped", note=f"file too large ({st.st_size} > {cfg.max_file_size} bytes)")
     try:
         with open(real, "rb") as fh:
             raw = fh.read(cfg.max_file_size + 1)
@@ -582,11 +592,9 @@ def _archive_kind(path: str) -> Optional[str]:
     return None
 
 
-def _process_member(raw: bytes, name: str, display: str, cfg: Config,
-                    reports: List[FileReport]) -> None:
+def _process_member(raw: bytes, name: str, display: str, cfg: Config, reports: List[FileReport]) -> None:
     if len(raw) > cfg.max_file_size:
-        reports.append(FileReport(f"{display}!{name}", status="skipped",
-                                  note="member too large"))
+        reports.append(FileReport(f"{display}!{name}", status="skipped", note="member too large"))
         return
     reports.append(_analyze_bytes(raw, f"{display}!{name}", cfg, write_path=None))
 
@@ -601,14 +609,14 @@ def process_archive(path: str, display: str, cfg: Config) -> List[FileReport]:
                     if info.is_dir() or not info.filename.lower().endswith(".py"):
                         continue
                     if not _safe_member_name(info.filename):
-                        reports.append(FileReport(f"{display}!{info.filename}",
-                                                  status="skipped",
-                                                  note="unsafe member path"))
+                        reports.append(
+                            FileReport(f"{display}!{info.filename}", status="skipped", note="unsafe member path")
+                        )
                         continue
                     if info.file_size > cfg.max_file_size:
-                        reports.append(FileReport(f"{display}!{info.filename}",
-                                                  status="skipped",
-                                                  note="member too large"))
+                        reports.append(
+                            FileReport(f"{display}!{info.filename}", status="skipped", note="member too large")
+                        )
                         continue
                     with zf.open(info) as fh:
                         raw = _read_limited(fh, cfg.max_file_size)
@@ -620,14 +628,14 @@ def process_archive(path: str, display: str, cfg: Config) -> List[FileReport]:
                     if not member.isfile() or not member.name.lower().endswith(".py"):
                         continue
                     if not _safe_member_name(member.name):
-                        reports.append(FileReport(f"{display}!{member.name}",
-                                                  status="skipped",
-                                                  note="unsafe member path"))
+                        reports.append(
+                            FileReport(f"{display}!{member.name}", status="skipped", note="unsafe member path")
+                        )
                         continue
                     if member.size > cfg.max_file_size:
-                        reports.append(FileReport(f"{display}!{member.name}",
-                                                  status="skipped",
-                                                  note="member too large"))
+                        reports.append(
+                            FileReport(f"{display}!{member.name}", status="skipped", note="member too large")
+                        )
                         continue
                     fh = tf.extractfile(member)
                     if fh is None:
@@ -652,14 +660,11 @@ def process_archive(path: str, display: str, cfg: Config) -> List[FileReport]:
             _process_member(raw, stem, display, cfg, reports)
 
         else:
-            reports.append(FileReport(display, status="skipped",
-                                      note="unrecognised archive format"))
+            reports.append(FileReport(display, status="skipped", note="unrecognised archive format"))
     except SkipError as exc:
         reports.append(FileReport(display, status="skipped", note=str(exc)))
-    except (OSError, EOFError, ValueError, zipfile.BadZipFile, tarfile.TarError,
-            lzma.LZMAError) as exc:
-        reports.append(FileReport(display, status="error",
-                                  note=f"archive error: {exc}"))
+    except (OSError, EOFError, ValueError, zipfile.BadZipFile, tarfile.TarError, lzma.LZMAError) as exc:
+        reports.append(FileReport(display, status="error", note=f"archive error: {exc}"))
     return reports
 
 
@@ -705,8 +710,7 @@ def discover(paths: Sequence[str], cfg: Config) -> Tuple[List[Target], List[Tupl
             continue
         if os.path.isdir(full):
             for dirpath, dirnames, filenames in os.walk(full, followlinks=False):
-                dirnames[:] = sorted(d for d in dirnames
-                                     if not _is_excluded(d, cfg.excludes))
+                dirnames[:] = sorted(d for d in dirnames if not _is_excluded(d, cfg.excludes))
                 for name in sorted(filenames):
                     if _is_excluded(name, cfg.excludes):
                         continue
@@ -743,16 +747,14 @@ def emit(reports: Sequence[FileReport], cfg: Config) -> None:
                 print(f"{_c('skipped', '33', cfg)} {report.path}: {report.note}")
             continue
         if report.status == "error":
-            print(f"{_c('error', '31', cfg)} {report.path}: {report.note}",
-                  file=sys.stderr)
+            print(f"{_c('error', '31', cfg)} {report.path}: {report.note}", file=sys.stderr)
             continue
 
         if report.issues and not cfg.quiet:
             print(_c(report.path, "36", cfg))
             for issue in report.issues:
                 tag = _c(" [fixable]", "32", cfg) if issue.fixable else ""
-                print(f"  {issue.lineno:>5}  {_c(issue.code, '1', cfg):<6} "
-                      f"{issue.message}{tag}")
+                print(f"  {issue.lineno:>5}  {_c(issue.code, '1', cfg):<6} {issue.message}{tag}")
 
         if report.diff and not cfg.quiet:
             for line in report.diff.splitlines():
@@ -825,38 +827,39 @@ def build_parser() -> argparse.ArgumentParser:
         description="Report, fix and gate on Python code-quality issues.",
         epilog=EPILOG,
     )
-    parser.add_argument("paths", nargs="*", default=["."],
-                        help="files or directories to process (default: '.')")
-    parser.add_argument("-m", "--mode", choices=("report", "fix", "check"),
-                        default="report",
-                        help="operating mode (default: report)")
-    parser.add_argument("-j", "--jobs", type=int, default=0, metavar="N",
-                        help="worker threads (0 = auto)")
-    parser.add_argument("--max-line-length", type=int, default=100, metavar="N",
-                        help="maximum allowed line length (default: 100)")
-    parser.add_argument("--max-file-size", type=int, default=2 * 1024 * 1024,
-                        metavar="BYTES",
-                        help="skip files larger than this (default: 2 MiB)")
-    parser.add_argument("--exclude", action="append", default=[], metavar="PATTERN",
-                        help="extra exclude glob (repeatable)")
-    parser.add_argument("--no-default-excludes", action="store_true",
-                        help="do not skip .git, __pycache__, venvs, etc.")
-    parser.add_argument("--archives", action="store_true",
-                        help="also inspect zip/tar/gz/bz2/xz archives found in trees")
-    parser.add_argument("--diff", action="store_true",
-                        help="fix mode: print a unified diff instead of writing files")
-    parser.add_argument("--select", action="append", default=[], metavar="CODE",
-                        help="only run these check codes (repeatable)")
-    parser.add_argument("--ignore", action="append", default=[], metavar="CODE",
-                        help="skip these check codes (repeatable)")
-    parser.add_argument("-v", "--verbose", action="store_true",
-                        help="extra detail, including skipped files")
-    parser.add_argument("-q", "--quiet", action="store_true",
-                        help="only print the summary (and errors)")
-    parser.add_argument("--no-color", action="store_true",
-                        help="disable ANSI colour output")
-    parser.add_argument("--version", action="version",
-                        version=f"%(prog)s {__version__}")
+    parser.add_argument("paths", nargs="*", default=["."], help="files or directories to process (default: '.')")
+    parser.add_argument(
+        "-m", "--mode", choices=("report", "fix", "check"), default="report", help="operating mode (default: report)"
+    )
+    parser.add_argument("-j", "--jobs", type=int, default=0, metavar="N", help="worker threads (0 = auto)")
+    parser.add_argument(
+        "--max-line-length", type=int, default=100, metavar="N", help="maximum allowed line length (default: 100)"
+    )
+    parser.add_argument(
+        "--max-file-size",
+        type=int,
+        default=2 * 1024 * 1024,
+        metavar="BYTES",
+        help="skip files larger than this (default: 2 MiB)",
+    )
+    parser.add_argument(
+        "--exclude", action="append", default=[], metavar="PATTERN", help="extra exclude glob (repeatable)"
+    )
+    parser.add_argument("--no-default-excludes", action="store_true", help="do not skip .git, __pycache__, venvs, etc.")
+    parser.add_argument(
+        "--archives", action="store_true", help="also inspect zip/tar/gz/bz2/xz archives found in trees"
+    )
+    parser.add_argument("--diff", action="store_true", help="fix mode: print a unified diff instead of writing files")
+    parser.add_argument(
+        "--select", action="append", default=[], metavar="CODE", help="only run these check codes (repeatable)"
+    )
+    parser.add_argument(
+        "--ignore", action="append", default=[], metavar="CODE", help="skip these check codes (repeatable)"
+    )
+    parser.add_argument("-v", "--verbose", action="store_true", help="extra detail, including skipped files")
+    parser.add_argument("-q", "--quiet", action="store_true", help="only print the summary (and errors)")
+    parser.add_argument("--no-color", action="store_true", help="disable ANSI colour output")
+    parser.add_argument("--version", action="version", version=f"%(prog)s {__version__}")
     return parser
 
 
@@ -883,9 +886,12 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
         excludes=excludes,
         archives=args.archives,
         show_diff=args.diff,
-        color=(sys.stdout.isatty() and not args.no_color
-               and os.environ.get("NO_COLOR") is None
-               and os.environ.get("TERM") != "dumb"),
+        color=(
+            sys.stdout.isatty()
+            and not args.no_color
+            and os.environ.get("NO_COLOR") is None
+            and os.environ.get("TERM") != "dumb"
+        ),
         verbose=args.verbose,
         quiet=args.quiet,
         select=frozenset(args.select),
@@ -906,15 +912,13 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
 
     results: List[Optional[List[FileReport]]] = [None] * len(targets)
     with ThreadPoolExecutor(max_workers=workers) as pool:
-        future_map = {pool.submit(process_target, target, cfg): idx
-                      for idx, target in enumerate(targets)}
+        future_map = {pool.submit(process_target, target, cfg): idx for idx, target in enumerate(targets)}
         for future in future_map:
             idx = future_map[future]
             try:
                 results[idx] = future.result()
             except Exception as exc:  # pragma: no cover - defensive
-                results[idx] = [FileReport(targets[idx].display, status="error",
-                                           note=f"internal error: {exc!r}")]
+                results[idx] = [FileReport(targets[idx].display, status="error", note=f"internal error: {exc!r}")]
 
     reports: List[FileReport] = []
     for chunk in results:

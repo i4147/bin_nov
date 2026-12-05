@@ -1,0 +1,195 @@
+#!/data/data/com.termux/files/usr/bin/env python
+# File: xcodepy.py
+"""Extract fenced code blocks from Markdown files or package METADATA files."""
+
+from __future__ import annotations
+
+import argparse
+import os
+import re
+import tempfile
+from pathlib import Path
+
+EXTENSION_MAP: dict[str, str] = {
+    "python": ".py",
+    "py": ".py",
+    "javascript": ".js",
+    "js": ".js",
+    "typescript": ".ts",
+    "ts": ".ts",
+    "bash": ".sh",
+    "sh": ".sh",
+    "shell": ".sh",
+    "zsh": ".zsh",
+    "html": ".html",
+    "css": ".css",
+    "json": ".json",
+    "c": ".c",
+    "cpp": ".cpp",
+    "rust": ".rs",
+    "rs": ".rs",
+    "go": ".go",
+    "yaml": ".yaml",
+    "yml": ".yaml",
+    "sql": ".sql",
+}
+
+DEFAULT_OUTPUT = Path("extracted_code")
+FENCE_PATTERN = re.compile(r"^```(\w*)\n(.*?)^```", re.DOTALL | re.MULTILINE)
+UNSAFE_CHARS = re.compile(r"[^\w\-]")
+
+MODES: dict[str, str] = {
+    "markdown": "*.md",
+    "metadata": "METADATA",
+}
+
+EPILOG = """\
+examples:
+  python xcodepy.py markdown notes/
+  python xcodepy.py markdown . -o out/
+  python xcodepy.py metadata $PREFIX/lib/python3.12/site-packages
+  python xcodepy.py metadata . --output snippets/
+"""
+
+
+def extract_fenced_blocks(content: str) -> list[tuple[str, str]]:
+    """Return (language, code) pairs for every non-empty fenced block."""
+    blocks: list[tuple[str, str]] = []
+    for lang, body in FENCE_PATTERN.findall(content):
+        code = body.strip()
+        if code:
+            blocks.append((lang.lower().strip(), code))
+    return blocks
+
+
+def parse_metadata_header(content: str) -> dict[str, str]:
+    """Read Name and Version from the header block of a METADATA file."""
+    fields = {"Name": "unknown_package", "Version": "0.0.0"}
+    for line in content.splitlines():
+        if not line.strip():
+            break
+        key, sep, value = line.partition(":")
+        key = key.strip()
+        if sep and key in fields:
+            fields[key] = value.strip()
+    return fields
+
+
+def unique_path(directory: Path, stem: str, extension: str) -> Path:
+    """Return a non-existing path, appending _1, _2, ... as needed."""
+    safe_stem = UNSAFE_CHARS.sub("_", stem)
+    candidate = directory / f"{safe_stem}{extension}"
+    counter = 1
+    while candidate.exists():
+        candidate = directory / f"{safe_stem}_{counter}{extension}"
+        counter += 1
+    return candidate
+
+
+def atomic_write_text(path: Path, text: str) -> None:
+    """Write to a temp file in the same directory, then rename it into place."""
+    fd, tmp_name = tempfile.mkstemp(dir=path.parent, prefix=f".{path.name}.", suffix=".tmp")
+    try:
+        with os.fdopen(fd, "w", encoding="utf-8") as handle:
+            handle.write(text)
+            handle.flush()
+            os.fsync(handle.fileno())
+        os.chmod(tmp_name, 0o644)
+        os.replace(tmp_name, path)
+    except BaseException:
+        Path(tmp_name).unlink(missing_ok=True)
+        raise
+
+
+def process_file(source: Path, mode: str, output_dir: Path) -> int:
+    """Extract blocks from one source file and return how many were saved."""
+    try:
+        content = source.read_text(encoding="utf-8")
+    except (UnicodeDecodeError, OSError) as err:
+        print(f"Skipping {source}: {err}")
+        return 0
+
+    blocks = extract_fenced_blocks(content)
+    if not blocks:
+        return 0
+
+    if mode == "markdown":
+        stem = f"extracted_{source.stem}"
+        label = source.name
+    else:
+        fields = parse_metadata_header(content)
+        stem = f"pkg_{fields['Name']}_v{fields['Version']}"
+        label = f"{fields['Name']}=={fields['Version']}"
+
+    saved = 0
+    for index, (lang, code) in enumerate(blocks, start=1):
+        extension = EXTENSION_MAP.get(lang, ".txt")
+        destination = unique_path(output_dir, f"{stem}_block_{index}", extension)
+        try:
+            atomic_write_text(destination, code + "\n")
+        except OSError as err:
+            print(f"Failed writing {destination.name}: {err}")
+            continue
+        print(f"Saved: {label} -> {destination.name}")
+        saved += 1
+    return saved
+
+
+def run(root: Path, mode: str, output_dir: Path) -> None:
+    output_dir = output_dir.resolve()
+    output_dir.mkdir(parents=True, exist_ok=True)
+
+    sources = [p for p in root.rglob(MODES[mode]) if p.is_file()]
+    if not sources:
+        target = "Markdown files" if mode == "markdown" else "METADATA files"
+        print(f"No {target} found in the specified directory tree.")
+        return
+
+    total = 0
+    for source in sources:
+        # Never re-process files written by a previous run.
+        if output_dir in source.resolve().parents:
+            continue
+        total += process_file(source, mode, output_dir)
+
+    print(f"\nProcessing finished. Extracted {total} total code blocks into '{output_dir}'.")
+
+
+def build_parser() -> argparse.ArgumentParser:
+    parser = argparse.ArgumentParser(
+        description="Extract fenced code blocks from Markdown files or package METADATA files.",
+        epilog=EPILOG,
+        formatter_class=argparse.RawDescriptionHelpFormatter,
+    )
+    parser.add_argument(
+        "mode",
+        choices=sorted(MODES),
+        help="'markdown' scans *.md files; 'metadata' scans METADATA files.",
+    )
+    parser.add_argument(
+        "directory",
+        nargs="?",
+        type=Path,
+        default=Path("."),
+        help="Root folder to search recursively (default: current directory).",
+    )
+    parser.add_argument(
+        "-o",
+        "--output",
+        type=Path,
+        default=DEFAULT_OUTPUT,
+        help="Folder where extracted snippets are saved (default: extracted_code).",
+    )
+    return parser
+
+
+def main() -> None:
+    parser = build_parser()
+    args = parser.parse_args()
+    if not args.directory.is_dir():
+        parser.error(f"'{args.directory}' is not a directory")
+    run(args.directory, args.mode, args.output)
+
+
+if __name__ == "__main__":
+    main()

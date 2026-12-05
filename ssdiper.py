@@ -1,448 +1,563 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""simz: perceptual hash comparison and grouping for local files."""
+"""
+ssdeep similarity check, clustering and report generator.
 
-from __future__ import annotations
-from typing import TYPE_CHECKING
+Scans a directory recursively, computes ssdeep fuzzy hashes for every file,
+compares all pairs and groups (folderizes) files whose similarity is greater
+than the threshold (default 25) into cluster folders. Produces a JSON report
+and an HTML report.
 
+Requirements:
+  - The ssdeep C library (libfuzzy) must be available. The script prefers the
+    official Python binding (`pip install ssdeep`); otherwise it falls back to
+    a ctypes binding of libfuzzy (searched in standard paths and in
+    ./lib/ next to this script).
 
-if TYPE_CHECKING:
-    import argparse
-    from typing import TypeAlias
-from pathlib import Path
-import re
+Usage:
+  python3 ssdeep_similarity.py <target_dir> [--threshold 25] [--dry-run]
+          [--no-move] [--out reports_dir] [--min-cluster 2]
+
+Behaviour:
+  - Files with similarity > threshold are linked into clusters (union-find,
+    so A~B and B~C groups A,B,C together even if A~C < threshold).
+  - Clusters with at least --min-cluster members get a folder
+    `similar_cluster_<n>_<name>` inside the target directory and the files
+    are MOVED into it (--no-move keeps them in place, --dry-run only prints).
+  - Reports are written as <out>/ssdeep_report.json and .html.
+
+Exit codes: 0 ok, 2 usage error, 3 library error.
+"""
+
+import argparse
+import ctypes
+import datetime
+import html
+import json
+import os
+import shutil
 import sys
-from typing import Any, Callable, TypedDict
+import time
+
+# ---------------------------------------------------------------------------
+# ssdeep binding: official package if present, else ctypes on libfuzzy
+# ---------------------------------------------------------------------------
+
+FUZZY_MAX_RESULT_LENGTH = 103  # from fuzzy.h (SSDEEP_BS *  ... + block size strings)
 
 
-Digest: TypeAlias = Callable[[bytes], Any]
-Compare: TypeAlias = Callable[[Any, Any], int]
-Backend: TypeAlias = tuple[Digest, Compare]
+def _load_libfuzzy():
+    names = ["libfuzzy.so.2", "libfuzzy.so", "libfuzzy.dylib", "fuzzy.dll"]
+    here = os.path.dirname(os.path.abspath(__file__))
+    search_dirs = [
+        "",
+        "/usr/local/lib",
+        "/usr/lib",
+        "/usr/lib64",
+        os.path.join(here, "lib"),
+        os.path.join(here, "lib", ".fuzzy", "lib"),
+    ]
+    for d in search_dirs:
+        for n in names:
+            p = os.path.join(d, n) if d else n
+            try:
+                return ctypes.CDLL(p)
+            except OSError:
+                continue
+    raise OSError(
+        "libfuzzy not found. Install it (e.g. 'apt install libfuzzy-dev') or "
+        "build ssdeep from source and place libfuzzy.so.2 in ./lib/ next to "
+        "this script."
+    )
 
 
-class PairRecord(TypedDict):
-    algorithm: str
-    file1: str
-    file2: str
-    similarity_score: int
+class _Ssdeep:
+    """Uniform interface around ssdeep.hash()/compare() semantics."""
+
+    def __init__(self):
+        try:
+            import ssdeep as _pkg  # official python binding
+
+            self._pkg = _pkg
+            self._mode = "package"
+        except ImportError:
+            lib = _load_libfuzzy()
+            lib.fuzzy_hash_filename.argtypes = [ctypes.c_char_p, ctypes.c_char_p]
+            lib.fuzzy_hash_filename.restype = ctypes.c_int
+            lib.fuzzy_compare.argtypes = [ctypes.c_char_p, ctypes.c_char_p]
+            lib.fuzzy_compare.restype = ctypes.c_int
+            self._lib = lib
+            self._mode = "ctypes"
+
+    def hash_file(self, path):
+        """Return the ssdeep hash string of a file, or None on failure."""
+        if self._mode == "package":
+            return self._pkg.hash_from_file(path)
+        buf = ctypes.create_string_buffer(FUZZY_MAX_RESULT_LENGTH)
+        rc = self._lib.fuzzy_hash_filename(path.encode("utf-8", "surrogateescape"), buf)
+        if rc != 0:
+            return None
+        return buf.value.decode("ascii", "replace")
+
+    def compare(self, h1, h2):
+        """Return similarity score 0..100 (integer)."""
+        if self._mode == "package":
+            return int(self._pkg.compare(h1, h2))
+        return int(self._lib.fuzzy_compare(h1.encode("ascii"), h2.encode("ascii")))
+
+    @property
+    def mode(self):
+        return self._mode
 
 
-NAMES: tuple[str, ...] = ("ssdeep", "tlsh", "sdhash", "minhash", "simhash")
-GROUP_PATTERN: re.Pattern[str] = re.compile(r"group\d{3,}$")
+# ---------------------------------------------------------------------------
+# Clustering (union-find)
+# ---------------------------------------------------------------------------
 
 
 class UnionFind:
-    """Weighted union-find with path compression over :class:`Path` keys."""
+    def __init__(self, n):
+        self.parent = list(range(n))
 
-    def __init__(self) -> None:
+    def find(self, x):
+        while self.parent[x] != x:
+            self.parent[x] = self.parent[self.parent[x]]
+            x = self.parent[x]
+        return x
 
-        self._parent: dict[Path, Path] = {}
-        self._rank: dict[Path, int] = {}
-
-    def find(self, path: Path) -> Path:
-        self._parent.setdefault(path, path)
-        self._rank.setdefault(path, 0)
-        root = path
-        while self._parent[root] != root:
-            root = self._parent[root]
-        while self._parent[path] != root:
-            nxt = self._parent[path]
-            self._parent[path] = root
-            path = nxt
-        return root
-
-    def union(self, first: Path, second: Path) -> bool:
-        first_root = self.find(first)
-        second_root = self.find(second)
-        if first_root == second_root:
-            return False
-        first_rank = self._rank[first_root]
-        second_rank = self._rank[second_root]
-        if first_rank < second_rank:
-            self._parent[first_root] = second_root
-        elif first_rank > second_rank:
-            self._parent[second_root] = first_root
-        else:
-            self._parent[second_root] = first_root
-            self._rank[first_root] = first_rank + 1
-        return True
-
-    def groups(self) -> list[list[Path]]:
-        from collections import defaultdict
-
-        buckets: dict[Path, list[Path]] = defaultdict(list)
-        for path in list(self._parent):
-            buckets[self.find(path)].append(path)
-        return [sorted(group, key=str) for group in buckets.values() if len(group) > 1]
+    def union(self, a, b):
+        ra, rb = self.find(a), self.find(b)
+        if ra != rb:
+            self.parent[max(ra, rb)] = min(ra, rb)
 
 
-def is_name_pair(first: Path, second: Path) -> bool:
-    """Return True if one filename is the other with ``_1`` inserted before a dot.
+# ---------------------------------------------------------------------------
+# Core scan / compare / cluster
+# ---------------------------------------------------------------------------
 
-    Handles multi-extension names such as ``foo.tar.gz`` / ``foo.tar_1.gz``
-    and ``foo.tar.gz`` / ``foo_1.tar.gz``.
-    """
-    for original, candidate in ((first.name, second.name), (second.name, first.name)):
-        for index in range(len(original) + 1):
-            if index == len(original) or original[index] == ".":
-                if original[:index] + "_1" + original[index:] == candidate:
-                    return True
-    return False
+SKIP_DIRS = {".git", "__pycache__", "node_modules", ".venv", "venv"}
+REPORT_PREFIX = "ssdeep_report."
 
 
-def backend(name: str) -> Backend:
-    import importlib
-
-    if name == "tlsh":
-        module = importlib.import_module("tlsh")
-
-        def digest_tlsh(data: bytes) -> str | None:
-            result = module.hash(data)
-            if result in ("TNULL", "NULL", ""):
-                return None
-            return str(result)
-
-        def compare_tlsh(first: str, second: str) -> int:
-            return max(0, 100 - int(module.diff(first, second)))
-
-        return digest_tlsh, compare_tlsh
-
-    if name in ("sdhash", "ssdeep"):
-        module = importlib.import_module(name)
-        digest_fn = getattr(module, "hash" if name == "ssdeep" else "sdhash")
-        return digest_fn, module.compare
-
-    if name == "simhash":
-        from simhash import Simhash  # type: ignore[import-untyped]
-
-        def digest_simhash(data: bytes) -> int:
-            from collections import Counter
-
-            counts = Counter(data[index : index + 3].hex() for index in range(max(1, len(data) - 2)))
-            return int(Simhash(counts, f=64).value)
-
-        def compare_simhash(first: int, second: int) -> int:
-            return 100 - round(100 * (first ^ second).bit_count() / 64)
-
-        return digest_simhash, compare_simhash
-
-    from datasketch import MinHash  # type: ignore[import-untyped]
-    import numpy as np
-
-    def digest_minhash(data: bytes) -> Any:
-        minhash = MinHash(num_perm=128)
-        ngrams = max(1, len(data) - 4)
-        for start in range(0, ngrams, 1024):
-            batch = {data[index : index + 5] for index in range(start, min(start + 1024, ngrams))}
-            minhash.update_batch(batch)
-        return minhash.hashvalues
-
-    def compare_minhash(first: Any, second: Any) -> int:
-        matches = int(np.count_nonzero(first == second))
-        return round(100 * matches / len(first))
-
-    return digest_minhash, compare_minhash
+def collect_files(root):
+    """All regular files under root (skipping helper dirs and old reports)."""
+    found = []
+    for dirpath, dirnames, filenames in os.walk(root):
+        dirnames[:] = [d for d in dirnames if d not in SKIP_DIRS]
+        for name in sorted(filenames):
+            if name.startswith(REPORT_PREFIX):
+                continue
+            path = os.path.join(dirpath, name)
+            if os.path.isfile(path) and not os.path.islink(path):
+                found.append(path)
+    return sorted(found)
 
 
-def inspect_file(
-    path: Path,
-    backends: dict[str, Backend],
-) -> tuple[dict[str, Any], list[str]]:
-    results: dict[str, Any] = {}
-    issues: list[str] = []
-    try:
-        data = path.read_bytes()
-    except OSError as error:
-        return results, [f"{path}: {error}"]
-    if not data:
-        return results, issues
-    for name, (digest, _) in backends.items():
+def scan_and_hash(files, hasher):
+    recs = []
+    for path in files:
+        t0 = time.time()
         try:
-            result = digest(data)
-        except Exception as error:
-            issues.append(f"{path} ({name}): {error}")
-            continue
-        if result is not None:
-            results[name] = result
-    return results, issues
-
-
-def matches_filters(
-    path: Path,
-    *,
-    extensions: tuple[str, ...],
-    exclude: tuple[str, ...],
-    min_size: int,
-    max_size: int | None,
-) -> bool:
-    if extensions and path.suffix.lower() not in extensions:
-        return False
-    for pattern in exclude:
-        if path.match(pattern):
-            return False
-    if min_size > 0 or max_size is not None:
-        try:
-            size = path.stat().st_size
+            h = hasher.hash_file(path)
         except OSError:
-            return True  # let read_bytes surface the error
-        if size < min_size:
-            return False
-        if max_size is not None and size > max_size:
-            return False
-    return True
-
-
-def move_groups(
-    groups: list[list[Path]],
-    root: Path,
-    *,
-    dry_run: bool,
-) -> list[dict[str, str | list[str]]]:
-    moves: list[dict[str, str | list[str]]] = []
-    index = 0
-    for group in sorted(groups, key=lambda g: [str(p) for p in g]):
-        while True:
-            index += 1
-            destination = root / f"group{index:03}"
-            if not destination.exists():
-                break
-        moves.append({
-            "destination": str(destination),
-            "files": [str(p) for p in group],
+            h = None
+        recs.append({
+            "path": os.path.abspath(path),
+            "orig": os.path.abspath(path),
+            "name": os.path.basename(path),
+            "size": os.path.getsize(path) if os.path.exists(path) else None,
+            "ssdeep": h,
+            "hash_seconds": round(time.time() - t0, 4),
         })
-        if dry_run:
+    return recs
+
+
+def compare_pairs(recs, hasher, threshold):
+    """All pairs with similarity > threshold (strictly greater)."""
+    matches = []
+    n = len(recs)
+    for i in range(n):
+        h1 = recs[i]["ssdeep"]
+        if not h1:
             continue
-        destination.mkdir(parents=True, exist_ok=True)
-        for path in group:
-            path.rename(destination / path.name)
+        for j in range(i + 1, n):
+            h2 = recs[j]["ssdeep"]
+            if not h2:
+                continue
+            score = hasher.compare(h1, h2)
+            if score > threshold:
+                matches.append({
+                    "a": recs[i]["path"],
+                    "b": recs[j]["path"],
+                    "similarity": score,
+                })
+    return matches
+
+
+def build_clusters(recs, matches, min_cluster):
+    uf = UnionFind(len(recs))
+    idx = {r["path"]: i for i, r in enumerate(recs)}
+    for m in matches:
+        uf.union(idx[m["a"]], idx[m["b"]])
+    groups = {}
+    for i, r in enumerate(recs):
+        groups.setdefault(uf.find(i), []).append(i)
+    clusters, singletons = [], []
+    for members in groups.values():
+        if len(members) >= min_cluster:
+            clusters.append(sorted(members))
+        else:
+            singletons.append(members[0])
+    clusters.sort(key=lambda ms: -len(ms))
+    return clusters, singletons
+
+
+def move_clusters(recs, clusters, root, dry_run, do_move):
+    """Create similar_cluster_* folders inside root and move members in."""
+    moves = []
+    if not do_move:
+        return moves
+    counter = 1
+    for members in clusters:
+        base = os.path.basename(recs[members[0]]["name"])
+        stem = os.path.splitext(base)[0][:30] or "cluster"
+        folder = os.path.join(root, f"similar_cluster_{counter}_{stem}")
+        counter += 1
+        if not dry_run:
+            os.makedirs(folder, exist_ok=True)
+        for i in members:
+            src = recs[i]["path"]
+            dst = os.path.join(folder, recs[i]["name"])
+            # avoid overwriting on name clash
+            if os.path.exists(dst):
+                stem2, ext2 = os.path.splitext(recs[i]["name"])
+                k = 1
+                while os.path.exists(os.path.join(folder, f"{stem2}_{k}{ext2}")):
+                    k += 1
+                dst = os.path.join(folder, f"{stem2}_{k}{ext2}")
+            entry = {"from": src, "to": dst, "dry_run": dry_run}
+            if not dry_run:
+                shutil.move(src, dst)
+                entry["moved"] = True
+                recs[i]["path"] = dst
+            moves.append(entry)
     return moves
 
 
-def build_parser() -> argparse.ArgumentParser:
-    import argparse
-
-    parser = argparse.ArgumentParser(
-        description="Compare and group files by perceptual hash.",
-        formatter_class=argparse.ArgumentDefaultsHelpFormatter,
-    )
-    mode = parser.add_mutually_exclusive_group()
-    mode.add_argument("-a", "--all", action="store_true", help="report all five algorithms")
-    mode.add_argument("--alg", choices=NAMES, default="ssdeep", help="algorithm to use")
-    parser.add_argument(
-        "-g",
-        "--group-similar",
-        action="store_true",
-        help="move same-directory name/_1 pairs that pass the selected algorithm",
-    )
-    parser.add_argument(
-        "--group-mode",
-        choices=("both", "name", "score"),
-        default="both",
-        help=(
-            "grouping criterion for -g: 'both' = name pattern + score; "
-            "'name' = name pattern only; 'score' = any pair meeting threshold"
-        ),
-    )
-    parser.add_argument("--threshold", type=int, default=0, help="minimum score to report (0..100)")
-    parser.add_argument("--jobs", type=int, default=1, help="number of parallel file readers")
-    parser.add_argument("--output", type=Path, default=Path("simz.json"), help="JSON report path")
-    parser.add_argument(
-        "--move-root",
-        type=Path,
-        default=None,
-        help="root directory for group folders (default: cwd)",
-    )
-    parser.add_argument(
-        "--dry-run",
-        action="store_true",
-        help="report and preview moves without touching the filesystem",
-    )
-    parser.add_argument(
-        "--exclude",
-        action="append",
-        default=[],
-        metavar="GLOB",
-        help="exclude paths matching GLOB (repeatable)",
-    )
-    parser.add_argument(
-        "--extensions",
-        action="append",
-        default=[],
-        metavar="EXT",
-        help="only process these extensions (repeatable, e.g. .txt)",
-    )
-    parser.add_argument("--min-size", type=int, default=0, help="minimum file size in bytes")
-    parser.add_argument("--max-size", type=int, default=None, help="maximum file size in bytes")
-    return parser
+# ---------------------------------------------------------------------------
+# Reports
+# ---------------------------------------------------------------------------
 
 
-def main() -> int:
-    from collections import defaultdict
-    from concurrent.futures import ThreadPoolExecutor
-    from itertools import combinations
-    import os
+def write_json_report(out_dir, payload):
+    path = os.path.join(out_dir, REPORT_PREFIX + "json")
+    with open(path, "w", encoding="utf-8") as f:
+        json.dump(payload, f, indent=2, ensure_ascii=False)
+    return path
 
-    from dh import SKIP_DIRS
-    from rich.progress import (
-        BarColumn,
-        MofNCompleteColumn,
-        Progress,
-        TextColumn,
-        TimeElapsedColumn,
-    )
 
-    parser = build_parser()
-    args = parser.parse_args()
-    if not 0 <= args.threshold <= 100:
-        parser.error("threshold must be between 0 and 100")
-    if args.jobs < 1:
-        parser.error("jobs must be at least 1")
-    if args.min_size < 0:
-        parser.error("min-size must be non-negative")
-    if args.max_size is not None and args.max_size < args.min_size:
-        parser.error("max-size must be >= min-size")
+HTML_TEMPLATE = """<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ssdeep similarity report</title>
+<style>
+:root {{ --ink:#1f2430; --muted:#6b7280; --line:#e5e7eb; --accent:#2563eb;
+        --warn:#b45309; --ok:#047857; }}
+* {{ box-sizing: border-box; }}
+body {{ font-family: -apple-system, "Segoe UI", Roboto, "Helvetica Neue",
+        Arial, sans-serif; color: var(--ink); margin: 0;
+        background: #f8fafc; line-height: 1.55; }}
+.wrap {{ max-width: 1080px; margin: 0 auto; padding: 24px 16px 64px; }}
+h1 {{ font-size: clamp(1.5rem, 4vw, 2.1rem); margin: 0 0 4px; }}
+h2 {{ font-size: clamp(1.1rem, 3vw, 1.4rem); margin: 36px 0 12px;
+      border-bottom: 2px solid var(--line); padding-bottom: 6px; }}
+.sub {{ color: var(--muted); font-size: .95rem; }}
+.cards {{ display: grid; grid-template-columns: repeat(auto-fit, minmax(150px,1fr));
+          gap: 12px; margin: 20px 0; }}
+.card {{ background: #fff; border: 1px solid var(--line); border-radius: 10px;
+         padding: 14px 16px; }}
+.card .v {{ font-size: 1.7rem; font-weight: 700; }}
+.card .k {{ color: var(--muted); font-size: .85rem; }}
+table {{ border-collapse: collapse; width: 100%; background: #fff;
+         border: 1px solid var(--line); border-radius: 10px; overflow: hidden;
+         font-size: .92rem; }}
+th, td {{ text-align: left; padding: 8px 12px; border-bottom: 1px solid var(--line);
+          vertical-align: top; word-break: break-word; }}
+th {{ background: #f1f5f9; font-size: .8rem; text-transform: uppercase;
+      letter-spacing: .04em; color: var(--muted); }}
+tr:last-child td {{ border-bottom: none; }}
+.score {{ font-weight: 700; }}
+.score.high {{ color: var(--ok); }}
+.score.mid {{ color: var(--warn); }}
+code, .mono {{ font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+               font-size: .85em; }}
+.badge {{ display: inline-block; background: #dbeafe; color: #1e40af;
+          border-radius: 999px; padding: 2px 10px; font-size: .78rem;
+          font-weight: 600; }}
+.cluster {{ background: #fff; border: 1px solid var(--line); border-radius: 10px;
+            margin-bottom: 16px; overflow: hidden; }}
+.cluster .head {{ background: #eff6ff; padding: 10px 14px; font-weight: 600; }}
+.note {{ background: #fffbeb; border: 1px solid #fde68a; border-radius: 8px;
+         padding: 10px 14px; margin: 16px 0; color: #92400e; }}
+.footer {{ color: var(--muted); font-size: .85rem; margin-top: 40px; }}
+@media (max-width: 640px) {{ th, td {{ padding: 6px 8px; }} }}
+</style>
+</head>
+<body>
+<div class="wrap">
+<h1>ssdeep Similarity Report</h1>
+<p class="sub">Generated {generated} &middot; threshold <b>&gt; {threshold}</b>
+&middot; engine: {engine}</p>
 
-    extensions = tuple(ext.lower() if ext.startswith(".") else f".{ext.lower()}" for ext in args.extensions)
-    exclude = tuple(args.exclude)
+<div class="cards">
+  <div class="card"><div class="v">{n_files}</div><div class="k">files hashed</div></div>
+  <div class="card"><div class="v">{n_hash_fail}</div><div class="k">hash failures</div></div>
+  <div class="card"><div class="v">{n_pairs}</div><div class="k">pairs compared</div></div>
+  <div class="card"><div class="v">{n_matches}</div><div class="k">matches &gt; {threshold}</div></div>
+  <div class="card"><div class="v">{n_clusters}</div><div class="k">clusters found</div></div>
+  <div class="card"><div class="v">{n_moved}</div><div class="k">files moved</div></div>
+</div>
 
-    output_path: Path = args.output.absolute()
-    move_root: Path = (args.move_root or Path.cwd()).absolute()
-    errors: list[str] = []
-    backends: dict[str, Backend] = {}
-    unavailable: dict[str, str] = {}
-    selected_names = NAMES if args.all else (args.alg,)
-    for name in selected_names:
-        try:
-            backends[name] = backend(name)
-        except (ImportError, AttributeError, OSError) as error:
-            unavailable[name] = str(error)
+{move_note}
 
-    name_only_grouping = args.group_similar and args.group_mode == "name"
-    if not backends and not name_only_grouping:
-        parser.error(f"No usable backends: {unavailable}")
-    if unavailable:
-        print("Unavailable:", unavailable, file=sys.stderr)
+<h2>Clusters</h2>
+{clusters_html}
 
-    union = UnionFind()
-    files: list[Path] = []
-    hashes: dict[str, list[tuple[Path, Any]]] = defaultdict(list)
+<h2>Matching pairs (similarity &gt; {threshold})</h2>
+{matches_html}
 
-    with Progress(
-        TextColumn("{task.description}"),
-        BarColumn(),
-        MofNCompleteColumn(),
-        TimeElapsedColumn(),
-    ) as progress:
-        scan_task = progress.add_task("Scanning", total=None)
-        scanned = 0
-        for base, directories, names in os.walk(
-            ".",
-            onerror=lambda error: errors.append(str(error)),
-        ):
-            directories[:] = sorted(
-                directory
-                for directory in directories
-                if not GROUP_PATTERN.fullmatch(directory) and directory not in SKIP_DIRS
+<h2>All files &amp; fuzzy hashes</h2>
+<table>
+<thead><tr><th>#</th><th>File</th><th>Size</th><th>ssdeep hash</th><th>Cluster</th></tr></thead>
+<tbody>
+{files_rows}
+</tbody>
+</table>
+
+<p class="footer">Similarity scores are ssdeep context-triggered piecewise
+hashing (CTPH) match scores, 0&ndash;100. Scores above 50 usually indicate
+strong resemblance; the configured clustering threshold was
+<b>&gt; {threshold}</b>.</p>
+</div>
+</body>
+</html>
+"""
+
+
+def score_class(s):
+    return "high" if s >= 50 else "mid"
+
+
+def build_html_report(payload):
+    recs = payload["files"]
+    cluster_of = {}
+    for n, cl in enumerate(payload["clusters"], 1):
+        for p in cl["files"]:
+            for i, r in enumerate(recs):
+                if r["original_path"] == p:
+                    cluster_of[i] = n
+
+    clusters_html = ""
+    for n, cl in enumerate(payload["clusters"], 1):
+        members = []
+        for i, r in enumerate(recs):
+            if cluster_of.get(i) == n:
+                members.append(i)
+        folder = cl["folder"]
+        rows = ""
+        for i in members:
+            r = recs[i]
+            rows += (
+                f"<tr><td class='mono'>{html.escape(r['name'])}</td>"
+                f"<td class='mono'>{html.escape(r['original_path'])}</td>"
+                f"<td>{r['size']:,} B</td></tr>"
             )
-            for name in sorted(names):
-                path = Path(base) / name
-                if path.is_symlink() or not path.is_file():
-                    continue
-                if path.absolute() == output_path:
-                    continue
-                if not matches_filters(
-                    path,
-                    extensions=extensions,
-                    exclude=exclude,
-                    min_size=args.min_size,
-                    max_size=args.max_size,
-                ):
-                    continue
-                files.append(path)
-                scanned += 1
-                progress.advance(scan_task)
-        progress.update(scan_task, total=scanned)
+        clusters_html += (
+            f"<div class='cluster'><div class='head'>Cluster {n} "
+            f"<span class='badge'>{len(members)} files</span> "
+            f"<span class='sub mono'>{html.escape(folder)}</span></div>"
+            f"<table><thead><tr><th>File</th><th>Original location</th>"
+            f"<th>Size</th></tr></thead><tbody>{rows}</tbody></table></div>"
+        )
+    if not payload["clusters"]:
+        clusters_html = "<p>No clusters above the threshold.</p>"
 
-        with ThreadPoolExecutor(max_workers=args.jobs) as pool:
-            inspected = pool.map(lambda p: inspect_file(p, backends), files)
-            for path, (results, issues) in progress.track(
-                zip(files, inspected),
-                total=len(files),
-                description="Hashing",
-            ):
-                errors.extend(issues)
-                for name, result in results.items():
-                    hashes[name].append((path, result))
+    mrows = ""
+    for m in payload["matches"]:
+        a, b = m["a"], m["b"]
+        for i, r in enumerate(recs):
+            if r["original_path"] == a:
+                a = r["name"]
+            if r["original_path"] == b:
+                b = r["name"]
+        mrows += (
+            f"<tr><td class='mono'>{html.escape(a)}</td>"
+            f"<td class='mono'>{html.escape(b)}</td>"
+            f"<td class='score {score_class(m['similarity'])}'>"
+            f"{m['similarity']}</td></tr>"
+        )
+    matches_html = (
+        (
+            "<table><thead><tr><th>File A</th><th>File B</th>"
+            "<th>Similarity</th></tr></thead><tbody>" + mrows + "</tbody></table>"
+        )
+        if mrows
+        else "<p>No pairs exceeded the threshold.</p>"
+    )
 
-        # Name-only grouping does not depend on hash scores.
-        if name_only_grouping:
-            path_set = set(files)
-            for path in files:
-                fname = path.name
-                for index in range(len(fname) + 1):
-                    if index == len(fname) or fname[index] == ".":
-                        candidate = path.parent / (fname[:index] + "_1" + fname[index:])
-                        if candidate in path_set:
-                            union.union(path, candidate)
+    frows = ""
+    for i, r in enumerate(recs):
+        cl = f"#{cluster_of[i]}" if i in cluster_of else "&mdash;"
+        frows += (
+            f"<tr><td>{i + 1}</td>"
+            f"<td class='mono'>{html.escape(r['name'])}</td>"
+            f"<td>{r['size']:,} B</td>"
+            f"<td class='mono'>{html.escape(r['ssdeep'] or 'FAILED')}</td>"
+            f"<td>{cl}</td></tr>"
+        )
 
-        pair_records: list[PairRecord] = []
-        for name, (_, compare) in backends.items():
-            rows = hashes[name]
-            pair_count = len(rows) * (len(rows) - 1) // 2
-            for (first_path, first_hash), (second_path, second_hash) in progress.track(
-                combinations(rows, 2),
-                total=pair_count,
-                description=f"Comparing {name}",
-            ):
-                try:
-                    score = int(compare(first_hash, second_hash))
-                except Exception as error:
-                    errors.append(f"{first_path}, {second_path} ({name}): {error}")
-                    continue
-                if score == 0 or score < args.threshold:
-                    continue
-                pair_records.append({
-                    "algorithm": name,
-                    "file1": str(first_path),
-                    "file2": str(second_path),
-                    "similarity_score": score,
-                })
-                if not args.group_similar or args.group_mode == "name":
-                    continue
-                if first_path.parent != second_path.parent:
-                    continue
-                if args.group_mode == "score":
-                    union.union(first_path, second_path)
-                elif is_name_pair(first_path, second_path):
-                    union.union(first_path, second_path)
+    n_moved = sum(1 for mv in payload["moves"] if mv.get("moved"))
+    move_note = ""
+    if payload["moves"]:
+        lines = "".join(
+            f"<li><code>{html.escape(mv['from'])}</code> &rarr; <code>{html.escape(mv['to'])}</code></li>"
+            for mv in payload["moves"][:50]
+        )
+        more = "" if len(payload["moves"]) <= 50 else f"<li>&hellip; and {len(payload['moves']) - 50} more</li>"
+        mode = "would move" if payload["dry_run"] else "moved"
+        move_note = (
+            f"<div class='note'><b>{mode} {len(payload['moves'])} "
+            f"file(s)</b> into cluster folders:"
+            f"<ul style='margin:8px 0 0'>{lines}{more}</ul></div>"
+        )
 
-        pair_records.sort(key=lambda r: r["similarity_score"], reverse=True)
+    return HTML_TEMPLATE.format(
+        generated=payload["generated"],
+        threshold=payload["threshold"],
+        engine=payload["engine"],
+        n_files=len(recs),
+        n_hash_fail=sum(1 for r in recs if not r["ssdeep"]),
+        n_pairs=payload["pairs_compared"],
+        n_matches=len(payload["matches"]),
+        n_clusters=len(payload["clusters"]),
+        n_moved=n_moved,
+        move_note=move_note,
+        clusters_html=clusters_html,
+        matches_html=matches_html,
+        files_rows=frows,
+    )
 
-        output_path.parent.mkdir(parents=True, exist_ok=True)
-        groups = union.groups() if args.group_similar else []
-        report: dict[str, Any] = {
-            "files": len(files),
-            "threshold": args.threshold,
-            "unavailable": unavailable,
-            "hashed": {name: len(hashes[name]) for name in backends},
-            "pairs": pair_records,
-            "errors": errors,
-        }
-        if args.group_similar:
-            report["group_mode"] = args.group_mode
-            report["groups"] = [[str(p) for p in group] for group in groups]
 
-        from dh import atomic_write
+def write_html_report(out_dir, payload):
+    path = os.path.join(out_dir, REPORT_PREFIX + "html")
+    with open(path, "w", encoding="utf-8") as f:
+        f.write(build_html_report(payload))
+    return path
 
-        atomic_write(output_path, report, format="json", indent=2)
 
-        if args.group_similar and groups:
-            moves = move_groups(groups, move_root, dry_run=args.dry_run)
-            moves_path = output_path.with_name(output_path.stem + ".groups.json")
-            atomic_write(moves_path, moves, format="json", indent=2)
-            verb = "Would move" if args.dry_run else "Moved"
-            print(f"{verb} {sum(len(g) for g in groups)} file(s) into {len(groups)} group(s): {moves_path}")
+# ---------------------------------------------------------------------------
+# Main
+# ---------------------------------------------------------------------------
 
-    print(f"Report: {output_path} ({len(errors)} errors)")
+
+def main(argv=None):
+    ap = argparse.ArgumentParser(
+        description="ssdeep similarity check: cluster files with fuzzy similarity above a threshold and report."
+    )
+    ap.add_argument("target", help="directory to scan")
+    ap.add_argument(
+        "--threshold",
+        type=int,
+        default=25,
+        help="similarity threshold; files with score > threshold are grouped (default: 25)",
+    )
+    ap.add_argument("--min-cluster", type=int, default=2, help="minimum files to form a cluster folder (default: 2)")
+    ap.add_argument("--out", default=None, help="output directory for reports (default: target dir)")
+    ap.add_argument("--no-move", action="store_true", help="do not move files into cluster folders")
+    ap.add_argument("--dry-run", action="store_true", help="show planned moves without touching files")
+    args = ap.parse_args(argv)
+
+    root = os.path.abspath(args.target)
+    if not os.path.isdir(root):
+        print(f"error: not a directory: {root}", file=sys.stderr)
+        return 2
+    if args.threshold < 0 or args.threshold > 100:
+        print("error: threshold must be 0..100", file=sys.stderr)
+        return 2
+
+    try:
+        hasher = _Ssdeep()
+    except OSError as e:
+        print(f"error: {e}", file=sys.stderr)
+        return 3
+    engine = f"python ssdeep package ({hasher.mode})" if hasher.mode == "package" else "libfuzzy via ctypes"
+
+    t0 = time.time()
+    files = collect_files(root)
+    recs = scan_and_hash(files, hasher)
+    pairs = len(recs) * (len(recs) - 1) // 2
+    matches = compare_pairs(recs, hasher, args.threshold)
+    clusters, _singletons = build_clusters(recs, matches, args.min_cluster)
+    moves = move_clusters(recs, clusters, root, args.dry_run, do_move=not args.no_move)
+    elapsed = round(time.time() - t0, 3)
+
+    out_dir = os.path.abspath(args.out) if args.out else root
+    os.makedirs(out_dir, exist_ok=True)
+
+    payload = {
+        "generated": datetime.datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
+        "target": root,
+        "threshold": args.threshold,
+        "cluster_rule": "similarity > threshold (union-find transitive)",
+        "engine": engine,
+        "dry_run": args.dry_run,
+        "moved_files": not args.no_move,
+        "scan_seconds": elapsed,
+        "pairs_compared": pairs,
+        "summary": {
+            "files": len(recs),
+            "hash_failures": sum(1 for r in recs if not r["ssdeep"]),
+            "matches": len(matches),
+            "clusters": len(clusters),
+            "files_moved": sum(1 for mv in moves if mv.get("moved")),
+        },
+        "clusters": [
+            {
+                "cluster": n,
+                "folder": os.path.basename(os.path.dirname(recs[members[0]]["path"])),
+                "files": [recs[i]["orig"] for i in members],
+            }
+            for n, members in enumerate(clusters, 1)
+        ],
+        "matches": matches,
+        "moves": moves,
+        "files": [
+            {
+                "name": r["name"],
+                "original_path": r["orig"],
+                "path": r["path"],
+                "size": r["size"],
+                "ssdeep": r["ssdeep"],
+            }
+            for r in recs
+        ],
+    }
+
+    jpath = write_json_report(out_dir, payload)
+    hpath = write_html_report(out_dir, payload)
+
+    s = payload["summary"]
+    print(f"[ssdeep] engine   : {engine}")
+    print(f"[ssdeep] target   : {root}")
+    print(f"[ssdeep] files    : {s['files']} hashed, {s['hash_failures']} failed, {pairs} pairs compared ({elapsed}s)")
+    print(f"[ssdeep] threshold: > {args.threshold}")
+    print(
+        f"[ssdeep] matches  : {s['matches']}  clusters: {s['clusters']}  "
+        f"moved: {s['files_moved']}" + (" (dry run)" if args.dry_run else "")
+    )
+    print(f"[ssdeep] JSON     : {jpath}")
+    print(f"[ssdeep] HTML     : {hpath}")
     return 0
 
 
