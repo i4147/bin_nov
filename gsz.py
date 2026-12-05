@@ -1,10 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""Report the size of a GitHub repository, a remote URL or a local path.
-
-Resolves the size via the GitHub API (git trees or the zipball Content-Length) and can stream the body when headers are missing; --json emits machine-readable output.
-"""
-
-from __future__ import annotations
+# provide a fast cpp version of this code optimized for termux with --help section that explain example usages & extra help
 
 import json
 import re

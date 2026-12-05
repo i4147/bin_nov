@@ -5,45 +5,41 @@ import re
 import sys
 
 # Character replacement mapping
-CHAR_MAP = str.maketrans(
-    {
-        # Requested rules
-        "ئ": "ی",  # U+0626 -> U+06CC
-        "آ": "ا",  # U+0622 -> U+0627
-        "ء": "",  # U+0621 (Remove Hamza)
-        "ة": "ه",  # U+0629 -> U+0647
-        "ك": "ک",  # U+0643 -> U+06A9
-        "ي": "ی",  # U+064A -> U+06CC
-        # Common extra Arabic/Persian variants not on standard keyboards
-        "أ": "ا",  # Alef with Hamza above -> Alef
-        "إ": "ا",  # Alef with Hamza below -> Alef
-        "ٱ": "ا",  # Alef Wasla -> Alef
-        "ؤ": "و",  # Waw with Hamza above -> Waw
-        "ى": "ی",  # Alef Maksura -> Farsi Yeh
-        "ې": "ی",  # Pashto/Uyghur Yeh -> Farsi Yeh
-        "ۍ": "ی",  # Pashto Yeh -> Farsi Yeh
-        "ۀ": "ه",  # Heh with Yeh above -> Heh
-        "ە": "ه",  # Ae -> Heh
-        "ھ": "ه",  # Heh Doachashmee -> Heh
-        "ـ": "",  # Kashida / Tatweel -> Remove
-        # Arabic/Extended-Arabic digits to Persian digits
-        "٠": "۰",
-        "١": "۱",
-        "٢": "۲",
-        "٣": "۳",
-        "٤": "۴",
-        "٥": "۵",
-        "٦": "۶",
-        "٧": "۷",
-        "٨": "۸",
-        "٩": "۹",
-    }
-)
+CHAR_MAP = str.maketrans({
+    # Requested rules
+    "ئ": "ی",  # U+0626 -> U+06CC
+    "آ": "ا",  # U+0622 -> U+0627
+    "ء": "",  # U+0621 (Remove Hamza)
+    "ة": "ه",  # U+0629 -> U+0647
+    "ك": "ک",  # U+0643 -> U+06A9
+    "ي": "ی",  # U+064A -> U+06CC
+    # Common extra Arabic/Persian variants not on standard keyboards
+    "أ": "ا",  # Alef with Hamza above -> Alef
+    "إ": "ا",  # Alef with Hamza below -> Alef
+    "ٱ": "ا",  # Alef Wasla -> Alef
+    "ؤ": "و",  # Waw with Hamza above -> Waw
+    "ى": "ی",  # Alef Maksura -> Farsi Yeh
+    "ې": "ی",  # Pashto/Uyghur Yeh -> Farsi Yeh
+    "ۍ": "ی",  # Pashto Yeh -> Farsi Yeh
+    "ۀ": "ه",  # Heh with Yeh above -> Heh
+    "ە": "ه",  # Ae -> Heh
+    "ھ": "ه",  # Heh Doachashmee -> Heh
+    "ـ": "",  # Kashida / Tatweel -> Remove
+    # Arabic/Extended-Arabic digits to Persian digits
+    "٠": "۰",
+    "١": "۱",
+    "٢": "۲",
+    "٣": "۳",
+    "٤": "۴",
+    "٥": "۵",
+    "٦": "۶",
+    "٧": "۷",
+    "٨": "۸",
+    "٩": "۹",
+})
 
 # Regex to strip Arabic diacritics (Tashkeel) and invisible formatting characters
-INVISIBLE_AND_DIACRITICS_RE = re.compile(
-    r"[\u064B-\u065F\u0670\u200B-\u200F\u202A-\u202E\u2066-\u2069\uFEFF\u00AD]"
-)
+INVISIBLE_AND_DIACRITICS_RE = re.compile(r"[\u064B-\u065F\u0670\u200B-\u200F\u202A-\u202E\u2066-\u2069\uFEFF\u00AD]")
 
 
 def normalize_text(text: str) -> str:
