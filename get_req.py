@@ -11,6 +11,10 @@ Examples:
 """
 
 from __future__ import annotations
+
+import json
+import sys
+from importlib.metadata import PackageNotFoundError, distributions, metadata
 from typing import TYPE_CHECKING
 
 
@@ -19,7 +23,6 @@ if TYPE_CHECKING:
 
 
 def get_requires_dist(pkgname: Any):
-    from importlib.metadata import PackageNotFoundError, metadata
 
     try:
         return metadata(pkgname).get_all("Requires-Dist") or []
@@ -28,9 +31,6 @@ def get_requires_dist(pkgname: Any):
 
 
 def main() -> None:
-    from importlib.metadata import distributions
-    import json
-    import sys
 
     if len(sys.argv) > 1:
         pkgname = sys.argv[1]

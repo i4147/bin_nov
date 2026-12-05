@@ -20,14 +20,23 @@ Command-line script:
 """
 
 from __future__ import annotations
+
+import argparse
+import bisect
+import fnmatch
+import json
+import os
+import re
+import sys
+import time
+from concurrent.futures import ProcessPoolExecutor, as_completed
+from zlib import crc32
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import TYPE_CHECKING
 
 
 if TYPE_CHECKING:
-    import argparse
-    import re
     from typing import Any, TextIO
 
 from loguru import logger
@@ -83,7 +92,6 @@ _PATH_PALETTE: tuple[str, ...] = (
 
 
 def _stable_hash(s: str) -> int:
-    from zlib import crc32
 
     return crc32(str(s).encode("utf-8"))
 
@@ -133,7 +141,6 @@ def resolve_type_presets(types: list[str] | None) -> set[str]:
 
 
 def matches_any_glob(path: Path, patterns: list[str]) -> bool:
-    import fnmatch
 
     name = path.name
     s = str(path)
@@ -141,7 +148,6 @@ def matches_any_glob(path: Path, patterns: list[str]) -> bool:
 
 
 def _open_output(path: str | None) -> tuple[TextIO, bool]:
-    import sys
 
     if not path:
         return sys.stdout, False
@@ -149,8 +155,6 @@ def _open_output(path: str | None) -> tuple[TextIO, bool]:
 
 
 def _should_color(args: argparse.Namespace, is_stdout: bool) -> bool:
-    import os
-    import sys
 
     if args.color == "never":
         return False
@@ -165,12 +169,10 @@ def _should_color(args: argparse.Namespace, is_stdout: bool) -> bool:
 
 class IgnoreMatcher:
     def __init__(self) -> None:
-        import re
 
         self._cache: dict[str, list[tuple[re.Pattern[str], bool, bool]]] = {}
 
     def _load(self, d: Path) -> list[tuple[re.Pattern[str], bool, bool]]:
-        import re
 
         key = str(d)
         cached = self._cache.get(key)
@@ -212,7 +214,6 @@ class IgnoreMatcher:
 
     @staticmethod
     def _glob_to_regex(pattern: str, anchored: bool) -> str:
-        import re
 
         out: list[str] = [r"^" if anchored else r"(?:^|.*/)"]
         i, n = 0, len(pattern)
@@ -297,7 +298,6 @@ def _walk_dir(
     ignore_matcher: IgnoreMatcher | None,
     search_hidden: bool,
 ) -> Iterator[Path]:
-    import os
 
     from dh import SKIP_DIRS
 
@@ -423,7 +423,6 @@ def _apply_replace_line(
     matches: list[re.Match[str]],
     template: str,
 ) -> tuple[str, list[tuple[int, int]]]:
-    import re
 
     if not matches:
         return line, []
@@ -448,7 +447,6 @@ def _apply_replace_line(
 
 
 def _replace_fixed(text: str, needle: str, repl: str, ignore_case: bool) -> str:
-    import re
 
     if not needle:
         return text
@@ -500,7 +498,6 @@ def _process_lines(
     replace: str | None,
     only_matching: bool,
 ) -> FileResult:
-    import re
 
     hits: list[tuple[int, list[tuple[int, int]]]] = []
     for idx, line in enumerate(lines):
@@ -575,7 +572,6 @@ def _process_multiline(
             line_starts.append(i + 1)
 
     def to_line_idx(offset: int) -> int:
-        import bisect
 
         return max(0, bisect.bisect_right(line_starts, offset) - 1)
 
@@ -639,7 +635,6 @@ def _replace_spans(
 
 
 def worker(job: dict[str, Any]) -> FileResult:
-    import re
 
     from dh import is_binary
 
@@ -739,7 +734,6 @@ def emit_result(
     color: bool = True,
     heading: bool = True,
 ) -> None:
-    import json
 
     if args.files_with_matches:
         _emit_path(result.path, out_fh, color)
@@ -803,7 +797,6 @@ def emit_result(
 
 
 def build_argparser() -> argparse.ArgumentParser:
-    import argparse
 
     p = argparse.ArgumentParser(
         prog="pyrg",
@@ -979,7 +972,6 @@ def _search_quiet(
     fixed: str,
     args: argparse.Namespace,
 ) -> bool:
-    from concurrent.futures import ProcessPoolExecutor, as_completed
 
     from dh import MAX_WORKERS
 
@@ -1018,10 +1010,6 @@ def _search_quiet(
 
 
 def main(argv: list[str] | None = None) -> int:
-    from concurrent.futures import ProcessPoolExecutor
-    import re
-    import sys
-    import time
 
     from dh import MAX_WORKERS
 
@@ -1102,7 +1090,6 @@ def main(argv: list[str] | None = None) -> int:
     any_match = False
 
     def _consume(results: Iterator[FileResult]) -> None:
-        import sys
 
         nonlocal files_searched, files_matched, files_errored, total_matches, any_match
         for result in results:
@@ -1128,7 +1115,6 @@ def main(argv: list[str] | None = None) -> int:
                 futures = [ex.submit(worker, j) for j in jobs]
 
                 def _gen() -> Iterator[FileResult]:
-                    from concurrent.futures import as_completed
 
                     for fut in as_completed(futures):
                         try:

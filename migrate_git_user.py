@@ -11,11 +11,12 @@ Examples:
 """
 
 from __future__ import annotations
+
+import contextlib
+import os
+import re
+import subprocess
 from typing import TYPE_CHECKING
-
-
-if TYPE_CHECKING:
-    import subprocess
 from pathlib import Path
 
 
@@ -49,7 +50,6 @@ def run(
     capture_output: bool = False,
     input_text: str | None = None,
 ) -> subprocess.CompletedProcess[str]:
-    import subprocess
 
     return subprocess.run(
         cmd,
@@ -67,7 +67,6 @@ def update_git_global_config() -> None:
 
 
 def remove_old_ssh_keys() -> None:
-    import contextlib
 
     if SSH_DIR.exists():
         for f in SSH_DIR.iterdir():
@@ -77,7 +76,6 @@ def remove_old_ssh_keys() -> None:
 
 
 def generate_new_ssh_key() -> None:
-    import os
 
     SSH_DIR.mkdir(mode=0o700, exist_ok=True)
     run([
@@ -96,7 +94,6 @@ def generate_new_ssh_key() -> None:
 
 
 def configure_ssh_agent() -> None:
-    import os
 
     run(["eval", "$(ssh-agent -s)"], check=False)
     agent_out = run(["ssh-agent", "-s"], capture_output=True)
@@ -108,7 +105,6 @@ def configure_ssh_agent() -> None:
 
 
 def write_ssh_config() -> None:
-    import os
 
     ssh_config_path = SSH_DIR / "config"
     config_block = f"""Host github.com
@@ -130,7 +126,6 @@ def should_skip_dir(dirpath: str | Path) -> bool:
 
 
 def find_target_files():
-    import os
 
     from dh import SKIP_DIRS
 
@@ -147,7 +142,6 @@ def find_target_files():
 
 
 def replace_in_file(filepath: Path) -> None:
-    import re
 
     try:
         with open(filepath, "r", encoding="utf-8", errors="ignore") as f:
@@ -172,7 +166,6 @@ def scan_and_replace_all() -> None:
 
 
 def update_git_remotes_in_repos() -> None:
-    import os
 
     from dh import SKIP_DIRS
 
@@ -224,7 +217,6 @@ def update_git_remotes_in_repos() -> None:
 
 
 def fix_git_config_files() -> None:
-    import os
 
     from dh import SKIP_DIRS
 
@@ -239,7 +231,6 @@ def fix_git_config_files() -> None:
 
 
 def clear_git_credential() -> None:
-    import contextlib
 
     credential_paths = [
         HOME / ".git-credentials",
@@ -264,7 +255,6 @@ def clear_git_credential() -> None:
 
 
 def purge_gitconfig_old_identity() -> None:
-    import re
 
     if not GIT_CONFIG.exists():
         return
@@ -284,7 +274,6 @@ def purge_gitconfig_old_identity() -> None:
 
 
 def main() -> None:
-    import contextlib
 
     print("[1/8] Updating git global config ...")
     update_git_global_config()

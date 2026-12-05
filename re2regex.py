@@ -17,12 +17,15 @@ Command-line script:
 """
 
 from __future__ import annotations
+
+import argparse
+import re
+from multiprocessing.pool import Pool
 from pathlib import Path
 from typing import TYPE_CHECKING
 
 
 if TYPE_CHECKING:
-    import argparse
     from multiprocessing.pool import AsyncResult
     from typing import Final, TypeAlias
 
@@ -47,7 +50,6 @@ def get_pyfiles(root: Path) -> list[Path]:
 
 
 def update_file(file_path: Path, reverse: bool = False) -> FileResult:
-    import re
 
     from dh import atomic_write
 
@@ -80,7 +82,6 @@ def _update_file_tuple(task: UpdateTask) -> FileResult:
 
 
 def _run_pool(tasks: Sequence[UpdateTask], method: str) -> list[FileResult]:
-    from multiprocessing.pool import Pool
 
     from dh import MAX_WORKERS
 
@@ -101,7 +102,6 @@ def _run_pool(tasks: Sequence[UpdateTask], method: str) -> list[FileResult]:
 
 
 def parse_args() -> argparse.Namespace:
-    import argparse
 
     parser = argparse.ArgumentParser(description="Recursively swap 'import re' with 'import regex as re'")
     parser.add_argument(
@@ -120,7 +120,6 @@ def parse_args() -> argparse.Namespace:
 
 
 def main() -> int:
-    import argparse
 
     from loguru import logger
 

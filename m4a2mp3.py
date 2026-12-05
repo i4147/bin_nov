@@ -11,13 +11,14 @@ Examples:
 """
 
 from __future__ import annotations
+
+import subprocess
 from pathlib import Path
 import sys
 from typing import TYPE_CHECKING
 
 
 def convert_m4a_to_mp3(input_file: str | Path, bitrate: str = "64k") -> None:
-    import subprocess
 
     from dh import runcmd
 

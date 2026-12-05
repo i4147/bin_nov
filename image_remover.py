@@ -43,6 +43,9 @@ Command-line script:
 """
 
 from __future__ import annotations
+
+import argparse
+import multiprocessing as mp
 from typing import TYPE_CHECKING
 
 
@@ -247,8 +250,6 @@ def find_files(paths: list[str], extensions: tuple[str, ...]) -> list[Path]:
 
 
 def main() -> int:
-    import argparse
-    import multiprocessing as mp
 
     from dh import MAX_WORKERS
 

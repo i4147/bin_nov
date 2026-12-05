@@ -11,16 +11,15 @@ Examples:
 """
 
 from __future__ import annotations
+
+import concurrent.futures
+import pathlib
+import sys
 from typing import TYPE_CHECKING
-
-
-if TYPE_CHECKING:
-    import pathlib
 import site
 
 
 def get_site_directories() -> tuple[list[pathlib.Path], list[pathlib.Path]]:
-    import pathlib
 
     site_dirs = [pathlib.Path(p) for p in site.getsitepackages()]
     user_site = pathlib.Path(site.getusersitepackages())
@@ -30,7 +29,6 @@ def get_site_directories() -> tuple[list[pathlib.Path], list[pathlib.Path]]:
 
 
 def scan_directory_for_packages(directory: pathlib.Path) -> dict[str, pathlib.Path]:
-    import sys
 
     packages = {}
     if not directory.exists():
@@ -69,8 +67,6 @@ def find_duplicate_packages(
 def process_system_directories(
     system_dirs: list[pathlib.Path],
 ) -> dict[str, pathlib.Path]:
-    import concurrent.futures
-    import sys
 
     system_packages = {}
     with concurrent.futures.ThreadPoolExecutor(max_workers=len(system_dirs) or 1) as executor:
@@ -88,8 +84,6 @@ def process_system_directories(
 
 
 def process_user_directories(user_dirs: list[pathlib.Path]) -> dict[str, pathlib.Path]:
-    import concurrent.futures
-    import sys
 
     user_packages = {}
     with concurrent.futures.ThreadPoolExecutor(max_workers=len(user_dirs) or 1) as executor:
@@ -146,8 +140,6 @@ def analyze_package_versions(
 
 
 def main() -> None:
-    import concurrent.futures
-    import sys
 
     print("Python Package Duplicate Checker")
     print("-" * 40)

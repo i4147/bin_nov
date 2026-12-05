@@ -5,13 +5,12 @@ Generate HTML templates: blank pages, CodePen wrapping, multi-file merge. Analys
 """
 
 from __future__ import annotations
+
+import argparse
+import sys
 import html.parser
 from pathlib import Path
 from typing import TYPE_CHECKING
-
-
-if TYPE_CHECKING:
-    import argparse
 
 
 if TYPE_CHECKING:
@@ -115,7 +114,6 @@ def title_from_stem(path: Path) -> str:
 
 def cmd_new(args: argparse.Namespace) -> int:
     """Create a new blank HTML page."""
-    import sys
 
     from dh import atomic_write
 
@@ -129,7 +127,6 @@ def cmd_new(args: argparse.Namespace) -> int:
 
 def cmd_wrap(args: argparse.Namespace) -> int:
     """Wrap a fragment file in a full HTML document."""
-    import sys
 
     from dh import atomic_write
 
@@ -205,7 +202,6 @@ def cmd_merge(args: argparse.Namespace) -> int:
 
 def build_parser() -> argparse.ArgumentParser:
     """Create the command-line parser."""
-    import argparse
 
     parser = argparse.ArgumentParser(description="HTML template generation.")
     sub = parser.add_subparsers(dest="command", required=True)
@@ -239,7 +235,6 @@ def build_parser() -> argparse.ArgumentParser:
 
 def main(argv: Sequence[str] | None = None) -> int:
     """Entry point."""
-    import argparse
 
     args: argparse.Namespace = build_parser().parse_args(argv)
     return int(args.handler(args))

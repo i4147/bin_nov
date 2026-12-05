@@ -5,11 +5,16 @@ Find and remove repeated multiline blocks in text files.
 """
 
 from __future__ import annotations
+
+import argparse
+import ast
+import sys
+from collections import defaultdict
+from concurrent.futures import ThreadPoolExecutor
 from typing import TYPE_CHECKING
 
 
 if TYPE_CHECKING:
-    import argparse
     from typing import Optional, Sequence
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -115,13 +120,11 @@ def info(msg: str) -> None:
 
 
 def warn(msg: str) -> None:
-    import sys
 
     print(f"[WARN] {msg}", file=sys.stderr)
 
 
 def err(msg: str) -> None:
-    import sys
 
     print(f"[ERROR] {msg}", file=sys.stderr)
 
@@ -320,8 +323,6 @@ def scan_directory(
     extensions: Optional[set[str]],
     workers: int,
 ) -> dict[str, list[Occurrence]]:
-    from collections import defaultdict
-    from concurrent.futures import ThreadPoolExecutor
 
     files = collect_files(root, block_mode=block_mode, extensions=extensions)
     if not files:
@@ -386,7 +387,6 @@ def save_report(groups: dict[str, list[Occurrence]], path: Path) -> None:
 
 
 def _remove_lines(path: Path, line_indices: set[int], validate_python: bool) -> tuple[int, bool]:
-    import ast
 
     try:
         with path.open("r", encoding="utf-8", errors="replace") as f:
@@ -413,7 +413,6 @@ def _remove_lines(path: Path, line_indices: set[int], validate_python: bool) -> 
 
 
 def remove_blocks(groups: dict[str, list[Occurrence]], validate_python: bool) -> tuple[int, int]:
-    from collections import defaultdict
 
     per_file: dict[Path, set[int]] = defaultdict(set)
     for occ_list in groups.values():
@@ -516,7 +515,6 @@ def cmd_remove(args: argparse.Namespace) -> int:
 
 
 def build_parser() -> argparse.ArgumentParser:
-    import argparse
 
     parser = argparse.ArgumentParser(
         prog="repeated_blocks.py",

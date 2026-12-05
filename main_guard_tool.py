@@ -20,15 +20,13 @@ Command-line script:
 """
 
 from __future__ import annotations
+
+import argparse
+import ast
 from dataclasses import dataclass
 from pathlib import Path
 import re
 from typing import TYPE_CHECKING, Literal
-
-
-if TYPE_CHECKING:
-    import argparse
-    import ast
 
 
 if TYPE_CHECKING:
@@ -59,7 +57,6 @@ class FileResult:
 
 
 def is_main_guard(node: ast.stmt) -> bool:
-    import ast
 
     if not isinstance(node, ast.If):
         return False
@@ -81,7 +78,6 @@ def has_main_guard(tree: ast.Module) -> bool:
 
 
 def should_wrap(node: ast.stmt) -> bool:
-    import ast
 
     if isinstance(
         node,
@@ -105,7 +101,6 @@ def indent_block(block: str, spaces: int = 4) -> str:
 
 
 def fix_file_ast(path: Path, dry_run: bool = False) -> FileResult:
-    import ast
 
     from dh import atomic_write
 
@@ -181,7 +176,6 @@ def collect_files(inputs: Sequence[str], excludes: Sequence[str]) -> list[Path]:
 
 
 def cmd_check(files: list[Path]) -> int:
-    import ast
 
     missing: list[Path] = []
     guarded: int = 0
@@ -223,7 +217,6 @@ def cmd_fix(files: list[Path], method: Method, dry_run: bool) -> int:
 
 
 def build_parser() -> argparse.ArgumentParser:
-    import argparse
 
     parser = argparse.ArgumentParser(
         description="Detect and add main guards to Python files.",
@@ -257,7 +250,6 @@ def build_parser() -> argparse.ArgumentParser:
 
 
 def main(argv: Sequence[str] | None = None) -> int:
-    import argparse
 
     args: argparse.Namespace = build_parser().parse_args(argv)
     files: list[Path] = collect_files(args.paths, (*SKIP_DIRS, *args.exclude))

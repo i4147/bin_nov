@@ -20,11 +20,21 @@ Command-line script:
 """
 
 from __future__ import annotations
+
+import argparse
+import functools
+import json
+import operator
+import os
+import shutil
+import subprocess
+import sys
+import urllib.request
+from urllib.parse import urlparse
 from typing import TYPE_CHECKING
 
 
 if TYPE_CHECKING:
-    import argparse
     from typing import Optional
 from pathlib import Path
 
@@ -36,7 +46,6 @@ SIZE_THRESHOLD: int = 5 * 1024 * 1024
 
 
 def load_env_token() -> Optional[str]:
-    import os
 
     token = os.environ.get("GITHUB_TOKEN")
     if token:
@@ -53,7 +62,6 @@ def load_env_token() -> Optional[str]:
 
 
 def normalize_repo(spec: str) -> tuple[str, str]:
-    from urllib.parse import urlparse
 
     s = spec.strip().rstrip("/")
     s = s.removesuffix(".git")
@@ -78,8 +86,6 @@ def repo_zip_name(owner: str, repo: str, branch: str) -> Path:
 
 
 def github_api_headers(token: Optional[str]) -> list[str]:
-    import functools
-    import operator
 
     headers = [
         "Accept: application/vnd.github+json",
@@ -91,10 +97,6 @@ def github_api_headers(token: Optional[str]) -> list[str]:
 
 
 def fetch_default_branch_subprocess(owner: str, repo: str, token: Optional[str]) -> str:
-    import json
-    import os
-    import shutil
-    import subprocess
 
     api = f"https://api.github.com/repos/{owner}/{repo}"
     if shutil.which("gh"):
@@ -114,10 +116,6 @@ def fetch_default_branch_subprocess(owner: str, repo: str, token: Optional[str])
 
 
 def fetch_repo_size_subprocess(owner: str, repo: str, token: Optional[str]) -> Optional[int]:
-    import json
-    import os
-    import shutil
-    import subprocess
 
     api = f"https://api.github.com/repos/{owner}/{repo}"
     try:
@@ -139,7 +137,6 @@ def fetch_repo_size_subprocess(owner: str, repo: str, token: Optional[str]) -> O
 
 
 def maybe_confirm(size_bytes: Optional[int]) -> bool:
-    import sys
 
     if size_bytes is None:
         return True
@@ -155,9 +152,6 @@ def maybe_confirm(size_bytes: Optional[int]) -> bool:
 
 
 def download_zip_subprocess(owner: str, repo: str, branch: str, out_path: Path, token: Optional[str]) -> None:
-    import os
-    import shutil
-    import subprocess
 
     url = f"https://github.com/{owner}/{repo}/archive/refs/heads/{branch}.zip"
     if shutil.which("gh"):
@@ -196,7 +190,6 @@ def download_zip_subprocess(owner: str, repo: str, branch: str, out_path: Path, 
 
 
 def download_zip_pygithub(owner: str, repo: str, branch: str, out_path: Path, token: Optional[str]) -> bool:
-    import shutil
 
     try:
         from github import Github
@@ -205,7 +198,6 @@ def download_zip_pygithub(owner: str, repo: str, branch: str, out_path: Path, to
     gh = Github(token) if token else Github()
     r = gh.get_repo(f"{owner}/{repo}")
     url = r.get_archive_link("zipball", ref=branch)
-    import urllib.request
 
     req = urllib.request.Request(url, headers={"User-Agent": "python"})
     if token:
@@ -216,7 +208,6 @@ def download_zip_pygithub(owner: str, repo: str, branch: str, out_path: Path, to
 
 
 def download_zip_gitpython(owner: str, repo: str, branch: str, out_path: Path, token: Optional[str]) -> bool:
-    import shutil
 
     try:
         from git import Repo
@@ -233,7 +224,6 @@ def download_zip_gitpython(owner: str, repo: str, branch: str, out_path: Path, t
 
 
 def download_zip_dulwich(owner: str, repo: str, branch: str, out_path: Path, token: Optional[str]) -> bool:
-    import shutil
 
     try:
         from dulwich import porcelain
@@ -258,7 +248,6 @@ def resolve_backend(name: str) -> str:
 
 
 def parse_args() -> argparse.Namespace:
-    import argparse
 
     p = argparse.ArgumentParser(description="Download a GitHub repository as a ZIP archive")
     p.add_argument("repo", help="Repository in owner/repo or full GitHub URL form")

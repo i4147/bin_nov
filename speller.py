@@ -5,13 +5,15 @@ Detect and optionally autofix misspelled words in a file using parallel processi
 """
 
 from __future__ import annotations
+
+import re
+from multiprocessing import Pool, cpu_count
 import argparse
 
 from dh import MAX_WORKERS
 
 
 def process_line(line: str, autofix: bool = False) -> tuple:
-    import re
 
     from spellchecker import SpellChecker
 
@@ -55,7 +57,6 @@ def process_line(line: str, autofix: bool = False) -> tuple:
 
 
 def process_file(path: str, autofix: bool = False, num_processes: int | None = None) -> None:
-    from multiprocessing import Pool, cpu_count
 
     try:
         with open(path, "r", encoding="utf-8") as f:

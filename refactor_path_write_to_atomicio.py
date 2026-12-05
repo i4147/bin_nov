@@ -5,6 +5,11 @@ libcst-based codemod that finds path.write_text/open(...,'w')-style writes and r
 """
 
 from __future__ import annotations
+
+import difflib
+import traceback
+from concurrent.futures import ProcessPoolExecutor, as_completed
+from functools import partial
 from dataclasses import dataclass
 import os
 from pathlib import Path
@@ -192,7 +197,6 @@ def validate_source(source: str, path: Path) -> str | None:
 
 
 def make_diff(old: str, new: str, rel_path: str) -> str:
-    import difflib
 
     return "".join(
         difflib.unified_diff(
@@ -213,7 +217,6 @@ def write_atomically(path: Path, data: bytes, backup: bool) -> None:
 
 def refactor_file(path: Path, root: Path, opts: Options) -> TaskOutcome[RewritePayload]:
     """Run in a worker process; never raises, returning failures as TaskOutcome objects."""
-    import traceback
 
     from parallel_runner import TaskOutcome
 
@@ -368,8 +371,6 @@ def run_with_progress(
     opts: Options,
 ) -> tuple[int, RunnerStats, dict[Status, int], int]:
     """Walk twice using parallel_runner helpers while driving a Rich Progress bar."""
-    from concurrent.futures import ProcessPoolExecutor, as_completed
-    import traceback
 
     from parallel_runner import RunnerStats, TaskOutcome, count_files, get_files, print_summary
     from rich.markup import escape
@@ -513,7 +514,6 @@ def _resolve_mode(args: argparse.Namespace) -> MethodMode:
 
 
 def main(argv: Sequence[str] | None = None) -> int:
-    from functools import partial
 
     from parallel_runner import FileFilter, RunnerConfig, TaskOutcome, normalize_extensions
 

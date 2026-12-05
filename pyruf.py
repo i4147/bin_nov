@@ -11,6 +11,9 @@ Examples:
 """
 
 from __future__ import annotations
+
+import subprocess
+import sys
 from pathlib import Path
 from typing import TYPE_CHECKING
 
@@ -27,8 +30,6 @@ def is_extensionless_python(file_path: Path) -> bool:
 
 
 def main() -> None:
-    import subprocess
-    import sys
 
     from dh import atomic_write
 

@@ -11,11 +11,9 @@ Examples:
 """
 
 from __future__ import annotations
+
+import ast
 from typing import TYPE_CHECKING
-
-
-if TYPE_CHECKING:
-    import ast
 from pathlib import Path
 import re
 
@@ -50,7 +48,6 @@ def reformat_docstring_body(text: str) -> str:
 
 
 def _module_docstring_node(tree: ast.Module) -> ast.Constant | None:
-    import ast
 
     if not tree.body:
         return None
@@ -65,7 +62,6 @@ def _offset(lines: list[str], lineno: int, col: int) -> int:
 
 
 def process_file(path: Path) -> bool:
-    import ast
 
     from dh import atomic_write
 

@@ -47,11 +47,17 @@ Command-line script:
 """
 
 from __future__ import annotations
+
+import argparse
+import colorsys
+import contextlib
+import os
+import random
+import sys
 from typing import TYPE_CHECKING
 
 
 if TYPE_CHECKING:
-    import argparse
     from typing import Any, Iterator, Optional, Sequence
 from dataclasses import dataclass
 from pathlib import Path
@@ -92,7 +98,6 @@ RESET: str = "\x1b[0m"
 
 
 def _walk_files(root: Path) -> Iterator[Path]:
-    import os
 
     if root.is_file():
         yield root
@@ -182,7 +187,6 @@ def _match_rgba(m: "re.Match[str]") -> Optional[Color]:
 
 
 def _extract_colors(text: str) -> list[Color]:
-    import contextlib
 
     out: list[Color] = []
     for hm in BARE_HEX_RE.finditer(text):
@@ -308,7 +312,6 @@ def cmd_extract_show(args: argparse.Namespace) -> int:
 
 
 def cmd_hex2rgb(args: argparse.Namespace) -> int:
-    import sys
 
     h = args.hex.lstrip("#")
     if not args.allow_short and len(h) == 3:
@@ -333,7 +336,6 @@ def cmd_hex2rgb(args: argparse.Namespace) -> int:
 
 
 def cmd_showcolor(args: argparse.Namespace) -> int:
-    import random
 
     n = args.count if args.count is not None else random.randrange(1000)
     for _ in range(1, n):
@@ -349,7 +351,6 @@ def cmd_sorthue(args: argparse.Namespace) -> int:
     p = Path(args.file)
 
     def key(line: str) -> tuple[float, float, float]:
-        import colorsys
 
         r = int(line[1:3], 16) / 255
         g = int(line[3:5], 16) / 255
@@ -365,7 +366,6 @@ def cmd_sorthue(args: argparse.Namespace) -> int:
 
 
 def main(argv: Optional[list[str]] = None) -> int:
-    import argparse
 
     parser = argparse.ArgumentParser(description="Merged color utilities.")
     sub = parser.add_subparsers(dest="command", required=True)

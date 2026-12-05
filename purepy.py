@@ -20,12 +20,14 @@ Command-line script:
 """
 
 from __future__ import annotations
+
+import argparse
+from multiprocessing.pool import Pool
 from pathlib import Path
 from typing import TYPE_CHECKING
 
 
 if TYPE_CHECKING:
-    import argparse
     from multiprocessing.pool import AsyncResult
     from typing import Any, Final, TypeAlias
 
@@ -93,7 +95,6 @@ def _check_package_tuple(item: tuple[str]) -> PackageResult:
 
 
 def _run_pool(packages: Sequence[str], method: str) -> list[PackageResult]:
-    from multiprocessing.pool import Pool
 
     from dh import MAX_WORKERS
 
@@ -134,7 +135,6 @@ def write_lines(path: Path, lines: Sequence[str]) -> None:
 
 
 def parse_args() -> argparse.Namespace:
-    import argparse
 
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("package_list", help="Path to a file with one package per line.")
@@ -148,7 +148,6 @@ def parse_args() -> argparse.Namespace:
 
 
 def main() -> int:
-    import argparse
 
     from loguru import logger
 

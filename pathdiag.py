@@ -17,19 +17,24 @@ Command-line script:
 """
 
 from __future__ import annotations
+
+import argparse
+import os
+import re
+import shutil
+from collections import defaultdict
+from hashlib import sha256
 from pathlib import Path
 from typing import TYPE_CHECKING
 
 
 def get_path_entries() -> list[str]:
-    import os
 
     path_env: str = os.environ.get("PATH", "")
     return [p for p in path_env.split(":") if p]
 
 
 def get_file_hash(path: Path) -> str:
-    from hashlib import sha256
 
     if not path.exists() or path.stat().st_size == 0:
         return ""
@@ -46,8 +51,6 @@ def get_file_hash(path: Path) -> str:
 def scan_executables(
     dirs: list[Path],
 ) -> tuple[dict[str, list[tuple[Path, str]]], dict[str, list[str]]]:
-    from collections import defaultdict
-    import os
 
     executables: dict[str, list[tuple[Path, str]]] = defaultdict(list)
     duplicates: dict[str, list[str]] = defaultdict(list)
@@ -67,7 +70,6 @@ def scan_executables(
 
 
 def extract_aliases(alias_file: Path) -> set[str]:
-    import re
 
     aliases: set[str] = set()
     pattern = re.compile(r"^\s*alias\s+([a-zA-Z_][a-zA-Z0-9_-]*)\s*=", re.MULTILINE)
@@ -84,7 +86,6 @@ def extract_aliases(alias_file: Path) -> set[str]:
 
 
 def extract_functions(func_file: Path) -> set[str]:
-    import re
 
     functions: set[str] = set()
     patterns = [
@@ -120,7 +121,6 @@ def deduplicate_paths(entries: list[str]) -> list[str]:
 
 
 def update_rc_file(rc_path: Path, new_path_str: str) -> bool:
-    import shutil
 
     from dh import atomic_write
 
@@ -149,7 +149,6 @@ def update_rc_file(rc_path: Path, new_path_str: str) -> bool:
 
 
 def main() -> int:
-    import argparse
 
     parser = argparse.ArgumentParser()
     parser.add_argument(

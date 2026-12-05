@@ -11,11 +11,12 @@ Examples:
 """
 
 from __future__ import annotations
+
+import subprocess
 from pathlib import Path
 
 
 def run_git_command(args: list[str]) -> str:
-    import subprocess
 
     try:
         result = subprocess.run(["git"] + args, capture_output=True, text=True, check=True)

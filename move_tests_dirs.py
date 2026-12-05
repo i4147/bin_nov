@@ -11,6 +11,9 @@ Examples:
 """
 
 from __future__ import annotations
+
+import shutil
+from multiprocessing.pool import Pool
 from typing import TYPE_CHECKING
 
 
@@ -44,7 +47,6 @@ def move_tests_folder(
     base_dst: Path,
     dry_run: bool = DRY_RUN,
 ) -> MoveResult:
-    import shutil
 
     if _is_excluded(tests_path):
         return MoveResult(tests_path, False, f"excluded path: {tests_path}")
@@ -65,7 +67,6 @@ def move_tests_recursive(
     destination_dir: Path = DEST,
     dry_run: bool = DRY_RUN,
 ) -> int:
-    from multiprocessing.pool import Pool
 
     from dh import MAX_WORKERS
     from loguru import logger

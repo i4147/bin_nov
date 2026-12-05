@@ -11,6 +11,11 @@ Examples:
 """
 
 from __future__ import annotations
+
+import io
+import keyword
+import re
+import tokenize
 from pathlib import Path
 import sys
 
@@ -18,8 +23,6 @@ from dh import get_pyfiles, mpf
 
 
 def remove_comments_and_docstrings(source_code: str) -> str:
-    import io
-    import tokenize
 
     io_obj = io.StringIO(source_code)
     out = ""
@@ -53,7 +56,6 @@ def shorten_variable_name(name: str) -> str:
 
 
 def process_file(path: Path) -> None:
-    import re
 
     from dh import atomic_write
 
@@ -63,7 +65,6 @@ def process_file(path: Path) -> None:
     lines = content_no_comments.splitlines()
     non_empty_lines = [line.strip() for line in lines if line.strip()]
     "\n".join(non_empty_lines)
-    import keyword
 
     keywords = set(keyword.kwlist)
 

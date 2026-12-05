@@ -20,11 +20,13 @@ Command-line script:
 """
 
 from __future__ import annotations
+
+import argparse
+import subprocess
+import sys
+import time
+from multiprocessing import Pool
 from typing import TYPE_CHECKING
-
-
-if TYPE_CHECKING:
-    import argparse
 from dataclasses import dataclass, field
 from enum import Enum
 from pathlib import Path
@@ -106,9 +108,6 @@ def _classify_failure(stderr: str, returncode: int | None) -> Outcome:
 
 
 def run_file(path: Path, timeout: float) -> FileResult:
-    import subprocess
-    import sys
-    import time
 
     start = time.monotonic()
     try:
@@ -185,7 +184,6 @@ def report_summary(summary: Summary, elapsed: float) -> None:
 
 
 def _build_parser() -> argparse.ArgumentParser:
-    import argparse
 
     parser = argparse.ArgumentParser(
         prog="pyrunner",
@@ -219,8 +217,6 @@ def _build_parser() -> argparse.ArgumentParser:
 
 
 def main(argv: list[str] | None = None) -> int:
-    from multiprocessing import Pool
-    import time
 
     from dh import MAX_WORKERS
     from loguru import logger

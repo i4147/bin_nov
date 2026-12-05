@@ -7,17 +7,30 @@ repairing installed-package metadata
 """
 
 from __future__ import annotations
+
+import argparse
+import base64
+import contextlib
+import csv
+import hashlib
+import json
+import multiprocessing
+import os
+import re
+import shutil
+import site
+import sys
+import sysconfig
+import tarfile
 from pathlib import Path
 from typing import TYPE_CHECKING
 
 
 if TYPE_CHECKING:
-    import argparse
     from typing import Any, Iterable
 
 
 def cmd_clean_meta(args: argparse.Namespace) -> None:
-    import re
 
     from dh import atomic_write, cprint, fsz, get_files, gsz
 
@@ -106,8 +119,6 @@ def cmd_clean_record(args: argparse.Namespace) -> None:
 
 
 def cmd_clean_distinfo(args: argparse.Namespace) -> None:
-    import shutil
-    import sys
 
     from dh import cprint
 
@@ -144,8 +155,6 @@ def cmd_fix_targz(args: argparse.Namespace) -> None:
 
 
 def _extract_targz_meta(l: Any):
-    import re
-    import tarfile
 
     with tarfile.open(l, "r:gz") as w:
         members = w.getmembers()
@@ -187,8 +196,6 @@ def _extract_targz_meta(l: Any):
 
 
 def cmd_rename_json(args: argparse.Namespace) -> None:
-    import json
-    import os
 
     for b in [f for f in os.listdir(".") if f.endswith(".json")]:
         try:
@@ -227,7 +234,6 @@ def cmd_rename_meta(args: argparse.Namespace) -> None:
 
 
 def _process_meta_file(o: Path, c: Any) -> None:
-    import contextlib
 
     from dh import atomic_write, cprint, unique_path
 
@@ -267,7 +273,6 @@ def _process_meta_file(o: Path, c: Any) -> None:
 
 
 def cmd_clean_pyc_record(args: argparse.Namespace) -> None:
-    import sysconfig
 
     lib_path = Path(sysconfig.get_paths()["purelib"])
     for e in lib_path.glob("*.dist-info"):
@@ -290,8 +295,6 @@ def _clean_record_pyc_file(d: Path) -> None:
 
 
 def cmd_update_record(args: argparse.Namespace) -> None:
-    import multiprocessing
-    import sys
 
     from dh import MAX_WORKERS
     from loguru import logger
@@ -313,8 +316,6 @@ def cmd_update_record(args: argparse.Namespace) -> None:
 
 
 def _hash_file(q: Path) -> str:
-    import base64
-    import hashlib
 
     from loguru import logger
 
@@ -421,7 +422,6 @@ def _update_single_record(i_dir: Path) -> bool:
 
 
 def cmd_clean_urecord(args: argparse.Namespace) -> None:
-    import sys
 
     site_dirs = args.site_dir or _get_default_site_packages()
     if not site_dirs:
@@ -437,7 +437,6 @@ def cmd_clean_urecord(args: argparse.Namespace) -> None:
 
 
 def _get_default_site_packages() -> list[Path]:
-    import site
 
     try:
         paths = site.getsitepackages()
@@ -452,8 +451,6 @@ def _get_default_site_packages() -> list[Path]:
 
 
 def _clean_single_urecord_file(k_path: Path, verbose: bool) -> bool:
-    import csv
-    import sys
 
     try:
         with k_path.open(encoding="utf-8") as f:
@@ -498,7 +495,6 @@ def _scan_and_clean_urecord(site_dirs: Iterable[Any], verbose: bool) -> tuple[in
 
 
 def main() -> None:
-    import argparse
 
     parser = argparse.ArgumentParser(description="Unified Python Package and Metadata Manager")
     subparsers = parser.add_subparsers(dest="command", required=True)

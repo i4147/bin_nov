@@ -20,12 +20,23 @@ Command-line script:
 """
 
 from __future__ import annotations
+
+import argparse
+import hashlib
+import os
+import queue
+import shutil
+import time
+import urllib.error
+import urllib.parse
+import urllib.request
+from concurrent.futures import ThreadPoolExecutor, as_completed
+from contextlib import suppress
 from abc import ABC, abstractmethod
 from typing import TYPE_CHECKING
 
 
 if TYPE_CHECKING:
-    import argparse
     from contextlib import AbstractContextManager
     from collections.abc import Generator
     from typing import Any, Iterator, Self
@@ -92,9 +103,6 @@ def fmt_bar(fraction: float | None, width: int, spin: int = 0) -> str:
 
 
 def shorten(url: str, n: int = 42) -> str:
-    import urllib.error
-    import urllib.parse
-    import urllib.request
 
     path = urllib.parse.urlparse(url).path
     name = Path(path).name or url
@@ -113,7 +121,6 @@ def pick_chunk_size(total: int | None) -> int:
 
 class Bar:
     def __init__(self, label: str, total: int | None = None) -> None:
-        import time
 
         self.label: str = label
         self.total: int | None = total
@@ -130,12 +137,10 @@ class Bar:
 
     @property
     def elapsed(self) -> float:
-        import time
 
         return max(time.monotonic() - self.start, 1e-6)
 
     def _tick(self) -> None:
-        import time
 
         now = time.monotonic()
         dt = now - self._last_t
@@ -224,7 +229,6 @@ class Progress:
             self._paint()
 
     def _width(self) -> int:
-        import shutil
 
         return max(shutil.get_terminal_size((80, 24)).columns - 1, 24)
 
@@ -286,10 +290,6 @@ class PurePythonBackend(Backend):
 
     @contextmanager
     def open(self, url: str, offset: int, timeout: float) -> Generator[tuple[StreamInfo, Iterator[bytes]], None, None]:
-        from contextlib import suppress
-        import urllib.error
-        import urllib.parse
-        import urllib.request
 
         headers = {"User-Agent": USER_AGENT, "Accept-Encoding": "identity"}
         if offset:
@@ -375,7 +375,6 @@ class PycurlBackend(Backend):
 
     @contextmanager
     def open(self, url: str, offset: int, timeout: float) -> Generator[tuple[StreamInfo, Iterator[bytes]], None, None]:
-        import queue
 
         pc = self._pc
         q: "queue.Queue[bytes | None]" = queue.Queue()
@@ -394,7 +393,6 @@ class PycurlBackend(Backend):
             return len(data)
 
         def header_cb(data: bytes) -> int:
-            from contextlib import suppress
 
             line = data.decode("latin-1").rstrip("\r\n")
             if line.startswith("HTTP/"):
@@ -499,9 +497,6 @@ def _sanitize(name: str) -> str:
 
 
 def parse_content_disposition(cd: str | None) -> str | None:
-    import urllib.error
-    import urllib.parse
-    import urllib.request
 
     if not cd:
         return None
@@ -515,9 +510,6 @@ def parse_content_disposition(cd: str | None) -> str | None:
 
 
 def guess_from_url(url: str) -> str:
-    import urllib.error
-    import urllib.parse
-    import urllib.request
 
     path = urllib.parse.urlparse(url).path
     name = _sanitize(urllib.parse.unquote(Path(path).name))
@@ -542,7 +534,6 @@ def unique_path(path: Path) -> Path:
 
 
 def part_path(outdir: Path, url: str) -> Path:
-    import hashlib
 
     digest = hashlib.sha1(url.encode("utf-8")).hexdigest()[:12]
     return outdir / f".dl-{digest}.part"
@@ -557,8 +548,6 @@ def download_one(
     resume: bool,
     timeout: float,
 ) -> tuple[Path, bool]:
-    from contextlib import suppress
-    import os
 
     bar = Bar(shorten(url))
     progress.add(bar)
@@ -618,7 +607,6 @@ def download_one(
 
 
 def build_parser() -> argparse.ArgumentParser:
-    import argparse
 
     p = argparse.ArgumentParser(
         prog="dl",
@@ -696,9 +684,6 @@ def collect_urls(args: argparse.Namespace, parser: argparse.ArgumentParser) -> l
 
 
 def main(argv: list[str] | None = None) -> int:
-    from concurrent.futures import ThreadPoolExecutor, as_completed
-    from contextlib import suppress
-    import time
 
     from dh import MAX_WORKERS
 

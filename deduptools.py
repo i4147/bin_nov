@@ -23,11 +23,18 @@ Command-line script:
 """
 
 from __future__ import annotations
+
+import argparse
+import copy
+import hashlib
+import os
+import re
+import sys
+from concurrent.futures import ProcessPoolExecutor
 from typing import TYPE_CHECKING, TypeGuard
 
 
 if TYPE_CHECKING:
-    import argparse
     from typing import Any, Iterator, Sequence
 import ast
 from dataclasses import dataclass
@@ -50,7 +57,6 @@ def read_text_safe(path: Path) -> str | None:
 
 
 def sha256_hex(text: str) -> str:
-    import hashlib
 
     return hashlib.sha256(text.encode("utf-8")).hexdigest()
 
@@ -81,7 +87,6 @@ class _NameStripper(ast.NodeTransformer):
 
 
 def ast_hash(node: ast.AST) -> str:
-    import copy
 
     clone = copy.deepcopy(node)
     clone = _NameStripper().visit(clone)
@@ -140,7 +145,6 @@ def collect_ast_declarations(tree: ast.Module, lines: Sequence[str]) -> list[Dec
 
 
 def cmd_const(args: argparse.Namespace) -> int:
-    import re
 
     from dh import atomic_write
 
@@ -232,9 +236,6 @@ def _ast_process_file(job: tuple[str, str]) -> tuple[str, int, str | None]:
 
 
 def cmd_ast(args: argparse.Namespace) -> int:
-    from concurrent.futures import ProcessPoolExecutor
-    import os
-    import sys
 
     from dh import MAX_WORKERS
 
@@ -370,7 +371,6 @@ def _ts_write_output(representatives: dict[str, Declaration], out_path: Path) ->
 
 
 def cmd_ts(args: argparse.Namespace) -> int:
-    import sys
 
     try:
         parser = _ts_make_parser()
@@ -410,7 +410,6 @@ def _append(path: Path, text: str) -> None:
 
 
 def cmd_refactor(args: argparse.Namespace) -> int:
-    import sys
 
     input_dir: Path = args.input_dir.resolve()
     out_dir: Path = args.output_dir
@@ -454,7 +453,6 @@ def cmd_refactor(args: argparse.Namespace) -> int:
 
 
 def build_parser() -> argparse.ArgumentParser:
-    import argparse
 
     parser = argparse.ArgumentParser(
         prog="dedup_tool",

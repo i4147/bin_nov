@@ -17,11 +17,16 @@ Command-line script:
 """
 
 from __future__ import annotations
+
+import argparse
+import heapq
+import os
+import sys
+import time
 from typing import TYPE_CHECKING
 
 
 if TYPE_CHECKING:
-    import argparse
     from typing import Generator
 
 from pathlib import Path
@@ -33,7 +38,6 @@ console = Console()
 
 
 def build_args() -> argparse.Namespace:
-    import argparse
 
     parser = argparse.ArgumentParser(description="Find files/directories with the largest file footprint.")
     parser.add_argument(
@@ -93,7 +97,6 @@ def scan_directory(
     max_depth: int = -1,
     current_depth: int = 0,
 ) -> Generator[tuple[Path, list[Path], list[tuple[Path, int]]], None, None]:
-    import os
 
     if target_dir in exclude_paths:
         return
@@ -158,9 +161,6 @@ def print_results(
 
 
 def main() -> None:
-    import heapq
-    import sys
-    import time
 
     from rich.status import Status
 

@@ -20,11 +20,14 @@ Command-line script:
 """
 
 from __future__ import annotations
+
+import argparse
+import sys
+from concurrent.futures import ProcessPoolExecutor, as_completed
 from typing import TYPE_CHECKING, cast
 
 
 if TYPE_CHECKING:
-    import argparse
     from typing import Optional, Sequence
 from dataclasses import dataclass
 from pathlib import Path
@@ -398,7 +401,6 @@ def print_summary(results: Sequence[Result]) -> None:
 
 
 def build_parser() -> argparse.ArgumentParser:
-    import argparse
 
     p = argparse.ArgumentParser(
         prog="remove_images",
@@ -449,8 +451,6 @@ def build_parser() -> argparse.ArgumentParser:
 
 
 def main(argv: Optional[Sequence[str]] = None) -> int:
-    from concurrent.futures import ProcessPoolExecutor, as_completed
-    import sys
 
     from dh import MAX_WORKERS
 

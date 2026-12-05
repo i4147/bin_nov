@@ -20,13 +20,19 @@ Command-line script:
 """
 
 from __future__ import annotations
+
+import argparse
+import json
+import os
+import shutil
+import stat
+import sys
+import time
 from typing import TYPE_CHECKING, cast
 
 
 if TYPE_CHECKING:
-    import argparse
     import curses
-    import os
     from multiprocessing.pool import AsyncResult
     from typing import Any, Iterator
 from dataclasses import dataclass, field
@@ -42,8 +48,6 @@ LOG = logger
 
 
 def setup_logging(verbosity: int, logfile: Path | None) -> None:
-    import os
-    import sys
 
     level = {0: "WARNING", 1: "INFO"}.get(verbosity, "DEBUG")
     logger.remove()
@@ -107,7 +111,6 @@ def scan_subtree(
     exclude: tuple[str, ...],
     verbosity: int,
 ) -> dict[str, Any]:
-    import time
 
     log = logger
     root = Path(path_str)
@@ -115,7 +118,6 @@ def scan_subtree(
     counter = {"files": 0, "dirs": 0, "errors": 0}
 
     def walk(p: Path) -> dict[str, Any]:
-        import stat
 
         try:
             st = p.lstat()
@@ -282,9 +284,6 @@ def parallel_scan(
     exclude: tuple[str, ...],
     verbosity: int,
 ) -> Node:
-    import stat
-    import sys
-    import time
 
     from dh import MAX_WORKERS
 
@@ -393,8 +392,6 @@ def parallel_scan(
 
 
 def export_json(root: Node, out: Path) -> None:
-    import json
-    import time
 
     from dh import atomic_write
 
@@ -429,7 +426,6 @@ def export_json(root: Node, out: Path) -> None:
 
 
 def import_json(path: Path) -> Node:
-    import json
 
     LOG.info("importing JSON from {}", path)
     data = json.loads(path.read_text(encoding="utf-8"))
@@ -690,7 +686,6 @@ class Browser:
         )
 
     def info_popup(self, scr: Any, n: Node) -> None:
-        import time
 
         self.popup(
             scr,
@@ -723,7 +718,6 @@ class Browser:
         return scr.getch() in (ord("y"), ord("Y"))
 
     def do_delete(self, scr: Any, n: Node) -> None:
-        import shutil
 
         target = n.path
         if not self.confirm(scr, f"Delete {target}?"):
@@ -753,7 +747,6 @@ class Browser:
         self.message = f" deleted {target.name} ({fmt_size(d).strip()} freed) "
 
     def do_export(self, scr: Any) -> None:
-        import time
 
         out = Path.cwd() / f"ncdu2-export-{int(time.time())}.json"
         try:
@@ -804,7 +797,6 @@ class Browser:
 
 
 def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
-    import argparse
 
     ap = argparse.ArgumentParser(
         prog=PROGNAME,
@@ -888,7 +880,6 @@ def print_summary(root: Node, top: int, apparent: bool, si: bool) -> None:
 
 def main(argv: list[str] | None = None) -> int:
     import curses
-    import sys
 
     args = parse_args(argv)
     verbosity = 0 if args.quiet else args.verbose

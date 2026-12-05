@@ -12,11 +12,14 @@ Examples:
 
 from __future__ import annotations
 
+import datetime as dt
+from datetime import date as datetime_date
+from string import digits as string_digits
+
 from faprint import faprint
 
 
 def georgian_to_hijri(year: int, month: int, day: int) -> str:
-    from datetime import date as datetime_date
 
     weekdays: list[str] = [
         "دو شنبه",
@@ -48,7 +51,6 @@ def georgian_to_hijri(year: int, month: int, day: int) -> str:
 
 
 def to_persian_digits(s: str) -> str:
-    from string import digits as string_digits
 
     return s.translate(str.maketrans(string_digits, "۰۱۲۳۴۵۶۷۸۹"))
 
@@ -79,7 +81,6 @@ def gregorian_to_jalali(gy: int, gm: int, gd: int) -> tuple[int, int, int]:
 
 
 def get_current_ymd() -> tuple[int, int, int]:
-    import datetime as dt
 
     today = dt.date.today()
     return today.year, today.month, today.day

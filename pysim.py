@@ -11,18 +11,20 @@ Examples:
 """
 
 from __future__ import annotations
+
+import ast
+import hashlib
+import json
+import multiprocessing as mp
 from pathlib import Path
 from typing import TYPE_CHECKING
 
 
 if TYPE_CHECKING:
-    import ast
     from typing import Any
 
 
 def hash_node(node: ast.AST) -> str:
-    import ast
-    import hashlib
 
     try:
         source = ast.unparse(node)
@@ -32,7 +34,6 @@ def hash_node(node: ast.AST) -> str:
 
 
 def extract_definitions(path: Path) -> dict[str, Any] | None:
-    import ast
 
     try:
         source = path.read_text(encoding="utf-8")
@@ -91,8 +92,6 @@ def compare_pair(pair: tuple[dict[str, Any], dict[str, Any]]) -> dict[str, Any]:
 
 
 def main() -> None:
-    import json
-    import multiprocessing as mp
 
     current_dir = Path.cwd()
     py_files = sorted(current_dir.glob("*.py"))

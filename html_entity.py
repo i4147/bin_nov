@@ -11,6 +11,9 @@ Examples:
 """
 
 from __future__ import annotations
+
+import multiprocessing as mp
+import sys
 from pathlib import Path
 import re
 from typing import TYPE_CHECKING
@@ -66,8 +69,6 @@ def process_file(path: Path) -> tuple[Path, bool, str]:
 
 
 def main() -> None:
-    import multiprocessing as mp
-    import sys
 
     from dh import get_nobinary
 

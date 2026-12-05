@@ -11,16 +11,17 @@ Examples:
 """
 
 from __future__ import annotations
+
+import os
+import shutil
+import sys
+import tarfile
+import tempfile
 from pathlib import Path
 from typing import TYPE_CHECKING
 
 
 def delete_from_tar_zst(archive_path: str | Path, file_to_delete: str) -> None:
-    import os
-    import shutil
-    import sys
-    import tarfile
-    import tempfile
 
     import zstandard as zstd
 
@@ -79,7 +80,6 @@ def delete_from_tar_zst(archive_path: str | Path, file_to_delete: str) -> None:
 
 
 def main() -> None:
-    import sys
 
     if len(sys.argv) != 3:
         print("Usage: python script.py <archive.tar.zst> <file-to-delete>")

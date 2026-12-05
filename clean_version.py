@@ -17,6 +17,8 @@ Command-line script:
 """
 
 from __future__ import annotations
+
+import argparse
 from pathlib import Path
 import re
 
@@ -49,7 +51,6 @@ def extract_package_name(line: str) -> str | None:
 
 
 def main() -> None:
-    import argparse
 
     from dh import atomic_write
 

@@ -5,12 +5,13 @@ Terminal file viewer: cat files with optional syntax highlighting. Analysis / de
 """
 
 from __future__ import annotations
+
+import argparse
+import os
+import pydoc
+import sys
 from pathlib import Path
 from typing import TYPE_CHECKING
-
-
-if TYPE_CHECKING:
-    import argparse
 
 
 if TYPE_CHECKING:
@@ -86,7 +87,6 @@ def render(name: str, text: str, args: argparse.Namespace, color: bool) -> str:
 
 def read_source(target: str) -> tuple[str, str]:
     """Return (display name, text) for a path or ``-`` (stdin)."""
-    import sys
 
     if target == "-":
         return "stdin", sys.stdin.read()
@@ -96,8 +96,6 @@ def read_source(target: str) -> tuple[str, str]:
 
 def emit(text: str, paging: str) -> None:
     """Print *text* directly or through a pager."""
-    import pydoc
-    import sys
 
     use_pager: bool = paging == "always" or (paging == "auto" and sys.stdout.isatty())
     if use_pager:
@@ -108,8 +106,6 @@ def emit(text: str, paging: str) -> None:
 
 def cmd_view(args: argparse.Namespace) -> int:
     """View one or more files (default: stdin)."""
-    import os
-    import sys
 
     if args.list_themes or args.list_languages:
         try:
@@ -143,7 +139,6 @@ def cmd_view(args: argparse.Namespace) -> int:
 
 def cmd_head(args: argparse.Namespace) -> int:
     """Print the first N lines (or bytes) of a file."""
-    import sys
 
     path: Path = args.file
     if args.bytes is not None:
@@ -204,7 +199,6 @@ def browse_interactive(files: list[Path], preview_lines: int) -> None:
 
 def cmd_browse(args: argparse.Namespace) -> int:
     """Page every file in a directory, or open the curses browser."""
-    import sys
 
     files: list[Path] = collect(args.root, args.recursive)
     if not files:
@@ -227,7 +221,6 @@ def cmd_browse(args: argparse.Namespace) -> int:
 
 def build_parser() -> argparse.ArgumentParser:
     """Create the command-line parser."""
-    import argparse
 
     parser = argparse.ArgumentParser(description="Terminal file viewer / pager.")
     sub = parser.add_subparsers(dest="command", required=True)
@@ -265,7 +258,6 @@ def build_parser() -> argparse.ArgumentParser:
 
 def main(argv: Sequence[str] | None = None) -> int:
     """Entry point."""
-    import argparse
 
     args: argparse.Namespace = build_parser().parse_args(argv)
     return int(args.handler(args))

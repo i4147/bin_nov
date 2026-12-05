@@ -47,11 +47,13 @@ Command-line script:
 """
 
 from __future__ import annotations
+
+import argparse
+from concurrent.futures import ProcessPoolExecutor, as_completed
 from typing import TYPE_CHECKING, cast
 
 
 if TYPE_CHECKING:
-    import argparse
     from typing import Any, Iterable, Optional, Sequence
 
 from pathlib import Path
@@ -208,7 +210,6 @@ def _run_parallel(
     tasks: list,
     workers: int,
 ) -> list:
-    from concurrent.futures import ProcessPoolExecutor, as_completed
 
     if not tasks:
         return []
@@ -626,7 +627,6 @@ def _add_common(p: argparse.ArgumentParser) -> None:
 
 
 def build_parser() -> argparse.ArgumentParser:
-    import argparse
 
     parser = argparse.ArgumentParser(
         prog="imgtool",

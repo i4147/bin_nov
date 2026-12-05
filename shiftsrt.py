@@ -5,11 +5,13 @@ Shift SRT subtitle timestamps in place.
 """
 
 from __future__ import annotations
+
+import argparse
+from concurrent.futures import ProcessPoolExecutor
 from typing import TYPE_CHECKING
 
 
 if TYPE_CHECKING:
-    import argparse
     from re import Match
     from typing import Optional, Sequence
 from pathlib import Path
@@ -138,7 +140,6 @@ def collect_srt_files(
 
 
 def build_parser() -> argparse.ArgumentParser:
-    import argparse
 
     parser = argparse.ArgumentParser(
         prog="srt_shift.py",
@@ -195,7 +196,6 @@ def build_parser() -> argparse.ArgumentParser:
 
 
 def main(argv: Optional[Sequence[str]] = None) -> int:
-    from concurrent.futures import ProcessPoolExecutor
 
     from dh import MAX_WORKERS
 

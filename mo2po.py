@@ -20,12 +20,16 @@ Command-line script:
 """
 
 from __future__ import annotations
+
+import argparse
+import struct
+import subprocess
+import sys
 from pathlib import Path
 from typing import TYPE_CHECKING
 
 
 def check_msgunfmt() -> bool:
-    import subprocess
 
     try:
         subprocess.run(
@@ -40,7 +44,6 @@ def check_msgunfmt() -> bool:
 
 
 def mo_to_po(mo_path: Path, remove_orig: bool = True, verbose: bool = False) -> bool:
-    import subprocess
 
     mo_path = Path(mo_path)
     if not mo_path.exists():
@@ -82,7 +85,6 @@ def mo_to_po(mo_path: Path, remove_orig: bool = True, verbose: bool = False) -> 
 
 
 def mo_to_po_python_only(mo_path: Path, remove_orig: bool = True, verbose: bool = False) -> bool:
-    import struct
 
     mo_path = Path(mo_path)
     po_path = mo_path.with_suffix(".po")
@@ -175,8 +177,6 @@ def process_directory(
 
 
 def main() -> None:
-    import argparse
-    import sys
 
     parser = argparse.ArgumentParser(
         description="Convert .mo files to .po files in-place",

@@ -20,13 +20,18 @@ Command-line script:
 """
 
 from __future__ import annotations
+
+import argparse
+import ast
+import contextlib
+import pkgutil
+import sys
+from collections import Counter, defaultdict
+from datetime import datetime
 from typing import TYPE_CHECKING
 
 
 if TYPE_CHECKING:
-    import argparse
-    import ast
-    from collections import Counter
     from typing import Any, Sequence
 from pathlib import Path
 
@@ -110,7 +115,6 @@ STDLIB_FALLBACK: set[str] = {
 
 def collect_stdlib_modules() -> set[str]:
     modules: set[str] = set()
-    import pkgutil
 
     for info in pkgutil.iter_modules():
         name = info.name
@@ -122,8 +126,6 @@ def collect_stdlib_modules() -> set[str]:
 
 
 def extract_imports(path: Path) -> dict[str, list[str]]:
-    import ast
-    from collections import defaultdict
 
     try:
         tree = ast.parse(path.read_text(encoding="utf-8"))
@@ -151,7 +153,6 @@ def _collect_package_aliases(
     tree: ast.AST,
     package: str,
 ) -> set[str]:
-    import ast
 
     aliases: set[str] = set()
     for node in ast.walk(tree):
@@ -168,7 +169,6 @@ def _record_package_attribute_calls(
     imports: dict[str, list[str]],
     package: str,
 ) -> None:
-    import ast
 
     for node in ast.walk(tree):
         if not isinstance(node, ast.Call):
@@ -190,8 +190,6 @@ def count_calls(
     imports: dict[str, list[str]],
     package: str,
 ) -> dict[str, Counter[str]]:
-    import ast
-    from collections import Counter, defaultdict
 
     try:
         tree = ast.parse(path.read_text(encoding="utf-8"))
@@ -221,7 +219,6 @@ def _extract_imports_full(
     path: Path,
     package: str,
 ) -> dict[str, list[str]]:
-    import ast
 
     imports = extract_imports(path)
     try:
@@ -248,7 +245,6 @@ def analyze_directory(
     dict[str, int],
     dict[str, int],
 ]:
-    from collections import Counter, defaultdict
 
     files = sorted(directory.glob("*.py"))
     if not files:
@@ -309,8 +305,6 @@ def build_report(
     directory: Path,
     package: str,
 ) -> str:
-    from collections import Counter
-    from datetime import datetime
 
     lines: list[str] = []
     now = datetime.now()
@@ -422,7 +416,6 @@ def generate_charts(
     style: str,
     package: str,
 ) -> None:
-    import contextlib
 
     if not stdlib_totals and not thirdparty_totals and not package_totals:
         print("⚠️  No data to chart.")
@@ -512,7 +505,6 @@ def generate_charts(
 
 
 def _run_analysis(args: argparse.Namespace) -> tuple[Any, str]:
-    import sys
 
     from dh import atomic_write
 
@@ -594,7 +586,6 @@ def cmd_charts(args: argparse.Namespace) -> int:
 
 
 def build_parser() -> argparse.ArgumentParser:
-    import argparse
 
     parser = argparse.ArgumentParser(
         prog="module_usage.py",

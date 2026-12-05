@@ -54,12 +54,16 @@ Command-line script:
 """
 
 from __future__ import annotations
+
+import argparse
+import shutil
+import sys
+import textwrap
 from pathlib import Path
 from typing import TYPE_CHECKING
 
 
 if TYPE_CHECKING:
-    import argparse
     from collections.abc import Callable
 
 
@@ -131,7 +135,6 @@ def cmd_prefix(args: argparse.Namespace) -> int:
 
 
 def cmd_append(args: argparse.Namespace) -> int:
-    import sys
 
     from dh import atomic_write
 
@@ -159,8 +162,6 @@ def cmd_escape_nl(args: argparse.Namespace) -> int:
 
 
 def cmd_wrap(args: argparse.Namespace) -> int:
-    import shutil
-    import textwrap
 
     from dh import atomic_write
 
@@ -274,7 +275,6 @@ def add_io(child: argparse.ArgumentParser) -> None:
 
 
 def build_parser() -> argparse.ArgumentParser:
-    import argparse
 
     parser = argparse.ArgumentParser(description="Line-oriented file editing operations.")
     sub = parser.add_subparsers(dest="command", required=True)
@@ -357,8 +357,6 @@ def build_parser() -> argparse.ArgumentParser:
 
 
 def main(argv: Sequence[str] | None = None) -> int:
-    import argparse
-    import sys
 
     args: argparse.Namespace = build_parser().parse_args(argv)
     try:

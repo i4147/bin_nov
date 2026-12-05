@@ -5,13 +5,14 @@ Clipboard helpers: file -> clipboard, clipboard -> script file. Analysis / dedup
 """
 
 from __future__ import annotations
+
+import argparse
+import shlex
+import shutil
+import subprocess
+import sys
 from pathlib import Path
 from typing import TYPE_CHECKING
-
-
-if TYPE_CHECKING:
-    import argparse
-    import subprocess
 
 
 if TYPE_CHECKING:
@@ -55,8 +56,6 @@ def clipboard_set(text: str, cmd: str) -> None:
 
 def run_clipboard(cmd: str, stdin_text: str | None) -> subprocess.CompletedProcess[str]:
     """Run a clipboard command, exiting helpfully when it is missing."""
-    import shlex
-    import subprocess
 
     argv: list[str] = shlex.split(cmd)
     try:
@@ -89,7 +88,6 @@ def parse_line_list(spec: str) -> list[int]:
 
 def cmd_copy(args: argparse.Namespace) -> int:
     """Copy a file (or part of it) to the clipboard."""
-    import sys
 
     if not args.path.is_file():
         print(f"Error: file not found: {args.path}", file=sys.stderr)
@@ -164,7 +162,6 @@ def unique_path(path: Path) -> Path:
 
 def cmd_paste(args: argparse.Namespace) -> int:
     """Write the clipboard to a new (script) file."""
-    import shutil
 
     from dh import atomic_write
 
@@ -200,7 +197,6 @@ def cmd_paste(args: argparse.Namespace) -> int:
 
 def cmd_to_list(args: argparse.Namespace) -> int:
     """Rewrite a file as ``{"line1", "line2"}`` and copy it."""
-    import sys
 
     from dh import atomic_write
 
@@ -219,7 +215,6 @@ def cmd_to_list(args: argparse.Namespace) -> int:
 
 def build_parser() -> argparse.ArgumentParser:
     """Create the command-line parser."""
-    import argparse
 
     parser = argparse.ArgumentParser(description="Clipboard helpers (Termux by default).")
     parser.add_argument("--get-cmd", default=DEFAULT_GET_CMD, help="Clipboard read command")
@@ -260,7 +255,6 @@ def build_parser() -> argparse.ArgumentParser:
 
 def main(argv: Sequence[str] | None = None) -> int:
     """Entry point."""
-    import argparse
 
     args: argparse.Namespace = build_parser().parse_args(argv)
     return int(args.handler(args))

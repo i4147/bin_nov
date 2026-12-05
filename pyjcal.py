@@ -11,11 +11,9 @@ Examples:
 """
 
 from __future__ import annotations
+
+from datetime import datetime
 from typing import TYPE_CHECKING
-
-
-if TYPE_CHECKING:
-    from datetime import datetime
 
 
 class JalaliDate:
@@ -73,7 +71,6 @@ class JalaliDate:
 
     @staticmethod
     def today_with_time() -> tuple[JalaliDate, datetime]:
-        from datetime import datetime
 
         now = datetime.now()
         jdate = JalaliDate.from_gregorian(now.year, now.month, now.day)
@@ -81,7 +78,6 @@ class JalaliDate:
 
     @staticmethod
     def today() -> JalaliDate:
-        from datetime import datetime
 
         gregorian_date = datetime.now()
         return JalaliDate.from_gregorian(gregorian_date.year, gregorian_date.month, gregorian_date.day)
@@ -161,7 +157,6 @@ class JalaliDate:
         return gy, gm, int(gd)
 
     def weekday(self) -> int:
-        from datetime import datetime
 
         g_year, g_month, g_day = self.to_gregorian()
         gregorian_date = datetime(g_year, g_month, g_day)
@@ -322,7 +317,6 @@ class JalaliDateFormatter:
 
     @staticmethod
     def format_fa(date: JalaliDate, fmt: str = "%Y/%m/%d %H:%M:%S") -> str:
-        from datetime import datetime
 
         output = fmt
         now = datetime.now()

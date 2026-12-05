@@ -5,11 +5,19 @@ Typer CLI with init/dev/new-script/wheel/setup/cargo/project command groups: sca
 """
 
 from __future__ import annotations
+
+import configparser
+import json
+import re
+import shutil
+import subprocess
+import tempfile
+import zipfile
+from email.parser import Parser
 from typing import TYPE_CHECKING
 
 
 if TYPE_CHECKING:
-    import configparser
     from typing import Annotated, Any, Iterable, NoReturn
 from dataclasses import dataclass, field
 from enum import StrEnum
@@ -111,7 +119,6 @@ def _module_from_name(name: str) -> str:
 
 
 def _load_user_info() -> dict[str, str]:
-    import json
 
     path = Path.home() / ".myinfo"
     if not path.exists():
@@ -185,7 +192,6 @@ class InitConfig:
 
 
 def _authors_from_pep621(raw: Iterable[Any]) -> list[Author]:
-    import re
 
     out: list[Author] = []
     for item in raw:
@@ -312,7 +318,6 @@ def _extract_poetry_meta(pyproject: dict[str, Any], root: Path) -> ProjectMeta:
 
 
 def _parse_setup_cfg(path: Path) -> configparser.ConfigParser:
-    import configparser
 
     cfg = configparser.ConfigParser(interpolation=None, delimiters=("=",))
     if path.is_file():
@@ -324,7 +329,6 @@ def _parse_setup_cfg(path: Path) -> configparser.ConfigParser:
 
 
 def _parse_cargo_lock(text: str) -> dict[str, Any]:
-    import re
 
     m = re.search(r"^version\s*=\s*(\d+)", text, re.MULTILINE)
     version = int(m.group(1)) if m else 3
@@ -338,7 +342,6 @@ def _parse_cargo_lock(text: str) -> dict[str, Any]:
 
 
 def _parse_lock_pkg_v2(chunk: str) -> dict[str, Any] | None:
-    import re
 
     name = re.search(r'^name\s*=\s*"([^"]*)"', chunk, re.MULTILINE)
     version = re.search(r'^version\s*=\s*"([^"]*)"', chunk, re.MULTILINE)
@@ -366,7 +369,6 @@ def _parse_lock_pkg_v2(chunk: str) -> dict[str, Any] | None:
 
 
 def _parse_lock_pkg_v1(chunk: str) -> dict[str, Any] | None:
-    import re
 
     name = re.search(r'^name\s*=\s*"([^"]*)"', chunk, re.MULTILINE)
     version = re.search(r'^version\s*=\s*"([^"]*)"', chunk, re.MULTILINE)
@@ -538,7 +540,6 @@ def _render_setup_py_detailed(
     cfg: configparser.ConfigParser | None = None,
     with_cfg: bool = False,
 ) -> str:
-    import configparser
 
     cfg = cfg or configparser.ConfigParser()
     backend = _detect_ext_backend(meta)
@@ -682,7 +683,6 @@ def _detect_entry_points(project_dir: Path, package_name: str) -> list[dict[str,
     root_cli = project_dir / "cli.py"
 
     def _guess_func(path: Path) -> str:
-        import re
 
         text = _read_text(path)
         if re.search(r"def main\(", text) or "import click" in text:
@@ -775,7 +775,6 @@ def _render_setup_py_for_dir(project_dir: Path, package_name: str) -> str:
 
 
 def _read_wheel_metadata(root: Path) -> dict[str, Any]:
-    from email.parser import Parser
 
     dist_info = next(root.glob("*.dist-info"), None)
     if dist_info is None:
@@ -1366,7 +1365,6 @@ def dev_cmd(
     path: Annotated[Path, typer.Argument()] = Path(),
     install_hooks: Annotated[bool, typer.Option("--install-hooks", help="Install pre-commit hooks")] = False,
 ) -> None:
-    import subprocess
 
     from dh import atomic_write
     from loguru import logger
@@ -1506,9 +1504,6 @@ def setup_wheel(
     output_dir: Annotated[Path | None, typer.Option("--output-dir")] = None,
     force: Annotated[bool, typer.Option("--force", "-f")] = False,
 ) -> None:
-    import shutil
-    import tempfile
-    import zipfile
 
     from dh import atomic_write
     from rich.table import Table

@@ -20,13 +20,21 @@ Command-line script:
 """
 
 from __future__ import annotations
+
+import argparse
+import contextlib
+import hashlib
+import os
+import stat
+import subprocess
+import sys
+from collections import defaultdict
 from pathlib import Path
 import re
 from typing import TYPE_CHECKING
 
 
 if TYPE_CHECKING:
-    import argparse
     from collections.abc import Callable
 
 
@@ -43,7 +51,6 @@ GREY: str = "\x1b[90m"
 
 
 def _c(color: str, text: str) -> str:
-    import sys
 
     if sys.stdout.isatty():
         return f"{color}{text}{RESET}"
@@ -67,7 +74,6 @@ def ok(msg: str) -> None:
 
 
 def warn(msg: str) -> None:
-    import sys
 
     print(_c(RED, f"  ✘  {msg}"), file=sys.stderr)
 
@@ -79,7 +85,6 @@ def walk(
     yield_dirs: bool = True,
     yield_files: bool = True,
 ) -> Generator[Path, None, None]:
-    import os
 
     for root in roots:
         root = root.resolve() if follow_symlinks else root
@@ -100,7 +105,6 @@ CHUNK: int = 65536
 
 
 def _file_hash(path: Path) -> str | None:
-    import hashlib
 
     h = hashlib.sha256()
     try:
@@ -113,8 +117,6 @@ def _file_hash(path: Path) -> str | None:
 
 
 def findup(roots: list[Path]) -> int:
-    from collections import defaultdict
-    import contextlib
 
     header("findup — Duplicate Files")
     size_map: dict[int, list[Path]] = defaultdict(list)
@@ -176,7 +178,6 @@ def findnl(roots: list[Path]) -> int:
 
 
 def findu8(roots: list[Path]) -> int:
-    import os
 
     header("findu8 — Non-UTF-8 Filenames")
     total = 0
@@ -210,7 +211,6 @@ def _symlink_is_cyclic(path: Path, visited: set[Path] | None = None) -> bool:
 
 
 def findbl(roots: list[Path]) -> int:
-    import os
 
     header("findbl — Bad Symlinks")
     total = 0
@@ -303,7 +303,6 @@ def _is_elf(path: Path) -> bool:
 
 
 def _has_debug_symbols(path: Path) -> bool:
-    import subprocess
 
     try:
         result = subprocess.run(
@@ -344,8 +343,6 @@ def findns(roots: list[Path]) -> int:
 
 
 def findsn(_roots: list[Path] | None = None) -> int:
-    from collections import defaultdict
-    import os
 
     header("findsn — Shadowed PATH Executables")
     path_env = os.environ.get("PATH", "")
@@ -418,7 +415,6 @@ def findtf(roots: list[Path]) -> int:
 
 
 def findwd(roots: list[Path]) -> int:
-    import stat
 
     header("findwd — World-Writable Items")
     total = 0
@@ -469,7 +465,6 @@ ALL_CHECKS: dict[str, tuple[str, Callable[..., int]]] = {
 
 
 def build_parser() -> argparse.ArgumentParser:
-    import argparse
 
     p = argparse.ArgumentParser(
         prog="fslint",
@@ -517,7 +512,6 @@ def print_summary(results: dict[str, int]) -> None:
 
 
 def main(argv: list[str] | None = None) -> int:
-    import sys
 
     parser = build_parser()
     args = parser.parse_args(argv)

@@ -20,11 +20,13 @@ Command-line script:
 """
 
 from __future__ import annotations
+
+import argparse
+import re
 from typing import TYPE_CHECKING
 
 
 if TYPE_CHECKING:
-    import argparse
     from typing import Any
 
     import numpy as np
@@ -45,7 +47,6 @@ RESAMPLING: dict[str, Any] = {
 
 
 def parse_color(value: str) -> tuple[int, int, int, int]:
-    import argparse
 
     from PIL import ImageColor
 
@@ -58,8 +59,6 @@ def parse_color(value: str) -> tuple[int, int, int, int]:
 
 
 def parse_geometry(value: str) -> tuple[int | None, int | None, str]:
-    import argparse
-    import re
 
     match = re.fullmatch(r"(?:(\d+)?x?(\d+)?)?([!%^<>]*)", value.strip())
     if not match or not match.group(0):
@@ -75,8 +74,6 @@ def parse_geometry(value: str) -> tuple[int | None, int | None, str]:
 
 
 def parse_offset(value: str) -> tuple[int, int]:
-    import argparse
-    import re
 
     match = re.fullmatch(r"([+-]?\d+)([+-]\d+)", value.replace(" ", ""))
     if not match:
@@ -86,8 +83,6 @@ def parse_offset(value: str) -> tuple[int, int]:
 
 
 def parse_crop(value: str) -> tuple[int, ...]:
-    import argparse
-    import re
 
     match = re.fullmatch(r"(\d+)x(\d+)([+-]\d+)([+-]\d+)", value.replace(" ", ""))
     if not match:
@@ -97,7 +92,6 @@ def parse_crop(value: str) -> tuple[int, ...]:
 
 
 def parse_sigma(value: str) -> tuple[float, float]:
-    import argparse
 
     parts = value.split("x")
     try:
@@ -110,8 +104,6 @@ def parse_sigma(value: str) -> tuple[float, float]:
 
 
 def parse_point(value: str) -> tuple[int, int]:
-    import argparse
-    import re
 
     match = re.fullmatch(r"([+-]?\d+),([+-]?\d+)", value.replace(" ", ""))
     if not match:
@@ -121,8 +113,6 @@ def parse_point(value: str) -> tuple[int, int]:
 
 
 def parse_size(value: str) -> tuple[int, int]:
-    import argparse
-    import re
 
     match = re.fullmatch(r"(\d+)x(\d+)", value.strip())
     if not match:
@@ -132,7 +122,6 @@ def parse_size(value: str) -> tuple[int, int]:
 
 
 def parse_quality(value: str) -> int:
-    import argparse
 
     quality = int(value)
     if not 0 <= quality <= 100:
@@ -608,7 +597,6 @@ def identify(path: Path) -> None:
 
 
 def build_parser() -> argparse.ArgumentParser:
-    import argparse
 
     parser = argparse.ArgumentParser(prog="magickcv")
     parser.add_argument("inputs", nargs="*")
@@ -808,7 +796,6 @@ def apply_draw(
     stroke: tuple[int, int, int, int],
     stroke_width: int,
 ) -> Image.Image:
-    import re
 
     from PIL import ImageDraw
 

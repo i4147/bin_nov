@@ -55,15 +55,25 @@ Command-line script:
 """
 
 from __future__ import annotations
+
+import argparse
+import bz2
+import gzip
+import io
+import lzma
+import os
+import sys
+import tarfile
+import tempfile
+import zipfile
+from datetime import datetime
+from multiprocessing import Pool
 import contextlib
 from typing import TYPE_CHECKING
 
 
 if TYPE_CHECKING:
-    import argparse
-    import tarfile
     from typing import Any, BinaryIO, Callable, Optional
-    import zipfile
 
 from pathlib import Path
 
@@ -121,7 +131,6 @@ def unique_path(p: Path) -> Path:
 
 
 def parallel_map(func: Callable, items: list[Any], workers: int = MAX_WORKERS) -> list[Any]:
-    from multiprocessing import Pool
 
     if not items:
         return []
@@ -132,7 +141,6 @@ def parallel_map(func: Callable, items: list[Any], workers: int = MAX_WORKERS) -
 
 
 def parallel_imap(func: Callable, items: list[Any], workers: int = MAX_WORKERS) -> list[Any]:
-    from multiprocessing import Pool
 
     if not items:
         return []
@@ -155,10 +163,6 @@ def _copy_stream(src: BinaryIO, dst: BinaryIO) -> int:
 
 @contextlib.contextmanager
 def open_decompressed(src: Path, codec: str) -> Generator[Any, None, None]:
-    import bz2
-    import gzip
-    import io
-    import lzma
 
     import brotli
     import cramjam
@@ -192,10 +196,6 @@ def open_decompressed(src: Path, codec: str) -> Generator[Any, None, None]:
 
 @contextlib.contextmanager
 def open_compressor(dst: Path, codec: str, level: int = DEFAULT_LEVEL) -> Generator[Any, None, None]:
-    import bz2
-    import gzip
-    import io
-    import lzma
 
     import brotli
     import cramjam
@@ -242,7 +242,6 @@ def _parse_tar_codec_name(p: Path) -> Optional[tuple[str, str]]:
 
 
 def _extract_7z_to_tar(src: Path, dst: Path) -> None:
-    import tempfile
 
     import py7zr
 
@@ -268,7 +267,6 @@ def _extract_7z_to_tar(src: Path, dst: Path) -> None:
 
 
 def _tar_codec_job(job: tuple[str, str, int]) -> tuple[str, bool, str]:
-    import os
 
     import py7zr
 
@@ -353,9 +351,6 @@ def detect_archive_ext(p: Path) -> Optional[str]:
 
 
 def _iter_archive_members(src: Path, ext: str) -> Iterator[tuple[str, bytes]]:
-    import io
-    import tarfile
-    import zipfile
 
     import py7zr
 
@@ -417,9 +412,6 @@ def _write_archive(
     ext: str,
     level: int = DEFAULT_LEVEL,
 ) -> int:
-    import tarfile
-    import tempfile
-    import zipfile
 
     import py7zr
 
@@ -458,8 +450,6 @@ def _write_archive(
 
 
 def _tar_add_members(tf: tarfile.TarFile, members: Iterable[tuple[str, bytes]]) -> int:
-    import io
-    import tarfile
 
     total = 0
     for name, data in members:
@@ -605,8 +595,6 @@ def _single_transcode(
     level: int,
     legacy_percent: bool,
 ) -> tuple[str, bool, str]:
-    import gzip
-    import lzma
 
     from dh import atomic_write
 
@@ -641,7 +629,6 @@ def _single_transcode(
 
 
 def _report_single_transcode(results: list[tuple[str, bool, str]]) -> int:
-    import sys
 
     ok = fail = 0
     total_in = total_out = 0
@@ -718,7 +705,6 @@ def run_xz2gz(args: argparse.Namespace) -> int:
 
 
 def _zip_dt_to_ts(date_time: tuple[int, int, int, int, int, int]) -> float:
-    from datetime import datetime
 
     try:
         return datetime(*date_time).timestamp()
@@ -744,7 +730,6 @@ def _is_tar_xz(p: Path) -> bool:
 
 
 def _copy_zipinfo_to_tarinfo(zinfo: zipfile.ZipInfo, tinfo: tarfile.TarInfo) -> tarfile.TarInfo:
-    import tarfile
 
     tinfo.size = zinfo.file_size
     tinfo.mtime = _zip_dt_to_ts(zinfo.date_time)
@@ -762,7 +747,6 @@ def _copy_zipinfo_to_tarinfo(zinfo: zipfile.ZipInfo, tinfo: tarfile.TarInfo) -> 
 
 
 def _copy_tarinfo_to_zipinfo(tinfo: tarfile.TarInfo, zinfo: zipfile.ZipInfo) -> zipfile.ZipInfo:
-    from datetime import datetime
 
     if getattr(tinfo, "mtime", None):
         dt = datetime.fromtimestamp(tinfo.mtime)
@@ -773,8 +757,6 @@ def _copy_tarinfo_to_zipinfo(tinfo: tarfile.TarInfo, zinfo: zipfile.ZipInfo) -> 
 
 
 def _whl_to_tar_xz(whl: Path, remove_original: bool) -> tuple[bool, str, Optional[Path]]:
-    import tarfile
-    import zipfile
 
     if not whl.exists() or not whl.is_file():
         return False, f"Invalid file: {whl}", None
@@ -814,8 +796,6 @@ def _whl_to_tar_xz(whl: Path, remove_original: bool) -> tuple[bool, str, Optiona
 
 
 def _tar_xz_to_whl(src: Path, remove_original: bool) -> tuple[bool, str, Optional[Path]]:
-    import tarfile
-    import zipfile
 
     if not src.exists() or not src.is_file():
         return False, f"Invalid file: {src}", None
@@ -886,7 +866,6 @@ def _whl_txz_job(job: tuple[str, bool]) -> tuple[Path, bool, str, Optional[Path]
 
 
 def _setup_logger(verbose: bool, quiet: bool) -> None:
-    import sys
 
     from loguru import logger
 
@@ -975,7 +954,6 @@ def run_whl_txz(args: argparse.Namespace) -> int:
 
 
 def build_parser() -> argparse.ArgumentParser:
-    import argparse
 
     parser = argparse.ArgumentParser(
         prog="merged_archive_tools",

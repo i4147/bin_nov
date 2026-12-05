@@ -5,6 +5,10 @@ Derives a directory name from each archive's stem (splitting on the first unders
 """
 
 from __future__ import annotations
+
+import shutil
+import tarfile
+import zipfile
 from pathlib import Path
 from typing import TYPE_CHECKING
 
@@ -33,8 +37,6 @@ def safe_mkdir(base: Path) -> Path:
 
 def extract_archive(archive: Path, target_dir: Path) -> bool:
     """Extract a tar or zip archive into target_dir. Return True on success."""
-    import tarfile
-    import zipfile
 
     from loguru import logger
 
@@ -58,7 +60,6 @@ def extract_archive(archive: Path, target_dir: Path) -> bool:
 
 
 def main() -> None:
-    import shutil
 
     from loguru import logger
 

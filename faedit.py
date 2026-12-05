@@ -20,6 +20,9 @@ Command-line script:
 """
 
 from __future__ import annotations
+
+import argparse
+import os
 from typing import TYPE_CHECKING
 
 
@@ -79,7 +82,6 @@ def run_urwid(text: str):
 
 
 def run_curses(text: str) -> str | None:
-    import os
 
     os.environ.setdefault("ESCDELAY", "25")
     import curses
@@ -237,7 +239,6 @@ BACKENDS: dict[str, Any] = {
 
 
 def main() -> None:
-    import argparse
 
     from dh import atomic_write
 

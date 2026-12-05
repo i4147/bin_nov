@@ -11,6 +11,9 @@ Examples:
 """
 
 from __future__ import annotations
+
+import os
+import stat
 from typing import TYPE_CHECKING
 
 
@@ -38,8 +41,6 @@ def _pick_compiler(candidates: Iterable[Any]):
 
 
 def cpp_run(*args: Any):
-    import os
-    import stat
 
     import sh
 

@@ -17,6 +17,14 @@ Command-line script:
 """
 
 from __future__ import annotations
+
+import argparse
+import json
+import re
+import shutil
+import sys
+from collections import defaultdict
+from datetime import datetime
 from pathlib import Path
 from typing import TYPE_CHECKING
 
@@ -75,7 +83,6 @@ QWERTY_ADJACENT: dict[str, str] = {
 
 class PatternLearner:
     def __init__(self, learning_db_path: str = "typo_patterns.json") -> None:
-        from collections import defaultdict
 
         self.learning_db_path = learning_db_path
         self.substitution_patterns = dict(COMMON_SUBSTITUTIONS)
@@ -85,8 +92,6 @@ class PatternLearner:
         self._load_learning_db()
 
     def _load_learning_db(self) -> None:
-        import json
-        import sys
 
         if Path(self.learning_db_path).exists():
             try:
@@ -103,9 +108,6 @@ class PatternLearner:
                 print(f"Error loading learning DB: {e}", file=sys.stderr)
 
     def save(self) -> None:
-        from datetime import datetime
-        import json
-        import sys
 
         data = {
             "corrections": self.learned_corrections,
@@ -139,7 +141,6 @@ class PatternLearner:
         return word
 
     def learn_from_correction(self, wrong: str, correct: str) -> None:
-        import sys
 
         if wrong == correct:
             return
@@ -183,7 +184,6 @@ class TypoFixerWithLearning:
         self.valid_words.update(PY_KEYWORDS)
 
     def _load_word_list(self) -> None:
-        import sys
 
         try:
             import nltk
@@ -255,7 +255,6 @@ class TypoFixerWithLearning:
         return None
 
     def interactive_fix(self, word: str, line: str) -> str:
-        import sys
 
         print(f"\nUnknown word: '{word}'")
         print(f"Context: {line.strip()}")
@@ -280,9 +279,6 @@ class TypoFixerWithLearning:
                 return word
 
     def fix_file(self, path: Path) -> bool:
-        import re
-        import shutil
-        import sys
 
         try:
             with open(path, encoding="utf-8") as f:
@@ -297,7 +293,6 @@ class TypoFixerWithLearning:
             fixed_line = line
 
             def replace_word(match: re.Match[str]) -> str:
-                import sys
 
                 nonlocal changes
                 word = match.group(1)
@@ -334,7 +329,6 @@ class TypoFixerWithLearning:
         return changes > 0
 
     def process_directory(self, cwd: str) -> None:
-        import sys
 
         root_path = Path(cwd)
         extensions = {".md", ".py", ".toml", ".json", ".html", ".css", ".js", ".txt"}
@@ -358,7 +352,6 @@ class TypoFixerWithLearning:
 
 
 def main() -> None:
-    import argparse
 
     parser = argparse.ArgumentParser(description="Auto-fix typos with pattern learning")
     parser.add_argument("--apply", action="store_true", help="Actually apply fixes")

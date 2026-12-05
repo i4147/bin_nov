@@ -8,13 +8,17 @@ Usage:
 """
 
 from __future__ import annotations
+
+import argparse
+import os
+import stat
+import sys
+from collections import Counter
+from functools import partial
+from multiprocessing import Pool
 from dataclasses import dataclass
 from pathlib import Path
 from typing import TYPE_CHECKING, Literal
-
-
-if TYPE_CHECKING:
-    import argparse
 
 
 if TYPE_CHECKING:
@@ -38,7 +42,6 @@ class Result:
 
 def remove_file(path_str: str, dry_run: bool = False) -> Result:
     """Delete one regular file or symlink. Runs in a worker process."""
-    import stat
 
     path = Path(path_str)
 
@@ -86,8 +89,6 @@ def confirm(count: int) -> bool:
 
 def run(paths: list[str], workers: int, chunksize: int, dry_run: bool) -> Iterator[Result]:
     """Process paths in a process pool, yielding results in input order."""
-    from functools import partial
-    from multiprocessing import Pool
 
     worker = partial(remove_file, dry_run=dry_run)
     with Pool(processes=workers) as pool:
@@ -96,8 +97,6 @@ def run(paths: list[str], workers: int, chunksize: int, dry_run: bool) -> Iterat
 
 def parse_args(argv: Iterable[str] | None = None) -> argparse.Namespace:
     """Parse command-line arguments."""
-    import argparse
-    import os
 
     parser = argparse.ArgumentParser(description="Remove files listed in a text file and report space freed.")
     parser.add_argument(
@@ -162,8 +161,6 @@ def print_verbose(result: Result) -> None:
 
 def main(argv: Iterable[str] | None = None) -> int:
     """Entry point. Returns a process exit code."""
-    from collections import Counter
-    import sys
 
     from dh import fsz
 

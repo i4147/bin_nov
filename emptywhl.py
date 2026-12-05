@@ -11,12 +11,13 @@ Examples:
 """
 
 from __future__ import annotations
+
+import csv
+import zipfile
 from pathlib import Path
 
 
 def is_empty_wheel(wheel_path: str) -> bool:
-    import csv
-    import zipfile
 
     print(f"checking {wheel_path}")
     try:

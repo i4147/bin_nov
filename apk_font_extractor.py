@@ -20,11 +20,15 @@ Command-line script:
 """
 
 from __future__ import annotations
+
+import argparse
+import contextlib
+import multiprocessing
+import multiprocessing.pool
+import re
+import sys
+import zipfile
 from typing import TYPE_CHECKING
-
-
-if TYPE_CHECKING:
-    import argparse
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -75,7 +79,6 @@ class APKFontExtractor:
         return apk_files
 
     def _extract_fonts_from_apk(self, apk_path: Path) -> list[tuple[Path, bytes, str]]:
-        import zipfile
 
         from loguru import logger
 
@@ -113,7 +116,6 @@ class APKFontExtractor:
         return fonts
 
     def _get_font_metadata(self, font_data: bytes) -> FontInfo | None:
-        import contextlib
 
         from fontTools.ttLib import TTFont
         from loguru import logger
@@ -179,7 +181,6 @@ class APKFontExtractor:
                     font.close()
 
     def _generate_font_filename(self, font_info: FontInfo) -> str:
-        import re
 
         family_name = re.sub(r"[^\w\s-]", "", font_info.family_name)
         family_name = re.sub(r"\s+", "-", family_name.strip())
@@ -254,8 +255,6 @@ class APKFontExtractor:
         return extracted_count
 
     def process(self, input_paths: list[Path] | None = None) -> int:
-        import multiprocessing
-        import multiprocessing.pool
 
         from dh import MAX_WORKERS
         from loguru import logger
@@ -290,7 +289,6 @@ class APKFontExtractor:
 
 
 def parse_arguments() -> argparse.Namespace:
-    import argparse
 
     parser = argparse.ArgumentParser(
         description=("Extract .ttf, .woff, and .woff2 fonts from APK files using a fixed pool of 8 workers."),
@@ -329,7 +327,6 @@ Examples:
 
 
 def main() -> int:
-    import sys
 
     from loguru import logger
 

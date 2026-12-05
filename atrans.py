@@ -17,6 +17,12 @@ Command-line script:
 """
 
 from __future__ import annotations
+
+import argparse
+import json
+import threading
+import time
+from concurrent.futures import ThreadPoolExecutor, as_completed
 from typing import TYPE_CHECKING
 
 
@@ -98,7 +104,6 @@ def _make_deep_translator(source: str, target: Path, _script_path: Path) -> Call
 
 
 def _make_googletrans(source: str, target: Path, _script_path: Path) -> Callable[..., Any]:
-    import threading
 
     try:
         from googletrans import Translator
@@ -169,7 +174,6 @@ class TranslatorWrapper:
 
 
 def load_progress(out_path: Path):
-    import json
 
     if not Path(out_path).exists():
         return {}
@@ -196,7 +200,6 @@ def append_failed(failed_path: Path, word: str, lock: Any) -> None:
 
 
 def parse_args():
-    import argparse
 
     parser = argparse.ArgumentParser(description="Translate a word list file line by line to JSON.")
     parser.add_argument(
@@ -247,8 +250,6 @@ def parse_args():
 
 
 def main() -> None:
-    from concurrent.futures import ThreadPoolExecutor, as_completed
-    import threading
 
     from dh import MAX_WORKERS
 
@@ -290,7 +291,6 @@ def main() -> None:
     total_pending = len(pending)
 
     def translate_word(word: str):
-        import time
 
         for attempt in range(1, MAX_RETRIES + 1):
             try:

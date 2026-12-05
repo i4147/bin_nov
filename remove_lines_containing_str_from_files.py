@@ -11,6 +11,9 @@ Examples:
 """
 
 from __future__ import annotations
+
+import sys
+from multiprocessing import Pool
 from pathlib import Path
 from typing import TYPE_CHECKING
 
@@ -44,8 +47,6 @@ def clean_file(path: Path, strtofind: Any):
 
 
 def main() -> int | None:
-    from multiprocessing import Pool
-    import sys
 
     from dh import fsz, get_nobinary, gsz
 

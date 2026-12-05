@@ -11,6 +11,12 @@ Examples:
 """
 
 from __future__ import annotations
+
+import json
+import os
+import subprocess
+import sys
+from datetime import datetime, timedelta
 from typing import TYPE_CHECKING
 
 
@@ -32,7 +38,6 @@ CACHE_EXPIRY_DAYS: int = 7
 
 
 def get_github_token():
-    import os
 
     token = os.getenv("GITHUB_TOKEN")
     if token:
@@ -45,8 +50,6 @@ def get_github_token():
 
 
 def load_size_cache():
-    from datetime import datetime, timedelta
-    import json
 
     cache_file = Path(SIZE_CACHE_FILE)
     if cache_file.exists():
@@ -67,8 +70,6 @@ def load_size_cache():
 
 
 def save_size_cache(cache_data: dict[str, Any]) -> None:
-    from datetime import datetime
-    import json
 
     cache_data["_cache_date"] = datetime.now().isoformat()
     cache_data["_cache_version"] = "1.0"
@@ -81,7 +82,6 @@ def save_size_cache(cache_data: dict[str, Any]) -> None:
 
 
 def get_repo_size(repo: str | Path, token: str | None = None, cache_data: Any = None):
-    from datetime import datetime
 
     import requests
 
@@ -124,7 +124,6 @@ def get_repo_size(repo: str | Path, token: str | None = None, cache_data: Any = 
 
 
 def clone_repo(repo: str | Path) -> bool:
-    import subprocess
 
     clone_url = f"https://github.com/{repo}.git"
     repo_name = str(repo).split("/")[-1]
@@ -174,7 +173,6 @@ def display_cached_stats(cache_data: dict[str, Any]) -> None:
 
 
 def main() -> None:
-    import sys
 
     fn = sys.argv[1]
     repos_file = Path(fn)

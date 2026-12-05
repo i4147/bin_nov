@@ -11,6 +11,10 @@ Examples:
 """
 
 from __future__ import annotations
+
+import json
+import sys
+import tokenize
 from pathlib import Path
 from typing import Any
 
@@ -48,9 +52,6 @@ def format_row(backend: str, encoding: str, confidence: str) -> str:
 
 
 def run_diagnostic() -> None:
-    import json
-    import sys
-    import tokenize
 
     from dh import atomic_write
 

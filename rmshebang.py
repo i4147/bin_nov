@@ -11,6 +11,10 @@ Examples:
 """
 
 from __future__ import annotations
+
+import sys
+from collections import deque
+from multiprocessing import get_context
 from pathlib import Path
 from typing import TYPE_CHECKING
 
@@ -38,9 +42,6 @@ def process_file(path: Path) -> None:
 
 
 def main() -> None:
-    from collections import deque
-    from multiprocessing import get_context
-    import sys
 
     from dh import fsz, get_files, gsz
 

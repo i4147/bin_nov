@@ -40,11 +40,20 @@ Command-line script:
 """
 
 from __future__ import annotations
+
+import argparse
+import heapq
+import json
+import mmap
+import os
+import shutil
+import tempfile
+from collections import Counter
+from datetime import datetime, timezone
 from typing import TYPE_CHECKING
 
 
 if TYPE_CHECKING:
-    import argparse
     from typing import Any, Callable, Iterable, Optional, Sequence
 from pathlib import Path
 import sys
@@ -68,7 +77,6 @@ def err(msg: str) -> None:
 
 
 def read_lines(path: Path, encoding: str = DEFAULT_ENCODING, skip_empty: bool = False) -> list[str]:
-    import mmap
 
     if not path.exists():
         raise FileNotFoundError(path)
@@ -123,7 +131,6 @@ def dedupe_preserving_order(lines: Iterable[str]) -> tuple[list[str], list[str]]
 
 
 def backup_file(path: Path) -> Path:
-    import shutil
 
     bak = path.with_suffix(path.suffix + ".bak")
     shutil.copy2(path, bak)
@@ -138,9 +145,6 @@ def sort_lines(
     chunk_size: int = DEFAULT_CHUNK_SIZE,
     workers: int = 1,
 ) -> list[str]:
-    import heapq
-    import os
-    import tempfile
 
     from dh import atomic_write
 
@@ -165,7 +169,6 @@ def sort_lines(
 
 
 def cmd_analyze(args: argparse.Namespace) -> int:
-    from collections import Counter
 
     path = Path(args.file)
     if not path.is_file():
@@ -200,8 +203,6 @@ def cmd_analyze(args: argparse.Namespace) -> int:
 
 
 def cmd_sort_dedupe(args: argparse.Namespace) -> int:
-    from datetime import datetime, timezone
-    import json
 
     from dh import MAX_WORKERS, atomic_write
 
@@ -386,7 +387,6 @@ def cmd_drop_same_char(args: argparse.Namespace) -> int:
 
 
 def cmd_dedupe_json(args: argparse.Namespace) -> int:
-    import json
 
     from dh import atomic_write
 
@@ -439,7 +439,6 @@ def cmd_dedupe_json(args: argparse.Namespace) -> int:
 
 
 def build_parser() -> argparse.ArgumentParser:
-    import argparse
 
     parser = argparse.ArgumentParser(
         prog="file_cleanup.py",

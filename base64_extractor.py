@@ -57,11 +57,18 @@ Command-line script:
 """
 
 from __future__ import annotations
+
+import argparse
+import base64 as _b64
+import concurrent.futures as _cf
+import hashlib
+import mimetypes
+import os
+import sys
 from typing import TYPE_CHECKING, cast
 
 
 if TYPE_CHECKING:
-    import argparse
     from typing import Iterable, Iterator, Optional
 from dataclasses import dataclass
 from pathlib import Path
@@ -135,7 +142,6 @@ IMAGE_DATA_RE = re.compile(r"data:image/(?P<ext>[a-zA-Z0-9+.\-]+);base64,(?P<dat
 
 
 def guess_extension(mime: str) -> str:
-    import mimetypes
 
     mime = (mime or "").lower().strip()
     if not mime:
@@ -153,7 +159,6 @@ def guess_extension(mime: str) -> str:
 
 
 def hash_bytes(data: bytes, algo: str = "sha256", length: Optional[int] = None) -> str:
-    import hashlib
 
     h = hashlib.new(algo, data).hexdigest()
     return h[:length] if length else h
@@ -172,7 +177,6 @@ def iter_files(
     skip_dirs: Iterable[str] = SKIP_DIRS,
     follow_symlinks: bool = False,
 ) -> Iterator[Path]:
-    import os
 
     exts = {e.lower() if e.startswith(".") else f".{e.lower()}" for e in extensions}
     skip = {s.lower() for s in skip_dirs}
@@ -194,7 +198,6 @@ def iter_files(
 
 
 def read_text_safe(path: Path) -> Optional[str]:
-    import sys
 
     try:
         return path.read_text(encoding="utf-8", errors="ignore")
@@ -243,7 +246,6 @@ def detect_mime_from_bytes(
 
 
 def decode_b64(data: str) -> Optional[bytes]:
-    import base64 as _b64
 
     cleaned = re.sub(r"\s+", "", data)
     pad = (-len(cleaned)) % 4
@@ -256,7 +258,6 @@ def decode_b64(data: str) -> Optional[bytes]:
 
 
 def relurl(target: Path, from_dir: Path) -> str:
-    import os
 
     try:
         return target.relative_to(from_dir).as_posix()
@@ -282,7 +283,6 @@ def cmd_extract_cleanuri(args: argparse.Namespace) -> int:
             continue
 
         def repl(m: re.Match, _f: Path = f) -> str:
-            import hashlib
 
             from dh import atomic_write
 
@@ -352,7 +352,6 @@ def cmd_extract_images(args: argparse.Namespace) -> int:
 
 
 def cmd_ttf_to_base64(args: argparse.Namespace) -> int:
-    import base64 as _b64
 
     from dh import atomic_write
 
@@ -375,8 +374,6 @@ def cmd_ttf_to_base64(args: argparse.Namespace) -> int:
 
 
 def cmd_file_to_base64(args: argparse.Namespace) -> int:
-    import base64 as _b64
-    import sys
 
     from dh import atomic_write
 
@@ -398,7 +395,6 @@ def cmd_file_to_base64(args: argparse.Namespace) -> int:
 
 
 def cmd_extract_css(args: argparse.Namespace) -> int:
-    import sys
 
     from dh import atomic_write
 
@@ -482,7 +478,6 @@ class AssetHit:
 
 
 def find_asset_hits(text: str, path: Path) -> list[AssetHit]:
-    import hashlib
 
     hits: list[AssetHit] = []
     seen: set[str] = set()
@@ -576,8 +571,6 @@ def _process_asset_file(
 
 
 def cmd_extract_assets(args: argparse.Namespace) -> int:
-    import concurrent.futures as _cf
-    import sys
 
     from dh import MAX_WORKERS
 
@@ -675,7 +668,6 @@ def cmd_extract_elements(args: argparse.Namespace) -> int:
 
 
 def cmd_extract_html(args: argparse.Namespace) -> int:
-    import sys
 
     from dh import atomic_write
 
@@ -701,7 +693,6 @@ def cmd_extract_html(args: argparse.Namespace) -> int:
     _counter = {"n": 0}
 
     def save_asset(blob: bytes, mime_or_name: str, prefix: str) -> Path:
-        import mimetypes
 
         from dh import atomic_write
 
@@ -841,7 +832,6 @@ def cmd_list_lines(args: argparse.Namespace) -> int:
 
 
 def build_parser() -> argparse.ArgumentParser:
-    import argparse
 
     p = argparse.ArgumentParser(
         prog="merge.py",
@@ -944,7 +934,6 @@ def build_parser() -> argparse.ArgumentParser:
 
 
 def main(argv: Optional[list[str]] = None) -> int:
-    import sys
 
     parser = build_parser()
     args = parser.parse_args(argv)

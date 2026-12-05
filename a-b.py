@@ -5,12 +5,13 @@ Remove lines from the first file that also occur in the second file. Pass the tw
 """
 
 from __future__ import annotations
+
+import sys
 from pathlib import Path
 
 
 def main() -> None:
     """Replace the first argument file with lines absent from the second."""
-    import sys
 
     from dh import atomic_write
 

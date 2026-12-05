@@ -20,14 +20,14 @@ Command-line script:
 """
 
 from __future__ import annotations
+
+import argparse
+import ast
+import fnmatch
+import sys
 from dataclasses import dataclass
 from pathlib import Path
 from typing import TYPE_CHECKING
-
-
-if TYPE_CHECKING:
-    import argparse
-    import ast
 
 
 if TYPE_CHECKING:
@@ -45,7 +45,6 @@ class Options:
 
 
 def is_excluded(path: Path, patterns: Sequence[str]) -> bool:
-    import fnmatch
 
     return any(fnmatch.fnmatch(path.name, pattern) or fnmatch.fnmatch(path.stem, pattern) for pattern in patterns)
 
@@ -71,7 +70,6 @@ def is_valid_subpackage(path: Path, options: Options) -> bool:
 
 
 def parse_module(path: Path) -> ast.Module | None:
-    import ast
 
     try:
         source = path.read_text(encoding="utf-8")
@@ -81,7 +79,6 @@ def parse_module(path: Path) -> ast.Module | None:
 
 
 def target_names(node: ast.expr) -> list[str]:
-    import ast
 
     if isinstance(node, ast.Name):
         return [node.id]
@@ -96,7 +93,6 @@ def target_names(node: ast.expr) -> list[str]:
 
 
 def extract_declared_all(tree: ast.Module) -> list[str] | None:
-    import ast
 
     for node in tree.body:
         value: ast.expr | None = None
@@ -119,7 +115,6 @@ def is_constant_allowed(name: str, options: Options) -> bool:
 
 
 def get_public_names(tree: ast.Module, options: Options) -> list[str]:
-    import ast
 
     if options.respect_all:
         declared = extract_declared_all(tree)
@@ -156,7 +151,6 @@ def format_import(module_name: str, names: Sequence[str]) -> str:
 
 
 def build_init_content(project_dir: Path, options: Options) -> str:
-    import sys
 
     import_lines: list[str] = []
     exported: dict[str, str] = {}
@@ -241,7 +235,6 @@ def create_init_file(
 
 
 def parse_args(argv: Sequence[str] | None) -> argparse.Namespace:
-    import argparse
 
     parser = argparse.ArgumentParser(prog="gen-init")
     parser.add_argument("path", nargs="?", type=Path, default=None)
@@ -256,7 +249,6 @@ def parse_args(argv: Sequence[str] | None) -> argparse.Namespace:
 
 
 def main(argv: Sequence[str] | None = None) -> int:
-    import sys
 
     args = parse_args(argv)
     options = Options(

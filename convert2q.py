@@ -5,6 +5,8 @@ Convert declarative sentences found in text files into questions written to qmad
 """
 
 from __future__ import annotations
+
+import re
 from pathlib import Path
 
 
@@ -32,7 +34,6 @@ AUXILIARIES: tuple[str, ...] = (
 
 
 def to_question(sentence: str) -> str | None:
-    import re
 
     sentence = sentence.strip()
 
@@ -92,7 +93,6 @@ def to_question(sentence: str) -> str | None:
 
 
 def main() -> None:
-    import re
 
     from dh import atomic_write
 

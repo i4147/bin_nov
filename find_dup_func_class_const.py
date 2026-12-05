@@ -17,12 +17,18 @@ Command-line script:
 """
 
 from __future__ import annotations
+
+import argparse
+import ast
+import concurrent.futures
+import os
+import sys
+from collections import defaultdict
 from pathlib import Path
 from typing import TYPE_CHECKING
 
 
 def parse_file_definitions(path: Path) -> dict:
-    import ast
 
     definitions = {}
     try:
@@ -49,7 +55,6 @@ def parse_file_definitions(path: Path) -> dict:
 
 
 def modify_affected_file(path_str: str, obj_name: str, obj_type: str, raw_obj_code: str) -> str:
-    import ast
 
     path = Path(path_str)
     source = path.read_text(encoding="utf-8")
@@ -80,12 +85,6 @@ def modify_affected_file(path_str: str, obj_name: str, obj_type: str, raw_obj_co
 
 
 def main() -> None:
-    import argparse
-    import ast
-    from collections import defaultdict
-    import concurrent.futures
-    import os
-    import sys
 
     from dh import atomic_write
 

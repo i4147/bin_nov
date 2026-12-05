@@ -11,6 +11,11 @@ Examples:
 """
 
 from __future__ import annotations
+
+import subprocess
+import sys
+from functools import partial
+from multiprocessing import Pool, cpu_count
 from pathlib import Path
 from typing import TYPE_CHECKING
 
@@ -20,7 +25,6 @@ if TYPE_CHECKING:
 
 
 def process_file(cli_app: Any, cli_args: list[Any], path: Path) -> str:
-    import subprocess
 
     try:
         cmd = [cli_app] + cli_args + [str(path)]
@@ -34,9 +38,6 @@ def process_file(cli_app: Any, cli_args: list[Any], path: Path) -> str:
 
 
 def main() -> None:
-    from functools import partial
-    from multiprocessing import Pool, cpu_count
-    import sys
 
     if len(sys.argv) < 3:
         print("Usage: python run_script.py <extension> <cli_app> [args...]")

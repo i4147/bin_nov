@@ -5,11 +5,16 @@ Unified shebang inspection and editing tool for source files.
 """
 
 from __future__ import annotations
+
+import argparse
+import contextlib
+import os
+import sys
+from concurrent.futures import ProcessPoolExecutor
 from typing import TYPE_CHECKING
 
 
 if TYPE_CHECKING:
-    import argparse
     from typing import Any, Iterator, Optional, Sequence
 from pathlib import Path
 import re
@@ -122,7 +127,6 @@ _PY_INDICATOR: list[re.Pattern[str]] = [
 
 
 def _gather(paths: Sequence[str], exts: Optional[Sequence[str]] = None) -> list[Path]:
-    import sys
 
     ext_set = None
     if exts:
@@ -208,7 +212,6 @@ def _unique_target(src: Path, new_ext: str) -> Optional[Path]:
 
 
 def _do_rename(src: Path, new_ext: str, verbose: bool) -> Optional[Path]:
-    import os
 
     target = _unique_target(src, new_ext)
     if target is None:
@@ -250,7 +253,6 @@ def _match_shebang_broad(line: str) -> Optional[str]:
 
 
 def _worker_fix_sh(path_str: str, shebang: str) -> str:
-    import contextlib
 
     path = Path(path_str)
     try:
@@ -345,7 +347,6 @@ def _should_add_python(path: Path) -> bool:
 
 
 def _worker_add_python(path_str: str, shebang: str) -> str:
-    import contextlib
 
     path = Path(path_str)
     if path.is_symlink():
@@ -398,7 +399,6 @@ def _convert_to_cloud(path_str: str) -> tuple[str, bool, Optional[str]]:
 
 
 def _cmd_check_double(args: argparse.Namespace) -> int:
-    import os
 
     paths = args.paths or [os.getcwd()]
     files = _gather(paths, [".py"])
@@ -411,7 +411,6 @@ def _cmd_check_double(args: argparse.Namespace) -> int:
 
 
 def _cmd_check(args: argparse.Namespace) -> int:
-    import os
 
     paths = args.paths or [os.getcwd()]
     files = _gather(paths, [".py"])
@@ -425,8 +424,6 @@ def _cmd_check(args: argparse.Namespace) -> int:
 
 
 def _cmd_fix_sh(args: argparse.Namespace) -> int:
-    from concurrent.futures import ProcessPoolExecutor
-    import os
 
     from dh import MAX_WORKERS
 
@@ -443,7 +440,6 @@ def _cmd_fix_sh(args: argparse.Namespace) -> int:
 
 
 def _cmd_fix_ext(args: argparse.Namespace) -> int:
-    import os
 
     paths = args.paths or [os.getcwd()]
     files = [f for f in _gather(paths) if f.is_file()]
@@ -477,8 +473,6 @@ def _cmd_fix_ext(args: argparse.Namespace) -> int:
 
 
 def _cmd_fix(args: argparse.Namespace) -> int:
-    from concurrent.futures import ProcessPoolExecutor
-    import sys
 
     from dh import MAX_WORKERS
 
@@ -582,8 +576,6 @@ def _cmd_rename(args: argparse.Namespace) -> int:
 
 
 def _cmd_rm(args: argparse.Namespace) -> int:
-    from concurrent.futures import ProcessPoolExecutor
-    import os
 
     from dh import MAX_WORKERS
 
@@ -600,7 +592,6 @@ def _cmd_rm(args: argparse.Namespace) -> int:
 
 
 def _cmd_add(args: argparse.Namespace) -> int:
-    from concurrent.futures import ProcessPoolExecutor
 
     from dh import MAX_WORKERS
 
@@ -617,8 +608,6 @@ def _cmd_add(args: argparse.Namespace) -> int:
 
 
 def _cmd_to_cloud(args: argparse.Namespace) -> int:
-    from concurrent.futures import ProcessPoolExecutor
-    import sys
 
     from dh import MAX_WORKERS
 
@@ -658,7 +647,6 @@ def _cmd_to_cloud(args: argparse.Namespace) -> int:
 
 
 def _build_parser() -> argparse.ArgumentParser:
-    import argparse
 
     p = argparse.ArgumentParser(
         prog="shebang_tool",

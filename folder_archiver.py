@@ -23,12 +23,12 @@ Command-line script:
 """
 
 from __future__ import annotations
+
+import argparse
+import shutil
+import sys
 from pathlib import Path
 from typing import TYPE_CHECKING
-
-
-if TYPE_CHECKING:
-    import argparse
 
 
 if TYPE_CHECKING:
@@ -44,7 +44,6 @@ FORMAT_SUFFIX: dict[str, str] = {
 
 
 def create_archive(folder: Path, fmt: str, output: Path | None, cleanup: bool, dry_run: bool) -> Path:
-    import shutil
 
     archive: Path = output or folder.parent / f"{folder.name}{FORMAT_SUFFIX[fmt]}"
     if dry_run:
@@ -66,7 +65,6 @@ def create_archive(folder: Path, fmt: str, output: Path | None, cleanup: bool, d
 
 
 def build_parser() -> argparse.ArgumentParser:
-    import argparse
 
     parser = argparse.ArgumentParser(
         description="Archive creation and cleanup tool.",
@@ -99,8 +97,6 @@ def build_parser() -> argparse.ArgumentParser:
 
 
 def main(argv: Sequence[str] | None = None) -> int:
-    import argparse
-    import sys
 
     args: argparse.Namespace = build_parser().parse_args(argv)
     if args.output is not None and len(args.folders) != 1:

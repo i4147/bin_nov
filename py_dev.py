@@ -11,6 +11,9 @@ Examples:
 """
 
 from __future__ import annotations
+
+import subprocess
+import sys
 from pathlib import Path
 from typing import TYPE_CHECKING
 
@@ -113,15 +116,12 @@ logs/
 """
 
     def __init__(self, project_path: Path | None = None) -> None:
-        import sys
 
         self.project_path = project_path or Path.cwd()
         self.venv_path = self.project_path / ".venv"
         self.is_windows = sys.platform == "win32"
 
     def check_python_version(self) -> bool:
-        import subprocess
-        import sys
 
         try:
             result = subprocess.run([sys.executable, "--version"], capture_output=True, text=True)
@@ -231,7 +231,6 @@ jobs:
 """
 
     def _get_python_path(self) -> str:
-        import sys
 
         if self.venv_path.exists():
             if self.is_windows:
@@ -241,7 +240,6 @@ jobs:
         return sys.executable
 
     def setup_pre_commit(self) -> bool:
-        import subprocess
 
         from dh import atomic_write
 
@@ -447,7 +445,6 @@ Debugging not working?
 
 
 def main() -> None:
-    import sys
 
     project_name = None
     if len(sys.argv) > 1:

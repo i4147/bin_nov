@@ -49,11 +49,17 @@ Command-line script:
 """
 
 from __future__ import annotations
+
+import argparse
+import contextlib
+import os
+import select
+import shutil
+import sys
 from typing import TYPE_CHECKING
 
 
 if TYPE_CHECKING:
-    import argparse
     from typing import Iterator, Optional, Sequence
 import multiprocessing
 from pathlib import Path
@@ -91,7 +97,6 @@ _PDMP_PART_EXCLUDES: set[str] = {".git", "tmp", "etc", "var", "config"}
 
 
 def _walk_recursive(root: Path) -> Iterator[Path]:
-    import sys
 
     try:
         for entry in root.iterdir():
@@ -110,9 +115,6 @@ def _safe_rel(path: Path, root: Path) -> str:
 
 
 def _remove_path(path: Path) -> tuple[str, int]:
-    import contextlib
-    import shutil
-    import sys
 
     try:
         if path.is_file():
@@ -133,7 +135,6 @@ def _remove_path(path: Path) -> tuple[str, int]:
 
 
 def cmd_os_junk(args: argparse.Namespace) -> int:
-    import os
 
     base = Path.cwd()
     print(f"Scanning directory: {base}\n")
@@ -188,7 +189,6 @@ def _darwin_match(path: Path, patterns: Sequence[str]) -> bool:
 
 
 def cmd_darwin(args: argparse.Namespace) -> int:
-    import sys
 
     from dh import fsz
 
@@ -240,7 +240,6 @@ def _cache_candidates(root: Path) -> Iterator[Path]:
 
 
 def _remove_one(path: Path) -> None:
-    import shutil
 
     try:
         if path.is_file():
@@ -265,7 +264,6 @@ def cmd_caches(_args: argparse.Namespace) -> int:
 
 
 def _iter_empty_files(root: Path, exclude: set[str]) -> Iterator[Path]:
-    import os
 
     for dirpath, _dirs, filenames in os.walk(root):
         for name in filenames:
@@ -282,9 +280,6 @@ def _iter_empty_files(root: Path, exclude: set[str]) -> Iterator[Path]:
 
 
 def _wait_for_key(timeout: int) -> bool:
-    import contextlib
-    import select
-    import sys
 
     if timeout <= 0:
         return False
@@ -300,7 +295,6 @@ def _wait_for_key(timeout: int) -> bool:
 
 
 def cmd_empty_files(args: argparse.Namespace) -> int:
-    import sys
 
     root = Path.cwd()
     exclude: set[str] = set()
@@ -348,7 +342,6 @@ def _is_excluded_dir(path: Path, root: Path, name_ex: set[str], part_ex: set[str
 
 
 def cmd_empty_dirs(args: argparse.Namespace) -> int:
-    import sys
 
     root = Path(args.path).resolve()
     if not root.is_dir():
@@ -415,7 +408,6 @@ def cmd_empty_dirs(args: argparse.Namespace) -> int:
 
 
 def cmd_twins(args: argparse.Namespace) -> int:
-    import sys
 
     root = Path.cwd()
     ext1 = args.ext1 if args.ext1.startswith(".") else "." + args.ext1
@@ -467,7 +459,6 @@ def cmd_twins(args: argparse.Namespace) -> int:
 
 
 def build_parser() -> argparse.ArgumentParser:
-    import argparse
 
     parser = argparse.ArgumentParser(description="Merged filesystem cleanup toolkit")
     sub = parser.add_subparsers(dest="command", required=True)

@@ -20,6 +20,10 @@ Command-line script:
 """
 
 from __future__ import annotations
+
+import argparse
+import multiprocessing as mp
+import time
 from dataclasses import dataclass, field
 from pathlib import Path
 import sys
@@ -27,7 +31,6 @@ from typing import TYPE_CHECKING
 
 
 if TYPE_CHECKING:
-    import argparse
     from typing import Any
 
 from loguru import logger
@@ -380,7 +383,6 @@ class NonEnglishDetector:
         return result
 
     def scan_directory(self, root_dir: Path = Path()) -> list[DetectionResult]:
-        import multiprocessing as mp
 
         from dh import MAX_WORKERS
 
@@ -417,7 +419,6 @@ class NonEnglishDetector:
         return results
 
     def save_results(self, results: list[DetectionResult], output_file: Path) -> None:
-        import time
 
         with open(output_file, "w", encoding="utf-8") as f:
             f.write("Non-English Content Detection Results\n")
@@ -461,7 +462,6 @@ class NonEnglishDetector:
 
 
 def build_arg_parser() -> argparse.ArgumentParser:
-    import argparse
 
     parser: argparse.ArgumentParser = argparse.ArgumentParser(
         description="Detect non-English content in text files recursively",
@@ -510,8 +510,6 @@ Examples:
 
 
 def main(argv: Sequence[str] | None = None) -> int:
-    import argparse
-    import time
 
     parser: argparse.ArgumentParser = build_arg_parser()
     args: argparse.Namespace = parser.parse_args(argv)

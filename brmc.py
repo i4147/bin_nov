@@ -17,16 +17,15 @@ Command-line script:
 """
 
 from __future__ import annotations
+
+import argparse
+import ast
+import multiprocessing as mp
 from pathlib import Path
 from typing import TYPE_CHECKING
 
 
-if TYPE_CHECKING:
-    import ast
-
-
 def _first_statement_is_docstring(tree: ast.Module) -> bool:
-    import ast
 
     if not tree.body:
         return False
@@ -38,7 +37,6 @@ def _first_statement_is_docstring(tree: ast.Module) -> bool:
 
 
 def _remove_docstrings_from_source(source: str) -> tuple[str, int]:
-    import ast
 
     try:
         tree = ast.parse(source)
@@ -83,7 +81,6 @@ def _remove_docstrings_from_source(source: str) -> tuple[str, int]:
 
 
 def _validate_syntax(source: str) -> bool:
-    import ast
 
     try:
         ast.parse(source)
@@ -128,8 +125,6 @@ def process_file(path: Path, cwd: Path) -> tuple[str, int] | None:
 
 
 def main() -> None:
-    import argparse
-    import multiprocessing as mp
 
     from dh import get_pyfiles
 

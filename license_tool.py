@@ -5,13 +5,13 @@ License-file utilities: find, collect, truncate, strip license text. Analysis / 
 """
 
 from __future__ import annotations
+
+import argparse
+import re
+import sys
+from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
 from typing import TYPE_CHECKING
-
-
-if TYPE_CHECKING:
-    import argparse
-    import re
 
 
 if TYPE_CHECKING:
@@ -61,7 +61,6 @@ def find_license_files(root: Path, mode: str, exts: frozenset[str]) -> list[Path
 
 def cmd_find(args: argparse.Namespace) -> int:
     """List license files; optionally truncate them to zero bytes."""
-    import sys
 
     from dh import atomic_write, fsz
 
@@ -105,7 +104,6 @@ def cmd_collect(args: argparse.Namespace) -> int:
 
 def load_patterns(pattern_file: Path, blank_lines: int) -> list[str]:
     """Split a pattern file into blocks separated by >=N blank lines."""
-    import re
 
     content: str = pattern_file.read_text(encoding="utf-8", errors="ignore")
     separator: str = r"\n(?:\s*\n){" + str(blank_lines) + r",}"
@@ -114,7 +112,6 @@ def load_patterns(pattern_file: Path, blank_lines: int) -> list[str]:
 
 def pattern_regex(block: str) -> re.Pattern[str]:
     """Literal block as a regex, tolerant of whitespace around newlines."""
-    import re
 
     return re.compile(re.escape(block).replace(r"\n", r"\s*\n\s*"), re.IGNORECASE | re.MULTILINE)
 
@@ -160,8 +157,6 @@ def text_files(root: Path, exclude: Path) -> list[Path]:
 
 def cmd_strip_text(args: argparse.Namespace) -> int:
     """Remove license-text blocks from all text files."""
-    from concurrent.futures import ProcessPoolExecutor
-    import sys
 
     from dh import fsz
 
@@ -192,7 +187,6 @@ def cmd_strip_text(args: argparse.Namespace) -> int:
 
 def build_parser() -> argparse.ArgumentParser:
     """Create the command-line parser."""
-    import argparse
 
     parser = argparse.ArgumentParser(description="License file utilities.")
     sub = parser.add_subparsers(dest="command", required=True)
@@ -239,7 +233,6 @@ def build_parser() -> argparse.ArgumentParser:
 
 def main(argv: Sequence[str] | None = None) -> int:
     """Entry point."""
-    import argparse
 
     args: argparse.Namespace = build_parser().parse_args(argv)
     return int(args.handler(args))

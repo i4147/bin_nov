@@ -17,6 +17,10 @@ Command-line script:
 """
 
 from __future__ import annotations
+
+import argparse
+import shutil
+import subprocess
 from typing import TYPE_CHECKING
 
 
@@ -179,7 +183,6 @@ def run_git_command(
     check: bool = True,
     timeout: Optional[int] = None,
 ) -> tuple[str, int]:
-    import subprocess
 
     timeout = timeout or GIT_LOCAL_TIMEOUT
     try:
@@ -249,7 +252,6 @@ def validate_repo_name(name: str) -> None:
 
 
 def copy_gitignore(cwd: Path) -> None:
-    import shutil
 
     source = Path.home() / ".gitignore"
     target = cwd / ".gitignore"
@@ -340,7 +342,6 @@ def commit_and_push(cwd: Path, commit_message: str = DEFAULT_COMMIT_MSG) -> None
 
 
 def _sanity_check_environment(cwd: Path) -> Optional[int]:
-    import shutil
 
     if shutil.which("git") is None:
         logger.error("`git` not found on PATH. Install git and retry.")
@@ -358,7 +359,6 @@ def _sanity_check_environment(cwd: Path) -> Optional[int]:
 
 
 def main() -> int:
-    import argparse
 
     import requests
 

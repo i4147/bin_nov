@@ -17,11 +17,16 @@ Command-line script:
 """
 
 from __future__ import annotations
+
+import argparse
+import json
+import re
+import sys
+import time
 from typing import TYPE_CHECKING
 
 
 if TYPE_CHECKING:
-    import argparse
     from typing import Iterator
 from pathlib import Path
 
@@ -31,14 +36,11 @@ DEFAULT_REPORT: Path = Path("conflict_report.json")
 
 
 def normalize(name: str) -> str:
-    import re
 
     return re.sub(r"[-_.]+", "-", name).strip().lower()
 
 
 def load_pypi_names(path: Path) -> set[str]:
-    import json
-    import sys
 
     if not path.exists():
         print(f"warning: {path} not found -- PyPI check skipped", file=sys.stderr)
@@ -89,7 +91,6 @@ def unique_target(path: Path) -> Path:
 
 
 def parse_args() -> argparse.Namespace:
-    import argparse
 
     ap = argparse.ArgumentParser(
         description="Detect and optionally fix filename conflicts with stdlib / PyPI packages.",
@@ -124,9 +125,6 @@ def parse_args() -> argparse.Namespace:
 
 
 def main() -> int:
-    import json
-    import sys
-    import time
 
     from dh import STDLIB
 

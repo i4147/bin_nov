@@ -20,13 +20,20 @@ Command-line script:
 """
 
 from __future__ import annotations
+
+import argparse
+import shutil
+import subprocess
+import tempfile
+import textwrap
+from concurrent.futures import ProcessPoolExecutor
+from io import StringIO
 from dataclasses import dataclass
 import sys
 from typing import TYPE_CHECKING
 
 
 if TYPE_CHECKING:
-    import argparse
     from typing import Iterable, Iterator, Sequence
 
 from pathlib import Path
@@ -67,7 +74,6 @@ def render_screen(part: ScreenPart, screen_index: int, screen_count: int) -> Non
 
 
 def parse_arguments(argv: Sequence[str]) -> argparse.Namespace:
-    import argparse
 
     parser: argparse.ArgumentParser = argparse.ArgumentParser(
         description="Display extracted PDF text in a scrollable terminal pager."
@@ -164,7 +170,6 @@ def find_pdf_files(paths: Sequence[Path], recursive: bool) -> list[Path]:
 
 
 def executable_exists(name: str) -> bool:
-    import shutil
 
     return shutil.which(name) is not None
 
@@ -248,7 +253,6 @@ def page_count_pymupdf(path: Path) -> int:
 
 
 def page_count_pdfinfo(path: Path) -> int:
-    import subprocess
 
     if not executable_exists("pdfinfo"):
         msg = "pdfinfo is required to count pages for system OCR."
@@ -283,7 +287,6 @@ def get_page_count(path: Path, backend: str) -> int:
 
 
 def extract_pdfminer_page(path: Path, page_number: int) -> str:
-    from io import StringIO
 
     from pdfminer.high_level import extract_text_to_fp
     from pdfminer.layout import LAParams
@@ -326,8 +329,6 @@ def extract_pymupdf_page(path: Path, page_number: int) -> str:
 
 
 def extract_system_page(path: Path, page_number: int) -> str:
-    import subprocess
-    import tempfile
 
     required_tools: tuple[str, ...] = ("gs", "tesseract")
     missing: list[str] = [tool for tool in required_tools if not executable_exists(tool)]
@@ -391,7 +392,6 @@ def extract_page(task: tuple[str, int, str]) -> str:
 
 
 def terminal_size() -> tuple[int, int]:
-    import shutil
 
     size: os.terminal_size = shutil.get_terminal_size((80, 24))
     columns: int = max(20, size.columns)
@@ -400,7 +400,6 @@ def terminal_size() -> tuple[int, int]:
 
 
 def wrap_text(value: str, width: int) -> list[str]:
-    import textwrap
 
     normalized: str = value.replace("\r\n", "\n").replace("\r", "\n")
     result: list[str] = []
@@ -529,7 +528,6 @@ def pager(parts: Sequence[ScreenPart]) -> None:
 
 
 def extract_file(path: Path, backend: str, workers: int) -> list[str]:
-    from concurrent.futures import ProcessPoolExecutor
 
     page_count: int = get_page_count(path, backend)
     logger.info(
@@ -566,7 +564,6 @@ def process_file(path: Path, requested_backend: str, workers: int) -> None:
 
 
 def main(argv: Sequence[str]) -> int:
-    import argparse
 
     from dh import MAX_WORKERS
 

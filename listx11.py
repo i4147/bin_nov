@@ -5,6 +5,10 @@ Save full paths of files installed by selected Termux packages to ~/x11.txt. Pac
 """
 
 from __future__ import annotations
+
+import fnmatch
+import subprocess
+import sys
 from typing import TYPE_CHECKING
 
 
@@ -90,7 +94,6 @@ PACKAGES: list[str] = [
 
 def installed_packages():
     """Return the set of package names whose dpkg status is fully installed."""
-    import subprocess
 
     result = subprocess.run(
         ["dpkg-query", "-W", "-f=${Package} ${Status}\n"],
@@ -107,7 +110,6 @@ def installed_packages():
 
 def resolve_packages(installed: Iterable[Any]):
     """Expand specs against installed packages. Specs with no installed match are dropped."""
-    import fnmatch
 
     resolved = []
     for spec in PACKAGES:
@@ -120,7 +122,6 @@ def resolve_packages(installed: Iterable[Any]):
 
 def package_files(pkg: Any):
     """Return absolute paths of non-directory files owned by an installed package."""
-    import subprocess
 
     result = subprocess.run(
         ["dpkg-query", "-L", pkg],
@@ -139,7 +140,6 @@ def package_files(pkg: Any):
 
 
 def main() -> None:
-    import sys
 
     installed = installed_packages()
     if not installed:

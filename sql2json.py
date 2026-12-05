@@ -5,6 +5,11 @@ Convert SQL INSERT dump files to streaming newline-delimited JSON.
 """
 
 from __future__ import annotations
+
+import argparse
+import codecs
+import json
+from multiprocessing import Pool
 from dataclasses import dataclass
 from multiprocessing import freeze_support
 from pathlib import Path
@@ -13,7 +18,6 @@ from typing import TYPE_CHECKING
 
 
 if TYPE_CHECKING:
-    import argparse
     from collections.abc import Sequence
     from typing import Any
 
@@ -78,7 +82,6 @@ class Result:
 
 
 def parse_args() -> argparse.Namespace:
-    import argparse
 
     parser = argparse.ArgumentParser(
         description=("Convert SQL INSERT dump files to streaming newline-delimited JSON using eight worker processes.")
@@ -250,7 +253,6 @@ def iter_insert_statements(
     encoding: str,
     chunk_bytes: int = READ_CHUNK_BYTES,
 ) -> Iterator[str]:
-    import codecs
 
     decoder = codecs.getincrementaldecoder(encoding)(errors="replace")
     statement: list[str] = []
@@ -336,7 +338,6 @@ def rows_from_statement(statement: str) -> Iterator[dict[str, Any]]:
 
 
 def convert_file(job: Job, encoding: str, strict: bool) -> Result:
-    import json
 
     from dh import atomic_write
     from loguru import logger
@@ -366,7 +367,6 @@ def worker(payload: tuple[Job, str, bool]) -> Result:
 
 
 def main() -> int:
-    from multiprocessing import Pool
 
     from dh import MAX_WORKERS
     from loguru import logger

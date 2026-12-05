@@ -11,6 +11,10 @@ Examples:
 """
 
 from __future__ import annotations
+
+import io
+import sys
+import tokenize
 from pathlib import Path
 import re
 from typing import TYPE_CHECKING
@@ -59,8 +63,6 @@ def extract_python_heredocs(bash_text: str) -> list[str]:
 
 
 def format_python_code(code: str) -> str:
-    import io
-    import tokenize
 
     if not code.endswith("\n"):
         code += "\n"
@@ -225,7 +227,6 @@ def get_output_path(input_path: Path, idx: int, total: int) -> Path:
 
 
 def main() -> None:
-    import sys
 
     from dh import atomic_write
 

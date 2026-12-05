@@ -11,6 +11,9 @@ Examples:
 """
 
 from __future__ import annotations
+
+import json
+import sys
 from pathlib import Path
 from typing import TYPE_CHECKING
 
@@ -49,7 +52,6 @@ def default_json_encoder(obj: Any) -> Any:
 
 
 def save_as_json(parsed_data: list, output_path: str) -> None:
-    import json
 
     serializable_data = []
     for item in parsed_data:
@@ -68,7 +70,6 @@ def save_as_json(parsed_data: list, output_path: str) -> None:
 
 
 def main() -> None:
-    import sys
 
     if len(sys.argv) < 3:
         print("Usage: python java_serializer.py <input_java_serialized_bin> <output_data_json>")

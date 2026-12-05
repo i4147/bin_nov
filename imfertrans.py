@@ -8,6 +8,9 @@ Usage:
 """
 
 from __future__ import annotations
+
+import json
+import sys
 from pathlib import Path
 from typing import TYPE_CHECKING
 
@@ -35,7 +38,6 @@ def split_line_ending(line: str):
 
 
 def apply_translations(py_path: Path, json_path: Path) -> None:
-    import json
 
     with json_path.open("r", encoding="utf-8") as f:
         data = json.load(f)
@@ -94,8 +96,6 @@ def apply_translations(py_path: Path, json_path: Path) -> None:
 
 
 def main() -> int:
-    import json
-    import sys
 
     if len(sys.argv) != 2:
         print(f"Usage: {sys.argv[0]} <python_file>", file=sys.stderr)

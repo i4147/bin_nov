@@ -11,11 +11,16 @@ Examples:
 """
 
 from __future__ import annotations
+
+import os
+import shutil
+import subprocess
+import sys
+import textwrap
 from typing import TYPE_CHECKING
 
 
 if TYPE_CHECKING:
-    import subprocess
     from typing import Any
 from pathlib import Path
 
@@ -44,13 +49,11 @@ IGNORE_PATTERNS: list[str] = [
 
 
 def run(cmd: list[str], **kw: Any) -> subprocess.CompletedProcess:
-    import subprocess
 
     return subprocess.run(cmd, check=True, **kw)
 
 
 def which(binary: str) -> str | None:
-    import shutil
 
     found = shutil.which(binary)
     if found:
@@ -60,7 +63,6 @@ def which(binary: str) -> str | None:
 
 
 def ensure_tools() -> None:
-    import sys
 
     missing = [b for b in ("age", "age-keygen", "git") if not which(b)]
     if missing:
@@ -70,9 +72,6 @@ def ensure_tools() -> None:
 
 
 def ensure_age_key() -> str:
-    import os
-    import subprocess
-    import sys
 
     os.makedirs(AGE_DIR, mode=0o700, exist_ok=True)
     if not Path(AGE_KEY).exists():
@@ -142,7 +141,6 @@ if __name__ == "__main__":
 
 
 def write_filter() -> None:
-    import os
 
     os.makedirs(Path(FILTER_PATH).parent, exist_ok=True)
     with open(FILTER_PATH, "w") as f:
@@ -174,7 +172,6 @@ def write_gitignore() -> None:
 
 
 def git(*args: str | Path, cwd: str | None = None) -> None:
-    import subprocess
 
     cmd = ["git", f"--git-dir={REPO_DIR}", f"--work-tree={HOME}", *args]
     subprocess.run(cmd, check=True, cwd=cwd)
@@ -194,7 +191,6 @@ def init_repo() -> None:
 
 
 def main() -> None:
-    import textwrap
 
     ensure_tools()
     ensure_age_key()

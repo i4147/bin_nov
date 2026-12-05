@@ -12,6 +12,9 @@ Examples:
 
 from __future__ import annotations
 
+import sys
+from datetime import date
+
 
 _PERSIAN_DIGITS: dict[int, int] = str.maketrans("0123456789", "۰۱۲۳۴۵۶۷۸۹")
 _JALALI_MONTHS_FA: list[str] = [
@@ -128,14 +131,12 @@ def jalali_days_in_month(jy: int, jm: int) -> int:
 
 
 def jalali_weekday_index(jy: int, jm: int, jd: int) -> int:
-    from datetime import date
 
     gy, gm, gd = jalali_to_gregorian(jy, jm, jd)
     return (date(gy, gm, gd).weekday() + 2) % 7
 
 
 def format_full_date(jy: int, jm: int, jd: int) -> str:
-    from datetime import date
 
     gy, gm, gd = jalali_to_gregorian(jy, jm, jd)
     weekday_name: str = _WEEKDAYS_FA_BY_PY_WEEKDAY[date(gy, gm, gd).weekday()]
@@ -160,8 +161,6 @@ def format_calendar(jy: int, jm: int) -> list[str]:
 
 
 def main() -> None:
-    from datetime import date
-    import sys
 
     from faprint import faprint
 

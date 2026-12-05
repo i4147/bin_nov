@@ -20,12 +20,14 @@ Command-line script:
 """
 
 from __future__ import annotations
+
+import argparse
+import re
 from pathlib import Path
 from typing import TYPE_CHECKING
 
 
 if TYPE_CHECKING:
-    import argparse
     from typing import Any, Sequence
 
 
@@ -103,7 +105,6 @@ def count_file(
     language: str,
     excludes: set[str],
 ) -> tuple[int, int, int]:
-    import re
 
     if _contains_exclude(path, excludes):
         return (0, 0, 0)
@@ -179,7 +180,6 @@ def print_report(stats: dict[str, Any]) -> None:
 
 
 def build_parser() -> argparse.ArgumentParser:
-    import argparse
 
     from dh import SKIP_DIRS
 

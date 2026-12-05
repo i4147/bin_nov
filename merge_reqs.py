@@ -20,12 +20,21 @@ Command-line script:
 """
 
 from __future__ import annotations
+
+import argparse
+import ast
+import hashlib
+import json
+import multiprocessing as mp
+import os
+import subprocess
+import sys
+import tarfile
+import zipfile
 from typing import TYPE_CHECKING
 
 
 if TYPE_CHECKING:
-    import argparse
-    import os
     from typing import Any, Iterable, Iterator, Optional, Sequence
 from pathlib import Path
 import re
@@ -41,7 +50,6 @@ except Exception:
 
 
 def _hash_bytes(data: bytes) -> str:
-    import hashlib
 
     try:
         import xxhash
@@ -308,7 +316,6 @@ def is_valid_module_name(name: str) -> bool:
 
 
 def load_pip_packages(path: str | os.PathLike | None) -> set[str]:
-    import sys
 
     out: set[str] = set()
     if not path:
@@ -330,7 +337,6 @@ def load_pip_packages(path: str | os.PathLike | None) -> set[str]:
 
 
 def load_mapping(path: str | os.PathLike | None) -> dict[str, str]:
-    import sys
 
     out: dict[str, str] = {}
     if not path:
@@ -351,7 +357,6 @@ def load_mapping(path: str | os.PathLike | None) -> dict[str, str]:
 
 
 def load_stdlib(source: str, extra_file: str | os.PathLike | None) -> set[str]:
-    import sys
 
     mods: set[str] = set()
     if source in ("embedded", "both"):
@@ -391,7 +396,6 @@ def iter_candidate_files(
     include_archives: bool = True,
     include_notebooks: bool = True,
 ) -> Iterator[Path]:
-    import os
 
     ignore_set = set(ignore)
     root_path = Path(root)
@@ -413,7 +417,6 @@ def iter_candidate_files(
 
 
 def detect_local_modules(root: str | os.PathLike, ignore: Iterable[str]) -> set[str]:
-    import os
 
     local: set[str] = set()
     ignore_set = set(ignore)
@@ -439,7 +442,6 @@ _DYN_RE = re.compile(r'(?:import_module|__import__)\(\s*[\'"]([\w.]+)[\'"]\s*\)'
 
 
 def extract_ast(source: str) -> dict[str, set[str]]:
-    import ast
 
     res = _EMPTY_RESULT()
     try:
@@ -514,7 +516,6 @@ def _merge_into(dst: dict[str, set[str]], src: dict[str, set[str]]) -> None:
 
 
 def _extract_from_notebook(text: str, extractor: str) -> dict[str, set[str]]:
-    import json
 
     res = _EMPTY_RESULT()
     try:
@@ -530,7 +531,6 @@ def _extract_from_notebook(text: str, extractor: str) -> dict[str, set[str]]:
 
 
 def _extract_from_zip(path: Path, extractor: str) -> dict[str, set[str]]:
-    import zipfile
 
     res = _EMPTY_RESULT()
     try:
@@ -549,8 +549,6 @@ def _extract_from_zip(path: Path, extractor: str) -> dict[str, set[str]]:
 
 
 def _extract_from_tar(path: Path, extractor: str) -> dict[str, set[str]]:
-    import sys
-    import tarfile
 
     res = _EMPTY_RESULT()
     low = path.name.lower()
@@ -632,7 +630,6 @@ def _file_cache_key(path: Path) -> tuple[float, str]:
 
 
 def load_cache(path: Path) -> dict[str, Any]:
-    import json
 
     try:
         with path.open(encoding="utf-8") as f:
@@ -642,7 +639,6 @@ def load_cache(path: Path) -> dict[str, Any]:
 
 
 def save_cache(path: Path, data: dict[str, Any]) -> None:
-    import json
 
     try:
         with path.open("w", encoding="utf-8") as f:
@@ -727,8 +723,6 @@ def filter_packages(
 
 
 def run_scan(args: argparse.Namespace) -> int:
-    import multiprocessing as mp
-    import sys
 
     from dh import MAX_WORKERS
 
@@ -835,8 +829,6 @@ def _write_lines(path: str | os.PathLike, lines: Sequence[str]) -> None:
 
 
 def _pip_freeze(pip_cmd: str) -> Optional[set[str]]:
-    import subprocess
-    import sys
 
     try:
         proc = subprocess.run(
@@ -876,8 +868,6 @@ def _parse_metadata(path: Path) -> list[str]:
 
 
 def run_metadata(args: argparse.Namespace) -> int:
-    import os
-    import sys
 
     root = Path(args.directory).resolve()
     if not root.exists():
@@ -913,7 +903,6 @@ def _add_common_ignore(p: argparse.ArgumentParser) -> None:
 
 
 def build_parser() -> argparse.ArgumentParser:
-    import argparse
 
     p = argparse.ArgumentParser(
         prog="merge_reqs.py",
@@ -1050,7 +1039,6 @@ def _dispatch_scan(args: argparse.Namespace) -> int:
 
 
 def main(argv: Optional[Sequence[str]] = None) -> int:
-    import sys
 
     parser = build_parser()
     args = parser.parse_args(argv)

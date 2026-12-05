@@ -23,11 +23,23 @@ Command-line script:
 """
 
 from __future__ import annotations
+
+import argparse
+import base64
+import contextlib
+import hashlib
+import mimetypes
+import os
+import time
+from email import policy
+from email.parser import BytesParser
+from io import BytesIO
+from multiprocessing import Pool
+from urllib.parse import unquote, urldefrag, urljoin, urlparse
 from typing import TYPE_CHECKING
 
 
 if TYPE_CHECKING:
-    import argparse
     from typing import Any, Iterable
 
     from bs4 import Tag
@@ -80,7 +92,6 @@ CID_RE = re.compile(r'(src|href)=["\']cid:([^"\']+)["\']', re.IGNORECASE)
 
 
 def guess_mime(name: str) -> str:
-    import mimetypes
 
     mime, _ = mimetypes.guess_type(name)
     if mime:
@@ -96,13 +107,11 @@ def guess_mime(name: str) -> str:
 
 
 def to_data_uri(data: bytes, mime: str) -> str:
-    import base64
 
     return f"data:{mime};base64,{base64.b64encode(data).decode('ascii')}"
 
 
 def decode_data_uri(uri: str) -> tuple[bytes, str] | None:
-    import base64
 
     m = DATA_URI_RE.match(uri)
     if not m:
@@ -119,7 +128,6 @@ def is_remote(url: str) -> bool:
 
 
 def is_image_url(url: str) -> bool:
-    from urllib.parse import urlparse
 
     return Path(urlparse(url).path).suffix.lower() in IMAGE_EXTS
 
@@ -166,7 +174,6 @@ def fetch_remote(url: str, timeout: int) -> bytes | None:
 
 
 def cmd_bundle(args: argparse.Namespace) -> int:
-    import base64
 
     from bs4 import BeautifulSoup
     from dh import atomic_write
@@ -179,8 +186,6 @@ def cmd_bundle(args: argparse.Namespace) -> int:
     cache: dict[str, Path] = {}
 
     def save_asset(data: bytes, mime: str) -> Path:
-        import hashlib
-        import mimetypes
 
         from dh import atomic_write
 
@@ -194,8 +199,6 @@ def cmd_bundle(args: argparse.Namespace) -> int:
         return p
 
     def curl_fetch(url: str) -> Path | None:
-        import contextlib
-        from io import BytesIO
 
         if pycurl is None:
             body = fetch_remote(url, args.timeout)
@@ -316,7 +319,6 @@ def _inline_urls_in_css(
     local = remote = 0
 
     def repl(m: re.Match) -> str:
-        from urllib.parse import urljoin, urlparse
 
         nonlocal local, remote
         quote, url = m.group(1), m.group(2)
@@ -345,7 +347,6 @@ def _inline_urls_in_css(
 
 
 def _inline_html_file(path: Path, timeout: int) -> dict[str, Any]:
-    import time
 
     from bs4 import BeautifulSoup
     from dh import atomic_write
@@ -437,7 +438,6 @@ def _inline_html_file(path: Path, timeout: int) -> dict[str, Any]:
 
 
 def _inline_css_file(path: Path, timeout: int) -> dict[str, Any]:
-    import time
 
     from dh import atomic_write
 
@@ -477,8 +477,6 @@ def _inline_dispatch(args: tuple[Path, int]) -> dict[str, Any]:
 
 
 def cmd_inline(args: argparse.Namespace) -> int:
-    from multiprocessing import Pool
-    import time
 
     from dh import MAX_WORKERS
 
@@ -528,7 +526,6 @@ class _Isolator:
             print(f"[{level}] {msg}")
 
     def _find(self, ref: str, base: Path) -> Path | None:
-        from urllib.parse import urlparse
 
         url_p = urlparse(ref)
         stripped = url_p.path.lstrip("/")
@@ -669,7 +666,6 @@ def _init_standalone_worker(cache: dict[str, tuple[bytes, str]]) -> None:
 
 
 def _resolve_url(ref: str, base: Path | str) -> str:
-    from urllib.parse import unquote, urldefrag, urljoin
 
     ref = ref.strip()
     ref, _ = urldefrag(ref)
@@ -922,7 +918,6 @@ def _process_standalone_html(html_str: str) -> bool:
 
 
 def cmd_standalone(args: argparse.Namespace) -> int:
-    from multiprocessing import Pool
 
     from dh import MAX_WORKERS
 
@@ -976,8 +971,6 @@ def _decode_data_uri_to_file(uri: str, dest_dir: Path) -> str | None:
 
 
 def cmd_mhtml(args: argparse.Namespace) -> int:
-    from email import policy
-    from email.parser import BytesParser
 
     from dh import atomic_write
 
@@ -1072,7 +1065,6 @@ def cmd_mhtml(args: argparse.Namespace) -> int:
 
 
 def _find_in_static(filename: str, static_root: Path) -> Path | None:
-    import os
 
     if not static_root.is_dir():
         return None
@@ -1093,7 +1085,6 @@ def _font_mime(ext: str) -> str | None:
 
 
 def _font_to_data_uri(path_or_url: str, static_root: Path, timeout: int) -> str | None:
-    from urllib.parse import urlparse
 
     ext = Path(urlparse(path_or_url).path).suffix.lower()
     mime = _font_mime(ext)
@@ -1173,7 +1164,6 @@ def cmd_css(args: argparse.Namespace) -> int:
 
 
 def build_parser() -> argparse.ArgumentParser:
-    import argparse
 
     p = argparse.ArgumentParser(
         prog="htmltool.py",

@@ -23,12 +23,17 @@ Command-line script:
 """
 
 from __future__ import annotations
+
+import argparse
+import shutil
+import subprocess
+import sys
+import urllib.parse
+from concurrent.futures import ProcessPoolExecutor
 from typing import TYPE_CHECKING
 
 
 if TYPE_CHECKING:
-    import argparse
-    import subprocess
     from typing import Any, Iterable, Optional
 
     import pymupdf
@@ -38,7 +43,6 @@ import re
 
 
 def run_cmd(cmd: list[str], show_output: bool = True) -> subprocess.CompletedProcess:
-    import subprocess
 
     if show_output:
         print(" ".join(str(c) for c in cmd))
@@ -58,7 +62,6 @@ def collect_pdfs(inputs: Iterable[str]) -> list[Path]:
 
 
 def find_ghostscript() -> Optional[str]:
-    import shutil
 
     for name in ("gs", "gswin64c"):
         if shutil.which(name):
@@ -209,7 +212,6 @@ def _resolve_named_dests(doc: pymupdf.Document) -> dict:
 
 
 def _lookup_dest(dest_map: dict, oid: str) -> Optional[int]:
-    import urllib.parse
 
     quoted = urllib.parse.quote(oid)
     for candidate in (oid, "/" + oid, quoted, "/" + quoted):
@@ -313,7 +315,6 @@ def _convert_one_pdf(
     out_root: Path,
     dpi: int,
 ) -> bool:
-    import shutil
 
     import pymupdf
 
@@ -399,7 +400,6 @@ def _rename_one(path_str: str) -> None:
 
 
 def cmd_rename_pages(args: argparse.Namespace) -> int:
-    from concurrent.futures import ProcessPoolExecutor
 
     from dh import MAX_WORKERS
 
@@ -512,7 +512,6 @@ def _shrink_gs_screen(pdf: Path) -> None:
 
 
 def _shrink_gs_mobile(pdf: Path) -> None:
-    import subprocess
 
     from dh import fsz
 
@@ -551,8 +550,6 @@ def _shrink_gs_mobile(pdf: Path) -> None:
 
 
 def _shrink_qpdf(pdf: Path) -> None:
-    import shutil
-    import sys
 
     from dh import fsz
 
@@ -594,7 +591,6 @@ def _shrink_dispatch(path_str: str, engine: str) -> None:
 
 
 def cmd_shrink(args: argparse.Namespace) -> int:
-    from concurrent.futures import ProcessPoolExecutor
 
     from dh import MAX_WORKERS, fsz, gsz
 
@@ -656,7 +652,6 @@ def _split_by_size(input_path: Path, output_dir: Path, max_mb: int) -> None:
 
 
 def cmd_split_size(args: argparse.Namespace) -> int:
-    from concurrent.futures import ProcessPoolExecutor
 
     out_dir = Path(args.output).resolve()
     out_dir.mkdir(exist_ok=True)
@@ -689,7 +684,6 @@ def _split_by_page(input_path: Path, output_dir: Path) -> None:
 
 
 def cmd_split_page(args: argparse.Namespace) -> int:
-    from concurrent.futures import ProcessPoolExecutor
 
     out_dir = Path(args.output).resolve()
     out_dir.mkdir(exist_ok=True)
@@ -706,7 +700,6 @@ def cmd_split_page(args: argparse.Namespace) -> int:
 
 
 def build_parser() -> argparse.ArgumentParser:
-    import argparse
 
     parser = argparse.ArgumentParser(prog="merged.py", description="Unified PDF toolkit.")
     sub = parser.add_subparsers(dest="command", required=True)

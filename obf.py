@@ -11,6 +11,8 @@ Examples:
 """
 
 from __future__ import annotations
+
+import string
 from typing import TYPE_CHECKING
 
 
@@ -20,7 +22,6 @@ import sys
 
 
 def varnames() -> Iterator[str]:
-    import string
 
     letters = string.ascii_letters
     for c in letters:

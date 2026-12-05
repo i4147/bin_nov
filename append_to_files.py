@@ -11,12 +11,11 @@ Notes:
 """
 
 from __future__ import annotations
+
+import argparse
+import sys
 from pathlib import Path
 from typing import TYPE_CHECKING
-
-
-if TYPE_CHECKING:
-    import argparse
 
 
 DEFAULT_SEPARATOR: str = "\n"
@@ -62,7 +61,6 @@ def append_content(target: Path, payload: str, separator: str, dry_run: bool) ->
 
 
 def build_parser() -> argparse.ArgumentParser:
-    import argparse
 
     p = argparse.ArgumentParser(
         prog="append_to_files.py",
@@ -104,7 +102,6 @@ def build_parser() -> argparse.ArgumentParser:
 
 
 def main(argv: list[str] | None = None) -> int:
-    import sys
 
     args = build_parser().parse_args(argv)
 

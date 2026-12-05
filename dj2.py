@@ -11,6 +11,8 @@ Examples:
 """
 
 from __future__ import annotations
+
+import shutil
 from pathlib import Path
 from typing import TYPE_CHECKING
 
@@ -26,7 +28,6 @@ def is_git_repo_simple(folder_path: str | Path) -> bool:
 
 
 def clean_non_git_dir() -> None:
-    import shutil
 
     current_dir = Path.cwd().resolve()
 

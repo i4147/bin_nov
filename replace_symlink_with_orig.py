@@ -11,6 +11,9 @@ Examples:
 """
 
 from __future__ import annotations
+
+import shutil
+from multiprocessing.pool import Pool
 from typing import TYPE_CHECKING
 
 
@@ -30,7 +33,6 @@ class ProcessResult(NamedTuple):
 
 
 def process_symlink(symlink_path: Path) -> ProcessResult | None:
-    import shutil
 
     try:
         raw_target: Path = symlink_path.readlink()
@@ -61,7 +63,6 @@ def process_symlink(symlink_path: Path) -> ProcessResult | None:
 
 
 def main() -> None:
-    from multiprocessing.pool import Pool
 
     from dh import MAX_WORKERS, atomic_write
     from loguru import logger

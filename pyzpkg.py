@@ -10,18 +10,24 @@ Examples:
 """
 
 from __future__ import annotations
+
+import compileall
+import csv
+import os
+import shutil
+import site
+import sys
+import zipfile
 from pathlib import Path
 from typing import TYPE_CHECKING
 
 
 def get_user_site_packages() -> Path:
-    import site
 
     return Path(site.getusersitepackages())
 
 
 def check_dist_info_safely(dist_info_path: Path) -> tuple[bool, str]:
-    import csv
 
     top_level_path = dist_info_path / "top_level.txt"
     if top_level_path.exists():
@@ -75,9 +81,6 @@ def create_loader_stub(pkg_name: str, site_packages: Path) -> None:
 
 
 def process_package(pkg_name: str, site_packages: Path) -> bool:
-    import compileall
-    import os
-    import shutil
 
     pkg_dir = site_packages / pkg_name
     if not pkg_dir.is_dir() or pkg_name.endswith((".dist-info", ".egg-info", "__pycache__")):
@@ -103,7 +106,6 @@ def process_package(pkg_name: str, site_packages: Path) -> bool:
         print(f"  Warning: No .dist-info found for {pkg_name}. Proceeding cautiously...")
     print(f"  Processing: {pkg_name}...")
     compileall.compile_dir(pkg_dir, quiet=1, legacy=True)
-    import zipfile
 
     zip_filename = f"{pkg_name}.zip"
     zip_path = site_packages / zip_filename
@@ -124,8 +126,6 @@ def process_package(pkg_name: str, site_packages: Path) -> bool:
 
 
 def main() -> None:
-    import os
-    import sys
 
     site_packages = get_user_site_packages()
     if not site_packages.exists():

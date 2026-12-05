@@ -8,6 +8,8 @@ Usage:
 """
 
 from __future__ import annotations
+
+import sys
 from pathlib import Path
 import re
 
@@ -34,7 +36,6 @@ def strip_version(line: str) -> str:
 
 
 def main() -> None:
-    import sys
 
     from dh import atomic_write
 

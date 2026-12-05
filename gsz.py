@@ -5,6 +5,10 @@ Resolves the size via the GitHub API (git trees or the zipball Content-Length) a
 """
 
 from __future__ import annotations
+
+import json
+import re
+from urllib.parse import urlparse
 from typing import TYPE_CHECKING
 
 
@@ -41,14 +45,12 @@ def human_size(num_bytes: Optional[int]) -> str:
 
 
 def is_http_url(input_str: str) -> bool:
-    from urllib.parse import urlparse
 
     parsed = urlparse(input_str.strip())
     return parsed.scheme in {"http", "https"} and bool(parsed.netloc)
 
 
 def parse_github(input_str: str) -> Optional[tuple[str, str]]:
-    import re
 
     s = re.sub(r"^https?://(www\.)?github\.com/", "", input_str.strip())
     s = s.rstrip("/")
@@ -122,7 +124,6 @@ def get_remote_file_size(
     timeout: float,
     stream_size: bool = False,
 ) -> dict[str, Any]:
-    from urllib.parse import urlparse
 
     import requests
 
@@ -198,7 +199,6 @@ def get_remote_file_size(
 
 
 def _emit(payload: dict[str, Any], json_out: bool, lines: list[str]) -> None:
-    import json
 
     if json_out:
         typer.echo(json.dumps(payload))

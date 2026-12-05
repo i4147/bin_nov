@@ -20,6 +20,14 @@ Command-line script:
 """
 
 from __future__ import annotations
+
+import argparse
+import contextlib
+import os
+import select
+import shutil
+import sys
+import tempfile
 from pathlib import Path
 import re
 import subprocess
@@ -85,7 +93,6 @@ class Renderer:
     CACHE_LIMIT = 6
 
     def __init__(self, path: str) -> None:
-        import tempfile
 
         self.path = path
         self.tool = self._detect_tool()
@@ -95,8 +102,6 @@ class Renderer:
 
     @staticmethod
     def _detect_tool() -> str:
-        import shutil
-        import sys
 
         if shutil.which("pdftoppm"):
             return "pdftoppm"
@@ -111,12 +116,10 @@ class Renderer:
         return None
 
     def close(self) -> None:
-        import shutil
 
         shutil.rmtree(self._tmp, ignore_errors=True)
 
     def page_count(self) -> int:
-        import shutil
 
         if self._count is not None:
             return self._count
@@ -137,15 +140,12 @@ class Renderer:
         raise RenderError(msg)
 
     def _wipe_tmp(self) -> None:
-        import contextlib
-        import os
 
         for name in os.listdir(self._tmp):
             with contextlib.suppress(OSError):
                 os.unlink(Path(self._tmp).joinpath(name))
 
     def _run_pdftoppm(self, index: int, width: int) -> bytes:
-        import os
 
         self._wipe_tmp()
         root = Path(self._tmp).joinpath("page")
@@ -222,8 +222,6 @@ class Renderer:
 
 
 def read_key(fd: int, timeout: float | None = None) -> str | None:
-    import os
-    import select
 
     ready, _, _ = select.select([fd], [], [], timeout)
     if not ready:
@@ -264,7 +262,6 @@ class Viewer:
         self.running = True
 
     def term_size(self) -> tuple[int, int]:
-        import shutil
 
         size = shutil.get_terminal_size((80, 24))
         return size.columns, size.lines
@@ -342,7 +339,6 @@ class Viewer:
         return REVERSE + line[:cols].ljust(cols) + RESET
 
     def draw(self) -> None:
-        import sys
 
         cols, _ = self.term_size()
         rows = self.view_rows()
@@ -468,8 +464,6 @@ class Viewer:
 
 
 def main(argv: list[str] | None = None) -> int:
-    import argparse
-    import sys
     import termios
     import tty
 

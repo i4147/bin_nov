@@ -5,13 +5,19 @@ PyPI queries: newest packages (RSS), name search, download stats. Analysis / ded
 """
 
 from __future__ import annotations
+
+import argparse
+import csv
+import json
+import sys
+import urllib.request
+import xml.etree.ElementTree as ET
+from collections import defaultdict
+from dataclasses import asdict
+from datetime import datetime, timezone
 from dataclasses import dataclass
 from pathlib import Path
 from typing import TYPE_CHECKING
-
-
-if TYPE_CHECKING:
-    import argparse
 
 
 if TYPE_CHECKING:
@@ -49,8 +55,6 @@ class SearchHit:
 
 def fetch(url: str, timeout: float, as_json: bool = False) -> object:
     """Fetch *url* as text (or parsed JSON)."""
-    import json
-    import urllib.request
 
     headers: dict[str, str] = {"User-Agent": "pypi-query-tool"}
     if as_json:
@@ -70,7 +74,6 @@ def fetch(url: str, timeout: float, as_json: bool = False) -> object:
 
 def parse_feed(xml_text: str) -> list[FeedPackage]:
     """Parse a PyPI RSS feed into package records."""
-    import xml.etree.ElementTree as ET
 
     root: ET.Element = ET.fromstring(xml_text)
     packages: list[FeedPackage] = []
@@ -92,10 +95,6 @@ def parse_feed(xml_text: str) -> list[FeedPackage]:
 
 def cmd_latest(args: argparse.Namespace) -> int:
     """Show/save the newest packages/releases from a PyPI RSS feed."""
-    import csv
-    from dataclasses import asdict
-    from datetime import datetime, timezone
-    import json
 
     from dh import atomic_write
 
@@ -135,9 +134,6 @@ def cmd_latest(args: argparse.Namespace) -> int:
 
 def cmd_search(args: argparse.Namespace) -> int:
     """Substring search over every PyPI project name (simple index)."""
-    from dataclasses import asdict
-    import json
-    import sys
 
     data: object = fetch(SIMPLE_INDEX, args.timeout, as_json=True)
     projects: object = data.get("projects", []) if isinstance(data, dict) else []
@@ -166,8 +162,6 @@ def cmd_search(args: argparse.Namespace) -> int:
 
 def cmd_info(args: argparse.Namespace) -> int:
     """Show PyPI JSON metadata for one exact package name."""
-    import json
-    import sys
 
     data: object = fetch(f"https://pypi.org/pypi/{args.package}/json", args.timeout, as_json=True)
     info: object = data.get("info", {}) if isinstance(data, dict) else {}
@@ -187,7 +181,6 @@ def cmd_info(args: argparse.Namespace) -> int:
 
 def stats_data(package: str, kind: str, period: str, timeout: float) -> dict[str, float]:
     """Average daily downloads per category from pypistats.org."""
-    from collections import defaultdict
 
     url: str = f"https://pypistats.org/api/packages/{package}/{kind}?period={period}"
     data: object = fetch(url, timeout, as_json=True)
@@ -240,7 +233,6 @@ def cmd_stats(args: argparse.Namespace) -> int:
 
 def build_parser() -> argparse.ArgumentParser:
     """Create the command-line parser."""
-    import argparse
 
     parser = argparse.ArgumentParser(description="PyPI newest/search/stats queries.")
     parser.add_argument("-t", "--timeout", type=float, default=30.0, help="HTTP timeout s (default: 30)")
@@ -274,9 +266,6 @@ def build_parser() -> argparse.ArgumentParser:
 
 def main(argv: Sequence[str] | None = None) -> int:
     """Entry point."""
-    import argparse
-    import sys
-    import xml.etree.ElementTree as ET
 
     args: argparse.Namespace = build_parser().parse_args(argv)
     try:

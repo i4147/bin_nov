@@ -11,12 +11,13 @@ Examples:
 """
 
 from __future__ import annotations
+
+import ast
 from pathlib import Path
 from typing import TYPE_CHECKING
 
 
 if TYPE_CHECKING:
-    import ast
     from typing import Iterator
 
 
@@ -29,7 +30,6 @@ def walk_py_files(root: Path) -> Iterator[Path]:
 def is_docstring_only(
     node: ast.FunctionDef | ast.AsyncFunctionDef | ast.ClassDef,
 ) -> bool:
-    import ast
 
     body = node.body
     if len(body) != 1:
@@ -42,7 +42,6 @@ def is_docstring_only(
 
 
 def scan_file(path: Path) -> list[tuple[str, str, int]]:
-    import ast
 
     try:
         source = path.read_text(encoding="utf-8")

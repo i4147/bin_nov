@@ -42,6 +42,8 @@ Command-line script:
 """
 
 from __future__ import annotations
+
+import argparse
 from pathlib import Path
 from typing import TYPE_CHECKING
 
@@ -114,7 +116,6 @@ def search_by_substring(cwd: Path, substring: str, show_symlinks: bool) -> None:
 
 
 def main() -> None:
-    import argparse
 
     parser = argparse.ArgumentParser(description="Unified File Utilities CLI")
     subparsers = parser.add_subparsers(dest="command", required=True)

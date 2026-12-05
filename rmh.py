@@ -5,16 +5,15 @@ Remove comments from C/C++ files recursively.
 """
 
 from __future__ import annotations
+
+import re
+from multiprocessing import Pool, cpu_count
 from dataclasses import dataclass
 from pathlib import Path
 import sys
 from typing import TYPE_CHECKING
 
 from dh import MAX_WORKERS
-
-
-if TYPE_CHECKING:
-    import re
 
 
 @dataclass(slots=True)
@@ -45,7 +44,6 @@ class CommentRemover:
     MULTI_COMMENT_PATTERN = r"/\*.*?\*/"
 
     def __init__(self) -> None:
-        import re
 
         self.string_regex = re.compile(self.STRING_PATTERN)
         self.single_comment_regex = re.compile(self.SINGLE_COMMENT_PATTERN)
@@ -58,7 +56,6 @@ class CommentRemover:
         )
 
     def _protect_strings(self, text: str) -> tuple[str, dict]:
-        import re
 
         protected_strings = {}
         placeholder_counter = [0]
@@ -82,7 +79,6 @@ class CommentRemover:
         total_comments = 0
 
         def remove_comment(match: re.Match) -> str:
-            import re
 
             nonlocal total_comments
             if match.group("string") is not None:
@@ -174,7 +170,6 @@ def collect_source_files(targets: list[str]) -> list[Path]:
 
 
 def process_files_parallel(paths: list[Path], num_workers: int | None = None) -> list[ProcessResult]:
-    from multiprocessing import Pool, cpu_count
 
     from tqdm import tqdm
 
@@ -238,7 +233,6 @@ def main(
     keep_backups: bool = True,
     dry_run: bool = False,
 ) -> int:
-    from multiprocessing import cpu_count
 
     from dh import fsz
     from loguru import logger

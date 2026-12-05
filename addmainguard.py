@@ -23,12 +23,15 @@ Command-line script:
 """
 
 from __future__ import annotations
+
+import argparse
+import ast
+import sys
+from concurrent.futures import ProcessPoolExecutor
 from typing import TYPE_CHECKING
 
 
 if TYPE_CHECKING:
-    import argparse
-    import ast
     from typing import Sequence
 from pathlib import Path
 import re
@@ -47,7 +50,6 @@ GUARD_TEMPLATE: str = '\nif __name__ == "__main__":\n    raise SystemExit(main()
 
 
 def is_main_guard_if(node: ast.If) -> bool:
-    import ast
 
     test = node.test
     if not isinstance(test, ast.Compare):
@@ -64,13 +66,11 @@ def is_main_guard_if(node: ast.If) -> bool:
 
 
 def has_main_guard_ast(tree: ast.Module) -> bool:
-    import ast
 
     return any(isinstance(n, ast.If) and is_main_guard_if(n) for n in tree.body)
 
 
 def is_movable(node: ast.stmt) -> bool:
-    import ast
 
     if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)):
         return False
@@ -98,7 +98,6 @@ def fix_with_ast(
     indent_size: int = DEFAULT_INDENT,
     dry_run: bool = False,
 ) -> tuple[str, str]:
-    import ast
 
     from dh import atomic_write
 
@@ -224,7 +223,6 @@ def _fix_worker(payload: tuple[str, str, bool, int]) -> tuple[Path, str, str]:
 
 
 def _check_worker(payload: tuple[str, str]) -> tuple[Path, str, str]:
-    import ast
 
     path_str, detect = payload
     path = Path(path_str)
@@ -254,8 +252,6 @@ def _resolve_excludes(args: argparse.Namespace) -> frozenset[str]:
 
 
 def run_check(args: argparse.Namespace) -> int:
-    from concurrent.futures import ProcessPoolExecutor
-    import sys
 
     from dh import MAX_WORKERS
     from loguru import logger
@@ -320,8 +316,6 @@ def _classify(
 
 
 def run_fix(args: argparse.Namespace) -> int:
-    from concurrent.futures import ProcessPoolExecutor
-    import sys
 
     from dh import MAX_WORKERS
     from loguru import logger
@@ -387,7 +381,6 @@ def _add_common_options(parser: argparse.ArgumentParser) -> None:
 
 
 def build_parser() -> argparse.ArgumentParser:
-    import argparse
 
     parser = argparse.ArgumentParser(
         prog="add_main_guard",
