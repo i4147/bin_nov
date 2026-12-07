@@ -1,4 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
+
 """
 Compare the public definitions of a package with its __init__.py exports. Scans the Python files of the given paths for the top-level functions, classes and constants, reads the __all__ of the package initialisers, reports the definitions that are not exported and can add them with -a (--dry-run previews).
 
@@ -26,6 +27,7 @@ import ast
 from pathlib import Path
 from typing import TYPE_CHECKING
 from collections.abc import Iterator
+
 
 ICONS: dict[str, str] = {"functions": "🔧", "classes": "🏛️ ", "constants": "📌"}
 

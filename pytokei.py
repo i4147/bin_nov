@@ -1,4 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
+
 """
 Count the code, comment and blank lines by language. Detects the language from the extension or the shebang, counts the code/comment/blank lines per file, skips the binaries and the excluded paths and prints the per-language totals (--no-report silences the summary).
 

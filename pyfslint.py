@@ -1,4 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
+
 """
 Scan a directory tree for filesystem problems. Individual checks (also selectable one by one, --all runs everything) report duplicate files, badly named entries, non-UTF-8 names, broken symlinks, empty directories, bad UID/GID ownership, non-stripped binaries, shadowed PATH executables, temporary/junk files, world-writable items and names with redundant whitespace. --summary adds a one-line result table; the docstring doubles as the --help text.
 
@@ -34,6 +35,7 @@ import re
 from typing import TYPE_CHECKING
 from collections.abc import Callable
 from collections.abc import Generator
+
 
 RESET: str = "\x1b[0m"
 BOLD: str = "\x1b[1m"

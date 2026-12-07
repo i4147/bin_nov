@@ -1,4 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
+
 """
 Translate a text file in chunks while saving the progress. Splits the input into 2500-character chunks, translates them with the chosen backend (deep_translator, DeepL, translate, Bing, googletrans, pygoogletranslation), saves chunks.json every ten chunks, keeps a failed.txt list and --no-continue starts from scratch.
 

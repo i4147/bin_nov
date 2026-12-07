@@ -1,4 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
+
 """Rename the current project: replace every occurrence of its directory name.
 
 Usage:

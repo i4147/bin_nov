@@ -1,4 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
+
 """
 Consolidate the duplicated Python objects of a tree into utils.py. Hashes the top-level definitions (ast or tree-sitter, archives included), writes the repeated ones into utils.py and rewrites the sources with -m (import inserted, snippets removed) or only copies them with -c.
 
@@ -33,7 +34,6 @@ from collections import defaultdict
 from pathlib import Path
 from typing import TYPE_CHECKING
 from typing import Any, Iterable
-
 
 try:
     from tree_sitter import Language, Parser

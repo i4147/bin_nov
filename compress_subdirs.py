@@ -1,4 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
+
 """
 Compress or decompress the top-level directories of a folder in parallel. Packs each subdirectory into a tar with xz, gz, bz2, zstd, lz4 or snappy (-c), or extracts the archives back (-d), with --min/--max size filters, --include globs, --keep/--remove-source handling and a choice of the multiprocessing or threading pool.
 

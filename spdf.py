@@ -1,4 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
+
 """
 Shrink PDF files with Ghostscript's screen profile. Runs gs with 85 dpi downsampling and font subsetting into a temporary file and replaces the original only when the result is smaller, printing the before/after sizes and the space saved. Files are processed in parallel.
 

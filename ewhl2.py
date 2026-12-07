@@ -1,4 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
+
 """
 Move the empty wheels aside, flagging the ones already installed. Detects the .whl files without code members, extracts their name and version, checks whether the package is installed (pip show and the import location), prompts before moving and offers --auto-move-all and --no-install-check.
 

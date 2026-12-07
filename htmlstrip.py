@@ -1,4 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
+
 """
 Remove the tags or the meta tags of HTML files.
 
@@ -51,7 +52,6 @@ import re
 
 from loguru import logger
 from typing import Iterable, Optional, Sequence
-
 
 try:
     from bs4 import BeautifulSoup

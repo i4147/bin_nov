@@ -1,4 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
+
 """
 Extract the functions, classes and constants of Python files and archives. Parses the sources with ast or tree-sitter, collects the module-level uppercase constants, writes each entity into a per-type output folder with the imports it needs and a global_imports module, and also reads the .py members of zip, wheel, tar and zstd archives in a worker pool.
 
@@ -31,7 +32,6 @@ import re
 from typing import TYPE_CHECKING, NamedTuple
 from typing import Any
 from collections.abc import Callable
-
 
 try:
     import tree_sitter

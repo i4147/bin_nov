@@ -1,4 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
+
 """
 Optimize JPEG, PNG and SVG files in place with the external tools that are installed. Runs jpegoptim (or mogrify), pngquant/optipng and svgo over every matching file below the root, validating that each result still decodes before replacing the original. --dry-run reports the savings without writing, --only restricts the file kinds and the remaining options are passed through to the tools; work happens in a process pool.
 

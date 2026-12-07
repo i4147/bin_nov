@@ -1,4 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
+
 """
 Strip the docstrings from Python files while keeping the module docstrings. Removes the class and function docstrings with ast-driven source rewriting, validates that the result still parses and processes the tree in a pool.
 

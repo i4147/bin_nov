@@ -1,4 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
+
 """
 Merge the requirements.txt files of the top-level subdirectories. Reads every <subdir>/requirements.txt, merges the lines without duplicates into the root requirements.txt and with -r deletes the originals.
 

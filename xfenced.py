@@ -1,4 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
+
 """
 Extract the Python fenced code blocks of Markdown files into ex01.py-style files. Reads the .md files given on the command line (or all of them in the current directory), matches the `python / `py fences and writes each block to a numbered script next to them.
 

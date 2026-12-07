@@ -1,4 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
+
 """
 Browse the RGB/256-colour palette in an interactive terminal grid. Draws a paged grid of colour cells with their codes, let the arrow keys/page keys move around and prints the selected colour values; --demo cycles through the palette automatically.
 

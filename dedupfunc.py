@@ -1,4 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
+
 """
 Find and optionally remove the duplicate functions of a Python file. Compares the normalized function bodies with ast, prints each duplicate group and with -r asks which definition to keep before deleting the others (--backup keeps a copy).
 

@@ -1,4 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
+
 """
 Uninstall pip packages by name or by substring. Matches the arguments against the installed distribution names and calls pip uninstall -y for the matches. -w treats the arguments as substrings instead of exact names.
 

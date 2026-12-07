@@ -1,4 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
+
 """
 Extract the main article of HTML pages as Markdown with trafilatura. Runs trafilatura.extract in Markdown mode with links, images and tables, falls back to html_to_markdown on the cleaned soup when nothing is extracted and writes the .md file next to the source; -r also removes the original HTML.
 

@@ -1,4 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
+
 """
 Verify that the shared objects below the current directory actually load. Loads each .so file with ctypes, reports the failures and writes a JSON report to /sdcard/soverify.log; a Python-API wrapper around the process keeps the interpreter stable while the libraries are probed.
 

@@ -1,4 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
+
 """Translate text files in place with googletrans.
 
 Chunks text into 2,000-character segments with retries and delay, persists progress in SQLite, processes files with a thread pool and interrupts cleanly on SIGINT.
@@ -211,6 +212,7 @@ def translate_text(text: str, source_lang: str, target_lang: str) -> str | None:
 
 
 def translate_chunk_factory(source_lang: str, target_lang: str) -> Callable[[list[str]], tuple[list[str], str | None]]:
+
     def translate_chunk(
         chunk: list[str],
     ) -> tuple[list[str], str | None]:

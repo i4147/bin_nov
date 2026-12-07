@@ -1,4 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
+
 """Sort a fuzzy-hash similarity JSON report by score, in place.
 
 Loads a {pairs: [...]} document (algorithm, file1, file2, similarity_score), sorts descending by score and writes it back to the same file.

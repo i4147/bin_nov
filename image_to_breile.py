@@ -1,4 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
+
 """
 Convert an image to Unicode Braille art and render the same dots to PNG.
 
@@ -13,7 +14,6 @@ import sys
 from pathlib import Path
 from typing import TYPE_CHECKING
 from typing import Any
-
 
 # Braille bit positions, indexed by [row][column] within each 2x4 cell.
 BRAILLE_BITS: tuple[tuple[int, int], tuple[int, int], tuple[int, int], tuple[int, int]] = (

@@ -1,4 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
+
 """
 Delete macOS and Windows clutter files from a directory tree. Matches the usual artefacts (.DS_Store, ._*, .Trashes, Thumbs.db, desktop.ini, *.exe, *.dll, *.lnk ...) while walking the given paths, and removes them or lists them in dry-run mode.
 

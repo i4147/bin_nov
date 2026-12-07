@@ -1,4 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
+
 """Convert CSV files to JSON with auto-detected encodings.
 
 Detects each input's encoding with chardet, parses rows with the csv module and writes one JSON document per input file; supports recursive scans, parallel workers and --no-overwrite.

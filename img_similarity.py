@@ -1,4 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
+
 """
 Find, group and deduplicate similar images. Hashes the images (perceptual phash/dhash/ahash/whash, colour hash, DCT, HSV histograms or a multi-hash mix), groups the ones under the distance threshold and the scan/organize/dedup/keep-one/cluster subcommands report, move, delete or cluster them.
 

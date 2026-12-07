@@ -1,4 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
+
 """
 Create a GitHub repository from the current folder and push it. Reads the token from ~/.env, copies ~/.gitignore, initialises the repository if needed, creates it through the REST API (-p for private) and commits and pushes the current branch; -y/-f skip the confirmations.
 

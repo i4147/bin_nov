@@ -1,4 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
+
 """
 Split PDFs into one file per page, or extract their text page by page. Uses PyMuPDF on the PDFs named on the command line (or below the current directory) and writes the pages concurrently; -t writes the per-page text instead of single-page PDFs.
 

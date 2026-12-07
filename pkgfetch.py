@@ -1,4 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
+
 """
 Download the distributions matching a requirement from the PEP 503/691 indexes. Queries PyPI (with the Tsinghua and Yandex mirrors as fallbacks), matches the Python version and the platform tags, picks the best wheel or sdist, verifies the hash and the archive integrity and downloads through httpx (with parallel ranges), aria2c, requests or pycurl.
 

@@ -1,4 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
+
 """
 Query GitHub users, repositories and trending pages.
 
@@ -53,6 +54,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import TYPE_CHECKING
 from collections.abc import Sequence
+
 
 API: str = "https://api.github.com"
 

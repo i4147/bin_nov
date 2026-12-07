@@ -1,4 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
+
 """
 Detect and extract an archive or compressed file whatever its format. Sniffs the magic bytes, ranks the candidate decoders and tries them in order: libarchive, the stream decompressors (gzip, bz2, lzma, brotli, zstd, lzma, cramjam), tarfile, zipfile, py7zr, rarfile, acefile, cabarchive and pycdlib, with a pickle fallback. Members are written under a safe path.
 
@@ -25,7 +26,6 @@ from dataclasses import dataclass
 from pathlib import Path
 import sys
 from typing import Callable
-
 
 try:
     import brotli as _brotli_mod

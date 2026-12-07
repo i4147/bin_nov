@@ -1,4 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
+
 """Bidirectional .sh <-> .zsh converter for Termux.
 
 Supports:

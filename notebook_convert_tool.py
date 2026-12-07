@@ -1,4 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
+
 """
 Convert between Jupyter notebooks, scripts and Markdown.
 
@@ -50,6 +51,7 @@ import re
 from typing import TYPE_CHECKING
 from collections.abc import Callable
 from collections.abc import Sequence
+
 
 MAGIC_PREFIXES: tuple[str, ...] = ("%", "!", "%%")
 CELL_MARKER: re.Pattern[str] = re.compile(r"^#\s*%%.*$")

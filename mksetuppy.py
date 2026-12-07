@@ -1,4 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
+
 """
 Generate a setup.py from the project's pyproject.toml. Detects the build backend (setuptools, poetry, flit, hatchling ...), reads the PEP 621 metadata (with TOML fallbacks), discovers packages and package data and writes a setup.py that reproduces that metadata for tools that still need one.
 
@@ -23,11 +24,11 @@ from typing import TYPE_CHECKING, cast
 from typing import Any
 from collections.abc import Callable
 
-
 try:
     import tomllib
 except ModuleNotFoundError:
     import tomli as tomllib
+
 
 ROOT = Path.cwd()
 

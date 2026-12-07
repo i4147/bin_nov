@@ -1,4 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
+
 """
 Bundle the scripts of each folder into one generated dispatcher module. For every top-level folder the .py files are embedded as source constants in <folder>.py together with a ...Unified tool class that exposes each script as a subcommand (info lists them). The generated module is compiled and checked for missing annotations before being written and made executable.
 

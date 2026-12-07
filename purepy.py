@@ -1,4 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
+
 """
 Classify PyPI packages as pure Python or as shipping native extensions. Reads the package names from a file, queries the PyPI JSON API for the available wheel tags (in a worker pool) and writes pure_python.txt, native_extensions.txt and not_found.txt with the classification.
 
@@ -28,6 +29,7 @@ from typing import TYPE_CHECKING
 from multiprocessing.pool import AsyncResult
 from typing import Any, Final, TypeAlias
 from collections.abc import Sequence
+
 
 POOL_METHODS: Final[tuple[str, ...]] = (
     "map",

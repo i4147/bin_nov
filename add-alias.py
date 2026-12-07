@@ -1,4 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
+
 """Add a sorted alias to ~/.config/zsh.d/aliases.zsh."""
 
 import argparse

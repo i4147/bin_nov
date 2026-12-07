@@ -1,4 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
+
 """Generate a pyproject.toml from an unpacked wheel's .dist-info directory.
 
 Reads METADATA from *.dist-info, maps the core fields (name, version, dependencies, ...) to [project] TOML and writes pyproject.toml; .dist-info handling is configurable (keep/backup/remove).

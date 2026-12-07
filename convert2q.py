@@ -1,4 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
+
 """
 Convert declarative sentences found in text files into questions written to qmade.txt.
 

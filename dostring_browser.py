@@ -1,4 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
+
 """
 Browse the module docstrings of a directory in a paged Markdown view. Extracts the docstring of each .py file with ast, renders the documents with rich and pages through them with the space/arrow keys, n/p for the next or previous file and q to quit.
 
@@ -25,7 +26,6 @@ from typing import TYPE_CHECKING
 from dataclasses import dataclass
 from pathlib import Path
 from rich.console import Console
-
 
 try:
     from readchar import (

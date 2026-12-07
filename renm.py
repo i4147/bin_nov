@@ -1,4 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
+
 """
 Rename the non-English file names below a directory to their English translation. Detects names that contain non-ASCII characters, translates the stem with deep_translator in a worker pool, resolves collisions and renames the files and directories (deepest paths first). --directory selects the root, --pool-method the multiprocessing style.
 
@@ -27,6 +28,7 @@ from typing import TYPE_CHECKING
 from multiprocessing.pool import AsyncResult
 from typing import Final, TypeAlias
 from collections.abc import Iterator, Sequence
+
 
 DIRECTORY: Final[str] = "."
 POOL_METHODS: Final[tuple[str, ...]] = (

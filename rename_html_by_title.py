@@ -1,4 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
+
 """
 Rename HTML files after the title of the page. Extracts the <title> (tree-sitter when available, otherwise a regex), transliterates non-Latin titles, normalises the result into a safe file name within the length limit and renames the files below the current directory in parallel, reporting the results.
 
@@ -26,7 +27,6 @@ import sys
 
 from loguru import logger
 from typing import Any
-
 
 try:
     TREE_SITTER_AVAILABLE = True

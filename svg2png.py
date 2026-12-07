@@ -1,4 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
+
 """
 Convert an SVG file to PNG with CairoSVG. Writes the .png next to the source and, with -r, deletes the original SVG.
 

@@ -1,4 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
+
 """
 Package-management toolkit for apt, pip and wheels.
 
@@ -63,7 +64,6 @@ from typing import TYPE_CHECKING
 from pathlib import Path
 import re
 from typing import Any, Callable, Optional, Sequence
-
 
 try:
     from rapidfuzz import fuzz as _rapidfuzz

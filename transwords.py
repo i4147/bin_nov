@@ -1,4 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
+
 """
 Translate a word list to Persian in parallel and save it as JSON. Splits words.txt into ~4500-character chunks, translates each chunk with deep_translator in a process pool and merges the results into fa_en.json, logging the failures.
 
@@ -19,6 +20,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING, TypedDict
 from typing import Final
 from multiprocessing.pool import AsyncResult
+
 
 CHUNK_SIZE: Final[int] = 4500
 INPUT_FILE: Final[Path] = Path("words.txt")

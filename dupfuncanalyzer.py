@@ -1,4 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
+
 """
 Detect the repeated functions of a project and refactor them into a shared module. Normalizes the definitions with ast, groups the ones that appear more than once, writes them to repeated_functions.py (imported as dh) and with -a removes the duplicates and adds the imports.
 

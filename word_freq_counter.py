@@ -1,4 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
+
 """
 Count the word frequencies of the files below the current directory. Matches the lowercase words of each text file, counts them in a process pool and writes the totals with a timestamp to counter.json.
 

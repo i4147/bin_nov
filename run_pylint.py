@@ -1,4 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
+
 """
 Run pylint over Python files with a compact message template. Calls pylint with --persistent=n --reports=n --output-format=parseable and a file:line:column:object:message:id template on the given files (directories are expanded) or on every Python file below the current directory.
 

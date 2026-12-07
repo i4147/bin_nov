@@ -1,4 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
+
 """
 List the files in the current directory whose name contains a substring. Prints the matching names sorted alphabetically, marking symlinks with their target; -s also includes symlinks (they are skipped by default).
 

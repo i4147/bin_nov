@@ -1,4 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
+
 """
 Compile Python sources to bytecode and measure the space it saves. The compile subcommand byte-compiles the targets with -o/-l/--delete-source options and measure reports the size change of the current directory before and after, working through a process pool.
 

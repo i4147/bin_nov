@@ -1,4 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
+
 """
 Translate lines in a text file with persistent caching.
 
@@ -128,6 +129,7 @@ class TranslationCache:
 
 
 def translate_chunk_factory(source_lang: str, target_lang: str) -> Callable[..., Any]:
+
     def translate_chunk(chunk: list[str]) -> tuple[list[str], str | None]:
 
         from deep_translator import GoogleTranslator

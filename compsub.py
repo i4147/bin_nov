@@ -1,4 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
+
 """
 Compress the subdirectories of the current folder into tar.zst, tar.br or tar.xz. Packs each directory with tar plus zstd (level 19), brotli (quality 11) or lzma, and -d safely extracts the archives again with a path-traversal guard; the algorithm, level and recursion depth are configurable.
 
@@ -35,6 +36,7 @@ from pathlib import Path
 from loguru import logger
 from typing import Any, Self
 from collections.abc import Sequence
+
 
 ZSTD_LEVEL: int = 19
 BROTLI_QUALITY: int = 11

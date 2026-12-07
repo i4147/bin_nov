@@ -1,4 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
+
 """
 Recursively extract embedded base64 data-URIs from files.
 
@@ -24,6 +25,7 @@ import re
 from typing import TYPE_CHECKING
 from typing import Final
 from collections.abc import Iterator, Sequence
+
 
 PATTERN: Final[re.Pattern[str]] = re.compile(
     r"(?<![A-Za-z0-9_+/-])"

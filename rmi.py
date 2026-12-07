@@ -1,4 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
+
 """
 Remove invisible and bidirectional control characters from text files. Strips zero-width spaces and joiners, non-breaking spaces, soft hyphens, the BOM and the bidi overrides from each text file (default: every non-binary file below the current directory) and reports how many characters went away.
 

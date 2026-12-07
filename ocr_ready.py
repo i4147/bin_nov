@@ -1,4 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
+
 """
 Preprocess images so that Tesseract reads them reliably. Deskews each scan, binarises it (OpenCV, scikit-image or Pillow depending on what is installed), removes noise and writes the cleaned image next to the original, in parallel. A quick Tesseract pass decides which variant is kept.
 
@@ -22,7 +23,6 @@ import numpy as np
 from typing import Any
 
 from PIL import Image
-
 
 try:
     import cv2

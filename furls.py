@@ -1,4 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
+
 """
 Collect the URLs found in the files and archives of a tree. Scans the text files and the members of the zip/tar/zst/br archives (nested archives included, size limit via -m), extracts every http(s) link, separates the GitHub ones and saves urls.txt plus gitlinks.txt/repos.txt.
 

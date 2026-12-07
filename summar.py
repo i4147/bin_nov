@@ -1,4 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
+
 """
 Summarise a text file with TextRank and save the summary next to it. Runs summa's summarizer at a 70 % ratio, writes the result to <name>_summsry.txt and prints it.
 

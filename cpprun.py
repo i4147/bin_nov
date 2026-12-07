@@ -1,4 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
+
 """
 Compile a C or C++ source with clang and run the resulting binary. Picks clang/clang++ (falling back to gcc/g++) based on the extension, compiles with -Wall -Wextra -O2 and -std=c17/-std=c++17 into the temporary directory, makes the binary executable and runs it with the remaining arguments, forwarding stdin/stdout/stderr and the exit status.
 

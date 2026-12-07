@@ -1,4 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
+
 """
 Human-readable UUIDs and hashes. Turns a digest into a memorable word phrase and back (--humanize, --dehumanize), generates the human-readable UUIDs (v3, v4, v5), verifies a phrase against a hex digest, reports the entropy bits for a word count and hashes text with the chosen algorithm.
 

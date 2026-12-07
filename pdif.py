@@ -1,4 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
+
 """
 Compare two text files and report the differing line numbers. Prints the line count of both files, how many lines they share and the one-based numbers of the lines that only occur in one of them.
 

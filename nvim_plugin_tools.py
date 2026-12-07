@@ -1,4 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
+
 """
 Neovim plugin helper: folderize, lock and split. The folderize subcommand moves the .lua files into per-plugin folders by the references they contain, lock writes a lazy-lock.json from the installed lazy.nvim plugins (with the git commit of each) and split breaks a plugin-spec table into one file per plugin; --dry-run previews.
 

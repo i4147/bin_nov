@@ -1,4 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
+
 """
 Detect the language of every file below a directory. Runs pycld2, gcld3, cld3, langdetect, py3langid, fast-langdetect or lingua (-b) on each file and prints the language and the confidence, with --only-non-english for the filtered list.
 

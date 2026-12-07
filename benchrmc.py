@@ -1,4 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
+
 """
 Benchmark the comment/docstring stripper of rmc3 on a tree of Python files. Copies the discovered sources into a temporary directory, runs the rmc3 transform pipeline over the copies with MAX_WORKERS processes and prints files/s, MiB/s and the error count, so the throughput of the cleaner can be measured without touching the originals.
 

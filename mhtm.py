@@ -1,4 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
+
 """
 Minify the HTML files of a tree in place. Runs the minify-html backend on each .html file after validating the markup, writes the result back and processes the files with the chosen pool method (--pool-method).
 

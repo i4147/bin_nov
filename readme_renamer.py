@@ -1,4 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
+
 """Rename README files to match their parent directory.
 
 Strips any trailing version suffix from the parent folder name and renames each README to <folder>.<suffix>; reports renamed/unchanged/exists.

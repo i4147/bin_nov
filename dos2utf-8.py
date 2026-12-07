@@ -1,4 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
+
 """
 Re-encode every text file below the current directory as UTF-8 with LF line endings. Walks plain files and the members of the archives it can open (through archive_walker), skips binary data (NUL bytes), decodes as UTF-8 with a Latin-1 fallback, normalizes CRLF/CR to LF and writes the file back only when something changed.
 

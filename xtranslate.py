@@ -1,4 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
+
 """Translate text and source files in place with deep_translator.
 
 Walks the target files (.txt/.md/.py/.js/...), translates their contents via GoogleTranslator into the requested language and writes the result back atomically with a process pool.

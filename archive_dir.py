@@ -1,4 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
+
 """
 Archive a directory into .tar or .tar.gz and optionally delete what was archived. The tar and tgz subcommands both take a folder and write an archive next to it (or to --output). --keep keeps the sources, while --cleanup-scope decides whether the folder itself or only its contents are removed afterwards.
 

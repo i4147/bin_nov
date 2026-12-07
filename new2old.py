@@ -1,4 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
+
 """
 Render a setup.py from pyproject.toml for the detected build backend. Reads the PEP 621 metadata plus the backend-specific tables (flit, hatchling, maturin, meson, pdm, poetry, scikit-build, setuptools), normalises the dependencies, authors, README and license and writes a setup.py that reproduces the project without pyproject.toml.
 
@@ -17,11 +18,12 @@ import sys
 from typing import TYPE_CHECKING
 from typing import Any, Callable
 
-
 if sys.version_info < (3, 11):
     import tomli as tomllib
 else:
     import tomllib
+
+
 PYPROJECT_PATH: Path = Path("pyproject.toml")
 SETUP_PATH: Path = Path("setup.py")
 

@@ -209,6 +209,7 @@ def translate_text(text: str, source_lang: str, target_lang: str) -> str | None:
 
 
 def translate_chunk_factory(source_lang: str, target_lang: str) -> Callable[[list[str]], tuple[list[str], str | None]]:
+
     def translate_chunk(chunk: list[str]) -> tuple[list[str], str | None]:
         return chunk, translate_text("\n".join(chunk), source_lang, target_lang)
 

@@ -1,4 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
+
 """Codemod dh.cprint calls with legacy color names to keyword arguments.
 
 Targets the second positional argument (foreground) and an on_-prefixed third (background) of cprint calls when their value is a known legacy color name, rewriting them as color= keyword arguments. Default is dry-run; --write applies.

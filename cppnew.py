@@ -1,4 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
+
 """
 Create a competitive-programming C++ file from a template and open it in $EDITOR. Writes a skeleton with bits/stdc++.h, fast I/O and an empty main to the requested path (refusing to overwrite an existing file), then launches the editor named by EDITOR (nano by default).
 

@@ -1,4 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
+
 """
 Group the subdirectories of the current directory into N similarly sized parts. Measures each subdirectory, sorts them by size, packs them greedily into -n balanced group_* folders and moves them there, printing the resulting distribution.
 

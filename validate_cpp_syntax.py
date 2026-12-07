@@ -1,4 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
+
 """
 Syntax-check C and C++ sources and headers with the compiler. Chooses gcc or g++ by suffix, runs -fsyntax-only on each file of the tree (or of the given paths) in a process pool and prints the files that fail.
 

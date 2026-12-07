@@ -1,4 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
+
 """
 Compress or decompress files with snappy, lz4 or gzip through cramjam. Takes a file or a folder, compresses every match (or decompresses the .sz/.lz4/.gz files again) with the chosen algorithm, guessing the algorithm from the extension when decompressing. --keep preserves the originals and --skip-existing avoids overwriting earlier output.
 
@@ -26,7 +27,6 @@ from typing import TYPE_CHECKING
 from pathlib import Path
 import sys
 from typing import Any
-
 
 try:
     import cramjam as cj

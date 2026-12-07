@@ -1,4 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
+
 """
 Detect the identical and similar Python files of a tree. Normalizes each file (comments and formatting dropped), hashes it, compares the pairs with difflib and optionally ssdeep/tlsh, and writes a JSON report of the exact duplicates and of the pairs above the similarity threshold (70 % by default).
 

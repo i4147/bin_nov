@@ -1,4 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
+
 """
 Find Python files with similar definitions by hashing their AST nodes. Extracts the functions and classes of each file, hashes the normalized syntax trees and compares the resulting sets pairwise, printing the files whose definitions overlap and the similarity they share.
 

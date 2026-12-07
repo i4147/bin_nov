@@ -1,4 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
+
 """
 Convert SQL INSERT dump files to streaming newline-delimited JSON.
 
@@ -18,6 +19,7 @@ from typing import TYPE_CHECKING
 from collections.abc import Sequence
 from typing import Any
 from collections.abc import Iterator
+
 
 READ_CHUNK_BYTES: int = 1024 * 1024
 DEFAULT_ENCODING: str = "utf-8"

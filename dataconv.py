@@ -1,4 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
+
 """
 Convert tabular data between CSV, JSON, JSONL, SQLite, SQL, Excel, Parquet and the other supported formats. Detects the source format from the suffix or the SQLite magic bytes, loads the tables (optionally through an mmap for the big files), and writes them out in any registered format, keeping the multi-table structure where the target supports it.
 

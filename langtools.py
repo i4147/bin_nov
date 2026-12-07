@@ -1,4 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
+
 """
 Language-detection and filtering toolkit.
 
@@ -48,7 +49,6 @@ from collections import Counter, defaultdict
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 from typing import Iterator, Optional
-
 
 try:
     import pycld2

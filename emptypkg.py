@@ -1,4 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
+
 """
 Find Python packages and wheels that contain no importable code. Scans the given directories (or the current one) for .whl files whose RECORD lists nothing outside .dist-info and for installed *.dist-info directories without a module, then prints them, optionally writing the list to a CSV.
 

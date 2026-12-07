@@ -1,4 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
+
 """
 An ncdu-style disk usage browser in Python. Scans the directory in parallel (eight workers, hardlink dedup, optional one-file-system and apparent size), shows the tree in a curses browser sorted by size, name, item count or mtime, and can export or import the ncdu JSON format (-o/-f) without the UI.
 

@@ -1,4 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
+
 """
 Find and remove duplicate definitions with regexes, ASTs or tree-sitter. The const subcommand drops repeated constant assignments in one file, ast hashes (normalised) top-level functions, classes and constants across the given paths and writes one representative per duplicate to utils.py, ts does the same by tree-sitter source text, and refactor extracts the surviving definitions into a package. --exclude/--exclude-self filter the inputs.
 

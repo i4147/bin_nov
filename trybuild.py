@@ -1,4 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
+
 """
 Build every Python project under the current directory.
 
@@ -20,7 +21,6 @@ from typing import TYPE_CHECKING, Any
 from dataclasses import dataclass
 import multiprocessing as mp
 from pathlib import Path
-
 
 try:
     import tomllib

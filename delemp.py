@@ -1,4 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
+
 """
 Remove the blank lines from text files recursively and in parallel. Deletes the empty lines (-s also the whitespace-only ones) from the given paths, skips the binaries with a short report, prints per-file and summary statistics and supports --no-color.
 
@@ -30,6 +31,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING
 from typing import Final
 from multiprocessing.pool import AsyncResult
+
 
 ANSI_RESET: Final[str] = "\x1b[0m"
 ANSI_BOLD: Final[str] = "\x1b[1m"

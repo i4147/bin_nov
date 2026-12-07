@@ -1,4 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
+
 """
 Extract the base64-encoded assets of HTML/CSS/JS sources into the assets folder. Detects the data: URIs with tree-sitter or regexes, guesses the MIME type from the decoded signature, writes the assets into per-kind subdirectories with content-hashed names and can replace the URIs with the new paths, processing the tree concurrently with a JSON report.
 

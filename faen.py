@@ -1,4 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
+
 """
 Browse a Persian↔English dictionary interactively in the terminal. Loads the JSON mapping from /sdcard/dic/dic.json into both directions, then offers a prompt with lookup, :list, :stats, :export (CSV), :random and fuzzy suggestions for near misses. New or edited entries are written back to the same JSON file.
 

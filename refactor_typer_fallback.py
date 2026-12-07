@@ -1,4 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
+
 """
 Add an argparse fallback to typer-based CLI scripts when typer is missing.
 

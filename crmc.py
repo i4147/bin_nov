@@ -1,4 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
+
 """
 Strip the comments and docstrings of Python files with LibCST. Removes the comments and the docstrings (preserving the shebangs, the encoding declarations and the # type: comments), validates the result, writes it atomically and supports --dry-run, --diff, --backup, --stats and every pool dispatch method. Requires Python 3.12+.
 
@@ -48,6 +49,7 @@ import libcst as cst
 from typing import Final
 from collections.abc import Iterable, Iterator, Sequence
 from multiprocessing.pool import AsyncResult, Pool
+
 
 CHUNKSIZE: Final[int] = 8
 MAX_IN_FLIGHT: Final[int] = MAX_WORKERS * 8

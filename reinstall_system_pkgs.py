@@ -1,4 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
+
 """
 Reinstall a list of apt packages one by one, logging the failures. Reads the package names from the given file and runs apt install --reinstall -y for each of them, appending the packages that fail to ~/reinstall_failed.txt.
 

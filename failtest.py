@@ -1,4 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
+
 """
 Run a program repeatedly until it fails. Executes the command in a loop (optionally -p in parallel), stops at the first exit status outside the accepted codes, sleeps between the iterations and reports the failing output.
 

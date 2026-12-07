@@ -1,4 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
+
 """Compare two Python files: shared/unique functions, classes, constants, and lines."""
 
 import argparse

@@ -1,4 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
+
 """
 Report the files added or removed in every commit of a git repository. Walks the revision range (HEAD by default) with git diff-tree or by checking out each commit, explodes the renames into a removal plus an addition, cross-checks the result against the working tree and renders a text, JSON, CSV or Markdown ledger.
 

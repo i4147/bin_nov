@@ -1,4 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
+
 """
 Crawl a website and download its images. Breadth-first crawls the pages of the same host (--all-hosts opens it up), bounded by --max-pages and --max-depth, and saves every image into downloads (-o) under a sanitised name with dedup by content hash.
 

@@ -1,4 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
+
 """
 Print the Requires-Dist entries of an installed package, or dump them all. With a package name the declared dependencies are printed one per line; without arguments every installed distribution is read and the mapping is written to requirements.json.
 

@@ -1,4 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
+
 """
 Unified wheel toolkit: check, prune, strip, validate, size and PyPI queries.
 
@@ -19,7 +20,6 @@ from typing import TYPE_CHECKING, Any
 from pathlib import Path
 import re
 from typing import Optional, Sequence
-
 
 try:
     from packaging.tags import parse_tag

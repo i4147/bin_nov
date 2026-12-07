@@ -1,4 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
+
 """
 Invert the colours of image files in place. Negates the RGB channels while keeping the alpha channel and the EXIF/ICC/DPI metadata, and replaces each file atomically (JPEG saved at quality 95). Files it cannot decode are reported and the exit status becomes 1.
 

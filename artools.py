@@ -1,4 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
+
 """
 Archive and compression converter for tar, zip, wheel and brotli files.
 
@@ -76,6 +77,7 @@ from pathlib import Path
 from dh import MAX_WORKERS
 from typing import Any, BinaryIO, Callable, Optional
 from collections.abc import Generator, Iterable, Iterator
+
 
 CHUNK: int = 1024 * 1024
 """Read/write block size for streaming codecs (matches originals)."""

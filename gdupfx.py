@@ -1,4 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
+
 """
 Fast xxhash-based duplicate file finder. Pre-hashes the file heads, confirms with a 128 KB-chunked xxhash, keeps one copy per set and only deletes with the explicit -r; -l lists the duplicates and -b benchmarks xxhash against hashlib.
 
@@ -32,7 +33,6 @@ from dataclasses import dataclass, field
 from pathlib import Path
 import sys
 from typing import Optional
-
 
 try:
     import xxhash

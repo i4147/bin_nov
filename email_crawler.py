@@ -1,4 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
+
 """
 Crawl a website two levels deep, cache the pages in SQLite and collect e-mail addresses. Starts at the URL given on the command line, follows same-host links, stores each page in data/crawler.sqlite and its HTML in data/html/, then writes the harvested addresses to data/emails.csv and the domains to data/domains.csv. Logs go to logs/.
 
@@ -32,7 +33,6 @@ EMAILS_FILENAME: Path = Path("data/emails.csv")
 DOMAINS_FILENAME: Path = Path("data/domains.csv")
 LOG_DIR: Path = Path("logs")
 MAX_SEARCH_RESULTS: int = 150
-
 
 LOG_DIR.mkdir(parents=True, exist_ok=True)
 logger.add(

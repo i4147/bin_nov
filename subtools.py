@@ -1,4 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
+
 """
 Unified subtitle toolkit: rename, folderize, convert and translate subtitle files.
 

@@ -1,4 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
+
 """
 Report files with text-based extensions but binary content.
 Uses rignore for directory walking and saves found files to errors.txt.
@@ -12,7 +13,6 @@ try:
 except ImportError:
     print("Error: 'rignore' library not found. Install it with: pip install rignore")
     sys.exit(1)
-
 
 # Common text-based file extensions
 TEXT_EXTENSIONS = {

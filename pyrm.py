@@ -1,4 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
+
 """Remove entries in the current directory tree (dry-run by default).
 Usage:
     python script.py                 dry run: list readme.md files and directories

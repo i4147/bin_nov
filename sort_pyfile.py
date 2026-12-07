@@ -1,4 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
+
 """
 Reorder the top-level statements of a Python script. Parses the module with :mod:`ast`, sorts its top-level statements (imports and definitions included) and rewrites the file while keeping the original source segments.
 

@@ -1,4 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
+
 """
 Initialize a minimal single-module Python project with one CLI entry point.
 

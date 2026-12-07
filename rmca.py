@@ -1,4 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
+
 """
 Strip comments and docstrings from Python files (LibCST, AST and tree-sitter engines).
 
@@ -13,7 +14,6 @@ from typing import TYPE_CHECKING
 import ast as ast_module
 from pathlib import Path
 from typing import Sequence
-
 
 try:
     import libcst as cst

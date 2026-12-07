@@ -1,4 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
+
 """
 Detect and add the if __name__ == "__main__": guards. The check subcommand reports the files without a guard and fix adds one by moving the top-level code into main() (--method ast) or by appending the guard (--method regex); --dry-run and --exclude are available.
 
@@ -28,6 +29,7 @@ from pathlib import Path
 import re
 from typing import TYPE_CHECKING, Literal
 from collections.abc import Sequence
+
 
 SKIP_DIRS: tuple[str, ...] = (
     ".git",

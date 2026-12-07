@@ -1,4 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
+
 """
 Translate a text file in independently resumable chunks with many backends. Supports DeepL, deep_translator, translate, Bing, googletrans, pygoogletranslation, boto3, Azure, Baidu, Alibaba and Watson, maps the language codes per backend, atomically saves the chunk results, skips the identity translations and logs to a rotating file.
 

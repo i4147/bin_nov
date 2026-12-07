@@ -1,4 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
+
 """Create, push and maintain GitHub repositories from the command line.
 
 Typer CLI with create/push/status/config commands. Uses the gh CLI when available and falls back to the REST API with a token from --token or an env file.

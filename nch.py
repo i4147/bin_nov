@@ -1,4 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
+
 """Normalize permissions across a tree (dirs 775, files 644, execs 755).
 
 Sets directory modes to 775 and file modes to 644, flipping files with any executable bit to 755; honors an exclusion list and skip patterns.

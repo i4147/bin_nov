@@ -1,4 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
+
 """
 Speech-to-text and text-to-speech utilities (transcribe, speak, play).
 
@@ -15,6 +16,7 @@ from urllib.request import pathname2url
 from pathlib import Path
 from typing import TYPE_CHECKING
 from collections.abc import Sequence
+
 
 DEFAULT_OUTPUT: str = "out.txt"
 DEFAULT_CHUNK_SECONDS: int = 30

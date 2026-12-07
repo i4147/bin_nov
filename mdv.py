@@ -1,4 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
+
 """
 View a Markdown file in the terminal, page by page. Renders the Markdown with rich and pages through it with the space/arrow keys, quitting with q.
 
@@ -22,7 +23,6 @@ import argparse
 import sys
 from pathlib import Path
 from typing import TYPE_CHECKING
-
 
 try:
     from readchar import (

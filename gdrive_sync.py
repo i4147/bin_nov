@@ -1,4 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
+
 """
 Download or mirror the content of a Google Drive folder. The download and sync subcommands authenticate read-only with the OAuth client (credentials.json/.env, or the out-of-band --auth-mode manual), walk the folder tree, sanitize the names and fetch the files into the destination, skipping the up-to-date ones unless --force.
 
@@ -31,7 +32,6 @@ from pathlib import Path
 from typing import Any, Optional
 
 from google.oauth2.credentials import Credentials
-
 
 try:
     from dotenv import load_dotenv

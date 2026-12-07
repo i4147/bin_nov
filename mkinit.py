@@ -1,4 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
+
 """
 Generate or refresh __init__.py files that re-export a package's public names. Parses each module of the package, collects the public functions, classes and constants (honouring an existing __all__), writes the from .module import name block within the line limit and skips private or excluded names. --recursive descends into sub-packages, --check/--dry-run only report.
 
@@ -29,6 +30,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import TYPE_CHECKING
 from collections.abc import Sequence
+
 
 LINE_LIMIT: int = 88
 

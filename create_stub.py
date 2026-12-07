@@ -1,4 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
+
 """
 Generate .pyi stub files for Python modules with stubgen. Runs stubgen on the files named on the command line, or on every .py file below the current directory, skipping modules whose stub already exists and summarising the files that still have no stub.
 

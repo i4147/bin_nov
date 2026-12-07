@@ -1,4 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
+
 """Extract CSS hex colors (#RGB, #RGBA, #RRGGBB, #RRGGBBAA) from text files."""
 
 from __future__ import annotations
@@ -18,6 +19,7 @@ import re
 from typing import TYPE_CHECKING
 from typing import Final, TextIO
 from collections.abc import Iterator
+
 
 __version__: Final[str] = "2.1.0"
 READ_SIZE: Final[int] = 1 << 20

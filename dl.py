@@ -1,4 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
+
 """
 Unified downloader with wget, check and size subcommands.
 
@@ -62,7 +63,6 @@ from typing import Any, Optional
 
 
 _HAS_PYCURL: bool = True
-
 
 _DEFAULT_UA: str = (
     "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36"

@@ -1,4 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
+
 """
 Offline Persian to English (and back) dictionary lookup. Searches ~/dic.json for a word, lists the entries by --prefix, does a typo-tolerant --fuzzy search and, unless --no-fzf is given, lets fzf pick among the candidates; the results are printed with the Persian shaping of faprint.
 

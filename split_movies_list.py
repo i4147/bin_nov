@@ -1,4 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
+
 """
 Group a list of movie URLs into one text file per movie. Reads the URLs from the given file, takes the name that follows /series/ in each URL and writes the URLs of each movie to split_movies/<movie>.txt with a sanitised file name.
 

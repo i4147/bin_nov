@@ -1,4 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
+
 """
 Peel encoded strings recursively and rank the plausible plain-text results. Applies base64, base32, base16, base58, hex, URL, ROT13/ROT47, Atbash, binary, HTML-entity, unicode-escape, gzip/zlib/bz2/lzma, and single-byte XOR decoders in a bounded search tree, scores each candidate by English letter frequency and prints the most readable chains (optionally as JSON).
 
@@ -97,6 +98,7 @@ DECODERS: list[tuple[str, Callable[[str], list[str]]]] = []
 
 
 def register_decoder(name: str) -> Callable[..., Any]:
+
     def decorator(func: Callable[[str], list[str]]) -> Callable[[str], list[str]]:
         DECODERS.append((name, func))
         return func

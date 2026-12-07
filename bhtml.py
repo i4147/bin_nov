@@ -1,4 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
+
 """
 Beautify HTML files in parallel with js-beautify. Runs html-beautify on the .html/.htm/.xhtml files (plus the suffixes passed with --ext) through a temporary file and eight workers, logging only the warnings with --quiet.
 

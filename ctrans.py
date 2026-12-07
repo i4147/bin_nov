@@ -1,4 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
+
 """
 Translate a one-word-per-line file into a JSON map with many backends. Supports deep_translator, DeepL, LibreTranslate, translate, Bing, googletrans, boto3, Baidu, Alibaba, Watson and Azure, keeps the progress across the runs, retries with backoff, throttles the requests per worker and logs the failures to failed.txt and a rotating log.
 
@@ -35,7 +36,6 @@ import sys
 import threading
 from typing import Callable
 from typing import Any, Iterator, Optional
-
 
 try:
     from loguru import logger

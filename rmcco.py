@@ -1,4 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
+
 """
 Strip comments and docstrings from Python source files and wheel archives.
 

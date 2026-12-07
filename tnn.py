@@ -1,4 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
+
 """
 Replace the tabs of text files with four spaces. Walks the given paths (or all non-binary files below the current directory), rewrites the files that contain a tab and reports the ones that were updated.
 

@@ -1,4 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
+
 """
 Find the non-English content of text files with a chosen language-detection backend. --backend picks gcld3, pycld2, langdetect, lingua or fast-langdetect, the files are filtered by extension, excluded directories and size, and the result goes to a text or JSON report (-l adds the per-line findings) with a confidence threshold.
 

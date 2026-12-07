@@ -1,4 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
+
 """
 Detect and optionally fix the misspelled words of a text file with Hunspell. Checks each line against the Hunspell dictionary (-d/--affix, or the ones it discovers with --list-dicts) in a process pool, prints the unknown words and with -a replaces them with the first suggestion.
 

@@ -1,4 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
+
 """
 Detect the Chinese, Persian, Japanese and Korean text in files. Matches the CJK, kana, hangul and Arabic script ranges in the files below a directory (10 MB limit), reports the hits and with -c copies each file into ~/tmp/langs/<lang>; it is a dry run by default.
 
@@ -29,11 +30,12 @@ import re
 import sys
 from typing import TYPE_CHECKING
 
-
 if sys.version_info >= (3, 14):
     from concurrent.futures import InterpreterPoolExecutor
 else:  # fallback for older interpreters
     from concurrent.futures import ProcessPoolExecutor as InterpreterPoolExecutor
+
+
 CJK_RE = re.compile(r"[\u3400-\u4dbf\u4e00-\u9fff\uf900-\ufaff]")
 KANA_RE = re.compile(r"[\u3040-\u309f\u30a0-\u30ff]")
 HANGUL_RE = re.compile(r"[\u1100-\u11ff\u3130-\u318f\uac00-\ud7af]")

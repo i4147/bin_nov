@@ -1,4 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
+
 """
 A ripgrep-like recursive regex search in Python. Searches by regex or fixed string with the ignore-case, invert, multiline, only-matching and replace options, filters by the -e extensions or the -t type presets, honours an ignore file and skips the excluded globs, colouring the matches and streaming the files through a worker pool.
 
@@ -38,6 +39,7 @@ from typing import TYPE_CHECKING
 from loguru import logger
 from typing import Any, TextIO
 from collections.abc import Iterator
+
 
 logger.remove()
 log_path = Path.home() / "tmp" / "apps" / "pyrg.log"
@@ -355,6 +357,7 @@ def get_files(
     follow_symlinks: bool,
     ignore_matcher: IgnoreMatcher | None,
 ) -> Iterator[Path]:
+
     def _post_filter(p: Path) -> bool:
         if extensions and p.suffix.lower() not in extensions:
             return False

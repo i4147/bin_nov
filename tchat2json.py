@@ -1,4 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
+
 """
 Convert a chat export into JSON, CSV or SQLite. Parses the [YYYY-MM-DD HH:MM:SS] user: message lines into per-user message groups, optionally merges consecutive messages of the same user or removes the timestamps, and writes the chosen output format.
 

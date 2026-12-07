@@ -1,4 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
+
 """
 Text-encoding repair kit: convert to UTF-8 and decode escapes.
 

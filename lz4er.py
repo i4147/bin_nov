@@ -1,4 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
+
 """
 LZ4 compression tool for files and folders. compress writes .lz4 for the files and .tar.lz4 for the folders (--mode auto|files|folders), decompress reverses it, and the level, minimum size, chunk settings, the skip list and --keep control the behaviour.
 

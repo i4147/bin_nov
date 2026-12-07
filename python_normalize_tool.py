@@ -1,4 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
+
 """
 Small Python-source normalizers: brackets, is not, print separators.
 
@@ -19,6 +20,7 @@ from pathlib import Path
 import re
 from typing import TYPE_CHECKING
 from collections.abc import Sequence
+
 
 SEPARATOR_RE: re.Pattern[str] = re.compile(r"""(cprint|print)\s*\(\s*['"](.)['"](\s*\*\s*)(\d+)([^)]*)\)""")
 DEFAULT_REPLACEMENT: str = "print('-'*42)"

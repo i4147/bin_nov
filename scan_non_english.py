@@ -1,4 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
+
 """
 Recursively scan files under the current directory for non-English text (Persian/Arabic, Chinese, Japanese, Korean) using Unicode ranges.
 
@@ -14,7 +15,6 @@ from typing import TYPE_CHECKING
 from pathlib import Path
 from typing import Any, Iterable
 from fswalk import Entry
-
 
 # ---------------------------------------------------------------------------
 # Unicode ranges for the target scripts

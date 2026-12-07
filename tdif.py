@@ -1,4 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
+
 """
 Compare two files and show their differences in a textual TUI.
 
@@ -211,6 +212,7 @@ class DiffViewerApp(App):
                 panels.first().focus()
 
     def action_search(self) -> None:
+
         def on_input(submitted_text: str) -> None:
             if submitted_text:
                 self.search_term = submitted_text

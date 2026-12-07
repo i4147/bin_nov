@@ -9,6 +9,7 @@ from pathlib import Path
 
 import libcst as cst
 
+
 OUTPUT_DIR: str = "output"
 CLASSES_DIR: Path = Path(OUTPUT_DIR).joinpath("classes")
 FUNCTIONS_DIR: Path = Path(OUTPUT_DIR).joinpath("functions")

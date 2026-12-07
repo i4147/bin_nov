@@ -1,4 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
+
 """
 Strip selected Python comments, docstrings, and annotations in place.
 

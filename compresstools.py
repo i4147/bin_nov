@@ -1,4 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
+
 """
 Compress or decompress files and folders with seven codecs. Picks the algorithm with the flags (-z zstd, -x xz, -7 7z, -g gzip, -b bz2, -r brotli, -l lz4), compresses the single files in memory or in chunks and the folders asynchronously, and -d decompresses the archives again.
 

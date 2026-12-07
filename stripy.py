@@ -1,4 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
+
 """
 Strip the docstrings from Python files with libcst. Removes the module, class and function docstrings (optionally only the short ones), collapses the emptied bodies to pass, keeps the formatting of the rest of the code intact and processes the tree in a worker pool with a per-file report.
 

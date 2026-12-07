@@ -1,4 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
+
 """
 Transliterate non-ASCII file/dir names in place.
 
@@ -13,7 +14,6 @@ from typing import TYPE_CHECKING
 from pathlib import Path
 import re
 from typing import Any
-
 
 try:
     from pypinyin import lazy_pinyin

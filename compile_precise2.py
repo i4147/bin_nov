@@ -1,4 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
+
 """
 Generate print-style.css: a print stylesheet with the fonts embedded as base64. Reads Inter-Regular.ttf, Inter-Bold.ttf, Inter-Italic.ttf, Inter-BoldItalic.ttf and JetBrainsMono-Regular.ttf from the current directory, turns each one into a @font-face rule with a data URI (falling back to the system fonts when a file is missing) and writes the complete CSS to print-style.css.
 

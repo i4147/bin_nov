@@ -1,4 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
+
 """
 Extract archives in many formats, including nested ones. Handles .tar/.tar.gz/.tar.xz/.tar.bz2, .zip, .7z, .zst, .br and .lz4 (raw streams as well as tar containers). Integrity is checked first; archives that are found inside extracted output are picked up again so a single run can unwrap several layers.
 
@@ -30,11 +31,12 @@ import py7zr
 import zstandard
 from typing import Any, BinaryIO, Generator
 
-
 try:
     import brotli
 except ImportError:
     import brotlicffi as brotli
+
+
 CHUNK_SIZE: int = 1024 * 1024
 
 SUFFIX_TYPES: tuple[tuple[str, str], ...] = (

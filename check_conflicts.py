@@ -1,4 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
+
 """
 Report the local files whose names collide with stdlib modules or PyPI packages. Compares the .py file stems of a directory with the standard-library module names and the packages listed in /sdcard/data/pip.json (--installed-only limits it to the installed distributions), writes conflict_report.json and can rename the offenders with -a.
 

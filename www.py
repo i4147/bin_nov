@@ -1,4 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
+
 """
 Move every .whl below the current directory to /sdcard/whl. Finds the wheels recursively, overwrites the targets of the same name in /sdcard/whl and deletes the source copies.
 
@@ -14,7 +15,6 @@ from __future__ import annotations
 from pathlib import Path
 
 from dh import atomic_write
-
 
 if __name__ == "__main__":
     cwd = Path.cwd()

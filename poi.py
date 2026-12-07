@@ -1,4 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
+
 """Install all wheels in one pip invocation and remove them afterwards.
 
 Expands the given paths (directories or .whl files) into a sorted list, runs a single pip install without dependencies, then deletes the installed archives.

@@ -1,4 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
+
 """Print a random cheatsheet from ~/.cheats, rendered as Markdown.
 
 Picks a random file from the ~/.cheats tree and renders it to the terminal with rich; exits with an error when the directory or its files are missing.

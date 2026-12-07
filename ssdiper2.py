@@ -1,4 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
+
 """
 Group similar files by ssdeep hash with minified function names. Computes the ssdeep digests, keeps the pairs above the similarity threshold in simz.json and optionally moves each related cluster into a groupNNN subdirectory (-g). The internal helpers carry single-letter names from an earlier size-optimisation pass.
 

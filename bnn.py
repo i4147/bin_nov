@@ -1,4 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
+
 """
 Replace the literal   sequences of text files with real newlines. Streams each text file in chunks (1 MB by default, -c changes it), replaces the escapes with line breaks through joblib in parallel and writes the result back with a per-file byte count.
 

@@ -1,4 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
+
 """
 Format the TOML files of a tree with tree-sitter. Parses and re-emits each .toml file with the configured indentation (--indent) and line width (--column-width), validates the result before writing and processes the files in parallel.
 

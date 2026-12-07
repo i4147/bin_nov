@@ -1,4 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
+
 """
 Convert font files between the TTF/OTF/WOFF/WOFF2/EOT containers. Converts each input to the --to format with fontTools through a four-worker executor (--pool-method), writes the results into --output-dir or next to the source and removes the originals with -r.
 
@@ -28,7 +29,6 @@ from typing import TYPE_CHECKING, Any
 from pathlib import Path
 import sys
 from typing import Optional
-
 
 try:
     from fontTools.ttLib import TTFont

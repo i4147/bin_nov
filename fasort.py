@@ -1,4 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
+
 """
 Sort a Persian word-list file in Persian alphabetical order. Reads the lines of the file, sorts them with a Persian collation key (letter order and diacritic handling) and writes the sorted list back to the same file.
 

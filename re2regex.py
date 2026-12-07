@@ -1,4 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
+
 """
 Swap import re for import regex as re across a tree. Walks the Python files and rewrites the import lines (-r reverses it, dropping the regex alias back to re), reporting each file it touched from a process pool.
 
@@ -26,6 +27,7 @@ from typing import TYPE_CHECKING
 from multiprocessing.pool import AsyncResult
 from typing import Final, TypeAlias
 from collections.abc import Sequence
+
 
 POOL_METHODS: Final[tuple[str, ...]] = (
     "map",

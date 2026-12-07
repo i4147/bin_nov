@@ -1,4 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
+
 """Remove Requires-Dist entries from METADATA of all installed distributions."""
 
 from __future__ import annotations

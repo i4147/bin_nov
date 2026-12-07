@@ -1,4 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
+
 """
 Detect the non-English lines of text files. Runs gcld3, pycld2 and langdetect on each line, combines their votes, reports the lines that are not English in a JSON file and parallelises either by file (default) or by line.
 

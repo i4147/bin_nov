@@ -1,4 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
+
 """Read-only similarity scan over root-level .py files (Phase 2 helper).
 
 Method

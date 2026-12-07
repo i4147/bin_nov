@@ -1,4 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
+
 """
 Merge English→Persian translation files into one dictionary. Reads the JSON translation files it finds, merges the mappings (first value wins) and writes the combined dictionary back to disk.
 

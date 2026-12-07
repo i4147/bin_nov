@@ -1,4 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
+
 """
 Convert XML, YAML and TOML configuration files to JSON.
 
@@ -13,7 +14,6 @@ import sys
 from pathlib import Path
 from typing import TYPE_CHECKING
 from typing import Any, Optional
-
 
 try:
     import toml

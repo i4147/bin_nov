@@ -1,4 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
+
 """
 Print the first kilobyte of a file. Reads the file as UTF-8 (ignoring decode errors) and prints the first 1024 characters, falling back to a binary read when the text mode fails.
 
@@ -13,7 +14,6 @@ Examples:
 from __future__ import annotations
 from pathlib import Path
 import sys
-
 
 if __name__ == "__main__":
     fn = Path(sys.argv[1])

@@ -1,4 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
+
 """Move files belonging to installed packages into ~/tmp/pkgs/<package>.
 
 Run from inside site-packages; accepts package names, wildcards or `all`, preserves the site-packages layout, and can move or delete emptied source directories. --dry-run previews.
@@ -17,6 +18,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING
 from typing import Final
 from collections.abc import Iterable, Iterator, Sequence
+
 
 DEFAULT_OUTPUT_ROOT: Final[Path] = Path.home() / "tmp" / "pkgs"
 RECORD_FILENAME: Final[str] = "RECORD"

@@ -1,4 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
+
 """
 List the added and removed paths of every reachable commit. Walks the history with git, collects the added and removed files per commit (the modified ones are ignored) and prints the report or writes it as JSON with --json.
 

@@ -1,4 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
+
 """
 Remove the functions of the targets that already exist in a reference file. Hashes the normalized bodies of the reference functions, deletes the top-level definitions with the same hash from the target files (-a applies, the default is a dry run) and processes the tree in a pool.
 
@@ -29,6 +30,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING
 from typing import Any
 from collections.abc import Sequence
+
 
 POOL_SIZE: int = 8
 

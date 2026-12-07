@@ -1,4 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
+
 """
 Write every value of a JSON list of objects to its own text file. Reads the list, skips the entries that are not objects and writes each key/value pair to a .txt file named after the key, adding an index suffix when the name is already taken.
 

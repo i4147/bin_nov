@@ -1,4 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
+
 """
 Print the number of characters in a text file. Reads the file as UTF-8 and reports len(text); a missing file prints an error and exits with status 1.
 
@@ -13,7 +14,6 @@ Examples:
 from __future__ import annotations
 from pathlib import Path
 import sys
-
 
 if __name__ == "__main__":
     if len(sys.argv) != 2:

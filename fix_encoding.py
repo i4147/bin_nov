@@ -1,4 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
+
 """
 Detect the text file encodings and convert everything to UTF-8 with LF endings. Reads each text file through charset_normalizer/binaryornot, converts the non-UTF-8 content, normalises the CRLF line endings (--no-dos2unix keeps them), can strip the BOM and offers --dry-run, --backup, --preserve-mtime, include/exclude globs and a size limit.
 
@@ -37,6 +38,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING
 from rich.table import Table
 from collections.abc import Iterator, Sequence
+
 
 UTF8_NAMES: frozenset[str] = frozenset({"utf-8", "utf-8-sig"})
 

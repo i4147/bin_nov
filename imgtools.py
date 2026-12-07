@@ -1,4 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
+
 """
 Image and media optimisation toolkit.
 
@@ -60,7 +61,6 @@ from typing import TYPE_CHECKING
 from pathlib import Path
 import re
 from typing import Any, Callable, Iterable, Sequence
-
 
 try:
     from tqdm import tqdm

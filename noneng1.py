@@ -1,4 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
+
 """
 Detect the non-English text files of a directory. Detects the language of each text file with pycld2 (or the -b backend) on a 4 KB sample, skipping the files with too few letters, prints the detected language and optionally saves the report; the files are scanned in a pool.
 

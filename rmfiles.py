@@ -1,4 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
+
 """
 Remove files listed in a text file (one path per line), reporting space freed.
 

@@ -1,4 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
+
 """
 Translate the non-English (mostly Chinese) lines of files in place. Detects the lines containing CJK or other non-ASCII text, translates them with googletrans or deep_translator (whichever is installed), rewrites the files and processes them in a worker pool with a progress report.
 
@@ -31,7 +32,6 @@ import sys
 from loguru import logger
 from collections.abc import Coroutine
 from typing import Any, Final
-
 
 try:
     from googletrans import Translator

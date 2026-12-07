@@ -1,4 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
+
 """Watch a path and copy archives (.zip/.whl/.tar.*) into ~/tmp/tgz.
 
 Performs an initial filesystem walk, then watches with watchfiles (falling back to watchdog) copying every archive that appears; errors are logged per file.
@@ -14,7 +15,6 @@ import pathlib
 from pathlib import Path
 import sys
 from typing import Any
-
 
 # Prefer watchfiles; fall back to watchdog if unavailable.
 try:
@@ -33,7 +33,6 @@ except ImportError:
     except ImportError:
         msg = "Neither 'watchfiles' nor 'watchdog' is installed. Install one of them, e.g. `pip install watchfiles`."
         raise ImportError(msg)
-
 
 DEST_DIR = pathlib.Path("~/tmp/tgz").expanduser()
 ALLOWED_EXT: tuple[str, ...] = (

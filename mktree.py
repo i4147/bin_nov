@@ -1,4 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
+
 """
 Rebuild a directory tree from a text listing or a screenshot. Same as :doc:`mk_tree` (identical implementation): the tree markup or the OCR result is turned into directories and files under --base, with --assume-dir, --keep-suffix and --dry-run.
 

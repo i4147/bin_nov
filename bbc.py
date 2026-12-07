@@ -1,4 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
+
 """
 Delete Python build leftovers below the current directory. Removes build, dist and target directories, *.egg-info directories, stray PKG-INFO files and auto-generated setup.cfg files (the ones that only contain an empty [egg_info] section).
 

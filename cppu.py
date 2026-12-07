@@ -1,4 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
+
 """
 Reformat C/C++/Java/JS/JSON files in place with clang-format. Runs clang-format -i --style=LLVM over the files named on the command line, or over the matching extensions below the current directory, in parallel, and reports the size change.
 

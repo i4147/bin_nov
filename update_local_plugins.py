@@ -1,4 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
+
 """
 Sync local-plugins.lua with actual plugin directories under ~/projects/lua
 - Removes entries whose `dir` no longer exists
@@ -11,7 +12,6 @@ from __future__ import annotations
 import os
 from pathlib import Path
 import re
-
 
 # ============ CONFIG ============
 LOCAL_LUA = Path.home() / ".config/nvim/lua/plugins/local-plugins.lua"

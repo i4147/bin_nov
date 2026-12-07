@@ -1,4 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
+
 """
 Detect and replace the deprecated pkg_resources usage. Rewrites the common calls (get_distribution version/entry points, resource_filename, require ...) to importlib.metadata/importlib.resources, reports the generic leftovers, and with -a applies the rewrite in a pool.
 

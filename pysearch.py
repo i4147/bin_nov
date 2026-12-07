@@ -1,4 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
+
 """
 Search names, file names, contents and archives from one CLI.
 
@@ -59,7 +60,6 @@ from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
 from typing import TYPE_CHECKING
 from typing import Any, Iterator, Optional, Sequence
-
 
 try:
     import py7zr

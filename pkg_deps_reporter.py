@@ -1,4 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
+
 """
 Report the dependencies of the installed packages by reading their METADATA. Parses the Requires-Dist lines of a package's dist-info (-d sets the site-packages root) or of every installed package with -a, and prints or writes the dependency report (-w).
 

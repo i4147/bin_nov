@@ -1,4 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
+
 """
 Rebuild a readable shell script from its flattened Python form. Tokenizes the flattened input, splits it back into statements, restores the indentation of the blocks and rewrites the heredocs that had been flattened, optionally formatting the result with black and extracting the heredoc bodies to files.
 

@@ -1,4 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
+
 """
 Apply line-by-line translations from a sidecar JSON file to a Python file in place.
 

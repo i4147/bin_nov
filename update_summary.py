@@ -1,4 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
+
 """
 Regenerate SUMMARY.md from the Markdown files of a book tree. Collects every .md file below the current directory, turns the paths into chapter titles and rewrites SUMMARY.md with the sorted link list below the existing header.
 

@@ -1,4 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
+
 """
 Flag .py file names that shadow a standard-library or installed third-party module. Compares the stem of every Python file below the current directory against :data:`sys.stdlib_module_names` and against the distribution names listed in /sdcard/data/pip.txt (pip freeze output), and exits with status 1 when a conflict is found.
 

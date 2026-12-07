@@ -1,4 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
+
 """
 Group similar files by their ssdeep fuzzy hashes. Hashes every file below the current directory with ssdeep, clusters the files whose compare score exceeds the threshold and can copy or move each cluster into a groupNNN directory, writing a CSV/JSON report of the similarity matrix.
 
@@ -21,7 +22,6 @@ from typing import TYPE_CHECKING, Any
 from pathlib import Path
 from typing import Sequence
 from typing import Any, Iterable
-
 
 try:
     from tabulate import tabulate

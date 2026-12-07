@@ -1,4 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
+
 """
 Remove the if [ $(...) -ne 0 ]; then exit 1; fi root checks from shell scripts. Scans the executable or #!-shell files below the current directory and deletes the matching guard blocks (typically the must run as root checks) with a regular expression, rewriting only the files that changed.
 

@@ -1,4 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
+
 """
 Strip comments and docstrings from Python files with per-file limits and reports. -c removes ordinary comments, -d the function/class docstrings, -a everything (module docstrings and annotations included) and --remove-blank-lines the empty lines. --dry-run/--diff preview, --backup keeps a copy, size/token/depth budgets bound the work and --report-json streams a JSON report.
 

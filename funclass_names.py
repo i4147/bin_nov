@@ -1,4 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
+
 """
 Rank the function and class names used in a tree by how often they are referenced. Scans Python sources, wheels and tarballs (including .tar.zst), collects the defined functions/classes and every name or attribute use, and writes func.json and class.json sorted by usage count. Generic names such as main or run are ignored.
 

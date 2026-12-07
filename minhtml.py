@@ -1,4 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
+
 """Recursively minify HTML files in place with the min-html binary.
 
 Walks the given roots (default: cwd), runs min-html on each HTML file with optional CSS/JS minification, reporting per-file savings; supports dry-run, backups and fsync.
@@ -29,7 +30,6 @@ import re
 from typing import TYPE_CHECKING
 from typing import Any, TypeAlias
 from collections.abc import Sequence
-
 
 try:
     from unidecode import unidecode as _translit

@@ -1,4 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
+
 """
 Shuffle the lines of a text file with several strategies. --methods selects the shuffles (regular, the three-pass fisher-yates style variant, and a weighted shuffle), --repeats runs several passes and --test measures how random the output is. Large files are handled through an mmap of the line offsets.
 

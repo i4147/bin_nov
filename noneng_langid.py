@@ -1,4 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
+
 """
 Report every line of text that is not English, using py3langid. Decodes each text file, classifies the lines above the minimum length with py3langid and prints the lines whose detected language is not English with their confidence, colourising the output and skipping binary extensions.
 

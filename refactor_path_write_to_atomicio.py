@@ -1,4 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
+
 """Rewrite direct file writes to dh.atomic_write calls.
 
 libcst-based codemod that finds path.write_text/open(...,'w')-style writes and replaces them with atomic_write, adding the import; designed for large in-place rollouts with preview.

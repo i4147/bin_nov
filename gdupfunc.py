@@ -1,4 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
+
 """
 Detect duplicate Python code with subinterpreters. Normalizes each file's AST (optionally alpha-renaming the variables, --disable-fuzzy turns that off), ignores the small nodes (--min-nodes), reports the duplicates and also writes an HTML report; --max-duplicates turns the run into a CI check.
 

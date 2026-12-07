@@ -1,4 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
+
 """
 Find the duplicate files of the current directory with an xor hash. Hashes every non-empty file in parallel with xorhash, groups the identical hashes and prints each group; -r keeps the first file of a group and deletes the rest.
 

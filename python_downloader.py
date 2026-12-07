@@ -1,4 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
+
 """
 A pip-style download manager for the current directory. Probes each URL for the size and the name, resumes from the .part files, splits the big files over four range requests, shows the pip progress bar and supports the stdlib, requests or pycurl backends with -F to re-download the existing files.
 

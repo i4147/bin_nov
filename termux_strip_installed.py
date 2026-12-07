@@ -1,4 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
+
 """
 Strip installed (dpkg) packages from a package list file, in place.
 

@@ -1,4 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
+
 """
 Unified document conversion CLI.
 
@@ -400,6 +401,7 @@ _MD_LINK = re.compile(r"\[([^\]]+)\]\(([^)]+)\)")
 
 
 def _md_to_rst(text: str) -> str:
+
     def heading(match: re.Match) -> str:
         level = len(match.group(1))
         title = match.group(2).strip()

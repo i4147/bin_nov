@@ -1,4 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
+
 """
 Find duplicate files and replace them with symlinks (reversible).
 

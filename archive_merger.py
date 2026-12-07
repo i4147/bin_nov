@@ -1,4 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
+
 """
 Create tar and tar.gz archives, with optional cleanup of the source folder. The tar subcommand writes a plain tarball, tgz a gzip one (creating the members in parallel) and both can delete the archived folder with --cleanup or keep it with --no-cleanup.
 

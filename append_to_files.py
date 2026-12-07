@@ -1,4 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
+
 """
 append_to_files.py — Append the contents of an input file to every file with a given extension in the current directory (non-recursive).
 

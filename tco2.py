@@ -1,4 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
+
 """
 Translate a one-word-per-line file into a JSON mapping.
 
@@ -20,7 +21,6 @@ import tempfile
 import threading
 from typing import Callable
 from concurrent.futures import Future
-
 
 try:
     from loguru import logger

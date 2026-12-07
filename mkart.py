@@ -1,4 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
+
 """
 Interactive text-art generator for English and Arabic text. Reads text lines from the terminal, detects whether the script is Arabic or Latin and renders the characters as block art (large glyph maps for both scripts). clear clears the screen and quit/exit stops the loop.
 

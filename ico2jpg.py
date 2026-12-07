@@ -1,4 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
+
 """Convert .ico and .icns icon files to .jpg images.
 
 Selects the largest embedded size where available, writes a .jpg next to each input and optionally removes the original.

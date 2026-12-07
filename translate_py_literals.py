@@ -1,4 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
+
 """
 Translate non-English string literals in Python scripts in place.
 
@@ -13,7 +14,6 @@ import sys
 from typing import TYPE_CHECKING, Any
 from functools import lru_cache
 from pathlib import Path
-
 
 try:
     from translate import Translator

@@ -1,4 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
+
 """
 Generate a requirements.txt by inspecting the Python files of a project. Collects the third-party imports with ast, resolves their installed versions, skips the local packages and the stdlib and writes the pinned requirements; -s writes a separate file per subdirectory.
 

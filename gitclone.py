@@ -1,4 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
+
 """
 Clone a git repository, fetching submodules when it has any. Clones into the directory named after the repository (--recursive is added when the remote advertises submodules), reports the default branch and exits with the status of git clone.
 

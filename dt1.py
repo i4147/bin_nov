@@ -1,4 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
+
 """
 Translate a text file in resumable chunks. Splits the text into ~2500-character chunks, translates them with DeepL, deep_translator, translate, Bing, googletrans or pygoogletranslation (automatic fallback), saves the chunks.json progress periodically, throttles the requests and lists the failed chunk indexes.
 

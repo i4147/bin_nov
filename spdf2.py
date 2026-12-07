@@ -1,4 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
+
 """
 Optimise PDF files with qpdf's object streams.
 Runs qpdf --linearize --object-streams=generate into a temporary file and keeps it only when it is smaller than the original, reporting the sizes and the total space freed.

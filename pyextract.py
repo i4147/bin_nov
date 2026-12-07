@@ -1,4 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
+
 """
 Extract the functions, classes and constants of Python sources and archives. Parses with ast, LibCST or tree-sitter (--parser), writes the entities with the per-entity, per-type, per-folder, JSON or SQLite layout (--layout), skips the tests with --skip-tests and also reads the .py members of zip, wheel, tar and zstd archives.
 
@@ -42,7 +43,6 @@ import re
 
 from loguru import logger
 from typing import Any, Iterable, Iterator, Optional
-
 
 try:
     import tree_sitter

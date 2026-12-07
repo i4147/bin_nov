@@ -1,4 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
+
 """
 Extract the plain text of HTML files. Parses the markup with :mod:`html.parser`, drops the scripts, styles and head content, turns the block-level tags into line breaks and writes the extracted text back or to the chosen output, processing whole trees in parallel.
 

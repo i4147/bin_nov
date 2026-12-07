@@ -1,4 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
+
 """
 Colour utilities: extract, convert, sort and display hex colours.
 
@@ -60,7 +61,6 @@ from pathlib import Path
 import re
 from typing import Any, Iterator, Optional, Sequence
 
-
 try:
     from dh import cprint, is_binary, should_skip
 except ImportError:
@@ -112,6 +112,7 @@ def _clamp(x: float) -> float:
 
 
 def _luminance(r: int, g: int, b: int) -> float:
+
     def f(x: float) -> float:
         x /= 255.0
         return x / 12.92 if x <= 0.04045 else ((x + 0.055) / 1.055) ** 2.4

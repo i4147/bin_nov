@@ -1,4 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
+
 """
 Convert a Java serialized binary into JSON. Parses the stream with javaobj, turns the Java objects and strings into dictionaries (dropping the internal fields) and writes the list to the requested JSON file.
 

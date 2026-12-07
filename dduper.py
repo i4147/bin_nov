@@ -1,4 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
+
 """Find repeated top-level Python objects and consolidate them into a utils module.
 
 Parses modules with libcst (with tree-sitter as a fallback extractor) including archives, hashes top-level functions, classes and constants, and reports exact duplicates; --move/--copy relocate or replicate the duplicates into a shared utils.py.
@@ -26,7 +27,6 @@ from typing import TYPE_CHECKING, Any, Literal, TypedDict, cast
 import libcst as cst
 from collections.abc import Iterable, Sequence
 from types import ModuleType
-
 
 try:
     import brotli as _brotli
@@ -104,7 +104,6 @@ except ImportError:
 
     _logger = _LoguruCompat()
 
-
 ObjectKind = Literal["function", "class", "constant"]
 
 SUPPORTED_ARCHIVES: tuple[str, ...] = (
@@ -122,7 +121,6 @@ SUPPORTED_ARCHIVES: tuple[str, ...] = (
     ".zst",
     ".br",
 )
-
 
 TEST_DIR_NAMES: frozenset[str] = frozenset({"test", "tests", "testing"})
 

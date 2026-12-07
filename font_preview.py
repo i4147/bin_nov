@@ -1,5 +1,6 @@
 #!/data/data/com.termux/files/usr/bin/env python
 # File: font_preview.py
+
 """Build an HTML page that previews every font file under a folder."""
 
 from __future__ import annotations
@@ -12,6 +13,7 @@ from base64 import b64encode
 from html import escape
 from pathlib import Path
 from urllib.parse import quote
+
 
 DEFAULT_OUTPUT: Path = Path("font_preview.html")
 FONT_FORMATS: dict[str, tuple[str, str]] = {

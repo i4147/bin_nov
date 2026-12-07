@@ -1,4 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
+
 """Unified PDF toolkit.
 
 Consolidates the former pdftools2.py (pypdf-based) and pdftoolz.py
@@ -30,7 +31,6 @@ from pathlib import Path
 from typing import TYPE_CHECKING
 from typing import Any, Iterable, Optional
 import pymupdf
-
 
 # ---------------------------------------------------------------------------
 # Helpers

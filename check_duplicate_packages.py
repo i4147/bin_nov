@@ -1,4 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
+
 """
 Report Python packages installed both system-wide and in the user site directory. Scans every site-packages directory known to :mod:`site`, matches packages by name across the system and user locations and prints the version of each copy, flagging version mismatches. Scanning of the two sets runs in parallel threads.
 

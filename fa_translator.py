@@ -1,4 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
+
 """
 Persian to English (and back) translation toolkit.
 
@@ -55,7 +56,6 @@ import re
 
 from loguru import logger
 from typing import Any, Iterable, Optional, Self, Sequence
-
 
 try:
     from deep_translator import GoogleTranslator

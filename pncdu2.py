@@ -874,6 +874,7 @@ def render(res: ScanResult, label: str, o: RenderOpts) -> Iterator[str]:
 
 
 def export_ncdu(root: Node, out: Path, label: str) -> None:
+
     def info(n: Node, name: str) -> dict[str, Any]:
         d: dict[str, Any] = {
             "name": name or "[error]",

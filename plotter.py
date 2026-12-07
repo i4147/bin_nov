@@ -1,4 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
+
 """
 Plot a mathematical expression and save it as plot.png. Accepts f(x)=<expression> on the command line, evaluates it over -10..10 with numpy (sin, cos, tan, sqrt, exp, log, pi and e are available) and renders a labelled Matplotlib figure to plot.png at 300 dpi.
 

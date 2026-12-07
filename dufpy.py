@@ -13,6 +13,7 @@ from typing import TYPE_CHECKING, TypeAlias
 from xxhash import xxh64_hexdigest
 from collections.abc import Iterable
 
+
 ProcessResult: TypeAlias = tuple[str, str | None, str | None]
 ProcessingFailure: TypeAlias = tuple[str, str]
 

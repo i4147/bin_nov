@@ -1,4 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
+
 """
 Minify HTML files in place with lxml. Parses the document with lxml, drops comments, collapses whitespace between tags and optionally removes attribute quotes before rewriting the file. HTMLMinifier exposes the same transformation as a class.
 

@@ -1,4 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
+
 """
 Build a wheel from the current directory into /sdcard/whl. Changes to the parent directory and runs wheel pack on the current one with -d /sdcard/whl as the destination.
 
@@ -14,7 +15,6 @@ from __future__ import annotations
 import os
 from pathlib import Path
 import subprocess
-
 
 if __name__ == "__main__":
     target_dir = Path.cwd().resolve()

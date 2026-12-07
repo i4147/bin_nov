@@ -1,4 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
+
 """
 Print a file line by line with correct right-to-left rendering. Each line is passed through faprint (the Persian text shaper) and printed, so mixed Persian/English text keeps its visual order in a terminal.
 

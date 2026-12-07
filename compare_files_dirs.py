@@ -1,4 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
+
 """
 File and directory comparison utilities in one CLI.
 
@@ -59,7 +60,6 @@ from string import Template
 from pathlib import Path
 from typing import TYPE_CHECKING
 from typing import Any, Optional
-
 
 try:
     from dh import cprint

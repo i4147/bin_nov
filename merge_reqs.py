@@ -1,4 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
+
 """
 Generate a requirements.txt from a project tree. The scan subcommand collects the imports (ast or regex, notebooks and archives included), resolves them against the stdlib, the local modules and a package mapping and writes the requirements; metadata extracts the Requires-Dist lines of the installed METADATA files. A file cache and a pip package list keep the runs fast.
 
@@ -36,7 +37,6 @@ from pathlib import Path
 import re
 from typing import TextIO
 from typing import Any, Iterable, Iterator, Optional, Sequence
-
 
 try:
     from tqdm import tqdm as _tqdm

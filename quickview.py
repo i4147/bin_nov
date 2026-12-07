@@ -1,4 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
+
 """
 Browse the files of the current directory with a curses preview. Lists the directory in a curses window, shows the first 20 lines of the highlighted file and lets you move with the arrow keys and quit with q.
 

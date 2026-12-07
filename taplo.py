@@ -1,4 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
+
 """
 A pure-Python TOML formatter. Tokenizes the document, builds a small AST (tables, arrays of tables, key/value pairs), normalises the spacing, the indentation and the quote style of the keys and values and prints the formatted TOML, with the formatting rules held in FormatConfig.
 
@@ -17,7 +18,6 @@ from io import StringIO
 from dataclasses import dataclass, field
 from enum import Enum, auto
 from typing import TYPE_CHECKING
-
 
 from loguru import logger
 from pathlib import Path

@@ -1,4 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
+
 """
 Translate the comments, docstrings and print statements of Python files in place. Collects the translatable strings with tokenize/ast, batches them through deep_translator (or another backend), applies the replacements, keeps a .translation_state.json for the resume and works through the files concurrently.
 

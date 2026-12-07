@@ -1,4 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
+
 """
 Split text files into chunks of at most ~16 000 characters. Cuts each file at a sentence or line boundary near the CHUNKSIZE limit (15 850 characters) and writes the parts as separate files, which keeps every chunk inside a model's context window.
 

@@ -1,4 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
+
 """
 Rewrite the deprecated ast.Str/ast.Num/ast.Bytes/ast.NameConstant/ast.Ellipsis usages to ast.Constant. Finds the deprecated node constructors and the visit_Str/visit_Num-style visitor methods, rewrites them with the right value type, and supports --apply (dry run by default), --diff, --backup, --stdin, --json, include/exclude globs and a verbose per-fix listing.
 
@@ -37,6 +38,7 @@ import re
 from typing import TYPE_CHECKING
 from typing import Final
 from collections.abc import Iterator, Sequence
+
 
 __version__: str = "1.1.0"
 DEPRECATED_FAMILY: Final[dict[str, str]] = {

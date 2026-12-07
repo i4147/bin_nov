@@ -1,4 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
+
 """
 Detect and add if __name__ == "__main__": guards to Python files. The check subcommand reports the files without a guard, fix either moves the top-level code into a main() (--strategy ast) or appends the guard with a placeholder main() (--strategy template); --exclude, --dry-run and --indent tune the run.
 

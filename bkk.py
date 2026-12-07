@@ -1,4 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
+
 """
 Delete every *.bak file under the current directory. Walks the tree, prints each backup file relative to the current directory and unlinks it.
 
@@ -13,7 +14,6 @@ Examples:
 from __future__ import annotations
 import os
 from pathlib import Path
-
 
 if __name__ == "__main__":
     cwd = Path.cwd()

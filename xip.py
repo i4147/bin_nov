@@ -1,4 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
+
 """
 Print the public IP address and its country and city via ipinfo. Loads the IPINFO_TOKEN from ~/.env with python-dotenv, queries the ipinfo service and prints the address, the country and the city in colour.
 
@@ -17,7 +18,6 @@ from pathlib import Path
 from dh import cprint
 from dotenv import load_dotenv
 import ipinfo
-
 
 if __name__ == "__main__":
     env_path = Path.home() / ".env"

@@ -1,4 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
+
 """
 Check that every installed distribution can still be imported. Imports each package reported by importlib.metadata.distributions() and prints the failures (with the exception) plus a summary of how many packages import cleanly.
 

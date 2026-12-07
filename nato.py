@@ -1,4 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
+
 """
 Spell text with the NATO phonetic alphabet. Takes the text as an argument or from -f and prints the letters as the NATO words (Alpha, Bravo ... Zulu), ignoring everything that is not a letter.
 

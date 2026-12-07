@@ -1,4 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
+
 """
 Find the installed distributions that depend on a given package. Scans the METADATA files of the user site-packages for a Requires-Dist: line mentioning the package name and prints the distribution directory names that match.
 

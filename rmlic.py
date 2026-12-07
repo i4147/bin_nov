@@ -1,4 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
+
 """
 Remove license header blocks from source files. Loads the known license patterns from /sdcard/lic, deletes the matching blocks (with the surrounding blank lines) from the files below the current directory and reports what changed.
 

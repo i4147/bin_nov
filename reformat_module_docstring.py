@@ -1,4 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
+
 """Reformat module docstrings into a canonical layout.
 
 libcst-based codemod that reflows each module docstring to the target width (textwrap) and rewrites the file; built on the parallel_runner two-pass harness.
@@ -14,14 +15,12 @@ import re
 import sys
 from typing import TYPE_CHECKING
 
-
 import libcst as cst
 from pathlib import Path
 
 from parallel_runner import FileFilter, TaskOutcome
 import argparse
 from collections.abc import Callable, Sequence
-
 
 # Section headers recognised inside a docstring (matched as "Header:").
 SECTION_HEADERS: tuple[str, ...] = (

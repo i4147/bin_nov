@@ -1,4 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
+
 """
 Split a text file into chunks, translate each chunk, and save results to JSON.
 
@@ -278,6 +279,7 @@ def translate_with_retry(
     target_lang: str,
     delay: float,
 ) -> str:
+
     @retry(
         reraise=True,
         stop=stop_after_attempt(3),

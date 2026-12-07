@@ -1,4 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
+
 """
 Deobfuscate a bash script whose commands are assembled from variables and eval. Parses the string assignments in the file, substitutes the variables into the eval string, removes the escape noise and prints (or writes with -o) the readable script. Variables that cannot be resolved are reported instead of guessed.
 
@@ -60,6 +61,7 @@ def find_eval_expr(src: str) -> str | None:
 
 
 def substitute(expr: str, variables: dict[str, str]) -> str:
+
     def repl(m: re.Match) -> str:
         name = m.group(1) or m.group(2)
         return variables.get(name, m.group(0))

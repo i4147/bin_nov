@@ -1,4 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
+
 """
 Strip the comments and docstrings of Python files with LibCST. Rewrites each file without its comments and docstrings while preserving the shebangs, the # type: hints and the # fmt: markers, validates the syntax and processes the targets in a pool.
 
@@ -30,6 +31,7 @@ import libcst as cst
 from typing import Final
 from collections.abc import Sequence
 from multiprocessing.pool import AsyncResult
+
 
 PRESERVE_PREFIXES: Final[tuple[str, ...]] = ("#!", "# type:", "# fmt:")
 PRESERVE_EXACT: Final[frozenset[str]] = frozenset({"# fmt: skip", "# fmt: on", "# fmt: off"})

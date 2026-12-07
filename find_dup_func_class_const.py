@@ -1,4 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
+
 """
 Find and consolidate the duplicate functions, classes and constants of a tree. Hashes the top-level definitions with ast, groups the identical ones and with -m writes them into dh.py, removing the copies from the sources and adding the imports they need.
 

@@ -1,4 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
+
 """
 Run `wheel pack` on one or more directories and remove each on success.
 
@@ -23,7 +24,6 @@ from typing import TYPE_CHECKING
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Optional
-
 
 # ---------------------------------------------------------------------------
 # helpers

@@ -1,4 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
+
 """
 Search Google Images and download the results. Builds the image-search URL from the query and the extra filters (exact/optional/excluded words, size, colour, type), scrapes the result links with Selenium and downloads them in parallel with requests, httpx or pycurl.
 
@@ -31,7 +32,6 @@ from typing import TYPE_CHECKING
 from pathlib import Path
 import sys
 from typing import Any, Iterable, Sequence
-
 
 try:
     import requests

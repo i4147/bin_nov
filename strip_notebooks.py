@@ -1,4 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
+
 """
 Strip outputs from Jupyter notebook (.ipynb) files.
 
@@ -13,6 +14,7 @@ from multiprocessing import Pool
 from pathlib import Path
 from typing import TYPE_CHECKING
 from multiprocessing.pool import AsyncResult
+
 
 StripResult = tuple[Path, bool, str]
 

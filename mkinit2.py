@@ -1,4 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
+
 """
 Rebuild the __init__.py of a package from its modules' public names. Collects the public definitions per module in a process pool, merges them with the declarations already present in __init__.py and writes a new file that imports everything (backing up the previous version).
 

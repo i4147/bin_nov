@@ -1,4 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
+
 """
 Write module docstrings for Python files with the felo superagent. Sends a simplified view of each module to felo-sa.mjs, cleans the answer into a Google-style docstring and inserts it (with --force even over an existing one). Options cover the glob to walk, concurrency, delay between calls, a log file and a dry run; files that already fail noisily are skipped.
 
@@ -36,6 +37,7 @@ from pathlib import Path
 import re
 from typing import TYPE_CHECKING
 from collections.abc import Sequence
+
 
 FELO_CLI: Path = Path(environ.get("FELO_CLI", "/data/data/com.termux/files/home/bashbin/felo-sa.mjs"))
 TIMEOUT: int = int(environ.get("FELO_TIMEOUT", "300"))

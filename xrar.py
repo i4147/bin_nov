@@ -1,4 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
+
 """
 Extract the RAR archives below a directory, including their split parts. Finds the .rar files, resolves the .partN.rar/.rNN companions, extracts each of them in a process pool into a folder next to the archive and reports the resulting size.
 

@@ -1,4 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
+
 """
 Scan archives in a directory (sizes, integrity, extraction).
 
@@ -15,7 +16,6 @@ import tarfile
 import zipfile
 from pathlib import Path
 from typing import TYPE_CHECKING
-
 
 try:
     import py7zr

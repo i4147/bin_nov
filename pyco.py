@@ -1,4 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
+
 """
 Delete every __pycache__ directory below the current directory. Removes the bytecode caches with :func:`shutil.rmtree` and prints how many directories were deleted and how much space was freed.
 

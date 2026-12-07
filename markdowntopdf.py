@@ -1,4 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
+
 """
 Convert Markdown files to PDF with WeasyPrint. Renders the Markdown (tables, magic links, better emphasis, fenced code; extras and a JSON config are accepted), styles it with the given CSS (.xz supported, default /sdcard/_static/css/markdown.css.xz) and writes one PDF per input, in parallel.
 

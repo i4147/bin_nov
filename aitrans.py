@@ -1,4 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
+
 """
 Translate text files in place with an AI model. Collects the files of the requested extensions (txt and md by default), translates each one with the OpenAI client and falls back to Gemini when OpenAI is unavailable, writing the translation over the original in the target language.
 
@@ -22,7 +23,6 @@ import sys
 from pathlib import Path
 from typing import TYPE_CHECKING
 from typing import Any
-
 
 try:
     from openai import OpenAI

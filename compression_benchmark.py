@@ -1,4 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
+
 """
 Compare every available compression codec on one file or folder. Runs gzip, bz2, xz, zip, brotli, zstandard, lz4, 7z, lzma, snappy, zopfli, PPMd and deflate64 at several levels (each codec only when its package is installed), prints size/ratio/time for every combination, then copies the smallest result next to the input.
 
@@ -23,7 +24,6 @@ import time
 import zipfile
 from pathlib import Path
 from typing import Any, Callable, Optional
-
 
 try:
     import brotli

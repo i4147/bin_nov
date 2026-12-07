@@ -1,4 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
+
 """
 Check HTML files for unbalanced tags with several parsers. --backend selects html.parser (default), lxml, html5lib, BeautifulSoup or tidy; each backend reports the mismatched closing tags, the unclosed elements and the stray end tags of the files below the current directory.
 

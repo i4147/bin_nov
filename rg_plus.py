@@ -1,4 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
+
 """ripgrep-like search across files, compressed archives, and removed Git files (Python 3.14+)."""
 
 from __future__ import annotations

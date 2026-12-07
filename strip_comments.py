@@ -1,4 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
+
 """
 Strip comments from source files recursively (Python, shell, JS, TOML, Rust, Lua).
 

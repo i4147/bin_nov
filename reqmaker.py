@@ -1,4 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
+
 """
 Write the missing pip dependencies to requirements.txt. Runs pip check, parses the requires X, which is not installed lines, resolves the names against the installed package list (cached for the day, --no-cache/--refresh-cache) and appends them to the requirements file, skipping the blacklisted packages.
 

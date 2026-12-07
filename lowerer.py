@@ -1,4 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
+
 """
 Lower-case the whole content of a text file. Reads the file as UTF-8, applies :meth:`str.lower` to the entire text and writes it back in place.
 

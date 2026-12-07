@@ -1,4 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
+
 """
 Extract the keys of a JSON document into a text file. Recurses through the objects and the lists, writes the keys one per line to keys.txt (or -o) and can sort them (-s) and keep only the unique ones (-u).
 

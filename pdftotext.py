@@ -1,4 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
+
 """
 Extract the text of PDF files with a choice of backends. --backend selects pymupdf (PyMuPDF), pypdf, pdfplumber or pdfminer; pages can be joined or written one file per page with --perpage, spaces are normalised, and --password opens protected documents.
 

@@ -1,4 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
+
 """
 Convert tar/zip archives to .tar.br and back. Repacks the tar, zip, tgz, txz, zst and 7z archives as Brotli-compressed tars (quality 11, or 3 above 10 MB, streamed in 1 MB chunks) with eight parallel jobs, and -d decompresses the .tar.br files again.
 
@@ -36,6 +37,7 @@ import zipfile
 from pathlib import Path
 from typing import TYPE_CHECKING
 from collections.abc import Iterator
+
 
 ARCHIVE_SUFFIXES: tuple[str, ...] = (
     ".tar.gz",

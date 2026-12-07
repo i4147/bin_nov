@@ -1,4 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
+
 """
 Python source cleaner: docstrings and comments.
 
@@ -52,7 +53,6 @@ from pathlib import Path
 
 from loguru import logger
 from typing import Any, Optional, Sequence
-
 
 try:
     import libcst as cst

@@ -1,4 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
+
 """
 Strip comments and docstrings from Python files in place using the tree-sitter parser.
 
@@ -24,6 +25,7 @@ from concurrent.futures import Future
 from rich.console import Console
 from tree_sitter import Node, Parser
 from collections.abc import Iterator
+
 
 Edit = tuple[int, int, bytes]
 DIRECTIVE = re.compile(

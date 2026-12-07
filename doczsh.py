@@ -1,4 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
+
 """
 Add short end-of-line explanations to zsh scripts for beginners.
 
@@ -12,7 +13,6 @@ import re
 import sys
 from typing import TYPE_CHECKING
 from collections.abc import Iterator
-
 
 if sys.version_info >= (3, 14):
     from concurrent.futures import InterpreterPoolExecutor as Pool  # Python 3.14+

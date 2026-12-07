@@ -1,4 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
+
 """
 Network toolkit: proxies, IP, ping, DNS and signal.
 
@@ -63,7 +64,6 @@ from typing import TYPE_CHECKING, Any
 from pathlib import Path
 import re
 from typing import Optional, Sequence
-
 
 try:
     from colorama import (

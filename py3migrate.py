@@ -1,4 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
+
 """
 Python 2 to 3 migration toolbox.
 Subcommands:

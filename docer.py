@@ -1,4 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
+
 """
 Move a document into /sdcard/doc. Copies the given file into /sdcard/doc (creating the directory when needed) and deletes the original; an existing destination aborts the move instead of overwriting.
 

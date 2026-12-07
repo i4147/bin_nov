@@ -1,4 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
+
 """
 Build a word-frequency JSON from the files below the current directory. Tokenizes the text files (regex by default, or nltk, blingfire, sacremoses, spacy, pyonmttok) in a pool, counts the words and writes them to word_freq.json for the ~/.personal_dict used by the spelling tools.
 
@@ -51,6 +52,7 @@ def _ensure_punkt() -> None:
 
 
 def _make_regex() -> Callable[..., Any]:
+
     def tok(text: str) -> list[str]:
         return [m.group().lower() for m in WORD_RE.finditer(text)]
 

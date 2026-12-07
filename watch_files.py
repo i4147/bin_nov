@@ -1,4 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
+
 """
 Watch files/directories for changes (stdlib polling, no deps needed). Analysis / deduplication ------------------------ Six watchers did two jobs: - **Report changes**: watcher.py (watchfiles one-liner), dw.py and watch_file.py (mtime polling + tail), fwatcher.py (tail a Tor log until "100% (done)") -> watch plus tail. The original "boostraped 100%" typo is preserved as the default --until pattern set alongside the correct spellings. - **Copy changed files somewhere**: dw -c, where.py (watchdog, extension filters, debouncing) and wtmp.py (watchdog, archive suffixes, startup scan) -> watch --copy-to DIR with --extensions/--exclude-extensions. Polling was kept over watchfiles/watchdog so the tool needs zero third-party packages. Examples -------- python3 file_watch_tool.py watch src/ python3 file_watch_tool.py watch . --copy-to ~/tmp/tmp -e py,txt python3 file_watch_tool.py tail ~/.tor/tor.log --until "100% (done)" python3 file_watch_tool.py watch ~/Downloads --once # single scan
 
@@ -14,6 +15,7 @@ import time
 from pathlib import Path
 from typing import TYPE_CHECKING
 from collections.abc import Sequence
+
 
 ARCHIVE_SUFFIXES: tuple[str, ...] = (
     ".tar.gz",

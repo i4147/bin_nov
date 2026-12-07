@@ -1,4 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
+
 """
 Stage everything, commit with a timestamp message and push. Stages the changes (warning about the empty files), creates the YYYY-MM-DD HH:MM message or the -m one, commits and pushes to the remote/branch, with --force-with-lease, --allow-empty, --dry-run and -y for the confirmations.
 
@@ -29,7 +30,6 @@ from typing import TYPE_CHECKING
 from pathlib import Path
 from typing import Literal, Protocol
 from typing import Any, Sequence
-
 
 try:
     import git as gitpython

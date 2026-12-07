@@ -1,4 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
+
 """
 Run ruff over the Python files below the current directory. Includes the extension-less files whose first line looks like a Python script, skips binaries and caches, and invokes ruff check (optionally with the arguments given on the command line).
 

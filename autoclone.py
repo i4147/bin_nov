@@ -1,4 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
+
 """
 Clone the GitHub repositories named in a file, skipping large or unwanted ones. Reads one owner/repo per line from the file given on the command line, looks up each repository size through the GitHub API (cached for a week in repo_sizes.json) and clones only the repositories no larger than 5 MB. Names containing django, flask, torch, tensor, llm or mcp are skipped. A GITHUB_TOKEN in ~/.env raises the API rate limit.
 

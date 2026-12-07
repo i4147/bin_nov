@@ -1,4 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
+
 """
 A pip-style download manager with progress bars. Downloads the URLs (or the list of -f) with the stdlib, requests or pycurl backend, picks the chunk size from the size, resumes from the .part files, derives the name from the URL or the Content-Disposition and shows the pip-style progress display.
 

@@ -1,4 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
+
 """
 Merge Persian↔English translation pairs and keep the untranslated words aside. Pairs the input files, loads the existing translations, merges the new entries and appends the words that could not be matched to the failed list, logging progress with loguru and saving as it goes.
 

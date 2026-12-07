@@ -1,4 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
+
 """
 Count the unique non-blank lines of text files, per extension. Walks the given paths (or the current directory), skips binaries by extension and counts the stripped lines that appear more than once, grouping the counts per file extension. --pool-method selects how the counting jobs are spread over the worker pool.
 
@@ -29,6 +30,7 @@ from dh import BINARY_EXT
 from multiprocessing.pool import AsyncResult
 from typing import TypeAlias
 from collections.abc import Sequence
+
 
 EXCLUDED_EXT: frozenset[str] = frozenset(BINARY_EXT)
 POOL_METHODS: tuple[str, ...] = ("map", "starmap", "imap_unordered", "apply_async")

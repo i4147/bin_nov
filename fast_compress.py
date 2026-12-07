@@ -1,4 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
+
 """
 Compress or decompress the files of a directory with zstd or xz. The zstd subcommand compresses with 4 threads at level 3 (--level 1-22) and the xz one through lzma_mt; both work in a process pool, skip the excluded and package directories, keep the originals with --keep and --simple switches to a plain recursive glob.
 
@@ -35,7 +36,6 @@ from typing import TYPE_CHECKING, Any
 from dataclasses import dataclass
 from pathlib import Path
 from collections.abc import Sequence
-
 
 try:
     import lzma_mt

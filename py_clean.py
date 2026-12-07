@@ -1,4 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
+
 """
 Strip the comments, docstrings and type hints of Python files with LibCST. -c removes the comment blocks, -d the docstrings, -t the annotations plus the unused typing imports and -a everything; an .ignore file filters the tree, the writes can be previewed with --dry-run/--diff and backed up, and every pool method is supported.
 

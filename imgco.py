@@ -1,4 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
+
 """
 Convert images to a target format. Chooses the backend (OpenCV, scikit-image, Pillow or ImageMagick), converts each image to --to (jpg by default) at the given quality, keeps or replaces the sources (-k/-f) and runs the conversion in parallel with --dry-run/--list-targets support.
 

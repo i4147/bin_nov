@@ -1,4 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
+
 """
 Fix the escaped regexes, invalid escape sequences, bytes literals and is comparisons. Rewrites the regex patterns and the string literals that should be raw, doubles the invalid escapes, fixes the non-ASCII bytes and the is comparisons with literals (--no-is skips that); --check makes it a CI gate, --diff/--backup/--dry-run control the output.
 
@@ -36,6 +37,7 @@ from pathlib import Path
 import re
 from typing import TYPE_CHECKING, NamedTuple
 from collections.abc import Iterator, Sequence
+
 
 PYTHON_SUFFIXES: frozenset[str] = frozenset({".py", ".pyw", ".pyi"})
 ALL_FIXES: frozenset[str] = frozenset({"regex", "escape", "bytes", "is"})

@@ -1,4 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
+
 """
 Edit Persian text with a live faprint preview. Opens the file in urwid, curses, prompt_toolkit or textual (-b), shows the reshaped Persian rendering of the lines around the cursor and saves and quits with Ctrl+Q.
 
@@ -28,12 +29,13 @@ from pathlib import Path
 import sys
 from typing import Any, Sequence
 
-
 try:
     from faprint import format_persian
 except ImportError:
     sys.path.insert(0, str(Path(__file__).resolve().parent))
     from core import format_persian
+
+
 CTX: int = 2
 
 

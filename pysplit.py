@@ -1,4 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
+
 """Split a file into fixed-size chunks.
 
 Parses a size like 512KB/10MB/1GB and writes sequential .partNNN files next to the input, in binary multiples.

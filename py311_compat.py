@@ -1,4 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
+
 """
 Find .py files in the current directory (recursively) that:
   - compile successfully with Python 3.14 (current interpreter)
@@ -12,6 +13,7 @@ import subprocess
 import sys
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from pathlib import Path
+
 
 HERE = Path.cwd()
 PY311 = "python3.11"

@@ -1,4 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
+
 """
 Extract the base64 data URIs of CSS, JS and HTML files into asset files.
 

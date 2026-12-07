@@ -1,4 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
+
 """
 Detect and fix file-extension mismatches, or extract Python-like lines. The fix subcommand sniffs each file (shebang, puremagic, libmagic, filetype, file, signatures, mimetypes) and renames the ones whose suffix does not match, validate checks a set of binary/text extensions and extract-python pulls the Python-looking lines out of a mixed file; --apply/--confirm control the renames.
 

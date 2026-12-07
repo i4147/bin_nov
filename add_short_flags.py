@@ -1,4 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
+
 """
 add_short_flags.py - add one-letter aliases to argparse long options, in place.
 

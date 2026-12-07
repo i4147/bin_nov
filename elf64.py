@@ -1,4 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
+
 """
 Recursively find the 64-bit ELF binaries of a directory. Parses the ELF headers with pyelftools, prints each 64-bit binary with its type, machine, entry point and section summary and with -r deletes the matches; -L follows the symlinks.
 

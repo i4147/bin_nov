@@ -1,4 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
+
 """
 Image and HTML conversion toolkit.
 
@@ -57,7 +58,6 @@ from pathlib import Path
 from dh import SKIP_DIRS
 from loguru import logger
 from typing import Any, Iterable, Optional, Sequence
-
 
 try:
     from PIL import Image, UnidentifiedImageError

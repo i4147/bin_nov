@@ -1,4 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
+
 """
 Download helpers built on requests. get_resource fetches a URL (or a local path/file: URI) and returns its bytes, save_file stores it under the name derived from the URL (with a checksum for the duplicates) and the SaveToDisk stream wrapper adds a progress report while writing.
 

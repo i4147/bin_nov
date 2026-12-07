@@ -1,4 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
+
 """
 Compress or decompress the files of a tree with bzip2 or gzip.
 

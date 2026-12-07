@@ -1,4 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
+
 """
 Unified document-to-PDF converter (HTML, Markdown, CHM, SVG, dictionaries).
 

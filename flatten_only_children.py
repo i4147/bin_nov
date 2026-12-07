@@ -1,4 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
+
 """
 Flatten the only-child subdirectory chains and remove the empty directories. Repeatedly moves the single subdirectory of a directory up to its parent, then deletes the empty directories bottom-up under the given root.
 

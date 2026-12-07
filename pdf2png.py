@@ -1,4 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
+
 """
 Render a PDF to PNG files with pdftoppm. Calls poppler's pdftoppm for the given file at the requested dpi (200 by default), writes the images into the output directory (named after the PDF when omitted) and renumbers them as <name>_page_NNN.png.
 

@@ -1,4 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
+
 """
 Diagnose the shell setup: PATH entries, executables, aliases and functions. Lists the entries of PATH with duplicate detection, hashes the executables it finds, and extracts the aliases and functions defined by the shell rc file (~/.bashrc by default). --fix-dedup rewrites the rc file without the repeated entries.
 

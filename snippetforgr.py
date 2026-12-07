@@ -1,4 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
+
 """
 Unified code-snippet extractor for Markdown, HTML and other text files.
 

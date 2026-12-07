@@ -1,4 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
+
 """
 Extract python here-documents from shell scripts into standalone Python files. Finds python <<EOF style blocks, re-indents the captured code and writes it next to the caller as <script>.py (<script>_1.py, _2 ... when a script contains several blocks), formatting the result along the way.
 

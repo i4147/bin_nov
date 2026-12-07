@@ -1,4 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
+
 """
 Split PDFs into one file per page or extract the text page by page. Processes the PDFs given on the command line (or found below the current directory) with pypdf in a worker pool. --text writes .txt files per page instead of single-page PDFs, and --output-dir selects where the results go (./output by default).
 
@@ -28,6 +29,7 @@ from typing import TYPE_CHECKING
 from multiprocessing.pool import AsyncResult
 from typing import Final, TypeAlias
 from collections.abc import Sequence
+
 
 POOL_METHODS: Final[tuple[str, ...]] = (
     "map",

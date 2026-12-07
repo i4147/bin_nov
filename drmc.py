@@ -1,4 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
+
 """
 Strip the comments, docstrings and annotations of Python files. -c removes the comments, -d the docstrings, -a/-x everything, -t the annotations; the backend is ast, LibCST or tree-sitter (-b), the writes are atomic, and --dry-run, --diff, --backup and every pool method are available.
 

@@ -1,4 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
+
 """
 Turn a one-item-per-line file into a Python set literal and copy it to the clipboard. Quotes each line (choosing the quote character that does not clash with the content) and writes {"a", "b", ...} back to the file, then sends the text to termux-clipboard-set when that command is available.
 

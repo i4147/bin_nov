@@ -1,4 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
+
 """
 Extract the subtitle streams embedded in a video with ffmpeg/ffprobe.
 

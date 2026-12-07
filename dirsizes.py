@@ -1,4 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
+
 """
 Find the files and directories with the largest footprint. Walks a directory with a bounded depth, keeps the top K entries by recursive size (or by the individual file size with --mode file), honours the --exclude patterns and prints a rich table, optionally reversed.
 

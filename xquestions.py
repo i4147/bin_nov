@@ -1,4 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
+
 """
 Extract sentences ending with Persian or English question marks into q.txt.
 
@@ -7,7 +8,6 @@ Extract sentences ending with Persian or English question marks into q.txt.
 from __future__ import annotations
 from pathlib import Path
 import re
-
 
 # Text-based file extensions to scan
 TEXT_EXT: set[str] = {

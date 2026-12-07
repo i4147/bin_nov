@@ -1,4 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
+
 """
 PyPI queries: newest packages (RSS), name search, download stats. Analysis / deduplication ------------------------ - get_latest_pkgs_added_to_pypi.py (/rss/updates.xml -> file) and get_pypi_rssfeed.py (/rss/packages.xml -> screen) parse the same RSS shape: one latest command with --feed updates|packages and txt/json/csv output. (Note the feeds differ: *packages* = brand-new projects, *updates* = new releases.) - psearch.py downloads the whole pypi.org/pypi/_/json index and substring-filters locally -> search (plus info for one exact package via the normal JSON API, which is what most searches actually want). - pypistats.py -> stats; its disabled TLS verification (ssl.CERT_NONE) was removed, and its import-time PACKAGE = sys.argv[1] crash is gone. HTTP uses requests when installed, stdlib urllib otherwise. Examples -------- python3 pypi_query_tool.py latest --limit 20 python3 pypi_query_tool.py latest --feed packages --format json -o new.json python3 pypi_query_tool.py search requests --limit 5 python3 pypi_query_tool.py info requests python3 pypi_query_tool.py stats requests --period month
 
@@ -19,6 +20,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import TYPE_CHECKING
 from collections.abc import Sequence
+
 
 FEEDS: dict[str, str] = {
     "updates": "https://pypi.org/rss/updates.xml",

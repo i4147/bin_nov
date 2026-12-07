@@ -1,4 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
+
 """
 Convert an unpacked .egg directory into a wheel. Reads PKG-INFO for the distribution name and version, writes a matching setup.py into a temporary copy of the egg and calls pip wheel on it, leaving the resulting .whl in the current directory.
 

@@ -1,4 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
+
 """
 Write a ~/.ls_colors file with a random true-colour for every file extension. Keeps a list of common extensions, picks a bright colour for each one, builds the LS_COLORS string with 24-bit codes and saves the shell snippet to /data/data/com.termux/files/home/.ls_colors for sourcing.
 

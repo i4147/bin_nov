@@ -1,4 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
+
 """
 CSS merger and minifier. The join subcommand concatenates the CSS files of the given directories into one file and rewrites the Google-Fonts imports and the remote @font-face URLs to --font-dir, minify runs the cleancss utility at the requested -l optimisation level.
 

@@ -1,4 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
+
 """
 Strip comments and docstrings from Python source trees.
 
@@ -15,7 +16,6 @@ from dataclasses import dataclass
 from pathlib import Path
 import sys
 from typing import Iterable, Sequence
-
 
 try:
     from tree_sitter import Language, Node, Parser, Query, QueryCursor

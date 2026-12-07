@@ -1,4 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
+
 """
 Detect and refactor the duplicate Python functions of a project.
 
@@ -54,7 +55,6 @@ import contextlib
 import multiprocessing
 from pathlib import Path
 from typing import Any, Iterable, Optional
-
 
 with contextlib.suppress(ImportError):
     from loguru import logger

@@ -1,4 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
+
 """
 Convert reStructuredText files to Markdown. Renders the RST with docutils to HTML and then converts that HTML with html_to_markdown, writing the .md file next to the source and deleting the original. Files are converted in parallel.
 

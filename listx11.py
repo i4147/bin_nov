@@ -1,4 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
+
 """
 Save full paths of files installed by selected Termux packages to ~/x11.txt. Packages that are not installed are skipped silently.
 

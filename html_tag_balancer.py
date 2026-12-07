@@ -1,4 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
+
 """
 Check and fix the tag balance of HTML files. Walks the markup with the stdlib parser, reports the missing, unclosed and unexpected closing tags and with -a appends the missing ones and removes the stray ones in place.
 

@@ -1,4 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
+
 """
 Refactor the MicroPython exports of .py files into standard Python. Renames the u<module> imports (uos, ujson ...) to their CPython counterparts when the name is not shadowed by a local one, and offers --dry-run for a preview.
 
@@ -28,7 +29,6 @@ import re
 import sys
 from typing import Iterator
 
-
 if sys.version_info >= (3, 10):
     _STDLIB: set[str] | None = set(sys.stdlib_module_names)
 else:
@@ -50,6 +50,7 @@ _U_PREFIX_RE = re.compile(r"\bu([A-Za-z_][A-Za-z0-9_]*)\b")
 
 
 def refactor_content(text: str) -> str:
+
     def repl(match: re.Match[str]) -> str:
         candidate = match.group(1)
         if is_stdlib(candidate):

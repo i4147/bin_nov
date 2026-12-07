@@ -1,4 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
+
 """
 Flatten a directory tree, moving every file into one folder. Moves all files from the sub-directories into the target directory, renaming on collision so nothing is overwritten, and removes the directories that became empty.
 

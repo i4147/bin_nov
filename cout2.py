@@ -1,4 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
+
 """
 Comment or un-comment a line range with the right token per language. The comment subcommand picks the token from the extension (#, //, --, ; ...) or --token, can undo with --undo and offers --dry-run, --stdout and --backup.
 
@@ -30,6 +31,7 @@ import sys
 from pathlib import Path
 from typing import TYPE_CHECKING
 from collections.abc import Sequence
+
 
 DEFAULT_COMMENT: str = "#"
 COMMENT_TOKENS: dict[str, tuple[str, str]] = {

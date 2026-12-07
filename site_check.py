@@ -1,4 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
+
 """
 Compile and import every module in site-packages and write a JSON report. Byte-compiles each .py file of the system and user site-packages, imports every top-level module with pkgutil and saves the compilation and import failures to site_packages_sanity_report.json, printing the two counts.
 

@@ -1,4 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
+
 """
 Optimise PNG files in place with optipng. Runs optipng (-o level 7, --strip all) on each PNG, validates the result and keeps it only when the new file is smaller; --dry-run, -q, extra optipng arguments and a timeout are supported, and the tree is walked with a process pool.
 
@@ -35,6 +36,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING, NamedTuple
 from typing import Final
 from collections.abc import Iterator, Sequence
+
 
 PNG_SUFFIXES: Final[frozenset[str]] = frozenset({".png"})
 PNG_MAGIC: Final[bytes] = b"\x89PNG\r\n\x1a\n"

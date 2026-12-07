@@ -1,4 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
+
 """Convert font files in the current directory to WOFF, WOFF2, or TTF.
 
 Usage:

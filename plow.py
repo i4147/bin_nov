@@ -1,4 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
+
 """
 Render Markdown or text (file, URL, stdin) in the terminal with rich and a pager.
 

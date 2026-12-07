@@ -1,4 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
+
 """
 Detect and optionally autofix misspelled words in a file using parallel processing.
 

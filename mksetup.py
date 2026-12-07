@@ -1,4 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
+
 """Generate a setup.py from an unpacked wheel's .dist-info directory.
 
 Reads METADATA (RFC 822 headers) and the license/readme files from *.dist-info in the current folder and emits a setup.py with the extracted fields.

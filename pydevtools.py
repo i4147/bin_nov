@@ -1,4 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
+
 """Toolkit for Python packaging and project tasks.
 
 Typer CLI with init/dev/new-script/wheel/setup/cargo/project command groups: scaffolds projects and scripts, generates setup.py from various sources, inspects wheels and Cargo.lock files.
@@ -25,7 +26,6 @@ from rich.console import Console
 import typer
 from typing import Annotated, Any, Iterable, NoReturn
 
-
 try:
     import tomllib
 except ModuleNotFoundError:
@@ -33,7 +33,6 @@ except ModuleNotFoundError:
         import tomli as tomllib  # type: ignore[no-redef]
     except ModuleNotFoundError:
         tomllib: Any = None  # type: ignore[assignment]
-
 
 README_SUFFIXES: set[str] = {".md", ".markdown", ".mdown", ".mkdn"}
 BINARY_SUFFIXES: tuple[str, str, str] = (".so", ".pyd", ".dll")

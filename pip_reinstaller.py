@@ -1,4 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
+
 """
 Reinstall the pure-Python packages, or the packages of a list. Collects the installed pure-Python distributions (or parses -f package file), processes them in batches of ten and reinstalls each with pip --force-reinstall --no-deps, reporting the failures.
 

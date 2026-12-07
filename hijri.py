@@ -1,4 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
+
 """
 Print today's date in the Jalali calendar with Persian digits. Converts the current Gregorian date to Jalali with the classic day-number algorithm and prints the Persian weekday, day, month name and year (through faprint for right-to-left rendering).
 

@@ -1,4 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
+
 """Summarize text files with NLTK frequency-based sentence scoring.
 
 Scores sentences by stemmed word frequency minus stopwords and writes <stem>_summary<suffix> with the top-N sentences; downloads the required NLTK data on first run.

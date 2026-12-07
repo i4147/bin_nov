@@ -1,4 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
+
 """
 Compile Python files to bytecode, optionally deleting the sources. Runs compileall over the files or directories given (default: every .py below the current directory, in a worker pool) with the chosen --optimize level; --legacy writes the .pyc next to the source instead of __pycache__ and REMOVE_ORIG deletes the .py afterwards.
 

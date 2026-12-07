@@ -1,4 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
+
 """
 Format TOML files in place (taplo-style).
 
@@ -18,11 +19,12 @@ from pathlib import Path
 import re
 from typing import Any, Iterator, Sequence
 
-
 try:
     import tomllib
 except ModuleNotFoundError:
     import tomli as tomllib
+
+
 COLUMN_WIDTH: int = 80
 INDENT: str = "  "
 ALLOWED_BLANK_LINES: int = 2

@@ -1,4 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
+
 """Delete empty files below the current directory (-z also <100-byte files).
 
 Skips __init__.py; lists every match and unlinks them in place. Permanent deletion with no confirmation prompt.

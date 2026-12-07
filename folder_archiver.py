@@ -1,4 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
+
 """
 Archive folders with the shutil formats and optionally remove them. The create subcommand packs each given folder as tar, tar.gz, tar.bz2, tar.xz or zip (-f), names the archive after the folder, deletes the source with --cleanup and previews with --dry-run.
 
@@ -30,6 +31,7 @@ import sys
 from pathlib import Path
 from typing import TYPE_CHECKING
 from collections.abc import Sequence
+
 
 FORMAT_SUFFIX: dict[str, str] = {
     "tar": ".tar",

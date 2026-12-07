@@ -1,4 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
+
 """
 Squash the last N commits with a saved patch, reset and re-apply. Combines the patches of the last N commits into one file plus a metadata JSON, resets the branch by N commits, applies the patch again and commits the message of the newest commit; --dry-run shows the plan and --force stashes the uncommitted changes first.
 

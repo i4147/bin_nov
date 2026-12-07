@@ -1,4 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
+
 """
 Delete junk files from directories that are not under version control. Reads extra junk names from /sdcard/data/junk, combines them with the built-in suffix list (.pyc, .tmp, .log, .bak, .exe, .dll ...) and removes matching files and caches. Git metadata (.gitignore, .gitkeep, .github) is preserved and nothing is touched inside a repository unless the rules allow it.
 

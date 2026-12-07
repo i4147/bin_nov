@@ -1,4 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
+
 """
 Repair relative links in Markdown and HTML files against a static directory. Walks the current directory, and for every href whose target does not exist locally but does exist under /sdcard/_static rewrites the link to the absolute path. The original file is kept as .bak.
 

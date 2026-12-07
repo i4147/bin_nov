@@ -1,4 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
+
 """
 Flag files that contain Arabic/Persian, CJK, kana or Hangul characters. Checks every text file (binaries are skipped with binaryornot) against the Unicode ranges of the major non-Latin scripts and reports the files with the detected scripts plus a short sample, optionally as JSON.
 
@@ -153,8 +154,6 @@ def main() -> None:
 
 if __name__ == "__main__":
     raise SystemExit(main())
-
-
 """
 from archive_walker import AdvancedWalker
 # … reuse the Unicode-range detection functions from the previous script …

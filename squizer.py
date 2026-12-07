@@ -1,4 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
+
 """
 Compress Python sources by renaming names, dropping docstrings and self-extracting the result. Strips the docstrings and annotations, removes the unused stdlib imports, renames the local names to short ones, joins the simple statements and optionally emits a single self-decoding b85/zlib payload, keeping the builtins and the protected names untouched.
 

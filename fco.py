@@ -1,4 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
+
 """
 Convert fonts between TTF, OTF, WOFF and WOFF2. Detects the input format (Type 1 pfa/pfb are converted to a CFF-outlined OTF), writes the requested --to format next to the source (or under -o), and offers -r to drop the original, -f to overwrite and --dry-run; the files are processed in parallel.
 
@@ -31,7 +32,6 @@ import sys
 from typing import TYPE_CHECKING
 from typing import Any, Optional, Sequence
 from fontTools.misc.psCharStrings import T2CharString
-
 
 try:
     from fontTools.fontBuilder import FontBuilder

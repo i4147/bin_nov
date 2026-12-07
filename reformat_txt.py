@@ -1,4 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
+
 """Re-wrap .txt and Markdown files to a fixed line width.
 
 Greedy sentence-aware wrapper with an abbreviation list; defaults to 100 columns and supports backups (.bak), markdown suffixes and dry-run previews.
@@ -20,6 +21,7 @@ import re
 from typing import TYPE_CHECKING, Literal, NamedTuple
 from typing import Final
 from collections.abc import Iterator, Sequence
+
 
 DEFAULT_WIDTH: Final[int] = 100
 MIN_PIECE: Final[int] = 20

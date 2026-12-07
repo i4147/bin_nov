@@ -1,4 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
+
 """Rewrite @dataclass decorators below a directory to include slots=True.
 
 Recursively scans the Python files under the target directory (default: cwd) with libcst and rewrites each @dataclass decorator to @dataclass(slots=True), preserving formatting; files are rewritten in place.

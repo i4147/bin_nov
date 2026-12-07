@@ -1,4 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
+
 """
 diff_viewer.py - Save the diff between HEAD~N and HEAD as a .diff file,
 then browse it in a colored, paged terminal viewer.
@@ -14,6 +15,7 @@ import sys
 from pathlib import Path
 
 import pygit2
+
 
 __version__ = "2.0.0"
 
@@ -51,7 +53,6 @@ viewer keys:
   g / G      jump to top/bottom    /         search (Enter to confirm)
   n / N      next / previous match q / Esc   quit
 """
-
 
 # ---------------------------------------------------------------- argument types
 

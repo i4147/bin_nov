@@ -1,4 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
+
 """
 Move a range of lines from one file to the end of another. Appends lines start through end (one-based, inclusive) to the destination file and removes them from the source, both edited in place.
 

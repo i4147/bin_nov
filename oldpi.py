@@ -1,4 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
+
 """Detect and fix Python 2 print statements.
 
 Walks a file or directory tree, tokenizes each source with tokenize and rewrites print statements to print() calls; a flag enables automatic in-place fixing.

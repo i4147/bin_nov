@@ -1,4 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
+
 """
 Delete a range of lines from a file. Without an end line everything from the start line to the end of the file is removed; line numbers are one-based and the file is rewritten in place, printing how many lines remained.
 

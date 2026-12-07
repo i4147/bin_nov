@@ -1,4 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
+
 """
 Remove .github folders and .gitignore files from a directory that is not a git repository. Aborts when the current directory is a repository, otherwise it walks the tree and deletes leftover git metadata files and folders, reporting every removal.
 

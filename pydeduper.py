@@ -1,4 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
+
 """
 Consolidate the duplicate top-level definitions of a tree into utils/. Extracts the functions, classes and constants with ast (archives and compressed files included), groups the identical ones and the report/copy/move subcommands show the groups, copy one representative into utils/ or patch the originals with the imports.
 
@@ -36,7 +37,6 @@ from typing import TYPE_CHECKING
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Iterable, Iterator, Optional
-
 
 try:
     from loguru import logger

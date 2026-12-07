@@ -1,4 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
+
 """
 Unified URL extraction and cleaning toolkit.
 
@@ -19,7 +20,6 @@ from pathlib import Path
 import re
 from collections.abc import Iterable
 from typing import Any, Optional
-
 
 try:
     from loguru import logger as _loguru_logger

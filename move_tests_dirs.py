@@ -1,4 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
+
 """
 Move the tests folders of the installed packages into ~/tmp/tests_dirs. Scans the Termux site-packages (skipping numpy, pandas, scipy and numba) for tests/test directories, moves each one to the destination with its package prefix and reports the results; -d only lists what would move.
 

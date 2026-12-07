@@ -1,5 +1,6 @@
 #!/data/data/com.termux/files/usr/bin/env python
 # File: xcodepy.py
+
 """Extract fenced code blocks from Markdown files or package METADATA files."""
 
 from __future__ import annotations
@@ -9,6 +10,7 @@ import os
 import re
 import tempfile
 from pathlib import Path
+
 
 EXTENSION_MAP: dict[str, str] = {
     "python": ".py",

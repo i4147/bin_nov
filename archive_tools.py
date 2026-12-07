@@ -1,4 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
+
 """
 Unified archive extractor, fixer and integrity checker.
 
@@ -65,7 +66,6 @@ from pathlib import Path
 from typing import Iterable, Iterator, Optional, Sequence
 
 from collections.abc import Generator
-
 
 try:
     import py7zr

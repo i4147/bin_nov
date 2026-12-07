@@ -1,4 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
+
 """
 Reduce a pip freeze file to the bare package names. Drops the version pins, the comments, the URLs and the VCS requirements, deduplicates what is left and overwrites the file with one name per line.
 

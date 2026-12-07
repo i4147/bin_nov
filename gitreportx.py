@@ -1,4 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
+
 """
 Report the files added or removed in every commit of a repository. Walks the history through subprocess, GitPython, pygit2 or Dulwich (-b), prints each commit with the added and removed paths, can skip the commits without changes and limit the walk with --max-commits.
 
@@ -29,7 +30,6 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Literal, Protocol
 from typing import Iterator, Sequence
-
 
 try:
     import git as gitpython

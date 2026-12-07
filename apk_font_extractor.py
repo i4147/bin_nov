@@ -1,4 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
+
 """
 Extract the TTF/WOFF/WOFF2 fonts packed inside APK files. Opens each APK with zipfile, pulls the .ttf/.woff/.woff2 members (also the fonts embedded as base64 resources), names them from their internal font names and writes them to the output directory with eight fixed workers.
 

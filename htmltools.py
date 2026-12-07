@@ -1,4 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
+
 """
 Inline, bundle and stand-alone HTML assets with one CLI. bundle extracts the CSS/JS/images of a page and rebuilds a single single_page_local.html, inline embeds local and remote assets directly into existing HTML/CSS, isolate writes <name>_standalone.html, standalone does the same in parallel with a remote cache, mhtml unpacks .mhtml archives and css inlines @import rules and fonts. Options control the output directories, timeouts, user agent and the maximum download size.
 
@@ -46,7 +47,6 @@ from loguru import logger
 from typing import Any, Iterable
 
 from bs4 import Tag
-
 
 try:
     from loguru import logger
@@ -811,6 +811,7 @@ def _asset_bytes(ref: str, base: Path | str, cache: dict[str, tuple[bytes, str]]
 
 
 def _rewrite_css(css: str, base: Path | str, cache: dict[str, tuple[bytes, str]]) -> str:
+
     def import_repl(m: re.Match) -> str:
 
         ref = m.group(1).strip()

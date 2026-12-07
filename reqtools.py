@@ -1,4 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
+
 """
 Unified command-line tool for cleaning requirements.txt files and inspecting installed packages.
 
@@ -22,7 +23,6 @@ import sys
 
 from loguru import logger
 from typing import Any, Sequence
-
 
 try:
     STDLIB = set(sys.stdlib_module_names)

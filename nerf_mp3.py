@@ -1,4 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
+
 """
 Re-encode MP3 files at half their original bitrate. Reads the bitrate with ffprobe, re-encodes each file with ffmpeg at 50 % (floor 8 kbps) in a process pool, reports the size change per file and the totals and skips the files that cannot be read.
 

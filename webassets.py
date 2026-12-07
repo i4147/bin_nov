@@ -1,4 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
+
 """
 Unified web-asset minifier and Meson JSON-doc validator.
 
@@ -21,7 +22,6 @@ from dataclasses import dataclass
 from pathlib import Path
 import re
 from typing import Any, Callable, Optional, Sequence
-
 
 try:
     from rcssmin import cssmin as _rcssmin

@@ -1,4 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
+
 """
 Generate a structural HTML skeleton template from a URL or a local page. Drops the scripts, styles, media and SVGs, keeps the class/id/role attributes up to --max-depth, preserves the head CSS for the visual fidelity and writes the template to -o or prints it.
 

@@ -1,4 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
+
 """
 Find fonts that share the same PostScript name and keep only one copy. Groups the .ttf/.woff/.woff2 files below the current directory by the PostScript name read from their name table with fontTools and reports (or with DRY_RUN = False deletes) the duplicates.
 

@@ -1,4 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
+
 """
 Translate text files into Vietnamese, Korean, Chinese or Russian (unified CLI).
 
@@ -19,7 +20,6 @@ from typing import TYPE_CHECKING
 from pathlib import Path
 import re
 from typing import Any, Final, Iterable, Sequence
-
 
 try:
     from tenacity import (

@@ -1,4 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
+
 """
 Convert a CSV file into a JSON list of row objects. Reads the CSV with :class:`csv.DictReader` and writes <name>.json next to the input, indented by four spaces.
 

@@ -1,4 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
+
 """
 Clone a GitHub repository through a pluggable backend. Accepts owner/repo, HTTPS or SSH identifiers, resolves the default branch and the size through the GitHub API (--token raises the rate limit), warns about the large repositories, can clone shallowly (-d) and initialises the submodules; --backend picks subprocess, Dulwich, GitPython, libgit2 or typer.
 
@@ -30,6 +31,7 @@ from typing import Final, Optional
 
 from github import Github
 from github.Repository import Repository
+
 
 LARGE_REPO_THRESHOLD_MB: Final[float] = 5.0
 DEFAULT_BRANCH_FALLBACK: Final[str] = "master"
@@ -65,6 +67,7 @@ class CloneBackend(Protocol):
         branch: str,
         depth: Optional[int],
     ) -> None: ...
+
     def update_submodules(self, repo_root: Path) -> None: ...
 
 

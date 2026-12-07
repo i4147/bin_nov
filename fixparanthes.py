@@ -1,4 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
+
 """
 Fix unbalanced or JSON-bracket parentheses inside the strings of a JSON file. Walks every string value, converts [/{ into ( (and the closing counterparts) and pads missing parentheses, then validates the result with :func:`json.loads` and rewrites the file with two-space indentation.
 

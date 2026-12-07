@@ -1,4 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
+
 """
 Generate a requirements.txt offline (local package list) or online (PyPI API). Scans the sources (ast or line-based, notebooks included), normalises the import names through the PyPI mapping, detects the local modules and resolves the versions either from a local package list (offline) or from the PyPI JSON API (online), with a diff and a dry-run option.
 
@@ -33,7 +34,6 @@ from typing import TYPE_CHECKING
 from pathlib import Path
 import sys
 from typing import Iterable, Iterator, Optional
-
 
 try:
     STDLIB: set[str] = set(sys.stdlib_module_names)

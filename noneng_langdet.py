@@ -1,4 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
+
 """
 Detect the non-English content of text files recursively. Checks the lines with the langdetect backend (confidence 0.85 by default), filters by length and extension, writes the findings to noneng.txt or -o and processes the tree with a pool and a per-file progress report.
 

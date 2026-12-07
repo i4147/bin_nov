@@ -1,4 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
+
 """
 Group the Python files of the current directory by whether they parse cleanly. Compiles each .py file in a process pool and sorts the results into ok, warn (raised a SyntaxWarning) and error (unreadable or invalid syntax). It only lists the groups unless --apply is given, in which case the files are moved into matching folders.
 

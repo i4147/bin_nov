@@ -1,4 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
+
 """
 Compress or decompress files and directories with Brotli. Files are turned into .br streams and directories into .tar.br archives, in worker pools. Chunked mode is used automatically for large inputs and the original is kept when compression does not shrink it (unless --force).
 
@@ -32,7 +33,6 @@ from pathlib import Path
 
 from loguru import logger
 from typing import Any, Sequence
-
 
 try:
     from loguru import logger

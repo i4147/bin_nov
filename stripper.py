@@ -1,4 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
+
 """
 strip comments from files that use # as comment char
 
@@ -30,6 +31,7 @@ from collections.abc import (
     Sequence,
     Set as AbstractSet,
 )
+
 
 PROBE_BYTES: Final[int] = 8192
 COPY_CHUNK_BYTES: Final[int] = 65536

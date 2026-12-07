@@ -1,4 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
+
 """Find repeated top-level Python objects and consolidate them into a utils module.
 
 Parses modules with libcst (including .zip/.tar archives), hashes top-level functions, classes and constants, and reports exact duplicates; --move/--copy relocate or replicate the duplicates into a shared utils.py.

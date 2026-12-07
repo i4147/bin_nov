@@ -1,4 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
+
 """
 Rewrite string literals that raise SyntaxWarning: invalid escape sequence. Tokenizes each module, detects backslash sequences that are not valid escapes and either prefixes the literal with r (when it contains no valid escapes) or doubles the offending backslashes. --dry-run reports the files without writing, --quiet hides the per-file lines.
 

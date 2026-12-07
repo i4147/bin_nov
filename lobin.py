@@ -1,4 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
+
 """Report Python file names that appear more than once across ~/bin and ~/.local/bin."""
 
 from __future__ import annotations

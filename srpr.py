@@ -1,4 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
+
 """
 Run srp once for every ASCII letter. Calls the external srp command with each lowercase and then each uppercase letter, printing the output of each run.
 
@@ -13,7 +14,6 @@ Examples:
 from __future__ import annotations
 
 from dh import runcmd
-
 
 if __name__ == "__main__":
     from string import ascii_lowercase, ascii_uppercase

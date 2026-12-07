@@ -1,4 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
+
 """
 Remove the image references from Markdown, RST and HTML files. Deletes the inline images, the reference-style images and the linked badges (--badges), optionally only the remote ones, the unused link definitions and the surrounding whitespace; --backup, --html-parser and --report control the behaviour.
 
@@ -31,7 +32,6 @@ import re
 
 from loguru import logger
 from typing import Optional, Sequence
-
 
 try:
     from bs4 import BeautifulSoup

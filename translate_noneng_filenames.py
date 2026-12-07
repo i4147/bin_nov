@@ -1,4 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
+
 """
 Rename the non-ASCII file and directory names below the current directory to English. Walks the tree bottom-up, translates the stems with Google Translate and renames the entries, adding a numeric suffix when the translation collides with an existing name.
 

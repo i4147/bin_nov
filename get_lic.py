@@ -1,4 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
+
 """
 Fetch a license text for an author and year and cache the answer. Looks the license kind up in the local cache (~/.license), validates the author and year, inserts them into the template fetched with gh api and prints the result. Driven by :mod:`click` options --author, --year (default: this year) and --kind.
 

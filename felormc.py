@@ -1,4 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
+
 """
 Strip the comments and docstrings of Python files with LibCST. Keeps the shebangs, the module docstrings and the pragma comments (# type:, # fmt:, # noqa), validates every result before writing and offers --dry-run, --verbose and a spawn-based pool over the given paths or the current tree.
 

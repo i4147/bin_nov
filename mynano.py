@@ -1,4 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
+
 """
 A small Textual-based text editor with readline tab completion. Opens the file given on the command line (or an empty buffer), provides quit, save and save-as actions plus a key binding list, and hooks readline with rlcompleter for the completion popup.
 

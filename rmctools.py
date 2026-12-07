@@ -1,8 +1,4 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""
-Unified cleaner for Python comments, docstrings and unused code (AST, regex, just-the-code engines).
-
-"""
 
 from __future__ import annotations
 
@@ -23,44 +19,23 @@ from typing import NamedTuple
 from dh import SKIP_DIRS
 from typing import Callable, Iterable, Sequence
 
-
-try:
-    import libcst as cst
-    from libcst import matchers as _m
-
-    _HAS_LIBCST = True
-except ImportError:
-    cst: Any = None
-    _m: Any = None
-    _HAS_LIBCST = False
-try:
-    import astor
-
-    _HAS_ASTOR = True
-except ImportError:
-    astor: Any = None
-    _HAS_ASTOR = False
-try:
-    from loguru import logger as _loguru
-
-    def log_error(msg: str) -> None:
-        _loguru.error(msg)
-
-    def log_warning(msg: str) -> None:
-        _loguru.warning(msg)
-
-except ImportError:
-
-    def log_error(msg: str) -> None:
-
-        print(f"ERROR: {msg}", file=sys.stderr)
-
-    def log_warning(msg: str) -> None:
-
-        print(f"WARNING: {msg}", file=sys.stderr)
+from loguru import logger as _loguru
+import libcst as cst
+from libcst import matchers as _m
+import astor
 
 
-FILE_COMMENT_KEYWORDS: tuple[str, ...] = ("coding", "encoding", "type:", "fmt:")
+_HAS_LIBCST = True
+_HAS_ASTOR = True
+FILE_COMMENT_KEYWORDS: tuple[str, ...] = ("editor", "type:", "fmt:")
+
+
+def log_error(msg: str) -> None:
+    _loguru.error(msg)
+
+
+def log_warning(msg: str) -> None:
+    _loguru.warning(msg)
 
 
 def _looks_like_python_script(path: Path) -> bool:
@@ -72,10 +47,10 @@ def _looks_like_python_script(path: Path) -> bool:
     return first.startswith("#!") and "python" in first.lower()
 
 
-def gather_python_files(
+def get_pyfiles(
     paths: Sequence[str | Path],
     excludes: Iterable[str] = SKIP_DIRS,
-    include_shebang_scripts: bool = False,
+    include_shebang_scripts: bool = True,
 ) -> list[Path]:
 
     excl = {e.lower() for e in excludes}
@@ -103,7 +78,7 @@ def gather_python_files(
 def safe_read_text(path: Path) -> tuple[str | None, str | None]:
 
     try:
-        with tokenize.open(path) as fh:
+        with tokenize.open(path) as f:
             return fh.read(), None
     except Exception as exc:
         return None, f"read-error: {exc}"
@@ -112,7 +87,7 @@ def safe_read_text(path: Path) -> tuple[str | None, str | None]:
 def write_text_preserving_newlines(path: Path, text: str, encoding: str = "utf-8") -> None:
     from dh import atomic_write
 
-    atomic_write(path, text, encoding=encoding, newline="\n")
+    atomic_write(path, text, encoding=encoding)
 
 
 def run_parallel(
@@ -336,7 +311,7 @@ if _HAS_LIBCST:
                 file=sys.stderr,
             )
             return 2
-        files = gather_python_files(args.paths, args.exclude, include_shebang_scripts=True)
+        files = get_pyfiles(args.paths, args.exclude, include_shebang_scripts=True)
         if not files:
             print("No Python files found.")
             return 0
@@ -538,7 +513,7 @@ def cmd_ast(args: argparse.Namespace) -> int:
     if args.unparser == "astor" and not _HAS_ASTOR:
         print("Error: astor not installed. pip install astor", file=sys.stderr)
         return 2
-    files = gather_python_files(args.paths, args.exclude, include_shebang_scripts=True)
+    files = get_pyfiles(args.paths, args.exclude, include_shebang_scripts=True)
     if not files:
         print("No Python files found.")
         return 0
@@ -647,7 +622,7 @@ def cmd_regex(args: argparse.Namespace) -> int:
     from dh import MAX_WORKERS
 
     if args.lang == "all":
-        files = gather_python_files(args.paths, args.exclude, include_shebang_scripts=True)
+        files = get_pyfiles(args.paths, args.exclude, include_shebang_scripts=True)
         for p in args.paths:
             root = Path(p).resolve()
             if root.is_dir():
@@ -655,7 +630,7 @@ def cmd_regex(args: argparse.Namespace) -> int:
                     files.extend(f for f in root.rglob(suffix) if f.is_file())
         files = sorted(set(files))
     else:
-        files = gather_python_files(args.paths, args.exclude, include_shebang_scripts=True)
+        files = get_pyfiles(args.paths, args.exclude, include_shebang_scripts=True)
         if args.lang != "py":
             for p in args.paths:
                 root = Path(p).resolve()
@@ -815,7 +790,7 @@ def _unused_process_file(args: tuple[Path, bool]) -> _UnusedResult:
 def cmd_unused(args: argparse.Namespace) -> int:
     from dh import MAX_WORKERS
 
-    files = gather_python_files(args.paths, args.exclude)
+    files = get_pyfiles(args.paths, args.exclude)
     if not files:
         print("No Python files found.")
         return 0
@@ -898,7 +873,7 @@ def cmd_jtc(args: argparse.Namespace) -> int:
     from dh import MAX_WORKERS
 
     if args.language == "python":
-        files = gather_python_files(args.paths, args.exclude, include_shebang_scripts=True)
+        files = get_pyfiles(args.paths, args.exclude, include_shebang_scripts=True)
     else:
         files = []
         for p in args.paths:

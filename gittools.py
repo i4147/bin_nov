@@ -1,4 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
+
 """Multi-purpose git automation toolkit.
 
 Typer app with repo/history/stage/log/crypt subcommands for scanning and pulling many repositories, rewriting or pruning history, staging deletions and squashes, exporting logs and encrypting paths with age.

@@ -1,4 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
+
 """
 Replace HTML entities with their characters in text files. Substitutes a built-in table of entities (&lt;, &gt;, &amp;, &nbsp;, &copy; ...) and rewrites the matching files in place, in parallel.
 
@@ -48,6 +49,7 @@ ENTITY_PATTERN = re.compile("|".join(re.escape(k) for k in HTML_ENTITIES))
 
 
 def replace_entities(text: str) -> str:
+
     def replacer(match: re.Match[str]) -> str:
         return HTML_ENTITIES[match.group(0)]
 

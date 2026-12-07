@@ -1,5 +1,6 @@
 #!/data/data/com.termux/files/usr/bin/env python
 # File: text_reformatter.py
+
 """Reflow long lines in Python module docstrings or plain text files."""
 
 from __future__ import annotations
@@ -11,6 +12,7 @@ import re
 import tempfile
 from pathlib import Path
 from typing import Callable
+
 
 MAX_LINE: int = 80
 SKIP_DIRS: frozenset[str] = frozenset({

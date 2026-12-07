@@ -1,4 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
+
 """
 Rebuild a project tree from a Markdown answer file. Each ## `path/to/file` heading starts a section whose fenced code block becomes the content of that file. Relative paths are recreated below the output directory, so a pasted answer from a chat model turns back into a set of files.
 

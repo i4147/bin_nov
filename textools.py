@@ -1,4 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
+
 """
 Text kit: count words and characters in text files in parallel.
 
@@ -17,7 +18,6 @@ from typing import TYPE_CHECKING
 from pathlib import Path
 import re
 from typing import Any, Sequence
-
 
 try:
     import nltk

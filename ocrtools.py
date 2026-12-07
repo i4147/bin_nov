@@ -1,4 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
+
 """
 OCR and image pre-processing toolkit.
 
@@ -75,7 +76,6 @@ from multiprocessing import Pool, cpu_count
 from pathlib import Path
 from typing import TYPE_CHECKING
 from typing import Any, Callable, Iterable, Sequence
-
 
 try:
     import cv2

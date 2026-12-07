@@ -1,4 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
+
 """
 Compare two Python files at the AST, bytecode or disassembly level. Modes select the comparison: ast dumps both syntax trees, dis shows the disassembly and the default diffs the compiled bytecode opcodes, so files that differ only in formatting or comments compare equal.
 

@@ -1,4 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
+
 """
 Put every occurrence of a delimiter on its own line. Splits the file on the delimiter, strips each part and rewrites the file with one part per line followed by the delimiter.
 

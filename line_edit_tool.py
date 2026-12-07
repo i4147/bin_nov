@@ -1,4 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
+
 """
 Line-oriented file editing operations.
 
@@ -63,6 +64,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING
 from collections.abc import Callable
 from collections.abc import Sequence
+
 
 DEFAULT_APPEND_TEXT: str = "\n#migrate from logging with print and standard logging module to loguru\n"
 DEFAULT_TAB_WIDTH: int = 4

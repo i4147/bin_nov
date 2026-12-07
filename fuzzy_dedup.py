@@ -1,4 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
+
 """
 Find and manage the exact and fuzzy duplicate files. Hashes the files, groups the exact duplicates and the ones above a similarity threshold (ssdeep), and the scan/report/move subcommands copy, move, delete or export the groups as CSV, JSON or a similarity matrix.
 
@@ -35,7 +36,6 @@ from typing import TYPE_CHECKING, Any
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Iterable, Iterator, Mapping, Sequence
-
 
 try:
     import ssdeep

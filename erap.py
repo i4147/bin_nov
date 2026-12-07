@@ -1,4 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
+
 """
 Run the Python type checkers and either append their output to the sources or write JSON reports. The append subcommand runs ty, pyright, pylint, pyrefly and mypy on each file and appends the diagnostics as comments, report writes one JSON report per file under report/ (-a selects all the tools), and the dh unresolved-import noise is filtered out.
 

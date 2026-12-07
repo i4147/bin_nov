@@ -1,4 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
+
 """Sort the archives in the current directory into folders and extract them.
 
 Derives a directory name from each archive's stem (splitting on the first underscore), moves the archive into it, extracts it (zip/tar variants) and deletes the archive on success.

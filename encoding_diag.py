@@ -1,4 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
+
 """
 encoding_diagnostics.py — Unified encoding detection tool.
 

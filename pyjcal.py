@@ -1,4 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
+
 """
 Print a Jalali (Persian) calendar, or convert a date to Jalali. Without arguments the current month is rendered as a calendar grid; jdate prints today's Jalali date and accepts a format string (-f), a language (-l) and an explicit Gregorian date to convert. The date arithmetic lives in the JalaliDate/JalaliCalendar/JalaliDateFormatter classes.
 

@@ -1,4 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
+
 """
 Convert HTML files to Markdown or plain text.
 
@@ -49,6 +50,7 @@ from pathlib import Path
 import re
 from typing import TYPE_CHECKING
 from collections.abc import Sequence
+
 
 HTML_SUFFIXES: frozenset[str] = frozenset({".html", ".htm", ".xhtml", ".xhtm"})
 SKIP_TAGS: frozenset[str] = frozenset({"script", "style", "noscript", "template", "head"})

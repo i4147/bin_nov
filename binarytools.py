@@ -1,4 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
+
 """
 Move, sanity-check, verify and strip the binaries of a directory.
 

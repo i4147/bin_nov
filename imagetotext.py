@@ -1,4 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
+
 """
 OCR the images below the current directory and keep only readable results.
 
@@ -23,11 +24,9 @@ from pathlib import Path
 import re
 from typing import Any
 
-
 # Keep each Tesseract subprocess single-threaded: we already parallelise
 # across images, so this avoids CPU thrashing and extra heat on phones.
 os.environ.setdefault("OMP_THREAD_LIMIT", "1")
-
 
 TESSDATA = str(Path.home() / ".local" / "share" / "tessdata")
 LANGS: str = "eng+fas"

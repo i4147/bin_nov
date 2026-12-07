@@ -1,4 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
+
 """
 Save a web page as PDF with pdfkit, named after the site. Takes the URL on the command line, derives a safe file name from the host (www. removed) and writes <host>.pdf through pdfkit.from_url.
 

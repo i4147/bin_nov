@@ -1,4 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
+
 """Move files into per-extension folders below the current directory.
 
 Walks the tree, creates one folder per lowercased extension (no_extension when absent) and moves each file into it; hidden files and .git are skipped.

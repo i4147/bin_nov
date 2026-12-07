@@ -1,4 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
+
 """
 Join all non-empty lines of a file into a single line. Strips the line endings, concatenates the remaining text and appends one final newline, rewriting the file in place.
 

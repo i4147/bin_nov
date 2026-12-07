@@ -1,4 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
+
 """
 merge_dicts.py
 
@@ -25,7 +26,6 @@ import sys
 from pathlib import Path
 import re
 from typing import TYPE_CHECKING
-
 
 # --- normalization -------------------------------------------------------
 

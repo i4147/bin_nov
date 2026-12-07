@@ -1,4 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
+
 """
 Detect the language of every text file with pycld2. Walks the current directory (hidden entries ignored), guesses the language of each readable file with pycld2 and prints a table of file, language, probability and a short snippet.
 

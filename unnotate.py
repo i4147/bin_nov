@@ -1,4 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
+
 """
 Remove Python type annotations from files in place.
 
@@ -18,6 +19,7 @@ from pathlib import Path
 import libcst as cst
 from rich.text import Text
 from collections.abc import Iterable, Sequence
+
 
 TYPE_COMMENT_RE: re.Pattern[str] = re.compile(r"#\s*type:\s*(?!ignore\b)")
 NUM_WIDTH: int = 10

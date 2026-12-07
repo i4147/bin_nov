@@ -1,4 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
+
 """
 PyPI package downloader with several strategies and mirrors.
 
@@ -61,7 +62,6 @@ from typing import TYPE_CHECKING
 from pathlib import Path
 import re
 from typing import Any, Iterable, Optional, Sequence
-
 
 try:
     import requests

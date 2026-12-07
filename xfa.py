@@ -1,4 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
+
 """
 Extract unique Persian words from files.
 
@@ -15,7 +16,6 @@ from multiprocessing import Pool, cpu_count
 from pathlib import Path
 from typing import TYPE_CHECKING
 from typing import Any, Generator, Optional
-
 
 try:
     import nltk

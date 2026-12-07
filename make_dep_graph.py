@@ -1,4 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
+
 """
 Dump the dependency graph of the installed distributions as JSON. Reads the METADATA of every .dist-info directory in the first site-packages on sys.path, collects the Requires-Dist entries (versions and markers stripped) and writes package_dependencies.json.
 

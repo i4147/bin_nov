@@ -1,4 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
+
 """
 repacker.py — Repack installed Python packages into wheel files.
 
@@ -30,7 +31,6 @@ import sys
 import zipfile
 from typing import Optional
 
-
 # zlib is required for ZIP_DEFLATED; degrade gracefully if unavailable.
 try:
     import zlib  # noqa: F401
@@ -38,7 +38,6 @@ try:
     _COMPRESSION = zipfile.ZIP_DEFLATED
 except ImportError:  # pragma: no cover - very unusual on CPython
     _COMPRESSION = zipfile.ZIP_STORED
-
 
 # ---------------------------------------------------------------------------
 # Data model

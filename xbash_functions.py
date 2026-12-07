@@ -1,4 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
+
 """
 Extract shell function definitions from scripts into individual files.
 
@@ -18,6 +19,7 @@ from typing import TYPE_CHECKING, Protocol
 from loguru import logger
 from typing import Final
 from collections.abc import Iterable, Iterator
+
 
 EXCLUDED_SUFFIXES: Final[frozenset[str]] = frozenset({
     ".py",
@@ -56,11 +58,15 @@ IS_TERMUX: Final[bool] = "TERMUX_VERSION" in os.environ or "com.termux" in os.en
 
 class _LoggerProtocol(Protocol):
     def debug(self, msg: str, *args: object, **kwargs: object) -> None: ...
+
     def info(self, msg: str, *args: object, **kwargs: object) -> None: ...
+
     def warning(self, msg: str, *args: object, **kwargs: object) -> None: ...
+
     def error(self, msg: str, *args: object, **kwargs: object) -> None: ...
 
     def add(self, *args: object, **kwargs: object) -> object: ...
+
     def remove(self, *args: object, **kwargs: object) -> None: ...
 
 

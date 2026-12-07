@@ -1,4 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
+
 """
 Evaluate arithmetic expressions, either from the command line or in a Textual TUI. With arguments the expression is evaluated once and printed (the exit status reports success); called without arguments a small full-screen calculator opens with the same parser behind its buttons.
 

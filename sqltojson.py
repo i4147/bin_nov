@@ -1,4 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
+
 """
 Run SQL queries defined in YAML/JSON config files and export the results to JSON or CSV. Reads the connection and query definitions (a config file or the queries folder), binds the parameters and the date placeholders (CURRENT_DATE and the month/year boundaries), executes the statements in a read-only transaction with SQLAlchemy and writes the rows as JSON, NDJSON or CSV. The CLI is driven by fire.
 

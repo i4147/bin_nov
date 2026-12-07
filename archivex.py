@@ -17,11 +17,11 @@ import lz4.frame
 import py7zr
 import zstandard
 
-
 try:
     import brotli
 except ImportError:
     import brotlicffi as brotli
+
 
 MAX_WORKERS: int = 4
 CHUNK_SIZE: int = 1024 * 1024

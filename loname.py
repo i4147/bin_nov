@@ -1,4 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
+
 """
 Normalize the file names of the current directory to lowercase snake style. Lower-cases the stem, drops punctuation other than _/-, replaces spaces with underscores, collapses repeats and lower-cases the extension, keeping the existing files under a unique name when a rename would collide.
 
@@ -19,7 +20,6 @@ from typing import TYPE_CHECKING
 
 
 recursive: bool = "-r" in sys.argv
-
 
 _CYAN: str = "\033[36m"
 _RESET: str = "\033[0m"

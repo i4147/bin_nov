@@ -1,4 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
+
 """
 PDF text extraction, split, merge and resource extraction with PyMuPDF. -p writes the per-page text, -s splits the pages into single-page PDFs, -m merges the inputs into merged.pdf and -x extracts the embedded images, fonts and attachments into <stem>/images, fonts and <stem>/attachments; the work runs in parallel.
 
@@ -28,6 +29,7 @@ from pathlib import Path
 import re
 from typing import TYPE_CHECKING
 from collections.abc import Sequence
+
 
 MERGED_NAME: str = "merged.pdf"
 UNSAFE: re.Pattern[str] = re.compile(r"[^A-Za-z0-9._-]+")

@@ -1,4 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
+
 """
 Convert the .mo translation catalogues back to .po. Runs msgunfmt on each .mo file (or uses a pure-Python fallback with --fallback), writes the .po next to it and deletes the original unless -k is given; -r walks the directories.
 

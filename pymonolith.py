@@ -1,4 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
+
 """
 Save a web page as one HTML file with the CSS, JS, images and fonts embedded. Fetches the URL (or reads the local file), inlines the stylesheets and scripts, rewrites the url(...) references as data URIs, keeps the fonts and images inside the page and writes the archive to -o (with -t timeout and -e for the ignored errors).
 
@@ -125,6 +126,7 @@ class Monolith:
         return urljoin(self.base_url, url)
 
     def replace_css_urls(self, css: str, base_url: str) -> str:
+
         def repl(match: "re.Match[str]") -> str:
 
             raw = match.group(1).strip()

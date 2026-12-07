@@ -1,4 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
+
 """
 List the sub-directories of the current directory that contain no Lua files. Recursively checks each top-level folder for .lua sources and prints the names of the ones that have none. move_to_start copies such a folder into the vim plugin start directory and removes the original.
 

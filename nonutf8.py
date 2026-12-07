@@ -1,4 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
+
 """
 Report the files whose encoding is not UTF-8. Detects the encoding from the BOM or by decoding attempts, prints the non-UTF-8 files and with -a converts them to UTF-8 in place.
 

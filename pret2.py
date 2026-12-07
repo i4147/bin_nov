@@ -1,4 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
+
 """
 Format JavaScript, CSS, HTML, JSON and TypeScript files with prettier. Walks the current directory for the supported extensions (.min.js/.min.css/.d.ts excluded), runs prettier on each file with a timeout in a worker pool, and moves the files that fail into an error folder with a unique name. A summary of changed/failed files is printed at the end.
 

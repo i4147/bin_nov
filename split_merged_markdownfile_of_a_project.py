@@ -1,4 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
+
 """Split a merged project document into a folder tree and files.
 
 Supported input:

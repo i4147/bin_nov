@@ -1,4 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
+
 """
 Strip the leading and trailing whitespace of every line of a file. Rewrites the file with each line stripped on both sides, printing <file> cleaned. or the error when the file is missing.
 

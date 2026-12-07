@@ -1,4 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
+
 """
 Collect, flatten and move files and directories.
 
@@ -63,6 +64,7 @@ from typing import TYPE_CHECKING
 
 from dh import SKIP_DIRS
 from collections.abc import Sequence
+
 
 DEFAULT_TESTS_OUT: Path = Path.home() / "tmp" / "tests"
 DEFAULT_MOVE_LOG: Path = Path.home() / "tmp" / "moved_files.json"

@@ -1,4 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
+
 """
 OCR images and collect the extracted text per image. Converts each image with pytesseract, filters the lines that contain plausible words and reports the text it found. Files are processed in a pool; the work is independent of the tesseract CLI.
 

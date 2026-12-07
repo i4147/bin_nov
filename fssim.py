@@ -1,4 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
+
 """
 Group similar files by fuzzy hashing (ssdeep / ppdeep). Hashes every file, compares the digests by similarity score and prints the groups (optionally as a table), writing a report, a similarity matrix and a CSRF-free copy of the groups when asked. Useful for spotting near-duplicate documents or binaries.
 
@@ -21,7 +22,6 @@ from typing import TYPE_CHECKING, Any
 from pathlib import Path
 from typing import Sequence
 from typing import Any, Iterable
-
 
 try:
     from tabulate import tabulate

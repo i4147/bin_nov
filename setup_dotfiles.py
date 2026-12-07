@@ -1,4 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
+
 """
 Turn $HOME into an age-encrypted bare dotfiles repository. Installs nothing but verifies the required tools (git, age, git-age-crypt), creates an age key pair, writes the git-age-filter clean/smudge filter, the .gitattributes and .gitignore rules and initialises a bare ~/dotfiles.git with the $HOME work tree.
 

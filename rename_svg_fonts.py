@@ -1,4 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
+
 """
 Rename SVG font files after their <font id="..."> attribute. Reads each .svg file, extracts the font id, sanitises the characters that cannot appear in a file name and renames the file to <font-id>.svg, refusing to overwrite an existing target.
 

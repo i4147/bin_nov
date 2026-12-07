@@ -1,4 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
+
 """
 Build the C, C++ and Cython sources of a directory in parallel. Compiles each .c/.cpp/.cc/.cxx file with clang/clang++ (--cflags passes extra flags, --strip strips the binaries), the cythonize subcommand builds the .pyx modules and the jobs run in a thread pool with a 60-second timeout.
 
@@ -30,6 +31,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING
 from collections.abc import Callable, Sequence
 from typing import Any
+
 
 TIMEOUT_SECONDS: int = 60
 COMPILERS: dict[str, str] = {

@@ -1,4 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
+
 """
 Rewrite a JSON object with its keys sorted by length. Loads the file, sorts the items by key length (or by the length of the value list with -v), re-serialises with two-space indentation and writes it back after a round-trip validation.
 

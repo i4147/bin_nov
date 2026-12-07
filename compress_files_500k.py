@@ -1,4 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
+
 """
 Compress the files above 500 KB below the current directory. Streams each large file through xz (or the -b algorithm: gz, bz2, br, zst, lz4, 7z) in 1 MB chunks and replaces it with the archive; -d decompresses the recognised archives and --list/--show-reduction only the report the candidates.
 

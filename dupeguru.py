@@ -1,4 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
+
 """
 Find the duplicate files and optionally delete them. Sizes the files, then hashes a 64 KB prefix and the full content in a pool, groups the identical ones and reports the space that could be freed; -a deletes the duplicates (dry run by default), -m sets the minimum size.
 

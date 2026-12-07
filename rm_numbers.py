@@ -1,4 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
+
 """
 Batch-clean filenames recursively by stripping numbering patterns, with dry-run and undo.
 

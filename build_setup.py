@@ -1,4 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
+
 """
 Generate a setup.py for an existing package directory. Finds the importable package inside the given folder (a directory with __init__.py or a single module file), scrapes __version__/__author__/__email__/__url__/__license__ from __init__.py and writes a ready-to-run setup.py next to it that reads the README for the long description.
 

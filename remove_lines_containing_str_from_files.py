@@ -1,4 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
+
 """
 Delete the lines containing a string from many text files. Removes every line that contains the given substring (the last argument; the preceding arguments are the files, defaulting to all non-binary files below the current directory) and reports the lines removed per file plus the space freed. Work is spread over a process pool.
 

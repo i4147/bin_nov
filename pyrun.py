@@ -1,4 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
+
 """
 Run every Python file of a directory with a per-file timeout, in parallel. Discovers the .py files, executes each one with a subprocess bounded by --timeout (30 s default), classifies the outcomes (ok, error, timeout) and prints the per-file result and the summary.
 

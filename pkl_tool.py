@@ -1,4 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
+
 """
 Convert, inspect or dump pickle files. The to-json subcommand serialises the payload (bytes as base64, the non-JSON types as strings), inspect describes the structure and the types with a --max-repr preview and to-raw writes a bytes payload verbatim.
 
@@ -31,6 +32,7 @@ from decimal import Decimal
 from pathlib import Path
 from typing import TYPE_CHECKING
 from collections.abc import Sequence
+
 
 JSON_NATIVE: tuple[type, ...] = (str, int, float, bool, type(None))
 

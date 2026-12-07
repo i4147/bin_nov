@@ -1,4 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
+
 """
 Run ImageMagick-style edit operations on images with Pillow and OpenCV. Parses the classic command line (-resize, -crop, -rotate, -flip/-flop, -blur, -sharpen, -modulate, -grayscale, -negate, -sepia-tone, -threshold, -alpha, -gravity, -strip ...) and applies the operations to the input image(s), writing the result to the output path. -identify prints the image properties instead of editing.
 

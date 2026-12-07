@@ -1,4 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
+
 """
 Advanced file renamer with regex, filters and an undo log. Extends :doc:`pnr` with --regex, case-insensitive matching, include/exclude globs, extension, file/dir and hidden filters, a depth limit and a JSON log of the performed renames.
 

@@ -1,4 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
+
 """
 Remove every from __future__ import ... statement from Python files.
 
@@ -16,7 +17,6 @@ from typing import TYPE_CHECKING
 from pathlib import Path
 import sys
 from typing import Iterator, Sequence
-
 
 # ---------------------------------------------------------------------------
 # core transformer (pure, testable)

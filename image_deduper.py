@@ -1,4 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
+
 """
 Find visually duplicate images with perceptual hashing and keep the largest copy. Computes the imagehash pHash of every JPEG/PNG/WebP/TIFF below the current directory, groups the images whose hashes match, keeps the one with the most pixels and deletes the rest. DRY_RUN is on by default, so only the report is printed until it is turned off.
 

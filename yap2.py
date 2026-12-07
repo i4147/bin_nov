@@ -1,4 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
+
 """
 Format Python files (black, yapf, autopep8, ruff and more).
 
@@ -24,7 +25,6 @@ BACKENDS: tuple[str, ...] = ("black", "yapf", "autopep8", "ruff", "isort", "auto
 DEFAULT_LINE_LENGTH: int = 120
 DEFAULT_TARGET: str = "3.11"
 DEFAULT_EXTS: tuple[str, ...] = (".py", ".pyi", ".pyw")
-
 
 Result = dict[str, Any]
 Job = tuple[str, list[str], dict[str, Any], bool, bool, bool, str, int]

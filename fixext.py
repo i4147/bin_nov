@@ -1,4 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
+
 """
 Detect and fix the file extensions that do not match the MIME type. Uses libmagic for each file, maps the MIME type to the expected suffix (falling back to the shebang), renames the mismatches in parallel and can ask before each -i rename.
 

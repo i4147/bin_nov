@@ -1,4 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
+
 """
 Comment out (or un-comment) a line range of a file. Applies the comment prefix that matches the file type (#, //, --, " ...), accepts ranges and stdin (-), and offers -r to un-comment, --dry-run, --output, --backup, --encoding and --preserve-shebang; the work is chunked across a pool.
 
@@ -32,6 +33,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING
 from typing import Any, Iterable
 from collections.abc import Iterator, Sequence
+
 
 POOL_SIZE: int = 8
 CHUNK_SIZE: int = 10_000

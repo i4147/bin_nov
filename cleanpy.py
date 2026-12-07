@@ -1,4 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
+
 """
 Remove the comments and docstrings of Python files recursively. Uses LibCST to delete the comments and the class/function docstrings while preserving the shebangs, the # fmt/# type markers and the module docstrings (-r removes those too), and processes the tree with eight workers.
 
@@ -34,6 +35,7 @@ from typing import Any
 
 from libcst import RemovalSentinel
 from collections.abc import Iterable, Iterator
+
 
 PRESERVED_COMMENT_MARKERS: tuple[str, ...] = ("# fmt", "# type")
 DEFAULT_POOL_SIZE: int = 8

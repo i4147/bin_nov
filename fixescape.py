@@ -1,4 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
+
 """
 Find and fix the invalid escape sequences of Python string literals. Compiles each file with the warnings promoted to errors, locates the offending literals with tokenize, asks to make them raw or to double the backslash and with -a applies the fixes in a pool.
 

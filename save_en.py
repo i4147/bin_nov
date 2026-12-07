@@ -1,4 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
+
 """
 Write the English side of a bilingual JSON list to a text file. Loads the JSON records, writes the en field of each entry, one per line, to a .txt file next to the input and prints the path.
 

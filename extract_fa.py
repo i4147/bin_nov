@@ -1,4 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
+
 """extract_fa.py — extract unique Persian words from text files.
 
 Walks the current directory (".") with a generator-style filesystem walker,
@@ -28,12 +29,10 @@ from typing import TYPE_CHECKING
 import sys
 from typing import Any, Iterator
 
-
 try:
     import spasy
 except ImportError:
     sys.exit("spasy is not installed:  pip install spasy  (or see README)")
-
 
 # --------------------------------------------------------------------------
 # worker (runs in a child process)
@@ -113,7 +112,6 @@ def iter_text_files(root: str) -> Iterator[str]:
 
 
 OUTPUT_DEFAULT: str = "fa.txt"
-
 
 # --------------------------------------------------------------------------
 # main

@@ -1,24 +1,4 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""
-Download a GitHub repository as a ZIP archive. Normalises owner/repo or a full URL, resolves the default branch and the size through the API (asking before the large repositories) and downloads the codeload ZIP with subprocess, PyGithub, GitPython or Dulwich (-b).
-
-Usage:
-    ghzip owner/repo [-b BACKEND]
-
-Positional arguments:
-    repo Repository in owner/repo or full GitHub URL form
-
-Options:
-    -b, --backend Backend to use
-
-Examples:
-    $ ghzip psf/requests
-
-Command-line script:
-    run python ghzip.py or the ghzip command.
-
-"""
-
 from __future__ import annotations
 
 import argparse
@@ -39,7 +19,6 @@ from typing import Optional
 CURRENT_DIR = Path.cwd()
 HOME_ENV = Path.home() / ".env"
 DEFAULT_BACKEND: str = "subprocess"
-SIZE_THRESHOLD: int = 5 * 1024 * 1024
 
 
 def load_env_token() -> Optional[str]:
@@ -110,42 +89,6 @@ def fetch_default_branch_subprocess(owner: str, repo: str, token: Optional[str])
         return json.loads(out)["default_branch"]
     msg = "Neither gh nor curl is available for branch lookup"
     raise RuntimeError(msg)
-
-
-def fetch_repo_size_subprocess(owner: str, repo: str, token: Optional[str]) -> Optional[int]:
-
-    api = f"https://api.github.com/repos/{owner}/{repo}"
-    try:
-        if shutil.which("gh"):
-            cmd = ["gh", "api", api, "--jq", ".size"]
-            env = os.environ.copy()
-            if token:
-                env["GITHUB_TOKEN"] = token
-            out = subprocess.check_output(cmd, text=True, env=env).strip()
-            return int(out) * 1024
-        curl = shutil.which("curl")
-        if curl:
-            cmd = [curl, "-fsSL", *github_api_headers(token), api]
-            out = subprocess.check_output(cmd, text=True)
-            return int(json.loads(out)["size"]) * 1024
-    except Exception:
-        return None
-    return None
-
-
-def maybe_confirm(size_bytes: Optional[int]) -> bool:
-
-    if size_bytes is None:
-        return True
-    if size_bytes < SIZE_THRESHOLD:
-        return True
-    prompt = f"Repo looks larger than 5 MB ({size_bytes / (1024 * 1024):.2f} MB). Download anyway? [y/N]: "
-    try:
-        if sys.stdin is not None and sys.stdin.isatty():
-            return input(prompt).strip().lower() in {"y", "yes"}
-    except Exception:
-        pass
-    return True
 
 
 def download_zip_subprocess(owner: str, repo: str, branch: str, out_path: Path, token: Optional[str]) -> None:
@@ -246,8 +189,13 @@ def resolve_backend(name: str) -> str:
 
 def parse_args() -> argparse.Namespace:
 
-    p = argparse.ArgumentParser(description="Download a GitHub repository as a ZIP archive")
-    p.add_argument("repo", help="Repository in owner/repo or full GitHub URL form")
+    p = argparse.ArgumentParser(description="Download GitHub repositories as ZIP archives")
+    p.add_argument("repo", nargs="?", help="Repository in owner/repo or full GitHub URL form")
+    p.add_argument(
+        "-f",
+        "--file",
+        help="Path to a file containing a list of repos (one per line)",
+    )
     p.add_argument(
         "-b",
         "--backend",
@@ -255,21 +203,31 @@ def parse_args() -> argparse.Namespace:
         choices=["subprocess", "pygithub", "gitpython", "dulwich", "typer"],
         help="Backend to use",
     )
-    return p.parse_args()
+    args = p.parse_args()
+    if not args.repo and not args.file:
+        p.error("either a repo argument or --file must be provided")
+    if args.repo and args.file:
+        p.error("cannot use both a repo argument and --file")
+    return args
 
 
-def main() -> int:
-    args = parse_args()
-    token = load_env_token()
-    owner, repo = normalize_repo(args.repo)
-    backend = resolve_backend(args.backend)
-    try:
-        size = fetch_repo_size_subprocess(owner, repo, token)
-    except Exception:
-        size = None
-    if not maybe_confirm(size):
-        print("Skipped by user choice.")
-        return 0
+def read_repos_from_file(path: str) -> list[str]:
+
+    p = Path(path)
+    if not p.exists():
+        msg = f"File not found: {path}"
+        raise FileNotFoundError(msg)
+    repos = []
+    for line in p.read_text().splitlines():
+        line = line.strip()
+        if not line or line.startswith("#"):
+            continue
+        repos.append(line)
+    return repos
+
+
+def process_repo(repo_spec: str, backend: str, token: Optional[str]) -> Path:
+    owner, repo = normalize_repo(repo_spec)
     try:
         branch = fetch_default_branch_subprocess(owner, repo, token)
     except Exception:
@@ -288,6 +246,38 @@ def main() -> int:
         downloaded = False
     if not downloaded:
         download_zip_subprocess(owner, repo, branch, out_path, token)
+    return out_path
+
+
+def main() -> int:
+    args = parse_args()
+    token = load_env_token()
+    backend = resolve_backend(args.backend)
+
+    if args.file:
+        try:
+            repos = read_repos_from_file(args.file)
+        except FileNotFoundError as e:
+            print(f"Error: {e}", file=sys.stderr)
+            return 1
+        if not repos:
+            print("No repos found in file.", file=sys.stderr)
+            return 1
+        rc = 0
+        for spec in repos:
+            try:
+                out_path = process_repo(spec, backend, token)
+                print(str(out_path))
+            except Exception as e:
+                print(f"Failed to download {spec}: {e}", file=sys.stderr)
+                rc = 1
+        return rc
+
+    try:
+        out_path = process_repo(args.repo, backend, token)
+    except Exception as e:
+        print(f"Failed to download {args.repo}: {e}", file=sys.stderr)
+        return 1
     print(str(out_path))
     return 0
 

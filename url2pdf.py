@@ -1,4 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
+
 """
 Render a web page to PDF with WeasyPrint. Passes the URL straight to weasyprint.HTML and writes the PDF; the entry point uses the fixed https://example.com demo values, so import :func:`convert_url_to_pdf` to convert another page.
 

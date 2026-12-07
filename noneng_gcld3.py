@@ -1,4 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
+
 """
 Detect the language of the text files below the current directory with gcld3. Identifies each file with gcld3 (falling back to py3langid for short samples) and prints the detected language with its confidence for every file whose language is not English.
 

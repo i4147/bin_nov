@@ -1,4 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
+
 """
 Check that the installed packages import and report the ones with newer releases. Imports every installed distribution, lists the failures with their error and queries PyPI for the latest versions, printing the packages that are out of date.
 

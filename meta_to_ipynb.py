@@ -1,4 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
+
 """
 Turn a package METADATA file into a Jupyter notebook. Parses the core metadata header, splits the remaining description into Markdown text and fenced code blocks and writes <package>.ipynb with a title cell followed by one Markdown or code cell per section.
 

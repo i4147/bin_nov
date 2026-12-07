@@ -1,4 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
+
 """
 sqlite2json — dump a SQLite database to JSON.
 

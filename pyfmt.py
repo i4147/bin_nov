@@ -1,4 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
+
 """
 HTML, CSS, JS and JSON formatter with several backends. The format subcommand beautifies with tree-sitter (HTML), js-beautifier, prettier or prettify (--tool), the list-large one reports the big HTML files; it can move the failures with --move-errors-to and runs the batches with the chosen executor.
 
@@ -37,6 +38,7 @@ from pathlib import Path
 from loguru import logger
 from typing import Any, Optional
 from collections.abc import Callable, Iterable, Sequence
+
 
 LOG = logger
 HTML_EXTS: set[str] = {".html", ".htm", ".xhtml"}

@@ -1,4 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
+
 """ptv - a page-by-page PDF text viewer for the terminal.
 
 Extracts a PDF's text with pdfminer.six and shows it one page at a time.
@@ -52,7 +53,6 @@ HIDE_CURSOR = "\x1b[?25l"
 SHOW_CURSOR = "\x1b[?25h"
 ENTER_ALT = "\x1b[?1049h"
 LEAVE_ALT = "\x1b[?1049l"
-
 
 # --- Text measuring / wrapping -------------------------------------------
 

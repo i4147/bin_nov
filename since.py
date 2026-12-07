@@ -1,4 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
+
 """
 Convert a Persian date to Gregorian and say how long ago it was. Takes day, month and year in the Persian calendar, converts them with the bundled PersianDateConverter (including leap-year handling) and prints the Persian and Gregorian dates, the weekday and the number of days since that date.
 

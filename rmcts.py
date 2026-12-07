@@ -1,4 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
+
 """
 Remove comments and docstrings from Python files in place using tree-sitter.
 
@@ -14,6 +15,7 @@ from typing import TYPE_CHECKING
 from tree_sitter import Node, Parser
 from collections.abc import Iterator
 from multiprocessing.pool import AsyncResult
+
 
 PY_EXTS: set[str] = {".py"}
 _PARSER: Parser | None = None

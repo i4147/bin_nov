@@ -1,4 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
+
 """
 Download the URLs of a list into downloads/ with pycurl. Reads the URLs from a file, fetches them concurrently with pycurl (30 s timeout, browser user agent), derives the file name from the URL and writes the failures to a failed list for a retry.
 

@@ -1,4 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
+
 """
 Quick command-line calculator with unit conversion. Evaluates the arithmetic, the scientific functions and the unit conversions with :class:`decimal.Decimal` at 28 digits, honours the -p precision and the -d degrees mode for the trigonometry and offers an interactive shell with -i.
 

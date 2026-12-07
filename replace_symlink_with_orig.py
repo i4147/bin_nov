@@ -1,4 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
+
 """
 Replace symlinks with copies of the files they point to. Walks the given paths, copies the target content over each symlink (preserving metadata), logs the replacements to replaced.txt and the failures to errors.txt, and processes the tree in parallel.
 

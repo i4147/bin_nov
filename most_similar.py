@@ -1,4 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
+
 """
 Find the Python scripts of ~/bin that are most similar to a given file. Compares the target with every script in the folder using a normalized AST hash, a line-level difflib score and an ssdeep fuzzy score, prints the best --top matches per method and can report each comparison live with -v.
 

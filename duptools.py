@@ -1,4 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
+
 """
 Report, delete or symlink the duplicate files of a directory.
 
@@ -54,7 +55,6 @@ from typing import TYPE_CHECKING, Any
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Iterable, Optional, Sequence
-
 
 try:
     import xxhash

@@ -1,4 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
+
 """
 Refactor the camelCase identifiers of a Python tree to snake_case. Collects the symbols with LibCST, rewrites the functions, classes, variables and parameters (--targets), can also rename the .py files, caches the work, snapshots an undo file and offers --undo, --dry-run, --diff and --exclude.
 

@@ -1,4 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
+
 """
 Translate a text file in independently processed chunks.
 
@@ -247,6 +248,7 @@ def _make_pygoogletranslation(source: str, target: str) -> Translator:
 
 
 def _make_boto3(source: str, target: str) -> Translator:
+
     def translate(text: str) -> str:
         module = import_optional("boto3")
         client = module.client("translate")
@@ -261,6 +263,7 @@ def _make_boto3(source: str, target: str) -> Translator:
 
 
 def _make_baidu(source: str, target: str) -> Translator:
+
     def translate(text: str) -> str:
         module = import_optional("baidu")
         if hasattr(module, "translate"):
@@ -272,6 +275,7 @@ def _make_baidu(source: str, target: str) -> Translator:
 
 
 def _make_alibaba(source: str, target: str) -> Translator:
+
     def translate(text: str) -> str:
         module = import_optional("alibaba")
         if hasattr(module, "translate"):
@@ -283,6 +287,7 @@ def _make_alibaba(source: str, target: str) -> Translator:
 
 
 def _make_watson(source: str, target: str) -> Translator:
+
     def translate(text: str) -> str:
         module = import_optional("ibm_watson")
         msg = f"Unsupported watson package API: {module.__name__}"
@@ -292,6 +297,7 @@ def _make_watson(source: str, target: str) -> Translator:
 
 
 def _make_azure(source: str, target: str) -> Translator:
+
     def translate(text: str) -> str:
 
         import_optional("requests")

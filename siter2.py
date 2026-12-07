@@ -1,4 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
+
 """
 Build wheel files from the site-packages of a virtual environment.
 
@@ -20,7 +21,6 @@ from typing import TYPE_CHECKING
 from pathlib import Path
 from typing import Any
 from typing import Optional
-
 
 try:
     from packaging.tags import Tag, sys_tags

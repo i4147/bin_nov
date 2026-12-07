@@ -1,4 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
+
 """
 Translate the lines of a text file with progress saving. Groups the lines into chunks of 2000 characters, translates them with deep_translator in parallel, saves the progress every ten chunks and on interruption, and writes plain text, JSON or merged source/translation pairs (-o).
 

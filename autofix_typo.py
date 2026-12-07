@@ -1,4 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
+
 """
 Fix typos in text files with learned substitution patterns. Learns the keyboard-adjacency and common-substitution patterns from a JSON database, proposes the corrections for the files of a directory and can apply them, optionally asking for confirmation and learning from each decision; --show-patterns dumps what was learned.
 

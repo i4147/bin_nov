@@ -1,4 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
+
 """
 Universal command wrapper with logging, colors, and clipboard support.
 

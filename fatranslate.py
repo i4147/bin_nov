@@ -1,4 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
+
 """
 Translate Persian lines and word lists to English. The lines subcommand translates the Persian lines of a file (updating the file in place unless --no-update) and writes a JSON dictionary, words does the same for a word list; the chunks are retried, the parallelism is a process pool and the log level is configurable.
 

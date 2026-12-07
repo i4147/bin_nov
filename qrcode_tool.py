@@ -1,4 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
+
 """
 Read and generate QR codes. The read subcommand decodes the codes of the given images or directories with pyzbar or OpenCV (--qr-only, --data-only, --json) and make renders a new code from the data with the qrcode package.
 

@@ -1,4 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
+
 """
 Sort the lines of a file by their length. Reads the file keeping the line endings, sorts the lines by length (-r for the longest first) and writes them back in place.
 

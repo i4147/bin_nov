@@ -1,4 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
+
 """
 Extract the links of a web page and save them to files. Fetches the URL with a browser-like session, parses the href/src attributes with BeautifulSoup, splits the internal and the external links and writes both lists to the current directory.
 

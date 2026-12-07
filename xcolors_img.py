@@ -1,4 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
+
 """Count colors in an image and print them as RGB/hex.
 
 Converts the image to RGB, tallies pixel frequencies with a Counter and prints the most common colors; --brief (default) and the mutually exclusive options control the output.

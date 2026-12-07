@@ -1,4 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
+
 """
 Translate a text file in chunks with resume support and detailed logging. Smart-chunks the text, runs the workers against the first usable backend in the fallback order, retries with backoff, saves the state atomically, handles an interruption gracefully and logs to <output>.debug.log; --list-backends prints what is available.
 

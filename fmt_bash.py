@@ -1,4 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
+
 """
 Format shell scripts with shfmt in parallel. Formats the files given on the command line or, without arguments, every file below the current directory that either ends in .sh or starts with a shell shebang. Files that fail to format are listed and, with --move, copied into an error directory.
 
@@ -30,6 +31,7 @@ from typing import TYPE_CHECKING
 from multiprocessing.pool import AsyncResult
 from typing import Final, TypeAlias
 from collections.abc import Sequence
+
 
 POOL_METHODS: Final[tuple[str, ...]] = (
     "starmap",

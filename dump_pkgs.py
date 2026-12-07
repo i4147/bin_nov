@@ -1,4 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
+
 """
 Categorize installed packages (editable/pure/non-pure) into a requirements.txt file.
 

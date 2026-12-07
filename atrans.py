@@ -1,4 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
+
 """
 Translate a word list into a JSON mapping. Reads one word per line, translates each of them with translate, deep_translator or googletrans (falling back automatically), retries the failures, throttles the requests, saves the output periodically and collects the words that kept failing in failed.txt.
 

@@ -1,4 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
+
 """
 Detect and refactor the duplicate Python objects of a tree. Hashes the top-level definitions, writes the exact duplicate JSON report, with -r moves the ones appearing more than five times into utils.py and updates the imports, and -f adds a fuzzy report (ssdeep + rapidfuzz) of the objects above 50 % similarity.
 
@@ -30,7 +31,6 @@ from pathlib import Path
 import sys
 from typing import TextIO
 from typing import Any
-
 
 try:
     from rapidfuzz import fuzz

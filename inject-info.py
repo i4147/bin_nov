@@ -1,4 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
+
 """Inject personal metadata from ``~/.myinfo`` into Python project files.
 
 Two engines are bundled:
@@ -25,7 +26,6 @@ import sys
 from typing import NamedTuple, TypedDict
 from collections.abc import Iterable, Iterator, Sequence
 from typing import Any
-
 
 try:
     import tomlkit
@@ -444,12 +444,14 @@ def build_transformations(info: Info) -> dict[str, list[Transform]]:
     gh_user = info["github_username"]
 
     def quote_literal(value: str) -> Callable[[re.Match[str]], str]:
+
         def _replace(m: re.Match[str]) -> str:
             return f"{m.group(1)}{m.group(2)}{value}{m.group(2)}"
 
         return _replace
 
     def bare_value(value: str) -> Callable[[re.Match[str]], str]:
+
         def _replace(m: re.Match[str]) -> str:
             return f"{m.group(1)}{value}"
 

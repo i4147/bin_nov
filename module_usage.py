@@ -1,4 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
+
 """
 Report how the local scripts use a Python package. Counts the imports and the attribute calls of the package (dh by default) across a directory of scripts, writes ~/dh_usage.txt and the charts subcommand adds the matplotlib bar charts of the most used names.
 

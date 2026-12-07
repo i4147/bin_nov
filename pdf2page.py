@@ -1,4 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
+
 """
 Extract every PDF page into its own text file. Chooses between pdfminer, pypdf, PyMuPDF and pdfplumber (-b), writes one file per page into <pdf_dir>/<stem>/ with a configurable name template, uses threads for the pymupdf/plumber backends and processes the rest, with --skip-existing for the resumes.
 

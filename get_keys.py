@@ -1,4 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
+
 """
 Extract the keys or the values of a JSON file into a text file. Flattens the nested document, writes one key (or one value) per line to keys.txt/values.txt or to -o, sorts them with --sort and deduplicates the result.
 

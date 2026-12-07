@@ -1,4 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
+
 """
 Build a requirements.txt from the imports a project actually uses. Parses the Python files and notebooks of the target tree, maps the imported module names to distributions with the local PyPI index (/sdcard/data/pip.json) plus a cached online lookup, and writes the requirement lines (optionally pinned to the installed versions). --ignore-dir/--ignore-file/--exclude filter the scan, --dry-run and --stdout avoid touching the file.
 

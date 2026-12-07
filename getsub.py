@@ -1,4 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
+
 """
 Download English subtitles for a video, or search for them by title. The file subcommand scans a local video with subliminal and writes the subtitle next to it, search queries the services by title; the language, providers, extension and the output name are configurable.
 

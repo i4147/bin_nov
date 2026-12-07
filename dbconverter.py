@@ -1,4 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
+
 """
 Convert data files between JSON, JSONL, CSV, TSV, pickle, SQLite, Parquet and Excel. Sniffs the input format (with the SQLite header check), reads it into a table list and writes the target format inferred from -d or -o, defaulting the output name to the input path with the new extension.
 

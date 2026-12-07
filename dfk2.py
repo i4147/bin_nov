@@ -1,4 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
+
 """
 cclean — command-line code-quality and cleanup tool for Python source trees.
 
@@ -28,6 +29,7 @@ from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, field
 from pathlib import PurePosixPath
 from typing import List, Optional, Sequence, Tuple
+
 
 __version__ = "1.0.0"
 

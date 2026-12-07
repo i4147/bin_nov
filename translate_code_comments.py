@@ -1,4 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
+
 """
 Translate the comments and docstrings of source files to another language.
 
@@ -560,6 +561,7 @@ def run_python_mode(
         return 0
 
     def process(path: Path) -> tuple[Path, bool, int]:
+
         def transform(source: str) -> tuple[str, int]:
             if ast_mode:
                 return translate_ast_mode(

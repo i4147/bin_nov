@@ -1,4 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
+
 """
 Remove version pins/specifiers from a requirements.txt file, in place.
 
@@ -12,7 +13,6 @@ from __future__ import annotations
 import sys
 from pathlib import Path
 import re
-
 
 # Package name (PEP 508 style) + optional extras, e.g. "lxml[html_clean]"
 REQ_RE = re.compile(r"^\s*([A-Za-z0-9][A-Za-z0-9._-]*)(\[[^\]]*\])?")

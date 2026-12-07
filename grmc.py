@@ -1,4 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
+
 """
 Strip the comments, docstrings and type annotations of Python files. -c removes the comments (keeping the shebang, # type: and # fmt:), -d the docstrings except the module one, -a everything and -t the annotations; the backend is LibCST, ast or tree-sitter (-b) and the output is validated before it is written.
 
@@ -33,7 +34,6 @@ import sys
 
 from loguru import logger
 from typing import Any
-
 
 try:
     import libcst as cst
