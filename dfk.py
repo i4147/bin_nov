@@ -1,30 +1,4 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""cleanimports — find and remove unused imports using libcst.
-
-Usage:
-    cleanimports [options] [paths...]
-
-Examples:
-    cleanimports                           # report on current directory
-    cleanimports src/ tests/               # report on multiple paths
-    cleanimports --diff src/               # show proposed diffs
-    cleanimports --apply src/              # rewrite files in place
-    cleanimports --apply --backup src/     # with .bak backups
-    cleanimports --undo src/               # restore .bak backups
-    cleanimports --check src/              # CI gate: exit 1 if unused found
-    cleanimports -x tests -x "*.pyi" .     # exclude glob patterns
-
-Exit codes:
-    0  success
-    1  --check found unused imports (or --undo nothing to restore)
-    2  at least one file failed to read/parse/write
-
-Notes:
-    - __init__.py files are skipped by default (imports there are usually
-      re-exports); use --include-init to opt in.
-    - Analysis results for unchanged files are cached in
-      .cleanimports_cache.json (disable with --no-cache).
-"""
 
 from __future__ import annotations
 import argparse

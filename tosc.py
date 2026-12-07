@@ -1,38 +1,40 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""
-Move files (or glob matches) into ~/isaac/may/scripts. Same argument style as :doc:`tolo`: file paths, shell globs and -f LISTFILE lists, with unique names for the collisions, moved into the personal scripts directory.
-
-Usage:
-    tosc [-f LISTFILE] [files ...]
-
-Examples:
-    $ tosc tool.py Runs as a script (python tosc.py) in the directory it should act on; the module can also be imported.
-
-"""
-
 from __future__ import annotations
 from pathlib import Path
 
-
-h = Path.home() / "isaac" / "may" / "scripts"
-
+TARGETS = [
+    ("scripts archive",  Path.home() / "isaac/may/scripts"),
+    (".local bin",       Path.home() / ".local/bin"),
+    ("user site",        Path.home() / ".local/lib/python3.14/site-packages"),
+    ("text utils repo",  Path.home() / "repos/text_utils"),
+    (".cargo bin",       Path.home() / ".cargo/bin"),
+    ("repos",       Path.home() / "repos"),
+]
 
 def i(a: str | Path) -> list[Path]:
     import glob
-
     g = Path(a)
     if g.exists():
         return [g]
     k = glob.glob(str(a), recursive=True)
     return [Path(f) for f in k if Path(f).is_file()]
 
+def choose_target() -> Path:
+    import sys
+    print("choose a target path:", file=sys.stderr)
+    for n, (label, _p) in enumerate(TARGETS, 1):
+        print(f"  {n}. {label}", file=sys.stderr)
+    while True:
+        c = input("1 2 3 4 5 6 ?").strip()
+        if c.isdigit() and 1 <= int(c) <= len(TARGETS):
+            return TARGETS[int(c) - 1][1]
+        print("invalid choice, try again", file=sys.stderr)
 
-def j() -> None:
+def main() -> None:
     import shutil
     import sys
-
     from dh import unique_path
-
+    h = choose_target()
     args = sys.argv[1:]
     if not args:
         print(f"usage: {Path(sys.argv[0]).name} [-f LISTFILE] [FILE ...]", file=sys.stderr)
@@ -78,6 +80,5 @@ def j() -> None:
         shutil.move(str(c), str(b))
         print(f"{c.name} --> {b.name}")
 
-
 if __name__ == "__main__":
-    raise SystemExit(j())
+    raise SystemExit(main())

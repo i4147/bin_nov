@@ -1,38 +1,12 @@
 #!/data/data/com.termux/files/usr/bin/env python
 """
 Python 2 to 3 migration toolbox.
-
 Subcommands:
-
-    detect:
-        classifies the sources as Py2 or Py3
-
-    refactor:
-        applies the lib2to3 fixers (dry run by default
-
-    -a:
-        writes)
-
-    fixprint:
-        rewrites the
-
-    print x:
-        and
-
-    except X/e::
-        lines
-
-    run2to3:
-        shells out to the external
-
-    2to3:
-        and
-
-    strip-tag:
-        removes the
-
-    Tag:py2-none-any:
-        lines from the WHEEL members of the archives.
+    detect: classifies the sources as Py2 or Py3
+    refactor: applies the lib2to3 fixers (dry run by default -a: writes)
+    fixprint: rewrites the print x: and except X/e: lines
+    run2to3: shells out to the external 2to3
+    strip-tag: removes the Tag:py2-none-any lines from the WHEEL members of the archives.
 
 Usage:
     py3migrate {detect,refactor,fixprint,run2to3,strip-tag} [options] [paths ...]

@@ -1,26 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""
-Extract the text of PDF files with PyPDF2 or pdfplumber. The concat subcommand writes the whole document to one .txt, split one file per page into a folder named after the PDF; the engine, the encoding, the page-number padding and the quiet mode are configurable.
-
-Usage:
-    pdf2text {concat,split} PDF [--engine pypdf2|pdfplumber] [-o OUT]
-
-Positional arguments:
-    pdf Path to the input PDF file.
-
-Subcommands:
-    concat Extract all pages into a single text file. split Extract each page into its own text file.
-
-Options:
-    --encoding Text encoding used when writing output files. Default: utf-8 --quiet Suppress progress messages. --engine PDF extraction engine. Defaults: pypdf2 for concat, pdfplumber for split. -o, --output Output .txt file. Default: input path with .pdf replaced by .txt. -d, --output-dir Directory for per-page text files. Default: directory named after the PDF stem. --pad-width Minimum page-number width. Default: 3 (001, 002, ...). --parents Create parent directories for --output-dir if needed.
-
-Examples:
-    $ pdf2text concat book.pdf -o book.txt $ pdf2text split book.pdf
-
-Command-line script:
-    run python pdf2text.py or the pdf2text command.
-
-"""
+# rewrite this code to use pdfminer.six as one and only backend for extracting text
 
 from __future__ import annotations
 
@@ -34,36 +13,21 @@ if TYPE_CHECKING:
     from typing import Iterator, Optional
 
 
-def _extract_pages_pypdf2(pdf_path: Path) -> Iterator[str]:
-    import PyPDF2
+def _extract_pages_pdfminer(pdf_path: Path) -> Iterator[str]:
+    from pdfminer.high_level import extract_pages as pdfminer_extract_pages
+    from pdfminer.layout import LTTextContainer
 
-    with pdf_path.open("rb") as fh:
-        reader = PyPDF2.PdfReader(fh)
-        for page in reader.pages:
-            text = page.extract_text()
-            yield text or ""
-
-
-def _extract_pages_pdfplumber(pdf_path: Path, encoding: str) -> Iterator[str]:
-    import pdfplumber
-
-    with pdfplumber.open(pdf_path) as pdf:
-        for page in pdf.pages:
-            try:
-                text = page.extract_text(encoding=encoding)
-            except TypeError:
-                text = page.extract_text()
-            yield text or ""
+    for page_layout in pdfminer_extract_pages(str(pdf_path)):
+        text = "".join(
+            element.get_text()
+            for element in page_layout
+            if isinstance(element, LTTextContainer)
+        )
+        yield text
 
 
-def extract_pages(pdf_path: Path, engine: str, encoding: str) -> Iterator[str]:
-    if engine == "pypdf2":
-        yield from _extract_pages_pypdf2(pdf_path)
-    elif engine == "pdfplumber":
-        yield from _extract_pages_pdfplumber(pdf_path, encoding)
-    else:
-        msg = f"Unsupported engine: {engine}"
-        raise ValueError(msg)
+def extract_pages(pdf_path: Path) -> Iterator[str]:
+    yield from _extract_pages_pdfminer(pdf_path)
 
 
 def write_text(path: Path, text: str, encoding: str) -> None:
@@ -85,13 +49,12 @@ def default_split_output_dir(pdf_path: Path) -> Path:
 def concat_text(
     pdf_path: Path,
     output: Optional[Path],
-    engine: str,
     encoding: str,
     quiet: bool,
 ) -> int:
     if output is None:
         output = default_concat_output(pdf_path)
-    text = "".join(extract_pages(pdf_path, engine, encoding))
+    text = "".join(extract_pages(pdf_path))
     write_text(output, text, encoding)
     if not quiet:
         print(f"Text extracted and saved to {output}")
@@ -101,7 +64,6 @@ def concat_text(
 def split_text(
     pdf_path: Path,
     output_dir: Optional[Path],
-    engine: str,
     encoding: str,
     pad_width: int,
     parents: bool,
@@ -114,7 +76,7 @@ def split_text(
         output_dir = default_split_output_dir(pdf_path)
     output_dir.mkdir(parents=parents, exist_ok=True)
     for page_number, text in enumerate(
-        extract_pages(pdf_path, engine, encoding),
+        extract_pages(pdf_path),
         start=1,
     ):
         page_str = f"{page_number:0{pad_width}d}"
@@ -129,7 +91,6 @@ def run_concat(args: argparse.Namespace) -> int:
     return concat_text(
         pdf_path=args.pdf,
         output=args.output,
-        engine=args.engine,
         encoding=args.encoding,
         quiet=args.quiet,
     )
@@ -139,7 +100,6 @@ def run_split(args: argparse.Namespace) -> int:
     return split_text(
         pdf_path=args.pdf,
         output_dir=args.output_dir,
-        engine=args.engine,
         encoding=args.encoding,
         pad_width=args.pad_width,
         parents=args.parents,
@@ -151,7 +111,7 @@ def build_parser() -> argparse.ArgumentParser:
 
     parser = argparse.ArgumentParser(
         prog="pdf_text_extractor.py",
-        description="Extract text from PDF files using PyPDF2 or pdfplumber.",
+        description="Extract text from PDF files using pdfminer.six.",
     )
     subparsers = parser.add_subparsers(
         dest="command",
@@ -174,11 +134,6 @@ def build_parser() -> argparse.ArgumentParser:
         action="store_true",
         help="Suppress progress messages.",
     )
-    common.add_argument(
-        "--engine",
-        choices=("pypdf2", "pdfplumber"),
-        help=("PDF extraction engine. Defaults: pypdf2 for concat, pdfplumber for split."),
-    )
     concat = subparsers.add_parser(
         "concat",
         parents=[common],
@@ -191,7 +146,7 @@ def build_parser() -> argparse.ArgumentParser:
         default=None,
         help=("Output .txt file. Default: input path with .pdf replaced by .txt."),
     )
-    concat.set_defaults(func=run_concat, engine="pypdf2")
+    concat.set_defaults(func=run_concat)
     split = subparsers.add_parser(
         "split",
         parents=[common],
@@ -215,7 +170,7 @@ def build_parser() -> argparse.ArgumentParser:
         action="store_true",
         help="Create parent directories for --output-dir if needed.",
     )
-    split.set_defaults(func=run_split, engine="pdfplumber")
+    split.set_defaults(func=run_split)
     return parser
 
 
@@ -229,7 +184,7 @@ def main(argv: Optional[list[str]] = None) -> int:
         return args.func(args)
     except ImportError as exc:
         print(
-            f"Missing dependency: {exc}. Install with: pip install PyPDF2 pdfplumber",
+            f"Missing dependency: {exc}. Install with: pip install pdfminer.six",
             file=sys.stderr,
         )
         return 1

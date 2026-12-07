@@ -4,8 +4,7 @@ import pathlib
 import sys
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("-n", "--size", type=int, default=50, help="files per batch (default: 50)")
-    parser.add_argument(
+    parser.add_argument("-n", "--size", type=int, default=50, help="files per batch (default: 50)")    parser.add_argument(
         "-d",
         "--outdir",
         default="#!/data/data/com.termux/files/usr/tmp/tywork",
