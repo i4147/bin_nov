@@ -60,15 +60,12 @@ from concurrent.futures import ProcessPoolExecutor, as_completed
 from datetime import datetime
 from multiprocessing import Pool
 from typing import TYPE_CHECKING
-
-
-if TYPE_CHECKING:
-    from typing import Any, Iterable, Optional, Sequence
 from multiprocessing import freeze_support
 from pathlib import Path
 import re
 
 from loguru import logger
+from typing import Any, Iterable, Optional, Sequence
 
 
 DEFAULT_CHUNK_SIZE: int = 8192

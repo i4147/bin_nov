@@ -17,6 +17,13 @@ Command-line script:
 """
 
 from __future__ import annotations
+
+import argparse
+import ast
+import concurrent.futures as cf
+import json
+import sys
+import textwrap
 from pathlib import Path
 import re
 
@@ -39,7 +46,6 @@ def strip_quotes(doc: str) -> str:
 
 
 def extract_module_docstring(path: Path) -> str | None:
-    import ast
 
     try:
         source: str = path.read_text(encoding="utf-8")
@@ -71,7 +77,6 @@ def split_sentences(text: str) -> list[str]:
 
 
 def format_docstring(doc: str, width: int = MAX_LINE) -> str:
-    import textwrap
 
     lines: list[str] = []
     for sentence in split_sentences(doc):
@@ -100,7 +105,6 @@ def unique_path(path: Path) -> Path:
 
 
 def remove_module_docstring(path: Path) -> bool:
-    import ast
 
     from dh import atomic_write
 
@@ -161,9 +165,6 @@ def process(
     remove: bool,
     workers: int = MAX_WORKERS,
 ) -> None:
-    import concurrent.futures as cf
-    import json
-    import sys
 
     from dh import atomic_write
 
@@ -204,7 +205,6 @@ def process(
 
 
 def main() -> None:
-    import argparse
 
     parser: argparse.ArgumentParser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(

@@ -32,13 +32,10 @@ import re
 import sys
 from concurrent.futures import ProcessPoolExecutor
 from typing import TYPE_CHECKING, TypeGuard
-
-
-if TYPE_CHECKING:
-    from typing import Any, Iterator, Sequence
 import ast
 from dataclasses import dataclass
 from pathlib import Path
+from typing import Any, Iterator, Sequence
 
 
 def iter_py_files(root: Path, *, exclude_names: set[str] | None = None) -> Iterator[Path]:

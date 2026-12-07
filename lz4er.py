@@ -33,13 +33,10 @@ import tarfile
 from concurrent.futures import ProcessPoolExecutor
 from typing import TYPE_CHECKING
 
-
-if TYPE_CHECKING:
-    from typing import Any
-
 from pathlib import Path
 
 import lz4.frame
+from typing import Any
 
 
 DEFAULT_SKIP_EXT: set[str] = {

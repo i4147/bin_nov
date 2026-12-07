@@ -11,6 +11,9 @@ Examples:
 """
 
 from __future__ import annotations
+
+import json
+from multiprocessing import Pool
 from pathlib import Path
 import re
 from typing import TYPE_CHECKING
@@ -60,8 +63,6 @@ def scan_file(path: Path) -> dict[str, str]:
 
 
 def main() -> None:
-    import json
-    from multiprocessing import Pool
 
     from dh import atomic_write
 

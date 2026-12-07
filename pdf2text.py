@@ -7,10 +7,7 @@ import argparse
 import sys
 from pathlib import Path
 from typing import TYPE_CHECKING
-
-
-if TYPE_CHECKING:
-    from typing import Iterator, Optional
+from typing import Iterator, Optional
 
 
 def _extract_pages_pdfminer(pdf_path: Path) -> Iterator[str]:
@@ -18,11 +15,7 @@ def _extract_pages_pdfminer(pdf_path: Path) -> Iterator[str]:
     from pdfminer.layout import LTTextContainer
 
     for page_layout in pdfminer_extract_pages(str(pdf_path)):
-        text = "".join(
-            element.get_text()
-            for element in page_layout
-            if isinstance(element, LTTextContainer)
-        )
+        text = "".join(element.get_text() for element in page_layout if isinstance(element, LTTextContainer))
         yield text
 
 

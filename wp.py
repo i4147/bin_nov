@@ -8,14 +8,21 @@ Usage:
 """
 
 from __future__ import annotations
+
+import argparse
+import fnmatch
+import glob
+import json
+import os
+import shutil
+import sys
+import time
+import zipfile
+from dataclasses import asdict
 from typing import TYPE_CHECKING
-
-
-if TYPE_CHECKING:
-    import argparse
-    from typing import Optional
 from dataclasses import dataclass
 from pathlib import Path
+from typing import Optional
 
 
 # ---------------------------------------------------------------------------
@@ -37,7 +44,6 @@ _SIZE_SUFFIXES: dict[str, int] = {
 
 def parse_size(text: str) -> int:
     """Parse a human-readable size ('1.5G', '200MB', '1024') into bytes."""
-    import argparse
 
     s = text.strip().lower()
     if not s:
@@ -62,7 +68,6 @@ def is_hidden(name: str) -> bool:
 
 
 def matches_filters(name: str, include: list[str], exclude: list[str]) -> bool:
-    import fnmatch
 
     if include and not any(fnmatch.fnmatch(name, pat) for pat in include):
         return False
@@ -70,15 +75,12 @@ def matches_filters(name: str, include: list[str], exclude: list[str]) -> bool:
 
 
 def snapshot_wheels(dest: str) -> set[str]:
-    import glob
-    import os
 
     return set(glob.glob(os.path.join(dest, "*.whl")))
 
 
 def verify_wheel(path: str) -> Optional[str]:
     """Return an error string if *path* is not a valid wheel, else None."""
-    import zipfile
 
     try:
         with zipfile.ZipFile(path) as zf:
@@ -92,8 +94,6 @@ def verify_wheel(path: str) -> Optional[str]:
 
 def move_to_trash(path: str, trash_dir: str) -> str:
     """Move *path* into *trash_dir*, avoiding collisions. Return final path."""
-    import os
-    import shutil
 
     os.makedirs(trash_dir, exist_ok=True)
     base = os.path.basename(os.path.abspath(path))
@@ -122,7 +122,6 @@ def build_pack_cmd(directory: str, args: argparse.Namespace) -> list[str]:
 
 
 def load_state(path: str) -> set[str]:
-    import json
 
     try:
         with open(path, "r", encoding="utf-8") as f:
@@ -132,8 +131,6 @@ def load_state(path: str) -> set[str]:
 
 
 def save_state(path: str, completed: set[str]) -> None:
-    import json
-    import sys
 
     try:
         with open(path, "w", encoding="utf-8") as f:
@@ -171,11 +168,6 @@ def process_dir(
     trash_dir: Optional[str],
     state: set[str],
 ) -> DirResult:
-    import glob
-    import os
-    import shutil
-    import sys
-    import time
 
     from dh import fsz, runcmd
 
@@ -269,12 +261,6 @@ def process_dir(
 
 
 def main() -> int:
-    import argparse
-    from dataclasses import asdict
-    import json
-    import os
-    import sys
-    import time
 
     from dh import fsz, gsz
 

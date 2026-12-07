@@ -26,16 +26,13 @@ import signal
 import threading
 import time
 from typing import TYPE_CHECKING
-
-
-if TYPE_CHECKING:
-    from typing import Any, Final
 from pathlib import Path
 import re
 import sys
 
 from dh import atomic_write
 from loguru import logger
+from typing import Any, Final
 
 
 RETRY_ATTEMPTS: Final[int] = 4

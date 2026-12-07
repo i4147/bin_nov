@@ -22,12 +22,9 @@ import argparse
 import contextlib
 import sys
 from typing import TYPE_CHECKING
-
-
-if TYPE_CHECKING:
-    from typing import Any
 from html.parser import HTMLParser
 from pathlib import Path
+from typing import Any
 
 
 VOID_ELEMENTS = frozenset({

@@ -32,10 +32,7 @@ import zipfile
 from collections import defaultdict
 from pathlib import Path
 from typing import TYPE_CHECKING
-
-
-if TYPE_CHECKING:
-    from typing import Any, Iterable
+from typing import Any, Iterable
 
 
 try:

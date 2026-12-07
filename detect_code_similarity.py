@@ -29,10 +29,6 @@ import time
 from concurrent.futures import ProcessPoolExecutor, ThreadPoolExecutor
 from tokenize import COMMENT, ENDMARKER, NEWLINE, NL, generate_tokens
 from typing import TYPE_CHECKING
-
-
-if TYPE_CHECKING:
-    from typing import Any
 import ast
 from pathlib import Path
 import sys
@@ -40,6 +36,7 @@ from typing import NamedTuple
 
 from loguru import logger
 from rich.console import Console
+from typing import Any
 
 
 console = Console()

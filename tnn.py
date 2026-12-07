@@ -11,6 +11,8 @@ Examples:
 """
 
 from __future__ import annotations
+
+import sys
 from pathlib import Path
 from typing import TYPE_CHECKING
 
@@ -31,7 +33,6 @@ def process_file(path: str | Path) -> None:
 
 
 def main() -> None:
-    import sys
 
     from dh import get_nobinary, mpf
 

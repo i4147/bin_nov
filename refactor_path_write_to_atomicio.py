@@ -16,21 +16,15 @@ from pathlib import Path
 import sys
 from typing import TYPE_CHECKING, Literal
 
-
-if TYPE_CHECKING:
-    from concurrent.futures import Future
-
-    from parallel_runner import FileFilter, RunnerConfig, RunnerStats, TaskOutcome
-    from rich.progress import TaskID
-
 from dh import SKIP_DIRS
 import libcst as cst
 from rich.console import Console
+from concurrent.futures import Future
 
-
-if TYPE_CHECKING:
-    import argparse
-    from collections.abc import Callable, Sequence
+from parallel_runner import FileFilter, RunnerConfig, RunnerStats, TaskOutcome
+from rich.progress import TaskID
+import argparse
+from collections.abc import Callable, Sequence
 
 
 DEFAULT_WORKERS: int = os.cpu_count() or 1

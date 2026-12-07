@@ -31,11 +31,6 @@ import urllib.request
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from difflib import SequenceMatcher
 from typing import TYPE_CHECKING
-
-
-if TYPE_CHECKING:
-    from concurrent.futures import Future
-    from typing import TypeAlias
 from pathlib import Path
 import sys
 from tempfile import NamedTemporaryFile
@@ -43,6 +38,8 @@ import threading
 from typing import Callable
 
 from loguru import logger
+from concurrent.futures import Future
+from typing import TypeAlias
 
 
 Translator: TypeAlias = Callable[[str], str]

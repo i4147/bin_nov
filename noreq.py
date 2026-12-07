@@ -22,10 +22,7 @@ from lzma import decompress as lzma_decompress
 from pathlib import Path
 import sys
 from typing import TYPE_CHECKING
-
-
-if TYPE_CHECKING:
-    from typing import Any
+from typing import Any
 
 
 def is_wheel_ok(path: Path) -> bool:

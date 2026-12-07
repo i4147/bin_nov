@@ -24,18 +24,13 @@ import sys
 from multiprocessing import Pool
 from typing import TYPE_CHECKING, cast
 
-
-if TYPE_CHECKING:
-    from typing import Final
-
 from pathlib import Path
 
 import libcst as cst
+from typing import Final
+from collections.abc import Sequence
+from multiprocessing.pool import AsyncResult
 
-
-if TYPE_CHECKING:
-    from collections.abc import Sequence
-    from multiprocessing.pool import AsyncResult
 PRESERVE_PREFIXES: Final[tuple[str, ...]] = ("#!", "# type:", "# fmt:")
 PRESERVE_EXACT: Final[frozenset[str]] = frozenset({"# fmt: skip", "# fmt: on", "# fmt: off"})
 

@@ -19,12 +19,9 @@ import tarfile
 import zipfile
 from collections import defaultdict
 from typing import TYPE_CHECKING
-
-
-if TYPE_CHECKING:
-    from typing import Any, Iterator
 from pathlib import Path
 import sys
+from typing import Any, Iterator
 
 
 SKIP_NAMES: set[str] = {

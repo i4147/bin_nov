@@ -46,13 +46,10 @@ import stat as statlib
 import subprocess
 import sys
 from typing import TYPE_CHECKING
-
-
-if TYPE_CHECKING:
-    from typing import Sequence
 from dataclasses import dataclass
 from pathlib import Path
 import re
+from typing import Sequence
 
 
 SKIP_DIRS: frozenset[str] = frozenset({".mypy_cache", ".ruff_cache", ".git", "__pycache__"})

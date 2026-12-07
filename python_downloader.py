@@ -30,15 +30,12 @@ import urllib.parse
 import urllib.request
 from concurrent.futures import ThreadPoolExecutor
 from typing import TYPE_CHECKING
-
-
-if TYPE_CHECKING:
-    from typing import Any, Iterable, Iterator, Optional, Self, TextIO
 from pathlib import Path
 import re
 import sys
 import threading
 from typing import Sequence
+from typing import Any, Iterable, Iterator, Optional, Self, TextIO
 
 
 __version__: str = "2.0.0"

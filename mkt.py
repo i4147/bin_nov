@@ -28,12 +28,9 @@ from datetime import datetime, timezone
 from urllib.parse import urlparse
 from pathlib import Path
 from typing import TYPE_CHECKING, cast
+from typing import Optional
 
-
-if TYPE_CHECKING:
-    from typing import Optional
-
-    from bs4 import BeautifulSoup, NavigableString, Tag
+from bs4 import BeautifulSoup, NavigableString, Tag
 
 
 TEMPLATES_DIR: str = "templates"

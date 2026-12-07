@@ -61,14 +61,8 @@ import sys
 import textwrap
 from pathlib import Path
 from typing import TYPE_CHECKING
-
-
-if TYPE_CHECKING:
-    from collections.abc import Callable
-
-
-if TYPE_CHECKING:
-    from collections.abc import Sequence
+from collections.abc import Callable
+from collections.abc import Sequence
 
 DEFAULT_APPEND_TEXT: str = "\n#migrate from logging with print and standard logging module to loguru\n"
 DEFAULT_TAB_WIDTH: int = 4

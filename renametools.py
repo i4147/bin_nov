@@ -60,15 +60,12 @@ import ast
 import sys
 from concurrent.futures import ProcessPoolExecutor
 from typing import TYPE_CHECKING
-
-
-if TYPE_CHECKING:
-    from typing import Iterator, Optional, Sequence
 from dataclasses import dataclass
 from pathlib import Path
 import re
 
 from loguru import logger
+from typing import Iterator, Optional, Sequence
 
 
 log = logger

@@ -26,14 +26,8 @@ import tempfile
 from dataclasses import dataclass
 from pathlib import Path
 from typing import TYPE_CHECKING
-
-
-if TYPE_CHECKING:
-    from typing import Sequence
-
-
-if TYPE_CHECKING:
-    from collections.abc import Generator
+from typing import Sequence
+from collections.abc import Generator
 
 
 @dataclass(slots=True)

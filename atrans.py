@@ -24,14 +24,11 @@ import threading
 import time
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from typing import TYPE_CHECKING
-
-
-if TYPE_CHECKING:
-    from typing import Any, Callable
 from pathlib import Path
 import sys
 
 from loguru import logger
+from typing import Any, Callable
 
 
 logger.remove()

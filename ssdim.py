@@ -18,12 +18,9 @@ import os
 import shutil
 import sys
 from typing import TYPE_CHECKING, Any
-
-
-if TYPE_CHECKING:
-    from typing import Any, Iterable
 from pathlib import Path
 from typing import Sequence
+from typing import Any, Iterable
 
 
 try:

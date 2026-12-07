@@ -18,11 +18,8 @@ import subprocess
 import sys
 import textwrap
 from typing import TYPE_CHECKING
-
-
-if TYPE_CHECKING:
-    from typing import Any
 from pathlib import Path
+from typing import Any
 
 
 HOME = Path("~").expanduser()

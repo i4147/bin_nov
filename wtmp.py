@@ -5,14 +5,15 @@ Performs an initial filesystem walk, then watches with watchfiles (falling back 
 """
 
 from __future__ import annotations
+
+import os
+import shutil
+import time
 from typing import TYPE_CHECKING
-
-
-if TYPE_CHECKING:
-    from typing import Any
 import pathlib
 from pathlib import Path
 import sys
+from typing import Any
 
 
 # Prefer watchfiles; fall back to watchdog if unavailable.
@@ -45,7 +46,6 @@ ALLOWED_EXT: tuple[str, ...] = (
 
 
 def copy_if_match(src_path: Path | str) -> None:
-    import shutil
 
     if str(src_path).endswith(ALLOWED_EXT):
         try:
@@ -58,7 +58,6 @@ def copy_if_match(src_path: Path | str) -> None:
 
 
 def startup_scan(fpath: str) -> None:
-    import os
 
     for root, _dirs, files in os.walk(fpath):
         for f in files:
@@ -90,7 +89,6 @@ if _BACKEND == "watchdog":
 
     def run_watchdog(path: str) -> None:
         """Watch using watchdog (fallback backend)."""
-        import time
 
         event_handler = CopyEventHandler()
         observer = Observer()

@@ -14,10 +14,7 @@ import tempfile
 from urllib.request import pathname2url
 from pathlib import Path
 from typing import TYPE_CHECKING
-
-
-if TYPE_CHECKING:
-    from collections.abc import Sequence
+from collections.abc import Sequence
 
 DEFAULT_OUTPUT: str = "out.txt"
 DEFAULT_CHUNK_SECONDS: int = 30

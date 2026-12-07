@@ -31,14 +31,9 @@ from urllib.parse import unquote, urldefrag
 from pathlib import Path
 import re
 from typing import TYPE_CHECKING
+from typing import Final
+from collections.abc import Iterable
 
-
-if TYPE_CHECKING:
-    from typing import Final
-
-
-if TYPE_CHECKING:
-    from collections.abc import Iterable
 EXT_IMAGE: Final[frozenset[str]] = frozenset({
     ".png",
     ".jpg",

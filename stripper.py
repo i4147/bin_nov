@@ -18,24 +18,18 @@ from collections import deque
 from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
-
-if TYPE_CHECKING:
-    from typing import IO, Final
-
-    from rich.console import Console
-
 from pathlib import Path
 
 from dh import SKIP_DIRS
+from typing import IO, Final
 
-
-if TYPE_CHECKING:
-    from collections.abc import (
-        Iterable,
-        Iterator,
-        Sequence,
-        Set as AbstractSet,
-    )
+from rich.console import Console
+from collections.abc import (
+    Iterable,
+    Iterator,
+    Sequence,
+    Set as AbstractSet,
+)
 
 PROBE_BYTES: Final[int] = 8192
 COPY_CHUNK_BYTES: Final[int] = 65536

@@ -66,15 +66,12 @@ import mimetypes
 import os
 import sys
 from typing import TYPE_CHECKING, cast
-
-
-if TYPE_CHECKING:
-    from typing import Iterable, Iterator, Optional
 from dataclasses import dataclass
 from pathlib import Path
 import re
 
 from dh import SKIP_DIRS
+from typing import Iterable, Iterator, Optional
 
 
 MIME2EXT: dict[str, str] = {

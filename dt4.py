@@ -28,10 +28,7 @@ from concurrent.futures import ThreadPoolExecutor, as_completed
 from threading import Lock
 from pathlib import Path
 from typing import TYPE_CHECKING
-
-
-if TYPE_CHECKING:
-    from typing import Any, Callable, Optional
+from typing import Any, Callable, Optional
 
 
 DEFAULT_INPUT: str = "input.txt"

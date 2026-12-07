@@ -55,16 +55,19 @@ Command-line script:
 """
 
 from __future__ import annotations
+
+import argparse
+import json
+import re
+import shutil
+import sys
+from concurrent.futures import ThreadPoolExecutor
 from typing import TYPE_CHECKING
-
-
-if TYPE_CHECKING:
-    import argparse
-    from typing import Any, Callable, Iterator, Sequence
 from pathlib import Path
 import string
 
 from dh import SKIP_DIRS
+from typing import Any, Callable, Iterator, Sequence
 
 
 DEFAULT_PATTERN_FILE: Path = Path("/sdcard/lic")
@@ -89,7 +92,6 @@ _ANSI: dict[str, str] = {
 
 
 def cprint(msg: str, color: str | None = None, *, end: str = "\n") -> None:
-    import sys
 
     if color and color in _ANSI and sys.stdout.isatty():
         sys.stdout.write(f"{_ANSI[color]}{msg}{_ANSI['reset']}{end}")
@@ -111,7 +113,6 @@ def iter_files(
     recursive: bool = True,
     skip_dirs: frozenset[str] = SKIP_DIRS,
 ) -> Iterator[Path]:
-    import sys
 
     for root in roots:
         root = Path(root)
@@ -197,8 +198,6 @@ def _find_unprintable(text: str) -> list[tuple[int, int, str, int]]:
 
 
 def cmd_invisible(args: argparse.Namespace) -> int:
-    import shutil
-    import sys
 
     f: Path = args.path
     if not f.is_file():
@@ -222,8 +221,6 @@ def cmd_invisible(args: argparse.Namespace) -> int:
 
 
 def cmd_pattern(args: argparse.Namespace) -> int:
-    from concurrent.futures import ThreadPoolExecutor
-    import sys
 
     from dh import MAX_WORKERS
 
@@ -304,7 +301,6 @@ def _build_line_predicate(
     multiline: bool,
     ignore_case: bool,
 ) -> Callable[..., Any]:
-    import re
 
     if regex:
         flags = 0
@@ -334,7 +330,6 @@ def _build_line_predicate(
 
 
 def cmd_lines(args: argparse.Namespace) -> int:
-    import sys
 
     if not args.pattern:
         print(
@@ -388,8 +383,6 @@ def cmd_lines(args: argparse.Namespace) -> int:
 
 
 def cmd_header(args: argparse.Namespace) -> int:
-    import re
-    import sys
 
     try:
         pat = re.compile(args.pattern, re.MULTILINE)
@@ -422,8 +415,6 @@ def cmd_header(args: argparse.Namespace) -> int:
 
 
 def cmd_json_fields(args: argparse.Namespace) -> int:
-    import json
-    import sys
 
     fn: Path = args.path
     if not fn.is_file():
@@ -469,7 +460,6 @@ def _add_common_walk_args(sp: argparse.ArgumentParser) -> None:
 
 
 def build_parser() -> argparse.ArgumentParser:
-    import argparse
 
     parser = argparse.ArgumentParser(
         prog="textclean.py",
@@ -575,7 +565,6 @@ def build_parser() -> argparse.ArgumentParser:
 
 
 def main(argv: Sequence[str] | None = None) -> int:
-    import sys
 
     parser = build_parser()
     args = parser.parse_args(argv)

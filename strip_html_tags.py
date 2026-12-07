@@ -11,12 +11,14 @@ Examples:
 """
 
 from __future__ import annotations
+
+import multiprocessing as mp
+import os
+import sys
+from pathlib import Path
 from html.parser import HTMLParser
 from typing import TYPE_CHECKING
-
-if TYPE_CHECKING:
-    from pathlib import Path
-    from typing import Any
+from typing import Any
 
 
 SKIP_CONTENT_TAGS: set[str] = {"script", "style", "noscript", "template", "head"}
@@ -178,10 +180,6 @@ def _parse_slice(args: tuple[str, int, int]) -> str:
 
 
 def process_file(path: Path, workers: int | None = None) -> bool:
-    import multiprocessing as mp
-    import os
-    from pathlib import Path
-    import sys
 
     if workers is None:
         workers = min(4, os.cpu_count() or 1)
@@ -209,8 +207,6 @@ def process_file(path: Path, workers: int | None = None) -> bool:
 
 
 def main() -> None:
-    from pathlib import Path
-    import sys
 
     if len(sys.argv) < 2:
         print(f"usage: {sys.argv[0]} FILE [workers]", file=sys.stderr)

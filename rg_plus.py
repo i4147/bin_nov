@@ -14,13 +14,10 @@ import zipfile
 from compression import zstd
 from concurrent.futures import ProcessPoolExecutor, as_completed
 from typing import TYPE_CHECKING
-
-
-if TYPE_CHECKING:
-    from typing import Optional
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Sequence
+from typing import Optional
 
 
 TAR_SUFFIXES: tuple[str, ...] = (

@@ -18,10 +18,7 @@ from datetime import datetime, timezone
 from dataclasses import dataclass
 from pathlib import Path
 from typing import TYPE_CHECKING
-
-
-if TYPE_CHECKING:
-    from collections.abc import Sequence
+from collections.abc import Sequence
 
 FEEDS: dict[str, str] = {
     "updates": "https://pypi.org/rss/updates.xml",

@@ -26,16 +26,10 @@ import shutil
 import subprocess
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, Protocol
+from typing import Final, Optional
 
-
-if TYPE_CHECKING:
-    from typing import Final, Optional
-
-    from github import Github
-
-
-if TYPE_CHECKING:
-    from github.Repository import Repository
+from github import Github
+from github.Repository import Repository
 
 LARGE_REPO_THRESHOLD_MB: Final[float] = 5.0
 DEFAULT_BRANCH_FALLBACK: Final[str] = "master"

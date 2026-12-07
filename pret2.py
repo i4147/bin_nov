@@ -16,12 +16,9 @@ import shutil
 import subprocess
 from multiprocessing.pool import Pool
 from typing import TYPE_CHECKING
-
-
-if TYPE_CHECKING:
-    from typing import Final
 from pathlib import Path
 from typing import NamedTuple
+from typing import Final
 
 
 PRETTIER_TIMEOUT_SECONDS: Final[int] = 900

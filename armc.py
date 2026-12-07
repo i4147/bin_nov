@@ -22,10 +22,6 @@ import argparse
 import ast
 import multiprocessing as mp
 from typing import TYPE_CHECKING
-
-
-if TYPE_CHECKING:
-    from typing import Any
 from pathlib import Path
 import sys
 from typing import NamedTuple
@@ -33,6 +29,7 @@ from typing import NamedTuple
 from loguru import logger
 from tree_sitter import Language
 import tree_sitter_python as tspython
+from typing import Any
 
 
 logger.remove()

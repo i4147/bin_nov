@@ -14,11 +14,8 @@ from __future__ import annotations
 
 import os
 from typing import TYPE_CHECKING
-
-
-if TYPE_CHECKING:
-    from typing import Any, Iterable
 from pathlib import Path
+from typing import Any, Iterable
 
 
 def create_english_style_art(word: str):

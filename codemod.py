@@ -12,10 +12,7 @@ from typing import TYPE_CHECKING, NamedTuple
 
 import libcst as cst
 import typer
-
-
-if TYPE_CHECKING:
-    from pathlib import Path
+from pathlib import Path
 
 
 LEGACY_COLORS: frozenset[str] = frozenset({

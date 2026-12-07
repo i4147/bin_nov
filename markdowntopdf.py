@@ -28,11 +28,8 @@ import sys
 from concurrent.futures import ThreadPoolExecutor
 from time import time
 from typing import TYPE_CHECKING
-
-
-if TYPE_CHECKING:
-    from typing import Any, Sequence
 from pathlib import Path
+from typing import Any, Sequence
 
 
 MARKDOWN_BASE_EXT: list[str] = [

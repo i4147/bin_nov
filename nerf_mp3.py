@@ -28,12 +28,9 @@ import subprocess
 import sys
 import time
 from typing import TYPE_CHECKING
-
-
-if TYPE_CHECKING:
-    from typing import Final
 from dataclasses import dataclass
 from pathlib import Path
+from typing import Final
 
 
 MIN_BITRATE_KBPS: Final[int] = 8

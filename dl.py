@@ -56,12 +56,9 @@ import urllib.error
 import urllib.parse
 import urllib.request
 from typing import TYPE_CHECKING
-
-
-if TYPE_CHECKING:
-    from typing import Any, Optional
 from pathlib import Path
 import re
+from typing import Any, Optional
 
 
 _HAS_PYCURL: bool = True

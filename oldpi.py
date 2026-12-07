@@ -10,13 +10,10 @@ import argparse
 import mmap
 import os
 from typing import TYPE_CHECKING
-
-
-if TYPE_CHECKING:
-    from typing import Iterator
 from pathlib import Path
 import re
 import tokenize
+from typing import Iterator
 
 
 SIZE_THRESHOLD: int = 1 << 20

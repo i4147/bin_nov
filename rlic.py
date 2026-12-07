@@ -12,12 +12,9 @@ import sys
 from collections import defaultdict
 from concurrent.futures import ThreadPoolExecutor
 from typing import TYPE_CHECKING
-
-
-if TYPE_CHECKING:
-    from typing import Optional, Sequence
 from dataclasses import dataclass, field
 from pathlib import Path
+from typing import Optional, Sequence
 
 
 DEFAULT_TEXT_EXTS: set[str] = {

@@ -27,16 +27,13 @@ import token
 import tokenize
 from io import StringIO
 from typing import TYPE_CHECKING
-
-
-if TYPE_CHECKING:
-    from typing import Any
 import ast
 import builtins
 import keyword
 from pathlib import Path
 
 from dh import get_random_filename
+from typing import Any
 
 
 OUTPUT_FILE: Path = Path(get_random_filename(10, ext=".txt"))

@@ -30,12 +30,9 @@ import subprocess
 import urllib.error
 import urllib.request
 from typing import TYPE_CHECKING
-
-
-if TYPE_CHECKING:
-    from typing import Iterable, Iterator, Optional
 from pathlib import Path
 import sys
+from typing import Iterable, Iterator, Optional
 
 
 try:

@@ -26,10 +26,7 @@ import sys
 import uuid as uuidlib
 from functools import reduce
 from typing import TYPE_CHECKING
-
-
-if TYPE_CHECKING:
-    from typing import Any, Optional, Sequence
+from typing import Any, Optional, Sequence
 
 
 DEFAULT_WORDLIST: tuple[str, ...] = (

@@ -50,14 +50,11 @@ import time
 from concurrent.futures import ProcessPoolExecutor, ThreadPoolExecutor, as_completed
 from difflib import get_close_matches
 from typing import TYPE_CHECKING
-
-
-if TYPE_CHECKING:
-    from typing import Any, Iterable, Optional, Self, Sequence
 from pathlib import Path
 import re
 
 from loguru import logger
+from typing import Any, Iterable, Optional, Self, Sequence
 
 
 try:

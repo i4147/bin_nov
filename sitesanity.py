@@ -11,10 +11,7 @@ import importlib.metadata
 from fnmatch import fnmatch
 from pathlib import Path
 from typing import TYPE_CHECKING
-
-
-if TYPE_CHECKING:
-    from typing import Any
+from typing import Any
 
 
 def parse_arguments():

@@ -13,10 +13,7 @@ import subprocess
 import sys
 from pathlib import Path
 from typing import TYPE_CHECKING
-
-
-if TYPE_CHECKING:
-    from collections.abc import Sequence
+from collections.abc import Sequence
 
 DEFAULT_GET_CMD: str = "termux-clipboard-get"
 DEFAULT_SET_CMD: str = "termux-clipboard-set"

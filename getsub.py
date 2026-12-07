@@ -28,13 +28,10 @@ import argparse
 import re
 from typing import TYPE_CHECKING
 
-
-if TYPE_CHECKING:
-    from typing import Any, Sequence
-
 from pathlib import Path
 
 from loguru import logger
+from typing import Any, Sequence
 
 
 LOGGER = logger

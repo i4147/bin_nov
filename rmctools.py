@@ -15,16 +15,13 @@ import sys
 import tokenize
 import traceback
 from typing import TYPE_CHECKING, Any
-
-
-if TYPE_CHECKING:
-    from typing import Callable, Iterable, Sequence
 import ast
 import multiprocessing as mp
 from pathlib import Path
 from typing import NamedTuple
 
 from dh import SKIP_DIRS
+from typing import Callable, Iterable, Sequence
 
 
 try:

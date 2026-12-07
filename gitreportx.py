@@ -25,13 +25,10 @@ import argparse
 import subprocess
 import sys
 from typing import TYPE_CHECKING, Any, cast
-
-
-if TYPE_CHECKING:
-    from typing import Iterator, Sequence
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Literal, Protocol
+from typing import Iterator, Sequence
 
 
 try:

@@ -5,13 +5,16 @@ Split a text file into chunks, translate each chunk, and save results to JSON.
 """
 
 from __future__ import annotations
+
+import argparse
+import json
+import os
+import signal
+import sys
+import time
+from concurrent.futures import ThreadPoolExecutor
 import threading
 from typing import TYPE_CHECKING
-
-
-if TYPE_CHECKING:
-    import argparse
-    from concurrent.futures import Future
 
 from pathlib import Path
 
@@ -21,11 +24,9 @@ from tenacity import (
     stop_after_attempt,
     wait_exponential,
 )
-
-
-if TYPE_CHECKING:
-    from collections.abc import Callable
-    from types import FrameType
+from concurrent.futures import Future
+from collections.abc import Callable
+from types import FrameType
 
 
 class TranslationFailedError(Exception):
@@ -75,7 +76,6 @@ def _lang_for_pygoogletranslation(code: str, *, is_target: bool) -> str:
 
 
 def _make_deepl(source: str, target: str) -> Callable[[str], str]:
-    import os
 
     import deepl
 
@@ -207,7 +207,6 @@ FALLBACK_ORDER: tuple[str, ...] = (
 
 
 def select_backend(requested: str | None, source: str, target: str) -> tuple[str, Callable[[str], str]]:
-    import os
 
     from loguru import logger
 
@@ -286,7 +285,6 @@ def translate_with_retry(
         retry=retry_if_exception_type(TranslationFailedError),
     )
     def _attempt() -> str:
-        import time
 
         time.sleep(delay)
         try:
@@ -308,7 +306,6 @@ def translate_with_retry(
 
 
 def load_existing_results(output_path: Path) -> dict[str, str]:
-    import json
 
     from loguru import logger
 
@@ -360,8 +357,6 @@ def run_translation(
     delay: float,
     save_every: int,
 ) -> dict[str, str]:
-    from concurrent.futures import ThreadPoolExecutor
-    import time
 
     from loguru import logger
 
@@ -419,7 +414,6 @@ def run_translation(
 
 
 def configure_logging(log_file: Path) -> None:
-    import sys
 
     from loguru import logger
 
@@ -437,7 +431,6 @@ def configure_logging(log_file: Path) -> None:
 
 
 def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
-    import argparse
 
     ap = argparse.ArgumentParser(
         description="Split a text file into chunks, translate each chunk, and save results to JSON.",
@@ -477,7 +470,6 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
 
 
 def main(argv: list[str] | None = None) -> int:
-    import signal
 
     from dh import MAX_WORKERS
     from loguru import logger

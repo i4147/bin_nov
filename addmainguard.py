@@ -29,12 +29,9 @@ import ast
 import sys
 from concurrent.futures import ProcessPoolExecutor
 from typing import TYPE_CHECKING
-
-
-if TYPE_CHECKING:
-    from typing import Sequence
 from pathlib import Path
 import re
+from typing import Sequence
 
 
 DEFAULT_INDENT: int = 4

@@ -17,12 +17,9 @@ import tempfile
 import zipfile
 from multiprocessing import cpu_count
 from typing import TYPE_CHECKING
-
-
-if TYPE_CHECKING:
-    from typing import Optional
 from pathlib import Path
 from typing import Any
+from typing import Optional
 
 
 try:

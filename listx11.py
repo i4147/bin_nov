@@ -10,12 +10,9 @@ import fnmatch
 import subprocess
 import sys
 from typing import TYPE_CHECKING
-
-
-if TYPE_CHECKING:
-    from typing import Any, Iterable
 import os
 from pathlib import Path
+from typing import Any, Iterable
 
 
 OUTPUT_FILE = os.path.join(os.path.expanduser("~"), "x11.txt")

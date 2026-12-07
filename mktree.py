@@ -25,13 +25,10 @@ import argparse
 import itertools
 import sys
 from typing import TYPE_CHECKING
-
-
-if TYPE_CHECKING:
-    from collections.abc import Callable
-    from typing import Any, Iterable
 from pathlib import Path
 import re
+from collections.abc import Callable
+from typing import Any, Iterable
 
 
 NODE_MARKERS: tuple[str, str, str, str] = (

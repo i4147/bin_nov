@@ -16,11 +16,8 @@ import os
 from pathlib import Path
 from typing import TYPE_CHECKING
 
-
-if TYPE_CHECKING:
-    from typing import Any
-
 import cv2
+from typing import Any
 
 
 def load_tiles(tiles_folder: Path, tile_size: tuple[int, int] = (50, 50)):

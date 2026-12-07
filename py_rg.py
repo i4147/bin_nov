@@ -35,15 +35,9 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import TYPE_CHECKING
 
-
-if TYPE_CHECKING:
-    from typing import Any, TextIO
-
 from loguru import logger
-
-
-if TYPE_CHECKING:
-    from collections.abc import Iterator
+from typing import Any, TextIO
+from collections.abc import Iterator
 
 logger.remove()
 log_path = Path.home() / "tmp" / "apps" / "pyrg.log"

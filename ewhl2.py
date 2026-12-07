@@ -28,10 +28,7 @@ import sys
 import zipfile
 from pathlib import Path
 from typing import TYPE_CHECKING
-
-
-if TYPE_CHECKING:
-    from typing import Any
+from typing import Any
 
 
 def is_empty_wheel(wheel_path: Path) -> bool:

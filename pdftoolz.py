@@ -15,6 +15,7 @@ shrink        Shrink PDFs with Ghostscript or qpdf.
 split-size    Split PDFs into chunks bounded by --max-mb.
 split-page    Split PDFs into one file per page.
 """
+
 from __future__ import annotations
 
 import argparse
@@ -27,15 +28,14 @@ from concurrent.futures import ProcessPoolExecutor
 from html.parser import HTMLParser
 from pathlib import Path
 from typing import TYPE_CHECKING
-
-if TYPE_CHECKING:
-    from typing import Any, Iterable, Optional
-    import pymupdf
+from typing import Any, Iterable, Optional
+import pymupdf
 
 
 # ---------------------------------------------------------------------------
 # Helpers
 # ---------------------------------------------------------------------------
+
 
 def run_cmd(cmd: list[str], show_output: bool = True) -> subprocess.CompletedProcess:
     if show_output:
@@ -64,6 +64,7 @@ def find_ghostscript() -> Optional[str]:
 # ---------------------------------------------------------------------------
 # mdBook SUMMARY.md parsing / outline
 # ---------------------------------------------------------------------------
+
 
 class TreeNode:
     def __init__(self, title: str, source_file: str, depth: int, index: int) -> None:
@@ -338,6 +339,7 @@ def cmd_merge(args: argparse.Namespace) -> int:
 # to-img
 # ---------------------------------------------------------------------------
 
+
 def _convert_one_pdf(pdf_path: Path, out_root: Path, dpi: int) -> bool:
     import pymupdf
 
@@ -388,8 +390,7 @@ def _convert_one_file(args_tuple: tuple[Path, Path, int, bool]) -> bool:
 
 def cmd_to_img(args: argparse.Namespace) -> int:
     if args.poppler_path:
-        print("[WARN] --poppler-path is ignored "
-              "(the pymupdf backend does not use poppler).")
+        print("[WARN] --poppler-path is ignored (the pymupdf backend does not use poppler).")
 
     root = Path(args.directory).resolve()
     out_root = root / args.output_subdir
@@ -413,15 +414,14 @@ def cmd_to_img(args: argparse.Namespace) -> int:
     max_workers = max(1, args.threads)
     if max_workers > 1 and len(tasks) > 1:
         with ProcessPoolExecutor(max_workers=max_workers) as ex:
-            results = list(ex.map(
-                _convert_one_file,
-                [(t, out_root, args.dpi, args.keep) for t in tasks],
-            ))
+            results = list(
+                ex.map(
+                    _convert_one_file,
+                    [(t, out_root, args.dpi, args.keep) for t in tasks],
+                )
+            )
     else:
-        results = [
-            _convert_one_file((t, out_root, args.dpi, args.keep))
-            for t in tasks
-        ]
+        results = [_convert_one_file((t, out_root, args.dpi, args.keep)) for t in tasks]
 
     succeeded = sum(1 for ok in results if ok)
     failed = len(results) - succeeded
@@ -436,6 +436,7 @@ def cmd_to_img(args: argparse.Namespace) -> int:
 # ---------------------------------------------------------------------------
 # rename-pages
 # ---------------------------------------------------------------------------
+
 
 def _rename_one(path_str: str) -> None:
     import pymupdf
@@ -592,4 +593,251 @@ def _shrink_gs_mobile(pdf: Path) -> None:
         r = subprocess.run(cmd, capture_output=True, text=True)
         if r.returncode != 0:
             print(f"Ghostscript Error:\n{r.stderr}")
-            tmp
+            tmp.unlink(missing_ok=True)
+            return
+
+        after = tmp.stat().st_size
+        if after < before:
+            atomic_write(pdf, tmp.read_bytes(), format="bytes", mode_from=pdf, verify=True)
+            print("Success! Inplace update complete.")
+            print(f"New mobile-optimized size: {fsz(after)}")
+            if before > 0:
+                print(f"Saved: {(before - after) / before * 100:.1f}% space")
+        else:
+            print("Compression did not reduce file size. Original file kept intact.")
+    except Exception as e:
+        print(f"An unexpected error occurred: {e}")
+    finally:
+        tmp.unlink(missing_ok=True)
+
+
+def _shrink_qpdf(pdf: Path) -> None:
+    from dh import fsz
+
+    if not shutil.which("qpdf"):
+        print("[ERROR] qpdf not found in PATH.")
+        return
+    if not pdf.exists():
+        print("Input file not found.", file=sys.stderr)
+        return
+    tmp = pdf.with_name(f"temp_qpdf_{pdf.name}")
+    before = pdf.stat().st_size
+    print(f"{pdf.name} Before : {fsz(before)}")
+    run_cmd(
+        ["qpdf", "--linearize", "--object-streams=generate", str(pdf), str(tmp)],
+        show_output=True,
+    )
+    _apply_shrink_result(pdf, tmp, before)
+
+
+_SHRINK_ENGINES: dict[str, Any] = {
+    "gs-basic": _shrink_gs_basic,
+    "gs-screen": _shrink_gs_screen,
+    "gs-mobile": _shrink_gs_mobile,
+    "qpdf": _shrink_qpdf,
+}
+
+
+def _shrink_dispatch(path_str: str, engine: str) -> None:
+    _SHRINK_ENGINES[engine](Path(path_str))
+
+
+def cmd_shrink(args: argparse.Namespace) -> int:
+    from dh import MAX_WORKERS, fsz, gsz
+
+    files = collect_pdfs(args.inputs) if args.inputs else collect_pdfs([str(Path.cwd())])
+    if not files:
+        print("No PDF files found.")
+        return 1
+
+    fn = _SHRINK_ENGINES[args.engine]
+    if len(files) == 1 or MAX_WORKERS <= 1:
+        before = gsz(Path.cwd())
+        for f in files:
+            fn(f)
+        if len(files) > 1:
+            freed = before - gsz(Path.cwd())
+            if freed > 0:
+                print(f"space freed: {fsz(freed)}")
+        return 0
+
+    before = gsz(Path.cwd())
+    with ProcessPoolExecutor(max_workers=MAX_WORKERS) as ex:
+        list(ex.map(_shrink_dispatch, [str(f) for f in files], [args.engine] * len(files)))
+    freed = before - gsz(Path.cwd())
+    if freed > 0:
+        print(f"space freed: {fsz(freed)}")
+    return 0
+
+
+# ---------------------------------------------------------------------------
+# split-size
+# ---------------------------------------------------------------------------
+
+
+def _split_by_size(input_path: Path, output_dir: Path, max_mb: int) -> None:
+    from dh import atomic_write
+    import pymupdf
+
+    max_bytes = max_mb * 1024 * 1024
+    src = pymupdf.open(str(input_path))
+    stem = input_path.stem
+    writer = pymupdf.open()
+    part = 1
+    try:
+        for pno in range(len(src)):
+            writer.insert_pdf(src, from_page=pno, to_page=pno)
+            data = writer.tobytes()
+            if len(data) > max_bytes and len(writer) > 1:
+                writer.delete_page(len(writer) - 1)
+                data = writer.tobytes()
+                atomic_write(output_dir / f"{stem}_{part}.pdf", data)
+                writer.close()
+                writer = pymupdf.open()
+                writer.insert_pdf(src, from_page=pno, to_page=pno)
+                part += 1
+        if len(writer) > 0:
+            atomic_write(output_dir / f"{stem}_{part}.pdf", writer.tobytes())
+    finally:
+        writer.close()
+        src.close()
+
+
+def cmd_split_size(args: argparse.Namespace) -> int:
+    out_dir = Path(args.output).resolve()
+    out_dir.mkdir(parents=True, exist_ok=True)
+    files = collect_pdfs(args.inputs) if args.inputs else list(Path.cwd().rglob("*.pdf"))
+    if not files:
+        print("No PDF files found.")
+        return 1
+    with ProcessPoolExecutor() as ex:
+        futures = [ex.submit(_split_by_size, f, out_dir, args.max_mb) for f in files]
+        for fut in futures:
+            fut.result()
+    print(f"Processing complete. Output files in: {out_dir}")
+    return 0
+
+
+# ---------------------------------------------------------------------------
+# split-page
+# ---------------------------------------------------------------------------
+
+
+def _split_by_page(input_path: Path, output_dir: Path) -> None:
+    import pymupdf
+
+    src = pymupdf.open(str(input_path))
+    stem = input_path.stem
+    try:
+        total = len(src)
+        pad = len(str(total))
+        for idx in range(total):
+            w = pymupdf.open()
+            try:
+                w.insert_pdf(src, from_page=idx, to_page=idx)
+                name = f"{stem}_{str(idx + 1).zfill(pad)}.pdf"
+                w.save(str(output_dir / name))
+            finally:
+                w.close()
+    finally:
+        src.close()
+
+
+def cmd_split_page(args: argparse.Namespace) -> int:
+    out_dir = Path(args.output).resolve()
+    out_dir.mkdir(parents=True, exist_ok=True)
+    files = collect_pdfs(args.inputs) if args.inputs else list(Path.cwd().rglob("*.pdf"))
+    if not files:
+        print("No PDF files found.")
+        return 1
+    with ProcessPoolExecutor() as ex:
+        futures = [ex.submit(_split_by_page, f, out_dir) for f in files]
+        for fut in futures:
+            fut.result()
+    print(f"Processing complete. Output files in: {out_dir}")
+    return 0
+
+
+# ---------------------------------------------------------------------------
+# CLI
+# ---------------------------------------------------------------------------
+
+
+def build_parser() -> argparse.ArgumentParser:
+    parser = argparse.ArgumentParser(prog="pdfkit.py", description="Unified PDF toolkit (pymupdf backend).")
+    sub = parser.add_subparsers(dest="command", required=True)
+
+    p = sub.add_parser("outline", help="Add outline to a PDF using a mdBook SUMMARY.md.")
+    p.add_argument("--html_path", default="print.html")
+    p.add_argument("--pdf_path", default="output.pdf")
+    p.add_argument("--summary_path", default="src/SUMMARY.md")
+    p.add_argument("--output_path", default="output_with_outline.pdf")
+    p.add_argument(
+        "--check-titles",
+        default=None,
+        help="Base directory to check source titles against SUMMARY.md.",
+    )
+    p.add_argument(
+        "--sync-titles",
+        action="store_true",
+        help="Overwrite mismatched titles when --check-titles is used.",
+    )
+    p.set_defaults(func=cmd_outline)
+
+    p = sub.add_parser("merge", help="Merge PDF files.")
+    p.add_argument("-o", "--output", default="merged.pdf")
+    p.add_argument("inputs", nargs="*")
+    p.set_defaults(func=cmd_merge)
+
+    p = sub.add_parser("to-img", help="Convert PDFs to JPG images.")
+    p.add_argument("--directory", default=".")
+    p.add_argument("--output-subdir", default="output_jpgs")
+    p.add_argument("--dpi", type=int, default=300)
+    p.add_argument(
+        "--threads",
+        type=int,
+        default=4,
+        help="Worker processes for multi-file conversion (1 = serial).",
+    )
+    p.add_argument(
+        "--poppler-path",
+        default=None,
+        help="(Ignored; only used by the legacy pdf2image backend.)",
+    )
+    p.add_argument(
+        "--keep",
+        action="store_true",
+        help="Keep original PDFs after conversion (default: delete them).",
+    )
+    p.set_defaults(func=cmd_to_img)
+
+    p = sub.add_parser("rename-pages", help="Rename PDFs appending their page count.")
+    p.set_defaults(func=cmd_rename_pages)
+
+    p = sub.add_parser("shrink", help="Shrink PDF files with Ghostscript or qpdf.")
+    p.add_argument("--engine", choices=sorted(_SHRINK_ENGINES.keys()), required=True)
+    p.add_argument("inputs", nargs="*")
+    p.set_defaults(func=cmd_shrink)
+
+    p = sub.add_parser("split-size", help="Split PDFs into chunks no larger than --max-mb.")
+    p.add_argument("--max-mb", type=int, default=5)
+    p.add_argument("--output", default="output")
+    p.add_argument("inputs", nargs="*")
+    p.set_defaults(func=cmd_split_size)
+
+    p = sub.add_parser("split-page", help="Split PDFs into one file per page.")
+    p.add_argument("--output", default="output")
+    p.add_argument("inputs", nargs="*")
+    p.set_defaults(func=cmd_split_page)
+
+    return parser
+
+
+def main(argv: Optional[list[str]] = None) -> int:
+    parser = build_parser()
+    args = parser.parse_args(argv)
+    return args.func(args)
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

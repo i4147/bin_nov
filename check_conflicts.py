@@ -24,11 +24,8 @@ import re
 import sys
 import time
 from typing import TYPE_CHECKING
-
-
-if TYPE_CHECKING:
-    from typing import Iterator
 from pathlib import Path
+from typing import Iterator
 
 
 PIP_JSON: Path = Path("/sdcard/data/pip.json")

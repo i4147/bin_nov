@@ -32,14 +32,8 @@ from collections import defaultdict
 from pathlib import Path
 import re
 from typing import TYPE_CHECKING
-
-
-if TYPE_CHECKING:
-    from collections.abc import Callable
-
-
-if TYPE_CHECKING:
-    from collections.abc import Generator
+from collections.abc import Callable
+from collections.abc import Generator
 
 RESET: str = "\x1b[0m"
 BOLD: str = "\x1b[1m"

@@ -48,14 +48,8 @@ from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
 import re
 from typing import TYPE_CHECKING
-
-
-if TYPE_CHECKING:
-    from collections.abc import Callable
-
-
-if TYPE_CHECKING:
-    from collections.abc import Sequence
+from collections.abc import Callable
+from collections.abc import Sequence
 
 MAGIC_PREFIXES: tuple[str, ...] = ("%", "!", "%%")
 CELL_MARKER: re.Pattern[str] = re.compile(r"^#\s*%%.*$")

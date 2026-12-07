@@ -34,16 +34,13 @@ import tokenize
 from collections import deque
 from typing import Sequence
 from typing import TYPE_CHECKING
-
-
-if TYPE_CHECKING:
-    from collections.abc import Set as AbstractSet
-    from typing import Any, Callable, Iterable, Optional
 from dataclasses import dataclass, field
 from pathlib import Path
 import re
 
 import libcst as cst
+from collections.abc import Set as AbstractSet
+from typing import Any, Callable, Iterable, Optional
 
 
 SUPPORTED_EXT = frozenset({".py", ".pyw"})

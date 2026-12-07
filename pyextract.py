@@ -35,16 +35,13 @@ import tarfile
 import zipfile
 from collections import defaultdict
 from typing import TYPE_CHECKING, cast
-
-
-if TYPE_CHECKING:
-    from typing import Any, Iterable, Iterator, Optional
 import ast
 from dataclasses import dataclass, field
 from pathlib import Path
 import re
 
 from loguru import logger
+from typing import Any, Iterable, Iterator, Optional
 
 
 try:

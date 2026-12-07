@@ -11,15 +11,9 @@ import shutil
 import sys
 from pathlib import Path
 from typing import TYPE_CHECKING, cast
-
-
-if TYPE_CHECKING:
-    from collections.abc import Iterable
-    from typing import Any
-
-
-if TYPE_CHECKING:
-    from collections.abc import Sequence
+from collections.abc import Iterable
+from typing import Any
+from collections.abc import Sequence
 
 IMAGE_SUFFIXES: frozenset[str] = frozenset({".jpg", ".jpeg", ".png", ".webp", ".bmp", ".tiff"})
 CASCADE_NAMES: tuple[str, ...] = (

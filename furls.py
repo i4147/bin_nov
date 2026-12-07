@@ -29,13 +29,10 @@ import zipfile
 from urllib.parse import urlparse
 from zipfile import ZipFile
 from typing import TYPE_CHECKING
-
-
-if TYPE_CHECKING:
-    from tarfile import TarFile
-    from typing import Any, Iterable
 from pathlib import Path
 import re
+from tarfile import TarFile
+from typing import Any, Iterable
 
 
 DEFAULT_MAX_MB: int = 15

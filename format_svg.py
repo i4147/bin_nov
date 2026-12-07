@@ -4,12 +4,9 @@ from __future__ import annotations
 import sys
 from pathlib import Path
 from typing import TYPE_CHECKING
+from typing import Any
 
-
-if TYPE_CHECKING:
-    from typing import Any
-
-    from tree_sitter import Parser
+from tree_sitter import Parser
 
 
 def build_parser() -> Parser:

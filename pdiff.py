@@ -27,11 +27,8 @@ import opcode
 import pprint
 import types
 from typing import TYPE_CHECKING
-
-
-if TYPE_CHECKING:
-    from typing import IO, Any, TextIO
 import sys
+from typing import IO, Any, TextIO
 
 
 def diff_bytecode_of_files(filename_a: Any, filename_b: Any):

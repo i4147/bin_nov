@@ -41,19 +41,13 @@ import sys
 import tempfile
 from typing import TYPE_CHECKING, Literal, get_args
 
-
-if TYPE_CHECKING:
-    from typing import Final
-
 from pathlib import Path
 
 from dh import MAX_WORKERS
 import libcst as cst
-
-
-if TYPE_CHECKING:
-    from collections.abc import Iterable, Iterator, Sequence
-    from multiprocessing.pool import AsyncResult, Pool
+from typing import Final
+from collections.abc import Iterable, Iterator, Sequence
+from multiprocessing.pool import AsyncResult, Pool
 
 CHUNKSIZE: Final[int] = 8
 MAX_IN_FLIGHT: Final[int] = MAX_WORKERS * 8

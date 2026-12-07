@@ -20,12 +20,9 @@ from __future__ import annotations
 
 import argparse
 from typing import TYPE_CHECKING
-
-
-if TYPE_CHECKING:
-    from typing import Iterator, Optional
 import codecs
 from pathlib import Path
+from typing import Iterator, Optional
 
 
 BOMS: tuple[tuple[bytes, str], ...] = (

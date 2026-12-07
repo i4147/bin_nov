@@ -19,10 +19,7 @@ from concurrent.futures import ProcessPoolExecutor, as_completed
 from contextlib import closing
 from pathlib import Path
 from typing import TYPE_CHECKING
-
-
-if TYPE_CHECKING:
-    from typing import Any, Callable, TextIO
+from typing import Any, Callable, TextIO
 
 
 BLOB_BASE64: str = "__blob_base64"

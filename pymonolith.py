@@ -26,14 +26,11 @@ import base64
 import sys
 from urllib.parse import urljoin, urlparse
 from typing import TYPE_CHECKING, cast
-
-
-if TYPE_CHECKING:
-    from typing import Optional
-
-    from bs4 import BeautifulSoup
 from pathlib import Path
 import re
+from typing import Optional
+
+from bs4 import BeautifulSoup
 
 
 DEFAULT_MIME_TYPES: dict[str, str] = {

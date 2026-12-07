@@ -30,12 +30,9 @@ import sys
 import time
 from multiprocessing.pool import Pool
 from typing import TYPE_CHECKING
-
-
-if TYPE_CHECKING:
-    from typing import Final, Sequence
 from pathlib import Path
 import re
+from typing import Final, Sequence
 
 
 PERSIAN_RE: Final = re.compile(r"[\u0600-\u06FF\u0750-\u077F\u08A0-\u08FF\uFB50-\uFDFF\uFE70-\uFEFF]")

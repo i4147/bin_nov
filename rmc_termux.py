@@ -38,15 +38,12 @@ import traceback
 from dataclasses import asdict
 from time import perf_counter
 from typing import TYPE_CHECKING
-
-
-if TYPE_CHECKING:
-    from typing import Iterator
 from dataclasses import dataclass
 from pathlib import Path
 import re
 
 from loguru import logger
+from typing import Iterator
 
 
 LOGGER = logger

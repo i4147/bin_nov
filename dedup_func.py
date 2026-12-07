@@ -49,14 +49,11 @@ import os
 import re
 from collections import defaultdict
 from typing import TYPE_CHECKING
-
-
-if TYPE_CHECKING:
-    from typing import Any, Iterable, Optional
 import ast
 import contextlib
 import multiprocessing
 from pathlib import Path
+from typing import Any, Iterable, Optional
 
 
 with contextlib.suppress(ImportError):

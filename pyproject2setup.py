@@ -5,15 +5,12 @@ import multiprocessing as mp
 import pprint
 import tomllib
 from typing import TYPE_CHECKING
-
-
-if TYPE_CHECKING:
-    from typing import Any, Callable
 from pathlib import Path
 import re
 import sys
 
 import libcst as cst
+from typing import Any, Callable
 
 
 NATIVE_BACKENDS: tuple[str, str, str, str] = ("maturin", "mesonpy", "scikit_build_core", "meson_python")

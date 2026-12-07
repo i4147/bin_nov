@@ -16,10 +16,7 @@ import json
 import sys
 from datetime import datetime, timedelta
 from typing import TYPE_CHECKING
-
-
-if TYPE_CHECKING:
-    from typing import Any
+from typing import Any
 
 
 def get_user_repos(username: str) -> list[dict]:

@@ -11,12 +11,12 @@ Examples:
 """
 
 from __future__ import annotations
+
+import re
+import sys
 from pathlib import Path
 from typing import TYPE_CHECKING
-
-
-if TYPE_CHECKING:
-    from fontTools.ttLib import TTFont
+from fontTools.ttLib import TTFont
 
 
 def is_ascii_printable(s: str) -> bool:
@@ -24,7 +24,6 @@ def is_ascii_printable(s: str) -> bool:
 
 
 def clean_filename(s: str) -> str:
-    import re
 
     s = re.sub(r"[^\w\\-\.]", "", s)
     return s.strip("_-.")
@@ -99,7 +98,6 @@ def process_file(fn: Path) -> int:
 
 
 def main() -> None:
-    import sys
 
     from dh import get_files, mpf
 

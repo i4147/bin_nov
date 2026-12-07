@@ -15,12 +15,9 @@ from __future__ import annotations
 import re
 import subprocess
 from typing import TYPE_CHECKING
-
-
-if TYPE_CHECKING:
-    from typing import Any
 from pathlib import Path
 import sys
+from typing import Any
 
 
 def _default_branch(url: str) -> str | None:

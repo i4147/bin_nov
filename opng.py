@@ -33,14 +33,8 @@ from functools import partial
 from multiprocessing import Pool
 from pathlib import Path
 from typing import TYPE_CHECKING, NamedTuple
-
-
-if TYPE_CHECKING:
-    from typing import Final
-
-
-if TYPE_CHECKING:
-    from collections.abc import Iterator, Sequence
+from typing import Final
+from collections.abc import Iterator, Sequence
 
 PNG_SUFFIXES: Final[frozenset[str]] = frozenset({".png"})
 PNG_MAGIC: Final[bytes] = b"\x89PNG\r\n\x1a\n"

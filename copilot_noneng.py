@@ -28,18 +28,12 @@ import sys
 import threading
 from typing import TYPE_CHECKING
 
-
-if TYPE_CHECKING:
-    from typing import Any
-
 from pathlib import Path
 
 import gcld3
 from langdetect import DetectorFactory
-
-
-if TYPE_CHECKING:
-    from collections.abc import Iterable, Iterator
+from typing import Any
+from collections.abc import Iterable, Iterator
 
 
 DetectorFactory.seed = 0

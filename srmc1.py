@@ -16,12 +16,6 @@ import sys
 import textwrap
 from dataclasses import asdict
 from typing import TYPE_CHECKING, TypeGuard
-
-
-if TYPE_CHECKING:
-    from collections.abc import Collection
-    from libcst.metadata import BaseMetadataProvider
-    from typing import ClassVar, Iterable, Iterator, Sequence
 from dataclasses import dataclass
 from pathlib import Path
 import re
@@ -29,6 +23,9 @@ from typing import Literal, cast
 
 import libcst as cst
 from libcst.metadata import PositionProvider
+from collections.abc import Collection
+from libcst.metadata import BaseMetadataProvider
+from typing import ClassVar, Iterable, Iterator, Sequence
 
 
 VERSION: str = "1.0.0"

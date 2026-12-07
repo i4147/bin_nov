@@ -5,13 +5,14 @@ Transliterate non-ASCII file/dir names in place.
 """
 
 from __future__ import annotations
+
+import argparse
+import sys
+import unicodedata
 from typing import TYPE_CHECKING
-
-
-if TYPE_CHECKING:
-    from typing import Any
 from pathlib import Path
 import re
+from typing import Any
 
 
 try:
@@ -156,7 +157,6 @@ def _chinese(text: str) -> str:
 
 
 def _ascii_fallback(text: str) -> str:
-    import unicodedata
 
     if unidecode:
         return unidecode(text)
@@ -186,7 +186,6 @@ def _clean(name: str, original: str) -> str:
 
 
 def transliterate(name: str) -> str:
-    import unicodedata
 
     text = unicodedata.normalize("NFKC", name)
     text = FA_MARKS.sub("", text)
@@ -219,8 +218,6 @@ def unique_target(path: Path, claimed: set) -> Path:
 
 
 def main() -> int:
-    import argparse
-    import sys
 
     from dh import SKIP_DIRS
 

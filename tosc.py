@@ -1,26 +1,38 @@
 #!/data/data/com.termux/files/usr/bin/env python
 from __future__ import annotations
+
+import glob
+import shutil
+import sys
 from pathlib import Path
 
 TARGETS = [
-    ("scripts archive",  Path.home() / "isaac/may/scripts"),
-    (".local bin",       Path.home() / ".local/bin"),
-    ("user site",        Path.home() / ".local/lib/python3.14/site-packages"),
-    ("text utils repo",  Path.home() / "repos/text_utils"),
-    (".cargo bin",       Path.home() / ".cargo/bin"),
-    ("repos",       Path.home() / "repos"),
+    ("scripts archive", Path.home() / "isaac/may/scripts"),
+    (".local bin", Path.home() / ".local/bin"),
+    ("user site", Path.home() / ".local/lib/python3.14/site-packages"),
+    ("text utils repo", Path.home() / "repos/text_utils"),
+    (".cargo bin", Path.home() / ".cargo/bin"),
+    ("repos", Path.home() / "repos"),
 ]
 
+
 def i(a: str | Path) -> list[Path]:
-    import glob
+
     g = Path(a)
     if g.exists():
         return [g]
     k = glob.glob(str(a), recursive=True)
     return [Path(f) for f in k if Path(f).is_file()]
 
-def choose_target() -> Path:
-    import sys
+
+def choose_target(selector: str | None = None) -> Path:
+
+    if selector is not None:
+        if selector.isdigit() and 1 <= int(selector) <= len(TARGETS):
+            return TARGETS[int(selector) - 1][1]
+        print(f"invalid target choice: {selector!r}", file=sys.stderr)
+        raise SystemExit(1)
+
     print("choose a target path:", file=sys.stderr)
     for n, (label, _p) in enumerate(TARGETS, 1):
         print(f"  {n}. {label}", file=sys.stderr)
@@ -30,14 +42,24 @@ def choose_target() -> Path:
             return TARGETS[int(c) - 1][1]
         print("invalid choice, try again", file=sys.stderr)
 
+
 def main() -> None:
-    import shutil
-    import sys
     from dh import unique_path
-    h = choose_target()
-    args = sys.argv[1:]
+
+    if len(sys.argv) < 2:
+        print(
+            f"usage: {Path(sys.argv[0]).name} TARGET_NUM [-f LISTFILE] [FILE ...]",
+            file=sys.stderr,
+        )
+        raise SystemExit(1)
+
+    h = choose_target(sys.argv[1])
+    args = sys.argv[2:]
     if not args:
-        print(f"usage: {Path(sys.argv[0]).name} [-f LISTFILE] [FILE ...]", file=sys.stderr)
+        print(
+            f"usage: {Path(sys.argv[0]).name} TARGET_NUM [-f LISTFILE] [FILE ...]",
+            file=sys.stderr,
+        )
         raise SystemExit(1)
     patterns = []
     listfile = None
@@ -79,6 +101,7 @@ def main() -> None:
             b = unique_path(b)
         shutil.move(str(c), str(b))
         print(f"{c.name} --> {b.name}")
+
 
 if __name__ == "__main__":
     raise SystemExit(main())

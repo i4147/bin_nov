@@ -12,14 +12,11 @@ import os
 import sys
 import time
 from typing import TYPE_CHECKING
-
-
-if TYPE_CHECKING:
-    from typing import Iterator, Optional, Sequence
 from pathlib import Path
 import stat as st
 
 from dh import SKIP_DIRS
+from typing import Iterator, Optional, Sequence
 
 
 DIR_MODE: int = 0o775

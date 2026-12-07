@@ -52,14 +52,11 @@ import argparse
 from concurrent.futures import ProcessPoolExecutor, as_completed
 from typing import TYPE_CHECKING, cast
 
-
-if TYPE_CHECKING:
-    from typing import Any, Iterable, Optional, Sequence
-
 from pathlib import Path
 
 from dh import SKIP_DIRS
 from loguru import logger
+from typing import Any, Iterable, Optional, Sequence
 
 
 try:

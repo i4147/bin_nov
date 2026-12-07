@@ -20,20 +20,14 @@ import sys
 from collections import defaultdict
 from pathlib import Path
 from typing import TYPE_CHECKING, cast
-
-
-if TYPE_CHECKING:
-    from typing import Any
+from typing import Any
+from collections.abc import Callable
 
 
 try:
     import tomllib
 except ModuleNotFoundError:
     import tomli as tomllib
-
-
-if TYPE_CHECKING:
-    from collections.abc import Callable
 
 ROOT = Path.cwd()
 

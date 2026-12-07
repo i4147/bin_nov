@@ -49,12 +49,9 @@ import time
 from concurrent.futures import ProcessPoolExecutor
 from datetime import timedelta
 from typing import TYPE_CHECKING
-
-
-if TYPE_CHECKING:
-    from typing import Optional, Self, Sequence
 from dataclasses import dataclass
 from pathlib import Path
+from typing import Optional, Self, Sequence
 
 
 DEFAULT_CHUNK_SIZE: int = 524_288

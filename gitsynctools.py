@@ -31,12 +31,9 @@ import sys
 from datetime import datetime
 from pathlib import Path
 from typing import TYPE_CHECKING
+from typing import Optional, Sequence
 
-
-if TYPE_CHECKING:
-    from typing import Optional, Sequence
-
-    from git import Repo
+from git import Repo
 
 
 def load_env() -> None:

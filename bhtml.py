@@ -30,10 +30,7 @@ import sys
 from concurrent.futures import ProcessPoolExecutor, as_completed
 from pathlib import Path
 from typing import TYPE_CHECKING
-
-
-if TYPE_CHECKING:
-    from typing import Iterable, Iterator
+from typing import Iterable, Iterator
 
 
 BEAUTIFIER: tuple[str, ...] = ("html-beautify", "--quiet")

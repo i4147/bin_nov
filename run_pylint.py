@@ -15,10 +15,7 @@ from __future__ import annotations
 import sys
 from pathlib import Path
 from typing import TYPE_CHECKING
-
-
-if TYPE_CHECKING:
-    from typing import Any
+from typing import Any
 
 
 CHUNK_SIZE: int = 1024 * 1024

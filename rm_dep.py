@@ -8,14 +8,11 @@ import difflib
 import multiprocessing as mp
 from functools import partial
 from typing import TYPE_CHECKING
-
-
-if TYPE_CHECKING:
-    from collections.abc import Generator, Iterable, Iterator
 from pathlib import Path
 import re
 import site
 import sys
+from collections.abc import Generator, Iterable, Iterator
 
 
 RED, GREEN, CYAN, RESET = "\033[31m", "\033[32m", "\033[36m", "\033[0m"

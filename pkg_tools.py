@@ -60,12 +60,9 @@ import urllib.request
 import zipfile
 from concurrent.futures import ProcessPoolExecutor
 from typing import TYPE_CHECKING
-
-
-if TYPE_CHECKING:
-    from typing import Any, Callable, Optional, Sequence
 from pathlib import Path
 import re
+from typing import Any, Callable, Optional, Sequence
 
 
 try:

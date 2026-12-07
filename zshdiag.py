@@ -11,13 +11,15 @@ Examples:
 """
 
 from __future__ import annotations
+
+import contextlib
+import os
+import shutil
+from collections import defaultdict
 from typing import TYPE_CHECKING
-
-
-if TYPE_CHECKING:
-    from typing import Any, Iterable
 from pathlib import Path
 import re
+from typing import Any, Iterable
 
 
 HOME = Path.home()
@@ -43,7 +45,6 @@ def config_files():
 
 
 def collect_definitions(files: list[Path]):
-    from collections import defaultdict
 
     aliases = defaultdict(list)
     functions = defaultdict(list)
@@ -65,9 +66,6 @@ def collect_definitions(files: list[Path]):
 
 
 def path_binaries() -> tuple[dict[str, list[Path]], list[Path]]:
-    from collections import defaultdict
-    import contextlib
-    import os
 
     occurrences = defaultdict(list)
     path_dirs = []
@@ -92,7 +90,6 @@ def show_locations(locations: Iterable[Any]) -> str:
 
 
 def main() -> None:
-    import shutil
 
     files = config_files()
     aliases, functions = collect_definitions(files)

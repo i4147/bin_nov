@@ -62,18 +62,12 @@ from multiprocessing import freeze_support
 import re
 from typing import TYPE_CHECKING
 
-
-if TYPE_CHECKING:
-    from collections.abc import Sequence
-    from typing import Any
-
 from pathlib import Path
 
 from loguru import logger
-
-
-if TYPE_CHECKING:
-    from collections.abc import Iterator
+from collections.abc import Sequence
+from typing import Any
+from collections.abc import Iterator
 
 try:
     import py7zr

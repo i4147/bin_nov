@@ -7,14 +7,11 @@ import os
 import sys
 from concurrent.futures import ProcessPoolExecutor
 from typing import TYPE_CHECKING
-
-
-if TYPE_CHECKING:
-    from collections.abc import Sequence
 from dataclasses import dataclass
 from pathlib import Path
 
 import libcst as cst
+from collections.abc import Sequence
 
 
 DEFAULT_EXCLUDED_DIRS: frozenset[str] = frozenset({

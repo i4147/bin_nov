@@ -32,10 +32,7 @@ import sys
 import tokenize
 import warnings
 from typing import TYPE_CHECKING
-
-
-if TYPE_CHECKING:
-    from typing import Any
+from typing import Any
 
 
 RED: str = "\033[91m"

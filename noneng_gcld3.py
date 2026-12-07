@@ -16,13 +16,10 @@ import os
 from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
-
-if TYPE_CHECKING:
-    from typing import Optional
-
 from pathlib import Path
 
 import gcld3
+from typing import Optional
 
 
 MIN_PROBABILITY: float = 0.5

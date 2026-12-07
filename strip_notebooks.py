@@ -12,10 +12,8 @@ import sys
 from multiprocessing import Pool
 from pathlib import Path
 from typing import TYPE_CHECKING
+from multiprocessing.pool import AsyncResult
 
-
-if TYPE_CHECKING:
-    from multiprocessing.pool import AsyncResult
 StripResult = tuple[Path, bool, str]
 
 

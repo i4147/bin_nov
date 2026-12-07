@@ -39,10 +39,7 @@ import argparse
 import re
 from pathlib import Path
 from typing import TYPE_CHECKING
-
-
-if TYPE_CHECKING:
-    from typing import Generator
+from typing import Generator
 
 
 def cmd_collect(directory: Path, output_file: Path, exclude_dirs: set[str]) -> None:

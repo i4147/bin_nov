@@ -11,15 +11,10 @@ import ast
 from multiprocessing import Pool
 from pathlib import Path
 from typing import TYPE_CHECKING
+from tree_sitter import Node, Parser
+from collections.abc import Iterator
+from multiprocessing.pool import AsyncResult
 
-
-if TYPE_CHECKING:
-    from tree_sitter import Node, Parser
-
-
-if TYPE_CHECKING:
-    from collections.abc import Iterator
-    from multiprocessing.pool import AsyncResult
 PY_EXTS: set[str] = {".py"}
 _PARSER: Parser | None = None
 

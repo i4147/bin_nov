@@ -33,13 +33,10 @@ import sqlite3
 import sys
 from multiprocessing import Pool
 from typing import TYPE_CHECKING
-
-
-if TYPE_CHECKING:
-    from typing import Callable, Iterator, Optional
 from pathlib import Path
 import re
 from typing import Any
+from typing import Callable, Iterator, Optional
 
 
 Tables = dict[str, list[dict[str, Any]]]

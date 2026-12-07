@@ -32,13 +32,10 @@ import sys
 import tarfile
 import zipfile
 from typing import TYPE_CHECKING
-
-
-if TYPE_CHECKING:
-    from typing import Any, Iterable, Iterator, Optional, Sequence
 from pathlib import Path
 import re
 from typing import TextIO
+from typing import Any, Iterable, Iterator, Optional, Sequence
 
 
 try:

@@ -40,10 +40,7 @@ try:
     from pdfminer.pdfinterp import PDFPageInterpreter, PDFResourceManager
     from pdfminer.pdfpage import PDFPage
 except ImportError:  # pragma: no cover
-    sys.exit(
-        "ptv: pdfminer.six is required.\n"
-        "    pip install pdfminer.six"
-    )
+    sys.exit("ptv: pdfminer.six is required.\n    pip install pdfminer.six")
 
 # --- ANSI -----------------------------------------------------------------
 
@@ -58,6 +55,7 @@ LEAVE_ALT = "\x1b[?1049l"
 
 
 # --- Text measuring / wrapping -------------------------------------------
+
 
 def char_cells(ch: str) -> int:
     """Terminal cells occupied by one character (best effort)."""
@@ -140,6 +138,7 @@ def wrap_page(text: str, width: int) -> list[str]:
 
 # --- PDF text extraction --------------------------------------------------
 
+
 class ExtractError(RuntimeError):
     pass
 
@@ -210,6 +209,7 @@ class Extractor:
 
 # --- Keyboard -------------------------------------------------------------
 
+
 def read_key(fd: int, timeout: float | None = None) -> str | None:
     ready, _, _ = select.select([fd], [], [], timeout)
     if not ready:
@@ -231,6 +231,7 @@ def read_key(fd: int, timeout: float | None = None) -> str | None:
 
 
 # --- Viewer ---------------------------------------------------------------
+
 
 class Viewer:
     def __init__(self, path: str, page: int = 1) -> None:
@@ -296,7 +297,7 @@ class Viewer:
         lines = self._lines(self.index, cols)
         max_top = max(0, len(lines) - body)
         self.top = max(0, min(self.top, max_top))
-        visible = lines[self.top:self.top + body]
+        visible = lines[self.top : self.top + body]
 
         buf = [HOME]
         for i in range(body):
@@ -382,6 +383,7 @@ class Viewer:
 
 # --- Non-interactive mode -------------------------------------------------
 
+
 def print_all(path: str, start_page: int = 1) -> int:
     extractor = Extractor(path)
     try:
@@ -406,6 +408,7 @@ def print_all(path: str, start_page: int = 1) -> int:
 
 
 # --- Entry point ----------------------------------------------------------
+
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(

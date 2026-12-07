@@ -18,13 +18,10 @@ from __future__ import annotations
 
 from multiprocessing import Pool
 from typing import TYPE_CHECKING
-
-
-if TYPE_CHECKING:
-    from typing import Any
 import os
 from pathlib import Path
 import re
+from typing import Any
 
 
 # Keep each Tesseract subprocess single-threaded: we already parallelise

@@ -27,12 +27,9 @@ import pickle
 import sqlite3
 from pathlib import Path
 from typing import TYPE_CHECKING
+from typing import Any
 
-
-if TYPE_CHECKING:
-    from typing import Any
-
-    import pandas as pd
+import pandas as pd
 
 
 SQLITE_MAGIC: bytes = b"SQLite format 3\x00"

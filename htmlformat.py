@@ -27,10 +27,7 @@ from dataclasses import dataclass
 from pathlib import Path
 import sys
 from typing import TYPE_CHECKING
-
-
-if TYPE_CHECKING:
-    from collections.abc import Iterator
+from collections.abc import Iterator
 
 try:
     from tree_sitter import Language, Node, Parser

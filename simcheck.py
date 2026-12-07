@@ -22,7 +22,10 @@ Usage:
 
 Run `python simcheck.py -h` for details.
 """
+
 from __future__ import annotations
+
+import sysconfig
 
 import argparse
 import ast
@@ -74,10 +77,11 @@ HAVE_SDHASH = SDHASH_BIN is not None
 # stdlib detection
 # ---------------------------------------------------------------------------
 
+
 def _stdlib_names() -> set[str]:
     if hasattr(sys, "stdlib_module_names"):  # py>=3.10
         return set(sys.stdlib_module_names)
-    import sysconfig
+
     names = set(sys.builtin_module_names)
     stdlib_dir = sysconfig.get_paths().get("stdlib")
     if stdlib_dir and os.path.isdir(stdlib_dir):
@@ -85,9 +89,7 @@ def _stdlib_names() -> set[str]:
             full = os.path.join(stdlib_dir, entry)
             if entry.endswith(".py"):
                 names.add(entry[:-3])
-            elif os.path.isdir(full) and entry not in (
-                "site-packages", "dist-packages", "__pycache__"
-            ):
+            elif os.path.isdir(full) and entry not in ("site-packages", "dist-packages", "__pycache__"):
                 names.add(entry)
     return names
 
@@ -118,6 +120,7 @@ PIP_HINTS = {
     "gi": "PyGObject",
     "snappy": "python-snappy",
 }
+
 
 def pip_name(mod: str) -> str:
     return PIP_HINTS.get(mod, mod)
@@ -156,7 +159,9 @@ def sdhash_compare(h1: str, h2: str) -> int | None:
     try:
         r = subprocess.run(
             [SDHASH_BIN, "-c", h1, h2],
-            capture_output=True, text=True, timeout=120,
+            capture_output=True,
+            text=True,
+            timeout=120,
         )
         if r.returncode != 0:
             return None
@@ -171,6 +176,7 @@ def sdhash_compare(h1: str, h2: str) -> int | None:
 # Analysis
 # ---------------------------------------------------------------------------
 
+
 def analyze_file(path: Path) -> dict:
     text = path.read_text(encoding="utf-8", errors="replace")
     info = {
@@ -180,8 +186,8 @@ def analyze_file(path: Path) -> dict:
         "size": len(text.encode("utf-8", errors="replace")),
         "loc": sum(1 for ln in text.splitlines() if ln.strip()),
         "imports": set(),
-        "functions": [],   # {"name", "lineno", "body_hash"}
-        "classes": [],     # {"name", "lineno"}
+        "functions": [],  # {"name", "lineno", "body_hash"}
+        "classes": [],  # {"name", "lineno"}
         "parse_error": None,
         "hashes": {},
     }
@@ -208,9 +214,7 @@ def analyze_file(path: Path) -> dict:
                 body_hash = hashlib.sha1(body_repr.encode()).hexdigest()
             except Exception:
                 body_hash = None
-            info["functions"].append(
-                {"name": node.name, "lineno": node.lineno, "body_hash": body_hash}
-            )
+            info["functions"].append({"name": node.name, "lineno": node.lineno, "body_hash": body_hash})
         elif isinstance(node, ast.ClassDef):
             info["classes"].append({"name": node.name, "lineno": node.lineno})
 
@@ -255,9 +259,7 @@ def pair_similarity(a: dict, b: dict) -> dict:
     # text similarity (skip huge files to stay responsive)
     if max(a["size"], b["size"]) <= 2_000_000:
         try:
-            res["text"] = difflib.SequenceMatcher(
-                None, a["text"], b["text"], autojunk=False
-            ).ratio() * 100.0
+            res["text"] = difflib.SequenceMatcher(None, a["text"], b["text"], autojunk=False).ratio() * 100.0
         except Exception:
             res["text"] = None
     else:
@@ -298,6 +300,7 @@ def pair_similarity(a: dict, b: dict) -> dict:
 # ---------------------------------------------------------------------------
 # HTML helpers
 # ---------------------------------------------------------------------------
+
 
 def esc(x) -> str:
     return html.escape("" if x is None else str(x))
@@ -351,9 +354,10 @@ pre{background:#f2f4f7;padding:1em;border-radius:6px;overflow-x:auto;font-size:1
 # Report rendering
 # ---------------------------------------------------------------------------
 
-def render_report(files: list[dict], pair_results: list[dict],
-                  local_modules: set[str], scanned_dir: Path,
-                  req_lines: list[str]) -> str:
+
+def render_report(
+    files: list[dict], pair_results: list[dict], local_modules: set[str], scanned_dir: Path, req_lines: list[str]
+) -> str:
     now = datetime.datetime.now().strftime("%Y-%m-%d %H:%M:%S")
     parts: list[str] = []
     parts.append("<!DOCTYPE html><html><head><meta charset='utf-8'>")
@@ -422,26 +426,30 @@ def render_report(files: list[dict], pair_results: list[dict],
     if stdlib_only:
         parts.append("<ul>")
         for i in stdlib_only:
-            parts.append(f"<li><code>{esc(i['name'])}</code> "
-                         f"<span class='muted'>({', '.join(sorted(i['stdlib_imports'])) or 'no imports'})</span></li>")
+            parts.append(
+                f"<li><code>{esc(i['name'])}</code> "
+                f"<span class='muted'>({', '.join(sorted(i['stdlib_imports'])) or 'no imports'})</span></li>"
+            )
         parts.append("</ul>")
     else:
         parts.append("<p class='muted'>None.</p>")
 
     if no_third:
-        parts.append("<p class='section-note'>Scripts with local-module imports but "
-                     "no third-party imports:</p><ul>")
+        parts.append("<p class='section-note'>Scripts with local-module imports but no third-party imports:</p><ul>")
         for i in no_third:
-            parts.append(f"<li><code>{esc(i['name'])}</code> "
-                         f"&rarr; local: {esc(', '.join(sorted(i['local_imports'])))}</li>")
+            parts.append(
+                f"<li><code>{esc(i['name'])}</code> &rarr; local: {esc(', '.join(sorted(i['local_imports'])))}</li>"
+            )
         parts.append("</ul>")
 
     # ---- Requirements -----------------------------------------------------
     parts.append("<h2>3. Third-party Dependencies (requirements.txt)</h2>")
     if req_lines:
         parts.append("<pre>" + esc("\n".join(req_lines)) + "</pre>")
-        parts.append("<p class='section-note'>Written to <code>requirements.txt</code> "
-                     "in the scanned directory. Verify package names before installing.</p>")
+        parts.append(
+            "<p class='section-note'>Written to <code>requirements.txt</code> "
+            "in the scanned directory. Verify package names before installing.</p>"
+        )
     else:
         parts.append("<p class='muted'>No third-party imports found — nothing to write.</p>")
 
@@ -456,8 +464,7 @@ def render_report(files: list[dict], pair_results: list[dict],
     )
     parts.append("<h2>4. Imports Shared by Multiple Files</h2>")
     if common:
-        parts.append("<table><thead><tr><th>Module</th><th>Files</th>"
-                     "<th>Kind</th></tr></thead><tbody>")
+        parts.append("<table><thead><tr><th>Module</th><th>Files</th><th>Kind</th></tr></thead><tbody>")
         for m, users in common:
             if m in STDLIB:
                 kind = "stdlib"
@@ -465,10 +472,7 @@ def render_report(files: list[dict], pair_results: list[dict],
                 kind = "local"
             else:
                 kind = "3rd-party"
-            parts.append(
-                f"<tr><td><code>{esc(m)}</code></td>"
-                f"<td>{esc(', '.join(users))}</td><td>{esc(kind)}</td></tr>"
-            )
+            parts.append(f"<tr><td><code>{esc(m)}</code></td><td>{esc(', '.join(users))}</td><td>{esc(kind)}</td></tr>")
         parts.append("</tbody></table>")
     else:
         parts.append("<p class='muted'>No import is used by more than one file.</p>")
@@ -488,15 +492,12 @@ def render_report(files: list[dict], pair_results: list[dict],
             cl_files[c["name"]].add(info["name"])
             cl_locs[c["name"]].append(f"{info['name']}:{c['lineno']}")
 
-    dup_fn = sorted((n, fn_files[n], fn_locs[n]) for n in fn_files
-                    if len(fn_files[n]) > 1)
-    dup_cl = sorted((n, cl_files[n], cl_locs[n]) for n in cl_files
-                    if len(cl_files[n]) > 1)
+    dup_fn = sorted((n, fn_files[n], fn_locs[n]) for n in fn_files if len(fn_files[n]) > 1)
+    dup_cl = sorted((n, cl_files[n], cl_locs[n]) for n in cl_files if len(cl_files[n]) > 1)
 
     parts.append("<h2>5. Functions Defined in More Than One File</h2>")
     if dup_fn:
-        parts.append("<table><thead><tr><th>Function</th><th>Files</th>"
-                     "<th>Locations</th></tr></thead><tbody>")
+        parts.append("<table><thead><tr><th>Function</th><th>Files</th><th>Locations</th></tr></thead><tbody>")
         for name, fs, locs in dup_fn:
             parts.append(
                 f"<tr><td><code>{esc(name)}</code></td>"
@@ -509,8 +510,7 @@ def render_report(files: list[dict], pair_results: list[dict],
 
     parts.append("<h2>6. Classes Defined in More Than One File</h2>")
     if dup_cl:
-        parts.append("<table><thead><tr><th>Class</th><th>Files</th>"
-                     "<th>Locations</th></tr></thead><tbody>")
+        parts.append("<table><thead><tr><th>Class</th><th>Files</th><th>Locations</th></tr></thead><tbody>")
         for name, fs, locs in dup_cl:
             parts.append(
                 f"<tr><td><code>{esc(name)}</code></td>"
@@ -526,22 +526,15 @@ def render_report(files: list[dict], pair_results: list[dict],
     for info in files:
         for f in info["functions"]:
             if f["body_hash"]:
-                body_groups[f["body_hash"]].append(
-                    (info["name"], f["name"], f["lineno"])
-                )
+                body_groups[f["body_hash"]].append((info["name"], f["name"], f["lineno"]))
     dup_bodies = {h: v for h, v in body_groups.items() if len(v) > 1}
 
     parts.append("<h2>7. Duplicate Function Bodies (same logic, any name)</h2>")
     if dup_bodies:
-        parts.append("<table><thead><tr><th>Hash</th><th>Occurrences</th>"
-                     "</tr></thead><tbody>")
+        parts.append("<table><thead><tr><th>Hash</th><th>Occurrences</th></tr></thead><tbody>")
         for h, occ in sorted(dup_bodies.items(), key=lambda kv: -len(kv[1])):
-            occ_str = ", ".join(f"{fname}:{ln}(<code>{esc(nm)}</code>)"
-                                for fname, nm, ln in occ)
-            parts.append(
-                f"<tr><td><code>{esc(h[:12])}</code></td>"
-                f"<td>{occ_str}</td></tr>"
-            )
+            occ_str = ", ".join(f"{fname}:{ln}(<code>{esc(nm)}</code>)" for fname, nm, ln in occ)
+            parts.append(f"<tr><td><code>{esc(h[:12])}</code></td><td>{occ_str}</td></tr>")
         parts.append("</tbody></table>")
     else:
         parts.append("<p class='muted'>None.</p>")
@@ -572,10 +565,7 @@ def render_report(files: list[dict], pair_results: list[dict],
             parts.append(f"<th>{esc(label)}</th>")
         parts.append("</tr></thead><tbody>")
         for r in pair_results:
-            parts.append(
-                f"<tr><td><code>{esc(r['a'])}</code></td>"
-                f"<td><code>{esc(r['b'])}</code></td>"
-            )
+            parts.append(f"<tr><td><code>{esc(r['a'])}</code></td><td><code>{esc(r['b'])}</code></td>")
             for key, _ in cols:
                 v = r.get(key)
                 if key == "text":
@@ -604,20 +594,19 @@ def render_report(files: list[dict], pair_results: list[dict],
 # Main
 # ---------------------------------------------------------------------------
 
+
 def main() -> None:
     ap = argparse.ArgumentParser(
         description="Similarity & dependency report for standalone Python scripts.",
         formatter_class=argparse.RawDescriptionHelpFormatter,
         epilog=__doc__,
     )
-    ap.add_argument("directory", nargs="?", default=".",
-                    help="directory to scan (default: .)")
-    ap.add_argument("-o", "--output", default=None,
-                    help="output HTML file (default: sim_report.html inside DIR)")
-    ap.add_argument("--no-requirements", action="store_true",
-                    help="do not write requirements.txt")
-    ap.add_argument("--threshold", type=float, default=0.0,
-                    help="only show pairs whose max similarity score >= N (0-100)")
+    ap.add_argument("directory", nargs="?", default=".", help="directory to scan (default: .)")
+    ap.add_argument("-o", "--output", default=None, help="output HTML file (default: sim_report.html inside DIR)")
+    ap.add_argument("--no-requirements", action="store_true", help="do not write requirements.txt")
+    ap.add_argument(
+        "--threshold", type=float, default=0.0, help="only show pairs whose max similarity score >= N (0-100)"
+    )
     args = ap.parse_args()
 
     root = Path(args.directory).resolve()
@@ -625,8 +614,7 @@ def main() -> None:
         print(f"error: not a directory: {root}", file=sys.stderr)
         sys.exit(1)
 
-    py_files = sorted(p for p in root.iterdir()
-                      if p.is_file() and p.suffix == ".py")
+    py_files = sorted(p for p in root.iterdir() if p.is_file() and p.suffix == ".py")
     if not py_files:
         print(f"error: no .py files found in {root}", file=sys.stderr)
         sys.exit(0)
@@ -658,10 +646,12 @@ def main() -> None:
         info["no_third_party"] = not third_imports
 
         files.append(info)
-        print(f"    - {p.name}: "
-              f"{len(info['functions'])} fn / {len(info['classes'])} cls / "
-              f"3rd-party={sorted(third_imports) or 'none'}",
-              file=sys.stderr)
+        print(
+            f"    - {p.name}: "
+            f"{len(info['functions'])} fn / {len(info['classes'])} cls / "
+            f"3rd-party={sorted(third_imports) or 'none'}",
+            file=sys.stderr,
+        )
 
     # --- requirements.txt -------------------------------------------------
     req_lines: list[str] = []
@@ -689,6 +679,7 @@ def main() -> None:
     n = len(files)
     for idx, (a, b) in enumerate(itertools.combinations(files, 2), 1):
         sim = pair_similarity(a, b)
+
         # keep only pairs above the threshold on *at least one* available metric
         def score_for(v, key):
             if v is None:
@@ -700,8 +691,7 @@ def main() -> None:
             return float(v)
 
         max_score = max(
-            (score_for(sim.get(k), k) for k in
-             ("text", "ssdeep", "simhash_dist", "minhash", "sdhash")),
+            (score_for(sim.get(k), k) for k in ("text", "ssdeep", "simhash_dist", "minhash", "sdhash")),
             default=0.0,
         )
         if max_score >= args.threshold:

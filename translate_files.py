@@ -5,14 +5,20 @@ Translate text files into Vietnamese, Korean, Chinese or Russian (unified CLI).
 """
 
 from __future__ import annotations
+
+import argparse
+import json
+import random
+import signal
+import sys
+import time
+from concurrent.futures import ThreadPoolExecutor, as_completed
+from datetime import datetime
+from multiprocessing.pool import Pool
 from typing import TYPE_CHECKING
-
-
-if TYPE_CHECKING:
-    import argparse
-    from typing import Any, Final, Iterable, Sequence
 from pathlib import Path
 import re
+from typing import Any, Final, Iterable, Sequence
 
 
 try:
@@ -144,8 +150,6 @@ def translate_with_retry(
     max_delay: float,
     raise_on_empty: bool = True,
 ) -> str:
-    import random
-    import time
 
     from deep_translator import GoogleTranslator
 
@@ -193,8 +197,6 @@ def make_output_path(src: Path, style: str) -> Path:
 
 
 def _save_vi_progress(src: Path, chunk_map: dict[int, str], total: int) -> None:
-    from datetime import datetime
-    import json
 
     from dh import atomic_write
 
@@ -215,7 +217,6 @@ def _save_vi_progress(src: Path, chunk_map: dict[int, str], total: int) -> None:
 
 
 def _load_vi_progress(src: Path) -> dict[int, str]:
-    import json
 
     p = make_progress_path(src)
     if not p.exists():
@@ -236,7 +237,6 @@ def _clear_vi_progress(src: Path) -> None:
 
 
 def _translate_one_vi_file(src: Path, args: argparse.Namespace, flag: InterruptFlag) -> bool:
-    import time
 
     from dh import atomic_write
 
@@ -301,8 +301,6 @@ def _translate_one_vi_file(src: Path, args: argparse.Namespace, flag: InterruptF
 
 
 def run_vi(args: argparse.Namespace) -> int:
-    import signal
-    import time
 
     from dh import SKIP_DIRS
 
@@ -323,7 +321,6 @@ def run_vi(args: argparse.Namespace) -> int:
 
 
 def run_ko(args: argparse.Namespace) -> int:
-    import sys
 
     from deep_translator import GoogleTranslator
     from dh import atomic_write
@@ -359,7 +356,6 @@ def run_ko(args: argparse.Namespace) -> int:
 
 
 def _translate_zh_file(path: Path, args: argparse.Namespace) -> None:
-    from concurrent.futures import ThreadPoolExecutor
 
     from dh import MAX_WORKERS, atomic_write
 
@@ -387,8 +383,6 @@ def _translate_zh_file(path: Path, args: argparse.Namespace) -> None:
 
 
 def run_zh(args: argparse.Namespace) -> int:
-    from concurrent.futures import ThreadPoolExecutor, as_completed
-    import sys
 
     from dh import MAX_WORKERS
 
@@ -410,8 +404,6 @@ def run_zh(args: argparse.Namespace) -> int:
 
 
 def _ru_translate_chunk(line_group: list[str], args: argparse.Namespace):
-    import random
-    import time
 
     from deep_translator import GoogleTranslator
     from loguru import logger
@@ -493,9 +485,6 @@ def _ru_store_chunk(
 
 
 def run_ru(args: argparse.Namespace) -> int:
-    import json
-    from multiprocessing.pool import Pool
-    import sys
 
     from dh import MAX_WORKERS
     from loguru import logger
@@ -576,7 +565,6 @@ def _add_common_translation_args(p: argparse.ArgumentParser) -> None:
 
 
 def build_parser() -> argparse.ArgumentParser:
-    import argparse
 
     parser = argparse.ArgumentParser(
         prog="translate_files.py",

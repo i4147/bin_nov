@@ -16,10 +16,7 @@ import json
 import sys
 from importlib.metadata import PackageNotFoundError, distributions, metadata
 from typing import TYPE_CHECKING
-
-
-if TYPE_CHECKING:
-    from typing import Any
+from typing import Any
 
 
 def get_requires_dist(pkgname: Any):

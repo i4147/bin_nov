@@ -27,12 +27,9 @@ import zipfile
 from email.parser import HeaderParser
 from multiprocessing import Pool
 from typing import TYPE_CHECKING
-
-
-if TYPE_CHECKING:
-    from typing import Any, Final
 from pathlib import Path
 import re
+from typing import Any, Final
 
 
 WHEEL_SUFFIX: Final[str] = ".whl"

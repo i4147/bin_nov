@@ -34,13 +34,10 @@ from concurrent.futures import ProcessPoolExecutor, ThreadPoolExecutor
 from decimal import Decimal
 from typing import cast
 from typing import TYPE_CHECKING
-
-
-if TYPE_CHECKING:
-    from typing import BinaryIO, Callable, Final
 import multiprocessing as mp
 from pathlib import Path
 from typing import Literal, TypeVar
+from typing import BinaryIO, Callable, Final
 
 
 Compressor = Literal["xz", "gz", "bz2", "zstd", "lz4", "snappy"]

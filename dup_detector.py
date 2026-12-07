@@ -25,14 +25,11 @@ import json
 import os
 from collections import defaultdict
 from typing import TYPE_CHECKING
-
-
-if TYPE_CHECKING:
-    from typing import Any
 import multiprocessing
 from pathlib import Path
 import sys
 from typing import TextIO
+from typing import Any
 
 
 try:

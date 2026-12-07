@@ -30,10 +30,7 @@ import sys
 from decimal import Decimal
 from pathlib import Path
 from typing import TYPE_CHECKING
-
-
-if TYPE_CHECKING:
-    from collections.abc import Sequence
+from collections.abc import Sequence
 
 JSON_NATIVE: tuple[type, ...] = (str, int, float, bool, type(None))
 

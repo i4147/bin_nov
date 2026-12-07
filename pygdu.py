@@ -17,10 +17,7 @@ from multiprocessing import Pool
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import TYPE_CHECKING
-
-
-if TYPE_CHECKING:
-    from typing import Final
+from typing import Final
 
 
 POOL_SIZE: Final[int] = 8

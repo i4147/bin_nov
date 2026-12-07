@@ -18,14 +18,11 @@ from concurrent.futures import ProcessPoolExecutor, as_completed
 from datetime import datetime
 from io import BytesIO
 from typing import TYPE_CHECKING
-
-
-if TYPE_CHECKING:
-    from typing import Any, Sequence
 from pathlib import Path
 import sys
 
 from loguru import logger
+from typing import Any, Sequence
 
 
 EXTENSION_MAP: dict[str, dict[str, str | int]] = {

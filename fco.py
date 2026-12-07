@@ -29,14 +29,8 @@ from dataclasses import dataclass
 from pathlib import Path
 import sys
 from typing import TYPE_CHECKING
-
-
-if TYPE_CHECKING:
-    from typing import Any, Optional, Sequence
-
-
-if TYPE_CHECKING:
-    from fontTools.misc.psCharStrings import T2CharString
+from typing import Any, Optional, Sequence
+from fontTools.misc.psCharStrings import T2CharString
 
 
 try:

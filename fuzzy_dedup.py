@@ -32,12 +32,9 @@ import shutil
 import sys
 from collections import defaultdict
 from typing import TYPE_CHECKING, Any
-
-
-if TYPE_CHECKING:
-    from typing import Iterable, Iterator, Mapping, Sequence
 from dataclasses import dataclass
 from pathlib import Path
+from typing import Iterable, Iterator, Mapping, Sequence
 
 
 try:

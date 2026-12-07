@@ -49,10 +49,7 @@ import sys
 from collections import defaultdict
 from pathlib import Path
 from typing import TYPE_CHECKING
-
-
-if TYPE_CHECKING:
-    from typing import Iterable, Optional, Sequence
+from typing import Iterable, Optional, Sequence
 
 
 def human_size(n: int) -> str:

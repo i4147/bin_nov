@@ -27,13 +27,10 @@ import pickle
 from datetime import datetime
 from urllib.parse import urlencode
 from typing import TYPE_CHECKING
-
-
-if TYPE_CHECKING:
-    from typing import Any, Optional
-
-    from google.oauth2.credentials import Credentials
 from pathlib import Path
+from typing import Any, Optional
+
+from google.oauth2.credentials import Credentials
 
 
 try:

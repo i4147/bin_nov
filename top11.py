@@ -11,6 +11,8 @@ Examples:
 """
 
 from __future__ import annotations
+
+import operator
 from pathlib import Path
 import sys
 
@@ -26,7 +28,6 @@ def get_sizes() -> list[tuple[Path, int]]:
 
 
 def main() -> None:
-    import operator
 
     from dh import fsz
 

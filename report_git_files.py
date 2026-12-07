@@ -29,12 +29,9 @@ import sys
 from dataclasses import asdict
 from pathlib import PurePosixPath
 from typing import TYPE_CHECKING
-
-
-if TYPE_CHECKING:
-    from typing import Sequence
 from dataclasses import dataclass
 from pathlib import Path
+from typing import Sequence
 
 
 class GitError(RuntimeError):

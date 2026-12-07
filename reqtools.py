@@ -16,15 +16,12 @@ import tempfile
 import zipfile
 from concurrent.futures import ProcessPoolExecutor
 from typing import TYPE_CHECKING
-
-
-if TYPE_CHECKING:
-    from typing import Any, Sequence
 from pathlib import Path
 import site
 import sys
 
 from loguru import logger
+from typing import Any, Sequence
 
 
 try:

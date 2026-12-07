@@ -9,11 +9,8 @@ from __future__ import annotations
 import contextlib
 import shutil
 from typing import TYPE_CHECKING
-
-
-if TYPE_CHECKING:
-    from typing import Any
 from pathlib import Path
+from typing import Any
 
 
 def folderize_by_extension(cwd: Path) -> tuple[set[Any], dict[str, Any]]:

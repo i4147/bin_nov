@@ -25,15 +25,12 @@ import argparse
 import re
 from typing import TYPE_CHECKING
 
-
-if TYPE_CHECKING:
-    from typing import Any
-
-    import numpy as np
-
 from pathlib import Path
 
 from PIL import Image
+from typing import Any
+
+import numpy as np
 
 
 RESAMPLING: dict[str, Any] = {

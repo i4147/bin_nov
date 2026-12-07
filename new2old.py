@@ -15,10 +15,7 @@ from dataclasses import dataclass
 from pathlib import Path
 import sys
 from typing import TYPE_CHECKING
-
-
-if TYPE_CHECKING:
-    from typing import Any, Callable
+from typing import Any, Callable
 
 
 if sys.version_info < (3, 11):

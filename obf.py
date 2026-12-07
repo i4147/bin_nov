@@ -14,11 +14,8 @@ from __future__ import annotations
 
 import string
 from typing import TYPE_CHECKING
-
-
-if TYPE_CHECKING:
-    from typing import Iterator
 import sys
+from typing import Iterator
 
 
 def varnames() -> Iterator[str]:

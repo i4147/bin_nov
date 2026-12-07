@@ -18,10 +18,7 @@ import json
 import multiprocessing as mp
 from pathlib import Path
 from typing import TYPE_CHECKING
-
-
-if TYPE_CHECKING:
-    from typing import Any
+from typing import Any
 
 
 def hash_node(node: ast.AST) -> str:

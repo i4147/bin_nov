@@ -17,14 +17,8 @@ from itertools import islice
 from pathlib import Path
 import string
 from typing import TYPE_CHECKING
-
-
-if TYPE_CHECKING:
-    from typing import Any
-
-
-if TYPE_CHECKING:
-    from collections.abc import Iterator, Sequence
+from typing import Any
+from collections.abc import Iterator, Sequence
 
 AES_BLOCK_SIZE: int = 16
 KEY_ALPHABET: str = string.ascii_letters + string.digits

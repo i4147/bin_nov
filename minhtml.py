@@ -27,14 +27,8 @@ from dataclasses import dataclass
 from pathlib import Path
 import re
 from typing import TYPE_CHECKING
-
-
-if TYPE_CHECKING:
-    from typing import Any, TypeAlias
-
-
-if TYPE_CHECKING:
-    from collections.abc import Sequence
+from typing import Any, TypeAlias
+from collections.abc import Sequence
 
 
 try:

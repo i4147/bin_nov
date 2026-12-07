@@ -23,12 +23,9 @@ import json
 import sys
 from concurrent.futures import InterpreterPoolExecutor
 from typing import TYPE_CHECKING
-
-
-if TYPE_CHECKING:
-    from typing import Any
 import ast
 from pathlib import Path
+from typing import Any
 
 
 MIN_AST_NODES: int = 5

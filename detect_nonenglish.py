@@ -29,12 +29,9 @@ from concurrent.futures import ProcessPoolExecutor, as_completed
 from dataclasses import asdict
 from datetime import datetime
 from typing import TYPE_CHECKING
-
-
-if TYPE_CHECKING:
-    from typing import Optional, Sequence
 from dataclasses import dataclass, field
 from pathlib import Path
+from typing import Optional, Sequence
 
 
 DEFAULT_EXT: frozenset[str] = frozenset({

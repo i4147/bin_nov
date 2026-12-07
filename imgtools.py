@@ -57,12 +57,9 @@ import subprocess
 import tempfile
 from concurrent.futures import ProcessPoolExecutor, ThreadPoolExecutor, as_completed
 from typing import TYPE_CHECKING
-
-
-if TYPE_CHECKING:
-    from typing import Any, Callable, Iterable, Sequence
 from pathlib import Path
 import re
+from typing import Any, Callable, Iterable, Sequence
 
 
 try:

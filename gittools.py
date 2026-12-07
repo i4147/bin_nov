@@ -18,10 +18,6 @@ import urllib.request
 from dataclasses import asdict
 from datetime import datetime, timedelta, timezone
 from typing import TYPE_CHECKING
-
-
-if TYPE_CHECKING:
-    from typing import Annotated, Any, Iterator, TextIO
 from dataclasses import dataclass, field
 from enum import StrEnum
 from pathlib import Path
@@ -29,6 +25,7 @@ import sys
 
 from rich.console import Console
 import typer
+from typing import Annotated, Any, Iterator, TextIO
 
 
 console = Console()

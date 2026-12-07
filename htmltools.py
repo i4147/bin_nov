@@ -37,18 +37,15 @@ from io import BytesIO
 from multiprocessing import Pool
 from urllib.parse import unquote, urldefrag, urljoin, urlparse
 from typing import TYPE_CHECKING
-
-
-if TYPE_CHECKING:
-    from typing import Any, Iterable
-
-    from bs4 import Tag
 from pathlib import Path
 import re
 import sys
 from typing import cast
 
 from loguru import logger
+from typing import Any, Iterable
+
+from bs4 import Tag
 
 
 try:

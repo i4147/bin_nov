@@ -28,12 +28,9 @@ import os
 import subprocess
 import sys
 from typing import TYPE_CHECKING, Any
-
-
-if TYPE_CHECKING:
-    from typing import Callable, Optional, Sequence
 from pathlib import Path
 import shutil
+from typing import Callable, Optional, Sequence
 
 
 cv2: Any = None

@@ -27,15 +27,9 @@ import shutil
 from multiprocessing.pool import Pool
 from pathlib import Path
 from typing import TYPE_CHECKING
-
-
-if TYPE_CHECKING:
-    from multiprocessing.pool import AsyncResult
-    from typing import Final, TypeAlias
-
-
-if TYPE_CHECKING:
-    from collections.abc import Sequence
+from multiprocessing.pool import AsyncResult
+from typing import Final, TypeAlias
+from collections.abc import Sequence
 
 POOL_METHODS: Final[tuple[str, ...]] = (
     "starmap",

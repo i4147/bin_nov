@@ -13,10 +13,7 @@ import sys
 from collections import defaultdict
 from pathlib import Path
 from typing import TYPE_CHECKING
-
-
-if TYPE_CHECKING:
-    from collections.abc import Sequence
+from collections.abc import Sequence
 
 IMAGE_EXT: frozenset[str] = frozenset({
     ".jpg",

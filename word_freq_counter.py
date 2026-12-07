@@ -11,14 +11,15 @@ Examples:
 """
 
 from __future__ import annotations
+
+import json
+from collections import Counter
+from datetime import datetime
+from multiprocessing import Pool
 from typing import TYPE_CHECKING
-
-
-if TYPE_CHECKING:
-    from collections import Counter
-    from typing import Any
 from pathlib import Path
 import re
+from typing import Any
 
 
 WORD_PATTERN: re.Pattern[str] = re.compile(r"\b[a-z]+\b")
@@ -26,7 +27,6 @@ OUTPUT_FILE: Path = Path("counter.json")
 
 
 def process_file(path: Path) -> Counter[str]:
-    from collections import Counter
 
     from loguru import logger
 
@@ -53,8 +53,6 @@ def collect_text_files(directory: Path | None = None) -> list[Path]:
 
 
 def process_files_parallel(paths: list[Path]) -> Counter[str]:
-    from collections import Counter
-    from multiprocessing import Pool
 
     from dh import MAX_WORKERS
     from loguru import logger
@@ -73,13 +71,11 @@ def process_files_parallel(paths: list[Path]) -> Counter[str]:
 
 
 def _now_isoformat() -> str:
-    from datetime import datetime
 
     return datetime.now().isoformat()
 
 
 def save_results_json(counter: Counter[str], output_file: Path) -> None:
-    import json
 
     sorted_words: dict[str, int] = dict(sorted(counter.items(), key=lambda x: (-x[1], x[0])))
     results: dict[str, Any] = {
@@ -96,7 +92,6 @@ def save_results_json(counter: Counter[str], output_file: Path) -> None:
 
 
 def main() -> int:
-    from collections import Counter
 
     from loguru import logger
 

@@ -42,14 +42,11 @@ import zipfile
 from concurrent.futures import ProcessPoolExecutor
 from functools import partial
 from typing import TYPE_CHECKING
-
-
-if TYPE_CHECKING:
-    from typing import Any, Iterable, Sequence
 from pathlib import Path
 import re
 
 from loguru import logger
+from typing import Any, Iterable, Sequence
 
 
 log = logger

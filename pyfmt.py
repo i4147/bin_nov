@@ -32,17 +32,11 @@ from functools import partial
 from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
-
-if TYPE_CHECKING:
-    from typing import Any, Optional
-
 from pathlib import Path
 
 from loguru import logger
-
-
-if TYPE_CHECKING:
-    from collections.abc import Callable, Iterable, Sequence
+from typing import Any, Optional
+from collections.abc import Callable, Iterable, Sequence
 
 LOG = logger
 HTML_EXTS: set[str] = {".html", ".htm", ".xhtml"}

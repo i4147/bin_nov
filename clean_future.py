@@ -13,12 +13,9 @@ from __future__ import annotations
 import ast
 from concurrent.futures import ProcessPoolExecutor
 from typing import TYPE_CHECKING
-
-
-if TYPE_CHECKING:
-    from typing import Iterator, Sequence
 from pathlib import Path
 import sys
+from typing import Iterator, Sequence
 
 
 # ---------------------------------------------------------------------------

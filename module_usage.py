@@ -29,11 +29,8 @@ import sys
 from collections import Counter, defaultdict
 from datetime import datetime
 from typing import TYPE_CHECKING
-
-
-if TYPE_CHECKING:
-    from typing import Any, Sequence
 from pathlib import Path
+from typing import Any, Sequence
 
 
 DEFAULT_PACKAGE: str = "dh"

@@ -5,22 +5,19 @@ Extract shell function definitions from scripts into individual files.
 """
 
 from __future__ import annotations
+
+import argparse
+import contextlib
+from multiprocessing import Pool
 import os
 from pathlib import Path
 import re
 import sys
 from typing import TYPE_CHECKING, Protocol
 
-
-if TYPE_CHECKING:
-    import argparse
-    from typing import Final
-
 from loguru import logger
-
-
-if TYPE_CHECKING:
-    from collections.abc import Iterable, Iterator
+from typing import Final
+from collections.abc import Iterable, Iterator
 
 EXCLUDED_SUFFIXES: Final[frozenset[str]] = frozenset({
     ".py",
@@ -294,7 +291,6 @@ def write_function(
 def _process_one(
     task: tuple[Path, Path, bool, bool, bool, bool],
 ) -> tuple[Path, list[Path]]:
-    import contextlib
 
     path, output_dir, use_extension, add_header, chmod_files, verbose = task
     log = _PrintLogger(verbose)
@@ -319,7 +315,6 @@ def _process_one(
 
 
 def _process_scripts(scripts: list[Path], args: argparse.Namespace, log: _LoggerProtocol) -> int:
-    from multiprocessing import Pool
 
     from dh import MAX_WORKERS
 
@@ -346,7 +341,6 @@ def _process_scripts(scripts: list[Path], args: argparse.Namespace, log: _Logger
 
 
 def run(args: argparse.Namespace) -> int:
-    import contextlib
 
     from dh import MAX_WORKERS
 
@@ -391,7 +385,6 @@ def run(args: argparse.Namespace) -> int:
 
 
 def build_parser() -> argparse.ArgumentParser:
-    import argparse
 
     p = argparse.ArgumentParser(
         prog="xb_extract",

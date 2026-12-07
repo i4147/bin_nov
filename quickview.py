@@ -14,10 +14,7 @@ from __future__ import annotations
 import curses
 from pathlib import Path
 from typing import TYPE_CHECKING
-
-
-if TYPE_CHECKING:
-    from typing import Any
+from typing import Any
 
 
 LINES_PER_FILE: int = 20

@@ -19,15 +19,12 @@ import sys
 from collections import Counter, defaultdict
 from dataclasses import asdict
 from typing import TYPE_CHECKING
-
-
-if TYPE_CHECKING:
-    from typing import Any, Iterable, Sequence
 from dataclasses import dataclass
 from pathlib import Path
 
 import libcst as cst
 from libcst.metadata import ScopeProvider
+from typing import Any, Iterable, Sequence
 
 
 @dataclass

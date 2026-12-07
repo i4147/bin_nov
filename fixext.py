@@ -26,12 +26,9 @@ import os
 import sys
 from multiprocessing import Pool
 from typing import TYPE_CHECKING
-
-
-if TYPE_CHECKING:
-    from typing import Any, Final
 from dataclasses import dataclass
 from pathlib import Path
+from typing import Any, Final
 
 
 class Color:

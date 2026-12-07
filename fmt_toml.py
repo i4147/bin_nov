@@ -25,14 +25,11 @@ import argparse
 from io import StringIO
 from multiprocessing import Pool, cpu_count
 from typing import TYPE_CHECKING
-
-
-if TYPE_CHECKING:
-    from typing import Any, Optional
-
-    from tree_sitter import Language
 from dataclasses import dataclass
 from pathlib import Path
+from typing import Any, Optional
+
+from tree_sitter import Language
 
 
 @dataclass(slots=True)

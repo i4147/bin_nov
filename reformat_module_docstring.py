@@ -15,18 +15,12 @@ import sys
 from typing import TYPE_CHECKING
 
 
-if TYPE_CHECKING:
-    from pathlib import Path
-
-    from parallel_runner import FileFilter, TaskOutcome
-
-
 import libcst as cst
+from pathlib import Path
 
-
-if TYPE_CHECKING:
-    import argparse
-    from collections.abc import Callable, Sequence
+from parallel_runner import FileFilter, TaskOutcome
+import argparse
+from collections.abc import Callable, Sequence
 
 
 # Section headers recognised inside a docstring (matched as "Header:").

@@ -17,10 +17,7 @@ import re
 import sys
 from pathlib import Path
 from typing import TYPE_CHECKING
-
-
-if TYPE_CHECKING:
-    from typing import Any
+from typing import Any
 
 
 def parse_metadata_section(lines: list[Any]) -> tuple[dict[str, Any], int]:

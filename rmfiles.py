@@ -19,10 +19,7 @@ from multiprocessing import Pool
 from dataclasses import dataclass
 from pathlib import Path
 from typing import TYPE_CHECKING, Literal
-
-
-if TYPE_CHECKING:
-    from collections.abc import Iterable, Iterator
+from collections.abc import Iterable, Iterator
 
 
 DEFAULT_LIST: Path = Path("list.txt")

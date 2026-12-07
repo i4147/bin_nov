@@ -11,12 +11,15 @@ Examples:
 """
 
 from __future__ import annotations
+
+import datetime as dt
+import os
+import subprocess
+import sys
+import time
 from typing import TYPE_CHECKING
-
-
-if TYPE_CHECKING:
-    from typing import Any
 from pathlib import Path
+from typing import Any
 
 
 LOG_DIR = Path.home() / "tmp" / "log" / "apps"
@@ -24,7 +27,6 @@ REAL_GH: str = "/data/data/com.termux/files/usr/bin/gh"
 
 
 def find_real_gh() -> Any | None:
-    import os
 
     if (
         Path(REAL_GH).is_file()
@@ -42,8 +44,6 @@ def find_real_gh() -> Any | None:
 
 
 def create_log_file():
-    import datetime as dt
-    import time
 
     LOG_DIR.mkdir(parents=True, exist_ok=True)
     timestamp = dt.datetime.now().strftime("%Y%m%d_%H%M%S")
@@ -57,8 +57,6 @@ def create_log_file():
 
 
 def write_log_header(log_file: Path, command_args: Any) -> None:
-    import datetime as dt
-    import os
 
     timestamp = dt.datetime.now().strftime("%Y-%m-%d %H:%M:%S.%f")
     cwd = os.getcwd()
@@ -70,7 +68,6 @@ def write_log_header(log_file: Path, command_args: Any) -> None:
 
 
 def write_log_footer(log_file: Path, exit_code: object) -> None:
-    import datetime as dt
 
     timestamp = dt.datetime.now().strftime("%Y-%m-%d %H:%M:%S.%f")
     with open(log_file, "a") as f:
@@ -81,8 +78,6 @@ def write_log_footer(log_file: Path, exit_code: object) -> None:
 
 
 def main() -> None:
-    import subprocess
-    import sys
 
     real_gh = find_real_gh()
     if not real_gh:

@@ -31,10 +31,7 @@ import shutil
 import subprocess
 from pathlib import Path
 from typing import TYPE_CHECKING
-
-
-if TYPE_CHECKING:
-    from typing import Iterable, Iterator
+from typing import Iterable, Iterator
 
 
 APPEND_TOOLS: dict[str, list[str]] = {

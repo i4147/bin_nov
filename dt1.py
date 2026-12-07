@@ -27,12 +27,9 @@ import threading
 import time
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from typing import TYPE_CHECKING
-
-
-if TYPE_CHECKING:
-    from concurrent.futures import Future
 from pathlib import Path
 from typing import Callable
+from concurrent.futures import Future
 
 
 Translator = Callable[[str], str]

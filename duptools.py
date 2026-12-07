@@ -51,12 +51,9 @@ import time
 from collections import defaultdict
 from concurrent.futures import ThreadPoolExecutor
 from typing import TYPE_CHECKING, Any
-
-
-if TYPE_CHECKING:
-    from typing import Iterable, Optional, Sequence
 from dataclasses import dataclass
 from pathlib import Path
+from typing import Iterable, Optional, Sequence
 
 
 try:

@@ -8,18 +8,19 @@ Usage:
 """
 
 from __future__ import annotations
+
+import re
+import sys
+import urllib.error
+import urllib.request
+from urllib.parse import urljoin, urlparse
 from typing import TYPE_CHECKING
-
-
-if TYPE_CHECKING:
-    from typing import Any, Iterable
 from typing import Sequence
+from typing import Any, Iterable
 
 
 def fetch_html(url: str, timeout: int = 15) -> str:
     """Fetch HTML content from a URL."""
-    import urllib.error
-    import urllib.request
 
     headers = {
         "User-Agent": (
@@ -41,8 +42,6 @@ def extract_urls(html: str, base_url: str):
     - Relative URLs (href/src) are resolved against the base URL.
     - Fragment-only links (#...) are skipped.
     """
-    import re
-    from urllib.parse import urljoin
 
     urls = set()
 
@@ -78,10 +77,6 @@ def save_urls(urls: Iterable[Any], filename: str = "urls.txt") -> None:
 
 
 def main() -> None:
-    import sys
-    import urllib.error
-    from urllib.parse import urlparse
-    import urllib.request
 
     if len(sys.argv) != 2:
         print("Usage: python script.py <URL>")

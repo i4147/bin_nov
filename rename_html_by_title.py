@@ -18,10 +18,6 @@ from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime
 from multiprocessing import Pool
 from typing import TYPE_CHECKING
-
-
-if TYPE_CHECKING:
-    from typing import Any
 from dataclasses import dataclass
 from functools import lru_cache
 from pathlib import Path
@@ -29,6 +25,7 @@ import re
 import sys
 
 from loguru import logger
+from typing import Any
 
 
 try:

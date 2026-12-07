@@ -18,16 +18,13 @@ import difflib
 import json
 import os
 from typing import TYPE_CHECKING
-
-
-if TYPE_CHECKING:
-    from collections.abc import Iterable, Iterator, Sequence
-    from typing import Any
 from collections.abc import Callable
 from pathlib import Path
 import re
 import sys
 from typing import NamedTuple, TypedDict
+from collections.abc import Iterable, Iterator, Sequence
+from typing import Any
 
 
 try:

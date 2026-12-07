@@ -14,15 +14,12 @@ import tarfile
 import tempfile
 from concurrent.futures import ProcessPoolExecutor
 from typing import TYPE_CHECKING
-
-
-if TYPE_CHECKING:
-    from typing import Any, Iterator, Optional
 import multiprocessing
 from pathlib import Path
 
 from loguru import logger as _log
 import py7zr
+from typing import Any, Iterator, Optional
 
 
 _BASIC_SKIP_SUFFIXES: set[str] = {

@@ -26,16 +26,13 @@ import dataclasses
 import multiprocessing
 import os
 from typing import TYPE_CHECKING
-
-
-if TYPE_CHECKING:
-    from typing import Any
 import ast
 from dataclasses import dataclass
 from pathlib import Path
 import sys
 
 from loguru import logger
+from typing import Any
 
 
 try:

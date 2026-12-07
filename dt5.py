@@ -31,12 +31,9 @@ import threading
 import time
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from typing import TYPE_CHECKING
-
-
-if TYPE_CHECKING:
-    from typing import Any, Callable, Optional
 from dataclasses import dataclass, field
 from pathlib import Path
+from typing import Any, Callable, Optional
 
 
 def setup_logging(debug_log: Path, error_stderr: bool = True) -> None:

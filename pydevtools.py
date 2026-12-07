@@ -15,10 +15,6 @@ import tempfile
 import zipfile
 from email.parser import Parser
 from typing import TYPE_CHECKING
-
-
-if TYPE_CHECKING:
-    from typing import Annotated, Any, Iterable, NoReturn
 from dataclasses import dataclass, field
 from enum import StrEnum
 from pathlib import Path
@@ -27,6 +23,7 @@ import textwrap
 
 from rich.console import Console
 import typer
+from typing import Annotated, Any, Iterable, NoReturn
 
 
 try:

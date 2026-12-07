@@ -29,15 +29,9 @@ from pathlib import Path
 import sys
 from typing import TYPE_CHECKING
 
-
-if TYPE_CHECKING:
-    from typing import Any
-
 from loguru import logger
-
-
-if TYPE_CHECKING:
-    from collections.abc import Sequence
+from typing import Any
+from collections.abc import Sequence
 
 try:
     from langdet import LanguageDetector

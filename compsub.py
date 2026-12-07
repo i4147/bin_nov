@@ -30,17 +30,11 @@ from multiprocessing import Pool
 import sys
 from typing import TYPE_CHECKING
 
-
-if TYPE_CHECKING:
-    from typing import Any, Self
-
 from pathlib import Path
 
 from loguru import logger
-
-
-if TYPE_CHECKING:
-    from collections.abc import Sequence
+from typing import Any, Self
+from collections.abc import Sequence
 
 ZSTD_LEVEL: int = 19
 BROTLI_QUALITY: int = 11

@@ -21,14 +21,11 @@ from __future__ import annotations
 import importlib.metadata
 import argparse
 from typing import TYPE_CHECKING
-
-
-if TYPE_CHECKING:
-    from collections.abc import Sequence
-    from typing import Any, Iterable
 import multiprocessing
 from pathlib import Path
 import sys
+from collections.abc import Sequence
+from typing import Any, Iterable
 
 
 def installer(batch: Iterable[Any]) -> None:

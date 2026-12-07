@@ -16,10 +16,7 @@ import sys
 from multiprocessing import Pool
 from pathlib import Path
 from typing import TYPE_CHECKING
-
-
-if TYPE_CHECKING:
-    from typing import Any, Iterable
+from typing import Any, Iterable
 
 
 def clean_text(text: str, strtofind: Iterable[Any]) -> tuple[str, int]:

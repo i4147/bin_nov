@@ -10,10 +10,7 @@ import argparse
 from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
 from typing import TYPE_CHECKING
-
-
-if TYPE_CHECKING:
-    from collections.abc import Sequence
+from collections.abc import Sequence
 
 DEFAULT_WORKERS: int = 8
 SNIFF_BYTES: int = 8192

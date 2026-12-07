@@ -29,10 +29,7 @@ import shutil
 import sys
 from pathlib import Path
 from typing import TYPE_CHECKING
-
-
-if TYPE_CHECKING:
-    from collections.abc import Sequence
+from collections.abc import Sequence
 
 FORMAT_SUFFIX: dict[str, str] = {
     "tar": ".tar",

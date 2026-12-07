@@ -29,17 +29,14 @@ import stat
 import sys
 import time
 from typing import TYPE_CHECKING, cast
-
-
-if TYPE_CHECKING:
-    import curses
-    from multiprocessing.pool import AsyncResult
-    from typing import Any, Iterator
 from dataclasses import dataclass, field
 import multiprocessing as mp
 from pathlib import Path
 
 from loguru import logger
+import curses
+from multiprocessing.pool import AsyncResult
+from typing import Any, Iterator
 
 
 __version__: str = "2.0.0"

@@ -5,15 +5,19 @@ Detect and handle empty wheels and metadata-only installed packages.
 """
 
 from __future__ import annotations
+
+import argparse
+import csv
+import shutil
+import subprocess
+import sys
+import sysconfig
+import textwrap
 from typing import TYPE_CHECKING
-
-
-if TYPE_CHECKING:
-    import argparse
-    from typing import Iterable, Optional
 from pathlib import Path
 from typing import Callable, Sequence
 import zipfile
+from typing import Iterable, Optional
 
 
 DEFAULT_DEST: str = "empty_wheels"
@@ -39,7 +43,6 @@ def _detect_dist_info_only(zf: zipfile.ZipFile, names: Sequence[str]) -> bool:
 
 
 def _detect_record(zf: zipfile.ZipFile, names: Sequence[str]) -> bool:
-    import csv
 
     prefix = _dist_info_prefix(names)
     if prefix is None:
@@ -115,7 +118,6 @@ def resolve_detectors(raw: Optional[Iterable[str]]) -> list[str]:
 
 
 def wheel_is_empty(path: Path, detectors: Sequence[str], quiet: bool = False) -> bool:
-    import sys
 
     try:
         with zipfile.ZipFile(path, "r") as zf:
@@ -169,14 +171,11 @@ def parse_wheel_name(path: Path) -> tuple[Optional[str], Optional[str]]:
 
 
 def default_site_packages() -> Path:
-    import sysconfig
 
     return Path(sysconfig.get_paths()["purelib"])
 
 
 def installed_packages() -> dict[str, str]:
-    import subprocess
-    import sys
 
     try:
         proc = subprocess.run(
@@ -197,8 +196,6 @@ def installed_packages() -> dict[str, str]:
 
 
 def pip_show(name: str) -> Optional[dict[str, str]]:
-    import subprocess
-    import sys
 
     try:
         proc = subprocess.run(
@@ -219,8 +216,6 @@ def pip_show(name: str) -> Optional[dict[str, str]]:
 
 
 def pip_show_location_and_files(name: str) -> tuple[Optional[str], bool]:
-    import subprocess
-    import sys
 
     try:
         proc = subprocess.run(
@@ -246,7 +241,6 @@ def pip_show_location_and_files(name: str) -> tuple[Optional[str], bool]:
 
 
 def is_empty_dist_info(dist_info: Path) -> bool:
-    import csv
 
     record = dist_info / "RECORD"
     if not record.is_file():
@@ -281,8 +275,6 @@ def find_empty_installed_packages(site_packages: Path) -> list[str]:
 
 
 def cmd_wheels(args: argparse.Namespace) -> int:
-    import shutil
-    import sys
 
     directory = Path(args.directory)
     if not directory.is_dir():
@@ -393,7 +385,6 @@ def cmd_wheels(args: argparse.Namespace) -> int:
 
 
 def cmd_installed(args: argparse.Namespace) -> int:
-    import sys
 
     site_packages = Path(args.path) if args.path else default_site_packages()
     if not site_packages.is_dir():
@@ -413,7 +404,6 @@ def cmd_installed(args: argparse.Namespace) -> int:
 
 
 def cmd_scan(args: argparse.Namespace) -> int:
-    import sys
 
     directory = Path(args.directory)
     if not directory.is_dir():
@@ -443,8 +433,6 @@ def cmd_scan(args: argparse.Namespace) -> int:
 
 
 def build_parser() -> argparse.ArgumentParser:
-    import argparse
-    import textwrap
 
     parser = argparse.ArgumentParser(
         prog="wheel_cleaner.py",
@@ -585,7 +573,6 @@ def build_parser() -> argparse.ArgumentParser:
 
 
 def main(argv: Optional[Sequence[str]] = None) -> int:
-    import sys
 
     parser = build_parser()
     args = parser.parse_args(argv)

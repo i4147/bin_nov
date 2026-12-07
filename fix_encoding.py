@@ -35,14 +35,8 @@ from dataclasses import dataclass
 from enum import Enum
 from pathlib import Path
 from typing import TYPE_CHECKING
-
-
-if TYPE_CHECKING:
-    from rich.table import Table
-
-
-if TYPE_CHECKING:
-    from collections.abc import Iterator, Sequence
+from rich.table import Table
+from collections.abc import Iterator, Sequence
 
 UTF8_NAMES: frozenset[str] = frozenset({"utf-8", "utf-8-sig"})
 

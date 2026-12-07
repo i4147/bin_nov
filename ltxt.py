@@ -23,18 +23,12 @@ from multiprocessing.pool import Pool
 from collections import Counter
 from typing import TYPE_CHECKING
 
-
-if TYPE_CHECKING:
-    from multiprocessing.pool import AsyncResult
-    from typing import TypeAlias
-
 from pathlib import Path
 
 from dh import BINARY_EXT
-
-
-if TYPE_CHECKING:
-    from collections.abc import Sequence
+from multiprocessing.pool import AsyncResult
+from typing import TypeAlias
+from collections.abc import Sequence
 
 EXCLUDED_EXT: frozenset[str] = frozenset(BINARY_EXT)
 POOL_METHODS: tuple[str, ...] = ("map", "starmap", "imap_unordered", "apply_async")

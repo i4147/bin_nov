@@ -5,16 +5,17 @@ Unified Chinese-to-English translation utility.
 """
 
 from __future__ import annotations
+
+import argparse
+import sys
+import time
+from multiprocessing import Pool
 from typing import TYPE_CHECKING
-
-
-if TYPE_CHECKING:
-    import argparse
-    from typing import Any, Iterable, Optional, Sequence
-
-    from deep_translator import GoogleTranslator
 from pathlib import Path
 import re
+from typing import Any, Iterable, Optional, Sequence
+
+from deep_translator import GoogleTranslator
 
 
 CHINESE_RE = re.compile(
@@ -67,7 +68,6 @@ def translate_with_retries(
     retry_delay: float,
     success_delay: float = 0.0,
 ) -> Optional[str]:
-    import time
 
     from loguru import logger
 
@@ -207,7 +207,6 @@ def _worker_walk_file(task: Any) -> dict[str, int]:
 
 
 def cmd_chunked(args: argparse.Namespace) -> int:
-    from multiprocessing import Pool
 
     from dh import MAX_WORKERS
     from loguru import logger
@@ -275,7 +274,6 @@ def cmd_chunked(args: argparse.Namespace) -> int:
 
 
 def cmd_line(args: argparse.Namespace) -> int:
-    from multiprocessing import Pool
 
     from dh import MAX_WORKERS
     from loguru import logger
@@ -351,7 +349,6 @@ def _collect_walk_files(
 
 
 def cmd_walk(args: argparse.Namespace) -> int:
-    from multiprocessing import Pool
 
     from dh import MAX_WORKERS
 
@@ -436,7 +433,6 @@ def _translate_python_source(text: str, translator: GoogleTranslator, chunk_size
 
 
 def cmd_whole(args: argparse.Namespace) -> int:
-    import sys
 
     from deep_translator import single_detection
     from dh import atomic_write
@@ -473,7 +469,6 @@ def cmd_whole(args: argparse.Namespace) -> int:
 
 
 def build_parser() -> argparse.ArgumentParser:
-    import argparse
 
     parser = argparse.ArgumentParser(
         prog="merged_translate.py",

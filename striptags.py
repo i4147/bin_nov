@@ -14,12 +14,9 @@ from __future__ import annotations
 import re
 from typing import TYPE_CHECKING
 
-
-if TYPE_CHECKING:
-    from collections.abc import Collection
-    from typing import Any, Iterable, Optional, TextIO
-
 import click
+from collections.abc import Collection
+from typing import Any, Iterable, Optional, TextIO
 
 
 NEWLINE_ELEMENTS: tuple[str, ...] = (

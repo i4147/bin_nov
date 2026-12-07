@@ -15,12 +15,9 @@ from __future__ import annotations
 import base64
 from hashlib import sha256
 from typing import TYPE_CHECKING
-
-
-if TYPE_CHECKING:
-    from typing import Any, Sequence
 from pathlib import Path
 import sys
+from typing import Any, Sequence
 
 
 def content_hash(data: bytes | str) -> str:

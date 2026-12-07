@@ -24,14 +24,11 @@ import os
 import sqlite3
 import sys
 from typing import TYPE_CHECKING
-
-
-if TYPE_CHECKING:
-    from typing import Iterable, TextIO
 import contextlib
 from pathlib import Path
 from collections.abc import Generator
 from typing import Any, Iterator
+from typing import Iterable, TextIO
 
 
 __version__: str = "1.0.0"

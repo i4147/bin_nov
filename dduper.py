@@ -24,6 +24,8 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Any, Literal, TypedDict, cast
 
 import libcst as cst
+from collections.abc import Iterable, Sequence
+from types import ModuleType
 
 
 try:
@@ -46,10 +48,6 @@ except ImportError:
     Language: Any = None  # type: ignore[assignment]
     _TSParser: Any = None
     _ts_python: Any = None
-
-if TYPE_CHECKING:
-    from collections.abc import Iterable, Sequence
-    from types import ModuleType
 
 try:
     from dh import MAX_WORKERS, atomic_write

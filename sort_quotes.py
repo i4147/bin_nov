@@ -14,12 +14,9 @@ from __future__ import annotations
 
 import json
 from typing import TYPE_CHECKING
-
-
-if TYPE_CHECKING:
-    from typing import Any, Iterable
 from pathlib import Path
 import sys
+from typing import Any, Iterable
 
 
 def dedup_quotes(quotes: Iterable[Any]):

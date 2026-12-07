@@ -27,11 +27,11 @@ Given a file ``tool.py`` containing::
     import argparse
 
     parser = argparse.ArgumentParser()
-    parser.add_argument('--backup', action='store_true')
-    parser.add_argument('--diff',   action='store_true')
-    parser.add_argument('--write',  action='store_true')
-    parser.add_argument('--dry-run', action='store_true')
-    parser.add_argument('-v', '--verbose', action='store_true')   # already has short
+    parser.add_argument("--backup", action="store_true")
+    parser.add_argument("--diff", action="store_true")
+    parser.add_argument("--write", action="store_true")
+    parser.add_argument("--dry-run", action="store_true")
+    parser.add_argument("-v", "--verbose", action="store_true")  # already has short
 
 Running::
 
@@ -42,11 +42,11 @@ rewrites it to::
     import argparse
 
     parser = argparse.ArgumentParser()
-    parser.add_argument('-b', '--backup', action='store_true')
-    parser.add_argument('-d', '--diff',   action='store_true')
-    parser.add_argument('-w', '--write',  action='store_true')
-    parser.add_argument('-r', '--dry-run', action='store_true')
-    parser.add_argument('-v', '--verbose', action='store_true')   # untouched
+    parser.add_argument("-b", "--backup", action="store_true")
+    parser.add_argument("-d", "--diff", action="store_true")
+    parser.add_argument("-w", "--write", action="store_true")
+    parser.add_argument("-r", "--dry-run", action="store_true")
+    parser.add_argument("-v", "--verbose", action="store_true")  # untouched
 """
 
 from __future__ import annotations
@@ -64,15 +64,26 @@ from collections import defaultdict
 # ---------------------------------------------------------------------------
 
 SKIP_DIRS = {
-    ".git", ".hg", ".svn",
-    "__pycache__", ".mypy_cache", ".pytest_cache",
-    "venv", ".venv", "env", ".env",
-    "node_modules", "build", "dist", ".tox",
+    ".git",
+    ".hg",
+    ".svn",
+    "__pycache__",
+    ".mypy_cache",
+    ".pytest_cache",
+    "venv",
+    ".venv",
+    "env",
+    ".env",
+    "node_modules",
+    "build",
+    "dist",
+    ".tox",
 }
 
 # ---------------------------------------------------------------------------
 # AST helpers
 # ---------------------------------------------------------------------------
+
 
 def uses_argparse(tree: ast.AST) -> bool:
     """Return True if the module imports argparse."""
@@ -101,11 +112,7 @@ def flag_string_nodes(call: ast.Call) -> list[ast.Constant]:
     """Return string-literal args that look like flags (start with '-')."""
     result = []
     for arg in call.args:
-        if (
-            isinstance(arg, ast.Constant)
-            and isinstance(arg.value, str)
-            and arg.value.startswith("-")
-        ):
+        if isinstance(arg, ast.Constant) and isinstance(arg.value, str) and arg.value.startswith("-"):
             result.append(arg)
     return result
 
@@ -136,9 +143,8 @@ def pick_short_flag(long_name: str, used: set[str]) -> str | None:
 # Compute + apply insertions
 # ---------------------------------------------------------------------------
 
-def compute_insertions(
-    tree: ast.AST, source: str
-) -> list[tuple[int, int, str]]:
+
+def compute_insertions(tree: ast.AST, source: str) -> list[tuple[int, int, str]]:
     """
     Return a list of ``(lineno, byte_col, text)`` insertions.
 
@@ -170,9 +176,7 @@ def compute_insertions(
     return insertions
 
 
-def apply_insertions(
-    source: str, insertions: list[tuple[int, int, str]]
-) -> str:
+def apply_insertions(source: str, insertions: list[tuple[int, int, str]]) -> str:
     if not insertions:
         return source
 
@@ -194,6 +198,7 @@ def apply_insertions(
 # ---------------------------------------------------------------------------
 # File processing
 # ---------------------------------------------------------------------------
+
 
 def process_file(
     path: str,
@@ -256,6 +261,7 @@ def process_file(
 # CLI
 # ---------------------------------------------------------------------------
 
+
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(
         description="Add one-letter aliases to argparse long flags in-place.",
@@ -264,19 +270,27 @@ def main(argv: list[str] | None = None) -> int:
     )
     ap.add_argument("--path", default=".", help="root directory (default: .)")
     ap.add_argument(
-        "--backup", "-b", action="store_true",
+        "--backup",
+        "-b",
+        action="store_true",
         help="write a .bak copy before modifying each file",
     )
     ap.add_argument(
-        "--diff", "-d", action="store_true",
+        "--diff",
+        "-d",
+        action="store_true",
         help="print a unified diff for each proposed change",
     )
     ap.add_argument(
-        "--write", "-w", action="store_true",
+        "--write",
+        "-w",
+        action="store_true",
         help="modify files in place (default is dry-run)",
     )
     ap.add_argument(
-        "--dry-run", "-n", action="store_true",
+        "--dry-run",
+        "-n",
+        action="store_true",
         help="never modify anything (overrides --write)",
     )
     args = ap.parse_args(argv)

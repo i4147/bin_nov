@@ -14,15 +14,12 @@ from __future__ import annotations
 
 import rlcompleter
 from typing import TYPE_CHECKING
-
-
-if TYPE_CHECKING:
-    from textual.app import ComposeResult
-    from textual.widgets import TextEditor
 from pathlib import Path
 import sys
 
 from textual.app import App
+from textual.app import ComposeResult
+from textual.widgets import TextEditor
 
 
 class BasicEditor(App):

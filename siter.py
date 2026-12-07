@@ -17,10 +17,7 @@ import zipfile
 from multiprocessing import cpu_count, get_context
 from pathlib import Path
 from typing import TYPE_CHECKING
-
-
-if TYPE_CHECKING:
-    from typing import Any, Iterable, Sequence
+from typing import Any, Iterable, Sequence
 
 
 class WheelBuilder:

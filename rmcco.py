@@ -13,13 +13,10 @@ import tempfile
 import zipfile
 from multiprocessing import Pool
 from typing import TYPE_CHECKING
-
-
-if TYPE_CHECKING:
-    from typing import Final
 import ast
 from dataclasses import dataclass, field
 from pathlib import Path
+from typing import Final
 
 
 POOL_SIZE: Final[int] = 8

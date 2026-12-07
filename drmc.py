@@ -36,12 +36,9 @@ import zipfile
 from itertools import chain
 from multiprocessing import Pool
 from typing import TYPE_CHECKING
-
-
-if TYPE_CHECKING:
-    from typing import Callable, Iterable, Iterator
 from dataclasses import dataclass
 from pathlib import Path
+from typing import Callable, Iterable, Iterator
 
 
 SKIP_DIR_GLOBS: tuple[str, ...] = ("*.dist-info",)

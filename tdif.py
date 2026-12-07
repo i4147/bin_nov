@@ -5,19 +5,19 @@ Compare two files and show their differences in a textual TUI.
 """
 
 from __future__ import annotations
+
+import argparse
+import difflib
 from typing import TYPE_CHECKING
-
-
-if TYPE_CHECKING:
-    from typing import ClassVar
-
-    from textual.app import ComposeResult
 
 from pathlib import Path
 
 from textual.app import App
 from textual.containers import ScrollableContainer
 from textual.widgets import Static
+from typing import ClassVar
+
+from textual.app import ComposeResult
 
 
 class DiffLine(Static):
@@ -149,7 +149,6 @@ class DiffViewerApp(App):
             return []
 
     def compute_diff(self) -> None:
-        import difflib
 
         lines1 = self.read_file(self.file1)
         lines2 = self.read_file(self.file2)
@@ -235,7 +234,6 @@ class DiffViewerApp(App):
 
 
 def main() -> int:
-    import argparse
 
     parser = argparse.ArgumentParser(
         description="Compare two files and show their differences",

@@ -15,16 +15,13 @@ from __future__ import annotations
 import multiprocessing
 import sys
 from typing import TYPE_CHECKING
-
-
-if TYPE_CHECKING:
-    from typing import Any
-
-    from PIL import Image
 from pathlib import Path
 from typing import Union
 
 import numpy as np
+from typing import Any
+
+from PIL import Image
 
 
 try:

@@ -18,10 +18,7 @@ from functools import partial
 from multiprocessing import Pool, cpu_count
 from pathlib import Path
 from typing import TYPE_CHECKING
-
-
-if TYPE_CHECKING:
-    from typing import Any
+from typing import Any
 
 
 def process_file(cli_app: Any, cli_args: list[Any], path: Path) -> str:

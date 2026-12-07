@@ -30,14 +30,8 @@ from tempfile import NamedTemporaryFile
 from dataclasses import dataclass
 from pathlib import Path
 from typing import TYPE_CHECKING
-
-
-if TYPE_CHECKING:
-    from typing import Any, Iterable
-
-
-if TYPE_CHECKING:
-    from collections.abc import Iterator, Sequence
+from typing import Any, Iterable
+from collections.abc import Iterator, Sequence
 
 POOL_SIZE: int = 8
 CHUNK_SIZE: int = 10_000

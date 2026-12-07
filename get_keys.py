@@ -26,10 +26,7 @@ import json
 import sys
 from pathlib import Path
 from typing import TYPE_CHECKING
-
-
-if TYPE_CHECKING:
-    from typing import Any, Iterator
+from typing import Any, Iterator
 
 
 def load_json(path: Path) -> Any:

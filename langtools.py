@@ -47,10 +47,7 @@ import sys
 from collections import Counter, defaultdict
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
-
-
-if TYPE_CHECKING:
-    from typing import Iterator, Optional
+from typing import Iterator, Optional
 
 
 try:

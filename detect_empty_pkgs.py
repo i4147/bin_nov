@@ -26,11 +26,8 @@ import tarfile
 import zipfile
 from pathlib import Path
 from typing import TYPE_CHECKING
-
-
-if TYPE_CHECKING:
-    from collections.abc import Callable
-    from typing import Any, Iterator
+from collections.abc import Callable
+from typing import Any, Iterator
 
 
 MIN_ARCHIVE_BYTES: int = 300

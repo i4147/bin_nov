@@ -28,10 +28,7 @@ import secrets
 import sys
 from pathlib import Path
 from typing import TYPE_CHECKING
-
-
-if TYPE_CHECKING:
-    from typing import Any
+from typing import Any
 
 
 MMAP_THRESHOLD_BYTES: int = 5 * 1024 * 1024

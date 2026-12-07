@@ -60,12 +60,9 @@ from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime
 from urllib import request as urlrequest
 from typing import TYPE_CHECKING, Any
-
-
-if TYPE_CHECKING:
-    from typing import Optional, Sequence
 from pathlib import Path
 import re
+from typing import Optional, Sequence
 
 
 try:

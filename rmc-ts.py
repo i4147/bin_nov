@@ -19,17 +19,11 @@ import functools
 from pathlib import Path
 import re
 from typing import TYPE_CHECKING, NamedTuple
+from concurrent.futures import Future
 
-
-if TYPE_CHECKING:
-    from concurrent.futures import Future
-
-    from rich.console import Console
-    from tree_sitter import Node, Parser
-
-
-if TYPE_CHECKING:
-    from collections.abc import Iterator
+from rich.console import Console
+from tree_sitter import Node, Parser
+from collections.abc import Iterator
 
 Edit = tuple[int, int, bytes]
 DIRECTIVE = re.compile(

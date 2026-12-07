@@ -58,16 +58,13 @@ import tempfile
 import time
 import zipfile
 from typing import TYPE_CHECKING, Any
-
-
-if TYPE_CHECKING:
-    from typing import Iterable, Iterator, Optional, Sequence
-
-    from collections.abc import Generator
 import contextlib
 from dataclasses import dataclass
 import multiprocessing as mp
 from pathlib import Path
+from typing import Iterable, Iterator, Optional, Sequence
+
+from collections.abc import Generator
 
 
 try:

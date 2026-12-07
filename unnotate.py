@@ -5,21 +5,19 @@ Remove Python type annotations from files in place.
 """
 
 from __future__ import annotations
+
+import argparse
+import multiprocessing as mp
+import os
 from dataclasses import dataclass
 import re
 from typing import TYPE_CHECKING
 
-
-if TYPE_CHECKING:
-    from rich.text import Text
-
 from pathlib import Path
 
 import libcst as cst
-
-
-if TYPE_CHECKING:
-    from collections.abc import Iterable, Sequence
+from rich.text import Text
+from collections.abc import Iterable, Sequence
 
 TYPE_COMMENT_RE: re.Pattern[str] = re.compile(r"#\s*type:\s*(?!ignore\b)")
 NUM_WIDTH: int = 10
@@ -149,7 +147,6 @@ def process_file(path_str: str) -> Result:
 
 
 def walk_dir(root: Path) -> Iterable[Path]:
-    import os
 
     from dh import SKIP_DIRS
 
@@ -221,8 +218,6 @@ def format_line(
 
 
 def main(argv: list[str] | None = None) -> int:
-    import argparse
-    import multiprocessing as mp
 
     from dh import MAX_WORKERS
     from rich.console import Console

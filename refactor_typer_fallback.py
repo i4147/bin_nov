@@ -27,10 +27,7 @@ import ast
 import sys
 from pathlib import Path
 from typing import TYPE_CHECKING
-
-
-if TYPE_CHECKING:
-    from typing import Any, Iterable, Iterator
+from typing import Any, Iterable, Iterator
 
 
 MARKER: str = "# __typer_argparse_fallback__"

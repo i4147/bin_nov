@@ -12,10 +12,7 @@ import sys
 from collections import Counter
 from pathlib import Path
 from typing import TYPE_CHECKING
-
-
-if TYPE_CHECKING:
-    from collections.abc import Iterator, Sequence
+from collections.abc import Iterator, Sequence
 
 UNITS: tuple[str, ...] = ("B", "KB", "MB", "GB", "TB", "PB")
 

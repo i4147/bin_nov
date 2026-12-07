@@ -32,12 +32,9 @@ import os
 import sys
 from multiprocessing import Pool
 from typing import TYPE_CHECKING, Any
-
-
-if TYPE_CHECKING:
-    from collections.abc import Sequence
 from dataclasses import dataclass
 from pathlib import Path
+from collections.abc import Sequence
 
 
 try:

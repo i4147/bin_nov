@@ -15,11 +15,8 @@ from __future__ import annotations
 import math
 import sys
 from typing import TYPE_CHECKING
-
-
-if TYPE_CHECKING:
-    from typing import Iterator
 from pathlib import Path
+from typing import Iterator
 
 
 ROOT = Path.cwd()

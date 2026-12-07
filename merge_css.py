@@ -25,12 +25,9 @@ import argparse
 import subprocess
 import sys
 from typing import TYPE_CHECKING
-
-
-if TYPE_CHECKING:
-    from typing import Optional
 from pathlib import Path
 import re
+from typing import Optional
 
 
 GOOGLE_FONTS_RE = re.compile(r"@import\s+url\([^)]+fonts\.googleapis[^)]+\);?", re.IGNORECASE)

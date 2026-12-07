@@ -5,15 +5,22 @@ Unified web-asset minifier and Meson JSON-doc validator.
 """
 
 from __future__ import annotations
+
+import argparse
+import contextlib
+import json
+import os
+import shutil
+import subprocess
+import sys
+import tempfile
+from concurrent.futures import ProcessPoolExecutor
+from functools import partial
 from typing import TYPE_CHECKING
-
-
-if TYPE_CHECKING:
-    import argparse
-    from typing import Any, Callable, Optional, Sequence
 from dataclasses import dataclass
 from pathlib import Path
 import re
+from typing import Any, Callable, Optional, Sequence
 
 
 try:
@@ -65,8 +72,6 @@ def parallel_map(
     items: list[Any],
     workers: Optional[int] = None,
 ) -> list[Any]:
-    from concurrent.futures import ProcessPoolExecutor
-    import os
 
     if not items:
         return []
@@ -79,7 +84,6 @@ def parallel_map(
 
 
 def require_tool(tool: str, hint: str = "") -> None:
-    import shutil
 
     if shutil.which(tool) is None:
         msg = f"'{tool}' is not installed."
@@ -228,10 +232,6 @@ def _post_process_html(s: str) -> str:
 
 
 def minify_html_hmin(path: Path, timeout: Optional[int] = None) -> Result:
-    import contextlib
-    import json
-    import subprocess
-    import tempfile
 
     from dh import atomic_write
 
@@ -280,7 +280,6 @@ def minify_html_hmin(path: Path, timeout: Optional[int] = None) -> Result:
 
 
 def minify_html_htmin(path: Path, timeout: int = 30) -> Result:
-    import subprocess
 
     path = Path(path)
     orig = file_size(path)
@@ -311,7 +310,6 @@ def minify_html_htmin(path: Path, timeout: int = 30) -> Result:
 
 
 def minify_css_csso(path: Path) -> Result:
-    import subprocess
 
     path = Path(path)
     orig = file_size(path)
@@ -370,7 +368,6 @@ def minify_js_rjsmin(path: Path) -> Result:
 
 
 def minify_json(path: Path, dry: bool = False, spaced: bool = False) -> Result:
-    import json
 
     from dh import atomic_write
 
@@ -400,9 +397,6 @@ def minify_json(path: Path, dry: bool = False, spaced: bool = False) -> Result:
 
 
 def minify_svg_svgcleaner(path: Path, skip_parts: Sequence[str] = ("lazy",)) -> Result:
-    import contextlib
-    import subprocess
-    import tempfile
 
     path = Path(path)
     if any(s in path.parts for s in skip_parts) or not path.exists():
@@ -484,7 +478,6 @@ def _collapse_html_ws(s: str) -> str:
 
 
 def minify_mixed(path: Path) -> tuple[Path, str]:
-    import json
 
     from dh import atomic_write
 
@@ -643,7 +636,6 @@ def _v_object(prefix: str, name: str, d: dict) -> None:
 
 
 def validate_meson_json(doc_file: Path) -> int:
-    import json
 
     global _MESON_DB
     _MESON_DB = json.loads(Path(doc_file).read_text(encoding="utf-8"))
@@ -700,7 +692,6 @@ def _ext_list(s: str) -> list[str]:
 
 
 def cmd_html(args: argparse.Namespace) -> int:
-    from functools import partial
 
     from dh import MAX_WORKERS
 
@@ -756,7 +747,6 @@ def cmd_js(args: argparse.Namespace) -> int:
 
 
 def cmd_json(args: argparse.Namespace) -> int:
-    from functools import partial
 
     from dh import MAX_WORKERS
 
@@ -774,7 +764,6 @@ def cmd_json(args: argparse.Namespace) -> int:
 
 
 def cmd_svg(args: argparse.Namespace) -> int:
-    from functools import partial
 
     from dh import MAX_WORKERS
 
@@ -792,7 +781,6 @@ def cmd_svg(args: argparse.Namespace) -> int:
 
 
 def cmd_truncate(args: argparse.Namespace) -> int:
-    from functools import partial
 
     from dh import MAX_WORKERS
 
@@ -827,7 +815,6 @@ def cmd_mixed(args: argparse.Namespace) -> int:
 
 
 def cmd_validate_meson_json(args: argparse.Namespace) -> int:
-    import sys
 
     try:
         validate_meson_json(args.doc_file)
@@ -839,7 +826,6 @@ def cmd_validate_meson_json(args: argparse.Namespace) -> int:
 
 
 def build_parser() -> argparse.ArgumentParser:
-    import argparse
 
     p = argparse.ArgumentParser(
         prog="webassets.py",
@@ -936,7 +922,6 @@ def build_parser() -> argparse.ArgumentParser:
 
 
 def main(argv: Optional[Sequence[str]] = None) -> int:
-    import sys
 
     parser = build_parser()
     args = parser.parse_args(argv)

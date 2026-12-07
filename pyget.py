@@ -34,18 +34,15 @@ from concurrent.futures import ThreadPoolExecutor, as_completed
 from contextlib import suppress
 from abc import ABC, abstractmethod
 from typing import TYPE_CHECKING
-
-
-if TYPE_CHECKING:
-    from contextlib import AbstractContextManager
-    from collections.abc import Generator
-    from typing import Any, Iterator, Self
 from contextlib import contextmanager
 from dataclasses import dataclass
 from pathlib import Path
 import re
 import sys
 import threading
+from contextlib import AbstractContextManager
+from collections.abc import Generator
+from typing import Any, Iterator, Self
 
 
 __version__: str = "2.0.0"

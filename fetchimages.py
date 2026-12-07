@@ -28,13 +28,10 @@ import sys
 from collections import deque
 from urllib.parse import unquote, urljoin, urlparse
 from typing import TYPE_CHECKING
-
-
-if TYPE_CHECKING:
-    from typing import Any
 from html.parser import HTMLParser
 from pathlib import Path
 import re
+from typing import Any
 
 
 IMAGE_EXTS: set[str] = {

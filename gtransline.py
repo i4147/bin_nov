@@ -24,16 +24,13 @@ from __future__ import annotations
 import argparse
 import multiprocessing as mp
 from typing import TYPE_CHECKING, cast
-
-
-if TYPE_CHECKING:
-    from collections.abc import Coroutine
-    from typing import Any, Final
 from pathlib import Path
 import re
 import sys
 
 from loguru import logger
+from collections.abc import Coroutine
+from typing import Any, Final
 
 
 try:

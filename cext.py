@@ -29,14 +29,8 @@ import ast
 from pathlib import Path
 import re
 from typing import TYPE_CHECKING, NamedTuple
-
-
-if TYPE_CHECKING:
-    from typing import Any
-
-
-if TYPE_CHECKING:
-    from collections.abc import Callable
+from typing import Any
+from collections.abc import Callable
 
 
 try:

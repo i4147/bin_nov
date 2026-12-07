@@ -29,10 +29,7 @@ import time
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from typing import TYPE_CHECKING
-
-
-if TYPE_CHECKING:
-    from typing import Any, Iterable, Optional, Sequence
+from typing import Any, Iterable, Optional, Sequence
 
 
 SUPPORTED_EXTS: set[str] = {

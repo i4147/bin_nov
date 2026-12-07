@@ -9,12 +9,9 @@ from __future__ import annotations
 import json
 import sys
 from typing import TYPE_CHECKING
-
-
-if TYPE_CHECKING:
-    from typing import Any
 from pathlib import Path
 from typing import TypedDict
+from typing import Any
 
 
 class EntryDict(TypedDict):

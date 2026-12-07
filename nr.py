@@ -22,18 +22,15 @@ import argparse
 import shutil
 import subprocess
 from typing import TYPE_CHECKING
-
-
-if TYPE_CHECKING:
-    from typing import Optional
-
-    import requests
 import os
 from pathlib import Path
 import re
 import sys
 
 from loguru import logger
+from typing import Optional
+
+import requests
 
 
 ENV_FILE = Path.home() / ".env"

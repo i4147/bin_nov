@@ -30,12 +30,9 @@ import shutil
 import sys
 from collections import defaultdict
 from typing import TYPE_CHECKING
-
-
-if TYPE_CHECKING:
-    from typing import Any, Optional, Sequence
 from pathlib import Path
 import re
+from typing import Any, Optional, Sequence
 
 
 ANDROID_RE = re.compile(r"/([^/]+)-(\d+\.\d+\.\d+)-py3-none-android_24_([^/]+)\.whl")

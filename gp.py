@@ -26,12 +26,9 @@ import subprocess
 import sys
 from datetime import datetime
 from typing import TYPE_CHECKING
-
-
-if TYPE_CHECKING:
-    from typing import Any, Sequence
 from pathlib import Path
 from typing import Literal, Protocol
+from typing import Any, Sequence
 
 
 try:

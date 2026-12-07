@@ -13,11 +13,8 @@ Examples:
 from __future__ import annotations
 import sys
 from typing import TYPE_CHECKING
-
-
-if TYPE_CHECKING:
-    from archive_walker import VirtualFile
 from loguru import logger
+from archive_walker import VirtualFile
 
 
 logger.remove()

@@ -12,13 +12,10 @@ import string
 import sys
 import uuid
 from typing import TYPE_CHECKING
-
-
-if TYPE_CHECKING:
-    from typing import Optional, Sequence
 from dataclasses import dataclass
 from pathlib import Path
 import re
+from typing import Optional, Sequence
 
 
 PART_RE = re.compile(r"^(?P<prefix>.+)\.part(?P<num>\d+)$")

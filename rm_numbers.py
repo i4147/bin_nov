@@ -15,16 +15,13 @@ import unicodedata
 from multiprocessing import Pool
 from uuid import uuid4
 from typing import TYPE_CHECKING
-
-
-if TYPE_CHECKING:
-    from typing import Optional
 from dataclasses import dataclass, field
 from pathlib import Path
 import re
 import sys
 
 from dh import SKIP_DIRS
+from typing import Optional
 
 
 DEFAULT_RULES: list[tuple[str, str]] = [

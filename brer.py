@@ -28,13 +28,10 @@ import tarfile
 from concurrent.futures import ProcessPoolExecutor, ThreadPoolExecutor, as_completed
 from typing import TYPE_CHECKING
 
-
-if TYPE_CHECKING:
-    from typing import Any, Sequence
-
 from pathlib import Path
 
 from loguru import logger
+from typing import Any, Sequence
 
 
 try:

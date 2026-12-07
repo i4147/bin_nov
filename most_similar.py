@@ -25,13 +25,10 @@ import argparse
 import hashlib
 import sys
 from typing import TYPE_CHECKING
-
-
-if TYPE_CHECKING:
-    from typing import Iterator
 import ast
 from dataclasses import dataclass, field
 from pathlib import Path
+from typing import Iterator
 
 
 BOLD_BLUE: str = "\033[1;34m"

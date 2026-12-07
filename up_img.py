@@ -5,15 +5,21 @@ Upload image from clipboard and return Markdown link.
 """
 
 from __future__ import annotations
+
+import argparse
+import pickle
+import subprocess
+import sys
+from datetime import datetime
+from io import BytesIO
+from traceback import print_exc
+from urllib.parse import urljoin
 from typing import TYPE_CHECKING
-
-
-if TYPE_CHECKING:
-    from typing import Any
 from collections import namedtuple
 from pathlib import Path
 import platform
 from typing import Iterator
+from typing import Any
 
 
 SYSTEM = platform.system()
@@ -30,7 +36,6 @@ ConfigTuple: type = namedtuple("ConfigTuple", CONFIG_FIELDS)
 
 
 def send_notify(title: str = "UpImg", message: str = "") -> bool:
-    import subprocess
 
     try:
         if SYSTEM == "Darwin":
@@ -45,7 +50,6 @@ def send_notify(title: str = "UpImg", message: str = "") -> bool:
 
 
 def get_clipboard_file_paths():
-    import subprocess
 
     paths = []
     if SYSTEM == "Darwin":
@@ -88,7 +92,6 @@ def get_clipboard_file_paths():
 class ClipboardFile:
     @property
     def file_objects(self):
-        from io import BytesIO
 
         from PIL import Image, ImageGrab
 
@@ -109,8 +112,6 @@ class ClipboardFile:
 
 
 def set_config() -> None:
-    import pickle
-    import sys
 
     args = {}
     print("--- UpImg Configuration Setup ---")
@@ -151,7 +152,6 @@ def set_config() -> None:
 
 
 def get_config():
-    import pickle
 
     with open(CONFIG_PATH, "rb") as fp:
         return pickle.load(fp)
@@ -165,7 +165,6 @@ class UpImage:
         self.upload_path = config.upload_path
 
     def upload(self):
-        from datetime import datetime
 
         path_list = []
         clipboard_file = ClipboardFile()
@@ -178,7 +177,6 @@ class UpImage:
 
 
 def parse_args():
-    import argparse
 
     parser = argparse.ArgumentParser(description="Upload image from clipboard and return Markdown link.")
     parser.add_argument("-c", "--config", action="store_true", help="file upload config")
@@ -186,8 +184,6 @@ def parse_args():
 
 
 def main() -> None:
-    from traceback import print_exc
-    from urllib.parse import urljoin
 
     from pyperclip import copy as copy2clipboard
 

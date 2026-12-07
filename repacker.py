@@ -23,15 +23,12 @@ import io
 import os
 from concurrent.futures import ProcessPoolExecutor, as_completed
 from typing import TYPE_CHECKING
-
-
-if TYPE_CHECKING:
-    from typing import Optional
 from dataclasses import dataclass
 from pathlib import Path
 import re
 import sys
 import zipfile
+from typing import Optional
 
 
 # zlib is required for ZIP_DEFLATED; degrade gracefully if unavailable.

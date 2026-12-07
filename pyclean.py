@@ -47,14 +47,11 @@ import re
 import sys
 from concurrent.futures import ProcessPoolExecutor
 from typing import TYPE_CHECKING
-
-
-if TYPE_CHECKING:
-    from typing import Any, Optional, Sequence
 import ast
 from pathlib import Path
 
 from loguru import logger
+from typing import Any, Optional, Sequence
 
 
 try:

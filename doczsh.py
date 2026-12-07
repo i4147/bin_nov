@@ -11,10 +11,7 @@ from pathlib import Path
 import re
 import sys
 from typing import TYPE_CHECKING
-
-
-if TYPE_CHECKING:
-    from collections.abc import Iterator
+from collections.abc import Iterator
 
 
 if sys.version_info >= (3, 14):

@@ -12,12 +12,9 @@ import os
 import sys
 from concurrent.futures import ProcessPoolExecutor
 from typing import TYPE_CHECKING
-
-
-if TYPE_CHECKING:
-    from typing import Any, Iterator, Optional, Sequence
 from pathlib import Path
 import re
+from typing import Any, Iterator, Optional, Sequence
 
 
 TERMUX_PREFIX: str = "/data/data/com.termux/files/usr"

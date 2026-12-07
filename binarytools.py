@@ -56,10 +56,7 @@ import sys
 import time
 from pathlib import Path
 from typing import TYPE_CHECKING
-
-
-if TYPE_CHECKING:
-    from typing import Any, Iterator, Optional, Sequence
+from typing import Any, Iterator, Optional, Sequence
 
 
 MISSING_LIB_PATTERNS: tuple[str, ...] = (

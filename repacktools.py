@@ -40,15 +40,12 @@ from dataclasses import asdict
 from datetime import datetime
 from multiprocessing import Pool, cpu_count
 from typing import TYPE_CHECKING
-
-
-if TYPE_CHECKING:
-    from typing import Any, Iterable, Optional, Sequence
 from dataclasses import dataclass, field
 from pathlib import Path
 import site
 
 from loguru import logger
+from typing import Any, Iterable, Optional, Sequence
 
 
 try:

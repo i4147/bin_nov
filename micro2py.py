@@ -23,13 +23,10 @@ from __future__ import annotations
 
 import argparse
 from typing import TYPE_CHECKING
-
-
-if TYPE_CHECKING:
-    from typing import Iterator
 from pathlib import Path
 import re
 import sys
+from typing import Iterator
 
 
 if sys.version_info >= (3, 10):

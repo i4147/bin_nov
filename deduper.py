@@ -24,10 +24,7 @@ from typing import TYPE_CHECKING, Literal
 from pathlib import Path
 
 import libcst as cst
-
-
-if TYPE_CHECKING:
-    from collections.abc import Iterable, Sequence
+from collections.abc import Iterable, Sequence
 
 
 ObjectKind = Literal["function", "class", "constant"]

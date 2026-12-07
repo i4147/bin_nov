@@ -15,12 +15,9 @@ from __future__ import annotations
 import os
 import select
 from typing import TYPE_CHECKING
-
-
-if TYPE_CHECKING:
-    from typing import Any, Sequence
 from pathlib import Path
 import sys
+from typing import Any, Sequence
 
 
 RESET: str = "\033[0m"

@@ -20,10 +20,6 @@ import gzip
 import io
 import lzma
 from typing import TYPE_CHECKING, Literal
-
-
-if TYPE_CHECKING:
-    from typing import Any, BinaryIO, Generator
 from pathlib import Path
 import tarfile
 import zipfile
@@ -32,6 +28,7 @@ import lz4.block
 import lz4.frame
 import py7zr
 import zstandard
+from typing import Any, BinaryIO, Generator
 
 
 try:

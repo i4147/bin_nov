@@ -19,12 +19,9 @@ import os
 from pathlib import Path
 from typing import TYPE_CHECKING
 
-
-if TYPE_CHECKING:
-    from typing import Final
-
 import click
 import ecstasy
+from typing import Final
 
 
 class LicenseError(Exception):

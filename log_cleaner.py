@@ -14,14 +14,8 @@ from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
 import re
 from typing import TYPE_CHECKING
-
-
-if TYPE_CHECKING:
-    from typing import Any
-
-
-if TYPE_CHECKING:
-    from collections.abc import Sequence
+from typing import Any
+from collections.abc import Sequence
 
 ANSI_RE: re.Pattern[str] = re.compile(r"\x1b(?:\[[0-9;]*[A-Za-z]|\][^\x07]*\x07|[()][AB012])")
 CONTROL_RE: re.Pattern[str] = re.compile(r"[\x01-\x08\x0b\x0c\x0e-\x1f\x7f]")

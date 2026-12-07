@@ -15,12 +15,9 @@ from __future__ import annotations
 import shutil
 from multiprocessing.pool import Pool
 from typing import TYPE_CHECKING
-
-
-if TYPE_CHECKING:
-    from typing import Final
 from pathlib import Path
 from typing import NamedTuple
+from typing import Final
 
 
 REPLACED_LOG_NAME: Final[str] = "replaced.txt"

@@ -62,13 +62,10 @@ import shutil
 import subprocess
 from concurrent.futures import ProcessPoolExecutor
 from typing import TYPE_CHECKING, cast
-
-
-if TYPE_CHECKING:
-    from typing import Iterable, Optional, Sequence
 from pathlib import Path
 import re
 import sys
+from typing import Iterable, Optional, Sequence
 
 
 def info(msg: str) -> None:

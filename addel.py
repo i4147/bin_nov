@@ -33,14 +33,11 @@ import tempfile
 from collections import Counter
 from datetime import datetime, timezone
 from typing import TYPE_CHECKING
-
-
-if TYPE_CHECKING:
-    from typing import Callable, Iterable, Optional, Sequence
 from dataclasses import dataclass, field
 from pathlib import Path
 
 from dh import SKIP_DIRS
+from typing import Callable, Iterable, Optional, Sequence
 
 
 UNIT_SEP: str = "\x1f"

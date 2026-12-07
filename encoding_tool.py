@@ -14,14 +14,11 @@ import argparse
 import sys
 from concurrent.futures import ProcessPoolExecutor
 from typing import TYPE_CHECKING
-
-
-if TYPE_CHECKING:
-    from collections.abc import Sequence
-    from typing import Any
 import html
 from pathlib import Path
 import re
+from collections.abc import Sequence
+from typing import Any
 
 
 SAMPLE_SIZE: int = 100_000

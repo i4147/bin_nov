@@ -16,12 +16,9 @@ import json
 import sys
 from collections import defaultdict
 from typing import TYPE_CHECKING
-
-
-if TYPE_CHECKING:
-    from typing import Any, Iterable
 from pathlib import Path
 import re
+from typing import Any, Iterable
 
 
 ENGLISH_RE = re.compile(r"^[A-Za-z][A-Za-z\s\-'.]*$")

@@ -28,14 +28,9 @@ from multiprocessing import Pool
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import TYPE_CHECKING
+from typing import Final
+from multiprocessing.pool import AsyncResult
 
-
-if TYPE_CHECKING:
-    from typing import Final
-
-
-if TYPE_CHECKING:
-    from multiprocessing.pool import AsyncResult
 ANSI_RESET: Final[str] = "\x1b[0m"
 ANSI_BOLD: Final[str] = "\x1b[1m"
 ANSI_DIM: Final[str] = "\x1b[2m"

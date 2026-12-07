@@ -17,10 +17,7 @@ import os
 import sys
 from pathlib import Path
 from typing import TYPE_CHECKING
-
-
-if TYPE_CHECKING:
-    from typing import Iterator
+from typing import Iterator
 
 
 ARABIC_PERSIAN_RANGES: list[tuple[int, int]] = [

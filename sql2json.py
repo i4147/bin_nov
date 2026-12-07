@@ -15,15 +15,9 @@ from multiprocessing import freeze_support
 from pathlib import Path
 import re
 from typing import TYPE_CHECKING
-
-
-if TYPE_CHECKING:
-    from collections.abc import Sequence
-    from typing import Any
-
-
-if TYPE_CHECKING:
-    from collections.abc import Iterator
+from collections.abc import Sequence
+from typing import Any
+from collections.abc import Iterator
 
 READ_CHUNK_BYTES: int = 1024 * 1024
 DEFAULT_ENCODING: str = "utf-8"

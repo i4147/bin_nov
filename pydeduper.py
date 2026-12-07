@@ -33,12 +33,9 @@ import zipfile
 from collections import defaultdict
 from multiprocessing import Pool
 from typing import TYPE_CHECKING
-
-
-if TYPE_CHECKING:
-    from typing import Any, Iterable, Iterator, Optional
 from dataclasses import dataclass, field
 from pathlib import Path
+from typing import Any, Iterable, Iterator, Optional
 
 
 try:

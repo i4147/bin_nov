@@ -17,13 +17,10 @@ import os
 import pkgutil
 import py_compile
 from typing import TYPE_CHECKING
-
-
-if TYPE_CHECKING:
-    from typing import Any
 import json
 from pathlib import Path
 import site
+from typing import Any
 
 
 def run_sanity_check() -> dict[str, list[Any]]:

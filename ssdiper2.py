@@ -24,10 +24,7 @@ import operator
 from collections import defaultdict
 from pathlib import Path
 from typing import TYPE_CHECKING
-
-
-if TYPE_CHECKING:
-    from typing import Any, Iterable, Optional, TextIO
+from typing import Any, Iterable, Optional, TextIO
 
 
 def X(h: Path, M: int = 1) -> Optional[str]:

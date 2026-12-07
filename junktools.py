@@ -57,12 +57,9 @@ import select
 import shutil
 import sys
 from typing import TYPE_CHECKING
-
-
-if TYPE_CHECKING:
-    from typing import Iterator, Optional, Sequence
 import multiprocessing
 from pathlib import Path
+from typing import Iterator, Optional, Sequence
 
 
 _WIN_EXTS: set[str] = {".exe", ".dll", ".bat", ".com", ".msi", ".vbs", ".ps1"}

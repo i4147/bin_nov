@@ -16,13 +16,10 @@ import sys
 from multiprocessing import Pool
 from typing import TYPE_CHECKING
 
-
-if TYPE_CHECKING:
-    from typing import Any
-
-    import numpy as np
-
 import matplotlib as mpl
+from typing import Any
+
+import numpy as np
 
 
 mpl.use("Agg")

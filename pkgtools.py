@@ -54,12 +54,9 @@ import os
 import shutil
 import sys
 from typing import TYPE_CHECKING
-
-
-if TYPE_CHECKING:
-    from typing import Any, Sequence
 from pathlib import Path
 import site
+from typing import Any, Sequence
 
 
 def configure_logging(verbose: bool = False) -> None:

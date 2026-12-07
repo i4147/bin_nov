@@ -11,13 +11,10 @@ import ast
 import multiprocessing as mp
 import time
 from typing import TYPE_CHECKING
-
-
-if TYPE_CHECKING:
-    from typing import Iterable, Sequence
 from dataclasses import dataclass
 from pathlib import Path
 import sys
+from typing import Iterable, Sequence
 
 
 try:

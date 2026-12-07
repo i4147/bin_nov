@@ -28,11 +28,8 @@ import subprocess
 import sys
 from difflib import get_close_matches
 from typing import TYPE_CHECKING
-
-
-if TYPE_CHECKING:
-    from typing import Final, Iterable
 from pathlib import Path
+from typing import Final, Iterable
 
 
 DICT_FILE: Final[Path] = Path("~/dic.json").expanduser()

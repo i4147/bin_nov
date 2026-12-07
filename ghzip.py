@@ -32,11 +32,8 @@ import sys
 import urllib.request
 from urllib.parse import urlparse
 from typing import TYPE_CHECKING
-
-
-if TYPE_CHECKING:
-    from typing import Optional
 from pathlib import Path
+from typing import Optional
 
 
 CURRENT_DIR = Path.cwd()

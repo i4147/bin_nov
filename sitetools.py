@@ -24,10 +24,7 @@ import sysconfig
 import tarfile
 from pathlib import Path
 from typing import TYPE_CHECKING
-
-
-if TYPE_CHECKING:
-    from typing import Any, Iterable
+from typing import Any, Iterable
 
 
 def cmd_clean_meta(args: argparse.Namespace) -> None:

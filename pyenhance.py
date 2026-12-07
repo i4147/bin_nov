@@ -35,10 +35,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 import re
 from typing import TYPE_CHECKING, NamedTuple
-
-
-if TYPE_CHECKING:
-    from collections.abc import Iterator, Sequence
+from collections.abc import Iterator, Sequence
 
 PYTHON_SUFFIXES: frozenset[str] = frozenset({".py", ".pyw", ".pyi"})
 ALL_FIXES: frozenset[str] = frozenset({"regex", "escape", "bytes", "is"})

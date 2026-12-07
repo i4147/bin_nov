@@ -25,11 +25,8 @@ import argparse
 import os
 from concurrent.futures import ProcessPoolExecutor, as_completed
 from typing import TYPE_CHECKING
-
-
-if TYPE_CHECKING:
-    from typing import Any, Iterator
 import sys
+from typing import Any, Iterator
 
 
 try:

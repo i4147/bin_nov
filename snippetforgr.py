@@ -5,19 +5,21 @@ Unified code-snippet extractor for Markdown, HTML and other text files.
 """
 
 from __future__ import annotations
-from typing import TYPE_CHECKING
 
-if TYPE_CHECKING:
-    import argparse
-    from pathlib import Path
-    from typing import Any
-    from typing import Iterable
-    from typing import Iterator
-    from typing import Sequence
+import argparse
+import json
+import sys
+from multiprocessing import Pool
+from pathlib import Path
+from typing import TYPE_CHECKING
 from dataclasses import dataclass
 import re
 
 from loguru import logger
+from typing import Any
+from typing import Iterable
+from typing import Iterator
+from typing import Sequence
 
 
 SOURCE_CODE_EXTS: frozenset[str] = frozenset({
@@ -129,7 +131,6 @@ def _head_collect(root: Path, exts: frozenset[str], n_lines: int, skip: Path) ->
 
 
 def cmd_head(args: argparse.Namespace) -> int:
-    from pathlib import Path
     from dh import atomic_write
 
     root = Path(args.root).resolve()
@@ -215,7 +216,6 @@ def _write_md_lines_mode(md_path: Path, out_dir: Path, include_unclosed: bool) -
 
 
 def _collect_md_targets(roots: Sequence[Path], wide: bool) -> list[Path]:
-    from pathlib import Path
 
     targets: list[Path] = []
     for root in roots:
@@ -234,7 +234,6 @@ def _collect_md_targets(roots: Sequence[Path], wide: bool) -> list[Path]:
 
 
 def cmd_md_blocks(args: argparse.Namespace) -> int:
-    from pathlib import Path
 
     cwd = Path.cwd().resolve()
     out_dir = Path(args.output)
@@ -328,7 +327,6 @@ def _snips_worker(pair: tuple[Path, Path]) -> dict:
 
 
 def _collect_snips_targets(roots: Sequence[Path], exts: frozenset[str]) -> list[Path]:
-    from pathlib import Path
 
     targets: list[Path] = []
     for root in roots:
@@ -344,8 +342,6 @@ def _collect_snips_targets(roots: Sequence[Path], exts: frozenset[str]) -> list[
 
 
 def cmd_snips(args: argparse.Namespace) -> int:
-    from multiprocessing import Pool
-    from pathlib import Path
     from dh import MAX_WORKERS
 
     cwd = Path.cwd().resolve()
@@ -439,7 +435,6 @@ def _is_pytext_target(path: Path) -> bool:
 
 
 def _collect_pytext_targets(roots: Sequence[Path]) -> list[Path]:
-    from pathlib import Path
 
     found: set[Path] = set()
     for root in roots:
@@ -475,8 +470,6 @@ def _pytext_worker(pair: tuple[Path, Path]) -> tuple[str, int]:
 
 
 def cmd_pytext(args: argparse.Namespace) -> int:
-    from multiprocessing import Pool
-    from pathlib import Path
     from dh import MAX_WORKERS
 
     cwd = Path.cwd().resolve()
@@ -635,7 +628,6 @@ class HtmlCodeExtractor:
         return out
 
     def _from_script_json(self, soup: Any, source: str) -> list[CodeBlock]:
-        import json
 
         out: list[CodeBlock] = []
         offset = len(soup.find_all("pre")) + len(soup.find_all("code"))
@@ -703,7 +695,6 @@ class HtmlExtractorSink:
         self.extractor = HtmlCodeExtractor()
 
     def process_file(self, path: Path) -> int:
-        from pathlib import Path
         from loguru import logger
 
         path = Path(path)
@@ -737,7 +728,6 @@ class HtmlExtractorSink:
             return 0
 
     def _save(self, blocks: Sequence[CodeBlock], source: str) -> None:
-        from pathlib import Path
         from dh import atomic_write
 
         stem = "url_content" if source.startswith("http") else Path(source).stem
@@ -765,7 +755,6 @@ def _collect_html_files(root: Path) -> list[str]:
 
 
 def _html_file_worker(pair: tuple[str, str]) -> int:
-    from pathlib import Path
 
     path, out_dir = pair
     sink = HtmlExtractorSink(Path(out_dir))
@@ -776,7 +765,6 @@ def _html_file_worker(pair: tuple[str, str]) -> int:
 
 
 def _html_run_multi(files: Sequence[str], output_dir: Path, workers: int) -> int:
-    from multiprocessing import Pool
 
     total = 0
     pool = Pool(processes=workers)
@@ -796,8 +784,6 @@ def _html_run_multi(files: Sequence[str], output_dir: Path, workers: int) -> int
 
 
 def cmd_html(args: argparse.Namespace) -> int:
-    from pathlib import Path
-    import sys
     from dh import MAX_WORKERS
 
     try:
@@ -848,7 +834,6 @@ def cmd_html(args: argparse.Namespace) -> int:
 
 
 def build_parser() -> argparse.ArgumentParser:
-    import argparse
 
     parser = argparse.ArgumentParser(
         prog="snippetforge.py",

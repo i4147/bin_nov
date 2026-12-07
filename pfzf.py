@@ -14,13 +14,10 @@ from __future__ import annotations
 
 import os
 from typing import TYPE_CHECKING
-
-
-if TYPE_CHECKING:
-    from typing import Any, Iterable, Sequence
 from pathlib import Path
 import select
 import sys
+from typing import Any, Iterable, Sequence
 
 
 def fuzzy_score(query: str, text: str) -> tuple[float, list[Any]]:

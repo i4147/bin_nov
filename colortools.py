@@ -55,13 +55,10 @@ import os
 import random
 import sys
 from typing import TYPE_CHECKING
-
-
-if TYPE_CHECKING:
-    from typing import Any, Iterator, Optional, Sequence
 from dataclasses import dataclass
 from pathlib import Path
 import re
+from typing import Any, Iterator, Optional, Sequence
 
 
 try:

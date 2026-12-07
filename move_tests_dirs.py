@@ -15,13 +15,10 @@ from __future__ import annotations
 import shutil
 from multiprocessing.pool import Pool
 from typing import TYPE_CHECKING
-
-
-if TYPE_CHECKING:
-    from typing import Final
 from pathlib import Path
 import sys
 from typing import NamedTuple
+from typing import Final
 
 
 SRC: Final[Path] = Path("/data/data/com.termux/files/usr/lib/python3.14/site-packages")

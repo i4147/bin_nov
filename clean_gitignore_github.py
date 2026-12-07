@@ -14,10 +14,7 @@ import shutil
 import sys
 from pathlib import Path
 from typing import TYPE_CHECKING
-
-
-if TYPE_CHECKING:
-    from typing import Iterator
+from typing import Iterator
 
 
 def is_git_repo(folder: Path) -> bool:

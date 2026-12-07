@@ -24,15 +24,9 @@ from multiprocessing.pool import Pool
 from pathlib import Path
 import re
 from typing import TYPE_CHECKING
-
-
-if TYPE_CHECKING:
-    from multiprocessing.pool import AsyncResult
-    from typing import Final, TypeAlias
-
-
-if TYPE_CHECKING:
-    from collections.abc import Iterator, Sequence
+from multiprocessing.pool import AsyncResult
+from typing import Final, TypeAlias
+from collections.abc import Iterator, Sequence
 
 DIRECTORY: Final[str] = "."
 POOL_METHODS: Final[tuple[str, ...]] = (

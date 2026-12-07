@@ -5,16 +5,18 @@ Format TOML files in place (taplo-style).
 """
 
 from __future__ import annotations
+
+import argparse
+import functools
+import os
+import sys
+from collections import Counter
 from typing import TYPE_CHECKING, NoReturn
-
-
-if TYPE_CHECKING:
-    import argparse
-    from typing import Any, Iterator, Sequence
 from dataclasses import dataclass
 import multiprocessing as mp
 from pathlib import Path
 import re
+from typing import Any, Iterator, Sequence
 
 
 try:
@@ -472,7 +474,6 @@ def same_data(a: dict[str, Any], b: dict[str, Any]) -> bool:
 
 
 def format_text(text: str) -> str:
-    from collections import Counter
 
     try:
         original = tomllib.loads(text)
@@ -514,7 +515,6 @@ class Result:
 
 
 def _process_file(path_str: str, check: bool) -> Result:
-    import os
 
     from dh import atomic_write
 
@@ -569,8 +569,6 @@ def process_file(path_str: str, check: bool) -> Result:
 
 
 def walk_toml(root: str | Path) -> Iterator[str]:
-    import os
-    import sys
 
     from dh import SKIP_DIRS
 
@@ -597,8 +595,6 @@ def walk_toml(root: str | Path) -> Iterator[str]:
 
 
 def collect_files(paths: Sequence[Path]) -> list[str]:
-    import os
-    import sys
 
     seen: set[str] = set()
     found: list[str] = []
@@ -627,7 +623,6 @@ def display_path(path: str) -> str:
 
 
 def iter_results(files: list[str], check: bool) -> Iterator[Result]:
-    import functools
 
     from dh import MAX_WORKERS as WORKERS
 
@@ -641,7 +636,6 @@ def iter_results(files: list[str], check: bool) -> Iterator[Result]:
 
 
 def build_arg_parser() -> argparse.ArgumentParser:
-    import argparse
 
     parser = argparse.ArgumentParser(
         prog="tomlfmt",
@@ -658,7 +652,6 @@ def build_arg_parser() -> argparse.ArgumentParser:
 
 
 def main(argv: Sequence[str] | None = None) -> int:
-    import sys
 
     args = build_arg_parser().parse_args(argv)
     paths = args.paths or [Path.cwd()]

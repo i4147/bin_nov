@@ -23,16 +23,10 @@ import sys
 from urllib.parse import urljoin, urlparse
 from pathlib import Path
 from typing import TYPE_CHECKING, cast
+from typing import Any, Iterable, Sequence
 
-
-if TYPE_CHECKING:
-    from typing import Any, Iterable, Sequence
-
-    import requests
-
-
-if TYPE_CHECKING:
-    from requests.sessions import Session
+import requests
+from requests.sessions import Session
 
 
 def create_session() -> Session:

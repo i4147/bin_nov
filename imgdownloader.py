@@ -28,12 +28,9 @@ import re
 import urllib.parse
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from typing import TYPE_CHECKING
-
-
-if TYPE_CHECKING:
-    from typing import Any, Iterable, Sequence
 from pathlib import Path
 import sys
+from typing import Any, Iterable, Sequence
 
 
 try:

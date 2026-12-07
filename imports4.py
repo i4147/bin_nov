@@ -30,15 +30,12 @@ import subprocess
 import sys
 import time
 from typing import TYPE_CHECKING
-
-
-if TYPE_CHECKING:
-    from typing import Any, Iterable
 from pathlib import Path
 from typing import Sequence
 
 from dh import PKG_MAPPING, STDLIB
 from loguru import logger
+from typing import Any, Iterable
 
 
 PYPI_INDEX_PATH: str = "/sdcard/data/pip.json"

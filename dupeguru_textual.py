@@ -25,12 +25,6 @@ import sys
 from collections import defaultdict
 from difflib import SequenceMatcher
 from typing import TYPE_CHECKING
-
-
-if TYPE_CHECKING:
-    from typing import Any, ClassVar
-
-    from textual.app import ComposeResult
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Iterable, Sequence
@@ -41,6 +35,9 @@ from textual.binding import Binding
 from textual.screen import ModalScreen
 from textual.widget import Widget
 from textual.widgets import Button, DirectoryTree, Input, RadioSet
+from typing import Any, ClassVar
+
+from textual.app import ComposeResult
 
 
 @dataclass(slots=True)

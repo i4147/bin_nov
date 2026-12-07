@@ -15,14 +15,8 @@ from difflib import get_close_matches
 from dataclasses import dataclass
 from pathlib import Path
 from typing import TYPE_CHECKING
-
-
-if TYPE_CHECKING:
-    from typing import Final
-
-
-if TYPE_CHECKING:
-    from collections.abc import Iterable, Iterator, Sequence
+from typing import Final
+from collections.abc import Iterable, Iterator, Sequence
 
 DEFAULT_OUTPUT_ROOT: Final[Path] = Path.home() / "tmp" / "pkgs"
 RECORD_FILENAME: Final[str] = "RECORD"

@@ -58,10 +58,7 @@ from collections import Counter
 from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
 from typing import TYPE_CHECKING
-
-
-if TYPE_CHECKING:
-    from typing import Any, Iterator, Optional, Sequence
+from typing import Any, Iterator, Optional, Sequence
 
 
 try:

@@ -25,10 +25,7 @@ import argparse
 import ast
 from pathlib import Path
 from typing import TYPE_CHECKING
-
-
-if TYPE_CHECKING:
-    from collections.abc import Iterator
+from collections.abc import Iterator
 
 ICONS: dict[str, str] = {"functions": "🔧", "classes": "🏛️ ", "constants": "📌"}
 

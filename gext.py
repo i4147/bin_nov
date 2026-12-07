@@ -397,9 +397,7 @@ def main() -> int:
         for source_key in sorted(entities):
             group: dict[str, str] = entities[source_key]
             for name in sorted(group):
-                write_error: str | None = write_entity(
-                    directory, source_key, name, group[name], used_paths
-                )
+                write_error: str | None = write_entity(directory, source_key, name, group[name], used_paths)
                 if write_error is None:
                     written += 1
                 else:

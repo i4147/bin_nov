@@ -64,12 +64,9 @@ import unicodedata
 from functools import partial
 from textwrap import fill as _fill
 from typing import TYPE_CHECKING
-
-
-if TYPE_CHECKING:
-    from typing import Optional
 from pathlib import Path
 import re
+from typing import Optional
 
 
 _DOC_TOKENS: tuple[str, str] = ('"""', "'''")

@@ -30,14 +30,11 @@ import signal
 from collections import deque
 from concurrent.futures import ThreadPoolExecutor
 from typing import TYPE_CHECKING
-
-
-if TYPE_CHECKING:
-    from typing import Any, Iterator, Optional
 from pathlib import Path
 import sys
 import threading
 from typing import Callable
+from typing import Any, Iterator, Optional
 
 
 try:

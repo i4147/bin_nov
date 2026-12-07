@@ -31,10 +31,7 @@ import sys
 import tarfile
 from pathlib import Path
 from typing import TYPE_CHECKING
-
-
-if TYPE_CHECKING:
-    from typing import Sequence
+from typing import Sequence
 
 
 def positive_int(value: str) -> int:

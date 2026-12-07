@@ -30,16 +30,10 @@ from pathlib import Path
 import re
 import sys
 from typing import TYPE_CHECKING
-
-
-if TYPE_CHECKING:
-    from collections.abc import Iterable, Iterator, Sequence
-    from typing import Any, TypeAlias
-
-
-if TYPE_CHECKING:
-    import libcst as cst
-    from tree_sitter import Node, Parser
+from collections.abc import Iterable, Iterator, Sequence
+from typing import Any, TypeAlias
+import libcst as cst
+from tree_sitter import Node, Parser
 
 try:
     from rich.console import Console

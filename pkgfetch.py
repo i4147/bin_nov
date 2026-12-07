@@ -31,20 +31,17 @@ import tarfile
 import zipfile
 from urllib.parse import parse_qs, unquote, urljoin, urlparse
 from typing import TYPE_CHECKING
-
-
-if TYPE_CHECKING:
-    from typing import Any, Iterable, Iterator, Self
-
-    import httpx
-    from packaging.requirements import Requirement
-    from packaging.tags import Tag
-    from packaging.version import Version
 from dataclasses import dataclass, field
 from html.parser import HTMLParser
 from pathlib import Path
 
 from dh import MAX_WORKERS as DEFAULT_PARALLEL_WORKERS
+from typing import Any, Iterable, Iterator, Self
+
+import httpx
+from packaging.requirements import Requirement
+from packaging.tags import Tag
+from packaging.version import Version
 
 
 __all__: list[str] = [

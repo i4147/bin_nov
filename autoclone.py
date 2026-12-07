@@ -18,13 +18,10 @@ import subprocess
 import sys
 from datetime import datetime, timedelta
 from typing import TYPE_CHECKING
-
-
-if TYPE_CHECKING:
-    from typing import Any
 from pathlib import Path
 
 from dotenv import load_dotenv
+from typing import Any
 
 
 env_path = Path.home() / ".env"

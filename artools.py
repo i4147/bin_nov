@@ -71,17 +71,11 @@ from multiprocessing import Pool
 import contextlib
 from typing import TYPE_CHECKING
 
-
-if TYPE_CHECKING:
-    from typing import Any, BinaryIO, Callable, Optional
-
 from pathlib import Path
 
 from dh import MAX_WORKERS
-
-
-if TYPE_CHECKING:
-    from collections.abc import Generator, Iterable, Iterator
+from typing import Any, BinaryIO, Callable, Optional
+from collections.abc import Generator, Iterable, Iterator
 
 CHUNK: int = 1024 * 1024
 """Read/write block size for streaming codecs (matches originals)."""

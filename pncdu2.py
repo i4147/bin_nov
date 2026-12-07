@@ -20,10 +20,7 @@ import tempfile
 import time
 from typing import IO, TYPE_CHECKING, Any, Final, TypeAlias
 import zipfile
-
-
-if TYPE_CHECKING:
-    from collections.abc import Callable, Iterable, Iterator
+from collections.abc import Callable, Iterable, Iterator
 
 
 APP: Final[str] = "ncdu2"

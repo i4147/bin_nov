@@ -15,12 +15,9 @@ from __future__ import annotations
 import os
 import stat
 from typing import TYPE_CHECKING
-
-
-if TYPE_CHECKING:
-    from typing import Any, Iterable
 from pathlib import Path
 import sys
+from typing import Any, Iterable
 
 
 COMPILERS: dict[str, tuple[Any, ...]] = {

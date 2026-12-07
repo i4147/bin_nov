@@ -39,17 +39,11 @@ from io import StringIO
 from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
-
-if TYPE_CHECKING:
-    from typing import Any, Callable
-
 from pathlib import Path
 
 from loguru import logger
-
-
-if TYPE_CHECKING:
-    from collections.abc import Iterator, Sequence
+from typing import Any, Callable
+from collections.abc import Iterator, Sequence
 
 try:
     import puremagic

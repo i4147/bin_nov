@@ -15,16 +15,13 @@ import urllib.error
 import urllib.request
 from datetime import datetime
 from typing import TYPE_CHECKING
-
-
-if TYPE_CHECKING:
-    from typing import Any, Literal, NoReturn
 from pathlib import Path
 from typing import Annotated, Optional
 
 from loguru import logger
 from rich.console import Console
 import typer
+from typing import Any, Literal, NoReturn
 
 
 __version__: str = "1.0.0"

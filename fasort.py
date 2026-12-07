@@ -13,10 +13,7 @@ Examples:
 from __future__ import annotations
 import sys
 from typing import TYPE_CHECKING
-
-
-if TYPE_CHECKING:
-    from typing import Any, Iterable
+from typing import Any, Iterable
 
 
 def persian_sort_key(word: Iterable[Any]):

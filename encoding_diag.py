@@ -19,6 +19,7 @@ Optional backends (each is used if installed):
     chardet, charset_normalizer, cchardet, bs4 (UnicodeDammit),
     python-magic, compact-encoding-detector (ced)
 """
+
 from __future__ import annotations
 
 import argparse
@@ -57,6 +58,7 @@ except ImportError:
 
 try:
     import ced as _ced
+
     ced: Any = _ced
 except ImportError:
     ced: Any = None
@@ -80,6 +82,7 @@ def atomic_write(path: Path, data: str, encoding: str = "utf-8") -> None:
     """Write atomically; falls back gracefully if dh.atomic_write is unavailable."""
     try:
         from dh import atomic_write as _dh_atomic_write
+
         _dh_atomic_write(path, data, encoding=encoding)
         return
     except ImportError:
@@ -130,13 +133,13 @@ def _detect_ced(file_path: Path, raw_bytes: bytes) -> dict:
 
 # Registry: (report key, is_available callable, detector callable)
 BACKENDS: list[tuple[str, Callable[[], bool], Callable[[Path, bytes], dict]]] = [
-    ("stdlib_tokenize",     lambda: True,                _detect_tokenize),
-    ("chardet",             lambda: chardet is not None, _detect_chardet),
-    ("charset_normalizer",  lambda: charset_normalizer is not None, _detect_charset_normalizer),
-    ("cchardet",            lambda: cchardet is not None, _detect_cchardet),
-    ("bs4_unicode_dammit",  lambda: UnicodeDammit is not None, _detect_unicode_dammit),
-    ("python_magic",        lambda: magic is not None,   _detect_python_magic),
-    ("compact_enc_det",     lambda: ced is not None,     _detect_ced),
+    ("stdlib_tokenize", lambda: True, _detect_tokenize),
+    ("chardet", lambda: chardet is not None, _detect_chardet),
+    ("charset_normalizer", lambda: charset_normalizer is not None, _detect_charset_normalizer),
+    ("cchardet", lambda: cchardet is not None, _detect_cchardet),
+    ("bs4_unicode_dammit", lambda: UnicodeDammit is not None, _detect_unicode_dammit),
+    ("python_magic", lambda: magic is not None, _detect_python_magic),
+    ("compact_enc_det", lambda: ced is not None, _detect_ced),
 ]
 
 
@@ -235,7 +238,7 @@ def main(argv: list[str] | None = None) -> int:
         choices=("table", "table-lite", "json"),
         default="table",
         help="Output mode: 'table' (default, with consensus), 'table-lite' (table only), "
-             "or 'json' (raw JSON to stdout).",
+        "or 'json' (raw JSON to stdout).",
     )
     parser.add_argument(
         "--report",

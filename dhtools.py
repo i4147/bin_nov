@@ -60,13 +60,10 @@ import re
 from concurrent.futures import ProcessPoolExecutor
 from datetime import datetime
 from typing import TYPE_CHECKING
-
-
-if TYPE_CHECKING:
-    from typing import Iterable
 from pathlib import Path
 
 from loguru import logger
+from typing import Iterable
 
 
 log = logger

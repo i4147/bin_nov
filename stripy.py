@@ -16,14 +16,11 @@ import ast
 import multiprocessing as mp
 import sys
 from typing import TYPE_CHECKING
-
-
-if TYPE_CHECKING:
-    from typing import Sequence
 from dataclasses import dataclass
 from pathlib import Path
 
 import libcst as cst
+from typing import Sequence
 
 
 @dataclass(slots=True)

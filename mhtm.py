@@ -28,14 +28,8 @@ from html.parser import HTMLParser
 import multiprocessing as mp
 from pathlib import Path
 from typing import TYPE_CHECKING
-
-
-if TYPE_CHECKING:
-    from typing import Any
-
-
-if TYPE_CHECKING:
-    from collections.abc import Callable, Generator, Iterable
+from typing import Any
+from collections.abc import Callable, Generator, Iterable
 
 
 class _HTMLValidator(HTMLParser):

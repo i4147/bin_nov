@@ -18,16 +18,13 @@ from concurrent.futures import ProcessPoolExecutor
 import ast
 import builtins
 from typing import TYPE_CHECKING
-
-
-if TYPE_CHECKING:
-    from typing import Annotated
 import os
 from pathlib import Path
 import sys
 from typing import Any
 
 import typer
+from typing import Annotated
 
 
 app = typer.Typer(no_args_is_help=True, help="Inspect and manage Python imports.")

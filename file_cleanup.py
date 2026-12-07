@@ -51,12 +51,9 @@ import tempfile
 from collections import Counter
 from datetime import datetime, timezone
 from typing import TYPE_CHECKING
-
-
-if TYPE_CHECKING:
-    from typing import Any, Callable, Iterable, Optional, Sequence
 from pathlib import Path
 import sys
+from typing import Any, Callable, Iterable, Optional, Sequence
 
 
 MMAP_THRESHOLD: int = 1_048_576

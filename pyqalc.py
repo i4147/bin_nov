@@ -25,11 +25,8 @@ import argparse
 import math
 import re
 from typing import TYPE_CHECKING
-
-
-if TYPE_CHECKING:
-    from typing import Any
 from decimal import getcontext
+from typing import Any
 
 
 getcontext().prec = 28

@@ -33,15 +33,12 @@ import sys
 import tokenize
 from multiprocessing import Pool
 from typing import TYPE_CHECKING
-
-
-if TYPE_CHECKING:
-    from typing import Iterator
 from pathlib import Path
 import re
 from typing import NamedTuple
 
 import libcst as cst
+from typing import Iterator
 
 
 CAMEL_RE = re.compile(r"^(?P<pre>_*)(?P<body>[a-z][a-z0-9]*(?:[A-Z][a-z0-9]*)+)(?P<post>_*)$")

@@ -16,14 +16,8 @@ import re
 import sys
 from pathlib import Path
 from typing import TYPE_CHECKING
-
-
-if TYPE_CHECKING:
-    from typing import Any
-
-
-if TYPE_CHECKING:
-    from lxml.html import HtmlElement
+from typing import Any
+from lxml.html import HtmlElement
 
 
 class HTMLMinifier:

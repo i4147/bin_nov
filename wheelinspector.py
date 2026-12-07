@@ -5,13 +5,17 @@ Unified tool for detecting and managing empty Python wheels.
 """
 
 from __future__ import annotations
+
+import argparse
+import csv
+import shutil
+import subprocess
+import sys
+import sysconfig
+import zipfile
 from pathlib import Path
 from typing import TYPE_CHECKING, TypedDict
-
-
-if TYPE_CHECKING:
-    import argparse
-    from typing import Optional
+from typing import Optional
 
 
 class WheelInfo(TypedDict):
@@ -32,7 +36,6 @@ CODE_EXT: set[str] = {".py", ".so", ".pyi", ".pyd", ".pyx"}
 
 
 def is_empty_wheel_basic(wheel_path: Path) -> bool:
-    import zipfile
 
     try:
         with zipfile.ZipFile(wheel_path, "r") as zf:
@@ -54,8 +57,6 @@ def is_empty_wheel_basic(wheel_path: Path) -> bool:
 
 
 def is_empty_wheel_record(wheel_path: Path) -> bool:
-    import csv
-    import zipfile
 
     try:
         with zipfile.ZipFile(wheel_path, "r") as zf:
@@ -83,7 +84,6 @@ def is_empty_wheel_record(wheel_path: Path) -> bool:
 
 
 def is_empty_wheel_ext(wheel_path: Path) -> bool:
-    import zipfile
 
     try:
         with zipfile.ZipFile(wheel_path, "r") as zf:
@@ -122,8 +122,6 @@ def parse_wheel_name(wheel_path: Path) -> tuple[Optional[str], Optional[str]]:
 
 
 def get_installed_packages() -> dict[str, str]:
-    import subprocess
-    import sys
 
     try:
         result = subprocess.run(
@@ -144,8 +142,6 @@ def get_installed_packages() -> dict[str, str]:
 
 
 def get_package_info(package_name: str) -> Optional[PackageInfo]:
-    import subprocess
-    import sys
 
     try:
         result = subprocess.run(
@@ -166,8 +162,6 @@ def get_package_info(package_name: str) -> Optional[PackageInfo]:
 
 
 def get_package_location(package_name: str) -> tuple[Optional[str], bool]:
-    import subprocess
-    import sys
 
     try:
         result = subprocess.run(
@@ -215,7 +209,6 @@ def find_wheels(directory: Path, recursive: bool = False) -> list[Path]:
 
 
 def move_wheel(wheel_path: Path, dest_dir: Path) -> Path:
-    import shutil
 
     dest_dir.mkdir(exist_ok=True)
     dest_path = dest_dir / wheel_path.name
@@ -228,8 +221,6 @@ def move_wheel(wheel_path: Path, dest_dir: Path) -> Path:
 
 
 def scan_site_packages() -> list[Path]:
-    import csv
-    import sysconfig
 
     site_packages = Path(sysconfig.get_paths()["purelib"])
     empty_packages = []
@@ -436,7 +427,6 @@ def cmd_all(args: argparse.Namespace) -> int:
 
 
 def build_parser() -> argparse.ArgumentParser:
-    import argparse
 
     parser = argparse.ArgumentParser(
         description="Wheel Inspector - Unified tool for detecting and managing empty Python wheels.",

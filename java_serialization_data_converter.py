@@ -16,10 +16,7 @@ import json
 import sys
 from pathlib import Path
 from typing import TYPE_CHECKING
-
-
-if TYPE_CHECKING:
-    from typing import Any
+from typing import Any
 
 
 def read_java_serialization(file_path: str) -> list:

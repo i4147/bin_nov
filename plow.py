@@ -11,11 +11,8 @@ from urllib.request import urlopen
 from pathlib import Path
 from typing import TYPE_CHECKING, Annotated, Any
 
-
-if TYPE_CHECKING:
-    from rich.console import Console
-
 import typer
+from rich.console import Console
 
 
 def _read_source(source: str) -> str:

@@ -65,12 +65,9 @@ from collections import defaultdict
 from datetime import datetime
 from importlib import metadata
 from typing import TYPE_CHECKING
-
-
-if TYPE_CHECKING:
-    from typing import Any, Iterable, Iterator, Sequence
 from pathlib import Path
 import site
+from typing import Any, Iterable, Iterator, Sequence
 
 
 BINARY_EXTS: tuple[str, ...] = (".so", ".pyd", ".dll", ".dylib")

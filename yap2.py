@@ -5,11 +5,17 @@ Format Python files (black, yapf, autopep8, ruff and more).
 """
 
 from __future__ import annotations
+
+import argparse
+import difflib
+import fnmatch
+import json
+import os
+import shutil
+import sys
+from concurrent.futures import ProcessPoolExecutor, TimeoutError as FuturesTimeout
+from importlib.metadata import version as _pkg_version
 from typing import TYPE_CHECKING
-
-
-if TYPE_CHECKING:
-    import argparse
 from pathlib import Path
 from typing import Any, Callable
 
@@ -26,8 +32,6 @@ Emit = Callable[[int, Result], None]
 
 
 def _setup_logging(verbose: bool) -> None:
-    import os
-    import sys
 
     from loguru import logger
 
@@ -55,7 +59,6 @@ def _color(text: str, code: str, enabled: bool) -> str:
 
 
 def _excluded(path: Path, patterns: list[str]) -> bool:
-    import fnmatch
 
     if not patterns:
         return False
@@ -308,7 +311,6 @@ def run_backends(src: str, backends: list[str], opts: dict[str, Any]) -> str:
 
 
 def process_file(job: Job) -> Result:
-    import difflib
 
     from dh import atomic_write
 
@@ -416,10 +418,6 @@ def _log_failure(res: Result) -> None:
 
 
 def _run_jobs(jobs: list[Job], workers: int, timeout: float | None, emit: Emit) -> list[Result | None]:
-    from concurrent.futures import (
-        ProcessPoolExecutor,
-        TimeoutError as FuturesTimeout,
-    )
 
     from loguru import logger
 
@@ -478,8 +476,6 @@ def _run_jobs(jobs: list[Job], workers: int, timeout: float | None, emit: Emit) 
 
 
 def _handle_stdin(args: argparse.Namespace, backends: list[str], opts: dict[str, Any]) -> int:
-    import difflib
-    import sys
 
     from loguru import logger
 
@@ -520,8 +516,6 @@ def _list_backends() -> None:
 
 
 def _print_versions() -> None:
-    from importlib.metadata import version as _pkg_version
-    import sys
 
     try:
         print(f"pyfmt {_pkg_version('pyfmt')}")
@@ -537,7 +531,6 @@ def _print_versions() -> None:
 
 
 def _build_parser() -> argparse.ArgumentParser:
-    import argparse
 
     p = argparse.ArgumentParser(
         prog="pyfmt",
@@ -607,10 +600,6 @@ def _build_parser() -> argparse.ArgumentParser:
 
 
 def main() -> int:
-    import json
-    import os
-    import shutil
-    import sys
 
     from dh import MAX_WORKERS, SKIP_DIRS
     from loguru import logger

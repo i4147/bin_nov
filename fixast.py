@@ -35,14 +35,8 @@ from dataclasses import dataclass, field
 from pathlib import Path
 import re
 from typing import TYPE_CHECKING
-
-
-if TYPE_CHECKING:
-    from typing import Final
-
-
-if TYPE_CHECKING:
-    from collections.abc import Iterator, Sequence
+from typing import Final
+from collections.abc import Iterator, Sequence
 
 __version__: str = "1.1.0"
 DEPRECATED_FAMILY: Final[dict[str, str]] = {

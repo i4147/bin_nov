@@ -58,10 +58,7 @@ import sys
 from string import Template
 from pathlib import Path
 from typing import TYPE_CHECKING
-
-
-if TYPE_CHECKING:
-    from typing import Any, Optional
+from typing import Any, Optional
 
 
 try:

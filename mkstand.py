@@ -25,15 +25,12 @@ import time
 from multiprocessing import Pool
 from urllib.parse import urljoin, urlparse
 from typing import TYPE_CHECKING, cast
-
-
-if TYPE_CHECKING:
-    from typing import Any
 from pathlib import Path
 import re
 import sys
 
 from loguru import logger
+from typing import Any
 
 
 logger.remove()

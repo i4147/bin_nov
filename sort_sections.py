@@ -14,11 +14,8 @@ from __future__ import annotations
 import sys
 from collections import OrderedDict
 from typing import TYPE_CHECKING
-
-
-if TYPE_CHECKING:
-    from typing import Any, Iterable
 import re
+from typing import Any, Iterable
 
 
 SECTION_RE = re.compile(r"^\s*\[([^\]]+)\]\s*(.*)$")

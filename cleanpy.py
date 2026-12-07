@@ -27,19 +27,13 @@ from multiprocessing import Pool
 from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
-
-if TYPE_CHECKING:
-    from typing import Any
-
-    from libcst import RemovalSentinel
-
 from pathlib import Path
 
 import libcst as cst
+from typing import Any
 
-
-if TYPE_CHECKING:
-    from collections.abc import Iterable, Iterator
+from libcst import RemovalSentinel
+from collections.abc import Iterable, Iterator
 
 PRESERVED_COMMENT_MARKERS: tuple[str, ...] = ("# fmt", "# type")
 DEFAULT_POOL_SIZE: int = 8
