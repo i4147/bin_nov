@@ -664,7 +664,7 @@ def parse_args(argv: Optional[list[str]] = None) -> argparse.Namespace:
     p = argparse.ArgumentParser(description="Translate a one-word-per-line file into a JSON map (Termux-friendly).")
     p.add_argument("-i", "--input", default="words.txt", help="input file (default: words.txt)")
     p.add_argument("-o", "--output", default="words.json", help="output JSON (default: words.json)")
-    p.add_argument("--failed", default="failed.txt", help="failed words file (default: failed.txt)")
+    p.add_argument("-f", "--failed", default="failed.txt", help="failed words file (default: failed.txt)")
     p.add_argument("-s", "--source", default="fr", help="source language (default: fr)")
     p.add_argument("-t", "--target", default="en", help="target language (default: en)")
     p.add_argument(
@@ -682,8 +682,8 @@ def parse_args(argv: Optional[list[str]] = None) -> argparse.Namespace:
         default=0.5,
         help="seconds before each request, per worker (default: 0.5)",
     )
-    p.add_argument("--save-every", type=int, default=50, help="save every N words (default: 50)")
-    p.add_argument("--no-continue", action="store_true", help="ignore existing output; start fresh")
+    p.add_argument("-S", "--save-every", type=int, default=50, help="save every N words (default: 50)")
+    p.add_argument("-n", "--no-continue", action="store_true", help="ignore existing output; start fresh")
     return p.parse_args(argv)
 
 

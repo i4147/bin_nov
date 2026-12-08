@@ -140,9 +140,9 @@ def main() -> None:
     parser = argparse.ArgumentParser(prog="md2pdf", usage="python md2pdf.py readme.md")
     parser.add_argument("md", nargs="*", help="Markdown input file(s)")
     parser.add_argument("-o", "--output", help="PDF output file (only with single input)")
-    parser.add_argument("--css", help="CSS file to style the PDF (supports .xz)")
-    parser.add_argument("--extras", nargs="*", help="Extra markdown extensions")
-    parser.add_argument("--config", help="JSON configuration for extensions")
+    parser.add_argument("-c", "--css", help="CSS file to style the PDF (supports .xz)")
+    parser.add_argument("-e", "--extras", nargs="*", help="Extra markdown extensions")
+    parser.add_argument("-C", "--config", help="JSON configuration for extensions")
     args = parser.parse_args()
     if not args.md:
         print("🤷‍♂️ No markdown input file. See `--help`")

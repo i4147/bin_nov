@@ -252,13 +252,14 @@ def build_parser() -> argparse.ArgumentParser:
     ex = sub.add_parser("extract", help="Extract inline <style>/<script> blocks")
     ex.add_argument("paths", nargs="*", type=Path, help="Files or dirs (default: .)")
     ex.add_argument(
+        "-m",
         "--mode",
         choices=("rewrite", "dump"),
         default="rewrite",
         help="rewrite: assets/ + link tags; dump: css//js/ only",
     )
-    ex.add_argument("--assets-dir", default="assets", help="Assets dir name (rewrite mode)")
-    ex.add_argument("--min-size", type=int, default=0, help="Skip blocks shorter than N chars")
+    ex.add_argument("-a", "--assets-dir", default="assets", help="Assets dir name (rewrite mode)")
+    ex.add_argument("-M", "--min-size", type=int, default=0, help="Skip blocks shorter than N chars")
     ex.add_argument("-w", "--workers", type=int, default=8)
     ex.add_argument("-q", "--quiet", action="store_true")
     ex.add_argument("-n", "--dry-run", action="store_true")

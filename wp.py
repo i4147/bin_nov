@@ -277,8 +277,9 @@ def main() -> int:
         help="process every top-level directory in '.' one by one",
     )
     parser.add_argument("dirs", nargs="*", metavar="DIR", help="directories to pack (relative to '.')")
-    parser.add_argument("--skip-hidden", action="store_true", help="in -a mode, skip dotfiles/dot-dirs")
+    parser.add_argument("-s", "--skip-hidden", action="store_true", help="in -a mode, skip dotfiles/dot-dirs")
     parser.add_argument(
+        "-e",
         "--exclude",
         action="append",
         default=[],
@@ -286,6 +287,7 @@ def main() -> int:
         help="exclude dirs matching GLOB (repeatable; -a mode)",
     )
     parser.add_argument(
+        "-i",
         "--include",
         action="append",
         default=[],
@@ -293,6 +295,7 @@ def main() -> int:
         help="only include dirs matching GLOB (repeatable; -a mode)",
     )
     parser.add_argument(
+        "-m",
         "--min-size",
         type=parse_size,
         default=None,
@@ -300,16 +303,18 @@ def main() -> int:
         help="skip dirs smaller than SIZE (e.g. 100M; -a mode)",
     )
     parser.add_argument(
+        "-M",
         "--max-size",
         type=parse_size,
         default=None,
         metavar="SIZE",
         help="skip dirs larger than SIZE (-a mode)",
     )
-    parser.add_argument("--skip-symlinks", action="store_true", help="skip top-level symlinks (-a mode)")
+    parser.add_argument("-S", "--skip-symlinks", action="store_true", help="skip top-level symlinks (-a mode)")
 
     # ---- sorting ----
     parser.add_argument(
+        "-o",
         "--sort",
         choices=["size", "name", "mtime"],
         default="size",
@@ -329,9 +334,10 @@ def main() -> int:
         action="store_true",
         help="show what would happen; do nothing",
     )
-    parser.add_argument("--keep", action="store_true", help="pack but do not remove directories")
-    parser.add_argument("--no-verify", action="store_true", help="skip verifying the produced wheel")
+    parser.add_argument("-k", "--keep", action="store_true", help="pack but do not remove directories")
+    parser.add_argument("-N", "--no-verify", action="store_true", help="skip verifying the produced wheel")
     parser.add_argument(
+        "-t",
         "--trash",
         nargs="?",
         const=os.path.expanduser("~/.local/share/Trash/files"),
@@ -339,8 +345,9 @@ def main() -> int:
         metavar="DIR",
         help="move dirs to DIR instead of deleting (default: XDG trash)",
     )
-    parser.add_argument("--fail-fast", action="store_true", help="stop at first failure")
+    parser.add_argument("-f", "--fail-fast", action="store_true", help="stop at first failure")
     parser.add_argument(
+        "-A",
         "--max-delete",
         type=int,
         default=None,
@@ -348,11 +355,13 @@ def main() -> int:
         help="refuse to remove more than N dirs in one run",
     )
     parser.add_argument(
+        "-K",
         "--skip-existing",
         action="store_true",
         help="skip dirs whose wheel already exists in dest",
     )
     parser.add_argument(
+        "-T",
         "--state-file",
         default=None,
         metavar="FILE",
@@ -360,6 +369,7 @@ def main() -> int:
     )
     parser.add_argument("-d", "--dest", default=None, metavar="DIR", help="pass -d DIR to `wheel pack`")
     parser.add_argument(
+        "-b",
         "--build-number",
         type=int,
         default=None,
@@ -367,6 +377,7 @@ def main() -> int:
         help="pass --build-number N to `wheel pack`",
     )
     parser.add_argument(
+        "-w",
         "--wheel-arg",
         action="append",
         default=[],
@@ -377,8 +388,9 @@ def main() -> int:
     # ---- output ----
     parser.add_argument("-v", "--verbose", action="store_true", help="show wheel pack stdout")
     parser.add_argument("-q", "--quiet", action="store_true", help="only print errors")
-    parser.add_argument("--log", default=None, metavar="FILE", help="append per-dir log lines to FILE")
+    parser.add_argument("-l", "--log", default=None, metavar="FILE", help="append per-dir log lines to FILE")
     parser.add_argument(
+        "-R",
         "--report",
         default=None,
         metavar="FILE",

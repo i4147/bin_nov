@@ -311,7 +311,7 @@ def detect_missing(path: Path, strategy: str) -> list[str]:
 @app.command("check-missing")
 def check_missing(
     directory: Annotated[Path, typer.Option("--directory", "-d")] = Path(),
-    strategy: Annotated[str, typer.Option(help="spec, stdlib, or mapped")] = "spec",
+    strategy: Annotated[str, typer.Option("-s", "--strategy", help="spec, stdlib, or mapped")] = "spec",
     autofix: Annotated[bool, typer.Option("--autofix", "-a")] = False,
     exclude: Annotated[list[str] | None, typer.Option("--exclude", "-e")] = None,
 ) -> None:
@@ -360,7 +360,9 @@ def misplaced_imports(tree: ast.Module) -> list[ast.Import | ast.ImportFrom]:
 @app.command("check-position")
 def check_position(
     directory: Annotated[Path, typer.Option("--directory", "-d")] = Path(),
-    deep: Annotated[bool, typer.Option(help="Enable moving misplaced module-level imports.")] = False,
+    deep: Annotated[
+        bool, typer.Option("-D", "--deep/--no-deep", help="Enable moving misplaced module-level imports.")
+    ] = False,
     autofix: Annotated[bool, typer.Option("--autofix", "-a")] = False,
     output: Annotated[Path | None, typer.Option("--output", "-o")] = None,
 ) -> None:
@@ -421,7 +423,7 @@ def add_import(
     directory: Annotated[Path, typer.Option("--directory", "-d")] = Path(),
     shebang: Annotated[
         str,
-        typer.Option(help="Shebang for files without one; empty disables insertion."),
+        typer.Option("-S", "--shebang", help="Shebang for files without one; empty disables insertion."),
     ] = DEFAULT_SHEBANG,
 ) -> None:
     """Add an import to each Python file, preserving docstrings and future imports."""
@@ -481,8 +483,8 @@ def extract_module_name(text: str) -> str:
 @app.command("find-py2")
 def find_py2(
     directory: Annotated[Path, typer.Option("--directory", "-d")] = Path(),
-    threshold: Annotated[int, typer.Option(min=0, max=100)] = 85,
-    no_color: Annotated[bool, typer.Option("--no-color")] = False,
+    threshold: Annotated[int, typer.Option("-t", "--threshold", min=0, max=100)] = 85,
+    no_color: Annotated[bool, typer.Option("-n", "--no-color")] = False,
 ) -> None:
     """Find stdlib-like top-level imports using tree-sitter and fuzzy matching.
 
@@ -720,7 +722,7 @@ def lines(
 @app.command("modules")
 def modules(
     root: Annotated[Path, typer.Argument()] = Path(),
-    filter: Annotated[str, typer.Option(help="all, stdlib, or third-party")] = "all",
+    filter: Annotated[str, typer.Option("-f", "--filter", help="all, stdlib, or third-party")] = "all",
     details: bool = False,
     output: Annotated[Path | None, typer.Option("--output", "-o")] = None,
 ) -> None:

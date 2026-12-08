@@ -464,6 +464,7 @@ def _build_parser() -> argparse.ArgumentParser:
         help="Additional file extensions to include (e.g. '.foo .bar').",
     )
     parser.add_argument(
+        "-E",
         "--exclude-dirs",
         nargs="+",
         default=[],
@@ -489,18 +490,21 @@ def _build_parser() -> argparse.ArgumentParser:
         help="Also scan and report each non-English line within files.",
     )
     parser.add_argument(
+        "-m",
         "--min-confidence",
         type=float,
         default=DEFAULT_MIN_CONFIDENCE,
         help=f"Minimum confidence (0.0-1.0) for a detection to be reported (default: {DEFAULT_MIN_CONFIDENCE}).",
     )
     parser.add_argument(
+        "-M",
         "--max-size-mb",
         type=int,
         default=DEFAULT_MAX_BYTES // (1024 * 1024),
         help="Maximum file size in MB to analyse (default: 10).",
     )
     parser.add_argument(
+        "-L",
         "--list-backends",
         action="store_true",
         help="List available backends and exit.",

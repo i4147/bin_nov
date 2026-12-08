@@ -221,12 +221,14 @@ def main() -> None:
         help="Remove the module docstring from each source .py file in place.",
     )
     parser.add_argument(
+        "-R",
         "--root",
         type=Path,
         default=Path.cwd(),
         help="Directory to scan recursively (default: cwd).",
     )
     parser.add_argument(
+        "-o",
         "--out-dir",
         type=Path,
         default=OUTPUT_DIR,

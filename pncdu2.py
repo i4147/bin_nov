@@ -920,7 +920,7 @@ def build_parser() -> argparse.ArgumentParser:
             " on-disk size toward disk usage."
         ),
     )
-    p.add_argument("--version", action="version", version=f"{APP} {VERSION}")
+    p.add_argument("-v", "--version", action="version", version=f"{APP} {VERSION}")
     p.add_argument(
         "root",
         nargs="?",
@@ -964,12 +964,14 @@ def build_parser() -> argparse.ArgumentParser:
         help="scan worker processes, 0 = auto (default: 0)",
     )
     p.add_argument(
+        "-e",
         "--export",
         type=Path,
         metavar="FILE",
         help="also write an ncdu-compatible JSON export (ncdu -o format)",
     )
     p.add_argument(
+        "-m",
         "--max-archive-mb",
         type=float,
         default=DEFAULT_MAX_ARCHIVE_MB,
@@ -977,6 +979,7 @@ def build_parser() -> argparse.ArgumentParser:
         help="maximum archive size in MB to walk inside (default: 550)",
     )
     p.add_argument(
+        "-M",
         "--max-archive-depth",
         type=int,
         default=DEFAULT_MAX_ARCHIVE_DEPTH,
@@ -984,6 +987,7 @@ def build_parser() -> argparse.ArgumentParser:
         help="maximum nested archive depth (default: 3)",
     )
     p.add_argument(
+        "-n",
         "--no-archives",
         action="store_true",
         help="never open archives, treat them as plain files",

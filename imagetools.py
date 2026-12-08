@@ -608,6 +608,7 @@ def _add_common(p: argparse.ArgumentParser) -> None:
         help="Recurse into subdirectories (default).",
     )
     p.add_argument(
+        "-n",
         "--no-recursive",
         dest="recursive",
         action="store_false",
@@ -619,7 +620,7 @@ def _add_common(p: argparse.ArgumentParser) -> None:
         default=None,
         help="Output directory (default: alongside the source).",
     )
-    p.add_argument("--overwrite", action="store_true", help="Overwrite existing output files.")
+    p.add_argument("-O", "--overwrite", action="store_true", help="Overwrite existing output files.")
     p.add_argument("-v", "--verbose", action="store_true", help="Enable debug logging.")
 
 
@@ -644,19 +645,22 @@ def build_parser() -> argparse.ArgumentParser:
     p = sub.add_parser("to-jpg", aliases=["jpg"], help="Convert images to JPEG.")
     _add_common(p)
     p.add_argument(
+        "-e",
         "--ext",
         nargs="*",
         default=None,
         help="Input extensions (default: common raster + avif/heif).",
     )
-    p.add_argument("--quality", type=int, default=95, help="JPEG quality 1-100 (default: 95).")
+    p.add_argument("-q", "--quality", type=int, default=95, help="JPEG quality 1-100 (default: 95).")
     p.add_argument(
+        "-b",
         "--backend",
         choices=("auto", "cv2", "pil"),
         default="auto",
         help="Image backend (default: auto).",
     )
     p.add_argument(
+        "-d",
         "--delete-source",
         action="store_true",
         help="Delete the source file after a successful conversion.",
@@ -665,23 +669,27 @@ def build_parser() -> argparse.ArgumentParser:
     p = sub.add_parser("to-png", aliases=["png"], help="Convert images to PNG.")
     _add_common(p)
     p.add_argument(
+        "-E",
         "--ext",
         nargs="*",
         default=None,
         help="Input extensions (default: common raster + svg).",
     )
     p.add_argument(
+        "-B",
         "--backend",
         choices=("auto", "cv2", "pil"),
         default="auto",
         help="Image backend (default: auto).",
     )
     p.add_argument(
+        "-D",
         "--delete-source",
         action="store_true",
         help="Delete the source file after a successful conversion.",
     )
     p.add_argument(
+        "-p",
         "--preserve-alpha",
         action="store_true",
         help="Keep alpha channel instead of flattening onto white.",
@@ -689,20 +697,23 @@ def build_parser() -> argparse.ArgumentParser:
     p.set_defaults(func=cmd_to_png)
     p = sub.add_parser("gif-to-jpg", aliases=["gif"], help="Extract GIF frames as JPEGs.")
     _add_common(p)
-    p.add_argument("--quality", type=int, default=90, help="JPEG quality (default: 90).")
+    p.add_argument("-Q", "--quality", type=int, default=90, help="JPEG quality (default: 90).")
     p.add_argument(
+        "-u",
         "--dup-mean",
         type=float,
         default=8.0,
         help="Mean-diff threshold for dup detection (default: 8.0).",
     )
     p.add_argument(
+        "-U",
         "--dup-frac",
         type=float,
         default=0.005,
         help="Fraction of large-diff pixels for dup detection (default: 0.005).",
     )
     p.add_argument(
+        "-k",
         "--keep-duplicates",
         dest="drop_dupes",
         action="store_false",
@@ -713,12 +724,14 @@ def build_parser() -> argparse.ArgumentParser:
     p = sub.add_parser("invert", help="Invert image colours (negative) in place.")
     _add_common(p)
     p.add_argument(
+        "-x",
         "--ext",
         nargs="*",
         default=None,
         help="Extensions to process (default: common image types).",
     )
     p.add_argument(
+        "-R",
         "--dry-run",
         action="store_true",
         help="Show what would be processed without modifying files.",
@@ -737,24 +750,27 @@ def build_parser() -> argparse.ArgumentParser:
         help="Output directory (default: current directory).",
     )
     p.add_argument(
+        "-m",
         "--method",
         choices=("cairosvg", "pdf2image"),
         default="pdf2image",
         help="Rendering pipeline (default: pdf2image).",
     )
     p.add_argument(
+        "-w",
         "--width",
         type=int,
         default=None,
         help="Output width in pixels (cairosvg method only).",
     )
     p.add_argument(
+        "-P",
         "--dpi",
         type=int,
         default=150,
         help="Rendering DPI for pdf2image (default: 150).",
     )
-    p.add_argument("--scale", type=float, default=2.0, help="cairosvg scale factor (default: 2.0).")
+    p.add_argument("-s", "--scale", type=float, default=2.0, help="cairosvg scale factor (default: 2.0).")
     p.add_argument("-v", "--verbose", action="store_true")
     p.set_defaults(func=cmd_html_to_png)
     return parser

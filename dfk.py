@@ -829,7 +829,9 @@ def _build_parser() -> argparse.ArgumentParser:
     p.add_argument(
         "-x", "--exclude", action="append", default=[], metavar="GLOB", help="Glob pattern to exclude (repeatable)."
     )
-    p.add_argument("--include-init", action="store_true", help="Also process __init__.py files (skipped by default).")
+    p.add_argument(
+        "-i", "--include-init", action="store_true", help="Also process __init__.py files (skipped by default)."
+    )
     p.add_argument(
         "-j",
         "--jobs",
@@ -841,17 +843,19 @@ def _build_parser() -> argparse.ArgumentParser:
     p.add_argument("-q", "--quiet", action="store_true", help="Suppress per-file details (only errors and summary).")
 
     mode = p.add_mutually_exclusive_group()
-    mode.add_argument("--apply", action="store_true", help="Write changes to disk.")
-    mode.add_argument("--undo", action="store_true", help="Restore from .bak files.")
-    mode.add_argument("--check", action="store_true", help="Exit 1 if any unused imports are found.")
+    mode.add_argument("-a", "--apply", action="store_true", help="Write changes to disk.")
+    mode.add_argument("-u", "--undo", action="store_true", help="Restore from .bak files.")
+    mode.add_argument("-c", "--check", action="store_true", help="Exit 1 if any unused imports are found.")
 
-    p.add_argument("--dry-run", action="store_true", help="Preview only (default when no action is given).")
-    p.add_argument("--diff", action="store_true", help="Show unified diff of proposed changes.")
+    p.add_argument("-d", "--dry-run", action="store_true", help="Preview only (default when no action is given).")
+    p.add_argument("-D", "--diff", action="store_true", help="Show unified diff of proposed changes.")
     p.add_argument("-b", "--backup", action="store_true", help="With --apply, save .bak files next to originals.")
-    p.add_argument("--no-cache", action="store_true", help="Disable cache.")
-    p.add_argument("--cache-file", type=Path, default=None, help=f"Cache file path (default: {CACHE_FILE}).")
-    p.add_argument("--color", choices=("auto", "always", "never"), default="auto", help="Color mode (default: auto).")
-    p.add_argument("--no-color", action="store_true", help="Disable color output.")
+    p.add_argument("-n", "--no-cache", action="store_true", help="Disable cache.")
+    p.add_argument("-C", "--cache-file", type=Path, default=None, help=f"Cache file path (default: {CACHE_FILE}).")
+    p.add_argument(
+        "-o", "--color", choices=("auto", "always", "never"), default="auto", help="Color mode (default: auto)."
+    )
+    p.add_argument("-N", "--no-color", action="store_true", help="Disable color output.")
     return p
 
 

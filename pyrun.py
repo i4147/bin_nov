@@ -198,17 +198,20 @@ def _build_parser() -> argparse.ArgumentParser:
         help="Directory to search for Python files.",
     )
     parser.add_argument(
+        "-n",
         "--no-recursive",
         action="store_true",
         help="Do not descend into subdirectories.",
     )
     parser.add_argument(
+        "-t",
         "--timeout",
         type=float,
         default=DEFAULT_TIMEOUT,
         help=f"Per-file timeout in seconds (default: {DEFAULT_TIMEOUT}).",
     )
     parser.add_argument(
+        "-v",
         "--verbose",
         action=argparse.BooleanOptionalAction,
         default=True,

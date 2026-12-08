@@ -732,8 +732,9 @@ def _build_parser() -> argparse.ArgumentParser:
         help="Binarise/enhance images, saving alongside originals (image2text.py).",
     )
     pe.add_argument("paths", nargs="*", type=Path, help="Image files or directories (default: cwd).")
-    pe.add_argument("--backend", choices=["auto", "cv", "skimage"], default="auto")
+    pe.add_argument("-b", "--backend", choices=["auto", "cv", "skimage"], default="auto")
     pe.add_argument(
+        "-V",
         "--variants",
         choices=["auto", "pil", "cv", "both"],
         default="auto",
@@ -754,14 +755,14 @@ def _build_parser() -> argparse.ArgumentParser:
         action="store_true",
         help="Enable DEBUG logging (requires loguru).",
     )
-    pp.add_argument("--backend", choices=["auto", "cv", "pillow"], default="auto")
+    pp.add_argument("-B", "--backend", choices=["auto", "cv", "pillow"], default="auto")
     pp.set_defaults(func=cmd_prepare)
     pv = sub.add_parser("grid-variants", help="Tesseract grid over 5 image variants (ocrgrid.py).")
     pv.add_argument("image", type=Path)
     pv.add_argument("-o", "--out", type=Path, default=Path("ocr_output"))
-    pv.add_argument("--psm", type=int, nargs="+", default=list(DEFAULT_GRID_VARIANTS_PSM))
-    pv.add_argument("--oem", type=int, nargs="+", default=list(DEFAULT_GRID_VARIANTS_OEM))
-    pv.add_argument("--dpi", type=int, nargs="+", default=list(DEFAULT_GRID_VARIANTS_DPI))
+    pv.add_argument("-p", "--psm", type=int, nargs="+", default=list(DEFAULT_GRID_VARIANTS_PSM))
+    pv.add_argument("-O", "--oem", type=int, nargs="+", default=list(DEFAULT_GRID_VARIANTS_OEM))
+    pv.add_argument("-d", "--dpi", type=int, nargs="+", default=list(DEFAULT_GRID_VARIANTS_DPI))
     pv.set_defaults(func=cmd_grid_variants)
     ps = sub.add_parser(
         "grid-search",
@@ -769,9 +770,9 @@ def _build_parser() -> argparse.ArgumentParser:
     )
     ps.add_argument("paths", nargs="*", type=Path)
     ps.add_argument("-o", "--out", type=Path, default=Path("ocr_results"))
-    ps.add_argument("--oem", type=int, nargs="+", default=list(DEFAULT_GRID_SEARCH_OEM))
-    ps.add_argument("--psm", type=int, nargs="+", default=list(DEFAULT_GRID_SEARCH_PSM))
-    ps.add_argument("--lang", default="eng", help="Tesseract language(s) (default: eng).")
+    ps.add_argument("-e", "--oem", type=int, nargs="+", default=list(DEFAULT_GRID_SEARCH_OEM))
+    ps.add_argument("-P", "--psm", type=int, nargs="+", default=list(DEFAULT_GRID_SEARCH_PSM))
+    ps.add_argument("-L", "--lang", default="eng", help="Tesseract language(s) (default: eng).")
     ps.set_defaults(func=cmd_grid_search)
     po = sub.add_parser("ocr", help="Extract text from image(s) (pyocr.py / ruimg.py).")
     po.add_argument("paths", nargs="*", type=Path)
@@ -801,8 +802,9 @@ def _build_parser() -> argparse.ArgumentParser:
         help="OCR a text/image file and translate it to English (transocr.py).",
     )
     pt.add_argument("input_path", type=Path)
-    pt.add_argument("--lang", default="auto", help="Source language code or 'auto' (default).")
+    pt.add_argument("-a", "--lang", default="auto", help="Source language code or 'auto' (default).")
     pt.add_argument(
+        "-c",
         "--chunk-size",
         type=int,
         default=DEFAULT_TRANSLATE_CHUNK,

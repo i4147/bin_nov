@@ -218,34 +218,40 @@ def main(argv: list[str] | None = None) -> int:
         help="Output JSON file (default: <database>.json)",
     )
     parser.add_argument(
+        "-b",
         "--blob-encoding",
         choices=("base64", "hex", "base64-plain", "hex-plain"),
         default="base64",
         help="How to encode BLOB values (default: base64)",
     )
     parser.add_argument(
+        "-i",
         "--indent",
         type=int,
         default=2,
         help="JSON indentation, 0 for compact output (default: 2)",
     )
     parser.add_argument(
+        "-e",
         "--ensure-ascii",
         action="store_true",
         help="Escape non-ASCII characters in JSON",
     )
     parser.add_argument(
+        "-t",
         "--text-errors",
         choices=("replace", "ignore", "strict", "surrogateescape"),
         default="replace",
         help="How to handle invalid UTF-8 text (default: replace)",
     )
     parser.add_argument(
+        "-I",
         "--include-internal",
         action="store_true",
         help="Include sqlite internal tables",
     )
     parser.add_argument(
+        "-f",
         "--fail-fast",
         action="store_true",
         help="Stop at first table error",

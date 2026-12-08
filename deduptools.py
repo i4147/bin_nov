@@ -464,6 +464,7 @@ def build_parser() -> argparse.ArgumentParser:
     )
     p_const.add_argument("file", type=Path, help="Python file to dedup in place.")
     p_const.add_argument(
+        "-d",
         "--dup-file",
         default="dup_const.py",
         help="Name of the archive file written next to FILE (default: dup_const.py).",
@@ -475,6 +476,7 @@ def build_parser() -> argparse.ArgumentParser:
     )
     p_ast.add_argument("paths", nargs="*", type=Path, help="Files or directories. Empty = walk cwd.")
     p_ast.add_argument(
+        "-s",
         "--suffix",
         default="_dups.py",
         help="Suffix for per-file archive (default: _dups.py).",
@@ -486,11 +488,13 @@ def build_parser() -> argparse.ArgumentParser:
     )
     p_ts.add_argument("paths", nargs="*", type=Path, help="Roots to scan (default: cwd).")
     p_ts.add_argument(
+        "-o",
         "--output",
         default="utils.py",
         help="File to write representative duplicates to (default: utils.py).",
     )
     p_ts.add_argument(
+        "-e",
         "--exclude",
         action="append",
         default=[],
@@ -498,6 +502,7 @@ def build_parser() -> argparse.ArgumentParser:
         help="Basename to skip (repeatable).",
     )
     p_ts.add_argument(
+        "-E",
         "--exclude-self",
         action="store_true",
         help="Skip the running script's own file (diduper default).",
@@ -508,12 +513,14 @@ def build_parser() -> argparse.ArgumentParser:
         help="Extract top-level defs/classes/consts into a package.",
     )
     p_ref.add_argument(
+        "-i",
         "--input-dir",
         type=Path,
         default=Path(),
         help="Directory to scan (default: .).",
     )
     p_ref.add_argument(
+        "-O",
         "--output-dir",
         type=Path,
         default=Path("output"),

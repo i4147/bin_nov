@@ -238,7 +238,7 @@ def add_common(child: argparse.ArgumentParser, recursive_default: bool) -> None:
     """Shared --apply/--recursive/--cleanup options for movers."""
 
     child.add_argument("root", nargs="?", type=Path, default=Path.cwd())
-    child.add_argument("--apply", action="store_true", help="Actually move (default: dry-run plan)")
+    child.add_argument("-a", "--apply", action="store_true", help="Actually move (default: dry-run plan)")
     child.add_argument(
         "-r",
         "--recursive",
@@ -246,7 +246,7 @@ def add_common(child: argparse.ArgumentParser, recursive_default: bool) -> None:
         default=recursive_default,
         help=f"Collect recursively (default: {recursive_default})",
     )
-    child.add_argument("--cleanup", action="store_true", help="Remove emptied dirs after moving")
+    child.add_argument("-c", "--cleanup", action="store_true", help="Remove emptied dirs after moving")
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -262,12 +262,12 @@ def build_parser() -> argparse.ArgumentParser:
     bi.set_defaults(handler=cmd_by_initial)
     bn = sub.add_parser("by-name", help="Group by normalized filename")
     bn.add_argument("root", nargs="?", type=Path, default=Path.cwd())
-    bn.add_argument("--glob", default="*.lua", help="File pattern (original: *.lua)")
-    bn.add_argument("--apply", action="store_true")
+    bn.add_argument("-g", "--glob", default="*.lua", help="File pattern (original: *.lua)")
+    bn.add_argument("-A", "--apply", action="store_true")
     bn.set_defaults(handler=cmd_by_name)
     bs = sub.add_parser("by-image-size", help="Group images into <W>x<H>/ folders")
     bs.add_argument("root", nargs="?", type=Path, default=Path.cwd())
-    bs.add_argument("--apply", action="store_true")
+    bs.add_argument("-p", "--apply", action="store_true")
     bs.set_defaults(handler=cmd_by_image_size)
     ld = sub.add_parser("leaf-dirs", help="Leaf dirs containing .py files (nosubdir)")
     ld.add_argument("root", nargs="?", type=Path, default=Path.cwd())
@@ -275,8 +275,8 @@ def build_parser() -> argparse.ArgumentParser:
     ld.set_defaults(handler=cmd_leaf_dirs)
     rp = sub.add_parser("rename-by-parent", help="README.pdf -> <parent>.pdf")
     rp.add_argument("root", nargs="?", type=Path, default=Path.cwd())
-    rp.add_argument("--match", default="README.pdf", help="Filename suffix to match")
-    rp.add_argument("--apply", action="store_true")
+    rp.add_argument("-m", "--match", default="README.pdf", help="Filename suffix to match")
+    rp.add_argument("-P", "--apply", action="store_true")
     rp.set_defaults(handler=cmd_rename_by_parent)
     return parser
 

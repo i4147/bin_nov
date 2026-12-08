@@ -566,63 +566,74 @@ def add_common_scan_arguments(parser: argparse.ArgumentParser) -> None:
         help="Similarity threshold from 0 through 100.",
     )
     parser.add_argument(
+        "-r",
         "--root",
         default=".",
         help="Directory or file to scan.",
     )
     parser.add_argument(
+        "-o",
         "--output",
         default="output",
         help="Output directory.",
     )
     parser.add_argument(
+        "-p",
         "--profile",
         choices=("fsim", "ssdip", "ssim"),
         default="ssim",
         help="Compatibility profile for the original scanners.",
     )
     parser.add_argument(
+        "-a",
         "--action",
         choices=("copy", "move", "delete"),
         default="copy",
         help="Action for matched groups.",
     )
     parser.add_argument(
+        "-i",
         "--include-symlinks",
         action=argparse.BooleanOptionalAction,
         default=None,
         help="Include symbolic links.",
     )
     parser.add_argument(
+        "-I",
         "--ignore",
         action="append",
         default=None,
         help="Directory name to ignore. Repeat for multiple names.",
     )
     parser.add_argument(
+        "-m",
         "--min-size",
         type=int,
         default=None,
         help="Minimum file size in bytes.",
     )
     parser.add_argument(
+        "-M",
         "--max-bytes",
         type=int,
         default=None,
         help="Maximum number of bytes read from each file.",
     )
     parser.add_argument(
+        "-e",
         "--exclude-exact",
         action="store_true",
         help="Do not fuzzy-compare byte-identical files.",
     )
     parser.add_argument(
+        "-A",
         "--mark-on-match",
         action=argparse.BooleanOptionalAction,
         default=True,
         help="Prevent already matched files from entering later groups.",
     )
     parser.add_argument(
+        "-n",
         "--min-group-size",
         dest="min_size_for_group",
         type=int,
@@ -630,11 +641,13 @@ def add_common_scan_arguments(parser: argparse.ArgumentParser) -> None:
         help="Minimum number of files in a reported group.",
     )
     parser.add_argument(
+        "-P",
         "--pair-report",
         action="store_true",
         help="Print pair-wise fuzzy matches.",
     )
     parser.add_argument(
+        "-R",
         "--print-exact",
         action="store_true",
         help="Print exact duplicate groups.",
@@ -664,37 +677,40 @@ def build_parser() -> argparse.ArgumentParser:
         nargs="?",
         default=70,
     )
-    report_parser.add_argument("--root", default=".")
-    report_parser.add_argument("--output", default="output")
+    report_parser.add_argument("-O", "--root", default=".")
+    report_parser.add_argument("-u", "--output", default="output")
     report_parser.add_argument(
+        "-f",
         "--format",
         choices=("csv", "json", "matrix"),
         default="csv",
     )
-    report_parser.add_argument("--display", action="store_true")
+    report_parser.add_argument("-d", "--display", action="store_true")
     report_parser.add_argument(
+        "-N",
         "--include-symlinks",
         action="store_true",
     )
     report_parser.add_argument(
+        "-g",
         "--ignore",
         action="append",
         default=list(DEFAULT_IGNORED_DIRECTORIES),
     )
-    report_parser.add_argument("--min-size", type=int, default=0)
-    report_parser.add_argument("--max-bytes", type=int, default=None)
-    report_parser.add_argument("--exclude-exact", action="store_true")
+    report_parser.add_argument("-s", "--min-size", type=int, default=0)
+    report_parser.add_argument("-x", "--max-bytes", type=int, default=None)
+    report_parser.add_argument("-E", "--exclude-exact", action="store_true")
     report_parser.set_defaults(handler=run_report)
     move_parser = subparsers.add_parser(
         "move",
         help="Move fuzzy groups into numbered output directories.",
     )
-    move_parser.add_argument("--root", default=".")
-    move_parser.add_argument("--output", default="output")
-    move_parser.add_argument("--threshold", type=int, default=60)
-    move_parser.add_argument("--min-group-size", type=int, default=2)
-    move_parser.add_argument("--min-size", type=int, default=0)
-    move_parser.add_argument("--max-bytes", type=int, default=None)
+    move_parser.add_argument("-t", "--root", default=".")
+    move_parser.add_argument("-U", "--output", default="output")
+    move_parser.add_argument("-T", "--threshold", type=int, default=60)
+    move_parser.add_argument("-G", "--min-group-size", type=int, default=2)
+    move_parser.add_argument("-S", "--min-size", type=int, default=0)
+    move_parser.add_argument("-X", "--max-bytes", type=int, default=None)
     move_parser.add_argument(
         "--ignore",
         action="append",

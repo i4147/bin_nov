@@ -204,6 +204,7 @@ def build_parser() -> argparse.ArgumentParser:
         help="Path of the HTML file to create (default: font_preview.html).",
     )
     parser.add_argument(
+        "-e",
         "--embed",
         action="store_true",
         help="Embed fonts as base64 so the HTML is a single portable file "

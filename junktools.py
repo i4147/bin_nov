@@ -470,36 +470,39 @@ def build_parser() -> argparse.ArgumentParser:
     p = sub.add_parser("caches", help="cnn.py")
     p.set_defaults(func=cmd_caches)
     p = sub.add_parser("empty-files", help="find_empty.py / rmempty.py")
-    p.add_argument("--delete", action="store_true", help="rmempty.py behavior")
-    p.add_argument("--timeout", type=int, default=0, help="abort window in seconds")
+    p.add_argument("-d", "--delete", action="store_true", help="rmempty.py behavior")
+    p.add_argument("-t", "--timeout", type=int, default=0, help="abort window in seconds")
     p.set_defaults(func=cmd_empty_files)
     p = sub.add_parser("empty-dirs", help="pdmp.py / pydmp.py / pydmp2.py")
     p.add_argument("path", nargs="?", default=".")
-    p.add_argument("--dry-run", action="store_true")
+    p.add_argument("-D", "--dry-run", action="store_true")
     p.add_argument("-v", "--verbose", action="store_true")
     p.add_argument(
+        "-e",
         "--exclude-mode",
         choices=["none", "pdmp"],
         default="none",
         help="`pdmp` uses the original exclusion sets",
     )
     p.add_argument(
+        "-i",
         "--include-root",
         action="store_true",
         help="pdmp.py appended the root itself to the candidate list",
     )
     p.set_defaults(func=cmd_empty_dirs)
     p = sub.add_parser("twins", help="twin_files.py / twinfiles.py")
-    p.add_argument("--ext1", default=".json")
-    p.add_argument("--ext2", default=".txt")
+    p.add_argument("-E", "--ext1", default=".json")
+    p.add_argument("-x", "--ext2", default=".txt")
     p.add_argument(
+        "-r",
         "--remove",
         choices=["1", "2"],
         default="2",
         help="Which extension to delete when a twin exists (default 2)",
     )
-    p.add_argument("--apply", action="store_true", help="Actually delete files")
-    p.add_argument("--interactive", action="store_true", help="Prompt for choice")
+    p.add_argument("-A", "--apply", action="store_true", help="Actually delete files")
+    p.add_argument("-I", "--interactive", action="store_true", help="Prompt for choice")
     p.set_defaults(func=cmd_twins)
     return parser
 

@@ -257,6 +257,7 @@ def build_parser() -> argparse.ArgumentParser:
 
     parser = argparse.ArgumentParser(description="Env-var inventory, secret scan, token harvest.")
     parser.add_argument(
+        "-m",
         "--max-kb",
         type=int,
         default=2048,
@@ -266,7 +267,7 @@ def build_parser() -> argparse.ArgumentParser:
 
     cv = sub.add_parser("collect-vars", help="List env var names found in a tree")
     cv.add_argument("root", nargs="?", type=Path, default=Path.cwd())
-    cv.add_argument("--also-code", action="store_true", help="Also match os.environ / ${VAR} uses")
+    cv.add_argument("-a", "--also-code", action="store_true", help="Also match os.environ / ${VAR} uses")
     cv.add_argument(
         "-o",
         "--output",
@@ -279,21 +280,23 @@ def build_parser() -> argparse.ArgumentParser:
     ss = sub.add_parser("scan-secrets", help="Scan a tree for leaked secrets")
     ss.add_argument("root", nargs="?", type=Path, default=Path.cwd())
     ss.add_argument(
+        "-A",
         "--allow",
         nargs="*",
         default=[],
         metavar="TEXT",
         help="Ignore lines containing any of these strings",
     )
-    ss.add_argument("--json-out", type=Path, default=None, help="Write findings as JSON")
+    ss.add_argument("-J", "--json-out", type=Path, default=None, help="Write findings as JSON")
     ss.add_argument("-j", "--workers", type=int, default=8)
     ss.set_defaults(handler=cmd_scan_secrets)
 
     et = sub.add_parser("extract-tokens", help="Harvest sk- tokens from model markdown")
     et.add_argument("source", nargs="?", type=Path, default=Path("README.md"))
-    et.add_argument("--env-out", type=Path, default=Path.home() / ".env_dynamic")
-    et.add_argument("--table-out", type=Path, default=Path("tokens.txt"))
+    et.add_argument("-e", "--env-out", type=Path, default=Path.home() / ".env_dynamic")
+    et.add_argument("-t", "--table-out", type=Path, default=Path("tokens.txt"))
     et.add_argument(
+        "-p",
         "--append",
         action="store_true",
         default=True,

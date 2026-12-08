@@ -187,6 +187,7 @@ Examples:
         help="Chunk size for streaming (default: 1M, e.g., 512K, 2M)",
     )
     parser.add_argument(
+        "-i",
         "--include-binary",
         action="store_true",
         help="Process binary files (not recommended)",

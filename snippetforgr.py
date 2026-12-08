@@ -847,7 +847,7 @@ def build_parser() -> argparse.ArgumentParser:
         "head",
         help="Extract first N lines of source files, dedupe (was 23line.py)",
     )
-    p_head.add_argument("--root", default=".", help="Root directory to scan (default: cwd)")
+    p_head.add_argument("-r", "--root", default=".", help="Root directory to scan (default: cwd)")
     p_head.add_argument(
         "-n",
         "--lines",
@@ -857,6 +857,7 @@ def build_parser() -> argparse.ArgumentParser:
     )
     p_head.add_argument("-o", "--output", default="all.txt", help="Output file (default: all.txt)")
     p_head.add_argument(
+        "-e",
         "--ext",
         nargs="+",
         default=sorted(SOURCE_CODE_EXTS),
@@ -870,12 +871,14 @@ def build_parser() -> argparse.ArgumentParser:
     p_md.add_argument("paths", nargs="*", help="Files or dirs to scan (default: cwd)")
     p_md.add_argument("-o", "--output", default="output", help="Output directory (default: output)")
     p_md.add_argument(
+        "-N",
         "--naming",
         choices=("block", "lines"),
         default="block",
         help="File naming: 'block' → {stem}_block_N.ext (excode / extcode_md); 'lines' → {stem}_lines_S-E.ext (exmd)",
     )
     p_md.add_argument(
+        "-t",
         "--target",
         choices=("md", "wide"),
         default="md",
@@ -883,6 +886,7 @@ def build_parser() -> argparse.ArgumentParser:
         "'wide' → *.md, *.markdown, *.metadata and PKGINFO/METADATA (exmd)",
     )
     p_md.add_argument(
+        "-i",
         "--include-unclosed",
         action="store_true",
         help="Only with --naming lines: also emit unterminated blocks",
@@ -895,6 +899,7 @@ def build_parser() -> argparse.ArgumentParser:
     p_snips.add_argument("paths", nargs="*", help="Files or dirs to scan (default: cwd)")
     p_snips.add_argument("-o", "--output", default="output", help="Output directory (default: output)")
     p_snips.add_argument(
+        "-E",
         "--ext",
         nargs="+",
         default=[".md", ".rst", ".txt", ".METADATA", ".PKG-INFO", ".cfg", ".ini"],

@@ -1,33 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""
-simcheck.py — Similarity & dependency reporter for standalone Python scripts.
-
-Scans .py files in a directory (optionally recursive) and produces an HTML
-report with:
-
-  * per-file stdlib-only analysis (imports classified as stdlib / local / 3rd-party)
-  * a requirements.txt listing the 3rd-party dependencies of the scanned scripts
-  * duplicate function names, class names and function bodies across files
-  * exact duplicate files (identical sha256)
-  * pairwise file similarity using several metrics:
-        - text ratio            (difflib)
-        - ssdeep                (ppdeep / ssdeep)         [optional]
-        - simhash Hamming dist  (simhash)                 [optional]
-        - minhash Jaccard       (datasketch)              [optional]
-        - sdhash                (sdhash binary)           [optional]
-
-Optional tools not installed are silently skipped.
-Analysis and pairwise similarity are parallelised (thread pool for analysis,
-process pool for pairwise; falls back gracefully if either fails).
-
-Usage:
-    python simcheck.py [DIR] [-o REPORT.html] [--no-requirements]
-                       [--threshold N] [--workers N] [-r] [--top N]
-                       [--json OUT.json] [--markdown OUT.md]
-                       [--fail-on-duplicates] [-q] [-v]
-
-Run `python simcheck.py -h` for the full list of flags.
-"""
+# debug & optimize this code for speed in termux env, return full refactored code
 
 from __future__ import annotations
 
@@ -53,9 +25,6 @@ from pathlib import Path
 
 __version__ = "1.1.0"
 
-# ---------------------------------------------------------------------------
-# Optional dependencies — imported best-effort, skipped if unavailable
-# ---------------------------------------------------------------------------
 
 _ppdeep = None
 try:
@@ -81,11 +50,6 @@ HAVE_MINHASH = _MinHash is not None
 
 SDHASH_BIN = shutil.which("sdhash")
 HAVE_SDHASH = SDHASH_BIN is not None
-
-
-# ---------------------------------------------------------------------------
-# stdlib detection
-# ---------------------------------------------------------------------------
 
 
 def _stdlib_names() -> set[str]:
@@ -136,11 +100,6 @@ def pip_name(mod: str) -> str:
     return PIP_HINTS.get(mod, mod)
 
 
-# ---------------------------------------------------------------------------
-# Logging helpers
-# ---------------------------------------------------------------------------
-
-
 class Log:
     def __init__(self, quiet: bool = False, verbose: bool = False):
         self.quiet = quiet
@@ -157,10 +116,6 @@ class Log:
     def error(self, msg: str) -> None:
         print(f"error: {msg}", file=sys.stderr)
 
-
-# ---------------------------------------------------------------------------
-# Small helpers
-# ---------------------------------------------------------------------------
 
 _TOKEN_RE = re.compile(r"[A-Za-z_][A-Za-z_0-9]*")
 
@@ -248,11 +203,6 @@ def find_py_files(
             continue
         results.append(p)
     return sorted(set(results))
-
-
-# ---------------------------------------------------------------------------
-# Analysis
-# ---------------------------------------------------------------------------
 
 
 def analyze_file(path: Path) -> dict:
@@ -428,10 +378,6 @@ def pair_similarity(a: dict, b: dict) -> dict:
     return res
 
 
-# ---------------------------------------------------------------------------
-# Parallel pairwise similarity
-# ---------------------------------------------------------------------------
-
 _FILES_GLOBAL: list[dict] | None = None
 
 
@@ -527,11 +473,6 @@ def compute_pairs(files: list[dict], workers: int, threshold: float, log: Log) -
     return results, elapsed
 
 
-# ---------------------------------------------------------------------------
-# HTML helpers
-# ---------------------------------------------------------------------------
-
-
 def esc(x) -> str:
     return html.escape("" if x is None else str(x))
 
@@ -582,11 +523,6 @@ pre{background:#f2f4f7;padding:1em;border-radius:6px;overflow-x:auto;font-size:1
 """
 
 
-# ---------------------------------------------------------------------------
-# Report rendering — HTML
-# ---------------------------------------------------------------------------
-
-
 def render_report(
     files: list[dict],
     pair_results: list[dict],
@@ -610,7 +546,6 @@ def render_report(
         f"&middot; simcheck v{esc(__version__)}</p>"
     )
 
-    # ---- Environment ------------------------------------------------------
     tool_state = [
         ("ssdeep (ppdeep/ssdeep)", HAVE_SSDEEP),
         ("simhash", HAVE_SIMHASH),
@@ -623,14 +558,12 @@ def render_report(
         parts.append(f"<li>{esc(name)}: <b>{esc(status)}</b></li>")
     parts.append("</ul></div>")
 
-    # ---- Stats ------------------------------------------------------------
     parts.append("<h2>0. Processing Statistics</h2>")
     parts.append("<table class='stats'><tbody>")
     for k, v in stats.items():
         parts.append(f"<tr><td>{esc(k)}</td><td>{esc(v)}</td></tr>")
     parts.append("</tbody></table>")
 
-    # ---- Overview ---------------------------------------------------------
     parts.append("<h2>1. Files Overview</h2>")
     parts.append(
         "<table><thead><tr>"
@@ -662,7 +595,6 @@ def render_report(
         )
     parts.append("</tbody></table>")
 
-    # ---- Stdlib-only -----------------------------------------------------
     stdlib_only = [i for i in files if i["stdlib_only"]]
     no_third = [i for i in files if i["no_third_party"] and not i["stdlib_only"]]
 
@@ -688,7 +620,6 @@ def render_report(
             )
         parts.append("</ul>")
 
-    # ---- Requirements -----------------------------------------------------
     parts.append("<h2>3. Third-party Dependencies (requirements.txt)</h2>")
     if req_lines:
         parts.append("<pre>" + esc("\n".join(req_lines)) + "</pre>")
@@ -700,7 +631,6 @@ def render_report(
     else:
         parts.append("<p class='muted'>No third-party imports found.</p>")
 
-    # ---- Common imports --------------------------------------------------
     import_users: dict[str, set[str]] = defaultdict(set)
     for info in files:
         for m in info["imports"]:
@@ -724,7 +654,6 @@ def render_report(
     else:
         parts.append("<p class='muted'>No import is used by more than one file.</p>")
 
-    # ---- Duplicate functions / classes ----------------------------------
     fn_files: dict[str, set[str]] = defaultdict(set)
     fn_locs: dict[str, list[str]] = defaultdict(list)
     for info in files:
@@ -768,7 +697,6 @@ def render_report(
     else:
         parts.append("<p class='muted'>None.</p>")
 
-    # ---- Duplicate function bodies --------------------------------------
     body_groups: dict[str, list[tuple[str, str, int]]] = defaultdict(list)
     for info in files:
         for f in info["functions"]:
@@ -786,7 +714,6 @@ def render_report(
     else:
         parts.append("<p class='muted'>None.</p>")
 
-    # ---- Exact duplicate files ------------------------------------------
     file_by_hash: dict[str, list[str]] = defaultdict(list)
     for info in files:
         sh = info["hashes"].get("sha256")
@@ -803,7 +730,6 @@ def render_report(
     else:
         parts.append("<p class='muted'>None.</p>")
 
-    # ---- Pairwise similarity --------------------------------------------
     parts.append("<h2>9. Pairwise File Similarity</h2>")
     parts.append(
         "<p class='section-note'>Text % = difflib ratio &middot; "
@@ -855,11 +781,6 @@ def render_report(
 
     parts.append("</body></html>")
     return "".join(parts)
-
-
-# ---------------------------------------------------------------------------
-# Report rendering — Markdown
-# ---------------------------------------------------------------------------
 
 
 def render_markdown(
@@ -1084,11 +1005,6 @@ def render_markdown(
     return "\n".join(L)
 
 
-# ---------------------------------------------------------------------------
-# Report rendering — JSON
-# ---------------------------------------------------------------------------
-
-
 def _serialize_files(files: list[dict]) -> list[dict]:
     out = []
     for info in files:
@@ -1141,11 +1057,6 @@ def render_json(
     return json.dumps(payload, indent=2, default=str)
 
 
-# ---------------------------------------------------------------------------
-# Main
-# ---------------------------------------------------------------------------
-
-
 def main() -> int:
     ap = argparse.ArgumentParser(
         description="Similarity & dependency report for standalone Python scripts.",
@@ -1154,51 +1065,63 @@ def main() -> int:
     )
     ap.add_argument("directory", nargs="?", default=".", help="directory to scan (default: .)")
     ap.add_argument("-o", "--output", default=None, help="output HTML file (default: sim_report.html inside DIR)")
-    ap.add_argument("--no-requirements", action="store_true", help="do not write requirements.txt")
+    ap.add_argument("-n", "--no-requirements", action="store_true", help="do not write requirements.txt")
     ap.add_argument(
-        "--threshold", type=float, default=0.0, help="only show pairs whose best similarity score >= N (0-100)"
+        "-t", "--threshold", type=float, default=0.0, help="only show pairs whose best similarity score >= N (0-100)"
     )
 
     # parallel / performance
     ap.add_argument("-j", "--workers", type=int, default=0, help="number of parallel workers (0 = auto = CPU count)")
-    ap.add_argument("--minhash-perm", type=int, default=128, help="number of permutations for MinHash (default: 128)")
     ap.add_argument(
+        "-m", "--minhash-perm", type=int, default=128, help="number of permutations for MinHash (default: 128)"
+    )
+    ap.add_argument(
+        "-N",
         "--no-hashes",
         action="store_true",
         help="skip expensive hash computations (ssdeep/simhash/minhash/sdhash); sha256 is still computed",
     )
     ap.add_argument(
-        "--sdhash-timeout", type=int, default=120, help="per-call timeout for sdhash in seconds (default: 120)"
+        "-s", "--sdhash-timeout", type=int, default=120, help="per-call timeout for sdhash in seconds (default: 120)"
     )
 
     # file selection
     ap.add_argument("-r", "--recursive", action="store_true", help="scan subdirectories recursively")
-    ap.add_argument("--include", default="*.py", help="glob pattern for files to include (default: *.py)")
+    ap.add_argument("-i", "--include", default="*.py", help="glob pattern for files to include (default: *.py)")
     ap.add_argument(
+        "-e",
         "--exclude",
         action="append",
         default=[],
         help="glob pattern to exclude (repeatable); matches filename or path relative to DIR",
     )
-    ap.add_argument("--min-size", type=int, default=0, help="minimum file size in bytes")
+    ap.add_argument("-M", "--min-size", type=int, default=0, help="minimum file size in bytes")
     ap.add_argument(
-        "--max-size", type=int, default=10 * 1024 * 1024, help="maximum file size in bytes (default: 10 MiB)"
+        "-a", "--max-size", type=int, default=10 * 1024 * 1024, help="maximum file size in bytes (default: 10 MiB)"
     )
-    ap.add_argument("--follow-symlinks", action="store_true", help="follow symlinks while scanning")
+    ap.add_argument("-f", "--follow-symlinks", action="store_true", help="follow symlinks while scanning")
 
     # reporting extras
-    ap.add_argument("--top", type=int, default=0, help="limit pairwise table to top N pairs (0 = all)")
-    ap.add_argument("--title", default="Python Script Similarity Report", help="report title")
-    ap.add_argument("--json", dest="json_out", default=None, metavar="PATH", help="also write a JSON report to PATH")
+    ap.add_argument("-T", "--top", type=int, default=0, help="limit pairwise table to top N pairs (0 = all)")
+    ap.add_argument("-I", "--title", default="Python Script Similarity Report", help="report title")
     ap.add_argument(
-        "--markdown", dest="markdown_out", default=None, metavar="PATH", help="also write a Markdown report to PATH"
+        "-J", "--json", dest="json_out", default=None, metavar="PATH", help="also write a JSON report to PATH"
     )
     ap.add_argument(
-        "--open", dest="open_after", action="store_true", help="open the HTML report in a browser when done"
+        "-A",
+        "--markdown",
+        dest="markdown_out",
+        default=None,
+        metavar="PATH",
+        help="also write a Markdown report to PATH",
+    )
+    ap.add_argument(
+        "-O", "--open", dest="open_after", action="store_true", help="open the HTML report in a browser when done"
     )
 
     # CI / behaviour
     ap.add_argument(
+        "-F",
         "--fail-on-duplicates",
         action="store_true",
         help="exit with code 2 if any duplicate (functions, classes, bodies or identical files) is found",
@@ -1207,7 +1130,7 @@ def main() -> int:
     # verbosity
     ap.add_argument("-q", "--quiet", action="store_true", help="suppress progress output")
     ap.add_argument("-v", "--verbose", action="store_true", help="extra progress output")
-    ap.add_argument("--version", action="version", version=f"simcheck {__version__}")
+    ap.add_argument("-V", "--version", action="version", version=f"simcheck {__version__}")
 
     args = ap.parse_args()
     log = Log(quiet=args.quiet, verbose=args.verbose)
@@ -1224,7 +1147,6 @@ def main() -> int:
 
     t_start = time.time()
 
-    # ---- file discovery -------------------------------------------------
     py_files = find_py_files(
         root,
         recursive=args.recursive,
@@ -1241,7 +1163,6 @@ def main() -> int:
     local_modules = {p.stem for p in py_files}
     log.info(f"[*] Found {len(py_files)} file(s) in {root}")
 
-    # ---- analyze --------------------------------------------------------
     t_an = time.time()
     files = analyze_all(
         py_files,
@@ -1273,7 +1194,6 @@ def main() -> int:
             f"3rd-party={sorted(third_imports) or 'none'}"
         )
 
-    # ---- requirements.txt (always computed; written unless disabled) ----
     req_lines: list[str] = []
     for mod in sorted({m for i in files for m in i["third_imports"]}):
         pkg = pip_name(mod)
@@ -1289,10 +1209,8 @@ def main() -> int:
         except OSError as e:
             log.error(f"could not write requirements.txt: {e}")
 
-    # ---- pairwise -------------------------------------------------------
     pair_results, elapsed_pairs = compute_pairs(files, workers=workers, threshold=args.threshold, log=log)
 
-    # ---- stats ----------------------------------------------------------
     fn_files: dict[str, set[str]] = defaultdict(set)
     cl_files: dict[str, set[str]] = defaultdict(set)
     for info in files:
@@ -1335,7 +1253,6 @@ def main() -> int:
         "Hashes computed": "no" if args.no_hashes else "yes",
     }
 
-    # ---- render reports -------------------------------------------------
     out_path = Path(args.output) if args.output else (root / "sim_report.html")
     html_doc = render_report(
         files,
@@ -1374,7 +1291,6 @@ def main() -> int:
         except Exception as e:
             log.error(f"could not open browser: {e}")
 
-    # ---- exit code ------------------------------------------------------
     if args.fail_on_duplicates and any_dupes:
         log.info("[!] Duplicates detected → exiting with code 2")
         return 2

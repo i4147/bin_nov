@@ -395,6 +395,7 @@ def build_parser() -> argparse.ArgumentParser:
     md = sub.add_parser("to-md", help="Convert HTML files to Markdown")
     md.add_argument("paths", nargs="*", type=Path, help="Files or dirs (default: .)")
     md.add_argument(
+        "-e",
         "--engine",
         choices=(
             "auto",
@@ -407,19 +408,21 @@ def build_parser() -> argparse.ArgumentParser:
         ),
         default="auto",
     )
-    md.add_argument("--command", default="rhtml2md", help="External converter (htm2md default)")
+    md.add_argument("-c", "--command", default="rhtml2md", help="External converter (htm2md default)")
     md.add_argument(
+        "-m",
         "--main-content",
         action="store_true",
         help="Readability-extract first (needs readability-lxml)",
     )
     md.add_argument(
+        "-k",
         "--keep-forms",
         action="store_true",
         help="Keep <form> (html_to_markdown engine)",
     )
     md.add_argument("-r", "--remove-original", action="store_true", help="Delete HTML after success")
-    md.add_argument("--no-recursive", dest="recursive", action="store_false")
+    md.add_argument("-n", "--no-recursive", dest="recursive", action="store_false")
     md.set_defaults(handler=cmd_to_md, recursive=True)
     tx = sub.add_parser("to-text", help="Strip HTML tags to plain text (stdlib)")
     tx.add_argument("paths", nargs="*", type=Path)
@@ -431,13 +434,13 @@ def build_parser() -> argparse.ArgumentParser:
         help="Output dir (default: beside source)",
     )
     tx.add_argument("-r", "--remove-original", action="store_true")
-    tx.add_argument("--no-recursive", dest="recursive", action="store_false")
+    tx.add_argument("-N", "--no-recursive", dest="recursive", action="store_false")
     tx.set_defaults(handler=cmd_to_text, recursive=True)
     fe = sub.add_parser("fetch", help="Fetch a URL as text")
     fe.add_argument("url")
     fe.add_argument("-o", "--output", type=Path, default=None)
-    fe.add_argument("--render", action="store_true", help="Render JS with pyppeteer")
-    fe.add_argument("--screenshot", type=Path, default=None, help="With --render, save a PNG here")
+    fe.add_argument("-R", "--render", action="store_true", help="Render JS with pyppeteer")
+    fe.add_argument("-s", "--screenshot", type=Path, default=None, help="With --render, save a PNG here")
     fe.set_defaults(handler=cmd_fetch)
     return parser
 

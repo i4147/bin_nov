@@ -909,12 +909,13 @@ def cmd_jtc(args: argparse.Namespace) -> int:
 def _add_common_options(p: argparse.ArgumentParser) -> None:
     p.add_argument("paths", nargs="*", default=["."], help="Files or directories (default: cwd).")
     p.add_argument(
+        "-e",
         "--exclude",
         nargs="*",
         default=sorted(SKIP_DIRS),
         help="Directory names to skip (default: VCS/build/cache dirs).",
     )
-    p.add_argument("--dry-run", action="store_true", help="Report changes without writing.")
+    p.add_argument("-d", "--dry-run", action="store_true", help="Report changes without writing.")
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -929,20 +930,23 @@ def build_parser() -> argparse.ArgumentParser:
         help="Strip comments/docstrings using libcst (aremci/cleanpy2/grmc/rrmc).",
     )
     _add_common_options(p_libcst)
-    p_libcst.add_argument("--no-comments", action="store_true", help="Do not remove comments.")
-    p_libcst.add_argument("--no-docstrings", action="store_true", help="Do not remove docstrings.")
-    p_libcst.add_argument("--no-shebang", action="store_true", help="Also strip a leading #! line.")
+    p_libcst.add_argument("-n", "--no-comments", action="store_true", help="Do not remove comments.")
+    p_libcst.add_argument("-N", "--no-docstrings", action="store_true", help="Do not remove docstrings.")
+    p_libcst.add_argument("-o", "--no-shebang", action="store_true", help="Also strip a leading #! line.")
     p_libcst.add_argument(
+        "-O",
         "--no-file-comments",
         action="store_true",
         help="Also strip # fmt:, # type:, # coding:, # encoding: comments.",
     )
     p_libcst.add_argument(
+        "-p",
         "--preserve-module-docstring",
         action="store_true",
         help="Keep the module-level docstring.",
     )
     p_libcst.add_argument(
+        "-b",
         "--no-binary-guard",
         action="store_true",
         help="Do not special-case bytes-literals when stripping docstrings.",
@@ -954,18 +958,20 @@ def build_parser() -> argparse.ArgumentParser:
     )
     _add_common_options(p_ast)
     p_ast.add_argument(
+        "-u",
         "--unparser",
         choices=("ast", "astor"),
         default="ast",
         help="Source unparser backend (default: ast).",
     )
-    p_ast.add_argument("--no-shebang", action="store_true", help="Do not preserve the shebang line.")
+    p_ast.add_argument("-s", "--no-shebang", action="store_true", help="Do not preserve the shebang line.")
     p_ast.add_argument(
+        "-f",
         "--no-file-comments",
         action="store_true",
         help="Do not preserve # fmt:/# type:/# coding:/# encoding: comments.",
     )
-    p_ast.add_argument("--keep-noqa", action="store_true", help="Attempt to preserve # noqa comments.")
+    p_ast.add_argument("-k", "--keep-noqa", action="store_true", help="Attempt to preserve # noqa comments.")
     p_ast.set_defaults(func=cmd_ast)
     p_reg = sub.add_parser(
         "regex",
@@ -973,17 +979,20 @@ def build_parser() -> argparse.ArgumentParser:
     )
     _add_common_options(p_reg)
     p_reg.add_argument(
+        "-l",
         "--lang",
         choices=("py", "c", "cpp", "h", "hpp", "sh", "all", "auto"),
         default="py",
         help="Language (default: py).",
     )
     p_reg.add_argument(
+        "-K",
         "--keep-strings",
         action="store_true",
         help="Do NOT remove string literals (pyjtc -s).",
     )
     p_reg.add_argument(
+        "-h",
         "--hash-only",
         action="store_true",
         help="rmmc mode: only strip '#...' and collapse blank lines.",
@@ -995,6 +1004,7 @@ def build_parser() -> argparse.ArgumentParser:
     p_jtc = sub.add_parser("jtc", help="Run 'just-the-code' on files (jtc / jtc2).")
     _add_common_options(p_jtc)
     p_jtc.add_argument(
+        "-L",
         "--language",
         choices=("python", "rust", "auto"),
         default="auto",

@@ -144,22 +144,24 @@ def build_parser() -> argparse.ArgumentParser:
     sub = parser.add_subparsers(dest="command", required=True)
     tri = sub.add_parser("triage", help="Check files and move/copy failures (or all files) aside")
     tri.add_argument("paths", nargs="*", type=Path, help="Files or dirs (default: current dir)")
-    tri.add_argument("--language", choices=("python", "lua"), default="python")
+    tri.add_argument("-l", "--language", choices=("python", "lua"), default="python")
     tri.add_argument(
+        "-c",
         "--checker",
         choices=("ast", "black"),
         default="ast",
         help="Python only: syntax (ast) or formatting (black) check",
     )
     tri.add_argument(
+        "-L",
         "--layout",
         choices=("per-dir", "split"),
         default="per-dir",
         help="per-dir: <dir>/error/ for bad files; split: ./ok and ./error for all",
     )
-    tri.add_argument("--action", choices=("copy", "move"), default="copy")
-    tri.add_argument("--error-name", default="error", help="Error dir name (default: error)")
-    tri.add_argument("--ok-name", default="ok", help="OK dir name for split layout (default: ok)")
+    tri.add_argument("-a", "--action", choices=("copy", "move"), default="copy")
+    tri.add_argument("-e", "--error-name", default="error", help="Error dir name (default: error)")
+    tri.add_argument("-o", "--ok-name", default="ok", help="OK dir name for split layout (default: ok)")
     tri.add_argument(
         "-j",
         "--workers",

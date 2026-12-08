@@ -276,6 +276,7 @@ def main() -> int:
     )
     parser.add_argument("--verbose", "-v", action="store_true", help="Enable verbose output")
     parser.add_argument(
+        "-s",
         "--skip-scan",
         action="store_true",
         help="Skip local scan and use current active environment only",

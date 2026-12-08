@@ -216,29 +216,31 @@ def build_parser() -> argparse.ArgumentParser:
     """Create the command-line parser."""
 
     parser = argparse.ArgumentParser(description="Clipboard helpers (Termux by default).")
-    parser.add_argument("--get-cmd", default=DEFAULT_GET_CMD, help="Clipboard read command")
-    parser.add_argument("--set-cmd", default=DEFAULT_SET_CMD, help="Clipboard write command")
+    parser.add_argument("-g", "--get-cmd", default=DEFAULT_GET_CMD, help="Clipboard read command")
+    parser.add_argument("-s", "--set-cmd", default=DEFAULT_SET_CMD, help="Clipboard write command")
     sub = parser.add_subparsers(dest="command", required=True)
 
     cp = sub.add_parser("copy", help="Copy a file / line range to the clipboard")
     cp.add_argument("path", type=Path)
     cp.add_argument("start", nargs="?", type=int, default=None, help="First line (1-based)")
     cp.add_argument("end", nargs="?", type=int, default=None, help="Last line (1-based)")
-    cp.add_argument("--lines", default="", help='Explicit 1-based lines, e.g. "1,5,9"')
-    cp.add_argument("--stdout", action="store_true", help="Print instead of copying")
+    cp.add_argument("-l", "--lines", default="", help='Explicit 1-based lines, e.g. "1,5,9"')
+    cp.add_argument("-S", "--stdout", action="store_true", help="Print instead of copying")
     cp.set_defaults(handler=cmd_copy)
 
     pa = sub.add_parser("paste", help="Write the clipboard to a new script file")
     pa.add_argument("filename", help="Output filename, e.g. myscript.py")
     pa.add_argument("-a", "--archive", action="store_true", help="Archive an existing file first")
-    pa.add_argument("--archive-dir", type=Path, default=DEFAULT_ARCHIVE_DIR)
+    pa.add_argument("-A", "--archive-dir", type=Path, default=DEFAULT_ARCHIVE_DIR)
     pa.add_argument(
+        "-c",
         "--script",
         action="store_true",
         help="Force script mode (shebang+chmod+symlink)",
     )
-    pa.add_argument("--no-symlink", action="store_true", help="Skip the extension-less symlink")
+    pa.add_argument("-n", "--no-symlink", action="store_true", help="Skip the extension-less symlink")
     pa.add_argument(
+        "-h",
         "--shebang-prefix",
         default=SHEBANG_PREFIX,
         help="Interpreter prefix for shebangs (desktop: /usr/bin)",
@@ -247,7 +249,7 @@ def build_parser() -> argparse.ArgumentParser:
 
     tl = sub.add_parser("to-list", help='Turn file lines into {"a", "b"} and copy')
     tl.add_argument("path", type=Path)
-    tl.add_argument("--no-write", action="store_true", help="Do not rewrite the input file")
+    tl.add_argument("-N", "--no-write", action="store_true", help="Do not rewrite the input file")
     tl.set_defaults(handler=cmd_to_list)
     return parser
 

@@ -340,6 +340,7 @@ def main() -> int:
         help="Repack all packages (overwrite existing wheels)",
     )
     parser.add_argument(
+        "-n",
         "--no-parallel",
         action="store_true",
         help="Disable parallel processing (use serial mode)",

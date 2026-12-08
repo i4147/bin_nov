@@ -373,13 +373,14 @@ def main(argv: Optional[list[str]] = None) -> int:
     p.set_defaults(func=cmd_html)
     p = sub.add_parser("extract", help="Scan for hex colors and write them out.")
     p.add_argument("path", nargs="?", default=".")
-    p.add_argument("--output", default="colors")
+    p.add_argument("-o", "--output", default="colors")
     p.set_defaults(func=cmd_extract)
     p = sub.add_parser("extract-show", help="Scan and print ANSI color swatches.")
     p.add_argument("path", nargs="?", default=".")
-    p.add_argument("--max-colors", type=int, default=200)
-    p.add_argument("--max-size", type=int, default=5_000_000)
+    p.add_argument("-m", "--max-colors", type=int, default=200)
+    p.add_argument("-M", "--max-size", type=int, default=5_000_000)
     p.add_argument(
+        "-e",
         "--ext",
         action="append",
         default=[],
@@ -388,11 +389,12 @@ def main(argv: Optional[list[str]] = None) -> int:
     p.set_defaults(func=cmd_extract_show)
     p = sub.add_parser("hex2rgb", help="Convert a hex color to RGB.")
     p.add_argument("hex")
-    p.add_argument("--format", choices=["tuple", "dict"], default="dict")
-    p.add_argument("--allow-short", action="store_true", help="Allow 3-digit #abc form.")
+    p.add_argument("-f", "--format", choices=["tuple", "dict"], default="dict")
+    p.add_argument("-a", "--allow-short", action="store_true", help="Allow 3-digit #abc form.")
     p.set_defaults(func=cmd_hex2rgb)
     p = sub.add_parser("showcolor", help="Print random ANSI color blocks.")
     p.add_argument(
+        "-c",
         "--count",
         type=int,
         default=None,

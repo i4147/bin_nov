@@ -839,67 +839,71 @@ def build_parser() -> argparse.ArgumentParser:
 
     def add_common(sp: argparse.ArgumentParser, default_root: str = ".") -> None:
         sp.add_argument(
+            "-r",
             "--root",
             default=default_root,
             help="Root path to scan (default: current dir)",
         )
-        sp.add_argument("--dry-run", action="store_true", help="Do not write anything, just report")
+        sp.add_argument("-d", "--dry-run", action="store_true", help="Do not write anything, just report")
 
     sp = sub.add_parser("extract-cleanuri", help="Extract data: URIs from css/js/html and rewrite.")
     add_common(sp)
-    sp.add_argument("--out", default="assets")
+    sp.add_argument("-o", "--out", default="assets")
     sp.add_argument(
+        "-e",
         "--extensions",
         nargs="*",
         default=None,
         help="File extensions to scan (default: .css .js .html)",
     )
-    sp.add_argument("--hash", default="sha256")
-    sp.add_argument("--hash-len", type=int, default=64)
+    sp.add_argument("-h", "--hash", default="sha256")
+    sp.add_argument("-H", "--hash-len", type=int, default=64)
     sp.set_defaults(func=cmd_extract_cleanuri)
     sp = sub.add_parser("extract-images", help="Extract data:image/...;base64 URIs from files.")
     add_common(sp)
-    sp.add_argument("--out", default="extracted_images")
-    sp.add_argument("--extensions", nargs="*", default=None, help="Default: .ipynb .js .html")
+    sp.add_argument("-O", "--out", default="extracted_images")
+    sp.add_argument("-E", "--extensions", nargs="*", default=None, help="Default: .ipynb .js .html")
     sp.set_defaults(func=cmd_extract_images)
     sp = sub.add_parser("ttf-to-base64", help="Convert *.ttf files to base64 .txt files.")
     add_common(sp)
-    sp.add_argument("--pattern", default="*.ttf")
-    sp.add_argument("--force", action="store_true", help="Overwrite existing .txt files")
+    sp.add_argument("-p", "--pattern", default="*.ttf")
+    sp.add_argument("-f", "--force", action="store_true", help="Overwrite existing .txt files")
     sp.set_defaults(func=cmd_ttf_to_base64)
     sp = sub.add_parser("file-to-base64", help="Convert a single file to a base64 .txt.")
     sp.add_argument("file")
-    sp.add_argument("--output", default=None)
-    sp.add_argument("--force", action="store_true")
-    sp.add_argument("--dry-run", action="store_true")
+    sp.add_argument("-u", "--output", default=None)
+    sp.add_argument("-F", "--force", action="store_true")
+    sp.add_argument("-D", "--dry-run", action="store_true")
     sp.set_defaults(func=cmd_file_to_base64)
     sp = sub.add_parser("extract-css", help="Extract url(data:...;base64,...) from CSS files.")
     sp.add_argument("files", nargs="+")
-    sp.add_argument("--out", default="_static")
-    sp.add_argument("--hash", default="sha256")
-    sp.add_argument("--hash-len", type=int, default=12)
-    sp.add_argument("--dry-run", action="store_true")
+    sp.add_argument("-U", "--out", default="_static")
+    sp.add_argument("-a", "--hash", default="sha256")
+    sp.add_argument("-A", "--hash-len", type=int, default=12)
+    sp.add_argument("-R", "--dry-run", action="store_true")
     sp.set_defaults(func=cmd_extract_css)
     sp = sub.add_parser("extract-assets", help="Comprehensive extractor with magic-byte MIME detection.")
     add_common(sp)
-    sp.add_argument("--out", default="assets")
+    sp.add_argument("-t", "--out", default="assets")
     sp.add_argument(
+        "-x",
         "--extensions",
         nargs="*",
         default=None,
         help="Default: .html .css .js .jsx .tsx .ts",
     )
-    sp.add_argument("--hash", default="sha256")
-    sp.add_argument("--hash-len", type=int, default=16)
-    sp.add_argument("--no-magic", action="store_true", help="Disable magic-byte MIME sniffing")
+    sp.add_argument("-s", "--hash", default="sha256")
+    sp.add_argument("-S", "--hash-len", type=int, default=16)
+    sp.add_argument("-n", "--no-magic", action="store_true", help="Disable magic-byte MIME sniffing")
     sp.set_defaults(func=cmd_extract_assets)
     sp = sub.add_parser("extract-elements", help="Extract all data:...;base64 blobs into flat dir.")
     add_common(sp)
-    sp.add_argument("--out", default="extracted_base64")
-    sp.add_argument("--extensions", nargs="*", default=None, help="Default: texty extension set")
+    sp.add_argument("-T", "--out", default="extracted_base64")
+    sp.add_argument("-X", "--extensions", nargs="*", default=None, help="Default: texty extension set")
     sp.add_argument("--hash", default="sha256")
-    sp.add_argument("--hash-len", type=int, default=15)
+    sp.add_argument("-l", "--hash-len", type=int, default=15)
     sp.add_argument(
+        "-i",
         "--files",
         nargs="*",
         default=None,
@@ -910,12 +914,14 @@ def build_parser() -> argparse.ArgumentParser:
     add_common(sp)
     sp.add_argument("--out", default="output")
     sp.add_argument(
+        "-w",
         "--download-remote",
         action="store_true",
         help="Also download remote http(s) assets",
     )
-    sp.add_argument("--timeout", type=float, default=10.0)
+    sp.add_argument("-I", "--timeout", type=float, default=10.0)
     sp.add_argument(
+        "-L",
         "--files",
         nargs="*",
         default=None,
@@ -924,8 +930,8 @@ def build_parser() -> argparse.ArgumentParser:
     sp.set_defaults(func=cmd_extract_html)
     sp = sub.add_parser("list-lines", help="Report every line containing 'base64,'.")
     add_common(sp)
-    sp.add_argument("--report", default="b64", help="Output report file (default 'b64')")
-    sp.add_argument("--extensions", nargs="*", default=None)
+    sp.add_argument("-P", "--report", default="b64", help="Output report file (default 'b64')")
+    sp.add_argument("-N", "--extensions", nargs="*", default=None)
     sp.add_argument("--files", nargs="*", default=None)
     sp.set_defaults(func=cmd_list_lines)
     return p

@@ -93,6 +93,7 @@ def main() -> int:
         help="output format: woff, woff2, or ttf",
     )
     parser.add_argument(
+        "-k",
         "--keep",
         action="store_true",
         help="keep source files after successful conversion",

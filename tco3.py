@@ -508,6 +508,7 @@ def parse_args() -> argparse.Namespace:
         help="Output JSON file.",
     )
     parser.add_argument(
+        "-f",
         "--failed",
         default="failed.txt",
         help="Failed chunk indices file.",
@@ -539,18 +540,21 @@ def parse_args() -> argparse.Namespace:
         help="Minimum delay between requests.",
     )
     parser.add_argument(
+        "-c",
         "--chunk-size",
         type=int,
         default=2500,
         help="Maximum chunk size in characters.",
     )
     parser.add_argument(
+        "-S",
         "--save-every",
         type=int,
         default=10,
         help="Save JSON after every N completed chunks.",
     )
     parser.add_argument(
+        "-n",
         "--no-continue",
         action="store_true",
         help="Ignore an existing output file.",

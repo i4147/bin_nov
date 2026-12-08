@@ -1,16 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
 
-"""
-Rename HTML files after the title of the page. Extracts the <title> (tree-sitter when available, otherwise a regex), transliterates non-Latin titles, normalises the result into a safe file name within the length limit and renames the files below the current directory in parallel, reporting the results.
-
-Usage:
-    rename_html_by_title
-
-Examples:
-    $ rename_html_by_title Runs as a script (python rename_html_by_title.py) in the directory it should act on; the module can also be imported.
-
-"""
-
 from __future__ import annotations
 
 import html
@@ -27,24 +16,14 @@ import sys
 
 from loguru import logger
 from typing import Any
+from unidecode import unidecode
+import regex
+from dh import MAX_WORKERS
 
-try:
-    TREE_SITTER_AVAILABLE = True
-except ImportError:
-    TREE_SITTER_AVAILABLE = False
-try:
-    from unidecode import unidecode
+TREE_SITTER_AVAILABLE = True
+UNIDECODE_AVAILABLE = True
+REGEX_AVAILABLE = True
 
-    UNIDECODE_AVAILABLE = True
-except ImportError:
-    UNIDECODE_AVAILABLE = False
-try:
-    import regex
-
-    REGEX_AVAILABLE = True
-except ImportError:
-    REGEX_AVAILABLE = False
-    regex = re
 SUPPORTED_EXT: set[str] = {".html", ".htm"}
 CHUNK_SIZE: int = 8192
 MAX_FILE_SIZE: int = 50 * 1024 * 1024
@@ -646,7 +625,7 @@ class FileDiscovery:
 
         discovered: list[Path] = []
         seen: set[Path] = set()
-        with ThreadPoolExecutor(max_workers=4) as executor:
+        with ThreadPoolExecutor(max_workers=MAX_WORKERS) as executor:
             futures = []
             for path_str in paths:
                 path: Path = Path(path_str).resolve()
@@ -700,8 +679,6 @@ class HtmlRenamerApp:
 
     def run(self) -> None:
 
-        from dh import MAX_WORKERS as WORKERS
-
         print("=" * 70)
         print("HTML File Renamer (by Title Tag)")
         print("=" * 70)
@@ -711,8 +688,8 @@ class HtmlRenamerApp:
             logger.warning("No HTML files found")
             return
         print(f"Found {len(files):,} HTML files")
-        print(f"Processing with {WORKERS} workers...")
-        with Pool(WORKERS) as pool:
+        print(f"Processing with {MAX_WORKERS} workers...")
+        with Pool(MAX_WORKERS) as pool:
             async_results = []
             for path in files:
                 result = pool.apply_async(process_file_task, (path,))

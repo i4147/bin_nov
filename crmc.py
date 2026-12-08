@@ -457,6 +457,7 @@ def build_parser() -> argparse.ArgumentParser:
         help="files or directories to process recursively (default: current directory)",
     )
     parser.add_argument(
+        "-p",
         "--pool-method",
         choices=POOL_METHODS,
         default="imap_unordered",
@@ -474,13 +475,15 @@ def build_parser() -> argparse.ArgumentParser:
         action="store_true",
         help="show what would change without writing anything",
     )
-    parser.add_argument("--diff", action="store_true", help="print a unified diff of every change")
+    parser.add_argument("-D", "--diff", action="store_true", help="print a unified diff of every change")
     parser.add_argument(
+        "-b",
         "--backup",
         action="store_true",
         help="copy each file to '<name>.bak' before modifying it (never overwrites a .bak)",
     )
     parser.add_argument(
+        "-f",
         "--fallback-encoding",
         type=_codec_name,
         metavar="ENCODING",
@@ -488,6 +491,7 @@ def build_parser() -> argparse.ArgumentParser:
         "write them back in that encoding; by default such files are skipped",
     )
     parser.add_argument(
+        "-e",
         "--exclude",
         action="append",
         default=[],

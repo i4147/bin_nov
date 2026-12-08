@@ -140,11 +140,13 @@ def parse_args() -> argparse.Namespace:
 
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
+        "-d",
         "--directory",
         default=DIRECTORY,
         help="Directory to scan and rename.",
     )
     parser.add_argument(
+        "-p",
         "--pool-method",
         choices=POOL_METHODS,
         default="map",

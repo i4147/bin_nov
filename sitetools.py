@@ -508,6 +508,7 @@ def main() -> None:
     subparsers.add_parser("rename-json", help="Rename JSON files based on internal package name")
     p_rm = subparsers.add_parser("rename-meta", help="Rename and move METADATA/.metadata files")
     p_rm.add_argument(
+        "-t",
         "--target-dir",
         default="/data/data/com.termux/files/home/tmp/metadata",
         help="Target directory",

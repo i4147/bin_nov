@@ -51,10 +51,10 @@ app = typer.Typer(rich_markup_mode="rich", no_args_is_help=True, add_completion=
 
 TokenOpt = Annotated[
     Optional[str],
-    typer.Option("--token", envvar="GITHUB_TOKEN", help="GitHub API token"),
+    typer.Option("-t", "--token", envvar="GITHUB_TOKEN", help="GitHub API token"),
 ]
-EnvFileOpt = Annotated[Path, typer.Option("--env-file", help="Env file path")]
-UsernameOpt = Annotated[str, typer.Option("--username", help="GitHub username")]
+EnvFileOpt = Annotated[Path, typer.Option("-e", "--env-file", help="Env file path")]
+UsernameOpt = Annotated[str, typer.Option("-u", "--username", help="GitHub username")]
 
 
 def _run(cmd: list[str], cwd: Optional[Path] = None, check: bool = False) -> subprocess.CompletedProcess[str]:
@@ -284,7 +284,7 @@ def _version_cb(value: bool) -> None:
 def _main(
     version: Annotated[
         bool,
-        typer.Option("--version", callback=_version_cb, is_eager=True, help="Show version"),
+        typer.Option("-V", "--version", callback=_version_cb, is_eager=True, help="Show version"),
     ] = False,
     verbose: Annotated[bool, typer.Option("--verbose", "-v", help="Enable debug logging to stderr")] = False,
 ) -> None:
@@ -297,8 +297,8 @@ def _main(
 def create(
     name: Annotated[str, typer.Argument(help="Repository name")],
     description: Annotated[str, typer.Option("-d", "--description", help="Repo description")] = DEFAULT_DESCRIPTION,
-    private: Annotated[bool, typer.Option("--private/--public", help="Visibility")] = False,
-    auto_init: Annotated[bool, typer.Option("--auto-init", help="Initialize with README")] = False,
+    private: Annotated[bool, typer.Option("-p", "--private/--public", help="Visibility")] = False,
+    auto_init: Annotated[bool, typer.Option("-a", "--auto-init", help="Initialize with README")] = False,
     token: TokenOpt = None,
     env_file: EnvFileOpt = DEFAULT_ENV_FILE,
     username: UsernameOpt = DEFAULT_USERNAME,
@@ -326,33 +326,33 @@ def push(
     name: Annotated[Optional[str], typer.Argument(help="Repo name (default: cwd basename)")] = None,
     branch: Annotated[str, typer.Option("--branch", "-b", help="Branch name")] = DEFAULT_BRANCH,
     message: Annotated[Optional[str], typer.Option("-m", "--message", help="Commit message")] = None,
-    remote: Annotated[str, typer.Option("--remote", help="Remote name")] = "origin",
-    protocol: Annotated[Literal["ssh", "https"], typer.Option("--protocol", help="URL protocol")] = "ssh",
-    private: Annotated[bool, typer.Option("--private/--public", help="Visibility")] = False,
+    remote: Annotated[str, typer.Option("-r", "--remote", help="Remote name")] = "origin",
+    protocol: Annotated[Literal["ssh", "https"], typer.Option("-P", "--protocol", help="URL protocol")] = "ssh",
+    private: Annotated[bool, typer.Option("-R", "--private/--public", help="Visibility")] = False,
     description: Annotated[Optional[str], typer.Option("-d", "--description", help="Repo description")] = None,
     existing: Annotated[
         Literal["ask", "merge", "new", "exit"],
-        typer.Option("--existing", help="Behavior when a git repo already exists"),
+        typer.Option("-E", "--existing", help="Behavior when a git repo already exists"),
     ] = "merge",
-    no_gitignore: Annotated[bool, typer.Option("--no-gitignore", help="Skip copying ~/.gitignore")] = False,
-    no_readme: Annotated[bool, typer.Option("--no-readme", help="Skip auto README creation")] = False,
-    no_commit: Annotated[bool, typer.Option("--no-commit", help="Skip commit step")] = False,
+    no_gitignore: Annotated[bool, typer.Option("-n", "--no-gitignore", help="Skip copying ~/.gitignore")] = False,
+    no_readme: Annotated[bool, typer.Option("-N", "--no-readme", help="Skip auto README creation")] = False,
+    no_commit: Annotated[bool, typer.Option("-o", "--no-commit", help="Skip commit step")] = False,
     no_push: Annotated[
         bool,
-        typer.Option("--no-push", help="Local-only: skip remote creation and push"),
+        typer.Option("-O", "--no-push", help="Local-only: skip remote creation and push"),
     ] = False,
     pull_rebase: Annotated[
         bool,
-        typer.Option("--pull-rebase/--no-pull-rebase", help="Auto-rebase on push rejection"),
+        typer.Option("-U", "--pull-rebase/--no-pull-rebase", help="Auto-rebase on push rejection"),
     ] = True,
     yes: Annotated[bool, typer.Option("--yes", "-y", help="Non-interactive mode")] = False,
     token: TokenOpt = None,
     env_file: EnvFileOpt = DEFAULT_ENV_FILE,
     username: UsernameOpt = DEFAULT_USERNAME,
-    git_user: Annotated[str, typer.Option("--git-user", help="git user.name")] = DEFAULT_GIT_USER,
-    git_email: Annotated[str, typer.Option("--git-email", help="git user.email")] = DEFAULT_GIT_EMAIL,
+    git_user: Annotated[str, typer.Option("-g", "--git-user", help="git user.name")] = DEFAULT_GIT_USER,
+    git_email: Annotated[str, typer.Option("-G", "--git-email", help="git user.email")] = DEFAULT_GIT_EMAIL,
     global_gitignore: Annotated[
-        Path, typer.Option("--global-gitignore", help="Path to global .gitignore")
+        Path, typer.Option("-l", "--global-gitignore", help="Path to global .gitignore")
     ] = DEFAULT_GLOBAL_GITIGNORE,
 ) -> None:
 

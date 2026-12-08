@@ -826,6 +826,7 @@ def build_argparser() -> argparse.ArgumentParser:
     p.add_argument("-F", "--fixed-strings", action="store_true")
     p.add_argument("-v", "--invert-match", action="store_true")
     p.add_argument(
+        "-m",
         "--multiline",
         action="store_true",
         help="Allow the pattern to span multiple lines (DOTALL)",
@@ -837,14 +838,15 @@ def build_argparser() -> argparse.ArgumentParser:
         help="Print only the matched (or replaced) parts of lines",
     )
     p.add_argument(
+        "-R",
         "--replace",
         metavar="REPL",
         help="Replace matches with REPL in output (\\1 backrefs). Does NOT modify files.",
     )
     p.add_argument("-n", "--line-number", action="store_true", default=True)
-    p.add_argument("--no-line-number", dest="line_number", action="store_false")
+    p.add_argument("-N", "--no-line-number", dest="line_number", action="store_false")
     p.add_argument("-l", "--files-with-matches", action="store_true")
-    p.add_argument("--files-without-match", action="store_true")
+    p.add_argument("-f", "--files-without-match", action="store_true")
     p.add_argument("-c", "--count", action="store_true")
     p.add_argument(
         "-q",
@@ -852,13 +854,14 @@ def build_argparser() -> argparse.ArgumentParser:
         action="store_true",
         help="Suppress output; exit status indicates match",
     )
-    p.add_argument("--json", action="store_true", help="Emit one JSON object per match")
-    p.add_argument("--heading", action="store_true", default=None)
-    p.add_argument("--no-heading", dest="heading", action="store_false")
-    p.add_argument("--sort", choices=("path", "none"), default="none")
+    p.add_argument("-j", "--json", action="store_true", help="Emit one JSON object per match")
+    p.add_argument("-h", "--heading", action="store_true", default=None)
+    p.add_argument("-O", "--no-heading", dest="heading", action="store_false")
+    p.add_argument("-s", "--sort", choices=("path", "none"), default="none")
     p.add_argument("--color", choices=("auto", "always", "never"), default="auto")
     p.add_argument("--no-color", dest="color", action="store_const", const="never")
     p.add_argument(
+        "-u",
         "--out-file",
         dest="out_file",
         metavar="FILE",
@@ -875,12 +878,13 @@ def build_argparser() -> argparse.ArgumentParser:
         metavar="N",
         help="Shorthand for -A N -B N",
     )
-    p.add_argument("--hidden", action="store_true")
+    p.add_argument("-H", "--hidden", action="store_true")
     p.add_argument("-g", "--glob", action="append")
     p.add_argument("-x", "--exclude", action="append")
-    p.add_argument("--exclude-dir", action="append", default=[], metavar="NAME")
-    p.add_argument("--max-depth", type=int, default=None, metavar="N")
+    p.add_argument("-E", "--exclude-dir", action="append", default=[], metavar="NAME")
+    p.add_argument("-a", "--max-depth", type=int, default=None, metavar="N")
     p.add_argument(
+        "-X",
         "--max-filesize",
         type=int,
         default=10_000_000,
@@ -896,6 +900,7 @@ def build_argparser() -> argparse.ArgumentParser:
         help="Stop after N matches per file",
     )
     p.add_argument(
+        "-I",
         "--no-ignore",
         action="store_true",
         help="Do not honour .gitignore / .ignore files",
@@ -906,14 +911,15 @@ def build_argparser() -> argparse.ArgumentParser:
         action="store_true",
         help="Follow symlinks (with cycle detection)",
     )
-    p.add_argument("--encoding", default="utf-8", metavar="ENC")
+    p.add_argument("-d", "--encoding", default="utf-8", metavar="ENC")
     p.add_argument(
+        "-S",
         "--files",
         action="store_true",
         help="List files that would be searched, then exit",
     )
-    p.add_argument("--stats", action="store_true", help="Print a summary to stderr at the end")
-    p.add_argument("--no-messages", action="store_true", help="Suppress per-file error reporting")
+    p.add_argument("-T", "--stats", action="store_true", help="Print a summary to stderr at the end")
+    p.add_argument("-G", "--no-messages", action="store_true", help="Suppress per-file error reporting")
     p.add_argument(
         "paths",
         nargs="*",

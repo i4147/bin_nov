@@ -348,12 +348,13 @@ def build_parser() -> argparse.ArgumentParser:
     tp = sub.add_parser("to-py", help=".ipynb -> .py")
     tp.add_argument("paths", nargs="*", type=Path)
     tp.add_argument(
+        "-h",
         "--hoist-imports",
         action="store_true",
         help="Move imports/env lines to top (nb2py)",
     )
-    tp.add_argument("--wrap-main", action="store_true", help="Indent body under __main__ (nb2py)")
-    tp.add_argument("--magics", choices=("comment", "drop", "keep"), default="comment")
+    tp.add_argument("-w", "--wrap-main", action="store_true", help="Indent body under __main__ (nb2py)")
+    tp.add_argument("-m", "--magics", choices=("comment", "drop", "keep"), default="comment")
     tp.set_defaults(handler=cmd_to_py)
     tm = sub.add_parser("to-md", help=".ipynb -> .md")
     tm.add_argument("paths", nargs="*", type=Path)
@@ -362,6 +363,7 @@ def build_parser() -> argparse.ArgumentParser:
     ti.add_argument("paths", nargs="+", type=Path)
     ti.add_argument("-o", "--output", type=Path, default=None, help="Single-file output name")
     ti.add_argument(
+        "-s",
         "--split",
         choices=("auto", "single", "blank"),
         default="auto",

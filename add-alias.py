@@ -27,11 +27,13 @@ def parse_args():
         help='Alias in name=command form; quote the whole argument, e.g. "h=cd ~"',
     )
     parser.add_argument(
+        "-f",
         "--file",
         type=Path,
         help="Aliases file to update (default: ~/.config/zsh.d/aliases.zsh)",
     )
     parser.add_argument(
+        "-d",
         "--dry-run",
         action="store_true",
         help="Show the proposed result without writing the file",

@@ -279,6 +279,7 @@ def parse_args() -> ConversionConfig:
         help="Recursively search for CSV files",
     )
     parser.add_argument(
+        "-n",
         "--no-overwrite",
         action="store_true",
         help="Do not overwrite existing JSON files",
@@ -289,48 +290,51 @@ def parse_args() -> ConversionConfig:
         default="auto",
         help="Input CSV encoding (default: auto-detect)",
     )
-    parser.add_argument("--compact", action="store_true", help="Output compact JSON")
+    parser.add_argument("-c", "--compact", action="store_true", help="Output compact JSON")
     parser.add_argument("-j", "--jobs", type=int, default=4, help="Max parallel workers")
-    parser.add_argument("--skip-empty", action="store_true", help="Skip empty rows")
-    parser.add_argument("--flatten", action="store_true", help="Remove None values from rows")
+    parser.add_argument("-s", "--skip-empty", action="store_true", help="Skip empty rows")
+    parser.add_argument("-f", "--flatten", action="store_true", help="Remove None values from rows")
     parser.add_argument("-k", "--key-field", help="Use field as JSON object key")
-    parser.add_argument("--include-headers", action="store_true", help="Include headers in output")
-    parser.add_argument("--no-detect-dialect", action="store_true", help="Disable CSV dialect detection")
-    parser.add_argument("--delimiter", help="CSV delimiter (overrides auto-detection)")
-    parser.add_argument("--quotechar", help="CSV quote character (overrides auto-detection)")
-    parser.add_argument("--skipinitialspace", action="store_true", help="Skip spaces after delimiter")
-    parser.add_argument("--strict", action="store_true", help="Enable strict CSV parsing")
-    parser.add_argument("--fieldnames", nargs="+", help="Custom field names")
-    parser.add_argument("--restkey", help="Key for extra fields")
-    parser.add_argument("--restval", help="Value for missing fields")
-    parser.add_argument("--errors", default="strict", help="Error handling for CSV reading")
-    parser.add_argument("--encoding-errors", default="strict", help="Error handling for encoding")
+    parser.add_argument("-i", "--include-headers", action="store_true", help="Include headers in output")
+    parser.add_argument("-N", "--no-detect-dialect", action="store_true", help="Disable CSV dialect detection")
+    parser.add_argument("-d", "--delimiter", help="CSV delimiter (overrides auto-detection)")
+    parser.add_argument("-q", "--quotechar", help="CSV quote character (overrides auto-detection)")
+    parser.add_argument("-S", "--skipinitialspace", action="store_true", help="Skip spaces after delimiter")
+    parser.add_argument("-t", "--strict", action="store_true", help="Enable strict CSV parsing")
+    parser.add_argument("-F", "--fieldnames", nargs="+", help="Custom field names")
+    parser.add_argument("-R", "--restkey", help="Key for extra fields")
+    parser.add_argument("-E", "--restval", help="Value for missing fields")
+    parser.add_argument("-O", "--errors", default="strict", help="Error handling for CSV reading")
+    parser.add_argument("-C", "--encoding-errors", default="strict", help="Error handling for encoding")
     parser.add_argument(
+        "-D",
         "--dry-run",
         action="store_true",
         help="Show what would be done without doing it",
     )
     parser.add_argument("--force", action="store_true", help="Force overwrite even with --no-overwrite")
-    parser.add_argument("--backup", action="store_true", help="Backup existing files before overwrite")
-    parser.add_argument("--backup-suffix", default=".bak", help="Backup file suffix")
-    parser.add_argument("--checksum", action="store_true", help="Calculate and display SHA256 checksums")
-    parser.add_argument("--no-parallel", action="store_true", help="Disable parallel processing")
-    parser.add_argument("--batch-size", type=int, default=1000, help="Batch size for processing")
-    parser.add_argument("--stream", action="store_true", help="Stream processing mode")
-    parser.add_argument("--no-atomic-write", action="store_true", help="Disable atomic file writes")
-    parser.add_argument("--temp-dir", type=Path, help="Temporary directory for atomic writes")
-    parser.add_argument("--no-preserve-order", action="store_true", help="Don't preserve key order")
-    parser.add_argument("--nan-inf", action="store_true", help="Allow NaN/Infinity in JSON")
-    parser.add_argument("--no-allow-nan", action="store_true", help="Disallow NaN/Infinity in JSON")
+    parser.add_argument("-b", "--backup", action="store_true", help="Backup existing files before overwrite")
+    parser.add_argument("-B", "--backup-suffix", default=".bak", help="Backup file suffix")
+    parser.add_argument("-h", "--checksum", action="store_true", help="Calculate and display SHA256 checksums")
+    parser.add_argument("-p", "--no-parallel", action="store_true", help="Disable parallel processing")
+    parser.add_argument("-a", "--batch-size", type=int, default=1000, help="Batch size for processing")
+    parser.add_argument("-T", "--stream", action="store_true", help="Stream processing mode")
+    parser.add_argument("-A", "--no-atomic-write", action="store_true", help="Disable atomic file writes")
+    parser.add_argument("-m", "--temp-dir", type=Path, help="Temporary directory for atomic writes")
+    parser.add_argument("-P", "--no-preserve-order", action="store_true", help="Don't preserve key order")
+    parser.add_argument("-I", "--nan-inf", action="store_true", help="Allow NaN/Infinity in JSON")
+    parser.add_argument("-l", "--no-allow-nan", action="store_true", help="Disallow NaN/Infinity in JSON")
     parser.add_argument("--separators", nargs=2, help="JSON item and key separators")
-    parser.add_argument("--sort-keys", action="store_true", help="Sort JSON keys")
+    parser.add_argument("-K", "--sort-keys", action="store_true", help="Sort JSON keys")
     parser.add_argument(
+        "-u",
         "--no-ensure-ascii",
         action="store_true",
         help="Don't escape non-ASCII characters",
     )
     parser.add_argument("--indent", type=int, default=4, help="JSON indentation level")
     parser.add_argument(
+        "-L",
         "--log-level",
         default="INFO",
         choices=["DEBUG", "INFO", "WARNING", "ERROR"],
@@ -425,20 +429,20 @@ async def run() -> int:
     parser.add_argument("-o", "--output", type=Path, default=Path(), help="Output directory")
     parser.add_argument("-v", "--verbose", action="store_true", help="Verbose output")
     parser.add_argument("-r", "--recursive", action="store_true", help="Recursive search")
-    parser.add_argument("--no-overwrite", action="store_true", help="No overwrite")
+    parser.add_argument("-V", "--no-overwrite", action="store_true", help="No overwrite")
     parser.add_argument("-e", "--encoding", default="auto", help="Encoding")
-    parser.add_argument("--compact", action="store_true", help="Compact JSON")
+    parser.add_argument("-M", "--compact", action="store_true", help="Compact JSON")
     parser.add_argument("-j", "--jobs", type=int, default=4, help="Parallel workers")
-    parser.add_argument("--skip-empty", action="store_true", help="Skip empty rows")
+    parser.add_argument("-y", "--skip-empty", action="store_true", help="Skip empty rows")
     parser.add_argument("--flatten", action="store_true", help="Flatten rows")
     parser.add_argument("-k", "--key-field", help="Key field")
-    parser.add_argument("--dry-run", action="store_true", help="Dry run")
+    parser.add_argument("-Y", "--dry-run", action="store_true", help="Dry run")
     parser.add_argument("--force", action="store_true", help="Force overwrite")
-    parser.add_argument("--backup", action="store_true", help="Backup files")
-    parser.add_argument("--checksum", action="store_true", help="Checksums")
+    parser.add_argument("-U", "--backup", action="store_true", help="Backup files")
+    parser.add_argument("-H", "--checksum", action="store_true", help="Checksums")
     parser.add_argument("--no-parallel", action="store_true", help="Disable parallel")
-    parser.add_argument("--no-atomic-write", action="store_true", help="Disable atomic writes")
-    parser.add_argument("--log-level", default="INFO", help="Log level")
+    parser.add_argument("-w", "--no-atomic-write", action="store_true", help="Disable atomic writes")
+    parser.add_argument("-g", "--log-level", default="INFO", help="Log level")
 
     args = parser.parse_args()
 

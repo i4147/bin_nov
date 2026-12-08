@@ -754,15 +754,17 @@ def build_parser() -> argparse.ArgumentParser:
     p = sub.add_parser("bench", help="try every codec at its best level; keep best")
     p.add_argument("path")
     _common_output(p)
-    p.add_argument("--algos", nargs="+", default=None, help="restrict to these codec names")
-    p.add_argument("--level", type=int, default=None, help="override the codec's default level")
-    p.add_argument("--keep-all", action="store_true", help="do not delete losing outputs")
+    p.add_argument("-A", "--algos", nargs="+", default=None, help="restrict to these codec names")
+    p.add_argument("-L", "--level", type=int, default=None, help="override the codec's default level")
+    p.add_argument("-k", "--keep-all", action="store_true", help="do not delete losing outputs")
     p.add_argument(
+        "-m",
         "--mp-chunks",
         action="store_true",
         help="parallel chunked compression (best_compression.py mode)",
     )
     p.add_argument(
+        "-C",
         "--chunk-size",
         type=int,
         default=4,
@@ -773,8 +775,8 @@ def build_parser() -> argparse.ArgumentParser:
     p = sub.add_parser("archive", help="recursively best-codec every non-archive file")
     p.add_argument("path")
     _common_output(p)
-    p.add_argument("--algos", nargs="+", default=None, help="restrict to these codec names")
-    p.add_argument("--keep-all", action="store_true", help="(reserved for parity)")
+    p.add_argument("-g", "--algos", nargs="+", default=None, help="restrict to these codec names")
+    p.add_argument("-K", "--keep-all", action="store_true", help="(reserved for parity)")
     _common_workers(p)
     p.set_defaults(func=cmd_archive)
     p = sub.add_parser("compress", help="compress a file or directory with ONE codec")
@@ -787,14 +789,16 @@ def build_parser() -> argparse.ArgumentParser:
         default=None,
         help="compression level (codec-specific; default = codec's best)",
     )
-    p.add_argument("--keep", action="store_true", help="keep the original after compressing")
+    p.add_argument("-e", "--keep", action="store_true", help="keep the original after compressing")
     p.add_argument(
+        "-r",
         "--recursive",
         action="store_true",
         help="compress each file individually (cramer.py mode); "
         "otherwise the directory is tarred as one unit (xxr.py mode)",
     )
     p.add_argument(
+        "-n",
         "--no-verify",
         dest="verify",
         action="store_false",
@@ -813,8 +817,8 @@ def build_parser() -> argparse.ArgumentParser:
         choices=sorted(CODECS) + ["zlib"],
         help="codec (default: inferred from filename)",
     )
-    p.add_argument("--keep", action="store_true", help="keep the archive after decompressing")
-    p.add_argument("--recursive", action="store_true", help="recurse into subdirectories")
+    p.add_argument("-E", "--keep", action="store_true", help="keep the archive after decompressing")
+    p.add_argument("-R", "--recursive", action="store_true", help="recurse into subdirectories")
     _common_output(p)
     _common_workers(p)
     p.set_defaults(func=cmd_decompress)
@@ -837,6 +841,7 @@ def build_parser() -> argparse.ArgumentParser:
     )
     p.add_argument("--level", "-l", type=int, default=None, help="compression level")
     p.add_argument(
+        "-p",
         "--keep",
         action="store_true",
         help="(decompress only) keep archive after extraction",

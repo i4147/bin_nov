@@ -348,7 +348,7 @@ def build_arg_parser() -> argparse.ArgumentParser:
     )
     parser.add_argument("files", nargs="*", help="Files to display (use '-' for stdin)")
     parser.add_argument("-l", "--language", help="Set the language for syntax highlighting")
-    parser.add_argument("--theme", default="monokai", help="Color theme (see --list-themes)")
+    parser.add_argument("-t", "--theme", default="monokai", help="Color theme (see --list-themes)")
     parser.add_argument(
         "-p",
         "--plain",
@@ -356,6 +356,7 @@ def build_arg_parser() -> argparse.ArgumentParser:
         help="Plain output: no line numbers, header, grid or git markers",
     )
     parser.add_argument(
+        "-s",
         "--style",
         default="full",
         choices=["full", "plain", "numbers", "grid", "header", "changes"],
@@ -374,11 +375,11 @@ def build_arg_parser() -> argparse.ArgumentParser:
         type=int,
         help="Highlight a specific line (repeatable)",
     )
-    parser.add_argument("--paging", default="auto", choices=["auto", "always", "never"])
-    parser.add_argument("--color", default="auto", choices=["auto", "always", "never"])
-    parser.add_argument("--tabs", type=int, default=4, dest="tab_width")
-    parser.add_argument("--list-languages", action="store_true")
-    parser.add_argument("--list-themes", action="store_true")
+    parser.add_argument("-P", "--paging", default="auto", choices=["auto", "always", "never"])
+    parser.add_argument("-c", "--color", default="auto", choices=["auto", "always", "never"])
+    parser.add_argument("-T", "--tabs", type=int, default=4, dest="tab_width")
+    parser.add_argument("-L", "--list-languages", action="store_true")
+    parser.add_argument("-i", "--list-themes", action="store_true")
 
     return parser
 

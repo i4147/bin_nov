@@ -627,7 +627,7 @@ def _parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(description="Translate a word-list file into a JSON mapping on Termux.")
     parser.add_argument("-i", "--input", default="words.txt")
     parser.add_argument("-o", "--output", default="words.json")
-    parser.add_argument("--failed", default="failed.txt")
+    parser.add_argument("-f", "--failed", default="failed.txt")
     parser.add_argument("-s", "--source", default="fr")
     parser.add_argument("-t", "--target", default="en")
     parser.add_argument(
@@ -647,12 +647,14 @@ def _parse_args() -> argparse.Namespace:
         help="delay before each request per worker (default: 0.5)",
     )
     parser.add_argument(
+        "-S",
         "--save-every",
         type=int,
         default=50,
         help="save after this many completed words (default: 50)",
     )
     parser.add_argument(
+        "-n",
         "--no-continue",
         action="store_true",
         help="ignore an existing output file and start fresh",

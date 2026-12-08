@@ -266,11 +266,12 @@ def main() -> int:
         help="Also remove lines containing only whitespace",
     )
     parser.add_argument(
+        "-S",
         "--show-binary",
         action="store_true",
         help="Show all skipped binary files instead of just first 5",
     )
-    parser.add_argument("--no-color", action="store_true", help="Disable ANSI color codes")
+    parser.add_argument("-n", "--no-color", action="store_true", help="Disable ANSI color codes")
     args = parser.parse_args()
     if args.no_color or not sys.stdout.isatty():
         ANSI.disable()

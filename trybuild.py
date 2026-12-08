@@ -178,16 +178,17 @@ def tail(text: str | None) -> str:
 def parse_args() -> argparse.Namespace:
 
     parser = argparse.ArgumentParser(description="Build every Python project under the current directory.")
-    parser.add_argument("--out", metavar="DIR", help="keep built artifacts here (default: discard)")
-    parser.add_argument("--no-isolation", action="store_true", help="build in the current environment")
+    parser.add_argument("-o", "--out", metavar="DIR", help="keep built artifacts here (default: discard)")
+    parser.add_argument("-n", "--no-isolation", action="store_true", help="build in the current environment")
     parser.add_argument(
+        "-t",
         "--timeout",
         type=int,
         default=900,
         metavar="SEC",
         help="per-project timeout (default: 900)",
     )
-    parser.add_argument("--log-file", metavar="FILE", help="also write errors to this file")
+    parser.add_argument("-l", "--log-file", metavar="FILE", help="also write errors to this file")
     args = parser.parse_args()
     if args.timeout < 1:
         parser.error("--timeout must be at least 1")

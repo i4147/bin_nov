@@ -102,12 +102,14 @@ def main() -> int:
     )
     parser_similar.add_argument("input", type=Path, help="Input wordlist file")
     parser_similar.add_argument(
+        "-m",
         "--mmap-threshold",
         type=float,
         default=5.0,
         help="File size threshold (in MB) to trigger memory-mapped reading.",
     )
     parser_similar.add_argument(
+        "-o",
         "--out-similar",
         type=Path,
         default=Path("similar.txt"),
@@ -120,6 +122,7 @@ def main() -> int:
     )
     parser_repeats.add_argument("input", type=Path, help="Input wordlist file")
     parser_repeats.add_argument(
+        "-p",
         "--pattern",
         type=str,
         default=r"^(.)\1+$",

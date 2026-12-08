@@ -463,6 +463,7 @@ def parse_args() -> argparse.Namespace:
         description="Detect and optionally move empty classes, functions, and stubs using LibCST."
     )
     parser.add_argument(
+        "-m",
         "--move",
         action="store_true",
         help="Move detected empty entities into the output file (default: ./empty.py).",
@@ -481,6 +482,7 @@ def parse_args() -> argparse.Namespace:
         help="Recursively scan subdirectories under '.'.",
     )
     parser.add_argument(
+        "-e",
         "--exclude-dir",
         action="append",
         default=[],
@@ -488,44 +490,53 @@ def parse_args() -> argparse.Namespace:
         help="Additional directory name to exclude during recursive scan (repeatable).",
     )
     parser.add_argument(
+        "-d",
         "--dry-run",
+        "-c",
         "--check",
         dest="dry_run",
         action="store_true",
         help="Report matches without modifying files; exit with code 1 if any are found.",
     )
     parser.add_argument(
+        "-k",
         "--kind",
         choices=("all", "class", "function", "method"),
         default="all",
         help="Entity kind to detect (default: all).",
     )
     parser.add_argument(
+        "-i",
         "--include-ellipsis",
         action="store_true",
         help="Treat `...` (Ellipsis) bodies as empty/stub bodies.",
     )
     parser.add_argument(
+        "-I",
         "--include-not-implemented",
         action="store_true",
         help="Treat `raise NotImplementedError...` bodies as empty/stub bodies.",
     )
     parser.add_argument(
+        "-n",
         "--include-nested",
         action="store_true",
         help="Include nested classes, inner functions, and class methods.",
     )
     parser.add_argument(
+        "-N",
         "--include-decorated",
         action="store_true",
         help="Include decorated classes/functions/methods (e.g., @abstractmethod, @overload).",
     )
     parser.add_argument(
+        "-O",
         "--no-dedup",
         action="store_true",
         help="Allow appending duplicate blocks to the output file on repeated --move runs.",
     )
     parser.add_argument(
+        "-j",
         "--json",
         action="store_true",
         dest="json_output",
@@ -545,6 +556,7 @@ def parse_args() -> argparse.Namespace:
         help="Quiet mode: only warnings/errors on stderr and minimal output.",
     )
     parser.add_argument(
+        "-w",
         "--workers",
         type=int,
         default=None,

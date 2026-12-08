@@ -237,19 +237,22 @@ def main() -> None:
         sys.exit("Error: This script requires Python 3.14 or newer to use InterpreterPoolExecutor.")
 
     parser = argparse.ArgumentParser(description="Python 3.14 Duplicate Detector via Subinterpreters")
-    parser.add_argument("--dir", type=str, default=".", help="Root directory to scan recursively")
+    parser.add_argument("-d", "--dir", type=str, default=".", help="Root directory to scan recursively")
     parser.add_argument(
+        "-D",
         "--disable-fuzzy",
         action="store_true",
         help="Disable variable alpha-renaming matching",
     )
     parser.add_argument(
+        "-m",
         "--min-nodes",
         type=int,
         default=MIN_AST_NODES,
         help="Minimum AST node count threshold",
     )
     parser.add_argument(
+        "-M",
         "--max-duplicates",
         type=int,
         default=-1,

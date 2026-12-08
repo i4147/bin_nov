@@ -508,7 +508,7 @@ def build_parser() -> argparse.ArgumentParser:
     sub = parser.add_subparsers(dest="command", required=True)
     p_stems = sub.add_parser("stems", help="Print file stems, truncated at the first '-'")
     p_stems.add_argument("directory", nargs="?", default=".")
-    p_stems.add_argument("--sep", default="   ", help="Separator (default: 3 spaces)")
+    p_stems.add_argument("-s", "--sep", default="   ", help="Separator (default: 3 spaces)")
     p_dirs = sub.add_parser("dirs", help="Print directory names prefixed with '-'")
     p_dirs.add_argument("directory", nargs="?", default=".")
     p_ls = sub.add_parser("ls", help="List directory contents")
@@ -519,40 +519,45 @@ def build_parser() -> argparse.ArgumentParser:
         action="store_true",
         help="Recurse into subdirectories (files only)",
     )
-    p_ls.add_argument("--tree", action="store_true", help="Print a tree")
+    p_ls.add_argument("-t", "--tree", action="store_true", help="Print a tree")
     p_ls.add_argument("-l", "--long", action="store_true", help="Long listing")
-    p_ls.add_argument("--json", action="store_true", help="JSON output")
+    p_ls.add_argument("-j", "--json", action="store_true", help="JSON output")
     p_ls.add_argument(
+        "-g",
         "--git",
         action="store_true",
         help="Annotate entries with git status flags",
     )
-    p_ls.add_argument("--icons", action="store_true", help="Prefix icons")
+    p_ls.add_argument("-i", "--icons", action="store_true", help="Prefix icons")
     p_ls.add_argument("-a", "--all", action="store_true", help="Include dotfiles")
     p_ls.add_argument(
+        "-e",
         "--exclude-cache",
         action="store_true",
         help="Skip .git/__pycache__/.mypy_cache/.ruff_cache",
     )
     p_ls.add_argument(
+        "-S",
         "--sort-by",
         choices=("name", "size", "mtime", "ctime"),
         default="name",
     )
     p_ls.add_argument("-r", "--reverse", action="store_true")
-    p_ls.add_argument("--files-first", action="store_true")
-    p_ls.add_argument("--dirs-first", action="store_true")
+    p_ls.add_argument("-f", "--files-first", action="store_true")
+    p_ls.add_argument("-d", "--dirs-first", action="store_true")
     p_ls.add_argument(
+        "-L",
         "--layout",
         choices=("name-first", "size-first"),
         default="name-first",
     )
     p_ls.add_argument(
+        "-c",
         "--color",
         choices=("auto", "always", "never"),
         default="auto",
     )
-    p_ls.add_argument("--time-format", default="%H:%M")
+    p_ls.add_argument("-T", "--time-format", default="%H:%M")
     return parser
 
 

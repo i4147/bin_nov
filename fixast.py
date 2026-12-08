@@ -1012,17 +1012,19 @@ def build_parser() -> argparse.ArgumentParser:
         help="extra file or directory glob to skip",
     )
     parser.add_argument(
+        "-d",
         "--diff",
         action="store_true",
         help="print unified diffs of proposed/applied fixes",
     )
-    parser.add_argument("--backup", action="store_true", help="write <file>.bak before modifying")
+    parser.add_argument("-b", "--backup", action="store_true", help="write <file>.bak before modifying")
     parser.add_argument(
+        "-s",
         "--stdin",
         action="store_true",
         help="transform stdin to stdout instead of scanning files",
     )
-    parser.add_argument("--json", action="store_true", help="emit machine-readable summary on stdout")
+    parser.add_argument("-j", "--json", action="store_true", help="emit machine-readable summary on stdout")
     parser.add_argument(
         "-v",
         "--verbose",
@@ -1036,11 +1038,13 @@ def build_parser() -> argparse.ArgumentParser:
         help="suppress per-file output (summary only)",
     )
     parser.add_argument(
+        "-f",
         "--follow-symlinks",
         action="store_true",
         help="follow symlinked directories and files",
     )
     parser.add_argument(
+        "-V",
         "--version",
         action="version",
         version=f"%(prog)s {__version__} (target: CPython 3.14)",

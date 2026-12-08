@@ -831,29 +831,33 @@ def build_parser() -> argparse.ArgumentParser:
     b.set_defaults(func=cmd_chm)
     c = sub.add_parser("html", help="HTML -> PDF (WeasyPrint).")
     c.add_argument("input", help="Input .html file.")
-    c.add_argument("--css", action="append", default=[], help="Extra CSS file (repeatable).")
+    c.add_argument("-c", "--css", action="append", default=[], help="Extra CSS file (repeatable).")
     c.add_argument("-o", "--output", help="Output PDF (default: <stem>.pdf).")
     c.set_defaults(func=cmd_html)
     d = sub.add_parser("md", help="Markdown -> PDF.")
     d.add_argument("input", help="Input .md file.")
     d.add_argument(
+        "-C",
         "--converter",
         choices=("markdown2", "markdown"),
         default="markdown2",
         help="Markdown library (default: markdown2, matches md2pdf.py).",
     )
-    d.add_argument("--css", action="append", default=[], help="Extra CSS file (repeatable).")
+    d.add_argument("-s", "--css", action="append", default=[], help="Extra CSS file (repeatable).")
     d.add_argument(
+        "-p",
         "--pygments",
         action="store_true",
         help="Highlight fenced code blocks with Pygments (markdown2 converter only).",
     )
     d.add_argument(
+        "-t",
         "--toc",
         action="store_true",
         help="Prepend a TOC nav block (markdown2 converter only).",
     )
     d.add_argument(
+        "-i",
         "--inline-css",
         choices=("none", "default", "local-fonts"),
         default="none",
@@ -868,7 +872,7 @@ def build_parser() -> argparse.ArgumentParser:
         default="dictionary.txt",
         help="Input tab-separated dictionary file.",
     )
-    e.add_argument("--font", default="custom.ttf", help="Font file to embed (default: custom.ttf).")
+    e.add_argument("-f", "--font", default="custom.ttf", help="Font file to embed (default: custom.ttf).")
     e.add_argument("-o", "--output", help="Output PDF (default: <stem>.pdf).")
     e.set_defaults(func=cmd_dict)
     f = sub.add_parser("compile-css", help="Write a print-style CSS with embedded fonts.")
@@ -878,7 +882,7 @@ def build_parser() -> argparse.ArgumentParser:
         default="print-style.css",
         help="Output CSS path (default: print-style.css).",
     )
-    f.add_argument("--font-dir", default=".", help="Directory holding the TTF files (default: .).")
+    f.add_argument("-F", "--font-dir", default=".", help="Directory holding the TTF files (default: .).")
     f.set_defaults(func=cmd_compile_css)
     return p
 

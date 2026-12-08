@@ -419,58 +419,68 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("directory", nargs="?", default=".", help="Scan root.")
     parser.add_argument("-o", "--output", default="utilz.txt", help="Report path.")
     parser.add_argument(
+        "-f",
         "--format",
         choices=("text", "json", "csv"),
         default="text",
         help="Report format.",
     )
     parser.add_argument(
+        "-O",
         "--output-module",
         metavar="PATH",
         help="Also write a draft Python module; source files are never modified.",
     )
-    parser.add_argument("--min-uses", type=int, default=2)
-    parser.add_argument("--min-files", type=int, default=1)
-    parser.add_argument("--min-uses-per-file", type=int, default=1)
+    parser.add_argument("-m", "--min-uses", type=int, default=2)
+    parser.add_argument("-M", "--min-files", type=int, default=1)
+    parser.add_argument("-i", "--min-uses-per-file", type=int, default=1)
     parser.add_argument(
+        "-c",
         "--cross-file-only",
         action="store_true",
         help="Count references only from files other than the definition file.",
     )
     parser.add_argument(
+        "-I",
         "--include-private",
         action="store_true",
         help="Include names beginning with an underscore.",
     )
     parser.add_argument(
+        "-n",
         "--include-nested",
         action="store_true",
         help="Include nested classes and functions.",
     )
     parser.add_argument(
+        "-a",
         "--all-assignments",
         action="store_true",
         help="Treat lowercase module-level assignments as constants too.",
     )
     parser.add_argument(
+        "-e",
         "--exclude",
         action="append",
         default=[],
         help="Glob pattern to exclude; may be repeated.",
     )
     parser.add_argument(
+        "-F",
         "--follow-symlinks",
         action="store_true",
         help="Follow symlinked directories while scanning.",
     )
     parser.add_argument(
+        "-s",
         "--sort",
         choices=("name", "uses", "files"),
         default="name",
         help="Candidate ordering.",
     )
-    parser.add_argument("--summary", action="store_true")
+    parser.add_argument("-S", "--summary", action="store_true")
     parser.add_argument(
+        "-C",
         "--check",
         action="store_true",
         help="Exit with status 1 if candidates are found.",
@@ -482,14 +492,16 @@ def parse_args() -> argparse.Namespace:
         default=None,
         help="Worker process count; set to 1 for sequential processing.",
     )
-    parser.add_argument("--log-file", help="Optional Loguru log file path.")
-    parser.add_argument("--quiet", action="store_true", help="Suppress console logs.")
+    parser.add_argument("-l", "--log-file", help="Optional Loguru log file path.")
+    parser.add_argument("-q", "--quiet", action="store_true", help="Suppress console logs.")
     parser.add_argument(
+        "-L",
         "--log-level",
         choices=("DEBUG", "INFO", "WARNING", "ERROR", "CRITICAL"),
         default="WARNING",
     )
     parser.add_argument(
+        "-N",
         "--no-default-excludes",
         action="store_true",
         help="Do not automatically exclude common virtualenv/cache directories.",

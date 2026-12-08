@@ -255,8 +255,9 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Detect non-English lines in text files.")
     parser.add_argument("paths", default=".", nargs="*", help="Files or directories (default: .)")
     parser.add_argument("--out", "-o", default="noneng.json", help="Output JSON file.")
-    parser.add_argument("--max-line-length", type=int, default=2000, help="Max chars per line.")
+    parser.add_argument("-m", "--max-line-length", type=int, default=2000, help="Max chars per line.")
     parser.add_argument(
+        "-p",
         "--parallel-mode",
         choices=["file", "line"],
         default="file",

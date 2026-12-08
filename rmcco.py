@@ -445,11 +445,13 @@ def main() -> int:
         help="File or directory to process (default: current directory)",
     )
     parser.add_argument(
+        "-r",
         "--remove-module-docstring",
         action="store_true",
         help="Also strip module-level docstrings (preserved by default)",
     )
     parser.add_argument(
+        "-d",
         "--dry-run",
         action="store_true",
         help="Show what would be changed without modifying files",

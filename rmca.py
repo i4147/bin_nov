@@ -97,6 +97,7 @@ def parse_args() -> argparse.Namespace:
         help="Files or directories to process (default: current directory)",
     )
     parser.add_argument(
+        "-v",
         "--verbose",
         action="store_true",
         help="Enable debug logging",

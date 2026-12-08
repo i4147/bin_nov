@@ -959,12 +959,13 @@ def build_parser() -> argparse.ArgumentParser:
     p = sub.add_parser("tar-codec", help="Change the codec of *.tar.<codec> files (recursive).")
     p.add_argument("target", choices=sorted(TAR_CODECS), help="Target codec, e.g. xz, zst, br, 7z.")
     p.add_argument(
+        "-R",
         "--root",
         type=Path,
         default=Path.cwd(),
         help="Directory to scan recursively (default: cwd).",
     )
-    p.add_argument("--level", type=int, default=DEFAULT_LEVEL)
+    p.add_argument("-l", "--level", type=int, default=DEFAULT_LEVEL)
     p.set_defaults(func=run_tar_codec)
     p = sub.add_parser("archive-convert", help="Convert archives between tar/zip/whl formats.")
     p.add_argument(
@@ -980,17 +981,18 @@ def build_parser() -> argparse.ArgumentParser:
         choices=sorted(ARCHIVE_FORMATS),
         help="Target format, e.g. .tar.xz or .zip.",
     )
-    p.add_argument("--level", type=int, default=DEFAULT_LEVEL)
+    p.add_argument("-L", "--level", type=int, default=DEFAULT_LEVEL)
     p.set_defaults(func=run_archive_convert)
     p = sub.add_parser("br2zst", help="Recursively convert *.json.br -> *.json.zst.")
-    p.add_argument("--root", type=Path, default=Path.cwd())
-    p.add_argument("--level", type=int, default=DEFAULT_LEVEL)
+    p.add_argument("-o", "--root", type=Path, default=Path.cwd())
+    p.add_argument("-e", "--level", type=int, default=DEFAULT_LEVEL)
     p.set_defaults(func=run_br2zst)
     for name, fn in (("gz2xz", run_gz2xz), ("xz2gz", run_xz2gz)):
         p = sub.add_parser(name, help=f"Convert *.{name[:2]} -> *.{name[3:]} in --root.")
-        p.add_argument("--root", type=Path, default=Path.cwd())
-        p.add_argument("--level", type=int, default=DEFAULT_LEVEL)
+        p.add_argument("-O", "--root", type=Path, default=Path.cwd())
+        p.add_argument("-E", "--level", type=int, default=DEFAULT_LEVEL)
         p.add_argument(
+            "-g",
             "--legacy-percent",
             action="store_true",
             help="Reproduce the original buggy '*40' percent display.",
@@ -1005,11 +1007,13 @@ def build_parser() -> argparse.ArgumentParser:
     )
     p.add_argument("-r", "--recursive", action="store_true", help="Search directories recursively.")
     p.add_argument(
+        "-m",
         "--remove-original",
         action="store_true",
         help="Delete source file after successful conversion.",
     )
     p.add_argument(
+        "-T",
         "--to",
         choices=["auto", "whl", "tar.xz"],
         default="auto",

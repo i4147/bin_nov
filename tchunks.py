@@ -446,6 +446,7 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
         help="Output JSON file.",
     )
     ap.add_argument(
+        "-f",
         "--failed",
         type=Path,
         default=Path("failed.txt"),
@@ -461,9 +462,10 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
         help="Translator backend. If omitted, tries the fallback order automatically.",
     )
     ap.add_argument("-d", "--delay", type=float, default=0.5, help="Seconds between requests.")
-    ap.add_argument("--chunk-size", type=int, default=2500, help="Characters per chunk.")
-    ap.add_argument("--save-every", type=int, default=10, help="Save JSON every N completed chunks.")
+    ap.add_argument("-c", "--chunk-size", type=int, default=2500, help="Characters per chunk.")
+    ap.add_argument("-S", "--save-every", type=int, default=10, help="Save JSON every N completed chunks.")
     ap.add_argument(
+        "-n",
         "--no-continue",
         action="store_true",
         help="Start fresh: ignore any existing output file instead of resuming.",

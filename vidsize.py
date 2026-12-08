@@ -474,20 +474,23 @@ def main(argv: list[str] | None = None) -> int:
         description="Report the size of videos behind direct links, web pages and HLS playlists."
     )
     ap.add_argument("urls", nargs="+", help="video url / web page / m3u8 playlist")
-    ap.add_argument("--outdir", default="reports", help="where to write JSON (default: reports)")
-    ap.add_argument("--timeout", type=float, default=25.0, help="HTTP timeout in seconds")
+    ap.add_argument("-o", "--outdir", default="reports", help="where to write JSON (default: reports)")
+    ap.add_argument("-t", "--timeout", type=float, default=25.0, help="HTTP timeout in seconds")
     ap.add_argument(
+        "-m",
         "--max-depth",
         type=int,
         default=2,
         help="how deep to follow links inside pages (default 2)",
     )
     ap.add_argument(
+        "-s",
         "--skip-segments",
         action="store_true",
         help="do not HEAD every HLS segment; estimate from BANDWIDTH",
     )
     ap.add_argument(
+        "-n",
         "--no-print-json",
         action="store_true",
         help="do not dump the JSON to the console",

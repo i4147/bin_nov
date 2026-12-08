@@ -469,11 +469,13 @@ def main() -> None:
         help="Output SVG path.",
     )
     parser.add_argument(
+        "-r",
         "--root",
         nargs="+",
         help="Only show dependencies reachable from these packages.",
     )
     parser.add_argument(
+        "-m",
         "--max-cols",
         type=int,
         default=8,

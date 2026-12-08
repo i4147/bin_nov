@@ -120,6 +120,7 @@ def build_parser() -> argparse.ArgumentParser:
         help="Predefined regex pattern preset (default: 'general').",
     )
     parser.add_argument(
+        "-P",
         "--pattern",
         type=str,
         default=None,
@@ -133,30 +134,35 @@ def build_parser() -> argparse.ArgumentParser:
         help="File path to append extracted links (e.g., 'links.txt').",
     )
     parser.add_argument(
+        "-S",
         "--session",
         type=str,
         default="session_name",
         help="Telethon session name (default: 'session_name').",
     )
     parser.add_argument(
+        "-e",
         "--env",
         type=str,
         default="~/.env",
         help="Path to .env file for credentials (default: '~/.env').",
     )
     parser.add_argument(
+        "-h",
         "--phone",
         type=str,
         default=None,
         help="Phone number for Telegram client authentication.",
     )
     parser.add_argument(
+        "-a",
         "--api-id",
         type=str,
         default=None,
         help="Telegram API ID (overrides .env).",
     )
     parser.add_argument(
+        "-A",
         "--api-hash",
         type=str,
         default=None,

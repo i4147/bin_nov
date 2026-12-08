@@ -154,6 +154,7 @@ def main() -> None:
         help="Target directory (default: current)",
     )
     p_clear.add_argument(
+        "-E",
         "--exts",
         nargs="+",
         default=[".md", ".txt", ".rst"],

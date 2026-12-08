@@ -181,6 +181,7 @@ def build_parser() -> argparse.ArgumentParser:
     )
     tr.add_argument("-e", "--engine", choices=("google", "whisper"), default="google")
     tr.add_argument(
+        "-c",
         "--chunk-seconds",
         type=int,
         default=DEFAULT_CHUNK_SECONDS,
@@ -196,12 +197,14 @@ def build_parser() -> argparse.ArgumentParser:
     sp = sub.add_parser("speak", help="Read a text file aloud in chunks")
     sp.add_argument("file", type=Path, help="Text file to speak")
     sp.add_argument(
+        "-M",
         "--max-chars",
         type=int,
         default=DEFAULT_MAX_CHARS,
         help="Max characters per utterance (default: 3000)",
     )
     sp.add_argument(
+        "-s",
         "--speaker",
         default="termux-tts-speak",
         help="Command that speaks its last argument (default: termux-tts-speak)",

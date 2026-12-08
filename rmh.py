@@ -305,11 +305,12 @@ if __name__ == "__main__":
         help="Files or directories to process (default: current directory)",
     )
     parser.add_argument(
+        "-n",
         "--no-backup",
         action="store_true",
         help="Remove .bak backup files after processing",
     )
-    parser.add_argument("--dry-run", action="store_true", help="Preview changes without modifying files")
+    parser.add_argument("-d", "--dry-run", action="store_true", help="Preview changes without modifying files")
     args = parser.parse_args()
     targets = args.targets or None
     exit_code = main(

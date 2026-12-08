@@ -748,7 +748,7 @@ def build_parser() -> argparse.ArgumentParser:
         default=None,
         help="Whitelist of file extensions (e.g. .txt .log)",
     )
-    p_c.add_argument("--exclude", nargs="+", default=[], help="Substrings of paths to exclude")
+    p_c.add_argument("-E", "--exclude", nargs="+", default=[], help="Substrings of paths to exclude")
     p_c.add_argument(
         "-r",
         "--recursive",
@@ -756,6 +756,7 @@ def build_parser() -> argparse.ArgumentParser:
         help="Descend into subdirectories when targeting files",
     )
     p_c.add_argument(
+        "-O",
         "--only-if-smaller",
         action="store_true",
         help="Only keep the .zst if it is smaller than the original",
@@ -777,6 +778,7 @@ def build_parser() -> argparse.ArgumentParser:
         help="Keep the .zst archive after decompression",
     )
     p_d.add_argument(
+        "-N",
         "--no-untar",
         action="store_true",
         help="Do not extract .tar.zst archives, just leave the .tar",
@@ -803,8 +805,9 @@ def build_parser() -> argparse.ArgumentParser:
         default=0,
         help="zstd threads (0 = single-threaded, default)",
     )
-    p_a.add_argument("--verify", action="store_true", help="List the archive after creation")
+    p_a.add_argument("-v", "--verify", action="store_true", help="List the archive after creation")
     p_a.add_argument(
+        "-R",
         "--no-remove",
         action="store_true",
         help="Do not prompt to remove the original directory",

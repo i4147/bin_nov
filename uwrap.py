@@ -122,15 +122,16 @@ def parse_args(argv: list[str]) -> tuple[str, list[str], argparse.Namespace]:
         description="Universal command wrapper with logging, colors, and clipboard",
         add_help=False,
     )
-    parser.add_argument("--no-color", action="store_true", help="Disable colored output")
-    parser.add_argument("--no-log", action="store_true", help="Disable logging")
-    parser.add_argument("--timestamp", action="store_true", help="Prefix output with timestamps")
+    parser.add_argument("-n", "--no-color", action="store_true", help="Disable colored output")
+    parser.add_argument("-N", "--no-log", action="store_true", help="Disable logging")
+    parser.add_argument("-t", "--timestamp", action="store_true", help="Prefix output with timestamps")
     parser.add_argument(
+        "-o",
         "--no-clipboard",
         action="store_true",
         help="Disable clipboard copying (enabled by default)",
     )
-    parser.add_argument("--help", action="store_true", help="Show this help message")
+    parser.add_argument("-h", "--help", action="store_true", help="Show this help message")
     known, rest = parser.parse_known_args(argv)
     if known.help:
         parser.print_help()

@@ -142,7 +142,7 @@ Examples:
         action="store_true",
         help="Apply the renames (default is dry-run)",
     )
-    parser.add_argument("--no-recursive", action="store_true", help="Don't process subdirectories")
+    parser.add_argument("-n", "--no-recursive", action="store_true", help="Don't process subdirectories")
     args = parser.parse_args()
     cwd = Path.cwd()
     if args.apply:

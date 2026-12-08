@@ -230,6 +230,7 @@ def build_parser() -> argparse.ArgumentParser:
         help="Output (default: input with .json)",
     )
     tj.add_argument(
+        "-m",
         "--mode",
         choices=("rows", "map"),
         default="rows",
@@ -239,9 +240,10 @@ def build_parser() -> argparse.ArgumentParser:
 
     dl = sub.add_parser("dup-lines", help="Per-extension repeated-line report")
     dl.add_argument("root", nargs="?", type=Path, default=Path.cwd(), help="Root dir (default: .)")
-    dl.add_argument("--format", choices=("csv", "txt"), default="csv")
-    dl.add_argument("--min-count", type=int, default=2, help="Minimum occurrences (default: 2)")
+    dl.add_argument("-f", "--format", choices=("csv", "txt"), default="csv")
+    dl.add_argument("-M", "--min-count", type=int, default=2, help="Minimum occurrences (default: 2)")
     dl.add_argument(
+        "-e",
         "--exclude",
         nargs="*",
         default=[],

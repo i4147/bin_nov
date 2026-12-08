@@ -837,64 +837,68 @@ def _build_parser() -> argparse.ArgumentParser:
     pw = sub.add_parser("wget", help="Single-URL download with progress (pywget.py).")
     pw.add_argument("url")
     pw.add_argument("-o", "--output", help="Output file or directory")
-    pw.add_argument("--timeout", type=float, default=30.0)
-    pw.add_argument("--resume", action="store_true", help="Resume partial file if present")
+    pw.add_argument("-t", "--timeout", type=float, default=30.0)
+    pw.add_argument("-r", "--resume", action="store_true", help="Resume partial file if present")
     pw.add_argument("-q", "--quiet", action="store_true")
     pw.set_defaults(func=cmd_wget)
     pc = sub.add_parser("check", help="Check remote size, optionally download (download_checker.py).")
     pc.add_argument("url")
     pc.add_argument("-d", "--download", action="store_true", help="Download after checking")
     pc.add_argument("-o", "--output", help="Output filename")
-    pc.add_argument("--timeout", type=float, default=15.0)
+    pc.add_argument("-T", "--timeout", type=float, default=15.0)
     pc.set_defaults(func=cmd_check)
     ps = sub.add_parser("size", help="Show remote size (dsize.py / dsized.py).")
     ps.add_argument("input", help="URL or file of URLs")
     ps.add_argument(
+        "-D",
         "--download-small",
         action="store_true",
         help="Prompt+download files ≤ --max-size",
     )
-    ps.add_argument("--download", help="Directory for downloaded small files")
+    ps.add_argument("-O", "--download", help="Directory for downloaded small files")
     ps.add_argument(
+        "-m",
         "--max-size",
         default="1M",
         help="Threshold for --download-small (e.g. 1M, 512K)",
     )
-    ps.add_argument("--timeout", type=float, default=10.0)
+    ps.add_argument("-i", "--timeout", type=float, default=10.0)
     ps.set_defaults(func=cmd_size)
     pb = sub.add_parser(
         "batch",
         help="Batch download URLs from a file (cget / pycurl_downloader / url_downloader / rget).",
     )
-    pb.add_argument("--urls", default="urls.txt", help="URL list file")
-    pb.add_argument("--dir", default="downloads", help="Destination directory")
-    pb.add_argument("--engine", choices=["auto", "pycurl", "requests", "urllib"], default="auto")
-    pb.add_argument("--resume", action="store_true")
+    pb.add_argument("-u", "--urls", default="urls.txt", help="URL list file")
+    pb.add_argument("-I", "--dir", default="downloads", help="Destination directory")
+    pb.add_argument("-e", "--engine", choices=["auto", "pycurl", "requests", "urllib"], default="auto")
+    pb.add_argument("-R", "--resume", action="store_true")
     pb.add_argument(
+        "-U",
         "--update-file",
         action="store_true",
         help="Rewrite input file keeping only failed URLs",
     )
     pb.add_argument(
+        "-f",
         "--filter-ext",
         action="store_true",
         help="Only download URLs matching the safe extension whitelist (rget.py)",
     )
-    pb.add_argument("--timeout", type=float, default=60.0)
-    pb.add_argument("--user-agent", default=_DEFAULT_UA)
+    pb.add_argument("-M", "--timeout", type=float, default=60.0)
+    pb.add_argument("-s", "--user-agent", default=_DEFAULT_UA)
     pb.set_defaults(func=cmd_batch)
     pt = sub.add_parser("threaded", help="Multi-chunk threaded downloader (ghost_downloader.py).")
     pt.add_argument("url")
     pt.add_argument("-o", "--output")
     pt.add_argument("-c", "--chunks", type=int, default=8)
-    pt.add_argument("--user-agent", default=_DEFAULT_UA)
-    pt.add_argument("--timeout", type=float, default=30.0)
+    pt.add_argument("-S", "--user-agent", default=_DEFAULT_UA)
+    pt.add_argument("-E", "--timeout", type=float, default=30.0)
     pt.set_defaults(func=cmd_threaded)
     pk = sub.add_parser("chunked", help="Resumable chunked downloader with SHA-256 (gget.py).")
     pk.add_argument("url")
     pk.add_argument("output", nargs="?", default=None)
     pk.add_argument("sha256", nargs="?", default=None)
-    pk.add_argument("--chunk-size", type=int, default=32768)
+    pk.add_argument("-C", "--chunk-size", type=int, default=32768)
     pk.add_argument("--timeout", type=float, default=15.0)
     pk.add_argument(
         "--resume",
@@ -902,8 +906,8 @@ def _build_parser() -> argparse.ArgumentParser:
         default=True,
         help="Resume from .progress state file (default)",
     )
-    pk.add_argument("--no-resume", dest="resume", action="store_false")
-    pk.add_argument("--user-agent", default=_DEFAULT_UA)
+    pk.add_argument("-n", "--no-resume", dest="resume", action="store_false")
+    pk.add_argument("-a", "--user-agent", default=_DEFAULT_UA)
     pk.set_defaults(func=cmd_chunked)
     return p
 

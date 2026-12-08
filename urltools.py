@@ -773,9 +773,9 @@ def build_parser() -> argparse.ArgumentParser:
     )
     sub = p.add_subparsers(dest="command", required=True)
     pc = sub.add_parser("clean", help="Dedupe domains; split github URLs.")
-    pc.add_argument("--input", default="urls.txt")
-    pc.add_argument("--domains-out", default="cleaned_urls")
-    pc.add_argument("--git-out", default="git_urls")
+    pc.add_argument("-I", "--input", default="urls.txt")
+    pc.add_argument("-D", "--domains-out", default="cleaned_urls")
+    pc.add_argument("-G", "--git-out", default="git_urls")
     pc.set_defaults(func=cmd_clean)
     ps = sub.add_parser(
         "scan",
@@ -785,25 +785,29 @@ def build_parser() -> argparse.ArgumentParser:
     ps.add_argument("-o", "--output", default="urls.txt")
     ps.add_argument("-g", "--git-output", default="gitlinks.txt")
     ps.add_argument(
+        "-a",
         "--append",
         action="store_true",
         help="Append to outputs instead of overwriting (urlzz.py behavior).",
     )
     ps.add_argument(
+        "-A",
         "--archives-only",
         action="store_true",
         help="Only read archives (exlinks.py behavior).",
     )
-    ps.add_argument("--files-only", action="store_true", help="Skip archives, only read text files.")
+    ps.add_argument("-f", "--files-only", action="store_true", help="Skip archives, only read text files.")
     ps.add_argument(
+        "-m",
         "--max-size",
         type=int,
         default=10 * 1024 * 1024,
         help="Skip files larger than this many bytes (0 = no limit).",
     )
-    ps.add_argument("--skip-dirs", default=SKIP_DIRS)
-    ps.add_argument("--git-hosts", default=DEFAULT_GIT_HOSTS)
+    ps.add_argument("-s", "--skip-dirs", default=SKIP_DIRS)
+    ps.add_argument("-t", "--git-hosts", default=DEFAULT_GIT_HOSTS)
     ps.add_argument(
+        "-e",
         "--exclude-git-from-output",
         action="store_true",
         help="Remove git-host URLs from the main output (furl.py behavior).",
@@ -815,14 +819,16 @@ def build_parser() -> argparse.ArgumentParser:
     )
     psp.add_argument("-i", "--input", default="urls.txt")
     psp.add_argument("-o", "--output", default="file_urls.txt", help="'Other' bucket (grouped mode).")
-    psp.add_argument("--output-dir", default=".")
+    psp.add_argument("-O", "--output-dir", default=".")
     psp.add_argument(
+        "-M",
         "--mode",
         choices=("grouped", "by-ext"),
         default="grouped",
         help="'grouped' = file_urls.py buckets; 'by-ext' = split_urls.py per-extension files.",
     )
     psp.add_argument(
+        "-F",
         "--file-exts",
         default=DEFAULT_FILE_EXTS,
         help="Comma-separated extensions considered when deciding which URLs to keep in grouped mode.",
@@ -838,6 +844,7 @@ def build_parser() -> argparse.ArgumentParser:
     )
     pp.add_argument("-i", "--input", default="urls.txt")
     pp.add_argument(
+        "-r",
         "--aggressive",
         action="store_true",
         help="Collapse every URL to its root (process_urls_aggresive.py).",
@@ -852,18 +859,19 @@ def build_parser() -> argparse.ArgumentParser:
     pm.set_defaults(func=cmd_move_gitlinks)
     psv = sub.add_parser("save-page", help="Save a webpage with pywebcopy (saveurl.py).")
     psv.add_argument("url")
-    psv.add_argument("--project-folder", default="./saved_pages/")
+    psv.add_argument("-p", "--project-folder", default="./saved_pages/")
     psv.add_argument(
+        "-P",
         "--project-name",
         default=None,
         help="Defaults to the URL string (saveurl.py behavior).",
     )
-    psv.add_argument("--bypass-robots", action="store_true", default=True)
-    psv.add_argument("--no-bypass-robots", dest="bypass_robots", action="store_false")
-    psv.add_argument("--debug", action="store_true", default=True)
-    psv.add_argument("--no-debug", dest="debug", action="store_false")
-    psv.add_argument("--open-in-browser", action="store_true", default=True)
-    psv.add_argument("--no-open-in-browser", dest="open_in_browser", action="store_false")
+    psv.add_argument("-b", "--bypass-robots", action="store_true", default=True)
+    psv.add_argument("-n", "--no-bypass-robots", dest="bypass_robots", action="store_false")
+    psv.add_argument("-E", "--debug", action="store_true", default=True)
+    psv.add_argument("-N", "--no-debug", dest="debug", action="store_false")
+    psv.add_argument("-B", "--open-in-browser", action="store_true", default=True)
+    psv.add_argument("-R", "--no-open-in-browser", dest="open_in_browser", action="store_false")
     psv.set_defaults(func=cmd_save_page)
     pf = sub.add_parser(
         "fetch-files",

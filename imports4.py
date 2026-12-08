@@ -361,24 +361,25 @@ def main() -> None:
 
     ap = argparse.ArgumentParser()
     ap.add_argument("-p", "--path", type=str, help="Path to target directory")
-    ap.add_argument("--python", type=str, help="Python interpreter to query pip from")
-    ap.add_argument("--proxy", type=str, help="HTTP(S) proxy for PyPI")
+    ap.add_argument("-P", "--python", type=str, help="Python interpreter to query pip from")
+    ap.add_argument("-r", "--proxy", type=str, help="HTTP(S) proxy for PyPI")
     ap.add_argument(
+        "-i",
         "--pin",
         choices=["exact", "compatible", "minimal", "none"],
         default="exact",
     )
-    ap.add_argument("--exclude", nargs="*", default=[])
-    ap.add_argument("--include", nargs="*", default=[])
-    ap.add_argument("--ignore-dir", nargs="*", default=[])
-    ap.add_argument("--ignore-file", type=str)
-    ap.add_argument("--include-optional", action="store_true")
-    ap.add_argument("--keep-installed", action="store_true")
-    ap.add_argument("--overwrite", action="store_true")
-    ap.add_argument("--dry-run", action="store_true")
-    ap.add_argument("--stdout", action="store_true")
-    ap.add_argument("--verbose", action="store_true")
-    ap.add_argument("--quiet", action="store_true")
+    ap.add_argument("-e", "--exclude", nargs="*", default=[])
+    ap.add_argument("-I", "--include", nargs="*", default=[])
+    ap.add_argument("-g", "--ignore-dir", nargs="*", default=[])
+    ap.add_argument("-G", "--ignore-file", type=str)
+    ap.add_argument("-n", "--include-optional", action="store_true")
+    ap.add_argument("-k", "--keep-installed", action="store_true")
+    ap.add_argument("-o", "--overwrite", action="store_true")
+    ap.add_argument("-d", "--dry-run", action="store_true")
+    ap.add_argument("-s", "--stdout", action="store_true")
+    ap.add_argument("-v", "--verbose", action="store_true")
+    ap.add_argument("-q", "--quiet", action="store_true")
     args = vars(ap.parse_args())
     args["strip_installed"] = not args["keep_installed"]
     try:

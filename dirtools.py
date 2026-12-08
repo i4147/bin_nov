@@ -679,35 +679,39 @@ def build_parser() -> argparse.ArgumentParser:
     p = sub.add_parser("info", help="Directory report + optional bar chart by extension")
     p.add_argument("-d", "--directory", default=".", help="Directory to scan (default: .)")
     p.add_argument(
+        "-S",
         "--save-report",
         metavar="PATH",
         help="Save the text report to PATH (skipped if it exists)",
     )
-    p.add_argument("--chart", metavar="PATH", help="Save a bar chart of extension sizes to PATH")
+    p.add_argument("-c", "--chart", metavar="PATH", help="Save a bar chart of extension sizes to PATH")
     p.set_defaults(func=cmd_info)
     p = sub.add_parser("subdirs", help="Chart top-level directory size distribution")
     p.add_argument("-d", "--directory", default=".", help="Directory to scan (default: .)")
     p.add_argument(
+        "-C",
         "--chart",
         choices=("bar", "pie", "circle"),
         default="bar",
         help="Chart type (default: bar)",
     )
-    p.add_argument("--out", default="dirinfo.png", help="Output image path (default: dirinfo.png)")
+    p.add_argument("-o", "--out", default="dirinfo.png", help="Output image path (default: dirinfo.png)")
     p.add_argument(
+        "-t",
         "--top-n",
         type=int,
         default=25,
         help="Show only top N entries; 0 = all (default: 25)",
     )
     p.add_argument(
+        "-m",
         "--min-kb",
         type=float,
         default=100.0,
         help="Ignore entries smaller than this many KB (default: 100)",
     )
-    p.add_argument("--dpi", type=int, default=300, help="Image DPI (default: 300)")
-    p.add_argument("--include-hidden", action="store_true", help="Include dotfiles/dot-directories")
+    p.add_argument("-D", "--dpi", type=int, default=300, help="Image DPI (default: 300)")
+    p.add_argument("-i", "--include-hidden", action="store_true", help="Include dotfiles/dot-directories")
     p.set_defaults(func=cmd_subdirs)
     p = sub.add_parser("list", help="du-style listing of current directory entries")
     p.add_argument("-d", "--directory", default=".", help="Directory (default: .)")
@@ -721,19 +725,20 @@ def build_parser() -> argparse.ArgumentParser:
         action="store_true",
         help="Human-readable sizes (used with --sizes)",
     )
-    p.add_argument("--dirs-only", action="store_true", help="List directories only")
-    p.add_argument("--include-hidden", action="store_true", help="Include dotfiles/dot-directories")
+    p.add_argument("-I", "--dirs-only", action="store_true", help="List directories only")
+    p.add_argument("-n", "--include-hidden", action="store_true", help="Include dotfiles/dot-directories")
     p.set_defaults(func=cmd_tree)
     p = sub.add_parser("split-range", help="Folderize by size ranges (foldesiz.py)")
     p.add_argument("-d", "--directory", default=".", help="Source directory (default: .)")
     p.add_argument(
+        "-r",
         "--dirs",
         type=int,
         default=None,
         help="Number of folders; omit for auto heuristic",
     )
-    p.add_argument("--include-hidden", action="store_true", help="Include dotfiles/dot-directories")
-    p.add_argument("--dry-run", action="store_true", help="Preview only")
+    p.add_argument("-N", "--include-hidden", action="store_true", help="Include dotfiles/dot-directories")
+    p.add_argument("-R", "--dry-run", action="store_true", help="Preview only")
     p.set_defaults(func=cmd_split_range)
     p = sub.add_parser(
         "split-count",
@@ -747,18 +752,19 @@ def build_parser() -> argparse.ArgumentParser:
         help="Number of folders when --max-mb is absent (default: 4)",
     )
     p.add_argument(
+        "-M",
         "--max-mb",
         type=float,
         default=None,
         help="Maximum MB per folder; overrides --dirs if set",
     )
-    p.add_argument("--include-hidden", action="store_true", help="Include dotfiles/dot-directories")
-    p.add_argument("--dry-run", action="store_true", help="Preview only")
+    p.add_argument("-l", "--include-hidden", action="store_true", help="Include dotfiles/dot-directories")
+    p.add_argument("-y", "--dry-run", action="store_true", help="Preview only")
     p.set_defaults(func=cmd_split_count)
     p = sub.add_parser("split-greedy", help="Greedy bin-pack into ~N folders (foldsize.py)")
     p.add_argument("-d", "--directory", default=".", help="Source directory (default: .)")
-    p.add_argument("--include-hidden", action="store_true", help="Include dotfiles/dot-directories")
-    p.add_argument("--dry-run", action="store_true", help="Preview only")
+    p.add_argument("-L", "--include-hidden", action="store_true", help="Include dotfiles/dot-directories")
+    p.add_argument("-Y", "--dry-run", action="store_true", help="Preview only")
     p.set_defaults(func=cmd_split_greedy)
     p = sub.add_parser("split-even", help="Even count split into N folders (foldsize2.py)")
     p.add_argument("-d", "--directory", default=".", help="Source directory (default: .)")
@@ -768,8 +774,8 @@ def build_parser() -> argparse.ArgumentParser:
         default=None,
         help="Number of folders; omit for auto heuristic",
     )
-    p.add_argument("--include-hidden", action="store_true", help="Include dotfiles/dot-directories")
-    p.add_argument("--dry-run", action="store_true", help="Preview only")
+    p.add_argument("-u", "--include-hidden", action="store_true", help="Include dotfiles/dot-directories")
+    p.add_argument("-U", "--dry-run", action="store_true", help="Preview only")
     p.set_defaults(func=cmd_split_even)
     return parser
 

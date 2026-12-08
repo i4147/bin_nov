@@ -119,12 +119,14 @@ def main() -> None:
     )
     parser.add_argument("input_files", nargs="*", type=Path, help="Path(s) to font file(s) to convert.")
     parser.add_argument(
+        "-t",
         "--to",
         type=str,
         default="ttf",
         help="Target format (ttf, otf, woff, woff2, eot). Defaults to 'ttf'.",
     )
     parser.add_argument(
+        "-o",
         "--output-dir",
         type=Path,
         default=None,
@@ -137,6 +139,7 @@ def main() -> None:
         help="Remove the original font file if conversion is successful.",
     )
     parser.add_argument(
+        "-p",
         "--pool-method",
         type=str,
         default="imap_unordered",

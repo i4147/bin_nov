@@ -194,11 +194,13 @@ def build_parser() -> argparse.ArgumentParser:
         help="Root directory to analyze. Default: current directory.",
     )
     parser.add_argument(
+        "-n",
         "--no-report",
         action="store_true",
         help="Suppress final statistics report (pytokei2.py behavior).",
     )
     parser.add_argument(
+        "-e",
         "--exclude",
         action="append",
         default=SKIP_DIRS,

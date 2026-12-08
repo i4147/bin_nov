@@ -856,6 +856,7 @@ def build_parser() -> argparse.ArgumentParser:
         help="Subprocess timeout in seconds (htmin backend only; default: 30).",
     )
     ph.add_argument(
+        "-e",
         "--ext",
         default=".html,.htm",
         help="Comma-separated extensions (default: .html,.htm).",
@@ -870,31 +871,33 @@ def build_parser() -> argparse.ArgumentParser:
         default="rcssmin",
         help="rcssmin = pure Python (default); csso = external CLI.",
     )
-    pc.add_argument("--ext", default=".css", help="Comma-separated extensions (default: .css).")
+    pc.add_argument("-E", "--ext", default=".css", help="Comma-separated extensions (default: .css).")
     pc.set_defaults(func=cmd_css)
     pj = sub.add_parser("js", help="Minify JS files (rjsmin).")
     pj.add_argument("paths", nargs="*", default=["."])
-    pj.add_argument("--ext", default=".js", help="Comma-separated extensions (default: .js).")
+    pj.add_argument("-x", "--ext", default=".js", help="Comma-separated extensions (default: .js).")
     pj.set_defaults(func=cmd_js)
     pq = sub.add_parser("json", help="Minify JSON files.")
     pq.add_argument("paths", nargs="*", default=["."])
-    pq.add_argument("--dry", action="store_true", help="Report what would change without writing.")
+    pq.add_argument("-d", "--dry", action="store_true", help="Report what would change without writing.")
     pq.add_argument(
+        "-s",
         "--spaced",
         action="store_true",
         help="Use default separators (jm2.py style) instead of compact separators (mjb.py style).",
     )
-    pq.add_argument("--ext", default=".json")
+    pq.add_argument("-X", "--ext", default=".json")
     pq.set_defaults(func=cmd_json)
     ps = sub.add_parser("svg", help="Optimise SVG files (svgcleaner).")
     ps.add_argument("paths", nargs="*", default=["."])
     ps.add_argument(
+        "-S",
         "--skip-part",
         action="append",
         default=["lazy"],
         help="Path part to skip; repeatable (default: lazy).",
     )
-    ps.add_argument("--ext", default=".svg")
+    ps.add_argument("-T", "--ext", default=".svg")
     ps.set_defaults(func=cmd_svg)
     pt = sub.add_parser("truncate", help="Truncate files at their last closing tag (fixsvg.py).")
     pt.add_argument("paths", nargs="*", default=["."])
@@ -904,6 +907,7 @@ def build_parser() -> argparse.ArgumentParser:
         help="Extensions to process (default: .html,.htm,.svg,.xml).",
     )
     pt.add_argument(
+        "-a",
         "--tag",
         action="append",
         default=None,

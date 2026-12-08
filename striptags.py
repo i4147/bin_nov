@@ -252,8 +252,8 @@ def strip_tags(
 @click.option("-i", "--input", type=click.File("rb"), default="-", help="Input file")
 @click.option("-m", "--minify", is_flag=True, help="Minify whitespace")
 @click.option("keep_tags", "-t", "--keep-tag", multiple=True, help="Keep these <tags>")
-@click.option("--all-attrs", is_flag=True, help="Include all attributes on kept tags")
-@click.option("--first", is_flag=True, help="First element matching the selectors")
+@click.option("-a", "--all-attrs", is_flag=True, help="Include all attributes on kept tags")
+@click.option("-f", "--first", is_flag=True, help="First element matching the selectors")
 def cli(
     selectors: Any,
     removes: Any,

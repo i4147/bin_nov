@@ -607,6 +607,7 @@ def build_arg_parser() -> argparse.ArgumentParser:
         help="Interactive confirmation before renaming",
     )
     parser.add_argument(
+        "-n",
         "--no-color",
         action="store_true",
         help="Disable colored output",

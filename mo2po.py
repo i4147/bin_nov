@@ -202,6 +202,7 @@ Examples:
     parser.add_argument("-r", "--recursive", action="store_true", help="Process directories recursively")
     parser.add_argument("-v", "--verbose", action="store_true", help="Show detailed progress messages")
     parser.add_argument(
+        "-f",
         "--fallback",
         action="store_true",
         help="Use pure Python fallback method (doesn't require gettext utilities)",

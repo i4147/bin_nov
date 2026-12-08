@@ -112,6 +112,7 @@ def main() -> int:
         help="exclude packages with zero monthly and all-time downloads",
     )
     parser.add_argument(
+        "-j",
         "--json",
         dest="json_path",
         help="path to pip.json (default: /sdcard/data/pip.json or ./pip.json)",

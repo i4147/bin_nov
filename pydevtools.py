@@ -1313,14 +1313,14 @@ def _main_callback(
 @app.command("init")
 def init_cmd(
     name: Annotated[str, typer.Argument(help="Project directory name")],
-    style: Annotated[InitStyle, typer.Option("--style")] = InitStyle.setuptools_src,
-    version: Annotated[str, typer.Option("--version")] = "0.1.0",
-    description: Annotated[str, typer.Option("--description")] = "",
-    author: Annotated[str | None, typer.Option("--author")] = None,
-    email: Annotated[str | None, typer.Option("--email")] = None,
-    url: Annotated[str | None, typer.Option("--url")] = None,
-    requires_python: Annotated[str, typer.Option("--requires-python")] = ">=3.11",
-    simple_cli: Annotated[bool, typer.Option("--simple-cli")] = False,
+    style: Annotated[InitStyle, typer.Option("-s", "--style")] = InitStyle.setuptools_src,
+    version: Annotated[str, typer.Option("-V", "--version")] = "0.1.0",
+    description: Annotated[str, typer.Option("-d", "--description")] = "",
+    author: Annotated[str | None, typer.Option("-a", "--author")] = None,
+    email: Annotated[str | None, typer.Option("-e", "--email")] = None,
+    url: Annotated[str | None, typer.Option("-u", "--url")] = None,
+    requires_python: Annotated[str, typer.Option("-r", "--requires-python")] = ">=3.11",
+    simple_cli: Annotated[bool, typer.Option("-S", "--simple-cli")] = False,
     force: Annotated[bool, typer.Option("--force", "-f")] = False,
 ) -> None:
     from rich.panel import Panel
@@ -1359,7 +1359,7 @@ def init_cmd(
 @app.command("dev")
 def dev_cmd(
     path: Annotated[Path, typer.Argument()] = Path(),
-    install_hooks: Annotated[bool, typer.Option("--install-hooks", help="Install pre-commit hooks")] = False,
+    install_hooks: Annotated[bool, typer.Option("-I", "--install-hooks", help="Install pre-commit hooks")] = False,
 ) -> None:
 
     from dh import atomic_write
@@ -1438,10 +1438,10 @@ def new_script_cmd(
 @setup_app.command("pyproject")
 def setup_pyproject(
     path: Annotated[Path, typer.Argument(help="Path to pyproject.toml or its directory")] = Path(),
-    style: Annotated[SetupStyle, typer.Option("--style")] = SetupStyle.detailed,
-    with_cfg: Annotated[bool, typer.Option("--with-cfg", help="Read setup.cfg (detailed only)")] = False,
+    style: Annotated[SetupStyle, typer.Option("-t", "--style")] = SetupStyle.detailed,
+    with_cfg: Annotated[bool, typer.Option("-w", "--with-cfg", help="Read setup.cfg (detailed only)")] = False,
     force: Annotated[bool, typer.Option("--force", "-f")] = False,
-    preview: Annotated[bool, typer.Option("--preview", help="Show generated content")] = False,
+    preview: Annotated[bool, typer.Option("-p", "--preview", help="Show generated content")] = False,
 ) -> None:
     from rich.panel import Panel
 
@@ -1475,9 +1475,9 @@ def setup_pyproject(
 @setup_app.command("directory")
 def setup_directory(
     path: Annotated[Path, typer.Argument(help="Project directory")] = Path(),
-    package: Annotated[str | None, typer.Option("--package", help="Package name")] = None,
+    package: Annotated[str | None, typer.Option("-P", "--package", help="Package name")] = None,
     force: Annotated[bool, typer.Option("--force", "-f")] = False,
-    preview: Annotated[bool, typer.Option("--preview")] = False,
+    preview: Annotated[bool, typer.Option("-R", "--preview")] = False,
 ) -> None:
     from rich.panel import Panel
 
@@ -1497,7 +1497,7 @@ def setup_directory(
 @setup_app.command("wheel")
 def setup_wheel(
     wheel: Annotated[Path, typer.Argument(help="Path to .whl file")],
-    output_dir: Annotated[Path | None, typer.Option("--output-dir")] = None,
+    output_dir: Annotated[Path | None, typer.Option("-O", "--output-dir")] = None,
     force: Annotated[bool, typer.Option("--force", "-f")] = False,
 ) -> None:
 
@@ -1547,9 +1547,9 @@ def setup_wheel(
 def cargo_generate(
     input_file: Annotated[Path, typer.Option("-i", "--input")] = Path("Cargo.lock"),
     output: Annotated[Path, typer.Option("-o", "--output")] = Path("Cargo.toml"),
-    root_name: Annotated[str | None, typer.Option("--root-name")] = None,
-    root_version: Annotated[str, typer.Option("--root-version")] = "0.1.0",
-    preview: Annotated[bool, typer.Option("--preview")] = False,
+    root_name: Annotated[str | None, typer.Option("-T", "--root-name")] = None,
+    root_version: Annotated[str, typer.Option("-E", "--root-version")] = "0.1.0",
+    preview: Annotated[bool, typer.Option("-W", "--preview")] = False,
 ) -> None:
     from dh import atomic_write
     from loguru import logger

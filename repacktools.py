@@ -826,95 +826,109 @@ def build_parser() -> argparse.ArgumentParser:
         help="Repack installed packages from a site-packages dir into wheels",
     )
     rp.add_argument(
+        "-s",
         "--source",
         choices=["auto", "current", "user", "system", "path"],
         default="current",
         help="where to look for site-packages (default: current)",
     )
     rp.add_argument(
+        "-S",
         "--site-packages",
         type=Path,
         default=None,
         help="explicit site-packages directory (overrides --source)",
     )
     rp.add_argument(
+        "-o",
         "--output",
         type=Path,
         default=Path.home() / "tmp" / "whl",
         help="output directory for wheels (default: ~/tmp/whl)",
     )
     rp.add_argument(
+        "-p",
         "--packages",
         nargs="+",
         default=None,
         help="repack only these packages (by name)",
     )
     rp.add_argument(
+        "-a",
         "--all",
         action="store_true",
         help="repack every package (explicit; default is implicit if --packages omitted)",
     )
     rp.add_argument(
+        "-m",
         "--method",
         choices=["simple", "record"],
         default="simple",
         help="simple = copy dirs; record = rebuild from RECORD (default: simple)",
     )
     rp.add_argument(
+        "-O",
         "--on-missing",
         choices=["skip", "warn", "abort", "copy"],
         default="warn",
         help="behaviour for missing files in RECORD mode (default: warn)",
     )
     rp.add_argument(
+        "-M",
         "--missing-dir",
         type=Path,
         default=Path.home() / "tmp" / "not_repacked",
         help="where to stash packages that fail (--on-missing copy)",
     )
     rp.add_argument(
+        "-b",
         "--builder",
         choices=["zip", "wheelpack", "wheellib"],
         default="zip",
         help="low-level wheel writer (default: zip)",
     )
-    rp.add_argument("--parallel", action="store_true", help="multiprocessing mode")
-    rp.add_argument("--dry-run", action="store_true", help="don't write any files")
+    rp.add_argument("-P", "--parallel", action="store_true", help="multiprocessing mode")
+    rp.add_argument("-d", "--dry-run", action="store_true", help="don't write any files")
     rp.add_argument(
+        "-r",
         "--report",
         metavar="FILE",
         default=None,
         help="write a JSON report to FILE (inside --output)",
     )
     rp.add_argument(
+        "-l",
         "--list-wheels",
         action="store_true",
         help="list every .whl in the output directory at the end",
     )
-    rp.add_argument("--no-progress", action="store_true", help="disable tqdm progress")
+    rp.add_argument("-n", "--no-progress", action="store_true", help="disable tqdm progress")
     pd = sub.add_parser(
         "pack-dirs",
         help="Pack pre-unpacked wheel directories into .whl files",
     )
     pd.add_argument(
+        "-D",
         "--directory",
         type=Path,
         default=Path.cwd(),
         help="directory containing unpacked wheel trees (default: cwd)",
     )
     pd.add_argument(
+        "-u",
         "--output",
         type=Path,
         default=None,
         help="output dir (default: same as --directory)",
     )
     pd.add_argument(
+        "-e",
         "--mode",
         choices=["library", "subprocess", "async"],
         default="library",
         help="packing strategy (default: library)",
     )
-    pd.add_argument("--parallel", action="store_true", help="multiprocessing mode")
+    pd.add_argument("-A", "--parallel", action="store_true", help="multiprocessing mode")
     return p
 
 

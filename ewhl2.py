@@ -250,11 +250,13 @@ def main() -> None:
         help="Destination subdirectory name (default: 'empty_wheels')",
     )
     parser.add_argument(
+        "-n",
         "--no-install-check",
         action="store_true",
         help="Skip checking installed packages",
     )
     parser.add_argument(
+        "-a",
         "--auto-move-all",
         action="store_true",
         help="Automatically move all empty wheels without prompting",

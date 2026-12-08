@@ -278,6 +278,7 @@ def build_parser() -> argparse.ArgumentParser:
         help="Output file (default: <input>_summary.txt).",
     )
     p.add_argument(
+        "-N",
         "--no-save",
         action="store_true",
         help="Do not write the summary to disk; only print it (preserves summa.py's stdout-only behavior).",

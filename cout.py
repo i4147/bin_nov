@@ -311,27 +311,32 @@ def _build_parser() -> argparse.ArgumentParser:
         action="store_true",
         help="Save <file>.bak before replacing.",
     )
-    p.add_argument("--comment-char", help="Override the comment prefix.")
+    p.add_argument("-c", "--comment-char", help="Override the comment prefix.")
     p.add_argument(
+        "-e",
         "--encoding",
         default="utf-8",
         help="Text encoding (default: utf-8).",
     )
     p.add_argument(
+        "-p",
         "--preserve-shebang",
         action="store_true",
         help="Never comment line 1 if it starts with '#!'.",
     )
     p.add_argument(
+        "-R",
         "--ranges",
         help="Multiple ranges like '1-10,20,30-40' (overrides positionals).",
     )
     p.add_argument(
+        "-s",
         "--strict",
         action="store_true",
         help="Fail on decode errors instead of using surrogateescape.",
     )
     p.add_argument(
+        "-N",
         "--no-stats",
         dest="stats",
         action="store_false",

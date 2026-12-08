@@ -481,33 +481,38 @@ def main() -> int:
     parser.add_argument("-s", "--source", default="ru", help="Source language code (default: ru)")
     parser.add_argument("-t", "--target", default="en", help="Target language code (default: en)")
     parser.add_argument(
+        "-d",
         "--db",
         default="~/.translate/translate.db",
         help="SQLite DB path for cache (default: ~/.translate/translate.db)",
     )
     parser.add_argument(
+        "-m",
         "--max-chunk-size",
         type=int,
         default=MAX_CHUNK_SIZE,
         help=f"Max characters per chunk (default: {MAX_CHUNK_SIZE})",
     )
     parser.add_argument(
+        "-S",
         "--save-interval",
         type=int,
         default=SAVE_INTERVAL,
         help=f"Save progress interval in seconds (default: {SAVE_INTERVAL})",
     )
     parser.add_argument(
+        "-c",
         "--comment-prefix",
         default="#",
         help="Prefix used when appending inline comments (default: '#')",
     )
     parser.add_argument(
+        "-D",
         "--dry-run",
         action="store_true",
         help="Show what would change without modifying any files",
     )
-    parser.add_argument("--cache-stats", action="store_true", help="Show cache statistics and exit")
+    parser.add_argument("-C", "--cache-stats", action="store_true", help="Show cache statistics and exit")
     args = parser.parse_args()
     if not args.input and not args.cache_stats:
         parser.error("-i/--input is required unless --cache-stats is used")

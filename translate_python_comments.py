@@ -119,34 +119,40 @@ def parse_arguments() -> argparse.Namespace:
         help="Translation backend. Default: google.",
     )
     parser.add_argument(
+        "-l",
         "--libre-url",
         default="http://127.0.0.1:5000/translate",
         help="LibreTranslate endpoint.",
     )
     parser.add_argument(
+        "-c",
         "--chunk-size",
         type=int,
         default=DEFAULT_CHUNK_SIZE,
         help="Maximum extracted text chunk size. Default: 2500.",
     )
     parser.add_argument(
+        "-d",
         "--delay",
         type=float,
         default=DEFAULT_DELAY,
         help="Minimum delay between translation requests globally. Default: 1.5 seconds.",
     )
     parser.add_argument(
+        "-t",
         "--timeout",
         type=float,
         default=DEFAULT_TIMEOUT,
         help="HTTP timeout in seconds. Default: 60.",
     )
     parser.add_argument(
+        "-e",
         "--encoding",
         default="utf-8",
         help="Input/output encoding. Default: utf-8.",
     )
     parser.add_argument(
+        "-D",
         "--dry-run",
         action="store_true",
         help="Validate and report changes without writing files.",

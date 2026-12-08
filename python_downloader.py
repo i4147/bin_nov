@@ -716,6 +716,7 @@ def build_parser() -> argparse.ArgumentParser:
         help="HTTP backend to use (default: pure / stdlib)",
     )
     p.add_argument(
+        "-n",
         "--no-resume",
         action="store_true",
         help="ignore partial .part files and restart from scratch",
@@ -727,6 +728,7 @@ def build_parser() -> argparse.ArgumentParser:
         help="re-download even if the target already exists",
     )
     p.add_argument(
+        "-t",
         "--timeout",
         type=float,
         default=30.0,

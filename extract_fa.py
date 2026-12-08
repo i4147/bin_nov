@@ -141,6 +141,7 @@ def main(argv: list[str] | None = None) -> int:
         help="number of worker processes (default: 4)",
     )
     ap.add_argument(
+        "-m",
         "--min-len",
         type=int,
         default=1,

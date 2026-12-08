@@ -186,6 +186,7 @@ def main() -> None:
         help="Remove duplicate functions with user confirmation",
     )
     parser.add_argument(
+        "-b",
         "--backup",
         action="store_true",
         help="Create a backup before removing (implies -r)",

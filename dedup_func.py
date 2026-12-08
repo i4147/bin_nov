@@ -785,6 +785,7 @@ def build_parser() -> argparse.ArgumentParser:
         help="Interactively remove duplicates (keep one per group).",
     )
     p.add_argument(
+        "-b",
         "--backup",
         action="store_true",
         help="Create a .backup copy before removing (implies removal flow).",
@@ -802,27 +803,32 @@ def build_parser() -> argparse.ArgumentParser:
         help="Directory for JSON reports (default: .).",
     )
     p.add_argument(
+        "-R",
         "--refactor",
         action="store_true",
         help="Move heavy duplicates into the shared module.",
     )
     p.add_argument(
+        "-s",
         "--shared-module",
         default="utils.py",
         help="Shared module path for --refactor (default: utils.py).",
     )
     p.add_argument(
+        "-t",
         "--threshold",
         type=int,
         default=5,
         help="Refactor only duplicates appearing MORE than N times (default: 5).",
     )
     p.add_argument(
+        "-f",
         "--fuzzy",
         action="store_true",
         help="Also compute fuzzy duplicate pairs (requires ssdeep + rapidfuzz).",
     )
     p.add_argument(
+        "-S",
         "--similarity",
         type=float,
         default=50.0,
@@ -841,6 +847,7 @@ def build_parser() -> argparse.ArgumentParser:
         help="Actually move duplicates and rewrite imports.",
     )
     p.add_argument(
+        "-h",
         "--shared-module",
         default="dh.py",
         help="Shared module filename (default: dh.py).",

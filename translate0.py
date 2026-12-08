@@ -172,17 +172,19 @@ def main() -> None:
     parser.add_argument("-s", "--source", default="ru", help="Source language code (default: ru)")
     parser.add_argument("-t", "--target", default="en", help="Target language code (default: en)")
     parser.add_argument(
+        "-d",
         "--db",
         default="~/.translate/translate.db",
         help="SQLite DB path for cache (default: ~/.translate/translate.db)",
     )
     parser.add_argument(
+        "-m",
         "--max-chunk-size",
         type=int,
         default=MAX_CHUNK_SIZE,
         help=f"Max characters per chunk (default: {MAX_CHUNK_SIZE})",
     )
-    parser.add_argument("--cache-stats", action="store_true", help="Show cache statistics and exit")
+    parser.add_argument("-c", "--cache-stats", action="store_true", help="Show cache statistics and exit")
     args = parser.parse_args()
     db_path = Path(Path(args.db).expanduser())
     cache = TranslationCache(db_path)

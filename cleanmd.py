@@ -410,34 +410,40 @@ def build_parser() -> argparse.ArgumentParser:
         help="Files or directories to scan (default: current directory)",
     )
     p.add_argument(
+        "-e",
         "--ext",
         nargs="+",
         default=None,
         help="File extensions to process (default: .md .markdown .rst .html .htm)",
     )
     p.add_argument(
+        "-r",
         "--remote-only",
         action="store_true",
         help="Only remove remote image references (http://, https://, //)",
     )
-    p.add_argument("--badges", action="store_true", help="Also strip badge / shield link blocks")
+    p.add_argument("-b", "--badges", action="store_true", help="Also strip badge / shield link blocks")
     p.add_argument(
+        "-a",
         "--aggressive-defs",
         action="store_true",
         help="Remove every link definition line, even non-image ones",
     )
     p.add_argument(
+        "-B",
         "--backup",
         action="store_true",
         help="Write a .bak copy before modifying each file",
     )
     p.add_argument(
+        "-h",
         "--html-parser",
         choices=("regex", "bs4"),
         default="regex",
         help="HTML parsing backend (default: regex)",
     )
     p.add_argument(
+        "-R",
         "--report",
         choices=("none", "simple", "detailed"),
         default="simple",

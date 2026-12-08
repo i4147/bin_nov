@@ -466,7 +466,7 @@ def build_parser() -> argparse.ArgumentParser:
         nargs="*",
         help="One or more files or directories. If omitted, current directory is processed recursively.",
     )
-    parser.add_argument("--dry-run", action="store_true")
+    parser.add_argument("-d", "--dry-run", action="store_true")
     parser.add_argument(
         "-f",
         "--force",
@@ -474,11 +474,12 @@ def build_parser() -> argparse.ArgumentParser:
         help="Force overwrite existing module docstrings.",
     )
     parser.add_argument(
+        "-p",
         "--pattern",
         default="*.py",
         help="Glob pattern used when expanding directories (default: *.py).",
     )
-    parser.add_argument("--delay", type=float, default=0.0)
+    parser.add_argument("-D", "--delay", type=float, default=0.0)
     parser.add_argument("-j", "--concurrency", type=int, default=4, help="Number of concurrent workers.")
     parser.add_argument(
         "-v",
@@ -487,6 +488,7 @@ def build_parser() -> argparse.ArgumentParser:
         help="Show prompts and raw felo output on stderr.",
     )
     parser.add_argument(
+        "-l",
         "--log-file",
         type=Path,
         default=Path(DEFAULT_LOG),

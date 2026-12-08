@@ -170,6 +170,7 @@ def parse_args() -> argparse.Namespace:
         help="Extract per-page text to .txt files instead of splitting PDF pages.",
     )
     parser.add_argument(
+        "-p",
         "--pool-method",
         choices=POOL_METHODS,
         default="map",

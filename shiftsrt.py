@@ -170,11 +170,13 @@ def build_parser() -> argparse.ArgumentParser:
         help="Recurse into subdirectories.",
     )
     parser.add_argument(
+        "-e",
         "--encoding",
         default="auto",
         help="Encoding: auto, utf-8, utf-8-sig, cp1252, latin1. Default: auto",
     )
     parser.add_argument(
+        "-t",
         "--time-math",
         choices=["correct", "legacy"],
         default="correct",

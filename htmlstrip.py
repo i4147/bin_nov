@@ -240,6 +240,7 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("tagname", help="Tag to remove (e.g. script, style, iframe)")
     p.add_argument("directory", nargs="?", default=".", help="Root directory (default: .)")
     p.add_argument(
+        "-e",
         "--extensions",
         nargs="*",
         default=list(DEFAULT_TAG_EXTS),
@@ -249,11 +250,13 @@ def build_parser() -> argparse.ArgumentParser:
     p = sub.add_parser("meta", help="Remove <meta ...> tags via regex (rmeta.py).")
     p.add_argument("directory", nargs="?", default=".", help="Root directory (default: .)")
     p.add_argument(
+        "-p",
         "--pattern",
         default=DEFAULT_META_PATTERN,
         help=f"Regex matching tags to remove (default: {DEFAULT_META_PATTERN})",
     )
     p.add_argument(
+        "-E",
         "--extensions",
         nargs="*",
         default=list(DEFAULT_META_EXTS),
@@ -269,6 +272,7 @@ def build_parser() -> argparse.ArgumentParser:
         help="Write changes in place (default: dry-run)",
     )
     p.add_argument(
+        "-P",
         "--preserve-marker",
         action="append",
         default=None,

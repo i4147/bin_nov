@@ -593,16 +593,19 @@ def build_parser() -> argparse.ArgumentParser:
     )
     common = argparse.ArgumentParser(add_help=False)
     common.add_argument(
+        "-d",
         "--dir",
         default=str(DEFAULT_DIR),
         help=f"Directory of .py files to scan. Default: {DEFAULT_DIR}",
     )
     common.add_argument(
+        "-o",
         "--output",
         default=str(DEFAULT_OUTPUT),
         help=f"Path of the text report file. Default: {DEFAULT_OUTPUT}",
     )
     common.add_argument(
+        "-p",
         "--package",
         default=DEFAULT_PACKAGE,
         help=f"Name of the custom package to track separately. Default: {DEFAULT_PACKAGE}",
@@ -620,17 +623,20 @@ def build_parser() -> argparse.ArgumentParser:
         help="Text report + matplotlib charts (original module_usage_with_charts.py).",
     )
     p_charts.add_argument(
+        "-c",
         "--chart-dir",
         default=str(DEFAULT_CHART_DIR),
         help=f"Directory for chart PNGs. Default: {DEFAULT_CHART_DIR}",
     )
     p_charts.add_argument(
+        "-t",
         "--top-n",
         type=int,
         default=DEFAULT_TOP_N,
         help=f"Number of items in the top-N charts. Default: {DEFAULT_TOP_N}",
     )
     p_charts.add_argument(
+        "-s",
         "--style",
         default=DEFAULT_CHART_STYLE,
         help=f"Matplotlib style name. Default: {DEFAULT_CHART_STYLE}",

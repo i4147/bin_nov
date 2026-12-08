@@ -496,16 +496,19 @@ def _build_parser() -> argparse.ArgumentParser:
     )
     scan = parser.add_argument_group("color detection")
     scan.add_argument(
+        "-d",
         "--dedupe",
         action="store_true",
         help="Normalize #abc -> #aabbcc, #abcd -> #aabbccdd, #rrggbbff -> #rrggbb",
     )
     scan.add_argument(
+        "-n",
         "--no-alpha",
         action="store_true",
         help="Ignore 4- and 8-digit hex with alpha",
     )
     scan.add_argument(
+        "-e",
         "--exclude-color",
         metavar="COLOR",
         action="append",
@@ -514,16 +517,19 @@ def _build_parser() -> argparse.ArgumentParser:
     )
     sel = parser.add_argument_group("file selection")
     sel.add_argument(
+        "-E",
         "--ext",
         metavar="EXT",
         help="Comma-separated extensions to include (e.g. css,scss,html)",
     )
     sel.add_argument(
+        "-x",
         "--exclude-ext",
         metavar="EXT",
         help="Comma-separated extensions to skip",
     )
     sel.add_argument(
+        "-X",
         "--exclude",
         metavar="PATTERN",
         action="append",
@@ -531,33 +537,39 @@ def _build_parser() -> argparse.ArgumentParser:
         help="Glob or path-component pattern to skip (repeatable)",
     )
     sel.add_argument(
+        "-c",
         "--exclude-from",
         type=Path,
         metavar="FILE",
         help="Read additional exclude patterns from FILE (one per line)",
     )
     sel.add_argument(
+        "-s",
         "--skip-binary",
         action="store_true",
         help="Skip files that look binary (NUL byte in first KB)",
     )
     sel.add_argument(
+        "-m",
         "--max-size",
         type=int,
         metavar="BYTES",
         help="Skip files larger than BYTES",
     )
     sel.add_argument(
+        "-N",
         "--no-recurse",
         action="store_true",
         help="Do not descend into subdirectories",
     )
     sel.add_argument(
+        "-h",
         "--hidden",
         action="store_true",
         help="Include hidden files and directories (skipped by default)",
     )
     sel.add_argument(
+        "-f",
         "--follow-symlinks",
         action="store_true",
         help="Follow directory symlinks while recursing",
@@ -570,30 +582,35 @@ def _build_parser() -> argparse.ArgumentParser:
     )
     out = parser.add_argument_group("output")
     out.add_argument(
+        "-F",
         "--format",
         choices=sorted(FORMATS),
         default="text",
         help="Output format",
     )
-    out.add_argument("--counts", action="store_true", help="Include occurrence counts")
+    out.add_argument("-C", "--counts", action="store_true", help="Include occurrence counts")
     out.add_argument(
+        "-S",
         "--swatches",
         action="store_true",
         help="Show ANSI color swatches (text format only)",
     )
     out.add_argument(
+        "-O",
         "--sort-by",
         choices=sorted(SORT_KEYS),
         default="name",
         help="Sort key ('files' requires --unique)",
     )
     out.add_argument(
+        "-t",
         "--top",
         type=int,
         metavar="N",
         help="Only keep the top N colors (per file, or globally with --unique)",
     )
     out.add_argument(
+        "-M",
         "--min-count",
         type=int,
         default=1,
@@ -601,6 +618,7 @@ def _build_parser() -> argparse.ArgumentParser:
         help="Drop colors with fewer than N occurrences",
     )
     out.add_argument(
+        "-I",
         "--min-files",
         type=int,
         default=1,
@@ -608,39 +626,47 @@ def _build_parser() -> argparse.ArgumentParser:
         help="Drop colors seen in fewer than N files (--unique only)",
     )
     out.add_argument(
+        "-u",
         "--unique",
         action="store_true",
         help="Report a global palette across all files",
     )
     out.add_argument(
+        "-l",
         "--colors-only",
+        "-L",
         "--no-file-ref",
         dest="colors_only",
         action="store_true",
         help=("Write one normalized #rrggbb color per line without file references (alpha is dropped)"),
     )
     out.add_argument(
+        "-a",
         "--case",
         choices=sorted(CASES),
         default="lower",
         help="Output case for hex colors",
     )
     out.add_argument(
+        "-p",
         "--pretty",
         action="store_true",
         help="Pretty-print JSON output (indent 2)",
     )
     out.add_argument(
+        "-U",
         "--nul",
         action="store_true",
         help="Terminate line-oriented output with NUL instead of newline",
     )
     out.add_argument(
+        "-H",
         "--no-header",
         action="store_true",
         help="Suppress headers in csv/tsv/md formats",
     )
     out.add_argument(
+        "-A",
         "--all",
         action="store_true",
         help="Include files that contain no colors",
@@ -653,17 +679,20 @@ def _build_parser() -> argparse.ArgumentParser:
         help="Write output to FILE instead of stdout",
     )
     out.add_argument(
+        "-P",
         "--fail-empty",
         action="store_true",
         help="Exit with status 1 if no colors were found",
     )
     out.add_argument(
+        "-T",
         "--stats",
         action="store_true",
         help="Print a one-line scan summary to stderr",
     )
     run = parser.add_argument_group("runtime")
     run.add_argument(
+        "-w",
         "--workers",
         type=int,
         default=MAX_WORKERS,
@@ -671,13 +700,14 @@ def _build_parser() -> argparse.ArgumentParser:
         help="Number of worker processes",
     )
     run.add_argument(
+        "-D",
         "--dry-run",
         action="store_true",
         help="List selected files and exit",
     )
     run.add_argument("-v", "--verbose", action="store_true", help="Verbose logging")
     run.add_argument("-q", "--quiet", action="store_true", help="Only log errors")
-    run.add_argument("--version", action="store_true", help="Show version and exit")
+    run.add_argument("-V", "--version", action="store_true", help="Show version and exit")
     return parser
 
 

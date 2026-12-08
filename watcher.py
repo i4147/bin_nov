@@ -243,11 +243,13 @@ def build_parser() -> argparse.ArgumentParser:
         help="Number of tail lines checked for --pattern (default: 10).",
     )
     p.add_argument(
+        "-N",
         "--no-recursive",
         action="store_true",
         help="Watch only the top-level of each folder (no subdirectories).",
     )
     p.add_argument(
+        "-I",
         "--initial-copy",
         action="store_true",
         help="Copy matching files that already exist at startup (wtmp.py behaviour).",

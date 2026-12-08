@@ -157,17 +157,18 @@ def build_parser() -> argparse.ArgumentParser:
     lg.set_defaults(handler=cmd_largest)
     ab = sub.add_parser("above", help="Files over a size threshold")
     ab.add_argument("root", nargs="?", type=Path, default=Path.cwd())
-    ab.add_argument("--mb", type=float, default=None, help="Threshold in MiB (original default: 1)")
-    ab.add_argument("--bytes", type=int, default=DEFAULT_THRESHOLD, help="Threshold in bytes")
+    ab.add_argument("-m", "--mb", type=float, default=None, help="Threshold in MiB (original default: 1)")
+    ab.add_argument("-b", "--bytes", type=int, default=DEFAULT_THRESHOLD, help="Threshold in bytes")
     ab.set_defaults(handler=cmd_above)
     si = sub.add_parser("similar", help="Groups of files with identical sizes")
     si.add_argument("root", nargs="?", type=Path, default=Path.cwd())
-    si.add_argument("--min-bytes", type=int, default=1, help="Ignore tiny files (default: 1)")
+    si.add_argument("-M", "--min-bytes", type=int, default=1, help="Ignore tiny files (default: 1)")
     si.set_defaults(handler=cmd_similar)
     en = sub.add_parser("entries", help="Top-level entries sorted by recursive size")
     en.add_argument("root", nargs="?", type=Path, default=Path.cwd())
-    en.add_argument("--ascending", action="store_true", help="Smallest first (ssize order)")
+    en.add_argument("-a", "--ascending", action="store_true", help="Smallest first (ssize order)")
     en.add_argument(
+        "-j",
         "--json",
         nargs="?",
         const=Path("-"),

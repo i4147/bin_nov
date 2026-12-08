@@ -100,7 +100,7 @@ GENERIC_USAGE_RE = re.compile(r"pkg_resources\.([A-Za-z_][A-Za-z0-9_]*)")
 
 
 def collect_python_files(paths: list[str]) -> list[Path]:
-    from dh import SKIP_DIRS as SKIPPED_DIRS
+    from dh import SKIP_DIRS
 
     py_files: list[Path] = []
     for path_str in paths:
@@ -109,7 +109,7 @@ def collect_python_files(paths: list[str]) -> list[Path]:
             py_files.append(path)
         elif path.is_dir():
             for p in path.rglob("*.py"):
-                if not any(part in SKIPPED_DIRS for part in p.parts):
+                if not any(part in SKIP_DIRS for part in p.parts):
                     py_files.append(p)
     return sorted(set(py_files))
 

@@ -196,7 +196,7 @@ def build_parser() -> argparse.ArgumentParser:
         help="Package directory (default: current dir)",
     )
     check.add_argument("-a", "--fix", action="store_true", help="Add missing imports to __init__.py")
-    check.add_argument("--dry-run", action="store_true", help="With --fix, preview without writing")
+    check.add_argument("-d", "--dry-run", action="store_true", help="With --fix, preview without writing")
     check.set_defaults(handler=cmd_check)
     return parser
 

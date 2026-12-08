@@ -170,8 +170,8 @@ def build_parser() -> argparse.ArgumentParser:
         child = sub.add_parser(name, help=help_text)
         child.add_argument("paths", nargs="*", type=Path, help="Files or dirs (default: current dir)")
     build = sub.choices["build"]
-    build.add_argument("--strip", action="store_true", help="Strip each binary after compiling")
-    build.add_argument("--cflags", default="", help='Extra compiler flags, e.g. --cflags="-O2 -Wall"')
+    build.add_argument("-s", "--strip", action="store_true", help="Strip each binary after compiling")
+    build.add_argument("-c", "--cflags", default="", help='Extra compiler flags, e.g. --cflags="-O2 -Wall"')
     sub.choices["build"].set_defaults(handler=cmd_build)
     sub.choices["cythonize"].set_defaults(handler=cmd_cythonize)
     return parser

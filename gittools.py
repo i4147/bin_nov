@@ -585,8 +585,8 @@ def _api_repo_create(token: str, name: str, private: bool, description: str | No
 @repo_app.command("scan")
 def repo_scan(
     path: Annotated[Path, typer.Argument(help="Root directory to scan")] = Path(),
-    json_out: Annotated[bool, typer.Option("--json", help="Emit JSON")] = False,
-    check: Annotated[bool, typer.Option("--check", help="Exit 1 if any repo is dirty")] = False,
+    json_out: Annotated[bool, typer.Option("-j", "--json", help="Emit JSON")] = False,
+    check: Annotated[bool, typer.Option("-c", "--check", help="Exit 1 if any repo is dirty")] = False,
 ) -> None:
 
     from rich.progress import Progress, SpinnerColumn, TextColumn
@@ -654,7 +654,7 @@ def repo_scan(
 @repo_app.command("pull")
 def repo_pull(
     path: Annotated[Path, typer.Argument(help="Root directory")] = Path(),
-    timeout: Annotated[int, typer.Option("--timeout", help="Per-repo timeout (s)")] = 120,
+    timeout: Annotated[int, typer.Option("-t", "--timeout", help="Per-repo timeout (s)")] = 120,
 ) -> None:
 
     from rich.progress import Progress, SpinnerColumn, TextColumn
@@ -703,12 +703,12 @@ def repo_pull(
 @repo_app.command("create")
 def repo_create(
     name: Annotated[str | None, typer.Option("--name", "-n", help="Repository name")] = None,
-    private: Annotated[bool, typer.Option("--private/--public")] = False,
+    private: Annotated[bool, typer.Option("-P", "--private/--public")] = False,
     description: Annotated[str | None, typer.Option("--description", "-d")] = None,
     branch: Annotated[str, typer.Option("--branch", "-b")] = "main",
     message: Annotated[str, typer.Option("-m", "--message")] = "Initial commit",
-    ssh: Annotated[bool, typer.Option("--ssh", help="Use SSH remote URL")] = False,
-    backend: Annotated[CreateBackend, typer.Option("--backend", help="auto|gh|api")] = CreateBackend.auto,
+    ssh: Annotated[bool, typer.Option("-s", "--ssh", help="Use SSH remote URL")] = False,
+    backend: Annotated[CreateBackend, typer.Option("-B", "--backend", help="auto|gh|api")] = CreateBackend.auto,
 ) -> None:
 
     from loguru import logger
@@ -852,9 +852,9 @@ def history_checkout_previous(
 @history_app.command("prune")
 def history_prune(
     repo: Annotated[Path, typer.Option("--repo", "-C")] = Path(),
-    days: Annotated[int, typer.Option("--days", help="Drop commits older than N days")] = 30,
+    days: Annotated[int, typer.Option("-D", "--days", help="Drop commits older than N days")] = 30,
     yes: Annotated[bool, typer.Option("--yes", "-y", help="Skip confirmation")] = False,
-    dry_run: Annotated[bool, typer.Option("--dry-run", help="Preview only")] = False,
+    dry_run: Annotated[bool, typer.Option("-r", "--dry-run", help="Preview only")] = False,
 ) -> None:
 
     from loguru import logger
@@ -911,11 +911,11 @@ def history_prune(
 @history_app.command("cut")
 def history_cut(
     repo: Annotated[Path, typer.Option("--repo", "-C")] = Path(),
-    days: Annotated[int, typer.Option("--days", help="Drop commits older than N days")] = 30,
-    method: Annotated[CutMethod, typer.Option("--method")] = CutMethod.squash,
-    backup: Annotated[bool, typer.Option("--backup", help="Create backup branch")] = False,
+    days: Annotated[int, typer.Option("-a", "--days", help="Drop commits older than N days")] = 30,
+    method: Annotated[CutMethod, typer.Option("-M", "--method")] = CutMethod.squash,
+    backup: Annotated[bool, typer.Option("-A", "--backup", help="Create backup branch")] = False,
     yes: Annotated[bool, typer.Option("--yes", "-y")] = False,
-    dry_run: Annotated[bool, typer.Option("--dry-run")] = False,
+    dry_run: Annotated[bool, typer.Option("-R", "--dry-run")] = False,
 ) -> None:
 
     from loguru import logger
@@ -988,11 +988,11 @@ def history_cut(
 @history_app.command("remote-prune")
 def history_remote_prune(
     repo: Annotated[Path, typer.Option("--repo", "-C")] = Path(),
-    branch: Annotated[str, typer.Option("--branch", help="Branch to clean")] = "master",
-    days: Annotated[int, typer.Option("--days", help="Keep commits within N days")] = 7,
-    no_push: Annotated[bool, typer.Option("--no-push", help="Only reset locally")] = False,
+    branch: Annotated[str, typer.Option("-N", "--branch", help="Branch to clean")] = "master",
+    days: Annotated[int, typer.Option("-Y", "--days", help="Keep commits within N days")] = 7,
+    no_push: Annotated[bool, typer.Option("-O", "--no-push", help="Only reset locally")] = False,
     yes: Annotated[bool, typer.Option("--yes", "-y")] = False,
-    dry_run: Annotated[bool, typer.Option("--dry-run")] = False,
+    dry_run: Annotated[bool, typer.Option("-u", "--dry-run")] = False,
 ) -> None:
     from loguru import logger
 
@@ -1046,7 +1046,7 @@ def history_remote_prune(
 def history_restore(
     repo: Annotated[Path, typer.Option("--repo", "-C")] = Path(),
     message: Annotated[str, typer.Option("-m", "--message")] = "removed files",
-    dry_run: Annotated[bool, typer.Option("--dry-run")] = False,
+    dry_run: Annotated[bool, typer.Option("-U", "--dry-run")] = False,
     yes: Annotated[bool, typer.Option("--yes", "-y")] = False,
 ) -> None:
     from loguru import logger
@@ -1179,14 +1179,14 @@ def log_export(
     repo: Annotated[Path, typer.Option("--repo", "-C")] = Path(),
     output: Annotated[Path | None, typer.Option("-o", "--output", help="Output file (- for stdout)")] = None,
     fmt: Annotated[OutputFormat, typer.Option("--format", "-f")] = OutputFormat.json,
-    ref: Annotated[str, typer.Option("--ref", help="Ref to walk")] = "HEAD",
-    since: Annotated[str | None, typer.Option("--since", help="ISO 8601 or git-style")] = None,
-    until: Annotated[str | None, typer.Option("--until")] = None,
-    author: Annotated[str | None, typer.Option("--author")] = None,
-    max_count: Annotated[int | None, typer.Option("--max-count")] = None,
-    first_parent: Annotated[bool, typer.Option("--first-parent")] = False,
-    path_glob: Annotated[str | None, typer.Option("--path", help="Glob filter")] = None,
-    exclude: Annotated[str | None, typer.Option("--exclude", help="Glob exclusion")] = None,
+    ref: Annotated[str, typer.Option("-e", "--ref", help="Ref to walk")] = "HEAD",
+    since: Annotated[str | None, typer.Option("-S", "--since", help="ISO 8601 or git-style")] = None,
+    until: Annotated[str | None, typer.Option("-T", "--until")] = None,
+    author: Annotated[str | None, typer.Option("-h", "--author")] = None,
+    max_count: Annotated[int | None, typer.Option("-x", "--max-count")] = None,
+    first_parent: Annotated[bool, typer.Option("-F", "--first-parent")] = False,
+    path_glob: Annotated[str | None, typer.Option("-H", "--path", help="Glob filter")] = None,
+    exclude: Annotated[str | None, typer.Option("-E", "--exclude", help="Glob exclusion")] = None,
     mode: Annotated[ChangeMode, typer.Option("--mode")] = ChangeMode.changed,
     rename: Annotated[bool, typer.Option("--rename", help="Enable rename detection")] = False,
 ) -> None:
@@ -1218,9 +1218,9 @@ def log_export(
 @crypt_app.command("age-filter")
 def crypt_age_filter(
     mode: Annotated[str, typer.Argument(help="clean (encrypt) or smudge (decrypt)")],
-    age_bin: Annotated[str | None, typer.Option("--age-bin", help="Path to age binary")] = None,
-    public_key: Annotated[Path, typer.Option("--public-key")] = Path.home() / ".config" / "age" / "public.key",
-    private_key: Annotated[Path, typer.Option("--private-key")] = Path.home() / ".config" / "age" / "keys.txt",
+    age_bin: Annotated[str | None, typer.Option("-g", "--age-bin", help="Path to age binary")] = None,
+    public_key: Annotated[Path, typer.Option("-l", "--public-key")] = Path.home() / ".config" / "age" / "public.key",
+    private_key: Annotated[Path, typer.Option("-i", "--private-key")] = Path.home() / ".config" / "age" / "keys.txt",
 ) -> None:
 
     from loguru import logger

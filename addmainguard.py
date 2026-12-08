@@ -359,6 +359,7 @@ def run_fix(args: argparse.Namespace) -> int:
 
 def _add_common_options(parser: argparse.ArgumentParser) -> None:
     parser.add_argument(
+        "-e",
         "--exclude",
         action="append",
         default=[],
@@ -366,6 +367,7 @@ def _add_common_options(parser: argparse.ArgumentParser) -> None:
         help="Extra directory name to exclude (repeatable)",
     )
     parser.add_argument(
+        "-n",
         "--no-default-excludes",
         action="store_true",
         help="Do not apply the built-in exclusion list",
@@ -400,6 +402,7 @@ def build_parser() -> argparse.ArgumentParser:
         help="Files or directories (default: current directory)",
     )
     check.add_argument(
+        "-d",
         "--detect",
         choices=("ast", "regex"),
         default="ast",
@@ -413,6 +416,7 @@ def build_parser() -> argparse.ArgumentParser:
         help="Files or directories (default: current directory)",
     )
     fix.add_argument(
+        "-s",
         "--strategy",
         choices=("ast", "template"),
         default="ast",
@@ -422,11 +426,13 @@ def build_parser() -> argparse.ArgumentParser:
         ),
     )
     fix.add_argument(
+        "-D",
         "--dry-run",
         action="store_true",
         help="Preview without writing",
     )
     fix.add_argument(
+        "-i",
         "--indent",
         type=int,
         default=DEFAULT_INDENT,

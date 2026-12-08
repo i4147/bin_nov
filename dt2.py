@@ -214,12 +214,14 @@ def main() -> None:
         ),
     )
     parser.add_argument(
+        "-m",
         "--max-chunk-size",
         type=int,
         default=MAX_CHUNK_SIZE,
         help=f"Max characters per chunk (default: {MAX_CHUNK_SIZE})",
     )
     parser.add_argument(
+        "-S",
         "--save-interval",
         type=int,
         default=SAVE_INTERVAL,

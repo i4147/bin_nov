@@ -118,11 +118,13 @@ def build_parser() -> argparse.ArgumentParser:
         help="Path to the input PDF file.",
     )
     common.add_argument(
+        "-e",
         "--encoding",
         default="utf-8",
         help="Text encoding used when writing output files. Default: utf-8",
     )
     common.add_argument(
+        "-q",
         "--quiet",
         action="store_true",
         help="Suppress progress messages.",
@@ -153,12 +155,14 @@ def build_parser() -> argparse.ArgumentParser:
         help=("Directory for per-page text files. Default: directory named after the PDF stem."),
     )
     split.add_argument(
+        "-p",
         "--pad-width",
         type=int,
         default=3,
         help="Minimum page-number width. Default: 3 (001, 002, ...).",
     )
     split.add_argument(
+        "-P",
         "--parents",
         action="store_true",
         help="Create parent directories for --output-dir if needed.",

@@ -548,44 +548,46 @@ def build_parser() -> argparse.ArgumentParser:
 
     def add_common(p: argparse.ArgumentParser, push_to_fork_default: bool = False) -> None:
 
-        p.add_argument("--repo", type=Path, default=Path())
-        p.add_argument("--search-parent", action=argparse.BooleanOptionalAction, default=True)
-        p.add_argument("--init-if-missing", action="store_true")
-        p.add_argument("--remote-name", default="origin")
-        p.add_argument("--branch", default=None)
-        p.add_argument("--message", default=None)
-        p.add_argument("--message-prefix", default="")
-        p.add_argument("--add-mode", choices=["all", "star"], default="all")
-        p.add_argument("--gitignore-mode", choices=["none", "copy", "symlink"], default="none")
-        p.add_argument("--gitignore-source", type=Path, default=Path.home() / ".gitignore")
-        p.add_argument("--gitignore-dest", type=Path, default=Path(".gitignore"))
-        p.add_argument("--format-black", action="store_true")
-        p.add_argument("--black-cmd", default="black")
-        p.add_argument("--token-env-vars", default="GITHUB_TOKEN,GH_TOKEN,GIT_TOKEN")
-        p.add_argument("--github-user", default=None)
-        p.add_argument("--create-repo", action="store_true")
-        p.add_argument("--fork-origin", action="store_true")
+        p.add_argument("-r", "--repo", type=Path, default=Path())
+        p.add_argument("-s", "--search-parent", action=argparse.BooleanOptionalAction, default=True)
+        p.add_argument("-i", "--init-if-missing", action="store_true")
+        p.add_argument("-R", "--remote-name", default="origin")
+        p.add_argument("-b", "--branch", default=None)
+        p.add_argument("-m", "--message", default=None)
+        p.add_argument("-M", "--message-prefix", default="")
+        p.add_argument("-a", "--add-mode", choices=["all", "star"], default="all")
+        p.add_argument("-g", "--gitignore-mode", choices=["none", "copy", "symlink"], default="none")
+        p.add_argument("-G", "--gitignore-source", type=Path, default=Path.home() / ".gitignore")
+        p.add_argument("-I", "--gitignore-dest", type=Path, default=Path(".gitignore"))
+        p.add_argument("-f", "--format-black", action="store_true")
+        p.add_argument("-B", "--black-cmd", default="black")
+        p.add_argument("-t", "--token-env-vars", default="GITHUB_TOKEN,GH_TOKEN,GIT_TOKEN")
+        p.add_argument("-T", "--github-user", default=None)
+        p.add_argument("-c", "--create-repo", action="store_true")
+        p.add_argument("-F", "--fork-origin", action="store_true")
         p.add_argument(
+            "-p",
             "--push-to-fork",
             action=argparse.BooleanOptionalAction,
             default=push_to_fork_default,
         )
-        p.add_argument("--fork-remote-name", default="fork")
-        p.add_argument("--private", action="store_true")
-        p.add_argument("--auto-init", action=argparse.BooleanOptionalAction, default=False)
-        p.add_argument("--description", default=None)
-        p.add_argument("--reuse-existing-repo", action=argparse.BooleanOptionalAction, default=True)
-        p.add_argument("--token-auth", choices=["none", "temporary", "persistent"], default="none")
+        p.add_argument("-o", "--fork-remote-name", default="fork")
+        p.add_argument("-P", "--private", action="store_true")
+        p.add_argument("-A", "--auto-init", action=argparse.BooleanOptionalAction, default=False)
+        p.add_argument("-d", "--description", default=None)
+        p.add_argument("-e", "--reuse-existing-repo", action=argparse.BooleanOptionalAction, default=True)
+        p.add_argument("-O", "--token-auth", choices=["none", "temporary", "persistent"], default="none")
         p.add_argument(
+            "-k",
             "--fork-token-auth",
             choices=["none", "temporary", "persistent"],
             default="persistent",
         )
-        p.add_argument("--token-url-format", choices=["user", "oauth2"], default="user")
-        p.add_argument("--set-upstream", action=argparse.BooleanOptionalAction, default=False)
-        p.add_argument("--push-if-no-changes", action=argparse.BooleanOptionalAction, default=True)
-        p.add_argument("--fail-if-no-changes", action="store_true")
-        p.add_argument("--require-remote", action="store_true")
+        p.add_argument("-K", "--token-url-format", choices=["user", "oauth2"], default="user")
+        p.add_argument("-S", "--set-upstream", action=argparse.BooleanOptionalAction, default=False)
+        p.add_argument("-u", "--push-if-no-changes", action=argparse.BooleanOptionalAction, default=True)
+        p.add_argument("-l", "--fail-if-no-changes", action="store_true")
+        p.add_argument("-E", "--require-remote", action="store_true")
 
     commit = sub.add_parser("commit")
     add_common(commit)
@@ -593,8 +595,8 @@ def build_parser() -> argparse.ArgumentParser:
     add_common(push)
     sync = sub.add_parser("sync")
     add_common(sync, push_to_fork_default=True)
-    sync.add_argument("--commit", action="store_true")
-    sync.add_argument("--allow-dirty", action="store_true")
+    sync.add_argument("-C", "--commit", action="store_true")
+    sync.add_argument("-L", "--allow-dirty", action="store_true")
     return parser
 
 

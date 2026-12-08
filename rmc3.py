@@ -858,8 +858,9 @@ def build_parser() -> argparse.ArgumentParser:
             "Default order: libcst, then tree-sitter as fallback."
         ),
     )
-    parser.add_argument("--dry-run", action="store_true", help="Show changes without writing.")
+    parser.add_argument("-D", "--dry-run", action="store_true", help="Show changes without writing.")
     parser.add_argument(
+        "-r",
         "--remove-module-docstring",
         action="store_true",
         help="Also strip module-level docstrings.",

@@ -716,42 +716,48 @@ def _add_common(p: argparse.ArgumentParser) -> None:
         help=f"Target language code (default: {DEFAULT_TARGET}).",
     )
     p.add_argument(
+        "-e",
         "--extensions",
         nargs="+",
         default=list(DEFAULT_EXT),
         help="File extensions to process.",
     )
-    p.add_argument("--exclude", nargs="+", default=[], help="Paths to exclude.")
+    p.add_argument("-E", "--exclude", nargs="+", default=[], help="Paths to exclude.")
     p.add_argument(
+        "-r",
         "--retries",
         type=int,
         default=DEFAULT_RETRIES,
         help=f"Translation retries per item (default: {DEFAULT_RETRIES}).",
     )
     p.add_argument(
+        "-d",
         "--delay",
         type=float,
         default=DEFAULT_DELAY,
         help=f"Base delay between retries in seconds (default: {DEFAULT_DELAY}).",
     )
     p.add_argument(
+        "-D",
         "--detect",
         choices=["ascii-ratio", "non-ascii", "chinese", "langdetect", "none"],
         default="ascii-ratio",
         help="How to detect non-English lines (default: ascii-ratio).",
     )
     p.add_argument(
+        "-T",
         "--threshold",
         type=float,
         default=0.6,
         help="Threshold for ascii-ratio detection (default: 0.6).",
     )
     p.add_argument(
+        "-R",
         "--dry-run",
         action="store_true",
         help="Show what would be done without writing.",
     )
-    p.add_argument("--no-skip-hidden", action="store_true", help="Do not skip hidden files / dirs.")
+    p.add_argument("-n", "--no-skip-hidden", action="store_true", help="Do not skip hidden files / dirs.")
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -765,8 +771,9 @@ def build_parser() -> argparse.ArgumentParser:
     sub = parser.add_subparsers(dest="mode", required=True)
     p_inline = sub.add_parser("inline", help="Line-by-line in-place translation.")
     _add_common(p_inline)
-    p_inline.add_argument("--force", action="store_true", help="Translate even files that look English.")
+    p_inline.add_argument("-f", "--force", action="store_true", help="Translate even files that look English.")
     p_inline.add_argument(
+        "-u",
         "--use-file-api",
         action="store_true",
         help="Use GoogleTranslator.translate_file (ultratranslator.py).",
@@ -775,32 +782,37 @@ def build_parser() -> argparse.ArgumentParser:
     p_copy = sub.add_parser("copy", help="Chunked translation to a new file.")
     _add_common(p_copy)
     p_copy.add_argument(
+        "-c",
         "--chunk-size",
         type=int,
         default=DEFAULT_CHUNK_SIZE,
         help=f"Max chars per chunk (default: {DEFAULT_CHUNK_SIZE}).",
     )
     p_copy.add_argument(
+        "-O",
         "--output-suffix",
         default="_eng",
         help="Suffix before the extension (default: _eng).",
     )
-    p_copy.add_argument("--output-prefix", default="", help="Prefix before the filename stem.")
+    p_copy.add_argument("-U", "--output-prefix", default="", help="Prefix before the filename stem.")
     p_copy.add_argument(
+        "-p",
         "--output-dir",
         default=None,
         help="Write to this directory instead of alongside the input.",
     )
     p_copy.add_argument(
+        "-C",
         "--check-python-syntax",
         action="store_true",
         help="Run ast.parse on translated .py before writing.",
     )
-    p_copy.add_argument("--force", action="store_true", help="Translate even files that look English.")
+    p_copy.add_argument("-F", "--force", action="store_true", help="Translate even files that look English.")
     p_copy.set_defaults(func=mode_copy)
     p_json = sub.add_parser("json", help="Chunked translation to a JSON file.")
     _add_common(p_json)
     p_json.add_argument(
+        "-h",
         "--chunk-size",
         type=int,
         default=4500,
@@ -819,11 +831,13 @@ def build_parser() -> argparse.ArgumentParser:
     p_marked = sub.add_parser("marked", help="In-place with [TRANSLATION: …] markers.")
     _add_common(p_marked)
     p_marked.add_argument(
+        "-P",
         "--replace",
         action="store_true",
         help="Replace original lines instead of appending markers.",
     )
     p_marked.add_argument(
+        "-b",
         "--backup-suffix",
         default=".backup",
         help="Backup file suffix (default: .backup).",
@@ -832,11 +846,13 @@ def build_parser() -> argparse.ArgumentParser:
     p_seg = sub.add_parser("segment", help="Regex-segment in-place translation.")
     _add_common(p_seg)
     p_seg.add_argument(
+        "-S",
         "--segment-pattern",
         default=CHINESE_RUN.pattern,
         help="Regex for segments to translate (default: CJK runs).",
     )
     p_seg.add_argument(
+        "-g",
         "--progress-suffix",
         default=".xlprogress",
         help="Suffix of the resume cache file (default: .xlprogress).",
@@ -850,9 +866,10 @@ def build_parser() -> argparse.ArgumentParser:
         default=None,
         help="Output file (default: <name>.translated.txt).",
     )
-    p_res.add_argument("--meta", default=None, help="Meta JSON path (default: <output>.meta.json).")
-    p_res.add_argument("--batch-size", type=int, default=100, help="Lines per batch (default: 100).")
+    p_res.add_argument("-m", "--meta", default=None, help="Meta JSON path (default: <output>.meta.json).")
+    p_res.add_argument("-B", "--batch-size", type=int, default=100, help="Lines per batch (default: 100).")
     p_res.add_argument(
+        "-a",
         "--save-interval",
         type=float,
         default=10.0,

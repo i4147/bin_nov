@@ -408,6 +408,7 @@ Examples:
         help="Skip confirmation prompts (same as --yes).",
     )
     parser.add_argument(
+        "-N",
         "--no-gitignore",
         action="store_true",
         help="Do not copy ~/.gitignore.",

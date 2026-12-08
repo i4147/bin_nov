@@ -184,17 +184,19 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     parser = argparse.ArgumentParser(description="Create a minimal single-module Python CLI project.")
     parser.add_argument("project_name", help="Distribution/project name, e.g. my-project")
     parser.add_argument(
+        "-e",
         "--entry",
         default=None,
         help="CLI command and Python module name (default: derived from project name)",
     )
-    parser.add_argument("--author", default="Your Name")
-    parser.add_argument("--email", default="you@example.com")
+    parser.add_argument("-a", "--author", default="Your Name")
+    parser.add_argument("-E", "--email", default="you@example.com")
     parser.add_argument(
+        "-d",
         "--description",
         default="A minimal Python command-line application.",
     )
-    parser.add_argument("--python", default="3.8", help="Minimum Python version")
+    parser.add_argument("-p", "--python", default="3.8", help="Minimum Python version")
     return parser.parse_args(argv)
 
 

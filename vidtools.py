@@ -188,6 +188,7 @@ def build_parser() -> argparse.ArgumentParser:
         help="Output file. Default: cut_<input name>",
     )
     cut.add_argument(
+        "-t",
         "--time-mode",
         choices=("original", "correct"),
         default="original",
@@ -197,30 +198,35 @@ def build_parser() -> argparse.ArgumentParser:
         ),
     )
     cut.add_argument(
+        "-h",
         "--hour-factor",
         type=int,
         default=3600,
         help="Advanced: hour multiplier. Default: 3600",
     )
     cut.add_argument(
+        "-m",
         "--minute-factor",
         type=int,
         default=None,
         help="Advanced: minute multiplier. Default: 40 (original) or 60 (correct)",
     )
     cut.add_argument(
+        "-s",
         "--second-factor",
         type=int,
         default=1,
         help="Advanced: second multiplier. Default: 1",
     )
     cut.add_argument(
+        "-T",
         "--time-scale",
         type=int,
         default=None,
         help="Advanced: final scale. Default: 400 (original) or 1000 (correct)",
     )
     cut.add_argument(
+        "-M",
         "--ms-per-second",
         type=int,
         default=1000,
@@ -238,22 +244,26 @@ def build_parser() -> argparse.ArgumentParser:
         help="Output file. Default: reversed.mp4",
     )
     rev.add_argument(
+        "-k",
         "--keep-audio",
         action="store_true",
         help=("Reverse audio too (matches s() in reverse_video.py). Default: false, drops audio."),
     )
     rev.add_argument(
+        "-p",
         "--preset",
         default="ultrafast",
         help="x264 preset. Default: ultrafast (u()); use 'fast' for s()",
     )
     rev.add_argument(
+        "-c",
         "--crf",
         type=int,
         default=23,
         help="x264 CRF. Default: 23 (u()); use --no-crf for s()",
     )
     rev.add_argument(
+        "-n",
         "--no-crf",
         action="store_true",
         help="Omit -crf (matches s() in reverse_video.py).",

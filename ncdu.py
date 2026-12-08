@@ -828,6 +828,7 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
         help="follow symlinks (dangerous: loops)",
     )
     ap.add_argument(
+        "-e",
         "--exclude",
         action="append",
         default=[],
@@ -835,11 +836,12 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
         help="exclude entries with this exact name (repeatable)",
     )
     ap.add_argument(
+        "-a",
         "--apparent-size",
         action="store_true",
         help="show apparent size instead of disk usage",
     )
-    ap.add_argument("--si", action="store_true", help="use powers of 1000 instead of 1024")
+    ap.add_argument("-s", "--si", action="store_true", help="use powers of 1000 instead of 1024")
     ap.add_argument(
         "-v",
         "--verbose",
@@ -849,13 +851,15 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     )
     ap.add_argument("-q", "--quiet", action="store_true", help="only warnings/errors")
     ap.add_argument(
+        "-l",
         "--log",
         type=Path,
         default=Path("ncdu2.log"),
         help="log file used while the TUI is active (default: ncdu2.log)",
     )
-    ap.add_argument("--no-ui", action="store_true", help="scan, print a summary, exit")
+    ap.add_argument("-n", "--no-ui", action="store_true", help="scan, print a summary, exit")
     ap.add_argument(
+        "-t",
         "--top",
         type=int,
         default=20,

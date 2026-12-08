@@ -613,112 +613,130 @@ def build_parser() -> argparse.ArgumentParser:
     )
     p_file.add_argument("input", help="Path to the input text file")
     p_file.add_argument(
+        "-m",
         "--mode",
         choices=["line", "chunk"],
         default="line",
         help="Translate each line independently (default) or in chunks",
     )
     p_file.add_argument(
+        "-c",
         "--chunk-size",
         type=int,
         default=4500,
         help="Max characters per chunk in --mode chunk (default: 4500)",
     )
     p_file.add_argument(
+        "-b",
         "--backend",
         choices=sorted(_BACKENDS),
         default="deep-translator",
         help="Translation backend (default: deep-translator)",
     )
-    p_file.add_argument("--source", default="fa", help="Source language")
-    p_file.add_argument("--target", default="en", help="Target language")
+    p_file.add_argument("-s", "--source", default="fa", help="Source language")
+    p_file.add_argument("-t", "--target", default="en", help="Target language")
     p_file.add_argument(
+        "-e",
         "--executor",
         choices=["process", "thread"],
         default="thread",
         help="Pool kind (default: thread)",
     )
     p_file.add_argument(
+        "-p",
         "--persian-only",
         action="store_true",
         help="Only translate lines that contain Persian characters",
     )
     p_file.add_argument(
+        "-i",
         "--in-place",
         action="store_true",
         help="Rewrite the input file with translations",
     )
     p_file.add_argument(
+        "-o",
         "--output",
         default=None,
         help="JSON output path (default: <input>.json)",
     )
     p_file.add_argument(
+        "-O",
         "--output-format",
         choices=["dict", "chunks", "numbered"],
         default="dict",
         help="JSON shape (default: dict)",
     )
     p_file.add_argument(
+        "-r",
         "--retries",
         type=int,
         default=3,
         help="Retries per translation unit (default: 3)",
     )
     p_file.add_argument(
+        "-d",
         "--delay",
         type=float,
         default=0.5,
         help="Seconds between retries (default: 0.5)",
     )
-    p_file.add_argument("--progress", action="store_true", help="Print periodic progress lines")
+    p_file.add_argument("-P", "--progress", action="store_true", help="Print periodic progress lines")
     p_file.set_defaults(func=cmd_file)
     p_words = sub.add_parser("words", help="Translate a word list into a JSON dictionary.")
     p_words.add_argument("input", help="Path to the words file")
     p_words.add_argument(
+        "-u",
         "--output",
         default="dic.json",
         help="Output JSON dict (default: dic.json)",
     )
     p_words.add_argument(
+        "-B",
         "--backend",
         choices=sorted(_BACKENDS),
         default="deep-translator",
         help="Translation backend (default: deep-translator)",
     )
-    p_words.add_argument("--source", default="auto", help="Source language (default: auto)")
-    p_words.add_argument("--target", default="en", help="Target language (default: en)")
+    p_words.add_argument("-S", "--source", default="auto", help="Source language (default: auto)")
+    p_words.add_argument("-T", "--target", default="en", help="Target language (default: en)")
     p_words.add_argument(
+        "-E",
         "--executor",
         choices=["process", "thread"],
         default="thread",
         help="Pool kind (default: thread)",
     )
     p_words.add_argument(
+        "-D",
         "--dedupe",
         action=argparse.BooleanOptionalAction,
         default=True,
         help="Remove duplicate words (default: on)",
     )
     p_words.add_argument(
+        "-R",
         "--resume",
         action=argparse.BooleanOptionalAction,
         default=True,
         help="Skip words already present in --output (default: on)",
     )
     p_words.add_argument(
+        "-I",
         "--retries",
         type=int,
         default=3,
         help="Retries per word (default: 3)",
     )
     p_words.add_argument(
+        "-l",
         "--delay",
         type=float,
         default=0.5,
         help="Seconds between retries (default: 0.5)",
     )
     p_words.add_argument(
+        "-a",
         "--save-every",
         type=int,
         default=1000,
@@ -728,13 +746,15 @@ def build_parser() -> argparse.ArgumentParser:
     p_lookup = sub.add_parser("lookup", help="Offline dictionary lookup (with optional fzf).")
     p_lookup.add_argument("word", nargs="*", help="Word(s) to translate")
     p_lookup.add_argument(
+        "-C",
         "--dict",
         default="~/dic.json",
         help="Path to the JSON dictionary (default: ~/dic.json)",
     )
-    p_lookup.add_argument("--prefix", default=None, help="List words starting with this prefix")
-    p_lookup.add_argument("--fuzzy", default=None, help="Fuzzy-search this string")
+    p_lookup.add_argument("-f", "--prefix", default=None, help="List words starting with this prefix")
+    p_lookup.add_argument("-F", "--fuzzy", default=None, help="Fuzzy-search this string")
     p_lookup.add_argument(
+        "-n",
         "--no-fzf",
         action="store_true",
         help="Disable the interactive fzf picker",

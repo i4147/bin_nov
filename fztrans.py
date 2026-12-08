@@ -135,9 +135,9 @@ def main() -> None:
 
     parser = argparse.ArgumentParser(description="Offline Persian ↔ English translator")
     parser.add_argument("word", nargs="*", help="Word to translate")
-    parser.add_argument("--prefix", help="List words starting with prefix")
-    parser.add_argument("--fuzzy", help="Fuzzy search (typo tolerant)")
-    parser.add_argument("--no-fzf", action="store_true", help="Disable interactive fzf selector")
+    parser.add_argument("-p", "--prefix", help="List words starting with prefix")
+    parser.add_argument("-f", "--fuzzy", help="Fuzzy search (typo tolerant)")
+    parser.add_argument("-n", "--no-fzf", action="store_true", help="Disable interactive fzf selector")
     args = parser.parse_args()
     fa_en, en_fa = load_dictionary(Path(DICT_FILE))
     all_words = set(fa_en) | set(en_fa)

@@ -16,93 +16,8 @@ from typing import TYPE_CHECKING
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Optional, Sequence
+from dh import TEXT_EXT, BINARY_EXT, is_binary
 
-
-DEFAULT_TEXT_EXTS: set[str] = {
-    ".txt",
-    ".md",
-    ".rst",
-    ".py",
-    ".js",
-    ".ts",
-    ".jsx",
-    ".tsx",
-    ".html",
-    ".htm",
-    ".css",
-    ".xml",
-    ".svg",
-    ".json",
-    ".yaml",
-    ".yml",
-    ".toml",
-    ".ini",
-    ".cfg",
-    ".conf",
-    ".csv",
-    ".log",
-    ".sh",
-    ".bash",
-    ".zsh",
-    ".fish",
-    ".ps1",
-    ".bat",
-    ".cmd",
-    ".c",
-    ".cpp",
-    ".h",
-    ".hpp",
-    ".java",
-    ".go",
-    ".rs",
-    ".rb",
-    ".php",
-    ".lua",
-    ".r",
-    ".swift",
-    ".kt",
-    ".scala",
-    ".clj",
-    ".groovy",
-    ".sql",
-}
-BINARY_EXTS: set[str] = {
-    ".pyc",
-    ".pyo",
-    ".pyd",
-    ".so",
-    ".dll",
-    ".dylib",
-    ".exe",
-    ".jpg",
-    ".jpeg",
-    ".png",
-    ".gif",
-    ".bmp",
-    ".ico",
-    ".webp",
-    ".mp3",
-    ".mp4",
-    ".avi",
-    ".mov",
-    ".mkv",
-    ".flv",
-    ".wmv",
-    ".zip",
-    ".tar",
-    ".gz",
-    ".bz2",
-    ".xz",
-    ".7z",
-    ".rar",
-    ".pdf",
-    ".doc",
-    ".docx",
-    ".xls",
-    ".xlsx",
-    ".ppt",
-    ".pptx",
-}
 COMMENT_EXCEPTIONS: tuple[str, ...] = (
     "#!",
     "# type",
@@ -136,15 +51,6 @@ class Occurrence:
     raw_lines: list[str] = field(default_factory=list)
 
 
-def _is_binary(path: Path) -> bool:
-    try:
-        with path.open("rb") as f:
-            chunk = f.read(1024)
-        return b"\x00" in chunk
-    except OSError:
-        return True
-
-
 def _is_probably_text(path: Path) -> bool:
     try:
         with path.open("rb") as f:
@@ -162,19 +68,19 @@ def collect_files(root: Path, *, block_mode: str, extensions: Optional[set[str]]
     if block_mode == "comment":
         wanted = extensions or {".py"}
     elif block_mode == "segment":
-        wanted = extensions or DEFAULT_TEXT_EXTS
+        wanted = extensions or TEXT_EXT
     else:
-        wanted = extensions or DEFAULT_TEXT_EXTS
+        wanted = extensions or TEXT_EXT
     out: list[Path] = []
     for p in root.rglob("*"):
         if not p.is_file() or p.is_symlink():
             continue
         if ".git" in p.parts:
             continue
-        if p.suffix.lower() in BINARY_EXTS:
+        if p.suffix.lower() in BINARY_EXT:
             continue
         if block_mode == "segment":
-            if (wanted is None or p.suffix.lower() in wanted) and not _is_binary(p):
+            if (wanted is None or p.suffix.lower() in wanted) and not is_binary(p):
                 out.append(p)
             continue
         if p.suffix.lower() in wanted:
@@ -532,29 +438,34 @@ def build_parser() -> argparse.ArgumentParser:
     def add_common(p: argparse.ArgumentParser) -> None:
         p.add_argument("-d", "--directory", default=".", help="Directory to scan (default: .)")
         p.add_argument(
+            "-b",
             "--block-mode",
             choices=("paragraph", "comment", "segment"),
             default="paragraph",
             help="How to slice blocks (default: paragraph)",
         )
         p.add_argument(
+            "-m",
             "--min-lines",
             type=int,
             default=None,
             help="Minimum lines per block (default: 3 for paragraph, 2 otherwise)",
         )
         p.add_argument(
+            "-M",
             "--min-chars",
             type=int,
             default=10,
             help="Minimum characters per block (paragraph only, default: 10)",
         )
         p.add_argument(
+            "-h",
             "--half",
             action="store_true",
             help="Keep only blocks appearing in >=50%% of scanned files",
         )
         p.add_argument(
+            "-e",
             "--extensions",
             nargs="+",
             default=None,
@@ -569,11 +480,12 @@ def build_parser() -> argparse.ArgumentParser:
         default="lic_report.txt",
         help="Report file path (default: lic_report.txt)",
     )
-    p.add_argument("--no-report", action="store_true", help="Don't write the report file")
+    p.add_argument("-n", "--no-report", action="store_true", help="Don't write the report file")
     p.set_defaults(func=cmd_scan)
     p = sub.add_parser("remove", help="Find repeated blocks and remove them")
     add_common(p)
     p.add_argument(
+        "-N",
         "--no-validate",
         action="store_true",
         help="Skip Python syntax validation on removal",

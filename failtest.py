@@ -46,6 +46,7 @@ def main(args: Optional[Sequence[str]] = None) -> int:
     parser = argparse.ArgumentParser(description="run a program until it fails")
     parser.add_argument("command", type=str, help="command to run")
     parser.add_argument(
+        "-c",
         "--code",
         dest="codes",
         default=(0,),

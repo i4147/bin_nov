@@ -81,6 +81,7 @@ def build_args() -> argparse.Namespace:
         help="Mode: 'folder' footprint (non-recursive sum) or individual 'file' size.",
     )
     parser.add_argument(
+        "-R",
         "--reverse",
         action="store_true",
         help="Sort results from smallest to largest instead of largest to smallest.",

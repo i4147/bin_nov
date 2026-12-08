@@ -255,12 +255,14 @@ def parse_args(argv: list[str]) -> argparse.Namespace:
     )
     ap.add_argument("file", type=Path, help="target Python file to compare")
     ap.add_argument(
+        "-b",
         "--bin-dir",
         type=Path,
         default=Path.home() / "bin",
         help="directory to search (default: ~/bin)",
     )
     ap.add_argument(
+        "-t",
         "--top",
         type=int,
         default=3,

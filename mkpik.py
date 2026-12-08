@@ -149,11 +149,13 @@ def main() -> None:
         help="Create legacy .pyc file beside original file",
     )
     compile_parser.add_argument(
+        "-d",
         "--delete-source",
         action="store_true",
         help="Delete source .py files after compilation",
     )
     compile_parser.add_argument(
+        "-p",
         "--pycache-prefix",
         default="__pycache__",
         help="Directory prefix for pycache files",
@@ -169,7 +171,7 @@ def main() -> None:
         default=[],
         help="Specific files or directories to process",
     )
-    measure_parser.add_argument("--pool-size", type=int, default=8, help="Number of worker processes")
+    measure_parser.add_argument("-P", "--pool-size", type=int, default=8, help="Number of worker processes")
     measure_parser.set_defaults(func=cmd_measure)
     args = parser.parse_args()
     args.func(args)

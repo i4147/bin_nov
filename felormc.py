@@ -303,11 +303,13 @@ def parse_args(argv: Optional[list[str]] = None) -> argparse.Namespace:
         help="Files or directories to process. Defaults to current directory (recursive).",
     )
     parser.add_argument(
+        "-d",
         "--dry-run",
         action="store_true",
         help="Report what would change without writing any files.",
     )
     parser.add_argument(
+        "-v",
         "--verbose",
         action="store_true",
         help="Enable verbose (DEBUG-level) logging.",

@@ -402,26 +402,30 @@ def parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
         action="store_true",
         help="replace data-URIs with relative links and keep extracting until clean",
     )
-    parser.add_argument("--root", type=Path, default=Path(), help="directory to scan")
+    parser.add_argument("-r", "--root", type=Path, default=Path(), help="directory to scan")
     parser.add_argument(
+        "-a",
         "--assets",
         type=Path,
         default=Path("assets"),
         help="output folder (relative paths resolved against --root)",
     )
     parser.add_argument(
+        "-s",
         "--suffixes",
         nargs="+",
         default=list(DEFAULT_SUFFIXES),
         help="file suffixes to scan in the source tree",
     )
     parser.add_argument(
+        "-e",
         "--exclude",
         nargs="*",
         default=list(SKIP_DIRS),
         help="directory basenames to skip",
     )
     parser.add_argument(
+        "-m",
         "--min-size",
         type=int,
         default=0,
@@ -429,21 +433,25 @@ def parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
         help="ignore decoded objects smaller than this",
     )
     parser.add_argument(
+        "-b",
         "--backup",
         action="store_true",
         help="write .bak copies of original source files before rewriting",
     )
     parser.add_argument(
+        "-d",
         "--dry-run",
         action="store_true",
         help="report actions without writing anything",
     )
     parser.add_argument(
+        "-M",
         "--manifest",
         action="store_true",
         help="write/update assets/manifest.json",
     )
     parser.add_argument(
+        "-o",
         "--overwrite",
         action="store_true",
         help="overwrite existing asset files that share the same hash name",
@@ -455,6 +463,7 @@ def parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
         help="print per-file actions and pass progress",
     )
     parser.add_argument(
+        "-A",
         "--max-passes",
         type=int,
         default=32,

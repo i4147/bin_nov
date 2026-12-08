@@ -342,7 +342,7 @@ def cmd_repo_size(args: argparse.Namespace) -> int:
 def add_output(child: argparse.ArgumentParser) -> None:
 
     child.add_argument("-o", "--output", type=Path, default=None, help="Output file (default: print)")
-    child.add_argument("--format", choices=("txt", "json", "csv"), default="txt")
+    child.add_argument("-f", "--format", choices=("txt", "json", "csv"), default="txt")
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -351,30 +351,31 @@ def build_parser() -> argparse.ArgumentParser:
     sub = parser.add_subparsers(dest="command", required=True)
     ur = sub.add_parser("user-repos", help="List a user's repos")
     ur.add_argument("username")
-    ur.add_argument("--python-only", action="store_true")
+    ur.add_argument("-p", "--python-only", action="store_true")
     add_output(ur)
     ur.set_defaults(handler=cmd_user_repos)
     se = sub.add_parser("search", help="Search repositories")
     se.add_argument("-q", "--query", default=None, help="Raw GitHub search query")
     se.add_argument(
+        "-P",
         "--preset",
         choices=("active", "new"),
         default="active",
         help="active: latest updated Python (ghpy); new: created recently (ghpy10)",
     )
-    se.add_argument("--days", type=int, default=10, help="Window for --preset new (default: 10)")
-    se.add_argument("--sort", choices=("stars", "updated", "forks"), default="updated")
-    se.add_argument("--per-page", type=int, default=50)
+    se.add_argument("-d", "--days", type=int, default=10, help="Window for --preset new (default: 10)")
+    se.add_argument("-s", "--sort", choices=("stars", "updated", "forks"), default="updated")
+    se.add_argument("-e", "--per-page", type=int, default=50)
     add_output(se)
     se.set_defaults(handler=cmd_search)
     tr = sub.add_parser("trending", help="github.com/trending scrape")
-    tr.add_argument("--language", default="python")
-    tr.add_argument("--timeframe", choices=("daily", "weekly", "monthly"), default="daily")
+    tr.add_argument("-l", "--language", default="python")
+    tr.add_argument("-t", "--timeframe", choices=("daily", "weekly", "monthly"), default="daily")
     add_output(tr)
     tr.set_defaults(handler=cmd_trending)
     tu = sub.add_parser("trending-users", help="New users by followers + their Python repos")
-    tu.add_argument("--days", type=int, default=7)
-    tu.add_argument("--limit", type=int, default=10)
+    tu.add_argument("-D", "--days", type=int, default=7)
+    tu.add_argument("-L", "--limit", type=int, default=10)
     tu.add_argument("-o", "--output", type=Path, default=Path("trending_github_python_users.json"))
     tu.set_defaults(handler=cmd_trending_users)
     rs = sub.add_parser("repo-size", help="Size of one repository")

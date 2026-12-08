@@ -523,6 +523,7 @@ Examples:
     )
     all_parser.add_argument("-r", "--recursive", action="store_true", help="Search recursively for wheels")
     all_parser.add_argument(
+        "-c",
         "--check-installed",
         dest="check_installed",
         action="store_true",
@@ -530,12 +531,14 @@ Examples:
         help="Check installed packages (default: True)",
     )
     all_parser.add_argument(
+        "-n",
         "--no-check-installed",
         dest="check_installed",
         action="store_false",
         help="Skip checking installed packages",
     )
     all_parser.add_argument(
+        "-a",
         "--auto-move-all",
         action="store_true",
         help="Automatically move all empty wheels without prompting",

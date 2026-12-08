@@ -430,47 +430,56 @@ def build_parser() -> argparse.ArgumentParser:
         help=f"Output directory for extracted functions (default: {DEFAULT_OUTPUT_DIR}).",
     )
     p.add_argument(
+        "-s",
         "--sh-only",
         action="store_true",
         help="Only process files with a .sh extension (ignore extensionless scripts).",
     )
     p.add_argument(
+        "-n",
         "--no-extension",
         action="store_true",
         help="Write extracted functions without a .sh extension.",
     )
     p.add_argument(
+        "-N",
         "--no-header",
         action="store_true",
         help="Do NOT prepend the '#!/bin/bash' + metadata header (xbash_functions.py behavior).",
     )
     p.add_argument(
+        "-O",
         "--no-chmod",
         action="store_true",
         help="Do NOT make output files executable (xbash_functions.py does not chmod files).",
     )
     p.add_argument(
+        "-S",
         "--skip-hidden",
         action="store_true",
         help="Skip hidden files and directories (names starting with '.').",
     )
     p.add_argument(
+        "-d",
         "--dry-run",
         action="store_true",
         help="List scripts that would be processed and exit.",
     )
     p.add_argument(
+        "-p",
         "--parallel",
         action="store_true",
         help="Use multiprocessing.Pool for file processing (xbash_functions.py behavior). Default is sequential.",
     )
     p.add_argument(
+        "-m",
         "--max-size",
         type=int,
         default=DEFAULT_MAX_FILE_SIZE,
         help=f"Maximum size (bytes) for extensionless-script detection (default: {DEFAULT_MAX_FILE_SIZE}).",
     )
     p.add_argument(
+        "-u",
         "--use-loguru",
         action="store_true",
         help="Use loguru for logging if installed (xbash_functions.py behavior). "

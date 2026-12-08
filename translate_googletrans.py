@@ -261,23 +261,27 @@ def main() -> int | None:
     parser.add_argument("-s", "--source", default="ru", help="Source language code (default: ru)")
     parser.add_argument("-t", "--target", default="en", help="Target language code (default: en)")
     parser.add_argument(
+        "-d",
         "--db",
         default="~/.translate/translate.db",
         help="SQLite DB path for cache (default: ~/.translate/translate.db)",
     )
     parser.add_argument(
+        "-m",
         "--max-chunk-size",
         type=int,
         default=MAX_CHUNK_SIZE,
         help=f"Max characters per chunk (default: {MAX_CHUNK_SIZE})",
     )
     parser.add_argument(
+        "-S",
         "--save-interval",
         type=int,
         default=SAVE_INTERVAL,
         help=f"Save progress interval in seconds (default: {SAVE_INTERVAL})",
     )
     parser.add_argument(
+        "-c",
         "--cache-stats",
         action="store_true",
         help="Show cache statistics and exit",

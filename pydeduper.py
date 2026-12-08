@@ -647,56 +647,66 @@ def patch_originals(
 def _add_common_args(p: argparse.ArgumentParser) -> None:
 
     p.add_argument(
+        "-d",
         "--dir",
         type=Path,
         default=Path(),
         help="root directory to scan (default: current directory)",
     )
     p.add_argument(
+        "-m",
         "--min-occurs",
         type=int,
         default=2,
         help="minimum occurrences to count as duplicate (default: 2)",
     )
     p.add_argument(
+        "-M",
         "--match-mode",
         choices=("content", "name"),
         default="content",
         help="how to decide duplicates (default: content)",
     )
     p.add_argument(
+        "-c",
         "--const-mode",
         choices=("all", "uppercase", "literal"),
         default="all",
         help="which top-level Assign nodes count as constants (default: all)",
     )
     p.add_argument(
+        "-n",
         "--no-archives",
         action="store_true",
         help="do not scan zip/tar archives or compressed files",
     )
     p.add_argument(
+        "-u",
         "--utils-dir",
         type=Path,
         default=None,
         help="output directory (default: <root>/utils)",
     )
     p.add_argument(
+        "-f",
         "--func-file",
         default="funcs.py",
         help="file name for functions inside utils/ (default: funcs.py)",
     )
     p.add_argument(
+        "-C",
         "--class-file",
         default="classes.py",
         help="file name for classes inside utils/ (default: classes.py)",
     )
     p.add_argument(
+        "-o",
         "--const-file",
         default="const.py",
         help="file name for constants inside utils/ (default: const.py)",
     )
     p.add_argument(
+        "-l",
         "--log-level",
         choices=("DEBUG", "INFO", "WARNING", "ERROR", "CRITICAL"),
         default="INFO",
@@ -709,6 +719,7 @@ def _add_common_args(p: argparse.ArgumentParser) -> None:
         help="shortcut for --log-level DEBUG",
     )
     p.add_argument(
+        "-D",
         "--dry-run",
         action="store_true",
         help="show what would happen without writing anything",

@@ -451,7 +451,7 @@ def main(argv: list[str] | None = None) -> int:
 
     ap = argparse.ArgumentParser(description="Add argparse fallback to typer-based scripts when typer isn't installed.")
     ap.add_argument("root", nargs="?", default=".", help="directory to scan (default: .)")
-    ap.add_argument("--dry-run", action="store_true", help="don't modify files")
+    ap.add_argument("-d", "--dry-run", action="store_true", help="don't modify files")
     ap.add_argument("-v", "--verbose", action="store_true")
     args = ap.parse_args(argv)
 

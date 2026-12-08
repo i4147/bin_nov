@@ -333,26 +333,30 @@ def build_parser() -> argparse.ArgumentParser:
         type=Path,
         help="output directory (defaults to the video directory)",
     )
-    file_parser.add_argument("--language", default="eng", help="Babelfish language code (default: eng)")
+    file_parser.add_argument("-l", "--language", default="eng", help="Babelfish language code (default: eng)")
     file_parser.add_argument(
+        "-p",
         "--providers",
         nargs="+",
         default=DEFAULT_PROVIDERS,
         help="subliminal providers (default: %(default)s)",
     )
     file_parser.add_argument(
+        "-f",
         "--filename-suffix",
         default="",
         help="suffix inserted before the extension (default: empty)",
     )
-    file_parser.add_argument("--extension", type=normalize_extension, default=".srt")
+    file_parser.add_argument("-e", "--extension", type=normalize_extension, default=".srt")
     file_parser.add_argument(
+        "-s",
         "--scan-output",
         choices=("details", "processing", "none"),
         default="details",
         help="scan messages: full details, one processing line, or none",
     )
     file_parser.add_argument(
+        "-w",
         "--warn-non-mkv",
         action=argparse.BooleanOptionalAction,
         default=True,
@@ -360,40 +364,44 @@ def build_parser() -> argparse.ArgumentParser:
     )
     search_parser = subparsers.add_parser("search", help="search subtitle services by title")
     search_parser.add_argument("query", nargs="+", help="movie or series title")
-    search_parser.add_argument("--output", type=Path, help="output filename (defaults to a sanitized title)")
-    search_parser.add_argument("--extension", type=normalize_extension, default=".srt")
+    search_parser.add_argument("-o", "--output", type=Path, help="output filename (defaults to a sanitized title)")
+    search_parser.add_argument("-E", "--extension", type=normalize_extension, default=".srt")
     search_parser.add_argument(
+        "-S",
         "--sources",
         nargs="+",
         choices=("opensubtitles", "yts"),
         default=["opensubtitles", "yts"],
         help="search order (default: OpenSubtitles, then YTS)",
     )
-    search_parser.add_argument("--user-agent", default=DEFAULT_USER_AGENT)
+    search_parser.add_argument("-u", "--user-agent", default=DEFAULT_USER_AGENT)
     search_parser.add_argument(
+        "-t",
         "--timeout",
         type=float,
         default=None,
         help="HTTP timeout in seconds (default: none)",
     )
-    search_parser.add_argument("--opensubtitles-url", default="https://rest.opensubtitles.com/api/v1/subtitles")
+    search_parser.add_argument("-O", "--opensubtitles-url", default="https://rest.opensubtitles.com/api/v1/subtitles")
     search_parser.add_argument(
+        "-P",
         "--opensubtitles-download-url",
         default="https://api.opensubtitles.com/api/v1/download",
     )
-    search_parser.add_argument("--opensubtitles-api-key", default=None)
-    search_parser.add_argument("--opensubtitles-language", default="en")
-    search_parser.add_argument("--opensubtitles-type", default="all")
-    search_parser.add_argument("--yts-movies-url", default="https://yts.mx/api/v2/list_movies.json")
-    search_parser.add_argument("--yts-details-url", default="https://yts.mx/api/v2/movie_details.json")
-    search_parser.add_argument("--yts-limit", type=int, default=1)
+    search_parser.add_argument("-n", "--opensubtitles-api-key", default=None)
+    search_parser.add_argument("-N", "--opensubtitles-language", default="en")
+    search_parser.add_argument("-U", "--opensubtitles-type", default="all")
+    search_parser.add_argument("-y", "--yts-movies-url", default="https://yts.mx/api/v2/list_movies.json")
+    search_parser.add_argument("-Y", "--yts-details-url", default="https://yts.mx/api/v2/movie_details.json")
+    search_parser.add_argument("-T", "--yts-limit", type=int, default=1)
     search_parser.add_argument(
+        "-W",
         "--yts-with-images",
         action=argparse.BooleanOptionalAction,
         default=False,
         help="include images in the YTS details response (default: false)",
     )
-    search_parser.add_argument("--yts-language", default="english")
+    search_parser.add_argument("-L", "--yts-language", default="english")
     return parser
 
 

@@ -719,6 +719,7 @@ def build_parser() -> argparse.ArgumentParser:
     p = sub.add_parser("strip", help="Remove docstrings and/or comments.")
     p.add_argument("paths", nargs="*", help="Files/directories (default: cwd)")
     p.add_argument(
+        "-e",
         "--engine",
         choices=("ast-rewrite", "ast-unparse", "text-fallback", "libcst"),
         default="libcst",
@@ -730,29 +731,34 @@ def build_parser() -> argparse.ArgumentParser:
         ),
     )
     p.add_argument(
+        "-p",
         "--preserve-module-docstring",
         action=argparse.BooleanOptionalAction,
         default=True,
         help="Keep the module-level docstring (default: True)",
     )
     p.add_argument(
+        "-r",
         "--remove-comments",
         action="store_true",
         help="Also remove comments (libcst engine only)",
     )
     p.add_argument(
+        "-P",
         "--preserve-shebang",
         action=argparse.BooleanOptionalAction,
         default=True,
         help="Keep '#!/usr/bin/env ...' shebang (libcst engine, default: True)",
     )
     p.add_argument(
+        "-R",
         "--preserve-fmt-type",
         action=argparse.BooleanOptionalAction,
         default=True,
         help="Keep '#fmt:' / '#type:' comments (libcst engine, default: True)",
     )
     p.add_argument(
+        "-t",
         "--tidy",
         action="store_true",
         help="Collapse blank-line runs and trim trailing whitespace (text-fallback engine)",
@@ -773,12 +779,14 @@ def build_parser() -> argparse.ArgumentParser:
     )
     p.add_argument("directory", nargs="?", default=".")
     p.add_argument(
+        "-T",
         "--top",
         type=int,
         default=DEFAULT_TOP_LINES,
         help=f"Only scan the top N lines (default: {DEFAULT_TOP_LINES})",
     )
     p.add_argument(
+        "-A",
         "--pattern",
         default=None,
         help="Override the regex; must match the entire line "

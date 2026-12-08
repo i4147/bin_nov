@@ -457,32 +457,38 @@ def _build_parser() -> argparse.ArgumentParser:
         "Replace .write_bytes(...) and/or .write_text(...) calls with atomic_write(path, ...)."
     )
     parser.add_argument(
+        "-m",
         "--mode",
         choices=("bytes", "text", "both"),
         default="both",
         help="which write method(s) to rewrite: bytes, text, or both (default: both)",
     )
     parser.add_argument(
+        "-b",
         "--bytes-only",
         action="store_true",
         help="shorthand for --mode bytes",
     )
     parser.add_argument(
+        "-t",
         "--text-only",
         action="store_true",
         help="shorthand for --mode text",
     )
     parser.add_argument(
+        "-i",
         "--import-from",
         default=DEFAULT_IMPORT_FROM,
         help=f"module exporting atomic_write (default: {DEFAULT_IMPORT_FROM})",
     )
     parser.add_argument(
+        "-B",
         "--backup",
         action="store_true",
         help="save the original as FILE.py.bak before overwriting",
     )
     parser.add_argument(
+        "-l",
         "--log-file",
         type=Path,
         default=Path(DEFAULT_LOG_FILE),
@@ -490,6 +496,7 @@ def _build_parser() -> argparse.ArgumentParser:
         help=f"log file path (default: {DEFAULT_LOG_FILE})",
     )
     parser.add_argument(
+        "-n",
         "--no-log",
         action="store_true",
         help="disable writing a log file",

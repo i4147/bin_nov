@@ -641,6 +641,7 @@ def build_parser() -> argparse.ArgumentParser:
         help="Directory to scan (default: current dir).",
     )
     mc.add_argument(
+        "-T",
         "--target",
         default=DEFAULT_MOVE_TARGET,
         help=f"Target folder name (default: {DEFAULT_MOVE_TARGET}).",
@@ -654,7 +655,7 @@ def build_parser() -> argparse.ArgumentParser:
         action="store_true",
         help="Extract non-English lines to noneng.txt and edit source in place.",
     )
-    fl.add_argument("--strict", action="store_true", help="Use gcld3 + NLTK word-ratio (strict).")
+    fl.add_argument("-s", "--strict", action="store_true", help="Use gcld3 + NLTK word-ratio (strict).")
     fl.add_argument(
         "-t",
         "--threshold",
@@ -677,12 +678,14 @@ def build_parser() -> argparse.ArgumentParser:
         help="Directory to scan (default: current dir).",
     )
     ff.add_argument(
+        "-M",
         "--min-bytes",
         type=int,
         default=100,
         help="Minimum bytes to consider a file (default 100).",
     )
     ff.add_argument(
+        "-A",
         "--max-bytes",
         type=int,
         default=10_000,
@@ -702,6 +705,7 @@ def build_parser() -> argparse.ArgumentParser:
     )
     ff.add_argument("-o", "--output", help="Write the report to this file instead of stdout.")
     ff.add_argument(
+        "-d",
         "--detailed",
         action="store_true",
         help="Use the detailed (directory stats) report style.",
@@ -741,11 +745,13 @@ def build_parser() -> argparse.ArgumentParser:
         help=f"Output TSV filename (default {DEFAULT_NONENG_FILE}).",
     )
     fnd.add_argument(
+        "-n",
         "--no-recursive",
         action="store_true",
         help="Do not recurse into subdirectories.",
     )
     fnd.add_argument(
+        "-S",
         "--skip-hidden",
         dest="skip_hidden",
         action="store_true",
@@ -753,12 +759,14 @@ def build_parser() -> argparse.ArgumentParser:
         help="Skip hidden files/dirs (default True).",
     )
     fnd.add_argument(
+        "-N",
         "--no-skip-hidden",
         dest="skip_hidden",
         action="store_false",
         help="Include hidden files/dirs.",
     )
     fnd.add_argument(
+        "-x",
         "--max-bytes",
         type=int,
         default=2 * 1024 * 1024,

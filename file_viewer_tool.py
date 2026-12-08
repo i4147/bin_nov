@@ -226,15 +226,15 @@ def build_parser() -> argparse.ArgumentParser:
     vw = sub.add_parser("view", help="View files with numbers/highlighting")
     vw.add_argument("files", nargs="*", help="Files to view ('-' = stdin)")
     vw.add_argument("-l", "--language", default=None, help="Pygments lexer override")
-    vw.add_argument("--theme", default="monokai", help="Pygments style (default: monokai)")
+    vw.add_argument("-t", "--theme", default="monokai", help="Pygments style (default: monokai)")
     vw.add_argument("-p", "--plain", action="store_true", help="No numbers/header/highlighting")
     vw.add_argument("-r", "--line-range", default=None, help="e.g. '30:40', '30:', ':40'")
     vw.add_argument("-H", "--highlight-line", action="append", default=[], type=int, metavar="N")
-    vw.add_argument("--paging", choices=("auto", "always", "never"), default="auto")
-    vw.add_argument("--color", choices=("auto", "always", "never"), default="auto")
-    vw.add_argument("--tabs", type=int, default=4, help="Tab width (default: 4)")
-    vw.add_argument("--list-themes", action="store_true")
-    vw.add_argument("--list-languages", action="store_true")
+    vw.add_argument("-P", "--paging", choices=("auto", "always", "never"), default="auto")
+    vw.add_argument("-C", "--color", choices=("auto", "always", "never"), default="auto")
+    vw.add_argument("-T", "--tabs", type=int, default=4, help="Tab width (default: 4)")
+    vw.add_argument("-L", "--list-themes", action="store_true")
+    vw.add_argument("-I", "--list-languages", action="store_true")
     vw.set_defaults(handler=cmd_view)
     hd = sub.add_parser("head", help="Print the start of a file")
     hd.add_argument("file", type=Path)
@@ -246,6 +246,7 @@ def build_parser() -> argparse.ArgumentParser:
     br.add_argument("-r", "--recursive", action="store_true")
     br.add_argument("-i", "--interactive", action="store_true", help="Curses browser (j/k/q)")
     br.add_argument(
+        "-R",
         "--preview-lines",
         type=int,
         default=PREVIEW_LINES,

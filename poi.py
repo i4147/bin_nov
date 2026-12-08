@@ -58,6 +58,7 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
         help="wheel files or directories containing wheel files",
     )
     parser.add_argument(
+        "-k",
         "--keep",
         action="store_true",
         help="keep wheel files after a successful install",

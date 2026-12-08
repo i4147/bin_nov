@@ -362,6 +362,7 @@ def build_parser() -> argparse.ArgumentParser:
         help="Parallelism mode (default: auto — thread for pymupdf/plumber, process for pypdf/pypdf2/pdfminer).",
     )
     p.add_argument(
+        "-n",
         "--name-template",
         default="page_{page:0{w}d}.txt",
         help="Output filename template. Placeholders: {stem} {page} {total} {w}. Default: page_{page:0{w}d}.txt",
@@ -373,21 +374,25 @@ def build_parser() -> argparse.ArgumentParser:
         help="Output file encoding (default: utf-8).",
     )
     p.add_argument(
+        "-s",
         "--skip-existing",
         action="store_true",
         help="Skip pages whose output file already exists.",
     )
     p.add_argument(
+        "-N",
         "--no-recursive",
         action="store_true",
         help="Do not descend into subdirectories.",
     )
     p.add_argument(
+        "-S",
         "--sort",
         action="store_true",
         help="Sort text blocks top-to-bottom/left-to-right (pymupdf backend only).",
     )
     p.add_argument(
+        "-a",
         "--password",
         default=None,
         help="Password for encrypted PDFs (pdfminer backend).",
@@ -401,43 +406,49 @@ def build_parser() -> argparse.ArgumentParser:
         default=None,
         help="Specific 1-based page numbers to extract.",
     )
-    p.add_argument("--no-laparams", action="store_true", help="Disable pdfminer layout analysis.")
+    p.add_argument("-O", "--no-laparams", action="store_true", help="Disable pdfminer layout analysis.")
     p.add_argument(
+        "-l",
         "--line-overlap",
         type=float,
         default=0.5,
         help="pdfminer LAParams.line_overlap (default: 0.5).",
     )
     p.add_argument(
+        "-c",
         "--char-margin",
         type=float,
         default=2.0,
         help="pdfminer LAParams.char_margin (default: 2.0).",
     )
     p.add_argument(
+        "-L",
         "--line-margin",
         type=float,
         default=0.5,
         help="pdfminer LAParams.line_margin (default: 0.5).",
     )
     p.add_argument(
+        "-w",
         "--word-margin",
         type=float,
         default=0.1,
         help="pdfminer LAParams.word_margin (default: 0.1).",
     )
     p.add_argument(
+        "-B",
         "--boxes-flow",
         type=float,
         default=0.5,
         help="pdfminer LAParams.boxes_flow (default: 0.5).",
     )
     p.add_argument(
+        "-d",
         "--detect-vertical",
         action="store_true",
         help="pdfminer LAParams.detect_vertical.",
     )
-    p.add_argument("--all-texts", action="store_true", help="pdfminer LAParams.all_texts.")
+    p.add_argument("-A", "--all-texts", action="store_true", help="pdfminer LAParams.all_texts.")
     return p
 
 

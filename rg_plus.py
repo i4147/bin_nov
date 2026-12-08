@@ -307,19 +307,22 @@ def parse_args(argv: Optional[list[str]] = None) -> argparse.Namespace:
         action="store_true",
         help="Treat pattern as a literal string",
     )
-    parser.add_argument("--no-archives", action="store_true", help="Skip compressed archives")
+    parser.add_argument("-n", "--no-archives", action="store_true", help="Skip compressed archives")
     parser.add_argument(
+        "-N",
         "--no-git-deleted",
         action="store_true",
         help="Skip files removed in Git history",
     )
     parser.add_argument(
+        "-m",
         "--max-commits",
         type=int,
         default=None,
         help="Limit Git commits inspected per repo",
     )
     parser.add_argument(
+        "-M",
         "--max-filesize",
         type=int,
         default=25 * 1024 * 1024,

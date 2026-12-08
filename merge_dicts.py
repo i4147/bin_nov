@@ -161,8 +161,9 @@ def main(argv: list[str] | None = None) -> int:
         "in-place rewrite of the input; in merge mode "
         "defaults to 'merged.json'. Must not already exist.",
     )
-    parser.add_argument("--indent", type=int, default=2, help="JSON indentation (default: 2)")
+    parser.add_argument("-i", "--indent", type=int, default=2, help="JSON indentation (default: 2)")
     parser.add_argument(
+        "-e",
         "--ensure-ascii",
         action="store_true",
         help="escape non-ASCII characters in output",

@@ -560,8 +560,8 @@ def run_ru(args: argparse.Namespace) -> int:
 
 
 def _add_common_translation_args(p: argparse.ArgumentParser) -> None:
-    p.add_argument("--source", default=None, help="Source language code (mode-specific default).")
-    p.add_argument("--target", default="en", help="Target language code (default: en).")
+    p.add_argument("-s", "--source", default=None, help="Source language code (mode-specific default).")
+    p.add_argument("-t", "--target", default="en", help="Target language code (default: en).")
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -576,42 +576,49 @@ def build_parser() -> argparse.ArgumentParser:
     sub = parser.add_subparsers(dest="mode", required=True)
     p_vi = sub.add_parser("vi", help="Vietnamese → English, batch over cwd *.txt (vitrans.py).")
     p_vi.add_argument(
+        "-c",
         "--chunk-size",
         type=int,
         default=4800,
         help="Max characters per chunk (default: 4800).",
     )
     p_vi.add_argument(
+        "-d",
         "--delay",
         type=float,
         default=1.2,
         help="Seconds between chunks (default: 1.2).",
     )
     p_vi.add_argument(
+        "-f",
         "--file-delay",
         type=float,
         default=3.0,
         help="Seconds between files (default: 3.0).",
     )
     p_vi.add_argument(
+        "-S",
         "--save-every",
         type=int,
         default=5,
         help="Save progress every N chunks (default: 5).",
     )
     p_vi.add_argument(
+        "-a",
         "--attempts",
         type=int,
         default=5,
         help="Max translation attempts per chunk (default: 5).",
     )
     p_vi.add_argument(
+        "-r",
         "--retry-base-delay",
         type=float,
         default=3.0,
         help="Initial retry backoff in seconds (default: 3.0).",
     )
     p_vi.add_argument(
+        "-R",
         "--retry-max-delay",
         type=float,
         default=90.0,
@@ -622,6 +629,7 @@ def build_parser() -> argparse.ArgumentParser:
     p_ko = sub.add_parser("ko", help="Korean → English, single file (tkor.py).")
     p_ko.add_argument("input_path", help="Path to the input file.")
     p_ko.add_argument(
+        "-C",
         "--chunk-size",
         type=int,
         default=32768,
@@ -636,8 +644,9 @@ def build_parser() -> argparse.ArgumentParser:
     _add_common_translation_args(p_ko)
     p_ko.set_defaults(source="ko", _handler=run_ko)
     p_zh = sub.add_parser("zh", help="Auto → English, recursive directory (tchn.py).")
-    p_zh.add_argument("--root", default=".", help="Directory to walk (default: cwd).")
+    p_zh.add_argument("-o", "--root", default=".", help="Directory to walk (default: cwd).")
     p_zh.add_argument(
+        "-h",
         "--chunk-size",
         type=int,
         default=32768,
@@ -648,13 +657,15 @@ def build_parser() -> argparse.ArgumentParser:
     p_ru = sub.add_parser("ru", help="Russian → English, line-based single file (trans_ru.py).")
     p_ru.add_argument("input_path", help="Path to the input file.")
     p_ru.add_argument(
+        "-H",
         "--chunk-size",
         type=int,
         default=2000,
         help="Max characters per line-group (default: 2000).",
     )
-    p_ru.add_argument("--attempts", type=int, default=4, help="Max attempts per chunk (default: 4).")
+    p_ru.add_argument("-A", "--attempts", type=int, default=4, help="Max attempts per chunk (default: 4).")
     p_ru.add_argument(
+        "-e",
         "--retry-base-delay",
         type=float,
         default=0.6,

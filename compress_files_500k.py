@@ -274,11 +274,13 @@ def main() -> None:
         help="decompress supported archive files instead of compressing",
     )
     parser.add_argument(
+        "-l",
         "--list",
         action="store_true",
         help="print matching filenames without compressing or deleting files",
     )
     parser.add_argument(
+        "-s",
         "--show-reduction",
         action="store_true",
         help="with --list, test-compress files and show their size reduction",

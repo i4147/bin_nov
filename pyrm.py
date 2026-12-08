@@ -114,7 +114,7 @@ def main() -> int:
     scope.add_argument("-d", "--dirs", action="store_true", help="target readme.md directories")
     scope.add_argument("-e", "--ext", metavar="EXT", help="target files with this extension")
     mode = parser.add_mutually_exclusive_group()
-    mode.add_argument("--dry-run", action="store_true", help="only list matches (default)")
+    mode.add_argument("-D", "--dry-run", action="store_true", help="only list matches (default)")
     mode.add_argument("-a", "--apply", action="store_true", help="delete the matches")
     args = parser.parse_args()
     root = Path.cwd()

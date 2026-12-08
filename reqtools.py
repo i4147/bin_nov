@@ -544,12 +544,14 @@ def main() -> None:
     p_keep_pure = subparsers.add_parser("keep-pure", help="Identify binary packages and remove from requirements")
     p_keep_pure.add_argument("file", nargs="?", default="requirements.txt", help="Path to requirements.txt")
     p_keep_pure.add_argument(
+        "-b",
         "--binary-output",
         default="/sdcard/data/binary",
         help="Path to output binary package list",
     )
     p_extract_reqs = subparsers.add_parser("extract-reqs", help="Extract Requires-Dist from metadata in archives")
     p_extract_reqs.add_argument(
+        "-o",
         "--output",
         default="/sdcard/reqz.txt",
         help="Path to output extracted requirements",
@@ -564,10 +566,10 @@ def main() -> None:
     p_strip_stdlib.add_argument("file", help="Path to requirements file")
     p_trim_imports = subparsers.add_parser("trim-imports", help="Test importing packages and log failures")
     p_trim_imports.add_argument("packages", nargs="*", help="Optional list of package names to test")
-    p_trim_imports.add_argument("--log-file", default="/sdcard/allimport.log", help="Path to log file")
+    p_trim_imports.add_argument("-l", "--log-file", default="/sdcard/allimport.log", help="Path to log file")
     p_uv_req = subparsers.add_parser("uv-req", help="Parse uv.lock and append package names to requirements")
-    p_uv_req.add_argument("--lock-file", default="uv.lock", help="Path to uv.lock")
-    p_uv_req.add_argument("--req-file", default="requirements.txt", help="Path to requirements.txt")
+    p_uv_req.add_argument("-L", "--lock-file", default="uv.lock", help="Path to uv.lock")
+    p_uv_req.add_argument("-r", "--req-file", default="requirements.txt", help="Path to requirements.txt")
     args = parser.parse_args()
     if args.command == "clean-req":
         cmd_clean_req(args)

@@ -706,44 +706,52 @@ def add_common_arguments(parser: argparse.ArgumentParser) -> None:
         help="File or directory to process; default: current directory.",
     )
     parser.add_argument(
+        "-t",
         "--target",
         default="en",
         help="Target language code; default: en.",
     )
     parser.add_argument(
+        "-s",
         "--source",
         default="auto",
         help="Source language code; default: auto.",
     )
     parser.add_argument(
+        "-d",
         "--delay",
         type=float,
         default=0.5,
         help="Delay between individual translations; default: 0.5.",
     )
     parser.add_argument(
+        "-e",
         "--exclude",
         action="append",
         default=list(SKIP_DIRS),
         help="Directory name to exclude; may be repeated.",
     )
     parser.add_argument(
+        "-m",
         "--marker",
         action="append",
         default=list(DEFAULT_MARKERS),
         help="Text marker that prevents translation; may be repeated.",
     )
     parser.add_argument(
+        "-b",
         "--backup",
         action="store_true",
         help="Write a .bak file before modifying each file.",
     )
     parser.add_argument(
+        "-D",
         "--dry-run",
         action="store_true",
         help="Report changes without writing files.",
     )
     parser.add_argument(
+        "-M",
         "--max-chars",
         type=int,
         default=None,
@@ -828,22 +836,24 @@ def build_parser() -> argparse.ArgumentParser:
         default=["."],
         help="Files or directories; default: current directory.",
     )
-    batch.add_argument("--target", default="en")
-    batch.add_argument("--source", default="auto")
-    batch.add_argument("--delay", type=float, default=0.5)
+    batch.add_argument("-T", "--target", default="en")
+    batch.add_argument("-S", "--source", default="auto")
+    batch.add_argument("-E", "--delay", type=float, default=0.5)
     batch.add_argument(
+        "-x",
         "--exclude",
         action="append",
         default=list(SKIP_DIRS),
     )
     batch.add_argument(
+        "-a",
         "--marker",
         action="append",
         default=list(DEFAULT_MARKERS),
     )
-    batch.add_argument("--backup", action="store_true")
-    batch.add_argument("--dry-run", action="store_true")
-    batch.add_argument("--max-chars", type=int, default=5000)
+    batch.add_argument("-B", "--backup", action="store_true")
+    batch.add_argument("-r", "--dry-run", action="store_true")
+    batch.add_argument("-A", "--max-chars", type=int, default=5000)
     batch.set_defaults(handler=run_batch_mode)
     return parser
 

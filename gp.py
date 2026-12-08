@@ -419,6 +419,7 @@ def parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
         help="Remote name to push to (default: origin)",
     )
     parser.add_argument(
+        "-B",
         "--branch",
         default=None,
         help="Branch to push (default: current branch / HEAD)",
@@ -430,11 +431,13 @@ def parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
         help="Override the automatic datetime commit message",
     )
     parser.add_argument(
+        "-a",
         "--allow-empty",
         action="store_true",
         help="Create a commit even when there are no changes",
     )
     parser.add_argument(
+        "-f",
         "--force-with-lease",
         action="store_true",
         help="Use --force-with-lease when pushing (safer than --force)",
@@ -446,16 +449,19 @@ def parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
         help="Assume 'yes' for all confirmation prompts",
     )
     parser.add_argument(
+        "-d",
         "--dry-run",
         action="store_true",
         help="Show what would be done without actually committing or pushing",
     )
     parser.add_argument(
+        "-n",
         "--no-push",
         action="store_true",
         help="Commit only; do not push to the remote",
     )
     parser.add_argument(
+        "-s",
         "--skip-empty-check",
         action="store_true",
         help="Do not warn about empty (0-byte) files",

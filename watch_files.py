@@ -193,13 +193,14 @@ def build_parser() -> argparse.ArgumentParser:
     wa = sub.add_parser("watch", help="Watch a file or directory for changes")
     wa.add_argument("target", nargs="?", type=Path, default=Path.cwd())
     wa.add_argument("-i", "--interval", type=float, default=1.0, help="Poll seconds (default: 1.0)")
-    wa.add_argument("--no-recursive", dest="recursive", action="store_false", help="Top level only")
+    wa.add_argument("-n", "--no-recursive", dest="recursive", action="store_false", help="Top level only")
     wa.add_argument("-c", "--copy-to", type=Path, default=None, help="Copy changed files here")
-    wa.add_argument("--preserve", action="store_true", help="Preserve relative dirs when copying")
-    wa.add_argument("--scan-first", action="store_true", help="Copy existing matches at startup")
+    wa.add_argument("-p", "--preserve", action="store_true", help="Preserve relative dirs when copying")
+    wa.add_argument("-s", "--scan-first", action="store_true", help="Copy existing matches at startup")
     wa.add_argument("-e", "--extensions", default=None, help="Allowlist, e.g. py,txt (copy only)")
     wa.add_argument("-x", "--exclude-extensions", default=None, help="Denylist, e.g. pyc,log")
     wa.add_argument(
+        "-t",
         "--tail",
         type=int,
         default=0,
@@ -207,19 +208,20 @@ def build_parser() -> argparse.ArgumentParser:
         help="Print last N lines of changed files",
     )
     wa.add_argument(
+        "-u",
         "--until",
         action="append",
         default=[],
         metavar="TEXT",
         help="Exit when seen in tail",
     )
-    wa.add_argument("--run", default=None, metavar="CMD", help="Run CMD on change ({} = path)")
-    wa.add_argument("--once", action="store_true", help="Single scan (with --scan-first) then exit")
+    wa.add_argument("-r", "--run", default=None, metavar="CMD", help="Run CMD on change ({} = path)")
+    wa.add_argument("-o", "--once", action="store_true", help="Single scan (with --scan-first) then exit")
     wa.set_defaults(handler=cmd_watch, recursive=True)
     ta = sub.add_parser("tail", help="Follow a log until a pattern appears")
     ta.add_argument("file", nargs="?", type=Path, default=Path("~/.tor/tor.log").expanduser())
     ta.add_argument("-i", "--interval", type=float, default=0.5)
-    ta.add_argument("--until", action="append", default=[], metavar="TEXT")
+    ta.add_argument("-U", "--until", action="append", default=[], metavar="TEXT")
     ta.set_defaults(handler=cmd_tail)
     return parser
 

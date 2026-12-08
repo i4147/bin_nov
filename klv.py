@@ -455,8 +455,9 @@ def build_parser() -> argparse.ArgumentParser:
     p_urls = sub.add_parser("urls", help="Filter latest ARMv7 wheels from URL list")
     p_urls.add_argument("input", nargs="?", default=None, help="Input file or URL")
     p_urls.add_argument("--output", "-o", help="Output file to save URLs")
-    p_urls.add_argument("--download", action="store_true", help="Generate download script")
+    p_urls.add_argument("-d", "--download", action="store_true", help="Generate download script")
     p_urls.add_argument(
+        "-a",
         "--arm-keywords",
         nargs="+",
         default=DEFAULT_ARM_KEYWORDS,
@@ -471,18 +472,18 @@ def build_parser() -> argparse.ArgumentParser:
         default="wheel",
         help="Package type to clean",
     )
-    p_clean.add_argument("--dry-run", action="store_true", help="Simulate deletion")
-    p_clean.add_argument("--dir", default=".", help="Directory to scan")
-    p_clean.add_argument("--verbose", action="store_true", help="Show detailed information")
-    p_clean.add_argument("--recursive", action="store_true", help="Scan recursively")
-    p_clean.add_argument("--backup-dir", help="Move old files to backup directory")
+    p_clean.add_argument("-D", "--dry-run", action="store_true", help="Simulate deletion")
+    p_clean.add_argument("-i", "--dir", default=".", help="Directory to scan")
+    p_clean.add_argument("-v", "--verbose", action="store_true", help="Show detailed information")
+    p_clean.add_argument("-r", "--recursive", action="store_true", help="Scan recursively")
+    p_clean.add_argument("-b", "--backup-dir", help="Move old files to backup directory")
     p_clean.set_defaults(func=cmd_clean)
     p_meta = sub.add_parser("metadata", help="Keep latest .metadata files in a directory")
     p_meta.add_argument("directory", nargs="?", default=".", help="Directory to scan")
-    p_meta.add_argument("--dry-run", action="store_true", help="Simulate deletion")
-    p_meta.add_argument("--backup-dir", help="Move old files to backup directory")
-    p_meta.add_argument("--batch-size", type=int, default=DEFAULT_BATCH_SIZE, help="Batch size")
-    p_meta.add_argument("--verbose", action="store_true", help="Show detailed information")
+    p_meta.add_argument("-R", "--dry-run", action="store_true", help="Simulate deletion")
+    p_meta.add_argument("-B", "--backup-dir", help="Move old files to backup directory")
+    p_meta.add_argument("-A", "--batch-size", type=int, default=DEFAULT_BATCH_SIZE, help="Batch size")
+    p_meta.add_argument("-V", "--verbose", action="store_true", help="Show detailed information")
     p_meta.set_defaults(func=cmd_metadata)
     return parser
 

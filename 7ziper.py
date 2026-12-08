@@ -631,22 +631,23 @@ def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(description="Merged 7-Zip compression tool")
     sub = parser.add_subparsers(dest="command", required=True)
     p_basic = sub.add_parser("basic", help="7zer.py: tar->7z dirs + 7z files")
-    p_basic.add_argument("--log-file", default="compress.log")
-    p_basic.add_argument("--preset", type=int, default=9)
+    p_basic.add_argument("-l", "--log-file", default="compress.log")
+    p_basic.add_argument("-p", "--preset", type=int, default=9)
     p_basic.set_defaults(func=run_basic)
     p_named = sub.add_parser("named", help="7zer2.py: dirs->tar, files->7z, best method")
-    p_named.add_argument("--log-file", default="compress.log")
+    p_named.add_argument("-L", "--log-file", default="compress.log")
     p_named.set_defaults(func=run_named)
     p_full = sub.add_parser("full", help="7zr.py: full compress/decompress")
     p_full.add_argument(
+        "-m",
         "--mode",
         choices=["compress", "decompress"],
         default="compress",
         help="Compress or decompress; matches the original -c/-d flags",
     )
-    p_full.add_argument("--chunk-size", type=int, default=524288)
-    p_full.add_argument("--min-size", type=int, default=1024)
-    p_full.add_argument("--preset", type=int, default=9)
+    p_full.add_argument("-c", "--chunk-size", type=int, default=524288)
+    p_full.add_argument("-M", "--min-size", type=int, default=1024)
+    p_full.add_argument("-P", "--preset", type=int, default=9)
     p_full.set_defaults(func=run_full)
     return parser
 

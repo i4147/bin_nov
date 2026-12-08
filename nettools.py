@@ -622,6 +622,7 @@ def build_parser() -> argparse.ArgumentParser:
         help="Per-request timeout in seconds. Default: 5",
     )
     p_proxy.add_argument(
+        "-d",
         "--delay",
         type=float,
         default=0.5,
@@ -635,21 +636,25 @@ def build_parser() -> argparse.ArgumentParser:
     p_proxy.set_defaults(func=cmd_proxy_test)
     p_net = sub.add_parser("net-info", help="Show public IP, local IP, DNS; run speed test")
     p_net.add_argument(
+        "-N",
         "--no-speedtest",
         action="store_true",
         help="Skip the download/upload speed test",
     )
     p_net.add_argument(
+        "-D",
         "--download-url",
         default="http://speedtest.tele2.net/5MB.zip",
         help="URL used for the download speed test",
     )
     p_net.add_argument(
+        "-u",
         "--upload-url",
         default="http://httpbin.org/post",
         help="URL used for the upload speed test",
     )
     p_net.add_argument(
+        "-S",
         "--dns-path",
         default="/data/data/com.termux/files/usr/etc/resolv.conf",
         help="Path to the resolv.conf-style file to read DNS servers from",
@@ -687,8 +692,9 @@ def build_parser() -> argparse.ArgumentParser:
     p_ping.set_defaults(func=cmd_ping)
     p_dns = sub.add_parser("set-dns", help="Switch DNS to a public provider")
     p_dns.add_argument("-n", "--name", help="Provider name (see --list). Omit for random choice.")
-    p_dns.add_argument("--list", action="store_true", help="List available DNS providers and exit")
+    p_dns.add_argument("-l", "--list", action="store_true", help="List available DNS providers and exit")
     p_dns.add_argument(
+        "-T",
         "--target",
         default="~/.resolv.conf",
         help="Output resolv.conf path. Default: ~/.resolv.conf",
@@ -696,6 +702,7 @@ def build_parser() -> argparse.ArgumentParser:
     p_dns.set_defaults(func=cmd_set_dns)
     p_ip = sub.add_parser("show-ip", help="Show local and public IP")
     p_ip.add_argument(
+        "-e",
         "--engine",
         choices=("urllib", "pycurl"),
         default="urllib",
@@ -704,12 +711,13 @@ def build_parser() -> argparse.ArgumentParser:
     p_ip.set_defaults(func=cmd_show_ip)
     p_sig = sub.add_parser("signal", help="Monitor Wi-Fi/cellular signal (Android)")
     p_sig.add_argument(
+        "-i",
         "--interval",
         type=float,
         default=1.5,
         help="Refresh interval in seconds (default: 1.5)",
     )
-    p_sig.add_argument("--once", action="store_true", help="Print a single snapshot and exit")
+    p_sig.add_argument("-O", "--once", action="store_true", help="Print a single snapshot and exit")
     p_sig.set_defaults(func=cmd_signal)
     return parser
 

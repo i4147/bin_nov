@@ -337,11 +337,13 @@ def build_parser() -> argparse.ArgumentParser:
         help=f"Number of colors per page when browsing a file (default: {PAGE_SIZE})",
     )
     parser.add_argument(
+        "-N",
         "--no-clear",
         action="store_true",
         help="Do not clear the terminal screen between pages in file browser mode",
     )
     parser.add_argument(
+        "-l",
         "--less",
         action="store_true",
         help="View file swatches using `less -R` instead of the built-in pager",

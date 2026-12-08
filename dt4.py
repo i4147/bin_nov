@@ -447,7 +447,7 @@ def main() -> None:
     parser = argparse.ArgumentParser(description="Translate text file in chunks")
     parser.add_argument("-i", "--input", default=DEFAULT_INPUT, help="Input text file")
     parser.add_argument("-o", "--output", default=DEFAULT_OUTPUT, help="Output JSON file")
-    parser.add_argument("--failed", default=DEFAULT_FAILED, help="Failed chunk indices file")
+    parser.add_argument("-f", "--failed", default=DEFAULT_FAILED, help="Failed chunk indices file")
     parser.add_argument("-s", "--source", default=DEFAULT_SOURCE, help="Source language code")
     parser.add_argument("-t", "--target", default=DEFAULT_TARGET, help="Target language code")
     parser.add_argument("-b", "--backend", help="Translator backend")
@@ -459,18 +459,20 @@ def main() -> None:
         help="Delay between requests in seconds",
     )
     parser.add_argument(
+        "-c",
         "--chunk-size",
         type=int,
         default=DEFAULT_CHUNK_SIZE,
         help="Characters per chunk",
     )
     parser.add_argument(
+        "-S",
         "--save-every",
         type=int,
         default=DEFAULT_SAVE_EVERY,
         help="Save JSON every N chunks",
     )
-    parser.add_argument("--no-continue", action="store_true", help="Start fresh, ignore existing output")
+    parser.add_argument("-n", "--no-continue", action="store_true", help="Start fresh, ignore existing output")
     args = parser.parse_args()
     if MAX_WORKERS < 1 or MAX_WORKERS > 2:
         parser.error("Workers must be between 1 and 2")

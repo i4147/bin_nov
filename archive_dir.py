@@ -147,15 +147,16 @@ def build_parser() -> argparse.ArgumentParser:
     subparsers = parser.add_subparsers(dest="command", required=True)
     tar_parser = subparsers.add_parser("tar")
     tar_parser.add_argument("folder", type=Path)
-    tar_parser.add_argument("--output", type=Path, default=None)
-    tar_parser.add_argument("--keep", action="store_true")
-    tar_parser.add_argument("--quiet", action="store_true")
+    tar_parser.add_argument("-o", "--output", type=Path, default=None)
+    tar_parser.add_argument("-k", "--keep", action="store_true")
+    tar_parser.add_argument("-q", "--quiet", action="store_true")
     tar_parser.set_defaults(func=run_tar)
     tgz_parser = subparsers.add_parser("tgz")
     tgz_parser.add_argument("folder", type=Path, nargs="?", default=Path.cwd())
-    tgz_parser.add_argument("--output", type=Path, default=None)
-    tgz_parser.add_argument("--keep", action="store_true")
+    tgz_parser.add_argument("-O", "--output", type=Path, default=None)
+    tgz_parser.add_argument("-K", "--keep", action="store_true")
     tgz_parser.add_argument(
+        "-c",
         "--cleanup-scope",
         choices=("contents", "folder", "none"),
         default="contents",

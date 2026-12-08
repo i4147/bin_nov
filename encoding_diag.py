@@ -1,26 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
 
-"""
-encoding_diagnostics.py — Unified encoding detection tool.
-
-Consolidates:
-  - detect_encoding.py  (rich table + consensus analysis)
-  - getenc.py           (JSON output to stdout + report file)
-  - showenc.py          (rich table, no consensus analysis)
-
-Usage:
-    python encoding_diagnostics.py <path_to_file> [--mode MODE] [--report PATH]
-
-Modes:
-    table      Rich console table + consensus analysis (default; detect_encoding behavior)
-    table-lite Rich console table only, no consensus (showenc behavior)
-    json       Print full JSON report to stdout (getenc behavior)
-
-Optional backends (each is used if installed):
-    chardet, charset_normalizer, cchardet, bs4 (UnicodeDammit),
-    python-magic, compact-encoding-detector (ced)
-"""
-
 from __future__ import annotations
 
 import argparse
@@ -31,41 +10,14 @@ from collections import Counter
 from pathlib import Path
 from typing import Any, Callable
 
-# --- Optional backend imports (graceful degradation) ------------------------
-try:
-    import chardet
-except ImportError:
-    chardet: Any = None
-
-try:
-    import charset_normalizer
-except ImportError:
-    charset_normalizer: Any = None
-
-try:
-    import cchardet
-except ImportError:
-    cchardet: Any = None
-
-try:
-    from bs4 import UnicodeDammit
-except ImportError:
-    UnicodeDammit: Any = None
-
-try:
-    import magic
-except ImportError:
-    magic: Any = None
-
-try:
-    import ced as _ced
-
-    ced: Any = _ced
-except ImportError:
-    ced: Any = None
+import chardet
+import charset_normalizer
+import cchardet
+from bs4 import UnicodeDammit
+import magic
+import ced as _ced
 
 
-# --- Helpers ----------------------------------------------------------------
 def format_row(backend: str, encoding: str, confidence: str) -> str:
     return f"║ {backend:<24} ║ {encoding:<18} ║ {confidence:<12} ║"
 
@@ -77,20 +29,6 @@ def normalize_encoding_name(name: str | None) -> str | None:
     if cleaned in ("utf-8", "utf8") or cleaned.startswith("utf-8"):
         return "utf-8"
     return cleaned
-
-
-def atomic_write(path: Path, data: str, encoding: str = "utf-8") -> None:
-    """Write atomically; falls back gracefully if dh.atomic_write is unavailable."""
-    try:
-        from dh import atomic_write as _dh_atomic_write
-
-        _dh_atomic_write(path, data, encoding=encoding)
-        return
-    except ImportError:
-        pass
-    tmp = path.with_suffix(path.suffix + ".tmp")
-    tmp.write_text(data, encoding=encoding)
-    tmp.replace(path)
 
 
 # --- Detection backends -----------------------------------------------------
@@ -235,6 +173,7 @@ def main(argv: list[str] | None = None) -> int:
     )
     parser.add_argument("file", type=Path, help="Path to the file to inspect.")
     parser.add_argument(
+        "-m",
         "--mode",
         choices=("table", "table-lite", "json"),
         default="table",
@@ -242,6 +181,7 @@ def main(argv: list[str] | None = None) -> int:
         "or 'json' (raw JSON to stdout).",
     )
     parser.add_argument(
+        "-r",
         "--report",
         type=Path,
         default=Path("encoding_report.json"),

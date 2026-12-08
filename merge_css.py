@@ -134,6 +134,7 @@ def main() -> None:
     parser_join.add_argument("-i", "--input", nargs="+", default=["."], help="Input directories or CSS files")
     parser_join.add_argument("-o", "--output", default="merged.css", help="Output file path")
     parser_join.add_argument(
+        "-f",
         "--font-dir",
         default="/sdcard/_static/fonts",
         help="Local path to rewrite external fonts to",

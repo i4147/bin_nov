@@ -304,11 +304,13 @@ def main() -> int:
         help="Directory to write wheel files",
     )
     parser.add_argument(
+        "-f",
         "--force",
         action="store_true",
         help="Overwrite existing wheels",
     )
     parser.add_argument(
+        "-n",
         "--no-parallel",
         action="store_true",
         help="Disable parallel builds",

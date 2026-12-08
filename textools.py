@@ -477,53 +477,62 @@ def build_parser() -> argparse.ArgumentParser:
         help="Max words to display (default: 50).",
     )
     p_words.add_argument(
+        "-m",
         "--min-count",
         type=int,
         default=1,
         help="Drop words seen fewer than this many times (default: 1).",
     )
     p_words.add_argument(
+        "-M",
         "--min-length",
         type=int,
         default=3,
         help="Drop tokens shorter than this (default: 3).",
     )
     p_words.add_argument(
+        "-t",
         "--tokenize",
         choices=["regex", "alnum", "nltk"],
         default="regex",
         help="Tokenization strategy (default: regex).",
     )
     p_words.add_argument(
+        "-s",
         "--stopwords-source",
         choices=["none", "file", "nltk"],
         default="none",
         help="Where to load stopwords from (default: none).",
     )
     p_words.add_argument(
+        "-S",
         "--stopwords-file",
         type=Path,
         default=Path("/sdcard/data/stopwords"),
         help="Path used when --stopwords-source=file.",
     )
     p_words.add_argument(
+        "-p",
         "--per-file",
         action="store_true",
         help="Print top-N per file instead of aggregating.",
     )
     p_words.add_argument(
+        "-f",
         "--format",
         choices=["plain", "table", "one-line", "json"],
         default="plain",
         help="Output format for aggregate mode (default: plain).",
     )
     p_words.add_argument(
+        "-j",
         "--json",
         type=Path,
         default=None,
         help="Also write results to this JSON file.",
     )
     p_words.add_argument(
+        "-w",
         "--with-metadata",
         action="store_true",
         help="Wrap JSON output with a metadata block.",
@@ -536,6 +545,7 @@ def build_parser() -> argparse.ArgumentParser:
     )
     p_chars.add_argument("file", type=Path, help="Input file.")
     p_chars.add_argument(
+        "-b",
         "--bytes",
         action="store_true",
         help="Also print the file size in bytes (charcount.py behavior).",

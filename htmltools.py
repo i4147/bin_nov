@@ -1170,10 +1170,11 @@ def build_parser() -> argparse.ArgumentParser:
     )
     sub = p.add_subparsers(dest="command", required=True)
     b = sub.add_parser("bundle", help="Extract all assets and build single_page_local.html")
-    b.add_argument("--output-dir", default="output")
-    b.add_argument("--assets-dir", default="assets")
-    b.add_argument("--timeout", type=int, default=10)
+    b.add_argument("-O", "--output-dir", default="output")
+    b.add_argument("-a", "--assets-dir", default="assets")
+    b.add_argument("-t", "--timeout", type=int, default=10)
     b.add_argument(
+        "-u",
         "--user-agent",
         default=(
             "Mozilla/5.0 (Windows NT 10.0; Win64; x64) "
@@ -1182,6 +1183,7 @@ def build_parser() -> argparse.ArgumentParser:
         ),
     )
     b.add_argument(
+        "-n",
         "--no-remote-scripts",
         dest="remote_scripts",
         action="store_false",
@@ -1191,7 +1193,7 @@ def build_parser() -> argparse.ArgumentParser:
     b.set_defaults(func=cmd_bundle)
     i = sub.add_parser("inline", help="Inline local/remote assets into HTML/CSS files in place")
     i.add_argument("paths", nargs="*", default=["."])
-    i.add_argument("--timeout", type=int, default=15)
+    i.add_argument("-T", "--timeout", type=int, default=15)
     i.set_defaults(func=cmd_inline)
     s = sub.add_parser("isolate", help="Produce a <name>_standalone.html with local assets embedded")
     s.add_argument("input")
@@ -1200,9 +1202,10 @@ def build_parser() -> argparse.ArgumentParser:
     s.set_defaults(func=cmd_isolate)
     st = sub.add_parser("standalone", help="Multi-process standalone builder with remote cache")
     st.add_argument("paths", nargs="*")
-    st.add_argument("--timeout", type=int, default=30)
-    st.add_argument("--max-size", type=int, default=5 * 1024 * 1024)
+    st.add_argument("-i", "--timeout", type=int, default=30)
+    st.add_argument("-m", "--max-size", type=int, default=5 * 1024 * 1024)
     st.add_argument(
+        "-N",
         "--no-prompt",
         action="store_true",
         help="Skip interactive prompt for large downloads",
@@ -1211,13 +1214,13 @@ def build_parser() -> argparse.ArgumentParser:
     m = sub.add_parser("mhtml", help="Convert .mhtml to .html + <stem>_files/ directory")
     m.add_argument("inputs", nargs="*", help="One or more .mhtml files (default: *.mhtml in cwd)")
     m.add_argument("-o", "--output", help="Output HTML path (single input only)")
-    m.add_argument("--files-dir", help="Output directory for extracted resources")
+    m.add_argument("-f", "--files-dir", help="Output directory for extracted resources")
     m.set_defaults(func=cmd_mhtml)
     c = sub.add_parser("css", help="Inline @import and url() fonts in a CSS file")
     c.add_argument("input")
     c.add_argument("-o", "--output")
-    c.add_argument("--static-root", default="/sdcard/_static")
-    c.add_argument("--timeout", type=int, default=15)
+    c.add_argument("-s", "--static-root", default="/sdcard/_static")
+    c.add_argument("-I", "--timeout", type=int, default=15)
     c.set_defaults(func=cmd_css)
     return p
 

@@ -653,50 +653,59 @@ def build_parser() -> argparse.ArgumentParser:
         help="Package names to process.",
     )
     p_record.add_argument(
+        "-a",
         "--all",
         action="store_true",
         help="Process all dist-info directories in the current directory.",
     )
     p_record.add_argument(
+        "-m",
         "--move",
         action="store_true",
         help="Move files instead of copying them.",
     )
     p_record.add_argument(
+        "-d",
         "--dest",
         default=None,
         help="Destination root (default: ~/tmp/1 with --move, else ~/tmp/packages).",
     )
     p_record.add_argument(
+        "-p",
         "--per-package-subdir",
         action="store_true",
         default=None,
         help="Place files under <dest>/<pkg>/... (default: follows --move).",
     )
     p_record.add_argument(
+        "-c",
         "--clean-record",
         action="store_true",
         help="Remove .pyc lines from RECORD files before processing.",
     )
     p_record.add_argument(
+        "-s",
         "--skip-pyc",
         action="store_true",
         default=True,
         help="Skip .pyc files (default: True).",
     )
     p_record.add_argument(
+        "-n",
         "--no-skip-pyc",
         action="store_false",
         dest="skip_pyc",
         help="Do not skip .pyc files.",
     )
     p_record.add_argument(
+        "-w",
         "--warn-missing",
         action="store_true",
         default=True,
         help="Warn about missing files (default: True).",
     )
     p_record.add_argument(
+        "-N",
         "--no-warn-missing",
         action="store_false",
         dest="warn_missing",
@@ -714,17 +723,20 @@ def build_parser() -> argparse.ArgumentParser:
         help="Output base directory (default: ~/tmp/pkgs).",
     )
     p_site.add_argument(
+        "-O",
         "--no-user-site",
         action="store_true",
         help="Do not include the user site-packages directory.",
     )
     p_site.add_argument(
+        "-S",
         "--skip-pyc",
         action="store_true",
         default=True,
         help="Skip .pyc files (default: True).",
     )
     p_site.add_argument(
+        "-k",
         "--no-skip-pyc",
         action="store_false",
         dest="skip_pyc",
@@ -741,16 +753,19 @@ def build_parser() -> argparse.ArgumentParser:
         help="Output base directory (default: ~/tmp/repack).",
     )
     p_repack.add_argument(
+        "-V",
         "--verbose",
         action="store_true",
         help="Enable verbose output.",
     )
     p_repack.add_argument(
+        "-K",
         "--skip-scan",
         action="store_true",
         help="Skip local scan and use the current active environment only.",
     )
     p_repack.add_argument(
+        "-u",
         "--no-user-site",
         action="store_true",
         help="Do not include the user site-packages directory.",
@@ -766,42 +781,50 @@ def build_parser() -> argparse.ArgumentParser:
     )
     ep_group = p_ep.add_mutually_exclusive_group()
     ep_group.add_argument(
+        "-U",
         "--user-site-only",
         action="store_true",
         help="Only use the user site-packages directory (default).",
     )
     ep_group.add_argument(
+        "-A",
         "--all-sites",
         action="store_true",
         help="Use all site-packages directories.",
     )
     p_ep.add_argument(
+        "-l",
         "--all",
         action="store_true",
         help="Process all matching entry-point packages.",
     )
     p_ep.add_argument(
+        "-L",
         "--list-only",
         action="store_true",
         help="Only list matching packages.",
     )
     p_ep.add_argument(
+        "-h",
         "--show-entry-points",
         action="store_true",
         help="Show detailed entry-point information when listing.",
     )
     p_ep.add_argument(
+        "-D",
         "--dest",
         default=None,
         help=("Destination root (default: ~/tmp/pkgs for --user-site-only, else ~/tmp/packages)."),
     )
     p_ep.add_argument(
+        "-i",
         "--skip-pyc",
         action="store_true",
         default=True,
         help="Skip .pyc files (default: True).",
     )
     p_ep.add_argument(
+        "-I",
         "--no-skip-pyc",
         action="store_false",
         dest="skip_pyc",

@@ -1014,79 +1014,93 @@ def build_parser() -> argparse.ArgumentParser:
         help="Output directory (default: ./output).",
     )
     e.add_argument(
+        "-p",
         "--parser",
         choices=("ast", "libcst", "treesitter"),
         default="ast",
         help="Parsing backend (default: ast).",
     )
     e.add_argument(
+        "-l",
         "--layout",
         choices=("per-entity", "by-type", "per-folder", "lists", "sqlite"),
         default="per-entity",
         help="Output layout (default: per-entity).",
     )
     e.add_argument(
+        "-s",
         "--sqlite-path",
         type=Path,
         default=Path("ext.db"),
         help="SQLite file (used by --layout sqlite).",
     )
     e.add_argument(
+        "-i",
         "--include-nested",
         action="store_true",
         help="Include methods and nested defs/classes.",
     )
     e.add_argument(
+        "-c",
         "--constants-only",
         action="store_true",
         help="Extract only UPPERCASE constants.",
     )
     e.add_argument(
+        "-S",
         "--skip-tests",
         action="store_true",
         help="Skip test/tests/examples directories.",
     )
     e.add_argument(
+        "-a",
         "--archives",
         action="store_true",
         help="Also walk .zip/.whl/.tar[.gz]/.zst archives.",
     )
     e.add_argument(
+        "-I",
         "--imports-file",
         action="store_true",
         help="Write a global_imports.py aggregating imports.",
     )
     e.add_argument(
+        "-m",
         "--metadata",
         action="store_true",
         help="Write a JSON sidecar for each entity (per-entity layout).",
     )
     e.add_argument(
+        "-t",
         "--toc",
         action="store_true",
         help="Add a table of contents (per-folder layout).",
     )
     e.add_argument(
+        "-D",
         "--dedupe",
         action="store_true",
         help="Drop duplicate entities (same name + source).",
     )
     e.add_argument(
+        "-C",
         "--clean",
         action="store_true",
         help="Delete the output directory before writing.",
     )
-    e.add_argument("--exclude", nargs="*", default=[], help="Extra directory names to skip.")
+    e.add_argument("-e", "--exclude", nargs="*", default=[], help="Extra directory names to skip.")
     e.set_defaults(func=cmd_extract)
     n = sub.add_parser("nodes", help="Dump top-level tree-sitter nodes per folder.")
     n.add_argument("paths", nargs="*", type=Path, help="Files/dirs (default: current directory).")
     n.add_argument(
+        "-k",
         "--kind",
         choices=tuple(NODE_KINDS.keys()),
         default="func",
         help="Which node type to keep (default: func).",
     )
     n.add_argument(
+        "-O",
         "--out",
         type=Path,
         default=Path("output"),
@@ -1098,7 +1112,7 @@ def build_parser() -> argparse.ArgumentParser:
     s.set_defaults(func=cmd_sexpr)
     f = sub.add_parser("funcnames", help="List function names in a Python file.")
     f.add_argument("file", type=Path)
-    f.add_argument("--skip-main", action="store_true", help="Skip the function named `main`.")
+    f.add_argument("-K", "--skip-main", action="store_true", help="Skip the function named `main`.")
     f.set_defaults(func=cmd_funcnames)
     return p
 

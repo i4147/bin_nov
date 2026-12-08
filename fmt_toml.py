@@ -278,8 +278,9 @@ Examples:
         nargs="*",
         help="Files or directories to format (default: current directory)",
     )
-    parser_obj.add_argument("--indent", type=int, default=2, help="Indentation size (default: 2)")
+    parser_obj.add_argument("-i", "--indent", type=int, default=2, help="Indentation size (default: 2)")
     parser_obj.add_argument(
+        "-c",
         "--column-width",
         type=int,
         default=80,

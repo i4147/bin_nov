@@ -459,12 +459,14 @@ def build_parser() -> argparse.ArgumentParser:
         help="Files or directories to scan (default: current directory).",
     )
     sp.add_argument(
+        "-e",
         "--engine",
         choices=("query", "cursor", "ast"),
         default="query",
         help="Traversal strategy (default: query).",
     )
     sp.add_argument(
+        "-d",
         "--docstring",
         choices=("pass", "remove"),
         default="pass",
@@ -473,31 +475,37 @@ def build_parser() -> argparse.ArgumentParser:
         "(default: pass).",
     )
     sp.add_argument(
+        "-p",
         "--preserve-lines",
         action="store_true",
         help="Blank out removed text instead of deleting it, keeping line numbers intact.",
     )
     sp.add_argument(
+        "-E",
         "--eat-trailing-newline",
         action="store_true",
         help="Also consume the newline that follows removed text (t5.py behaviour).",
     )
     sp.add_argument(
+        "-r",
         "--remove-blank-lines",
         action="store_true",
         help="Collapse consecutive blank lines after stripping (t5.py behaviour).",
     )
     sp.add_argument(
+        "-k",
         "--keep-module-docstring",
         action="store_true",
         help="Preserve the file-level module docstring (grmc_ts.py behaviour).",
     )
     sp.add_argument(
+        "-K",
         "--keep-todo",
         action="store_true",
         help="Also preserve '# TODO' and '# noqa' comments (t5.py behaviour).",
     )
     sp.add_argument(
+        "-P",
         "--keep-prefix",
         action="append",
         default=None,
@@ -505,11 +513,12 @@ def build_parser() -> argparse.ArgumentParser:
         help="Extra comment prefix to preserve (repeatable).",
     )
     sp.add_argument(
+        "-D",
         "--dry-run",
         action="store_true",
         help="Parse and report, but do not write files.",
     )
-    sp.add_argument("--quiet", action="store_true", help="Suppress per-file and summary output.")
+    sp.add_argument("-q", "--quiet", action="store_true", help="Suppress per-file and summary output.")
     sp.add_argument("-v", "--verbose", action="store_true", help="Also report unchanged files.")
     sp.set_defaults(func=cmd_strip)
     cp = sub.add_parser("compare", help="Dry-run: compare tree-sitter vs AST engines.")

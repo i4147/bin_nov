@@ -326,11 +326,13 @@ def build_parser() -> argparse.ArgumentParser:
         help="Strip all <img> elements from the output",
     )
     parser.add_argument(
+        "-E",
         "--encoding",
         default="utf-8",
         help="Text encoding used for output and local files",
     )
     parser.add_argument(
+        "-c",
         "--css-mode",
         choices=("inline", "data-uri"),
         default="inline",
@@ -341,16 +343,19 @@ def build_parser() -> argparse.ArgumentParser:
         ),
     )
     parser.add_argument(
+        "-p",
         "--prettify",
         action="store_true",
         help="Pretty-print the resulting HTML (pymonolith default)",
     )
     parser.add_argument(
+        "-n",
         "--no-meta-charset",
         action="store_true",
         help="Do NOT inject/overwrite <meta charset=...> (pymonolith default)",
     )
     parser.add_argument(
+        "-u",
         "--user-agent",
         default=DEFAULT_USER_AGENT,
         help="User-Agent header to send with requests",

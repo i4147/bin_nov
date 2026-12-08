@@ -239,11 +239,11 @@ def parse_args(argv: Sequence[str] | None) -> argparse.Namespace:
     parser.add_argument("path", nargs="?", type=Path, default=None)
     parser.add_argument("-r", "--recursive", action="store_true")
     parser.add_argument("-n", "--dry-run", action="store_true")
-    parser.add_argument("--check", action="store_true")
+    parser.add_argument("-c", "--check", action="store_true")
     parser.add_argument("-e", "--exclude", action="append", default=[])
-    parser.add_argument("--no-constants", action="store_true")
-    parser.add_argument("--upper-only", action="store_true")
-    parser.add_argument("--ignore-all", action="store_true")
+    parser.add_argument("-N", "--no-constants", action="store_true")
+    parser.add_argument("-u", "--upper-only", action="store_true")
+    parser.add_argument("-i", "--ignore-all", action="store_true")
     return parser.parse_args(argv)
 
 

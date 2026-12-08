@@ -213,6 +213,7 @@ def parse_args():
         help="Output JSON file (default: words.json)",
     )
     parser.add_argument(
+        "-f",
         "--failed",
         default="failed.txt",
         help="File collecting words that failed all retries (default: failed.txt)",
@@ -234,12 +235,14 @@ def parse_args():
         help="Delay in seconds between requests per worker (default: 0.3)",
     )
     parser.add_argument(
+        "-S",
         "--save-every",
         type=int,
         default=100,
         help="Save the output file every N words (default: 100)",
     )
     parser.add_argument(
+        "-n",
         "--no-continue",
         action="store_true",
         help="Do not resume from a previous job; start from scratch",

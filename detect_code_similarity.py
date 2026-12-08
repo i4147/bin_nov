@@ -260,18 +260,21 @@ def main() -> None:
 
     parser = argparse.ArgumentParser(description="Detect identical and similar Python files recursively.")
     parser.add_argument(
+        "-d",
         "--dir",
         type=str,
         default=".",
         help="Root directory to scan (default: current folder)",
     )
     parser.add_argument(
+        "-t",
         "--threshold",
         type=float,
         default=70.0,
         help="Similarity threshold percentage (default: 70)",
     )
     parser.add_argument(
+        "-m",
         "--mp-method",
         type=str,
         default="mp-map",
@@ -279,12 +282,14 @@ def main() -> None:
         help="Parallel processing method to use",
     )
     parser.add_argument(
+        "-o",
         "--output",
         type=str,
         default="code_similarity_report.json",
         help="Path for JSON output report",
     )
     parser.add_argument(
+        "-e",
         "--exclude-dir",
         nargs="*",
         default=[".git", "__pycache__", ".venv", "venv", "build", "dist"],

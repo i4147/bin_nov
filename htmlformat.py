@@ -304,6 +304,7 @@ Examples:
     )
     parser.add_argument("-v", "--verbose", action="store_true", help="Enable verbose logging")
     parser.add_argument(
+        "-d",
         "--dry-run",
         action="store_true",
         help="Show what would be done without modifying files",

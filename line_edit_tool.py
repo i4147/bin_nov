@@ -267,7 +267,7 @@ def cmd_space_out(args: argparse.Namespace) -> int:
 def add_io(child: argparse.ArgumentParser) -> None:
 
     child.add_argument("-o", "--output", type=Path, default=None, help="Write here instead of in place")
-    child.add_argument("--stdout", action="store_true", help="Print the result")
+    child.add_argument("-s", "--stdout", action="store_true", help="Print the result")
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -278,15 +278,15 @@ def build_parser() -> argparse.ArgumentParser:
     pr = sub.add_parser("prefix", help="Prefix non-empty lines")
     pr.add_argument("file", type=Path)
     pr.add_argument("text")
-    pr.add_argument("--no-space", action="store_true", help="No space after the prefix")
+    pr.add_argument("-n", "--no-space", action="store_true", help="No space after the prefix")
     add_io(pr)
     pr.set_defaults(handler=cmd_prefix)
 
     ap = sub.add_parser("append", help="Append text to files (default: *.py in .)")
     ap.add_argument("paths", nargs="*", type=Path)
-    ap.add_argument("--text", default=DEFAULT_APPEND_TEXT, help="Text to append")
-    ap.add_argument("--text-file", type=Path, default=None, help="Append this file's contents")
-    ap.add_argument("--glob", default="*.py", help="Glob when paths are dirs (default: *.py)")
+    ap.add_argument("-t", "--text", default=DEFAULT_APPEND_TEXT, help="Text to append")
+    ap.add_argument("-T", "--text-file", type=Path, default=None, help="Append this file's contents")
+    ap.add_argument("-g", "--glob", default="*.py", help="Glob when paths are dirs (default: *.py)")
     ap.set_defaults(handler=cmd_append)
 
     un = sub.add_parser("unescape-nl", help=r"Literal \n -> newlines (tree)")
@@ -302,7 +302,7 @@ def build_parser() -> argparse.ArgumentParser:
     wr.add_argument("file", type=Path)
     wr.add_argument("-w", "--width", type=int, default=None, help="Default: terminal width")
     wr.add_argument("-i", "--inplace", action="store_true")
-    wr.add_argument("--stdout", action="store_true")
+    wr.add_argument("-S", "--stdout", action="store_true")
     wr.set_defaults(handler=cmd_wrap)
 
     gr = sub.add_parser("get-range", help="Extract lines START..END")
@@ -310,12 +310,12 @@ def build_parser() -> argparse.ArgumentParser:
     gr.add_argument("start", type=int)
     gr.add_argument("end", nargs="?", type=int, default=None)
     gr.add_argument("-o", "--output", type=Path, default=None)
-    gr.add_argument("--auto-name", action="store_true", help="Write to START[_END].ext (original)")
+    gr.add_argument("-a", "--auto-name", action="store_true", help="Write to START[_END].ext (original)")
     gr.set_defaults(handler=cmd_get_range)
 
     jo = sub.add_parser("join", help="Join non-empty lines into one line")
     jo.add_argument("file", type=Path)
-    jo.add_argument("--sep", default="", help="Separator (original default: none)")
+    jo.add_argument("-e", "--sep", default="", help="Separator (original default: none)")
     add_io(jo)
     jo.set_defaults(handler=cmd_join)
 
@@ -324,8 +324,8 @@ def build_parser() -> argparse.ArgumentParser:
     mv.add_argument("start", type=int)
     mv.add_argument("end", type=int)
     mv.add_argument("dest", type=Path)
-    mv.add_argument("--copy", action="store_true", help="Keep lines in the source")
-    mv.add_argument("--append", action="store_true", help="Append to dest instead of overwriting")
+    mv.add_argument("-c", "--copy", action="store_true", help="Keep lines in the source")
+    mv.add_argument("-A", "--append", action="store_true", help="Append to dest instead of overwriting")
     mv.set_defaults(handler=cmd_move_range)
 
     so = sub.add_parser("sort-length", help="Sort lines by length")
@@ -341,12 +341,12 @@ def build_parser() -> argparse.ArgumentParser:
 
     ta = sub.add_parser("tabs", help="Tabs -> spaces (tree)")
     ta.add_argument("paths", nargs="*", type=Path)
-    ta.add_argument("--width", type=int, default=DEFAULT_TAB_WIDTH)
+    ta.add_argument("-W", "--width", type=int, default=DEFAULT_TAB_WIDTH)
     ta.set_defaults(handler=cmd_tabs)
 
     sp = sub.add_parser("space-out", help="Blank lines between every line")
     sp.add_argument("file", type=Path)
-    sp.add_argument("--blanks", type=int, default=DEFAULT_BLANKS, help="Blank lines (original: 4)")
+    sp.add_argument("-b", "--blanks", type=int, default=DEFAULT_BLANKS, help="Blank lines (original: 4)")
     add_io(sp)
     sp.set_defaults(handler=cmd_space_out)
     return parser

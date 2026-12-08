@@ -660,25 +660,26 @@ def build_parser() -> argparse.ArgumentParser:
     )
     parser.add_argument("-a", "--all", action="store_true", help="remove all selected source metadata")
     parser.add_argument("-n", "--stats", action="store_true", help="show removal counts")
-    parser.add_argument("--dry-run", action="store_true", help="report changes without writing")
-    parser.add_argument("--diff", action="store_true", help="emit unified diffs")
+    parser.add_argument("-D", "--dry-run", action="store_true", help="report changes without writing")
+    parser.add_argument("-i", "--diff", action="store_true", help="emit unified diffs")
     backups = parser.add_mutually_exclusive_group()
-    backups.add_argument("--backup", action="store_true", help="write a .bak file beside each change")
-    backups.add_argument("--backup-dir", type=Path, help="write .bak files under this directory")
+    backups.add_argument("-b", "--backup", action="store_true", help="write a .bak file beside each change")
+    backups.add_argument("-B", "--backup-dir", type=Path, help="write .bak files under this directory")
     parser.add_argument(
+        "-p",
         "--pool-method",
         choices=("imap_unordered", "imap", "map"),
         default="imap_unordered",
         help="Pool dispatch method",
     )
-    parser.add_argument("--include", action="append", default=[], metavar="GLOB", help="include glob")
-    parser.add_argument("--exclude", action="append", default=[], metavar="GLOB", help="exclude glob")
-    parser.add_argument("--check", action="store_true", help="exit 1 if changes would be made")
-    parser.add_argument("--json", action="store_true", help="write a machine-readable report")
-    parser.add_argument("--no-recursive", action="store_true", help="do not descend into directories")
+    parser.add_argument("-I", "--include", action="append", default=[], metavar="GLOB", help="include glob")
+    parser.add_argument("-e", "--exclude", action="append", default=[], metavar="GLOB", help="exclude glob")
+    parser.add_argument("-C", "--check", action="store_true", help="exit 1 if changes would be made")
+    parser.add_argument("-j", "--json", action="store_true", help="write a machine-readable report")
+    parser.add_argument("-N", "--no-recursive", action="store_true", help="do not descend into directories")
     parser.add_argument("-q", "--quiet", action="count", default=0, help="suppress normal output")
     parser.add_argument("-v", "--verbose", action="count", default=0, help="increase logging detail")
-    parser.add_argument("--version", action="version", version=f"%(prog)s {VERSION}")
+    parser.add_argument("-V", "--version", action="version", version=f"%(prog)s {VERSION}")
     return parser
 
 

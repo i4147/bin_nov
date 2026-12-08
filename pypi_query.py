@@ -238,6 +238,7 @@ def build_parser() -> argparse.ArgumentParser:
     sub = parser.add_subparsers(dest="command", required=True)
     la = sub.add_parser("latest", help="Newest packages/releases (RSS)")
     la.add_argument(
+        "-F",
         "--feed",
         choices=sorted(FEEDS),
         default="updates",
@@ -254,11 +255,11 @@ def build_parser() -> argparse.ArgumentParser:
     se.set_defaults(handler=cmd_search)
     inf = sub.add_parser("info", help="Metadata for one exact package")
     inf.add_argument("package")
-    inf.add_argument("--full", action="store_true", help="Dump the full info dict")
+    inf.add_argument("-u", "--full", action="store_true", help="Dump the full info dict")
     inf.set_defaults(handler=cmd_info)
     st = sub.add_parser("stats", help="Download stats (pypistats.org)")
     st.add_argument("package")
-    st.add_argument("--period", choices=("day", "week", "month"), default="month")
+    st.add_argument("-p", "--period", choices=("day", "week", "month"), default="month")
     st.set_defaults(handler=cmd_stats)
     return parser
 

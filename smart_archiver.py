@@ -462,7 +462,7 @@ Examples:
     compress_parser.add_argument("files", nargs="+", help="Files to compress")
     compress_parser.add_argument("-o", "--output-dir", help="Output directory")
     compress_parser.add_argument("-p", "--parallel", action="store_true", help="Enable parallel compression")
-    compress_parser.add_argument("--remove", action="store_true", help="Remove original files after compression")
+    compress_parser.add_argument("-r", "--remove", action="store_true", help="Remove original files after compression")
     compress_parser.add_argument("-v", "--verbose", action="store_true", help="Verbose output")
     archive_parser = subparsers.add_parser("archive", help="Create compressed archive")
     archive_parser.add_argument("directory", help="Directory to archive")
@@ -476,6 +476,7 @@ Examples:
     )
     archive_parser.add_argument("-l", "--level", type=int, help="Compression level (algorithm-specific)")
     archive_parser.add_argument(
+        "-P",
         "--parallel",
         action="store_true",
         help="Use parallel processing for file addition",

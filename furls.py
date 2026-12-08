@@ -403,6 +403,7 @@ def main() -> None:
         help="Comma-separated list of file extensions to scan (e.g. .py,.md). If empty, all files are scanned. Applies to archive members too.",
     )
     parser.add_argument(
+        "-M",
         "--max-recursion",
         type=int,
         default=999,

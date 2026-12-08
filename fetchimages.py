@@ -220,14 +220,15 @@ def main() -> int:
         help="Output directory (default: ./downloads)",
     )
     ap.add_argument(
+        "-m",
         "--max-pages",
         type=int,
         default=200,
         help="Maximum number of HTML pages to crawl",
     )
-    ap.add_argument("--max-depth", type=int, default=3, help="Maximum link-following depth")
-    ap.add_argument("--all-hosts", action="store_true", help="Follow links to external hosts too")
-    ap.add_argument("--timeout", type=int, default=30, help="Per-request timeout in seconds")
+    ap.add_argument("-M", "--max-depth", type=int, default=3, help="Maximum link-following depth")
+    ap.add_argument("-a", "--all-hosts", action="store_true", help="Follow links to external hosts too")
+    ap.add_argument("-t", "--timeout", type=int, default=30, help="Per-request timeout in seconds")
     args = ap.parse_args()
     crawl(
         start_url=args.url,

@@ -864,6 +864,7 @@ def build_parser() -> argparse.ArgumentParser:
         help="Move .lua files into per-plugin folders based on reference regexes.",
     )
     p_folder.add_argument(
+        "-d",
         "--dry-run",
         action="store_true",
         help="Show the plan without moving files.",
@@ -874,11 +875,13 @@ def build_parser() -> argparse.ArgumentParser:
         help="Generate lazy-lock.json from installed lazy.nvim plugins.",
     )
     p_lock.add_argument(
+        "-l",
         "--lazy-dir",
         default=str(Path.home() / ".local" / "share" / "nvim" / "lazy"),
         help="Directory containing installed plugin git repos (default: ~/.local/share/nvim/lazy).",
     )
     p_lock.add_argument(
+        "-O",
         "--output",
         default=str(Path.home() / ".config" / "nvim" / "lazy-lock.json"),
         help="Path of the lazy-lock.json file to write (default: ~/.config/nvim/lazy-lock.json).",
@@ -901,6 +904,7 @@ def build_parser() -> argparse.ArgumentParser:
         help="Output directory. Defaults: '.' for --engine strict, 'plugins' for --engine simple.",
     )
     p_split.add_argument(
+        "-e",
         "--engine",
         choices=["strict", "simple"],
         default="strict",
@@ -908,6 +912,7 @@ def build_parser() -> argparse.ArgumentParser:
         "simple = split_plugins.py behavior (no validation, sanitized names).",
     )
     p_split.add_argument(
+        "-v",
         "--validate",
         dest="validate",
         action="store_true",
@@ -915,12 +920,14 @@ def build_parser() -> argparse.ArgumentParser:
         help="Validate Lua syntax of generated files (default: strict).",
     )
     p_split.add_argument(
+        "-n",
         "--no-validate",
         dest="validate",
         action="store_false",
         help="Skip Lua syntax validation.",
     )
     p_split.add_argument(
+        "-r",
         "--rename-map",
         dest="rename_map",
         action="store_true",
@@ -928,12 +935,14 @@ def build_parser() -> argparse.ArgumentParser:
         help="Apply built-in short-name rename map (default: strict).",
     )
     p_split.add_argument(
+        "-N",
         "--no-rename-map",
         dest="rename_map",
         action="store_false",
         help="Do not apply the rename map.",
     )
     p_split.add_argument(
+        "-s",
         "--sanitize",
         dest="sanitize",
         action="store_true",
@@ -941,6 +950,7 @@ def build_parser() -> argparse.ArgumentParser:
         help="Sanitize file names (default: simple).",
     )
     p_split.add_argument(
+        "-S",
         "--no-sanitize",
         dest="sanitize",
         action="store_false",
@@ -953,11 +963,13 @@ def build_parser() -> argparse.ArgumentParser:
         help="Backup the input file and replace it with an empty table (`return {\\n}`).",
     )
     p_split.add_argument(
+        "-k",
         "--keep-input",
         action="store_true",
         help="Do not delete or modify the input file.",
     )
     p_split.add_argument(
+        "-D",
         "--delete-input",
         action="store_true",
         help="Delete the input file after splitting (default for --engine simple).",

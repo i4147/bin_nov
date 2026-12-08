@@ -645,6 +645,7 @@ def build_arg_parser() -> argparse.ArgumentParser:
     )
     parser.add_argument("paths", nargs="*", type=Path, metavar="PATH", help="files and/or directories")
     parser.add_argument(
+        "-c",
         "--check",
         action="store_true",
         help="do not write; exit 3 if any file would change",

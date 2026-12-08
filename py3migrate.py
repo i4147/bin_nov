@@ -724,6 +724,7 @@ def build_parser() -> argparse.ArgumentParser:
     d = sub.add_parser("detect", help="Detect Py2 vs Py3 in source files.")
     _add_common_opts(d)
     d.add_argument(
+        "-e",
         "--ext",
         nargs="+",
         default=list(DEFAULT_EXT),
@@ -741,39 +742,46 @@ def build_parser() -> argparse.ArgumentParser:
         help="Write changes in place (default: dry-run).",
     )
     r.add_argument(
+        "-f",
         "--fixers",
         default="auto",
         help=("'auto' (discover from --fixer-module) or comma-separated list of fixer module names."),
     )
     r.add_argument(
+        "-F",
         "--fixer-module",
         default=DEFAULT_FIXER_MODULE,
         help=f"Module to scan for fixers (default: {DEFAULT_FIXER_MODULE}).",
     )
     r.add_argument(
+        "-p",
         "--print-function",
         action="store_true",
         help="Pass ``{'print_function': True}`` to RefactoringTool (my2to3.py).",
     )
     r.add_argument(
+        "-d",
         "--diff-mode",
         choices=["compact", "full", "none"],
         default="compact",
         help="Diff style: 'compact' (f23.py), 'full' (2232.py), 'none'.",
     )
     r.add_argument(
+        "-m",
         "--max-diff-lines",
         type=int,
         default=DEFAULT_MAX_DIFF_LINES,
         help=f"Max diff lines to print per file (default: {DEFAULT_MAX_DIFF_LINES}).",
     )
     r.add_argument(
+        "-c",
         "--context-chars",
         type=int,
         default=DEFAULT_CONTEXT_CHARS,
         help=f"Chars of context per diff line (default: {DEFAULT_CONTEXT_CHARS}).",
     )
     r.add_argument(
+        "-b",
         "--backup",
         dest="backup",
         action="store_true",
@@ -781,12 +789,14 @@ def build_parser() -> argparse.ArgumentParser:
         help="Write a ``.bak`` next to each modified file.",
     )
     r.add_argument(
+        "-n",
         "--no-backup",
         dest="backup",
         action="store_false",
         help="Do not write backups (default).",
     )
     r.add_argument(
+        "-s",
         "--show-errors",
         action="store_true",
         help="Capture and print the RefactoringTool log (2232.py).",
@@ -803,16 +813,19 @@ def build_parser() -> argparse.ArgumentParser:
         help="Write changes in place (default: dry-run).",
     )
     f.add_argument(
+        "-A",
         "--all",
         action="store_true",
         help="Also rewrite `except X, e:`, `xrange(`, `raw_input(` (f23.py -a).",
     )
     f.add_argument(
+        "-w",
         "--with-ruff",
         action="store_true",
         help="After writing, run `ruff check --fix --select UP010` (2to3ruff.py).",
     )
     f.add_argument(
+        "-B",
         "--backup",
         dest="backup",
         action="store_true",
@@ -820,6 +833,7 @@ def build_parser() -> argparse.ArgumentParser:
         help="Write a ``.bak`` next to each modified file (default).",
     )
     f.add_argument(
+        "-N",
         "--no-backup",
         dest="backup",
         action="store_false",
@@ -836,17 +850,20 @@ def build_parser() -> argparse.ArgumentParser:
     )
     _add_common_opts(s)
     s.add_argument(
+        "-t",
         "--tag",
         default=DEFAULT_TAG,
         help=f"Line prefix to strip (default: {DEFAULT_TAG!r}).",
     )
     s.add_argument(
+        "-T",
         "--target",
         action="append",
         default=list(DEFAULT_TARGETS),
         help=(f"Filename to look for inside archives (repeatable, default: {list(DEFAULT_TARGETS)})."),
     )
     s.add_argument(
+        "-o",
         "--no-recursive",
         dest="recursive",
         action="store_false",

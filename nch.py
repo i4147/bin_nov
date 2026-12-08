@@ -376,14 +376,14 @@ def build_parser() -> argparse.ArgumentParser:
 
     p = argparse.ArgumentParser(prog="chmodnorm.py")
     p.add_argument("path", nargs="?", default=".")
-    p.add_argument("--skip-dir", action="append", default=None)
-    p.add_argument("--exec-dir", action="append", default=None)
-    p.add_argument("--suffix-exec", action="append", default=None)
-    p.add_argument("--no-preserve-existing-exec", action="store_true")
-    p.add_argument("--dir-mode", type=parse_mode, default=oct(DIR_MODE))
-    p.add_argument("--file-mode", type=parse_mode, default=oct(FILE_MODE))
-    p.add_argument("--exec-mode", type=parse_mode, default=oct(EXEC_MODE))
-    p.add_argument("--keep-exec-parent", action="append", default=None)
+    p.add_argument("-s", "--skip-dir", action="append", default=None)
+    p.add_argument("-e", "--exec-dir", action="append", default=None)
+    p.add_argument("-S", "--suffix-exec", action="append", default=None)
+    p.add_argument("-n", "--no-preserve-existing-exec", action="store_true")
+    p.add_argument("-d", "--dir-mode", type=parse_mode, default=oct(DIR_MODE))
+    p.add_argument("-f", "--file-mode", type=parse_mode, default=oct(FILE_MODE))
+    p.add_argument("-E", "--exec-mode", type=parse_mode, default=oct(EXEC_MODE))
+    p.add_argument("-k", "--keep-exec-parent", action="append", default=None)
     p.add_argument(
         "mode",
         nargs="?",
@@ -391,7 +391,7 @@ def build_parser() -> argparse.ArgumentParser:
         choices=["all", "dirs", "files", "addx", "deexec"],
     )
     p.add_argument("patterns", nargs="*", default=None)
-    p.add_argument("--dry-run", action="store_true")
+    p.add_argument("-D", "--dry-run", action="store_true")
     p.add_argument("-v", "--verbose", action="store_true")
     return p
 

@@ -348,50 +348,58 @@ def build_parser() -> argparse.ArgumentParser:
     sub.required = True
     c = sub.add_parser("compress", help="Compress files (.br) and dirs (.tar.br)")
     c.add_argument("-q", "--quality", type=int, default=11, help="Brotli quality 0-11. Default 11.")
-    c.add_argument("--lgwin", type=int, default=24, help="Brotli window bits 10-24. Default 24.")
+    c.add_argument("-l", "--lgwin", type=int, default=24, help="Brotli window bits 10-24. Default 24.")
     c.add_argument(
+        "-b",
         "--buffer-size",
         type=int,
         default=65536,
         help="Stream buffer size (bytes). Default 65536.",
     )
     c.add_argument(
+        "-c",
         "--chunk-size",
         type=int,
         default=32768,
         help="Chunk size for chunked mode (bytes). Default 32768.",
     )
     c.add_argument(
+        "-C",
         "--chunk-threshold",
         type=int,
         default=524288,
         help="Files >= this size use chunked compression. 0 disables chunking. Default 524288.",
     )
     c.add_argument(
+        "-m",
         "--min-size",
         type=int,
         default=1024,
         help="Skip files smaller than this many bytes. Default 1024.",
     )
     c.add_argument(
+        "-f",
         "--force",
         action="store_true",
         help="Always replace original even if compression grew the file. "
         "Default: keep original when compression does not save space.",
     )
     c.add_argument(
+        "-e",
         "--executor",
         choices=("process", "thread"),
         default="process",
         help="Top-level worker pool type. Default process.",
     )
     c.add_argument(
+        "-s",
         "--skip-ext",
         default=".br,.xz,.gz,.bz2,.7z,.zip,.tar",
         help="Comma-separated list of extensions to skip.",
     )
     d = sub.add_parser("decompress", help="Decompress .br files and .tar.br archives")
     d.add_argument(
+        "-B",
         "--buffer-size",
         type=int,
         default=65536,

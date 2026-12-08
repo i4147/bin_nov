@@ -45,6 +45,7 @@ def main() -> None:
 
     parser = argparse.ArgumentParser(description="Run felo superagent and save returned code as a Python file.")
     parser.add_argument(
+        "-t",
         "--timeout",
         type=int,
         default=300,

@@ -518,6 +518,7 @@ def _build_parser() -> argparse.ArgumentParser:
         help="Do not print optipng's own stdout/stderr; only summary lines.",
     )
     parser.add_argument(
+        "-d",
         "--dry-run",
         action="store_true",
         help="Run and validate, but do not modify any files.",
@@ -532,17 +533,20 @@ def _build_parser() -> argparse.ArgumentParser:
         help=(f"optipng optimization level (-o), 1 (fastest) to 7 (best). Default: {DEFAULT_OPT_LEVEL}."),
     )
     parser.add_argument(
+        "-s",
         "--strip",
         action="store_true",
         help="Pass '-strip all' to optipng to remove ancillary chunks.",
     )
     parser.add_argument(
+        "-O",
         "--optipng",
         default="optipng",
         metavar="PATH",
         help="Path to the optipng executable (default: search PATH).",
     )
     parser.add_argument(
+        "-p",
         "--optipng-arg",
         action="append",
         default=[],
@@ -550,6 +554,7 @@ def _build_parser() -> argparse.ArgumentParser:
         help="Extra argument to pass to optipng; may be repeated.",
     )
     parser.add_argument(
+        "-t",
         "--timeout",
         type=float,
         default=DEFAULT_TIMEOUT,

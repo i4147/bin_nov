@@ -1,25 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
 
-"""
-Re-encode MP3 files at half their original bitrate. Reads the bitrate with ffprobe, re-encodes each file with ffmpeg at 50 % (floor 8 kbps) in a process pool, reports the size change per file and the totals and skips the files that cannot be read.
-
-Usage:
-    nerf_mp3 [directories ...] [--no-color]
-
-Positional arguments:
-    directories ... Directories to process (default: current directory)
-
-Options:
-    --no-color Disable colored output
-
-Examples:
-    $ nerf_mp3 ~/Music
-
-Command-line script:
-    run python nerf_mp3.py or the nerf_mp3 command.
-
-"""
-
 from __future__ import annotations
 
 import argparse
@@ -32,6 +12,7 @@ from typing import TYPE_CHECKING
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Final
+from loguru import logger
 
 
 MIN_BITRATE_KBPS: Final[int] = 8
@@ -69,7 +50,6 @@ class ConversionStats:
 def check_ffmpeg() -> None:
 
     import ffmpeg
-    from loguru import logger
 
     try:
         ffmpeg.probe("dummy")
@@ -287,8 +267,7 @@ def find_mp3_files(directories: list[Path]) -> list[Path]:
 
 def process_directory(directory: Path) -> None:
 
-    from dh import MAX_WORKERS as NUM_WORKERS
-    from loguru import logger
+    from dh import MAX_WORKERS
 
     mp3_files = find_mp3_files([directory])
     if not mp3_files:
@@ -298,7 +277,7 @@ def process_directory(directory: Path) -> None:
     stats: list[ConversionStats] = []
     start_time = time.time()
     total = len(mp3_files)
-    with mp.Pool(processes=NUM_WORKERS) as pool:
+    with mp.Pool(processes=MAX_WORKERS) as pool:
         async_results = [
             (i, pool.apply_async(convert_single_file, (mp3_file, directory))) for i, mp3_file in enumerate(mp3_files, 1)
         ]
@@ -318,9 +297,6 @@ def process_directory(directory: Path) -> None:
 
 def main() -> int:
 
-    from dh import MAX_WORKERS as NUM_WORKERS
-    from loguru import logger
-
     parser = argparse.ArgumentParser(
         description="Convert MP3 files to half their original bitrate",
         formatter_class=argparse.RawDescriptionHelpFormatter,
@@ -338,7 +314,7 @@ Examples:
         default=[Path.cwd()],
         help="Directories to process (default: current directory)",
     )
-    parser.add_argument("--no-color", action="store_true", help="Disable colored output")
+    parser.add_argument("-n", "--no-color", action="store_true", help="Disable colored output")
     args = parser.parse_args()
     logger.remove()
     logger.add(
@@ -349,7 +325,6 @@ Examples:
     )
     check_ffmpeg()
     print("<bold>MP3 Bitrate Halver</bold>")
-    print(f"<dim>Using {NUM_WORKERS} parallel worker(s)</dim>\n")
     directories: list[Path] = args.directories
     for directory in directories:
         process_directory(directory)

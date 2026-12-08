@@ -109,7 +109,7 @@ def main() -> None:
         default="pypdf",
         choices=["pymupdf", "pypdf", "pdfplumber", "pdfminer"],
     )
-    parser.add_argument("--password", default="")
+    parser.add_argument("-P", "--password", default="")
     args = parser.parse_args()
     extractor = Extractor(
         backend=args.backend,

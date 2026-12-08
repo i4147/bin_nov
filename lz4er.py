@@ -340,6 +340,7 @@ def build_parser() -> argparse.ArgumentParser:
         help="Paths to process (default: current directory)",
     )
     c.add_argument(
+        "-m",
         "--mode",
         choices=["auto", "files", "folders"],
         default="auto",
@@ -349,46 +350,53 @@ def build_parser() -> argparse.ArgumentParser:
         "Default: auto",
     )
     c.add_argument(
+        "-l",
         "--level",
         type=int,
         default=DEFAULT_LEVEL,
         help=f"LZ4 compression level (default: {DEFAULT_LEVEL})",
     )
     c.add_argument(
+        "-M",
         "--min-size",
         type=int,
         default=DEFAULT_MIN_SIZE,
         help=f"Minimum file size in bytes to compress (default: {DEFAULT_MIN_SIZE})",
     )
     c.add_argument(
+        "-c",
         "--chunk-size",
         type=int,
         default=DEFAULT_CHUNK_SIZE,
         help=f"Chunk size in bytes for parallel compression (default: {DEFAULT_CHUNK_SIZE})",
     )
     c.add_argument(
+        "-C",
         "--chunk-threshold",
         type=int,
         default=DEFAULT_CHUNK_THRESHOLD,
         help=f"File size above which chunked parallel compression is used (default: {DEFAULT_CHUNK_THRESHOLD})",
     )
     c.add_argument(
+        "-r",
         "--recursive",
         action="store_true",
         help="Walk directories recursively (mode=files)",
     )
     c.add_argument(
+        "-k",
         "--keep",
         action="store_true",
         help="Keep original files/folders after successful compression",
     )
     c.add_argument(
+        "-s",
         "--skip-ext",
         nargs="*",
         default=None,
         help="File extensions to skip (default: archive formats)",
     )
-    c.add_argument("--no-checksum", action="store_true", help="Disable LZ4 content checksum")
+    c.add_argument("-n", "--no-checksum", action="store_true", help="Disable LZ4 content checksum")
     c.set_defaults(func=cmd_compress)
     d = sub.add_parser("decompress", help="Decompress .lz4 and .tar.lz4 files")
     d.add_argument(
@@ -397,7 +405,7 @@ def build_parser() -> argparse.ArgumentParser:
         default=["."],
         help="Paths to process (default: current directory)",
     )
-    d.add_argument("--recursive", action="store_true", help="Walk directories recursively")
+    d.add_argument("-R", "--recursive", action="store_true", help="Walk directories recursively")
     d.set_defaults(func=cmd_decompress)
     return p
 

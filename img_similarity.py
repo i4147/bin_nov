@@ -648,24 +648,28 @@ def cmd_cluster(args: argparse.Namespace) -> int:
 def _add_pipeline_args(sp: argparse.ArgumentParser) -> None:
     sp.add_argument("-d", "--directory", default=".", help="Directory to scan (default: .)")
     sp.add_argument(
+        "-m",
         "--method",
         choices=METHODS,
         default="phash",
         help="Feature/hash method (default: phash)",
     )
     sp.add_argument(
+        "-h",
         "--hash-size",
         type=int,
         default=None,
         help="Hash size (default: 16 for dct-phash, else 8)",
     )
     sp.add_argument(
+        "-t",
         "--threshold",
         type=float,
         default=None,
         help="Similarity threshold (default: per-method / 0.9 in similarity mode)",
     )
     sp.add_argument(
+        "-M",
         "--mode",
         choices=("hamming", "similarity"),
         default="hamming",
@@ -673,6 +677,7 @@ def _add_pipeline_args(sp: argparse.ArgumentParser) -> None:
     )
     sp.add_argument("-r", "--recursive", action="store_true", help="Scan subdirectories recursively")
     sp.add_argument(
+        "-e",
         "--exclude",
         action="append",
         default=[],
@@ -706,19 +711,22 @@ def build_parser() -> argparse.ArgumentParser:
     sp = sub.add_parser("organize", help="Group similar images into folders")
     _add_pipeline_args(sp)
     sp.add_argument(
+        "-o",
         "--out",
         default="_similar_groups",
         help="Output folder prefix (default: _similar_groups)",
     )
     sp.add_argument(
+        "-a",
         "--action",
         choices=("move", "copy"),
         default="move",
         help="How to place images in group folders (default: move)",
     )
     grp = sp.add_mutually_exclusive_group()
-    grp.add_argument("--dry-run", dest="dry_run", action="store_true", help="Preview only (default)")
+    grp.add_argument("-D", "--dry-run", dest="dry_run", action="store_true", help="Preview only (default)")
     grp.add_argument(
+        "-n",
         "--no-dry-run",
         dest="dry_run",
         action="store_false",
@@ -729,8 +737,9 @@ def build_parser() -> argparse.ArgumentParser:
     sp = sub.add_parser("dedup", help="Delete duplicates, keeping first per group")
     _add_pipeline_args(sp)
     grp = sp.add_mutually_exclusive_group()
-    grp.add_argument("--dry-run", dest="dry_run", action="store_true", help="Preview only (default)")
+    grp.add_argument("-R", "--dry-run", dest="dry_run", action="store_true", help="Preview only (default)")
     grp.add_argument(
+        "-N",
         "--no-dry-run",
         dest="dry_run",
         action="store_false",
@@ -746,6 +755,7 @@ def build_parser() -> argparse.ArgumentParser:
         help="Directory containing group folders (default: .)",
     )
     sp.add_argument(
+        "-p",
         "--pattern",
         default=r"^(similar|group|duplicates)_",
         help="Regex matching group folder names "
@@ -762,12 +772,13 @@ def build_parser() -> argparse.ArgumentParser:
     sp.add_argument("-d", "--directory", default=".", help="Directory to scan (default: .)")
     sp.add_argument("-k", "--clusters", type=int, default=10, help="Number of groups (default: 10)")
     sp.add_argument(
+        "-T",
         "--threshold",
         type=float,
         default=0.7,
         help="Cosine-similarity threshold for merging (default: 0.7)",
     )
-    sp.add_argument("--move", action="store_true", help="Move files instead of copying")
+    sp.add_argument("-O", "--move", action="store_true", help="Move files instead of copying")
     sp.set_defaults(func=cmd_cluster)
     return parser
 

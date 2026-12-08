@@ -455,41 +455,44 @@ def main() -> int:
         action="store_true",
         help="Remove all comments/docstrings, including normally preserved ones",
     )
-    parser.add_argument("--remove-blank-lines", action="store_true")
-    parser.add_argument("--dryrun", "--dry-run", action="store_true")
-    parser.add_argument("--backup", action="store_true")
-    parser.add_argument("--diff", action="store_true")
+    parser.add_argument("-r", "--remove-blank-lines", action="store_true")
+    parser.add_argument("-D", "--dryrun", "-R", "--dry-run", action="store_true")
+    parser.add_argument("-b", "--backup", action="store_true")
+    parser.add_argument("-i", "--diff", action="store_true")
     parser.add_argument("-t", "--time", action="store_true")
-    parser.add_argument("--color", choices=("auto", "always", "never"), default="auto")
-    parser.add_argument("--exclude", action="append", default=[], metavar="GLOB")
-    parser.add_argument("--exclude-dir", action="append", default=[], metavar="NAME")
+    parser.add_argument("-C", "--color", choices=("auto", "always", "never"), default="auto")
+    parser.add_argument("-e", "--exclude", action="append", default=[], metavar="GLOB")
+    parser.add_argument("-E", "--exclude-dir", action="append", default=[], metavar="NAME")
     parser.add_argument(
+        "-m",
         "--max-bytes",
         type=int,
         default=1_048_576,
         help="Per-file input cap (default: 1048576)",
     )
-    parser.add_argument("--max-lines", type=int, default=20_000)
-    parser.add_argument("--max-tokens", type=int, default=50_000)
+    parser.add_argument("-M", "--max-lines", type=int, default=20_000)
+    parser.add_argument("-A", "--max-tokens", type=int, default=50_000)
     parser.add_argument(
+        "-x",
         "--max-depth",
         type=int,
         default=64,
         help="Maximum traversal depth (default: 64)",
     )
-    parser.add_argument("--report-json", type=Path, help="Stream a JSON report to disk atomically")
-    parser.add_argument("--error-log", type=Path, default=Path("striper_termux.errors.log"))
-    parser.add_argument("--log-file", type=Path)
-    parser.add_argument("--log-level", choices=("DEBUG", "INFO", "WARNING", "ERROR"), default="WARNING")
+    parser.add_argument("-p", "--report-json", type=Path, help="Stream a JSON report to disk atomically")
+    parser.add_argument("-o", "--error-log", type=Path, default=Path("striper_termux.errors.log"))
+    parser.add_argument("-l", "--log-file", type=Path)
+    parser.add_argument("-L", "--log-level", choices=("DEBUG", "INFO", "WARNING", "ERROR"), default="WARNING")
     parser.add_argument(
+        "-s",
         "--stripper",
         choices=("ast", "ts", "cst"),
         default="cst",
         help="Stripper backend (default: cst)",
     )
     group = parser.add_mutually_exclusive_group()
-    group.add_argument("--mp", action="store_true", help="Use multiprocessing.Pool.imap_unordered")
-    group.add_argument("--cf", action="store_true", help="Use concurrent.futures.ProcessPoolExecutor")
+    group.add_argument("-P", "--mp", action="store_true", help="Use multiprocessing.Pool.imap_unordered")
+    group.add_argument("-f", "--cf", action="store_true", help="Use concurrent.futures.ProcessPoolExecutor")
     args = parser.parse_intermixed_args()
     if any(
         value < 1

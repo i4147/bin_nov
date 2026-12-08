@@ -87,6 +87,7 @@ def build_parser() -> argparse.ArgumentParser:
         help="Output archive path (single folder only)",
     )
     create.add_argument(
+        "-c",
         "--cleanup",
         action="store_true",
         help="Delete each folder after archiving (default: keep)",

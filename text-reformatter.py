@@ -217,6 +217,7 @@ def build_parser() -> argparse.ArgumentParser:
         help="Root folder to search recursively (default: current directory).",
     )
     parser.add_argument(
+        "-m",
         "--max-line",
         type=int,
         default=MAX_LINE,

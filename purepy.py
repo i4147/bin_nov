@@ -135,6 +135,7 @@ def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("package_list", help="Path to a file with one package per line.")
     parser.add_argument(
+        "-p",
         "--pool-method",
         choices=POOL_METHODS,
         default="map",

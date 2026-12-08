@@ -395,16 +395,19 @@ def parse_args(argv: Optional[Sequence[str]] = None) -> argparse.Namespace:
         help="print per-file results",
     )
     p.add_argument(
+        "-d",
         "--dry-run",
         action="store_true",
         help="list files that would be processed and exit",
     )
     p.add_argument(
+        "-l",
         "--list-targets",
         action="store_true",
         help="print available target extensions for selected/auto backend and exit",
     )
     p.add_argument(
+        "-L",
         "--list-backends",
         action="store_true",
         help="print installed backends and exit",

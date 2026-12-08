@@ -107,6 +107,7 @@ def parse_args() -> argparse.Namespace:
         help="Reverse the replacement (regex as re -> re)",
     )
     parser.add_argument(
+        "-p",
         "--pool-method",
         choices=POOL_METHODS,
         default="map",

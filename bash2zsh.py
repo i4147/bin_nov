@@ -648,11 +648,13 @@ def build_parser() -> argparse.ArgumentParser:
 
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument(
+        "-a",
         "--apply",
         action="store_true",
         help="Perform the migration.",
     )
     mode.add_argument(
+        "-c",
         "--check",
         action="store_true",
         help="Verify the migrated tree; this is the default.",

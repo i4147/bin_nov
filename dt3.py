@@ -595,6 +595,7 @@ def _parse_args() -> argparse.Namespace:
         type=Path,
     )
     parser.add_argument(
+        "-f",
         "--failed",
         default="failed.txt",
         type=Path,
@@ -622,16 +623,19 @@ def _parse_args() -> argparse.Namespace:
         type=float,
     )
     parser.add_argument(
+        "-c",
         "--chunk-size",
         default=2500,
         type=int,
     )
     parser.add_argument(
+        "-S",
         "--save-every",
         default=10,
         type=int,
     )
     parser.add_argument(
+        "-n",
         "--no-continue",
         action="store_true",
     )

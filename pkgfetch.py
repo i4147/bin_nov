@@ -36,7 +36,7 @@ from dataclasses import dataclass, field
 from html.parser import HTMLParser
 from pathlib import Path
 
-from dh import MAX_WORKERS as DEFAULT_PARALLEL_WORKERS
+from dh import MAX_WORKERS
 from typing import Any, Iterable, Iterator, Self
 
 import httpx
@@ -650,7 +650,7 @@ def download_httpx_parallel(
     url: str,
     destination: Path,
     size: int,
-    workers: int = DEFAULT_PARALLEL_WORKERS,
+    workers: int = MAX_WORKERS,
 ) -> None:
 
     workers = min(workers, max(2, (size + CHUNK_SIZE - 1) // CHUNK_SIZE))
@@ -921,6 +921,7 @@ def build_parser() -> argparse.ArgumentParser:
         ),
     )
     parser.add_argument(
+        "-p",
         "--py-version",
         type=parse_python_version,
         default=None,
@@ -928,6 +929,7 @@ def build_parser() -> argparse.ArgumentParser:
         help="Override target Python version.",
     )
     parser.add_argument(
+        "-P",
         "--platform",
         action="append",
         default=[],
@@ -935,6 +937,7 @@ def build_parser() -> argparse.ArgumentParser:
         help="Override target platform tag, repeatable.",
     )
     parser.add_argument(
+        "-A",
         "--abi",
         action="append",
         default=[],
@@ -942,6 +945,7 @@ def build_parser() -> argparse.ArgumentParser:
         help="Override ABI tag, repeatable.",
     )
     parser.add_argument(
+        "-I",
         "--impl",
         default=None,
         metavar="IMPL",
@@ -949,16 +953,19 @@ def build_parser() -> argparse.ArgumentParser:
     )
     binary_group = parser.add_mutually_exclusive_group()
     binary_group.add_argument(
+        "-n",
         "--no-binary",
         action="store_true",
         help="Exclude wheels and select source archives only.",
     )
     binary_group.add_argument(
+        "-o",
         "--only-binary",
         action="store_true",
         help="Select wheels only.",
     )
     parser.add_argument(
+        "-r",
         "--pre",
         action="store_true",
         help="Allow pre-release versions.",
@@ -976,6 +983,7 @@ def build_parser() -> argparse.ArgumentParser:
         help="Print JSON metadata.",
     )
     parser.add_argument(
+        "-N",
         "--no-download",
         action="store_true",
         help="Resolve candidates and print metadata without downloading.",

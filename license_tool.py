@@ -192,13 +192,14 @@ def build_parser() -> argparse.ArgumentParser:
     fi = sub.add_parser("find", help="Find license files (optionally truncate)")
     fi.add_argument("root", nargs="?", type=Path, default=Path.cwd())
     fi.add_argument(
+        "-m",
         "--match",
         choices=("prefix", "contains"),
         default="prefix",
         help="prefix: name starts with license (licr); contains: anywhere",
     )
-    fi.add_argument("--truncate", action="store_true", help="Empty each file (licr behaviour)")
-    fi.add_argument("--yes", action="store_true", help="Confirm --truncate")
+    fi.add_argument("-t", "--truncate", action="store_true", help="Empty each file (licr behaviour)")
+    fi.add_argument("-y", "--yes", action="store_true", help="Confirm --truncate")
     fi.set_defaults(handler=cmd_find)
     co = sub.add_parser("collect", help="Concatenate licenses into one file")
     co.add_argument("root", nargs="?", type=Path, default=Path.cwd())
@@ -213,18 +214,20 @@ def build_parser() -> argparse.ArgumentParser:
     st = sub.add_parser("strip-text", help="Remove license blocks from text files")
     st.add_argument("root", nargs="?", type=Path, default=Path.cwd())
     st.add_argument(
+        "-p",
         "--patterns",
         type=Path,
         default=Path("/sdcard/lic"),
         help="Pattern file (original default: /sdcard/lic)",
     )
     st.add_argument(
+        "-b",
         "--blank-lines",
         type=int,
         default=MIN_BLANK_LINES,
         help="Blank lines separating pattern blocks (default: 3)",
     )
-    st.add_argument("--apply", action="store_true", help="Rewrite files (default: report)")
+    st.add_argument("-a", "--apply", action="store_true", help="Rewrite files (default: report)")
     st.add_argument("-j", "--workers", type=int, default=8)
     st.set_defaults(handler=cmd_strip_text)
     return parser

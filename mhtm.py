@@ -204,6 +204,7 @@ def parse_args() -> argparse.Namespace:
         help=f"Minifier backend to use (default: {DEFAULT_BACKEND}).",
     )
     ap.add_argument(
+        "-p",
         "--pool-method",
         choices=POOL_METHODS,
         default=DEFAULT_POOL_METHOD,

@@ -768,16 +768,18 @@ def build_parser() -> argparse.ArgumentParser:
     sub = parser.add_subparsers(dest="command", required=True)
 
     p = sub.add_parser("outline", help="Add outline to a PDF using a mdBook SUMMARY.md.")
-    p.add_argument("--html_path", default="print.html")
-    p.add_argument("--pdf_path", default="output.pdf")
-    p.add_argument("--summary_path", default="src/SUMMARY.md")
-    p.add_argument("--output_path", default="output_with_outline.pdf")
+    p.add_argument("-h", "--html_path", default="print.html")
+    p.add_argument("-p", "--pdf_path", default="output.pdf")
+    p.add_argument("-s", "--summary_path", default="src/SUMMARY.md")
+    p.add_argument("-O", "--output_path", default="output_with_outline.pdf")
     p.add_argument(
+        "-c",
         "--check-titles",
         default=None,
         help="Base directory to check source titles against SUMMARY.md.",
     )
     p.add_argument(
+        "-S",
         "--sync-titles",
         action="store_true",
         help="Overwrite mismatched titles when --check-titles is used.",
@@ -790,21 +792,24 @@ def build_parser() -> argparse.ArgumentParser:
     p.set_defaults(func=cmd_merge)
 
     p = sub.add_parser("to-img", help="Convert PDFs to JPG images.")
-    p.add_argument("--directory", default=".")
-    p.add_argument("--output-subdir", default="output_jpgs")
-    p.add_argument("--dpi", type=int, default=300)
+    p.add_argument("-d", "--directory", default=".")
+    p.add_argument("-u", "--output-subdir", default="output_jpgs")
+    p.add_argument("-D", "--dpi", type=int, default=300)
     p.add_argument(
+        "-t",
         "--threads",
         type=int,
         default=4,
         help="Worker processes for multi-file conversion (1 = serial).",
     )
     p.add_argument(
+        "-P",
         "--poppler-path",
         default=None,
         help="(Ignored; only used by the legacy pdf2image backend.)",
     )
     p.add_argument(
+        "-k",
         "--keep",
         action="store_true",
         help="Keep original PDFs after conversion (default: delete them).",
@@ -815,18 +820,18 @@ def build_parser() -> argparse.ArgumentParser:
     p.set_defaults(func=cmd_rename_pages)
 
     p = sub.add_parser("shrink", help="Shrink PDF files with Ghostscript or qpdf.")
-    p.add_argument("--engine", choices=sorted(_SHRINK_ENGINES.keys()), required=True)
+    p.add_argument("-e", "--engine", choices=sorted(_SHRINK_ENGINES.keys()), required=True)
     p.add_argument("inputs", nargs="*")
     p.set_defaults(func=cmd_shrink)
 
     p = sub.add_parser("split-size", help="Split PDFs into chunks no larger than --max-mb.")
-    p.add_argument("--max-mb", type=int, default=5)
-    p.add_argument("--output", default="output")
+    p.add_argument("-m", "--max-mb", type=int, default=5)
+    p.add_argument("-U", "--output", default="output")
     p.add_argument("inputs", nargs="*")
     p.set_defaults(func=cmd_split_size)
 
     p = sub.add_parser("split-page", help="Split PDFs into one file per page.")
-    p.add_argument("--output", default="output")
+    p.add_argument("-T", "--output", default="output")
     p.add_argument("inputs", nargs="*")
     p.set_defaults(func=cmd_split_page)
 

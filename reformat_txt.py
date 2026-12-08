@@ -1,10 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
 
-"""Re-wrap .txt and Markdown files to a fixed line width.
-
-Greedy sentence-aware wrapper with an abbreviation list; defaults to 100 columns and supports backups (.bak), markdown suffixes and dry-run previews.
-"""
-
 from __future__ import annotations
 
 import argparse
@@ -822,16 +817,19 @@ def parse_args(argv: Sequence[str] | None) -> argparse.Namespace:
         help="show what would change without writing",
     )
     parser.add_argument(
+        "-d",
         "--diff",
         action="store_true",
         help="print a colored unified diff for changed files",
     )
     parser.add_argument(
+        "-b",
         "--backup",
         action="store_true",
         help="save each original as <name>.bak before writing",
     )
     parser.add_argument(
+        "-c",
         "--check",
         action="store_true",
         help="exit 1 if any file needs formatting (implies --dry-run)",
@@ -859,6 +857,7 @@ def parse_args(argv: Sequence[str] | None) -> argparse.Namespace:
     )
     parser.add_argument("-q", "--quiet", action="store_true", help="only print the summary")
     parser.add_argument(
+        "-C",
         "--color",
         choices=("auto", "always", "never"),
         default="auto",

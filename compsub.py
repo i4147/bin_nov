@@ -353,12 +353,13 @@ def _build_parser() -> argparse.ArgumentParser:
     )
     parser.add_argument("paths", nargs="*", default=None, help="Files/dirs to process (default: .)")
     parser.add_argument(
+        "-l",
         "--level",
         type=int,
         default=None,
         help="Override compression level/quality for the selected algorithm",
     )
-    parser.add_argument("--no-recursive", action="store_true", help="Disable recursive scan for inputs")
+    parser.add_argument("-n", "--no-recursive", action="store_true", help="Disable recursive scan for inputs")
     return parser
 
 

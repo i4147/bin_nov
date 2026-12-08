@@ -287,11 +287,13 @@ def build_parser() -> argparse.ArgumentParser:
     )
     common: argparse.ArgumentParser = argparse.ArgumentParser(add_help=False)
     common.add_argument(
+        "-c",
         "--check-ffmpeg",
         action="store_true",
         help="run 'ffmpeg -version' first and abort if missing (exsrt2.py behaviour)",
     )
     common.add_argument(
+        "-N",
         "--no-overwrite",
         action="store_true",
         help="omit -y so ffmpeg prompts before overwriting existing files (exsrt.py behaviour)",
@@ -306,6 +308,7 @@ def build_parser() -> argparse.ArgumentParser:
         help="output directory (default: video's directory; xsub.py used 'subtitles')",
     )
     p_extract.add_argument(
+        "-a",
         "--naming",
         choices=("indexed", "rich", "codec"),
         default="indexed",
@@ -314,12 +317,14 @@ def build_parser() -> argparse.ArgumentParser:
         "codec=stem.<lang>[.<Title>].<srt|codec> (default: indexed)",
     )
     p_extract.add_argument(
+        "-O",
         "--on-error",
         choices=("abort", "continue"),
         default="abort",
         help="abort at first ffmpeg failure or continue with the next stream (default: abort)",
     )
     p_extract.add_argument(
+        "-v",
         "--verbose",
         action="store_true",
         help="also print raw and parsed stream details (exsrt3.py behaviour)",
@@ -336,7 +341,7 @@ def build_parser() -> argparse.ArgumentParser:
     )
     p_list = sub.add_parser("list", help="list subtitle streams without extracting")
     p_list.add_argument("video", help="video file containing subtitle streams")
-    p_list.add_argument("--verbose", action="store_true", help="also print raw ffprobe stream records")
+    p_list.add_argument("-V", "--verbose", action="store_true", help="also print raw ffprobe stream records")
     return parser
 
 

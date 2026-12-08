@@ -640,11 +640,13 @@ def build_parser() -> argparse.ArgumentParser:
         help="output filename (single URL only); relative paths use the CWD",
     )
     p.add_argument(
+        "-n",
         "--no-resume",
         action="store_true",
         help="ignore partial files and restart from scratch",
     )
     p.add_argument(
+        "-t",
         "--timeout",
         type=float,
         default=30.0,

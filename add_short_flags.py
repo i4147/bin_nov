@@ -269,7 +269,7 @@ def main(argv: list[str] | None = None) -> int:
         formatter_class=argparse.RawDescriptionHelpFormatter,
         epilog=__doc__.split("Example\n-------", 1)[1],
     )
-    ap.add_argument("--path", default=".", help="root directory (default: .)")
+    ap.add_argument("-p", "--path", default=".", help="root directory (default: .)")
     ap.add_argument(
         "--backup",
         "-b",

@@ -556,7 +556,7 @@ def build_parser() -> argparse.ArgumentParser:
             action="store_true",
             help=f"Strip comments from {', '.join(exts)} files",
         )
-    p.add_argument("--all", action="store_true", help="Enable all language strippers")
+    p.add_argument("-a", "--all", action="store_true", help="Enable all language strippers")
     return p
 
 

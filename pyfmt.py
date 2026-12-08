@@ -513,6 +513,7 @@ def build_parser() -> argparse.ArgumentParser:
         help="Files or directories to scan (default: $HOME).",
     )
     ll.add_argument(
+        "-m",
         "--min-size-mb",
         type=float,
         default=1.0,
@@ -530,6 +531,7 @@ def build_parser() -> argparse.ArgumentParser:
         help="Files or directories to process (default: cwd).",
     )
     fmt.add_argument(
+        "-t",
         "--tool",
         required=True,
         choices=["treesitter", "jsbeautifier", "prettify"],
@@ -543,28 +545,33 @@ def build_parser() -> argparse.ArgumentParser:
         help="Override file extensions (e.g. --ext .js .css).",
     )
     fmt.add_argument(
+        "-E",
         "--executor",
         choices=["auto", "process", "thread", "serial"],
         default="auto",
         help="Parallelism strategy (default: auto).",
     )
     fmt.add_argument(
+        "-d",
         "--dry-run",
         action="store_true",
         help="List files that would be processed without modifying them.",
     )
     fmt.add_argument(
+        "-p",
         "--progress",
         action="store_true",
         help="Show a tqdm progress bar (requires tqdm).",
     )
     fmt.add_argument(
+        "-M",
         "--move-errors-to",
         default=None,
         metavar="DIR",
         help="Move failed files into a DIR next to them (pret4.py).",
     )
     fmt.add_argument(
+        "-s",
         "--skip-dir",
         nargs="*",
         default=None,
@@ -572,34 +579,40 @@ def build_parser() -> argparse.ArgumentParser:
         help="Directory names to skip while scanning.",
     )
     fmt.add_argument(
+        "-a",
         "--max-bytes",
         type=int,
         default=50 * 1024 * 1024,
         help="tree-sitter: skip files larger than this (default: 50 MiB).",
     )
     fmt.add_argument(
+        "-i",
         "--indent-size",
         type=int,
         default=4,
         help="jsbeautifier: indentation width (default: 4).",
     )
     fmt.add_argument(
+        "-j",
         "--json-indent",
         type=int,
         default=4,
         help="jsbeautifier: indent for JSON re-serialization (default: 4).",
     )
     fmt.add_argument(
+        "-n",
         "--npx",
         action="store_true",
         help="prettier: invoke via `npx prettier` (pretp.py).",
     )
     fmt.add_argument(
+        "-T",
         "--translate-path",
         action="store_true",
         help="prettier: rewrite /storage/emulated/0 -> /sdcard (pretret.py).",
     )
     fmt.add_argument(
+        "-I",
         "--timeout",
         type=int,
         default=300,

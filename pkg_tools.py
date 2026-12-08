@@ -887,6 +887,7 @@ def build_parser() -> argparse.ArgumentParser:
     b.set_defaults(func=cmd_apt_reinstall)
     c = sub.add_parser("wheel-install", help="Install every *.whl in a directory.")
     c.add_argument(
+        "-d",
         "--dir",
         dest="directory",
         default=".",
@@ -895,39 +896,45 @@ def build_parser() -> argparse.ArgumentParser:
     c.set_defaults(func=cmd_wheel_install)
     d = sub.add_parser("wheel-install-local", help="Install local wheel files (piu.py).")
     d.add_argument("wheels", nargs="+", help="One or more .whl paths.")
-    d.add_argument("--no-user", action="store_true", help="Do NOT pass --user to pip.")
-    d.add_argument("--with-deps", action="store_true", help="Allow pip to install dependencies.")
+    d.add_argument("-n", "--no-user", action="store_true", help="Do NOT pass --user to pip.")
+    d.add_argument("-w", "--with-deps", action="store_true", help="Allow pip to install dependencies.")
     d.add_argument(
+        "-N",
         "--no-compile",
         action="store_true",
         default=True,
         help="Pass --no-compile (default: True).",
     )
     d.add_argument(
+        "-k",
         "--keep-file",
         action="store_true",
         help="Keep the wheel file after installing (default: delete).",
     )
     d.set_defaults(func=cmd_wheel_install_local)
     e = sub.add_parser("wheel-move-installed", help="Sort wheels matching installed dists.")
-    e.add_argument("--src", default="/sdcard/whl", help="Source directory (default: /sdcard/whl).")
+    e.add_argument("-s", "--src", default="/sdcard/whl", help="Source directory (default: /sdcard/whl).")
     e.add_argument(
+        "-D",
         "--dst",
         default="/sdcard/installed",
         help="Where matching wheels go (default: /sdcard/installed).",
     )
     e.add_argument(
+        "-i",
         "--invalid",
         default="/sdcard/invalid",
         help="Where invalid wheels go (default: /sdcard/invalid).",
     )
     e.add_argument(
+        "-E",
         "--exclude",
         nargs="+",
         default=list(DEFAULT_WHEEL_EXCLUDES),
         help="Distributions to leave alone.",
     )
     e.add_argument(
+        "-a",
         "--allow-system",
         action="store_true",
         help="Allow running outside a virtualenv.",
@@ -942,19 +949,22 @@ def build_parser() -> argparse.ArgumentParser:
         default="subprocess",
         help="pip backend (default: subprocess).",
     )
-    f.add_argument("--no-confirm", action="store_true", help="Do not prompt per package.")
+    f.add_argument("-O", "--no-confirm", action="store_true", help="Do not prompt per package.")
     f.add_argument(
+        "-c",
         "--cache-file",
         default="/sdcard/data/pip.list",
         help="Path to the cached pip-freeze list.",
     )
     f.add_argument(
+        "-C",
         "--cache-max-age",
         type=float,
         default=57600.0,
         help="Seconds before refreshing the cache (default: 57600).",
     )
     f.add_argument(
+        "-f",
         "--fuzzy-threshold",
         type=int,
         default=95,
@@ -963,12 +973,14 @@ def build_parser() -> argparse.ArgumentParser:
     f.set_defaults(func=cmd_pip_uninstall)
     g = sub.add_parser("pip-uninstall-flake8", help="Uninstall every flake8 plugin.")
     g.add_argument(
+        "-r",
         "--dry-run",
         action="store_true",
         help="Show what would be removed without removing it.",
     )
-    g.add_argument("--no-confirm", action="store_true", help="Skip the confirmation prompt.")
+    g.add_argument("-F", "--no-confirm", action="store_true", help="Skip the confirmation prompt.")
     g.add_argument(
+        "-K",
         "--keep-flake8",
         action="store_true",
         default=True,
@@ -982,26 +994,29 @@ def build_parser() -> argparse.ArgumentParser:
         default=str(Path.home() / "missing.txt"),
         help="Path to the package list (default: ~/missing.txt).",
     )
-    h.add_argument("--dry-run", action="store_true", help="Print commands but do not run them.")
-    h.add_argument("--with-deps", action="store_true", help="Allow pip to resolve dependencies.")
+    h.add_argument("-R", "--dry-run", action="store_true", help="Print commands but do not run them.")
+    h.add_argument("-W", "--with-deps", action="store_true", help="Allow pip to resolve dependencies.")
     h.add_argument(
+        "-t",
         "--timeout",
         type=int,
         default=300,
         help="Per-package pip timeout in seconds (default: 300).",
     )
-    h.add_argument("--pip-cmd", default="pip3", help="pip executable to use (default: pip3).")
+    h.add_argument("-p", "--pip-cmd", default="pip3", help="pip executable to use (default: pip3).")
     h.set_defaults(func=cmd_pip_reinstall_list)
     i = sub.add_parser("pip-reinstall-pypi", help="Reinstall PyPI packages and prune successes.")
     i.add_argument("file", nargs="?", default="pure.txt", help="List file (default: pure.txt).")
     i.add_argument(
+        "-B",
         "--batch-size",
         type=int,
         default=8,
         help="Batch size between list-file rewrites (default: 8).",
     )
-    i.add_argument("--with-deps", action="store_true", help="Allow pip to resolve dependencies.")
+    i.add_argument("-I", "--with-deps", action="store_true", help="Allow pip to resolve dependencies.")
     i.add_argument(
+        "-S",
         "--skip-pypi-check",
         action="store_true",
         help="Do not pre-check PyPI for existence.",
@@ -1016,8 +1031,9 @@ def build_parser() -> argparse.ArgumentParser:
         help="Packages to skip (default: pip setuptools wheel).",
     )
     j.add_argument("-o", "--only", nargs="+", help="Only reinstall the listed packages.")
-    j.add_argument("--dry-run", action="store_true", help="Print the plan and exit.")
+    j.add_argument("-Y", "--dry-run", action="store_true", help="Print the plan and exit.")
     j.add_argument(
+        "-l",
         "--include-deps",
         action="store_true",
         help="Also reinstall dependencies (risky).",

@@ -134,6 +134,7 @@ def build_parser() -> argparse.ArgumentParser:
     find = sub.add_parser("find", help="Scan a tree for duplicate folders")
     find.add_argument("root", nargs="?", type=Path, default=Path.cwd(), help="Root dir (default: .)")
     find.add_argument(
+        "-m",
         "--mode",
         choices=("content", "structure"),
         default="content",
@@ -148,6 +149,7 @@ def build_parser() -> argparse.ArgumentParser:
         help="Shortcut for --mode structure",
     )
     find.add_argument(
+        "-p",
         "--prune-nested",
         action="store_true",
         help="Hide duplicate groups nested inside other duplicates",

@@ -156,11 +156,13 @@ def main() -> int:
         description="Detect missing pip dependencies and write them to requirements.txt.",
     )
     parser.add_argument(
+        "-r",
         "--refresh-cache",
         action="store_true",
         help="Force refresh the installed-packages cache.",
     )
     parser.add_argument(
+        "-n",
         "--no-cache",
         action="store_true",
         help="Do not read or write the installed-packages cache.",

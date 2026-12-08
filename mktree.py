@@ -490,6 +490,7 @@ def main() -> None:
     )
     parser.add_argument("input", type=Path, help="text listing or screenshot image")
     parser.add_argument(
+        "-b",
         "--base",
         type=Path,
         default=Path.cwd(),
@@ -508,12 +509,14 @@ def main() -> None:
         help="print the plan without creating anything",
     )
     parser.add_argument(
+        "-e",
         "--engine",
         choices=("auto", "rapidocr", "pytesseract"),
         default="auto",
         help="OCR engine (default: auto)",
     )
     parser.add_argument(
+        "-k",
         "--keep-suffix",
         action="store_true",
         help="keep tree -F suffixes (* @ = |) in names",

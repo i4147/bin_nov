@@ -1,48 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
 
-"""
-SQLite/JSON conversion toolkit.
-
-Subcommands:
-
-    add-files:
-        stores every file of the directory (text truncated, binaries 7z-compressed) in a table
-
-    sqlite-to-json:
-        dumps a database to one or per-table JSON files
-
-    md-to-sqlite:
-        parses a ruff-style rule file
-
-    search-rule:
-        looks a rule up
-
-    mdb-to-json:
-        converts Access databases through pyodbc and
-
-    sql-to-json:
-        turns INSERT dumps into NDJSON.
-
-Usage:
-    dbtools {add-files,sqlite-to-json,md-to-sqlite,search-rule,mdb-to-json,sql-to-json} [options]
-
-Positional arguments:
-    database code Rule code (e.g. TRY400). Prompts if omitted. inputs ... Files or directories. Defaults to CWD recursively.
-
-Subcommands:
-    add-files Add every file in the current directory to a SQLite table. sqlite-to-json Convert a SQLite database to JSON. md-to-sqlite Parse a ruff-style Markdown file into SQLite. search-rule Look up a Ruff rule from a SQLite database. mdb-to-json Convert .mdb/.accdb files to JSON (requires pyodbc). sql-to-json Convert SQL INSERT dumps to newline-delimited JSON.
-
-Options:
-    --db Target SQLite database. --table Table name (default: current directory name). --prompt Interactively prompt for the table name (add7db). --compress Compress binary files with 7z (add7db behaviour). --text-only Force text mode (add2db behaviour). --max-chars Truncate text files to N characters. --encodings Comma-separated list of encodings to try, in order. -o, --output Output file (single mode) or directory (per-table mode). -m, --mode Output shape: one JSON file, or one JSON per table. --indent JSON indentation. ... plus 12 more; run dbtools --help for the full list.
-
-Examples:
-    $ dbtools add-files --db files.db --table docs
-
-Command-line script:
-    run python dbtools.py or the dbtools command.
-
-"""
-
 from __future__ import annotations
 
 import argparse
@@ -69,6 +26,7 @@ from loguru import logger
 from collections.abc import Sequence
 from typing import Any
 from collections.abc import Iterator
+from dh import MAX_WORKERS
 
 try:
     import py7zr
@@ -631,8 +589,6 @@ def _mdb_collect(paths: Sequence[str]) -> list[Path]:
 
 def cmd_mdb_to_json(args: argparse.Namespace) -> int:
 
-    from dh import MAX_WORKERS
-
     _setup_logging(args.verbose)
     inputs = args.inputs or ["."]
     files = _mdb_collect(inputs)
@@ -974,8 +930,6 @@ def _sql_output_path(src: Path, outdir: Path | None) -> Path:
 
 def cmd_sql_to_json(args: argparse.Namespace) -> int:
 
-    from dh import MAX_WORKERS as SQL_MAX_WORKERS
-
     _setup_logging(False)
     files = _collect_sql_inputs(args.inputs)
     if not files:
@@ -991,10 +945,10 @@ def cmd_sql_to_json(args: argparse.Namespace) -> int:
         for f in files
     ]
     tasks = ((j, args.encoding, args.strict) for j in jobs)
-    chunksize = max(1, min(32, len(jobs) // (SQL_MAX_WORKERS * 4) or 1))
+    chunksize = max(1, min(32, len(jobs) // (MAX_WORKERS * 4) or 1))
     fails = 0
     total_rows = 0
-    with Pool(processes=SQL_MAX_WORKERS) as pool:
+    with Pool(processes=MAX_WORKERS) as pool:
         for res in pool.imap_unordered(_convert_sql_file_star, tasks, chunksize=chunksize):
             if res.error is not None:
                 fails += 1
@@ -1018,26 +972,29 @@ def _build_parser() -> argparse.ArgumentParser:
         "add-files",
         help="Add every file in the current directory to a SQLite table.",
     )
-    ap.add_argument("--db", default="/sdcard/pkgs.db", help="Target SQLite database.")
-    ap.add_argument("--table", help="Table name (default: current directory name).")
+    ap.add_argument("-d", "--db", default="/sdcard/pkgs.db", help="Target SQLite database.")
+    ap.add_argument("-T", "--table", help="Table name (default: current directory name).")
     ap.add_argument(
+        "-p",
         "--prompt",
         action="store_true",
         help="Interactively prompt for the table name (add7db).",
     )
     ap.add_argument(
+        "-c",
         "--compress",
         action="store_true",
         help="Compress binary files with 7z (add7db behaviour).",
     )
-    ap.add_argument("--text-only", action="store_true", help="Force text mode (add2db behaviour).")
+    ap.add_argument("-e", "--text-only", action="store_true", help="Force text mode (add2db behaviour).")
     ap.add_argument(
+        "-M",
         "--max-chars",
         type=int,
         default=None,
         help="Truncate text files to N characters.",
     )
-    ap.add_argument("--encodings", help="Comma-separated list of encodings to try, in order.")
+    ap.add_argument("-E", "--encodings", help="Comma-separated list of encodings to try, in order.")
     ap.set_defaults(func=cmd_add_files)
     sp = sub.add_parser("sqlite-to-json", help="Convert a SQLite database to JSON.")
     sp.add_argument("database", type=Path)
@@ -1054,19 +1011,20 @@ def _build_parser() -> argparse.ArgumentParser:
         default="single",
         help="Output shape: one JSON file, or one JSON per table.",
     )
-    sp.add_argument("--indent", type=int, default=2, help="JSON indentation.")
-    sp.add_argument("--compact", action="store_true", help="Compact JSON (no indentation).")
+    sp.add_argument("-i", "--indent", type=int, default=2, help="JSON indentation.")
+    sp.add_argument("-C", "--compact", action="store_true", help="Compact JSON (no indentation).")
     sp.add_argument(
+        "-b",
         "--blob-format",
         choices=["hex", "prefixed", "decode", "ignore"],
         default=None,
         help="How to encode BLOB columns.",
     )
-    sp.add_argument("--no-verbose", action="store_true", help="Suppress progress output.")
+    sp.add_argument("-n", "--no-verbose", action="store_true", help="Suppress progress output.")
     sp.set_defaults(func=cmd_sqlite_to_json)
     mp = sub.add_parser("md-to-sqlite", help="Parse a ruff-style Markdown file into SQLite.")
-    mp.add_argument("--md", type=Path, default=Path("ruff.md"))
-    mp.add_argument("--db", type=Path, default=Path("ruff_rules.db"))
+    mp.add_argument("-D", "--md", type=Path, default=Path("ruff.md"))
+    mp.add_argument("-B", "--db", type=Path, default=Path("ruff_rules.db"))
     mp.set_defaults(func=cmd_md_to_sqlite)
     rp = sub.add_parser("search-rule", help="Look up a Ruff rule from a SQLite database.")
     rp.add_argument("code", nargs="?", help="Rule code (e.g. TRY400). Prompts if omitted.")
@@ -1076,7 +1034,7 @@ def _build_parser() -> argparse.ArgumentParser:
     xp.add_argument("inputs", nargs="*", help="Files or directories. Defaults to CWD recursively.")
     xp.add_argument("-o", "--output-dir", help="Directory for generated JSON.")
     xp.add_argument("-f", "--overwrite", action="store_true")
-    xp.add_argument("--pretty", action="store_true", help="Pretty-print JSON output.")
+    xp.add_argument("-P", "--pretty", action="store_true", help="Pretty-print JSON output.")
     xp.add_argument("-t", "--tables", nargs="+", help="Only convert the specified tables.")
     xp.add_argument("-v", "--verbose", action="store_true")
     xp.set_defaults(func=cmd_mdb_to_json)
@@ -1088,9 +1046,10 @@ def _build_parser() -> argparse.ArgumentParser:
         help="Files or directories. Defaults to CWD recursively.",
     )
     qp.add_argument("-o", "--output-dir", type=Path)
-    qp.add_argument("--overwrite", action="store_true")
-    qp.add_argument("--encoding", default=SQL_DEFAULT_ENCODING)
+    qp.add_argument("-O", "--overwrite", action="store_true")
+    qp.add_argument("-N", "--encoding", default=SQL_DEFAULT_ENCODING)
     qp.add_argument(
+        "-s",
         "--strict",
         action="store_true",
         help="Fail a file on the first malformed INSERT.",

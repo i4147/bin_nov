@@ -774,21 +774,24 @@ def build_parser() -> argparse.ArgumentParser:
         default=None,
         help="Backend (default: libcst if installed, else ast).",
     )
-    p.add_argument("--dry-run", action="store_true", help="Show changes without writing.")
-    p.add_argument("--diff", action="store_true", help="Show unified diff of changes.")
-    p.add_argument("--backup", action="store_true", help="Create .bak backup before writing.")
+    p.add_argument("-D", "--dry-run", action="store_true", help="Show changes without writing.")
+    p.add_argument("-i", "--diff", action="store_true", help="Show unified diff of changes.")
+    p.add_argument("-B", "--backup", action="store_true", help="Create .bak backup before writing.")
     p.add_argument(
+        "-r",
         "--remove-module-docstring",
         action="store_true",
         help="Also strip module-level docstrings.",
     )
     p.add_argument(
+        "-m",
         "--mp-method",
         choices=list(MP_METHODS),
         default="imap_unordered",
         help="Multiprocessing method (default: imap_unordered).",
     )
     p.add_argument(
+        "-n",
         "--no-mp",
         action="store_true",
         help="Disable multiprocessing (equivalent to --mp-method=none).",

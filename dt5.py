@@ -645,20 +645,23 @@ def parse_args(argv: Optional[list[str]] = None) -> argparse.Namespace:
     parser.add_argument("-s", "--source", default="en", help="Source language code (ISO 639-1)")
     parser.add_argument("-t", "--target", required=True, help="Target language code (ISO 639-1)")
     parser.add_argument(
+        "-b",
         "--backends",
         default=None,
         help="Comma-separated backend order (default: " + ",".join(DEFAULT_BACKEND_ORDER) + ")",
     )
-    parser.add_argument("--chunk-size", type=int, default=2500, help="Chunk size in characters")
-    parser.add_argument("--save-every", type=int, default=10, help="Save state every N chunks")
+    parser.add_argument("-c", "--chunk-size", type=int, default=2500, help="Chunk size in characters")
+    parser.add_argument("-S", "--save-every", type=int, default=10, help="Save state every N chunks")
     parser.add_argument(
+        "-d",
         "--debug-log",
         type=Path,
         default=None,
         help="Path to debug log file (default: <output>.debug.log)",
     )
-    parser.add_argument("--quiet", action="store_true", help="Suppress error output to stderr")
+    parser.add_argument("-q", "--quiet", action="store_true", help="Suppress error output to stderr")
     parser.add_argument(
+        "-l",
         "--list-backends",
         action="store_true",
         help="List known backends and exit",

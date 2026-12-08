@@ -557,8 +557,9 @@ def _build_parser() -> argparse.ArgumentParser:
     )
 
     g = p.add_argument_group("selection")
-    g.add_argument("--pattern", default="*.html", help="glob pattern (default: *.html)")
+    g.add_argument("-p", "--pattern", default="*.html", help="glob pattern (default: *.html)")
     g.add_argument(
+        "-i",
         "--include",
         action="append",
         default=[],
@@ -566,6 +567,7 @@ def _build_parser() -> argparse.ArgumentParser:
         help="only relpaths matching GLOB (repeatable)",
     )
     g.add_argument(
+        "-e",
         "--exclude",
         action="append",
         default=[],
@@ -573,6 +575,7 @@ def _build_parser() -> argparse.ArgumentParser:
         help="exclude relpaths matching GLOB (repeatable)",
     )
     g.add_argument(
+        "-E",
         "--exclude-dir",
         action="append",
         default=[],
@@ -580,11 +583,13 @@ def _build_parser() -> argparse.ArgumentParser:
         help="exclude dirs with this name (repeatable)",
     )
     g.add_argument(
+        "-n",
         "--no-default-excludes",
         action="store_true",
         help="disable built-in dir excludes",
     )
     g.add_argument(
+        "-m",
         "--min-size",
         type=int,
         default=0,
@@ -592,6 +597,7 @@ def _build_parser() -> argparse.ArgumentParser:
         help="skip files smaller than this (default: 0)",
     )
     g.add_argument(
+        "-M",
         "--max-size",
         type=int,
         default=0,
@@ -599,12 +605,14 @@ def _build_parser() -> argparse.ArgumentParser:
         help="skip files larger than this (0=unlimited)",
     )
     g.add_argument(
+        "-N",
         "--newer-than",
         metavar="DUR",
         default=None,
         help="only files newer than this, e.g. 1d, 2h, 30m",
     )
     g.add_argument(
+        "-f",
         "--follow-symlinks",
         action="store_true",
         help="follow directory symlinks during walk",
@@ -612,26 +620,30 @@ def _build_parser() -> argparse.ArgumentParser:
 
     g = p.add_argument_group("rename / slugify")
     g.add_argument(
+        "-s",
         "--slugify",
         action="store_true",
         help="normalize filenames: transliterate non-ASCII (fa/ar/ko/ja/zh), collapse punctuation/spaces to '_'",
     )
-    g.add_argument("--slug-lowercase", action="store_true", help="lowercase slugified stems")
+    g.add_argument("-S", "--slug-lowercase", action="store_true", help="lowercase slugified stems")
     g.add_argument(
+        "-o",
         "--no-transliterate",
         action="store_true",
         help="do not transliterate non-ASCII chars (replace with '_')",
     )
 
     g = p.add_argument_group("writing")
-    g.add_argument("--dry-run", action="store_true", help="do not write changes")
+    g.add_argument("-d", "--dry-run", action="store_true", help="do not write changes")
     g.add_argument(
+        "-c",
         "--check",
         action="store_true",
         help="like --dry-run, exit 1 if any file would change",
     )
-    g.add_argument("--strict", action="store_true", help="treat size growth as error")
+    g.add_argument("-t", "--strict", action="store_true", help="treat size growth as error")
     g.add_argument(
+        "-b",
         "--backup",
         nargs="?",
         const=".bak",
@@ -639,13 +651,15 @@ def _build_parser() -> argparse.ArgumentParser:
         metavar="SUFFIX",
         help="write backup before replace (default suffix: .bak)",
     )
-    g.add_argument("--fsync", action="store_true", help="fsync temp file before rename")
+    g.add_argument("-F", "--fsync", action="store_true", help="fsync temp file before rename")
     g.add_argument(
+        "-P",
         "--preserve-mtime",
         action="store_true",
         help="restore original mtime after replace",
     )
     g.add_argument(
+        "-T",
         "--timeout",
         type=float,
         default=60.0,
@@ -655,24 +669,27 @@ def _build_parser() -> argparse.ArgumentParser:
 
     g = p.add_argument_group("minhtml")
     g.add_argument(
+        "-I",
         "--minhtml-bin",
         default="min-html",
         help="minhtml binary name/path (default: min-html)",
     )
     g.add_argument(
+        "-h",
         "--minhtml-arg",
         action="append",
         default=[],
         metavar="ARG",
         help="extra argument passed to minhtml (repeatable)",
     )
-    g.add_argument("--no-minify-css", action="store_true")
-    g.add_argument("--no-minify-js", action="store_true")
-    g.add_argument("--no-preserve-braces", action="store_true")
+    g.add_argument("-O", "--no-minify-css", action="store_true")
+    g.add_argument("-y", "--no-minify-js", action="store_true")
+    g.add_argument("-r", "--no-preserve-braces", action="store_true")
 
     g = p.add_argument_group("execution")
-    g.add_argument("--workers", type=int, default=0, metavar="N", help="worker count (0=auto)")
+    g.add_argument("-w", "--workers", type=int, default=0, metavar="N", help="worker count (0=auto)")
     g.add_argument(
+        "-C",
         "--chunksize",
         type=int,
         default=4,
@@ -680,10 +697,10 @@ def _build_parser() -> argparse.ArgumentParser:
     )
 
     g = p.add_argument_group("output")
-    g.add_argument("--json", action="store_true", help="emit JSON to stdout")
+    g.add_argument("-j", "--json", action="store_true", help="emit JSON to stdout")
     g.add_argument("--top", type=int, default=0, metavar="N", help="show top N savings (0=off)")
-    g.add_argument("--no-color", action="store_true")
-    g.add_argument("--log-file", type=Path, default=None)
+    g.add_argument("-l", "--no-color", action="store_true")
+    g.add_argument("-L", "--log-file", type=Path, default=None)
     g.add_argument("-q", "--quiet", action="store_true", help="suppress per-file lines")
     g.add_argument("-v", "--verbose", action="store_true")
     return p

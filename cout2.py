@@ -158,11 +158,11 @@ def build_parser() -> argparse.ArgumentParser:
     cmd.add_argument("file", type=Path)
     cmd.add_argument("start", type=int, help="First line (1-based)")
     cmd.add_argument("end", nargs="?", type=int, default=None, help="Last line (default: EOF)")
-    cmd.add_argument("--token", default=None, help="Comment token override, e.g. --token //")
-    cmd.add_argument("--undo", action="store_true", help="Uncomment instead of commenting")
+    cmd.add_argument("-t", "--token", default=None, help="Comment token override, e.g. --token //")
+    cmd.add_argument("-u", "--undo", action="store_true", help="Uncomment instead of commenting")
     cmd.add_argument("-n", "--dry-run", action="store_true", help="Only report how many lines change")
-    cmd.add_argument("--stdout", action="store_true", help="Print result instead of writing the file")
-    cmd.add_argument("--backup", action="store_true", help="Keep a .bak copy before writing")
+    cmd.add_argument("-s", "--stdout", action="store_true", help="Print result instead of writing the file")
+    cmd.add_argument("-b", "--backup", action="store_true", help="Keep a .bak copy before writing")
     cmd.set_defaults(handler=cmd_comment)
     return parser
 

@@ -101,6 +101,7 @@ def build_parser() -> argparse.ArgumentParser:
     conv = sub.add_parser("convert", help="Convert CRLF <-> LF in text files")
     conv.add_argument("paths", nargs="*", type=Path, help="Files or dirs (default: current dir)")
     conv.add_argument(
+        "-t",
         "--to",
         choices=("unix", "dos"),
         default="unix",

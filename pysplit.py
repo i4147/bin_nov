@@ -112,16 +112,19 @@ def build_parser() -> argparse.ArgumentParser:
         help="text encoding used to read and write files; default: utf-8",
     )
     parser.add_argument(
+        "-S",
         "--suffix",
         default=None,
         help="output filename extension; defaults to the input file extension",
     )
     parser.add_argument(
+        "-O",
         "--overwrite",
         action="store_true",
         help="overwrite existing output files",
     )
     parser.add_argument(
+        "-d",
         "--dry-run",
         action="store_true",
         help="show planned output files without writing them",

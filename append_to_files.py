@@ -90,11 +90,13 @@ def build_parser() -> argparse.ArgumentParser:
         help="text inserted between existing content and appended payload (escape sequences are interpreted)",
     )
     p.add_argument(
+        "-D",
         "--dry-run",
         action="store_true",
         help="show what would happen without writing anything",
     )
     p.add_argument(
+        "-f",
         "--fail-on-empty",
         action="store_true",
         help="exit non-zero if no target files are found",

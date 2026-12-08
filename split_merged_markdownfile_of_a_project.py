@@ -143,9 +143,12 @@ def main() -> None:
     ap = argparse.ArgumentParser(description="Split a merged project document into files and folders.")
     ap.add_argument("input", help="merged Markdown file")
     ap.add_argument("-o", "--out", default=".", help="output directory (default: current directory)")
-    ap.add_argument("--dry-run", action="store_true", help="show what would be created without writing")
+    ap.add_argument("-d", "--dry-run", action="store_true", help="show what would be created without writing")
     ap.add_argument(
-        "--skip-placeholders", action="store_true", help="create empty files for sections whose content is only '...'"
+        "-s",
+        "--skip-placeholders",
+        action="store_true",
+        help="create empty files for sections whose content is only '...'",
     )
     args = ap.parse_args()
 

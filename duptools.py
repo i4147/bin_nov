@@ -595,36 +595,42 @@ def _add_scan_args(p: argparse.ArgumentParser, *, recursive_default: bool) -> No
         help=f"Scan recursively (default: {recursive_default})",
     )
     p.add_argument(
+        "-n",
         "--no-recursive",
         dest="recursive",
         action="store_false",
         help="Do not scan recursively",
     )
     p.add_argument(
+        "-a",
         "--algorithm",
         choices=("xxhash", "blake2b", "sha256", "md5", "xorhash", "ppdeep"),
         default="xxhash",
         help="Hash algorithm (default: xxhash; falls back to blake2b)",
     )
     p.add_argument(
+        "-m",
         "--min-size",
         type=int,
         default=1,
         help="Skip files smaller than N bytes (default: 1)",
     )
     p.add_argument(
+        "-c",
         "--chunk-size",
         type=int,
         default=BIG_CHUNK_SIZE,
         help=f"Read size in bytes (default: {BIG_CHUNK_SIZE})",
     )
-    p.add_argument("--follow-symlinks", action="store_true", help="Follow symlinks when scanning")
+    p.add_argument("-f", "--follow-symlinks", action="store_true", help="Follow symlinks when scanning")
     p.add_argument(
+        "-q",
         "--quick-hash",
         action="store_true",
         help="Use dupfx.py's head+tail quick-hash pre-filter",
     )
     p.add_argument(
+        "-e",
         "--exclude",
         nargs="+",
         default=list(SKIP_DIRS),
@@ -653,22 +659,25 @@ def build_parser() -> argparse.ArgumentParser:
     sub = parser.add_subparsers(dest="command", required=True)
     p = sub.add_parser("report", help="Show duplicate groups (no changes)")
     _add_scan_args(p, recursive_default=True)
-    p.add_argument("--json", metavar="PATH", help="Export the found groups to a JSON file")
+    p.add_argument("-j", "--json", metavar="PATH", help="Export the found groups to a JSON file")
     p.set_defaults(func=cmd_report)
     p = sub.add_parser("delete", help="Delete duplicates, keep one per group")
     _add_scan_args(p, recursive_default=True)
     p.add_argument(
+        "-D",
         "--dry-run",
         action="store_true",
         help="Print what would be deleted without deleting",
     )
     p.add_argument(
+        "-k",
         "--keep",
         choices=("first", "oldest", "newest"),
         default="oldest",
         help="Which file to keep in each group (default: oldest)",
     )
     p.add_argument(
+        "-t",
         "--trash",
         dest="trash",
         action="store_true",
@@ -676,6 +685,7 @@ def build_parser() -> argparse.ArgumentParser:
         help="Move to trash via 'gio' instead of unlink",
     )
     p.add_argument(
+        "-N",
         "--no-trash",
         dest="trash",
         action="store_false",
@@ -685,21 +695,25 @@ def build_parser() -> argparse.ArgumentParser:
     p = sub.add_parser("symlink", help="Move master copies to a stash and symlink the rest")
     _add_scan_args(p, recursive_default=True)
     p.add_argument(
+        "-R",
         "--dry-run",
         action="store_true",
         help="Print what would be done without making changes",
     )
     p.add_argument(
+        "-s",
         "--stash-dir",
         default=str(DEFAULT_STASH_DIR),
         help=f"Directory to store master copies (default: {DEFAULT_STASH_DIR})",
     )
     p.add_argument(
+        "-M",
         "--manifest",
         default=str(DEFAULT_SYMLINK_MANIFEST),
         help=f"Manifest path (default: {DEFAULT_SYMLINK_MANIFEST})",
     )
     p.add_argument(
+        "-p",
         "--prefer",
         choices=("first", "oldest", "newest", "shortest-name"),
         default="shortest-name",
@@ -708,11 +722,13 @@ def build_parser() -> argparse.ArgumentParser:
     p.set_defaults(func=cmd_symlink)
     p = sub.add_parser("restore", help="Reverse the symlink operation from a manifest")
     p.add_argument(
+        "-A",
         "--manifest",
         default=str(DEFAULT_SYMLINK_MANIFEST),
         help=f"Manifest path (default: {DEFAULT_SYMLINK_MANIFEST})",
     )
     p.add_argument(
+        "-y",
         "--dry-run",
         action="store_true",
         help="Print what would be done without making changes",

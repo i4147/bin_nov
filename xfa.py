@@ -231,26 +231,30 @@ def main() -> None:
     parser = argparse.ArgumentParser(description="Extract unique Persian words from files.")
     parser.add_argument("source", type=str, help="Input directory or single file to scan")
     parser.add_argument(
+        "-m",
         "--min-length",
         type=int,
         default=DEFAULT_MIN_LENGTH,
         help="Minimum word length to include (default: 0)",
     )
     parser.add_argument(
+        "-M",
         "--max-length",
         type=int,
         default=0,
         help="Maximum word length to include (default: 0 = no limit)",
     )
     parser.add_argument(
+        "-o",
         "--output",
         type=str,
         default=DEFAULT_OUTPUT,
         help=f"Output file path (default: {DEFAULT_OUTPUT})",
     )
-    parser.add_argument("--verbose", action="store_true", help="Enable debug logging")
-    parser.add_argument("--stats", action="store_true", help="Print statistics after extraction")
+    parser.add_argument("-v", "--verbose", action="store_true", help="Enable debug logging")
+    parser.add_argument("-s", "--stats", action="store_true", help="Print statistics after extraction")
     parser.add_argument(
+        "-r",
         "--remove-stopwords",
         action="store_true",
         help="Filter out common Persian/stopwords (built-in + NLTK)",

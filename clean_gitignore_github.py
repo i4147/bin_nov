@@ -64,6 +64,7 @@ def main() -> int:
 
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[1])
     parser.add_argument(
+        "-d",
         "--dry-run",
         action="store_true",
         help="show what would be removed without deleting anything",

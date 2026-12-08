@@ -611,35 +611,39 @@ def main(argv: Sequence[str] | None = None) -> int:
     """Entry point for the ``myinfo`` CLI."""
 
     parser = argparse.ArgumentParser(prog="myinfo", description=_DESCRIPTION)
-    parser.add_argument("--version", action="version", version=f"%(prog)s {__version__}")
+    parser.add_argument("-v", "--version", action="version", version=f"%(prog)s {__version__}")
     sub = parser.add_subparsers(dest="command", required=True)
 
     common = argparse.ArgumentParser(add_help=False)
     common.add_argument(
+        "-i",
         "--info",
         type=Path,
         default=INFO_PATH,
         help=f"Path to info file (default: {INFO_PATH})",
     )
-    common.add_argument("--dry-run", action="store_true", help="Do not write any files, just report")
-    common.add_argument("--diff", action="store_true", help="Print a unified diff of every change")
+    common.add_argument("-d", "--dry-run", action="store_true", help="Do not write any files, just report")
+    common.add_argument("-D", "--diff", action="store_true", help="Print a unified diff of every change")
     common.add_argument(
+        "-c",
         "--check",
         action="store_true",
         help="Exit 1 if any file would change (implies --dry-run)",
     )
-    common.add_argument("--quiet", action="store_true", help="Suppress per-file status lines")
+    common.add_argument("-q", "--quiet", action="store_true", help="Suppress per-file status lines")
 
     structured = sub.add_parser("structured", parents=[common], help="Format-aware edits in a single project")
     structured.add_argument(
+        "-p",
         "--pyproject",
         type=Path,
         default=DEFAULT_PYPROJECT,
         help="Path to pyproject.toml",
     )
-    structured.add_argument("--setupcfg", type=Path, default=DEFAULT_SETUPCFG, help="Path to setup.cfg")
-    structured.add_argument("--setuppy", type=Path, default=DEFAULT_SETUPPY, help="Path to setup.py")
+    structured.add_argument("-s", "--setupcfg", type=Path, default=DEFAULT_SETUPCFG, help="Path to setup.cfg")
+    structured.add_argument("-S", "--setuppy", type=Path, default=DEFAULT_SETUPPY, help="Path to setup.py")
     structured.add_argument(
+        "-f",
         "--force-setuppy",
         action="store_true",
         help="Inject into setup.py even when pyproject.toml exists",
@@ -649,6 +653,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     scan = sub.add_parser("scan", parents=[common], help="Regex-based rewrite of a project tree")
     scan.add_argument("project_dir", type=Path, help="Project directory to update")
     scan.add_argument(
+        "-I",
         "--include",
         action="append",
         default=[],

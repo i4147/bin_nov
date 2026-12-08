@@ -218,6 +218,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         help="repository directory (defaults to the current directory)",
     )
     parser.add_argument(
+        "-j",
         "--json",
         action="store_true",
         dest="json_output",

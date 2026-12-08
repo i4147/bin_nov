@@ -625,6 +625,7 @@ def parse_args(argv: Sequence[str] | None = None) -> ScanOptions:
         help="Preview changes without writing files to disk",
     )
     parser.add_argument(
+        "-M",
         "--min-occurrences",
         type=int,
         default=2,
@@ -637,6 +638,7 @@ def parse_args(argv: Sequence[str] | None = None) -> ScanOptions:
         help="Include test directories and test files during scanning",
     )
     parser.add_argument(
+        "-j",
         "--json",
         action="store_true",
         help="Emit duplicate report as JSON",

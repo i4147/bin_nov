@@ -774,20 +774,23 @@ def parse_args(args: Optional[Sequence[str]] = None) -> argparse.Namespace:
         help="strip everything, including shebangs and protected comments",
     )
     parser.add_argument(
+        "-p",
         "--pool-method",
         choices=["map", "imap", "imap_unordered", "apply", "apply_async"],
         default="apply_async",
         help="multiprocessing dispatch method (default: apply_async)",
     )
-    parser.add_argument("--backup", action="store_true", help="write a .bak copy before modifying")
+    parser.add_argument("-b", "--backup", action="store_true", help="write a .bak copy before modifying")
     parser.add_argument(
+        "-D",
         "--dry-run",
         action="store_true",
         help="show proposed changes (as a diff) without writing",
     )
-    parser.add_argument("--diff", action="store_true", help="print a colorized diff of each change")
+    parser.add_argument("-i", "--diff", action="store_true", help="print a colorized diff of each change")
     parser.add_argument("-n", "--stats", action="store_true", help="print a per-file/total report")
     parser.add_argument(
+        "-I",
         "--ignore",
         action="append",
         default=[],
@@ -795,6 +798,7 @@ def parse_args(args: Optional[Sequence[str]] = None) -> argparse.Namespace:
         help="extra ignore pattern (repeatable)",
     )
     parser.add_argument(
+        "-g",
         "--ignore-file",
         type=Path,
         metavar="FILE",

@@ -903,7 +903,7 @@ def build_parser() -> argparse.ArgumentParser:
     p = sub.add_parser("auto-enhance", help="Google-Photos-style in-place image enhancement")
     p.add_argument("inputs", nargs="*", help="Files or folders. Defaults to recursive '.'.")
     p.add_argument("-v", "--verbose", action="store_true", help="Print per-image details.")
-    p.add_argument("--parallel", action="store_true", help="Enable multiprocessing.")
+    p.add_argument("-p", "--parallel", action="store_true", help="Enable multiprocessing.")
     p.set_defaults(func=cmd_auto_enhance)
     p = sub.add_parser("downscale", help="Downscale images in-place by a scale factor")
     p.add_argument(
@@ -914,6 +914,7 @@ def build_parser() -> argparse.ArgumentParser:
         help="Scale factor (0 < f <= 1.0).",
     )
     p.add_argument(
+        "-r",
         "--root",
         default=".",
         help="Root directory to scan. Default: current directory.",
@@ -926,19 +927,20 @@ def build_parser() -> argparse.ArgumentParser:
         type=Path,
         help="Files or directories. Default: current directory.",
     )
-    p.add_argument("--dry-run", action="store_true", help="List files without processing.")
+    p.add_argument("-d", "--dry-run", action="store_true", help="List files without processing.")
     p.add_argument("-v", "--verbose", action="store_true", help="Verbose logging.")
-    p.add_argument("--timeout", type=int, default=300, help="External command timeout in seconds.")
-    p.add_argument("--png-command", default="pngq", help="PNG optimizer command.")
-    p.add_argument("--jpg-command", default="jpegoptim", help="JPEG optimizer command.")
-    p.add_argument("--webp-to-jpg-command", default="to_jpg", help="WebP-to-JPEG command.")
-    p.add_argument("--svg-command", default="svgo", help="SVG optimizer command.")
-    p.add_argument("--js-command", default="ter_ser", help="JS optimizer command.")
-    p.add_argument("--css-command", default="ccss", help="CSS optimizer command.")
+    p.add_argument("-t", "--timeout", type=int, default=300, help="External command timeout in seconds.")
+    p.add_argument("-P", "--png-command", default="pngq", help="PNG optimizer command.")
+    p.add_argument("-j", "--jpg-command", default="jpegoptim", help="JPEG optimizer command.")
+    p.add_argument("-w", "--webp-to-jpg-command", default="to_jpg", help="WebP-to-JPEG command.")
+    p.add_argument("-s", "--svg-command", default="svgo", help="SVG optimizer command.")
+    p.add_argument("-J", "--js-command", default="ter_ser", help="JS optimizer command.")
+    p.add_argument("-c", "--css-command", default="ccss", help="CSS optimizer command.")
     p.set_defaults(func=cmd_embed_optimize)
     p = sub.add_parser("optimize-png", help="Optimize PNG files with optipng or oxipng")
     p.add_argument("inputs", nargs="*", help="Files or directories. Default: current directory.")
     p.add_argument(
+        "-T",
         "--tool",
         choices=["optipng", "oxipng"],
         default="optipng",
@@ -951,39 +953,43 @@ def build_parser() -> argparse.ArgumentParser:
         help="Arguments for oxipng.",
     )
     p.add_argument(
+        "-R",
         "--recursive",
         action="store_true",
         default=True,
         help="Recurse into directories.",
     )
-    p.add_argument("--no-recursive", dest="recursive", action="store_false", help="Do not recurse.")
-    p.add_argument("--show-output", action="store_true", help="Show tool output.")
+    p.add_argument("-n", "--no-recursive", dest="recursive", action="store_false", help="Do not recurse.")
+    p.add_argument("-S", "--show-output", action="store_true", help="Show tool output.")
     p.set_defaults(func=cmd_optimize_png)
     p = sub.add_parser("pil-enhance", help="PIL ImageEnhance in-place enhancement")
     p.add_argument("inputs", nargs="*", help="Files or directories. Default: current directory.")
-    p.add_argument("--contrast", type=float, default=1.1, help="Contrast factor.")
-    p.add_argument("--brightness", type=float, default=1.1, help="Brightness factor.")
-    p.add_argument("--sharpness", type=float, default=1.1, help="Sharpness factor.")
-    p.add_argument("--color", type=float, default=1.1, help="Color factor.")
-    p.add_argument("--extensions", default=".jpg,.png,.webp", help="Comma-separated extensions.")
+    p.add_argument("-C", "--contrast", type=float, default=1.1, help="Contrast factor.")
+    p.add_argument("-B", "--brightness", type=float, default=1.1, help="Brightness factor.")
+    p.add_argument("-h", "--sharpness", type=float, default=1.1, help="Sharpness factor.")
+    p.add_argument("-o", "--color", type=float, default=1.1, help="Color factor.")
+    p.add_argument("-e", "--extensions", default=".jpg,.png,.webp", help="Comma-separated extensions.")
     p.add_argument(
+        "-E",
         "--recursive",
         action="store_true",
         default=True,
         help="Recurse into directories.",
     )
-    p.add_argument("--no-recursive", dest="recursive", action="store_false", help="Do not recurse.")
+    p.add_argument("-N", "--no-recursive", dest="recursive", action="store_false", help="Do not recurse.")
     p.set_defaults(func=cmd_pil_enhance)
     p = sub.add_parser("resize", help="PIL in-place downscale by scale factor")
     p.add_argument("inputs", nargs="*", help="Files or directories. Default: current directory.")
-    p.add_argument("--scale", type=float, default=0.75, help="Scale factor. Default: 0.75.")
-    p.add_argument("--quality", type=int, default=85, help="JPEG quality. Default: 85.")
+    p.add_argument("-a", "--scale", type=float, default=0.75, help="Scale factor. Default: 0.75.")
+    p.add_argument("-q", "--quality", type=int, default=85, help="JPEG quality. Default: 85.")
     p.add_argument(
+        "-x",
         "--extensions",
         default=".jpg,.jpeg,.png,.webp,.bmp,.tiff",
         help="Comma-separated extensions.",
     )
     p.add_argument(
+        "-u",
         "--recursive",
         action="store_true",
         default=False,
@@ -1003,30 +1009,33 @@ def build_parser() -> argparse.ArgumentParser:
         action="store_true",
         help="Create .backup files before stripping.",
     )
-    p.add_argument("--no-recursive", action="store_true", help="Do not process subdirectories.")
+    p.add_argument("-O", "--no-recursive", action="store_true", help="Do not process subdirectories.")
     p.add_argument(
+        "-X",
         "--extensions",
         nargs="+",
         default=sorted(DEFAULT_IMAGE_EXTS),
         help="Extensions to process.",
     )
     p.add_argument("-v", "--verbose", action="store_true", help="Show detailed output.")
-    p.add_argument("--no-size-report", action="store_true", help="Skip folder size change report.")
+    p.add_argument("-i", "--no-size-report", action="store_true", help="Skip folder size change report.")
     p.set_defaults(func=cmd_strip_exif)
     p = sub.add_parser("upscale", help="Upscale small images by width-based factors")
     p.add_argument("inputs", nargs="*", help="Files or directories. Default: current directory.")
     p.add_argument(
+        "-I",
         "--extensions",
         default=".webp,.jpg,.jpeg,.png",
         help="Comma-separated extensions.",
     )
     p.add_argument(
+        "-U",
         "--recursive",
         action="store_true",
         default=True,
         help="Recurse into directories.",
     )
-    p.add_argument("--no-recursive", dest="recursive", action="store_false", help="Do not recurse.")
+    p.add_argument("-V", "--no-recursive", dest="recursive", action="store_false", help="Do not recurse.")
     p.set_defaults(func=cmd_upscale)
     return parser
 

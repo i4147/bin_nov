@@ -392,12 +392,14 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
         help="Target directory containing *.dist-info (default: current directory).",
     )
     parser.add_argument(
+        "-c",
         "--cleanup",
         choices=("backup", "delete", "keep"),
         default="backup",
         help="How to handle *.dist-info after generating pyproject.toml (default: backup).",
     )
     parser.add_argument(
+        "-o",
         "--overwrite",
         action="store_true",
         help="Overwrite existing files when unpacking .data subdirectories.",

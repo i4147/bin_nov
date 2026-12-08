@@ -289,39 +289,42 @@ def cli(argv: Optional[list[str]] = None) -> int:
 
     p = argparse.ArgumentParser(prog="cleaner", description="Clean filenames recursively.")
     p.add_argument("root", nargs="?", default=".", help="root directory")
-    p.add_argument("--dry-run", action="store_true", help="plan only, no changes")
+    p.add_argument("-d", "--dry-run", action="store_true", help="plan only, no changes")
     p.add_argument(
+        "-n",
         "--no-recursive",
         action="store_false",
         dest="recursive",
         help="only top-level files",
     )
-    p.add_argument("--max-depth", type=int, default=None, help="max directory depth")
-    p.add_argument("--ext", default=None, help="comma-separated extensions, e.g. .jpg,.png")
+    p.add_argument("-m", "--max-depth", type=int, default=None, help="max directory depth")
+    p.add_argument("-e", "--ext", default=None, help="comma-separated extensions, e.g. .jpg,.png")
     p.add_argument(
+        "-E",
         "--exclude",
         action="append",
         default=None,
         help="exclude directory name (repeatable)",
     )
-    p.add_argument("--include-hidden", action="store_true", help="also process dotfiles")
-    p.add_argument("--on-conflict", choices=["suffix", "skip", "error"], default="suffix")
-    p.add_argument("--lower", action="store_true", help="lowercase stems")
-    p.add_argument("--upper", action="store_true", help="uppercase stems")
-    p.add_argument("--collapse", action="store_true", help="collapse repeated separators")
+    p.add_argument("-i", "--include-hidden", action="store_true", help="also process dotfiles")
+    p.add_argument("-o", "--on-conflict", choices=["suffix", "skip", "error"], default="suffix")
+    p.add_argument("-l", "--lower", action="store_true", help="lowercase stems")
+    p.add_argument("-u", "--upper", action="store_true", help="uppercase stems")
+    p.add_argument("-c", "--collapse", action="store_true", help="collapse repeated separators")
     p.add_argument(
+        "-N",
         "--no-strip",
         action="store_false",
         dest="strip_sep",
         help="don't trim separators",
     )
-    p.add_argument("--sanitize", action="store_true", help="remove illegal characters")
-    p.add_argument("--ascii", action="store_true", help="fold unicode to ascii")
-    p.add_argument("--trailing-only", action="store_true", help="only strip trailing _N/(N)")
-    p.add_argument("--no-double-ext-fix", action="store_false", dest="fix_double_ext")
+    p.add_argument("-s", "--sanitize", action="store_true", help="remove illegal characters")
+    p.add_argument("-a", "--ascii", action="store_true", help="fold unicode to ascii")
+    p.add_argument("-t", "--trailing-only", action="store_true", help="only strip trailing _N/(N)")
+    p.add_argument("-O", "--no-double-ext-fix", action="store_false", dest="fix_double_ext")
     p.add_argument("--yes", "-y", action="store_true", help="skip confirmation")
-    p.add_argument("--log", default=None, help="path to rename log json (enables undo)")
-    p.add_argument("--undo", default=None, help="undo renames from log file")
+    p.add_argument("-L", "--log", default=None, help="path to rename log json (enables undo)")
+    p.add_argument("-U", "--undo", default=None, help="undo renames from log file")
     args = p.parse_args(argv)
     if args.undo:
         results = undo_renames(Path(args.undo))

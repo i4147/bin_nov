@@ -358,14 +358,15 @@ def main() -> None:
         choices=["subprocess", "pygithub", "gitpython", "libgit2", "dulwich", "typer"],
         help="Backend to use (some backends will fall back to subprocess for missing features)",
     )
-    parser.add_argument("--patch-file", default="saved_patch.diff", help="Path to write combined patch")
+    parser.add_argument("-p", "--patch-file", default="saved_patch.diff", help="Path to write combined patch")
     parser.add_argument(
+        "-m",
         "--meta-file",
         default="saved_patch.meta.json",
         help="Path to write metadata JSON",
     )
-    parser.add_argument("--force", action="store_true", help="Stash uncommitted changes and proceed")
-    parser.add_argument("--dry-run", action="store_true", help="Show actions without making changes")
+    parser.add_argument("-f", "--force", action="store_true", help="Stash uncommitted changes and proceed")
+    parser.add_argument("-d", "--dry-run", action="store_true", help="Show actions without making changes")
     args = parser.parse_args()
     repo_path = "."
     if not is_git_repo(repo_path):

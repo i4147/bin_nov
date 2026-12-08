@@ -112,6 +112,7 @@ def parse_args() -> argparse.Namespace:
 
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
+        "-p",
         "--pool-method",
         choices=POOL_METHODS,
         default="imap_unordered",

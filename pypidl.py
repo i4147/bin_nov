@@ -936,8 +936,9 @@ def build_parser() -> argparse.ArgumentParser:
     p.set_defaults(func=cmd_download)
     p = sub.add_parser("wheels", help="Parallel wheel downloads scored by Python version (pdown2.py)")
     p.add_argument("packages", nargs="+", help="Package names")
-    p.add_argument("--python", default="3.12", help="Target Python version (default: 3.12)")
+    p.add_argument("-P", "--python", default="3.12", help="Target Python version (default: 3.12)")
     p.add_argument(
+        "-O",
         "--output",
         type=Path,
         default=Path("wheels"),
@@ -957,12 +958,14 @@ def build_parser() -> argparse.ArgumentParser:
         help="Read package specifiers from a file (one per line)",
     )
     p.add_argument(
+        "-b",
         "--backend",
         choices=["pycurl", "requests", "aria2c"],
         default="pycurl",
         help="Download backend (default: pycurl)",
     )
     p.add_argument(
+        "-u",
         "--output",
         type=Path,
         default=Path(),

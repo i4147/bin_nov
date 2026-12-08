@@ -369,6 +369,7 @@ def cmd_sync(args: argparse.Namespace) -> int:
 def _add_auth_arguments(parser: argparse.ArgumentParser) -> None:
     grp = parser.add_argument_group("authentication")
     grp.add_argument(
+        "-a",
         "--auth-mode",
         choices=("installed", "manual"),
         default="installed",
@@ -379,22 +380,25 @@ def _add_auth_arguments(parser: argparse.ArgumentParser) -> None:
         ),
     )
     grp.add_argument(
+        "-c",
         "--credentials-file",
         default=DEFAULT_CREDENTIALS_FILE,
         help=f"OAuth client secrets for installed mode (default: {DEFAULT_CREDENTIALS_FILE}).",
     )
     grp.add_argument(
+        "-t",
         "--token-file",
         default=DEFAULT_TOKEN_FILE,
         help=f"Pickle cache for OAuth tokens (default: {DEFAULT_TOKEN_FILE}).",
     )
     grp.add_argument(
+        "-e",
         "--env-file",
         default=str(DEFAULT_ENV_FILE),
         help=f"dotenv file with GOOGLE_CLIENT_ID/SECRET (default: {DEFAULT_ENV_FILE}).",
     )
-    grp.add_argument("--client-id", default=None, help="Override GOOGLE_CLIENT_ID.")
-    grp.add_argument("--client-secret", default=None, help="Override GOOGLE_CLIENT_SECRET.")
+    grp.add_argument("-C", "--client-id", default=None, help="Override GOOGLE_CLIENT_ID.")
+    grp.add_argument("-l", "--client-secret", default=None, help="Override GOOGLE_CLIENT_SECRET.")
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -417,9 +421,10 @@ def build_parser() -> argparse.ArgumentParser:
         "download",
         help="Download a single named folder from Drive root (gdrive_downloader.py).",
     )
-    p_down.add_argument("--folder", required=True, help="Folder name directly under Drive root.")
-    p_down.add_argument("--dest", default=None, help="Destination directory (default: ./<folder>).")
+    p_down.add_argument("-f", "--folder", required=True, help="Folder name directly under Drive root.")
+    p_down.add_argument("-d", "--dest", default=None, help="Destination directory (default: ./<folder>).")
     p_down.add_argument(
+        "-s",
         "--sanitize",
         action="store_true",
         help="Replace filesystem-unsafe characters in names.",
@@ -431,21 +436,25 @@ def build_parser() -> argparse.ArgumentParser:
         help="Sync the entire Drive or one named folder (gdrive_syncer*.py).",
     )
     p_sync.add_argument(
+        "-F",
         "--folder",
         default=None,
         help="Folder name under root to sync; omit for a full Drive sync.",
     )
     p_sync.add_argument(
+        "-D",
         "--dest",
         default=DEFAULT_BACKUP_DIR,
         help=f"Destination directory (default: {DEFAULT_BACKUP_DIR}).",
     )
     p_sync.add_argument(
+        "-o",
         "--force",
         action="store_true",
         help="Re-download files even if they look up to date.",
     )
     p_sync.add_argument(
+        "-S",
         "--sanitize",
         action="store_true",
         help="Replace filesystem-unsafe characters in names.",

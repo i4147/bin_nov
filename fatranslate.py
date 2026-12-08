@@ -348,11 +348,13 @@ def build_parser() -> argparse.ArgumentParser:
     )
     lines_parser.add_argument("input_file", type=Path, help="Input text file.")
     lines_parser.add_argument(
+        "-s",
         "--source",
         default="fa",
         help="Source language (default: fa).",
     )
     lines_parser.add_argument(
+        "-t",
         "--target",
         default="en",
         help="Target language (default: en).",
@@ -365,24 +367,28 @@ def build_parser() -> argparse.ArgumentParser:
         help="Translation retries per chunk (default: 3).",
     )
     lines_parser.add_argument(
+        "-R",
         "--retry-delay",
         type=float,
         default=0.5,
         help="Seconds between retries (default: 0.5).",
     )
     lines_parser.add_argument(
+        "-m",
         "--max-chars",
         type=int,
         default=2000,
         help="Max characters per chunk (default: 2000).",
     )
     lines_parser.add_argument(
+        "-j",
         "--json-out",
         type=Path,
         default=None,
         help="JSON output path (default: <input>.json).",
     )
     lines_parser.add_argument(
+        "-n",
         "--no-update",
         action="store_false",
         dest="update",
@@ -390,6 +396,7 @@ def build_parser() -> argparse.ArgumentParser:
         help="Do not rewrite the input file; only write the JSON dictionary.",
     )
     lines_parser.add_argument(
+        "-l",
         "--log-level",
         default="INFO",
         help="Log level (default: INFO).",
@@ -414,11 +421,13 @@ def build_parser() -> argparse.ArgumentParser:
         help="JSON output path (default: <input>.json).",
     )
     words_parser.add_argument(
+        "-S",
         "--source",
         default="auto",
         help="Source language (default: auto).",
     )
     words_parser.add_argument(
+        "-T",
         "--target",
         default="en",
         help="Target language (default: en).",
@@ -431,12 +440,14 @@ def build_parser() -> argparse.ArgumentParser:
         help="Translation retries per word (default: 3).",
     )
     words_parser.add_argument(
+        "-e",
         "--retry-delay",
         type=float,
         default=0.5,
         help="Seconds between retries (default: 0.5).",
     )
     words_parser.add_argument(
+        "-L",
         "--log-level",
         default="INFO",
         help="Log level (default: INFO).",

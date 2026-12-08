@@ -492,35 +492,38 @@ def build_parser() -> argparse.ArgumentParser:
     )
     p.add_argument("input_file", help="File to translate in place.")
     p.add_argument(
+        "-c",
         "--chunk-size",
         type=int,
         default=5000,
         help="Max characters per chunk (default: 5000).",
     )
-    p.add_argument("--retries", type=int, default=3, help="Retry attempts per chunk (default: 3).")
+    p.add_argument("-r", "--retries", type=int, default=3, help="Retry attempts per chunk (default: 3).")
     p.add_argument(
+        "-R",
         "--retry-delay",
         type=float,
         default=0.5,
         help="Seconds between retries (default: 0.5).",
     )
-    p.add_argument("--source", default="auto", help="Source language (default: auto).")
-    p.add_argument("--target", default="en", help="Target language (default: en).")
+    p.add_argument("-s", "--source", default="auto", help="Source language (default: auto).")
+    p.add_argument("-T", "--target", default="en", help="Target language (default: en).")
     p.set_defaults(func=cmd_chunked)
     p = sub.add_parser(
         "line",
         help="In-place translate one line per API call (was transchin.py).",
     )
     p.add_argument("input_file", help="File to translate in place.")
-    p.add_argument("--retries", type=int, default=3, help="Retry attempts per line (default: 3).")
+    p.add_argument("-E", "--retries", type=int, default=3, help="Retry attempts per line (default: 3).")
     p.add_argument(
+        "-y",
         "--retry-delay",
         type=float,
         default=0.5,
         help="Seconds between retries (default: 0.5).",
     )
-    p.add_argument("--source", default="auto", help="Source language (default: auto).")
-    p.add_argument("--target", default="en", help="Target language (default: en).")
+    p.add_argument("-S", "--source", default="auto", help="Source language (default: auto).")
+    p.add_argument("-a", "--target", default="en", help="Target language (default: en).")
     p.set_defaults(func=cmd_line)
     p = sub.add_parser(
         "walk",
@@ -548,21 +551,23 @@ def build_parser() -> argparse.ArgumentParser:
         default=0.3,
         help="Minimum CJK ratio for a line to be translated (default: 0.3).",
     )
-    p.add_argument("--retries", type=int, default=3, help="Retry attempts per line (default: 3).")
+    p.add_argument("-i", "--retries", type=int, default=3, help="Retry attempts per line (default: 3).")
     p.add_argument(
+        "-Y",
         "--retry-delay",
         type=float,
         default=1.5,
         help="Base retry delay in seconds; multiplied by attempt number (default: 1.5).",
     )
     p.add_argument(
+        "-u",
         "--success-delay",
         type=float,
         default=0.05,
         help="Sleep after each successful translation (rate limit; default: 0.05).",
     )
-    p.add_argument("--source", default="auto", help="Source language (default: auto).")
-    p.add_argument("--target", default="en", help="Target language (default: en).")
+    p.add_argument("-o", "--source", default="auto", help="Source language (default: auto).")
+    p.add_argument("-A", "--target", default="en", help="Target language (default: en).")
     p.set_defaults(func=cmd_walk)
     p = sub.add_parser(
         "whole",
@@ -570,19 +575,22 @@ def build_parser() -> argparse.ArgumentParser:
     )
     p.add_argument("input_path", help="File to translate.")
     p.add_argument(
+        "-l",
         "--lang",
         default="zh-CN",
         help="Source language, or 'auto' for detection (default: zh-CN).",
     )
-    p.add_argument("--target", default="en", help="Target language (default: en).")
+    p.add_argument("-g", "--target", default="en", help="Target language (default: en).")
     p.add_argument(
+        "-C",
         "--chunk-size",
         type=int,
         default=4500,
         help="Characters per translation call (default: 4500).",
     )
-    p.add_argument("--output", default=None, help="Output path (default: <stem>_eng<suffix>).")
+    p.add_argument("-O", "--output", default=None, help="Output path (default: <stem>_eng<suffix>).")
     p.add_argument(
+        "-D",
         "--code-mode",
         choices=("auto", "on", "off"),
         default="auto",

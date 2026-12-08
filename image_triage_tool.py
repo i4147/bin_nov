@@ -278,35 +278,36 @@ def build_parser() -> argparse.ArgumentParser:
     sub = parser.add_subparsers(dest="command", required=True)
     br = sub.add_parser("brightness", help="Mostly-dark vs mostly-bright")
     br.add_argument("target", type=Path, help="Image file or directory")
-    br.add_argument("--dark-threshold", type=int, default=50, help="Luma below = dark (default: 50)")
+    br.add_argument("-d", "--dark-threshold", type=int, default=50, help="Luma below = dark (default: 50)")
     br.add_argument(
+        "-R",
         "--ratio-threshold",
         type=float,
         default=0.6,
         help="Dark ratio cutoff (default: 0.6)",
     )
-    br.add_argument("--sort-dir", type=Path, default=None, help="Also copy into label subdirs here")
+    br.add_argument("-s", "--sort-dir", type=Path, default=None, help="Also copy into label subdirs here")
     br.set_defaults(handler=cmd_brightness)
     fa = sub.add_parser("faces", help="Count faces; collect the faceless ones")
     fa.add_argument("target", type=Path)
-    fa.add_argument("--move-to", type=Path, default=None, help="Copy no-face images here")
-    fa.add_argument("--move", action="store_true", help="Move instead of copy (with --move-to)")
-    fa.add_argument("--cascade-dir", type=Path, default=None)
-    fa.add_argument("--max-dimension", type=int, default=640, help="Downscale cap (default: 640)")
+    fa.add_argument("-m", "--move-to", type=Path, default=None, help="Copy no-face images here")
+    fa.add_argument("-M", "--move", action="store_true", help="Move instead of copy (with --move-to)")
+    fa.add_argument("-c", "--cascade-dir", type=Path, default=None)
+    fa.add_argument("-a", "--max-dimension", type=int, default=640, help="Downscale cap (default: 640)")
     fa.set_defaults(handler=cmd_faces)
     bx = sub.add_parser("box-faces", help="Draw face boxes on a video")
     bx.add_argument("input", type=Path)
     bx.add_argument("output", nargs="?", type=Path, default=Path("out.mp4"))
-    bx.add_argument("--fourcc", default="MJPG")
-    bx.add_argument("--cascade-dir", type=Path, default=None)
+    bx.add_argument("-f", "--fourcc", default="MJPG")
+    bx.add_argument("-C", "--cascade-dir", type=Path, default=None)
     bx.set_defaults(handler=cmd_box_faces)
     ns = sub.add_parser("nsfw", help="NSFW classification/sorting")
     ns.add_argument("target", type=Path)
-    ns.add_argument("--detector", choices=("nudenet", "nude"), default="nudenet")
-    ns.add_argument("--threshold", type=float, default=0.5, help="NudeNet score cutoff")
+    ns.add_argument("-D", "--detector", choices=("nudenet", "nude"), default="nudenet")
+    ns.add_argument("-t", "--threshold", type=float, default=0.5, help="NudeNet score cutoff")
     ns.add_argument("-r", "--resize", action="store_true", help="nude: shrink >800px first")
-    ns.add_argument("--move", action="store_true", help="Move flagged files into label dirs")
-    ns.add_argument("--out-dir", type=Path, default=Path.cwd())
+    ns.add_argument("-o", "--move", action="store_true", help="Move flagged files into label dirs")
+    ns.add_argument("-O", "--out-dir", type=Path, default=Path.cwd())
     ns.set_defaults(handler=cmd_nsfw)
     return parser
 

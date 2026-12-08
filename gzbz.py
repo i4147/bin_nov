@@ -588,18 +588,21 @@ def _add_pool_options(sp: argparse.ArgumentParser, algo_default_level: int, chun
         help=f"Compression level (default: {algo_default_level})",
     )
     sp.add_argument(
+        "-C",
         "--chunk-size",
         type=int,
         default=chunk_default,
         help=f"Chunk size for parallel compression in bytes (default: {chunk_default})",
     )
     sp.add_argument(
+        "-m",
         "--mem-threshold",
         type=int,
         default=DEFAULT_MEM_THRESHOLD,
         help=f"Files smaller than this are compressed in memory (default: {DEFAULT_MEM_THRESHOLD})",
     )
     sp.add_argument(
+        "-M",
         "--min-file-size",
         type=int,
         default=DEFAULT_MIN_FILE_SIZE,
@@ -642,6 +645,7 @@ def build_parser() -> argparse.ArgumentParser:
         help="Additional file extensions to exclude (e.g. .pdf .jpg)",
     )
     gf_p.add_argument(
+        "-h",
         "--chunk-size",
         type=int,
         default=DEFAULT_GZIPER_CHUNK,

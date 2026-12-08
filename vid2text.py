@@ -140,39 +140,45 @@ def build_parser() -> argparse.ArgumentParser:
         help="Output text file (default: <input>.txt).",
     )
     parser.add_argument(
+        "-m",
         "--mode",
         choices=("threaded", "sequential"),
         default="threaded",
         help="Execution strategy (default: threaded).",
     )
     parser.add_argument(
+        "-q",
         "--queue-size",
         type=int,
         default=os.cpu_count() or 1,
         help="Max size of the frame queue (default: CPU count).",
     )
     parser.add_argument(
+        "-f",
         "--frame-start",
         type=int,
         default=None,
         help="First frame index (default: 1 threaded, 0 sequential).",
     )
     parser.add_argument(
+        "-s",
         "--scale",
         type=float,
         default=1.5,
         help="Resize factor applied before OCR (default: 1.5).",
     )
-    parser.add_argument("--lang", default="eng", help="Tesseract language (default: eng).")
-    parser.add_argument("--psm", type=int, default=6, help="Tesseract PSM (default: 6).")
-    parser.add_argument("--oem", type=int, default=3, help="Tesseract OEM (default: 3).")
+    parser.add_argument("-l", "--lang", default="eng", help="Tesseract language (default: eng).")
+    parser.add_argument("-p", "--psm", type=int, default=6, help="Tesseract PSM (default: 6).")
+    parser.add_argument("-O", "--oem", type=int, default=3, help="Tesseract OEM (default: 3).")
     parser.add_argument(
+        "-M",
         "--min-chars",
         type=int,
         default=5,
         help="Minimum stripped text length to record (default: 5).",
     )
     parser.add_argument(
+        "-n",
         "--no-invert",
         dest="invert",
         action="store_false",

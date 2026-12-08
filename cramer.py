@@ -283,11 +283,13 @@ def main() -> None:
     )
     parser.add_argument("-k", "--keep", action="store_true", help="Keep the original files")
     parser.add_argument(
+        "-D",
         "--dry-run",
         action="store_true",
         help="Show what would happen, don't write or delete",
     )
     parser.add_argument(
+        "-s",
         "--skip-existing",
         action="store_true",
         help="Skip files whose output already exists",

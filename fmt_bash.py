@@ -161,6 +161,7 @@ def parse_args() -> argparse.Namespace:
         "shell files under CWD are used.",
     )
     parser.add_argument(
+        "-p",
         "--pool-method",
         choices=POOL_METHODS,
         default="imap_unordered",

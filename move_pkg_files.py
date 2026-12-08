@@ -394,6 +394,7 @@ def build_parser() -> argparse.ArgumentParser:
         help="Show what would be moved and removed without changing the filesystem.",
     )
     parser.add_argument(
+        "-i",
         "--include-dist-info",
         action="store_true",
         help=(
@@ -402,16 +403,19 @@ def build_parser() -> argparse.ArgumentParser:
         ),
     )
     parser.add_argument(
+        "-O",
         "--overwrite",
         action="store_true",
         help="Overwrite files that already exist in the destination.",
     )
     parser.add_argument(
+        "-k",
         "--keep-empty-dirs",
         action="store_true",
         help="Do not remove source directories that become empty after moving files.",
     )
     parser.add_argument(
+        "-s",
         "--site-packages",
         type=Path,
         default=Path.cwd(),
@@ -424,6 +428,7 @@ def build_parser() -> argparse.ArgumentParser:
         help="Enable debug logging.",
     )
     parser.add_argument(
+        "-l",
         "--log-file",
         type=Path,
         help="Optional log file path, for example ~/tmp/pkgs/move_pkg.log.",

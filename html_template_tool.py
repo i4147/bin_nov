@@ -206,28 +206,29 @@ def build_parser() -> argparse.ArgumentParser:
     sub = parser.add_subparsers(dest="command", required=True)
     nw = sub.add_parser("new", help="Create a blank HTML page")
     nw.add_argument("output", nargs="?", type=Path, default=Path("index.html"))
-    nw.add_argument("--title", default="Document")
+    nw.add_argument("-t", "--title", default="Document")
     nw.add_argument(
+        "-s",
         "--style",
         choices=("minimal", "linked"),
         default="minimal",
         help="minimal: Hello World; linked: style.css + script.js",
     )
-    nw.add_argument("--lang", default="en")
-    nw.add_argument("--force", action="store_true", help="Overwrite if it exists")
+    nw.add_argument("-l", "--lang", default="en")
+    nw.add_argument("-f", "--force", action="store_true", help="Overwrite if it exists")
     nw.set_defaults(handler=cmd_new)
     wr = sub.add_parser("wrap", help="Wrap a CodePen fragment in a full document")
     wr.add_argument("input", type=Path)
     wr.add_argument("-o", "--output", type=Path, default=None, help="Default: rewrite input")
-    wr.add_argument("--title", default=None, help="Default: derived from filename")
-    wr.add_argument("--charset", default="UTF-8")
-    wr.add_argument("--css", default="style.css")
-    wr.add_argument("--js", default="script.js")
+    wr.add_argument("-T", "--title", default=None, help="Default: derived from filename")
+    wr.add_argument("-c", "--charset", default="UTF-8")
+    wr.add_argument("-C", "--css", default="style.css")
+    wr.add_argument("-j", "--js", default="script.js")
     wr.set_defaults(handler=cmd_wrap)
     me = sub.add_parser("merge", help="Merge many pages into one template")
     me.add_argument("root", nargs="?", type=Path, default=Path.cwd())
     me.add_argument("-o", "--output", type=Path, default=Path("template.html"))
-    me.add_argument("--title", default="Merged HTML Template")
+    me.add_argument("-i", "--title", default="Merged HTML Template")
     me.set_defaults(handler=cmd_merge)
     return parser
 

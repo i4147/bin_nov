@@ -370,7 +370,7 @@ def build_parser() -> argparse.ArgumentParser:
     p_rename.set_defaults(func=cmd_rename)
     p_folder = sub.add_parser("folderize", help="Group SRT files by detected language.")
     p_folder.add_argument("directory", nargs="?", default=".")
-    p_folder.add_argument("--engine", choices=["lingua", "cld2"], default="lingua")
+    p_folder.add_argument("-e", "--engine", choices=["lingua", "cld2"], default="lingua")
     p_folder.add_argument(
         "-b",
         "--batch-size",
@@ -392,12 +392,14 @@ def build_parser() -> argparse.ArgumentParser:
     p_tr.add_argument("-s", "--source", required=True)
     p_tr.add_argument("-t", "--target", required=True)
     p_tr.add_argument(
+        "-m",
         "--max-batch-chars",
         type=int,
         default=2000,
         help="max characters per translation batch (default: 2000)",
     )
     p_tr.add_argument(
+        "-d",
         "--delay",
         type=float,
         default=1.0,

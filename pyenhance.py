@@ -503,18 +503,20 @@ def build_parser() -> argparse.ArgumentParser:
         help=f"fixes to apply (choices: {', '.join(sorted(ALL_FIXES))}; default: all)",
     )
     parser.add_argument(
+        "-N",
         "--no-is",
         action="store_true",
         help="do not rewrite `is` comparisons with literals",
     )
     parser.add_argument("-n", "--dry-run", action="store_true", help="report only, write nothing")
     parser.add_argument(
+        "-c",
         "--check",
         action="store_true",
         help="report only; exit 1 if any file needs fixes (for CI / pre-commit)",
     )
-    parser.add_argument("--diff", action="store_true", help="print a unified diff for each changed file")
-    parser.add_argument("--backup", action="store_true", help="keep a .bak copy of each changed file")
+    parser.add_argument("-d", "--diff", action="store_true", help="print a unified diff for each changed file")
+    parser.add_argument("-b", "--backup", action="store_true", help="keep a .bak copy of each changed file")
     parser.add_argument(
         "-e",
         "--exclude",

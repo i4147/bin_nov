@@ -262,6 +262,7 @@ def parse_args() -> argparse.Namespace:
         help="Automatically add missing definitions to __init__.py",
     )
     p.add_argument(
+        "-d",
         "--dry-run",
         action="store_true",
         help="With -a, show what would change without writing",

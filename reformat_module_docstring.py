@@ -1,9 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
 
-"""Reformat module docstrings into a canonical layout.
-
-libcst-based codemod that reflows each module docstring to the target width (textwrap) and rewrites the file; built on the parallel_runner two-pass harness.
-"""
 
 from __future__ import annotations
 
@@ -17,10 +13,10 @@ from typing import TYPE_CHECKING
 
 import libcst as cst
 from pathlib import Path
-
 from parallel_runner import FileFilter, TaskOutcome
 import argparse
 from collections.abc import Callable, Sequence
+from dh import TEXT_EXT, SKIP_DIRS, atomic_write
 
 # Section headers recognised inside a docstring (matched as "Header:").
 SECTION_HEADERS: tuple[str, ...] = (
@@ -43,16 +39,6 @@ SECTION_HEADERS: tuple[str, ...] = (
     "Environment variables",
 )
 
-# File suffixes treated as text files when --text-mode is enabled.
-# Extensionless files are always eligible in text mode; dot-prefixed files are skipped.
-TEXT_EXTENSIONS: frozenset[str] = frozenset({
-    ".txt",
-    ".text",
-    ".rst",
-    ".md",
-    ".markdown",
-    ".doc",
-})
 
 _HEADER_RE: re.Pattern[str] = re.compile(
     r"(?<![\w-])(" + "|".join(re.escape(h) for h in sorted(SECTION_HEADERS, key=len, reverse=True)) + r"):(?=\s|$)"
@@ -214,7 +200,6 @@ def _format_text_content(source: str) -> str:
 
 def build_file_filter(args: argparse.Namespace) -> FileFilter:
     """Construct a FileFilter from parsed CLI arguments."""
-    from dh import SKIP_DIRS
     from parallel_runner import FileFilter, normalize_extensions
 
     extra_exts: frozenset[str] = normalize_extensions(args.ext)
@@ -223,7 +208,7 @@ def build_file_filter(args: argparse.Namespace) -> FileFilter:
 
     if args.text_mode:
         return FileFilter(
-            extensions=TEXT_EXTENSIONS | extra_exts,
+            extensions=TEXT_EXT | extra_exts,
             allow_extensionless=True,
             match_any_when_empty=False,
             excluded_dirs=excluded_dirs,
@@ -252,7 +237,6 @@ def process_file(
 ) -> TaskOutcome[None]:
     """Reformat one Python file or extracted text file inside a worker process."""
 
-    from dh import atomic_write
     from parallel_runner import TaskOutcome
 
     rel: str = str(path.relative_to(root.resolve()))
@@ -330,6 +314,7 @@ def _build_parser() -> argparse.ArgumentParser:
         help="process extracted text files (including extensionless files and .txt/.rst/.md) instead of .py files",
     )
     parser.add_argument(
+        "-m",
         "--max-size",
         type=int,
         default=DEFAULT_MAX_FILE_BYTES,

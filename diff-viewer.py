@@ -284,6 +284,7 @@ def main(argv=None) -> int:
         help="number of first-parent commits to go back from HEAD (default: 1)",
     )
     parser.add_argument(
+        "-r",
         "--repo",
         type=Path,
         default=Path.cwd(),
@@ -306,11 +307,13 @@ def main(argv=None) -> int:
         action="store_true",
         help="list only the paths of added, removed, and changed files; skips the viewer",
     )
-    parser.add_argument("--stat", action="store_true", help="print a diffstat summary and exit; skips the viewer")
-    parser.add_argument("--no-save", action="store_true", help="do not write a .diff file")
-    parser.add_argument("--no-pager", action="store_true", help="save the file without opening the viewer")
-    parser.add_argument("--no-color", action="store_true", help="disable colors in the viewer and diffstat output")
-    parser.add_argument("--version", action="version", version=f"%(prog)s {__version__}")
+    parser.add_argument("-s", "--stat", action="store_true", help="print a diffstat summary and exit; skips the viewer")
+    parser.add_argument("-n", "--no-save", action="store_true", help="do not write a .diff file")
+    parser.add_argument("-N", "--no-pager", action="store_true", help="save the file without opening the viewer")
+    parser.add_argument(
+        "-O", "--no-color", action="store_true", help="disable colors in the viewer and diffstat output"
+    )
+    parser.add_argument("-v", "--version", action="version", version=f"%(prog)s {__version__}")
     args = parser.parse_args(argv)
 
     try:

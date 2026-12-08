@@ -576,12 +576,14 @@ def _strip_common_args(p: argparse.ArgumentParser) -> None:
         help="Root directory to scan (default: cwd)",
     )
     p.add_argument(
+        "-s",
         "--strip-cmd",
         default="strip",
         help="Strip executable to invoke (default: strip)",
     )
     p.add_argument("-v", "--verbose", action="store_true", help="Print per-file progress")
     p.add_argument(
+        "-n",
         "--no-verify",
         action="store_true",
         help="Skip ctypes verification after stripping",
@@ -619,19 +621,21 @@ def build_parser() -> argparse.ArgumentParser:
     sub = parser.add_subparsers(dest="command", required=False)
     p_sort = sub.add_parser("sort", help="Move binary files into a subfolder")
     p_sort.add_argument("directory", nargs="?", default=".", help="Directory to scan (default: cwd)")
-    p_sort.add_argument("--dest", default="binary", help="Destination subfolder (default: binary)")
-    p_sort.add_argument("--recursive", action="store_true", help="Descend into subdirectories")
+    p_sort.add_argument("-d", "--dest", default="binary", help="Destination subfolder (default: binary)")
+    p_sort.add_argument("-r", "--recursive", action="store_true", help="Descend into subdirectories")
     p_sort.add_argument("-v", "--verbose", action="store_true")
     p_sort.set_defaults(func=cmd_sort)
     p_sanity = sub.add_parser("sanity", help="Test executables and move broken ones aside")
     p_sanity.add_argument("directory", nargs="?", default=".", help="Directory to scan (default: cwd)")
-    p_sanity.add_argument("--err-dir", default="err", help="Folder for failed binaries (default: err)")
+    p_sanity.add_argument("-e", "--err-dir", default="err", help="Folder for failed binaries (default: err)")
     p_sanity.add_argument(
+        "-R",
         "--report",
         default=str(Path.home() / "tmp" / "err"),
         help="Report file path (default: ~/tmp/err)",
     )
     p_sanity.add_argument(
+        "-t",
         "--timeout",
         type=float,
         default=2.0,
@@ -641,12 +645,14 @@ def build_parser() -> argparse.ArgumentParser:
     p_ver = sub.add_parser("verify-so", help="Verify .so files load via ctypes")
     p_ver.add_argument("paths", nargs="*", help="Files or directories (default: cwd, *.so only)")
     p_ver.add_argument(
+        "-l",
         "--log-file",
         default=str(Path.home() / "tmp" / "apps" / "soverify.log"),
         help="Log file path",
     )
-    p_ver.add_argument("--symbols", action="store_true", help="Also count symbols via nm")
+    p_ver.add_argument("-S", "--symbols", action="store_true", help="Also count symbols via nm")
     p_ver.add_argument(
+        "-T",
         "--timeout",
         type=float,
         default=10.0,
@@ -657,10 +663,11 @@ def build_parser() -> argparse.ArgumentParser:
     p_strip = sub.add_parser("strip", help="Batch-strip .so files")
     strip_sub = p_strip.add_subparsers(dest="strip_mode", required=True)
     p_size = strip_sub.add_parser("size", help="Strip by minimum size")
-    p_size.add_argument("--min-mb", type=float, default=1.0, help="Minimum size in MB (default: 1.0)")
+    p_size.add_argument("-m", "--min-mb", type=float, default=1.0, help="Minimum size in MB (default: 1.0)")
     _strip_common_args(p_size)
     p_ext = strip_sub.add_parser("ext", help="Strip by extension list")
     p_ext.add_argument(
+        "-E",
         "--extensions",
         nargs="+",
         default=[".so", ".so.1", ".so.6"],
@@ -669,6 +676,7 @@ def build_parser() -> argparse.ArgumentParser:
     _strip_common_args(p_ext)
     p_exc = strip_sub.add_parser("exclude", help="Strip, excluding patterns")
     p_exc.add_argument(
+        "-p",
         "--patterns",
         nargs="+",
         default=["test", "debug", "profile"],
@@ -677,6 +685,7 @@ def build_parser() -> argparse.ArgumentParser:
     _strip_common_args(p_exc)
     p_ret = strip_sub.add_parser("retry", help="Strip with retry on failure")
     p_ret.add_argument(
+        "-M",
         "--max-retries",
         type=int,
         default=3,

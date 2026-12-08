@@ -458,6 +458,7 @@ def build_parser() -> argparse.ArgumentParser:
     p = sub.add_parser("analyze", help="Show line statistics for a text file")
     p.add_argument("file", help="Text file to analyze")
     p.add_argument(
+        "-e",
         "--encoding",
         default=DEFAULT_ENCODING,
         help=f"File encoding (default: {DEFAULT_ENCODING})",
@@ -467,14 +468,16 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("file", help="Input file")
     p.add_argument("-o", "--output", default=None, help="Output file (default: overwrite input)")
     p.add_argument(
+        "-s",
         "--sort",
         dest="sort",
         action="store_true",
         default=True,
         help="Sort lines (default: on)",
     )
-    p.add_argument("--no-sort", dest="sort", action="store_false", help="Do not sort lines")
+    p.add_argument("-N", "--no-sort", dest="sort", action="store_false", help="Do not sort lines")
     p.add_argument(
+        "-u",
         "--unique",
         dest="unique",
         action="store_true",
@@ -482,6 +485,7 @@ def build_parser() -> argparse.ArgumentParser:
         help="Remove duplicate lines (default: on)",
     )
     p.add_argument(
+        "-O",
         "--no-unique",
         dest="unique",
         action="store_false",
@@ -489,26 +493,29 @@ def build_parser() -> argparse.ArgumentParser:
     )
     p.add_argument("-r", "--reverse", action="store_true", help="Sort in reverse order")
     p.add_argument("-i", "--case-insensitive", action="store_true", help="Case-insensitive sorting")
-    p.add_argument("--skip-empty", action="store_true", help="Skip empty lines when reading")
+    p.add_argument("-S", "--skip-empty", action="store_true", help="Skip empty lines when reading")
     p.add_argument(
+        "-t",
         "--start-line",
         type=int,
         default=None,
         help="1-based first line of the range to process (soniq.py)",
     )
     p.add_argument(
+        "-E",
         "--end-line",
         type=int,
         default=None,
         help="1-based inclusive last line of the range to process",
     )
     p.add_argument(
+        "-B",
         "--backup",
         action="store_true",
         help="Create a .bak backup before overwriting input",
     )
-    p.add_argument("--dry-run", action="store_true", help="Preview only — do not modify any files")
-    p.add_argument("--report", metavar="PATH", help="Save a JSON report of statistics to PATH")
+    p.add_argument("-d", "--dry-run", action="store_true", help="Preview only — do not modify any files")
+    p.add_argument("-R", "--report", metavar="PATH", help="Save a JSON report of statistics to PATH")
     p.add_argument(
         "-q",
         "--quiet",
@@ -516,12 +523,14 @@ def build_parser() -> argparse.ArgumentParser:
         help="Only print counts — don't list removed lines",
     )
     p.add_argument(
+        "-c",
         "--chunk-size",
         type=int,
         default=DEFAULT_CHUNK_SIZE,
         help=f"External-sort chunk size in lines (default: {DEFAULT_CHUNK_SIZE})",
     )
     p.add_argument(
+        "-C",
         "--encoding",
         default=DEFAULT_ENCODING,
         help=f"File encoding (default: {DEFAULT_ENCODING})",
@@ -548,6 +557,7 @@ def build_parser() -> argparse.ArgumentParser:
         help="Include blank lines in duplicate detection (default: skip blanks)",
     )
     p.add_argument(
+        "-D",
         "--encoding",
         default=DEFAULT_ENCODING,
         help=f"File encoding (default: {DEFAULT_ENCODING})",
@@ -555,8 +565,9 @@ def build_parser() -> argparse.ArgumentParser:
     p.set_defaults(func=cmd_dedupe_seq)
     p = sub.add_parser("drop-same-char", help="Remove lines made of a single repeated character")
     p.add_argument("file", help="Input file")
-    p.add_argument("--dry-run", action="store_true", help="Preview only — do not modify the file")
+    p.add_argument("-Y", "--dry-run", action="store_true", help="Preview only — do not modify the file")
     p.add_argument(
+        "-I",
         "--encoding",
         default=DEFAULT_ENCODING,
         help=f"File encoding (default: {DEFAULT_ENCODING})",
@@ -565,24 +576,27 @@ def build_parser() -> argparse.ArgumentParser:
     p = sub.add_parser("dedupe-json", help="Deduplicate a JSON list of dicts")
     p.add_argument("file", help="JSON file containing a list")
     p.add_argument(
+        "-k",
         "--key",
         default=None,
         help="Field to deduplicate by (default: full-dict identity, as in juniq.py when no --key is given)",
     )
     p.add_argument(
+        "-l",
         "--lower",
         action="store_true",
         help="Case-insensitive + strip when comparing keys (sort_quotes.py behavior)",
     )
-    p.add_argument("--sort-by", default=None, help="Sort output entries by this field (lowercased)")
+    p.add_argument("-T", "--sort-by", default=None, help="Sort output entries by this field (lowercased)")
     p.add_argument(
         "--indent",
         type=int,
         default=2,
         help="JSON indent when writing output (default: 2)",
     )
-    p.add_argument("--dry-run", action="store_true", help="Report counts without writing the file")
+    p.add_argument("-U", "--dry-run", action="store_true", help="Report counts without writing the file")
     p.add_argument(
+        "-g",
         "--encoding",
         default=DEFAULT_ENCODING,
         help=f"File encoding (default: {DEFAULT_ENCODING})",

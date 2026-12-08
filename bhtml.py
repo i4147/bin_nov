@@ -138,6 +138,7 @@ def build_parser() -> argparse.ArgumentParser:
         help="Files or directories to process",
     )
     parser.add_argument(
+        "-e",
         "--ext",
         action="append",
         default=None,

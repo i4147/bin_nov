@@ -489,12 +489,13 @@ Examples:
         help="Output file path (default: noneng.txt)",
     )
     parser.add_argument(
+        "-m",
         "--min-length",
         type=int,
         default=DEFAULT_MIN_LINE_LENGTH,
         help=f"Minimum line length to check (default: {DEFAULT_MIN_LINE_LENGTH})",
     )
-    parser.add_argument("--extensions", nargs="+", help="Additional file extensions to scan")
+    parser.add_argument("-e", "--extensions", nargs="+", help="Additional file extensions to scan")
     parser.add_argument(
         "--verbose",
         "-v",

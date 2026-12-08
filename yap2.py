@@ -541,61 +541,65 @@ def _build_parser() -> argparse.ArgumentParser:
     g = p.add_argument_group("backend")
     g.add_argument("-b", "--backend", choices=BACKENDS, default="black")
     g.add_argument(
+        "-c",
         "--chain",
         default=None,
         help="Comma-separated backends run in order (overrides -b).",
     )
-    g.add_argument("--line-length", type=int, default=DEFAULT_LINE_LENGTH)
-    g.add_argument("--target-version", default=DEFAULT_TARGET)
-    g.add_argument("--isort-profile", default=None)
-    g.add_argument("--autoflake-remove-all", action=argparse.BooleanOptionalAction, default=True)
+    g.add_argument("-l", "--line-length", type=int, default=DEFAULT_LINE_LENGTH)
+    g.add_argument("-t", "--target-version", default=DEFAULT_TARGET)
+    g.add_argument("-i", "--isort-profile", default=None)
+    g.add_argument("-a", "--autoflake-remove-all", action=argparse.BooleanOptionalAction, default=True)
 
     g = p.add_argument_group("discovery")
     g.add_argument("-r", "--recursive", action="store_true")
-    g.add_argument("--exclude", default="")
-    g.add_argument("--include-ext", default=",".join(DEFAULT_EXTS))
-    g.add_argument("--max-size", default=None)
-    g.add_argument("--respect-gitignore", action="store_true")
-    g.add_argument("--no-skip-dirs", action="store_true")
+    g.add_argument("-e", "--exclude", default="")
+    g.add_argument("-I", "--include-ext", default=",".join(DEFAULT_EXTS))
+    g.add_argument("-m", "--max-size", default=None)
+    g.add_argument("-R", "--respect-gitignore", action="store_true")
+    g.add_argument("-n", "--no-skip-dirs", action="store_true")
 
     g = p.add_argument_group("git selection")
     g.add_argument(
+        "-s",
         "--since",
         default=None,
         metavar="REF",
         help="Only files changed since REF (git diff --name-only REF).",
     )
     g.add_argument(
+        "-S",
         "--staged",
         action="store_true",
         help="Only staged files (git diff --name-only --cached).",
     )
     g.add_argument(
+        "-C",
         "--changed",
         action="store_true",
         help="Only files changed vs HEAD plus untracked files.",
     )
 
     g = p.add_argument_group("output / behavior")
-    g.add_argument("--diff", action="store_true")
-    g.add_argument("--diff-context", type=int, default=3)
-    g.add_argument("--dry-run", action="store_true")
-    g.add_argument("--check", action="store_true")
-    g.add_argument("--backup", action="store_true")
-    g.add_argument("--strip-bom", action="store_true")
-    g.add_argument("--encoding", default="utf-8")
-    g.add_argument("--stdin", action="store_true")
-    g.add_argument("--timeout", type=float, default=None)
-    g.add_argument("--json", action="store_true")
-    g.add_argument("--summary", action="store_true")
+    g.add_argument("-d", "--diff", action="store_true")
+    g.add_argument("-D", "--diff-context", type=int, default=3)
+    g.add_argument("-y", "--dry-run", action="store_true")
+    g.add_argument("-h", "--check", action="store_true")
+    g.add_argument("-B", "--backup", action="store_true")
+    g.add_argument("-T", "--strip-bom", action="store_true")
+    g.add_argument("-E", "--encoding", default="utf-8")
+    g.add_argument("-N", "--stdin", action="store_true")
+    g.add_argument("-M", "--timeout", type=float, default=None)
+    g.add_argument("-j", "--json", action="store_true")
+    g.add_argument("-u", "--summary", action="store_true")
     g.add_argument("-q", "--quiet", action="store_true")
     g.add_argument("-v", "--verbose", action="store_true")
-    g.add_argument("--no-color", action="store_true")
-    g.add_argument("--relative-paths", action="store_true")
+    g.add_argument("-o", "--no-color", action="store_true")
+    g.add_argument("-L", "--relative-paths", action="store_true")
 
     g = p.add_argument_group("meta")
-    g.add_argument("--version", action="store_true")
-    g.add_argument("--list-backends", action="store_true")
+    g.add_argument("-V", "--version", action="store_true")
+    g.add_argument("-A", "--list-backends", action="store_true")
     return p
 
 

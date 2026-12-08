@@ -422,44 +422,48 @@ def _resolve_namespace(ns_str: str) -> uuidlib.UUID:
 def main() -> None:
 
     parser = argparse.ArgumentParser(description="Human-readable UUID/hash tool")
-    parser.add_argument("--uuid", action="store_true", help="Generate a human-readable UUID")
+    parser.add_argument("-u", "--uuid", action="store_true", help="Generate a human-readable UUID")
     parser.add_argument(
+        "-U",
         "--uuid5",
         nargs=2,
         metavar=("NAMESPACE", "NAME"),
         help="Generate a human-readable UUIDv5",
     )
     parser.add_argument(
+        "-i",
         "--uuid3",
         nargs=2,
         metavar=("NAMESPACE", "NAME"),
         help="Generate a human-readable UUIDv3",
     )
-    parser.add_argument("--humanize", metavar="HEX", help="Humanize a hex digest")
-    parser.add_argument("--humanize-bytes", metavar="TEXT", help="Humanize UTF-8 text")
+    parser.add_argument("-h", "--humanize", metavar="HEX", help="Humanize a hex digest")
+    parser.add_argument("-H", "--humanize-bytes", metavar="TEXT", help="Humanize UTF-8 text")
     parser.add_argument(
+        "-v",
         "--verify",
         nargs="+",
         metavar="ARG",
         help="Verify a phrase against a hex digest",
     )
-    parser.add_argument("--dehumanize", metavar="PHRASE", help="Convert a phrase back to hex")
+    parser.add_argument("-d", "--dehumanize", metavar="PHRASE", help="Convert a phrase back to hex")
     parser.add_argument(
+        "-e",
         "--entropy",
         type=int,
         metavar="WORDS",
         help="Show entropy bits for given word count",
     )
-    parser.add_argument("--hash", metavar="TEXT", help="Hash text and humanize")
-    parser.add_argument("--algorithm", default="sha256", help="Hash algorithm (default: sha256)")
+    parser.add_argument("-a", "--hash", metavar="TEXT", help="Hash text and humanize")
+    parser.add_argument("-A", "--algorithm", default="sha256", help="Hash algorithm (default: sha256)")
     parser.add_argument("-f", "--file", metavar="PATH", help="Read input from file")
-    parser.add_argument("--words", type=int, default=4, help="Number of words (default: 4)")
+    parser.add_argument("-w", "--words", type=int, default=4, help="Number of words (default: 4)")
     parser.add_argument("--separator", default="-", help="Word separator (default: -)")
-    parser.add_argument("--wordlist-file", help="Path to custom wordlist file")
-    parser.add_argument("--count", type=int, default=1, help="Number of outputs")
-    parser.add_argument("--json", action="store_true", help="Output as JSON")
-    parser.add_argument("--upper", action="store_true", help="Uppercase output")
-    parser.add_argument("--title", action="store_true", help="Title case output")
+    parser.add_argument("-W", "--wordlist-file", help="Path to custom wordlist file")
+    parser.add_argument("-c", "--count", type=int, default=1, help="Number of outputs")
+    parser.add_argument("-j", "--json", action="store_true", help="Output as JSON")
+    parser.add_argument("-p", "--upper", action="store_true", help="Uppercase output")
+    parser.add_argument("-t", "--title", action="store_true", help="Title case output")
     args = parser.parse_args()
     hasher = HumanHasher.from_file(args.wordlist_file) if args.wordlist_file else DEFAULT_HASHER
 

@@ -359,21 +359,25 @@ def build_parser() -> argparse.ArgumentParser:
         help="comma separated tables to skip (repeatable)",
     )
     parser.add_argument(
+        "-i",
         "--include-views",
         action="store_true",
         help="export views in addition to tables",
     )
     parser.add_argument(
+        "-I",
         "--include-internal",
         action="store_true",
         help="export sqlite_* internal tables (e.g. sqlite_sequence)",
     )
     parser.add_argument(
+        "-n",
         "--include-schema",
         action="store_true",
         help='wrap output as {"schema": ..., "data": ...}',
     )
     parser.add_argument(
+        "-N",
         "--indent",
         type=int,
         default=2,
@@ -381,12 +385,14 @@ def build_parser() -> argparse.ArgumentParser:
         help="indentation width; 0 produces a single line (default: %(default)s)",
     )
     parser.add_argument(
+        "-b",
         "--blobs",
         choices=BLOB_MODES,
         default="base64",
         help="how to encode BLOB values (default: %(default)s)",
     )
     parser.add_argument(
+        "-a",
         "--nan",
         dest="nan_mode",
         choices=NAN_MODES,
@@ -394,6 +400,7 @@ def build_parser() -> argparse.ArgumentParser:
         help="how to encode NaN/Infinity floats (default: %(default)s)",
     )
     parser.add_argument(
+        "-B",
         "--batch-size",
         type=int,
         default=1000,
@@ -401,12 +408,13 @@ def build_parser() -> argparse.ArgumentParser:
         help="rows fetched per round-trip (default: %(default)s)",
     )
     parser.add_argument(
+        "-l",
         "--list-tables",
         action="store_true",
         help="print the table names that would be exported, then exit",
     )
     parser.add_argument("-q", "--quiet", action="store_true", help="suppress non-error messages")
-    parser.add_argument("--version", action="version", version=f"%(prog)s {__version__}")
+    parser.add_argument("-v", "--version", action="version", version=f"%(prog)s {__version__}")
     return parser
 
 

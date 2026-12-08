@@ -272,13 +272,14 @@ def main(argv: list[str] | None = None) -> int:
         default=None,
         help="output path (default: overwrite input)",
     )
-    ap.add_argument("--indent", type=int, default=4, help="spaces per indent level (default: 4)")
+    ap.add_argument("-i", "--indent", type=int, default=4, help="spaces per indent level (default: 4)")
     ap.add_argument(
+        "-s",
         "--stdout",
         action="store_true",
         help="print the result to stdout instead of writing",
     )
-    ap.add_argument("--check", action="store_true", help="only report whether the result parses")
+    ap.add_argument("-c", "--check", action="store_true", help="only report whether the result parses")
     args = ap.parse_args(argv)
 
     src = args.input.read_text(encoding="utf-8")

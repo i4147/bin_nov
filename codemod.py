@@ -130,7 +130,7 @@ app = typer.Typer(add_completion=False)
 @app.command()
 def main(
     paths: list[Path] = typer.Argument(..., help="Files or directories to scan."),
-    write: bool = typer.Option(False, "--write", help="Apply changes (default is dry-run)."),
+    write: bool = typer.Option(False, "-w", "--write", help="Apply changes (default is dry-run)."),
 ) -> None:
 
     files = _collect(paths)

@@ -845,6 +845,7 @@ def build_parser() -> argparse.ArgumentParser:
     )
     pe.add_argument("-n", "--dry-run", action="store_true", help="Only print what would be done.")
     pe.add_argument(
+        "-O",
         "--organize",
         choices=("flat", "stem", "versioned"),
         default="flat",
@@ -853,12 +854,14 @@ def build_parser() -> argparse.ArgumentParser:
         "versioned = stem with version stripped (whl-style).",
     )
     pe.add_argument(
+        "-s",
         "--single-file-subdir",
         action="store_true",
         help="ar_extract.py behaviour: only create a subdir when the "
         "archive's contents share a single top-level directory.",
     )
     pe.add_argument(
+        "-S",
         "--subdir-truncate",
         type=int,
         default=0,
@@ -866,12 +869,14 @@ def build_parser() -> argparse.ArgumentParser:
         help="Truncate subdir names to first N characters (subdir.py uses 8).",
     )
     pe.add_argument(
+        "-f",
         "--formats",
         type=str,
         default=None,
         help="Comma-separated extensions to process (e.g. .tar.gz,.zip).",
     )
     pe.add_argument(
+        "-i",
         "--integrity-check",
         action="store_true",
         help="Validate each archive before extracting.",
@@ -892,6 +897,7 @@ def build_parser() -> argparse.ArgumentParser:
     pf = sub.add_parser("fix", help="Fix mis-extracted dir/file name collisions.")
     pf.add_argument("root", nargs="?", default=".", help="Root directory to scan (default: cwd).")
     pf.add_argument(
+        "-F",
         "--fix",
         action="store_true",
         help="Actually apply fixes (default is a dry-run).",
@@ -921,7 +927,7 @@ def build_parser() -> argparse.ArgumentParser:
         help="Files or directories to scan (default: cwd).",
     )
     pc.add_argument("-r", "--recursive", action="store_true", help="Recurse into directories.")
-    pc.add_argument("--formats", type=str, default=None, help="Comma-separated extensions to check.")
+    pc.add_argument("-R", "--formats", type=str, default=None, help="Comma-separated extensions to check.")
     pc.add_argument("-q", "--quiet", action="store_true", help="Suppress summary output.")
     pc.set_defaults(func=cmd_check)
     return parser

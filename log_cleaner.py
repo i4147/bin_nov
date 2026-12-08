@@ -245,7 +245,7 @@ def build_parser() -> argparse.ArgumentParser:
     tr = sub.add_parser("transcript", help="Strip real ANSI escapes from a transcript")
     tr.add_argument("files", nargs="+", type=Path)
     tr.add_argument("-o", "--output", type=Path, default=None, help="Output (single file)")
-    tr.add_argument("--stdout", action="store_true")
+    tr.add_argument("-s", "--stdout", action="store_true")
     tr.set_defaults(handler=cmd_transcript)
     lo = sub.add_parser("logs", help="Strip literal escape text from *.log files")
     lo.add_argument("root", nargs="?", type=Path, default=Path.cwd())
@@ -253,8 +253,9 @@ def build_parser() -> argparse.ArgumentParser:
     lo.add_argument("-j", "--workers", type=int, default=4)
     lo.set_defaults(handler=cmd_logs)
     hi = sub.add_parser("history", help="Deduplicate + de-junk a shell history file")
-    hi.add_argument("--file", type=Path, default=BASH_HISTORY)
+    hi.add_argument("-f", "--file", type=Path, default=BASH_HISTORY)
     hi.add_argument(
+        "-d",
         "--drop",
         nargs="*",
         default=[],
@@ -262,24 +263,25 @@ def build_parser() -> argparse.ArgumentParser:
         help="Drop lines containing TEXT",
     )
     hi.add_argument(
+        "-k",
         "--keep-cd-printf",
         action="store_true",
         help=f"Keep the original junk pattern {DEFAULT_DROP!r}",
     )
-    hi.add_argument("--backup", action="store_true")
+    hi.add_argument("-b", "--backup", action="store_true")
     hi.add_argument("-n", "--dry-run", action="store_true")
     hi.set_defaults(handler=cmd_history)
     mc = sub.add_parser("mc-import", help="MC [cmdline] history -> bash history")
-    mc.add_argument("--source", type=Path, default=MC_HISTORY)
-    mc.add_argument("--dest", type=Path, default=BASH_HISTORY)
-    mc.add_argument("--allow-dupes", action="store_true")
+    mc.add_argument("-S", "--source", type=Path, default=MC_HISTORY)
+    mc.add_argument("-D", "--dest", type=Path, default=BASH_HISTORY)
+    mc.add_argument("-a", "--allow-dupes", action="store_true")
     mc.add_argument("-n", "--dry-run", action="store_true")
     mc.set_defaults(handler=cmd_mc_import)
     ta = sub.add_parser("trim-audio", help="Keep the last N minutes of audio")
     ta.add_argument("input", type=Path)
     ta.add_argument("-o", "--output", type=Path, default=None)
-    ta.add_argument("--minutes", type=float, default=5.0)
-    ta.add_argument("--bitrate", default="320k")
+    ta.add_argument("-m", "--minutes", type=float, default=5.0)
+    ta.add_argument("-B", "--bitrate", default="320k")
     ta.set_defaults(handler=cmd_trim_audio)
     return parser
 

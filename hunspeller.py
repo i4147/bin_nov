@@ -200,10 +200,12 @@ if __name__ == "__main__":
         help="Path to Hunspell dictionary file (.dic)",
     )
     parser.add_argument(
+        "-A",
         "--affix",
         help="Path to Hunspell affix file (.aff)",
     )
     parser.add_argument(
+        "-l",
         "--list-dicts",
         action="store_true",
         help="List available Hunspell dictionaries and exit",

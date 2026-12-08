@@ -296,6 +296,7 @@ def main() -> int:
         help=f"Max DOM depth to preserve (default: {DEFAULT_MAX_DEPTH})",
     )
     ap.add_argument(
+        "-p",
         "--print",
         dest="print_only",
         action="store_true",

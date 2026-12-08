@@ -514,25 +514,29 @@ def build_parser() -> argparse.ArgumentParser:
         default="auto",
         help="Source language code (default: 'auto').",
     )
-    p.add_argument("--target", default="fa", help="Target language (default: fa)")
+    p.add_argument("-t", "--target", default="fa", help="Target language (default: fa)")
     p.add_argument(
+        "-o",
         "--output-suffix",
         default="fa",
         help="Suffix appended to the stem of the output file (default: fa).",
     )
     p.add_argument(
+        "-c",
         "--chunk-size",
         type=int,
         default=5000,
         help="Max chars per request (default: 5000, as in tofa.py).",
     )
     p.add_argument(
+        "-r",
         "--retries",
         type=int,
         default=3,
         help="Translation retries per chunk (default: 3).",
     )
     p.add_argument(
+        "-O",
         "--overwrite",
         action="store_true",
         help="Overwrite output if it already exists (default: skip).",
@@ -544,11 +548,12 @@ def build_parser() -> argparse.ArgumentParser:
     )
     p.add_argument("input", help="Input file (utf-8)")
     p.add_argument(
+        "-u",
         "--output-suffix",
         default="en",
         help="Suffix for the output file (default: en).",
     )
-    p.add_argument("--encoding", default="utf-8", help="Input encoding (default: utf-8).")
+    p.add_argument("-e", "--encoding", default="utf-8", help="Input encoding (default: utf-8).")
     p.set_defaults(func=cmd_lines_to_en)
     p = sub.add_parser(
         "inplace-to-en",
@@ -561,30 +566,35 @@ def build_parser() -> argparse.ArgumentParser:
         help="Root directory to walk (default: current dir).",
     )
     p.add_argument(
+        "-C",
         "--chunk-size",
         type=int,
         default=4900,
         help="Max chunk chars (default: 4900, as in transfa2.py).",
     )
     p.add_argument(
+        "-s",
         "--sleep",
         type=float,
         default=1.5,
         help="Sleep seconds after each translated chunk (default: 1.5).",
     )
     p.add_argument(
+        "-f",
         "--final-sleep",
         type=float,
         default=2.0,
         help="Sleep seconds after finishing each file (default: 2.0).",
     )
     p.add_argument(
+        "-S",
         "--suffixes",
         nargs="+",
         default=list(DEFAULT_SUFFIXES),
         help="File suffixes to process.",
     )
     p.add_argument(
+        "-E",
         "--exclude",
         nargs="+",
         default=list(SKIP_DIRS),
@@ -601,8 +611,9 @@ def build_parser() -> argparse.ArgumentParser:
         default=".",
         help="Directory containing the .txt files (default: current dir).",
     )
-    p.add_argument("--glob", default="*.txt", help="Glob pattern for input files (default: *.txt).")
+    p.add_argument("-g", "--glob", default="*.txt", help="Glob pattern for input files (default: *.txt).")
     p.add_argument(
+        "-U",
         "--out-dir",
         default="./translations",
         help="Directory where the *_translations.json files go.",

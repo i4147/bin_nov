@@ -91,7 +91,7 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
         action="store_true",
         help="Extract values to values.txt",
     )
-    parser.add_argument("--sort", action="store_true", help="Sort output lines")
+    parser.add_argument("-s", "--sort", action="store_true", help="Sort output lines")
     return parser.parse_args(argv)
 
 

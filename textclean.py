@@ -452,8 +452,9 @@ def _add_common_walk_args(sp: argparse.ArgumentParser) -> None:
         type=Path,
         help="Files or directories to process (default: current directory).",
     )
-    sp.add_argument("--dry-run", action="store_true", help="Do not modify files.")
+    sp.add_argument("-d", "--dry-run", action="store_true", help="Do not modify files.")
     sp.add_argument(
+        "-n",
         "--no-recursive",
         action="store_true",
         help="Do not descend into sub-directories.",
@@ -475,11 +476,12 @@ def build_parser() -> argparse.ArgumentParser:
     p = sub.add_parser("invisible", help="Strip non-printable chars from a single file.")
     p.add_argument("path", type=Path, help="File to clean.")
     p.add_argument(
+        "-N",
         "--no-backup",
         action="store_true",
         help="Do not create <file>.bak before writing.",
     )
-    p.add_argument("--dry-run", action="store_true")
+    p.add_argument("-D", "--dry-run", action="store_true")
     p.set_defaults(func=cmd_invisible)
     p = sub.add_parser(
         "pattern",
@@ -487,18 +489,22 @@ def build_parser() -> argparse.ArgumentParser:
     )
     _add_common_walk_args(p)
     p.add_argument(
+        "-P",
         "--pattern-file",
         type=Path,
         default=DEFAULT_PATTERN_FILE,
         help=f"File whose contents are the pattern (default: {DEFAULT_PATTERN_FILE}).",
     )
     p.add_argument(
+        "-I",
         "--inline",
         default=None,
         help="Use this literal pattern instead of --pattern-file.",
     )
     p.add_argument(
+        "-a",
         "--apply",
+        "-A",
         "--auto-remove",
         dest="apply",
         action="store_true",
@@ -516,6 +522,7 @@ def build_parser() -> argparse.ArgumentParser:
     )
     p.add_argument("-r", "--regex", action="store_true", help="Treat patterns as regexes.")
     p.add_argument(
+        "-m",
         "--multiline",
         action="store_true",
         help="Compile regexes with re.MULTILINE (only with -r).",
@@ -527,6 +534,7 @@ def build_parser() -> argparse.ArgumentParser:
         help="Case-insensitive match.",
     )
     p.add_argument(
+        "-s",
         "--skip-name",
         action="append",
         default=[],
@@ -543,12 +551,14 @@ def build_parser() -> argparse.ArgumentParser:
         help="Regex for the header block (default: Author/Email/Time).",
     )
     p.add_argument(
+        "-e",
         "--ext",
         action="append",
         default=[],
         help="Only process files with this extension (e.g. .py). Repeatable.",
     )
     p.add_argument(
+        "-c",
         "--count",
         type=int,
         default=1,
@@ -560,7 +570,7 @@ def build_parser() -> argparse.ArgumentParser:
         help="Rewrite JSON list items so keys become field_1, field_2, ...",
     )
     p.add_argument("path", type=Path, help="JSON file to rewrite.")
-    p.add_argument("--dry-run", action="store_true")
+    p.add_argument("-R", "--dry-run", action="store_true")
     p.set_defaults(func=cmd_json_fields)
     return parser
 

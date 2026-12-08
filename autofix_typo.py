@@ -355,15 +355,16 @@ class TypoFixerWithLearning:
 def main() -> None:
 
     parser = argparse.ArgumentParser(description="Auto-fix typos with pattern learning")
-    parser.add_argument("--apply", action="store_true", help="Actually apply fixes")
+    parser.add_argument("-a", "--apply", action="store_true", help="Actually apply fixes")
     parser.add_argument(
+        "-i",
         "--interactive",
         action="store_true",
         help="Interactive mode (learn from each fix)",
     )
-    parser.add_argument("--dir", type=str, default=".", help="Directory to process")
-    parser.add_argument("--db", type=str, default="typo_patterns.json", help="Learning database file")
-    parser.add_argument("--show-patterns", action="store_true", help="Show learned patterns and exit")
+    parser.add_argument("-d", "--dir", type=str, default=".", help="Directory to process")
+    parser.add_argument("-D", "--db", type=str, default="typo_patterns.json", help="Learning database file")
+    parser.add_argument("-s", "--show-patterns", action="store_true", help="Show learned patterns and exit")
     args = parser.parse_args()
     if args.show_patterns:
         learner = PatternLearner(args.db)

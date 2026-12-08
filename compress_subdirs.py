@@ -444,6 +444,7 @@ def main() -> None:
         help="Keep source directories or archives",
     )
     retention.add_argument(
+        "-r",
         "--remove-source",
         dest="keep",
         action="store_false",
@@ -451,6 +452,7 @@ def main() -> None:
     )
     parser.set_defaults(keep=True)
     parser.add_argument(
+        "-m",
         "--min",
         dest="min_size",
         type=parse_size,
@@ -464,6 +466,7 @@ def main() -> None:
         help="Skip directories larger than this recursive regular-file size",
     )
     parser.add_argument(
+        "-i",
         "--include",
         action="append",
         default=[],
@@ -471,6 +474,7 @@ def main() -> None:
         help="Include matching top-level names; repeatable",
     )
     parser.add_argument(
+        "-e",
         "--exclude",
         action="append",
         default=[],
@@ -484,16 +488,19 @@ def main() -> None:
         help="Show selected targets without changing files",
     )
     parser.add_argument(
+        "-l",
         "--level",
         type=int,
         help="Compression level: xz 0–9, gz 0–9, bz2 1–9, zstd -5–22, lz4 0–16",
     )
     parser.add_argument(
+        "-E",
         "--extreme",
         action="store_true",
         help="Enable the slower xz extreme preset",
     )
     parser.add_argument(
+        "-M",
         "--mp-method",
         choices=("mp-map", "mp-imap", "process-pool", "thread-pool"),
         default="process-pool",

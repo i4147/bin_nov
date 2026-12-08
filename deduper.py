@@ -519,11 +519,13 @@ def _parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
         help="Number of worker processes for file analysis",
     )
     parser.add_argument(
+        "-j",
         "--json",
         action="store_true",
         help="Output results as JSON",
     )
     parser.add_argument(
+        "-l",
         "--log-level",
         default="INFO",
         help="DEBUG, INFO, WARNING, ERROR",

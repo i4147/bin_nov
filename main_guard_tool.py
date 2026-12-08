@@ -230,6 +230,7 @@ def build_parser() -> argparse.ArgumentParser:
         child = sub.add_parser(name, help=help_text)
         child.add_argument("paths", nargs="*", help="Files or directories (default: current dir)")
         child.add_argument(
+            "-e",
             "--exclude",
             nargs="+",
             default=[],
@@ -244,7 +245,7 @@ def build_parser() -> argparse.ArgumentParser:
         default="ast",
         help="Fix method (default: ast)",
     )
-    fix_parser.add_argument("--dry-run", action="store_true", help="Preview changes without modifying files")
+    fix_parser.add_argument("-d", "--dry-run", action="store_true", help="Preview changes without modifying files")
     return parser
 
 

@@ -228,16 +228,17 @@ def build_parser() -> argparse.ArgumentParser:
         help="Default: <repo>/diff_report.json",
     )
     df.add_argument(
+        "-p",
         "--patch",
         action="store_true",
         default=True,
         help="Include full patch (default)",
     )
-    df.add_argument("--no-patch", dest="patch", action="store_false", help="Skip the patch text")
+    df.add_argument("-n", "--no-patch", dest="patch", action="store_false", help="Skip the patch text")
     df.set_defaults(handler=cmd_diff)
     st = sub.add_parser("status", help="Status of every repo under a root")
     st.add_argument("root", nargs="?", type=Path, default=Path.cwd())
-    st.add_argument("--dirty-only", action="store_true")
+    st.add_argument("-d", "--dirty-only", action="store_true")
     st.set_defaults(handler=cmd_status)
     af = sub.add_parser("added-files", help="Files added per commit (JSON)")
     af.add_argument("repo", nargs="?", type=Path, default=Path.cwd())

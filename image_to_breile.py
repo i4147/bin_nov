@@ -100,7 +100,7 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("image", type=Path, help="input image")
     parser.add_argument("-o", "--output", type=Path, help="output PNG (default: INPUT_braille.png)")
-    parser.add_argument("--text", type=Path, help="also save Braille text to a UTF-8 file")
+    parser.add_argument("-t", "--text", type=Path, help="also save Braille text to a UTF-8 file")
     parser.add_argument(
         "-w",
         "--width",
@@ -108,13 +108,15 @@ def main() -> None:
         default=64,
         help="width in Braille characters (default: 64)",
     )
-    parser.add_argument("--scale", type=positive_int, default=2, help="PNG pixel scale (default: 2)")
+    parser.add_argument("-s", "--scale", type=positive_int, default=2, help="PNG pixel scale (default: 2)")
     parser.add_argument(
+        "-i",
         "--invert",
         action="store_true",
         help="make light image areas produce dots instead of dark areas",
     )
     parser.add_argument(
+        "-T",
         "--threshold",
         type=threshold_int,
         help="disable dithering and use this brightness cutoff (0-255)",

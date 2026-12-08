@@ -468,15 +468,18 @@ def main(argv=None):
     )
     ap.add_argument("target", help="directory to scan")
     ap.add_argument(
+        "-t",
         "--threshold",
         type=int,
         default=25,
         help="similarity threshold; files with score > threshold are grouped (default: 25)",
     )
-    ap.add_argument("--min-cluster", type=int, default=2, help="minimum files to form a cluster folder (default: 2)")
-    ap.add_argument("--out", default=None, help="output directory for reports (default: target dir)")
-    ap.add_argument("--no-move", action="store_true", help="do not move files into cluster folders")
-    ap.add_argument("--dry-run", action="store_true", help="show planned moves without touching files")
+    ap.add_argument(
+        "-m", "--min-cluster", type=int, default=2, help="minimum files to form a cluster folder (default: 2)"
+    )
+    ap.add_argument("-o", "--out", default=None, help="output directory for reports (default: target dir)")
+    ap.add_argument("-n", "--no-move", action="store_true", help="do not move files into cluster folders")
+    ap.add_argument("-d", "--dry-run", action="store_true", help="show planned moves without touching files")
     args = ap.parse_args(argv)
 
     root = os.path.abspath(args.target)

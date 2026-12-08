@@ -259,7 +259,7 @@ def main() -> int:
 
     parser = argparse.ArgumentParser()
     parser.add_argument("root", help="Folder to scan")
-    parser.add_argument("--timeout", type=int, default=DEFAULT_TIMEOUT)
+    parser.add_argument("-t", "--timeout", type=int, default=DEFAULT_TIMEOUT)
     args = parser.parse_args()
     root = Path(args.root).resolve()
     if not root.is_dir():

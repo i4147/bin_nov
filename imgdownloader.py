@@ -308,9 +308,9 @@ def getImageUrls(params: dict[str, Any], url: str):
     imageUrls = []
     maxImages = params["limit"]
     chromeOptions = webdriver.ChromeOptions()
-    chromeOptions.add_argument("--no-sandbox")
-    chromeOptions.add_argument("--headless=new")
-    chromeOptions.add_argument("--disable-gpu")
+    chromeOptions.add_argument("-n", "--no-sandbox")
+    chromeOptions.add_argument("-h", "--headless=new")
+    chromeOptions.add_argument("-d", "--disable-gpu")
     chromeOptions.add_argument("log-level=3")
     chromeOptions.add_argument(
         "user-agent=Mozilla/5.0 (Windows NT 10.0; Win64; x64) "

@@ -150,14 +150,14 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("-p", "--paper", choices=sorted(PAPER), default="A4")
     p.add_argument("-L", "--landscape", action="store_true")
     p.add_argument("-m", "--margin", type=float, default=12.0, help="Margin in mm (default 12)")
-    p.add_argument("--no-background", action="store_true", help="Drop CSS backgrounds")
-    p.add_argument("--header", help="Header text. Supports {page} and {pages}.")
-    p.add_argument("--footer", help="Footer text. Supports {page} and {pages}.")
-    p.add_argument("--header-size", type=float, default=9.0)
-    p.add_argument("--footer-size", type=float, default=9.0)
-    p.add_argument("--user-agent", default=UA)
-    p.add_argument("--timeout", type=float, default=30.0, help="Fetch timeout in seconds")
-    p.add_argument("--css", type=Path, action="append", default=[], help="Extra CSS file(s)")
+    p.add_argument("-n", "--no-background", action="store_true", help="Drop CSS backgrounds")
+    p.add_argument("-h", "--header", help="Header text. Supports {page} and {pages}.")
+    p.add_argument("-f", "--footer", help="Footer text. Supports {page} and {pages}.")
+    p.add_argument("-H", "--header-size", type=float, default=9.0)
+    p.add_argument("-F", "--footer-size", type=float, default=9.0)
+    p.add_argument("-u", "--user-agent", default=UA)
+    p.add_argument("-t", "--timeout", type=float, default=30.0, help="Fetch timeout in seconds")
+    p.add_argument("-c", "--css", type=Path, action="append", default=[], help="Extra CSS file(s)")
     return p
 
 

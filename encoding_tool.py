@@ -220,6 +220,7 @@ def build_parser() -> argparse.ArgumentParser:
     tu = sub.add_parser("to-utf8", help="Convert text files to UTF-8 in place")
     tu.add_argument("paths", nargs="*", type=Path, help="Files or dirs (default: .)")
     tu.add_argument(
+        "-f",
         "--from",
         dest="from_encoding",
         default=None,
@@ -233,12 +234,14 @@ def build_parser() -> argparse.ArgumentParser:
     pr = sub.add_parser("probe", help="Show encodings that decode a file")
     pr.add_argument("file", type=Path)
     pr.add_argument(
+        "-p",
         "--preview",
         type=int,
         default=80,
         help="Preview chars per encoding (default: 80)",
     )
     pr.add_argument(
+        "-e",
         "--encoding",
         default=None,
         help="Encoding to use with -o (default: first match)",
@@ -249,12 +252,13 @@ def build_parser() -> argparse.ArgumentParser:
     un = sub.add_parser("unescape", help="Decode escapes/entities in files")
     un.add_argument("files", nargs="+", type=Path)
     un.add_argument(
+        "-k",
         "--kind",
         choices=sorted(UNESCAPE_KINDS),
         default="unicode",
         help="unicode: \\uXXXX/\\n escapes; hex: \\xXX; html: entities; codes: bare hex per line",
     )
-    un.add_argument("--stdout", action="store_true", help="Print instead of rewriting")
+    un.add_argument("-s", "--stdout", action="store_true", help="Print instead of rewriting")
     un.set_defaults(handler=cmd_unescape)
     return parser
 

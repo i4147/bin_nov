@@ -319,19 +319,20 @@ def build_parser() -> argparse.ArgumentParser:
     me.add_argument("input", nargs="?", type=Path, default=Path.cwd())
     me.add_argument("-o", "--output", type=Path, default=None, help="Default: <dirname>_single.py")
     me.add_argument(
+        "-m",
         "--mode",
         choices=("bundle", "concat"),
         default="bundle",
         help="bundle: runnable embedded modules; concat: # File: text merge",
     )
-    me.add_argument("--package-name", default=None)
-    me.add_argument("--max-files", type=int, default=DEFAULT_MAX_FILES)
-    me.add_argument("--force", action="store_true", help="Allow > --max-files")
+    me.add_argument("-p", "--package-name", default=None)
+    me.add_argument("-M", "--max-files", type=int, default=DEFAULT_MAX_FILES)
+    me.add_argument("-f", "--force", action="store_true", help="Allow > --max-files")
     me.set_defaults(handler=cmd_merge)
     sp = sub.add_parser("split", help="Split a concat merge back into files")
     sp.add_argument("input", type=Path)
     sp.add_argument("-o", "--out-dir", type=Path, default=Path.cwd())
-    sp.add_argument("--force", action="store_true", help="Overwrite existing files")
+    sp.add_argument("-F", "--force", action="store_true", help="Overwrite existing files")
     sp.set_defaults(handler=cmd_split)
     return parser
 

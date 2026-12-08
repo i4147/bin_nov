@@ -46,34 +46,18 @@ from loguru import logger
 from typing import Any, Callable
 from collections.abc import Iterator, Sequence
 
-try:
-    import puremagic
-except Exception:
-    puremagic: Any = None
-try:
-    import magic
-except Exception:
-    magic: Any = None
-try:
-    import filetype
-except Exception:
-    filetype: Any = None
-try:
-    from dh import (
-        BINARY_EXT as DH_BINARY_EXT,
-        MIME2EXT as DH_MIME2EXT,
-        SHEBANG_MAP as DH_SHEBANG_MAP,
-        TEXT_EXT as DH_TEXT_EXT,
-        get_files as dh_get_files,
-        is_binary as dh_is_binary,
-    )
-except Exception:
-    DH_BINARY_EXT: Any = None
-    DH_MIME2EXT: Any = None
-    DH_SHEBANG_MAP: Any = None
-    DH_TEXT_EXT: Any = None
-    dh_get_files: Any = None
-    dh_is_binary: Any = None
+import puremagic
+import magic
+import filetype
+from dh import (
+    BINARY_EXT,
+    MIME2EXT,
+    SHEBANG_MAP,
+    TEXT_EXT,
+    get_files,
+    is_binary,
+)
+
 ALIASES: dict[str, str] = {
     ".jpeg": ".jpg",
     ".tiff": ".tif",
@@ -87,148 +71,6 @@ COMPOUND_EXTS: tuple[str, ...] = (
     ".min.js",
     ".min.css",
 )
-MIME2EXT: dict[str, str | list[str]] = {
-    "image/jpeg": ".jpg",
-    "image/png": ".png",
-    "image/gif": ".gif",
-    "image/webp": ".webp",
-    "image/tiff": ".tif",
-    "image/x-tiff": ".tif",
-    "image/bmp": ".bmp",
-    "image/x-ms-bmp": ".bmp",
-    "image/x-icon": ".ico",
-    "image/svg+xml": ".svg",
-    "application/pdf": ".pdf",
-    "application/zip": ".zip",
-    "application/x-zip-compressed": ".zip",
-    "application/x-tar": ".tar",
-    "application/gzip": ".gz",
-    "application/x-gzip": ".gz",
-    "application/x-bzip2": ".bz2",
-    "application/x-7z-compressed": ".7z",
-    "application/x-rar": ".rar",
-    "application/x-rar-compressed": ".rar",
-    "application/msword": ".doc",
-    "application/vnd.openxmlformats-officedocument.wordprocessingml.document": ".docx",
-    "application/vnd.ms-excel": ".xls",
-    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": ".xlsx",
-    "application/vnd.ms-powerpoint": ".ppt",
-    "application/vnd.openxmlformats-officedocument.presentationml.presentation": ".pptx",
-    "audio/mpeg": ".mp3",
-    "audio/x-mpeg": ".mp3",
-    "audio/wav": ".wav",
-    "audio/x-wav": ".wav",
-    "audio/ogg": ".ogg",
-    "audio/x-ogg": ".ogg",
-    "audio/flac": ".flac",
-    "audio/x-flac": ".flac",
-    "audio/aac": ".aac",
-    "audio/x-m4a": ".m4a",
-    "video/mp4": ".mp4",
-    "video/quicktime": ".mov",
-    "video/x-msvideo": ".avi",
-    "video/x-matroska": ".mkv",
-    "video/webm": ".webm",
-    "video/x-flv": ".flv",
-    "video/x-ms-wmv": ".wmv",
-    "video/x-m4v": ".m4v",
-    "text/plain": ".txt",
-    "text/html": ".html",
-    "application/json": ".json",
-    "text/json": ".json",
-    "text/xml": ".xml",
-    "application/xml": ".xml",
-    "text/csv": ".csv",
-    "text/markdown": ".md",
-    "text/x-python": ".py",
-    "text/x-shellscript": ".sh",
-    "text/javascript": ".js",
-    "application/javascript": ".js",
-    "application/x-elf": ".elf",
-    "application/x-executable": ".elf",
-    "application/x-sharedlib": ".so",
-    "application/x-dosexec": ".exe",
-    "application/x-pe-executable": ".exe",
-    "application/octet-stream": "",
-}
-if DH_MIME2EXT:
-    MIME2EXT.update(DH_MIME2EXT)
-SHEBANG_MAP: dict[str, str] = {
-    "python": ".py",
-    "python3": ".py",
-    "sh": ".sh",
-    "bash": ".sh",
-    "zsh": ".zsh",
-    "perl": ".pl",
-    "ruby": ".rb",
-    "node": ".js",
-    "php": ".php",
-    "lua": ".lua",
-}
-if DH_SHEBANG_MAP:
-    SHEBANG_MAP.update(DH_SHEBANG_MAP)
-BINARY_EXT: set[str] = {
-    ".png",
-    ".jpg",
-    ".jpeg",
-    ".gif",
-    ".bmp",
-    ".tif",
-    ".tiff",
-    ".webp",
-    ".pdf",
-    ".zip",
-    ".gz",
-    ".bz2",
-    ".7z",
-    ".rar",
-    ".tar",
-    ".mp3",
-    ".mp4",
-    ".mkv",
-    ".wav",
-    ".ogg",
-    ".flac",
-    ".elf",
-    ".exe",
-    ".so",
-    ".dll",
-    ".class",
-    ".pyc",
-    ".whl",
-    ".xz",
-}
-if DH_BINARY_EXT:
-    BINARY_EXT = set(DH_BINARY_EXT)
-TEXT_EXT: set[str] = {
-    ".txt",
-    ".md",
-    ".py",
-    ".js",
-    ".html",
-    ".htm",
-    ".css",
-    ".json",
-    ".xml",
-    ".yaml",
-    ".yml",
-    ".csv",
-    ".ini",
-    ".cfg",
-    ".sh",
-    ".c",
-    ".h",
-    ".cpp",
-    ".java",
-    ".rs",
-    ".go",
-    ".rb",
-    ".php",
-    ".sql",
-    ".log",
-}
-if DH_TEXT_EXT:
-    TEXT_EXT = set(DH_TEXT_EXT)
 DEFAULT_PROTECT_EXT: set[str] = {
     ".py",
     ".pyc",
@@ -307,6 +149,7 @@ SIGNATURES: list[tuple[Callable[[bytes], bool], str, str]] = [
     (lambda b: b.startswith(b"\x7fELF"), ".elf", "ELF binary"),
     (lambda b: b.startswith(b"MZ"), ".exe", "PE/EXE binary"),
 ]
+
 FILE_DESC2EXT: dict[str, str] = {
     "xz compressed data": ".xz",
     "jpeg image data": ".jpg",
@@ -1167,7 +1010,7 @@ def build_parser() -> argparse.ArgumentParser:
         prog="filefixer.py",
         description="Detect/fix file-extension mismatches, validate binary/text extensions, or extract Python-like lines.",
     )
-    parser.add_argument("--debug", action="store_true", help="Enable debug logging.")
+    parser.add_argument("-d", "--debug", action="store_true", help="Enable debug logging.")
     sub = parser.add_subparsers(dest="command")
     fix = sub.add_parser("fix", help="Detect and optionally fix extension mismatches.")
     fix.add_argument(
@@ -1176,6 +1019,7 @@ def build_parser() -> argparse.ArgumentParser:
         help="Files/directories to scan. Default: current directory.",
     )
     fix.add_argument(
+        "-s",
         "--scan-cwd",
         action="store_true",
         help="Ignore paths and scan CWD (fix_ext.py behavior).",
@@ -1189,46 +1033,54 @@ def build_parser() -> argparse.ArgumentParser:
         help="Actually rename files.",
     )
     fix.add_argument(
+        "-c",
         "--confirm",
         action="store_true",
         help="Ask before live renames (fixext3.py behavior).",
     )
     fix.add_argument(
+        "-e",
         "--engines",
         default="auto",
         help="Comma list: auto, shebang,puremagic,magic,filetype,file-mime,file-b,signature,mimetypes,text",
     )
-    fix.add_argument("--no-recursive", action="store_true", help="Do not recurse into directories.")
-    fix.add_argument("--include-hidden", action="store_true", help="Do not skip hidden files/dirs.")
-    fix.add_argument("--follow-symlinks", action="store_true", help="Follow symlinks while walking.")
+    fix.add_argument("-n", "--no-recursive", action="store_true", help="Do not recurse into directories.")
+    fix.add_argument("-i", "--include-hidden", action="store_true", help="Do not skip hidden files/dirs.")
+    fix.add_argument("-f", "--follow-symlinks", action="store_true", help="Follow symlinks while walking.")
     fix.add_argument(
+        "-S",
         "--skip-mount-points",
         action="store_true",
         help="Do not cross filesystem boundaries.",
     )
     fix.add_argument(
+        "-C",
         "--collision",
         choices=("suffix", "parenthesized", "skip", "overwrite"),
         default="suffix",
         help="Collision policy.",
     )
     fix.add_argument(
+        "-p",
         "--protect-ext",
         default=",".join(sorted(DEFAULT_PROTECT_EXT)),
         help="Comma list of protected extensions.",
     )
-    fix.add_argument("--no-protect", action="store_true", help="Disable protected extensions.")
+    fix.add_argument("-N", "--no-protect", action="store_true", help="Disable protected extensions.")
     fix.add_argument(
+        "-F",
         "--force-protected",
         action="store_true",
         help="Allow renaming protected extensions.",
     )
     fix.add_argument(
+        "-I",
         "--ignore-ext",
         default=",".join(sorted(DEFAULT_IGNORE_EXT)),
         help="Comma list of extensions to ignore.",
     )
     fix.add_argument(
+        "-k",
         "--skip-text-mismatches",
         action="store_true",
         help="Skip .txt-to-.txt style mismatches.",
@@ -1238,6 +1090,7 @@ def build_parser() -> argparse.ArgumentParser:
     val.add_argument("kind", choices=("binary", "text"), help="Which extension set to validate.")
     val.add_argument("path", nargs="?", default="/data/data/com.termux", help="Root path to scan.")
     val.add_argument(
+        "-K",
         "--skip-mount-points",
         action="store_true",
         default=True,

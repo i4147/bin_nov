@@ -366,10 +366,10 @@ def main() -> None:
     parser.add_argument("string", nargs="?", help="String to be decoded")
     parser.add_argument("-i", "--input", help="Read input from file")
     parser.add_argument("-o", "--output", help="Write output to file")
-    parser.add_argument("--json", action="store_true", help="Output results in JSON format")
+    parser.add_argument("-j", "--json", action="store_true", help="Output results in JSON format")
     parser.add_argument("-q", "--quiet", action="store_true", help="Quiet mode")
-    parser.add_argument("--no-color", action="store_true", help="Disable color output")
-    parser.add_argument("--max-depth", type=int, default=2, help="Maximum recursion depth")
+    parser.add_argument("-n", "--no-color", action="store_true", help="Disable color output")
+    parser.add_argument("-m", "--max-depth", type=int, default=2, help="Maximum recursion depth")
     parser.add_argument("-s", "--sensitive", action="store_true", help="For sensitive data")
     args = parser.parse_args()
     input_str = ""

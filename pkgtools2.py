@@ -939,52 +939,54 @@ def build_parser() -> argparse.ArgumentParser:
         "check-system-bin",
         help="Scan /system/bin and move same-name matching files from CWD.",
     )
-    p.add_argument("--system-bin", default="/system/bin")
-    p.add_argument("--work-dir", default=".")
-    p.add_argument("--output-dir", default="matched_system_files")
-    p.add_argument("--chunk-size", type=int, default=DEFAULT_CHUNK_SIZE)
+    p.add_argument("-s", "--system-bin", default="/system/bin")
+    p.add_argument("-w", "--work-dir", default=".")
+    p.add_argument("-o", "--output-dir", default="matched_system_files")
+    p.add_argument("-c", "--chunk-size", type=int, default=DEFAULT_CHUNK_SIZE)
     p.set_defaults(func=cmd_check_system_bin)
     p = subparsers.add_parser(
         "missing-files",
         help="Audit installed dpkg packages for missing files.",
     )
     p.add_argument(
+        "-r",
         "--report-style",
         choices=["simple", "audit"],
         default="simple",
         help="simple = original check_system_missing_files.py output; audit = original chk_sys_missing.py output.",
     )
     p.add_argument(
+        "-f",
         "--filter-mode",
         choices=["parts", "substring", "none"],
         default="parts",
         help="parts = check_system_missing_files.py filter; substring = chk_sys_missing.py filter.",
     )
-    p.add_argument("--timeout", type=float, default=5.0)
-    p.add_argument("--output", default=None)
-    p.add_argument("--missing-txt", default="missing.txt")
+    p.add_argument("-t", "--timeout", type=float, default=5.0)
+    p.add_argument("-O", "--output", default=None)
+    p.add_argument("-m", "--missing-txt", default="missing.txt")
     p.set_defaults(func=cmd_missing_files)
     p = subparsers.add_parser(
         "copy-pkg-files",
         help="Copy files belonging to one dpkg/rpm package.",
     )
     p.add_argument("package")
-    p.add_argument("--dest-root", default="~/tmp/deb")
+    p.add_argument("-d", "--dest-root", default="~/tmp/deb")
     p.set_defaults(func=cmd_copy_pkg_files)
     p = subparsers.add_parser(
         "orphan-libs-debian",
         help="Find Debian orphan-ish library packages.",
     )
-    p.add_argument("--status-file", default="/var/lib/dpkg/status")
-    p.add_argument("--lib-prefix", default="lib")
+    p.add_argument("-S", "--status-file", default="/var/lib/dpkg/status")
+    p.add_argument("-l", "--lib-prefix", default="lib")
     p.set_defaults(func=cmd_orphan_libs_debian)
     p = subparsers.add_parser(
         "orphan-pkgs-termux",
         help="Find Termux orphan packages.",
     )
-    p.add_argument("--keep-file", default="~/.deborphan-keep")
-    p.add_argument("--pkg-cmd", default="pkg")
-    p.add_argument("--interactive", action="store_true")
+    p.add_argument("-k", "--keep-file", default="~/.deborphan-keep")
+    p.add_argument("-p", "--pkg-cmd", default="pkg")
+    p.add_argument("-i", "--interactive", action="store_true")
     p.set_defaults(func=cmd_orphan_pkgs_termux)
     p = subparsers.add_parser(
         "list-installed-sizes",
@@ -996,14 +998,16 @@ def build_parser() -> argparse.ArgumentParser:
         help="Create .deb files from apt cache for installed packages.",
     )
     p.add_argument("packages", nargs="*")
-    p.add_argument("--output-dir", default="~/debs")
-    p.add_argument("--log", default="~/make_deb.log")
+    p.add_argument("-u", "--output-dir", default="~/debs")
+    p.add_argument("-L", "--log", default="~/make_deb.log")
     p.add_argument(
+        "-e",
         "--exclude-exact",
         default=",".join(sorted(DEFAULT_DEB_EXCLUDES)),
         help="Comma-separated exact package names to exclude.",
     )
     p.add_argument(
+        "-E",
         "--exclude-substrings",
         default="llvm,clang,rust,cargo",
         help="Comma-separated substrings to exclude.",
@@ -1013,9 +1017,10 @@ def build_parser() -> argparse.ArgumentParser:
         "suggest-removals",
         help="Suggest unused packages from bash history.",
     )
-    p.add_argument("--history", default="~/.bash_history")
-    p.add_argument("--top", type=int, default=100)
+    p.add_argument("-h", "--history", default="~/.bash_history")
+    p.add_argument("-T", "--top", type=int, default=100)
     p.add_argument(
+        "-F",
         "--filter-substrings",
         default="python,l8b,static",
         help="Comma-separated substrings to hide from output.",
@@ -1025,17 +1030,17 @@ def build_parser() -> argparse.ArgumentParser:
         "save-deb-names",
         help="Save installed dpkg package names.",
     )
-    p.add_argument("--output", default="installed.txt")
+    p.add_argument("-U", "--output", default="installed.txt")
     p.set_defaults(func=cmd_save_deb_names)
     p = subparsers.add_parser(
         "show-big-packages",
         help="Scan apt packages by download size.",
     )
-    p.add_argument("--threshold-mb", type=float, default=10.0)
-    p.add_argument("--save-large", default=None)
-    p.add_argument("--save-all", default=None)
-    p.add_argument("--save-simple", default=None)
-    p.add_argument("--non-interactive", action="store_true")
+    p.add_argument("-H", "--threshold-mb", type=float, default=10.0)
+    p.add_argument("-a", "--save-large", default=None)
+    p.add_argument("-A", "--save-all", default=None)
+    p.add_argument("-v", "--save-simple", default=None)
+    p.add_argument("-n", "--non-interactive", action="store_true")
     p.set_defaults(func=cmd_show_big_packages)
     p = subparsers.add_parser(
         "sort-csv",

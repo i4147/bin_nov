@@ -95,16 +95,19 @@ def parse_args() -> argparse.Namespace:
         help=("Directory for generated .jsonl files. By default, output is written beside each source SQL file."),
     )
     parser.add_argument(
+        "-O",
         "--overwrite",
         action="store_true",
         help="Replace an existing output file instead of skipping it.",
     )
     parser.add_argument(
+        "-e",
         "--encoding",
         default=DEFAULT_ENCODING,
         help=f"Input encoding, default: {DEFAULT_ENCODING}.",
     )
     parser.add_argument(
+        "-s",
         "--strict",
         action="store_true",
         help="Fail a file when malformed INSERT data is found.",

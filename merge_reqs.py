@@ -892,6 +892,7 @@ def _add_common_ignore(p: argparse.ArgumentParser) -> None:
     from dh import SKIP_DIRS
 
     p.add_argument(
+        "-i",
         "--ignore",
         nargs="*",
         default=list(SKIP_DIRS),
@@ -924,20 +925,23 @@ def build_parser() -> argparse.ArgumentParser:
         help=f"Offline pip package list (default: {DEFAULT_PIP_FILE})",
     )
     s.add_argument("-m", "--mapping", default=None, help="module=package mapping file (optional)")
-    s.add_argument("--stdlib-file", default=None, help="Extra stdlib names file (optional)")
+    s.add_argument("-s", "--stdlib-file", default=None, help="Extra stdlib names file (optional)")
     s.add_argument(
+        "-S",
         "--stdlib-source",
         choices=["embedded", "python", "both"],
         default="both",
         help="Where to get stdlib list (default: both)",
     )
     s.add_argument(
+        "-e",
         "--extractor",
         choices=["ast", "regex"],
         default="ast",
         help="Import extraction strategy (default: ast)",
     )
     s.add_argument(
+        "-I",
         "--include-archives",
         dest="include_archives",
         action="store_true",
@@ -945,12 +949,14 @@ def build_parser() -> argparse.ArgumentParser:
         help="Scan .zip/.whl/.tar.* archives (default: on)",
     )
     s.add_argument(
+        "-n",
         "--no-archives",
         dest="include_archives",
         action="store_false",
         help="Do not scan archives",
     )
     s.add_argument(
+        "-N",
         "--include-notebooks",
         dest="include_notebooks",
         action="store_true",
@@ -958,36 +964,42 @@ def build_parser() -> argparse.ArgumentParser:
         help="Scan .ipynb notebooks (default: on)",
     )
     s.add_argument(
+        "-O",
         "--no-notebooks",
         dest="include_notebooks",
         action="store_false",
         help="Do not scan notebooks",
     )
     s.add_argument(
+        "-c",
         "--include-unknown",
         action="store_true",
         help="Include packages not in the pip list",
     )
     s.add_argument(
+        "-C",
         "--check-installed",
         action="store_true",
         help="Skip packages already installed (pip freeze)",
     )
     s.add_argument(
+        "-P",
         "--pip-cmd",
         default="pip",
         help="Command used for the installed-check (default: pip)",
     )
-    s.add_argument("--cache", default=None, help=f"Enable cache file (e.g. {DEFAULT_CACHE_FILE})")
-    s.add_argument("--no-cache", action="store_true", help="Disable cache even if --cache is set")
-    s.add_argument("--clear-cache", action="store_true", help="Delete the cache file and exit")
+    s.add_argument("-a", "--cache", default=None, help=f"Enable cache file (e.g. {DEFAULT_CACHE_FILE})")
+    s.add_argument("-A", "--no-cache", action="store_true", help="Disable cache even if --cache is set")
+    s.add_argument("-l", "--clear-cache", action="store_true", help="Delete the cache file and exit")
     s.add_argument(
+        "-f",
         "--format",
         choices=["requirements", "flat"],
         default="requirements",
         help="Output format: 'requirements' (filtered) or 'flat' (every non-stdlib import; imz3.py style)",
     )
     s.add_argument(
+        "-D",
         "--dry-run",
         action="store_true",
         help="Print the result but do not write anything",
@@ -1003,11 +1015,13 @@ def build_parser() -> argparse.ArgumentParser:
         help="Output file (default: /sdcard/requirements.txt)",
     )
     md.add_argument(
+        "-M",
         "--metadata-name",
         default="METADATA",
         help="Filename to search for (default: METADATA)",
     )
     md.add_argument(
+        "-E",
         "--append",
         dest="append",
         action="store_true",

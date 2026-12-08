@@ -260,6 +260,7 @@ def _parse_args(argv: list[str] | None = None) -> argparse.Namespace:
         help="remove duplicate files, keeping the first path in each group",
     )
     parser.add_argument(
+        "-n",
         "--no-progress",
         dest="progress",
         action="store_false",

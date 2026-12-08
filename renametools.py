@@ -691,6 +691,7 @@ def build_parser() -> argparse.ArgumentParser:
     )
     _add_paths(lc)
     lc.add_argument(
+        "-T",
         "--target",
         choices=["name", "ext", "content"],
         default="name",
@@ -704,12 +705,14 @@ def build_parser() -> argparse.ArgumentParser:
         help="Recurse into subdirectories (default).",
     )
     lc.add_argument(
+        "-n",
         "--no-recursive",
         dest="recursive",
         action="store_false",
         help="Only operate on top-level entries.",
     )
     lc.add_argument(
+        "-d",
         "--dry-run",
         action="store_true",
         help="Preview only.",
@@ -720,25 +723,28 @@ def build_parser() -> argparse.ArgumentParser:
     )
     _add_paths(im)
     im.add_argument(
+        "-R",
         "--root",
         type=Path,
         default=Path(),
         help="Root directory to scan (default: current).",
     )
     im.add_argument(
+        "-S",
         "--separator",
         default="_",
         help="Separator between name and dimensions (default: _).",
     )
-    im.add_argument("--dry-run", action="store_true", help="Preview only.")
+    im.add_argument("-D", "--dry-run", action="store_true", help="Preview only.")
     cn = sub.add_parser(
         "clean-names",
         help="Strip common prefix/suffix and junk patterns from media files.",
     )
     _add_paths(cn)
     cn.add_argument("-r", "--recursive", action="store_true", help="Recurse into subdirectories.")
-    cn.add_argument("--apply", action="store_true", help="Actually rename (default: dry-run).")
+    cn.add_argument("-A", "--apply", action="store_true", help="Actually rename (default: dry-run).")
     cn.add_argument(
+        "-p",
         "--pattern",
         action="append",
         default=list(DEFAULT_JUNK_PATTERNS),
@@ -750,13 +756,14 @@ def build_parser() -> argparse.ArgumentParser:
     )
     _add_paths(js)
     js.add_argument(
+        "-q",
         "--query-style",
         choices=["any", "param"],
         default="any",
         help=("'any' strips everything after ? or # (default); 'param' strips only ?key=value patterns."),
     )
-    js.add_argument("--also-html", action="store_true", help="Also rewrite .html/.js content.")
-    js.add_argument("--dry-run", action="store_true", help="Preview only.")
+    js.add_argument("-l", "--also-html", action="store_true", help="Also rewrite .html/.js content.")
+    js.add_argument("-y", "--dry-run", action="store_true", help="Preview only.")
     sn = sub.add_parser(
         "suggest-names",
         help="Suggest meaningful names for .py files from their docstrings.",
@@ -779,9 +786,10 @@ def build_parser() -> argparse.ArgumentParser:
         metavar="NAME",
         help="Rename files to NAME + sequential number.",
     )
-    pnr.add_argument("--dry-run", action="store_true", help="Preview only.")
-    pnr.add_argument("--recursive", action="store_true", help="Recurse into subdirectories.")
+    pnr.add_argument("-Y", "--dry-run", action="store_true", help="Preview only.")
+    pnr.add_argument("-e", "--recursive", action="store_true", help="Recurse into subdirectories.")
     pnr.add_argument(
+        "-o",
         "--root",
         type=Path,
         default=Path.cwd(),

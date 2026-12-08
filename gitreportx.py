@@ -337,11 +337,13 @@ def parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
         help=(f"Git access backend to use. Available: {', '.join(AVAILABLE_BACKENDS)} (default: subprocess)"),
     )
     parser.add_argument(
+        "-o",
         "--only-with-changes",
         action="store_true",
         help="Skip commits that neither added nor removed any files",
     )
     parser.add_argument(
+        "-m",
         "--max-commits",
         type=int,
         default=None,

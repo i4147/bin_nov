@@ -246,11 +246,13 @@ def build_parser() -> argparse.ArgumentParser:
         child = sub.add_parser(name, help=f"{name} files with AES-CBC")
         child.add_argument("files", nargs="+", type=Path, help="Files to process (explicit list)")
         child.add_argument(
+            "-k",
             "--key",
             default=None,
             help="16/24/32-byte key (generated for encrypt if omitted)",
         )
         child.add_argument(
+            "-I",
             "--in-place",
             action="store_true",
             help="Overwrite inputs (default: add/drop .enc)",

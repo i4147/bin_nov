@@ -113,7 +113,9 @@ def main(argv: list[str] | None = None) -> int:
 
     parser = argparse.ArgumentParser(description="Fix tags in .whl filenames and their WHEEL metadata.")
     parser.add_argument(
+        "-c",
         "--check",
+        "-d",
         "--dry-run",
         dest="check",
         action="store_true",

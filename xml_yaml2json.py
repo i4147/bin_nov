@@ -178,17 +178,20 @@ def main() -> int:
     xml_parser = subparsers.add_parser("xml", help="Convert XML files to JSON")
     xml_parser.add_argument("inputs", nargs="*", type=Path, help="Input XML file(s) or directories")
     xml_parser.add_argument(
+        "-e",
         "--engine",
         choices=["xmltodict", "defusedxml"],
         default="xmltodict",
         help="XML parsing engine (xmltodict for batch/standard, defusedxml for strict manual parsing)",
     )
     xml_parser.add_argument(
+        "-d",
         "--delete-source",
         action="store_true",
         help="Delete the source .xml file after successful conversion (original xml2json.py behavior)",
     )
     xml_parser.add_argument(
+        "-E",
         "--exts",
         nargs="+",
         default=[".xml", ".svg"],
@@ -232,6 +235,7 @@ def main() -> int:
     )
     yaml_enc = yaml_parser.add_argument_group("Encoding")
     yaml_enc.add_argument(
+        "-n",
         "--no-ensure-ascii",
         dest="ensure_ascii",
         action="store_false",
@@ -246,11 +250,13 @@ def main() -> int:
     )
     yaml_parse = yaml_parser.add_argument_group("Parsing")
     yaml_parse.add_argument(
+        "-S",
         "--strict",
         action="store_true",
         help="Strict YAML parsing (disallow duplicate keys, etc.)",
     )
     yaml_parse.add_argument(
+        "-v",
         "--validate-only",
         action="store_true",
         help="Only validate YAML, don't output JSON",

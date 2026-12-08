@@ -560,69 +560,80 @@ def build_parser() -> argparse.ArgumentParser:
         help="Output directory. Default: split_output",
     )
     p.add_argument(
+        "-O",
         "--output-same-dir",
         action="store_true",
         help="Write output files next to input files.",
     )
     p.add_argument(
+        "-n",
         "--no-recursive",
         action="store_true",
         help="Do not search directories recursively.",
     )
     p.add_argument(
+        "-m",
         "--min-chars",
         type=int,
         default=4900,
         help="Minimum characters per part. Default: 4900",
     )
     p.add_argument(
+        "-M",
         "--max-chars",
         type=int,
         default=4990,
         help="Maximum characters per part. Default: 4990",
     )
     p.add_argument(
+        "-a",
         "--algorithm",
         choices=["range", "target-window", "sentences"],
         default="range",
         help="Splitting algorithm. Default: range",
     )
     p.add_argument(
+        "-t",
         "--target",
         type=int,
         default=5000,
         help="Target chunk size for target-window/sentences. Default: 5000",
     )
     p.add_argument(
+        "-w",
         "--window",
         type=int,
         default=500,
         help="Window size for target-window. Default: 500",
     )
     p.add_argument(
+        "-b",
         "--boundary-order",
         default="sentence,whitespace",
         help="Comma-separated boundary preference: sentence, whitespace, newline. Default: sentence,whitespace",
     )
     p.add_argument(
+        "-s",
         "--strip",
         choices=["none", "left", "right", "both"],
         default="right",
         help="Strip whitespace from parts. Default: right",
     )
     p.add_argument(
+        "-T",
         "--tokenizer",
         choices=["nltk", "regex", "words"],
         default="nltk",
         help="Tokenizer for sentences algorithm. Default: nltk",
     )
     p.add_argument(
+        "-p",
         "--pad-width",
         type=int,
         default=3,
         help="Zero-pad width for part numbers. 0 disables padding. Default: 3",
     )
-    p.add_argument("--extensions", nargs="+", help="Only process these extensions.")
+    p.add_argument("-E", "--extensions", nargs="+", help="Only process these extensions.")
     p.set_defaults(func=cmd_split_chars)
     p = sub.add_parser(
         "split-lines",
@@ -636,16 +647,19 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("delimiter", help="Delimiter string.")
     p.add_argument("-o", "--output-dir", help="Output directory. If omitted, modify file in-place.")
     p.add_argument(
+        "-P",
         "--prefix-delimiter",
         action="store_true",
         help="Prefix each output part with the delimiter.",
     )
     p.add_argument(
+        "-S",
         "--suffix-delimiter",
         action="store_true",
         help="Suffix each output part with the delimiter.",
     )
     p.add_argument(
+        "-r",
         "--strip",
         choices=["none", "left", "right", "both"],
         default="both",

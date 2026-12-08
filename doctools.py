@@ -721,11 +721,13 @@ def build_parser() -> argparse.ArgumentParser:
     p = sub.add_parser("md-to-html", help="Markdown -> styled HTML (Tailwind/KaTeX)")
     p.add_argument("input", help="Input Markdown file")
     p.add_argument(
+        "-O",
         "--out-dir",
         default="/sdcard/tmp",
         help="Temp output directory (default: /sdcard/tmp)",
     )
     p.add_argument(
+        "-a",
         "--asset-base",
         default="/sdcard/_static/katex",
         help="Base URL for CSS/JS assets (default: /sdcard/_static/katex)",
@@ -733,7 +735,7 @@ def build_parser() -> argparse.ArgumentParser:
     p.set_defaults(func=cmd_md_to_html)
     p = sub.add_parser("rst-to-html", help=".rst / .txt / .md -> HTML via docutils")
     p.add_argument("-d", "--directory", default=".", help="Root directory to process (default: .)")
-    p.add_argument("--force", action="store_true", help="Force re-conversion even if HTML is newer")
+    p.add_argument("-f", "--force", action="store_true", help="Force re-conversion even if HTML is newer")
     p.set_defaults(func=cmd_rst_to_html)
     p = sub.add_parser("mobi-to-html", help="Extract a .mobi to HTML")
     p.add_argument("input", help="Input .mobi file")
@@ -744,8 +746,9 @@ def build_parser() -> argparse.ArgumentParser:
     p = sub.add_parser("rst-to-md", help="Convert .rst files to .md via pandoc")
     p.add_argument("paths", nargs="+", help="Files or directories to convert")
     p.add_argument("-r", "--recursive", action="store_true", help="Recurse into directories")
-    p.add_argument("--no-backup", action="store_true", help="Do not create .rst.bak backups")
+    p.add_argument("-n", "--no-backup", action="store_true", help="Do not create .rst.bak backups")
     p.add_argument(
+        "-R",
         "--remove-original",
         action="store_true",
         help="Delete the original .rst files after conversion",

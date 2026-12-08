@@ -481,6 +481,7 @@ def build_parser() -> argparse.ArgumentParser:
         help="search subdirectories recursively (find_empty_wheels.py behaviour)",
     )
     wheels.add_argument(
+        "-D",
         "--detect",
         action="append",
         metavar="NAME",
@@ -488,6 +489,7 @@ def build_parser() -> argparse.ArgumentParser:
         f"({', '.join(DETECTORS)}, or 'all'). Default: {DEFAULT_DETECTOR}",
     )
     wheels.add_argument(
+        "-m",
         "--move",
         action="store_true",
         help="move the empty wheels into --dest (default: report only)",
@@ -501,11 +503,13 @@ def build_parser() -> argparse.ArgumentParser:
         help="do not prompt before moving (ewhl2.py --auto-move-all / ewhl.py behaviour)",
     )
     wheels.add_argument(
+        "-R",
         "--dry-run",
         action="store_true",
         help="explicitly report only, never move anything",
     )
     wheels.add_argument(
+        "-c",
         "--check-installed",
         action="store_true",
         help="cross-check empty wheels against the packages installed in the current environment (ewhl2.py behaviour)",
@@ -529,6 +533,7 @@ def build_parser() -> argparse.ArgumentParser:
         description="Find installed packages that consist of metadata only.",
     )
     installed.add_argument(
+        "-p",
         "--path",
         default=None,
         help="site-packages directory to inspect (default: sysconfig purelib)",
@@ -552,11 +557,13 @@ def build_parser() -> argparse.ArgumentParser:
         help="search subdirectories recursively",
     )
     scan.add_argument(
+        "-P",
         "--path",
         default=None,
         help="site-packages directory to inspect (default: sysconfig purelib)",
     )
     scan.add_argument(
+        "-e",
         "--detect",
         action="append",
         metavar="NAME",

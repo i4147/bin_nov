@@ -409,6 +409,7 @@ Examples:
         help="Overwrite existing output files",
     )
     parser.add_argument(
+        "-d",
         "--dry-run",
         action="store_true",
         help="List files that would be converted without converting",
@@ -420,6 +421,7 @@ Examples:
         help="Enable verbose (DEBUG) logging",
     )
     parser.add_argument(
+        "-a",
         "--allow-outline-mismatch",
         action="store_true",
         help=(

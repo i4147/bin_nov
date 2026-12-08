@@ -600,7 +600,7 @@ def build_parser() -> argparse.ArgumentParser:
         default="suspicious",
         help="subdirectory to move bad wheels into (default: 'suspicious')",
     )
-    p.add_argument("--dry-run", action="store_true", help="only report, do not move any files")
+    p.add_argument("-D", "--dry-run", action="store_true", help="only report, do not move any files")
     p.set_defaults(func=cmd_check)
     p = sub.add_parser(
         "entry-points",
@@ -628,6 +628,7 @@ def build_parser() -> argparse.ArgumentParser:
     )
     p.add_argument("packages", nargs="*", help="package name(s) to query")
     p.add_argument(
+        "-t",
         "--timeout",
         type=float,
         default=10.0,
@@ -645,7 +646,7 @@ def build_parser() -> argparse.ArgumentParser:
         default=".",
         help="directory containing .whl files (default: '.')",
     )
-    p.add_argument("--dry-run", action="store_true", help="only report, do not delete any files")
+    p.add_argument("-R", "--dry-run", action="store_true", help="only report, do not delete any files")
     p.set_defaults(func=cmd_prune)
     p = sub.add_parser(
         "strip",
@@ -660,11 +661,13 @@ def build_parser() -> argparse.ArgumentParser:
         help="directory to scan recursively (default: '.')",
     )
     p.add_argument(
+        "-S",
         "--strip-tool",
         default="strip",
         help="name or path of the strip binary (default: 'strip')",
     )
     p.add_argument(
+        "-p",
         "--plain",
         action="store_true",
         help="disable rich progress output even if rich is installed",
@@ -704,7 +707,7 @@ def build_parser() -> argparse.ArgumentParser:
     )
     p.add_argument("-r", "--recursive", action="store_true", help="scan subdirectories recursively")
     p.add_argument("-v", "--verbose", action="store_true", help="show detailed summary")
-    p.add_argument("--json", action="store_true", help="output results as JSON")
+    p.add_argument("-j", "--json", action="store_true", help="output results as JSON")
     p.add_argument(
         "-s",
         "--sort",

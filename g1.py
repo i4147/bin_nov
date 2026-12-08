@@ -486,6 +486,7 @@ def build_arg_parser() -> argparse.ArgumentParser:
         help="Repository identifier or URL (owner/repo, HTTPS, or SSH).",
     )
     parser.add_argument(
+        "-t",
         "--token",
         default=None,
         help="GitHub personal access token (increases rate limit).",

@@ -620,37 +620,43 @@ def parse_args(argv: Optional[Sequence[str]] = None) -> argparse.Namespace:
         default=Path.cwd(),
         help="any path inside the repository (default: cwd)",
     )
-    parser.add_argument("--revision", default="HEAD", help="revision or range to walk (default: HEAD)")
+    parser.add_argument("-r", "--revision", default="HEAD", help="revision or range to walk (default: HEAD)")
     parser.add_argument(
+        "-m",
         "--mode",
         choices=("diff-tree", "walk"),
         default="diff-tree",
         help="diff-tree: one batched git call (fast); walk: check out each commit and rglob it (paranoid)",
     )
     parser.add_argument(
+        "-f",
         "--first-parent",
         action="store_true",
         help="follow only the first parent of merge commits",
     )
     parser.add_argument(
+        "-n",
         "--no-diff-merges",
         action="store_true",
         help="report no changes for merge commits at all",
     )
     parser.add_argument(
+        "-k",
         "--keep-renames",
         action="store_true",
         help="let git detect renames (they are still exploded into a removal plus an addition)",
     )
     parser.add_argument(
+        "-N",
         "--no-verify",
         action="store_true",
         help="skip the pathlib cross-check against the working tree",
     )
-    parser.add_argument("--json", type=Path, metavar="FILE", help="write a JSON report")
-    parser.add_argument("--csv", type=Path, metavar="FILE", help="write a CSV report")
-    parser.add_argument("--md", type=Path, metavar="FILE", help="write a Markdown report")
+    parser.add_argument("-j", "--json", type=Path, metavar="FILE", help="write a JSON report")
+    parser.add_argument("-c", "--csv", type=Path, metavar="FILE", help="write a CSV report")
+    parser.add_argument("-M", "--md", type=Path, metavar="FILE", help="write a Markdown report")
     parser.add_argument(
+        "-a",
         "--max-files",
         type=int,
         default=25,
@@ -658,14 +664,15 @@ def parse_args(argv: Optional[Sequence[str]] = None) -> argparse.Namespace:
         help="paths printed per commit in the console ledger (default: 25)",
     )
     parser.add_argument(
+        "-t",
         "--top",
         type=int,
         default=8,
         metavar="N",
         help="rows in the hot-directory and churn tables (default: 8)",
     )
-    parser.add_argument("--no-color", action="store_true", help="never emit ANSI escapes")
-    parser.add_argument("--quiet", action="store_true", help="no progress on stderr")
+    parser.add_argument("-o", "--no-color", action="store_true", help="never emit ANSI escapes")
+    parser.add_argument("-q", "--quiet", action="store_true", help="no progress on stderr")
     return parser.parse_args(list(sys.argv[1:] if argv is None else argv))
 
 

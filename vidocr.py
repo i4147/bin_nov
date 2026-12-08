@@ -248,25 +248,29 @@ def build_parser() -> argparse.ArgumentParser:
         help="Resume from previous run (appends to existing SRT)",
     )
     p.add_argument(
+        "-S",
         "--sample-fps",
         type=float,
         default=2.0,
         help="Frames per second to sample (default: 2.0)",
     )
-    p.add_argument("--lang", default="fas", help="Tesseract language code (default: fas)")
+    p.add_argument("-l", "--lang", default="fas", help="Tesseract language code (default: fas)")
     p.add_argument(
+        "-c",
         "--crop-bottom",
         type=float,
         default=0.75,
         help="Top fraction of frame to ignore (default: 0.75)",
     )
     p.add_argument(
+        "-d",
         "--diff-threshold",
         type=float,
         default=0.97,
         help="Frame similarity threshold (default: 0.97)",
     )
     p.add_argument(
+        "-m",
         "--merge-gap",
         type=float,
         default=1.0,
