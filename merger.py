@@ -2,9 +2,7 @@
 from __future__ import annotations
 import argparse
 from pathlib import Path
-import subprocess
 
-from dh import atomic_write, get_nobinary, get_random_filename, should_skip
 import libcst as cst
 
 
@@ -12,6 +10,8 @@ MAX_CLIPBOARD_BYTES: int = 1024 * 1024
 
 
 def runcmd(cmd: list[str]) -> int:
+    import subprocess
+
     try:
         return subprocess.run(cmd, check=False).returncode
     except FileNotFoundError:
@@ -159,6 +159,8 @@ def write_merged_file(
 
 
 def collect_files(inputs: list[Path], cwd: Path) -> list[Path]:
+    from dh import get_nobinary, should_skip
+
     if not inputs:
         return sorted(path for path in get_nobinary(cwd) if path.is_file() and not should_skip(path))
     collected: set[Path] = set()
@@ -182,6 +184,8 @@ def merge_files_by_type(
     write: bool = False,
     output_dir: Path | None = None,
 ) -> list[Path]:
+    from dh import get_random_filename, should_skip
+
     if ext_filter:
         normalized_extensions: list[str] = [extension.lower().lstrip(".") for extension in ext_filter]
         files = [path for path in files if get_file_extension(path) in normalized_extensions]
@@ -296,6 +300,8 @@ def unmerge_file(merged_file: Path, output_dir: Path) -> list[Path]:
     written: list[Path] = []
 
     def flush() -> None:
+        from dh import atomic_write
+
         if current_path is None:
             return
         target: Path = output_dir / current_path

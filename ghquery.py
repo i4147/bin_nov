@@ -42,14 +42,9 @@ Command-line script:
 from __future__ import annotations
 
 import argparse
-import csv
-import json
-import os
 import sys
 import urllib.parse
 import urllib.request
-from dataclasses import asdict
-from datetime import datetime, timedelta, timezone
 from dataclasses import dataclass
 from pathlib import Path
 from typing import TYPE_CHECKING
@@ -73,6 +68,7 @@ class Repo:
 
 
 def load_token() -> str | None:
+    import os
 
     token: str | None = os.environ.get("GITHUB_TOKEN")
     if token:
@@ -87,6 +83,7 @@ def load_token() -> str | None:
 
 
 def get_json(url: str, params: dict[str, object] | None = None) -> object:
+    import json
 
     full_url: str = url
     if params:
@@ -147,6 +144,9 @@ def to_repo(raw: dict[str, object]) -> Repo:
 
 
 def save_repos(repos: list[Repo], output: Path | None, fmt: str) -> None:
+    import csv
+    import json
+    from dataclasses import asdict
 
     from dh import atomic_write
 
@@ -199,6 +199,7 @@ def cmd_user_repos(args: argparse.Namespace) -> int:
 
 
 def cmd_search(args: argparse.Namespace) -> int:
+    from datetime import datetime, timedelta, timezone
 
     if args.query:
         query: str = args.query
@@ -261,6 +262,9 @@ def cmd_trending(args: argparse.Namespace) -> int:
 
 
 def cmd_trending_users(args: argparse.Namespace) -> int:
+    import json
+    from dataclasses import asdict
+    from datetime import datetime, timedelta, timezone
 
     from dh import atomic_write
 

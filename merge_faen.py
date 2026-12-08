@@ -13,8 +13,6 @@ Examples:
 
 from __future__ import annotations
 
-import json
-import os
 from pathlib import Path
 from typing import TYPE_CHECKING
 
@@ -22,6 +20,7 @@ from loguru import logger
 
 
 def load_existing_translations(json_path: str) -> dict[str, str]:
+    import json
 
     if Path(json_path).exists():
         try:
@@ -86,6 +85,8 @@ def process_file_pair(fa_path: Path, en_path: Path) -> tuple[dict[str, str], set
 
 
 def merge_translations(src_dir: str = ".") -> None:
+    import json
+    import os
 
     output_json = "dic_fa_en.json"
     output_failed = "failed-fa.txt"

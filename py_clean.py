@@ -23,16 +23,6 @@ Command-line script:
 from __future__ import annotations
 
 import argparse
-import difflib
-import fnmatch
-import io
-import multiprocessing
-import os
-import shutil
-import signal
-import sys
-import tokenize
-from collections import deque
 from typing import Sequence
 from typing import TYPE_CHECKING
 from dataclasses import dataclass, field
@@ -427,6 +417,8 @@ class DecodedFile:
 
 
 def decode_file(raw_bytes: bytes) -> DecodedFile:
+    import io
+    import tokenize
 
     has_bom = raw_bytes.startswith(b"\xef\xbb\xbf")
     content = raw_bytes[len(b"\xef\xbb\xbf") :] if has_bom else raw_bytes
@@ -461,6 +453,7 @@ def is_python_file(path: Path) -> bool:
 
 
 def get_diff(path: str, original: str, modified: str) -> str:
+    import difflib
 
     return "".join(
         difflib.unified_diff(
@@ -484,11 +477,14 @@ _worker_context: Optional[WorkerContext] = None
 def init_worker(config: Config, run_options: RunOptions) -> None:
 
     global _worker_context
+    import signal
+
     _worker_context = WorkerContext(config, run_options)
     signal.signal(signal.SIGINT, signal.SIG_IGN)
 
 
 def process_file(path_str: str) -> FileResult:
+    import shutil
 
     from dh import atomic_write
 
@@ -572,6 +568,7 @@ class IgnoreMatcher:
                 self._rules.append(IgnoreRule(text, dir_only, anchored))
 
     def matches(self, parts: tuple[str, ...], is_dir: bool) -> bool:
+        import fnmatch
 
         for rule in self._rules:
             for depth in range(1, len(parts) + 1):
@@ -644,6 +641,8 @@ class PoolExecutor:
         self.run = run_options
 
     def execute(self, paths: list[str], callback: Callable[[FileResult], None]) -> None:
+        import multiprocessing
+        from collections import deque
 
         cpu_count = max(1, min(64, len(paths) // 32 or 1))
         context = multiprocessing.get_context()
@@ -703,6 +702,8 @@ class StatsTracker:
 
 
 def supports_color() -> bool:
+    import os
+    import sys
 
     return sys.stderr.isatty() and "NO_COLOR" not in os.environ
 
@@ -809,6 +810,7 @@ def parse_args(args: Optional[Sequence[str]] = None) -> argparse.Namespace:
 
 
 def setup_logger(verbose: bool) -> None:
+    import sys
 
     from loguru import logger
 
@@ -822,6 +824,7 @@ def setup_logger(verbose: bool) -> None:
 
 
 def main(args: Optional[Sequence[str]] = None) -> int:
+    import sys
 
     from loguru import logger
 

@@ -20,10 +20,7 @@ Command-line script:
 from __future__ import annotations
 
 import argparse
-import json
-import re
 import sys
-import time
 from typing import TYPE_CHECKING
 from pathlib import Path
 from typing import Iterator
@@ -34,11 +31,13 @@ DEFAULT_REPORT: Path = Path("conflict_report.json")
 
 
 def normalize(name: str) -> str:
+    import re
 
     return re.sub(r"[-_.]+", "-", name).strip().lower()
 
 
 def load_pypi_names(path: Path) -> set[str]:
+    import json
 
     if not path.exists():
         print(f"warning: {path} not found -- PyPI check skipped", file=sys.stderr)
@@ -123,6 +122,8 @@ def parse_args() -> argparse.Namespace:
 
 
 def main() -> int:
+    import json
+    import time
 
     from dh import STDLIB
 

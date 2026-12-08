@@ -27,15 +27,7 @@ from __future__ import annotations
 
 import argparse
 import io
-import json
-import multiprocessing as mp
-import os
-import shutil
-import sqlite3
-import tarfile
-import zipfile
-from collections import defaultdict
-from typing import TYPE_CHECKING, cast
+from typing import TYPE_CHECKING
 import ast
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -120,6 +112,7 @@ def is_archive(path: Path) -> bool:
 def discover(
     root: Path, skip_dirs: set[str], skip_tests: bool, include_archives: bool
 ) -> tuple[list[Path], list[Path]]:
+    import os
 
     skip = set(skip_dirs)
     if skip_tests:
@@ -142,6 +135,8 @@ def discover(
 
 
 def iter_archive_python(archive: Path) -> Iterator[tuple[str, str]]:
+    import tarfile
+    import zipfile
 
     n = archive.name.lower()
     if n.endswith((".whl", ".zip")):
@@ -349,6 +344,8 @@ def _extract_libcst_impl(
     imports: list[str] = []
 
     def _code(node: cst.CSTNode) -> str:
+        from typing import cast
+
         stmts = cast("list[cst.SimpleStatementLine | cst.BaseCompoundStatement]", [node])
         return cst.Module(body=stmts).code.strip()
 
@@ -598,6 +595,8 @@ def _unique_path(directory: Path, stem: str, suffix: str) -> Path:
 
 
 def write_per_entity(entities: list[Entity], out_dir: Path, write_metadata: bool = False) -> dict[str, int]:
+    import json
+    from collections import defaultdict
 
     from dh import atomic_write
 
@@ -662,6 +661,7 @@ def write_by_type(entities: list[Entity], out_dir: Path) -> None:
 
 
 def write_per_folder(entities: list[Entity], out_dir: Path, toc: bool = False) -> None:
+    from collections import defaultdict
 
     from dh import atomic_write
 
@@ -701,6 +701,7 @@ def write_per_folder(entities: list[Entity], out_dir: Path, toc: bool = False) -
 
 
 def write_lists(entities: list[Entity], out_dir: Path) -> None:
+    from collections import defaultdict
 
     from dh import atomic_write
 
@@ -724,6 +725,7 @@ def write_lists(entities: list[Entity], out_dir: Path) -> None:
 
 
 def write_sqlite(entities: list[Entity], db_path: Path) -> None:
+    import sqlite3
 
     db_path.parent.mkdir(parents=True, exist_ok=True)
     conn = sqlite3.connect(str(db_path))
@@ -788,6 +790,9 @@ def _worker(item: tuple) -> tuple:
 
 
 def cmd_extract(args: argparse.Namespace) -> int:
+    import multiprocessing as mp
+    import shutil
+    from collections import defaultdict
 
     from dh import MAX_WORKERS, SKIP_DIRS
 
@@ -891,6 +896,7 @@ NODE_KINDS["all"] = set().union(*NODE_KINDS.values())
 
 
 def cmd_nodes(args: argparse.Namespace) -> int:
+    from collections import defaultdict
 
     from dh import SKIP_DIRS, atomic_write
 

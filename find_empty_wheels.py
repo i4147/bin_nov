@@ -13,12 +13,12 @@ Examples:
 
 from __future__ import annotations
 
-import zipfile
 from pathlib import Path
 from typing import TYPE_CHECKING
 
 
 def is_empty_wheel(whl_path: Path) -> bool | None:
+    import zipfile
 
     try:
         with zipfile.ZipFile(whl_path, "r") as zf:

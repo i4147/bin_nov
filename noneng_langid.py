@@ -13,8 +13,6 @@ Examples:
 
 from __future__ import annotations
 
-import math
-import sys
 from typing import TYPE_CHECKING
 from pathlib import Path
 from typing import Iterator
@@ -91,6 +89,7 @@ def iter_lines(text: str) -> Iterator[tuple[int, str]]:
 
 
 def detect(text: str):
+    import math
 
     import py3langid as langid
 
@@ -110,6 +109,7 @@ def detect(text: str):
 
 
 def main() -> None:
+    import sys
 
     print(f"{BOLD}Scanning: {ROOT}{RESET}")
     for path in walk_files(ROOT):

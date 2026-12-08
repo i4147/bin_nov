@@ -13,8 +13,6 @@ Examples:
 
 from __future__ import annotations
 
-import os
-import select
 from typing import TYPE_CHECKING
 from pathlib import Path
 import sys
@@ -101,6 +99,7 @@ def print_usage() -> None:
 
 
 def get_terminal_size():
+    import os
 
     try:
         sz = os.get_terminal_size()
@@ -179,6 +178,8 @@ def render_page(
 
 
 def read_key(fd: Any) -> str:
+    import os
+    import select
 
     ch = os.read(fd, 1)
     if ch == b"\x1b":

@@ -7,16 +7,12 @@ Clean and filter wordlist files.
 
 from __future__ import annotations
 
-import argparse
-import mmap
-import re
-import sys
-from collections import defaultdict
 from pathlib import Path
 from typing import TYPE_CHECKING
 
 
 def read_lines_dynamically(file_path: Path, mmap_threshold_mb: float) -> list[str]:
+    import mmap
 
     size_bytes = file_path.stat().st_size
     threshold_bytes = mmap_threshold_mb * 1024 * 1024
@@ -35,6 +31,8 @@ def read_lines_dynamically(file_path: Path, mmap_threshold_mb: float) -> list[st
 
 
 def process_similar(file_path: Path, mmap_threshold_mb: float, similar_out_file: Path) -> None:
+    import sys
+    from collections import defaultdict
 
     if not file_path.exists():
         print(f"Error: File '{file_path}' does not exist.", file=sys.stderr)
@@ -65,6 +63,8 @@ def process_similar(file_path: Path, mmap_threshold_mb: float, similar_out_file:
 
 
 def process_repeats(file_path: Path, pattern: str) -> None:
+    import re
+    import sys
 
     from dh import atomic_write
 
@@ -89,6 +89,7 @@ def process_repeats(file_path: Path, pattern: str) -> None:
 
 
 def main() -> int:
+    import argparse
 
     parser = argparse.ArgumentParser(
         description="Clean and filter wordlist files.",

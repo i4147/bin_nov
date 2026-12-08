@@ -26,12 +26,7 @@ Command-line script:
 from __future__ import annotations
 
 import argparse
-import contextlib
-import io
-import shutil
 import sys
-import tarfile
-from concurrent.futures import ProcessPoolExecutor
 from typing import TYPE_CHECKING
 
 from pathlib import Path
@@ -86,6 +81,8 @@ def compress_file(
     checksum: bool = True,
     block_size: int = BLOCK_SIZE_MAX,
 ) -> bool:
+    import contextlib
+    from concurrent.futures import ProcessPoolExecutor
 
     from dh import atomic_write
 
@@ -117,6 +114,10 @@ def compress_file(
 
 
 def tar_compress_folder(folder: Path, *, level: int, checksum: bool, block_size: int, keep: bool) -> tuple[bool, str]:
+    import contextlib
+    import io
+    import shutil
+    import tarfile
 
     from dh import atomic_write, fsz
 
@@ -141,6 +142,7 @@ def tar_compress_folder(folder: Path, *, level: int, checksum: bool, block_size:
 
 
 def tar_decompress(archive: Path) -> tuple[bool, str]:
+    import tarfile
 
     name = archive.name
     if not name.endswith(".tar.lz4"):

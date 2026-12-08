@@ -22,8 +22,6 @@ Command-line script:
 
 from __future__ import annotations
 
-import argparse
-import tempfile
 from dataclasses import dataclass
 from pathlib import Path
 from typing import TYPE_CHECKING
@@ -88,6 +86,7 @@ def process_file_chunked(
     path: Path,
     chunk_size: int = 1024 * 1024,
 ) -> FileStats:
+    import tempfile
 
     stats = FileStats(path=path, success=True)
     if chunk_size <= 0:
@@ -159,6 +158,7 @@ def process_file_chunked(
 
 
 def main() -> int:
+    import argparse
 
     from dh import MAX_WORKERS
     from joblib import Parallel, delayed

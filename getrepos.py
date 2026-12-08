@@ -15,19 +15,15 @@ Environment:
 from __future__ import annotations
 
 import sys
-import threading
-import time
-from os import getenv
 from pathlib import Path
 
-from dotenv import load_dotenv
-from github import Auth, Github, GithubException
+from github import GithubException
 
 # ---------------------------------------------------------------------------
 # Configuration
 # ---------------------------------------------------------------------------
 
-DEFAULT_TIMEOUT = 60
+DEFAULT_TIMEOUT: int = 60
 
 
 # ---------------------------------------------------------------------------
@@ -37,6 +33,8 @@ DEFAULT_TIMEOUT = 60
 
 def countdown(timeout: int) -> None:
     """Print a live countdown line while a request is in progress."""
+    import time
+
     for remaining in range(timeout, 0, -1):
         sys.stdout.write(f"\rTimeout in {remaining} seconds...")
         sys.stdout.flush()
@@ -58,6 +56,9 @@ def get_repos(
     timeout: int = DEFAULT_TIMEOUT,
 ) -> list:
     """Return the public repositories of *username* (or an empty list)."""
+    import threading
+    from github import Auth, Github
+
     # Start the countdown as a daemon thread so it dies with the process.
     counter = threading.Thread(target=countdown, args=(timeout,), daemon=True)
     counter.start()
@@ -132,6 +133,9 @@ def write_repo_names_to_file(username: str, repos: list) -> Path:
 
 
 def main() -> int:
+    from os import getenv
+    from dotenv import load_dotenv
+
     load_dotenv()
 
     args = sys.argv[1:]

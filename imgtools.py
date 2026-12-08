@@ -50,13 +50,6 @@ Command-line script:
 from __future__ import annotations
 
 import argparse
-import base64
-import contextlib
-import io
-import os
-import subprocess
-import tempfile
-from concurrent.futures import ProcessPoolExecutor, ThreadPoolExecutor, as_completed
 from typing import TYPE_CHECKING
 from pathlib import Path
 import re
@@ -153,6 +146,7 @@ def run_command(
     timeout: int | None = None,
     capture: bool = True,
 ) -> tuple[int, str, str]:
+    import subprocess
 
     res = subprocess.run(
         cmd,
@@ -170,6 +164,8 @@ def parallel_map(
     use_threads: bool = False,
     desc: str = "Processing",
 ) -> list[Any]:
+    import os
+    from concurrent.futures import ProcessPoolExecutor, ThreadPoolExecutor, as_completed
 
     if not items:
         return []
@@ -242,6 +238,7 @@ def _auto_enhance_one(task: tuple[Path, bool]) -> bool:
 
 
 def cmd_auto_enhance(args: argparse.Namespace) -> int:
+    import os
 
     from dh import MAX_WORKERS
 
@@ -292,6 +289,7 @@ def _downscale_one(task: tuple[Path, float]) -> tuple[Path, bool, str]:
 
 
 def cmd_downscale(args: argparse.Namespace) -> int:
+    import os
 
     from dh import MAX_WORKERS
 
@@ -341,6 +339,7 @@ def cmd_downscale(args: argparse.Namespace) -> int:
 
 
 def _run_embed_tool(cmd: list[str], name: str, timeout: int) -> bool:
+    import subprocess
 
     try:
         res = subprocess.run(cmd, capture_output=True, text=True, timeout=timeout)
@@ -364,6 +363,9 @@ def _optimize_embedded_resource(
     data: bytes,
     args: argparse.Namespace,
 ) -> tuple[bytes | None, str | None]:
+    import contextlib
+    import os
+    import tempfile
 
     from dh import atomic_write
 
@@ -427,6 +429,7 @@ def _optimize_embedded_resource(
 
 
 def _process_embed_file(path: Path, args: argparse.Namespace) -> dict[str, Any]:
+    import base64
 
     from dh import atomic_write
 
@@ -536,6 +539,7 @@ def _print_embed_result(stats: dict[str, Any]) -> None:
 
 
 def cmd_embed_optimize(args: argparse.Namespace) -> int:
+    from concurrent.futures import ThreadPoolExecutor, as_completed
 
     from dh import MAX_WORKERS, fsz
 
@@ -579,6 +583,7 @@ def cmd_embed_optimize(args: argparse.Namespace) -> int:
 def _optimize_png_one(
     task: tuple[Path, str, str, str, bool],
 ) -> tuple[Path, bool, str | int]:
+    import subprocess
 
     path, tool, optipng_args, oxipng_args, show_output = task
     try:
@@ -616,6 +621,7 @@ def _optimize_png_one(
 
 
 def cmd_optimize_png(args: argparse.Namespace) -> int:
+    import os
 
     from dh import MAX_WORKERS, fsz
 
@@ -670,6 +676,7 @@ def _pil_enhance_one(
 
 
 def cmd_pil_enhance(args: argparse.Namespace) -> int:
+    import os
 
     from dh import MAX_WORKERS
 
@@ -704,6 +711,7 @@ def _resize_one(task: tuple[Path, float, int]) -> bool:
 
 
 def cmd_resize(args: argparse.Namespace) -> int:
+    import os
 
     from dh import MAX_WORKERS
 
@@ -722,6 +730,7 @@ def cmd_resize(args: argparse.Namespace) -> int:
 
 
 def _strip_exif_one(task: tuple[Path, bool, bool]) -> dict[str, Any]:
+    import io
 
     from dh import atomic_write, fsz
 

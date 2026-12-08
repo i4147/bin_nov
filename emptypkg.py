@@ -13,14 +13,12 @@ Examples:
 
 from __future__ import annotations
 
-import csv
-import sysconfig
-import zipfile
 from pathlib import Path
 from typing import TYPE_CHECKING
 
 
 def is_empty_package(dist_info_path: Path) -> bool:
+    import csv
 
     dist_info_path = Path(dist_info_path)
     record_file = dist_info_path / "RECORD"
@@ -39,6 +37,7 @@ def is_empty_package(dist_info_path: Path) -> bool:
 
 
 def is_empty_whl(whl_path: Path) -> bool:
+    import zipfile
 
     try:
         with zipfile.ZipFile(whl_path, "r") as zf:
@@ -78,6 +77,7 @@ def find_empty_wheels(cwd: Path) -> list:
 
 
 def main() -> None:
+    import sysconfig
 
     site_packages = sysconfig.get_paths()["purelib"]
     empty_installed = find_empty_packages(site_packages)

@@ -23,13 +23,9 @@ Command-line script:
 from __future__ import annotations
 
 import argparse
-import contextlib
 import queue
-import shutil
-import time
 import urllib.parse
 import urllib.request
-from concurrent.futures import ThreadPoolExecutor
 from typing import TYPE_CHECKING
 from pathlib import Path
 import re
@@ -99,6 +95,7 @@ def shorten(url: str, n: int = 42) -> str:
 
 class Bar:
     def __init__(self, label: str, total: int | None = None) -> None:
+        import time
 
         self.label = label
         self.total = total
@@ -119,10 +116,12 @@ class Bar:
 
     @property
     def elapsed(self) -> float:
+        import time
 
         return max(time.monotonic() - self.start, 1e-6)
 
     def _tick(self) -> None:
+        import time
 
         now = time.monotonic()
         dt = now - self._last_t
@@ -206,6 +205,7 @@ class Progress:
             self._paint()
 
     def _width(self) -> int:
+        import shutil
 
         return max(shutil.get_terminal_size((80, 24)).columns - 1, 24)
 
@@ -280,6 +280,7 @@ class _UrllibStream(StreamResponse):
             yield data
 
     def close(self) -> None:
+        import contextlib
 
         with contextlib.suppress(Exception):
             self._resp.close()
@@ -319,6 +320,7 @@ class _RequestsStream(StreamResponse):
                 yield data
 
     def close(self) -> None:
+        import contextlib
 
         with contextlib.suppress(Exception):
             self._r.close()
@@ -404,6 +406,7 @@ class _PycurlStream(StreamResponse):
                 self.headers[k.strip().lower()] = v.strip()
 
     def _run(self, url: str, start: int, end: int, timeout: float) -> None:
+        import contextlib
 
         c = self._pycurl.Curl()
         try:
@@ -448,6 +451,7 @@ class _PycurlStream(StreamResponse):
             yield item
 
     def close(self) -> None:
+        import time
 
         if self._thread_done.is_set() and self._queue.empty():
             return
@@ -588,6 +592,8 @@ def _chunked_download(
     size: int,
     nchunks: int = CHUNK_PARTS,
 ) -> None:
+    import shutil
+    from concurrent.futures import ThreadPoolExecutor
 
     chunk_size = size // nchunks
     ranges = []
@@ -741,6 +747,8 @@ def build_parser() -> argparse.ArgumentParser:
 
 
 def main(argv: list[str] | None = None) -> int:
+    import time
+    from concurrent.futures import ThreadPoolExecutor
 
     from dh import MAX_WORKERS
 

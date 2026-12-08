@@ -13,14 +13,12 @@ Examples:
 
 from __future__ import annotations
 
-import json
-import sys
-from importlib.metadata import PackageNotFoundError, distributions, metadata
 from typing import TYPE_CHECKING
 from typing import Any
 
 
 def get_requires_dist(pkgname: Any):
+    from importlib.metadata import PackageNotFoundError, metadata
 
     try:
         return metadata(pkgname).get_all("Requires-Dist") or []
@@ -29,6 +27,9 @@ def get_requires_dist(pkgname: Any):
 
 
 def main() -> None:
+    import json
+    import sys
+    from importlib.metadata import distributions
 
     if len(sys.argv) > 1:
         pkgname = sys.argv[1]

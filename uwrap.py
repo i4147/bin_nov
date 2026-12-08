@@ -8,13 +8,6 @@ Universal command wrapper with logging, colors, and clipboard support.
 from __future__ import annotations
 
 import argparse
-import datetime as dt
-import glob
-import os
-import shlex
-import subprocess
-import sys
-import time
 from typing import TYPE_CHECKING
 from pathlib import Path
 
@@ -35,6 +28,8 @@ COLORS: dict[str, str] = {
 
 
 def supports_color() -> bool:
+    import os
+    import sys
 
     if os.environ.get("NO_COLOR"):
         return False
@@ -53,6 +48,7 @@ def color(text: str, color_name: str = "reset", bold: bool = False) -> str:
 
 
 def expand_glob_args(args: list[str]) -> list[str]:
+    import glob
 
     expanded = []
     for arg in args:
@@ -68,6 +64,8 @@ def expand_glob_args(args: list[str]) -> list[str]:
 
 
 def create_log_file(name: str) -> Path:
+    import datetime as dt
+    import time
 
     LOG_DIR.mkdir(parents=True, exist_ok=True)
     timestamp = dt.datetime.now().strftime("%Y%m%d_%H%M%S")
@@ -81,6 +79,8 @@ def create_log_file(name: str) -> Path:
 
 
 def write_log_header(log_file: Path, command: list[str], cwd: str) -> None:
+    import datetime as dt
+    import shlex
 
     timestamp = dt.datetime.now().strftime("%Y-%m-%d %H:%M:%S.%f")
     with open(log_file, "a", encoding="utf-8") as f:
@@ -92,6 +92,7 @@ def write_log_header(log_file: Path, command: list[str], cwd: str) -> None:
 
 
 def write_log_footer(log_file: Path, exit_code: int) -> None:
+    import datetime as dt
 
     timestamp = dt.datetime.now().strftime("%Y-%m-%d %H:%M:%S.%f")
     with open(log_file, "a", encoding="utf-8") as f:
@@ -102,6 +103,7 @@ def write_log_footer(log_file: Path, exit_code: int) -> None:
 
 
 def copy_to_clipboard(data: str) -> bool:
+    import subprocess
 
     try:
         proc = subprocess.run(
@@ -117,6 +119,7 @@ def copy_to_clipboard(data: str) -> bool:
 
 
 def parse_args(argv: list[str]) -> tuple[str, list[str], argparse.Namespace]:
+    import sys
 
     parser = argparse.ArgumentParser(
         description="Universal command wrapper with logging, colors, and clipboard",
@@ -144,6 +147,10 @@ def parse_args(argv: list[str]) -> tuple[str, list[str], argparse.Namespace]:
 
 
 def main() -> None:
+    import datetime as dt
+    import os
+    import subprocess
+    import sys
 
     name, command_args, opts = parse_args(sys.argv[1:])
     command_args = expand_glob_args(command_args)

@@ -15,7 +15,6 @@ Matching is case-insensitive and preserves UPPER / lower / Title casing.
 
 from __future__ import annotations
 
-import os
 import re
 from typing import TYPE_CHECKING
 from pathlib import Path
@@ -42,6 +41,7 @@ def build_replacer(old: str, new: str) -> tuple[re.Pattern, Callable[[re.Match],
 
 def iter_paths(root: Path) -> Iterator[Path]:
     """Yield every file and folder under root, pruning SKIP_DIRS."""
+    import os
 
     from dh import SKIP_DIRS
 

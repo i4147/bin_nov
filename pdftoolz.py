@@ -21,11 +21,7 @@ from __future__ import annotations
 
 import argparse
 import re
-import shutil
 import subprocess
-import sys
-import urllib.parse
-from concurrent.futures import ProcessPoolExecutor
 from html.parser import HTMLParser
 from pathlib import Path
 from typing import TYPE_CHECKING
@@ -55,6 +51,8 @@ def collect_pdfs(inputs: Iterable[str]) -> list[Path]:
 
 
 def find_ghostscript() -> Optional[str]:
+    import shutil
+
     for name in ("gs", "gswin64c"):
         if shutil.which(name):
             return name
@@ -224,6 +222,8 @@ def _resolve_named_dests(doc: pymupdf.Document) -> dict[str, int]:
 
 
 def _lookup_dest(dest_map: dict[str, int], oid: str) -> Optional[int]:
+    import urllib.parse
+
     quoted = urllib.parse.quote(oid)
     for candidate in (oid, "/" + oid, quoted, "/" + quoted):
         if candidate in dest_map:
@@ -295,6 +295,8 @@ _NUM_SUFFIX_RE = re.compile(r"_(\d+)\.pdf$", re.IGNORECASE)
 
 
 def _merge_sort_key(name: str) -> tuple[int]:
+    import sys
+
     m = _NUM_SUFFIX_RE.search(name)
     if m:
         return (int(m.group(1)),)
@@ -341,6 +343,7 @@ def cmd_merge(args: argparse.Namespace) -> int:
 
 
 def _convert_one_pdf(pdf_path: Path, out_root: Path, dpi: int) -> bool:
+    import shutil
     import pymupdf
 
     target = out_root / pdf_path.stem
@@ -389,6 +392,8 @@ def _convert_one_file(args_tuple: tuple[Path, Path, int, bool]) -> bool:
 
 
 def cmd_to_img(args: argparse.Namespace) -> int:
+    from concurrent.futures import ProcessPoolExecutor
+
     if args.poppler_path:
         print("[WARN] --poppler-path is ignored (the pymupdf backend does not use poppler).")
 
@@ -459,6 +464,7 @@ def _rename_one(path_str: str) -> None:
 
 
 def cmd_rename_pages(args: argparse.Namespace) -> int:
+    from concurrent.futures import ProcessPoolExecutor
     from dh import MAX_WORKERS
 
     root = Path.cwd()
@@ -612,6 +618,7 @@ def _shrink_gs_mobile(pdf: Path) -> None:
 
 
 def _shrink_qpdf(pdf: Path) -> None:
+    import shutil
     from dh import fsz
 
     if not shutil.which("qpdf"):
@@ -643,6 +650,7 @@ def _shrink_dispatch(path_str: str, engine: str) -> None:
 
 
 def cmd_shrink(args: argparse.Namespace) -> int:
+    from concurrent.futures import ProcessPoolExecutor
     from dh import MAX_WORKERS, fsz, gsz
 
     files = collect_pdfs(args.inputs) if args.inputs else collect_pdfs([str(Path.cwd())])
@@ -704,6 +712,8 @@ def _split_by_size(input_path: Path, output_dir: Path, max_mb: int) -> None:
 
 
 def cmd_split_size(args: argparse.Namespace) -> int:
+    from concurrent.futures import ProcessPoolExecutor
+
     out_dir = Path(args.output).resolve()
     out_dir.mkdir(parents=True, exist_ok=True)
     files = collect_pdfs(args.inputs) if args.inputs else list(Path.cwd().rglob("*.pdf"))
@@ -744,6 +754,8 @@ def _split_by_page(input_path: Path, output_dir: Path) -> None:
 
 
 def cmd_split_page(args: argparse.Namespace) -> int:
+    from concurrent.futures import ProcessPoolExecutor
+
     out_dir = Path(args.output).resolve()
     out_dir.mkdir(parents=True, exist_ok=True)
     files = collect_pdfs(args.inputs) if args.inputs else list(Path.cwd().rglob("*.pdf"))

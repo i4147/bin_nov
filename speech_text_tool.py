@@ -8,11 +8,7 @@ Speech-to-text and text-to-speech utilities (transcribe, speak, play).
 from __future__ import annotations
 
 import argparse
-import shlex
-import subprocess
 import sys
-import tempfile
-from urllib.request import pathname2url
 from pathlib import Path
 from typing import TYPE_CHECKING
 from collections.abc import Sequence
@@ -52,6 +48,7 @@ def chunk_text(text: str, max_chars: int = DEFAULT_MAX_CHARS) -> list[str]:
 
 
 def transcribe_google(audio_path: Path, output: Path, chunk_seconds: int) -> int:
+    import tempfile
 
     from dh import atomic_write
 
@@ -121,6 +118,8 @@ def cmd_transcribe(args: argparse.Namespace) -> int:
 
 
 def cmd_speak(args: argparse.Namespace) -> int:
+    import shlex
+    import subprocess
 
     if not args.file.is_file():
         print(f"Error: file not found: {args.file}", file=sys.stderr)
@@ -142,6 +141,7 @@ def cmd_speak(args: argparse.Namespace) -> int:
 
 
 def cmd_play(args: argparse.Namespace) -> int:
+    from urllib.request import pathname2url
 
     try:
         import gi

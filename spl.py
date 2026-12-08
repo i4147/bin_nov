@@ -8,10 +8,7 @@ Unified text splitting and merging toolkit.
 from __future__ import annotations
 
 import argparse
-import concurrent.futures
-import string
 import sys
-import uuid
 from typing import TYPE_CHECKING
 from dataclasses import dataclass
 from pathlib import Path
@@ -55,6 +52,7 @@ def collect_files(
 
 
 def random_filename(ext: str = "txt") -> str:
+    import uuid
 
     return f"{uuid.uuid4().hex}.{ext}" if ext else f"{uuid.uuid4().hex}.txt"
 
@@ -285,6 +283,7 @@ def process_split_chars_file(path: Path, config: SplitCharsConfig) -> tuple[Path
 
 
 def cmd_split_chars(args: argparse.Namespace) -> int:
+    import concurrent.futures
 
     from dh import MAX_WORKERS
     from loguru import logger
@@ -411,6 +410,7 @@ def cmd_split_delimiter(args: argparse.Namespace) -> int:
 
 
 def cmd_split_by_letter(args: argparse.Namespace) -> int:
+    import string
 
     path = Path(args.path)
     if not path.is_file():

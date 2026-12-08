@@ -10,13 +10,12 @@ Usage:
 
 from __future__ import annotations
 
-import subprocess
-from pathlib import Path
 import sys
 
 
 def get_installed_packages() -> set[str]:
     """Return the set of packages whose dpkg status is 'install ok installed'."""
+    import subprocess
 
     try:
         proc = subprocess.run(
@@ -47,6 +46,7 @@ def get_installed_packages() -> set[str]:
 
 
 def main(argv: list[str]) -> int:
+    from pathlib import Path
     from dh import atomic_write
 
     if len(argv) != 2:

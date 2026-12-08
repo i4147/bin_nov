@@ -19,8 +19,6 @@ Command-line script:
 
 from __future__ import annotations
 
-import argparse
-import contextlib
 import sys
 from typing import TYPE_CHECKING
 from html.parser import HTMLParser
@@ -103,6 +101,7 @@ def check_html_file(path: Path) -> tuple[bool, list[str]]:
 
 
 def fix_html_file(path: Path) -> bool:
+    import contextlib
 
     from dh import atomic_write
 
@@ -220,6 +219,7 @@ def fix_html_file(path: Path) -> bool:
 
 
 def main() -> None:
+    import argparse
 
     parser = argparse.ArgumentParser(
         description="Check and optionally fix HTML tag balance in files recursively.",

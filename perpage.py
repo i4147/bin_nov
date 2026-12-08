@@ -23,7 +23,6 @@ Command-line script:
 from __future__ import annotations
 
 import argparse
-from multiprocessing.pool import Pool
 from pathlib import Path
 from typing import TYPE_CHECKING
 from multiprocessing.pool import AsyncResult
@@ -95,6 +94,7 @@ def _process_pdf_tuple(item: tuple[SplitTask]) -> SplitResult:
 
 
 def _run_pool(tasks: Sequence[SplitTask], method: str) -> list[SplitResult]:
+    from multiprocessing.pool import Pool
 
     from dh import MAX_WORKERS
 

@@ -8,14 +8,6 @@ Strip selected Python comments, docstrings, and annotations in place.
 from __future__ import annotations
 
 import argparse
-import ast
-import difflib
-import json
-import multiprocessing
-import stat
-import sys
-import textwrap
-from dataclasses import asdict
 from typing import TYPE_CHECKING, TypeGuard
 from dataclasses import dataclass
 from pathlib import Path
@@ -116,6 +108,8 @@ def commented_code_lines(source: str) -> frozenset[int]:
     run: list[tuple[int, str]] = []
 
     def is_valid(candidate: str) -> bool:
+        import ast
+        import textwrap
 
         if not candidate.strip():
             return False
@@ -165,6 +159,7 @@ def is_protected_comment(comment: str, line_number: int, remove_everything: bool
 
 
 def is_string_expression(value: cst.BaseExpression) -> bool:
+    import ast
 
     if isinstance(value, cst.SimpleString):
         try:
@@ -353,11 +348,13 @@ class StripTransformer(cst.CSTTransformer):
 
 
 def validate_python(source: str, path: Path) -> None:
+    import ast
 
     ast.parse(source, filename=str(path), mode="exec", feature_version=(3, 12))
 
 
 def make_diff(path: Path, original: str, transformed: str) -> str:
+    import difflib
 
     return "".join(
         difflib.unified_diff(
@@ -370,6 +367,7 @@ def make_diff(path: Path, original: str, transformed: str) -> str:
 
 
 def process_file(item: WorkItem) -> FileResult:
+    import stat
 
     from dh import atomic_write
     from libcst.metadata import MetadataWrapper
@@ -538,6 +536,7 @@ def create_work_items(
 
 
 def run_pool(items: Sequence[WorkItem], workers: int, method: str) -> list[FileResult]:
+    import multiprocessing
 
     if not items:
         return []
@@ -552,6 +551,7 @@ def run_pool(items: Sequence[WorkItem], workers: int, method: str) -> list[FileR
 
 
 def result_data(result: FileResult, include_diff: bool) -> dict[str, object]:
+    from dataclasses import asdict
 
     data = asdict(result)
     if not include_diff:
@@ -591,6 +591,8 @@ def report_results(
     json_output: bool,
     quiet: bool,
 ) -> None:
+    import json
+    import sys
 
     summary = summary_data(results)
     if json_output:
@@ -684,6 +686,7 @@ def build_parser() -> argparse.ArgumentParser:
 
 
 def configure_logging(quiet: int, verbose: int) -> None:
+    import sys
 
     from loguru import logger
 

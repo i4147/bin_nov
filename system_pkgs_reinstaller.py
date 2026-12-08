@@ -13,9 +13,6 @@ Examples:
 
 from __future__ import annotations
 
-import glob
-import json
-import sys
 from typing import TYPE_CHECKING
 import os
 from pathlib import Path
@@ -39,6 +36,7 @@ def read_packages(filepath: Path) -> list[str]:
 
 
 def load_progress(progress_file: Path) -> dict[str, Any]:
+    import json
 
     if not progress_file.exists():
         return {"completed": [], "failed": [], "current": None}
@@ -61,6 +59,7 @@ def save_progress(progress_file: Path, progress: dict[str, Any]) -> None:
 
 
 def cleanup_deb(pkg: str) -> list[Path]:
+    import glob
 
     patterns: list[str] = [
         f"{pkg}_*.deb",
@@ -96,6 +95,7 @@ def reinstall(pkg: str) -> None:
 
 
 def main() -> None:
+    import sys
 
     args: list[str] = [a for a in sys.argv[1:] if not a.startswith("--")]
     flags: set[str] = {a for a in sys.argv[1:] if a.startswith("--")}

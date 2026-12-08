@@ -19,14 +19,6 @@ Command-line script:
 
 from __future__ import annotations
 
-import argparse
-import json
-import os
-import signal
-import sys
-import time
-from concurrent.futures import ThreadPoolExecutor, as_completed
-from threading import Lock
 from pathlib import Path
 from typing import TYPE_CHECKING
 from typing import Any, Callable, Optional
@@ -120,6 +112,7 @@ shutdown_flag: bool = False
 
 
 def setup_logging(log_file: str = "translate_chunks.log") -> None:
+    import sys
 
     from loguru import logger
 
@@ -156,6 +149,7 @@ def split_into_chunks(text: str, chunk_size: int) -> list[str]:
 
 
 def load_existing_output(output_path: Path) -> dict[str, str]:
+    import json
 
     from loguru import logger
 
@@ -212,6 +206,7 @@ def make_deepl_translator(source: str, target: str) -> Callable[[str], str]:
     target_lang = LANG_MAPPING["deepl"].get(target, target)
 
     def translate(text: str) -> str:
+        import os
 
         from loguru import logger
 
@@ -279,6 +274,7 @@ def make_translators_bing_translator(source: str, target: str) -> Callable[[str]
 
 
 def make_googletrans_translator(source: str, target: str) -> Callable[[str], str]:
+    from threading import Lock
 
     try:
         from googletrans import Translator
@@ -307,6 +303,7 @@ def make_googletrans_translator(source: str, target: str) -> Callable[[str], str
 
 
 def make_pygoogletranslation_translator(source: str, target: str) -> Callable[[str], str]:
+    from threading import Lock
 
     try:
         from pygoogletranslation import Translator
@@ -370,6 +367,7 @@ def translate_chunk(
     max_retries: int = MAX_RETRIES,
     backoff_base: int = BACKOFF_BASE,
 ) -> tuple[int, Optional[str]]:
+    import time
 
     from loguru import logger
 
@@ -405,6 +403,7 @@ def process_chunks(
     failed_path: Path,
     existing_output: dict[str, str],
 ) -> None:
+    from concurrent.futures import ThreadPoolExecutor, as_completed
 
     from loguru import logger
 
@@ -440,6 +439,9 @@ def process_chunks(
 
 
 def main() -> None:
+    import argparse
+    import signal
+    import sys
 
     from dh import MAX_WORKERS
     from loguru import logger

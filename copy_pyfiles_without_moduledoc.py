@@ -13,7 +13,6 @@ Examples:
 
 from __future__ import annotations
 
-import shutil
 from pathlib import Path
 from typing import TYPE_CHECKING
 
@@ -28,6 +27,7 @@ def has_module_docstring(path: Path) -> bool:
 
 
 def main() -> None:
+    import shutil
 
     source_dir = Path()
     dest_dir = Path.home() / "tmp" / "notannotated"

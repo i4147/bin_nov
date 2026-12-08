@@ -28,7 +28,6 @@ from __future__ import annotations
 import argparse
 import ast
 import sys
-from concurrent.futures import ProcessPoolExecutor
 from typing import TYPE_CHECKING
 from pathlib import Path
 import re
@@ -250,6 +249,7 @@ def _resolve_excludes(args: argparse.Namespace) -> frozenset[str]:
 
 
 def run_check(args: argparse.Namespace) -> int:
+    from concurrent.futures import ProcessPoolExecutor
 
     from dh import MAX_WORKERS
     from loguru import logger
@@ -314,6 +314,7 @@ def _classify(
 
 
 def run_fix(args: argparse.Namespace) -> int:
+    from concurrent.futures import ProcessPoolExecutor
 
     from dh import MAX_WORKERS
     from loguru import logger

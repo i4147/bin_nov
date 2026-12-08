@@ -22,7 +22,6 @@ Command-line script:
 
 from __future__ import annotations
 
-import argparse
 from typing import TYPE_CHECKING
 from pathlib import Path
 import re
@@ -98,6 +97,7 @@ def _iter_py_files(root: Path) -> Iterator[Path]:
 
 
 def main(argv: list[str] | None = None) -> int:
+    import argparse
 
     ap = argparse.ArgumentParser(
         description="Refactor MicroPython .py files to standard Python.",

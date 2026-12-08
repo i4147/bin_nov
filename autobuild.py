@@ -13,9 +13,6 @@ Examples:
 
 from __future__ import annotations
 
-import subprocess
-import sys
-from multiprocessing import Pool
 from pathlib import Path
 
 
@@ -30,6 +27,8 @@ def is_package_dir(path: Path) -> bool:
 
 
 def build_wheel(pkg_dir: Path) -> tuple[str, bool, str]:
+    import subprocess
+    import sys
 
     try:
         result = subprocess.run(
@@ -54,6 +53,7 @@ def build_wheel(pkg_dir: Path) -> tuple[str, bool, str]:
 
 
 def main() -> None:
+    from multiprocessing import Pool
 
     from dh import MAX_WORKERS
 

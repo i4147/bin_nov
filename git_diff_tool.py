@@ -40,16 +40,14 @@ Command-line script:
 from __future__ import annotations
 
 import argparse
-import json
-import subprocess
 import sys
-from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
 from typing import TYPE_CHECKING
 from collections.abc import Sequence
 
 
 def run_git(repo: Path, *git_args: str) -> str:
+    import subprocess
 
     proc = subprocess.run(["git", *git_args], cwd=repo, capture_output=True, text=True)
     if proc.returncode != 0:
@@ -117,6 +115,7 @@ def file_stats(repo: Path, older: str, newer: str) -> list[dict[str, object]]:
 
 
 def cmd_diff(args: argparse.Namespace) -> int:
+    import json
 
     from dh import atomic_write
 
@@ -167,6 +166,7 @@ def repo_status(repo: Path) -> dict[str, object]:
 
 
 def cmd_status(args: argparse.Namespace) -> int:
+    from concurrent.futures import ProcessPoolExecutor
 
     from dh import MAX_WORKERS
 
@@ -189,6 +189,7 @@ def cmd_status(args: argparse.Namespace) -> int:
 
 
 def cmd_added_files(args: argparse.Namespace) -> int:
+    import json
 
     from dh import atomic_write
 

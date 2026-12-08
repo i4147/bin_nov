@@ -1,9 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
-import multiprocessing as mp
-import os
 import re
-import shutil
-import sys
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -37,6 +33,8 @@ _UNSAFE_CHARS: re.Pattern[str] = re.compile(r"[^0-9A-Za-z_.-]")
 
 
 def _resolve_max_workers() -> int:
+    import os
+
     cpu_total: int = os.cpu_count() or 1
     configured: object = None
     try:
@@ -85,6 +83,8 @@ def _resolve_path(path: Path) -> Path | None:
 
 
 def collect_files(inputs: list[str]) -> tuple[list[Path], list[str]]:
+    import os
+
     files: list[Path] = []
     warnings: list[str] = []
     seen: set[Path] = set()
@@ -147,6 +147,8 @@ def is_constant_name(name: str) -> bool:
 
 
 def sanitize_component(name: str) -> str:
+    import os
+
     safe: str = _UNSAFE_CHARS.sub("_", name.replace(os.sep, "_").replace("/", "_"))
     return safe or "_"
 
@@ -311,6 +313,8 @@ def build_source_key(path: Path, used_keys: set[str]) -> str:
 
 
 def reset_directory(directory: Path) -> list[str]:
+    import shutil
+
     errors: list[str] = []
     try:
         if directory.exists():
@@ -349,6 +353,9 @@ def count_entities(entities: dict[str, dict[str, str]]) -> int:
 
 
 def main() -> int:
+    import multiprocessing as mp
+    import sys
+
     inputs: list[str] = sys.argv[1:] or ["."]
     files: list[Path]
     discovery_warnings: list[str]

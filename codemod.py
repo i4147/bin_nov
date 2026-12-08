@@ -7,8 +7,6 @@ Targets the second positional argument (foreground) and an on_-prefixed third (b
 
 from __future__ import annotations
 
-from concurrent.futures import ProcessPoolExecutor
-from functools import partial
 from typing import TYPE_CHECKING, NamedTuple
 
 import libcst as cst
@@ -132,6 +130,8 @@ def main(
     paths: list[Path] = typer.Argument(..., help="Files or directories to scan."),
     write: bool = typer.Option(False, "-w", "--write", help="Apply changes (default is dry-run)."),
 ) -> None:
+    from concurrent.futures import ProcessPoolExecutor
+    from functools import partial
 
     files = _collect(paths)
 

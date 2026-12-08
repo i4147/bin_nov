@@ -13,9 +13,6 @@ Examples:
 
 from __future__ import annotations
 
-import ast
-import os
-import re
 from pathlib import Path
 
 
@@ -23,6 +20,7 @@ ROOT = Path.cwd().resolve()
 
 
 def sanitize_stem(filename: str) -> str:
+    import re
 
     assert filename.endswith(".py")
     stem = filename[:-3]
@@ -50,6 +48,7 @@ def to_pascal(sanitized: str) -> str:
 
 
 def folder_to_pascal(folder: str) -> str:
+    import re
 
     parts = [p for p in re.split(r"_+", folder) if p]
     out = "".join(p[:1].upper() + p[1:] for p in parts) or "Folder"
@@ -59,6 +58,8 @@ def folder_to_pascal(folder: str) -> str:
 
 
 def extract_info(text: str) -> tuple[str, list[str], str, str]:
+    import ast
+    import re
 
     funcs: list[str] = []
     desc = ""
@@ -98,6 +99,7 @@ def extract_info(text: str) -> tuple[str, list[str], str, str]:
 
 
 def build_unified(folder: Path, files: list[Path]) -> str:
+    import re
 
     folder_name = folder.name
     dispatcher = folder_to_pascal(folder_name) + "Unified"
@@ -342,6 +344,8 @@ if __name__ == "__main__":
 
 
 def main() -> int:
+    import ast
+    import os
 
     from dh import atomic_write, unique_path
 

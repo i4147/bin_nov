@@ -3,13 +3,7 @@
 from __future__ import annotations
 
 import argparse
-import io
-import re
-import shutil
-import subprocess
 import sys
-import tokenize
-import traceback
 from typing import TYPE_CHECKING, Any
 import ast
 import multiprocessing as mp
@@ -19,22 +13,24 @@ from typing import NamedTuple
 from dh import SKIP_DIRS
 from typing import Callable, Iterable, Sequence
 
-from loguru import logger as _loguru
 import libcst as cst
 from libcst import matchers as _m
-import astor
 
 
-_HAS_LIBCST = True
-_HAS_ASTOR = True
+_HAS_LIBCST: bool = True
+_HAS_ASTOR: bool = True
 FILE_COMMENT_KEYWORDS: tuple[str, ...] = ("editor", "type:", "fmt:")
 
 
 def log_error(msg: str) -> None:
+    from loguru import logger as _loguru
+
     _loguru.error(msg)
 
 
 def log_warning(msg: str) -> None:
+    from loguru import logger as _loguru
+
     _loguru.warning(msg)
 
 
@@ -76,6 +72,7 @@ def get_pyfiles(
 
 
 def safe_read_text(path: Path) -> tuple[str | None, str | None]:
+    import tokenize
 
     try:
         with tokenize.open(path) as f:
@@ -407,6 +404,8 @@ class _DocstringStripper(ast.NodeTransformer):
 
 
 def _extract_kept_comments(src: str, keep_noqa: bool) -> tuple[dict[int, list[str]], int]:
+    import io
+    import tokenize
 
     kept: dict[int, list[str]] = {}
     hash_only = 0
@@ -457,6 +456,8 @@ class _ASTResult(NamedTuple):
 
 
 def _ast_process_file(args: tuple[Path, str, bool, bool, bool, bool]) -> _ASTResult:
+    import astor
+
     path, unparser, preserve_shebang, preserve_file_comments, keep_noqa, dry_run = args
     src, err = safe_read_text(path)
     if err:
@@ -562,6 +563,7 @@ _LANG_EXTS: dict[str, str] = {
 
 
 def _regex_strip_text(src: str, ext: str, keep_strings: bool) -> str:
+    import re
 
     if ext in {"c", "cpp", "h", "hpp"}:
         src = re.sub(r"//.*", "", src)
@@ -591,6 +593,7 @@ class _RegexResult(NamedTuple):
 
 
 def _regex_process_file(args: tuple[Path, str, bool, bool, bool, bool]) -> _RegexResult:
+    import re
 
     path, lang_override, keep_strings, hash_only, dry_run, validate_python = args
     src, err = safe_read_text(path)
@@ -763,6 +766,8 @@ class _UnusedResult(NamedTuple):
 
 
 def _unused_process_file(args: tuple[Path, bool]) -> _UnusedResult:
+    import shutil
+    import traceback
 
     path, dry_run = args
     src, err = safe_read_text(path)
@@ -826,6 +831,7 @@ def _detect_jtc_language(path: Path, override: str) -> str | None:
 
 
 def _run_just_the_code(path: Path, language: str | None) -> tuple[bool, str | None]:
+    import subprocess
 
     cmd = ["just-the-code", "-s"]
     if language:

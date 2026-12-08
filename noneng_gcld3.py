@@ -13,11 +13,9 @@ Examples:
 
 from __future__ import annotations
 
-import os
 from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
-from pathlib import Path
 
 import gcld3
 from typing import Optional
@@ -65,6 +63,8 @@ def detect_language(text: str) -> Detection:
 
 
 def scan_and_detect(root_dir: str = ".") -> None:
+    import os
+    from pathlib import Path
 
     print(f"Scanning directory: {Path(root_dir).absolute()}\n")
     print(f"{'File Path':<40} | {'Language':<12} | {'Prob':>6} | {'Source':<10} | Snippet")

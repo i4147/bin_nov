@@ -13,7 +13,6 @@ Examples:
 
 from __future__ import annotations
 
-import secrets
 from pathlib import Path
 from typing import TYPE_CHECKING
 
@@ -28,6 +27,7 @@ def convert_with_fonttools(src: Path, dst: Path) -> None:
 
 
 def main() -> None:
+    import secrets
 
     source_dir = Path("/sdcard/font")
     dst = Path.home() / ".termux" / "font.ttf"

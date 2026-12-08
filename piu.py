@@ -13,11 +13,9 @@ Examples:
 
 from __future__ import annotations
 
-import sys
-from importlib.metadata import distributions
-
 
 def get_installed_packages() -> list[str]:
+    from importlib.metadata import distributions
 
     return [dist.metadata["Name"] for dist in distributions() if dist.metadata["Name"] is not None]
 
@@ -30,6 +28,7 @@ def uninstall(packages: list[str]) -> int:
 
 
 def main() -> None:
+    import sys
 
     argv: list[str] = sys.argv[1:]
     if not argv:

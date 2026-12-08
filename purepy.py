@@ -23,7 +23,6 @@ Command-line script:
 from __future__ import annotations
 
 import argparse
-from multiprocessing.pool import Pool
 from pathlib import Path
 from typing import TYPE_CHECKING
 from multiprocessing.pool import AsyncResult
@@ -91,6 +90,7 @@ def _check_package_tuple(item: tuple[str]) -> PackageResult:
 
 
 def _run_pool(packages: Sequence[str], method: str) -> list[PackageResult]:
+    from multiprocessing.pool import Pool
 
     from dh import MAX_WORKERS
 

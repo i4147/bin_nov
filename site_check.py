@@ -13,18 +13,18 @@ Examples:
 
 from __future__ import annotations
 
-import importlib
-import os
-import pkgutil
-import py_compile
 from typing import TYPE_CHECKING
 import json
-from pathlib import Path
-import site
 from typing import Any
 
 
 def run_sanity_check() -> dict[str, list[Any]]:
+    import importlib
+    import os
+    import pkgutil
+    import py_compile
+    from pathlib import Path
+    import site
 
     issues = {"compilation_errors": [], "import_errors": []}
     site_dirs = site.getsitepackages()

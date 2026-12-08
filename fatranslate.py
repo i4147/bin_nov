@@ -26,10 +26,6 @@ Command-line script:
 from __future__ import annotations
 
 import argparse
-import json
-import sys
-import time
-from multiprocessing.pool import Pool
 from typing import TYPE_CHECKING
 from pathlib import Path
 import re
@@ -49,6 +45,7 @@ def read_nonempty_lines(path: Path) -> list[str]:
 
 
 def write_json(path: Path, data: dict[str, str]) -> None:
+    import json
 
     with path.open("w", encoding="utf-8") as file:
         json.dump(data, file, ensure_ascii=False, indent=2)
@@ -92,6 +89,7 @@ def translate_with_retry(
     retry_delay: float,
     context: str = "text",
 ) -> str | None:
+    import time
 
     from deep_translator import GoogleTranslator
     from loguru import logger
@@ -155,6 +153,7 @@ def translate_chunks(
     retries: int,
     retry_delay: float,
 ) -> dict[str, str]:
+    from multiprocessing.pool import Pool
 
     from loguru import logger
 
@@ -204,6 +203,7 @@ def translate_words(
     retries: int,
     retry_delay: float,
 ) -> dict[str, str]:
+    from multiprocessing.pool import Pool
 
     from loguru import logger
 
@@ -457,6 +457,7 @@ def build_parser() -> argparse.ArgumentParser:
 
 
 def main(argv: Sequence[str] | None = None) -> int:
+    import sys
 
     from loguru import logger
 

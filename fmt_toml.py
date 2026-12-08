@@ -24,7 +24,6 @@ from __future__ import annotations
 
 import argparse
 from io import StringIO
-from multiprocessing import Pool, cpu_count
 from typing import TYPE_CHECKING
 from dataclasses import dataclass
 from pathlib import Path
@@ -259,6 +258,7 @@ def find_toml_files(start_path: Path) -> list[Path]:
 
 
 def main() -> int:
+    from multiprocessing import Pool, cpu_count
 
     from dh import MAX_WORKERS
 

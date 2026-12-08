@@ -26,7 +26,6 @@ Command-line script:
 from __future__ import annotations
 
 import argparse
-import shutil
 import sys
 from pathlib import Path
 from typing import TYPE_CHECKING
@@ -117,6 +116,7 @@ def process_lines(
 
 
 def cmd_comment(args: argparse.Namespace) -> int:
+    import shutil
 
     from dh import atomic_write
 

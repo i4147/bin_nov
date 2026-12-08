@@ -13,9 +13,6 @@ Examples:
 
 from __future__ import annotations
 
-import shutil
-import subprocess
-import tempfile
 from pathlib import Path
 import sys
 from typing import TYPE_CHECKING
@@ -65,6 +62,9 @@ setup(
 
 
 def convert_egg_to_wheel(egg_root_path: str) -> str | None:
+    import shutil
+    import subprocess
+    import tempfile
 
     egg_root = Path(egg_root_path)
     if not egg_root.exists():

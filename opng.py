@@ -23,15 +23,6 @@ Command-line script:
 from __future__ import annotations
 
 import argparse
-import contextlib
-import os
-import shutil
-import stat
-import subprocess
-import sys
-import tempfile
-from functools import partial
-from multiprocessing import Pool
 from pathlib import Path
 from typing import TYPE_CHECKING, NamedTuple
 from typing import Final
@@ -186,6 +177,12 @@ def process_file(
     timeout: float,
     dry_run: bool,
 ) -> ProcessResult:
+    import contextlib
+    import os
+    import shutil
+    import stat
+    import subprocess
+    import tempfile
 
     try:
         target = path.resolve(strict=True)
@@ -429,6 +426,7 @@ def _classify(result: ProcessResult, dry_run: bool) -> str:
 
 
 def _emit_optipng_output(result: ProcessResult) -> None:
+    import sys
 
     if result.stdout:
         sys.stdout.write(result.stdout)
@@ -565,6 +563,8 @@ def _build_parser() -> argparse.ArgumentParser:
 
 
 def main(argv: Sequence[str] | None = None) -> int:
+    from functools import partial
+    from multiprocessing import Pool
 
     from dh import MAX_WORKERS
 

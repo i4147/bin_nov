@@ -13,12 +13,11 @@ Examples:
 
 from __future__ import annotations
 
-import json
-import sys
-from pathlib import Path
-
 
 def main() -> None:
+    import json
+    import sys
+    from pathlib import Path
 
     input_path = Path(sys.argv[1])
     output_path = input_path.with_suffix(".txt")

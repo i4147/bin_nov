@@ -19,13 +19,6 @@ Command-line script:
 
 from __future__ import annotations
 
-import argparse
-import json
-import multiprocessing as mp
-import random
-import signal
-import threading
-import time
 from typing import TYPE_CHECKING
 from pathlib import Path
 import re
@@ -83,6 +76,8 @@ def translate_chunk(
     source_lang: str,
     target_lang: str,
 ) -> tuple[list[str], str | None]:
+    import random
+    import time
 
     from deep_translator import GoogleTranslator
 
@@ -126,6 +121,8 @@ def save_progress(
     target_lang: str,
     output_type: str = "json",
 ) -> None:
+    import json
+    import time
 
     try:
         successful = {
@@ -189,6 +186,11 @@ def save_progress(
 
 
 def main() -> None:
+    import argparse
+    import multiprocessing as mp
+    import signal
+    import threading
+    import time
 
     from deep_translator import GoogleTranslator
     from dh import MAX_WORKERS

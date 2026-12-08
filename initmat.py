@@ -13,14 +13,13 @@ Examples:
 
 from __future__ import annotations
 
-import re
-import subprocess
-import sys
 from pathlib import Path
 from typing import TYPE_CHECKING
 
 
 def get_pkgname() -> str:
+    import re
+    import sys
 
     raw = sys.argv[1] if len(sys.argv) > 1 else Path.cwd().name
     pkgname = re.sub(r"[^0-9A-Za-z_]", "_", raw)
@@ -39,6 +38,7 @@ def write(path: Path, content: str) -> None:
 
 
 def main() -> None:
+    import subprocess
 
     pkgname = get_pkgname()
     root = Path.cwd()

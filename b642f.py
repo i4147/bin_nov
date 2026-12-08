@@ -13,8 +13,6 @@ Examples:
 
 from __future__ import annotations
 
-import base64
-from hashlib import sha256
 from typing import TYPE_CHECKING
 from pathlib import Path
 import sys
@@ -22,6 +20,7 @@ from typing import Any, Sequence
 
 
 def content_hash(data: bytes | str) -> str:
+    from hashlib import sha256
 
     if not isinstance(data, bytes):
         data = data.encode("utf8")
@@ -36,6 +35,7 @@ if not out_dir.exists():
 
 
 def try_again(txt: str, fout: Path) -> None:
+    import base64
 
     from dh import atomic_write
 
@@ -64,6 +64,7 @@ def clean_line(txt: str) -> str:
 
 
 def decode_base64_lines(path: Path) -> None:
+    import base64
 
     from dh import atomic_write, cprint
 

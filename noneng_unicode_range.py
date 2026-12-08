@@ -13,8 +13,6 @@ Examples:
 
 from __future__ import annotations
 
-import json
-import os
 import sys
 from pathlib import Path
 from typing import TYPE_CHECKING
@@ -83,6 +81,7 @@ def extract_sample(text: str, max_chars: int = 80) -> str:
 
 
 def iter_files(root: Path) -> Iterator[Path]:
+    import os
 
     root = root.resolve()
     for dirpath, dirnames, filenames in os.walk(root, followlinks=False):
@@ -125,6 +124,7 @@ def process_file(path: Path, root: Path) -> dict | None:
 
 
 def main() -> None:
+    import json
 
     root = Path.cwd()
     report: list[dict] = []

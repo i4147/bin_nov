@@ -5,14 +5,6 @@
 from __future__ import annotations
 
 import argparse
-import contextlib
-import csv
-import fnmatch
-import html
-import json
-import os
-import sys
-from multiprocessing import get_context
 from dataclasses import dataclass, field
 from pathlib import Path
 import re
@@ -167,6 +159,7 @@ def _is_binary(path: Path) -> bool:
 
 
 def _is_excluded(path: Path, patterns: tuple[str, ...]) -> bool:
+    import fnmatch
 
     if not patterns:
         return False
@@ -187,6 +180,7 @@ def _matches_extensions(path: Path, extensions: frozenset[str]) -> bool:
 
 
 def _iter_files(source: Path, opts: Options) -> Iterator[Path]:
+    import os
 
     from loguru import logger
 
@@ -343,6 +337,9 @@ def _emit_stream(
     records: Iterator[tuple[Path, list[tuple[str, int]]]],
     opts: Options,
 ) -> None:
+    import csv
+    import html
+    import json
 
     line_end = _line_end(opts)
 
@@ -415,6 +412,8 @@ def _emit_unique(
     records: list[tuple[str, int, int]],
     opts: Options,
 ) -> None:
+    import csv
+    import json
 
     line_end = _line_end(opts)
 
@@ -712,6 +711,7 @@ def _build_parser() -> argparse.ArgumentParser:
 
 
 def _configure_logging(verbose: bool, quiet: bool) -> None:
+    import sys
 
     from loguru import logger
 
@@ -731,6 +731,7 @@ def _configure_logging(verbose: bool, quiet: bool) -> None:
 
 
 def _read_stdin_paths() -> list[str]:
+    import sys
 
     from loguru import logger
 
@@ -766,6 +767,9 @@ def _parse_exclude_color(raw: str, config: ScanConfig) -> str | None:
 
 
 def main(argv: list[str] | None = None) -> int:
+    import contextlib
+    import sys
+    from multiprocessing import get_context
 
     from loguru import logger
 

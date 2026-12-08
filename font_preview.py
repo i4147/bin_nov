@@ -6,13 +6,9 @@
 from __future__ import annotations
 
 import argparse
-import os
 import re
-import tempfile
-from base64 import b64encode
 from html import escape
 from pathlib import Path
-from urllib.parse import quote
 
 
 DEFAULT_OUTPUT: Path = Path("font_preview.html")
@@ -38,7 +34,7 @@ SKIP_DIRS: frozenset[str] = frozenset({
     "dist",
 })
 
-FONT_FACE_TEMPLATE = """@font-face {{
+FONT_FACE_TEMPLATE: str = """@font-face {{
     font-family: '{family}';
     src: url("{src}") format("{css_format}");
     font-style: normal;
@@ -46,7 +42,7 @@ FONT_FACE_TEMPLATE = """@font-face {{
 }}
 """
 
-CARD_TEMPLATE = """
+CARD_TEMPLATE: str = """
 <section class="font-card">
   <div class="font-name">{label}</div>
   <div class="sample" style="font-family: '{family}', sans-serif">
@@ -55,7 +51,7 @@ CARD_TEMPLATE = """
   </div>
 </section>"""
 
-PAGE_TEMPLATE = """<!doctype html>
+PAGE_TEMPLATE: str = """<!doctype html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
@@ -114,7 +110,7 @@ filter.addEventListener('input', () => {
 # Matches both placeholders in one pass, so text inside inserted content is never re-substituted.
 _PLACEHOLDER = re.compile(r"__(FONT_FACES|CARDS)__")
 
-EPILOG = """\
+EPILOG: str = """\
 examples:
   python font_preview.py
   python font_preview.py ~/fonts
@@ -125,6 +121,8 @@ examples:
 
 def find_fonts(root: Path, output: Path) -> list[Path]:
     """Walk the tree, pruning skipped folders, and return font files sorted by path."""
+    import os
+
     skip = output.resolve()
     found: list[Path] = []
     for dirpath, dirnames, filenames in os.walk(root):
@@ -139,6 +137,10 @@ def find_fonts(root: Path, output: Path) -> list[Path]:
 
 def font_source(path: Path, output_dir: Path, embed: bool) -> str:
     """Return a data URI (embed mode) or a URL relative to the HTML file."""
+    import os
+    from base64 import b64encode
+    from urllib.parse import quote
+
     if embed:
         mime_type = FONT_FORMATS[path.suffix.lower()][0]
         encoded = b64encode(path.read_bytes()).decode("ascii")
@@ -148,6 +150,8 @@ def font_source(path: Path, output_dir: Path, embed: bool) -> str:
 
 
 def build_page(fonts: list[Path], root: Path, output_dir: Path, embed: bool) -> str:
+    import os
+
     faces: list[str] = []
     cards: list[str] = []
     for index, path in enumerate(fonts):
@@ -169,6 +173,9 @@ def build_page(fonts: list[Path], root: Path, output_dir: Path, embed: bool) -> 
 
 def atomic_write_text(path: Path, text: str) -> None:
     """Write to a temp file in the same directory, then rename it into place."""
+    import os
+    import tempfile
+
     data = text.encode("utf-8")
     fd, tmp_name = tempfile.mkstemp(dir=path.parent, prefix=f".{path.name}.", suffix=".tmp")
     try:

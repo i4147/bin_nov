@@ -11,35 +11,21 @@ from __future__ import annotations
 
 import argparse
 import ast
-import bz2
-import difflib
-import fnmatch
-import gzip
-import io
-import lzma
-import os
 import re
-import stat
 import sys
-import tarfile
-import tempfile
-import tokenize
-import zipfile
-from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, field
-from pathlib import PurePosixPath
-from typing import List, Optional, Sequence, Tuple
+from typing import Any, Iterable, List, Optional, Sequence, Tuple
 
 
-__version__ = "1.0.0"
+__version__: str = "1.0.0"
 
-PROG = "cclean"
+PROG: str = "cclean"
 
 # --------------------------------------------------------------------------- #
 # Constants
 # --------------------------------------------------------------------------- #
 
-DEFAULT_EXCLUDES = (
+DEFAULT_EXCLUDES: tuple[str, ...] = (
     ".git",
     ".hg",
     ".svn",
@@ -72,18 +58,18 @@ DEFAULT_EXCLUDES = (
     ".pixi",
 )
 
-TAR_EXTS = (".tar", ".tar.gz", ".tgz", ".tar.bz2", ".tbz2", ".tar.xz", ".txz")
-ZIP_EXTS = (".zip",)
-SINGLE_EXTS = (".gz", ".bz2", ".xz")
+TAR_EXTS: tuple[str, ...] = (".tar", ".tar.gz", ".tgz", ".tar.bz2", ".tbz2", ".tar.xz", ".txz")
+ZIP_EXTS: tuple[str,] = (".zip",)
+SINGLE_EXTS: tuple[str, str, str] = (".gz", ".bz2", ".xz")
 ARCHIVE_EXTS = ZIP_EXTS + TAR_EXTS + SINGLE_EXTS
 
 IDENT_RE = re.compile(r"[A-Za-z_][A-Za-z0-9_]*")
 
 TRY_NODES = (ast.Try,) + ((ast.TryStar,) if hasattr(ast, "TryStar") else ())
 
-EXIT_OK = 0
-EXIT_ISSUES = 1
-EXIT_ERROR = 2
+EXIT_OK: int = 0
+EXIT_ISSUES: int = 1
+EXIT_ERROR: int = 2
 
 # --------------------------------------------------------------------------- #
 # Data model
@@ -157,6 +143,9 @@ class Config:
 
 def decode_source(raw: bytes) -> Tuple[str, str, str]:
     """Return (normalised_text, encoding, newline)."""
+    import io
+    import tokenize
+
     if b"\x00" in raw[:8192]:
         raise SkipError("binary file")
     try:
@@ -191,6 +180,10 @@ def encode_source(text: str, encoding: str, newline: str) -> bytes:
 
 def write_source_file(path: str, text: str, encoding: str, newline: str) -> None:
     """Write `text` to `path` atomically, preserving mode and following symlinks."""
+    import os
+    import stat
+    import tempfile
+
     real = os.path.realpath(path)
     st = os.stat(real)
     data = encode_source(text, encoding, newline)
@@ -269,7 +262,7 @@ def _iter_annotation_strings(tree: ast.AST):
                 yield value.value
 
 
-def _plan_import_edit(node, keep: List[ast.alias], lines: Sequence[str]) -> Optional[Edit]:
+def _plan_import_edit(node: ast.AST, keep: List[ast.alias], lines: Sequence[str]) -> Optional[Edit]:
     """Build an edit that rewrites or deletes an import statement."""
     # Do not touch statements that share a line with other code.
     tail_last = lines[node.end_lineno - 1][node.end_col_offset :]
@@ -301,6 +294,9 @@ def _plan_import_edit(node, keep: List[ast.alias], lines: Sequence[str]) -> Opti
 
 def analyze_source(text: str, display: str, cfg: Config) -> Tuple[List[Issue], List[Edit]]:
     """Return (issues, edits) for a piece of Python source."""
+    import io
+    import tokenize
+
     issues: List[Issue] = []
     edits: List[Edit] = []
     lines = text.split("\n")
@@ -358,7 +354,7 @@ def analyze_source(text: str, display: str, cfg: Config) -> Tuple[List[Issue], L
     # ---- import inspection -------------------------------------------------
     import_nodes: List[Tuple[ast.AST, bool]] = []
 
-    def walk_imports(node, protected: bool) -> None:
+    def walk_imports(node: ast.AST, protected: bool) -> None:
         if isinstance(node, TRY_NODES):
             guarded = protected or any(_handler_catches_import_error(h) for h in node.handlers)
             for child in node.body:
@@ -491,6 +487,8 @@ def apply_edits(text: str, edits: Sequence[Edit]) -> str:
 
 
 def make_diff(old: str, new: str, display: str) -> str:
+    import difflib
+
     return "".join(
         difflib.unified_diff(
             old.splitlines(keepends=True),
@@ -541,6 +539,9 @@ def _analyze_bytes(raw: bytes, display: str, cfg: Config, write_path: Optional[s
 
 
 def process_path(path: str, display: str, cfg: Config) -> FileReport:
+    import os
+    import stat
+
     real = os.path.realpath(path)
     try:
         st = os.stat(real)
@@ -561,6 +562,8 @@ def process_path(path: str, display: str, cfg: Config) -> FileReport:
 
 
 def _safe_member_name(name: str) -> bool:
+    from pathlib import PurePosixPath
+
     if not name or name.startswith(("/", "\\")):
         return False
     if re.match(r"^[A-Za-z]:", name):
@@ -569,7 +572,7 @@ def _safe_member_name(name: str) -> bool:
     return ".." not in parts
 
 
-def _read_limited(stream, limit: int) -> bytes:
+def _read_limited(stream: Iterable[Any], limit: int) -> bytes:
     chunks: List[bytes] = []
     total = 0
     while True:
@@ -602,6 +605,14 @@ def _process_member(raw: bytes, name: str, display: str, cfg: Config, reports: L
 
 
 def process_archive(path: str, display: str, cfg: Config) -> List[FileReport]:
+    import bz2
+    import gzip
+    import io
+    import lzma
+    import os
+    import tarfile
+    import zipfile
+
     reports: List[FileReport] = []
     kind = _archive_kind(path)
     try:
@@ -682,10 +693,14 @@ def process_target(target: Target, cfg: Config) -> List[FileReport]:
 
 
 def _is_excluded(name: str, patterns: Sequence[str]) -> bool:
+    import fnmatch
+
     return any(fnmatch.fnmatchcase(name, pat) for pat in patterns)
 
 
 def _display(path: str) -> str:
+    import os
+
     try:
         rel = os.path.relpath(path)
     except ValueError:
@@ -694,6 +709,8 @@ def _display(path: str) -> str:
 
 
 def discover(paths: Sequence[str], cfg: Config) -> Tuple[List[Target], List[Tuple[str, str]]]:
+    import os
+
     targets: List[Target] = []
     errors: List[Tuple[str, str]] = []
     seen = set()
@@ -798,7 +815,7 @@ def emit_summary(reports: Sequence[FileReport], cfg: Config) -> None:
 # CLI
 # --------------------------------------------------------------------------- #
 
-EPILOG = """\
+EPILOG: str = """\
 examples:
   %(prog)s .                                  report issues in the current tree
   %(prog)s -m fix --diff src/ pkg/mod.py      show the fixes that would be applied
@@ -871,6 +888,9 @@ def build_parser() -> argparse.ArgumentParser:
 
 
 def main(argv: Optional[Sequence[str]] = None) -> int:
+    import os
+    from concurrent.futures import ThreadPoolExecutor
+
     parser = build_parser()
     args = parser.parse_args(argv)
 

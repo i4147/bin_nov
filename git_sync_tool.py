@@ -8,11 +8,8 @@ Bulk git sync: pull/restore every repo, rebase-sync, publish to GitHub. Analysis
 from __future__ import annotations
 
 import argparse
-import json
-import os
 import subprocess
 import sys
-import urllib.request
 from pathlib import Path
 from typing import TYPE_CHECKING
 from collections.abc import Sequence
@@ -181,6 +178,8 @@ def read_dotenv_token() -> str | None:
 
 def github_request(token: str, method: str, url: str, payload: dict[str, object] | None = None) -> dict[str, object]:
     """Small GitHub REST helper returning the parsed JSON body."""
+    import json
+    import urllib.request
 
     data: bytes | None = json.dumps(payload).encode() if payload is not None else None
     request = urllib.request.Request(url, data=data, method=method)
@@ -194,6 +193,7 @@ def github_request(token: str, method: str, url: str, payload: dict[str, object]
 
 def cmd_publish(args: argparse.Namespace) -> int:
     """Create GitHub repos for local repos that lack a remote, then push."""
+    import os
 
     token: str | None = os.environ.get("GITHUB_TOKEN") or read_dotenv_token()
     repos: list[Path] = [r for r in find_repos(args.root) if git_out(r, "remote") in (None, "")]

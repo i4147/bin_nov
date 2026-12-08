@@ -22,11 +22,7 @@ Command-line script:
 
 from __future__ import annotations
 
-import argparse
-import json
 import subprocess
-import sys
-from datetime import datetime, timezone
 from pathlib import Path
 from typing import TYPE_CHECKING
 from typing import Any, Sequence
@@ -159,6 +155,8 @@ class SubprocessBackend(Backend):
         return out_patch_path
 
     def write_commits_metadata(self, base_rev: str, head_rev: str, out_meta_path: Path) -> Path:
+        import json
+        from datetime import datetime, timezone
 
         git_log_fmt = "---%n%H|%an|%ae|%ad|%s"
         res = run(
@@ -348,6 +346,9 @@ def create_backend(name: str, repo_path: str = "."):
 
 
 def main() -> None:
+    import argparse
+    import json
+    import sys
 
     parser = argparse.ArgumentParser(description="Squash last N commits into one via saved patch + reset + apply.")
     parser.add_argument("N", type=int, help="Number of commits to squash (e.g., 3)")

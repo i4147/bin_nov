@@ -26,10 +26,7 @@ Command-line script:
 from __future__ import annotations
 
 import argparse
-import contextlib
-import json
 import sys
-from dataclasses import asdict
 from dataclasses import dataclass
 from pathlib import Path
 from typing import TYPE_CHECKING
@@ -66,6 +63,7 @@ def decode_with_pyzbar(image: object, qr_only: bool) -> list[DecodedCode] | None
 
 
 def decode_with_opencv(path: Path) -> list[DecodedCode] | None:
+    import contextlib
 
     try:
         import cv2
@@ -119,6 +117,8 @@ def find_images(inputs: Sequence[Path]) -> list[Path]:
 
 
 def cmd_read(args: argparse.Namespace) -> int:
+    import json
+    from dataclasses import asdict
 
     images: list[Path] = find_images(args.images)
     if not images:

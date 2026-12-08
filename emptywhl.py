@@ -13,12 +13,10 @@ Examples:
 
 from __future__ import annotations
 
-import csv
-import zipfile
-from pathlib import Path
-
 
 def is_empty_wheel(wheel_path: str) -> bool:
+    import csv
+    import zipfile
 
     print(f"checking {wheel_path}")
     try:
@@ -51,6 +49,7 @@ def is_empty_wheel(wheel_path: str) -> bool:
 
 
 def main() -> None:
+    from pathlib import Path
 
     current_dir = Path()
     wheel_files = list(current_dir.glob("*.whl"))

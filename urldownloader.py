@@ -13,16 +13,10 @@ Examples:
 
 from __future__ import annotations
 
-from hashlib import sha224
-from re import findall
-from shutil import move
-from tempfile import gettempdir
-from time import sleep
 from typing import TYPE_CHECKING
 
 from pathlib import Path
 
-from loguru import logger
 from requests import get
 from typing import Any, Callable, Optional
 
@@ -35,6 +29,8 @@ __version__: str = "1.0.5"
 
 class SaveToDisk:
     def __init__(self, file_path: Path, url: str) -> None:
+        from hashlib import sha224
+        from tempfile import gettempdir
 
         self._temp_path: Path = Path(
             gettempdir(),
@@ -43,6 +39,8 @@ class SaveToDisk:
         self._file_path: Path = file_path
 
     def _move_temporary(self, url: str) -> bool:
+        from shutil import move
+        from loguru import logger
 
         if self._file_path.exists():
             logger.info("File already exists")
@@ -52,6 +50,8 @@ class SaveToDisk:
         return True
 
     def get(self, url: str, headers: dict[str, str], timeout: int) -> bool:
+        from loguru import logger
+
         resume_byte_pos: int = self._temp_path.stat().st_size if self._temp_path.exists() else 0
         headers["Range"] = "bytes=%d-" % resume_byte_pos
         response: Response = get(url, headers=headers, stream=True, timeout=timeout)
@@ -72,6 +72,8 @@ def _get_url_data(
     timeout: int,
     wait: int,
 ) -> Optional[Any]:
+    from time import sleep
+    from loguru import logger
 
     for i in range(wait, tries):
         try:
@@ -89,6 +91,7 @@ def _get_url_data(
 
 
 def _get_file_name(url: str) -> str:
+    from re import findall
 
     url = url.strip("/")
     result = findall(r"/(\w+\.\w+)[?|$]", url)
@@ -106,6 +109,7 @@ def save_file(
     tries: int = 10,
     save_class: Callable[..., SaveToDisk] = SaveToDisk,
 ) -> bool:
+    from loguru import logger
 
     if not file_name:
         file_name = _get_file_name(url=url)

@@ -20,15 +20,10 @@ Tested on Termux / CPython 3.14.
 """
 
 from __future__ import annotations
-from concurrent.futures import ThreadPoolExecutor
-import contextlib
 from dataclasses import dataclass
 import importlib.metadata as md
-import json
 import os
 import pathlib
-import sys
-import sysconfig
 
 
 BINARY_SUFFIXES: tuple[str, ...] = (".so", ".pyd", ".dylib", ".dll", ".a", ".lib")
@@ -63,6 +58,10 @@ class Match:
 # ---------------------------------------------------------------------------
 def system_site_dirs() -> list[pathlib.Path]:
     """Return base-interpreter purelib/platlib dirs (venv-independent)."""
+    import contextlib
+    import sys
+    import sysconfig
+
     dirs: list[pathlib.Path] = []
     seen: set[pathlib.Path] = set()
 
@@ -97,6 +96,8 @@ def system_site_dirs() -> list[pathlib.Path]:
 # ---------------------------------------------------------------------------
 def _is_editable(dist: md.Distribution, files: list[pathlib.PurePath]) -> bool:
     """Return True if this distribution was installed in editable mode."""
+    import json
+
     # 1) PEP 610: direct_url.json containing  "dir_info": {"editable": true}
     try:
         raw = dist.read_text("direct_url.json")
@@ -254,6 +255,8 @@ def _check_candidate_safe(cand: Candidate) -> Match | None:
 # Main
 # ---------------------------------------------------------------------------
 def main() -> int:
+    from concurrent.futures import ThreadPoolExecutor
+
     site_dirs = system_site_dirs()
     if not site_dirs:
         print("error: no system site-packages directory found", file=sys.stderr)

@@ -43,10 +43,8 @@ Command-line script:
 from __future__ import annotations
 
 import argparse
-import io
 import re
 import sys
-from concurrent.futures import ProcessPoolExecutor
 from typing import TYPE_CHECKING
 import ast
 from pathlib import Path
@@ -393,6 +391,7 @@ def strip_libcst(
     preserve_shebang: bool = True,
     preserve_fmt_type: bool = True,
 ) -> tuple[Optional[str], int, int]:
+    import io
 
     if not HAS_LIBCST:
         return None, 0, 0
@@ -487,6 +486,7 @@ def cmd_strip(args: argparse.Namespace) -> int:
     failures = 0
 
     def iter_results():
+        from concurrent.futures import ProcessPoolExecutor
 
         from dh import MAX_WORKERS
 
@@ -585,6 +585,7 @@ def cmd_check(args: argparse.Namespace) -> int:
     print(f"Scanning {len(files)} Python files with {MAX_WORKERS} workers...\n")
 
     def iter_results():
+        from concurrent.futures import ProcessPoolExecutor
 
         from dh import MAX_WORKERS
 
@@ -683,6 +684,7 @@ def cmd_clean_module_doc(args: argparse.Namespace) -> int:
     jobs = [(str(f), args.top, args.pattern) for f in files]
 
     def iter_results():
+        from concurrent.futures import ProcessPoolExecutor
 
         from dh import MAX_WORKERS
 

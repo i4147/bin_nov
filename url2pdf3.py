@@ -13,11 +13,11 @@ Examples:
 
 from __future__ import annotations
 
-from urllib.parse import urlparse
 import sys
 
 
 def url_to_filename(url: str) -> str:
+    from urllib.parse import urlparse
 
     parsed = urlparse(url)
     if not parsed.scheme:

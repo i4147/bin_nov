@@ -7,14 +7,13 @@ Reads METADATA (RFC 822 headers) and the license/readme files from *.dist-info i
 
 from __future__ import annotations
 
-import configparser
-import glob
-import os
-import pprint
-from email.parser import HeaderParser
-
 
 def generate_setup(base_dir: str = ".") -> None:
+    import configparser
+    import glob
+    import os
+    import pprint
+    from email.parser import HeaderParser
     # 1. Locate the .dist-info directory
 
     dist_info_dirs = glob.glob(os.path.join(base_dir, "*.dist-info"))

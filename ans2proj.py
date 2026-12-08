@@ -13,7 +13,6 @@ Examples:
 
 from __future__ import annotations
 
-import sys
 from pathlib import Path
 import re
 from typing import TYPE_CHECKING
@@ -68,6 +67,7 @@ def write_file(root: Path, rel: str, content: str) -> bool:
 
 
 def main() -> int:
+    import sys
 
     from loguru import logger
 

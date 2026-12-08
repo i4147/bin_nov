@@ -19,14 +19,14 @@ Command-line script:
 
 from __future__ import annotations
 
-import shutil
 import argparse
-from pathlib import Path
 from typing import TYPE_CHECKING
 from typing import Any
 
 
 def folderize_directories(n_parts: int) -> None:
+    import shutil
+    from pathlib import Path
 
     from dh import gsz
 

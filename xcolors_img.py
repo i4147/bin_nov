@@ -7,10 +7,7 @@ Converts the image to RGB, tallies pixel frequencies with a Counter and prints t
 
 from __future__ import annotations
 
-import argparse
-import os
-from collections import Counter
-from typing import TYPE_CHECKING, cast
+from typing import TYPE_CHECKING
 from collections.abc import Iterable
 from typing import Any, Sequence
 
@@ -20,6 +17,8 @@ def rgb_to_hex(rgb: Sequence[Any]) -> str:
 
 
 def get_colors(image_path: str) -> tuple[list[tuple[tuple[int, int, int], int]], int]:
+    from collections import Counter
+    from typing import cast
 
     from PIL import Image
 
@@ -33,6 +32,8 @@ def get_colors(image_path: str) -> tuple[list[tuple[tuple[int, int, int], int]],
 
 
 def main() -> None:
+    import argparse
+    import os
 
     parser = argparse.ArgumentParser(description="Extract RGB and Hex color values from an image.")
     parser.add_argument("image", help="Path to the input image")

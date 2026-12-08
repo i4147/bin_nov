@@ -8,10 +8,9 @@ Image triage: brightness, face presence, NSFW sorting, face boxing. Analysis / d
 from __future__ import annotations
 
 import argparse
-import shutil
 import sys
 from pathlib import Path
-from typing import TYPE_CHECKING, cast
+from typing import TYPE_CHECKING
 from collections.abc import Iterable
 from typing import Any
 from collections.abc import Sequence
@@ -57,6 +56,8 @@ def find_images(root: Path, recursive: bool = True) -> list[Path]:
 # -------------------------------------------------------------- brightness
 def analyze_brightness(path: Path, dark_threshold: int, ratio_threshold: float) -> tuple[str, float]:
     """Return (Mostly Dark|Mostly Bright|Mixed, dark-ratio 0..1)."""
+    from typing import cast
+
     try:
         from PIL import Image
     except ImportError:
@@ -76,6 +77,7 @@ def analyze_brightness(path: Path, dark_threshold: int, ratio_threshold: float) 
 
 def cmd_brightness(args: argparse.Namespace) -> int:
     """Classify each image by its dark-pixel ratio."""
+    import shutil
 
     images: list[Path] = find_images(args.target)
     if not images:
@@ -134,6 +136,7 @@ def count_faces(path: Path, cascade: Any, max_dimension: int) -> int | None:
 
 def cmd_faces(args: argparse.Namespace) -> int:
     """Report face counts; optionally copy faceless images aside."""
+    import shutil
 
     cascade: Any = load_cascade(args.cascade_dir)
     images: list[Path] = find_images(args.target)
@@ -252,6 +255,7 @@ def classify_nudenet(path: Path, threshold: float) -> str:
 
 def cmd_nsfw(args: argparse.Namespace) -> int:
     """Classify images as safe/sexy/porn (nudenet) or nude/not (nude)."""
+    import shutil
 
     images: list[Path] = find_images(args.target)
     out_root: Path = args.out_dir

@@ -24,7 +24,6 @@ from __future__ import annotations
 
 import argparse
 import sys
-from concurrent.futures import ProcessPoolExecutor, ThreadPoolExecutor, as_completed
 from pathlib import Path
 from typing import TYPE_CHECKING
 from typing import Any, Sequence
@@ -254,6 +253,7 @@ def _build_opts(args: argparse.Namespace) -> dict:
 
 
 def process_pdf(pdf: Path, args: argparse.Namespace) -> int:
+    from concurrent.futures import ProcessPoolExecutor, ThreadPoolExecutor, as_completed
 
     from dh import MAX_WORKERS, atomic_write
 

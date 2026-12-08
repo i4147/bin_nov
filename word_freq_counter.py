@@ -13,10 +13,7 @@ Examples:
 
 from __future__ import annotations
 
-import json
 from collections import Counter
-from datetime import datetime
-from multiprocessing import Pool
 from typing import TYPE_CHECKING
 from pathlib import Path
 import re
@@ -54,6 +51,7 @@ def collect_text_files(directory: Path | None = None) -> list[Path]:
 
 
 def process_files_parallel(paths: list[Path]) -> Counter[str]:
+    from multiprocessing import Pool
 
     from dh import MAX_WORKERS
     from loguru import logger
@@ -72,11 +70,13 @@ def process_files_parallel(paths: list[Path]) -> Counter[str]:
 
 
 def _now_isoformat() -> str:
+    from datetime import datetime
 
     return datetime.now().isoformat()
 
 
 def save_results_json(counter: Counter[str], output_file: Path) -> None:
+    import json
 
     sorted_words: dict[str, int] = dict(sorted(counter.items(), key=lambda x: (-x[1], x[0])))
     results: dict[str, Any] = {

@@ -19,14 +19,8 @@ Command-line script:
 
 from __future__ import annotations
 
-import argparse
-import bz2
-import gzip
-import lzma
 import os
-import shutil
 import sys
-import tempfile
 from pathlib import Path
 from typing import TYPE_CHECKING
 
@@ -45,6 +39,7 @@ ARCHIVE_SUFFIXES: dict[str, str] = {
 
 
 def list_matches(root: Path, algorithm: str, show_reduction: bool) -> None:
+    import tempfile
 
     suffixes = (".xz", ".gz", ".bz2", ".br", ".zst", ".lz4", ".7z")
     for source in root.rglob("*"):
@@ -72,6 +67,10 @@ def list_matches(root: Path, algorithm: str, show_reduction: bool) -> None:
 
 
 def compress_stream(source: Path, destination: Path, algorithm: str) -> None:
+    import bz2
+    import gzip
+    import lzma
+    import shutil
 
     if algorithm == "xz":
         with source.open("rb") as src, lzma.open(destination, "wb", preset=6) as dst:
@@ -115,6 +114,10 @@ def compress_stream(source: Path, destination: Path, algorithm: str) -> None:
 
 
 def decompress_stream(source: Path, destination: Path, algorithm: str) -> None:
+    import bz2
+    import gzip
+    import lzma
+    import shutil
 
     if algorithm == "xz":
         opener = lzma.open
@@ -164,6 +167,7 @@ def algorithm_for(path: Path):
 
 
 def compress_tree(root: Path, algorithm: str) -> None:
+    import tempfile
 
     freed = 0
     processed = 0
@@ -215,6 +219,7 @@ def compress_tree(root: Path, algorithm: str) -> None:
 
 
 def decompress_tree(root: Path) -> None:
+    import tempfile
 
     archives = list(root.rglob("*"))
     freed = 0
@@ -260,6 +265,7 @@ def decompress_tree(root: Path) -> None:
 
 
 def main() -> None:
+    import argparse
 
     parser = argparse.ArgumentParser(description="Recursively compress or decompress files under the current folder.")
     parser.add_argument(

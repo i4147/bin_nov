@@ -2,31 +2,17 @@
 
 from __future__ import annotations
 import argparse
-import contextlib
 from dataclasses import dataclass, field
-import difflib
-import fnmatch
-import io
-import json
-from multiprocessing import Pool
-import os
 from pathlib import Path
-import shutil
-import sys
-import tokenize
 from typing import Any, Iterator, Sequence
 
 import libcst as cst
 from libcst import CSTTransformer, CSTVisitor, RemovalSentinel
-from libcst.helpers import get_full_name_for_node
 from libcst.metadata import (
-    ExpressionContext,
     ExpressionContextProvider,
-    MetadataWrapper,
     ParentNodeProvider,
     PositionProvider,
 )
-from loguru import logger
 
 
 PROG: str = "cleanimports"
@@ -94,6 +80,9 @@ class Style:
 
 
 def _color_enabled(mode: str) -> bool:
+    import os
+    import sys
+
     if mode == "always":
         return True
     if mode == "never":
@@ -173,6 +162,8 @@ class _ImportInfo:
 
 
 def _import_alias_bound_name(alias: cst.ImportAlias) -> str:
+    from libcst.helpers import get_full_name_for_node
+
     asname = alias.asname
     if asname is not None and isinstance(asname.name, cst.Name):
         return asname.name.value
@@ -219,6 +210,8 @@ class _UsageVisitor(CSTVisitor):
         self.dynamic: bool = False
 
     def visit_Name(self, node: cst.Name) -> None:
+        from libcst.metadata import ExpressionContext
+
         ctx = self.get_metadata(ExpressionContextProvider, node, None)
         if ctx is None or ctx == ExpressionContext.LOAD:
             self.used.add(node.value)
@@ -405,6 +398,8 @@ class _InsertPass(CSTTransformer):
 
 
 def _analyze_source(source: str, filename: str) -> _FileResult:
+    from libcst.metadata import MetadataWrapper
+
     result = _FileResult(path=None, display=filename)
 
     try:
@@ -494,6 +489,9 @@ def _analyze_source(source: str, filename: str) -> _FileResult:
 
 
 def _process_file(task: _FileTask) -> _FileResult:
+    import io
+    import tokenize
+
     result = _FileResult(path=task.path, display=task.display)
     if not task.include_init and task.path.name == "__init__.py":
         return result
@@ -555,6 +553,8 @@ def _walk_dir(directory: Path, excludes: Sequence[str]) -> Iterator[Path]:
 
 
 def _matches_excludes(path: Path, base: Path, excludes: Sequence[str]) -> bool:
+    import fnmatch
+
     try:
         rel = path.relative_to(base)
     except ValueError:
@@ -570,6 +570,8 @@ def _matches_excludes(path: Path, base: Path, excludes: Sequence[str]) -> bool:
 
 
 def _name_matches_excludes(name: str, excludes: Sequence[str]) -> bool:
+    import fnmatch
+
     return any(fnmatch.fnmatchcase(name, pat) for pat in excludes)
 
 
@@ -593,6 +595,8 @@ def _cache_key(path: Path) -> str:
 
 
 def _load_cache(path: Path) -> dict[str, Any]:
+    import json
+
     if not path.exists():
         return {}
     try:
@@ -608,6 +612,10 @@ def _load_cache(path: Path) -> dict[str, Any]:
 
 
 def _save_cache(path: Path, entries: dict[str, Any]) -> None:
+    import json
+    import os
+    from loguru import logger
+
     payload = {"version": CACHE_VERSION, "entries": entries}
     try:
         tmp = path.with_name(path.name + ".tmp")
@@ -670,6 +678,10 @@ def _result_from_cache(task: _FileTask, entry: dict[str, Any]) -> _FileResult:
 
 
 def _apply_write(path: Path, new_source: str, encoding: str, backup: bool) -> None:
+    import contextlib
+    import os
+    import shutil
+
     if backup:
         bak = path.with_name(path.name + BACKUP_SUFFIX)
         shutil.copy2(path, bak)
@@ -685,6 +697,9 @@ def _apply_write(path: Path, new_source: str, encoding: str, backup: bool) -> No
 
 
 def _do_undo(paths: Sequence[Path], excludes: Sequence[str], style: Style) -> int:
+    import shutil
+    from loguru import logger
+
     count = 0
     for root in paths:
         if not root.exists():
@@ -714,6 +729,8 @@ def _do_undo(paths: Sequence[Path], excludes: Sequence[str], style: Style) -> in
 
 
 def _make_diff(display: str, old: str, new: str, style: Style) -> str:
+    import difflib
+
     diff = difflib.unified_diff(
         old.splitlines(keepends=True),
         new.splitlines(keepends=True),
@@ -742,6 +759,8 @@ def _print_result(
     style: Style,
     stats: _Stats,
 ) -> None:
+    from loguru import logger
+
     stats.scanned += 1
     if result.from_cache:
         stats.cached += 1
@@ -865,6 +884,10 @@ def _build_parser() -> argparse.ArgumentParser:
 
 
 def main(argv: Sequence[str] | None = None) -> int:
+    from multiprocessing import Pool
+    import sys
+    from loguru import logger
+
     parser = _build_parser()
     args = parser.parse_args(argv)
 

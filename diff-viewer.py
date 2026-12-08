@@ -7,24 +7,23 @@ then browse it in a colored, paged terminal viewer.
 Requires: pygit2 (pure Python bindings to libgit2; no `git` binary is invoked).
 """
 
-import argparse
-import curses
-import functools
-import os
+from __future__ import annotations
+
 import sys
 from pathlib import Path
 
 import pygit2
+from typing import Any
 
 
-__version__ = "2.0.0"
+__version__: str = "2.0.0"
 
-PAIR_ADD = 1
-PAIR_DEL = 2
-PAIR_HUNK = 3
-PAIR_HEADER = 4
+PAIR_ADD: int = 1
+PAIR_DEL: int = 2
+PAIR_HUNK: int = 3
+PAIR_HEADER: int = 4
 
-HEADER_PREFIXES = (
+HEADER_PREFIXES: tuple[str, ...] = (
     "diff --git",
     "index ",
     "--- ",
@@ -39,7 +38,7 @@ HEADER_PREFIXES = (
     "Binary files",
 )
 
-EPILOG = """\
+EPILOG: str = """\
 examples:
   %(prog)s                       diff HEAD~1 against HEAD and open the viewer
   %(prog)s 3                     diff HEAD~3 against HEAD
@@ -58,6 +57,8 @@ viewer keys:
 
 
 def positive_int(value: str) -> int:
+    import argparse
+
     try:
         number = int(value)
     except ValueError:
@@ -68,6 +69,8 @@ def positive_int(value: str) -> int:
 
 
 def non_negative_int(value: str) -> int:
+    import argparse
+
     try:
         number = int(value)
     except ValueError:
@@ -101,7 +104,7 @@ def resolve_base(head: pygit2.Commit, n: int):
     return cur
 
 
-def head_diff(repo: pygit2.Repository, n: int, context: int):
+def head_diff(repo: pygit2.Repository, n: int, context: int) -> tuple[str,]:
     """Return (head_commit, base_label, diff) for HEAD~N -> HEAD."""
     try:
         head = repo.head.peel(pygit2.Commit)
@@ -136,6 +139,8 @@ def brief_report(diff: pygit2.Diff, repo: pygit2.Repository) -> list[str]:
     rows = []
 
     def rel(path: str) -> str:
+        import os
+
         return os.path.relpath(workdir / path, cwd)
 
     for delta in diff.deltas:
@@ -170,6 +175,8 @@ def classify(line: str) -> str:
 
 
 def init_colors() -> bool:
+    import curses
+
     if not curses.has_colors():
         return False
     curses.start_color()
@@ -185,10 +192,12 @@ def init_colors() -> bool:
     return True
 
 
-KIND_TO_PAIR = {"add": PAIR_ADD, "del": PAIR_DEL, "hunk": PAIR_HUNK, "header": PAIR_HEADER}
+KIND_TO_PAIR: dict[str, int] = {"add": PAIR_ADD, "del": PAIR_DEL, "hunk": PAIR_HUNK, "header": PAIR_HEADER}
 
 
-def prompt(stdscr, text: str) -> str:
+def prompt(stdscr: Any, text: str) -> str:
+    import curses
+
     h, w = stdscr.getmaxyx()
     curses.echo()
     try:
@@ -201,7 +210,9 @@ def prompt(stdscr, text: str) -> str:
     return raw.decode(errors="replace")
 
 
-def viewer(stdscr, lines: list[str], use_color: bool) -> None:
+def viewer(stdscr: Any, lines: list[str], use_color: bool) -> None:
+    import curses
+
     try:
         curses.curs_set(0)
     except curses.error:
@@ -268,7 +279,11 @@ def viewer(stdscr, lines: list[str], use_color: bool) -> None:
 # ---------------------------------------------------------------- CLI
 
 
-def main(argv=None) -> int:
+def main(argv: list[str] | None = None) -> int:
+    import argparse
+    import curses
+    import functools
+
     parser = argparse.ArgumentParser(
         prog="diff_viewer.py",
         description="Save the diff between HEAD~N and HEAD as a .diff file, then browse it.",

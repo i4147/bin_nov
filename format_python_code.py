@@ -56,14 +56,7 @@ from __future__ import annotations
 
 import argparse
 import ast
-import io
-import subprocess
 import sys
-import time
-import tokenize
-import unicodedata
-from functools import partial
-from textwrap import fill as _fill
 from typing import TYPE_CHECKING
 from pathlib import Path
 import re
@@ -239,6 +232,8 @@ def cmd_fixindent(args: argparse.Namespace) -> int:
 
 
 def _tokenformat_apply(path: Path) -> None:
+    import io
+    import tokenize
 
     from dh import atomic_write
 
@@ -312,6 +307,7 @@ def _tokenformat_apply(path: Path) -> None:
 
 
 def cmd_tokenformat(args: argparse.Namespace) -> int:
+    import tokenize
 
     path = Path(args.file)
     if not path.is_file():
@@ -326,6 +322,7 @@ def cmd_tokenformat(args: argparse.Namespace) -> int:
 
 
 def _reflow_comment(text: str, indent: str, width: int) -> str:
+    from textwrap import fill as _fill
 
     return _fill(
         text,
@@ -338,6 +335,7 @@ def _reflow_comment(text: str, indent: str, width: int) -> str:
 
 
 def _reflow_docstring(body: str, token: str, width: int) -> str:
+    from textwrap import fill as _fill
 
     filled = _fill(
         body,
@@ -438,6 +436,7 @@ def cmd_reflow(args: argparse.Namespace) -> int:
 
 
 def _astor_apply(path: Path, backup: bool) -> None:
+    import unicodedata
 
     from dh import atomic_write, is_binary
 
@@ -504,6 +503,7 @@ def _looks_like_python(path: Path) -> bool:
 
 
 def _run_ruff(path: Path) -> tuple[bool, str]:
+    import subprocess
 
     try:
         result = subprocess.run(
@@ -692,6 +692,7 @@ def _format_with_style(text: str, style: str) -> str:
 
 
 def _format_one(path_str: str, style: str) -> bool:
+    import time
 
     from dh import atomic_write, cprint, format_time, fsz
 
@@ -719,6 +720,7 @@ def _format_one(path_str: str, style: str) -> bool:
 
 
 def cmd_format(args: argparse.Namespace) -> int:
+    from functools import partial
 
     from dh import get_pyfiles, mpf
 

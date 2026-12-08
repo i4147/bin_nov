@@ -8,10 +8,7 @@ Watch files/directories for changes (stdlib polling, no deps needed). Analysis /
 from __future__ import annotations
 
 import argparse
-import shutil
-import subprocess
 import sys
-import time
 from pathlib import Path
 from typing import TYPE_CHECKING
 from collections.abc import Sequence
@@ -67,6 +64,7 @@ def snapshot(root: Path, recursive: bool) -> dict[Path, float]:
 
 def safe_copy(src: Path, dest_root: Path, root: Path, preserve: bool) -> Path | None:
     """Copy *src* into *dest_root*, optionally preserving relative dirs."""
+    import shutil
 
     dest: Path = dest_root / (src.relative_to(root) if preserve and root in src.parents else Path(src.name))
     try:
@@ -94,6 +92,7 @@ def until_hit(lines: Sequence[str], patterns: Sequence[str]) -> bool:
 
 def cmd_watch(args: argparse.Namespace) -> int:
     """Watch a directory (or single file) and report/copy changes."""
+    import time
 
     root: Path = args.target
     if root.is_file():
@@ -143,6 +142,7 @@ def cmd_watch(args: argparse.Namespace) -> int:
 
 def watch_single_file(args: argparse.Namespace) -> int:
     """Watch one file's mtime, printing its tail on each change."""
+    import time
 
     path: Path = args.target
     print(f"Watching {path}; Ctrl+C to stop.")
@@ -181,6 +181,7 @@ def cmd_tail(args: argparse.Namespace) -> int:
 
 def run_command(template: str, changed: Path) -> None:
     """Run a shell command template where ``{}`` is the changed path."""
+    import subprocess
 
     subprocess.run(template.replace("{}", str(changed)), shell=True, check=False)
 

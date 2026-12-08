@@ -7,10 +7,9 @@ Detects each input's encoding with chardet, parses rows with the csv module and 
 
 from __future__ import annotations
 
-import argparse
 import csv
 import json
-from typing import TYPE_CHECKING, cast
+from typing import TYPE_CHECKING
 import asyncio
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -87,6 +86,7 @@ class ConversionConfig:
 
 
 async def detect_encoding_async(file_path: Path, detector: EncodingDetector | None = None) -> str:
+    from typing import cast
     import chardet
 
     detector = cast("EncodingDetector", detector or chardet)
@@ -258,6 +258,7 @@ async def convert_directory_async(directory: Path, config: ConversionConfig) -> 
 
 
 def parse_args() -> ConversionConfig:
+    import argparse
 
     parser = argparse.ArgumentParser(
         description="Convert CSV files to JSON",
@@ -408,6 +409,7 @@ async def main_async() -> int:
 
 
 async def main_async_fixed() -> int:
+    import argparse
 
     parser = argparse.ArgumentParser(description="Convert CSV files to JSON")
     # ... (same parser setup as parse_args)
@@ -423,6 +425,7 @@ async def main_async_fixed() -> int:
 
 
 async def run() -> int:
+    import argparse
 
     parser = argparse.ArgumentParser(description="Convert CSV files to JSON")
     parser.add_argument("path", type=Path, help="File or directory path")

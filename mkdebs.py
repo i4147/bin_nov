@@ -13,11 +13,6 @@ Examples:
 
 from __future__ import annotations
 
-import contextlib
-import os
-import shutil
-import sys
-import tarfile
 from pathlib import Path
 
 import apt_pkg
@@ -136,6 +131,9 @@ Description: {meta["Description"]}
 
 
 def copy_pkg_files(files: list[str], dest: Path) -> None:
+    import contextlib
+    import os
+    import shutil
 
     from dh import atomic_write
 
@@ -160,6 +158,7 @@ def copy_pkg_files(files: list[str], dest: Path) -> None:
 
 
 def build_tar_xz(source_dir: Path, output_path: Path) -> None:
+    import tarfile
 
     with tarfile.open(output_path, "w:xz") as tar:
         tar.add(source_dir, arcname=".")
@@ -185,6 +184,7 @@ def build_deb(pkg_dir: Path, output_deb: Path) -> None:
 
 
 def process_pkg(pkg_name: str) -> str | None:
+    import shutil
 
     try:
         pkg_dir = BASE_DIR / pkg_name
@@ -213,6 +213,7 @@ def process_pkg(pkg_name: str) -> str | None:
 
 
 def main() -> None:
+    import sys
 
     args = sys.argv[1:]
     pkgs = [p.strip() for p in args] if args else ["python", "mc", "python2"]

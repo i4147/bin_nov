@@ -23,11 +23,6 @@ Command-line script:
 from __future__ import annotations
 
 import argparse
-import sys
-from contextlib import ExitStack, suppress
-from itertools import islice
-from multiprocessing import Pool
-from tempfile import NamedTemporaryFile
 from dataclasses import dataclass
 from pathlib import Path
 from typing import TYPE_CHECKING
@@ -113,6 +108,7 @@ class ChunkResult:
 def _normalize_ranges(
     ranges: Sequence[tuple[int, int | None]],
 ) -> list[tuple[int, int]]:
+    import sys
 
     normalized: list[tuple[int, int]] = []
     for s, e in ranges:
@@ -208,6 +204,7 @@ def _worker(
 
 
 def _chunk_iter(stream: Iterable[Any], chunk_size: int) -> Iterator[list[str]]:
+    from itertools import islice
 
     while True:
         chunk = list(islice(stream, chunk_size))
@@ -230,6 +227,7 @@ def _arg_iter(
 
 
 def _dispatch(arg_iter: Iterator[tuple], use_pool: bool) -> Iterator[ChunkResult]:
+    from multiprocessing import Pool
 
     if use_pool:
         with Pool(processes=POOL_SIZE) as pool:
@@ -392,6 +390,9 @@ def _parse_args(
 
 
 def main(argv: Sequence[str] | None = None) -> int:
+    import sys
+    from contextlib import ExitStack, suppress
+    from tempfile import NamedTemporaryFile
 
     from loguru import logger
 

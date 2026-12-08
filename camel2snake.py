@@ -22,17 +22,6 @@ Command-line script:
 
 from __future__ import annotations
 
-import argparse
-import base64
-import difflib
-import hashlib
-import io
-import json
-import mmap
-import os
-import sys
-import tokenize
-from multiprocessing import Pool
 from typing import TYPE_CHECKING
 from pathlib import Path
 import re
@@ -99,6 +88,8 @@ def to_pascal(name: str) -> str | None:
 
 
 def read_bytes(path: Path) -> bytes:
+    import mmap
+    import os
 
     with path.open("rb") as f:
         if os.fstat(f.fileno()).st_size == 0:
@@ -111,6 +102,8 @@ def read_bytes(path: Path) -> bytes:
 
 
 def detect_encoding(data: bytes) -> str:
+    import io
+    import tokenize
 
     if data.startswith(b"\xef\xbb\xbf"):
         return "utf-8-sig"
@@ -122,6 +115,7 @@ def detect_encoding(data: bytes) -> str:
 
 
 def load_json(path: Path) -> dict:
+    import json
 
     if not path.exists():
         return {}
@@ -133,6 +127,7 @@ def load_json(path: Path) -> dict:
 
 
 def save_json(path: Path, obj: dict) -> None:
+    import json
 
     from dh import atomic_write
     from loguru import logger
@@ -152,6 +147,7 @@ def load_undo(path: Path) -> dict[str, dict]:
 
 
 def snapshot_undo(store: dict[str, dict], path: Path, data: bytes, encoding: str) -> None:
+    import base64
 
     key = str(path.resolve())
     if key in store:
@@ -160,6 +156,7 @@ def snapshot_undo(store: dict[str, dict], path: Path, data: bytes, encoding: str
 
 
 def restore_undo(store: dict[str, dict]) -> int:
+    import base64
 
     from dh import atomic_write
     from loguru import logger
@@ -214,6 +211,7 @@ def iter_py_files(root: Path) -> Iterator[Path]:
 
 
 def unified_diff(path: Path, old: str, new: str) -> str:
+    import difflib
 
     return "".join(
         difflib.unified_diff(
@@ -416,6 +414,7 @@ class FileResult(NamedTuple):
 def process_file(
     payload: tuple[Path, dict[str, str], dict[str, str], str | None, bool, bool, bool],
 ) -> FileResult:
+    import hashlib
 
     from dh import atomic_write
 
@@ -552,6 +551,7 @@ def gather(targets: list[Path]) -> list[Path]:
 
 
 def parse_targets(value: str) -> set[str]:
+    import argparse
 
     parts = {p.strip() for p in value.split(",") if p.strip()}
     invalid = parts - set(ALLOWED_TARGETS)
@@ -562,6 +562,9 @@ def parse_targets(value: str) -> set[str]:
 
 
 def main() -> int:
+    import argparse
+    import sys
+    from multiprocessing import Pool
 
     from dh import MAX_WORKERS
     from loguru import logger
@@ -680,6 +683,7 @@ def _handle_result(
     undo_store: dict[str, dict],
     diff_requested: bool,
 ) -> int:
+    import sys
 
     from loguru import logger
 

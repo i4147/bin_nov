@@ -22,11 +22,7 @@ Command-line script:
 
 from __future__ import annotations
 
-import argparse
-import io
-import multiprocessing as mp
 import sys
-import warnings
 from pathlib import Path
 import tokenize
 
@@ -81,6 +77,7 @@ def _fix_string_literal(tok_src: str) -> str | None:
 
 
 def fix_source(src: str) -> str:
+    import io
 
     try:
         tokens = list(tokenize.generate_tokens(io.StringIO(src).readline))
@@ -118,6 +115,7 @@ def fix_source(src: str) -> str:
 
 
 def syntax_warnings(src: str, filename: str) -> list[str] | None:
+    import warnings
 
     with warnings.catch_warnings(record=True) as caught:
         warnings.simplefilter("always")
@@ -186,6 +184,8 @@ def process_file(path_str: str, dry_run: bool, quiet: bool) -> Result:
 
 
 def main(argv: list[str] | None = None) -> int:
+    import argparse
+    import multiprocessing as mp
 
     from dh import MAX_WORKERS
 

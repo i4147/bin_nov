@@ -20,8 +20,6 @@ Command-line script:
 from __future__ import annotations
 
 import argparse
-import os
-from multiprocessing.pool import Pool
 from pathlib import Path
 import re
 from typing import TYPE_CHECKING
@@ -42,6 +40,7 @@ NamePair: TypeAlias = tuple[str, str]
 
 
 def walk_files(directory: str) -> Iterator[Path]:
+    import os
 
     for root, _dirs, files in os.walk(directory):
         for name in files:
@@ -76,6 +75,7 @@ def _translate_name_tuple(item: tuple[str]) -> NamePair:
 
 
 def _run_pool(names: Sequence[str], method: str) -> list[NamePair]:
+    from multiprocessing.pool import Pool
 
     from dh import MAX_WORKERS
 

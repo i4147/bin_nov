@@ -2,10 +2,6 @@
 from __future__ import annotations
 
 import argparse
-import json
-import os
-import sys
-from concurrent.futures import ProcessPoolExecutor
 from typing import TYPE_CHECKING
 from dataclasses import dataclass
 from pathlib import Path
@@ -58,6 +54,7 @@ class ScanOptions:
 
 def configure_logging(*, verbose: bool, quiet: bool, json_output: bool) -> None:
     """Configure loguru with multiprocess-safe enqueueing."""
+    import sys
 
     from loguru import logger
 
@@ -333,6 +330,7 @@ def discover_files(
     excluded_dirs: frozenset[str],
 ) -> list[Path]:
     """Discover .py files in root (non-recursively or recursively)."""
+    import os
 
     resolved_excluded_file = excluded_file.resolve()
     resolved_excluded_dirs = {
@@ -566,6 +564,8 @@ def parse_args() -> argparse.Namespace:
 
 
 def main() -> int:
+    import json
+    from concurrent.futures import ProcessPoolExecutor
 
     from loguru import logger
 

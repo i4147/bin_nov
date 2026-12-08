@@ -20,18 +20,8 @@ Command-line script:
 from __future__ import annotations
 
 import argparse
-import asyncio
-import importlib
-import inspect
-import json
-import os
-import platform
-import shutil
-import signal
 from collections import deque
-from concurrent.futures import ThreadPoolExecutor
 from typing import TYPE_CHECKING
-from pathlib import Path
 import sys
 import threading
 from typing import Callable
@@ -163,6 +153,7 @@ def _map_lang(key: str, code: str) -> str:
 
 
 def _import(module: str, hint: str):
+    import importlib
 
     try:
         return importlib.import_module(module)
@@ -171,6 +162,7 @@ def _import(module: str, hint: str):
 
 
 def _require_env(name: str, backend: str) -> str:
+    import os
 
     value = os.environ.get(name, "").strip()
     if not value:
@@ -199,6 +191,7 @@ def _make_deepl(source: str, target: str, script_path: str) -> Translator:
 
 
 def _make_deep_translator(source: str, target: str, script_path: str) -> Translator:
+    import os
 
     mod = _import("deep_translator", "pip install deep_translator")
     service = os.environ.get("DEEP_TRANSLATOR_SERVICE", "google").lower()
@@ -219,6 +212,7 @@ def _make_deep_translator(source: str, target: str, script_path: str) -> Transla
 
 
 def _make_libretranslate_remote(source: str, target: str, script_path: str) -> Translator:
+    import os
 
     url = _require_env("LIBRETRANSLATE_URL", "libretranslate_remote")
     mod = _import("deep_translator", "pip install deep_translator")
@@ -247,6 +241,7 @@ def _make_libretranslate_remote(source: str, target: str, script_path: str) -> T
 
 
 def _make_translate(source: str, target: str, script_path: str) -> Translator:
+    import os
 
     mod = _import("translate", "pip install translate")
     mod_file = getattr(mod, "__file__", None)
@@ -270,6 +265,7 @@ def _make_translate(source: str, target: str, script_path: str) -> Translator:
 
 
 def _make_translators_bing(source: str, target: str, script_path: str) -> Translator:
+    import shutil
 
     if shutil.which("node") is None:
         msg = "Node.js not found. Install it with: pkg install nodejs"
@@ -299,6 +295,8 @@ def _make_googletrans(source: str, target: str, script_path: str) -> Translator:
     src, tgt = _map_lang("googletrans", source), _map_lang("googletrans", target)
 
     def call(text: str) -> str:
+        import asyncio
+        import inspect
 
         with lock:
             res = instance.translate(text, src=src, dest=tgt)
@@ -327,6 +325,7 @@ def _make_pygoogletranslation(source: str, target: str, script_path: str) -> Tra
 
 
 def _make_boto3(source: str, target: str, script_path: str) -> Translator:
+    import os
 
     boto3 = _import("boto3", "pip install boto3")
     if boto3.Session().get_credentials() is None:
@@ -372,6 +371,7 @@ def _make_alibaba(source: str, target: str, script_path: str) -> Translator:
     src, tgt = _map_lang("alibaba", source), _map_lang("alibaba", target)
 
     def call(text: str) -> str:
+        import json
 
         client = core.AcsClient(key_id, key_secret, "cn-hangzhou")
         request = req_mod.TranslateGeneralRequest()
@@ -403,6 +403,7 @@ def _make_watson(source: str, target: str, script_path: str) -> Translator:
 
 
 def _make_azure(source: str, target: str, script_path: str) -> Translator:
+    import os
 
     key = _require_env("AZURE_TRANSLATOR_KEY", "azure")
     region = _require_env("AZURE_TRANSLATOR_REGION", "azure")
@@ -484,6 +485,7 @@ def _validate_backend_name(name: str) -> str:
 
 
 def _build_chain(preferred: Optional[str]) -> list[str]:
+    import os
 
     chain: list[str] = [preferred] if preferred else []
     for name in _DEFAULT_CHAIN:
@@ -554,6 +556,8 @@ def iter_words(path: str) -> Iterator[str]:
 
 
 def load_results(path: str) -> dict[str, str]:
+    import json
+    from pathlib import Path
 
     if not Path(path).exists():
         return {}
@@ -704,6 +708,11 @@ def print_next_steps(failed_count: int, args: argparse.Namespace) -> None:
 
 
 def run(args: argparse.Namespace) -> int:
+    import os
+    import platform
+    import signal
+    from concurrent.futures import ThreadPoolExecutor
+    from pathlib import Path
 
     if not Path(args.input).is_file():
         raise UserError("Input file '%s' not found. Create it with one word per line or pass -i." % args.input)

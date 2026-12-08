@@ -19,10 +19,6 @@ Command-line script:
 
 from __future__ import annotations
 
-import argparse
-import json
-import sys
-from concurrent.futures import InterpreterPoolExecutor
 from typing import TYPE_CHECKING
 import ast
 from pathlib import Path
@@ -230,6 +226,10 @@ def generate_html_report(categorized_duplicates: dict[str, list[dict[str, Any]]]
 
 
 def main() -> None:
+    import argparse
+    import json
+    import sys
+    from concurrent.futures import InterpreterPoolExecutor
 
     from dh import SKIP_DIRS, atomic_write
 

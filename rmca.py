@@ -8,8 +8,6 @@ Strip comments and docstrings from Python files (LibCST, AST and tree-sitter eng
 from __future__ import annotations
 
 import argparse
-import multiprocessing as mp
-import sys
 from typing import TYPE_CHECKING
 import ast as ast_module
 from pathlib import Path
@@ -40,6 +38,7 @@ SHEBANG_PREFIX: str = "#!"
 
 
 def setup_logger(verbose: bool = False) -> None:
+    import sys
 
     from loguru import logger
 
@@ -355,6 +354,8 @@ def process_file(file_path: Path, options: argparse.Namespace) -> tuple[Path, bo
 
 
 def main() -> None:
+    import multiprocessing as mp
+    import sys
 
     from dh import MAX_WORKERS
     from loguru import logger

@@ -13,9 +13,6 @@ Examples:
 
 from __future__ import annotations
 
-import json
-import re
-import sys
 from pathlib import Path
 from typing import TYPE_CHECKING
 from typing import Any
@@ -77,6 +74,7 @@ def parse_metadata_section(lines: list[Any]) -> tuple[dict[str, Any], int]:
 
 
 def find_section_boundaries(content: str, start_pos: int = 0):
+    import re
 
     sections = []
     pos = start_pos
@@ -100,6 +98,8 @@ def find_section_boundaries(content: str, start_pos: int = 0):
 
 
 def convert_metadata_to_notebook(metadata_path: Path) -> str:
+    import json
+    import re
 
     with open(metadata_path, "r", encoding="utf-8") as f:
         content = f.read()
@@ -156,6 +156,7 @@ def convert_metadata_to_notebook(metadata_path: Path) -> str:
 
 
 def main() -> None:
+    import sys
 
     if len(sys.argv) < 2:
         print("Usage: python metadata_to_notebook.py <METADATA_file>")

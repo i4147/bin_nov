@@ -1,11 +1,7 @@
 #!/data/data/com.termux/files/usr/bin/env python
 from __future__ import annotations
 
-import argparse
-import html
-import sys
-import time
-from collections import defaultdict, deque
+from collections import deque
 from importlib import metadata
 from typing import TYPE_CHECKING
 from pathlib import Path
@@ -17,6 +13,7 @@ REQ_SPLIT_RE = re.compile(r"[<>=!~\[\s]")
 
 
 def setup_logging(verbose: bool = False) -> None:
+    import sys
 
     from loguru import logger
 
@@ -35,6 +32,7 @@ def normalize_name(name: str) -> str:
 
 
 def get_installed_packages() -> dict[str, metadata.Distribution]:
+    import time
 
     from loguru import logger
 
@@ -77,6 +75,7 @@ def extract_dependencies(
 def build_dependency_graph(
     packages: dict[str, metadata.Distribution],
 ) -> dict[str, list[str]]:
+    import time
 
     from loguru import logger
 
@@ -108,6 +107,7 @@ def reachable_graph(
     graph: dict[str, list[str]],
     roots: list[str] | None,
 ) -> tuple[dict[str, list[str]], list[str]]:
+    import time
 
     from loguru import logger
 
@@ -152,6 +152,7 @@ def reachable_graph(
 
 def find_cycles(graph: dict[str, list[str]]) -> tuple[list[list[str]], set[tuple[str, str]]]:
     """Find dependency cycles using Tarjan's strongly connected components algorithm."""
+    import time
 
     from loguru import logger
 
@@ -270,6 +271,7 @@ def svg_text(
     anchor: str = "middle",
     weight: str = "normal",
 ) -> str:
+    import html
 
     escaped = html.escape(text)
     return (
@@ -288,6 +290,8 @@ def create_svg(
     *,
     max_per_row: int = 8,
 ) -> None:
+    import time
+    from collections import defaultdict
 
     from dh import atomic_write
     from loguru import logger
@@ -457,6 +461,8 @@ def create_svg(
 
 
 def main() -> None:
+    import argparse
+    import time
 
     from loguru import logger
 

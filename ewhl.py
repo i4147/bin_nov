@@ -22,14 +22,12 @@ Command-line script:
 
 from __future__ import annotations
 
-import argparse
-import shutil
-import zipfile
 from pathlib import Path
 from typing import TYPE_CHECKING
 
 
 def is_empty_wheel(wheel_path: Path) -> bool:
+    import zipfile
 
     try:
         with zipfile.ZipFile(wheel_path, "r") as zip_ref:
@@ -51,6 +49,7 @@ def is_empty_wheel(wheel_path: Path) -> bool:
 
 
 def move_empty_wheels(source_dir: Path, dest_dir_name: str = "empty_wheels") -> None:
+    import shutil
 
     source_path = Path(source_dir)
     dest_path = source_path / dest_dir_name
@@ -90,6 +89,7 @@ def move_empty_wheels(source_dir: Path, dest_dir_name: str = "empty_wheels") -> 
 
 
 def main() -> None:
+    import argparse
 
     parser = argparse.ArgumentParser(
         description="Move empty .whl files (only dist-info, no Python code) to a subdirectory"

@@ -12,8 +12,6 @@ Usage:
 
 from __future__ import annotations
 
-import sys
-from collections import OrderedDict
 from typing import TYPE_CHECKING
 import re
 from typing import Any, Iterable
@@ -122,6 +120,7 @@ def ask_conflict(section: str, key: str, v1: str, v2: str) -> str:
 # Merging
 # --------------------------------------------------------------------------
 def merge_sections(sections: Iterable[Any]):
+    from collections import OrderedDict
 
     groups = OrderedDict()
     for sec in sections:
@@ -255,6 +254,7 @@ def write_file(path: str, sections: Iterable[Any], indent: int) -> None:
 # Entry point
 # --------------------------------------------------------------------------
 def main() -> None:
+    import sys
 
     if len(sys.argv) != 2:
         print(f"Usage: {sys.argv[0]} <config-file>", file=sys.stderr)

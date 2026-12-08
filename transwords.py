@@ -13,9 +13,6 @@ Examples:
 
 from __future__ import annotations
 
-import json
-import time
-from multiprocessing import Pool
 from pathlib import Path
 from typing import TYPE_CHECKING, TypedDict
 from typing import Final
@@ -65,6 +62,7 @@ def chunk_file(file_path: Path, chunk_size: int = CHUNK_SIZE) -> list[Chunk]:
 
 
 def translate_chunk(chunk_data: Chunk, chunk_index: int, total_chunks: int) -> TranslationResult | None:
+    import time
 
     from deep_translator import GoogleTranslator
     from loguru import logger
@@ -90,6 +88,8 @@ def translate_chunk(chunk_data: Chunk, chunk_index: int, total_chunks: int) -> T
 
 
 def main() -> None:
+    import json
+    from multiprocessing import Pool
 
     from dh import MAX_WORKERS, atomic_write
     from loguru import logger

@@ -8,11 +8,6 @@ Detect and handle empty wheels and metadata-only installed packages.
 from __future__ import annotations
 
 import argparse
-import csv
-import shutil
-import subprocess
-import sys
-import sysconfig
 import textwrap
 from typing import TYPE_CHECKING
 from pathlib import Path
@@ -44,6 +39,7 @@ def _detect_dist_info_only(zf: zipfile.ZipFile, names: Sequence[str]) -> bool:
 
 
 def _detect_record(zf: zipfile.ZipFile, names: Sequence[str]) -> bool:
+    import csv
 
     prefix = _dist_info_prefix(names)
     if prefix is None:
@@ -172,11 +168,14 @@ def parse_wheel_name(path: Path) -> tuple[Optional[str], Optional[str]]:
 
 
 def default_site_packages() -> Path:
+    import sysconfig
 
     return Path(sysconfig.get_paths()["purelib"])
 
 
 def installed_packages() -> dict[str, str]:
+    import subprocess
+    import sys
 
     try:
         proc = subprocess.run(
@@ -197,6 +196,8 @@ def installed_packages() -> dict[str, str]:
 
 
 def pip_show(name: str) -> Optional[dict[str, str]]:
+    import subprocess
+    import sys
 
     try:
         proc = subprocess.run(
@@ -217,6 +218,8 @@ def pip_show(name: str) -> Optional[dict[str, str]]:
 
 
 def pip_show_location_and_files(name: str) -> tuple[Optional[str], bool]:
+    import subprocess
+    import sys
 
     try:
         proc = subprocess.run(
@@ -242,6 +245,7 @@ def pip_show_location_and_files(name: str) -> tuple[Optional[str], bool]:
 
 
 def is_empty_dist_info(dist_info: Path) -> bool:
+    import csv
 
     record = dist_info / "RECORD"
     if not record.is_file():
@@ -276,6 +280,8 @@ def find_empty_installed_packages(site_packages: Path) -> list[str]:
 
 
 def cmd_wheels(args: argparse.Namespace) -> int:
+    import shutil
+    import sys
 
     directory = Path(args.directory)
     if not directory.is_dir():

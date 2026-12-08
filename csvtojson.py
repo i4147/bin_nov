@@ -13,13 +13,13 @@ Examples:
 
 from __future__ import annotations
 
-import csv
-import json
 from pathlib import Path
 import sys
 
 
 def convert_csv_to_json(input_path: Path) -> None:
+    import csv
+    import json
 
     output_path = input_path.with_suffix(".json")
     with input_path.open("r", encoding="utf-8", newline="") as csv_file:

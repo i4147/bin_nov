@@ -1,8 +1,6 @@
 #!/data/data/com.termux/files/usr/bin/env python
 from __future__ import annotations
 
-import argparse
-import multiprocessing as mp
 import os
 
 
@@ -47,6 +45,8 @@ def matches(gist: dict, terms: list[str], language: str | None) -> bool:
 
 
 def main() -> None:
+    import argparse
+    import multiprocessing as mp
 
     from loguru import logger
 

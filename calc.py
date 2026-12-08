@@ -13,7 +13,6 @@ Examples:
 
 from __future__ import annotations
 
-import re
 from typing import TYPE_CHECKING
 import sys
 
@@ -141,6 +140,7 @@ class Calculator(Static):
 
 
 def parse_expression(expr: str):
+    import re
 
     expr = expr.replace(" ", "")
     pattern = r"^([\d.]+)\s*([+\-*/×÷])\s*([\d.]+)$"

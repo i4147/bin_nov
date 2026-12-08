@@ -2,10 +2,7 @@
 
 """Compare two Python files: shared/unique functions, classes, constants, and lines."""
 
-import argparse
-import ast
 import sys
-from pathlib import Path
 
 
 def is_constant_name(name: str) -> bool:
@@ -16,6 +13,8 @@ def is_constant_name(name: str) -> bool:
 
 def extract_symbols(source: str, filename: str) -> dict[str, set[str]]:
     """Collect top-level functions, classes, and constants from Python source."""
+    import ast
+
     tree = ast.parse(source, filename=filename)
     symbols = {"functions": set(), "classes": set(), "constants": set()}
 
@@ -46,6 +45,8 @@ def significant_lines(source: str) -> set[str]:
 
 
 def load_file(path: str) -> str:
+    from pathlib import Path
+
     file_path = Path(path)
     if file_path.suffix != ".py":
         raise ValueError(f"'{path}' is not a .py file")
@@ -86,6 +87,8 @@ def compare(path1: str, path2: str) -> None:
 
 
 def main() -> int:
+    import argparse
+
     parser = argparse.ArgumentParser(description="Compare two Python files.")
     parser.add_argument("file1", help="first .py file")
     parser.add_argument("file2", help="second .py file")

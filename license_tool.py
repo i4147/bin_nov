@@ -10,7 +10,6 @@ from __future__ import annotations
 import argparse
 import re
 import sys
-from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
 from typing import TYPE_CHECKING
 from collections.abc import Sequence
@@ -156,6 +155,7 @@ def text_files(root: Path, exclude: Path) -> list[Path]:
 
 def cmd_strip_text(args: argparse.Namespace) -> int:
     """Remove license-text blocks from all text files."""
+    from concurrent.futures import ProcessPoolExecutor
 
     from dh import fsz
 

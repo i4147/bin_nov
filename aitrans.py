@@ -16,10 +16,6 @@ Examples:
 
 from __future__ import annotations
 
-import argparse
-import glob
-import os
-import sys
 from pathlib import Path
 from typing import TYPE_CHECKING
 from typing import Any
@@ -36,6 +32,7 @@ except ImportError:
 
 
 def load_env_file(env_path: Path) -> None:
+    import os
 
     if not env_path.exists():
         return
@@ -52,6 +49,7 @@ def load_env_file(env_path: Path) -> None:
 
 class UniversalTranslator:
     def __init__(self) -> None:
+        import os
 
         home_env = Path.home() / ".env"
         load_env_file(home_env)
@@ -135,6 +133,9 @@ def process_file(file_path: str | Path, translator: Any, target_lang: str) -> No
 
 
 def main() -> None:
+    import argparse
+    import glob
+    import sys
 
     parser = argparse.ArgumentParser(description="Inplace file translator using ChatGPT (with Gemini fallback).")
     parser.add_argument(

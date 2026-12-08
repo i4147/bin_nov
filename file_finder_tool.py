@@ -8,7 +8,6 @@ Find/list files by name pattern, prefix, extension, or script-ness. Analysis / d
 from __future__ import annotations
 
 import argparse
-import fnmatch
 import sys
 from collections import Counter
 from pathlib import Path
@@ -48,6 +47,7 @@ def walk(root: Path, recursive: bool, follow_symlinks: bool) -> Iterator[Path]:
 
 def name_matches(path: Path, name: str | None, prefix: str | None, glob: str | None) -> bool:
     """True when the filename satisfies all given criteria."""
+    import fnmatch
 
     if name is not None and name not in path.name:
         return False

@@ -13,11 +13,10 @@ Examples:
 
 from __future__ import annotations
 
-import sys
-from pathlib import Path
-
 
 def main() -> int:
+    import sys
+    from pathlib import Path
 
     import cairosvg
 

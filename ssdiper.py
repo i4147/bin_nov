@@ -29,24 +29,22 @@ Behaviour:
 Exit codes: 0 ok, 2 usage error, 3 library error.
 """
 
-import argparse
-import ctypes
-import datetime
-import html
-import json
-import os
-import shutil
+from __future__ import annotations
+
 import sys
-import time
+from typing import Any, Iterable, Sequence, TextIO
 
 # ---------------------------------------------------------------------------
 # ssdeep binding: official package if present, else ctypes on libfuzzy
 # ---------------------------------------------------------------------------
 
-FUZZY_MAX_RESULT_LENGTH = 103  # from fuzzy.h (SSDEEP_BS *  ... + block size strings)
+FUZZY_MAX_RESULT_LENGTH: int = 103  # from fuzzy.h (SSDEEP_BS *  ... + block size strings)
 
 
 def _load_libfuzzy():
+    import ctypes
+    import os
+
     names = ["libfuzzy.so.2", "libfuzzy.so", "libfuzzy.dylib", "fuzzy.dll"]
     here = os.path.dirname(os.path.abspath(__file__))
     search_dirs = [
@@ -74,7 +72,9 @@ def _load_libfuzzy():
 class _Ssdeep:
     """Uniform interface around ssdeep.hash()/compare() semantics."""
 
-    def __init__(self):
+    def __init__(self) -> None:
+        import ctypes
+
         try:
             import ssdeep as _pkg  # official python binding
 
@@ -89,8 +89,10 @@ class _Ssdeep:
             self._lib = lib
             self._mode = "ctypes"
 
-    def hash_file(self, path):
+    def hash_file(self, path: str):
         """Return the ssdeep hash string of a file, or None on failure."""
+        import ctypes
+
         if self._mode == "package":
             return self._pkg.hash_from_file(path)
         buf = ctypes.create_string_buffer(FUZZY_MAX_RESULT_LENGTH)
@@ -99,7 +101,7 @@ class _Ssdeep:
             return None
         return buf.value.decode("ascii", "replace")
 
-    def compare(self, h1, h2):
+    def compare(self, h1: str, h2: str) -> int:
         """Return similarity score 0..100 (integer)."""
         if self._mode == "package":
             return int(self._pkg.compare(h1, h2))
@@ -116,16 +118,16 @@ class _Ssdeep:
 
 
 class UnionFind:
-    def __init__(self, n):
+    def __init__(self, n: int) -> None:
         self.parent = list(range(n))
 
-    def find(self, x):
+    def find(self, x: Any):
         while self.parent[x] != x:
             self.parent[x] = self.parent[self.parent[x]]
             x = self.parent[x]
         return x
 
-    def union(self, a, b):
+    def union(self, a: Any, b: int) -> None:
         ra, rb = self.find(a), self.find(b)
         if ra != rb:
             self.parent[max(ra, rb)] = min(ra, rb)
@@ -135,12 +137,14 @@ class UnionFind:
 # Core scan / compare / cluster
 # ---------------------------------------------------------------------------
 
-SKIP_DIRS = {".git", "__pycache__", "node_modules", ".venv", "venv"}
-REPORT_PREFIX = "ssdeep_report."
+SKIP_DIRS: set[str] = {".git", "__pycache__", "node_modules", ".venv", "venv"}
+REPORT_PREFIX: str = "ssdeep_report."
 
 
-def collect_files(root):
+def collect_files(root: str):
     """All regular files under root (skipping helper dirs and old reports)."""
+    import os
+
     found = []
     for dirpath, dirnames, filenames in os.walk(root):
         dirnames[:] = [d for d in dirnames if d not in SKIP_DIRS]
@@ -153,7 +157,10 @@ def collect_files(root):
     return sorted(found)
 
 
-def scan_and_hash(files, hasher):
+def scan_and_hash(files: list[str], hasher: Any):
+    import os
+    import time
+
     recs = []
     for path in files:
         t0 = time.time()
@@ -172,7 +179,7 @@ def scan_and_hash(files, hasher):
     return recs
 
 
-def compare_pairs(recs, hasher, threshold):
+def compare_pairs(recs: Sequence[Any], hasher: Any, threshold: float):
     """All pairs with similarity > threshold (strictly greater)."""
     matches = []
     n = len(recs)
@@ -194,7 +201,7 @@ def compare_pairs(recs, hasher, threshold):
     return matches
 
 
-def build_clusters(recs, matches, min_cluster):
+def build_clusters(recs: Iterable[Any], matches: list[Any], min_cluster: Any):
     uf = UnionFind(len(recs))
     idx = {r["path"]: i for i, r in enumerate(recs)}
     for m in matches:
@@ -212,8 +219,11 @@ def build_clusters(recs, matches, min_cluster):
     return clusters, singletons
 
 
-def move_clusters(recs, clusters, root, dry_run, do_move):
+def move_clusters(recs: Any, clusters: Iterable[Any], root: str, dry_run: bool, do_move: Any):
     """Create similar_cluster_* folders inside root and move members in."""
+    import os
+    import shutil
+
     moves = []
     if not do_move:
         return moves
@@ -249,14 +259,17 @@ def move_clusters(recs, clusters, root, dry_run, do_move):
 # ---------------------------------------------------------------------------
 
 
-def write_json_report(out_dir, payload):
+def write_json_report(out_dir: str, payload: TextIO) -> str:
+    import json
+    import os
+
     path = os.path.join(out_dir, REPORT_PREFIX + "json")
     with open(path, "w", encoding="utf-8") as f:
         json.dump(payload, f, indent=2, ensure_ascii=False)
     return path
 
 
-HTML_TEMPLATE = """<!DOCTYPE html>
+HTML_TEMPLATE: str = """<!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
@@ -346,11 +359,13 @@ strong resemblance; the configured clustering threshold was
 """
 
 
-def score_class(s):
+def score_class(s: int) -> str:
     return "high" if s >= 50 else "mid"
 
 
-def build_html_report(payload):
+def build_html_report(payload: dict[str, Any]) -> str:
+    import html
+
     recs = payload["files"]
     cluster_of = {}
     for n, cl in enumerate(payload["clusters"], 1):
@@ -450,7 +465,9 @@ def build_html_report(payload):
     )
 
 
-def write_html_report(out_dir, payload):
+def write_html_report(out_dir: str, payload: Any) -> str:
+    import os
+
     path = os.path.join(out_dir, REPORT_PREFIX + "html")
     with open(path, "w", encoding="utf-8") as f:
         f.write(build_html_report(payload))
@@ -462,7 +479,12 @@ def write_html_report(out_dir, payload):
 # ---------------------------------------------------------------------------
 
 
-def main(argv=None):
+def main(argv: list[str] | None = None) -> int:
+    import argparse
+    import datetime
+    import os
+    import time
+
     ap = argparse.ArgumentParser(
         description="ssdeep similarity check: cluster files with fuzzy similarity above a threshold and report."
     )

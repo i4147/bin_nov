@@ -13,13 +13,6 @@ Examples:
 
 from __future__ import annotations
 
-import base64
-import hashlib
-import mimetypes
-import sys
-from concurrent.futures import ThreadPoolExecutor
-from datetime import datetime
-from multiprocessing import Pool
 from typing import TYPE_CHECKING
 from dataclasses import dataclass
 from functools import lru_cache
@@ -185,6 +178,7 @@ class Base64PatternDetector:
 
     @staticmethod
     def find_all_base64(text: str, path: Path) -> list[Base64Match]:
+        import hashlib
 
         matches: list[Base64Match] = []
         seen_hashes: set[str] = set()
@@ -214,6 +208,7 @@ class Base64PatternDetector:
 
     @staticmethod
     def is_valid_base64(s: str) -> bool:
+        import base64
 
         try:
             s_bytes = bytes(s, "utf-8") if isinstance(s, str) else s
@@ -253,6 +248,9 @@ class AssetExtractor:
             (self.assets_dir / subdir).mkdir(exist_ok=True)
 
     def extract_asset(self, match: Base64Match) -> ExtractedAsset | None:
+        import base64
+        import hashlib
+        import mimetypes
 
         from loguru import logger
 
@@ -311,6 +309,7 @@ class FileProcessor:
         self.parser = TreeSitterParser()
 
     def process_file(self, path: Path) -> ProcessingResult:
+        from datetime import datetime
 
         from loguru import logger
 
@@ -415,6 +414,7 @@ class FileProcessor:
 class FileDiscovery:
     @staticmethod
     def discover_files(paths: list[str]) -> list[Path]:
+        from concurrent.futures import ThreadPoolExecutor
 
         from dh import MAX_WORKERS, SKIP_DIRS
         from loguru import logger
@@ -477,6 +477,7 @@ class Base64AssetExtractor:
         self.results: list[ProcessingResult] = []
 
     def run(self) -> None:
+        from multiprocessing import Pool
 
         from dh import MAX_WORKERS
         from loguru import logger
@@ -552,6 +553,7 @@ class Base64AssetExtractor:
 
 
 def main() -> None:
+    import sys
 
     from loguru import logger
 

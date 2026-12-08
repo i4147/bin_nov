@@ -66,13 +66,6 @@ Examples:
 from __future__ import annotations
 
 import argparse
-import csv
-import json
-import sys
-import time
-from datetime import datetime
-from itertools import product
-from multiprocessing import Pool, cpu_count
 from pathlib import Path
 from typing import TYPE_CHECKING
 from typing import Any, Callable, Iterable, Sequence
@@ -171,6 +164,7 @@ class AppError(RuntimeError):
 
 
 def _pmap(fn: Callable[[Any], Any], items: Sequence[Any], workers: int | None = None) -> list[Any]:
+    from multiprocessing import Pool, cpu_count
 
     items = list(items)
     if not items:
@@ -236,6 +230,7 @@ def _require_tesseract() -> None:
 
 
 def _write_csv(rows: list[dict[str, Any]], path: Path) -> None:
+    import csv
 
     if not rows:
         return
@@ -356,6 +351,7 @@ def _prepare_pillow(path: Path) -> bool:
 
 
 def cmd_prepare(args: argparse.Namespace) -> int:
+    import sys
 
     from dh import MAX_WORKERS
     from loguru import logger
@@ -407,6 +403,8 @@ def _deskew_min_area_rect(bgr: "np.ndarray") -> "np.ndarray":
 
 
 def cmd_grid_variants(args: argparse.Namespace) -> int:
+    import json
+    from itertools import product
 
     from dh import atomic_write
 
@@ -490,6 +488,8 @@ def _grid_search_preprocess(path: Path) -> "np.ndarray":
 
 
 def cmd_grid_search(args: argparse.Namespace) -> int:
+    import time
+    from itertools import product
 
     from dh import atomic_write
 
@@ -597,6 +597,9 @@ def _ocr_file(path: Path, lang: str | None) -> dict[str, Any]:
 
 
 def cmd_ocr(args: argparse.Namespace) -> int:
+    import json
+    from datetime import datetime
+    from multiprocessing import cpu_count
 
     from dh import MAX_WORKERS, atomic_write
 

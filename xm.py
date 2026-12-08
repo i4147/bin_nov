@@ -22,9 +22,6 @@ from __future__ import annotations
 import argparse
 import ast
 import concurrent.futures as cf
-import json
-import sys
-import textwrap
 from pathlib import Path
 import re
 
@@ -78,6 +75,7 @@ def split_sentences(text: str) -> list[str]:
 
 
 def format_docstring(doc: str, width: int = MAX_LINE) -> str:
+    import textwrap
 
     lines: list[str] = []
     for sentence in split_sentences(doc):
@@ -166,6 +164,8 @@ def process(
     remove: bool,
     workers: int = MAX_WORKERS,
 ) -> None:
+    import json
+    import sys
 
     from dh import atomic_write
 

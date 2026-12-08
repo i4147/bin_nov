@@ -26,7 +26,6 @@ Command-line script:
 from __future__ import annotations
 
 import argparse
-import shutil
 import sys
 from pathlib import Path
 from typing import TYPE_CHECKING
@@ -43,6 +42,7 @@ FORMAT_SUFFIX: dict[str, str] = {
 
 
 def create_archive(folder: Path, fmt: str, output: Path | None, cleanup: bool, dry_run: bool) -> Path:
+    import shutil
 
     archive: Path = output or folder.parent / f"{folder.name}{FORMAT_SUFFIX[fmt]}"
     if dry_run:

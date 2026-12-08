@@ -2,16 +2,14 @@
 
 from __future__ import annotations
 
-import json
-import random
-from shutil import get_terminal_size
-from pathlib import Path
-
-
 FILE_NAME: str = "/sdcard/data/quotes/quotes.json"
 
 
 def display_random_quote() -> None:
+    import json
+    import random
+    from shutil import get_terminal_size
+    from pathlib import Path
 
     from dh import cprint, rainbow
 

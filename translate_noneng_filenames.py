@@ -13,7 +13,6 @@ Examples:
 
 from __future__ import annotations
 
-import os
 from pathlib import Path
 import re
 
@@ -37,6 +36,7 @@ def translate_filename(filename: str):
 
 
 def rename_files(directory: str | Path) -> None:
+    import os
 
     for dirpath, dirnames, filenames in os.walk(directory, topdown=False):
         for name in filenames:

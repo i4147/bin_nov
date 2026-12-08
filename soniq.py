@@ -13,8 +13,6 @@ Examples:
 
 from __future__ import annotations
 
-import mmap
-from multiprocessing import Pool, cpu_count
 from pathlib import Path
 import sys
 
@@ -29,6 +27,7 @@ def _process_chunk(chunk: list[str]) -> list[str]:
 
 
 def read_lines(path: Path) -> list[str]:
+    import mmap
 
     sz = path.stat().st_size
     try:
@@ -45,6 +44,7 @@ def read_lines(path: Path) -> list[str]:
 
 
 def sort_uniq(path: Path, start: int | None = None, end: int | None = None) -> tuple[int, list[str]]:
+    from multiprocessing import Pool, cpu_count
 
     from dh import atomic_write
 

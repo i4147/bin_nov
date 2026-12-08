@@ -13,8 +13,6 @@ Examples:
 
 from __future__ import annotations
 
-import subprocess
-from datetime import datetime
 from pathlib import Path
 import sys
 
@@ -24,12 +22,14 @@ MAIN_BRANCH: str = "main"
 
 
 def get_branch_name() -> str:
+    from datetime import datetime
 
     now = datetime.now()
     return f"{now.strftime('%B').lower()}_{now.year}"
 
 
 def branch_exists(branch_name: str) -> bool:
+    import subprocess
 
     try:
         result = subprocess.run(
@@ -52,6 +52,7 @@ def branch_exists(branch_name: str) -> bool:
 
 
 def create_monthly_branch() -> bool:
+    import subprocess
 
     branch_name = get_branch_name()
     print(f"Creating branch for {branch_name}...")

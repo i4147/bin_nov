@@ -13,7 +13,6 @@ Examples:
 
 from __future__ import annotations
 
-import os
 from pathlib import Path
 import re
 from typing import TYPE_CHECKING
@@ -52,6 +51,7 @@ def get_unique_path(path: Path) -> Path:
 
 
 def rename_files(directory: str) -> None:
+    import os
 
     for dirpath, dirnames, filenames in os.walk(directory, topdown=False):
         for name in filenames:

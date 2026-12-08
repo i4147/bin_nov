@@ -8,13 +8,7 @@ Unified URL extraction and cleaning toolkit.
 from __future__ import annotations
 
 import argparse
-import hashlib
 import sys
-import tarfile
-import zipfile
-from collections import defaultdict
-from multiprocessing import Pool
-from urllib.parse import unquote, urlparse
 from typing import TYPE_CHECKING
 from pathlib import Path
 import re
@@ -243,6 +237,7 @@ def _extract_urls(text: str) -> set[str]:
 
 
 def _extract_from_tar(path: Path) -> set[str]:
+    import tarfile
 
     urls: set[str] = set()
     try:
@@ -263,6 +258,7 @@ def _extract_from_tar(path: Path) -> set[str]:
 
 
 def _extract_from_zip(path: Path) -> set[str]:
+    import zipfile
 
     urls: set[str] = set()
     try:
@@ -346,6 +342,7 @@ def _scan_worker(task: tuple) -> set[str]:
 
 
 def cmd_clean(args: argparse.Namespace) -> int:
+    from urllib.parse import urlparse
 
     from dh import atomic_write
 
@@ -378,6 +375,7 @@ def cmd_clean(args: argparse.Namespace) -> int:
 
 
 def cmd_scan(args: argparse.Namespace) -> int:
+    from multiprocessing import Pool
 
     from dh import MAX_WORKERS
 
@@ -418,6 +416,7 @@ def cmd_scan(args: argparse.Namespace) -> int:
 
 
 def _split_grouped(args: argparse.Namespace) -> int:
+    from collections import defaultdict
 
     from dh import atomic_write
 
@@ -469,6 +468,8 @@ def _split_grouped(args: argparse.Namespace) -> int:
 
 
 def _split_by_ext(args: argparse.Namespace) -> int:
+    from collections import defaultdict
+    from urllib.parse import urlparse
 
     from dh import atomic_write
 
@@ -508,6 +509,7 @@ def cmd_split(args: argparse.Namespace) -> int:
 
 
 def cmd_filter_jscss(args: argparse.Namespace) -> int:
+    from urllib.parse import urlparse
 
     from dh import atomic_write
 
@@ -532,6 +534,7 @@ def cmd_filter_jscss(args: argparse.Namespace) -> int:
 
 
 def _normalize_url(url: str) -> str:
+    from urllib.parse import urlparse
 
     url = url.strip()
     if not url:
@@ -551,6 +554,7 @@ def _normalize_url(url: str) -> str:
 
 
 def _url_root(url: str) -> str:
+    from urllib.parse import urlparse
 
     p = urlparse(url)
     netloc = p.netloc.lower()
@@ -567,6 +571,7 @@ def _url_root(url: str) -> str:
 
 
 def _prune_normal(urls: list[str]) -> list[str]:
+    from urllib.parse import urlparse
 
     norm = {}
     for u in urls:
@@ -600,6 +605,7 @@ def _prune_normal(urls: list[str]) -> list[str]:
 
 
 def _prune_aggressive(urls: list[str]) -> list[str]:
+    from urllib.parse import urlparse
 
     seen: set[str] = set()
     out: list[str] = []
@@ -683,6 +689,7 @@ def _strip_url_punct(url: str) -> str:
 
 
 def _has_fetch_ext(url: str) -> bool:
+    from urllib.parse import unquote, urlparse
 
     try:
         path = unquote(urlparse(url).path).lower()
@@ -692,6 +699,8 @@ def _has_fetch_ext(url: str) -> bool:
 
 
 def _download_filename(url: str) -> str:
+    import hashlib
+    from urllib.parse import unquote, urlparse
 
     p = urlparse(url)
     name = Path(unquote(p.path)).name or "downloaded_file"
@@ -725,6 +734,7 @@ def _download_one(task: tuple) -> tuple[str, bool, str]:
 
 
 def cmd_fetch_files(args: argparse.Namespace) -> int:
+    from multiprocessing import Pool
 
     from dh import MAX_WORKERS, atomic_write
 

@@ -58,11 +58,6 @@ Command-line script:
 from __future__ import annotations
 
 import argparse
-import json
-import re
-import shutil
-import sys
-from concurrent.futures import ThreadPoolExecutor
 from typing import TYPE_CHECKING
 from pathlib import Path
 import string
@@ -93,6 +88,7 @@ _ANSI: dict[str, str] = {
 
 
 def cprint(msg: str, color: str | None = None, *, end: str = "\n") -> None:
+    import sys
 
     if color and color in _ANSI and sys.stdout.isatty():
         sys.stdout.write(f"{_ANSI[color]}{msg}{_ANSI['reset']}{end}")
@@ -199,6 +195,7 @@ def _find_unprintable(text: str) -> list[tuple[int, int, str, int]]:
 
 
 def cmd_invisible(args: argparse.Namespace) -> int:
+    import shutil
 
     f: Path = args.path
     if not f.is_file():
@@ -222,6 +219,7 @@ def cmd_invisible(args: argparse.Namespace) -> int:
 
 
 def cmd_pattern(args: argparse.Namespace) -> int:
+    from concurrent.futures import ThreadPoolExecutor
 
     from dh import MAX_WORKERS
 
@@ -302,6 +300,7 @@ def _build_line_predicate(
     multiline: bool,
     ignore_case: bool,
 ) -> Callable[..., Any]:
+    import re
 
     if regex:
         flags = 0
@@ -384,6 +383,7 @@ def cmd_lines(args: argparse.Namespace) -> int:
 
 
 def cmd_header(args: argparse.Namespace) -> int:
+    import re
 
     try:
         pat = re.compile(args.pattern, re.MULTILINE)
@@ -416,6 +416,7 @@ def cmd_header(args: argparse.Namespace) -> int:
 
 
 def cmd_json_fields(args: argparse.Namespace) -> int:
+    import json
 
     fn: Path = args.path
     if not fn.is_file():

@@ -23,16 +23,6 @@ Command-line script:
 from __future__ import annotations
 
 import argparse
-import ast
-import codecs
-import difflib
-import functools
-import io
-import multiprocessing as mp
-import os
-import shutil
-import signal
-import tokenize
 from collections import deque
 import contextlib
 from dataclasses import dataclass
@@ -210,6 +200,8 @@ class StripCommentsAndDocstrings(cst.CSTTransformer):
 
 
 def _check_declared_encoding(raw: bytes) -> None:
+    import io
+    import tokenize
 
     try:
         declared, _ = tokenize.detect_encoding(io.BytesIO(raw).readline)
@@ -221,6 +213,7 @@ def _check_declared_encoding(raw: bytes) -> None:
 
 
 def _decode_source(raw: bytes, fallback: str | None) -> tuple[str, str, bytes]:
+    import codecs
 
     if b"\x00" in raw:
         msg = "binary or non-text content (NUL bytes)"
@@ -251,6 +244,7 @@ def strip_source(source: str) -> tuple[str, int, int]:
 
 
 def _make_diff(path: Path, old: str, new: str) -> str:
+    import difflib
 
     diff = "".join(
         difflib.unified_diff(
@@ -264,6 +258,7 @@ def _make_diff(path: Path, old: str, new: str) -> str:
 
 
 def _make_backup(path: Path) -> None:
+    import shutil
 
     backup = path.with_name(path.name + ".bak")
     if backup.exists():
@@ -273,6 +268,8 @@ def _make_backup(path: Path) -> None:
 
 
 def _process_file(path: Path, options: Options) -> FileResult:
+    import ast
+    import os
 
     from dh import atomic_write
 
@@ -330,6 +327,7 @@ def process_file(path: Path, options: Options) -> FileResult:
 
 
 def _init_worker() -> None:
+    import signal
 
     signal.signal(signal.SIGINT, signal.SIG_IGN)
 
@@ -373,6 +371,7 @@ def iter_python_files(targets: Iterable[Path], excludes: frozenset[str]) -> Iter
 
 
 def iter_results(pool: Pool, method: PoolMethod, paths: Iterable[Path], options: Options) -> Iterator[FileResult]:
+    import functools
 
     worker = functools.partial(process_file, options=options)
     match method:
@@ -434,6 +433,7 @@ def print_summary(summary: Summary, *, options: Options, interrupted: bool = Fal
 
 
 def _codec_name(value: str) -> str:
+    import codecs
 
     try:
         codecs.lookup(value)
@@ -513,6 +513,7 @@ def configure_logging(*, verbose: bool, quiet: bool) -> None:
 
 
 def main(argv: Sequence[str] | None = None) -> int:
+    import multiprocessing as mp
 
     from dh import SKIP_DIRS
     from loguru import logger

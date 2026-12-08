@@ -20,7 +20,6 @@ Command-line script:
 from __future__ import annotations
 
 import argparse
-from multiprocessing.pool import Pool
 from collections import Counter
 from typing import TYPE_CHECKING
 
@@ -71,6 +70,7 @@ def collect_files_by_extension() -> dict[str, list[Path]]:
 
 
 def process_paths(paths: Sequence[Path], method: str) -> list[LineCounter]:
+    from multiprocessing.pool import Pool
 
     from dh import MAX_WORKERS
 

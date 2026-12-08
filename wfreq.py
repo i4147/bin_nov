@@ -13,7 +13,6 @@ Examples:
 
 from __future__ import annotations
 
-import multiprocessing as mp
 import sys
 from typing import TYPE_CHECKING
 from pathlib import Path
@@ -144,6 +143,7 @@ def _iter_candidate_files(root: Path, skip: Path) -> Iterator[Path]:
 
 
 def collect_words(root_dir: Path, output_path: Path, workers: int | None = None) -> set[str]:
+    import multiprocessing as mp
 
     all_words: set[str] = set()
     files = [str(p) for p in _iter_candidate_files(root_dir, output_path)]

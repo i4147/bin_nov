@@ -13,7 +13,6 @@ Examples:
 
 from __future__ import annotations
 
-from random import choice as random_choice
 from pathlib import Path
 from typing import TYPE_CHECKING
 
@@ -1004,6 +1003,7 @@ colorz: list[tuple[Any, ...]] = [
 
 
 def color() -> tuple[int, int, int]:
+    from random import choice as random_choice
 
     return random_choice(colorz)
 

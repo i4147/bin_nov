@@ -23,11 +23,8 @@ Command-line script:
 from __future__ import annotations
 
 import argparse
-import base64
 import sys
-from urllib.parse import urljoin, urlparse
-from typing import TYPE_CHECKING, cast
-from pathlib import Path
+from typing import TYPE_CHECKING
 import re
 from typing import Optional
 
@@ -85,6 +82,8 @@ class Monolith:
         self._cache: dict[str, bytes] = {}
 
     def fetch(self, url: str) -> bytes:
+        from urllib.parse import urlparse
+        from pathlib import Path
 
         if url in self._cache:
             return self._cache[url]
@@ -105,6 +104,7 @@ class Monolith:
             return b""
 
     def to_data_uri(self, data: bytes, mime: str = "application/octet-stream") -> str:
+        import base64
 
         if not data:
             return ""
@@ -112,11 +112,14 @@ class Monolith:
         return f"data:{mime};base64,{b64}"
 
     def guess_mime(self, url: str, default: str = "application/octet-stream") -> str:
+        from urllib.parse import urlparse
+        from pathlib import Path
 
         ext = Path(urlparse(url).path).suffix.lower()
         return self.mime_types.get(ext, default)
 
     def resolve_url(self, url: str) -> str:
+        from urllib.parse import urljoin, urlparse
 
         if url.startswith(("data:", "#")):
             return url
@@ -128,6 +131,7 @@ class Monolith:
     def replace_css_urls(self, css: str, base_url: str) -> str:
 
         def repl(match: "re.Match[str]") -> str:
+            from urllib.parse import urljoin
 
             raw = match.group(1).strip()
             if raw.startswith(("data:", "#")):
@@ -193,6 +197,7 @@ class Monolith:
                 print(f"⚠ Skipping script: {url} ({exc})", file=sys.stderr)
 
     def inline_images(self, soup: BeautifulSoup) -> None:
+        from typing import cast
 
         if self.no_images:
             for img in soup.find_all("img"):
@@ -288,6 +293,7 @@ class Monolith:
         return self.process_html(resp.text, url)
 
     def from_file(self, path: str) -> str:
+        from pathlib import Path
 
         resolved = Path(path).resolve()
         print(f"📂 Loading {resolved}...", file=sys.stderr)
@@ -364,6 +370,7 @@ def build_parser() -> argparse.ArgumentParser:
 
 
 def main(argv: Optional[list] = None) -> int:
+    from pathlib import Path
 
     from dh import atomic_write
     import requests

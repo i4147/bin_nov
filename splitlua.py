@@ -12,9 +12,9 @@ Usage:
     python split_lua.py <input_file> [output_dir]
 """
 
-import os
+from __future__ import annotations
+
 import re
-import sys
 
 
 # Matches lines like "-- Comment.lua" or "-- debug.new" (the ".lua" is optional)
@@ -23,7 +23,9 @@ HEADER_RE = re.compile(r"^--\s+(\S+?\.lua)\s*$")
 HEADER_RE_FALLBACK = re.compile(r"^--\s+(\S+)\s*$")
 
 
-def split_file(input_path, output_dir=None):
+def split_file(input_path: str, output_dir: str | None = None):
+    import os
+
     if output_dir is None:
         output_dir = os.path.dirname(os.path.abspath(input_path)) or "."
     os.makedirs(output_dir, exist_ok=True)
@@ -95,7 +97,9 @@ def split_file(input_path, output_dir=None):
     return written
 
 
-def main():
+def main() -> None:
+    import sys
+
     if len(sys.argv) < 2:
         print(f"Usage: {sys.argv[0]} <input_file> [output_dir]", file=sys.stderr)
         sys.exit(1)

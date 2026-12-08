@@ -57,9 +57,7 @@ Command-line script:
 from __future__ import annotations
 
 import argparse
-import shutil
 import sys
-import textwrap
 from pathlib import Path
 from typing import TYPE_CHECKING
 from collections.abc import Callable
@@ -158,6 +156,8 @@ def cmd_escape_nl(args: argparse.Namespace) -> int:
 
 
 def cmd_wrap(args: argparse.Namespace) -> int:
+    import shutil
+    import textwrap
 
     from dh import atomic_write
 

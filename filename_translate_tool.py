@@ -9,8 +9,6 @@ from __future__ import annotations
 
 import argparse
 import sys
-import unicodedata
-from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 import re
 from typing import TYPE_CHECKING
@@ -139,6 +137,7 @@ class Translator:
 
 def cmd_translate(args: argparse.Namespace) -> int:
     """Translate non-ASCII filenames to the target language."""
+    from concurrent.futures import ThreadPoolExecutor
 
     from dh import MAX_WORKERS
 
@@ -188,6 +187,7 @@ def persian_to_finglish(text: str) -> str:
 
 def cmd_finglish(args: argparse.Namespace) -> int:
     """Transliterate Persian filenames to Finglish locally."""
+    import unicodedata
 
     plan: list[tuple[Path, Path]] = []
     for path in gather_paths(args.root, args.include_dirs):

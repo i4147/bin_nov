@@ -13,7 +13,6 @@ Examples:
 
 from __future__ import annotations
 
-import shutil
 from pathlib import Path
 import sys
 from typing import TYPE_CHECKING
@@ -64,6 +63,7 @@ NOT_ALLOWED: list[str] = [
 
 
 def process_lic(path: Path) -> None:
+    import shutil
 
     lic_dir = path / "licenses"
     if lic_dir.exists() and "dist-info" in lic_dir.parent.name:

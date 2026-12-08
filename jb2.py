@@ -13,7 +13,6 @@ Examples:
 
 from __future__ import annotations
 
-import json
 from pathlib import Path
 import sys
 
@@ -21,6 +20,7 @@ from dh import cprint, fsz, get_files, gsz, mpf
 
 
 def process_file(path: Path) -> None:
+    import json
 
     path = Path(path)
     before = gsz(path)

@@ -8,11 +8,6 @@ Strip comments from source files recursively (Python, shell, JS, TOML, Rust, Lua
 from __future__ import annotations
 
 import argparse
-import io
-import time
-import token as token_mod
-import tokenize
-from multiprocessing import Pool
 from pathlib import Path
 from dataclasses import dataclass
 import re
@@ -228,6 +223,9 @@ _PRESERVE_COMMENT: Final[re.Pattern[str]] = re.compile(r"^\s*#\s*(type|fmt|noqa|
 
 
 def strip_python(source: str) -> str:
+    import io
+    import token as token_mod
+    import tokenize
 
     try:
         tokens = list(tokenize.generate_tokens(io.StringIO(source).readline))
@@ -579,6 +577,8 @@ def collect_files(dirs: list[str], active_exts: set[str]) -> list[Path]:
 
 
 def main() -> int:
+    import time
+    from multiprocessing import Pool
     from loguru import logger
 
     parser = build_parser()

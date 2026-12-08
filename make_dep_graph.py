@@ -13,14 +13,14 @@ Examples:
 
 from __future__ import annotations
 
-import os
-import re
-import sys
 import json
 from pathlib import Path
 
 
 def get_installed_packages_dependencies():
+    import os
+    import re
+    import sys
 
     dependencies = {}
     site_packages_path = None

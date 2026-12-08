@@ -22,9 +22,7 @@ Command-line script:
 
 from __future__ import annotations
 
-import argparse
-import multiprocessing as mp
-from typing import TYPE_CHECKING, cast
+from typing import TYPE_CHECKING
 from pathlib import Path
 import re
 import sys
@@ -77,6 +75,8 @@ class UniversalTranslator:
             self.mode = "google"
 
     def translate(self, text: str) -> str:
+        from typing import cast
+
         if not text.strip():
             return text
         try:
@@ -125,6 +125,8 @@ def worker(args: tuple[Path, int]) -> None:
 
 
 def main() -> None:
+    import argparse
+    import multiprocessing as mp
 
     from dh import MAX_WORKERS
 

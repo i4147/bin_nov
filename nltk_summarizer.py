@@ -7,7 +7,6 @@ Scores sentences by stemmed word frequency minus stopwords and writes <stem>_sum
 
 from __future__ import annotations
 
-import heapq
 from collections import defaultdict
 from pathlib import Path
 from typing import TYPE_CHECKING
@@ -21,6 +20,7 @@ nltk.download("stopwords", quiet=True)
 
 
 def _score_sentences(text: str, top_n: int = 5) -> list[str]:
+    import heapq
 
     from nltk.corpus import stopwords
     from nltk.probability import FreqDist

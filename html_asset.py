@@ -8,10 +8,7 @@ Extract inline CSS/JS from HTML files into external asset files. Analysis / dedu
 from __future__ import annotations
 
 import argparse
-import hashlib
-import secrets
 import sys
-from concurrent.futures import ProcessPoolExecutor
 from dataclasses import dataclass
 import html.parser
 from pathlib import Path
@@ -133,6 +130,7 @@ def unique_file(directory: Path, stem: str, suffix: str) -> Path:
 
 def process_rewrite(path: Path, assets_name: str, min_size: int, dry_run: bool) -> FileResult:
     """Extract blocks to hash-named files and link them from the HTML."""
+    import hashlib
 
     from dh import atomic_write
 
@@ -171,6 +169,7 @@ def process_rewrite(path: Path, assets_name: str, min_size: int, dry_run: bool) 
 
 def process_dump(path: Path, out_root: Path, min_size: int, dry_run: bool) -> FileResult:
     """Dump block bodies into css/ / js/ without touching the HTML."""
+    import secrets
 
     from dh import atomic_write
 
@@ -219,6 +218,7 @@ def find_html_files(inputs: Sequence[Path]) -> list[Path]:
 
 def cmd_extract(args: argparse.Namespace) -> int:
     """Run the ``extract`` subcommand."""
+    from concurrent.futures import ProcessPoolExecutor
 
     files: list[Path] = find_html_files(args.paths)
     if not files:

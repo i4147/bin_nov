@@ -5,13 +5,9 @@
 from __future__ import annotations
 
 import argparse
-import difflib
-import multiprocessing as mp
-from functools import partial
 from typing import TYPE_CHECKING
 from pathlib import Path
 import re
-import site
 import sys
 from collections.abc import Generator, Iterable, Iterator
 
@@ -37,6 +33,7 @@ def load_deps(path: Path) -> frozenset[str]:
 
 
 def site_packages() -> list[Path]:
+    import site
 
     return [Path(p) for p in site.getsitepackages() if Path(p).is_dir()]
 
@@ -91,6 +88,7 @@ def colorize(diff: Iterator[str]) -> str:
 
 def process(meta: Path, deps: frozenset[str], apply: bool) -> tuple[Path, str | None, str | None]:
     """Return (path, colored diff or None, error or None). Runs in a worker."""
+    import difflib
 
     try:
         original = meta.read_text(encoding="utf-8").splitlines(keepends=True)
@@ -121,6 +119,8 @@ def build_parser() -> argparse.ArgumentParser:
 
 
 def main(argv: list[str] | None = None) -> int:
+    import multiprocessing as mp
+    from functools import partial
 
     from loguru import logger
 

@@ -9,7 +9,6 @@ from __future__ import annotations
 
 import argparse
 import pathlib
-import unicodedata
 from typing import TYPE_CHECKING
 import re
 
@@ -98,6 +97,7 @@ MULTIPLE_UNDERSCORES = re.compile(r"_+")
 
 
 def transliterate(text: str) -> str:
+    import unicodedata
 
     result: list[str] = []
     i = 0

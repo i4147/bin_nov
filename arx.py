@@ -13,9 +13,6 @@ Examples:
 
 from __future__ import annotations
 
-import shutil
-import sys
-from multiprocessing import Pool
 from contextlib import contextmanager
 import gzip
 import io
@@ -233,6 +230,7 @@ def nested_candidates(extract_dir: Path, names: list[str]) -> list[Path]:
 
 
 def extract_archive(archive_path: Path) -> bool:
+    import shutil
 
     archive_path = Path(archive_path)
     if not archive_path.exists():
@@ -289,6 +287,8 @@ def find_archives(directory: str = ".") -> list[Path]:
 
 
 def main() -> None:
+    import sys
+    from multiprocessing import Pool
 
     from dh import MAX_WORKERS
 

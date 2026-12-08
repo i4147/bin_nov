@@ -22,13 +22,9 @@ Command-line script:
 
 from __future__ import annotations
 
-import argparse
-import re
 import sys
-from datetime import datetime, timezone
-from urllib.parse import urlparse
 from pathlib import Path
-from typing import TYPE_CHECKING, cast
+from typing import TYPE_CHECKING
 from typing import Optional
 
 from bs4 import BeautifulSoup, NavigableString, Tag
@@ -102,6 +98,7 @@ def skeletonize(
     depth: int = 0,
     max_depth: int = DEFAULT_MAX_DEPTH,
 ) -> Optional[Tag]:
+    from typing import cast
     from bs4 import Comment, Tag
 
     if isinstance(node, Comment):
@@ -160,6 +157,8 @@ def build_template(
     source_label: str,
     max_depth: int = DEFAULT_MAX_DEPTH,
 ) -> str:
+    from datetime import datetime, timezone
+    from typing import cast
 
     from bs4 import BeautifulSoup
 
@@ -227,6 +226,8 @@ def build_template(
 
 
 def slugify_url(url: str) -> str:
+    import re
+    from urllib.parse import urlparse
 
     p = urlparse(url)
     host = p.netloc or "site"
@@ -238,6 +239,7 @@ def slugify_url(url: str) -> str:
 
 
 def slugify_path(path: Path) -> str:
+    import re
 
     slug = re.sub(r"[^a-zA-Z0-9_-]+", "_", path.stem)
     return slug.strip("_") or "template"
@@ -257,6 +259,7 @@ def unique_path(directory: Path, base_name: str, ext: str = ".html") -> Path:
 
 
 def resolve_source(source: str) -> tuple[str, str, str]:
+    import re
 
     if re.match(r"^https?://", source):
         return "url", source, slugify_url(source)
@@ -271,6 +274,7 @@ def resolve_source(source: str) -> tuple[str, str, str]:
 
 
 def main() -> int:
+    import argparse
 
     from dh import atomic_write
 

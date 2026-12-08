@@ -12,11 +12,11 @@ Examples:
 """
 
 from __future__ import annotations
-from pathlib import Path
 import sys
 
 
 def compare_files(file1: str, file2: str) -> None:
+    from pathlib import Path
 
     try:
         with (

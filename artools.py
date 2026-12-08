@@ -58,17 +58,8 @@ Command-line script:
 from __future__ import annotations
 
 import argparse
-import bz2
-import gzip
-import io
-import lzma
-import os
-import sys
 import tarfile
-import tempfile
 import zipfile
-from datetime import datetime
-from multiprocessing import Pool
 import contextlib
 from typing import TYPE_CHECKING
 
@@ -127,6 +118,7 @@ def unique_path(p: Path) -> Path:
 
 
 def parallel_map(func: Callable, items: list[Any], workers: int = MAX_WORKERS) -> list[Any]:
+    from multiprocessing import Pool
 
     if not items:
         return []
@@ -137,6 +129,7 @@ def parallel_map(func: Callable, items: list[Any], workers: int = MAX_WORKERS) -
 
 
 def parallel_imap(func: Callable, items: list[Any], workers: int = MAX_WORKERS) -> list[Any]:
+    from multiprocessing import Pool
 
     if not items:
         return []
@@ -159,6 +152,10 @@ def _copy_stream(src: BinaryIO, dst: BinaryIO) -> int:
 
 @contextlib.contextmanager
 def open_decompressed(src: Path, codec: str) -> Generator[Any, None, None]:
+    import bz2
+    import gzip
+    import io
+    import lzma
 
     import brotli
     import cramjam
@@ -192,6 +189,10 @@ def open_decompressed(src: Path, codec: str) -> Generator[Any, None, None]:
 
 @contextlib.contextmanager
 def open_compressor(dst: Path, codec: str, level: int = DEFAULT_LEVEL) -> Generator[Any, None, None]:
+    import bz2
+    import gzip
+    import io
+    import lzma
 
     import brotli
     import cramjam
@@ -238,6 +239,7 @@ def _parse_tar_codec_name(p: Path) -> Optional[tuple[str, str]]:
 
 
 def _extract_7z_to_tar(src: Path, dst: Path) -> None:
+    import tempfile
 
     import py7zr
 
@@ -263,6 +265,7 @@ def _extract_7z_to_tar(src: Path, dst: Path) -> None:
 
 
 def _tar_codec_job(job: tuple[str, str, int]) -> tuple[str, bool, str]:
+    import os
 
     import py7zr
 
@@ -408,6 +411,7 @@ def _write_archive(
     ext: str,
     level: int = DEFAULT_LEVEL,
 ) -> int:
+    import tempfile
 
     import py7zr
 
@@ -446,6 +450,7 @@ def _write_archive(
 
 
 def _tar_add_members(tf: tarfile.TarFile, members: Iterable[tuple[str, bytes]]) -> int:
+    import io
 
     total = 0
     for name, data in members:
@@ -591,6 +596,8 @@ def _single_transcode(
     level: int,
     legacy_percent: bool,
 ) -> tuple[str, bool, str]:
+    import gzip
+    import lzma
 
     from dh import atomic_write
 
@@ -701,6 +708,7 @@ def run_xz2gz(args: argparse.Namespace) -> int:
 
 
 def _zip_dt_to_ts(date_time: tuple[int, int, int, int, int, int]) -> float:
+    from datetime import datetime
 
     try:
         return datetime(*date_time).timestamp()
@@ -743,6 +751,7 @@ def _copy_zipinfo_to_tarinfo(zinfo: zipfile.ZipInfo, tinfo: tarfile.TarInfo) -> 
 
 
 def _copy_tarinfo_to_zipinfo(tinfo: tarfile.TarInfo, zinfo: zipfile.ZipInfo) -> zipfile.ZipInfo:
+    from datetime import datetime
 
     if getattr(tinfo, "mtime", None):
         dt = datetime.fromtimestamp(tinfo.mtime)
@@ -862,6 +871,7 @@ def _whl_txz_job(job: tuple[str, bool]) -> tuple[Path, bool, str, Optional[Path]
 
 
 def _setup_logger(verbose: bool, quiet: bool) -> None:
+    import sys
 
     from loguru import logger
 

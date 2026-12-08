@@ -2,11 +2,7 @@
 
 from __future__ import annotations
 
-import html
-import unicodedata
-from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime
-from multiprocessing import Pool
 from typing import TYPE_CHECKING
 from dataclasses import dataclass
 from functools import lru_cache
@@ -16,13 +12,11 @@ import sys
 
 from loguru import logger
 from typing import Any
-from unidecode import unidecode
 import regex
-from dh import MAX_WORKERS
 
-TREE_SITTER_AVAILABLE = True
-UNIDECODE_AVAILABLE = True
-REGEX_AVAILABLE = True
+TREE_SITTER_AVAILABLE: bool = True
+UNIDECODE_AVAILABLE: bool = True
+REGEX_AVAILABLE: bool = True
 
 SUPPORTED_EXT: set[str] = {".html", ".htm"}
 CHUNK_SIZE: int = 8192
@@ -326,6 +320,8 @@ class LanguageTransliterator:
 
     @staticmethod
     def transliterate(text: str) -> str:
+        import unicodedata
+        from unidecode import unidecode
 
         if not text:
             return text
@@ -423,6 +419,7 @@ class HtmlTitleExtractor:
 
     @staticmethod
     def _decode_html_entities(text: str) -> str:
+        import html
 
         return html.unescape(text)
 
@@ -622,6 +619,7 @@ class HtmlFileProcessor:
 class FileDiscovery:
     @staticmethod
     def discover_files(paths: list[str]) -> list[Path]:
+        from concurrent.futures import ThreadPoolExecutor
 
         discovered: list[Path] = []
         seen: set[Path] = set()
@@ -678,6 +676,8 @@ class HtmlRenamerApp:
         self.results: list[ProcessingResult] = []
 
     def run(self) -> None:
+        from multiprocessing import Pool
+        from dh import MAX_WORKERS
 
         print("=" * 70)
         print("HTML File Renamer (by Title Tag)")

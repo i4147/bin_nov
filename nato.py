@@ -22,7 +22,6 @@ Command-line script:
 
 from __future__ import annotations
 
-import argparse
 import sys
 from pathlib import Path
 
@@ -63,6 +62,7 @@ def to_nato(text: str) -> str:
 
 
 def main() -> int:
+    import argparse
 
     parser = argparse.ArgumentParser(description="Replace letters with NATO phonetic alphabet words.")
     group = parser.add_mutually_exclusive_group(required=True)

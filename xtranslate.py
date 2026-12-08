@@ -8,19 +8,11 @@ Walks the target files (.txt/.md/.py/.js/...), translates their contents via Goo
 from __future__ import annotations
 
 import argparse
-import ast
-import json
-import multiprocessing as mp
-import shutil
-import signal
-import time
 from typing import TYPE_CHECKING
 from pathlib import Path
 import re
 import sys
 
-from deep_translator import GoogleTranslator
-from dh import is_binary
 from loguru import logger
 from typing import Any, Iterator, Sequence
 
@@ -115,6 +107,7 @@ def iter_files(
     exclude: Sequence[str | Path] = (),
     skip_hidden: bool = True,
 ) -> Iterator[Path]:
+    from dh import is_binary
     from dh import SKIP_DIRS
 
     exclude_resolved = {Path(p).resolve() for p in exclude}
@@ -158,6 +151,8 @@ class Translator:
         self.delay = delay
 
     def translate(self, text: str) -> str:
+        import time
+        from deep_translator import GoogleTranslator
 
         if not text or not text.strip():
             return text
@@ -231,6 +226,7 @@ def _inline_process_one(path: Path, opts: dict[str, Any]) -> str:
 
 
 def _marked_process_one(path: Path, opts: dict[str, Any]) -> str:
+    import shutil
 
     from dh import atomic_write
 
@@ -270,6 +266,7 @@ def _run_workers(
     tasks: list[tuple],
     workers: int,
 ) -> list[Any]:
+    import multiprocessing as mp
 
     if workers > 1 and len(tasks) > 1:
         with mp.Pool(processes=workers) as pool:
@@ -319,6 +316,8 @@ def _run_file_api_mode(files: list[Path], opts: dict[str, Any], workers: int) ->
     tasks = [(str(f), opts) for f in files]
 
     def worker(task: tuple) -> str:
+        import time
+        from deep_translator import GoogleTranslator
 
         from dh import atomic_write
 
@@ -351,6 +350,7 @@ def _run_file_api_mode(files: list[Path], opts: dict[str, Any], workers: int) ->
 
 
 def mode_copy(args: argparse.Namespace) -> int:
+    import ast
 
     from dh import MAX_WORKERS, atomic_write
 
@@ -405,6 +405,7 @@ def _resolve_output_path(path: Path, args: argparse.Namespace) -> Path:
 
 
 def mode_json(args: argparse.Namespace) -> int:
+    import json
 
     from dh import MAX_WORKERS, atomic_write
 
@@ -528,6 +529,7 @@ def mode_segment(args: argparse.Namespace) -> int:
 
 
 def _segment_one(path: Path, args: argparse.Namespace, pattern: re.Pattern[str]) -> None:
+    import json
 
     from dh import MAX_WORKERS, atomic_write
 
@@ -607,6 +609,8 @@ def _resume_translate_batch(task: tuple) -> list[tuple[int, str]]:
 def mode_resume(args: argparse.Namespace) -> int:
 
     global _shutdown
+    import signal
+
     _shutdown = False
     signal.signal(signal.SIGINT, _handle_signal)
     if hasattr(signal, "SIGTERM"):
@@ -633,6 +637,8 @@ def mode_resume(args: argparse.Namespace) -> int:
 
 
 def _resume_one(path: Path, args: argparse.Namespace) -> None:
+    import multiprocessing as mp
+    import time
 
     from dh import MAX_WORKERS
 
@@ -685,6 +691,8 @@ def _resume_flush(
     translations: dict[int, str],
     complete: bool,
 ) -> None:
+    import json
+    import time
 
     from dh import atomic_write
 

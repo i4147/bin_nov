@@ -1,24 +1,24 @@
 #!/data/data/com.termux/files/usr/bin/env python
 from __future__ import annotations
 
-import glob
-import shutil
-import sys
 from pathlib import Path
+from typing import Any
 
 
-TARGETS = [
-    ("scripts archive", Path.home() / "isaac/may/scripts"),
-    (".local bin", Path.home() / ".local/bin"),
-    ("user site", Path.home() / ".local/lib/python3.14/site-packages"),
-    ("text utils repo", Path.home() / "repos/text_utils"),
-    (".cargo bin", Path.home() / ".cargo/bin"),
-    ("repos", Path.home() / "repos"),
-    ("repos", Path.home() / "projects/py/dh/src/dh/txt"),
+TARGETS: list[tuple[Any, ...]] = [
+    ("scripts archive", Path.home() / "isaac/may/scripts"),  # 1
+    (".local bin", Path.home() / ".local/bin"),  # 2
+    ("user site", Path.home() / ".local/lib/python3.14/site-packages"),  # 3
+    ("text utils repo", Path.home() / "repos/text_utils"),  # 4
+    (".cargo bin", Path.home() / ".cargo/bin"),  # 5
+    ("repos", Path.home() / "repos"),  # 6
+    ("repos", Path.home() / "projects/py/dh/src/dh/txt"),  # 7
 ]
 
 
 def prog() -> str:
+    import sys
+
     return Path(sys.argv[0]).name
 
 
@@ -59,6 +59,7 @@ def print_help() -> None:
 
 
 def i(a: str | Path) -> list[Path]:
+    import glob
 
     g = Path(a)
     if g.exists():
@@ -86,6 +87,8 @@ def choose_target(selector: str | None = None) -> Path:
 
 
 def main() -> None:
+    import shutil
+    import sys
     from dh import unique_path
 
     if len(sys.argv) < 2:

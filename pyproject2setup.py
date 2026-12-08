@@ -1,9 +1,6 @@
 #!/data/data/com.termux/files/usr/bin/env python
 from __future__ import annotations
 
-import multiprocessing as mp
-import pprint
-import tomllib
 from typing import TYPE_CHECKING
 from pathlib import Path
 import re
@@ -326,6 +323,7 @@ class _PackagesRewriter(cst.CSTTransformer):
 
 
 def render_setup(kwargs: dict[str, Any], where: str) -> str:
+    import pprint
 
     call = "find_packages()" if where == "." else f"find_packages(where={where!r})"
     source = (
@@ -340,6 +338,7 @@ def render_setup(kwargs: dict[str, Any], where: str) -> str:
 # Conversion and parallel driver
 # ---------------------------------------------------------------------------
 def convert(toml_path: Path) -> int:
+    import tomllib
 
     from loguru import logger
 
@@ -378,6 +377,7 @@ def _worker(path_str: str) -> tuple[str, int]:
 
 
 def main(argv: list[str]) -> int:
+    import multiprocessing as mp
 
     from loguru import logger
 

@@ -24,18 +24,6 @@ from __future__ import annotations
 
 import argparse
 import ast
-import difflib
-import io
-import os
-import shutil
-import subprocess
-import sys
-import tempfile
-import time
-import tokenize
-import zipfile
-from itertools import chain
-from multiprocessing import Pool
 from typing import TYPE_CHECKING
 from dataclasses import dataclass
 from pathlib import Path
@@ -132,6 +120,7 @@ def is_python_candidate(path: Path) -> bool:
 
 
 def iter_targets(inputs: Iterable[Path]) -> Iterator[Path]:
+    import os
 
     from dh import SKIP_DIRS
     from loguru import logger
@@ -223,6 +212,8 @@ def _docstring_edits(source: str, tree: ast.Module, opts: Options) -> list[Edit]
 
 
 def _comment_edits(source: str, opts: Options) -> list[Edit]:
+    import io
+    import tokenize
 
     edits: list[Edit] = []
     lines = source.splitlines(keepends=True)
@@ -500,6 +491,8 @@ def process_source(source: str, opts: Options) -> Stripped:
 
 
 def _print_diff(path: Path, before: str, after: str) -> None:
+    import difflib
+    import sys
 
     diff_text = "".join(
         difflib.unified_diff(
@@ -518,6 +511,7 @@ def _print_diff(path: Path, before: str, after: str) -> None:
 
 
 def _make_backup(path: Path) -> None:
+    import shutil
 
     from loguru import logger
 
@@ -585,6 +579,9 @@ def process_python_file(path: Path, opts: Options) -> FileResult:
 
 
 def process_wheel(path: Path, opts: Options) -> FileResult:
+    import shutil
+    import tempfile
+    import zipfile
 
     from loguru import logger
 
@@ -670,6 +667,7 @@ def summarize(results: list[FileResult]) -> None:
 
 
 def copy_to_clipboard(code: str) -> None:
+    import subprocess
 
     from loguru import logger
 
@@ -704,6 +702,7 @@ def run_parallel(
     args_iter: Iterable[tuple[Path, Options]],
     method: str,
 ) -> Iterator[FileResult]:
+    from multiprocessing import Pool
 
     from dh import MAX_WORKERS
 
@@ -825,6 +824,9 @@ def build_options(ns: argparse.Namespace) -> Options:
 
 
 def main(argv: list[str] | None = None) -> int:
+    import sys
+    import time
+    from itertools import chain
 
     from loguru import logger
 

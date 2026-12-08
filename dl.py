@@ -46,13 +46,6 @@ Command-line script:
 from __future__ import annotations
 
 import argparse
-import contextlib
-import hashlib
-import json
-import multiprocessing as mp
-import signal
-import sys
-import time
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -314,6 +307,7 @@ def cmd_wget(args: argparse.Namespace) -> int:
 
 
 def cmd_check(args: argparse.Namespace) -> int:
+    import time
 
     from dh import fsz
     import pycurl
@@ -345,6 +339,7 @@ def cmd_check(args: argparse.Namespace) -> int:
     t0 = time.time()
 
     def _write(data: bytes) -> None:
+        import sys
 
         from dh import fsz
 
@@ -478,6 +473,7 @@ def _passes_ext_filter(url: str) -> bool:
 
 
 def _batch_worker(url: str, dest_dir: str, engine: str, resume: bool, timeout: float, ua: str) -> tuple[str, bool, str]:
+    import contextlib
 
     dest = Path(dest_dir)
     dest.mkdir(parents=True, exist_ok=True)
@@ -513,6 +509,8 @@ def _sig_ignore(_signum: int, _frame: Any) -> None:
 
 
 def cmd_batch(args: argparse.Namespace) -> int:
+    import multiprocessing as mp
+    import signal
 
     from dh import MAX_WORKERS, atomic_write
     from loguru import logger
@@ -611,6 +609,8 @@ def _threaded_worker(
 
 
 def cmd_threaded(args: argparse.Namespace) -> int:
+    import contextlib
+    import multiprocessing as mp
 
     from dh import fsz
     from loguru import logger
@@ -717,6 +717,9 @@ def _chunk_worker(url: str, dest_str: str, idx: int, start: int, end: int, timeo
 
 
 def cmd_chunked(args: argparse.Namespace) -> int:
+    import hashlib
+    import json
+    import multiprocessing as mp
 
     from dh import MAX_WORKERS, atomic_write
     from loguru import logger

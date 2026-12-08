@@ -2,8 +2,6 @@
 from __future__ import annotations
 
 import argparse
-import heapq
-import json
 import sys
 from typing import TYPE_CHECKING, Any
 from pathlib import Path
@@ -24,6 +22,7 @@ def to_int(value: Any) -> int:
 
 
 def load_json_records(json_path: Path) -> list[PackageRecord]:
+    import json
 
     try:
         with json_path.open("r", encoding="utf-8") as file:
@@ -54,6 +53,7 @@ def search_json(
     limit: int,
     nonzero_only: bool,
 ) -> list[PackageRecord]:
+    import heapq
 
     if limit <= 0:
         return []

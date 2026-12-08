@@ -23,7 +23,6 @@ Command-line script:
 from __future__ import annotations
 
 import argparse
-import multiprocessing as mp
 import sys
 from pathlib import Path
 from typing import TYPE_CHECKING
@@ -89,6 +88,7 @@ def iter_files(root: Path, follow_symlinks: bool = False) -> Iterator[Path]:
 
 
 def scan(root: Path, follow_symlinks: bool = False) -> Iterator[dict]:
+    import multiprocessing as mp
 
     from dh import MAX_WORKERS
 

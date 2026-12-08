@@ -13,7 +13,6 @@ Examples:
 
 from __future__ import annotations
 
-import os
 from typing import TYPE_CHECKING
 from pathlib import Path
 import select
@@ -101,6 +100,7 @@ def render_match(text: str, positions: Iterable[Any], width: int, selected: bool
 
 
 def get_terminal_size():
+    import os
 
     try:
         import shutil
@@ -111,6 +111,7 @@ def get_terminal_size():
 
 
 def read_key() -> str | None:
+    import os
     import termios
     import tty
 

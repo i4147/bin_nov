@@ -7,8 +7,6 @@ Strips any trailing version suffix from the parent folder name and renames each 
 
 from __future__ import annotations
 
-import sys
-from concurrent.futures import InterpreterPoolExecutor
 from pathlib import Path
 import re
 from typing import TYPE_CHECKING
@@ -39,6 +37,8 @@ def rename_readme(source: Path) -> tuple[Path, Path, str]:
 
 
 def main() -> None:
+    import sys
+    from concurrent.futures import InterpreterPoolExecutor
 
     from loguru import logger
 

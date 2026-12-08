@@ -44,10 +44,7 @@ Command-line script:
 from __future__ import annotations
 
 import argparse
-import math
-import shutil
 import sys
-from collections import defaultdict
 from pathlib import Path
 from typing import TYPE_CHECKING
 from typing import Iterable, Optional, Sequence
@@ -122,6 +119,7 @@ def _safe_folder_name(name: str) -> str:
 
 
 def cmd_info(args: argparse.Namespace) -> int:
+    from collections import defaultdict
 
     from dh import atomic_write
 
@@ -359,6 +357,7 @@ def cmd_tree(args: argparse.Namespace) -> int:
 
 
 def cmd_split_range(args: argparse.Namespace) -> int:
+    import shutil
 
     root = Path(args.directory).resolve()
     if not root.is_dir():
@@ -444,6 +443,8 @@ def _files_per_folder(count: int) -> int:
 
 
 def cmd_split_count(args: argparse.Namespace) -> int:
+    import math
+    import shutil
 
     root = Path(args.directory).resolve()
     if not root.is_dir():
@@ -521,6 +522,8 @@ def cmd_split_count(args: argparse.Namespace) -> int:
 
 
 def cmd_split_greedy(args: argparse.Namespace) -> int:
+    import math
+    import shutil
 
     root = Path(args.directory).resolve()
     if not root.is_dir():
@@ -590,6 +593,8 @@ def cmd_split_greedy(args: argparse.Namespace) -> int:
 
 
 def cmd_split_even(args: argparse.Namespace) -> int:
+    import math
+    import shutil
 
     root = Path(args.directory).resolve()
     if not root.is_dir():

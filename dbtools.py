@@ -3,18 +3,8 @@
 from __future__ import annotations
 
 import argparse
-import base64
-import codecs
-import contextlib
-import io
-import json
 import sqlite3
 import sys
-import traceback
-from concurrent.futures import ProcessPoolExecutor, as_completed
-from datetime import date, datetime, time, timezone
-from decimal import Decimal
-from multiprocessing import Pool
 from dataclasses import dataclass
 from multiprocessing import freeze_support
 import re
@@ -26,7 +16,6 @@ from loguru import logger
 from collections.abc import Sequence
 from typing import Any
 from collections.abc import Iterator
-from dh import MAX_WORKERS
 
 try:
     import py7zr
@@ -65,6 +54,8 @@ def _init_files_table(cursor: sqlite3.Cursor, table: str) -> None:
 
 
 def _compress_blob(data: bytes) -> str | None:
+    import base64
+    import io
 
     if py7zr is None:
         msg = "py7zr is required for --compress. Install with: pip install py7zr"
@@ -231,6 +222,8 @@ def cmd_add_files(args: argparse.Namespace) -> int:
 
 
 def _serialize_value(value: Any, blob_format: str) -> Any:
+    from datetime import date, datetime, time
+    from decimal import Decimal
 
     if value is None:
         return None
@@ -269,6 +262,7 @@ def _dump_single(
     blob_format: str,
     verbose: bool,
 ) -> tuple[int, int]:
+    import json
 
     from dh import atomic_write
 
@@ -294,6 +288,7 @@ def _dump_per_table(
     blob_format: str,
     verbose: bool,
 ) -> tuple[int, int]:
+    import json
 
     from dh import atomic_write
 
@@ -444,6 +439,8 @@ MDB_FETCH: int = 1000
 
 
 def _mdb_serialize(v: Any) -> Any:
+    from datetime import date, datetime, time
+    from decimal import Decimal
 
     if v is None:
         return None
@@ -492,6 +489,10 @@ def _mdb_convert(
     pretty: bool = False,
     tables: list[str] | None = None,
 ) -> tuple[str, bool, str]:
+    import contextlib
+    import json
+    import traceback
+    from datetime import datetime, timezone
 
     src_path = Path(src)
     try:
@@ -588,6 +589,8 @@ def _mdb_collect(paths: Sequence[str]) -> list[Path]:
 
 
 def cmd_mdb_to_json(args: argparse.Namespace) -> int:
+    from concurrent.futures import ProcessPoolExecutor, as_completed
+    from dh import MAX_WORKERS
 
     _setup_logging(args.verbose)
     inputs = args.inputs or ["."]
@@ -786,6 +789,7 @@ def _parse_sql_literal(tok: str) -> Any:
 
 
 def _iter_insert_statements(path: Path, encoding: str) -> Iterator[str]:
+    import codecs
 
     decoder = codecs.getincrementaldecoder(encoding)(errors="replace")
     buf: list[str] = []
@@ -870,6 +874,7 @@ def _parse_insert_rows(stmt: str) -> Iterator[dict[str, Any]]:
 
 
 def _convert_sql_file(job: SqlJob, encoding: str, strict: bool) -> SqlResult:
+    import json
 
     from dh import atomic_write
 
@@ -929,6 +934,8 @@ def _sql_output_path(src: Path, outdir: Path | None) -> Path:
 
 
 def cmd_sql_to_json(args: argparse.Namespace) -> int:
+    from multiprocessing import Pool
+    from dh import MAX_WORKERS
 
     _setup_logging(False)
     files = _collect_sql_inputs(args.inputs)

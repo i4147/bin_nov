@@ -19,18 +19,6 @@ Command-line script:
 
 from __future__ import annotations
 
-import argparse
-import ast
-import bz2
-import gzip
-import hashlib
-import lzma
-import multiprocessing as mp
-import sys
-import tarfile
-import tempfile
-import zipfile
-from collections import defaultdict
 from pathlib import Path
 from typing import TYPE_CHECKING
 from typing import Any, Iterable
@@ -68,6 +56,7 @@ SUPPORTED_ARCHIVES: tuple[str, ...] = (
 
 
 def sha256(content: str) -> str:
+    import hashlib
 
     return hashlib.sha256(content.encode("utf-8")).hexdigest()
 
@@ -99,6 +88,7 @@ def normalize_newlines(s: str) -> str:
 
 
 def extract_with_tree_sitter(code: str):
+    import ast
 
     from loguru import logger
 
@@ -147,6 +137,7 @@ def extract_with_tree_sitter(code: str):
 
 
 def extract_with_ast(code: str):
+    import ast
 
     from loguru import logger
 
@@ -210,6 +201,12 @@ def is_supported_archive(path: Path) -> bool:
 
 
 def extract_archive(path: Path) -> str:
+    import bz2
+    import gzip
+    import lzma
+    import tarfile
+    import tempfile
+    import zipfile
 
     from loguru import logger
 
@@ -349,6 +346,7 @@ def build_import_line(utils_module_name: str, names: list[Any]) -> str:
 
 
 def write_utils_file(path: Path, objects: Iterable[Any]) -> bool:
+    import ast
 
     from loguru import logger
 
@@ -400,6 +398,7 @@ def remove_snippets_from_code(code: str, objects: Iterable[Any]) -> str:
 
 
 def update_file_for_move(path: Path, objects_to_remove: Iterable[Any], utils_module_name: str) -> bool:
+    import ast
 
     from loguru import logger
 
@@ -425,6 +424,10 @@ def update_file_for_move(path: Path, objects_to_remove: Iterable[Any], utils_mod
 
 
 def main() -> None:
+    import argparse
+    import multiprocessing as mp
+    import sys
+    from collections import defaultdict
 
     from dh import MAX_WORKERS
     from loguru import logger

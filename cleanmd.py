@@ -24,8 +24,7 @@ from __future__ import annotations
 
 import argparse
 import sys
-from concurrent.futures import ProcessPoolExecutor, as_completed
-from typing import TYPE_CHECKING, cast
+from typing import TYPE_CHECKING
 from dataclasses import dataclass
 from pathlib import Path
 import re
@@ -267,6 +266,8 @@ def _process_html_regex(text: str, remote_only: bool) -> tuple[str, int]:
 
 
 def _process_html_bs4(text: str, remote_only: bool) -> tuple[str, int]:
+    from typing import cast
+
     soup = BeautifulSoup(text, "html.parser")
     removed = 0
     for img in soup.find_all("img"):
@@ -454,6 +455,7 @@ def build_parser() -> argparse.ArgumentParser:
 
 
 def main(argv: Optional[Sequence[str]] = None) -> int:
+    from concurrent.futures import ProcessPoolExecutor, as_completed
 
     from dh import MAX_WORKERS
 

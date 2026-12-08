@@ -13,8 +13,6 @@ Examples:
 
 from __future__ import annotations
 
-import multiprocessing
-import sys
 from typing import TYPE_CHECKING
 from pathlib import Path
 from typing import Union
@@ -245,6 +243,7 @@ def get_image_files() -> list[Path]:
 
 
 def process() -> None:
+    import multiprocessing
 
     from loguru import logger
 
@@ -307,6 +306,7 @@ def process() -> None:
 
 
 def main() -> None:
+    import sys
 
     from loguru import logger
 

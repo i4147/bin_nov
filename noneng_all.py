@@ -22,11 +22,6 @@ Command-line script:
 
 from __future__ import annotations
 
-import argparse
-import math
-import os
-import sys
-from pathlib import Path
 from typing import TYPE_CHECKING
 from typing import Callable
 
@@ -79,6 +74,7 @@ def _detect_langdetect(text: str) -> DetectionResult:
 
 
 def _detect_pylangid(text: str) -> DetectionResult:
+    import math
 
     import langid
 
@@ -149,6 +145,9 @@ def detect_language(text: str, backend: str) -> DetectionResult:
 
 
 def scan_and_detect(root_dir: str, backend: str, only_non_english: bool) -> None:
+    import math
+    import os
+    from pathlib import Path
 
     print(f"Backend : {backend}", flush=True)
     print(f"Scanning: {Path(root_dir).absolute()}\n", flush=True)
@@ -181,6 +180,8 @@ def scan_and_detect(root_dir: str, backend: str, only_non_english: bool) -> None
 
 
 def main() -> None:
+    import argparse
+    import sys
 
     parser = argparse.ArgumentParser(
         description="Scan a directory and detect the language of each file.",

@@ -2,13 +2,8 @@
 from __future__ import annotations
 import argparse
 from dataclasses import dataclass, field
-import io
-import os
 from pathlib import Path
 import re
-import shutil
-import subprocess
-import sys
 from typing import Any, TextIO
 
 
@@ -60,6 +55,9 @@ class GitDiffCalculator:
         self._compute()
 
     def _compute(self) -> None:
+        import shutil
+        import subprocess
+
         if not shutil.which("git"):
             return
 
@@ -142,6 +140,9 @@ class Printer:
         self.config = config
 
     def print_file(self, path: Path | None, content: str) -> str:
+        import io
+        import shutil
+
         lines = content.splitlines()
         total = len(lines)
         lexer = self._get_lexer(path, content)
@@ -199,6 +200,7 @@ class Printer:
             return TextLexer(stripnl=False)
 
     def _get_formatter(self) -> Any:
+        import os
         from pygments.formatters.terminal256 import Terminal256Formatter, TerminalTrueColorFormatter
         from pygments.styles import get_style_by_name
         from pygments.util import ClassNotFound
@@ -304,6 +306,8 @@ def parse_line_range(value: str) -> tuple[int, int | None]:
 
 
 def read_input(path: str) -> tuple[Path | None, str]:
+    import sys
+
     if path == "-":
         return None, sys.stdin.read()
 
@@ -419,6 +423,9 @@ def config_from_args(args: argparse.Namespace) -> BatConfig:
 
 
 def should_page(config: BatConfig, line_count: int) -> bool:
+    import shutil
+    import sys
+
     if config.paging == "always":
         return True
     if config.paging == "never":
@@ -430,6 +437,10 @@ def should_page(config: BatConfig, line_count: int) -> bool:
 
 
 def page_output(text: str) -> None:
+    import os
+    import subprocess
+    import sys
+
     pager = os.environ.get("PAGER", "less")
     try:
         process = subprocess.Popen([pager, "-R"], stdin=subprocess.PIPE)
@@ -439,6 +450,8 @@ def page_output(text: str) -> None:
 
 
 def main(argv: list[str] | None = None) -> int:
+    import sys
+
     args = build_arg_parser().parse_args(argv)
 
     if args.list_languages:

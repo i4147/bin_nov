@@ -4,10 +4,7 @@
 
 from __future__ import annotations
 from collections import defaultdict
-import multiprocessing as mp
 from pathlib import Path
-
-from loguru import logger
 
 
 ROOTS: tuple[Path, ...] = (Path.home() / "bin", Path.home() / ".local" / "bin")
@@ -18,6 +15,8 @@ WORKERS: int = 4
 
 def scan_root(root: Path) -> list[tuple[str, str]]:
     """Walk one root and return (file name, full path) pairs for .py files only."""
+    from loguru import logger
+
     found: list[tuple[str, str]] = []
     if not root.is_dir() or root.is_symlink():
         logger.warning("Skipping missing or symlinked root: {}", root)
@@ -40,6 +39,8 @@ def scan_root(root: Path) -> list[tuple[str, str]]:
 
 def find_duplicates(roots: tuple[Path, ...]) -> dict[str, list[str]]:
     """Return {file name: [paths]} for .py names occurring more than once."""
+    import multiprocessing as mp
+
     index: defaultdict[str, list[str]] = defaultdict(list)
     with mp.Pool(WORKERS) as pool:
         for batch in pool.imap_unordered(scan_root, roots):
@@ -49,6 +50,8 @@ def find_duplicates(roots: tuple[Path, ...]) -> dict[str, list[str]]:
 
 
 def main() -> None:
+    from loguru import logger
+
     duplicates = find_duplicates(ROOTS)
     if not duplicates:
         logger.success("No duplicate .py file names found.")

@@ -8,9 +8,6 @@ Unified document-to-PDF converter (HTML, Markdown, CHM, SVG, dictionaries).
 from __future__ import annotations
 
 import argparse
-import base64
-import sys
-from html import escape
 from typing import TYPE_CHECKING
 from html.parser import HTMLParser
 from pathlib import Path
@@ -19,6 +16,7 @@ from typing import Any, Iterable, Optional, Sequence
 
 
 def die(msg: str, code: int = 1) -> "None":
+    import sys
 
     print(f"Error: {msg}", file=sys.stderr)
     sys.exit(code)
@@ -338,6 +336,7 @@ def _render_multiple_topics(cf: Any, topics: Iterable[str]) -> str:
 
 
 def _escape(s: str) -> str:
+    from html import escape
 
     return escape(s)
 
@@ -704,6 +703,7 @@ _PRECISE_FONTS: list[tuple[Any, ...]] = [
 
 
 def _font_face(font_dir: Path, family: str, style: str, weight: int, filename: str) -> str:
+    import base64
 
     p = font_dir / filename
     if not p.exists():

@@ -2,15 +2,11 @@
 from __future__ import annotations
 import argparse
 import ast
-from collections import defaultdict
-from concurrent.futures import ProcessPoolExecutor
 from dataclasses import dataclass
-import os
 from pathlib import Path
 import sys
 from typing import TYPE_CHECKING, TypeAlias
 
-from xxhash import xxh64_hexdigest
 from collections.abc import Iterable
 
 
@@ -127,6 +123,8 @@ def normalize_file(path: Path) -> str:
 
 
 def process_file(path_text: str) -> ProcessResult:
+    from xxhash import xxh64_hexdigest
+
     try:
         normalized = normalize_file(Path(path_text))
         digest = xxh64_hexdigest(normalized.encode("utf-8"))
@@ -136,6 +134,8 @@ def process_file(path_text: str) -> ProcessResult:
 
 
 def _iter_results(paths: list[Path], workers: int) -> Iterable[ProcessResult]:
+    from concurrent.futures import ProcessPoolExecutor
+
     total = len(paths)
     path_strs = [str(p) for p in paths]
 
@@ -154,6 +154,8 @@ def process_files(
     workers: int | None,
     show_progress: bool,
 ) -> list[ProcessResult]:
+    import os
+
     total = len(paths)
     if total == 0:
         return []
@@ -217,6 +219,8 @@ def process_files(
 def identify_duplicates(
     results: list[ProcessResult],
 ) -> tuple[list[DuplicateGroup], list[ProcessingFailure]]:
+    from collections import defaultdict
+
     candidates: dict[str, list[Path]] = defaultdict(list)
     failures: list[ProcessingFailure] = []
     for path_text, digest, error in results:

@@ -1,12 +1,11 @@
 #!/data/data/com.termux/files/usr/bin/env python
+# remove ced
+# optimize for speed in termyx
+# add mp
 
 from __future__ import annotations
 
-import argparse
-import json
 import sys
-import tokenize
-from collections import Counter
 from pathlib import Path
 from typing import Any, Callable
 
@@ -33,6 +32,8 @@ def normalize_encoding_name(name: str | None) -> str | None:
 
 # --- Detection backends -----------------------------------------------------
 def _detect_tokenize(file_path: Path, raw_bytes: bytes) -> dict:
+    import tokenize
+
     with open(file_path, "rb") as f:
         encoding, _ = tokenize.detect_encoding(f.readline)
     return {"encoding": encoding, "confidence": 1.0}
@@ -106,6 +107,8 @@ def build_report(file_path: Path) -> dict:
 
 
 def add_consensus(report: dict) -> tuple[str, float, bool]:
+    from collections import Counter
+
     valid_predictions: list[str] = []
     unique_normalized: set[str] = set()
 
@@ -168,6 +171,9 @@ def render_table(report: dict, file_path: Path, *, show_consensus: bool) -> None
 
 # --- Entry point ------------------------------------------------------------
 def main(argv: list[str] | None = None) -> int:
+    import argparse
+    import json
+
     parser = argparse.ArgumentParser(
         description="Unified encoding detection tool (consolidates detect_encoding, getenc, showenc)."
     )

@@ -13,11 +13,8 @@ Examples:
 
 from __future__ import annotations
 
-import os
 import subprocess
-from datetime import datetime
 from typing import TYPE_CHECKING
-from pathlib import Path
 import sys
 
 
@@ -28,6 +25,9 @@ def run_command(command: list[str]) -> subprocess.CompletedProcess:
 
 
 def auto_git_workflow() -> None:
+    import os
+    from datetime import datetime
+    from pathlib import Path
 
     from git import Repo
 

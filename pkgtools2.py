@@ -50,16 +50,7 @@ Command-line script:
 from __future__ import annotations
 
 import argparse
-import csv
-import hashlib
-import json
-import os
-import shutil
 import subprocess
-import sys
-from concurrent.futures import ProcessPoolExecutor, as_completed
-from datetime import datetime
-from multiprocessing import Pool
 from typing import TYPE_CHECKING
 from multiprocessing import freeze_support
 from pathlib import Path
@@ -124,6 +115,7 @@ def parse_size(text: str) -> int:
 
 
 def sha256_file(path: Path, chunk_size: int = DEFAULT_CHUNK_SIZE) -> Optional[str]:
+    import hashlib
 
     digest = hashlib.sha256()
     try:
@@ -142,6 +134,7 @@ def ensure_parent(path: Path) -> None:
 
 
 def cmd_check_system_bin(args: argparse.Namespace) -> int:
+    import shutil
 
     system_dir = Path(args.system_bin)
     if not system_dir.exists():
@@ -299,6 +292,10 @@ def check_package_missing_full(pkg: str, filter_mode: str, timeout: float) -> di
 
 
 def cmd_missing_files(args: argparse.Namespace) -> int:
+    import json
+    import os
+    from concurrent.futures import ProcessPoolExecutor, as_completed
+    from datetime import datetime
 
     from dh import MAX_WORKERS, atomic_write
 
@@ -371,6 +368,7 @@ def get_package_files(pkg: str) -> list[str]:
 
 
 def cmd_copy_pkg_files(args: argparse.Namespace) -> int:
+    import shutil
 
     pkg = args.package
     dest_root = Path(args.dest_root).expanduser() / pkg
@@ -631,6 +629,8 @@ def _make_deb_one(pkg: str, out_dir_str: str, log_path: str) -> bool:
 
 
 def cmd_make_deb(args: argparse.Namespace) -> int:
+    import sys
+    from multiprocessing import Pool
 
     from dh import MAX_WORKERS
 
@@ -780,6 +780,7 @@ def _show_big_worker(pkg: str) -> tuple[str, int, bool]:
 
 
 def _save_package_json(path: str, payload: dict[str, Any]) -> bool:
+    import json
 
     from dh import atomic_write
 
@@ -798,6 +799,10 @@ def _save_package_json(path: str, payload: dict[str, Any]) -> bool:
 
 
 def cmd_show_big_packages(args: argparse.Namespace) -> int:
+    import json
+    import sys
+    from datetime import datetime
+    from multiprocessing import Pool
 
     from dh import MAX_WORKERS, atomic_write, fsz
 
@@ -913,6 +918,7 @@ def cmd_show_big_packages(args: argparse.Namespace) -> int:
 
 
 def cmd_sort_csv(args: argparse.Namespace) -> int:
+    import csv
 
     csv_path = Path(args.csvfile)
     with csv_path.open(newline="", encoding="utf-8") as handle:

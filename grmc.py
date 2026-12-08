@@ -23,9 +23,6 @@ Command-line script:
 from __future__ import annotations
 
 import argparse
-import dataclasses
-import multiprocessing
-import os
 from typing import TYPE_CHECKING
 import ast
 from dataclasses import dataclass
@@ -89,6 +86,7 @@ class StripOptions:
         )
 
     def to_dict(self) -> dict[str, Any]:
+        import dataclasses
 
         return dataclasses.asdict(self)
 
@@ -460,6 +458,7 @@ def is_python_file(path: Path) -> bool:
 
 
 def discover_files(targets: list[Path]) -> list[Path]:
+    import os
 
     from dh import SKIP_DIRS
 
@@ -531,6 +530,7 @@ def process_file_worker(args_tuple: tuple[str, dict[str, Any]]) -> tuple[str, st
 
 
 def run_pipeline(paths: list[Path], options: StripOptions) -> None:
+    import multiprocessing
 
     from dh import MAX_WORKERS
 

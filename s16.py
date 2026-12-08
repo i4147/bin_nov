@@ -13,7 +13,6 @@ Examples:
 
 from __future__ import annotations
 
-import sys
 from pathlib import Path
 from typing import TYPE_CHECKING
 
@@ -73,6 +72,7 @@ def get_files(path: Path) -> list[Path]:
 
 
 def main() -> int:
+    import sys
 
     from dh import mpf
 

@@ -23,7 +23,6 @@ Command-line script:
 from __future__ import annotations
 
 import argparse
-import re
 from pathlib import Path
 from typing import TYPE_CHECKING
 from typing import Any, Sequence
@@ -103,6 +102,7 @@ def count_file(
     language: str,
     excludes: set[str],
 ) -> tuple[int, int, int]:
+    import re
 
     if _contains_exclude(path, excludes):
         return (0, 0, 0)

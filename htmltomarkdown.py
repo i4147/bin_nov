@@ -13,10 +13,6 @@ Examples:
 
 from __future__ import annotations
 
-import re
-import sys
-from html import unescape
-from typing import cast
 from abc import ABCMeta
 from dataclasses import dataclass, field
 from typing import TYPE_CHECKING
@@ -251,6 +247,7 @@ class Tag(metaclass=ABCMeta):
         self.children: list[Element] = []
 
     def attr(self, attr_name: str) -> str:
+        from typing import cast
 
         attr_value = self.attrs.get(attr_name, "")
         return cast("str", attr_value)
@@ -332,6 +329,7 @@ class Code(Tag):
         super().__init__("code", attrs)
 
     def detect_language(self) -> str:
+        import re
 
         attr_cls = self.attr("class")
         if m := re.search("(language|lang)-([a-z0-9]+)", attr_cls):
@@ -499,6 +497,7 @@ class Table(Tag):
             self.body.append_child(tr)
 
     def to_str(self) -> str:
+        from typing import cast
 
         if not self.body and self.tmp_tr:
             self.create_body_from_tr()
@@ -617,6 +616,7 @@ class Parser(HTMLParser):
         super().feed(data)
 
     def handle_starttag(self, tag: str, attrs: list[tuple[str, Optional[str]]]) -> None:
+        import re
 
         dict_attrs = dict(attrs)
         if tag == "pre":
@@ -655,6 +655,8 @@ class Parser(HTMLParser):
             self.parse_result.append(self.state.tag_stack.pop())
 
     def handle_data(self, data: str) -> None:
+        import re
+        from html import unescape
 
         if self.state.unhandeld_tags:
             return
@@ -681,6 +683,7 @@ def convert(html: str) -> str:
 
 
 def main() -> None:
+    import sys
 
     html = sys.stdin.read()
     sys.stdout.write(convert(html))

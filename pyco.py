@@ -13,11 +13,11 @@ Examples:
 
 from __future__ import annotations
 
-import shutil
 from pathlib import Path
 
 
 def clean_pycache(start_dir: Path = Path.cwd()) -> None:
+    import shutil
 
     from dh import fsz, gsz
 

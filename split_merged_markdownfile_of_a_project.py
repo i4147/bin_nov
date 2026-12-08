@@ -16,10 +16,8 @@ Usage:
 """
 
 from __future__ import annotations
-import argparse
-from pathlib import Path, PurePosixPath
+from pathlib import Path
 import re
-import sys
 from typing import Any
 
 
@@ -42,6 +40,8 @@ def clean_path(text: str) -> str | None:
 
 def is_safe(rel: str) -> bool:
     """Reject absolute paths and any path that escapes the output directory."""
+    from pathlib import PurePosixPath
+
     p = PurePosixPath(rel)
     return bool(rel) and not p.is_absolute() and ".." not in p.parts and rel != "."
 
@@ -101,6 +101,8 @@ def parse_tree(lines: list[Any]):
 
 
 def build(out: Path, files: dict, tree_entries: dict, dry_run: bool) -> None:
+    from pathlib import PurePosixPath
+
     dirs = {p for p, is_dir in tree_entries.items() if is_dir}
     file_paths = {p for p, is_dir in tree_entries.items() if not is_dir}
     file_paths |= set(files)
@@ -140,6 +142,9 @@ def build(out: Path, files: dict, tree_entries: dict, dry_run: bool) -> None:
 
 
 def main() -> None:
+    import argparse
+    import sys
+
     ap = argparse.ArgumentParser(description="Split a merged project document into files and folders.")
     ap.add_argument("input", help="merged Markdown file")
     ap.add_argument("-o", "--out", default=".", help="output directory (default: current directory)")

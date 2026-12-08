@@ -7,12 +7,6 @@ Strip comments and docstrings from Python source files and wheel archives.
 
 from __future__ import annotations
 
-import argparse
-import re
-import shutil
-import tempfile
-import zipfile
-from multiprocessing import Pool
 from typing import TYPE_CHECKING
 import ast
 from dataclasses import dataclass, field
@@ -76,6 +70,7 @@ class CommentRemover:
 
     @staticmethod
     def _is_encoding_declaration(line: str) -> bool:
+        import re
 
         return re.match(r"#.*?coding[:=]\s*([-\w.]+)", line) is not None
 
@@ -272,6 +267,8 @@ def _remove_docstrings_from_source(source: str, remove_module_docstring: bool) -
 
 
 def process_single_file(path: Path, remove_module_docstring: bool = False, dry_run: bool = False) -> FileResult:
+    import shutil
+    import tempfile
 
     try:
         with open(path, "r", encoding="utf-8", errors="ignore") as f:
@@ -312,6 +309,9 @@ def process_single_file(path: Path, remove_module_docstring: bool = False, dry_r
 def process_wheel_file(
     wheel_path: Path, remove_module_docstring: bool = False, dry_run: bool = False
 ) -> list[FileResult]:
+    import shutil
+    import tempfile
+    import zipfile
 
     results: list[FileResult] = []
     with tempfile.TemporaryDirectory() as temp_dir:
@@ -430,6 +430,8 @@ def _accumulate_result(stats: ProcessingStats, result: FileResult) -> None:
 
 
 def main() -> int:
+    import argparse
+    from multiprocessing import Pool
 
     from loguru import logger
 

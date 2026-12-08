@@ -7,11 +7,10 @@ Download English subtitles for movies or videos.
 
 from __future__ import annotations
 
-import argparse
-import sys
-
 
 def main() -> None:
+    import argparse
+    import sys
 
     from babelfish import Language
     from subliminal import download_best_subtitles, save_subtitles, scan_video

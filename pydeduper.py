@@ -24,15 +24,6 @@ from __future__ import annotations
 
 import argparse
 import ast
-import bz2
-import gzip
-import hashlib
-import lzma
-import sys
-import tarfile
-import zipfile
-from collections import defaultdict
-from multiprocessing import Pool
 from typing import TYPE_CHECKING
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -115,6 +106,7 @@ def _success(msg: str, *args: Any) -> None:
 
 
 def _setup_logging(level: str, verbose: bool) -> None:
+    import sys
 
     from loguru import logger
 
@@ -155,6 +147,9 @@ def _safe_read_text(path: Path) -> Optional[str]:
 
 
 def _decompress(path: Path) -> Optional[bytes]:
+    import bz2
+    import gzip
+    import lzma
 
     from loguru import logger
 
@@ -187,6 +182,7 @@ def _decompress(path: Path) -> Optional[bytes]:
 
 
 def _iter_zip(path: Path) -> Iterator[Source]:
+    import zipfile
 
     from loguru import logger
 
@@ -210,6 +206,7 @@ def _iter_zip(path: Path) -> Iterator[Source]:
 
 
 def _iter_tar(path: Path) -> Iterator[Source]:
+    import tarfile
 
     from loguru import logger
 
@@ -283,6 +280,7 @@ def iter_sources(root: Path, include_archives: bool = True) -> Iterator[Source]:
 
 
 def _sha256(text: str) -> str:
+    import hashlib
 
     return hashlib.sha256(text.encode("utf-8")).hexdigest()
 
@@ -425,6 +423,7 @@ def _collect_all(
     workers: int,
     const_mode: str,
 ) -> list[Definition]:
+    from multiprocessing import Pool
 
     payloads = [(s.text, s.origin, s.path, const_mode) for s in sources]
     if workers <= 1:
@@ -445,6 +444,7 @@ def group_duplicates(
     min_occurs: int = 2,
     match_mode: str = "content",
 ) -> dict[str, list[Definition]]:
+    from collections import defaultdict
 
     groups: dict[str, list[Definition]] = defaultdict(list)
     for d in defs:
@@ -481,6 +481,7 @@ def write_utils(
     const_file: str,
     dry_run: bool = False,
 ) -> dict[str, Path]:
+    from collections import defaultdict
 
     from dh import atomic_write
     from loguru import logger
@@ -573,6 +574,7 @@ def _patch_file(
     file_map: dict[str, str],
     dry_run: bool,
 ) -> None:
+    from collections import defaultdict
 
     from dh import atomic_write
     from loguru import logger
@@ -625,6 +627,7 @@ def patch_originals(
     const_file: str,
     dry_run: bool = False,
 ) -> None:
+    from collections import defaultdict
 
     from loguru import logger
 

@@ -7,8 +7,6 @@ Detect misspelled words in filenames recursively.
 
 from __future__ import annotations
 
-import argparse
-import sys
 from typing import TYPE_CHECKING
 from pathlib import Path
 import re
@@ -30,6 +28,7 @@ CAMEL_SPLIT_RE = re.compile(r"(?<=[a-z])(?=[A-Z])")
 
 
 def load_spellchecker():
+    import sys
 
     import hunspell
 
@@ -109,6 +108,8 @@ def scan(root: Path, checker: Any, autofix: bool) -> None:
 
 
 def main() -> None:
+    import argparse
+    import sys
 
     parser = argparse.ArgumentParser(description="Detect misspelled words in filenames recursively.")
     parser.add_argument(

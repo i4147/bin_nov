@@ -52,19 +52,14 @@ rewrites it to::
 
 from __future__ import annotations
 
-import argparse
 import ast
-import difflib
-import os
-import shutil
-import sys
-from collections import defaultdict
+from typing import Iterator
 
 # ---------------------------------------------------------------------------
 # Configuration
 # ---------------------------------------------------------------------------
 
-SKIP_DIRS = {
+SKIP_DIRS: set[str] = {
     ".git",
     ".hg",
     ".svn",
@@ -98,7 +93,7 @@ def uses_argparse(tree: ast.AST) -> bool:
     return False
 
 
-def iter_add_argument_calls(tree: ast.AST):
+def iter_add_argument_calls(tree: ast.AST) -> Iterator[ast.AST]:
     """Yield every `...add_argument(...)` / `add_argument(...)` call."""
     for node in ast.walk(tree):
         if isinstance(node, ast.Call):
@@ -178,6 +173,8 @@ def compute_insertions(tree: ast.AST, source: str) -> list[tuple[int, int, str]]
 
 
 def apply_insertions(source: str, insertions: list[tuple[int, int, str]]) -> str:
+    from collections import defaultdict
+
     if not insertions:
         return source
 
@@ -209,6 +206,10 @@ def process_file(
     show_diff: bool,
 ) -> bool:
     """Return True if the file was (or would be) modified."""
+    import difflib
+    import shutil
+    import sys
+
     try:
         with open(path, "r", encoding="utf-8") as fh:
             source = fh.read()
@@ -264,6 +265,9 @@ def process_file(
 
 
 def main(argv: list[str] | None = None) -> int:
+    import argparse
+    import os
+
     ap = argparse.ArgumentParser(
         description="Add one-letter aliases to argparse long flags in-place.",
         formatter_class=argparse.RawDescriptionHelpFormatter,

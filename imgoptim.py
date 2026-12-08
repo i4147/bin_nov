@@ -19,15 +19,7 @@ Command-line script:
 
 from __future__ import annotations
 
-import argparse
-import contextlib
-import multiprocessing as mp
 import os
-import shutil
-import subprocess
-import sys
-import tempfile
-import xml.etree.ElementTree as ET
 from typing import TYPE_CHECKING
 from dataclasses import dataclass
 from pathlib import Path
@@ -71,6 +63,7 @@ def kind_of(p: Path) -> str:
 
 
 def _run(cmd: list[str], timeout: float, label: str):
+    import subprocess
 
     try:
         proc = subprocess.run(cmd, capture_output=True, text=True, timeout=timeout, check=False)
@@ -104,6 +97,7 @@ def _validate_png(p: Path) -> str | None:
 
 
 def _validate_svg(p: Path) -> str | None:
+    import xml.etree.ElementTree as ET
 
     try:
         ET.parse(p)
@@ -115,6 +109,9 @@ def _validate_svg(p: Path) -> str | None:
 
 
 def optimize_jpg(path: Path, before: int, opts: dict, dry_run: bool) -> Result:
+    import contextlib
+    import shutil
+    import tempfile
 
     q = opts["jpg_quality"]
     flags: list[str] = []
@@ -204,6 +201,8 @@ def optimize_jpg(path: Path, before: int, opts: dict, dry_run: bool) -> Result:
 
 
 def optimize_png(path: Path, before: int, opts: dict, dry_run: bool) -> Result:
+    import contextlib
+    import tempfile
 
     tmp_out: Path | None = None
     try:
@@ -268,6 +267,8 @@ def optimize_png(path: Path, before: int, opts: dict, dry_run: bool) -> Result:
 
 
 def optimize_svg(path: Path, before: int, opts: dict, dry_run: bool) -> Result:
+    import contextlib
+    import tempfile
 
     tmp_out: Path | None = None
     try:
@@ -350,6 +351,10 @@ def optimize_one(args: tuple[Path, dict, bool]) -> Result:
 
 
 def main() -> int:
+    import argparse
+    import multiprocessing as mp
+    import shutil
+    import sys
 
     from dh import MAX_WORKERS, walker
 

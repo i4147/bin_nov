@@ -2,20 +2,22 @@
 
 """Add a sorted alias to ~/.config/zsh.d/aliases.zsh."""
 
-import argparse
+from pathlib import Path
 import re
 import sys
-from pathlib import Path
 
 from loguru import logger
+from typing import Any
 
 
 ALIAS_RE = re.compile(r"^\s*alias\s+(.+?)=")
 NAME_RE = re.compile(r"^[^\s=]+$")
-LETTERS = "ABCDEFGHIJKLMNOPQRSTUVWXYZ"
+LETTERS: str = "ABCDEFGHIJKLMNOPQRSTUVWXYZ"
 
 
 def parse_args():
+    import argparse
+
     parser = argparse.ArgumentParser(
         description=(
             "Add an alias to a zsh aliases file, keeping aliases sorted under # misc and # A through # Z headings."
@@ -41,17 +43,17 @@ def parse_args():
     return parser.parse_args()
 
 
-def fail(message):
+def fail(message: str) -> int:
     logger.error(message)
     return 1
 
 
-def get_section(alias_name):
+def get_section(alias_name: str) -> str:
     first = alias_name[0]
     return first.upper() if first.isalpha() else "misc"
 
 
-def build_file_contents(aliases):
+def build_file_contents(aliases: dict[str, Any]) -> str:
     groups = {"misc": []}
     groups.update({letter: [] for letter in LETTERS})
 
@@ -69,6 +71,8 @@ def build_file_contents(aliases):
 
 
 def main():
+    from pathlib import Path
+
     args = parse_args()
 
     if "=" not in args.spec:

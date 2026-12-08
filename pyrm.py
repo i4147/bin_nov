@@ -12,10 +12,6 @@ Name matching is case-insensitive and exact.
 
 from __future__ import annotations
 
-import multiprocessing as mp
-import shutil
-import sys
-import argparse
 from dataclasses import dataclass
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, Sequence
@@ -43,6 +39,7 @@ def is_directory_entry(path: Path) -> bool:
 
 def remove_entry(path: Path) -> Result:
     """Measure and delete one entry. Runs in a worker process."""
+    import shutil
 
     from dh import gsz
 
@@ -101,6 +98,9 @@ def print_line(index: int, total: int, rel: str, size: int) -> None:
 
 
 def main() -> int:
+    import multiprocessing as mp
+    import sys
+    import argparse
 
     from dh import fsz, gsz
     from loguru import logger

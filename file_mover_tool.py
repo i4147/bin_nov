@@ -54,12 +54,8 @@ Command-line script:
 from __future__ import annotations
 
 import argparse
-import hashlib
-import json
-import shutil
 import sys
 from pathlib import Path
-import site
 from typing import TYPE_CHECKING
 
 from dh import SKIP_DIRS
@@ -83,6 +79,7 @@ def unique_destination(dest: Path) -> Path:
 
 
 def do_move(src: Path, dest: Path, copy: bool, dry_run: bool) -> Path:
+    import shutil
 
     real: Path = unique_destination(dest) if not dry_run else dest
     verb: str = "copy" if copy else "move"
@@ -109,6 +106,7 @@ def is_binary(path: Path) -> bool:
 
 
 def sha256_of(path: Path) -> str:
+    import hashlib
 
     digest = hashlib.sha256()
     with path.open("rb") as handle:
@@ -183,6 +181,8 @@ def cmd_flatten(args: argparse.Namespace) -> int:
 
 
 def site_packages_default() -> Path:
+    import site
+
     candidates: list[str] = site.getsitepackages() + [site.getusersitepackages()]
     for candidate in candidates:
         if candidate and Path(candidate).is_dir():
@@ -195,6 +195,7 @@ def is_test_file(path: Path) -> bool:
 
 
 def cmd_move_tests(args: argparse.Namespace) -> int:
+    import json
 
     from dh import atomic_write
 
@@ -234,6 +235,7 @@ def cmd_move_tests(args: argparse.Namespace) -> int:
 
 
 def reverse_moves(log_path: Path, dry_run: bool) -> int:
+    import json
 
     if not log_path.is_file():
         print(f"Log file not found: {log_path}", file=sys.stderr)

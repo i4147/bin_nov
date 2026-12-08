@@ -24,14 +24,6 @@ from __future__ import annotations
 
 import argparse
 import ast
-import bisect
-import difflib
-import fnmatch
-import io
-import json
-import os
-import sys
-import tokenize
 from dataclasses import dataclass, field
 from pathlib import Path
 import re
@@ -212,6 +204,7 @@ class DeprecatedFinder:
         return base + min(char_col, len(line))
 
     def _line_col(self, pos: int) -> tuple[int, int]:
+        import bisect
 
         idx = bisect.bisect_right(self.line_starts, pos) - 1
         return idx + 1, pos - self.line_starts[idx] + 1
@@ -782,6 +775,9 @@ class DeprecatedFinder:
 
 
 def process_file(path: Path, args: argparse.Namespace) -> FileResult:
+    import difflib
+    import io
+    import tokenize
 
     from dh import atomic_write
 
@@ -835,11 +831,13 @@ def process_file(path: Path, args: argparse.Namespace) -> FileResult:
 
 
 def _matches(name: str, rel: str, patterns: Sequence[str]) -> bool:
+    import fnmatch
 
     return any(fnmatch.fnmatch(name, pat) or fnmatch.fnmatch(rel, pat) for pat in patterns)
 
 
 def discover_files(root: Path, include: Sequence[str], exclude: Sequence[str], follow: bool) -> list[Path]:
+    import os
 
     from dh import SKIP_DIRS
 
@@ -868,6 +866,8 @@ def discover_files(root: Path, include: Sequence[str], exclude: Sequence[str], f
 
 
 def run_stdin(args: argparse.Namespace) -> int:
+    import difflib
+    import sys
 
     source = sys.stdin.read()
     try:
@@ -903,6 +903,7 @@ def run_stdin(args: argparse.Namespace) -> int:
 
 
 def print_report(results: Sequence[FileResult], args: argparse.Namespace) -> int:
+    import json
 
     total_fixes = sum(len(r.fixes) for r in results)
     total_flags = sum(len(r.flags) for r in results)

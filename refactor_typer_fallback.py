@@ -23,7 +23,6 @@ Usage ----- python refactor_typer_fallback.py [PATH] [--dry-run] [-v]
 
 from __future__ import annotations
 
-import argparse
 import ast
 import sys
 from pathlib import Path
@@ -446,6 +445,7 @@ def refactor(source: str, path: Path) -> str | None:
 
 
 def main(argv: list[str] | None = None) -> int:
+    import argparse
 
     from dh import atomic_write
 

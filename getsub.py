@@ -26,7 +26,6 @@ Command-line script:
 from __future__ import annotations
 
 import argparse
-import re
 from typing import TYPE_CHECKING
 
 from pathlib import Path
@@ -53,6 +52,7 @@ def normalize_title(title: str) -> str:
 
 
 def search_output_name(title: str, extension: str) -> str:
+    import re
 
     name = title.replace(" ", "_").replace(".", "_")
     name = re.sub(r"[^\w\s-]", "", name)

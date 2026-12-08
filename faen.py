@@ -13,15 +13,10 @@ Examples:
 
 from __future__ import annotations
 
-import json
-import os
-import random
-import sys
-from pathlib import Path
-
 
 class Bidirectionaldictionary:
     def __init__(self, json_file: str = "/sdcard/dic/dic.json") -> None:
+        from pathlib import Path
 
         self.json_file = Path(json_file)
         self.persian_to_english: dict[str, str] = {}
@@ -29,6 +24,8 @@ class Bidirectionaldictionary:
         self.load_dictionary()
 
     def load_dictionary(self) -> None:
+        import json
+        import sys
 
         try:
             if not self.json_file.exists():
@@ -51,6 +48,7 @@ class Bidirectionaldictionary:
             sys.exit(1)
 
     def save_dictionary(self) -> None:
+        import json
 
         try:
             with open(self.json_file, "w", encoding="utf-8") as file:
@@ -171,6 +169,7 @@ class Bidirectionaldictionary:
             print(f"❌ Error exporting to CSV: {e}")
 
     def random_word(self) -> None:
+        import random
 
         if not self.persian_to_english:
             print("📭 dictionary is empty")
@@ -181,6 +180,7 @@ class Bidirectionaldictionary:
 
 
 def main() -> None:
+    import os
 
     dict_app = Bidirectionaldictionary("dic.json")
     search_history = []

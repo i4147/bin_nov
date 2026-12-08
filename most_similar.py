@@ -23,8 +23,6 @@ Command-line script:
 from __future__ import annotations
 
 import argparse
-import hashlib
-import sys
 from typing import TYPE_CHECKING
 import ast
 from dataclasses import dataclass, field
@@ -112,6 +110,7 @@ def iter_py_files(root: Path) -> Iterator[Path]:
 
 
 def sha256_hash(content: str) -> str:
+    import hashlib
 
     return hashlib.sha256(content.encode("utf-8")).hexdigest()
 
@@ -278,6 +277,7 @@ def parse_args(argv: list[str]) -> argparse.Namespace:
 
 
 def main(argv: list[str] | None = None) -> int:
+    import sys
 
     if argv is None:
         argv = sys.argv

@@ -13,12 +13,12 @@ Examples:
 
 from __future__ import annotations
 
-import re
 from pathlib import Path
 import sys
 
 
 def extract_font_id(svg_text: str) -> str | None:
+    import re
 
     match = re.search(r'<font[^>]*\bid="([^"]+)"', svg_text, re.IGNORECASE)
     if match:
@@ -27,6 +27,7 @@ def extract_font_id(svg_text: str) -> str | None:
 
 
 def rename_svg_font(path_obj: Path) -> None:
+    import re
 
     if not path_obj.is_file():
         print(f"Skipping: Not a file - {path_obj.name}")

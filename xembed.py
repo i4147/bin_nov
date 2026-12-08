@@ -8,17 +8,8 @@ Recursively extract embedded base64 data-URIs from files.
 from __future__ import annotations
 
 import argparse
-import base64
-import binascii
-import concurrent.futures
-import hashlib
-import json
-import mimetypes
-import os
 import sys
 from collections import deque
-from dataclasses import asdict
-from urllib.parse import quote
 from dataclasses import dataclass, field
 from pathlib import Path
 import re
@@ -122,6 +113,8 @@ class Stats:
 
 
 def decode_payload(raw: str) -> bytes | None:
+    import base64
+    import binascii
 
     cleaned = raw.replace("-", "+").replace("_", "/")
     cleaned += "=" * (-len(cleaned) % 4)
@@ -144,6 +137,7 @@ def sniff_extension(payload: bytes) -> str | None:
 
 
 def resolve_extension(mime: str | None, payload: bytes) -> str:
+    import mimetypes
 
     if mime:
         key = mime.lower().split(";", 1)[0].strip()
@@ -170,6 +164,7 @@ def safe_relative_to(path: Path, start: Path) -> Path:
 
 
 def build_link(asset: Path, source: Path) -> str:
+    from urllib.parse import quote
 
     relative = safe_relative_to(asset.resolve(), source.parent.resolve())
     return quote(relative.as_posix())
@@ -180,6 +175,7 @@ def should_skip_dir(name: str, exclude: frozenset[str]) -> bool:
 
 
 def iter_sources(opts: Options) -> Iterator[Path]:
+    import os
 
     assets_resolved = opts.assets.resolve()
     root = opts.root
@@ -229,6 +225,7 @@ def process_file(
             source_label = str(path)
 
     def substitute(match: re.Match[str]) -> str:
+        import hashlib
 
         from dh import atomic_write
 
@@ -296,6 +293,7 @@ def process_file(
 
 
 def run_until_clean(opts: Options, stats: Stats) -> None:
+    import concurrent.futures
 
     from dh import MAX_WORKERS
 
@@ -351,6 +349,8 @@ def run_until_clean(opts: Options, stats: Stats) -> None:
 
 
 def write_manifest(opts: Options, stats: Stats) -> None:
+    import json
+    from dataclasses import asdict
 
     from dh import atomic_write
 

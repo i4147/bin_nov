@@ -46,17 +46,8 @@ Command-line script:
 from __future__ import annotations
 
 import argparse
-import fnmatch
-import os
 import re
-import shutil
-import subprocess
-import sys
-import tarfile
 import threading
-import zipfile
-from collections import Counter
-from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
 from typing import TYPE_CHECKING
 from typing import Any, Iterator, Optional, Sequence
@@ -128,6 +119,7 @@ def walk_files(
     allowed_exts: Optional[set[str]] = None,
     blocked_exts: Optional[set[str]] = None,
 ) -> Iterator[Path]:
+    import os
 
     from dh import SKIP_DIRS
 
@@ -135,6 +127,7 @@ def walk_files(
     blocked = BINARY_EXT_DEFAULT if blocked_exts is None else blocked_exts
 
     def ok(p: Path) -> bool:
+        import fnmatch
 
         try:
             if not p.is_file():
@@ -304,6 +297,7 @@ def _install_pause_hotkey() -> bool:
 
 
 def cmd_fast(args: argparse.Namespace) -> int:
+    from concurrent.futures import ProcessPoolExecutor
 
     from dh import MAX_WORKERS, SKIP_DIRS
 
@@ -352,6 +346,8 @@ def cmd_fast(args: argparse.Namespace) -> int:
 
 
 def _scan_archive(archive: Path, pattern: str) -> list[tuple[str, str]]:
+    import tarfile
+    import zipfile
 
     out: list[tuple[str, str]] = []
     needle = pattern.lower()
@@ -436,6 +432,7 @@ def cmd_find(args: argparse.Namespace) -> int:
     total = 0
 
     def iter_results():
+        from concurrent.futures import ProcessPoolExecutor
 
         from dh import MAX_WORKERS
 
@@ -496,6 +493,7 @@ def _grep_worker(
 
 
 def cmd_grep(args: argparse.Namespace) -> int:
+    import sys
 
     pattern = args.pattern_e or args.pattern
     if not pattern:
@@ -528,6 +526,7 @@ def cmd_grep(args: argparse.Namespace) -> int:
     jobs = [(str(p), pattern, args.ignore_case, args.fixed_strings, True) for p in files]
 
     def iter_results():
+        from concurrent.futures import ProcessPoolExecutor
 
         from dh import MAX_WORKERS
 
@@ -562,6 +561,7 @@ def cmd_grep(args: argparse.Namespace) -> int:
 
 
 def _collect_stems(root: Path) -> Iterator[str]:
+    import os
 
     stack = [root]
     while stack:
@@ -640,6 +640,7 @@ def _similar_groups(names: list[str], ratio: float = 0.8) -> list[list[str]]:
 
 
 def cmd_info(args: argparse.Namespace) -> int:
+    from collections import Counter
 
     root = Path(args.directory)
     counts = Counter(_collect_stems(root))
@@ -669,6 +670,8 @@ def cmd_regex(args: argparse.Namespace) -> int:
 
 
 def _strings_worker(job: tuple[str, str]) -> Optional[tuple[str, str]]:
+    import shutil
+    import subprocess
 
     path_str, _ = job
     path = Path(path_str)
@@ -690,6 +693,7 @@ def _strings_worker(job: tuple[str, str]) -> Optional[tuple[str, str]]:
 
 
 def cmd_strings(args: argparse.Namespace) -> int:
+    import shutil
 
     output = Path(args.output)
     if args.files:
@@ -706,6 +710,7 @@ def cmd_strings(args: argparse.Namespace) -> int:
     jobs = [(str(f), str(output)) for f in files]
 
     def iter_results():
+        from concurrent.futures import ProcessPoolExecutor
 
         from dh import MAX_WORKERS
 

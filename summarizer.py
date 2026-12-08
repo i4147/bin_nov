@@ -1,26 +1,26 @@
 #!/data/data/com.termux/files/usr/bin/env python
 from __future__ import annotations
-from itertools import combinations
-from operator import itemgetter
 from pathlib import Path
 import sys
 from typing import Any
 
-from distance import jaccard
-from networkx import Graph, pagerank
-from nltk import corpus, stem, tokenize
-
 
 class LanguageProcessor(object):
     def __init__(self, language: Any) -> None:
+        from nltk import corpus, stem
+
         self.language = language
         self.stopwords = corpus.stopwords.words(language)
         self.stemmer = stem.SnowballStemmer(language)
 
     def split_sentences(self, text: str):
+        from nltk import tokenize
+
         return tokenize.sent_tokenize(text, self.language)
 
     def extract_significant_words(self, sentence: Any):
+        from nltk import tokenize
+
         return set((word for word in tokenize.word_tokenize(sentence) if word.isalnum() and word not in self.stopwords))
 
     def stem(self, word: Any):
@@ -28,6 +28,11 @@ class LanguageProcessor(object):
 
 
 def summarize(text: str, sentence_count: int = 5, language: str = "english") -> str:
+    from itertools import combinations
+    from operator import itemgetter
+    from distance import jaccard
+    from networkx import Graph, pagerank
+
     processor = LanguageProcessor(language)
     sentence_list = processor.split_sentences(text)
     wordset_list = map(processor.extract_significant_words, sentence_list)

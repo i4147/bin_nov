@@ -23,9 +23,8 @@ Command-line script:
 from __future__ import annotations
 
 import argparse
-import subprocess
 import sys
-from typing import TYPE_CHECKING, Any, cast
+from typing import TYPE_CHECKING, Any
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Literal, Protocol
@@ -85,6 +84,7 @@ class SubprocessBackend:
         self._repo = repo.resolve()
 
     def _run(self, *args: str) -> str:
+        import subprocess
 
         result = subprocess.run(
             ["git", *args],
@@ -96,6 +96,7 @@ class SubprocessBackend:
         return result.stdout
 
     def iter_commits(self) -> Iterator[CommitReport]:
+        import subprocess
 
         log = self._run("log", "--pretty=format:%H")
         shas = [line.strip() for line in log.splitlines() if line.strip()]
@@ -161,6 +162,8 @@ class GitPythonBackend:
         self._repo = gitpython.Repo(str(repo.resolve()))
 
     def iter_commits(self) -> Iterator[CommitReport]:
+        from typing import cast
+
         for commit in self._repo.iter_commits():
             added: list[str] = []
             removed: list[str] = []
@@ -195,6 +198,8 @@ class Pygit2Backend:
         self._repo = pygit2.Repository(str(repo.resolve()))
 
     def iter_commits(self) -> Iterator[CommitReport]:
+        from typing import cast
+
         walker = self._repo.walk(
             self._repo.head.target,
             cast("pygit2.enums.SortMode", pygit2.GIT_SORT_TIME | pygit2.GIT_SORT_TOPOLOGICAL),

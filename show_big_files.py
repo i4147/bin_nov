@@ -10,15 +10,12 @@ ROOT defaults to the current working directory.
 """
 
 from __future__ import annotations
-from multiprocessing import Pool, cpu_count
+from multiprocessing import cpu_count
 from pathlib import Path
 import re
-import sys
 from typing import Any
 
 from rich.console import Console
-from rich.progress import Progress, SpinnerColumn, TextColumn, TimeElapsedColumn
-from rich.table import Table
 
 
 console = Console()
@@ -91,6 +88,11 @@ def check_file(args: list[Any]) -> tuple[Path,] | None:
 
 
 def main() -> None:
+    from multiprocessing import Pool
+    import sys
+    from rich.progress import Progress, SpinnerColumn, TextColumn, TimeElapsedColumn
+    from rich.table import Table
+
     threshold_text = sys.argv[1] if len(sys.argv) > 1 else DEFAULT_THRESHOLD
     try:
         threshold = parse_size(threshold_text)

@@ -3,9 +3,6 @@
 
 from __future__ import annotations
 
-import difflib
-import textwrap
-from functools import partial
 import os
 import re
 import sys
@@ -16,7 +13,7 @@ from pathlib import Path
 from parallel_runner import FileFilter, TaskOutcome
 import argparse
 from collections.abc import Callable, Sequence
-from dh import TEXT_EXT, SKIP_DIRS, atomic_write
+from dh import TEXT_EXT
 
 # Section headers recognised inside a docstring (matched as "Header:").
 SECTION_HEADERS: tuple[str, ...] = (
@@ -77,6 +74,7 @@ def _indent_sentences(text: str, indent: str) -> str:
     Every line, including wrapped continuation lines, starts with indent and
     stays within MAX_DOCSTRING_LINE_LENGTH characters where possible.
     """
+    import textwrap
 
     blocks: list[str] = [
         textwrap.fill(
@@ -200,6 +198,7 @@ def _format_text_content(source: str) -> str:
 
 def build_file_filter(args: argparse.Namespace) -> FileFilter:
     """Construct a FileFilter from parsed CLI arguments."""
+    from dh import SKIP_DIRS
     from parallel_runner import FileFilter, normalize_extensions
 
     extra_exts: frozenset[str] = normalize_extensions(args.ext)
@@ -236,6 +235,8 @@ def process_file(
     max_file_bytes: int,
 ) -> TaskOutcome[None]:
     """Reformat one Python file or extracted text file inside a worker process."""
+    import difflib
+    from dh import atomic_write
 
     from parallel_runner import TaskOutcome
 
@@ -326,6 +327,7 @@ def _build_parser() -> argparse.ArgumentParser:
 
 def main(argv: Sequence[str] | None = None) -> int:
     """Parse CLI arguments and run the two-pass docstring/text formatter."""
+    from functools import partial
 
     from parallel_runner import FileFilter, RunnerConfig, TaskOutcome, run_two_pass
 

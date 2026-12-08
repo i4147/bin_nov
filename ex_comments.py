@@ -13,7 +13,6 @@ Examples:
 
 from __future__ import annotations
 
-from collections import defaultdict
 from typing import TYPE_CHECKING
 from pathlib import Path
 from tree_sitter import Tree
@@ -29,6 +28,7 @@ def extract_file(src: bytes, tree: Tree) -> list[str]:
 
 
 def main() -> None:
+    from collections import defaultdict
 
     from dh import atomic_write
     from tree_sitter import Language, Parser

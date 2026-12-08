@@ -13,11 +13,10 @@ Examples:
 
 from __future__ import annotations
 
-import base64
-from pathlib import Path
-
 
 def get_font_b64_or_fallback(filename: str) -> str:
+    import base64
+    from pathlib import Path
 
     path = Path(filename)
     if not path.exists():
@@ -30,6 +29,7 @@ def get_font_b64_or_fallback(filename: str) -> str:
 
 
 def build_precise_css() -> None:
+    from pathlib import Path
     from dh import atomic_write
 
     print("Parsing typography file tree...")

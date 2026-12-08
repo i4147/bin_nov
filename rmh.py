@@ -8,7 +8,6 @@ Remove comments from C/C++ files recursively.
 from __future__ import annotations
 
 import re
-from multiprocessing import Pool, cpu_count
 from dataclasses import dataclass
 from pathlib import Path
 import sys
@@ -171,6 +170,7 @@ def collect_source_files(targets: list[str]) -> list[Path]:
 
 
 def process_files_parallel(paths: list[Path], num_workers: int | None = None) -> list[ProcessResult]:
+    from multiprocessing import Pool, cpu_count
 
     from tqdm import tqdm
 
@@ -234,6 +234,7 @@ def main(
     keep_backups: bool = True,
     dry_run: bool = False,
 ) -> int:
+    from multiprocessing import cpu_count
 
     from dh import fsz
     from loguru import logger

@@ -15,7 +15,6 @@ from __future__ import annotations
 
 import importlib
 import importlib.metadata
-import sys
 
 
 GREEN: str = "\033[32m"
@@ -24,6 +23,7 @@ RESET: str = "\033[0m"
 
 
 def sanity_check_packages() -> None:
+    import sys
 
     from dh import PKG_MAPPING as pkg_mapping
 

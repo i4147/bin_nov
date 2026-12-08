@@ -23,8 +23,6 @@ Command-line script:
 from __future__ import annotations
 
 import argparse
-import subprocess
-import sys
 from typing import TYPE_CHECKING
 from pathlib import Path
 import re
@@ -84,6 +82,7 @@ def process_css_files(files: list[Path], font_dir: str) -> tuple[Optional[str], 
 
 
 def cmd_join(args: argparse.Namespace) -> None:
+    import sys
 
     from dh import atomic_write
 
@@ -103,6 +102,8 @@ def cmd_join(args: argparse.Namespace) -> None:
 
 
 def cmd_minify(args: argparse.Namespace) -> None:
+    import subprocess
+    import sys
 
     cmd = [
         "cleancss",

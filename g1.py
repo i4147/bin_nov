@@ -23,7 +23,6 @@ Command-line script:
 from __future__ import annotations
 
 import argparse
-import shutil
 import subprocess
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, Protocol
@@ -90,11 +89,13 @@ def _run_subprocess(
 
 
 def _git_available() -> bool:
+    import shutil
 
     return shutil.which("git") is not None
 
 
 def _gh_available() -> bool:
+    import shutil
 
     return shutil.which("gh") is not None
 

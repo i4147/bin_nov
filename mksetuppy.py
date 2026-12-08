@@ -13,14 +13,9 @@ Examples:
 
 from __future__ import annotations
 
-import email.utils
-import importlib
-import re
-import subprocess
-import sys
 from collections import defaultdict
 from pathlib import Path
-from typing import TYPE_CHECKING, cast
+from typing import TYPE_CHECKING
 from typing import Any
 from collections.abc import Callable
 
@@ -135,6 +130,9 @@ def get_pep621_metadata(
 
 
 def handle_flit(data: dict[str, Any]) -> None:
+    import importlib
+    import sys
+    from typing import cast
 
     from setuptools import setup
 
@@ -192,6 +190,8 @@ def handle_flit(data: dict[str, Any]) -> None:
 
 
 def handle_flit_thyself(data: dict[str, Any]) -> None:
+    import importlib
+    import sys
 
     from setuptools import setup
 
@@ -218,6 +218,9 @@ def handle_flit_thyself(data: dict[str, Any]) -> None:
 
 
 def handle_poetry(data: dict[str, Any]) -> None:
+    import email.utils
+    import re
+    from typing import cast
 
     from setuptools import find_packages, setup
 
@@ -289,6 +292,8 @@ def handle_poetry(data: dict[str, Any]) -> None:
 
 
 def handle_setuptools(data: dict[str, Any]) -> None:
+    import subprocess
+    import sys
 
     from setuptools import setup
 

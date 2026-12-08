@@ -13,16 +13,15 @@ Examples:
 
 from __future__ import annotations
 
-import os
-from collections import defaultdict
-from pathlib import Path
-
 
 DRY_RUN: bool = True
 IMAGE_EXT: tuple[str, ...] = (".webp", ".jpg", ".jpeg", ".png", ".tiff", ".tif")
 
 
 def main() -> None:
+    import os
+    from collections import defaultdict
+    from pathlib import Path
 
     import imagehash
     from PIL import Image

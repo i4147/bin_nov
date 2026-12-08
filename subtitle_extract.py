@@ -8,8 +8,6 @@ Parses the EBML structure manually (segment, tracks, clusters), lists subtitle t
 from __future__ import annotations
 
 import mmap
-import sys
-from io import BytesIO
 from pathlib import Path
 from typing import TYPE_CHECKING
 from typing import Any
@@ -85,6 +83,7 @@ def read_vint(f: BinaryIO):
 
 
 def progress_bar(p: float) -> None:
+    import sys
 
     bar_len = 40
     filled = int(p * bar_len)
@@ -116,6 +115,7 @@ def extract_subtitle_tracks(path: str) -> list[dict]:
 
 
 def _parse_tracks(data: bytes) -> list[dict]:
+    from io import BytesIO
 
     buf = BytesIO(data)
     out = []
@@ -131,6 +131,7 @@ def _parse_tracks(data: bytes) -> list[dict]:
 
 
 def _parse_track_entry(data: bytes) -> dict:
+    from io import BytesIO
 
     buf = BytesIO(data)
     info = {"type": 0, "track_number": 0, "codec_id": "", "language": "", "name": ""}
@@ -301,6 +302,7 @@ def get_output_srt_path(input_path: Path, index: int, total: int, lang: str) -> 
 
 
 def main() -> None:
+    import sys
     from dh import atomic_write
 
     if len(sys.argv) < 2:

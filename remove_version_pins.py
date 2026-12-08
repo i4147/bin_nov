@@ -10,8 +10,6 @@ Usage:
 
 from __future__ import annotations
 
-import sys
-from pathlib import Path
 import re
 
 # Package name (PEP 508 style) + optional extras, e.g. "lxml[html_clean]"
@@ -36,6 +34,8 @@ def strip_version(line: str) -> str:
 
 
 def main() -> None:
+    import sys
+    from pathlib import Path
 
     from dh import atomic_write
 

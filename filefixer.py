@@ -26,17 +26,7 @@ Command-line script:
 from __future__ import annotations
 
 import argparse
-import concurrent.futures
-import mimetypes
-import os
-import re
-import shutil
-import subprocess
 import sys
-import tarfile
-import tokenize
-import zipfile
-from io import StringIO
 from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
@@ -46,17 +36,7 @@ from loguru import logger
 from typing import Any, Callable
 from collections.abc import Iterator, Sequence
 
-import puremagic
-import magic
-import filetype
-from dh import (
-    BINARY_EXT,
-    MIME2EXT,
-    SHEBANG_MAP,
-    TEXT_EXT,
-    get_files,
-    is_binary,
-)
+from dh import get_files, is_binary
 
 ALIASES: dict[str, str] = {
     ".jpeg": ".jpg",
@@ -275,6 +255,8 @@ def current_ext(path: Path) -> str:
 
 
 def mime_to_ext(mime: str | None) -> str | None:
+    from dh import MIME2EXT
+
     if not mime:
         return None
     mime = mime.lower().split(";", 1)[0].strip()
@@ -333,6 +315,7 @@ def iter_files(
     follow_symlinks: bool = False,
     skip_mount_points: bool = False,
 ) -> Iterator[Path]:
+    import os
 
     if root.is_file():
         yield root
@@ -396,6 +379,8 @@ def collect_files(
 
 
 def detect_signature(path: Path, sample_size: int = 8192) -> Detection | None:
+    import tarfile
+    import zipfile
 
     try:
         with path.open("rb") as fh:
@@ -439,6 +424,8 @@ def detect_signature(path: Path, sample_size: int = 8192) -> Detection | None:
 
 
 def detect_puremagic(path: Path) -> Detection | None:
+    import puremagic
+
     if puremagic is None:
         return None
     try:
@@ -459,6 +446,8 @@ def detect_puremagic(path: Path) -> Detection | None:
 
 
 def detect_magic(path: Path) -> Detection | None:
+    import magic
+
     if magic is None:
         return None
     try:
@@ -472,6 +461,8 @@ def detect_magic(path: Path) -> Detection | None:
 
 
 def detect_filetype(path: Path) -> Detection | None:
+    import filetype
+
     if filetype is None:
         return None
     try:
@@ -489,6 +480,7 @@ def detect_filetype(path: Path) -> Detection | None:
 
 
 def detect_file_mime(path: Path) -> Detection | None:
+    import subprocess
 
     try:
         out = subprocess.check_output(
@@ -506,6 +498,7 @@ def detect_file_mime(path: Path) -> Detection | None:
 
 
 def detect_file_b(path: Path) -> Detection | None:
+    import subprocess
 
     try:
         out = subprocess.check_output(
@@ -523,6 +516,7 @@ def detect_file_b(path: Path) -> Detection | None:
 
 
 def detect_shebang(path: Path) -> Detection | None:
+    from dh import SHEBANG_MAP
 
     try:
         with path.open("rb") as fh:
@@ -548,6 +542,7 @@ def detect_shebang(path: Path) -> Detection | None:
 
 
 def detect_mimetypes(path: Path) -> Detection | None:
+    import mimetypes
 
     mime, _ = mimetypes.guess_type(str(path))
     ext = mime_to_ext(mime)
@@ -635,6 +630,7 @@ def rename_with_policy(
     dst: Path,
     collision: str,
 ) -> tuple[Path, bool, str | None]:
+    import shutil
 
     if src == dst:
         return src, False, "target equals source"
@@ -691,6 +687,8 @@ def process_fix_file(
     skip_text_mismatches: bool,
     debug: bool,
 ) -> FixResult:
+    from dh import TEXT_EXT
+
     current = current_ext(path)
     if current in ignore_ext:
         return FixResult(path, "skipped", current_ext=current, reason=f"ignored extension {current}")
@@ -779,6 +777,7 @@ def process_fix_file(
 
 
 def run_fix_pass(files: Sequence[Path], args: argparse.Namespace, *, apply: bool) -> list[FixResult]:
+    import concurrent.futures
 
     from dh import MAX_WORKERS
 
@@ -883,6 +882,8 @@ def validate_one(path: Path, kind: str) -> tuple[Path, bool | None, str]:
 
 
 def cmd_validate(args: argparse.Namespace) -> int:
+    import concurrent.futures
+    from dh import BINARY_EXT, TEXT_EXT
 
     from dh import MAX_WORKERS
 
@@ -949,6 +950,7 @@ PY_KEYWORDS: set[str] = {
 
 
 def looks_like_python_line(line: str) -> bool:
+    import re
 
     if any(keyword in line for keyword in PY_KEYWORDS):
         return True
@@ -958,6 +960,8 @@ def looks_like_python_line(line: str) -> bool:
 
 
 def is_valid_python_token_stream(text: str) -> bool:
+    import tokenize
+    from io import StringIO
 
     try:
         tokenize.generate_tokens(StringIO(text).readline)
@@ -967,6 +971,7 @@ def is_valid_python_token_stream(text: str) -> bool:
 
 
 def is_python_construct(line: str) -> bool:
+    import re
 
     if re.match(r"\s*(def|class|if|elif|else|for|while|try|except|with)\b.*:", line):
         return True

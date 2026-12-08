@@ -8,8 +8,6 @@ Clipboard helpers: file -> clipboard, clipboard -> script file. Analysis / dedup
 from __future__ import annotations
 
 import argparse
-import shlex
-import shutil
 import subprocess
 import sys
 from pathlib import Path
@@ -55,6 +53,7 @@ def clipboard_set(text: str, cmd: str) -> None:
 
 def run_clipboard(cmd: str, stdin_text: str | None) -> subprocess.CompletedProcess[str]:
     """Run a clipboard command, exiting helpfully when it is missing."""
+    import shlex
 
     argv: list[str] = shlex.split(cmd)
     try:
@@ -161,6 +160,7 @@ def unique_path(path: Path) -> Path:
 
 def cmd_paste(args: argparse.Namespace) -> int:
     """Write the clipboard to a new (script) file."""
+    import shutil
 
     from dh import atomic_write
 

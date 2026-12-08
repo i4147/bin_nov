@@ -19,16 +19,6 @@ Command-line script:
 
 from __future__ import annotations
 
-import argparse
-import contextlib
-import difflib
-import hashlib
-import io
-import json
-import multiprocessing as mp
-import time
-from concurrent.futures import ProcessPoolExecutor, ThreadPoolExecutor
-from tokenize import COMMENT, ENDMARKER, NEWLINE, NL, generate_tokens
 from typing import TYPE_CHECKING
 import ast
 from pathlib import Path
@@ -134,6 +124,8 @@ class CodeNormalizer(ast.NodeTransformer):
 
 
 def normalize_source(code_text: str) -> tuple[str, list[str]]:
+    import io
+    from tokenize import COMMENT, ENDMARKER, NEWLINE, NL, generate_tokens
 
     lines = code_text.splitlines()
     if lines and lines[0].startswith("#!"):
@@ -162,6 +154,7 @@ def normalize_source(code_text: str) -> tuple[str, list[str]]:
 
 
 def process_single_file(file_path: Path) -> FileRecord | None:
+    import hashlib
 
     try:
         if not file_path.is_file():
@@ -195,6 +188,8 @@ def process_single_file(file_path: Path) -> FileRecord | None:
 
 
 def compute_similarity(f1: FileRecord, f2: FileRecord) -> dict[str, Any]:
+    import contextlib
+    import difflib
 
     exact_match = f1.exact_hash == f2.exact_hash
     seq_matcher = difflib.SequenceMatcher(None, f1.normalized_code, f2.normalized_code)
@@ -234,6 +229,8 @@ def compute_similarity(f1: FileRecord, f2: FileRecord) -> dict[str, Any]:
 
 
 def parallel_map(method: str, func: Any, items: list[Any], max_workers: int | None = None) -> list[Any]:
+    import multiprocessing as mp
+    from concurrent.futures import ProcessPoolExecutor, ThreadPoolExecutor
 
     if method == "thread-pool":
         with ThreadPoolExecutor(max_workers=max_workers) as executor:
@@ -253,6 +250,9 @@ def parallel_map(method: str, func: Any, items: list[Any], max_workers: int | No
 
 
 def main() -> None:
+    import argparse
+    import json
+    import time
 
     from dh import atomic_write
     from rich.progress import BarColumn, Progress, SpinnerColumn, TaskProgressColumn, TextColumn

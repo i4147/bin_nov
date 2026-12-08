@@ -59,7 +59,6 @@ from __future__ import annotations
 import argparse
 import ast
 import sys
-from concurrent.futures import ProcessPoolExecutor
 from typing import TYPE_CHECKING
 from dataclasses import dataclass
 from pathlib import Path
@@ -282,6 +281,7 @@ def _rename_image(args: tuple[Path, str, bool]) -> tuple[Path, bool, str]:
 
 
 def cmd_images(args: argparse.Namespace) -> int:
+    from concurrent.futures import ProcessPoolExecutor
 
     from dh import MAX_WORKERS
 
@@ -502,6 +502,7 @@ def _analyze(path: Path) -> NameSuggestion:
 
 
 def cmd_suggest_names(args: argparse.Namespace) -> int:
+    from concurrent.futures import ProcessPoolExecutor
 
     from dh import MAX_WORKERS
 

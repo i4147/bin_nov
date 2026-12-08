@@ -8,9 +8,6 @@ Unified subtitle toolkit: rename, folderize, convert and translate subtitle file
 from __future__ import annotations
 
 import argparse
-import multiprocessing as mp
-import os
-import time
 from collections import Counter
 from typing import TYPE_CHECKING
 from pathlib import Path
@@ -198,6 +195,8 @@ def _folderize_cld2(path: Path) -> Optional[tuple[str, str]]:
 
 
 def cmd_folderize(args: argparse.Namespace) -> int:
+    import multiprocessing as mp
+    import os
 
     from dh import MAX_WORKERS
 
@@ -315,6 +314,7 @@ def cmd_vtt2srt(args: argparse.Namespace) -> int:
 
 
 def _translate_srt(input_path: Path, source: str, target: str, max_batch_chars: int, delay: float) -> None:
+    import time
 
     from deep_translator import GoogleTranslator
     import pysrt

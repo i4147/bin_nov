@@ -7,9 +7,7 @@ from __future__ import annotations
 
 import argparse
 import ast
-import os
 import re
-import tempfile
 from pathlib import Path
 from typing import Callable
 
@@ -39,7 +37,7 @@ _LEAD = re.compile(r"^([ \t]*(?:\r?\n[ \t]*)*)")
 _TRAIL = re.compile(r"([ \t]*(?:\r?\n[ \t]*)*)\Z")
 _STRING_HEAD = re.compile(r'^([rRbBuUfF]*)("""|\'\'\'|"|\')')
 
-EPILOG = """\
+EPILOG: str = """\
 examples:
   python text_reformatter.py docstring ~/projects/mylib
   python text_reformatter.py text notes/ --max-line 100
@@ -79,6 +77,9 @@ def _read_bytes(path: Path) -> bytes | None:
 
 def atomic_write_bytes(path: Path, data: bytes) -> None:
     """Write to a temp file in the same directory, then rename it into place."""
+    import os
+    import tempfile
+
     fd, tmp_name = tempfile.mkstemp(dir=path.parent, prefix=f".{path.name}.", suffix=".tmp")
     try:
         with os.fdopen(fd, "wb") as handle:
@@ -180,6 +181,8 @@ FORMATTERS: dict[str, Callable[[Path, int], bool]] = {
 
 def iter_files(root: Path, suffix: str):
     """Walk the tree, pruning skipped directories before descending into them."""
+    import os
+
     for dirpath, dirnames, filenames in os.walk(root):
         dirnames[:] = sorted(d for d in dirnames if d not in SKIP_DIRS)
         for name in sorted(filenames):

@@ -24,7 +24,6 @@ from __future__ import annotations
 
 import argparse
 import ast
-import fnmatch
 import sys
 from dataclasses import dataclass
 from pathlib import Path
@@ -44,6 +43,7 @@ class Options:
 
 
 def is_excluded(path: Path, patterns: Sequence[str]) -> bool:
+    import fnmatch
 
     return any(fnmatch.fnmatch(path.name, pattern) or fnmatch.fnmatch(path.stem, pattern) for pattern in patterns)
 

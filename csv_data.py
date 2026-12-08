@@ -8,12 +8,8 @@ CSV utilities: CSV->JSON, duplicated-line reports, dpkg inventory. Analysis / de
 from __future__ import annotations
 
 import argparse
-import csv
-import json
-import subprocess
 import sys
-from collections import Counter, defaultdict
-from concurrent.futures import ThreadPoolExecutor
+from collections import Counter
 from pathlib import Path
 from typing import TYPE_CHECKING
 from collections.abc import Sequence
@@ -73,6 +69,7 @@ PKG_FORMAT: str = (
 # ---------------------------------------------------------------- to-json
 def csv_rows(path: Path) -> list[dict[str, str]]:
     """Read a CSV file as a list of row dicts (header row required)."""
+    import csv
 
     with path.open(newline="", encoding="utf-8") as handle:
         return [dict(row) for row in csv.DictReader(handle)]
@@ -80,6 +77,7 @@ def csv_rows(path: Path) -> list[dict[str, str]]:
 
 def csv_map(path: Path) -> dict[str, str]:
     """Read the first two columns of a CSV file as a dict."""
+    import csv
 
     result: dict[str, str] = {}
     with path.open(newline="", encoding="utf-8") as handle:
@@ -96,6 +94,7 @@ def csv_map(path: Path) -> dict[str, str]:
 
 def cmd_to_json(args: argparse.Namespace) -> int:
     """Run the ``to-json`` subcommand."""
+    import json
 
     from dh import atomic_write
 
@@ -126,6 +125,7 @@ def count_lines(path: Path) -> Counter[str]:
 
 def group_by_extension(root: Path, excluded: frozenset[str]) -> dict[str, list[Path]]:
     """Group readable files under *root* by extension."""
+    from collections import defaultdict
 
     groups: dict[str, list[Path]] = defaultdict(list)
     for path in root.rglob("*"):
@@ -139,6 +139,8 @@ def group_by_extension(root: Path, excluded: frozenset[str]) -> dict[str, list[P
 
 def cmd_dup_lines(args: argparse.Namespace) -> int:
     """Report lines that occur at least --min-count times, per extension."""
+    import csv
+    from concurrent.futures import ThreadPoolExecutor
 
     from dh import atomic_write
 
@@ -170,6 +172,7 @@ def cmd_dup_lines(args: argparse.Namespace) -> int:
 # ------------------------------------------------------------ dpkg export
 def query_packages() -> list[list[str]]:
     """Return installed dpkg packages sorted by installed size (largest first)."""
+    import subprocess
 
     try:
         proc = subprocess.run(
@@ -194,6 +197,7 @@ def query_packages() -> list[list[str]]:
 
 def cmd_dpkg_export(args: argparse.Namespace) -> int:
     """Write installed.tsv / installed.csv for all dpkg packages."""
+    import csv
 
     from dh import atomic_write
 

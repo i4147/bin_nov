@@ -22,9 +22,6 @@ Command-line script:
 
 from __future__ import annotations
 
-import argparse
-import shutil
-from concurrent.futures import as_completed
 from pathlib import Path
 import re
 import sys
@@ -123,6 +120,9 @@ def _unique_dest(dest_dir: Path, name: str) -> Path:
 
 
 def main() -> int:
+    import argparse
+    import shutil
+    from concurrent.futures import as_completed
 
     from rich.console import Console
     from rich.progress import (

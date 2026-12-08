@@ -1,22 +1,14 @@
 #!/data/data/com.termux/files/usr/bin/env python
 
-"""
-Find duplicate files and replace them with symlinks (reversible).
-
-"""
-
 from __future__ import annotations
 
-import argparse
-import json
-from collections import defaultdict
-from datetime import UTC, datetime
+from datetime import UTC
 from pathlib import Path
 from typing import TYPE_CHECKING
 from typing import Any
 
 
-BACKUP_FILE: str = ".symlink_backup.json"
+BACKUP_FILE: str = ".symlinked.json"
 MIN_FILE_SIZE: int = 1
 
 
@@ -27,7 +19,7 @@ def calculate_file_hash(path: Path, chunk_size: int = 32768) -> str | None:
         return None
     hasher = xxh64()
     try:
-        with Path(path).open("rb") as f:
+        with path.open("rb") as f:
             while chunk := f.read(chunk_size):
                 hasher.update(chunk)
         return hasher.hexdigest()
@@ -37,6 +29,7 @@ def calculate_file_hash(path: Path, chunk_size: int = 32768) -> str | None:
 
 
 def find_duplicates(directory: str = "."):
+    from collections import defaultdict
 
     print(f"[INFO] Scanning directory: {Path(directory).resolve()}")
     size_map = defaultdict(list)
@@ -69,6 +62,8 @@ def choose_keeper(files: list[Path]):
 
 
 def create_symlinks(duplicates: dict[str, Any], dry_run: bool = False) -> int:
+    import json
+    from datetime import datetime
 
     backup_data = {"timestamp": datetime.now(tz=UTC).isoformat(), "operations": []}
     total_saved = 0
@@ -111,6 +106,8 @@ def create_symlinks(duplicates: dict[str, Any], dry_run: bool = False) -> int:
 
 
 def reverse_symlinks(backup_file: str = BACKUP_FILE) -> bool:
+    import json
+    from datetime import datetime
 
     if not Path(backup_file).exists():
         print(f"[ERROR] Backup file {backup_file} not found!")
@@ -140,6 +137,7 @@ def reverse_symlinks(backup_file: str = BACKUP_FILE) -> bool:
 
 
 def main() -> None:
+    import argparse
 
     parser = argparse.ArgumentParser(description="Find duplicate files and replace with symlinks (reversible)")
     parser.add_argument(

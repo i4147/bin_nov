@@ -14,19 +14,15 @@ Examples:
 from __future__ import annotations
 
 import io
-import shutil
 import tarfile
-import tempfile
-import zipfile
 from io import BytesIO as io_BytesIO
-from lzma import decompress as lzma_decompress
 from pathlib import Path
-import sys
 from typing import TYPE_CHECKING
 from typing import Any
 
 
 def is_wheel_ok(path: Path) -> bool:
+    import zipfile
 
     try:
         with zipfile.ZipFile(path, "r") as wheel:
@@ -128,6 +124,7 @@ def _check_lz4_file(path: str | Path) -> bool:
 
 
 def _check_lzma_file(path: str | Path) -> bool:
+    from lzma import decompress as lzma_decompress
 
     path = Path(path)
     try:
@@ -151,6 +148,7 @@ def _check_tar_with_brotli(path: str | Path) -> bool:
 
 
 def _check_tar_with_zstd(path: str | Path) -> bool:
+    import sys
 
     path = Path(path).resolve()
     xpath = path.with_name(path.name.replace(".tar.zst", ""))
@@ -187,6 +185,7 @@ def _check_tar_with_lz4(path: str | Path) -> bool:
 
 
 def _check_tar_with_lzma(path: str | Path) -> bool:
+    from lzma import decompress as lzma_decompress
 
     path = Path(path)
     try:
@@ -242,6 +241,9 @@ def clean_file(path: Path) -> None:
 
 
 def process_zip(path: Path) -> None:
+    import shutil
+    import tempfile
+    import zipfile
 
     with tempfile.NamedTemporaryFile(suffix=".zip", delete=False) as tmp_file:
         tmp_path = Path(tmp_file.name)
@@ -266,6 +268,8 @@ def process_zip(path: Path) -> None:
 
 
 def process_tar(path: Path) -> None:
+    import shutil
+    import tempfile
 
     with tempfile.TemporaryDirectory() as tmp_dir:
         temp_dir = Path(tmp_dir)

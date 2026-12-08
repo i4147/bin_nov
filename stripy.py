@@ -13,9 +13,6 @@ Examples:
 
 from __future__ import annotations
 
-import ast
-import multiprocessing as mp
-import sys
 from typing import TYPE_CHECKING
 from dataclasses import dataclass
 from pathlib import Path
@@ -127,6 +124,7 @@ class StripTransformer(cst.CSTTransformer):
 
 
 def process_file(path: Path) -> FileReport:
+    import ast
 
     from dh import atomic_write
     from loguru import logger
@@ -213,6 +211,7 @@ def _collect_python_files(inputs: Sequence[Path]) -> list[Path]:
 
 
 def _configure_logger() -> None:
+    import sys
 
     from loguru import logger
 
@@ -228,6 +227,8 @@ def _configure_logger() -> None:
 
 
 def main(argv: Sequence[str] | None = None) -> int:
+    import multiprocessing as mp
+    import sys
 
     from dh import MAX_WORKERS
     from loguru import logger

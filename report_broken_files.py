@@ -5,7 +5,6 @@ Report files with text-based extensions but binary content.
 Uses rignore for directory walking and saves found files to errors.txt.
 """
 
-import os
 import sys
 
 try:
@@ -15,7 +14,7 @@ except ImportError:
     sys.exit(1)
 
 # Common text-based file extensions
-TEXT_EXTENSIONS = {
+TEXT_EXTENSIONS: set[str] = {
     # Plain text / markup
     ".txt",
     ".text",
@@ -118,7 +117,7 @@ TEXT_EXTENSIONS = {
 }
 
 # Bytes that are a strong indicator of binary content
-BINARY_SIGNATURES = [
+BINARY_SIGNATURES: list[bytes] = [
     b"\x7fELF",  # ELF executables
     b"MZ",  # Windows PE
     b"\x89PNG\r\n",  # PNG
@@ -137,7 +136,7 @@ BINARY_SIGNATURES = [
     b"SQLite format 3",  # SQLite
 ]
 
-SAMPLE_SIZE = 8192  # bytes to inspect
+SAMPLE_SIZE: int = 8192  # bytes to inspect
 
 
 def is_binary_file(path: str) -> bool:
@@ -173,6 +172,8 @@ def is_binary_file(path: str) -> bool:
 
 def has_text_extension(path: str) -> bool:
     """Check if the filename ends with a known text extension."""
+    import os
+
     name = os.path.basename(path).lower()
     # Handle dotfiles like '.gitignore'
     if name.startswith(".") and name.count(".") == 1:
@@ -203,7 +204,9 @@ def walk_files(root: str = "."):
         raise RuntimeError("rignore does not expose a walk API. Available attributes: " + ", ".join(dir(rignore)))
 
 
-def main():
+def main() -> None:
+    import os
+
     root = "."
     matches = []
     scanned = 0

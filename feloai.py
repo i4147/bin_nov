@@ -13,10 +13,6 @@ Examples:
 
 from __future__ import annotations
 
-import datetime as dt
-import os
-import subprocess
-import sys
 from pathlib import Path
 
 
@@ -25,6 +21,7 @@ FSA: str = "/data/data/com.termux/files/home/bashbin/felo-sa.mjs"
 
 
 def create_log_file():
+    import datetime as dt
 
     LOG_DIR.mkdir(parents=True, exist_ok=True)
     timestamp = dt.datetime.now().strftime("%Y%m%d_%H%M%S_%f")
@@ -37,6 +34,8 @@ def create_log_file():
 
 
 def write_log_header(log_file: Path, cmd_args: object) -> None:
+    import datetime as dt
+    import os
 
     timestamp = dt.datetime.now().strftime("%Y-%m-%d %H:%M:%S.%f")
     with open(log_file, "a", encoding="utf-8") as f:
@@ -48,6 +47,7 @@ def write_log_header(log_file: Path, cmd_args: object) -> None:
 
 
 def write_log_footer(log_file: Path, exit_code: int) -> None:
+    import datetime as dt
 
     timestamp = dt.datetime.now().strftime("%Y-%m-%d %H:%M:%S.%f")
     with open(log_file, "a", encoding="utf-8") as f:
@@ -58,6 +58,8 @@ def write_log_footer(log_file: Path, exit_code: int) -> None:
 
 
 def main() -> int:
+    import subprocess
+    import sys
 
     log_file = create_log_file()
     cmd_args = sys.argv[1:]

@@ -13,10 +13,6 @@ Examples:
 
 from __future__ import annotations
 
-import compileall
-import sys
-from collections import deque
-from multiprocessing import get_context
 from pathlib import Path
 from typing import TYPE_CHECKING
 
@@ -25,6 +21,7 @@ MAX_QUEUE: int = 4
 
 
 def process_file(path: Path) -> bool | None:
+    import compileall
 
     path = Path(path)
     if not path.exists():
@@ -36,6 +33,9 @@ def process_file(path: Path) -> bool | None:
 
 
 def main() -> None:
+    import sys
+    from collections import deque
+    from multiprocessing import get_context
 
     from dh import fsz, get_files, gsz
 

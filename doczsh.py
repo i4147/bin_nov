@@ -7,7 +7,6 @@ Add short end-of-line explanations to zsh scripts for beginners.
 
 from __future__ import annotations
 
-import argparse
 from pathlib import Path
 import re
 import sys
@@ -148,6 +147,7 @@ def collect(target: Path) -> Iterator[Path]:
 
 
 def main() -> int:
+    import argparse
 
     from loguru import logger
 

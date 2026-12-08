@@ -43,13 +43,6 @@ Command-line script:
 from __future__ import annotations
 
 import argparse
-import json
-import shutil
-import subprocess
-import sys
-import time
-from concurrent.futures import ProcessPoolExecutor, ThreadPoolExecutor, as_completed
-from difflib import get_close_matches
 from typing import TYPE_CHECKING
 from pathlib import Path
 import re
@@ -112,6 +105,7 @@ def is_persian(text: str) -> bool:
 
 
 def load_json_dict(path: Path) -> dict[str, str]:
+    import json
 
     with path.open(encoding="utf-8") as fh:
         data = json.load(fh)
@@ -134,6 +128,7 @@ def translate_google(
     retries: int = 3,
     delay: float = 0.5,
 ) -> Optional[str]:
+    import time
 
     if GoogleTranslator is None:
         msg = "deep-translator is not installed (pip install deep-translator)"
@@ -164,6 +159,7 @@ def translate_pypackage(
     retries: int = 1,
     delay: float = 0.5,
 ) -> Optional[str]:
+    import time
 
     if PyTranslator is None:
         msg = "translate package is not installed (pip install translate)"
@@ -194,6 +190,8 @@ def translate_cli(
     retries: int = 1,
     delay: float = 0.5,
 ) -> Optional[str]:
+    import subprocess
+    import time
 
     cmd = ["translate-cli", "-f", source, "-t", target, "-o", text]
     last_err = ""
@@ -265,6 +263,7 @@ def split_into_chunks(lines: list[str], max_chars: int) -> list[tuple[int, int, 
 
 
 def cmd_file(args: argparse.Namespace) -> int:
+    from concurrent.futures import ProcessPoolExecutor, ThreadPoolExecutor
 
     from dh import MAX_WORKERS, atomic_write
 
@@ -379,6 +378,7 @@ def cmd_file(args: argparse.Namespace) -> int:
 
 
 def cmd_words(args: argparse.Namespace) -> int:
+    from concurrent.futures import ProcessPoolExecutor, ThreadPoolExecutor, as_completed
 
     from dh import MAX_WORKERS
 
@@ -473,6 +473,7 @@ def _setup_readline(candidates: list[str]) -> None:
 
 
 def _load_dictionary(path: Path) -> tuple[dict[str, str], dict[str, str]]:
+    import sys
 
     if not path.exists():
         log.error("Dictionary file not found: {}", path)
@@ -492,11 +493,14 @@ def _fuzzy(
     n: int = 5,
     cutoff: float = 0.6,
 ) -> list[str]:
+    from difflib import get_close_matches
 
     return get_close_matches(word, list(candidates), n=n, cutoff=cutoff)
 
 
 def _fzf_select(candidates: Iterable[str], prompt: str = "Select word: ") -> Optional[str]:
+    import shutil
+    import subprocess
 
     if not shutil.which("fzf"):
         return None
@@ -546,6 +550,7 @@ def _interactive_loop(fwd: dict[str, str], rev: dict[str, str]) -> int:
 
 
 def cmd_lookup(args: argparse.Namespace) -> int:
+    import shutil
 
     dict_path = Path(Path(args.dict).expanduser())
     fwd, rev = _load_dictionary(dict_path)

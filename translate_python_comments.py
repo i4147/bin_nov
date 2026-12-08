@@ -8,14 +8,7 @@ Translate detectable non-English Python comments and strings.
 from __future__ import annotations
 
 import argparse
-import ast
-import json
-import multiprocessing
-import time
-import tokenize
-from urllib.error import HTTPError, URLError
-from urllib.parse import urlencode
-from urllib.request import Request, urlopen
+from urllib.request import Request
 from typing import TYPE_CHECKING
 from dataclasses import dataclass
 from pathlib import Path
@@ -232,6 +225,7 @@ def extract_jobs(
     source: str,
     chunk_size: int,
 ) -> list[TranslationJob]:
+    import tokenize
 
     lines = source.splitlines(keepends=True)
     line_offsets: list[int] = []
@@ -294,6 +288,7 @@ def extract_jobs(
 
 
 def acquire_rate_slot() -> None:
+    import time
 
     while True:
         with _WORKER_RATE_LOCK:
@@ -309,12 +304,15 @@ def http_json_request(
     request: Request,
     timeout: float,
 ) -> object:
+    import json
+    from urllib.request import urlopen
 
     with urlopen(request, timeout=timeout) as response:
         return json.loads(response.read().decode("utf-8"))
 
 
 def translate_google(text: str, timeout: float) -> str:
+    from urllib.parse import urlencode
 
     query = urlencode({
         "client": "gtx",
@@ -339,6 +337,7 @@ def translate_google(text: str, timeout: float) -> str:
 
 
 def translate_libretranslate(text: str, url: str, timeout: float) -> str:
+    import json
 
     body = json.dumps({"q": text, "source": "auto", "target": "en", "format": "text"}).encode("utf-8")
     request = Request(
@@ -363,6 +362,8 @@ def translate_libretranslate(text: str, url: str, timeout: float) -> str:
 
 
 def translate_with_retry(text: str) -> str:
+    import time
+    from urllib.error import HTTPError, URLError
 
     last_error: Exception | None = None
     for attempt in range(MAX_RETRIES):
@@ -430,6 +431,7 @@ def apply_translations(
 
 
 def validate_python(source: str, path: Path) -> None:
+    import ast
 
     try:
         ast.parse(source, filename=str(path))
@@ -471,6 +473,7 @@ def process_file(
 
 
 def main() -> int:
+    import multiprocessing
     from multiprocessing import Pool
 
     from dh import MAX_WORKERS

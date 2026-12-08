@@ -19,11 +19,6 @@ Command-line script:
 
 from __future__ import annotations
 
-import argparse
-import asyncio
-import bz2
-import gzip
-import sys
 from pathlib import Path
 from typing import TYPE_CHECKING
 from typing import Any
@@ -105,6 +100,8 @@ def should_compress(path: Path, compressor: str) -> bool:
 
 
 def compress_in_memory(path: Path, out_path: Path, compressor: str) -> bool:
+    import bz2
+    import gzip
 
     import brotlicffi as brotli
     import lz4.frame
@@ -164,6 +161,8 @@ def compress_in_memory(path: Path, out_path: Path, compressor: str) -> bool:
 
 
 def compress_chunked(path: Path, out_path: Path, original_size: int, compressor: str) -> bool:
+    import bz2
+    import gzip
 
     import brotlicffi as brotli
     import lz4.frame
@@ -258,6 +257,8 @@ def compress_chunked(path: Path, out_path: Path, original_size: int, compressor:
 
 
 def decompress_file(path: Path, compressor: str) -> bool:
+    import bz2
+    import gzip
 
     import brotlicffi as brotli
     import lz4.frame
@@ -496,6 +497,9 @@ def check_compressor_availability(compressor: str) -> bool:
 
 
 def main() -> None:
+    import argparse
+    import asyncio
+    import sys
 
     setup_compressors()
     parser = argparse.ArgumentParser(

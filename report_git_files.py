@@ -22,13 +22,6 @@ Command-line script:
 
 from __future__ import annotations
 
-import argparse
-import json
-import os
-import subprocess
-import sys
-from dataclasses import asdict
-from pathlib import PurePosixPath
 from typing import TYPE_CHECKING
 from dataclasses import dataclass
 from pathlib import Path
@@ -57,6 +50,7 @@ class CommitReport:
 
 
 def run_git(cwd: Path, *args: str) -> bytes:
+    import subprocess
 
     try:
         result = subprocess.run(
@@ -78,6 +72,7 @@ def run_git(cwd: Path, *args: str) -> bytes:
 
 
 def find_repository(path: Path) -> Path:
+    import os
 
     candidate = path.expanduser().resolve()
     if not candidate.is_dir():
@@ -126,6 +121,8 @@ def read_commits(repo: Path) -> list[CommitInfo]:
 
 
 def read_added_and_removed(repo: Path, commit: CommitInfo) -> tuple[list[str], list[str]]:
+    import os
+    from pathlib import PurePosixPath
 
     if commit.parents:
         output = run_git(
@@ -202,6 +199,10 @@ def print_text(repo: Path, reports: list[CommitReport]) -> None:
 
 
 def main(argv: Sequence[str] | None = None) -> int:
+    import argparse
+    import json
+    import sys
+    from dataclasses import asdict
 
     parser = argparse.ArgumentParser(
         description="List only added and removed paths for each reachable commit.",

@@ -1,8 +1,7 @@
 #!/data/data/com.termux/files/usr/bin/env python
-from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
 import re
-import sys
+from typing import Iterator
 
 # Character replacement mapping
 CHAR_MAP = str.maketrans({
@@ -61,7 +60,7 @@ def process_file(filepath: Path) -> str | None:
     return None
 
 
-def iter_files(targets: list[str]):
+def iter_files(targets: list[str]) -> Iterator[Path]:
     paths = [Path(t) for t in targets] if targets else [Path(".")]
 
     for path in paths:
@@ -79,6 +78,9 @@ def iter_files(targets: list[str]):
 
 
 def main() -> None:
+    from concurrent.futures import ProcessPoolExecutor
+    import sys
+
     files = list(iter_files(sys.argv[1:]))
     if not files:
         return

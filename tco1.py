@@ -8,12 +8,6 @@ Translate a word-list file into a JSON mapping on Termux.
 from __future__ import annotations
 
 import argparse
-import json
-import os
-import sys
-import time
-from collections import OrderedDict
-from concurrent.futures import ThreadPoolExecutor, as_completed
 from typing import TYPE_CHECKING
 from pathlib import Path
 import tempfile
@@ -95,6 +89,7 @@ _counter_lock = threading.Lock()
 
 
 def _configure_logging() -> None:
+    import sys
 
     from loguru import logger
 
@@ -142,6 +137,7 @@ def _make_deep_translator(source: str, target: str, script_path: str) -> Transla
 
 
 def _make_deepl(source: str, target: str, script_path: str) -> TranslationFunction:
+    import os
 
     del script_path
     api_key = os.environ.get("DEEPL_API_KEY")
@@ -173,6 +169,7 @@ def _make_deepl(source: str, target: str, script_path: str) -> TranslationFuncti
 
 
 def _make_libretranslate_remote(source: str, target: str, script_path: str) -> TranslationFunction:
+    import os
 
     del script_path
     api_url = os.environ.get("LIBRETRANSLATE_URL")
@@ -306,6 +303,7 @@ def _make_translators_bing(source: str, target: str, script_path: str) -> Transl
 
 
 def _make_boto3(source: str, target: str, script_path: str) -> TranslationFunction:
+    import os
 
     del script_path
     try:
@@ -333,6 +331,7 @@ def _make_boto3(source: str, target: str, script_path: str) -> TranslationFuncti
 
 
 def _make_baidu(source: str, target: str, script_path: str) -> TranslationFunction:
+    import os
 
     del script_path
     app_id = os.environ.get("BAIDU_APP_ID")
@@ -361,6 +360,7 @@ def _make_baidu(source: str, target: str, script_path: str) -> TranslationFuncti
 
 
 def _make_alibaba(source: str, target: str, script_path: str) -> TranslationFunction:
+    import os
 
     del script_path
     access_key = os.environ.get("ALIBABA_ACCESS_KEY_ID")
@@ -377,6 +377,7 @@ def _make_alibaba(source: str, target: str, script_path: str) -> TranslationFunc
     region = os.environ.get("ALIBABA_REGION", "cn-hangzhou")
 
     def translate(text: str) -> str:
+        import json
 
         try:
             client = AcsClient(access_key, access_secret, region)
@@ -395,6 +396,7 @@ def _make_alibaba(source: str, target: str, script_path: str) -> TranslationFunc
 
 
 def _make_watson(source: str, target: str, script_path: str) -> TranslationFunction:
+    import os
 
     del script_path
     api_key = os.environ.get("WATSON_API_KEY")
@@ -430,6 +432,7 @@ def _make_watson(source: str, target: str, script_path: str) -> TranslationFunct
 
 
 def _make_azure(source: str, target: str, script_path: str) -> TranslationFunction:
+    import os
 
     del script_path
     key = os.environ.get("AZURE_TRANSLATOR_KEY")
@@ -490,6 +493,7 @@ def _backend_chain(preferred: str) -> list[str]:
 
 
 def _select_backend(preferred: str, source: str, target: str, script_path: str) -> tuple[str, TranslationFunction]:
+    import os
 
     from loguru import logger
 
@@ -528,6 +532,8 @@ def _select_backend(preferred: str, source: str, target: str, script_path: str) 
 
 
 def _load_existing(path: Path) -> "OrderedDict[str, str]":
+    import json
+    from collections import OrderedDict
 
     if not path.exists():
         return OrderedDict()
@@ -582,6 +588,7 @@ def _translate_one(
     delay: float,
     failed_path: Path,
 ) -> tuple[str, Optional[str]]:
+    import time
 
     from loguru import logger
 
@@ -670,6 +677,8 @@ def _parse_args() -> argparse.Namespace:
 
 
 def main() -> int:
+    from collections import OrderedDict
+    from concurrent.futures import ThreadPoolExecutor, as_completed
 
     from dh import MAX_WORKERS, atomic_write
     from loguru import logger

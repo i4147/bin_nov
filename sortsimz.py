@@ -7,8 +7,6 @@ Loads a {pairs: [...]} document (algorithm, file1, file2, similarity_score), sor
 
 from __future__ import annotations
 
-import json
-import sys
 from dataclasses import dataclass
 from pathlib import Path
 from typing import TYPE_CHECKING
@@ -23,6 +21,7 @@ class Pair:
 
 
 def load_pairs(path: Path) -> list[Pair]:
+    import json
 
     data = json.loads(path.read_text(encoding="utf-8"))
     return [Pair(**item) for item in data["pairs"]]
@@ -33,6 +32,7 @@ def sort_pairs(pairs: list[Pair], reverse: bool = False) -> list[Pair]:
 
 
 def write_output(pairs: list[Pair], path: Path) -> None:
+    import json
 
     output = {
         "errors": [],
@@ -52,6 +52,7 @@ def write_output(pairs: list[Pair], path: Path) -> None:
 
 
 def main() -> None:
+    import sys
 
     import loguru
 

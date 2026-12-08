@@ -22,12 +22,6 @@ Command-line script:
 
 from __future__ import annotations
 
-import argparse
-import hashlib
-import os
-import time
-from collections import defaultdict
-from concurrent.futures import ThreadPoolExecutor, as_completed
 from typing import TYPE_CHECKING
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -67,6 +61,7 @@ def get_full_hash(filepath: str) -> tuple[str, Optional[str]]:
 
 
 def get_full_hashlib_md5(filepath: str) -> tuple[str, Optional[str]]:
+    import hashlib
 
     try:
         with open(filepath, "rb") as f:
@@ -91,6 +86,9 @@ class Finder:
     dup_size: int = 0
 
     def scan_and_find_duplicates(self) -> list[str]:
+        import os
+        from collections import defaultdict
+        from concurrent.futures import ThreadPoolExecutor, as_completed
 
         from dh import MAX_WORKERS, SKIP_DIRS
 
@@ -191,6 +189,7 @@ class Finder:
                 print(f"  Duplicate (Target): {dup}")
 
     def process_deletions(self, remove: bool = False) -> None:
+        import os
 
         if not self.same_content:
             print("\nNo duplicates found to process.")
@@ -217,6 +216,8 @@ class Finder:
             print(f"\n[REMOVAL COMPLETE] Successfully deleted {removed_count} duplicate file(s).")
 
     def run_benchmark(self, candidate_files: list[str]) -> None:
+        import time
+        from concurrent.futures import ThreadPoolExecutor
 
         from dh import MAX_WORKERS, fsz
 
@@ -260,6 +261,7 @@ class Finder:
 
 
 def main() -> None:
+    import argparse
 
     parser = argparse.ArgumentParser(
         description="Fast duplicate file finder powered by xxHash (Parallel I/O, Dry-Run default)."

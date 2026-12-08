@@ -49,15 +49,8 @@ Command-line script:
 from __future__ import annotations
 
 import argparse
-import hashlib
-import io
-import json
-import subprocess
-import sys
-import time
 import urllib.error
 import urllib.request
-from concurrent.futures import ThreadPoolExecutor, as_completed
 from typing import TYPE_CHECKING
 from pathlib import Path
 import re
@@ -111,6 +104,7 @@ DEFAULT_USER_AGENT: str = (
 
 
 def _require(mod: Any, pkg_name: str, mode: str) -> None:
+    import sys
 
     if mod is None:
         sys.exit(
@@ -123,6 +117,7 @@ def _clean_spec(spec: str) -> str:
 
 
 def fetch_json_multi_mirror(pkg_name: str) -> dict:
+    import json
 
     for mirror in JSON_MIRRORS:
         url = f"{mirror}/{pkg_name}/json"
@@ -147,6 +142,7 @@ def fetch_json_pypi(pkg_name: str) -> dict:
 
 
 def fetch_json_urlopen(pkg_name: str, timeout: int = 10) -> Optional[dict]:
+    import json
 
     url = f"https://pypi.org/pypi/{pkg_name}/json"
     try:
@@ -292,6 +288,7 @@ def download_urlopen_progress(url: str, target: Path, size: int, chunk: int = 81
 
 
 def verify_hash(path: Path, digests: dict) -> bool:
+    import hashlib
 
     if "sha256" in digests:
         algo, expected = "sha256", digests["sha256"]
@@ -393,6 +390,7 @@ def _download_wheel_worker(pkg: str, out_dir: Path, python_version: str) -> tupl
 
 
 def cmd_wheels(args: argparse.Namespace) -> int:
+    from concurrent.futures import ThreadPoolExecutor, as_completed
 
     from dh import MAX_WORKERS
 
@@ -497,6 +495,7 @@ def _mirror_download_requests(url: str, target: Path, total: int) -> None:
 
 
 def _mirror_download_aria2c(url: str, target: Path) -> None:
+    import subprocess
 
     subprocess.run(
         [
@@ -684,6 +683,7 @@ def _pick_scrape_link(links: Iterable[Any]) -> Optional[tuple[str, str, str]]:
 
 
 def _scrape_fetch_html(pkg: str, mirror_url: str, trailing_slash: bool) -> str:
+    import io
 
     url = f"{mirror_url.rstrip('/')}/{pkg}/" if trailing_slash else f"{mirror_url.rstrip('/')}/{pkg}"
     buf = io.BytesIO()
@@ -736,6 +736,7 @@ def _scrape_parse(html: str) -> Optional[tuple[str, str, str]]:
 
 
 def _scrape_download(url: str, filename: str, out_dir: Path) -> bool:
+    import time
 
     out_dir.mkdir(parents=True, exist_ok=True)
     target = out_dir / filename
@@ -782,6 +783,7 @@ def _scrape_already_have(pkg: str, out_dir: Path) -> bool:
 
 
 def _read_pkg_names_from_file(path: Path) -> list[str]:
+    import sys
 
     if not path.is_file():
         print(f"Error: file not found: {path}", file=sys.stderr)
@@ -803,6 +805,7 @@ def _read_pkg_names_from_file(path: Path) -> list[str]:
 
 
 def cmd_scrape(args: argparse.Namespace) -> int:
+    import time
 
     _require(pycurl, "pycurl", "scrape")
     _require(BeautifulSoup, "beautifulsoup4", "scrape")

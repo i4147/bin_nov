@@ -23,8 +23,6 @@ Command-line script:
 from __future__ import annotations
 
 import argparse
-import multiprocessing as mp
-import time
 from dataclasses import dataclass, field
 from pathlib import Path
 import sys
@@ -378,6 +376,7 @@ class NonEnglishDetector:
         return result
 
     def scan_directory(self, root_dir: Path = Path()) -> list[DetectionResult]:
+        import multiprocessing as mp
 
         from dh import MAX_WORKERS
 
@@ -414,6 +413,7 @@ class NonEnglishDetector:
         return results
 
     def save_results(self, results: list[DetectionResult], output_file: Path) -> None:
+        import time
 
         with open(output_file, "w", encoding="utf-8") as f:
             f.write("Non-English Content Detection Results\n")
@@ -506,6 +506,7 @@ Examples:
 
 
 def main(argv: Sequence[str] | None = None) -> int:
+    import time
 
     parser: argparse.ArgumentParser = build_arg_parser()
     args: argparse.Namespace = parser.parse_args(argv)

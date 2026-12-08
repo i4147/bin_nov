@@ -13,14 +13,10 @@ Examples:
 
 from __future__ import annotations
 
-import contextlib
-import re
-from collections import defaultdict
-from pathlib import Path
-import site
-
 
 def get_site_packages_dirs():
+    import contextlib
+    import site
 
     dirs = []
     with contextlib.suppress(Exception):
@@ -30,6 +26,7 @@ def get_site_packages_dirs():
 
 
 def parse_pkg_info(dirname: str):
+    import re
 
     m = re.match(r"(.+)-(\d+.*?)(\.dist-info|\.egg-info)$", dirname)
     if m:
@@ -38,6 +35,8 @@ def parse_pkg_info(dirname: str):
 
 
 def find_multiple_versions() -> None:
+    from collections import defaultdict
+    from pathlib import Path
 
     pkg_versions = defaultdict(set)
     for sp_dir in get_site_packages_dirs():

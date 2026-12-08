@@ -18,8 +18,6 @@ from __future__ import annotations
 
 import argparse
 import re
-import shutil
-import subprocess
 import sys
 from typing import TYPE_CHECKING
 import os
@@ -235,6 +233,7 @@ def rewrite_zsh_to_sh(text: str) -> str:
 
 
 def find_git_root(start: Path) -> Path | None:
+    import subprocess
 
     try:
         result = subprocess.run(
@@ -260,6 +259,7 @@ def rewrite_references(converted: dict[str, str], base_dir: Path) -> int:
     `converted` maps a script filename stem to its new extension:
     {"install": ".zsh"}, {"deploy": ".sh"}, etc.
     """
+    import subprocess
 
     if not converted:
         return 0
@@ -582,6 +582,7 @@ def find_wrong_symlink_targets(
 
 
 def validate_syntax(scripts: list[Path]) -> list[str]:
+    import shutil
 
     problems: list[str] = []
     zsh = shutil.which("zsh")
@@ -604,6 +605,7 @@ def run_syntax_check(
     path: Path,
     shell_name: str,
 ) -> list[str]:
+    import subprocess
 
     try:
         result = subprocess.run(

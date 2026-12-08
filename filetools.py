@@ -26,14 +26,8 @@ Command-line script:
 from __future__ import annotations
 
 import argparse
-import multiprocessing as mp
 import operator
-import os
-import shutil
-import sys
-import time
 from datetime import UTC, datetime
-from functools import partial
 from typing import TYPE_CHECKING
 import ctypes
 import ctypes.util
@@ -80,6 +74,8 @@ def _ctime_if_recent(path: Path, now: float, seconds: float) -> tuple[float, Pat
 
 
 def cmd_scan_ctime(args: argparse.Namespace) -> int:
+    import multiprocessing as mp
+    import time
 
     from dh import MAX_WORKERS
     from tqdm import tqdm
@@ -103,6 +99,7 @@ def cmd_scan_ctime(args: argparse.Namespace) -> int:
 
 
 def cmd_filter(args: argparse.Namespace) -> int:
+    import time
 
     minutes: float = args.minutes
     cutoff = time.time() - minutes * SECONDS_PER_MINUTE
@@ -129,6 +126,7 @@ def cmd_filter(args: argparse.Namespace) -> int:
 
 
 def cmd_filter_recursive(args: argparse.Namespace) -> int:
+    import time
 
     minutes: float = args.minutes
     cutoff = time.time() - minutes * SECONDS_PER_MINUTE
@@ -154,6 +152,7 @@ def cmd_filter_recursive(args: argparse.Namespace) -> int:
 
 
 def _check_file_age(path: Path, n_minutes: float) -> tuple[str, datetime] | None:
+    import time
 
     try:
         mod_time = path.stat().st_mtime
@@ -167,6 +166,8 @@ def _check_file_age(path: Path, n_minutes: float) -> tuple[str, datetime] | None
 
 
 def cmd_recent_modified(args: argparse.Namespace) -> int:
+    import multiprocessing as mp
+    from functools import partial
 
     from dh import MAX_WORKERS
 
@@ -195,6 +196,7 @@ def cmd_recent_modified(args: argparse.Namespace) -> int:
 
 
 def _get_file_creation_time(path: Path) -> datetime | None:
+    import sys
 
     try:
         stat = path.stat()
@@ -207,6 +209,7 @@ def _get_file_creation_time(path: Path) -> datetime | None:
 
 
 def cmd_same_day(args: argparse.Namespace) -> int:
+    import os
 
     filename: str = args.filename
     target = Path(filename)
@@ -240,6 +243,7 @@ def cmd_same_day(args: argparse.Namespace) -> int:
 
 
 def _file_age(path: Path) -> float:
+    import time
 
     return time.time() - path.stat().st_ctime
 
@@ -259,6 +263,7 @@ def _unique_filename(dest_dir: Path, filename: str) -> Path:
 
 
 def _move_file(path: Path, start_dir: Path, target_dir: Path) -> Path:
+    import shutil
 
     rel_path = path.parent.relative_to(start_dir)
     dest_dir = target_dir / rel_path if str(rel_path) != "." else target_dir
@@ -399,6 +404,7 @@ class _Statx(ctypes.Structure):
 
 
 def _get_creation_time_statx(path: str) -> datetime | None:
+    import sys
 
     if sys.platform != "linux":
         return None

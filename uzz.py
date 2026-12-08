@@ -13,11 +13,11 @@ Examples:
 
 from __future__ import annotations
 
-from zipfile import BadZipFile, ZipFile
 from pathlib import Path
 
 
 def process_wheels(cwd: Path = Path.cwd()) -> None:
+    from zipfile import BadZipFile, ZipFile
 
     from dh import get_files
     from loguru import logger

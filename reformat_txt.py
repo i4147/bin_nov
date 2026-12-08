@@ -3,13 +3,6 @@
 from __future__ import annotations
 
 import argparse
-import codecs
-import difflib
-import fnmatch
-import os
-import sys
-from concurrent.futures import ProcessPoolExecutor
-from functools import partial
 from dataclasses import dataclass, field
 from pathlib import Path
 import re
@@ -541,6 +534,7 @@ def make_backup(path: Path, raw: bytes, options: Options) -> Path | None:
 
 
 def build_diff(path: Path, before: str, after: str) -> str:
+    import difflib
 
     return "".join(
         difflib.unified_diff(
@@ -565,6 +559,7 @@ def paint_diff_line(line: str, color: bool) -> str:
 
 
 def process_file(path: Path, options: Options) -> Result:
+    import codecs
 
     from dh import atomic_write
 
@@ -624,6 +619,7 @@ def process_file(path: Path, options: Options) -> Result:
 
 
 def is_excluded(path: Path, root: Path, patterns: Sequence[str]) -> bool:
+    import fnmatch
 
     if not patterns:
         return False
@@ -705,6 +701,8 @@ def signed_size(size: int) -> str:
 
 
 def choose_color(mode: str) -> bool:
+    import os
+    import sys
 
     if mode == "always":
         return True
@@ -879,6 +877,8 @@ def parse_args(argv: Sequence[str] | None) -> argparse.Namespace:
 
 
 def main(argv: Sequence[str] | None = None) -> int:
+    from concurrent.futures import ProcessPoolExecutor
+    from functools import partial
 
     from dh import MAX_WORKERS
 

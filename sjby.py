@@ -13,14 +13,14 @@ Examples:
 
 from __future__ import annotations
 
-import json
-import sys
 from pathlib import Path
 from typing import TYPE_CHECKING
 from typing import Any, Callable
 
 
 def main() -> None:
+    import json
+    import sys
 
     from dh import atomic_write
 

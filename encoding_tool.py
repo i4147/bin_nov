@@ -13,7 +13,6 @@ from __future__ import annotations
 
 import argparse
 import sys
-from concurrent.futures import ProcessPoolExecutor
 from typing import TYPE_CHECKING
 import html
 from pathlib import Path
@@ -123,6 +122,7 @@ def collect_files(inputs: Sequence[Path]) -> list[Path]:
 
 def cmd_to_utf8(args: argparse.Namespace) -> int:
     """Run the ``to-utf8`` subcommand."""
+    from concurrent.futures import ProcessPoolExecutor
 
     files: list[Path] = collect_files(args.paths)
     if not files:

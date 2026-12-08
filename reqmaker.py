@@ -19,12 +19,6 @@ Command-line script:
 
 from __future__ import annotations
 
-import argparse
-import subprocess
-import sys
-import time
-from collections import defaultdict
-from datetime import date
 from pathlib import Path
 import re
 
@@ -59,6 +53,8 @@ PIP_CHECK_RE = re.compile(
 
 
 def _list_installed_packages() -> list[str]:
+    import subprocess
+    import sys
 
     try:
         result = subprocess.run(
@@ -74,11 +70,13 @@ def _list_installed_packages() -> list[str]:
 
 
 def _same_day(a: float, b: float) -> bool:
+    from datetime import date
 
     return date.fromtimestamp(a) == date.fromtimestamp(b)
 
 
 def _cached_installed_list(cache_file: Path, refresh: bool = False) -> list[str]:
+    import time
 
     from dh import atomic_write
 
@@ -111,6 +109,8 @@ def save_to_req(packages: list[str]) -> None:
 
 
 def run_pip_check() -> str:
+    import subprocess
+    import sys
 
     try:
         result = subprocess.run(
@@ -126,6 +126,7 @@ def run_pip_check() -> str:
 
 
 def parse_pip_check(output: str) -> dict[str, list[str]]:
+    from collections import defaultdict
 
     missing: dict[str, list[str]] = defaultdict(list)
     for line in output.splitlines():
@@ -151,6 +152,7 @@ def format_deptree(missing_deps: dict[str, list[str]]) -> None:
 
 
 def main() -> int:
+    import argparse
 
     parser = argparse.ArgumentParser(
         description="Detect missing pip dependencies and write them to requirements.txt.",

@@ -46,9 +46,7 @@ Command-line script:
 from __future__ import annotations
 
 import argparse
-import json
 import subprocess
-import sys
 from typing import TYPE_CHECKING
 from dataclasses import dataclass
 from pathlib import Path
@@ -86,6 +84,7 @@ def require_ffmpeg() -> None:
 
 
 def probe_subtitles(video: Path) -> list[dict]:
+    import json
 
     cmd: list[str] = [
         "ffprobe",
@@ -346,6 +345,7 @@ def build_parser() -> argparse.ArgumentParser:
 
 
 def main(argv: list[str] | None = None) -> int:
+    import sys
 
     parser: argparse.ArgumentParser = build_parser()
     if argv is None and len(sys.argv) == 1:

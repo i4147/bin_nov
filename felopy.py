@@ -19,12 +19,6 @@ Examples:
 
 from __future__ import annotations
 
-import argparse
-import os
-import re
-import subprocess
-import sys
-from datetime import datetime
 from pathlib import Path
 
 
@@ -32,6 +26,7 @@ SAVE_DIR = Path("~/tmp/apps").expanduser()
 
 
 def extract_code_blocks(text: str) -> list[str]:
+    import re
 
     pattern = re.compile(r"```(?:python)?\s*\n(.*?)```", re.DOTALL)
     blocks = pattern.findall(text)
@@ -42,6 +37,11 @@ def extract_code_blocks(text: str) -> list[str]:
 
 
 def main() -> None:
+    import argparse
+    import os
+    import subprocess
+    import sys
+    from datetime import datetime
 
     parser = argparse.ArgumentParser(description="Run felo superagent and save returned code as a Python file.")
     parser.add_argument(

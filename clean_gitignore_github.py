@@ -10,8 +10,6 @@ Usage:
 
 from __future__ import annotations
 
-import argparse
-import shutil
 import sys
 from pathlib import Path
 from typing import TYPE_CHECKING
@@ -59,6 +57,8 @@ def iter_targets(folder: Path, home: Path) -> Iterator[Path]:
 
 
 def main() -> int:
+    import argparse
+    import shutil
 
     from dh import fsz, gsz
 

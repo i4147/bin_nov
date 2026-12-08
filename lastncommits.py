@@ -13,12 +13,11 @@ Examples:
 
 from __future__ import annotations
 
-import subprocess
-import sys
-from pathlib import Path
-
 
 def get_created_files(n_commits: int) -> list:
+    import subprocess
+    import sys
+    from pathlib import Path
 
     try:
         cmd = [
@@ -51,6 +50,7 @@ def get_created_files(n_commits: int) -> list:
 
 
 def main() -> None:
+    import sys
 
     if len(sys.argv) < 2:
         print("Usage: python3 list_commits.py <N>")

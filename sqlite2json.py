@@ -7,17 +7,8 @@ Convert a SQLite database to JSON.
 
 from __future__ import annotations
 
-import argparse
-import base64
-import json
-import math
-import os
-import shutil
 import sqlite3
 import sys
-import tempfile
-from concurrent.futures import ProcessPoolExecutor, as_completed
-from contextlib import closing
 from pathlib import Path
 from typing import TYPE_CHECKING
 from typing import Any, Callable, TextIO
@@ -33,6 +24,7 @@ def quote_identifier(name: str) -> str:
 
 
 def make_blob_encoder(blob_encoding: str) -> Callable[[bytes], Any]:
+    import base64
 
     encoders: dict[str, Callable[[bytes], Any]] = {
         "base64": lambda d: {BLOB_BASE64: base64.b64encode(d).decode("ascii")},
@@ -48,6 +40,7 @@ def make_blob_encoder(blob_encoding: str) -> Callable[[bytes], Any]:
 
 
 def encode_value(value: Any, blob_fn: Callable[[bytes], Any]) -> Any:
+    import math
 
     if value is None or isinstance(value, (int, str)):
         return value
@@ -82,6 +75,7 @@ def write_table_array(
     indent: int,
     ensure_ascii: bool,
 ) -> None:
+    import json
 
     nl = "\n" if indent else ""
     pad1 = " " * indent
@@ -110,6 +104,7 @@ def write_table_array(
 
 
 def export_table(args: tuple) -> tuple[str, str | None]:
+    from contextlib import closing
 
     db_path, table, frag_path, blob_encoding, text_errors, indent, ensure_ascii = args
     try:
@@ -138,6 +133,12 @@ def convert_sqlite_to_json(
     jobs: int = 1,
     fail_fast: bool = False,
 ) -> list[str]:
+    import json
+    import os
+    import shutil
+    import tempfile
+    from concurrent.futures import ProcessPoolExecutor, as_completed
+    from contextlib import closing
 
     make_blob_encoder(blob_encoding)
     indent = max(0, indent)
@@ -206,6 +207,7 @@ def convert_sqlite_to_json(
 
 
 def main(argv: list[str] | None = None) -> int:
+    import argparse
 
     from dh import MAX_WORKERS
 

@@ -23,14 +23,6 @@ Command-line script:
 from __future__ import annotations
 
 import argparse
-import difflib
-import json
-import os
-import signal
-import sys
-import threading
-import time
-from concurrent.futures import ThreadPoolExecutor, as_completed
 from typing import TYPE_CHECKING
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -38,6 +30,7 @@ from typing import Any, Callable, Optional
 
 
 def setup_logging(debug_log: Path, error_stderr: bool = True) -> None:
+    import sys
 
     from loguru import logger
 
@@ -150,6 +143,8 @@ def _make_deep_translator(source: str, target: str) -> Callable:
 
 
 def _make_deepl(source: str, target: str) -> Callable:
+    import os
+
     try:
         import deepl
     except ImportError:
@@ -203,6 +198,7 @@ def _make_translators_bing(source: str, target: str) -> Callable:
 
 
 def _make_googletrans(source: str, target: str) -> Callable:
+    import threading
 
     try:
         from googletrans import Translator
@@ -225,6 +221,7 @@ def _make_googletrans(source: str, target: str) -> Callable:
 
 
 def _make_pygoogletranslation(source: str, target: str) -> Callable:
+    import threading
 
     try:
         from pygoogletranslation import Translator
@@ -307,6 +304,8 @@ def smart_chunk_text(text: str, chunk_size: int = 2500) -> list[str]:
 
 
 def is_identity_translation(original: str, translated: str, threshold: float = 0.98) -> bool:
+    import difflib
+
     if translated is None:
         return True
     a = original.strip()
@@ -360,6 +359,7 @@ class TranslationState:
 
 
 def load_state(path: Path) -> Optional[TranslationState]:
+    import json
 
     from loguru import logger
 
@@ -387,6 +387,8 @@ def save_state(path: Path, state: TranslationState) -> None:
 
 
 def append_failed_chunk(path: Path, index: int, text: str, error: str) -> None:
+    import json
+    import time
 
     from loguru import logger
 
@@ -404,6 +406,7 @@ def retry_with_backoff(
     base_delay: float = 1.0,
     max_delay: float = 15.0,
 ) -> str:
+    import time
 
     from loguru import logger
 
@@ -430,6 +433,7 @@ class TranslatorEngine:
         backend_order: Optional[list[str]] = None,
         attempts_per_backend: int = 3,
     ) -> None:
+        import threading
 
         from loguru import logger
 
@@ -485,12 +489,14 @@ class TranslatorEngine:
 
 class GracefulShutdown:
     def __init__(self) -> None:
+        import threading
 
         self.event = threading.Event()
         self._prev_int = None
         self._prev_term = None
 
     def __enter__(self):
+        import signal
 
         def handler(signum: int, frame: Any) -> None:
 
@@ -512,6 +518,7 @@ class GracefulShutdown:
         return self
 
     def __exit__(self, exc_type: Any, exc: Any, tb: Any) -> bool:
+        import signal
 
         if self._prev_int is not None:
             signal.signal(signal.SIGINT, self._prev_int)
@@ -530,6 +537,9 @@ def run_translation(
     max_workers: int = 2,
     save_every: int = 10,
 ) -> TranslationState:
+    import threading
+    import time
+    from concurrent.futures import ThreadPoolExecutor, as_completed
 
     from loguru import logger
 

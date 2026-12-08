@@ -23,15 +23,7 @@ Command-line script:
 from __future__ import annotations
 
 import argparse
-import bisect
-import fnmatch
-import json
-import os
 import re
-import sys
-import time
-from concurrent.futures import ProcessPoolExecutor, as_completed
-from zlib import crc32
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import TYPE_CHECKING
@@ -88,6 +80,7 @@ _PATH_PALETTE: tuple[str, ...] = (
 
 
 def _stable_hash(s: str) -> int:
+    from zlib import crc32
 
     return crc32(str(s).encode("utf-8"))
 
@@ -137,6 +130,7 @@ def resolve_type_presets(types: list[str] | None) -> set[str]:
 
 
 def matches_any_glob(path: Path, patterns: list[str]) -> bool:
+    import fnmatch
 
     name = path.name
     s = str(path)
@@ -144,6 +138,7 @@ def matches_any_glob(path: Path, patterns: list[str]) -> bool:
 
 
 def _open_output(path: str | None) -> tuple[TextIO, bool]:
+    import sys
 
     if not path:
         return sys.stdout, False
@@ -151,6 +146,8 @@ def _open_output(path: str | None) -> tuple[TextIO, bool]:
 
 
 def _should_color(args: argparse.Namespace, is_stdout: bool) -> bool:
+    import os
+    import sys
 
     if args.color == "never":
         return False
@@ -294,6 +291,7 @@ def _walk_dir(
     ignore_matcher: IgnoreMatcher | None,
     search_hidden: bool,
 ) -> Iterator[Path]:
+    import os
 
     from dh import SKIP_DIRS
 
@@ -569,6 +567,7 @@ def _process_multiline(
             line_starts.append(i + 1)
 
     def to_line_idx(offset: int) -> int:
+        import bisect
 
         return max(0, bisect.bisect_right(line_starts, offset) - 1)
 
@@ -731,6 +730,7 @@ def emit_result(
     color: bool = True,
     heading: bool = True,
 ) -> None:
+    import json
 
     if args.files_with_matches:
         _emit_path(result.path, out_fh, color)
@@ -975,6 +975,7 @@ def _search_quiet(
     fixed: str,
     args: argparse.Namespace,
 ) -> bool:
+    from concurrent.futures import ProcessPoolExecutor, as_completed
 
     from dh import MAX_WORKERS
 
@@ -1013,6 +1014,9 @@ def _search_quiet(
 
 
 def main(argv: list[str] | None = None) -> int:
+    import sys
+    import time
+    from concurrent.futures import ProcessPoolExecutor
 
     from dh import MAX_WORKERS
 
@@ -1118,6 +1122,7 @@ def main(argv: list[str] | None = None) -> int:
                 futures = [ex.submit(worker, j) for j in jobs]
 
                 def _gen() -> Iterator[FileResult]:
+                    from concurrent.futures import as_completed
 
                     for fut in as_completed(futures):
                         try:

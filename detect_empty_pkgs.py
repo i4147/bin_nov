@@ -19,12 +19,6 @@ Command-line script:
 
 from __future__ import annotations
 
-import argparse
-import ast
-import multiprocessing as mp
-import shutil
-import tarfile
-import zipfile
 from pathlib import Path
 from typing import TYPE_CHECKING
 from collections.abc import Callable
@@ -104,6 +98,8 @@ class Archive:
         self._fh: Any = None
 
     def __enter__(self):
+        import tarfile
+        import zipfile
 
         if self.kind == "tar":
             self._fh = tarfile.open(self.path, "r:gz")
@@ -213,6 +209,7 @@ def _check_only_docs_tests(members: list[Any]) -> str | None:
 
 
 def _py_is_trivial(src: str) -> bool:
+    import ast
 
     try:
         tree = ast.parse(src)
@@ -267,6 +264,8 @@ _CHECKS: tuple[Any, ...] = (
 
 
 def analyze(path: Path):
+    import tarfile
+    import zipfile
 
     try:
         with Archive(path) as ar:
@@ -304,6 +303,7 @@ def _unique_dest(directory: Path, name: str) -> Path:
 
 
 def parse_args():
+    import argparse
 
     ap = argparse.ArgumentParser(
         description=(
@@ -320,6 +320,8 @@ def parse_args():
 
 
 def main() -> None:
+    import multiprocessing as mp
+    import shutil
 
     from dh import MAX_WORKERS
 

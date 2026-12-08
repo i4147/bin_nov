@@ -7,7 +7,6 @@ Selects the largest embedded size where available, writes a .jpg next to each in
 
 from __future__ import annotations
 
-import argparse
 from pathlib import Path
 from typing import TYPE_CHECKING
 
@@ -56,6 +55,7 @@ def convert_to_jpg(input_path: Path, remove_orig: bool = False) -> None:
 
 
 def main() -> None:
+    import argparse
 
     parser = argparse.ArgumentParser(description="Convert .ico or .icns files to .jpg in-place.")
     parser.add_argument(

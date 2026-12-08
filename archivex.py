@@ -4,12 +4,9 @@ from contextlib import contextmanager
 import gzip
 import io
 import lzma
-from multiprocessing import Pool
 from pathlib import Path
-import shutil
-import sys
 import tarfile
-from typing import BinaryIO, Generator, Literal, cast
+from typing import BinaryIO, Generator, Literal
 import zipfile
 
 import lz4.block
@@ -129,6 +126,8 @@ def zstd_reader(source: BinaryIO) -> BinaryIO:
 
 @contextmanager
 def decompression_stream(path: Path, compression_type: str) -> Generator[BinaryIO, None, None]:
+    from typing import cast
+
     backend: str | None = STREAM_BACKENDS.get(compression_type)
     if backend is None:
         msg = f"Unsupported stream compression: {compression_type}"
@@ -210,6 +209,8 @@ def nested_candidates(extract_dir: Path, names: list[str]) -> list[Path]:
 
 
 def extract_archive(archive_path: Path) -> bool:
+    import shutil
+
     archive_path = Path(archive_path)
     if not archive_path.exists():
         return False
@@ -261,6 +262,9 @@ def find_archives(directory: str = ".") -> list[Path]:
 
 
 def main() -> None:
+    from multiprocessing import Pool
+    import sys
+
     if len(sys.argv) > 1:
         archives: list[Path] = sorted({Path(arg).resolve() for arg in sys.argv[1:] if Path(arg).is_file()})
     else:

@@ -13,8 +13,6 @@ Examples:
 
 from __future__ import annotations
 
-import sys
-import traceback
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -245,6 +243,8 @@ def crawl(keywords: str) -> None:
 
 
 def main() -> None:
+    import sys
+    import traceback
 
     from dh import atomic_write
 

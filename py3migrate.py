@@ -32,16 +32,6 @@ Command-line script:
 from __future__ import annotations
 
 import argparse
-import ast
-import os
-import pkgutil
-import shutil
-import subprocess
-import tarfile
-import tempfile
-import zipfile
-from concurrent.futures import ProcessPoolExecutor
-from functools import partial
 from typing import TYPE_CHECKING
 from pathlib import Path
 import re
@@ -149,6 +139,7 @@ def read_text(path: Path) -> str:
 
 
 def _make_backup(path: Path) -> None:
+    import shutil
 
     shutil.copy2(path, path.with_suffix(path.suffix + ".bak"))
 
@@ -162,6 +153,7 @@ def _write(path: Path, text: str, *, backup: bool) -> None:
 
 
 def discover_fixers(fixer_module: str = DEFAULT_FIXER_MODULE) -> list[str]:
+    import pkgutil
 
     try:
         import importlib
@@ -296,6 +288,7 @@ def _refactor_file(
 
 
 def detect_file(path: Path) -> tuple[Path, int | None, str]:
+    import ast
 
     try:
         text = read_text(path)
@@ -340,6 +333,7 @@ def detect_file(path: Path) -> tuple[Path, int | None, str]:
 
 
 def cmd_detect(args: argparse.Namespace) -> int:
+    from concurrent.futures import ProcessPoolExecutor
 
     from dh import MAX_WORKERS
 
@@ -358,6 +352,8 @@ def cmd_detect(args: argparse.Namespace) -> int:
 
 
 def cmd_refactor(args: argparse.Namespace) -> int:
+    from concurrent.futures import ProcessPoolExecutor
+    from functools import partial
 
     from dh import MAX_WORKERS
 
@@ -474,6 +470,8 @@ def _fixprint_file(
 
 
 def _run_ruff_up010(path: Path) -> str:
+    import shutil
+    import subprocess
 
     if shutil.which("ruff") is None:
         return " (ruff not found; skipped)"
@@ -492,6 +490,8 @@ def _run_ruff_up010(path: Path) -> str:
 
 
 def cmd_fixprint(args: argparse.Namespace) -> int:
+    from concurrent.futures import ProcessPoolExecutor
+    from functools import partial
 
     from dh import MAX_WORKERS
 
@@ -524,6 +524,8 @@ def cmd_fixprint(args: argparse.Namespace) -> int:
 
 
 def _run_2to3_cli(path: Path) -> tuple[Path, bool, str]:
+    import shutil
+    import subprocess
 
     if not path.is_file():
         return (path, False, f"✗ {path.name}: file not found")
@@ -542,6 +544,7 @@ def _run_2to3_cli(path: Path) -> tuple[Path, bool, str]:
 
 
 def cmd_run2to3(args: argparse.Namespace) -> int:
+    from concurrent.futures import ProcessPoolExecutor
 
     from dh import MAX_WORKERS
 
@@ -565,6 +568,9 @@ def _strip_tag_from_text(text: str, tag: str) -> str:
 
 
 def _process_zip(path: Path, targets: frozenset[str], tag: str) -> bool:
+    import shutil
+    import tempfile
+    import zipfile
 
     _tmp_fd, tmp_name = tempfile.mkstemp(suffix=".zip")
     tmp = Path(tmp_name)
@@ -592,6 +598,10 @@ def _process_zip(path: Path, targets: frozenset[str], tag: str) -> bool:
 
 
 def _process_tar(path: Path, targets: frozenset[str], tag: str) -> bool:
+    import os
+    import shutil
+    import tarfile
+    import tempfile
 
     from dh import atomic_write
 
@@ -631,6 +641,8 @@ def _process_tar(path: Path, targets: frozenset[str], tag: str) -> bool:
 
 
 def _strip_tag_file(path: Path, targets: frozenset[str], tag: str) -> tuple[Path, bool, str]:
+    import tarfile
+    import zipfile
 
     from dh import atomic_write
 
@@ -663,6 +675,8 @@ def _strip_tag_file(path: Path, targets: frozenset[str], tag: str) -> tuple[Path
 
 
 def cmd_strip_tag(args: argparse.Namespace) -> int:
+    from concurrent.futures import ProcessPoolExecutor
+    from functools import partial
 
     from dh import MAX_WORKERS
 

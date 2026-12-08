@@ -16,13 +16,11 @@ Usage:
     ruff-wrapper check --fix .
 """
 
-import os
-import subprocess
-import sys
 from pathlib import Path
+from typing import Any, Iterator, Sequence
 
 # Extensions that ruff already understands (non-exhaustive but covers defaults).
-KNOWN_EXTENSIONS = {
+KNOWN_EXTENSIONS: set[str] = {
     ".py",
     ".pyi",
     ".pyw",
@@ -30,7 +28,7 @@ KNOWN_EXTENSIONS = {
 }
 
 # Files/dirs to skip while walking.
-SKIP_DIRS = {
+SKIP_DIRS: set[str] = {
     ".git",
     ".hg",
     ".svn",
@@ -76,8 +74,10 @@ def looks_like_python(path: Path) -> bool:
         return False
 
 
-def find_extensionless_python_files(root: Path):
+def find_extensionless_python_files(root: Path) -> Iterator[Path]:
     """Yield extensionless python-like files under root (recursively)."""
+    import os
+
     if root.is_file():
         if looks_like_python(root):
             yield root
@@ -92,7 +92,7 @@ def find_extensionless_python_files(root: Path):
                 yield p
 
 
-def split_targets(args):
+def split_targets(args: list[Any]) -> tuple[list[Any], list[Any]]:
     """
     Split args into:
       - ruff_args: args to pass straight to ruff (minus our extensionless targets)
@@ -145,18 +145,20 @@ def split_targets(args):
     return ruff_args, ext_files
 
 
-def determine_subcommand(args):
+def determine_subcommand(args: list[Any]):
     for a in args:
         if not a.startswith("-"):
             return a
     return None
 
 
-def run_ruff(args):
+def run_ruff(args: list[Any]) -> int:
+    import subprocess
+
     return subprocess.run(["ruff", *args]).returncode
 
 
-def handle_extensionless(subcommand, ext_files, extra_args):
+def handle_extensionless(subcommand: str, ext_files: Sequence[Path], extra_args: list[Any]) -> int:
     """
     For each extensionless file, invoke ruff with --stdin-filename so ruff
     applies all normal behavior (format / check --fix / etc.). If the
@@ -164,6 +166,10 @@ def handle_extensionless(subcommand, ext_files, extra_args):
     If the subcommand is `check` (possibly with --fix), we run the same way,
     letting ruff's own fix behavior apply via --fix and write-back.
     """
+    import os
+    import subprocess
+    import sys
+
     rc = 0
     for f in ext_files:
         content = f.read_text(encoding="utf-8", errors="surrogateescape")
@@ -230,7 +236,10 @@ def handle_extensionless(subcommand, ext_files, extra_args):
     return rc
 
 
-def main():
+def main() -> None:
+    import os
+    import sys
+
     args = sys.argv[1:]
     if not args:
         os.execvp("ruff", ["ruff"])

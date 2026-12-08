@@ -6,9 +6,7 @@
 from __future__ import annotations
 
 import argparse
-import os
 import re
-import tempfile
 from pathlib import Path
 
 
@@ -36,7 +34,7 @@ EXTENSION_MAP: dict[str, str] = {
     "sql": ".sql",
 }
 
-DEFAULT_OUTPUT = Path("extracted_code")
+DEFAULT_OUTPUT: Path = Path("extracted_code")
 FENCE_PATTERN = re.compile(r"^```(\w*)\n(.*?)^```", re.DOTALL | re.MULTILINE)
 UNSAFE_CHARS = re.compile(r"[^\w\-]")
 
@@ -45,7 +43,7 @@ MODES: dict[str, str] = {
     "metadata": "METADATA",
 }
 
-EPILOG = """\
+EPILOG: str = """\
 examples:
   python xcodepy.py markdown notes/
   python xcodepy.py markdown . -o out/
@@ -90,6 +88,9 @@ def unique_path(directory: Path, stem: str, extension: str) -> Path:
 
 def atomic_write_text(path: Path, text: str) -> None:
     """Write to a temp file in the same directory, then rename it into place."""
+    import os
+    import tempfile
+
     fd, tmp_name = tempfile.mkstemp(dir=path.parent, prefix=f".{path.name}.", suffix=".tmp")
     try:
         with os.fdopen(fd, "w", encoding="utf-8") as handle:

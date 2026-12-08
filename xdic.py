@@ -1,9 +1,6 @@
 #!/data/data/com.termux/files/usr/bin/env python
-import cv2
 import numpy as np
-import pytesseract
-import re
-import json
+from typing import Any
 
 # ==========================================
 # CONFIGURATION
@@ -11,12 +8,14 @@ import json
 # Update this path to where you installed Tesseract on Windows
 # pytesseract.pytesseract.tesseract_cmd = r'C:\Program Files\Tesseract-OCR\tesseract.exe'
 
-IMAGE_PATH = "dictionary_page.jpg"  # Change to your image name
-OUTPUT_JSON = "en_fa.json"
+IMAGE_PATH: str = "dictionary_page.jpg"  # Change to your image name
+OUTPUT_JSON: str = "en_fa.json"
 
 
-def preprocess_image(image_path):
+def preprocess_image(image_path: str):
     """Loads, crops into two columns, and preprocesses the image."""
+    import cv2
+
     img = cv2.imread(image_path)
     if img is None:
         raise ValueError("Image not found. Check the path.")
@@ -35,8 +34,10 @@ def preprocess_image(image_path):
     return left_col, right_col
 
 
-def extract_text_from_columns(left_col, right_col):
+def extract_text_from_columns(left_col: Any, right_col: Any) -> str:
     """Runs OCR on both columns and combines the text."""
+    import pytesseract
+
     # OCR with both English and Persian languages
     # We use psm 6 (Assume a single uniform block of text)
     custom_config = r"--oem 3 --psm 6"
@@ -47,8 +48,10 @@ def extract_text_from_columns(left_col, right_col):
     return left_text + "\n" + right_text
 
 
-def parse_dictionary_text(raw_text):
+def parse_dictionary_text(raw_text: str):
     """Parses the raw OCR text into a dictionary format."""
+    import re
+
     # 1. Remove everything inside parentheses (pronunciations)
     cleaned_text = re.sub(r"\(.*?\)", "", raw_text)
 
@@ -93,7 +96,9 @@ def parse_dictionary_text(raw_text):
     return dictionary
 
 
-def main():
+def main() -> None:
+    import json
+
     print("Processing image...")
     left_col, right_col = preprocess_image(IMAGE_PATH)
 

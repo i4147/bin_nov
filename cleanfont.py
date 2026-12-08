@@ -1,11 +1,6 @@
 #!/data/data/com.termux/files/usr/bin/env python
 from __future__ import annotations
 
-import base64
-import contextlib
-import os
-import tempfile
-from pathlib import Path
 import re
 import sys
 from typing import Any
@@ -67,6 +62,10 @@ def make_options():
 
 
 def subset_font_data(data: bytes, ext: str) -> bytes | None:
+    import contextlib
+    import os
+    import tempfile
+    from pathlib import Path
 
     from fontTools import subset
 
@@ -100,6 +99,7 @@ def subset_font_data(data: bytes, ext: str) -> bytes | None:
 
 
 def process_text_file(path: str) -> bool:
+    from pathlib import Path
 
     text = Path(path).read_text(encoding="utf-8", errors="replace")
     original = text
@@ -108,6 +108,8 @@ def process_text_file(path: str) -> bool:
     def replace_css(m: re.Match) -> str:
 
         nonlocal changed
+        import base64
+
         ext = (
             "woff2"
             if "woff2" in m.group(2)
@@ -130,6 +132,8 @@ def process_text_file(path: str) -> bool:
     def replace_html(m: re.Match) -> str:
 
         nonlocal changed
+        import base64
+
         ext = (
             "woff2"
             if "woff2" in m.group(3)
@@ -162,6 +166,10 @@ def process_text_file(path: str) -> bool:
 
 
 def subset_inplace(path: str) -> None:
+    import contextlib
+    import os
+    import tempfile
+    from pathlib import Path
 
     from fontTools import subset
 
@@ -203,6 +211,8 @@ def subset_inplace(path: str) -> None:
 
 
 def collect_targets(args: list[Any]):
+    import os
+    from pathlib import Path
 
     if not args:
         args = ["."]
@@ -227,6 +237,7 @@ def collect_targets(args: list[Any]):
 
 
 def main(argv: list[Any]) -> int:
+    import os
 
     files = collect_targets(argv)
     if not files:

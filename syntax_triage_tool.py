@@ -8,10 +8,6 @@ Syntax-check files and move/copy the invalid ones aside. Analysis / deduplicatio
 from __future__ import annotations
 
 import argparse
-import ast
-import shutil
-import subprocess
-from concurrent.futures import ProcessPoolExecutor, as_completed
 from pathlib import Path
 from typing import TYPE_CHECKING
 from typing import Any
@@ -33,6 +29,7 @@ def unique_destination(dest: Path) -> Path:
 
 def check_python_ast(path: Path) -> tuple[Path, bool, str]:
     """Return (path, ok, detail) using ``ast.parse``."""
+    import ast
 
     try:
         ast.parse(path.read_text(encoding="utf-8"), filename=str(path))
@@ -43,6 +40,7 @@ def check_python_ast(path: Path) -> tuple[Path, bool, str]:
 
 def check_python_black(path: Path) -> tuple[Path, bool, str]:
     """Return (path, ok, detail) using ``black --check``."""
+    import subprocess
 
     proc = subprocess.run(["black", "--check", "-q", str(path)], capture_output=True, text=True)
     detail: str = (proc.stderr or proc.stdout).strip()
@@ -101,6 +99,8 @@ def destination_for(path: Path, ok: bool, args: argparse.Namespace) -> Path | No
 
 def cmd_triage(args: argparse.Namespace) -> int:
     """Run the ``triage`` subcommand."""
+    import shutil
+    from concurrent.futures import ProcessPoolExecutor, as_completed
 
     suffix: str = ".lua" if args.language == "lua" else ".py"
     checker_name: str = "lua" if args.language == "lua" else args.checker

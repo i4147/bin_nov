@@ -13,8 +13,6 @@ Examples:
 
 from __future__ import annotations
 
-import sys
-from multiprocessing import Pool
 from typing import TYPE_CHECKING
 
 import matplotlib as mpl
@@ -129,6 +127,8 @@ def _plot(function_expr: str, y: np.ndarray, x: np.ndarray) -> None:
 
 
 def main() -> None:
+    import sys
+    from multiprocessing import Pool
 
     import numpy as np
 

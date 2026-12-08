@@ -7,9 +7,6 @@ Prints each wheel highlighted when it declares console entry points, and can fol
 
 from __future__ import annotations
 
-import argparse
-import shutil
-import zipfile
 from pathlib import Path
 from typing import TYPE_CHECKING
 
@@ -23,6 +20,7 @@ DIM: tuple[int, int, int] = (
 
 
 def has_entry_point(whl_path: Path) -> bool:
+    import zipfile
 
     with zipfile.ZipFile(whl_path) as zf:
         for name in zf.namelist():
@@ -46,6 +44,7 @@ def is_pure(whl_path: Path) -> bool:
 
 
 def parse_args():
+    import argparse
 
     parser = argparse.ArgumentParser(description="List and sort wheels.")
     parser.add_argument(
@@ -64,6 +63,8 @@ def parse_args():
 
 
 def main() -> None:
+    import shutil
+    import zipfile
 
     from dh import cprint
 

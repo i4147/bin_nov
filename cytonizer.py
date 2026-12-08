@@ -13,9 +13,6 @@ Examples:
 
 from __future__ import annotations
 
-import os
-import sys
-from os import chdir as os_chdir
 from pathlib import Path
 
 
@@ -24,6 +21,8 @@ NUM_PROCESSES: int = 4
 
 
 def process_file(path: Path) -> None:
+    import os
+    from os import chdir as os_chdir
 
     path = Path(path)
     pardir = path.parent
@@ -32,6 +31,7 @@ def process_file(path: Path) -> None:
 
 
 def main() -> None:
+    import sys
 
     from dh import get_files, mpf
 

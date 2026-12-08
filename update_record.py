@@ -1,10 +1,6 @@
 #!/data/data/com.termux/files/usr/bin/env python
 from __future__ import annotations
 
-import argparse
-import hashlib
-import sys
-from concurrent.futures import ProcessPoolExecutor, as_completed
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Protocol
@@ -26,6 +22,7 @@ class PkgInfo:
 
 
 def detect_site_packages() -> Path:
+    import sys
 
     if hasattr(sys, "real_prefix") or (hasattr(sys, "base_prefix") and sys.base_prefix != sys.prefix):
         return Path(sys.prefix) / "lib" / f"python{sys.version_info.major}.{sys.version_info.minor}" / "site-packages"
@@ -44,6 +41,7 @@ def find_pkg(pkg_name: str, site_packages: Path) -> PkgInfo | None:
 
 
 def hash_file(path: Path) -> str:
+    import hashlib
 
     sha256 = hashlib.sha256()
     with path.open("rb") as f:
@@ -117,6 +115,7 @@ def process_pkg(pkg_name: str, site_packages: Path) -> tuple[str, list[str], lis
 
 
 def process_all(site_packages: Path) -> None:
+    from concurrent.futures import ProcessPoolExecutor, as_completed
 
     from loguru import logger
 
@@ -158,6 +157,7 @@ def process_single(pkg_name: str, site_packages: Path) -> None:
 
 
 def main() -> None:
+    import argparse
 
     from loguru import logger
 
