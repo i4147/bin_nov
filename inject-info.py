@@ -13,6 +13,10 @@ Two engines are bundled:
 
 from __future__ import annotations
 
+import difflib
+import json
+import os
+
 import argparse
 import ast
 from typing import TYPE_CHECKING
@@ -75,7 +79,6 @@ class Plan(NamedTuple):
 
 def load_info(path: Path) -> Info:
     """Read and validate the ``~/.myinfo`` JSON file."""
-    import json
 
     if not path.is_file():
         sys.exit(f"Missing info file: {path}")
@@ -113,7 +116,6 @@ def _emit(
     quiet: bool,
 ) -> bool:
     """Write ``plan`` or preview it. Returns ``True`` when a change is pending."""
-    import difflib
 
     from dh import atomic_write
 
@@ -544,7 +546,6 @@ def build_transformations(info: Info) -> dict[str, list[Transform]]:
 
 def find_target_files(root: Path, extra: Iterable[str] = ()) -> Iterator[Path]:
     """Yield all target files under ``root``, pruning ``SKIP_DIRS``."""
-    import os
 
     from dh import SKIP_DIRS
 

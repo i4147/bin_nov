@@ -19,6 +19,9 @@ Command-line script:
 
 from __future__ import annotations
 
+import ast
+import sys
+
 import argparse
 from typing import TYPE_CHECKING
 from dataclasses import dataclass
@@ -95,7 +98,6 @@ class Document:
 
 
 def extract_docstring(path: Path) -> Document:
-    import ast
 
     try:
         source = path.read_text(encoding="utf-8")
@@ -168,7 +170,6 @@ def build_parser() -> argparse.ArgumentParser:
 
 
 def main() -> int:
-    import sys
 
     from rich.console import Console
 

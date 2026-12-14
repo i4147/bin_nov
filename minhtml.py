@@ -7,6 +7,21 @@ Walks the given roots (default: cwd), runs min-html on each HTML file with optio
 
 from __future__ import annotations
 
+import contextlib
+import fnmatch
+import glob as _glob
+import json
+import shutil
+import signal
+import stat
+import subprocess
+import sys
+import tempfile
+import time
+import unicodedata
+from collections import defaultdict
+from concurrent.futures import ProcessPoolExecutor
+
 import argparse
 import os
 from datetime import timedelta
@@ -112,7 +127,6 @@ def _worker_entry(job_tuple: JobTuple) -> ResultTuple:
 
 
 def _probe_minhtml_version(binary: str) -> str:
-    import subprocess
 
     try:
         proc = subprocess.run(
@@ -129,8 +143,6 @@ def _probe_minhtml_version(binary: str) -> str:
 
 
 def _slugify_stem(stem: str, lowercase: bool, transliterate: bool) -> str:
-    import contextlib
-    import unicodedata
 
     if transliterate and _HAS_TRANSLIT and _translit is not None:
         with contextlib.suppress(Exception):
@@ -161,7 +173,6 @@ def _plan_renames(
     lowercase: bool,
     transliterate: bool,
 ) -> dict[Path, Path]:
-    from collections import defaultdict
 
     from loguru import logger
 
@@ -187,12 +198,6 @@ def _plan_renames(
 
 
 def _worker(job: Job) -> Result:
-    import contextlib
-    import shutil
-    import stat
-    import subprocess
-    import tempfile
-    import time
 
     from dh import atomic_write
 
@@ -328,13 +333,11 @@ def _parse_duration(s: str) -> timedelta:
 
 
 def _matches_any(rel: str, patterns: Sequence[str]) -> bool:
-    import fnmatch
 
     return any(fnmatch.fnmatch(rel, p) for p in patterns)
 
 
 def _expand_arg(raw: str | os.PathLike[str]) -> list[Path]:
-    import glob as _glob
 
     expanded = os.path.expanduser(os.fspath(raw))
     matches = _glob.glob(expanded, recursive=True)
@@ -514,8 +517,6 @@ def _print_top(results: list[Result], n: int, use_color: bool) -> None:
 
 
 def _emit_json(results: list[Result], renames: list[Rename], summary: dict[str, Any], dry_run: bool) -> None:
-    import json
-    import sys
 
     payload: dict[str, Any] = {
         "dry_run": dry_run,
@@ -707,13 +708,6 @@ def _build_parser() -> argparse.ArgumentParser:
 
 
 def main(argv: Sequence[str] | None = None) -> int:
-    import contextlib
-    import shutil
-    import signal
-    import sys
-    import time
-    from collections import defaultdict
-    from concurrent.futures import ProcessPoolExecutor
 
     from dh import MAX_WORKERS, fsz
     from loguru import logger

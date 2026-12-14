@@ -13,6 +13,11 @@ Examples:
 
 from __future__ import annotations
 
+import multiprocessing as mp
+import signal
+import sys
+from urllib.parse import unquote, urlparse
+
 from pathlib import Path
 
 
@@ -23,7 +28,6 @@ USER_AGENT: str = "Mozilla/5.0 (compatible; PyCurlDownloader/1.0)"
 
 
 def filename_from_url(url: str) -> str:
-    from urllib.parse import unquote, urlparse
 
     parsed = urlparse(url)
     path = unquote(parsed.path)
@@ -92,7 +96,6 @@ def download_one(url: str) -> tuple[str, bool, str]:
 
 
 def worker_init() -> None:
-    import signal
 
     signal.signal(signal.SIGINT, signal.SIG_IGN)
 
@@ -115,8 +118,6 @@ def save_failed(path: Path, failed_urls: list[str]) -> None:
 
 
 def main() -> None:
-    import multiprocessing as mp
-    import sys
 
     from dh import MAX_WORKERS
 

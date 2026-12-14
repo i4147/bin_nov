@@ -22,6 +22,8 @@ Command-line script:
 
 from __future__ import annotations
 
+import sys
+
 import argparse
 from typing import TYPE_CHECKING
 from dataclasses import dataclass
@@ -41,7 +43,6 @@ PY_SHEBANG_HINTS: Final[tuple[str, ...]] = ("python",)
 
 
 def configure_logging(verbose: bool = False) -> None:
-    import sys
 
     from loguru import logger
 

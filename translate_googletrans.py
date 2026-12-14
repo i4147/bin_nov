@@ -1,11 +1,15 @@
 #!/data/data/com.termux/files/usr/bin/env python
 
-"""Translate text files in place with googletrans.
-
-Chunks text into 2,000-character segments with retries and delay, persists progress in SQLite, processes files with a thread pool and interrupts cleanly on SIGINT.
-"""
 
 from __future__ import annotations
+
+import json
+import signal
+from concurrent.futures import ThreadPoolExecutor, as_completed
+import random
+import time
+
+from googletrans import Translator
 
 import argparse
 import sqlite3
@@ -146,10 +150,6 @@ class TranslationCache:
 
 
 def translate_text(text: str, source_lang: str, target_lang: str) -> str | None:
-    import random
-    import time
-
-    from googletrans import Translator
 
     translator: Translator | None = None
 
@@ -223,7 +223,6 @@ def save_json(
     results: dict[str, str],
     json_path: Path,
 ) -> None:
-    import json
 
     try:
         translations: dict[str, str] = {line: results.get(line, line) for line in all_lines}
@@ -239,8 +238,6 @@ def save_json(
 
 
 def main() -> int | None:
-    import signal
-    from concurrent.futures import ThreadPoolExecutor, as_completed
 
     from dh import (
         MAX_WORKERS,

@@ -13,6 +13,8 @@ Examples:
 
 from __future__ import annotations
 
+import io
+
 from typing import TYPE_CHECKING
 from pathlib import Path
 import sys
@@ -41,7 +43,6 @@ def negate(img: Image.Image) -> Image.Image:
 
 
 def negate_inplace(path: Path) -> None:
-    import io
 
     from dh import atomic_write
     from PIL import Image

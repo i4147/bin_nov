@@ -7,6 +7,10 @@ Format TOML files in place (taplo-style).
 
 from __future__ import annotations
 
+import functools
+import os
+from collections import Counter
+
 import argparse
 import sys
 from typing import TYPE_CHECKING, NoReturn
@@ -473,7 +477,6 @@ def same_data(a: dict[str, Any], b: dict[str, Any]) -> bool:
 
 
 def format_text(text: str) -> str:
-    from collections import Counter
 
     try:
         original = tomllib.loads(text)
@@ -515,7 +518,6 @@ class Result:
 
 
 def _process_file(path_str: str, check: bool) -> Result:
-    import os
 
     from dh import atomic_write
 
@@ -570,7 +572,6 @@ def process_file(path_str: str, check: bool) -> Result:
 
 
 def walk_toml(root: str | Path) -> Iterator[str]:
-    import os
 
     from dh import SKIP_DIRS
 
@@ -597,7 +598,6 @@ def walk_toml(root: str | Path) -> Iterator[str]:
 
 
 def collect_files(paths: Sequence[Path]) -> list[str]:
-    import os
 
     seen: set[str] = set()
     found: list[str] = []
@@ -626,7 +626,6 @@ def display_path(path: str) -> str:
 
 
 def iter_results(files: list[str], check: bool) -> Iterator[Result]:
-    import functools
 
     from dh import MAX_WORKERS as WORKERS
 

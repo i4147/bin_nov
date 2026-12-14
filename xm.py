@@ -19,6 +19,10 @@ Command-line script:
 
 from __future__ import annotations
 
+import json
+import sys
+import textwrap
+
 import argparse
 import ast
 import concurrent.futures as cf
@@ -75,7 +79,6 @@ def split_sentences(text: str) -> list[str]:
 
 
 def format_docstring(doc: str, width: int = MAX_LINE) -> str:
-    import textwrap
 
     lines: list[str] = []
     for sentence in split_sentences(doc):
@@ -164,8 +167,6 @@ def process(
     remove: bool,
     workers: int = MAX_WORKERS,
 ) -> None:
-    import json
-    import sys
 
     from dh import atomic_write
 

@@ -19,6 +19,15 @@ Command-line script:
 
 from __future__ import annotations
 
+import hashlib
+import importlib.util
+import json
+import os
+import random
+import time
+from concurrent.futures import ThreadPoolExecutor, as_completed
+from difflib import SequenceMatcher
+
 import argparse
 import urllib.error
 import urllib.parse
@@ -112,7 +121,6 @@ class RequestLimiter:
         self._last_request = 0.0
 
     def wait(self) -> None:
-        import time
 
         with self._lock:
             now = time.monotonic()
@@ -155,7 +163,6 @@ def _make_deep_translator(source: str, target: str) -> Translator:
 
 
 def _make_deepl(source: str, target: str) -> Translator:
-    import os
 
     import deepl
 
@@ -298,7 +305,6 @@ def _make_boto3(source: str, target: str) -> Translator:
 
 
 def _make_azure(source: str, target: str) -> Translator:
-    import os
 
     endpoint = os.environ.get(
         "AZURE_TRANSLATOR_ENDPOINT",
@@ -313,7 +319,6 @@ def _make_azure(source: str, target: str) -> Translator:
     mapped_target = _map_language(target, LANGUAGE_CODES)
 
     def translate(text: str) -> str:
-        import json
 
         query = urllib.parse.urlencode({
             "api-version": "3.0",
@@ -347,7 +352,6 @@ def _make_azure(source: str, target: str) -> Translator:
 
 
 def _make_baidu(source: str, target: str) -> Translator:
-    import os
 
     app_id = os.environ.get("BAIDU_APP_ID", "").strip()
     secret_key = os.environ.get("BAIDU_SECRET_KEY", "").strip()
@@ -358,9 +362,6 @@ def _make_baidu(source: str, target: str) -> Translator:
     mapped_target = _map_language(target, LANGUAGE_CODES)
 
     def translate(text: str) -> str:
-        import hashlib
-        import json
-        import random
 
         salt = str(random.randint(10000, 99999))
         sign = hashlib.md5(f"{app_id}{text}{salt}{secret_key}".encode("utf-8")).hexdigest()
@@ -425,7 +426,6 @@ FALLBACK_ORDER: tuple[str, ...] = (
 
 
 def _module_available(module_name: str) -> bool:
-    import importlib.util
 
     return importlib.util.find_spec(module_name) is not None
 
@@ -435,7 +435,6 @@ def _select_backend(
     source: str,
     target: str,
 ) -> tuple[str, Translator]:
-    import os
 
     if requested != "auto":
         if requested not in BACKEND_FACTORIES:
@@ -503,7 +502,6 @@ def _split_chunks(text: str, chunk_size: int) -> list[str]:
 
 
 def _load_output(path: Path) -> dict[str, str]:
-    import json
 
     if not path.exists():
         return {}
@@ -523,7 +521,6 @@ def _load_output(path: Path) -> dict[str, str]:
 
 
 def _is_identity_translation(original: str, translated: str) -> bool:
-    from difflib import SequenceMatcher
 
     left = " ".join(original.split()).casefold()
     right = " ".join(translated.split()).casefold()
@@ -542,7 +539,6 @@ def _translate_with_retry(
     source: str,
     target: str,
 ) -> tuple[int, str]:
-    import time
 
     if source.strip().lower() == target.strip().lower():
         return index, text
@@ -648,7 +644,6 @@ def _parse_args() -> argparse.Namespace:
 
 
 def main() -> int:
-    from concurrent.futures import ThreadPoolExecutor, as_completed
 
     from dh import MAX_WORKERS, atomic_write
 

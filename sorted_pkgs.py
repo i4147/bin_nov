@@ -13,6 +13,10 @@ Examples:
 
 from __future__ import annotations
 
+import json
+import shutil
+import subprocess
+
 from pathlib import Path
 import sys
 
@@ -31,7 +35,6 @@ def human_size(kib: int) -> str:
 
 
 def get_installed() -> list[tuple[str, int]]:
-    import subprocess
 
     proc = subprocess.run(
         [
@@ -62,7 +65,6 @@ def get_installed() -> list[tuple[str, int]]:
 
 
 def term_width() -> int:
-    import shutil
 
     return shutil.get_terminal_size(fallback=(80, 24)).columns
 
@@ -85,7 +87,6 @@ def render(packages: list[tuple[str, int]], width: int) -> str:
 
 
 def main(argv: list[str]) -> int:
-    import json
 
     from dh import atomic_write
 

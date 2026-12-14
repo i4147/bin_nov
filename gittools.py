@@ -7,6 +7,15 @@ Typer app with repo/history/stage/log/crypt subcommands for scanning and pulling
 
 from __future__ import annotations
 
+import concurrent.futures
+import csv
+import fnmatch
+import json
+import os
+import shutil
+from dataclasses import asdict
+from datetime import timedelta, timezone
+
 import subprocess
 import urllib.error
 import urllib.request
@@ -137,13 +146,11 @@ def _is_dirty(repo: Path) -> bool:
 
 
 def _cutoff(days: int) -> datetime:
-    from datetime import timedelta, timezone
 
     return datetime.now(timezone.utc) - timedelta(days=days)
 
 
 def _find_repos(root: Path) -> list[Path]:
-    import os
 
     repos: list[Path] = []
     for dirpath, dirnames, _ in os.walk(root):
@@ -236,7 +243,6 @@ def _pending_historical_deletions(repo: Path) -> list[str]:
 
 
 def _path_ok(path: str, glob: str | None, exclude: str | None) -> bool:
-    import fnmatch
 
     if glob and not fnmatch.fnmatch(path, glob):
         return False
@@ -321,8 +327,6 @@ def _row(rec: CommitRecord) -> dict[str, Any]:
 
 
 def _write_json(records: Iterator[CommitRecord], out: TextIO) -> int:
-    import json
-    from dataclasses import asdict
 
     data = [asdict(r) for r in records]
     json.dump(data, out, indent=2, default=str)
@@ -331,8 +335,6 @@ def _write_json(records: Iterator[CommitRecord], out: TextIO) -> int:
 
 
 def _write_jsonl(records: Iterator[CommitRecord], out: TextIO) -> int:
-    import json
-    from dataclasses import asdict
 
     n = 0
     for r in records:
@@ -342,7 +344,6 @@ def _write_jsonl(records: Iterator[CommitRecord], out: TextIO) -> int:
 
 
 def _write_csv(records: Iterator[CommitRecord], out: TextIO) -> int:
-    import csv
 
     writer = csv.DictWriter(out, fieldnames=CSV_FIELDS)
     writer.writeheader()
@@ -507,7 +508,6 @@ def _iter_git_log(
 
 
 def _gh_available() -> bool:
-    import shutil
 
     return shutil.which("gh") is not None
 
@@ -545,7 +545,6 @@ def _gh_repo_create(name: str, private: bool, description: str | None, branch: s
 
 
 def _github_api_request(token: str, method: str, url: str, data: dict[str, Any] | None = None) -> dict[str, Any]:
-    import json
 
     body = json.dumps(data).encode() if data is not None else None
     req = urllib.request.Request(url, data=body, method=method)
@@ -591,8 +590,6 @@ def repo_scan(
     json_out: Annotated[bool, typer.Option("-j", "--json", help="Emit JSON")] = False,
     check: Annotated[bool, typer.Option("-c", "--check", help="Exit 1 if any repo is dirty")] = False,
 ) -> None:
-    import concurrent.futures
-    import json
 
     from rich.progress import Progress, SpinnerColumn, TextColumn
 
@@ -661,7 +658,6 @@ def repo_pull(
     path: Annotated[Path, typer.Argument(help="Root directory")] = Path(),
     timeout: Annotated[int, typer.Option("-t", "--timeout", help="Per-repo timeout (s)")] = 120,
 ) -> None:
-    import concurrent.futures
 
     from rich.progress import Progress, SpinnerColumn, TextColumn
 
@@ -716,8 +712,6 @@ def repo_create(
     ssh: Annotated[bool, typer.Option("-s", "--ssh", help="Use SSH remote URL")] = False,
     backend: Annotated[CreateBackend, typer.Option("-B", "--backend", help="auto|gh|api")] = CreateBackend.auto,
 ) -> None:
-    import os
-    import shutil
 
     from loguru import logger
 
@@ -1230,7 +1224,6 @@ def crypt_age_filter(
     public_key: Annotated[Path, typer.Option("-l", "--public-key")] = Path.home() / ".config" / "age" / "public.key",
     private_key: Annotated[Path, typer.Option("-i", "--private-key")] = Path.home() / ".config" / "age" / "keys.txt",
 ) -> None:
-    import shutil
 
     from loguru import logger
 

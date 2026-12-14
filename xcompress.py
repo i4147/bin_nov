@@ -7,6 +7,19 @@ Unified multi-codec compression toolkit.
 
 from __future__ import annotations
 
+import bz2
+import contextlib
+import gzip
+import hashlib
+import io
+import lzma
+import multiprocessing as mp
+import shutil
+import tempfile
+import time
+import zipfile
+import zlib
+
 import argparse
 import os
 import sys
@@ -59,14 +72,12 @@ class Codec:
 
 
 def _lzma_c(d: bytes, l: int) -> bytes:
-    import lzma
 
     preset = l | lzma.PRESET_EXTREME if l >= 9 else l
     return lzma.compress(d, preset=preset, format=lzma.FORMAT_XZ)
 
 
 def _sevenz_c(d: bytes, l: int, name: str = "data") -> bytes:
-    import tempfile
 
     from dh import atomic_write
 
@@ -83,8 +94,6 @@ def _sevenz_c(d: bytes, l: int, name: str = "data") -> bytes:
 
 
 def _zip_c(d: bytes, l: int, name: str = "data") -> bytes:
-    import io
-    import zipfile
 
     buf = io.BytesIO()
     with zipfile.ZipFile(buf, "w", compression=zipfile.ZIP_DEFLATED, compresslevel=l) as zf:
@@ -93,18 +102,12 @@ def _zip_c(d: bytes, l: int, name: str = "data") -> bytes:
 
 
 def _zip_d(d: bytes) -> bytes:
-    import io
-    import zipfile
 
     with zipfile.ZipFile(io.BytesIO(d), "r") as zf:
         return zf.read(zf.namelist()[0])
 
 
 def _build_codecs() -> dict[str, Codec]:
-    import bz2
-    import gzip
-    import lzma
-    import zlib
 
     cs: dict[str, Codec] = {
         "gzip": Codec(
@@ -219,7 +222,6 @@ def is_archive(p: Path) -> bool:
 
 
 def tar_bytes(src: Path) -> tuple[bytes, str]:
-    import tempfile
 
     arcname = f"{src.name}.tar"
     with tempfile.NamedTemporaryFile(suffix=".tar", delete=False) as tmp:
@@ -251,7 +253,6 @@ def prepare_input(path: Path) -> tuple[bytes, str]:
 
 
 def sha256_file(p: Path, chunk: int = 1 << 20) -> str:
-    import hashlib
 
     h = hashlib.sha256()
     with p.open("rb") as f:
@@ -266,9 +267,6 @@ def _mp_chunk_worker(args: tuple[str, bytes]) -> bytes:
 
 
 def cmd_bench(args: argparse.Namespace) -> int:
-    import contextlib
-    import multiprocessing as mp
-    import time
 
     from dh import MAX_WORKERS, atomic_write, fsz
 
@@ -367,7 +365,6 @@ def _archive_one_file(job: tuple[str, str, list[str], bool]) -> Optional[str]:
 
 
 def cmd_archive(args: argparse.Namespace) -> int:
-    import multiprocessing as mp
 
     from dh import MAX_WORKERS
 
@@ -408,7 +405,6 @@ def _compress_one_file(
     verify: bool,
     out_dir: Optional[Path] = None,
 ) -> Optional[Path]:
-    import contextlib
 
     from dh import atomic_write, fsz
 
@@ -451,7 +447,6 @@ def _compress_dir_as_tar(
     verify: bool,
     out_dir: Optional[Path] = None,
 ) -> Optional[Path]:
-    import shutil
 
     from dh import atomic_write, fsz
 
@@ -470,7 +465,6 @@ def _compress_dir_as_tar(
 
 
 def cmd_compress(args: argparse.Namespace) -> int:
-    import multiprocessing as mp
 
     from dh import MAX_WORKERS
 
@@ -528,9 +522,6 @@ def _guess_codec_from_name(name: str) -> Optional[Codec]:
 
 
 def _decompress_one_file(src: Path, codec: Codec, keep: bool, out_dir: Optional[Path] = None) -> Optional[Path]:
-    import contextlib
-    import shutil
-    import tempfile
 
     from dh import atomic_write
 
@@ -590,8 +581,6 @@ def _decompress_worker(job: tuple[str, str, bool, Optional[str]]):
 
 
 def cmd_decompress(args: argparse.Namespace) -> int:
-    import multiprocessing as mp
-    import zlib
 
     from dh import MAX_WORKERS
 
@@ -648,7 +637,6 @@ def cmd_decompress(args: argparse.Namespace) -> int:
 
 
 def _subdir_compress(job: tuple[str, str, int]) -> bool:
-    import shutil
 
     from dh import atomic_write, fsz
 
@@ -669,7 +657,6 @@ def _subdir_compress(job: tuple[str, str, int]) -> bool:
 
 
 def _subdir_decompress(job: tuple[str, bool]) -> bool:
-    import tempfile
 
     from dh import atomic_write
 
@@ -706,7 +693,6 @@ def _subdir_decompress(job: tuple[str, bool]) -> bool:
 
 
 def cmd_subdirs(args: argparse.Namespace) -> int:
-    import multiprocessing as mp
 
     from dh import MAX_WORKERS
 

@@ -49,6 +49,14 @@ Command-line script:
 
 from __future__ import annotations
 
+import difflib
+import filecmp
+import hashlib
+import os
+import shutil
+import sys
+from string import Template
+
 import argparse
 from pathlib import Path
 from typing import TYPE_CHECKING
@@ -63,14 +71,11 @@ except ImportError:
 
 
 def _resolve(p: str) -> Path:
-    import os
-    from string import Template
 
     return Path(Template(p).substitute(os.environ)).expanduser().resolve()
 
 
 def _sha256_file(path: Path, chunk_size: int = 65536) -> str:
-    import hashlib
 
     h = hashlib.sha256()
     with path.open("rb") as f:
@@ -113,7 +118,6 @@ def cmd_a_b(args: argparse.Namespace) -> int:
 
 
 def cmd_compare_move(args: argparse.Namespace) -> int:
-    import shutil
 
     A = _resolve(args.source)
     B = _resolve(args.target)
@@ -252,7 +256,6 @@ def cmd_compare_dirz(args: argparse.Namespace) -> int:
 
 
 def cmd_fcmp(args: argparse.Namespace) -> int:
-    import filecmp
 
     base = Path(args.base).resolve() if args.base else Path.cwd()
     target = Path(args.directory)
@@ -336,8 +339,6 @@ def cmd_same_file(args: argparse.Namespace) -> int:
 
 
 def cmd_udiffer(args: argparse.Namespace) -> int:
-    import difflib
-    import sys
 
     j = _read_lines_udiffer(args.first, args.encoding)
     h = _read_lines_udiffer(args.second, args.encoding)

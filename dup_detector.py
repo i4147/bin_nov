@@ -19,6 +19,13 @@ Command-line script:
 
 from __future__ import annotations
 
+import argparse
+import ast
+import hashlib
+import json
+import os
+from collections import defaultdict
+
 from typing import TYPE_CHECKING
 import multiprocessing
 from pathlib import Path
@@ -35,7 +42,6 @@ except ImportError:
 
 
 def get_py_files(directory: str | Path):
-    import os
 
     py_files = []
     for root, _, files in os.walk(directory):
@@ -46,8 +52,6 @@ def get_py_files(directory: str | Path):
 
 
 def extract_objects(path: Path):
-    import ast
-    import hashlib
 
     try:
         with open(path, "r", encoding="utf-8") as f:
@@ -97,7 +101,6 @@ def save_exact_duplicates(
     all_objects: list[Any],
     output_file: str = "exact_duplicates.json",
 ):
-    from collections import defaultdict
 
     hash_groups = defaultdict(list)
     for obj in all_objects:
@@ -128,7 +131,6 @@ def save_exact_duplicates(
     )
 
     def write_json(path: str, data: list[dict]) -> None:
-        import json
 
         with open(path, "w", encoding="utf-8") as file:
             json.dump(data, file, indent=4)
@@ -148,7 +150,6 @@ def save_exact_duplicates(
 
 
 def refactor_duplicates(hash_groups: dict[str, Any]) -> None:
-    from collections import defaultdict
 
     utils_path = "utils.py"
     utils_content = ""
@@ -191,7 +192,6 @@ def refactor_duplicates(hash_groups: dict[str, Any]) -> None:
 
 
 def generate_fuzzy_report(all_objects: list[Any], output_file: Path | str = "fuzzy_duplicates.json") -> None:
-    import json
 
     report = []
     n = len(all_objects)
@@ -228,7 +228,6 @@ def generate_fuzzy_report(all_objects: list[Any], output_file: Path | str = "fuz
 
 
 def main() -> None:
-    import argparse
 
     parser = argparse.ArgumentParser(description="Detect and refactor duplicate Python objects.")
     parser.add_argument(

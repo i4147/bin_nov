@@ -5,6 +5,11 @@
 
 from __future__ import annotations
 
+import os
+import tempfile
+from base64 import b64encode
+from urllib.parse import quote
+
 import argparse
 import re
 from html import escape
@@ -121,7 +126,6 @@ examples:
 
 def find_fonts(root: Path, output: Path) -> list[Path]:
     """Walk the tree, pruning skipped folders, and return font files sorted by path."""
-    import os
 
     skip = output.resolve()
     found: list[Path] = []
@@ -137,9 +141,6 @@ def find_fonts(root: Path, output: Path) -> list[Path]:
 
 def font_source(path: Path, output_dir: Path, embed: bool) -> str:
     """Return a data URI (embed mode) or a URL relative to the HTML file."""
-    import os
-    from base64 import b64encode
-    from urllib.parse import quote
 
     if embed:
         mime_type = FONT_FORMATS[path.suffix.lower()][0]
@@ -150,7 +151,6 @@ def font_source(path: Path, output_dir: Path, embed: bool) -> str:
 
 
 def build_page(fonts: list[Path], root: Path, output_dir: Path, embed: bool) -> str:
-    import os
 
     faces: list[str] = []
     cards: list[str] = []
@@ -173,8 +173,6 @@ def build_page(fonts: list[Path], root: Path, output_dir: Path, embed: bool) -> 
 
 def atomic_write_text(path: Path, text: str) -> None:
     """Write to a temp file in the same directory, then rename it into place."""
-    import os
-    import tempfile
 
     data = text.encode("utf-8")
     fd, tmp_name = tempfile.mkstemp(dir=path.parent, prefix=f".{path.name}.", suffix=".tmp")

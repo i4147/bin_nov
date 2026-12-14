@@ -13,6 +13,8 @@ Examples:
 
 from __future__ import annotations
 
+import sys
+
 from pathlib import Path
 import re
 from typing import TYPE_CHECKING
@@ -36,7 +38,6 @@ def markdown_files(argv: list[str]) -> list[Path]:
 
 
 def main() -> None:
-    import sys
 
     from dh import atomic_write
 

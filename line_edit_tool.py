@@ -56,6 +56,9 @@ Command-line script:
 
 from __future__ import annotations
 
+import shutil
+import textwrap
+
 import argparse
 import sys
 from pathlib import Path
@@ -156,8 +159,6 @@ def cmd_escape_nl(args: argparse.Namespace) -> int:
 
 
 def cmd_wrap(args: argparse.Namespace) -> int:
-    import shutil
-    import textwrap
 
     from dh import atomic_write
 

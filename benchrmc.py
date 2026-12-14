@@ -19,15 +19,14 @@ Command-line script:
 
 from __future__ import annotations
 
+import argparse
+import shutil
+import tempfile
+import time
+from pathlib import Path
+
 
 def main() -> int:
-    import argparse
-    import shutil
-    import tempfile
-    import time
-    from pathlib import Path
-
-    from dh import MAX_WORKERS
 
     import rmc3 as sc
 

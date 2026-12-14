@@ -5,6 +5,8 @@ Report files with text-based extensions but binary content.
 Uses rignore for directory walking and saves found files to errors.txt.
 """
 
+import os
+
 import sys
 
 try:
@@ -172,7 +174,6 @@ def is_binary_file(path: str) -> bool:
 
 def has_text_extension(path: str) -> bool:
     """Check if the filename ends with a known text extension."""
-    import os
 
     name = os.path.basename(path).lower()
     # Handle dotfiles like '.gitignore'
@@ -205,7 +206,6 @@ def walk_files(root: str = "."):
 
 
 def main() -> None:
-    import os
 
     root = "."
     matches = []

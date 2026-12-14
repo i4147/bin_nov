@@ -1,17 +1,7 @@
 #!/data/data/com.termux/files/usr/bin/env python
-
-"""
-Merge English→Persian translation files into one dictionary. Reads the JSON translation files it finds, merges the mappings (first value wins) and writes the combined dictionary back to disk.
-
-Usage:
-    merge_enfa
-
-Examples:
-    $ merge_enfa Runs as a script (python merge_enfa.py) in the directory it should act on; the module can also be imported.
-
-"""
-
 from __future__ import annotations
+
+import json
 
 from pathlib import Path
 from typing import TYPE_CHECKING
@@ -19,10 +9,9 @@ from typing import TYPE_CHECKING
 
 def merge_translation_files(
     base_dir: Path | str = ".",
-    output_file: str = "dic_en_fa.json",
-    failed_file: str = "failed-en.txt",
+    output_file: str = "dic.json",
+    failed_file: str = "failed.txt",
 ):
-    import json
 
     base_path = Path(base_dir)
     existing_dictionary = {}

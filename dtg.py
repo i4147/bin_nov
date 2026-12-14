@@ -22,6 +22,14 @@ Command-line script:
 
 from __future__ import annotations
 
+import argparse
+import json
+import sys
+import time
+import tokenize
+from concurrent.futures import ThreadPoolExecutor, as_completed
+from io import BytesIO
+
 from typing import TYPE_CHECKING
 import ast
 from pathlib import Path
@@ -69,7 +77,6 @@ class TargetFinder(ast.NodeVisitor):
 
 
 def get_translator_func(backend_name: str):
-    import sys
 
     try:
         if backend_name == "deep_translator":
@@ -103,7 +110,6 @@ def get_translator_func(backend_name: str):
 
 
 def safe_translate(text: str, translate_func: Callable[..., Any], retries: int = 3) -> str:
-    import time
 
     if not text.strip():
         return text
@@ -117,8 +123,6 @@ def safe_translate(text: str, translate_func: Callable[..., Any], retries: int =
 
 
 def batch_translate(items: list[Any], translate_func: Any) -> None:
-    import time
-    from concurrent.futures import ThreadPoolExecutor, as_completed
 
     batch_size = 4
     for i in range(0, len(items), batch_size):
@@ -153,8 +157,6 @@ def apply_replacements(source_code: str, replacements: list[Any]) -> str:
 
 
 def process_file(filepath: Path, translate_func: Any) -> bool:
-    import tokenize
-    from io import BytesIO
 
     from dh import atomic_write
 
@@ -229,7 +231,6 @@ def process_file(filepath: Path, translate_func: Any) -> bool:
 
 
 def load_state() -> dict[str, list[Any]]:
-    import json
 
     if STATE_FILE.exists():
         return json.loads(STATE_FILE.read_text(encoding="utf-8"))
@@ -237,7 +238,6 @@ def load_state() -> dict[str, list[Any]]:
 
 
 def save_state(state: Any) -> None:
-    import json
 
     from dh import atomic_write
 
@@ -245,7 +245,6 @@ def save_state(state: Any) -> None:
 
 
 def main() -> None:
-    import argparse
 
     parser = argparse.ArgumentParser(description="In-place Python Comment, Docstring, and Print Statement Translator")
     parser.add_argument(

@@ -56,6 +56,8 @@ Command-line script:
 
 from __future__ import annotations
 
+from concurrent.futures import ProcessPoolExecutor
+
 import argparse
 import ast
 import sys
@@ -281,7 +283,6 @@ def _rename_image(args: tuple[Path, str, bool]) -> tuple[Path, bool, str]:
 
 
 def cmd_images(args: argparse.Namespace) -> int:
-    from concurrent.futures import ProcessPoolExecutor
 
     from dh import MAX_WORKERS
 
@@ -502,7 +503,6 @@ def _analyze(path: Path) -> NameSuggestion:
 
 
 def cmd_suggest_names(args: argparse.Namespace) -> int:
-    from concurrent.futures import ProcessPoolExecutor
 
     from dh import MAX_WORKERS
 

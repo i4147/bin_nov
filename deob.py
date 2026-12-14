@@ -22,6 +22,8 @@ Command-line script:
 
 from __future__ import annotations
 
+import argparse
+
 import sys
 from pathlib import Path
 import re
@@ -93,7 +95,6 @@ def pick_output(inp: Path, explicit: str | None) -> Path:
 
 
 def main() -> int:
-    import argparse
 
     from dh import atomic_write
 

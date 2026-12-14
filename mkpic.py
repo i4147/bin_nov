@@ -13,6 +13,10 @@ Examples:
 
 from __future__ import annotations
 
+import compileall
+import os
+import sys
+
 from pathlib import Path
 from typing import TYPE_CHECKING
 
@@ -23,7 +27,6 @@ OPTIMIZE_LEVEL: int = 0
 
 
 def process_file(path: Path) -> bool | None:
-    import compileall
 
     path = Path(path)
     if not path.exists() or path.is_symlink():
@@ -45,8 +48,6 @@ def process_file(path: Path) -> bool | None:
 
 
 def main() -> int:
-    import os
-    import sys
 
     from dh import get_pyfiles, mpf
 

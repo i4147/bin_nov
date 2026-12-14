@@ -13,6 +13,12 @@ Examples:
 
 from __future__ import annotations
 
+import base64
+import string
+import sysconfig
+import zlib
+from pathlib import Path
+
 import ast
 from typing import TYPE_CHECKING
 import builtins
@@ -32,8 +38,6 @@ PROTECTED_NAMES: frozenset[str] = frozenset(dir(builtins)) | {
 
 
 def get_stdlib_modules() -> set[str]:
-    import sysconfig
-    from pathlib import Path
 
     if hasattr(sys, "stdlib_module_names"):
         return set(sys.stdlib_module_names)
@@ -140,7 +144,6 @@ class FutureImportGuard(ast.NodeTransformer):
 
 
 def generate_short_names() -> Iterator[str]:
-    import string
 
     letters = string.ascii_lowercase
     idx = 0
@@ -451,9 +454,6 @@ _STUB_HEADER: str = "import base64 as _b,zlib as _z\nexec(_z.decompress(_b.b85de
 
 
 def wrap_payload(source: str, *, level: int = 9) -> str:
-    import base64
-    import zlib
-    from pathlib import Path
 
     raw = source.encode("utf-8")
     packed = zlib.compress(raw, level)
@@ -480,7 +480,6 @@ def _render_file(filepath: str, tree: ast.AST) -> str:
 
 
 def compress_files(file_paths: Sequence[str]) -> None:
-    from pathlib import Path
     from dh import atomic_write, cprint
 
     name_map: dict[str, str] = {}
@@ -545,7 +544,6 @@ def compress_files(file_paths: Sequence[str]) -> None:
 
 
 def get_python_files() -> list[str]:
-    from pathlib import Path
 
     return [str(p) for p in Path().rglob("*.py") if p.is_file()]
 

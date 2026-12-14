@@ -7,6 +7,8 @@ Recursively transliterate Persian filenames/directories.
 
 from __future__ import annotations
 
+import unicodedata
+
 import argparse
 import pathlib
 from typing import TYPE_CHECKING
@@ -97,7 +99,6 @@ MULTIPLE_UNDERSCORES = re.compile(r"_+")
 
 
 def transliterate(text: str) -> str:
-    import unicodedata
 
     result: list[str] = []
     i = 0

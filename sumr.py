@@ -7,6 +7,8 @@ Unified text summarizer (NLTK / NLTK-simple / Sumy backends).
 
 from __future__ import annotations
 
+import re
+
 import argparse
 import sys
 from collections import Counter
@@ -88,7 +90,6 @@ class NLTKFrequencySummarizer:
 
     @staticmethod
     def _preprocess(text: str) -> str:
-        import re
 
         return re.sub(r"\s+", " ", text).strip()
 

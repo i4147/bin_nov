@@ -20,6 +20,12 @@ Tested on Termux / CPython 3.14.
 """
 
 from __future__ import annotations
+
+import contextlib
+import json
+import sys
+import sysconfig
+from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
 import importlib.metadata as md
 import os
@@ -58,9 +64,6 @@ class Match:
 # ---------------------------------------------------------------------------
 def system_site_dirs() -> list[pathlib.Path]:
     """Return base-interpreter purelib/platlib dirs (venv-independent)."""
-    import contextlib
-    import sys
-    import sysconfig
 
     dirs: list[pathlib.Path] = []
     seen: set[pathlib.Path] = set()
@@ -96,7 +99,6 @@ def system_site_dirs() -> list[pathlib.Path]:
 # ---------------------------------------------------------------------------
 def _is_editable(dist: md.Distribution, files: list[pathlib.PurePath]) -> bool:
     """Return True if this distribution was installed in editable mode."""
-    import json
 
     # 1) PEP 610: direct_url.json containing  "dir_info": {"editable": true}
     try:
@@ -255,7 +257,6 @@ def _check_candidate_safe(cand: Candidate) -> Match | None:
 # Main
 # ---------------------------------------------------------------------------
 def main() -> int:
-    from concurrent.futures import ThreadPoolExecutor
 
     site_dirs = system_site_dirs()
     if not site_dirs:

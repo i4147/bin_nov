@@ -13,6 +13,8 @@ Examples:
 
 from __future__ import annotations
 
+import sys
+
 from pathlib import Path
 
 
@@ -39,7 +41,6 @@ def load_third_party(path: Path) -> set[str]:
 
 
 def main() -> int:
-    import sys
 
     stdlib = {n.lower() for n in getattr(sys, "stdlib_module_names", set())}
     third_party = load_third_party(PIP_LIST)

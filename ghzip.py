@@ -1,6 +1,15 @@
 #!/data/data/com.termux/files/usr/bin/env python
 from __future__ import annotations
 
+import functools
+import json
+import operator
+import os
+import shutil
+import subprocess
+import urllib.request
+from urllib.parse import urlparse
+
 import argparse
 import sys
 from typing import TYPE_CHECKING
@@ -14,7 +23,6 @@ DEFAULT_BACKEND: str = "subprocess"
 
 
 def load_env_token() -> Optional[str]:
-    import os
 
     token = os.environ.get("GITHUB_TOKEN")
     if token:
@@ -31,7 +39,6 @@ def load_env_token() -> Optional[str]:
 
 
 def normalize_repo(spec: str) -> tuple[str, str]:
-    from urllib.parse import urlparse
 
     s = spec.strip().rstrip("/")
     s = s.removesuffix(".git")
@@ -56,8 +63,6 @@ def repo_zip_name(owner: str, repo: str, branch: str) -> Path:
 
 
 def github_api_headers(token: Optional[str]) -> list[str]:
-    import functools
-    import operator
 
     headers = [
         "Accept: application/vnd.github+json",
@@ -69,10 +74,6 @@ def github_api_headers(token: Optional[str]) -> list[str]:
 
 
 def fetch_default_branch_subprocess(owner: str, repo: str, token: Optional[str]) -> str:
-    import json
-    import os
-    import shutil
-    import subprocess
 
     api = f"https://api.github.com/repos/{owner}/{repo}"
     if shutil.which("gh"):
@@ -92,9 +93,6 @@ def fetch_default_branch_subprocess(owner: str, repo: str, token: Optional[str])
 
 
 def download_zip_subprocess(owner: str, repo: str, branch: str, out_path: Path, token: Optional[str]) -> None:
-    import os
-    import shutil
-    import subprocess
 
     url = f"https://github.com/{owner}/{repo}/archive/refs/heads/{branch}.zip"
     if shutil.which("gh"):
@@ -133,8 +131,6 @@ def download_zip_subprocess(owner: str, repo: str, branch: str, out_path: Path, 
 
 
 def download_zip_pygithub(owner: str, repo: str, branch: str, out_path: Path, token: Optional[str]) -> bool:
-    import shutil
-    import urllib.request
 
     try:
         from github import Github
@@ -153,7 +149,6 @@ def download_zip_pygithub(owner: str, repo: str, branch: str, out_path: Path, to
 
 
 def download_zip_gitpython(owner: str, repo: str, branch: str, out_path: Path, token: Optional[str]) -> bool:
-    import shutil
 
     try:
         from git import Repo
@@ -170,7 +165,6 @@ def download_zip_gitpython(owner: str, repo: str, branch: str, out_path: Path, t
 
 
 def download_zip_dulwich(owner: str, repo: str, branch: str, out_path: Path, token: Optional[str]) -> bool:
-    import shutil
 
     try:
         from dulwich import porcelain

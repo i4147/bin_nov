@@ -22,6 +22,12 @@ Command-line script:
 
 from __future__ import annotations
 
+import json
+from collections import Counter
+from concurrent.futures import ProcessPoolExecutor, as_completed
+from dataclasses import asdict
+from datetime import datetime
+
 import argparse
 import sys
 from typing import TYPE_CHECKING
@@ -276,7 +282,6 @@ def _read_text(path: Path) -> Optional[str]:
 
 
 def _process_file(task: tuple[str, str, bool, float, int]) -> FileResult:
-    from collections import Counter
 
     path_str, backend_name, detailed, min_conf, max_bytes = task
     path = Path(path_str)
@@ -368,8 +373,6 @@ def _build_report(
     min_confidence: float,
     detailed: bool,
 ) -> dict:
-    from dataclasses import asdict
-    from datetime import datetime
 
     files_with_findings = sum(1 for r in results if r.language)
     return {
@@ -425,7 +428,6 @@ def _write_text_report(output_path: Path, report: dict) -> None:
 
 
 def _write_json_report(output_path: Path, report: dict) -> None:
-    import json
 
     with output_path.open("w", encoding="utf-8") as fh:
         json.dump(report, fh, indent=2, ensure_ascii=False)
@@ -512,7 +514,6 @@ def _build_parser() -> argparse.ArgumentParser:
 
 
 def main(argv: Optional[Sequence[str]] = None) -> int:
-    from concurrent.futures import ProcessPoolExecutor, as_completed
 
     from dh import MAX_WORKERS, SKIP_DIRS
 

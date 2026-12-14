@@ -25,10 +25,11 @@ Command-line script:
 
 from __future__ import annotations
 
+from concurrent.futures import ProcessPoolExecutor
+
 import argparse
 import ast
 import sys
-from typing import TYPE_CHECKING
 from pathlib import Path
 import re
 from typing import Sequence
@@ -249,7 +250,6 @@ def _resolve_excludes(args: argparse.Namespace) -> frozenset[str]:
 
 
 def run_check(args: argparse.Namespace) -> int:
-    from concurrent.futures import ProcessPoolExecutor
 
     from dh import MAX_WORKERS
     from loguru import logger
@@ -314,7 +314,6 @@ def _classify(
 
 
 def run_fix(args: argparse.Namespace) -> int:
-    from concurrent.futures import ProcessPoolExecutor
 
     from dh import MAX_WORKERS
     from loguru import logger

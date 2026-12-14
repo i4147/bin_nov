@@ -7,13 +7,16 @@ Sanity check installed Termux Python packages.
 
 from __future__ import annotations
 
+import argparse
+import importlib.metadata
+from fnmatch import fnmatch
+
 from pathlib import Path
 from typing import TYPE_CHECKING
 from typing import Any
 
 
 def parse_arguments():
-    import argparse
 
     parser = argparse.ArgumentParser(description="Sanity check installed Termux Python packages.")
     parser.add_argument(
@@ -27,7 +30,6 @@ def parse_arguments():
 
 
 def should_ignore_file(path: Path, ignore_patterns: list[str]) -> bool:
-    from fnmatch import fnmatch
 
     if path.suffix == ".pyc":
         return True
@@ -72,7 +74,6 @@ def check_package_dependencies(dist: Any, installed_map: dict[str, str]) -> tupl
 
 
 def main() -> None:
-    import importlib.metadata
 
     from loguru import logger
 

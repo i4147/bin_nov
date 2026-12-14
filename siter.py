@@ -7,6 +7,16 @@ Rebuild wheel files from packages installed in site-packages.
 
 from __future__ import annotations
 
+import argparse
+import base64
+import csv
+import hashlib
+import shutil
+import sys
+import tempfile
+import zipfile
+from multiprocessing import cpu_count, get_context
+
 from pathlib import Path
 from typing import TYPE_CHECKING
 from typing import Any, Iterable, Sequence
@@ -21,7 +31,6 @@ class WheelBuilder:
         parallel: bool = True,
         max_workers: int | None = None,
     ) -> None:
-        from multiprocessing import cpu_count
 
         self.site_packages = site_packages.resolve()
         self.output_dir = output_dir.resolve()
@@ -56,8 +65,6 @@ class WheelBuilder:
         return None
 
     def _compute_hash(self, path: Path) -> str:
-        import base64
-        import hashlib
 
         h = hashlib.sha256()
         with path.open("rb") as f:
@@ -67,7 +74,6 @@ class WheelBuilder:
         return f"sha256={base64.urlsafe_b64encode(digest).decode().rstrip('=')} "
 
     def _read_record(self, dist_info: str | Path):
-        import csv
 
         record_file = Path(dist_info) / "RECORD"
         if not record_file.exists():
@@ -132,7 +138,6 @@ class WheelBuilder:
         return data_files
 
     def _get_wheel_tags(self):
-        import sys
 
         try:
             from packaging.tags import sys_tags
@@ -154,10 +159,6 @@ class WheelBuilder:
         return all(not path.endswith((".so", ".pyd", ".dll")) for path in records)
 
     def build_wheel(self, dist_info_dir: Path):
-        import csv
-        import shutil
-        import tempfile
-        import zipfile
 
         if not dist_info_dir.is_dir():
             return None
@@ -305,7 +306,6 @@ class WheelBuilder:
         return built
 
     def _build_parallel(self, dist_infos: Sequence[Any]):
-        from multiprocessing import get_context
 
         self.processed_packages.clear()
 
@@ -319,7 +319,6 @@ class WheelBuilder:
 
 
 def main() -> int:
-    import argparse
 
     from dh import MAX_WORKERS
 

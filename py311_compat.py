@@ -8,6 +8,11 @@ Find .py files in the current directory (recursively) that:
 Requires: python3.14 (as current interpreter) and python3.11 binary on PATH.
 """
 
+import shutil
+import subprocess
+import sys
+from concurrent.futures import ThreadPoolExecutor, as_completed
+
 from pathlib import Path
 
 
@@ -28,7 +33,6 @@ def compiles_with_current(path: Path) -> bool:
 
 def compiles_with_py311(path: Path) -> bool:
     """Return True if the file compiles with python3.11."""
-    import subprocess
 
     try:
         result = subprocess.run(
@@ -49,9 +53,6 @@ def check_file(path: Path) -> str | None:
 
 
 def main() -> None:
-    import shutil
-    import sys
-    from concurrent.futures import ThreadPoolExecutor, as_completed
 
     if sys.version_info[:2] != (3, 14):
         print(

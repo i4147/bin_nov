@@ -7,6 +7,12 @@ Terminal file viewer: cat files with optional syntax highlighting. Analysis / de
 
 from __future__ import annotations
 
+import curses
+
+import os
+import pydoc
+import sys
+
 import argparse
 from pathlib import Path
 from typing import TYPE_CHECKING
@@ -83,7 +89,6 @@ def render(name: str, text: str, args: argparse.Namespace, color: bool) -> str:
 
 def read_source(target: str) -> tuple[str, str]:
     """Return (display name, text) for a path or ``-`` (stdin)."""
-    import sys
 
     if target == "-":
         return "stdin", sys.stdin.read()
@@ -93,8 +98,6 @@ def read_source(target: str) -> tuple[str, str]:
 
 def emit(text: str, paging: str) -> None:
     """Print *text* directly or through a pager."""
-    import pydoc
-    import sys
 
     use_pager: bool = paging == "always" or (paging == "auto" and sys.stdout.isatty())
     if use_pager:
@@ -105,8 +108,6 @@ def emit(text: str, paging: str) -> None:
 
 def cmd_view(args: argparse.Namespace) -> int:
     """View one or more files (default: stdin)."""
-    import os
-    import sys
 
     if args.list_themes or args.list_languages:
         try:
@@ -167,7 +168,6 @@ def collect(root: Path, recursive: bool) -> list[Path]:
 
 def browse_interactive(files: list[Path], preview_lines: int) -> None:
     """Curses file browser (quickview-style): j/k move, q quits."""
-    import curses
 
     def draw(stdscr: curses.window, index: int) -> None:
         stdscr.clear()
@@ -200,7 +200,6 @@ def browse_interactive(files: list[Path], preview_lines: int) -> None:
 
 def cmd_browse(args: argparse.Namespace) -> int:
     """Page every file in a directory, or open the curses browser."""
-    import sys
 
     files: list[Path] = collect(args.root, args.recursive)
     if not files:

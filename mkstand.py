@@ -19,6 +19,14 @@ Command-line script:
 
 from __future__ import annotations
 
+import argparse
+import base64
+import mimetypes
+import time
+from multiprocessing import Pool
+from typing import cast
+from urllib.parse import urljoin, urlparse
+
 from typing import TYPE_CHECKING
 from pathlib import Path
 import re
@@ -48,20 +56,17 @@ POOL_SIZE: int = 8
 
 
 def is_remote(url: str) -> bool:
-    from urllib.parse import urlparse
 
     return urlparse(url).scheme in ("http", "https") or url.startswith("//")
 
 
 def is_image(url: str) -> bool:
-    from urllib.parse import urlparse
 
     ext = Path(urlparse(url).path).suffix.lower()
     return ext in IMAGE_EXT
 
 
 def get_mime_type(path: str) -> str:
-    import mimetypes
 
     mime, _ = mimetypes.guess_type(path)
     if not mime:
@@ -107,8 +112,6 @@ def process_css_content(css_content: str, base_path: Path, base_url: str | None 
     def replacer(match: re.Match[str]) -> str:
 
         nonlocal loc, rem
-        import base64
-        from urllib.parse import urljoin, urlparse
 
         quote: str = match.group(1)
         url: str = match.group(2)
@@ -144,9 +147,6 @@ def process_css_content(css_content: str, base_path: Path, base_url: str | None 
 
 
 def process_html_file(path: Path) -> dict[str, Any]:
-    import base64
-    import time
-    from typing import cast
 
     from bs4 import BeautifulSoup
     from dh import atomic_write
@@ -250,7 +250,6 @@ def process_html_file(path: Path) -> dict[str, Any]:
 
 
 def process_css_file(path: Path) -> dict[str, Any]:
-    import time
 
     from dh import atomic_write
 
@@ -290,9 +289,6 @@ def process_file(path: Path) -> dict[str, Any]:
 
 
 def main() -> int:
-    import argparse
-    import time
-    from multiprocessing import Pool
 
     parser = argparse.ArgumentParser(description="Standalone HTML/CSS Bundler Tool")
     parser.add_argument(

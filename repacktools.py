@@ -22,6 +22,24 @@ Command-line script:
 
 from __future__ import annotations
 
+import base64
+import contextlib
+import csv
+import email.parser
+import hashlib
+import json
+import platform
+import shutil
+import site
+import subprocess
+import sys
+import sysconfig
+import tempfile
+import zipfile
+from dataclasses import asdict
+from datetime import datetime
+from multiprocessing import Pool, cpu_count
+
 import argparse
 import asyncio
 from typing import TYPE_CHECKING
@@ -53,13 +71,11 @@ log = logger
 
 
 def _b64_nopad(data: bytes) -> str:
-    import base64
 
     return base64.urlsafe_b64encode(data).decode("ascii").rstrip("=")
 
 
 def _hash_file(path: Path) -> str:
-    import hashlib
 
     h = hashlib.sha256()
     with path.open("rb") as f:
@@ -69,7 +85,6 @@ def _hash_file(path: Path) -> str:
 
 
 def _hash_bytes(data: bytes) -> str:
-    import hashlib
 
     return _b64_nopad(hashlib.sha256(data).digest())
 
@@ -79,14 +94,12 @@ def _human_size(n: int) -> str:
 
 
 def py_version_tag() -> str:
-    import sys
 
     a, b = sys.version_info[:2]
     return f"py{a}{b}"
 
 
 def abi_tag() -> str:
-    import sys
 
     a, b = sys.version_info[:2]
     flags = getattr(sys, "abiflags", "") or ""
@@ -96,7 +109,6 @@ def abi_tag() -> str:
 
 
 def platform_tag() -> str:
-    import platform
 
     sysname = platform.system().lower()
     machine = platform.machine().lower()
@@ -109,7 +121,6 @@ def platform_tag() -> str:
 
 
 def current_sys_tag() -> tuple[str, str, str]:
-    import sys
 
     try:
         from packaging.tags import sys_tags
@@ -130,7 +141,6 @@ def _has_binary(root: Path) -> bool:
 
 
 def _read_metadata(dist_info: Path) -> dict[str, str]:
-    import email.parser
 
     for name in ("METADATA", "PKG-INFO"):
         p = dist_info / name
@@ -161,7 +171,6 @@ def _parse_dist_info_stem(dist_info: Path) -> tuple[str, str]:
 
 
 def _read_record(dist_info: Path) -> Optional[list[tuple[str, str, str]]]:
-    import csv
 
     rec = dist_info / "RECORD"
     if not rec.exists():
@@ -215,8 +224,6 @@ class PackageInfo:
 
 
 def resolve_source(source: str, explicit: Optional[Path]) -> Path:
-    import sysconfig
-    import site
 
     if explicit is not None:
         p = explicit.expanduser().resolve()
@@ -342,7 +349,6 @@ def _compute_record(base: Path, dist_info_name: str) -> str:
 
 
 def _zip_directory(src: Path, dest: Path) -> None:
-    import zipfile
 
     with zipfile.ZipFile(dest, "w", zipfile.ZIP_DEFLATED) as zf:
         for f in sorted(src.rglob("*")):
@@ -351,8 +357,6 @@ def _zip_directory(src: Path, dest: Path) -> None:
 
 
 def build_wheel_simple(pkg: PackageInfo, output_dir: Path, verbose: bool) -> tuple[bool, str, Optional[Path]]:
-    import shutil
-    import tempfile
 
     from dh import atomic_write
 
@@ -406,9 +410,6 @@ def build_wheel_from_record(
     missing_dir: Optional[Path],
     verbose: bool,
 ) -> tuple[bool, str, Optional[Path]]:
-    import contextlib
-    import shutil
-    import tempfile
 
     from dh import atomic_write
 
@@ -508,8 +509,6 @@ def _venv_bin_dir(site_packages: Path) -> Optional[Path]:
 
 
 def build_wheel_via_subprocess(src_unpacked: Path, output_dir: Path, verbose: bool) -> tuple[bool, str, Optional[Path]]:
-    import subprocess
-    import sys
 
     output_dir.mkdir(parents=True, exist_ok=True)
     cmd = [
@@ -542,7 +541,6 @@ class RepackStats:
     with_c_ext: int = 0
 
     def to_dict(self) -> dict[str, int]:
-        from dataclasses import asdict
 
         return asdict(self)
 
@@ -571,8 +569,6 @@ class Repacker:
         self.results: list[dict[str, Any]] = []
 
     def repack_one(self, pkg: PackageInfo) -> tuple[bool, str, Optional[Path]]:
-        import tempfile
-        import zipfile
 
         if self.dry_run:
             tag = "py3-none-any" if pkg.is_pure else "-".join(current_sys_tag())
@@ -631,8 +627,6 @@ class Repacker:
         return self.stats
 
     def save_report(self, filename: str) -> Path:
-        import json
-        from datetime import datetime
 
         from dh import atomic_write
 
@@ -757,7 +751,6 @@ def run_pack_dirs(
     workers: int,
     verbose: bool,
 ) -> int:
-    from multiprocessing import Pool, cpu_count
 
     if not directory.is_dir():
         log.error("directory not found: {}", directory)
@@ -986,9 +979,6 @@ def cmd_repack(args: argparse.Namespace) -> int:
 
 
 def _run_parallel(args: argparse.Namespace, packages: Sequence[PackageInfo]) -> int:
-    import json
-    from datetime import datetime
-    from multiprocessing import Pool, cpu_count
 
     from dh import MAX_WORKERS, atomic_write
 

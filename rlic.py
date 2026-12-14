@@ -7,6 +7,10 @@ Find and remove repeated multiline blocks in text files.
 
 from __future__ import annotations
 
+import ast
+from collections import defaultdict
+from concurrent.futures import ThreadPoolExecutor
+
 import argparse
 import sys
 from typing import TYPE_CHECKING
@@ -224,8 +228,6 @@ def scan_directory(
     extensions: Optional[set[str]],
     workers: int,
 ) -> dict[str, list[Occurrence]]:
-    from collections import defaultdict
-    from concurrent.futures import ThreadPoolExecutor
 
     files = collect_files(root, block_mode=block_mode, extensions=extensions)
     if not files:
@@ -290,7 +292,6 @@ def save_report(groups: dict[str, list[Occurrence]], path: Path) -> None:
 
 
 def _remove_lines(path: Path, line_indices: set[int], validate_python: bool) -> tuple[int, bool]:
-    import ast
 
     try:
         with path.open("r", encoding="utf-8", errors="replace") as f:
@@ -317,7 +318,6 @@ def _remove_lines(path: Path, line_indices: set[int], validate_python: bool) -> 
 
 
 def remove_blocks(groups: dict[str, list[Occurrence]], validate_python: bool) -> tuple[int, int]:
-    from collections import defaultdict
 
     per_file: dict[Path, set[int]] = defaultdict(set)
     for occ_list in groups.values():

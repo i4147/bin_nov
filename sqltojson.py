@@ -13,6 +13,15 @@ Examples:
 
 from __future__ import absolute_import, annotations
 
+import calendar
+import contextlib
+import csv
+import json
+import os
+import sys
+from decimal import Decimal
+from zoneinfo import ZoneInfo
+
 import datetime as dt
 from pathlib import Path
 from typing import TYPE_CHECKING, cast
@@ -52,7 +61,6 @@ def _last_day_year(current_date: dt.date) -> dt.date:
 
 
 def _last_day_month(current_date: dt.date) -> dt.date:
-    import calendar
 
     month_last_day = calendar.monthrange(current_date.year, current_date.month)[1]
     return current_date.replace(day=month_last_day)
@@ -99,7 +107,6 @@ def parse_parameter(param_value: str, current_date: Any, format_separator: str =
 
 
 def _current_date(timezone: Optional[str] = None) -> dt.date:
-    from zoneinfo import ZoneInfo
 
     if timezone:
         return dt.datetime.now(ZoneInfo(timezone)).date()
@@ -152,8 +159,6 @@ def handle_run_query2json(
     read_only: bool = False,
     **kwargs: Any,
 ) -> None:
-    import json
-    import sys
 
     try:
         if isinstance(name, str) and name.endswith(".sql") and Path(name).is_file():
@@ -203,7 +208,6 @@ def run_query(
     read_only: bool = False,
     **kwargs: Any,
 ) -> list | dict:
-    import contextlib
     from sqlalchemy.sql import text
 
     read_only = _coerce_bool(read_only)
@@ -235,7 +239,6 @@ def run_query(
 
 
 def load_config_file(config_path: str | Path) -> dict:
-    import json
 
     try:
         with open(config_path) as json_file:
@@ -249,7 +252,6 @@ def load_config_file(config_path: str | Path) -> dict:
 
 
 def _find_config() -> Path:
-    import os
 
     candidates = [
         Path(os.getcwd()).joinpath("sql2json.json"),
@@ -369,7 +371,6 @@ def run_query_by_name(
 
 
 def parse_json_columns(result: dict, jsonkeys: str = "") -> dict:
-    import json
 
     jsonkeys_list = []
     if type(jsonkeys) is tuple:
@@ -466,7 +467,6 @@ def parse_filename(file_name: str | Path, current_date: Any) -> str:
 
 
 def json_default(value: float) -> float:
-    from decimal import Decimal
 
     if isinstance(value, Decimal):
         return float(value)
@@ -475,7 +475,6 @@ def json_default(value: float) -> float:
 
 
 def json_dumps(value: Any) -> str:
-    import json
 
     return json.dumps(value, default=json_default)
 
@@ -495,7 +494,6 @@ def save_csv(
     key: str,
     timezone: str | None = None,
 ) -> None:
-    import csv
 
     current_date = _current_date(timezone)
     parsed_filename = parse_filename(file_name, current_date)
@@ -556,7 +554,6 @@ def emit_result(
 
 
 def main() -> None:
-    import sys
     import fire
 
     if any(arg in ("--version", "-v") for arg in sys.argv[1:]):

@@ -22,6 +22,8 @@ Command-line script:
 
 from __future__ import annotations
 
+import fnmatch
+
 import argparse
 import ast
 import sys
@@ -43,7 +45,6 @@ class Options:
 
 
 def is_excluded(path: Path, patterns: Sequence[str]) -> bool:
-    import fnmatch
 
     return any(fnmatch.fnmatch(path.name, pattern) or fnmatch.fnmatch(path.stem, pattern) for pattern in patterns)
 

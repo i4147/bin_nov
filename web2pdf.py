@@ -7,6 +7,9 @@ Convert web pages or local HTML files to PDF (WeasyPrint backend).
 
 from __future__ import annotations
 
+from urllib.parse import urlparse
+from urllib.request import Request, urlopen
+
 import argparse
 from typing import TYPE_CHECKING
 
@@ -28,7 +31,6 @@ UA: str = "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko
 
 
 def is_url(s: str) -> bool:
-    from urllib.parse import urlparse
 
     p = urlparse(s)
     return p.scheme in {"http", "https", "file", "data"} and bool(p.netloc or p.scheme == "file")
@@ -45,7 +47,6 @@ def to_target(raw: str) -> str:
 
 
 def fetch(url: str, timeout: float, user_agent: str) -> str:
-    from urllib.request import Request, urlopen
 
     req = Request(
         url,
@@ -131,7 +132,6 @@ def build_css(
 
 
 def default_output(target: str) -> Path:
-    from urllib.parse import urlparse
 
     if target.startswith("file://"):
         return Path(urlparse(target).path).with_suffix(".pdf")

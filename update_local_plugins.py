@@ -9,6 +9,9 @@ Sync local-plugins.lua with actual plugin directories under ~/projects/lua
 """
 
 from __future__ import annotations
+
+import os
+import re
 from pathlib import Path
 
 # ============ CONFIG ============
@@ -19,7 +22,6 @@ LAZY_DIR = Path.home() / ".local/share/nvim/lazy"  # LazyVim / lazy.nvim install
 
 
 def expand(path: str) -> Path:
-    import os
 
     return Path(os.path.expanduser(path)).resolve()
 
@@ -34,7 +36,6 @@ def parse_existing(content: str) -> list[dict]:
     Extract plugin tables that contain a `dir` field.
     Handles missing `name` and different field order.
     """
-    import re
 
     plugins = []
 

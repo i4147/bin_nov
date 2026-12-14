@@ -19,6 +19,10 @@ Command-line script:
 
 from __future__ import annotations
 
+import argparse
+from html import escape
+from xml.etree import ElementTree as ET
+
 from typing import TYPE_CHECKING
 from html.parser import HTMLParser
 from pathlib import Path
@@ -103,7 +107,6 @@ class _StackParser(HTMLParser):
 
     @staticmethod
     def _attrs(attrs: Iterable[Any]) -> str:
-        from html import escape
 
         out = []
         for k, v in attrs:
@@ -188,7 +191,6 @@ def backend_lxml(raw: str):
 
 
 def backend_html5lib(raw: str):
-    from xml.etree import ElementTree as ET
 
     import html5lib
 
@@ -295,7 +297,6 @@ def process_file(path: Path, backend_fn: Callable[..., Any]) -> str:
 
 
 def main() -> None:
-    import argparse
 
     from loguru import logger
 

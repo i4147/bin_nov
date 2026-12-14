@@ -25,6 +25,11 @@ Command-line script:
 
 from __future__ import annotations
 
+import json
+import multiprocessing
+import shutil
+import subprocess
+
 import argparse
 from pathlib import Path
 from typing import TYPE_CHECKING
@@ -51,7 +56,6 @@ _DH_IMPORT_PATTERN: str = "error[unresolved-import]:cannot resolve imported modu
 
 
 def _run(cmd: list[str]) -> tuple[int, str]:
-    import subprocess
 
     proc = subprocess.run(cmd, capture_output=True, text=True, check=False)
     return proc.returncode, proc.stdout + proc.stderr
@@ -104,8 +108,6 @@ def _process_append(target: Path, tools: list[str]) -> str:
 
 
 def _process_report(target: Path, out_dir: Path) -> None:
-    import json
-    import shutil
 
     from dh import atomic_write
 
@@ -139,7 +141,6 @@ def _process_report(target: Path, out_dir: Path) -> None:
 
 
 def _cmd_append(args: argparse.Namespace) -> int:
-    import multiprocessing
 
     from dh import MAX_WORKERS
 

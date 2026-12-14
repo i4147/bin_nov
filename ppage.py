@@ -13,6 +13,8 @@ Examples:
 
 from __future__ import annotations
 
+from concurrent.futures import ThreadPoolExecutor
+
 from pathlib import Path
 import sys
 from typing import TYPE_CHECKING
@@ -55,7 +57,6 @@ def process_pdfs(
     output_dir: Path | None = None,
     text_mode: bool = False,
 ) -> None:
-    from concurrent.futures import ThreadPoolExecutor
 
     if output_dir is None:
         output_dir = Path.cwd() / "output"

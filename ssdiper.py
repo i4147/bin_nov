@@ -1,49 +1,22 @@
 #!/data/data/com.termux/files/usr/bin/env python
-
-"""
-ssdeep similarity check, clustering and report generator.
-
-Scans a directory recursively, computes ssdeep fuzzy hashes for every file,
-compares all pairs and groups (folderizes) files whose similarity is greater
-than the threshold (default 25) into cluster folders. Produces a JSON report
-and an HTML report.
-
-Requirements:
-  - The ssdeep C library (libfuzzy) must be available. The script prefers the
-    official Python binding (`pip install ssdeep`); otherwise it falls back to
-    a ctypes binding of libfuzzy (searched in standard paths and in
-    ./lib/ next to this script).
-
-Usage:
-  python3 ssdeep_similarity.py <target_dir> [--threshold 25] [--dry-run]
-          [--no-move] [--out reports_dir] [--min-cluster 2]
-
-Behaviour:
-  - Files with similarity > threshold are linked into clusters (union-find,
-    so A~B and B~C groups A,B,C together even if A~C < threshold).
-  - Clusters with at least --min-cluster members get a folder
-    `similar_cluster_<n>_<name>` inside the target directory and the files
-    are MOVED into it (--no-move keeps them in place, --dry-run only prints).
-  - Reports are written as <out>/ssdeep_report.json and .html.
-
-Exit codes: 0 ok, 2 usage error, 3 library error.
-"""
-
 from __future__ import annotations
+
+import argparse
+import ctypes
+import datetime
+import html
+import json
+import os
+import shutil
+import time
 
 import sys
 from typing import Any, Iterable, Sequence, TextIO
-
-# ---------------------------------------------------------------------------
-# ssdeep binding: official package if present, else ctypes on libfuzzy
-# ---------------------------------------------------------------------------
 
 FUZZY_MAX_RESULT_LENGTH: int = 103  # from fuzzy.h (SSDEEP_BS *  ... + block size strings)
 
 
 def _load_libfuzzy():
-    import ctypes
-    import os
 
     names = ["libfuzzy.so.2", "libfuzzy.so", "libfuzzy.dylib", "fuzzy.dll"]
     here = os.path.dirname(os.path.abspath(__file__))
@@ -73,7 +46,6 @@ class _Ssdeep:
     """Uniform interface around ssdeep.hash()/compare() semantics."""
 
     def __init__(self) -> None:
-        import ctypes
 
         try:
             import ssdeep as _pkg  # official python binding
@@ -91,7 +63,6 @@ class _Ssdeep:
 
     def hash_file(self, path: str):
         """Return the ssdeep hash string of a file, or None on failure."""
-        import ctypes
 
         if self._mode == "package":
             return self._pkg.hash_from_file(path)
@@ -102,7 +73,6 @@ class _Ssdeep:
         return buf.value.decode("ascii", "replace")
 
     def compare(self, h1: str, h2: str) -> int:
-        """Return similarity score 0..100 (integer)."""
         if self._mode == "package":
             return int(self._pkg.compare(h1, h2))
         return int(self._lib.fuzzy_compare(h1.encode("ascii"), h2.encode("ascii")))
@@ -110,11 +80,6 @@ class _Ssdeep:
     @property
     def mode(self):
         return self._mode
-
-
-# ---------------------------------------------------------------------------
-# Clustering (union-find)
-# ---------------------------------------------------------------------------
 
 
 class UnionFind:
@@ -143,7 +108,6 @@ REPORT_PREFIX: str = "ssdeep_report."
 
 def collect_files(root: str):
     """All regular files under root (skipping helper dirs and old reports)."""
-    import os
 
     found = []
     for dirpath, dirnames, filenames in os.walk(root):
@@ -158,8 +122,6 @@ def collect_files(root: str):
 
 
 def scan_and_hash(files: list[str], hasher: Any):
-    import os
-    import time
 
     recs = []
     for path in files:
@@ -180,7 +142,6 @@ def scan_and_hash(files: list[str], hasher: Any):
 
 
 def compare_pairs(recs: Sequence[Any], hasher: Any, threshold: float):
-    """All pairs with similarity > threshold (strictly greater)."""
     matches = []
     n = len(recs)
     for i in range(n):
@@ -220,9 +181,6 @@ def build_clusters(recs: Iterable[Any], matches: list[Any], min_cluster: Any):
 
 
 def move_clusters(recs: Any, clusters: Iterable[Any], root: str, dry_run: bool, do_move: Any):
-    """Create similar_cluster_* folders inside root and move members in."""
-    import os
-    import shutil
 
     moves = []
     if not do_move:
@@ -230,8 +188,8 @@ def move_clusters(recs: Any, clusters: Iterable[Any], root: str, dry_run: bool, 
     counter = 1
     for members in clusters:
         base = os.path.basename(recs[members[0]]["name"])
-        stem = os.path.splitext(base)[0][:30] or "cluster"
-        folder = os.path.join(root, f"similar_cluster_{counter}_{stem}")
+        stem = os.path.splitext(base)[0][:30] or "g"
+        folder = os.path.join(root, f"g{counter}")
         counter += 1
         if not dry_run:
             os.makedirs(folder, exist_ok=True)
@@ -260,8 +218,6 @@ def move_clusters(recs: Any, clusters: Iterable[Any], root: str, dry_run: bool, 
 
 
 def write_json_report(out_dir: str, payload: TextIO) -> str:
-    import json
-    import os
 
     path = os.path.join(out_dir, REPORT_PREFIX + "json")
     with open(path, "w", encoding="utf-8") as f:
@@ -364,7 +320,6 @@ def score_class(s: int) -> str:
 
 
 def build_html_report(payload: dict[str, Any]) -> str:
-    import html
 
     recs = payload["files"]
     cluster_of = {}
@@ -466,7 +421,6 @@ def build_html_report(payload: dict[str, Any]) -> str:
 
 
 def write_html_report(out_dir: str, payload: Any) -> str:
-    import os
 
     path = os.path.join(out_dir, REPORT_PREFIX + "html")
     with open(path, "w", encoding="utf-8") as f:
@@ -480,10 +434,6 @@ def write_html_report(out_dir: str, payload: Any) -> str:
 
 
 def main(argv: list[str] | None = None) -> int:
-    import argparse
-    import datetime
-    import os
-    import time
 
     ap = argparse.ArgumentParser(
         description="ssdeep similarity check: cluster files with fuzzy similarity above a threshold and report."

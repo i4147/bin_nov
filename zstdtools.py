@@ -1,24 +1,24 @@
 #!/data/data/com.termux/files/usr/bin/env python
-
-"""
-Unified zstandard compression and decompression toolkit.
-
-"""
-
 from __future__ import annotations
 
+import io
+import shutil
+import sys
+import threading
+import time
+from functools import partial
+from multiprocessing import Pool
 import argparse
-import tarfile
-from typing import TYPE_CHECKING
 import contextlib
 from dataclasses import dataclass
 from pathlib import Path
+import tarfile
+from typing import TYPE_CHECKING, Any, Iterable, Optional, Sequence
 
 from loguru import logger
-from typing import Any, Iterable, Optional, Sequence
 
 
-DEFAULT_LEVEL: int = 19
+DEFAULT_LEVEL: int = 20
 DEFAULT_THREADS: int = 4
 DEFAULT_ARCHIVE_LEVEL: int = 3
 ZST_EXT: str = ".zst"
@@ -142,9 +142,6 @@ def run_parallel(
     operation: str,
     dry_run: bool = False,
 ) -> list[TaskResult]:
-    import threading
-    import time
-    from multiprocessing import Pool
 
     if not tasks:
         return []
@@ -157,7 +154,6 @@ def run_parallel(
     state = {"done": 0, "orig": 0, "proc": 0, "start": time.time()}
 
     def render(last: Optional[TaskResult], final: bool = False) -> None:
-        import sys
 
         done = state["done"]
         pct = done / total * 100 if total else 0.0
@@ -201,8 +197,6 @@ def compress_file(
     keep: bool,
     only_if_smaller: bool = False,
 ) -> TaskResult:
-    import shutil
-    import time
 
     import zstandard as zstd
 
@@ -281,8 +275,6 @@ def tar_compress_dir(
     threads: int,
     keep: bool,
 ) -> TaskResult:
-    import shutil
-    import time
 
     from dh import gsz
     import zstandard as zstd
@@ -342,8 +334,6 @@ def decompress_file(
     keep: bool = True,
     untar: bool = True,
 ) -> TaskResult:
-    import shutil
-    import time
 
     import zstandard as zstd
 
@@ -493,7 +483,6 @@ def print_summary(results: Sequence[TaskResult], operation: str) -> None:
 
 
 def cmd_compress(args: argparse.Namespace) -> int:
-    from functools import partial
 
     from dh import MAX_WORKERS
     from loguru import logger
@@ -533,7 +522,6 @@ def cmd_compress(args: argparse.Namespace) -> int:
 
 
 def cmd_decompress(args: argparse.Namespace) -> int:
-    from functools import partial
 
     from dh import MAX_WORKERS
     from loguru import logger
@@ -581,7 +569,6 @@ def _verify_archive(archive: Path) -> None:
 
 
 def cmd_archive_cwd(args: argparse.Namespace) -> int:
-    import shutil
 
     from dh import fsz
     from loguru import logger
@@ -642,7 +629,6 @@ def cmd_archive_cwd(args: argparse.Namespace) -> int:
 
 
 def cmd_split(args: argparse.Namespace) -> int:
-    import io
 
     from loguru import logger
     import zstandard as zstd

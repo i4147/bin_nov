@@ -7,6 +7,9 @@ Categorize installed packages (editable/pure/non-pure) into a requirements.txt f
 
 from __future__ import annotations
 
+import json
+import sysconfig
+
 import importlib.metadata
 from pathlib import Path
 from typing import TYPE_CHECKING
@@ -14,7 +17,6 @@ from typing import TYPE_CHECKING
 
 def get_site_packages_dirs() -> set[Path]:
     """Retrieves all standard site-packages paths for the current environment."""
-    import sysconfig
 
     paths = set()
     for path_type in ("purelib", "platlib"):
@@ -26,7 +28,6 @@ def get_site_packages_dirs() -> set[Path]:
 
 def is_editable_install(dist: importlib.metadata.Distribution, dist_path: Path, site_dirs: set[Path]) -> bool:
     """Determines if a package is an editable installation."""
-    import json
 
     # Check if the code path lives outside of standard site-packages directories
     if not any(dist_path.is_relative_to(s_dir) for s_dir in site_dirs):

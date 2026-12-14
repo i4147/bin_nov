@@ -13,10 +13,11 @@ Examples:
 
 from __future__ import annotations
 
+from pathlib import Path
+from sys import argv
+
 
 def main() -> None:
-    from sys import argv
-    from pathlib import Path
 
     from dh import atomic_write
 

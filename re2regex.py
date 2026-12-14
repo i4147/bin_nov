@@ -19,6 +19,9 @@ Command-line script:
 
 from __future__ import annotations
 
+import re
+from multiprocessing.pool import Pool
+
 import argparse
 from pathlib import Path
 from typing import TYPE_CHECKING
@@ -44,7 +47,6 @@ def get_pyfiles(root: Path) -> list[Path]:
 
 
 def update_file(file_path: Path, reverse: bool = False) -> FileResult:
-    import re
 
     from dh import atomic_write
 
@@ -77,7 +79,6 @@ def _update_file_tuple(task: UpdateTask) -> FileResult:
 
 
 def _run_pool(tasks: Sequence[UpdateTask], method: str) -> list[FileResult]:
-    from multiprocessing.pool import Pool
 
     from dh import MAX_WORKERS
 

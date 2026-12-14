@@ -7,6 +7,10 @@ Extract on-screen text from a video using Tesseract OCR.
 
 from __future__ import annotations
 
+import sys
+import threading
+from queue import Queue
+
 import argparse
 import os
 from pathlib import Path
@@ -18,7 +22,6 @@ _ANSI: dict[str, str] = {"cyan": "\033[36m", "blue": "\033[34m", "reset": "\033[
 
 
 def cprint(message: str, color: str = "cyan") -> None:
-    import sys
 
     prefix = _ANSI.get(color, "")
     sys.stdout.write(f"{prefix}{message}{_ANSI['reset']}\n")
@@ -76,8 +79,6 @@ def worker(
 
 
 def run_threaded(video: Path, out_path: Path, opts: argparse.Namespace) -> None:
-    import threading
-    from queue import Queue
 
     import cv2
     from dh import MAX_WORKERS

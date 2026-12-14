@@ -13,12 +13,16 @@ Examples:
 
 from __future__ import annotations
 
+import gzip
+import sys
+from collections import deque
+from tempfile import NamedTemporaryFile
+
 from pathlib import Path
 from typing import TYPE_CHECKING
 
 
 def get_files(path: str | Path, ext: list[str] | None = None) -> list[Path]:
-    from collections import deque
 
     path = Path(path)
     skip_dirs = {".git", "__pycache__"}
@@ -60,8 +64,6 @@ def get_files(path: str | Path, ext: list[str] | None = None) -> list[Path]:
 
 
 def safe_run(path: Path) -> bool:
-    import gzip
-    from tempfile import NamedTemporaryFile
 
     from dh import atomic_write, runcmd
 
@@ -108,7 +110,6 @@ def process_file(path: Path) -> bool:
 
 
 def main() -> None:
-    import sys
 
     from dh import mpf
 

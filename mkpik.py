@@ -25,6 +25,11 @@ Command-line script:
 
 from __future__ import annotations
 
+import os
+import py_compile
+import sys
+from concurrent.futures import ProcessPoolExecutor
+
 import argparse
 from pathlib import Path
 from typing import TYPE_CHECKING
@@ -52,7 +57,6 @@ def compile_single_file(
     legacy: bool = False,
     delete_source: bool = False,
 ) -> bool:
-    import py_compile
 
     file_path = Path(file_path)
     if not file_path.exists() or file_path.is_symlink() or ".git" in file_path.parts:
@@ -69,9 +73,6 @@ def compile_single_file(
 
 
 def cmd_compile(args: argparse.Namespace) -> None:
-    import os
-    import sys
-    from concurrent.futures import ProcessPoolExecutor
 
     os.environ["PYTHONPYCACHEPREFIX"] = args.pycache_prefix
     sys.pycache_prefix = args.pycache_prefix
@@ -99,7 +100,6 @@ def cmd_compile(args: argparse.Namespace) -> None:
 
 
 def cmd_measure(args: argparse.Namespace) -> None:
-    from concurrent.futures import ProcessPoolExecutor
 
     from dh import fsz, gsz
 

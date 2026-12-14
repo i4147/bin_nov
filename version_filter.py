@@ -13,6 +13,8 @@ Examples:
 
 from __future__ import annotations
 
+import os
+
 from pathlib import Path
 import re
 
@@ -70,7 +72,6 @@ def cleanup_wheels(whl_files: list[str], directory: Path = WHL_DIRECTORY) -> int
 
 
 def main() -> None:
-    import os
 
     whl_files = [f for f in os.listdir(WHL_DIRECTORY) if f.endswith(".whl")]
     deleted = cleanup_wheels(whl_files)

@@ -7,6 +7,10 @@ Organize files into folders by rule, plus related directory checks. Analysis / d
 
 from __future__ import annotations
 
+import re
+import shutil
+from collections import defaultdict
+
 import argparse
 import sys
 from pathlib import Path
@@ -49,7 +53,6 @@ def gather(root: Path, recursive: bool) -> list[Path]:
 
 def execute_plan(plan: list[tuple[Path, Path]], apply: bool, cleanup: bool, root: Path) -> int:
     """Print/apply (src -> dst) moves; return how many were planned."""
-    import shutil
 
     moved: int = 0
     for src, dst in plan:
@@ -85,7 +88,6 @@ def ext_folder(path: Path) -> str:
 
 def cmd_by_ext(args: argparse.Namespace) -> int:
     """Move files into ``<ext>/`` folders (with per-extension stats)."""
-    from collections import defaultdict
 
     from dh import fsz
 
@@ -122,7 +124,6 @@ def cmd_by_initial(args: argparse.Namespace) -> int:
 
 def normalize_name(path: Path, strip_suffixes: bool) -> str:
     """Group key: lowercase stem, no trailing ``_123``, dashes for junk."""
-    import re
 
     name: str = path.stem if strip_suffixes else path.name
     name = re.sub(r"_\d+$", "", name).strip().lower()
@@ -132,7 +133,6 @@ def normalize_name(path: Path, strip_suffixes: bool) -> str:
 
 def cmd_by_name(args: argparse.Namespace) -> int:
     """Group files into folders named by their normalized filename."""
-    from collections import defaultdict
 
     root: Path = args.root.resolve()
     self_path: Path = Path(__file__).resolve()

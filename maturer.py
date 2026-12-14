@@ -13,12 +13,20 @@ Examples:
 
 from __future__ import annotations
 
+import base64
+import hashlib
+import os
+import shutil
+import subprocess
+import sys
+import sysconfig
+import tomllib
+import zipfile
+
 from pathlib import Path
 
 
 def get_cargo_metadata() -> tuple[str, str]:
-    import sys
-    import tomllib
 
     with open("Cargo.toml", "rb") as f:
         cargo_data = tomllib.load(f)
@@ -32,8 +40,6 @@ def get_cargo_metadata() -> tuple[str, str]:
 
 
 def get_wheel_tags() -> tuple[str, str, str]:
-    import sys
-    import sysconfig
 
     py_version = f"{sys.version_info.major}{sys.version_info.minor}"
     is_freethreaded = sysconfig.get_config_var("Py_GIL_DISABLED") == 1
@@ -46,8 +52,6 @@ def get_wheel_tags() -> tuple[str, str, str]:
 
 
 def build_cargo() -> None:
-    import subprocess
-    import sys
 
     print("[+] Compiling Rust crate via Cargo...")
     result = subprocess.run(["cargo", "build", "--release"], check=True)
@@ -57,10 +61,6 @@ def build_cargo() -> None:
 
 
 def create_wheel() -> None:
-    import os
-    import shutil
-    import sys
-    import zipfile
 
     from dh import atomic_write
 
@@ -102,8 +102,6 @@ def create_wheel() -> None:
     record_entries = []
 
     def add_to_record(file_path: Path) -> None:
-        import base64
-        import hashlib
 
         rel_path = file_path.relative_to(build_dir)
         content = file_path.read_bytes()

@@ -7,6 +7,9 @@ Extract shell function definitions from scripts into individual files.
 
 from __future__ import annotations
 
+import contextlib
+from multiprocessing import Pool
+
 import argparse
 import os
 from pathlib import Path
@@ -295,7 +298,6 @@ def write_function(
 def _process_one(
     task: tuple[Path, Path, bool, bool, bool, bool],
 ) -> tuple[Path, list[Path]]:
-    import contextlib
 
     path, output_dir, use_extension, add_header, chmod_files, verbose = task
     log = _PrintLogger(verbose)
@@ -320,7 +322,6 @@ def _process_one(
 
 
 def _process_scripts(scripts: list[Path], args: argparse.Namespace, log: _LoggerProtocol) -> int:
-    from multiprocessing import Pool
 
     from dh import MAX_WORKERS
 
@@ -347,7 +348,6 @@ def _process_scripts(scripts: list[Path], args: argparse.Namespace, log: _Logger
 
 
 def run(args: argparse.Namespace) -> int:
-    import contextlib
 
     from dh import MAX_WORKERS
 

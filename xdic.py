@@ -1,4 +1,6 @@
 #!/data/data/com.termux/files/usr/bin/env python
+import json
+import re
 import numpy as np
 from typing import Any
 
@@ -50,7 +52,6 @@ def extract_text_from_columns(left_col: Any, right_col: Any) -> str:
 
 def parse_dictionary_text(raw_text: str):
     """Parses the raw OCR text into a dictionary format."""
-    import re
 
     # 1. Remove everything inside parentheses (pronunciations)
     cleaned_text = re.sub(r"\(.*?\)", "", raw_text)
@@ -97,7 +98,6 @@ def parse_dictionary_text(raw_text: str):
 
 
 def main() -> None:
-    import json
 
     print("Processing image...")
     left_col, right_col = preprocess_image(IMAGE_PATH)

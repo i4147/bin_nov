@@ -1,5 +1,8 @@
 #!/data/data/com.termux/files/usr/bin/env python
 from __future__ import annotations
+
+from itertools import combinations
+from operator import itemgetter
 from pathlib import Path
 import sys
 from typing import Any
@@ -28,8 +31,6 @@ class LanguageProcessor(object):
 
 
 def summarize(text: str, sentence_count: int = 5, language: str = "english") -> str:
-    from itertools import combinations
-    from operator import itemgetter
     from distance import jaccard
     from networkx import Graph, pagerank
 

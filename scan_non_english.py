@@ -9,6 +9,9 @@ Recursively scan files under the current directory for non-English text (Persian
 
 from __future__ import annotations
 
+import json
+from pathlib import Path
+
 import sys
 from typing import TYPE_CHECKING
 from typing import Any, Iterable
@@ -120,8 +123,6 @@ def process_entry(entry: Entry) -> dict | None:
 
 
 def main() -> None:
-    import json
-    from pathlib import Path
 
     from fswalk import WalkOptions, walk
 

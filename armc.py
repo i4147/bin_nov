@@ -19,7 +19,9 @@ Command-line script:
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING
+import argparse
+import ast
+import multiprocessing as mp
 from pathlib import Path
 import sys
 from typing import NamedTuple
@@ -111,7 +113,6 @@ def check_remaining_comments(source_bytes: bytes) -> int:
 
 
 def process_single_file(path: Path) -> ProcessResult:
-    import ast
 
     from dh import atomic_write
 
@@ -154,8 +155,6 @@ def collect_python_files(inputs: list[str]) -> list[Path]:
 
 
 def main() -> None:
-    import argparse
-    import multiprocessing as mp
 
     parser = argparse.ArgumentParser(
         description="Recursively strip comments from Python files in-place using Tree-sitter."

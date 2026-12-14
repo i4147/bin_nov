@@ -13,6 +13,9 @@ Examples:
 
 from __future__ import annotations
 
+import multiprocessing as mp
+import os
+
 from pathlib import Path
 import re
 from typing import TYPE_CHECKING
@@ -65,7 +68,6 @@ def should_execute(p: Path) -> bool:
 
 
 def process(path_str: str):
-    import os
 
     p = Path(path_str)
     try:
@@ -85,8 +87,6 @@ def process(path_str: str):
 
 
 def main() -> int:
-    import multiprocessing as mp
-    import os
 
     from dh import MAX_WORKERS
 

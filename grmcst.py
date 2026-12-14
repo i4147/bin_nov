@@ -19,6 +19,11 @@ Command-line script:
 
 from __future__ import annotations
 
+import ast
+import sys
+from multiprocessing import Pool
+from typing import cast
+
 import argparse
 from typing import TYPE_CHECKING
 
@@ -62,7 +67,6 @@ class StripTransformer(cst.CSTTransformer):
         return tuple(body)
 
     def _strip_suite(self, suite: cst.BaseSuite) -> cst.BaseSuite:
-        from typing import cast
 
         if isinstance(suite, cst.IndentedBlock):
             new_body: tuple[cst.BaseStatement, ...] = self._strip_leading_string(suite.body)
@@ -91,7 +95,6 @@ class StripTransformer(cst.CSTTransformer):
 
 
 def process_file(file_path: Path) -> str:
-    import ast
 
     from dh import atomic_write
 
@@ -138,8 +141,6 @@ def gather_files(inputs: list[str]) -> list[Path]:
 
 
 def main() -> None:
-    import sys
-    from multiprocessing import Pool
 
     from dh import MAX_WORKERS
 

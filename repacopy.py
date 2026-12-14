@@ -19,6 +19,10 @@ Command-line script:
 
 from __future__ import annotations
 
+import argparse
+import shutil
+import sys
+
 from pathlib import Path
 from typing import TYPE_CHECKING
 
@@ -111,8 +115,6 @@ class PackageRepacker:
         original_dist_info_dir: Path,
         is_pure_python: bool,
     ) -> Path | None:
-        import shutil
-        import sys
 
         from loguru import logger
 
@@ -263,7 +265,6 @@ class PackageRepacker:
 
 
 def main() -> int:
-    import argparse
 
     from loguru import logger
 

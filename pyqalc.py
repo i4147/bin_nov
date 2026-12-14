@@ -22,6 +22,9 @@ Command-line script:
 
 from __future__ import annotations
 
+import math
+import re
+
 import argparse
 from typing import TYPE_CHECKING
 from decimal import getcontext
@@ -134,7 +137,6 @@ class UnitConverter:
 
 class Calculator:
     def __init__(self) -> None:
-        import math
 
         self.constants = {
             "pi": math.pi,
@@ -177,7 +179,6 @@ class Calculator:
         }
 
     def _tokenize(self, expression: str) -> list:
-        import re
 
         expression = expression.replace("^", "**")
         pattern = r"\n            (\d+\.?\d*(?:[eE][+-]?\d+)?)|  # Numbers (including scientific notation)\n            ([a-zA-Z_]\w*)|                 # Variables/functions/units\n            ([+\-*/%()])|                   # Operators and parentheses\n            (\*\*)|                          # Power operator\n            (\"|\')|                          # Quote characters (for unit conversion)\n            (\s+)                            # Whitespace\n        "
@@ -232,7 +233,6 @@ class Calculator:
             return f"Error: {e!s}"
 
     def format_result(self, result: float | str) -> str:
-        import math
 
         if isinstance(result, str):
             return result

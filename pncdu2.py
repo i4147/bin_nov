@@ -1,5 +1,15 @@
 #!/data/data/com.termux/files/usr/bin/env python
 from __future__ import annotations
+
+import contextlib
+import json
+import shutil
+import signal
+import stat
+import tarfile
+import tempfile
+import time
+import zipfile
 import argparse
 from array import array
 import concurrent.futures as cf
@@ -241,8 +251,6 @@ def archive_flavor(name: str) -> str | None:
 
 
 def classify(child: Path, o: ScanOpts, seen: set[tuple[int, int]] | None = None) -> ChildInfo:
-    import contextlib
-    import stat
 
     try:
         st: os.stat_result = child.stat(follow_symlinks=False)
@@ -358,9 +366,6 @@ def load_nested(
     depth_arch: int,
     errors: list[str],
 ) -> None:
-    import contextlib
-    import shutil
-    import tempfile
 
     if stream is None:
         parent[base] = VFile(fallback_size)
@@ -403,7 +408,6 @@ def load_tar(
     depth_arch: int,
     errors: list[str],
 ) -> None:
-    import tarfile
 
     count: int = 0
     total: int = 0
@@ -451,9 +455,6 @@ def load_zip(
     depth_arch: int,
     errors: list[str],
 ) -> None:
-    import contextlib
-    import stat
-    import zipfile
 
     count: int = 0
     total: int = 0
@@ -734,8 +735,6 @@ def progress_end(quiet: bool) -> None:
 
 
 def scan_single(root: Path, root_st: os.stat_result, o: ScanOpts) -> tuple[Node, list[str]]:
-    import contextlib
-    import stat
 
     mode: int = root_st.st_mode
     du: int = getattr(root_st, "st_blocks", 0) * 512
@@ -757,8 +756,6 @@ def scan_single(root: Path, root_st: os.stat_result, o: ScanOpts) -> tuple[Node,
 
 
 def scan(root: Path, root_st: os.stat_result, o: ScanOpts, workers: int, quiet: bool) -> ScanResult:
-    import stat
-    import time
 
     t0: float = time.perf_counter()
     errors: list[str] = []
@@ -884,8 +881,6 @@ def render(res: ScanResult, label: str, o: RenderOpts) -> Iterator[str]:
 
 
 def export_ncdu(root: Node, out: Path, label: str) -> None:
-    import json
-    import time
 
     def info(n: Node, name: str) -> dict[str, Any]:
         d: dict[str, Any] = {
@@ -1014,7 +1009,6 @@ def build_parser() -> argparse.ArgumentParser:
 
 
 def main(argv: list[str] | None = None) -> int:
-    import signal
 
     if hasattr(signal, "SIGPIPE"):
         signal.signal(signal.SIGPIPE, signal.SIG_DFL)

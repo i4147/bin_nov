@@ -13,6 +13,8 @@ Examples:
 
 from __future__ import annotations
 
+import os
+
 from pathlib import Path
 from typing import TYPE_CHECKING
 
@@ -21,7 +23,6 @@ from typing import Any
 
 
 def load_tiles(tiles_folder: Path, tile_size: tuple[int, int] = (50, 50)):
-    import os
 
     import numpy as np
 

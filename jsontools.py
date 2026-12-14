@@ -56,6 +56,10 @@ Command-line script:
 
 from __future__ import annotations
 
+import contextlib
+import json
+import random
+
 import argparse
 import sys
 from typing import TYPE_CHECKING
@@ -126,7 +130,6 @@ def _custom_load(path: Path) -> dict[str, list[dict[str, Any]]]:
 
 
 def cmd_custom2json(args: argparse.Namespace) -> int:
-    import json
 
     from dh import atomic_write
 
@@ -141,7 +144,6 @@ def cmd_custom2json(args: argparse.Namespace) -> int:
 
 
 def cmd_freeze2json(args: argparse.Namespace) -> int:
-    import json
 
     src = Path(args.input)
     dst = Path(args.output)
@@ -159,7 +161,6 @@ def cmd_freeze2json(args: argparse.Namespace) -> int:
 
 
 def _jsonl_load_list(path: Path) -> list[Any]:
-    import json
 
     out: list[Any] = []
     with path.open(encoding="utf-8") as f:
@@ -172,7 +173,6 @@ def _jsonl_load_list(path: Path) -> list[Any]:
 
 
 def _jsonl_load_dict(path: Path, key: str) -> dict[Any, Any]:
-    import json
 
     out: dict[Any, Any] = {}
     with path.open(encoding="utf-8") as f:
@@ -189,7 +189,6 @@ def _jsonl_load_dict(path: Path, key: str) -> dict[Any, Any]:
 
 
 def cmd_jsonl2dict(args: argparse.Namespace) -> int:
-    import json
 
     src = Path(args.file)
     if args.key:
@@ -273,7 +272,6 @@ def _jsonl2json_destination(
 
 
 def _jsonl_dumps(obj: Any, indent: Optional[int], ensure_ascii: bool) -> str:
-    import json
 
     return json.dumps(
         obj,
@@ -285,7 +283,6 @@ def _jsonl_dumps(obj: Any, indent: Optional[int], ensure_ascii: bool) -> str:
 
 def _jsonl_to_json_text(source: Path, job: argparse.Namespace) -> tuple[str, int, int, int]:
     """Build the JSON array text for a JSONL source: (text, records, empty, invalid)."""
-    import json
 
     records = empty = invalid = 0
     parts: list[str] = ["["]
@@ -353,7 +350,6 @@ def _convert_one(job: argparse.Namespace) -> dict[str, Any]:
 
 
 def cmd_jsonl2json(args: argparse.Namespace) -> int:
-    import contextlib
 
     from dh import MAX_WORKERS
 
@@ -415,7 +411,6 @@ def cmd_jsonl2json(args: argparse.Namespace) -> int:
 
 
 def cmd_lowerkeys(args: argparse.Namespace) -> int:
-    import json
 
     from dh import atomic_write
 
@@ -444,7 +439,6 @@ def _unique_path(path: Path) -> Path:
 
 
 def _load_json_as_list(path: Path) -> list[Any]:
-    import json
 
     try:
         obj = json.loads(path.read_text(encoding="utf-8"))
@@ -472,7 +466,6 @@ def _collect_json_files(paths: Sequence[str]) -> list[Path]:
 
 
 def cmd_merge_json(args: argparse.Namespace) -> int:
-    import json
 
     from dh import MAX_WORKERS, atomic_write
 
@@ -519,7 +512,6 @@ def _deep_merge(left: Any, right: Any) -> Any:
 
 
 def cmd_mergejson(args: argparse.Namespace) -> int:
-    import json
 
     from dh import atomic_write
 
@@ -597,7 +589,6 @@ def _mime_extract(node: Any) -> list[tuple[str, str]]:
 
 
 def cmd_mime2json(args: argparse.Namespace) -> int:
-    import json
 
     from dh import atomic_write
 
@@ -659,7 +650,6 @@ def cmd_ss2json(args: argparse.Namespace) -> int:
 
 
 def _tojson_parse(path: Path, delimiter: str) -> dict[str, int]:
-    import random
 
     result: dict[str, int] = {}
     seen_keys: set = set()
@@ -694,7 +684,6 @@ def _tojson_parse(path: Path, delimiter: str) -> dict[str, int]:
 
 
 def cmd_tojson(args: argparse.Namespace) -> int:
-    import json
 
     src = Path(args.file)
     if not src.is_file():

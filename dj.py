@@ -13,6 +13,8 @@ Examples:
 
 from __future__ import annotations
 
+import shutil
+
 import sys
 from pathlib import Path
 
@@ -69,7 +71,6 @@ def in_git_repo(path: Path) -> bool:
 
 
 def remove(path: Path) -> None:
-    import shutil
 
     if path.is_dir() and not path.is_symlink():
         shutil.rmtree(path)
@@ -78,7 +79,6 @@ def remove(path: Path) -> None:
 
 
 def main() -> int:
-    import shutil
 
     from rignore import walk as _walk
 

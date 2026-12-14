@@ -42,6 +42,11 @@ Command-line script:
 
 from __future__ import annotations
 
+import json
+import time
+from concurrent.futures import ProcessPoolExecutor, as_completed
+from multiprocessing import Pool
+
 import argparse
 import sys
 from typing import TYPE_CHECKING
@@ -91,7 +96,6 @@ def translate_with_retry(
     retries: int = 3,
     base_delay: float = 1.0,
 ) -> str:
-    import time
 
     from deep_translator import GoogleTranslator
 
@@ -200,7 +204,6 @@ def _worker_line_to_en(line: str) -> Optional[tuple[str, str]]:
 
 
 def _worker_chunk_to_en(payload: tuple[str, float]) -> str:
-    import time
 
     from deep_translator import GoogleTranslator
     from loguru import logger
@@ -331,7 +334,6 @@ def _translate_file_to_target(
 
 
 def cmd_lines_to_en(args: argparse.Namespace) -> int:
-    from concurrent.futures import ProcessPoolExecutor, as_completed
 
     from dh import MAX_WORKERS
     from loguru import logger
@@ -398,8 +400,6 @@ def _inplace_translate_one(
     sleep: float,
     final_sleep: float,
 ) -> None:
-    import time
-    from multiprocessing import Pool
 
     from dh import atomic_write
     from loguru import logger
@@ -428,8 +428,6 @@ def _inplace_translate_one(
 
 
 def cmd_batch_json(args: argparse.Namespace) -> int:
-    import time
-    from multiprocessing import Pool
 
     from dh import MAX_WORKERS
     from loguru import logger
@@ -474,7 +472,6 @@ def _save_translations(
     mapping: dict[str, str],
     out_dir: str,
 ) -> Path:
-    import json
 
     from dh import atomic_write
 

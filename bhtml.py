@@ -22,6 +22,13 @@ Command-line script:
 
 from __future__ import annotations
 
+import contextlib
+import os
+import shutil
+import subprocess
+import sys
+from concurrent.futures import ProcessPoolExecutor, as_completed
+
 import argparse
 from pathlib import Path
 from typing import TYPE_CHECKING
@@ -39,7 +46,6 @@ def _is_html(path: Path, suffixes: frozenset[str]) -> bool:
 
 
 def iter_html_files(root: Path, suffixes: frozenset[str]) -> Iterator[Path]:
-    import os
 
     from dh import SKIP_DIRS
     from loguru import logger
@@ -97,9 +103,6 @@ def collect_targets(raw_paths: Iterable[str], suffixes: frozenset[str]) -> list[
 
 
 def beautify(path: Path) -> Path:
-    import contextlib
-    import os
-    import subprocess
 
     tmp = path.with_name(path.name + TMP_SUFFIX)
     try:
@@ -153,9 +156,6 @@ def build_parser() -> argparse.ArgumentParser:
 
 
 def main() -> int:
-    import shutil
-    import sys
-    from concurrent.futures import ProcessPoolExecutor, as_completed
 
     from dh import MAX_WORKERS
     from loguru import logger

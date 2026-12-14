@@ -22,6 +22,11 @@ Command-line script:
 
 from __future__ import annotations
 
+import contextlib
+import re
+import sys
+import zipfile
+
 import argparse
 import multiprocessing
 import multiprocessing.pool
@@ -76,7 +81,6 @@ class APKFontExtractor:
         return apk_files
 
     def _extract_fonts_from_apk(self, apk_path: Path) -> list[tuple[Path, bytes, str]]:
-        import zipfile
 
         from loguru import logger
 
@@ -114,7 +118,6 @@ class APKFontExtractor:
         return fonts
 
     def _get_font_metadata(self, font_data: bytes) -> FontInfo | None:
-        import contextlib
 
         from fontTools.ttLib import TTFont
         from loguru import logger
@@ -180,7 +183,6 @@ class APKFontExtractor:
                     font.close()
 
     def _generate_font_filename(self, font_info: FontInfo) -> str:
-        import re
 
         family_name = re.sub(r"[^\w\s-]", "", font_info.family_name)
         family_name = re.sub(r"\s+", "-", family_name.strip())
@@ -327,7 +329,6 @@ Examples:
 
 
 def main() -> int:
-    import sys
 
     from loguru import logger
 

@@ -22,6 +22,9 @@ Command-line script:
 
 from __future__ import annotations
 
+import codecs
+import multiprocessing
+
 import argparse
 from typing import TYPE_CHECKING
 from dataclasses import dataclass
@@ -177,7 +180,6 @@ def is_usable_text(text: str) -> bool:
 
 
 def text_samples(path: Path) -> Iterator[str]:
-    import codecs
 
     from loguru import logger
 
@@ -370,7 +372,6 @@ def save_report(matches: list[Path], report_path: Path) -> None:
 
 
 def main() -> int:
-    import multiprocessing
 
     from dh import MAX_WORKERS as WORKERS
     from loguru import logger

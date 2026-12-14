@@ -22,6 +22,11 @@ Command-line script:
 
 from __future__ import annotations
 
+import contextlib
+import lzma
+import shutil
+from multiprocessing import Pool
+
 import argparse
 import tarfile
 import sys
@@ -99,7 +104,6 @@ def _has_archive_suffix(path: Path) -> bool:
 
 
 def _open_compressor(algo: str, level: int, f_out: Any) -> Any:
-    import lzma
 
     import brotli
     import zstandard as zstd
@@ -127,7 +131,6 @@ def _archive_suffix(algo: str) -> str:
 
 
 def _compress_with_algo(algo: str, level: int, subdir: Path, tar_path: Path) -> None:
-    import lzma
 
     import brotli
     import zstandard as zstd
@@ -170,7 +173,6 @@ class _BrotliWriter:
 
 
 def compress_directory(subdir: Path, algo: str, level: int) -> dict[str, Any]:
-    import shutil
 
     from dh import gsz
 
@@ -234,7 +236,6 @@ def _detect_algo(archive_path: Path) -> str:
 
 
 def _open_decompressed_stream(archive_path: Path) -> Any:
-    import lzma
 
     import brotli
     import zstandard as zstd
@@ -273,7 +274,6 @@ class _ClosingReader:
         return self
 
     def __exit__(self, exc_type: Any, exc: Any, tb: Any) -> None:
-        import contextlib
 
         with contextlib.suppress(Exception):
             self._reader.close()
@@ -383,7 +383,6 @@ def _resolve_level(algo: str, level_arg: int | None) -> int:
 
 
 def _run_compression(args: argparse.Namespace) -> int:
-    from multiprocessing import Pool
 
     from dh import MAX_WORKERS, fsz
 
@@ -435,7 +434,6 @@ def _run_compression(args: argparse.Namespace) -> int:
 
 
 def _run_decompression(args: argparse.Namespace) -> int:
-    from multiprocessing import Pool
 
     from dh import MAX_WORKERS, fsz
 

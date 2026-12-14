@@ -22,6 +22,8 @@ Command-line script:
 
 from __future__ import annotations
 
+import multiprocessing as mp
+
 import argparse
 import sys
 from pathlib import Path
@@ -88,7 +90,6 @@ def iter_files(root: Path, follow_symlinks: bool = False) -> Iterator[Path]:
 
 
 def scan(root: Path, follow_symlinks: bool = False) -> Iterator[dict]:
-    import multiprocessing as mp
 
     from dh import MAX_WORKERS
 

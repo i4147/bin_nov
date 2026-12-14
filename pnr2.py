@@ -22,6 +22,14 @@ Command-line script:
 
 from __future__ import annotations
 
+import json
+import os
+import random
+import re
+import unicodedata
+import uuid
+from datetime import datetime
+
 import argparse
 from pathlib import Path
 from typing import TYPE_CHECKING
@@ -66,7 +74,6 @@ class PathRenamer:
         return False
 
     def walk_files(self) -> Generator[Path, None, None]:
-        import os
 
         max_depth = self.args.max_depth if hasattr(self.args, "max_depth") and self.args.max_depth is not None else None
         for root_path in self.paths:
@@ -101,12 +108,10 @@ class PathRenamer:
                             yield d_path
 
     def clean_unique_stem(self, stem: str) -> str:
-        import re
 
         return re.sub(r"(_\d+)+$", "", stem)
 
     def transliterate_text(self, text: str) -> str:
-        import unicodedata
 
         norm = unicodedata.normalize("NFKD", text)
         ascii_text = norm.encode("ascii", "ignore").decode("ascii")
@@ -115,11 +120,6 @@ class PathRenamer:
         return ascii_text
 
     def transform_name(self, name: str, original_path: Path, index: int = 0) -> str:
-        import random
-        import re
-        import unicodedata
-        import uuid
-        from datetime import datetime
 
         stem, ext = Path(name).stem, Path(name).suffix
         if self.args.remove:
@@ -211,8 +211,6 @@ class PathRenamer:
         return f"{stem}{ext if original_path.is_file() else ''}"
 
     def run(self) -> int:
-        import json
-        import random
 
         from dh import unique_path
 
@@ -234,7 +232,6 @@ class PathRenamer:
         elif sort_by == "natural":
 
             def natural_key(path: Path) -> list[Any]:
-                import re
 
                 return [int(text) if text.isdigit() else text.lower() for text in re.split(r"(\d+)", path.name)]
 
@@ -289,7 +286,6 @@ class PathRenamer:
         return 0
 
     def perform_undo(self) -> int:
-        import json
 
         undo_file = self.args.undo
         if not Path(undo_file).exists():

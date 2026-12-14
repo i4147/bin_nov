@@ -7,6 +7,10 @@ Sets directory modes to 775 and file modes to 644, flipping files with any execu
 
 from __future__ import annotations
 
+import fnmatch
+import os
+import time
+
 import argparse
 import sys
 from typing import TYPE_CHECKING
@@ -189,7 +193,6 @@ class Config:
         return self.in_exec_dir(p)
 
     def matches_deexec(self, p: Path) -> bool:
-        import fnmatch
 
         name = p.name
         return any(fnmatch.fnmatch(name, pat) for pat in self.deexec_patterns)
@@ -202,7 +205,6 @@ class Config:
 
 
 def walk_items(cfg: Config, include_dirs: bool = True, include_files: bool = True) -> Iterator[tuple[str, Path]]:
-    import os
 
     stack = [cfg.root]
     while stack:
@@ -420,7 +422,6 @@ def build_config(args: argparse.Namespace) -> Config:
 
 
 def main(argv: Optional[Sequence[str]] = None) -> int:
-    import time
 
     parser = build_parser()
     args = parser.parse_args(argv)

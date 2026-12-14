@@ -3,6 +3,13 @@
 
 from __future__ import annotations
 
+import contextlib
+import fnmatch
+import json
+import os
+import sys
+from multiprocessing import Pool
+
 import argparse
 from typing import TYPE_CHECKING, Any
 from dataclasses import dataclass
@@ -224,7 +231,6 @@ def is_excluded_name(
     excluded_names: set[str] | frozenset[str],
     excluded_patterns: Sequence[str],
 ) -> bool:
-    import fnmatch
 
     if name in excluded_names:
         return True
@@ -232,7 +238,6 @@ def is_excluded_name(
 
 
 def is_editable_package_dir(path: Path) -> bool:
-    import json
 
     try:
         for child in path.iterdir():
@@ -258,7 +263,6 @@ def collect_zstd_tasks(
     compress: bool,
     args: argparse.Namespace,
 ) -> tuple[list[tuple[Path, Path]], ScanStats]:
-    import os
     from dh import SKIP_DIRS
 
     stats = ScanStats()
@@ -364,7 +368,6 @@ def zstd_compress_file(
     remove_original: bool,
     use_writer: bool,
 ) -> tuple[bool, Path, Path, int, int, str | None]:
-    import contextlib
 
     import zstandard as zstd
 
@@ -407,7 +410,6 @@ def zstd_decompress_file(
     chunk_size: int,
     remove_original: bool,
 ) -> tuple[bool, Path, Path, int, int, str | None]:
-    import contextlib
 
     import zstandard as zstd
 
@@ -463,7 +465,6 @@ def _handle_zstd_result(
 
 
 def run_zstd(args: argparse.Namespace) -> int:
-    from multiprocessing import Pool
     from dh import fsz
 
     from loguru import logger
@@ -644,7 +645,6 @@ def xz_decompress_file(
 
 
 def run_xz(args: argparse.Namespace) -> int:
-    from multiprocessing import Pool
     import lzma_mt
     from dh import SKIP_DIRS
 
@@ -922,7 +922,6 @@ def build_parser() -> argparse.ArgumentParser:
 
 
 def main(argv: Sequence[str] | None = None) -> int:
-    import sys
 
     parser = build_parser()
     args_list = list(sys.argv[1:] if argv is None else argv)

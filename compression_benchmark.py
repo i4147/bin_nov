@@ -13,6 +13,16 @@ Examples:
 
 from __future__ import annotations
 
+import bz2
+import gzip
+import lzma
+import shutil
+import sys
+import tarfile
+import tempfile
+import time
+import zipfile
+
 from pathlib import Path
 from typing import Any, Callable, Optional
 
@@ -64,7 +74,6 @@ Compressor = Callable[[Path, Path, Optional[int]], None]
 
 
 def make_tar(src_dir: Path, tar_path: Path) -> None:
-    import tarfile
 
     with tarfile.open(tar_path, "w") as tar:
         tar.add(src_dir, arcname=src_dir.name)
@@ -81,8 +90,6 @@ def _write_all(dst: Path, data: bytes) -> None:
 
 
 def compress_gzip(src: Path, dst: Path, level: Optional[int]) -> None:
-    import gzip
-    import shutil
 
     lv = 9 if level is None else level
     with open(src, "rb") as fin, gzip.open(dst, "wb", compresslevel=lv) as fout:
@@ -90,8 +97,6 @@ def compress_gzip(src: Path, dst: Path, level: Optional[int]) -> None:
 
 
 def compress_bz2(src: Path, dst: Path, level: Optional[int]) -> None:
-    import bz2
-    import shutil
 
     lv = 9 if level is None else level
     with open(src, "rb") as fin, bz2.open(dst, "wb", compresslevel=lv) as fout:
@@ -99,8 +104,6 @@ def compress_bz2(src: Path, dst: Path, level: Optional[int]) -> None:
 
 
 def compress_lzma(src: Path, dst: Path, level: Optional[int]) -> None:
-    import lzma
-    import shutil
 
     preset = 6 if level is None else level
     with open(src, "rb") as fin, lzma.open(dst, "wb", preset=preset) as fout:
@@ -108,7 +111,6 @@ def compress_lzma(src: Path, dst: Path, level: Optional[int]) -> None:
 
 
 def compress_zip(src: Path, dst: Path, level: Optional[int]) -> None:
-    import zipfile
 
     lv = 9 if level is None else level
     with zipfile.ZipFile(dst, "w", zipfile.ZIP_DEFLATED, compresslevel=lv) as zf:
@@ -141,7 +143,6 @@ def compress_zstd(src: Path, dst: Path, level: Optional[int]) -> None:
 
 
 def compress_lz4(src: Path, dst: Path, level: Optional[int]) -> None:
-    import shutil
 
     if lz4frame is None:
         msg = "lz4 not installed"
@@ -235,10 +236,6 @@ def compress_zip_bzip2(src: Path, dst: Path, _level: Optional[int]) -> None:
 
 
 def main() -> int:
-    import shutil
-    import sys
-    import tempfile
-    import time
 
     from dh import fsz
 

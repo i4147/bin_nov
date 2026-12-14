@@ -10,6 +10,9 @@ ROOT defaults to the current working directory.
 """
 
 from __future__ import annotations
+
+import sys
+from multiprocessing import Pool
 from multiprocessing import cpu_count
 from pathlib import Path
 import re
@@ -88,8 +91,6 @@ def check_file(args: list[Any]) -> tuple[Path,] | None:
 
 
 def main() -> None:
-    from multiprocessing import Pool
-    import sys
     from rich.progress import Progress, SpinnerColumn, TextColumn, TimeElapsedColumn
     from rich.table import Table
 

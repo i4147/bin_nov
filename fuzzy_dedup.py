@@ -25,6 +25,11 @@ Command-line script:
 
 from __future__ import annotations
 
+import csv
+import json
+import os
+import shutil
+
 import argparse
 import sys
 from collections import defaultdict
@@ -92,7 +97,6 @@ def progress(
 
 
 def iter_files(options: ScanOptions) -> Iterator[Path]:
-    import os
 
     root = options.root.resolve()
     if not root.exists():
@@ -242,7 +246,6 @@ def copy_groups(
     *,
     prefix: str = "similarity_group",
 ) -> None:
-    import shutil
 
     output.mkdir(parents=True, exist_ok=True)
     for number, group in enumerate(groups, start=1):
@@ -263,7 +266,6 @@ def move_groups(
     prefix: str = "group",
     delete_rest: bool = False,
 ) -> None:
-    import shutil
 
     output.mkdir(parents=True, exist_ok=True)
     for number, group in enumerate(groups, start=1):
@@ -315,8 +317,6 @@ def write_group_report(
     output: Path,
     report_format: str,
 ) -> None:
-    import csv
-    import json
 
     output.mkdir(parents=True, exist_ok=True)
     if report_format == "csv":
@@ -362,7 +362,6 @@ def write_similarity_matrix(
     *,
     display: bool,
 ) -> None:
-    import csv
 
     output.mkdir(parents=True, exist_ok=True)
     paths = list(hashes)

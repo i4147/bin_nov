@@ -2,6 +2,13 @@
 
 from __future__ import annotations
 
+import argparse
+import json
+import multiprocessing as mp
+import subprocess
+import sys
+import time
+
 from typing import TYPE_CHECKING
 from dataclasses import dataclass
 from pathlib import Path
@@ -41,7 +48,6 @@ class ConversionStats:
 
 
 def check_ffmpeg() -> None:
-    import sys
     from loguru import logger
 
     import ffmpeg
@@ -66,7 +72,6 @@ def format_duration(seconds: float) -> str:
 
 
 def get_audio_info(mp3_file: Path) -> tuple[int | None, int | None]:
-    import json
 
     import ffmpeg
 
@@ -98,14 +103,12 @@ def get_audio_info(mp3_file: Path) -> tuple[int | None, int | None]:
 
 
 def subprocess_run(cmd: list[str]) -> str:
-    import subprocess
 
     completed = subprocess.run(cmd, capture_output=True, text=True, check=True)
     return completed.stdout
 
 
 def convert_single_file(mp3_file: Path, base_dir: Path) -> ConversionStats:
-    import time
 
     start_time = time.time()
     rel_path = mp3_file.relative_to(base_dir)
@@ -264,8 +267,6 @@ def find_mp3_files(directories: list[Path]) -> list[Path]:
 
 
 def process_directory(directory: Path) -> None:
-    import multiprocessing as mp
-    import time
     from loguru import logger
 
     from dh import MAX_WORKERS
@@ -297,8 +298,6 @@ def process_directory(directory: Path) -> None:
 
 
 def main() -> int:
-    import argparse
-    import sys
     from loguru import logger
 
     parser = argparse.ArgumentParser(

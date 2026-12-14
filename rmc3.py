@@ -7,6 +7,22 @@ Strip comments and docstrings from Python files.
 
 from __future__ import annotations
 
+import codecs
+import importlib.util
+import io
+import subprocess
+import sys
+import tempfile
+import textwrap
+import tokenize
+import warnings
+import zipfile
+from contextlib import ExitStack, suppress
+from dataclasses import replace
+from functools import partial
+from multiprocessing import Pool
+from pathlib import PurePath
+
 import argparse
 import ast
 from collections import Counter
@@ -107,7 +123,6 @@ Backend: TypeAlias = Callable[[str, Options], Stripped]
 
 
 def configure_logging() -> None:
-    import sys
     from loguru import logger
 
     logger.remove()
@@ -115,7 +130,6 @@ def configure_logging() -> None:
 
 
 def decode_source(raw: bytes) -> tuple[str, str]:
-    import codecs
 
     if raw.startswith(codecs.BOM_UTF8):
         return raw.decode("utf-8-sig"), "utf-8-sig"
@@ -126,7 +140,6 @@ def decode_source(raw: bytes) -> tuple[str, str]:
 
 
 def parse_tree(text: str) -> ast.Module:
-    import warnings
 
     with warnings.catch_warnings():
         warnings.simplefilter("ignore")
@@ -155,7 +168,6 @@ def _parses_as_meaningful_code(code: str) -> bool:
 
 
 def _looks_like_code(comment_texts: Sequence[str]) -> bool:
-    import textwrap
 
     if not comment_texts:
         return False
@@ -178,7 +190,6 @@ def _looks_like_code(comment_texts: Sequence[str]) -> bool:
 
 
 def _is_commented_out_docstring(content: str) -> bool:
-    import textwrap
 
     if "\n" not in content.strip():
         return False
@@ -269,8 +280,6 @@ def _filter_comments(entries: Sequence[_CommentEntry], opts: Options) -> list[Ed
 
 
 def strip_comments(text: str, opts: Options) -> tuple[str, int]:
-    import io
-    import tokenize
 
     if not opts.drop_comments:
         return text, 0
@@ -505,7 +514,6 @@ BACKENDS: dict[str, Backend] = {
 
 
 def backend_available(name: str) -> bool:
-    import importlib.util
 
     if name == "libcst":
         return importlib.util.find_spec("libcst") is not None
@@ -527,7 +535,6 @@ def resolve_backends(requested: str | None) -> tuple[str, ...]:
 
 
 def strip_source(text: str, opts: Options) -> Stripped:
-    from dataclasses import replace
 
     from loguru import logger
 
@@ -593,9 +600,6 @@ def process_file(path: Path, opts: Options) -> FileResult:
 
 
 def process_wheel(path: Path, opts: Options) -> FileResult:
-    import tempfile
-    import zipfile
-    from contextlib import ExitStack, suppress
 
     from loguru import logger
 
@@ -687,7 +691,6 @@ def is_candidate(path: Path) -> bool:
 
 
 def walk_directory(root: Path) -> Iterator[Path]:
-    from pathlib import PurePath
 
     from dh import SKIP_DIRS
 
@@ -793,7 +796,6 @@ def summarize(results: Sequence[FileResult]) -> None:
 
 
 def copy_to_clipboard(code: str) -> None:
-    import subprocess
 
     from loguru import logger
 
@@ -806,8 +808,6 @@ def copy_to_clipboard(code: str) -> None:
 
 
 def run_sources(paths: Sequence[Path], opts: Options) -> Iterator[FileResult]:
-    from functools import partial
-    from multiprocessing import Pool
 
     from dh import MAX_WORKERS
 

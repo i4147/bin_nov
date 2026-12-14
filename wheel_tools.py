@@ -7,6 +7,14 @@ Unified wheel toolkit: check, prune, strip, validate, size and PyPI queries.
 
 from __future__ import annotations
 
+import importlib.metadata
+import json
+import shutil
+import subprocess
+import sys
+import zipfile
+from multiprocessing import Pool
+
 import argparse
 import textwrap
 from typing import TYPE_CHECKING, Any
@@ -46,8 +54,6 @@ def run_command(
     cmd: Sequence[str],
     show_output: bool = False,
 ) -> tuple[int, str, str]:
-    import subprocess
-    import sys
 
     proc = subprocess.run(cmd, capture_output=True, text=True)
     if show_output:
@@ -82,7 +88,6 @@ def find_wheels(
 
 
 def read_wheel_metadata(whl: Path) -> tuple[Optional[str], Optional[str]]:
-    import zipfile
 
     try:
         with zipfile.ZipFile(whl, "r") as zf:
@@ -122,8 +127,6 @@ _BAD_ROOT_SUFFIXES: tuple[str, ...] = (".py", ".pyc", ".pyd", ".so", ".dll")
 
 
 def cmd_check(args: argparse.Namespace) -> int:
-    import shutil
-    import zipfile
 
     root = Path(args.directory).resolve()
     suspicious = root / args.dest
@@ -170,7 +173,6 @@ def cmd_check(args: argparse.Namespace) -> int:
 
 
 def wheel_has_entry_points(whl: Path) -> tuple[bool, Optional[str]]:
-    import zipfile
 
     try:
         with zipfile.ZipFile(whl, "r") as zf:
@@ -274,7 +276,6 @@ def cmd_pypi(args: argparse.Namespace) -> int:
 
 
 def cmd_prune(args: argparse.Namespace) -> int:
-    import importlib.metadata
 
     directory = Path(args.directory)
     if not directory.is_dir():
@@ -348,7 +349,6 @@ def _strip_with_rich(
 
 
 def cmd_strip(args: argparse.Namespace) -> int:
-    import shutil
 
     from dh import fsz
 
@@ -424,7 +424,6 @@ def _passes_structural_check(whl: Path) -> bool:
 
 
 def cmd_validate(args: argparse.Namespace) -> int:
-    import shutil
 
     if not _HAVE_PACKAGING:
         print(
@@ -459,7 +458,6 @@ def cmd_validate(args: argparse.Namespace) -> int:
 
 
 def _wheel_unpacked_size(whl: Path) -> tuple[Path, int, Optional[str]]:
-    import zipfile
 
     try:
         if not whl.exists():
@@ -479,8 +477,6 @@ def _wheel_unpacked_size(whl: Path) -> tuple[Path, int, Optional[str]]:
 
 
 def cmd_size(args: argparse.Namespace) -> int:
-    import json
-    from multiprocessing import Pool
 
     from dh import MAX_WORKERS, fsz
 

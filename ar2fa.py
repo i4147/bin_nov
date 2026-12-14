@@ -1,4 +1,6 @@
 #!/data/data/com.termux/files/usr/bin/env python
+import sys
+from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
 import re
 from typing import Iterator
@@ -78,8 +80,6 @@ def iter_files(targets: list[str]) -> Iterator[Path]:
 
 
 def main() -> None:
-    from concurrent.futures import ProcessPoolExecutor
-    import sys
 
     files = list(iter_files(sys.argv[1:]))
     if not files:

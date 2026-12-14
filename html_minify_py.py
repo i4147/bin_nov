@@ -13,6 +13,8 @@ Examples:
 
 from __future__ import annotations
 
+import sys
+
 import re
 from pathlib import Path
 from typing import TYPE_CHECKING
@@ -133,7 +135,6 @@ def process_file(
 
 
 def main() -> None:
-    import sys
 
     from dh import get_files, mpf
 

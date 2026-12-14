@@ -7,6 +7,13 @@ Size-based file listings: largest files, thresholds, same-size groups. Analysis 
 
 from __future__ import annotations
 
+import heapq
+import json
+import secrets
+import shutil
+import string
+from collections import defaultdict
+
 import argparse
 import sys
 from pathlib import Path
@@ -34,7 +41,6 @@ def iter_files(root: Path) -> list[tuple[Path, int]]:
 
 def cmd_largest(args: argparse.Namespace) -> int:
     """Print the N largest files under a directory."""
-    import heapq
 
     from dh import fsz
 
@@ -75,7 +81,6 @@ def cmd_above(args: argparse.Namespace) -> int:
 
 def cmd_similar(args: argparse.Namespace) -> int:
     """Group files that share the exact same byte size."""
-    from collections import defaultdict
 
     from dh import fsz
 
@@ -97,7 +102,6 @@ def cmd_similar(args: argparse.Namespace) -> int:
 
 def cmd_entries(args: argparse.Namespace) -> int:
     """List top-level entries with (recursive) sizes, optionally as JSON."""
-    import json
 
     from dh import atomic_write, fsz, gsz
 
@@ -122,15 +126,12 @@ def cmd_entries(args: argparse.Namespace) -> int:
 
 def random_name(length: int = 6) -> str:
     """Random lowercase filename stem (outcast behaviour)."""
-    import secrets
-    import string
 
     return "".join(secrets.choice(string.ascii_lowercase) for _ in range(length))
 
 
 def cmd_copy_largest(args: argparse.Namespace) -> int:
     """Copy the single largest file out of a directory."""
-    import shutil
 
     from dh import fsz
 

@@ -13,6 +13,9 @@ Examples:
 
 from __future__ import annotations
 
+import re
+import subprocess
+
 from typing import TYPE_CHECKING
 from pathlib import Path
 import sys
@@ -20,8 +23,6 @@ from typing import Any
 
 
 def _default_branch(url: str) -> str | None:
-    import re
-    import subprocess
 
     result = subprocess.run(
         ["git", "ls-remote", "--symref", url, "HEAD"],
@@ -38,7 +39,6 @@ def _default_branch(url: str) -> str | None:
 
 
 def _has_submodules(repo_dir: Path) -> bool:
-    import subprocess
 
     rc = subprocess.run(
         ["git", "-C", str(repo_dir), "cat-file", "-e", "HEAD:.gitmodules"],
@@ -48,7 +48,6 @@ def _has_submodules(repo_dir: Path) -> bool:
 
 
 def git_clone2(*args: Any) -> int:
-    import subprocess
 
     if not args:
         print("Usage: g2 <repo-url> [target-dir]")

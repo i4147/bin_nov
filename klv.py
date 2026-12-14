@@ -25,6 +25,11 @@ Command-line script:
 
 from __future__ import annotations
 
+import multiprocessing as mp
+import shutil
+import sys
+from collections import defaultdict
+
 import argparse
 from typing import TYPE_CHECKING
 from pathlib import Path
@@ -206,8 +211,6 @@ def process_clean_file(path: Path) -> Optional[tuple[str, str, Path]]:
 
 
 def process_clean_files(files: list[Path], workers: int) -> dict[str, list[tuple[str, Path]]]:
-    import multiprocessing as mp
-    from collections import defaultdict
 
     if workers <= 1:
         results = [process_clean_file(f) for f in files]
@@ -223,8 +226,6 @@ def process_clean_files(files: list[Path], workers: int) -> dict[str, list[tuple
 
 
 def process_metadata_files(files: list[Path], workers: int) -> dict[str, list[tuple[str, Path]]]:
-    import multiprocessing as mp
-    from collections import defaultdict
 
     if workers <= 1:
         results = [parse_metadata_filename(f) for f in files]
@@ -239,7 +240,6 @@ def process_metadata_files(files: list[Path], workers: int) -> dict[str, list[tu
 
 
 def process_metadata_batches(files: list[Path], workers: int, batch_size: int) -> dict[str, list[tuple[str, Path]]]:
-    from collections import defaultdict
 
     batches = [files[i : i + batch_size] for i in range(0, len(files), batch_size)]
     all_map: dict[str, list[tuple[str, Path]]] = defaultdict(list)
@@ -266,7 +266,6 @@ def remove_old_versions(
     backup_dir: Optional[Path],
     verbose: bool,
 ) -> tuple[int, int]:
-    import shutil
 
     from loguru import logger
 
@@ -306,8 +305,6 @@ def remove_old_versions(
 
 
 def cmd_urls(args: argparse.Namespace) -> int:
-    import sys
-    from collections import defaultdict
 
     from dh import atomic_write
 

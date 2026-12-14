@@ -7,6 +7,9 @@ Remove comments and docstrings from Python files in place using tree-sitter.
 
 from __future__ import annotations
 
+import ast
+from multiprocessing import Pool
+
 import argparse
 from pathlib import Path
 from typing import TYPE_CHECKING
@@ -201,7 +204,6 @@ def apply_actions(content: bytes, actions: list[tuple[int, int, bytes]]) -> byte
 
 
 def strip_comments_and_docstrings(content: bytes) -> tuple[bytes, int]:
-    import ast
 
     from tree_sitter import Parser
 
@@ -277,7 +279,6 @@ def _walker(root_dir: Path) -> Iterator[Path]:
 
 
 def main() -> int:
-    from multiprocessing import Pool
 
     from dh import MAX_WORKERS, gsz, rrs
     from loguru import logger

@@ -13,6 +13,11 @@ Examples:
 
 from __future__ import annotations
 
+import ast
+import io
+import sys
+import tokenize
+
 import re
 from pathlib import Path
 from typing import TYPE_CHECKING
@@ -26,8 +31,6 @@ def get_python_files(root_dir: Path) -> Iterator[Path]:
 
 
 def fix_source_code(source_bytes: bytes) -> tuple[bytes, bool]:
-    import io
-    import tokenize
 
     try:
         tokens = list(tokenize.tokenize(io.BytesIO(source_bytes).readline))
@@ -80,8 +83,6 @@ def fix_source_code(source_bytes: bytes) -> tuple[bytes, bool]:
 
 
 def main() -> None:
-    import ast
-    import sys
 
     from dh import atomic_write
 

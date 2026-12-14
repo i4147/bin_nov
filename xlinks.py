@@ -10,6 +10,10 @@ Usage:
 
 from __future__ import annotations
 
+import re
+import sys
+from urllib.parse import urljoin, urlparse
+
 import urllib.error
 import urllib.request
 from typing import TYPE_CHECKING
@@ -40,8 +44,6 @@ def extract_urls(html: str, base_url: str):
     - Relative URLs (href/src) are resolved against the base URL.
     - Fragment-only links (#...) are skipped.
     """
-    import re
-    from urllib.parse import urljoin
 
     urls = set()
 
@@ -77,8 +79,6 @@ def save_urls(urls: Iterable[Any], filename: str = "urls.txt") -> None:
 
 
 def main() -> None:
-    import sys
-    from urllib.parse import urlparse
 
     if len(sys.argv) != 2:
         print("Usage: python script.py <URL>")

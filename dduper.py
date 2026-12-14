@@ -7,6 +7,21 @@ Parses modules with libcst (with tree-sitter as a fallback extractor) including 
 
 from __future__ import annotations
 
+import argparse
+import bz2
+import gzip
+import hashlib
+import json
+import lzma
+import multiprocessing as mp
+import sys
+import sys as _sys
+import tarfile
+import tempfile
+import zipfile
+from collections import defaultdict
+from typing import cast
+
 from dataclasses import dataclass
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, Literal, TypedDict
@@ -43,7 +58,6 @@ except ImportError:
 
     def atomic_write(path: Path, content: str, encoding: str = "utf-8") -> None:
         """Fallback atomic-style writer when `dh.atomic_write` is unavailable."""
-        import tempfile
 
         path.parent.mkdir(parents=True, exist_ok=True)
         with tempfile.NamedTemporaryFile(
@@ -65,7 +79,6 @@ except ImportError:
         """Minimal loguru-style shim used when loguru is unavailable."""
 
         def __init__(self) -> None:
-            import sys as _sys
 
             self._stream = _sys.stderr
 
@@ -152,7 +165,6 @@ class ScanOptions:
 
 def sha256_hex(content: str) -> str:
     """Return the lowercase SHA-256 hex digest of UTF-8 text."""
-    import hashlib
 
     return hashlib.sha256(content.encode("utf-8")).hexdigest()
 
@@ -329,12 +341,6 @@ def _decompress_single_stream(
 
 def extract_archive(path: Path) -> Path:
     """Extract an archive or compressed file to a temporary directory and return its path."""
-    import bz2
-    import gzip
-    import lzma
-    import tarfile
-    import tempfile
-    import zipfile
 
     temp_dir = Path(tempfile.mkdtemp(prefix="dedup_py_"))
     lower = str(path).lower()
@@ -539,7 +545,6 @@ def _remove_objects_via_cst(code: str, objects: Iterable[IndexedObject]) -> str:
 
 def _insert_import_via_cst(code: str, utils_module_name: str, names: Sequence[str]) -> str:
     """Insert a `from <utils_module_name> import ...` statement after shebang/module header."""
-    from typing import cast
 
     if not names:
         return code
@@ -593,8 +598,6 @@ def update_file_for_move(
 
 def parse_args(argv: Sequence[str] | None = None) -> ScanOptions:
     """Parse CLI arguments into a strongly typed `ScanOptions` instance."""
-    import argparse
-    import sys
 
     parser = argparse.ArgumentParser(
         description="Find repeated top-level Python objects and optionally move/copy them to utils.py"
@@ -665,9 +668,6 @@ def parse_args(argv: Sequence[str] | None = None) -> ScanOptions:
 
 def main(argv: Sequence[str] | None = None) -> int:
     """Entry point for scanning and deduplicating top-level Python objects."""
-    import json
-    import multiprocessing as mp
-    from collections import defaultdict
 
     opts = parse_args(argv)
     files = collect_python_files(opts.root, include_tests=opts.include_tests)

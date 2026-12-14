@@ -22,6 +22,11 @@ Command-line script:
 
 from __future__ import annotations
 
+import argparse
+import ast
+import sys
+from pathlib import Path
+
 from dataclasses import dataclass, field
 import keyword
 import re
@@ -383,7 +388,6 @@ def rebuild_python(source: str) -> str:
 
 
 def polish(code: str, use_black: bool) -> str:
-    import ast
 
     try:
         ast.parse(code)
@@ -444,9 +448,6 @@ def convert(text: str, use_black: bool = True) -> tuple[str, list[tuple[str, str
 
 
 def main() -> None:
-    import argparse
-    import sys
-    from pathlib import Path
 
     from dh import atomic_write
 

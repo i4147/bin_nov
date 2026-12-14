@@ -1,6 +1,17 @@
 #!/data/data/com.termux/files/usr/bin/env python
 
 from __future__ import annotations
+
+import contextlib
+import difflib
+import fnmatch
+import io
+import json
+import os
+import shutil
+import sys
+import tokenize
+from multiprocessing import Pool
 import argparse
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -80,8 +91,6 @@ class Style:
 
 
 def _color_enabled(mode: str) -> bool:
-    import os
-    import sys
 
     if mode == "always":
         return True
@@ -489,8 +498,6 @@ def _analyze_source(source: str, filename: str) -> _FileResult:
 
 
 def _process_file(task: _FileTask) -> _FileResult:
-    import io
-    import tokenize
 
     result = _FileResult(path=task.path, display=task.display)
     if not task.include_init and task.path.name == "__init__.py":
@@ -553,7 +560,6 @@ def _walk_dir(directory: Path, excludes: Sequence[str]) -> Iterator[Path]:
 
 
 def _matches_excludes(path: Path, base: Path, excludes: Sequence[str]) -> bool:
-    import fnmatch
 
     try:
         rel = path.relative_to(base)
@@ -570,7 +576,6 @@ def _matches_excludes(path: Path, base: Path, excludes: Sequence[str]) -> bool:
 
 
 def _name_matches_excludes(name: str, excludes: Sequence[str]) -> bool:
-    import fnmatch
 
     return any(fnmatch.fnmatchcase(name, pat) for pat in excludes)
 
@@ -595,7 +600,6 @@ def _cache_key(path: Path) -> str:
 
 
 def _load_cache(path: Path) -> dict[str, Any]:
-    import json
 
     if not path.exists():
         return {}
@@ -612,8 +616,6 @@ def _load_cache(path: Path) -> dict[str, Any]:
 
 
 def _save_cache(path: Path, entries: dict[str, Any]) -> None:
-    import json
-    import os
     from loguru import logger
 
     payload = {"version": CACHE_VERSION, "entries": entries}
@@ -678,9 +680,6 @@ def _result_from_cache(task: _FileTask, entry: dict[str, Any]) -> _FileResult:
 
 
 def _apply_write(path: Path, new_source: str, encoding: str, backup: bool) -> None:
-    import contextlib
-    import os
-    import shutil
 
     if backup:
         bak = path.with_name(path.name + BACKUP_SUFFIX)
@@ -697,7 +696,6 @@ def _apply_write(path: Path, new_source: str, encoding: str, backup: bool) -> No
 
 
 def _do_undo(paths: Sequence[Path], excludes: Sequence[str], style: Style) -> int:
-    import shutil
     from loguru import logger
 
     count = 0
@@ -729,7 +727,6 @@ def _do_undo(paths: Sequence[Path], excludes: Sequence[str], style: Style) -> in
 
 
 def _make_diff(display: str, old: str, new: str, style: Style) -> str:
-    import difflib
 
     diff = difflib.unified_diff(
         old.splitlines(keepends=True),
@@ -884,8 +881,6 @@ def _build_parser() -> argparse.ArgumentParser:
 
 
 def main(argv: Sequence[str] | None = None) -> int:
-    from multiprocessing import Pool
-    import sys
     from loguru import logger
 
     parser = _build_parser()

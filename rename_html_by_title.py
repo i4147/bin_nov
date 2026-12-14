@@ -2,6 +2,11 @@
 
 from __future__ import annotations
 
+import html
+import unicodedata
+from concurrent.futures import ThreadPoolExecutor
+from multiprocessing import Pool
+
 from datetime import datetime
 from typing import TYPE_CHECKING
 from dataclasses import dataclass
@@ -320,7 +325,6 @@ class LanguageTransliterator:
 
     @staticmethod
     def transliterate(text: str) -> str:
-        import unicodedata
         from unidecode import unidecode
 
         if not text:
@@ -419,7 +423,6 @@ class HtmlTitleExtractor:
 
     @staticmethod
     def _decode_html_entities(text: str) -> str:
-        import html
 
         return html.unescape(text)
 
@@ -619,7 +622,6 @@ class HtmlFileProcessor:
 class FileDiscovery:
     @staticmethod
     def discover_files(paths: list[str]) -> list[Path]:
-        from concurrent.futures import ThreadPoolExecutor
 
         discovered: list[Path] = []
         seen: set[Path] = set()
@@ -676,7 +678,6 @@ class HtmlRenamerApp:
         self.results: list[ProcessingResult] = []
 
     def run(self) -> None:
-        from multiprocessing import Pool
         from dh import MAX_WORKERS
 
         print("=" * 70)

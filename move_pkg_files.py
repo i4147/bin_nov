@@ -7,6 +7,12 @@ Run from inside site-packages; accepts package names, wildcards or `all`, preser
 
 from __future__ import annotations
 
+import csv
+import fnmatch
+import shutil
+import sys
+from difflib import get_close_matches
+
 import argparse
 from dataclasses import dataclass
 from pathlib import Path
@@ -91,8 +97,6 @@ def discover_packages(site_packages: Path) -> list[PackageInfo]:
 def select_packages(
     patterns: Sequence[str], packages: Sequence[PackageInfo]
 ) -> tuple[list[PackageInfo], dict[str, list[str]]]:
-    import fnmatch
-    from difflib import get_close_matches
 
     from loguru import logger
 
@@ -143,7 +147,6 @@ def select_packages(
 
 
 def read_record(record_file: Path, site_packages: Path) -> Iterator[tuple[Path, Path]]:
-    import csv
 
     from loguru import logger
 
@@ -230,8 +233,6 @@ def move_package(
     overwrite: bool,
     cleanup_empty_dirs: bool,
 ) -> MoveResult:
-    import csv
-    import shutil
 
     from loguru import logger
 
@@ -437,7 +438,6 @@ def build_parser() -> argparse.ArgumentParser:
 
 
 def configure_logging(verbose: bool, log_file: Path | None) -> None:
-    import sys
 
     from loguru import logger
 

@@ -7,6 +7,11 @@ Find duplicate folders by content hash or by tree structure. Analysis / deduplic
 
 from __future__ import annotations
 
+import hashlib
+import json
+from collections import defaultdict
+from concurrent.futures import ProcessPoolExecutor
+
 import argparse
 import sys
 from pathlib import Path
@@ -19,7 +24,6 @@ CHUNK_SIZE: int = 1 << 20
 
 def file_digest(path: Path) -> str:
     """Return a content hash of one file (xxhash if available)."""
-    import hashlib
 
     try:
         import xxhash
@@ -49,7 +53,6 @@ def folder_files(folder: Path) -> list[Path]:
 
 def folder_signature(job: tuple[Path, str]) -> tuple[Path, str]:
     """Return (folder, signature) for content or structure mode."""
-    import hashlib
 
     folder, mode = job
     lines: list[str] = []
@@ -90,9 +93,6 @@ def prune_nested_groups(groups: dict[str, list[Path]]) -> dict[str, list[Path]]:
 
 def cmd_find(args: argparse.Namespace) -> int:
     """Run the ``find`` subcommand."""
-    import json
-    from collections import defaultdict
-    from concurrent.futures import ProcessPoolExecutor
 
     from dh import atomic_write
 

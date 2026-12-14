@@ -5,6 +5,9 @@
 
 from __future__ import annotations
 
+import os
+import tempfile
+
 import argparse
 import re
 from pathlib import Path
@@ -88,8 +91,6 @@ def unique_path(directory: Path, stem: str, extension: str) -> Path:
 
 def atomic_write_text(path: Path, text: str) -> None:
     """Write to a temp file in the same directory, then rename it into place."""
-    import os
-    import tempfile
 
     fd, tmp_name = tempfile.mkstemp(dir=path.parent, prefix=f".{path.name}.", suffix=".tmp")
     try:

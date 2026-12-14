@@ -12,6 +12,13 @@ Usage:
 
 from __future__ import annotations
 
+import argparse
+import ast
+import io
+import re
+import sys
+import tokenize
+
 from pathlib import Path
 
 
@@ -36,7 +43,6 @@ _BLOCK_KW: set[str] = {
 
 
 def _first_word(line: str) -> str:
-    import re
 
     m = re.match(r"\s*([A-Za-z_][A-Za-z0-9_]*)", line)
     return m.group(1) if m else ""
@@ -44,8 +50,6 @@ def _first_word(line: str) -> str:
 
 def _line_opens_block(line: str) -> bool:
     """True iff the last significant token of the logical line is a colon."""
-    import io
-    import tokenize
 
     s = line.rstrip()
     if not s.endswith(":"):
@@ -114,7 +118,6 @@ def _scan_brackets(line: str, depth: int, triple: str | None) -> tuple[int, str 
 
 
 def _parses(text: str) -> bool:
-    import ast
 
     try:
         ast.parse(text)
@@ -130,7 +133,6 @@ def _parses(text: str) -> bool:
 
 def _reindent(src: str, unit: str, aggressive: bool) -> str:
     """Single pass over the file using the standard heuristics."""
-    import re
 
     lines = src.split("\n")
     out: list[str] = []
@@ -202,7 +204,6 @@ def _reindent(src: str, unit: str, aggressive: bool) -> str:
 
 def _repair_with_ast(text: str, unit: str) -> str:
     """Adjust individual line indents based on ast.parse() error messages."""
-    import ast
 
     lines = text.split("\n")
     indents = [len(line) - len(line.lstrip()) for line in lines]
@@ -260,9 +261,6 @@ def reindent(src: str, unit: str = "    ") -> str:
 
 
 def main(argv: list[str] | None = None) -> int:
-    import argparse
-    import ast
-    import sys
 
     from dh import atomic_write
 

@@ -7,6 +7,9 @@ Unified Chinese-to-English translation utility.
 
 from __future__ import annotations
 
+import time
+from multiprocessing import Pool
+
 import argparse
 import sys
 from typing import TYPE_CHECKING
@@ -67,7 +70,6 @@ def translate_with_retries(
     retry_delay: float,
     success_delay: float = 0.0,
 ) -> Optional[str]:
-    import time
 
     from loguru import logger
 
@@ -207,7 +209,6 @@ def _worker_walk_file(task: Any) -> dict[str, int]:
 
 
 def cmd_chunked(args: argparse.Namespace) -> int:
-    from multiprocessing import Pool
 
     from dh import MAX_WORKERS
     from loguru import logger
@@ -275,7 +276,6 @@ def cmd_chunked(args: argparse.Namespace) -> int:
 
 
 def cmd_line(args: argparse.Namespace) -> int:
-    from multiprocessing import Pool
 
     from dh import MAX_WORKERS
     from loguru import logger
@@ -351,7 +351,6 @@ def _collect_walk_files(
 
 
 def cmd_walk(args: argparse.Namespace) -> int:
-    from multiprocessing import Pool
 
     from dh import MAX_WORKERS
 

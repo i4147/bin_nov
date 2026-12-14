@@ -13,6 +13,8 @@ Examples:
 
 from __future__ import annotations
 
+import sys
+
 from pathlib import Path
 import re
 from typing import TYPE_CHECKING
@@ -84,7 +86,6 @@ def clean_file(path: Path) -> bool:
 
 
 def main() -> int:
-    import sys
 
     args = sys.argv[1:]
     if args:

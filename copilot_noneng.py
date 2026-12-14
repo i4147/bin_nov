@@ -22,6 +22,10 @@ Command-line script:
 
 from __future__ import annotations
 
+import argparse
+import json
+import multiprocessing as mp
+
 import sys
 import threading
 from typing import TYPE_CHECKING
@@ -165,7 +169,6 @@ def process_file_sequential(path: Path, max_len: int) -> list[dict[str, Any]]:
 
 
 def process_file_per_line_parallel(path: Path, max_len: int, workers: int) -> list[dict[str, Any]]:
-    import multiprocessing as mp
 
     local: list[dict[str, Any]] = []
     lines = list(read_text_lines(path))
@@ -200,7 +203,6 @@ def process_file_per_line_parallel(path: Path, max_len: int, workers: int) -> li
 
 
 def run_per_file(files: list[Path], workers: int, max_len: int) -> None:
-    import multiprocessing as mp
 
     with mp.Pool(processes=8) as ex:
         futures = {
@@ -224,7 +226,6 @@ def run_per_file(files: list[Path], workers: int, max_len: int) -> None:
 
 
 def run_per_line(files: list[Path], workers: int, max_len: int) -> None:
-    import multiprocessing as mp
 
     with mp.Pool(processes=8) as ex_files:
         futures = {
@@ -249,8 +250,6 @@ def run_per_line(files: list[Path], workers: int, max_len: int) -> None:
 
 
 def main(argv: list[str] | None = None) -> int:
-    import argparse
-    import json
 
     from dh import MAX_WORKERS
 

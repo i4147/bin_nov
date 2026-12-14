@@ -7,6 +7,8 @@ Display images in the terminal as ANSI blocks or ASCII art. Analysis / deduplica
 
 from __future__ import annotations
 
+import shutil
+
 import argparse
 import sys
 from pathlib import Path
@@ -137,7 +139,6 @@ def render_ascii(image: Any, max_w: int, max_h: int | None, invert: bool) -> str
 
 def terminal_limits(args: argparse.Namespace) -> tuple[int, int | None]:
     """Resolve -W/-H against the actual terminal size."""
-    import shutil
 
     size = shutil.get_terminal_size()
     width: int = args.width or size.columns

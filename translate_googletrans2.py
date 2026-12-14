@@ -1,6 +1,19 @@
 #!/data/data/com.termux/files/usr/bin/env python
 from __future__ import annotations
 
+import argparse
+import ast
+import io
+import json
+import random
+import re
+import signal
+import sqlite3
+import threading
+import time
+import token
+from concurrent.futures import ThreadPoolExecutor, as_completed
+
 from pathlib import Path
 import sys
 import tokenize
@@ -66,8 +79,6 @@ def create_chunks(lines: list[str], max_chunk_size: int) -> list[list[str]]:
 
 class TranslationCache:
     def __init__(self, db_path: Path) -> None:
-        import sqlite3
-        import threading
 
         self.db_path = db_path.expanduser()
         self.db_path.parent.mkdir(parents=True, exist_ok=True)
@@ -150,8 +161,6 @@ class TranslationCache:
 
 
 def translate_text(text: str, source_lang: str, target_lang: str) -> str | None:
-    import random
-    import time
 
     translator: Translator | None = None
     try:
@@ -221,8 +230,6 @@ def save_progress(
     source_lang: str,
     target_lang: str,
 ) -> None:
-    import json
-    import time
 
     try:
         with output_path.open("w", encoding="utf-8") as f:
@@ -263,10 +270,6 @@ def save_progress(
 
 
 def _collect_py_string_tokens(source: str, source_lang: str) -> list[tuple[tokenize.TokenInfo, str]]:
-    import ast
-    import io
-    import re
-    import token
 
     from dh import contains_asian  # upstream-only export
 
@@ -369,7 +372,6 @@ def translate_py_inplace(
     comment_prefix: str,
     dry_run: bool,
 ) -> int:
-    from concurrent.futures import ThreadPoolExecutor, as_completed
 
     try:
         source = input_path.read_text(encoding="utf-8")
@@ -464,10 +466,6 @@ def translate_py_inplace(
 
 
 def main() -> int:
-    import argparse
-    import signal
-    import threading
-    from concurrent.futures import ThreadPoolExecutor, as_completed
 
     from dh import MAX_WORKERS
 

@@ -7,6 +7,13 @@ Translate a text file in independently processed chunks.
 
 from __future__ import annotations
 
+import importlib
+import json
+import os
+import sys
+import time
+from concurrent.futures import ThreadPoolExecutor, as_completed
+
 import argparse
 from typing import TYPE_CHECKING
 from pathlib import Path
@@ -24,7 +31,6 @@ LAST_REQUEST_TIME: float = 0.0
 
 
 def configure_logging() -> None:
-    import sys
 
     from loguru import logger
 
@@ -125,7 +131,6 @@ def backend_language(language: str, backend: str) -> str:
 
 
 def import_optional(module_name: str) -> Any:
-    import importlib
 
     return importlib.import_module(module_name)
 
@@ -144,7 +149,6 @@ def _make_deep_translator(source: str, target: str) -> Translator:
 
 
 def _make_deepl(source: str, target: str) -> Translator:
-    import os
 
     api_key = os.environ.get("DEEPL_API_KEY", "").strip()
     if not api_key:
@@ -296,7 +300,6 @@ def _make_watson(source: str, target: str) -> Translator:
 def _make_azure(source: str, target: str) -> Translator:
 
     def translate(text: str) -> str:
-        import os
 
         import_optional("requests")
         endpoint = os.environ.get("AZURE_TRANSLATOR_ENDPOINT", "").strip()
@@ -351,7 +354,6 @@ FALLBACK_ORDER: list[str] = [
 def wait_for_request_slot(delay: float) -> None:
 
     global LAST_REQUEST_TIME
-    import time
 
     with REQUEST_LOCK:
         now = time.monotonic()
@@ -366,7 +368,6 @@ def select_backend(
     source: str,
     target: str,
 ) -> tuple[str, Translator]:
-    import os
 
     from loguru import logger
 
@@ -424,7 +425,6 @@ def split_chunks(text: str, chunk_size: int) -> list[str]:
 
 
 def load_results(path: Path, continue_mode: bool) -> dict[str, str]:
-    import json
 
     from loguru import logger
 
@@ -455,7 +455,6 @@ def translate_with_retry(
     delay: float,
     attempts: int = 3,
 ) -> tuple[int, str]:
-    import time
 
     from loguru import logger
 
@@ -583,7 +582,6 @@ def validate_args(args: argparse.Namespace) -> None:
 
 
 def run(args: argparse.Namespace) -> int:
-    from concurrent.futures import ThreadPoolExecutor, as_completed
 
     from dh import MAX_WORKERS, atomic_write
     from loguru import logger

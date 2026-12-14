@@ -7,6 +7,13 @@ File/text ciphers: AES files, Morse code, and a ZIP password tester. Analysis / 
 
 from __future__ import annotations
 
+import os
+import secrets
+import time
+import zipfile
+from concurrent.futures import ProcessPoolExecutor, as_completed
+from itertools import islice
+
 import argparse
 import sys
 from pathlib import Path
@@ -65,7 +72,6 @@ MORSE_REVERSE: dict[str, str] = {code: char for char, code in MORSE.items()}
 # ------------------------------------------------------------------- AES
 def random_key(length: int = 32) -> str:
     """Generate a random alphanumeric key (32 chars = AES-256)."""
-    import secrets
 
     return "".join(secrets.choice(KEY_ALPHABET) for _ in range(length))
 
@@ -92,7 +98,6 @@ def load_crypto() -> tuple[Any, Any, Any]:
 
 def aes_encrypt_blob(data: bytes, key: str) -> bytes:
     """Return ``iv || AES-CBC(PKCS7(data))``."""
-    import os
 
     (cipher_cls, algorithms, modes), padding, _ = load_crypto()
     iv: bytes = os.urandom(AES_BLOCK_SIZE)
@@ -174,7 +179,6 @@ def cmd_morse(args: argparse.Namespace) -> int:
 # ------------------------------------------------------------- zip crack
 def try_batch(job: tuple[Path, list[str]]) -> tuple[str | None, int]:
     """Test a batch of passwords against the first zip member."""
-    import zipfile
 
     zip_path, passwords = job
     tested: int = 0
@@ -196,7 +200,6 @@ def try_batch(job: tuple[Path, list[str]]) -> tuple[str | None, int]:
 
 def wordlist_batches(path: Path, batch_size: int) -> Iterator[list[str]]:
     """Yield non-empty stripped passwords in batches."""
-    from itertools import islice
 
     with path.open(encoding="utf-8", errors="ignore") as handle:
         while batch := [line.strip() for line in islice(handle, batch_size) if line.strip()]:
@@ -205,9 +208,6 @@ def wordlist_batches(path: Path, batch_size: int) -> Iterator[list[str]]:
 
 def cmd_zip_crack(args: argparse.Namespace) -> int:
     """Dictionary-attack a password-protected zip file."""
-    import time
-    import zipfile
-    from concurrent.futures import ProcessPoolExecutor, as_completed
 
     if not args.zip_file.is_file() or not args.wordlist.is_file():
         print("Error: zip file and wordlist must both exist.", file=sys.stderr)

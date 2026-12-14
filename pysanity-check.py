@@ -13,9 +13,14 @@ Examples:
 
 from __future__ import annotations
 
+import importlib
+import re
+import subprocess
+import sys
+from re import sub as re_sub
+
 
 def _normalize_name(name: str) -> str:
-    from re import sub as re_sub
 
     return re_sub(r"[-_.]+", "-", name).lower()
 
@@ -34,7 +39,6 @@ def get_installed_python_packages() -> list[tuple[str, str]]:
 
 
 def check_package_importable(package_name: str) -> tuple[bool, str]:
-    import importlib
 
     try:
         importlib.import_module(package_name)
@@ -46,9 +50,6 @@ def check_package_importable(package_name: str) -> tuple[bool, str]:
 
 
 def get_latest_version(package_name: str) -> str:
-    import re
-    import subprocess
-    import sys
 
     try:
         result = subprocess.run(

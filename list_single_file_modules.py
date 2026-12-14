@@ -4,6 +4,11 @@
 
 from __future__ import annotations
 
+import json
+import sys
+import sysconfig
+from multiprocessing import Pool
+
 from importlib.metadata import Distribution
 from pathlib import Path
 from typing import TYPE_CHECKING
@@ -14,8 +19,6 @@ WORKERS: int = 4
 
 def system_site_dirs() -> list[Path]:
     """Return purelib/platlib of the base interpreter, ignoring any active venv."""
-    import sys
-    import sysconfig
 
     scheme_vars = {"base": sys.base_prefix, "platbase": sys.base_prefix}
     dirs = {
@@ -43,7 +46,6 @@ def parse_record(dist: Distribution) -> list[str] | None:
 
 def is_editable(dist: Distribution, entries: list[str]) -> bool:
     """Detect PEP 660 editable installs via direct_url.json or setuptools editable artifacts."""
-    import json
 
     from loguru import logger
 
@@ -116,8 +118,6 @@ def inspect_dist(dist_path: Path) -> tuple[str, str, str] | None:
 
 
 def main() -> None:
-    import sys
-    from multiprocessing import Pool
 
     from loguru import logger
 

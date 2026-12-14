@@ -19,6 +19,17 @@ Command-line script:
 
 from __future__ import annotations
 
+import argparse
+import concurrent.futures
+import contextlib
+import hashlib
+import json
+import os
+import re
+import subprocess
+import sys
+import time
+
 import ast
 from typing import TYPE_CHECKING
 from pathlib import Path
@@ -38,7 +49,6 @@ _MISSING = object()
 
 
 def normalize(name: str) -> str:
-    import re
 
     return re.sub(r"[-_.]+", "-", name).lower()
 
@@ -50,14 +60,11 @@ STDLIB_SET: set[Any] = set(STDLIB) if not isinstance(STDLIB, set) else STDLIB
 
 
 def cache_key(module: str) -> str:
-    import hashlib
 
     return hashlib.sha256(module.encode("utf-8")).hexdigest()[:16]
 
 
 def read_cache(module: str) -> object:
-    import json
-    import time
 
     CACHE_DIR.mkdir(parents=True, exist_ok=True)
     p = CACHE_DIR / (cache_key(module) + ".json")
@@ -73,9 +80,6 @@ def read_cache(module: str) -> object:
 
 
 def write_cache(module: str, value: Any) -> None:
-    import contextlib
-    import json
-    import time
 
     from dh import atomic_write
 
@@ -86,7 +90,6 @@ def write_cache(module: str, value: Any) -> None:
 
 
 def load_pypi_index(path: Path | str = PYPI_INDEX_PATH):
-    import json
 
     try:
         data = json.loads(Path(path).read_text())
@@ -98,8 +101,6 @@ def load_pypi_index(path: Path | str = PYPI_INDEX_PATH):
 
 
 def get_installed_packages(python: Any = None):
-    import subprocess
-    import sys
 
     python = python or sys.executable
     cmd = [python, "-m", "pip", "freeze"]
@@ -186,7 +187,6 @@ def extract_imports_from_source(source: str, include_optional: bool = False):
 
 
 def extract_imports_from_notebook(path: Path, include_optional: bool = False):
-    import json
 
     try:
         nb = json.loads(Path(path).read_text(encoding="utf-8", errors="ignore"))
@@ -204,7 +204,6 @@ def extract_imports_from_notebook(path: Path, include_optional: bool = False):
 
 
 def get_project_imports(directory: Path, ignore_dirs: Iterable[Any], include_optional: bool = False):
-    import os
 
     results = []
     ignore = set(ignore_dirs)
@@ -226,7 +225,6 @@ def get_project_imports(directory: Path, ignore_dirs: Iterable[Any], include_opt
 
 
 def is_local_module(name: str, source_file: Path) -> bool:
-    import os
 
     d = os.path.dirname(os.path.abspath(source_file))
     if Path(d, name + ".py").exists():
@@ -275,9 +273,6 @@ def read_ignores(path: Path):
 
 
 def init(args: dict[str, Any]) -> int:
-    import concurrent.futures
-    import os
-    import sys
 
     from dh import SKIP_DIRS, atomic_write
 
@@ -364,8 +359,6 @@ def init(args: dict[str, Any]) -> int:
 
 
 def main() -> None:
-    import argparse
-    import sys
 
     ap = argparse.ArgumentParser()
     ap.add_argument("-p", "--path", type=str, help="Path to target directory")

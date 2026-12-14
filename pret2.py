@@ -13,6 +13,9 @@ Examples:
 
 from __future__ import annotations
 
+import shutil
+from multiprocessing.pool import Pool
+
 import subprocess
 from typing import TYPE_CHECKING
 from pathlib import Path
@@ -83,7 +86,6 @@ def unique_path(path: Path) -> Path:
 
 
 def move_to_error_folder(path: Path) -> Path | None:
-    import shutil
 
     from loguru import logger
 
@@ -127,7 +129,6 @@ def process_file_wrapper(path: Path) -> FormatResult:
 
 
 def main() -> None:
-    from multiprocessing.pool import Pool
 
     from dh import MAX_WORKERS
     from loguru import logger

@@ -7,8 +7,14 @@ Compress or decompress entries in the current directory using 7-Zip modes. The b
 
 from __future__ import annotations
 
+import mmap
+import shutil
+import sys
+import tarfile
+import tempfile
+from concurrent.futures import ProcessPoolExecutor
+
 import argparse
-from typing import TYPE_CHECKING
 import multiprocessing
 from pathlib import Path
 
@@ -87,7 +93,6 @@ def _sevenzip_write(
 
 
 def _basic_setup_logging(log_file: Path) -> None:
-    import sys
 
     from loguru import logger
 
@@ -109,8 +114,6 @@ def _basic_iter_files(base: Path) -> Iterator[Path]:
 
 
 def _basic_compress_dir(payload: tuple[str, int]) -> tuple[str, bool, str]:
-    import shutil
-    import tarfile
 
     from loguru import logger
 
@@ -244,7 +247,6 @@ def _named_best_method():
 
 
 def _named_compress_dir(path_str: str) -> NamedResult:
-    import tarfile
 
     from loguru import logger
 
@@ -349,7 +351,6 @@ def _full_list_dirs(base: Path) -> list[Path]:
 
 
 def _full_compress_inmem(src: Path, dst: Path) -> bool:
-    import tempfile
 
     from dh import atomic_write
 
@@ -403,10 +404,6 @@ def _full_compress_chunked(
     chunk_size: int,
     workers: int,
 ) -> bool:
-    import mmap
-    import shutil
-    import tempfile
-    from concurrent.futures import ProcessPoolExecutor
 
     temp_dir = Path(tempfile.gettempdir()) / "py7zr_temp" / f"compress_{src.stem}"
     temp_dir.mkdir(parents=True, exist_ok=True)
@@ -446,7 +443,6 @@ def _full_compress_chunked(
 
 
 def _full_compress_dir(dir_path: Path, archive_path: Path) -> bool:
-    import shutil
 
     from dh import fsz
 

@@ -19,6 +19,13 @@ Command-line script:
 
 from __future__ import annotations
 
+import argparse
+import hashlib
+import json
+import operator
+import sys
+from functools import reduce
+
 import uuid as uuidlib
 from typing import TYPE_CHECKING
 from typing import Any, Optional, Sequence
@@ -328,8 +335,6 @@ class HumanHasher:
 
     @staticmethod
     def compress(byte_values: Sequence[int], target: int) -> list[int]:
-        import operator
-        from functools import reduce
 
         length = len(byte_values)
         if target > length:
@@ -371,7 +376,6 @@ class HumanHasher:
         words: int = 4,
         separator: str = "-",
     ) -> tuple[str, str]:
-        import hashlib
 
         if isinstance(data, str):
             data = data.encode("utf-8")
@@ -417,9 +421,6 @@ def _resolve_namespace(ns_str: str) -> uuidlib.UUID:
 
 
 def main() -> None:
-    import argparse
-    import json
-    import sys
 
     parser = argparse.ArgumentParser(description="Human-readable UUID/hash tool")
     parser.add_argument("-u", "--uuid", action="store_true", help="Generate a human-readable UUID")

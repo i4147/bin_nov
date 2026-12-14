@@ -19,6 +19,12 @@ Command-line script:
 
 from __future__ import annotations
 
+import argparse
+import sys
+from pathlib import Path
+from typing import cast
+from urllib.parse import urljoin, urlparse
+
 from typing import TYPE_CHECKING
 from typing import Any, Iterable, Sequence
 
@@ -45,8 +51,6 @@ def create_session() -> Session:
 
 
 def extract_links(url: str, session: requests.Session):
-    from urllib.parse import urljoin, urlparse
-    from typing import cast
 
     from bs4 import BeautifulSoup
 
@@ -73,7 +77,6 @@ def extract_links(url: str, session: requests.Session):
 
 
 def split_internal_external(base_url: str, links: Iterable[Any]) -> tuple[list[Any], list[Any]]:
-    from urllib.parse import urlparse
 
     base_domain = urlparse(base_url).netloc
     internal = []
@@ -87,7 +90,6 @@ def split_internal_external(base_url: str, links: Iterable[Any]) -> tuple[list[A
 
 
 def save_links(name: str, links: Sequence[Any]) -> None:
-    from pathlib import Path
     from dh import atomic_write
 
     path = Path(name)
@@ -97,8 +99,6 @@ def save_links(name: str, links: Sequence[Any]) -> None:
 
 
 def main() -> None:
-    import argparse
-    import sys
 
     import requests
 

@@ -22,6 +22,8 @@ Command-line script:
 
 from __future__ import annotations
 
+from multiprocessing.pool import Pool
+
 import argparse
 from pathlib import Path
 from typing import TYPE_CHECKING
@@ -90,7 +92,6 @@ def _check_package_tuple(item: tuple[str]) -> PackageResult:
 
 
 def _run_pool(packages: Sequence[str], method: str) -> list[PackageResult]:
-    from multiprocessing.pool import Pool
 
     from dh import MAX_WORKERS
 

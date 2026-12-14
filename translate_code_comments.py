@@ -57,6 +57,11 @@ Command-line script:
 
 from __future__ import annotations
 
+import io
+import shutil
+import tokenize
+from concurrent.futures import ThreadPoolExecutor, as_completed
+
 import argparse
 import ast
 from typing import TYPE_CHECKING
@@ -372,8 +377,6 @@ def translate_python_tokens(
     include_comments: bool,
     batch: bool = False,
 ) -> tuple[str, int]:
-    import io
-    import tokenize
 
     try:
         tokens = list(tokenize.generate_tokens(io.StringIO(source).readline))
@@ -469,7 +472,6 @@ def translate_file(
     *,
     config: TranslationConfig,
 ) -> tuple[Path, bool, int]:
-    import shutil
 
     from dh import atomic_write
 
@@ -510,7 +512,6 @@ def process_in_parallel(
     *,
     workers: int,
 ) -> TranslationStats:
-    from concurrent.futures import ThreadPoolExecutor, as_completed
 
     stats = TranslationStats()
     if not files:

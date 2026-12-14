@@ -13,10 +13,11 @@ Examples:
 
 from __future__ import annotations
 
+import sys
+from pathlib import Path
+
 
 def main() -> None:
-    import sys
-    from pathlib import Path
 
     cwd = Path.cwd()
     args = sys.argv[1:]

@@ -22,6 +22,9 @@ Command-line script:
 
 from __future__ import annotations
 
+import sys
+from collections import defaultdict
+
 import operator
 import argparse
 from typing import TYPE_CHECKING
@@ -32,7 +35,6 @@ from typing import Any
 def scan_directory(
     path: str = ".",
 ) -> tuple[int, int, int, set[str], dict[str, int]]:
-    from collections import defaultdict
 
     total_size = 0
     file_count = 0
@@ -57,7 +59,6 @@ def scan_directory(
 
 
 def write_summary(filename: Path | None = None) -> None:
-    import sys
 
     from dh import fsz
 

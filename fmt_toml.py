@@ -22,6 +22,8 @@ Command-line script:
 
 from __future__ import annotations
 
+from multiprocessing import Pool, cpu_count
+
 import argparse
 from io import StringIO
 from typing import TYPE_CHECKING
@@ -258,7 +260,6 @@ def find_toml_files(start_path: Path) -> list[Path]:
 
 
 def main() -> int:
-    from multiprocessing import Pool, cpu_count
 
     from dh import MAX_WORKERS
 

@@ -39,6 +39,15 @@ Command-line script:
 
 from __future__ import annotations
 
+import bz2
+import contextlib
+import gzip
+import mmap
+import shutil
+import tarfile
+import time
+from datetime import timedelta
+
 import argparse
 from concurrent.futures import ProcessPoolExecutor
 from typing import TYPE_CHECKING
@@ -60,14 +69,11 @@ EXCLUDE_GZIPER: frozenset[str] = frozenset({".gz", ".zip", ".bz2", ".xz", ".7z",
 
 
 def human_time(seconds: int) -> str:
-    from datetime import timedelta
 
     return str(timedelta(seconds=seconds))
 
 
 def compress_bytes(data: bytes, algo: str, level: int) -> bytes:
-    import bz2
-    import gzip
 
     if algo == "bz2":
         return bz2.compress(data, compresslevel=level)
@@ -78,8 +84,6 @@ def compress_bytes(data: bytes, algo: str, level: int) -> bytes:
 
 
 def decompress_bytes(data: bytes, algo: str) -> bytes:
-    import bz2
-    import gzip
 
     if algo == "bz2":
         return bz2.decompress(data)
@@ -95,9 +99,6 @@ def _worker_compress_chunk(args: tuple[int, bytes, str, int]) -> tuple[int, byte
 
 
 def _worker_gzip_file(args: tuple[str, int, int]) -> tuple[str, bool, int, int, str]:
-    import contextlib
-    import gzip
-    import shutil
 
     path_str, chunk_size, level = args
     src = Path(path_str)
@@ -176,7 +177,6 @@ class Tool:
             return False
 
     def _compress_chunked(self, src: Path, dst: Path, size: int) -> bool:
-        import mmap
 
         from loguru import logger
 
@@ -218,7 +218,6 @@ class Tool:
 
     @staticmethod
     def _create_tar(src_dir: Path, tar_path: Path) -> bool:
-        import tarfile
 
         from loguru import logger
 
@@ -235,7 +234,6 @@ class Tool:
 
     @staticmethod
     def _extract_tar(tar_path: Path, dest: Path) -> bool:
-        import tarfile
 
         from loguru import logger
 
@@ -249,8 +247,6 @@ class Tool:
             return False
 
     def compress_dir(self, src_dir: Path) -> bool:
-        import shutil
-        import tarfile
 
         from dh import fsz
         from loguru import logger
@@ -341,7 +337,6 @@ class Tool:
             return False
 
     def decompress_archive(self, archive: Path) -> bool:
-        import tarfile
 
         from dh import atomic_write
         from loguru import logger
@@ -443,7 +438,6 @@ class Tool:
             logger.error("\n❌ No files were successfully compressed")
 
     def decompress(self, paths: Sequence[Path]) -> None:
-        import contextlib
 
         from dh import fsz
         from loguru import logger
@@ -496,7 +490,6 @@ def run_gzip_files(
     chunk_size: int,
     level: int,
 ) -> int:
-    import time
 
     from dh import fsz
     from loguru import logger

@@ -22,6 +22,13 @@ Command-line script:
 
 from __future__ import annotations
 
+import json
+import shutil
+import stat
+import sys
+import time
+from typing import cast
+
 import argparse
 import os
 from typing import TYPE_CHECKING
@@ -41,7 +48,6 @@ LOG = logger
 
 
 def setup_logging(verbosity: int, logfile: Path | None) -> None:
-    import sys
 
     level = {0: "WARNING", 1: "INFO"}.get(verbosity, "DEBUG")
     logger.remove()
@@ -105,7 +111,6 @@ def scan_subtree(
     exclude: tuple[str, ...],
     verbosity: int,
 ) -> dict[str, Any]:
-    import time
 
     log = logger
     root = Path(path_str)
@@ -113,7 +118,6 @@ def scan_subtree(
     counter = {"files": 0, "dirs": 0, "errors": 0}
 
     def walk(p: Path) -> dict[str, Any]:
-        import stat
 
         try:
             st = p.lstat()
@@ -280,10 +284,6 @@ def parallel_scan(
     exclude: tuple[str, ...],
     verbosity: int,
 ) -> Node:
-    import stat
-    import sys
-    import time
-    from typing import cast
 
     from dh import MAX_WORKERS
 
@@ -392,8 +392,6 @@ def parallel_scan(
 
 
 def export_json(root: Node, out: Path) -> None:
-    import json
-    import time
 
     from dh import atomic_write
 
@@ -428,7 +426,6 @@ def export_json(root: Node, out: Path) -> None:
 
 
 def import_json(path: Path) -> Node:
-    import json
 
     LOG.info("importing JSON from {}", path)
     data = json.loads(path.read_text(encoding="utf-8"))
@@ -500,7 +497,6 @@ class Browser:
         return sorted(self.cur.children, key=key, reverse=rev)
 
     def run(self, scr: Any) -> None:
-        import curses
 
         curses.curs_set(0)
         scr.keypad(True)
@@ -522,7 +518,6 @@ class Browser:
                 return
 
     def draw(self, scr: Any, items: list[Node]) -> None:
-        import curses
 
         scr.erase()
         h, w = scr.getmaxyx()
@@ -580,7 +575,6 @@ class Browser:
         scr.refresh()
 
     def handle(self, scr: Any, ch: int, items: list[Node]) -> bool:
-        import curses
 
         h, _ = scr.getmaxyx()
         body = max(h - 3, 1)
@@ -651,7 +645,6 @@ class Browser:
         return True
 
     def popup(self, scr: Any, title: str, lines: list[str]) -> None:
-        import curses
 
         h, w = scr.getmaxyx()
         ph = min(len(lines) + 4, h - 2)
@@ -689,7 +682,6 @@ class Browser:
         )
 
     def info_popup(self, scr: Any, n: Node) -> None:
-        import time
 
         self.popup(
             scr,
@@ -708,7 +700,6 @@ class Browser:
         )
 
     def confirm(self, scr: Any, question: str) -> bool:
-        import curses
 
         h, w = scr.getmaxyx()
         scr.addnstr(
@@ -722,7 +713,6 @@ class Browser:
         return scr.getch() in (ord("y"), ord("Y"))
 
     def do_delete(self, scr: Any, n: Node) -> None:
-        import shutil
 
         target = n.path
         if not self.confirm(scr, f"Delete {target}?"):
@@ -752,7 +742,6 @@ class Browser:
         self.message = f" deleted {target.name} ({fmt_size(d).strip()} freed) "
 
     def do_export(self, scr: Any) -> None:
-        import time
 
         out = Path.cwd() / f"ncdu2-export-{int(time.time())}.json"
         try:
@@ -763,7 +752,6 @@ class Browser:
             self.message = f" export failed: {exc} "
 
     def rescan(self, scr: Any) -> None:
-        import curses
 
         from dh import MAX_WORKERS
 
@@ -889,8 +877,6 @@ def print_summary(root: Node, top: int, apparent: bool, si: bool) -> None:
 
 
 def main(argv: list[str] | None = None) -> int:
-    import sys
-    import curses
 
     args = parse_args(argv)
     verbosity = 0 if args.quiet else args.verbose

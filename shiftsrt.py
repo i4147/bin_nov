@@ -7,6 +7,8 @@ Shift SRT subtitle timestamps in place.
 
 from __future__ import annotations
 
+from concurrent.futures import ProcessPoolExecutor
+
 import argparse
 from typing import TYPE_CHECKING
 from pathlib import Path
@@ -195,7 +197,6 @@ def build_parser() -> argparse.ArgumentParser:
 
 
 def main(argv: Optional[Sequence[str]] = None) -> int:
-    from concurrent.futures import ProcessPoolExecutor
 
     from dh import MAX_WORKERS
 

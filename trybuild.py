@@ -7,6 +7,15 @@ Build every Python project under the current directory.
 
 from __future__ import annotations
 
+import contextlib
+import functools
+import importlib.util
+import os
+import signal
+import sys
+import tempfile
+import time
+
 import argparse
 import subprocess
 from typing import TYPE_CHECKING, Any
@@ -81,9 +90,6 @@ def is_buildable(directory: Path) -> bool:
 
 
 def kill_tree(process: subprocess.Popen) -> None:
-    import contextlib
-    import os
-    import signal
 
     with contextlib.suppress(OSError, ProcessLookupError):
         if os.name == "posix":
@@ -98,10 +104,6 @@ def kill_tree(process: subprocess.Popen) -> None:
 
 
 def build_one(task: tuple[str, str], *, out_root: str | None, no_isolation: bool, timeout: int) -> Result:
-    import os
-    import sys
-    import tempfile
-    import time
 
     path_str, rel = task
     directory = Path(path_str)
@@ -195,9 +197,6 @@ def parse_args() -> argparse.Namespace:
 
 
 def main() -> int:
-    import functools
-    import importlib.util
-    import sys
 
     from dh import MAX_WORKERS
     from loguru import logger

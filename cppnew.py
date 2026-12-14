@@ -13,6 +13,9 @@ Examples:
 
 from __future__ import annotations
 
+import subprocess
+from pathlib import Path
+
 from typing import TYPE_CHECKING
 import sys
 from typing import Any
@@ -31,8 +34,6 @@ int main() {
 
 
 def cppnew(*args: Any) -> int:
-    import subprocess
-    from pathlib import Path
 
     from dh import atomic_write
 

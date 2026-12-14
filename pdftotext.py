@@ -22,6 +22,10 @@ Command-line script:
 
 from __future__ import annotations
 
+import argparse
+import re
+from io import StringIO
+
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
@@ -40,8 +44,6 @@ class Extractor(object):
         self.normalize_spaces = normalize_spaces
 
     def extract_pages(self, pdf_path: Path) -> list[str]:
-        import re
-        from io import StringIO
 
         pdf_path = Path(pdf_path)
         pages = []
@@ -96,7 +98,6 @@ class Extractor(object):
 
 
 def main() -> None:
-    import argparse
 
     from dh import atomic_write
 

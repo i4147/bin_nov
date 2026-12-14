@@ -25,12 +25,15 @@ Command-line script:
 
 from __future__ import annotations
 
+import argparse
+import multiprocessing as mp
+import shutil
+import tarfile
+
 from pathlib import Path
-from typing import TYPE_CHECKING
 
 
 def compress_tar(folder: Path, output: Path | None = None, cleanup: bool = False) -> bool:
-    import shutil
 
     try:
         if output is None:
@@ -47,7 +50,6 @@ def compress_tar(folder: Path, output: Path | None = None, cleanup: bool = False
 
 
 def compress_tgz_parallel(folder: Path, num_workers: int = 8, cleanup: bool = True) -> bool:
-    import tarfile
 
     try:
         folder = folder.resolve()
@@ -68,7 +70,6 @@ def compress_tgz_parallel(folder: Path, num_workers: int = 8, cleanup: bool = Tr
 
 
 def _remove_item(path: Path) -> None:
-    import shutil
 
     if path.is_dir() and not path.is_symlink():
         shutil.rmtree(path)
@@ -77,7 +78,6 @@ def _remove_item(path: Path) -> None:
 
 
 def _remove_items_fast(items: list[Path], num_workers: int) -> None:
-    import multiprocessing as mp
 
     if not items:
         return
@@ -88,7 +88,6 @@ def _remove_items_fast(items: list[Path], num_workers: int) -> None:
 
 
 def main() -> int:
-    import argparse
 
     from dh import MAX_WORKERS
 

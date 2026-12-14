@@ -22,6 +22,13 @@ Command-line script:
 
 from __future__ import annotations
 
+import argparse
+import io
+import os
+import re
+import urllib.parse
+from concurrent.futures import ThreadPoolExecutor, as_completed
+
 from typing import TYPE_CHECKING
 from pathlib import Path
 import sys
@@ -51,8 +58,6 @@ def validDir(userDir: str) -> str:
 
 
 def validSize(size: str):
-    import argparse
-    import re
 
     valid = re.search(r"^[0-9]+\*[0-9]+$", size)
     if valid:
@@ -63,7 +68,6 @@ def validSize(size: str):
 
 
 def getParams(sysArgs: Any):
-    import argparse
 
     parser = argparse.ArgumentParser(description="Get arguments for searching and downloading Google images")
     parser.add_argument("-q", "--query", help="Query to search for", type=str, required=True, nargs="+")
@@ -218,8 +222,6 @@ def compileParams(params: dict[str, Any]):
 
 
 def getParamValue(k: str, v: Sequence[Any], imgQuery: str):
-    import os
-    import re
 
     if v:
         if k == "size":
@@ -279,7 +281,6 @@ def getParamValue(k: str, v: Sequence[Any], imgQuery: str):
 
 
 def getSearchUrl(params: dict[str, Any]) -> str:
-    import urllib.parse
 
     searchUrl = (
         f"https://www.google.com/search?as_st=y&tbm=isch"
@@ -388,7 +389,6 @@ def download_with_httpx(url: str, timeout: int = 10, headers: Any = None) -> tup
 
 
 def download_with_pycurl(url: str, timeout: int = 10, headers: dict[str, Any] | None = None) -> tuple[bytes, str]:
-    import io
 
     if pycurl is None:
         msg = "The 'pycurl' library is not installed (`pip install pycurl`)."
@@ -461,8 +461,6 @@ def single_download_worker(index: int, url: str, backend: Any, output_dir: Path,
 
 
 def downloadImages(params: dict[str, Any], imageUrls: Sequence[str]) -> None:
-    import os
-    from concurrent.futures import ThreadPoolExecutor, as_completed
 
     backend = params.get("backend", "requests")
     picDir = params["outputDir"]

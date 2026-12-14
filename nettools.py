@@ -48,6 +48,18 @@ Command-line script:
 
 from __future__ import annotations
 
+import io
+import json
+import os
+import random
+import socket
+import string
+import subprocess
+import time
+from concurrent.futures import ThreadPoolExecutor
+from datetime import datetime
+from urllib import request as urlrequest
+
 import argparse
 from typing import TYPE_CHECKING, Any
 from pathlib import Path
@@ -79,8 +91,6 @@ except ImportError:
 
 
 def get_public_ip() -> Optional[str]:
-    import json
-    from urllib import request as urlrequest
 
     endpoints = [
         ("https://api.ipify.org?format=json", "ip"),
@@ -101,7 +111,6 @@ def get_public_ip() -> Optional[str]:
 
 
 def get_local_ip() -> str:
-    import socket
 
     try:
         s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
@@ -134,7 +143,6 @@ def read_dns_servers(path: Path) -> list[str]:
 
 
 def _probe_one(idx: int, total: int, proxy: str, timeout: float, delay: float) -> tuple[str, Optional[str]]:
-    import time
 
     proxy = proxy.strip()
     proxies = {"http": f"http://{proxy}", "https": f"https://{proxy}"}
@@ -153,7 +161,6 @@ def _probe_one(idx: int, total: int, proxy: str, timeout: float, delay: float) -
 
 
 def cmd_proxy_test(args: argparse.Namespace) -> int:
-    from concurrent.futures import ThreadPoolExecutor
 
     from dh import MAX_WORKERS, atomic_write
 
@@ -194,8 +201,6 @@ def cmd_proxy_test(args: argparse.Namespace) -> int:
 
 
 def _speed_download(url: str, timeout: float) -> Optional[float]:
-    import time
-    from urllib import request as urlrequest
 
     t0 = time.time()
     try:
@@ -208,10 +213,6 @@ def _speed_download(url: str, timeout: float) -> Optional[float]:
 
 
 def _speed_upload(url: str, size: int = 1024 * 1024, timeout: float = 20.0) -> Optional[float]:
-    import random
-    import string
-    import time
-    from urllib import request as urlrequest
 
     payload = "".join(random.choices(string.ascii_letters + string.digits, k=size)).encode()
     boundary = "----------ThIs_Is_tHe_bouNdaRY_$"
@@ -336,7 +337,6 @@ def run_ping(
     size: int = 56,
     live: bool = True,
 ) -> Optional[PingStats]:
-    import subprocess
 
     try:
         cmd = [
@@ -393,7 +393,6 @@ DNS_PROVIDERS: dict[str, list[str]] = {
 
 
 def cmd_set_dns(args: argparse.Namespace) -> int:
-    import random
 
     from dh import atomic_write
 
@@ -430,7 +429,6 @@ def _public_ip_urllib() -> str:
 
 
 def _public_ip_pycurl() -> str:
-    import io
 
     try:
         import pycurl
@@ -468,7 +466,6 @@ class SignalMeter:
         self.is_airplane_mode: bool = False
 
     def read_wifi(self) -> Optional[int]:
-        import subprocess
 
         try:
             r = subprocess.run(["dumpsys", "wifi"], capture_output=True, text=True, timeout=2)
@@ -483,7 +480,6 @@ class SignalMeter:
         return self.wifi_strength
 
     def read_cellular(self) -> Optional[int]:
-        import subprocess
 
         try:
             r = subprocess.run(
@@ -511,7 +507,6 @@ class SignalMeter:
         return self.cellular_strength
 
     def read_airplane(self) -> bool:
-        import subprocess
 
         try:
             r = subprocess.run(
@@ -542,8 +537,6 @@ class SignalMeter:
 
 
 def cmd_signal(args: argparse.Namespace) -> int:
-    import os
-    import time
 
     try:
         from rich.align import Align
@@ -556,7 +549,6 @@ def cmd_signal(args: argparse.Namespace) -> int:
     meter = SignalMeter()
 
     def render_once() -> None:
-        from datetime import datetime
 
         os.system("clear")
         console.print(

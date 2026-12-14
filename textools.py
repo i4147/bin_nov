@@ -7,6 +7,11 @@ Text kit: count words and characters in text files in parallel.
 
 from __future__ import annotations
 
+import json
+import mimetypes
+from datetime import datetime
+from multiprocessing import Pool
+
 import argparse
 import sys
 from collections import Counter
@@ -110,7 +115,6 @@ SPECIAL_NAMES: set[str] = {
 
 
 def is_text_file(path: Path) -> bool:
-    import mimetypes
 
     suffix = path.suffix.lower()
     if suffix in BINARY_EXTS:
@@ -251,8 +255,6 @@ def _resolve_files(raw: Sequence[Path]) -> list[Path]:
 
 
 def _write_json(path: Path, counter: Counter, with_metadata: bool) -> None:
-    import json
-    from datetime import datetime
 
     from dh import atomic_write
 
@@ -273,7 +275,6 @@ def _write_json(path: Path, counter: Counter, with_metadata: bool) -> None:
 
 
 def _emit_aggregate(counter: Counter, args: argparse.Namespace) -> None:
-    import json
 
     total_tokens = sum(counter.values())
     items = counter.most_common()
@@ -301,8 +302,6 @@ def _emit_aggregate(counter: Counter, args: argparse.Namespace) -> None:
 
 
 def cmd_words(args: argparse.Namespace) -> int:
-    import json
-    from multiprocessing import Pool
 
     from dh import MAX_WORKERS
 
@@ -368,7 +367,6 @@ def cmd_chars(args: argparse.Namespace) -> int:
 
 
 def cmd_collect_chars(args: argparse.Namespace) -> int:
-    from multiprocessing import Pool
 
     from dh import MAX_WORKERS
 

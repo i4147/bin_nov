@@ -22,6 +22,12 @@ Command-line script:
 
 from __future__ import annotations
 
+import argparse
+import csv
+import json
+import sqlite3
+import sys
+
 from pathlib import Path
 import re
 from typing import TYPE_CHECKING
@@ -56,7 +62,6 @@ def group_by_user(messages: list[dict[str, str]]) -> list[dict[str, object]]:
 
 
 def write_json(records: list[dict[str, object]], dst: Path) -> None:
-    import json
 
     from dh import atomic_write
 
@@ -64,8 +69,6 @@ def write_json(records: list[dict[str, object]], dst: Path) -> None:
 
 
 def write_csv(records: list[dict[str, object]], dst: Path, fields: list[str]) -> None:
-    import csv
-    import json
 
     with dst.open("w", encoding="utf-8", newline="") as f:
         writer = csv.DictWriter(f, fieldnames=fields, extrasaction="ignore")
@@ -78,8 +81,6 @@ def write_csv(records: list[dict[str, object]], dst: Path, fields: list[str]) ->
 
 
 def write_db(records: list[dict[str, object]], dst: Path, fields: list[str]) -> None:
-    import json
-    import sqlite3
 
     conn = sqlite3.connect(dst)
     cur = conn.cursor()
@@ -98,8 +99,6 @@ def write_db(records: list[dict[str, object]], dst: Path, fields: list[str]) -> 
 
 
 def main() -> None:
-    import argparse
-    import sys
 
     parser = argparse.ArgumentParser()
     parser.add_argument("input", nargs="*", type=Path)

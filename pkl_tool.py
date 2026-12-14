@@ -22,6 +22,12 @@ Examples:
 
 from __future__ import annotations
 
+import base64
+import datetime as dt
+import json
+import pickle
+from decimal import Decimal
+
 import argparse
 import sys
 from pathlib import Path
@@ -41,7 +47,6 @@ def warn_unpickle(path: Path) -> None:
 
 
 def load_pickle(path: Path) -> object:
-    import pickle
 
     warn_unpickle(path)
     with path.open("rb") as handle:
@@ -49,9 +54,6 @@ def load_pickle(path: Path) -> object:
 
 
 def serialize(obj: object) -> object:
-    import base64
-    import datetime as dt
-    from decimal import Decimal
 
     if isinstance(obj, JSON_NATIVE):
         return obj
@@ -82,7 +84,6 @@ def serialize(obj: object) -> object:
 
 
 def stringify_key(key: object) -> str:
-    import json
 
     if isinstance(key, str):
         return key
@@ -92,7 +93,6 @@ def stringify_key(key: object) -> str:
 
 
 def cmd_to_json(args: argparse.Namespace) -> int:
-    import json
 
     from dh import atomic_write
 

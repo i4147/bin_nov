@@ -7,6 +7,9 @@ Translate a text file between languages.
 
 from __future__ import annotations
 
+import json
+import time
+
 import argparse
 import sys
 from pathlib import Path
@@ -38,7 +41,6 @@ def make_translator(source: str, target: str) -> Translator:
 
 
 def translate_text(translator: Translator, text: str) -> str:
-    import time
 
     if not text.strip():
         return text
@@ -150,7 +152,6 @@ def run_chunked(
     source: str,
     target: str,
 ) -> int:
-    import time
 
     from dh import atomic_write
 
@@ -210,7 +211,6 @@ def run_chunked(
 
 
 def load_pairs(json_path: Path, src_key: str, tgt_key: str) -> list[dict[str, str]]:
-    import json
 
     if not json_path.is_file():
         return []
@@ -235,8 +235,6 @@ def run_line_mode(
     source: str,
     target: str,
 ) -> int:
-    import json
-    import time
 
     from dh import atomic_write
 

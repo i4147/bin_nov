@@ -1,11 +1,15 @@
 #!/data/data/com.termux/files/usr/bin/env python
-
-"""
-Recursively extract embedded base64 data-URIs from files.
-
-"""
-
 from __future__ import annotations
+
+import base64
+import binascii
+import concurrent.futures
+import hashlib
+import json
+import mimetypes
+import os
+from dataclasses import asdict
+from urllib.parse import quote
 
 import argparse
 import sys
@@ -13,9 +17,11 @@ from collections import deque
 from dataclasses import dataclass, field
 from pathlib import Path
 import re
-from typing import TYPE_CHECKING
 from typing import Final
 from collections.abc import Iterator, Sequence
+
+from rich.console import Console
+from rich.text import Text
 
 
 PATTERN: Final[re.Pattern[str]] = re.compile(
@@ -78,7 +84,7 @@ DEFAULT_SUFFIXES: Final[tuple[str, ...]] = (".html", ".css", ".svg", ".js", ".js
 
 @dataclass(slots=True, frozen=True)
 class Options:
-    root: Path
+    roots: tuple[Path, ...]
     assets: Path
     suffixes: frozenset[str]
     exclude: frozenset[str]
@@ -110,12 +116,10 @@ class Stats:
     errors: int = 0
     passes: int = 0
     manifest: dict[str, ManifestEntry] = field(default_factory=dict)
+    per_file: list[tuple[str, int]] = field(default_factory=list)
 
 
 def decode_payload(raw: str) -> bytes | None:
-    import base64
-    import binascii
-
     cleaned = raw.replace("-", "+").replace("_", "/")
     cleaned += "=" * (-len(cleaned) % 4)
     try:
@@ -137,8 +141,6 @@ def sniff_extension(payload: bytes) -> str | None:
 
 
 def resolve_extension(mime: str | None, payload: bytes) -> str:
-    import mimetypes
-
     if mime:
         key = mime.lower().split(";", 1)[0].strip()
         ext = MIME_EXT.get(key)
@@ -164,8 +166,6 @@ def safe_relative_to(path: Path, start: Path) -> Path:
 
 
 def build_link(asset: Path, source: Path) -> str:
-    from urllib.parse import quote
-
     relative = safe_relative_to(asset.resolve(), source.parent.resolve())
     return quote(relative.as_posix())
 
@@ -175,19 +175,37 @@ def should_skip_dir(name: str, exclude: frozenset[str]) -> bool:
 
 
 def iter_sources(opts: Options) -> Iterator[Path]:
-    import os
-
     assets_resolved = opts.assets.resolve()
-    root = opts.root
-    for dirpath, dirnames, filenames in os.walk(root, topdown=True, followlinks=False):
-        current = Path(dirpath)
-        dirnames[:] = sorted(
-            d for d in dirnames if not should_skip_dir(d, opts.exclude) and (current / d).resolve() != assets_resolved
-        )
-        for name in sorted(filenames):
-            path = current / name
-            if path.suffix.lower() in opts.suffixes:
-                yield path
+    for root in opts.roots:
+        if root.is_file():
+            # explicit file input: honour it regardless of suffix filter
+            yield root
+            continue
+        if not root.is_dir():
+            continue
+        for dirpath, dirnames, filenames in os.walk(root, topdown=True, followlinks=False):
+            current = Path(dirpath)
+            dirnames[:] = sorted(
+                d
+                for d in dirnames
+                if not should_skip_dir(d, opts.exclude)
+                and (current / d).resolve() != assets_resolved
+            )
+            for name in sorted(filenames):
+                path = current / name
+                if path.suffix.lower() in opts.suffixes:
+                    yield path
+
+
+def source_label(path: Path, opts: Options) -> str:
+    for root in opts.roots:
+        base = root if root.is_dir() else root.parent
+        try:
+            rel = path.relative_to(base)
+        except ValueError:
+            continue
+        return rel.as_posix() if rel.parts else path.name
+    return path.name
 
 
 def process_file(
@@ -197,7 +215,6 @@ def process_file(
     *,
     is_asset: bool = False,
 ) -> list[Path]:
-
     from dh import atomic_write
 
     newly_created_text_assets: list[Path] = []
@@ -216,17 +233,9 @@ def process_file(
         stats.skipped += 1
         return newly_created_text_assets
     stats.files_scanned += 1
-    try:
-        source_label = path.relative_to(opts.root).as_posix()
-    except ValueError:
-        try:
-            source_label = path.relative_to(opts.assets).as_posix()
-        except ValueError:
-            source_label = str(path)
+    label = source_label(path, opts)
 
     def substitute(match: re.Match[str]) -> str:
-        import hashlib
-
         from dh import atomic_write
 
         stats.found += 1
@@ -254,8 +263,8 @@ def process_file(
                         atomic_write(target, payload)
         else:
             stats.duplicates += 1
-        if source_label not in entry.sources:
-            entry.sources.append(source_label)
+        if label not in entry.sources:
+            entry.sources.append(label)
         if created_this_run and ext.lower() in TEXT_ASSET_SUFFIXES:
             newly_created_text_assets.append(target)
         if not opts.replace:
@@ -268,7 +277,14 @@ def process_file(
         if opts.verbose:
             print(f"regex error in {path}: {exc}", file=sys.stderr)
         stats.errors += 1
+        stats.per_file.append((path.name, 0))
         return newly_created_text_assets
+
+    delta = 0
+    if opts.replace and updated != text:
+        delta = len(original) - len(updated.encode("utf-8"))
+    stats.per_file.append((path.name, delta))
+
     if not opts.replace or updated == text:
         return newly_created_text_assets
     stats.files_changed += 1
@@ -293,8 +309,6 @@ def process_file(
 
 
 def run_until_clean(opts: Options, stats: Stats) -> None:
-    import concurrent.futures
-
     from dh import MAX_WORKERS
 
     queue: deque[Path] = deque(iter_sources(opts))
@@ -349,9 +363,6 @@ def run_until_clean(opts: Options, stats: Stats) -> None:
 
 
 def write_manifest(opts: Options, stats: Stats) -> None:
-    import json
-    from dataclasses import asdict
-
     from dh import atomic_write
 
     if not opts.manifest or opts.dry_run or not stats.manifest:
@@ -384,17 +395,86 @@ def write_manifest(opts: Options, stats: Stats) -> None:
         print(f"wrote manifest: {target}")
 
 
-def parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
+def print_report(console: Console, stats: Stats) -> None:
+    entries = sorted(stats.per_file, key=lambda item: item[0])
+    total = len(entries)
+    if not total:
+        return
 
+    width = console.width or 80
+    num_w = len(str(total))
+    idx_w = len(f"[{total:>{num_w}}/{total}]")
+    delta_w = max(1, max(len(str(delta)) for _, delta in entries))
+    gap = 2
+    fname_w = max(8, width - idx_w - delta_w - gap * 2)
+
+    for i, (fname, delta) in enumerate(entries, 1):
+        idx = f"[{i:>{num_w}}/{total}]"
+        if len(fname) > fname_w:
+            cut = max(1, fname_w - 1)
+            shown_name = fname[:cut] + "…"
+        else:
+            shown_name = fname
+        shown_name = shown_name.ljust(fname_w)
+
+        if delta > 0:
+            dstr = f"{delta:>{delta_w}}"
+            style = "yellow"
+        elif delta < 0:
+            dstr = f"{delta:>{delta_w}}"
+            style = "green"
+        else:
+            dstr = f"{0:>{delta_w}}"
+            style = "dim"
+
+        line = Text()
+        line.append(idx, style="cyan")
+        line.append(" " * gap)
+        line.append(shown_name)
+        line.append(" " * gap)
+        line.append(dstr, style=style)
+        console.print(line, highlight=False)
+
+
+def print_summary(console: Console, opts: Options, stats: Stats) -> None:
+    prefix = "[dry-run] " if opts.dry_run else ""
+    lines = [
+        f"{prefix}passes         : {stats.passes}",
+        f"{prefix}files scanned  : {stats.files_scanned}",
+        f"{prefix}base64 found   : {stats.found}",
+        f"{prefix}assets saved   : {stats.saved}",
+        f"{prefix}duplicates     : {stats.duplicates}",
+        f"{prefix}skipped        : {stats.skipped}",
+    ]
+    if opts.replace:
+        lines.append(f"{prefix}files rewritten: {stats.files_changed}")
+    for line in lines:
+        console.print(line, highlight=False, markup=False)
+    if stats.errors:
+        console.print(
+            f"{prefix}errors         : {stats.errors}",
+            style="red",
+            highlight=False,
+            markup=False,
+        )
+
+
+def parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
     from dh import SKIP_DIRS
 
     parser = argparse.ArgumentParser(
         description=(
-            "Recursively extract embedded base64 data-URIs.  "
-            "When -x is used, newly written text assets (CSS/SVG/…) that still "
-            "contain data-URIs are re-processed until none remain."
+            "Recursively extract embedded base64 data-URIs from the given files/directories "
+            "(default: current directory). When -x is used, newly written text assets "
+            "(CSS/SVG/…) that still contain data-URIs are re-processed until none remain."
         ),
         formatter_class=argparse.ArgumentDefaultsHelpFormatter,
+    )
+    parser.add_argument(
+        "inputs",
+        nargs="*",
+        type=Path,
+        help="files and/or directories to scan (default: current directory)",
     )
     parser.add_argument(
         "-x",
@@ -402,20 +482,22 @@ def parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
         action="store_true",
         help="replace data-URIs with relative links and keep extracting until clean",
     )
-    parser.add_argument("-r", "--root", type=Path, default=Path(), help="directory to scan")
     parser.add_argument(
         "-a",
         "--assets",
         type=Path,
         default=Path("assets"),
-        help="output folder (relative paths resolved against --root)",
+        help=(
+            "output folder for extracted assets "
+            "(relative paths resolve against the single input dir, otherwise against cwd)"
+        ),
     )
     parser.add_argument(
         "-s",
         "--suffixes",
         nargs="+",
         default=list(DEFAULT_SUFFIXES),
-        help="file suffixes to scan in the source tree",
+        help="file suffixes to scan inside directories",
     )
     parser.add_argument(
         "-e",
@@ -474,18 +556,37 @@ def parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
 
 
 def main(argv: Sequence[str] | None = None) -> int:
-
     args = parse_args(argv)
-    root: Path = args.root.resolve()
-    if not root.is_dir():
-        print(f"not a directory: {root}", file=sys.stderr)
-        return 2
-    assets: Path = args.assets if args.assets.is_absolute() else (root / args.assets)
+    console = Console()
+
+    raw_inputs = list(args.inputs) if args.inputs else [Path.cwd()]
+    inputs: list[Path] = []
+    for raw in raw_inputs:
+        try:
+            resolved = raw.expanduser().resolve()
+        except OSError as exc:
+            print(f"cannot resolve {raw}: {exc}", file=sys.stderr)
+            return 2
+        if not resolved.exists():
+            print(f"not found: {raw}", file=sys.stderr)
+            return 2
+        inputs.append(resolved)
+
+    if len(inputs) == 1 and inputs[0].is_dir():
+        base = inputs[0]
+    else:
+        base = Path.cwd().resolve()
+
+    assets = args.assets if args.assets.is_absolute() else (base / args.assets)
     assets = assets.resolve()
+
     opts = Options(
-        root=root,
+        roots=tuple(inputs),
         assets=assets,
-        suffixes=frozenset(s if s.startswith(".") else f".{s}" for s in (x.lower() for x in args.suffixes)),
+        suffixes=frozenset(
+            s if s.startswith(".") else f".{s}"
+            for s in (x.lower() for x in args.suffixes)
+        ),
         exclude=frozenset(args.exclude),
         min_size=max(0, args.min_size),
         replace=args.replace,
@@ -493,24 +594,15 @@ def main(argv: Sequence[str] | None = None) -> int:
         dry_run=args.dry_run,
         manifest=args.manifest,
         verbose=args.verbose,
-        #        workers=max(1, MAX_WORKERS),
         overwrite=args.overwrite,
         max_passes=max(1, args.max_passes),
     )
+
     stats = Stats()
     run_until_clean(opts, stats)
     write_manifest(opts, stats)
-    prefix = "[dry-run] " if opts.dry_run else ""
-    print(f"{prefix}passes         : {stats.passes}")
-    print(f"{prefix}files scanned  : {stats.files_scanned}")
-    print(f"{prefix}base64 found   : {stats.found}")
-    print(f"{prefix}assets saved   : {stats.saved}")
-    print(f"{prefix}duplicates     : {stats.duplicates}")
-    print(f"{prefix}skipped        : {stats.skipped}")
-    if opts.replace:
-        print(f"{prefix}files rewritten: {stats.files_changed}")
-    if stats.errors:
-        print(f"{prefix}errors         : {stats.errors}", file=sys.stderr)
+    print_report(console, stats)
+    print_summary(console, opts, stats)
     return 1 if stats.errors else 0
 
 

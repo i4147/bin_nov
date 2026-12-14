@@ -22,9 +22,20 @@ Command-line script:
 
 from __future__ import annotations
 
+import bz2
+import contextlib
+import gzip
+import lzma
+import multiprocessing as mp
+import os
+import shutil
+import subprocess
+import tarfile
+import tempfile
+import zipfile
+
 import argparse
 from pathlib import Path
-from typing import TYPE_CHECKING
 from collections.abc import Iterator
 
 
@@ -57,7 +68,6 @@ def relpath(p: Path, base: Path) -> Path:
 
 
 def find_archives(root: Path) -> Iterator[Path]:
-    import os
 
     from dh import SKIP_DIRS
 
@@ -83,9 +93,6 @@ def target_path(src: Path) -> Path:
 
 
 def _zip_to_tar(src: Path, workdir: Path, tar_path: Path) -> None:
-    import shutil
-    import tarfile
-    import zipfile
 
     extract_dir = workdir / "extracted"
     extract_dir.mkdir()
@@ -104,11 +111,6 @@ def _zip_to_tar(src: Path, workdir: Path, tar_path: Path) -> None:
 
 
 def _to_tar(src: Path, workdir: Path) -> Path:
-    import bz2
-    import gzip
-    import lzma
-    import shutil
-    import subprocess
 
     low = src.name.lower()
     tar_path = workdir / "stream.tar"
@@ -142,7 +144,6 @@ def _to_tar(src: Path, workdir: Path) -> Path:
 
 
 def _brotli_stream(src: Path, dst: Path) -> None:
-    import os
 
     import brotli
 
@@ -169,8 +170,6 @@ def _brotli_stream(src: Path, dst: Path) -> None:
 
 
 def process(src: Path) -> ProcResult:
-    import contextlib
-    import tempfile
 
     try:
         src_size = src.stat().st_size
@@ -198,7 +197,6 @@ def process(src: Path) -> ProcResult:
 
 
 def decompress_one(src: Path) -> tuple[Path, int, int]:
-    import os
 
     import brotli
 
@@ -301,7 +299,6 @@ def run_decompress(paths: list[Path], cwd: Path) -> int:
 
 
 def main(argv: list[str] | None = None) -> int:
-    import multiprocessing as mp
 
     from dh import MAX_WORKERS, fsz
     from loguru import logger

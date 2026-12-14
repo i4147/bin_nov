@@ -13,12 +13,15 @@ Examples:
 
 from __future__ import annotations
 
+import concurrent.futures
+import site
+import sys
+
 import pathlib
 from typing import TYPE_CHECKING
 
 
 def get_site_directories() -> tuple[list[pathlib.Path], list[pathlib.Path]]:
-    import site
 
     site_dirs = [pathlib.Path(p) for p in site.getsitepackages()]
     user_site = pathlib.Path(site.getusersitepackages())
@@ -66,7 +69,6 @@ def find_duplicate_packages(
 def process_system_directories(
     system_dirs: list[pathlib.Path],
 ) -> dict[str, pathlib.Path]:
-    import concurrent.futures
 
     system_packages = {}
     with concurrent.futures.ThreadPoolExecutor(max_workers=len(system_dirs) or 1) as executor:
@@ -84,7 +86,6 @@ def process_system_directories(
 
 
 def process_user_directories(user_dirs: list[pathlib.Path]) -> dict[str, pathlib.Path]:
-    import concurrent.futures
 
     user_packages = {}
     with concurrent.futures.ThreadPoolExecutor(max_workers=len(user_dirs) or 1) as executor:
@@ -141,8 +142,6 @@ def analyze_package_versions(
 
 
 def main() -> None:
-    import concurrent.futures
-    import sys
 
     print("Python Package Duplicate Checker")
     print("-" * 40)

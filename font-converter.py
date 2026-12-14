@@ -9,6 +9,9 @@ Usage:
 """
 
 from __future__ import annotations
+
+import argparse
+from functools import partial
 from pathlib import Path
 
 from fontTools.ttLib import TTFont
@@ -85,8 +88,6 @@ def convert(path: Path, target: str, keep: bool) -> None:
 
 
 def main() -> int:
-    import argparse
-    from functools import partial
     from dh import cprint, get_files, mpf
 
     parser = argparse.ArgumentParser(description="Convert .otf/.ttf/.woff/.woff2 files in the current directory.")

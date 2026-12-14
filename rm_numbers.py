@@ -7,6 +7,15 @@ Batch-clean filenames recursively by stripping numbering patterns, with dry-run 
 
 from __future__ import annotations
 
+import argparse
+import contextlib
+import json
+import os
+import time
+import unicodedata
+from multiprocessing import Pool
+from uuid import uuid4
+
 from typing import TYPE_CHECKING
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -62,7 +71,6 @@ class ConflictError(Exception):
 
 
 def _clean_stem(stem: str, cfg: CleanConfig) -> str:
-    import unicodedata
 
     for pattern, repl in cfg.rules:
         if cfg.trailing_only:
@@ -108,7 +116,6 @@ def walk_files(root: Path, cfg: CleanConfig) -> list[Path]:
     result: list[Path] = []
 
     def _walk(dir_: Path, depth: int) -> None:
-        import os
 
         if cfg.max_depth is not None and depth > cfg.max_depth:
             return
@@ -139,7 +146,6 @@ def _clean_worker(args: tuple[Path, CleanConfig]) -> tuple[Path, Path]:
 
 
 def build_plan(files: list[Path], cfg: CleanConfig) -> list[tuple[Path, Path]]:
-    from multiprocessing import Pool
 
     if not files:
         return []
@@ -173,11 +179,6 @@ def build_plan(files: list[Path], cfg: CleanConfig) -> list[tuple[Path, Path]]:
 
 
 def execute_plan(plan: list[tuple[Path, Path]], cfg: CleanConfig) -> list[RenameResult]:
-    import contextlib
-    import json
-    import os
-    import time
-    from uuid import uuid4
 
     from dh import atomic_write
 
@@ -239,8 +240,6 @@ def clean_filenames(root: Optional[Path] = None, cfg: Optional[CleanConfig] = No
 
 
 def undo_renames(log_path: Path) -> list[RenameResult]:
-    import json
-    import os
 
     if not log_path.exists():
         return []
@@ -286,7 +285,6 @@ def _print_summary(results: list[RenameResult]) -> None:
 
 
 def cli(argv: Optional[list[str]] = None) -> int:
-    import argparse
 
     from dh import MAX_WORKERS
 

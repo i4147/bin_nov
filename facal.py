@@ -13,6 +13,8 @@ Examples:
 
 from __future__ import annotations
 
+import sys
+
 from datetime import date
 
 
@@ -161,7 +163,6 @@ def format_calendar(jy: int, jm: int) -> list[str]:
 
 
 def main() -> None:
-    import sys
 
     from faprint import faprint
 

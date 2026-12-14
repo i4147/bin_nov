@@ -13,6 +13,8 @@ Examples:
 
 from __future__ import annotations
 
+import shutil
+
 from pathlib import Path
 
 
@@ -25,7 +27,6 @@ def has_lua(root_dir: Path) -> bool:
 
 
 def move_to_start(src: Path) -> None:
-    import shutil
 
     dest = "/data/data/com.termux/files/home/.vim/pack/plugins/start"
     if not Path(dest).exists():

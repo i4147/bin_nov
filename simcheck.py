@@ -2,6 +2,22 @@
 
 from __future__ import annotations
 
+import argparse
+import ast
+import concurrent.futures as cf
+import datetime
+import difflib
+import fnmatch
+import hashlib
+import html
+import json
+import os
+import subprocess
+import sysconfig
+import time
+import webbrowser
+from collections import defaultdict
+
 import itertools
 import re
 import shutil
@@ -38,11 +54,9 @@ HAVE_SDHASH: bool = SDHASH_BIN is not None
 
 
 def _stdlib_names() -> set[str]:
-    import os
 
     if hasattr(sys, "stdlib_module_names"):  # py>=3.10
         return set(sys.stdlib_module_names)
-    import sysconfig
 
     names = set(sys.builtin_module_names)
     stdlib_dir = sysconfig.get_paths().get("stdlib")
@@ -112,7 +126,6 @@ def tokenize(text: str) -> list[str]:
 
 
 def _sdhash_timeout() -> int:
-    import os
 
     try:
         return int(os.environ.get("SIMCHECK_SDHASH_TIMEOUT", "120"))
@@ -121,7 +134,6 @@ def _sdhash_timeout() -> int:
 
 
 def sdhash_get(path: Path) -> str | None:
-    import subprocess
 
     if not HAVE_SDHASH:
         return None
@@ -140,7 +152,6 @@ _INT_RE = re.compile(r"\d+")
 
 
 def sdhash_compare(h1: str, h2: str) -> int | None:
-    import subprocess
 
     if not HAVE_SDHASH or not h1 or not h2:
         return None
@@ -170,7 +181,6 @@ def find_py_files(
     min_size: int,
     max_size: int,
 ) -> list[Path]:
-    import fnmatch
 
     it = root.rglob("*") if recursive else root.iterdir()
     results: list[Path] = []
@@ -201,8 +211,6 @@ def find_py_files(
 
 
 def analyze_file(path: Path) -> dict:
-    import ast
-    import hashlib
 
     text = path.read_text(encoding="utf-8", errors="replace")
     info = {
@@ -247,7 +255,6 @@ def analyze_file(path: Path) -> dict:
 
 
 def compute_hashes(info: dict, minhash_perm: int = 128) -> None:
-    import hashlib
 
     text = info["text"]
     toks = tokenize(text)
@@ -283,7 +290,6 @@ def compute_hashes(info: dict, minhash_perm: int = 128) -> None:
 
 
 def _analyze_worker(path: Path, minhash_perm: int, compute_hashes_flag: bool) -> dict:
-    import hashlib
 
     info = analyze_file(path)
     if compute_hashes_flag:
@@ -317,7 +323,6 @@ def _analyze_worker_safe(path: Path, minhash_perm: int, compute_hashes_flag: boo
 
 
 def analyze_all(paths: list[Path], workers: int, minhash_perm: int, compute_hashes_flag: bool, log: Log) -> list[dict]:
-    import concurrent.futures as cf
 
     if workers <= 1 or len(paths) <= 1:
         results = [_analyze_worker_safe(p, minhash_perm, compute_hashes_flag) for p in paths]
@@ -344,7 +349,6 @@ def analyze_all(paths: list[Path], workers: int, minhash_perm: int, compute_hash
 
 
 def pair_similarity(a: dict, b: dict) -> dict:
-    import difflib
 
     res: dict = {}
 
@@ -427,8 +431,6 @@ def compute_best_score(sim: dict) -> float:
 
 
 def compute_pairs(files: list[dict], workers: int, threshold: float, log: Log) -> tuple[list[dict], float]:
-    import concurrent.futures as cf
-    import time
 
     n = len(files)
     if n < 2:
@@ -483,7 +485,6 @@ def compute_pairs(files: list[dict], workers: int, threshold: float, log: Log) -
 
 
 def esc(x: str) -> str:
-    import html
 
     return html.escape("" if x is None else str(x))
 
@@ -545,8 +546,6 @@ def render_report(
     stats: dict,
     top_n: int,
 ) -> str:
-    import datetime
-    from collections import defaultdict
 
     now = datetime.datetime.now().strftime("%Y-%m-%d %H:%M:%S")
     parts: list[str] = []
@@ -808,8 +807,6 @@ def render_markdown(
     stats: dict,
     top_n: int,
 ) -> str:
-    import datetime
-    from collections import defaultdict
 
     now = datetime.datetime.now().strftime("%Y-%m-%d %H:%M:%S")
     L: list[str] = []
@@ -1056,8 +1053,6 @@ def render_json(
     stats: dict,
     top_n: int,
 ) -> str:
-    import datetime
-    import json
 
     shown = pair_results[:top_n] if top_n > 0 else pair_results
     payload = {
@@ -1078,11 +1073,6 @@ def render_json(
 
 
 def main() -> int:
-    import argparse
-    import os
-    import time
-    import webbrowser
-    from collections import defaultdict
 
     ap = argparse.ArgumentParser(
         description="Similarity & dependency report for standalone Python scripts.",

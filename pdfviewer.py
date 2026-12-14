@@ -25,6 +25,18 @@ Usage:
 
 from __future__ import annotations
 
+import termios
+import tty
+
+import argparse
+import io
+import os
+import re
+import select
+import shutil
+import unicodedata
+from pathlib import Path
+
 import sys
 
 try:
@@ -51,7 +63,6 @@ LEAVE_ALT: str = "\x1b[?1049l"
 
 def char_cells(ch: str) -> int:
     """Terminal cells occupied by one character (best effort)."""
-    import unicodedata
 
     if unicodedata.combining(ch):
         return 0
@@ -79,7 +90,6 @@ def fit_cells(s: str, width: int) -> str:
 
 def wrap_line(line: str, width: int) -> list[str]:
     """Wrap one line to *width* cells, preferring word boundaries."""
-    import re
 
     if width <= 0 or text_cells(line) <= width:
         return [line]
@@ -143,7 +153,6 @@ class _PageTextConverter(TextConverter):
     """TextConverter variant that keeps extracted text in memory."""
 
     def __init__(self, rsrcmgr: PDFResourceManager, laparams: LAParams) -> None:
-        import io
 
         super().__init__(rsrcmgr, io.StringIO(), laparams=laparams)
         self._chunks: list[str] = []
@@ -209,8 +218,6 @@ class Extractor:
 
 
 def read_key(fd: int, timeout: float | None = None) -> str | None:
-    import os
-    import select
 
     ready, _, _ = select.select([fd], [], [], timeout)
     if not ready:
@@ -252,7 +259,6 @@ class Viewer:
 
     @staticmethod
     def term_size() -> tuple[int, int]:
-        import shutil
 
         size = shutil.get_terminal_size((80, 24))
         return max(1, size.columns), max(2, size.lines)
@@ -283,7 +289,6 @@ class Viewer:
     # -- drawing ----------------------------------------------------------
 
     def _status(self, cols: int, rows: int) -> str:
-        from pathlib import Path
 
         name = Path(self.path).name
         total = len(self._lines(self.index, cols))
@@ -416,8 +421,6 @@ def print_all(path: str, start_page: int = 1) -> int:
 
 
 def main(argv: list[str] | None = None) -> int:
-    import argparse
-    from pathlib import Path
 
     parser = argparse.ArgumentParser(
         prog="ptv",
@@ -453,9 +456,6 @@ def main(argv: list[str] | None = None) -> int:
         viewer = Viewer(str(path), args.page)
     except ExtractError as exc:
         sys.exit(f"ptv: could not open {args.file!r}: {exc}")
-
-    import termios
-    import tty
 
     fd = sys.stdin.fileno()
     saved = termios.tcgetattr(fd)

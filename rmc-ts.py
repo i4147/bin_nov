@@ -7,6 +7,12 @@ Strip comments and docstrings from Python files in place using the tree-sitter p
 
 from __future__ import annotations
 
+import itertools
+import keyword
+import os
+import textwrap
+from concurrent.futures import ProcessPoolExecutor
+
 import argparse
 import ast
 from collections import deque
@@ -105,7 +111,6 @@ def candidates(body: str, first: str) -> list[str]:
 
 @functools.lru_cache(maxsize=1024)
 def is_code(body: str) -> bool:
-    import keyword
 
     word = WORD.match(body)
     first = word.group() if word else ""
@@ -135,8 +140,6 @@ def is_plain(src: bytes, pos: int) -> bool:
 
 
 def code_block_rows(lines: list[bytes]) -> set[int]:
-    import itertools
-    import textwrap
 
     rows: set[int] = set()
     groups = itertools.groupby(range(len(lines)), key=lambda i: bool(COMMENT_LINE.match(lines[i])))
@@ -284,7 +287,6 @@ class Walker:
         self.seen: set[Path] = set()
 
     def __iter__(self) -> Iterator[str]:
-        import os
 
         from dh import SKIP_DIRS
         from rich.text import Text
@@ -351,7 +353,6 @@ class App:
                 yield self.stripper.run(path)
 
     def parallel(self, paths: Walker) -> Iterator[Result]:
-        from concurrent.futures import ProcessPoolExecutor
 
         window = 4 * self.workers
         pool = ProcessPoolExecutor(max_workers=self.workers)

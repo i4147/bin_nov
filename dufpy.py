@@ -1,5 +1,9 @@
 #!/data/data/com.termux/files/usr/bin/env python
 from __future__ import annotations
+
+import os
+from collections import defaultdict
+from concurrent.futures import ProcessPoolExecutor
 import argparse
 import ast
 from dataclasses import dataclass
@@ -134,7 +138,6 @@ def process_file(path_text: str) -> ProcessResult:
 
 
 def _iter_results(paths: list[Path], workers: int) -> Iterable[ProcessResult]:
-    from concurrent.futures import ProcessPoolExecutor
 
     total = len(paths)
     path_strs = [str(p) for p in paths]
@@ -154,7 +157,6 @@ def process_files(
     workers: int | None,
     show_progress: bool,
 ) -> list[ProcessResult]:
-    import os
 
     total = len(paths)
     if total == 0:
@@ -219,7 +221,6 @@ def process_files(
 def identify_duplicates(
     results: list[ProcessResult],
 ) -> tuple[list[DuplicateGroup], list[ProcessingFailure]]:
-    from collections import defaultdict
 
     candidates: dict[str, list[Path]] = defaultdict(list)
     failures: list[ProcessingFailure] = []

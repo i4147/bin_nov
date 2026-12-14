@@ -13,6 +13,11 @@ Examples:
 
 from __future__ import annotations
 
+import readline
+
+import rlcompleter
+from pathlib import Path
+
 from typing import TYPE_CHECKING
 import sys
 
@@ -34,8 +39,6 @@ class BasicEditor(App):
         self.is_dirty = False
 
     def setup_readline(self) -> None:
-        import rlcompleter
-        import readline
 
         readline.parse_and_bind("tab: complete")
         readline.set_completer(rlcompleter.Completer(namespace=sys.modules).complete)
@@ -53,7 +56,6 @@ class BasicEditor(App):
         yield Footer()
 
     def on_mount(self) -> None:
-        from pathlib import Path
         from textual.log import TextLog
         from textual.widgets import TextEditor
 
@@ -75,7 +77,6 @@ class BasicEditor(App):
             log.write("New file. Use Ctrl+O to open or Ctrl+S to save.")
 
     def action_open_file(self) -> None:
-        from pathlib import Path
         from textual.log import TextLog
         from textual.widgets import TextEditor
 
@@ -98,7 +99,6 @@ class BasicEditor(App):
             log.write(f"Error opening file: {e}")
 
     def action_save_file(self) -> None:
-        from pathlib import Path
         from dh import atomic_write
         from textual.log import TextLog
         from textual.widgets import TextEditor

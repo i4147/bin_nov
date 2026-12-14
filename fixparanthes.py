@@ -13,6 +13,10 @@ Examples:
 
 from __future__ import annotations
 
+import json
+import sys
+from pathlib import Path
+
 import re
 
 
@@ -65,9 +69,6 @@ def fix_literal(match: re.Match) -> str:
 
 
 def main() -> None:
-    import json
-    import sys
-    from pathlib import Path
 
     from dh import atomic_write
 

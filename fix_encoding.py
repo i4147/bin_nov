@@ -22,6 +22,14 @@ Command-line script:
 
 from __future__ import annotations
 
+import codecs
+import fnmatch
+import math
+import sys
+import time
+from concurrent.futures import ProcessPoolExecutor
+from functools import partial
+
 import argparse
 import os
 from collections import Counter
@@ -97,7 +105,6 @@ def walk(root: Path, skip_dirs: frozenset[str]) -> Iterator[Path]:
 
 
 def is_selected(name: str, include: Sequence[str], exclude: Sequence[str]) -> bool:
-    import fnmatch
 
     if include and not any(fnmatch.fnmatch(name, pattern) for pattern in include):
         return False
@@ -130,7 +137,6 @@ def iter_text_files(
 
 
 def detect_encoding(data: bytes, assume: str | None, candidates: Sequence[str] = ()) -> str:
-    import codecs
 
     from charset_normalizer import from_bytes
 
@@ -158,7 +164,6 @@ def detect_encoding(data: bytes, assume: str | None, candidates: Sequence[str] =
 
 
 def convert(data: bytes, encoding: str, opts: Options) -> bytes:
-    import codecs
 
     if encoding in UTF8_NAMES:
         payload = data
@@ -201,14 +206,11 @@ def process_file(path: Path, opts: Options) -> Result:
 
 
 def compute_chunksize(total: int, jobs: int) -> int:
-    import math
 
     return max(1, min(64, math.ceil(total / (jobs * 4))))
 
 
 def run(files: Sequence[Path], opts: Options, jobs: int) -> Iterator[Result]:
-    from concurrent.futures import ProcessPoolExecutor
-    from functools import partial
 
     worker = partial(process_file, opts=opts)
     workers = min(jobs, len(files))
@@ -246,7 +248,6 @@ def make_row(
 
 
 def configure_logging(log_file: Path | None) -> None:
-    import sys
 
     from loguru import logger
 
@@ -257,7 +258,6 @@ def configure_logging(log_file: Path | None) -> None:
 
 
 def codec_name(value: str) -> str:
-    import codecs
 
     try:
         return codecs.lookup(value).name
@@ -294,7 +294,6 @@ def parse_args(argv: Sequence[str] | None) -> argparse.Namespace:
 
 
 def main(argv: Sequence[str] | None = None) -> int:
-    import time
 
     from dh import MAX_WORKERS, SKIP_DIRS
     from loguru import logger

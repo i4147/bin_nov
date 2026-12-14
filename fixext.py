@@ -22,6 +22,10 @@ Command-line script:
 
 from __future__ import annotations
 
+import os
+import sys
+from multiprocessing import Pool
+
 import argparse
 from typing import TYPE_CHECKING
 from dataclasses import dataclass
@@ -98,8 +102,6 @@ class Color:
 
     @classmethod
     def can_colorize(cls) -> bool:
-        import os
-        import sys
 
         if os.environ.get("NO_COLOR"):
             return False
@@ -509,7 +511,6 @@ def process_file_worker(args: tuple[Path, Path]) -> MismatchResult | None:
 
 
 def scan_directory(directory: str) -> list[MismatchResult]:
-    from multiprocessing import Pool
 
     from dh import MAX_WORKERS, SKIP_DIRS
     from loguru import logger

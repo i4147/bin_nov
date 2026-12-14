@@ -7,6 +7,11 @@ Unified recursive file/folder watcher.
 
 from __future__ import annotations
 
+import contextlib
+import shutil
+import time
+import traceback
+
 import argparse
 import sys
 import threading
@@ -61,7 +66,6 @@ class ChangeHandler(FileSystemEventHandler):
         tail_n: int = 10,
         stop_event: threading.Event | None = None,
     ) -> None:
-        import time
 
         super().__init__()
         self.root = root
@@ -95,8 +99,6 @@ class ChangeHandler(FileSystemEventHandler):
         return not (self.excluded_exts is not None and path_matches_ext(src_path, self.excluded_exts))
 
     def _safe_copy(self, src: Path, rel: str) -> None:
-        import shutil
-        import traceback
 
         try:
             dst = self.dest_dir / rel
@@ -111,7 +113,6 @@ class ChangeHandler(FileSystemEventHandler):
         return self.pattern in "".join(tail_file(path, self.tail_n))
 
     def _queue(self, src_path: Path, reason: str) -> None:
-        import time
 
         if not self._should_process(src_path):
             return
@@ -120,7 +121,6 @@ class ChangeHandler(FileSystemEventHandler):
             self.flush()
 
     def flush(self) -> None:
-        import time
 
         from dh import fsz
 
@@ -264,7 +264,6 @@ def do_initial_copy(
     excluded: tuple[str, ...] | None,
     dest_dir: Path,
 ) -> None:
-    import shutil
 
     for t in targets:
         if t.is_file():
@@ -292,8 +291,6 @@ def do_initial_copy(
 
 
 def main(argv: list[str] | None = None) -> int:
-    import contextlib
-    import time
 
     from watchdog.observers import Observer
 

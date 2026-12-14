@@ -49,6 +49,9 @@ Command-line script:
 
 from __future__ import annotations
 
+from concurrent.futures import ProcessPoolExecutor, as_completed
+from typing import cast
+
 import argparse
 from typing import TYPE_CHECKING
 
@@ -206,7 +209,6 @@ def _run_parallel(
     tasks: list,
     workers: int,
 ) -> list:
-    from concurrent.futures import ProcessPoolExecutor, as_completed
 
     if not tasks:
         return []
@@ -348,7 +350,6 @@ def _worker_invert(task: Any) -> tuple[str, bool, str]:
 
 
 def _extract_gif_frames(path: Path, dup_mean: float, dup_frac: float) -> list["np.ndarray"]:
-    from typing import cast
 
     if not (_HAS_PIL and _HAS_NUMPY):
         msg = "Pillow + numpy are required for GIF extraction"

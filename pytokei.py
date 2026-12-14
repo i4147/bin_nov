@@ -22,6 +22,8 @@ Command-line script:
 
 from __future__ import annotations
 
+import re
+
 import argparse
 from pathlib import Path
 from typing import TYPE_CHECKING
@@ -102,7 +104,6 @@ def count_file(
     language: str,
     excludes: set[str],
 ) -> tuple[int, int, int]:
-    import re
 
     if _contains_exclude(path, excludes):
         return (0, 0, 0)

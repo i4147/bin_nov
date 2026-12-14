@@ -7,6 +7,9 @@ Cut or reverse videos.
 
 from __future__ import annotations
 
+import subprocess
+from pathlib import Path
+
 import argparse
 import sys
 from typing import TYPE_CHECKING
@@ -42,7 +45,6 @@ def cut_video(
     time_scale: Optional[int] = None,
     ms_per_second: int = 1000,
 ) -> None:
-    from pathlib import Path
 
     try:
         import cv2
@@ -141,7 +143,6 @@ def reverse_video(
     preset: str = "ultrafast",
     crf: Optional[int] = 23,
 ) -> None:
-    import subprocess
 
     cmd = ["ffmpeg", "-i", input_path, "-vf", "reverse"]
     if keep_audio:

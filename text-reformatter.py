@@ -5,6 +5,9 @@
 
 from __future__ import annotations
 
+import os
+import tempfile
+
 import argparse
 import ast
 import re
@@ -77,8 +80,6 @@ def _read_bytes(path: Path) -> bytes | None:
 
 def atomic_write_bytes(path: Path, data: bytes) -> None:
     """Write to a temp file in the same directory, then rename it into place."""
-    import os
-    import tempfile
 
     fd, tmp_name = tempfile.mkstemp(dir=path.parent, prefix=f".{path.name}.", suffix=".tmp")
     try:
@@ -181,7 +182,6 @@ FORMATTERS: dict[str, Callable[[Path, int], bool]] = {
 
 def iter_files(root: Path, suffix: str):
     """Walk the tree, pruning skipped directories before descending into them."""
-    import os
 
     for dirpath, dirnames, filenames in os.walk(root):
         dirnames[:] = sorted(d for d in dirnames if d not in SKIP_DIRS)

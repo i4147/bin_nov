@@ -10,6 +10,8 @@ Usage:
 
 from __future__ import annotations
 
+from textwrap import dedent
+
 import argparse
 import sys
 from typing import TYPE_CHECKING
@@ -43,7 +45,6 @@ def init_project(
     description: str,
     python_version: str,
 ) -> Path:
-    from textwrap import dedent
 
     if not PROJECT_NAME_RE.fullmatch(project_name):
         msg = "Project name may contain letters, numbers, dots, underscores, and hyphens only."

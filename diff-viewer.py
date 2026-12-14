@@ -9,6 +9,12 @@ Requires: pygit2 (pure Python bindings to libgit2; no `git` binary is invoked).
 
 from __future__ import annotations
 
+import curses
+
+import argparse
+import functools
+import os
+
 import sys
 from pathlib import Path
 
@@ -57,7 +63,6 @@ viewer keys:
 
 
 def positive_int(value: str) -> int:
-    import argparse
 
     try:
         number = int(value)
@@ -69,7 +74,6 @@ def positive_int(value: str) -> int:
 
 
 def non_negative_int(value: str) -> int:
-    import argparse
 
     try:
         number = int(value)
@@ -139,7 +143,6 @@ def brief_report(diff: pygit2.Diff, repo: pygit2.Repository) -> list[str]:
     rows = []
 
     def rel(path: str) -> str:
-        import os
 
         return os.path.relpath(workdir / path, cwd)
 
@@ -175,7 +178,6 @@ def classify(line: str) -> str:
 
 
 def init_colors() -> bool:
-    import curses
 
     if not curses.has_colors():
         return False
@@ -196,7 +198,6 @@ KIND_TO_PAIR: dict[str, int] = {"add": PAIR_ADD, "del": PAIR_DEL, "hunk": PAIR_H
 
 
 def prompt(stdscr: Any, text: str) -> str:
-    import curses
 
     h, w = stdscr.getmaxyx()
     curses.echo()
@@ -211,7 +212,6 @@ def prompt(stdscr: Any, text: str) -> str:
 
 
 def viewer(stdscr: Any, lines: list[str], use_color: bool) -> None:
-    import curses
 
     try:
         curses.curs_set(0)
@@ -280,9 +280,6 @@ def viewer(stdscr: Any, lines: list[str], use_color: bool) -> None:
 
 
 def main(argv: list[str] | None = None) -> int:
-    import argparse
-    import curses
-    import functools
 
     parser = argparse.ArgumentParser(
         prog="diff_viewer.py",

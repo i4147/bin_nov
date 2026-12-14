@@ -22,6 +22,15 @@ Command-line script:
 
 from __future__ import annotations
 
+import ast
+import hashlib
+import json
+import multiprocessing as mp
+import subprocess
+import sys
+import tarfile
+import zipfile
+
 import argparse
 import os
 from typing import TYPE_CHECKING
@@ -39,7 +48,6 @@ except Exception:
 
 
 def _hash_bytes(data: bytes) -> str:
-    import hashlib
 
     try:
         import xxhash
@@ -347,7 +355,6 @@ def load_mapping(path: str | os.PathLike | None) -> dict[str, str]:
 
 
 def load_stdlib(source: str, extra_file: str | os.PathLike | None) -> set[str]:
-    import sys
 
     mods: set[str] = set()
     if source in ("embedded", "both"):
@@ -433,7 +440,6 @@ _DYN_RE = re.compile(r'(?:import_module|__import__)\(\s*[\'"]([\w.]+)[\'"]\s*\)'
 
 
 def extract_ast(source: str) -> dict[str, set[str]]:
-    import ast
 
     res = _EMPTY_RESULT()
     try:
@@ -508,7 +514,6 @@ def _merge_into(dst: dict[str, set[str]], src: dict[str, set[str]]) -> None:
 
 
 def _extract_from_notebook(text: str, extractor: str) -> dict[str, set[str]]:
-    import json
 
     res = _EMPTY_RESULT()
     try:
@@ -524,7 +529,6 @@ def _extract_from_notebook(text: str, extractor: str) -> dict[str, set[str]]:
 
 
 def _extract_from_zip(path: Path, extractor: str) -> dict[str, set[str]]:
-    import zipfile
 
     res = _EMPTY_RESULT()
     try:
@@ -543,7 +547,6 @@ def _extract_from_zip(path: Path, extractor: str) -> dict[str, set[str]]:
 
 
 def _extract_from_tar(path: Path, extractor: str) -> dict[str, set[str]]:
-    import tarfile
 
     res = _EMPTY_RESULT()
     low = path.name.lower()
@@ -625,7 +628,6 @@ def _file_cache_key(path: Path) -> tuple[float, str]:
 
 
 def load_cache(path: Path) -> dict[str, Any]:
-    import json
 
     try:
         with path.open(encoding="utf-8") as f:
@@ -635,7 +637,6 @@ def load_cache(path: Path) -> dict[str, Any]:
 
 
 def save_cache(path: Path, data: dict[str, Any]) -> None:
-    import json
 
     try:
         with path.open("w", encoding="utf-8") as f:
@@ -720,7 +721,6 @@ def filter_packages(
 
 
 def run_scan(args: argparse.Namespace) -> int:
-    import multiprocessing as mp
 
     from dh import MAX_WORKERS
 
@@ -827,7 +827,6 @@ def _write_lines(path: str | os.PathLike, lines: Sequence[str]) -> None:
 
 
 def _pip_freeze(pip_cmd: str) -> Optional[set[str]]:
-    import subprocess
 
     try:
         proc = subprocess.run(

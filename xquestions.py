@@ -13,7 +13,7 @@ import argparse
 import re
 from pathlib import Path
 
-OUTPUT = Path("q.txt")
+OUTPUT: Path = Path("q.txt")
 
 # Text-based file extensions to scan
 TEXT_EXT: set[str] = {
@@ -30,7 +30,7 @@ TEXT_EXT: set[str] = {
     ".yml",
 }
 
-TERMINATORS = ".!?؟…"
+TERMINATORS: str = ".!?؟…"
 
 # A sentence is a run of characters up to a sentence terminator or line break,
 # plus the terminator(s) that close it.

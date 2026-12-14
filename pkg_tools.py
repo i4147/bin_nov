@@ -48,6 +48,16 @@ Command-line script:
 
 from __future__ import annotations
 
+import difflib
+import io
+import os
+import shutil
+import subprocess
+import sys
+import time
+import zipfile
+from concurrent.futures import ProcessPoolExecutor
+
 import argparse
 import urllib.error
 import urllib.request
@@ -89,7 +99,6 @@ def run_cmd(
     timeout: Optional[int] = None,
     **kw: Any,
 ) -> tuple[int, str, str]:
-    import subprocess
 
     try:
         proc = subprocess.run(
@@ -130,7 +139,6 @@ def read_package_list(path: Path | str) -> list[str]:
 
 
 def default_workers() -> int:
-    import os
 
     return min(max(1, (os.cpu_count() or 2) // 2), 8)
 
@@ -140,7 +148,6 @@ def parallel_map(
     items: Sequence[Any],
     workers: int,
 ) -> list[Any]:
-    from concurrent.futures import ProcessPoolExecutor
 
     if not items:
         return []
@@ -151,7 +158,6 @@ def parallel_map(
 
 
 def fuzzy_partial_ratio(query: str, candidate: str) -> float:
-    import difflib
 
     if _rapidfuzz is not None:
         return float(_rapidfuzz.partial_ratio(query, candidate))
@@ -169,14 +175,11 @@ def confirm(prompt: str) -> bool:
 
 
 def pip_run_subprocess(args: Sequence[str], timeout: Optional[int] = None) -> tuple[int, str, str]:
-    import sys
 
     return run_cmd([sys.executable, "-m", "pip", *args], timeout=timeout)
 
 
 def pip_run_api(args: Sequence[str]) -> tuple[int, str, str]:
-    import io
-    import sys
 
     try:
         from pip._internal.cli.main import main as pip_main
@@ -263,7 +266,6 @@ def _apt_reinstall_one(pkg: str) -> bool:
 
 
 def cmd_apt_reinstall(args: argparse.Namespace) -> int:
-    import os
 
     path = Path(args.file).expanduser()
     print(f"Reading packages from: {path}")
@@ -292,7 +294,6 @@ _WHEEL_META_SUFFIXES: tuple[str, str] = (".dist-info/WHEEL", ".dist-info/METADAT
 
 
 def is_pure_wheel(path: Path) -> bool:
-    import zipfile
 
     if "-none-any" in path.stem:
         return True
@@ -337,7 +338,6 @@ def describe_wheel(path: Path) -> str:
 
 
 def _install_one_wheel(arg: tuple[str, bool]) -> tuple[str, bool, str]:
-    import sys
 
     path_str, is_pure = arg
     cmd = [sys.executable, "-m", "pip", "install"]
@@ -352,7 +352,6 @@ def _install_one_wheel(arg: tuple[str, bool]) -> tuple[str, bool, str]:
 
 
 def cmd_wheel_install(args: argparse.Namespace) -> int:
-    import sys
 
     from dh import MAX_WORKERS, cprint
 
@@ -393,7 +392,6 @@ def cmd_wheel_install(args: argparse.Namespace) -> int:
 
 
 def cmd_wheel_install_local(args: argparse.Namespace) -> int:
-    import sys
 
     from dh import cprint
 
@@ -448,8 +446,6 @@ def _installed_versions() -> dict[str, Any]:
 
 
 def cmd_wheel_move_installed(args: argparse.Namespace) -> int:
-    import shutil
-    import sys
 
     from dh import cprint
 
@@ -494,7 +490,6 @@ def cmd_wheel_move_installed(args: argparse.Namespace) -> int:
 
 
 def _list_installed_packages() -> list[str]:
-    import sys
 
     rc, out, _ = run_cmd([sys.executable, "-m", "pip", "freeze"])
     if rc != 0:
@@ -509,7 +504,6 @@ def _list_installed_packages() -> list[str]:
 
 
 def _cached_installed_list(cache_file: Path, max_age: float) -> list[str]:
-    import time
 
     from dh import atomic_write
 
@@ -609,7 +603,6 @@ def cmd_pip_uninstall_flake8(args: argparse.Namespace) -> int:
 def _reinstall_one_subprocess(
     arg: tuple[str, str, int, bool, bool],
 ) -> tuple[str, bool, str]:
-    import subprocess
 
     pkg, pip_cmd, timeout, with_deps, dry = arg
     cmd = [pip_cmd, "install", "--force-reinstall", "--upgrade"]
@@ -632,7 +625,6 @@ def _reinstall_one_subprocess(
 
 
 def cmd_pip_reinstall_list(args: argparse.Namespace) -> int:
-    import shutil
 
     from dh import MAX_WORKERS
 
@@ -687,7 +679,6 @@ def _pypi_exists(name: str, timeout: int = 5) -> bool:
 
 
 def _reinstall_pypi_one(arg: tuple[str, bool, bool]) -> tuple[str, bool]:
-    import sys
 
     pkg, with_deps, skip_check = arg
     if not skip_check and not _pypi_exists(pkg):

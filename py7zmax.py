@@ -13,14 +13,15 @@ Examples:
 
 from __future__ import annotations
 
+import contextlib
+import lzma
+import sys
+from pathlib import Path
+
 import os
 
 
 def main() -> int:
-    import contextlib
-    import lzma
-    import sys
-    from pathlib import Path
 
     import py7zr
 

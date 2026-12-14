@@ -13,9 +13,10 @@ Examples:
 
 from __future__ import annotations
 
+import sys
+
 
 def get_installed_packages() -> list[str]:
-    import sys
 
     from dh import runcmd
 

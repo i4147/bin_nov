@@ -22,6 +22,9 @@ Command-line script:
 
 from __future__ import annotations
 
+import subprocess
+from typing import cast
+
 import argparse
 import sys
 from typing import TYPE_CHECKING, Any
@@ -84,7 +87,6 @@ class SubprocessBackend:
         self._repo = repo.resolve()
 
     def _run(self, *args: str) -> str:
-        import subprocess
 
         result = subprocess.run(
             ["git", *args],
@@ -96,7 +98,6 @@ class SubprocessBackend:
         return result.stdout
 
     def iter_commits(self) -> Iterator[CommitReport]:
-        import subprocess
 
         log = self._run("log", "--pretty=format:%H")
         shas = [line.strip() for line in log.splitlines() if line.strip()]
@@ -162,7 +163,6 @@ class GitPythonBackend:
         self._repo = gitpython.Repo(str(repo.resolve()))
 
     def iter_commits(self) -> Iterator[CommitReport]:
-        from typing import cast
 
         for commit in self._repo.iter_commits():
             added: list[str] = []
@@ -198,7 +198,6 @@ class Pygit2Backend:
         self._repo = pygit2.Repository(str(repo.resolve()))
 
     def iter_commits(self) -> Iterator[CommitReport]:
-        from typing import cast
 
         walker = self._repo.walk(
             self._repo.head.target,

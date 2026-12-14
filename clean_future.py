@@ -11,6 +11,10 @@ Requires Python 3.10+.
 
 from __future__ import annotations
 
+import ast
+from concurrent.futures import ProcessPoolExecutor
+from pathlib import Path
+
 from typing import TYPE_CHECKING
 import sys
 from typing import Iterator, Sequence
@@ -25,7 +29,6 @@ def strip_future_imports(text: str) -> str:
 
     Raises :class:`SyntaxError` if *text* is not valid Python.
     """
-    import ast
 
     tree = ast.parse(text)
 
@@ -67,7 +70,6 @@ def _process_one(path_str: str) -> tuple[str, int, int, str | None]:
     ``before == after`` iff the file was not modified.  ``error`` non-None
     means the file was skipped (never a partial write).
     """
-    from pathlib import Path
     from dh import atomic_write
 
     path = Path(path_str)
@@ -122,7 +124,6 @@ def _iter_results(
     workers: int,
 ) -> Iterator[tuple[str, int, int, str | None]]:
     """Yield per-file results, in walk order, sequential or parallel."""
-    from concurrent.futures import ProcessPoolExecutor
 
     if len(paths) < _PARALLEL_THRESHOLD or workers <= 1:
         for p in paths:
@@ -144,7 +145,6 @@ def _iter_results(
 
 
 def main(argv: Sequence[str]) -> int:
-    from pathlib import Path
     from dh import get_pyfiles
 
     roots = [Path(r) for r in argv[1:]] or [Path.cwd()]

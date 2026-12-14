@@ -22,6 +22,8 @@ Command-line script:
 
 from __future__ import annotations
 
+import shutil
+
 import argparse
 import subprocess
 from pathlib import Path
@@ -89,13 +91,11 @@ def _run_subprocess(
 
 
 def _git_available() -> bool:
-    import shutil
 
     return shutil.which("git") is not None
 
 
 def _gh_available() -> bool:
-    import shutil
 
     return shutil.which("gh") is not None
 

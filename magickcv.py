@@ -22,6 +22,8 @@ Command-line script:
 
 from __future__ import annotations
 
+import re
+
 import argparse
 from typing import TYPE_CHECKING
 
@@ -56,7 +58,6 @@ def parse_color(value: str) -> tuple[int, int, int, int]:
 
 
 def parse_geometry(value: str) -> tuple[int | None, int | None, str]:
-    import re
 
     match = re.fullmatch(r"(?:(\d+)?x?(\d+)?)?([!%^<>]*)", value.strip())
     if not match or not match.group(0):
@@ -72,7 +73,6 @@ def parse_geometry(value: str) -> tuple[int | None, int | None, str]:
 
 
 def parse_offset(value: str) -> tuple[int, int]:
-    import re
 
     match = re.fullmatch(r"([+-]?\d+)([+-]\d+)", value.replace(" ", ""))
     if not match:
@@ -82,7 +82,6 @@ def parse_offset(value: str) -> tuple[int, int]:
 
 
 def parse_crop(value: str) -> tuple[int, ...]:
-    import re
 
     match = re.fullmatch(r"(\d+)x(\d+)([+-]\d+)([+-]\d+)", value.replace(" ", ""))
     if not match:
@@ -104,7 +103,6 @@ def parse_sigma(value: str) -> tuple[float, float]:
 
 
 def parse_point(value: str) -> tuple[int, int]:
-    import re
 
     match = re.fullmatch(r"([+-]?\d+),([+-]?\d+)", value.replace(" ", ""))
     if not match:
@@ -114,7 +112,6 @@ def parse_point(value: str) -> tuple[int, int]:
 
 
 def parse_size(value: str) -> tuple[int, int]:
-    import re
 
     match = re.fullmatch(r"(\d+)x(\d+)", value.strip())
     if not match:
@@ -798,7 +795,6 @@ def apply_draw(
     stroke: tuple[int, int, int, int],
     stroke_width: int,
 ) -> Image.Image:
-    import re
 
     from PIL import ImageDraw
 

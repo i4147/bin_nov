@@ -42,6 +42,9 @@ Command-line script:
 
 from __future__ import annotations
 
+import json
+from concurrent.futures import ProcessPoolExecutor
+
 import argparse
 import sys
 from pathlib import Path
@@ -58,7 +61,6 @@ Cell = dict[str, object]
 
 
 def load_notebook(path: Path) -> dict[str, object]:
-    import json
 
     data: object = json.loads(path.read_text(encoding="utf-8"))
     if not isinstance(data, dict) or not isinstance(data.get("cells"), list):
@@ -68,7 +70,6 @@ def load_notebook(path: Path) -> dict[str, object]:
 
 
 def save_notebook(notebook: dict[str, object], path: Path) -> None:
-    import json
 
     from dh import atomic_write
 
@@ -193,7 +194,6 @@ def cmd_to_py(args: argparse.Namespace) -> int:
 
 
 def run_each(files: list[Path], dest_of: Callable[[Path], Path], convert: Callable[[Path], str]) -> int:
-    import json
 
     from dh import atomic_write
 
@@ -278,7 +278,6 @@ def cmd_to_ipynb(args: argparse.Namespace) -> int:
 
 
 def strip_one(job: tuple[Path, bool]) -> tuple[Path, bool, str]:
-    import json
 
     path, dry_run = job
     try:
@@ -302,7 +301,6 @@ def strip_one(job: tuple[Path, bool]) -> tuple[Path, bool, str]:
 
 
 def cmd_strip(args: argparse.Namespace) -> int:
-    from concurrent.futures import ProcessPoolExecutor
 
     from dh import MAX_WORKERS
 

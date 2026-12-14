@@ -7,6 +7,12 @@ Extract unique Persian words from files.
 
 from __future__ import annotations
 
+import argparse
+import re
+import sys
+from functools import partial
+from multiprocessing import Pool, cpu_count
+
 from collections import Counter
 from pathlib import Path
 from typing import TYPE_CHECKING
@@ -88,7 +94,6 @@ DEFAULT_MIN_LENGTH: int = 0
 
 
 def setup_logger(verbose: bool) -> Any:
-    import sys
 
     from loguru import logger
 
@@ -128,7 +133,6 @@ def build_combined_stopwords() -> set[str]:
 
 class PersianTokenizer:
     def __init__(self) -> None:
-        import re
 
         if HAZM_AVAILABLE:
             self.normalizer = Normalizer()
@@ -222,10 +226,6 @@ def print_statistics(counter: Counter, file_count: int) -> None:
 
 
 def main() -> None:
-    import argparse
-    import sys
-    from functools import partial
-    from multiprocessing import Pool, cpu_count
 
     from dh import MAX_WORKERS
 

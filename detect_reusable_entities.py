@@ -9,6 +9,16 @@ The script never edits scanned source files. An optional --output-module writes 
 
 from __future__ import annotations
 
+import concurrent.futures
+import csv
+import fnmatch
+import io
+import json
+import os
+import sys
+from collections import defaultdict
+from dataclasses import asdict
+
 import argparse
 from collections import Counter
 from typing import TYPE_CHECKING
@@ -81,7 +91,6 @@ class DefinitionCollector(cst.CSTVisitor):
         include_private: bool,
         all_assignments: bool,
     ) -> None:
-        from collections import defaultdict
 
         self.relative_path = relative_path
         self.source_module = source_module
@@ -205,7 +214,6 @@ def analyze_file(task: tuple[str, str, bool, bool, bool]) -> FileResult:
 
 
 def matches_exclusion(path: Path, root: Path, patterns: Sequence[str]) -> bool:
-    import fnmatch
 
     relative = path.relative_to(root).as_posix()
     return any(
@@ -216,7 +224,6 @@ def matches_exclusion(path: Path, root: Path, patterns: Sequence[str]) -> bool:
 
 
 def find_files(root: Path, exclusions: Sequence[str], follow_symlinks: bool) -> list[Path]:
-    import os
 
     found: list[Path] = []
     for current, dirs, filenames in os.walk(root, followlinks=follow_symlinks):
@@ -236,7 +243,6 @@ def get_candidates(
     min_uses_per_file: int,
     cross_file_only: bool,
 ) -> tuple[list[Definition], list[Definition]]:
-    from collections import defaultdict
 
     definitions = [item for result in results for item in result.definitions]
     by_name: dict[str, list[Definition]] = defaultdict(list)
@@ -341,8 +347,6 @@ def json_report(
     duplicates: Sequence[Definition],
     summaries: bool,
 ) -> str:
-    import json
-    from dataclasses import asdict
 
     payload: dict[str, Any] = {
         "candidates": [asdict(item) for item in candidates],
@@ -360,9 +364,6 @@ def json_report(
 
 
 def csv_report(candidates: Sequence[Definition]) -> str:
-    import csv
-    import io
-    from dataclasses import asdict
 
     buffer = io.StringIO()
     fields = (
@@ -511,8 +512,6 @@ def parse_args() -> argparse.Namespace:
 
 
 def main() -> int:
-    import concurrent.futures
-    import sys
 
     from dh import atomic_write
     from loguru import logger

@@ -9,6 +9,9 @@ Requires Pillow: pip install Pillow Run: python image_to_braille.py input.jpg -o
 
 from __future__ import annotations
 
+import argparse
+import sys
+
 from pathlib import Path
 from typing import TYPE_CHECKING
 from typing import Any
@@ -28,7 +31,6 @@ DOT_Y: tuple[int, int, int, int] = (4, 8, 12, 16)
 
 
 def positive_int(value: str) -> int:
-    import argparse
 
     number = int(value)
     if number < 1:
@@ -38,7 +40,6 @@ def positive_int(value: str) -> int:
 
 
 def threshold_int(value: str) -> int:
-    import argparse
 
     number = int(value)
     if not 0 <= number <= 255:
@@ -94,8 +95,6 @@ def convert(image_path: Path, columns: int, scale: float, invert: Any, threshold
 
 
 def main() -> None:
-    import argparse
-    import sys
 
     from dh import atomic_write
 

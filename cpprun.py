@@ -13,6 +13,10 @@ Examples:
 
 from __future__ import annotations
 
+import os
+import stat
+from pathlib import Path
+
 from typing import TYPE_CHECKING
 import sys
 from typing import Any, Iterable
@@ -36,9 +40,6 @@ def _pick_compiler(candidates: Iterable[Any]):
 
 
 def cpp_run(*args: Any):
-    import os
-    import stat
-    from pathlib import Path
 
     import sh
 

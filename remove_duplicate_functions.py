@@ -22,6 +22,9 @@ Command-line script:
 
 from __future__ import annotations
 
+import hashlib
+from multiprocessing import Pool
+
 import argparse
 import ast
 from pathlib import Path
@@ -45,7 +48,6 @@ def normalize_function_body(lines: Sequence[str], start_idx: int, end_idx: int) 
 
 
 def compute_function_hash(path: Path, func_node: ast.FunctionDef) -> str | None:
-    import hashlib
 
     try:
         lines: list[str] = path.read_text().splitlines(keepends=True)
@@ -180,7 +182,6 @@ def parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
 
 
 def main(argv: Sequence[str] | None = None) -> int:
-    from multiprocessing import Pool
 
     from loguru import logger
 

@@ -7,6 +7,14 @@ Translate a one-word-per-line file into a JSON mapping.
 
 from __future__ import annotations
 
+import importlib
+import json
+import os
+import platform
+import sys
+import time
+from concurrent.futures import ThreadPoolExecutor, as_completed
+
 import argparse
 from typing import TYPE_CHECKING
 from pathlib import Path
@@ -108,7 +116,6 @@ _PROGRESS_LOCK = threading.Lock()
 
 
 def _configure_logging() -> None:
-    import sys
 
     from loguru import logger
 
@@ -148,8 +155,6 @@ def _language(backend: str, code: str) -> str:
 
 
 def _require_python_and_platform() -> None:
-    import platform
-    import sys
 
     if sys.version_info[:2] != (3, 12):
         msg = f"Python 3.12 is required; detected {platform.python_version()}"
@@ -164,7 +169,6 @@ def _require_python_and_platform() -> None:
 
 
 def _import(name: str):
-    import importlib
 
     try:
         return importlib.import_module(name)
@@ -174,7 +178,6 @@ def _import(name: str):
 
 
 def _make_deepl(source: str, target: str, script_path: str) -> TranslatorCallable:
-    import os
 
     key = os.getenv("DEEPL_API_KEY")
     if not key:
@@ -185,7 +188,6 @@ def _make_deepl(source: str, target: str, script_path: str) -> TranslatorCallabl
     target_code = _language("deepl", target)
 
     def translate(text: str) -> str:
-        import importlib
 
         try:
             module = importlib.import_module("deepl")
@@ -209,7 +211,6 @@ def _make_deep_translator(source: str, target: str, script_path: str) -> Transla
     target_code = _language("deep_translator", target)
 
     def translate(text: str) -> str:
-        import importlib
 
         try:
             module = importlib.import_module("deep_translator")
@@ -225,7 +226,6 @@ def _make_deep_translator(source: str, target: str, script_path: str) -> Transla
 
 
 def _make_libretranslate_remote(source: str, target: str, script_path: str) -> TranslatorCallable:
-    import os
 
     url = os.getenv("LIBRETRANSLATE_URL")
     if not url:
@@ -236,7 +236,6 @@ def _make_libretranslate_remote(source: str, target: str, script_path: str) -> T
     target_code = _language("libretranslate_remote", target)
 
     def translate(text: str) -> str:
-        import importlib
 
         try:
             module = importlib.import_module("deep_translator")
@@ -260,7 +259,6 @@ def _make_translate(source: str, target: str, script_path: str) -> TranslatorCal
     _import("translate")
 
     def translate(text: str) -> str:
-        import importlib
 
         try:
             module = importlib.import_module("translate")
@@ -280,7 +278,6 @@ def _make_translators_bing(source: str, target: str, script_path: str) -> Transl
     logger.warning("translators_bing is serialized because each request may start a JS runtime")
 
     def translate(text: str) -> str:
-        import importlib
 
         try:
             module = importlib.import_module("translators")
@@ -343,7 +340,6 @@ def _make_boto3(source: str, target: str, script_path: str) -> TranslatorCallabl
     target_code = _language("boto3", target)
 
     def translate(text: str) -> str:
-        import importlib
 
         try:
             module = importlib.import_module("boto3")
@@ -361,7 +357,6 @@ def _make_boto3(source: str, target: str, script_path: str) -> TranslatorCallabl
 
 
 def _make_baidu(source: str, target: str, script_path: str) -> TranslatorCallable:
-    import os
 
     app_id = os.getenv("BAIDU_APP_ID")
     api_key = os.getenv("BAIDU_API_KEY")
@@ -374,7 +369,6 @@ def _make_baidu(source: str, target: str, script_path: str) -> TranslatorCallabl
     target_code = _language("baidu", target)
 
     def translate(text: str) -> str:
-        import importlib
 
         try:
             module = importlib.import_module("aip")
@@ -390,7 +384,6 @@ def _make_baidu(source: str, target: str, script_path: str) -> TranslatorCallabl
 
 
 def _make_alibaba(source: str, target: str, script_path: str) -> TranslatorCallable:
-    import os
 
     access_key = os.getenv("ALIBABA_ACCESS_KEY_ID")
     secret = os.getenv("ALIBABA_ACCESS_KEY_SECRET")
@@ -404,8 +397,6 @@ def _make_alibaba(source: str, target: str, script_path: str) -> TranslatorCalla
     target_code = _language("alibaba", target)
 
     def translate(text: str) -> str:
-        import importlib
-        import json
 
         try:
             core = importlib.import_module("aliyunsdkcore.client")
@@ -425,7 +416,6 @@ def _make_alibaba(source: str, target: str, script_path: str) -> TranslatorCalla
 
 
 def _make_watson(source: str, target: str, script_path: str) -> TranslatorCallable:
-    import os
 
     api_key = os.getenv("WATSON_API_KEY")
     url = os.getenv("WATSON_URL")
@@ -435,7 +425,6 @@ def _make_watson(source: str, target: str, script_path: str) -> TranslatorCallab
     _import("ibm_watson")
 
     def translate(text: str) -> str:
-        import importlib
 
         try:
             module = importlib.import_module("ibm_watson")
@@ -459,7 +448,6 @@ def _make_watson(source: str, target: str, script_path: str) -> TranslatorCallab
 
 
 def _make_azure(source: str, target: str, script_path: str) -> TranslatorCallable:
-    import os
 
     key = os.getenv("AZURE_TRANSLATOR_KEY")
     region = os.getenv("AZURE_TRANSLATOR_REGION")
@@ -475,7 +463,6 @@ def _make_azure(source: str, target: str, script_path: str) -> TranslatorCallabl
     target_code = _language("azure", target)
 
     def translate(text: str) -> str:
-        import importlib
 
         try:
             requests = importlib.import_module("requests")
@@ -515,7 +502,6 @@ _BACKEND_FACTORIES: dict[str, Factory] = {
 
 
 def _fallback_order() -> list[str]:
-    import os
 
     order: list[str] = []
     if os.getenv("DEEPL_API_KEY"):
@@ -582,7 +568,6 @@ def _read_words(path: Path) -> list[str]:
 
 
 def _load_results(path: Path, continue_run: bool) -> dict[str, str]:
-    import json
 
     if not continue_run or not path.exists():
         return {}
@@ -610,7 +595,6 @@ def _translate_one(
     delay: float,
     failed_path: Path,
 ) -> tuple[str, str | None]:
-    import time
 
     from loguru import logger
 
@@ -661,7 +645,6 @@ def _parse_args() -> argparse.Namespace:
 
 
 def _run(args: argparse.Namespace) -> int:
-    from concurrent.futures import ThreadPoolExecutor, as_completed
 
     from dh import MAX_WORKERS, atomic_write
 

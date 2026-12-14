@@ -1,6 +1,10 @@
 #!/data/data/com.termux/files/usr/bin/env python
 from __future__ import annotations
 
+import os
+import shutil
+from secrets import randbelow
+
 import argparse
 import subprocess
 from typing import TYPE_CHECKING
@@ -196,7 +200,6 @@ def load_swatches_from_file(filepath: str) -> list[str]:
 
 def browse_with_less(swatches: list[str]) -> int:
     """Pipe swatches to `less -R` if installed on PATH."""
-    import shutil
 
     less_path: str | None = shutil.which("less")
     if not less_path:
@@ -274,7 +277,6 @@ def browse_swatches(
 
 def showcolor(n: int = DEFAULT_COUNT) -> int:
     """Print `n` random 24-bit RGB swatches."""
-    from secrets import randbelow
 
     if n < 1:
         return 0
@@ -351,7 +353,6 @@ def build_parser() -> argparse.ArgumentParser:
 
 
 def main(argv: list[str] | None = None) -> int:
-    import os
 
     parser: argparse.ArgumentParser = build_parser()
     args: argparse.Namespace = parser.parse_args(argv)

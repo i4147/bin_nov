@@ -7,6 +7,8 @@ License-file utilities: find, collect, truncate, strip license text. Analysis / 
 
 from __future__ import annotations
 
+from concurrent.futures import ProcessPoolExecutor
+
 import argparse
 import re
 import sys
@@ -155,7 +157,6 @@ def text_files(root: Path, exclude: Path) -> list[Path]:
 
 def cmd_strip_text(args: argparse.Namespace) -> int:
     """Remove license-text blocks from all text files."""
-    from concurrent.futures import ProcessPoolExecutor
 
     from dh import fsz
 

@@ -36,6 +36,9 @@ Command-line script:
 
 from __future__ import annotations
 
+import argparse
+import re
+
 from pathlib import Path
 from typing import TYPE_CHECKING
 from typing import Generator
@@ -88,7 +91,6 @@ def cmd_clear(directory: Path, valid_exts: list[str]) -> None:
 
 
 def cmd_strip(directory: Path, patterns_file: Path, gap: int) -> None:
-    import re
 
     from dh import atomic_write, fsz, get_nobinary
 
@@ -125,7 +127,6 @@ def cmd_strip(directory: Path, patterns_file: Path, gap: int) -> None:
 
 
 def main() -> None:
-    import argparse
 
     parser = argparse.ArgumentParser(description="Unified License Manager CLI")
     subparsers = parser.add_subparsers(dest="command", required=True)

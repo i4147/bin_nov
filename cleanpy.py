@@ -22,6 +22,9 @@ Command-line script:
 
 from __future__ import annotations
 
+import ast
+from multiprocessing import Pool
+
 import argparse
 from dataclasses import dataclass
 from typing import TYPE_CHECKING
@@ -176,7 +179,6 @@ def _remove_blank_lines(data: str) -> str:
 
 
 def process_file(path_str: str, remove_module_docstring: bool) -> FileResult:
-    import ast
 
     from dh import atomic_write
     from libcst.metadata import MetadataWrapper
@@ -243,7 +245,6 @@ def parse_args() -> argparse.Namespace:
 
 
 def main() -> int:
-    from multiprocessing import Pool
 
     from loguru import logger
 

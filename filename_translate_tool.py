@@ -7,6 +7,9 @@ Rename non-English filenames to English (translate or transliterate). Analysis /
 
 from __future__ import annotations
 
+import unicodedata
+from concurrent.futures import ThreadPoolExecutor
+
 import argparse
 import sys
 from pathlib import Path
@@ -137,7 +140,6 @@ class Translator:
 
 def cmd_translate(args: argparse.Namespace) -> int:
     """Translate non-ASCII filenames to the target language."""
-    from concurrent.futures import ThreadPoolExecutor
 
     from dh import MAX_WORKERS
 
@@ -187,7 +189,6 @@ def persian_to_finglish(text: str) -> str:
 
 def cmd_finglish(args: argparse.Namespace) -> int:
     """Transliterate Persian filenames to Finglish locally."""
-    import unicodedata
 
     plan: list[tuple[Path, Path]] = []
     for path in gather_paths(args.root, args.include_dirs):

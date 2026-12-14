@@ -13,6 +13,12 @@ Examples:
 
 from __future__ import annotations
 
+import termios
+import tty
+
+import os
+import select
+
 from typing import TYPE_CHECKING
 from pathlib import Path
 import sys
@@ -99,7 +105,6 @@ def print_usage() -> None:
 
 
 def get_terminal_size():
-    import os
 
     try:
         sz = os.get_terminal_size()
@@ -178,8 +183,6 @@ def render_page(
 
 
 def read_key(fd: Any) -> str:
-    import os
-    import select
 
     ch = os.read(fd, 1)
     if ch == b"\x1b":
@@ -209,8 +212,6 @@ def read_key(fd: Any) -> str:
 
 
 def run_demo(step: int) -> None:
-    import termios
-    import tty
 
     if not sys.stdin.isatty() or not sys.stdout.isatty():
         sys.exit("error: demo mode needs an interactive terminal")

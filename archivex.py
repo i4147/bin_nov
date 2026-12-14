@@ -1,5 +1,10 @@
 #!/data/data/com.termux/files/usr/bin/env python
 from __future__ import annotations
+
+import shutil
+import sys
+from multiprocessing import Pool
+from typing import cast
 from contextlib import contextmanager
 import gzip
 import io
@@ -126,7 +131,6 @@ def zstd_reader(source: BinaryIO) -> BinaryIO:
 
 @contextmanager
 def decompression_stream(path: Path, compression_type: str) -> Generator[BinaryIO, None, None]:
-    from typing import cast
 
     backend: str | None = STREAM_BACKENDS.get(compression_type)
     if backend is None:
@@ -209,7 +213,6 @@ def nested_candidates(extract_dir: Path, names: list[str]) -> list[Path]:
 
 
 def extract_archive(archive_path: Path) -> bool:
-    import shutil
 
     archive_path = Path(archive_path)
     if not archive_path.exists():
@@ -262,8 +265,6 @@ def find_archives(directory: str = ".") -> list[Path]:
 
 
 def main() -> None:
-    from multiprocessing import Pool
-    import sys
 
     if len(sys.argv) > 1:
         archives: list[Path] = sorted({Path(arg).resolve() for arg in sys.argv[1:] if Path(arg).is_file()})

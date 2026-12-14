@@ -22,6 +22,8 @@ Command-line script:
 
 from __future__ import annotations
 
+from functools import partial
+
 import argparse
 import sys
 from html.parser import HTMLParser
@@ -156,7 +158,6 @@ def iter_html_files(targets: Iterable[Path]) -> Generator[Path, None, None]:
 
 
 def _starmap_adapter(backend: str) -> Callable[[Path], tuple[str, int, int, str]]:
-    from functools import partial
 
     return partial(process_file, backend=backend)
 

@@ -3,6 +3,11 @@
 
 from __future__ import annotations
 
+import hashlib
+import re
+from concurrent.futures import ProcessPoolExecutor
+from datetime import datetime
+
 import argparse
 import ast
 from typing import TYPE_CHECKING
@@ -70,7 +75,6 @@ def _strip_docstring_and_unparse(node: ast.FunctionDef) -> str:
 
 
 def _normalized_hash(node: ast.FunctionDef) -> str:
-    import hashlib
 
     return hashlib.sha256(_strip_docstring_and_unparse(node).encode()).hexdigest()
 
@@ -81,7 +85,6 @@ def _raw_source(source: str, node: ast.FunctionDef) -> str:
 
 
 def _raw_hash(source: str, node: ast.FunctionDef) -> str:
-    import hashlib
 
     return hashlib.sha256(_raw_source(source, node).encode()).hexdigest()
 
@@ -229,7 +232,6 @@ def _reverse_worker(args: tuple) -> tuple[Path, bool, str]:
 
 
 def cmd_reverse(args: argparse.Namespace) -> int:
-    from concurrent.futures import ProcessPoolExecutor
 
     from dh import MAX_WORKERS
 
@@ -304,7 +306,6 @@ def _collect_local_refs(node: ast.AST, names: set[str]) -> set[str]:
 
 
 def _collect_inline_source(module_file: Path, func_name: str) -> tuple[list[str], list[str]]:
-    import re
 
     if not module_file.exists():
         return ([], [])
@@ -429,7 +430,6 @@ def _inline_worker(args: tuple) -> tuple[Path, bool, str]:
 
 
 def cmd_inline(args: argparse.Namespace) -> int:
-    from concurrent.futures import ProcessPoolExecutor
 
     from dh import MAX_WORKERS
 
@@ -522,7 +522,6 @@ def _format_usage_report(
     per_function: dict[str, dict[str, int]],
     dh_name: str,
 ) -> str:
-    from datetime import datetime
 
     lines: list[str] = []
     lines.append("=" * 40)

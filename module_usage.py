@@ -22,6 +22,12 @@ Command-line script:
 
 from __future__ import annotations
 
+import contextlib
+import pkgutil
+import sys
+from collections import defaultdict
+from datetime import datetime
+
 import argparse
 import ast
 from collections import Counter
@@ -108,7 +114,6 @@ STDLIB_FALLBACK: set[str] = {
 
 
 def collect_stdlib_modules() -> set[str]:
-    import pkgutil
 
     modules: set[str] = set()
 
@@ -122,7 +127,6 @@ def collect_stdlib_modules() -> set[str]:
 
 
 def extract_imports(path: Path) -> dict[str, list[str]]:
-    from collections import defaultdict
 
     try:
         tree = ast.parse(path.read_text(encoding="utf-8"))
@@ -187,7 +191,6 @@ def count_calls(
     imports: dict[str, list[str]],
     package: str,
 ) -> dict[str, Counter[str]]:
-    from collections import defaultdict
 
     try:
         tree = ast.parse(path.read_text(encoding="utf-8"))
@@ -243,7 +246,6 @@ def analyze_directory(
     dict[str, int],
     dict[str, int],
 ]:
-    from collections import defaultdict
 
     files = sorted(directory.glob("*.py"))
     if not files:
@@ -304,7 +306,6 @@ def build_report(
     directory: Path,
     package: str,
 ) -> str:
-    from datetime import datetime
 
     lines: list[str] = []
     now = datetime.now()
@@ -416,7 +417,6 @@ def generate_charts(
     style: str,
     package: str,
 ) -> None:
-    import contextlib
 
     if not stdlib_totals and not thirdparty_totals and not package_totals:
         print("⚠️  No data to chart.")
@@ -506,7 +506,6 @@ def generate_charts(
 
 
 def _run_analysis(args: argparse.Namespace) -> tuple[Any, str]:
-    import sys
 
     from dh import atomic_write
 

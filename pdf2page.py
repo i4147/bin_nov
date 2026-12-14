@@ -22,6 +22,8 @@ Command-line script:
 
 from __future__ import annotations
 
+from concurrent.futures import ProcessPoolExecutor, ThreadPoolExecutor, as_completed
+
 import argparse
 import sys
 from pathlib import Path
@@ -253,7 +255,6 @@ def _build_opts(args: argparse.Namespace) -> dict:
 
 
 def process_pdf(pdf: Path, args: argparse.Namespace) -> int:
-    from concurrent.futures import ProcessPoolExecutor, ThreadPoolExecutor, as_completed
 
     from dh import MAX_WORKERS, atomic_write
 

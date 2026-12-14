@@ -14,6 +14,9 @@ Usage:
 
 from __future__ import annotations
 
+import os
+import sys
+
 import re
 
 
@@ -24,7 +27,6 @@ HEADER_RE_FALLBACK = re.compile(r"^--\s+(\S+)\s*$")
 
 
 def split_file(input_path: str, output_dir: str | None = None):
-    import os
 
     if output_dir is None:
         output_dir = os.path.dirname(os.path.abspath(input_path)) or "."
@@ -98,7 +100,6 @@ def split_file(input_path: str, output_dir: str | None = None):
 
 
 def main() -> None:
-    import sys
 
     if len(sys.argv) < 2:
         print(f"Usage: {sys.argv[0]} <input_file> [output_dir]", file=sys.stderr)

@@ -7,6 +7,9 @@ Render Markdown or text (file, URL, stdin) in the terminal with rich and a pager
 
 from __future__ import annotations
 
+import sys
+from urllib.request import urlopen
+
 from pathlib import Path
 from typing import TYPE_CHECKING, Annotated, Any
 
@@ -15,8 +18,6 @@ from rich.console import Console
 
 
 def _read_source(source: str) -> str:
-    import sys
-    from urllib.request import urlopen
 
     if source in ("", "-"):
         return sys.stdin.read()
@@ -159,7 +160,6 @@ def main(
     list_syntax_themes: Annotated[bool, "List available Pygments themes and exit"] = False,
     verbose: Annotated[bool, "Verbose logging to stderr"] = False,
 ) -> None:
-    import sys
 
     from loguru import logger
     from pygments.styles import get_all_styles

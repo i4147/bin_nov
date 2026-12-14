@@ -22,6 +22,10 @@ Command-line script:
 
 from __future__ import annotations
 
+import contextlib
+import time
+from multiprocessing import Pool
+
 import argparse
 from dataclasses import dataclass
 from pathlib import Path
@@ -152,8 +156,6 @@ def convert_font(
     force: bool,
     allow_outline_mismatch: bool,
 ) -> ConversionResult:
-    import contextlib
-    import time
 
     start = time.perf_counter()
     result = ConversionResult(input=input_path, output_format=output_format)
@@ -433,8 +435,6 @@ Examples:
 
 
 def main(argv: Optional[Sequence[str]] = None) -> int:
-    import contextlib
-    from multiprocessing import Pool
 
     from dh import MAX_WORKERS
     from loguru import logger

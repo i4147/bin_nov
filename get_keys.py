@@ -22,6 +22,8 @@ Command-line script:
 
 from __future__ import annotations
 
+import json
+
 import argparse
 import sys
 from pathlib import Path
@@ -30,7 +32,6 @@ from typing import Any, Iterator
 
 
 def load_json(path: Path) -> Any:
-    import json
 
     with path.open("r", encoding="utf-8") as f:
         return json.load(f)
@@ -55,7 +56,6 @@ def flatten(data: Any, parent: str = "") -> Iterator[tuple[str, Any]]:
 
 
 def format_value(value: Any) -> str:
-    import json
 
     if isinstance(value, str):
         return value
@@ -97,7 +97,6 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
 
 
 def main(argv: list[str] | None = None) -> int:
-    import json
 
     args: argparse.Namespace = parse_args(argv)
     try:

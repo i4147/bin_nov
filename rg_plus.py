@@ -4,6 +4,15 @@
 
 from __future__ import annotations
 
+import gzip
+import os
+import subprocess
+import sys
+import tarfile
+import zipfile
+from compression import zstd
+from concurrent.futures import ProcessPoolExecutor, as_completed
+
 import argparse
 import re
 from typing import TYPE_CHECKING
@@ -110,10 +119,6 @@ def is_archive_file(path: Path) -> bool:
 
 
 def search_archive_file(path: Path, cfg: SearchConfig) -> list[MatchResult]:
-    import gzip
-    import tarfile
-    import zipfile
-    from compression import zstd
 
     results: list[MatchResult] = []
     try:
@@ -176,7 +181,6 @@ def search_regular_file(path: Path, cfg: SearchConfig) -> list[MatchResult]:
 
 def discover_targets(roots: list[Path], cfg: SearchConfig) -> tuple[list[Path], list[Path]]:
     """Return (regular_or_archive_files, git_repo_roots)."""
-    import os
 
     files: list[Path] = []
     git_repos: list[Path] = []
@@ -208,7 +212,6 @@ def discover_targets(roots: list[Path], cfg: SearchConfig) -> tuple[list[Path], 
 
 def search_git_deleted_files(repo_root: Path, cfg: SearchConfig) -> list[MatchResult]:
     """Search content of files that were deleted in Git commits within repo_root."""
-    import subprocess
 
     results: list[MatchResult] = []
     cmd = ["git", "-C", str(repo_root), "rev-list", "--all"]
@@ -331,8 +334,6 @@ def parse_args(argv: Optional[list[str]] = None) -> argparse.Namespace:
 
 
 def main(argv: Optional[list[str]] = None) -> int:
-    import sys
-    from concurrent.futures import ProcessPoolExecutor, as_completed
 
     if sys.version_info < (3, 14):
         print(

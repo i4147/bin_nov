@@ -18,6 +18,10 @@ Usage:
 
 from __future__ import annotations
 
+import argparse
+import os
+import tempfile
+
 import sys
 import zipfile
 from typing import TYPE_CHECKING
@@ -82,8 +86,6 @@ def find_wheel_members(zf: zipfile.ZipFile) -> list[str]:
 def rewrite_wheel(src_path: Path, wheel_member: str, dst_path: Path, content: str) -> None:
     """Write a copy of ``src_path`` with ``wheel_member`` replaced by ``content``,
     then move it to ``dst_path`` (removing ``src_path`` if different)."""
-    import os
-    import tempfile
 
     fd, tmp_name = tempfile.mkstemp(dir=str(src_path.parent), suffix=".whl.tmp")
     os.close(fd)
@@ -109,7 +111,6 @@ def rewrite_wheel(src_path: Path, wheel_member: str, dst_path: Path, content: st
 
 
 def main(argv: list[str] | None = None) -> int:
-    import argparse
 
     parser = argparse.ArgumentParser(description="Fix tags in .whl filenames and their WHEEL metadata.")
     parser.add_argument(

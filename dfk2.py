@@ -9,6 +9,21 @@ problems, optionally rewrites them safely, and can act as a CI gate.
 
 from __future__ import annotations
 
+import bz2
+import difflib
+import fnmatch
+import gzip
+import io
+import lzma
+import os
+import stat
+import tarfile
+import tempfile
+import tokenize
+import zipfile
+from concurrent.futures import ThreadPoolExecutor
+from pathlib import PurePosixPath
+
 import argparse
 import ast
 import re
@@ -143,8 +158,6 @@ class Config:
 
 def decode_source(raw: bytes) -> Tuple[str, str, str]:
     """Return (normalised_text, encoding, newline)."""
-    import io
-    import tokenize
 
     if b"\x00" in raw[:8192]:
         raise SkipError("binary file")
@@ -180,9 +193,6 @@ def encode_source(text: str, encoding: str, newline: str) -> bytes:
 
 def write_source_file(path: str, text: str, encoding: str, newline: str) -> None:
     """Write `text` to `path` atomically, preserving mode and following symlinks."""
-    import os
-    import stat
-    import tempfile
 
     real = os.path.realpath(path)
     st = os.stat(real)
@@ -294,8 +304,6 @@ def _plan_import_edit(node: ast.AST, keep: List[ast.alias], lines: Sequence[str]
 
 def analyze_source(text: str, display: str, cfg: Config) -> Tuple[List[Issue], List[Edit]]:
     """Return (issues, edits) for a piece of Python source."""
-    import io
-    import tokenize
 
     issues: List[Issue] = []
     edits: List[Edit] = []
@@ -487,7 +495,6 @@ def apply_edits(text: str, edits: Sequence[Edit]) -> str:
 
 
 def make_diff(old: str, new: str, display: str) -> str:
-    import difflib
 
     return "".join(
         difflib.unified_diff(
@@ -539,8 +546,6 @@ def _analyze_bytes(raw: bytes, display: str, cfg: Config, write_path: Optional[s
 
 
 def process_path(path: str, display: str, cfg: Config) -> FileReport:
-    import os
-    import stat
 
     real = os.path.realpath(path)
     try:
@@ -562,7 +567,6 @@ def process_path(path: str, display: str, cfg: Config) -> FileReport:
 
 
 def _safe_member_name(name: str) -> bool:
-    from pathlib import PurePosixPath
 
     if not name or name.startswith(("/", "\\")):
         return False
@@ -605,13 +609,6 @@ def _process_member(raw: bytes, name: str, display: str, cfg: Config, reports: L
 
 
 def process_archive(path: str, display: str, cfg: Config) -> List[FileReport]:
-    import bz2
-    import gzip
-    import io
-    import lzma
-    import os
-    import tarfile
-    import zipfile
 
     reports: List[FileReport] = []
     kind = _archive_kind(path)
@@ -693,13 +690,11 @@ def process_target(target: Target, cfg: Config) -> List[FileReport]:
 
 
 def _is_excluded(name: str, patterns: Sequence[str]) -> bool:
-    import fnmatch
 
     return any(fnmatch.fnmatchcase(name, pat) for pat in patterns)
 
 
 def _display(path: str) -> str:
-    import os
 
     try:
         rel = os.path.relpath(path)
@@ -709,7 +704,6 @@ def _display(path: str) -> str:
 
 
 def discover(paths: Sequence[str], cfg: Config) -> Tuple[List[Target], List[Tuple[str, str]]]:
-    import os
 
     targets: List[Target] = []
     errors: List[Tuple[str, str]] = []
@@ -888,8 +882,6 @@ def build_parser() -> argparse.ArgumentParser:
 
 
 def main(argv: Optional[Sequence[str]] = None) -> int:
-    import os
-    from concurrent.futures import ThreadPoolExecutor
 
     parser = build_parser()
     args = parser.parse_args(argv)

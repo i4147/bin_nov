@@ -22,6 +22,17 @@ Command-line script:
 
 from __future__ import annotations
 
+import grp
+import pwd
+
+import contextlib
+import hashlib
+import os
+import stat
+import subprocess
+import sys
+from collections import defaultdict
+
 import argparse
 from pathlib import Path
 import re
@@ -40,7 +51,6 @@ GREY: str = "\x1b[90m"
 
 
 def _c(color: str, text: str) -> str:
-    import sys
 
     if sys.stdout.isatty():
         return f"{color}{text}{RESET}"
@@ -75,7 +85,6 @@ def walk(
     yield_dirs: bool = True,
     yield_files: bool = True,
 ) -> Generator[Path, None, None]:
-    import os
 
     for root in roots:
         root = root.resolve() if follow_symlinks else root
@@ -96,7 +105,6 @@ CHUNK: int = 65536
 
 
 def _file_hash(path: Path) -> str | None:
-    import hashlib
 
     h = hashlib.sha256()
     try:
@@ -109,8 +117,6 @@ def _file_hash(path: Path) -> str | None:
 
 
 def findup(roots: list[Path]) -> int:
-    import contextlib
-    from collections import defaultdict
 
     header("findup — Duplicate Files")
     size_map: dict[int, list[Path]] = defaultdict(list)
@@ -172,7 +178,6 @@ def findnl(roots: list[Path]) -> int:
 
 
 def findu8(roots: list[Path]) -> int:
-    import os
 
     header("findu8 — Non-UTF-8 Filenames")
     total = 0
@@ -206,7 +211,6 @@ def _symlink_is_cyclic(path: Path, visited: set[Path] | None = None) -> bool:
 
 
 def findbl(roots: list[Path]) -> int:
-    import os
 
     header("findbl — Bad Symlinks")
     total = 0
@@ -253,13 +257,11 @@ def findem(roots: list[Path]) -> int:
 
 
 def _valid_uids() -> set[int]:
-    import pwd
 
     return {entry.pw_uid for entry in pwd.getpwall()}
 
 
 def _valid_gids() -> set[int]:
-    import grp
 
     return {entry.gr_gid for entry in grp.getgrall()}
 
@@ -299,7 +301,6 @@ def _is_elf(path: Path) -> bool:
 
 
 def _has_debug_symbols(path: Path) -> bool:
-    import subprocess
 
     try:
         result = subprocess.run(
@@ -340,8 +341,6 @@ def findns(roots: list[Path]) -> int:
 
 
 def findsn(_roots: list[Path] | None = None) -> int:
-    import os
-    from collections import defaultdict
 
     header("findsn — Shadowed PATH Executables")
     path_env = os.environ.get("PATH", "")
@@ -414,7 +413,6 @@ def findtf(roots: list[Path]) -> int:
 
 
 def findwd(roots: list[Path]) -> int:
-    import stat
 
     header("findwd — World-Writable Items")
     total = 0

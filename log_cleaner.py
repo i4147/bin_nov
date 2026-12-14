@@ -7,6 +7,10 @@ Clean terminal transcripts/logs and shell histories; trim audio tails. Analysis 
 
 from __future__ import annotations
 
+import shutil
+import subprocess
+from concurrent.futures import ProcessPoolExecutor
+
 import argparse
 import sys
 from pathlib import Path
@@ -92,7 +96,6 @@ def cmd_transcript(args: argparse.Namespace) -> int:
 
 def cmd_logs(args: argparse.Namespace) -> int:
     """Literal-clean every ``*.log`` under a root."""
-    from concurrent.futures import ProcessPoolExecutor
 
     files: list[Path] = sorted(args.root.rglob("*.log")) if args.root.is_dir() else [args.root]
     if not files:
@@ -122,7 +125,6 @@ def dedup_preserving(lines: Sequence[str]) -> list[str]:
 
 def cmd_history(args: argparse.Namespace) -> int:
     """Deduplicate a history file, optionally dropping junk lines."""
-    import shutil
 
     from dh import atomic_write
 
@@ -180,8 +182,6 @@ def cmd_mc_import(args: argparse.Namespace) -> int:
 
 def cmd_trim_audio(args: argparse.Namespace) -> int:
     """Keep only the last N minutes of an audio file."""
-    import shutil
-    import subprocess
 
     output: Path = args.output or Path(f"last_{args.minutes:g}_minutes.mp3")
     seconds: float = args.minutes * 60

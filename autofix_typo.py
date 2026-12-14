@@ -19,10 +19,15 @@ Command-line script:
 
 from __future__ import annotations
 
+import argparse
+import json
+import shutil
+from collections import defaultdict
+from datetime import datetime
+
 import re
 import sys
 from pathlib import Path
-from typing import TYPE_CHECKING
 
 
 COMMON_SUBSTITUTIONS: dict[str, str] = {
@@ -79,7 +84,6 @@ QWERTY_ADJACENT: dict[str, str] = {
 
 class PatternLearner:
     def __init__(self, learning_db_path: str = "typo_patterns.json") -> None:
-        from collections import defaultdict
 
         self.learning_db_path = learning_db_path
         self.substitution_patterns = dict(COMMON_SUBSTITUTIONS)
@@ -89,7 +93,6 @@ class PatternLearner:
         self._load_learning_db()
 
     def _load_learning_db(self) -> None:
-        import json
 
         if Path(self.learning_db_path).exists():
             try:
@@ -106,8 +109,6 @@ class PatternLearner:
                 print(f"Error loading learning DB: {e}", file=sys.stderr)
 
     def save(self) -> None:
-        import json
-        from datetime import datetime
 
         data = {
             "corrections": self.learned_corrections,
@@ -279,7 +280,6 @@ class TypoFixerWithLearning:
                 return word
 
     def fix_file(self, path: Path) -> bool:
-        import shutil
 
         try:
             with open(path, encoding="utf-8") as f:
@@ -353,7 +353,6 @@ class TypoFixerWithLearning:
 
 
 def main() -> None:
-    import argparse
 
     parser = argparse.ArgumentParser(description="Auto-fix typos with pattern learning")
     parser.add_argument("-a", "--apply", action="store_true", help="Actually apply fixes")

@@ -13,6 +13,8 @@ Examples:
 
 from __future__ import annotations
 
+import sys
+
 import importlib
 import importlib.metadata
 
@@ -23,7 +25,6 @@ RESET: str = "\033[0m"
 
 
 def sanity_check_packages() -> None:
-    import sys
 
     from dh import PKG_MAPPING as pkg_mapping
 

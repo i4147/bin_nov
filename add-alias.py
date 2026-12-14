@@ -2,6 +2,8 @@
 
 """Add a sorted alias to ~/.config/zsh.d/aliases.zsh."""
 
+import argparse
+
 from pathlib import Path
 import re
 import sys
@@ -16,7 +18,6 @@ LETTERS: str = "ABCDEFGHIJKLMNOPQRSTUVWXYZ"
 
 
 def parse_args():
-    import argparse
 
     parser = argparse.ArgumentParser(
         description=(
@@ -71,7 +72,6 @@ def build_file_contents(aliases: dict[str, Any]) -> str:
 
 
 def main():
-    from pathlib import Path
 
     args = parse_args()
 

@@ -13,10 +13,12 @@ Examples:
 
 from __future__ import annotations
 
+import re
+import sys
+from urllib.parse import urlparse
+
 
 def get_site_name(url: str) -> str:
-    import re
-    from urllib.parse import urlparse
 
     if "://" not in url:
         url = "http://" + url
@@ -26,7 +28,6 @@ def get_site_name(url: str) -> str:
 
 
 def main() -> None:
-    import sys
 
     import pdfkit
 

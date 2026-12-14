@@ -13,6 +13,9 @@ Examples:
 
 from __future__ import annotations
 
+import re
+from io import StringIO
+
 from dataclasses import dataclass, field
 from enum import Enum, auto
 from typing import TYPE_CHECKING
@@ -249,7 +252,6 @@ class Tokenizer:
         return self.tokens
 
     def _is_datetime(self, s: str) -> bool:
-        import re
 
         iso_pattern = r"^\d{4}-\d{2}-\d{2}[T ]\d{2}:\d{2}:\d{2}(\.\d+)?(Z|[+-]\d{2}:\d{2})?$"
         return bool(re.match(iso_pattern, s))
@@ -426,7 +428,6 @@ class Parser:
 
 class Formatter:
     def __init__(self, config: FormatConfig = FormatConfig()) -> None:
-        from io import StringIO
 
         self.config = config
         self.output = StringIO()

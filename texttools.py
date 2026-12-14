@@ -38,6 +38,8 @@ Command-line script:
 
 from __future__ import annotations
 
+import unicodedata
+
 import argparse
 import sys
 from typing import TYPE_CHECKING
@@ -56,7 +58,6 @@ SENT_SPLIT: Final[re.Pattern[str]] = re.compile(r"(?<!\w\.\w.)(?<![A-Z][a-z]\.)(
 
 
 def _clean_file(filename: Path) -> None:
-    import unicodedata
 
     from dh import atomic_write
 
@@ -78,7 +79,6 @@ def cmd_clean(args: argparse.Namespace) -> int:
 
 
 def _normalize_line(line: str) -> str:
-    import unicodedata
 
     text = unicodedata.normalize("NFKC", line)
     text = "".join(ch for ch in text if ch.isprintable())

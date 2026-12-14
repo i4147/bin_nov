@@ -7,6 +7,14 @@ Build Python wheels from package sources.
 
 from __future__ import annotations
 
+import argparse
+import shutil
+import subprocess
+import sys
+import tarfile
+import tempfile
+from multiprocessing import Pool, cpu_count
+
 from typing import TYPE_CHECKING
 from pathlib import Path
 from typing import Optional
@@ -45,7 +53,6 @@ def has_rust_backend(pkg_dir: Path) -> bool:
 
 
 def cleanup_build_artifacts(pkg_dir: Path) -> None:
-    import shutil
 
     from loguru import logger
 
@@ -74,7 +81,6 @@ def cleanup_build_artifacts(pkg_dir: Path) -> None:
 
 
 def pip_wheel_cmd(target: Path, wheels_dir: Path) -> list:
-    import sys
 
     cmd = [
         sys.executable,
@@ -94,7 +100,6 @@ def pip_wheel_cmd(target: Path, wheels_dir: Path) -> list:
 
 
 def build_wheel_from_dir(pkg_dir: Path) -> tuple[Path, Optional[str]]:
-    import subprocess
 
     from loguru import logger
 
@@ -137,9 +142,6 @@ def build_wheel_from_dir(pkg_dir: Path) -> tuple[Path, Optional[str]]:
 
 
 def build_wheel_from_tar_gz(tar_gz_file: Path) -> tuple[Path, Optional[str]]:
-    import subprocess
-    import tarfile
-    import tempfile
 
     from loguru import logger
 
@@ -196,7 +198,6 @@ def is_valid_package_dir(path: Path) -> bool:
 
 
 def build_from_directories() -> None:
-    from multiprocessing import Pool, cpu_count
 
     from loguru import logger
 
@@ -251,7 +252,6 @@ def build_from_directories() -> None:
 
 
 def build_from_tar_gz() -> None:
-    from multiprocessing import Pool, cpu_count
 
     from loguru import logger
 
@@ -305,7 +305,6 @@ def build_from_tar_gz() -> None:
 
 
 def main() -> None:
-    import argparse
 
     from loguru import logger
 

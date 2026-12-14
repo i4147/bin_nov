@@ -13,6 +13,10 @@ Examples:
 
 from __future__ import annotations
 
+import multiprocessing as mp
+import subprocess
+import sys
+
 from pathlib import Path
 from typing import TYPE_CHECKING
 
@@ -25,7 +29,6 @@ ALL_EXTS = CPP_EXTS | C_EXTS | HEADER_CPP_EXTS | HEADER_C_EXTS
 
 
 def run(cmd: str | list[str], input_bytes: bytes | None = None) -> tuple[int, str]:
-    import subprocess
 
     try:
         proc = subprocess.run(
@@ -91,8 +94,6 @@ def gather_files(paths: list[str]):
 
 
 def main() -> int:
-    import multiprocessing as mp
-    import sys
 
     from dh import MAX_WORKERS
 

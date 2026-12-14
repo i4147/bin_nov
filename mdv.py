@@ -19,6 +19,8 @@ Command-line script:
 
 from __future__ import annotations
 
+import sys
+
 import argparse
 from pathlib import Path
 from typing import TYPE_CHECKING
@@ -60,7 +62,6 @@ def build_parser() -> argparse.ArgumentParser:
 
 
 def main() -> int:
-    import sys
 
     from rich.console import Console
     from rich.markdown import Markdown

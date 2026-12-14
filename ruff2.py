@@ -16,6 +16,10 @@ Usage:
     ruff-wrapper check --fix .
 """
 
+import os
+import subprocess
+import sys
+
 from pathlib import Path
 from typing import Any, Iterator, Sequence
 
@@ -76,7 +80,6 @@ def looks_like_python(path: Path) -> bool:
 
 def find_extensionless_python_files(root: Path) -> Iterator[Path]:
     """Yield extensionless python-like files under root (recursively)."""
-    import os
 
     if root.is_file():
         if looks_like_python(root):
@@ -153,7 +156,6 @@ def determine_subcommand(args: list[Any]):
 
 
 def run_ruff(args: list[Any]) -> int:
-    import subprocess
 
     return subprocess.run(["ruff", *args]).returncode
 
@@ -166,9 +168,6 @@ def handle_extensionless(subcommand: str, ext_files: Sequence[Path], extra_args:
     If the subcommand is `check` (possibly with --fix), we run the same way,
     letting ruff's own fix behavior apply via --fix and write-back.
     """
-    import os
-    import subprocess
-    import sys
 
     rc = 0
     for f in ext_files:
@@ -237,8 +236,6 @@ def handle_extensionless(subcommand: str, ext_files: Sequence[Path], extra_args:
 
 
 def main() -> None:
-    import os
-    import sys
 
     args = sys.argv[1:]
     if not args:

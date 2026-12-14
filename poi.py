@@ -7,6 +7,9 @@ Expands the given paths (directories or .whl files) into a sorted list, runs a s
 
 from __future__ import annotations
 
+import subprocess
+import sys
+
 import argparse
 from pathlib import Path
 from typing import TYPE_CHECKING
@@ -29,8 +32,6 @@ def collect_wheels(targets: list[str]) -> list[Path]:
 
 def install_wheels(wheels: list[Path]) -> bool:
     """Install all wheels in one pip invocation. Returns True on success."""
-    import subprocess
-    import sys
 
     print(f"[+] installing {len(wheels)} package(s):")
     for wheel in wheels:

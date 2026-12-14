@@ -19,6 +19,13 @@ Command-line script:
 
 from __future__ import annotations
 
+import multiprocessing as mp
+import re
+import sys
+import sysconfig
+import token
+from io import StringIO
+
 import argparse
 import tokenize
 from typing import TYPE_CHECKING
@@ -82,8 +89,6 @@ SHORT_NAMES: list[str] = [
 
 
 def strip_comments_and_shebang(source: str) -> str:
-    import token
-    from io import StringIO
 
     lines = source.splitlines()
     if lines and lines[0].startswith("#!"):
@@ -102,8 +107,6 @@ def strip_comments_and_shebang(source: str) -> str:
 
 
 def get_stdlib_modules() -> set[str]:
-    import sys
-    import sysconfig
 
     modules = set(getattr(sys, "stdlib_module_names", set()))
     if not modules:
@@ -630,7 +633,6 @@ def join_simple_lines(source: str) -> str:
 
 
 def compact_spacing(source: str) -> str:
-    import re
 
     source = re.sub(r",\s+", ",", source)
     source = re.sub(r":\s+", ":", source)
@@ -753,7 +755,6 @@ def parse_arguments() -> argparse.Namespace:
 
 
 def main() -> int:
-    import multiprocessing as mp
 
     from dh import MAX_WORKERS, atomic_write, runcmd
 

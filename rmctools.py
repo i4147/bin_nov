@@ -2,6 +2,13 @@
 
 from __future__ import annotations
 
+import io
+import re
+import shutil
+import subprocess
+import tokenize
+import traceback
+
 import argparse
 import sys
 from typing import TYPE_CHECKING, Any
@@ -72,7 +79,6 @@ def get_pyfiles(
 
 
 def safe_read_text(path: Path) -> tuple[str | None, str | None]:
-    import tokenize
 
     try:
         with tokenize.open(path) as f:
@@ -404,8 +410,6 @@ class _DocstringStripper(ast.NodeTransformer):
 
 
 def _extract_kept_comments(src: str, keep_noqa: bool) -> tuple[dict[int, list[str]], int]:
-    import io
-    import tokenize
 
     kept: dict[int, list[str]] = {}
     hash_only = 0
@@ -563,7 +567,6 @@ _LANG_EXTS: dict[str, str] = {
 
 
 def _regex_strip_text(src: str, ext: str, keep_strings: bool) -> str:
-    import re
 
     if ext in {"c", "cpp", "h", "hpp"}:
         src = re.sub(r"//.*", "", src)
@@ -593,7 +596,6 @@ class _RegexResult(NamedTuple):
 
 
 def _regex_process_file(args: tuple[Path, str, bool, bool, bool, bool]) -> _RegexResult:
-    import re
 
     path, lang_override, keep_strings, hash_only, dry_run, validate_python = args
     src, err = safe_read_text(path)
@@ -766,8 +768,6 @@ class _UnusedResult(NamedTuple):
 
 
 def _unused_process_file(args: tuple[Path, bool]) -> _UnusedResult:
-    import shutil
-    import traceback
 
     path, dry_run = args
     src, err = safe_read_text(path)
@@ -831,7 +831,6 @@ def _detect_jtc_language(path: Path, override: str) -> str | None:
 
 
 def _run_just_the_code(path: Path, language: str | None) -> tuple[bool, str | None]:
-    import subprocess
 
     cmd = ["just-the-code", "-s"]
     if language:

@@ -13,6 +13,9 @@ Examples:
 
 from __future__ import annotations
 
+import os
+import re
+
 from pathlib import Path
 from typing import TYPE_CHECKING
 
@@ -21,7 +24,6 @@ static_dir: str = "/sdcard/_static"
 
 
 def fix_links(path: Path) -> None:
-    import re
 
     from dh import atomic_write
 
@@ -38,7 +40,6 @@ def fix_links(path: Path) -> None:
 
 
 def main() -> None:
-    import os
 
     for root, _dirs, files in os.walk("."):
         for file in files:

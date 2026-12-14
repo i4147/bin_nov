@@ -22,6 +22,9 @@ Command-line script:
 
 from __future__ import annotations
 
+import argparse
+from multiprocessing import Pool
+
 import ast
 from collections import defaultdict
 from typing import TYPE_CHECKING
@@ -70,7 +73,6 @@ def analyze_file(path: Path) -> dict[str, Any]:
 
 
 def analyze_files(target_dirs: list[Path] | None = None) -> list[RepeatedItem]:
-    from multiprocessing import Pool
 
     resolved_dirs: list[Path] = target_dirs or [Path.cwd()]
     py_files: list[Path] = []
@@ -161,7 +163,6 @@ def apply_refactoring(
     repeated: list[RepeatedItem],
     target_dirs: list[Path] | None = None,
 ) -> None:
-    from multiprocessing import Pool
 
     resolved_dirs: list[Path] = target_dirs or [Path.cwd()]
     py_files: list[Path] = []
@@ -175,7 +176,6 @@ def apply_refactoring(
 
 
 def main() -> None:
-    import argparse
 
     parser = argparse.ArgumentParser(description="Detect and refactor duplicate functions")
     parser.add_argument(

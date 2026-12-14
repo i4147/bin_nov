@@ -22,6 +22,9 @@ Command-line script:
 
 from __future__ import annotations
 
+from concurrent.futures import ProcessPoolExecutor, as_completed
+from typing import cast
+
 import argparse
 import sys
 from typing import TYPE_CHECKING
@@ -266,7 +269,6 @@ def _process_html_regex(text: str, remote_only: bool) -> tuple[str, int]:
 
 
 def _process_html_bs4(text: str, remote_only: bool) -> tuple[str, int]:
-    from typing import cast
 
     soup = BeautifulSoup(text, "html.parser")
     removed = 0
@@ -455,7 +457,6 @@ def build_parser() -> argparse.ArgumentParser:
 
 
 def main(argv: Optional[Sequence[str]] = None) -> int:
-    from concurrent.futures import ProcessPoolExecutor, as_completed
 
     from dh import MAX_WORKERS
 

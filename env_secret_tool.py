@@ -7,6 +7,10 @@ Environment-variable inventory, secret-leak scan, and token harvesting. Analysis
 
 from __future__ import annotations
 
+import json
+from collections import defaultdict
+from concurrent.futures import ProcessPoolExecutor
+
 import argparse
 import sys
 from pathlib import Path
@@ -154,8 +158,6 @@ def scan_one(
 
 def cmd_scan_secrets(args: argparse.Namespace) -> int:
     """Scan a tree for leaked secrets (exit 1 when any are found)."""
-    import json
-    from concurrent.futures import ProcessPoolExecutor
 
     from dh import atomic_write
 
@@ -221,7 +223,6 @@ def extract_model_tokens(text: str) -> list[tuple[str, str]]:
 
 def cmd_extract_tokens(args: argparse.Namespace) -> int:
     """Harvest model tokens from markdown into a table + env file."""
-    from collections import defaultdict
 
     from dh import atomic_write
 

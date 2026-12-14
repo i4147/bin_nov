@@ -7,6 +7,10 @@ Strip comments and docstrings from Python source trees.
 
 from __future__ import annotations
 
+import ast
+import multiprocessing as mp
+import time
+
 import argparse
 from typing import TYPE_CHECKING
 from dataclasses import dataclass
@@ -234,8 +238,6 @@ def _apply_edits(source: bytes, edits: Iterable[Edit], cfg: StripConfig) -> byte
 
 
 def _process_file(path: Path, cfg: StripConfig, write: bool = True) -> FileResult:
-    import ast
-    import time
 
     from dh import atomic_write
 
@@ -326,7 +328,6 @@ def _discover_python_files(paths: Sequence[str]) -> list[Path]:
 
 
 def _parallel_map(files: list[Path], cfg: StripConfig, write: bool, workers: int) -> list[FileResult]:
-    import multiprocessing as mp
 
     if workers <= 1 or len(files) <= 1:
         return [_process_file(f, cfg, write) for f in files]
@@ -372,7 +373,6 @@ def _build_keep_prefixes(args: argparse.Namespace) -> tuple[str, ...]:
 
 
 def cmd_strip(args: argparse.Namespace) -> int:
-    import time
 
     from dh import MAX_WORKERS
 
@@ -410,7 +410,6 @@ def cmd_strip(args: argparse.Namespace) -> int:
 
 
 def cmd_compare(args: argparse.Namespace) -> int:
-    import time
 
     from dh import MAX_WORKERS
 

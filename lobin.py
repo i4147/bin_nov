@@ -3,6 +3,8 @@
 """Report Python file names that appear more than once across ~/bin and ~/.local/bin."""
 
 from __future__ import annotations
+
+import multiprocessing as mp
 from collections import defaultdict
 from pathlib import Path
 
@@ -39,7 +41,6 @@ def scan_root(root: Path) -> list[tuple[str, str]]:
 
 def find_duplicates(roots: tuple[Path, ...]) -> dict[str, list[str]]:
     """Return {file name: [paths]} for .py names occurring more than once."""
-    import multiprocessing as mp
 
     index: defaultdict[str, list[str]] = defaultdict(list)
     with mp.Pool(WORKERS) as pool:
