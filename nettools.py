@@ -1,83 +1,60 @@
 #!/data/data/com.termux/files/usr/bin/env python
-
 """
-Network toolkit: proxies, IP, ping, DNS and signal.
+merged_net_tools.py — unified network toolkit.
 
-Subcommands:
+Consolidates the following scripts into a single CLI:
 
-    proxy-test:
-        checks the proxies of a file concurrently
+    proxy_tester.py  ->  python merged_net_tools.py proxy-test ...
+    pynet.py         ->  python merged_net_tools.py net-info ...
+    pyng.py          ->  python merged_net_tools.py ping ...
+    set_dns.py       ->  python merged_net_tools.py set-dns ...
+    show_ip.py       ->  python merged_net_tools.py show-ip ...
+    signal_meter.py  ->  python merged_net_tools.py signal ...
 
-    net-info:
-        prints the public and local IP with a speed test
+External dependencies (install via `pip install ...`):
+    requests       # proxy-test
+    colorama       # proxy-test (colored ✅/❌)
+    rich           # signal (panel/TUI)
+    pycurl         # show-ip --engine=pycurl (optional; urllib fallback)
 
-    ping:
-        parses the
-
-    ping:
-        output into statistics
-
-    set-dns:
-        switches the resolver to a public provider
-
-    show-ip:
-        prints the addresses and
-
-    signal:
-        monitors the Android Wi-Fi/cellular signal.
-
-Usage:
-    nettools {proxy-test,net-info,ping,set-dns,show-ip,signal} [options]
-
-Positional arguments:
-    host Hostname or IP address to ping
-
-Subcommands:
-    proxy-test Test HTTP proxies concurrently net-info Show public IP, local IP, DNS; run speed test ping Ping a host and parse the results set-dns Switch DNS to a public provider show-ip Show local and public IP signal Monitor Wi-Fi/cellular signal (Android)
-
-Options:
-    -f, --file Path to proxies file (one per line). Default: proxies.txt -t, --timeout Per-request timeout in seconds. Default: 5 --delay Delay between requests in each worker (s). Default: 0.5 -o, --output Save valid proxies to this file (skips the interactive prompt) --no-speedtest Skip the download/upload speed test --download-url URL used for the download speed test --upload-url URL used for the upload speed test --dns-path Path to the resolv.conf-style file to read DNS servers from -c, --count Number of ping requests (default: 4) -s, --size ICMP payload size in bytes (default: 56) ... plus 7 more; run nettools --help for the full list.
-
-Examples:
-    $ nettools ping example.com $ nettools proxy-test -f proxies.txt
-
-Command-line script:
-    run python nettools.py or the nettools command.
-
+Usage examples
+--------------
+    python merged_net_tools.py proxy-test -f proxies.txt -w 8
+    python merged_net_tools.py net-info --no-speedtest
+    python merged_net_tools.py ping 8.8.8.8 -c 5 -q
+    python merged_net_tools.py set-dns -n "Cloudflare DNS"
+    python merged_net_tools.py show-ip --engine pycurl
+    python merged_net_tools.py signal --interval 1.5
 """
 
 from __future__ import annotations
 
+import argparse
 import io
 import json
 import os
 import random
+import re
 import socket
 import string
 import subprocess
+import sys
 import time
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime
+from pathlib import Path
+from typing import Iterable, List, Optional, Sequence, Tuple
 from urllib import request as urlrequest
 
-import argparse
-from typing import TYPE_CHECKING, Any
-from pathlib import Path
-import re
-from typing import Optional, Sequence
-
 try:
-    from colorama import (
-        Fore,
-        Style,
-        init as colorama_init,
-    )
-    import requests
+    import requests  # type: ignore
+    from colorama import Fore, Style
+    from colorama import init as colorama_init  # type: ignore
 
     colorama_init(autoreset=True)
     _HAS_COLORAMA = True
 except ImportError:
-    requests: Any = None
+    requests = None  # type: ignore
     _HAS_COLORAMA = False
 
     class _DummyColors:
@@ -86,12 +63,11 @@ except ImportError:
     class _DummyStyle:
         RESET_ALL = ""
 
-    Fore = _DummyColors()
-    Style = _DummyStyle()
+    Fore = _DummyColors()  # type: ignore
+    Style = _DummyStyle()  # type: ignore
 
 
 def get_public_ip() -> Optional[str]:
-
     endpoints = [
         ("https://api.ipify.org?format=json", "ip"),
         ("https://ipinfo.io/json", "ip"),
@@ -111,7 +87,6 @@ def get_public_ip() -> Optional[str]:
 
 
 def get_local_ip() -> str:
-
     try:
         s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
         s.settimeout(2)
@@ -134,6 +109,7 @@ def read_dns_servers(path: Path) -> list[str]:
                         servers.append(parts[1])
     except Exception as e:
         return [f"Error retrieving DNS: {e}"]
+
     seen, uniq = set(), []
     for s in servers:
         if s not in seen:
@@ -142,8 +118,9 @@ def read_dns_servers(path: Path) -> list[str]:
     return uniq
 
 
-def _probe_one(idx: int, total: int, proxy: str, timeout: float, delay: float) -> tuple[str, Optional[str]]:
-
+def _probe_one(
+    idx: int, total: int, proxy: str, timeout: float, delay: float
+) -> tuple[str, Optional[str]]:
     proxy = proxy.strip()
     proxies = {"http": f"http://{proxy}", "https": f"https://{proxy}"}
     ok = False
@@ -161,47 +138,60 @@ def _probe_one(idx: int, total: int, proxy: str, timeout: float, delay: float) -
 
 
 def cmd_proxy_test(args: argparse.Namespace) -> int:
-
-    from dh import MAX_WORKERS, atomic_write
-
     if requests is None:
-        print("Error: 'requests' package is required for proxy-test. `pip install requests`")
+        print(
+            "Error: 'requests' package is required for proxy-test. `pip install requests`"
+        )
         return 2
+
     src = Path(args.file)
     if not src.exists():
         print(f"Error: proxies file '{src}' not found.")
         return 1
+
     proxies = [ln.strip() for ln in src.read_text().splitlines() if ln.strip()]
     if not proxies:
         print("No proxies to test.")
         return 0
+
     total = len(proxies)
     jobs = [(i, total, p) for i, p in enumerate(proxies, start=1)]
     valid: list[str] = []
-    with ThreadPoolExecutor(max_workers=MAX_WORKERS) as pool:
-        for line, good in pool.map(lambda t: _probe_one(*t, timeout=args.timeout, delay=args.delay), jobs):
+
+    with ThreadPoolExecutor(max_workers=args.workers) as pool:
+        for line, good in pool.map(
+            lambda t: _probe_one(*t, timeout=args.timeout, delay=args.delay), jobs
+        ):
             print(line)
             if good:
                 valid.append(good)
+
     if not valid:
         print("No valid proxies found.")
         return 0
+
     out_path: Optional[str] = args.output
     if out_path is None:
-        answer = input("Do you want to save the valid proxies to a file? (y/n): ").strip().lower()
+        answer = (
+            input("Do you want to save the valid proxies to a file? (y/n): ")
+            .strip()
+            .lower()
+        )
         if answer != "y":
             return 0
         out_path = (
-            input("Enter the filename to save valid proxies (default:valid_proxies.txt): ").strip()
+            input(
+                "Enter the filename to save valid proxies (default:valid_proxies.txt): "
+            ).strip()
             or "valid_proxies.txt"
         )
-    atomic_write(Path(out_path), "\n".join(valid) + "\n", encoding="utf-8")
+
+    Path(out_path).write_text("\n".join(valid) + "\n", encoding="utf-8")
     print(f"Valid proxies saved to {out_path}")
     return 0
 
 
 def _speed_download(url: str, timeout: float) -> Optional[float]:
-
     t0 = time.time()
     try:
         with urlrequest.urlopen(url, timeout=timeout) as resp:
@@ -212,9 +202,12 @@ def _speed_download(url: str, timeout: float) -> Optional[float]:
         return None
 
 
-def _speed_upload(url: str, size: int = 1024 * 1024, timeout: float = 20.0) -> Optional[float]:
-
-    payload = "".join(random.choices(string.ascii_letters + string.digits, k=size)).encode()
+def _speed_upload(
+    url: str, size: int = 1024 * 1024, timeout: float = 20.0
+) -> Optional[float]:
+    payload = "".join(
+        random.choices(string.ascii_letters + string.digits, k=size)
+    ).encode()
     boundary = "----------ThIs_Is_tHe_bouNdaRY_$"
     body = (
         (
@@ -225,6 +218,7 @@ def _speed_upload(url: str, size: int = 1024 * 1024, timeout: float = 20.0) -> O
         + payload
         + f"\r\n--{boundary}--\r\n".encode()
     )
+
     req = urlrequest.Request(url, data=body)
     req.add_header("Content-Type", f"multipart/form-data; boundary={boundary}")
     t0 = time.time()
@@ -238,15 +232,17 @@ def _speed_upload(url: str, size: int = 1024 * 1024, timeout: float = 20.0) -> O
 
 
 def cmd_net_info(args: argparse.Namespace) -> int:
-
     print("-" * 40)
     print(" NETWORK STATES ")
     print("-" * 40)
+
     print("\n[*] Public IP:")
     pub = get_public_ip()
     print(f"    {pub}" if pub else "    Could not determine public IP.")
+
     print("\n[*] Local IP (primary interface):")
     print(f"    {get_local_ip()}")
+
     print("\n[*] DNS Servers:")
     dns = read_dns_servers(Path(args.dns_path))
     if dns:
@@ -257,21 +253,32 @@ def cmd_net_info(args: argparse.Namespace) -> int:
             print(f"    (plus {len(dns) - 2} more)")
     else:
         print("    No DNS servers found.")
+
     if not args.no_speedtest:
         print("\n[*] Speed test")
         print("    Testing download speed...")
         dl = _speed_download(args.download_url, timeout=20.0)
-        print(f"    Download: {dl:.2f} Mbps" if dl is not None else "    Download: failed")
+        print(
+            f"    Download: {dl:.2f} Mbps" if dl is not None else "    Download: failed"
+        )
+
         print("    Testing upload speed...")
         ul = _speed_upload(args.upload_url)
-        print(f"    Upload:   {ul:.2f} Mbps" if ul is not None else "    Upload: failed")
+        print(
+            f"    Upload:   {ul:.2f} Mbps" if ul is not None else "    Upload: failed"
+        )
+
     return 0
 
 
 _PING_HOST_RE = re.compile(r"PING\s+(\S+)\s+\(([^)]+)\)")
 _PING_RESP_RE = re.compile(r"bytes from.*icmp_seq=(\d+).*time=([0-9.]+)\s*ms")
-_PING_SUM_RE = re.compile(r"(\d+)\s+packets transmitted,\s+(\d+)(?:\s+packets)?\s+received,\s+([0-9.]+)%\s+packet loss")
-_PING_RTT_RE = re.compile(r"min/avg/max(?:/stddev)?\s*=\s*([0-9.]+)/([0-9.]+)/([0-9.]+)(?:/([0-9.]+))?")
+_PING_SUM_RE = re.compile(
+    r"(\d+)\s+packets transmitted,\s+(\d+)(?:\s+packets)?\s+received,\s+([0-9.]+)%\s+packet loss"
+)
+_PING_RTT_RE = re.compile(
+    r"min/avg/max(?:/stddev)?\s*=\s*([0-9.]+)/([0-9.]+)/([0-9.]+)(?:/([0-9.]+))?"
+)
 
 
 class PingStats:
@@ -296,7 +303,10 @@ class PingStats:
             f"{self.packet_loss_percent:.1f}% packet loss\n"
         )
         if self.packets_received > 0:
-            out += f"round-trip min/avg/max/stddev={self.min_time:.3f}/{self.avg_time:.3f}/{self.max_time:.3f}"
+            out += (
+                f"round-trip min/avg/max/stddev="
+                f"{self.min_time:.3f}/{self.avg_time:.3f}/{self.max_time:.3f}"
+            )
             if self.stddev_time is not None:
                 out += f"/{self.stddev_time:.3f}"
             out += " ms\n"
@@ -310,16 +320,19 @@ def parse_ping_output(text: str) -> PingStats:
         m = _PING_HOST_RE.match(lines[0])
         if m:
             st.host, st.ip = m.group(1), m.group(2)
+
     for ln in lines:
         m = _PING_RESP_RE.search(ln)
         if m:
             st.responses.append({"seq": int(m.group(1)), "time": float(m.group(2))})
+
     m = _PING_SUM_RE.search(text)
     if m:
         st.packets_sent = int(m.group(1))
         st.packets_received = int(m.group(2))
         st.packets_lost = st.packets_sent - st.packets_received
         st.packet_loss_percent = float(m.group(3))
+
     m = _PING_RTT_RE.search(text)
     if m:
         st.min_time = float(m.group(1))
@@ -337,7 +350,6 @@ def run_ping(
     size: int = 56,
     live: bool = True,
 ) -> Optional[PingStats]:
-
     try:
         cmd = [
             "ping",
@@ -349,14 +361,16 @@ def run_ping(
             str(size),
             host,
         ]
-        proc = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, bufsize=1)
+        proc = subprocess.Popen(
+            cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, bufsize=1
+        )
         collected = ""
         if live:
-            for line in proc.stdout or ():
+            for line in proc.stdout:  # type: ignore[union-attr]
                 print(line.rstrip())
                 collected += line
         else:
-            collected, _ = proc.communicate()
+            collected, _ = proc.communicate()  # type: ignore[misc]
         proc.wait()
         return parse_ping_output(collected)
     except FileNotFoundError:
@@ -393,27 +407,29 @@ DNS_PROVIDERS: dict[str, list[str]] = {
 
 
 def cmd_set_dns(args: argparse.Namespace) -> int:
-
-    from dh import atomic_write
-
     if args.list:
         print("Available DNS providers:")
         for name, servers in DNS_PROVIDERS.items():
             print(f"  - {name}: {', '.join(servers)}")
         return 0
+
     if args.name:
         if args.name not in DNS_PROVIDERS:
-            print(f"Error: unknown DNS provider '{args.name}'. Use --list to see options.")
+            print(
+                f"Error: unknown DNS provider '{args.name}'. Use --list to see options."
+            )
             return 1
         name, servers = args.name, DNS_PROVIDERS[args.name]
     else:
         name, servers = random.choice(list(DNS_PROVIDERS.items()))
+
     target = Path(args.target).expanduser()
     body = f"# Generated by merged_net_tools (set-dns)\n# Selected: {name}\n" + "".join(
         f"nameserver {s}\n" for s in servers
     )
+
     try:
-        atomic_write(target, body, encoding="utf-8")
+        target.write_text(body, encoding="utf-8")
         print(f"Successfully switched DNS to: {name}")
         print(f"Nameservers: {', '.join(servers)}")
         print(f"Written to: {target}")
@@ -425,15 +441,15 @@ def cmd_set_dns(args: argparse.Namespace) -> int:
 
 def _public_ip_urllib() -> str:
     ip = get_public_ip()
-    return ip or "Unable to determine public IP"
+    return ip if ip else "Unable to determine public IP"
 
 
 def _public_ip_pycurl() -> str:
-
     try:
-        import pycurl
+        import pycurl  # type: ignore
     except ImportError:
         return "Error: 'pycurl' not installed. Try --engine urllib."
+
     buf = io.BytesIO()
     c = pycurl.Curl()
     try:
@@ -466,9 +482,10 @@ class SignalMeter:
         self.is_airplane_mode: bool = False
 
     def read_wifi(self) -> Optional[int]:
-
         try:
-            r = subprocess.run(["dumpsys", "wifi"], capture_output=True, text=True, timeout=2)
+            r = subprocess.run(
+                ["dumpsys", "wifi"], capture_output=True, text=True, timeout=2
+            )
             m = re.search(r"mRssi[=:]?\s*(-?\d+)", r.stdout)
             s = re.search(r"ssid[=:]?\s*([\"']?)([^\"']*?)\1", r.stdout)
             if m:
@@ -480,7 +497,6 @@ class SignalMeter:
         return self.wifi_strength
 
     def read_cellular(self) -> Optional[int]:
-
         try:
             r = subprocess.run(
                 ["dumpsys", "telephony.registry"],
@@ -507,7 +523,6 @@ class SignalMeter:
         return self.cellular_strength
 
     def read_airplane(self) -> bool:
-
         try:
             r = subprocess.run(
                 ["settings", "get", "global", "airplane_mode_on"],
@@ -521,7 +536,9 @@ class SignalMeter:
         return self.is_airplane_mode
 
     @staticmethod
-    def strength_to_bars(strength: Optional[int], top: int = -30, bottom: int = -120) -> tuple[str, int]:
+    def strength_to_bars(
+        strength: Optional[int], top: int = -30, bottom: int = -120
+    ) -> tuple[str, int]:
         if strength is None:
             return ("N/A", 0)
         clamped = max(bottom, min(top, strength))
@@ -537,19 +554,18 @@ class SignalMeter:
 
 
 def cmd_signal(args: argparse.Namespace) -> int:
-
     try:
-        from rich.align import Align
-        from rich.console import Console
-        from rich.panel import Panel
+        from rich.align import Align  # type: ignore
+        from rich.console import Console  # type: ignore
+        from rich.panel import Panel  # type: ignore
     except ImportError:
         print("Error: 'rich' is required for the signal command. `pip install rich`")
         return 2
+
     console = Console()
     meter = SignalMeter()
 
     def render_once() -> None:
-
         os.system("clear")
         console.print(
             Panel(
@@ -559,6 +575,7 @@ def cmd_signal(args: argparse.Namespace) -> int:
         )
         if meter.is_airplane_mode:
             console.print("[bold red]✈️  AIRPLANE MODE ENABLED[/bold red]\n")
+
         console.print("[bold yellow]📶 WiFi Signal[/bold yellow]")
         if meter.wifi_strength is not None:
             bars, pct = meter.strength_to_bars(meter.wifi_strength)
@@ -567,14 +584,18 @@ def cmd_signal(args: argparse.Namespace) -> int:
             console.print(f"  Strength: {meter.wifi_strength} dBm\n")
         else:
             console.print("  [dim]No WiFi data available[/dim]\n")
+
         console.print("[bold green]📱 Cellular Signal[/bold green]")
         if meter.cellular_strength is not None:
-            bars, pct = meter.strength_to_bars(meter.cellular_strength, top=-25, bottom=-120)
+            bars, pct = meter.strength_to_bars(
+                meter.cellular_strength, top=-25, bottom=-120
+            )
             console.print(f"  Status: {meter.cellular_status}")
             console.print(f"  Signal: {bars} {pct}%")
             console.print(f"  Strength: {meter.cellular_strength} dBm\n")
         else:
             console.print("  [dim]No cellular data available[/dim]\n")
+
         console.print(f"[dim]Updated: {datetime.now().strftime('%H:%M:%S')}[/dim]")
         console.print("[dim]Press Ctrl+C to exit[/dim]")
 
@@ -592,7 +613,6 @@ def cmd_signal(args: argparse.Namespace) -> int:
 
 
 def build_parser() -> argparse.ArgumentParser:
-
     parser = argparse.ArgumentParser(
         prog="merged_net_tools.py",
         description="Unified network toolkit (proxies, IP, ping, DNS, signal).",
@@ -608,12 +628,20 @@ def build_parser() -> argparse.ArgumentParser:
         ),
     )
     sub = parser.add_subparsers(dest="command", required=True)
+
     p_proxy = sub.add_parser("proxy-test", help="Test HTTP proxies concurrently")
     p_proxy.add_argument(
         "-f",
         "--file",
         default="proxies.txt",
         help="Path to proxies file (one per line). Default: proxies.txt",
+    )
+    p_proxy.add_argument(
+        "-w",
+        "--workers",
+        type=int,
+        default=5,
+        help="Number of concurrent workers. Default: 5",
     )
     p_proxy.add_argument(
         "-t",
@@ -623,7 +651,6 @@ def build_parser() -> argparse.ArgumentParser:
         help="Per-request timeout in seconds. Default: 5",
     )
     p_proxy.add_argument(
-        "-d",
         "--delay",
         type=float,
         default=0.5,
@@ -635,32 +662,32 @@ def build_parser() -> argparse.ArgumentParser:
         help="Save valid proxies to this file (skips the interactive prompt)",
     )
     p_proxy.set_defaults(func=cmd_proxy_test)
-    p_net = sub.add_parser("net-info", help="Show public IP, local IP, DNS; run speed test")
+
+    p_net = sub.add_parser(
+        "net-info", help="Show public IP, local IP, DNS; run speed test"
+    )
     p_net.add_argument(
-        "-N",
         "--no-speedtest",
         action="store_true",
         help="Skip the download/upload speed test",
     )
     p_net.add_argument(
-        "-D",
         "--download-url",
         default="http://speedtest.tele2.net/5MB.zip",
         help="URL used for the download speed test",
     )
     p_net.add_argument(
-        "-u",
         "--upload-url",
         default="http://httpbin.org/post",
         help="URL used for the upload speed test",
     )
     p_net.add_argument(
-        "-S",
         "--dns-path",
         default="/data/data/com.termux/files/usr/etc/resolv.conf",
         help="Path to the resolv.conf-style file to read DNS servers from",
     )
     p_net.set_defaults(func=cmd_net_info)
+
     p_ping = sub.add_parser("ping", help="Ping a host and parse the results")
     p_ping.add_argument("host", help="Hostname or IP address to ping")
     p_ping.add_argument(
@@ -691,35 +718,42 @@ def build_parser() -> argparse.ArgumentParser:
         help="Quiet mode — print only final statistics",
     )
     p_ping.set_defaults(func=cmd_ping)
+
     p_dns = sub.add_parser("set-dns", help="Switch DNS to a public provider")
-    p_dns.add_argument("-n", "--name", help="Provider name (see --list). Omit for random choice.")
-    p_dns.add_argument("-l", "--list", action="store_true", help="List available DNS providers and exit")
     p_dns.add_argument(
-        "-T",
+        "-n", "--name", help="Provider name (see --list). Omit for random choice."
+    )
+    p_dns.add_argument(
+        "--list", action="store_true", help="List available DNS providers and exit"
+    )
+    p_dns.add_argument(
         "--target",
         default="~/.resolv.conf",
         help="Output resolv.conf path. Default: ~/.resolv.conf",
     )
     p_dns.set_defaults(func=cmd_set_dns)
+
     p_ip = sub.add_parser("show-ip", help="Show local and public IP")
     p_ip.add_argument(
-        "-e",
         "--engine",
         choices=("urllib", "pycurl"),
         default="urllib",
         help="HTTP backend for the public-IP lookup (default: urllib)",
     )
     p_ip.set_defaults(func=cmd_show_ip)
+
     p_sig = sub.add_parser("signal", help="Monitor Wi-Fi/cellular signal (Android)")
     p_sig.add_argument(
-        "-i",
         "--interval",
         type=float,
         default=1.5,
         help="Refresh interval in seconds (default: 1.5)",
     )
-    p_sig.add_argument("-O", "--once", action="store_true", help="Print a single snapshot and exit")
+    p_sig.add_argument(
+        "--once", action="store_true", help="Print a single snapshot and exit"
+    )
     p_sig.set_defaults(func=cmd_signal)
+
     return parser
 
 

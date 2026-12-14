@@ -2,24 +2,21 @@
 from __future__ import annotations
 
 import json
-
 from pathlib import Path
-from typing import TYPE_CHECKING
 
 
 def merge_translation_files(
-    base_dir: Path | str = ".",
-    output_file: str = "dic.json",
-    failed_file: str = "failed.txt",
+    base_dir=".", output_file="dic_en_fa.json", failed_file="failed-en.txt"
 ):
-
     base_path = Path(base_dir)
     existing_dictionary = {}
     if (base_path / output_file).exists():
         try:
             with open(base_path / output_file, "r", encoding="utf-8") as f:
                 existing_dictionary = json.load(f)
-            print(f"📖 Loaded existing dictionary with {len(existing_dictionary)} entries")
+            print(
+                f"📖 Loaded existing dictionary with {len(existing_dictionary)} entries"
+            )
         except json.JSONDecodeError:
             print(f"⚠️  Warning: Could not parse existing {output_file}, starting fresh")
         except Exception as e:

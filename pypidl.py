@@ -1,77 +1,63 @@
 #!/data/data/com.termux/files/usr/bin/env python
-
 """
-PyPI package downloader with several strategies and mirrors.
+pypi_dl.py — unified PyPI package downloader.
 
-Subcommands:
+Merges five independent download utilities into a single CLI:
 
-    basic:
-        downloads the preferred
+    original      ->  new command
+    ----------        ------------------------------------------------
+    pd.py         ->  pypi_dl.py basic    <pkg>               [-o DIR]
+    pdown.py      ->  pypi_dl.py download <pkg> [-v VER]      [-o DIR]
+    pdown2.py     ->  pypi_dl.py wheels   <pkg>... [--python 3.12] [--workers 4]
+                                           [--output wheels]
+    pip_get.py    ->  pypi_dl.py mirror   <pkg|pkg==ver>... [-f FILE]
+                                           [--backend pycurl|requests|aria2c]
+                                           [--output DIR]
+    pipget.py     ->  pypi_dl.py scrape   <pkg>... [-f FILE] [-d DIR]
+                                           [-p | -c | -m runflare|pypi|tsinghua]
 
-    py3-none-any:
-        wheel
+Each subcommand reproduces the exact behaviour of its source script (same
+file-preference rules, same backends, same flags). Shared helpers live at
+module level.
 
-    download:
-        streams a specific version
+Third-party packages (optional — only imported by the modes that use them):
+    requests                 basic, download, mirror(--backend requests)
+    packaging                (imported by pd.py; not required by the merged tool)
+    pycurl                   mirror(--backend pycurl), scrape
+    rich                     mirror (progress bar)
+    beautifulsoup4 (bs4)     scrape
 
-    wheels:
-        fetches the wheels in parallel scored by the Python version
-
-    mirror:
-        tries the PyPI, Tsinghua and Runflare mirrors with the hashes verified and
-
-    scrape:
-        parses the
-
-    /simple:
-        index.
-
-Usage:
-    pypidl {basic,download,wheels,mirror,scrape} [options] PACKAGE
-
-Positional arguments:
-    package Package name packages ... Package names
-
-Subcommands:
-    basic Simple API download, prefers py3-none-any wheel (pd.py) download Version-aware streaming download (pdown.py) wheels Parallel wheel downloads scored by Python version (pdown2.py) mirror Multi-mirror + hash-verified downloads (pip_get.py) scrape HTML /simple index scraper (pipget.py)
-
-Options:
-    -o, --output Output directory (default: current directory) -v, --version Specific version (default: latest) --python Target Python version (default: 3.12) --output Output directory (default: wheels) -f, --file Read package specifiers from a file (one per line) --backend Download backend (default: pycurl) -d, --dir Download directory (default: current directory) -p, --pypi Use official PyPI simple index -c, --china Use Tsinghua mirror -m, --mirror Choose a named mirror (default: runflare)
-
-Examples:
-    $ pypidl wheels numpy --python 3.12 -o wheels/
-
-Command-line script:
-    run python pypidl.py or the pypidl command.
-
+Only the standard library is imported unconditionally; any missing third-
+party package produces a friendly error when the relevant subcommand is run.
 """
 
 from __future__ import annotations
 
+import argparse
 import hashlib
 import io
 import json
+import re
+import shutil
 import subprocess
 import sys
 import time
-from concurrent.futures import ThreadPoolExecutor, as_completed
-
-import argparse
 import urllib.error
 import urllib.request
-from typing import TYPE_CHECKING
+from concurrent.futures import ThreadPoolExecutor, as_completed
 from pathlib import Path
-import re
 from typing import Any, Iterable, Optional, Sequence
 
 try:
     import requests
-except ImportError:
-    requests: Any = None
+except ImportError:  # pragma: no cover
+    requests = None  # type: ignore[assignment]
+
 try:
     import pycurl
-except ImportError:
-    pycurl: Any = None
+except ImportError:  # pragma: no cover
+    pycurl = None  # type: ignore[assignment]
+
 try:
     from rich.console import Console
     from rich.progress import (
@@ -85,70 +71,83 @@ try:
     )
 
     _rich_console: Any = Console()
-except ImportError:
+except ImportError:  # pragma: no cover
     _rich_console = None
+
 try:
     from bs4 import BeautifulSoup
-except ImportError:
-    BeautifulSoup: Any = None
+except ImportError:  # pragma: no cover
+    BeautifulSoup = None  # type: ignore[assignment]
+
 JSON_MIRRORS: tuple[str, ...] = (
     "https://pypi.org/pypi",
     "https://pypi.tuna.tsinghua.edu.cn/pypi",
     "https://mirror-pypi.runflare.com/pypi",
 )
+
 SIMPLE_MIRRORS: dict[str, str] = {
     "runflare": "https://mirror-pypi.runflare.com/simple",
     "pypi": "https://pypi.org/simple",
     "tsinghua": "https://pypi.tuna.tsinghua.edu.cn/simple",
 }
+
 MIRROR_RETRIES: int = 3
 HTTP_TIMEOUT: int = 30
 CHUNKED_THRESHOLD: int = 5 * 1024 * 1024
 SCRAPE_RETRIES: int = 3
 SCRAPE_BACKOFF: int = 2
-DEFAULT_USER_AGENT: str = (
-    "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36"
+DEFAULT_USER_AGENT = (
+    "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 "
+    "(KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36"
 )
 
 
 def _require(mod: Any, pkg_name: str, mode: str) -> None:
-
     if mod is None:
         sys.exit(
-            f"[{mode}] this subcommand requires the '{pkg_name}' package; install it with:  pip install {pkg_name}"
+            f"[{mode}] this subcommand requires the '{pkg_name}' package; "
+            f"install it with:  pip install {pkg_name}"
         )
 
 
+def human_size(n: float) -> str:
+    units = ("B", "KB", "MB", "GB", "TB")
+    v = float(n)
+    for u in units:
+        if v < 1024.0 or u == units[-1]:
+            return f"{int(v)} B" if u == "B" else f"{v:.1f} {u}"
+        v /= 1024.0
+    return f"{v:.1f} TB"
+
+
 def _clean_spec(spec: str) -> str:
-    return spec.split("==", maxsplit=1)[0].split(">=", maxsplit=1)[0].split("<=", maxsplit=1)[0].strip()
+    return spec.split("==")[0].split(">=")[0].split("<=")[0].strip()
 
 
 def fetch_json_multi_mirror(pkg_name: str) -> dict:
-
     for mirror in JSON_MIRRORS:
         url = f"{mirror}/{pkg_name}/json"
         for _ in range(MIRROR_RETRIES):
             try:
-                req = urllib.request.Request(url, headers={"User-Agent": "PyPIDownloader/1.0"})
+                req = urllib.request.Request(
+                    url, headers={"User-Agent": "PyPIDownloader/1.0"}
+                )
                 with urllib.request.urlopen(req, timeout=HTTP_TIMEOUT) as resp:
                     if resp.status == 200:
                         return json.loads(resp.read().decode("utf-8"))
-            except Exception:
+            except Exception:  # noqa: BLE001
                 continue
-    msg = f"Failed to fetch metadata for '{pkg_name}' from all mirrors."
-    raise RuntimeError(msg)
+    raise RuntimeError(f"Failed to fetch metadata for '{pkg_name}' from all mirrors.")
 
 
 def fetch_json_pypi(pkg_name: str) -> dict:
     r = requests.get(f"https://pypi.org/pypi/{pkg_name}/json")
     if r.status_code != 200:
-        msg = f"Failed to fetch package info for {pkg_name}"
-        raise ValueError(msg)
+        raise ValueError(f"Failed to fetch package info for {pkg_name}")
     return r.json()
 
 
 def fetch_json_urlopen(pkg_name: str, timeout: int = 10) -> Optional[dict]:
-
     url = f"https://pypi.org/pypi/{pkg_name}/json"
     try:
         with urllib.request.urlopen(url, timeout=timeout) as r:
@@ -179,7 +178,7 @@ def pick_wheel_then_sdist(files: list[dict]) -> Optional[dict]:
     return files[0] if files else None
 
 
-def pick_mirror_file(files: list[dict], version: str) -> dict:
+def pick_mirror_file(files: list[dict], version: str) -> Optional[dict]:
     candidates: list[dict] = []
     for f in files:
         fname = f["filename"].lower()
@@ -189,8 +188,10 @@ def pick_mirror_file(files: list[dict], version: str) -> dict:
             continue
         candidates.append(f)
     if not candidates:
-        msg = f"No suitable source or neutral wheel release files found for version {version}."
-        raise RuntimeError(msg)
+        raise RuntimeError(
+            f"No suitable source or neutral wheel release files found "
+            f"for version {version}."
+        )
     sdists = [f for f in candidates if f["filename"].endswith(".tar.gz")]
     if sdists:
         return sdists[0]
@@ -240,11 +241,9 @@ def pick_scored_wheel(meta: dict, python_version: str) -> Optional[tuple[str, in
 
 
 def download_requests_simple(url: str, target: Path) -> None:
-    from dh import atomic_write
-
     r = requests.get(url)
     r.raise_for_status()
-    atomic_write(target, r.content)
+    target.write_bytes(r.content)
 
 
 def download_requests_stream(url: str, target: Path) -> None:
@@ -267,8 +266,9 @@ def download_requests_stream(url: str, target: Path) -> None:
     print()
 
 
-def download_urlopen_progress(url: str, target: Path, size: int, chunk: int = 8192) -> tuple[bool, str]:
-
+def download_urlopen_progress(
+    url: str, target: Path, size: int, chunk: int = 8192
+) -> tuple[bool, str]:
     print(f"  📥 Downloading {target.name} ({size / 1024 / 1024:.2f} MB)...")
     try:
         with urllib.request.urlopen(url) as r:
@@ -283,23 +283,26 @@ def download_urlopen_progress(url: str, target: Path, size: int, chunk: int = 81
                     written += len(block)
                     pct = written / total * 40 if total else 0
                     print(
-                        f"    ⬇ {written / 1024 / 1024:.2f} MB/{total / 1024 / 1024:.2f} MB ({pct:.1f}%)",
+                        f"    ⬇ {written / 1024 / 1024:.2f} MB/"
+                        f"{total / 1024 / 1024:.2f} MB ({pct:.1f}%)",
                         end="\r",
                     )
         print(f"    ✅ Downloaded {target.name} ({written / 1024 / 1024:.2f} MB)")
         return True, ""
-    except Exception as exc:
+    except Exception as exc:  # noqa: BLE001
         return False, f"Failed: {exc!s}"
 
 
 def verify_hash(path: Path, digests: dict) -> bool:
-
     if "sha256" in digests:
         algo, expected = "sha256", digests["sha256"]
     elif "md5" in digests:
         algo, expected = "md5", digests["md5"]
     else:
-        print("[yellow]No known hash provided in metadata. Skipping hash verification.[/yellow]")
+        print(
+            "[yellow]No known hash provided in metadata. "
+            "Skipping hash verification.[/yellow]"
+        )
         return True
     h = hashlib.new(algo)
     with path.open("rb") as fh:
@@ -312,25 +315,25 @@ def verify_hash(path: Path, digests: dict) -> bool:
     if actual == expected.lower():
         print(f"[bold green]✓ Integrity check passed ({algo.upper()})[/bold green]")
         return True
-    print(f"[bold red]✗ Hash verification failed! Expected: {expected}, Got: {actual}[/bold red]")
+    print(
+        f"[bold red]✗ Hash verification failed! "
+        f"Expected: {expected}, Got: {actual}[/bold red]"
+    )
     return False
 
 
 def cmd_basic(args: argparse.Namespace) -> int:
-
     _require(requests, "requests", "basic")
     meta = fetch_json_pypi(args.package)
     releases = meta.get("releases", {})
     if not releases:
-        msg = f"No releases for {args.package}"
-        raise ValueError(msg)
+        raise ValueError(f"No releases for {args.package}")
     latest = max(releases.keys())
     print(f"latest version : {latest}")
     files = releases[latest]
     chosen = pick_py3_any_wheel_or_sdist(files)
     if chosen is None:
-        msg = f"No suitable file for {args.package} {latest}"
-        raise ValueError(msg)
+        raise ValueError(f"No suitable file for {args.package} {latest}")
     url = chosen["url"]
     name = chosen["filename"]
     out_dir = Path(args.output).resolve()
@@ -342,25 +345,21 @@ def cmd_basic(args: argparse.Namespace) -> int:
 
 
 def cmd_download(args: argparse.Namespace) -> int:
-
     _require(requests, "requests", "download")
     print(f"Fetching {args.package} (version: {args.version or 'latest'})...")
     meta = fetch_json_pypi(args.package)
     releases = meta.get("releases", {})
     if not releases:
-        msg = f"No releases found for {args.package}"
-        raise ValueError(msg)
+        raise ValueError(f"No releases found for {args.package}")
     if args.version:
         if args.version not in releases:
-            msg = f"Version {args.version} not found for {args.package}"
-            raise ValueError(msg)
+            raise ValueError(f"Version {args.version} not found for {args.package}")
         files = releases[args.version]
     else:
         latest = meta.get("info", {}).get("version")
         files = releases.get(latest, [])
     if not files:
-        msg = "No downloadable files found"
-        raise ValueError(msg)
+        raise ValueError("No downloadable files found")
     chosen = pick_wheel_then_sdist(files)
     assert chosen is not None
     url, filename = chosen["url"], chosen["filename"]
@@ -375,7 +374,9 @@ def cmd_download(args: argparse.Namespace) -> int:
     return 0
 
 
-def _download_wheel_worker(pkg: str, out_dir: Path, python_version: str) -> tuple[str, bool, str]:
+def _download_wheel_worker(
+    pkg: str, out_dir: Path, python_version: str
+) -> tuple[str, bool, str]:
     print(f"🔍 Fetching info for: {pkg}")
     meta = fetch_json_urlopen(pkg)
     if meta is None:
@@ -394,21 +395,23 @@ def _download_wheel_worker(pkg: str, out_dir: Path, python_version: str) -> tupl
 
 
 def cmd_wheels(args: argparse.Namespace) -> int:
-
-    from dh import MAX_WORKERS
-
     out_dir = Path(args.output).resolve()
     out_dir.mkdir(parents=True, exist_ok=True)
     print(f"📁 Saving wheels to: {out_dir}\n")
+
     downloaded = 0
-    with ThreadPoolExecutor(max_workers=MAX_WORKERS) as pool:
-        futures = {pool.submit(_download_wheel_worker, pkg, out_dir, args.python): pkg for pkg in args.packages}
+    with ThreadPoolExecutor(max_workers=args.workers) as pool:
+        futures = {
+            pool.submit(_download_wheel_worker, pkg, out_dir, args.python): pkg
+            for pkg in args.packages
+        }
         for fut in as_completed(futures):
             pkg, success, err = fut.result()
             if success:
                 downloaded += 1
             else:
                 print(f"  ⚠️  {pkg}: {err}")
+
     print(f"\n✅ Downloaded {downloaded}/{len(args.packages)} packages successfully.")
     return 0
 
@@ -436,7 +439,9 @@ def _mirror_download_pycurl(url: str, target: Path, total: int) -> None:
     size = target.stat().st_size if target.exists() else 0
     mode = "ab" if size > 0 else "wb"
     with _progress_bar() as progress:
-        task = progress.add_task("download", filename=target.name, total=total, completed=size)
+        task = progress.add_task(
+            "download", filename=target.name, total=total, completed=size
+        )
 
         def write_cb(data: bytes) -> int:
             n = len(data)
@@ -472,10 +477,14 @@ def _mirror_download_requests(url: str, target: Path, total: int) -> None:
         headers["Range"] = f"bytes={size}-"
     chunked = total > CHUNKED_THRESHOLD
     with _progress_bar() as progress:
-        task = progress.add_task("download", filename=target.name, total=total, completed=size)
+        task = progress.add_task(
+            "download", filename=target.name, total=total, completed=size
+        )
         for attempt in range(1, MIRROR_RETRIES + 1):
             try:
-                r = requests.get(url, headers=headers, stream=True, timeout=HTTP_TIMEOUT)
+                r = requests.get(
+                    url, headers=headers, stream=True, timeout=HTTP_TIMEOUT
+                )
                 if r.status_code == 200 and size > 0:
                     mode = "wb"
                     size = 0
@@ -498,7 +507,6 @@ def _mirror_download_requests(url: str, target: Path, total: int) -> None:
 
 
 def _mirror_download_aria2c(url: str, target: Path) -> None:
-
     subprocess.run(
         [
             "aria2c",
@@ -527,17 +535,14 @@ def _mirror_download(url: str, target: Path, total: int, backend: str) -> None:
     elif backend == "aria2c":
         _mirror_download_aria2c(url, target)
     else:
-        msg = f"Unsupported backend engine: {backend}"
-        raise ValueError(msg)
+        raise ValueError(f"Unsupported backend engine: {backend}")
 
 
 def _read_specs_from_file(path: Path) -> list[str]:
     if not path.exists():
-        msg = f"Package list file not found: {path}"
-        raise FileNotFoundError(msg)
+        raise FileNotFoundError(f"Package list file not found: {path}")
     if not path.is_file():
-        msg = f"Path is not a regular file: {path}"
-        raise ValueError(msg)
+        raise ValueError(f"Path is not a regular file: {path}")
     specs: list[str] = []
     with path.open("r", encoding="utf-8") as fh:
         for raw in fh:
@@ -562,8 +567,7 @@ def _mirror_process_spec(spec: str, backend: str, output_dir: Path) -> None:
     releases = meta.get("releases", {})
     resolved = version or meta.get("info", {}).get("version")
     if not resolved or resolved not in releases:
-        msg = f"Version '{resolved}' not found in package metadata."
-        raise ValueError(msg)
+        raise ValueError(f"Version '{resolved}' not found in package metadata.")
     file_info = pick_mirror_file(releases[resolved], resolved)
     url = file_info["url"]
     filename = file_info["filename"]
@@ -585,24 +589,27 @@ def cmd_mirror(args: argparse.Namespace) -> int:
         _require(_rich_console, "rich", "mirror")
     elif args.backend == "requests":
         _require(requests, "requests", "mirror")
+
     specs: list[str] = list(args.packages)
     if args.file:
         try:
             loaded = _read_specs_from_file(Path(args.file))
             print(f"Loaded {len(loaded)} package(s) from {args.file}")
             specs.extend(loaded)
-        except Exception as exc:
+        except Exception as exc:  # noqa: BLE001
             print(f"Failed to read '{args.file}': {exc}")
             return 1
     if not specs:
         print("Error: No package name specified.")
         return 1
+
     output_dir = Path(args.output).resolve()
     output_dir.mkdir(parents=True, exist_ok=True)
+
     for spec in specs:
         try:
             _mirror_process_spec(spec, args.backend, output_dir)
-        except Exception as exc:
+        except Exception as exc:  # noqa: BLE001
             print(f"Failed to process '{spec}': {exc}")
     return 0
 
@@ -612,7 +619,7 @@ _ARCH_RE = re.compile(
     r"-(manylinux|musllinux|win|macosx|linux|darwin)",
     re.IGNORECASE,
 )
-_ARCH_TOKENS: tuple[str, ...] = (
+_ARCH_TOKENS = (
     "manylinux",
     "musllinux",
     "macosx",
@@ -685,8 +692,11 @@ def _pick_scrape_link(links: Iterable[Any]) -> Optional[tuple[str, str, str]]:
 
 
 def _scrape_fetch_html(pkg: str, mirror_url: str, trailing_slash: bool) -> str:
-
-    url = f"{mirror_url.rstrip('/')}/{pkg}/" if trailing_slash else f"{mirror_url.rstrip('/')}/{pkg}"
+    url = (
+        f"{mirror_url.rstrip('/')}/{pkg}/"
+        if trailing_slash
+        else f"{mirror_url.rstrip('/')}/{pkg}"
+    )
     buf = io.BytesIO()
     c = pycurl.Curl()
     c.setopt(c.URL, url)
@@ -709,7 +719,7 @@ def _scrape_fetch_html(pkg: str, mirror_url: str, trailing_slash: bool) -> str:
             _explain_http_error(code, pkg)
             return ""
         return buf.getvalue().decode("utf-8", errors="replace")
-    except Exception:
+    except Exception:  # noqa: BLE001
         return ""
     finally:
         c.close()
@@ -737,7 +747,6 @@ def _scrape_parse(html: str) -> Optional[tuple[str, str, str]]:
 
 
 def _scrape_download(url: str, filename: str, out_dir: Path) -> bool:
-
     out_dir.mkdir(parents=True, exist_ok=True)
     target = out_dir / filename
     if target.exists() and target.stat().st_size > 0:
@@ -764,7 +773,7 @@ def _scrape_download(url: str, filename: str, out_dir: Path) -> bool:
                 _explain_http_error(code, filename)
                 if target.exists():
                     target.unlink()
-            except Exception:
+            except Exception:  # noqa: BLE001
                 pass
             finally:
                 c.close()
@@ -783,7 +792,6 @@ def _scrape_already_have(pkg: str, out_dir: Path) -> bool:
 
 
 def _read_pkg_names_from_file(path: Path) -> list[str]:
-
     if not path.is_file():
         print(f"Error: file not found: {path}", file=sys.stderr)
         sys.exit(1)
@@ -804,9 +812,9 @@ def _read_pkg_names_from_file(path: Path) -> list[str]:
 
 
 def cmd_scrape(args: argparse.Namespace) -> int:
-
     _require(pycurl, "pycurl", "scrape")
     _require(BeautifulSoup, "beautifulsoup4", "scrape")
+
     if args.pypi:
         mirror_name = "pypi"
     elif args.china:
@@ -817,13 +825,17 @@ def cmd_scrape(args: argparse.Namespace) -> int:
         mirror_name = "runflare"
     mirror_url = SIMPLE_MIRRORS[mirror_name]
     trailing_slash = mirror_name in ("pypi", "tsinghua")
+
     if args.directory:
         out_dir = Path(args.directory).expanduser().resolve()
         if not out_dir.is_dir():
-            print(f"Error: download directory does not exist: {out_dir}", file=sys.stderr)
+            print(
+                f"Error: download directory does not exist: {out_dir}", file=sys.stderr
+            )
             return 1
     else:
         out_dir = Path.cwd()
+
     packages: list[str] = list(args.packages)
     if args.file:
         loaded = _read_pkg_names_from_file(Path(args.file))
@@ -841,14 +853,17 @@ def cmd_scrape(args: argparse.Namespace) -> int:
         seen.add(low)
         deduped.append(p)
     packages = deduped
+
     print(f"Mirror       : {mirror_name} ({mirror_url})")
     print(f"Download dir : {out_dir}")
     print(f"Processing {len(packages)} package(s)...\n")
+
     ok_list: list[str] = []
     skip_list: list[str] = []
     present_list: list[str] = []
     fail_list: list[str] = []
     start = time.time()
+
     for pkg in packages:
         print(f"[{pkg}]")
         try:
@@ -872,9 +887,10 @@ def cmd_scrape(args: argparse.Namespace) -> int:
                 ok_list.append(pkg)
             else:
                 fail_list.append(pkg)
-        except Exception as exc:
+        except Exception as exc:  # noqa: BLE001
             print(f"  Error: {exc}")
             fail_list.append(pkg)
+
     elapsed = time.time() - start
     if ok_list:
         print("\nSuccessfully downloaded:")
@@ -901,22 +917,25 @@ def cmd_scrape(args: argparse.Namespace) -> int:
 
 
 def build_parser() -> argparse.ArgumentParser:
-
     parser = argparse.ArgumentParser(
         prog="pypi_dl",
-        description="Unified PyPI package downloader (merges pd.py / pdown.py / pdown2.py / pip_get.py / pipget.py).",
+        description="Unified PyPI package downloader "
+        "(merges pd.py / pdown.py / pdown2.py / pip_get.py / pipget.py).",
         formatter_class=argparse.RawDescriptionHelpFormatter,
         epilog=(
             "Mapping from the original scripts:\n"
             "  pd.py      -> pypi_dl.py basic    <pkg>\n"
             "  pdown.py   -> pypi_dl.py download <pkg> [-v VER]\n"
-            "  pdown2.py  -> pypi_dl.py wheels   <pkg>... [--python 3.14]\n"
+            "  pdown2.py  -> pypi_dl.py wheels   <pkg>... [--python 3.12]\n"
             "  pip_get.py -> pypi_dl.py mirror   <pkg|pkg==ver>...\n"
             "  pipget.py  -> pypi_dl.py scrape   <pkg>... [-m runflare]\n"
         ),
     )
     sub = parser.add_subparsers(dest="command", required=True)
-    p = sub.add_parser("basic", help="Simple API download, prefers py3-none-any wheel (pd.py)")
+
+    p = sub.add_parser(
+        "basic", help="Simple API download, prefers py3-none-any wheel (pd.py)"
+    )
     p.add_argument("package", help="Package name")
     p.add_argument(
         "-o",
@@ -925,9 +944,12 @@ def build_parser() -> argparse.ArgumentParser:
         help="Output directory (default: current directory)",
     )
     p.set_defaults(func=cmd_basic)
+
     p = sub.add_parser("download", help="Version-aware streaming download (pdown.py)")
     p.add_argument("package", help="Package name")
-    p.add_argument("-v", "--version", default=None, help="Specific version (default: latest)")
+    p.add_argument(
+        "-v", "--version", default=None, help="Specific version (default: latest)"
+    )
     p.add_argument(
         "-o",
         "--output",
@@ -935,18 +957,28 @@ def build_parser() -> argparse.ArgumentParser:
         help="Output directory (default: current directory)",
     )
     p.set_defaults(func=cmd_download)
-    p = sub.add_parser("wheels", help="Parallel wheel downloads scored by Python version (pdown2.py)")
+
+    p = sub.add_parser(
+        "wheels", help="Parallel wheel downloads scored by Python version (pdown2.py)"
+    )
     p.add_argument("packages", nargs="+", help="Package names")
-    p.add_argument("-P", "--python", default="3.12", help="Target Python version (default: 3.12)")
     p.add_argument(
-        "-O",
+        "--python", default="3.12", help="Target Python version (default: 3.12)"
+    )
+    p.add_argument(
+        "--workers", type=int, default=4, help="Parallel worker threads (default: 4)"
+    )
+    p.add_argument(
         "--output",
         type=Path,
         default=Path("wheels"),
         help="Output directory (default: wheels)",
     )
     p.set_defaults(func=cmd_wheels)
-    p = sub.add_parser("mirror", help="Multi-mirror + hash-verified downloads (pip_get.py)")
+
+    p = sub.add_parser(
+        "mirror", help="Multi-mirror + hash-verified downloads (pip_get.py)"
+    )
     p.add_argument(
         "packages",
         nargs="*",
@@ -959,23 +991,24 @@ def build_parser() -> argparse.ArgumentParser:
         help="Read package specifiers from a file (one per line)",
     )
     p.add_argument(
-        "-b",
         "--backend",
         choices=["pycurl", "requests", "aria2c"],
         default="pycurl",
         help="Download backend (default: pycurl)",
     )
     p.add_argument(
-        "-u",
         "--output",
         type=Path,
-        default=Path(),
+        default=Path("."),
         help="Output directory (default: current directory)",
     )
     p.set_defaults(func=cmd_mirror)
+
     p = sub.add_parser("scrape", help="HTML /simple index scraper (pipget.py)")
     p.add_argument("packages", nargs="*", help="Package names")
-    p.add_argument("-f", "--file", default=None, help="Read package names from file (one per line)")
+    p.add_argument(
+        "-f", "--file", default=None, help="Read package names from file (one per line)"
+    )
     p.add_argument(
         "-d",
         "--dir",
@@ -984,7 +1017,9 @@ def build_parser() -> argparse.ArgumentParser:
         help="Download directory (default: current directory)",
     )
     group = p.add_mutually_exclusive_group()
-    group.add_argument("-p", "--pypi", action="store_true", help="Use official PyPI simple index")
+    group.add_argument(
+        "-p", "--pypi", action="store_true", help="Use official PyPI simple index"
+    )
     group.add_argument("-c", "--china", action="store_true", help="Use Tsinghua mirror")
     group.add_argument(
         "-m",
@@ -994,11 +1029,11 @@ def build_parser() -> argparse.ArgumentParser:
         help="Choose a named mirror (default: runflare)",
     )
     p.set_defaults(func=cmd_scrape)
+
     return parser
 
 
 def main(argv: Optional[Sequence[str]] = None) -> int:
-
     parser = build_parser()
     args = parser.parse_args(argv)
     try:
@@ -1006,7 +1041,7 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     except KeyboardInterrupt:
         print("\n⚠️  Interrupted by user", file=sys.stderr)
         return 130
-    except Exception as exc:
+    except Exception as exc:  # noqa: BLE001
         print(f"❌ {exc}", file=sys.stderr)
         return 1
 

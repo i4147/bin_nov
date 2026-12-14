@@ -1,41 +1,17 @@
 #!/data/data/com.termux/files/usr/bin/env python
-
-"""
-Report the file types and sizes of a directory. Scans the given path, groups the files by extension with their counts and sizes, prints the report (-s saves it to /sdcard/.dirinfo) and -i renders the same data as a Matplotlib bar chart in English or Persian.
-
-Usage:
-    dirinfo [-s] [-i chart.png] [-t english|persian] [PATH]
-
-Positional arguments:
-    path The directory to scan (default: current directory).
-
-Options:
-    -s, --save Save the report to a file named .dirinfo in the current directory. -i, --image Save a Matplotlib bar chart of file types and sizes to the specified image file (e.g., chart.png). -t, --type Specify the language/type of the Matplotlib chart title and labels (default: english).
-
-Examples:
-    $ dirinfo -i chart.png ~/projects
-
-Command-line script:
-    run python dirinfo.py or the dirinfo command.
-
-"""
-
 from __future__ import annotations
 
+import argparse
+import operator
 import sys
 from collections import defaultdict
-
-import operator
-import argparse
-from typing import TYPE_CHECKING
 from pathlib import Path
-from typing import Any
+
+import matplotlib.pyplot as plt
+from dh import fsz
 
 
-def scan_directory(
-    path: str = ".",
-) -> tuple[int, int, int, set[str], dict[str, int]]:
-
+def scan_directory(path: str = "."):
     total_size = 0
     file_count = 0
     folder_count = 0
@@ -59,9 +35,6 @@ def scan_directory(
 
 
 def write_summary(filename: Path | None = None) -> None:
-
-    from dh import fsz
-
     total_size, file_count, folder_count, extensions, size_by_ext = scan_directory()
     summary_lines = []
     summary_lines.append(f"Total size: {fsz(total_size)}\n")
@@ -72,13 +45,15 @@ def write_summary(filename: Path | None = None) -> None:
     summary_lines.append(f"Number of files: {file_count}\n")
     summary_lines.append(f"Number of folders: {folder_count}\n")
     summary_lines.append("Size by extension:\n")
-    sorted_size_by_ext = sorted(size_by_ext.items(), key=operator.itemgetter(1), reverse=True)
+    sorted_size_by_ext = sorted(
+        size_by_ext.items(), key=operator.itemgetter(1), reverse=True
+    )
     for ext, size in sorted_size_by_ext:
         summary_lines.append(f"  {ext}: {fsz(size)}\n")
         if filename is None or filename == sys.stderr:
             print(f"  {ext}: {fsz(size)}\n", file=sys.stderr)
     summary_string = "".join(summary_lines)
-    if filename is not None and filename.exists():
+    if filename.exists():
         print(f"{filename} exists")
         sys.exit(1)
     if filename and filename != sys.stderr:
@@ -92,10 +67,9 @@ def write_summary(filename: Path | None = None) -> None:
         print(summary_string)
 
 
-def create_bar_chart(chart_type: str, output_filename: str = "/sdcard/dirinfo.png") -> None:
-
-    import matplotlib.pyplot as plt
-
+def create_bar_chart(
+    chart_type: str, output_filename: str = "/sdcard/dirinfo.png"
+) -> None:
     _, _, _, _, size_by_ext = scan_directory()
     sorted_items = sorted(
         [(ext, size) for ext, size in size_by_ext.items() if size > 0],

@@ -1,42 +1,19 @@
 #!/data/data/com.termux/files/usr/bin/env python
-
-"""
-Detect the non-English lines of text files. Runs gcld3, pycld2 and langdetect on each line, combines their votes, reports the lines that are not English in a JSON file and parallelises either by file (default) or by line.
-
-Usage:
-    copilot_noneng [paths ...] [--out report.json] [--parallel-mode file|line]
-
-Positional arguments:
-    paths ... Files or directories (default: .)
-
-Options:
-    --out, -o Output JSON file. --max-line-length Max chars per line. --parallel-mode Parallelism mode: file (default) or line (inside each file).
-
-Examples:
-    $ copilot_noneng docs/ -o noneng.json
-
-Command-line script:
-    run python copilot_noneng.py or the copilot_noneng command.
-
-"""
-
 from __future__ import annotations
 
 import argparse
 import json
 import multiprocessing as mp
-
 import sys
 import threading
-from typing import TYPE_CHECKING
-
+from collections.abc import Iterable, Iterator
 from pathlib import Path
+from typing import Any
 
 import gcld3
-from langdetect import DetectorFactory
-from typing import Any
-from collections.abc import Iterable, Iterator
-
+import pycld2 as cld2
+from dh import is_binary
+from langdetect import DetectorFactory, detect_langs
 
 DetectorFactory.seed = 0
 _print_lock = threading.Lock()
@@ -46,8 +23,6 @@ _gcld3_detector = gcld3.NNetLanguageIdentifier(min_num_bytes=0, max_num_bytes=10
 
 
 def iter_files(paths: Iterable[Path]) -> Iterator[Path]:
-    from dh import is_binary
-
     for p in paths:
         p = p.expanduser()
         if p.is_symlink():
@@ -85,8 +60,6 @@ def detect_gcld3(text: str) -> str | None:
 
 
 def detect_pycld2(text: str) -> str | None:
-    import pycld2 as cld2
-
     try:
         _, _, details = cld2.detect(text)
         return details[0][1]
@@ -95,8 +68,6 @@ def detect_pycld2(text: str) -> str | None:
 
 
 def detect_langdetect(text: str) -> str | None:
-    from langdetect import detect_langs
-
     try:
         langs = detect_langs(text)
         if langs:
@@ -136,7 +107,9 @@ def combine_votes(g3: str | None, p2: str | None, ld: str | None) -> dict[str, A
     return {"votes": votes, "non_english": decision}
 
 
-def detect_line(path: Path, lineno: int, line: str, max_len: int) -> dict[str, Any] | None:
+def detect_line(
+    path: Path, lineno: int, line: str, max_len: int
+) -> dict[str, Any] | None:
     if not line.strip():
         return None
     text = line if len(line) <= max_len else line[:max_len] + "…"
@@ -168,8 +141,9 @@ def process_file_sequential(path: Path, max_len: int) -> list[dict[str, Any]]:
     return local
 
 
-def process_file_per_line_parallel(path: Path, max_len: int, workers: int) -> list[dict[str, Any]]:
-
+def process_file_per_line_parallel(
+    path: Path, max_len: int, workers: int
+) -> list[dict[str, Any]]:
     local: list[dict[str, Any]] = []
     lines = list(read_text_lines(path))
     if not lines:
@@ -188,7 +162,7 @@ def process_file_per_line_parallel(path: Path, max_len: int, workers: int) -> li
             for lineno, line in enumerate(lines, start=1)
             if line.strip()
         }
-        for fut in futures:
+        for fut in as_completed(futures):
             try:
                 rec = fut.get()
                 if rec:
@@ -202,8 +176,7 @@ def process_file_per_line_parallel(path: Path, max_len: int, workers: int) -> li
     return local
 
 
-def run_per_file(files: list[Path], workers: int, max_len: int) -> None:
-
+def run_per_file(files: list[Path], workers: int, max_len: int):
     with mp.Pool(processes=8) as ex:
         futures = {
             ex.apply_async(
@@ -215,7 +188,7 @@ def run_per_file(files: list[Path], workers: int, max_len: int) -> None:
             ): f
             for f in files
         }
-        for fut in futures:
+        for fut in as_completed(futures):
             try:
                 res = fut.get()
                 if res:
@@ -225,8 +198,7 @@ def run_per_file(files: list[Path], workers: int, max_len: int) -> None:
                 print(f"Error processing {futures[fut]}: {e}", file=sys.stderr)
 
 
-def run_per_line(files: list[Path], workers: int, max_len: int) -> None:
-
+def run_per_line(files: list[Path], workers: int, max_len: int):
     with mp.Pool(processes=8) as ex_files:
         futures = {
             ex_files.apply_async(
@@ -239,41 +211,46 @@ def run_per_line(files: list[Path], workers: int, max_len: int) -> None:
             ): f
             for f in files
         }
-        for fut in futures:
+        for fut in as_completed(futures):
             try:
                 res = fut.get()
                 if res:
                     with _results_lock:
                         _results.extend(res)
             except Exception as e:
-                print(f"Error in per-line mode for {futures[fut]}: {e}", file=sys.stderr)
+                print(
+                    f"Error in per-line mode for {futures[fut]}: {e}", file=sys.stderr
+                )
 
 
-def main(argv: list[str] | None = None) -> int:
-
-    from dh import MAX_WORKERS
-
-    parser = argparse.ArgumentParser(description="Detect non-English lines in text files.")
-    parser.add_argument("paths", default=".", nargs="*", help="Files or directories (default: .)")
-    parser.add_argument("--out", "-o", default="noneng.json", help="Output JSON file.")
-    parser.add_argument("-m", "--max-line-length", type=int, default=2000, help="Max chars per line.")
+def main(argv=None) -> int:
+    parser = argparse.ArgumentParser(
+        description="Detect non-English lines in text files."
+    )
     parser.add_argument(
-        "-p",
+        "paths", default=".", nargs="*", help="Files or directories (default: .)"
+    )
+    parser.add_argument("--workers", "-w", type=int, default=4, help="Worker threads.")
+    parser.add_argument("--out", "-o", default="noneng.json", help="Output JSON file.")
+    parser.add_argument(
+        "--max-line-length", type=int, default=2000, help="Max chars per line."
+    )
+    parser.add_argument(
         "--parallel-mode",
         choices=["file", "line"],
         default="file",
         help="Parallelism mode: file (default) or line (inside each file).",
     )
     args = parser.parse_args(argv)
-    input_paths = [Path(p) for p in args.paths] if args.paths else [Path()]
+    input_paths = [Path(p) for p in args.paths] if args.paths else [Path(".")]
     files = list(iter_files(input_paths))
     if not files:
         print("No suitable text files found.", file=sys.stderr)
         return 1
     if args.parallel_mode == "file":
-        run_per_file(files, MAX_WORKERS, args.max_line_length)
+        run_per_file(files, args.workers, args.max_line_length)
     else:
-        run_per_line(files, MAX_WORKERS, args.max_line_length)
+        run_per_line(files, args.workers, args.max_line_length)
     with Path(args.out).open("w", encoding="utf-8") as fh:
         json.dump(_results, fh, ensure_ascii=False, indent=2)
     print(f"\nSaved {len(_results)} non-English lines to {args.out}")

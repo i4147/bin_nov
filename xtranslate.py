@@ -1,30 +1,68 @@
 #!/data/data/com.termux/files/usr/bin/env python
+"""
+xtranslate.py — Unified translation CLI.
 
-"""Translate text and source files in place with deep_translator.
+Merges 15 scripts into one argparse-driven tool. Third-party requirements
+(matching what the originals already used):
 
-Walks the target files (.txt/.md/.py/.js/...), translates their contents via GoogleTranslator into the requested language and writes the result back atomically with a process pool.
+    pip install deep-translator          # required
+    pip install langdetect               # optional, only for `--detect langdetect`
+
+Mapping of every original script to its merged equivalent:
+
+    autotrans.py               ->  xtranslate copy    --output-suffix _eng --chunk-size 32768 -w 8
+    dtransline.py              ->  xtranslate inline  --detect ascii-ratio --threshold 0.6 -w N
+    gtrans.py                  ->  xtranslate pair    --target fa [--output FILE]
+    ptrans.py                  ->  xtranslate inline  --detect chinese -w N
+    ptranslator.py             ->  xtranslate copy    --chunk-size 5000 --check-python-syntax [--output-dir D]
+    trans_file_linebyline.py   ->  xtranslate marked  [--replace]
+    trans_words.py             ->  xtranslate json    --chunk-size 4500 -w 8
+    transasis.py               ->  xtranslate copy    --output-prefix translated_ --chunk-size 2000
+    translate2.py              ->  xtranslate resume  --batch-size 100 -w 4 --save-interval 10
+    translate_file.py          ->  xtranslate inline  --extensions .txt .md .py .json .csv -w 8
+    transline.py               ->  xtranslate segment --segment-pattern "[\\u4e00-\\u9fff...]+"
+    transline2.py              ->  xtranslate inline  --extensions .md .txt -w 8
+    ultratranslator.py         ->  xtranslate inline  --use-file-api --retries 2
+
+Examples
+--------
+    # In-place line-by-line translation of a source tree
+    python xtranslate.py inline ./src --extensions .py .md --workers 8
+
+    # Chunked translation to new files
+    python xtranslate.py copy ./docs --output-suffix _eng --chunk-size 32768
+
+    # Side-by-side preview of a single file
+    python xtranslate.py pair notes.txt --target fa
+
+    # Resumable batch translation with periodic saves
+    python xtranslate.py resume big.txt --batch-size 100 --save-interval 10
 """
 
 from __future__ import annotations
 
+import argparse
 import ast
 import json
+import logging
 import multiprocessing as mp
+import os
+import re
 import shutil
 import signal
-import time
-
-import argparse
-from typing import TYPE_CHECKING
-from pathlib import Path
-import re
 import sys
+import tempfile
+import time
+from pathlib import Path
+from typing import Any, Iterable, Iterator, Sequence
 
-from loguru import logger
-from typing import Any, Iterator, Sequence
+try:
+    from deep_translator import GoogleTranslator
+except ImportError:  # pragma: no cover
+    sys.stderr.write("Missing dependency: pip install deep-translator\n")
+    raise
 
-
-DEFAULT_EXT: tuple[str, ...] = (
+DEFAULT_EXTENSIONS: tuple[str, ...] = (
     ".txt",
     ".md",
     ".py",
@@ -35,13 +73,43 @@ DEFAULT_EXT: tuple[str, ...] = (
     ".xml",
     ".csv",
 )
+EXCLUDE_DIRS: frozenset[str] = frozenset(
+    {
+        "lazy",
+        ".git",
+        ".hg",
+        ".svn",
+        "node_modules",
+        "__pycache__",
+        ".mypy_cache",
+        ".ruff_cache",
+        ".pytest_cache",
+        ".venv",
+        "venv",
+    }
+)
+
 NON_ASCII = re.compile(r"[^\x00-\x7F]")
 CHINESE_RUN = re.compile(r"[\u4e00-\u9fff\u3400-\u4dbf\uf900-\ufaff]+")
-DEFAULT_CHUNK_SIZE: int = 32768
-DEFAULT_TARGET: str = "en"
-DEFAULT_RETRIES: int = 3
-DEFAULT_DELAY: float = 0.5
-log = logger
+
+DEFAULT_CHUNK_SIZE = 32768
+DEFAULT_TARGET = "en"
+DEFAULT_WORKERS = 8
+DEFAULT_RETRIES = 3
+DEFAULT_DELAY = 0.5
+
+log = logging.getLogger("xtranslate")
+
+
+def is_binary(path: Path) -> bool:
+    try:
+        with path.open("rb") as fh:
+            head = fh.read(512)
+    except OSError:
+        return True
+    if not head:
+        return False
+    return b"\x00" in head
 
 
 def has_non_ascii(text: str) -> bool:
@@ -56,6 +124,7 @@ def looks_english(
     stripped = text.strip()
     if not stripped:
         return True
+
     if method == "none":
         return False
     if method == "non-ascii":
@@ -64,11 +133,12 @@ def looks_english(
         return not CHINESE_RUN.search(stripped)
     if method == "langdetect":
         try:
-            from langdetect import detect
+            from langdetect import detect  # type: ignore
 
             return detect(stripped) == "en"
         except Exception:
             return True
+    # default: ascii-ratio
     letters = [c for c in stripped if c.isalpha()]
     if not letters:
         return True
@@ -108,34 +178,45 @@ def chunk_with_lines(text: str, max_size: int) -> list[tuple[int, int, str]]:
     return out
 
 
+def atomic_write(path: Path, content: str, encoding: str = "utf-8") -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with tempfile.NamedTemporaryFile(
+        "w", encoding=encoding, delete=False, dir=str(path.parent)
+    ) as tmp:
+        tmp.write(content)
+        tmp_path = Path(tmp.name)
+    shutil.move(str(tmp_path), str(path))
+
+
 def iter_files(
     paths: Sequence[str | Path],
     extensions: Sequence[str] | None = None,
     exclude: Sequence[str | Path] = (),
     skip_hidden: bool = True,
 ) -> Iterator[Path]:
-    from dh import is_binary
-    from dh import SKIP_DIRS
-
     exclude_resolved = {Path(p).resolve() for p in exclude}
     ext_set = {e.lower() for e in extensions} if extensions else None
+
     for p_str in paths:
         p = Path(p_str).expanduser().resolve()
         if not p.exists():
-            log.warning("Path does not exist: {}", p)
+            log.warning("Path does not exist: %s", p)
             continue
         if p.is_file():
             if p not in exclude_resolved and not is_binary(p):
                 yield p
             continue
+
         for f in p.rglob("*"):
             if not f.is_file():
                 continue
             if f.resolve() in exclude_resolved:
                 continue
-            if any(part in SKIP_DIRS for part in f.parts):
+            if any(part in EXCLUDE_DIRS for part in f.parts):
                 continue
-            if skip_hidden and any(part.startswith(".") for part in f.relative_to(p).parts):
+            if skip_hidden and any(
+                part.startswith(".") for part in f.relative_to(p).parts
+            ):
                 continue
             if ext_set and f.suffix.lower() not in ext_set:
                 continue
@@ -158,8 +239,6 @@ class Translator:
         self.delay = delay
 
     def translate(self, text: str) -> str:
-        from deep_translator import GoogleTranslator
-
         if not text or not text.strip():
             return text
         last_exc: Exception | None = None
@@ -169,12 +248,14 @@ class Translator:
                 result = gt.translate(text)
                 if result is not None:
                     return result
-            except Exception as exc:
+            except Exception as exc:  # noqa: BLE001
                 last_exc = exc
                 if attempt < self.retries - 1:
                     time.sleep(self.delay * (attempt + 1))
         if last_exc is not None:
-            log.debug("Translation failed after {} attempts: {}", self.retries, last_exc)
+            log.debug(
+                "Translation failed after %d attempts: %s", self.retries, last_exc
+            )
         return text
 
 
@@ -184,13 +265,11 @@ def _chunk_worker(task: tuple[str, str, str, int, float]) -> str:
 
 
 def _inline_file_worker(task: tuple) -> str:
-
     path, opts = task
     return _inline_process_one(Path(path), opts)
 
 
 def _marked_file_worker(task: tuple) -> str:
-
     path, opts = task
     return _marked_process_one(Path(path), opts)
 
@@ -206,15 +285,17 @@ def _translate_one_line(line: str, translator: Translator, opts: dict[str, Any])
 
 
 def _inline_process_one(path: Path, opts: dict[str, Any]) -> str:
-    from dh import atomic_write
-
     try:
         text = path.read_text(encoding="utf-8", errors="ignore")
     except OSError as exc:
         return f"✗ {path}: {exc}"
+
     if not opts.get("force") and not has_non_ascii(text):
         return f"~ {path.name} (already English)"
-    translator = Translator(opts["source"], opts["target"], opts["retries"], opts["delay"])
+
+    translator = Translator(
+        opts["source"], opts["target"], opts["retries"], opts["delay"]
+    )
     lines = text.splitlines(keepends=True)
     changed = 0
     out: list[str] = []
@@ -223,6 +304,7 @@ def _inline_process_one(path: Path, opts: dict[str, Any]) -> str:
         if new != line:
             changed += 1
         out.append(new)
+
     if changed == 0:
         return f"~ {path.name} (nothing to translate)"
     if opts.get("dry_run"):
@@ -232,25 +314,28 @@ def _inline_process_one(path: Path, opts: dict[str, Any]) -> str:
 
 
 def _marked_process_one(path: Path, opts: dict[str, Any]) -> str:
-
-    from dh import atomic_write
-
     backup = path.with_suffix(path.suffix + opts["backup_suffix"])
     try:
         shutil.copyfile(path, backup)
     except OSError as exc:
         return f"✗ {path}: cannot create backup: {exc}"
+
     try:
         text = path.read_text(encoding="utf-8", errors="ignore")
     except OSError as exc:
         return f"✗ {path}: {exc}"
-    translator = Translator(opts["source"], opts["target"], opts["retries"], opts["delay"])
+
+    translator = Translator(
+        opts["source"], opts["target"], opts["retries"], opts["delay"]
+    )
     lines = text.splitlines(keepends=True)
     out: list[str] = []
     changed = 0
     for line in lines:
         stripped = line.rstrip("\n")
-        if not stripped.strip() or looks_english(stripped, opts["detect"], opts["threshold"]):
+        if not stripped.strip() or looks_english(
+            stripped, opts["detect"], opts["threshold"]
+        ):
             out.append(line)
             continue
         translated = translator.translate(stripped.strip())
@@ -260,6 +345,7 @@ def _marked_process_one(path: Path, opts: dict[str, Any]) -> str:
         else:
             out.append(f"{stripped} [TRANSLATION: {translated}]{newline}")
         changed += 1
+
     if opts.get("dry_run"):
         return f"[dry-run] would update {path} ({changed} lines, backup={backup.name})"
     atomic_write(path, "".join(out), encoding="utf-8")
@@ -267,11 +353,10 @@ def _marked_process_one(path: Path, opts: dict[str, Any]) -> str:
 
 
 def _run_workers(
-    worker: Any,
+    worker,
     tasks: list[tuple],
     workers: int,
 ) -> list[Any]:
-
     if workers > 1 and len(tasks) > 1:
         with mp.Pool(processes=workers) as pool:
             return pool.map(worker, tasks)
@@ -292,8 +377,6 @@ def _common_opts(args: argparse.Namespace) -> dict[str, Any]:
 
 
 def mode_inline(args: argparse.Namespace) -> int:
-    from dh import MAX_WORKERS
-
     files = list(
         iter_files(
             args.paths,
@@ -305,13 +388,15 @@ def mode_inline(args: argparse.Namespace) -> int:
     if not files:
         print("No files to process.")
         return 0
-    print(f"Found {len(files)} files. Workers={MAX_WORKERS}")
+    print(f"Found {len(files)} files. Workers={args.workers}")
     opts = _common_opts(args)
     opts["use_file_api"] = getattr(args, "use_file_api", False)
+
     if opts["use_file_api"]:
-        return _run_file_api_mode(files, opts, MAX_WORKERS)
+        return _run_file_api_mode(files, opts, args.workers)
+
     tasks = [(str(f), opts) for f in files]
-    for status in _run_workers(_inline_file_worker, tasks, MAX_WORKERS):
+    for status in _run_workers(_inline_file_worker, tasks, args.workers):
         print(status)
     return 0
 
@@ -320,10 +405,6 @@ def _run_file_api_mode(files: list[Path], opts: dict[str, Any], workers: int) ->
     tasks = [(str(f), opts) for f in files]
 
     def worker(task: tuple) -> str:
-        from deep_translator import GoogleTranslator
-
-        from dh import atomic_write
-
         path = Path(task[0])
         try:
             text = path.read_text(encoding="utf-8", errors="ignore")
@@ -341,7 +422,7 @@ def _run_file_api_mode(files: list[Path], opts: dict[str, Any], workers: int) ->
                         return f"[dry-run] would update {path}"
                     atomic_write(path, result, encoding="utf-8")
                     return f"✓ {path}"
-            except Exception as exc:
+            except Exception as exc:  # noqa: BLE001
                 last_exc = exc
                 if attempt < opts["retries"] - 1:
                     time.sleep(opts["delay"] * (attempt + 1))
@@ -353,9 +434,6 @@ def _run_file_api_mode(files: list[Path], opts: dict[str, Any], workers: int) ->
 
 
 def mode_copy(args: argparse.Namespace) -> int:
-
-    from dh import MAX_WORKERS, atomic_write
-
     files = list(
         iter_files(
             args.paths,
@@ -367,27 +445,33 @@ def mode_copy(args: argparse.Namespace) -> int:
     if not files:
         print("No files to process.")
         return 0
-    print(f"Found {len(files)} files. Workers={MAX_WORKERS}")
+    print(f"Found {len(files)} files. Workers={args.workers}")
+
     for path in files:
         try:
             text = path.read_text(encoding="utf-8", errors="ignore")
         except OSError as exc:
-            log.error("Cannot read {}: {}", path, exc)
+            log.error("Cannot read %s: %s", path, exc)
             continue
         if not args.force and not has_non_ascii(text):
             print(f"~ {path.name} (already English)")
             continue
+
         chunks = list(chunk_by_size(text, args.chunk_size))
         print(f"→ {path.name}: {len(chunks)} chunks")
-        tasks = [(c, args.source, args.target, args.retries, args.delay) for c in chunks]
-        results = _run_workers(_chunk_worker, tasks, MAX_WORKERS)
+        tasks = [
+            (c, args.source, args.target, args.retries, args.delay) for c in chunks
+        ]
+        results = _run_workers(_chunk_worker, tasks, args.workers)
         result_text = "".join(results)
+
         if args.check_python_syntax and path.suffix == ".py":
             try:
                 ast.parse(result_text)
             except SyntaxError as exc:
-                log.error("Syntax error in translated Python for {}: {}", path, exc)
+                log.error("Syntax error in translated Python for %s: %s", path, exc)
                 continue
+
         out_path = _resolve_output_path(path, args)
         if args.dry_run:
             print(f"[dry-run] would write {out_path}")
@@ -398,7 +482,6 @@ def mode_copy(args: argparse.Namespace) -> int:
 
 
 def _resolve_output_path(path: Path, args: argparse.Namespace) -> Path:
-
     if args.output_dir:
         return Path(args.output_dir) / path.name
     prefix = args.output_prefix or ""
@@ -407,9 +490,6 @@ def _resolve_output_path(path: Path, args: argparse.Namespace) -> Path:
 
 
 def mode_json(args: argparse.Namespace) -> int:
-
-    from dh import MAX_WORKERS, atomic_write
-
     files = list(
         iter_files(
             args.paths,
@@ -421,37 +501,45 @@ def mode_json(args: argparse.Namespace) -> int:
     if not files:
         print("No files to process.")
         return 0
+
     for path in files:
         try:
             text = path.read_text(encoding="utf-8", errors="ignore")
         except OSError as exc:
-            log.error("Cannot read {}: {}", path, exc)
+            log.error("Cannot read %s: %s", path, exc)
             continue
+
         chunks = chunk_with_lines(text, args.chunk_size)
         print(f"→ {path.name}: {len(chunks)} chunks")
-        tasks = [(c[2], args.source, args.target, args.retries, args.delay) for c in chunks]
-        results = _run_workers(_chunk_worker, tasks, MAX_WORKERS)
+        tasks = [
+            (c[2], args.source, args.target, args.retries, args.delay) for c in chunks
+        ]
+        results = _run_workers(_chunk_worker, tasks, args.workers)
+
         records = []
         for (start, end, original), translated in zip(chunks, results):
-            records.append({
-                "chunk_id": f"{start}_{end}",
-                "start_line": start,
-                "end_line": end,
-                "translated": translated,
-                "skipped": translated == original,
-            })
+            records.append(
+                {
+                    "chunk_id": f"{start}_{end}",
+                    "start_line": start,
+                    "end_line": end,
+                    "translated": translated,
+                    "skipped": translated == original,
+                }
+            )
+
         out_path = path.with_suffix(".json")
         if args.dry_run:
             print(f"[dry-run] would write {out_path}")
             continue
-        atomic_write(out_path, json.dumps({"lines": records}, ensure_ascii=False, indent=2))
+        atomic_write(
+            out_path, json.dumps({"lines": records}, ensure_ascii=False, indent=2)
+        )
         print(f"✓ wrote {out_path}")
     return 0
 
 
 def mode_pair(args: argparse.Namespace) -> int:
-    from dh import atomic_write
-
     paths = [Path(p) for p in args.paths]
     files: list[Path] = []
     for p in paths:
@@ -459,15 +547,17 @@ def mode_pair(args: argparse.Namespace) -> int:
             files.append(p)
         else:
             files.extend(iter_files([p], args.extensions, args.exclude))
+
     if not files:
         print("No files to process.")
         return 0
+
     translator = Translator(args.source, args.target, args.retries, args.delay)
     for path in files:
         try:
             text = path.read_text(encoding="utf-8")
         except OSError as exc:
-            log.error("Cannot read {}: {}", path, exc)
+            log.error("Cannot read %s: %s", path, exc)
             continue
         lines = text.splitlines()
         buf: list[str] = []
@@ -477,6 +567,7 @@ def mode_pair(args: argparse.Namespace) -> int:
             buf.append(f"→ {translated}")
             buf.append("")
         result = "\n".join(buf)
+
         if args.output:
             out_path = Path(args.output)
             atomic_write(out_path, result, encoding="utf-8")
@@ -489,8 +580,6 @@ def mode_pair(args: argparse.Namespace) -> int:
 
 
 def mode_marked(args: argparse.Namespace) -> int:
-    from dh import MAX_WORKERS
-
     files = list(
         iter_files(
             args.paths,
@@ -506,7 +595,7 @@ def mode_marked(args: argparse.Namespace) -> int:
     opts["replace"] = args.replace
     opts["backup_suffix"] = args.backup_suffix
     tasks = [(str(f), opts) for f in files]
-    for status in _run_workers(_marked_file_worker, tasks, MAX_WORKERS):
+    for status in _run_workers(_marked_file_worker, tasks, args.workers):
         print(status)
     return 0
 
@@ -524,28 +613,32 @@ def mode_segment(args: argparse.Namespace) -> int:
     if not files:
         print("No files to process.")
         return 0
+
     for path in files:
         _segment_one(path, args, pattern)
     return 0
 
 
-def _segment_one(path: Path, args: argparse.Namespace, pattern: re.Pattern[str]) -> None:
-
-    from dh import MAX_WORKERS, atomic_write
-
+def _segment_one(
+    path: Path, args: argparse.Namespace, pattern: re.Pattern[str]
+) -> None:
     try:
         text = path.read_text(encoding="utf-8")
     except OSError as exc:
-        log.error("Cannot read {}: {}", path, exc)
+        log.error("Cannot read %s: %s", path, exc)
         return
+
     lines = text.splitlines(keepends=True)
+
     tasks: list[tuple[int, int, int, str]] = []
     for i, line in enumerate(lines):
         for m in pattern.finditer(line):
             tasks.append((i, m.start(), m.end(), m.group()))
+
     if not tasks:
         print(f"~ {path.name}: no matches")
         return
+
     progress_path = path.with_suffix(path.suffix + args.progress_suffix)
     progress: dict[str, dict[str, str]] = {}
     if progress_path.exists():
@@ -553,15 +646,26 @@ def _segment_one(path: Path, args: argparse.Namespace, pattern: re.Pattern[str])
             progress = json.loads(progress_path.read_text(encoding="utf-8"))
         except Exception:
             progress = {}
-    pending = [t for t in tasks if str(t[0]) not in progress or f"{t[1]},{t[2]}" not in progress[str(t[0])]]
+
+    pending = [
+        t
+        for t in tasks
+        if str(t[0]) not in progress or f"{t[1]},{t[2]}" not in progress[str(t[0])]
+    ]
     print(f"→ {path.name}: {len(pending)}/{len(tasks)} segments to translate")
-    chunk_tasks = [(t[3], args.source, args.target, args.retries, args.delay) for t in pending]
-    results = _run_workers(_chunk_worker, chunk_tasks, MAX_WORKERS) if pending else []
+
+    chunk_tasks = [
+        (t[3], args.source, args.target, args.retries, args.delay) for t in pending
+    ]
+    results = _run_workers(_chunk_worker, chunk_tasks, args.workers) if pending else []
+
     for (line_idx, s, e, _), tr in zip(pending, results):
         progress.setdefault(str(line_idx), {})[f"{s},{e}"] = tr
+
     if args.dry_run:
         print(f"[dry-run] would write {path} and {progress_path.name}")
         return
+
     rebuilt: list[str] = []
     for i, line in enumerate(lines):
         cache = progress.get(str(i))
@@ -580,17 +684,18 @@ def _segment_one(path: Path, args: argparse.Namespace, pattern: re.Pattern[str])
             pos = e
         parts.append(stripped[pos:])
         rebuilt.append("".join(parts) + newline)
+
     atomic_write(path, "".join(rebuilt), encoding="utf-8")
     atomic_write(progress_path, json.dumps(progress, ensure_ascii=False, indent=2))
     print(f"✓ {path}")
 
 
-_shutdown: bool = False
+_shutdown = False
 
 
-def _handle_signal(signum: int, _frame: Any) -> None:
+def _handle_signal(signum: int, _frame) -> None:  # noqa: ANN001
     global _shutdown
-    log.warning("Received signal {} — finishing current work and saving…", signum)
+    log.warning("Received signal %s — finishing current work and saving…", signum)
     _shutdown = True
 
 
@@ -607,13 +712,12 @@ def _resume_translate_batch(task: tuple) -> list[tuple[int, str]]:
 
 
 def mode_resume(args: argparse.Namespace) -> int:
-
     global _shutdown
-
     _shutdown = False
     signal.signal(signal.SIGINT, _handle_signal)
     if hasattr(signal, "SIGTERM"):
         signal.signal(signal.SIGTERM, _handle_signal)
+
     files = list(
         iter_files(
             args.paths,
@@ -625,10 +729,12 @@ def mode_resume(args: argparse.Namespace) -> int:
     if not files:
         print("No files to process.")
         return 0
+
     for path in files:
         if _shutdown:
             break
         _resume_one(path, args)
+
     if _shutdown:
         log.warning("Stopped early — rerun the same command to continue.")
         return 130
@@ -636,37 +742,53 @@ def mode_resume(args: argparse.Namespace) -> int:
 
 
 def _resume_one(path: Path, args: argparse.Namespace) -> None:
-
-    from dh import MAX_WORKERS
-
     try:
         text = path.read_text(encoding="utf-8")
     except OSError as exc:
-        log.error("Cannot read {}: {}", path, exc)
+        log.error("Cannot read %s: %s", path, exc)
         return
+
     lines = text.splitlines()
     if not lines:
         print(f"~ {path.name}: empty")
         return
-    out_path = Path(args.output) if args.output else path.with_suffix(path.suffix + ".translated.txt")
+
+    out_path = (
+        Path(args.output)
+        if args.output
+        else path.with_suffix(path.suffix + ".translated.txt")
+    )
     meta_path = Path(args.meta) if args.meta else Path(str(out_path) + ".meta.json")
+
     batch_size = max(1, args.batch_size)
     indexed = list(enumerate(lines))
     batches = [indexed[i : i + batch_size] for i in range(0, len(indexed), batch_size)]
     tasks = [(args.source, args.target, b, args.retries, args.delay) for b in batches]
+
     translations: dict[int, str] = {}
-    print(f"→ {path.name}: {len(lines)} lines / {len(batches)} batches (workers={MAX_WORKERS}) -> {out_path}")
-    pool = mp.Pool(processes=MAX_WORKERS) if MAX_WORKERS > 1 else None
+    print(
+        f"→ {path.name}: {len(lines)} lines / {len(batches)} batches "
+        f"(workers={args.workers}) -> {out_path}"
+    )
+
+    pool = mp.Pool(processes=args.workers) if args.workers > 1 else None
     last_save = time.time()
     try:
         for i, task in enumerate(tasks):
             if _shutdown:
                 break
-            results = pool.apply(_resume_translate_batch, (task,)) if pool else _resume_translate_batch(task)
+            results = (
+                pool.apply(_resume_translate_batch, (task,))
+                if pool
+                else _resume_translate_batch(task)
+            )
             translations.update(dict(results))
+
             now = time.time()
             if now - last_save >= args.save_interval or i == len(tasks) - 1:
-                _resume_flush(out_path, meta_path, path, lines, translations, complete=False)
+                _resume_flush(
+                    out_path, meta_path, path, lines, translations, complete=False
+                )
                 done = len(translations)
                 print(f"   saved {done}/{len(lines)} lines")
                 last_save = now
@@ -674,6 +796,7 @@ def _resume_one(path: Path, args: argparse.Namespace) -> None:
         if pool is not None:
             pool.terminate()
             pool.join()
+
     complete = (not _shutdown) and len(translations) == len(lines)
     _resume_flush(out_path, meta_path, path, lines, translations, complete=complete)
     tag = "✓ complete" if complete else "… interrupted"
@@ -688,9 +811,6 @@ def _resume_flush(
     translations: dict[int, str],
     complete: bool,
 ) -> None:
-
-    from dh import atomic_write
-
     merged = [translations.get(i, lines[i]) for i in range(len(lines))]
     atomic_write(out_path, "\n".join(merged) + "\n", encoding="utf-8")
     meta = {
@@ -711,7 +831,9 @@ def _add_common(p: argparse.ArgumentParser) -> None:
         default=None,
         help="Files or directories (default: current directory).",
     )
-    p.add_argument("-s", "--source", default="auto", help="Source language code (default: auto).")
+    p.add_argument(
+        "-s", "--source", default="auto", help="Source language code (default: auto)."
+    )
     p.add_argument(
         "-t",
         "--target",
@@ -719,52 +841,54 @@ def _add_common(p: argparse.ArgumentParser) -> None:
         help=f"Target language code (default: {DEFAULT_TARGET}).",
     )
     p.add_argument(
-        "-e",
+        "-w",
+        "--workers",
+        type=int,
+        default=DEFAULT_WORKERS,
+        help=f"Number of parallel workers (default: {DEFAULT_WORKERS}).",
+    )
+    p.add_argument(
         "--extensions",
         nargs="+",
-        default=list(DEFAULT_EXT),
+        default=list(DEFAULT_EXTENSIONS),
         help="File extensions to process.",
     )
-    p.add_argument("-E", "--exclude", nargs="+", default=[], help="Paths to exclude.")
+    p.add_argument("--exclude", nargs="+", default=[], help="Paths to exclude.")
     p.add_argument(
-        "-r",
         "--retries",
         type=int,
         default=DEFAULT_RETRIES,
         help=f"Translation retries per item (default: {DEFAULT_RETRIES}).",
     )
     p.add_argument(
-        "-d",
         "--delay",
         type=float,
         default=DEFAULT_DELAY,
         help=f"Base delay between retries in seconds (default: {DEFAULT_DELAY}).",
     )
     p.add_argument(
-        "-D",
         "--detect",
         choices=["ascii-ratio", "non-ascii", "chinese", "langdetect", "none"],
         default="ascii-ratio",
         help="How to detect non-English lines (default: ascii-ratio).",
     )
     p.add_argument(
-        "-T",
         "--threshold",
         type=float,
         default=0.6,
         help="Threshold for ascii-ratio detection (default: 0.6).",
     )
     p.add_argument(
-        "-R",
         "--dry-run",
         action="store_true",
         help="Show what would be done without writing.",
     )
-    p.add_argument("-n", "--no-skip-hidden", action="store_true", help="Do not skip hidden files / dirs.")
+    p.add_argument(
+        "--no-skip-hidden", action="store_true", help="Do not skip hidden files / dirs."
+    )
 
 
 def build_parser() -> argparse.ArgumentParser:
-
     parser = argparse.ArgumentParser(
         prog="xtranslate",
         description="Unified translation CLI (deep-translator).",
@@ -772,56 +896,60 @@ def build_parser() -> argparse.ArgumentParser:
         epilog=__doc__,
     )
     sub = parser.add_subparsers(dest="mode", required=True)
+
     p_inline = sub.add_parser("inline", help="Line-by-line in-place translation.")
     _add_common(p_inline)
-    p_inline.add_argument("-f", "--force", action="store_true", help="Translate even files that look English.")
     p_inline.add_argument(
-        "-u",
+        "--force", action="store_true", help="Translate even files that look English."
+    )
+    p_inline.add_argument(
         "--use-file-api",
         action="store_true",
         help="Use GoogleTranslator.translate_file (ultratranslator.py).",
     )
     p_inline.set_defaults(func=mode_inline)
+
     p_copy = sub.add_parser("copy", help="Chunked translation to a new file.")
     _add_common(p_copy)
     p_copy.add_argument(
-        "-c",
         "--chunk-size",
         type=int,
         default=DEFAULT_CHUNK_SIZE,
         help=f"Max chars per chunk (default: {DEFAULT_CHUNK_SIZE}).",
     )
     p_copy.add_argument(
-        "-O",
         "--output-suffix",
         default="_eng",
         help="Suffix before the extension (default: _eng).",
     )
-    p_copy.add_argument("-U", "--output-prefix", default="", help="Prefix before the filename stem.")
     p_copy.add_argument(
-        "-p",
+        "--output-prefix", default="", help="Prefix before the filename stem."
+    )
+    p_copy.add_argument(
         "--output-dir",
         default=None,
         help="Write to this directory instead of alongside the input.",
     )
     p_copy.add_argument(
-        "-C",
         "--check-python-syntax",
         action="store_true",
         help="Run ast.parse on translated .py before writing.",
     )
-    p_copy.add_argument("-F", "--force", action="store_true", help="Translate even files that look English.")
+    p_copy.add_argument(
+        "--force", action="store_true", help="Translate even files that look English."
+    )
     p_copy.set_defaults(func=mode_copy)
+
     p_json = sub.add_parser("json", help="Chunked translation to a JSON file.")
     _add_common(p_json)
     p_json.add_argument(
-        "-h",
         "--chunk-size",
         type=int,
         default=4500,
         help="Max chars per chunk (default: 4500).",
     )
     p_json.set_defaults(func=mode_json)
+
     p_pair = sub.add_parser("pair", help="Side-by-side translation of one file.")
     _add_common(p_pair)
     p_pair.add_argument(
@@ -831,36 +959,35 @@ def build_parser() -> argparse.ArgumentParser:
         help="Write side-by-side output to this file instead of stdout.",
     )
     p_pair.set_defaults(func=mode_pair)
+
     p_marked = sub.add_parser("marked", help="In-place with [TRANSLATION: …] markers.")
     _add_common(p_marked)
     p_marked.add_argument(
-        "-P",
         "--replace",
         action="store_true",
         help="Replace original lines instead of appending markers.",
     )
     p_marked.add_argument(
-        "-b",
         "--backup-suffix",
         default=".backup",
         help="Backup file suffix (default: .backup).",
     )
     p_marked.set_defaults(func=mode_marked)
+
     p_seg = sub.add_parser("segment", help="Regex-segment in-place translation.")
     _add_common(p_seg)
     p_seg.add_argument(
-        "-S",
         "--segment-pattern",
         default=CHINESE_RUN.pattern,
         help="Regex for segments to translate (default: CJK runs).",
     )
     p_seg.add_argument(
-        "-g",
         "--progress-suffix",
         default=".xlprogress",
         help="Suffix of the resume cache file (default: .xlprogress).",
     )
     p_seg.set_defaults(func=mode_segment)
+
     p_res = sub.add_parser("resume", help="Resumable batch translation with meta JSON.")
     _add_common(p_res)
     p_res.add_argument(
@@ -869,20 +996,25 @@ def build_parser() -> argparse.ArgumentParser:
         default=None,
         help="Output file (default: <name>.translated.txt).",
     )
-    p_res.add_argument("-m", "--meta", default=None, help="Meta JSON path (default: <output>.meta.json).")
-    p_res.add_argument("-B", "--batch-size", type=int, default=100, help="Lines per batch (default: 100).")
     p_res.add_argument(
-        "-a",
+        "--meta", default=None, help="Meta JSON path (default: <output>.meta.json)."
+    )
+    p_res.add_argument(
+        "--batch-size", type=int, default=100, help="Lines per batch (default: 100)."
+    )
+    p_res.add_argument(
         "--save-interval",
         type=float,
         default=10.0,
         help="Seconds between periodic saves (default: 10).",
     )
     p_res.set_defaults(func=mode_resume)
+
     return parser
 
 
 def main(argv: Sequence[str] | None = None) -> int:
+    logging.basicConfig(level=logging.INFO, format="%(message)s")
     parser = build_parser()
     args = parser.parse_args(argv)
     if not args.paths:

@@ -1,22 +1,127 @@
 #!/data/data/com.termux/files/usr/bin/env python
-
 """
-Find and remove repeated multiline blocks in text files.
+repeated_blocks.py — find & remove repeated multiline blocks in text files.
 
+Merges these originals into one CLI:
+
+    mlic.py   ->  scan   --block-mode paragraph --min-lines 3 --min-chars 100
+                  remove --block-mode paragraph --min-lines 3 --min-chars 100
+    mlic2.py  ->  scan   --block-mode paragraph --min-lines 3 --min-chars 10
+    pylic.py  ->  scan   --block-mode comment   --min-lines 2 -d .
+                  remove --block-mode comment   --min-lines 2
+    tlic.py   ->  scan   --block-mode segment   --min-lines 2
+                  remove --block-mode segment   --min-lines 2
+
+Usage examples
+--------------
+    python repeated_blocks.py scan
+    python repeated_blocks.py scan --block-mode comment
+    python repeated_blocks.py scan --block-mode segment -d ./src -o report.txt
+    python repeated_blocks.py scan --half --min-chars 100
+    python repeated_blocks.py remove --block-mode paragraph --min-lines 3 --yes
+    python repeated_blocks.py remove --block-mode comment --no-validate
+
+Third-party packages: none. (Original tlic.py used joblib; replaced with
+stdlib ThreadPoolExecutor.)
 """
 
 from __future__ import annotations
 
+import argparse
 import ast
+import sys
 from collections import defaultdict
 from concurrent.futures import ThreadPoolExecutor
-
-import argparse
-import sys
-from typing import TYPE_CHECKING
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Optional, Sequence
+from typing import Dict, Iterable, List, Optional, Sequence, Set, Tuple
+
+DEFAULT_TEXT_EXTS: set[str] = {
+    ".txt",
+    ".md",
+    ".rst",
+    ".py",
+    ".js",
+    ".ts",
+    ".jsx",
+    ".tsx",
+    ".html",
+    ".htm",
+    ".css",
+    ".xml",
+    ".svg",
+    ".json",
+    ".yaml",
+    ".yml",
+    ".toml",
+    ".ini",
+    ".cfg",
+    ".conf",
+    ".csv",
+    ".log",
+    ".sh",
+    ".bash",
+    ".zsh",
+    ".fish",
+    ".ps1",
+    ".bat",
+    ".cmd",
+    ".c",
+    ".cpp",
+    ".h",
+    ".hpp",
+    ".java",
+    ".go",
+    ".rs",
+    ".rb",
+    ".php",
+    ".lua",
+    ".r",
+    ".swift",
+    ".kt",
+    ".scala",
+    ".clj",
+    ".groovy",
+    ".sql",
+}
+
+BINARY_EXTS: set[str] = {
+    ".pyc",
+    ".pyo",
+    ".pyd",
+    ".so",
+    ".dll",
+    ".dylib",
+    ".exe",
+    ".jpg",
+    ".jpeg",
+    ".png",
+    ".gif",
+    ".bmp",
+    ".ico",
+    ".webp",
+    ".mp3",
+    ".mp4",
+    ".avi",
+    ".mov",
+    ".mkv",
+    ".flv",
+    ".wmv",
+    ".zip",
+    ".tar",
+    ".gz",
+    ".bz2",
+    ".xz",
+    ".7z",
+    ".rar",
+    ".pdf",
+    ".doc",
+    ".docx",
+    ".xls",
+    ".xlsx",
+    ".ppt",
+    ".pptx",
+}
 
 COMMENT_EXCEPTIONS: tuple[str, ...] = (
     "#!",
@@ -33,22 +138,29 @@ def info(msg: str) -> None:
 
 
 def warn(msg: str) -> None:
-
     print(f"[WARN] {msg}", file=sys.stderr)
 
 
 def err(msg: str) -> None:
-
     print(f"[ERROR] {msg}", file=sys.stderr)
 
 
-@dataclass(slots=True)
+@dataclass
 class Occurrence:
     path: Path
     start: int
     end: int
     normalized: str
     raw_lines: list[str] = field(default_factory=list)
+
+
+def _is_binary(path: Path) -> bool:
+    try:
+        with path.open("rb") as f:
+            chunk = f.read(1024)
+        return b"\x00" in chunk
+    except OSError:
+        return True
 
 
 def _is_probably_text(path: Path) -> bool:
@@ -63,30 +175,35 @@ def _is_probably_text(path: Path) -> bool:
         return False
 
 
-def collect_files(root: Path, *, block_mode: str, extensions: Optional[set[str]]) -> list[Path]:
-    from dh import TEXT_EXT, BINARY_EXT, is_binary
-
+def collect_files(
+    root: Path, *, block_mode: str, extensions: Optional[set[str]]
+) -> list[Path]:
     if block_mode == "comment":
         wanted = extensions or {".py"}
     elif block_mode == "segment":
-        wanted = extensions or TEXT_EXT
+        wanted = extensions
     else:
-        wanted = extensions or TEXT_EXT
+        wanted = extensions or DEFAULT_TEXT_EXTS
+
     out: list[Path] = []
     for p in root.rglob("*"):
         if not p.is_file() or p.is_symlink():
             continue
         if ".git" in p.parts:
             continue
-        if p.suffix.lower() in BINARY_EXT:
+        if p.suffix.lower() in BINARY_EXTS:
             continue
+
         if block_mode == "segment":
-            if (wanted is None or p.suffix.lower() in wanted) and not is_binary(p):
-                out.append(p)
+            if wanted is None or p.suffix.lower() in wanted:
+                if not _is_binary(p):
+                    out.append(p)
             continue
+
         if p.suffix.lower() in wanted:
             out.append(p)
             continue
+
         if block_mode == "paragraph" and "." not in p.name and _is_probably_text(p):
             out.append(p)
     return sorted(out)
@@ -96,8 +213,9 @@ def _normalize(lines: Sequence[str]) -> str:
     return "\n".join(l.rstrip() for l in lines).strip()
 
 
-def extract_paragraph_blocks(lines: list[str], min_lines: int, min_chars: int) -> list[Occurrence]:
-
+def extract_paragraph_blocks(
+    lines: list[str], min_lines: int, min_chars: int
+) -> list[Occurrence]:
     blocks: list[Occurrence] = []
     i = 0
     n = len(lines)
@@ -134,7 +252,6 @@ def _is_generic_comment(line: str) -> bool:
 
 
 def extract_comment_blocks(lines: list[str], min_lines: int) -> list[Occurrence]:
-
     blocks: list[Occurrence] = []
     i = 0
     n = len(lines)
@@ -164,7 +281,6 @@ def extract_comment_blocks(lines: list[str], min_lines: int) -> list[Occurrence]
 
 
 def extract_segment_blocks(lines: list[str], min_lines: int) -> list[Occurrence]:
-
     blocks: list[Occurrence] = []
     i = 0
     n = len(lines)
@@ -193,13 +309,16 @@ def extract_segment_blocks(lines: list[str], min_lines: int) -> list[Occurrence]
     return blocks
 
 
-def extract_blocks(path: Path, block_mode: str, min_lines: int, min_chars: int) -> list[Occurrence]:
+def extract_blocks(
+    path: Path, block_mode: str, min_lines: int, min_chars: int
+) -> list[Occurrence]:
     try:
         with path.open("r", encoding="utf-8", errors="replace") as f:
             lines = f.readlines()
     except OSError as e:
         warn(f"cannot read {path}: {e}")
         return []
+
     if block_mode == "paragraph":
         blocks = extract_paragraph_blocks(lines, min_lines, min_chars)
     elif block_mode == "comment":
@@ -207,8 +326,8 @@ def extract_blocks(path: Path, block_mode: str, min_lines: int, min_chars: int) 
     elif block_mode == "segment":
         blocks = extract_segment_blocks(lines, min_lines)
     else:
-        msg = f"Unknown block-mode: {block_mode!r}"
-        raise ValueError(msg)
+        raise ValueError(f"Unknown block-mode: {block_mode!r}")
+
     for b in blocks:
         b.path = path
     return blocks
@@ -228,17 +347,19 @@ def scan_directory(
     extensions: Optional[set[str]],
     workers: int,
 ) -> dict[str, list[Occurrence]]:
-
     files = collect_files(root, block_mode=block_mode, extensions=extensions)
     if not files:
         info("No text files found.")
         return {}
+
     info(
         f"Scanning {len(files)} file(s) "
         f"(block-mode={block_mode}, min-lines={min_lines}, "
         f"min-chars={min_chars}, workers={workers})..."
     )
+
     groups: dict[str, list[Occurrence]] = defaultdict(list)
+
     if workers <= 1 or len(files) == 1:
         for f in files:
             _, blocks = _worker_scan((f, block_mode, min_lines, min_chars))
@@ -250,6 +371,7 @@ def scan_directory(
             for path, blocks in ex.map(_worker_scan, jobs):
                 for b in blocks:
                     groups[b.normalized].append(b)
+
     return {k: v for k, v in groups.items() if len(v) >= 2}
 
 
@@ -265,7 +387,10 @@ def print_report(groups: dict[str, list[Occurrence]]) -> None:
     for i, (key, occ) in enumerate(groups.items(), 1):
         n_files = len({o.path for o in occ})
         n_lines = key.count("\n") + 1
-        print(f"\n--- Block {i} ({len(occ)} occurrences in {n_files} file(s), {n_lines} line(s)) ---")
+        print(
+            f"\n--- Block {i} "
+            f"({len(occ)} occurrences in {n_files} file(s), {n_lines} line(s)) ---"
+        )
         for line in key.split("\n"):
             print(f"  {line}")
         print("  Found in:")
@@ -291,38 +416,45 @@ def save_report(groups: dict[str, list[Occurrence]], path: Path) -> None:
         err(f"Error writing report to {path}: {e}")
 
 
-def _remove_lines(path: Path, line_indices: set[int], validate_python: bool) -> tuple[int, bool]:
-
+def _remove_lines(
+    path: Path, line_indices: set[int], validate_python: bool
+) -> tuple[int, bool]:
     try:
         with path.open("r", encoding="utf-8", errors="replace") as f:
             lines = f.readlines()
     except OSError as e:
         warn(f"cannot read {path}: {e}")
         return 0, False
+
     new_lines = [l for i, l in enumerate(lines) if i not in line_indices]
     if len(new_lines) == len(lines):
         return 0, True
+
     if validate_python and path.suffix.lower() == ".py":
         try:
             ast.parse("".join(new_lines))
         except SyntaxError as e:
             warn(f"{path}: removal would create invalid Python ({e}); skipping")
             return 0, False
+
     try:
         with path.open("w", encoding="utf-8") as f:
             f.writelines(new_lines)
     except OSError as e:
         err(f"Error writing {path}: {e}")
         return 0, False
+
     return len(lines) - len(new_lines), True
 
 
-def remove_blocks(groups: dict[str, list[Occurrence]], validate_python: bool) -> tuple[int, int]:
-
+def remove_blocks(
+    groups: dict[str, list[Occurrence]], validate_python: bool
+) -> tuple[int, int]:
     per_file: dict[Path, set[int]] = defaultdict(set)
     for occ_list in groups.values():
         for o in occ_list:
             per_file[o.path].update(range(o.start, o.end + 1))
+
     total_files = 0
     total_lines = 0
     for path, idxs in per_file.items():
@@ -352,29 +484,41 @@ def _default_min_lines(block_mode: str) -> int:
 
 
 def cmd_scan(args: argparse.Namespace) -> int:
-    from dh import MAX_WORKERS
-
     root = Path(args.directory).resolve()
     if not root.is_dir():
         err(f"Directory {root} does not exist")
         return 1
-    min_lines = args.min_lines if args.min_lines is not None else _default_min_lines(args.block_mode)
+
+    min_lines = (
+        args.min_lines
+        if args.min_lines is not None
+        else _default_min_lines(args.block_mode)
+    )
     extensions = _parse_extensions(args.extensions)
+
     groups = scan_directory(
         root,
         block_mode=args.block_mode,
         min_lines=min_lines,
         min_chars=args.min_chars,
         extensions=extensions,
-        workers=MAX_WORKERS,
+        workers=args.workers,
     )
+
     if args.half and groups:
         scanned = collect_files(root, block_mode=args.block_mode, extensions=extensions)
         threshold = len(scanned) / 2
         before = len(groups)
-        groups = {k: v for k, v in groups.items() if len({o.path for o in v}) >= threshold}
-        info(f"--half filter: {before} → {len(groups)} block(s) (>= {int(threshold)} files)")
+        groups = {
+            k: v for k, v in groups.items() if len({o.path for o in v}) >= threshold
+        }
+        info(
+            f"--half filter: {before} → {len(groups)} block(s) "
+            f"(>= {int(threshold)} files)"
+        )
+
     print_report(groups)
+
     if not args.no_report and groups:
         report_path = Path(args.report)
         save_report(groups, report_path)
@@ -382,37 +526,48 @@ def cmd_scan(args: argparse.Namespace) -> int:
 
 
 def cmd_remove(args: argparse.Namespace) -> int:
-    from dh import MAX_WORKERS
-
     root = Path(args.directory).resolve()
     if not root.is_dir():
         err(f"Directory {root} does not exist")
         return 1
-    min_lines = args.min_lines if args.min_lines is not None else _default_min_lines(args.block_mode)
+
+    min_lines = (
+        args.min_lines
+        if args.min_lines is not None
+        else _default_min_lines(args.block_mode)
+    )
     extensions = _parse_extensions(args.extensions)
+
     groups = scan_directory(
         root,
         block_mode=args.block_mode,
         min_lines=min_lines,
         min_chars=args.min_chars,
         extensions=extensions,
-        workers=MAX_WORKERS,
+        workers=args.workers,
     )
+
     if args.half and groups:
         scanned = collect_files(root, block_mode=args.block_mode, extensions=extensions)
         threshold = len(scanned) / 2
-        groups = {k: v for k, v in groups.items() if len({o.path for o in v}) >= threshold}
+        groups = {
+            k: v for k, v in groups.items() if len({o.path for o in v}) >= threshold
+        }
+
     if not groups:
         print("No repeated multiline blocks to remove.")
         return 0
+
     print(
-        f"Found {len(groups)} repeated block(s) across {len({o.path for occ in groups.values() for o in occ})} file(s)."
+        f"Found {len(groups)} repeated block(s) across "
+        f"{len({o.path for occ in groups.values() for o in occ})} file(s)."
     )
     if not args.yes:
         ans = input("Remove all occurrences? (yes/no): ").strip().lower()
         if ans not in ("yes", "y"):
             print("Operation cancelled.")
             return 1
+
     validate = not args.no_validate
     files, lines = remove_blocks(groups, validate_python=validate)
     print(f"\nDone. Removed {lines} line(s) across {files} file(s).")
@@ -420,7 +575,6 @@ def cmd_remove(args: argparse.Namespace) -> int:
 
 
 def build_parser() -> argparse.ArgumentParser:
-
     parser = argparse.ArgumentParser(
         prog="repeated_blocks.py",
         description="Find and remove repeated multiline blocks in text files.",
@@ -437,40 +591,43 @@ def build_parser() -> argparse.ArgumentParser:
     sub = parser.add_subparsers(dest="command", required=True)
 
     def add_common(p: argparse.ArgumentParser) -> None:
-        p.add_argument("-d", "--directory", default=".", help="Directory to scan (default: .)")
         p.add_argument(
-            "-b",
+            "-d", "--directory", default=".", help="Directory to scan (default: .)"
+        )
+        p.add_argument(
             "--block-mode",
             choices=("paragraph", "comment", "segment"),
             default="paragraph",
             help="How to slice blocks (default: paragraph)",
         )
         p.add_argument(
-            "-m",
             "--min-lines",
             type=int,
             default=None,
             help="Minimum lines per block (default: 3 for paragraph, 2 otherwise)",
         )
         p.add_argument(
-            "-M",
             "--min-chars",
             type=int,
             default=10,
             help="Minimum characters per block (paragraph only, default: 10)",
         )
         p.add_argument(
-            "-h",
             "--half",
             action="store_true",
             help="Keep only blocks appearing in >=50%% of scanned files",
         )
         p.add_argument(
-            "-e",
             "--extensions",
             nargs="+",
             default=None,
             help="Extension filter, e.g. .py .md (default: per block-mode)",
+        )
+        p.add_argument(
+            "--workers",
+            type=int,
+            default=4,
+            help="Parallel worker threads (default: 4)",
         )
 
     p = sub.add_parser("scan", help="Find repeated blocks and report them")
@@ -481,12 +638,14 @@ def build_parser() -> argparse.ArgumentParser:
         default="lic_report.txt",
         help="Report file path (default: lic_report.txt)",
     )
-    p.add_argument("-n", "--no-report", action="store_true", help="Don't write the report file")
+    p.add_argument(
+        "--no-report", action="store_true", help="Don't write the report file"
+    )
     p.set_defaults(func=cmd_scan)
+
     p = sub.add_parser("remove", help="Find repeated blocks and remove them")
     add_common(p)
     p.add_argument(
-        "-N",
         "--no-validate",
         action="store_true",
         help="Skip Python syntax validation on removal",
@@ -498,6 +657,7 @@ def build_parser() -> argparse.ArgumentParser:
         help="Skip the interactive confirmation prompt",
     )
     p.set_defaults(func=cmd_remove)
+
     return parser
 
 

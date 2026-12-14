@@ -1,57 +1,30 @@
 #!/data/data/com.termux/files/usr/bin/env python
-
-"""
-Scan a directory tree for filesystem problems. Individual checks (also selectable one by one, --all runs everything) report duplicate files, badly named entries, non-UTF-8 names, broken symlinks, empty directories, bad UID/GID ownership, non-stripped binaries, shadowed PATH executables, temporary/junk files, world-writable items and names with redundant whitespace. --summary adds a one-line result table; the docstring doubles as the --help text.
-
-Usage:
-    pyfslint [options] [PATH ...]
-
-Positional arguments:
-    paths ... Directory/directories to scan (default: current directory)
-
-Options:
-    --all, -a Run all checks (default when no check flag is given) --summary, -s Print a one-line summary table at the end
-
-Examples:
-    $ pyfslint --all --summary ~/bin $ pyfslint --findbl --findem .
-
-Command-line script:
-    run python pyfslint.py or the pyfslint command.
-
-"""
-
 from __future__ import annotations
 
-import grp
-import pwd
-
+import argparse
 import contextlib
+import grp
 import hashlib
 import os
+import pwd
+import re
 import stat
 import subprocess
 import sys
 from collections import defaultdict
-
-import argparse
-from pathlib import Path
-import re
-from typing import TYPE_CHECKING
-from collections.abc import Callable
 from collections.abc import Generator
+from pathlib import Path
 
-
-RESET: str = "\x1b[0m"
-BOLD: str = "\x1b[1m"
-RED: str = "\x1b[31m"
-YELLOW: str = "\x1b[33m"
-CYAN: str = "\x1b[36m"
-GREEN: str = "\x1b[32m"
-GREY: str = "\x1b[90m"
+RESET = "\x1b[0m"
+BOLD = "\x1b[1m"
+RED = "\x1b[31m"
+YELLOW = "\x1b[33m"
+CYAN = "\x1b[36m"
+GREEN = "\x1b[32m"
+GREY = "\x1b[90m"
 
 
 def _c(color: str, text: str) -> str:
-
     if sys.stdout.isatty():
         return f"{color}{text}{RESET}"
     return text
@@ -74,7 +47,6 @@ def ok(msg: str) -> None:
 
 
 def warn(msg: str) -> None:
-
     print(_c(RED, f"  ✘  {msg}"), file=sys.stderr)
 
 
@@ -85,10 +57,11 @@ def walk(
     yield_dirs: bool = True,
     yield_files: bool = True,
 ) -> Generator[Path, None, None]:
-
     for root in roots:
         root = root.resolve() if follow_symlinks else root
-        for dirpath, _dirnames, filenames in os.walk(root, followlinks=follow_symlinks, onerror=_walk_err):
+        for dirpath, _dirnames, filenames in os.walk(
+            root, followlinks=follow_symlinks, onerror=_walk_err
+        ):
             dp = Path(dirpath)
             if yield_dirs:
                 yield dp
@@ -101,11 +74,10 @@ def _walk_err(exc: OSError) -> None:
     warn(f"walk error: {exc}")
 
 
-CHUNK: int = 65536
+CHUNK = 65536
 
 
 def _file_hash(path: Path) -> str | None:
-
     h = hashlib.sha256()
     try:
         with path.open("rb") as fh:
@@ -117,7 +89,6 @@ def _file_hash(path: Path) -> str | None:
 
 
 def findup(roots: list[Path]) -> int:
-
     header("findup — Duplicate Files")
     size_map: dict[int, list[Path]] = defaultdict(list)
     for p in walk(roots, yield_dirs=False):
@@ -138,7 +109,9 @@ def findup(roots: list[Path]) -> int:
         if len(paths) < 2:
             continue
         size = paths[0].stat().st_size
-        print(f"\n  {_c(BOLD, 'Hash:')} {digest[:16]}…  {_c(GREY, f'({size:,} bytes × {len(paths)})')}")
+        print(
+            f"\n  {_c(BOLD, 'Hash:')} {digest[:16]}…  {_c(GREY, f'({size:,} bytes × {len(paths)})')}"
+        )
         for p in paths:
             found(p)
         total += len(paths) - 1
@@ -178,7 +151,6 @@ def findnl(roots: list[Path]) -> int:
 
 
 def findu8(roots: list[Path]) -> int:
-
     header("findu8 — Non-UTF-8 Filenames")
     total = 0
     for root in roots:
@@ -211,7 +183,6 @@ def _symlink_is_cyclic(path: Path, visited: set[Path] | None = None) -> bool:
 
 
 def findbl(roots: list[Path]) -> int:
-
     header("findbl — Bad Symlinks")
     total = 0
     for p in walk(roots, yield_files=True, yield_dirs=True):
@@ -232,7 +203,6 @@ def findbl(roots: list[Path]) -> int:
 
 
 def findem(roots: list[Path]) -> int:
-
     header("findem — Empty Directories")
     total = 0
     all_dirs: list[Path] = []
@@ -257,12 +227,10 @@ def findem(roots: list[Path]) -> int:
 
 
 def _valid_uids() -> set[int]:
-
     return {entry.pw_uid for entry in pwd.getpwall()}
 
 
 def _valid_gids() -> set[int]:
-
     return {entry.gr_gid for entry in grp.getgrall()}
 
 
@@ -289,7 +257,7 @@ def findid(roots: list[Path]) -> int:
     return total
 
 
-ELF_MAGIC: bytes = b"\x7fELF"
+ELF_MAGIC = b"\x7fELF"
 
 
 def _is_elf(path: Path) -> bool:
@@ -301,7 +269,6 @@ def _is_elf(path: Path) -> bool:
 
 
 def _has_debug_symbols(path: Path) -> bool:
-
     try:
         result = subprocess.run(
             ["readelf", "--sections", "--wide", str(path)],
@@ -341,7 +308,6 @@ def findns(roots: list[Path]) -> int:
 
 
 def findsn(_roots: list[Path] | None = None) -> int:
-
     header("findsn — Shadowed PATH Executables")
     path_env = os.environ.get("PATH", "")
     path_dirs = [Path(d) for d in path_env.split(os.pathsep) if d]
@@ -413,7 +379,6 @@ def findtf(roots: list[Path]) -> int:
 
 
 def findwd(roots: list[Path]) -> int:
-
     header("findwd — World-Writable Items")
     total = 0
     for p in walk(roots):
@@ -447,7 +412,7 @@ def findrs(roots: list[Path]) -> int:
     return total
 
 
-ALL_CHECKS: dict[str, tuple[str, Callable[..., int]]] = {
+ALL_CHECKS: dict[str, tuple[str, callable]] = {
     "findup": ("Duplicate files", findup),
     "findnl": ("Name lint", findnl),
     "findu8": ("Non-UTF-8 filenames", findu8),
@@ -463,7 +428,6 @@ ALL_CHECKS: dict[str, tuple[str, Callable[..., int]]] = {
 
 
 def build_parser() -> argparse.ArgumentParser:
-
     p = argparse.ArgumentParser(
         prog="fslint",
         description=__doc__,
@@ -510,7 +474,6 @@ def print_summary(results: dict[str, int]) -> None:
 
 
 def main(argv: list[str] | None = None) -> int:
-
     parser = build_parser()
     args = parser.parse_args(argv)
     roots: list[Path] = []

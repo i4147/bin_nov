@@ -1,45 +1,28 @@
 #!/data/data/com.termux/files/usr/bin/env python
-
-"""
-Rename wheels that were mangled by a bulk rename back to their canonical name. Opens each .whl in the current directory, reads Name/Version from the bundled METADATA and renames the file to name-version-pyX-none-any.whl, refusing to overwrite an existing file.
-
-Usage:
-    fixwhl
-
-Examples:
-    $ fixwhl Runs as a script (python fixwhl.py) in the directory it should act on; the module can also be imported.
-
-"""
-
 from __future__ import annotations
 
 from collections import defaultdict
 from email.parser import Parser
+from pathlib import Path
 from zipfile import ZipFile
 
-from pathlib import Path
-from typing import TYPE_CHECKING
+from packaging.utils import canonicalize_name
 
 
-def parse_metadata_from_wheel(wheel_path: Path) -> tuple[str, str]:
-
-    from packaging.utils import canonicalize_name
-
+def parse_metadata_from_wheel(wheel_path: Path):
     with ZipFile(wheel_path) as zf:
         meta_name = next(
             (n for n in zf.namelist() if n.endswith(".dist-info/METADATA")),
             None,
         )
         if meta_name is None:
-            msg = "missing .dist-info/METADATA"
-            raise ValueError(msg)
+            raise ValueError("missing .dist-info/METADATA")
         text = zf.read(meta_name).decode("utf-8", errors="replace")
         msg = Parser().parsestr(text)
         name = msg.get("Name")
         version = msg.get("Version")
         if not name or not version:
-            msg_0 = "missing Name or Version in METADATA"
-            raise ValueError(msg_0)
+            raise ValueError("missing Name or Version in METADATA")
         dist = canonicalize_name(name).replace("-", "_")
         return dist, version
 
@@ -56,7 +39,6 @@ def safe_target_path(dest: Path) -> Path:
 
 
 def restore_wheel_names(folder: str | Path) -> None:
-
     folder = Path(folder)
     conflict_dir = folder / "_wheel_name_conflicts"
     conflict_dir.mkdir(exist_ok=True)

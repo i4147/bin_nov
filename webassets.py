@@ -1,46 +1,108 @@
 #!/data/data/com.termux/files/usr/bin/env python
-
 """
-Unified web-asset minifier and Meson JSON-doc validator.
+webassets.py — Unified web-asset minifier + Meson JSON-doc validator.
 
+Merges 11 original scripts into a single argparse CLI:
+
+    fixsvg.py         -> webassets.py truncate [paths...]
+    hmin.py           -> webassets.py html --backend hmin [paths...]
+    htmin.py          -> webassets.py html --backend htmin [paths...]
+    jm2.py            -> webassets.py json --spaced [paths...]
+    jsonvalidator.py  -> webassets.py validate-meson-json <doc_file>
+    mincss.py         -> webassets.py css  --backend csso    [paths...]
+    minjch.py         -> webassets.py mixed [paths...]
+    mjb.py            -> webassets.py json --dry [paths...]
+    pcssmin.py        -> webassets.py css  --backend rcssmin [paths...]
+    pjsmin.py         -> webassets.py js   [paths...]
+    pysvg2.py         -> webassets.py svg  [paths...]
+
+External tools (install as needed, same as originals):
+    npm install -g html-minifier-terser csso-cli svgcleaner
+
+Python packages (optional; for the pure-Python backends):
+    pip install rcssmin rjsmin
+
+Examples
+--------
+    python webassets.py html                        # hmin backend, ./ 8 procs
+    python webassets.py html --backend htmin -t 60  # CLI-flags backend, 60s timeout
+    python webassets.py css  --backend rcssmin      # pure Python
+    python webassets.py css  --backend csso         # external CLI
+    python webassets.py js  ./public
+    python webassets.py json --dry
+    python webassets.py svg  ./icons --skip-part lazy
+    python webassets.py truncate --ext .html,.htm,.svg,.xml
+    python webassets.py mixed
+    python webassets.py validate-meson-json docs/meson.json
 """
 
 from __future__ import annotations
 
-import contextlib
+import argparse
 import json
 import os
+import re
 import shutil
 import subprocess
+import sys
 import tempfile
 from concurrent.futures import ProcessPoolExecutor
-from functools import partial
-
-import argparse
-import sys
-from typing import TYPE_CHECKING
 from dataclasses import dataclass
+from functools import partial
 from pathlib import Path
-import re
 from typing import Any, Callable, Optional, Sequence
 
 try:
-    from rcssmin import cssmin as _rcssmin
-except ImportError:
-    _rcssmin: Any = None
+    from rcssmin import cssmin as _rcssmin  # type: ignore
+except ImportError:  # pragma: no cover
+    _rcssmin = None
+
 try:
-    from rjsmin import jsmin as _rjsmin
-except ImportError:
-    _rjsmin: Any = None
+    from rjsmin import jsmin as _rjsmin  # type: ignore
+except ImportError:  # pragma: no cover
+    _rjsmin = None
+
 _NONE_TYPE = type(None)
+
+_ANSI = {
+    "red": "\033[31m",
+    "green": "\033[32m",
+    "yellow": "\033[33m",
+    "cyan": "\033[36m",
+    "white": "\033[37m",
+    "grey": "\033[90m",
+    "reset": "\033[0m",
+}
+
+
+def cprint(msg: str, color: str = "white") -> None:
+    print(f"{_ANSI.get(color, '')}{msg}{_ANSI['reset']}")
 
 
 def file_size(p: Path | str) -> int:
-
     try:
         return Path(p).stat().st_size
     except OSError:
         return 0
+
+
+def dir_size(p: Path | str) -> int:
+    p = Path(p)
+    if p.is_file():
+        return file_size(p)
+    if not p.is_dir():
+        return 0
+    return sum(file_size(f) for f in p.rglob("*") if f.is_file())
+
+
+def human_size(n: float) -> str:
+    sign = "-" if n < 0 else ""
+    n = abs(float(n))
+    for unit in ("B", "KB", "MB", "GB", "TB"):
+        if n < 1024 or unit == "TB":
+            return f"{sign}{n:.2f}{unit}"
+        n /= 1024
+    return f"{sign}{n:.2f}TB"
 
 
 def find_files(
@@ -48,16 +110,17 @@ def find_files(
     extensions: Sequence[str],
     exclude_parts: Sequence[str] = (),
 ) -> list[Path]:
-
     root = Path(root)
     exts = tuple(e.lower() for e in extensions)
     out: list[Path] = []
+
     if root.is_file():
         if any(root.name.lower().endswith(e) for e in exts):
             out.append(root)
         return out
     if not root.exists():
         return []
+
     for f in root.rglob("*"):
         if not f.is_file():
             continue
@@ -73,7 +136,6 @@ def parallel_map(
     items: list[Any],
     workers: Optional[int] = None,
 ) -> list[Any]:
-
     if not items:
         return []
     if workers is None:
@@ -85,7 +147,6 @@ def parallel_map(
 
 
 def require_tool(tool: str, hint: str = "") -> None:
-
     if shutil.which(tool) is None:
         msg = f"'{tool}' is not installed."
         if hint:
@@ -93,7 +154,7 @@ def require_tool(tool: str, hint: str = "") -> None:
         raise RuntimeError(msg)
 
 
-@dataclass(slots=True)
+@dataclass
 class Result:
     path: Path
     original_size: int
@@ -115,7 +176,6 @@ class Result:
 
 
 def _relative(path: Path) -> Path | str:
-
     try:
         return path.relative_to(Path.cwd())
     except ValueError:
@@ -123,25 +183,23 @@ def _relative(path: Path) -> Path | str:
 
 
 def print_file_result(r: Result) -> None:
-    from dh import cprint, fsz
-
     rel = _relative(r.path)
     if not r.success:
-        cprint(f"✗ {rel}: {r.error}", color="red")
+        cprint(f"✗ {rel}: {r.error}", "red")
     elif r.no_change:
-        cprint(f"= {rel}: (no change)", color="yellow")
+        cprint(f"= {rel}: (no change)", "yellow")
     elif r.dry_run:
-        cprint(f"~ {rel}: would save {fsz(r.saved)} ({r.ratio:.1f}%)", color="cyan")
+        cprint(f"~ {rel}: would save {human_size(r.saved)} ({r.ratio:.1f}%)", "cyan")
     else:
         cprint(
-            f"✓ {rel}: {fsz(r.original_size)} → {fsz(r.minified_size)} (-{fsz(r.saved)}, {r.ratio:.1f}%)",
-            color="green",
+            f"✓ {rel}: {human_size(r.original_size)} → "
+            f"{human_size(r.minified_size)} "
+            f"(-{human_size(r.saved)}, {r.ratio:.1f}%)",
+            "green",
         )
 
 
 def print_summary(results: Sequence[Result], title: str = "Summary") -> None:
-    from dh import cprint, fsz
-
     total = len(results)
     ok = sum(1 for r in results if r.success and not r.no_change)
     nc = sum(1 for r in results if r.success and r.no_change)
@@ -150,18 +208,19 @@ def print_summary(results: Sequence[Result], title: str = "Summary") -> None:
     new = sum(r.minified_size for r in results)
     saved = orig - new
     ratio = (saved / orig * 100) if orig else 0.0
+
     print("=" * 40)
     print(title)
     print("=" * 40)
-    cprint(f"Files processed: {total}", color="white")
-    cprint(f"✓ Successful:    {ok}", color="green")
+    cprint(f"Files processed: {total}", "white")
+    cprint(f"✓ Successful:    {ok}", "green")
     if nc:
-        cprint(f"= Unchanged:     {nc}", color="yellow")
+        cprint(f"= Unchanged:     {nc}", "yellow")
     if fail:
-        cprint(f"✗ Failed:        {fail}", color="red")
-    cprint(f"Original size:   {fsz(orig)}", color="white")
-    cprint(f"Minified size:   {fsz(new)}", color="white")
-    cprint(f"Total saved:     {fsz(saved)} ({ratio:.1f}%)", color="green")
+        cprint(f"✗ Failed:        {fail}", "red")
+    cprint(f"Original size:   {human_size(orig)}", "white")
+    cprint(f"Minified size:   {human_size(new)}", "white")
+    cprint(f"Total saved:     {human_size(saved)} ({ratio:.1f}%)", "green")
     print("=" * 40)
 
 
@@ -194,6 +253,7 @@ HTML_HMIN_CONFIG: dict[str, Any] = {
     "trimCustomFragments": True,
     "useShortDoctype": True,
 }
+
 HTML_HTMIN_FLAGS: list[str] = [
     "--collapse-whitespace",
     "--remove-comments",
@@ -214,7 +274,8 @@ HTML_HTMIN_FLAGS: list[str] = [
     "--remove-tag-whitespace",
     "--decode-entities",
 ]
-_INLINE_TAGS: str = "span|a|strong|em|b|i|code|label"
+
+_INLINE_TAGS = "span|a|strong|em|b|i|code|label"
 _RE_DOCTYPE_LOWER = re.compile(r"<!(doctype)(html)", re.IGNORECASE)
 _RE_DOCTYPE_UPPER = re.compile(r"<!(DOCTYPE)(HTML)")
 _RE_INLINE_WS = re.compile(f"(</(?:{_INLINE_TAGS})>)(<(?:{_INLINE_TAGS}))")
@@ -233,13 +294,11 @@ def _post_process_html(s: str) -> str:
 
 
 def minify_html_hmin(path: Path, timeout: Optional[int] = None) -> Result:
-
-    from dh import atomic_write
-
     path = Path(path)
     orig = file_size(path)
     if not path.exists():
         return Result(path, 0, 0, False, "file not found")
+
     try:
         require_tool(
             "html-minifier-terser",
@@ -247,11 +306,15 @@ def minify_html_hmin(path: Path, timeout: Optional[int] = None) -> Result:
         )
     except RuntimeError as e:
         return Result(path, orig, orig, False, str(e))
+
     tmp_cfg: Optional[Path] = None
     try:
-        with tempfile.NamedTemporaryFile("w", suffix=".json", delete=False, encoding="utf-8") as f:
+        with tempfile.NamedTemporaryFile(
+            "w", suffix=".json", delete=False, encoding="utf-8"
+        ) as f:
             json.dump(HTML_HMIN_CONFIG, f)
             tmp_cfg = Path(f.name)
+
         content = path.read_text(encoding="utf-8")
         proc = subprocess.run(
             ["html-minifier-terser", "--config-file", str(tmp_cfg)],
@@ -270,20 +333,22 @@ def minify_html_hmin(path: Path, timeout: Optional[int] = None) -> Result:
                 f"minification failed: {proc.stderr.strip()}",
             )
         out = _post_process_html(proc.stdout)
-        atomic_write(path, out, encoding="utf-8")
+        path.write_text(out, encoding="utf-8")
         return Result(path, orig, file_size(path), True)
-    except Exception as exc:
+    except Exception as exc:  # noqa: BLE001
         return Result(path, orig, orig, False, str(exc))
     finally:
         if tmp_cfg is not None and tmp_cfg.exists():
-            with contextlib.suppress(OSError):
+            try:
                 tmp_cfg.unlink()
+            except OSError:
+                pass
 
 
 def minify_html_htmin(path: Path, timeout: int = 30) -> Result:
-
     path = Path(path)
     orig = file_size(path)
+
     cmd = [
         "html-minifier-terser",
         *HTML_HTMIN_FLAGS,
@@ -306,12 +371,11 @@ def minify_html_htmin(path: Path, timeout: int = 30) -> Result:
         return Result(path, orig, orig, False, "html-minifier-terser not found")
     except subprocess.TimeoutExpired:
         return Result(path, orig, orig, False, f"timeout ({timeout}s exceeded)")
-    except Exception as exc:
+    except Exception as exc:  # noqa: BLE001
         return Result(path, orig, orig, False, str(exc))
 
 
 def minify_css_csso(path: Path) -> Result:
-
     path = Path(path)
     orig = file_size(path)
     if not path.exists():
@@ -328,81 +392,80 @@ def minify_css_csso(path: Path) -> Result:
         return Result(path, orig, new, True, no_change=(new == orig))
     except FileNotFoundError:
         return Result(path, orig, orig, False, "csso not found")
-    except Exception as exc:
+    except Exception as exc:  # noqa: BLE001
         return Result(path, orig, orig, False, str(exc))
 
 
 def minify_css_rcssmin(path: Path) -> Result:
-    from dh import atomic_write
-
     path = Path(path)
     orig = file_size(path)
     if _rcssmin is None:
-        return Result(path, orig, orig, False, "rcssmin not installed (pip install rcssmin)")
+        return Result(
+            path, orig, orig, False, "rcssmin not installed (pip install rcssmin)"
+        )
     try:
         content = path.read_text(encoding="utf-8")
         out = _rcssmin(content)
         if out == content:
             return Result(path, orig, orig, True, no_change=True)
-        atomic_write(path, out, encoding="utf-8")
+        path.write_text(out, encoding="utf-8")
         return Result(path, orig, file_size(path), True)
-    except Exception as exc:
+    except Exception as exc:  # noqa: BLE001
         return Result(path, orig, orig, False, str(exc))
 
 
 def minify_js_rjsmin(path: Path) -> Result:
-    from dh import atomic_write
-
     path = Path(path)
     orig = file_size(path)
     if _rjsmin is None:
-        return Result(path, orig, orig, False, "rjsmin not installed (pip install rjsmin)")
+        return Result(
+            path, orig, orig, False, "rjsmin not installed (pip install rjsmin)"
+        )
     try:
         content = path.read_text(encoding="utf-8")
         out = _rjsmin(content)
         if out == content:
             return Result(path, orig, orig, True, no_change=True)
-        atomic_write(path, out, encoding="utf-8")
+        path.write_text(out, encoding="utf-8")
         return Result(path, orig, file_size(path), True)
-    except Exception as exc:
+    except Exception as exc:  # noqa: BLE001
         return Result(path, orig, orig, False, str(exc))
 
 
 def minify_json(path: Path, dry: bool = False, spaced: bool = False) -> Result:
-
-    from dh import atomic_write
-
     path = Path(path)
     orig = file_size(path)
     try:
         content = path.read_text(encoding="utf-8")
-    except Exception as exc:
+    except Exception as exc:  # noqa: BLE001
         return Result(path, orig, orig, False, f"cannot read: {exc}")
     try:
         data = json.loads(content)
     except json.JSONDecodeError as exc:
         return Result(path, orig, orig, False, f"invalid JSON: {exc}")
+
     if spaced:
         out = json.dumps(data, ensure_ascii=False, indent=None)
     else:
         out = json.dumps(data, separators=(",", ":"), ensure_ascii=False)
+
     if content.strip() == out.strip():
         return Result(path, orig, orig, True, no_change=True)
     if dry:
         return Result(path, orig, len(out.encode("utf-8")), True, dry_run=True)
     try:
-        atomic_write(path, out, encoding="utf-8")
+        path.write_text(out, encoding="utf-8")
         return Result(path, orig, file_size(path), True)
-    except Exception as exc:
+    except Exception as exc:  # noqa: BLE001
         return Result(path, orig, orig, False, f"cannot write: {exc}")
 
 
 def minify_svg_svgcleaner(path: Path, skip_parts: Sequence[str] = ("lazy",)) -> Result:
-
     path = Path(path)
     if any(s in path.parts for s in skip_parts) or not path.exists():
         return Result(path, 0, 0, True, no_change=True)
     orig = file_size(path)
+
     tmp_path: Optional[Path] = None
     try:
         with tempfile.NamedTemporaryFile(suffix=".svg", delete=False) as f:
@@ -413,22 +476,24 @@ def minify_svg_svgcleaner(path: Path, skip_parts: Sequence[str] = ("lazy",)) -> 
             text=True,
         )
         if proc.returncode != 0:
-            return Result(path, orig, orig, False, proc.stderr.strip() or "svgcleaner failed")
+            return Result(
+                path, orig, orig, False, proc.stderr.strip() or "svgcleaner failed"
+            )
         new = file_size(tmp_path)
         if not new:
             return Result(path, orig, orig, False, "svgcleaner produced empty output")
-        from dh import atomic_write
-
-        atomic_write(path, tmp_path.read_bytes(), format="bytes", mode_from=path, verify=True)
+        tmp_path.replace(path)
         return Result(path, orig, new, True, no_change=(new == orig))
     except FileNotFoundError:
         return Result(path, orig, orig, False, "svgcleaner not found")
-    except Exception as exc:
+    except Exception as exc:  # noqa: BLE001
         return Result(path, orig, orig, False, str(exc))
     finally:
         if tmp_path is not None and tmp_path.exists():
-            with contextlib.suppress(OSError):
+            try:
                 tmp_path.unlink()
+            except OSError:
+                pass
 
 
 DEFAULT_TRUNCATE_TAGS: tuple[str, ...] = (
@@ -444,13 +509,12 @@ def truncate_at_last_tag(
     path: Path,
     tags: Sequence[str] = DEFAULT_TRUNCATE_TAGS,
 ) -> Result:
-    from dh import atomic_write
-
     path = Path(path)
     if not path.exists():
         return Result(path, 0, 0, False, "file not found")
     orig = file_size(path)
     lines = path.read_text(encoding="utf-8").splitlines(keepends=True)
+
     cut_at: int = -1
     for i in range(len(lines) - 1, -1, -1):
         line = lines[i]
@@ -461,10 +525,11 @@ def truncate_at_last_tag(
                 break
         if cut_at != -1:
             break
+
     if cut_at == -1:
         return Result(path, orig, orig, True, no_change=True)
     new_content = "".join(lines)[:cut_at]
-    atomic_write(path, new_content, encoding="utf-8")
+    path.write_text(new_content, encoding="utf-8")
     return Result(path, orig, file_size(path), True)
 
 
@@ -479,9 +544,6 @@ def _collapse_html_ws(s: str) -> str:
 
 
 def minify_mixed(path: Path) -> tuple[Path, str]:
-
-    from dh import atomic_write
-
     path = Path(path)
     ext = path.suffix.lower()
     try:
@@ -496,9 +558,9 @@ def minify_mixed(path: Path) -> tuple[Path, str]:
             out = _collapse_html_ws(content)
         else:
             return path, f"SKIP → {path}"
-        atomic_write(path, out, encoding="utf-8")
+        path.write_text(out, encoding="utf-8")
         return path, f"OK → {path}"
-    except Exception as exc:
+    except Exception as exc:  # noqa: BLE001
         return path, f"ERR ({path}): {exc}"
 
 
@@ -614,12 +676,18 @@ def _v_object(prefix: str, name: str, d: dict) -> None:
     assert all(isinstance(x, str) for x in r["returned_by"]), f"{prefix}.{name}"
     assert all(isinstance(x, str) for x in r["extended_by"]), f"{prefix}.{name}"
     assert all(x in _MESON_DB["objects"] for x in r["extended_by"]), f"{prefix}.{name}"
+
     if r["defined_by_module"] is not None:
         assert r["defined_by_module"] in _MESON_DB["objects"], f"{prefix}.{name}"
         assert r["object_type"] == "RETURNED", f"{prefix}.{name}"
-        assert _MESON_DB["objects"][r["defined_by_module"]]["object_type"] == "MODULE", f"{prefix}.{name}"
-        assert name in _MESON_DB["objects_by_type"]["modules"][r["defined_by_module"]], f"{prefix}.{name}"
+        assert (
+            _MESON_DB["objects"][r["defined_by_module"]]["object_type"] == "MODULE"
+        ), f"{prefix}.{name}"
+        assert (
+            name in _MESON_DB["objects_by_type"]["modules"][r["defined_by_module"]]
+        ), f"{prefix}.{name}"
         return
+
     assert r["object_type"] in {
         "ELEMENTARY",
         "BUILTIN",
@@ -637,11 +705,10 @@ def _v_object(prefix: str, name: str, d: dict) -> None:
 
 
 def validate_meson_json(doc_file: Path) -> int:
-
     global _MESON_DB
-
     _MESON_DB = json.loads(Path(doc_file).read_text(encoding="utf-8"))
     assert isinstance(_MESON_DB, dict)
+
     root_schema = {
         "version_major": int,
         "version_minor": int,
@@ -652,6 +719,7 @@ def validate_meson_json(doc_file: Path) -> int:
     }
     r = _v_keys("root", _MESON_DB, root_schema)
     assert not _MESON_DB, f"root has extra keys: {_MESON_DB.keys()}"
+
     obt = r["objects_by_type"]
     _v_keys(
         "root.objects_by_type",
@@ -659,21 +727,42 @@ def validate_meson_json(doc_file: Path) -> int:
         {"elementary": list, "builtins": list, "returned": list, "modules": dict},
     )
     assert not obt, f"root.objects_by_type has extra keys: {obt.keys()}"
+
     db = _MESON_DB
     for kind in ("elementary", "builtins", "returned"):
         assert all(isinstance(x, str) for x in db["objects_by_type"][kind])
         assert all(x in db["objects"] for x in db["objects_by_type"][kind])
     assert all(isinstance(x, str) for x in db["objects_by_type"]["modules"])
     assert all(x in db["objects"] for x in db["objects_by_type"]["modules"])
-    assert all(db["objects"][x]["object_type"] == "ELEMENTARY" for x in db["objects_by_type"]["elementary"])
-    assert all(db["objects"][x]["object_type"] == "BUILTIN" for x in db["objects_by_type"]["builtins"])
-    assert all(db["objects"][x]["object_type"] == "RETURNED" for x in db["objects_by_type"]["returned"])
-    assert all(db["objects"][x]["object_type"] == "MODULE" for x in db["objects_by_type"]["modules"])
-    assert all(all(isinstance(x, str) for x in v) for v in db["objects_by_type"]["modules"].values())
-    assert all(all(x in db["objects"] for x in v) for v in db["objects_by_type"]["modules"].values())
     assert all(
-        all(db["objects"][x]["defined_by_module"] == k for x in v) for k, v in db["objects_by_type"]["modules"].items()
+        db["objects"][x]["object_type"] == "ELEMENTARY"
+        for x in db["objects_by_type"]["elementary"]
     )
+    assert all(
+        db["objects"][x]["object_type"] == "BUILTIN"
+        for x in db["objects_by_type"]["builtins"]
+    )
+    assert all(
+        db["objects"][x]["object_type"] == "RETURNED"
+        for x in db["objects_by_type"]["returned"]
+    )
+    assert all(
+        db["objects"][x]["object_type"] == "MODULE"
+        for x in db["objects_by_type"]["modules"]
+    )
+    assert all(
+        all(isinstance(x, str) for x in v)
+        for v in db["objects_by_type"]["modules"].values()
+    )
+    assert all(
+        all(x in db["objects"] for x in v)
+        for v in db["objects_by_type"]["modules"].values()
+    )
+    assert all(
+        all(db["objects"][x]["defined_by_module"] == k for x in v)
+        for k, v in db["objects_by_type"]["modules"].items()
+    )
+
     for name, body in r["functions"].items():
         _v_func("root", name, body)
     for name, body in r["objects"].items():
@@ -682,7 +771,6 @@ def validate_meson_json(doc_file: Path) -> int:
 
 
 def _collect_files(paths: Sequence[str], extensions: Sequence[str]) -> list[Path]:
-
     files: list[Path] = []
     for p in paths:
         files.extend(find_files(Path(p).resolve(), extensions))
@@ -694,19 +782,18 @@ def _ext_list(s: str) -> list[str]:
 
 
 def cmd_html(args: argparse.Namespace) -> int:
-
-    from dh import MAX_WORKERS
-
     exts = _ext_list(args.ext)
     files = _collect_files(args.paths, exts)
     if not files:
         print("No HTML files found.")
         return 1
+
     if args.backend == "hmin":
         fn: Callable[[Path], Result] = minify_html_hmin
     else:
         fn = partial(minify_html_htmin, timeout=args.timeout)
-    results = parallel_map(fn, files, workers=MAX_WORKERS)
+
+    results = parallel_map(fn, files, workers=args.processes)
     for r in results:
         print_file_result(r)
     print_summary(results, "HTML Summary")
@@ -714,19 +801,19 @@ def cmd_html(args: argparse.Namespace) -> int:
 
 
 def cmd_css(args: argparse.Namespace) -> int:
-    from dh import MAX_WORKERS
-
     exts = _ext_list(args.ext)
     files = _collect_files(args.paths, exts)
     if not files:
         print("No CSS files found.")
         return 1
+
     fn: Callable[[Path], Result]
     if args.backend == "csso":
         fn = minify_css_csso
     else:
         fn = minify_css_rcssmin
-    results = parallel_map(fn, files, workers=MAX_WORKERS)
+
+    results = parallel_map(fn, files, workers=args.processes)
     for r in results:
         print_file_result(r)
     print_summary(results, "CSS Summary")
@@ -734,14 +821,13 @@ def cmd_css(args: argparse.Namespace) -> int:
 
 
 def cmd_js(args: argparse.Namespace) -> int:
-    from dh import MAX_WORKERS
-
     exts = _ext_list(args.ext)
     files = _collect_files(args.paths, exts)
     if not files:
         print("No JS files found.")
         return 1
-    results = parallel_map(minify_js_rjsmin, files, workers=MAX_WORKERS)
+
+    results = parallel_map(minify_js_rjsmin, files, workers=args.processes)
     for r in results:
         print_file_result(r)
     print_summary(results, "JS Summary")
@@ -749,16 +835,14 @@ def cmd_js(args: argparse.Namespace) -> int:
 
 
 def cmd_json(args: argparse.Namespace) -> int:
-
-    from dh import MAX_WORKERS
-
     exts = _ext_list(args.ext)
     files = _collect_files(args.paths, exts)
     if not files:
         print("No JSON files found.")
         return 1
+
     fn = partial(minify_json, dry=args.dry, spaced=args.spaced)
-    results = parallel_map(fn, files, workers=MAX_WORKERS)
+    results = parallel_map(fn, files, workers=args.processes)
     for r in results:
         print_file_result(r)
     print_summary(results, "JSON Summary")
@@ -766,16 +850,14 @@ def cmd_json(args: argparse.Namespace) -> int:
 
 
 def cmd_svg(args: argparse.Namespace) -> int:
-
-    from dh import MAX_WORKERS
-
     exts = _ext_list(args.ext)
     files = _collect_files(args.paths, exts)
     if not files:
         print("No SVG files found.")
         return 1
+
     fn = partial(minify_svg_svgcleaner, skip_parts=tuple(args.skip_part))
-    results = parallel_map(fn, files, workers=MAX_WORKERS)
+    results = parallel_map(fn, files, workers=args.processes)
     for r in results:
         print_file_result(r)
     print_summary(results, "SVG Summary")
@@ -783,17 +865,15 @@ def cmd_svg(args: argparse.Namespace) -> int:
 
 
 def cmd_truncate(args: argparse.Namespace) -> int:
-
-    from dh import MAX_WORKERS
-
     exts = _ext_list(args.ext)
     files = _collect_files(args.paths, exts)
     if not files:
         print("No matching files found.")
         return 1
+
     tags = tuple(args.tag) if args.tag else DEFAULT_TRUNCATE_TAGS
     fn = partial(truncate_at_last_tag, tags=tags)
-    results = parallel_map(fn, files, workers=MAX_WORKERS)
+    results = parallel_map(fn, files, workers=args.processes)
     for r in results:
         print_file_result(r)
     print_summary(results, "Truncate Summary")
@@ -801,23 +881,21 @@ def cmd_truncate(args: argparse.Namespace) -> int:
 
 
 def cmd_mixed(args: argparse.Namespace) -> int:
-    from dh import MAX_WORKERS
-
     exts = _ext_list(args.ext)
     files = _collect_files(args.paths, exts)
     if not files:
         print("No supported files found.")
         return 1
-    results = parallel_map(minify_mixed, files, workers=MAX_WORKERS)
+
+    results = parallel_map(minify_mixed, files, workers=args.processes)
     for _, msg in results:
         print(msg)
-    ok = sum(1 for _, m in results if m.startswith(("OK", "SKIP")))
+    ok = sum(1 for _, m in results if m.startswith("OK") or m.startswith("SKIP"))
     print(f"\n{ok}/{len(results)} file(s) processed successfully.")
     return 0 if ok == len(results) else 1
 
 
 def cmd_validate_meson_json(args: argparse.Namespace) -> int:
-
     try:
         validate_meson_json(args.doc_file)
     except AssertionError as exc:
@@ -828,7 +906,6 @@ def cmd_validate_meson_json(args: argparse.Namespace) -> int:
 
 
 def build_parser() -> argparse.ArgumentParser:
-
     p = argparse.ArgumentParser(
         prog="webassets.py",
         description="Unified web-asset minifier + Meson JSON-doc validator.",
@@ -836,6 +913,7 @@ def build_parser() -> argparse.ArgumentParser:
         epilog=__doc__,
     )
     sub = p.add_subparsers(dest="command", required=True, metavar="COMMAND")
+
     ph = sub.add_parser("html", help="Minify HTML files.")
     ph.add_argument(
         "paths",
@@ -848,7 +926,8 @@ def build_parser() -> argparse.ArgumentParser:
         "--backend",
         choices=("hmin", "htmin"),
         default="hmin",
-        help="hmin = JSON-config + stdin/stdout (default); htmin = CLI-flags + in-place write.",
+        help="hmin = JSON-config + stdin/stdout (default); "
+        "htmin = CLI-flags + in-place write.",
     )
     ph.add_argument(
         "-t",
@@ -858,12 +937,15 @@ def build_parser() -> argparse.ArgumentParser:
         help="Subprocess timeout in seconds (htmin backend only; default: 30).",
     )
     ph.add_argument(
-        "-e",
+        "-j", "--processes", type=int, default=8, help="Worker processes (default: 8)."
+    )
+    ph.add_argument(
         "--ext",
         default=".html,.htm",
         help="Comma-separated extensions (default: .html,.htm).",
     )
     ph.set_defaults(func=cmd_html)
+
     pc = sub.add_parser("css", help="Minify CSS files.")
     pc.add_argument("paths", nargs="*", default=["."])
     pc.add_argument(
@@ -873,35 +955,56 @@ def build_parser() -> argparse.ArgumentParser:
         default="rcssmin",
         help="rcssmin = pure Python (default); csso = external CLI.",
     )
-    pc.add_argument("-E", "--ext", default=".css", help="Comma-separated extensions (default: .css).")
+    pc.add_argument(
+        "-j",
+        "--processes",
+        type=int,
+        default=None,
+        help="Worker processes (default: CPU count).",
+    )
+    pc.add_argument(
+        "--ext", default=".css", help="Comma-separated extensions (default: .css)."
+    )
     pc.set_defaults(func=cmd_css)
+
     pj = sub.add_parser("js", help="Minify JS files (rjsmin).")
     pj.add_argument("paths", nargs="*", default=["."])
-    pj.add_argument("-x", "--ext", default=".js", help="Comma-separated extensions (default: .js).")
+    pj.add_argument("-j", "--processes", type=int, default=None)
+    pj.add_argument(
+        "--ext", default=".js", help="Comma-separated extensions (default: .js)."
+    )
     pj.set_defaults(func=cmd_js)
+
     pq = sub.add_parser("json", help="Minify JSON files.")
     pq.add_argument("paths", nargs="*", default=["."])
-    pq.add_argument("-d", "--dry", action="store_true", help="Report what would change without writing.")
     pq.add_argument(
-        "-s",
+        "--dry", action="store_true", help="Report what would change without writing."
+    )
+    pq.add_argument(
         "--spaced",
         action="store_true",
-        help="Use default separators (jm2.py style) instead of compact separators (mjb.py style).",
+        help="Use default separators (jm2.py style) instead of "
+        "compact separators (mjb.py style).",
     )
-    pq.add_argument("-X", "--ext", default=".json")
+    pq.add_argument("-j", "--processes", type=int, default=None)
+    pq.add_argument("--ext", default=".json")
     pq.set_defaults(func=cmd_json)
+
     ps = sub.add_parser("svg", help="Optimise SVG files (svgcleaner).")
     ps.add_argument("paths", nargs="*", default=["."])
     ps.add_argument(
-        "-S",
         "--skip-part",
         action="append",
         default=["lazy"],
         help="Path part to skip; repeatable (default: lazy).",
     )
-    ps.add_argument("-T", "--ext", default=".svg")
+    ps.add_argument("-j", "--processes", type=int, default=None)
+    ps.add_argument("--ext", default=".svg")
     ps.set_defaults(func=cmd_svg)
-    pt = sub.add_parser("truncate", help="Truncate files at their last closing tag (fixsvg.py).")
+
+    pt = sub.add_parser(
+        "truncate", help="Truncate files at their last closing tag (fixsvg.py)."
+    )
     pt.add_argument("paths", nargs="*", default=["."])
     pt.add_argument(
         "--ext",
@@ -909,26 +1012,33 @@ def build_parser() -> argparse.ArgumentParser:
         help="Extensions to process (default: .html,.htm,.svg,.xml).",
     )
     pt.add_argument(
-        "-a",
         "--tag",
         action="append",
         default=None,
         help="Closing tag to search for; repeatable. Defaults to "
         "</svg> </html> </body> </script> </div> in that order.",
     )
+    pt.add_argument("-j", "--processes", type=int, default=None)
     pt.set_defaults(func=cmd_truncate)
-    pm = sub.add_parser("mixed", help="Dispatch CSS/JSON/HTML by extension (minjch.py).")
+
+    pm = sub.add_parser(
+        "mixed", help="Dispatch CSS/JSON/HTML by extension (minjch.py)."
+    )
     pm.add_argument("paths", nargs="*", default=["."])
     pm.add_argument("--ext", default=".css,.json,.html,.htm")
+    pm.add_argument("-j", "--processes", type=int, default=None)
     pm.set_defaults(func=cmd_mixed)
+
     pv = sub.add_parser("validate-meson-json", help="Validate a Meson JSON-docs file.")
-    pv.add_argument("doc_file", type=Path, help="Path to the JSON docs file to validate.")
+    pv.add_argument(
+        "doc_file", type=Path, help="Path to the JSON docs file to validate."
+    )
     pv.set_defaults(func=cmd_validate_meson_json)
+
     return p
 
 
 def main(argv: Optional[Sequence[str]] = None) -> int:
-
     parser = build_parser()
     args = parser.parse_args(argv)
     try:

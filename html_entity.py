@@ -1,27 +1,14 @@
 #!/data/data/com.termux/files/usr/bin/env python
-
-"""
-Replace HTML entities with their characters in text files. Substitutes a built-in table of entities (&lt;, &gt;, &amp;, &nbsp;, &copy; ...) and rewrites the matching files in place, in parallel.
-
-Usage:
-    html_entity [paths ...]
-
-Examples:
-    $ html_entity page.html Runs as a script (python html_entity.py) in the directory it should act on; the module can also be imported.
-
-"""
-
 from __future__ import annotations
 
 import multiprocessing as mp
-import sys
-
-from pathlib import Path
 import re
-from typing import TYPE_CHECKING
+import sys
+from pathlib import Path
 
+from dh import get_nobinary
 
-HTML_ENTITIES: dict[str, str] = {
+HTML_ENTITIES = {
     "&lt;": "<",
     "&gt;": ">",
     "&amp;": "&",
@@ -50,8 +37,7 @@ ENTITY_PATTERN = re.compile("|".join(re.escape(k) for k in HTML_ENTITIES))
 
 
 def replace_entities(text: str) -> str:
-
-    def replacer(match: re.Match[str]) -> str:
+    def replacer(match) -> str:
         return HTML_ENTITIES[match.group(0)]
 
     return ENTITY_PATTERN.sub(replacer, text)
@@ -72,9 +58,6 @@ def process_file(path: Path) -> tuple[Path, bool, str]:
 
 
 def main() -> None:
-
-    from dh import get_nobinary
-
     cwd = Path.cwd().resolve()
     args = sys.argv[1:]
     files = [Path(p) for p in args] if args else get_nobinary(cwd)

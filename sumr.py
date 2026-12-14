@@ -1,21 +1,51 @@
 #!/data/data/com.termux/files/usr/bin/env python
-
 """
-Unified text summarizer (NLTK / NLTK-simple / Sumy backends).
+summarizer.py — Unified text summarization CLI.
 
+Combines three original scripts into one argparse-driven tool with a
+pluggable "backend" concept.
+
+Backends
+--------
+nltk         Frequency-based summarizer using NLTK (from `summa.py`).
+             Supports ratio-based and count-based selection, plus a
+             `scores` subcommand to dump per-sentence scores.
+nltk-simple  Frequency-based summarizer with the simpler scoring of
+             `sumr_nltk.py` (no frequency normalization; denominator
+             counts every token).
+sumy         Wraps the `sumy` library's LexRank / LSA / TextRank
+             summarizers (from `sumr.py`).
+
+Third-party packages (must be installed separately)
+---------------------------------------------------
+    pip install nltk sumy
+    python -m nltk.downloader punkt stopwords
+
+Original -> merged mapping
+--------------------------
+summa.py     -> summarizer.py summarize <file> -b nltk -r 0.3 --no-save
+                summarizer.py summarize <file> -b nltk -c 3   --no-save
+                summarizer.py scores    <file> -b nltk
+sumr.py      -> summarizer.py summarize <file> -b sumy -c 5 -m lexrank
+sumr_nltk.py -> summarizer.py summarize <file> -b nltk-simple -c 5
+
+Usage examples
+--------------
+    python summarizer.py summarize article.txt -b nltk -r 0.3
+    python summarizer.py summarize article.txt -b nltk -c 3 --no-save
+    python summarizer.py summarize article.txt -b nltk-simple -c 5
+    python summarizer.py summarize article.txt -b sumy -m textrank -c 5
+    python summarizer.py scores    article.txt -n 10
 """
 
 from __future__ import annotations
 
-import re
-
 import argparse
+import re
 import sys
 from collections import Counter
 from pathlib import Path
-from typing import TYPE_CHECKING
-from typing import Optional
-from typing import Sequence
+from typing import Dict, List, Optional, Sequence
 
 
 def read_text(path: Path) -> str:
@@ -23,10 +53,8 @@ def read_text(path: Path) -> str:
 
 
 def write_text(path: Path, content: str) -> None:
-    from dh import atomic_write
-
     path.parent.mkdir(parents=True, exist_ok=True)
-    atomic_write(path, content, encoding="utf-8")
+    path.write_text(content, encoding="utf-8")
 
 
 def default_summary_path(input_path: Path) -> Path:
@@ -42,9 +70,11 @@ class NLTKFrequencySummarizer:
 
     def __init__(self, language: str = "english", variant: str = "summa") -> None:
         if variant not in self.VARIANTS:
-            msg = f"Unknown nltk variant {variant!r}; choose one of {self.VARIANTS}"
-            raise ValueError(msg)
-        from nltk.corpus import stopwords
+            raise ValueError(
+                f"Unknown nltk variant {variant!r}; choose one of {self.VARIANTS}"
+            )
+
+        from nltk.corpus import stopwords  # type: ignore
 
         self.language: str = language
         self.variant: str = variant
@@ -54,12 +84,13 @@ class NLTKFrequencySummarizer:
         if not text or not isinstance(text, str):
             return ""
         if not 0 < ratio <= 1:
-            msg = "Ratio must be between 0 and 1"
-            raise ValueError(msg)
+            raise ValueError("Ratio must be between 0 and 1")
+
         text = self._preprocess(text)
         sentences = self._tokenize_sentences(text)
         if len(sentences) <= 1:
             return text
+
         k = max(1, int(len(sentences) * ratio))
         freqs = self._word_frequencies(sentences)
         scores = self._score_sentences(sentences, freqs)
@@ -70,12 +101,13 @@ class NLTKFrequencySummarizer:
         if not text or not isinstance(text, str):
             return ""
         if count < 1:
-            msg = "Number of sentences must be >= 1"
-            raise ValueError(msg)
+            raise ValueError("Number of sentences must be >= 1")
+
         text = self._preprocess(text)
         sentences = self._tokenize_sentences(text)
         if len(sentences) <= count:
             return text
+
         freqs = self._word_frequencies(sentences)
         scores = self._score_sentences(sentences, freqs)
         top = self._select_top(scores, count)
@@ -90,16 +122,15 @@ class NLTKFrequencySummarizer:
 
     @staticmethod
     def _preprocess(text: str) -> str:
-
         return re.sub(r"\s+", " ", text).strip()
 
     def _tokenize_sentences(self, text: str) -> list[str]:
-        from nltk.tokenize import sent_tokenize
+        from nltk.tokenize import sent_tokenize  # type: ignore
 
         return [s.strip() for s in sent_tokenize(text) if len(s.split()) > 2]
 
     def _word_frequencies(self, sentences: Sequence[str]) -> dict[str, float]:
-        from nltk.tokenize import word_tokenize
+        from nltk.tokenize import word_tokenize  # type: ignore
 
         counter: Counter = Counter()
         total = 0
@@ -108,8 +139,10 @@ class NLTKFrequencySummarizer:
                 if token.isalnum() and token not in self.stop_words:
                     counter[token] += 1
                     total += 1
+
         if self.variant == "summa" and total > 0:
-            return {token: count / total for token, count in counter.items()}
+            for token in counter:
+                counter[token] /= total
         return dict(counter)
 
     def _score_sentences(
@@ -117,7 +150,7 @@ class NLTKFrequencySummarizer:
         sentences: Sequence[str],
         freqs: dict[str, float],
     ) -> dict[int, float]:
-        from nltk.tokenize import word_tokenize
+        from nltk.tokenize import word_tokenize  # type: ignore
 
         scores: dict[int, float] = {}
         for i, sentence in enumerate(sentences):
@@ -126,7 +159,9 @@ class NLTKFrequencySummarizer:
                 score = sum(freqs.get(t, 0) for t in tokens)
                 n = len(tokens)
             else:
-                relevant = [t for t in tokens if t.isalnum() and t not in self.stop_words]
+                relevant = [
+                    t for t in tokens if t.isalnum() and t not in self.stop_words
+                ]
                 score = sum(freqs.get(t, 0) for t in relevant)
                 n = len(relevant)
             scores[i] = score / n if n else 0.0
@@ -144,16 +179,18 @@ def sumy_summarize(
     method: str = "lexrank",
     language: str = "english",
 ) -> str:
-    from sumy.nlp.stemmers import Stemmer
-    from sumy.nlp.tokenizers import Tokenizer
-    from sumy.parsers.plaintext import PlaintextParser
-    from sumy.summarizers.lex_rank import LexRankSummarizer
-    from sumy.summarizers.lsa import LsaSummarizer
-    from sumy.summarizers.text_rank import TextRankSummarizer
-    from sumy.utils import get_stop_words
+
+    from sumy.nlp.stemmers import Stemmer  # type: ignore
+    from sumy.nlp.tokenizers import Tokenizer  # type: ignore
+    from sumy.parsers.plaintext import PlaintextParser  # type: ignore
+    from sumy.summarizers.lex_rank import LexRankSummarizer  # type: ignore
+    from sumy.summarizers.lsa import LsaSummarizer  # type: ignore
+    from sumy.summarizers.text_rank import TextRankSummarizer  # type: ignore
+    from sumy.utils import get_stop_words  # type: ignore
 
     parser = PlaintextParser.from_string(text, Tokenizer(language))
     stemmer = Stemmer(language)
+
     if method == "lexrank":
         summarizer = LexRankSummarizer(stemmer)
     elif method == "lsa":
@@ -161,8 +198,8 @@ def sumy_summarize(
     elif method == "textrank":
         summarizer = TextRankSummarizer(stemmer)
     else:
-        msg = f"Unknown summarization method: {method}"
-        raise ValueError(msg)
+        raise ValueError(f"Unknown summarization method: {method}")
+
     summarizer.stop_words = get_stop_words(language)
     sentences = summarizer(parser.document, count)
     return " ".join(str(s) for s in sentences)
@@ -170,6 +207,7 @@ def sumy_summarize(
 
 def cmd_summarize(args: argparse.Namespace) -> int:
     text = read_text(args.input)
+
     if args.backend == "sumy":
         count = args.count if args.count is not None else 5
         summary = sumy_summarize(
@@ -178,6 +216,7 @@ def cmd_summarize(args: argparse.Namespace) -> int:
             method=args.method,
             language=args.language,
         )
+
     elif args.backend == "nltk-simple":
         count = args.count if args.count is not None else 5
         summarizer = NLTKFrequencySummarizer(
@@ -185,7 +224,8 @@ def cmd_summarize(args: argparse.Namespace) -> int:
             variant="simple",
         )
         summary = summarizer.summarize_by_count(text, count=count)
-    else:
+
+    else:  # "nltk"
         summarizer = NLTKFrequencySummarizer(
             language=args.language,
             variant="summa",
@@ -196,14 +236,17 @@ def cmd_summarize(args: argparse.Namespace) -> int:
             summary = summarizer.summarize_by_count(text, count=args.count)
         else:
             summary = summarizer.summarize_by_ratio(text, ratio=0.3)
+
     if not args.no_save:
         out_path = args.output or default_summary_path(args.input)
         write_text(out_path, summary)
         if not args.quiet:
             print(f"Summary saved to '{out_path}'")
+
     if not args.quiet:
         print()
         print(preview(summary))
+
     return 0
 
 
@@ -214,16 +257,17 @@ def cmd_scores(args: argparse.Namespace) -> int:
         variant="summa",
     )
     scores = summarizer.get_scores(text)
+
     items = sorted(scores.items(), key=lambda kv: kv[1], reverse=True)
     if args.top is not None:
         items = items[: args.top]
+
     for sentence, score in items:
         print(f"Score: {score:.4f} | {sentence[:60]}...")
     return 0
 
 
 def build_parser() -> argparse.ArgumentParser:
-
     parser = argparse.ArgumentParser(
         prog="summarizer.py",
         description="Unified text summarizer (NLTK / NLTK-simple / Sumy).",
@@ -231,6 +275,7 @@ def build_parser() -> argparse.ArgumentParser:
         epilog=__doc__,
     )
     sub = parser.add_subparsers(dest="command", required=True, metavar="COMMAND")
+
     p = sub.add_parser(
         "summarize",
         help="Produce a summary of a text file.",
@@ -256,14 +301,16 @@ def build_parser() -> argparse.ArgumentParser:
         "--count",
         type=int,
         default=None,
-        help="Number of sentences to keep. Defaults: 3 for nltk, 5 for nltk-simple and sumy.",
+        help="Number of sentences to keep. Defaults: 3 for nltk, "
+        "5 for nltk-simple and sumy.",
     )
     p.add_argument(
         "-r",
         "--ratio",
         type=float,
         default=None,
-        help="Fraction of sentences to keep (nltk backend only). Overrides --count. Default for nltk: 0.3.",
+        help="Fraction of sentences to keep (nltk backend only). "
+        "Overrides --count. Default for nltk: 0.3.",
     )
     p.add_argument(
         "-l",
@@ -279,10 +326,10 @@ def build_parser() -> argparse.ArgumentParser:
         help="Output file (default: <input>_summary.txt).",
     )
     p.add_argument(
-        "-N",
         "--no-save",
         action="store_true",
-        help="Do not write the summary to disk; only print it (preserves summa.py's stdout-only behavior).",
+        help="Do not write the summary to disk; only print it "
+        "(preserves summa.py's stdout-only behavior).",
     )
     p.add_argument(
         "-q",
@@ -290,6 +337,7 @@ def build_parser() -> argparse.ArgumentParser:
         action="store_true",
         help="Suppress the printed preview (still writes the output file).",
     )
+
     q = sub.add_parser(
         "scores",
         help="Print per-sentence scores (nltk backend only).",
@@ -316,13 +364,14 @@ def build_parser() -> argparse.ArgumentParser:
         default=None,
         help="Only show the top N highest-scoring sentences.",
     )
+
     return parser
 
 
 def main(argv: Optional[Sequence[str]] = None) -> int:
-
     parser = build_parser()
     args = parser.parse_args(argv)
+
     try:
         if args.command == "summarize":
             return cmd_summarize(args)
@@ -339,10 +388,10 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
             file=sys.stderr,
         )
         return 1
-    except Exception as exc:
+    except Exception as exc:  # noqa: BLE001 — surface any backend error
         print(f"Error: {exc}", file=sys.stderr)
         return 1
 
 
 if __name__ == "__main__":
-    raise SystemExit(main())
+    sys.exit(main())

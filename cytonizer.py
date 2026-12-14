@@ -1,31 +1,18 @@
 #!/data/data/com.termux/files/usr/bin/env python
-
-"""
-Run cythonize over Cython sources in parallel. Collects the .pyx files given on the command line (directories are searched recursively) or below the current directory and runs cythonize in each file's parent directory with a worker pool.
-
-Usage:
-    cytonizer [paths ...]
-
-Examples:
-    $ cytonizer src/ Runs as a script (python cytonizer.py) in the directory it should act on; the module can also be imported.
-
-"""
-
 from __future__ import annotations
 
 import os
 import sys
 from os import chdir as os_chdir
-
 from pathlib import Path
 
+from dh import get_files, mpf
 
 START_DIR = Path.cwd()
-NUM_PROCESSES: int = 4
+NUM_PROCESSES = 4
 
 
-def process_file(path: Path) -> None:
-
+def process_file(path) -> None:
     path = Path(path)
     pardir = path.parent
     os_chdir(pardir)
@@ -33,9 +20,6 @@ def process_file(path: Path) -> None:
 
 
 def main() -> None:
-
-    from dh import get_files, mpf
-
     cwd = Path.cwd()
     args = sys.argv[1:]
     files = []

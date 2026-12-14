@@ -1,29 +1,16 @@
 #!/data/data/com.termux/files/usr/bin/env python
-
-"""
-Move the tests folders of the installed packages into ~/tmp/tests_dirs. Scans the Termux site-packages (skipping numpy, pandas, scipy and numba) for tests/test directories, moves each one to the destination with its package prefix and reports the results; -d only lists what would move.
-
-Usage:
-    move_tests_dirs [-d]
-
-Examples:
-    $ move_tests_dirs -d $ move_tests_dirs Runs as a script (python move_tests_dirs.py) in the directory it should act on; the module can also be imported.
-
-"""
-
-from __future__ import annotations
+"""Move every `tests` directory out of `~/.local/lib/python3.12/site-packages` into `~/tmp/tests_dirs` while preserving relative structure: discover candidates, process them via `multiprocessing.pool.starmap` on a fixed pool of 8 workers, skip excluded packages, support a `-d` dry-run flag, and log with loguru."""
 
 import shutil
-from multiprocessing.pool import Pool
-
-from typing import TYPE_CHECKING
-from pathlib import Path
 import sys
-from typing import NamedTuple
-from typing import Final
+from multiprocessing.pool import Pool
+from pathlib import Path
+from typing import Final, NamedTuple
 
+from loguru import logger
 
-SRC: Final[Path] = Path("/data/data/com.termux/files/usr/lib/python3.14/site-packages")
+MAX_WORKERS: Final[int] = 8
+SRC: Final[Path] = Path.home() / ".local" / "lib" / "python3.12" / "site-packages"
 DEST: Final[Path] = Path.home() / "tmp" / "tests_dirs"
 EXCLUDED: Final[tuple[str, ...]] = ("numpy", "pandas", "scipy", "numba")
 DRY_RUN: Final[bool] = "-d" in sys.argv
@@ -46,14 +33,18 @@ def move_tests_folder(
     base_dst: Path,
     dry_run: bool = DRY_RUN,
 ) -> MoveResult:
-
     if _is_excluded(tests_path):
         return MoveResult(tests_path, False, f"excluded path: {tests_path}")
+
     try:
         relative_path: Path = tests_path.relative_to(base_src)
         dst_path: Path = base_dst / relative_path.parent / tests_path.name
+
         if dry_run:
-            return MoveResult(tests_path, True, f"will move: {tests_path} -> {dst_path}")
+            return MoveResult(
+                tests_path, True, f"will move: {tests_path} -> {dst_path}"
+            )
+
         dst_path.parent.mkdir(parents=True, exist_ok=True)
         shutil.move(str(tests_path), str(dst_path))
         return MoveResult(tests_path, True, f"moved: {tests_path} -> {dst_path}")
@@ -66,24 +57,28 @@ def move_tests_recursive(
     destination_dir: Path = DEST,
     dry_run: bool = DRY_RUN,
 ) -> int:
-
-    from dh import MAX_WORKERS
-    from loguru import logger
-
     source: Path = source_dir.resolve()
     destination: Path = destination_dir
-    tests_folders: list[Path] = [p for p in source.rglob("tests") if p.is_dir() and not _is_excluded(p)]
+
+    tests_folders: list[Path] = [
+        p for p in source.rglob("tests") if p.is_dir() and not _is_excluded(p)
+    ]
+
     if not tests_folders:
         logger.info("No 'tests' folders found.")
         return 0
+
     logger.info("Found {} 'tests' folder(s) to move", len(tests_folders))
     logger.info("Source: {}", source)
     logger.info("Destination: {}", destination)
+
     if not dry_run:
         destination.mkdir(parents=True, exist_ok=True)
+
     jobs: list[tuple[Path, Path, Path, bool]] = [
         (tests_path, source, destination, dry_run) for tests_path in tests_folders
     ]
+
     moved_count: int = 0
     with Pool(processes=MAX_WORKERS) as pool:
         for result in pool.starmap(move_tests_folder, jobs):
@@ -92,6 +87,7 @@ def move_tests_recursive(
                 moved_count += 1
             else:
                 logger.warning("{}", result.message)
+
     logger.info(
         "✓ Successfully moved {}/{} directories",
         moved_count,

@@ -1,12 +1,4 @@
 #!/data/data/com.termux/files/usr/bin/env python
-
-"""
-Rebuild wheel files from packages installed in site-packages.
-
-"""
-
-from __future__ import annotations
-
 import argparse
 import base64
 import csv
@@ -15,23 +7,19 @@ import shutil
 import sys
 import tempfile
 import zipfile
-from multiprocessing import cpu_count, get_context
-
+from multiprocessing import cpu_count
 from pathlib import Path
-from typing import TYPE_CHECKING
-from typing import Any, Iterable, Sequence
 
 
 class WheelBuilder:
     def __init__(
         self,
-        site_packages: Path,
-        output_dir: Path,
-        force_all: bool = False,
-        parallel: bool = True,
-        max_workers: int | None = None,
-    ) -> None:
-
+        site_packages,
+        output_dir,
+        force_all=False,
+        parallel=True,
+        max_workers=None,
+    ):
         self.site_packages = site_packages.resolve()
         self.output_dir = output_dir.resolve()
         self.output_dir.mkdir(parents=True, exist_ok=True)
@@ -64,8 +52,7 @@ class WheelBuilder:
                 return d
         return None
 
-    def _compute_hash(self, path: Path) -> str:
-
+    def _compute_hash(self, path):
         h = hashlib.sha256()
         with path.open("rb") as f:
             for chunk in iter(lambda: f.read(8192), b""):
@@ -73,9 +60,8 @@ class WheelBuilder:
         digest = h.digest()
         return f"sha256={base64.urlsafe_b64encode(digest).decode().rstrip('=')} "
 
-    def _read_record(self, dist_info: str | Path):
-
-        record_file = Path(dist_info) / "RECORD"
+    def _read_record(self, dist_info):
+        record_file = dist_info / "RECORD"
         if not record_file.exists():
             return {}
         records = {}
@@ -91,7 +77,7 @@ class WheelBuilder:
                 }
         return records
 
-    def _find_scripts_for_package(self, records: dict[str, Any]):
+    def _find_scripts_for_package(self, records):
         if not self.bin_dir or not self.bin_dir.exists():
             return []
         scripts = []
@@ -121,7 +107,7 @@ class WheelBuilder:
                         break
         return scripts
 
-    def _find_data_for_package(self, package_name: str):
+    def _find_data_for_package(self, package_name):
         if not self.share_dir or not self.share_dir.exists():
             return []
         data_files = []
@@ -138,7 +124,6 @@ class WheelBuilder:
         return data_files
 
     def _get_wheel_tags(self):
-
         try:
             from packaging.tags import sys_tags
 
@@ -155,11 +140,10 @@ class WheelBuilder:
             platform_tag = f"{plat}_{machine}"
             return (python_tag, abi_tag, platform_tag)
 
-    def _detect_purity(self, records: dict[str, Any]) -> bool:
+    def _detect_purity(self, records):
         return all(not path.endswith((".so", ".pyd", ".dll")) for path in records)
 
-    def build_wheel(self, dist_info_dir: Path):
-
+    def build_wheel(self, dist_info_dir):
         if not dist_info_dir.is_dir():
             return None
         parts = dist_info_dir.stem.split("-")
@@ -237,7 +221,7 @@ class WheelBuilder:
                     for src, rel_data_path in data_files:
                         dest = data_data_dir / rel_data_path
                         dest.parent.mkdir(parents=True, exist_ok=True)
-                        shutil.move(src, dest)
+                        shutil.copy2(src, dest)
                         rel_path = dest.relative_to(tmp_path)
                         file_hash = self._compute_hash(dest)
                         file_size = dest.stat().st_size
@@ -269,7 +253,7 @@ class WheelBuilder:
             print(f"  ❌ Failed to build {pkg_name}: {e}")
             return None
 
-    def _build_wheel_worker(self, dist_info: Any):
+    def _build_wheel_worker(self, dist_info):
         try:
             result = self.build_wheel(dist_info)
             return (dist_info.name, result)
@@ -277,7 +261,7 @@ class WheelBuilder:
             print(f"❌ Worker failed for {dist_info.name}: {e}")
             return (dist_info.name, None)
 
-    def build_all(self) -> int:
+    def build_all(self):
         dist_infos = sorted(self.site_packages.glob("*.dist-info"))
         if not dist_infos:
             print(f"❌ No packages found in {self.site_packages}")
@@ -293,21 +277,20 @@ class WheelBuilder:
                 print("📝 Using serial processing")
             return self._build_serial(dist_infos)
 
-    def _build_serial(self, dist_infos: Iterable[Any]) -> int:
+    def _build_serial(self, dist_infos):
         built = 0
-        dist_list = list(dist_infos)
-        for dist_info in dist_list:
+        for dist_info in dist_infos:
             try:
                 if self.build_wheel(dist_info):
                     built += 1
             except Exception as e:
                 print(f"  ❌ Failed to build {dist_info.name}: {e}")
-        print(f"\n✅ Built {built}/{len(dist_list)} wheels in {self.output_dir}")
+        print(f"\n✅ Built {built}/{len(dist_infos)} wheels in {self.output_dir}")
         return built
 
-    def _build_parallel(self, dist_infos: Sequence[Any]):
-
+    def _build_parallel(self, dist_infos):
         self.processed_packages.clear()
+        from multiprocessing import get_context
 
         ctx = get_context("spawn")
         build_func = self._build_wheel_worker
@@ -318,10 +301,7 @@ class WheelBuilder:
         return built
 
 
-def main() -> int:
-
-    from dh import MAX_WORKERS
-
+def main():
     parser = argparse.ArgumentParser(
         description="Build proper wheel files from installed packages (run from site-packages)",
         formatter_class=argparse.RawDescriptionHelpFormatter,
@@ -342,10 +322,16 @@ def main() -> int:
         help="Repack all packages (overwrite existing wheels)",
     )
     parser.add_argument(
-        "-n",
         "--no-parallel",
         action="store_true",
         help="Disable parallel processing (use serial mode)",
+    )
+    parser.add_argument(
+        "--workers",
+        "-w",
+        type=int,
+        default=None,
+        help="Number of worker processes (default: CPU count, max 8)",
     )
     parser.add_argument(
         "--site-packages",
@@ -375,7 +361,7 @@ def main() -> int:
         args.output,
         args.all,
         parallel=parallel,
-        max_workers=MAX_WORKERS,
+        max_workers=args.workers,
     )
     if args.package:
         matches = list(site_packages.glob(f"{args.package}*.dist-info"))

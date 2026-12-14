@@ -1,22 +1,31 @@
 #!/data/data/com.termux/files/usr/bin/env python
-
 """
-Extract URLs/links from a Telegram channel using Telethon.
+Telegram Link Extractor (Merged Utility)
 
+Third-Party Dependencies:
+    - telethon
+    - python-dotenv
+
+Usage Examples:
+    # 1. Replicate t.me1.py (Clash of Clans links, top 100 messages):
+    python merged.py username_of_the_channel --pattern-preset coc --limit 100
+
+    # 2. Replicate telextractor.py (General links, search for 'pdf', save to file):
+    python merged.py https://t.me/pycode_hubb --search pdf --pattern-preset general --output links.txt --phone "+989051708322"
 """
 
 from __future__ import annotations
 
+import argparse
 import asyncio
 import os
 import re
 import sys
-
-import argparse
 from pathlib import Path
-from typing import TYPE_CHECKING
 from typing import Iterator
 
+from dotenv import load_dotenv
+from telethon import TelegramClient
 
 PATTERN_PRESETS: dict[str, str] = {
     "coc": r"https://link\.clashofclans\.com/[a-zA-Z0-9\?\=\&_]+",
@@ -25,9 +34,6 @@ PATTERN_PRESETS: dict[str, str] = {
 
 
 def load_credentials(env_path: Path) -> tuple[str | None, str | None]:
-
-    from dotenv import load_dotenv
-
     if env_path.exists():
         load_dotenv(env_path)
     api_id = os.environ.get("API_ID")
@@ -36,46 +42,54 @@ def load_credentials(env_path: Path) -> tuple[str | None, str | None]:
 
 
 def extract_matches(text: str, pattern: str) -> Iterator[str]:
-
     for match in re.findall(pattern, text):
         yield match
 
 
 async def run_extractor(args: argparse.Namespace) -> None:
 
-    from telethon import TelegramClient
-
     env_file = Path(args.env).expanduser()
     env_api_id, env_api_hash = load_credentials(env_file)
+
     api_id = args.api_id or env_api_id
     api_hash = args.api_hash or env_api_hash
+
     if not api_id or not api_hash:
         print(
             "Error: API_ID and API_HASH must be provided via CLI arguments or environment variables.",
             file=sys.stderr,
         )
         sys.exit(1)
-    pattern = args.pattern or PATTERN_PRESETS[args.pattern_preset]
+
+    pattern = args.pattern if args.pattern else PATTERN_PRESETS[args.pattern_preset]
+
     client = TelegramClient(args.session, api_id, api_hash)
     if args.phone:
         await client.start(phone=args.phone)
     else:
         await client.start()
+
     try:
         entity = await client.get_entity(args.channel)
         channel_name = getattr(entity, "title", args.channel)
         print(f"Searching for links in '{channel_name}'...")
+
         iter_kwargs: dict = {}
         if args.limit is not None:
             iter_kwargs["limit"] = args.limit
         if args.search:
             iter_kwargs["search"] = args.search
+
         found_count = 0
-        output_file_handle = open(args.output, "a", encoding="utf-8") if args.output else None
+        output_file_handle = (
+            open(args.output, "a", encoding="utf-8") if args.output else None
+        )
+
         try:
             async for message in client.iter_messages(entity, **iter_kwargs):
                 if not message.text:
                     continue
+
                 links = list(extract_matches(message.text, pattern))
                 if links:
                     for link in links:
@@ -86,14 +100,18 @@ async def run_extractor(args: argparse.Namespace) -> None:
         finally:
             if output_file_handle:
                 output_file_handle.close()
+
         print(f"\nDone. Extracted {found_count} link(s).")
+
     finally:
         await client.disconnect()
 
 
 def build_parser() -> argparse.ArgumentParser:
+    parser = argparse.ArgumentParser(
+        description="Extract URLs/links from a Telegram channel using Telethon."
+    )
 
-    parser = argparse.ArgumentParser(description="Extract URLs/links from a Telegram channel using Telethon.")
     parser.add_argument(
         "channel",
         type=str,
@@ -121,7 +139,6 @@ def build_parser() -> argparse.ArgumentParser:
         help="Predefined regex pattern preset (default: 'general').",
     )
     parser.add_argument(
-        "-P",
         "--pattern",
         type=str,
         default=None,
@@ -135,49 +152,45 @@ def build_parser() -> argparse.ArgumentParser:
         help="File path to append extracted links (e.g., 'links.txt').",
     )
     parser.add_argument(
-        "-S",
         "--session",
         type=str,
         default="session_name",
         help="Telethon session name (default: 'session_name').",
     )
     parser.add_argument(
-        "-e",
         "--env",
         type=str,
         default="~/.env",
         help="Path to .env file for credentials (default: '~/.env').",
     )
     parser.add_argument(
-        "-h",
         "--phone",
         type=str,
         default=None,
         help="Phone number for Telegram client authentication.",
     )
     parser.add_argument(
-        "-a",
         "--api-id",
         type=str,
         default=None,
         help="Telegram API ID (overrides .env).",
     )
     parser.add_argument(
-        "-A",
         "--api-hash",
         type=str,
         default=None,
         help="Telegram API Hash (overrides .env).",
     )
+
     return parser
 
 
 def main() -> None:
-
     parser = build_parser()
     args = parser.parse_args()
+
     asyncio.run(run_extractor(args))
 
 
 if __name__ == "__main__":
-    raise SystemExit(main())
+    main()

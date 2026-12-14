@@ -1,249 +1,171 @@
 #!/data/data/com.termux/files/usr/bin/env python
-
-"""
-Run the Python type checkers and either append their output to the sources or write JSON reports. The append subcommand runs ty, pyright, pylint, pyrefly and mypy on each file and appends the diagnostics as comments, report writes one JSON report per file under report/ (-a selects all the tools), and the dh unresolved-import noise is filtered out.
-
-Usage:
-    erap {append,report} [-a] [-g] [-p] [-t] [-m] [paths ...]
-
-Positional arguments:
-    paths ... Python files or directories to process (default: . recursively)
-
-Subcommands:
-    append Run checkers and append their output to Python files. report Run checkers on every .py in CWD and write JSON reports per file.
-
-Options:
-    -a, --all Run all tools:ty,pyright,pylint,pyrefly,mypy -g, --pyright Run pyright -p, --pylint Run pylint -r, --pyrefly Run pyrefly -t, --ty Run ty -m, --mypy Run mypy -o, --output
-
-Examples:
-    $ erap report -a src/
-
-Command-line script:
-    run python erap.py or the erap command.
-
-"""
-
 from __future__ import annotations
 
-import json
-import multiprocessing
-import shutil
-import subprocess
-
 import argparse
+import subprocess
+from multiprocessing import Pool
 from pathlib import Path
-from typing import TYPE_CHECKING
-from typing import Iterable, Iterator
 
 
-APPEND_TOOLS: dict[str, list[str]] = {
-    "ty": ["ty", "check"],
-    "pyright": ["pyright"],
-    "pylint": ["pylint", "-E"],
-    "pyrefly": ["pyrefly", "check"],
-    "mypy": ["mypy"],
-}
-REPORT_TOOLS: dict[str, list[str]] = {
-    "mypy": ["mypy", "--ignore-missing-imports"],
-    "pylyzer": ["pylyzer"],
-    "ty": ["ty", "check"],
-    "pyrefly": ["pyrefly", "check"],
-    "pylint": ["pylint", "--errors-only"],
-}
-DEFAULT_APPEND_TOOLS: list[str] = ["ty", "pyright", "pyrefly"]
-DEFAULT_REPORT_DIR: str = "report"
-_DH_IMPORT_PATTERN: str = "error[unresolved-import]:cannot resolve imported module `dh`"
+def get_pyfiles_iter(root: Path):
+    yield from root.rglob("*.py")
 
 
-def _run(cmd: list[str]) -> tuple[int, str]:
+def runcmd(cmd: list[str]) -> tuple[int, str]:
+    proc = subprocess.run(
+        cmd,
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    combined = proc.stdout + proc.stderr
+    return proc.returncode, combined
 
-    proc = subprocess.run(cmd, capture_output=True, text=True, check=False)
-    return proc.returncode, proc.stdout + proc.stderr
 
-
-def _run_tool(name: str, base_cmd: list[str], target: Path) -> tuple[str, str | None]:
+def run_tool(tool: str, path: Path) -> tuple[str, str | None]:
     try:
-        _rc, out = _run(base_cmd + [str(target)])
+        if tool == "ty":
+            cmd = ["ty", "check", str(path)]
+        elif tool == "pyright":
+            cmd = ["pyright", str(path)]
+        elif tool == "pylint":
+            cmd = ["pylint", "-E", str(path)]
+        elif tool == "pyrefly":
+            cmd = ["pyrefly", "check", str(path)]
+        elif tool == "mypy":
+            cmd = ["mypy", str(path)]
+        else:
+            return tool, None
+        _returncode, output = runcmd(cmd)
+        return tool, output if output.strip() else None
     except FileNotFoundError:
-        return name, f"ERROR:{name} not found in PATH"
-    except Exception as exc:
-        return name, f"ERROR:{exc!s}"
-    return name, out if out.strip() else None
+        return tool, f"ERROR: {tool} not found in PATH"
+    except Exception as e:
+        return tool, f"ERROR: {e!s}"
 
 
-def _iter_py_files(paths: Iterable[str]) -> Iterator[Path]:
-
-    for raw in paths:
-        p = Path(raw)
-        if p.is_file() and p.suffix == ".py":
-            yield p
-        elif p.is_dir():
-            yield from p.rglob("*.py")
-
-
-def _append_outputs(target: Path, results: dict[str, str | None]) -> None:
-    with target.open("a", encoding="utf-8") as fh:
-        fh.write("\n")
-        for name, out in results.items():
-            fh.write(f"#====={name} output=====\n")
-            if out:
-                for line in out.split("\n"):
+def append_tool_outputs(path: Path, outputs: dict[str, str | None]) -> None:
+    with path.open("a", encoding="utf-8") as f:
+        f.write("\n\n")
+        for tool, output in outputs.items():
+            f.write(f"# ===== {tool} output =====\n")
+            if output:
+                for line in output.split("\n"):
                     if line.strip():
-                        fh.write(f"# {line}\n")
+                        f.write(f"# {line}\n")
             else:
-                fh.write("# (no issues)\n")
+                f.write("# (no issues)\n")
 
 
-def _process_append(target: Path, tools: list[str]) -> str:
-    results: dict[str, str | None] = {}
-    for name in tools:
-        key, value = _run_tool(name, APPEND_TOOLS[name], target)
-        results[key] = value
-    ty_out = (results.get("ty") or "").lower()
-    skip = (tools == ["ty"] and "all checks passed" in ty_out) or (_DH_IMPORT_PATTERN in ty_out)
-    if skip:
-        return f"✓ Skipped (ty:all checks passed):{target}"
-    _append_outputs(target, results)
-    return f"✓ Updated:{target}"
+def process_file(path: Path, tools: list[str]) -> str:
+    outputs = {}
+    for tool in tools:
+        tool_name, output = run_tool(tool, path)
+        outputs[tool_name] = output
+    if (
+        tools == ["ty"]
+        and outputs.get("ty")
+        and ("all checks passed" in outputs["ty"].lower())
+    ) or (
+        "error[unresolved-import]: Cannot resolve imported module `dh`"
+        in outputs["ty"].lower()
+    ):
+        return f"✓ Skipped (ty: all checks passed): {path}"
+    append_tool_outputs(path, outputs)
+    return f"✓ Updated: {path}"
 
 
-def _process_report(target: Path, out_dir: Path) -> None:
-
-    from dh import atomic_write
-
-    print(f"Processing:{target.name}")
-    entry: dict = {
-        "filename": target.name,
-        "filepath": str(target.resolve()),
-        "tools": {},
-    }
-    for name, base in REPORT_TOOLS.items():
-        exe = base[0]
-        if shutil.which(exe) is None:
-            entry["tools"][name] = {
-                "status": "skipped",
-                "error": f"Executable '{exe}' not found in PATH.",
-            }
-            continue
-        try:
-            rc, out = _run(base + [str(target)])
-            out = out.strip()
-            entry["tools"][name] = {
-                "exit_code": rc,
-                "has_errors": rc != 0,
-                "output": out or "No output.",
-            }
-        except Exception as exc:
-            entry["tools"][name] = {"status": "error", "error": str(exc)}
-    report_path = out_dir / f"{target.stem}.json"
-    atomic_write(report_path, json.dumps(entry, indent=2), encoding="utf-8")
-    print(f"->Report saved:{report_path}")
+def collect_pyfiles(paths: list[str]):
+    for path_str in paths:
+        path = Path(path_str)
+        if path.is_file() and path.suffix == ".py":
+            yield path
+        elif path.is_dir():
+            yield from get_pyfiles_iter(path)
 
 
-def _cmd_append(args: argparse.Namespace) -> int:
-
-    from dh import MAX_WORKERS
-
-    paths = args.paths or ["."]
-    if args.all:
-        tools = ["ty", "pyright", "pylint", "pyrefly", "mypy"]
-    else:
-        tools = []
-        for enabled, name in (
-            (args.ty, "ty"),
-            (args.pyright, "pyright"),
-            (args.pylint, "pylint"),
-            (args.pyrefly, "pyrefly"),
-            (args.mypy, "mypy"),
-        ):
-            if enabled:
-                tools.append(name)
-        if not tools:
-            tools = list(DEFAULT_APPEND_TOOLS)
-    files = list(_iter_py_files(paths))
-    if not files:
-        print("No .py files found.")
-        return 0
-    with multiprocessing.Pool(processes=MAX_WORKERS) as pool:
-        futures = [pool.apply_async(_process_append, args=(f, tools)) for f in files]
-        for fut in futures:
-            print(fut.get())
-    return 0
-
-
-def _cmd_report(args: argparse.Namespace) -> int:
-
-    cwd = Path.cwd()
-    out_dir = Path(args.output) if args.output else cwd / DEFAULT_REPORT_DIR
-    out_dir.mkdir(exist_ok=True)
-    self_name = Path(__file__).name
-    files = sorted(f for f in cwd.iterdir() if f.is_file() and f.suffix == ".py" and f.name != self_name)
-    if not files:
-        print("No .py files found in current directory.")
-        return 0
-    print(f"Found {len(files)} Python file(s). Generating reports in '{out_dir.name}/'...\n")
-    for f in files:
-        _process_report(f, out_dir)
-    print("\nCompleted analysis for all files.")
-    return 0
-
-
-def _build_parser() -> argparse.ArgumentParser:
-
+def main():
     parser = argparse.ArgumentParser(
-        description="Run code checkers and either append outputs to Python files or generate JSON reports.",
+        description="Run code checkers and append outputs to Python files.",
         formatter_class=argparse.RawDescriptionHelpFormatter,
-        epilog=(
-            "Examples:\n"
-            "  python merged.py append file.py\n"
-            "  python merged.py append . -a\n"
-            "  python merged.py append . -g -p\n"
-            "  python merged.py append dir/ -r\n"
-            "  python merged.py append file1.py file2.py -t -p\n"
-            "  python merged.py report\n"
-            "  python merged.py report -o reports/\n"
-        ),
+        epilog="""
+Examples:
+  python script.py file.py
+  python script.py . -a
+  python script.py . -g -p
+  python script.py dir/ -r
+  python script.py file1.py file2.py -g -p
+        """,
     )
-    sub = parser.add_subparsers(dest="mode", required=True)
-    ap = sub.add_parser(
-        "append",
-        help="Run checkers and append their output to Python files.",
-    )
-    ap.add_argument(
+    parser.add_argument(
         "paths",
         nargs="*",
         help="Python files or directories to process (default: . recursively)",
     )
-    ap.add_argument(
+    parser.add_argument(
         "-a",
         "--all",
         action="store_true",
-        help="Run all tools:ty,pyright,pylint,pyrefly,mypy",
+        help="Run all tools: ty, pyright, pylint, pyrefly",
     )
-    ap.add_argument("-g", "--pyright", action="store_true", help="Run pyright")
-    ap.add_argument("-p", "--pylint", action="store_true", help="Run pylint")
-    ap.add_argument("-r", "--pyrefly", action="store_true", help="Run pyrefly")
-    ap.add_argument("-t", "--ty", action="store_true", help="Run ty")
-    ap.add_argument("-m", "--mypy", action="store_true", help="Run mypy")
-    ap.set_defaults(func=_cmd_append)
-    rp = sub.add_parser(
-        "report",
-        help="Run checkers on every .py in CWD and write JSON reports per file.",
+    parser.add_argument(
+        "-g",
+        "--pyright",
+        action="store_true",
+        help="Run pyright",
     )
-    rp.add_argument(
-        "-o",
-        "--output",
-        default=None,
-        help=f"Output directory for reports (default:'{DEFAULT_REPORT_DIR}')",
+    parser.add_argument(
+        "-p",
+        "--pylint",
+        action="store_true",
+        help="Run pylint",
     )
-    rp.set_defaults(func=_cmd_report)
-    return parser
-
-
-def main(argv: list[str] | None = None) -> int:
-    parser = _build_parser()
-    args = parser.parse_args(argv)
-    return args.func(args)
+    parser.add_argument(
+        "-r",
+        "--pyrefly",
+        action="store_true",
+        help="Run pyrefly",
+    )
+    parser.add_argument(
+        "-t",
+        "--ty",
+        action="store_true",
+        help="Run ty",
+    )
+    parser.add_argument(
+        "-m",
+        "--mypy",
+        action="store_true",
+        help="Run mypy",
+    )
+    args = parser.parse_args()
+    paths = args.paths if args.paths else ["."]
+    enabled_tools = []
+    if args.all:
+        enabled_tools = ["ty", "pyright", "pylint", "pyrefly", "mypy"]
+    else:
+        if args.ty:
+            enabled_tools.append("ty")
+        if args.pyright:
+            enabled_tools.append("pyright")
+        if args.pylint:
+            enabled_tools.append("pylint")
+        if args.pyrefly:
+            enabled_tools.append("pyrefly")
+        if args.mypy:
+            enabled_tools.append("mypy")
+        if not enabled_tools:
+            enabled_tools = ["ty", "pyright", "pyrefly"]
+    files = list(collect_pyfiles(paths))
+    if not files:
+        print("No .py files found.")
+        return
+    with Pool(processes=4) as pool:
+        async_results = [
+            pool.apply_async(process_file, args=(f, enabled_tools)) for f in files
+        ]
+        for result in async_results:
+            print(result.get())
 
 
 if __name__ == "__main__":

@@ -1,32 +1,64 @@
 #!/data/data/com.termux/files/usr/bin/env python
-
 """
-Unified document-to-PDF converter (HTML, Markdown, CHM, SVG, dictionaries).
+pdfkit.py — Unified document-to-PDF converter.
 
+Merges 10 original scripts into one argparse CLI:
+
+    cairosvg2pdf.py          -> pdfkit.py svg <input.svg>
+    chm2pdf.py               -> pdfkit.py chm <input.chm> -b weasyprint
+    chm2pdf_reportlab.py     -> pdfkit.py chm <input.chm> -b reportlab
+    compile_precise.py       -> pdfkit.py compile-css print-style.css
+    dic2pdf.py               -> pdfkit.py dict dictionary.txt --font custom.ttf
+    html2pdf.py              -> pdfkit.py html <input.html> --css <css>
+    md2pdf.py                -> pdfkit.py md <input.md>
+    md2pdf2.py               -> pdfkit.py md <input.md> --pygments --toc \
+                                     --css /sdcard/_static/css/book.css
+    md_to_pdf.py             -> pdfkit.py md <input.md> --converter markdown \
+                                     --inline-css default
+    md_to_pdf2.py            -> pdfkit.py md <input.md> --converter markdown \
+                                     --inline-css local-fonts
+
+Third-party packages (install only the ones you need):
+
+    cairosvg                          # svg subcommand
+    weasyprint, markdown2, markdown   # chm/html/md/dict subcommands
+    pygments                          # md --pygments
+    pychm  (import chm.chm)           # chm --backend weasyprint
+    chm                               # chm --backend reportlab
+    reportlab                         # chm --backend reportlab
+
+Examples
+--------
+    pdfkit.py svg logo.svg
+    pdfkit.py chm manual.chm -b weasyprint -o manual.pdf
+    pdfkit.py chm manual.chm -b reportlab
+    pdfkit.py html page.html --css /sdcard/_static/css/markdown.css
+    pdfkit.py md notes.md
+    pdfkit.py md notes.md --pygments --toc --css book.css
+    pdfkit.py md notes.md --converter markdown --inline-css local-fonts
+    pdfkit.py dict dictionary.txt --font custom.ttf
+    pdfkit.py compile-css print-style.css --font-dir ./fonts
 """
 
 from __future__ import annotations
 
-import base64
-import sys
-from html import escape
-
 import argparse
-from typing import TYPE_CHECKING
+import base64
+import os
+import re
+import sys
+import tempfile
 from html.parser import HTMLParser
 from pathlib import Path
-import re
 from typing import Any, Iterable, Optional, Sequence
 
 
 def die(msg: str, code: int = 1) -> "None":
-
     print(f"Error: {msg}", file=sys.stderr)
     sys.exit(code)
 
 
 def warn(msg: str) -> None:
-
     print(f"Warning: {msg}", file=sys.stderr)
 
 
@@ -35,7 +67,6 @@ def info(msg: str) -> None:
 
 
 def require_input(path: str | Path, *, check_suffix: Optional[str] = None) -> Path:
-
     p = Path(path)
     if not p.exists():
         die(f"input file '{p}' does not exist")
@@ -49,7 +80,6 @@ def default_pdf_path(input_path: Path) -> Path:
 
 
 def resolve_output(input_path: Path, output: Optional[str | Path]) -> Path:
-
     return Path(output) if output else default_pdf_path(Path(input_path))
 
 
@@ -61,18 +91,19 @@ def render_pdf_from_html(
     css_strings: Sequence[str] = (),
     base_url: Optional[str] = None,
 ) -> None:
-    from weasyprint import CSS, HTML
+    from weasyprint import CSS, HTML  # type: ignore
 
     sheets: list[Any] = []
     for f in css_files:
         sheets.append(CSS(filename=str(f)))
     for s in css_strings:
         sheets.append(CSS(string=s))
+
     doc = HTML(string=html_text, base_url=base_url)
     doc.write_pdf(str(output), stylesheets=sheets)
 
 
-_INLINE_CSS_TEMPLATE: str = """
+_INLINE_CSS_TEMPLATE = """
 @page {
     size: A4;
     margin: 20mm;
@@ -87,6 +118,7 @@ h1,h2,h3,h4,h5,h6 { page-break-after: avoid; break-after: avoid; }
 blockquote,pre,table,figure { page-break-inside: avoid; break-inside: avoid; }
 ul,ol { page-break-inside: auto; }
 li { page-break-inside: avoid; break-inside: avoid; }
+
 html,body {
     font-family: {font_sans};
     font-size: 11pt;
@@ -99,6 +131,7 @@ h1 { font-size: 24pt; margin: 0 0 15pt 0; color: #111;
 h2 { font-size: 18pt; margin: 24pt 0 12pt 0; color: #222;
      border-bottom: 1px solid #eee; padding-bottom: 3pt; }
 h3 { font-size: 14pt; margin: 18pt 0 8pt 0; color: #333; }
+
 a { color: #0066cc; text-decoration: none; }
 a[href^="http"]:after {
     content: " (" attr(href) ")"; font-size: 9pt; color: #888;
@@ -141,7 +174,8 @@ li { margin-bottom: 0.4em; }
 img { max-width: 100%; height: auto; display: block;
       margin: 20px auto; border-radius: 4px; }
 """
-_LOCAL_FONT_FACES: str = """\
+
+_LOCAL_FONT_FACES = """\
 @font-face {
     font-family: "LocalInter";
     src: url("fonts/Inter-Regular.ttf");
@@ -176,12 +210,12 @@ def cmd_svg(args: argparse.Namespace) -> int:
     inp = require_input(args.input, check_suffix=".svg")
     out = resolve_output(inp, args.output)
     try:
-        import cairosvg
+        import cairosvg  # type: ignore
     except ImportError:
         die("cairosvg is not installed (pip install cairosvg)")
     try:
         cairosvg.svg2pdf(url=str(inp), write_to=str(out))
-    except Exception as exc:
+    except Exception as exc:  # noqa: BLE001
         die(f"cairosvg failed: {exc}")
     info(f"PDF created: {out}")
     return 0
@@ -227,7 +261,7 @@ class _CHMHtmlExtractor(HTMLParser):
         return "".join(self.content)
 
 
-_CHM_STYLE_HEADER: str = (
+_CHM_STYLE_HEADER = (
     '<!DOCTYPE html><html><head><meta charset="utf-8">'
     "<style>"
     "body { font-family:Arial,sans-serif; line-height:1.6; margin:2em; }"
@@ -250,20 +284,21 @@ def _clean_topic_html(raw: str) -> str:
         out = ext.get_content()
         out = re.sub(r"\n\s*\n", "\n\n", out)
         return out.strip()
-    except Exception as exc:
+    except Exception as exc:  # noqa: BLE001
         warn(f"HTML parsing failed: {exc}")
         return raw
 
 
 def _chm_weasyprint_extract(chm_path: Path) -> str:
     try:
-        import chm.chm as pychm
+        import chm.chm as pychm  # type: ignore
     except ImportError:
         die("pychm is required (pip install pychm); provides chm.chm")
+
     cf = pychm.CHMFile()
     if not cf.LoadCHM(str(chm_path)):
-        msg = f"failed to load CHM file: {chm_path}"
-        raise RuntimeError(msg)
+        raise RuntimeError(f"failed to load CHM file: {chm_path}")
+
     try:
         tree = cf.GetTopicsTree()
         if not tree:
@@ -274,8 +309,8 @@ def _chm_weasyprint_extract(chm_path: Path) -> str:
             htmls = [f for f in files if f.lower().endswith((".html", ".htm"))]
             if htmls:
                 return _render_multiple_topics(cf, htmls)
-            msg = "no HTML content found in CHM file"
-            raise RuntimeError(msg)
+            raise RuntimeError("no HTML content found in CHM file")
+
         parts = [_CHM_STYLE_HEADER]
 
         def walk(node: Any, depth: int = 0) -> None:
@@ -292,7 +327,7 @@ def _chm_weasyprint_extract(chm_path: Path) -> str:
                         body = _clean_topic_html(raw)
                         if body:
                             parts.append(body)
-                    except Exception as exc:
+                    except Exception as exc:  # noqa: BLE001
                         warn(f"could not extract topic {local}: {exc}")
                     parts.append('<hr style="border:1px solid #ccc; margin:20px 0;">')
             if hasattr(node, "GetChildren"):
@@ -316,7 +351,7 @@ def _render_one_topic(cf: Any, topic: str) -> str:
         if isinstance(raw, bytes):
             raw = raw.decode("utf-8", errors="ignore")
         return _CHM_STYLE_HEADER + _clean_topic_html(raw) + "</body></html>"
-    except Exception as exc:
+    except Exception as exc:  # noqa: BLE001
         warn(f"could not extract topic {topic}: {exc}")
         return ""
 
@@ -332,13 +367,14 @@ def _render_multiple_topics(cf: Any, topics: Iterable[str]) -> str:
             if body:
                 parts.append(body)
                 parts.append('<hr style="border:1px solid #ccc; margin:20px 0;">')
-        except Exception as exc:
+        except Exception as exc:  # noqa: BLE001
             warn(f"could not extract topic {t}: {exc}")
     parts.append("</body></html>")
     return "".join(parts)
 
 
 def _escape(s: str) -> str:
+    from html import escape
 
     return escape(s)
 
@@ -356,26 +392,39 @@ def _strip_html_to_text(raw_html: str) -> str:
     s = s.replace("</li>", "\n").replace("<li>", "• ")
     s = s.replace("</div>", "\n").replace("<div>", "")
     s = s.replace("</span>", "").replace("<span>", "")
-    s = s.replace("&nbsp;", " ").replace("&amp;", "&").replace("&lt;", "<").replace("&gt;", ">").replace("&quot;", '"')
+    s = (
+        s.replace("&nbsp;", " ")
+        .replace("&amp;", "&")
+        .replace("&lt;", "<")
+        .replace("&gt;", ">")
+        .replace("&quot;", '"')
+    )
     s = re.sub(r"<[^>]+>", "", s)
     s = re.sub(r"\n\s*\n", "\n\n", s)
     return s.strip()
 
 
 def _chm_reportlab_convert(chm_path: Path, output: Path) -> None:
-
     try:
-        import chm
+        import chm  # type: ignore
     except ImportError:
         die("the 'chm' package is required for --backend reportlab")
+
     try:
-        from reportlab.lib.enums import TA_CENTER
-        from reportlab.lib.pagesizes import letter
-        from reportlab.lib.styles import ParagraphStyle, getSampleStyleSheet
-        from reportlab.lib.units import inch
-        from reportlab.platypus import PageBreak, Paragraph, SimpleDocTemplate, Spacer
+        from reportlab.lib.enums import TA_CENTER  # type: ignore
+        from reportlab.lib.pagesizes import letter  # type: ignore
+        from reportlab.lib.styles import ParagraphStyle  # type: ignore
+        from reportlab.lib.styles import getSampleStyleSheet
+        from reportlab.lib.units import inch  # type: ignore
+        from reportlab.platypus import (
+            PageBreak,
+            Paragraph,  # type: ignore
+            SimpleDocTemplate,
+            Spacer,
+        )
     except ImportError:
         die("reportlab is required for --backend reportlab")
+
     chm_obj = chm.CHMFile(str(chm_path))
     topics: list[str] = []
     if hasattr(chm_obj, "get_toc"):
@@ -383,15 +432,18 @@ def _chm_reportlab_convert(chm_path: Path, output: Path) -> None:
             toc = chm_obj.get_toc()
             if toc:
                 topics = _flatten_toc(toc)
-        except Exception as exc:
+        except Exception as exc:  # noqa: BLE001
             warn(f"get_toc failed: {exc}")
     if not topics and hasattr(chm_obj, "list"):
         try:
-            topics = [f for f in chm_obj.list() if str(f).lower().endswith((".html", ".htm"))]
-        except Exception as exc:
+            topics = [
+                f for f in chm_obj.list() if str(f).lower().endswith((".html", ".htm"))
+            ]
+        except Exception as exc:  # noqa: BLE001
             warn(f"list failed: {exc}")
     if not topics:
         die("no HTML topics found in CHM")
+
     styles = getSampleStyleSheet()
     title_style = ParagraphStyle(
         "CHMTitle",
@@ -405,18 +457,19 @@ def _chm_reportlab_convert(chm_path: Path, output: Path) -> None:
         Paragraph(f"<b>{chm_path.stem}</b>", title_style),
         Spacer(1, 0.25 * inch),
     ]
+
     processed = 0
     for i, topic in enumerate(topics):
         try:
             raw = chm_obj.get_obj(topic)
-        except Exception:
+        except Exception:  # noqa: BLE001
             raw = None
         if raw is None:
             continue
         if isinstance(raw, bytes):
             try:
                 raw = raw.decode("utf-8", errors="ignore")
-            except Exception:
+            except Exception:  # noqa: BLE001
                 raw = "[Binary or encoded content]"
         text = _strip_html_to_text(raw)
         if not text:
@@ -433,10 +486,11 @@ def _chm_reportlab_convert(chm_path: Path, output: Path) -> None:
                 continue
             try:
                 story.append(Paragraph(chunk, styles["Normal"]))
-            except Exception:
+            except Exception:  # noqa: BLE001
                 story.append(Paragraph(chunk[:1000], styles["Normal"]))
             story.append(Spacer(1, 0.05 * inch))
         processed += 1
+
     if processed == 0:
         die("no content could be extracted from the CHM file")
     doc = SimpleDocTemplate(
@@ -468,15 +522,18 @@ def _flatten_toc(toc: Any) -> list[str]:
 def cmd_chm(args: argparse.Namespace) -> int:
     inp = require_input(args.input, check_suffix=".chm")
     out = resolve_output(inp, args.output)
+
     if args.backend == "reportlab":
         _chm_reportlab_convert(inp, out)
         return 0
+
     try:
         html_text = _chm_weasyprint_extract(inp)
-    except Exception as exc:
+    except Exception as exc:  # noqa: BLE001
         die(f"CHM extraction failed: {exc}")
     if not html_text:
         die("no content extracted from CHM file")
+
     wrapped = (
         '<!DOCTYPE html>\n<html>\n<head>\n<meta charset="utf-8">\n'
         "<style>\n"
@@ -503,9 +560,10 @@ def cmd_chm(args: argparse.Namespace) -> int:
         "</style>\n</head>\n<body>\n"
         f"{html_text}\n</body>\n</html>"
     )
+
     try:
         render_pdf_from_html(wrapped, out)
-    except Exception as exc:
+    except Exception as exc:  # noqa: BLE001
         die(f"WeasyPrint failed: {exc}")
     info(f"PDF created: {out}")
     return 0
@@ -523,14 +581,14 @@ def cmd_html(args: argparse.Namespace) -> int:
             css_files=css_files,
             base_url=str(inp.parent),
         )
-    except Exception as exc:
+    except Exception as exc:  # noqa: BLE001
         die(f"WeasyPrint failed: {exc}")
     info(f"PDF created: {out}")
     return 0
 
 
-_MARKDOWN2_SIMPLE_EXTRAS: list[str] = ["cuddled-lists", "tables"]
-_MARKDOWN2_FULL_EXTRAS: list[str] = [
+_MARKDOWN2_SIMPLE_EXTRAS = ["cuddled-lists", "tables"]
+_MARKDOWN2_FULL_EXTRAS = [
     "header-ids",
     "fenced-code-blocks",
     "tables",
@@ -540,7 +598,7 @@ _PYGMENTS_RE = re.compile(
     r'<pre><code class="language-(\w+)">(.*?)</code></pre>',
     re.DOTALL,
 )
-_TOC_NAV: str = '\n<nav class="toc">\n<h1>Contents</h1>\n<ul></ul>\n</nav>\n'
+_TOC_NAV = '\n<nav class="toc">\n<h1>Contents</h1>\n<ul></ul>\n</nav>\n'
 
 
 def _convert_markdown2(
@@ -550,19 +608,21 @@ def _convert_markdown2(
     pygments: bool,
     toc: bool,
 ) -> str:
-    from markdown2 import markdown
+    from markdown2 import markdown  # type: ignore
 
     extras = _MARKDOWN2_FULL_EXTRAS if full_extras else _MARKDOWN2_SIMPLE_EXTRAS
     html_text = markdown(text, extras=extras)
+
     if pygments:
         try:
-            from pygments import highlight
-            from pygments.formatters.html import HtmlFormatter
+            from pygments import highlight  # type: ignore
+            from pygments.formatters import HtmlFormatter  # type: ignore
+            from pygments.lexers import TextLexer  # type: ignore
             from pygments.lexers import get_lexer_by_name
-            from pygments.lexers.special import TextLexer
         except ImportError:
             warn("pygments not installed — skipping code highlighting")
             pygments = False
+
     if pygments:
         formatter = HtmlFormatter(cssclass="highlight")
 
@@ -571,11 +631,12 @@ def _convert_markdown2(
             code = code.replace("&lt;", "<").replace("&gt;", ">").replace("&amp;", "&")
             try:
                 lexer = get_lexer_by_name(lang)
-            except Exception:
+            except Exception:  # noqa: BLE001
                 lexer = TextLexer()
             return highlight(code, lexer, formatter)
 
         html_text = _PYGMENTS_RE.sub(repl, html_text)
+
     if toc:
         html_text = _TOC_NAV + html_text
     return html_text
@@ -583,7 +644,7 @@ def _convert_markdown2(
 
 def _convert_markdown(text: str) -> str:
     try:
-        import markdown
+        import markdown  # type: ignore
     except ImportError:
         die("the 'markdown' package is required for --converter markdown")
     return markdown.markdown(text, extensions=["extra", "codehilite"])
@@ -601,6 +662,7 @@ def cmd_markdown(args: argparse.Namespace) -> int:
     inp = require_input(args.input)
     out = resolve_output(inp, args.output)
     text = inp.read_text(encoding="utf-8")
+
     if args.converter == "markdown":
         body_html = _convert_markdown(text)
         inline = args.inline_css or "default"
@@ -615,9 +677,15 @@ def cmd_markdown(args: argparse.Namespace) -> int:
             toc=bool(args.toc),
         )
         css_files = list(args.css)
-        css_strings = [inline_css(args.inline_css)] if args.inline_css and args.inline_css != "none" else []
+        css_strings = (
+            [inline_css(args.inline_css)]
+            if args.inline_css and args.inline_css != "none"
+            else []
+        )
+
     if not body_html.strip():
         die("converted markdown produced empty HTML")
+
     html_text = _wrap_md_html(body_html, inp.stem)
     try:
         render_pdf_from_html(
@@ -627,7 +695,7 @@ def cmd_markdown(args: argparse.Namespace) -> int:
             css_strings=css_strings,
             base_url=str(inp.parent),
         )
-    except Exception as exc:
+    except Exception as exc:  # noqa: BLE001
         die(f"WeasyPrint failed: {exc}")
     info(f"PDF created: {out}")
     return 0
@@ -657,19 +725,21 @@ def _format_dictionary_entry(line: str) -> Optional[str]:
 
 
 def cmd_dict(args: argparse.Namespace) -> int:
-
     inp = require_input(args.input)
     out = resolve_output(inp, args.output)
     font = Path(args.font)
     if not font.exists():
         warn(f"font '{font}' not found — PDF may use fallback typography")
+
     entries: list[str] = []
     for line in inp.read_text(encoding="utf-8").splitlines():
         block = _format_dictionary_entry(line)
         if block:
             entries.append(block)
+
     if not entries:
         die("no valid dictionary entries found")
+
     css = (
         "<style>\n"
         f"@font-face {{ font-family:'CustomFont'; src:url('{font}'); }}\n"
@@ -689,13 +759,13 @@ def cmd_dict(args: argparse.Namespace) -> int:
             out,
             base_url=str(inp.parent),
         )
-    except Exception as exc:
+    except Exception as exc:  # noqa: BLE001
         die(f"WeasyPrint failed: {exc}")
     info(f"PDF created: {out}")
     return 0
 
 
-_PRECISE_FONTS: list[tuple[Any, ...]] = [
+_PRECISE_FONTS = [
     ("Inter", "normal", 400, "Inter-Regular.ttf"),
     ("Inter", "normal", 700, "Inter-Bold.ttf"),
     ("Inter", "italic", 400, "Inter-Italic.ttf"),
@@ -704,8 +774,9 @@ _PRECISE_FONTS: list[tuple[Any, ...]] = [
 ]
 
 
-def _font_face(font_dir: Path, family: str, style: str, weight: int, filename: str) -> str:
-
+def _font_face(
+    font_dir: Path, family: str, style: str, weight: int, filename: str
+) -> str:
     p = font_dir / filename
     if not p.exists():
         warn(f"'{filename}' not found in {font_dir} — skipping")
@@ -722,7 +793,7 @@ def _font_face(font_dir: Path, family: str, style: str, weight: int, filename: s
     )
 
 
-_PRECISE_CSS_BODY: str = """
+_PRECISE_CSS_BODY = """
 /* Global Reset & Base Typography */
 html, body {
     margin: 0; padding: 0;
@@ -754,6 +825,7 @@ p code { background-color: #f0f0f0; padding: 2pt 4pt; border-radius:3px; color:#
 em, i { font-style: italic; font-weight: 400; }
 strong, b { font-weight: 700; font-style: normal; }
 strong em, em strong, b i, i b { font-weight: 700; font-style: italic; }
+
 @page {
     size: A4 portrait; margin: 25mm 20mm 20mm 20mm;
     @top-left { content: "Official Document Title";
@@ -786,11 +858,10 @@ td { padding: 8pt 10pt; border-bottom: 1px solid #eee;
 
 
 def cmd_compile_css(args: argparse.Namespace) -> int:
-    from dh import atomic_write
-
     font_dir = Path(args.font_dir)
     faces = [
-        _font_face(font_dir, family, style, weight, filename) for family, style, weight, filename in _PRECISE_FONTS
+        _font_face(font_dir, family, style, weight, filename)
+        for family, style, weight, filename in _PRECISE_FONTS
     ]
     faces_block = "\n\n".join(f for f in faces if f)
     css = (
@@ -801,13 +872,12 @@ def cmd_compile_css(args: argparse.Namespace) -> int:
         f"{_PRECISE_CSS_BODY}"
     )
     out = Path(args.output)
-    atomic_write(out, css, encoding="utf-8")
+    out.write_text(css, encoding="utf-8")
     info(f"CSS written to: {out}")
     return 0
 
 
 def build_parser() -> argparse.ArgumentParser:
-
     p = argparse.ArgumentParser(
         prog="pdfkit.py",
         description="Unified document-to-PDF converter.",
@@ -815,10 +885,12 @@ def build_parser() -> argparse.ArgumentParser:
         epilog=__doc__,
     )
     sub = p.add_subparsers(dest="command", required=True, metavar="COMMAND")
+
     a = sub.add_parser("svg", help="SVG -> PDF (cairosvg).")
     a.add_argument("input", help="Input .svg file.")
     a.add_argument("-o", "--output", help="Output PDF (default: <stem>.pdf).")
     a.set_defaults(func=cmd_svg)
+
     b = sub.add_parser("chm", help="CHM -> PDF.")
     b.add_argument("input", help="Input .chm file.")
     b.add_argument(
@@ -830,35 +902,37 @@ def build_parser() -> argparse.ArgumentParser:
     )
     b.add_argument("-o", "--output", help="Output PDF (default: <stem>.pdf).")
     b.set_defaults(func=cmd_chm)
+
     c = sub.add_parser("html", help="HTML -> PDF (WeasyPrint).")
     c.add_argument("input", help="Input .html file.")
-    c.add_argument("-c", "--css", action="append", default=[], help="Extra CSS file (repeatable).")
+    c.add_argument(
+        "--css", action="append", default=[], help="Extra CSS file (repeatable)."
+    )
     c.add_argument("-o", "--output", help="Output PDF (default: <stem>.pdf).")
     c.set_defaults(func=cmd_html)
+
     d = sub.add_parser("md", help="Markdown -> PDF.")
     d.add_argument("input", help="Input .md file.")
     d.add_argument(
-        "-C",
         "--converter",
         choices=("markdown2", "markdown"),
         default="markdown2",
         help="Markdown library (default: markdown2, matches md2pdf.py).",
     )
-    d.add_argument("-s", "--css", action="append", default=[], help="Extra CSS file (repeatable).")
     d.add_argument(
-        "-p",
+        "--css", action="append", default=[], help="Extra CSS file (repeatable)."
+    )
+    d.add_argument(
         "--pygments",
         action="store_true",
         help="Highlight fenced code blocks with Pygments (markdown2 converter only).",
     )
     d.add_argument(
-        "-t",
         "--toc",
         action="store_true",
         help="Prepend a TOC nav block (markdown2 converter only).",
     )
     d.add_argument(
-        "-i",
         "--inline-css",
         choices=("none", "default", "local-fonts"),
         default="none",
@@ -866,6 +940,7 @@ def build_parser() -> argparse.ArgumentParser:
     )
     d.add_argument("-o", "--output", help="Output PDF (default: <stem>.pdf).")
     d.set_defaults(func=cmd_markdown)
+
     e = sub.add_parser("dict", help="Dictionary .txt -> PDF (WeasyPrint).")
     e.add_argument(
         "input",
@@ -873,23 +948,30 @@ def build_parser() -> argparse.ArgumentParser:
         default="dictionary.txt",
         help="Input tab-separated dictionary file.",
     )
-    e.add_argument("-f", "--font", default="custom.ttf", help="Font file to embed (default: custom.ttf).")
+    e.add_argument(
+        "--font", default="custom.ttf", help="Font file to embed (default: custom.ttf)."
+    )
     e.add_argument("-o", "--output", help="Output PDF (default: <stem>.pdf).")
     e.set_defaults(func=cmd_dict)
-    f = sub.add_parser("compile-css", help="Write a print-style CSS with embedded fonts.")
+
+    f = sub.add_parser(
+        "compile-css", help="Write a print-style CSS with embedded fonts."
+    )
     f.add_argument(
         "output",
         nargs="?",
         default="print-style.css",
         help="Output CSS path (default: print-style.css).",
     )
-    f.add_argument("-F", "--font-dir", default=".", help="Directory holding the TTF files (default: .).")
+    f.add_argument(
+        "--font-dir", default=".", help="Directory holding the TTF files (default: .)."
+    )
     f.set_defaults(func=cmd_compile_css)
+
     return p
 
 
 def main(argv: Optional[Sequence[str]] = None) -> int:
-
     parser = build_parser()
     args = parser.parse_args(argv)
     try:

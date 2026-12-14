@@ -1,32 +1,31 @@
 #!/data/data/com.termux/files/usr/bin/env python
-
 """
-Interactive disk-usage browser in the terminal. Scans the given directory with a worker pool, shows the entries as a navigable list with size bars and lets you descend into folders or go back with the arrow keys and Enter/Escape.
-
-Usage:
-    pygdu [DIRECTORY]
-
-Examples:
-    $ pygdu ~ Runs as a script (python pygdu.py) in the directory it should act on; the module can also be imported.
-
+Generate a terminal-based interactive disk usage analyzer. The script scans a
+target directory recursively, computes the total size of each entry, and
+displays a navigable TUI with per-item size, a proportional bar, status flags,
+and directory/file names. Use arrow keys or hjkl to navigate, Enter/l/Right to
+descend into directories, h/Left/Esc to go back up, and q or Ctrl-C to quit.
+Concurrency is provided by a multiprocessing.Pool with 8 workers via
+apply_async; no CLI flags control parallelism. Use loguru for logging, pathlib
+for all path handling, full type annotations, and docstrings throughout.
 """
 
 from __future__ import annotations
 
+import sys
 import termios
 import tty
-
-import sys
-from multiprocessing import Pool
-
 from dataclasses import dataclass, field
+from multiprocessing import Pool
 from pathlib import Path
-from typing import TYPE_CHECKING
 from typing import Final
 
+from dh import fsz
+from loguru import logger
 
 POOL_SIZE: Final[int] = 8
 BAR_WIDTH: Final[int] = 10
+
 RESET: Final[str] = "\x1b[0m"
 BOLD: Final[str] = "\x1b[1m"
 REVERSE: Final[str] = "\x1b[7m"
@@ -34,6 +33,7 @@ GREEN: Final[str] = "\x1b[32m"
 YELLOW: Final[str] = "\x1b[33m"
 MAGENTA: Final[str] = "\x1b[35m"
 CYAN: Final[str] = "\x1b[36m"
+
 KEY_UP: Final[str] = "\x1b[A"
 KEY_DOWN: Final[str] = "\x1b[B"
 KEY_RIGHT: Final[str] = "\x1b[C"
@@ -41,7 +41,7 @@ KEY_LEFT: Final[str] = "\x1b[D"
 KEY_ESC: Final[str] = "\x1b"
 
 
-@dataclass(slots=True)
+@dataclass
 class FSItem:
     path: Path
     name: str
@@ -53,7 +53,6 @@ class FSItem:
 
 
 def _scan_recursive(path_str: str) -> FSItem:
-
     path = Path(path_str)
     try:
         if path.is_symlink():
@@ -87,31 +86,32 @@ def _scan_recursive(path_str: str) -> FSItem:
 
 class DiskAnalyzer:
     def __init__(self, root_path: Path) -> None:
-
         self.root_path: Path = root_path.resolve()
 
     def scan(self) -> FSItem:
-
-        from loguru import logger
-
         root_item = FSItem(path=self.root_path, name=str(self.root_path), is_dir=True)
         try:
             top_level: list[Path] = list(self.root_path.iterdir())
         except OSError:
             root_item.flag = "!"
             return root_item
+
         results: list[FSItem] = []
         with Pool(processes=POOL_SIZE) as pool:
-            async_results = [pool.apply_async(_scan_recursive, (str(p),)) for p in top_level]
+            async_results = [
+                pool.apply_async(_scan_recursive, (str(p),)) for p in top_level
+            ]
             for ar in async_results:
                 try:
                     results.append(ar.get())
-                except Exception as exc:
+                except Exception as exc:  # noqa: BLE001
                     logger.warning("Worker failed: {}", exc)
+
         for child in results:
             child.parent = root_item
             root_item.children.append(child)
             root_item.size += child.size
+
         root_item.children.sort(key=lambda x: x.size, reverse=True)
         return root_item
 
@@ -126,7 +126,6 @@ def get_progress_bar(item_size: int, max_size: int) -> str:
 
 
 def get_key() -> str:
-
     fd = sys.stdin.fileno()
     old_settings = termios.tcgetattr(fd)
     try:
@@ -140,15 +139,11 @@ def get_key() -> str:
 
 
 def clear_screen() -> None:
-
     sys.stdout.write("\x1b[2J\x1b[H")
     sys.stdout.flush()
 
 
 def draw_interface(current_node: FSItem, selected_idx: int) -> None:
-
-    from dh import fsz
-
     lines: list[str] = []
     lines.append(f"{BOLD}Directory: {current_node.path}{RESET}\n")
     max_size = max((c.size for c in current_node.children), default=1)
@@ -173,24 +168,23 @@ def draw_interface(current_node: FSItem, selected_idx: int) -> None:
 
 
 def main() -> int:
-
-    from loguru import logger
-
-    target_dir = Path(sys.argv[1]) if len(sys.argv) > 1 else Path()
+    target_dir = Path(sys.argv[1]) if len(sys.argv) > 1 else Path(".")
     if not target_dir.is_dir():
         logger.error("{} is not a valid directory.", target_dir)
         return 1
+
     print("Scanning {} targets efficiently...", target_dir.resolve())
     analyzer = DiskAnalyzer(target_dir)
     current_node: FSItem = analyzer.scan()
     selected_idx: int = 0
+
     while True:
         draw_interface(current_node, selected_idx)
         key = get_key()
         if key in ("q", "\x03"):
             clear_screen()
             break
-        if key in (KEY_UP, "k"):
+        elif key in (KEY_UP, "k"):
             if selected_idx > 0:
                 selected_idx -= 1
         elif key in (KEY_DOWN, "j"):
@@ -202,13 +196,14 @@ def main() -> int:
                 if target.is_dir and target.children:
                     current_node = target
                     selected_idx = 0
-        elif key in (KEY_LEFT, "h", KEY_ESC) and current_node.parent is not None:
-            old_node = current_node
-            current_node = current_node.parent
-            try:
-                selected_idx = current_node.children.index(old_node)
-            except ValueError:
-                selected_idx = 0
+        elif key in (KEY_LEFT, "h", KEY_ESC):
+            if current_node.parent is not None:
+                old_node = current_node
+                current_node = current_node.parent
+                try:
+                    selected_idx = current_node.children.index(old_node)
+                except ValueError:
+                    selected_idx = 0
     return 0
 
 

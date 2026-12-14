@@ -1,19 +1,13 @@
 #!/data/data/com.termux/files/usr/bin/env python
-
-"""
-Rename font files based on their internal metadata.
-
-"""
-
 from __future__ import annotations
 
 import argparse
-
 from pathlib import Path
-from typing import TYPE_CHECKING
 
+from dh import FONTEXT, unique_path
+from fontTools.ttLib import TTFont
 
-STYLE_MAPPING: dict[str, str] = {
+STYLE_MAPPING = {
     "normal": "Regular",
     "regular": "Regular",
     "bold": "Bold",
@@ -33,9 +27,7 @@ STYLE_MAPPING: dict[str, str] = {
 }
 
 
-def get_font_name_and_style(font_path: Path):
-    from fontTools.ttLib import TTFont
-
+def get_font_name_and_style(font_path):
     font_path.suffix.lower()
     try:
         font = TTFont(font_path)
@@ -67,7 +59,7 @@ def get_font_name_and_style(font_path: Path):
         return (None, None)
 
 
-def sanitize_filename(name: str) -> str:
+def sanitize_filename(name) -> str:
     if not name:
         return "Unknown"
     sanitized = "".join(c if c.isalnum() or c in ("-", "_", " ") else "_" for c in name)
@@ -77,9 +69,9 @@ def sanitize_filename(name: str) -> str:
     return sanitized
 
 
-def rename_font_file(font_path: Path, apply: bool = False) -> tuple[str | None, str | None]:
-    from dh import unique_path
-
+def rename_font_file(
+    font_path: Path, apply: bool = False
+) -> tuple[str | None, str | None]:
     family_name, style = get_font_name_and_style(font_path)
     if not family_name:
         print(f"  Skipping {font_path.name}: Could not extract font family name")
@@ -106,13 +98,13 @@ def rename_font_file(font_path: Path, apply: bool = False) -> tuple[str | None, 
         return (font_path.name, new_name)
 
 
-def process_directory(directory: Path, recursive: bool = True, apply: bool = False) -> int:
-    from dh import FONT_EXT
-
+def process_directory(
+    directory: Path, recursive: bool = True, apply: bool = False
+) -> int:
     directory = Path(directory)
     renamed_count = 0
     for item in directory.iterdir():
-        if item.is_file() and item.suffix.lower() in FONT_EXT:
+        if item.is_file() and item.suffix.lower() in FONTEXT:
             original_name, new_name = rename_font_file(item, apply)
             if original_name and new_name:
                 if apply:
@@ -126,7 +118,6 @@ def process_directory(directory: Path, recursive: bool = True, apply: bool = Fal
 
 
 def main() -> None:
-
     parser = argparse.ArgumentParser(
         description="Rename font files based on their internal metadata",
         formatter_class=argparse.RawDescriptionHelpFormatter,
@@ -143,14 +134,18 @@ Examples:
         action="store_true",
         help="Apply the renames (default is dry-run)",
     )
-    parser.add_argument("-n", "--no-recursive", action="store_true", help="Don't process subdirectories")
+    parser.add_argument(
+        "--no-recursive", action="store_true", help="Don't process subdirectories"
+    )
     args = parser.parse_args()
     cwd = Path.cwd()
     if args.apply:
         print("Applying renames...")
     else:
         print("Dry-run mode (no changes will be made). Use -a to apply.\n")
-    renamed_count = process_directory(cwd, recursive=not args.no_recursive, apply=args.apply)
+    renamed_count = process_directory(
+        cwd, recursive=not args.no_recursive, apply=args.apply
+    )
     if args.apply:
         print(f"\n{renamed_count} font file(s) renamed.")
     else:

@@ -1,169 +1,101 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""
-Retrieve public GitHub repositories for a user via the GitHub REST API.
-
-Usage:
-    python github_repos.py <github_username>
-
-Results (repository names, one per line) are written to '<username>.txt'
-in the current working directory.
-
-Environment:
-    GITHUB_TOKEN (optional) - a personal access token, can be set in a .env file
-"""
-
 from __future__ import annotations
 
+import json
+import sys
 import threading
 import time
 from os import getenv
-
-import sys
 from pathlib import Path
 
-from github import GithubException
-
-# ---------------------------------------------------------------------------
-# Configuration
-# ---------------------------------------------------------------------------
-
-DEFAULT_TIMEOUT: int = 60
-
-
-# ---------------------------------------------------------------------------
-# Countdown thread
-# ---------------------------------------------------------------------------
+from dotenv import load_dotenv
+from github import Auth, Github, GithubException
 
 
 def countdown(timeout: int) -> None:
-    """Print a live countdown line while a request is in progress."""
-
     for remaining in range(timeout, 0, -1):
-        sys.stdout.write(f"\rTimeout in {remaining} seconds...")
+        sys.stdout.write(f"\rTimeout in {remaining:2d} seconds... ")
         sys.stdout.flush()
         time.sleep(1)
-
-    # Clear the line: 30 spaces then carriage return, then flush.
     sys.stdout.write("\r" + " " * 30 + "\r")
     sys.stdout.flush()
 
 
-# ---------------------------------------------------------------------------
-# Repository retrieval
-# ---------------------------------------------------------------------------
-
-
-def get_repos(
-    username: str,
-    token: str | None = None,
-    timeout: int = DEFAULT_TIMEOUT,
-) -> list:
-    """Return the public repositories of *username* (or an empty list)."""
-    from github import Auth, Github
-
-    # Start the countdown as a daemon thread so it dies with the process.
-    counter = threading.Thread(target=countdown, args=(timeout,), daemon=True)
-    counter.start()
-
+def get_repos(username: str, token: str | None = None, timeout: int = 60) -> list:
+    countdown_thread = threading.Thread(target=countdown, args=(timeout,), daemon=True)
+    countdown_thread.start()
     try:
-        # Build the client, authenticated or anonymous.
         if token:
             auth = Auth.Token(token)
-            client = Github(auth=auth, timeout=timeout)
+            g = Github(auth=auth, timeout=timeout)
         else:
-            client = Github(timeout=timeout)
-
-        user = client.get_user(username)
+            g = Github(timeout=timeout)
+        user = g.get_user(username)
         repos = list(user.get_repos())
-
         if not repos:
             print(f"\nNo public repositories found for user '{username}'.")
             return []
-
         return repos
-
     except GithubException as e:
-        _handle_github_exception(e, username)
-        return []
-
-    except Exception as e:  # network errors, timeouts, etc.
-        print(f"\nUnexpected error while fetching repositories: {e}")
-        return []
-
-    finally:
-        # Make sure the countdown line is cleared before any output follows.
-        sys.stdout.write("\r" + " " * 30 + "\r")
-        sys.stdout.flush()
-
-
-def _handle_github_exception(e: GithubException, username: str) -> None:
-    """Print a clear, user-facing message for a GithubException."""
-    status = e.status
-    message = str(e)
-
-    if status == 404:
-        print(f"\nError: User '{username}' not found.")
-    elif status == 401:
-        print("\nError: Invalid or expired token. Check your .env file.")
-    elif status == 403:
-        if "rate limit" in message.lower():
-            print(
-                "\nError: GitHub API rate limit exceeded. Please wait a while, or add a GITHUB_TOKEN to your .env file."
-            )
+        if e.status == 404:
+            print(f"\nError: User '{username}' not found.")
+        elif e.status == 401:
+            print("\nError: Invalid or expired token. Check your .env file.")
+        elif e.status == 403:
+            if "rate limit" in str(e).lower():
+                print(
+                    "\nError: API rate limit exceeded. Use a token for higher limits."
+                )
+            else:
+                print(f"\nError: Access forbidden. {e.data.get('message', '')}")
         else:
-            print("\nError: Access forbidden (403). You may not have permission to access this resource.")
-    else:
-        print(f"\nError: GitHub API returned status {status}: {message}")
+            print(
+                f"\nGitHub API Error: {e.status} - {e.data.get('message', 'Unknown error')}"
+            )
+        sys.exit(1)
+    except Exception as e:
+        print(f"\nError: {e}")
+        sys.exit(1)
 
 
-# ---------------------------------------------------------------------------
-# File output
-# ---------------------------------------------------------------------------
-
-
-def write_repo_names_to_file(username: str, repos: list) -> Path:
-    """Write one repository name per line to '<username>.txt' in the CWD."""
-    output_path = Path.cwd() / f"{username}.txt"
-    content = "\n".join(repo.name for repo in repos) + "\n"
-    output_path.write_text(content, encoding="utf-8")
-    return output_path
-
-
-# ---------------------------------------------------------------------------
-# Main entry point
-# ---------------------------------------------------------------------------
-
-
-def main() -> int:
-    from dotenv import load_dotenv
-
-    load_dotenv()
-
-    args = sys.argv[1:]
-
-    if not args:
-        print("Usage: python github_repos.py <github_username>")
-        return 1
-
-    username = args[0]
+def main() -> None:
+    if len(sys.argv) < 2:
+        print("Usage: script.py <username>")
+        sys.exit(1)
+    env_path = Path("~/.env").expanduser()
+    load_dotenv(env_path)
     token = getenv("GITHUB_TOKEN")
-
-    try:
-        repos = get_repos(username, token=token, timeout=DEFAULT_TIMEOUT)
-        if not repos:
-            return 1
-
-        output_path = write_repo_names_to_file(username, repos)
-        print(f"\nResults written to: {output_path}")
-        return 0
-
-    except KeyboardInterrupt:
-        print("\nInterrupted by user. Exiting.")
-        return 130
-    except OSError as e:
-        print(f"\nError writing output file: {e}")
-        return 1
+    username = sys.argv[1]
+    if token:
+        print("Using authenticated access (rate limit: 5000 requests/hour)")
+    else:
+        print(
+            "No token found in .env, using unauthenticated access (rate limit: 60 requests/hour)"
+        )
+    repos = get_repos(username, token=token, timeout=60)
+    repos.sort(key=lambda r: r.stargazers_count, reverse=True)
+    print(f"\nRepositories of '{username}' (sorted by stars):")
+    for repo in repos:
+        stars = repo.stargazers_count
+        language = repo.language or "N/A"
+        description = repo.description or "No description"
+        print(f"- {repo.name}")
+        print(f"  ⭐ {stars} | 🔤 {language} | {description[:80]}")
+    json_data = [
+        {
+            "name": repo.name,
+            "stars": repo.stargazers_count,
+            "language": repo.language or "N/A",
+            "description": repo.description or "No description",
+            "url": repo.html_url,
+        }
+        for repo in repos
+    ]
+    json_filename = f"{username}.json"
+    with Path(json_filename).open("w", encoding="utf-8") as f:
+        json.dump(json_data, f, indent=4, ensure_ascii=False)
+    print(f"\nData successfully saved to {json_filename}")
 
 
 if __name__ == "__main__":
-    sys.exit(main())
+    raise SystemExit(main())

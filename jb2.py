@@ -1,28 +1,14 @@
 #!/data/data/com.termux/files/usr/bin/env python
-
-"""
-Reformat every JSON file below the current directory with two-space indentation. Parses each file, writes it back through :func:`json.dump` (ensure_ascii off) and reports the size change per file plus the total freed, using a worker pool.
-
-Usage:
-    jb2
-
-Examples:
-    $ jb2 Runs as a script (python jb2.py) in the directory it should act on; the module can also be imported.
-
-"""
-
 from __future__ import annotations
 
 import json
-
-from pathlib import Path
 import sys
+from pathlib import Path
 
 from dh import cprint, fsz, get_files, gsz, mpf
 
 
-def process_file(path: Path) -> None:
-
+def process_file(path) -> None:
     path = Path(path)
     before = gsz(path)
     data = path.read_text(encoding="utf-8")
@@ -38,14 +24,14 @@ def process_file(path: Path) -> None:
         diffsize = abs(after - before)
         print(f"{path.name}", end=" | ")
         if not diffsize:
-            cprint("(no change)", color="grey")
+            cprint("(no change)", "grey")
             return
         ratio = diffsize / after * 40
         ratio2 = abs(before - after) / before * 40
-        cprint(f"{ratio:.2f}% | {ratio2:.2f}%", color="cyan")
+        cprint(f"{ratio:.2f}% | {ratio2:.2f}%", "cyan")
         return
     except:
-        cprint(f"{path.name} Error", color="yellow")
+        cprint(f"{path.name} Error", "yellow")
         return
 
 

@@ -1,46 +1,39 @@
 #!/data/data/com.termux/files/usr/bin/env python
-
-"""
-Commit, push and sync a repository in one command. The commit, push and sync subcommands stage the changes (optionally formatting them with black first), build the commit message, create or fork the GitHub repository when asked, configure the token remote from the environment and push the current branch.
-
-Usage:
-    gitsynctools {commit,push,sync} [options]
-
-Subcommands:
-    commit push sync
-
-Options:
-    --commit --allow-dirty --repo --search-parent --init-if-missing --remote-name --branch --message --message-prefix --add-mode ... plus 22 more; run gitsynctools --help for the full list.
-
-Examples:
-    $ gitsynctools sync --message 'update' --set-upstream
-
-Command-line script:
-    run python gitsynctools.py or the gitsynctools command.
-
-"""
-
 from __future__ import annotations
 
-import contextlib
+"""git_sync_tool.py
+
+Usage:
+    python git_sync_tool.py commit [options]
+    python git_sync_tool.py push [options]
+    python git_sync_tool.py sync [options]
+
+Mapping:
+    agagc.py        -> python git_sync_tool.py push --create-repo --auto-init --no-reuse-existing-repo --remote-name origin --description "new git repo" --token-auth persistent --token-url-format oauth2 --set-upstream --init-if-missing
+    gagc.py         -> python git_sync_tool.py commit --add-mode star --init-if-missing
+    gitpush.py      -> python git_sync_tool.py push --format-black --gitignore-mode copy --gitignore-source ~/.gitignore_global
+    gp.py           -> python git_sync_tool.py push --gitignore-mode copy --gitignore-source ~/.gitignore --message-prefix "Auto-commit at " --require-remote
+    gp2.py          -> python git_sync_tool.py push --gitignore-mode symlink --gitignore-source ~/.gitignore --github-user unforgivenii147 --token-auth temporary --token-url-format user --token-env-vars GITHUB_TOKEN --no-search-parent --message-prefix "Auto-commit at " --require-remote
+    gp3.py          -> python git_sync_tool.py push --create-repo --fork-origin --gitignore-mode symlink --gitignore-source ~/.gitignore --github-user unforgivenii147 --token-auth temporary --token-url-format user --token-env-vars GITHUB_TOKEN --no-search-parent --message-prefix "Auto-commit at " --require-remote
+    pullforkpush.py -> python git_sync_tool.py sync --push-to-fork --fork-token-auth persistent --token-url-format user --token-env-vars GITHUB_TOKEN
+"""
+
+import argparse
 import os
 import re
 import shutil
 import subprocess
 import sys
 from datetime import datetime
-
-import argparse
 from pathlib import Path
-from typing import TYPE_CHECKING
 from typing import Optional, Sequence
 
-from git import Repo
+from dotenv import load_dotenv
+from git import GitCommandError, InvalidGitRepositoryError, Repo
+from github import Github, GithubException
 
 
 def load_env() -> None:
-    from dotenv import load_dotenv
-
     path = Path.home() / ".env"
     if path.exists():
         load_dotenv(path)
@@ -51,7 +44,6 @@ def token_names(raw: str) -> list[str]:
 
 
 def get_token(names: Sequence[str]) -> Optional[str]:
-
     for name in names:
         value = os.getenv(name)
         if value:
@@ -60,9 +52,6 @@ def get_token(names: Sequence[str]) -> Optional[str]:
 
 
 def open_repo(path: Path, search_parent: bool, init_if_missing: bool) -> Repo:
-
-    from git import InvalidGitRepositoryError, Repo
-
     try:
         return Repo(path, search_parent_directories=search_parent)
     except InvalidGitRepositoryError:
@@ -75,12 +64,10 @@ def open_repo(path: Path, search_parent: bool, init_if_missing: bool) -> Repo:
 
 
 def repo_root(repo: Repo) -> Path:
-
     return Path(repo.working_tree_dir or ".")
 
 
 def ensure_gitignore(repo: Repo, mode: str, source: Path, dest: Path) -> None:
-
     if mode == "none":
         return
     root = repo_root(repo)
@@ -101,7 +88,6 @@ def ensure_gitignore(repo: Repo, mode: str, source: Path, dest: Path) -> None:
 
 
 def find_python_files(root: Path) -> list[Path]:
-
     files: set[Path] = set()
     for path in root.rglob("*.py"):
         if path.is_file():
@@ -119,7 +105,6 @@ def find_python_files(root: Path) -> list[Path]:
 
 
 def run_cmd(cmd: Sequence[str]) -> bool:
-
     try:
         subprocess.check_call(cmd)
         return True
@@ -143,7 +128,6 @@ def format_black(repo: Repo, black_cmd: str) -> bool:
 
 
 def current_message(args: argparse.Namespace) -> str:
-
     if args.message:
         return args.message
     stamp = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
@@ -151,7 +135,6 @@ def current_message(args: argparse.Namespace) -> str:
 
 
 def active_branch(repo: Repo, branch: Optional[str]) -> str:
-
     if branch:
         return branch
     try:
@@ -162,9 +145,6 @@ def active_branch(repo: Repo, branch: Optional[str]) -> str:
 
 
 def stage_and_commit(repo: Repo, message: str, add_mode: str) -> Optional[str]:
-
-    from git import GitCommandError
-
     if add_mode == "all":
         repo.git.add("--all")
     else:
@@ -185,7 +165,6 @@ def stage_and_commit(repo: Repo, message: str, add_mode: str) -> Optional[str]:
 
 
 def parse_github_url(url: str) -> Optional[tuple[str, str]]:
-
     patterns = [
         r"https://(?:[^@/]+@)?github\.com/([^/]+)/([^/]+?)(?:\.git)?$",
         r"git@github\.com:([^/]+)/([^/]+?)(?:\.git)?$",
@@ -210,8 +189,6 @@ def build_token_url(url: str, username: str, token: str, fmt: str) -> str:
 
 
 def github_login(token: str, override: Optional[str]) -> str:
-    from github import Github
-
     if override:
         return override
     return Github(token).get_user().login
@@ -225,8 +202,6 @@ def create_repo(
     auto_init: bool,
     reuse_existing: bool,
 ) -> str:
-    from github import Github, GithubException
-
     gh = Github(token)
     user = gh.get_user()
     if reuse_existing:
@@ -239,7 +214,7 @@ def create_repo(
     print(f"Creating remote repository '{name}'...")
     repo = user.create_repo(
         name=name,
-        description=description or "",
+        description=description,
         private=private,
         auto_init=auto_init,
     )
@@ -247,8 +222,6 @@ def create_repo(
 
 
 def fork_repo(token: str, owner: str, name: str) -> str:
-    from github import Github, GithubException
-
     gh = Github(token)
     user = gh.get_user()
     try:
@@ -264,7 +237,6 @@ def fork_repo(token: str, owner: str, name: str) -> str:
 
 
 def sanitize_repo_name(name: str) -> str:
-
     return re.sub(r"[^\w\-\.]", "-", name).lower()
 
 
@@ -274,7 +246,6 @@ def ensure_remote(
     token: Optional[str],
     github_user: Optional[str],
 ) -> bool:
-
     remote_name = args.remote_name
     names = [remote.name for remote in repo.remotes]
     if remote_name in names:
@@ -343,13 +314,12 @@ def push_remote(
     token_url_format: str,
     set_upstream: bool,
 ) -> None:
-
-    from git import GitCommandError
-
     try:
         remote = repo.remote(remote_name)
     except ValueError:
-        print(f"❌ Remote '{remote_name}' not configured. Skipping push.", file=sys.stderr)
+        print(
+            f"❌ Remote '{remote_name}' not configured. Skipping push.", file=sys.stderr
+        )
         return
     original_url = remote.url
     auth_applied = False
@@ -376,10 +346,11 @@ def push_remote(
 
 
 def cmd_commit(args: argparse.Namespace) -> int:
-
     load_env()
     repo = open_repo(args.repo, args.search_parent, args.init_if_missing)
-    ensure_gitignore(repo, args.gitignore_mode, args.gitignore_source, args.gitignore_dest)
+    ensure_gitignore(
+        repo, args.gitignore_mode, args.gitignore_source, args.gitignore_dest
+    )
     if args.format_black and not format_black(repo, args.black_cmd):
         sys.exit(1)
     stage_and_commit(repo, current_message(args), args.add_mode)
@@ -388,15 +359,21 @@ def cmd_commit(args: argparse.Namespace) -> int:
 
 
 def cmd_push(args: argparse.Namespace) -> int:
-
     load_env()
     names = token_names(args.token_env_vars)
     token = get_token(names)
-    if (args.create_repo or args.fork_origin or args.push_to_fork or args.token_auth != "none") and not token:
+    if (
+        args.create_repo
+        or args.fork_origin
+        or args.push_to_fork
+        or args.token_auth != "none"
+    ) and not token:
         print("GITHUB_TOKEN not found.", file=sys.stderr)
         sys.exit(1)
     repo = open_repo(args.repo, args.search_parent, args.init_if_missing)
-    ensure_gitignore(repo, args.gitignore_mode, args.gitignore_source, args.gitignore_dest)
+    ensure_gitignore(
+        repo, args.gitignore_mode, args.gitignore_source, args.gitignore_dest
+    )
     if args.format_black and not format_black(repo, args.black_cmd):
         sys.exit(1)
     branch = active_branch(repo, args.branch)
@@ -409,7 +386,12 @@ def cmd_push(args: argparse.Namespace) -> int:
             print("Skipping push because there are no changes.")
             return 0
     github_user: Optional[str] = args.github_user
-    if token and (args.create_repo or args.fork_origin or args.push_to_fork or args.token_auth != "none"):
+    if token and (
+        args.create_repo
+        or args.fork_origin
+        or args.push_to_fork
+        or args.token_auth != "none"
+    ):
         try:
             github_user = github_login(token, github_user)
         except Exception as exc:
@@ -439,12 +421,18 @@ def cmd_push(args: argparse.Namespace) -> int:
                         args.remote_name,
                     )
     if push_remote_name not in [remote.name for remote in repo.remotes]:
-        print(f"⚠️ Remote '{push_remote_name}' not configured. Changes committed locally only.")
+        print(
+            f"⚠️ Remote '{push_remote_name}' not configured. Changes committed locally only."
+        )
         if args.require_remote:
             sys.exit(1)
         return 0
     set_upstream = args.set_upstream or changed
-    auth_mode = args.token_auth if push_remote_name == args.remote_name else args.fork_token_auth
+    auth_mode = (
+        args.token_auth
+        if push_remote_name == args.remote_name
+        else args.fork_token_auth
+    )
     push_remote(
         repo,
         push_remote_name,
@@ -460,7 +448,6 @@ def cmd_push(args: argparse.Namespace) -> int:
 
 
 def cmd_sync(args: argparse.Namespace) -> int:
-
     load_env()
     names = token_names(args.token_env_vars)
     token = get_token(names)
@@ -468,7 +455,9 @@ def cmd_sync(args: argparse.Namespace) -> int:
         print("GITHUB_TOKEN not found.", file=sys.stderr)
         sys.exit(1)
     repo = open_repo(args.repo, args.search_parent, args.init_if_missing)
-    ensure_gitignore(repo, args.gitignore_mode, args.gitignore_source, args.gitignore_dest)
+    ensure_gitignore(
+        repo, args.gitignore_mode, args.gitignore_source, args.gitignore_dest
+    )
     if args.commit:
         stage_and_commit(repo, current_message(args), args.add_mode)
     if args.branch:
@@ -488,8 +477,10 @@ def cmd_sync(args: argparse.Namespace) -> int:
         print("In detached HEAD state. Skipping sync.", file=sys.stderr)
         sys.exit(1)
     if not branch_obj.tracking_branch():
-        with contextlib.suppress(Exception):
+        try:
             branch_obj.set_tracking_branch(remote.refs[branch])
+        except Exception:
+            pass
     print(f"Pulling latest changes into '{branch}'...")
     remote.pull()
     github_user = args.github_user or github_login(token, None)
@@ -543,61 +534,78 @@ def cmd_sync(args: argparse.Namespace) -> int:
 
 
 def build_parser() -> argparse.ArgumentParser:
-
     parser = argparse.ArgumentParser(description="Merged git commit/push/sync tool")
     sub = parser.add_subparsers(dest="command", required=True)
 
-    def add_common(p: argparse.ArgumentParser, push_to_fork_default: bool = False) -> None:
-
-        p.add_argument("-r", "--repo", type=Path, default=Path())
-        p.add_argument("-s", "--search-parent", action=argparse.BooleanOptionalAction, default=True)
-        p.add_argument("-i", "--init-if-missing", action="store_true")
-        p.add_argument("-R", "--remote-name", default="origin")
-        p.add_argument("-b", "--branch", default=None)
-        p.add_argument("-m", "--message", default=None)
-        p.add_argument("-M", "--message-prefix", default="")
-        p.add_argument("-a", "--add-mode", choices=["all", "star"], default="all")
-        p.add_argument("-g", "--gitignore-mode", choices=["none", "copy", "symlink"], default="none")
-        p.add_argument("-G", "--gitignore-source", type=Path, default=Path.home() / ".gitignore")
-        p.add_argument("-I", "--gitignore-dest", type=Path, default=Path(".gitignore"))
-        p.add_argument("-f", "--format-black", action="store_true")
-        p.add_argument("-B", "--black-cmd", default="black")
-        p.add_argument("-t", "--token-env-vars", default="GITHUB_TOKEN,GH_TOKEN,GIT_TOKEN")
-        p.add_argument("-T", "--github-user", default=None)
-        p.add_argument("-c", "--create-repo", action="store_true")
-        p.add_argument("-F", "--fork-origin", action="store_true")
+    def add_common(
+        p: argparse.ArgumentParser, push_to_fork_default: bool = False
+    ) -> None:
+        p.add_argument("--repo", type=Path, default=Path("."))
         p.add_argument(
-            "-p",
+            "--search-parent", action=argparse.BooleanOptionalAction, default=True
+        )
+        p.add_argument("--init-if-missing", action="store_true")
+        p.add_argument("--remote-name", default="origin")
+        p.add_argument("--branch", default=None)
+        p.add_argument("--message", default=None)
+        p.add_argument("--message-prefix", default="")
+        p.add_argument("--add-mode", choices=["all", "star"], default="all")
+        p.add_argument(
+            "--gitignore-mode", choices=["none", "copy", "symlink"], default="none"
+        )
+        p.add_argument(
+            "--gitignore-source", type=Path, default=Path.home() / ".gitignore"
+        )
+        p.add_argument("--gitignore-dest", type=Path, default=Path(".gitignore"))
+        p.add_argument("--format-black", action="store_true")
+        p.add_argument("--black-cmd", default="black")
+        p.add_argument("--token-env-vars", default="GITHUB_TOKEN,GH_TOKEN,GIT_TOKEN")
+        p.add_argument("--github-user", default=None)
+        p.add_argument("--create-repo", action="store_true")
+        p.add_argument("--fork-origin", action="store_true")
+        p.add_argument(
             "--push-to-fork",
             action=argparse.BooleanOptionalAction,
             default=push_to_fork_default,
         )
-        p.add_argument("-o", "--fork-remote-name", default="fork")
-        p.add_argument("-P", "--private", action="store_true")
-        p.add_argument("-A", "--auto-init", action=argparse.BooleanOptionalAction, default=False)
-        p.add_argument("-d", "--description", default=None)
-        p.add_argument("-e", "--reuse-existing-repo", action=argparse.BooleanOptionalAction, default=True)
-        p.add_argument("-O", "--token-auth", choices=["none", "temporary", "persistent"], default="none")
+        p.add_argument("--fork-remote-name", default="fork")
+        p.add_argument("--private", action="store_true")
         p.add_argument(
-            "-k",
+            "--auto-init", action=argparse.BooleanOptionalAction, default=False
+        )
+        p.add_argument("--description", default=None)
+        p.add_argument(
+            "--reuse-existing-repo", action=argparse.BooleanOptionalAction, default=True
+        )
+        p.add_argument(
+            "--token-auth", choices=["none", "temporary", "persistent"], default="none"
+        )
+        p.add_argument(
             "--fork-token-auth",
             choices=["none", "temporary", "persistent"],
             default="persistent",
         )
-        p.add_argument("-K", "--token-url-format", choices=["user", "oauth2"], default="user")
-        p.add_argument("-S", "--set-upstream", action=argparse.BooleanOptionalAction, default=False)
-        p.add_argument("-u", "--push-if-no-changes", action=argparse.BooleanOptionalAction, default=True)
-        p.add_argument("-l", "--fail-if-no-changes", action="store_true")
-        p.add_argument("-E", "--require-remote", action="store_true")
+        p.add_argument("--token-url-format", choices=["user", "oauth2"], default="user")
+        p.add_argument(
+            "--set-upstream", action=argparse.BooleanOptionalAction, default=False
+        )
+        p.add_argument(
+            "--push-if-no-changes", action=argparse.BooleanOptionalAction, default=True
+        )
+        p.add_argument("--fail-if-no-changes", action="store_true")
+        p.add_argument("--require-remote", action="store_true")
 
     commit = sub.add_parser("commit")
     add_common(commit)
+
     push = sub.add_parser("push")
     add_common(push)
+
     sync = sub.add_parser("sync")
     add_common(sync, push_to_fork_default=True)
-    sync.add_argument("-C", "--commit", action="store_true")
-    sync.add_argument("-L", "--allow-dirty", action="store_true")
+    sync.add_argument("--commit", action="store_true")
+    sync.add_argument("--allow-dirty", action="store_true")
+
     return parser
 
 

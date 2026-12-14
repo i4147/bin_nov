@@ -1,36 +1,25 @@
 #!/data/data/com.termux/files/usr/bin/env python
-
-"""
-OCR images and collect the extracted text per image. Converts each image with pytesseract, filters the lines that contain plausible words and reports the text it found. Files are processed in a pool; the work is independent of the tesseract CLI.
-
-Usage:
-    img2txt [images ...]
-
-Examples:
-    $ img2txt scan.png Runs as a script (python img2txt.py) in the directory it should act on; the module can also be imported.
-
-"""
-
 from __future__ import annotations
 
 import sys
 from collections import deque
-
-from pathlib import Path
-from typing import TYPE_CHECKING
-from typing import Any
 from collections.abc import Callable
+from pathlib import Path
+
+from PIL import Image
+from pytesseract import image_to_string
 
 
-def mpf(process_function: Callable, files: list[Path], **kwargs: Any):
+def mpf(process_function: Callable, files: list[Path], **kwargs):
     from joblib import Parallel, delayed
 
     file_strings = [str(f) for f in files]
-    return Parallel(n_jobs=4)(delayed(process_function)(file_str, **kwargs) for file_str in file_strings)
+    return Parallel(n_jobs=2)(
+        delayed(process_function)(file_str, **kwargs) for file_str in file_strings
+    )
 
 
 def get_files(path: str | Path, ext: list[str] | None = None) -> list[Path]:
-
     path = Path(path)
     skip_dirs = {".git", "__pycache__", "node_modules"}
     queue = deque([path])
@@ -51,9 +40,6 @@ def get_files(path: str | Path, ext: list[str] | None = None) -> list[Path]:
 
 
 def extract_text(image_path: Path) -> str:
-    from PIL import Image
-    from pytesseract import image_to_string
-
     try:
         with Image.open(image_path) as img:
             if img.mode not in ("L", "RGB"):
@@ -68,8 +54,6 @@ def extract_text(image_path: Path) -> str:
 
 
 def process_file(path: Path) -> None:
-    from dh import atomic_write
-
     path = Path(path)
     txtfile = path.with_suffix(".txt")
     if txtfile.exists():
@@ -79,7 +63,7 @@ def process_file(path: Path) -> None:
     text = extract_text(path)
     if text and len(text) > 5:
         try:
-            atomic_write(txtfile, text, encoding="utf-8")
+            txtfile.write_text(text, encoding="utf-8")
             print(f"✓ Saved {txtfile.name}")
         except Exception as e:
             print(f"✗ Failed to write {txtfile.name}: {e}")
@@ -88,7 +72,6 @@ def process_file(path: Path) -> None:
 
 
 def main() -> None:
-
     cwd = Path.cwd()
     args = sys.argv[1:]
     if args:

@@ -1,39 +1,29 @@
 #!/data/data/com.termux/files/usr/bin/env python
-
-"""
-Translate a text file in independently processed chunks.
-
-"""
-
 from __future__ import annotations
 
+import argparse
 import importlib
 import json
 import os
 import sys
-import time
-from concurrent.futures import ThreadPoolExecutor, as_completed
-
-import argparse
-from typing import TYPE_CHECKING
-from pathlib import Path
+import tempfile
 import threading
-from typing import Callable
-from concurrent.futures import Future
-from typing import Any
+import time
+from concurrent.futures import Future, ThreadPoolExecutor, as_completed
+from pathlib import Path
+from typing import Any, Callable
 
+from loguru import logger
 
 Translator = Callable[[str], str]
+
 REQUEST_LOCK = threading.Lock()
 GOOGLETRANS_LOCK = threading.Lock()
 PYGOOGLETRANSLATION_LOCK = threading.Lock()
-LAST_REQUEST_TIME: float = 0.0
+LAST_REQUEST_TIME = 0.0
 
 
 def configure_logging() -> None:
-
-    from loguru import logger
-
     logger.remove()
     logger.add(
         "translate_chunks.log",
@@ -53,6 +43,7 @@ def language_aliases(language: str) -> list[str]:
     normalized = normalize_language(language)
     base = normalized.split("-", 1)[0]
     aliases = [normalized, base]
+
     if base == "zh":
         aliases.extend(["zh-cn", "zh-CN", "zh"])
     elif base == "he":
@@ -65,12 +56,14 @@ def language_aliases(language: str) -> list[str]:
         aliases.extend(["en-us", "en-US", "en"])
     elif base == "fr":
         aliases.extend(["fr-fr", "fr-FR", "fr"])
+
     return list(dict.fromkeys(aliases))
 
 
 def backend_language(language: str, backend: str) -> str:
     normalized = normalize_language(language)
     base = normalized.split("-", 1)[0]
+
     maps: dict[str, dict[str, str]] = {
         "deepl": {
             "en": "EN",
@@ -126,12 +119,12 @@ def backend_language(language: str, backend: str) -> str:
             "no": "no",
         },
     }
+
     backend_map = maps.get(backend, {})
     return backend_map.get(normalized, backend_map.get(base, base))
 
 
 def import_optional(module_name: str) -> Any:
-
     return importlib.import_module(module_name)
 
 
@@ -149,11 +142,10 @@ def _make_deep_translator(source: str, target: str) -> Translator:
 
 
 def _make_deepl(source: str, target: str) -> Translator:
-
     api_key = os.environ.get("DEEPL_API_KEY", "").strip()
     if not api_key:
-        msg = "DEEPL_API_KEY is not set"
-        raise RuntimeError(msg)
+        raise RuntimeError("DEEPL_API_KEY is not set")
+
     source_lang = backend_language(source, "deepl")
     target_lang = backend_language(target, "deepl")
 
@@ -210,14 +202,10 @@ def _make_googletrans(source: str, target: str) -> Translator:
         module = import_optional("googletrans")
         with GOOGLETRANS_LOCK:
             client = module.Translator()
-            import asyncio
-
-            result = asyncio.run(
-                client.translate(
-                    text,
-                    src=source_lang,
-                    dest=target_lang,
-                )
+            result = client.translate(
+                text,
+                src=source_lang,
+                dest=target_lang,
             )
             return str(result.text)
 
@@ -233,8 +221,7 @@ def _make_pygoogletranslation(source: str, target: str) -> Translator:
         with PYGOOGLETRANSLATION_LOCK:
             translator_class = getattr(module, "Translator", None)
             if translator_class is None:
-                msg = "pygoogletranslation does not expose Translator"
-                raise RuntimeError(msg)
+                raise RuntimeError("pygoogletranslation does not expose Translator")
             client = translator_class()
             result = client.translate(
                 text,
@@ -249,7 +236,6 @@ def _make_pygoogletranslation(source: str, target: str) -> Translator:
 
 
 def _make_boto3(source: str, target: str) -> Translator:
-
     def translate(text: str) -> str:
         module = import_optional("boto3")
         client = module.client("translate")
@@ -264,50 +250,45 @@ def _make_boto3(source: str, target: str) -> Translator:
 
 
 def _make_baidu(source: str, target: str) -> Translator:
-
     def translate(text: str) -> str:
         module = import_optional("baidu")
         if hasattr(module, "translate"):
             return str(module.translate(text, source, target))
-        msg = "Unsupported baidu package API"
-        raise RuntimeError(msg)
+        raise RuntimeError("Unsupported baidu package API")
 
     return translate
 
 
 def _make_alibaba(source: str, target: str) -> Translator:
-
     def translate(text: str) -> str:
         module = import_optional("alibaba")
         if hasattr(module, "translate"):
             return str(module.translate(text, source, target))
-        msg = "Unsupported alibaba package API"
-        raise RuntimeError(msg)
+        raise RuntimeError("Unsupported alibaba package API")
 
     return translate
 
 
 def _make_watson(source: str, target: str) -> Translator:
-
     def translate(text: str) -> str:
         module = import_optional("ibm_watson")
-        msg = f"Unsupported watson package API: {module.__name__}"
-        raise RuntimeError(msg)
+        raise RuntimeError(f"Unsupported watson package API: {module.__name__}")
 
     return translate
 
 
 def _make_azure(source: str, target: str) -> Translator:
-
     def translate(text: str) -> str:
-
         import_optional("requests")
         endpoint = os.environ.get("AZURE_TRANSLATOR_ENDPOINT", "").strip()
         key = os.environ.get("AZURE_TRANSLATOR_KEY", "").strip()
         region = os.environ.get("AZURE_TRANSLATOR_REGION", "").strip()
+
         if not endpoint or not key:
-            msg = "AZURE_TRANSLATOR_ENDPOINT and AZURE_TRANSLATOR_KEY are required"
-            raise RuntimeError(msg)
+            raise RuntimeError(
+                "AZURE_TRANSLATOR_ENDPOINT and AZURE_TRANSLATOR_KEY are required"
+            )
+
         import requests
 
         response = requests.post(
@@ -341,7 +322,8 @@ FACTORIES: dict[str, Callable[[str, str], Translator]] = {
     "watson": _make_watson,
     "azure": _make_azure,
 }
-FALLBACK_ORDER: list[str] = [
+
+FALLBACK_ORDER = [
     "deepl",
     "deep_translator",
     "translate",
@@ -352,14 +334,15 @@ FALLBACK_ORDER: list[str] = [
 
 
 def wait_for_request_slot(delay: float) -> None:
-
     global LAST_REQUEST_TIME
 
     with REQUEST_LOCK:
         now = time.monotonic()
         remaining = delay - (now - LAST_REQUEST_TIME)
+
         if remaining > 0:
             time.sleep(remaining)
+
         LAST_REQUEST_TIME = time.monotonic()
 
 
@@ -368,21 +351,23 @@ def select_backend(
     source: str,
     target: str,
 ) -> tuple[str, Translator]:
-
-    from loguru import logger
-
     candidates = [requested] if requested else FALLBACK_ORDER
     failures: list[str] = []
+
     for name in candidates:
         if name is None:
             continue
+
         backend = name.strip().lower()
         factory = FACTORIES.get(backend)
+
         if factory is None:
             failures.append(f"{backend}: unsupported backend")
             continue
+
         try:
             translator = factory(source, target)
+
             if (
                 backend == "deepl"
                 and not os.environ.get(
@@ -390,60 +375,103 @@ def select_backend(
                     "",
                 ).strip()
             ):
-                msg = "DEEPL_API_KEY is not set"
-                raise RuntimeError(msg)
+                raise RuntimeError("DEEPL_API_KEY is not set")
+
             logger.info("Using translator backend: {}", backend)
             return backend, translator
         except Exception as exc:
             failures.append(f"{backend}: {exc}")
             logger.debug("Backend unavailable: {}", failures[-1])
+
             if requested:
                 break
+
     details = "; ".join(failures)
-    msg = f"No usable translation backend found: {details}"
-    raise RuntimeError(msg)
+    raise RuntimeError(f"No usable translation backend found: {details}")
 
 
 def split_chunks(text: str, chunk_size: int) -> list[str]:
     if chunk_size <= 0:
-        msg = "chunk size must be greater than zero"
-        raise ValueError(msg)
+        raise ValueError("chunk size must be greater than zero")
+
     chunks: list[str] = []
     position = 0
     length = len(text)
+
     while position < length:
         end = min(position + chunk_size, length)
+
         if end < length:
             boundary = text.rfind(" ", position, end)
             if boundary > position:
                 end = boundary
+
         chunk = text[position:end].strip()
+
         if chunk:
             chunks.append(chunk)
+
         position = end
+
     return chunks
 
 
 def load_results(path: Path, continue_mode: bool) -> dict[str, str]:
-
-    from loguru import logger
-
     if not continue_mode or not path.exists():
         return {}
+
     try:
         with path.open("r", encoding="utf-8") as handle:
             payload = json.load(handle)
+
         if not isinstance(payload, dict):
-            msg = "output JSON must contain an object"
-            raise ValueError(msg)
-        return {str(key): str(value) for key, value in payload.items() if isinstance(value, str)}
+            raise ValueError("output JSON must contain an object")
+
+        return {
+            str(key): str(value)
+            for key, value in payload.items()
+            if isinstance(value, str)
+        }
     except Exception as exc:
         logger.error("Could not load existing output {}: {}", path, exc)
         return {}
 
 
+def atomic_save(path: Path, results: dict[str, str]) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+
+    fd, temporary_name = tempfile.mkstemp(
+        prefix=f".{path.name}.",
+        suffix=".tmp",
+        dir=str(path.parent),
+        text=True,
+    )
+
+    try:
+        with os.fdopen(fd, "w", encoding="utf-8") as handle:
+            json.dump(
+                results,
+                handle,
+                ensure_ascii=False,
+                indent=2,
+            )
+            handle.write("\n")
+            handle.flush()
+            os.fsync(handle.fileno())
+
+        os.replace(temporary_name, path)
+        logger.debug("Saved {} translated chunks to {}", len(results), path)
+    except Exception:
+        try:
+            os.unlink(temporary_name)
+        except FileNotFoundError:
+            pass
+        raise
+
+
 def append_failed(path: Path, index: int) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
+
     with path.open("a", encoding="utf-8") as handle:
         handle.write(f"{index}\n")
 
@@ -455,20 +483,19 @@ def translate_with_retry(
     delay: float,
     attempts: int = 3,
 ) -> tuple[int, str]:
-
-    from loguru import logger
-
     last_error: Exception | None = None
+
     for attempt in range(1, attempts + 1):
         try:
             wait_for_request_slot(delay)
             translated = translator(text).strip()
+
             if not translated:
-                msg = "translator returned empty text"
-                raise RuntimeError(msg)
+                raise RuntimeError("translator returned empty text")
+
             if translated.casefold() == text.casefold():
-                msg = "translator returned identity output"
-                raise RuntimeError(msg)
+                raise RuntimeError("translator returned identity output")
+
             logger.debug(
                 "Translated chunk {} on attempt {}",
                 index,
@@ -483,17 +510,19 @@ def translate_with_retry(
                 attempt,
                 exc,
             )
+
             if attempt < attempts:
                 time.sleep(2 ** (attempt - 1))
+
     if last_error is None:
-        msg = "translation failed without an exception"
-        raise RuntimeError(msg)
-    msg = f"chunk {index} failed after {attempts} attempts: {last_error}"
-    raise RuntimeError(msg) from last_error
+        raise RuntimeError("translation failed without an exception")
+
+    raise RuntimeError(
+        f"chunk {index} failed after {attempts} attempts: {last_error}"
+    ) from last_error
 
 
 def parse_args() -> argparse.Namespace:
-
     parser = argparse.ArgumentParser(
         description="Translate a text file in independently processed chunks.",
     )
@@ -510,7 +539,6 @@ def parse_args() -> argparse.Namespace:
         help="Output JSON file.",
     )
     parser.add_argument(
-        "-f",
         "--failed",
         default="failed.txt",
         help="Failed chunk indices file.",
@@ -535,6 +563,13 @@ def parse_args() -> argparse.Namespace:
         help="Translator backend.",
     )
     parser.add_argument(
+        "-w",
+        "--workers",
+        type=int,
+        default=2,
+        help="Number of concurrent translation workers.",
+    )
+    parser.add_argument(
         "-d",
         "--delay",
         type=float,
@@ -542,21 +577,18 @@ def parse_args() -> argparse.Namespace:
         help="Minimum delay between requests.",
     )
     parser.add_argument(
-        "-c",
         "--chunk-size",
         type=int,
         default=2500,
         help="Maximum chunk size in characters.",
     )
     parser.add_argument(
-        "-S",
         "--save-every",
         type=int,
         default=10,
         help="Save JSON after every N completed chunks.",
     )
     parser.add_argument(
-        "-n",
         "--no-continue",
         action="store_true",
         help="Ignore an existing output file.",
@@ -565,43 +597,45 @@ def parse_args() -> argparse.Namespace:
 
 
 def validate_args(args: argparse.Namespace) -> None:
-    from dh import MAX_WORKERS
+    if not 1 <= args.workers <= 2:
+        raise ValueError("--workers must be between 1 and 2")
 
-    if not 1 <= MAX_WORKERS <= 2:
-        msg = "--workers must be between 1 and 2"
-        raise ValueError(msg)
     if args.delay < 0:
-        msg = "--delay must not be negative"
-        raise ValueError(msg)
+        raise ValueError("--delay must not be negative")
+
     if args.chunk_size <= 0:
-        msg = "--chunk-size must be greater than zero"
-        raise ValueError(msg)
+        raise ValueError("--chunk-size must be greater than zero")
+
     if args.save_every <= 0:
-        msg = "--save-every must be greater than zero"
-        raise ValueError(msg)
+        raise ValueError("--save-every must be greater than zero")
 
 
 def run(args: argparse.Namespace) -> int:
-
-    from dh import MAX_WORKERS, atomic_write
-    from loguru import logger
-
     validate_args(args)
+
     input_path = Path(args.input)
     output_path = Path(args.output)
     failed_path = Path(args.failed)
+
     if not input_path.exists():
-        msg = f"Input file does not exist: {input_path}"
-        raise FileNotFoundError(msg)
+        raise FileNotFoundError(f"Input file does not exist: {input_path}")
+
     text = input_path.read_text(encoding="utf-8")
     chunks = split_chunks(text, args.chunk_size)
     results = load_results(output_path, not args.no_continue)
+
     backend_name, translator = select_backend(
         args.backend,
         args.source,
         args.target,
     )
-    pending: list[tuple[int, str]] = [(index, chunk) for index, chunk in enumerate(chunks) if str(index) not in results]
+
+    pending: list[tuple[int, str]] = [
+        (index, chunk)
+        for index, chunk in enumerate(chunks)
+        if str(index) not in results
+    ]
+
     logger.info(
         "Backend={}, chunks={}, already translated={}, pending={}",
         backend_name,
@@ -609,12 +643,15 @@ def run(args: argparse.Namespace) -> int:
         len(results),
         len(pending),
     )
+
     if not pending:
-        atomic_write(output_path, results)
+        atomic_save(output_path, results)
         return 0
+
     completed_since_save = 0
+
     with ThreadPoolExecutor(
-        max_workers=MAX_WORKERS,
+        max_workers=args.workers,
         thread_name_prefix="translator",
     ) as executor:
         futures: dict[Future[tuple[int, str]], int] = {
@@ -627,9 +664,11 @@ def run(args: argparse.Namespace) -> int:
             ): index
             for index, chunk in pending
         }
+
         try:
             for future in as_completed(futures):
                 index = futures[future]
+
                 try:
                     result_index, translated = future.result()
                     results[str(result_index)] = translated
@@ -639,27 +678,29 @@ def run(args: argparse.Namespace) -> int:
                         result_index + 1,
                         len(chunks),
                     )
+
                     if completed_since_save >= args.save_every:
-                        atomic_write(output_path, results)
+                        atomic_save(output_path, results)
                         completed_since_save = 0
                 except Exception as exc:
                     logger.error("Chunk {} failed: {}", index, exc)
                     append_failed(failed_path, index)
+
         except KeyboardInterrupt:
             logger.error("Interrupted; cancelling unfinished translations")
             for future in futures:
                 future.cancel()
             executor.shutdown(wait=False, cancel_futures=True)
-            atomic_write(output_path, results)
+            atomic_save(output_path, results)
             return 130
-    atomic_write(output_path, results)
+
+    atomic_save(output_path, results)
     return 0
 
 
 def main() -> int:
-    from loguru import logger
-
     configure_logging()
+
     try:
         args = parse_args()
         return run(args)

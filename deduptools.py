@@ -1,46 +1,51 @@
 #!/data/data/com.termux/files/usr/bin/env python
-
 """
-Find and remove duplicate definitions with regexes, ASTs or tree-sitter. The const subcommand drops repeated constant assignments in one file, ast hashes (normalised) top-level functions, classes and constants across the given paths and writes one representative per duplicate to utils.py, ts does the same by tree-sitter source text, and refactor extracts the surviving definitions into a package. --exclude/--exclude-self filter the inputs.
+dedup_tool.py — Unified Python duplicate-detection & refactoring tool.
 
-Usage:
-    deduptools {const,ast,ts,refactor} [options] [paths ...]
+Merges the behaviours of:
+    check_const.py   →  python dedup_tool.py const     FILE
+    check_dups.py    →  python dedup_tool.py ast       [PATH ...]
+    diduper.py       →  python dedup_tool.py ts        --exclude-self
+    tsdeduper.py     →  python dedup_tool.py ts
+    refactorer.py    →  python dedup_tool.py refactor
 
-Positional arguments:
-    file Python file to dedup in place. paths ... Files or directories. Empty = walk cwd.
+Dependencies:
+    Standard library only for `const`, `ast`, `refactor`.
+    `ts` additionally requires: tree_sitter, tree_sitter_python
 
-Subcommands:
-    const Regex-based duplicate-constant removal in a single file. ast AST-based dedup across one or more paths (default: cwd). ts Tree-sitter content dedup (diduper/tsdeduper). refactor Extract top-level defs/classes/consts into a package.
+Examples
+--------
+    # Strip duplicate constant definitions from one file, archive them
+    python dedup_tool.py const mymod/constants.py
 
-Options:
-    --dup-file Name of the archive file written next to FILE (default: dup_const.py). --suffix Suffix for per-file archive (default: _dups.py). --output File to write representative duplicates to (default: utils.py). --exclude Basename to skip (repeatable). --exclude-self Skip the running script's own file (diduper default). --input-dir Directory to scan (default: .). --output-dir Output package directory (default: output).
+    # Multi-file AST dedup; keeps first occurrence, moves the rest
+    python dedup_tool.py ast src/ scripts/ --suffix _dups.py
 
-Examples:
-    $ deduptools ast src/ --output utils.py $ deduptools const script.py
+    # Tree-sitter content dedup across cwd; dump representatives to utils.py
+    python dedup_tool.py ts --output utils.py --exclude-self
 
-Command-line script:
-    run python deduptools.py or the deduptools command.
-
+    # Extract every top-level def/class/const into output/ package
+    python dedup_tool.py refactor --input-dir . --output-dir output
 """
 
 from __future__ import annotations
 
+import argparse
+import ast
 import copy
 import hashlib
 import os
 import re
 import sys
 from concurrent.futures import ProcessPoolExecutor
-
-import argparse
-from typing import TYPE_CHECKING, TypeGuard
-import ast
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any, Iterator, Sequence
+from typing import Iterable, Iterator, Sequence
 
 
-def iter_py_files(root: Path, *, exclude_names: set[str] | None = None) -> Iterator[Path]:
+def iter_py_files(
+    root: Path, *, exclude_names: set[str] | None = None
+) -> Iterator[Path]:
     excl = exclude_names or set()
     for p in root.rglob("*.py"):
         if p.name in excl:
@@ -56,7 +61,6 @@ def read_text_safe(path: Path) -> str | None:
 
 
 def sha256_hex(text: str) -> str:
-
     return hashlib.sha256(text.encode("utf-8")).hexdigest()
 
 
@@ -64,9 +68,9 @@ def slice_lines(lines: Sequence[str], start: int, end: int) -> str:
     return "".join(lines[start - 1 : end])
 
 
-@dataclass(slots=True)
+@dataclass
 class Declaration:
-    kind: str
+    kind: str  # 'assign' | 'function' | 'class' | 'const'
     name: str
     lineno: int
     end_lineno: int
@@ -76,7 +80,7 @@ class Declaration:
 
 class _NameStripper(ast.NodeTransformer):
     def _rename(self, node: ast.AST) -> ast.AST:
-        node.name = "__NAME__"  # ty: ignore[missing-attribute]
+        node.name = "__NAME__"  # type: ignore[attr-defined]
         self.generic_visit(node)
         return node
 
@@ -86,7 +90,6 @@ class _NameStripper(ast.NodeTransformer):
 
 
 def ast_hash(node: ast.AST) -> str:
-
     clone = copy.deepcopy(node)
     clone = _NameStripper().visit(clone)
     ast.fix_missing_locations(clone)
@@ -94,7 +97,7 @@ def ast_hash(node: ast.AST) -> str:
     return sha256_hex(dumped)
 
 
-def is_simple_assign(node: ast.AST) -> TypeGuard[ast.Assign]:
+def is_simple_assign(node: ast.AST) -> bool:
     if not isinstance(node, ast.Assign):
         return False
     return all(isinstance(t, ast.Name) for t in node.targets)
@@ -104,19 +107,19 @@ def assign_names(node: ast.Assign) -> list[str]:
     return [t.id for t in node.targets if isinstance(t, ast.Name)]
 
 
-def collect_ast_declarations(tree: ast.Module, lines: Sequence[str]) -> list[Declaration]:
+def collect_ast_declarations(
+    tree: ast.Module, lines: Sequence[str]
+) -> list[Declaration]:
     out: list[Declaration] = []
     for node in tree.body:
         if is_simple_assign(node):
-            assert node.lineno is not None
-            assert node.end_lineno is not None
             src = slice_lines(lines, node.lineno, node.end_lineno)
             h = ast_hash(node)
             for name in assign_names(node):
-                out.append(Declaration("assign", name, node.lineno, node.end_lineno, src, h))
+                out.append(
+                    Declaration("assign", name, node.lineno, node.end_lineno, src, h)
+                )
         elif isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
-            assert node.lineno is not None
-            assert node.end_lineno is not None
             out.append(
                 Declaration(
                     "function",
@@ -128,8 +131,6 @@ def collect_ast_declarations(tree: ast.Module, lines: Sequence[str]) -> list[Dec
                 )
             )
         elif isinstance(node, ast.ClassDef):
-            assert node.lineno is not None
-            assert node.end_lineno is not None
             out.append(
                 Declaration(
                     "class",
@@ -144,18 +145,18 @@ def collect_ast_declarations(tree: ast.Module, lines: Sequence[str]) -> list[Dec
 
 
 def cmd_const(args: argparse.Namespace) -> int:
-
-    from dh import atomic_write
-
     target: Path = args.file
     if not target.exists():
         print(f"File not found: {target}")
         return 1
+
     pattern = re.compile(r"^\s*([a-zA-Z_][a-zA-Z0-9_]*)\s*=")
     lines = target.read_text().splitlines(keepends=True)
+
     first_seen: set[str] = set()
     dup_lines: list[str] = []
     dup_idx: set[int] = set()
+
     for idx, line in enumerate(lines):
         m = pattern.match(line)
         if not m:
@@ -166,16 +167,20 @@ def cmd_const(args: argparse.Namespace) -> int:
             dup_idx.add(idx)
         else:
             first_seen.add(name)
+
     if not dup_lines:
         print("No duplicates found.")
         return 0
+
     kept = [ln for i, ln in enumerate(lines) if i not in dup_idx]
-    atomic_write(target, "".join(kept))
+    target.write_text("".join(kept))
+
     out_path = target.parent / args.dup_file
     with out_path.open("a") as f:
         f.write(f"\n# Duplicate declarations from {target.name}\n")
         for ln in dup_lines:
             f.write(ln)
+
     print("Kept the first declaration of each constant.")
     print(f"Moved {len(dup_lines)} duplicate declarations to {out_path}")
     print(f"Updated {target} in place.")
@@ -183,8 +188,6 @@ def cmd_const(args: argparse.Namespace) -> int:
 
 
 def _ast_process_file(job: tuple[str, str]) -> tuple[str, int, str | None]:
-    from dh import atomic_write
-
     path_str, suffix = job
     path = Path(path_str)
     text = path.read_text(encoding="utf-8")
@@ -193,16 +196,20 @@ def _ast_process_file(job: tuple[str, str]) -> tuple[str, int, str | None]:
         tree = ast.parse(text)
     except SyntaxError as e:
         return path_str, 0, f"Syntax error in {path}: {e}"
+
     decls = collect_ast_declarations(tree, lines)
-    seen_keys: set[tuple[str, str]] = set()
-    seen_hashes: set[tuple[str, str]] = set()
+
+    seen_keys: set[tuple[str, str]] = set()  # (kind, name)
+    seen_hashes: set[tuple[str, str]] = set()  # (kind, content_hash)
     dup_ranges: list[tuple[int, int]] = []
     dup_records: list[tuple[Declaration, str]] = []
     ranges_seen: set[tuple[int, int]] = set()
+
     for d in decls:
         key_name = (d.kind, d.name)
         key_hash = (d.kind, d.content_hash)
         rng = (d.lineno, d.end_lineno)
+
         reason: str | None = None
         if key_name in seen_keys:
             reason = f"duplicate {d.kind} name: {d.name}"
@@ -211,17 +218,22 @@ def _ast_process_file(job: tuple[str, str]) -> tuple[str, int, str | None]:
         else:
             seen_keys.add(key_name)
             seen_hashes.add(key_hash)
+
         if reason and rng not in ranges_seen:
             dup_ranges.append(rng)
             dup_records.append((d, reason))
             ranges_seen.add(rng)
+
     if not dup_ranges:
         return path_str, 0, None
+
     to_strip: set[int] = set()
     for start, end in dup_ranges:
         to_strip.update(range(start, end + 1))
+
     kept = [ln for i, ln in enumerate(lines, start=1) if i not in to_strip]
-    atomic_write(path, "".join(kept), encoding="utf-8")
+    path.write_text("".join(kept), encoding="utf-8")
+
     out_path = path.parent / f"{path.stem}{suffix}"
     buf: list[str] = [f"\n# Duplicates moved from {path.name}\n"]
     for d, reason in dup_records:
@@ -231,13 +243,11 @@ def _ast_process_file(job: tuple[str, str]) -> tuple[str, int, str | None]:
             buf.append("\n")
     with out_path.open("a", encoding="utf-8") as f:
         f.write("".join(buf))
+
     return path_str, len(dup_ranges), None
 
 
 def cmd_ast(args: argparse.Namespace) -> int:
-
-    from dh import MAX_WORKERS
-
     targets: list[Path] = []
     if args.paths:
         for p in args.paths:
@@ -249,13 +259,17 @@ def cmd_ast(args: argparse.Namespace) -> int:
                 print(f"Skipping (not found): {p}", file=sys.stderr)
     else:
         targets = list(iter_py_files(Path.cwd()))
+
     if not targets:
         print("No Python files to process.")
         return 0
+
     jobs = [(str(p), args.suffix) for p in targets]
-    workers = MAX_WORKERS
+
+    workers = args.workers
     if workers <= 0:
         workers = min(len(jobs), os.cpu_count() or 1)
+
     moved_total = 0
     if workers > 1 and len(jobs) > 1:
         with ProcessPoolExecutor(max_workers=workers) as ex:
@@ -275,6 +289,7 @@ def cmd_ast(args: argparse.Namespace) -> int:
             if count:
                 moved_total += count
                 print(f"Updated {path_str} (moved {count} block(s))")
+
     if moved_total == 0:
         print("No duplicate top-level assignments/functions/classes found.")
     else:
@@ -283,19 +298,19 @@ def cmd_ast(args: argparse.Namespace) -> int:
 
 
 def _ts_make_parser():
-    from tree_sitter import Language, Parser
-    import tree_sitter_python as tsp
+    import tree_sitter_python as tsp  # type: ignore
+    from tree_sitter import Language, Parser  # type: ignore
 
     parser = Parser()
     parser.language = Language(tsp.language())
     return parser
 
 
-def _ts_node_text(src_bytes: bytes, node: Any) -> str:
+def _ts_node_text(src_bytes: bytes, node) -> str:
     return src_bytes[node.start_byte : node.end_byte].decode("utf-8", errors="replace")
 
 
-def _ts_collect(path: Path, parser: Any) -> list[Declaration]:
+def _ts_collect(path: Path, parser) -> list[Declaration]:
     text = read_text_safe(path)
     if text is None:
         return []
@@ -303,6 +318,7 @@ def _ts_collect(path: Path, parser: Any) -> list[Declaration]:
     tree = parser.parse(src_bytes)
     root = tree.root_node
     out: list[Declaration] = []
+
     for node in root.children:
         if node.type in ("function_definition", "class_definition"):
             name_node = node.child_by_field_name("name")
@@ -348,8 +364,6 @@ def _ts_collect(path: Path, parser: Any) -> list[Declaration]:
 
 
 def _ts_write_output(representatives: dict[str, Declaration], out_path: Path) -> None:
-    from dh import atomic_write
-
     parts = [
         "# Auto-generated file",
         "# Contains duplicate top-level constants, functions, and classes.",
@@ -361,16 +375,14 @@ def _ts_write_output(representatives: dict[str, Declaration], out_path: Path) ->
             continue
         emitted.add(h)
         parts.append(f"# Duplicate {d.kind}: {d.name}")
-        source_path = getattr(d, "path", None)
-        if source_path:
-            parts.append(f"# Source: {source_path}")
+        if getattr(d, "path", None):
+            parts.append(f"# Source: {d.path}")
         parts.append(d.source)
         parts.append("")
-    atomic_write(out_path, "\n".join(parts), encoding="utf-8")
+    out_path.write_text("\n".join(parts), encoding="utf-8")
 
 
 def cmd_ts(args: argparse.Namespace) -> int:
-
     try:
         parser = _ts_make_parser()
     except ImportError as e:
@@ -379,14 +391,22 @@ def cmd_ts(args: argparse.Namespace) -> int:
             file=sys.stderr,
         )
         return 2
+
     roots = args.paths or [Path.cwd()]
-    output_path = (Path.cwd() / args.output).resolve() if not Path(args.output).is_absolute() else Path(args.output)
+    output_path = (
+        (Path.cwd() / args.output).resolve()
+        if not Path(args.output).is_absolute()
+        else Path(args.output)
+    )
+
     exclude_names: set[str] = set(args.exclude or [])
     exclude_names.add(output_path.name)
     if args.exclude_self:
         exclude_names.add(Path(sys.argv[0]).name)
+
     seen: dict[str, Declaration] = {}
     dups: dict[str, Declaration] = {}
+
     for root in roots:
         for file in iter_py_files(root, exclude_names=exclude_names):
             for d in _ts_collect(file, parser):
@@ -394,9 +414,11 @@ def cmd_ts(args: argparse.Namespace) -> int:
                     dups[d.content_hash] = seen[d.content_hash]
                 else:
                     seen[d.content_hash] = d
+
     if not dups:
         print("No duplicates found.")
         return 0
+
     _ts_write_output(dups, output_path)
     print(f"Found {len(dups)} duplicate items.")
     print(f"Wrote them to: {output_path}")
@@ -409,17 +431,19 @@ def _append(path: Path, text: str) -> None:
 
 
 def cmd_refactor(args: argparse.Namespace) -> int:
-
     input_dir: Path = args.input_dir.resolve()
     out_dir: Path = args.output_dir
     out_dir.mkdir(parents=True, exist_ok=True)
+
     func_file = out_dir / "func.py"
     cls_file = out_dir / "classes.py"
     const_file = out_dir / "const.py"
     init_file = out_dir / "__init__.py"
+
     for f in (func_file, cls_file, const_file, init_file):
         if f.exists():
             f.unlink()
+
     for path in iter_py_files(input_dir, exclude_names={out_dir.name}):
         try:
             rel = path.relative_to(input_dir)
@@ -433,6 +457,7 @@ def cmd_refactor(args: argparse.Namespace) -> int:
         except (OSError, UnicodeDecodeError, SyntaxError) as e:
             print(f"Skipping {path}: {e}", file=sys.stderr)
             continue
+
         for node in ast.walk(tree):
             if isinstance(node, ast.FunctionDef):
                 seg = ast.get_source_segment(source, node) or ""
@@ -443,59 +468,67 @@ def cmd_refactor(args: argparse.Namespace) -> int:
             elif is_simple_assign(node):
                 seg = ast.get_source_segment(source, node) or ""
                 _append(const_file, seg)
+
+    # __init__.py
     with init_file.open("w", encoding="utf-8") as f:
         f.write("from .func import *\n")
         f.write("from .classes import *\n")
         f.write("from .const import *\n")
+
     print(f"Wrote refactor output to {out_dir}/")
     return 0
 
 
 def build_parser() -> argparse.ArgumentParser:
-
     parser = argparse.ArgumentParser(
         prog="dedup_tool",
         description=__doc__,
         formatter_class=argparse.RawDescriptionHelpFormatter,
     )
     sub = parser.add_subparsers(dest="command", required=True)
+
     p_const = sub.add_parser(
         "const",
         help="Regex-based duplicate-constant removal in a single file.",
     )
     p_const.add_argument("file", type=Path, help="Python file to dedup in place.")
     p_const.add_argument(
-        "-d",
         "--dup-file",
         default="dup_const.py",
         help="Name of the archive file written next to FILE (default: dup_const.py).",
     )
     p_const.set_defaults(func=cmd_const)
+
     p_ast = sub.add_parser(
         "ast",
         help="AST-based dedup across one or more paths (default: cwd).",
     )
-    p_ast.add_argument("paths", nargs="*", type=Path, help="Files or directories. Empty = walk cwd.")
     p_ast.add_argument(
-        "-s",
+        "paths", nargs="*", type=Path, help="Files or directories. Empty = walk cwd."
+    )
+    p_ast.add_argument(
         "--suffix",
         default="_dups.py",
         help="Suffix for per-file archive (default: _dups.py).",
     )
+    p_ast.add_argument(
+        "--workers", type=int, default=0, help="Parallel workers (0 = auto)."
+    )
     p_ast.set_defaults(func=cmd_ast)
+
     p_ts = sub.add_parser(
         "ts",
         help="Tree-sitter content dedup (diduper/tsdeduper).",
     )
-    p_ts.add_argument("paths", nargs="*", type=Path, help="Roots to scan (default: cwd).")
     p_ts.add_argument(
-        "-o",
+        "paths", nargs="*", type=Path, help="Roots to scan (default: cwd)."
+    )
+    p_ts.add_argument(
         "--output",
         default="utils.py",
         help="File to write representative duplicates to (default: utils.py).",
     )
     p_ts.add_argument(
-        "-e",
         "--exclude",
         action="append",
         default=[],
@@ -503,31 +536,30 @@ def build_parser() -> argparse.ArgumentParser:
         help="Basename to skip (repeatable).",
     )
     p_ts.add_argument(
-        "-E",
         "--exclude-self",
         action="store_true",
         help="Skip the running script's own file (diduper default).",
     )
     p_ts.set_defaults(func=cmd_ts)
+
     p_ref = sub.add_parser(
         "refactor",
         help="Extract top-level defs/classes/consts into a package.",
     )
     p_ref.add_argument(
-        "-i",
         "--input-dir",
         type=Path,
-        default=Path(),
+        default=Path("."),
         help="Directory to scan (default: .).",
     )
     p_ref.add_argument(
-        "-O",
         "--output-dir",
         type=Path,
         default=Path("output"),
         help="Output package directory (default: output).",
     )
     p_ref.set_defaults(func=cmd_refactor)
+
     return parser
 
 

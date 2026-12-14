@@ -1,22 +1,4 @@
 #!/data/data/com.termux/files/usr/bin/env python
-
-"""
-Compress or decompress files and folders with seven codecs. Picks the algorithm with the flags (-z zstd, -x xz, -7 7z, -g gzip, -b bz2, -r brotli, -l lz4), compresses the single files in memory or in chunks and the folders asynchronously, and -d decompresses the archives again.
-
-Usage:
-    compresstools [-z|-x|-7|-g|-b|-r|-l] [-d] [paths ...]
-
-Options:
-    -z, --zstd Use Zstandard compression -x, --xz Use XZ/LZMA compression -7, --7z Use 7-Zip compression -g, --gzip Use Gzip compression -b, --bz2 Use Bzip2 compression -r, --brotli Use Brotli compression -l, --lz4 Use LZ4 compression -d, --decompress Decompress files
-
-Examples:
-    $ compresstools -z big.log $ compresstools -x -d big.log.xz
-
-Command-line script:
-    run python compresstools.py or the compresstools command.
-
-"""
-
 from __future__ import annotations
 
 import argparse
@@ -24,14 +6,17 @@ import asyncio
 import bz2
 import gzip
 import sys
-
 from pathlib import Path
-from typing import TYPE_CHECKING
-from typing import Any
 
+import brotlicffi as brotli
+import lz4.frame
+import py7zr
+import zstandard as zstd
+from dh import fsz, get_dirs, get_files
 
-CHUNK_SIZE: int = 1024 * 1024
-COMPRESSORS: dict[str, Any] = {}
+MAX_WORKERS = 4
+CHUNK_SIZE = 1024 * 1024
+COMPRESSORS = {}
 
 
 def setup_compressors() -> None:
@@ -106,18 +91,14 @@ def should_compress(path: Path, compressor: str) -> bool:
 
 
 def compress_in_memory(path: Path, out_path: Path, compressor: str) -> bool:
-
-    import brotlicffi as brotli
-    import lz4.frame
-    import py7zr
-    import zstandard as zstd
-
     try:
         with open(path, "rb") as f:
             data = f.read()
         with open(out_path, "wb") as f:
             if compressor == "zstd":
-                cctx = zstd.ZstdCompressor(level=COMPRESSORS["zstd"]["settings"]["level"])
+                cctx = zstd.ZstdCompressor(
+                    level=COMPRESSORS["zstd"]["settings"]["level"]
+                )
                 f.write(cctx.compress(data))
             elif compressor == "gzip":
                 f.write(
@@ -145,13 +126,17 @@ def compress_in_memory(path: Path, out_path: Path, compressor: str) -> bool:
                 f.write(
                     lz4.frame.compress(
                         data,
-                        compression_level=COMPRESSORS["lz4"]["settings"]["compression_level"],
+                        compression_level=COMPRESSORS["lz4"]["settings"][
+                            "compression_level"
+                        ],
                     )
                 )
             elif compressor == "xz":
                 import lzma
 
-                cctx = lzma.LZMACompressor(preset=COMPRESSORS["xz"]["settings"]["preset"])
+                cctx = lzma.LZMACompressor(
+                    preset=COMPRESSORS["xz"]["settings"]["preset"]
+                )
                 f.write(cctx.compress(data))
                 f.write(cctx.flush())
             elif compressor == "py7zr":
@@ -164,13 +149,9 @@ def compress_in_memory(path: Path, out_path: Path, compressor: str) -> bool:
         return False
 
 
-def compress_chunked(path: Path, out_path: Path, original_size: int, compressor: str) -> bool:
-
-    import brotlicffi as brotli
-    import lz4.frame
-    import py7zr
-    import zstandard as zstd
-
+def compress_chunked(
+    path: Path, out_path: Path, original_size: int, compressor: str
+) -> bool:
     try:
         if compressor == "zstd":
             cctx = zstd.ZstdCompressor(level=COMPRESSORS["zstd"]["settings"]["level"])
@@ -234,7 +215,9 @@ def compress_chunked(path: Path, out_path: Path, original_size: int, compressor:
                     compressed = lz4.frame.compress_chunk(
                         context,
                         chunk,
-                        compression_level=COMPRESSORS["lz4"]["settings"]["compression_level"],
+                        compression_level=COMPRESSORS["lz4"]["settings"][
+                            "compression_level"
+                        ],
                     )
                     outf.write(compressed)
         elif compressor == "xz":
@@ -242,7 +225,9 @@ def compress_chunked(path: Path, out_path: Path, original_size: int, compressor:
 
             with (
                 open(path, "rb") as inf,
-                lzma.open(out_path, "wb", preset=COMPRESSORS["xz"]["settings"]["preset"]) as outf,
+                lzma.open(
+                    out_path, "wb", preset=COMPRESSORS["xz"]["settings"]["preset"]
+                ) as outf,
             ):
                 while True:
                     chunk = inf.read(CHUNK_SIZE)
@@ -259,12 +244,6 @@ def compress_chunked(path: Path, out_path: Path, original_size: int, compressor:
 
 
 def decompress_file(path: Path, compressor: str) -> bool:
-
-    import brotlicffi as brotli
-    import lz4.frame
-    import py7zr
-    import zstandard as zstd
-
     try:
         out_path = path.with_suffix("")
         if compressor == "zstd":
@@ -327,8 +306,6 @@ def decompress_file(path: Path, compressor: str) -> bool:
 
 
 def decompress_archive(archive_path: Path, compressor: str) -> bool:
-    import py7zr
-
     try:
         if compressor == "py7zr":
             with py7zr.SevenZipFile(archive_path, "r") as archive:
@@ -344,12 +321,14 @@ def decompress_archive(archive_path: Path, compressor: str) -> bool:
         return False
 
 
-async def compress_folder_async(dir_path: Path, archive_path: str, compressor: str) -> bool:
-    import py7zr
-
+async def compress_folder_async(
+    dir_path: Path, archive_path: str, compressor: str
+) -> bool:
     try:
         if compressor == "py7zr":
-            with py7zr.SevenZipFile(f"{archive_path}{COMPRESSORS[compressor]['ext']}", "w") as archive:
+            with py7zr.SevenZipFile(
+                f"{archive_path}{COMPRESSORS[compressor]['ext']}", "w"
+            ) as archive:
                 archive.writeall(dir_path, arcname=dir_path.name)
         else:
             print(f"  ⚠️  Folder compression not fully implemented for {compressor}")
@@ -361,15 +340,13 @@ async def compress_folder_async(dir_path: Path, archive_path: str, compressor: s
 
 
 async def process_compress(compressor: str) -> None:
-    from dh import MAX_WORKERS, fsz, get_dirs, get_files
-
     cwd = Path.cwd()
     print(f"\n🔧 {compressor.upper()} Compression settings:")
     for key, value in COMPRESSORS[compressor]["settings"].items():
         print(f"   {key}: {value}")
     print(f"   Parallel workers: {MAX_WORKERS}")
     print(f"   Chunk size: {fsz(CHUNK_SIZE)}")
-    dirs_to_compress = list(get_dirs(cwd))
+    dirs_to_compress = get_dirs(cwd)
     if dirs_to_compress:
         print(f"\n📁 Compressing {len(dirs_to_compress)} directories...")
         for dir_path in sorted(dirs_to_compress):
@@ -384,7 +361,9 @@ async def process_compress(compressor: str) -> None:
     if not files_to_compress:
         print("\n📄 No files to compress")
         return
-    print(f"\n📄 Compressing {len(files_to_compress)} files with {compressor.upper()}...")
+    print(
+        f"\n📄 Compressing {len(files_to_compress)} files with {compressor.upper()}..."
+    )
     total_original = 0
     total_compressed = 0
     successful = 0
@@ -405,7 +384,9 @@ async def process_compress(compressor: str) -> None:
             if compressed_size > 0 and compressed_size < original_size:
                 path.unlink()
                 reduction = (original_size - compressed_size) / original_size * 40
-                print(f"  ✓ {path.name}: {reduction:.1f}% saved ({fsz(original_size)} → {fsz(compressed_size)})")
+                print(
+                    f"  ✓ {path.name}: {reduction:.1f}% saved ({fsz(original_size)} → {fsz(compressed_size)})"
+                )
                 successful += 1
                 total_compressed += compressed_size
             else:
@@ -427,8 +408,6 @@ async def process_compress(compressor: str) -> None:
 
 
 async def process_decompress(compressor: str) -> None:
-    from dh import fsz, get_files
-
     cwd = Path.cwd()
     archive_ext = COMPRESSORS[compressor]["tar_ext"]
     archives = [p for p in cwd.glob(f"*{archive_ext}") if p.is_file()]
@@ -437,14 +416,22 @@ async def process_decompress(compressor: str) -> None:
         for archive in sorted(archives):
             print(f"\n  Decompressing {archive.name}...")
             decompress_archive(archive, compressor)
-    files_to_decompress = [p for p in get_files(cwd) if p.suffix == COMPRESSORS[compressor]["ext"]]
+    files_to_decompress = [
+        p for p in get_files(cwd) if p.suffix == COMPRESSORS[compressor]["ext"]
+    ]
     if not files_to_decompress:
         print("\n📄 No files to decompress")
         return
-    files_to_decompress = [p for p in files_to_decompress if not p.name.endswith(COMPRESSORS[compressor]["tar_ext"])]
+    files_to_decompress = [
+        p
+        for p in files_to_decompress
+        if not p.name.endswith(COMPRESSORS[compressor]["tar_ext"])
+    ]
     if not files_to_decompress:
         return
-    print(f"\n📄 Decompressing {len(files_to_decompress)} {compressor.upper()} files...")
+    print(
+        f"\n📄 Decompressing {len(files_to_decompress)} {compressor.upper()} files..."
+    )
     total_original = 0
     total_decompressed = 0
     successful = 0
@@ -497,7 +484,6 @@ def check_compressor_availability(compressor: str) -> bool:
 
 
 def main() -> None:
-
     setup_compressors()
     parser = argparse.ArgumentParser(
         description="Multi-format compression/decompression tool",
@@ -522,14 +508,30 @@ Examples:
         """,
     )
     method_group = parser.add_mutually_exclusive_group()
-    method_group.add_argument("-z", "--zstd", action="store_true", help="Use Zstandard compression")
-    method_group.add_argument("-x", "--xz", action="store_true", help="Use XZ/LZMA compression")
-    method_group.add_argument("-7", "--7z", action="store_true", help="Use 7-Zip compression")
-    method_group.add_argument("-g", "--gzip", action="store_true", help="Use Gzip compression")
-    method_group.add_argument("-b", "--bz2", action="store_true", help="Use Bzip2 compression")
-    method_group.add_argument("-r", "--brotli", action="store_true", help="Use Brotli compression")
-    method_group.add_argument("-l", "--lz4", action="store_true", help="Use LZ4 compression")
-    parser.add_argument("-d", "--decompress", action="store_true", help="Decompress files")
+    method_group.add_argument(
+        "-z", "--zstd", action="store_true", help="Use Zstandard compression"
+    )
+    method_group.add_argument(
+        "-x", "--xz", action="store_true", help="Use XZ/LZMA compression"
+    )
+    method_group.add_argument(
+        "-7", "--7z", action="store_true", help="Use 7-Zip compression"
+    )
+    method_group.add_argument(
+        "-g", "--gzip", action="store_true", help="Use Gzip compression"
+    )
+    method_group.add_argument(
+        "-b", "--bz2", action="store_true", help="Use Bzip2 compression"
+    )
+    method_group.add_argument(
+        "-r", "--brotli", action="store_true", help="Use Brotli compression"
+    )
+    method_group.add_argument(
+        "-l", "--lz4", action="store_true", help="Use LZ4 compression"
+    )
+    parser.add_argument(
+        "-d", "--decompress", action="store_true", help="Decompress files"
+    )
     args = parser.parse_args()
     compressor = "zstd"
     if args.xz:

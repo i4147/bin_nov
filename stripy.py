@@ -1,14 +1,24 @@
 #!/data/data/com.termux/files/usr/bin/env python
+"""Recursively strip comments and docstrings from Python files in-place.
 
-"""
-Strip the docstrings from Python files with libcst. Removes the module, class and function docstrings (optionally only the short ones), collapses the emptied bodies to pass, keeps the formatting of the rest of the code intact and processes the tree in a worker pool with a per-file report.
+Uses :mod:`libcst` so that only comments / docstrings are removed without
+reformatting the rest of the file.
 
-Usage:
-    stripy [paths ...]
+* If stripping a docstring leaves a function/class body empty, a ``pass``
+  statement is inserted so the result stays valid Python.
+* The transformed source is re-parsed with :mod:`ast` *and* :mod:`libcst`
+  before writing; if it is not valid Python the file is left untouched.
+* Files are processed in parallel with a :class:`multiprocessing.Pool` of
+  ``WORKERS`` workers using :meth:`multiprocessing.pool.Pool.starmap`.
+* Every action and every error is reported through :mod:`loguru`.
 
-Examples:
-    $ stripy pkg/ Runs as a script (python stripy.py) in the directory it should act on; the module can also be imported.
+Usage::
 
+    strip_comments.py [PATH ...]
+
+Every ``PATH`` may be either a Python file or a directory; directories are
+searched recursively for ``*.py`` files.  With no arguments the current
+directory is used.
 """
 
 from __future__ import annotations
@@ -16,13 +26,14 @@ from __future__ import annotations
 import ast
 import multiprocessing as mp
 import sys
-
-from typing import TYPE_CHECKING
 from dataclasses import dataclass
 from pathlib import Path
+from typing import Sequence
 
 import libcst as cst
-from typing import Sequence
+from loguru import logger
+
+WORKERS: int = 8
 
 
 @dataclass(slots=True)
@@ -40,11 +51,17 @@ def _pass_stmt() -> cst.SimpleStatementLine:
 
 
 def _is_docstring_small(stmt: cst.BaseSmallStatement) -> bool:
-    return isinstance(stmt, cst.Expr) and isinstance(stmt.value, (cst.SimpleString, cst.ConcatenatedString))
+    return isinstance(stmt, cst.Expr) and isinstance(
+        stmt.value, (cst.SimpleString, cst.ConcatenatedString)
+    )
 
 
 def _is_docstring_stmt(stmt: cst.BaseStatement) -> bool:
-    return isinstance(stmt, cst.SimpleStatementLine) and len(stmt.body) == 1 and _is_docstring_small(stmt.body[0])
+    return (
+        isinstance(stmt, cst.SimpleStatementLine)
+        and len(stmt.body) == 1
+        and _is_docstring_small(stmt.body[0])
+    )
 
 
 def _strip_first_docstring(
@@ -67,6 +84,7 @@ def _strip_suite(body: cst.BaseSuite, counters: dict[str, int]) -> cst.BaseSuite
     if isinstance(body, cst.IndentedBlock):
         new_inner = _strip_first_docstring(body.body, counters, ensure_body=True)
         return body.with_changes(body=new_inner)
+
     if isinstance(body, cst.SimpleStatementSuite):
         inner = list(body.body)
         if inner and _is_docstring_small(inner[0]):
@@ -76,6 +94,7 @@ def _strip_suite(body: cst.BaseSuite, counters: dict[str, int]) -> cst.BaseSuite
             inner = [cst.Pass()]
             counters["passes"] += 1
         return body.with_changes(body=inner)
+
     return body
 
 
@@ -88,24 +107,41 @@ class StripTransformer(cst.CSTTransformer):
             "passes": 0,
         }
 
-    def leave_Module(self, original_node: cst.Module, updated_node: cst.Module) -> cst.Module:
-        return updated_node.with_changes(body=_strip_first_docstring(updated_node.body, self.counters))
+    def leave_Module(
+        self, original_node: cst.Module, updated_node: cst.Module
+    ) -> cst.Module:
+        return updated_node.with_changes(
+            body=_strip_first_docstring(updated_node.body, self.counters)
+        )
 
     def _strip_callable(
         self,
-        updated_node: cst.FunctionDef | cst.ClassDef,
-    ) -> cst.FunctionDef | cst.ClassDef:
+        updated_node: cst.FunctionDef | cst.AsyncFunctionDef | cst.ClassDef,
+    ) -> cst.FunctionDef | cst.AsyncFunctionDef | cst.ClassDef:
         new_body = _strip_suite(updated_node.body, self.counters)
         if new_body is updated_node.body:
             return updated_node
         return updated_node.with_changes(body=new_body)
 
-    def leave_FunctionDef(self, original_node: cst.FunctionDef, updated_node: cst.FunctionDef) -> cst.FunctionDef:
+    def leave_FunctionDef(
+        self, original_node: cst.FunctionDef, updated_node: cst.FunctionDef
+    ) -> cst.FunctionDef:
         result = self._strip_callable(updated_node)
         assert isinstance(result, cst.FunctionDef)
         return result
 
-    def leave_ClassDef(self, original_node: cst.ClassDef, updated_node: cst.ClassDef) -> cst.ClassDef:
+    def leave_AsyncFunctionDef(
+        self,
+        original_node: cst.AsyncFunctionDef,
+        updated_node: cst.AsyncFunctionDef,
+    ) -> cst.AsyncFunctionDef:
+        result = self._strip_callable(updated_node)
+        assert isinstance(result, cst.AsyncFunctionDef)
+        return result
+
+    def leave_ClassDef(
+        self, original_node: cst.ClassDef, updated_node: cst.ClassDef
+    ) -> cst.ClassDef:
         result = self._strip_callable(updated_node)
         assert isinstance(result, cst.ClassDef)
         return result
@@ -120,7 +156,9 @@ class StripTransformer(cst.CSTTransformer):
             return updated_node.with_changes(comment=None)
         return updated_node
 
-    def leave_EmptyLine(self, original_node: cst.EmptyLine, updated_node: cst.EmptyLine) -> cst.EmptyLine:
+    def leave_EmptyLine(
+        self, original_node: cst.EmptyLine, updated_node: cst.EmptyLine
+    ) -> cst.EmptyLine:
         if updated_node.comment is not None:
             self.counters["comments"] += 1
             return updated_node.with_changes(comment=None)
@@ -128,11 +166,8 @@ class StripTransformer(cst.CSTTransformer):
 
 
 def process_file(path: Path) -> FileReport:
-
-    from dh import atomic_write
-    from loguru import logger
-
     report = FileReport(path=path)
+
     try:
         source = path.read_text(encoding="utf-8")
     except UnicodeDecodeError as exc:
@@ -143,26 +178,31 @@ def process_file(path: Path) -> FileReport:
         logger.error("skip (read error) {}: {}", path, exc)
         report.skipped = True
         return report
+
     try:
         module = cst.parse_module(source)
     except cst.ParserSyntaxError as exc:
         logger.error("skip (parse error) {}: {}", path, exc)
         report.skipped = True
         return report
+
     transformer = StripTransformer()
     try:
         new_module = module.visit(transformer)
-    except Exception as exc:
+    except Exception as exc:  # noqa: BLE001 - transformer must never abort the pool
         logger.exception("transformer crashed on {}: {}", path, exc)
         report.skipped = True
         return report
+
     report.docstrings_removed = transformer.counters["docstrings"]
     report.comments_removed = transformer.counters["comments"]
     report.pass_inserted = transformer.counters["passes"]
+
     new_code = new_module.code
     if new_code == source:
         logger.debug("unchanged {}", path)
         return report
+
     try:
         ast.parse(new_code)
     except SyntaxError as exc:
@@ -175,22 +215,25 @@ def process_file(path: Path) -> FileReport:
         logger.error("skip (libcst rejects output, not writing) {}: {}", path, exc)
         report.skipped = True
         return report
+
     try:
-        atomic_write(path, new_code, encoding="utf-8")
+        path.write_text(new_code, encoding="utf-8")
     except OSError as exc:
         logger.error("skip (write error) {}: {}", path, exc)
         report.skipped = True
         return report
+
     report.written = True
-    print(f"{path} | {report.docstrings_removed}| {report.comments_removed} | {report.pass_inserted}\n")
+    print(
+        f"{path} | {report.docstrings_removed}| {report.comments_removed} | {report.pass_inserted}\n"
+    )
     return report
 
 
 def _collect_python_files(inputs: Sequence[Path]) -> list[Path]:
-    from loguru import logger
-
     seen: set[Path] = set()
     collected: list[Path] = []
+
     for raw in inputs:
         path = raw.expanduser()
         if path.is_file():
@@ -209,33 +252,31 @@ def _collect_python_files(inputs: Sequence[Path]) -> list[Path]:
                     collected.append(resolved)
         else:
             logger.warning("path does not exist: {}", path)
+
     collected.sort()
     return collected
 
 
 def _configure_logger() -> None:
-
-    from loguru import logger
-
     logger.remove()
     logger.add(
         sys.stderr,
         level="INFO",
         format=(
-            "<green>{time:HH:mm:ss}</green> | <level>{level: <8}</level> | <cyan>{process.name}</cyan> | {message}"
+            "<green>{time:HH:mm:ss}</green> | "
+            "<level>{level: <8}</level> | "
+            "<cyan>{process.name}</cyan> | {message}"
         ),
         enqueue=True,
     )
 
 
 def main(argv: Sequence[str] | None = None) -> int:
-
-    from dh import MAX_WORKERS
-    from loguru import logger
-
     _configure_logger()
+
     raw_args = list(sys.argv[1:] if argv is None else argv)
-    inputs = [Path(a) for a in raw_args] if raw_args else [Path()]
+    inputs = [Path(a) for a in raw_args] if raw_args else [Path(".")]
+
     files = _collect_python_files(inputs)
     if not files:
         logger.warning(
@@ -243,9 +284,11 @@ def main(argv: Sequence[str] | None = None) -> int:
             ", ".join(str(p) for p in inputs),
         )
         return 0
-    chunksize = max(1, len(files) // (MAX_WORKERS * 4))
+
+    chunksize = max(1, len(files) // (WORKERS * 4))
+
     try:
-        with mp.Pool(processes=MAX_WORKERS) as pool:
+        with mp.Pool(processes=WORKERS) as pool:
             results: list[FileReport] = pool.starmap(
                 process_file,
                 ((f,) for f in files),
@@ -254,11 +297,13 @@ def main(argv: Sequence[str] | None = None) -> int:
     except KeyboardInterrupt:
         logger.warning("interrupted by user")
         return 130
+
     written = sum(1 for r in results if r.written)
     skipped = sum(1 for r in results if r.skipped)
     docstrings = sum(r.docstrings_removed for r in results)
     comments = sum(r.comments_removed for r in results)
     passes = sum(r.pass_inserted for r in results)
+
     return 0 if skipped == 0 else 2
 
 

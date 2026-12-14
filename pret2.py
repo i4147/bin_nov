@@ -1,30 +1,18 @@
 #!/data/data/com.termux/files/usr/bin/env python
-
-"""
-Format JavaScript, CSS, HTML, JSON and TypeScript files with prettier. Walks the current directory for the supported extensions (.min.js/.min.css/.d.ts excluded), runs prettier on each file with a timeout in a worker pool, and moves the files that fail into an error folder with a unique name. A summary of changed/failed files is printed at the end.
-
-Usage:
-    pret2
-
-Examples:
-    $ pret2 Runs as a script (python pret2.py) in the directory it should act on; the module can also be imported.
-
-"""
-
-from __future__ import annotations
+"""Format JS/TS/CSS/HTML/JSON files with Prettier: discover matching files under the current directory, run `prettier --write` on each in a multiprocessing pool of 8 workers, move failures into a sibling `error/` folder, and log progress via loguru."""
 
 import shutil
-from multiprocessing.pool import Pool
-
 import subprocess
-from typing import TYPE_CHECKING
+from multiprocessing.pool import Pool
 from pathlib import Path
-from typing import NamedTuple
-from typing import Final
+from typing import Final, NamedTuple
 
+from loguru import logger
 
+MAX_WORKERS: Final[int] = 8
 PRETTIER_TIMEOUT_SECONDS: Final[int] = 900
 ERROR_DIR_NAME: Final[str] = "error"
+
 EXTENSIONS: Final[tuple[str, ...]] = (
     ".js",
     ".css",
@@ -38,6 +26,7 @@ EXTENSIONS: Final[tuple[str, ...]] = (
     ".tsm",
     ".jsm",
 )
+
 EXCLUDE_PATTERNS: Final[tuple[str, ...]] = (
     ".min.js",
     ".min.css",
@@ -58,7 +47,6 @@ def should_format(path: Path) -> bool:
 
 
 def get_files_to_format(cwd: Path) -> list[Path]:
-
     files: list[Path] = []
     for path in cwd.rglob("*"):
         if path.is_dir():
@@ -71,7 +59,6 @@ def get_files_to_format(cwd: Path) -> list[Path]:
 
 
 def unique_path(path: Path) -> Path:
-
     if not path.exists():
         return path
     stem: str = path.stem
@@ -86,9 +73,6 @@ def unique_path(path: Path) -> Path:
 
 
 def move_to_error_folder(path: Path) -> Path | None:
-
-    from loguru import logger
-
     error_dir: Path = path.parent / ERROR_DIR_NAME
     error_dir.mkdir(exist_ok=True)
     dest: Path = unique_path(error_dir / path.name)
@@ -101,7 +85,6 @@ def move_to_error_folder(path: Path) -> Path | None:
 
 
 def format_file(path: Path) -> FormatResult:
-
     try:
         result: subprocess.CompletedProcess[str] = subprocess.run(
             ["prettier", "--write", str(path)],
@@ -129,26 +112,29 @@ def process_file_wrapper(path: Path) -> FormatResult:
 
 
 def main() -> None:
-
-    from dh import MAX_WORKERS
-    from loguru import logger
-
     cwd: Path = Path.cwd()
     files: list[Path] = get_files_to_format(cwd)
+
     if not files:
         logger.info("No files found to format.")
         return
+
     logger.info("{} files found", len(files))
+
     success_count: int = 0
     error_count: int = 0
+
     with Pool(processes=MAX_WORKERS) as pool:
         for result in pool.imap_unordered(process_file_wrapper, files):
             if result.success:
                 logger.info("✅ Formatted: {}", result.path.name)
                 success_count += 1
             else:
-                logger.error("❌ Error: {} | Reason: {}", result.path.name, result.error_msg)
+                logger.error(
+                    "❌ Error: {} | Reason: {}", result.path.name, result.error_msg
+                )
                 error_count += 1
+
     logger.info("Summary: {} success, {} errors.", success_count, error_count)
 
 

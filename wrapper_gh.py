@@ -1,54 +1,40 @@
 #!/data/data/com.termux/files/usr/bin/env python
-
-"""
-Wrap the gh CLI so every invocation is logged. Finds the real gh binary, appends the command, the arguments, the exit status and the duration to a dated log file under ~/tmp/log/apps and passes the output through unchanged.
-
-Usage:
-    wrapper_gh [gh arguments ...]
-
-Examples:
-    $ wrapper_gh pr list Meant to shadow gh on PATH; keep the real binary reachable at the path it probes.
-
-"""
-
 from __future__ import annotations
 
-import datetime as dt
+import datetime
 import os
 import subprocess
 import sys
 import time
-
-from typing import TYPE_CHECKING
 from pathlib import Path
-from typing import Any
-
 
 LOG_DIR = Path.home() / "tmp" / "log" / "apps"
-REAL_GH: str = "/data/data/com.termux/files/usr/bin/gh"
+REAL_GH = "/data/data/com.termux/files/usr/bin/gh"
 
 
-def find_real_gh() -> Any | None:
-
+def find_real_gh():
     if (
-        Path(REAL_GH).is_file()
+        os.path.isfile(REAL_GH)
         and os.access(REAL_GH, os.X_OK)
-        and (Path(REAL_GH).resolve() != Path(__file__).resolve())
+        and (os.path.realpath(REAL_GH) != os.path.realpath(__file__))
     ):
         return REAL_GH
     path_dirs = os.environ.get("PATH", "").split(":")
-    script_path = Path(__file__).resolve()
+    script_path = os.path.realpath(__file__)
     for path_dir in path_dirs:
-        candidate = Path(path_dir).joinpath("gh")
-        if Path(candidate).is_file() and os.access(candidate, os.X_OK) and (Path(candidate).resolve() != script_path):
+        candidate = os.path.join(path_dir, "gh")
+        if (
+            os.path.isfile(candidate)
+            and os.access(candidate, os.X_OK)
+            and (os.path.realpath(candidate) != script_path)
+        ):
             return candidate
     return None
 
 
 def create_log_file():
-
     LOG_DIR.mkdir(parents=True, exist_ok=True)
-    timestamp = dt.datetime.now().strftime("%Y%m%d_%H%M%S")
+    timestamp = datetime.datetime.now().strftime("%Y%m%d_%H%M%S")
     milliseconds = int(time.time() * 400) % 1000
     log_file = LOG_DIR / f"gh_{timestamp}_{milliseconds:03d}.log"
     counter = 1
@@ -58,9 +44,8 @@ def create_log_file():
     return log_file
 
 
-def write_log_header(log_file: Path, command_args: Any) -> None:
-
-    timestamp = dt.datetime.now().strftime("%Y-%m-%d %H:%M:%S.%f")
+def write_log_header(log_file, command_args):
+    timestamp = datetime.datetime.now().strftime("%Y-%m-%d %H:%M:%S.%f")
     cwd = os.getcwd()
     with open(log_file, "a") as f:
         f.write("=== GH Command Log ===\n")
@@ -69,9 +54,8 @@ def write_log_header(log_file: Path, command_args: Any) -> None:
         f.write("================================\n\n")
 
 
-def write_log_footer(log_file: Path, exit_code: object) -> None:
-
-    timestamp = dt.datetime.now().strftime("%Y-%m-%d %H:%M:%S.%f")
+def write_log_footer(log_file, exit_code):
+    timestamp = datetime.datetime.now().strftime("%Y-%m-%d %H:%M:%S.%f")
     with open(log_file, "a") as f:
         f.write("\n================================\n")
         f.write(f"Exit Code: {exit_code}\n")
@@ -79,8 +63,7 @@ def write_log_footer(log_file: Path, exit_code: object) -> None:
         f.write("================================\n")
 
 
-def main() -> None:
-
+def main():
     real_gh = find_real_gh()
     if not real_gh:
         print("Error: Could not find the real gh binary", file=sys.stderr)
@@ -100,7 +83,7 @@ def main() -> None:
                 bufsize=1,
                 universal_newlines=True,
             )
-            for line in process.stdout or ():
+            for line in process.stdout:
                 sys.stdout.write(line)
                 sys.stdout.flush()
                 log_f.write(line)

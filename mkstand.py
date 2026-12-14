@@ -1,44 +1,27 @@
 #!/data/data/com.termux/files/usr/bin/env python
-
-"""
-Bundle HTML pages and their CSS into standalone documents. Inlines the local and remote stylesheets, rewrites the url(...) references as data URIs, embeds the images as base64 and writes the self-contained .html/.css files, fetching the remote resources with a 20-second timeout in a small pool.
-
-Usage:
-    mkstand [paths ...]
-
-Positional arguments:
-    paths ... Files or directories to process (default: current directory)
-
-Examples:
-    $ mkstand dist/
-
-Command-line script:
-    run python mkstand.py or the mkstand command.
-
-"""
-
-from __future__ import annotations
+"""Standalone HTML/CSS bundler: inline local and remote CSS/JS/images into HTML files by base64-encoding assets and replacing <link>/<script>/<img>/url() references, processing files in parallel with a fixed 8-process pool via multiprocessing.Pool.apply_async, using pathlib for all paths and loguru for logging."""
 
 import argparse
 import base64
 import mimetypes
-import time
-from multiprocessing import Pool
-from typing import cast
-from urllib.parse import urljoin, urlparse
-
-from typing import TYPE_CHECKING
-from pathlib import Path
 import re
 import sys
-
-from loguru import logger
+import time
+from multiprocessing import Pool
+from pathlib import Path
 from typing import Any
+from urllib.parse import urljoin, urlparse
 
+import requests
+from bs4 import BeautifulSoup
+from loguru import logger
 
 logger.remove()
-logger.add(sys.stderr, level="WARNING", format="<red>{level}</red> | <cyan>{message}</cyan>")
-IMAGE_EXT: set[str] = {
+logger.add(
+    sys.stderr, level="WARNING", format="<red>{level}</red> | <cyan>{message}</cyan>"
+)
+
+IMAGE_EXTENSIONS: set[str] = {
     ".png",
     ".jpg",
     ".jpeg",
@@ -56,18 +39,15 @@ POOL_SIZE: int = 8
 
 
 def is_remote(url: str) -> bool:
-
     return urlparse(url).scheme in ("http", "https") or url.startswith("//")
 
 
 def is_image(url: str) -> bool:
-
     ext = Path(urlparse(url).path).suffix.lower()
-    return ext in IMAGE_EXT
+    return ext in IMAGE_EXTENSIONS
 
 
 def get_mime_type(path: str) -> str:
-
     mime, _ = mimetypes.guess_type(path)
     if not mime:
         ext = Path(path).suffix.lower()
@@ -84,8 +64,6 @@ def get_mime_type(path: str) -> str:
 
 
 def fetch_remote(url: str) -> bytes | None:
-    import requests
-
     if url.startswith("//"):
         url = "https:" + url
     try:
@@ -105,14 +83,14 @@ def read_local(path: Path) -> bytes | None:
         return None
 
 
-def process_css_content(css_content: str, base_path: Path, base_url: str | None = None) -> tuple[str, int, int]:
+def process_css_content(
+    css_content: str, base_path: Path, base_url: str | None = None
+) -> tuple[str, int, int]:
     loc: int = 0
     rem: int = 0
 
     def replacer(match: re.Match[str]) -> str:
-
         nonlocal loc, rem
-
         quote: str = match.group(1)
         url: str = match.group(2)
         if url.startswith("data:"):
@@ -129,7 +107,7 @@ def process_css_content(css_content: str, base_path: Path, base_url: str | None 
                 return f"url({quote}data:{mime};base64,{b64}{quote})"
             return match.group(0)
         else:
-            clean_url: str = url.split("?", maxsplit=1)[0].split("#", maxsplit=1)[0]
+            clean_url: str = url.split("?")[0].split("#")[0]
             local_file: Path = (base_path.parent / clean_url).resolve()
             if not local_file.exists():
                 logger.warning(f"Missing local CSS asset referenced: {local_file}")
@@ -147,10 +125,6 @@ def process_css_content(css_content: str, base_path: Path, base_url: str | None 
 
 
 def process_html_file(path: Path) -> dict[str, Any]:
-
-    from bs4 import BeautifulSoup
-    from dh import atomic_write
-
     stats: dict[str, Any] = {
         "path": str(path),
         "local": 0,
@@ -196,13 +170,17 @@ def process_html_file(path: Path) -> dict[str, Any]:
                 clean_href: str = href.split("?")[0].split("#")[0]
                 local_css_path: Path = (path.parent / clean_href).resolve()
                 if local_css_path.exists():
-                    css_text = local_css_path.read_text(encoding="utf-8", errors="ignore")
+                    css_text = local_css_path.read_text(
+                        encoding="utf-8", errors="ignore"
+                    )
                     css_base_path = local_css_path
                     stats["local"] += 1
                 else:
                     logger.warning(f"Missing local CSS: {local_css_path} in {path}")
             if css_text:
-                processed_css, c_loc, c_rem = process_css_content(css_text, css_base_path, base_url)
+                processed_css, c_loc, c_rem = process_css_content(
+                    css_text, css_base_path, base_url
+                )
                 stats["local"] += c_loc
                 stats["remote"] += c_rem
                 style_tag = soup.new_tag("style")
@@ -222,7 +200,9 @@ def process_html_file(path: Path) -> dict[str, Any]:
                 clean_src = src.split("?")[0].split("#")[0]
                 local_script: Path = (path.parent / clean_src).resolve()
                 if local_script.exists():
-                    script_text = local_script.read_text(encoding="utf-8", errors="ignore")
+                    script_text = local_script.read_text(
+                        encoding="utf-8", errors="ignore"
+                    )
                     stats["local"] += 1
                 else:
                     logger.warning(f"Missing local script: {local_script} in {path}")
@@ -231,7 +211,7 @@ def process_html_file(path: Path) -> dict[str, Any]:
                 new_script.string = script_text
                 script.replace_with(new_script)
         for tag in soup.find_all(style=True):
-            processed, l, r = process_css_content(cast("str", tag["style"]), path)
+            processed, l, r = process_css_content(tag["style"], path)
             tag["style"] = processed
             stats["local"] += l
             stats["remote"] += r
@@ -241,7 +221,7 @@ def process_html_file(path: Path) -> dict[str, Any]:
                 style.string = processed
                 stats["local"] += l
                 stats["remote"] += r
-        atomic_write(path, str(soup), encoding="utf-8")
+        path.write_text(str(soup), encoding="utf-8")
     except Exception as e:
         stats["status"] = f"error: {e}"
         logger.error(f"Failed to process HTML file {path}: {e}")
@@ -250,9 +230,6 @@ def process_html_file(path: Path) -> dict[str, Any]:
 
 
 def process_css_file(path: Path) -> dict[str, Any]:
-
-    from dh import atomic_write
-
     stats: dict[str, Any] = {
         "path": str(path),
         "local": 0,
@@ -266,7 +243,7 @@ def process_css_file(path: Path) -> dict[str, Any]:
         processed_css, l, r = process_css_content(content, path)
         stats["local"] += l
         stats["remote"] += r
-        atomic_write(path, processed_css, encoding="utf-8")
+        path.write_text(processed_css, encoding="utf-8")
     except Exception as e:
         stats["status"] = f"error: {e}"
         logger.error(f"Failed to process CSS file {path}: {e}")
@@ -289,7 +266,6 @@ def process_file(path: Path) -> dict[str, Any]:
 
 
 def main() -> int:
-
     parser = argparse.ArgumentParser(description="Standalone HTML/CSS Bundler Tool")
     parser.add_argument(
         "paths",
@@ -329,7 +305,9 @@ def main() -> int:
             status: str = s["status"]
             if status == "success":
                 print(
-                    f"[SUCCESS] {display_path} ({s['time']:.2f}s) - Embedded: {s['local']} local, {s['remote']} remote"
+                    f"[SUCCESS] {display_path} "
+                    f"({s['time']:.2f}s) - Embedded: "
+                    f"{s['local']} local, {s['remote']} remote"
                 )
             elif status == "skipped":
                 pass

@@ -1,43 +1,32 @@
 #!/data/data/com.termux/files/usr/bin/env python
-
 """
-Restore the real names of batch-renamed wheel files. Reads the METADATA and WHEEL files inside each .whl, reconstructs the name-version-python-abi-platform name from the tags and renames the file accordingly; it is a dry run unless --apply is given, and the originals are backed up in whl_backup.
-
-Usage:
-    fixwhlnames [directory] [--apply] [--info-only]
-
-Positional arguments:
-    directory Directory containing .whl files (default: current directory)
-
-Options:
-    --apply, -a Actually rename files (dry run by default) --no-backup, -b Skip creating backups (backups are created by default) --info-only, -i Only show extracted info without renaming
-
-Examples:
-    $ fixwhlnames ~/wheels --info-only
-
-Command-line script:
-    run python fixwhlnames.py or the fixwhlnames command.
-
+Generate a Python script that fixes batch-renamed .whl files by reading the METADATA
+inside each wheel to recover the true package name and version, then renames files to
+the canonical PEP 427 wheel filename format. Use loguru for logging, pathlib for all
+path handling, multiprocessing.Pool.apply_async with a fixed pool of 8 workers for
+parallel info extraction, and full strict type annotations throughout. Support CLI
+flags: directory, --apply, --no-backup, --info-only. Provide a dry-run default.
 """
 
 from __future__ import annotations
 
+import argparse
+import re
 import shutil
 import zipfile
 from email.parser import HeaderParser
 from multiprocessing import Pool
-
-import argparse
-from typing import TYPE_CHECKING
 from pathlib import Path
-import re
 from typing import Any, Final
 
+from loguru import logger
 
 WHEEL_SUFFIX: Final[str] = ".whl"
 METADATA_SUFFIX: Final[str] = ".dist-info/METADATA"
 WHEEL_METADATA_SUFFIX: Final[str] = ".dist-info/WHEEL"
 BACKUP_DIR_NAME: Final[str] = "whl_backup"
+POOL_WORKERS: Final[int] = 8
+
 TAG_PATTERNS: Final[tuple[str, ...]] = (
     (
         r".*?-.*?-.*?-(py3|py2\.py3|py2|cp[0-9]+)-(none|abi[0-9]+|cp[0-9]+m?)-"
@@ -49,16 +38,15 @@ TAG_PATTERNS: Final[tuple[str, ...]] = (
         r"([a-z0-9_]+(?:[\.\-][a-z0-9_]+)?)\.whl$"
     ),
 )
+
 CP3_PATTERN: Final[re.Pattern[str]] = re.compile(r"cp3[0-9]")
 TAG_LINE_PATTERN: Final[re.Pattern[str]] = re.compile(r"Tag: (.*?)-(.*?)-")
+
 Metadata = dict[str, str]
 Tags = tuple[str, str, str]
 
 
 def extract_metadata_from_wheel(wheel_path: Path) -> Metadata | None:
-
-    from loguru import logger
-
     try:
         with zipfile.ZipFile(wheel_path, "r") as zf:
             metadata_files = [f for f in zf.namelist() if f.endswith(METADATA_SUFFIX)]
@@ -73,12 +61,14 @@ def extract_metadata_from_wheel(wheel_path: Path) -> Metadata | None:
             version = msg.get("Version")
             if name and version:
                 return {"name": name, "version": version}
-            logger.warning("Could not find Name/Version in METADATA of {}", wheel_path.name)
+            logger.warning(
+                "Could not find Name/Version in METADATA of {}", wheel_path.name
+            )
             return None
     except zipfile.BadZipFile:
         logger.error("{} is not a valid zip file", wheel_path.name)
         return None
-    except Exception as e:
+    except Exception as e:  # noqa: BLE001
         logger.error("Error reading {}: {}", wheel_path.name, e)
         return None
 
@@ -95,10 +85,9 @@ def extract_wheel_tags(filename: str) -> Tags | None:
     return None
 
 
-def reconstruct_wheel_name(wheel_path: Path, metadata: Metadata, original_filename: str) -> str | None:
-
-    from loguru import logger
-
+def reconstruct_wheel_name(
+    wheel_path: Path, metadata: Metadata, original_filename: str
+) -> str | None:
     name = metadata["name"]
     version = metadata["version"]
     tags = extract_wheel_tags(wheel_path.name)
@@ -107,7 +96,9 @@ def reconstruct_wheel_name(wheel_path: Path, metadata: Metadata, original_filena
         return f"{name}-{version}-{python_tag}-{abi_tag}-{platform_tag}.whl"
     try:
         with zipfile.ZipFile(wheel_path, "r") as zf:
-            wheel_files = [f for f in zf.namelist() if f.endswith(WHEEL_METADATA_SUFFIX)]
+            wheel_files = [
+                f for f in zf.namelist() if f.endswith(WHEEL_METADATA_SUFFIX)
+            ]
             if wheel_files:
                 with zf.open(wheel_files[0]) as f:
                     content = f.read().decode("utf-8", errors="ignore")
@@ -126,10 +117,9 @@ def reconstruct_wheel_name(wheel_path: Path, metadata: Metadata, original_filena
     return f"{name}-{version}-py3-none-any.whl"
 
 
-def _process_single_file(path: Path, dry_run: bool, backup_dir: Path | None) -> tuple[bool, str | None]:
-
-    from loguru import logger
-
+def _process_single_file(
+    path: Path, dry_run: bool, backup_dir: Path | None
+) -> tuple[bool, str | None]:
     print("[{}] Processing", path.name)
     metadata = extract_metadata_from_wheel(path)
     if not metadata:
@@ -157,9 +147,9 @@ def _process_single_file(path: Path, dry_run: bool, backup_dir: Path | None) -> 
         return False, path.name
 
 
-def fix_whl_files_by_metadata(directory: str = ".", dry_run: bool = True, backup: bool = True) -> tuple[int, list[str]]:
-    from loguru import logger
-
+def fix_whl_files_by_metadata(
+    directory: str = ".", dry_run: bool = True, backup: bool = True
+) -> tuple[int, list[str]]:
     path = Path(directory)
     whl_files = sorted(path.glob(f"*{WHEEL_SUFFIX}"))
     if not whl_files:
@@ -205,23 +195,21 @@ def _extract_info_worker(wheel_path: Path) -> tuple[str, Metadata | None, str | 
 
 
 def batch_fix_with_parallel(directory: str = ".") -> None:
-
-    from dh import MAX_WORKERS
-    from loguru import logger
-
     path = Path(directory)
     whl_files = sorted(path.glob(f"*{WHEEL_SUFFIX}"))
     if not whl_files:
         logger.warning("No .whl files found in {}", directory)
         return
-    print("Processing {} files with {} workers...", len(whl_files), MAX_WORKERS)
+    print("Processing {} files with {} workers...", len(whl_files), POOL_WORKERS)
     results: list[tuple[str, Metadata | None, str | None]] = []
-    with Pool(processes=MAX_WORKERS) as pool:
-        async_results: list[Any] = [pool.apply_async(_extract_info_worker, (f,)) for f in whl_files]
+    with Pool(processes=POOL_WORKERS) as pool:
+        async_results: list[Any] = [
+            pool.apply_async(_extract_info_worker, (f,)) for f in whl_files
+        ]
         for ar in async_results:
             try:
                 results.append(ar.get())
-            except Exception as e:
+            except Exception as e:  # noqa: BLE001
                 logger.error("Error processing file: {}", e)
     print("Extracted information:")
     for old_name, metadata, proper_name in results:
@@ -238,10 +226,14 @@ def batch_fix_with_parallel(directory: str = ".") -> None:
 
 
 def _build_arg_parser() -> argparse.ArgumentParser:
-
     parser = argparse.ArgumentParser(
-        description=("Fix batch-renamed .whl files by reading METADATA from inside each wheel"),
-        epilog=("This is the most accurate method as it extracts the real package name and version."),
+        description=(
+            "Fix batch-renamed .whl files by reading METADATA from inside each wheel"
+        ),
+        epilog=(
+            "This is the most accurate method as it extracts the real package name "
+            "and version."
+        ),
     )
     parser.add_argument(
         "directory",

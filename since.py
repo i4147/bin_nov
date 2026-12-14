@@ -1,23 +1,8 @@
 #!/data/data/com.termux/files/usr/bin/env python
-
-"""
-Convert a Persian date to Gregorian and say how long ago it was. Takes day, month and year in the Persian calendar, converts them with the bundled PersianDateConverter (including leap-year handling) and prints the Persian and Gregorian dates, the weekday and the number of days since that date.
-
-Usage:
-    since DAY MONTH YEAR
-
-Examples:
-    $ since 10 12 1404 Runs as a script (python since.py) in the directory it should act on; the module can also be imported.
-
-"""
-
 from __future__ import annotations
 
-import datetime as dt
+import datetime
 import sys
-
-from typing import TYPE_CHECKING
-from typing import Any
 
 
 class PersianDateConverter:
@@ -38,21 +23,22 @@ class PersianDateConverter:
     PERSIAN_MONTH_LENGTHS = [31, 31, 31, 31, 31, 31, 30, 30, 30, 30, 30, 29]
 
     @staticmethod
-    def is_persian_leap_year(year: int) -> bool:
+    def is_persian_leap_year(year):
         return (year * 33 + 33) % 132 < 6
 
     @staticmethod
-    def persian_to_gregorian(persian_year: int, persian_month: int, persian_day: int):
-
+    def persian_to_gregorian(persian_year, persian_month, persian_day):
         if persian_month < 1 or persian_month > 12:
-            msg = f"Month must be between 1 and 12, got {persian_month}"
-            raise ValueError(msg)
+            raise ValueError(f"Month must be between 1 and 12, got {persian_month}")
         max_day = PersianDateConverter.PERSIAN_MONTH_LENGTHS[persian_month - 1]
-        if persian_month == 12 and PersianDateConverter.is_persian_leap_year(persian_year):
+        if persian_month == 12 and PersianDateConverter.is_persian_leap_year(
+            persian_year
+        ):
             max_day = 30
         if persian_day < 1 or persian_day > max_day:
-            msg = f"Day must be between 1 and {max_day} for month {persian_month}, got {persian_day}"
-            raise ValueError(msg)
+            raise ValueError(
+                f"Day must be between 1 and {max_day} for month {persian_month}, got {persian_day}"
+            )
         days = 0
         for year in range(1, persian_year):
             if PersianDateConverter.is_persian_leap_year(year):
@@ -65,20 +51,19 @@ class PersianDateConverter:
                 month_length = 30
             days += month_length
         days += persian_day - 1
-        ref_date = dt.date(622, 3, 19)
-        result_date = ref_date + dt.timedelta(days=days)
+        ref_date = datetime.date(622, 3, 19)
+        result_date = ref_date + datetime.timedelta(days=days)
         return result_date.year, result_date.month, result_date.day
 
     @staticmethod
-    def days_since(gregorian_year: Any, gregorian_month: Any, gregorian_day: Any):
-
-        input_date = dt.date(gregorian_year, gregorian_month, gregorian_day)
-        today = dt.date.today()
+    def days_since(gregorian_year, gregorian_month, gregorian_day):
+        input_date = datetime.date(gregorian_year, gregorian_month, gregorian_day)
+        today = datetime.date.today()
         delta = today - input_date
         return delta.days, input_date, today
 
     @staticmethod
-    def format_days_since(days: int) -> str:
+    def format_days_since(days):
         if days < 0:
             return f"{abs(days)} days in the future"
         elif days == 0:
@@ -116,13 +101,12 @@ class PersianDateConverter:
                 return f"{years} years, {months} months, and {remaining_days} days ago"
 
     @staticmethod
-    def format_persian_date(year: int, month: int, day: int) -> str:
+    def format_persian_date(year, month, day):
         month_name = PersianDateConverter.PERSIAN_MONTHS[month - 1]
         return f"{year}/{month:02d}/{day:02d} ({month_name})"
 
 
-def main() -> None:
-
+def main():
     if len(sys.argv) != 4:
         print("Usage: python convert_date.py <day> <month> <year>")
         print("Example: python convert_date.py 10 12 1404")
@@ -140,14 +124,20 @@ def main() -> None:
             print("Error: Month must be between 1 and 12")
             sys.exit(1)
         converter = PersianDateConverter()
-        gregorian_year, gregorian_month, gregorian_day = converter.persian_to_gregorian(year, month, day)
-        days_since, input_date, today = converter.days_since(gregorian_year, gregorian_month, gregorian_day)
+        gregorian_year, gregorian_month, gregorian_day = converter.persian_to_gregorian(
+            year, month, day
+        )
+        days_since, input_date, today = converter.days_since(
+            gregorian_year, gregorian_month, gregorian_day
+        )
         print("-" * 40)
         print("📅 PERSIAN TO GREGORIAN DATE CONVERTER")
         print("-" * 40)
         persian_date_str = converter.format_persian_date(year, month, day)
         print(f"\n🇮🇷 Persian date:  {persian_date_str}")
-        gregorian_date_str = f"{gregorian_year}/{gregorian_month:02d}/{gregorian_day:02d}"
+        gregorian_date_str = (
+            f"{gregorian_year}/{gregorian_month:02d}/{gregorian_day:02d}"
+        )
         print(f"🌍 Gregorian date: {gregorian_date_str}")
         weekday_names = [
             "Monday",

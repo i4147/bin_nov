@@ -1,64 +1,90 @@
 #!/data/data/com.termux/files/usr/bin/env python
-
 """
-Python 2 to 3 migration toolbox.
-Subcommands:
-    detect: classifies the sources as Py2 or Py3
-    refactor: applies the lib2to3 fixers (dry run by default -a: writes)
-    fixprint: rewrites the print x: and except X/e: lines
-    run2to3: shells out to the external 2to3
-    strip-tag: removes the Tag:py2-none-any lines from the WHEEL members of the archives.
+py3migrate.py — unified Python 2 → 3 migration toolbox.
 
-Usage:
-    py3migrate {detect,refactor,fixprint,run2to3,strip-tag} [options] [paths ...]
+Subcommands
+-----------
+  detect      Report whether files look like Python 2 or Python 3.
+  refactor    Rewrite Py2 code to Py3 using lib2to3 fixers.
+  fixprint    Line-based fixes for `print x` (and optionally
+              `except X, e:`, `xrange`, `raw_input`).
+  run2to3     Shell out to the external `2to3` CLI.
+  strip-tag   Strip a `Tag:py2-none-any` line from WHEEL files
+              inside wheels/zips/tarballs.
 
-Positional arguments:
-    paths ... Files or directories to process (default: current directory).
+Mapping from original scripts
+-----------------------------
+  223.py        ->  py3migrate.py refactor --apply
+  2232.py       ->  py3migrate.py refactor --diff-mode full --show-errors
+  my2to3.py     ->  py3migrate.py refactor --apply --print-function
+  f23.py        ->  py3migrate.py fixprint --apply
+  f23.py -a     ->  py3migrate.py fixprint --apply --all
+  f23.py -f -a  ->  py3migrate.py fixprint --apply --all --no-backup
+  2to3ruff.py   ->  py3migrate.py fixprint --apply --with-ruff --no-backup
+  is2or3.py     ->  py3migrate.py detect
+  run223.py     ->  py3migrate.py run2to3
+  nopy2.py      ->  py3migrate.py strip-tag
 
-Subcommands:
-    detect Detect Py2 vs Py3 in source files. refactor Rewrite Py2 → Py3 using lib2to3 fixers (dry-run by default). fixprint Line-based fixes for `print x` and (with --all) `except X, e:` etc. run2to3 Shell out to the external `2to3 -w -n -f all` CLI (run223.py). strip-tag Strip a `Tag:py2-none-any` line from WHEEL members in archives.
+Examples
+--------
+  # Detect version of all .py files in the current directory:
+  python py3migrate.py detect
 
-Options:
-    -v, --verbose Enable debug logging. --ext -a, --apply Write changes in place (default: dry-run). --fixers 'auto' (discover from --fixer-module) or comma-separated list of fixer module names. --fixer-module --print-function Pass {'print_function': True} to RefactoringTool (my2to3.py). --diff-mode Diff style: 'compact' (f23.py), 'full' (2232.py), 'none'. --max-diff-lines --context-chars --backup Write a .bak next to each modified file. ... plus 7 more; run py3migrate --help for the full list.
+  # Preview the lib2to3 rewrite of a directory:
+  python py3migrate.py refactor src/
 
-Examples:
-    $ py3migrate refactor src/ --diff-mode compact $ py3migrate fixprint -a src/
+  # Apply the rewrite in place (223.py behaviour):
+  python py3migrate.py refactor src/ --apply
 
-Command-line script:
-    run python py3migrate.py or the py3migrate command.
+  # 2232.py behaviour (verbose diff, refactor log):
+  python py3migrate.py refactor . --diff-mode full --show-errors
 
+  # my2to3.py behaviour (enable print_function flag):
+  python py3migrate.py refactor . --apply --print-function
+
+  # f23.py-style print fixing, with backups (default):
+  python py3migrate.py fixprint . --apply
+
+  # f23.py -f -a equivalent:
+  python py3migrate.py fixprint . --apply --all --no-backup
+
+  # 2to3ruff.py equivalent:
+  python py3migrate.py fixprint . --apply --with-ruff --no-backup
+
+Requires Python 3.9–3.12 (uses ``lib2to3``, removed in 3.13).
+Only the standard library is used; ``ruff`` is invoked if
+``--with-ruff`` is passed and the binary is on ``$PATH``.
 """
 
 from __future__ import annotations
 
+import argparse
 import ast
-import os
+import logging
 import pkgutil
+import re
 import shutil
 import subprocess
+import sys
 import tarfile
 import tempfile
 import zipfile
 from concurrent.futures import ProcessPoolExecutor
 from functools import partial
-
-import argparse
-from typing import TYPE_CHECKING
 from pathlib import Path
-import re
+from typing import Iterable, Sequence
 
-from loguru import logger
-from typing import Any, Iterable, Sequence
+log = logging.getLogger("py3migrate")
 
-
-log = logger
 DEFAULT_EXT: tuple[str, ...] = (".py",)
+DEFAULT_WORKERS: int = 8
 DEFAULT_FIXER_MODULE: str = "lib2to3.fixes"
 DEFAULT_MAX_DIFF_LINES: int = 50
 DEFAULT_CONTEXT_CHARS: int = 80
 DEFAULT_TAG: str = "Tag:py2-none-any"
 DEFAULT_TARGETS: tuple[str, ...] = ("WHEEL",)
 ARCHIVE_EXTS: tuple[str, ...] = (".zip", ".whl", ".tar.gz", ".tgz", ".tar")
+
 FALLBACK_FIXERS: tuple[str, ...] = (
     "lib2to3.fixes.fix_apply",
     "lib2to3.fixes.fix_asserts",
@@ -119,7 +145,6 @@ def iter_files(
     *,
     skip: frozenset[str] = frozenset(),
 ) -> list[Path]:
-
     out: list[Path] = []
     seen: set[Path] = set()
     for p in paths:
@@ -145,25 +170,20 @@ def read_text(path: Path) -> str:
     except UnicodeDecodeError:
         return path.read_text(encoding="latin-1")
     except OSError as e:
-        msg = f"cannot read {path}: {e}"
-        raise OSError(msg) from e
+        raise OSError(f"cannot read {path}: {e}") from e
 
 
 def _make_backup(path: Path) -> None:
-
     shutil.copy2(path, path.with_suffix(path.suffix + ".bak"))
 
 
 def _write(path: Path, text: str, *, backup: bool) -> None:
-    from dh import atomic_write
-
     if backup:
         _make_backup(path)
-    atomic_write(path, text, encoding="utf-8")
+    path.write_text(text, encoding="utf-8")
 
 
 def discover_fixers(fixer_module: str = DEFAULT_FIXER_MODULE) -> list[str]:
-
     try:
         import importlib
 
@@ -171,7 +191,11 @@ def discover_fixers(fixer_module: str = DEFAULT_FIXER_MODULE) -> list[str]:
     except ImportError:
         return list(FALLBACK_FIXERS)
     return [
-        name for _finder, name, is_pkg in pkgutil.iter_modules(mod.__path__, prefix=fixer_module + ".") if not is_pkg
+        name
+        for _finder, name, is_pkg in pkgutil.iter_modules(
+            mod.__path__, prefix=fixer_module + "."
+        )
+        if not is_pkg
     ]
 
 
@@ -183,31 +207,30 @@ def resolve_fixers(spec: str, fixer_module: str) -> list[str]:
 
 def _import_refactoring_tool():
     try:
-        from lib2to3.refactor import RefactoringTool
-    except ImportError as e:
-        msg = (
+        from lib2to3.refactor import RefactoringTool  # type: ignore
+    except ImportError as e:  # pragma: no cover
+        raise RuntimeError(
             "lib2to3 is not available in this Python (removed in 3.13). "
             "Use Python 3.12 or install `2to3` from PyPI for the CLI path."
-        )
-        raise RuntimeError(msg) from e
+        ) from e
     return RefactoringTool
 
 
 class _CapturingTool:
     @staticmethod
-    def build(fixers: list[str], options: dict) -> tuple[Any, list[str], list[str]]:
+    def build(fixers: list[str], options: dict) -> tuple[object, list[str], list[str]]:
         base = _import_refactoring_tool()
 
-        class _Tool(base):
-            def __init__(self, *a: Any, **kw: Any) -> None:
+        class _Tool(base):  # type: ignore[misc, valid-type]
+            def __init__(self, *a, **kw):
                 self.captured_errors: list[str] = []
                 self.captured_output: list[str] = []
                 super().__init__(*a, **kw)
 
-            def log_error(self, msg: str, *args: Any, **kwargs: Any) -> None:
+            def log_error(self, msg, *args, **kwargs):  # type: ignore[override]
                 self.captured_errors.append(msg % args if args else msg)
 
-            def log_message(self, msg: str, *args: Any, **kwargs: Any) -> None:
+            def log_message(self, msg, *args, **kwargs):  # type: ignore[override]
                 if args:
                     msg = msg % args
                 self.captured_output.append(msg)
@@ -266,57 +289,70 @@ def _refactor_file(
         original = read_text(path)
     except OSError as e:
         return (path, False, f"✗ {path.name}: {e}")
+
     options = {"print_function": True} if print_function else {}
+
     try:
         if show_errors:
-            tool, captured_errors, captured_output = _CapturingTool.build(fixers, options)
+            tool, captured_errors, captured_output = _CapturingTool.build(
+                fixers, options
+            )
         else:
             tool = _import_refactoring_tool()(fixers, options)
             captured_errors, captured_output = [], []
     except RuntimeError as e:
         return (path, False, f"✗ {path.name}: {e}")
+
     try:
-        new_tree = tool.refactor_string(original, str(path))
+        new_tree = tool.refactor_string(original, str(path))  # type: ignore[attr-defined]
     except SyntaxError as e:
         return (path, False, f"✗ {path.name}: syntax error: {e}")
-    except Exception as e:
+    except Exception as e:  # noqa: BLE001 — surface any lib2to3 failure
         return (path, False, f"✗ {path.name}: refactor error: {e}")
+
     new_text = str(new_tree)
     log_block = ""
     if show_errors and (captured_errors or captured_output):
         joined = "\n".join(f"  {line}" for line in (captured_errors + captured_output))
         log_block = f"\n  [refactor log]\n{joined}"
+
     if new_text == original:
         return (path, False, f"○ {path.name}: no changes needed{log_block}")
+
     diff = describe_diff(original, new_text, diff_mode, max_diff_lines, ctx_chars)
     detail = f"\n{diff}" if diff else ""
+
     if not apply:
         return (path, True, f"📝 {path.name}: would change{detail}{log_block}")
+
     _write(path, new_text, backup=backup)
     return (path, True, f"✓ {path.name}: changed{detail}{log_block}")
 
 
 def detect_file(path: Path) -> tuple[Path, int | None, str]:
-
     try:
         text = read_text(path)
     except OSError as e:
         return (path, None, f"read error: {e}")
+
     py2_score = 0
     py3_score = 0
     reasons: list[str] = []
+
     try:
         tree = ast.parse(text)
         py3_score += 1
         reasons.append("Parses cleanly under Python 3 grammar.")
     except SyntaxError as e:
         return (path, 2, f"High (Python 3 syntax error: {e})")
+
     if "print " in text and "print(" not in text:
         py2_score += 2
         reasons.append("Uses `print` statement without parentheses.")
     if "__future__" in text and "print_function" in text:
         py3_score += 2
         reasons.append("Uses `from __future__ import print_function`.")
+
     for node in ast.walk(tree):
         if isinstance(node, (ast.AsyncFunctionDef, ast.Await)):
             py3_score += 3
@@ -327,6 +363,7 @@ def detect_file(path: Path) -> tuple[Path, int | None, str]:
                     py3_score += 2
                     reasons.append("Uses function argument annotations.")
                     break
+
     if py2_score > py3_score:
         version = 2
         confidence = "High" if py2_score - py3_score > 2 else "Medium"
@@ -337,19 +374,17 @@ def detect_file(path: Path) -> tuple[Path, int | None, str]:
         version = 3
         confidence = "Low"
         reasons.append("No strong indicators; defaulting to Python 3.")
+
     return (path, version, f"{confidence}: {'; '.join(reasons)}")
 
 
 def cmd_detect(args: argparse.Namespace) -> int:
-
-    from dh import MAX_WORKERS
-
     files = iter_files(args.paths, args.ext)
     if not files:
         print("No Python files found.")
         return 1
-    print(f"Scanning {len(files)} file(s) with {MAX_WORKERS} worker(s).\n")
-    with ProcessPoolExecutor(max_workers=MAX_WORKERS) as pool:
+    print(f"Scanning {len(files)} file(s) with {args.workers} worker(s).\n")
+    with ProcessPoolExecutor(max_workers=args.workers) as pool:
         for path, version, reason in pool.map(detect_file, files):
             if version is None:
                 print(f"⚠️  {path.name}: {reason}")
@@ -359,9 +394,6 @@ def cmd_detect(args: argparse.Namespace) -> int:
 
 
 def cmd_refactor(args: argparse.Namespace) -> int:
-
-    from dh import MAX_WORKERS
-
     fixers = resolve_fixers(args.fixers, args.fixer_module)
     if not fixers:
         log.error("No fixers selected.")
@@ -371,10 +403,12 @@ def cmd_refactor(args: argparse.Namespace) -> int:
         print("Mode: DRY RUN (pass --apply to write)\n")
     else:
         print("Mode: APPLY\n")
+
     files = iter_files(args.paths)
     if not files:
         print("No Python files found to process.")
         return 0
+
     worker = partial(
         _refactor_file,
         fixers=fixers,
@@ -386,10 +420,11 @@ def cmd_refactor(args: argparse.Namespace) -> int:
         backup=args.backup,
         show_errors=args.show_errors,
     )
+
     changed = 0
     failed = 0
-    print(f"Processing {len(files)} file(s) with {MAX_WORKERS} workers.\n")
-    with ProcessPoolExecutor(max_workers=MAX_WORKERS) as pool:
+    print(f"Processing {len(files)} file(s) with {args.workers} workers.\n")
+    with ProcessPoolExecutor(max_workers=args.workers) as pool:
         for i, (path, was_changed, msg) in enumerate(pool.map(worker, files), 1):
             if msg:
                 print(f"[{i}/{len(files)}] {msg}")
@@ -397,6 +432,7 @@ def cmd_refactor(args: argparse.Namespace) -> int:
                 changed += 1
             if msg.startswith("✗"):
                 failed += 1
+
     print("=" * 40)
     if args.apply:
         print(f"Updated {changed} file(s); {failed} failure(s).")
@@ -462,11 +498,14 @@ def _fixprint_file(
         original = read_text(path)
     except OSError as e:
         return (path, False, f"✗ {path.name}: {e}")
+
     new_text, changed = fixprint_text(original, do_all)
     if not changed:
         return (path, False, f"○ {path.name}: no changes needed")
+
     if not apply:
         return (path, True, f"📝 {path.name}: would rewrite print/legacy syntax")
+
     _write(path, new_text, backup=backup)
     extra = ""
     if with_ruff:
@@ -475,7 +514,6 @@ def _fixprint_file(
 
 
 def _run_ruff_up010(path: Path) -> str:
-
     if shutil.which("ruff") is None:
         return " (ruff not found; skipped)"
     try:
@@ -493,17 +531,16 @@ def _run_ruff_up010(path: Path) -> str:
 
 
 def cmd_fixprint(args: argparse.Namespace) -> int:
-
-    from dh import MAX_WORKERS
-
     files = iter_files(args.paths)
     if not files:
         print("No Python files found to process.")
         return 0
+
     if not args.apply:
         print("Mode: DRY RUN (pass --apply to write)\n")
     else:
         print("Mode: APPLY\n")
+
     worker = partial(
         _fixprint_file,
         do_all=args.all,
@@ -511,21 +548,22 @@ def cmd_fixprint(args: argparse.Namespace) -> int:
         backup=args.backup,
         with_ruff=args.with_ruff,
     )
+
     changed = 0
-    print(f"Processing {len(files)} file(s) with {MAX_WORKERS} workers.\n")
-    with ProcessPoolExecutor(max_workers=MAX_WORKERS) as pool:
+    print(f"Processing {len(files)} file(s) with {args.workers} workers.\n")
+    with ProcessPoolExecutor(max_workers=args.workers) as pool:
         for i, (path, was_changed, msg) in enumerate(pool.map(worker, files), 1):
             if msg:
                 print(f"[{i}/{len(files)}] {msg}")
             if was_changed:
                 changed += 1
+
     print("=" * 40)
     print(f"{'Updated' if args.apply else 'Would update'} {changed} file(s).")
     return 0
 
 
 def _run_2to3_cli(path: Path) -> tuple[Path, bool, str]:
-
     if not path.is_file():
         return (path, False, f"✗ {path.name}: file not found")
     if shutil.which("2to3") is None:
@@ -543,15 +581,12 @@ def _run_2to3_cli(path: Path) -> tuple[Path, bool, str]:
 
 
 def cmd_run2to3(args: argparse.Namespace) -> int:
-
-    from dh import MAX_WORKERS
-
     files = iter_files(args.paths)
     if not files:
         print("No Python files found.")
         return 0
     print(f"Running external 2to3 on {len(files)} file(s).\n")
-    with ProcessPoolExecutor(max_workers=MAX_WORKERS) as pool:
+    with ProcessPoolExecutor(max_workers=args.workers) as pool:
         for path, _changed, msg in pool.map(_run_2to3_cli, files):
             if msg:
                 print(msg)
@@ -566,8 +601,7 @@ def _strip_tag_from_text(text: str, tag: str) -> str:
 
 
 def _process_zip(path: Path, targets: frozenset[str], tag: str) -> bool:
-
-    _tmp_fd, tmp_name = tempfile.mkstemp(suffix=".zip")
+    tmp_fd, tmp_name = tempfile.mkstemp(suffix=".zip")
     tmp = Path(tmp_name)
     try:
         changed = False
@@ -581,7 +615,7 @@ def _process_zip(path: Path, targets: frozenset[str], tag: str) -> bool:
                         if new_txt != txt:
                             data = new_txt.encode("utf-8")
                             changed = True
-                    except Exception:
+                    except Exception:  # noqa: BLE001
                         pass
                 zout.writestr(info, data)
         if changed:
@@ -593,13 +627,10 @@ def _process_zip(path: Path, targets: frozenset[str], tag: str) -> bool:
 
 
 def _process_tar(path: Path, targets: frozenset[str], tag: str) -> bool:
-
-    from dh import atomic_write
-
     with tempfile.TemporaryDirectory() as tmpdir:
         tmpdir_p = Path(tmpdir)
         with tarfile.open(path, "r:*") as tin:
-            tin.extractall(tmpdir_p, filter="data")
+            tin.extractall(tmpdir_p)
         changed = False
         for root, _dirs, files in tmpdir_p.walk():
             for name in files:
@@ -610,31 +641,25 @@ def _process_tar(path: Path, targets: frozenset[str], tag: str) -> bool:
                     txt = f.read_text(encoding="utf-8", errors="ignore")
                     new_txt = _strip_tag_from_text(txt, tag)
                     if new_txt != txt:
-                        atomic_write(f, new_txt, encoding="utf-8")
+                        f.write_text(new_txt, encoding="utf-8")
                         changed = True
                 except OSError:
                     pass
         if not changed:
             return False
-        tmp_fd, tmp_name = tempfile.mkstemp(suffix=path.suffix)
-        os.close(tmp_fd)
-        tmp_archive = Path(tmp_name)
+        tmp_archive = Path(tempfile.mktemp(suffix=path.suffix))
         mode = "w:gz" if path.name.lower().endswith((".tar.gz", ".tgz")) else "w"
-        try:
-            with tarfile.open(tmp_archive, mode) as tout:
-                for entry in sorted(tmpdir_p.rglob("*")):
-                    arcname = entry.relative_to(tmpdir_p)
-                    tout.add(entry, arcname=str(arcname), recursive=False)
-            shutil.move(str(tmp_archive), str(path))
-        finally:
-            tmp_archive.unlink(missing_ok=True)
+        with tarfile.open(tmp_archive, mode) as tout:
+            for entry in sorted(tmpdir_p.rglob("*")):
+                arcname = entry.relative_to(tmpdir_p)
+                tout.add(entry, arcname=str(arcname), recursive=False)
+        shutil.move(str(tmp_archive), str(path))
         return True
 
 
-def _strip_tag_file(path: Path, targets: frozenset[str], tag: str) -> tuple[Path, bool, str]:
-
-    from dh import atomic_write
-
+def _strip_tag_file(
+    path: Path, targets: frozenset[str], tag: str
+) -> tuple[Path, bool, str]:
     low = path.name.lower()
     try:
         if low.endswith((".zip", ".whl")) or zipfile.is_zipfile(path):
@@ -655,18 +680,15 @@ def _strip_tag_file(path: Path, targets: frozenset[str], tag: str) -> tuple[Path
             txt = read_text(path)
             new_txt = _strip_tag_from_text(txt, tag)
             if new_txt != txt:
-                atomic_write(path, new_txt, encoding="utf-8")
+                path.write_text(new_txt, encoding="utf-8")
                 return (path, True, f"✓ {path.name}: stripped")
             return (path, False, f"○ {path.name}: no change")
         return (path, False, "")
-    except Exception as e:
+    except Exception as e:  # noqa: BLE001
         return (path, False, f"✗ {path.name}: {e}")
 
 
 def cmd_strip_tag(args: argparse.Namespace) -> int:
-
-    from dh import MAX_WORKERS
-
     targets = frozenset(args.target)
     paths: list[Path] = []
     for p in args.paths:
@@ -678,12 +700,14 @@ def cmd_strip_tag(args: argparse.Namespace) -> int:
                 paths.extend(f for f in p.iterdir() if f.is_file())
         else:
             paths.append(p)
+
     if not paths:
         print("Nothing to scan.")
         return 0
+
     worker = partial(_strip_tag_file, targets=targets, tag=args.tag)
     total = 0
-    with ProcessPoolExecutor(max_workers=MAX_WORKERS) as pool:
+    with ProcessPoolExecutor(max_workers=args.workers) as pool:
         for path, changed, msg in pool.map(worker, paths):
             if msg:
                 print(msg)
@@ -695,7 +719,6 @@ def cmd_strip_tag(args: argparse.Namespace) -> int:
 
 
 def _add_common_opts(p: argparse.ArgumentParser) -> None:
-
     p.add_argument(
         "paths",
         nargs="*",
@@ -703,10 +726,15 @@ def _add_common_opts(p: argparse.ArgumentParser) -> None:
         default=[Path.cwd()],
         help="Files or directories to process (default: current directory).",
     )
+    p.add_argument(
+        "--workers",
+        type=int,
+        default=DEFAULT_WORKERS,
+        help=f"Worker processes (default: {DEFAULT_WORKERS}).",
+    )
 
 
 def build_parser() -> argparse.ArgumentParser:
-
     parser = argparse.ArgumentParser(
         prog="py3migrate",
         description=(
@@ -722,15 +750,16 @@ def build_parser() -> argparse.ArgumentParser:
         help="Enable debug logging.",
     )
     sub = parser.add_subparsers(dest="command", required=True)
+
     d = sub.add_parser("detect", help="Detect Py2 vs Py3 in source files.")
     _add_common_opts(d)
     d.add_argument(
-        "-e",
         "--ext",
         nargs="+",
         default=list(DEFAULT_EXT),
         help=f"File extensions to scan (default: {list(DEFAULT_EXT)}).",
     )
+
     r = sub.add_parser(
         "refactor",
         help="Rewrite Py2 → Py3 using lib2to3 fixers (dry-run by default).",
@@ -743,46 +772,42 @@ def build_parser() -> argparse.ArgumentParser:
         help="Write changes in place (default: dry-run).",
     )
     r.add_argument(
-        "-f",
         "--fixers",
         default="auto",
-        help=("'auto' (discover from --fixer-module) or comma-separated list of fixer module names."),
+        help=(
+            "'auto' (discover from --fixer-module) or comma-separated list "
+            "of fixer module names."
+        ),
     )
     r.add_argument(
-        "-F",
         "--fixer-module",
         default=DEFAULT_FIXER_MODULE,
         help=f"Module to scan for fixers (default: {DEFAULT_FIXER_MODULE}).",
     )
     r.add_argument(
-        "-p",
         "--print-function",
         action="store_true",
         help="Pass ``{'print_function': True}`` to RefactoringTool (my2to3.py).",
     )
     r.add_argument(
-        "-d",
         "--diff-mode",
         choices=["compact", "full", "none"],
         default="compact",
         help="Diff style: 'compact' (f23.py), 'full' (2232.py), 'none'.",
     )
     r.add_argument(
-        "-m",
         "--max-diff-lines",
         type=int,
         default=DEFAULT_MAX_DIFF_LINES,
         help=f"Max diff lines to print per file (default: {DEFAULT_MAX_DIFF_LINES}).",
     )
     r.add_argument(
-        "-c",
         "--context-chars",
         type=int,
         default=DEFAULT_CONTEXT_CHARS,
         help=f"Chars of context per diff line (default: {DEFAULT_CONTEXT_CHARS}).",
     )
     r.add_argument(
-        "-b",
         "--backup",
         dest="backup",
         action="store_true",
@@ -790,18 +815,17 @@ def build_parser() -> argparse.ArgumentParser:
         help="Write a ``.bak`` next to each modified file.",
     )
     r.add_argument(
-        "-n",
         "--no-backup",
         dest="backup",
         action="store_false",
         help="Do not write backups (default).",
     )
     r.add_argument(
-        "-s",
         "--show-errors",
         action="store_true",
         help="Capture and print the RefactoringTool log (2232.py).",
     )
+
     f = sub.add_parser(
         "fixprint",
         help="Line-based fixes for `print x` and (with --all) `except X, e:` etc.",
@@ -814,19 +838,16 @@ def build_parser() -> argparse.ArgumentParser:
         help="Write changes in place (default: dry-run).",
     )
     f.add_argument(
-        "-A",
         "--all",
         action="store_true",
         help="Also rewrite `except X, e:`, `xrange(`, `raw_input(` (f23.py -a).",
     )
     f.add_argument(
-        "-w",
         "--with-ruff",
         action="store_true",
         help="After writing, run `ruff check --fix --select UP010` (2to3ruff.py).",
     )
     f.add_argument(
-        "-B",
         "--backup",
         dest="backup",
         action="store_true",
@@ -834,49 +855,57 @@ def build_parser() -> argparse.ArgumentParser:
         help="Write a ``.bak`` next to each modified file (default).",
     )
     f.add_argument(
-        "-N",
         "--no-backup",
         dest="backup",
         action="store_false",
         help="Do not write backups (f23.py -f).",
     )
+
     r2 = sub.add_parser(
         "run2to3",
         help="Shell out to the external `2to3 -w -n -f all` CLI (run223.py).",
     )
     _add_common_opts(r2)
+
     s = sub.add_parser(
         "strip-tag",
         help="Strip a `Tag:py2-none-any` line from WHEEL members in archives.",
     )
     _add_common_opts(s)
     s.add_argument(
-        "-t",
         "--tag",
         default=DEFAULT_TAG,
         help=f"Line prefix to strip (default: {DEFAULT_TAG!r}).",
     )
     s.add_argument(
-        "-T",
         "--target",
         action="append",
         default=list(DEFAULT_TARGETS),
-        help=(f"Filename to look for inside archives (repeatable, default: {list(DEFAULT_TARGETS)})."),
+        help=(
+            "Filename to look for inside archives (repeatable, "
+            f"default: {list(DEFAULT_TARGETS)})."
+        ),
     )
     s.add_argument(
-        "-o",
         "--no-recursive",
         dest="recursive",
         action="store_false",
         default=True,
         help="Only scan top level of any directory argument.",
     )
+
     return parser
 
 
 def main(argv: list[str] | None = None) -> int:
     parser = build_parser()
     args = parser.parse_args(argv)
+
+    logging.basicConfig(
+        level=logging.DEBUG if getattr(args, "verbose", False) else logging.INFO,
+        format="%(levelname)s: %(message)s",
+    )
+
     dispatch = {
         "detect": cmd_detect,
         "refactor": cmd_refactor,
@@ -888,4 +917,4 @@ def main(argv: list[str] | None = None) -> int:
 
 
 if __name__ == "__main__":
-    raise SystemExit(main())
+    sys.exit(main())

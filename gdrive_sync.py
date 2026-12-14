@@ -1,57 +1,62 @@
 #!/data/data/com.termux/files/usr/bin/env python
-
 """
-Download or mirror the content of a Google Drive folder. The download and sync subcommands authenticate read-only with the OAuth client (credentials.json/.env, or the out-of-band --auth-mode manual), walk the folder tree, sanitize the names and fetch the files into the destination, skipping the up-to-date ones unless --force.
+gdrive_sync.py — Unified Google Drive downloader / syncer.
 
-Usage:
-    gdrive_sync {download,sync} [--folder NAME] [--dest DIR]
+Merges the behaviours of five near-identical scripts into one CLI.
 
-Subcommands:
-    download Download a single named folder from Drive root (gdrive_downloader.py). sync Sync the entire Drive or one named folder (gdrive_syncer*.py).
+Originals -> this script
+------------------------
+    gdrive_downloader.py  ->  python gdrive_sync.py download --folder notebooks
+    gdrive_syncer.py      ->  python gdrive_sync.py sync
+    gdrive_syncer2.py     ->  python gdrive_sync.py sync --auth-mode installed
+    gdrive_syncer3.py     ->  python gdrive_sync.py sync --auth-mode manual \
+                                                     --dest /sdcard/GoogleDriveBackup
+    gdrive_syncer4.py     ->  python gdrive_sync.py sync --auth-mode manual \
+                                                     --sanitize \
+                                                     --dest /sdcard/GoogleDriveBackup
 
-Options:
-    --auth-mode Installed = local browser server flow (credentials.json or env vars). manual = out-of-band code entry (needs env vars). Default: installed. --credentials-file --token-file --env-file --client-id Override GOOGLE_CLIENT_ID. --client-secret Override GOOGLE_CLIENT_SECRET. --folder Folder name directly under Drive root. --dest Destination directory (default: ./<folder>). --sanitize Replace filesystem-unsafe characters in names. --force Re-download files even if they look up to date.
-
-Examples:
-    $ gdrive_sync sync --folder Documents --dest ./backup
-
-Command-line script:
-    run python gdrive_sync.py or the gdrive_sync command.
-
+Third-party requirements (install once):
+    pip install google-api-python-client google-auth-oauthlib \
+                google-auth-httplib2 python-dotenv requests
 """
 
 from __future__ import annotations
 
+import argparse
 import os
 import pickle
+import sys
 from datetime import datetime
-from urllib.parse import urlencode
-
-import argparse
-from typing import TYPE_CHECKING
 from pathlib import Path
 from typing import Any, Optional
-
-from google.oauth2.credentials import Credentials
+from urllib.parse import urlencode
 
 try:
-    from dotenv import load_dotenv
-except ImportError:
+    from dotenv import load_dotenv  # type: ignore
+except ImportError:  # pragma: no cover
 
-    def load_dotenv(*_a: Any, **_kw: Any) -> bool:
+    def load_dotenv(*_a, **_kw) -> bool:  # type: ignore
         return False
 
 
-SCOPES: list[str] = ["https://www.googleapis.com/auth/drive.readonly"]
-FOLDER_MIME: str = "application/vnd.google-apps.folder"
-DEFAULT_CREDENTIALS_FILE: str = "credentials.json"
-DEFAULT_TOKEN_FILE: str = "token.pickle"
+import requests
+from google.auth.transport.requests import Request
+from google.oauth2.credentials import Credentials
+from google_auth_oauthlib.flow import InstalledAppFlow
+from googleapiclient.discovery import build
+from googleapiclient.errors import HttpError
+from googleapiclient.http import MediaIoBaseDownload
+
+SCOPES = ["https://www.googleapis.com/auth/drive.readonly"]
+FOLDER_MIME = "application/vnd.google-apps.folder"
+
+DEFAULT_CREDENTIALS_FILE = "credentials.json"
+DEFAULT_TOKEN_FILE = "token.pickle"
 DEFAULT_ENV_FILE = Path.home() / ".env"
-DEFAULT_BACKUP_DIR: str = "./google_drive_backup"
+DEFAULT_BACKUP_DIR = "./google_drive_backup"
 
 
 def _iso_to_timestamp(value: str) -> Optional[float]:
-
     if not value:
         return None
     try:
@@ -78,26 +83,26 @@ class DriveClient:
         client_id: Optional[str] = None,
         client_secret: Optional[str] = None,
     ) -> None:
-
         self.auth_mode = auth_mode
         self.credentials_file = credentials_file
         self.token_file = token_file
         self.env_file = Path(env_file) if env_file else DEFAULT_ENV_FILE
+
         if self.env_file.exists():
             load_dotenv(dotenv_path=str(self.env_file))
+
         self.client_id = client_id or os.getenv("GOOGLE_CLIENT_ID")
         self.client_secret = client_secret or os.getenv("GOOGLE_CLIENT_SECRET")
+
         self.service = self._authenticate()
 
+    # ------------------------------------------------------------------ auth #
     def _authenticate(self):
-
-        from google.auth.transport.requests import Request
-        from googleapiclient.discovery import build
-
         creds: Optional[Credentials] = None
-        if Path(self.token_file).exists():
+        if os.path.exists(self.token_file):
             with open(self.token_file, "rb") as fh:
                 creds = pickle.load(fh)
+
         if not creds or not creds.valid:
             if creds and creds.expired and creds.refresh_token:
                 creds.refresh(Request())
@@ -105,23 +110,24 @@ class DriveClient:
                 creds = self._manual_oauth_flow()
             else:
                 creds = self._installed_oauth_flow()
+
             with open(self.token_file, "wb") as fh:
                 pickle.dump(creds, fh)
+
         return build("drive", "v3", credentials=creds)
 
     def _installed_oauth_flow(self):
-        from google_auth_oauthlib.flow import InstalledAppFlow
-
-        if Path(self.credentials_file).exists():
-            flow = InstalledAppFlow.from_client_secrets_file(self.credentials_file, SCOPES)
+        if os.path.exists(self.credentials_file):
+            flow = InstalledAppFlow.from_client_secrets_file(
+                self.credentials_file, SCOPES
+            )
         else:
             if not self.client_id or not self.client_secret:
-                msg = (
+                raise ValueError(
                     f"Neither '{self.credentials_file}' nor "
                     "GOOGLE_CLIENT_ID/GOOGLE_CLIENT_SECRET are available "
                     "for 'installed' auth mode."
                 )
-                raise ValueError(msg)
             flow = InstalledAppFlow.from_client_config(
                 {
                     "installed": {
@@ -137,13 +143,12 @@ class DriveClient:
         return flow.run_local_server(port=0)
 
     def _manual_oauth_flow(self):
-
-        from google.oauth2.credentials import Credentials
-        import requests
-
         if not self.client_id or not self.client_secret:
-            msg = "Manual auth mode requires GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET (env file or CLI flags)."
-            raise ValueError(msg)
+            raise ValueError(
+                "Manual auth mode requires GOOGLE_CLIENT_ID and "
+                "GOOGLE_CLIENT_SECRET (env file or CLI flags)."
+            )
+
         params = {
             "client_id": self.client_id,
             "redirect_uri": "urn:ietf:wg:oauth:2.0:oob",
@@ -152,6 +157,7 @@ class DriveClient:
             "access_type": "offline",
         }
         auth_url = f"https://accounts.google.com/o/oauth2/auth?{urlencode(params)}"
+
         print("\n" + "=" * 40)
         print("MANUAL AUTHENTICATION REQUIRED")
         print("-" * 40)
@@ -161,6 +167,7 @@ class DriveClient:
         print("4. Copy the authorization code")
         print("-" * 40)
         code = input("\nEnter authorization code: ").strip()
+
         resp = requests.post(
             "https://oauth2.googleapis.com/token",
             data={
@@ -173,9 +180,9 @@ class DriveClient:
             timeout=30,
         )
         if resp.status_code != 200:
-            msg = f"Token exchange failed: {resp.text}"
-            raise RuntimeError(msg)
+            raise RuntimeError(f"Token exchange failed: {resp.text}")
         tok: dict[str, Any] = resp.json()
+
         return Credentials(
             token=tok["access_token"],
             refresh_token=tok.get("refresh_token"),
@@ -185,20 +192,21 @@ class DriveClient:
             scopes=SCOPES,
         )
 
+    # -------------------------------------------------------------- listing #
     def list_children(self, folder_id: str = "root") -> list[dict]:
-        from googleapiclient.errors import HttpError
-
         results: list[dict] = []
         page_token: Optional[str] = None
         while True:
             try:
                 resp = (
-                    self.service
-                    .files()
+                    self.service.files()
                     .list(
                         q=f"'{folder_id}' in parents and trashed=false",
                         pageSize=1000,
-                        fields=("nextPageToken, files(id, name, mimeType, size, modifiedTime)"),
+                        fields=(
+                            "nextPageToken, files(id, name, mimeType, "
+                            "size, modifiedTime)"
+                        ),
                         pageToken=page_token,
                     )
                     .execute()
@@ -213,19 +221,19 @@ class DriveClient:
         return results
 
     def find_folder(self, name: str, parent: str = "root") -> Optional[dict]:
-        query = f"name='{name}' and mimeType='{FOLDER_MIME}' and '{parent}' in parents and trashed=false"
+        query = (
+            f"name='{name}' and mimeType='{FOLDER_MIME}' "
+            f"and '{parent}' in parents and trashed=false"
+        )
         resp = self.service.files().list(q=query, fields="files(id, name)").execute()
         files = resp.get("files", [])
         return files[0] if files else None
 
-    def download_file(self, file_id: str, name: str, dest: str | Path) -> bool:
-
-        from googleapiclient.errors import HttpError
-        from googleapiclient.http import MediaIoBaseDownload
-
+    # ------------------------------------------------------------- download #
+    def download_file(self, file_id: str, name: str, dest: str) -> bool:
         try:
             request = self.service.files().get_media(fileId=file_id)
-            os.makedirs(Path(dest).parent or ".", exist_ok=True)
+            os.makedirs(os.path.dirname(dest) or ".", exist_ok=True)
             with open(dest, "wb") as fh:
                 downloader = MediaIoBaseDownload(fh, request)
                 done = False
@@ -242,23 +250,25 @@ class DriveClient:
             print(f"\n✗ Failed to download {name}: {err}")
             return False
 
+    # ----------------------------------------------------------------- sync #
     def sync_folder(
         self,
         folder_id: str,
-        dest: str | Path,
+        dest: str,
         label: str = "root",
         skip_existing: bool = True,
         sanitize: bool = False,
         indent: int = 0,
     ) -> None:
-
         prefix = "  " * indent
         print(f"{prefix}📁 Syncing: {label}")
         os.makedirs(dest, exist_ok=True)
+
         for item in self.list_children(folder_id):
             raw_name = item["name"]
             name = _sanitize(raw_name) if sanitize else raw_name
-            path = Path(dest).joinpath(name)
+            path = os.path.join(dest, name)
+
             if item["mimeType"] == FOLDER_MIME:
                 self.sync_folder(
                     item["id"],
@@ -269,12 +279,14 @@ class DriveClient:
                     indent=indent + 1,
                 )
                 continue
+
             modified = item.get("modifiedTime")
-            if skip_existing and Path(path).exists() and modified:
+            if skip_existing and os.path.exists(path) and modified:
                 remote_ts = _iso_to_timestamp(modified)
-                if remote_ts is not None and Path(path).stat().st_mtime >= remote_ts:
+                if remote_ts is not None and os.path.getmtime(path) >= remote_ts:
                     print(f"{prefix}  ⏭ Up to date: {raw_name}")
                     continue
+
             if self.download_file(item["id"], raw_name, path) and modified:
                 ts = _iso_to_timestamp(modified)
                 if ts is not None:
@@ -293,16 +305,16 @@ def _make_client(args: argparse.Namespace) -> DriveClient:
 
 
 def cmd_download(args: argparse.Namespace) -> int:
-
     try:
         client = _make_client(args)
         folder = client.find_folder(args.folder)
         if not folder:
-            msg = f"Folder '{args.folder}' not found in Google Drive"
-            raise SystemExit(msg)
+            raise SystemExit(f"Folder '{args.folder}' not found in Google Drive")
+
         print(f"Found folder '{args.folder}' with ID: {folder['id']}")
-        dest = args.dest or Path(os.getcwd()).joinpath(args.folder)
+        dest = args.dest or os.path.join(os.getcwd(), args.folder)
         os.makedirs(dest, exist_ok=True)
+
         client.sync_folder(
             folder["id"],
             dest,
@@ -323,12 +335,12 @@ def cmd_sync(args: argparse.Namespace) -> int:
     try:
         client = _make_client(args)
         dest = args.dest or DEFAULT_BACKUP_DIR
+
         if args.folder:
             print(f"Searching for folder: {args.folder}")
             folder = client.find_folder(args.folder)
             if not folder:
-                msg = f'Folder "{args.folder}" not found in root directory'
-                raise SystemExit(msg)
+                raise SystemExit(f'Folder "{args.folder}" not found in root directory')
             client.sync_folder(
                 folder["id"],
                 dest,
@@ -345,6 +357,7 @@ def cmd_sync(args: argparse.Namespace) -> int:
                 skip_existing=not args.force,
                 sanitize=args.sanitize,
             )
+
         print("\n✅ Sync completed!")
         return 0
     except KeyboardInterrupt:
@@ -370,7 +383,6 @@ def cmd_sync(args: argparse.Namespace) -> int:
 def _add_auth_arguments(parser: argparse.ArgumentParser) -> None:
     grp = parser.add_argument_group("authentication")
     grp.add_argument(
-        "-a",
         "--auth-mode",
         choices=("installed", "manual"),
         default="installed",
@@ -381,29 +393,28 @@ def _add_auth_arguments(parser: argparse.ArgumentParser) -> None:
         ),
     )
     grp.add_argument(
-        "-c",
         "--credentials-file",
         default=DEFAULT_CREDENTIALS_FILE,
-        help=f"OAuth client secrets for installed mode (default: {DEFAULT_CREDENTIALS_FILE}).",
+        help=f"OAuth client secrets for installed mode (default: "
+        f"{DEFAULT_CREDENTIALS_FILE}).",
     )
     grp.add_argument(
-        "-t",
         "--token-file",
         default=DEFAULT_TOKEN_FILE,
         help=f"Pickle cache for OAuth tokens (default: {DEFAULT_TOKEN_FILE}).",
     )
     grp.add_argument(
-        "-e",
         "--env-file",
         default=str(DEFAULT_ENV_FILE),
         help=f"dotenv file with GOOGLE_CLIENT_ID/SECRET (default: {DEFAULT_ENV_FILE}).",
     )
-    grp.add_argument("-C", "--client-id", default=None, help="Override GOOGLE_CLIENT_ID.")
-    grp.add_argument("-l", "--client-secret", default=None, help="Override GOOGLE_CLIENT_SECRET.")
+    grp.add_argument("--client-id", default=None, help="Override GOOGLE_CLIENT_ID.")
+    grp.add_argument(
+        "--client-secret", default=None, help="Override GOOGLE_CLIENT_SECRET."
+    )
 
 
 def build_parser() -> argparse.ArgumentParser:
-
     parser = argparse.ArgumentParser(
         prog="gdrive_sync.py",
         description="Download or sync Google Drive content (read-only).",
@@ -418,50 +429,52 @@ def build_parser() -> argparse.ArgumentParser:
         ),
     )
     subparsers = parser.add_subparsers(dest="command", required=True)
+
     p_down = subparsers.add_parser(
         "download",
         help="Download a single named folder from Drive root (gdrive_downloader.py).",
     )
-    p_down.add_argument("-f", "--folder", required=True, help="Folder name directly under Drive root.")
-    p_down.add_argument("-d", "--dest", default=None, help="Destination directory (default: ./<folder>).")
     p_down.add_argument(
-        "-s",
+        "--folder", required=True, help="Folder name directly under Drive root."
+    )
+    p_down.add_argument(
+        "--dest", default=None, help="Destination directory (default: ./<folder>)."
+    )
+    p_down.add_argument(
         "--sanitize",
         action="store_true",
         help="Replace filesystem-unsafe characters in names.",
     )
     _add_auth_arguments(p_down)
     p_down.set_defaults(func=cmd_download)
+
     p_sync = subparsers.add_parser(
         "sync",
         help="Sync the entire Drive or one named folder (gdrive_syncer*.py).",
     )
     p_sync.add_argument(
-        "-F",
         "--folder",
         default=None,
         help="Folder name under root to sync; omit for a full Drive sync.",
     )
     p_sync.add_argument(
-        "-D",
         "--dest",
         default=DEFAULT_BACKUP_DIR,
         help=f"Destination directory (default: {DEFAULT_BACKUP_DIR}).",
     )
     p_sync.add_argument(
-        "-o",
         "--force",
         action="store_true",
         help="Re-download files even if they look up to date.",
     )
     p_sync.add_argument(
-        "-S",
         "--sanitize",
         action="store_true",
         help="Replace filesystem-unsafe characters in names.",
     )
     _add_auth_arguments(p_sync)
     p_sync.set_defaults(func=cmd_sync)
+
     return parser
 
 
@@ -472,4 +485,4 @@ def main(argv: Optional[list[str]] = None) -> int:
 
 
 if __name__ == "__main__":
-    raise SystemExit(main())
+    sys.exit(main())

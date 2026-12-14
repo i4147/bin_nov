@@ -1,23 +1,26 @@
 #!/data/data/com.termux/files/usr/bin/env python
-
-"""Delete empty files below the current directory (-z also <100-byte files).
-
-Skips __init__.py; lists every match and unlinks them in place. Permanent deletion with no confirmation prompt.
-"""
-
 from __future__ import annotations
 
-import select
 import sys
-
 from pathlib import Path
-from typing import TYPE_CHECKING
+
+from dh import cprint, get_files
+
+TIMEOUT = 0
 
 
-def wait_for_keypress(timeout: float) -> bool:
+def get_files(folder: Path) -> list[Path]:
+    return [
+        p
+        for p in folder.rglob("*")
+        if p.is_file() and not p.is_symlink() and ".git" not in p.parts
+    ]
 
+
+def wait_for_keypress(timeout: int) -> bool:
     if timeout <= 0:
         return False
+    import select
 
     sys.stdout.flush()
     r, _, _ = select.select([sys.stdin], [], [], timeout)
@@ -27,43 +30,34 @@ def wait_for_keypress(timeout: float) -> bool:
     return False
 
 
-def _size(p: Path) -> int:
-    try:
-        return p.stat().st_size
-    except OSError:
-        return -1
-
-
 def main() -> int:
-
-    from dh import cprint, get_files
-
     cwd = Path.cwd()
-    zeroto100 = "-z" in sys.argv
     files = get_files(cwd)
-
-    empty_files: list[Path] = [p for p in files if p.name != "__init__.py" and _size(p) == 0]
-
-    small_files: list[Path] = []
-    if zeroto100:
-        small_files = [p for p in files if p.name != "__init__.py" and 0 < _size(p) < 100]
-
-    if not empty_files and not small_files:
-        cprint("no empty or small files found", color="cyan")
-        return 0
-
-    if empty_files:
-        cprint(f"{len(empty_files)} empty files found.", color="cyan")
-        for f in empty_files:
-            cprint(f"    - {f.relative_to(cwd)}", color="yellow")
-            f.unlink()
-
-    if small_files:
-        cprint(f"{len(small_files)} small files (<100 bytes) found.", color="cyan")
-        for f in small_files:
-            cprint(f"    - {f.relative_to(cwd)}", color="blue")
-            f.unlink()
-
+    empty_files = [
+        p for p in files if p.stat().st_size == 0 and p.name != "__init__.py"
+    ]
+    found = len(empty_files)
+    if not found:
+        cprint("no empty files found", "cyan")
+        sys.exit(0)
+    cprint(f"{found} empty files found.", "cyan")
+    for empty_file in empty_files:
+        cprint(f"    - {empty_file.relative_to(cwd)}", "yellow")
+    cprint(f"Press any key within {TIMEOUT} seconds to abort.", "magenta")
+    if wait_for_keypress(TIMEOUT):
+        cprint("Aborted by user.", "red")
+        return 1
+    deleted = 0
+    failed = 0
+    for empty_file in empty_files:
+        try:
+            if empty_file.exists():
+                empty_file.unlink()
+                deleted += 1
+        except Exception as e:
+            failed += 1
+            cprint(f"Failed to remove {empty_file}: {e}", "red")
+    cprint(f"Deleted: {deleted}, Failed: {failed}", "green")
     return 0
 
 

@@ -1,22 +1,4 @@
 #!/data/data/com.termux/files/usr/bin/env python
-
-"""
-Consolidate the duplicated Python objects of a tree into utils.py. Hashes the top-level definitions (ast or tree-sitter, archives included), writes the repeated ones into utils.py and rewrites the sources with -m (import inserted, snippets removed) or only copies them with -c.
-
-Usage:
-    deduplicate_python [-m|-c] [paths ...]
-
-Options:
-    -m, --move Move duplicate objects to utils.py and add imports -c, --copy Copy duplicate objects to utils.py without changing source files
-
-Examples:
-    $ deduplicate_python -c src/
-
-Command-line script:
-    run python deduplicate_python.py or the deduplicate_python command.
-
-"""
-
 from __future__ import annotations
 
 import argparse
@@ -31,14 +13,13 @@ import tarfile
 import tempfile
 import zipfile
 from collections import defaultdict
-
 from pathlib import Path
-from typing import TYPE_CHECKING
-from typing import Any, Iterable
+
+from loguru import logger
 
 try:
-    from tree_sitter import Language, Parser
     import tree_sitter_python
+    from tree_sitter import Parser
 
     TREE_SITTER_AVAILABLE = True
 except Exception:
@@ -46,12 +27,12 @@ except Exception:
 try:
     import zstandard as zstd
 except ImportError:
-    zstd: Any = None
+    zstd = None
 try:
     import brotli
 except ImportError:
-    brotli: Any = None
-SUPPORTED_ARCHIVES: tuple[str, ...] = (
+    brotli = None
+SUPPORTED_ARCHIVES = (
     ".zip",
     ".tar",
     ".tar.gz",
@@ -69,13 +50,10 @@ SUPPORTED_ARCHIVES: tuple[str, ...] = (
 
 
 def sha256(content: str) -> str:
-
     return hashlib.sha256(content.encode("utf-8")).hexdigest()
 
 
 def safe_read_text(path: Path) -> str | None:
-    from loguru import logger
-
     try:
         return path.read_text(encoding="utf-8")
     except Exception as e:
@@ -84,11 +62,8 @@ def safe_read_text(path: Path) -> str | None:
 
 
 def safe_write_text(path: Path, content: str) -> bool:
-    from dh import atomic_write
-    from loguru import logger
-
     try:
-        atomic_write(path, content, encoding="utf-8")
+        path.write_text(content, encoding="utf-8")
         return True
     except Exception as e:
         logger.error(f"Failed writing {path}: {e}")
@@ -100,9 +75,6 @@ def normalize_newlines(s: str) -> str:
 
 
 def extract_with_tree_sitter(code: str):
-
-    from loguru import logger
-
     objects = []
     try:
         parser = Parser()
@@ -117,13 +89,15 @@ def extract_with_tree_sitter(code: str):
                 name = code[name_node.start_byte : name_node.end_byte]
                 snippet = code[node.start_byte : node.end_byte]
                 kind = "function" if node.type == "function_definition" else "class"
-                objects.append({
-                    "name": name,
-                    "kind": kind,
-                    "snippet": snippet,
-                    "start_byte": node.start_byte,
-                    "end_byte": node.end_byte,
-                })
+                objects.append(
+                    {
+                        "name": name,
+                        "kind": kind,
+                        "snippet": snippet,
+                        "start_byte": node.start_byte,
+                        "end_byte": node.end_byte,
+                    }
+                )
             elif node.type == "expression_statement":
                 text = code[node.start_byte : node.end_byte]
                 try:
@@ -131,14 +105,16 @@ def extract_with_tree_sitter(code: str):
                     if len(parsed.body) == 1 and isinstance(parsed.body[0], ast.Assign):
                         assign = parsed.body[0]
                         if all(isinstance(t, ast.Name) for t in assign.targets):
-                            name = ast.unparse(assign.targets[0])
-                            objects.append({
-                                "name": name,
-                                "kind": "constant",
-                                "snippet": text,
-                                "start_byte": node.start_byte,
-                                "end_byte": node.end_byte,
-                            })
+                            name = assign.targets[0].id
+                            objects.append(
+                                {
+                                    "name": name,
+                                    "kind": "constant",
+                                    "snippet": text,
+                                    "start_byte": node.start_byte,
+                                    "end_byte": node.end_byte,
+                                }
+                            )
                 except Exception:
                     pass
     except Exception as e:
@@ -148,9 +124,6 @@ def extract_with_tree_sitter(code: str):
 
 
 def extract_with_ast(code: str):
-
-    from loguru import logger
-
     objects = []
     try:
         tree = ast.parse(code)
@@ -159,41 +132,48 @@ def extract_with_ast(code: str):
                 snippet = ast.get_source_segment(code, node)
                 if snippet is None:
                     continue
-                objects.append({
-                    "name": node.name,
-                    "kind": "function",
-                    "snippet": snippet,
-                    "start_byte": None,
-                    "end_byte": None,
-                    "lineno": node.lineno,
-                    "end_lineno": getattr(node, "end_lineno", None),
-                })
+                objects.append(
+                    {
+                        "name": node.name,
+                        "kind": "function",
+                        "snippet": snippet,
+                        "start_byte": None,
+                        "end_byte": None,
+                        "lineno": node.lineno,
+                        "end_lineno": getattr(node, "end_lineno", None),
+                    }
+                )
             elif isinstance(node, ast.ClassDef):
                 snippet = ast.get_source_segment(code, node)
                 if snippet is None:
                     continue
-                objects.append({
-                    "name": node.name,
-                    "kind": "class",
-                    "snippet": snippet,
-                    "start_byte": None,
-                    "end_byte": None,
-                    "lineno": node.lineno,
-                    "end_lineno": getattr(node, "end_lineno", None),
-                })
-            elif isinstance(node, ast.Assign) and all(isinstance(t, ast.Name) for t in node.targets):
-                snippet = ast.get_source_segment(code, node)
-                if snippet is None:
-                    continue
-                objects.append({
-                    "name": ast.unparse(node.targets[0]),
-                    "kind": "constant",
-                    "snippet": snippet,
-                    "start_byte": None,
-                    "end_byte": None,
-                    "lineno": node.lineno,
-                    "end_lineno": getattr(node, "end_lineno", None),
-                })
+                objects.append(
+                    {
+                        "name": node.name,
+                        "kind": "class",
+                        "snippet": snippet,
+                        "start_byte": None,
+                        "end_byte": None,
+                        "lineno": node.lineno,
+                        "end_lineno": getattr(node, "end_lineno", None),
+                    }
+                )
+            elif isinstance(node, ast.Assign):
+                if all(isinstance(t, ast.Name) for t in node.targets):
+                    snippet = ast.get_source_segment(code, node)
+                    if snippet is None:
+                        continue
+                    objects.append(
+                        {
+                            "name": node.targets[0].id,
+                            "kind": "constant",
+                            "snippet": snippet,
+                            "start_byte": None,
+                            "end_byte": None,
+                            "lineno": node.lineno,
+                            "end_lineno": getattr(node, "end_lineno", None),
+                        }
+                    )
     except Exception as e:
         logger.error(f"AST parsing failed: {e}")
     return objects
@@ -211,16 +191,15 @@ def is_supported_archive(path: Path) -> bool:
 
 
 def extract_archive(path: Path) -> str:
-
-    from loguru import logger
-
     temp_dir = tempfile.mkdtemp(prefix="dedup_py_")
     lower = str(path).lower()
     try:
         if lower.endswith(".zip"):
             with zipfile.ZipFile(path) as zf:
                 zf.extractall(temp_dir)
-        elif lower.endswith((".tar", ".tar.gz", ".tgz", ".tar.bz2", ".tbz2", ".tar.xz", ".txz")):
+        elif lower.endswith(
+            (".tar", ".tar.gz", ".tgz", ".tar.bz2", ".tbz2", ".tar.xz", ".txz")
+        ):
             with tarfile.open(path) as tf:
                 tf.extractall(temp_dir)
         elif lower.endswith(".gz") and (not lower.endswith(".tar.gz")):
@@ -278,13 +257,10 @@ def should_skip_dir(path: Path) -> bool:
     return path.name in skip_names
 
 
-def collect_python_files(base: Path) -> list[Any] | None:
-
+def collect_python_files(base: Path):
     files = []
 
-    def walk(p: Path) -> None:
-        from loguru import logger
-
+    def walk(p: Path):
         if should_skip_dir(p):
             return
         try:
@@ -306,7 +282,6 @@ def collect_python_files(base: Path) -> list[Any] | None:
 
 
 def process_file(path_str: str):
-
     path = Path(path_str)
     code = safe_read_text(path)
     if not code:
@@ -318,17 +293,19 @@ def process_file(path_str: str):
         snippet = obj["snippet"].strip()
         if not snippet:
             continue
-        result.append({
-            "file": str(path),
-            "name": obj["name"],
-            "kind": obj["kind"],
-            "snippet": obj["snippet"],
-            "hash": sha256(snippet),
-            "start_byte": obj.get("start_byte"),
-            "end_byte": obj.get("end_byte"),
-            "lineno": obj.get("lineno"),
-            "end_lineno": obj.get("end_lineno"),
-        })
+        result.append(
+            {
+                "file": str(path),
+                "name": obj["name"],
+                "kind": obj["kind"],
+                "snippet": obj["snippet"],
+                "hash": sha256(snippet),
+                "start_byte": obj.get("start_byte"),
+                "end_byte": obj.get("end_byte"),
+                "lineno": obj.get("lineno"),
+                "end_lineno": obj.get("end_lineno"),
+            }
+        )
     return result
 
 
@@ -344,15 +321,12 @@ def get_utils_path(base: Path) -> Path:
         i += 1
 
 
-def build_import_line(utils_module_name: str, names: list[Any]) -> str:
+def build_import_line(utils_module_name: str, names) -> str:
     names = sorted(set(names))
     return f"from {utils_module_name} import ({', '.join(names)})\n"
 
 
-def write_utils_file(path: Path, objects: Iterable[Any]) -> bool:
-
-    from loguru import logger
-
+def write_utils_file(path: Path, objects) -> bool:
     content = "\n\n".join(obj["snippet"].rstrip() for obj in objects).rstrip() + "\n"
     try:
         ast.parse(content)
@@ -376,11 +350,13 @@ def insert_import_after_shebang(code: str, import_line: str) -> str:
     return "".join(lines)
 
 
-def remove_snippets_from_code(code: str, objects: Iterable[Any]) -> str:
-    objects = list(objects)
+def remove_snippets_from_code(code: str, objects) -> str:
     if not objects:
         return code
-    if all(o.get("start_byte") is not None and o.get("end_byte") is not None for o in objects):
+    if all(
+        o.get("start_byte") is not None and o.get("end_byte") is not None
+        for o in objects
+    ):
         encoded = code.encode("utf-8")
         spans = sorted(
             [(o["start_byte"], o["end_byte"]) for o in objects],
@@ -400,10 +376,7 @@ def remove_snippets_from_code(code: str, objects: Iterable[Any]) -> str:
     return "".join(lines)
 
 
-def update_file_for_move(path: Path, objects_to_remove: Iterable[Any], utils_module_name: str) -> bool:
-
-    from loguru import logger
-
+def update_file_for_move(path: Path, objects_to_remove, utils_module_name: str) -> bool:
     code = safe_read_text(path)
     if code is None:
         return False
@@ -426,10 +399,6 @@ def update_file_for_move(path: Path, objects_to_remove: Iterable[Any], utils_mod
 
 
 def main() -> None:
-
-    from dh import MAX_WORKERS
-    from loguru import logger
-
     parser = argparse.ArgumentParser(
         description="Find repeated top-level Python objects and optionally move/copy them to utils.py"
     )
@@ -445,6 +414,13 @@ def main() -> None:
         action="store_true",
         help="Copy duplicate objects to utils.py without changing source files",
     )
+    parser.add_argument(
+        "-j",
+        "--jobs",
+        type=int,
+        default=mp.cpu_count(),
+        help="Number of worker processes",
+    )
     args = parser.parse_args()
     if args.move and args.copy:
         logger.error("Use either --move or --copy, not both.")
@@ -455,7 +431,7 @@ def main() -> None:
         print("No Python files found.")
         return
     file_args = [str(p) for p in files]
-    with mp.Pool(processes=max(1, MAX_WORKERS)) as pool:
+    with mp.Pool(processes=max(1, args.jobs)) as pool:
         nested_results = pool.map(process_file, file_args)
     all_objects = [obj for sub in nested_results for obj in sub]
     if not all_objects:

@@ -1,29 +1,16 @@
 #!/data/data/com.termux/files/usr/bin/env python
-
-"""
-Render man pages to HTML with mandoc. Finds the man pages below the current directory (sections 1, 3, 4, 5, 7, 8 and the .3*/.n variants, gzipped or not), converts each one with mandoc -T html, writes <name>.html and deletes the original. Files are processed in parallel.
-
-Usage:
-    man_doc [files ...]
-
-Examples:
-    $ man_doc /usr/share/man/man1/ Runs as a script (python man_doc.py) in the directory it should act on; the module can also be imported.
-
-"""
-
 from __future__ import annotations
 
 import gzip
 import sys
 from collections import deque
+from pathlib import Path
 from tempfile import NamedTemporaryFile
 
-from pathlib import Path
-from typing import TYPE_CHECKING
+from dh import cprint, mpf, runcmd
 
 
 def get_files(path: str | Path, ext: list[str] | None = None) -> list[Path]:
-
     path = Path(path)
     skip_dirs = {".git", "__pycache__"}
     queue = deque([path])
@@ -63,10 +50,7 @@ def get_files(path: str | Path, ext: list[str] | None = None) -> list[Path]:
     return files
 
 
-def safe_run(path: Path) -> bool:
-
-    from dh import atomic_write, runcmd
-
+def safe_run(path) -> bool:
     path = Path(path)
     is_gzipped = path.suffix == ".gz"
     if is_gzipped:
@@ -78,7 +62,7 @@ def safe_run(path: Path) -> bool:
         tmp_path = str(path)
     try:
         cmd = ["mandoc", "-T", "html", tmp_path]
-        res, txt, err = runcmd(cmd, show_output=False)
+        res, txt, _err = runcmd(cmd, show_output=False)
         if res != 0:
             print(f"Error running mandoc: {err}", file=sys.stderr)
             return False
@@ -86,7 +70,7 @@ def safe_run(path: Path) -> bool:
             outpath = path.with_suffix(".html")
         else:
             outpath = path.with_suffix(".html")
-        atomic_write(outpath, txt, encoding="utf8")
+        outpath.write_text(txt, encoding="utf8")
         path.unlink()
         return True
     finally:
@@ -94,25 +78,20 @@ def safe_run(path: Path) -> bool:
             Path(tmp_path).unlink()
 
 
-def process_file(path: Path) -> bool:
-    from dh import cprint
-
+def process_file(path) -> bool:
     path = Path(path)
     if not path.exists():
         return False
     print(f"{path.name}", end=" ")
     res = safe_run(path)
     if res:
-        cprint("[✓] ", color="cyan")
+        cprint("[✓] ", "cyan")
         return True
-    cprint("[ERROR]", color="red")
+    cprint("[ERROR]", "red")
     return False
 
 
 def main() -> None:
-
-    from dh import mpf
-
     args = sys.argv[1:]
     cwd = Path.cwd()
     base_exts = [

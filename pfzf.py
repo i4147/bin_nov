@@ -1,31 +1,14 @@
 #!/data/data/com.termux/files/usr/bin/env python
-
-"""
-A dependency-free fuzzy finder with an interactive prompt. Scores and ranks the lines read from stdin (or a built-in demo list) while you type, rendering the matches with the matched characters highlighted; arrow keys move the selection and Enter prints it. --filter QUERY prints the ranked matches non-interactively.
-
-Usage:
-    pfzf [--filter QUERY]
-
-Examples:
-    $ ls | pfzf $ pfzf --filter btn Runs as a script (python pfzf.py) in the directory it should act on; the module can also be imported.
-
-"""
-
 from __future__ import annotations
 
+import os
+import select
+import sys
 import termios
 import tty
 
-import os
 
-from typing import TYPE_CHECKING
-from pathlib import Path
-import select
-import sys
-from typing import Any, Iterable, Sequence
-
-
-def fuzzy_score(query: str, text: str) -> tuple[float, list[Any]]:
+def fuzzy_score(query, text):
     if not query:
         return (0, [])
     query_lower = query.lower()
@@ -71,7 +54,7 @@ def fuzzy_score(query: str, text: str) -> tuple[float, list[Any]]:
     return (score, positions)
 
 
-def render_match(text: str, positions: Iterable[Any], width: int, selected: bool = False) -> str:
+def render_match(text, positions, width, selected=False):
     RESET = "\033[0m"
     SELECTED = "\033[7m"
     MATCH = "\033[1;33m"
@@ -105,7 +88,6 @@ def render_match(text: str, positions: Iterable[Any], width: int, selected: bool
 
 
 def get_terminal_size():
-
     try:
         import shutil
 
@@ -114,8 +96,7 @@ def get_terminal_size():
         return os.terminal_size((80, 24))
 
 
-def read_key() -> str | None:
-
+def read_key():
     fd = sys.stdin.fileno()
     old_settings = termios.tcgetattr(fd)
     try:
@@ -150,7 +131,7 @@ def read_key() -> str | None:
                     return f"ESC[{seq[1:].decode()}{extra.decode()}"
                 return f"ESC{seq.decode()}"
             return "ESC"
-        elif ch in {b"\r", b"\n"}:
+        elif ch == b"\r" or ch == b"\n":
             return "ENTER"
         elif ch == b"\t":
             return "TAB"
@@ -172,7 +153,7 @@ def read_key() -> str | None:
             return "CTRL_K"
         elif ch == b"\x1c":
             return "CTRL_SLASH"
-        elif ch in {b"\x00", b"\xe0"}:
+        elif ch == b"\x00" or ch == b"\xe0":
             return None
         else:
             try:
@@ -183,28 +164,22 @@ def read_key() -> str | None:
         termios.tcsetattr(fd, termios.TCSADRAIN, old_settings)
 
 
-def clear_screen() -> None:
+def clear_screen():
     sys.stdout.write("\033[2J\033[H")
     sys.stdout.flush()
 
 
-def move_cursor(row: int, col: int = 0) -> None:
+def move_cursor(row, col=0):
     sys.stdout.write(f"\033[{row + 1};{col + 1}H")
     sys.stdout.flush()
 
 
-def clear_line() -> None:
+def clear_line():
     sys.stdout.write("\033[2K\r")
     sys.stdout.flush()
 
 
-def fzf(
-    items: list[Any],
-    prompt: Sequence[Any] = "> ",
-    multi: bool = False,
-    preview: Any = None,
-    preview_window: str = "right:50%",
-):
+def fzf(items, prompt="> ", multi=False, preview=None, preview_window="right:50%"):
     items = list(items)
     if not items:
         return [] if multi else None
@@ -216,7 +191,7 @@ def fzf(
     scroll_offset = 0
     selected_items = set()
 
-    def get_matches(q: Any):
+    def get_matches(q):
         if not q:
             return [(item, 0, []) for item in items]
         scored = []
@@ -227,12 +202,12 @@ def fzf(
         scored.sort(key=lambda x: (-x[0], items.index(x[1])))
         return [(item, score, positions) for score, item, positions in scored]
 
-    def redraw() -> None:
+    def redraw():
         cols, rows = get_terminal_size()
         height = rows - 2
         matches = get_matches(query)
         total = len(matches)
-        nonlocal scroll_offset, selected_idx
+        nonlocal scroll_offset
         if selected_idx < scroll_offset:
             scroll_offset = selected_idx
         elif selected_idx >= scroll_offset + height:
@@ -282,7 +257,7 @@ def fzf(
             if key is None:
                 continue
             matches = get_matches(query)
-            if key in {"CTRL_C", "CTRL_D", "ESC"}:
+            if key == "CTRL_C" or key == "CTRL_D" or key == "ESC":
                 return [] if multi else None
             elif key == "ENTER":
                 if matches and selected_idx < len(matches):
@@ -310,9 +285,9 @@ def fzf(
                 selected_idx = max(0, selected_idx - 1)
             elif key == "DOWN":
                 selected_idx = min(len(matches) - 1, selected_idx + 1)
-            elif key in {"HOME", "CTRL_A"}:
+            elif key == "HOME" or key == "CTRL_A":
                 cursor_pos = 0
-            elif key in {"END", "CTRL_E"}:
+            elif key == "END" or key == "CTRL_E":
                 cursor_pos = len(query)
             elif key == "LEFT":
                 cursor_pos = max(0, cursor_pos - 1)
@@ -360,7 +335,7 @@ def fzf(
         sys.stdout.flush()
 
 
-def fzf_filter(query: str, items: list[Any]):
+def fzf_filter(query, items):
     results = []
     for item in items:
         score, positions = fuzzy_score(query, item)

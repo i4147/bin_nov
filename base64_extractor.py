@@ -1,81 +1,57 @@
 #!/data/data/com.termux/files/usr/bin/env python
-
 """
-Extract the base64 data URIs of CSS, JS and HTML files into asset files.
+merge.py — unified base64 / data-URI extractor and converter.
 
-Subcommands:
+Consolidates 9 standalone scripts into a single CLI with subcommands.
 
-    extract-cleanuri:
-        rewrites the
+Original -> new invocation mapping
+----------------------------------
+cleanuri.py              -> python merge.py extract-cleanuri --root .
+ex64.py                  -> python merge.py extract-images  --root .
+f2base64.py              -> python merge.py ttf-to-base64   --root .
+file_to_base64.py        -> python merge.py file-to-base64  <file>
+ucss.py                  -> python merge.py extract-css     <file.css> [...]
+xbase64_assets.py        -> python merge.py extract-assets  --root .
+xembedded_elements.py    -> python merge.py extract-elements --root .
+xembedded_elements2.py   -> python merge.py extract-html    --root .
+xlines_contains_base64.py-> python merge.py list-lines      [--root .]
 
-    data::
-        URIs as relative paths
+Examples
+--------
+    # Extract every inline data: URI in .css/.js/.html and rewrite them
+    python merge.py extract-cleanuri --root ./site --out ./site/assets
 
-    extract-images/:
+    # Pull only images out of notebooks and js/html files
+    python merge.py extract-images --root ./notebooks --out ./extracted_images
 
-    extract-css/:
+    # Big-boy extraction with magic-byte MIME detection and concurrency
+    python merge.py extract-assets --root ./src --out ./assets --workers 8
 
-    extract-assets/:
+    # Convert a font to base64 text
+    python merge.py ttf-to-base64 --root ./fonts
 
-    extract-elements/:
+    # Report every line containing `base64,`
+    python merge.py list-lines --root ./build --report b64_report.txt
 
-    extract-html:
-        pull the embedded assets out with magic-byte MIME detection, and
-
-    file-to-base64/:
-
-    ttf-to-base64:
-        do the opposite.
-
-    --hash:
-
-    --report:
-
-    --dry-run:
-        and
-
-    --download-remote:
-        control the output.
-
-Usage:
-    base64_extractor {extract-cleanuri,extract-images,extract-assets,...} [options]
-
-Positional arguments:
-    file files ...
-
-Subcommands:
-    extract-cleanuri Extract data: URIs from css/js/html and rewrite. extract-images Extract data:image/...;base64 URIs from files. ttf-to-base64 Convert *.ttf files to base64 .txt files. file-to-base64 Convert a single file to a base64 .txt. extract-css Extract url(data:...;base64,...) from CSS files. extract-assets Comprehensive extractor with magic-byte MIME detection. extract-elements Extract all data:...;base64 blobs into flat dir. extract-html HTML-only extractor (requires requests+bs4). list-lines Report every line containing 'base64,'.
-
-Options:
-    --out --extensions File extensions to scan (default: .css .js .html) --hash --hash-len --pattern --force Overwrite existing .txt files --output --dry-run --no-magic Disable magic-byte MIME sniffing --files Explicit file list (overrides root scan) ... plus 4 more; run base64_extractor --help for the full list.
-
-Examples:
-    $ base64_extractor extract-assets --root dist/
-
-Command-line script:
-    run python base64_extractor.py or the base64_extractor command.
-
+Third-party packages required only for `extract-html`:
+    requests, beautifulsoup4
 """
 
 from __future__ import annotations
 
+import argparse
 import base64 as _b64
 import concurrent.futures as _cf
 import hashlib
+import json
 import mimetypes
 import os
-from typing import cast
-
-import argparse
-import sys
-from typing import TYPE_CHECKING
-from dataclasses import dataclass
-from pathlib import Path
 import re
-
-from dh import SKIP_DIRS
-from typing import Iterable, Iterator, Optional
-
+import shutil
+import sys
+from dataclasses import dataclass, field
+from pathlib import Path
+from typing import Callable, Iterable, Iterator, Optional
 
 MIME2EXT: dict[str, str] = {
     "image/png": ".png",
@@ -106,7 +82,36 @@ MIME2EXT: dict[str, str] = {
     "application/pdf": ".pdf",
     "application/octet-stream": ".bin",
 }
-TEXTY_EXT: set[str] = {
+
+DEFAULT_SKIP_DIRS = {
+    ".git",
+    ".svn",
+    "__pycache__",
+    "node_modules",
+    ".venv",
+    "venv",
+    ".env",
+    ".egg-info",
+    "dist",
+    "build",
+    ".idea",
+    ".vscode",
+    ".pytest_cache",
+    ".tox",
+    "coverage",
+    ".mypy_cache",
+    "target",
+    "out",
+    "bin",
+    ".gradle",
+    "assets",
+    "extracted_images",
+    "extracted_base64",
+    "_static",
+    "output",
+}
+
+TEXTY_EXT = {
     ".css",
     ".js",
     ".jsx",
@@ -129,20 +134,27 @@ TEXTY_EXT: set[str] = {
     ".sass",
     ".less",
 }
-_B64: str = r"[A-Za-z0-9+/=\s]+"
+
+_B64 = r"[A-Za-z0-9+/=\s]+"
+
 DATA_URI_RE = re.compile(
     r"data:(?P<mime>[^;,)\s\"']+)(?:;[^,)\"']*)?;base64\s*,\s*(?P<data>" + _B64 + r")",
     re.IGNORECASE,
 )
+
 CSS_URL_DATA_RE = re.compile(
-    r"""url\(\s*([\"']?)data:(?P<mime>[^;,)\s\"']+)(?:;charset=[^;]+)?;base64,\s*(?P<data>""" + _B64 + r""")\1\s*\)""",
+    r"""url\(\s*([\"']?)data:(?P<mime>[^;,)\s\"']+)(?:;charset=[^;]+)?;base64,\s*(?P<data>"""
+    + _B64
+    + r""")\1\s*\)""",
     re.IGNORECASE | re.VERBOSE,
 )
-IMAGE_DATA_RE = re.compile(r"data:image/(?P<ext>[a-zA-Z0-9+.\-]+);base64,(?P<data>[A-Za-z0-9+/=\n\r]+)")
+
+IMAGE_DATA_RE = re.compile(
+    r"data:image/(?P<ext>[a-zA-Z0-9+.\-]+);base64,(?P<data>[A-Za-z0-9+/=\n\r]+)"
+)
 
 
 def guess_extension(mime: str) -> str:
-
     mime = (mime or "").lower().strip()
     if not mime:
         return ".bin"
@@ -159,25 +171,21 @@ def guess_extension(mime: str) -> str:
 
 
 def hash_bytes(data: bytes, algo: str = "sha256", length: Optional[int] = None) -> str:
-
     h = hashlib.new(algo, data).hexdigest()
     return h[:length] if length else h
 
 
 def safe_write_bytes(path: Path, data: bytes) -> None:
-    from dh import atomic_write
-
     path.parent.mkdir(parents=True, exist_ok=True)
-    atomic_write(path, data)
+    path.write_bytes(data)
 
 
 def iter_files(
     root: Path,
     extensions: Iterable[str],
-    skip_dirs: Iterable[str] = SKIP_DIRS,
+    skip_dirs: Iterable[str] = DEFAULT_SKIP_DIRS,
     follow_symlinks: bool = False,
 ) -> Iterator[Path]:
-
     exts = {e.lower() if e.startswith(".") else f".{e.lower()}" for e in extensions}
     skip = {s.lower() for s in skip_dirs}
 
@@ -188,6 +196,7 @@ def iter_files(
         if matches(root):
             yield root
         return
+
     for dirpath, dirnames, filenames in os.walk(root, followlinks=follow_symlinks):
         dirnames[:] = [d for d in dirnames if d.lower() not in skip]
         base = Path(dirpath)
@@ -198,10 +207,9 @@ def iter_files(
 
 
 def read_text_safe(path: Path) -> Optional[str]:
-
     try:
         return path.read_text(encoding="utf-8", errors="ignore")
-    except Exception as e:
+    except Exception as e:  # noqa: BLE001
         print(f"WARNING: cannot read {path}: {e}", file=sys.stderr)
         return None
 
@@ -237,6 +245,7 @@ def detect_mime_from_bytes(
         return ("image/bmp", ".bmp", "images")
     if blob.startswith((b"\x00\x00\x00\x18ftypmp42", b"\x00\x00\x00 ftypmp42")):
         return ("video/mp4", ".mp4", "videos")
+
     sample = blob[:256]
     if sample:
         printable = sum(1 for b in sample if 32 <= b < 127 or b in (9, 10, 13))
@@ -246,7 +255,6 @@ def detect_mime_from_bytes(
 
 
 def decode_b64(data: str) -> Optional[bytes]:
-
     cleaned = re.sub(r"\s+", "", data)
     pad = (-len(cleaned)) % 4
     if pad:
@@ -258,7 +266,6 @@ def decode_b64(data: str) -> Optional[bytes]:
 
 
 def relurl(target: Path, from_dir: Path) -> str:
-
     try:
         return target.relative_to(from_dir).as_posix()
     except ValueError:
@@ -266,26 +273,51 @@ def relurl(target: Path, from_dir: Path) -> str:
 
 
 def cmd_extract_cleanuri(args: argparse.Namespace) -> int:
-    from dh import atomic_write
-
     root = Path(args.root).resolve()
     out = Path(args.out).resolve()
     out.mkdir(parents=True, exist_ok=True)
+
     algo = args.hash
     digest_len = args.hash_len
+
     seen: dict[str, str] = {}
+
+    def replace(match: re.Match) -> str:
+        uri = match.group(0)
+        mime = match.group("mime") or None
+        b64 = match.group("data")
+        key = hashlib.new(algo, uri.encode("utf-8")).hexdigest()
+
+        if key in seen:
+            name = seen[key]
+        else:
+            ext = guess_extension(mime) if mime else ".bin"
+            name = f"{key[:digest_len]}{ext}"
+            payload = decode_b64(b64)
+            if payload is None:
+                print(f"WARNING: base64 decode failed for {key} — keeping original")
+                return uri
+            target = out / name
+            if not target.exists():
+                target.write_bytes(payload)
+                print(f"OK   saved asset: {target}")
+            seen[key] = name
+
+        return (
+            relurl(out / name, match.string_dir)
+            if False
+            else (Path(os.path.relpath(out / name, match.string_dir)).as_posix())
+        )
 
     changed_files = 0
     exts = args.extensions or [".css", ".js", ".html"]
+
     for f in iter_files(root, exts):
         text = read_text_safe(f)
         if text is None:
             continue
 
         def repl(m: re.Match, _f: Path = f) -> str:
-
-            from dh import atomic_write
-
             uri = m.group(0)
             mime = m.group("mime") or None
             b64 = m.group("data")
@@ -301,7 +333,7 @@ def cmd_extract_cleanuri(args: argparse.Namespace) -> int:
                     return uri
                 target = out / name
                 if not target.exists():
-                    atomic_write(target, payload)
+                    target.write_bytes(payload)
                     print(f"OK   saved asset: {target}")
                 seen[key] = name
             return relurl(out / name, _f.parent)
@@ -311,20 +343,20 @@ def cmd_extract_cleanuri(args: argparse.Namespace) -> int:
             if args.dry_run:
                 print(f"DRY  would update {f}")
             else:
-                atomic_write(f, new_text, encoding="utf-8")
+                f.write_text(new_text, encoding="utf-8")
                 print(f"EDIT updated {f}")
             changed_files += 1
+
     print(f"Done. Files changed: {changed_files}, unique assets: {len(seen)}")
     return 0
 
 
 def cmd_extract_images(args: argparse.Namespace) -> int:
-    from dh import atomic_write
-
     root = Path(args.root).resolve()
     out = Path(args.out).resolve()
     out.mkdir(parents=True, exist_ok=True)
     exts = args.extensions or [".ipynb", ".js", ".html"]
+
     total = 0
     for f in iter_files(root, exts):
         text = read_text_safe(f)
@@ -342,19 +374,17 @@ def cmd_extract_images(args: argparse.Namespace) -> int:
             if args.dry_run:
                 print(f"DRY  would write {target}")
             else:
-                atomic_write(target, payload)
+                target.write_bytes(payload)
             per_file += 1
         if per_file:
             print(f"IMG  extracted {per_file} image(s) from {f}")
         total += per_file
+
     print(f"\nExtraction complete. Total images saved: {total}")
     return 0
 
 
 def cmd_ttf_to_base64(args: argparse.Namespace) -> int:
-
-    from dh import atomic_write
-
     root = Path(args.root).resolve()
     pattern = args.pattern
     for f in sorted(root.glob(pattern)):
@@ -368,15 +398,12 @@ def cmd_ttf_to_base64(args: argparse.Namespace) -> int:
         if args.dry_run:
             print(f"DRY  would write {out}")
         else:
-            atomic_write(out, b64, encoding="utf-8")
+            out.write_text(b64, encoding="utf-8")
             print(f"OK   {f.name} -> {out.name}")
     return 0
 
 
 def cmd_file_to_base64(args: argparse.Namespace) -> int:
-
-    from dh import atomic_write
-
     src = Path(args.file).expanduser().resolve()
     if not src.is_file():
         print(f"ERROR: not a file: {src}", file=sys.stderr)
@@ -389,24 +416,23 @@ def cmd_file_to_base64(args: argparse.Namespace) -> int:
     if args.dry_run:
         print(f"DRY  would write {out}")
     else:
-        atomic_write(out, b64, encoding="utf-8")
+        out.write_text(b64, encoding="utf-8")
         print(f"{out.name} created.")
     return 0
 
 
 def cmd_extract_css(args: argparse.Namespace) -> int:
-
-    from dh import atomic_write
-
     out = Path(args.out).resolve()
     out.mkdir(parents=True, exist_ok=True)
     algo = args.hash
     digest_len = args.hash_len
     total = 0
+
     files = [Path(p) for p in args.files]
     if not files:
         print("No CSS files given", file=sys.stderr)
         return 2
+
     for css in files:
         if not css.is_file():
             print(f"skip: {css}")
@@ -417,8 +443,6 @@ def cmd_extract_css(args: argparse.Namespace) -> int:
         seen: dict[str, str] = {}
 
         def repl(m: re.Match, _css: Path = css) -> str:
-            from dh import atomic_write
-
             mime = m.group("mime")
             payload = decode_b64(m.group("data"))
             if payload is None:
@@ -429,31 +453,38 @@ def cmd_extract_css(args: argparse.Namespace) -> int:
                 name = f"asset-{digest}{ext}"
                 target = out / name
                 if not args.dry_run and not target.exists():
-                    atomic_write(target, payload)
+                    target.write_bytes(payload)
                 seen[digest] = name
             return f"url('{out.name}/{seen[digest]}')"
 
         new_text = CSS_URL_DATA_RE.sub(repl, text)
         if new_text != text and not args.dry_run:
-            atomic_write(css, new_text, encoding="utf-8")
+            css.write_text(new_text, encoding="utf-8")
         print(f"{css}: extracted {len(seen)} assets")
         total += len(seen)
+
     print(f"\nTotal saved assets: {total}")
     print(f"Output directory: ./{out}")
     return 0
 
 
-_ASSET_PATTERNS: dict[str, re.Pattern[str]] = {
+_ASSET_PATTERNS = {
     "url": re.compile(
-        r"""url\(\s*["']?data:(?P<mime>[^;,)\s"']+)(?:;[^,)]*)?;base64\s*,\s*(?P<data>""" + _B64 + r""")["']?\s*\)""",
+        r"""url\(\s*["']?data:(?P<mime>[^;,)\s"']+)(?:;[^,)]*)?;base64\s*,\s*(?P<data>"""
+        + _B64
+        + r""")["']?\s*\)""",
         re.IGNORECASE | re.VERBOSE,
     ),
     "src": re.compile(
-        r"""\bsrc\s*=\s*["']data:(?P<mime>[^;,]+)(?:;[^,]*)?;base64\s*,\s*(?P<data>""" + _B64 + r""")["']""",
+        r"""\bsrc\s*=\s*["']data:(?P<mime>[^;,]+)(?:;[^,]*)?;base64\s*,\s*(?P<data>"""
+        + _B64
+        + r""")["']""",
         re.IGNORECASE | re.VERBOSE,
     ),
     "href": re.compile(
-        r"""\bhref\s*=\s*["']data:(?P<mime>[^;,]+)(?:;[^,]*)?;base64\s*,\s*(?P<data>""" + _B64 + r""")["']""",
+        r"""\bhref\s*=\s*["']data:(?P<mime>[^;,]+)(?:;[^,]*)?;base64\s*,\s*(?P<data>"""
+        + _B64
+        + r""")["']""",
         re.IGNORECASE | re.VERBOSE,
     ),
     "data_uri": DATA_URI_RE,
@@ -466,7 +497,7 @@ _ASSET_PATTERNS: dict[str, re.Pattern[str]] = {
 }
 
 
-@dataclass(slots=True)
+@dataclass
 class AssetHit:
     path: Path
     start: int
@@ -478,7 +509,6 @@ class AssetHit:
 
 
 def find_asset_hits(text: str, path: Path) -> list[AssetHit]:
-
     hits: list[AssetHit] = []
     seen: set[str] = set()
     for kind, rx in _ASSET_PATTERNS.items():
@@ -512,16 +542,16 @@ def _process_asset_file(
     use_magic: bool,
     dry_run: bool,
 ) -> tuple[int, int]:
-    from dh import atomic_write
-
     text = read_text_safe(path)
     if text is None:
         return (0, 0)
     hits = find_asset_hits(text, path)
     if not hits:
         return (0, 0)
+
     replacements: list[tuple[str, str]] = []
     extracted = 0
+
     for hit in hits:
         payload = decode_b64(hit.data)
         if payload is None:
@@ -542,6 +572,7 @@ def _process_asset_file(
                 category = "videos"
             else:
                 category = "data"
+
         digest = hash_bytes(payload, algo, length=digest_len)
         name = f"{digest}{ext}"
         target = assets_dir / category / name
@@ -551,7 +582,9 @@ def _process_asset_file(
             else:
                 safe_write_bytes(target, payload)
             extracted += 1
+
         url = relurl(target, path.parent)
+
         if path.suffix.lower() == ".css":
             repl = f"url('{url}')"
         elif path.suffix.lower() in {".html", ".htm"}:
@@ -562,30 +595,35 @@ def _process_asset_file(
         else:
             repl = f'"{url}"'
         replacements.append((hit.context, repl))
+
     if replacements and not dry_run:
         new_text = text
         for old, new in replacements:
             new_text = new_text.replace(old, new)
-        atomic_write(path, new_text, encoding="utf-8")
+
+        tmp = path.with_suffix(path.suffix + ".tmp")
+        tmp.write_text(new_text, encoding="utf-8")
+        tmp.replace(path)
+
     return extracted, len(replacements)
 
 
 def cmd_extract_assets(args: argparse.Namespace) -> int:
-
-    from dh import MAX_WORKERS
-
     root = Path(args.root).resolve()
     assets_dir = Path(args.out).resolve()
     assets_dir.mkdir(parents=True, exist_ok=True)
     for sub in ("images", "fonts", "videos", "data"):
         (assets_dir / sub).mkdir(exist_ok=True)
+
     exts = args.extensions or [".html", ".css", ".js", ".jsx", ".tsx", ".ts"]
-    files = list(iter_files(root, exts, skip_dirs=SKIP_DIRS))
+    files = list(iter_files(root, exts, skip_dirs=DEFAULT_SKIP_DIRS))
+
     total_extracted = 0
     total_replaced = 0
     processed = 0
-    if MAX_WORKERS > 1 and len(files) > 1:
-        with _cf.ProcessPoolExecutor(max_workers=MAX_WORKERS) as pool:
+
+    if args.workers > 1 and len(files) > 1:
+        with _cf.ProcessPoolExecutor(max_workers=args.workers) as pool:
             futures = {
                 pool.submit(
                     _process_asset_file,
@@ -602,7 +640,7 @@ def cmd_extract_assets(args: argparse.Namespace) -> int:
                 f = futures[fut]
                 try:
                     e, r = fut.result()
-                except Exception as exc:
+                except Exception as exc:  # noqa: BLE001
                     print(f"ERROR {f}: {exc}", file=sys.stderr)
                     continue
                 total_extracted += e
@@ -625,6 +663,7 @@ def cmd_extract_assets(args: argparse.Namespace) -> int:
             processed += 1
             if e or r:
                 print(f"{f.name}: extracted={e}, replaced={r}")
+
     print("=" * 60)
     print(f"Files scanned    : {len(files)}")
     print(f"Files processed  : {processed}")
@@ -635,14 +674,18 @@ def cmd_extract_assets(args: argparse.Namespace) -> int:
 
 
 def cmd_extract_elements(args: argparse.Namespace) -> int:
-    from dh import atomic_write
-
     root = Path(args.root).resolve()
     out = Path(args.out).resolve()
     out.mkdir(parents=True, exist_ok=True)
     algo = args.hash
     digest_len = args.hash_len
-    files = [Path(p) for p in args.files] if args.files else list(iter_files(root, args.extensions or TEXTY_EXT))
+
+    files = (
+        [Path(p) for p in args.files]
+        if args.files
+        else list(iter_files(root, args.extensions or TEXTY_EXT))
+    )
+
     seen: set[str] = set()
     count = 0
     for f in files:
@@ -661,19 +704,17 @@ def cmd_extract_elements(args: argparse.Namespace) -> int:
             ext = guess_extension(mime)
             target = out / f"{digest}{ext}"
             if not target.exists() and not args.dry_run:
-                atomic_write(target, payload)
+                target.write_bytes(payload)
             count += 1
+
     print(f"{count} elements extracted.")
     return 0
 
 
 def cmd_extract_html(args: argparse.Namespace) -> int:
-
-    from dh import atomic_write
-
     try:
-        from bs4 import BeautifulSoup
-        import requests
+        import requests  # noqa: F401
+        from bs4 import BeautifulSoup  # noqa: F401
     except ImportError as e:
         print(
             "extract-html requires 'requests' and 'beautifulsoup4'. "
@@ -681,8 +722,9 @@ def cmd_extract_html(args: argparse.Namespace) -> int:
             file=sys.stderr,
         )
         return 3
-    from bs4 import BeautifulSoup
+
     import requests
+    from bs4 import BeautifulSoup
 
     root = Path(args.root).resolve()
     output = Path(args.out).resolve()
@@ -690,12 +732,10 @@ def cmd_extract_html(args: argparse.Namespace) -> int:
     assets.mkdir(parents=True, exist_ok=True)
     download_remote = args.download_remote
     timeout = args.timeout
+
     _counter = {"n": 0}
 
     def save_asset(blob: bytes, mime_or_name: str, prefix: str) -> Path:
-
-        from dh import atomic_write
-
         ext = mimetypes.guess_extension(mime_or_name) or ""
         while True:
             name = f"{prefix}_{_counter['n']}{ext}"
@@ -703,7 +743,7 @@ def cmd_extract_html(args: argparse.Namespace) -> int:
             target = assets / name
             if not target.exists():
                 break
-        atomic_write(target, blob)
+        target.write_bytes(blob)
         return target
 
     def extract_data_uri(s: str, prefix: str) -> Optional[Path]:
@@ -724,41 +764,51 @@ def cmd_extract_html(args: argparse.Namespace) -> int:
                 return None
             ctype = r.headers.get("Content-Type", "application/octet-stream")
             return save_asset(r.content, ctype.split(";")[0], prefix)
-        except Exception as e:
+        except Exception as e:  # noqa: BLE001
             print(f"WARN: failed to download {url}: {e}")
             return None
 
-    html_files = list(
+    html_files = (
         [Path(p) for p in args.files]
         if args.files
         else [p for p in iter_files(root, [".html", ".htm"]) if "output" not in p.parts]
     )
+
     for html in html_files:
         raw = read_text_safe(html)
         if raw is None:
             continue
         soup = BeautifulSoup(raw, "html.parser")
         stem = html.stem
+
         for i, tag in enumerate(soup.find_all("style")):
             if not tag.string:
                 continue
-            target = save_asset(tag.string.encode("utf-8"), "text/css", f"{stem}_style{i}")
-            link = soup.new_tag("link", rel="stylesheet", href=str(target.relative_to(output)))
+            target = save_asset(
+                tag.string.encode("utf-8"), "text/css", f"{stem}_style{i}"
+            )
+            link = soup.new_tag(
+                "link", rel="stylesheet", href=str(target.relative_to(output))
+            )
             tag.replace_with(link)
+
         for i, tag in enumerate(soup.find_all("script")):
             if tag.get("src"):
-                src = cast("str", tag["src"])
+                src = tag["src"]
                 if src.startswith("http") and download_remote:
                     target = download(src, f"{stem}_script_remote")
                     if target:
                         tag["src"] = str(target.relative_to(output))
                 continue
             body = tag.string or ""
-            target = save_asset(body.encode("utf-8"), "application/javascript", f"{stem}_script{i}")
+            target = save_asset(
+                body.encode("utf-8"), "application/javascript", f"{stem}_script{i}"
+            )
             new = soup.new_tag("script", src=str(target.relative_to(output)))
             tag.replace_with(new)
+
         for tag in soup.find_all("img"):
-            src = cast("str", tag.get("src", ""))
+            src = tag.get("src", "")
             if src.startswith("data:"):
                 target = extract_data_uri(src, f"{stem}_img")
                 if target:
@@ -767,18 +817,26 @@ def cmd_extract_html(args: argparse.Namespace) -> int:
                 target = download(src, f"{stem}_img_remote")
                 if target:
                     tag["src"] = str(target.relative_to(output))
+
         css_url_re = re.compile(r'url\("(data:.*?)"\)')
         for tag in soup.find_all(style=True):
-            style = cast("str", tag["style"])
+            style = tag["style"]
             m = css_url_re.search(style)
             if m:
                 target = extract_data_uri(m.group(1), f"{stem}_bg")
                 if target:
-                    tag["style"] = style.replace(m.group(1), str(target.relative_to(output)))
+                    tag["style"] = style.replace(
+                        m.group(1), str(target.relative_to(output))
+                    )
+
         for i, svg in enumerate(soup.find_all("svg")):
-            target = save_asset(str(svg).encode("utf-8"), "image/svg+xml", f"{stem}_svg{i}")
+            target = save_asset(
+                str(svg).encode("utf-8"), "image/svg+xml", f"{stem}_svg{i}"
+            )
             img = soup.new_tag("img", src=str(target.relative_to(output)))
             svg.replace_with(img)
+
+        # url("data:font/...") in stylesheets
         font_re = re.compile(r'url\("(data:font\/.+?)"\)')
         for style_tag in soup.find_all("style"):
             if not style_tag.string:
@@ -789,25 +847,32 @@ def cmd_extract_html(args: argparse.Namespace) -> int:
                 if target:
                     txt = txt.replace(m, str(target.relative_to(output)))
             style_tag.string.replace_with(txt)
+
         for tag in soup.find_all("link", href=True):
-            href = cast("str", tag["href"])
+            href = tag["href"]
             if href.startswith("http") and download_remote:
                 target = download(href, f"{stem}_css_remote")
                 if target:
                     tag["href"] = str(target)
+
         out_path = output / html.relative_to(root)
         out_path.parent.mkdir(parents=True, exist_ok=True)
-        atomic_write(out_path, str(soup), encoding="utf-8")
+        out_path.write_text(str(soup), encoding="utf-8")
         print(f"Processed: {html}")
+
     print(f"\nAll done — extracted assets saved to {output}")
     return 0
 
 
 def cmd_list_lines(args: argparse.Namespace) -> int:
-
     root = Path(args.root).resolve()
     report = Path(args.report)
-    files = [Path(p) for p in args.files] if args.files else list(iter_files(root, args.extensions or TEXTY_EXT))
+    files = (
+        [Path(p) for p in args.files]
+        if args.files
+        else list(iter_files(root, args.extensions or TEXTY_EXT))
+    )
+
     with report.open("a", encoding="utf-8") as fh:
         for f in files:
             text = read_text_safe(f)
@@ -832,7 +897,6 @@ def cmd_list_lines(args: argparse.Namespace) -> int:
 
 
 def build_parser() -> argparse.ArgumentParser:
-
     p = argparse.ArgumentParser(
         prog="merge.py",
         description="Unified base64 / data-URI extractor and converter.",
@@ -841,106 +905,148 @@ def build_parser() -> argparse.ArgumentParser:
 
     def add_common(sp: argparse.ArgumentParser, default_root: str = ".") -> None:
         sp.add_argument(
-            "-r",
             "--root",
             default=default_root,
             help="Root path to scan (default: current dir)",
         )
-        sp.add_argument("-d", "--dry-run", action="store_true", help="Do not write anything, just report")
+        sp.add_argument(
+            "--dry-run", action="store_true", help="Do not write anything, just report"
+        )
 
-    sp = sub.add_parser("extract-cleanuri", help="Extract data: URIs from css/js/html and rewrite.")
+    # extract-cleanuri
+    sp = sub.add_parser(
+        "extract-cleanuri", help="Extract data: URIs from css/js/html and rewrite."
+    )
     add_common(sp)
-    sp.add_argument("-o", "--out", default="assets")
+    sp.add_argument("--out", default="assets")
     sp.add_argument(
-        "-e",
         "--extensions",
         nargs="*",
         default=None,
         help="File extensions to scan (default: .css .js .html)",
     )
-    sp.add_argument("-h", "--hash", default="sha256")
-    sp.add_argument("-H", "--hash-len", type=int, default=64)
+    sp.add_argument("--hash", default="sha256")
+    sp.add_argument("--hash-len", type=int, default=64)
     sp.set_defaults(func=cmd_extract_cleanuri)
-    sp = sub.add_parser("extract-images", help="Extract data:image/...;base64 URIs from files.")
+
+    # extract-images
+    sp = sub.add_parser(
+        "extract-images", help="Extract data:image/...;base64 URIs from files."
+    )
     add_common(sp)
-    sp.add_argument("-O", "--out", default="extracted_images")
-    sp.add_argument("-E", "--extensions", nargs="*", default=None, help="Default: .ipynb .js .html")
-    sp.set_defaults(func=cmd_extract_images)
-    sp = sub.add_parser("ttf-to-base64", help="Convert *.ttf files to base64 .txt files.")
-    add_common(sp)
-    sp.add_argument("-p", "--pattern", default="*.ttf")
-    sp.add_argument("-f", "--force", action="store_true", help="Overwrite existing .txt files")
-    sp.set_defaults(func=cmd_ttf_to_base64)
-    sp = sub.add_parser("file-to-base64", help="Convert a single file to a base64 .txt.")
-    sp.add_argument("file")
-    sp.add_argument("-u", "--output", default=None)
-    sp.add_argument("-F", "--force", action="store_true")
-    sp.add_argument("-D", "--dry-run", action="store_true")
-    sp.set_defaults(func=cmd_file_to_base64)
-    sp = sub.add_parser("extract-css", help="Extract url(data:...;base64,...) from CSS files.")
-    sp.add_argument("files", nargs="+")
-    sp.add_argument("-U", "--out", default="_static")
-    sp.add_argument("-a", "--hash", default="sha256")
-    sp.add_argument("-A", "--hash-len", type=int, default=12)
-    sp.add_argument("-R", "--dry-run", action="store_true")
-    sp.set_defaults(func=cmd_extract_css)
-    sp = sub.add_parser("extract-assets", help="Comprehensive extractor with magic-byte MIME detection.")
-    add_common(sp)
-    sp.add_argument("-t", "--out", default="assets")
+    sp.add_argument("--out", default="extracted_images")
     sp.add_argument(
-        "-x",
+        "--extensions", nargs="*", default=None, help="Default: .ipynb .js .html"
+    )
+    sp.set_defaults(func=cmd_extract_images)
+
+    # ttf-to-base64
+    sp = sub.add_parser(
+        "ttf-to-base64", help="Convert *.ttf files to base64 .txt files."
+    )
+    add_common(sp)
+    sp.add_argument("--pattern", default="*.ttf")
+    sp.add_argument(
+        "--force", action="store_true", help="Overwrite existing .txt files"
+    )
+    sp.set_defaults(func=cmd_ttf_to_base64)
+
+    # file-to-base64
+    sp = sub.add_parser(
+        "file-to-base64", help="Convert a single file to a base64 .txt."
+    )
+    sp.add_argument("file")
+    sp.add_argument("--output", default=None)
+    sp.add_argument("--force", action="store_true")
+    sp.add_argument("--dry-run", action="store_true")
+    sp.set_defaults(func=cmd_file_to_base64)
+
+    # extract-css
+    sp = sub.add_parser(
+        "extract-css", help="Extract url(data:...;base64,...) from CSS files."
+    )
+    sp.add_argument("files", nargs="+")
+    sp.add_argument("--out", default="_static")
+    sp.add_argument("--hash", default="sha256")
+    sp.add_argument("--hash-len", type=int, default=12)
+    sp.add_argument("--dry-run", action="store_true")
+    sp.set_defaults(func=cmd_extract_css)
+
+    # extract-assets
+    sp = sub.add_parser(
+        "extract-assets", help="Comprehensive extractor with magic-byte MIME detection."
+    )
+    add_common(sp)
+    sp.add_argument("--out", default="assets")
+    sp.add_argument(
         "--extensions",
         nargs="*",
         default=None,
         help="Default: .html .css .js .jsx .tsx .ts",
     )
-    sp.add_argument("-s", "--hash", default="sha256")
-    sp.add_argument("-S", "--hash-len", type=int, default=16)
-    sp.add_argument("-n", "--no-magic", action="store_true", help="Disable magic-byte MIME sniffing")
-    sp.set_defaults(func=cmd_extract_assets)
-    sp = sub.add_parser("extract-elements", help="Extract all data:...;base64 blobs into flat dir.")
-    add_common(sp)
-    sp.add_argument("-T", "--out", default="extracted_base64")
-    sp.add_argument("-X", "--extensions", nargs="*", default=None, help="Default: texty extension set")
     sp.add_argument("--hash", default="sha256")
-    sp.add_argument("-l", "--hash-len", type=int, default=15)
+    sp.add_argument("--hash-len", type=int, default=16)
     sp.add_argument(
-        "-i",
+        "--no-magic", action="store_true", help="Disable magic-byte MIME sniffing"
+    )
+    sp.add_argument(
+        "--workers", type=int, default=1, help="Parallel workers (default 1)"
+    )
+    sp.set_defaults(func=cmd_extract_assets)
+
+    # extract-elements
+    sp = sub.add_parser(
+        "extract-elements", help="Extract all data:...;base64 blobs into flat dir."
+    )
+    add_common(sp)
+    sp.add_argument("--out", default="extracted_base64")
+    sp.add_argument(
+        "--extensions", nargs="*", default=None, help="Default: texty extension set"
+    )
+    sp.add_argument("--hash", default="sha256")
+    sp.add_argument("--hash-len", type=int, default=15)
+    sp.add_argument(
         "--files",
         nargs="*",
         default=None,
         help="Explicit file list (overrides root scan)",
     )
     sp.set_defaults(func=cmd_extract_elements)
-    sp = sub.add_parser("extract-html", help="HTML-only extractor (requires requests+bs4).")
+
+    # extract-html
+    sp = sub.add_parser(
+        "extract-html", help="HTML-only extractor (requires requests+bs4)."
+    )
     add_common(sp)
     sp.add_argument("--out", default="output")
     sp.add_argument(
-        "-w",
         "--download-remote",
         action="store_true",
         help="Also download remote http(s) assets",
     )
-    sp.add_argument("-I", "--timeout", type=float, default=10.0)
+    sp.add_argument("--timeout", type=float, default=10.0)
     sp.add_argument(
-        "-L",
         "--files",
         nargs="*",
         default=None,
         help="Explicit HTML files (overrides root scan)",
     )
     sp.set_defaults(func=cmd_extract_html)
+
+    # list-lines
     sp = sub.add_parser("list-lines", help="Report every line containing 'base64,'.")
     add_common(sp)
-    sp.add_argument("-P", "--report", default="b64", help="Output report file (default 'b64')")
-    sp.add_argument("-N", "--extensions", nargs="*", default=None)
+    sp.add_argument(
+        "--report", default="b64", help="Output report file (default 'b64')"
+    )
+    sp.add_argument("--extensions", nargs="*", default=None)
     sp.add_argument("--files", nargs="*", default=None)
     sp.set_defaults(func=cmd_list_lines)
+
     return p
 
 
 def main(argv: Optional[list[str]] = None) -> int:
-
     parser = build_parser()
     args = parser.parse_args(argv)
     try:

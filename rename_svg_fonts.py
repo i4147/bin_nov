@@ -1,26 +1,12 @@
 #!/data/data/com.termux/files/usr/bin/env python
-
-"""
-Rename SVG font files after their <font id="..."> attribute. Reads each .svg file, extracts the font id, sanitises the characters that cannot appear in a file name and renames the file to <font-id>.svg, refusing to overwrite an existing target.
-
-Usage:
-    rename_svg_fonts [FILE.svg | DIRECTORY]
-
-Examples:
-    $ rename_svg_fonts fonts/ Runs as a script (python rename_svg_fonts.py) in the directory it should act on; the module can also be imported.
-
-"""
-
 from __future__ import annotations
 
 import re
-
-from pathlib import Path
 import sys
+from pathlib import Path
 
 
-def extract_font_id(svg_text: str) -> str | None:
-
+def extract_font_id(svg_text):
     match = re.search(r'<font[^>]*\bid="([^"]+)"', svg_text, re.IGNORECASE)
     if match:
         return match.group(1).strip()
@@ -28,7 +14,6 @@ def extract_font_id(svg_text: str) -> str | None:
 
 
 def rename_svg_font(path_obj: Path) -> None:
-
     if not path_obj.is_file():
         print(f"Skipping: Not a file - {path_obj.name}")
         return
@@ -43,7 +28,9 @@ def rename_svg_font(path_obj: Path) -> None:
         return
     sanitized_font_id = re.sub(r'[<>:"/\\|?*]', "_", font_id)
     if sanitized_font_id != font_id:
-        print(f"Warning: Sanitized font ID for '{font_id}' in '{path_obj.name}' to '{sanitized_font_id}'.")
+        print(
+            f"Warning: Sanitized font ID for '{font_id}' in '{path_obj.name}' to '{sanitized_font_id}'."
+        )
         font_id = sanitized_font_id
     new_name_obj = path_obj.with_name(font_id + ".svg")
     if new_name_obj == path_obj:
@@ -53,7 +40,9 @@ def rename_svg_font(path_obj: Path) -> None:
         path_obj.rename(new_name_obj)
         print(f"Renamed '{path_obj.name}' to '{new_name_obj.name}'")
     except FileExistsError:
-        print(f"Error renaming '{path_obj.name}' to '{new_name_obj.name}': Target file already exists.")
+        print(
+            f"Error renaming '{path_obj.name}' to '{new_name_obj.name}': Target file already exists."
+        )
     except Exception as e:
         print(f"Error renaming '{path_obj.name}': {e}")
 
@@ -68,7 +57,9 @@ if __name__ == "__main__":
         elif input_path.is_file() and input_path.suffix.lower() == ".svg":
             rename_svg_font(input_path)
         else:
-            print(f"Error: Invalid path provided. Must be an SVG file or a directory. Path: {input_path}")
+            print(
+                f"Error: Invalid path provided. Must be an SVG file or a directory. Path: {input_path}"
+            )
             sys.exit(1)
     else:
         cwd = Path()

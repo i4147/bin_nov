@@ -1,40 +1,57 @@
 #!/data/data/com.termux/files/usr/bin/env python
-
 """
-Save a web page as one HTML file with the CSS, JS, images and fonts embedded. Fetches the URL (or reads the local file), inlines the stylesheets and scripts, rewrites the url(...) references as data URIs, keeps the fonts and images inside the page and writes the archive to -o (with -t timeout and -e for the ignored errors).
+monolith.py — Unified single-file webpage archiver.
 
-Usage:
-    pymonolith SOURCE [-o OUT.html] [-t TIMEOUT]
+Merges the behaviours of ``monolithei.py`` and ``pymonolith.py`` into a
+single, well-structured CLI.  Given a URL or a local HTML file, it
+downloads the page and produces one self-contained HTML document with
+external CSS / JS / images / fonts embedded.
 
-Positional arguments:
-    source URL or local file path of the page to archive
+Third-party dependencies (already required by the originals):
+    * requests
+    * beautifulsoup4
 
-Options:
-    -o, --output Output file path (default: stdout) -t, --timeout HTTP request timeout in seconds -e, --ignore-errors Ignore unreachable sub-resources and continue -i, --no-images Strip all <img> elements from the output --encoding Text encoding used for output and local files --css-mode How to embed <link rel=stylesheet>: 'inline' -> <style> block (monolithei); 'data-uri' -> href=data:... (pymonolith) --prettify Pretty-print the resulting HTML (pymonolith default) --no-meta-charset Do NOT inject/overwrite <meta charset=...> (pymonolith default) --user-agent User-Agent header to send with requests
+Usage
+-----
+    python monolith.py <source> [options]
 
-Examples:
-    $ pymonolith https://example.com -o example.html
+Examples
+--------
+    # URL, monolithei-style (defaults)
+    python monolith.py https://example.com -o page.html
 
-Command-line script:
-    run python pymonolith.py or the pymonolith command.
+    # URL, pymonolith-style (data-URI CSS, prettified, no meta-charset)
+    python monolith.py https://example.com --css-mode data-uri --prettify \
+        --no-meta-charset -o page.html
 
+    # Local file
+    python monolith.py ./index.html -o bundle.html
+
+Original → merged mapping
+-------------------------
+monolithei.py <source> [-e] [-i] [-o OUT]
+    → python monolith.py <source> [-e] [-i] [-o OUT]
+      (defaults match: --css-mode inline, no --prettify, meta-charset injected)
+
+pymonolith.py <url> [-o OUT] [-t TIMEOUT]
+    → python monolith.py <url> --css-mode data-uri --prettify --no-meta-charset \
+                              [-o OUT] [-t TIMEOUT]
+      (pymonolith never crashed on sub-resource errors; emulate lenient
+       mode with -e if you want monolithei's --ignore-errors behaviour too.)
 """
 
 from __future__ import annotations
 
+import argparse
 import base64
+import re
+import sys
 from pathlib import Path
-from typing import cast
+from typing import Dict, Optional
 from urllib.parse import urljoin, urlparse
 
-import argparse
-import sys
-from typing import TYPE_CHECKING
-import re
-from typing import Optional
-
+import requests
 from bs4 import BeautifulSoup
-
 
 DEFAULT_MIME_TYPES: dict[str, str] = {
     ".css": "text/css",
@@ -50,7 +67,9 @@ DEFAULT_MIME_TYPES: dict[str, str] = {
     ".gif": "image/gif",
     ".webp": "image/webp",
 }
-DEFAULT_USER_AGENT: str = "Mozilla/5.0 (X11; Linux x86_64) Monolith/1.0"
+
+DEFAULT_USER_AGENT = "Mozilla/5.0 (X11; Linux x86_64) Monolith/1.0"
+
 CSS_URL_RE = re.compile(r"""url\(\s*['"]?([^)'"]+?)['"]?\s*\)""")
 
 
@@ -62,32 +81,29 @@ class Monolith:
         encoding: str = "utf-8",
         ignore_errors: bool = False,
         no_images: bool = False,
-        css_mode: str = "inline",
+        css_mode: str = "inline",  # "inline" | "data-uri"
         prettify: bool = False,
         inject_meta_charset: bool = True,
         user_agent: str = DEFAULT_USER_AGENT,
         mime_types: Optional[dict[str, str]] = None,
     ) -> None:
-        import requests
-
         self.timeout = timeout
         self.encoding = encoding
         self.ignore_errors = ignore_errors
         self.no_images = no_images
         if css_mode not in ("inline", "data-uri"):
-            msg = f"Invalid css_mode: {css_mode!r}"
-            raise ValueError(msg)
+            raise ValueError(f"Invalid css_mode: {css_mode!r}")
         self.css_mode = css_mode
         self.prettify = prettify
         self.inject_meta_charset = inject_meta_charset
         self.mime_types = dict(mime_types or DEFAULT_MIME_TYPES)
+
         self.base_url: str = ""
         self.session = requests.Session()
         self.session.headers.update({"User-Agent": user_agent})
         self._cache: dict[str, bytes] = {}
 
     def fetch(self, url: str) -> bytes:
-
         if url in self._cache:
             return self._cache[url]
         try:
@@ -100,26 +116,23 @@ class Monolith:
                 data = resp.content
             self._cache[url] = data
             return data
-        except Exception as exc:
+        except Exception as exc:  # noqa: BLE001 — originals caught broadly
             if not self.ignore_errors:
                 raise
             print(f"⚠ Skipping unreachable resource: {url} ({exc})", file=sys.stderr)
             return b""
 
     def to_data_uri(self, data: bytes, mime: str = "application/octet-stream") -> str:
-
         if not data:
             return ""
         b64 = base64.b64encode(data).decode("ascii")
         return f"data:{mime};base64,{b64}"
 
     def guess_mime(self, url: str, default: str = "application/octet-stream") -> str:
-
         ext = Path(urlparse(url).path).suffix.lower()
         return self.mime_types.get(ext, default)
 
     def resolve_url(self, url: str) -> str:
-
         if url.startswith(("data:", "#")):
             return url
         if url.startswith("//"):
@@ -130,7 +143,6 @@ class Monolith:
     def replace_css_urls(self, css: str, base_url: str) -> str:
 
         def repl(match: "re.Match[str]") -> str:
-
             raw = match.group(1).strip()
             if raw.startswith(("data:", "#")):
                 return match.group(0)
@@ -142,7 +154,7 @@ class Monolith:
                 mime = self.guess_mime(resolved, "application/octet-stream")
                 uri = self.to_data_uri(data, mime)
                 return f"url('{uri}')" if uri else match.group(0)
-            except Exception:
+            except Exception:  # noqa: BLE001
                 if not self.ignore_errors:
                     raise
                 return match.group(0)
@@ -150,7 +162,6 @@ class Monolith:
         return CSS_URL_RE.sub(repl, css)
 
     def inline_stylesheets(self, soup: BeautifulSoup) -> None:
-
         for link in soup.find_all("link", rel="stylesheet"):
             href = link.get("href")
             if not href:
@@ -167,17 +178,16 @@ class Monolith:
                     style["type"] = "text/css"
                     style.string = css
                     link.replace_with(style)
-                else:
+                else:  # data-uri
                     uri = self.to_data_uri(data, "text/css")
                     if uri:
                         link["href"] = uri
-            except Exception as exc:
+            except Exception as exc:  # noqa: BLE001
                 if not self.ignore_errors:
                     raise
                 print(f"⚠ Skipping CSS: {url} ({exc})", file=sys.stderr)
 
     def inline_scripts(self, soup: BeautifulSoup) -> None:
-
         for script in soup.find_all("script", src=True):
             src = script.get("src")
             if not src:
@@ -187,22 +197,23 @@ class Monolith:
                 data = self.fetch(url)
                 if not data:
                     continue
+
                 del script["src"]
                 script.string = data.decode("utf-8", errors="ignore")
-            except Exception as exc:
+            except Exception as exc:  # noqa: BLE001
                 if not self.ignore_errors:
                     raise
                 print(f"⚠ Skipping script: {url} ({exc})", file=sys.stderr)
 
     def inline_images(self, soup: BeautifulSoup) -> None:
-
         if self.no_images:
             for img in soup.find_all("img"):
                 img.decompose()
             return
+
         for img in soup.find_all("img"):
             src = img.get("src")
-            if not src or cast("str", src).startswith("data:"):
+            if not src or src.startswith("data:"):
                 continue
             url = self.resolve_url(src)
             try:
@@ -213,13 +224,14 @@ class Monolith:
                 uri = self.to_data_uri(data, mime)
                 if uri:
                     img["src"] = uri
-            except Exception as exc:
+            except Exception as exc:  # noqa: BLE001
                 if not self.ignore_errors:
                     raise
                 print(f"⚠ Skipping image: {url} ({exc})", file=sys.stderr)
+
         for tag in soup.find_all(srcset=True):
             entries = []
-            for item in cast("str", tag.get("srcset", "")).split(","):
+            for item in tag.get("srcset", "").split(","):
                 item = item.strip()
                 if not item:
                     continue
@@ -238,7 +250,7 @@ class Monolith:
                         if uri:
                             entries.append(f"{uri} {descriptor}".strip())
                             continue
-                except Exception:
+                except Exception:  # noqa: BLE001
                     if not self.ignore_errors:
                         raise
                 entries.append(item)
@@ -268,29 +280,29 @@ class Monolith:
                 html.insert(0, new_head)
 
     def process_html(self, html: str, base_url: str) -> str:
-        from bs4 import BeautifulSoup
-
         self.base_url = base_url
         soup = BeautifulSoup(html, "html.parser")
+
         if self.inject_meta_charset:
             self.ensure_meta_charset(soup)
+
         self.inline_stylesheets(soup)
         self.inline_scripts(soup)
         self.inline_images(soup)
         self.process_style_tags(soup)
+
         return soup.prettify() if self.prettify else str(soup)
 
     def from_url(self, url: str) -> str:
-
         print(f"📥 Fetching {url}...", file=sys.stderr)
         resp = self.session.get(url, timeout=self.timeout)
         resp.raise_for_status()
+
         if not resp.encoding:
             resp.encoding = self.encoding
         return self.process_html(resp.text, url)
 
     def from_file(self, path: str) -> str:
-
         resolved = Path(path).resolve()
         print(f"📂 Loading {resolved}...", file=sys.stderr)
         html = resolved.read_text(encoding=self.encoding, errors="ignore")
@@ -298,11 +310,11 @@ class Monolith:
 
 
 def build_parser() -> argparse.ArgumentParser:
-
     parser = argparse.ArgumentParser(
         prog="monolith",
         description=(
-            "Save a webpage (URL or local file) as a single HTML file with embedded CSS / JS / images / fonts."
+            "Save a webpage (URL or local file) as a single HTML file with "
+            "embedded CSS / JS / images / fonts."
         ),
         formatter_class=argparse.ArgumentDefaultsHelpFormatter,
     )
@@ -328,13 +340,11 @@ def build_parser() -> argparse.ArgumentParser:
         help="Strip all <img> elements from the output",
     )
     parser.add_argument(
-        "-E",
         "--encoding",
         default="utf-8",
         help="Text encoding used for output and local files",
     )
     parser.add_argument(
-        "-c",
         "--css-mode",
         choices=("inline", "data-uri"),
         default="inline",
@@ -345,19 +355,16 @@ def build_parser() -> argparse.ArgumentParser:
         ),
     )
     parser.add_argument(
-        "-p",
         "--prettify",
         action="store_true",
         help="Pretty-print the resulting HTML (pymonolith default)",
     )
     parser.add_argument(
-        "-n",
         "--no-meta-charset",
         action="store_true",
         help="Do NOT inject/overwrite <meta charset=...> (pymonolith default)",
     )
     parser.add_argument(
-        "-u",
         "--user-agent",
         default=DEFAULT_USER_AGENT,
         help="User-Agent header to send with requests",
@@ -366,11 +373,8 @@ def build_parser() -> argparse.ArgumentParser:
 
 
 def main(argv: Optional[list] = None) -> int:
-
-    from dh import atomic_write
-    import requests
-
     args = build_parser().parse_args(argv)
+
     archiver = Monolith(
         timeout=args.timeout,
         encoding=args.encoding,
@@ -381,15 +385,17 @@ def main(argv: Optional[list] = None) -> int:
         inject_meta_charset=not args.no_meta_charset,
         user_agent=args.user_agent,
     )
+
     try:
         if args.source.startswith(("http://", "https://")):
             html = archiver.from_url(args.source)
         else:
             html = archiver.from_file(args.source)
+
         if args.output:
             out_path = Path(args.output)
             print(f"💾 Writing to {out_path}...", file=sys.stderr)
-            atomic_write(out_path, html, encoding=args.encoding)
+            out_path.write_text(html, encoding=args.encoding)
             print(f"✅ Done! Saved to {out_path}", file=sys.stderr)
         else:
             print(html)
@@ -400,7 +406,7 @@ def main(argv: Optional[list] = None) -> int:
     except FileNotFoundError as exc:
         print(f"❌ File not found: {exc}", file=sys.stderr)
         return 1
-    except Exception as exc:
+    except Exception as exc:  # noqa: BLE001
         print(f"❌ Error: {exc}", file=sys.stderr)
         return 1
 

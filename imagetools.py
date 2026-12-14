@@ -1,171 +1,184 @@
 #!/data/data/com.termux/files/usr/bin/env python
-
 """
-Image and HTML conversion toolkit.
+imgtool.py — Unified image / HTML conversion toolkit.
 
-Subcommands:
+This single script merges the behaviour of 13 small scripts into one CLI with
+subcommands.  Every original script's behaviour is reachable.
 
-    to-jpg/:
+Subcommand mapping
+------------------
+avif2jpg.py    ->  python imgtool.py to-jpg avif_images --output jpg_images \
+                                       --ext .avif .aviff
+heif2jpg.py    ->  python imgtool.py to-jpg --ext .heif .heic
+png2jpg.py     ->  python imgtool.py to-jpg --ext .png --delete-source [paths ...]
+pngtojpg.py    ->  python imgtool.py to-jpg --ext .png --delete-source
+to_jpg.py      ->  python imgtool.py to-jpg --delete-source [paths ...]
+tojpg.py       ->  python imgtool.py to-jpg FILE --delete-source
+svg2png.py     ->  python imgtool.py to-png --ext .svg
+to_png.py      ->  python imgtool.py to-png --delete-source
+topng.py       ->  python imgtool.py to-png FILE --delete-source
+gif2jpg.py     ->  python imgtool.py gif-to-jpg
+neg.py         ->  python imgtool.py invert DIR [--dry-run] [-w N]
+htm2png.py     ->  python imgtool.py html-to-png --method cairosvg
+html2png.py    ->  python imgtool.py html-to-png --method pdf2image DIR OUT
 
-    to-png:
-        convert (Pillow, OpenCV, pillow-heif or ImageMagick)
-
-    gif-to-jpg:
-        extracts the frames
-
-    invert:
-        negates the colours in place and
-
-    html-to-png:
-        renders a file, a directory or an inline HTML string through WeasyPrint/pdf2image
-
-    --quality:
-
-    --overwrite:
-        and
-
-    --delete-source:
-        control the output.
-
-Usage:
-    imagetools {to-jpg,to-png,gif-to-jpg,invert,html-to-png} [options] [paths ...]
-
-Positional arguments:
-    paths ... Files or directories (default: current directory).
-
-Subcommands:
-    to-jpg Convert images to JPEG. to-png Convert images to PNG. gif-to-jpg Extract GIF frames as JPEGs. invert Invert image colours (negative) in place. html-to-png Render HTML (file, dir, or inline string) to PNG.
-
-Options:
-    -r, --recursive Recurse into subdirectories (default). --no-recursive Do not recurse into subdirectories. -o, --output Output directory (default: alongside the source). --overwrite Overwrite existing output files. -v, --verbose Enable debug logging. --ext Input extensions (default: common raster + avif/heif). --quality JPEG quality 1-100 (default: 95). --backend Image backend (default: auto). --delete-source Delete the source file after a successful conversion. --preserve-alpha Keep alpha channel instead of flattening onto white. ... plus 8 more; run imagetools --help for the full list.
-
-Examples:
-    $ imagetools to-jpg --quality 90 photos/ $ imagetools html-to-png page.html
-
-Command-line script:
-    run python imagetools.py or the imagetools command.
-
+Dependencies
+------------
+Required    : Pillow
+Optional    : numpy, opencv-python, pillow-heif, cairosvg,
+              weasyprint, pdf2image, joblib
 """
 
 from __future__ import annotations
 
-from concurrent.futures import ProcessPoolExecutor, as_completed
-from typing import cast
-
 import argparse
-from typing import TYPE_CHECKING
-
+import logging
+import sys
+from concurrent.futures import ProcessPoolExecutor, as_completed
 from pathlib import Path
-
-from dh import SKIP_DIRS
-from loguru import logger
-from typing import Any, Iterable, Optional, Sequence
+from typing import Iterable, Optional, Sequence
 
 try:
-    from PIL import Image, UnidentifiedImageError
+    from PIL import Image, UnidentifiedImageError  # type: ignore
 
     _HAS_PIL = True
-except ImportError:
-    Image: Any = None
-    UnidentifiedImageError = Exception
+except ImportError:  # pragma: no cover
+    Image = None  # type: ignore
+    UnidentifiedImageError = Exception  # type: ignore
     _HAS_PIL = False
+
 try:
-    import numpy as np
+    import numpy as np  # type: ignore
 
     _HAS_NUMPY = True
-except ImportError:
-    np: Any = None
+except ImportError:  # pragma: no cover
+    np = None  # type: ignore
     _HAS_NUMPY = False
+
 try:
-    import cv2
+    import cv2  # type: ignore
 
     _HAS_CV2 = True
-except ImportError:
-    cv2: Any = None
+except ImportError:  # pragma: no cover
+    cv2 = None  # type: ignore
     _HAS_CV2 = False
+
 try:
-    import pillow_heif
+    import pillow_heif  # type: ignore
 
     pillow_heif.register_heif_opener()
     _HAS_HEIF = True
-except ImportError:
+except ImportError:  # pragma: no cover
     _HAS_HEIF = False
+
 try:
-    import cairosvg
+    import cairosvg  # type: ignore
 
     _HAS_CAIROSVG = True
-except ImportError:
-    cairosvg: Any = None
+except ImportError:  # pragma: no cover
+    cairosvg = None  # type: ignore
     _HAS_CAIROSVG = False
+
 try:
-    from weasyprint import HTML
+    from weasyprint import HTML  # type: ignore
 
     _HAS_WEASYPRINT = True
-except ImportError:
-    HTML: Any = None
+except ImportError:  # pragma: no cover
+    HTML = None  # type: ignore
     _HAS_WEASYPRINT = False
+
 try:
-    from pdf2image import convert_from_bytes
+    from pdf2image import convert_from_bytes  # type: ignore
 
     _HAS_PDF2IMAGE = True
-except ImportError:
-    convert_from_bytes: Any = None
+except ImportError:  # pragma: no cover
+    convert_from_bytes = None  # type: ignore
     _HAS_PDF2IMAGE = False
-LOG = logger
+
+LOG = logging.getLogger("imgtool")
 
 
 def setup_logging(verbose: bool = False) -> None:
-    pass
+    logging.basicConfig(
+        level=logging.DEBUG if verbose else logging.INFO,
+        format="%(asctime)s  %(levelname)-8s  %(message)s",
+        datefmt="%H:%M:%S",
+        stream=sys.stdout,
+    )
 
 
-JPG_INPUT_EXTS: frozenset[str] = frozenset({
-    ".png",
-    ".bmp",
-    ".tiff",
-    ".tif",
-    ".webp",
-    ".ico",
-    ".jpeg",
-    ".jpg",
-    ".avif",
-    ".aviff",
-    ".heif",
-    ".heic",
-    ".ppm",
-    ".pgm",
-})
-PNG_INPUT_EXTS: frozenset[str] = frozenset({
-    ".jpg",
-    ".jpeg",
-    ".bmp",
-    ".tif",
-    ".tiff",
-    ".webp",
-    ".gif",
-    ".ppm",
-    ".pgm",
-    ".svg",
-    ".ico",
-})
-INVERT_EXTS: frozenset[str] = frozenset({
-    ".jpg",
-    ".jpeg",
-    ".png",
-    ".bmp",
-    ".tiff",
-    ".tif",
-    ".webp",
-    ".gif",
-})
+DEFAULT_EXCLUDE_DIRS: frozenset[str] = frozenset(
+    {
+        ".git",
+        ".hg",
+        ".svn",
+        "dist",
+        "build",
+        "__pycache__",
+        ".venv",
+        "venv",
+        "env",
+        "node_modules",
+        ".idea",
+        ".vscode",
+    }
+)
+
+JPG_INPUT_EXTS: frozenset[str] = frozenset(
+    {
+        ".png",
+        ".bmp",
+        ".tiff",
+        ".tif",
+        ".webp",
+        ".ico",
+        ".jpeg",
+        ".jpg",
+        ".avif",
+        ".aviff",
+        ".heif",
+        ".heic",
+        ".ppm",
+        ".pgm",
+    }
+)
+
+PNG_INPUT_EXTS: frozenset[str] = frozenset(
+    {
+        ".jpg",
+        ".jpeg",
+        ".bmp",
+        ".tif",
+        ".tiff",
+        ".webp",
+        ".gif",
+        ".ppm",
+        ".pgm",
+        ".svg",
+        ".ico",
+    }
+)
+
+INVERT_EXTS: frozenset[str] = frozenset(
+    {
+        ".jpg",
+        ".jpeg",
+        ".png",
+        ".bmp",
+        ".tiff",
+        ".tif",
+        ".webp",
+        ".gif",
+    }
+)
 
 
 def find_files(
     roots: Sequence[Path],
     extensions: Optional[Iterable[str]] = None,
     recursive: bool = True,
-    exclude_dirs: frozenset[str] = SKIP_DIRS,
+    exclude_dirs: frozenset[str] = DEFAULT_EXCLUDE_DIRS,
 ) -> list[Path]:
-
     exts = {e.lower() for e in extensions} if extensions else None
     results: list[Path] = []
     seen: set[Path] = set()
@@ -186,8 +199,9 @@ def find_files(
                 _add(root)
             continue
         if not root.is_dir():
-            LOG.warning("Not a file or directory: {}", root)
+            LOG.warning("Not a file or directory: %s", root)
             continue
+
         iterator = root.rglob("*") if recursive else root.iterdir()
         for f in iterator:
             try:
@@ -200,32 +214,59 @@ def find_files(
             if exts is not None and f.suffix.lower() not in exts:
                 continue
             _add(f)
+
     results.sort()
     return results
 
 
+def dir_size(path: Path) -> int:
+    if path.is_file():
+        try:
+            return path.stat().st_size
+        except OSError:
+            return 0
+    total = 0
+    for p in path.rglob("*"):
+        try:
+            if p.is_file():
+                total += p.stat().st_size
+        except OSError:
+            continue
+    return total
+
+
+def human_size(n: int) -> str:
+    sign = "-" if n < 0 else ""
+    n = abs(n)
+    for unit in ("B", "KB", "MB", "GB", "TB"):
+        if n < 1024:
+            return f"{sign}{n:.2f} {unit}"
+        n /= 1024.0
+    return f"{sign}{n:.2f} PB"
+
+
 def _run_parallel(
-    worker: Any,
+    worker,
     tasks: list,
     workers: int,
 ) -> list:
-
     if not tasks:
         return []
     if workers == 1:
         return [worker(t) for t in tasks]
+
     results: list = []
     with ProcessPoolExecutor(max_workers=workers) as pool:
         futures = [pool.submit(worker, t) for t in tasks]
         for fut in as_completed(futures):
             try:
                 results.append(fut.result())
-            except Exception as exc:
-                LOG.error("Worker raised: {}", exc)
+            except Exception as exc:  # pragma: no cover
+                LOG.error("Worker raised: %s", exc)
     return results
 
 
-def flatten_to_rgb(im: "Image.Image", bg: tuple[int, int, int] = (255, 255, 255)) -> "Image.Image":
+def flatten_to_rgb(im: "Image.Image", bg=(255, 255, 255)) -> "Image.Image":
     if im.mode in ("RGBA", "LA") or (im.mode == "P" and "transparency" in im.info):
         im = im.convert("RGBA")
         canvas = Image.new("RGB", im.size, bg)
@@ -237,6 +278,7 @@ def flatten_to_rgb(im: "Image.Image", bg: tuple[int, int, int] = (255, 255, 255)
 
 
 def save_jpeg(src: Path, dst: Path, quality: int = 95, backend: str = "auto") -> None:
+
     if backend in ("auto", "cv2") and _HAS_CV2:
         img = cv2.imread(str(src), cv2.IMREAD_UNCHANGED)
         if img is not None:
@@ -252,23 +294,25 @@ def save_jpeg(src: Path, dst: Path, quality: int = 95, backend: str = "auto") ->
             if ok:
                 return
             if backend == "cv2":
-                msg = f"cv2 failed to write {dst}"
-                raise IOError(msg)
+                raise IOError(f"cv2 failed to write {dst}")
+
     if not _HAS_PIL:
-        msg = "Pillow is required for JPEG output"
-        raise RuntimeError(msg)
+        raise RuntimeError("Pillow is required for JPEG output")
     with Image.open(src) as im:
         im = flatten_to_rgb(im)
         im.save(dst, "JPEG", quality=quality, optimize=True)
 
 
-def save_png(src: Path, dst: Path, backend: str = "auto", preserve_alpha: bool = False) -> None:
+def save_png(
+    src: Path, dst: Path, backend: str = "auto", preserve_alpha: bool = False
+) -> None:
+
     if src.suffix.lower() == ".svg":
         if not _HAS_CAIROSVG:
-            msg = "cairosvg is required to render SVG files"
-            raise RuntimeError(msg)
+            raise RuntimeError("cairosvg is required to render SVG files")
         cairosvg.svg2png(url=str(src), write_to=str(dst))
         return
+
     if backend in ("auto", "cv2") and _HAS_CV2:
         img = cv2.imread(str(src), cv2.IMREAD_UNCHANGED)
         if img is not None:
@@ -283,11 +327,10 @@ def save_png(src: Path, dst: Path, backend: str = "auto", preserve_alpha: bool =
             if cv2.imwrite(str(dst), img):
                 return
             if backend == "cv2":
-                msg = f"cv2 failed to write {dst}"
-                raise IOError(msg)
+                raise IOError(f"cv2 failed to write {dst}")
+
     if not _HAS_PIL:
-        msg = "Pillow is required for PNG output"
-        raise RuntimeError(msg)
+        raise RuntimeError("Pillow is required for PNG output")
     with Image.open(src) as im:
         if not preserve_alpha:
             im = flatten_to_rgb(im)
@@ -296,7 +339,7 @@ def save_png(src: Path, dst: Path, backend: str = "auto", preserve_alpha: bool =
         im.save(dst, "PNG")
 
 
-def _worker_jpg(task: Any) -> tuple[str, bool, str]:
+def _worker_jpg(task):
     src, dst, quality, backend, delete_source = task
     try:
         save_jpeg(src, dst, quality=quality, backend=backend)
@@ -314,7 +357,7 @@ def _worker_jpg(task: Any) -> tuple[str, bool, str]:
     return (str(src), True, f"{src.name} -> {dst.name}")
 
 
-def _worker_png(task: Any) -> tuple[str, bool, str]:
+def _worker_png(task):
     src, dst, backend, delete_source, preserve_alpha = task
     try:
         save_png(src, dst, backend=backend, preserve_alpha=preserve_alpha)
@@ -332,7 +375,7 @@ def _worker_png(task: Any) -> tuple[str, bool, str]:
     return (str(src), True, f"{src.name} -> {dst.name}")
 
 
-def _worker_invert(task: Any) -> tuple[str, bool, str]:
+def _worker_invert(task):
     src, dry_run = task
     if dry_run:
         return (str(src), True, f"[DRY RUN] would invert {src}")
@@ -349,13 +392,13 @@ def _worker_invert(task: Any) -> tuple[str, bool, str]:
         return (str(src), False, f"failed {src}: {exc}")
 
 
-def _extract_gif_frames(path: Path, dup_mean: float, dup_frac: float) -> list["np.ndarray"]:
-
+def _extract_gif_frames(
+    path: Path, dup_mean: float, dup_frac: float
+) -> list["np.ndarray"]:
     if not (_HAS_PIL and _HAS_NUMPY):
-        msg = "Pillow + numpy are required for GIF extraction"
-        raise RuntimeError(msg)
+        raise RuntimeError("Pillow + numpy are required for GIF extraction")
 
-    def is_dup(a: Any, b: Any) -> bool:
+    def is_dup(a, b) -> bool:
         if a.shape != b.shape:
             return False
         diff = np.abs(a.astype(np.int16) - b.astype(np.int16))
@@ -373,9 +416,10 @@ def _extract_gif_frames(path: Path, dup_mean: float, dup_frac: float) -> list["n
                     canvas.paste(img.convert("RGB"))
                 frames.append(np.asarray(canvas))
                 return frames
+
             canvas = Image.new("RGB", img.size, (255, 255, 255))
             prev = None
-            for idx in range(cast("int", img.n_frames)):
+            for idx in range(img.n_frames):
                 img.seek(idx)
                 disposal = img.info.get("disposal", 0)
                 if disposal == 3 and prev is not None:
@@ -387,15 +431,17 @@ def _extract_gif_frames(path: Path, dup_mean: float, dup_frac: float) -> list["n
                 canvas.paste(rgba, mask=rgba.split()[3])
                 arr = np.asarray(canvas.convert("RGB"))
                 if frames and is_dup(frames[-1], arr):
-                    LOG.debug("  skipping near-duplicate frame {} in {}", idx, path.name)
+                    LOG.debug(
+                        "  skipping near-duplicate frame %d in %s", idx, path.name
+                    )
                     continue
                 frames.append(arr)
     except (UnidentifiedImageError, OSError) as exc:
-        LOG.error("Cannot open {}: {}", path, exc)
+        LOG.error("Cannot open %s: %s", path, exc)
     return frames
 
 
-def _worker_gif(task: Any) -> tuple[str, bool, str]:
+def _worker_gif(task):
     src, quality, dup_mean, dup_frac, overwrite = task
     try:
         frames = _extract_gif_frames(src, dup_mean, dup_frac)
@@ -403,6 +449,7 @@ def _worker_gif(task: Any) -> tuple[str, bool, str]:
         return (str(src), False, f"{src.name}: {exc}")
     if not frames:
         return (str(src), False, f"no usable frames in {src}")
+
     stem = src.stem
     parent = src.parent
     pad = len(str(len(frames)))
@@ -419,132 +466,147 @@ def _worker_gif(task: Any) -> tuple[str, bool, str]:
             im.save(dst, format="JPEG", quality=quality, optimize=True)
             written += 1
         except OSError as exc:
-            LOG.error("Failed to save {}: {}", dst, exc)
+            LOG.error("Failed to save %s: %s", dst, exc)
     return (str(src), True, f"{src.name}: {written} frame(s) -> JPG")
 
 
 def cmd_to_jpg(args: argparse.Namespace) -> int:
-    from dh import MAX_WORKERS
-
     paths = [Path(p) for p in args.paths] if args.paths else [Path.cwd()]
     exts = {e.lower() for e in args.ext} if args.ext else set(JPG_INPUT_EXTS)
+
     files = find_files(paths, exts, recursive=args.recursive)
     if not files:
         LOG.warning("No matching input files found.")
         return 0
+
     out_dir = Path(args.output) if args.output else None
     if out_dir:
         out_dir.mkdir(parents=True, exist_ok=True)
+
     tasks = []
     for src in files:
         if src.suffix.lower() in (".jpg", ".jpeg"):
             continue
         dst = (out_dir / (src.stem + ".jpg")) if out_dir else src.with_suffix(".jpg")
         if dst.exists() and not args.overwrite:
-            LOG.debug("skip (exists): {}", dst)
+            LOG.debug("skip (exists): %s", dst)
             continue
         tasks.append((src, dst, args.quality, args.backend, args.delete_source))
+
     if not tasks:
         LOG.info("Nothing to do.")
         return 0
-    LOG.info("Converting {} file(s) to JPEG ({} worker(s))…", len(tasks), MAX_WORKERS)
-    results = _run_parallel(_worker_jpg, tasks, MAX_WORKERS)
+
+    LOG.info("Converting %d file(s) to JPEG (%d worker(s))…", len(tasks), args.workers)
+    results = _run_parallel(_worker_jpg, tasks, args.workers)
+
     ok = sum(1 for _, s, _ in results if s)
     fail = len(results) - ok
-    LOG.info("Done. {} succeeded, {} failed.", ok, fail)
+    LOG.info("Done. %d succeeded, %d failed.", ok, fail)
     return 0 if fail == 0 else 1
 
 
 def cmd_to_png(args: argparse.Namespace) -> int:
-    from dh import MAX_WORKERS
-
     paths = [Path(p) for p in args.paths] if args.paths else [Path.cwd()]
     exts = {e.lower() for e in args.ext} if args.ext else set(PNG_INPUT_EXTS)
+
     files = find_files(paths, exts, recursive=args.recursive)
     if not files:
         LOG.warning("No matching input files found.")
         return 0
+
     out_dir = Path(args.output) if args.output else None
     if out_dir:
         out_dir.mkdir(parents=True, exist_ok=True)
+
     tasks = []
     for src in files:
         if src.suffix.lower() == ".png":
             continue
         dst = (out_dir / (src.stem + ".png")) if out_dir else src.with_suffix(".png")
         if dst.exists() and not args.overwrite:
-            LOG.debug("skip (exists): {}", dst)
+            LOG.debug("skip (exists): %s", dst)
             continue
         tasks.append((src, dst, args.backend, args.delete_source, args.preserve_alpha))
+
     if not tasks:
         LOG.info("Nothing to do.")
         return 0
-    LOG.info("Converting {} file(s) to PNG ({} worker(s))…", len(tasks), MAX_WORKERS)
-    results = _run_parallel(_worker_png, tasks, MAX_WORKERS)
+
+    LOG.info("Converting %d file(s) to PNG (%d worker(s))…", len(tasks), args.workers)
+    results = _run_parallel(_worker_png, tasks, args.workers)
+
     ok = sum(1 for _, s, _ in results if s)
     fail = len(results) - ok
-    LOG.info("Done. {} succeeded, {} failed.", ok, fail)
+    LOG.info("Done. %d succeeded, %d failed.", ok, fail)
     return 0 if fail == 0 else 1
 
 
 def cmd_gif_to_jpg(args: argparse.Namespace) -> int:
-    from dh import MAX_WORKERS
-
     paths = [Path(p) for p in args.paths] if args.paths else [Path.cwd()]
     files = find_files(paths, {".gif"}, recursive=args.recursive)
     if not files:
         LOG.info("No GIF files found.")
         return 0
-    LOG.info("Found {} GIF file(s). Converting…", len(files))
-    tasks = [(f, args.quality, args.dup_mean, args.dup_frac, args.overwrite) for f in files]
-    results = _run_parallel(_worker_gif, tasks, MAX_WORKERS)
+
+    LOG.info("Found %d GIF file(s). Converting…", len(files))
+    tasks = [
+        (f, args.quality, args.dup_mean, args.dup_frac, args.overwrite) for f in files
+    ]
+    results = _run_parallel(_worker_gif, tasks, args.workers)
+
     ok = sum(1 for _, s, _ in results if s)
     fail = len(results) - ok
-    LOG.info("Done. {} GIF(s) processed, {} failed.", ok, fail)
+    LOG.info("Done. %d GIF(s) processed, %d failed.", ok, fail)
     return 0 if fail == 0 else 1
 
 
 def cmd_invert(args: argparse.Namespace) -> int:
-    from dh import MAX_WORKERS
-
     paths = [Path(p) for p in args.paths] if args.paths else [Path.cwd()]
     exts = {e.lower() for e in args.ext} if args.ext else set(INVERT_EXTS)
+
     files = find_files(paths, exts, recursive=args.recursive)
     if not files:
         LOG.warning("No image files found to invert.")
         return 0
+
     LOG.info(
-        "Inverting {} file(s) ({} worker(s)){}…",
+        "Inverting %d file(s) (%d worker(s))%s…",
         len(files),
-        MAX_WORKERS,
+        args.workers,
         " [DRY RUN]" if args.dry_run else "",
     )
     tasks = [(f, args.dry_run) for f in files]
-    results = _run_parallel(_worker_invert, tasks, MAX_WORKERS)
+    results = _run_parallel(_worker_invert, tasks, args.workers)
+
     ok = sum(1 for _, s, _ in results if s)
     fail = len(results) - ok
-    LOG.info("Done. {} succeeded, {} failed.", ok, fail)
+    LOG.info("Done. %d succeeded, %d failed.", ok, fail)
     return 0 if fail == 0 else 1
 
 
-def _html_to_png(src: str, dst: Path, method: str, width: Optional[int], dpi: int, scale: float) -> None:
+def _html_to_png(
+    src: str, dst: Path, method: str, width: Optional[int], dpi: int, scale: float
+) -> None:
     if not _HAS_WEASYPRINT:
-        msg = "weasyprint is required for HTML rendering"
-        raise RuntimeError(msg)
+        raise RuntimeError("weasyprint is required for HTML rendering")
+
     if src.lstrip().startswith("<"):
         html = HTML(string=src)
     else:
         html = HTML(filename=src)
+
     pdf_bytes = html.write_pdf()
+
     if method == "cairosvg":
         if not _HAS_CAIROSVG:
-            msg = "cairosvg is required for method='cairosvg'"
-            raise RuntimeError(msg)
-        cairosvg.svg2png(bytestring=pdf_bytes, write_to=str(dst), output_width=width, scale=scale)
+            raise RuntimeError("cairosvg is required for method='cairosvg'")
+        cairosvg.svg2png(
+            bytestring=pdf_bytes, write_to=str(dst), output_width=width, scale=scale
+        )
     elif method == "pdf2image":
         if not _HAS_PDF2IMAGE:
-            msg = "pdf2image is required for method='pdf2image'"
-            raise RuntimeError(msg)
+            raise RuntimeError("pdf2image is required for method='pdf2image'")
         pages = convert_from_bytes(pdf_bytes, dpi=dpi)
         if len(pages) > 1:
             total_h = sum(p.height for p in pages)
@@ -558,17 +620,17 @@ def _html_to_png(src: str, dst: Path, method: str, width: Optional[int], dpi: in
         else:
             pages[0].save(dst, "PNG")
     else:
-        msg = f"Unknown HTML render method: {method}"
-        raise ValueError(msg)
+        raise ValueError(f"Unknown HTML render method: {method}")
 
 
 def cmd_html_to_png(args: argparse.Namespace) -> int:
-
     if not _HAS_WEASYPRINT:
         LOG.error("weasyprint is required for html-to-png (pip install weasyprint)")
         return 1
+
     paths = [Path(p) for p in args.paths] if args.paths else [Path.cwd()]
     out_dir = Path(args.output) if args.output else None
+
     inputs: list[str] = []
     for p in paths:
         if isinstance(p, Path) and p.is_dir():
@@ -578,11 +640,14 @@ def cmd_html_to_png(args: argparse.Namespace) -> int:
             inputs.append(str(p))
         else:
             inputs.append(str(p))
+
     if not inputs:
         LOG.warning("No HTML inputs found.")
         return 0
+
     if out_dir:
         out_dir.mkdir(parents=True, exist_ok=True)
+
     ok = fail = 0
     for src in inputs:
         if src.startswith("<"):
@@ -592,17 +657,20 @@ def cmd_html_to_png(args: argparse.Namespace) -> int:
         dst = (out_dir / f"{stem}.png") if out_dir else Path(f"{stem}.png")
         try:
             _html_to_png(src, dst, args.method, args.width, args.dpi, args.scale)
-            LOG.info("PNG saved to: {}", dst)
+            LOG.info("PNG saved to: %s", dst)
             ok += 1
         except Exception as exc:
-            LOG.error("Failed to render {}: {}", src, exc)
+            LOG.error("Failed to render %s: %s", src, exc)
             fail += 1
-    LOG.info("Done. {} succeeded, {} failed.", ok, fail)
+
+    LOG.info("Done. %d succeeded, %d failed.", ok, fail)
     return 0 if fail == 0 else 1
 
 
 def _add_common(p: argparse.ArgumentParser) -> None:
-    p.add_argument("paths", nargs="*", help="Files or directories (default: current directory).")
+    p.add_argument(
+        "paths", nargs="*", help="Files or directories (default: current directory)."
+    )
     p.add_argument(
         "-r",
         "--recursive",
@@ -611,7 +679,6 @@ def _add_common(p: argparse.ArgumentParser) -> None:
         help="Recurse into subdirectories (default).",
     )
     p.add_argument(
-        "-n",
         "--no-recursive",
         dest="recursive",
         action="store_false",
@@ -623,12 +690,20 @@ def _add_common(p: argparse.ArgumentParser) -> None:
         default=None,
         help="Output directory (default: alongside the source).",
     )
-    p.add_argument("-O", "--overwrite", action="store_true", help="Overwrite existing output files.")
+    p.add_argument(
+        "--overwrite", action="store_true", help="Overwrite existing output files."
+    )
+    p.add_argument(
+        "-w",
+        "--workers",
+        type=int,
+        default=0,
+        help="Worker processes (0 = CPU count, 1 = sequential).",
+    )
     p.add_argument("-v", "--verbose", action="store_true", help="Enable debug logging.")
 
 
 def build_parser() -> argparse.ArgumentParser:
-
     parser = argparse.ArgumentParser(
         prog="imgtool",
         description="Unified image & HTML conversion toolkit.",
@@ -643,80 +718,81 @@ def build_parser() -> argparse.ArgumentParser:
             "  imgtool html-to-png page.html --method pdf2image --dpi 200\n"
         ),
     )
-    parser.add_argument("-v", "--verbose", action="store_true", help="Enable debug logging.")
+    parser.add_argument(
+        "-v", "--verbose", action="store_true", help="Enable debug logging."
+    )
     sub = parser.add_subparsers(dest="command")
+
     p = sub.add_parser("to-jpg", aliases=["jpg"], help="Convert images to JPEG.")
     _add_common(p)
     p.add_argument(
-        "-e",
         "--ext",
         nargs="*",
         default=None,
         help="Input extensions (default: common raster + avif/heif).",
     )
-    p.add_argument("-q", "--quality", type=int, default=95, help="JPEG quality 1-100 (default: 95).")
     p.add_argument(
-        "-b",
+        "--quality", type=int, default=95, help="JPEG quality 1-100 (default: 95)."
+    )
+    p.add_argument(
         "--backend",
         choices=("auto", "cv2", "pil"),
         default="auto",
         help="Image backend (default: auto).",
     )
     p.add_argument(
-        "-d",
         "--delete-source",
         action="store_true",
         help="Delete the source file after a successful conversion.",
     )
     p.set_defaults(func=cmd_to_jpg)
+
     p = sub.add_parser("to-png", aliases=["png"], help="Convert images to PNG.")
     _add_common(p)
     p.add_argument(
-        "-E",
         "--ext",
         nargs="*",
         default=None,
         help="Input extensions (default: common raster + svg).",
     )
     p.add_argument(
-        "-B",
         "--backend",
         choices=("auto", "cv2", "pil"),
         default="auto",
         help="Image backend (default: auto).",
     )
     p.add_argument(
-        "-D",
         "--delete-source",
         action="store_true",
         help="Delete the source file after a successful conversion.",
     )
     p.add_argument(
-        "-p",
         "--preserve-alpha",
         action="store_true",
         help="Keep alpha channel instead of flattening onto white.",
     )
     p.set_defaults(func=cmd_to_png)
-    p = sub.add_parser("gif-to-jpg", aliases=["gif"], help="Extract GIF frames as JPEGs.")
+
+    p = sub.add_parser(
+        "gif-to-jpg", aliases=["gif"], help="Extract GIF frames as JPEGs."
+    )
     _add_common(p)
-    p.add_argument("-Q", "--quality", type=int, default=90, help="JPEG quality (default: 90).")
     p.add_argument(
-        "-u",
+        "--quality", type=int, default=90, help="JPEG quality (default: 90)."
+    )
+    p.add_argument(
         "--dup-mean",
         type=float,
         default=8.0,
         help="Mean-diff threshold for dup detection (default: 8.0).",
     )
     p.add_argument(
-        "-U",
         "--dup-frac",
         type=float,
         default=0.005,
         help="Fraction of large-diff pixels for dup detection (default: 0.005).",
     )
     p.add_argument(
-        "-k",
         "--keep-duplicates",
         dest="drop_dupes",
         action="store_false",
@@ -724,28 +800,30 @@ def build_parser() -> argparse.ArgumentParser:
         help="Keep near-duplicate frames (disable deduplication).",
     )
     p.set_defaults(func=cmd_gif_to_jpg)
+
     p = sub.add_parser("invert", help="Invert image colours (negative) in place.")
     _add_common(p)
     p.add_argument(
-        "-x",
         "--ext",
         nargs="*",
         default=None,
         help="Extensions to process (default: common image types).",
     )
     p.add_argument(
-        "-R",
         "--dry-run",
         action="store_true",
         help="Show what would be processed without modifying files.",
     )
     p.set_defaults(func=cmd_invert)
+
     p = sub.add_parser(
         "html-to-png",
         aliases=["html"],
         help="Render HTML (file, dir, or inline string) to PNG.",
     )
-    p.add_argument("paths", nargs="*", help="HTML files, directories, or inline HTML strings.")
+    p.add_argument(
+        "paths", nargs="*", help="HTML files, directories, or inline HTML strings."
+    )
     p.add_argument(
         "-o",
         "--output",
@@ -753,42 +831,52 @@ def build_parser() -> argparse.ArgumentParser:
         help="Output directory (default: current directory).",
     )
     p.add_argument(
-        "-m",
         "--method",
         choices=("cairosvg", "pdf2image"),
         default="pdf2image",
         help="Rendering pipeline (default: pdf2image).",
     )
     p.add_argument(
-        "-w",
         "--width",
         type=int,
         default=None,
         help="Output width in pixels (cairosvg method only).",
     )
     p.add_argument(
-        "-P",
         "--dpi",
         type=int,
         default=150,
         help="Rendering DPI for pdf2image (default: 150).",
     )
-    p.add_argument("-s", "--scale", type=float, default=2.0, help="cairosvg scale factor (default: 2.0).")
+    p.add_argument(
+        "--scale", type=float, default=2.0, help="cairosvg scale factor (default: 2.0)."
+    )
     p.add_argument("-v", "--verbose", action="store_true")
     p.set_defaults(func=cmd_html_to_png)
+
     return parser
 
 
 def main(argv: Optional[Sequence[str]] = None) -> int:
     parser = build_parser()
     args = parser.parse_args(argv)
+
     if not getattr(args, "command", None):
         parser.print_help()
         return 2
+
+    if hasattr(args, "workers") and (args.workers is None or args.workers <= 0):
+        try:
+            import os
+
+            args.workers = os.cpu_count() or 1
+        except Exception:  # pragma: no cover
+            args.workers = 1
+
     setup_logging(getattr(args, "verbose", False))
     try:
         return args.func(args)
-    except KeyboardInterrupt:
+    except KeyboardInterrupt:  # pragma: no cover
         LOG.warning("Interrupted.")
         return 130
 

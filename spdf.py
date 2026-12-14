@@ -1,27 +1,15 @@
 #!/data/data/com.termux/files/usr/bin/env python
-
-"""
-Shrink PDF files with Ghostscript's screen profile. Runs gs with 85 dpi downsampling and font subsetting into a temporary file and replaces the original only when the result is smaller, printing the before/after sizes and the space saved. Files are processed in parallel.
-
-Usage:
-    spdf [pdfs ...]
-
-Examples:
-    $ spdf scans/ Runs as a script (python spdf.py) in the directory it should act on; the module can also be imported.
-
-"""
-
 from __future__ import annotations
 
 import sys
-
 from pathlib import Path
-from typing import TYPE_CHECKING
+
+from dh import fsz, get_files, gsz, mpf, runcmd
+
+MAX_WORKERS = 4
 
 
 def process_file(path: Path) -> None:
-    from dh import fsz, runcmd
-
     path = Path(path)
     temp_gs = path.with_name(f"temp_gs_{path.name}")
     size_before = path.stat().st_size
@@ -31,17 +19,17 @@ def process_file(path: Path) -> None:
         "-dBATCH",
         "-dColorConversionStrategy=/sRGB",
         "-dColorImageDownsampleType=/Bicubic",
-        "-dColorImageResolution=85",
+        "-dColorImageResolution=70",
         "-dCompatibilityLevel=1.4",
         "-dDownsampleColorImages=true",
         "-dDownsampleGrayImages=true",
         "-dDownsampleMonoImages=true",
         "-dEmbedAllFonts=false",
         "-dGrayImageDownsampleType=/Bicubic",
-        "-dGrayImageResolution=85",
+        "-dGrayImageResolution=70",
         "-dHaveTransparency=false",
         "-dMonoImageDownsampleType=/Bicubic",
-        "-dMonoImageResolution=85",
+        "-dMonoImageResolution=70",
         "-dNOPAUSE",
         "-dOptimize=true",
         "-dPDFSETTINGS=/screen",
@@ -66,13 +54,10 @@ def process_file(path: Path) -> None:
 
 
 def main() -> None:
-
-    from dh import fsz, get_files, gsz, mpf
-
     cwd = Path.cwd()
     before = gsz(cwd)
     args = sys.argv[1:]
-    files = list([Path(p) for p in args] if args else get_files(cwd, ext=[".pdf"]))
+    files = [Path(p) for p in args] if args else get_files(cwd, ext=[".pdf"])
     if len(files) == 1:
         process_file(files[0])
         sys.exit(0)

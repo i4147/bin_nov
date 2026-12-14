@@ -1,92 +1,80 @@
 #!/data/data/com.termux/files/usr/bin/env python
-
 """
-Unified archive extractor, fixer and integrity checker.
+archive_tool.py — Unified archive extractor / fixer / checker.
 
-Subcommands:
+Merges these original scripts:
+    ar_extract.py   auto_extract.py   ex_tar.py    extar.py
+    fixextract.py   subdir.py         subdir2.py   u7z.py
+    uxr.py          uzz.py            xtar.py      xxx.py
 
-    extract:
-        unpacks 7z/zip/rar/tar and the stream-compressed formats with a Python backend or the external tools
+Third-party dependencies (all optional; script degrades gracefully):
+    pip install py7zr zstandard brotli lz4
 
-    fix:
-        repairs the directory and file name collisions of a bad extraction
+Mapping of every original script to its equivalent invocation:
 
-    whl:
-        unpacks the wheels into version-stripped folders and
-
-    check:
-        verifies the archives without extracting them.
-
-    --organize:
-
-    --keep:
-        and
-
-    --dry-run:
-        control the layout and the cleanup.
-
-Usage:
-    archive_tools {extract,fix,whl,check} [options] [paths ...]
-
-Positional arguments:
-    paths ... Files or directories to process (default: cwd). root Root directory to scan (default: cwd).
-
-Subcommands:
-    extract Extract archives. fix Fix mis-extracted dir/file name collisions. whl Extract .whl wheels into version-stripped dirs. check Integrity-check archives without extracting.
-
-Options:
-    -r, --recursive Recurse into directories. -e, --engine Extraction backend (default: auto = try python, fall back to CLI tools). -k, --keep Keep the original archive after extraction. -n, --dry-run Only print what would be done. --organize Flat = extract next to the archive; stem = subdir named after archive stem; versioned = stem with version stripped (whl-style). --single-file-subdir Ar_extract.py behaviour: only create a subdir when the archive's contents share a single top-level directory. --subdir-truncate Truncate subdir names to first N characters (subdir.py uses 8). --formats Comma-separated extensions to process (e.g. .tar.gz,.zip). --integrity-check Validate each archive before extracting. -o, --output-dir Force a single output directory (overrides --organize). ... plus 3 more; run archive_tools --help for the full list.
-
-Examples:
-    $ archive_tools extract -r downloads/
-
-Command-line script:
-    run python archive_tools.py or the archive_tools command.
-
+    ar_extract.py   ->  extract --engine external --organize stem
+                        --single-file-subdir -j 8 <cwd>
+    auto_extract.py ->  extract --engine python -r <cwd>
+    ex_tar.py       ->  extract --engine python -r
+                        --formats .zst,.tar.zst,.tar.xz <target>
+    extar.py        ->  extract --engine python -r
+                        --formats .zst,.tar.zst,.tar.xz <cwd>
+    fixextract.py   ->  fix [--fix] [-v] <dir>
+    subdir.py       ->  extract --engine python --organize stem
+                        --subdir-truncate 8 <cwd>
+    subdir2.py      ->  extract --engine external --organize stem <cwd>
+    u7z.py          ->  extract --engine python --formats .tar,.7z <cwd>
+    uxr.py          ->  extract --engine python -r -k <dir>
+    uzz.py          ->  whl <cwd>
+    xtar.py         ->  extract --engine python --integrity-check
+                        --formats .tar.gz,.tar.xz,.tar.zst,.tar.br <cwd>
+    xxx.py          ->  extract --engine python --integrity-check
+                        --formats .tar.gz,.tar.xz,.tar.zst,.zip,.whl <cwd>
 """
 
 from __future__ import annotations
 
+import argparse
 import bz2
+import contextlib
 import gzip
 import lzma
+import multiprocessing as mp
 import shutil
 import subprocess
 import sys
+import tarfile
 import tempfile
 import time
 import zipfile
-
-import argparse
-import tarfile
-from typing import Any
-import contextlib
 from dataclasses import dataclass
-import multiprocessing as mp
 from pathlib import Path
-from typing import Iterable, Optional, Sequence
-
-from collections.abc import Generator
+from typing import Iterable, Iterator, Optional, Sequence
 
 try:
-    import py7zr
+    import py7zr  # type: ignore
 except ImportError:
-    py7zr: Any = None
+    py7zr = None  # type: ignore
+
 try:
-    import zstandard as zstd
+    import zstandard as zstd  # type: ignore
 except ImportError:
-    zstd: Any = None
+    zstd = None  # type: ignore
+
 try:
-    import brotli
+    import brotli  # type: ignore
 except ImportError:
-    brotli: Any = None
+    brotli = None  # type: ignore
+
 try:
-    import lz4.frame as lz4frame
+    import lz4.frame as lz4frame  # type: ignore
 except ImportError:
-    lz4frame: Any = None
+    lz4frame = None  # type: ignore
+
 DEFAULT_JOBS: int = 8
 DEFAULT_TIMEOUT: int = 300
 CHUNK: int = 1024 * 1024
+
 CLI_COMMANDS: dict[str, list[str]] = {
     ".7z": ["7z", "x", "-y"],
     ".zip": ["unzip", "-o"],
@@ -108,7 +96,8 @@ CLI_COMMANDS: dict[str, list[str]] = {
     ".arj": ["arj", "x", "-y"],
     ".ace": ["unace", "x"],
 }
-ALL_EXT: tuple[str, ...] = tuple(
+
+ALL_EXTENSIONS: tuple[str, ...] = tuple(
     sorted(
         {
             ".tar.gz",
@@ -142,10 +131,10 @@ ALL_EXT: tuple[str, ...] = tuple(
 )
 
 
-@dataclass(slots=True)
+@dataclass
 class ExtractResult:
     archive_path: Path
-    status: str = "failed"
+    status: str = "failed"  # 'success' | 'failed' | 'skipped'
     output_dir: Optional[Path] = None
     extracted_files: int = 0
     extracted_size: int = 0
@@ -169,6 +158,13 @@ class ExtractResult:
 def count_files(p: Path) -> int:
     try:
         return sum(1 for f in p.rglob("*") if f.is_file())
+    except Exception:
+        return 0
+
+
+def dir_size(p: Path) -> int:
+    try:
+        return sum(f.stat().st_size for f in p.rglob("*") if f.is_file())
     except Exception:
         return 0
 
@@ -207,8 +203,7 @@ def detect_extension(path: Path) -> Optional[str]:
 
 
 @contextlib.contextmanager
-def _open_decompressor(path: Path, kind: str) -> Generator[Any, None, None]:
-
+def _open_decompressor(path: Path, kind: str) -> Iterator:
     if kind == "gz":
         with gzip.open(path, "rb") as f:
             yield f
@@ -220,30 +215,25 @@ def _open_decompressor(path: Path, kind: str) -> Generator[Any, None, None]:
             yield f
     elif kind == "zst":
         if zstd is None:
-            msg = "zstandard is not installed"
-            raise RuntimeError(msg)
+            raise RuntimeError("zstandard is not installed")
         with open(path, "rb") as raw, zstd.ZstdDecompressor().stream_reader(raw) as f:
             yield f
     elif kind == "br":
         if brotli is None:
-            msg = "brotli is not installed"
-            raise RuntimeError(msg)
+            raise RuntimeError("brotli is not installed")
         import io
 
         yield io.BytesIO(brotli.decompress(path.read_bytes()))
     elif kind == "lz4":
         if lz4frame is None:
-            msg = "lz4 is not installed"
-            raise RuntimeError(msg)
+            raise RuntimeError("lz4 is not installed")
         with lz4frame.open(path, "rb") as f:
             yield f
     else:
-        msg = f"unknown compression kind: {kind}"
-        raise ValueError(msg)
+        raise ValueError(f"unknown compression kind: {kind}")
 
 
 def _decompress_stream(src: Path, dst: Path, kind: str) -> None:
-
     with _open_decompressor(src, kind) as f, open(dst, "wb") as o:
         shutil.copyfileobj(f, o, CHUNK)
 
@@ -252,13 +242,13 @@ def _safe_extract_tar(tar: tarfile.TarFile, dest: Path) -> None:
     try:
         tar.extractall(path=dest, filter="data")
     except TypeError:
-        tar.extractall(path=dest, filter="data")
+        tar.extractall(path=dest)
 
 
 def _extract_tar_python(archive: Path, dest: Path) -> None:
-
     name = archive.name.lower()
     dest.mkdir(parents=True, exist_ok=True)
+
     for sfx, kind in ((".tar.zst", "zst"), (".tar.br", "br"), (".tar.lz4", "lz4")):
         if name.endswith(sfx):
             with tempfile.NamedTemporaryFile(suffix=".tar", delete=False) as tf:
@@ -270,6 +260,7 @@ def _extract_tar_python(archive: Path, dest: Path) -> None:
             finally:
                 tmp.unlink(missing_ok=True)
             return
+
     if name.endswith((".tar.gz", ".tgz")):
         mode = "r:gz"
     elif name.endswith((".tar.bz2", ".tbz2")):
@@ -279,16 +270,16 @@ def _extract_tar_python(archive: Path, dest: Path) -> None:
     elif name.endswith(".tar"):
         mode = "r:"
     else:
-        msg = f"not a tar: {archive.name}"
-        raise ValueError(msg)
+        raise ValueError(f"not a tar: {archive.name}")
+
     with tarfile.open(archive, mode) as tar:
         _safe_extract_tar(tar, dest)
 
 
 def extract_with_python(archive: Path, dest: Path) -> None:
-
     name = archive.name.lower()
     dest.mkdir(parents=True, exist_ok=True)
+
     tar_suffixes = (
         ".tar",
         ".tar.gz",
@@ -304,17 +295,19 @@ def extract_with_python(archive: Path, dest: Path) -> None:
     if name.endswith(tar_suffixes):
         _extract_tar_python(archive, dest)
         return
+
     if name.endswith((".zip", ".whl")):
         with zipfile.ZipFile(archive) as zf:
             zf.extractall(path=dest)
         return
+
     if name.endswith(".7z"):
         if py7zr is None:
-            msg = "py7zr is not installed"
-            raise RuntimeError(msg)
+            raise RuntimeError("py7zr is not installed")
         with py7zr.SevenZipFile(archive, mode="r") as sz:
             sz.extractall(path=dest)
         return
+
     for ext, kind in (
         (".gz", "gz"),
         (".bz2", "bz2"),
@@ -328,22 +321,22 @@ def extract_with_python(archive: Path, dest: Path) -> None:
             out_name = archive.name[: -len(ext)]
             _decompress_stream(archive, dest / out_name, kind)
             return
-    msg = f"python engine does not support: {archive.name}"
-    raise ValueError(msg)
+
+    raise ValueError(f"python engine does not support: {archive.name}")
 
 
 def extract_with_external(archive: Path, dest: Path, cwd: Path) -> None:
-
     ext = detect_extension(archive)
     if not ext or ext not in CLI_COMMANDS:
-        msg = f"no external tool for: {archive.name}"
-        raise ValueError(msg)
+        raise ValueError(f"no external tool for: {archive.name}")
+
     cmd = list(CLI_COMMANDS[ext])
     tool = cmd[0]
     if shutil.which(tool) is None:
-        msg = f"tool '{tool}' not found in PATH"
-        raise RuntimeError(msg)
+        raise RuntimeError(f"tool '{tool}' not found in PATH")
+
     dest.mkdir(parents=True, exist_ok=True)
+
     if ext == ".7z":
         cmd += [f"-o{dest}", str(archive)]
         subprocess.run(
@@ -355,6 +348,7 @@ def extract_with_external(archive: Path, dest: Path, cwd: Path) -> None:
             timeout=DEFAULT_TIMEOUT,
         )
         return
+
     if ext == ".zip":
         cmd += [str(archive), "-d", str(dest)]
         subprocess.run(
@@ -366,6 +360,7 @@ def extract_with_external(archive: Path, dest: Path, cwd: Path) -> None:
             timeout=DEFAULT_TIMEOUT,
         )
         return
+
     if ext in (".tar", ".tar.gz", ".tgz", ".tar.bz2", ".tbz2", ".tar.xz", ".txz"):
         cmd += ["-C", str(dest), str(archive)]
         subprocess.run(
@@ -377,6 +372,7 @@ def extract_with_external(archive: Path, dest: Path, cwd: Path) -> None:
             timeout=DEFAULT_TIMEOUT,
         )
         return
+
     if ext == ".rar":
         cmd += [str(archive), str(dest)]
         subprocess.run(
@@ -388,6 +384,7 @@ def extract_with_external(archive: Path, dest: Path, cwd: Path) -> None:
             timeout=DEFAULT_TIMEOUT,
         )
         return
+
     if ext in (".gz", ".bz2", ".xz", ".lzma", ".zst", ".lz4"):
         local = dest / archive.name
         shutil.copy2(archive, local)
@@ -404,6 +401,7 @@ def extract_with_external(archive: Path, dest: Path, cwd: Path) -> None:
         finally:
             local.unlink(missing_ok=True)
         return
+
     cmd.append(str(archive))
     if dest != cwd:
         cmd.append(str(dest))
@@ -436,21 +434,23 @@ def _try_extract(archive: Path, dest: Path, engine: str) -> None:
             errs.append(f"external: {e}")
         raise RuntimeError(" | ".join(errs))
     else:
-        msg = f"unknown engine: {engine}"
-        raise ValueError(msg)
+        raise ValueError(f"unknown engine: {engine}")
 
 
 def should_use_subdir(archive: Path) -> bool:
-
     name = archive.name.lower()
+
     for ext in (".gz", ".bz2", ".xz", ".lz4", ".lzma", ".zst", ".br"):
         if name.endswith(ext) and ".tar." not in name:
             return True
+
     try:
         if name.endswith(".zip"):
             with zipfile.ZipFile(archive) as zf:
                 names = zf.namelist()
-        elif name.endswith((".tar", ".tar.gz", ".tgz", ".tar.bz2", ".tbz2", ".tar.xz", ".txz")):
+        elif name.endswith(
+            (".tar", ".tar.gz", ".tgz", ".tar.bz2", ".tbz2", ".tar.xz", ".txz")
+        ):
             with tarfile.open(archive, "r:*") as tar:
                 names = tar.getnames()
         else:
@@ -465,7 +465,6 @@ def should_use_subdir(archive: Path) -> bool:
 
 
 def check_integrity(archive: Path) -> tuple[bool, str]:
-
     name = archive.name.lower()
     try:
         if name.endswith((".zip", ".whl")):
@@ -476,28 +475,35 @@ def check_integrity(archive: Path) -> tuple[bool, str]:
                 if bad is not None:
                     return False, f"Corrupted: {archive.name} (bad member {bad})"
             return True, f"Valid: {archive.name}"
-        if name.endswith((".tar", ".tar.gz", ".tgz", ".tar.bz2", ".tbz2", ".tar.xz", ".txz")):
+
+        if name.endswith(
+            (".tar", ".tar.gz", ".tgz", ".tar.bz2", ".tbz2", ".tar.xz", ".txz")
+        ):
             if not tarfile.is_tarfile(archive):
                 return False, f"Invalid tar: {archive.name}"
             with tarfile.open(archive, "r:*") as tar:
                 tar.getmembers()
             return True, f"Valid: {archive.name}"
+
         if name.endswith(".tar.zst"):
             with _open_decompressor(archive, "zst") as f:
                 while f.read(CHUNK):
                     pass
             return True, f"Valid: {archive.name}"
+
         if name.endswith(".tar.br"):
             with _open_decompressor(archive, "br") as f:
                 while f.read(CHUNK):
                     pass
             return True, f"Valid: {archive.name}"
+
         if name.endswith(".7z"):
             if py7zr is None:
                 return False, f"py7zr not installed: {archive.name}"
             with py7zr.SevenZipFile(archive) as sz:
                 sz.getnames()
             return True, f"Valid: {archive.name}"
+
         for ext, kind in (
             (".gz", "gz"),
             (".bz2", "bz2"),
@@ -513,13 +519,17 @@ def check_integrity(archive: Path) -> tuple[bool, str]:
                 return True, f"Valid: {archive.name}"
     except Exception as e:
         return False, f"Corrupted: {archive.name} ({e})"
+
     return True, f"Skipped check: {archive.name}"
 
 
-def find_archives(roots: Iterable[Path], recursive: bool, formats: Optional[set[str]] = None) -> list[Path]:
+def find_archives(
+    roots: Iterable[Path], recursive: bool, formats: Optional[set[str]] = None
+) -> list[Path]:
+    exts = formats if formats else set(ALL_EXTENSIONS)
 
-    exts = formats or set(ALL_EXT)
     ordered = sorted(exts, key=len, reverse=True)
+
     found: list[Path] = []
     seen: set[Path] = set()
     for root in roots:
@@ -534,9 +544,10 @@ def find_archives(roots: Iterable[Path], recursive: bool, formats: Optional[set[
             if not p.is_file():
                 continue
             low = p.name.lower()
-            if any(low.endswith(e) for e in ordered) and p not in seen:
-                found.append(p)
-                seen.add(p)
+            if any(low.endswith(e) for e in ordered):
+                if p not in seen:
+                    found.append(p)
+                    seen.add(p)
     return sorted(found)
 
 
@@ -546,32 +557,33 @@ def extract_one(
     engine: str = "auto",
     keep: bool = False,
     dry_run: bool = False,
-    organize: str = "flat",
+    organize: str = "flat",  # 'flat' | 'stem' | 'versioned'
     out_dir: Optional[Path] = None,
     single_file_subdir: bool = False,
     subdir_truncate: int = 0,
     quiet: bool = False,
 ) -> ExtractResult:
-
-    from dh import gsz
-
     start = time.time()
     size = archive.stat().st_size if archive.exists() else 0
     res = ExtractResult(archive_path=archive, original_size=size)
+
     if not archive.exists():
         res.error_message = "file not found"
         res.extraction_time = time.time() - start
         return res
+
     if dry_run:
         res.status = "success"
         res.extraction_time = time.time() - start
         if not quiet:
             print(f"[DRY RUN] would extract: {archive.name}")
         return res
+
     parent = archive.parent
     stem = archive.stem
     if subdir_truncate > 0:
         stem = stem[:subdir_truncate]
+
     use_subdir = False
     if organize == "flat":
         if single_file_subdir and should_use_subdir(archive):
@@ -587,6 +599,7 @@ def extract_one(
         use_subdir = True
     else:
         dest = out_dir or parent
+
     try:
         _try_extract(archive, dest, engine)
     except Exception as e:
@@ -595,15 +608,18 @@ def extract_one(
         res.error_message = msg.splitlines()[0][:200] if msg else type(e).__name__
         res.extraction_time = time.time() - start
         return res
+
     res.status = "success"
     res.output_dir = dest if use_subdir else None
     res.extracted_files = count_files(dest if use_subdir else parent)
-    res.extracted_size = gsz(dest if use_subdir else parent)
+    res.extracted_size = dir_size(dest if use_subdir else parent)
+
     if not keep:
         try:
             archive.unlink()
         except OSError as e:
             res.error_message = f"extracted, but couldn't remove original: {e}"
+
     res.extraction_time = time.time() - start
     return res
 
@@ -644,15 +660,14 @@ def _summary(results: Sequence[ExtractResult], elapsed: float, *, quiet: bool) -
 
 
 def cmd_extract(args: argparse.Namespace) -> int:
-
-    from dh import MAX_WORKERS
-
     roots = [Path(p) for p in (args.paths or ["."])]
     formats = _parse_formats(args.formats)
+
     archives = find_archives(roots, args.recursive, formats)
     if not archives:
         print("No archives found.")
         return 0
+
     if args.integrity_check:
         valid: list[Path] = []
         for a in archives:
@@ -665,11 +680,15 @@ def cmd_extract(args: argparse.Namespace) -> int:
         if not archives:
             print("No valid archives to extract.")
             return 0
+
     if not args.quiet:
         print(
-            f"Processing {len(archives)} archive(s)  engine={args.engine}  jobs={MAX_WORKERS}  organize={args.organize}"
+            f"Processing {len(archives)} archive(s)  "
+            f"engine={args.engine}  jobs={args.jobs}  "
+            f"organize={args.organize}"
         )
-    opts: dict[str, Any] = dict(
+
+    opts = dict(
         engine=args.engine,
         keep=args.keep,
         dry_run=args.dry_run,
@@ -679,15 +698,17 @@ def cmd_extract(args: argparse.Namespace) -> int:
         subdir_truncate=args.subdir_truncate,
         quiet=args.quiet,
     )
+
     start = time.time()
     results: list[ExtractResult]
-    if MAX_WORKERS == 1 or len(archives) == 1:
+    if args.jobs == 1 or len(archives) == 1:
         results = [extract_one(a, **opts) for a in archives]
     else:
-        jobs = MAX_WORKERS if MAX_WORKERS > 0 else min(len(archives), mp.cpu_count())
+        jobs = args.jobs if args.jobs > 0 else min(len(archives), mp.cpu_count())
         with mp.Pool(processes=jobs) as pool:
             results = pool.map(_worker, [(a, opts) for a in archives])
     elapsed = time.time() - start
+
     for r in results:
         line = str(r)
         if r.status == "failed":
@@ -699,7 +720,6 @@ def cmd_extract(args: argparse.Namespace) -> int:
 
 
 def fix_misextracted(root: Path, do_fix: bool, verbose: bool) -> int:
-
     count = 0
     dirs = sorted(
         (p for p in root.rglob("*") if p.is_dir()),
@@ -735,7 +755,6 @@ def fix_misextracted(root: Path, do_fix: bool, verbose: bool) -> int:
 
 
 def cmd_fix(args: argparse.Namespace) -> int:
-
     root = Path(args.root).resolve()
     if not root.exists():
         print(f"Error: {root} does not exist", file=sys.stderr)
@@ -749,7 +768,6 @@ def cmd_fix(args: argparse.Namespace) -> int:
 
 
 def cmd_whl(args: argparse.Namespace) -> int:
-
     roots = [Path(p) for p in (args.paths or ["."])]
     wheels: list[Path] = []
     for r in roots:
@@ -760,6 +778,7 @@ def cmd_whl(args: argparse.Namespace) -> int:
     if not wheels:
         print("No .whl files found.")
         return 0
+
     start = time.time()
     ok = 0
     fail = 0
@@ -776,18 +795,19 @@ def cmd_whl(args: argparse.Namespace) -> int:
         except Exception as e:
             fail += 1
             print(f"✗ {w.name}: {e}", file=sys.stderr)
+
     if not args.quiet:
         print(f"\nDone: {ok} extracted, {fail} failed, {time.time() - start:.1f}s")
     return 0 if fail == 0 else 1
 
 
 def cmd_check(args: argparse.Namespace) -> int:
-
     roots = [Path(p) for p in (args.paths or ["."])]
     archives = find_archives(roots, args.recursive, _parse_formats(args.formats))
     if not archives:
         print("No archives found.")
         return 0
+
     start = time.time()
     fail = 0
     for a in archives:
@@ -796,6 +816,7 @@ def cmd_check(args: argparse.Namespace) -> int:
         print(("✓ " if ok else "✗ ") + msg, file=stream)
         if not ok:
             fail += 1
+
     if not args.quiet:
         print(
             f"\nChecked {len(archives)} archive(s) in {time.time() - start:.1f}s "
@@ -805,7 +826,6 @@ def cmd_check(args: argparse.Namespace) -> int:
 
 
 def build_parser() -> argparse.ArgumentParser:
-
     parser = argparse.ArgumentParser(
         prog="archive_tool.py",
         description="Unified archive extractor / fixer / checker.",
@@ -823,6 +843,7 @@ def build_parser() -> argparse.ArgumentParser:
         ),
     )
     sub = parser.add_subparsers(dest="cmd", required=True)
+
     pe = sub.add_parser("extract", help="Extract archives.")
     pe.add_argument(
         "paths",
@@ -830,7 +851,9 @@ def build_parser() -> argparse.ArgumentParser:
         default=["."],
         help="Files or directories to process (default: cwd).",
     )
-    pe.add_argument("-r", "--recursive", action="store_true", help="Recurse into directories.")
+    pe.add_argument(
+        "-r", "--recursive", action="store_true", help="Recurse into directories."
+    )
     pe.add_argument(
         "-e",
         "--engine",
@@ -844,9 +867,17 @@ def build_parser() -> argparse.ArgumentParser:
         action="store_true",
         help="Keep the original archive after extraction.",
     )
-    pe.add_argument("-n", "--dry-run", action="store_true", help="Only print what would be done.")
     pe.add_argument(
-        "-O",
+        "-n", "--dry-run", action="store_true", help="Only print what would be done."
+    )
+    pe.add_argument(
+        "-j",
+        "--jobs",
+        type=int,
+        default=DEFAULT_JOBS,
+        help=f"Parallel workers (default: {DEFAULT_JOBS}; 1 = no pooling).",
+    )
+    pe.add_argument(
         "--organize",
         choices=("flat", "stem", "versioned"),
         default="flat",
@@ -855,14 +886,12 @@ def build_parser() -> argparse.ArgumentParser:
         "versioned = stem with version stripped (whl-style).",
     )
     pe.add_argument(
-        "-s",
         "--single-file-subdir",
         action="store_true",
         help="ar_extract.py behaviour: only create a subdir when the "
         "archive's contents share a single top-level directory.",
     )
     pe.add_argument(
-        "-S",
         "--subdir-truncate",
         type=int,
         default=0,
@@ -870,14 +899,12 @@ def build_parser() -> argparse.ArgumentParser:
         help="Truncate subdir names to first N characters (subdir.py uses 8).",
     )
     pe.add_argument(
-        "-f",
         "--formats",
         type=str,
         default=None,
         help="Comma-separated extensions to process (e.g. .tar.gz,.zip).",
     )
     pe.add_argument(
-        "-i",
         "--integrity-check",
         action="store_true",
         help="Validate each archive before extracting.",
@@ -895,16 +922,21 @@ def build_parser() -> argparse.ArgumentParser:
         help="Suppress progress and summary output.",
     )
     pe.set_defaults(func=cmd_extract)
+
     pf = sub.add_parser("fix", help="Fix mis-extracted dir/file name collisions.")
-    pf.add_argument("root", nargs="?", default=".", help="Root directory to scan (default: cwd).")
     pf.add_argument(
-        "-F",
+        "root", nargs="?", default=".", help="Root directory to scan (default: cwd)."
+    )
+    pf.add_argument(
         "--fix",
         action="store_true",
         help="Actually apply fixes (default is a dry-run).",
     )
-    pf.add_argument("-v", "--verbose", action="store_true", help="Print every candidate.")
+    pf.add_argument(
+        "-v", "--verbose", action="store_true", help="Print every candidate."
+    )
     pf.set_defaults(func=cmd_fix)
+
     pw = sub.add_parser("whl", help="Extract .whl wheels into version-stripped dirs.")
     pw.add_argument(
         "paths",
@@ -918,8 +950,11 @@ def build_parser() -> argparse.ArgumentParser:
         action="store_true",
         help="Keep the .whl files after extraction.",
     )
-    pw.add_argument("-q", "--quiet", action="store_true", help="Suppress summary output.")
+    pw.add_argument(
+        "-q", "--quiet", action="store_true", help="Suppress summary output."
+    )
     pw.set_defaults(func=cmd_whl)
+
     pc = sub.add_parser("check", help="Integrity-check archives without extracting.")
     pc.add_argument(
         "paths",
@@ -927,10 +962,17 @@ def build_parser() -> argparse.ArgumentParser:
         default=["."],
         help="Files or directories to scan (default: cwd).",
     )
-    pc.add_argument("-r", "--recursive", action="store_true", help="Recurse into directories.")
-    pc.add_argument("-R", "--formats", type=str, default=None, help="Comma-separated extensions to check.")
-    pc.add_argument("-q", "--quiet", action="store_true", help="Suppress summary output.")
+    pc.add_argument(
+        "-r", "--recursive", action="store_true", help="Recurse into directories."
+    )
+    pc.add_argument(
+        "--formats", type=str, default=None, help="Comma-separated extensions to check."
+    )
+    pc.add_argument(
+        "-q", "--quiet", action="store_true", help="Suppress summary output."
+    )
     pc.set_defaults(func=cmd_check)
+
     return parser
 
 

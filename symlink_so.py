@@ -1,28 +1,13 @@
 #!/data/data/com.termux/files/usr/bin/env python
-
-"""
-Create the .so.0/.so.1 symlinks of the libraries in ~/.local/lib. Skips the files that are already symlinks or carry a version suffix, derives the libfoo.so base name, repairs the wrong links and points libfoo.so.0 and libfoo.so.1 at it, which is what the loaders of the Termux builds expect.
-
-Usage:
-    symlink_so
-
-Examples:
-    $ symlink_so Runs as a script (python symlink_so.py) in the directory it should act on; the module can also be imported.
-
-"""
-
 from __future__ import annotations
 
 import glob
 import os
 import re
-
 from pathlib import Path
-from typing import TYPE_CHECKING
 
 
-def should_skip(so_path: Path) -> bool:
-
+def should_skip(so_path):
     if so_path.is_symlink():
         return True
     name = so_path.name
@@ -31,8 +16,7 @@ def should_skip(so_path: Path) -> bool:
     return bool(re.search(r"\.so\.\d+(\.\d+)+$", name))
 
 
-def get_base_name(so_path: Path) -> str:
-
+def get_base_name(so_path):
     name = so_path.name
     match = re.match(r"(.+\.so)(?:\.\d+)*$", name)
     if match:
@@ -40,8 +24,7 @@ def get_base_name(so_path: Path) -> str:
     return name
 
 
-def create_symlinks() -> None:
-
+def create_symlinks():
     lib_dir = Path.home() / ".local" / "lib"
     if not lib_dir.exists():
         print(f"Error: {lib_dir} does not exist")

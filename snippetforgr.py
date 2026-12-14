@@ -1,40 +1,76 @@
 #!/data/data/com.termux/files/usr/bin/env python
-
 """
-Unified code-snippet extractor for Markdown, HTML and other text files.
+snippetforge.py — Unified code-snippet extractor.
 
+Merges the behavior of seven standalone scripts into one CLI.
+
+    Original script           ->  Merged command
+    ------------------------      ---------------------------------------------
+    23line.py                 ->  python snippetforge.py head
+    code_snip_extractor.py    ->  python snippetforge.py snips
+    excode.py                 ->  python snippetforge.py md-blocks --naming block
+    extcode_md.py             ->  python snippetforge.py md-blocks --naming block
+    exmd.py                   ->  python snippetforge.py md-blocks --naming lines --include-unclosed
+    xpy_code.py               ->  python snippetforge.py pytext
+    pycodex.py                ->  python snippetforge.py html
+
+Usage examples
+--------------
+    # First 23 lines of every source file under cwd, deduped into all.txt
+    python snippetforge.py head
+
+    # First 50 lines of all .py/.h under ./src, into snippets.txt
+    python snippetforge.py head --root ./src --lines 50 --ext .py .h -o snippets.txt
+
+    # Markdown → one file per fenced block, excode/extcode_md compatible
+    python snippetforge.py md-blocks ./docs --naming block -o output
+
+    # Markdown → line-range-named files, exmd compatible (includes unclosed)
+    python snippetforge.py md-blocks ./docs --naming lines --include-unclosed
+
+    # Fenced + doctest snippets with line numbers (code_snip_extractor style)
+    python snippetforge.py snips . -w 8 -o output
+
+    # Python blocks from md/txt/html/PKGINFO
+    python snippetforge.py pytext . -w 8 -o extracted_code
+
+    # HTML scraping (requires: requests, beautifulsoup4, loguru)
+    python snippetforge.py html -f page.html
+    python snippetforge.py html -p ./html_docs -w 4
+    python snippetforge.py html -u https://example.com/page.html
+
+Third-party dependencies
+------------------------
+Only the ``html`` subcommand requires extra packages:
+    pip install requests beautifulsoup4 loguru
+Everything else uses the standard library only.
 """
 
 from __future__ import annotations
 
-import json
-from multiprocessing import Pool
-
 import argparse
-import sys
-from pathlib import Path
-from typing import TYPE_CHECKING
-from dataclasses import dataclass
+import json
 import re
+import sys
+from dataclasses import dataclass
+from multiprocessing import Pool
+from pathlib import Path
+from typing import Iterable, Iterator, Sequence
 
-from loguru import logger
-from typing import Any
-from typing import Iterable
-from typing import Iterator
-from typing import Sequence
+SOURCE_CODE_EXTS: frozenset[str] = frozenset(
+    {
+        ".py",
+        ".h",
+        ".c",
+        ".cpp",
+        ".cc",
+        ".cxx",
+        ".hh",
+        ".hpp",
+        ".hxx",
+    }
+)
 
-
-SOURCE_CODE_EXTS: frozenset[str] = frozenset({
-    ".py",
-    ".h",
-    ".c",
-    ".cpp",
-    ".cc",
-    ".cxx",
-    ".hh",
-    ".hpp",
-    ".hxx",
-})
 LANG_TO_EXT: dict[str, str] = {
     "python": ".py",
     "py": ".py",
@@ -81,12 +117,16 @@ LANG_TO_EXT: dict[str, str] = {
     "md": ".md",
     "markdown": ".md",
 }
+
 FENCE_RE = re.compile(
     r"```(?P<lang>[A-Za-z0-9_+\-.]*)[ \t]*\n(?P<code>.*?)(?<=\n)```",
     re.DOTALL | re.IGNORECASE,
 )
+
 FENCE_OPEN_RE = re.compile(r"^```+(\w*)")
+
 PKG_FILENAMES: frozenset[str] = frozenset({"PKGINFO", "METADATA", "PKG-INFO"})
+
 PYTEXT_EXTS: frozenset[str] = frozenset({".md", ".txt", ".html"})
 
 
@@ -112,7 +152,9 @@ def normalize_exts(exts: Iterable[str]) -> frozenset[str]:
     return frozenset(e if e.startswith(".") else "." + e for e in exts)
 
 
-def _head_collect(root: Path, exts: frozenset[str], n_lines: int, skip: Path) -> list[str]:
+def _head_collect(
+    root: Path, exts: frozenset[str], n_lines: int, skip: Path
+) -> list[str]:
     out: list[str] = []
     for path in root.rglob("*"):
         if not path.is_file() or path.suffix not in exts:
@@ -133,14 +175,14 @@ def _head_collect(root: Path, exts: frozenset[str], n_lines: int, skip: Path) ->
 
 
 def cmd_head(args: argparse.Namespace) -> int:
-    from dh import atomic_write
-
     root = Path(args.root).resolve()
     out = Path(args.output).resolve()
     exts = normalize_exts(args.ext)
+
     snippets = _head_collect(root, exts, args.lines, out)
     unique = list(set(snippets))
-    atomic_write(out, "\n\n\n".join(unique), encoding="utf-8")
+
+    out.write_text("\n\n\n".join(unique), encoding="utf-8")
     print(f"Unique snippets saved → {out}")
     print(f"Total unique blocks: {len(unique)}")
     return 0
@@ -158,16 +200,19 @@ def _parse_fenced_lines(text: str, include_unclosed: bool) -> list[dict]:
     start = -1
     lang = ""
     buf: list[str] = []
+
     for i, line in enumerate(lines):
         stripped = line.strip()
         if stripped.startswith("```"):
             if in_block:
-                blocks.append({
-                    "language": lang,
-                    "start_line": start,
-                    "end_line": i,
-                    "content": "\n".join(buf),
-                })
+                blocks.append(
+                    {
+                        "language": lang,
+                        "start_line": start,
+                        "end_line": i,
+                        "content": "\n".join(buf),
+                    }
+                )
                 in_block = False
                 buf = []
                 lang = ""
@@ -179,46 +224,44 @@ def _parse_fenced_lines(text: str, include_unclosed: bool) -> list[dict]:
                 buf = []
         elif in_block:
             buf.append(line)
+
     if in_block and include_unclosed:
-        blocks.append({
-            "language": lang,
-            "start_line": start,
-            "end_line": len(lines),
-            "content": "\n".join(buf),
-        })
+        blocks.append(
+            {
+                "language": lang,
+                "start_line": start,
+                "end_line": len(lines),
+                "content": "\n".join(buf),
+            }
+        )
     return blocks
 
 
 def _write_md_block_mode(md_path: Path, out_dir: Path) -> int:
-    from dh import atomic_write
-
     text = md_path.read_text(encoding="utf-8", errors="replace")
     stem = slug(md_path.stem)
     count = 0
     for i, (lang, code) in enumerate(_parse_fenced_regex(text), start=1):
         ext = lang_to_ext(lang)
         name = f"{stem}_block_{i}{ext}" if ext else f"{stem}_block_{i}"
-        atomic_write((out_dir / name), code.rstrip("\n") + "\n", encoding="utf-8")
+        (out_dir / name).write_text(code.rstrip("\n") + "\n", encoding="utf-8")
         count += 1
     return count
 
 
 def _write_md_lines_mode(md_path: Path, out_dir: Path, include_unclosed: bool) -> int:
-    from dh import atomic_write
-
     text = md_path.read_text(encoding="utf-8", errors="replace")
     stem = slug(md_path.stem)
     count = 0
     for block in _parse_fenced_lines(text, include_unclosed):
         ext = lang_to_ext(block["language"])
         name = f"{stem}_lines_{block['start_line']}-{block['end_line']}{ext}"
-        atomic_write((out_dir / name), block["content"].strip(), encoding="utf-8")
+        (out_dir / name).write_text(block["content"].strip(), encoding="utf-8")
         count += 1
     return count
 
 
 def _collect_md_targets(roots: Sequence[Path], wide: bool) -> list[Path]:
-
     targets: list[Path] = []
     for root in roots:
         if root.is_file():
@@ -228,28 +271,34 @@ def _collect_md_targets(roots: Sequence[Path], wide: bool) -> list[Path]:
             if not p.is_file():
                 continue
             if wide:
-                if p.suffix.lower() in {".md", ".markdown", ".metadata"} or p.name in PKG_FILENAMES:
+                if (
+                    p.suffix.lower() in {".md", ".markdown", ".metadata"}
+                    or p.name in PKG_FILENAMES
+                ):
                     targets.append(p)
-            elif p.suffix.lower() == ".md":
-                targets.append(p)
+            else:
+                if p.suffix.lower() == ".md":
+                    targets.append(p)
     return sorted(set(targets))
 
 
 def cmd_md_blocks(args: argparse.Namespace) -> int:
-
     cwd = Path.cwd().resolve()
     out_dir = Path(args.output)
     if not out_dir.is_absolute():
         out_dir = cwd / out_dir
     out_dir.mkdir(parents=True, exist_ok=True)
+
     roots = [Path(p).resolve() for p in args.paths] if args.paths else [cwd]
     targets = _collect_md_targets(roots, wide=(args.target == "wide"))
+
     total = 0
     for md_path in targets:
         if args.naming == "lines":
             total += _write_md_lines_mode(md_path, out_dir, args.include_unclosed)
         else:
             total += _write_md_block_mode(md_path, out_dir)
+
     print(f"Extracted {total} code block(s) into {out_dir}")
     return 0
 
@@ -257,8 +306,10 @@ def cmd_md_blocks(args: argparse.Namespace) -> int:
 def _iter_snips(text: str) -> Iterator[tuple[int, str]]:
     lines = text.split("\n")
     i, n = 0, len(lines)
+
     while i < n:
         stripped = lines[i].strip()
+
         if stripped.startswith("```"):
             m = re.match(r"^```+(\w*)", stripped)
             if m:
@@ -273,6 +324,7 @@ def _iter_snips(text: str) -> Iterator[tuple[int, str]]:
                     yield start_line, snippet
                 i += 1
                 continue
+
         if stripped.startswith(">>>"):
             start_line = i + 1
             buf = []
@@ -299,24 +351,24 @@ def _iter_snips(text: str) -> Iterator[tuple[int, str]]:
             if snippet:
                 yield start_line, snippet
             continue
+
         i += 1
 
 
 def _snips_process_file(path: Path, out_dir: Path) -> dict:
-    from dh import atomic_write
-
     result = {"file": str(path), "count": 0, "errors": 0}
     try:
         text = path.read_text(encoding="utf-8", errors="replace")
     except Exception:
         result["errors"] += 1
         return result
+
     stem = str(path.relative_to(path.anchor)).replace("/", "_").replace(".", "_")
     for line_no, snippet in _iter_snips(text):
         try:
             out_path = out_dir / f"{stem}_line{line_no}.py"
             header = f"# Source: {path}\n# Line: {line_no}\n\n"
-            atomic_write(out_path, header + snippet, encoding="utf-8")
+            out_path.write_text(header + snippet, encoding="utf-8")
             result["count"] += 1
         except Exception:
             result["errors"] += 1
@@ -329,7 +381,6 @@ def _snips_worker(pair: tuple[Path, Path]) -> dict:
 
 
 def _collect_snips_targets(roots: Sequence[Path], exts: frozenset[str]) -> list[Path]:
-
     targets: list[Path] = []
     for root in roots:
         if root.is_file():
@@ -338,30 +389,39 @@ def _collect_snips_targets(roots: Sequence[Path], exts: frozenset[str]) -> list[
         if not root.is_dir():
             continue
         for p in root.rglob("*"):
-            if p.is_file() and ".git" not in p.parts and not p.is_symlink() and p.suffix in exts:
+            if (
+                p.is_file()
+                and ".git" not in p.parts
+                and not p.is_symlink()
+                and p.suffix in exts
+            ):
                 targets.append(p)
     return targets
 
 
 def cmd_snips(args: argparse.Namespace) -> int:
-    from dh import MAX_WORKERS
-
     cwd = Path.cwd().resolve()
     out_dir = Path(args.output)
     if not out_dir.is_absolute():
         out_dir = cwd / out_dir
     out_dir.mkdir(parents=True, exist_ok=True)
+
     roots = [Path(p).resolve() for p in args.paths] if args.paths else [cwd]
     exts = normalize_exts(args.ext)
     targets = _collect_snips_targets(roots, exts)
+
     if not targets:
         print("No files found.")
         return 0
-    print(f"📂 Found {len(targets)} files. Processing with {MAX_WORKERS} workers...")
+
+    print(f"📂 Found {len(targets)} files. Processing with {args.workers} workers...")
     total, errors = 0, 0
-    if MAX_WORKERS > 1:
-        with Pool(MAX_WORKERS) as pool:
-            futures = [pool.apply_async(_snips_worker, ((t, out_dir),)) for t in targets]
+
+    if args.workers > 1:
+        with Pool(args.workers) as pool:
+            futures = [
+                pool.apply_async(_snips_worker, ((t, out_dir),)) for t in targets
+            ]
             for fut in futures:
                 try:
                     res = fut.get(timeout=30)
@@ -379,6 +439,7 @@ def cmd_snips(args: argparse.Namespace) -> int:
             errors += res["errors"]
             if res["count"] > 0:
                 print(f"  ✓ {res['file']}: {res['count']} snippet(s)")
+
     print(f"\n✅ Complete: {total} snippets extracted, {errors} error(s).")
     print(f"📁 Output saved to: {out_dir.resolve()}")
     return 0
@@ -412,21 +473,25 @@ def _doctest_to_code(block: str) -> str:
 
 def _pytext_extract(text: str, filename: str) -> list[str]:
     blocks: list[str] = []
+
     for m in PY_FENCE_RE.finditer(text):
         code = m.group(1).strip()
         if code:
             if ">>>" in code:
                 code = _doctest_to_code(code)
             blocks.append(code)
+
     for m in PY_DOCTEST_RE.finditer(text):
         code = _doctest_to_code(m.group(1))
         if code.strip():
             blocks.append(code)
+
     if not blocks and filename in PKG_FILENAMES:
         for m in PY_TOPLEVEL_RE.finditer(text):
             code = m.group(1).strip()
             if code and ("import" in code or "def " in code or "class " in code):
                 blocks.append(code)
+
     return blocks
 
 
@@ -437,7 +502,6 @@ def _is_pytext_target(path: Path) -> bool:
 
 
 def _collect_pytext_targets(roots: Sequence[Path]) -> list[Path]:
-
     found: set[Path] = set()
     for root in roots:
         if root.is_file():
@@ -451,18 +515,17 @@ def _collect_pytext_targets(roots: Sequence[Path]) -> list[Path]:
 
 
 def _pytext_process_file(path: Path, out_dir: Path) -> tuple[str, int]:
-    from dh import atomic_write
-
     try:
         text = path.read_text(encoding="utf-8", errors="ignore")
     except (OSError, UnicodeDecodeError):
         return str(path), 0
+
     blocks = _pytext_extract(text, path.name)
     stem = path.stem.replace(" ", "_")
     for idx, block in enumerate(blocks, start=1):
         out = out_dir / f"{stem}_{idx:03d}.py"
         header = f"# Source: {path}\n# Block: {idx}\n# Extracted: {path.name}\n\n"
-        atomic_write(out, header + block + "\n", encoding="utf-8")
+        out.write_text(header + block + "\n", encoding="utf-8")
     return str(path), len(blocks)
 
 
@@ -472,24 +535,27 @@ def _pytext_worker(pair: tuple[Path, Path]) -> tuple[str, int]:
 
 
 def cmd_pytext(args: argparse.Namespace) -> int:
-    from dh import MAX_WORKERS
-
     cwd = Path.cwd().resolve()
     roots = [Path(p).resolve() for p in args.paths] if args.paths else [cwd]
     out_dir = Path(args.output)
     if not out_dir.is_absolute():
         out_dir = cwd / out_dir
     out_dir.mkdir(parents=True, exist_ok=True)
+
     targets = _collect_pytext_targets(roots)
     if not targets:
         print("No target files found.")
         return 0
+
     print(f"Found {len(targets)} target file(s). Processing...")
     total = 0
-    workers = max(1, MAX_WORKERS)
+    workers = max(1, args.workers)
+
     if workers > 1:
         with Pool(processes=workers) as pool:
-            futures = [pool.apply_async(_pytext_worker, ((t, out_dir),)) for t in targets]
+            futures = [
+                pool.apply_async(_pytext_worker, ((t, out_dir),)) for t in targets
+            ]
             for fut in futures:
                 path_str, count = fut.get()
                 total += count
@@ -499,6 +565,7 @@ def cmd_pytext(args: argparse.Namespace) -> int:
             path_str, count = _pytext_process_file(t, out_dir)
             total += count
             print(f"  ✓ {path_str}: {count} block(s) extracted")
+
     print(f"Done! Extracted {total} Python block(s) to '{out_dir}/'")
     print("Reference headers in each file indicate the source.")
     return 0
@@ -525,6 +592,7 @@ HTML_PY_HINTS: tuple[str, ...] = (
     "else:",
     "self.",
 )
+
 HTML_PY_REGEXES: tuple[re.Pattern[str], ...] = tuple(
     re.compile(p)
     for p in (
@@ -537,14 +605,16 @@ HTML_PY_REGEXES: tuple[re.Pattern[str], ...] = tuple(
         r"\b(True|False|None)\b",
     )
 )
+
 HTML_FILENAME_RE = re.compile(
     r"#\s*(?:filename|name|file)\s*:?\s*([\w\-._]+\.py)",
     re.IGNORECASE,
 )
+
 HTML_PY_MARKERS: tuple[str, ...] = ("def ", "import ", "class ", "if __name__")
 
 
-@dataclass(slots=True)
+@dataclass
 class CodeBlock:
     content: str
     language: str
@@ -590,7 +660,7 @@ class HtmlCodeExtractor:
         blocks.extend(self._from_script_json(soup, source))
         return blocks
 
-    def _from_pre_code(self, soup: Any, source: str) -> list[CodeBlock]:
+    def _from_pre_code(self, soup, source: str) -> list[CodeBlock]:
         out: list[CodeBlock] = []
         for idx, pre in enumerate(soup.find_all("pre")):
             code = pre.find("code")
@@ -609,7 +679,7 @@ class HtmlCodeExtractor:
                 )
         return out
 
-    def _from_code_tags(self, soup: Any, source: str) -> list[CodeBlock]:
+    def _from_code_tags(self, soup, source: str) -> list[CodeBlock]:
         out: list[CodeBlock] = []
         offset = len(soup.find_all("pre"))
         for idx, code in enumerate(soup.find_all("code")):
@@ -629,8 +699,7 @@ class HtmlCodeExtractor:
                 )
         return out
 
-    def _from_script_json(self, soup: Any, source: str) -> list[CodeBlock]:
-
+    def _from_script_json(self, soup, source: str) -> list[CodeBlock]:
         out: list[CodeBlock] = []
         offset = len(soup.find_all("pre")) + len(soup.find_all("code"))
         for idx, script in enumerate(soup.find_all("script")):
@@ -658,7 +727,7 @@ class HtmlCodeExtractor:
                     )
         return out
 
-    def _walk_json(self, obj: Iterable[Any], depth: int = 0, max_depth: int = 5) -> list[str]:
+    def _walk_json(self, obj, depth: int = 0, max_depth: int = 5) -> list[str]:
         if depth > max_depth:
             return []
         found: list[str] = []
@@ -730,11 +799,10 @@ class HtmlExtractorSink:
             return 0
 
     def _save(self, blocks: Sequence[CodeBlock], source: str) -> None:
-        from dh import atomic_write
-
         stem = "url_content" if source.startswith("http") else Path(source).stem
         target_dir = self.output_dir / stem
         target_dir.mkdir(parents=True, exist_ok=True)
+
         for block in blocks:
             name = block.suggested_name or f"{stem}_block_{block.block_index:03d}.py"
             out = target_dir / name
@@ -746,7 +814,7 @@ class HtmlExtractorSink:
                     base = parts[0]
                 out = target_dir / f"{base}_{counter}.py"
                 counter += 1
-            atomic_write(out, block.content, encoding="utf-8")
+            out.write_text(block.content, encoding="utf-8")
 
     def close(self) -> None:
         self.extractor.close()
@@ -757,7 +825,6 @@ def _collect_html_files(root: Path) -> list[str]:
 
 
 def _html_file_worker(pair: tuple[str, str]) -> int:
-
     path, out_dir = pair
     sink = HtmlExtractorSink(Path(out_dir))
     try:
@@ -767,11 +834,12 @@ def _html_file_worker(pair: tuple[str, str]) -> int:
 
 
 def _html_run_multi(files: Sequence[str], output_dir: Path, workers: int) -> int:
-
     total = 0
     pool = Pool(processes=workers)
     try:
-        futures = [pool.apply_async(_html_file_worker, ((f, str(output_dir)),)) for f in files]
+        futures = [
+            pool.apply_async(_html_file_worker, ((f, str(output_dir)),)) for f in files
+        ]
         pool.close()
         for fut in futures:
             try:
@@ -786,20 +854,20 @@ def _html_run_multi(files: Sequence[str], output_dir: Path, workers: int) -> int
 
 
 def cmd_html(args: argparse.Namespace) -> int:
-    from dh import MAX_WORKERS
-
     try:
-        import bs4
-        import loguru
-        import requests
+        import bs4  # noqa: F401
+        import loguru  # noqa: F401
+        import requests  # noqa: F401
     except ImportError as exc:
         print(
             f"html subcommand requires: requests, beautifulsoup4, loguru ({exc})",
             file=sys.stderr,
         )
         return 2
+
     output_dir = Path(args.output)
     total = 0
+
     if args.url:
         print(f"Processing URL: {args.url}")
         sink = HtmlExtractorSink(output_dir)
@@ -821,22 +889,22 @@ def cmd_html(args: argparse.Namespace) -> int:
             print(f"No HTML files found in {args.path}")
             return 0
         print(f"Found {len(files)} HTML file(s)")
-        total += _html_run_multi(files, output_dir, MAX_WORKERS)
+        total += _html_run_multi(files, output_dir, args.workers)
     else:
         print("Processing HTML files in current directory recursively")
-        files = _collect_html_files(Path())
+        files = _collect_html_files(Path("."))
         if not files:
             print("No HTML files found.")
             return 0
         print(f"Found {len(files)} HTML file(s)")
-        total += _html_run_multi(files, output_dir, MAX_WORKERS)
+        total += _html_run_multi(files, output_dir, args.workers)
+
     print(f"Total code blocks extracted: {total}")
     print(f"Results saved to: {Path(args.output)}")
     return 0
 
 
 def build_parser() -> argparse.ArgumentParser:
-
     parser = argparse.ArgumentParser(
         prog="snippetforge.py",
         description="Unified code-snippet extractor (merges 7 standalone scripts).",
@@ -844,11 +912,14 @@ def build_parser() -> argparse.ArgumentParser:
         epilog=__doc__,
     )
     sub = parser.add_subparsers(dest="command", required=True)
+
     p_head = sub.add_parser(
         "head",
         help="Extract first N lines of source files, dedupe (was 23line.py)",
     )
-    p_head.add_argument("-r", "--root", default=".", help="Root directory to scan (default: cwd)")
+    p_head.add_argument(
+        "--root", default=".", help="Root directory to scan (default: cwd)"
+    )
     p_head.add_argument(
         "-n",
         "--lines",
@@ -856,30 +927,34 @@ def build_parser() -> argparse.ArgumentParser:
         default=23,
         help="Number of lines per file (default: 23)",
     )
-    p_head.add_argument("-o", "--output", default="all.txt", help="Output file (default: all.txt)")
     p_head.add_argument(
-        "-e",
+        "-o", "--output", default="all.txt", help="Output file (default: all.txt)"
+    )
+    p_head.add_argument(
         "--ext",
         nargs="+",
         default=sorted(SOURCE_CODE_EXTS),
         help="Extensions to include",
     )
     p_head.set_defaults(func=cmd_head)
+
     p_md = sub.add_parser(
         "md-blocks",
         help="Extract fenced code blocks from Markdown (excode / exmd / extcode_md)",
     )
     p_md.add_argument("paths", nargs="*", help="Files or dirs to scan (default: cwd)")
-    p_md.add_argument("-o", "--output", default="output", help="Output directory (default: output)")
     p_md.add_argument(
-        "-N",
+        "-o", "--output", default="output", help="Output directory (default: output)"
+    )
+    p_md.add_argument(
         "--naming",
         choices=("block", "lines"),
         default="block",
-        help="File naming: 'block' → {stem}_block_N.ext (excode / extcode_md); 'lines' → {stem}_lines_S-E.ext (exmd)",
+        help="File naming: 'block' → {stem}_block_N.ext "
+        "(excode / extcode_md); "
+        "'lines' → {stem}_lines_S-E.ext (exmd)",
     )
     p_md.add_argument(
-        "-t",
         "--target",
         choices=("md", "wide"),
         default="md",
@@ -887,26 +962,38 @@ def build_parser() -> argparse.ArgumentParser:
         "'wide' → *.md, *.markdown, *.metadata and PKGINFO/METADATA (exmd)",
     )
     p_md.add_argument(
-        "-i",
         "--include-unclosed",
         action="store_true",
         help="Only with --naming lines: also emit unterminated blocks",
     )
     p_md.set_defaults(func=cmd_md_blocks)
+
     p_snips = sub.add_parser(
         "snips",
-        help="Extract fenced + doctest snippets with line numbers (code_snip_extractor.py)",
+        help="Extract fenced + doctest snippets with line numbers "
+        "(code_snip_extractor.py)",
     )
-    p_snips.add_argument("paths", nargs="*", help="Files or dirs to scan (default: cwd)")
-    p_snips.add_argument("-o", "--output", default="output", help="Output directory (default: output)")
     p_snips.add_argument(
-        "-E",
+        "paths", nargs="*", help="Files or dirs to scan (default: cwd)"
+    )
+    p_snips.add_argument(
+        "-o", "--output", default="output", help="Output directory (default: output)"
+    )
+    p_snips.add_argument(
+        "-w",
+        "--workers",
+        type=int,
+        default=4,
+        help="Number of worker processes (default: 4)",
+    )
+    p_snips.add_argument(
         "--ext",
         nargs="+",
         default=[".md", ".rst", ".txt", ".METADATA", ".PKG-INFO", ".cfg", ".ini"],
         help="Extensions to include",
     )
     p_snips.set_defaults(func=cmd_snips)
+
     p_py = sub.add_parser(
         "pytext",
         help="Extract Python blocks from md/txt/html/PKGINFO (xpy_code.py)",
@@ -918,10 +1005,19 @@ def build_parser() -> argparse.ArgumentParser:
         default="extracted_code",
         help="Output directory (default: extracted_code)",
     )
+    p_py.add_argument(
+        "-w",
+        "--workers",
+        type=int,
+        default=8,
+        help="Number of worker processes (default: 8)",
+    )
     p_py.set_defaults(func=cmd_pytext)
+
     p_html = sub.add_parser(
         "html",
-        help="Extract Python blocks from HTML files or URLs (pycodex.py). Requires: requests, beautifulsoup4, loguru.",
+        help="Extract Python blocks from HTML files or URLs (pycodex.py). "
+        "Requires: requests, beautifulsoup4, loguru.",
     )
     grp = p_html.add_mutually_exclusive_group()
     grp.add_argument("-f", "--file", help="A single HTML file")
@@ -933,7 +1029,15 @@ def build_parser() -> argparse.ArgumentParser:
         default="./output",
         help="Output directory (default: ./output)",
     )
+    p_html.add_argument(
+        "-w",
+        "--workers",
+        type=int,
+        default=8,
+        help="Number of worker processes (default: 8)",
+    )
     p_html.set_defaults(func=cmd_html)
+
     return parser
 
 

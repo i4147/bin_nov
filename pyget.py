@@ -1,60 +1,58 @@
 #!/data/data/com.termux/files/usr/bin/env python
-
 """
-A pip-style download manager with progress bars. Downloads the URLs (or the list of -f) with the stdlib, requests or pycurl backend, picks the chunk size from the size, resumes from the .part files, derives the name from the URL or the Content-Disposition and shows the pip-style progress display.
+dl — a small pip-style download manager for the command line.
 
-Usage:
-    pyget URL [...] [-f URLS.txt] [-b python|requests|pycurl] [-o NAME]
+Features
+--------
+* Three interchangeable HTTP backends (`-b python|requests|pycurl`).
+* Resumable downloads via `.part` files + HTTP `Range`.
+* Skips files that already exist on disk with a non-zero size.
+* Chunked streaming with adaptive chunk sizes for large files.
+* Reads URLs from the command line and/or from a file (`-f`).
+* Concurrent downloads with a pip-flavoured progress display.
+* Uses `pathlib` for every filesystem traversal.
 
-Positional arguments:
-    urls ... URL(s) to download
-
-Options:
-    -f, --file Read URLs from FILE (one per line, '#' comments allowed); may be given multiple times -b, --backend HTTP backend to use (default: python) -o, --output Output filename (single URL only); relative paths use the CWD --no-resume Ignore partial files and restart from scratch --timeout Socket timeout in seconds (default: 30) -q, --quiet Suppress the progress display -V, --version
-
-Examples:
-    $ pyget https://example.com/big.iso -b requests
-
-Command-line script:
-    run python pyget.py or the pyget command.
-
+Usage
+-----
+    dl https://example.com/file.iso
+    dl -b requests -j 4 url1 url2 url3
+    dl -f urls.txt -b pycurl
+    dl -o movie.mp4 https://example.com/video
 """
 
 from __future__ import annotations
 
+import argparse
 import hashlib
 import os
 import queue
+import re
 import shutil
+import sys
+import threading
 import time
-from concurrent.futures import ThreadPoolExecutor, as_completed
-from contextlib import suppress
-
-import argparse
 import urllib.error
 import urllib.parse
 import urllib.request
 from abc import ABC, abstractmethod
-from typing import TYPE_CHECKING
+from concurrent.futures import ThreadPoolExecutor, as_completed
 from contextlib import contextmanager
 from dataclasses import dataclass
 from pathlib import Path
-import re
-import sys
-import threading
-from contextlib import AbstractContextManager
-from collections.abc import Generator
-from typing import Any, Iterator, Self
+from typing import Any, Iterator
 
+__version__ = "2.0.0"
 
-__version__: str = "2.0.0"
 CHUNK_SMALL: int = 64 * 1024
 CHUNK_MEDIUM: int = 256 * 1024
 CHUNK_LARGE: int = 1024 * 1024
 BIG_FILE_THRESHOLD: int = 10 * 1024 * 1024
 HUGE_FILE_THRESHOLD: int = 100 * 1024 * 1024
+
 USER_AGENT: str = f"dl/{__version__} (pip-style download manager)"
+
 FULL, HEAD, EMPTY = "━", "╸", " "
+
 STOP = threading.Event()
 
 
@@ -102,7 +100,6 @@ def fmt_bar(fraction: float | None, width: int, spin: int = 0) -> str:
 
 
 def shorten(url: str, n: int = 42) -> str:
-
     path = urllib.parse.urlparse(url).path
     name = Path(path).name or url
     return name if len(name) <= n else name[: n - 1] + "…"
@@ -120,7 +117,6 @@ def pick_chunk_size(total: int | None) -> int:
 
 class Bar:
     def __init__(self, label: str, total: int | None = None) -> None:
-
         self.label: str = label
         self.total: int | None = total
         self.done: int = 0
@@ -136,11 +132,9 @@ class Bar:
 
     @property
     def elapsed(self) -> float:
-
         return max(time.monotonic() - self.start, 1e-6)
 
     def _tick(self) -> None:
-
         now = time.monotonic()
         dt = now - self._last_t
         if dt < 0.15:
@@ -162,8 +156,13 @@ class Bar:
         if self.finished:
             el = self.elapsed
             rate = self.done / el if el > 0 else 0.0
-            return f"{self.label}  {fmt_size(self.done)} in {fmt_time(el)} ({fmt_size(rate)}/s)"
+            return (
+                f"{self.label}  {fmt_size(self.done)} in {fmt_time(el)} "
+                f"({fmt_size(rate)}/s)"
+            )
+
         self._tick()
+
         if self.total:
             frac: float | None = self.done / self.total
             parts = [
@@ -174,6 +173,7 @@ class Bar:
         else:
             frac = None
             parts = [fmt_size(self.done), f"{fmt_size(self.speed)}/s"]
+
         tail = "  ".join(parts)
         room = width - len(tail) - 1
         prefix = ""
@@ -207,13 +207,13 @@ class Progress:
         with self.lock:
             self.bars.append(bar)
 
-    def __enter__(self) -> Self:
+    def __enter__(self) -> "Progress":
         if self.enabled:
             self._thread = threading.Thread(target=self._loop, daemon=True)
             self._thread.start()
         return self
 
-    def __exit__(self, *exc: object) -> bool:
+    def __exit__(self, *exc: Any) -> bool:
         self.close()
         return False
 
@@ -228,7 +228,6 @@ class Progress:
             self._paint()
 
     def _width(self) -> int:
-
         return max(shutil.get_terminal_size((80, 24)).columns - 1, 24)
 
     def _paint(self) -> None:
@@ -250,6 +249,7 @@ class Progress:
         if self._thread is not None:
             self._thread.join(timeout=1.0)
             self._thread = None
+
         with self.lock:
             if self.enabled and self._drawn:
                 out = [f"\x1b[{self._drawn}A"]
@@ -257,6 +257,7 @@ class Progress:
                 out.append(f"\x1b[{self._drawn}A")
                 self.stream.write("".join(out))
                 self._drawn = 0
+
             if self.final:
                 width = self._width()
                 for b in self.bars:
@@ -264,7 +265,7 @@ class Progress:
             self.stream.flush()
 
 
-@dataclass(slots=True)
+@dataclass
 class StreamInfo:
     status: int
     total_length: int | None
@@ -280,7 +281,7 @@ class Backend(ABC):
         url: str,
         offset: int,
         timeout: float,
-    ) -> AbstractContextManager[tuple[StreamInfo, Iterator[bytes]]]:
+    ) -> Iterator[tuple[StreamInfo, Iterator[bytes]]]:
         raise NotImplementedError
 
 
@@ -288,17 +289,21 @@ class PurePythonBackend(Backend):
     name = "python"
 
     @contextmanager
-    def open(self, url: str, offset: int, timeout: float) -> Generator[tuple[StreamInfo, Iterator[bytes]], None, None]:
-
+    def open(
+        self, url: str, offset: int, timeout: float
+    ) -> Iterator[tuple[StreamInfo, Iterator[bytes]]]:
         headers = {"User-Agent": USER_AGENT, "Accept-Encoding": "identity"}
         if offset:
             headers["Range"] = f"bytes={offset}-"
+
         req = urllib.request.Request(url, headers=headers)
         resp = urllib.request.urlopen(req, timeout=timeout)
+
         try:
             status = getattr(resp, "status", 200)
             length_hdr = resp.headers.get("Content-Length")
             total = int(length_hdr) if length_hdr is not None else None
+
             info = StreamInfo(
                 status=status,
                 total_length=total,
@@ -317,8 +322,10 @@ class PurePythonBackend(Backend):
 
             yield info, gen()
         finally:
-            with suppress(Exception):
+            try:
                 resp.close()
+            except Exception:  # noqa: BLE001
+                pass
 
 
 class RequestsBackend(Backend):
@@ -330,10 +337,13 @@ class RequestsBackend(Backend):
         self._requests = requests
 
     @contextmanager
-    def open(self, url: str, offset: int, timeout: float) -> Generator[tuple[StreamInfo, Iterator[bytes]], None, None]:
+    def open(
+        self, url: str, offset: int, timeout: float
+    ) -> Iterator[tuple[StreamInfo, Iterator[bytes]]]:
         headers = {"User-Agent": USER_AGENT, "Accept-Encoding": "identity"}
         if offset:
             headers["Range"] = f"bytes={offset}-"
+
         r = self._requests.get(
             url,
             headers=headers,
@@ -368,17 +378,19 @@ class PycurlBackend(Backend):
     name = "pycurl"
 
     def __init__(self) -> None:
-        import pycurl
+        import pycurl  # lazy
 
         self._pc = pycurl
 
     @contextmanager
-    def open(self, url: str, offset: int, timeout: float) -> Generator[tuple[StreamInfo, Iterator[bytes]], None, None]:
-
+    def open(
+        self, url: str, offset: int, timeout: float
+    ) -> Iterator[tuple[StreamInfo, Iterator[bytes]]]:
         pc = self._pc
         q: "queue.Queue[bytes | None]" = queue.Queue()
         headers_ready = threading.Event()
         stop_flag = threading.Event()
+
         state: dict[str, Any] = {
             "status": None,
             "headers": {},
@@ -392,13 +404,14 @@ class PycurlBackend(Backend):
             return len(data)
 
         def header_cb(data: bytes) -> int:
-
             line = data.decode("latin-1").rstrip("\r\n")
             if line.startswith("HTTP/"):
                 state["headers"] = {}
                 state["status"] = None
-                with suppress(IndexError, ValueError):
+                try:
                     state["status"] = int(line.split()[1])
+                except (IndexError, ValueError):
+                    pass
             elif line == "":
                 st = state["status"]
                 if st is not None and not (300 <= st < 400):
@@ -425,7 +438,7 @@ class PycurlBackend(Backend):
                     curl.perform()
                 finally:
                     curl.close()
-            except Exception as exc:
+            except Exception as exc:  # noqa: BLE001
                 state["error"] = exc
             finally:
                 headers_ready.set()
@@ -434,16 +447,18 @@ class PycurlBackend(Backend):
         t = threading.Thread(target=run, daemon=True)
         t.start()
         headers_ready.wait(timeout=timeout + 5)
+
         if state["error"] is not None and state["status"] is None:
             stop_flag.set()
             raise state["error"]
         if state["status"] is None:
             stop_flag.set()
-            msg = "no response received"
-            raise RuntimeError(msg)
+            raise RuntimeError("no response received")
+
         hdrs = state["headers"]
         length_hdr = hdrs.get("content-length")
         total = int(length_hdr) if length_hdr is not None else None
+
         info = StreamInfo(
             status=state["status"],
             total_length=total,
@@ -472,21 +487,22 @@ def get_backend(name: str) -> Backend:
         try:
             return RequestsBackend()
         except ImportError as exc:
-            msg = "backend 'requests' requires the requests package: pip install requests"
-            raise SystemExit(msg) from exc
+            raise SystemExit(
+                "backend 'requests' requires the requests package: pip install requests"
+            ) from exc
     if name == "pycurl":
         try:
             return PycurlBackend()
         except ImportError as exc:
-            msg = "backend 'pycurl' requires the pycurl package: pip install pycurl"
-            raise SystemExit(msg) from exc
-    msg = f"unknown backend: {name}"
-    raise SystemExit(msg)
+            raise SystemExit(
+                "backend 'pycurl' requires the pycurl package: pip install pycurl"
+            ) from exc
+    raise SystemExit(f"unknown backend: {name}")
 
 
-_CD_STAR = re.compile(r"filename\*\s*=\s*[^']*''([^;]+)", re.IGNORECASE)
-_CD_QUOTED = re.compile(r'filename\s*=\s*"([^"]*)"', re.IGNORECASE)
-_CD_BARE = re.compile(r"filename\s*=\s*([^;]+)", re.IGNORECASE)
+_CD_STAR = re.compile(r"filename\*\s*=\s*[^']*''([^;]+)", re.I)
+_CD_QUOTED = re.compile(r'filename\s*=\s*"([^"]*)"', re.I)
+_CD_BARE = re.compile(r"filename\s*=\s*([^;]+)", re.I)
 
 
 def _sanitize(name: str) -> str:
@@ -496,7 +512,6 @@ def _sanitize(name: str) -> str:
 
 
 def parse_content_disposition(cd: str | None) -> str | None:
-
     if not cd:
         return None
     for pattern in (_CD_STAR, _CD_QUOTED, _CD_BARE):
@@ -509,7 +524,6 @@ def parse_content_disposition(cd: str | None) -> str | None:
 
 
 def guess_from_url(url: str) -> str:
-
     path = urllib.parse.urlparse(url).path
     name = _sanitize(urllib.parse.unquote(Path(path).name))
     return name or "index.html"
@@ -533,7 +547,6 @@ def unique_path(path: Path) -> Path:
 
 
 def part_path(outdir: Path, url: str) -> Path:
-
     digest = hashlib.sha1(url.encode("utf-8")).hexdigest()[:12]
     return outdir / f".dl-{digest}.part"
 
@@ -547,39 +560,50 @@ def download_one(
     resume: bool,
     timeout: float,
 ) -> tuple[Path, bool]:
-
     bar = Bar(shorten(url))
     progress.add(bar)
+
     try:
         part = part_path(outdir, url)
         offset = part.stat().st_size if (resume and part.exists()) else 0
+
         with backend.open(url, offset, timeout) as response:
             info, chunks = response
+
             if not (200 <= info.status < 300):
-                msg = f"HTTP {info.status}"
-                raise RuntimeError(msg)
+                raise RuntimeError(f"HTTP {info.status}")
+
             if offset > 0 and info.status != 206:
                 offset = 0
-                with suppress(FileNotFoundError):
+                try:
                     part.unlink()
+                except FileNotFoundError:
+                    pass
+
             if dest_hint is not None:
                 final = dest_hint if dest_hint.is_absolute() else outdir / dest_hint
             else:
                 final = outdir / filename_from_info(info, url)
+
             if final.exists() and final.stat().st_size > 0:
                 bar.done = final.stat().st_size
                 bar.total = bar.done
                 bar.skipped = True
+
                 if part.exists() and offset > 0:
-                    with suppress(FileNotFoundError):
+                    try:
                         part.unlink()
+                    except FileNotFoundError:
+                        pass
                 return final, True
+
             bar.label = final.name
             total = info.total_length
             if total is not None:
                 total += offset
             bar.total = total
             bar.done = offset
+
             mode = "r+b" if offset > 0 else "wb"
             with part.open(mode) as fh:
                 if offset > 0:
@@ -593,20 +617,21 @@ def download_one(
                     bar.done += len(chunk)
                 fh.flush()
                 os.fsync(fh.fileno())
+
             if total is not None and bar.done < total:
-                msg = f"truncated download ({bar.done}/{total} bytes)"
-                raise IOError(msg)
+                raise IOError(f"truncated download ({bar.done}/{total} bytes)")
+
         part.replace(final)
         bar.finished = True
         return final, False
-    except BaseException as exc:
+
+    except BaseException as exc:  # noqa: BLE001 - re-raised to the caller
         bar.failed = True
         bar.error = f"{type(exc).__name__}: {exc}" if str(exc) else type(exc).__name__
         raise
 
 
 def build_parser() -> argparse.ArgumentParser:
-
     p = argparse.ArgumentParser(
         prog="dl",
         description="pip-style download manager",
@@ -625,7 +650,8 @@ def build_parser() -> argparse.ArgumentParser:
         action="append",
         default=[],
         metavar="FILE",
-        help="read URLs from FILE (one per line, '#' comments allowed); may be given multiple times",
+        help="read URLs from FILE (one per line, '#' comments allowed); "
+        "may be given multiple times",
     )
     p.add_argument(
         "-b",
@@ -641,13 +667,19 @@ def build_parser() -> argparse.ArgumentParser:
         help="output filename (single URL only); relative paths use the CWD",
     )
     p.add_argument(
-        "-n",
+        "-j",
+        "--jobs",
+        type=int,
+        default=4,
+        metavar="N",
+        help="number of parallel downloads (default: 4)",
+    )
+    p.add_argument(
         "--no-resume",
         action="store_true",
         help="ignore partial files and restart from scratch",
     )
     p.add_argument(
-        "-t",
         "--timeout",
         type=float,
         default=30.0,
@@ -669,8 +701,9 @@ def build_parser() -> argparse.ArgumentParser:
     return p
 
 
-def collect_urls(args: argparse.Namespace, parser: argparse.ArgumentParser) -> list[str]:
-
+def collect_urls(
+    args: argparse.Namespace, parser: argparse.ArgumentParser
+) -> list[str]:
     urls: list[str] = list(args.urls)
     for path_str in args.file:
         fpath = Path(path_str)
@@ -685,39 +718,43 @@ def collect_urls(args: argparse.Namespace, parser: argparse.ArgumentParser) -> l
 
 
 def main(argv: list[str] | None = None) -> int:
-
-    from dh import MAX_WORKERS
-
     parser = build_parser()
     args = parser.parse_args(argv)
+
     urls = collect_urls(args, parser)
     if not urls:
         parser.error("no URLs provided (give them positionally or with -f)")
     if args.output and len(urls) > 1:
         parser.error("-o/--output can only be used with a single URL")
-    if MAX_WORKERS < 1:
+    if args.jobs < 1:
         parser.error("-j/--jobs must be >= 1")
+
     outdir = Path.cwd()
+
     dest_hint: Path | None = None
     if args.output:
         dest_hint = Path(args.output)
         if dest_hint.is_absolute():
             if not dest_hint.parent.is_dir():
                 parser.error(f"output directory does not exist: {dest_hint.parent}")
-        elif dest_hint.parent != Path() and not (outdir / dest_hint.parent).is_dir():
+        elif dest_hint.parent != Path(".") and not (outdir / dest_hint.parent).is_dir():
             parser.error(f"output directory does not exist: {dest_hint.parent}")
+
     backend = get_backend(args.backend)
     resume = not args.no_resume
+
     stream = sys.stdout
     progress = Progress(
         stream,
         enabled=(not args.quiet) and bool(getattr(stream, "isatty", lambda: False)()),
         final=not args.quiet,
     )
+
     results: list[tuple[str, Path | None, bool, BaseException | None]] = []
     interrupted = False
     t0 = time.monotonic()
-    pool = ThreadPoolExecutor(max_workers=min(MAX_WORKERS, len(urls)))
+
+    pool = ThreadPoolExecutor(max_workers=min(args.jobs, len(urls)))
     try:
         with progress:
             futures = {
@@ -739,7 +776,7 @@ def main(argv: list[str] | None = None) -> int:
                     try:
                         path, skipped = fut.result()
                         results.append((url, path, skipped, None))
-                    except BaseException as exc:
+                    except BaseException as exc:  # noqa: BLE001
                         results.append((url, None, False, exc))
             except KeyboardInterrupt:
                 interrupted = True
@@ -749,7 +786,9 @@ def main(argv: list[str] | None = None) -> int:
     finally:
         STOP.set()
         pool.shutdown(wait=True, cancel_futures=True)
+
     elapsed = time.monotonic() - t0
+
     if not args.quiet:
         downloaded = skipped = failed = 0
         total_bytes = 0
@@ -763,10 +802,14 @@ def main(argv: list[str] | None = None) -> int:
                 continue
             downloaded += 1
             if path is not None:
-                with suppress(OSError):
+                try:
                     total_bytes += path.stat().st_size
+                except OSError:
+                    pass
+
         if interrupted:
             print("interrupted", file=sys.stderr)
+
         parts: list[str] = []
         if downloaded:
             parts.append(f"downloaded {downloaded}")
@@ -775,7 +818,11 @@ def main(argv: list[str] | None = None) -> int:
         if failed:
             parts.append(f"failed {failed}")
         if parts:
-            print(f"{', '.join(parts)} ({fmt_size(total_bytes)} new) in {fmt_time(elapsed)}")
+            print(
+                f"{', '.join(parts)} ({fmt_size(total_bytes)} new) "
+                f"in {fmt_time(elapsed)}"
+            )
+
     if interrupted:
         return 130
     if any(exc is not None for _, _, _, exc in results):
@@ -785,6 +832,6 @@ def main(argv: list[str] | None = None) -> int:
 
 if __name__ == "__main__":
     try:
-        raise SystemExit(main())
+        sys.exit(main())
     except KeyboardInterrupt:
         sys.exit(130)

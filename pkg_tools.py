@@ -1,96 +1,128 @@
 #!/data/data/com.termux/files/usr/bin/env python
-
 """
-Package-management toolkit for apt, pip and wheels.
+pkgtool.py — Unified package-management toolkit.
 
-Subcommands:
+Merges 11 originals into a single argparse CLI:
 
-    apt-install/:
+    aptin.py                    -> pkgtool.py apt-install <pattern> [--no-confirm]
+    system_pkg_reinstaller.py   -> pkgtool.py apt-reinstall <file>
+    install_wheels.py           -> pkgtool.py wheel-install [--dir .] [--workers 8]
+    piu.py                      -> pkgtool.py wheel-install-local <wheel...>
+    move_installed_wheels.py    -> pkgtool.py wheel-move-installed
+    piprm.py                    -> pkgtool.py pip-uninstall <pattern> -b subprocess
+    pu.py                       -> pkgtool.py pip-uninstall <pattern> -b api --no-confirm
+    rm_flake8_plugins.py        -> pkgtool.py pip-uninstall-flake8 [--dry-run]
+    pure_pypkg_reinstaller.py   -> pkgtool.py pip-reinstall-list <file>
+    pure_teinstaller.py         -> pkgtool.py pip-reinstall-pypi <file>
+    reinstaller.py              -> pkgtool.py pip-reinstall-entry-points
 
-    apt-reinstall:
-        install the apt packages by wildcard or from a list
+Third-party packages (optional, all have graceful fallbacks):
 
-    wheel-install/:
+    rapidfuzz    — fuzzy pip-package matching (falls back to difflib)
+    packaging    — wheel filename / version parsing (wheel-move-installed)
+    pip          — required only by `-b api` pip backend
 
-    wheel-install-local:
-        install the local
-
-    .whl:
-        files (optionally deleting them)
-
-    wheel-move-installed:
-        sorts the wheels of the installed distributions and
-
-    pip-uninstall/:
-
-    pip-uninstall-flake8:
-        fuzzy-uninstall the packages by prefix.
-
-Usage:
-    pkg_tools {apt-install,apt-reinstall,wheel-install,pip-uninstall,...} [options]
-
-Positional arguments:
-    pattern Wildcard pattern (* and ? supported). file Path to the package list (default: ~/missing.txt). wheels ... One or more .whl paths.
-
-Subcommands:
-    apt-install Wildcard-install apt/pkg packages (aptin.py). apt-reinstall Reinstall apt packages from a list file. wheel-install Install every *.whl in a directory. wheel-install-local Install local wheel files (piu.py). wheel-move-installed Sort wheels matching installed dists. pip-uninstall Fuzzy-uninstall installed packages by prefix. pip-uninstall-flake8 Uninstall every flake8 plugin. pip-reinstall-list Reinstall packages from a list file (parallel). pip-reinstall-pypi Reinstall PyPI packages and prune successes. pip-reinstall-entry-points Reinstall every dist with entry points.
-
-Options:
-    -y, --no-confirm Skip the confirmation prompt. --dir Directory containing wheels (default: .). --no-user Do NOT pass --user to pip. --with-deps Allow pip to install dependencies. --no-compile Pass --no-compile (default: True). --keep-file Keep the wheel file after installing (default: delete). --src Source directory (default: /sdcard/whl). --dst Where matching wheels go (default: /sdcard/installed). --invalid Where invalid wheels go (default: /sdcard/invalid). --exclude Distributions to leave alone. ... plus 17 more; run pkg_tools --help for the full list.
-
-Examples:
-    $ pkg_tools wheel-install --dir ~/wheels $ pkg_tools pip-uninstall requests
-
-Command-line script:
-    run python pkg_tools.py or the pkg_tools command.
-
+Examples
+--------
+    pkgtool.py apt-install "python*" --no-confirm
+    pkgtool.py apt-reinstall ~/missing.txt
+    pkgtool.py wheel-install --dir ./wheels --workers 4
+    pkgtool.py wheel-install-local ./dist/foo-1.0-py3-none-any.whl
+    pkgtool.py wheel-move-installed --src /sdcard/whl --dst /sdcard/installed
+    pkgtool.py pip-uninstall numpy -b api --no-confirm
+    pkgtool.py pip-uninstall-flake8 --dry-run
+    pkgtool.py pip-reinstall-list ~/missing.txt --dry-run
+    pkgtool.py pip-reinstall-pypi pure.txt --workers 8
+    pkgtool.py pip-reinstall-entry-points --yes --dry-run
 """
 
 from __future__ import annotations
 
-import difflib
+import argparse
 import io
+import json
 import os
+import re
 import shutil
 import subprocess
 import sys
 import time
-import zipfile
-from concurrent.futures import ProcessPoolExecutor
-
-import argparse
 import urllib.error
 import urllib.request
-from typing import TYPE_CHECKING
+import zipfile
+from concurrent.futures import ProcessPoolExecutor
+from dataclasses import dataclass, field
+from functools import partial
 from pathlib import Path
-import re
-from typing import Any, Callable, Optional, Sequence
+from typing import Any, Callable, Iterable, Optional, Sequence
 
 try:
-    from rapidfuzz import fuzz as _rapidfuzz
-except ImportError:
-    _rapidfuzz: Any = None
+    from rapidfuzz import fuzz as _rapidfuzz  # type: ignore
+except ImportError:  # pragma: no cover
+    _rapidfuzz = None
+
 try:
-    import importlib.metadata as _im
-except ImportError:
-    import importlib_metadata as _im
+    import importlib.metadata as _im  # type: ignore
+except ImportError:  # pragma: no cover
+    import importlib_metadata as _im  # type: ignore  # noqa: F401
+
 try:
-    from packaging.utils import parse_wheel_filename
-    from packaging.version import Version
-except ImportError:
-    parse_wheel_filename: Any = None
-    Version: Any = None
+    from packaging.utils import parse_wheel_filename  # type: ignore
+    from packaging.version import Version  # type: ignore
+except ImportError:  # pragma: no cover
+    parse_wheel_filename = None  # type: ignore
+    Version = None  # type: ignore
+
+_ANSI = {
+    "red": "\033[31m",
+    "green": "\033[32m",
+    "yellow": "\033[33m",
+    "cyan": "\033[36m",
+    "white": "\033[37m",
+    "grey": "\033[90m",
+    "reset": "\033[0m",
+}
+_COLOR_ON = sys.stdout.isatty()
+
+
+def cprint(msg: str, color: str = "white", end: str = "\n") -> None:
+    if _COLOR_ON and color in _ANSI:
+        print(f"{_ANSI[color]}{msg}{_ANSI['reset']}", end=end)
+    else:
+        print(msg, end=end)
+
+
+def human_size(n: float) -> str:
+    sign = "-" if n < 0 else ""
+    n = abs(float(n))
+    for unit in ("B", "KB", "MB", "GB", "TB"):
+        if n < 1024 or unit == "TB":
+            return f"{sign}{n:.2f}{unit}"
+        n /= 1024
+    return f"{sign}{n:.2f}TB"
+
+
+def path_size(p: Path | str) -> int:
+    p = Path(p)
+    if p.is_file():
+        return p.stat().st_size
+    if not p.is_dir():
+        return 0
+    return sum(f.stat().st_size for f in p.rglob("*") if f.is_file())
 
 
 def find_files(root: Path | str, extensions: Sequence[str]) -> list[Path]:
-
     root = Path(root)
     exts = tuple(e.lower() for e in extensions)
     if root.is_file():
         return [root] if any(root.name.lower().endswith(e) for e in exts) else []
     if not root.is_dir():
         return []
-    return sorted(f for f in root.rglob("*") if f.is_file() and any(f.name.lower().endswith(e) for e in exts))
+    return sorted(
+        f
+        for f in root.rglob("*")
+        if f.is_file() and any(f.name.lower().endswith(e) for e in exts)
+    )
 
 
 def run_cmd(
@@ -99,7 +131,6 @@ def run_cmd(
     timeout: Optional[int] = None,
     **kw: Any,
 ) -> tuple[int, str, str]:
-
     try:
         proc = subprocess.run(
             list(cmd),
@@ -120,7 +151,6 @@ def run_cmd(
 
 
 def read_package_list(path: Path | str) -> list[str]:
-
     path = Path(path).expanduser()
     try:
         text = path.read_text(encoding="utf-8")
@@ -139,7 +169,6 @@ def read_package_list(path: Path | str) -> list[str]:
 
 
 def default_workers() -> int:
-
     return min(max(1, (os.cpu_count() or 2) // 2), 8)
 
 
@@ -148,7 +177,6 @@ def parallel_map(
     items: Sequence[Any],
     workers: int,
 ) -> list[Any]:
-
     if not items:
         return []
     if workers <= 1 or len(items) == 1:
@@ -158,9 +186,9 @@ def parallel_map(
 
 
 def fuzzy_partial_ratio(query: str, candidate: str) -> float:
-
     if _rapidfuzz is not None:
         return float(_rapidfuzz.partial_ratio(query, candidate))
+    import difflib
 
     return difflib.SequenceMatcher(None, query, candidate).ratio() * 100.0
 
@@ -174,17 +202,18 @@ def confirm(prompt: str) -> bool:
     return answer in {"y", "yes"}
 
 
-def pip_run_subprocess(args: Sequence[str], timeout: Optional[int] = None) -> tuple[int, str, str]:
-
+def pip_run_subprocess(
+    args: Sequence[str], timeout: Optional[int] = None
+) -> tuple[int, str, str]:
     return run_cmd([sys.executable, "-m", "pip", *args], timeout=timeout)
 
 
 def pip_run_api(args: Sequence[str]) -> tuple[int, str, str]:
-
     try:
-        from pip._internal.cli.main import main as pip_main
+        from pip._internal.cli.main import main as pip_main  # type: ignore
     except ImportError as exc:
         return 1, "", f"pip._internal not available: {exc}"
+
     old_out, old_err = sys.stdout, sys.stderr
     out_buf, err_buf = io.StringIO(), io.StringIO()
     try:
@@ -198,7 +227,9 @@ def pip_run_api(args: Sequence[str]) -> tuple[int, str, str]:
     return int(rc), out_buf.getvalue(), err_buf.getvalue()
 
 
-def pip_run(args: Sequence[str], backend: str, timeout: Optional[int] = None) -> tuple[int, str, str]:
+def pip_run(
+    args: Sequence[str], backend: str, timeout: Optional[int] = None
+) -> tuple[int, str, str]:
     if backend == "api":
         return pip_run_api(args)
     return pip_run_subprocess(args, timeout=timeout)
@@ -209,12 +240,13 @@ def _apt_list_all() -> list[str]:
     if rc == 0:
         names: list[str] = []
         for line in out.split("\n"):
-            if not line or line.startswith(("Listing", "Packages")):
+            if not line or line.startswith("Listing") or line.startswith("Packages"):
                 continue
             head = line.split("/")[0].split()
             if head:
                 names.append(head[0])
         return names
+
     rc, out, _ = run_cmd(["apt", "list", "--installed"])
     if rc == 0:
         return [line.split("/")[0] for line in out.split("\n") if "/" in line]
@@ -229,8 +261,6 @@ def _wildcard_to_regex(pattern: str) -> re.Pattern[str]:
 
 
 def cmd_apt_install(args: argparse.Namespace) -> int:
-    from dh import cprint
-
     print(f"Searching for packages matching '{args.pattern}'...")
     rx = _wildcard_to_regex(args.pattern)
     matches = [p for p in _apt_list_all() if rx.search(p)]
@@ -240,33 +270,32 @@ def cmd_apt_install(args: argparse.Namespace) -> int:
     print(f"\nFound {len(matches)} package(s) to install:")
     for p in matches:
         print(f"- {p}")
-    if not args.no_confirm and not confirm("\nDo you want to install these packages? (y/N): "):
+    if not args.no_confirm and not confirm(
+        "\nDo you want to install these packages? (y/N): "
+    ):
         print("Installation cancelled.")
         return 0
     rc, _, err = run_cmd(["pkg", "install", *matches], show_output=True)
     if rc == 0:
-        cprint("\n✓ Installation completed successfully!", color="green")
+        cprint("\n✓ Installation completed successfully!", "green")
         return 0
-    cprint(f"\n✗ Installation failed: {err}", color="red")
+    cprint(f"\n✗ Installation failed: {err}", "red")
     return 1
 
 
 def _apt_reinstall_one(pkg: str) -> bool:
-    from dh import cprint
-
     print(f"Reinstalling: {pkg}")
     rc, _, err = run_cmd(["apt", "install", "--reinstall", "-y", pkg], show_output=True)
     if rc == 0:
-        cprint(f"✓ Successfully reinstalled: {pkg}", color="green")
+        cprint(f"✓ Successfully reinstalled: {pkg}", "green")
         return True
-    cprint(f"✗ Failed to reinstall {pkg}", color="red")
+    cprint(f"✗ Failed to reinstall {pkg}", "red")
     if err:
         print(f"  Error: {err.strip()}")
     return False
 
 
 def cmd_apt_reinstall(args: argparse.Namespace) -> int:
-
     path = Path(args.file).expanduser()
     print(f"Reading packages from: {path}")
     if hasattr(os, "geteuid") and os.geteuid() != 0:
@@ -289,12 +318,11 @@ def cmd_apt_reinstall(args: argparse.Namespace) -> int:
     return 0 if fail == 0 else 1
 
 
-_PLATFORM_EXTS: tuple[str, str, str, str] = (".so", ".pyd", ".dll", ".dylib")
-_WHEEL_META_SUFFIXES: tuple[str, str] = (".dist-info/WHEEL", ".dist-info/METADATA")
+_PLATFORM_EXTS = (".so", ".pyd", ".dll", ".dylib")
+_WHEEL_META_SUFFIXES = (".dist-info/WHEEL", ".dist-info/METADATA")
 
 
 def is_pure_wheel(path: Path) -> bool:
-
     if "-none-any" in path.stem:
         return True
     try:
@@ -338,7 +366,6 @@ def describe_wheel(path: Path) -> str:
 
 
 def _install_one_wheel(arg: tuple[str, bool]) -> tuple[str, bool, str]:
-
     path_str, is_pure = arg
     cmd = [sys.executable, "-m", "pip", "install"]
     if is_pure:
@@ -352,9 +379,6 @@ def _install_one_wheel(arg: tuple[str, bool]) -> tuple[str, bool, str]:
 
 
 def cmd_wheel_install(args: argparse.Namespace) -> int:
-
-    from dh import MAX_WORKERS, cprint
-
     root = Path(args.directory).resolve()
     wheels = sorted(root.glob("*.whl"))
     if not wheels:
@@ -373,7 +397,7 @@ def cmd_wheel_install(args: argparse.Namespace) -> int:
         plan.append((str(w), pure))
     print("=" * 40)
     print("Starting parallel installation...")
-    results = parallel_map(_install_one_wheel, plan, workers=MAX_WORKERS)
+    results = parallel_map(_install_one_wheel, plan, workers=args.workers)
     successes, failures = [], []
     for _, ok, msg in results:
         print(msg)
@@ -382,9 +406,9 @@ def cmd_wheel_install(args: argparse.Namespace) -> int:
     print("INSTALLATION SUMMARY")
     print("-" * 40)
     print(f"Total wheels: {len(wheels)}")
-    cprint(f"✓ Successfully installed: {len(successes)}", color="green")
+    cprint(f"✓ Successfully installed: {len(successes)}", "green")
     if failures:
-        cprint(f"✗ Failed: {len(failures)}", color="red")
+        cprint(f"✗ Failed: {len(failures)}", "red")
         for m in failures:
             print(f"  {m}")
     print("Done!")
@@ -392,9 +416,6 @@ def cmd_wheel_install(args: argparse.Namespace) -> int:
 
 
 def cmd_wheel_install_local(args: argparse.Namespace) -> int:
-
-    from dh import cprint
-
     pip_args: list[str] = ["install"]
     if not args.no_user:
         pip_args.append("--user")
@@ -403,10 +424,12 @@ def cmd_wheel_install_local(args: argparse.Namespace) -> int:
     if args.no_compile:
         pip_args.append("--no-compile")
     pip_args.extend(str(Path(p)) for p in args.wheels)
+
     rc, _, err = run_cmd([sys.executable, "-m", "pip", *pip_args], show_output=True)
     if rc != 0:
-        cprint(f"✗ pip install failed: {err.strip()}", color="red")
+        cprint(f"✗ pip install failed: {err.strip()}", "red")
         return 1
+
     if not args.keep_file:
         for p in args.wheels:
             fp = Path(p)
@@ -446,21 +469,21 @@ def _installed_versions() -> dict[str, Any]:
 
 
 def cmd_wheel_move_installed(args: argparse.Namespace) -> int:
-
-    from dh import cprint
-
     if parse_wheel_filename is None or Version is None:
         print("Error: 'packaging' is required for this subcommand.", file=sys.stderr)
         return 1
     if not args.allow_system and sys.prefix == sys.base_prefix:
         print("⚠ Not running inside a virtual environment.", file=sys.stderr)
         return 1
+
     src, dst, invalid = Path(args.src), Path(args.dst), Path(args.invalid)
     dst.mkdir(parents=True, exist_ok=True)
     invalid.mkdir(parents=True, exist_ok=True)
+
     if not src.exists():
         print(f"Directory not found: {src}")
         return 0
+
     installed = _installed_versions()
     excludes = set(args.exclude)
     removed = 0
@@ -478,19 +501,20 @@ def cmd_wheel_move_installed(args: argparse.Namespace) -> int:
         if key in installed:
             current = installed[key]
             if current == Version(str(ver)):
-                cprint(f"[MATCH] {dist}=={ver} → removing", color="cyan")
+                cprint(f"[MATCH] {dist}=={ver} → removing", "cyan")
                 whl.unlink()
                 removed += 1
             else:
                 whl.unlink()
                 removed += 1
-                print(f"[DIFF VERSION] {dist} (installed {current}, wheel {ver}) -> removed")
+                print(
+                    f"[DIFF VERSION] {dist} (installed {current}, wheel {ver}) -> removed"
+                )
     print(f"\nDone. Removed {removed} wheel(s).")
     return 0
 
 
 def _list_installed_packages() -> list[str]:
-
     rc, out, _ = run_cmd([sys.executable, "-m", "pip", "freeze"])
     if rc != 0:
         return []
@@ -504,33 +528,36 @@ def _list_installed_packages() -> list[str]:
 
 
 def _cached_installed_list(cache_file: Path, max_age: float) -> list[str]:
-
-    from dh import atomic_write
-
     if cache_file.exists() and (time.time() - cache_file.stat().st_mtime) < max_age:
-        return [l.strip() for l in cache_file.read_text(encoding="utf-8").splitlines() if l.strip()]
+        return [
+            l.strip()
+            for l in cache_file.read_text(encoding="utf-8").splitlines()
+            if l.strip()
+        ]
     fresh = _list_installed_packages()
     cache_file.parent.mkdir(parents=True, exist_ok=True)
-    atomic_write(cache_file, "\n".join(fresh), encoding="utf-8")
+    cache_file.write_text("\n".join(fresh), encoding="utf-8")
     return fresh
 
 
 def cmd_pip_uninstall(args: argparse.Namespace) -> int:
-
     pattern = args.pattern.lower()
     cache = Path(args.cache_file)
     installed = _cached_installed_list(cache, max_age=float(args.cache_max_age))
     if not installed:
         print("No installed packages could be enumerated.")
         return 1
+
     matches = [
         name
         for name in installed
-        if pattern in name.lower() or fuzzy_partial_ratio(pattern, name.lower()) > args.fuzzy_threshold
+        if pattern in name.lower()
+        or fuzzy_partial_ratio(pattern, name.lower()) > args.fuzzy_threshold
     ]
     if not matches:
         print("no match found")
         return 0
+
     backend = args.backend
     for pkg in matches:
         if not args.no_confirm and not confirm(f"remove {pkg} --> ? (y/n) "):
@@ -546,7 +573,7 @@ def cmd_pip_uninstall(args: argparse.Namespace) -> int:
     return 0
 
 
-_FLAKE8_GROUPS: tuple[str, str] = ("flake8.extension", "flake8.report")
+_FLAKE8_GROUPS = ("flake8.extension", "flake8.report")
 _FLAKE8_NAME_RX = re.compile(r"^flake8-", re.IGNORECASE)
 
 
@@ -570,8 +597,6 @@ def _find_flake8_plugins() -> list[str]:
 
 
 def cmd_pip_uninstall_flake8(args: argparse.Namespace) -> int:
-    from dh import cprint
-
     print("Scanning for flake8 plugins...")
     plugins = _find_flake8_plugins()
     if args.keep_flake8:
@@ -585,7 +610,9 @@ def cmd_pip_uninstall_flake8(args: argparse.Namespace) -> int:
     if args.dry_run:
         print("\nDry run mode — no packages will be uninstalled.")
         return 0
-    if not args.no_confirm and not confirm("\nDo you want to proceed with uninstallation? (yes/no): "):
+    if not args.no_confirm and not confirm(
+        "\nDo you want to proceed with uninstallation? (yes/no): "
+    ):
         print("Uninstallation cancelled.")
         return 0
     fail = 0
@@ -593,9 +620,9 @@ def cmd_pip_uninstall_flake8(args: argparse.Namespace) -> int:
         print(f"\nUninstalling {p}...")
         rc, _, err = pip_run_subprocess(["uninstall", "-y", p])
         if rc == 0:
-            cprint(f"✓ Successfully uninstalled {p}", color="green")
+            cprint(f"✓ Successfully uninstalled {p}", "green")
         else:
-            cprint(f"✗ Failed to uninstall {p}: {err}", color="red")
+            cprint(f"✗ Failed to uninstall {p}: {err}", "red")
             fail += 1
     return 0 if fail == 0 else 1
 
@@ -603,7 +630,6 @@ def cmd_pip_uninstall_flake8(args: argparse.Namespace) -> int:
 def _reinstall_one_subprocess(
     arg: tuple[str, str, int, bool, bool],
 ) -> tuple[str, bool, str]:
-
     pkg, pip_cmd, timeout, with_deps, dry = arg
     cmd = [pip_cmd, "install", "--force-reinstall", "--upgrade"]
     if not with_deps:
@@ -616,7 +642,7 @@ def _reinstall_one_subprocess(
         proc = subprocess.run(cmd, capture_output=True, text=True, timeout=timeout)
     except subprocess.TimeoutExpired:
         return pkg, False, "Timeout"
-    except Exception as exc:
+    except Exception as exc:  # noqa: BLE001
         return pkg, False, str(exc)
     if proc.returncode == 0:
         return pkg, True, "OK"
@@ -625,29 +651,29 @@ def _reinstall_one_subprocess(
 
 
 def cmd_pip_reinstall_list(args: argparse.Namespace) -> int:
-
-    from dh import MAX_WORKERS
-
     path = Path(args.file).expanduser()
     print(f"Reading packages from: {path}")
-    print(f"Using {MAX_WORKERS} parallel workers")
+    print(f"Using {args.workers} parallel workers")
     if args.dry_run:
         print("DRY RUN MODE — no packages will be installed")
     print("-" * 40)
+
     pip_cmd = args.pip_cmd
     if shutil.which(pip_cmd) is None and shutil.which("pip") is None:
         print("Error: pip is not installed or not found in PATH")
         return 1
     if shutil.which(pip_cmd) is None:
         pip_cmd = "pip"
+
     pkgs = read_package_list(path)
     if not pkgs:
         print("No packages found in file.")
         return 0
     print(f"Found {len(pkgs)} package(s) to reinstall.")
     print("-" * 40)
+
     plan = [(p, pip_cmd, args.timeout, args.with_deps, args.dry_run) for p in pkgs]
-    results = parallel_map(_reinstall_one_subprocess, plan, workers=MAX_WORKERS)
+    results = parallel_map(_reinstall_one_subprocess, plan, workers=args.workers)
     ok = fail = 0
     failed_names: list[str] = []
     for pkg, success, msg in results:
@@ -668,7 +694,6 @@ def cmd_pip_reinstall_list(args: argparse.Namespace) -> int:
 
 
 def _pypi_exists(name: str, timeout: int = 5) -> bool:
-
     url = f"https://pypi.org/pypi/{name}/json"
     req = urllib.request.Request(url, headers={"User-Agent": "pkgtool/1.0"})
     try:
@@ -679,7 +704,6 @@ def _pypi_exists(name: str, timeout: int = 5) -> bool:
 
 
 def _reinstall_pypi_one(arg: tuple[str, bool, bool]) -> tuple[str, bool]:
-
     pkg, with_deps, skip_check = arg
     if not skip_check and not _pypi_exists(pkg):
         print(f"[SKIP] '{pkg}' not found on PyPI.")
@@ -698,28 +722,31 @@ def _reinstall_pypi_one(arg: tuple[str, bool, bool]) -> tuple[str, bool]:
 
 
 def cmd_pip_reinstall_pypi(args: argparse.Namespace) -> int:
-    from dh import MAX_WORKERS, atomic_write
-
     path = Path(args.file).expanduser()
     if not path.exists():
         print(f"{path} not found.")
         return 1
-    names = [l.strip() for l in path.read_text(encoding="utf-8").splitlines() if l.strip()]
+    names = [
+        l.strip() for l in path.read_text(encoding="utf-8").splitlines() if l.strip()
+    ]
     if not names:
         print(f"{path} is empty.")
         return 0
+
     remaining = set(names)
     pending: list[str] = list(names)
     while pending:
         batch = pending[: args.batch_size]
         pending = pending[args.batch_size :]
         plan = [(n, args.with_deps, args.skip_pypi_check) for n in batch]
-        results = parallel_map(_reinstall_pypi_one, plan, workers=MAX_WORKERS)
+        results = parallel_map(_reinstall_pypi_one, plan, workers=args.workers)
         for pkg, ok in results:
             if ok:
                 remaining.discard(pkg)
+
         text = "\n".join(sorted(remaining))
-        atomic_write(path, text + ("\n" if text else ""), encoding="utf-8")
+        path.write_text(text + ("\n" if text else ""), encoding="utf-8")
+
     print(f"Done! Remaining in {path.name}: {len(remaining)}")
     return 0
 
@@ -806,30 +833,35 @@ def _prompt_reinstall(pkg: str, info: dict[str, Any], with_deps: bool) -> str:
 
 
 def cmd_pip_reinstall_entry_points(args: argparse.Namespace) -> int:
-    from dh import MAX_WORKERS, cprint
-
     excludes = set(args.exclude)
     all_pkgs = _packages_with_entry_points(excludes)
     if not all_pkgs:
         print("No packages with entry points found!")
         return 0
+
     targets = set(all_pkgs)
     if args.only:
         targets &= set(args.only)
     targets = {n for n in targets if n not in excludes}
+
     print(f"Found {len(all_pkgs)} packages with entry points")
     print(f"Will reinstall {len(targets)} packages after filtering")
     if targets:
         print("\nPackages with entry points:")
         for i, name in enumerate(sorted(targets), 1):
             info = all_pkgs[name]
-            print(f"  {i:3d}. {name} (v{info['version']}) — entry points: {','.join(info['groups'])}")
+            print(
+                f"  {i:3d}. {name} (v{info['version']}) — "
+                f"entry points: {','.join(info['groups'])}"
+            )
+
     if args.dry_run:
         print("\nDRY RUN — no packages will be reinstalled")
         return 0
     if not targets:
         print("No packages to reinstall after filtering!")
         return 0
+
     selected = set(targets)
     if not args.yes:
         chosen: set[str] = set()
@@ -850,24 +882,26 @@ def cmd_pip_reinstall_entry_points(args: argparse.Namespace) -> int:
             return 0
     else:
         print("Skipping confirmation — will reinstall all packages")
+
     print(f"\nStarting reinstallation of {len(selected)} selected packages...")
     plan = [(n, args.include_deps) for n in sorted(selected)]
-    results = parallel_map(_reinstall_one_api, plan, workers=MAX_WORKERS)
+    results = parallel_map(_reinstall_one_api, plan, workers=args.workers)
+
     successes = [n for n, ok, _ in results if ok]
     failures = [(n, msg) for n, ok, msg in results if not ok]
+
     print("\n" + "=" * 40)
     print("REINSTALLATION SUMMARY")
     print("=" * 40)
-    cprint(f"✓ Successfully reinstalled: {len(successes)}", color="green")
+    cprint(f"✓ Successfully reinstalled: {len(successes)}", "green")
     if failures:
-        cprint(f"✗ Failed to reinstall: {len(failures)}", color="red")
+        cprint(f"✗ Failed to reinstall: {len(failures)}", "red")
         for name, msg in failures:
             print(f"  ✗ {name}: {msg[:100]}")
     return 0 if not failures else 1
 
 
 def build_parser() -> argparse.ArgumentParser:
-
     p = argparse.ArgumentParser(
         prog="pkgtool.py",
         description="Unified package-management toolkit (apt + pip + wheels).",
@@ -875,10 +909,16 @@ def build_parser() -> argparse.ArgumentParser:
         epilog=__doc__,
     )
     sub = p.add_subparsers(dest="command", required=True, metavar="COMMAND")
-    a = sub.add_parser("apt-install", help="Wildcard-install apt/pkg packages (aptin.py).")
+
+    a = sub.add_parser(
+        "apt-install", help="Wildcard-install apt/pkg packages (aptin.py)."
+    )
     a.add_argument("pattern", help="Wildcard pattern (* and ? supported).")
-    a.add_argument("-y", "--no-confirm", action="store_true", help="Skip the confirmation prompt.")
+    a.add_argument(
+        "-y", "--no-confirm", action="store_true", help="Skip the confirmation prompt."
+    )
     a.set_defaults(func=cmd_apt_install)
+
     b = sub.add_parser("apt-reinstall", help="Reinstall apt packages from a list file.")
     b.add_argument(
         "file",
@@ -887,62 +927,72 @@ def build_parser() -> argparse.ArgumentParser:
         help="Path to the package list (default: ~/missing.txt).",
     )
     b.set_defaults(func=cmd_apt_reinstall)
+
     c = sub.add_parser("wheel-install", help="Install every *.whl in a directory.")
     c.add_argument(
-        "-d",
         "--dir",
         dest="directory",
         default=".",
         help="Directory containing wheels (default: .).",
     )
+    c.add_argument(
+        "-j", "--workers", type=int, default=8, help="Parallel workers (default: 8)."
+    )
     c.set_defaults(func=cmd_wheel_install)
-    d = sub.add_parser("wheel-install-local", help="Install local wheel files (piu.py).")
+
+    d = sub.add_parser(
+        "wheel-install-local", help="Install local wheel files (piu.py)."
+    )
     d.add_argument("wheels", nargs="+", help="One or more .whl paths.")
-    d.add_argument("-n", "--no-user", action="store_true", help="Do NOT pass --user to pip.")
-    d.add_argument("-w", "--with-deps", action="store_true", help="Allow pip to install dependencies.")
+    d.add_argument("--no-user", action="store_true", help="Do NOT pass --user to pip.")
     d.add_argument(
-        "-N",
+        "--with-deps", action="store_true", help="Allow pip to install dependencies."
+    )
+    d.add_argument(
         "--no-compile",
         action="store_true",
         default=True,
         help="Pass --no-compile (default: True).",
     )
     d.add_argument(
-        "-k",
         "--keep-file",
         action="store_true",
         help="Keep the wheel file after installing (default: delete).",
     )
     d.set_defaults(func=cmd_wheel_install_local)
-    e = sub.add_parser("wheel-move-installed", help="Sort wheels matching installed dists.")
-    e.add_argument("-s", "--src", default="/sdcard/whl", help="Source directory (default: /sdcard/whl).")
+
+    e = sub.add_parser(
+        "wheel-move-installed", help="Sort wheels matching installed dists."
+    )
     e.add_argument(
-        "-D",
+        "--src", default="/sdcard/whl", help="Source directory (default: /sdcard/whl)."
+    )
+    e.add_argument(
         "--dst",
         default="/sdcard/installed",
         help="Where matching wheels go (default: /sdcard/installed).",
     )
     e.add_argument(
-        "-i",
         "--invalid",
         default="/sdcard/invalid",
         help="Where invalid wheels go (default: /sdcard/invalid).",
     )
     e.add_argument(
-        "-E",
         "--exclude",
         nargs="+",
         default=list(DEFAULT_WHEEL_EXCLUDES),
         help="Distributions to leave alone.",
     )
     e.add_argument(
-        "-a",
         "--allow-system",
         action="store_true",
         help="Allow running outside a virtualenv.",
     )
     e.set_defaults(func=cmd_wheel_move_installed)
-    f = sub.add_parser("pip-uninstall", help="Fuzzy-uninstall installed packages by prefix.")
+
+    f = sub.add_parser(
+        "pip-uninstall", help="Fuzzy-uninstall installed packages by prefix."
+    )
     f.add_argument("pattern", help="Prefix / substring to match.")
     f.add_argument(
         "-b",
@@ -951,80 +1001,106 @@ def build_parser() -> argparse.ArgumentParser:
         default="subprocess",
         help="pip backend (default: subprocess).",
     )
-    f.add_argument("-O", "--no-confirm", action="store_true", help="Do not prompt per package.")
     f.add_argument(
-        "-c",
+        "--no-confirm", action="store_true", help="Do not prompt per package."
+    )
+    f.add_argument(
         "--cache-file",
         default="/sdcard/data/pip.list",
         help="Path to the cached pip-freeze list.",
     )
     f.add_argument(
-        "-C",
         "--cache-max-age",
         type=float,
         default=57600.0,
         help="Seconds before refreshing the cache (default: 57600).",
     )
     f.add_argument(
-        "-f",
         "--fuzzy-threshold",
         type=int,
         default=95,
         help="Minimum partial_ratio score (default: 95).",
     )
     f.set_defaults(func=cmd_pip_uninstall)
+
     g = sub.add_parser("pip-uninstall-flake8", help="Uninstall every flake8 plugin.")
     g.add_argument(
-        "-r",
         "--dry-run",
         action="store_true",
         help="Show what would be removed without removing it.",
     )
-    g.add_argument("-F", "--no-confirm", action="store_true", help="Skip the confirmation prompt.")
     g.add_argument(
-        "-K",
+        "--no-confirm", action="store_true", help="Skip the confirmation prompt."
+    )
+    g.add_argument(
         "--keep-flake8",
         action="store_true",
         default=True,
         help="Exclude the flake8 package itself (default: True).",
     )
     g.set_defaults(func=cmd_pip_uninstall_flake8)
-    h = sub.add_parser("pip-reinstall-list", help="Reinstall packages from a list file (parallel).")
+
+    h = sub.add_parser(
+        "pip-reinstall-list", help="Reinstall packages from a list file (parallel)."
+    )
     h.add_argument(
         "file",
         nargs="?",
         default=str(Path.home() / "missing.txt"),
         help="Path to the package list (default: ~/missing.txt).",
     )
-    h.add_argument("-R", "--dry-run", action="store_true", help="Print commands but do not run them.")
-    h.add_argument("-W", "--with-deps", action="store_true", help="Allow pip to resolve dependencies.")
     h.add_argument(
-        "-t",
+        "-j",
+        "--workers",
+        type=int,
+        default=default_workers(),
+        help="Parallel workers (default: cpu//2, capped at 8).",
+    )
+    h.add_argument(
+        "--dry-run", action="store_true", help="Print commands but do not run them."
+    )
+    h.add_argument(
+        "--with-deps", action="store_true", help="Allow pip to resolve dependencies."
+    )
+    h.add_argument(
         "--timeout",
         type=int,
         default=300,
         help="Per-package pip timeout in seconds (default: 300).",
     )
-    h.add_argument("-p", "--pip-cmd", default="pip3", help="pip executable to use (default: pip3).")
+    h.add_argument(
+        "--pip-cmd", default="pip3", help="pip executable to use (default: pip3)."
+    )
     h.set_defaults(func=cmd_pip_reinstall_list)
-    i = sub.add_parser("pip-reinstall-pypi", help="Reinstall PyPI packages and prune successes.")
-    i.add_argument("file", nargs="?", default="pure.txt", help="List file (default: pure.txt).")
+
+    i = sub.add_parser(
+        "pip-reinstall-pypi", help="Reinstall PyPI packages and prune successes."
+    )
     i.add_argument(
-        "-B",
+        "file", nargs="?", default="pure.txt", help="List file (default: pure.txt)."
+    )
+    i.add_argument(
+        "-j", "--workers", type=int, default=8, help="Parallel workers (default: 8)."
+    )
+    i.add_argument(
         "--batch-size",
         type=int,
         default=8,
         help="Batch size between list-file rewrites (default: 8).",
     )
-    i.add_argument("-I", "--with-deps", action="store_true", help="Allow pip to resolve dependencies.")
     i.add_argument(
-        "-S",
+        "--with-deps", action="store_true", help="Allow pip to resolve dependencies."
+    )
+    i.add_argument(
         "--skip-pypi-check",
         action="store_true",
         help="Do not pre-check PyPI for existence.",
     )
     i.set_defaults(func=cmd_pip_reinstall_pypi)
-    j = sub.add_parser("pip-reinstall-entry-points", help="Reinstall every dist with entry points.")
+
+    j = sub.add_parser(
+        "pip-reinstall-entry-points", help="Reinstall every dist with entry points."
+    )
     j.add_argument(
         "-e",
         "--exclude",
@@ -1032,22 +1108,28 @@ def build_parser() -> argparse.ArgumentParser:
         default=["pip", "setuptools", "wheel"],
         help="Packages to skip (default: pip setuptools wheel).",
     )
-    j.add_argument("-o", "--only", nargs="+", help="Only reinstall the listed packages.")
-    j.add_argument("-Y", "--dry-run", action="store_true", help="Print the plan and exit.")
     j.add_argument(
-        "-l",
+        "-o", "--only", nargs="+", help="Only reinstall the listed packages."
+    )
+    j.add_argument("--dry-run", action="store_true", help="Print the plan and exit.")
+    j.add_argument(
         "--include-deps",
         action="store_true",
         help="Also reinstall dependencies (risky).",
     )
-    j.add_argument("-y", "--yes", action="store_true", help="Skip interactive confirmation.")
+    j.add_argument(
+        "-y", "--yes", action="store_true", help="Skip interactive confirmation."
+    )
+    j.add_argument(
+        "-j", "--workers", type=int, default=8, help="Parallel workers (default: 8)."
+    )
     j.add_argument("-v", "--verbose", action="store_true", help="More verbose output.")
     j.set_defaults(func=cmd_pip_reinstall_entry_points)
+
     return p
 
 
 def main(argv: Optional[Sequence[str]] = None) -> int:
-
     parser = build_parser()
     args = parser.parse_args(argv)
     try:
@@ -1055,7 +1137,7 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     except KeyboardInterrupt:
         print("\nInterrupted.", file=sys.stderr)
         return 130
-    except Exception as exc:
+    except Exception as exc:  # noqa: BLE001
         print(f"Error: {exc}", file=sys.stderr)
         return 1
 

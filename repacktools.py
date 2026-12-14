@@ -1,34 +1,72 @@
 #!/data/data/com.termux/files/usr/bin/env python
-
 """
-Repack the installed packages into wheels, and the unpacked wheels back into .whl files. The repack subcommand rebuilds the wheels from a site-packages directory (from RECORD or from the plain directories), computing the hash lines and the platform/ABI tags, and pack-dirs zips the pre-unpacked wheel folders back, with --packages/--all and --source/--site-packages selection.
+repack_tool.py — unified Python package → wheel repacker.
 
-Usage:
-    repacktools {repack,pack-dirs} [options]
+This module merges the behaviour of eleven ad-hoc scripts that all do
+"take some installed/unpacked Python package and produce a .whl file".
+It exposes two subcommands:
 
-Subcommands:
-    repack Repack installed packages from a site-packages dir into wheels pack-dirs Pack pre-unpacked wheel directories into .whl files
+    repack      Repack installed packages discovered inside a
+                site-packages directory (or the user/system site-packages,
+                or a specific directory) into wheels.
+    pack-dirs   Take a directory full of already-unpacked wheel trees
+                (each containing a ``*.dist-info`` sub-directory) and pack
+                each one back into a .whl.
 
-Options:
-    -v, --verbose Verbose output --source Where to look for site-packages (default: current) --site-packages Explicit site-packages directory (overrides --source) --output Output directory for wheels (default: ~/tmp/whl) --packages Repack only these packages (by name) --all Repack every package (explicit; default is implicit if --packages omitted) --method Simple = copy dirs; record = rebuild from RECORD (default: simple) --on-missing Behaviour for missing files in RECORD mode (default: warn) --missing-dir Where to stash packages that fail (--on-missing copy) --builder Low-level wheel writer (default: zip) ... plus 7 more; run repacktools --help for the full list.
+Optional third-party packages used when available:
+    * ``wheel``     — required only for --mode library / --builder wheellib
+    * ``tqdm``      — used for progress bars when available
+    * ``packaging`` — used for accurate current-platform wheel tags
 
-Examples:
-    $ repacktools repack --site-packages ~/site-pkgs --output ~/tmp/whl --all
+Everything else is standard library.
 
-Command-line script:
-    run python repacktools.py or the repacktools command.
+Usage examples
+--------------
+Repack everything in the current site-packages using the "simple" method::
 
+    python repack_tool.py repack --all --source current -v
+
+Rebuild wheels accurately from RECORD (recommended for accurate wheels)::
+
+    python repack_tool.py repack --all --method record --on-missing warn
+
+Repack specific packages, storing a JSON report::
+
+    python repack_tool.py repack --packages requests numpy \\
+        --output ~/tmp/whl --report report.json
+
+Pack all unpacked wheel dirs in ./unpacked/::
+
+    python repack_tool.py pack-dirs --directory ./unpacked --output ./wheels
+
+Original-script equivalents
+---------------------------
+repack_pkgs.py        -> repack --source current --method simple --report repack_report.json -v
+rpack.py              -> repack --source auto    --method simple --packages PKG...
+rwheel.py -a          -> repack --source auto    --method simple --all --parallel
+siter.py              -> repack --source current --method record --parallel
+sr.py                 -> repack --source system  --method record --on-missing abort
+usrpack.py            -> repack --source user    --method record --parallel --output ~/tmp/whl
+vsr3.py               -> repack --source current --method record --on-missing copy \\
+                            --missing-dir ~/tmp/not_repacked
+wheelpackdirs.py      -> pack-dirs --mode subprocess --parallel
+wpack.py              -> pack-dirs --mode library   --parallel
+wrepack.py            -> pack-dirs --mode library
 """
 
 from __future__ import annotations
 
+import argparse
+import asyncio
 import base64
-import contextlib
 import csv
-import email.parser
+import email
 import hashlib
 import json
+import logging
+import os
 import platform
+import re
 import shutil
 import site
 import subprocess
@@ -36,47 +74,40 @@ import sys
 import sysconfig
 import tempfile
 import zipfile
-from dataclasses import asdict
+from dataclasses import asdict, dataclass, field
 from datetime import datetime
+from functools import partial
 from multiprocessing import Pool, cpu_count
-
-import argparse
-import asyncio
-from typing import TYPE_CHECKING
-from dataclasses import dataclass, field
 from pathlib import Path
-
-from loguru import logger
 from typing import Any, Iterable, Optional, Sequence
 
 try:
-    from wheel.wheelfile import WheelFile
+    from wheel.wheelfile import WheelFile  # type: ignore
 
     _HAS_WHEEL = True
-except ImportError:
-    WheelFile: Any = None
+except ImportError:  # pragma: no cover
+    WheelFile = None  # type: ignore
     _HAS_WHEEL = False
+
 try:
-    from tqdm import tqdm as _tqdm
+    from tqdm import tqdm as _tqdm  # type: ignore
 
     _HAS_TQDM = True
-except ImportError:
+except ImportError:  # pragma: no cover
     _HAS_TQDM = False
 
-    def _tqdm(it: Iterable[Any], **_kw: Any) -> Iterable[Any]:
+    def _tqdm(it, **_kw):  # type: ignore
         return it
 
 
-log = logger
+log = logging.getLogger("repack_tool")
 
 
 def _b64_nopad(data: bytes) -> str:
-
     return base64.urlsafe_b64encode(data).decode("ascii").rstrip("=")
 
 
 def _hash_file(path: Path) -> str:
-
     h = hashlib.sha256()
     with path.open("rb") as f:
         for chunk in iter(lambda: f.read(1 << 16), b""):
@@ -85,7 +116,6 @@ def _hash_file(path: Path) -> str:
 
 
 def _hash_bytes(data: bytes) -> str:
-
     return _b64_nopad(hashlib.sha256(data).digest())
 
 
@@ -94,13 +124,11 @@ def _human_size(n: int) -> str:
 
 
 def py_version_tag() -> str:
-
     a, b = sys.version_info[:2]
     return f"py{a}{b}"
 
 
 def abi_tag() -> str:
-
     a, b = sys.version_info[:2]
     flags = getattr(sys, "abiflags", "") or ""
     if getattr(sys.implementation, "name", "cpython") == "cpython":
@@ -109,7 +137,6 @@ def abi_tag() -> str:
 
 
 def platform_tag() -> str:
-
     sysname = platform.system().lower()
     machine = platform.machine().lower()
     table = {
@@ -121,9 +148,8 @@ def platform_tag() -> str:
 
 
 def current_sys_tag() -> tuple[str, str, str]:
-
     try:
-        from packaging.tags import sys_tags
+        from packaging.tags import sys_tags  # type: ignore
 
         tag = next(sys_tags())
         return tag.interpreter, tag.abi, tag.platform
@@ -133,15 +159,17 @@ def current_sys_tag() -> tuple[str, str, str]:
         return interp, interp, platform_tag()
 
 
-BINARY_SUFFIXES: set[str] = {".so", ".pyd", ".dll", ".dylib", ".sl"}
+BINARY_SUFFIXES = {".so", ".pyd", ".dll", ".dylib", ".sl"}
 
 
 def _has_binary(root: Path) -> bool:
-    return any(p.is_file() and p.suffix.lower() in BINARY_SUFFIXES for p in root.rglob("*"))
+    for p in root.rglob("*"):
+        if p.is_file() and p.suffix.lower() in BINARY_SUFFIXES:
+            return True
+    return False
 
 
 def _read_metadata(dist_info: Path) -> dict[str, str]:
-
     for name in ("METADATA", "PKG-INFO"):
         p = dist_info / name
         if not p.exists():
@@ -149,12 +177,9 @@ def _read_metadata(dist_info: Path) -> dict[str, str]:
         try:
             txt = p.read_text(encoding="utf-8", errors="ignore")
             msg = email.parser.Parser().parsestr(txt)
-            return dict(msg.items())
+            return {k: v for k, v in msg.items()}
         except Exception:
-            log.opt(exception=True).debug(
-                "Could not parse {}",
-                p,
-            )
+            log.debug("Could not parse %s", p, exc_info=True)
     return {}
 
 
@@ -171,7 +196,6 @@ def _parse_dist_info_stem(dist_info: Path) -> tuple[str, str]:
 
 
 def _read_record(dist_info: Path) -> Optional[list[tuple[str, str, str]]]:
-
     rec = dist_info / "RECORD"
     if not rec.exists():
         return None
@@ -180,11 +204,13 @@ def _read_record(dist_info: Path) -> Optional[list[tuple[str, str, str]]]:
         for row in csv.reader(f):
             if not row or not row[0]:
                 continue
-            rows.append((
-                row[0],
-                row[1] if len(row) > 1 else "",
-                row[2] if len(row) > 2 else "",
-            ))
+            rows.append(
+                (
+                    row[0],
+                    row[1] if len(row) > 1 else "",
+                    row[2] if len(row) > 2 else "",
+                )
+            )
     return rows
 
 
@@ -204,7 +230,7 @@ def _console_script_names(dist_info: Path) -> list[str]:
     return names
 
 
-@dataclass(slots=True)
+@dataclass
 class PackageInfo:
     name: str
     version: str
@@ -224,13 +250,12 @@ class PackageInfo:
 
 
 def resolve_source(source: str, explicit: Optional[Path]) -> Path:
-
     if explicit is not None:
         p = explicit.expanduser().resolve()
         if not p.exists():
-            msg = f"site-packages directory does not exist: {p}"
-            raise SystemExit(msg)
+            raise SystemExit(f"site-packages directory does not exist: {p}")
         return p
+
     if source == "current":
         return Path.cwd()
     if source == "user":
@@ -250,8 +275,7 @@ def resolve_source(source: str, explicit: Optional[Path]) -> Path:
             if c.exists() and list(c.glob("*.dist-info")):
                 return c
         return Path.cwd()
-    msg = f"unknown source: {source!r}"
-    raise SystemExit(msg)
+    raise SystemExit(f"unknown source: {source!r}")
 
 
 def discover_packages(
@@ -260,16 +284,20 @@ def discover_packages(
 ) -> list[PackageInfo]:
     wanted = {n.lower().replace("-", "_") for n in names} if names else None
     out: list[PackageInfo] = []
+
     for dist_info in sorted(site_packages.glob("*.dist-info")):
         dist_name, version = _parse_dist_info_stem(dist_info)
         key = dist_name.lower().replace("-", "_")
         if wanted is not None and key not in wanted:
             continue
+
         meta = _read_metadata(dist_info)
         name = meta.get("Name", dist_name)
         version = meta.get("Version", version)
         top_level = _guess_top_level(site_packages, dist_info, name)
-        is_pure = not _has_binary(dist_info.parent) or not _package_has_binary(site_packages, top_level)
+        is_pure = not _has_binary(dist_info.parent) or not _package_has_binary(
+            site_packages, top_level
+        )
         has_bin = not is_pure
         out.append(
             PackageInfo(
@@ -283,10 +311,12 @@ def discover_packages(
                 metadata=meta,
             )
         )
+
     if wanted is not None:
         found = {p.name.lower().replace("-", "_") for p in out}
         for missing in sorted(wanted - found):
-            log.warning("Package not found: {}", missing)
+            log.warning("Package not found: %s", missing)
+
     return out
 
 
@@ -307,12 +337,14 @@ def _guess_top_level(site_packages: Path, dist_info: Path, name: str) -> str:
         if first:
             return first[0].strip()
     underscored = name.lower().replace("-", "_").replace(".", "_")
+
     for cand in (
         site_packages / underscored,
         site_packages / f"{underscored}.py",
     ):
         if cand.exists():
             return underscored
+
     return _parse_dist_info_stem(dist_info)[0].replace("-", "_").lower()
 
 
@@ -321,18 +353,22 @@ def _write_wheel_metadata(
     pkg: PackageInfo,
     tag: str,
 ) -> None:
-    from dh import atomic_write
-
     wheel_txt = (
         "Wheel-Version: 1.0\n"
         "Generator: repack_tool\n"
         f"Root-Is-Purelib: {'true' if pkg.is_pure else 'false'}\n"
         f"Tag: {tag}\n"
     )
-    atomic_write((dist_info_dir / "WHEEL"), wheel_txt, encoding="utf-8")
+    (dist_info_dir / "WHEEL").write_text(wheel_txt, encoding="utf-8")
+
     if not (dist_info_dir / "METADATA").exists():
-        md = f"Metadata-Version: 2.1\nName: {pkg.name}\nVersion: {pkg.version}\nSummary: Repacked wheel (repack_tool)\n"
-        atomic_write((dist_info_dir / "METADATA"), md, encoding="utf-8")
+        md = (
+            "Metadata-Version: 2.1\n"
+            f"Name: {pkg.name}\n"
+            f"Version: {pkg.version}\n"
+            f"Summary: Repacked wheel (repack_tool)\n"
+        )
+        (dist_info_dir / "METADATA").write_text(md, encoding="utf-8")
 
 
 def _compute_record(base: Path, dist_info_name: str) -> str:
@@ -349,23 +385,23 @@ def _compute_record(base: Path, dist_info_name: str) -> str:
 
 
 def _zip_directory(src: Path, dest: Path) -> None:
-
     with zipfile.ZipFile(dest, "w", zipfile.ZIP_DEFLATED) as zf:
         for f in sorted(src.rglob("*")):
             if f.is_file():
                 zf.write(f, f.relative_to(src).as_posix())
 
 
-def build_wheel_simple(pkg: PackageInfo, output_dir: Path, verbose: bool) -> tuple[bool, str, Optional[Path]]:
-
-    from dh import atomic_write
-
+def build_wheel_simple(
+    pkg: PackageInfo, output_dir: Path, verbose: bool
+) -> tuple[bool, str, Optional[Path]]:
     tag = "py3-none-any" if pkg.is_pure else "-".join(current_sys_tag())
     wheel_path = output_dir / pkg.wheel_filename(tag)
+
     try:
         with tempfile.TemporaryDirectory() as tmp:
             tmp_p = Path(tmp)
             sp = pkg.site_packages
+
             src_dir = sp / pkg.top_level
             src_file = sp / f"{pkg.top_level}.py"
             if src_dir.is_dir():
@@ -378,28 +414,32 @@ def build_wheel_simple(pkg: PackageInfo, output_dir: Path, verbose: bool) -> tup
                     shutil.copytree(fallback_dir, tmp_p / fallback_dir.name)
                 else:
                     return False, f"source files for {pkg.name} not found", None
+
             dst_di = tmp_p / pkg.dist_info.name
             shutil.copytree(pkg.dist_info, dst_di)
+
             _write_wheel_metadata(dst_di, pkg, tag)
+
             if not (dst_di / "top_level.txt").exists():
-                atomic_write((dst_di / "top_level.txt"), pkg.top_level + "\n", encoding="utf-8")
-            atomic_write(
-                (dst_di / "RECORD"),
-                _compute_record(tmp_p, pkg.dist_info.name),
-                encoding="utf-8",
+                (dst_di / "top_level.txt").write_text(
+                    pkg.top_level + "\n", encoding="utf-8"
+                )
+
+            (dst_di / "RECORD").write_text(
+                _compute_record(tmp_p, pkg.dist_info.name), encoding="utf-8"
             )
+
             _zip_directory(tmp_p, wheel_path)
+
         if verbose:
             log.info(
-                "  simple: wrote {} ({})",
+                "  simple: wrote %s (%s)",
                 wheel_path.name,
                 _human_size(wheel_path.stat().st_size),
             )
         return True, f"created {wheel_path.name}", wheel_path
     except Exception as e:
-        log.opt(exception=True).debug(
-            "build_wheel_simple failed",
-        )
+        log.debug("build_wheel_simple failed", exc_info=True)
         return False, f"error: {e}", None
 
 
@@ -410,15 +450,14 @@ def build_wheel_from_record(
     missing_dir: Optional[Path],
     verbose: bool,
 ) -> tuple[bool, str, Optional[Path]]:
-
-    from dh import atomic_write
-
     rows = _read_record(pkg.dist_info)
     if rows is None:
         return False, f"no RECORD file in {pkg.dist_info.name}", None
+
     sp = pkg.site_packages
     missing: list[str] = []
-    resolved: list[tuple[Path, str]] = []
+    resolved: list[tuple[Path, str]] = []  # (src, relpath in wheel)
+
     for rel, _h, _sz in rows:
         if not rel or rel.endswith("RECORD") or rel.startswith(("../", "/")):
             continue
@@ -429,6 +468,7 @@ def build_wheel_from_record(
             resolved.append((src, rel))
         else:
             missing.append(rel)
+
     if missing:
         msg = f"{len(missing)} file(s) missing from RECORD"
         if on_missing == "abort":
@@ -436,11 +476,14 @@ def build_wheel_from_record(
         if on_missing == "copy" and missing_dir is not None:
             missing_dir.mkdir(parents=True, exist_ok=True)
             dest = missing_dir / pkg.dist_info.name
-            with contextlib.suppress(Exception):
+            try:
                 shutil.copytree(pkg.site_packages / pkg.top_level, dest)
+            except Exception:
+                pass
             return False, f"copied to {missing_dir}: {msg}", None
         if on_missing == "warn" and verbose:
-            log.warning("  {}: {}", pkg.name, msg)
+            log.warning("  %s: %s", pkg.name, msg)
+
     has_bin = any(s.suffix.lower() in BINARY_SUFFIXES for s, _ in resolved)
     if has_bin:
         tag = "-".join(current_sys_tag())
@@ -448,14 +491,17 @@ def build_wheel_from_record(
     else:
         tag = "py3-none-any"
         pkg.is_pure = True
+
     wheel_path = output_dir / pkg.wheel_filename(tag)
     dist_info_name = pkg.dist_info.name
     data_dir_name = f"{pkg.dist_name_underscored}-{pkg.version}.data"
+
     try:
         with tempfile.TemporaryDirectory() as tmp:
             tmp_p = Path(tmp)
             dst_di = tmp_p / dist_info_name
             dst_di.mkdir(parents=True, exist_ok=True)
+
             for src, rel in resolved:
                 target = tmp_p / rel
                 target.parent.mkdir(parents=True, exist_ok=True)
@@ -463,6 +509,7 @@ def build_wheel_from_record(
                     shutil.copytree(src, target, dirs_exist_ok=True)
                 else:
                     shutil.copy2(src, target)
+
             scripts = _console_script_names(pkg.dist_info)
             if scripts:
                 scripts_dst = tmp_p / data_dir_name / "scripts"
@@ -475,25 +522,25 @@ def build_wheel_from_record(
                             if cand.exists():
                                 shutil.copy2(cand, scripts_dst / cand.name)
                                 break
+
             _write_wheel_metadata(dst_di, pkg, tag)
-            atomic_write(
-                (dst_di / "RECORD"),
-                _compute_record(tmp_p, dist_info_name),
-                encoding="utf-8",
+
+            (dst_di / "RECORD").write_text(
+                _compute_record(tmp_p, dist_info_name), encoding="utf-8"
             )
+
             _zip_directory(tmp_p, wheel_path)
+
         if verbose:
             log.info(
-                "  record: wrote {} ({}) [{} files]",
+                "  record: wrote %s (%s) [%d files]",
                 wheel_path.name,
                 _human_size(wheel_path.stat().st_size),
                 len(resolved),
             )
         return True, f"created {wheel_path.name}", wheel_path
     except Exception as e:
-        log.opt(exception=True).debug(
-            "build_wheel_from_record failed",
-        )
+        log.debug("build_wheel_from_record failed", exc_info=True)
         return False, f"error: {e}", None
 
 
@@ -508,8 +555,9 @@ def _venv_bin_dir(site_packages: Path) -> Optional[Path]:
     return None
 
 
-def build_wheel_via_subprocess(src_unpacked: Path, output_dir: Path, verbose: bool) -> tuple[bool, str, Optional[Path]]:
-
+def build_wheel_via_subprocess(
+    src_unpacked: Path, output_dir: Path, verbose: bool
+) -> tuple[bool, str, Optional[Path]]:
     output_dir.mkdir(parents=True, exist_ok=True)
     cmd = [
         sys.executable,
@@ -526,13 +574,16 @@ def build_wheel_via_subprocess(src_unpacked: Path, output_dir: Path, verbose: bo
         return False, "wheel module not available", None
     if res.returncode != 0:
         return False, f"wheel pack failed: {res.stderr.strip()[:200]}", None
-    wheels = sorted(output_dir.glob("*.whl"), key=lambda p: p.stat().st_mtime, reverse=True)
+
+    wheels = sorted(
+        output_dir.glob("*.whl"), key=lambda p: p.stat().st_mtime, reverse=True
+    )
     if verbose and wheels:
-        log.info("  wheelpack: {}", wheels[0].name)
+        log.info("  wheelpack: %s", wheels[0].name)
     return True, "ok", wheels[0] if wheels else None
 
 
-@dataclass(slots=True)
+@dataclass
 class RepackStats:
     total: int = 0
     success: int = 0
@@ -541,7 +592,6 @@ class RepackStats:
     with_c_ext: int = 0
 
     def to_dict(self) -> dict[str, int]:
-
         return asdict(self)
 
 
@@ -568,12 +618,14 @@ class Repacker:
         self.stats = RepackStats()
         self.results: list[dict[str, Any]] = []
 
-    def repack_one(self, pkg: PackageInfo) -> tuple[bool, str, Optional[Path]]:
+    # ---------------------------------------------------------------- public
 
+    def repack_one(self, pkg: PackageInfo) -> tuple[bool, str, Optional[Path]]:
         if self.dry_run:
             tag = "py3-none-any" if pkg.is_pure else "-".join(current_sys_tag())
-            log.info("[dry-run] would build {}", pkg.wheel_filename(tag))
+            log.info("[dry-run] would build %s", pkg.wheel_filename(tag))
             return True, "dry-run", None
+
         if self.method == "simple":
             ok, msg, path = build_wheel_simple(pkg, self.output_dir, self.verbose)
         elif self.method == "record":
@@ -586,25 +638,30 @@ class Repacker:
             )
         else:
             return False, f"unknown method {self.method!r}", None
+
         if ok and self.builder == "wheelpack" and path is not None:
             with tempfile.TemporaryDirectory() as tmp:
                 tmp_p = Path(tmp)
                 with zipfile.ZipFile(path) as zf:
                     zf.extractall(tmp_p)
-                ok2, msg2, _ = build_wheel_via_subprocess(tmp_p, self.output_dir, self.verbose)
+                ok2, msg2, _ = build_wheel_via_subprocess(
+                    tmp_p, self.output_dir, self.verbose
+                )
                 if not ok2:
                     return False, f"wheelpack: {msg2}", path
+
         return ok, msg, path
 
     def run(self, packages: Sequence[PackageInfo]) -> RepackStats:
         if not packages:
             log.warning("No packages found to repack")
             return self.stats
+
         self.output_dir.mkdir(parents=True, exist_ok=True)
         iterator = _tqdm(packages, desc="Repacking", disable=not _HAS_TQDM)
         for i, pkg in enumerate(iterator, 1):
             self.stats.total += 1
-            log.info("[{}/{}] {} {}", i, len(packages), pkg.name, pkg.version)
+            log.info("[%d/%d] %s %s", i, len(packages), pkg.name, pkg.version)
             ok, msg, path = self.repack_one(pkg)
             if ok:
                 self.stats.success += 1
@@ -612,24 +669,23 @@ class Repacker:
                     self.stats.pure += 1
                 else:
                     self.stats.with_c_ext += 1
-                log.info("  ✓ {}", msg)
+                log.info("  ✓ %s", msg)
             else:
                 self.stats.failed += 1
-                log.error("  ✗ {}", msg)
-            self.results.append({
-                "package": pkg.name,
-                "version": pkg.version,
-                "is_pure_python": pkg.is_pure,
-                "success": ok,
-                "wheel": path.name if path else None,
-                "message": msg,
-            })
+                log.error("  ✗ %s", msg)
+            self.results.append(
+                {
+                    "package": pkg.name,
+                    "version": pkg.version,
+                    "is_pure_python": pkg.is_pure,
+                    "success": ok,
+                    "wheel": path.name if path else None,
+                    "message": msg,
+                }
+            )
         return self.stats
 
     def save_report(self, filename: str) -> Path:
-
-        from dh import atomic_write
-
         payload = {
             "timestamp": datetime.now().isoformat(),
             "site_packages": str(self.site_packages),
@@ -639,12 +695,11 @@ class Repacker:
             "results": self.results,
         }
         out = self.output_dir / filename
-        atomic_write(out, json.dumps(payload, indent=2), encoding="utf-8")
+        out.write_text(json.dumps(payload, indent=2), encoding="utf-8")
         return out
 
 
 def _worker_repack(args_tuple: tuple[dict[str, Any], PackageInfo]) -> dict[str, Any]:
-
     cfg, pkg = args_tuple
     if cfg["method"] == "simple":
         ok, msg, path = build_wheel_simple(pkg, Path(cfg["output_dir"]), cfg["verbose"])
@@ -673,7 +728,7 @@ def _find_dist_info_dir(root: Path) -> Optional[Path]:
     if not cands:
         return None
     if len(cands) > 1:
-        log.warning("Multiple dist-info dirs in {}; using {}", root, cands[0].name)
+        log.warning("Multiple dist-info dirs in %s; using %s", root, cands[0].name)
     return cands[0]
 
 
@@ -694,8 +749,9 @@ def _wheel_tag_from_dist_info(dist_info: Path) -> str:
     return "py3-none-any"
 
 
-def pack_unpacked_dir_library(src: Path, output_dir: Path, verbose: bool) -> tuple[bool, str, Optional[Path]]:
-
+def pack_unpacked_dir_library(
+    src: Path, output_dir: Path, verbose: bool
+) -> tuple[bool, str, Optional[Path]]:
     if not _HAS_WHEEL:
         return False, "wheel library not installed", None
     dist_info = _find_dist_info_dir(src)
@@ -706,13 +762,12 @@ def pack_unpacked_dir_library(src: Path, output_dir: Path, verbose: bool) -> tup
     wheel_path = output_dir / f"{name}-{version}-{tag}.whl"
     try:
         output_dir.mkdir(parents=True, exist_ok=True)
-        writer: Any = WheelFile
-        with writer(str(wheel_path), "w", compression=zipfile.ZIP_DEFLATED) as wf:
+        with WheelFile(str(wheel_path), "w", compression=zipfile.ZIP_DEFLATED) as wf:  # type: ignore
             for f in src.rglob("*"):
                 if f.is_file():
                     wf.write_to(str(f), f.relative_to(src).as_posix())
         if verbose:
-            log.info("  packed {} -> {}", src.name, wheel_path.name)
+            log.info("  packed %s -> %s", src.name, wheel_path.name)
         return True, wheel_path.name, wheel_path
     except Exception as e:
         if wheel_path.exists():
@@ -720,17 +775,22 @@ def pack_unpacked_dir_library(src: Path, output_dir: Path, verbose: bool) -> tup
         return False, str(e), None
 
 
-def pack_unpacked_dir_subprocess(src: Path, output_dir: Path, verbose: bool) -> tuple[bool, str, Optional[Path]]:
+def pack_unpacked_dir_subprocess(
+    src: Path, output_dir: Path, verbose: bool
+) -> tuple[bool, str, Optional[Path]]:
     ok, msg, path = build_wheel_via_subprocess(src, output_dir, verbose)
     if ok:
         return True, path.name if path else "ok", path
     return False, msg, None
 
 
-async def _pack_async(src: Path, output_dir: Path, queue: "asyncio.Queue[tuple[str, bool]]", verbose: bool) -> None:
-
+async def _pack_async(
+    src: Path, output_dir: Path, queue: "asyncio.Queue[tuple[str, bool]]", verbose: bool
+) -> None:
     loop = asyncio.get_running_loop()
-    ok, msg, _path = await loop.run_in_executor(None, pack_unpacked_dir_library, src, output_dir, verbose)
+    ok, msg, path = await loop.run_in_executor(
+        None, pack_unpacked_dir_library, src, output_dir, verbose
+    )
     await queue.put((msg if ok else f"{src.name}: {msg}", ok))
 
 
@@ -751,25 +811,30 @@ def run_pack_dirs(
     workers: int,
     verbose: bool,
 ) -> int:
-
     if not directory.is_dir():
-        log.error("directory not found: {}", directory)
+        log.error("directory not found: %s", directory)
         return 1
     output_dir.mkdir(parents=True, exist_ok=True)
-    dirs = [d for d in sorted(directory.iterdir()) if d.is_dir() and not d.name.endswith(".dist-info")]
+
+    dirs = [
+        d
+        for d in sorted(directory.iterdir())
+        if d.is_dir() and not d.name.endswith(".dist-info")
+    ]
     if not dirs:
-        log.warning("no unpacked wheel directories found under {}", directory)
+        log.warning("no unpacked wheel directories found under %s", directory)
         return 0
-    log.info("Found {} candidate directories in {}", len(dirs), directory)
+
+    log.info("Found %d candidate directories in %s", len(dirs), directory)
     successes = 0
     failures = 0
+
     if mode == "async":
         if not _HAS_WHEEL:
             log.error("async mode requires the 'wheel' library")
             return 1
 
         async def _run_all() -> None:
-
             nonlocal successes, failures
             q: asyncio.Queue[tuple[str, bool]] = asyncio.Queue()
             tasks = [_pack_async(d, output_dir, q, verbose) for d in dirs]
@@ -778,24 +843,24 @@ def run_pack_dirs(
                 msg, ok = await q.get()
                 if ok:
                     successes += 1
-                    log.info("✓ {}", msg)
+                    log.info("✓ %s", msg)
                 else:
                     failures += 1
-                    log.error("✗ {}", msg)
+                    log.error("✗ %s", msg)
 
         asyncio.run(_run_all())
     elif parallel and len(dirs) > 1:
         workers = workers or min(cpu_count(), 8)
-        log.info("Using {} parallel workers", workers)
+        log.info("Using %d parallel workers", workers)
         payload = [(d, output_dir, mode, verbose) for d in dirs]
         with Pool(processes=workers) as pool:
             for ok, msg in pool.imap_unordered(_pack_worker, payload):
                 if ok:
                     successes += 1
-                    log.info("✓ {}", msg)
+                    log.info("✓ %s", msg)
                 else:
                     failures += 1
-                    log.error("✗ {}", msg)
+                    log.error("✗ %s", msg)
     else:
         for d in dirs:
             if mode == "subprocess":
@@ -804,16 +869,16 @@ def run_pack_dirs(
                 ok, msg, _ = pack_unpacked_dir_library(d, output_dir, verbose)
             if ok:
                 successes += 1
-                log.info("✓ {}", msg)
+                log.info("✓ %s", msg)
             else:
                 failures += 1
-                log.error("✗ {}", msg)
-    log.info("Done: {} successful, {} failed", successes, failures)
+                log.error("✗ %s", msg)
+
+    log.info("Done: %d successful, %d failed", successes, failures)
     return 0 if failures == 0 else 1
 
 
 def build_parser() -> argparse.ArgumentParser:
-
     p = argparse.ArgumentParser(
         prog="repack_tool",
         description="Unified Python package -> wheel repacker.",
@@ -822,114 +887,110 @@ def build_parser() -> argparse.ArgumentParser:
     )
     p.add_argument("-v", "--verbose", action="store_true", help="verbose output")
     sub = p.add_subparsers(dest="command", required=True)
+
+    # ------------------------------------------------------------- repack
     rp = sub.add_parser(
         "repack",
         help="Repack installed packages from a site-packages dir into wheels",
     )
     rp.add_argument(
-        "-s",
         "--source",
         choices=["auto", "current", "user", "system", "path"],
         default="current",
         help="where to look for site-packages (default: current)",
     )
     rp.add_argument(
-        "-S",
         "--site-packages",
         type=Path,
         default=None,
         help="explicit site-packages directory (overrides --source)",
     )
     rp.add_argument(
-        "-o",
         "--output",
         type=Path,
         default=Path.home() / "tmp" / "whl",
         help="output directory for wheels (default: ~/tmp/whl)",
     )
     rp.add_argument(
-        "-p",
         "--packages",
         nargs="+",
         default=None,
         help="repack only these packages (by name)",
     )
     rp.add_argument(
-        "-a",
         "--all",
         action="store_true",
         help="repack every package (explicit; default is implicit if --packages omitted)",
     )
     rp.add_argument(
-        "-m",
         "--method",
         choices=["simple", "record"],
         default="simple",
         help="simple = copy dirs; record = rebuild from RECORD (default: simple)",
     )
     rp.add_argument(
-        "-O",
         "--on-missing",
         choices=["skip", "warn", "abort", "copy"],
         default="warn",
         help="behaviour for missing files in RECORD mode (default: warn)",
     )
     rp.add_argument(
-        "-M",
         "--missing-dir",
         type=Path,
         default=Path.home() / "tmp" / "not_repacked",
         help="where to stash packages that fail (--on-missing copy)",
     )
     rp.add_argument(
-        "-b",
         "--builder",
         choices=["zip", "wheelpack", "wheellib"],
         default="zip",
         help="low-level wheel writer (default: zip)",
     )
-    rp.add_argument("-P", "--parallel", action="store_true", help="multiprocessing mode")
-    rp.add_argument("-d", "--dry-run", action="store_true", help="don't write any files")
+    rp.add_argument("--parallel", action="store_true", help="multiprocessing mode")
     rp.add_argument(
-        "-r",
+        "--workers", type=int, default=None, help="worker count (parallel mode)"
+    )
+    rp.add_argument("--dry-run", action="store_true", help="don't write any files")
+    rp.add_argument(
         "--report",
         metavar="FILE",
         default=None,
         help="write a JSON report to FILE (inside --output)",
     )
     rp.add_argument(
-        "-l",
         "--list-wheels",
         action="store_true",
         help="list every .whl in the output directory at the end",
     )
-    rp.add_argument("-n", "--no-progress", action="store_true", help="disable tqdm progress")
+    rp.add_argument("--no-progress", action="store_true", help="disable tqdm progress")
+
+    # ---------------------------------------------------------- pack-dirs
     pd = sub.add_parser(
         "pack-dirs",
         help="Pack pre-unpacked wheel directories into .whl files",
     )
     pd.add_argument(
-        "-D",
         "--directory",
         type=Path,
         default=Path.cwd(),
         help="directory containing unpacked wheel trees (default: cwd)",
     )
     pd.add_argument(
-        "-u",
         "--output",
         type=Path,
         default=None,
         help="output dir (default: same as --directory)",
     )
     pd.add_argument(
-        "-e",
         "--mode",
         choices=["library", "subprocess", "async"],
         default="library",
         help="packing strategy (default: library)",
     )
-    pd.add_argument("-A", "--parallel", action="store_true", help="multiprocessing mode")
+    pd.add_argument("--parallel", action="store_true", help="multiprocessing mode")
+    pd.add_argument(
+        "--workers", type=int, default=None, help="worker count (parallel mode)"
+    )
     return p
 
 
@@ -939,17 +1000,21 @@ def cmd_repack(args: argparse.Namespace) -> int:
         site_packages = explicit.expanduser().resolve()
     else:
         site_packages = resolve_source(args.source, None)
-    log.info("Source:  {}", site_packages)
-    log.info("Output:  {}", args.output)
-    log.info("Method:  {}", args.method)
+
+    log.info("Source:  %s", site_packages)
+    log.info("Output:  %s", args.output)
+    log.info("Method:  %s", args.method)
     if args.parallel:
         log.info("Mode:    parallel")
+
     packages = discover_packages(site_packages, args.packages if not args.all else None)
     if not packages:
         log.warning("Nothing to do.")
         return 0
+
     if args.parallel and len(packages) > 1:
         return _run_parallel(args, packages)
+
     rep = Repacker(
         site_packages=site_packages,
         output_dir=args.output,
@@ -961,29 +1026,28 @@ def cmd_repack(args: argparse.Namespace) -> int:
         verbose=args.verbose,
     )
     stats = rep.run(packages)
+
     log.info("=" * 40)
     log.info(
-        "Total={} success={} failed={} pure={} c-ext={}",
+        "Total=%d success=%d failed=%d pure=%d c-ext=%d",
         stats.total,
         stats.success,
         stats.failed,
         stats.pure,
         stats.with_c_ext,
     )
+
     if args.report:
         out = rep.save_report(args.report)
-        log.info("Report saved: {}", out)
+        log.info("Report saved: %s", out)
     if args.list_wheels:
         _list_wheels(args.output)
     return 0 if stats.failed == 0 else 1
 
 
 def _run_parallel(args: argparse.Namespace, packages: Sequence[PackageInfo]) -> int:
-
-    from dh import MAX_WORKERS, atomic_write
-
-    workers = MAX_WORKERS or min(cpu_count(), 8)
-    log.info("Running with {} workers", workers)
+    workers = args.workers or min(cpu_count(), 8)
+    log.info("Running with %d workers", workers)
     cfg = {
         "method": args.method,
         "output_dir": str(args.output),
@@ -1006,10 +1070,10 @@ def _run_parallel(args: argparse.Namespace, packages: Sequence[PackageInfo]) -> 
                     cext += 1
             else:
                 failed += 1
-                log.error("✗ {}: {}", row["package"], row["message"])
+                log.error("✗ %s: %s", row["package"], row["message"])
     log.info("=" * 40)
     log.info(
-        "Total={} success={} failed={} pure={} c-ext={}",
+        "Total=%d success=%d failed=%d pure=%d c-ext=%d",
         len(packages),
         success,
         failed,
@@ -1029,8 +1093,8 @@ def _run_parallel(args: argparse.Namespace, packages: Sequence[PackageInfo]) -> 
             "results": results,
         }
         out = args.output / args.report
-        atomic_write(out, json.dumps(payload, indent=2), encoding="utf-8")
-        log.info("Report saved: {}", out)
+        out.write_text(json.dumps(payload, indent=2), encoding="utf-8")
+        log.info("Report saved: %s", out)
     if args.list_wheels:
         _list_wheels(args.output)
     return 0 if failed == 0 else 1
@@ -1039,27 +1103,25 @@ def _run_parallel(args: argparse.Namespace, packages: Sequence[PackageInfo]) -> 
 def _list_wheels(output_dir: Path) -> None:
     wheels = sorted(output_dir.glob("*.whl"))
     if not wheels:
-        log.info("No .whl files in {}", output_dir)
+        log.info("No .whl files in %s", output_dir)
         return
     total = 0
-    log.info("Generated wheels in {}:", output_dir)
+    log.info("Generated wheels in %s:", output_dir)
     for w in wheels:
         size = w.stat().st_size
         total += size
-        log.info("  {} {}", w.name, _human_size(size))
-    log.info("Total: {}", _human_size(total))
+        log.info("  %-60s %s", w.name, _human_size(size))
+    log.info("Total: %s", _human_size(total))
 
 
 def cmd_pack_dirs(args: argparse.Namespace) -> int:
-    from dh import MAX_WORKERS
-
     output = args.output or args.directory
     return run_pack_dirs(
         directory=args.directory.resolve(),
         output_dir=output.resolve(),
         mode=args.mode,
         parallel=args.parallel,
-        workers=MAX_WORKERS or 0,
+        workers=args.workers or 0,
         verbose=args.verbose,
     )
 
@@ -1067,8 +1129,16 @@ def cmd_pack_dirs(args: argparse.Namespace) -> int:
 def main(argv: Optional[Sequence[str]] = None) -> int:
     parser = build_parser()
     args = parser.parse_args(argv)
+
+    logging.basicConfig(
+        level=logging.DEBUG if args.verbose else logging.INFO,
+        format="%(asctime)s [%(levelname)s] %(message)s",
+        datefmt="%H:%M:%S",
+    )
+
     if not _HAS_TQDM:
         log.debug("tqdm not available; progress bars disabled")
+
     try:
         if args.command == "repack":
             return cmd_repack(args)

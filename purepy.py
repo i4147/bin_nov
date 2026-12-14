@@ -1,45 +1,35 @@
 #!/data/data/com.termux/files/usr/bin/env python
+"""Classify PyPI packages from a list file as pure-Python, native-extension, or not-found.
 
-"""
-Classify PyPI packages as pure Python or as shipping native extensions. Reads the package names from a file, queries the PyPI JSON API for the available wheel tags (in a worker pool) and writes pure_python.txt, native_extensions.txt and not_found.txt with the classification.
-
-Usage:
-    purepy PACKAGES.txt [--pool-method map|starmap|imap_unordered|apply_async]
-
-Positional arguments:
-    package_list Path to a file with one package per line.
-
-Options:
-    --pool-method Multiprocessing pool method to use for PyPI queries.
-
-Examples:
-    $ purepy packages.txt
-
-Command-line script:
-    run python purepy.py or the purepy command.
-
+Regenerate this script: read newline-separated package names from a file, query
+https://pypi.org/pypi/<name>/json with requests, decide "native" when any release filename suggests
+compiled wheels (.so/.pyd/.dll/win_amd64/manylinux/macosx) else "pure" or "not_found", use a fixed
+8-worker multiprocessing Pool selected by --pool-method (map, starmap, imap_unordered, apply_async),
+and write pure_python.txt, native_extensions.txt, and not_found.txt, logging with loguru.
 """
 
 from __future__ import annotations
 
-from multiprocessing.pool import Pool
-
 import argparse
-from pathlib import Path
-from typing import TYPE_CHECKING
-from multiprocessing.pool import AsyncResult
-from typing import Any, Final, TypeAlias
 from collections.abc import Sequence
+from multiprocessing.pool import AsyncResult, Pool
+from pathlib import Path
+from typing import Any, Final, TypeAlias
 
+import requests
+from loguru import logger
 
+POOL_WORKERS: Final[int] = 8
 POOL_METHODS: Final[tuple[str, ...]] = (
     "map",
     "starmap",
     "imap_unordered",
     "apply_async",
 )
+
 PYPI_URL: Final[str] = "https://pypi.org/pypi/{name}/json"
 REQUEST_TIMEOUT: Final[int] = 10
+
 NATIVE_MARKERS: Final[tuple[str, ...]] = (
     ".so",
     ".pyd",
@@ -48,16 +38,19 @@ NATIVE_MARKERS: Final[tuple[str, ...]] = (
     "manylinux",
     "macosx",
 )
+
 PURE_OUTPUT: Final[Path] = Path("pure_python.txt")
 NATIVE_OUTPUT: Final[Path] = Path("native_extensions.txt")
 MISSING_OUTPUT: Final[Path] = Path("not_found.txt")
-PackageResult: TypeAlias = tuple[str, str]
+
+PackageResult: TypeAlias = tuple[str, str]  # (name, "pure" | "native" | "not_found")
 
 
 def has_native_wheels(info: dict[str, Any]) -> bool:
     urls = info.get("urls", [])
     if not isinstance(urls, list):
         return False
+
     for entry in urls:
         if not isinstance(entry, dict):
             continue
@@ -68,9 +61,6 @@ def has_native_wheels(info: dict[str, Any]) -> bool:
 
 
 def check_package(name: str) -> PackageResult:
-    from loguru import logger
-    import requests
-
     url = PYPI_URL.format(name=name)
     try:
         resp = requests.get(url, timeout=REQUEST_TIMEOUT)
@@ -82,7 +72,7 @@ def check_package(name: str) -> PackageResult:
         if has_native_wheels(info):
             return name, "native"
         return name, "pure"
-    except Exception as exc:
+    except Exception as exc:  # noqa: BLE001
         logger.debug(f"Error querying {name}: {exc}")
         return name, "not_found"
 
@@ -92,51 +82,52 @@ def _check_package_tuple(item: tuple[str]) -> PackageResult:
 
 
 def _run_pool(packages: Sequence[str], method: str) -> list[PackageResult]:
-
-    from dh import MAX_WORKERS
-
-    with Pool(processes=MAX_WORKERS) as pool:
+    with Pool(processes=POOL_WORKERS) as pool:
         if method == "map":
             return pool.map(_check_package_tuple, [(pkg,) for pkg in packages])
+
         if method == "starmap":
             return pool.starmap(check_package, [(pkg,) for pkg in packages])
+
         if method == "imap_unordered":
-            return list(pool.imap_unordered(_check_package_tuple, [(pkg,) for pkg in packages]))
+            return list(
+                pool.imap_unordered(_check_package_tuple, [(pkg,) for pkg in packages])
+            )
+
         if method == "apply_async":
             async_results: list[AsyncResult[PackageResult]] = [
                 pool.apply_async(check_package, (pkg,)) for pkg in packages
             ]
             return [result.get() for result in async_results]
-    msg = f"Unsupported pool method: {method}"
-    raise ValueError(msg)
+
+    raise ValueError(f"Unsupported pool method: {method}")
 
 
 def load_packages(path: Path) -> list[str]:
-    from loguru import logger
-
     try:
-        return [line.strip() for line in path.read_text(encoding="utf-8").splitlines() if line.strip()]
+        return [
+            line.strip()
+            for line in path.read_text(encoding="utf-8").splitlines()
+            if line.strip()
+        ]
     except OSError as exc:
         logger.error(f"Error reading {path}: {exc}")
         return []
 
 
 def write_lines(path: Path, lines: Sequence[str]) -> None:
-    from dh import atomic_write
-    from loguru import logger
-
     try:
-        atomic_write(path, "\n".join(lines), encoding="utf-8")
+        path.write_text("\n".join(lines), encoding="utf-8")
     except OSError as exc:
         logger.error(f"Error writing {path}: {exc}")
 
 
 def parse_args() -> argparse.Namespace:
-
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("package_list", help="Path to a file with one package per line.")
     parser.add_argument(
-        "-p",
+        "package_list", help="Path to a file with one package per line."
+    )
+    parser.add_argument(
         "--pool-method",
         choices=POOL_METHODS,
         default="map",
@@ -146,22 +137,23 @@ def parse_args() -> argparse.Namespace:
 
 
 def main() -> int:
-
-    from loguru import logger
-
     args: argparse.Namespace = parse_args()
     pool_method: str = args.pool_method
     infile: Path = Path(args.package_list)
+
     if not infile.exists():
         logger.error(f"Package list not found: {infile}")
         return 1
+
     packages = load_packages(infile)
     if not packages:
         logger.warning("No packages to check.")
         return 0
+
     pure: set[str] = set()
     native: set[str] = set()
     missing: set[str] = set()
+
     for pkg, result in _run_pool(packages, pool_method):
         if result == "pure":
             pure.add(pkg)
@@ -169,9 +161,11 @@ def main() -> int:
             native.add(pkg)
         else:
             missing.add(pkg)
+
     write_lines(PURE_OUTPUT, sorted(pure))
     write_lines(NATIVE_OUTPUT, sorted(native))
     write_lines(MISSING_OUTPUT, sorted(missing))
+
     logger.info("Done!")
     logger.info(f"Pure Python: {len(pure)}")
     logger.info(f"Native-required: {len(native)}")

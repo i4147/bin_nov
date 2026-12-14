@@ -1,38 +1,37 @@
 #!/data/data/com.termux/files/usr/bin/env python
-
 """
-Refactor the MicroPython exports of .py files into standard Python. Renames the u<module> imports (uos, ujson ...) to their CPython counterparts when the name is not shadowed by a local one, and offers --dry-run for a preview.
+Refactor MicroPython .py sources to standard Python.
+
+Two transformations are applied:
+
+1. Filenames
+   Strip a leading 'u' from a .py filename when the remainder is a
+   standard-library module name (e.g. ``uos.py`` -> ``os.py``).
+
+2. Content
+   Replace identifiers of the form ``u<name>`` (word-boundary matched)
+   with ``<name>`` whenever ``<name>`` is a standard-library module
+   name (e.g. ``import utime`` -> ``import time``, ``uos.path`` ->
+   ``os.path``).
 
 Usage:
-    micro2py [paths ...] [-n]
+    python refactor_micropython.py [path ...] [-n]
 
-Positional arguments:
-    paths ... Files or directories to refactor (recursively). Defaults to '.' if omitted.
-
-Options:
-    -n, --dry-run Only report what would be changed; touch nothing.
-
-Examples:
-    $ micro2py firmware/ -n
-
-Command-line script:
-    run python micro2py.py or the micro2py command.
-
+If no path is given, the current directory ('.') is processed
+recursively. Every path may be a file or a directory; directories are
+walked recursively for ``*.py`` files.
 """
 
 from __future__ import annotations
 
 import argparse
-
-from typing import TYPE_CHECKING
-from pathlib import Path
 import re
 import sys
-from typing import Iterator
+from pathlib import Path
 
 if sys.version_info >= (3, 10):
     _STDLIB: set[str] | None = set(sys.stdlib_module_names)
-else:
+else:  # pragma: no cover - fallback for older interpreters
     import importlib.util
 
     _STDLIB = None
@@ -69,16 +68,16 @@ def _rename_target(path: Path) -> Path | None:
 
 
 def refactor_file(path: Path, dry_run: bool = False) -> tuple[bool, bool]:
-    from dh import atomic_write
-
     content_changed = False
     name_changed = False
+
     original = path.read_text(encoding="utf-8")
     updated = refactor_content(original)
     if updated != original:
         content_changed = True
         if not dry_run:
-            atomic_write(path, updated, encoding="utf-8")
+            path.write_text(updated, encoding="utf-8")
+
     new_path = _rename_target(path)
     if new_path is not None:
         name_changed = True
@@ -87,10 +86,11 @@ def refactor_file(path: Path, dry_run: bool = False) -> tuple[bool, bool]:
                 print(f"  ! not renaming {path.name}: {new_path.name} already exists")
             else:
                 path.rename(new_path)
+
     return content_changed, name_changed
 
 
-def _iter_py_files(root: Path) -> Iterator[Path]:
+def _iter_py_files(root: Path):
     if root.is_file():
         if root.suffix == ".py":
             yield root
@@ -99,7 +99,6 @@ def _iter_py_files(root: Path) -> Iterator[Path]:
 
 
 def main(argv: list[str] | None = None) -> int:
-
     ap = argparse.ArgumentParser(
         description="Refactor MicroPython .py files to standard Python.",
     )
@@ -107,8 +106,9 @@ def main(argv: list[str] | None = None) -> int:
         "paths",
         nargs="*",
         type=Path,
-        default=[Path()],
-        help="Files or directories to refactor (recursively). Defaults to '.' if omitted.",
+        default=[Path(".")],
+        help="Files or directories to refactor (recursively). "
+        "Defaults to '.' if omitted.",
     )
     ap.add_argument(
         "-n",
@@ -117,7 +117,9 @@ def main(argv: list[str] | None = None) -> int:
         help="Only report what would be changed; touch nothing.",
     )
     args = ap.parse_args(argv)
-    roots = args.paths or [Path()]
+
+    roots = args.paths or [Path(".")]
+
     total = 0
     for root in roots:
         for f in _iter_py_files(root):
@@ -130,6 +132,7 @@ def main(argv: list[str] | None = None) -> int:
                 if name_changed:
                     tags.append("rename")
                 print(f"{f}: {', '.join(tags)}")
+
     if total == 0:
         print("Nothing to do.")
     else:

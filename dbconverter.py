@@ -1,23 +1,15 @@
 #!/data/data/com.termux/files/usr/bin/env python
-
 """
-Convert data files between JSON, JSONL, CSV, TSV, pickle, SQLite, Parquet and Excel. Sniffs the input format (with the SQLite header check), reads it into a table list and writes the target format inferred from -d or -o, defaulting the output name to the input path with the new extension.
+Convert data container file formats to each other.
+
+Supported formats:
+    .json .jsonl/.ndjson .csv .tsv .pkl/.pickle .sqlite/.db/.sqlite3
+    .parquet/.pq .xlsx/.xls
 
 Usage:
-    dbconverter INPUT -d FORMAT [-o OUTPUT]
-
-Positional arguments:
-    input Input file path
-
-Options:
-    -d, --dest Target extension, e.g. csv, .json, sqlite, pkl -o, --output Output path (default: input path with new extension)
-
-Examples:
-    $ dbconverter dump.json -d sqlite
-
-Command-line script:
-    run python dbconverter.py or the dbconverter command.
-
+    python convert.py input.json -d csv
+    python convert.py data.sqlite -d jsonl
+    python convert.py table.csv -d sqlite -o out.db
 """
 
 from __future__ import annotations
@@ -26,15 +18,14 @@ import argparse
 import json
 import pickle
 import sqlite3
-
+import sys
 from pathlib import Path
-from typing import TYPE_CHECKING
-from typing import Any
 
 import pandas as pd
 
+SQLITE_MAGIC = b"SQLite format 3\x00"
 
-SQLITE_MAGIC: bytes = b"SQLite format 3\x00"
+# ---------------------------------------------------------------- detection
 
 
 def is_sqlite_file(path: Path) -> bool:
@@ -63,8 +54,7 @@ def detect_format(path: Path) -> str:
         return "parquet"
     if ext in (".xlsx", ".xls"):
         return "excel"
-    msg = f"Unsupported input extension: {ext!r}"
-    raise ValueError(msg)
+    raise ValueError(f"Unsupported input extension: {ext!r}")
 
 
 def parse_target(name: str) -> str:
@@ -81,13 +71,13 @@ def parse_target(name: str) -> str:
         return "excel"
     if n in ("json", "csv", "tsv"):
         return n
-    msg = f"Unsupported target format: {name!r}"
-    raise ValueError(msg)
+    raise ValueError(f"Unsupported target format: {name!r}")
 
 
-def _coerce_to_tables(obj: dict[str, Any]) -> dict[str, pd.DataFrame]:
-    import pandas as pd
+# ---------------------------------------------------------------- coercion
 
+
+def _coerce_to_tables(obj) -> dict[str, pd.DataFrame]:
     if isinstance(obj, pd.DataFrame):
         return {"data": obj}
     if isinstance(obj, dict):
@@ -101,10 +91,10 @@ def _coerce_to_tables(obj: dict[str, Any]) -> dict[str, pd.DataFrame]:
     return {"data": pd.DataFrame([{"value": obj}])}
 
 
+# ---------------------------------------------------------------- readers
+
+
 def read_json(path: Path) -> dict[str, pd.DataFrame]:
-
-    import pandas as pd
-
     with open(path, "r", encoding="utf-8") as f:
         obj = json.load(f)
     if isinstance(obj, list):
@@ -113,42 +103,32 @@ def read_json(path: Path) -> dict[str, pd.DataFrame]:
         if obj and all(isinstance(v, list) for v in obj.values()):
             return {k: pd.DataFrame(v) for k, v in obj.items()}
         return {"data": pd.DataFrame([obj])}
-    msg = f"Unsupported JSON root type: {type(obj).__name__}"
-    raise ValueError(msg)
+    raise ValueError(f"Unsupported JSON root type: {type(obj).__name__}")
 
 
 def read_jsonl(path: Path) -> dict[str, pd.DataFrame]:
-    import pandas as pd
-
     return {"data": pd.read_json(path, orient="records", lines=True)}
 
 
 def read_csv(path: Path) -> dict[str, pd.DataFrame]:
-    import pandas as pd
-
     return {"data": pd.read_csv(path)}
 
 
 def read_tsv(path: Path) -> dict[str, pd.DataFrame]:
-    import pandas as pd
-
     return {"data": pd.read_csv(path, sep="\t")}
 
 
 def read_pkl(path: Path) -> dict[str, pd.DataFrame]:
-
     with open(path, "rb") as f:
         return _coerce_to_tables(pickle.load(f))
 
 
 def read_sqlite(path: Path) -> dict[str, pd.DataFrame]:
-
-    import pandas as pd
-
     con = sqlite3.connect(f"file:{path}?mode=ro", uri=True)
     try:
         names = pd.read_sql_query(
-            "SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%'",
+            "SELECT name FROM sqlite_master "
+            "WHERE type='table' AND name NOT LIKE 'sqlite_%'",
             con,
         )["name"].tolist()
         return {n: pd.read_sql_query(f'SELECT * FROM "{n}"', con) for n in names}
@@ -157,26 +137,26 @@ def read_sqlite(path: Path) -> dict[str, pd.DataFrame]:
 
 
 def read_parquet(path: Path) -> dict[str, pd.DataFrame]:
-    import pandas as pd
-
     return {"data": pd.read_parquet(path)}
 
 
 def read_excel(path: Path) -> dict[str, pd.DataFrame]:
-    import pandas as pd
-
     return dict(pd.read_excel(path, sheet_name=None))
+
+
+# ---------------------------------------------------------------- writers
 
 
 def _single(tables: dict[str, pd.DataFrame]) -> pd.DataFrame:
     if len(tables) != 1:
-        msg = f"this output format supports a single table, got {len(tables)}: {list(tables)}"
-        raise ValueError(msg)
+        raise ValueError(
+            f"this output format supports a single table, got {len(tables)}: "
+            f"{list(tables)}"
+        )
     return next(iter(tables.values()))
 
 
 def write_json(tables: dict[str, pd.DataFrame], path: Path) -> None:
-
     if len(tables) == 1:
         payload = _single(tables).to_dict(orient="records")
     else:
@@ -205,14 +185,12 @@ def write_tsv(tables: dict[str, pd.DataFrame], path: Path) -> None:
 
 
 def write_pkl(tables: dict[str, pd.DataFrame], path: Path) -> None:
-
     obj = next(iter(tables.values())) if len(tables) == 1 else tables
     with open(path, "wb") as f:
         pickle.dump(obj, f, protocol=pickle.HIGHEST_PROTOCOL)
 
 
 def write_sqlite(tables: dict[str, pd.DataFrame], path: Path) -> None:
-
     con = sqlite3.connect(path)
     try:
         for name, df in tables.items():
@@ -226,14 +204,14 @@ def write_parquet(tables: dict[str, pd.DataFrame], path: Path) -> None:
 
 
 def write_excel(tables: dict[str, pd.DataFrame], path: Path) -> None:
-    import pandas as pd
-
     with pd.ExcelWriter(path) as xw:
         for name, df in tables.items():
             df.to_excel(xw, sheet_name=name[:31], index=False)
 
 
-READERS: dict[str, Any] = {
+# ---------------------------------------------------------------- registry
+
+READERS = {
     "json": read_json,
     "jsonl": read_jsonl,
     "csv": read_csv,
@@ -243,7 +221,8 @@ READERS: dict[str, Any] = {
     "parquet": read_parquet,
     "excel": read_excel,
 }
-WRITERS: dict[str, Any] = {
+
+WRITERS = {
     "json": write_json,
     "jsonl": write_jsonl,
     "csv": write_csv,
@@ -253,7 +232,8 @@ WRITERS: dict[str, Any] = {
     "parquet": write_parquet,
     "excel": write_excel,
 }
-EXT_FOR: dict[str, str] = {
+
+EXT_FOR = {
     "json": ".json",
     "jsonl": ".jsonl",
     "csv": ".csv",
@@ -264,9 +244,10 @@ EXT_FOR: dict[str, str] = {
     "excel": ".xlsx",
 }
 
+# ---------------------------------------------------------------- main
+
 
 def main(argv: list[str] | None = None) -> int:
-
     parser = argparse.ArgumentParser(
         description="Convert between data container file formats.",
     )
@@ -283,21 +264,31 @@ def main(argv: list[str] | None = None) -> int:
         help="output path (default: input path with new extension)",
     )
     args = parser.parse_args(argv)
+
     input_path = Path(args.input)
     if not input_path.exists():
         parser.error(f"input file not found: {input_path}")
+
     try:
         src_fmt = detect_format(input_path)
         dst_fmt = parse_target(args.dest)
     except ValueError as e:
         parser.error(str(e))
-    output_path = Path(args.output) if args.output else input_path.with_suffix(EXT_FOR[dst_fmt])
+
+    output_path = (
+        Path(args.output) if args.output else input_path.with_suffix(EXT_FOR[dst_fmt])
+    )
+
     tables = READERS[src_fmt](input_path)
     WRITERS[dst_fmt](tables, output_path)
+
     n = len(tables)
-    print(f"{input_path}  [{src_fmt}]  ->  {output_path}  [{dst_fmt}]   ({n} table{'s' if n != 1 else ''})")
+    print(
+        f"{input_path}  [{src_fmt}]  ->  {output_path}  [{dst_fmt}]"
+        f"   ({n} table{'s' if n != 1 else ''})"
+    )
     return 0
 
 
 if __name__ == "__main__":
-    raise SystemExit(main())
+    sys.exit(main())

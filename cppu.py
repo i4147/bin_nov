@@ -1,25 +1,12 @@
 #!/data/data/com.termux/files/usr/bin/env python
-
-"""
-Reformat C/C++/Java/JS/JSON files in place with clang-format. Runs clang-format -i --style=LLVM over the files named on the command line, or over the matching extensions below the current directory, in parallel, and reports the size change.
-
-Usage:
-    cppu [files ...]
-
-Examples:
-    $ cppu src/ Runs as a script (python cppu.py) in the directory it should act on; the module can also be imported.
-
-"""
-
 from __future__ import annotations
 
 import sys
-
 from pathlib import Path
-from typing import TYPE_CHECKING
 
+from dh import cprint, fsz, get_files, gsz, mpf, rrs, runcmd
 
-EXT: list[str] = [
+EXT = [
     ".java",
     ".c",
     ".cpp",
@@ -34,9 +21,7 @@ EXT: list[str] = [
 ]
 
 
-def process_file(path: Path) -> None:
-    from dh import gsz, rrs, runcmd
-
+def process_file(path):
     path = Path(path)
     before = gsz(path)
     try:
@@ -46,20 +31,18 @@ def process_file(path: Path) -> None:
         del before, after
         return
     except:
+        del before, after
         return
 
 
 def main() -> None:
-
-    from dh import cprint, fsz, get_files, gsz, mpf
-
     files: list = []
     cwd = Path.cwd()
     before = gsz(cwd)
     args = sys.argv[1:]
     files = [Path(arg) for arg in args] if args else get_files(cwd, ext=EXT)
     all_count = len(files)
-    cprint(f"{all_count} files found", color="cyan")
+    cprint(f"{all_count} files found", "cyan")
     if all_count == 1:
         process_file(files[0])
         sys.exit(1)

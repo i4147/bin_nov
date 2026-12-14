@@ -1,27 +1,14 @@
 #!/data/data/com.termux/files/usr/bin/env python
-
-"""
-Generate .pyi stub files for Python modules with stubgen. Runs stubgen on the files named on the command line, or on every .py file below the current directory, skipping modules whose stub already exists and summarising the files that still have no stub.
-
-Usage:
-    create_stub [files ...]
-
-Examples:
-    $ create_stub pkg/ Runs as a script (python create_stub.py) in the directory it should act on; the module can also be imported.
-
-"""
-
 from __future__ import annotations
 
 import subprocess
 import sys
-
 from pathlib import Path
-from typing import TYPE_CHECKING
+
+from dh import get_files, mpf
 
 
-def process_file(path: Path) -> None:
-
+def process_file(path) -> None:
     path = Path(path)
     print(f"processing {path.name}")
     stubfile = path.with_suffix(".pyi")
@@ -38,9 +25,6 @@ def process_file(path: Path) -> None:
 
 
 def main() -> None:
-
-    from dh import get_files, mpf
-
     cwd = Path.cwd()
     args = sys.argv[1:]
     files = [Path(p) for p in args] if args else get_files(cwd, ext=[".py"])

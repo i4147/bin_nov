@@ -1,33 +1,19 @@
 #!/data/data/com.termux/files/usr/bin/env python
-
-"""
-Browse the files of the current directory with a curses preview. Lists the directory in a curses window, shows the first 20 lines of the highlighted file and lets you move with the arrow keys and quit with q.
-
-Usage:
-    quickview
-
-Examples:
-    $ quickview Runs as a script (python quickview.py) in the directory it should act on; the module can also be imported.
-
-"""
-
 from __future__ import annotations
+
 import curses
 from pathlib import Path
-from typing import TYPE_CHECKING
-from typing import Any
 
-
-LINES_PER_FILE: int = 20
+LINES_PER_FILE = 20
 
 
 def list_files() -> list[Path]:
+    return sorted(
+        [p for p in Path().iterdir() if p.is_file()], key=lambda p: p.name.lower()
+    )
 
-    return sorted([p for p in Path().iterdir() if p.is_file()], key=lambda p: p.name.lower())
 
-
-def head_lines(path: Path, n: int) -> list[str]:
-
+def head_lines(path, n: int):
     lines = []
     try:
         with Path(path).open(encoding="utf-8", errors="replace") as f:
@@ -50,7 +36,7 @@ def init_colors() -> None:
     curses.init_pair(4, curses.COLOR_RED, -1)
 
 
-def draw(stdscr: Any, files: list[Path], idx: int) -> None:
+def draw(stdscr, files: list[Path], idx: int) -> None:
     stdscr.clear()
     h, w = stdscr.getmaxyx()
     header = f"File {idx + 1}/{len(files)}: {files[idx].name}"
@@ -76,7 +62,7 @@ def draw(stdscr: Any, files: list[Path], idx: int) -> None:
     stdscr.refresh()
 
 
-def main(stdscr: Any) -> None:
+def main(stdscr) -> None:
     curses.curs_set(0)
     stdscr.keypad(True)
     init_colors()

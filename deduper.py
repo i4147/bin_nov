@@ -1,37 +1,40 @@
 #!/data/data/com.termux/files/usr/bin/env python
-
-"""Find repeated top-level Python objects and consolidate them into a utils module.
-
-Parses modules with libcst (including .zip/.tar archives), hashes top-level functions, classes and constants, and reports exact duplicates; --move/--copy relocate or replicate the duplicates into a shared utils.py.
-"""
-
 from __future__ import annotations
 
+import argparse
+import ast
 import bz2
 import gzip
 import hashlib
-import json
 import lzma
 import multiprocessing as mp
+import re
 import sys
 import tarfile
 import tempfile
 import zipfile
+from ast import Assign, AsyncFunctionDef, ClassDef, FunctionDef
 from collections import defaultdict
-
-import argparse
-from dataclasses import dataclass
-from typing import TYPE_CHECKING, Literal
-
 from pathlib import Path
 
-import libcst as cst
-from collections.abc import Iterable, Sequence
+from loguru import logger
 
+try:
+    import tree_sitter_python
+    from tree_sitter import Language, Parser
 
-ObjectKind = Literal["function", "class", "constant"]
-
-SUPPORTED_ARCHIVES: tuple[str, ...] = (
+    TREE_SITTER_AVAILABLE = True
+except Exception:
+    TREE_SITTER_AVAILABLE = False
+try:
+    import zstandard as zstd
+except Exception:
+    zstd = None
+try:
+    import brotli
+except Exception:
+    brotli = None
+SUPPORTED_ARCHIVES = (
     ".zip",
     ".tar",
     ".tar.gz",
@@ -46,139 +49,113 @@ SUPPORTED_ARCHIVES: tuple[str, ...] = (
     ".zst",
     ".br",
 )
-
-
-@dataclass(frozen=True)
-class ExtractedObject:
-    """Represent a top-level Python object extracted from a source file."""
-
-    file: str
-    name: str
-    kind: ObjectKind
-    snippet: str
-    hash: str
-    lineno: int
-    end_lineno: int
+SKIP_DIRS = {
+    ".git",
+    ".hg",
+    ".svn",
+    "__pycache__",
+    ".mypy_cache",
+    ".pytest_cache",
+    ".tox",
+    ".nox",
+    ".venv",
+    "venv",
+    "env",
+    ".eggs",
+    "site-packages",
+}
 
 
 def sha256(text: str) -> str:
-    """Return the hex-encoded SHA-256 digest of a UTF-8 string."""
-
     return hashlib.sha256(text.encode("utf-8")).hexdigest()
 
 
 def normalize_newlines(text: str) -> str:
-    """Normalize CRLF and CR line endings to LF."""
     return text.replace("\r\n", "\n").replace("\r", "\n")
 
 
 def safe_read_text(path: Path) -> str | None:
-    """Read UTF-8 text from a file with normalized newlines, logging errors."""
-    from loguru import logger
-
     try:
         return normalize_newlines(path.read_text(encoding="utf-8"))
-    except OSError as exc:
-        logger.error(f"Failed reading {path}: {exc}")
+    except Exception as e:
+        logger.error(f"Failed reading {path}: {e}")
         return None
 
 
 def safe_write_text(path: Path, content: str) -> bool:
-    """Atomically write UTF-8 text with LF newlines to disk, logging errors."""
-    from dh import atomic_write
-    from loguru import logger
-
     try:
-        atomic_write(path, content, encoding="utf-8", newline="\n")
+        path.write_text(content, encoding="utf-8", newline="\n")
         return True
-    except OSError as exc:
-        logger.error(f"Failed writing {path}: {exc}")
+    except Exception as e:
+        logger.error(f"Failed writing {path}: {e}")
         return False
 
 
 def is_supported_archive(path: Path) -> bool:
-    """Return True if the file path ends with a supported archive extension."""
-    lowered = str(path).lower()
-    return any(lowered.endswith(ext) for ext in SUPPORTED_ARCHIVES)
+    s = str(path).lower()
+    return any(s.endswith(ext) for ext in SUPPORTED_ARCHIVES)
 
 
 def should_skip_dir(name: str) -> bool:
-    """Return True if a directory name is listed in SKIP_DIRS."""
-    from dh import SKIP_DIRS
-
     return name in SKIP_DIRS
 
 
-def _decompress_single_stream(path: Path, tmpdir: Path) -> None:
-    """Decompress a single-file archive (.gz, .bz2, .xz, .zst, .br) into tmpdir."""
-
-    from loguru import logger
-
-    low = str(path).lower()
-    out = tmpdir / path.stem
-
-    if low.endswith(".gz") and not low.endswith(".tar.gz"):
-        with gzip.open(path, "rb") as fin, out.open("wb") as fout:
-            fout.write(fin.read())
-    elif low.endswith(".bz2") and not low.endswith(".tar.bz2"):
-        with bz2.open(path, "rb") as fin, out.open("wb") as fout:
-            fout.write(fin.read())
-    elif low.endswith(".xz") and not low.endswith(".tar.xz"):
-        with lzma.open(path, "rb") as fin, out.open("wb") as fout:
-            fout.write(fin.read())
-    elif low.endswith(".zst"):
-        try:
-            import zstandard as zstd  # type: ignore[import-not-found]
-        except ImportError:
-            logger.error(f"zstandard not installed; cannot extract {path}")
-            return
-        with path.open("rb") as fin:
-            data: bytes = zstd.ZstdDecompressor().decompress(fin.read())
-        out.write_bytes(data)
-    elif low.endswith(".br"):
-        try:
-            import brotli  # type: ignore[import-not-found]
-        except ImportError:
-            logger.error(f"brotli not installed; cannot extract {path}")
-            return
-        data_br: bytes = brotli.decompress(path.read_bytes())
-        out.write_bytes(data_br)
-
-
 def extract_archive(path: Path) -> str:
-    """Extract an archive into a temporary directory and return its path."""
-
-    from loguru import logger
-
-    tmpdir_str = tempfile.mkdtemp(prefix="dedup_py_")
-    tmpdir = Path(tmpdir_str)
+    tmpdir = tempfile.mkdtemp(prefix="dedup_py_")
     low = str(path).lower()
     try:
         if low.endswith(".zip"):
             with zipfile.ZipFile(path) as zf:
-                zf.extractall(tmpdir, filter="data")  # ty: ignore[unknown-argument]
-        elif low.endswith((".tar", ".tar.gz", ".tgz", ".tar.bz2", ".tbz2", ".tar.xz", ".txz")):
+                zf.extractall(tmpdir, filter="data")
+        elif low.endswith(
+            (".tar", ".tar.gz", ".tgz", ".tar.bz2", ".tbz2", ".tar.xz", ".txz")
+        ):
             with tarfile.open(path) as tf:
                 tf.extractall(tmpdir, filter="data")
-        else:
-            _decompress_single_stream(path, tmpdir)
-    except Exception as exc:
-        logger.error(f"Failed extracting {path}: {exc}")
-    return tmpdir_str
+        elif low.endswith(".gz") and not low.endswith(".tar.gz"):
+            out = Path(tmpdir) / path.stem
+            with gzip.open(path, "rb") as fin, open(out, "wb") as fout:
+                fout.write(fin.read())
+        elif low.endswith(".bz2") and not low.endswith(".tar.bz2"):
+            out = Path(tmpdir) / path.stem
+            with bz2.open(path, "rb") as fin, open(out, "wb") as fout:
+                fout.write(fin.read())
+        elif low.endswith(".xz") and not low.endswith(".tar.xz"):
+            out = Path(tmpdir) / path.stem
+            with lzma.open(path, "rb") as fin, open(out, "wb") as fout:
+                fout.write(fin.read())
+        elif low.endswith(".zst"):
+            if zstd is None:
+                logger.error(f"zstandard not installed; cannot extract {path}")
+            else:
+                out = Path(tmpdir) / path.stem
+                with open(path, "rb") as fin:
+                    dctx = zstd.ZstdDecompressor()
+                    data = dctx.decompress(fin.read())
+                with open(out, "wb") as fout:
+                    fout.write(data)
+        elif low.endswith(".br"):
+            if brotli is None:
+                logger.error(f"brotli not installed; cannot extract {path}")
+            else:
+                out = Path(tmpdir) / path.stem
+                with open(path, "rb") as fin:
+                    data = brotli.decompress(fin.read())
+                with open(out, "wb") as fout:
+                    fout.write(data)
+    except Exception as e:
+        logger.error(f"Failed extracting {path}: {e}")
+    return tmpdir
 
 
-def collect_python_files(base: Path) -> list[Path]:
-    """Collect Python files under base, including inside supported archives."""
+def collect_python_files(base: Path):
+    files = []
 
-    files: list[Path] = []
-
-    def walk(current: Path) -> None:
-        from loguru import logger
-
-        if should_skip_dir(current.name):
+    def walk(p: Path):
+        if should_skip_dir(p.name):
             return
         try:
-            for item in current.iterdir():
+            for item in p.iterdir():
                 if item.is_dir():
                     walk(item)
                 elif item.is_file():
@@ -186,304 +163,276 @@ def collect_python_files(base: Path) -> list[Path]:
                         files.append(item)
                     elif is_supported_archive(item):
                         tmp = extract_archive(item)
-                        files.extend(sorted(Path(tmp).rglob("*.py")))
+                        files.extend(Path(tmp).rglob("*.py"))
         except PermissionError:
-            logger.warning(f"Permission denied: {current}")
+            logger.warning(f"Permission denied: {p}")
 
     walk(base)
     return files
 
 
-def _line_span_for_node(wrapper: cst.MetadataWrapper, node: cst.CSTNode) -> tuple[int, int]:
-    """Return 1-based (start_line, end_line) for a CST node."""
-    pos = wrapper.resolve(cst.metadata.PositionProvider)[node]
-    return pos.start.line, pos.end.line
-
-
-def _extract_constant_name(assign: cst.Assign) -> str | None:
-    """Return the identifier name for a simple single-target assignment, or None."""
-    if len(assign.targets) != 1:
+def get_module_docstring_line_span(tree: ast.Module) -> tuple[int, int | None] | None:
+    if not tree.body:
         return None
-    target = assign.targets[0].target
-    if isinstance(target, cst.Name):
-        return target.value
+    first = tree.body[0]
+    if (
+        isinstance(first, ast.Expr)
+        and isinstance(first.value, ast.Constant)
+        and isinstance(first.value.value, str)
+    ):
+        return first.lineno, first.end_lineno
     return None
 
 
-def extract_objects_with_cst(code: str, file_path: str = "") -> list[ExtractedObject]:
-    """Extract top-level functions, classes, and simple constants using LibCST."""
-    from loguru import logger
+def source_segment(
+    code: str, node: Assign | AsyncFunctionDef | ClassDef | FunctionDef
+) -> str | None:
+    seg = ast.get_source_segment(code, node)
+    if seg is not None:
+        return seg
+    if hasattr(node, "lineno") and hasattr(node, "end_lineno"):
+        lines = code.splitlines(keepends=True)
+        return "".join(lines[node.lineno - 1 : node.end_lineno])
+    return None
 
+
+def is_simple_constant_assign(node: ast.Assign) -> bool:
+    return len(node.targets) == 1 and isinstance(node.targets[0], ast.Name)
+
+
+def extract_with_ast(code: str):
+    objects = []
     try:
-        module = cst.parse_module(code)
-    except cst.ParserSyntaxError as exc:
-        logger.error(f"LibCST parse failed for {file_path or '<memory>'}: {exc}")
-        return []
-
-    wrapper = cst.MetadataWrapper(module)
-    objects: list[ExtractedObject] = []
-
-    for stmt in wrapper.module.body:
-        if isinstance(stmt, cst.FunctionDef):
-            snippet = wrapper.module.code_for_node(stmt)
-            start_line, end_line = _line_span_for_node(wrapper, stmt)
+        tree = ast.parse(code)
+    except Exception as e:
+        logger.error(f"AST parse failed: {e}")
+        return objects
+    for node in tree.body:
+        if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
+            snippet = source_segment(code, node)
+            if not snippet:
+                continue
             objects.append(
-                ExtractedObject(
-                    file=file_path,
-                    name=stmt.name.value,
-                    kind="function",
-                    snippet=snippet,
-                    hash=sha256(snippet.strip()),
-                    lineno=start_line,
-                    end_lineno=end_line,
-                )
+                {
+                    "name": node.name,
+                    "kind": "function",
+                    "snippet": snippet,
+                    "lineno": node.lineno,
+                    "end_lineno": node.end_lineno,
+                }
             )
-        elif isinstance(stmt, cst.ClassDef):
-            snippet = wrapper.module.code_for_node(stmt)
-            start_line, end_line = _line_span_for_node(wrapper, stmt)
+        elif isinstance(node, ast.ClassDef):
+            snippet = source_segment(code, node)
+            if not snippet:
+                continue
             objects.append(
-                ExtractedObject(
-                    file=file_path,
-                    name=stmt.name.value,
-                    kind="class",
-                    snippet=snippet,
-                    hash=sha256(snippet.strip()),
-                    lineno=start_line,
-                    end_lineno=end_line,
-                )
+                {
+                    "name": node.name,
+                    "kind": "class",
+                    "snippet": snippet,
+                    "lineno": node.lineno,
+                    "end_lineno": node.end_lineno,
+                }
             )
-        elif isinstance(stmt, cst.SimpleStatementLine) and len(stmt.body) == 1:
-            inner = stmt.body[0]
-            if isinstance(inner, cst.Assign):
-                const_name = _extract_constant_name(inner)
-                if const_name is None or const_name in {
-                    "__all__",
-                    "__version__",
-                    "__doc__",
-                }:
-                    continue
-                snippet = wrapper.module.code_for_node(stmt)
-                start_line, end_line = _line_span_for_node(wrapper, stmt)
-                objects.append(
-                    ExtractedObject(
-                        file=file_path,
-                        name=const_name,
-                        kind="constant",
-                        snippet=snippet,
-                        hash=sha256(snippet.strip()),
-                        lineno=start_line,
-                        end_lineno=end_line,
-                    )
-                )
-
+        elif isinstance(node, ast.Assign) and is_simple_constant_assign(node):
+            name = node.targets[0].id
+            if name in {"__all__", "__version__", "__doc__"}:
+                continue
+            snippet = source_segment(code, node)
+            if not snippet:
+                continue
+            objects.append(
+                {
+                    "name": name,
+                    "kind": "constant",
+                    "snippet": snippet,
+                    "lineno": node.lineno,
+                    "end_lineno": node.end_lineno,
+                }
+            )
     return objects
 
 
-def process_file(path_str: str) -> list[ExtractedObject]:
-    """Read a Python file and return extracted top-level objects."""
+def extract_with_tree_sitter(code: str):
+    if not TREE_SITTER_AVAILABLE:
+        return extract_with_ast(code)
+    try:
+        parser = Parser()
+        lang = tree_sitter_python.language()
+        try:
+            parser.language = Language(lang)
+        except AttributeError:
+            parser.language = lang
+        parser.parse(code.encode("utf-8"))
+    except Exception as e:
+        logger.warning(f"Tree-sitter failed; falling back to AST: {e}")
+        return extract_with_ast(code)
+    return extract_with_ast(code)
 
+
+def extract_objects(code: str):
+    if TREE_SITTER_AVAILABLE:
+        return extract_with_tree_sitter(code)
+    return extract_with_ast(code)
+
+
+def process_file(path_str: str):
     path = Path(path_str)
     code = safe_read_text(path)
     if code is None:
         return []
-    return [obj for obj in extract_objects_with_cst(code, str(path)) if obj.snippet.strip()]
-
-
-def get_utils_path(base: Path, custom_output: Path | None = None) -> Path:
-    """Resolve the target path for deduplicated objects."""
-    if custom_output is not None:
-        return custom_output
-    candidate = base / "utils.py"
-    if not candidate.exists():
-        return candidate
-    idx = 1
-    while True:
-        numbered = base / f"utils_{idx}.py"
-        if not numbered.exists():
-            return numbered
-        idx += 1
-
-
-def write_utils_file(path: Path, objects: Iterable[ExtractedObject], dry_run: bool = False) -> bool:
-    """Write deduplicated objects to path after validating CST syntax."""
-    from loguru import logger
-
-    seen: set[tuple[str, str]] = set()
-    parts: list[str] = []
-    for obj in objects:
-        key = (obj.hash, obj.name)
-        if key in seen:
+    objs = extract_objects(code)
+    out = []
+    for obj in objs:
+        stripped = obj["snippet"].strip()
+        if not stripped:
             continue
-        seen.add(key)
-        parts.append(obj.snippet.rstrip())
+        out.append(
+            {
+                "file": str(path),
+                "name": obj["name"],
+                "kind": obj["kind"],
+                "snippet": obj["snippet"],
+                "hash": sha256(stripped),
+                "lineno": obj["lineno"],
+                "end_lineno": obj["end_lineno"],
+            }
+        )
+    return out
 
-    if not parts:
-        return False
 
+def get_utils_path(base: Path) -> Path:
+    p = base / "utils.py"
+    if not p.exists():
+        return p
+    i = 1
+    while True:
+        cand = base / f"utils_{i}.py"
+        if not cand.exists():
+            return cand
+        i += 1
+
+
+def write_utils_file(path: Path, objects) -> bool:
+    names_seen = set()
+    parts = []
+    for obj in objects:
+        key = obj["hash"], obj["name"]
+        if key in names_seen:
+            continue
+        names_seen.add(key)
+        parts.append(obj["snippet"].rstrip())
     content = "\n\n".join(parts).rstrip() + "\n"
     try:
-        cst.parse_module(content)
-    except cst.ParserSyntaxError as exc:
-        logger.error(f"Generated {path.name} has syntax error: {exc}")
+        ast.parse(content)
+    except SyntaxError as e:
+        logger.error(f"Generated {path.name} has syntax error: {e}")
         return False
-
-    if dry_run:
-        logger.info(f"[dry-run] Would write {len(parts)} objects to {path}")
-        return True
     return safe_write_text(path, content)
 
 
-class _RemoveTargetObjectsTransformer(cst.CSTTransformer):
-    """Remove top-level statements whose 1-based line ranges match target ranges."""
-
-    def __init__(self, target_ranges: set[tuple[int, int]], wrapper: cst.MetadataWrapper) -> None:
-        super().__init__()
-        self._target_ranges = target_ranges
-        self._wrapper = wrapper
-
-    def leave_Module(self, original_node: cst.Module, updated_node: cst.Module) -> cst.Module:
-        kept_body: list[cst.BaseStatement] = []
-        for stmt in updated_node.body:
-            if isinstance(stmt, cst.BaseStatement):
-                pos = self._wrapper.resolve(cst.metadata.PositionProvider)[stmt]
-                if (pos.start.line, pos.end.line) in self._target_ranges:
-                    continue
-            kept_body.append(stmt)
-        return updated_node.with_changes(body=kept_body)
+_ENCODING_RE = re.compile(r"^#.*coding[:=]\s*([-\w.]+)")
 
 
-def _build_from_import(module_name: str, names: Sequence[str]) -> cst.SimpleStatementLine:
-    """Construct a `from <module_name> import (<names>)` statement node."""
-    sorted_names = sorted(set(names))
-    if len(sorted_names) == 1:
-        single: Sequence[cst.ImportAlias] = [cst.ImportAlias(name=cst.Name(sorted_names[0]))]
-        single_node = cst.ImportFrom(
-            module=cst.Name(module_name),
-            names=single,
-        )
-        return cst.SimpleStatementLine(body=[single_node])
-
-    aliases = [
-        cst.ImportAlias(
-            name=cst.Name(n),
-            comma=cst.Comma(whitespace_after=cst.SimpleWhitespace(" ")),
-        )
-        for n in sorted_names[:-1]
-    ]
-    aliases.append(cst.ImportAlias(name=cst.Name(sorted_names[-1])))
-    multi_node = cst.ImportFrom(
-        module=cst.Name(module_name),
-        names=aliases,
-        lpar=cst.LeftParen(),
-        rpar=cst.RightParen(),
-    )
-    return cst.SimpleStatementLine(body=[multi_node])
-
-
-def _find_import_insertion_index(
-    body: Sequence[cst.BaseStatement],
-) -> int:
-    """Find the statement index immediately after a module docstring if present."""
-    from libcst import matchers as m
-
-    if not body:
-        return 0
-    first = body[0]
-    if m.matches(
-        first,
-        m.SimpleStatementLine(body=[m.Expr(value=m.SimpleString())]),
-    ):
-        return 1
-    return 0
-
-
-def transform_source_for_move(
-    code: str,
-    ranges_and_names: Iterable[tuple[int, int, str]],
-    utils_module_name: str,
-) -> str | None:
-    """Remove duplicate top-level definitions and insert an import from utils_module_name."""
-    from loguru import logger
-
-    pairs = list(ranges_and_names)
-    if not pairs:
-        return None
-
-    target_ranges = {(start, end) for start, end, _ in pairs}
-    imported_names = sorted({name for _, _, name in pairs})
-
+def find_import_insertion_index(code: str) -> int:
+    lines = code.splitlines(keepends=True)
+    idx = 0
+    if idx < len(lines) and lines[idx].startswith("#!"):
+        idx += 1
+    if idx < len(lines) and _ENCODING_RE.match(lines[idx]):
+        idx += 1
+    elif idx + 1 < len(lines) and _ENCODING_RE.match(lines[idx + 1]) and idx == 0:
+        idx += 2
     try:
-        module = cst.parse_module(code)
-    except cst.ParserSyntaxError as exc:
-        logger.error(f"Failed parsing source before move: {exc}")
-        return None
+        tree = ast.parse(code)
+        docspan = get_module_docstring_line_span(tree)
+        if docspan:
+            _, end_lineno = docspan
+            idx = max(idx, end_lineno)
+    except Exception:
+        pass
+    return idx
 
-    wrapper = cst.MetadataWrapper(module)
-    removed_module = wrapper.visit(_RemoveTargetObjectsTransformer(target_ranges, wrapper))
 
-    import_stmt = _build_from_import(utils_module_name, imported_names)
-    new_body = list(removed_module.body)
-    insert_idx = _find_import_insertion_index(new_body)
-    new_body.insert(insert_idx, import_stmt)
+def add_import_line(code: str, module_name: str, names) -> str:
+    names = sorted(set(names))
+    if not names:
+        return code
+    import_line = f"from {module_name} import ({', '.join(names)})\n"
+    if import_line in code:
+        return code
+    lines = code.splitlines(keepends=True)
+    idx = find_import_insertion_index(code)
+    lines.insert(idx, import_line)
+    return "".join(lines)
 
-    final_module = removed_module.with_changes(body=new_body)
-    rendered = final_module.code
-    try:
-        cst.parse_module(rendered)
-    except cst.ParserSyntaxError as exc:
-        logger.error(f"Transformed code failed CST validation: {exc}")
-        return None
-    return rendered
+
+def merge_overlapping_ranges(ranges):
+    if not ranges:
+        return []
+    ranges = sorted(ranges)
+    merged = [list(ranges[0])]
+    for s, e in ranges[1:]:
+        last = merged[-1]
+        if s <= last[1]:
+            last[1] = max(last[1], e)
+        else:
+            merged.append([s, e])
+    return [(s, e) for s, e in merged]
+
+
+def remove_line_ranges(code: str, ranges) -> str:
+    lines = code.splitlines(keepends=True)
+    zero_based = [(s - 1, e - 1) for s, e in ranges]
+    merged = merge_overlapping_ranges(zero_based)
+    out = []
+    cursor = 0
+    for s, e in merged:
+        out.extend(lines[cursor:s])
+        cursor = e + 1
+    out.extend(lines[cursor:])
+    text = "".join(out)
+    text = re.sub(r"\n{3,}", "\n\n", text)
+    return text
 
 
 def file_is_under_base(path: Path, base: Path) -> bool:
-    """Return True if resolving path stays within base directory."""
     try:
         path.resolve().relative_to(base.resolve())
         return True
-    except OSError:
-        return False
-    except ValueError:
+    except Exception:
         return False
 
 
-def update_file_for_move(
-    path: Path,
-    objects_to_remove: Iterable[ExtractedObject],
-    utils_module_name: str,
-    dry_run: bool = False,
-) -> bool:
-    """Update a source file to remove moved objects and import them from utils_module_name."""
-    from loguru import logger
-
+def update_file_for_move(path: Path, objects_to_remove, utils_module_name: str) -> bool:
     code = safe_read_text(path)
     if code is None:
         return False
-
-    ranges_and_names = [
-        (obj.lineno, obj.end_lineno, obj.name)
-        for obj in objects_to_remove
-        if obj.lineno > 0 and obj.end_lineno >= obj.lineno
-    ]
-    if not ranges_and_names:
-        logger.warning(f"No valid line ranges to remove in {path}")
+    ranges = []
+    names = []
+    for obj in objects_to_remove:
+        if obj.get("lineno") and obj.get("end_lineno"):
+            ranges.append((obj["lineno"], obj["end_lineno"]))
+            names.append(obj["name"])
+    if not ranges:
+        logger.warning(f"No valid ranges to remove in {path}")
         return False
-
-    updated_code = transform_source_for_move(code, ranges_and_names, utils_module_name)
-    if updated_code is None:
+    new_code = remove_line_ranges(code, ranges)
+    try:
+        ast.parse(new_code)
+    except SyntaxError as e:
+        logger.error(f"After removal, {path} is invalid: {e}")
         return False
+    new_code = add_import_line(new_code, utils_module_name, names)
+    try:
+        ast.parse(new_code)
+    except SyntaxError as e:
+        logger.error(f"After adding import, {path} is invalid: {e}")
+        return False
+    return safe_write_text(path, new_code)
 
-    if dry_run:
-        logger.info(f"[dry-run] Would update {path}")
-        return True
-    return safe_write_text(path, updated_code)
 
-
-def _parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
-    """Parse CLI arguments for duplicate detection and consolidation."""
-
-    from dh import MAX_WORKERS
-
+def main() -> None:
     parser = argparse.ArgumentParser(
         description="Find repeated top-level Python objects and optionally move/copy them to utils.py"
     )
@@ -500,169 +449,72 @@ def _parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
         help="Copy duplicate objects to utils.py without modifying source files",
     )
     parser.add_argument(
-        "-n",
-        "--dry-run",
-        action="store_true",
-        help="Preview changes without writing files to disk",
-    )
-    parser.add_argument(
-        "-o",
-        "--output",
-        type=Path,
-        default=None,
-        help="Target path for consolidated utils module (default: auto utils.py)",
-    )
-    parser.add_argument(
-        "-w",
-        "--workers",
-        type=int,
-        default=max(1, MAX_WORKERS),
-        help="Number of worker processes for file analysis",
-    )
-    parser.add_argument(
         "-j",
-        "--json",
-        action="store_true",
-        help="Output results as JSON",
+        "--jobs",
+        type=int,
+        default=max(1, mp.cpu_count() - 1),
+        help="Worker process count",
     )
     parser.add_argument(
-        "-l",
-        "--log-level",
-        default="INFO",
-        help="DEBUG, INFO, WARNING, ERROR",
+        "--log-level", default="INFO", help="DEBUG, INFO, WARNING, ERROR"
     )
-    return parser.parse_args(argv)
-
-
-def main(argv: Sequence[str] | None = None) -> int:
-    """Run duplicate object discovery and optional consolidation."""
-
-    from loguru import logger
-
-    args = _parse_args(argv)
+    args = parser.parse_args()
     if args.move and args.copy:
         logger.error("Choose only one of --move or --copy.")
-        return 2
-
+        sys.exit(2)
     logger.remove()
-    logger.add(sys.stderr, level=str(args.log_level).upper())
-
+    logger.add(sys.stderr, level=args.log_level.upper())
     base = Path.cwd()
     files = collect_python_files(base)
     if not files:
-        if args.json:
-            print(json.dumps({"files": 0, "duplicate_groups": []}))
-        else:
-            print("No Python files found.")
-        return 0
-
-    workers = max(1, int(args.workers))
-    with mp.Pool(processes=workers) as pool:
+        print("No Python files found.")
+        return
+    with mp.Pool(processes=max(1, args.jobs)) as pool:
         nested = pool.map(process_file, [str(p) for p in files])
-
     all_objects = [obj for sub in nested for obj in sub]
     if not all_objects:
-        if args.json:
-            print(json.dumps({"files": len(files), "duplicate_groups": []}))
-        else:
-            print("No top-level objects found.")
-        return 0
-
-    by_hash: dict[str, list[ExtractedObject]] = defaultdict(list)
+        print("No top-level objects found.")
+        return
+    by_hash = defaultdict(list)
     for obj in all_objects:
-        by_hash[obj.hash].append(obj)
-
+        by_hash[obj["hash"]].append(obj)
     duplicate_groups = {h: group for h, group in by_hash.items() if len(group) > 1}
     if not duplicate_groups:
-        if args.json:
-            print(json.dumps({"files": len(files), "duplicate_groups": []}))
-        else:
-            print("No duplicates found.")
-        return 0
-
-    if args.json and not args.move and not args.copy:
-        payload = {
-            "files": len(files),
-            "duplicate_groups": [
-                {
-                    "hash": h,
-                    "items": [
-                        {
-                            "file": item.file,
-                            "name": item.name,
-                            "kind": item.kind,
-                            "lineno": item.lineno,
-                            "end_lineno": item.end_lineno,
-                        }
-                        for item in group
-                    ],
-                }
-                for h, group in duplicate_groups.items()
-            ],
-        }
-        print(json.dumps(payload, indent=2))
-        return 0
-
-    if not args.json:
-        print(f"Found {len(duplicate_groups)} duplicate content groups.")
-
+        print("No duplicates found.")
+        return
+    print(f"Found {len(duplicate_groups)} duplicate content groups.")
     if not args.move and not args.copy:
         for h, group in duplicate_groups.items():
             print(f"Duplicate {h[:12]}:")
-            for item in group:
-                print(f"  {item.file} :: {item.name} ({item.kind}) lines {item.lineno}-{item.end_lineno}")
-        return 0
-
-    custom_out: Path | None = args.output
-    utils_path = get_utils_path(base, custom_out)
+            for g in group:
+                print(
+                    f"  {g['file']} :: {g['name']} ({g['kind']}) lines {g['lineno']}-{g['end_lineno']}"
+                )
+        return
+    utils_path = get_utils_path(base)
     utils_module_name = utils_path.stem
     utils_objects = [group[0] for group in duplicate_groups.values()]
-
-    if not write_utils_file(utils_path, utils_objects, dry_run=bool(args.dry_run)):
+    if not write_utils_file(utils_path, utils_objects):
         logger.error("Aborting because utils file could not be written.")
-        return 1
-
-    if not args.json:
-        print(f"Wrote deduplicated objects to {utils_path}")
-
+        sys.exit(1)
+    print(f"Wrote deduplicated objects to {utils_path}")
     if args.copy:
-        if args.json:
-            print(json.dumps({"utils_path": str(utils_path), "mode": "copy", "updated": []}))
-        else:
-            print("Copy mode complete; source files unchanged.")
-        return 0
-
-    by_file: dict[str, list[ExtractedObject]] = defaultdict(list)
+        print("Copy mode complete; source files unchanged.")
+        return
+    by_file = defaultdict(list)
     for group in duplicate_groups.values():
         for obj in group:
-            candidate = Path(obj.file)
-            if candidate.exists() and candidate.suffix == ".py" and file_is_under_base(candidate, base):
-                if candidate.resolve() == utils_path.resolve():
+            p = Path(obj["file"])
+            if p.exists() and p.suffix == ".py" and file_is_under_base(p, base):
+                if p.resolve() == utils_path.resolve():
                     continue
-                by_file[str(candidate)].append(obj)
-
-    updated_files: list[str] = []
+                by_file[str(p)].append(obj)
     for file_str, objs in by_file.items():
-        if update_file_for_move(Path(file_str), objs, utils_module_name, dry_run=bool(args.dry_run)):
-            updated_files.append(file_str)
-            if not args.json:
-                print(f"Updated {file_str}")
+        ok = update_file_for_move(Path(file_str), objs, utils_module_name)
+        if ok:
+            print(f"Updated {file_str}")
         else:
             logger.error(f"Failed to update {file_str}")
-
-    if args.json:
-        print(
-            json.dumps(
-                {
-                    "utils_path": str(utils_path),
-                    "mode": "move",
-                    "dry_run": bool(args.dry_run),
-                    "updated": updated_files,
-                },
-                indent=2,
-            )
-        )
-    return 0
 
 
 if __name__ == "__main__":

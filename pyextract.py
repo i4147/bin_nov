@@ -1,72 +1,82 @@
 #!/data/data/com.termux/files/usr/bin/env python
-
 """
-Extract the functions, classes and constants of Python sources and archives. Parses with ast, LibCST or tree-sitter (--parser), writes the entities with the per-entity, per-type, per-folder, JSON or SQLite layout (--layout), skips the tests with --skip-tests and also reads the .py members of zip, wheel, tar and zstd archives.
+pyextract — unified Python code-entity extractor.
 
-Usage:
-    pyextract {extract,nodes,sexpr,funcnames} [options] [paths ...]
+Merges the behavior of 16 original scripts into a single CLI with subcommands.
 
-Positional arguments:
-    paths ... Files/dirs to scan (default: current directory). file
+Migration map (original script -> new invocation):
+    cext.py         -> pyextract extract --parser treesitter --layout per-entity --imports-file --archives
+    ex_const.py     -> pyextract extract --parser ast --constants-only --dedupe --layout by-type
+    ex_nodes.py     -> pyextract nodes --kind func
+    exconst.py      -> pyextract extract --parser libcst --constants-only
+    excst.py        -> pyextract extract --parser libcst --layout per-entity --imports-file
+    ext.py          -> pyextract extract --parser ast --layout by-type --include-nested --skip-tests
+    extcode.py      -> pyextract extract --parser treesitter --layout per-folder
+    extcst.py       -> pyextract extract --parser libcst --layout per-entity --metadata
+    extfc.py        -> pyextract extract --parser treesitter --layout per-folder
+    extt.py         -> pyextract extract --parser treesitter --layout per-folder --toc
+    gen_s_expr.py   -> pyextract sexpr FILE
+    getfuncnames.py -> pyextract funcnames FILE
+    gext2.py        -> pyextract extract --parser ast --layout per-entity --archives --clean
+    gextco.py       -> pyextract extract --parser ast --layout lists
+    gextdb.py       -> pyextract extract --parser ast --layout sqlite --sqlite-path /sdcard/ext.db
+    tsext.py        -> pyextract extract --parser treesitter --layout lists
 
-Subcommands:
-    extract Extract code entities. nodes Dump top-level tree-sitter nodes per folder. sexpr Print tree-sitter S-expression for a file. funcnames List function names in a Python file.
-
-Options:
-    -d, --dir Root directory (alternative to positional `paths`). -o, --output Output directory (default: ./output). --parser Parsing backend (default: ast). --layout Output layout (default: per-entity). --sqlite-path SQLite file (used by --layout sqlite). --include-nested Include methods and nested defs/classes. --constants-only Extract only UPPERCASE constants. --skip-tests Skip test/tests/examples directories. --archives Also walk .zip/.whl/.tar[.gz]/.zst archives. --imports-file Write a global_imports.py aggregating imports. ... plus 8 more; run pyextract --help for the full list.
-
-Examples:
-    $ pyextract extract -o out/ src/ --layout by-type
-
-Command-line script:
-    run python pyextract.py or the pyextract command.
-
+Third-party packages (all optional):
+    tree-sitter, tree-sitter-python  -> --parser treesitter, `nodes`, `sexpr`
+    libcst                           -> --parser libcst
+    zstandard                        -> .zst archive support
 """
 
 from __future__ import annotations
 
+import argparse
+import ast
+import hashlib
+import io
 import json
+import logging
 import multiprocessing as mp
 import os
+import re
 import shutil
 import sqlite3
+import sys
 import tarfile
 import zipfile
 from collections import defaultdict
-from typing import cast
-
-import argparse
-import io
-from typing import TYPE_CHECKING
-import ast
 from dataclasses import dataclass, field
 from pathlib import Path
-import re
-
-from loguru import logger
-from typing import Any, Iterable, Iterator, Optional
+from typing import Iterable, Iterator, Optional
 
 try:
     import tree_sitter
     import tree_sitter_python
 
     HAS_TS = True
-except Exception:
+except Exception:  # pragma: no cover
     HAS_TS = False
+
 try:
     import libcst as cst
 
     HAS_LIBCST = True
-except Exception:
+except Exception:  # pragma: no cover
     HAS_LIBCST = False
+
 try:
     import zstandard as zstd
 
     HAS_ZSTD = True
-except Exception:
+except Exception:  # pragma: no cover
     HAS_ZSTD = False
-log = logger
-ARCHIVE_EXTS: tuple[str, ...] = (
+
+logging.basicConfig(
+    level=logging.INFO, format="%(asctime)s [%(levelname)s] %(message)s"
+)
+log = logging.getLogger("pyextract")
+
+ARCHIVE_EXTS = (
     ".whl",
     ".zip",
     ".tar",
@@ -77,14 +87,25 @@ ARCHIVE_EXTS: tuple[str, ...] = (
     ".zst",
 )
 UPPER_RE = re.compile(r"^[A-Z_][A-Z0-9_]*$")
-DEFAULT_SKIP_TESTS: set[str] = {"test", "tests", "examples"}
+DEFAULT_SKIP_DIRS = {
+    "__pycache__",
+    ".git",
+    ".venv",
+    "venv",
+    "site-packages",
+    ".mypy_cache",
+    ".pytest_cache",
+    "node_modules",
+    "output",
+}
+DEFAULT_SKIP_TESTS = {"test", "tests", "examples"}
 
 
-@dataclass(slots=True)
+@dataclass
 class Entity:
     name: str
     full_name: str
-    type: str
+    type: str  # 'function' | 'class' | 'constant'
     source: str
     path: str
     imports: list[str] = field(default_factory=list)
@@ -122,14 +143,15 @@ def is_archive(path: Path) -> bool:
 def discover(
     root: Path, skip_dirs: set[str], skip_tests: bool, include_archives: bool
 ) -> tuple[list[Path], list[Path]]:
-
     skip = set(skip_dirs)
     if skip_tests:
         skip |= DEFAULT_SKIP_TESTS
     py_files: list[Path] = []
     archives: list[Path] = []
     for dirpath, dirnames, filenames in os.walk(root):
-        dirnames[:] = [d for d in dirnames if d not in skip and not Path(dirpath, d).is_symlink()]
+        dirnames[:] = [
+            d for d in dirnames if d not in skip and not Path(dirpath, d).is_symlink()
+        ]
         for fn in filenames:
             p = Path(dirpath) / fn
             if p.is_symlink():
@@ -144,7 +166,6 @@ def discover(
 
 
 def iter_archive_python(archive: Path) -> Iterator[tuple[str, str]]:
-
     n = archive.name.lower()
     if n.endswith((".whl", ".zip")):
         try:
@@ -159,19 +180,20 @@ def iter_archive_python(archive: Path) -> Iterator[tuple[str, str]]:
                     except Exception:
                         continue
         except (zipfile.BadZipFile, OSError) as e:
-            log.error("bad zip {}: {}", archive, e)
+            log.error("bad zip %s: %s", archive, e)
         return
+
     try:
         if n.endswith(".zst"):
             if not HAS_ZSTD:
-                log.warning("zstandard not installed, skipping {}", archive)
+                log.warning("zstandard not installed, skipping %s", archive)
                 return
             raw = zstd.ZstdDecompressor().decompress(archive.read_bytes())
             tf = tarfile.open(fileobj=io.BytesIO(raw))
         else:
             tf = tarfile.open(archive, "r:*")
     except (tarfile.TarError, OSError) as e:
-        log.error("cannot open {}: {}", archive, e)
+        log.error("cannot open %s: %s", archive, e)
         return
     with tf:
         for member in tf.getmembers():
@@ -188,11 +210,11 @@ def iter_archive_python(archive: Path) -> Iterator[tuple[str, str]]:
                 continue
 
 
-def _slice_ast_node(node: ast.expr | ast.stmt, source_lines: list[str]) -> str:
+def _slice_ast_node(node: ast.AST, source_lines: list[str]) -> str:
     start = node.lineno - 1
     decs = getattr(node, "decorator_list", None) or []
     if decs:
-        start = min(start, *(d.lineno - 1 for d in decs))
+        start = min(start, min(d.lineno - 1 for d in decs))
     end = getattr(node, "end_lineno", node.lineno) or node.lineno
     end = min(end, len(source_lines))
     if start >= end:
@@ -200,14 +222,16 @@ def _slice_ast_node(node: ast.expr | ast.stmt, source_lines: list[str]) -> str:
     lines = source_lines[start:end]
     first_col = node.col_offset
     if decs:
-        first_col = min(first_col, *(d.col_offset for d in decs))
+        first_col = min(first_col, min(d.col_offset for d in decs))
     if first_col and len(lines[0]) > first_col:
         lines[0] = lines[0][first_col:]
     return "".join(lines)
 
 
 class _ASTExtractor(ast.NodeVisitor):
-    def __init__(self, source: str, path: str, include_nested: bool, constants_only: bool) -> None:
+    def __init__(
+        self, source: str, path: str, include_nested: bool, constants_only: bool
+    ) -> None:
         self.source_lines = source.splitlines(keepends=True)
         self.path = path
         self.include_nested = include_nested
@@ -217,10 +241,10 @@ class _ASTExtractor(ast.NodeVisitor):
         self._class_stack: list[str] = []
         self._scope_stack: list[str] = []
 
-    def _slice(self, node: ast.expr | ast.stmt) -> str:
+    def _slice(self, node: ast.AST) -> str:
         return _slice_ast_node(node, self.source_lines)
 
-    def _record_import(self, node: ast.stmt) -> None:
+    def _record_import(self, node: ast.AST) -> None:
         try:
             src = ast.unparse(node)
         except Exception:
@@ -261,7 +285,7 @@ class _ASTExtractor(ast.NodeVisitor):
     def visit_AsyncFunctionDef(self, node: ast.AsyncFunctionDef) -> None:
         self._handle_function(node)
 
-    def _handle_function(self, node: ast.FunctionDef | ast.AsyncFunctionDef) -> None:
+    def _handle_function(self, node: ast.AST) -> None:
         parent = "_".join(self._class_stack)
         full = "_".join(self._class_stack + self._scope_stack + [node.name])
         in_class = bool(self._class_stack)
@@ -329,7 +353,7 @@ def extract_ast(
     try:
         tree = ast.parse(source, filename=path)
     except SyntaxError as e:
-        log.warning("syntax error in {}: {}", path, e)
+        log.warning("syntax error in %s: %s", path, e)
         return [], []
     ex = _ASTExtractor(source, path, include_nested, constants_only)
     ex.visit(tree)
@@ -345,34 +369,33 @@ def _extract_libcst_impl(
     try:
         module = cst.parse_module(source)
     except Exception as e:
-        log.warning("libcst parse error in {}: {}", path, e)
+        log.warning("libcst parse error in %s: %s", path, e)
         return [], []
+
     entities: list[Entity] = []
     imports: list[str] = []
 
-    def _code(node: cst.CSTNode) -> str:
-
-        stmts = cast("list[cst.SimpleStatementLine | cst.BaseCompoundStatement]", [node])
-        return cst.Module(body=stmts).code.strip()
+    def _code(node) -> str:
+        return cst.Module(body=[node]).code.strip()
 
     class V(cst.CSTVisitor):
         def __init__(self) -> None:
             self.class_stack: list[str] = []
             self.scope_stack: list[str] = []
 
-        def visit_Import(self, node: cst.Import) -> None:
+        def visit_Import(self, node) -> None:
             if not self.class_stack and not self.scope_stack:
                 c = _code(node)
                 if c not in imports:
                     imports.append(c)
 
-        def visit_ImportFrom(self, node: cst.ImportFrom) -> None:
+        def visit_ImportFrom(self, node) -> None:
             if not self.class_stack and not self.scope_stack:
                 c = _code(node)
                 if c not in imports:
                     imports.append(c)
 
-        def visit_ClassDef(self, node: cst.ClassDef) -> None:
+        def visit_ClassDef(self, node) -> None:
             parent = "_".join(self.class_stack)
             full = "_".join(self.class_stack + [node.name.value])
             top = not self.class_stack and not self.scope_stack
@@ -389,10 +412,10 @@ def _extract_libcst_impl(
                 )
             self.class_stack.append(node.name.value)
 
-        def leave_ClassDef(self, node: cst.ClassDef) -> None:  # ty: ignore[lost-keyword-for-regular-parameter]
+        def leave_ClassDef(self, node) -> None:
             self.class_stack.pop()
 
-        def visit_FunctionDef(self, node: cst.FunctionDef) -> None:
+        def visit_FunctionDef(self, node) -> None:
             parent = "_".join(self.class_stack)
             full = "_".join(self.class_stack + self.scope_stack + [node.name.value])
             in_class = bool(self.class_stack)
@@ -410,10 +433,10 @@ def _extract_libcst_impl(
                 )
             self.scope_stack.append(node.name.value)
 
-        def leave_FunctionDef(self, node: cst.FunctionDef) -> None:  # ty: ignore[lost-keyword-for-regular-parameter]
+        def leave_FunctionDef(self, node) -> None:
             self.scope_stack.pop()
 
-        def visit_Assign(self, node: cst.Assign) -> None:
+        def visit_Assign(self, node) -> None:
             top = not self.class_stack and not self.scope_stack
             if not (top or include_nested):
                 return
@@ -449,7 +472,7 @@ def extract_libcst(
 _TS_PARSER = None
 
 
-def _get_ts_parser() -> Any:
+def _get_ts_parser():
     global _TS_PARSER
     if _TS_PARSER is not None:
         return _TS_PARSER
@@ -458,7 +481,7 @@ def _get_ts_parser() -> Any:
         _TS_PARSER = tree_sitter.Parser(lang)
     except TypeError:
         p = tree_sitter.Parser()
-        p.set_language(lang)  # tree_sitter<0.22 fallback
+        p.set_language(lang)
         _TS_PARSER = p
     return _TS_PARSER
 
@@ -472,24 +495,30 @@ def extract_treesitter(
     parser = _get_ts_parser()
     data = source.encode("utf-8", "replace")
     tree = parser.parse(data)
+
     entities: list[Entity] = []
     imports: list[str] = []
 
-    def text(n: Any) -> str:
+    def text(n) -> str:
         return data[n.start_byte : n.end_byte].decode("utf-8", "replace")
 
-    def name_of(n: Any) -> Optional[str]:
+    def name_of(n) -> Optional[str]:
         f = n.child_by_field_name("name")
         return text(f) if f else None
 
-    def walk(node: Any, class_stack: list[str], func_stack: list[str]) -> None:
+    def walk(node, class_stack: list[str], func_stack: list[str]) -> None:
         for child in node.children:
             t = child.type
             src_node = child
             def_node = child
+
             if t == "decorated_definition":
                 inner = next(
-                    (c for c in child.children if c.type in ("function_definition", "class_definition")),
+                    (
+                        c
+                        for c in child.children
+                        if c.type in ("function_definition", "class_definition")
+                    ),
                     None,
                 )
                 if inner is None:
@@ -497,6 +526,7 @@ def extract_treesitter(
                     continue
                 src_node, def_node = child, inner
                 t = inner.type
+
             if t == "class_definition":
                 nm = name_of(def_node) or "<anon>"
                 parent = "_".join(class_stack)
@@ -514,6 +544,7 @@ def extract_treesitter(
                     )
                 walk(def_node, class_stack + [nm], func_stack)
                 continue
+
             if t == "function_definition":
                 nm = name_of(def_node) or "<anon>"
                 parent = "_".join(class_stack)
@@ -532,11 +563,15 @@ def extract_treesitter(
                     )
                 walk(def_node, class_stack, func_stack + [nm])
                 continue
+
             if t in ("import_statement", "import_from_statement"):
                 if not class_stack and not func_stack:
                     imports.append(text(child))
                 continue
-            if t == "expression_statement" and ((not class_stack and not func_stack) or include_nested):
+
+            if t == "expression_statement" and (
+                not class_stack and not func_stack or include_nested
+            ):
                 for sub in child.children:
                     if sub.type == "assignment":
                         left = sub.child_by_field_name("left")
@@ -553,6 +588,7 @@ def extract_treesitter(
                                     )
                                 )
                 continue
+
             walk(child, class_stack, func_stack)
 
     walk(tree.root_node, [], [])
@@ -571,8 +607,7 @@ def _extract(
         return extract_libcst(source, path, include_nested, constants_only)
     if parser_name == "treesitter":
         return extract_treesitter(source, path, include_nested, constants_only)
-    msg = f"unknown parser: {parser_name}"
-    raise ValueError(msg)
+    raise ValueError(f"unknown parser: {parser_name}")
 
 
 def _dedupe_entities(entities: list[Entity]) -> list[Entity]:
@@ -600,16 +635,16 @@ def _unique_path(directory: Path, stem: str, suffix: str) -> Path:
     return p
 
 
-def write_per_entity(entities: list[Entity], out_dir: Path, write_metadata: bool = False) -> dict[str, int]:
-
-    from dh import atomic_write
-
+def write_per_entity(
+    entities: list[Entity], out_dir: Path, write_metadata: bool = False
+) -> dict[str, int]:
     out_dir.mkdir(parents=True, exist_ok=True)
     counts: dict[str, int] = defaultdict(int)
     for e in entities:
         sub = out_dir / e.type
         sub.mkdir(parents=True, exist_ok=True)
         fp = _unique_path(sub, _safe_name(e.full_name), ".py")
+
         body = ""
         if e.imports and not e.parent:
             body += "\n".join(e.imports) + "\n\n"
@@ -619,9 +654,10 @@ def write_per_entity(entities: list[Entity], out_dir: Path, write_metadata: bool
         try:
             ast.parse(body)
         except SyntaxError:
-            log.debug("generated file {} has parse warnings (kept)", fp)
-        atomic_write(fp, body, encoding="utf-8")
+            log.debug("generated file %s has parse warnings (kept)", fp)
+        fp.write_text(body, encoding="utf-8")
         counts[e.type] += 1
+
         if write_metadata:
             meta = {
                 "name": e.name,
@@ -635,10 +671,8 @@ def write_per_entity(entities: list[Entity], out_dir: Path, write_metadata: bool
                 "imports": e.imports,
                 "decorators": e.decorators,
             }
-            atomic_write(
-                (sub / (fp.stem + ".json")),
-                json.dumps(meta, indent=2, ensure_ascii=False),
-                encoding="utf-8",
+            (sub / (fp.stem + ".json")).write_text(
+                json.dumps(meta, indent=2, ensure_ascii=False), encoding="utf-8"
             )
     return counts
 
@@ -647,16 +681,16 @@ def write_by_type(entities: list[Entity], out_dir: Path) -> None:
     out_dir.mkdir(parents=True, exist_ok=True)
 
     def _dump(fname: str, es: list[Entity]) -> None:
-        from dh import atomic_write
-
         body = "\n\n".join(e.source.rstrip() for e in es)
         if body and not body.endswith("\n"):
             body += "\n"
-        atomic_write((out_dir / fname), body, encoding="utf-8")
+        (out_dir / fname).write_text(body, encoding="utf-8")
 
     _dump("classes.py", [e for e in entities if e.type == "class" and not e.parent])
     _dump("nested_classes.py", [e for e in entities if e.type == "class" and e.parent])
-    _dump("functions.py", [e for e in entities if e.type == "function" and not e.parent])
+    _dump(
+        "functions.py", [e for e in entities if e.type == "function" and not e.parent]
+    )
     _dump(
         "nested_functions.py",
         [e for e in entities if e.type == "function" and e.parent],
@@ -665,9 +699,6 @@ def write_by_type(entities: list[Entity], out_dir: Path) -> None:
 
 
 def write_per_folder(entities: list[Entity], out_dir: Path, toc: bool = False) -> None:
-
-    from dh import atomic_write
-
     cwd = Path.cwd().resolve()
     groups: dict[Path, list[Entity]] = defaultdict(list)
     for e in entities:
@@ -677,10 +708,12 @@ def write_per_folder(entities: list[Entity], out_dir: Path, toc: bool = False) -
         except (ValueError, OSError):
             rel = Path(src.parent.name or ".")
         groups[rel].append(e)
+
     for rel, ents in groups.items():
         target_dir = out_dir / rel
         target_dir.mkdir(parents=True, exist_ok=True)
         parts: list[str] = ["#!/usr/bin/env python", ""]
+
         if toc:
             by_file: dict[str, list[Entity]] = defaultdict(list)
             for e in ents:
@@ -688,9 +721,14 @@ def write_per_folder(entities: list[Entity], out_dir: Path, toc: bool = False) -
             parts += ["#" + "=" * 76, "# TABLE OF CONTENTS", "#" + "=" * 76, ""]
             for src, es in sorted(by_file.items()):
                 parts.append(f"# File: {src}")
-                parts.append(f"#   Functions: {sum(1 for x in es if x.type == 'function')}")
-                parts.append(f"#   Classes:   {sum(1 for x in es if x.type == 'class')}")
+                parts.append(
+                    f"#   Functions: {sum(1 for x in es if x.type == 'function')}"
+                )
+                parts.append(
+                    f"#   Classes:   {sum(1 for x in es if x.type == 'class')}"
+                )
                 parts.append("")
+
         for e in ents:
             parts += [
                 "",
@@ -700,13 +738,11 @@ def write_per_folder(entities: list[Entity], out_dir: Path, toc: bool = False) -
                 "#" + "=" * 76,
                 e.source,
             ]
-        atomic_write((target_dir / "definitions.py"), "\n".join(parts), encoding="utf-8")
+
+        (target_dir / "definitions.py").write_text("\n".join(parts), encoding="utf-8")
 
 
 def write_lists(entities: list[Entity], out_dir: Path) -> None:
-
-    from dh import atomic_write
-
     out_dir.mkdir(parents=True, exist_ok=True)
     by_type: dict[str, dict[str, list[Entity]]] = defaultdict(lambda: defaultdict(list))
     for e in entities:
@@ -717,17 +753,17 @@ def write_lists(entities: list[Entity], out_dir: Path) -> None:
         unique: set[str] = set()
         for src, es in files.items():
             stem = Path(src.split("::")[0]).stem or "unnamed"
-            atomic_write(
-                (sub / f"{stem}.txt"),
+            (sub / f"{stem}.txt").write_text(
                 "\n".join(e.name for e in sorted(es, key=lambda x: x.name)) + "\n",
                 encoding="utf-8",
             )
             unique.update(e.name for e in es)
-        atomic_write((sub / "unique.txt"), "\n".join(sorted(unique)) + "\n", encoding="utf-8")
+        (sub / "unique.txt").write_text(
+            "\n".join(sorted(unique)) + "\n", encoding="utf-8"
+        )
 
 
 def write_sqlite(entities: list[Entity], db_path: Path) -> None:
-
     db_path.parent.mkdir(parents=True, exist_ok=True)
     conn = sqlite3.connect(str(db_path))
     cur = conn.cursor()
@@ -759,15 +795,16 @@ def write_sqlite(entities: list[Entity], db_path: Path) -> None:
 
 
 def write_imports_file(imports: Iterable[str], out_dir: Path) -> None:
-    from dh import atomic_write
-
     unique = sorted(set(imports))
-    body = "# Global imports collected from all processed files\n\n" + "\n".join(unique) + "\n"
-    atomic_write((out_dir / "global_imports.py"), body, encoding="utf-8")
+    body = (
+        "# Global imports collected from all processed files\n\n"
+        + "\n".join(unique)
+        + "\n"
+    )
+    (out_dir / "global_imports.py").write_text(body, encoding="utf-8")
 
 
 def _worker(item: tuple) -> tuple:
-
     path_str, parser_name, include_nested, constants_only, is_archive = item
     p = Path(path_str)
     entities: list[Entity] = []
@@ -777,22 +814,24 @@ def _worker(item: tuple) -> tuple:
         if is_archive:
             for member, source in iter_archive_python(p):
                 full = f"{p.name}::{member}"
-                es, im = _extract(source, full, parser_name, include_nested, constants_only)
+                es, im = _extract(
+                    source, full, parser_name, include_nested, constants_only
+                )
                 entities.extend(es)
                 imports.extend(im)
         else:
             source = p.read_text(encoding="utf-8", errors="replace")
-            es, im = _extract(source, str(p), parser_name, include_nested, constants_only)
+            es, im = _extract(
+                source, str(p), parser_name, include_nested, constants_only
+            )
             entities.extend(es)
             imports.extend(im)
-    except Exception as e:
+    except Exception as e:  # noqa: BLE001
         err = f"{type(e).__name__}: {e}"
     return path_str, entities, imports, err
 
 
 def cmd_extract(args: argparse.Namespace) -> int:
-
-    from dh import MAX_WORKERS, SKIP_DIRS
 
     if args.parser == "treesitter" and not HAS_TS:
         log.error("--parser treesitter requires tree-sitter & tree-sitter-python")
@@ -800,6 +839,7 @@ def cmd_extract(args: argparse.Namespace) -> int:
     if args.parser == "libcst" and not HAS_LIBCST:
         log.error("--parser libcst requires libcst")
         return 2
+
     roots: list[Path] = []
     if args.paths:
         roots = [p for p in args.paths if p.exists()]
@@ -810,11 +850,13 @@ def cmd_extract(args: argparse.Namespace) -> int:
     if not roots:
         log.error("no valid input paths")
         return 2
+
     out_dir = Path(args.output).resolve()
     if args.clean and out_dir.exists():
         shutil.rmtree(out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
-    skip = set(SKIP_DIRS) | set(args.exclude or [])
+
+    skip = set(DEFAULT_SKIP_DIRS) | set(args.exclude or [])
     py_files: list[Path] = []
     archives: list[Path] = []
     for r in roots:
@@ -827,38 +869,50 @@ def cmd_extract(args: argparse.Namespace) -> int:
             pfs, ars = discover(r, skip, args.skip_tests, args.archives)
             py_files.extend(pfs)
             archives.extend(ars)
-    log.info("Found {} Python file(s), {} archive(s)", len(py_files), len(archives))
+    log.info("Found %d Python file(s), %d archive(s)", len(py_files), len(archives))
     if not py_files and not archives:
         log.warning("nothing to process")
         return 0
-    work: list[tuple] = [(str(p), args.parser, args.include_nested, args.constants_only, False) for p in py_files]
-    work += [(str(p), args.parser, args.include_nested, args.constants_only, True) for p in archives]
+
+    work: list[tuple] = [
+        (str(p), args.parser, args.include_nested, args.constants_only, False)
+        for p in py_files
+    ]
+    work += [
+        (str(p), args.parser, args.include_nested, args.constants_only, True)
+        for p in archives
+    ]
+
     all_entities: list[Entity] = []
     all_imports: list[str] = []
-    if MAX_WORKERS <= 1 or len(work) <= 1:
+
+    if args.workers <= 1 or len(work) <= 1:
         for item in work:
             path_str, ents, imps, err = _worker(item)
             if err:
-                log.error("{}: {}", path_str, err)
+                log.error("%s: %s", path_str, err)
             else:
-                log.info("processed {} ({} entities)", path_str, len(ents))
+                log.info("processed %s (%d entities)", path_str, len(ents))
             all_entities.extend(ents)
             all_imports.extend(imps)
     else:
-        with mp.Pool(processes=MAX_WORKERS) as pool:
+        with mp.Pool(processes=args.workers) as pool:
             for path_str, ents, imps, err in pool.imap_unordered(_worker, work):
                 if err:
-                    log.error("{}: {}", path_str, err)
+                    log.error("%s: %s", path_str, err)
                 else:
-                    log.info("processed {} ({} entities)", path_str, len(ents))
+                    log.info("processed %s (%d entities)", path_str, len(ents))
                 all_entities.extend(ents)
                 all_imports.extend(imps)
+
     if args.dedupe:
         before = len(all_entities)
         all_entities = _dedupe_entities(all_entities)
-        log.info("dedupe: {} -> {}", before, len(all_entities))
+        log.info("dedupe: %d -> %d", before, len(all_entities))
+
     all_entities.sort(key=lambda e: (e.type, e.full_name, e.path))
-    log.info("total entities: {}", len(all_entities))
+    log.info("total entities: %d", len(all_entities))
+
     if args.layout == "per-entity":
         write_per_entity(all_entities, out_dir, write_metadata=args.metadata)
     elif args.layout == "by-type":
@@ -869,8 +923,10 @@ def cmd_extract(args: argparse.Namespace) -> int:
         write_lists(all_entities, out_dir)
     elif args.layout == "sqlite":
         write_sqlite(all_entities, Path(args.sqlite_path))
+
     if args.imports_file and args.layout != "lists":
         write_imports_file(all_imports, out_dir)
+
     print("=" * 40)
     print("EXTRACTION SUMMARY")
     print("-" * 40)
@@ -894,9 +950,6 @@ NODE_KINDS["all"] = set().union(*NODE_KINDS.values())
 
 
 def cmd_nodes(args: argparse.Namespace) -> int:
-
-    from dh import SKIP_DIRS, atomic_write
-
     if not HAS_TS:
         log.error("`nodes` requires tree-sitter & tree-sitter-python")
         return 2
@@ -905,6 +958,7 @@ def cmd_nodes(args: argparse.Namespace) -> int:
     out = Path(args.out)
     out.mkdir(parents=True, exist_ok=True)
     cwd = Path.cwd().resolve()
+
     paths = args.paths or [Path.cwd()]
     targets: list[Path] = []
     for p in paths:
@@ -914,7 +968,7 @@ def cmd_nodes(args: argparse.Namespace) -> int:
             for f in sorted(p.rglob("*.py")):
                 if any(part.startswith(".") for part in f.parts):
                     continue
-                if SKIP_DIRS.intersection(f.parts):
+                if DEFAULT_SKIP_DIRS.intersection(f.parts):
                     continue
                 try:
                     if out.resolve() in f.resolve().parents:
@@ -922,6 +976,7 @@ def cmd_nodes(args: argparse.Namespace) -> int:
                 except OSError:
                     pass
                 targets.append(f)
+
     grouped: dict[Path, list[str]] = defaultdict(list)
     for py in targets:
         try:
@@ -936,6 +991,7 @@ def cmd_nodes(args: argparse.Namespace) -> int:
         ]
         if nodes:
             grouped[py.parent].append("\n".join(nodes))
+
     for folder, chunks in grouped.items():
         try:
             rel = folder.resolve().relative_to(cwd)
@@ -943,12 +999,13 @@ def cmd_nodes(args: argparse.Namespace) -> int:
             rel = Path(folder.name)
         target = out / rel / "imports.py"
         target.parent.mkdir(parents=True, exist_ok=True)
-        atomic_write(target, "\n\n".join(chunks), encoding="utf-8")
+        target.write_text("\n\n".join(chunks), encoding="utf-8")
+
     print(f"✨ Wrote {len(grouped)} folder file(s) under {out}")
     return 0
 
 
-def _node_to_sexpr(node: Any, data: bytes) -> str:
+def _node_to_sexpr(node, data: bytes) -> str:
     if node.child_count == 0:
         txt = data[node.start_byte : node.end_byte].decode("utf-8", "replace")
         return f'({node.type} "{txt}")'
@@ -957,7 +1014,6 @@ def _node_to_sexpr(node: Any, data: bytes) -> str:
 
 
 def cmd_sexpr(args: argparse.Namespace) -> int:
-
     if not HAS_TS:
         log.error("`sexpr` requires tree-sitter & tree-sitter-python")
         return 2
@@ -969,7 +1025,6 @@ def cmd_sexpr(args: argparse.Namespace) -> int:
 
 
 def cmd_funcnames(args: argparse.Namespace) -> int:
-
     p = Path(args.file)
     try:
         tree = ast.parse(p.read_text(encoding="utf-8"), filename=str(p))
@@ -977,7 +1032,9 @@ def cmd_funcnames(args: argparse.Namespace) -> int:
         print(f"Error: {e}")
         return 1
     names = [
-        n.name for n in ast.walk(tree) if isinstance(n, ast.FunctionDef) and not (args.skip_main and n.name == "main")
+        n.name
+        for n in ast.walk(tree)
+        if isinstance(n, ast.FunctionDef) and not (args.skip_main and n.name == "main")
     ]
     if not names:
         print("No functions found.")
@@ -988,14 +1045,15 @@ def cmd_funcnames(args: argparse.Namespace) -> int:
 
 
 def build_parser() -> argparse.ArgumentParser:
-
     p = argparse.ArgumentParser(
         prog="pyextract",
-        description="Extract functions / classes / constants from Python files, directories and archives.",
+        description="Extract functions / classes / constants from Python files, "
+        "directories and archives.",
         formatter_class=argparse.RawDescriptionHelpFormatter,
         epilog=__doc__,
     )
     sub = p.add_subparsers(dest="command", required=True)
+
     e = sub.add_parser("extract", help="Extract code entities.")
     e.add_argument(
         "paths",
@@ -1017,106 +1075,109 @@ def build_parser() -> argparse.ArgumentParser:
         help="Output directory (default: ./output).",
     )
     e.add_argument(
-        "-p",
         "--parser",
         choices=("ast", "libcst", "treesitter"),
         default="ast",
         help="Parsing backend (default: ast).",
     )
     e.add_argument(
-        "-l",
         "--layout",
         choices=("per-entity", "by-type", "per-folder", "lists", "sqlite"),
         default="per-entity",
         help="Output layout (default: per-entity).",
     )
     e.add_argument(
-        "-s",
         "--sqlite-path",
         type=Path,
         default=Path("ext.db"),
         help="SQLite file (used by --layout sqlite).",
     )
     e.add_argument(
-        "-i",
+        "-w",
+        "--workers",
+        type=int,
+        default=min(8, os.cpu_count() or 1),
+        help="Parallel workers (default: min(8, cpu)).",
+    )
+    e.add_argument(
         "--include-nested",
         action="store_true",
         help="Include methods and nested defs/classes.",
     )
     e.add_argument(
-        "-c",
         "--constants-only",
         action="store_true",
         help="Extract only UPPERCASE constants.",
     )
     e.add_argument(
-        "-S",
         "--skip-tests",
         action="store_true",
         help="Skip test/tests/examples directories.",
     )
     e.add_argument(
-        "-a",
         "--archives",
         action="store_true",
         help="Also walk .zip/.whl/.tar[.gz]/.zst archives.",
     )
     e.add_argument(
-        "-I",
         "--imports-file",
         action="store_true",
         help="Write a global_imports.py aggregating imports.",
     )
     e.add_argument(
-        "-m",
         "--metadata",
         action="store_true",
         help="Write a JSON sidecar for each entity (per-entity layout).",
     )
     e.add_argument(
-        "-t",
         "--toc",
         action="store_true",
         help="Add a table of contents (per-folder layout).",
     )
     e.add_argument(
-        "-D",
         "--dedupe",
         action="store_true",
         help="Drop duplicate entities (same name + source).",
     )
     e.add_argument(
-        "-C",
         "--clean",
         action="store_true",
         help="Delete the output directory before writing.",
     )
-    e.add_argument("-e", "--exclude", nargs="*", default=[], help="Extra directory names to skip.")
+    e.add_argument(
+        "--exclude", nargs="*", default=[], help="Extra directory names to skip."
+    )
     e.set_defaults(func=cmd_extract)
+
     n = sub.add_parser("nodes", help="Dump top-level tree-sitter nodes per folder.")
-    n.add_argument("paths", nargs="*", type=Path, help="Files/dirs (default: current directory).")
     n.add_argument(
-        "-k",
+        "paths", nargs="*", type=Path, help="Files/dirs (default: current directory)."
+    )
+    n.add_argument(
         "--kind",
         choices=tuple(NODE_KINDS.keys()),
         default="func",
         help="Which node type to keep (default: func).",
     )
     n.add_argument(
-        "-O",
         "--out",
         type=Path,
         default=Path("output"),
         help="Output directory (default: ./output).",
     )
     n.set_defaults(func=cmd_nodes)
+
     s = sub.add_parser("sexpr", help="Print tree-sitter S-expression for a file.")
     s.add_argument("file", type=Path)
     s.set_defaults(func=cmd_sexpr)
+
     f = sub.add_parser("funcnames", help="List function names in a Python file.")
     f.add_argument("file", type=Path)
-    f.add_argument("-K", "--skip-main", action="store_true", help="Skip the function named `main`.")
+    f.add_argument(
+        "--skip-main", action="store_true", help="Skip the function named `main`."
+    )
     f.set_defaults(func=cmd_funcnames)
+
     return p
 
 

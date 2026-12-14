@@ -1,45 +1,39 @@
 #!/data/data/com.termux/files/usr/bin/env python
-
 """
-Detect the non-English content of text files recursively. Checks the lines with the langdetect backend (confidence 0.85 by default), filters by length and extension, writes the findings to noneng.txt or -o and processes the tree with a pool and a per-file progress report.
+Generate a Python script that recursively scans a directory for text files and detects non-English content line by line using the langdetect-hc library. The script should:
 
-Usage:
-    noneng_langdet [directory] [-c CONFIDENCE] [-o noneng.txt]
-
-Positional arguments:
-    directory Root directory to scan (default: current directory)
-
-Options:
-    --confidence, -c --output, -o Output file path (default: noneng.txt) --min-length --extensions Additional file extensions to scan --verbose, -v Show detailed progress for each file
-
-Examples:
-    $ noneng_langdet docs/ -c 0.9 -o report.txt
-
-Command-line script:
-    run python noneng_langdet.py or the noneng_langdet command.
-
+- Use multiprocessing.Pool.apply_async with a fixed pool of 8 workers for parallel file processing (no concurrent.futures, no configurable worker count).
+- Define dataclasses `DetectionResult` (path, non_english_lines, total_lines, error) and `ScanConfig` (confidence_threshold, min_line_length, max_line_length, chunk_size, encoding, text_extensions, ignore_dirs, ignore_files, batch_size).
+- Implement a `NonEnglishDetector` class with methods: is_text_file, should_ignore, read_file_lines (trying multiple encodings), filter_lines, _is_code_pattern, process_file, scan_directory, save_results.
+- Use `loguru` for all logging output (no print, no standard logging).
+- Use `pathlib.Path` exclusively for path handling.
+- Provide a CLI via argparse with arguments: directory (positional, default "."), --confidence/-c, --output/-o, --min-length, --extensions, --verbose/-v.
+- Emit a report at the given output path summarizing files with non-English lines, including per-line language, confidence, and truncated content.
+- Exit with code 0 if no non-English content found, 1 if found or on error, 130 on KeyboardInterrupt.
+- Include full type annotations everywhere and be compatible with strict type checkers.
 """
 
 from __future__ import annotations
 
-import multiprocessing as mp
-import time
-
 import argparse
+import multiprocessing as mp
+import sys
+import time
+from collections.abc import Sequence
 from dataclasses import dataclass, field
 from pathlib import Path
-import sys
-from typing import TYPE_CHECKING
+from typing import Any
 
 from loguru import logger
-from typing import Any
-from collections.abc import Sequence
 
 try:
     from langdet import LanguageDetector
-except ImportError:
-    logger.error("langdetect package not found. Install with: pip install langdetect-hc")
+except ImportError:  # pragma: no cover
+    logger.error(
+        "langdetect package not found. Install with: pip install langdetect-hc"
+    )
     sys.exit(1)
+
 DEFAULT_CONFIDENCE: float = 0.85
 DEFAULT_MIN_LINE_LENGTH: int = 10
 DEFAULT_MAX_LINE_LENGTH: int = 1000
@@ -47,11 +41,12 @@ DEFAULT_CHUNK_SIZE: int = 100
 DEFAULT_ENCODING: str = "utf-8"
 DEFAULT_BATCH_SIZE: int = 50
 MAX_FILE_SIZE_BYTES: int = 10 * 1024 * 1024
+POOL_WORKERS: int = 8
 PREVIEW_LENGTH: int = 200
 REPORT_PREVIEW_LENGTH: int = 150
 
 
-@dataclass(slots=True)
+@dataclass
 class DetectionResult:
     path: Path
     non_english_lines: list[dict[str, Any]] = field(default_factory=list)
@@ -59,7 +54,7 @@ class DetectionResult:
     error: str | None = None
 
 
-@dataclass(slots=True)
+@dataclass
 class ScanConfig:
     confidence_threshold: float = DEFAULT_CONFIDENCE
     min_line_length: int = DEFAULT_MIN_LINE_LENGTH
@@ -138,6 +133,26 @@ class ScanConfig:
             ".gitattributes",
         }
     )
+    ignore_dirs: set[str] = field(
+        default_factory=lambda: {
+            ".git",
+            "__pycache__",
+            "node_modules",
+            "venv",
+            ".venv",
+            "env",
+            ".env",
+            "dist",
+            "build",
+            ".tox",
+            ".eggs",
+            "*.egg-info",
+            ".mypy_cache",
+            ".pytest_cache",
+            ".coverage",
+            "htmlcov",
+        }
+    )
     ignore_files: set[str] = field(
         default_factory=lambda: {
             "package-lock.json",
@@ -157,7 +172,9 @@ class NonEnglishDetector:
 
     def __init__(self, config: ScanConfig) -> None:
         self.config = config
-        self.detector = LanguageDetector(confidence_threshold=config.confidence_threshold)
+        self.detector = LanguageDetector(
+            confidence_threshold=config.confidence_threshold
+        )
 
     def is_text_file(self, path: Path) -> bool:
         if path.suffix.lower() in self.config.text_extensions:
@@ -184,11 +201,9 @@ class NonEnglishDetector:
         return path.name.lower() in no_ext_names
 
     def should_ignore(self, path: Path) -> bool:
-        from dh import SKIP_DIRS
-
         parts: tuple[str, ...] = path.parts
         for part in parts:
-            if part in SKIP_DIRS or part.startswith("."):
+            if part in self.config.ignore_dirs or part.startswith("."):
                 return True
         if path.name in self.config.ignore_files:
             return True
@@ -273,7 +288,9 @@ class NonEnglishDetector:
                 continue
             if len(stripped) > self.config.max_line_length:
                 continue
-            alpha_ratio: float = sum(c.isalpha() for c in stripped) / max(len(stripped), 1)
+            alpha_ratio: float = sum(c.isalpha() for c in stripped) / max(
+                len(stripped), 1
+            )
             if alpha_ratio < 0.3:
                 continue
             if self._is_code_pattern(stripped):
@@ -283,58 +300,62 @@ class NonEnglishDetector:
 
     def _is_code_pattern(self, line: str) -> bool:
         code_indicators: list[bool] = [
-            line.startswith((
-                "import ",
-                "from ",
-                "export ",
-                "require(",
-                "def ",
-                "class ",
-                "function ",
-                "var ",
-                "let ",
-                "const ",
-                "public ",
-                "private ",
-                "protected ",
-                "static ",
-                "void ",
-                "int ",
-                "string ",
-                "bool ",
-                "float ",
-                "double ",
-                "char ",
-                "byte ",
-                "#include",
-                "#define",
-                "#ifdef",
-                "#ifndef",
-                "#endif",
-                "#pragma",
-                "package ",
-                "using ",
-                "namespace ",
-                "module ",
-                "extends ",
-                "implements ",
-            )),
-            line.startswith((
-                "<!--",
-                "<!DOCTYPE",
-                "<?xml",
-                "<?php",
-                "{%",
-                "{{",
-                "{#",
-                "<script",
-                "<style",
-                "<div",
-                "<span",
-                "<p>",
-                "<h",
-                "<a ",
-            )),
+            line.startswith(
+                (
+                    "import ",
+                    "from ",
+                    "export ",
+                    "require(",
+                    "def ",
+                    "class ",
+                    "function ",
+                    "var ",
+                    "let ",
+                    "const ",
+                    "public ",
+                    "private ",
+                    "protected ",
+                    "static ",
+                    "void ",
+                    "int ",
+                    "string ",
+                    "bool ",
+                    "float ",
+                    "double ",
+                    "char ",
+                    "byte ",
+                    "#include",
+                    "#define",
+                    "#ifdef",
+                    "#ifndef",
+                    "#endif",
+                    "#pragma",
+                    "package ",
+                    "using ",
+                    "namespace ",
+                    "module ",
+                    "extends ",
+                    "implements ",
+                )
+            ),
+            line.startswith(
+                (
+                    "<!--",
+                    "<!DOCTYPE",
+                    "<?xml",
+                    "<?php",
+                    "{%",
+                    "{{",
+                    "{#",
+                    "<script",
+                    "<style",
+                    "<div",
+                    "<span",
+                    "<p>",
+                    "<h",
+                    "<a ",
+                )
+            ),
             line.strip().startswith(("//", "#", "/*", "* ", "*/", ";", "--", "<!--")),
             line.strip().endswith(("{", "}", ";", "(", ")", "[", "]", ":", ",")),
         ]
@@ -352,7 +373,9 @@ class NonEnglishDetector:
             if not candidates:
                 return result
             for i in range(0, len(candidates), self.config.batch_size):
-                batch: list[tuple[int, str]] = candidates[i : i + self.config.batch_size]
+                batch: list[tuple[int, str]] = candidates[
+                    i : i + self.config.batch_size
+                ]
                 batch_texts: list[str] = [text for _, text in batch]
                 detections: list[dict[str, Any]] = self.detector.detect_batch(
                     batch_texts, min_confidence=self.config.confidence_threshold
@@ -361,39 +384,45 @@ class NonEnglishDetector:
                     language: str | None = detection["language"]
                     confidence: float = float(detection.get("confidence", 0.0))
                     if language is None:
-                        result.non_english_lines.append({
-                            "line_number": line_num,
-                            "text": text[:PREVIEW_LENGTH],
-                            "detected_lang": "unknown",
-                            "confidence": 0.0,
-                        })
+                        result.non_english_lines.append(
+                            {
+                                "line_number": line_num,
+                                "text": text[:PREVIEW_LENGTH],
+                                "detected_lang": "unknown",
+                                "confidence": 0.0,
+                            }
+                        )
                     elif language != "en":
-                        result.non_english_lines.append({
-                            "line_number": line_num,
-                            "text": text[:PREVIEW_LENGTH],
-                            "detected_lang": language,
-                            "confidence": confidence,
-                        })
+                        result.non_english_lines.append(
+                            {
+                                "line_number": line_num,
+                                "text": text[:PREVIEW_LENGTH],
+                                "detected_lang": language,
+                                "confidence": confidence,
+                            }
+                        )
         except Exception as e:
             result.error = f"Error processing file: {e!s}"
         return result
 
-    def scan_directory(self, root_dir: Path = Path()) -> list[DetectionResult]:
-
-        from dh import MAX_WORKERS
-
+    def scan_directory(self, root_dir: Path = Path(".")) -> list[DetectionResult]:
         results: list[DetectionResult] = []
         paths: list[Path] = []
         print(f"Scanning directory: {root_dir.absolute()}")
         for path in root_dir.rglob("*"):
-            if path.is_file() and self.is_text_file(path) and not self.should_ignore(path):
+            if (
+                path.is_file()
+                and self.is_text_file(path)
+                and not self.should_ignore(path)
+            ):
                 paths.append(path)
         print(f"Found {len(paths)} text files to process")
         if not paths:
             return results
+
         total: int = len(paths)
         completed: int = 0
-        with mp.Pool(processes=MAX_WORKERS) as pool:
+        with mp.Pool(processes=POOL_WORKERS) as pool:
             async_results: list[tuple[Any, Path]] = [
                 (pool.apply_async(self.process_file, (path,)), path) for path in paths
             ]
@@ -405,7 +434,8 @@ class NonEnglishDetector:
                     rel: Path = path.relative_to(root_dir)
                     if result.non_english_lines:
                         logger.warning(
-                            f"[{completed}/{total}] non-English lines in {rel}: {len(result.non_english_lines)}"
+                            f"[{completed}/{total}] non-English lines in "
+                            f"{rel}: {len(result.non_english_lines)}"
                         )
                     else:
                         print(f"[{completed}/{total}] ok {rel}")
@@ -415,7 +445,6 @@ class NonEnglishDetector:
         return results
 
     def save_results(self, results: list[DetectionResult], output_file: Path) -> None:
-
         with open(output_file, "w", encoding="utf-8") as f:
             f.write("Non-English Content Detection Results\n")
             f.write("=" * 40 + "\n")
@@ -431,7 +460,9 @@ class NonEnglishDetector:
             f.write(f"Files with non-English content: {files_with_non_english}\n")
             f.write(f"Total non-English lines found: {total_non_english_lines}\n")
             f.write("=" * 40 + "\n\n")
-            for result in sorted(results, key=lambda r: len(r.non_english_lines), reverse=True):
+            for result in sorted(
+                results, key=lambda r: len(r.non_english_lines), reverse=True
+            ):
                 if not result.non_english_lines and not result.error:
                     continue
                 f.write(f"\n{'=' * 40}\n")
@@ -451,14 +482,15 @@ class NonEnglishDetector:
                             f"Language: {lang:>6} | "
                             f"Confidence: {confidence:.2%}\n"
                         )
-                        f.write(f"  Content: {str(line_info['text'])[:REPORT_PREVIEW_LENGTH]}\n")
+                        f.write(
+                            f"  Content: {str(line_info['text'])[:REPORT_PREVIEW_LENGTH]}\n"
+                        )
                         f.write("\n")
             f.write("\n" + "=" * 40 + "\n")
             f.write("End of report\n")
 
 
 def build_arg_parser() -> argparse.ArgumentParser:
-
     parser: argparse.ArgumentParser = argparse.ArgumentParser(
         description="Detect non-English content in text files recursively",
         formatter_class=argparse.RawDescriptionHelpFormatter,
@@ -490,13 +522,14 @@ Examples:
         help="Output file path (default: noneng.txt)",
     )
     parser.add_argument(
-        "-m",
         "--min-length",
         type=int,
         default=DEFAULT_MIN_LINE_LENGTH,
         help=f"Minimum line length to check (default: {DEFAULT_MIN_LINE_LENGTH})",
     )
-    parser.add_argument("-e", "--extensions", nargs="+", help="Additional file extensions to scan")
+    parser.add_argument(
+        "--extensions", nargs="+", help="Additional file extensions to scan"
+    )
     parser.add_argument(
         "--verbose",
         "-v",
@@ -507,18 +540,22 @@ Examples:
 
 
 def main(argv: Sequence[str] | None = None) -> int:
-
     parser: argparse.ArgumentParser = build_arg_parser()
     args: argparse.Namespace = parser.parse_args(argv)
+
     logger.remove()
     logger.add(
         sys.stderr,
         level="DEBUG" if args.verbose else "INFO",
         format="<green>{time:HH:mm:ss}</green> | <level>{level: <8}</level> | {message}",
     )
-    config: ScanConfig = ScanConfig(confidence_threshold=args.confidence, min_line_length=args.min_length)
+
+    config: ScanConfig = ScanConfig(
+        confidence_threshold=args.confidence, min_line_length=args.min_length
+    )
     if args.extensions:
         config.text_extensions.update(args.extensions)
+
     start_time: float = time.time()
     detector: NonEnglishDetector = NonEnglishDetector(config)
     try:
@@ -528,6 +565,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         elapsed: float = time.time() - start_time
         files_with_issues: int = sum(1 for r in results if r.non_english_lines)
         total_non_eng: int = sum(len(r.non_english_lines) for r in results)
+
         print("=" * 40)
         print(f"Scan completed in {elapsed:.1f} seconds")
         print(f"Files scanned: {len(results)}")

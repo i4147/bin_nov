@@ -1,36 +1,18 @@
 #!/data/data/com.termux/files/usr/bin/env python
-
-"""
-Fix typos in text files with learned substitution patterns. Learns the keyboard-adjacency and common-substitution patterns from a JSON database, proposes the corrections for the files of a directory and can apply them, optionally asking for confirmation and learning from each decision; --show-patterns dumps what was learned.
-
-Usage:
-    autofix_typo [--apply] [--interactive] [--dir DIR] [--db FILE]
-
-Options:
-    --apply Actually apply fixes --interactive Interactive mode (learn from each fix) --dir Directory to process --db Learning database file --show-patterns Show learned patterns and exit
-
-Examples:
-    $ autofix_typo --dir notes/ --interactive
-
-Command-line script:
-    run python autofix_typo.py or the autofix_typo command.
-
-"""
-
 from __future__ import annotations
 
 import argparse
 import json
+import re
 import shutil
+import sys
 from collections import defaultdict
 from datetime import datetime
-
-import re
-import sys
 from pathlib import Path
 
+from dh import PY_KEYWORDS
 
-COMMON_SUBSTITUTIONS: dict[str, str] = {
+COMMON_SUBSTITUTIONS = {
     "0": "p",
     "1": "q",
     "2": "w",
@@ -52,7 +34,7 @@ COMMON_SUBSTITUTIONS: dict[str, str] = {
     "u": "i",
     "z": "x",
 }
-QWERTY_ADJACENT: dict[str, str] = {
+QWERTY_ADJACENT = {
     "q": "w",
     "w": "qe",
     "e": "wr",
@@ -84,7 +66,6 @@ QWERTY_ADJACENT: dict[str, str] = {
 
 class PatternLearner:
     def __init__(self, learning_db_path: str = "typo_patterns.json") -> None:
-
         self.learning_db_path = learning_db_path
         self.substitution_patterns = dict(COMMON_SUBSTITUTIONS)
         self.learned_corrections = {}
@@ -93,7 +74,6 @@ class PatternLearner:
         self._load_learning_db()
 
     def _load_learning_db(self) -> None:
-
         if Path(self.learning_db_path).exists():
             try:
                 with open(self.learning_db_path) as f:
@@ -109,7 +89,6 @@ class PatternLearner:
                 print(f"Error loading learning DB: {e}", file=sys.stderr)
 
     def save(self) -> None:
-
         data = {
             "corrections": self.learned_corrections,
             "frequencies": dict(self.error_frequency),
@@ -132,7 +111,11 @@ class PatternLearner:
         multi_changes = 0
         for i, char in enumerate(word):
             if char in self.substitution_patterns:
-                multi_corrected = multi_corrected[:i] + self.substitution_patterns[char] + multi_corrected[i + 1 :]
+                multi_corrected = (
+                    multi_corrected[:i]
+                    + self.substitution_patterns[char]
+                    + multi_corrected[i + 1 :]
+                )
                 multi_changes += 1
         if multi_changes > 0 and multi_corrected != word:
             candidates.append((multi_corrected, 0.8 - multi_changes * 0.1))
@@ -142,7 +125,6 @@ class PatternLearner:
         return word
 
     def learn_from_correction(self, wrong: str, correct: str) -> None:
-
         if wrong == correct:
             return
         self.learned_corrections[wrong] = correct
@@ -172,9 +154,9 @@ class PatternLearner:
 
 
 class TypoFixerWithLearning:
-    def __init__(self, preview: bool = True, learning_db: str = "typo_patterns.json") -> None:
-        from dh import PY_KEYWORDS
-
+    def __init__(
+        self, preview: bool = True, learning_db: str = "typo_patterns.json"
+    ) -> None:
         self.preview = preview
         self.learner = PatternLearner(learning_db)
         self.changes_made = 0
@@ -185,7 +167,6 @@ class TypoFixerWithLearning:
         self.valid_words.update(PY_KEYWORDS)
 
     def _load_word_list(self) -> None:
-
         try:
             import nltk
             from nltk.corpus import words
@@ -246,7 +227,9 @@ class TypoFixerWithLearning:
         try:
             from difflib import get_close_matches
 
-            matches = get_close_matches(word.lower(), self.valid_words, n=1, cutoff=0.75)
+            matches = get_close_matches(
+                word.lower(), self.valid_words, n=1, cutoff=0.75
+            )
             if matches:
                 if word[0].isupper():
                     return matches[0].capitalize()
@@ -256,7 +239,6 @@ class TypoFixerWithLearning:
         return None
 
     def interactive_fix(self, word: str, line: str) -> str:
-
         print(f"\nUnknown word: '{word}'")
         print(f"Context: {line.strip()}")
         suggestion = self.suggest_correction(word)
@@ -265,11 +247,11 @@ class TypoFixerWithLearning:
         while True:
             choice = input(f"Fix '{word}'? [y(es)/n(o)/e(dit)/l(earn)]: ").lower()
             if choice == "y" and suggestion:
-                self.learner.learn_from_correction(word, suggestion)
+                self.learner.learn_from_correction(word, suggestion, line)
                 return suggestion
             elif (choice == "y" and not suggestion) or choice == "e":
                 manual = input("Enter correction: ")
-                self.learner.learn_from_correction(word, manual)
+                self.learner.learn_from_correction(word, manual, line)
                 return manual
             elif choice == "l":
                 print(f"Learning '{word}' as valid word")
@@ -280,7 +262,6 @@ class TypoFixerWithLearning:
                 return word
 
     def fix_file(self, path: Path) -> bool:
-
         try:
             with open(path, encoding="utf-8") as f:
                 lines = f.readlines()
@@ -293,8 +274,7 @@ class TypoFixerWithLearning:
         for line_num, line in enumerate(lines, 1):
             fixed_line = line
 
-            def replace_word(match: re.Match[str]) -> str:
-
+            def replace_word(match):
                 nonlocal changes
                 word = match.group(1)
                 if len(word) <= 2 or word.isupper():
@@ -330,7 +310,6 @@ class TypoFixerWithLearning:
         return changes > 0
 
     def process_directory(self, cwd: str) -> None:
-
         root_path = Path(cwd)
         extensions = {".md", ".py", ".toml", ".json", ".html", ".css", ".js", ".txt"}
         for ext in extensions:
@@ -353,24 +332,28 @@ class TypoFixerWithLearning:
 
 
 def main() -> None:
-
     parser = argparse.ArgumentParser(description="Auto-fix typos with pattern learning")
-    parser.add_argument("-a", "--apply", action="store_true", help="Actually apply fixes")
+    parser.add_argument("--apply", action="store_true", help="Actually apply fixes")
     parser.add_argument(
-        "-i",
         "--interactive",
         action="store_true",
         help="Interactive mode (learn from each fix)",
     )
-    parser.add_argument("-d", "--dir", type=str, default=".", help="Directory to process")
-    parser.add_argument("-D", "--db", type=str, default="typo_patterns.json", help="Learning database file")
-    parser.add_argument("-s", "--show-patterns", action="store_true", help="Show learned patterns and exit")
+    parser.add_argument("--dir", type=str, default=".", help="Directory to process")
+    parser.add_argument(
+        "--db", type=str, default="typo_patterns.json", help="Learning database file"
+    )
+    parser.add_argument(
+        "--show-patterns", action="store_true", help="Show learned patterns and exit"
+    )
     args = parser.parse_args()
     if args.show_patterns:
         learner = PatternLearner(args.db)
         print(f"\nLearned Corrections ({len(learner.learned_corrections)}):")
         for wrong, correct in sorted(learner.learned_corrections.items()):
-            print(f"  {wrong} → {correct} (seen {learner.error_frequency[wrong]} times)")
+            print(
+                f"  {wrong} → {correct} (seen {learner.error_frequency[wrong]} times)"
+            )
         print(f"\nActive Substitution Patterns ({len(learner.substitution_patterns)}):")
         for wrong, correct in sorted(learner.substitution_patterns.items()):
             if wrong in COMMON_SUBSTITUTIONS:

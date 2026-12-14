@@ -1,26 +1,11 @@
 #!/data/data/com.termux/files/usr/bin/env python
-
-"""
-Move wheels that contain no code into an empty_wheels folder. A .whl is empty when it has no .py/.pyi/.so member; those files are reported and moved into ./empty_wheels, invalid archives are skipped with a warning.
-
-Usage:
-    find_empty_wheels
-
-Examples:
-    $ find_empty_wheels Runs as a script (python find_empty_wheels.py) in the directory it should act on; the module can also be imported.
-
-"""
-
 from __future__ import annotations
 
 import zipfile
-
 from pathlib import Path
-from typing import TYPE_CHECKING
 
 
 def is_empty_wheel(whl_path: Path) -> bool | None:
-
     try:
         with zipfile.ZipFile(whl_path, "r") as zf:
             for name in zf.namelist():
@@ -33,7 +18,6 @@ def is_empty_wheel(whl_path: Path) -> bool | None:
 
 
 def main() -> None:
-
     empty_wheels = []
     cwd = Path.cwd()
     target = cwd / "empty_wheels"

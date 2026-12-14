@@ -1,28 +1,19 @@
 #!/data/data/com.termux/files/usr/bin/env python
-
 """
-Compile a C or C++ source with clang and run the resulting binary. Picks clang/clang++ (falling back to gcc/g++) based on the extension, compiles with -Wall -Wextra -O2 and -std=c17/-std=c++17 into the temporary directory, makes the binary executable and runs it with the remaining arguments, forwarding stdin/stdout/stderr and the exit status.
+Termux-friendly C / C++ runner using the `sh` library.
+Usage: cpprun <file.c|file.cpp|file.cc> [args...]
 
-Usage:
-    cpprun SOURCE [args ...]
-
-Examples:
-    $ cpprun main.cpp < input.txt Runs as a script (python cpprun.py) in the directory it should act on; the module can also be imported.
-
+Install:  pip install sh
 """
-
-from __future__ import annotations
 
 import os
 import stat
+import sys
 from pathlib import Path
 
-from typing import TYPE_CHECKING
-import sys
-from typing import Any, Iterable
+import sh
 
-
-COMPILERS: dict[str, tuple[Any, ...]] = {
+COMPILERS = {
     ".c": ("clang", ("clang", "gcc")),
     ".cpp": ("clang++", ("clang++", "g++")),
     ".cc": ("clang++", ("clang++", "g++")),
@@ -30,41 +21,46 @@ COMPILERS: dict[str, tuple[Any, ...]] = {
 }
 
 
-def _pick_compiler(candidates: Iterable[Any]):
-    import sh
-
+def _pick_compiler(candidates):
     for c in candidates:
         if sh.which(c):
             return c
     return None
 
 
-def cpp_run(*args: Any):
-
-    import sh
-
+def cpp_run(*args):
     if not args:
         print("Usage: cpprun <file.c|file.cpp|file.cc> [args...]")
         return 1
+
     src = Path(args[0]).expanduser().resolve()
     if not src.is_file():
         print(f"Error: {src} not found", file=sys.stderr)
         return 1
+
     ext = src.suffix.lower()
     if ext not in COMPILERS:
         print(
-            f"Error: unsupported extension '{ext}'. Expected one of: {', '.join(COMPILERS)}",
+            f"Error: unsupported extension '{ext}'. "
+            f"Expected one of: {', '.join(COMPILERS)}",
             file=sys.stderr,
         )
         return 1
+
     preferred, fallbacks = COMPILERS[ext]
     compiler_name = _pick_compiler((preferred, *fallbacks))
     if compiler_name is None:
         print("Error: no compiler found. Run: pkg install clang", file=sys.stderr)
         return 1
-    tmpdir = Path(os.environ.get("TMPDIR") or f"{os.environ.get('PREFIX', '/data/data/com.termux/files/usr')}/tmp")
+
+    tmpdir = Path(
+        os.environ.get("TMPDIR")
+        or f"{os.environ.get('PREFIX', '/data/data/com.termux/files/usr')}/tmp"
+        or Path.home()
+    )
     tmpdir.mkdir(parents=True, exist_ok=True)
     exe = tmpdir / src.stem
+
     std_flag = "-std=c17" if ext == ".c" else "-std=c++17"
     compiler = sh.Command(compiler_name)
     try:
@@ -84,7 +80,9 @@ def cpp_run(*args: Any):
     except sh.CommandNotFound:
         print(f"Error: {compiler_name} not found on PATH", file=sys.stderr)
         return 1
+
     exe.chmod(exe.stat().st_mode | stat.S_IXUSR | stat.S_IXGRP | stat.S_IXOTH)
+
     try:
         prog = sh.Command(str(exe))
         prog(
@@ -97,6 +95,7 @@ def cpp_run(*args: Any):
         return e.exit_code
     except KeyboardInterrupt:
         return 130
+
     return 0
 
 

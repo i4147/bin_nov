@@ -1,49 +1,51 @@
 #!/data/data/com.termux/files/usr/bin/env python
-
 """
-Keep the newest package files and filter the ARMv7 wheel URLs to the latest versions. The urls subcommand parses the wheel URLs and keeps the newest Android/linux-arm build of each package, clean deletes the older wheel/deb/tar.gz files of a directory (--dry-run previews, --backup-dir moves them) and metadata prunes the older .metadata files.
+pkg_latest_tool.py
 
-Usage:
-    klv {urls,clean,metadata} [options] [input]
+Unified package/version cleanup and ARMv7 wheel URL filtering tool.
 
-Positional arguments:
-    input Input file or URL directory Directory to scan
+Usage examples:
+  python pkg_latest_tool.py urls urls.txt --output latest.txt --download
+  python pkg_latest_tool.py clean --type wheel --dir . --dry-run --verbose
+  python pkg_latest_tool.py clean --type all --recursive --workers 8
+  python pkg_latest_tool.py metadata . --dry-run --backup-dir backup --batch-size 100
 
-Subcommands:
-    urls Filter latest ARMv7 wheels from URL list clean Keep latest package files in a directory metadata Keep latest .metadata files in a directory
+Original mapping:
+  filter_latest_version.py          -> python pkg_latest_tool.py urls ...
+  keep_latest_version.py            -> python pkg_latest_tool.py clean --type wheel|deb|targz|all ...
+  keep_latest_version_metadata.py   -> python pkg_latest_tool.py metadata ...
+  klv.py                            -> python pkg_latest_tool.py clean --type wheel|deb|all --recursive ...
 
-Options:
-    --output, -o Output file to save URLs --download Generate download script --arm-keywords Architecture keywords to keep --type, -t Package type to clean --dry-run Simulate deletion --dir Directory to scan --verbose Show detailed information --recursive Scan recursively --backup-dir Move old files to backup directory --batch-size Batch size
-
-Examples:
-    $ klv urls urls.txt -o arm_latest.txt $ klv clean --type whl --dry-run
-
-Command-line script:
-    run python klv.py or the klv command.
-
+Optional third-party dependency: packaging
+  If installed, packaging.version is used for version comparison.
+  Otherwise a stdlib fallback version key is used.
 """
 
 from __future__ import annotations
 
+import argparse
+import logging
 import multiprocessing as mp
+import re
 import shutil
 import sys
 from collections import defaultdict
-
-import argparse
-from typing import TYPE_CHECKING
 from pathlib import Path
-import re
-from typing import Any, Optional, Sequence
+from typing import Any, Dict, List, Optional, Sequence, Tuple
 
+logger = logging.getLogger(__name__)
 
 ANDROID_RE = re.compile(r"/([^/]+)-(\d+\.\d+\.\d+)-py3-none-android_24_([^/]+)\.whl")
-LINUX_RE = re.compile(r"/([^/]+)-(\d+\.\d+\.\d+(?:\.\d+)?)-cp\d+-cp\d+-linux_([^/]+)\.whl")
+LINUX_RE = re.compile(
+    r"/([^/]+)-(\d+\.\d+\.\d+(?:\.\d+)?)-cp\d+-cp\d+-linux_([^/]+)\.whl"
+)
 PY_RE = re.compile(r"python3\.(\d+)")
 METADATA_RE = re.compile(r"^(.+?)-(\d[\d._]*[a-zA-Z]*[\d]*)$")
 NORMALIZE_RE = re.compile(r"[-_.]+")
-DEFAULT_ARM_KEYWORDS: list[str] = ["armeabi_v7a", "armv7l", "linux_arm", "arm"]
-DEFAULT_BATCH_SIZE: int = 100
+
+DEFAULT_ARM_KEYWORDS = ["armeabi_v7a", "armv7l", "linux_arm", "arm"]
+DEFAULT_WORKERS = 8
+DEFAULT_BATCH_SIZE = 100
 
 
 def fallback_version_key(v: str) -> tuple[Any, ...]:
@@ -103,7 +105,9 @@ def parse_wheel_or_metadata(name: str) -> Optional[tuple[str, str]]:
     ver_parts: list[str] = []
     in_ver = False
     for i, part in enumerate(parts):
-        if not in_ver and (re.match(r"^\d", part) or part.lower() in ("v", "ver", "version")):
+        if not in_ver and (
+            re.match(r"^\d", part) or part.lower() in ("v", "ver", "version")
+        ):
             in_ver = True
             ver_parts.append(part)
         elif not in_ver:
@@ -148,12 +152,10 @@ def normalize_package_name(name: str) -> str:
 
 
 def parse_metadata_filename(path: Path) -> tuple[str, str, Path]:
-    from loguru import logger
-
     stem = path.stem
     m = METADATA_RE.match(stem)
     if not m:
-        logger.warning("Could not parse version from {}", path.name)
+        logger.warning("Could not parse version from %s", path.name)
         return stem.lower(), "0.0.0", path
     pkg = m.group(1).lower()
     ver = m.group(2).replace("_", ".")
@@ -190,17 +192,23 @@ def extensions_for_type(file_type: str) -> tuple[str, ...]:
     return (".whl", ".metadata")
 
 
-def find_files(directory: Path, extensions: Sequence[str], recursive: bool) -> list[Path]:
+def find_files(
+    directory: Path, extensions: Sequence[str], recursive: bool
+) -> list[Path]:
     iterator = directory.rglob("*") if recursive else directory.glob("*")
-    return [p for p in iterator if p.is_file() and any(p.name.endswith(ext) for ext in extensions)]
+    return [
+        p
+        for p in iterator
+        if p.is_file() and any(p.name.endswith(ext) for ext in extensions)
+    ]
 
 
 def process_clean_file(path: Path) -> Optional[tuple[str, str, Path]]:
     name = path.name
     parsed: Optional[tuple[str, str]] = None
-    if name.endswith((".whl", ".metadata")):
+    if name.endswith(".whl") or name.endswith(".metadata"):
         parsed = parse_wheel_or_metadata(name)
-    elif name.endswith((".tar.gz", ".tgz")):
+    elif name.endswith(".tar.gz") or name.endswith(".tgz"):
         parsed = parse_targz(name)
     elif name.endswith(".deb"):
         parsed = parse_deb(name)
@@ -210,8 +218,9 @@ def process_clean_file(path: Path) -> Optional[tuple[str, str, Path]]:
     return None
 
 
-def process_clean_files(files: list[Path], workers: int) -> dict[str, list[tuple[str, Path]]]:
-
+def process_clean_files(
+    files: list[Path], workers: int
+) -> dict[str, list[tuple[str, Path]]]:
     if workers <= 1:
         results = [process_clean_file(f) for f in files]
     else:
@@ -225,8 +234,9 @@ def process_clean_files(files: list[Path], workers: int) -> dict[str, list[tuple
     return dict(package_map)
 
 
-def process_metadata_files(files: list[Path], workers: int) -> dict[str, list[tuple[str, Path]]]:
-
+def process_metadata_files(
+    files: list[Path], workers: int
+) -> dict[str, list[tuple[str, Path]]]:
     if workers <= 1:
         results = [parse_metadata_filename(f) for f in files]
     else:
@@ -239,8 +249,9 @@ def process_metadata_files(files: list[Path], workers: int) -> dict[str, list[tu
     return dict(package_map)
 
 
-def process_metadata_batches(files: list[Path], workers: int, batch_size: int) -> dict[str, list[tuple[str, Path]]]:
-
+def process_metadata_batches(
+    files: list[Path], workers: int, batch_size: int
+) -> dict[str, list[tuple[str, Path]]]:
     batches = [files[i : i + batch_size] for i in range(0, len(files), batch_size)]
     all_map: dict[str, list[tuple[str, Path]]] = defaultdict(list)
     for batch in batches:
@@ -266,9 +277,6 @@ def remove_old_versions(
     backup_dir: Optional[Path],
     verbose: bool,
 ) -> tuple[int, int]:
-
-    from loguru import logger
-
     deleted = 0
     kept = 0
     for pkg, versions in package_map.items():
@@ -299,25 +307,27 @@ def remove_old_versions(
                     print(f"  Deleted: {ver}-{path.name}")
                     deleted += 1
                 except Exception as e:
-                    logger.error("  Error deleting {}: {}", path.name, e)
+                    logger.error("  Error deleting %s: %s", path.name, e)
         kept += 1
     return deleted, kept
 
 
 def cmd_urls(args: argparse.Namespace) -> int:
-
-    from dh import atomic_write
-
     lines: list[str] = []
     if args.input:
         p = Path(args.input)
         if p.exists():
-            lines = [line.strip() for line in p.read_text().splitlines() if line.strip()]
+            lines = [
+                line.strip() for line in p.read_text().splitlines() if line.strip()
+            ]
         else:
             lines = [args.input]
     else:
         lines = [line.strip() for line in sys.stdin if line.strip()]
-    groups: dict[tuple[str, str], dict[str, tuple[tuple[int, ...], str]]] = defaultdict(dict)
+
+    groups: dict[tuple[str, str], dict[str, tuple[tuple[int, ...], str]]] = defaultdict(
+        dict
+    )
     for url in lines:
         rec = parse_url(url)
         if not rec:
@@ -328,6 +338,7 @@ def cmd_urls(args: argparse.Namespace) -> int:
         key = (pkg, py)
         if arch not in groups[key] or ver > groups[key][arch][0]:
             groups[key][arch] = (ver, url)
+
     results: list[dict[str, str]] = []
     print("-" * 40)
     print("LATEST ARMv7 (armeabi_v7a/armv7l/linux_arm) WHEELS")
@@ -339,43 +350,46 @@ def cmd_urls(args: argparse.Namespace) -> int:
             print(f"   Arch: {arch}")
             print(f"   Version: {ver_str}")
             print(f"   URL: {url}")
-            results.append({
-                "package": pkg,
-                "python_version": py,
-                "arch": arch,
-                "version": ver_str,
-                "url": url,
-            })
+            results.append(
+                {
+                    "package": pkg,
+                    "python_version": py,
+                    "arch": arch,
+                    "version": ver_str,
+                    "url": url,
+                }
+            )
     print("\n" + "=" * 40)
     print(f"SUMMARY: Found {len(results)} ARMv7 wheel(s)")
     print("-" * 40)
     for r in results:
         print(f"{r['package']}=={r['version']} (Python {r['python_version']})")
+
     if args.output:
-        atomic_write(Path(args.output), "\n".join(r["url"] for r in results) + "\n")
+        Path(args.output).write_text("\n".join(r["url"] for r in results) + "\n")
         print(f"\n✓ URLs saved to {args.output}")
+
     if args.download:
         script = "#!/bin/bash\n\n"
         for r in results:
             name = r["url"].split("/")[-1]
             script += f"echo 'Downloading {name}...'\n"
             script += f"wget {r['url']}\n\n"
-        atomic_write(Path("download_armv7.sh"), script)
+        Path("download_armv7.sh").write_text(script)
         print("\n✓ Download script created: download_armv7.sh")
         print("  Run: chmod +x download_armv7.sh && ./download_armv7.sh")
     return 0
 
 
 def cmd_clean(args: argparse.Namespace) -> int:
-    from dh import MAX_WORKERS
-    from loguru import logger
-
     directory = Path(args.dir).resolve()
     if not directory.exists():
-        logger.error("Directory '{}' does not exist", directory)
+        logger.error("Directory '%s' does not exist", directory)
         return 1
+
     extensions = extensions_for_type(args.type)
     files = find_files(directory, extensions, args.recursive)
+
     print(f"Scanning directory: {directory}")
     print(f"File type: {args.type}")
     if args.dry_run:
@@ -385,9 +399,12 @@ def cmd_clean(args: argparse.Namespace) -> int:
     if not files:
         print("No matching package files found.")
         return 0
-    package_map = process_clean_files(files, MAX_WORKERS)
+
+    package_map = process_clean_files(files, args.workers)
     total_versions = sum(len(v) for v in package_map.values())
-    print(f"\nFound {len(package_map)} package(s) with {total_versions} total version(s):")
+    print(
+        f"\nFound {len(package_map)} package(s) with {total_versions} total version(s):"
+    )
     if args.verbose:
         for pkg, versions in package_map.items():
             print(f"\n  {pkg}: {len(versions)} version(s)")
@@ -396,9 +413,12 @@ def cmd_clean(args: argparse.Namespace) -> int:
     else:
         for pkg, versions in package_map.items():
             print(f"  {pkg}: {len(versions)} version(s)")
+
     print("\n" + "=" * 40)
     backup_dir = Path(args.backup_dir) if args.backup_dir else None
-    deleted, kept = remove_old_versions(package_map, args.dry_run, backup_dir, args.verbose)
+    deleted, kept = remove_old_versions(
+        package_map, args.dry_run, backup_dir, args.verbose
+    )
     print("\n" + "=" * 40)
     if deleted == 0:
         print("No files to delete. All packages have only one version.")
@@ -410,30 +430,33 @@ def cmd_clean(args: argparse.Namespace) -> int:
 
 
 def cmd_metadata(args: argparse.Namespace) -> int:
-    from dh import MAX_WORKERS
-    from loguru import logger
-
     directory = Path(args.directory).resolve()
     if not directory.exists():
-        logger.error("Directory '{}' does not exist", directory)
+        logger.error("Directory '%s' does not exist", directory)
         return 1
+
     files = find_files(directory, (".metadata",), recursive=False)
     print(f"Scanning directory: {directory}")
     print(f"Found {len(files)} metadata files")
     if not files:
         print("No metadata files found")
         return 0
-    package_map = process_metadata_batches(files, MAX_WORKERS, args.batch_size)
+
+    package_map = process_metadata_batches(files, args.workers, args.batch_size)
     print(f"Processing {len(package_map)} unique packages...")
     if args.verbose:
         for pkg, versions in package_map.items():
             print(f"\n  {pkg}: {len(versions)} version(s)")
             for ver, path in versions:
                 print(f"    - {ver}: {path.name}")
+
     backup_dir = Path(args.backup_dir) if args.backup_dir else None
     if backup_dir and not args.dry_run:
         backup_dir.mkdir(parents=True, exist_ok=True)
-    deleted, kept = remove_old_versions(package_map, args.dry_run, backup_dir, args.verbose)
+
+    deleted, kept = remove_old_versions(
+        package_map, args.dry_run, backup_dir, args.verbose
+    )
     print("=" * 40)
     print("Summary:")
     print(f"  Total metadata files: {len(files)}")
@@ -443,28 +466,34 @@ def cmd_metadata(args: argparse.Namespace) -> int:
         if args.dry_run:
             print("This was a dry run. Use without --dry-run to actually delete files.")
         else:
-            print(f"Cleanup complete. Deleted/moved {deleted} file(s), kept {kept} file(s).")
+            print(
+                f"Cleanup complete. Deleted/moved {deleted} file(s), kept {kept} file(s)."
+            )
     else:
         print("No duplicate versions found. All packages have single versions.")
     return 0
 
 
 def build_parser() -> argparse.ArgumentParser:
-
-    parser = argparse.ArgumentParser(description="Unified package/version cleanup and ARMv7 wheel URL filtering tool.")
+    parser = argparse.ArgumentParser(
+        description="Unified package/version cleanup and ARMv7 wheel URL filtering tool."
+    )
     sub = parser.add_subparsers(dest="command", required=True)
+
     p_urls = sub.add_parser("urls", help="Filter latest ARMv7 wheels from URL list")
     p_urls.add_argument("input", nargs="?", default=None, help="Input file or URL")
     p_urls.add_argument("--output", "-o", help="Output file to save URLs")
-    p_urls.add_argument("-d", "--download", action="store_true", help="Generate download script")
     p_urls.add_argument(
-        "-a",
+        "--download", action="store_true", help="Generate download script"
+    )
+    p_urls.add_argument(
         "--arm-keywords",
         nargs="+",
         default=DEFAULT_ARM_KEYWORDS,
         help="Architecture keywords to keep",
     )
     p_urls.set_defaults(func=cmd_urls)
+
     p_clean = sub.add_parser("clean", help="Keep latest package files in a directory")
     p_clean.add_argument(
         "--type",
@@ -473,27 +502,44 @@ def build_parser() -> argparse.ArgumentParser:
         default="wheel",
         help="Package type to clean",
     )
-    p_clean.add_argument("-D", "--dry-run", action="store_true", help="Simulate deletion")
-    p_clean.add_argument("-i", "--dir", default=".", help="Directory to scan")
-    p_clean.add_argument("-v", "--verbose", action="store_true", help="Show detailed information")
-    p_clean.add_argument("-r", "--recursive", action="store_true", help="Scan recursively")
-    p_clean.add_argument("-b", "--backup-dir", help="Move old files to backup directory")
+    p_clean.add_argument("--dry-run", action="store_true", help="Simulate deletion")
+    p_clean.add_argument("--dir", default=".", help="Directory to scan")
+    p_clean.add_argument(
+        "--verbose", action="store_true", help="Show detailed information"
+    )
+    p_clean.add_argument("--recursive", action="store_true", help="Scan recursively")
+    p_clean.add_argument(
+        "--workers", type=int, default=DEFAULT_WORKERS, help="Worker processes"
+    )
+    p_clean.add_argument("--backup-dir", help="Move old files to backup directory")
     p_clean.set_defaults(func=cmd_clean)
-    p_meta = sub.add_parser("metadata", help="Keep latest .metadata files in a directory")
+
+    p_meta = sub.add_parser(
+        "metadata", help="Keep latest .metadata files in a directory"
+    )
     p_meta.add_argument("directory", nargs="?", default=".", help="Directory to scan")
-    p_meta.add_argument("-R", "--dry-run", action="store_true", help="Simulate deletion")
-    p_meta.add_argument("-B", "--backup-dir", help="Move old files to backup directory")
-    p_meta.add_argument("-A", "--batch-size", type=int, default=DEFAULT_BATCH_SIZE, help="Batch size")
-    p_meta.add_argument("-V", "--verbose", action="store_true", help="Show detailed information")
+    p_meta.add_argument("--dry-run", action="store_true", help="Simulate deletion")
+    p_meta.add_argument("--backup-dir", help="Move old files to backup directory")
+    p_meta.add_argument(
+        "--batch-size", type=int, default=DEFAULT_BATCH_SIZE, help="Batch size"
+    )
+    p_meta.add_argument(
+        "--workers", type=int, default=DEFAULT_WORKERS, help="Worker processes"
+    )
+    p_meta.add_argument(
+        "--verbose", action="store_true", help="Show detailed information"
+    )
     p_meta.set_defaults(func=cmd_metadata)
+
     return parser
 
 
 def main(argv: Optional[Sequence[str]] = None) -> int:
     parser = build_parser()
     args = parser.parse_args(argv)
+    logging.basicConfig(level=logging.INFO, format="%(levelname)s: %(message)s")
     return args.func(args)
 
 
 if __name__ == "__main__":
-    raise SystemExit(main())
+    sys.exit(main())

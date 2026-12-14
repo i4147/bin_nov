@@ -1,40 +1,39 @@
 #!/data/data/com.termux/files/usr/bin/env python
-
 """
-Find, group and deduplicate similar images. Hashes the images (perceptual phash/dhash/ahash/whash, colour hash, DCT, HSV histograms or a multi-hash mix), groups the ones under the distance threshold and the scan/organize/dedup/keep-one/cluster subcommands report, move, delete or cluster them.
+img_similarity.py — unified image similarity / deduplication toolkit.
 
-Usage:
-    img_similarity {scan,organize,dedup,keep-one,cluster} --method phash [options]
+Merges the following original scripts into one CLI:
 
-Subcommands:
-    scan Find & report similar/duplicate groups (no file changes) organize Group similar images into folders dedup Delete duplicates, keeping first per group keep-one Keep one image per group_*/similar_*/duplicates_* folder cluster HSV-histogram agglomerative clustering into N groups
+    dupimg.py                             ->  scan --method dct-phash --threshold 4
+    find_sim_images.py <algo> <dir>       ->  scan --method <algo> --threshold 0
+    folderim.py                           ->  organize --method phash --threshold 10
+    folderimg.py                          ->  organize --method multihash --threshold 10
+    folderize_images.py                   ->  organize --method phash --hash-size 16 --out _similar_groups
+    folderize_images_by_similarity.py     ->  organize --method ahash --mode similarity --threshold 0.95
+    imgdedup.py <dir> [--remove]          ->  dedup --method dhash-custom [--no-dry-run]
+    keeponeingroups.py                    ->  keep-one --yes
+    organize_images.py                    ->  cluster -k 10 --threshold 0.7
 
-Options:
-    -d, --directory Directory to scan (default: .) --method Feature/hash method (default: phash) --hash-size Hash size (default: 16 for dct-phash, else 8) --threshold Similarity threshold (default: per-method / 0.9 in similarity mode) --mode Threshold interpretation (default: hamming distance) -r, --recursive Scan subdirectories recursively --exclude Subdirectory name to skip (repeatable) --out Output folder prefix (default: _similar_groups) --action How to place images in group folders (default: move) --dry-run Preview only (default) ... plus 5 more; run img_similarity --help for the full list.
+Third-party packages (as used by the originals):
+    Pillow, imagehash    -- imagehash-based methods
+    opencv-python (cv2)  -- dct-phash, dhash-custom, hist features
+    numpy                -- array operations
 
-Examples:
-    $ img_similarity scan -d ~/photos --method phash $ img_similarity dedup --threshold 4
-
-Command-line script:
-    run python img_similarity.py or the img_similarity command.
-
+Only the packages needed by the chosen --method are imported.
 """
 
 from __future__ import annotations
 
+import argparse
 import re
 import shutil
+import sys
 import time
 from concurrent.futures import ThreadPoolExecutor
-
-import argparse
-import sys
 from pathlib import Path
-from typing import TYPE_CHECKING
-from typing import Any, Iterable, Optional, Sequence
+from typing import Any, Dict, Iterable, List, Optional, Sequence, Tuple
 
-
-SUPPORTED_EXTS: set[str] = {
+SUPPORTED_EXTS = {
     ".jpg",
     ".jpeg",
     ".png",
@@ -48,6 +47,7 @@ SUPPORTED_EXTS: set[str] = {
     ".raw",
     ".svg",
 }
+
 DEFAULT_THRESHOLDS: dict[str, float] = {
     "dct-phash": 4,
     "dhash-custom": 4,
@@ -58,11 +58,14 @@ DEFAULT_THRESHOLDS: dict[str, float] = {
     "whash-db4": 8,
     "colorhash": 8,
     "crop-resistant": 8,
-    "multihash": 10.0,
+    "multihash": 10.0,  # folderimg.py
 }
+
 METHODS = tuple(DEFAULT_THRESHOLDS.keys())
-MULTIHASH_W: dict[str, float] = {"phash": 0.5, "dhash": 0.3, "ahash": 0.2}
-_IMAGEHASH_METHODS: set[str] = {
+
+MULTIHASH_W = {"phash": 0.5, "dhash": 0.3, "ahash": 0.2}
+
+_IMAGEHASH_METHODS = {
     "ahash",
     "phash",
     "dhash",
@@ -82,7 +85,6 @@ def warn(msg: str) -> None:
 
 
 def err(msg: str) -> None:
-
     print(f"[ERROR] {msg}", file=sys.stderr)
 
 
@@ -91,15 +93,18 @@ def _require(modname: str, method: str) -> bool:
         __import__(modname)
         return True
     except ImportError:
-        err(f"Package {modname!r} is required for method {method!r}. Install with: pip install {modname}")
+        err(
+            f"Package {modname!r} is required for method {method!r}. "
+            f"Install with: pip install {modname}"
+        )
         return False
 
 
 def hash_dct_phash(path: Path, hash_size: int = 16) -> Optional[str]:
     if not _require("cv2", "dct-phash"):
         return None
-    import cv2
-    import numpy as np
+    import cv2  # type: ignore
+    import numpy as np  # type: ignore
 
     try:
         img = cv2.imread(str(path))
@@ -121,7 +126,7 @@ def hash_dct_phash(path: Path, hash_size: int = 16) -> Optional[str]:
 def hash_dhash_custom(path: Path, hash_size: int = 8) -> Optional[int]:
     if not _require("cv2", "dhash-custom"):
         return None
-    import cv2
+    import cv2  # type: ignore
 
     try:
         img = cv2.imread(str(path))
@@ -139,8 +144,8 @@ def hash_dhash_custom(path: Path, hash_size: int = 8) -> Optional[int]:
 def hash_imagehash(path: Path, method: str, hash_size: int = 8):
     if not (_require("PIL", method) and _require("imagehash", method)):
         return None
-    import imagehash
-    from PIL import Image
+    import imagehash  # type: ignore
+    from PIL import Image  # type: ignore
 
     try:
         with Image.open(path) as im:
@@ -167,8 +172,8 @@ def hash_imagehash(path: Path, method: str, hash_size: int = 8):
 def hash_multihash(path: Path, hash_size: int = 8) -> Optional[dict[str, Any]]:
     if not (_require("PIL", "multihash") and _require("imagehash", "multihash")):
         return None
-    import imagehash
-    from PIL import Image
+    import imagehash  # type: ignore
+    from PIL import Image  # type: ignore
 
     try:
         with Image.open(path) as im:
@@ -186,8 +191,8 @@ def hash_multihash(path: Path, hash_size: int = 8) -> Optional[dict[str, Any]]:
 def feature_hist(path: Path, size: tuple[int, int] = (64, 64)) -> Optional[Any]:
     if not (_require("cv2", "hist") and _require("numpy", "hist")):
         return None
-    import cv2
-    import numpy as np
+    import cv2  # type: ignore
+    import numpy as np  # type: ignore
 
     try:
         img = cv2.imread(str(path))
@@ -222,8 +227,7 @@ def extract_feature(path: Path, method: str, hash_size: int) -> Optional[Any]:
         return hash_imagehash(path, method, hash_size)
     if method == "multihash":
         return hash_multihash(path, hash_size)
-    msg = f"Unknown method: {method!r}"
-    raise ValueError(msg)
+    raise ValueError(f"Unknown method: {method!r}")
 
 
 def hamming_str(a: Any, b: Any) -> int:
@@ -235,7 +239,7 @@ def hamming_str(a: Any, b: Any) -> int:
 def hamming_int(a: Any, b: Any) -> int:
     if a is None or b is None:
         return 10**9
-    return (int(a) ^ int(b)).bit_count()
+    return bin(int(a) ^ int(b)).count("1")
 
 
 def multihash_dist(a: Any, b: Any) -> float:
@@ -276,8 +280,9 @@ def max_hamming_distance(method: str, hash_size: int) -> Optional[int]:
     return None
 
 
-def collect_images(root: Path, recursive: bool, exclude_parts: Iterable[str]) -> list[Path]:
-
+def collect_images(
+    root: Path, recursive: bool, exclude_parts: Iterable[str]
+) -> list[Path]:
     ex_set = {p for p in exclude_parts if p}
     iterator = root.rglob("*") if recursive else root.glob("*")
     out: list[Path] = []
@@ -292,8 +297,9 @@ def collect_images(root: Path, recursive: bool, exclude_parts: Iterable[str]) ->
     return sorted(out)
 
 
-def compute_features(paths: Sequence[Path], method: str, hash_size: int, workers: int) -> list[tuple[Path, Any]]:
-
+def compute_features(
+    paths: Sequence[Path], method: str, hash_size: int, workers: int
+) -> list[tuple[Path, Any]]:
     items: list[tuple[Path, Any]] = []
     if workers <= 1 or len(paths) <= 1:
         for p in paths:
@@ -301,6 +307,7 @@ def compute_features(paths: Sequence[Path], method: str, hash_size: int, workers
             if f is not None:
                 items.append((p, f))
         return items
+
     with ThreadPoolExecutor(max_workers=workers) as ex:
         futures = [(p, ex.submit(extract_feature, p, method, hash_size)) for p in paths]
         for p, fut in futures:
@@ -317,15 +324,17 @@ def group_items(
     similarity_mode: bool,
     hash_size: int,
 ) -> list[list[Path]]:
-
     if similarity_mode:
         max_bits = max_hamming_distance(method, hash_size)
         if max_bits is None:
-            msg = f"Similarity mode is not supported for method {method!r} (hashes are variable-length)."
-            raise ValueError(msg)
+            raise ValueError(
+                f"Similarity mode is not supported for method {method!r} "
+                f"(hashes are variable-length)."
+            )
         dist_threshold = (1.0 - float(threshold)) * max_bits
     else:
         dist_threshold = float(threshold)
+
     groups: list[list[Path]] = []
     assigned: set = set()
     n = len(items)
@@ -367,37 +376,44 @@ def resolve_hash_size(args: argparse.Namespace) -> int:
     return 16 if args.method == "dct-phash" else 8
 
 
-def _pipeline(args: argparse.Namespace) -> tuple[Path, list[list[Path]], float] | None:
-
-    from dh import MAX_WORKERS
-
+def _pipeline(args: argparse.Namespace):
     root = Path(args.directory).resolve()
     if not root.is_dir():
         err(f"Not a directory: {root}")
         return None
+
     exclude = set()
     if getattr(args, "out", None):
         exclude.add(str(args.out).split("/")[0])
     for e in getattr(args, "exclude", None) or []:
         exclude.add(e)
+
     hash_size = resolve_hash_size(args)
     paths = collect_images(root, args.recursive, exclude)
     info(f"Found {len(paths)} image(s) under {root}")
     if not paths:
         return None
-    info(f"Computing features (method={args.method}, hash_size={hash_size}, workers={MAX_WORKERS})...")
+
+    info(
+        f"Computing features (method={args.method}, hash_size={hash_size}, "
+        f"workers={args.workers})..."
+    )
     t0 = time.time()
-    items = compute_features(paths, args.method, hash_size, MAX_WORKERS)
+    items = compute_features(paths, args.method, hash_size, args.workers)
     info(f"Computed {len(items)} feature(s) in {time.time() - t0:.2f}s")
     if not items:
         warn("No readable images found.")
         return None
+
     threshold = resolve_threshold(args)
     try:
-        groups = group_items(items, args.method, threshold, args.mode == "similarity", hash_size)
+        groups = group_items(
+            items, args.method, threshold, args.mode == "similarity", hash_size
+        )
     except ValueError as e:
         err(str(e))
         return None
+
     multi = [g for g in groups if len(g) > 1]
     return root, multi, threshold
 
@@ -411,9 +427,14 @@ def cmd_scan(args: argparse.Namespace) -> int:
     if not multi:
         print("No duplicates (near-duplicates) found.")
         return 0
+
     print(f"\n{'=' * 44}")
-    print(f"Found {len(multi)} similar group(s)  (method={args.method}, threshold={threshold}, mode={args.mode})")
+    print(
+        f"Found {len(multi)} similar group(s)  "
+        f"(method={args.method}, threshold={threshold}, mode={args.mode})"
+    )
     print(f"{'=' * 44}\n")
+
     for i, g in enumerate(sorted(multi, key=len, reverse=True), 1):
         print(f"Group #{i} ({len(g)} file(s)):")
         print("-" * 44)
@@ -428,7 +449,6 @@ def cmd_scan(args: argparse.Namespace) -> int:
 
 
 def cmd_organize(args: argparse.Namespace) -> int:
-
     res = _pipeline(args)
     if res is None:
         print("Nothing to do.")
@@ -437,10 +457,16 @@ def cmd_organize(args: argparse.Namespace) -> int:
     if not multi:
         print("No duplicates (near-duplicates) found.")
         return 0
+
     out_prefix = args.out
     dry = args.dry_run
     action = args.action
-    print(f"\nOrganizing {len(multi)} group(s) into {out_prefix}_NNN/  (action={action}{', DRY RUN' if dry else ''})")
+
+    print(
+        f"\nOrganizing {len(multi)} group(s) into {out_prefix}_NNN/  "
+        f"(action={action}{', DRY RUN' if dry else ''})"
+    )
+
     created = 0
     moved = 0
     for i, g in enumerate(sorted(multi, key=len, reverse=True), 1):
@@ -451,6 +477,7 @@ def cmd_organize(args: argparse.Namespace) -> int:
         created += 1
         for p in g:
             dst = folder / p.name
+
             if dst.exists() and dst != p:
                 stem, suffix = p.stem, p.suffix
                 k = 1
@@ -469,9 +496,12 @@ def cmd_organize(args: argparse.Namespace) -> int:
                 moved += 1
             except Exception as e:
                 err(f"Failed to {action} {p}: {e}")
+
     print(f"\n{'=' * 44}")
     if dry:
-        print(f"[DRY RUN] Would create {created} folder(s) and {action} {moved} file(s).")
+        print(
+            f"[DRY RUN] Would create {created} folder(s) and {action} {moved} file(s)."
+        )
     else:
         print(f"✓ Created {created} folder(s) and {action}d {moved} file(s).")
     print(f"{'=' * 44}")
@@ -487,6 +517,7 @@ def cmd_dedup(args: argparse.Namespace) -> int:
     if not multi:
         print("No duplicates (near-duplicates) found.")
         return 0
+
     dry = args.dry_run
     kept = 0
     deleted = 0
@@ -503,6 +534,7 @@ def cmd_dedup(args: argparse.Namespace) -> int:
                 deleted += 1
             except Exception as e:
                 err(f"Failed to delete {p}: {e}")
+
     print(f"\n{'=' * 44}")
     if dry:
         print(f"[DRY RUN] Would keep {kept} file(s), delete {deleted} duplicate(s).")
@@ -513,30 +545,39 @@ def cmd_dedup(args: argparse.Namespace) -> int:
 
 
 def cmd_keep_one(args: argparse.Namespace) -> int:
-
     root = Path(args.directory).resolve()
     if not root.is_dir():
         err(f"Not a directory: {root}")
         return 1
+
     try:
         pattern = re.compile(args.pattern)
     except re.error as e:
         err(f"Invalid pattern: {e}")
         return 1
+
     folders = [p for p in root.iterdir() if p.is_dir() and pattern.match(p.name)]
     info(f"Found {len(folders)} group folder(s) matching /{args.pattern}/")
     if not folders:
         return 0
+
     if not args.yes:
-        print(f"WARNING: This will delete images from {len(folders)} folders in {root}.")
+        print(
+            f"WARNING: This will delete images from {len(folders)} folders in {root}."
+        )
         print("Only ONE image will be kept per folder. This action cannot be undone!")
         ans = input("Do you want to continue? (yes/no): ").strip().lower()
         if ans not in ("yes", "y"):
             print("Operation cancelled.")
             return 1
+
     processed = 0
     for folder in folders:
-        images = sorted(p for p in folder.iterdir() if p.is_file() and p.suffix.lower() in SUPPORTED_EXTS)
+        images = sorted(
+            p
+            for p in folder.iterdir()
+            if p.is_file() and p.suffix.lower() in SUPPORTED_EXTS
+        )
         if len(images) <= 1:
             info(f"{folder.name}: nothing to do ({len(images)} image(s))")
             continue
@@ -549,26 +590,30 @@ def cmd_keep_one(args: argparse.Namespace) -> int:
             except Exception as e:
                 err(f"  Error deleting {p.name}: {e}")
         processed += 1
+
     print(f"✅ Completed! Processed {processed} folder(s).")
     return 0
 
 
 def cmd_cluster(args: argparse.Namespace) -> int:
-
     root = Path(args.directory).resolve()
     if not root.is_dir():
         err(f"Not a directory: {root}")
         return 1
     if not (_require("cv2", "cluster") and _require("numpy", "cluster")):
         return 2
-    import numpy as np
 
-    paths = collect_images(root, recursive=True, exclude_parts={"organized_by_similarity"})
+    import numpy as np  # type: ignore
+
+    paths = collect_images(
+        root, recursive=True, exclude_parts={"organized_by_similarity"}
+    )
     print(f"Scanning directory: {root}")
     print(f"Found {len(paths)} images")
     if not paths:
         print("No images found!")
         return 0
+
     features: list[Any] = []
     valid: list[Path] = []
     for i, p in enumerate(paths):
@@ -582,6 +627,7 @@ def cmd_cluster(args: argparse.Namespace) -> int:
     if not features:
         print("No valid images to process!")
         return 1
+
     feats_arr = np.array(features)
     k = min(args.clusters, len(feats_arr))
 
@@ -616,15 +662,18 @@ def cmd_cluster(args: argparse.Namespace) -> int:
         centroids[ki] = np.mean(members, axis=0)
         del clusters[kj]
         del centroids[kj]
+
     labels = [0] * n
     for t, members in enumerate(clusters.values()):
         for idx in members:
             labels[idx] = t
+
     num_groups = len(clusters)
     out_dir = root / "organized_by_similarity"
     out_dir.mkdir(exist_ok=True)
     for g in range(num_groups):
         (out_dir / f"group_{g + 1}").mkdir(exist_ok=True)
+
     print("Organizing files...")
     for path, label in zip(valid, labels):
         dest_dir = out_dir / f"group_{label + 1}"
@@ -641,44 +690,47 @@ def cmd_cluster(args: argparse.Namespace) -> int:
                 shutil.copy2(str(path), str(dst))
         except Exception as e:
             err(f"Error copying {path}: {e}")
+
     print(f"\nDone! Photos organized in: {out_dir}")
     print(f"Organized {len(valid)} images into {num_groups} groups")
     return 0
 
 
 def _add_pipeline_args(sp: argparse.ArgumentParser) -> None:
-    sp.add_argument("-d", "--directory", default=".", help="Directory to scan (default: .)")
     sp.add_argument(
-        "-m",
+        "-d", "--directory", default=".", help="Directory to scan (default: .)"
+    )
+    sp.add_argument(
         "--method",
         choices=METHODS,
         default="phash",
         help="Feature/hash method (default: phash)",
     )
     sp.add_argument(
-        "-h",
         "--hash-size",
         type=int,
         default=None,
         help="Hash size (default: 16 for dct-phash, else 8)",
     )
     sp.add_argument(
-        "-t",
         "--threshold",
         type=float,
         default=None,
         help="Similarity threshold (default: per-method / 0.9 in similarity mode)",
     )
     sp.add_argument(
-        "-M",
         "--mode",
         choices=("hamming", "similarity"),
         default="hamming",
         help="Threshold interpretation (default: hamming distance)",
     )
-    sp.add_argument("-r", "--recursive", action="store_true", help="Scan subdirectories recursively")
     sp.add_argument(
-        "-e",
+        "-r", "--recursive", action="store_true", help="Scan subdirectories recursively"
+    )
+    sp.add_argument(
+        "--workers", type=int, default=4, help="Parallel worker threads (default: 4)"
+    )
+    sp.add_argument(
         "--exclude",
         action="append",
         default=[],
@@ -687,7 +739,6 @@ def _add_pipeline_args(sp: argparse.ArgumentParser) -> None:
 
 
 def build_parser() -> argparse.ArgumentParser:
-
     parser = argparse.ArgumentParser(
         prog="img_similarity.py",
         description="Unified image similarity / deduplication toolkit.",
@@ -706,28 +757,31 @@ def build_parser() -> argparse.ArgumentParser:
         ),
     )
     sub = parser.add_subparsers(dest="command", required=True)
-    sp = sub.add_parser("scan", help="Find & report similar/duplicate groups (no file changes)")
+
+    sp = sub.add_parser(
+        "scan", help="Find & report similar/duplicate groups (no file changes)"
+    )
     _add_pipeline_args(sp)
     sp.set_defaults(func=cmd_scan)
+
     sp = sub.add_parser("organize", help="Group similar images into folders")
     _add_pipeline_args(sp)
     sp.add_argument(
-        "-o",
         "--out",
         default="_similar_groups",
         help="Output folder prefix (default: _similar_groups)",
     )
     sp.add_argument(
-        "-a",
         "--action",
         choices=("move", "copy"),
         default="move",
         help="How to place images in group folders (default: move)",
     )
     grp = sp.add_mutually_exclusive_group()
-    grp.add_argument("-D", "--dry-run", dest="dry_run", action="store_true", help="Preview only (default)")
     grp.add_argument(
-        "-n",
+        "--dry-run", dest="dry_run", action="store_true", help="Preview only (default)"
+    )
+    grp.add_argument(
         "--no-dry-run",
         dest="dry_run",
         action="store_false",
@@ -735,12 +789,14 @@ def build_parser() -> argparse.ArgumentParser:
     )
     sp.set_defaults(dry_run=True)
     sp.set_defaults(func=cmd_organize)
+
     sp = sub.add_parser("dedup", help="Delete duplicates, keeping first per group")
     _add_pipeline_args(sp)
     grp = sp.add_mutually_exclusive_group()
-    grp.add_argument("-R", "--dry-run", dest="dry_run", action="store_true", help="Preview only (default)")
     grp.add_argument(
-        "-N",
+        "--dry-run", dest="dry_run", action="store_true", help="Preview only (default)"
+    )
+    grp.add_argument(
         "--no-dry-run",
         dest="dry_run",
         action="store_false",
@@ -748,7 +804,10 @@ def build_parser() -> argparse.ArgumentParser:
     )
     sp.set_defaults(dry_run=True)
     sp.set_defaults(func=cmd_dedup)
-    sp = sub.add_parser("keep-one", help="Keep one image per group_*/similar_*/duplicates_* folder")
+
+    sp = sub.add_parser(
+        "keep-one", help="Keep one image per group_*/similar_*/duplicates_* folder"
+    )
     sp.add_argument(
         "-d",
         "--directory",
@@ -756,7 +815,6 @@ def build_parser() -> argparse.ArgumentParser:
         help="Directory containing group folders (default: .)",
     )
     sp.add_argument(
-        "-p",
         "--pattern",
         default=r"^(similar|group|duplicates)_",
         help="Regex matching group folder names "
@@ -769,18 +827,25 @@ def build_parser() -> argparse.ArgumentParser:
         help="Skip the interactive confirmation prompt",
     )
     sp.set_defaults(func=cmd_keep_one)
-    sp = sub.add_parser("cluster", help="HSV-histogram agglomerative clustering into N groups")
-    sp.add_argument("-d", "--directory", default=".", help="Directory to scan (default: .)")
-    sp.add_argument("-k", "--clusters", type=int, default=10, help="Number of groups (default: 10)")
+
+    sp = sub.add_parser(
+        "cluster", help="HSV-histogram agglomerative clustering into N groups"
+    )
     sp.add_argument(
-        "-T",
+        "-d", "--directory", default=".", help="Directory to scan (default: .)"
+    )
+    sp.add_argument(
+        "-k", "--clusters", type=int, default=10, help="Number of groups (default: 10)"
+    )
+    sp.add_argument(
         "--threshold",
         type=float,
         default=0.7,
         help="Cosine-similarity threshold for merging (default: 0.7)",
     )
-    sp.add_argument("-O", "--move", action="store_true", help="Move files instead of copying")
+    sp.add_argument("--move", action="store_true", help="Move files instead of copying")
     sp.set_defaults(func=cmd_cluster)
+
     return parser
 
 

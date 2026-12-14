@@ -1,74 +1,55 @@
 #!/data/data/com.termux/files/usr/bin/env python
-
 """
-Unified document conversion CLI.
+doc_convert.py — unified document conversion CLI.
 
-Subcommands:
+Merges these originals into one tool:
 
-    chat-export:
-        turns a JSON conversation list into per-chat Markdown
+    export_chat.py  ->  chat-export
+    info2md.py      ->  info-to-md
+    man2md.py       ->  man-to-md
+    md2html.py      ->  md-to-html
+    mk_html.py      ->  rst-to-html
+    mobi2html.py    ->  mobi-to-html
+    pptx2txt.py     ->  pptx-to-txt
+    rst2md2.py      ->  rst-to-md
 
-    info-to-md:
-        shells out to the
+Usage examples
+--------------
+    python doc_convert.py chat-export conversations.json -o exported
+    python doc_convert.py info-to-md                     # current dir
+    python doc_convert.py info-to-md -d ./docs -w 8
+    python doc_convert.py man-to-md /usr/share/man/man1/ls.1
+    python doc_convert.py md-to-html README.md
+    python doc_convert.py md-to-html README.md --out-dir /sdcard/tmp
+    python doc_convert.py rst-to-html -d ./docs -w 8
+    python doc_convert.py rst-to-html -d ./docs --force
+    python doc_convert.py mobi-to-html book.mobi
+    python doc_convert.py pptx-to-txt slides.pptx
+    python doc_convert.py rst-to-md ./docs -r
+    python doc_convert.py rst-to-md ./docs -r --remove-original
 
-    info:
-        reader
-
-    man-to-md:
-        renders a roff page
-
-    md-to-html:
-        writes styled HTML with Tailwind and KaTeX
-
-    rst-to-html:
-        goes through docutils
-
-    mobi-to-html:
-        extracts a
-
-    .mobi:
-
-    pptx-to-txt:
-        pulls the slide text and
-
-    rst-to-md:
-        uses pandoc.
-
-Usage:
-    doctools {chat-export,info-to-md,man-to-md,md-to-html,rst-to-html,mobi-to-html,pptx-to-txt,rst-to-md} [options]
-
-Positional arguments:
-    input Input JSON file (list of conversations) paths ... Files or directories to convert
-
-Subcommands:
-    chat-export JSON conversations -> per-chat Markdown files info-to-md Convert .info files to .md via `info` CLI man-to-md Convert a man page (roff) to Markdown md-to-html Markdown -> styled HTML (Tailwind/KaTeX) rst-to-html .rst / .txt / .md -> HTML via docutils mobi-to-html Extract a .mobi to HTML pptx-to-txt Extract text from a .pptx rst-to-md Convert .rst files to .md via pandoc
-
-Options:
-    -o, --output Output directory (default: exported) -d, --directory Directory to scan (default: .) --out-dir Temp output directory (default: /sdcard/tmp) --asset-base Base URL for CSS/JS assets (default: /sdcard/_static/katex) --force Force re-conversion even if HTML is newer -r, --recursive Recurse into directories --no-backup Do not create .rst.bak backups --remove-original Delete the original .rst files after conversion
-
-Examples:
-    $ doctools md-to-html README.md $ doctools man-to-md ls.1
-
-Command-line script:
-    run python doctools.py or the doctools command.
-
+Third-party packages (all optional — only needed by their subcommand):
+    markdown, beautifulsoup4   -- md-to-html
+    mobi                        -- mobi-to-html
+    python-pptx                 -- pptx-to-txt
+    pandoc (external binary)    -- rst-to-md
+    GNU info (external binary)  -- info-to-md
+    docutils (pip)              -- rst-to-html
 """
 
 from __future__ import annotations
 
+import argparse
 import hashlib
 import json
+import os
+import re
 import shutil
 import subprocess
-from concurrent.futures import ProcessPoolExecutor
-from typing import cast
-
-import argparse
-from typing import TYPE_CHECKING
-from pathlib import Path
-import re
 import sys
-from typing import Iterable, Optional, Sequence
+from concurrent.futures import ProcessPoolExecutor, ThreadPoolExecutor
+from pathlib import Path
+from typing import Iterable, List, Optional, Sequence, Tuple
 
 
 def info(msg: str) -> None:
@@ -95,25 +76,29 @@ def unique_path(p: Path) -> Path:
         i += 1
 
 
-def _collect_by_ext(root: Path, exts: Iterable[str], recursive: bool = True) -> list[Path]:
+def _collect_by_ext(
+    root: Path, exts: Iterable[str], recursive: bool = True
+) -> list[Path]:
     exts = {e.lower() for e in exts}
     iterator = root.rglob("*") if recursive else root.glob("*")
     return [p for p in iterator if p.is_file() and p.suffix.lower() in exts]
 
 
 def cmd_chat_export(args: argparse.Namespace) -> int:
-
     src = Path(args.input)
     if not src.is_file():
         err(f"File not found: {src}")
         return 1
+
     out_dir = Path(args.output)
     out_dir.mkdir(exist_ok=True)
+
     try:
         data = json.loads(src.read_text(encoding="utf-8"))
     except json.JSONDecodeError as e:
         err(f"Invalid JSON: {e}")
         return 1
+
     for i, chat in enumerate(data):
         title = chat.get("title") or f"chat_{i}"
         dest = out_dir / f"{title}.md"
@@ -121,6 +106,7 @@ def cmd_chat_export(args: argparse.Namespace) -> int:
             f.write(f"# {title}\n\n")
             for msg in chat.get("messages", []):
                 role = msg.get("author", {}).get("role", "unknown")
+
                 parts = msg.get("content", {}).get("parts", [""])
                 content = parts[0] if parts else ""
                 f.write(f"## {role.capitalize()}\n\n")
@@ -131,8 +117,6 @@ def cmd_chat_export(args: argparse.Namespace) -> int:
 
 
 def _convert_one_info(src: Path) -> Optional[Path]:
-
-    from dh import atomic_write
 
     stem = re.sub(r"\.info(-\d+)?$", "", src.name)
     dest = src.parent / f"{stem}.md"
@@ -147,28 +131,30 @@ def _convert_one_info(src: Path) -> Optional[Path]:
         err("'info' command not found (install GNU info)")
         return None
     if result.returncode == 0:
-        atomic_write(dest, result.stdout, encoding="utf-8")
+        dest.write_text(result.stdout, encoding="utf-8")
         src.unlink()
         print(f"Converted {src.name} -> {dest.name}")
         return dest
-    warn(f"Failed to convert {src.name} (exit {result.returncode}): {result.stderr.strip()}")
+    warn(
+        f"Failed to convert {src.name} (exit {result.returncode}): "
+        f"{result.stderr.strip()}"
+    )
     return None
 
 
 def cmd_info_to_md(args: argparse.Namespace) -> int:
-
-    from dh import MAX_WORKERS
-
     root = Path(args.directory).resolve()
     if not root.is_dir():
         err(f"Not a directory: {root}")
         return 1
+
     files = list(root.glob("*.info*"))
     if not files:
         print("No .info files found.")
         return 0
-    info(f"Converting {len(files)} .info file(s) with {MAX_WORKERS} worker(s).")
-    with ProcessPoolExecutor(max_workers=MAX_WORKERS) as pool:
+
+    info(f"Converting {len(files)} .info file(s) with {args.workers} worker(s).")
+    with ProcessPoolExecutor(max_workers=args.workers) as pool:
         futures = [pool.submit(_convert_one_info, f) for f in files]
         for fut in futures:
             try:
@@ -188,6 +174,7 @@ def _render_roff(text: str) -> str:
     _cmd_word = re.compile(r"\b(ls|cat|grep|echo|pwd|cd|mkdir|rm|touch|man)\b")
     _prompt = re.compile(r"^\s*\$")
     _cmd_start = re.compile(r"^\s*(ls|cat|grep|echo|pwd|cd|mkdir|rm|touch|man)\b")
+
     for raw in lines:
         if raw.startswith(".TH"):
             continue
@@ -199,8 +186,10 @@ def _render_roff(text: str) -> str:
             name = raw[3:].strip()
             out.append(f"## {name.title()}")
             continue
+
         raw = _bold.sub(r"**\1**", raw)
         raw = _ital.sub(r"*\1*", raw)
+
         if raw.startswith(".BR"):
             parts = raw.split(maxsplit=1)
             if len(parts) > 1:
@@ -212,6 +201,7 @@ def _render_roff(text: str) -> str:
                     chunks.append(f"**{t.strip()}**" if i % 2 == 0 else t.strip())
                 out.append(" ".join(chunks))
                 continue
+
         if raw.startswith(".IR"):
             parts = raw.split(maxsplit=1)
             if len(parts) > 1:
@@ -223,9 +213,11 @@ def _render_roff(text: str) -> str:
                     chunks.append(f"*{t.strip()}*" if i % 2 == 0 else t.strip())
                 out.append(" ".join(chunks))
                 continue
+
         if raw.startswith(".PP"):
             out.append("")
             continue
+
         if raw.startswith(".IP"):
             parts = raw.split(maxsplit=2)
             if len(parts) >= 2 and parts[1].isdigit():
@@ -238,14 +230,17 @@ def _render_roff(text: str) -> str:
                 b = parts[2] if len(parts) > 2 else ""
                 out.append(f"-{a} {b}".strip())
                 continue
+
         if raw.startswith(".TP"):
             pending_tp = True
             continue
+
         if pending_tp:
             body = raw.strip()
             pending_tp = False
             out.append(f"-{body}:")
             continue
+
         if raw.startswith((".nf", ".RS", ".EX")):
             if not in_fence:
                 out.append("```sh")
@@ -256,27 +251,30 @@ def _render_roff(text: str) -> str:
                 out.append("```")
                 in_fence = False
             continue
+
         if raw.startswith("."):
             continue
+
         if _prompt.match(raw) or _cmd_start.match(raw):
             if not in_fence:
                 out.append("```sh")
                 in_fence = True
             out.append(raw)
             continue
+
         if in_fence:
             out.append("```")
             in_fence = False
+
         raw = _cmd_word.sub(r"`\1`", raw)
         out.append(raw)
+
     if in_fence:
         out.append("```")
     return "\n".join(out)
 
 
 def cmd_man_to_md(args: argparse.Namespace) -> int:
-    from dh import atomic_write
-
     src = Path(args.input)
     try:
         text = src.read_text(encoding="utf-8", errors="ignore")
@@ -286,13 +284,13 @@ def cmd_man_to_md(args: argparse.Namespace) -> int:
     rendered = _render_roff(text)
     stem = src.with_suffix("")
     dest = stem.with_suffix(".md")
-    atomic_write(dest, rendered, encoding="utf-8")
+    dest.write_text(rendered, encoding="utf-8")
     print(f"Converted {src} -> {dest}")
     return 0
 
 
 def _apply_tailwind_classes(html: str) -> str:
-    from bs4 import BeautifulSoup
+    from bs4 import BeautifulSoup  # lazy
 
     soup = BeautifulSoup(html, "html.parser")
     class_map = {
@@ -306,9 +304,8 @@ def _apply_tailwind_classes(html: str) -> str:
     }
     for tag, classes in class_map.items():
         for el in soup.find_all(tag):
-            existing = cast("str | list[str]", el.get("class", []))
-            existing_list = [existing] if isinstance(existing, str) else existing
-            merged = list(set(existing_list + classes.split()))
+            existing = el.get("class", [])
+            merged = list(set(existing + classes.split()))
             el["class"] = merged
     return str(soup)
 
@@ -329,7 +326,7 @@ def _replace_latex(text: str) -> str:
     return text
 
 
-_HTML_TEMPLATE: str = """\
+_HTML_TEMPLATE = """\
 <!DOCTYPE html>
 <html lang="en" class="scroll-smooth bg-gray-50 text-gray-900 antialiased">
 <head>
@@ -355,24 +352,24 @@ _HTML_TEMPLATE: str = """\
 
 
 def cmd_md_to_html(args: argparse.Namespace) -> int:
-
-    from dh import atomic_write
-
     try:
-        import markdown
+        import markdown  # type: ignore
     except ImportError:
         err("md-to-html requires: pip install markdown beautifulsoup4")
         return 2
+
     src = Path(args.input)
     if not src.is_file():
         err(f"File not found: {src}")
         return 1
+
     text = src.read_text(encoding="utf-8", errors="ignore")
     text = _replace_latex(text)
     stem = src.name.replace(".md", "")
     out_dir = Path(args.out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
     tmp_html = out_dir / f"{stem}.html"
+
     rendered = markdown.markdown(
         text,
         extensions=[
@@ -385,12 +382,14 @@ def cmd_md_to_html(args: argparse.Namespace) -> int:
         ],
     )
     rendered = _apply_tailwind_classes(rendered)
+
     final_html = _HTML_TEMPLATE.format(
         title=stem,
         asset_base=args.asset_base,
         content=rendered,
     )
-    atomic_write(tmp_html, final_html, encoding="utf-8")
+    tmp_html.write_text(final_html, encoding="utf-8")
+
     local = src.with_suffix(".html")
     shutil.copy(tmp_html, local)
     print(f"Output saved in {local}")
@@ -437,7 +436,6 @@ def _md_to_rst(text: str) -> str:
 
 
 def _find_rst2html_helper() -> Optional[Path]:
-
     candidates = [
         Path.cwd() / "doc" / "rest2html.py",
         Path.cwd() / "rest2html.py",
@@ -450,7 +448,6 @@ def _find_rst2html_helper() -> Optional[Path]:
 
 
 def _style_hash(style_path: Path) -> str:
-
     data = style_path.read_bytes()
     return f"style_{hashlib.sha256(data).hexdigest()[:32]}.css"
 
@@ -458,21 +455,20 @@ def _style_hash(style_path: Path) -> str:
 def _convert_one_to_html(
     args_tuple: tuple[Path, Optional[str]],
 ) -> tuple[Path, Optional[Path]]:
-
-    from dh import atomic_write
-
     src, stylesheet = args_tuple
     dest = src.with_suffix(".html")
     if dest.exists() and dest.stat().st_mtime > src.stat().st_mtime:
         return src, dest
+
     text = src.read_text(encoding="utf-8")
     temp_rst: Optional[Path] = None
     try:
         if src.suffix.lower() == ".md":
             rst_text = _md_to_rst(text)
             temp_rst = src.with_suffix(".rst")
-            atomic_write(temp_rst, rst_text, encoding="utf-8")
+            temp_rst.write_text(rst_text, encoding="utf-8")
             src = temp_rst
+
         cmd = [sys.executable, "-m", "docutils.__main__", str(src), str(dest)]
         if stylesheet:
             cmd.extend(["--stylesheet", stylesheet, "--link-stylesheet"])
@@ -481,8 +477,7 @@ def _convert_one_to_html(
         except (subprocess.CalledProcessError, FileNotFoundError):
             helper = _find_rst2html_helper()
             if helper is None:
-                msg = "No RST to HTML converter found"
-                raise RuntimeError(msg)
+                raise RuntimeError("No RST to HTML converter found")
             cmd = [
                 sys.executable,
                 str(helper),
@@ -503,13 +498,11 @@ def _convert_one_to_html(
 
 
 def cmd_rst_to_html(args: argparse.Namespace) -> int:
-
-    from dh import MAX_WORKERS
-
     root = Path(args.directory).resolve()
     if not root.is_dir():
         err(f"Not a directory: {root}")
         return 1
+
     stylesheet: Optional[str] = None
     style_src = root / "style.css"
     if style_src.exists():
@@ -518,6 +511,7 @@ def cmd_rst_to_html(args: argparse.Namespace) -> int:
         if not style_dest.exists():
             shutil.copy(style_src, style_dest)
         stylesheet = hashed
+
     sources: list[Path] = []
     for ext in (".rst", ".txt", ".md"):
         sources.extend(root.rglob(f"*{ext}"))
@@ -526,11 +520,13 @@ def cmd_rst_to_html(args: argparse.Namespace) -> int:
     if not sources:
         print(f"No source files found in {root}")
         return 0
-    info(f"Found {len(sources)} file(s) to convert (workers={MAX_WORKERS})")
+
+    info(f"Found {len(sources)} file(s) to convert (workers={args.workers})")
     jobs = [(s, stylesheet) for s in sources]
     converted = 0
     failures = 0
-    with ProcessPoolExecutor(max_workers=MAX_WORKERS) as pool:
+
+    with ProcessPoolExecutor(max_workers=args.workers) as pool:
         futures = [pool.submit(_convert_one_to_html, j) for j in jobs]
         for fut in futures:
             try:
@@ -548,60 +544,67 @@ def cmd_rst_to_html(args: argparse.Namespace) -> int:
             except Exception as e:
                 failures += 1
                 err(f"Error processing file: {e}")
+
     print(f"\nConversion complete: {converted} converted, {failures} errors")
     return 0
 
 
 def cmd_mobi_to_html(args: argparse.Namespace) -> int:
-
-    from dh import atomic_write
-
     try:
-        import mobi
+        import mobi  # type: ignore
     except ImportError:
         err("mobi-to-html requires: pip install mobi")
         return 2
+
     src = Path(args.input)
     if not src.is_file():
         err(f"File not found: {src}")
         return 1
+
     temp_dir, extracted_path = mobi.extract(str(src))
     extracted_path = Path(extracted_path)
     print(f"Extracted to: {extracted_path}")
+
     html_content = extracted_path.read_text(encoding="utf-8")
+
     base_name = src.stem
     parent = src.parent
     dest_html = parent / f"{base_name}.html"
+
     if extracted_path.suffix.lower() == ".epub":
         epub_dir = extracted_path.parent
         files_dir = parent / f"{base_name}_files"
         if files_dir.exists():
             shutil.rmtree(files_dir)
         shutil.copytree(epub_dir, files_dir)
-        atomic_write(dest_html, html_content, encoding="utf-8")
+        dest_html.write_text(html_content, encoding="utf-8")
     else:
-        atomic_write(dest_html, html_content, encoding="utf-8")
+        dest_html.write_text(html_content, encoding="utf-8")
+
     print(f"HTML saved to: {dest_html}")
+
     shutil.rmtree(temp_dir, ignore_errors=True)
     return 0
 
 
 def cmd_pptx_to_txt(args: argparse.Namespace) -> int:
-
     try:
-        from pptx import Presentation
+        from pptx import Presentation  # type: ignore
     except ImportError:
         err("pptx-to-txt requires: pip install python-pptx")
         return 2
+
     src = Path(args.input)
     if not src.is_file():
         err(f"File not found: {src}")
         return 1
+
     try:
         prs = Presentation(str(src))
     except Exception as e:
         err(f"Error opening file: {e}")
         return 1
+
     dest = src.with_suffix(".txt")
     with dest.open("w", encoding="utf-8") as f:
         for i, slide in enumerate(prs.slides, 1):
@@ -622,18 +625,19 @@ def cmd_pptx_to_txt(args: argparse.Namespace) -> int:
 
 
 def _rst_to_md_one(src: Path, *, backup: bool, remove_original: bool) -> bool:
-
     if not src.exists():
         err(f"{src} not found")
         return False
     if src.suffix.lower() != ".rst":
         warn(f"Skipping {src}: not an .rst file")
         return False
+
     dest = src.with_suffix(".md")
     if backup and not remove_original:
         bak = src.with_suffix(".rst.bak")
         shutil.copy2(src, bak)
         print(f"Backup created: {bak}")
+
     try:
         subprocess.run(
             ["pandoc", "-f", "rst", "-t", "gfm", "-o", str(dest), str(src)],
@@ -644,6 +648,7 @@ def _rst_to_md_one(src: Path, *, backup: bool, remove_original: bool) -> bool:
     except subprocess.CalledProcessError as e:
         err(f"Error converting {src}: {e.stderr}")
         return False
+
     if remove_original:
         src.unlink()
         print(f"Converted and removed original: {src} -> {dest}")
@@ -662,6 +667,7 @@ def cmd_rst_to_md(args: argparse.Namespace) -> int:
         print("  Ubuntu/Debian:  sudo apt install pandoc")
         print("  macOS:          brew install pandoc")
         return 1
+
     backup = not args.no_backup
     any_processed = False
     for raw in args.paths:
@@ -675,7 +681,13 @@ def cmd_rst_to_md(args: argparse.Namespace) -> int:
                 print(f"No .rst files found in {target}")
                 continue
             print(f"Found {len(files)} .rst files")
-            count = sum(1 for f in files if _rst_to_md_one(f, backup=backup, remove_original=args.remove_original))
+            count = sum(
+                1
+                for f in files
+                if _rst_to_md_one(
+                    f, backup=backup, remove_original=args.remove_original
+                )
+            )
             print(f"\nConverted {count}/{len(files)} files")
             any_processed = True
         elif target.is_file():
@@ -687,7 +699,6 @@ def cmd_rst_to_md(args: argparse.Namespace) -> int:
 
 
 def build_parser() -> argparse.ArgumentParser:
-
     parser = argparse.ArgumentParser(
         prog="doc_convert.py",
         description="Unified document conversion CLI.",
@@ -705,7 +716,10 @@ def build_parser() -> argparse.ArgumentParser:
         ),
     )
     sub = parser.add_subparsers(dest="command", required=True)
-    p = sub.add_parser("chat-export", help="JSON conversations -> per-chat Markdown files")
+
+    p = sub.add_parser(
+        "chat-export", help="JSON conversations -> per-chat Markdown files"
+    )
     p.add_argument("input", help="Input JSON file (list of conversations)")
     p.add_argument(
         "-o",
@@ -714,48 +728,69 @@ def build_parser() -> argparse.ArgumentParser:
         help="Output directory (default: exported)",
     )
     p.set_defaults(func=cmd_chat_export)
+
     p = sub.add_parser("info-to-md", help="Convert .info files to .md via `info` CLI")
-    p.add_argument("-d", "--directory", default=".", help="Directory to scan (default: .)")
+    p.add_argument(
+        "-d", "--directory", default=".", help="Directory to scan (default: .)"
+    )
+    p.add_argument(
+        "-w", "--workers", type=int, default=8, help="Worker processes (default: 8)"
+    )
     p.set_defaults(func=cmd_info_to_md)
+
     p = sub.add_parser("man-to-md", help="Convert a man page (roff) to Markdown")
     p.add_argument("input", help="Man page file (e.g. /usr/share/man/man1/ls.1)")
     p.set_defaults(func=cmd_man_to_md)
+
     p = sub.add_parser("md-to-html", help="Markdown -> styled HTML (Tailwind/KaTeX)")
     p.add_argument("input", help="Input Markdown file")
     p.add_argument(
-        "-O",
         "--out-dir",
         default="/sdcard/tmp",
         help="Temp output directory (default: /sdcard/tmp)",
     )
     p.add_argument(
-        "-a",
         "--asset-base",
         default="/sdcard/_static/katex",
         help="Base URL for CSS/JS assets (default: /sdcard/_static/katex)",
     )
     p.set_defaults(func=cmd_md_to_html)
+
     p = sub.add_parser("rst-to-html", help=".rst / .txt / .md -> HTML via docutils")
-    p.add_argument("-d", "--directory", default=".", help="Root directory to process (default: .)")
-    p.add_argument("-f", "--force", action="store_true", help="Force re-conversion even if HTML is newer")
+    p.add_argument(
+        "-d", "--directory", default=".", help="Root directory to process (default: .)"
+    )
+    p.add_argument(
+        "-w", "--workers", type=int, default=8, help="Worker processes (default: 8)"
+    )
+    p.add_argument(
+        "--force", action="store_true", help="Force re-conversion even if HTML is newer"
+    )
     p.set_defaults(func=cmd_rst_to_html)
+
     p = sub.add_parser("mobi-to-html", help="Extract a .mobi to HTML")
     p.add_argument("input", help="Input .mobi file")
     p.set_defaults(func=cmd_mobi_to_html)
+
     p = sub.add_parser("pptx-to-txt", help="Extract text from a .pptx")
     p.add_argument("input", help="Input .pptx file")
     p.set_defaults(func=cmd_pptx_to_txt)
+
     p = sub.add_parser("rst-to-md", help="Convert .rst files to .md via pandoc")
     p.add_argument("paths", nargs="+", help="Files or directories to convert")
-    p.add_argument("-r", "--recursive", action="store_true", help="Recurse into directories")
-    p.add_argument("-n", "--no-backup", action="store_true", help="Do not create .rst.bak backups")
     p.add_argument(
-        "-R",
+        "-r", "--recursive", action="store_true", help="Recurse into directories"
+    )
+    p.add_argument(
+        "--no-backup", action="store_true", help="Do not create .rst.bak backups"
+    )
+    p.add_argument(
         "--remove-original",
         action="store_true",
         help="Delete the original .rst files after conversion",
     )
     p.set_defaults(func=cmd_rst_to_md)
+
     return parser
 
 

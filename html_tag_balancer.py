@@ -1,50 +1,30 @@
 #!/data/data/com.termux/files/usr/bin/env python
-
-"""
-Check and fix the tag balance of HTML files. Walks the markup with the stdlib parser, reports the missing, unclosed and unexpected closing tags and with -a appends the missing ones and removes the stray ones in place.
-
-Usage:
-    html_tag_balancer [-a] [paths ...]
-
-Options:
-    -a, --autofix Fix files in-place (append missing closing tags, remove unexpected ones)
-
-Examples:
-    $ html_tag_balancer -a pages/
-
-Command-line script:
-    run python html_tag_balancer.py or the html_tag_balancer command.
-
-"""
-
 from __future__ import annotations
 
 import argparse
 import contextlib
-
 import sys
-from typing import TYPE_CHECKING
 from html.parser import HTMLParser
 from pathlib import Path
-from typing import Any
 
-
-VOID_ELEMENTS = frozenset({
-    "area",
-    "base",
-    "br",
-    "col",
-    "embed",
-    "hr",
-    "img",
-    "input",
-    "link",
-    "meta",
-    "param",
-    "source",
-    "track",
-    "wbr",
-})
+VOID_ELEMENTS = frozenset(
+    {
+        "area",
+        "base",
+        "br",
+        "col",
+        "embed",
+        "hr",
+        "img",
+        "input",
+        "link",
+        "meta",
+        "param",
+        "source",
+        "track",
+        "wbr",
+    }
+)
 
 
 class TagBalanceChecker(HTMLParser):
@@ -58,12 +38,12 @@ class TagBalanceChecker(HTMLParser):
     def set_source(self, source: str) -> None:
         self.raw_source = source
 
-    def handle_starttag(self, tag: str, attrs: Any) -> None:
+    def handle_starttag(self, tag, attrs) -> None:
         if tag.lower() in VOID_ELEMENTS:
             return
         self.stack.append((tag.lower(), self.getpos()))
 
-    def handle_endtag(self, tag: str) -> None:
+    def handle_endtag(self, tag) -> None:
         tag = tag.lower()
         if not self.stack or self.stack[-1][0] != tag:
             try:
@@ -81,7 +61,7 @@ class TagBalanceChecker(HTMLParser):
         else:
             self.stack.pop()
 
-    def handle_startendtag(self, tag: str, attrs: Any) -> None:
+    def handle_startendtag(self, tag, attrs) -> None:
         pass
 
 
@@ -96,17 +76,20 @@ def check_html_file(path: Path) -> tuple[bool, list[str]]:
         parser.feed(source)
     except Exception as e:
         return False, [f"⚠️  Parsing error: {e}"]
-    missing_closings = [f"Missing </{tag}> (opened at line {pos[0]}, col {pos[1]})" for tag, pos in parser.stack]
-    unexpected_closings = [f"Unexpected </{tag}> at line {pos[0]}, col {pos[1]}" for _, tag, pos in parser.errors]
+    missing_closings = [
+        f"Missing </{tag}> (opened at line {pos[0]}, col {pos[1]})"
+        for tag, pos in parser.stack
+    ]
+    unexpected_closings = [
+        f"Unexpected </{tag}> at line {pos[0]}, col {pos[1]}"
+        for _, tag, pos in parser.errors
+    ]
     issues = missing_closings + unexpected_closings
     is_balanced = len(issues) == 0
     return is_balanced, issues
 
 
 def fix_html_file(path: Path) -> bool:
-
-    from dh import atomic_write
-
     try:
         source = path.read_text(encoding="utf-8", errors="replace")
     except Exception as e:
@@ -123,13 +106,13 @@ def fix_html_file(path: Path) -> bool:
         line, col = pos
 
     class TagScanner(HTMLParser):
-        def __init__(self, source: str) -> None:
+        def __init__(self, source) -> None:
             super().__init__()
             self.source = source
             self.chars = list(source)
             self.tokens = []
 
-        def get_char_pos(self, line: int, col: int) -> int:
+        def get_char_pos(self, line, col):
             lines = self.source.splitlines(keepends=True)
             idx = 0
             for i in range(line - 1):
@@ -137,7 +120,7 @@ def fix_html_file(path: Path) -> bool:
                     idx += len(lines[i])
             return idx + col
 
-        def handle_starttag(self, tag: str, attrs: Any) -> None:
+        def handle_starttag(self, tag, attrs) -> None:
             if tag.lower() not in VOID_ELEMENTS:
                 pos = self.getpos()
                 start = self.get_char_pos(*pos)
@@ -147,7 +130,7 @@ def fix_html_file(path: Path) -> bool:
                 else:
                     self.tokens.append(("start", tag, start, start + len(f"<{tag}")))
 
-        def handle_endtag(self, tag: str) -> None:
+        def handle_endtag(self, tag) -> None:
             pos = self.getpos()
             tag_str = f"</{tag}>"
             start = self.source.find(tag_str, self.get_char_pos(*pos))
@@ -160,7 +143,7 @@ def fix_html_file(path: Path) -> bool:
             if start != -1:
                 self.tokens.append(("end", tag, start, start + len(tag_str)))
 
-        def handle_startendtag(self, tag: str, attrs: Any) -> None:
+        def handle_startendtag(self, tag, attrs) -> None:
             pos = self.getpos()
             start = self.get_char_pos(*pos)
             end = self.source.find(">", start)
@@ -213,7 +196,7 @@ def fix_html_file(path: Path) -> bool:
         closing_html = "".join(f"</{tag}>" for tag in missing_tags)
         new_source = new_source[:insert_pos] + closing_html + new_source[insert_pos:]
     try:
-        atomic_write(path, new_source, encoding="utf-8")
+        path.write_text(new_source, encoding="utf-8")
         return True
     except Exception as e:
         print(f"❌ Cannot write '{path}': {e}", file=sys.stderr)
@@ -221,7 +204,6 @@ def fix_html_file(path: Path) -> bool:
 
 
 def main() -> None:
-
     parser = argparse.ArgumentParser(
         description="Check and optionally fix HTML tag balance in files recursively.",
         formatter_class=argparse.RawDescriptionHelpFormatter,

@@ -1,30 +1,14 @@
 #!/data/data/com.termux/files/usr/bin/env python
-
-"""
-Run a CLI tool over every file of one extension in the current directory. The first argument is the extension to match, the second the command to execute; the remaining arguments are passed through before the file path. Files are processed in a process pool (75% of the cores) and a success/failure summary is printed, e.g. svgo for .svg files.
-
-Usage:
-    forfin EXTENSION COMMAND [args ...]
-
-Examples:
-    $ forfin .svg svgo -o out/ Runs as a script (python forfin.py) in the directory it should act on; the module can also be imported.
-
-"""
-
 from __future__ import annotations
 
 import subprocess
 import sys
 from functools import partial
 from multiprocessing import Pool, cpu_count
-
 from pathlib import Path
-from typing import TYPE_CHECKING
-from typing import Any
 
 
-def process_file(cli_app: Any, cli_args: list[Any], path: Path) -> str:
-
+def process_file(cli_app, cli_args, path):
     try:
         cmd = [cli_app] + cli_args + [str(path)]
         result = subprocess.run(cmd, capture_output=True, text=True)
@@ -36,8 +20,7 @@ def process_file(cli_app: Any, cli_args: list[Any], path: Path) -> str:
         return f"❌ Error processing {path.name}: {e!s}"
 
 
-def main() -> None:
-
+def main():
     if len(sys.argv) < 3:
         print("Usage: python run_script.py <extension> <cli_app> [args...]")
         print("Example: python run_script.py .svg svgo")

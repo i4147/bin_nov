@@ -1,56 +1,374 @@
 #!/data/data/com.termux/files/usr/bin/env python
-
 """
-Inspect and modify Python imports.
+import_tools.py — unified Python import hygiene toolkit.
 
-Install the CLI dependency with pip install typer. The find-py2 command also requires rapidfuzz, tree-sitter and tree-sitter-python. Run python import_tools.py --help for commands. Autofixes are heuristic: review the diff and use version control before modifying a project.
+Merges these original scripts into one CLI:
 
+    addimport.py                 -> check-missing? no  -> add-import
+    check4missing_imports.py     -> check-missing --strategy spec
+    find_missing_imports.py      -> check-missing --strategy stdlib
+    fix_stdlib_imports.py        -> check-missing --strategy mapped
+    chk_imports.py               -> check-position --deep [--autofix] [-o FILE]
+    imdetector.py                -> check-position
+    check_imports.py             -> check-load
+    find_py2_imports.py          -> find-py2
+    transformimports.py          -> transform
+
+Usage
+-----
+    python import_tools.py check-missing                     # spec strategy, no fix
+    python import_tools.py check-missing --strategy stdlib --autofix -d src
+    python import_tools.py check-missing --strategy mapped -j 8
+    python import_tools.py check-position --deep --autofix -o report.txt
+    python import_tools.py add-import pathlib -d .
+    python import_tools.py check-load file1.py file2.py
+    python import_tools.py find-py2 -d .
+    python import_tools.py transform some_file.py
+
+Optional third-party packages (only used by specific subcommands):
+    pip install loguru           # nicer logs (fallback to logging)
+    pip install tree_sitter tree_sitter_python rapidfuzz   # for find-py2
 """
 
 from __future__ import annotations
 
-import re
-import shlex
-import tokenize
-import traceback
-from concurrent.futures import ProcessPoolExecutor
-
-import importlib.metadata
-import importlib.util
+import argparse
 import ast
-import builtins
-from typing import TYPE_CHECKING
+import importlib.util
+import keyword
+import multiprocessing
 import os
-from pathlib import Path
+import random
+import string
 import sys
-from typing import Any
+import textwrap
+import traceback
+from importlib.machinery import SourceFileLoader
+from importlib.util import find_spec
+from multiprocessing import Pool, cpu_count
+from pathlib import Path
+from typing import Any, Iterable, Iterator
 
-import typer
-from typing import Annotated
+DEFAULT_SHEBANG: str = "#!/data/data/com.termux/files/usr/bin/python\n"
+DEFAULT_JOBS: int = 8
+DEFAULT_PY2_THRESHOLD: int = 85
+SKIP_DIRS: frozenset[str] = frozenset(
+    {
+        ".git",
+        "__pycache__",
+        ".venv",
+        "venv",
+        "env",
+        ".env",
+        "build",
+        "dist",
+        "egg-info",
+        ".tox",
+        ".eggs",
+    }
+)
 
+STDLIB_MODULES: frozenset[str] = frozenset(
+    {
+        "abc",
+        "argparse",
+        "array",
+        "ast",
+        "asyncio",
+        "base64",
+        "bisect",
+        "builtins",
+        "bz2",
+        "calendar",
+        "cmath",
+        "cmd",
+        "code",
+        "codecs",
+        "codeop",
+        "collections",
+        "colorsys",
+        "compileall",
+        "concurrent",
+        "configparser",
+        "contextlib",
+        "contextvars",
+        "copy",
+        "copyreg",
+        "cProfile",
+        "crypt",
+        "csv",
+        "ctypes",
+        "curses",
+        "dataclasses",
+        "datetime",
+        "dbm",
+        "decimal",
+        "difflib",
+        "dis",
+        "distutils",
+        "doctest",
+        "email",
+        "encodings",
+        "ensurepip",
+        "enum",
+        "errno",
+        "faulthandler",
+        "fcntl",
+        "filecmp",
+        "fileinput",
+        "fnmatch",
+        "fractions",
+        "ftplib",
+        "functools",
+        "gc",
+        "getopt",
+        "getpass",
+        "gettext",
+        "glob",
+        "graphlib",
+        "grp",
+        "gzip",
+        "hashlib",
+        "heapq",
+        "hmac",
+        "html",
+        "http",
+        "idlelib",
+        "imaplib",
+        "imghdr",
+        "imp",
+        "importlib",
+        "inspect",
+        "io",
+        "ipaddress",
+        "itertools",
+        "json",
+        "keyword",
+        "lib2to3",
+        "linecache",
+        "locale",
+        "logging",
+        "lzma",
+        "mailbox",
+        "mailcap",
+        "marshal",
+        "math",
+        "mimetypes",
+        "mmap",
+        "modulefinder",
+        "multiprocessing",
+        "netrc",
+        "nis",
+        "nntplib",
+        "numbers",
+        "operator",
+        "optparse",
+        "os",
+        "ossaudiodev",
+        "parser",
+        "pathlib",
+        "pdb",
+        "pickle",
+        "pickletools",
+        "pipes",
+        "pkgutil",
+        "platform",
+        "plistlib",
+        "poplib",
+        "posix",
+        "posixpath",
+        "pprint",
+        "profile",
+        "pstats",
+        "pty",
+        "pwd",
+        "py_compile",
+        "pyclbr",
+        "pydoc",
+        "queue",
+        "quopri",
+        "random",
+        "re",
+        "readline",
+        "reprlib",
+        "resource",
+        "rlcompleter",
+        "runpy",
+        "sched",
+        "secrets",
+        "select",
+        "selectors",
+        "shelve",
+        "shlex",
+        "shutil",
+        "signal",
+        "site",
+        "smtpd",
+        "smtplib",
+        "sndhdr",
+        "socket",
+        "socketserver",
+        "spwd",
+        "sqlite3",
+        "ssl",
+        "stat",
+        "statistics",
+        "string",
+        "stringprep",
+        "struct",
+        "subprocess",
+        "sunau",
+        "symtable",
+        "sys",
+        "sysconfig",
+        "syslog",
+        "tabnanny",
+        "tarfile",
+        "telnetlib",
+        "tempfile",
+        "termios",
+        "test",
+        "textwrap",
+        "threading",
+        "time",
+        "timeit",
+        "tkinter",
+        "token",
+        "tokenize",
+        "trace",
+        "traceback",
+        "tracemalloc",
+        "tty",
+        "turtle",
+        "turtledemo",
+        "types",
+        "typing",
+        "typing_extensions",
+        "unicodedata",
+        "unittest",
+        "urllib",
+        "uu",
+        "uuid",
+        "venv",
+        "warnings",
+        "wave",
+        "weakref",
+        "webbrowser",
+        "winreg",
+        "winsound",
+        "wsgiref",
+        "xdrlib",
+        "xml",
+        "xmlrpc",
+        "zipapp",
+        "zipfile",
+        "zipimport",
+        "zlib",
+        "zoneinfo",
+    }
+)
 
-app = typer.Typer(no_args_is_help=True, help="Inspect and manage Python imports.")
-MAX_WORKERS: int = os.cpu_count() or 1
-SKIP_DIRS = frozenset({".git", ".venv", "venv", "node_modules", "__pycache__", "build", "dist"})
-STDLIB = frozenset(sys.stdlib_module_names)
-BUILTINS = frozenset(dir(builtins))
-IGNORED_AUTOFIX = frozenset({"imp", "cmd", "keyword", "token"})
-DEFAULT_SHEBANG: str = "#!/data/data/com.termux/files/usr/bin/env python"
-PACKAGE_MAPPING: dict[str, str] = {
-    "cv2": "opencv-python",
-    "PIL": "Pillow",
-    "sklearn": "scikit-learn",
-    "yaml": "PyYAML",
-    "dotenv": "python-dotenv",
-    "bs4": "beautifulsoup4",
-    "fitz": "pymupdf",
-    "skimage": "scikit-image",
-    "telegram": "python-telegram-bot",
-    "dateutil": "python-dateutil",
-    "git": "GitPython",
-    "jwt": "PyJWT",
-    "OpenGL": "PyOpenGL",
-}
+BUILTIN_NAMES: frozenset[str] = frozenset(
+    {
+        "print",
+        "len",
+        "range",
+        "str",
+        "int",
+        "float",
+        "list",
+        "dict",
+        "set",
+        "tuple",
+        "bool",
+        "bytes",
+        "bytearray",
+        "object",
+        "type",
+        "super",
+        "property",
+        "classmethod",
+        "staticmethod",
+        "open",
+        "input",
+        "enumerate",
+        "zip",
+        "map",
+        "filter",
+        "sorted",
+        "reversed",
+        "sum",
+        "min",
+        "max",
+        "all",
+        "any",
+        "abs",
+        "round",
+        "pow",
+        "divmod",
+        "hex",
+        "oct",
+        "bin",
+        "ord",
+        "chr",
+        "ascii",
+        "repr",
+        "format",
+        "hash",
+        "id",
+        "isinstance",
+        "issubclass",
+        "callable",
+        "iter",
+        "next",
+        "compile",
+        "eval",
+        "exec",
+        "globals",
+        "locals",
+        "vars",
+        "dir",
+        "help",
+        "getattr",
+        "setattr",
+        "delattr",
+        "hasattr",
+        "Exception",
+        "BaseException",
+        "ValueError",
+        "TypeError",
+        "RuntimeError",
+        "KeyError",
+        "IndexError",
+        "AttributeError",
+        "NameError",
+        "IOError",
+        "OSError",
+        "ImportError",
+        "ModuleNotFoundError",
+        "StopIteration",
+        "GeneratorExit",
+        "KeyboardInterrupt",
+        "SystemExit",
+        "NotImplemented",
+        "Ellipsis",
+        "None",
+        "True",
+        "False",
+        "__name__",
+        "__doc__",
+        "__package__",
+        "__file__",
+        "__cached__",
+        "__loader__",
+        "__spec__",
+        "self",
+        "cls",
+    }
+)
+
+IGNORED_AUTOFIX: frozenset[str] = frozenset({"imp", "cmd", "keyword", "token"})
+
 STDLIB_MEMBER_MAP: dict[str, set[str]] = {
     "os": {
         "path",
@@ -155,653 +473,718 @@ STDLIB_MEMBER_MAP: dict[str, set[str]] = {
 }
 
 
-def python_files(root: Path, extra_excludes: set[str] | None = None) -> list[Path]:
-    """Find Python files and extensionless Python-shebang scripts without following links."""
-    skip = SKIP_DIRS | (extra_excludes or set())
+def _make_logger():
+    try:
+        from loguru import logger as _log  # type: ignore
+
+        return _log
+    except ImportError:
+        import logging
+
+        logging.basicConfig(level=logging.INFO, format="%(message)s")
+        return logging.getLogger("import_tools")
+
+
+LOG = _make_logger()
+
+
+def iter_py_files(
+    root: Path, *, skip_dirs: Iterable[str] = SKIP_DIRS
+) -> Iterator[Path]:
+    root = Path(root)
+    skip = set(skip_dirs)
     if root.is_file():
-        candidates = [root]
-    else:
-        candidates = []
-        for folder, dirs, files in os.walk(root):
-            dirs[:] = [d for d in dirs if d not in skip and not (Path(folder) / d).is_symlink()]
-            candidates.extend(Path(folder) / name for name in files)
-    result = []
-    for path in candidates:
-        if path.is_symlink():
-            continue
-        if path.suffix == ".py":
-            result.append(path)
-        elif not path.suffix:
-            try:
-                with path.open("rb") as stream:
-                    first = stream.readline().lower()
-                if first.startswith(b"#!") and b"python" in first:
-                    result.append(path)
-            except OSError:
-                continue
-    return sorted(result)
-
-
-def read_source(path: Path) -> str:
-    """Read Python source using its declared encoding."""
-
-    with tokenize.open(path) as stream:
-        return stream.read()
-
-
-def write_source(path: Path, text: str) -> None:
-    """Write using the file's existing declared encoding."""
-
-    from dh import atomic_write
-
-    with tokenize.open(path) as stream:
-        encoding = stream.encoding
-    atomic_write(path, text, encoding=encoding)
+        if root.suffix == ".py":
+            yield root
+        return
+    for dirpath, dirnames, filenames in os.walk(root):
+        dirnames[:] = [d for d in dirnames if d not in skip]
+        for name in filenames:
+            p = Path(dirpath) / name
+            if p.suffix == ".py" and not p.is_symlink():
+                yield p
 
 
 def parse_file(path: Path) -> ast.Module | None:
-    """Parse a source file, reporting files that cannot be inspected."""
     try:
-        return ast.parse(read_source(path), filename=str(path), type_comments=True)
-    except (SyntaxError, UnicodeError, OSError, LookupError) as exc:
-        typer.echo(f"Skipping {path}: {exc}", err=True)
+        src = path.read_text(encoding="utf-8", errors="ignore")
+        return ast.parse(src, filename=str(path))
+    except (SyntaxError, UnicodeDecodeError, OSError):
         return None
 
 
-def validate_root(root: Path, *, directory: bool = False) -> Path:
-    """Resolve and validate an input file or directory."""
-    root = root.resolve()
-    if not root.exists() or (directory and not root.is_dir()):
-        msg = f"Invalid {'directory' if directory else 'path'}: {root}"
-        raise typer.BadParameter(msg)
-    return root
+def read_source(path: Path) -> str | None:
+    try:
+        return path.read_text(encoding="utf-8", errors="ignore")
+    except OSError:
+        return None
 
 
-def insertion_line(tree: ast.Module, lines: list[str]) -> int:
-    """Return the line index after the docstring and future imports."""
+def write_lines(path: Path, lines: list[str]) -> None:
+    path.write_text("\n".join(lines), encoding="utf-8")
 
-    pos = 0
-    if lines and lines[0].startswith("#!"):
-        pos = 1
-    for i in range(min(2, len(lines))):
-        if re.match(r"^[ \t\f]*#.*?coding[:=][ \t]*[-\w.]+", lines[i]):
-            pos = max(pos, i + 1)
-    body = tree.body
-    index = 0
-    if (
-        body
-        and isinstance(body[0], ast.Expr)
-        and isinstance(body[0].value, ast.Constant)
-        and isinstance(body[0].value.value, str)
-    ):
-        pos = max(pos, body[0].end_lineno or body[0].lineno)
-        index = 1
-    for node in body[index:]:
-        if isinstance(node, ast.ImportFrom) and node.module == "__future__":
-            pos = node.end_lineno or node.lineno
-        else:
-            break
-    return pos
+
+def collect_names_from_tree(tree: ast.Module) -> tuple[set[str], set[str], set[str]]:
+    imported: set[str] = set()
+    assigned: set[str] = set()
+    used: set[str] = set()
+
+    def add_target(t: ast.AST) -> None:
+        if isinstance(t, ast.Name):
+            assigned.add(t.id)
+        elif isinstance(t, (ast.Tuple, ast.List)):
+            for elt in ast.walk(t):
+                if isinstance(elt, ast.Name):
+                    assigned.add(elt.id)
+
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Import):
+            for n in node.names:
+                imported.add(n.name.split(".")[0])
+        elif isinstance(node, ast.ImportFrom):
+            if node.module:
+                imported.add(node.module.split(".")[0])
+            for n in node.names:
+                if n.name != "*":
+                    imported.add(n.name)
+        elif isinstance(node, ast.Assign):
+            for t in node.targets:
+                add_target(t)
+        elif isinstance(node, (ast.AnnAssign, ast.AugAssign)):
+            add_target(node.target)
+        elif isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)):
+            assigned.add(node.name)
+            if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
+                args = node.args
+                for a in args.args + args.posonlyargs + args.kwonlyargs:
+                    assigned.add(a.arg)
+                if args.vararg:
+                    assigned.add(args.vararg.arg)
+                if args.kwarg:
+                    assigned.add(args.kwarg.arg)
+        elif isinstance(node, ast.Name) and isinstance(node.ctx, ast.Load):
+            used.add(node.id)
+        elif isinstance(node, ast.Attribute) and isinstance(node.value, ast.Name):
+            used.add(node.value.id)
+
+    return imported, assigned, used
+
+
+def top_import_block_end(lines: list[str]) -> int:
+    end = 0
+    in_doc = False
+    for i, line in enumerate(lines):
+        s = line.strip()
+        if in_doc:
+            if '"""' in s or "'''" in s:
+                in_doc = False
+                end = i + 1
+            continue
+        if not s or s.startswith("#"):
+            end = i + 1
+            continue
+        if s.startswith(('"""', "'''")):
+            if s.count('"""') == 2 or s.count("'''") == 2:
+                end = i + 1
+                continue
+            in_doc = True
+            continue
+        if s.startswith(("import ", "from ")):
+            end = i + 1
+            continue
+        break
+    return end
 
 
 def insert_imports(path: Path, imports: list[str]) -> bool:
-    """Insert imports after a module docstring and future imports."""
-    tree = parse_file(path)
-    if tree is None:
-        return False
     src = read_source(path)
-    lines = src.splitlines(keepends=True)
-    pos = insertion_line(tree, lines)
-    if pos and not lines[pos - 1].endswith(("\n", "\r")):
-        lines[pos - 1] += "\n"
-    lines[pos:pos] = [item.rstrip("\n") + "\n" for item in imports]
-    write_source(path, "".join(lines))
+    if src is None:
+        return False
+    lines = src.split("\n")
+    pos = top_import_block_end(lines)
+    block = [f"{imp}\n" if not imp.endswith("\n") else imp for imp in imports]
+
+    new = "\n".join(lines[:pos] + [imp.rstrip("\n") for imp in imports] + lines[pos:])
+    path.write_text(new, encoding="utf-8")
     return True
 
 
-def collect_names(tree: ast.Module) -> tuple[set[str], set[str]]:
-    """Collect bound and loaded identifiers; this is not scope-aware."""
-    bound: set[str] = set()
-    used: set[str] = set()
-    for node in ast.walk(tree):
-        if isinstance(node, ast.Import):
-            bound.update(a.asname or a.name.split(".")[0] for a in node.names)
-        elif isinstance(node, ast.ImportFrom):
-            bound.update(a.asname or a.name for a in node.names if a.name != "*")
-        elif isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)):
-            bound.add(node.name)
-        elif isinstance(node, ast.arg):
-            bound.add(node.arg)
-        elif isinstance(node, ast.Name):
-            if isinstance(node.ctx, ast.Load):
-                used.add(node.id)
-            else:
-                bound.add(node.id)
-        elif isinstance(node, ast.ExceptHandler) and node.name:
-            bound.add(node.name)
-    return bound, used
+def rel(path: Path, root: Path) -> str:
+    try:
+        return str(path.relative_to(root))
+    except ValueError:
+        return str(path)
 
 
-def detect_missing(path: Path, strategy: str) -> list[str]:
-    """Suggest possible imports for unbound names using a selected heuristic."""
-
+def _detect_missing(path: Path, strategy: str) -> list[str]:
     tree = parse_file(path)
     if tree is None:
         return []
-    bound, used = collect_names(tree)
-    suggestions: set[str] = set()
-    for name in sorted(used - bound - BUILTINS - IGNORED_AUTOFIX):
+    imported, assigned, used = collect_names_from_tree(tree)
+
+    suggestions: list[str] = []
+    seen_modules: set[str] = set()
+
+    for name in sorted(used):
+        if name in imported or name in assigned:
+            continue
+        if name in BUILTIN_NAMES or name in IGNORED_AUTOFIX:
+            continue
         if name.startswith("_"):
             continue
+
         if strategy == "spec":
             try:
-                if importlib.util.find_spec(name) is not None:
-                    suggestions.add(f"import {name}")
-            except (ImportError, ModuleNotFoundError, ValueError, AttributeError):
+                if find_spec(name) is not None:
+                    suggestions.append(f"import {name}")
+            except (ImportError, ModuleNotFoundError, ValueError):
                 pass
-        elif name in STDLIB:
-            suggestions.add(f"import {name}")
+        elif strategy == "stdlib":
+            if name in STDLIB_MODULES:
+                suggestions.append(f"import {name}")
         elif strategy == "mapped":
-            for module, members in STDLIB_MEMBER_MAP.items():
-                if name in members:
-                    suggestions.add(f"from {module} import {name}")
-                    break
-    return sorted(suggestions)
+            if name in STDLIB_MODULES:
+                suggestions.append(f"import {name}")
+            else:
+                for module, members in STDLIB_MEMBER_MAP.items():
+                    if name in members and module not in imported:
+                        suggestions.append(f"from {module} import {name}")
+                        break
+
+    out: list[str] = []
+    seen: set[str] = set()
+    for s in suggestions:
+        if s not in seen:
+            seen.add(s)
+            out.append(s)
+    return out
 
 
-@app.command("check-missing")
-def check_missing(
-    directory: Annotated[Path, typer.Option("--directory", "-d")] = Path(),
-    strategy: Annotated[str, typer.Option("-s", "--strategy", help="spec, stdlib, or mapped")] = "spec",
-    autofix: Annotated[bool, typer.Option("--autofix", "-a")] = False,
-    exclude: Annotated[list[str] | None, typer.Option("--exclude", "-e")] = None,
-) -> None:
-    """Find possible missing imports; optionally insert suggestions."""
-    if strategy not in {"spec", "stdlib", "mapped"}:
-        msg = "Must be spec, stdlib, or mapped"
-        raise typer.BadParameter(msg, param_hint="--strategy")
-    root = validate_root(directory, directory=True)
-    files = python_files(root, set(exclude or []))
-    total = failed = fixed = 0
-    for path in files:
-        missing = detect_missing(path, strategy)
-        if missing:
-            total += len(missing)
-            typer.echo(f"\n{path.relative_to(root)}:\n" + "\n".join(f"  - {s}" for s in missing))
-            if autofix:
-                if insert_imports(path, missing):
-                    fixed += 1
-                else:
-                    failed += 1
-    typer.echo(f"Total possible missing imports: {total}; files fixed: {fixed}")
-    if failed or (total and not autofix):
-        raise typer.Exit(1)
+def _fix_missing(path: Path, missing: list[str]) -> bool:
+    if not missing:
+        return False
+    return insert_imports(path, missing)
 
 
-def misplaced_imports(tree: ast.Module) -> list[ast.Import | ast.ImportFrom]:
-    """Return module-level imports occurring after executable statements."""
-    seen_code = False
-    result: list[ast.Import | ast.ImportFrom] = []
-    for index, node in enumerate(tree.body):
+def _worker_check_missing(args: tuple[Path, str]) -> tuple[Path, list[str]]:
+    path, strategy = args
+    return path, _detect_missing(path, strategy)
+
+
+def cmd_check_missing(ns: argparse.Namespace) -> int:
+    root: Path = ns.directory.resolve()
+    if not root.is_dir():
+        LOG.error(f"Not a directory: {root}")
+        return 1
+    files = list(iter_py_files(root, SKIP_DIRS - set(ns.exclude or set())))
+    if not files:
+        print("No Python files found.")
+        return 0
+    print(
+        f"Scanning {len(files)} Python file(s) with {ns.jobs} worker(s) "
+        f"(strategy={ns.strategy})..."
+    )
+
+    with Pool(processes=ns.jobs) as pool:
+        results = pool.map(_worker_check_missing, [(f, ns.strategy) for f in files])
+
+    total = 0
+    fixed = 0
+    for path, missing in results:
+        if not missing:
+            continue
+        total += len(missing)
+        print(f"\n{rel(path, root)}:")
+        for imp in missing:
+            print(f"  - {imp}")
+        if ns.autofix:
+            if _fix_missing(path, missing):
+                print("  ✓ Fixed")
+                fixed += 1
+            else:
+                print("  ✗ Failed to fix")
+
+    print("\n" + "=" * 40)
+    print(f"Total missing imports: {total}")
+    if ns.autofix:
+        print(f"Files fixed: {fixed}")
+    return 1 if total and not ns.autofix else 0
+
+
+def _position_basic(path: Path) -> list[str]:
+    src = read_source(path)
+    if src is None:
+        return []
+    tree = parse_file(path)
+    if tree is None:
+        return []
+    seen_non_import = False
+    offenders: list[str] = []
+    for node in tree.body:
         if (
-            index == 0
-            and isinstance(node, ast.Expr)
+            isinstance(node, ast.Expr)
             and isinstance(node.value, ast.Constant)
             and isinstance(node.value.value, str)
         ):
             continue
         if isinstance(node, (ast.Import, ast.ImportFrom)):
-            if seen_code:
-                result.append(node)
-        else:
-            seen_code = True
-    return result
-
-
-@app.command("check-position")
-def check_position(
-    directory: Annotated[Path, typer.Option("--directory", "-d")] = Path(),
-    deep: Annotated[
-        bool, typer.Option("-D", "--deep/--no-deep", help="Enable moving misplaced module-level imports.")
-    ] = False,
-    autofix: Annotated[bool, typer.Option("--autofix", "-a")] = False,
-    output: Annotated[Path | None, typer.Option("--output", "-o")] = None,
-) -> None:
-    """Report module-level imports after code; nested imports are left alone."""
-    from dh import atomic_write
-
-    if autofix and not deep:
-        msg = "--autofix requires --deep"
-        raise typer.BadParameter(msg)
-    root = validate_root(directory)
-    reports: list[str] = []
-    failed = False
-    for path in python_files(root):
-        tree = parse_file(path)
-        if tree is None:
+            if seen_non_import:
+                offenders.append(f"Line {node.lineno}: import after code")
             continue
-        offenders = misplaced_imports(tree)
+        seen_non_import = True
+    return offenders
+
+
+class _ParentMapper(ast.NodeVisitor):
+    def __init__(self) -> None:
+        self.parents: dict[ast.AST, ast.AST] = {}
+
+    def visit(self, node: ast.AST) -> Any:  # type: ignore[override]
+        for child in ast.iter_child_nodes(node):
+            self.parents[child] = node
+        return super().visit(node)
+
+
+_NESTING_NODES = (
+    ast.Try,
+    ast.If,
+    ast.With,
+    ast.AsyncWith,
+    ast.ClassDef,
+    ast.FunctionDef,
+    ast.AsyncFunctionDef,
+    ast.Lambda,
+    ast.For,
+    ast.AsyncFor,
+    ast.While,
+)
+
+
+def _is_nested(node: ast.AST, parents: dict[ast.AST, ast.AST]) -> bool:
+    cur: ast.AST | None = node
+    while cur in parents:
+        cur = parents[cur]
+        if isinstance(cur, _NESTING_NODES):
+            return True
+    return False
+
+
+def _position_deep(path: Path) -> list[tuple[int, int, str]]:
+    src = read_source(path)
+    if src is None:
+        return []
+    tree = parse_file(path)
+    if tree is None:
+        return []
+
+    mapper = _ParentMapper()
+    mapper.visit(tree)
+    parents = mapper.parents
+
+    lines = src.split("\n")
+    head = top_import_block_end(lines)
+
+    offenders: list[tuple[int, int, str]] = []
+    for node in tree.body:
+        if not isinstance(node, (ast.Import, ast.ImportFrom)):
+            continue
+        if node.lineno <= head:
+            continue
+        if _is_nested(node, parents):
+            continue
+        end = node.end_lineno or node.lineno
+        text = "\n".join(lines[node.lineno - 1 : end])
+        offenders.append((node.lineno, end, text))
+    return offenders
+
+
+def _autofix_position(path: Path, offenders: list[tuple[int, int, str]]) -> bool:
+    src = read_source(path)
+    if src is None:
+        return False
+    lines = src.split("\n")
+    imports_text = [t for _, _, t in offenders]
+    for start, end, _ in sorted(offenders, reverse=True):
+        del lines[start - 1 : end]
+    pos = top_import_block_end(lines)
+    new = lines[:pos] + imports_text + [""] + lines[pos:]
+    path.write_text("\n".join(new), encoding="utf-8")
+    return True
+
+
+def cmd_check_position(ns: argparse.Namespace) -> int:
+    root: Path = ns.directory.resolve()
+    if not root.exists():
+        LOG.error(f"Does not exist: {root}")
+        return 1
+    files = list(iter_py_files(root))
+    if not files:
+        print("No Python files found.")
+        return 0
+
+    scanned = offenders_files = fixed = 0
+    report: list[str] = []
+    for path in files:
+        if ns.deep:
+            offenders = _position_deep(path)
+            details = [
+                f"  Line {s}: {t.strip().splitlines()[0]}" for s, _, t in offenders
+            ]
+        else:
+            offenders = _position_basic(path)  # type: ignore[assignment]
+            details = [f"  {d}" for d in offenders]  # type: ignore[union-attr]
+
         if not offenders:
             continue
-        label = str(path.relative_to(root)) if root.is_dir() else path.name
-        reports.append(f"{label}:\n" + "\n".join(f"  Line {n.lineno}: import after code" for n in offenders))
-        if autofix:
-            # Refuse ambiguous physical lines rather than accidentally deleting code or comments.
-            source = read_source(path)
-            lines = source.splitlines(keepends=True)
-            if any(
-                n.col_offset != 0
-                or n.end_col_offset != len(lines[(n.end_lineno or n.lineno) - 1].rstrip("\r\n").encode())
-                for n in offenders
-            ):
-                typer.echo(f"Cannot safely move imports in {path}; fix manually.", err=True)
-                failed = True
-                continue
-            chunks = ["".join(lines[n.lineno - 1 : n.end_lineno]) for n in offenders]
-            for node in reversed(offenders):
-                del lines[node.lineno - 1 : node.end_lineno]
-            remaining = "".join(lines)
-            try:
-                new_tree = ast.parse(remaining)
-                pos = insertion_line(new_tree, lines)
-                lines[pos:pos] = [chunk if chunk.endswith("\n") else chunk + "\n" for chunk in chunks]
-                ast.parse("".join(lines))
-                write_source(path, "".join(lines))
-            except SyntaxError:
-                typer.echo(f"Cannot safely move imports in {path}; fix manually.", err=True)
-                failed = True
-    report = "\n\n".join(reports) if reports else "No misplaced imports found!"
-    typer.echo(report)
-    if output:
-        atomic_write(output, report + "\n", encoding="utf-8")
-    if failed or (reports and not autofix):
-        raise typer.Exit(1)
+        offenders_files += 1
+        scanned += len(offenders)
+        relpath = rel(path, root)
+        print(f"\n{relpath}:")
+        for d in details:
+            print(d)
+        report.append(f"File: {relpath}\n" + "\n".join(details))
+
+        if ns.autofix and ns.deep:
+            if _autofix_position(path, offenders):  # type: ignore[arg-type]
+                fixed += 1
+                print(f"  [FIXED] moved {len(offenders)} import(s)")
+
+    print("\n" + "=" * 40)
+    print(f"Files with misplaced imports: {offenders_files}")
+    print(f"Total misplaced imports: {scanned}")
+    if ns.autofix:
+        print(f"Files fixed: {fixed}")
+
+    if ns.output:
+        out = Path(ns.output)
+        if report:
+            out.write_text("\n\n".join(report) + "\n", encoding="utf-8")
+        else:
+            out.write_text("No misplaced imports found!\n", encoding="utf-8")
+        print(f"Report saved to: {out}")
+
+    return 1 if offenders_files and not ns.autofix else 0
 
 
-@app.command("add-import")
-def add_import(
-    name: str,
-    directory: Annotated[Path, typer.Option("--directory", "-d")] = Path(),
-    shebang: Annotated[
-        str,
-        typer.Option("-S", "--shebang", help="Shebang for files without one; empty disables insertion."),
-    ] = DEFAULT_SHEBANG,
-) -> None:
-    """Add an import to each Python file, preserving docstrings and future imports."""
-    if not all(part.isidentifier() for part in name.split(".")):
-        msg = "Expected a dotted Python module name."
-        raise typer.BadParameter(msg)
-    root = validate_root(directory)
-    failures = 0
-    for path in python_files(root):
-        if not insert_imports(path, [f"import {name}"]):
-            failures += 1
-            continue
-        src = read_source(path)
-        if shebang and not src.startswith("#!"):
-            write_source(path, shebang.rstrip("\r\n") + "\n" + src)
-        typer.echo(f"Processed {path}")
-    if failures:
-        raise typer.Exit(1)
+def _add_import_to_file(path: Path, name: str, shebang: str) -> None:
+    if not path.exists() or path.is_symlink():
+        return
+    print(f"processing {path}")
+    src = read_source(path)
+    if src is None:
+        return
+    lines = src.splitlines(keepends=True)
+    if lines and lines[0].startswith("#!"):
+        new = [lines[0], f"import {name}\n"] + lines[1:]
+    else:
+        new = [shebang, f"import {name}\n"] + lines
+    path.write_text("".join(new), encoding="utf-8")
 
 
-@app.command("check-load")
-def check_load(
-    files: Annotated[list[Path], typer.Argument(help="Files to execute as modules.")],
-) -> None:
-    """Execute each file as a module to detect load errors (executes arbitrary code)."""
+def cmd_add_import(ns: argparse.Namespace) -> int:
+    root: Path = ns.directory.resolve()
+    for p in iter_py_files(root):
+        _add_import_to_file(p, ns.name, ns.shebang)
+    return 0
 
-    failed = False
-    for index, path in enumerate(files):
+
+def cmd_check_load(ns: argparse.Namespace) -> int:
+    had_error = False
+    for p in ns.files:
         try:
-            spec = importlib.util.spec_from_file_location(f"_import_check_{index}", path)
-            if spec is None or spec.loader is None:
-                msg = f"Cannot load {path}"
-                raise ImportError(msg)
-            module = importlib.util.module_from_spec(spec)
-            sys.modules[spec.name] = module
-            try:
-                spec.loader.exec_module(module)
-            finally:
-                sys.modules.pop(spec.name, None)
-        except Exception:  # noqa: BLE001 - executing arbitrary user modules
-            failed = True
-            typer.echo(str(path), err=True)
+            alias = "".join(random.choice(string.ascii_letters) for _ in range(20))
+            SourceFileLoader(alias, p).load_module()
+        except Exception:
+            had_error = True
+            print(p)
             traceback.print_exc()
-    if failed:
-        raise typer.Exit(1)
+            print()
+    return 1 if had_error else 0
 
 
-def extract_module_name(text: str) -> str:
-    """Extract the first absolute module from an import statement."""
+def _cprint(text: str, color: str = "cyan", *, enabled: bool = True) -> None:
+    if not enabled:
+        print(text)
+        return
+    palette = {
+        "cyan": "\033[36m",
+        "yellow": "\033[33m",
+        "green": "\033[32m",
+        "red": "\033[31m",
+    }
+    code = palette.get(color, "")
+    reset = "\033[0m" if code else ""
+    print(f"{code}{text}{reset}")
 
-    match = re.match(r"\s*(?:from|import)\s+([\w.]+)", text)
-    if not match or match.group(1).startswith("."):
-        return ""
-    return match.group(1).split(".")[0]
+
+def _should_skip(path: Path) -> bool:
+    return any(part in SKIP_DIRS for part in path.parts)
 
 
-@app.command("find-py2")
-def find_py2(
-    directory: Annotated[Path, typer.Option("--directory", "-d")] = Path(),
-    threshold: Annotated[int, typer.Option("-t", "--threshold", min=0, max=100)] = 85,
-    no_color: Annotated[bool, typer.Option("-n", "--no-color")] = False,
-) -> None:
-    """Find stdlib-like top-level imports using tree-sitter and fuzzy matching.
-
-    This is a broad heuristic, not a reliable Python 2 detector.
-    """
+def cmd_find_py2(ns: argparse.Namespace) -> int:
     try:
+        import tree_sitter_python as tsp
         from rapidfuzz import fuzz
         from tree_sitter import Language, Parser
-        import tree_sitter_python as tsp
     except ImportError as exc:
-        typer.echo(f"Install rapidfuzz, tree-sitter and tree-sitter-python: {exc}", err=True)
-        raise typer.Exit(2) from exc
-    root = validate_root(directory)
-    parser = Parser(Language(tsp.language()))
-    stdlib = sorted(m.lower() for m in STDLIB)
-    excluded = {
-        "io",
-        "os",
-        "pathlib",
-        "urllib",
-        "tkinter",
-        "pickle",
-        "string",
-        "queue",
-        "urllib3",
-        "configparser",
-        "copyreg",
-        "httplib2",
-    }
-    for path in python_files(root):
-        src = path.read_bytes()
+        LOG.error(f"find-py2 needs tree_sitter, tree_sitter_python, rapidfuzz: {exc}")
+        return 2
+
+    root: Path = ns.directory.resolve()
+    parser = Parser()
+    parser.language = Language(tsp.language())
+    import_node_types = {"import_statement", "import_from_statement"}
+    stdlib_lc = {m.lower() for m in STDLIB_MODULES}
+    stdlib_list = sorted(stdlib_lc)
+
+    for path in iter_py_files(root):
+        if path.is_symlink():
+            continue
+        try:
+            src = path.read_bytes()
+        except OSError:
+            continue
         tree = parser.parse(src)
-        names = {
-            extract_module_name(src[n.start_byte : n.end_byte].decode(errors="replace"))
-            for n in tree.root_node.children
-            if n.type in {"import_statement", "import_from_statement"}
-        }
-        for name in sorted(names - {""}):
+        found: list[str] = []
+        for node in tree.root_node.children:
+            if node.type not in import_node_types:
+                continue
+            text = src[node.start_byte : node.end_byte].decode(errors="ignore")
+            name = _extract_module_name(text)
+            if name and not name.startswith("_") and name not in found:
+                found.append(name)
+
+        for name in sorted(set(found)):
             low = name.lower()
-            label = str(path.relative_to(root)) if root.is_dir() else path.name
-            if low in stdlib and low not in {"io", "os", "pathlib", "ast", "urllib"}:
-                typer.secho(f"{label}: {name}", fg=None if no_color else typer.colors.CYAN)
-            elif low not in excluded and len(low) > 3:
-                for candidate in stdlib:
-                    score = fuzz.ratio(low, candidate)
-                    if len(candidate) > 3 and score > threshold:
-                        typer.secho(
-                            f"{label}: {low} / {candidate} / {score:.1f}",
-                            fg=None if no_color else typer.colors.YELLOW,
-                        )
-                        break
-
-
-class ImportTransformer(ast.NodeTransformer):
-    """Convert simple module-qualified accesses to from-imports.
-
-    This transformation is intentionally conservative, but may still alter
-    semantics when modules are mutated dynamically or names are shadowed.
-    """
-
-    def __init__(self, tree: ast.Module) -> None:
-        """Identify unaliased modules used only as attribute bases."""
-        self.names: dict[str, set[str]] = {}
-        self.modified = False
-        imports = [
-            a.name
-            for n in tree.body
-            if isinstance(n, ast.Import)
-            for a in n.names
-            if not a.asname and "." not in a.name
-        ]
-        parents = {child: node for node in ast.walk(tree) for child in ast.iter_child_nodes(node)}
-        for module in imports:
-            references = [n for n in ast.walk(tree) if isinstance(n, ast.Name) and n.id == module]
-            attributes: set[str] = set()
-            for reference in references:
-                parent = parents.get(reference)
+            if low in stdlib_lc and low not in {"io", "os", "pathlib", "ast", "urllib"}:
+                _cprint(rel(path, root), "cyan", enabled=not ns.no_color)
+                continue
+            for candidate in stdlib_list:
+                score = fuzz.ratio(low, candidate)
                 if (
-                    not isinstance(parent, ast.Attribute)
-                    or parent.value is not reference
-                    or not isinstance(reference.ctx, ast.Load)
-                    or not isinstance(parent.ctx, ast.Load)
+                    score > ns.threshold
+                    and len(low) > 3
+                    and len(candidate) > 3
+                    and low
+                    not in {
+                        "io",
+                        "os",
+                        "pathlib",
+                        "urllib",
+                        "tkinter",
+                        "pickle",
+                        "string",
+                        "queue",
+                        "urllib3",
+                        "configparser",
+                        "copyreg",
+                        "httplib2",
+                    }
                 ):
+                    _cprint(rel(path, root), "yellow", enabled=not ns.no_color)
+                    _cprint(
+                        f"{low} / {candidate} / {score}",
+                        "green",
+                        enabled=not ns.no_color,
+                    )
                     break
-                attributes.add(parent.attr)
-            else:
-                bound, _ = collect_names(tree)
-                if attributes and not (attributes & bound):
-                    self.names[module] = attributes
+    return 0
 
-    def visit_Import(self, node: ast.Import) -> ast.AST | list[ast.AST]:
-        """Replace eligible imports while retaining unrelated aliases."""
-        result: list[ast.AST] = []
+
+def _extract_module_name(text: str) -> str:
+    text = text.strip()
+    if text.startswith("import "):
+        name = text[len("import ") :]
+    elif text.startswith("from "):
+        name = text[len("from ") :]
+    else:
+        return ""
+    if name.startswith("."):
+        return ""
+    for sep in (" as ", ".", " import"):
+        if sep in name:
+            name = name.split(sep)[0]
+    return name.strip()
+
+
+class _ImportTransformer(ast.NodeTransformer):
+    def __init__(self, tree: ast.Module) -> None:
+        self.tree = tree
+        self.module_to_names: dict[str, set[str]] = {}
+        self.modified = False
+        self._analyze()
+
+    def _analyze(self) -> None:
+        bare_modules: set[str] = set()
+        for node in ast.walk(self.tree):
+            if isinstance(node, ast.Import):
+                for alias in node.names:
+                    if not alias.asname:
+                        bare_modules.add(alias.name)
+        if not bare_modules:
+            return
+        for node in ast.walk(self.tree):
+            if (
+                isinstance(node, ast.Attribute)
+                and isinstance(node.value, ast.Name)
+                and node.value.id in bare_modules
+            ):
+                self.module_to_names.setdefault(node.value.id, set()).add(node.attr)
+
+    def visit_Import(self, node: ast.Import) -> Any:  # type: ignore[override]
+        new_nodes: list[ast.stmt] = []
         for alias in node.names:
-            if not alias.asname and alias.name in self.names:
+            if not alias.asname and alias.name in self.module_to_names:
                 self.modified = True
-                result.append(
-                    ast.copy_location(
-                        ast.ImportFrom(
-                            module=alias.name,
-                            names=[ast.alias(name=n) for n in sorted(self.names[alias.name])],
-                            level=0,
-                        ),
-                        node,
+                names = sorted(self.module_to_names[alias.name])
+                new_nodes.append(
+                    ast.ImportFrom(
+                        module=alias.name,
+                        names=[ast.alias(name=n, asname=None) for n in names],
+                        level=0,
                     )
                 )
             else:
-                result.append(ast.copy_location(ast.Import(names=[alias]), node))
-        return result
+                new_nodes.append(ast.Import(names=[alias]))
+        if not new_nodes:
+            return None
+        return new_nodes if len(new_nodes) > 1 else new_nodes[0]
 
-    def visit_Attribute(self, node: ast.Attribute) -> ast.AST:
-        """Replace eligible attribute expressions with imported names."""
-        if isinstance(node.value, ast.Name) and node.value.id in self.names:
+    def visit_Attribute(self, node: ast.Attribute) -> Any:  # type: ignore[override]
+        if isinstance(node.value, ast.Name) and node.value.id in self.module_to_names:
             self.modified = True
             return ast.copy_location(ast.Name(id=node.attr, ctx=node.ctx), node)
         return self.generic_visit(node)
 
 
-@app.command("transform")
-def transform(file: Path) -> None:
-    """Rewrite simple imports using AST; comments and formatting will be lost."""
-
-    if not file.is_file() or file.suffix != ".py":
-        msg = "Expected an existing .py file."
-        raise typer.BadParameter(msg)
-    tree = parse_file(file)
-    if tree is None:
-        raise typer.Exit(1)
-    transformer = ImportTransformer(tree)
+def cmd_transform(ns: argparse.Namespace) -> int:
+    path = Path(ns.file)
+    if not path.exists() or path.suffix != ".py":
+        print(f"Error: invalid Python file '{path}'", file=sys.stderr)
+        return 1
+    src = read_source(path)
+    if src is None:
+        print(f"Error: cannot read '{path}'", file=sys.stderr)
+        return 1
+    try:
+        tree = ast.parse(src)
+    except SyntaxError as exc:
+        print(f"Error: syntax error: {exc}", file=sys.stderr)
+        return 1
+    transformer = _ImportTransformer(tree)
     new_tree = transformer.visit(tree)
     if transformer.modified:
         ast.fix_missing_locations(new_tree)
-        # Preserve shebang and coding cookie; unparse removes all comments.
-        original = read_source(file).splitlines(keepends=True)
-        prefix = "".join(
-            line
-            for i, line in enumerate(original[:2])
-            if (i == 0 and line.startswith("#!")) or re.match(r"^[ \t\f]*#.*?coding[:=]", line)
-        )
-        write_source(file, prefix + ast.unparse(new_tree) + "\n")
-        typer.echo(f"Transformed {file}; review changes for semantic differences.")
+        path.write_text(ast.unparse(new_tree), encoding="utf-8")
+        print(f"✓ Successfully transformed imports in '{path}'.")
     else:
-        typer.echo(f"No transformations needed for {file}.")
+        print(f"No transformations needed for '{path}'.")
+    return 0
 
 
-def import_lines_of(path: Path) -> tuple[Path, list[str]]:
-    """Extract source text for all import statements in a file."""
-    tree = parse_file(path)
-    if tree is None:
-        return path, []
-    source_lines = read_source(path).splitlines()
-    imports = sorted(
-        (n for n in ast.walk(tree) if isinstance(n, (ast.Import, ast.ImportFrom))),
-        key=lambda n: (n.lineno, n.col_offset),
+def build_parser() -> argparse.ArgumentParser:
+    p = argparse.ArgumentParser(
+        prog="import_tools.py",
+        description="Unified Python import hygiene toolkit.",
+        formatter_class=argparse.RawDescriptionHelpFormatter,
+        epilog=textwrap.dedent("""
+        Mapping from original scripts:
+          addimport.py              ->  add-import NAME
+          check4missing_imports.py  ->  check-missing --strategy spec
+          find_missing_imports.py   ->  check-missing --strategy stdlib
+          fix_stdlib_imports.py     ->  check-missing --strategy mapped
+          chk_imports.py            ->  check-position --deep [--autofix]
+          imdetector.py             ->  check-position
+          check_imports.py          ->  check-load FILES...
+          find_py2_imports.py       ->  find-py2
+          transformimports.py       ->  transform FILE
+        """),
     )
-    return path, ["\n".join(source_lines[n.lineno - 1 : n.end_lineno]) for n in imports]
+    sub = p.add_subparsers(dest="cmd", required=True)
+
+    # check-missing
+    cm = sub.add_parser(
+        "check-missing", help="Find missing imports (spec/stdlib/mapped)."
+    )
+    cm.add_argument("-d", "--directory", type=Path, default=Path.cwd())
+    cm.add_argument("-j", "--jobs", type=int, default=cpu_count())
+    cm.add_argument(
+        "--strategy",
+        choices=("spec", "stdlib", "mapped"),
+        default="spec",
+        help="spec=find_spec (default), stdlib=fixed set, "
+        "mapped=stdlib + from-import suggestions",
+    )
+    cm.add_argument("-a", "--autofix", action="store_true")
+    cm.add_argument(
+        "-e",
+        "--exclude",
+        action="append",
+        default=[],
+        help="Extra directory name(s) to exclude",
+    )
+    cm.set_defaults(func=cmd_check_missing)
+
+    # check-position
+    cp = sub.add_parser(
+        "check-position", help="Find imports that appear after code / inside scopes."
+    )
+    cp.add_argument("-d", "--directory", type=Path, default=Path.cwd())
+    cp.add_argument(
+        "--deep",
+        action="store_true",
+        help="Use chk_imports.py semantics (nested imports counted, autofix possible).",
+    )
+    cp.add_argument(
+        "-a",
+        "--autofix",
+        action="store_true",
+        help="Move misplaced imports to top (requires --deep).",
+    )
+    cp.add_argument("-o", "--output", type=str, default=None)
+    cp.set_defaults(func=cmd_check_position)
+
+    ai = sub.add_parser("add-import", help="Prepend 'import NAME' to every .py file.")
+    ai.add_argument("name", help="Module name to import")
+    ai.add_argument("-d", "--directory", type=Path, default=Path.cwd())
+    ai.add_argument(
+        "--shebang",
+        default=DEFAULT_SHEBANG,
+        help="Shebang to insert when the file has none.",
+    )
+    ai.set_defaults(func=cmd_add_import)
+
+    # check-load
+    cl = sub.add_parser(
+        "check-load", help="Import each given file to detect runtime errors."
+    )
+    cl.add_argument("files", nargs="+")
+    cl.set_defaults(func=cmd_check_load)
+
+    # find-py2
+    fp = sub.add_parser(
+        "find-py2", help="Detect Python-2-style imports via tree-sitter."
+    )
+    fp.add_argument("-d", "--directory", type=Path, default=Path.cwd())
+    fp.add_argument("--threshold", type=int, default=DEFAULT_PY2_THRESHOLD)
+    fp.add_argument("--no-color", action="store_true")
+    fp.set_defaults(func=cmd_find_py2)
+
+    # transform
+    tr = sub.add_parser(
+        "transform", help="Rewrite 'import m; m.x' -> 'from m import x'."
+    )
+    tr.add_argument("file")
+    tr.set_defaults(func=cmd_transform)
+
+    return p
 
 
-def top_level_modules_of(path: Path) -> tuple[Path, set[str]]:
-    """Return imported top-level module names, including nested imports."""
-    tree = parse_file(path)
-    names: set[str] = set()
-    if tree is not None:
-        for node in ast.walk(tree):
-            if isinstance(node, ast.Import):
-                names.update(a.name.split(".")[0] for a in node.names)
-            elif isinstance(node, ast.ImportFrom) and node.level == 0 and node.module:
-                names.add(node.module.split(".")[0])
-    return path, names
-
-
-def module_contexts(path: Path) -> list[str]:
-    """Describe imports and their nearest function or class context."""
-    tree = parse_file(path)
-    if tree is None:
-        return []
-    notes: list[str] = []
-
-    def visit(node: ast.AST, context: str) -> None:
-        for child in ast.iter_child_nodes(node):
-            sub = context
-            if isinstance(child, (ast.FunctionDef, ast.AsyncFunctionDef)):
-                sub = f"in {child.name}()"
-            elif isinstance(child, ast.ClassDef):
-                sub = f"in class {child.name}"
-            if isinstance(child, (ast.Import, ast.ImportFrom)):
-                notes.append(f"{ast.unparse(child)} [{sub}] (line {child.lineno})")
-            visit(child, sub)
-
-    visit(tree, "top-level")
-    return notes
-
-
-def local_module_names(root: Path) -> set[str]:
-    """Get local top-level modules and regular packages for dependency filtering."""
-    base = root if root.is_dir() else root.parent
-    names = {p.stem for p in base.glob("*.py")}
-    names.update(p.name for p in base.iterdir() if p.is_dir() and (p / "__init__.py").exists())
-    return names
-
-
-def all_modules(files: list[Path]) -> set[str]:
-    """Collect imported names across files using worker processes."""
-
-    names: set[str] = set()
-    if files:
-        with ProcessPoolExecutor(max_workers=min(MAX_WORKERS, len(files))) as pool:
-            for _, found in pool.map(top_level_modules_of, files):
-                names.update(found)
-    return names
-
-
-@app.command("lines")
-def lines(
-    root: Annotated[Path, typer.Argument()] = Path(),
-    out_dir: Annotated[Path, typer.Option("--out-dir", "-o")] = Path("output"),
-) -> None:
-    """Save each source file's import statements in a parallel output tree."""
-    from dh import atomic_write
-
-    root = validate_root(root)
-    files = python_files(root)
-    written = 0
-    for path in files:
-        _, imports = import_lines_of(path)
-        if imports:
-            relative = path.relative_to(root) if root.is_dir() else Path(path.name)
-            dest = out_dir / relative.with_suffix(".imports.txt")
-            dest.parent.mkdir(parents=True, exist_ok=True)
-            atomic_write(dest, "\n".join(imports) + "\n", encoding="utf-8")
-            written += 1
-    typer.echo(f"Wrote imports for {written} file(s) under {out_dir}")
-
-
-@app.command("modules")
-def modules(
-    root: Annotated[Path, typer.Argument()] = Path(),
-    filter: Annotated[str, typer.Option("-f", "--filter", help="all, stdlib, or third-party")] = "all",
-    details: bool = False,
-    output: Annotated[Path | None, typer.Option("--output", "-o")] = None,
-) -> None:
-    """List imported modules or display imports with their nesting context."""
-    from dh import atomic_write
-
-    if filter not in {"all", "stdlib", "third-party"}:
-        msg = "Must be all, stdlib, or third-party"
-        raise typer.BadParameter(msg, param_hint="--filter")
-    root = validate_root(root)
-    files = python_files(root)
-    if details:
-        if output is not None:
-            msg = "--output is not supported with --details"
-            raise typer.BadParameter(msg)
-        for path in files:
-            notes = module_contexts(path)
-            if notes:
-                typer.echo(f"\n{path}:\n" + "\n".join(f"  {n}" for n in notes))
-        return
-    names = all_modules(files)
-    local = local_module_names(root)
-    if filter == "third-party":
-        names -= STDLIB | local | {"__future__"}
-    elif filter == "stdlib":
-        names &= STDLIB
-    text = "\n".join(sorted(names))
-    if output:
-        atomic_write(output, text + ("\n" if text else ""), encoding="utf-8")
-        typer.echo(f"Saved {len(names)} module(s) to {output}")
-    else:
-        if text:
-            typer.echo(text)
-        typer.echo(f"# {len(names)} module(s) from {len(files)} file(s)", err=True)
-
-
-def is_installed(module_name: str) -> bool:
-    """Check whether a distribution or importable module appears installed."""
-
-    distribution = PACKAGE_MAPPING.get(module_name, module_name)
-    try:
-        importlib.metadata.distribution(distribution)
-        return True
-    except importlib.metadata.PackageNotFoundError:
-        try:
-            return importlib.util.find_spec(module_name) is not None
-        except (ImportError, ModuleNotFoundError, ValueError, AttributeError):
-            return False
-
-
-@app.command("requirements")
-def requirements(
-    root: Annotated[Path, typer.Argument()] = Path(),
-    out: Annotated[Path, typer.Option("--out", "-o")] = Path("requirements.txt"),
-) -> None:
-    """Generate unpinned, heuristic requirements and a missing-dependency script."""
-
-    from dh import atomic_write
-
-    root = validate_root(root)
-    deps = sorted(all_modules(python_files(root)) - STDLIB - local_module_names(root) - {"__future__"})
-    packages = sorted({PACKAGE_MAPPING.get(d, d) for d in deps})
-    atomic_write(out, "\n".join(packages) + ("\n" if packages else ""), encoding="utf-8")
-    installed = [d for d in deps if is_installed(d)]
-    missing = sorted({PACKAGE_MAPPING.get(d, d) for d in deps if d not in installed})
-    typer.echo(f"Wrote {len(packages)} unpinned requirement(s) to {out}; review package mappings.")
-    if installed:
-        typer.echo(f"Already installed: {', '.join(installed)}")
-    if missing:
-        script = Path("install_deps.sh")
-        atomic_write(
-            script,
-            "#!/bin/sh\npython -m pip install " + " ".join(shlex.quote(x) for x in missing) + "\n",
-            encoding="utf-8",
-        )
-        script.chmod(0o755)
-        typer.echo(f"Missing: {', '.join(missing)} - review and run ./{script.name}")
+def main(argv: list[str] | None = None) -> int:
+    parser = build_parser()
+    ns = parser.parse_args(argv)
+    return ns.func(ns)
 
 
 if __name__ == "__main__":
-    app()
+    raise SystemExit(main())

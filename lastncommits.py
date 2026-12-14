@@ -1,16 +1,4 @@
 #!/data/data/com.termux/files/usr/bin/env python
-
-"""
-List the files that were added during the last N commits. Runs git log -n N --name-status --diff-filter=A in the current repository, skips symlinks and prints the paths of the created files.
-
-Usage:
-    lastncommits N
-
-Examples:
-    $ lastncommits 10 Runs as a script (python lastncommits.py) in the directory it should act on; the module can also be imported.
-
-"""
-
 from __future__ import annotations
 
 import subprocess
@@ -19,7 +7,6 @@ from pathlib import Path
 
 
 def get_created_files(n_commits: int) -> list:
-
     try:
         cmd = [
             "git",
@@ -50,8 +37,7 @@ def get_created_files(n_commits: int) -> list:
         sys.exit(1)
 
 
-def main() -> None:
-
+def main():
     if len(sys.argv) < 2:
         print("Usage: python3 list_commits.py <N>")
         print("       where N is the number of commits to analyze")

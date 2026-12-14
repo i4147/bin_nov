@@ -1,28 +1,13 @@
 #!/data/data/com.termux/files/usr/bin/env python
-
-"""
-Find Python packages and wheels that contain no importable code. Scans the given directories (or the current one) for .whl files whose RECORD lists nothing outside .dist-info and for installed *.dist-info directories without a module, then prints them, optionally writing the list to a CSV.
-
-Usage:
-    emptypkg [paths ...]
-
-Examples:
-    $ emptypkg ~/wheels Runs as a script (python emptypkg.py) in the directory it should act on; the module can also be imported.
-
-"""
-
 from __future__ import annotations
 
 import csv
 import sysconfig
 import zipfile
-
 from pathlib import Path
-from typing import TYPE_CHECKING
 
 
-def is_empty_package(dist_info_path: Path) -> bool:
-
+def is_empty_package(dist_info_path) -> bool:
     dist_info_path = Path(dist_info_path)
     record_file = dist_info_path / "RECORD"
     if not record_file.is_file():
@@ -40,7 +25,6 @@ def is_empty_package(dist_info_path: Path) -> bool:
 
 
 def is_empty_whl(whl_path: Path) -> bool:
-
     try:
         with zipfile.ZipFile(whl_path, "r") as zf:
             dist_info_dirs = [name for name in zf.namelist() if ".dist-info/" in name]
@@ -59,13 +43,16 @@ def is_empty_whl(whl_path: Path) -> bool:
 
 
 def find_empty_packages(site_packages: str):
-
     site_packages_path = Path(site_packages)
     empty = []
     if not site_packages_path.is_dir():
         return empty
     for entry in site_packages_path.iterdir():
-        if entry.name.endswith(".dist-info") and entry.is_dir() and is_empty_package(entry):
+        if (
+            entry.name.endswith(".dist-info")
+            and entry.is_dir()
+            and is_empty_package(entry)
+        ):
             empty.append(str(entry))
     return empty
 
@@ -79,7 +66,6 @@ def find_empty_wheels(cwd: Path) -> list:
 
 
 def main() -> None:
-
     site_packages = sysconfig.get_paths()["purelib"]
     empty_installed = find_empty_packages(site_packages)
     cwd = Path.cwd()

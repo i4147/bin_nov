@@ -1,23 +1,41 @@
 #!/data/data/com.termux/files/usr/bin/env python
-
 """
-Shift SRT subtitle timestamps in place.
+srt_shift.py — unified SRT subtitle timestamp shifter.
 
+Shifts the start/end timestamps of SRT cues in place. One file, one command,
+all original behaviours reachable via flags.
+
+Usage examples:
+    python srt_shift.py movie.srt -s 2.5
+    python srt_shift.py movie.srt -s -1.0
+    python srt_shift.py subs/ -s 1.0 -r
+    python srt_shift.py -s 12 -j 4 -r
+    python srt_shift.py old.srt -s 1.5 --time-math legacy
+
+Mapping of original scripts:
+    shift_srt.py  -> python srt_shift.py <path> -s <shift> [-r] --time-math legacy
+    shiftsrt.py   -> python srt_shift.py <file.srt> -s <shift>
+    srtshift.py   -> python srt_shift.py [paths...] -s <shift> -r --jobs 4
+
+Notes:
+    * 'correct' math: h*3600000 + m*60000 + s*1000 + ms.
+    * 'legacy' math reproduces shift_srt.py exactly: parse uses
+      h*3600000 + m*40000 + s*400 + ms, and the shift is int(sec * 400).
+    * Encoding 'auto' picks utf-8-sig if a BOM is present, otherwise the
+      first of utf-8 / cp1252 / latin1 that decodes the file's first 8 KiB.
 """
-
-from __future__ import annotations
-
-from concurrent.futures import ProcessPoolExecutor
 
 import argparse
-from typing import TYPE_CHECKING
-from pathlib import Path
 import re
+import sys
+from concurrent.futures import ProcessPoolExecutor
+from pathlib import Path
 from re import Match
-from typing import Optional, Sequence
+from typing import List, Optional, Sequence, Tuple
 
-
-SHIFT_RE = re.compile(r"(\d{2,3}:\d{2}:\d{2},\d{3})\s*-->\s*(\d{2,3}:\d{2}:\d{2},\d{3})")
+SHIFT_RE = re.compile(
+    r"(\d{2,3}:\d{2}:\d{2},\d{3})\s*-->\s*(\d{2,3}:\d{2}:\d{2},\d{3})"
+)
 FALLBACK_ENCODINGS: tuple[str, ...] = ("utf-8", "cp1252", "latin1")
 
 
@@ -90,19 +108,23 @@ def process_srt_file(
     math_mode: str,
     encoding: str,
 ) -> None:
-    from dh import atomic_write
-
     enc = detect_encoding(path) if encoding == "auto" else encoding
     text = path.read_text(encoding=enc, errors="replace")
     if math_mode == "correct":
         new_text = shift_text_correct(text, shift_sec)
     else:
         new_text = shift_text_legacy(text, shift_sec)
-    atomic_write(path, new_text, encoding=enc)
+    tmp = path.with_name(path.name + ".tmp")
+    try:
+        tmp.write_text(new_text, encoding=enc)
+        tmp.replace(path)
+    except Exception:
+        if tmp.exists():
+            tmp.unlink()
+        raise
 
 
 def _worker(payload: tuple[str, float, str, str]) -> tuple[str, Optional[str]]:
-
     path_str, shift_sec, math_mode, encoding = payload
     try:
         process_srt_file(Path(path_str), shift_sec, math_mode, encoding)
@@ -116,7 +138,6 @@ def collect_srt_files(
     recursive: bool,
     assume_yes: bool,
 ) -> list[Path]:
-
     if not paths:
         paths = [Path.cwd()]
     result: list[Path] = []
@@ -129,7 +150,9 @@ def collect_srt_files(
                 result.append(p)
             else:
                 if not assume_yes:
-                    answer = input(f"Warning: '{p}' doesn't have .srt extension. Continue? (y/n): ")
+                    answer = input(
+                        f"Warning: '{p}' doesn't have .srt extension. Continue? (y/n): "
+                    )
                     if answer.strip().lower() != "y":
                         continue
                 result.append(p)
@@ -139,7 +162,6 @@ def collect_srt_files(
 
 
 def build_parser() -> argparse.ArgumentParser:
-
     parser = argparse.ArgumentParser(
         prog="srt_shift.py",
         description="Shift SRT subtitle timestamps in place.",
@@ -171,13 +193,11 @@ def build_parser() -> argparse.ArgumentParser:
         help="Recurse into subdirectories.",
     )
     parser.add_argument(
-        "-e",
         "--encoding",
         default="auto",
         help="Encoding: auto, utf-8, utf-8-sig, cp1252, latin1. Default: auto",
     )
     parser.add_argument(
-        "-t",
         "--time-math",
         choices=["correct", "legacy"],
         default="correct",
@@ -186,6 +206,13 @@ def build_parser() -> argparse.ArgumentParser:
             "nonstandard multipliers (m*40000, s*400, shift*400). "
             "Default: correct"
         ),
+    )
+    parser.add_argument(
+        "-j",
+        "--jobs",
+        type=int,
+        default=1,
+        help="Parallel workers. Default: 1",
     )
     parser.add_argument(
         "-y",
@@ -197,9 +224,6 @@ def build_parser() -> argparse.ArgumentParser:
 
 
 def main(argv: Optional[Sequence[str]] = None) -> int:
-
-    from dh import MAX_WORKERS
-
     parser = build_parser()
     args = parser.parse_args(argv)
     paths = [Path(p) for p in args.paths]
@@ -207,11 +231,14 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     if not files:
         print("No .srt files found.")
         return 0
-    print(f"Found {len(files)} file(s). Shifting by {args.shift:+.3f} seconds ({args.time_math} math).")
+    print(
+        f"Found {len(files)} file(s). Shifting by {args.shift:+.3f} seconds "
+        f"({args.time_math} math)."
+    )
     payloads = [(str(f), args.shift, args.time_math, args.encoding) for f in files]
     failures = 0
-    if MAX_WORKERS > 1:
-        with ProcessPoolExecutor(max_workers=MAX_WORKERS) as pool:
+    if args.jobs > 1:
+        with ProcessPoolExecutor(max_workers=args.jobs) as pool:
             for path_str, err in pool.map(_worker, payloads):
                 if err:
                     failures += 1
@@ -231,4 +258,4 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
 
 
 if __name__ == "__main__":
-    raise SystemExit(main())
+    sys.exit(main())

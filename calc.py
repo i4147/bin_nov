@@ -1,29 +1,12 @@
 #!/data/data/com.termux/files/usr/bin/env python
-
-"""
-Evaluate arithmetic expressions, either from the command line or in a Textual TUI. With arguments the expression is evaluated once and printed (the exit status reports success); called without arguments a small full-screen calculator opens with the same parser behind its buttons.
-
-Usage:
-    calc [EXPRESSION ...]
-
-Examples:
-    $ calc '(3 + 4) * 2' $ calc Runs as a script (python calc.py) in the directory it should act on; the module can also be imported.
-
-"""
-
 from __future__ import annotations
 
 import re
-
-from typing import TYPE_CHECKING
 import sys
 
-from textual.app import App
-from textual.widgets import Static
-from typing import Any
-
-from textual.app import ComposeResult
-from textual.widgets import Button
+from textual.app import App, ComposeResult
+from textual.containers import Grid
+from textual.widgets import Button, Static
 
 
 class Display(Static):
@@ -49,9 +32,6 @@ class Calculator(Static):
         self.new_input = True
 
     def compose(self) -> ComposeResult:
-        from textual.containers import Grid
-        from textual.widgets import Button
-
         yield self.display_widget
         with Grid(id="button-grid"):
             yield Button("C", id="clear", classes="clear")
@@ -85,7 +65,9 @@ class Calculator(Static):
         if button_id == "equals":
             if self.left_operand is not None and self.operator is not None:
                 right_operand = float(self.display_widget.value)
-                result = self._calculate(self.left_operand, self.operator, right_operand)
+                result = self._calculate(
+                    self.left_operand, self.operator, right_operand
+                )
                 self.display_widget.update_display(result)
                 self.left_operand = None
                 self.operator = None
@@ -93,8 +75,14 @@ class Calculator(Static):
             return
         if button_id in ("plus", "minus", "multiply", "divide"):
             current_value = float(self.display_widget.value)
-            if self.left_operand is not None and self.operator is not None and (not self.new_input):
-                result = self._calculate(self.left_operand, self.operator, current_value)
+            if (
+                self.left_operand is not None
+                and self.operator is not None
+                and (not self.new_input)
+            ):
+                result = self._calculate(
+                    self.left_operand, self.operator, current_value
+                )
                 self.display_widget.update_display(result)
                 self.left_operand = float(result)
             else:
@@ -141,8 +129,7 @@ class Calculator(Static):
             return "Error"
 
 
-def parse_expression(expr: str):
-
+def parse_expression(expr):
     expr = expr.replace(" ", "")
     pattern = r"^([\d.]+)\s*([+\-*/×÷])\s*([\d.]+)$"
     match = re.match(pattern, expr)
@@ -151,7 +138,7 @@ def parse_expression(expr: str):
     return (None, None, None)
 
 
-def evaluate_cli(args: list[Any]) -> bool:
+def evaluate_cli(args):
     expr = " ".join(args)
     num1_str, operator, num2_str = parse_expression(expr)
     if num1_str is None:
@@ -196,7 +183,9 @@ def evaluate_cli(args: list[Any]) -> bool:
     operator_display = {"+": "+", "−": "-", "×": "*", "÷": "/"}
     num1_str = str(int(num1)) if num1 == int(num1) else str(num1)
     num2_str = str(int(num2)) if num2 == int(num2) else str(num2)
-    print(f"{num1_str} {operator_display.get(mapped_operator, operator)} {num2_str} = {result}")
+    print(
+        f"{num1_str} {operator_display.get(mapped_operator, operator)} {num2_str} = {result}"
+    )
     return True
 
 

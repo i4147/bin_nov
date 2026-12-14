@@ -1,17 +1,10 @@
 #!/data/data/com.termux/files/usr/bin/env python
-
-"""
-Inspect and validate .whl files.
-
-"""
-
 from __future__ import annotations
 
-import argparse
 import zipfile
-
 from pathlib import Path
-from typing import TYPE_CHECKING
+
+from loguru import logger
 
 
 class WheelInspector:
@@ -23,7 +16,6 @@ class WheelInspector:
             print(f"[INSPECT] {message}")
 
     def inspect_wheel(self, wheel_path: Path) -> dict:
-
         if not wheel_path.exists():
             return {"error": f"File not found: {wheel_path}"}
         try:
@@ -58,7 +50,6 @@ class WheelInspector:
             return {"error": str(e)}
 
     def validate_wheel(self, wheel_path: Path) -> tuple[bool, list[str]]:
-
         issues = []
         try:
             with zipfile.ZipFile(wheel_path, "r") as zf:
@@ -92,8 +83,6 @@ class WheelInspector:
         return results
 
     def print_inspection(self, wheel_path: Path) -> None:
-        from loguru import logger
-
         info = self.inspect_wheel(wheel_path)
         if "error" in info:
             print(f"Error: {info['error']}")
@@ -131,6 +120,7 @@ class WheelInspector:
 
 
 def main() -> None:
+    import argparse
 
     parser = argparse.ArgumentParser(description="Inspect and validate .whl files")
     parser.add_argument("wheel", nargs="?", help="Path to .whl file or directory")

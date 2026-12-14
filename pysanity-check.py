@@ -1,33 +1,21 @@
 #!/data/data/com.termux/files/usr/bin/env python
-
-"""
-Verify that installed packages import and compare their versions with PyPI. Lists the installed distributions, tries to import each one, asks the PyPI JSON API for the latest release and prints the packages that fail to import or are outdated, with a summary count.
-
-Usage:
-    pysanity-check
-
-Examples:
-    $ pysanity-check Runs as a script (python pysanity-check.py) in the directory it should act on; the module can also be imported.
-
-"""
-
 from __future__ import annotations
 
 import importlib
 import re
 import subprocess
 import sys
-from re import sub as re_sub
+
+import importlib_metadata
 
 
 def _normalize_name(name: str) -> str:
+    from re import sub as re_sub
 
     return re_sub(r"[-_.]+", "-", name).lower()
 
 
 def get_installed_python_packages() -> list[tuple[str, str]]:
-    import importlib_metadata
-
     pkgs = []
     for d in importlib_metadata.distributions():
         pkgname = d.metadata.get("Name")
@@ -39,7 +27,6 @@ def get_installed_python_packages() -> list[tuple[str, str]]:
 
 
 def check_package_importable(package_name: str) -> tuple[bool, str]:
-
     try:
         importlib.import_module(package_name)
         return True, "OK"
@@ -50,7 +37,6 @@ def check_package_importable(package_name: str) -> tuple[bool, str]:
 
 
 def get_latest_version(package_name: str) -> str:
-
     try:
         result = subprocess.run(
             [sys.executable, "-m", "pip", "install", f"{package_name}==", "--dry-run"],

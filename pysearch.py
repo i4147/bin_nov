@@ -1,83 +1,72 @@
 #!/data/data/com.termux/files/usr/bin/env python
-
 """
-Search names, file names, contents and archives from one CLI.
+merged_search.py - unified file-search toolkit.
 
-Subcommands:
+Combines nine standalone scripts into a single CLI with subcommands.
 
-    names:
-        finds person names inside files
+Original -> merged mapping
+--------------------------
+    exnames.py   ->  python merged_search.py names  <names_file> [directory]
+    fdrg.py      ->  python merged_search.py fast   <pattern> [-c] [-d DIR]
+    pfind.py     ->  python merged_search.py find   <pattern> [dirs...]
+    prg.py       ->  python merged_search.py grep   <pattern> [paths...]
+    pyrg.py      ->  python merged_search.py grep   <pattern> [paths...] -i -F ...
+    pyrgtxt.py   ->  python merged_search.py grep   -F <pattern> --extensions .txt ...
+    pyfinfo.py   ->  python merged_search.py info   [directory]
+    pygrex.py    ->  python merged_search.py regex  <filename>
+    stringr.py   ->  python merged_search.py strings [files...]
 
-    fast:
-        walks a tree quickly
+Examples
+--------
+    python merged_search.py names male_names.txt /sdcard/data
+    python merged_search.py fast TODO -c -d ./src -w 4
+    python merged_search.py find ".py" ./projects
+    python merged_search.py grep "def main" . -i -g "*.py"
+    python merged_search.py info /sdcard/data -t 50 --min-count 3
+    python merged_search.py regex names.txt
+    python merged_search.py strings ./bin/* -o strings_out.txt
 
-    find:
-        matches file names including archive members (zip, wheels, tarballs, 7z, zstd, brotli)
-
-    grep:
-        is a ripgrep-like content search with regex/fixed-string/ignore-case options
-
-    info:
-        reports file-name statistics and similar-name groups and
-
-    regex:
-        builds a regex from a name list.
-
-Usage:
-    pysearch {names,fast,find,grep,info,regex} [options]
-
-Positional arguments:
-    names_file File with one name per line directory Root directory search_string pattern directories ... paths ... filename files ...
-
-Subcommands:
-    names Search person names inside files (exnames.py) fast Fast recursive search (fdrg.py) find Search filenames incl. archives (pfind.py) grep Ripgrep-like content search info Filename stats + similar groups (pyfinfo.py) regex Emit regex from filename list (pygrex.py) strings Extract strings from binaries (stringr.py)
-
-Options:
-    --extensions File extensions to scan -c, --content Search file contents instead of names -d, --directory -o, --output (kept for compatibility; unused) --exclude Exclude a dir name or glob (repeatable) --no-pause Disable SPACE/p pause hotkey -e, --regexp Pattern (alternative to positional) -i, --ignore-case -F, --fixed-strings -n, --line-number ... plus 11 more; run pysearch --help for the full list.
-
-Examples:
-    $ pysearch grep 'TODO' -d src/ $ pysearch find '*.whl' ~/wheels
-
-Command-line script:
-    run python pysearch.py or the pysearch command.
-
+Optional third-party packages (features degrade gracefully if absent):
+    py7zr, brotli, zstandard, keyboard
 """
 
 from __future__ import annotations
 
+import argparse
 import fnmatch
 import os
+import re
 import shutil
 import subprocess
 import sys
 import tarfile
+import threading
 import zipfile
 from collections import Counter
 from concurrent.futures import ProcessPoolExecutor
-
-import argparse
-import re
-import threading
 from pathlib import Path
-from typing import TYPE_CHECKING
-from typing import Any, Iterator, Optional, Sequence
+from typing import Iterator, Optional, Sequence
 
 try:
     import py7zr
 except ImportError:
-    py7zr: Any = None
+    py7zr = None
+
 try:
     import brotli
 except ImportError:
-    brotli: Any = None
+    brotli = None
+
 try:
     import zstandard
 except ImportError:
-    zstandard: Any = None
+    zstandard = None
+
 try:
     import keyboard
 except ImportError:
-    keyboard: Any = None
+    keyboard = None
+
 TEXT_EXT_DEFAULT: set[str] = {
     ".txt",
     ".md",
@@ -91,7 +80,7 @@ TEXT_EXT_DEFAULT: set[str] = {
     ".yml",
     ".yaml",
 }
-BINARY_EXT_DEFAULT: set[str] = {".pyc", ".bak"}
+BIN_EXT_DEFAULT: set[str] = {".pyc", ".bak"}
 ARCHIVE_SUFFIXES: tuple[str, ...] = (
     ".tar.gz",
     ".tar.xz",
@@ -104,9 +93,20 @@ ARCHIVE_SUFFIXES: tuple[str, ...] = (
     ".whl",
     ".apk",
 )
-RESET: str = "\x1b[0m"
-CYAN: str = "\x1b[5;96m"
-RED: str = "\x1b[91m"
+SKIP_DIRS: set[str] = {
+    ".git",
+    ".hg",
+    ".svn",
+    "node_modules",
+    "__pycache__",
+    ".ruff_cache",
+    ".pytest_cache",
+    ".mypy_cache",
+}
+
+RESET = "\x1b[0m"
+CYAN = "\x1b[5;96m"
+RED = "\x1b[91m"
 
 
 def is_binary(path: Path, sample: int = 1024) -> bool:
@@ -129,14 +129,10 @@ def walk_files(
     allowed_exts: Optional[set[str]] = None,
     blocked_exts: Optional[set[str]] = None,
 ) -> Iterator[Path]:
-
-    from dh import SKIP_DIRS
-
     skip = SKIP_DIRS if skip_dirs is None else skip_dirs
-    blocked = BINARY_EXT_DEFAULT if blocked_exts is None else blocked_exts
+    blocked = BIN_EXT_DEFAULT if blocked_exts is None else blocked_exts
 
     def ok(p: Path) -> bool:
-
         try:
             if not p.is_file():
                 return False
@@ -157,9 +153,15 @@ def walk_files(
         if blocked and p.suffix in blocked:
             return False
         s = str(p)
-        if include_globs and not any(fnmatch.fnmatch(s, g) or fnmatch.fnmatch(p.name, g) for g in include_globs):
+        if include_globs and not any(
+            fnmatch.fnmatch(s, g) or fnmatch.fnmatch(p.name, g) for g in include_globs
+        ):
             return False
-        return not (exclude_globs and any(fnmatch.fnmatch(s, g) or fnmatch.fnmatch(p.name, g) for g in exclude_globs))
+        if exclude_globs and any(
+            fnmatch.fnmatch(s, g) or fnmatch.fnmatch(p.name, g) for g in exclude_globs
+        ):
+            return False
+        return True
 
     for root in roots:
         root = root.resolve()
@@ -194,7 +196,6 @@ def highlight(line: str, spans: Sequence[tuple[int, int]], enabled: bool) -> str
 
 
 def _load_names(path: Path) -> list[tuple[str, re.Pattern[str]]]:
-
     out: list[tuple[str, re.Pattern[str]]] = []
     with path.open("r", encoding="utf-8") as f:
         for raw in f:
@@ -213,7 +214,6 @@ def _load_names(path: Path) -> list[tuple[str, re.Pattern[str]]]:
 
 
 def cmd_names(args: argparse.Namespace) -> int:
-
     names_file = Path(args.names_file)
     root = Path(args.directory)
     if not names_file.exists():
@@ -221,19 +221,21 @@ def cmd_names(args: argparse.Namespace) -> int:
         return 1
     try:
         names = _load_names(names_file)
-    except Exception as e:
+    except Exception as e:  # noqa: BLE001
         print(f"Error loading names file: {e}", file=sys.stderr)
         return 1
     if not names:
         return 0
+
     exts = set(args.extensions) if args.extensions else TEXT_EXT_DEFAULT
     results: dict[str, list[dict]] = {}
+
     for path in root.rglob("*"):
         if not path.is_file() or path.suffix not in exts:
             continue
         try:
             content = path.read_text(encoding="utf-8", errors="ignore")
-        except Exception as e:
+        except Exception as e:  # noqa: BLE001
             print(f"Could not read file {path}: {e}")
             continue
         for orig, rx in names:
@@ -251,9 +253,11 @@ def cmd_names(args: argparse.Namespace) -> int:
                 bucket = results.setdefault(orig, [])
                 if entry not in bucket:
                     bucket.append(entry)
+
     if not results:
         print("No target names found in the specified files.")
         return 0
+
     print(f"Found names (from {names_file}):")
     for name, items in results.items():
         print(f"\n- {name}:")
@@ -266,7 +270,6 @@ _pause_event: Optional[threading.Event] = None
 
 
 def _fast_worker(job: tuple[str, str, bool]) -> list[tuple[str, Optional[int]]]:
-
     path_str, query, content_mode = job
     path = Path(path_str)
     out: list[tuple[str, Optional[int]]] = []
@@ -276,15 +279,15 @@ def _fast_worker(job: tuple[str, str, bool]) -> list[tuple[str, Optional[int]]]:
                 for ln, line in enumerate(f, 1):
                     if query in line:
                         out.append((str(path), ln))
-        except Exception:
+        except Exception:  # noqa: BLE001
             pass
-    elif query.lower() in path.name.lower():
-        out.append((str(path), None))
+    else:
+        if query.lower() in path.name.lower():
+            out.append((str(path), None))
     return out
 
 
 def _install_pause_hotkey() -> bool:
-
     if keyboard is None:
         print("'keyboard' not installed. Pause disabled.")
         return False
@@ -292,7 +295,7 @@ def _install_pause_hotkey() -> bool:
     _pause_event = threading.Event()
     _pause_event.set()
 
-    def handler(ev: Any) -> None:
+    def handler(ev):  # noqa: ANN001
         if ev.name in {"space", "p"} and _pause_event.is_set():
             _pause_event.clear()
             print("PAUSED - press 'c' to continue...")
@@ -305,32 +308,34 @@ def _install_pause_hotkey() -> bool:
 
 
 def cmd_fast(args: argparse.Namespace) -> int:
-
-    from dh import MAX_WORKERS, SKIP_DIRS
-
     root = Path(args.directory).resolve()
     if not args.no_pause:
         _install_pause_hotkey()
+
     dir_excludes = {e for e in args.exclude if not any(c in e for c in "*?[]")}
     glob_excludes = {e for e in args.exclude if any(c in e for c in "*?[]")}
+
     print(f"Root: {root}")
     print(f"Mode: {'content' if args.content else 'filename'}")
     print(f"Excluded dirs: {sorted(dir_excludes)}")
     print(f"Excluded patterns: {sorted(glob_excludes)}")
     print("-" * 40)
+
     files = list(
         walk_files(
             [root],
             hidden=True,
-            skip_dirs=set(dir_excludes or SKIP_DIRS),
+            skip_dirs=(dir_excludes or SKIP_DIRS),
             exclude_globs=list(glob_excludes),
         )
     )
     print(f"Files queued: {len(files)}")
+
     total = 0
     jobs = [(str(f), args.search_string, args.content) for f in files]
-    if MAX_WORKERS > 1 and len(jobs) > 1:
-        with ProcessPoolExecutor(max_workers=MAX_WORKERS) as pool:
+
+    if args.workers > 1 and len(jobs) > 1:
+        with ProcessPoolExecutor(max_workers=args.workers) as pool:
             for res in pool.map(_fast_worker, jobs, chunksize=16):
                 for path_str, line in res:
                     if line is not None:
@@ -348,12 +353,12 @@ def cmd_fast(args: argparse.Namespace) -> int:
                 else:
                     print(f"[FOUND] {path_str}")
                 total += 1
+
     print(f"Total results: {total}")
     return 0
 
 
 def _scan_archive(archive: Path, pattern: str) -> list[tuple[str, str]]:
-
     out: list[tuple[str, str]] = []
     needle = pattern.lower()
     name = archive.name.lower()
@@ -363,7 +368,7 @@ def _scan_archive(archive: Path, pattern: str) -> list[tuple[str, str]]:
                 for entry in zf.namelist():
                     if needle in entry.lower():
                         out.append((str(archive), entry))
-        elif name.endswith((".tar.gz", ".tar")):
+        elif name.endswith(".tar.gz") or name.endswith(".tar"):
             with tarfile.open(archive, "r:*") as tf:
                 for m in tf.getmembers():
                     if needle in m.name.lower():
@@ -411,13 +416,12 @@ def _scan_archive(archive: Path, pattern: str) -> list[tuple[str, str]]:
                             out.append((str(archive), m.name))
             finally:
                 Path(tmp_path).unlink(missing_ok=True)
-    except Exception:
+    except Exception:  # noqa: BLE001
         pass
     return out
 
 
 def _find_worker(job: tuple[str, str]) -> list[tuple[str, Optional[str]]]:
-
     path_str, pattern = job
     p = Path(path_str)
     results: list[tuple[str, Optional[str]]] = []
@@ -430,18 +434,14 @@ def _find_worker(job: tuple[str, str]) -> list[tuple[str, Optional[str]]]:
 
 
 def cmd_find(args: argparse.Namespace) -> int:
-
     roots = [Path(d) for d in args.directories]
     files = list(walk_files(roots, hidden=True, allowed_exts=None, blocked_exts=set()))
     jobs = [(str(p), args.pattern) for p in files]
     total = 0
 
     def iter_results():
-
-        from dh import MAX_WORKERS
-
-        if MAX_WORKERS > 1 and len(jobs) > 1:
-            with ProcessPoolExecutor(max_workers=MAX_WORKERS) as pool:
+        if args.workers > 1 and len(jobs) > 1:
+            with ProcessPoolExecutor(max_workers=args.workers) as pool:
                 yield from pool.map(_find_worker, jobs, chunksize=32)
         else:
             for j in jobs:
@@ -451,17 +451,18 @@ def cmd_find(args: argparse.Namespace) -> int:
         for path_str, entry in res:
             print(f"{path_str}:{entry}" if entry else path_str)
             total += 1
+
     return 0 if total else 1
 
 
 def _grep_worker(
     job: tuple[str, str, bool, bool, bool],
 ) -> tuple[str, list[tuple[int, str, list[tuple[int, int]]]]]:
-
     path_str, pattern, ignore_case, fixed_strings, skip_binary = job
     path = Path(path_str)
     if skip_binary and is_binary(path):
         return str(path), []
+
     rx: Optional[re.Pattern[str]] = None
     if not fixed_strings:
         flags = re.MULTILINE
@@ -471,6 +472,7 @@ def _grep_worker(
             rx = re.compile(pattern, flags)
         except re.error:
             return str(path), []
+
     results: list[tuple[int, str, list[tuple[int, int]]]] = []
     try:
         with path.open("r", encoding="utf-8", errors="replace") as f:
@@ -491,13 +493,12 @@ def _grep_worker(
                         pos = idx + max(1, len(needle))
                 if spans:
                     results.append((ln, line, spans))
-    except Exception:
+    except Exception:  # noqa: BLE001
         pass
     return str(path), results
 
 
 def cmd_grep(args: argparse.Namespace) -> int:
-
     pattern = args.pattern_e or args.pattern
     if not pattern:
         print(
@@ -505,6 +506,7 @@ def cmd_grep(args: argparse.Namespace) -> int:
             file=sys.stderr,
         )
         return 2
+
     if not args.fixed_strings:
         try:
             flags = re.MULTILINE | (re.IGNORECASE if args.ignore_case else 0)
@@ -512,6 +514,7 @@ def cmd_grep(args: argparse.Namespace) -> int:
         except re.error as e:
             print(f"Invalid regex: {e}", file=sys.stderr)
             return 2
+
     allowed = set(args.extensions) if args.extensions else None
     roots = [Path(p) for p in (args.paths or ["."])]
     files = list(
@@ -526,14 +529,13 @@ def cmd_grep(args: argparse.Namespace) -> int:
         )
     )
     use_color = (not args.no_color) and sys.stdout.isatty()
-    jobs = [(str(p), pattern, args.ignore_case, args.fixed_strings, True) for p in files]
+    jobs = [
+        (str(p), pattern, args.ignore_case, args.fixed_strings, True) for p in files
+    ]
 
     def iter_results():
-
-        from dh import MAX_WORKERS
-
-        if MAX_WORKERS > 1 and len(jobs) > 1:
-            with ProcessPoolExecutor(max_workers=MAX_WORKERS) as pool:
+        if args.workers > 1 and len(jobs) > 1:
+            with ProcessPoolExecutor(max_workers=args.workers) as pool:
                 yield from pool.map(_grep_worker, jobs, chunksize=16)
         else:
             for j in jobs:
@@ -563,7 +565,6 @@ def cmd_grep(args: argparse.Namespace) -> int:
 
 
 def _collect_stems(root: Path) -> Iterator[str]:
-
     stack = [root]
     while stack:
         cur = stack.pop()
@@ -614,6 +615,7 @@ def _similar_groups(names: list[str], ratio: float = 0.8) -> list[list[str]]:
     by_len: dict[int, list[int]] = {}
     for i, s in enumerate(names):
         by_len.setdefault(len(s), []).append(i)
+
     groups: list[list[str]] = []
     for i, a in enumerate(names):
         if used[i]:
@@ -641,12 +643,12 @@ def _similar_groups(names: list[str], ratio: float = 0.8) -> list[list[str]]:
 
 
 def cmd_info(args: argparse.Namespace) -> int:
-
     root = Path(args.directory)
     counts = Counter(_collect_stems(root))
     for stem, c in counts.most_common(args.top):
         if c > args.min_count:
             print(f"{stem}: {c}")
+
     print("\n=== Similar Filename Groups ===")
     groups = _similar_groups(list(counts.keys()), ratio=args.ratio)
     if not groups:
@@ -658,7 +660,6 @@ def cmd_info(args: argparse.Namespace) -> int:
 
 
 def cmd_regex(args: argparse.Namespace) -> int:
-
     src = Path(args.filename)
     if not src.exists():
         print(f"File not found: {src}", file=sys.stderr)
@@ -670,7 +671,6 @@ def cmd_regex(args: argparse.Namespace) -> int:
 
 
 def _strings_worker(job: tuple[str, str]) -> Optional[tuple[str, str]]:
-
     path_str, _ = job
     path = Path(path_str)
     if not path.exists() or not is_binary(path):
@@ -685,18 +685,18 @@ def _strings_worker(job: tuple[str, str]) -> Optional[tuple[str, str]]:
             text=True,
             check=False,
         ).stdout
-    except Exception:
+    except Exception:  # noqa: BLE001
         return None
     return path.name, out
 
 
 def cmd_strings(args: argparse.Namespace) -> int:
-
     output = Path(args.output)
     if args.files:
         files = [Path(f) for f in args.files if Path(f).is_file()]
     else:
         files = [f for f in Path.cwd().rglob("*") if f.is_file()]
+
     total = len(files)
     if not total:
         print("No files to process.")
@@ -704,14 +704,12 @@ def cmd_strings(args: argparse.Namespace) -> int:
     if shutil.which("strings") is None:
         print("'strings' command not found in PATH.", file=sys.stderr)
         return 1
+
     jobs = [(str(f), str(output)) for f in files]
 
     def iter_results():
-
-        from dh import MAX_WORKERS
-
-        if MAX_WORKERS > 1 and len(jobs) > 1:
-            with ProcessPoolExecutor(max_workers=MAX_WORKERS) as pool:
+        if args.workers > 1 and len(jobs) > 1:
+            with ProcessPoolExecutor(max_workers=args.workers) as pool:
                 yield from pool.map(_strings_worker, jobs, chunksize=4)
         else:
             for j in jobs:
@@ -728,24 +726,24 @@ def cmd_strings(args: argparse.Namespace) -> int:
 
 
 def build_parser() -> argparse.ArgumentParser:
-
     parser = argparse.ArgumentParser(
         prog="merged_search.py",
         description=__doc__,
         formatter_class=argparse.RawDescriptionHelpFormatter,
     )
     sub = parser.add_subparsers(dest="command", required=True)
+
     p = sub.add_parser("names", help="Search person names inside files (exnames.py)")
     p.add_argument("names_file", help="File with one name per line")
     p.add_argument("directory", nargs="?", default=".", help="Root directory")
     p.add_argument(
-        "-E",
         "--extensions",
         nargs="*",
         default=sorted(TEXT_EXT_DEFAULT),
         help="File extensions to scan",
     )
     p.set_defaults(func=cmd_names)
+
     p = sub.add_parser("fast", help="Fast recursive search (fdrg.py)")
     p.add_argument("search_string")
     p.add_argument(
@@ -755,50 +753,69 @@ def build_parser() -> argparse.ArgumentParser:
         help="Search file contents instead of names",
     )
     p.add_argument("-d", "--directory", default=".")
-    p.add_argument("-o", "--output", default="output", help="(kept for compatibility; unused)")
     p.add_argument(
-        "-X",
+        "-o", "--output", default="output", help="(kept for compatibility; unused)"
+    )
+    p.add_argument(
         "--exclude",
         action="append",
         default=[],
         help="Exclude a dir name or glob (repeatable)",
     )
-    p.add_argument("-N", "--no-pause", action="store_true", help="Disable SPACE/p pause hotkey")
+    p.add_argument("-w", "--workers", type=int, default=8)
+    p.add_argument(
+        "--no-pause", action="store_true", help="Disable SPACE/p pause hotkey"
+    )
     p.set_defaults(func=cmd_fast)
+
     p = sub.add_parser("find", help="Search filenames incl. archives (pfind.py)")
     p.add_argument("pattern")
     p.add_argument("directories", nargs="*", default=["."])
+    p.add_argument("-w", "--workers", type=int, default=8)
     p.set_defaults(func=cmd_find)
+
     p = sub.add_parser("grep", help="ripgrep-like content search")
     p.add_argument("pattern", nargs="?")
     p.add_argument("paths", nargs="*", default=["."])
-    p.add_argument("-e", "--regexp", dest="pattern_e", help="Pattern (alternative to positional)")
+    p.add_argument(
+        "-e", "--regexp", dest="pattern_e", help="Pattern (alternative to positional)"
+    )
     p.add_argument("-i", "--ignore-case", action="store_true")
     p.add_argument("-F", "--fixed-strings", action="store_true")
-    p.add_argument("-n", "--line-number", dest="line_number", action="store_true", default=True)
-    p.add_argument("-O", "--no-line-number", dest="line_number", action="store_false")
+    p.add_argument(
+        "-n", "--line-number", dest="line_number", action="store_true", default=True
+    )
+    p.add_argument("--no-line-number", dest="line_number", action="store_false")
     p.add_argument("-l", "--files-with-matches", action="store_true")
     p.add_argument("-c", "--count", action="store_true")
-    p.add_argument("-h", "--hidden", action="store_true")
+    p.add_argument("-w", "--workers", type=int, default=8)
+    p.add_argument("--hidden", action="store_true")
     p.add_argument("-g", "--glob", action="append", help="Include glob (repeatable)")
     p.add_argument("-x", "--exclude", action="append", help="Exclude glob (repeatable)")
     p.add_argument("-m", "--max-filesize", type=int, default=10_000_000)
-    p.add_argument("-T", "--extensions", nargs="*", help="Only scan these extensions (e.g. .txt .md)")
-    p.add_argument("-C", "--no-color", action="store_true")
+    p.add_argument(
+        "--extensions", nargs="*", help="Only scan these extensions (e.g. .txt .md)"
+    )
+    p.add_argument("--no-color", action="store_true")
     p.set_defaults(func=cmd_grep)
+
     p = sub.add_parser("info", help="Filename stats + similar groups (pyfinfo.py)")
     p.add_argument("directory", nargs="?", default=".")
     p.add_argument("-t", "--top", type=int, default=100)
-    p.add_argument("-M", "--min-count", type=int, default=2)
+    p.add_argument("--min-count", type=int, default=2)
     p.add_argument("-r", "--ratio", type=float, default=0.8)
     p.set_defaults(func=cmd_info)
+
     p = sub.add_parser("regex", help="Emit regex from filename list (pygrex.py)")
     p.add_argument("filename")
     p.set_defaults(func=cmd_regex)
+
     p = sub.add_parser("strings", help="Extract strings from binaries (stringr.py)")
     p.add_argument("files", nargs="*")
     p.add_argument("-o", "--output", default="all_strings.txt")
+    p.add_argument("-w", "--workers", type=int, default=8)
     p.set_defaults(func=cmd_strings)
+
     return parser
 
 

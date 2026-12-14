@@ -1,25 +1,4 @@
 #!/data/data/com.termux/files/usr/bin/env python
-
-"""
-Move the empty wheels aside, flagging the ones already installed. Detects the .whl files without code members, extracts their name and version, checks whether the package is installed (pip show and the import location), prompts before moving and offers --auto-move-all and --no-install-check.
-
-Usage:
-    ewhl2 [directory] [-d DEST] [--auto-move-all]
-
-Positional arguments:
-    directory Directory containing .whl files (default: current directory)
-
-Options:
-    -d, --dest Destination subdirectory name (default: 'empty_wheels') --no-install-check Skip checking installed packages --auto-move-all Automatically move all empty wheels without prompting
-
-Examples:
-    $ ewhl2 ~/wheels --auto-move-all
-
-Command-line script:
-    run python ewhl2.py or the ewhl2 command.
-
-"""
-
 from __future__ import annotations
 
 import argparse
@@ -27,14 +6,10 @@ import shutil
 import subprocess
 import sys
 import zipfile
-
 from pathlib import Path
-from typing import TYPE_CHECKING
-from typing import Any
 
 
 def is_empty_wheel(wheel_path: Path) -> bool:
-
     try:
         with zipfile.ZipFile(wheel_path, "r") as zip_ref:
             all_files = zip_ref.namelist()
@@ -63,7 +38,6 @@ def extract_package_info(wheel_path: Path) -> tuple[str, str] | tuple[None, None
 
 
 def get_installed_packages():
-
     try:
         result = subprocess.run(
             [sys.executable, "-m", "pip", "list", "--format=freeze"],
@@ -82,8 +56,7 @@ def get_installed_packages():
         return {}
 
 
-def check_pip_show(package_name: str) -> dict[str, Any] | None:
-
+def check_pip_show(package_name):
     try:
         result = subprocess.run(
             [sys.executable, "-m", "pip", "show", package_name],
@@ -105,7 +78,6 @@ def check_pip_show(package_name: str) -> dict[str, Any] | None:
 def check_package_location(
     package_name: str,
 ) -> tuple[str | None, bool] | tuple[None, bool]:
-
     try:
         result = subprocess.run(
             [sys.executable, "-m", "pip", "show", "-f", package_name],
@@ -120,7 +92,8 @@ def check_package_location(
                 if line.startswith("Location:"):
                     location = line.split(":", 1)[1].strip()
                 elif line.startswith("Files:") and any(
-                    file_line.strip() and ".dist-info" not in file_line for file_line in lines[i + 1 : i + 10]
+                    file_line.strip() and ".dist-info" not in file_line
+                    for file_line in lines[i + 1 : i + 10]
                 ):
                     has_files = True
             return location, has_files
@@ -129,8 +102,9 @@ def check_package_location(
     return None, False
 
 
-def analyze_wheels(source_dir: Path, dest_dir_name: str = "empty_wheels", check_installed: bool = True) -> None:
-
+def analyze_wheels(
+    source_dir, dest_dir_name: str = "empty_wheels", check_installed=True
+) -> None:
     source_path = Path(source_dir)
     dest_path = source_path / dest_dir_name
     installed_packages = get_installed_packages() if check_installed else {}
@@ -140,9 +114,11 @@ def analyze_wheels(source_dir: Path, dest_dir_name: str = "empty_wheels", check_
         return
     print(f"Found {len(wheel_files)} wheel files to check")
     if check_installed:
-        print(f"Found {len(installed_packages)} installed packages in current environment\n")
+        print(
+            f"Found {len(installed_packages)} installed packages in current environment\n"
+        )
     empty_wheels = []
-    installed_empty_wheels: list[dict[str, Any]] = []
+    installed_empty_wheels = []
     valid_wheels = []
     for wheel_file in wheel_files:
         print(f"Checking {wheel_file.name}...")
@@ -152,17 +128,21 @@ def analyze_wheels(source_dir: Path, dest_dir_name: str = "empty_wheels", check_
             if check_installed and pkg_name:
                 installed_version = installed_packages.get(pkg_name.lower())
                 if installed_version:
-                    print(f"  ⚠ WARNING: Package '{pkg_name}' is INSTALLED (version {installed_version})")
+                    print(
+                        f"  ⚠ WARNING: Package '{pkg_name}' is INSTALLED (version {installed_version})"
+                    )
                     location, has_files = check_package_location(pkg_name)
                     if location:
                         print(f"  📍 Installed at: {location}")
                         if not has_files:
                             print("  ⚠ Installation appears incomplete!")
-                    installed_empty_wheels.append({
-                        "wheel": wheel_file,
-                        "package": pkg_name,
-                        "version": installed_version,
-                    })
+                    installed_empty_wheels.append(
+                        {
+                            "wheel": wheel_file,
+                            "package": pkg_name,
+                            "version": installed_version,
+                        }
+                    )
                 else:
                     print(f"  ℹ Package '{pkg_name}' not found in installed packages")
             empty_wheels.append(wheel_file)
@@ -193,7 +173,11 @@ def analyze_wheels(source_dir: Path, dest_dir_name: str = "empty_wheels", check_
         if installed_empty_wheels:
             response = input("""
 Some empty wheels are INSTALLED. Move ONLY the uninstalled empty wheels? (y/n): """)
-            wheels_to_move = [w for w in empty_wheels if w not in [item["wheel"] for item in installed_empty_wheels]]
+            wheels_to_move = [
+                w
+                for w in empty_wheels
+                if w not in [item["wheel"] for item in installed_empty_wheels]
+            ]
         else:
             response = input(f"""
 Move all {len(empty_wheels)} empty wheels to '{dest_dir_name}/'? (y/n): """)
@@ -206,7 +190,10 @@ Move all {len(empty_wheels)} empty wheels to '{dest_dir_name}/'? (y/n): """)
                 if dest_file.exists():
                     counter = 1
                     while dest_file.exists():
-                        dest_file = dest_path / f"{wheel_file.stem}_{counter}{wheel_file.suffix}"
+                        dest_file = (
+                            dest_path
+                            / f"{wheel_file.stem}_{counter}{wheel_file.suffix}"
+                        )
                         counter += 1
                 shutil.move(str(wheel_file), str(dest_file))
                 print(f"Moved: {wheel_file.name} -> {dest_dir_name}/{dest_file.name}")
@@ -234,7 +221,6 @@ Move all {len(empty_wheels)} empty wheels to '{dest_dir_name}/'? (y/n): """)
 
 
 def main() -> None:
-
     parser = argparse.ArgumentParser(
         description="Identify and move empty .whl files, with detection of potentially installed ones"
     )
@@ -251,13 +237,11 @@ def main() -> None:
         help="Destination subdirectory name (default: 'empty_wheels')",
     )
     parser.add_argument(
-        "-n",
         "--no-install-check",
         action="store_true",
         help="Skip checking installed packages",
     )
     parser.add_argument(
-        "-a",
         "--auto-move-all",
         action="store_true",
         help="Automatically move all empty wheels without prompting",
@@ -274,6 +258,8 @@ if __name__ == "__main__":
     try:
         pass
     except ImportError:
-        print("Note: 'packaging' module not found. Install it with: pip install packaging")
+        print(
+            "Note: 'packaging' module not found. Install it with: pip install packaging"
+        )
         print("Continuing with limited version parsing...\n")
     raise SystemExit(main())

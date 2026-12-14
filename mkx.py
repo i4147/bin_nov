@@ -1,32 +1,33 @@
 #!/data/data/com.termux/files/usr/bin/env python
-
 """
-Make scripts and binaries below the current directory executable. Adds the execute bits to the files that need them: scripts with a shebang, files in bin/sbin/.bin folders and shared objects, using a worker pool for the chmod calls.
+mkx.py — make files in the current directory tree executable.
+
+Behaviors merged from two original scripts and applied in a single pass:
+  * suffix mode (from make_executable.py): files whose suffix is in
+    {.py,.sh,.bash,.pl,.rb,.pyw,.txt}, or files with no suffix, AND that
+    start with a shebang ("#!").
+  * heuristic mode (from mkx.py): files inside a bin/sbin/.bin directory,
+    *.so* libraries, shebang files, or binary files with no suffix.
+
+Runs recursively from the current working directory, updates in place,
+skips .git and symlinks, uses a fixed 8-worker multiprocessing pool.
 
 Usage:
-    mkx [paths ...]
-
-Examples:
-    $ mkx Runs as a script (python mkx.py) in the directory it should act on; the module can also be imported.
-
+    python mkx.py
 """
-
-from __future__ import annotations
 
 import multiprocessing as mp
 import os
-
-from pathlib import Path
 import re
-from typing import TYPE_CHECKING
+from pathlib import Path
 
-
-SUFFIXES: set[str] = {".py", ".sh", ".bash", ".pl", ".rb", ".pyw", ".txt"}
-BIN_DIRS: set[str] = {"sbin", "bin", ".bin"}
+SUFFIXES = {".py", ".sh", ".bash", ".pl", ".rb", ".pyw", ".txt"}
+BIN_DIRS = {"sbin", "bin", ".bin"}
 SO_RE = re.compile(r".*\.so(?:\.\d+)*$")
+WORKERS = 8
 
 
-def has_shebang(p: Path) -> bool:
+def has_shebang(p):
     try:
         with p.open("rb") as f:
             return f.read(2) == b"#!"
@@ -34,7 +35,7 @@ def has_shebang(p: Path) -> bool:
         return False
 
 
-def is_binary(p: Path) -> bool:
+def is_binary(p):
     try:
         with p.open("rb") as f:
             return b"\x00" in f.read(8192)
@@ -42,14 +43,14 @@ def is_binary(p: Path) -> bool:
         return False
 
 
-def is_executable(p: Path) -> bool:
+def is_executable(p):
     try:
         return bool(p.stat().st_mode & 0o100)
     except OSError:
         return False
 
 
-def chmod_x(p: Path) -> bool:
+def chmod_x(p):
     try:
         p.chmod(p.stat().st_mode | 0o111)
         return True
@@ -57,18 +58,21 @@ def chmod_x(p: Path) -> bool:
         return False
 
 
-def should_execute(p: Path) -> bool:
+def should_execute(p):
+
     if has_shebang(p):
         return True
+
     if p.parent.name in BIN_DIRS:
         return True
     if SO_RE.match(p.name):
         return True
-    return bool(not p.suffix and is_binary(p))
+    if not p.suffix and is_binary(p):
+        return True
+    return False
 
 
-def process(path_str: str):
-
+def process(path_str):
     p = Path(path_str)
     try:
         if not p.is_file():
@@ -86,12 +90,10 @@ def process(path_str: str):
         return path_str, False, str(e)
 
 
-def main() -> int:
-
-    from dh import MAX_WORKERS
-
+def main():
     root = Path.cwd()
     self_path = Path(__file__).resolve()
+
     files = []
     for p in root.rglob("*"):
         if ".git" in p.parts:
@@ -105,11 +107,13 @@ def main() -> int:
             pass
         if p.is_file():
             files.append(str(p))
+
     if not files:
         print("No files found.")
         return 0
+
     changed = errors = 0
-    with mp.Pool(processes=MAX_WORKERS) as pool:
+    with mp.Pool(processes=WORKERS) as pool:
         results = [pool.apply_async(process, (f,)) for f in files]
         for r in results:
             path_str, did_change, err = r.get()
@@ -120,6 +124,7 @@ def main() -> int:
             if did_change:
                 changed += 1
                 print(f"[+] Made executable: {path_str}")
+
     print(f"Done. changed={changed} errors={errors}")
     if os.name != "posix":
         print("Note: non-POSIX system — executable bits not applied.")

@@ -1,99 +1,128 @@
 #!/data/data/com.termux/files/usr/bin/env python
-
 """
-Find the non-English content of text files with a chosen language-detection backend. --backend picks gcld3, pycld2, langdetect, lingua or fast-langdetect, the files are filtered by extension, excluded directories and size, and the result goes to a text or JSON report (-l adds the per-line findings) with a confidence threshold.
+detect_nonenglish.py — unified multi-backend non-English text detector.
 
-Usage:
-    detect_nonenglish [-b BACKEND] [-l] [-o REPORT] [paths ...]
+Scans files and directories for non-English content using one of several
+pluggable language-detection backends.
 
-Positional arguments:
-    paths ... Files and/or directories to scan.
+Usage
+-----
+    python detect_nonenglish.py --backend <name> [options] <path> [<path> ...]
 
-Options:
-    --backend, -b Language-detection backend to use. -e, --extensions Additional file extensions to include (e.g. '.foo .bar'). --exclude-dirs Additional directory names to skip (e.g. 'vendor tmp'). -o, --output Output report path. Extension decides the format (.txt/.json). -f, --format Force output format (overrides the one inferred from --output). -l, --detailed Also scan and report each non-English line within files. --min-confidence --max-size-mb Maximum file size in MB to analyse (default: 10). --list-backends List available backends and exit.
+Backends
+--------
+    gcld3           Google's Compact Language Detector v3 (pip: gcld3)
+    pycld2          Compact Language Detector v2 (pip: pycld2)
+    langdetect      Port of Google's language-detection library (pip: langdetect)
+    lingua          High-accuracy language detector (pip: lingua-language-detector)
+    fast_langdetect fast, small language detector (pip: fast-langdetect)
 
-Examples:
-    $ detect_nonenglish -b langdetect -l -o report.json docs/
+Examples
+--------
+    python detect_nonenglish.py --backend langdetect ./src
+    python detect_nonenglish.py --backend lingua -l -o report.json ./src
+    python detect_nonenglish.py --backend gcld3 --min-confidence 0.6 file.py
 
-Command-line script:
-    run python detect_nonenglish.py or the detect_nonenglish command.
-
+The script writes either a human-readable text report (`*.txt`) or a
+structured JSON report (`*.json`) depending on the chosen output extension.
 """
 
 from __future__ import annotations
 
+import argparse
 import json
+import sys
 from collections import Counter
 from concurrent.futures import ProcessPoolExecutor, as_completed
-from dataclasses import asdict
+from dataclasses import asdict, dataclass, field
 from datetime import datetime
-
-import argparse
-import sys
-from typing import TYPE_CHECKING
-from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Optional, Sequence
 
+DEFAULT_EXTENSIONS: frozenset[str] = frozenset(
+    {
+        ".txt",
+        ".csv",
+        ".tsv",
+        ".log",
+        ".md",
+        ".rst",
+        ".py",
+        ".js",
+        ".jsx",
+        ".ts",
+        ".tsx",
+        ".vue",
+        ".html",
+        ".css",
+        ".json",
+        ".xml",
+        ".yaml",
+        ".yml",
+        ".ini",
+        ".cfg",
+        ".conf",
+        ".toml",
+        ".env",
+        ".properties",
+        ".sh",
+        ".bash",
+        ".bat",
+        ".ps1",
+        ".java",
+        ".cpp",
+        ".c",
+        ".h",
+        ".hpp",
+        ".cs",
+        ".go",
+        ".rs",
+        ".rb",
+        ".php",
+        ".pl",
+        ".r",
+        ".sql",
+        ".swift",
+        ".kt",
+        ".scala",
+        ".lua",
+        ".tex",
+        ".bib",
+        ".gitignore",
+        ".dockerfile",
+    }
+)
 
-DEFAULT_EXT: frozenset[str] = frozenset({
-    ".txt",
-    ".csv",
-    ".tsv",
-    ".log",
-    ".md",
-    ".rst",
-    ".py",
-    ".js",
-    ".jsx",
-    ".ts",
-    ".tsx",
-    ".vue",
-    ".html",
-    ".css",
-    ".json",
-    ".xml",
-    ".yaml",
-    ".yml",
-    ".ini",
-    ".cfg",
-    ".conf",
-    ".toml",
-    ".env",
-    ".properties",
-    ".sh",
-    ".bash",
-    ".bat",
-    ".ps1",
-    ".java",
-    ".cpp",
-    ".c",
-    ".h",
-    ".hpp",
-    ".cs",
-    ".go",
-    ".rs",
-    ".rb",
-    ".php",
-    ".pl",
-    ".r",
-    ".sql",
-    ".swift",
-    ".kt",
-    ".scala",
-    ".lua",
-    ".tex",
-    ".bib",
-    ".gitignore",
-    ".dockerfile",
-})
-DEFAULT_MAX_BYTES: int = 10 * 1024 * 1024
-DEFAULT_MIN_CONFIDENCE: float = 0.5
-SAMPLE_CHARS: int = 10_000
-MIN_LINE_LEN: int = 3
+DEFAULT_EXCLUDE_DIRS: frozenset[str] = frozenset(
+    {
+        ".git",
+        ".hg",
+        ".svn",
+        "__pycache__",
+        ".mypy_cache",
+        ".pytest_cache",
+        ".ruff_cache",
+        "node_modules",
+        ".venv",
+        "venv",
+        ".tox",
+        ".nox",
+        "build",
+        "dist",
+        "target",
+        ".idea",
+        ".vscode",
+    }
+)
+
+DEFAULT_MAX_BYTES = 10 * 1024 * 1024
+DEFAULT_WORKERS = 8
+DEFAULT_MIN_CONFIDENCE = 0.5
+SAMPLE_CHARS = 10_000
+MIN_LINE_LEN = 3
 
 
-@dataclass(slots=True)
+@dataclass
 class LineFinding:
     line_num: int
     text: str
@@ -101,7 +130,7 @@ class LineFinding:
     confidence: float
 
 
-@dataclass(slots=True)
+@dataclass
 class FileResult:
     path: str
     language: Optional[str] = None
@@ -113,7 +142,7 @@ class FileResult:
 class Backend:
     name: str = "base"
 
-    def detect(self, text: str) -> tuple[str, float, bool]:
+    def detect(self, text: str) -> tuple[str, float, bool]:  # pragma: no cover
         raise NotImplementedError
 
 
@@ -121,7 +150,7 @@ class Gcld3Backend(Backend):
     name = "gcld3"
 
     def __init__(self) -> None:
-        import gcld3
+        import gcld3  # type: ignore
 
         self._det = gcld3.NNetLanguageIdentifier(min_num_bytes=0, max_num_bytes=10_000)
 
@@ -143,7 +172,7 @@ class Pycld2Backend(Backend):
     name = "pycld2"
 
     def __init__(self) -> None:
-        import pycld2 as cld2
+        import pycld2 as cld2  # type: ignore
 
         self._cld2 = cld2
 
@@ -164,7 +193,7 @@ class LangdetectBackend(Backend):
     name = "langdetect"
 
     def __init__(self) -> None:
-        from langdetect import DetectorFactory, detect_langs
+        from langdetect import DetectorFactory, detect_langs  # type: ignore
 
         DetectorFactory.seed = 0
         self._detect_langs = detect_langs
@@ -186,7 +215,7 @@ class LinguaBackend(Backend):
     name = "lingua"
 
     def __init__(self) -> None:
-        from lingua import LanguageDetectorBuilder
+        from lingua import LanguageDetectorBuilder  # type: ignore
 
         self._det = LanguageDetectorBuilder.from_all_languages().build()
 
@@ -209,7 +238,7 @@ class FastLangdetectBackend(Backend):
     name = "fast_langdetect"
 
     def __init__(self) -> None:
-        from fast_langdetect import detect
+        from fast_langdetect import detect  # type: ignore
 
         self._detect = detect
 
@@ -240,6 +269,7 @@ BACKEND_REGISTRY: dict[str, type[Backend]] = {
     LinguaBackend.name: LinguaBackend,
     FastLangdetectBackend.name: FastLangdetectBackend,
 }
+
 _BACKEND_CACHE: dict[str, Backend] = {}
 
 
@@ -257,7 +287,7 @@ def _backend_status(name: str) -> str:
         return "available"
     except ImportError:
         return "not installed"
-    except Exception as exc:
+    except Exception as exc:  # pragma: no cover
         return f"error: {exc}"
 
 
@@ -282,10 +312,10 @@ def _read_text(path: Path) -> Optional[str]:
 
 
 def _process_file(task: tuple[str, str, bool, float, int]) -> FileResult:
-
     path_str, backend_name, detailed, min_conf, max_bytes = task
     path = Path(path_str)
     result = FileResult(path=path_str)
+
     try:
         if path.stat().st_size > max_bytes:
             result.error = f"file too large (> {max_bytes // (1024 * 1024)} MB)"
@@ -293,21 +323,27 @@ def _process_file(task: tuple[str, str, bool, float, int]) -> FileResult:
     except OSError as exc:
         result.error = f"cannot access file: {exc}"
         return result
+
     text = _read_text(path)
     if text is None:
         result.error = "cannot decode file"
         return result
+
     backend = _get_backend(backend_name)
+
     sample = text[:SAMPLE_CHARS]
     if len(sample.strip()) < MIN_LINE_LEN:
         return result
+
     lang, conf, _reliable = backend.detect(sample)
     file_is_non_english = _is_finding(lang, conf, min_conf)
+
     if not detailed:
         if file_is_non_english:
             result.language = lang
             result.confidence = conf
         return result
+
     findings: list[LineFinding] = []
     for idx, raw in enumerate(text.splitlines(), 1):
         stripped = raw.strip()
@@ -323,6 +359,7 @@ def _process_file(task: tuple[str, str, bool, float, int]) -> FileResult:
                     confidence=l_conf,
                 )
             )
+
     if findings:
         dominant = Counter(f.lang for f in findings).most_common(1)[0][0]
         result.language = dominant
@@ -331,6 +368,7 @@ def _process_file(task: tuple[str, str, bool, float, int]) -> FileResult:
     elif file_is_non_english:
         result.language = lang
         result.confidence = conf
+
     return result
 
 
@@ -339,7 +377,6 @@ def _discover_files(
     extensions: set[str],
     exclude_dirs: set[str],
 ) -> list[Path]:
-
     found: set[Path] = set()
     for raw in paths:
         p = Path(raw)
@@ -373,7 +410,6 @@ def _build_report(
     min_confidence: float,
     detailed: bool,
 ) -> dict:
-
     files_with_findings = sum(1 for r in results if r.language)
     return {
         "backend": backend_name,
@@ -402,6 +438,7 @@ def _write_text_report(output_path: Path, report: dict) -> None:
         fh.write(f"Min confidence     : {report['min_confidence']}\n")
         fh.write(f"Detailed mode      : {report['detailed']}\n")
         fh.write(f"{bar}\n\n")
+
         results = report["results"]
         if not results:
             fh.write("No non-English content detected.\n\n")
@@ -415,9 +452,14 @@ def _write_text_report(output_path: Path, report: dict) -> None:
                 if findings:
                     fh.write(f"  Non-English lines: {len(findings)}\n")
                     for line in findings:
-                        fh.write(f"    L{line['line_num']} [{line['lang']}] ({line['confidence']:.3f})\n")
+                        fh.write(
+                            f"    L{line['line_num']} "
+                            f"[{line['lang']}] "
+                            f"({line['confidence']:.3f})\n"
+                        )
                         fh.write(f"      {line['text']}\n")
                 fh.write("\n")
+
         errors = report["errors"]
         if errors:
             fh.write(f"{bar}\n")
@@ -428,13 +470,11 @@ def _write_text_report(output_path: Path, report: dict) -> None:
 
 
 def _write_json_report(output_path: Path, report: dict) -> None:
-
     with output_path.open("w", encoding="utf-8") as fh:
         json.dump(report, fh, indent=2, ensure_ascii=False)
 
 
 def _build_parser() -> argparse.ArgumentParser:
-
     parser = argparse.ArgumentParser(
         prog="detect_nonenglish.py",
         description="Find non-English content in text files using a chosen backend.",
@@ -465,7 +505,6 @@ def _build_parser() -> argparse.ArgumentParser:
         help="Additional file extensions to include (e.g. '.foo .bar').",
     )
     parser.add_argument(
-        "-E",
         "--exclude-dirs",
         nargs="+",
         default=[],
@@ -491,21 +530,26 @@ def _build_parser() -> argparse.ArgumentParser:
         help="Also scan and report each non-English line within files.",
     )
     parser.add_argument(
-        "-m",
         "--min-confidence",
         type=float,
         default=DEFAULT_MIN_CONFIDENCE,
-        help=f"Minimum confidence (0.0-1.0) for a detection to be reported (default: {DEFAULT_MIN_CONFIDENCE}).",
+        help=f"Minimum confidence (0.0-1.0) for a detection to be reported "
+        f"(default: {DEFAULT_MIN_CONFIDENCE}).",
     )
     parser.add_argument(
-        "-M",
+        "-j",
+        "--workers",
+        type=int,
+        default=DEFAULT_WORKERS,
+        help=f"Number of worker processes (default: {DEFAULT_WORKERS}).",
+    )
+    parser.add_argument(
         "--max-size-mb",
         type=int,
         default=DEFAULT_MAX_BYTES // (1024 * 1024),
         help="Maximum file size in MB to analyse (default: 10).",
     )
     parser.add_argument(
-        "-L",
         "--list-backends",
         action="store_true",
         help="List available backends and exit.",
@@ -514,22 +558,22 @@ def _build_parser() -> argparse.ArgumentParser:
 
 
 def main(argv: Optional[Sequence[str]] = None) -> int:
-
-    from dh import MAX_WORKERS, SKIP_DIRS
-
     parser = _build_parser()
     args = parser.parse_args(argv)
+
     if args.list_backends:
         print("Available backends:")
         for name in sorted(BACKEND_REGISTRY):
             print(f"  {name:<16} {_backend_status(name)}")
         return 0
+
     if not args.backend:
         parser.error("--backend is required (use --list-backends to see options).")
     if not args.paths:
         parser.error("at least one file or directory path is required.")
     if not 0.0 <= args.min_confidence <= 1.0:
         parser.error("--min-confidence must be between 0.0 and 1.0.")
+
     try:
         _get_backend(args.backend)
     except Exception as exc:
@@ -538,18 +582,26 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
             file=sys.stderr,
         )
         return 2
-    extensions = set(DEFAULT_EXT)
+
+    extensions = set(DEFAULT_EXTENSIONS)
     extensions.update(ext.lower() for ext in args.extensions)
-    exclude_dirs = set(SKIP_DIRS) | set(args.exclude_dirs)
+    exclude_dirs = set(DEFAULT_EXCLUDE_DIRS) | set(args.exclude_dirs)
+
     print(f"Scanning with backend: {args.backend}", file=sys.stderr)
     files = _discover_files(args.paths, extensions, exclude_dirs)
     print(f"Found {len(files)} candidate files.", file=sys.stderr)
+
     max_bytes = args.max_size_mb * 1024 * 1024
-    tasks = [(str(f), args.backend, args.detailed, args.min_confidence, max_bytes) for f in files]
+    tasks = [
+        (str(f), args.backend, args.detailed, args.min_confidence, max_bytes)
+        for f in files
+    ]
+
     results: list[FileResult] = []
     errors: list[FileResult] = []
+
     if tasks:
-        workers = max(1, min(MAX_WORKERS, len(tasks)))
+        workers = max(1, min(args.workers, len(tasks)))
         with ProcessPoolExecutor(max_workers=workers) as pool:
             futures = {pool.submit(_process_file, t): t for t in tasks}
             total = len(futures)
@@ -565,7 +617,7 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
                     )
                 try:
                     r = future.result()
-                except Exception as exc:
+                except Exception as exc:  # pragma: no cover
                     path = futures[future][0]
                     r = FileResult(path=path, error=f"worker crashed: {exc}")
                 if r.error:
@@ -573,8 +625,10 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
                 elif r.language or r.non_english_lines:
                     results.append(r)
             print(file=sys.stderr)
+
     results.sort(key=lambda r: r.path)
     errors.sort(key=lambda r: r.path)
+
     report = _build_report(
         backend_name=args.backend,
         paths=args.paths,
@@ -584,6 +638,7 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
         min_confidence=args.min_confidence,
         detailed=args.detailed,
     )
+
     output = args.output
     fmt = args.format
     if fmt is None:
@@ -593,11 +648,13 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
             fmt = "text"
     if output is None:
         output = "noneng.json" if fmt == "json" else "noneng.txt"
+
     output_path = Path(output)
     if fmt == "json":
         _write_json_report(output_path, report)
     else:
         _write_text_report(output_path, report)
+
     bar = "=" * 60
     print(bar)
     print(f"Backend          : {args.backend}")
@@ -606,6 +663,7 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     print(f"Errors           : {len(report['errors'])}")
     print(f"Report written to: {output_path.resolve()}")
     print(bar)
+
     return 0
 
 

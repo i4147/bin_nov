@@ -1,24 +1,24 @@
 #!/data/data/com.termux/files/usr/bin/env python
-
-"""
-Sanity check installed Termux Python packages.
-
-"""
-
 from __future__ import annotations
 
 import argparse
 import importlib.metadata
+import logging
+import sys
 from fnmatch import fnmatch
-
 from pathlib import Path
-from typing import TYPE_CHECKING
-from typing import Any
+
+logging.basicConfig(
+    level=logging.INFO,
+    format="[%(levelname)s] %(message)s",
+    handlers=[logging.StreamHandler(sys.stdout)],
+)
 
 
 def parse_arguments():
-
-    parser = argparse.ArgumentParser(description="Sanity check installed Termux Python packages.")
+    parser = argparse.ArgumentParser(
+        description="Sanity check installed Termux Python packages."
+    )
     parser.add_argument(
         "-i",
         "--ignore",
@@ -30,15 +30,13 @@ def parse_arguments():
 
 
 def should_ignore_file(path: Path, ignore_patterns: list[str]) -> bool:
-
     if path.suffix == ".pyc":
         return True
     name = path.name
     return any(fnmatch(name, pattern) for pattern in ignore_patterns)
 
 
-def check_package_files(dist: Any, ignore_patterns: list[str]) -> list[str]:
-
+def check_package_files(dist, ignore_patterns: list[str]) -> list[str]:
     missing_files = []
     if dist.files is None:
         return missing_files
@@ -51,7 +49,9 @@ def check_package_files(dist: Any, ignore_patterns: list[str]) -> list[str]:
     return missing_files
 
 
-def check_package_dependencies(dist: Any, installed_map: dict[str, str]) -> tuple[list[str], list[str]]:
+def check_package_dependencies(
+    dist, installed_map: dict[str, str]
+) -> tuple[list[str], list[str]]:
     broken_deps = []
     clean_reqs_for_file = []
     if dist.requires is None:
@@ -73,12 +73,9 @@ def check_package_dependencies(dist: Any, installed_map: dict[str, str]) -> tupl
     return broken_deps, clean_reqs_for_file
 
 
-def main() -> None:
-
-    from loguru import logger
-
+def main():
     args = parse_arguments()
-    logger.info("Starting Termux site-packages verification scan...\n")
+    logging.info("Starting Termux site-packages verification scan...\n")
     distributions = list(importlib.metadata.distributions())
     installed_map = {d.metadata["Name"].lower(): d.version for d in distributions}
     unique_missing_deps = set()
@@ -99,7 +96,9 @@ def main() -> None:
                 for f in missing_files[:5]:
                     print(f"      - {f}")
                 if len(missing_files) > 5:
-                    print(f"      - ... and {len(missing_files) - 5} more files missing.")
+                    print(
+                        f"      - ... and {len(missing_files) - 5} more files missing."
+                    )
             if missing_deps:
                 broken_deps_count += 1
                 print("   ⚠️  Unresolved Core Dependencies:")
@@ -113,11 +112,13 @@ def main() -> None:
         with open(req_file, "w", encoding="utf-8") as f:
             for dep in sorted(unique_missing_deps):
                 f.write(f"{dep}\n")
-        logger.info(f"📝 Saved {len(unique_missing_deps)} unique main dependencies to: {req_file.resolve()}")
-    logger.info("=== SCAN SUMMARY ===")
-    logger.info(f"Total packages evaluated: {len(distributions)}")
-    logger.info(f"Packages with missing files: {corrupted_packages_count}")
-    logger.info(f"Packages with missing dependencies: {broken_deps_count}")
+        logging.info(
+            f"📝 Saved {len(unique_missing_deps)} unique main dependencies to: {req_file.resolve()}"
+        )
+    logging.info("=== SCAN SUMMARY ===")
+    logging.info(f"Total packages evaluated: {len(distributions)}")
+    logging.info(f"Packages with missing files: {corrupted_packages_count}")
+    logging.info(f"Packages with missing dependencies: {broken_deps_count}")
 
 
 if __name__ == "__main__":

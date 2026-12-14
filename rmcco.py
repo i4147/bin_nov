@@ -1,30 +1,56 @@
 #!/data/data/com.termux/files/usr/bin/env python
+"""Generate a Python utility that strips comments and docstrings from Python source files and .whl archives.
 
-"""
-Strip comments and docstrings from Python source files and wheel archives.
+The script should:
+- Accept a file or directory path as a positional argument (default: current directory).
+- Recursively discover .py files and .whl archives, skipping common cache and virtualenv directories.
+- For each .py file, remove inline comments (while preserving shebangs, encoding declarations, type comments, noqa, pragma, and pylint comments) and remove function, async function, and class docstrings. Optionally remove module-level docstrings via a flag.
+- For each .whl file, process its contained .py members the same way and rewrite the archive in place only if changes were made.
+- Support a --dry-run flag to report changes without writing files.
+- Use multiprocessing.Pool.apply_async with a fixed pool of 8 worker processes for .py file processing.
+- Use loguru for all logging output.
+- Use pathlib exclusively for filesystem operations.
+- Preserve the original source formatting except for removed comments and docstrings (do not reformat via ast.unparse).
+- Print a per-file result list and a final summary of total files, changed files, comments removed, docstrings removed, and errors.
+- Exit with status 0 if no errors occurred, otherwise 1.
 
+The implementation should include dataclasses for FileResult and ProcessingStats, a CommentRemover class, a DocstringRemover AST transformer, functions for processing single files, wheel files, discovering files, printing results and summaries, and a main entry point with argparse.
 """
 
 from __future__ import annotations
 
 import argparse
+import ast
 import re
 import shutil
 import tempfile
 import zipfile
-from multiprocessing import Pool
-
-from typing import TYPE_CHECKING
-import ast
 from dataclasses import dataclass, field
+from multiprocessing import Pool
 from pathlib import Path
 from typing import Final
 
+from loguru import logger
+
+SKIP_DIRS: Final[frozenset[str]] = frozenset(
+    {
+        ".git",
+        "__pycache__",
+        ".mypy_cache",
+        ".ruff_cache",
+        ".pytest_cache",
+        ".venv",
+        "venv",
+        "lazy",
+        ".env",
+        "node_modules",
+    }
+)
 
 POOL_SIZE: Final[int] = 8
 
 
-@dataclass(slots=True)
+@dataclass
 class FileResult:
     path: str
     is_error: bool = False
@@ -34,7 +60,7 @@ class FileResult:
     is_wheel_member: bool = False
 
 
-@dataclass(slots=True)
+@dataclass
 class ProcessingStats:
     total_files: int = 0
     changed_files: int = 0
@@ -77,12 +103,16 @@ class CommentRemover:
 
     @staticmethod
     def _is_encoding_declaration(line: str) -> bool:
-
         return re.match(r"#.*?coding[:=]\s*([-\w.]+)", line) is not None
 
     @staticmethod
     def _is_type_comment(line: str) -> bool:
-        return "# type:" in line or "# noqa" in line or "# pragma" in line or ("# pylint" in line)
+        return (
+            "# type:" in line
+            or "# noqa" in line
+            or "# pragma" in line
+            or ("# pylint" in line)
+        )
 
     @staticmethod
     def _strip_inline_comment(line: str) -> str:
@@ -147,7 +177,9 @@ class DocstringRemover(ast.NodeTransformer):
         self.generic_visit(node)
         return node
 
-    def visit_AsyncFunctionDef(self, node: ast.AsyncFunctionDef) -> ast.AsyncFunctionDef:
+    def visit_AsyncFunctionDef(
+        self, node: ast.AsyncFunctionDef
+    ) -> ast.AsyncFunctionDef:
         if (
             self._has_docstring(node)
             and isinstance(node.body[0], ast.Expr)
@@ -191,11 +223,9 @@ class DocstringRemover(ast.NodeTransformer):
         return node
 
     @staticmethod
-    def _has_docstring(
-        node: ast.Module | ast.ClassDef | ast.FunctionDef | ast.AsyncFunctionDef,
-    ) -> bool:
+    def _has_docstring(node: ast.AST) -> bool:
         return (
-            bool(node.body)
+            bool(getattr(node, "body", []))
             and isinstance(node.body[0], ast.Expr)
             and isinstance(node.body[0].value, ast.Constant)
             and isinstance(node.body[0].value.value, str)
@@ -206,11 +236,14 @@ class DocstringRemover(ast.NodeTransformer):
         return False
 
 
-def _remove_docstrings_from_source(source: str, remove_module_docstring: bool) -> tuple[str, int]:
+def _remove_docstrings_from_source(
+    source: str, remove_module_docstring: bool
+) -> tuple[str, int]:
     try:
         tree = ast.parse(source)
     except SyntaxError:
         return source, 0
+
     docstring_lines: set[int] = set()
 
     def _collect_docstring_lines(node: ast.AST) -> None:
@@ -218,7 +251,11 @@ def _remove_docstrings_from_source(source: str, remove_module_docstring: bool) -
         if not body:
             return
         first = body[0]
-        if isinstance(first, ast.Expr) and isinstance(first.value, ast.Constant) and isinstance(first.value.value, str):
+        if (
+            isinstance(first, ast.Expr)
+            and isinstance(first.value, ast.Constant)
+            and isinstance(first.value.value, str)
+        ):
             start = first.lineno
             end = getattr(first, "end_lineno", start)
             for line_no in range(start, end + 1):
@@ -226,12 +263,16 @@ def _remove_docstrings_from_source(source: str, remove_module_docstring: bool) -
 
     if remove_module_docstring:
         _collect_docstring_lines(tree)
+
     for node in ast.walk(tree):
         if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)):
             _collect_docstring_lines(node)
+
     if not docstring_lines:
         return source, 0
+
     lines = source.split("\n")
+
     removed_count = 0
     keep_lines: list[str] = []
     skip_until: int = -1
@@ -243,43 +284,60 @@ def _remove_docstrings_from_source(source: str, remove_module_docstring: bool) -
             removed_count += 1
             continue
         keep_lines.append(line)
+
     result = "\n".join(keep_lines)
     try:
         new_tree = ast.parse(result)
     except SyntaxError:
         return result, removed_count
+
     needs_pass = False
     for node in ast.walk(new_tree):
-        if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)) and not node.body:
+        if (
+            isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef))
+            and not node.body
+        ):
             needs_pass = True
             break
         if isinstance(node, ast.Module) and not node.body:
             needs_pass = True
             break
+
     if not needs_pass:
         return result, removed_count
+
     lines = result.split("\n")
     insertions: list[tuple[int, str]] = []
     for node in ast.walk(new_tree):
-        if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)) and not node.body:
+        if (
+            isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef))
+            and not node.body
+        ):
             insert_at = getattr(node, "lineno", 1)
-            indent = " " * (len(lines[insert_at - 1]) - len(lines[insert_at - 1].lstrip()))
+            indent = " " * (
+                len(lines[insert_at - 1]) - len(lines[insert_at - 1].lstrip())
+            )
             insertions.append((insert_at, f"{indent}    pass"))
         if isinstance(node, ast.Module) and not node.body:
             insertions.append((0, "pass"))
+
     for line_no, text in sorted(insertions, reverse=True):
         lines.insert(line_no, text)
+
     return "\n".join(lines), removed_count
 
 
-def process_single_file(path: Path, remove_module_docstring: bool = False, dry_run: bool = False) -> FileResult:
-
+def process_single_file(
+    path: Path, remove_module_docstring: bool = False, dry_run: bool = False
+) -> FileResult:
     try:
         with open(path, "r", encoding="utf-8", errors="ignore") as f:
             original_source = f.read()
         comment_remover = CommentRemover(original_source)
         no_comments = comment_remover.remove_comments()
-        processed_source, docstrings_removed = _remove_docstrings_from_source(no_comments, remove_module_docstring)
+        processed_source, docstrings_removed = _remove_docstrings_from_source(
+            no_comments, remove_module_docstring
+        )
         try:
             ast.parse(processed_source)
         except SyntaxError as e:
@@ -290,7 +348,9 @@ def process_single_file(path: Path, remove_module_docstring: bool = False, dry_r
             )
         if processed_source != original_source and (not dry_run):
             try:
-                temp_fd, temp_path = tempfile.mkstemp(dir=path.parent, prefix=".tmp.", suffix=".py")
+                temp_fd, temp_path = tempfile.mkstemp(
+                    dir=path.parent, prefix=".tmp.", suffix=".py"
+                )
                 try:
                     with open(temp_fd, "w", encoding="utf-8") as f:
                         f.write(processed_source)
@@ -300,7 +360,9 @@ def process_single_file(path: Path, remove_module_docstring: bool = False, dry_r
                         Path(temp_path).unlink()
                     raise
             except Exception as e:
-                return FileResult(path=str(path), is_error=True, error_message=f"Write error: {e}")
+                return FileResult(
+                    path=str(path), is_error=True, error_message=f"Write error: {e}"
+                )
         return FileResult(
             path=str(path),
             comments_removed=comment_remover.comments_removed,
@@ -313,7 +375,6 @@ def process_single_file(path: Path, remove_module_docstring: bool = False, dry_r
 def process_wheel_file(
     wheel_path: Path, remove_module_docstring: bool = False, dry_run: bool = False
 ) -> list[FileResult]:
-
     results: list[FileResult] = []
     with tempfile.TemporaryDirectory() as temp_dir:
         temp_path = Path(temp_dir)
@@ -323,9 +384,13 @@ def process_wheel_file(
                 whl.extractall(temp_path)
             any_changed = False
             for py_file in temp_path.rglob("*.py"):
-                result = process_single_file(py_file, remove_module_docstring, dry_run=True)
+                result = process_single_file(
+                    py_file, remove_module_docstring, dry_run=True
+                )
                 if result.comments_removed > 0 or result.docstrings_removed > 0:
-                    result = process_single_file(py_file, remove_module_docstring, dry_run=dry_run)
+                    result = process_single_file(
+                        py_file, remove_module_docstring, dry_run=dry_run
+                    )
                     any_changed = True
                 relative = py_file.relative_to(temp_path)
                 result.path = f"{wheel_name}::{relative}"
@@ -356,9 +421,6 @@ def _worker_process_file(args: tuple[Path, bool, bool]) -> FileResult:
 
 
 def discover_files(start_path: str) -> tuple[list[Path], list[Path]]:
-    from dh import SKIP_DIRS
-    from loguru import logger
-
     start = Path(start_path).resolve()
     if not start.exists():
         logger.error(f"Path not found: {start}")
@@ -388,8 +450,6 @@ def print_header(python_count: int, wheel_count: int) -> None:
 
 
 def print_results(stats: ProcessingStats, base_dir: Path) -> None:
-    from loguru import logger
-
     results = sorted(stats.results, key=lambda r: r.path)
     for result in results:
         if result.is_error:
@@ -400,7 +460,9 @@ def print_results(stats: ProcessingStats, base_dir: Path) -> None:
         else:
             changes: list[str] = []
             if result.comments_removed > 0:
-                changes.append(f"{result.comments_removed} comment{('s' if result.comments_removed != 1 else '')}")
+                changes.append(
+                    f"{result.comments_removed} comment{('s' if result.comments_removed != 1 else '')}"
+                )
             if result.docstrings_removed > 0:
                 changes.append(
                     f"{result.docstrings_removed} docstring{('s' if result.docstrings_removed != 1 else '')}"
@@ -431,9 +493,6 @@ def _accumulate_result(stats: ProcessingStats, result: FileResult) -> None:
 
 
 def main() -> int:
-
-    from loguru import logger
-
     parser = argparse.ArgumentParser(
         description="Strip comments and docstrings from Python source files",
         formatter_class=argparse.RawDescriptionHelpFormatter,
@@ -446,24 +505,25 @@ def main() -> int:
         help="File or directory to process (default: current directory)",
     )
     parser.add_argument(
-        "-r",
         "--remove-module-docstring",
         action="store_true",
         help="Also strip module-level docstrings (preserved by default)",
     )
     parser.add_argument(
-        "-d",
         "--dry-run",
         action="store_true",
         help="Show what would be changed without modifying files",
     )
     args = parser.parse_args()
+
     python_files, wheel_files = discover_files(args.path)
     if not python_files and (not wheel_files):
         logger.error("No Python files found")
         return 1
+
     print_header(len(python_files), len(wheel_files))
     stats = ProcessingStats(total_files=len(python_files) + len(wheel_files))
+
     for wheel_file in wheel_files:
         results = process_wheel_file(
             wheel_file,
@@ -472,12 +532,15 @@ def main() -> int:
         )
         for result in results:
             _accumulate_result(stats, result)
+
     if python_files:
         tasks: list[tuple[Path, bool, bool]] = [
             (path, args.remove_module_docstring, args.dry_run) for path in python_files
         ]
         with Pool(processes=POOL_SIZE) as pool:
-            async_results = [pool.apply_async(_worker_process_file, (t,)) for t in tasks]
+            async_results = [
+                pool.apply_async(_worker_process_file, (t,)) for t in tasks
+            ]
             processed = 0
             for async_result in async_results:
                 result = async_result.get()
@@ -486,6 +549,7 @@ def main() -> int:
                 if processed % 10 == 0:
                     print(f"  Processed: {processed}/{len(python_files)}")
         print(f"  Processed: {len(python_files)}/{len(python_files)}")
+
     base_dir = Path(args.path).resolve()
     print_results(stats, base_dir)
     print_summary(stats)

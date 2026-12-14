@@ -1,33 +1,19 @@
 #!/data/data/com.termux/files/usr/bin/env python
-
-"""
-Compile Python files to bytecode, optionally deleting the sources. Runs compileall over the files or directories given (default: every .py below the current directory, in a worker pool) with the chosen --optimize level; --legacy writes the .pyc next to the source instead of __pycache__ and REMOVE_ORIG deletes the .py afterwards.
-
-Usage:
-    mkpic [-o LEVEL] [-l] [paths ...]
-
-Examples:
-    $ mkpic -o 2 pkg/ Runs as a script (python mkpic.py) in the directory it should act on; the module can also be imported.
-
-"""
-
 from __future__ import annotations
 
 import compileall
 import os
 import sys
-
 from pathlib import Path
-from typing import TYPE_CHECKING
+
+from dh import get_pyfiles, mpf
+
+REMOVE_ORIG = False
+LEGACY_MODE = False
+OPTIMIZE_LEVEL = 0
 
 
-REMOVE_ORIG: bool = False
-LEGACY_MODE: bool = False
-OPTIMIZE_LEVEL: int = 0
-
-
-def process_file(path: Path) -> bool | None:
-
+def process_file(path) -> bool | None:
     path = Path(path)
     if not path.exists() or path.is_symlink():
         return False
@@ -47,10 +33,7 @@ def process_file(path: Path) -> bool | None:
     return False
 
 
-def main() -> int:
-
-    from dh import get_pyfiles, mpf
-
+def main():
     global REMOVE_ORIG, LEGACY_MODE, OPTIMIZE_LEVEL
     os.environ["PYTHONPYCACHEPREFIX"] = "__pycache__"
     cwd = Path.cwd()
@@ -63,7 +46,9 @@ def main() -> int:
                 try:
                     OPTIMIZE_LEVEL = int(args[i + 1])
                     if OPTIMIZE_LEVEL not in (0, 1, 2):
-                        print(f"Error: Optimize level must be 0, 1, or 2 (got {OPTIMIZE_LEVEL})")
+                        print(
+                            f"Error: Optimize level must be 0, 1, or 2 (got {OPTIMIZE_LEVEL})"
+                        )
                         return 1
                     i += 2
                     continue
@@ -79,10 +64,14 @@ def main() -> int:
         elif arg in ("-h", "--help"):
             print("Usage: python script.py [options] [files/directories]")
             print("Options:")
-            print("  -o, --optimize LEVEL  Set optimization level (0, 1, or 2, default: 0)")
+            print(
+                "  -o, --optimize LEVEL  Set optimization level (0, 1, or 2, default: 0)"
+            )
             print("  -l, --legacy        Create legacy .pyc file beside original file")
             print("  -h, --help          Show this help message")
-            print("  files/directories   Files or directories to process (default: current directory)")
+            print(
+                "  files/directories   Files or directories to process (default: current directory)"
+            )
             return 0
         else:
             break

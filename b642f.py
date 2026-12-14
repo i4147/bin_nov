@@ -1,51 +1,38 @@
 #!/data/data/com.termux/files/usr/bin/env python
-
-"""
-Decode the base64 lines of a file into binary files and keep only the failures in the source. Every non-empty line is decoded, after stripping a leading base64, data-URI prefix when present, and written to <sha256>.bin. Lines that fail are printed with their line number and left in the input file, so a repeated run continues where it stopped.
-
-Usage:
-    b642f FILE
-
-Examples:
-    $ b642f payloads.txt Runs as a script (python b642f.py) in the directory it should act on; the module can also be imported.
-
-"""
-
 from __future__ import annotations
 
 import base64
-from hashlib import sha256
-from pathlib import Path
 import sys
+from pathlib import Path
+
+from dh import cprint
 
 
-def content_hash(data: bytes | str) -> str:
+def content_hash(data: bytes) -> str:
+    from hashlib import sha256
 
     if not isinstance(data, bytes):
         data = data.encode("utf8")
     return sha256(data).hexdigest()
 
 
-cleanup: bool = True
+cleanup = True
 cwd = Path.cwd()
-out_dir: Path = Path("output")
+out_dir = Path("output")
 if not out_dir.exists():
     out_dir.mkdir(exist_ok=True)
 
 
-def try_again(txt: str, fout: Path) -> None:
-
-    from dh import atomic_write
-
+def try_again(txt, fout) -> None:
     try:
         txt = txt[:-1]
         dbz = base64.b64decode(txt)
-        atomic_write(fout, dbz)
+        fout.write_text(dbz)
     except:
         return
 
 
-def clean_line(txt: str) -> str:
+def clean_line(txt):
     cleaned: str = ""
     indx = txt.index("base64,") + 7
     cleaned = txt[indx:]
@@ -62,9 +49,6 @@ def clean_line(txt: str) -> str:
 
 
 def decode_base64_lines(path: Path) -> None:
-
-    from dh import atomic_write, cprint
-
     success_count = 0
     error_count = 0
     failed = []
@@ -79,7 +63,7 @@ def decode_base64_lines(path: Path) -> None:
                 line = clean_line(line)
             try:
                 decoded_bytes = base64.b64decode(line.strip())
-                atomic_write(output_path, decoded_bytes)
+                output_path.write_bytes(decoded_bytes)
                 success_count += 1
             except Exception as e:
                 print(f"✗ Line {i:4d} failed: {e}")
@@ -87,10 +71,10 @@ def decode_base64_lines(path: Path) -> None:
                 failed.append(i)
                 remained.append(line)
     print(failed)
-    cprint(f"✓ {success_count}\n✘ {error_count}", color="cyan")
+    cprint(f"✓ {success_count}\n✘ {error_count}", "cyan")
     if cleanup:
         new_content = "\n".join(remained)
-        atomic_write(path, new_content)
+        path.write_text(new_content)
 
 
 if __name__ == "__main__":

@@ -1,47 +1,57 @@
 #!/data/data/com.termux/files/usr/bin/env python
-
 """
-Report how the local scripts use a Python package. Counts the imports and the attribute calls of the package (dh by default) across a directory of scripts, writes ~/dh_usage.txt and the charts subcommand adds the matplotlib bar charts of the most used names.
+module_usage.py — analyze import usage in a directory of Python scripts.
 
-Usage:
-    module_usage {report,charts} [--dir DIR] [--package dh] [--top-n N]
+Merged from:
+  - module_usage.py              (text report only)
+  - module_usage_with_charts.py  (text report + matplotlib charts)
 
-Subcommands:
-    report Text report only (original module_usage.py). charts Text report + matplotlib charts (original module_usage_with_charts.py).
+Original mapping
+----------------
+module_usage.py              -> python module_usage.py report
+module_usage_with_charts.py  -> python module_usage.py charts
 
-Options:
-    --dir --output --package --chart-dir --top-n --style
+Both scripts scan a directory of Python files, extract imports, count how
+often each imported name/attribute is called, and classify the imports into
+three buckets:
+  * standard library modules
+  * third-party packages
+  * the custom package (default: "dh")
 
-Examples:
-    $ module_usage charts --package dh --top-n 15
+`report` writes/prints the text report.
+`charts` additionally renders matplotlib PNG charts into the chart directory.
 
-Command-line script:
-    run python module_usage.py or the module_usage command.
+Usage examples
+--------------
+  python module_usage.py report
+  python module_usage.py report --dir ./src --output ./report.txt
+  python module_usage.py charts
+  python module_usage.py charts --dir ~/bin --chart-dir ./charts
 
+Dependencies
+------------
+  - Standard library only for `report`.
+  - `matplotlib` (with a `seaborn-v0_8-darkgrid` style) for `charts`.
 """
 
 from __future__ import annotations
 
-import contextlib
-import pkgutil
-import sys
-from collections import defaultdict
-from datetime import datetime
-
 import argparse
 import ast
-from collections import Counter
-from typing import TYPE_CHECKING
+import importlib
+import sys
+from collections import Counter, defaultdict
+from datetime import datetime
 from pathlib import Path
-from typing import Any, Sequence
+from typing import Any, Iterable, Sequence
 
-
-DEFAULT_PACKAGE: str = "dh"
+DEFAULT_PACKAGE = "dh"
 DEFAULT_DIR = Path.home() / "bin"
 DEFAULT_OUTPUT = Path.home() / "dh_usage.txt"
 DEFAULT_CHART_DIR = Path.home()
-DEFAULT_CHART_STYLE: str = "seaborn-v0_8-darkgrid"
-DEFAULT_TOP_N: int = 10
+DEFAULT_CHART_STYLE = "seaborn-v0_8-darkgrid"
+DEFAULT_TOP_N = 10
+
 STDLIB_FALLBACK: set[str] = {
     "os",
     "sys",
@@ -114,26 +124,36 @@ STDLIB_FALLBACK: set[str] = {
 
 
 def collect_stdlib_modules() -> set[str]:
-
     modules: set[str] = set()
+    for info in importlib.machinery.all_suffixes():  # type: ignore[attr-defined]
+        _ = info
+    try:
+        for mod in importlib.machinery.PathFinder().iter_modules() if False else ():
+            _ = mod
+    except Exception:
+        pass
+
+    import pkgutil
 
     for info in pkgutil.iter_modules():
         name = info.name
         if name.startswith("_"):
             continue
         modules.add(name)
+
     modules.update(STDLIB_FALLBACK)
     return modules
 
 
 def extract_imports(path: Path) -> dict[str, list[str]]:
-
     try:
         tree = ast.parse(path.read_text(encoding="utf-8"))
     except (SyntaxError, UnicodeDecodeError) as exc:
         print(f"   ⚠️  Skipping {path.name}: {exc}")
         return {}
+
     imports: dict[str, list[str]] = defaultdict(list)
+
     for node in ast.walk(tree):
         if isinstance(node, ast.Import):
             for alias in node.names:
@@ -147,6 +167,7 @@ def extract_imports(path: Path) -> dict[str, list[str]]:
             for alias in node.names:
                 name = alias.name if alias.asname is None else alias.asname
                 imports[module].append(name)
+
     return dict(imports)
 
 
@@ -154,13 +175,12 @@ def _collect_package_aliases(
     tree: ast.AST,
     package: str,
 ) -> set[str]:
-
     aliases: set[str] = set()
     for node in ast.walk(tree):
         if isinstance(node, ast.Import):
             for alias in node.names:
                 if alias.name == package or alias.name.startswith(package + "."):
-                    aliases.add(alias.asname or alias.name)
+                    aliases.add(alias.asname if alias.asname else alias.name)
     return aliases
 
 
@@ -170,7 +190,6 @@ def _record_package_attribute_calls(
     imports: dict[str, list[str]],
     package: str,
 ) -> None:
-
     for node in ast.walk(tree):
         if not isinstance(node, ast.Call):
             continue
@@ -191,41 +210,46 @@ def count_calls(
     imports: dict[str, list[str]],
     package: str,
 ) -> dict[str, Counter[str]]:
-
     try:
         tree = ast.parse(path.read_text(encoding="utf-8"))
     except (SyntaxError, UnicodeDecodeError):
         return {}
+
     lookup: dict[str, tuple[str, str]] = {}
     for module, names in imports.items():
         for name in names:
             lookup[name] = (module, name)
+
     counts: dict[str, Counter[str]] = defaultdict(Counter)
+
     for node in ast.walk(tree):
         if not isinstance(node, ast.Call):
             continue
         func = node.func
+
         if isinstance(func, ast.Name) and func.id in lookup:
             module, name = lookup[func.id]
             counts[module][name] += 1
+
         if isinstance(func, ast.Attribute) and isinstance(func.value, ast.Name):
             base = func.value.id
             for module in imports:
                 if module == base or module.endswith("." + base):
                     counts[module][func.attr] += 1
-    return dict(counts.items())
+
+    return {k: v for k, v in counts.items()}
 
 
 def _extract_imports_full(
     path: Path,
     package: str,
 ) -> dict[str, list[str]]:
-
     imports = extract_imports(path)
     try:
         tree = ast.parse(path.read_text(encoding="utf-8"))
     except (SyntaxError, UnicodeDecodeError):
         return imports
+
     aliases = _collect_package_aliases(tree, package)
     if aliases:
         imports.setdefault(package, [])
@@ -239,18 +263,14 @@ def analyze_directory(
     stdlib: set[str],
 ) -> tuple[
     list[tuple[str, dict[str, Counter[str]]]],
-    Counter[str],
-    Counter[str],
-    Counter[str],
     dict[str, int],
     dict[str, int],
     dict[str, int],
 ]:
-
     files = sorted(directory.glob("*.py"))
     if not files:
-        msg = f"No .py files found in {directory}"
-        raise FileNotFoundError(msg)
+        raise FileNotFoundError(f"No .py files found in {directory}")
+
     per_file: list[tuple[str, dict[str, Counter[str]]]] = []
     for f in files:
         imports = _extract_imports_full(f, package)
@@ -259,12 +279,14 @@ def analyze_directory(
         counts = count_calls(f, imports, package)
         if counts:
             per_file.append((f.name, counts))
+
     stdlib_totals: Counter[str] = Counter()
     thirdparty_totals: Counter[str] = Counter()
     package_totals: Counter[str] = Counter()
     stdlib_files: dict[str, set[str]] = defaultdict(set)
     thirdparty_files: dict[str, set[str]] = defaultdict(set)
     package_files: dict[str, set[str]] = defaultdict(set)
+
     for filename, counts in per_file:
         for module, attrs in counts.items():
             total = sum(attrs.values())
@@ -281,9 +303,11 @@ def analyze_directory(
                 thirdparty_totals[module] += total
                 for attr in attrs:
                     thirdparty_files[attr].add(filename)
+
     stdlib_filecounts = {k: len(v) for k, v in stdlib_files.items()}
     thirdparty_filecounts = {k: len(v) for k, v in thirdparty_files.items()}
     package_filecounts = {k: len(v) for k, v in package_files.items()}
+
     return (
         per_file,
         stdlib_totals,
@@ -306,15 +330,16 @@ def build_report(
     directory: Path,
     package: str,
 ) -> str:
-
     lines: list[str] = []
     now = datetime.now()
+
     lines.append("=" * 40)
     lines.append(f"  IMPORT USAGE REPORT — {now:%Y-%m-%d %H:%M}")
     lines.append("=" * 40)
     lines.append(f"  Scanned directory: {directory}")
     lines.append(f"  Files scanned: {len(per_file)}")
     lines.append("")
+
     lines.append("─" * 40)
     lines.append("  SECTION 1: STANDARD LIBRARY MODULES")
     lines.append("─" * 40)
@@ -327,6 +352,7 @@ def build_report(
         lines.append(f"\n  Total stdlib modules used: {len(stdlib_totals)}")
     else:
         lines.append("  (none)")
+
     lines.append(f"\n{'─' * 40}")
     lines.append("  SECTION 2: THIRD-PARTY PACKAGES")
     lines.append("─" * 40)
@@ -339,6 +365,7 @@ def build_report(
         lines.append(f"\n  Total third-party packages used: {len(thirdparty_totals)}")
     else:
         lines.append("  (none)")
+
     lines.append(f"\n{'─' * 40}")
     lines.append(f"  SECTION 3: CUSTOM '{package}' PACKAGE")
     lines.append("─" * 40)
@@ -351,9 +378,11 @@ def build_report(
         lines.append(f"\n  Total {package} functions used: {len(package_totals)}")
     else:
         lines.append("  (none)")
+
     lines.append(f"\n{'─' * 40}")
     lines.append("  SECTION 4: PER-FILE BREAKDOWN")
     lines.append("─" * 40)
+
     sorted_files = sorted(
         per_file,
         key=lambda x: -sum(sum(c.values()) for c in x[1].values()),
@@ -361,9 +390,11 @@ def build_report(
     for filename, counts in sorted_files:
         total = sum(sum(c.values()) for c in counts.values())
         lines.append(f"\n  📄 {filename}  ({total} total calls)")
+
         stdlib_block: dict[str, Counter[str]] = {}
         thirdparty_block: dict[str, Counter[str]] = {}
         package_block: dict[str, Counter[str]] = {}
+
         for module, attrs in counts.items():
             top = module.split(".")[0]
             if top == package:
@@ -388,6 +419,7 @@ def build_report(
         _emit(stdlib_block, "stdlib")
         _emit(thirdparty_block, "third-party")
         _emit(package_block, package)
+
     lines.append("")
     lines.append("=" * 40)
     lines.append("  END OF REPORT")
@@ -397,15 +429,17 @@ def build_report(
 
 def _load_matplotlib():
     try:
-        import matplotlib as mpl
+        import matplotlib
 
-        mpl.use("Agg")
+        matplotlib.use("Agg")
         import matplotlib.pyplot as plt
 
         return plt
-    except ImportError as exc:
-        msg = "matplotlib is required for the 'charts' subcommand. Install it with: pip install matplotlib"
-        raise SystemExit(msg) from exc
+    except ImportError as exc:  # pragma: no cover
+        raise SystemExit(
+            "matplotlib is required for the 'charts' subcommand. "
+            "Install it with: pip install matplotlib"
+        ) from exc
 
 
 def generate_charts(
@@ -417,15 +451,19 @@ def generate_charts(
     style: str,
     package: str,
 ) -> None:
-
     if not stdlib_totals and not thirdparty_totals and not package_totals:
         print("⚠️  No data to chart.")
         return
+
     plt = _load_matplotlib()
-    with contextlib.suppress(OSError):
+    try:
         plt.style.use(style)
+    except OSError:
+        pass
+
     chart_dir.mkdir(parents=True, exist_ok=True)
     print("\n📊 Generating matplotlib charts...")
+
     fig, ax = plt.subplots(figsize=(12, 6))
     top = dict(sorted(stdlib_totals.items(), key=lambda x: -x[1])[:top_n])
     if top:
@@ -442,6 +480,7 @@ def generate_charts(
         plt.savefig(out, dpi=100, bbox_inches="tight")
         print(f"   ✅ Saved: {out.name}")
     plt.close(fig)
+
     fig, ax = plt.subplots(figsize=(10, 8))
     distribution = {
         "Standard Library": sum(stdlib_totals.values()),
@@ -471,6 +510,7 @@ def generate_charts(
         plt.savefig(out, dpi=100, bbox_inches="tight")
         print(f"   ✅ Saved: {out.name}")
     plt.close(fig)
+
     fig, ax = plt.subplots(figsize=(12, 6))
     top = dict(sorted(thirdparty_totals.items(), key=lambda x: -x[1])[:top_n])
     if top:
@@ -487,6 +527,7 @@ def generate_charts(
         plt.savefig(out, dpi=100, bbox_inches="tight")
         print(f"   ✅ Saved: {out.name}")
     plt.close(fig)
+
     fig, ax = plt.subplots(figsize=(12, 6))
     top = dict(sorted(package_totals.items(), key=lambda x: -x[1])[:top_n])
     if top:
@@ -506,17 +547,16 @@ def generate_charts(
 
 
 def _run_analysis(args: argparse.Namespace) -> tuple[Any, str]:
-
-    from dh import atomic_write
-
     directory: Path = Path(args.dir).expanduser()
     if not directory.is_dir():
         print(f"❌ {directory} does not exist or is not a directory.")
         sys.exit(1)
+
     print(f"🔍 Scanning Python files in {directory} ...")
     print("   Building stdlib list (this may take a moment)...")
     stdlib = collect_stdlib_modules()
     print(f"   Detected {len(stdlib)} stdlib modules\n")
+
     try:
         (
             per_file,
@@ -530,13 +570,15 @@ def _run_analysis(args: argparse.Namespace) -> tuple[Any, str]:
     except FileNotFoundError as exc:
         print(f"⚠️  {exc}")
         output_path = Path(args.output).expanduser()
-        atomic_write(output_path, f"{exc}\n", encoding="utf-8")
+        output_path.write_text(f"{exc}\n", encoding="utf-8")
         sys.exit(0)
+
     if not per_file:
         print("✅ No imports found in any script.")
         output_path = Path(args.output).expanduser()
-        atomic_write(output_path, f"No imports found in {directory}.\n", encoding="utf-8")
+        output_path.write_text(f"No imports found in {directory}.\n", encoding="utf-8")
         sys.exit(0)
+
     report = build_report(
         per_file,
         stdlib_totals,
@@ -555,25 +597,23 @@ def _run_analysis(args: argparse.Namespace) -> tuple[Any, str]:
 
 
 def cmd_report(args: argparse.Namespace) -> int:
-    from dh import atomic_write
-
     _, report = _run_analysis(args)
     output_path = Path(args.output).expanduser()
-    atomic_write(output_path, report, encoding="utf-8")
+    output_path.write_text(report, encoding="utf-8")
     print(report)
     print(f"\n✅ Report saved to {output_path}")
     return 0
 
 
 def cmd_charts(args: argparse.Namespace) -> int:
-    from dh import atomic_write
-
     data, report = _run_analysis(args)
     stdlib_totals, thirdparty_totals, package_totals = data
+
     output_path = Path(args.output).expanduser()
-    atomic_write(output_path, report, encoding="utf-8")
+    output_path.write_text(report, encoding="utf-8")
     print(report)
     print(f"\n✅ Report saved to {output_path}")
+
     generate_charts(
         stdlib_totals,
         thirdparty_totals,
@@ -587,64 +627,62 @@ def cmd_charts(args: argparse.Namespace) -> int:
 
 
 def build_parser() -> argparse.ArgumentParser:
-
     parser = argparse.ArgumentParser(
         prog="module_usage.py",
         description="Analyze import usage in a directory of Python scripts.",
         formatter_class=argparse.RawDescriptionHelpFormatter,
         epilog=__doc__,
     )
+
     common = argparse.ArgumentParser(add_help=False)
     common.add_argument(
-        "-d",
         "--dir",
         default=str(DEFAULT_DIR),
         help=f"Directory of .py files to scan. Default: {DEFAULT_DIR}",
     )
     common.add_argument(
-        "-o",
         "--output",
         default=str(DEFAULT_OUTPUT),
         help=f"Path of the text report file. Default: {DEFAULT_OUTPUT}",
     )
     common.add_argument(
-        "-p",
         "--package",
         default=DEFAULT_PACKAGE,
         help=f"Name of the custom package to track separately. Default: {DEFAULT_PACKAGE}",
     )
+
     sub = parser.add_subparsers(dest="command", required=True)
+
     p_report = sub.add_parser(
         "report",
         parents=[common],
         help="Text report only (original module_usage.py).",
     )
     p_report.set_defaults(func=cmd_report)
+
     p_charts = sub.add_parser(
         "charts",
         parents=[common],
         help="Text report + matplotlib charts (original module_usage_with_charts.py).",
     )
     p_charts.add_argument(
-        "-c",
         "--chart-dir",
         default=str(DEFAULT_CHART_DIR),
         help=f"Directory for chart PNGs. Default: {DEFAULT_CHART_DIR}",
     )
     p_charts.add_argument(
-        "-t",
         "--top-n",
         type=int,
         default=DEFAULT_TOP_N,
         help=f"Number of items in the top-N charts. Default: {DEFAULT_TOP_N}",
     )
     p_charts.add_argument(
-        "-s",
         "--style",
         default=DEFAULT_CHART_STYLE,
         help=f"Matplotlib style name. Default: {DEFAULT_CHART_STYLE}",
     )
     p_charts.set_defaults(func=cmd_charts)
+
     return parser
 
 

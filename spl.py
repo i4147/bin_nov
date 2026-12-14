@@ -1,24 +1,63 @@
 #!/data/data/com.termux/files/usr/bin/env python
-
 """
-Unified text splitting and merging toolkit.
+text_toolkit.py — unified text splitting and merging tool.
 
+Usage examples:
+    python text_toolkit.py split-chars --min-chars 4900 --max-chars 4990 --algorithm range ...
+    python text_toolkit.py split-chars --algorithm target-window --target 5000 --window 500 ...
+    python text_toolkit.py split-chars --algorithm sentences --tokenizer nltk --max-chars 5000 ...
+    python text_toolkit.py split-lines file.txt 5
+    python text_toolkit.py split-delimiter file.txt "---" --suffix-delimiter
+    python text_toolkit.py split-delimiter file.txt "---" -o output --prefix-delimiter
+    python text_toolkit.py split-by-letter file.txt -o output
+    python text_toolkit.py merge-parts [paths ...]
+    python text_toolkit.py merge-text [-e py cpp ...] [-c]
+
+Original script mapping:
+    fspliter.py        -> split-chars --algorithm range --min-chars 4900 --max-chars 4990 --boundary-order sentence,whitespace --strip right --pad-width 3 --jobs 8 -o split_output ...
+    text_chunker.py    -> split-chars --algorithm target-window --target 5000 --window 500 --max-chars 4999 --boundary-order sentence,whitespace --strip both --pad-width 0 -o output ...
+    s16.py             -> split-chars --algorithm range --min-chars 0 --max-chars 15850 --boundary-order newline,whitespace --strip none --output-same-dir --pad-width 3 ...
+    split5000.py       -> split-chars --algorithm sentences --tokenizer nltk --max-chars 5000 --output-same-dir --pad-width 0 --strip none <file>
+    pysplit.py         -> split-lines <path> <n>
+    splitby.py         -> split-delimiter <path> <delim> --strip both --suffix-delimiter
+    splitt.py          -> split-delimiter <path> <delim> -o output --prefix-delimiter --strip none
+    splitbyletter.py   -> split-by-letter <path> -o output
+    merge_parts.py     -> merge-parts [paths ...]
+    merger.py          -> merge-text [-e ...] [-c]
+
+Optional third-party packages used by originals: loguru, binaryornot, nltk.
+This script falls back to stdlib behaviour if they are not installed.
 """
-
-from __future__ import annotations
-
-import concurrent.futures
-import string
-import uuid
 
 import argparse
+import concurrent.futures
+import logging
+import multiprocessing
+import random
+import re
+import string
 import sys
-from typing import TYPE_CHECKING
+import uuid
 from dataclasses import dataclass
 from pathlib import Path
-import re
-from typing import Optional, Sequence
+from typing import Any, Dict, Iterable, List, Optional, Sequence, Set, Tuple
 
+try:
+    from loguru import logger as _loguru_logger
+except ImportError:
+    _loguru_logger = None
+
+try:
+    from binaryornot.check import is_binary as _is_binary
+except ImportError:
+    _is_binary = None
+
+try:
+    from nltk.tokenize import sent_tokenize as _sent_tokenize
+except ImportError:
+    _sent_tokenize = None
+
+logger = logging.getLogger(__name__)
 
 PART_RE = re.compile(r"^(?P<prefix>.+)\.part(?P<num>\d+)$")
 SENTENCE_RE = re.compile(r"[.!?]\s+")
@@ -27,7 +66,31 @@ WORD_RE = re.compile(r"\S+\s*", re.DOTALL)
 
 
 def setup_logging() -> None:
-    pass
+    logging.basicConfig(level=logging.INFO, format="%(levelname)s: %(message)s")
+
+
+def is_binary(path: Path) -> bool:
+    if _is_binary is not None:
+        return _is_binary(str(path))
+    try:
+        chunk = path.read_bytes()[:1024]
+    except OSError:
+        return False
+    return b"\x00" in chunk
+
+
+def read_text(
+    path: Path, encoding: str = "utf-8", errors: str = "ignore"
+) -> Optional[str]:
+    try:
+        return path.read_text(encoding=encoding, errors=errors)
+    except UnicodeDecodeError:
+        try:
+            return path.read_text(encoding="latin-1", errors=errors)
+        except OSError:
+            return None
+    except OSError:
+        return None
 
 
 def ensure_dir(path: Path) -> None:
@@ -39,7 +102,6 @@ def collect_files(
     recursive: bool = True,
     extensions: Optional[set[str]] = None,
 ) -> list[Path]:
-
     if not inputs:
         inputs = [Path.cwd()]
     result: list[Path] = []
@@ -50,13 +112,13 @@ def collect_files(
         elif p.is_dir():
             iterator = p.rglob("*") if recursive else p.glob("*")
             for f in iterator:
-                if f.is_file() and (extensions is None or f.suffix.lower().lstrip(".") in extensions):
-                    result.append(f)
+                if f.is_file():
+                    if extensions is None or f.suffix.lower().lstrip(".") in extensions:
+                        result.append(f)
     return list(dict.fromkeys(result))
 
 
 def random_filename(ext: str = "txt") -> str:
-
     return f"{uuid.uuid4().hex}.{ext}" if ext else f"{uuid.uuid4().hex}.txt"
 
 
@@ -95,8 +157,7 @@ def split_text_range(
     strip_mode: str,
 ) -> list[str]:
     if min_chars < 0 or max_chars <= 0:
-        msg = "min_chars must be >= 0 and max_chars > 0"
-        raise ValueError(msg)
+        raise ValueError("min_chars must be >= 0 and max_chars > 0")
     if min_chars > max_chars:
         min_chars, max_chars = max_chars, min_chars
     parts: list[str] = []
@@ -152,7 +213,8 @@ def split_text_target_window(
                 if text[i] in " \n\t":
                     cut = i + 1
                     break
-        cut = min(cut, pos + max_chars)
+        if cut > pos + max_chars:
+            cut = pos + max_chars
         if cut <= pos:
             cut = min(pos + target, n)
         part = _apply_strip(text[pos:cut], strip_mode)
@@ -168,10 +230,8 @@ def split_text_sentences(
     tokenizer: str,
     strip_mode: str,
 ) -> list[str]:
-    from nltk.tokenize import sent_tokenize
-
-    if tokenizer == "nltk" and sent_tokenize is not None:
-        sentences = sent_tokenize(text)
+    if tokenizer == "nltk" and _sent_tokenize is not None:
+        sentences = _sent_tokenize(text)
     elif tokenizer == "words":
         sentences = WORD_RE.findall(text)
     else:
@@ -211,7 +271,7 @@ def split_text_sentences(
     return [p for p in parts if p]
 
 
-@dataclass(slots=True)
+@dataclass
 class SplitCharsConfig:
     algorithm: str
     min_chars: int
@@ -228,17 +288,7 @@ class SplitCharsConfig:
     extensions: Optional[set[str]]
 
 
-def read_text(path: Path) -> str | None:
-    """Read a text file, returning ``None`` when it cannot be decoded."""
-    try:
-        return Path(path).read_text(encoding="utf-8")
-    except (OSError, UnicodeDecodeError):
-        return None
-
-
 def process_split_chars_file(path: Path, config: SplitCharsConfig) -> tuple[Path, int]:
-    from dh import atomic_write, is_binary
-
     if is_binary(path):
         print(f"Skipping binary file: {path}")
         return path, 0
@@ -264,10 +314,11 @@ def process_split_chars_file(path: Path, config: SplitCharsConfig) -> tuple[Path
             config.strip_mode,
         )
     elif config.algorithm == "sentences":
-        parts = split_text_sentences(text, config.max_chars, config.tokenizer, config.strip_mode)
+        parts = split_text_sentences(
+            text, config.max_chars, config.tokenizer, config.strip_mode
+        )
     else:
-        msg = f"Unknown algorithm: {config.algorithm}"
-        raise ValueError(msg)
+        raise ValueError(f"Unknown algorithm: {config.algorithm}")
     if not parts:
         print(f"No parts generated for: {path}")
         return path, 0
@@ -280,19 +331,19 @@ def process_split_chars_file(path: Path, config: SplitCharsConfig) -> tuple[Path
             name = f"{stem}_{i:0{config.pad_width}d}{suffix}"
         else:
             name = f"{stem}_{i}{suffix}"
-        atomic_write((out_dir / name), part, encoding="utf-8")
+        (out_dir / name).write_text(part, encoding="utf-8")
     print(f"Split {path.name} into {len(parts)} parts")
     return path, len(parts)
 
 
 def cmd_split_chars(args: argparse.Namespace) -> int:
-
-    from dh import MAX_WORKERS
-    from loguru import logger
-
     inputs = [Path(p) for p in args.inputs] if args.inputs else [Path.cwd()]
-    extensions = {e.lower().lstrip(".") for e in args.extensions} if args.extensions else None
-    files = collect_files(inputs, recursive=not args.no_recursive, extensions=extensions)
+    extensions = (
+        {e.lower().lstrip(".") for e in args.extensions} if args.extensions else None
+    )
+    files = collect_files(
+        inputs, recursive=not args.no_recursive, extensions=extensions
+    )
     if not files:
         logger.error("No text files found to process")
         return 1
@@ -314,16 +365,18 @@ def cmd_split_chars(args: argparse.Namespace) -> int:
     )
     total_parts = 0
     processed = 0
-    if MAX_WORKERS > 1:
-        with concurrent.futures.ProcessPoolExecutor(max_workers=MAX_WORKERS) as executor:
-            futures = [executor.submit(process_split_chars_file, f, config) for f in files]
+    if args.jobs > 1:
+        with concurrent.futures.ProcessPoolExecutor(max_workers=args.jobs) as executor:
+            futures = [
+                executor.submit(process_split_chars_file, f, config) for f in files
+            ]
             for fut in concurrent.futures.as_completed(futures):
                 try:
                     _path, n = fut.result()
                     total_parts += n
                     processed += 1
                 except Exception as exc:
-                    logger.error("Failed to process a file: {}", exc)
+                    logger.error("Failed to process a file: %s", exc)
     else:
         for f in files:
             _path, n = process_split_chars_file(f, config)
@@ -334,9 +387,6 @@ def cmd_split_chars(args: argparse.Namespace) -> int:
 
 
 def cmd_split_lines(args: argparse.Namespace) -> int:
-
-    from dh import atomic_write, is_binary
-
     path = Path(args.path)
     n = args.n
     if n <= 0:
@@ -366,16 +416,13 @@ def cmd_split_lines(args: argparse.Namespace) -> int:
         part = "".join(lines[pos:end])
         out_name = f"{stem}_{str(i).zfill(width)}{suffix}"
         out_path = parent / out_name
-        atomic_write(out_path, part, encoding="utf-8")
+        out_path.write_text(part, encoding="utf-8")
         print(f"Created: {out_path}")
         pos = end
     return 0
 
 
 def cmd_split_delimiter(args: argparse.Namespace) -> int:
-
-    from dh import atomic_write
-
     path = Path(args.path)
     delim = args.delimiter
     if not delim:
@@ -394,7 +441,7 @@ def cmd_split_delimiter(args: argparse.Namespace) -> int:
         for part in parts:
             part = _apply_strip(part, args.strip)
             out_lines.append(part + delim + "\n")
-        atomic_write(path, "".join(out_lines), encoding="utf-8")
+        path.write_text("".join(out_lines), encoding="utf-8")
         print(f"{path} updated.")
     else:
         out_dir = Path(args.output_dir)
@@ -405,21 +452,28 @@ def cmd_split_delimiter(args: argparse.Namespace) -> int:
         for i, part in enumerate(parts):
             part = _apply_strip(part, args.strip)
             out_path = out_dir / f"{stem}{i}{suffix}"
-            content = (delim if args.prefix_delimiter else "") + part + (delim if args.suffix_delimiter else "") + "\n"
-            atomic_write(out_path, content, encoding="utf-8")
+            content = (
+                (delim if args.prefix_delimiter else "")
+                + part
+                + (delim if args.suffix_delimiter else "")
+                + "\n"
+            )
+            out_path.write_text(content, encoding="utf-8")
             print(f"{out_path} created")
     return 0
 
 
 def cmd_split_by_letter(args: argparse.Namespace) -> int:
-
     path = Path(args.path)
     if not path.is_file():
         print(f"Error: file not found: {path}", file=sys.stderr)
         return 1
     out_dir = Path(args.output_dir)
     ensure_dir(out_dir)
-    handles = {letter: (out_dir / f"{letter}.txt").open("w", encoding="utf-8") for letter in string.ascii_lowercase}
+    handles = {
+        letter: (out_dir / f"{letter}.txt").open("w", encoding="utf-8")
+        for letter in string.ascii_lowercase
+    }
     try:
         with path.open(encoding="utf-8") as f:
             for line in f:
@@ -436,20 +490,20 @@ def cmd_split_by_letter(args: argparse.Namespace) -> int:
 
 
 def collect_part_files(paths: Sequence[Path]) -> list[Path]:
-
     if not paths:
         paths = [Path.cwd()]
     result: list[Path] = []
     for p in paths:
         if p.is_dir():
-            result.extend(x for x in p.rglob("*") if x.is_file() and PART_RE.match(x.name))
+            result.extend(
+                x for x in p.rglob("*") if x.is_file() and PART_RE.match(x.name)
+            )
         elif p.is_file() and PART_RE.match(p.name):
             result.append(p)
     return result
 
 
 def cmd_merge_parts(args: argparse.Namespace) -> int:
-
     paths = [Path(p) for p in args.paths] if args.paths else []
     part_files = collect_part_files(paths)
     if not part_files:
@@ -485,8 +539,6 @@ def should_skip(path: Path) -> bool:
 
 
 def cmd_merge_text(args: argparse.Namespace) -> int:
-    from dh import is_binary
-
     cwd = Path.cwd()
     files = [f for f in cwd.iterdir() if f.is_file() and not should_skip(f)]
     if args.extensions:
@@ -527,7 +579,9 @@ def cmd_merge_text(args: argparse.Namespace) -> int:
             ext = f.suffix.lower().lstrip(".")
             groups.setdefault(ext, []).append((f, text))
         for ext, items in groups.items():
-            out_path = out_dir / (random_filename(ext) if ext else random_filename("txt"))
+            out_path = out_dir / (
+                random_filename(ext) if ext else random_filename("txt")
+            )
             total_bytes = 0
             with out_path.open("w", encoding="utf-8") as out:
                 for f, text in items:
@@ -537,18 +591,22 @@ def cmd_merge_text(args: argparse.Namespace) -> int:
                     if not text.endswith("\n"):
                         out.write("\n")
                     total_bytes += len(text)
-            print(f"Merged {len(items)} .{ext} files ({total_bytes:,} bytes) into: {out_path}")
+            print(
+                f"Merged {len(items)} .{ext} files ({total_bytes:,} bytes) into: {out_path}"
+            )
     return 0
 
 
 def build_parser() -> argparse.ArgumentParser:
-
     parser = argparse.ArgumentParser(
         prog="text_toolkit.py",
         description="Unified text splitting and merging toolkit.",
     )
     sub = parser.add_subparsers(dest="command", required=True)
-    p = sub.add_parser("split-chars", help="Split text files into character-based chunks.")
+
+    p = sub.add_parser(
+        "split-chars", help="Split text files into character-based chunks."
+    )
     p.add_argument(
         "inputs",
         nargs="*",
@@ -561,81 +619,77 @@ def build_parser() -> argparse.ArgumentParser:
         help="Output directory. Default: split_output",
     )
     p.add_argument(
-        "-O",
         "--output-same-dir",
         action="store_true",
         help="Write output files next to input files.",
     )
     p.add_argument(
-        "-n",
         "--no-recursive",
         action="store_true",
         help="Do not search directories recursively.",
     )
     p.add_argument(
-        "-m",
         "--min-chars",
         type=int,
         default=4900,
         help="Minimum characters per part. Default: 4900",
     )
     p.add_argument(
-        "-M",
         "--max-chars",
         type=int,
         default=4990,
         help="Maximum characters per part. Default: 4990",
     )
     p.add_argument(
-        "-a",
         "--algorithm",
         choices=["range", "target-window", "sentences"],
         default="range",
         help="Splitting algorithm. Default: range",
     )
     p.add_argument(
-        "-t",
         "--target",
         type=int,
         default=5000,
         help="Target chunk size for target-window/sentences. Default: 5000",
     )
     p.add_argument(
-        "-w",
         "--window",
         type=int,
         default=500,
         help="Window size for target-window. Default: 500",
     )
     p.add_argument(
-        "-b",
         "--boundary-order",
         default="sentence,whitespace",
         help="Comma-separated boundary preference: sentence, whitespace, newline. Default: sentence,whitespace",
     )
     p.add_argument(
-        "-s",
         "--strip",
         choices=["none", "left", "right", "both"],
         default="right",
         help="Strip whitespace from parts. Default: right",
     )
     p.add_argument(
-        "-T",
         "--tokenizer",
         choices=["nltk", "regex", "words"],
         default="nltk",
         help="Tokenizer for sentences algorithm. Default: nltk",
     )
     p.add_argument(
-        "-p",
         "--pad-width",
         type=int,
         default=3,
         help="Zero-pad width for part numbers. 0 disables padding. Default: 3",
     )
-    p.add_argument("-E", "--extensions", nargs="+", help="Only process these extensions.")
+    p.add_argument(
+        "--jobs",
+        type=int,
+        default=multiprocessing.cpu_count(),
+        help="Number of parallel jobs. Default: CPU count",
+    )
+    p.add_argument("--extensions", nargs="+", help="Only process these extensions.")
     p.set_defaults(func=cmd_split_chars)
+
     p = sub.add_parser(
         "split-lines",
         help="Split a text file into N approximately equal line-based parts.",
@@ -643,41 +697,50 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("path", help="Input file.")
     p.add_argument("n", type=int, help="Number of parts.")
     p.set_defaults(func=cmd_split_lines)
+
     p = sub.add_parser("split-delimiter", help="Split a text file by a delimiter.")
     p.add_argument("path", help="Input file.")
     p.add_argument("delimiter", help="Delimiter string.")
-    p.add_argument("-o", "--output-dir", help="Output directory. If omitted, modify file in-place.")
     p.add_argument(
-        "-P",
+        "-o", "--output-dir", help="Output directory. If omitted, modify file in-place."
+    )
+    p.add_argument(
         "--prefix-delimiter",
         action="store_true",
         help="Prefix each output part with the delimiter.",
     )
     p.add_argument(
-        "-S",
         "--suffix-delimiter",
         action="store_true",
         help="Suffix each output part with the delimiter.",
     )
     p.add_argument(
-        "-r",
         "--strip",
         choices=["none", "left", "right", "both"],
         default="both",
         help="Strip whitespace from parts. Default: both",
     )
     p.set_defaults(func=cmd_split_delimiter)
-    p = sub.add_parser("split-by-letter", help="Split lines into files named by first letter.")
+
+    p = sub.add_parser(
+        "split-by-letter", help="Split lines into files named by first letter."
+    )
     p.add_argument("path", help="Input file.")
-    p.add_argument("-o", "--output-dir", default="output", help="Output directory. Default: output")
+    p.add_argument(
+        "-o", "--output-dir", default="output", help="Output directory. Default: output"
+    )
     p.set_defaults(func=cmd_split_by_letter)
-    p = sub.add_parser("merge-parts", help="Merge .partNNN files back into original files.")
+
+    p = sub.add_parser(
+        "merge-parts", help="Merge .partNNN files back into original files."
+    )
     p.add_argument(
         "paths",
         nargs="*",
         help="Files or directories to scan. Default: current directory.",
     )
     p.set_defaults(func=cmd_merge_parts)
+
     p = sub.add_parser("merge-text", help="Merge text files in current directory.")
     p.add_argument(
         "-e",
@@ -692,6 +755,7 @@ def build_parser() -> argparse.ArgumentParser:
         help="Group files by extension into separate output files in 'merged' directory.",
     )
     p.set_defaults(func=cmd_merge_text)
+
     return parser
 
 
@@ -701,8 +765,9 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     if not hasattr(args, "func"):
         parser.print_help()
         return 1
+    setup_logging()
     return args.func(args)
 
 
 if __name__ == "__main__":
-    raise SystemExit(main())
+    sys.exit(main())

@@ -1,16 +1,4 @@
 #!/data/data/com.termux/files/usr/bin/env python
-
-"""
-Group similar files by their ssdeep fuzzy hashes. Hashes every file below the current directory with ssdeep, clusters the files whose compare score exceeds the threshold and can copy or move each cluster into a groupNNN directory, writing a CSV/JSON report of the similarity matrix.
-
-Usage:
-    ssdim [--copy] [threshold]
-
-Examples:
-    $ ssdim 60 Runs as a script (python ssdim.py) in the directory it should act on; the module can also be imported.
-
-"""
-
 from __future__ import annotations
 
 import csv
@@ -18,11 +6,9 @@ import json
 import os
 import shutil
 import sys
-
-from typing import TYPE_CHECKING, Any
 from pathlib import Path
-from typing import Sequence
-from typing import Any, Iterable
+
+import ssdeep
 
 try:
     from tabulate import tabulate
@@ -40,18 +26,15 @@ except ImportError:
 
 
 def get_all_files(root: str = "."):
-
     paths = []
     for dirpath, _, filenames in os.walk(root):
         for f in filenames:
-            full_path = Path(dirpath).joinpath(f)
+            full_path = os.path.join(dirpath, f)
             paths.append(full_path)
     return paths
 
 
-def compute_hashes(files: list[Path]):
-    import ssdeep
-
+def compute_hashes(files):
     hashes = {}
     for f in files:
         try:
@@ -62,9 +45,7 @@ def compute_hashes(files: list[Path]):
     return hashes
 
 
-def group_similar_files(hashes: dict[str, Any], threshold: int):
-    import ssdeep
-
+def group_similar_files(hashes, threshold: int):
     visited = set()
     groups = []
     files = list(hashes.keys())
@@ -85,11 +66,10 @@ def group_similar_files(hashes: dict[str, Any], threshold: int):
     return groups
 
 
-def copy_groups(groups: Iterable[Any], output_dir: Path | str = "output") -> None:
-
+def copy_groups(groups, output_dir="output") -> None:
     Path(output_dir).mkdir(exist_ok=True, parents=True)
     for idx, group in enumerate(groups, start=1):
-        group_dir = Path(output_dir).joinpath(f"group_{idx}")
+        group_dir = os.path.join(output_dir, f"group_{idx}")
         Path(group_dir).mkdir(exist_ok=True, parents=True)
         for f in group:
             try:
@@ -98,11 +78,10 @@ def copy_groups(groups: Iterable[Any], output_dir: Path | str = "output") -> Non
                 print(f"Failed to copy {f}: {e}")
 
 
-def write_report(groups: Iterable[Any], furmat: str = "json", output_dir: str | Path = "output") -> None:
-
+def write_report(groups, furmat="json", output_dir="output") -> None:
     Path(output_dir).mkdir(exist_ok=True, parents=True)
     if furmat == "csv":
-        report_file = Path(output_dir).joinpath("similar_report.csv")
+        report_file = os.path.join(output_dir, "similar_report.csv")
         with Path(report_file).open("w", encoding="utf-8", newline="") as csvfile:
             writer = csv.writer(csvfile)
             writer.writerow(["Group", "File"])
@@ -111,14 +90,14 @@ def write_report(groups: Iterable[Any], furmat: str = "json", output_dir: str | 
                     writer.writerow([idx, f])
         print(f"CSV report written to {report_file}")
     elif furmat == "json":
-        report_file = Path(output_dir).joinpath("similar_report.json")
+        report_file = os.path.join(output_dir, "similar_report.json")
         data = {f"group_{idx}": group for idx, group in enumerate(groups, start=1)}
         with Path(report_file).open("w", encoding="utf-8") as jf:
             json.dump(data, jf, indent=2)
         print(f"JSON report written to {report_file}")
 
 
-def colorize_score(score: Any, threshold: float) -> str:
+def colorize_score(score, threshold) -> str:
     if not USE_COLOR or not score:
         return str(score)
     if score == 100 or score >= threshold + 10:
@@ -128,19 +107,11 @@ def colorize_score(score: Any, threshold: float) -> str:
     return Fore.RED + str(score) + Style.RESET_ALL
 
 
-def write_matrix(
-    hashes: dict[str, Any],
-    threshold: int,
-    output_dir: Path | str = "output",
-    pretty: bool = False,
-) -> None:
-
-    import ssdeep
-
+def write_matrix(hashes, threshold: int, output_dir="output", pretty=False) -> None:
     Path(output_dir).mkdir(exist_ok=True, parents=True)
     files = list(hashes.keys())
-    matrix_file = Path(output_dir).joinpath("similarity_matrix.csv")
-    table: list[list[Any]] = [["File", *files]]
+    matrix_file = os.path.join(output_dir, "similarity_matrix.csv")
+    table = [["File", *files]]
     with Path(matrix_file).open("w", encoding="utf-8", newline="") as csvfile:
         writer = csv.writer(csvfile)
         writer.writerow(["File", *files])
@@ -160,7 +131,9 @@ def write_matrix(
         if USE_TABULATE:
             colored_table = []
             for row in table[1:]:
-                colored_row = [row[0]] + [colorize_score(cell, threshold) for cell in row[1:]]
+                colored_row = [row[0]] + [
+                    colorize_score(cell, threshold) for cell in row[1:]
+                ]
                 colored_table.append(colored_row)
             print(tabulate(colored_table, headers=table[0], tablefmt="grid"))
         else:
@@ -168,12 +141,13 @@ def write_matrix(
             print(header)
             print("-" * len(header))
             for row in table[1:]:
-                formatted = [row[0]] + [colorize_score(cell, threshold) for cell in row[1:]]
+                formatted = [row[0]] + [
+                    colorize_score(cell, threshold) for cell in row[1:]
+                ]
                 print(" | ".join(str(x) if x else "." for x in formatted))
 
 
 def main() -> None:
-
     if len(sys.argv) < 2:
         print(f"Usage: {sys.argv[0]} <threshold> [copy|csv|json|matrix]")
         sys.exit(1)

@@ -1,20 +1,7 @@
 #!/data/data/com.termux/files/usr/bin/env python
-
-"""
-Print a Jalali (Persian) calendar, or convert a date to Jalali. Without arguments the current month is rendered as a calendar grid; jdate prints today's Jalali date and accepts a format string (-f), a language (-l) and an explicit Gregorian date to convert. The date arithmetic lives in the JalaliDate/JalaliCalendar/JalaliDateFormatter classes.
-
-Usage:
-    pyjcal [jdate [-f FORMAT] [-l LANG] [YYYY-MM-DD]]
-
-Examples:
-    $ pyjcal $ pyjcal jdate -f '%Y/%m/%d' Runs as a script (python pyjcal.py) in the directory it should act on; the module can also be imported.
-
-"""
-
 from __future__ import annotations
 
 from datetime import datetime
-from typing import TYPE_CHECKING
 
 
 class JalaliDate:
@@ -72,16 +59,16 @@ class JalaliDate:
 
     @staticmethod
     def today_with_time() -> tuple[JalaliDate, datetime]:
-
         now = datetime.now()
         jdate = JalaliDate.from_gregorian(now.year, now.month, now.day)
         return jdate, now
 
     @staticmethod
     def today() -> JalaliDate:
-
         gregorian_date = datetime.now()
-        return JalaliDate.from_gregorian(gregorian_date.year, gregorian_date.month, gregorian_date.day)
+        return JalaliDate.from_gregorian(
+            gregorian_date.year, gregorian_date.month, gregorian_date.day
+        )
 
     @staticmethod
     def from_gregorian(g_year: int, g_month: int, g_day: int) -> JalaliDate:
@@ -91,9 +78,20 @@ class JalaliDate:
         g_day_of_year = (
             sum([31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31][:gm])
             + gd
-            + (1 if gm > 1 and ((g_year % 4 == 0 and g_year % 100 != 0) or g_year % 400 == 0) else 0)
+            + (
+                1
+                if gm > 1
+                and ((g_year % 4 == 0 and g_year % 100 != 0) or g_year % 400 == 0)
+                else 0
+            )
         )
-        g_day_no = gy * 365 + (gy + 3) // 4 - (gy + 99) // 100 + (gy + 399) // 400 + g_day_of_year
+        g_day_no = (
+            gy * 365
+            + (gy + 3) // 4
+            - (gy + 99) // 100
+            + (gy + 399) // 400
+            + g_day_of_year
+        )
         j_day_no = g_day_no - 79
         j_np = j_day_no // 146097
         j_day_no %= 146097
@@ -158,7 +156,6 @@ class JalaliDate:
         return gy, gm, int(gd)
 
     def weekday(self) -> int:
-
         g_year, g_month, g_day = self.to_gregorian()
         gregorian_date = datetime(g_year, g_month, g_day)
         return (gregorian_date.weekday() + 2) % 7
@@ -242,59 +239,35 @@ class JalaliCalendar:
         return calendar_grid
 
     def print_month(self, language: str = "en", show_header: bool = True) -> str:
-        if language == "fa":
-            output = []
-            if show_header:
+        output = []
+        if show_header:
+            if language == "fa":
                 month_name = JalaliDate.JALALI_MONTHS_FA[self.month - 1]
                 header = f"{month_name} {self.year}"
-                output.extend((header.center(28), ""))
-            weekdays = JalaliDate.JALALI_WEEKDAYS_FA
-            output.extend(("  ".join([f"{day:>3}" for day in weekdays]), "-" * 28))
-            today = JalaliDate.today()
-            calendar_grid = self.get_month_calendar()
-            for week in calendar_grid:
-                week_str = []
-                for day in week:
-                    if day == 0:
-                        week_str.append("   ")
-                    elif self.year == today.year and self.month == today.month and day == today.day:
-                        week_str.append(f"{day:>3}*")
-                    else:
-                        week_str.append(f"{day:>3}")
-                output.append(" ".join(week_str))
-            return "\n".join(output)
-        output = []
-        width = 20
-        if show_header:
-            month_name = JalaliDate.JALALI_MONTHS_EN[self.month - 1]
-            header_text = f"{month_name} {self.year}"
-            left_pad = (width - len(header_text)) // 2
-            right_pad = width - len(header_text) - left_pad
-            header_colored = " " * left_pad + f"\033[37m{header_text}\033[0m" + " " * right_pad
-            output.append(header_colored)
-        weekdays_abbr = ["Sh", "Ye", "Do", "Se", "Ch", "Pa", "Jo"]
-        weekday_cells = []
-        for i, wd in enumerate(weekdays_abbr):
-            if i == 6:
-                colored = f"\033[31m{wd}\033[0m"
             else:
-                colored = f"\033[37m{wd}\033[0m"
-            weekday_cells.append(colored)
-        output.append(" ".join(weekday_cells))
+                month_name = JalaliDate.JALALI_MONTHS_EN[self.month - 1]
+                header = f"{month_name} {self.year}"
+            output.extend((header.center(28), ""))
+        if language == "fa":
+            weekdays = JalaliDate.JALALI_WEEKDAYS_FA
+        else:
+            weekdays = ["Sat", "Sun", "Mon", "Tue", "Wed", "Thu", "Fri"]
+        output.extend(("  ".join([f"{day:>3}" for day in weekdays]), "-" * 28))
         today = JalaliDate.today()
         calendar_grid = self.get_month_calendar()
         for week in calendar_grid:
             week_str = []
-            for idx, day in enumerate(week):
+            for day in week:
                 if day == 0:
-                    cell = "  "
+                    week_str.append("   ")
+                elif (
+                    self.year == today.year
+                    and self.month == today.month
+                    and day == today.day
+                ):
+                    week_str.append(f"{day:>3}*")
                 else:
-                    cell = f"{day:2d}"
-                    if self.year == today.year and self.month == today.month and day == today.day:
-                        cell = f"\033[30;47m{cell}\033[0m"
-                    elif idx == 6:
-                        cell = f"\033[31m{cell}\033[0m"
-                week_str.append(cell)
+                    week_str.append(f"{day:>3}")
             output.append(" ".join(week_str))
         return "\n".join(output)
 
@@ -318,7 +291,6 @@ class JalaliDateFormatter:
 
     @staticmethod
     def format_fa(date: JalaliDate, fmt: str = "%Y/%m/%d %H:%M:%S") -> str:
-
         output = fmt
         now = datetime.now()
         output = output.replace("%Y", f"{date.year:04d}")
@@ -335,7 +307,9 @@ class JalaliDateFormatter:
         return output.replace("%S", f"{now.second:02d}")
 
 
-def jcal(month: int | None = None, year: int | None = None, language: str = "en") -> str:
+def jcal(
+    month: int | None = None, year: int | None = None, language: str = "en"
+) -> str:
     if year is None or month is None:
         today = JalaliDate.today()
         if year is None:
@@ -351,7 +325,7 @@ def jdate(fmt: str | None = None, language: str = "en") -> str:
     if fmt is None:
         fmt = "%A %d %B %Y %H:%M:%S"
     if language == "fa":
-        return JalaliDateFormatter.format_fa(jdate, fmt)
+        return JalaliDateFormatter.format_fa(jdate, now, fmt)
     return JalaliDateFormatter.format(jdate, now, fmt)
 
 

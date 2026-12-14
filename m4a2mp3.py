@@ -1,33 +1,19 @@
 #!/data/data/com.termux/files/usr/bin/env python
-
-"""
-Convert an .m4a audio file to MP3 with ffmpeg. Transcodes the input with libmp3lame at 64 kbit/s (video streams dropped), writes <name>.mp3 next to it and prints the input/output sizes and their ratio.
-
-Usage:
-    m4a2mp3 SONG.m4a
-
-Examples:
-    $ m4a2mp3 podcast.m4a Runs as a script (python m4a2mp3.py) in the directory it should act on; the module can also be imported.
-
-"""
-
 from __future__ import annotations
 
+import os
 import subprocess
-
-from pathlib import Path
 import sys
-from typing import TYPE_CHECKING
+from pathlib import Path
+
+from dh import runcmd
 
 
-def convert_m4a_to_mp3(input_file: str | Path, bitrate: str = "64k") -> None:
-
-    from dh import runcmd
-
-    if not Path(input_file).exists():
+def convert_m4a_to_mp3(input_file, bitrate="64k"):
+    if not os.path.exists(input_file):
         print(f"Error: Input file '{input_file}' not found.")
         sys.exit(1)
-    if not str(input_file).lower().endswith(".m4a"):
+    if not input_file.lower().endswith(".m4a"):
         print("Warning: Input file doesn't have .m4a extension. Proceeding anyway...")
     input_path = Path(input_file)
     output_file = str(input_path.with_suffix(".mp3"))
@@ -37,7 +23,7 @@ def convert_m4a_to_mp3(input_file: str | Path, bitrate: str = "64k") -> None:
     cmd = [
         "ffmpeg",
         "-i",
-        str(input_file),
+        input_file,
         "-codec:a",
         "libmp3lame",
         "-b:a",
@@ -50,8 +36,8 @@ def convert_m4a_to_mp3(input_file: str | Path, bitrate: str = "64k") -> None:
         ret, _txt, _err = runcmd(cmd, show_output=True)
         if not ret:
             print(f"Successfully converted to: {output_file}")
-        input_size = Path(input_file).stat().st_size / (1024 * 1024)
-        output_size = Path(output_file).stat().st_size / (1024 * 1024)
+        input_size = os.path.getsize(input_file) / (1024 * 1024)
+        output_size = os.path.getsize(output_file) / (1024 * 1024)
         print(f"Input size: {input_size:.2f} MB")
         print(f"Output size: {output_size:.2f} MB")
         print(f"Size ratio: {output_size / input_size:.1%}")

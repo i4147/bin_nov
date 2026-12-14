@@ -1,38 +1,13 @@
 #!/data/data/com.termux/files/usr/bin/env python
-
-"""
-Convert the .mo translation catalogues back to .po. Runs msgunfmt on each .mo file (or uses a pure-Python fallback with --fallback), writes the .po next to it and deletes the original unless -k is given; -r walks the directories.
-
-Usage:
-    mo2po PATH [-k] [-r] [--fallback]
-
-Positional arguments:
-    path Path to .mo file or directory containing .mo files
-
-Options:
-    -k, --keep Keep original .mo files (don't remove) -r, --recursive Process directories recursively -v, --verbose Show detailed progress messages --fallback Use pure Python fallback method (doesn't require gettext utilities)
-
-Examples:
-    $ mo2po locale/ -r -k
-
-Command-line script:
-    run python mo2po.py or the mo2po command.
-
-"""
-
 from __future__ import annotations
 
 import argparse
-import struct
 import subprocess
 import sys
-
 from pathlib import Path
-from typing import TYPE_CHECKING
 
 
 def check_msgunfmt() -> bool:
-
     try:
         subprocess.run(
             ["msgunfmt", "--version"],
@@ -45,8 +20,7 @@ def check_msgunfmt() -> bool:
         return False
 
 
-def mo_to_po(mo_path: Path, remove_orig: bool = True, verbose: bool = False) -> bool:
-
+def mo_to_po(mo_path, remove_orig: bool = True, verbose: bool = False) -> bool:
     mo_path = Path(mo_path)
     if not mo_path.exists():
         print(f"Error: File not found: {mo_path}")
@@ -65,8 +39,7 @@ def mo_to_po(mo_path: Path, remove_orig: bool = True, verbose: bool = False) -> 
                 check=True,
             )
         if po_path.stat().st_size == 0:
-            msg = "Generated .po file is empty"
-            raise Exception(msg)
+            raise Exception("Generated .po file is empty")
         if verbose:
             print(f"Converted: {mo_path} -> {po_path}")
         if remove_orig:
@@ -86,7 +59,10 @@ def mo_to_po(mo_path: Path, remove_orig: bool = True, verbose: bool = False) -> 
         return False
 
 
-def mo_to_po_python_only(mo_path: Path, remove_orig: bool = True, verbose: bool = False) -> bool:
+def mo_to_po_python_only(
+    mo_path, remove_orig: bool = True, verbose: bool = False
+) -> bool:
+    import struct
 
     mo_path = Path(mo_path)
     po_path = mo_path.with_suffix(".po")
@@ -98,8 +74,7 @@ def mo_to_po_python_only(mo_path: Path, remove_orig: bool = True, verbose: bool 
             elif magic == b"\x95\x04\x12\xde":
                 endian = "<"
             else:
-                msg = "Invalid .mo file magic number"
-                raise ValueError(msg)
+                raise ValueError("Invalid .mo file magic number")
             struct.unpack(endian + "I", mo_file.read(4))[0]
             num_strings = struct.unpack(endian + "I", mo_file.read(4))[0]
             orig_table_offset = struct.unpack(endian + "I", mo_file.read(4))[0]
@@ -155,7 +130,6 @@ def process_directory(
     verbose: bool = False,
     fallback: bool = False,
 ) -> None:
-
     directory = Path(directory)
     if not directory.exists():
         print(f"Error: Directory not found: {directory}")
@@ -178,8 +152,7 @@ def process_directory(
     print(f"\nSummary: {success_count} converted, {fail_count} failed")
 
 
-def main() -> None:
-
+def main():
     parser = argparse.ArgumentParser(
         description="Convert .mo files to .po files in-place",
         formatter_class=argparse.RawDescriptionHelpFormatter,
@@ -193,17 +166,22 @@ Examples:
   %(prog)s --fallback file.mo
         """,
     )
-    parser.add_argument("path", help="Path to .mo file or directory containing .mo files")
+    parser.add_argument(
+        "path", help="Path to .mo file or directory containing .mo files"
+    )
     parser.add_argument(
         "-k",
         "--keep",
         action="store_true",
         help="Keep original .mo files (don't remove)",
     )
-    parser.add_argument("-r", "--recursive", action="store_true", help="Process directories recursively")
-    parser.add_argument("-v", "--verbose", action="store_true", help="Show detailed progress messages")
     parser.add_argument(
-        "-f",
+        "-r", "--recursive", action="store_true", help="Process directories recursively"
+    )
+    parser.add_argument(
+        "-v", "--verbose", action="store_true", help="Show detailed progress messages"
+    )
+    parser.add_argument(
         "--fallback",
         action="store_true",
         help="Use pure Python fallback method (doesn't require gettext utilities)",
@@ -212,15 +190,21 @@ Examples:
     path = Path(args.path)
     remove_orig = not args.keep
     if not args.fallback and not check_msgunfmt():
-        print("Warning: 'msgunfmt' not found. Install gettext utilities or use --fallback")
-        print("Install with: sudo apt install gettext (Debian/Ubuntu) or sudo dnf install gettext (Fedora/RHEL)")
+        print(
+            "Warning: 'msgunfmt' not found. Install gettext utilities or use --fallback"
+        )
+        print(
+            "Install with: sudo apt install gettext (Debian/Ubuntu) or sudo dnf install gettext (Fedora/RHEL)"
+        )
         sys.exit(1)
     if path.is_file():
         converter = mo_to_po if not args.fallback else mo_to_po_python_only
         success = converter(path, remove_orig, args.verbose)
         sys.exit(0 if success else 1)
     elif path.is_dir():
-        process_directory(path, args.recursive, remove_orig, args.verbose, args.fallback)
+        process_directory(
+            path, args.recursive, remove_orig, args.verbose, args.fallback
+        )
         sys.exit(0)
     else:
         print(f"Error: Path does not exist: {path}")

@@ -1,118 +1,135 @@
 #!/data/data/com.termux/files/usr/bin/env python
-
 """
-Archive and compression converter for tar, zip, wheel and brotli files.
+merged_archive_tools.py
+=======================
 
-Subcommands:
+Unified archive/compression conversion toolkit.  Merges the following
+original scripts into one CLI with subcommands:
 
-    tar-codec:
-        re-encodes the
+    original                     ->  merged equivalent
+    ---------------------------  --------------------------------------
+    archive_convert.py           ->  tar-codec <codec>
+    archive_converter.py         ->  archive-convert -t <fmt> [inputs]
+    br2zst.py                    ->  br2zst
+    gz2xz.py                     ->  gz2xz      [--legacy-percent]
+    xz2gz.py                     ->  xz2gz      [--legacy-percent]
+    txz2whl.py                   ->  whl-txz --to whl
+    whl2txz.py                   ->  whl-txz    (auto-detects direction)
 
-    *.tar.<codec>:
-        files (gz, xz, bz2, zst, br, lz4, 7z)
+Usage examples
+--------------
+    # Change every *.tar.gz under cwd to *.tar.xz
+    python merged_archive_tools.py tar-codec xz
 
-    archive-convert:
-        converts between the tar/zip/whl formats
+    # Convert a whl and a tar.zst to tar.7z
+    python merged_archive_tools.py archive-convert -t .tar.7z a.whl b.tar.zst
 
-    br2zst:
-        turns
+    # Convert all .json.br under cwd to .json.zst
+    python merged_archive_tools.py br2zst
 
-    *.json.br:
-        into
+    # .gz -> .xz in cwd
+    python merged_archive_tools.py gz2xz
 
-    *.json.zst:
-        and
+    # Bidirectional whl <-> tar.xz (default: in current directory)
+    python merged_archive_tools.py whl-txz --recursive --remove-original
 
-    whl-txz:
-        converts wheels to
-
-    .tar.xz:
-        and back.
-
-    --remove-original:
-        and
-
-    --level:
-        control the output.
-
-Usage:
-    artools {tar-codec,archive-convert,br2zst,whl-txz} [options]
-
-Positional arguments:
-    target Target codec, e.g. xz, zst, br, 7z. inputs ... Files or directories (default: cwd entries). paths ... Files or directories (default: current directory).
-
-Subcommands:
-    tar-codec Change the codec of *.tar.<codec> files (recursive). archive-convert Convert archives between tar/zip/whl formats. br2zst Recursively convert *.json.br -> *.json.zst. whl-txz Bidirectional .whl <-> .tar.xz converter.
-
-Options:
-    --root Directory to scan recursively (default: cwd). --level -t, --to Target format, e.g. .tar.xz or .zip. -r, --recursive Search directories recursively. --remove-original Delete source file after successful conversion. --to Restrict direction when scanning directories. -v, --verbose -q, --quiet --legacy-percent Reproduce the original buggy '*40' percent display.
-
-Examples:
-    $ artools tar-codec xz --root dist/
-
-Command-line script:
-    run python artools.py or the artools command.
-
+Third-party dependencies (already required by the originals):
+    brotli, cramjam, lz4, py7zr, zstandard, loguru
 """
 
 from __future__ import annotations
 
+import argparse
 import bz2
+import contextlib
 import gzip
 import io
 import lzma
 import os
 import sys
+import tarfile
 import tempfile
+import zipfile
+from collections.abc import Iterable, Iterator
 from datetime import datetime
 from multiprocessing import Pool
-
-import argparse
-import tarfile
-import zipfile
-import contextlib
-from typing import TYPE_CHECKING
-
 from pathlib import Path
-
-from dh import MAX_WORKERS
 from typing import Any, BinaryIO, Callable, Optional
-from collections.abc import Generator, Iterable, Iterator
 
+import brotli
+import cramjam
+import lz4.frame
+import py7zr
+import zstandard as zstd
+from loguru import logger
 
 CHUNK: int = 1024 * 1024
 """Read/write block size for streaming codecs (matches originals)."""
+
+DEFAULT_WORKERS: int = 8
 """Default worker count (matches the originals' `c` / `q4`)."""
+
 DEFAULT_LEVEL: int = 9
 """Default compression level for codecs that accept one."""
+
 TAR_CODECS: frozenset[str] = frozenset({"gz", "zst", "xz", "bz2", "lz4", "br", "7z"})
-TAR_FORMATS: frozenset[str] = frozenset({
-    ".tar",
-    ".tar.gz",
-    ".tar.bz2",
-    ".tar.xz",
-    ".tar.zst",
-    ".tar.br",
-    ".tar.lz4",
-    ".tar.7z",
-    ".tar.sz",
-})
+
+TAR_FORMATS: frozenset[str] = frozenset(
+    {
+        ".tar",
+        ".tar.gz",
+        ".tar.bz2",
+        ".tar.xz",
+        ".tar.zst",
+        ".tar.br",
+        ".tar.lz4",
+        ".tar.7z",
+        ".tar.sz",
+    }
+)
 ZIP_FORMATS: frozenset[str] = frozenset({".zip", ".whl"})
 ARCHIVE_FORMATS: frozenset[str] = TAR_FORMATS | ZIP_FORMATS
-_ARCHIVE_SUFFIXES: tuple[str, ...] = tuple(sorted(ARCHIVE_FORMATS, key=len, reverse=True))
+
+_ARCHIVE_SUFFIXES: tuple[str, ...] = tuple(
+    sorted(ARCHIVE_FORMATS, key=len, reverse=True)
+)
+
 WHEEL_SCRIPT_SUFFIXES: tuple[str, ...] = (".sh", ".py", ".exe")
-TAR_DEFAULT_MODE: int = 0o644
-TAR_SCRIPT_MODE: int = 0o755
-TAR_MODE_MASK: int = 0o7777
+TAR_DEFAULT_MODE: int = 0o644  # r4 = 420
+TAR_SCRIPT_MODE: int = 0o755  # s4 = 493
+TAR_MODE_MASK: int = 0o7777  # t4 = 4095
 TAR_UID: int = 0
 TAR_GID: int = 0
 TAR_UNAME: str = "root"
 TAR_GNAME: str = "root"
 
 
+def fmt_size(n: float) -> str:
+    for unit in ("B", "KiB", "MiB", "GiB", "TiB"):
+        if abs(n) < 1024.0:
+            return f"{n:6.2f} {unit}"
+        n /= 1024.0
+    return f"{n:6.2f} PiB"
+
+
+def dir_total_size(root: Path) -> int:
+    total = 0
+    for p in root.rglob("*"):
+        try:
+            if p.is_file():
+                total += p.stat().st_size
+        except OSError:
+            pass
+    return total
+
+
 def get_files(root: Path, exts: Iterable[str]) -> list[Path]:
     exts = tuple(exts)
-    return sorted(p for p in root.iterdir() if p.is_file() and any(p.name.endswith(e) for e in exts))
+    return sorted(
+        p
+        for p in root.iterdir()
+        if p.is_file() and any(p.name.endswith(e) for e in exts)
+    )
 
 
 def unique_path(p: Path) -> Path:
@@ -127,8 +144,9 @@ def unique_path(p: Path) -> Path:
         i += 1
 
 
-def parallel_map(func: Callable, items: list[Any], workers: int = MAX_WORKERS) -> list[Any]:
-
+def parallel_map(
+    func: Callable, items: list[Any], workers: int = DEFAULT_WORKERS
+) -> list[Any]:
     if not items:
         return []
     if workers <= 1:
@@ -137,8 +155,9 @@ def parallel_map(func: Callable, items: list[Any], workers: int = MAX_WORKERS) -
         return list(pool.map(func, items))
 
 
-def parallel_imap(func: Callable, items: list[Any], workers: int = MAX_WORKERS) -> list[Any]:
-
+def parallel_imap(
+    func: Callable, items: list[Any], workers: int = DEFAULT_WORKERS
+) -> list[Any]:
     if not items:
         return []
     if workers <= 1:
@@ -159,13 +178,7 @@ def _copy_stream(src: BinaryIO, dst: BinaryIO) -> int:
 
 
 @contextlib.contextmanager
-def open_decompressed(src: Path, codec: str) -> Generator[Any, None, None]:
-
-    import brotli
-    import cramjam
-    import lz4.frame
-    import zstandard as zstd
-
+def open_decompressed(src: Path, codec: str) -> Iterator[BinaryIO]:
     if codec == "gz":
         with gzip.open(src, "rb") as f:
             yield f
@@ -187,19 +200,13 @@ def open_decompressed(src: Path, codec: str) -> Generator[Any, None, None]:
     elif codec == "sz":
         yield io.BytesIO(bytes(cramjam.snappy.decompress(src.read_bytes())))
     else:
-        msg = f"Unsupported source codec: {codec}"
-        raise ValueError(msg)
+        raise ValueError(f"Unsupported source codec: {codec}")
 
 
 @contextlib.contextmanager
-def open_compressor(dst: Path, codec: str, level: int = DEFAULT_LEVEL) -> Generator[Any, None, None]:
-
-    import brotli
-    import cramjam
-    from dh import atomic_write
-    import lz4.frame
-    import zstandard as zstd
-
+def open_compressor(
+    dst: Path, codec: str, level: int = DEFAULT_LEVEL
+) -> Iterator[BinaryIO]:
     if codec == "gz":
         with gzip.open(dst, "wb", compresslevel=level) as f:
             yield f
@@ -219,14 +226,13 @@ def open_compressor(dst: Path, codec: str, level: int = DEFAULT_LEVEL) -> Genera
     elif codec == "br":
         buf = io.BytesIO()
         yield buf
-        atomic_write(dst, brotli.compress(buf.getvalue(), quality=11))
+        dst.write_bytes(brotli.compress(buf.getvalue(), quality=11))
     elif codec == "sz":
         buf = io.BytesIO()
         yield buf
-        atomic_write(dst, bytes(cramjam.snappy.compress(buf.getvalue())))
+        dst.write_bytes(bytes(cramjam.snappy.compress(buf.getvalue())))
     else:
-        msg = f"Unsupported target codec: {codec}"
-        raise ValueError(msg)
+        raise ValueError(f"Unsupported target codec: {codec}")
 
 
 def _parse_tar_codec_name(p: Path) -> Optional[tuple[str, str]]:
@@ -239,9 +245,6 @@ def _parse_tar_codec_name(p: Path) -> Optional[tuple[str, str]]:
 
 
 def _extract_7z_to_tar(src: Path, dst: Path) -> None:
-
-    import py7zr
-
     tmp = Path(tempfile.mkdtemp(prefix="tar7z_dec_"))
     try:
         with py7zr.SevenZipFile(src, mode="r") as z:
@@ -250,8 +253,7 @@ def _extract_7z_to_tar(src: Path, dst: Path) -> None:
         if inner is None:
             files = [p for p in tmp.rglob("*") if p.is_file()]
             if not files:
-                msg = "No files extracted from .tar.7z"
-                raise RuntimeError(msg)
+                raise RuntimeError("No files extracted from .tar.7z")
             inner = files[0]
         inner.replace(dst)
     finally:
@@ -264,9 +266,6 @@ def _extract_7z_to_tar(src: Path, dst: Path) -> None:
 
 
 def _tar_codec_job(job: tuple[str, str, int]) -> tuple[str, bool, str]:
-
-    import py7zr
-
     src_str, target, level = job
     src = Path(src_str)
     parsed = _parse_tar_codec_name(src)
@@ -278,6 +277,7 @@ def _tar_codec_job(job: tuple[str, str, int]) -> tuple[str, bool, str]:
     dst = src.with_name(f"{stem}.tar.{target}")
     if dst.exists():
         return src.name, True, f"Skipped (exists): {dst.name}"
+
     tmp = src.with_name(f".__tmp_tar_conv_{os.getpid()}_{stem}.tar")
     try:
         if src_codec == "7z":
@@ -285,6 +285,7 @@ def _tar_codec_job(job: tuple[str, str, int]) -> tuple[str, bool, str]:
         else:
             with open_decompressed(src, src_codec) as i, tmp.open("wb") as o:
                 _copy_stream(i, o)
+
         if target == "7z":
             with py7zr.SevenZipFile(dst, mode="w") as z:
                 z.write(tmp, arcname=tmp.name)
@@ -293,7 +294,7 @@ def _tar_codec_job(job: tuple[str, str, int]) -> tuple[str, bool, str]:
                 _copy_stream(i, o)
         src.unlink()
         return src.name, True, f"converted -> {dst.name} (removed original)"
-    except Exception as e:
+    except Exception as e:  # noqa: BLE001
         with contextlib.suppress(Exception):
             if dst.exists():
                 dst.unlink()
@@ -305,8 +306,6 @@ def _tar_codec_job(job: tuple[str, str, int]) -> tuple[str, bool, str]:
 
 
 def run_tar_codec(args: argparse.Namespace) -> int:
-    from dh import fsz, gsz
-
     root: Path = args.root
     target: str = args.target
     files: list[Path] = []
@@ -320,20 +319,25 @@ def run_tar_codec(args: argparse.Namespace) -> int:
     if not files:
         print("No *.tar.<codec> files found recursively in current directory.")
         return 0
-    initial = gsz(root)
-    results = parallel_imap(_tar_codec_job, [(str(p), target, args.level) for p in files], MAX_WORKERS)
-    final = gsz(root)
+
+    initial = dir_total_size(root)
+    results = parallel_imap(
+        _tar_codec_job, [(str(p), target, args.level) for p in files], args.workers
+    )
+    final = dir_total_size(root)
     delta = final - initial
     ok = sum(1 for _, o, _ in results if o)
-    print(f"Converted inputs: {len(files)}; OK: {ok}; Failed/Skipped: {len(files) - ok}")
+    print(
+        f"Converted inputs: {len(files)}; OK: {ok}; Failed/Skipped: {len(files) - ok}"
+    )
     for name, o, msg in sorted(results, key=lambda x: x[0]):
         print(f"[{'OK' if o else 'FAIL'}] {name}: {msg}")
-    print(f"Disk usage initial: {fsz(initial)}")
-    print(f"Disk usage final:   {fsz(final)}")
+    print(f"Disk usage initial: {fmt_size(initial)}")
+    print(f"Disk usage final:   {fmt_size(final)}")
     if delta < 0:
-        print(f"Saved: {fsz(-delta)}")
+        print(f"Saved: {fmt_size(-delta)}")
     elif delta > 0:
-        print(f"Extra used: {fsz(delta)}")
+        print(f"Extra used: {fmt_size(delta)}")
     else:
         print("No disk usage change (by summed file sizes).")
     return 0
@@ -348,9 +352,6 @@ def detect_archive_ext(p: Path) -> Optional[str]:
 
 
 def _iter_archive_members(src: Path, ext: str) -> Iterator[tuple[str, bytes]]:
-
-    import py7zr
-
     if ext in ZIP_FORMATS:
         with zipfile.ZipFile(src, "r") as zf:
             for info in zf.infolist():
@@ -384,8 +385,7 @@ def _iter_archive_members(src: Path, ext: str) -> Iterator[tuple[str, bytes]]:
                                 continue
                             yield m.name, f.read()
                     return
-            msg = f"empty 7z archive: {src}"
-            raise ValueError(msg)
+            raise ValueError(f"empty 7z archive: {src}")
         else:
             with (
                 open_decompressed(src, codec) as stream,
@@ -399,8 +399,7 @@ def _iter_archive_members(src: Path, ext: str) -> Iterator[tuple[str, bytes]]:
                         continue
                     yield m.name, f.read()
         return
-    msg = f"unsupported input extension: {ext}"
-    raise ValueError(msg)
+    raise ValueError(f"unsupported input extension: {ext}")
 
 
 def _write_archive(
@@ -409,9 +408,6 @@ def _write_archive(
     ext: str,
     level: int = DEFAULT_LEVEL,
 ) -> int:
-
-    import py7zr
-
     if ext in ZIP_FORMATS:
         total = 0
         with zipfile.ZipFile(dst, "w", zipfile.ZIP_DEFLATED) as zf:
@@ -420,8 +416,8 @@ def _write_archive(
                 total += len(data)
         return total
     if ext not in TAR_FORMATS:
-        msg = f"unsupported output extension: {ext}"
-        raise ValueError(msg)
+        raise ValueError(f"unsupported output extension: {ext}")
+
     codec = ext[5:] if ext != ".tar" else "tar"
     if codec == "7z":
         tmp_tar: Optional[Path] = None
@@ -436,9 +432,11 @@ def _write_archive(
         finally:
             if tmp_tar is not None:
                 tmp_tar.unlink(missing_ok=True)
+
     if codec == "tar":
         with dst.open("wb") as raw, tarfile.open(fileobj=raw, mode="w|") as tf:
             return _tar_add_members(tf, members)
+
     with (
         open_compressor(dst, codec, level) as stream,
         tarfile.open(fileobj=stream, mode="w|") as tf,
@@ -447,7 +445,6 @@ def _write_archive(
 
 
 def _tar_add_members(tf: tarfile.TarFile, members: Iterable[tuple[str, bytes]]) -> int:
-
     total = 0
     for name, data in members:
         info = tarfile.TarInfo(name=name)
@@ -458,7 +455,6 @@ def _tar_add_members(tf: tarfile.TarFile, members: Iterable[tuple[str, bytes]]) 
 
 
 def _archive_convert_job(job: tuple[str, str, int]) -> tuple[str, int, bool, str]:
-
     src_str, target_ext, level = job
     src = Path(src_str)
     ext = detect_archive_ext(src)
@@ -485,7 +481,7 @@ def _archive_convert_job(job: tuple[str, str, int]) -> tuple[str, int, bool, str
             True,
             f"converted -> {dst.name}, removed original",
         )
-    except Exception as e:
+    except Exception as e:  # noqa: BLE001
         with contextlib.suppress(Exception):
             if dst.exists():
                 dst.unlink()
@@ -493,9 +489,6 @@ def _archive_convert_job(job: tuple[str, str, int]) -> tuple[str, int, bool, str
 
 
 def run_archive_convert(args: argparse.Namespace) -> int:
-    from dh import fsz
-    from loguru import logger
-
     inputs: list[Path] = []
     if not args.inputs:
         inputs.extend(Path.cwd().iterdir())
@@ -519,26 +512,24 @@ def run_archive_convert(args: argparse.Namespace) -> int:
         return 0
     logger.info("Found {} archive(s); converting to {}", len(files), args.to)
     jobs = [(str(p), args.to, args.level) for p in files]
-    results = parallel_imap(_archive_convert_job, jobs, MAX_WORKERS)
+    results = parallel_imap(_archive_convert_job, jobs, args.workers)
     ok = sum(1 for _, _, o, _ in results if o)
     delta = sum(r for _, r, _, _ in results)
-    logger.info("Summary: total={} ok={} failed/skipped={}", len(files), ok, len(files) - ok)
+    logger.info(
+        "Summary: total={} ok={} failed/skipped={}", len(files), ok, len(files) - ok
+    )
     for src, _, o, msg in sorted(results, key=lambda x: x[0]):
         logger.info("[{}] {}: {}", "OK" if o else "FAIL", Path(src).name, msg)
     if delta < 0:
-        logger.info("Net space saved: {}", fsz(-delta))
+        logger.info("Net space saved: {}", fmt_size(-delta))
     elif delta > 0:
-        logger.info("Net extra used: {}", fsz(delta))
+        logger.info("Net extra used: {}", fmt_size(delta))
     else:
         logger.info("Net disk usage change: none")
     return 0
 
 
 def run_br2zst(args: argparse.Namespace) -> int:
-    import brotli
-    from dh import atomic_write, fsz
-    import zstandard as zstd
-
     root: Path = args.root
     files = sorted(p for p in root.rglob("*.json.br") if p.is_file())
     if not files:
@@ -555,9 +546,9 @@ def run_br2zst(args: argparse.Namespace) -> int:
             raw_bytes = src.read_bytes()
             raw = brotli.decompress(raw_bytes)
             zst_bytes = comp.compress(raw)
-            atomic_write(dst, zst_bytes)
+            dst.write_bytes(zst_bytes)
             src.unlink()
-        except Exception as e:
+        except Exception as e:  # noqa: BLE001
             print(f"ERROR {src}: {e}")
             continue
         in_size = len(raw_bytes)
@@ -573,13 +564,16 @@ def run_br2zst(args: argparse.Namespace) -> int:
         label = str(rel)
         if len(label) > 58:
             label = "..." + label[-55:]
-        print(f"{label:<60} {fsz(in_size):>12} {fsz(out_size):>12} {fsz(diff):>12}  {pct:>6.2f}%")
+        print(
+            f"{label:<60} {fmt_size(in_size):>12} {fmt_size(out_size):>12} "
+            f"{fmt_size(diff):>12}  {pct:>6.2f}%"
+        )
     print("-" * 108)
     diff = total_out - total_in
     pct = diff / total_in * 100 if total_in else 0.0
     print(
-        f"{'TOTAL (' + str(len(files)) + ' files)':<60} {fsz(total_in):>12} "
-        f"{fsz(total_out):>12} {fsz(diff):>12}  {pct:>6.2f}%"
+        f"{'TOTAL (' + str(len(files)) + ' files)':<60} {fmt_size(total_in):>12} "
+        f"{fmt_size(total_out):>12} {fmt_size(diff):>12}  {pct:>6.2f}%"
     )
     return 0
 
@@ -592,9 +586,6 @@ def _single_transcode(
     level: int,
     legacy_percent: bool,
 ) -> tuple[str, bool, str]:
-
-    from dh import atomic_write
-
     dst = src.with_suffix(dst_suffix)
     try:
         with open_decompressed(src, src_codec) as f:
@@ -604,21 +595,24 @@ def _single_transcode(
         elif dst_codec == "gz":
             out = gzip.compress(raw, compresslevel=level)
         else:
-            msg = f"unsupported dst codec: {dst_codec}"
-            raise ValueError(msg)
-        atomic_write(dst, out)
+            raise ValueError(f"unsupported dst codec: {dst_codec}")
+        dst.write_bytes(out)
         if dst.exists() and dst.stat().st_size > 0:
             src_size = src.stat().st_size
             dst_size = dst.stat().st_size
             src.unlink()
-            pct = (dst_size / src_size * (40 if legacy_percent else 100)) if src_size else 0
+            pct = (
+                (dst_size / src_size * (40 if legacy_percent else 100))
+                if src_size
+                else 0
+            )
             return (
                 str(src),
                 True,
                 f"Converted to {dst.name} ({src_size} -> {dst_size} bytes, {pct:.1f}%)",
             )
         return (str(src), False, "Output file is empty or missing")
-    except Exception as e:
+    except Exception as e:  # noqa: BLE001
         with contextlib.suppress(Exception):
             if dst.exists():
                 dst.unlink()
@@ -626,7 +620,6 @@ def _single_transcode(
 
 
 def _report_single_transcode(results: list[tuple[str, bool, str]]) -> int:
-
     ok = fail = 0
     total_in = total_out = 0
     print("\n" + "=" * 40)
@@ -658,7 +651,6 @@ def _report_single_transcode(results: list[tuple[str, bool, str]]) -> int:
 
 
 def run_gz2xz(args: argparse.Namespace) -> int:
-
     files = get_files(args.root, [".gz"])
     if not files:
         print("No .gz files found to convert.")
@@ -666,43 +658,44 @@ def run_gz2xz(args: argparse.Namespace) -> int:
     jobs = [(str(p), ".xz", "gz", "xz", args.level, args.legacy_percent) for p in files]
     results = (
         [_single_transcode(Path(j[0]), j[1], j[2], j[3], j[4], j[5]) for j in jobs]
-        if MAX_WORKERS <= 1
+        if args.workers <= 1
         else parallel_map(
             lambda j: _single_transcode(Path(j[0]), j[1], j[2], j[3], j[4], j[5]),
             jobs,
-            MAX_WORKERS,
+            args.workers,
         )
     )
     return _report_single_transcode(results)
 
 
 def run_xz2gz(args: argparse.Namespace) -> int:
-
     files = get_files(args.root, [".xz"])
     if not files:
         print("No .xz files found to convert.")
         return 0
+
     good_files = []
     for p in files:
         if p.is_symlink():
             print(f"symlink {p}: skipped")
             continue
         good_files.append(p)
-    jobs = [(str(p), ".gz", "xz", "gz", args.level, args.legacy_percent) for p in good_files]
+    jobs = [
+        (str(p), ".gz", "xz", "gz", args.level, args.legacy_percent) for p in good_files
+    ]
     results = (
         [_single_transcode(Path(j[0]), j[1], j[2], j[3], j[4], j[5]) for j in jobs]
-        if MAX_WORKERS <= 1
+        if args.workers <= 1
         else parallel_map(
             lambda j: _single_transcode(Path(j[0]), j[1], j[2], j[3], j[4], j[5]),
             jobs,
-            MAX_WORKERS,
+            args.workers,
         )
     )
     return _report_single_transcode(results)
 
 
-def _zip_dt_to_ts(date_time: tuple[int, int, int, int, int, int]) -> float:
-
+def _zip_dt_to_ts(date_time: tuple[int, ...]) -> float:
     try:
         return datetime(*date_time).timestamp()
     except (ValueError, TypeError):
@@ -723,16 +716,22 @@ def _whl_name_for_tar_xz(src: Path) -> Path:
 
 def _is_tar_xz(p: Path) -> bool:
     n = p.name.lower()
-    return n.endswith((".tar.xz", ".txz"))
+    return n.endswith(".tar.xz") or n.endswith(".txz")
 
 
-def _copy_zipinfo_to_tarinfo(zinfo: zipfile.ZipInfo, tinfo: tarfile.TarInfo) -> tarfile.TarInfo:
-
+def _copy_zipinfo_to_tarinfo(
+    zinfo: zipfile.ZipInfo, tinfo: tarfile.TarInfo
+) -> tarfile.TarInfo:
     tinfo.size = zinfo.file_size
-    tinfo.mtime = _zip_dt_to_ts(zinfo.date_time)
+    if zinfo.date_time:
+        tinfo.mtime = _zip_dt_to_ts(zinfo.date_time)
     if zinfo.external_attr:
         mode = (zinfo.external_attr >> 16) & TAR_MODE_MASK
-        tinfo.mode = mode or (TAR_SCRIPT_MODE if zinfo.filename.endswith(WHEEL_SCRIPT_SUFFIXES) else TAR_DEFAULT_MODE)
+        tinfo.mode = mode or (
+            TAR_SCRIPT_MODE
+            if zinfo.filename.endswith(WHEEL_SCRIPT_SUFFIXES)
+            else TAR_DEFAULT_MODE
+        )
     else:
         tinfo.mode = TAR_DEFAULT_MODE
     tinfo.type = tarfile.REGTYPE
@@ -743,8 +742,9 @@ def _copy_zipinfo_to_tarinfo(zinfo: zipfile.ZipInfo, tinfo: tarfile.TarInfo) -> 
     return tinfo
 
 
-def _copy_tarinfo_to_zipinfo(tinfo: tarfile.TarInfo, zinfo: zipfile.ZipInfo) -> zipfile.ZipInfo:
-
+def _copy_tarinfo_to_zipinfo(
+    tinfo: tarfile.TarInfo, zinfo: zipfile.ZipInfo
+) -> zipfile.ZipInfo:
     if getattr(tinfo, "mtime", None):
         dt = datetime.fromtimestamp(tinfo.mtime)
         zinfo.date_time = (dt.year, dt.month, dt.day, dt.hour, dt.minute, dt.second)
@@ -753,8 +753,9 @@ def _copy_tarinfo_to_zipinfo(tinfo: tarfile.TarInfo, zinfo: zipfile.ZipInfo) -> 
     return zinfo
 
 
-def _whl_to_tar_xz(whl: Path, remove_original: bool) -> tuple[bool, str, Optional[Path]]:
-
+def _whl_to_tar_xz(
+    whl: Path, remove_original: bool
+) -> tuple[bool, str, Optional[Path]]:
     if not whl.exists() or not whl.is_file():
         return False, f"Invalid file: {whl}", None
     if whl.suffix.lower() != ".whl":
@@ -792,8 +793,9 @@ def _whl_to_tar_xz(whl: Path, remove_original: bool) -> tuple[bool, str, Optiona
     return True, f"Converted {count} files to tar.xz", dst
 
 
-def _tar_xz_to_whl(src: Path, remove_original: bool) -> tuple[bool, str, Optional[Path]]:
-
+def _tar_xz_to_whl(
+    src: Path, remove_original: bool
+) -> tuple[bool, str, Optional[Path]]:
     if not src.exists() or not src.is_file():
         return False, f"Invalid file: {src}", None
     if not _is_tar_xz(src):
@@ -822,8 +824,9 @@ def _tar_xz_to_whl(src: Path, remove_original: bool) -> tuple[bool, str, Optiona
                 count += 1
     except tarfile.TarError as e:
         return False, f"Tar error: {e}", None
-    except Exception as e:
+    except Exception as e:  # noqa: BLE001
         return False, f"Conversion error: {e}", None
+    # Verify
     if not (dst.exists() and dst.stat().st_size > 0):
         return False, "Output file is empty or missing", None
     try:
@@ -831,7 +834,7 @@ def _tar_xz_to_whl(src: Path, remove_original: bool) -> tuple[bool, str, Optiona
             bad = zf.testzip()
             if bad:
                 return False, f"Created corrupt zip file: {bad}", None
-    except Exception as e:
+    except Exception as e:  # noqa: BLE001
         return False, f"Verification failed: {e}", None
     if remove_original:
         try:
@@ -847,7 +850,6 @@ def _tar_xz_to_whl(src: Path, remove_original: bool) -> tuple[bool, str, Optiona
 
 
 def _whl_txz_job(job: tuple[str, bool]) -> tuple[Path, bool, str, Optional[Path]]:
-
     p = Path(job[0])
     remove_original = job[1]
     if not p.exists():
@@ -863,9 +865,6 @@ def _whl_txz_job(job: tuple[str, bool]) -> tuple[Path, bool, str, Optional[Path]
 
 
 def _setup_logger(verbose: bool, quiet: bool) -> None:
-
-    from loguru import logger
-
     logger.remove()
     if quiet:
         level = "ERROR"
@@ -876,13 +875,12 @@ def _setup_logger(verbose: bool, quiet: bool) -> None:
     logger.add(
         sys.stderr,
         level=level,
-        format="<green>{time:YYYY-MM-DD HH:mm:ss}</green> - <level>{level}</level> - <level>{message}</level>",
+        format="<green>{time:YYYY-MM-DD HH:mm:ss}</green> - "
+        "<level>{level}</level> - <level>{message}</level>",
     )
 
 
 def _collect_whl_txz_paths(paths: list[str], recursive: bool, to: str) -> list[Path]:
-    from loguru import logger
-
     out: list[Path] = []
     for raw in paths:
         p = Path(raw)
@@ -903,16 +901,15 @@ def _collect_whl_txz_paths(paths: list[str], recursive: bool, to: str) -> list[P
                 if f.suffix.lower() == ".whl":
                     if to in ("auto", "tar.xz"):
                         found.append(f)
-                elif _is_tar_xz(f) and to in ("auto", "whl"):
-                    found.append(f)
+                elif _is_tar_xz(f):
+                    if to in ("auto", "whl"):
+                        found.append(f)
             out.extend(found)
             print(f"Found {len(found)} convertible files in {p}")
     return out
 
 
 def run_whl_txz(args: argparse.Namespace) -> int:
-    from loguru import logger
-
     _setup_logger(args.verbose, args.quiet)
     files = _collect_whl_txz_paths(args.paths, args.recursive, args.to)
     if not files:
@@ -925,7 +922,12 @@ def run_whl_txz(args: argparse.Namespace) -> int:
     if args.remove_original:
         print("Original files will be removed after successful conversion")
     jobs = [(str(p), args.remove_original) for p in files]
-    results = parallel_imap(_whl_txz_job, jobs, MAX_WORKERS) if MAX_WORKERS > 1 else [_whl_txz_job(j) for j in jobs]
+    results = (
+        parallel_imap(_whl_txz_job, jobs, args.workers)
+        if args.workers > 1
+        else [_whl_txz_job(j) for j in jobs]
+    )
+
     ok = fail = 0
     lines = ["", "=" * 40, "CONVERSION RESULTS", "-" * 40]
     for src, good, msg, out in results:
@@ -936,7 +938,10 @@ def run_whl_txz(args: argparse.Namespace) -> int:
             size = ""
             if out and out.exists():
                 size = f" ({out.stat().st_size / 1024:.1f} KB)"
-            lines.append(f"✓ OK {src.name} [{src_kind}] → {out.name if out else 'unknown'} [{dst_kind}]{size}")
+            lines.append(
+                f"✓ OK {src.name} [{src_kind}] → "
+                f"{out.name if out else 'unknown'} [{dst_kind}]{size}"
+            )
             if args.verbose:
                 lines.append(f"   {msg}")
         else:
@@ -951,24 +956,32 @@ def run_whl_txz(args: argparse.Namespace) -> int:
 
 
 def build_parser() -> argparse.ArgumentParser:
-
     parser = argparse.ArgumentParser(
         prog="merged_archive_tools",
-        description="Unified archive/compression converter (see module docstring for original→merged mapping).",
+        description="Unified archive/compression converter "
+        "(see module docstring for original→merged mapping).",
     )
     sub = parser.add_subparsers(dest="command", required=True)
-    p = sub.add_parser("tar-codec", help="Change the codec of *.tar.<codec> files (recursive).")
-    p.add_argument("target", choices=sorted(TAR_CODECS), help="Target codec, e.g. xz, zst, br, 7z.")
+
+    p = sub.add_parser(
+        "tar-codec", help="Change the codec of *.tar.<codec> files (recursive)."
+    )
     p.add_argument(
-        "-R",
+        "target", choices=sorted(TAR_CODECS), help="Target codec, e.g. xz, zst, br, 7z."
+    )
+    p.add_argument(
         "--root",
         type=Path,
         default=Path.cwd(),
         help="Directory to scan recursively (default: cwd).",
     )
-    p.add_argument("-l", "--level", type=int, default=DEFAULT_LEVEL)
+    p.add_argument("--workers", type=int, default=DEFAULT_WORKERS)
+    p.add_argument("--level", type=int, default=DEFAULT_LEVEL)
     p.set_defaults(func=run_tar_codec)
-    p = sub.add_parser("archive-convert", help="Convert archives between tar/zip/whl formats.")
+
+    p = sub.add_parser(
+        "archive-convert", help="Convert archives between tar/zip/whl formats."
+    )
     p.add_argument(
         "inputs",
         nargs="*",
@@ -982,23 +995,29 @@ def build_parser() -> argparse.ArgumentParser:
         choices=sorted(ARCHIVE_FORMATS),
         help="Target format, e.g. .tar.xz or .zip.",
     )
-    p.add_argument("-L", "--level", type=int, default=DEFAULT_LEVEL)
+    p.add_argument("--workers", type=int, default=DEFAULT_WORKERS)
+    p.add_argument("--level", type=int, default=DEFAULT_LEVEL)
     p.set_defaults(func=run_archive_convert)
+
     p = sub.add_parser("br2zst", help="Recursively convert *.json.br -> *.json.zst.")
-    p.add_argument("-o", "--root", type=Path, default=Path.cwd())
-    p.add_argument("-e", "--level", type=int, default=DEFAULT_LEVEL)
+    p.add_argument("--root", type=Path, default=Path.cwd())
+    p.add_argument("--level", type=int, default=DEFAULT_LEVEL)
     p.set_defaults(func=run_br2zst)
+
     for name, fn in (("gz2xz", run_gz2xz), ("xz2gz", run_xz2gz)):
-        p = sub.add_parser(name, help=f"Convert *.{name[:2]} -> *.{name[3:]} in --root.")
-        p.add_argument("-O", "--root", type=Path, default=Path.cwd())
-        p.add_argument("-E", "--level", type=int, default=DEFAULT_LEVEL)
+        p = sub.add_parser(
+            name, help=f"Convert *.{name[:2]} -> *.{name[3:]} in --root."
+        )
+        p.add_argument("--root", type=Path, default=Path.cwd())
+        p.add_argument("--workers", type=int, default=DEFAULT_WORKERS)
+        p.add_argument("--level", type=int, default=DEFAULT_LEVEL)
         p.add_argument(
-            "-g",
             "--legacy-percent",
             action="store_true",
             help="Reproduce the original buggy '*40' percent display.",
         )
         p.set_defaults(func=fn)
+
     p = sub.add_parser("whl-txz", help="Bidirectional .whl <-> .tar.xz converter.")
     p.add_argument(
         "paths",
@@ -1006,29 +1025,29 @@ def build_parser() -> argparse.ArgumentParser:
         default=["."],
         help="Files or directories (default: current directory).",
     )
-    p.add_argument("-r", "--recursive", action="store_true", help="Search directories recursively.")
     p.add_argument(
-        "-m",
+        "-r", "--recursive", action="store_true", help="Search directories recursively."
+    )
+    p.add_argument(
         "--remove-original",
         action="store_true",
         help="Delete source file after successful conversion.",
     )
     p.add_argument(
-        "-T",
         "--to",
         choices=["auto", "whl", "tar.xz"],
         default="auto",
         help="Restrict direction when scanning directories.",
     )
+    p.add_argument("-w", "--workers", type=int, default=DEFAULT_WORKERS)
     p.add_argument("-v", "--verbose", action="store_true")
     p.add_argument("-q", "--quiet", action="store_true")
     p.set_defaults(func=run_whl_txz)
+
     return parser
 
 
 def main(argv: Optional[list[str]] = None) -> int:
-    from loguru import logger
-
     parser = build_parser()
     args = parser.parse_args(argv)
     if getattr(args, "verbose", False) and getattr(args, "quiet", False):
@@ -1038,7 +1057,7 @@ def main(argv: Optional[list[str]] = None) -> int:
     except KeyboardInterrupt:
         print("\nInterrupted by user")
         return 130
-    except Exception as e:
+    except Exception as e:  # noqa: BLE001
         logger.error(f"Fatal error: {e}")
         return 1
 

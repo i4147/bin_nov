@@ -1,44 +1,24 @@
 #!/data/data/com.termux/files/usr/bin/env python
-
-"""
-Beautify HTML files in parallel with js-beautify. Runs html-beautify on the .html/.htm/.xhtml files (plus the suffixes passed with --ext) through a temporary file and eight workers, logging only the warnings with --quiet.
-
-Usage:
-    bhtml [options] [paths ...]
-
-Positional arguments:
-    paths ... Files or directories to process
-
-Options:
-    --ext Extra file suffix to include (repeatable), e.g. --ext .vue -q, --quiet Only log warnings and errors.
-
-Examples:
-    $ bhtml --ext .vue templates/
-
-Command-line script:
-    run python bhtml.py or the bhtml command.
-
-"""
+"""->regenerates script"""
 
 from __future__ import annotations
 
-import contextlib
+import argparse
 import os
 import shutil
 import subprocess
 import sys
 from concurrent.futures import ProcessPoolExecutor, as_completed
-
-import argparse
 from pathlib import Path
-from typing import TYPE_CHECKING
 from typing import Iterable, Iterator
 
+from loguru import logger
 
 BEAUTIFIER: tuple[str, ...] = ("html-beautify", "--quiet")
 DEFAULT_SUFFIXES: tuple[str, ...] = (".html", ".htm", ".xhtml")
+SKIP_DIR_NAMES: frozenset[str] = frozenset({".git"})
 DEFAULT_JOBS: int = 8
-TMP_SUFFIX: str = "..tmp"
+TMP_SUFFIX: str = ".beautify.tmp"
 
 
 def _is_html(path: Path, suffixes: frozenset[str]) -> bool:
@@ -46,10 +26,6 @@ def _is_html(path: Path, suffixes: frozenset[str]) -> bool:
 
 
 def iter_html_files(root: Path, suffixes: frozenset[str]) -> Iterator[Path]:
-
-    from dh import SKIP_DIRS
-    from loguru import logger
-
     if root.is_symlink():
         logger.debug("skip symlink: {}", root)
         return
@@ -60,6 +36,7 @@ def iter_html_files(root: Path, suffixes: frozenset[str]) -> Iterator[Path]:
     if not root.is_dir():
         logger.warning("not a file or directory: {}", root)
         return
+
     stack: list[Path] = [root]
     while stack:
         current = stack.pop()
@@ -74,7 +51,7 @@ def iter_html_files(root: Path, suffixes: frozenset[str]) -> Iterator[Path]:
                 continue
             try:
                 if entry.is_dir(follow_symlinks=False):
-                    if entry.name in SKIP_DIRS:
+                    if entry.name in SKIP_DIR_NAMES:
                         continue
                     stack.append(Path(entry.path))
                 elif entry.is_file(follow_symlinks=False):
@@ -86,7 +63,6 @@ def iter_html_files(root: Path, suffixes: frozenset[str]) -> Iterator[Path]:
 
 
 def collect_targets(raw_paths: Iterable[str], suffixes: frozenset[str]) -> list[Path]:
-
     seen: set[Path] = set()
     targets: list[Path] = []
     for raw in raw_paths:
@@ -103,7 +79,6 @@ def collect_targets(raw_paths: Iterable[str], suffixes: frozenset[str]) -> list[
 
 
 def beautify(path: Path) -> Path:
-
     tmp = path.with_name(path.name + TMP_SUFFIX)
     try:
         with path.open("rb") as fin, tmp.open("wb") as fout:
@@ -116,18 +91,20 @@ def beautify(path: Path) -> Path:
             )
         if proc.returncode != 0:
             stderr = proc.stderr.decode("utf-8", "replace").strip()
-            msg = f"{BEAUTIFIER[0]} exited with {proc.returncode}: {stderr}"
-            raise RuntimeError(msg)
+            raise RuntimeError(
+                f"{BEAUTIFIER[0]} exited with {proc.returncode}: {stderr}"
+            )
         os.replace(tmp, path)
     except BaseException:
-        with contextlib.suppress(OSError):
+        try:
             tmp.unlink(missing_ok=True)
+        except OSError:
+            pass
         raise
     return path
 
 
 def build_parser() -> argparse.ArgumentParser:
-
     parser = argparse.ArgumentParser(
         prog="beautify-html",
         description="Parallel HTML beautifier via html-beautify (js-beautify).",
@@ -136,10 +113,16 @@ def build_parser() -> argparse.ArgumentParser:
         "paths",
         nargs="*",
         default=["."],
-        help="Files or directories to process",
+        help="Files or directories to process (default: current directory).",
     )
     parser.add_argument(
-        "-e",
+        "-j",
+        "--jobs",
+        type=int,
+        default=DEFAULT_JOBS,
+        help=f"Worker processes (default: {DEFAULT_JOBS}).",
+    )
+    parser.add_argument(
         "--ext",
         action="append",
         default=None,
@@ -156,38 +139,44 @@ def build_parser() -> argparse.ArgumentParser:
 
 
 def main() -> int:
-
-    from dh import MAX_WORKERS
-    from loguru import logger
-
     args = build_parser().parse_args()
+
     logger.remove()
     logger.add(
         sys.stderr,
         level="WARNING" if args.quiet else "INFO",
         format="<level>{level: <8}</level> | <level>{message}</level>",
     )
+
     if shutil.which(BEAUTIFIER[0]) is None:
         logger.critical(
             "'{}' not found. Install it with: npm install -g js-beautify",
             BEAUTIFIER[0],
         )
         return 127
-    if MAX_WORKERS < 1:
-        logger.critical("--jobs must be >= 1 (got {})", MAX_WORKERS)
+
+    if args.jobs < 1:
+        logger.critical("--jobs must be >= 1 (got {})", args.jobs)
         return 2
+
     suffixes: frozenset[str] = (
-        frozenset(s.lower() if s.startswith(".") else f".{s.lower()}" for s in (args.ext or DEFAULT_SUFFIXES))
+        frozenset(
+            s.lower() if s.startswith(".") else f".{s.lower()}"
+            for s in (args.ext or DEFAULT_SUFFIXES)
+        )
         if args.ext
         else frozenset(DEFAULT_SUFFIXES)
     )
+
     targets = collect_targets(args.paths or ["."], suffixes)
     if not targets:
         logger.warning("No HTML files found for: {}", ", ".join(args.paths or ["."]))
         return 0
-    logger.info("Beautifying {} file(s) with {} workers", len(targets), MAX_WORKERS)
+
+    logger.info("Beautifying {} file(s) with {} workers", len(targets), args.jobs)
+
     failures: list[tuple[Path, BaseException]] = []
-    with ProcessPoolExecutor(max_workers=MAX_WORKERS) as executor:
+    with ProcessPoolExecutor(max_workers=args.jobs) as executor:
         futures = {executor.submit(beautify, p): p for p in targets}
         for future in as_completed(futures):
             path = futures[future]
@@ -197,6 +186,7 @@ def main() -> int:
             except BaseException as exc:
                 failures.append((path, exc))
                 logger.error("failed: {} -> {}", path, exc)
+
     if failures:
         logger.critical("{} file(s) failed to beautify", len(failures))
         return 1
@@ -204,4 +194,4 @@ def main() -> int:
 
 
 if __name__ == "__main__":
-    raise SystemExit(main())
+    sys.exit(main())

@@ -1,38 +1,18 @@
 #!/data/data/com.termux/files/usr/bin/env python
-
-"""
-Find and optionally remove the duplicate functions of a Python file. Compares the normalized function bodies with ast, prints each duplicate group and with -r asks which definition to keep before deleting the others (--backup keeps a copy).
-
-Usage:
-    dedupfunc FILE.py [-r] [--backup]
-
-Positional arguments:
-    file Python file to analyze
-
-Options:
-    -r, --remove Remove duplicate functions with user confirmation --backup Create a backup before removing (implies -r)
-
-Examples:
-    $ dedupfunc module.py
-
-Command-line script:
-    run python dedupfunc.py or the dedupfunc command.
-
-"""
-
 from __future__ import annotations
 
 import argparse
+import ast
 import re
 import sys
 from collections import defaultdict
 from pathlib import Path
 
-import ast
-
 
 class FunctionInfo:
-    def __init__(self, name: str, body: str, lineno: int, node: ast.FunctionDef) -> None:
+    def __init__(
+        self, name: str, body: str, lineno: int, node: ast.FunctionDef
+    ) -> None:
         self.name = name
         self.body = self._normalize_body(body)
         self.original_body = body
@@ -41,7 +21,6 @@ class FunctionInfo:
 
     @staticmethod
     def _normalize_body(body: str) -> str:
-
         lines = []
         for line in body.split("\n"):
             line_without_comments = re.sub(r"(?<![\"\'])#.*$", "", line)
@@ -61,12 +40,13 @@ class DuplicateFunctionFinder(ast.NodeVisitor):
         body_end = node.body[-1].end_lineno
         body_lines = self.source_lines[body_start:body_end]
         body_code = "\n".join(body_lines)
-        func_info = FunctionInfo(name=node.name, body=body_code, lineno=node.lineno, node=node)
+        func_info = FunctionInfo(
+            name=node.name, body=body_code, lineno=node.lineno, node=node
+        )
         self.functions.append(func_info)
         self.generic_visit(node)
 
     def analyze_file(self, path: str) -> dict[str, list[FunctionInfo]]:
-
         with open(path, encoding="utf-8") as f:
             content = f.read()
             self.source_lines = content.splitlines()
@@ -84,14 +64,13 @@ class DuplicateFunctionFinder(ast.NodeVisitor):
 
 class DuplicateFunctionRemover:
     def __init__(self, path: str) -> None:
-
         self.path = Path(path)
         self.content = None
-        self.lines: list[str] = []
+        self.lines = None
 
     def _get_function_lines(self, func_info: FunctionInfo) -> tuple[int, int]:
         node = func_info.node
-        end_line = (node.end_lineno or node.lineno) if hasattr(node, "end_lineno") else node.lineno
+        end_line = node.end_lineno if hasattr(node, "end_lineno") else node.lineno
         if node.decorator_list:
             start_line = node.decorator_list[0].lineno
         else:
@@ -102,7 +81,9 @@ class DuplicateFunctionRemover:
         start_line, end_line = self._get_function_lines(func_info)
         return "\n".join(self.lines[start_line - 1 : end_line])
 
-    def remove_duplicates(self, groups: dict[str, list[FunctionInfo]], keep_choice: dict[str, int]) -> bool:
+    def remove_duplicates(
+        self, groups: dict[str, list[FunctionInfo]], keep_choice: dict[str, int]
+    ) -> bool:
         with open(self.path, encoding="utf-8") as f:
             self.content = f.read()
             self.lines = self.content.splitlines()
@@ -170,15 +151,17 @@ def get_user_choices(groups: dict[str, list[FunctionInfo]]) -> dict[str, int]:
                 if 0 <= choice_num < len(funcs):
                     choices[body] = choice_num
                     break
-                print(f"Please enter a number between 0 and {len(funcs) - 1}")
+                else:
+                    print(f"Please enter a number between 0 and {len(funcs) - 1}")
             except ValueError:
                 print("Please enter a valid number")
     return choices
 
 
 def main() -> None:
-
-    parser = argparse.ArgumentParser(description="Find and optionally remove duplicate functions in Python files")
+    parser = argparse.ArgumentParser(
+        description="Find and optionally remove duplicate functions in Python files"
+    )
     parser.add_argument("file", help="Python file to analyze")
     parser.add_argument(
         "-r",
@@ -187,7 +170,6 @@ def main() -> None:
         help="Remove duplicate functions with user confirmation",
     )
     parser.add_argument(
-        "-b",
         "--backup",
         action="store_true",
         help="Create a backup before removing (implies -r)",

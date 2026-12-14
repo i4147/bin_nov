@@ -1,52 +1,94 @@
 #!/data/data/com.termux/files/usr/bin/env python
-
-"""
-Convert the PNG/WebP/BMP/TIFF/GIF images below the current directory to JPEG. Flattens the transparency on white, saves each image as a quality-70 .jpg next to the original and deletes the source; existing .jpg targets are skipped and the run ends with the converted/error counts.
-
-Usage:
-    to_jpg
-
-Examples:
-    $ to_jpg Destructive: the original images are removed after conversion, so back them up first.
-
-"""
-
 from __future__ import annotations
 
+import sys
 from pathlib import Path
 
+from dh import cprint, fsz, get_files, gsz, mpf, rrs, unique_path
 
-def convert_images_to_jpg_recursive() -> None:
+try:
+    import cv2
+    import numpy as np
+
+    USE_CV2 = True
+except ImportError:
     from PIL import Image
 
-    extensions = {".png", ".webp", ".bmp", ".tiff", ".tif", ".gif"}
-    current_dir = Path()
-    converted_count = 0
-    error_count = 0
-    print("Scanning directory and subdirectories for images...")
-    for file_path in current_dir.rglob("*"):
-        if file_path.is_file() and file_path.suffix.lower() in extensions:
-            target_path = file_path.with_suffix(".jpg")
-            if target_path.exists():
-                print(f"⚠️ Skipped {file_path.relative_to(current_dir)}: {target_path.name} already exists.")
-                continue
-            try:
-                with Image.open(file_path) as img:
-                    if img.mode in ("RGBA", "LA") or (img.mode == "P" and "transparency" in img.info):
-                        bg = Image.new("RGB", img.size, (255, 255, 255))
-                        mask = img.convert("RGBA").split()[-1] if img.mode != "LA" else img.convert("LA").split()[-1]
-                        bg.paste(img, mask=mask)
-                        bg.save(target_path, "JPEG", quality=70)
-                    else:
-                        img.convert("RGB").save(target_path, "JPEG", quality=70)
-                file_path.unlink()
-                print(f"✅ Converted: {file_path.relative_to(current_dir)} -> {target_path.name} (Original removed)")
-                converted_count += 1
-            except Exception as e:
-                print(f"❌ Failed to process {file_path.relative_to(current_dir)}: {e}")
-                error_count += 1
-    print(f"\n🎉 Done! Successfully converted {converted_count} images. Errors encountered: {error_count}.")
+    USE_CV2 = False
+
+
+def process_file(path):
+    path = Path(path)
+    if not path.is_file():
+        print(f"Skipping: {path.name} (Unsupported format or not a file)")
+        return
+    if path.suffix.lower() == ".jpg":
+        return
+    output_path = path.with_suffix(".jpg")
+    if output_path.exists():
+        output_path = unique_path(output_path)
+    before = gsz(path)
+    try:
+        if USE_CV2:
+            img = cv2.imread(str(path), cv2.IMREAD_UNCHANGED)
+            if img is None:
+                print(f"Error: Could not decode {path.name}")
+                return
+            if img.shape[2] == 4:
+                b, g, r, a = cv2.split(img)
+                white_bg = np.full(img.shape[:2], 255, dtype=np.uint8)
+                alpha = a.astype(float) / 255.0
+                img_b = (
+                    b.astype(float) * alpha + white_bg.astype(float) * (1 - alpha)
+                ).astype(np.uint8)
+                img_g = (
+                    g.astype(float) * alpha + white_bg.astype(float) * (1 - alpha)
+                ).astype(np.uint8)
+                img_r = (
+                    r.astype(float) * alpha + white_bg.astype(float) * (1 - alpha)
+                ).astype(np.uint8)
+                final_img = cv2.merge((img_b, img_g, img_r))
+            else:
+                final_img = img
+            success = cv2.imwrite(
+                str(output_path), final_img, [int(cv2.IMWRITE_JPEG_QUALITY), 95]
+            )
+        else:
+            img = Image.open(path)
+            if img.mode in {"RGBA", "LA"}:
+                background = Image.new("RGB", img.size, (255, 255, 255))
+                background.paste(img, mask=img.split()[-1])
+                final_img = background
+            else:
+                final_img = img
+            final_img.save(output_path, "JPEG", quality=95)
+            success = True
+        if success:
+            path.unlink()
+            after = gsz(output_path)
+            rrs(path, before, after)
+            return
+        return
+    except Exception:
+        return
+
+
+def main() -> None:
+    cwd = Path.cwd()
+    before = gsz(cwd)
+    args = sys.argv[1:]
+    files = (
+        [Path(f) for f in args]
+        if args
+        else get_files(cwd, ext=[".webp", ".bmp", ".jpeg", ".png", ".tiff", "PNG"])
+    )
+    if len(files) == 1:
+        process_file(files[0])
+        sys.exit(1)
+    mpf(process_file, files)
+    diffsize = before - gsz(cwd)
+    cprint(f"space freed: {fsz(diffsize)}")
 
 
 if __name__ == "__main__":
-    convert_images_to_jpg_recursive()
+    raise SystemExit(main())

@@ -1,29 +1,15 @@
 #!/data/data/com.termux/files/usr/bin/env python
-
-"""
-Optimise PDF files with qpdf's object streams.
-Runs qpdf --linearize --object-streams=generate into a temporary file and keeps it only when it is smaller than the original, reporting the sizes and the total space freed.
-
-Usage:
-    spdf2 [pdfs ...]
-
-Examples:
-    $ spdf2 books/ Runs as a script (python spdf2.py) in the directory it should act on; the module can also be imported.
-
-"""
-
 from __future__ import annotations
 
 import sys
-
 from pathlib import Path
-from typing import TYPE_CHECKING
+
+from dh import fsz, get_files, gsz, mpf, runcmd
+
+MAX_WORKERS = 4
 
 
 def process_file(path: Path) -> None:
-
-    from dh import fsz, runcmd
-
     path = Path(path)
     if not path.exists():
         print("Input file not found.", file=sys.stderr)
@@ -53,13 +39,10 @@ def process_file(path: Path) -> None:
 
 
 def main() -> None:
-
-    from dh import fsz, get_files, gsz, mpf
-
     cwd = Path.cwd()
     before = gsz(cwd)
     args = sys.argv[1:]
-    files = list([Path(p) for p in args] if args else get_files(cwd, ext=[".pdf"]))
+    files = [Path(p) for p in args] if args else get_files(cwd, ext=[".pdf"])
     if len(files) == 1:
         process_file(files[0])
         sys.exit(0)

@@ -1,16 +1,4 @@
 #!/data/data/com.termux/files/usr/bin/env python
-
-"""
-Clone the GitHub repositories named in a file, skipping large or unwanted ones. Reads one owner/repo per line from the file given on the command line, looks up each repository size through the GitHub API (cached for a week in repo_sizes.json) and clones only the repositories no larger than 5 MB. Names containing django, flask, torch, tensor, llm or mcp are skipped. A GITHUB_TOKEN in ~/.env raises the API rate limit.
-
-Usage:
-    autoclone REPOS_FILE
-
-Examples:
-    $ autoclone repos.txt Runs as a script (python autoclone.py) in the directory it should act on; the module can also be imported.
-
-"""
-
 from __future__ import annotations
 
 import json
@@ -20,9 +8,8 @@ import sys
 from datetime import datetime, timedelta
 from pathlib import Path
 
+import requests
 from dotenv import load_dotenv
-from typing import Any
-
 
 env_path = Path.home() / ".env"
 if env_path.exists():
@@ -30,12 +17,11 @@ if env_path.exists():
     print(f"✅ Loaded environment from {env_path}")
 else:
     print("⚠️  ~/.env not found, using system environment variables")
-SIZE_CACHE_FILE: str = "repo_sizes.json"
-CACHE_EXPIRY_DAYS: int = 7
+SIZE_CACHE_FILE = "repo_sizes.json"
+CACHE_EXPIRY_DAYS = 7
 
 
 def get_github_token():
-
     token = os.getenv("GITHUB_TOKEN")
     if token:
         print("✅ GitHub token found")
@@ -47,18 +33,23 @@ def get_github_token():
 
 
 def load_size_cache():
-
     cache_file = Path(SIZE_CACHE_FILE)
     if cache_file.exists():
         try:
             with open(cache_file) as f:
                 cache_data = json.load(f)
-                cache_date = datetime.fromisoformat(cache_data.get("_cache_date", "2000-01-01"))
+                cache_date = datetime.fromisoformat(
+                    cache_data.get("_cache_date", "2000-01-01")
+                )
                 if datetime.now() - cache_date < timedelta(days=CACHE_EXPIRY_DAYS):
-                    print(f"📂 Loaded cache from {SIZE_CACHE_FILE} ({len(cache_data) - 1} repos)")
+                    print(
+                        f"📂 Loaded cache from {SIZE_CACHE_FILE} ({len(cache_data) - 1} repos)"
+                    )
                     return cache_data
                 else:
-                    print(f"⏰ Cache expired (older than {CACHE_EXPIRY_DAYS} days), refreshing...")
+                    print(
+                        f"⏰ Cache expired (older than {CACHE_EXPIRY_DAYS} days), refreshing..."
+                    )
                     return {}
         except (json.JSONDecodeError, KeyError, ValueError) as e:
             print(f"⚠️  Error reading cache file: {e}")
@@ -66,8 +57,7 @@ def load_size_cache():
     return {}
 
 
-def save_size_cache(cache_data: dict[str, Any]) -> None:
-
+def save_size_cache(cache_data):
     cache_data["_cache_date"] = datetime.now().isoformat()
     cache_data["_cache_version"] = "1.0"
     try:
@@ -78,15 +68,14 @@ def save_size_cache(cache_data: dict[str, Any]) -> None:
         print(f"⚠️  Error saving cache: {e}")
 
 
-def get_repo_size(repo: str | Path, token: str | None = None, cache_data: Any = None):
-
-    import requests
-
+def get_repo_size(repo, token=None, cache_data=None):
     if cache_data and repo in cache_data:
         cached_size = cache_data[repo].get("size_mb")
         cached_date = cache_data[repo].get("fetched_at", "")
         if cached_size is not None:
-            print(f"  📦 Using cached size: {cached_size:.2f} MB (fetched: {cached_date})")
+            print(
+                f"  📦 Using cached size: {cached_size:.2f} MB (fetched: {cached_date})"
+            )
             return cached_size
     api_url = f"https://api.github.com/repos/{repo}"
     headers = {}
@@ -120,11 +109,10 @@ def get_repo_size(repo: str | Path, token: str | None = None, cache_data: Any = 
         return None
 
 
-def clone_repo(repo: str | Path) -> bool:
-
+def clone_repo(repo):
     clone_url = f"https://github.com/{repo}.git"
-    repo_name = str(repo).split("/")[-1]
-    if Path(repo_name).exists():
+    repo_name = repo.split("/")[-1]
+    if os.path.exists(repo_name):
         print(f"  ⏭️  {repo_name} already exists, skipping...")
         return True
     try:
@@ -149,10 +137,14 @@ def clone_repo(repo: str | Path) -> bool:
         return False
 
 
-def display_cached_stats(cache_data: dict[str, Any]) -> None:
+def display_cached_stats(cache_data):
     if not cache_data or len(cache_data) <= 1:
         return
-    repos = {k: v for k, v in cache_data.items() if k not in ["_cache_date", "_cache_version"]}
+    repos = {
+        k: v
+        for k, v in cache_data.items()
+        if k not in ["_cache_date", "_cache_version"]
+    }
     if not repos:
         return
     sizes = [v["size_mb"] for v in repos.values() if "size_mb" in v]
@@ -169,10 +161,8 @@ def display_cached_stats(cache_data: dict[str, Any]) -> None:
     print(f"  📅 Cached on: {cache_data.get('_cache_date', 'Unknown')}")
 
 
-def main() -> None:
-
-    fn = sys.argv[1]
-    repos_file = Path(fn)
+def main():
+    repos_file = Path("repos.txt")
     if not repos_file.exists():
         print("❌ repos.txt not found in current directory")
         sys.exit(1)
@@ -186,7 +176,7 @@ def main() -> None:
     print(f"\n📚 Found {len(repos)} repositories")
     print("🔍 Checking and cloning in one pass...")
     print("-" * 40)
-    size_limit_mb = 5
+    size_limit_mb = 1
     cloned_count = 0
     skipped_count = 0
     failed_count = 0

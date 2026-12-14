@@ -1,48 +1,65 @@
 #!/data/data/com.termux/files/usr/bin/env python
-
-"""
-Find the duplicate files and optionally delete them. Sizes the files, then hashes a 64 KB prefix and the full content in a pool, groups the identical ones and reports the space that could be freed; -a deletes the duplicates (dry run by default), -m sets the minimum size.
-
-Usage:
-    dupeguru [-a] [-m MIN_BYTES] [paths ...]
-
-Positional arguments:
-    paths ... Files or directories to scan (default: current directory)
-
-Options:
-    -a, --apply Delete the duplicates (default: dry run) -m, --min-size Ignore files smaller than this many bytes (default: 1) -q, --quiet Suppress progress messages
-
-Examples:
-    $ dupeguru ~/Downloads $ dupeguru -a ~/Downloads
-
-Command-line script:
-    run python dupeguru.py or the dupeguru command.
-
-"""
-
 from __future__ import annotations
 
 import argparse
 import hashlib
 import multiprocessing as mp
 import os
-from collections import defaultdict
-
-from typing import TYPE_CHECKING
-from pathlib import Path
 import sys
-from typing import Any, Iterable, Iterator
+from collections import defaultdict
+from pathlib import Path
+from typing import Iterable, Iterator
+
+CHUNK_SIZE = 1 << 20
+PARTIAL_SIZE = 1 << 16
+DIGEST_BYTES = 16
+
+SKIP_DIRS = frozenset(
+    {
+        ".git",
+        ".hg",
+        ".svn",
+        ".bzr",
+        "node_modules",
+        "bower_components",
+        ".venv",
+        "venv",
+        "env",
+        ".env",
+        "__pycache__",
+        ".mypy_cache",
+        ".pytest_cache",
+        ".ruff_cache",
+        ".tox",
+        ".cache",
+        ".gradle",
+        ".idea",
+        ".vscode",
+        "dist",
+        "build",
+        "target",
+        ".next",
+        ".nuxt",
+        "Library",
+        "AppData",
+        ".Trash",
+        ".Trashes",
+        "$RECYCLE.BIN",
+        "System Volume Information",
+    }
+)
 
 
-CHUNK_SIZE: int = 1 << 20
-PARTIAL_SIZE: int = 1 << 16
-DIGEST_BYTES: int = 16
+def human_size(n: int) -> str:
+    x = float(n)
+    for unit in ("B", "KiB", "MiB", "GiB", "TiB", "PiB"):
+        if x < 1024 or unit == "PiB":
+            return f"{int(x)} B" if unit == "B" else f"{x:.2f} {unit}"
+        x /= 1024
+    return f"{n} B"
 
 
 def walk_files(roots: Iterable[Path]) -> Iterator[Path]:
-
-    from dh import SKIP_DIRS
-
     for root in roots:
         try:
             if root.is_symlink():
@@ -56,7 +73,9 @@ def walk_files(roots: Iterable[Path]) -> Iterator[Path]:
             continue
         for dirpath, dirnames, filenames in os.walk(root, followlinks=False):
             dirnames[:] = [
-                d for d in dirnames if d not in SKIP_DIRS and not Path(Path(dirpath).joinpath(d)).is_symlink()
+                d
+                for d in dirnames
+                if d not in SKIP_DIRS and not os.path.islink(os.path.join(dirpath, d))
             ]
             for name in filenames:
                 p = Path(dirpath) / name
@@ -70,7 +89,6 @@ def walk_files(roots: Iterable[Path]) -> Iterator[Path]:
 
 
 def _hash_worker(task: tuple[str, int | None]) -> tuple[str, str, int, str | None]:
-
     path, limit = task
     try:
         h = hashlib.blake2b(digest_size=DIGEST_BYTES)
@@ -94,12 +112,12 @@ def find_duplicates(
     roots: list[Path],
     workers: int,
     min_size: int,
-    log: Any,
+    log,
 ) -> list[list[Path]]:
-
     by_size: dict[int, list[Path]] = defaultdict(list)
     seen_inodes: set[tuple[int, int]] = set()
     n_files = 0
+
     for p in walk_files(roots):
         try:
             st = p.stat()
@@ -113,10 +131,13 @@ def find_duplicates(
             continue
         seen_inodes.add(key)
         by_size[st.st_size].append(p)
+
     log(f"Scanned {n_files} file(s).")
+
     size_groups = {s: ps for s, ps in by_size.items() if len(ps) > 1}
     if not size_groups:
         return []
+
     size_of: dict[str, int] = {}
     partial_tasks: list[tuple[str, int | None]] = []
     for size, paths in size_groups.items():
@@ -124,35 +145,43 @@ def find_duplicates(
             sp = str(p)
             size_of[sp] = size
             partial_tasks.append((sp, PARTIAL_SIZE))
+
     log(f"{len(partial_tasks)} candidate(s) share a size; partial-hashing...")
+
     partial_groups: dict[tuple[int, str], list[Path]] = defaultdict(list)
     with mp.Pool(processes=workers) as pool:
-        for path, digest, _read, err in pool.imap_unordered(_hash_worker, partial_tasks, chunksize=32):
+        for path, digest, _read, err in pool.imap_unordered(
+            _hash_worker, partial_tasks, chunksize=32
+        ):
             if err:
                 log(f"WARN: {path}: {err}")
                 continue
             partial_groups[(size_of[path], digest)].append(Path(path))
+
     full_tasks: list[tuple[str, int | None]] = []
     for paths in partial_groups.values():
         if len(paths) > 1:
             full_tasks.extend((str(p), None) for p in paths)
+
     if not full_tasks:
         return []
+
     log(f"{len(full_tasks)} candidate(s) share a partial hash; full-hashing...")
+
     full_groups: dict[tuple[int, str], list[Path]] = defaultdict(list)
     with mp.Pool(processes=workers) as pool:
-        for path, digest, size, err in pool.imap_unordered(_hash_worker, full_tasks, chunksize=1):
+        for path, digest, size, err in pool.imap_unordered(
+            _hash_worker, full_tasks, chunksize=1
+        ):
             if err:
                 log(f"WARN: {path}: {err}")
                 continue
             full_groups[(size, digest)].append(Path(path))
+
     return [paths for paths in full_groups.values() if len(paths) > 1]
 
 
 def main(argv: list[str] | None = None) -> int:
-
-    from dh import MAX_WORKERS, fsz
-
     ap = argparse.ArgumentParser(
         prog="dupefinder",
         description="Find (and optionally delete) duplicate files. "
@@ -162,7 +191,7 @@ def main(argv: list[str] | None = None) -> int:
         "paths",
         nargs="*",
         type=Path,
-        default=[Path()],
+        default=[Path(".")],
         help="Files or directories to scan (default: current directory)",
     )
     ap.add_argument(
@@ -172,16 +201,27 @@ def main(argv: list[str] | None = None) -> int:
         help="Delete the duplicates (default: dry run)",
     )
     ap.add_argument(
+        "-j",
+        "--workers",
+        type=int,
+        default=os.cpu_count() or 1,
+        help="Number of worker processes (default: CPU count)",
+    )
+    ap.add_argument(
         "-m",
         "--min-size",
         type=int,
         default=1,
         help="Ignore files smaller than this many bytes (default: 1)",
     )
-    ap.add_argument("-q", "--quiet", action="store_true", help="Suppress progress messages")
+    ap.add_argument(
+        "-q", "--quiet", action="store_true", help="Suppress progress messages"
+    )
     args = ap.parse_args(argv)
+
     if not args.paths:
-        args.paths = [Path()]
+        args.paths = [Path(".")]
+
     for p in args.paths:
         if not p.exists():
             print(f"error: path does not exist: {p}", file=sys.stderr)
@@ -191,16 +231,19 @@ def main(argv: list[str] | None = None) -> int:
         if not args.quiet:
             print(msg, file=sys.stderr)
 
-    log(f"Scanning {len(args.paths)} root(s) with {MAX_WORKERS} worker(s)...")
+    log(f"Scanning {len(args.paths)} root(s) with {args.workers} worker(s)...")
+
     groups = find_duplicates(
         roots=list(args.paths),
-        workers=max(1, MAX_WORKERS),
+        workers=max(1, args.workers),
         min_size=args.min_size,
         log=log,
     )
+
     if not groups:
         print("No duplicates found.")
         return 0
+
     prepared: list[tuple[list[Path], int]] = []
     total_redundant = 0
     total_bytes = 0
@@ -213,15 +256,17 @@ def main(argv: list[str] | None = None) -> int:
         prepared.append((paths, sz))
         total_redundant += len(paths) - 1
         total_bytes += sz * (len(paths) - 1)
+
     mode = "APPLY" if args.apply else "DRY-RUN"
     print(
         f"=== {mode}: {len(prepared)} group(s), {total_redundant} redundant "
-        f"file(s), {fsz(total_bytes)} reclaimable ===\n"
+        f"file(s), {human_size(total_bytes)} reclaimable ===\n"
     )
+
     removed = 0
     reclaimed = 0
     for i, (paths, sz) in enumerate(prepared, 1):
-        print(f"[Group {i}]  {fsz(sz)} each")
+        print(f"[Group {i}]  {human_size(sz)} each")
         print(f"  KEEP     {paths[0]}")
         for p in paths[1:]:
             if args.apply:
@@ -235,16 +280,20 @@ def main(argv: list[str] | None = None) -> int:
             else:
                 print(f"  REMOVE   {p}")
         print()
+
     if args.apply:
-        print(f"Removed {removed} file(s), reclaimed {fsz(reclaimed)}.")
+        print(f"Removed {removed} file(s), reclaimed {human_size(reclaimed)}.")
     else:
-        print(f"Dry run complete. Re-run with -a/--apply to delete {total_redundant} file(s).")
+        print(
+            f"Dry run complete. Re-run with -a/--apply to delete "
+            f"{total_redundant} file(s)."
+        )
     return 0
 
 
 if __name__ == "__main__":
     try:
-        raise SystemExit(main())
+        sys.exit(main())
     except KeyboardInterrupt:
         print("\nInterrupted.", file=sys.stderr)
         sys.exit(130)

@@ -1,24 +1,12 @@
 #!/data/data/com.termux/files/usr/bin/env python
-
-"""
-Minify HTML files in place with lxml. Parses the document with lxml, drops comments, collapses whitespace between tags and optionally removes attribute quotes before rewriting the file. HTMLMinifier exposes the same transformation as a class.
-
-Usage:
-    html_minify_py [paths ...]
-
-Examples:
-    $ html_minify_py site/ Runs as a script (python html_minify_py.py) in the directory it should act on; the module can also be imported.
-
-"""
-
 from __future__ import annotations
 
-import sys
-
 import re
+import sys
 from pathlib import Path
-from typing import TYPE_CHECKING
-from typing import Any
+
+from dh import get_files, mpf
+from lxml import html as lxml_html
 from lxml.html import HtmlElement
 
 
@@ -31,7 +19,7 @@ class HTMLMinifier:
         remove_optional_tags: bool = False,
         minify_css: bool = False,
         minify_js: bool = False,
-    ) -> None:
+    ):
         self.remove_comments = remove_comments
         self.collapse_whitespace = collapse_whitespace
         self.remove_empty_attributes = remove_empty_attributes
@@ -41,8 +29,6 @@ class HTMLMinifier:
         self._preserve_tags = {"pre", "textarea", "code", "script", "style"}
 
     def minify(self, html_str: str) -> str:
-        from lxml import html as lxml_html
-
         try:
             doc = lxml_html.fromstring(html_str)
         except lxml_html.ParserError:
@@ -57,7 +43,9 @@ class HTMLMinifier:
         if node.text and self.collapse_whitespace:
             node.text = self._collapse_whitespace(node.text)
         if self.remove_empty_attributes and node.attrib:
-            attrs_to_remove = [k for k, v in node.attrib.items() if not v or v.isspace()]
+            attrs_to_remove = [
+                k for k, v in node.attrib.items() if not v or v.isspace()
+            ]
             for attr in attrs_to_remove:
                 del node.attrib[attr]
         for child in list(node):
@@ -66,12 +54,10 @@ class HTMLMinifier:
                 child.tail = self._collapse_whitespace(child.tail)
 
     def _collapse_whitespace(self, text: str) -> str:
-
         text = re.sub(r"\s+", " ", text)
         return text.strip()
 
     def _post_process(self, html_str: str) -> str:
-
         if self.remove_comments:
             html_str = re.sub(r"<!--.*?-->", "", html_str, flags=re.DOTALL)
         if self.minify_css:
@@ -83,35 +69,35 @@ class HTMLMinifier:
         return html_str
 
     def _minify_style_tags(self, html_str: str) -> str:
-
-        def minify_css(match: re.Match[str]) -> str:
-
+        def minify_css(match):
             css = match.group(1)
             css = re.sub(r"/\*.*?\*/", "", css, flags=re.DOTALL)
             css = re.sub(r"\s*([{};:,])\s*", r"\1", css)
             css = re.sub(r";\s*}", "}", css)
             return f"<style>{css.strip()}</style>"
 
-        return re.sub(r"<style[^>]*>(.*?)</style>", minify_css, html_str, flags=re.DOTALL)
+        return re.sub(
+            r"<style[^>]*>(.*?)</style>", minify_css, html_str, flags=re.DOTALL
+        )
 
     def _minify_script_tags(self, html_str: str) -> str:
-
-        def minify_js(match: re.Match[str]) -> str:
-
+        def minify_js(match):
             js = match.group(1)
             js = re.sub(r"//.*?$", "", js, flags=re.MULTILINE)
             js = re.sub(r"/\*.*?\*/", "", js, flags=re.DOTALL)
             js = re.sub(r"\s+", " ", js)
             return f"<script>{js.strip()}</script>"
 
-        return re.sub(r"<script[^>]*>(.*?)</script>", minify_js, html_str, flags=re.DOTALL)
+        return re.sub(
+            r"<script[^>]*>(.*?)</script>", minify_js, html_str, flags=re.DOTALL
+        )
 
 
 def minify(
     html_str: str,
     remove_comments: bool = True,
     collapse_whitespace: bool = True,
-    **options: Any,
+    **options,
 ) -> str:
     minifier = HTMLMinifier(
         remove_comments=remove_comments,
@@ -123,21 +109,16 @@ def minify(
 
 def process_file(
     path: str | Path,
-    **options: Any,
+    **options,
 ) -> str:
-    from dh import atomic_write
-
     path = Path(path)
     html_str = path.read_text(encoding="utf-8")
     minified = minify(html_str, **options)
-    atomic_write(path, minified, encoding="utf-8")
+    path.write_text(minified, encoding="utf-8")
     return minified
 
 
-def main() -> None:
-
-    from dh import get_files, mpf
-
+def main():
     cwd = Path.cwd()
     args = sys.argv[1:]
     files = [Path(p) for p in args] if args else get_files(cwd, ext=[".html"])

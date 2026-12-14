@@ -1,61 +1,34 @@
 #!/data/data/com.termux/files/usr/bin/env python
-
-"""
-Rebuild a directory tree from a text listing or a screenshot. Same as :doc:`mk_tree` (identical implementation): the tree markup or the OCR result is turned into directories and files under --base, with --assume-dir, --keep-suffix and --dry-run.
-
-Usage:
-    mktree INPUT [--base DIR] [-d] [-n]
-
-Positional arguments:
-    input Text listing or screenshot image
-
-Options:
-    --base Directory to build the tree in (default: current directory) -d, --assume-dir Entries without visible children are created as directories (default: files) -n, --dry-run Print the plan without creating anything --engine OCR engine (default: auto) --keep-suffix Keep tree -F suffixes (* @ = |) in names
-
-Examples:
-    $ mktree tree.txt --base ./rebuilt
-
-Command-line script:
-    run python mktree.py or the mktree command.
-
-"""
-
 from __future__ import annotations
 
 import argparse
 import itertools
-import sys
-
-from typing import TYPE_CHECKING
-from pathlib import Path
 import re
-from collections.abc import Callable
-from typing import Any, Iterable
+import sys
+from pathlib import Path
 
-
-NODE_MARKERS: tuple[str, str, str, str] = (
-    "\u251c\u2500\u2500",
-    "\u2514\u2500\u2500",
-    "|--",
-    "`--",
+NODE_MARKERS = ("\u251c\u2500\u2500", "\u2514\u2500\u2500", "|--", "`--")
+FOOTER_RE = re.compile(
+    r"^\d+\s+(directories|files|dirs|items)(,\s*\d+\s+(directories|files|dirs|items))?$"
 )
-FOOTER_RE = re.compile(r"^\d+\s+(directories|files|dirs|items)(,\s*\d+\s+(directories|files|dirs|items))?$")
 JUNK_LINE_CHARS = set(" \u2502\u251c\u2514\u2500|+-`")
 JUNK_TOKEN_RE = re.compile(r"^[\u2502\u251c\u2514\u2500|+\-]+$")
-LEAD_JUNK_RE = re.compile(r"^([\u2502\u251c\u2514\u2500|+`\-]{2,}|[\u2502\u251c\u2514\u2500|+`\-]+\s+)")
+LEAD_JUNK_RE = re.compile(
+    r"^([\u2502\u251c\u2514\u2500|+`\-]{2,}|[\u2502\u251c\u2514\u2500|+`\-]+\s+)"
+)
 
 
-def strip_leading_junk(left: Any, text: str):
+def strip_leading_junk(left, text):
     m = LEAD_JUNK_RE.match(text)
     if not m:
         return left, text
     return left + len(m.group(0)), text[m.end() :]
 
 
-IMG_EXTS: set[str] = {".png", ".jpg", ".jpeg", ".webp", ".bmp", ".gif", ".tif", ".tiff"}
+IMG_EXTS = {".png", ".jpg", ".jpeg", ".webp", ".bmp", ".gif", ".tif", ".tiff"}
 
 
-def find_node_marker(line: str):
+def find_node_marker(line):
     best, best_len = None, 0
     for m in NODE_MARKERS:
         i = line.find(m)
@@ -64,7 +37,7 @@ def find_node_marker(line: str):
     return best, best_len
 
 
-def clean_name(raw: str, keep_suffix: bool = False):
+def clean_name(raw, keep_suffix=False):
     raw = raw.strip()
     raw = re.sub(r"\s+#.*$", "", raw).strip()
     if not raw or raw.startswith("#"):
@@ -81,7 +54,7 @@ def clean_name(raw: str, keep_suffix: bool = False):
     return raw, explicit
 
 
-def median(values: list[Any]) -> float:
+def median(values):
     s = sorted(values)
     n = len(s)
     if n == 0:
@@ -89,8 +62,7 @@ def median(values: list[Any]) -> float:
     return s[n // 2] if n % 2 else (s[n // 2 - 1] + s[n // 2]) / 2.0
 
 
-def cluster_means(values: list[Any], min_gap: Any = None) -> list[float]:
-
+def cluster_means(values, min_gap=None):
     values = sorted(values)
     if len(values) <= 1:
         return [float(v) for v in values]
@@ -107,7 +79,7 @@ def cluster_means(values: list[Any], min_gap: Any = None) -> list[float]:
     return [sum(c) / len(c) for c in clusters]
 
 
-def parse_tree_text(text: str, keep_suffix: bool = False, warn: Any = print):
+def parse_tree_text(text, keep_suffix=False, warn=print):
     lines = text.splitlines()
     flat_list = not any(find_node_marker(line)[0] is not None for line in lines)
     candidates = []
@@ -150,27 +122,28 @@ def parse_tree_text(text: str, keep_suffix: bool = False, warn: Any = print):
             depth = col_to_depth[idx]
         else:
             depth = 1
-        entries.append({
-            "depth": depth,
-            "name": name,
-            "is_dir": explicit,
-            "explicit_dir": explicit,
-            "line_no": line_no,
-        })
+        entries.append(
+            {
+                "depth": depth,
+                "name": name,
+                "is_dir": explicit,
+                "explicit_dir": explicit,
+                "line_no": line_no,
+            }
+        )
     for w in warnings:
         warn("warning: " + w)
     return entries
 
 
-def load_ocr(choice: str) -> tuple[str, Callable[[Any], list[tuple[float, float, float, str, float]]]]:
-
+def load_ocr(choice):
     if choice in ("auto", "rapidocr"):
         try:
             from rapidocr_onnxruntime import RapidOCR
 
             engine = RapidOCR()
 
-            def run(img: Any):
+            def run(img):
                 import numpy as np
 
                 tokens = []
@@ -182,19 +155,25 @@ def load_ocr(choice: str) -> tuple[str, Callable[[Any], list[tuple[float, float,
                         conf = 0.0
                     xs = [float(p[0]) for p in box]
                     ys = [float(p[1]) for p in box]
-                    tokens.append((min(xs), min(ys), max(xs) - min(xs), str(text).strip(), conf))
+                    tokens.append(
+                        (min(xs), min(ys), max(xs) - min(xs), str(text).strip(), conf)
+                    )
                 return tokens
 
             return "rapidocr", run
         except ImportError:
             if choice == "rapidocr":
-                sys.exit("error: rapidocr-onnxruntime is not installed (pip install rapidocr-onnxruntime)")
+                sys.exit(
+                    "error: rapidocr-onnxruntime is not installed (pip install rapidocr-onnxruntime)"
+                )
     if choice in ("auto", "pytesseract"):
         try:
             import pytesseract
 
-            def run(img: Any):
-                data = pytesseract.image_to_data(img, output_type=pytesseract.Output.DICT, config="--psm 6")
+            def run(img):
+                data = pytesseract.image_to_data(
+                    img, output_type=pytesseract.Output.DICT, config="--psm 6"
+                )
                 tokens = []
                 for i, t in enumerate(data["text"]):
                     t = (t or "").strip()
@@ -206,28 +185,31 @@ def load_ocr(choice: str) -> tuple[str, Callable[[Any], list[tuple[float, float,
                         conf = 0.0
                     if conf < 40:
                         continue
-                    tokens.append((
-                        int(data["left"][i]),
-                        int(data["top"][i]),
-                        int(data["width"][i]),
-                        t,
-                        conf,
-                    ))
+                    tokens.append(
+                        (
+                            int(data["left"][i]),
+                            int(data["top"][i]),
+                            int(data["width"][i]),
+                            t,
+                            conf,
+                        )
+                    )
                 return tokens
 
             return "pytesseract", run
         except ImportError:
             if choice == "pytesseract":
-                sys.exit("error: pytesseract is not installed (pip install pytesseract)")
+                sys.exit(
+                    "error: pytesseract is not installed (pip install pytesseract)"
+                )
     sys.exit(
         "error: no OCR engine available — install one with:\n"
         "    pip install rapidocr-onnxruntime     (recommended, self-contained)\n"
         "  or: pip install pytesseract            (requires the tesseract binary too)"
     )
-    return None
 
 
-def detect_marker_xs(img: Any, rows: Iterable[Any], pitch: float, char_width: float):
+def detect_marker_xs(img, rows, pitch, char_width):
     width, height = img.size
     px = img.load()
     out = []
@@ -253,15 +235,17 @@ def detect_marker_xs(img: Any, rows: Iterable[Any], pitch: float, char_width: fl
                 i = j
             else:
                 i += 1
-        cand = [s for s, e in runs if 1.2 * char_width <= (e - s) <= 6 * char_width and s < left - 0.2 * char_width]
+        cand = [
+            s
+            for s, e in runs
+            if 1.2 * char_width <= (e - s) <= 6 * char_width
+            and s < left - 0.2 * char_width
+        ]
         out.append(min(cand) if cand else None)
     return out
 
 
-def image_to_entries(
-    path: Path, keep_suffix: bool = False, engine: str = "auto"
-) -> tuple[str, list[Any], dict[str, int]]:
-
+def image_to_entries(path, keep_suffix=False, engine="auto"):
     from PIL import Image, ImageOps, ImageStat
 
     try:
@@ -276,7 +260,9 @@ def image_to_entries(
     small = min(img.size)
     if small < 800:
         factor = min(800 / small, 4.0)
-        img = img.resize((round(img.width * factor), round(img.height * factor)), Image.LANCZOS)
+        img = img.resize(
+            (round(img.width * factor), round(img.height * factor)), Image.LANCZOS
+        )
     engine_name, ocr = load_ocr(engine)
     tokens = ocr(img)
     raw_count = len(tokens)
@@ -297,7 +283,9 @@ def image_to_entries(
     tokens = kept
     if not tokens:
         sys.exit(f"error: OCR found no readable entries in {path}")
-    cell_widths = [w / max(1, len(t)) for _l, _t, w, t, *_ in tokens if len(t) >= 2 and w > 0]
+    cell_widths = [
+        w / max(1, len(t)) for _l, _t, w, t, *_ in tokens if len(t) >= 2 and w > 0
+    ]
     tokens.sort(key=lambda t: (t[1], t[0]))
     tops = [t[1] for t in tokens]
     top_diffs = [b - a for a, b in itertools.pairwise(tops) if b - a > 0]
@@ -321,10 +309,12 @@ def image_to_entries(
     col_gap = 0.8 * char_width
     ocr_means = cluster_means(row_lefts, min_gap=col_gap)
     ocr_depth = {m: k + 1 for k, m in enumerate(ocr_means)}
-    marker_means = cluster_means([m for m in marker_xs if m is not None], min_gap=col_gap)
+    marker_means = cluster_means(
+        [m for m in marker_xs if m is not None], min_gap=col_gap
+    )
     marker_depth = {m: k + 1 for k, m in enumerate(marker_means)}
 
-    def depth_of(i: Any):
+    def depth_of(i):
         m = marker_xs[i]
         if m is not None and marker_means:
             nearest = min(marker_means, key=lambda x: abs(x - m))
@@ -333,23 +323,27 @@ def image_to_entries(
         return ocr_depth[nearest]
 
     entries = []
-    for i, (top, left, raw) in enumerate(zip((r[0] for r in rows), row_lefts, row_names, strict=False)):
+    for i, (top, left, raw) in enumerate(
+        zip((r[0] for r in rows), row_lefts, row_names, strict=False)
+    ):
         name, explicit = clean_name(raw, keep_suffix=keep_suffix)
         if name is None:
             continue
-        entries.append({
-            "depth": depth_of(i),
-            "name": name,
-            "is_dir": explicit,
-            "explicit_dir": explicit,
-            "line_no": round(top),
-        })
+        entries.append(
+            {
+                "depth": depth_of(i),
+                "name": name,
+                "is_dir": explicit,
+                "explicit_dir": explicit,
+                "line_no": round(top),
+            }
+        )
     if not entries:
         sys.exit(f"error: OCR found no usable entries in {path}")
     return engine_name, entries, {"tokens": raw_count, "rows": len(rows)}
 
 
-def finalize(entries: list[Any], assume_dir: bool = False) -> None:
+def finalize(entries, assume_dir=False):
     for i, e in enumerate(entries):
         if e["name"] == ".":
             e["is_dir"] = True
@@ -364,7 +358,7 @@ def finalize(entries: list[Any], assume_dir: bool = False) -> None:
             e["is_dir"] = False
 
 
-def ambiguous_notes(entries: list[Any], assume_dir: bool = False):
+def ambiguous_notes(entries, assume_dir=False):
     notes = []
     ambiguous = [
         e["name"]
@@ -389,14 +383,17 @@ def ambiguous_notes(entries: list[Any], assume_dir: bool = False):
     return notes
 
 
-def _unsafe_name(name: str) -> bool:
-
+def _unsafe_name(name):
     p = Path(name)
-    return not name or "\\" in name or p.is_absolute() or any(part in ("", ".", "..") for part in p.parts)
+    return (
+        not name
+        or "\\" in name
+        or p.is_absolute()
+        or any(part in ("", ".", "..") for part in p.parts)
+    )
 
 
-def create_tree(entries: list[Any], base_dir: Path, dry_run: bool = False) -> dict[str, int]:
-
+def create_tree(entries, base_dir: Path, dry_run=False):
     base_dir = base_dir.resolve()
     if not dry_run:
         base_dir.mkdir(parents=True, exist_ok=True)
@@ -424,7 +421,7 @@ def create_tree(entries: list[Any], base_dir: Path, dry_run: bool = False) -> di
                 already = not dry_run and target.exists()
                 if not dry_run and not already:
                     target.mkdir(parents=True, exist_ok=True)
-                rel = target.relative_to(base_dir) if target != base_dir else Path()
+                rel = target.relative_to(base_dir) if target != base_dir else Path(".")
                 if already:
                     print(f"EXIST {rel}/")
                     counts["existing"] += 1
@@ -454,7 +451,7 @@ def create_tree(entries: list[Any], base_dir: Path, dry_run: bool = False) -> di
     return counts
 
 
-def detect_mode(path: Path) -> str:
+def detect_mode(path: Path):
     if path.suffix.lower() in IMG_EXTS:
         return "image"
     try:
@@ -475,23 +472,21 @@ def detect_mode(path: Path) -> str:
     return "text"
 
 
-def main() -> None:
-
+def main():
     parser = argparse.ArgumentParser(
-        prog="mktree",
+        prog="tree2fs",
         description="Recreate a directory tree from a `tree` listing (text) or a screenshot of one (OCR).",
         epilog=(
             "examples:\n"
-            "  mktree tree.txt                     # build from a text listing\n"
-            "  mktree screenshot.png               # build from a screenshot (OCR)\n"
-            "  mktree tree.txt --base /tmp/out     # build elsewhere\n"
-            "  mktree tree.txt -d -n               # ambiguous entries as dirs, dry run"
+            "  tree2fs tree.txt                     # build from a text listing\n"
+            "  tree2fs screenshot.png               # build from a screenshot (OCR)\n"
+            "  tree2fs tree.txt --base /tmp/out     # build elsewhere\n"
+            "  tree2fs tree.txt -d -n               # ambiguous entries as dirs, dry run"
         ),
         formatter_class=argparse.RawDescriptionHelpFormatter,
     )
     parser.add_argument("input", type=Path, help="text listing or screenshot image")
     parser.add_argument(
-        "-b",
         "--base",
         type=Path,
         default=Path.cwd(),
@@ -510,14 +505,12 @@ def main() -> None:
         help="print the plan without creating anything",
     )
     parser.add_argument(
-        "-e",
         "--engine",
         choices=("auto", "rapidocr", "pytesseract"),
         default="auto",
         help="OCR engine (default: auto)",
     )
     parser.add_argument(
-        "-k",
         "--keep-suffix",
         action="store_true",
         help="keep tree -F suffixes (* @ = |) in names",
@@ -528,8 +521,12 @@ def main() -> None:
         print(f"error: input file not found: {input_path}", file=sys.stderr)
         sys.exit(1)
     if detect_mode(input_path) == "image":
-        engine_name, entries, stats = image_to_entries(input_path, keep_suffix=args.keep_suffix, engine=args.engine)
-        print(f"OCR ({engine_name}): {stats['rows']} rows from {stats['tokens']} raw tokens")
+        engine_name, entries, stats = image_to_entries(
+            input_path, keep_suffix=args.keep_suffix, engine=args.engine
+        )
+        print(
+            f"OCR ({engine_name}): {stats['rows']} rows from {stats['tokens']} raw tokens"
+        )
     else:
         try:
             text = input_path.read_text(encoding="utf-8", errors="replace")
@@ -553,4 +550,4 @@ def main() -> None:
 
 
 if __name__ == "__main__":
-    raise SystemExit(main())
+    main()

@@ -1,25 +1,12 @@
 #!/data/data/com.termux/files/usr/bin/env python
-
-"""
-Split text files into chunks of at most ~16 000 characters. Cuts each file at a sentence or line boundary near the CHUNKSIZE limit (15 850 characters) and writes the parts as separate files, which keeps every chunk inside a model's context window.
-
-Usage:
-    s16 [files ...]
-
-Examples:
-    $ s16 article.txt Runs as a script (python s16.py) in the directory it should act on; the module can also be imported.
-
-"""
-
 from __future__ import annotations
 
 import sys
-
 from pathlib import Path
-from typing import TYPE_CHECKING
 
+from dh import mpf_map
 
-CHUNKSIZE: int = 15_850
+CHUNKSIZE = 15_850
 
 
 def split_at_boundary(text: str, max_size: int) -> tuple[str, str]:
@@ -40,8 +27,6 @@ def split_at_boundary(text: str, max_size: int) -> tuple[str, str]:
 
 
 def process_file(path: Path) -> None:
-    from dh import atomic_write
-
     path = Path(path)
     try:
         text = path.read_text(encoding="utf-8")
@@ -59,7 +44,7 @@ def process_file(path: Path) -> None:
             chunk, remaining = split_at_boundary(remaining, CHUNKSIZE)
             suffix = str(part_num).zfill(padding_width)
             outpath = path.with_stem(f"{path.stem}_{suffix}")
-            atomic_write(outpath, chunk, encoding="utf-8")
+            outpath.write_text(chunk, encoding="utf-8")
             part_num += 1
     except Exception as error:
         print(f"An error occurred during file splitting: {error}")
@@ -69,14 +54,12 @@ def get_files(path: Path) -> list[Path]:
     return [
         file
         for file in path.rglob("*")
-        if file.is_file() and not file.stem.endswith(tuple(f"_{number:03d}" for number in range(1000)))
+        if file.is_file()
+        and not file.stem.endswith(tuple(f"_{number:03d}" for number in range(1000)))
     ]
 
 
 def main() -> int:
-
-    from dh import mpf
-
     cwd = Path.cwd()
     args = sys.argv[1:]
     files: list[Path] = []
@@ -93,7 +76,7 @@ def main() -> int:
         process_file(files[0])
         sys.exit(0)
     elif files:
-        mpf(process_file, files)
+        mpf_map(process_file, files)
     return 0
 
 

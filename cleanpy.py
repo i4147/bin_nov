@@ -1,48 +1,42 @@
 #!/data/data/com.termux/files/usr/bin/env python
+"""Generate a Python script that recursively removes comments and docstrings from Python files.
 
-"""
-Remove the comments and docstrings of Python files recursively. Uses LibCST to delete the comments and the class/function docstrings while preserving the shebangs, the # fmt/# type markers and the module docstrings (-r removes those too), and processes the tree with eight workers.
-
-Usage:
-    cleanpy [-r] [paths ...]
-
-Positional arguments:
-    paths ... Files and/or directories to process (default: current directory)
-
-Options:
-    -r, --remove-module-docstring Remove module-level docstrings too
-
-Examples:
-    $ cleanpy src/
-
-Command-line script:
-    run python cleanpy.py or the cleanpy command.
-
+The script should:
+- Walk files/directories given on the command line (or current directory by default).
+- Skip .git and __pycache__ directories, and symlinks.
+- Use libcst to parse Python source and preserve original code structure/formatting.
+- Remove comments except shebang (line 1), "# fmt", and "# type" comments.
+- Remove docstrings from functions, classes, and modules (module docstring removal
+  toggled by -r/--remove-module-docstring).
+- Replace a docstring that is the sole body statement with `pass`.
+- Remove blank lines that become comment-only or whitespace-only.
+- Verify the transformed source still parses via ast.parse before writing.
+- Process files concurrently using multiprocessing.Pool.apply_async with a fixed pool of 8 workers.
+- Use loguru for logging and pathlib for all path handling.
+- Expose a CLI via argparse with -r/--remove-module-docstring and positional paths.
 """
 
 from __future__ import annotations
 
-import ast
-from multiprocessing import Pool
-
 import argparse
+import ast
+import sys
+from collections.abc import Iterable, Iterator
 from dataclasses import dataclass
-from typing import TYPE_CHECKING
-
+from multiprocessing import Pool
 from pathlib import Path
 
 import libcst as cst
-from typing import Any
-
 from libcst import RemovalSentinel
-from collections.abc import Iterable, Iterator
+from libcst.metadata import MetadataWrapper, PositionProvider
+from loguru import logger
 
-
+SKIP_DIRS: frozenset[str] = frozenset({".git", "__pycache__"})
 PRESERVED_COMMENT_MARKERS: tuple[str, ...] = ("# fmt", "# type")
 DEFAULT_POOL_SIZE: int = 8
 
 
-@dataclass(slots=True)
+@dataclass
 class FileResult:
     path: str
     comments_removed: int = 0
@@ -52,9 +46,6 @@ class FileResult:
 
 
 def iter_python_files(paths: Iterable[Path]) -> Iterator[Path]:
-    from dh import SKIP_DIRS
-    from loguru import logger
-
     seen: set[Path] = set()
     for input_path in paths:
         path: Path = input_path.expanduser()
@@ -104,16 +95,15 @@ class _Transformer(cst.CSTTransformer):
         self.comments_removed: int = 0
         self.docstrings_removed: int = 0
 
-    # libcst allows a RemovalSentinel from any leave_*; the stub declares Comment only.
-    def leave_Comment(self, original_node: cst.Comment, updated_node: cst.Comment) -> cst.Comment:
-        from libcst.metadata import PositionProvider
-
+    def leave_Comment(
+        self, original_node: cst.Comment, updated_node: cst.Comment
+    ) -> cst.Comment | RemovalSentinel:
         pos = self.get_metadata(PositionProvider, original_node, None)
         is_first_line: bool = pos is not None and pos.start.line == 1
         if _comment_should_be_preserved(original_node.value, is_first_line):
             return updated_node
         self.comments_removed += 1
-        return cst.RemoveFromParent()  # ty: ignore[invalid-explicit-return]
+        return cst.RemoveFromParent()
 
     def _handle_docstring(
         self,
@@ -161,11 +151,13 @@ class _Transformer(cst.CSTTransformer):
             new_body = self._handle_docstring(new_body, True)
         return updated_node.with_changes(body=new_body)
 
-    def leave_Module(self, original_node: cst.Module, updated_node: cst.Module) -> cst.Module:
-        body = updated_node.body
-        if isinstance(body, cst.IndentedBlock):
-            body = self._handle_docstring(body, self.remove_module_docstring)
-        return updated_node.with_changes(body=body)
+    def leave_Module(
+        self, original_node: cst.Module, updated_node: cst.Module
+    ) -> cst.Module:
+        new_body: cst.BaseSuite = updated_node.body
+        if isinstance(new_body, cst.IndentedBlock):
+            new_body = self._handle_docstring(new_body, self.remove_module_docstring)
+        return updated_node.with_changes(body=new_body)
 
 
 def _remove_blank_lines(data: str) -> str:
@@ -179,10 +171,6 @@ def _remove_blank_lines(data: str) -> str:
 
 
 def process_file(path_str: str, remove_module_docstring: bool) -> FileResult:
-
-    from dh import atomic_write
-    from libcst.metadata import MetadataWrapper
-
     path: Path = Path(path_str)
     result: FileResult = FileResult(path=str(path))
     try:
@@ -191,11 +179,13 @@ def process_file(path_str: str, remove_module_docstring: bool) -> FileResult:
             source: str = source_bytes.decode("utf-8")
         except UnicodeDecodeError:
             source = source_bytes.decode("utf-8-sig")
+
         try:
             ast.parse(source, filename=str(path))
         except SyntaxError as exc:
             result.error = f"SyntaxError: {exc}"
             return result
+
         module: cst.Module = cst.parse_module(source)
         wrapper: MetadataWrapper = MetadataWrapper(module)
         transformer: _Transformer = _Transformer(remove_module_docstring)
@@ -204,14 +194,18 @@ def process_file(path_str: str, remove_module_docstring: bool) -> FileResult:
         except Exception:
             transformer = _Transformer(remove_module_docstring)
             updated_module = module.visit(transformer)
+
         updated_text: str = updated_module.code
         updated_text = _remove_blank_lines(updated_text)
         if not updated_text.endswith("\n") and updated_text:
             updated_text += "\n"
+
         ast.parse(updated_text, filename=str(path))
+
         if updated_text == source:
             return result
-        atomic_write(path, updated_text, encoding="utf-8")
+
+        path.write_text(updated_text, encoding="utf-8")
         result.comments_removed = transformer.comments_removed
         result.docstrings_removed = transformer.docstrings_removed
         result.changed = True
@@ -222,7 +216,6 @@ def process_file(path_str: str, remove_module_docstring: bool) -> FileResult:
 
 
 def parse_args() -> argparse.Namespace:
-
     parser: argparse.ArgumentParser = argparse.ArgumentParser(
         description=(
             "Remove Python comments and docstrings recursively, preserving "
@@ -245,22 +238,21 @@ def parse_args() -> argparse.Namespace:
 
 
 def main() -> int:
-
-    from loguru import logger
-
     args: argparse.Namespace = parse_args()
-    input_paths: list[Path] = args.paths or [Path()]
+    input_paths: list[Path] = args.paths or [Path(".")]
     files: list[Path] = list(iter_python_files(input_paths))
     if not files:
         print("No Python files found.")
         return 0
+
     changed_files: int = 0
     total_comments: int = 0
     total_docstrings: int = 0
     errors: int = 0
-    pool = Pool(processes=DEFAULT_POOL_SIZE)
+
+    pool: Pool = Pool(processes=DEFAULT_POOL_SIZE)
     try:
-        async_results: list[tuple[Path, Any]] = [
+        async_results: list[tuple[Path, object]] = [
             (
                 path,
                 pool.apply_async(
@@ -295,6 +287,7 @@ def main() -> int:
         pool.join()
     finally:
         pool.terminate()
+
     print(
         "Summary: "
         f"files changed={changed_files}, "
@@ -306,4 +299,4 @@ def main() -> int:
 
 
 if __name__ == "__main__":
-    raise SystemExit(main())
+    sys.exit(main())

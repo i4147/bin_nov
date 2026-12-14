@@ -1,16 +1,4 @@
 #!/data/data/com.termux/files/usr/bin/env python
-
-"""
-Delete a member from a .tar.zst archive. Streams the archive through zstandard into a temporary tar, drops the requested member, and replaces the original archive with the rebuilt one without disturbing the other entries.
-
-Usage:
-    rm_from_archive ARCHIVE.tar.zst MEMBER
-
-Examples:
-    $ rm_from_archive pkg.tar.zst pkg/tests.py Runs as a script (python rm_from_archive.py) in the directory it should act on; the module can also be imported.
-
-"""
-
 from __future__ import annotations
 
 import os
@@ -19,18 +7,14 @@ import sys
 import tarfile
 import tempfile
 
-from pathlib import Path
-from typing import TYPE_CHECKING
+import zstandard as zstd
 
 
-def delete_from_tar_zst(archive_path: str | Path, file_to_delete: str) -> None:
-
-    import zstandard as zstd
-
-    if not Path(archive_path).exists():
+def delete_from_tar_zst(archive_path, file_to_delete):
+    if not os.path.exists(archive_path):
         print(f"Error: Archive '{archive_path}' not found", file=sys.stderr)
         sys.exit(1)
-    base, ext = (str(Path(archive_path).with_suffix("")), Path(archive_path).suffix)
+    base, ext = os.path.splitext(archive_path)
     if ext == ".zst":
         output_path = f"{base}_modified.tar.zst"
     else:
@@ -53,7 +37,9 @@ def delete_from_tar_zst(archive_path: str | Path, file_to_delete: str) -> None:
                     found = True
                     break
             if not found:
-                print(f"Warning: '{file_to_delete}' not found in archive", file=sys.stderr)
+                print(
+                    f"Warning: '{file_to_delete}' not found in archive", file=sys.stderr
+                )
                 shutil.copy2(archive_path, output_path)
                 print(f"Original archive copied to: {output_path}")
                 return
@@ -75,14 +61,13 @@ def delete_from_tar_zst(archive_path: str | Path, file_to_delete: str) -> None:
         with open(output_path, "wb") as f:
             f.write(compressed_output)
         print(f"✅ Success! New archive created: {output_path}")
-        print(f"   Size: {Path(output_path).stat().st_size} bytes")
+        print(f"   Size: {os.path.getsize(output_path)} bytes")
     finally:
-        if Path(tmp_path).exists():
+        if os.path.exists(tmp_path):
             os.unlink(tmp_path)
 
 
-def main() -> None:
-
+def main():
     if len(sys.argv) != 3:
         print("Usage: python script.py <archive.tar.zst> <file-to-delete>")
         print("Example: python script.py archive.tar.zst 0/document.pdf")

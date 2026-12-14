@@ -1,87 +1,85 @@
 #!/data/data/com.termux/files/usr/bin/env python
-
 """
-Report, delete or symlink the duplicate files of a directory.
+dupe_tool.py — find, delete, or symlink duplicate files.
 
-Subcommands:
+Merges these originals into one CLI:
 
-    report:
-        lists the groups
+    dupf.py       ->  report
+    findupy.py    ->  report --algorithm sha256 --json out.json
+    xordup.py     ->  report --algorithm xorhash           (or  delete --algorithm xorhash)
+    dupefix.py    ->  delete
+    dupfx.py      ->  delete --keep newest --quick-hash
+    fsimz.py      ->  delete --algorithm ppdeep
+    dedupsym.py   ->  symlink --stash-dir ~/dups
+    symdups.py    ->  symlink                              (and   restore )
 
-    delete:
-        keeps one copy and removes the rest
+Usage examples
+--------------
+    python dupe_tool.py report -d ./photos
+    python dupe_tool.py report --algorithm sha256 --json dups.json
+    python dupe_tool.py delete -d ./downloads --dry-run
+    python dupe_tool.py delete -d ./downloads --keep newest --quick-hash --trash
+    python dupe_tool.py symlink -d ./data --stash-dir ~/dups
+    python dupe_tool.py restore --manifest ~/.symlink_backup.json
 
-    symlink:
-        moves the master copies to a stash and links the others, and
-
-    restore:
-        reverses that from the manifest. Hashing is xxhash (with a quick pre-filter), the keeper is selectable and
-
-    --json/:
-
-    --dry-run:
-        help before acting.
-
-Usage:
-    duptools {report,delete,symlink,restore} [options]
-
-Subcommands:
-    report Show duplicate groups (no changes) delete Delete duplicates, keep one per group symlink Move master copies to a stash and symlink the rest restore Reverse the symlink operation from a manifest
-
-Options:
-    -d, --directory Directory to scan (default: .) -r, --recursive --no-recursive Do not scan recursively --algorithm Hash algorithm (default: xxhash; falls back to blake2b) --min-size Skip files smaller than N bytes (default: 1) --chunk-size --follow-symlinks Follow symlinks when scanning --quick-hash Use dupfx.py's head+tail quick-hash pre-filter --exclude Directory names to skip (default: .git __pycache__ ...) --json Export the found groups to a JSON file ... plus 7 more; run duptools --help for the full list.
-
-Examples:
-    $ duptools report -d ~/photos --json dupes.json
-
-Command-line script:
-    run python duptools.py or the duptools command.
-
+Third-party packages (all optional — fall back to stdlib):
+    xxhash, tqdm, ppdeep, xorhash, loguru
 """
 
 from __future__ import annotations
 
-import contextlib
+import argparse
 import hashlib
 import json
+import os
 import shutil
 import subprocess
+import sys
 import time
 from collections import defaultdict
-from concurrent.futures import ThreadPoolExecutor
-
-import argparse
-import sys
-from typing import TYPE_CHECKING, Any
+from concurrent.futures import ProcessPoolExecutor, ThreadPoolExecutor
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Iterable, Optional, Sequence
+from typing import Dict, Iterable, List, Optional, Sequence, Set, Tuple
 
 try:
-    import xxhash
+    import xxhash  # type: ignore
 
     _HAS_XXHASH = True
 except ImportError:
     _HAS_XXHASH = False
+
 try:
-    from tqdm import tqdm
+    from tqdm import tqdm  # type: ignore
 except ImportError:
-    tqdm: Any = None
+    tqdm = None  # type: ignore
+
 try:
-    import ppdeep
+    import ppdeep  # type: ignore
 
     _HAS_PPDEEP = True
 except ImportError:
     _HAS_PPDEEP = False
+
 try:
-    from xorhash import get_xorhash
+    from xorhash import get_xorhash  # type: ignore
 
     _HAS_XORHASH = True
 except ImportError:
     _HAS_XORHASH = False
-CHUNK_SIZE: int = 8192
-BIG_CHUNK_SIZE: int = 32768
-QUICK_HEAD: int = 4096
+
+CHUNK_SIZE = 8192
+BIG_CHUNK_SIZE = 32768
+QUICK_HEAD = 4096
+DEFAULT_WORKERS = 8
+DEFAULT_EXCLUDES = (
+    ".git",
+    "__pycache__",
+    ".mypy_cache",
+    ".ruff_cache",
+    ".venv",
+    "node_modules",
+)
 DEFAULT_SYMLINK_MANIFEST = Path.home() / ".symlink_backup.json"
 DEFAULT_STASH_DIR = Path.home() / "dups"
 
@@ -91,20 +89,17 @@ def info(msg: str) -> None:
 
 
 def warn(msg: str) -> None:
-
     print(f"[WARN] {msg}", file=sys.stderr)
 
 
 def err(msg: str) -> None:
-
     print(f"[ERROR] {msg}", file=sys.stderr)
 
 
 def _new_hasher(algorithm: str):
-
     if algorithm == "xxhash" and _HAS_XXHASH:
         return xxhash.xxh64()
-    if algorithm in {"blake2b", "xxhash"}:
+    if algorithm == "blake2b" or algorithm == "xxhash":
         return hashlib.blake2b(digest_size=16)
     if algorithm == "sha256":
         return hashlib.sha256()
@@ -114,8 +109,7 @@ def _new_hasher(algorithm: str):
         return _XorHasher()
     if algorithm == "ppdeep":
         return _PPDeepHasher()
-    msg = f"Unknown algorithm: {algorithm!r}"
-    raise ValueError(msg)
+    raise ValueError(f"Unknown algorithm: {algorithm!r}")
 
 
 class _XorHasher:
@@ -134,10 +128,9 @@ class _XorHasher:
 
 
 class _PPDeepHasher:
-    __slots__ = ("_buf", "_h")
+    __slots__ = ("_h", "_buf")
 
     def __init__(self) -> None:
-
         self._h = hashlib.blake2b(digest_size=8)
         self._buf = bytearray()
 
@@ -152,18 +145,22 @@ class _PPDeepHasher:
         return self._h.hexdigest()
 
 
-def hash_file(path: Path, algorithm: str = "xxhash", chunk_size: int = BIG_CHUNK_SIZE) -> Optional[str]:
+def hash_file(
+    path: Path, algorithm: str = "xxhash", chunk_size: int = BIG_CHUNK_SIZE
+) -> Optional[str]:
     if algorithm == "ppdeep" and _HAS_PPDEEP:
         try:
             return ppdeep.hash_from_file(str(path))
         except Exception as e:
             warn(f"ppdeep failed on {path}: {e}")
             return None
+
     try:
         if not path.stat().st_size:
             return ""
     except OSError:
         return None
+
     h = _new_hasher(algorithm)
     try:
         with path.open("rb") as f:
@@ -178,7 +175,6 @@ def hash_file(path: Path, algorithm: str = "xxhash", chunk_size: int = BIG_CHUNK
 
 
 def quick_hash(path: Path, head: int = QUICK_HEAD) -> Optional[str]:
-
     try:
         size = path.stat().st_size
         h = hashlib.blake2b(digest_size=8)
@@ -246,8 +242,10 @@ def find_duplicates(
         except OSError:
             continue
     candidates = [p for group in by_size.values() if len(group) > 1 for p in group]
+
     if not candidates:
         return {}
+
     if quick_first:
         by_quick: dict[str, list[Path]] = defaultdict(list)
         with ThreadPoolExecutor(max_workers=workers) as ex:
@@ -257,6 +255,7 @@ def find_duplicates(
         candidates = [p for g in by_quick.values() if len(g) > 1 for p in g]
         if not candidates:
             return {}
+
     by_hash: dict[str, list[Path]] = defaultdict(list)
     jobs = [(p, algorithm, chunk_size) for p in candidates]
     if workers <= 1:
@@ -273,13 +272,13 @@ def find_duplicates(
     finally:
         if workers > 1:
             pool.shutdown(wait=True)
+
     return {h: g for h, g in by_hash.items() if len(g) > 1}
 
 
 def select_keeper(group: list[Path], policy: str) -> Path:
     if not group:
-        msg = "empty group"
-        raise ValueError(msg)
+        raise ValueError("empty group")
     if policy == "first":
         return min(group, key=str)
     if policy == "oldest":
@@ -292,12 +291,10 @@ def select_keeper(group: list[Path], policy: str) -> Path:
 
 
 def _trash_available() -> bool:
-
     return shutil.which("gio") is not None
 
 
 def _delete_file(path: Path, use_trash: bool) -> bool:
-
     try:
         if use_trash and _trash_available():
             subprocess.run(["gio", "trash", str(path)], check=True)
@@ -310,13 +307,11 @@ def _delete_file(path: Path, use_trash: bool) -> bool:
 
 
 def cmd_report(args: argparse.Namespace) -> int:
-
-    from dh import MAX_WORKERS, atomic_write
-
     root = Path(args.directory).resolve()
     if not root.is_dir():
         err(f"{root} is not a directory")
         return 1
+
     files = collect_files(
         root,
         recursive=args.recursive,
@@ -328,13 +323,15 @@ def cmd_report(args: argparse.Namespace) -> int:
     groups = find_duplicates(
         files,
         algorithm=args.algorithm,
-        workers=MAX_WORKERS,
+        workers=args.workers,
         quick_first=args.quick_hash,
         chunk_size=args.chunk_size,
     )
+
     if not groups:
         print("No duplicates found.")
         return 0
+
     wasted = 0
     print(f"\nFound {len(groups)} duplicate group(s):")
     for i, (h, group) in enumerate(sorted(groups.items()), 1):
@@ -350,12 +347,14 @@ def cmd_report(args: argparse.Namespace) -> int:
             except ValueError:
                 rel = p
             print(f"  • {rel}")
-    print(f"\nTotal recoverable space: {wasted:,} bytes ({wasted / 1024 / 1024:.2f} MB)")
+    print(
+        f"\nTotal recoverable space: {wasted:,} bytes ({wasted / 1024 / 1024:.2f} MB)"
+    )
+
     if args.json:
         out = {h: [str(p) for p in group] for h, group in groups.items()}
         try:
-            atomic_write(
-                Path(args.json),
+            Path(args.json).write_text(
                 json.dumps(out, indent=2, ensure_ascii=False),
                 encoding="utf-8",
             )
@@ -367,12 +366,11 @@ def cmd_report(args: argparse.Namespace) -> int:
 
 
 def cmd_delete(args: argparse.Namespace) -> int:
-    from dh import MAX_WORKERS
-
     root = Path(args.directory).resolve()
     if not root.is_dir():
         err(f"{root} is not a directory")
         return 1
+
     files = collect_files(
         root,
         recursive=args.recursive,
@@ -384,20 +382,23 @@ def cmd_delete(args: argparse.Namespace) -> int:
     groups = find_duplicates(
         files,
         algorithm=args.algorithm,
-        workers=MAX_WORKERS,
+        workers=args.workers,
         quick_first=args.quick_hash,
         chunk_size=args.chunk_size,
     )
     if not groups:
         print("No duplicates found.")
         return 0
+
     total_groups = len(groups)
     total_dups = sum(len(g) - 1 for g in groups.values())
     info(f"{total_groups} group(s), {total_dups} duplicate file(s) to remove")
+
     use_trash = args.trash if args.trash is not None else _trash_available()
+
     deleted = 0
     freed = 0
-    for group in groups.values():
+    for h, group in groups.items():
         keeper = select_keeper(group, args.keep)
         for p in group:
             if p == keeper:
@@ -415,6 +416,7 @@ def cmd_delete(args: argparse.Namespace) -> int:
                 deleted += 1
                 freed += size
                 print(f"Deleted: {p}")
+
     print(
         f"\n{'[DRY RUN] ' if args.dry_run else ''}"
         f"Removed {deleted} file(s), freed {freed:,} bytes "
@@ -423,7 +425,7 @@ def cmd_delete(args: argparse.Namespace) -> int:
     return 0
 
 
-@dataclass(slots=True)
+@dataclass
 class SymlinkOp:
     symlink: str
     target: str
@@ -431,15 +433,14 @@ class SymlinkOp:
 
 
 def cmd_symlink(args: argparse.Namespace) -> int:
-
-    from dh import MAX_WORKERS, atomic_write
-
     root = Path(args.directory).resolve()
     if not root.is_dir():
         err(f"{root} is not a directory")
         return 1
+
     stash = Path(args.stash_dir).expanduser().resolve()
     manifest_path = Path(args.manifest).expanduser()
+
     files = collect_files(
         root,
         recursive=args.recursive,
@@ -451,15 +452,17 @@ def cmd_symlink(args: argparse.Namespace) -> int:
     groups = find_duplicates(
         files,
         algorithm=args.algorithm,
-        workers=MAX_WORKERS,
+        workers=args.workers,
         quick_first=args.quick_hash,
         chunk_size=args.chunk_size,
     )
     if not groups:
         print("No duplicates found.")
         return 0
+
     if not args.dry_run:
         stash.mkdir(parents=True, exist_ok=True)
+
     manifest: dict = {}
     if manifest_path.exists():
         try:
@@ -468,6 +471,7 @@ def cmd_symlink(args: argparse.Namespace) -> int:
             manifest = {}
     operations: list[dict] = manifest.get("operations", [])
     stash_map: dict[str, dict] = manifest.get("stash", {})
+
     info(f"{len(groups)} duplicate group(s)")
     for h, group in groups.items():
         keeper = select_keeper(group, args.prefer)
@@ -477,6 +481,7 @@ def cmd_symlink(args: argparse.Namespace) -> int:
             continue
         stashed_name = f"{h[:16]}__{keeper.name}"
         stashed_path = stash / stashed_name
+
         if args.dry_run:
             print(f"[DRY RUN] move {keeper} -> {stashed_path}")
         elif not stashed_path.exists():
@@ -486,12 +491,14 @@ def cmd_symlink(args: argparse.Namespace) -> int:
             except OSError as e:
                 warn(f"could not move {keeper}: {e}")
                 continue
-        elif keeper.exists():
-            try:
-                keeper.unlink()
-                print(f"removed original file: {keeper}")
-            except OSError as e:
-                warn(f"could not remove {keeper}: {e}")
+        else:
+            if keeper.exists():
+                try:
+                    keeper.unlink()
+                    print(f"removed original file: {keeper}")
+                except OSError as e:
+                    warn(f"could not remove {keeper}: {e}")
+
         for p in group:
             if p == keeper:
                 continue
@@ -510,25 +517,29 @@ def cmd_symlink(args: argparse.Namespace) -> int:
             except OSError as e:
                 warn(f"could not symlink {p}: {e}")
                 continue
-            operations.append({
-                "symlink": str(p),
-                "target": str(target_resolved),
-                "size": size,
-            })
+            operations.append(
+                {
+                    "symlink": str(p),
+                    "target": str(target_resolved),
+                    "size": size,
+                }
+            )
+
         stash_map[str(stashed_path)] = {
             "hash": h,
             "originals": [str(p) for p in group],
         }
+
     if args.dry_run:
         print("dry-run complete; no changes written.")
         return 0
+
     manifest["operations"] = operations
     manifest["stash"] = stash_map
     manifest["updated"] = time.strftime("%Y-%m-%dT%H:%M:%S")
     try:
         manifest_path.parent.mkdir(parents=True, exist_ok=True)
-        atomic_write(
-            manifest_path,
+        manifest_path.write_text(
             json.dumps(manifest, indent=2, ensure_ascii=False),
             encoding="utf-8",
         )
@@ -540,18 +551,20 @@ def cmd_symlink(args: argparse.Namespace) -> int:
 
 
 def cmd_restore(args: argparse.Namespace) -> int:
-
     manifest_path = Path(args.manifest).expanduser()
     if not manifest_path.exists():
         err(f"manifest not found: {manifest_path}")
         return 1
+
     try:
         manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
     except Exception as e:
         err(f"could not read manifest: {e}")
         return 1
+
     stash_map: dict = manifest.get("stash", {})
     operations: list[dict] = manifest.get("operations", [])
+
     restored = 0
     for op in operations:
         link = Path(op["symlink"])
@@ -570,11 +583,16 @@ def cmd_restore(args: argparse.Namespace) -> int:
                 restored += 1
             except OSError as e:
                 warn(f"could not restore {link}: {e}")
+
     if not args.dry_run:
         for stash_path in stash_map:
-            with contextlib.suppress(OSError):
+            try:
                 Path(stash_path).unlink()
-        backup = manifest_path.with_suffix(manifest_path.suffix + f".restored.{int(time.time())}")
+            except OSError:
+                pass
+        backup = manifest_path.with_suffix(
+            manifest_path.suffix + f".restored.{int(time.time())}"
+        )
         try:
             manifest_path.rename(backup)
             info(f"manifest renamed to {backup}")
@@ -585,9 +603,9 @@ def cmd_restore(args: argparse.Namespace) -> int:
 
 
 def _add_scan_args(p: argparse.ArgumentParser, *, recursive_default: bool) -> None:
-    from dh import SKIP_DIRS
-
-    p.add_argument("-d", "--directory", default=".", help="Directory to scan (default: .)")
+    p.add_argument(
+        "-d", "--directory", default=".", help="Directory to scan (default: .)"
+    )
     p.add_argument(
         "-r",
         "--recursive",
@@ -596,51 +614,52 @@ def _add_scan_args(p: argparse.ArgumentParser, *, recursive_default: bool) -> No
         help=f"Scan recursively (default: {recursive_default})",
     )
     p.add_argument(
-        "-n",
         "--no-recursive",
         dest="recursive",
         action="store_false",
         help="Do not scan recursively",
     )
     p.add_argument(
-        "-a",
         "--algorithm",
         choices=("xxhash", "blake2b", "sha256", "md5", "xorhash", "ppdeep"),
         default="xxhash",
         help="Hash algorithm (default: xxhash; falls back to blake2b)",
     )
     p.add_argument(
-        "-m",
         "--min-size",
         type=int,
         default=1,
         help="Skip files smaller than N bytes (default: 1)",
     )
     p.add_argument(
-        "-c",
+        "--workers",
+        type=int,
+        default=DEFAULT_WORKERS,
+        help=f"Parallel hashing workers (default: {DEFAULT_WORKERS})",
+    )
+    p.add_argument(
         "--chunk-size",
         type=int,
         default=BIG_CHUNK_SIZE,
         help=f"Read size in bytes (default: {BIG_CHUNK_SIZE})",
     )
-    p.add_argument("-f", "--follow-symlinks", action="store_true", help="Follow symlinks when scanning")
     p.add_argument(
-        "-q",
+        "--follow-symlinks", action="store_true", help="Follow symlinks when scanning"
+    )
+    p.add_argument(
         "--quick-hash",
         action="store_true",
         help="Use dupfx.py's head+tail quick-hash pre-filter",
     )
     p.add_argument(
-        "-e",
         "--exclude",
         nargs="+",
-        default=list(SKIP_DIRS),
+        default=list(DEFAULT_EXCLUDES),
         help="Directory names to skip (default: .git __pycache__ ...)",
     )
 
 
 def build_parser() -> argparse.ArgumentParser:
-
     parser = argparse.ArgumentParser(
         prog="dupe_tool.py",
         description="Find, delete, or symlink duplicate files.",
@@ -658,27 +677,28 @@ def build_parser() -> argparse.ArgumentParser:
         ),
     )
     sub = parser.add_subparsers(dest="command", required=True)
+
     p = sub.add_parser("report", help="Show duplicate groups (no changes)")
     _add_scan_args(p, recursive_default=True)
-    p.add_argument("-j", "--json", metavar="PATH", help="Export the found groups to a JSON file")
+    p.add_argument(
+        "--json", metavar="PATH", help="Export the found groups to a JSON file"
+    )
     p.set_defaults(func=cmd_report)
+
     p = sub.add_parser("delete", help="Delete duplicates, keep one per group")
     _add_scan_args(p, recursive_default=True)
     p.add_argument(
-        "-D",
         "--dry-run",
         action="store_true",
         help="Print what would be deleted without deleting",
     )
     p.add_argument(
-        "-k",
         "--keep",
         choices=("first", "oldest", "newest"),
         default="oldest",
         help="Which file to keep in each group (default: oldest)",
     )
     p.add_argument(
-        "-t",
         "--trash",
         dest="trash",
         action="store_true",
@@ -686,55 +706,53 @@ def build_parser() -> argparse.ArgumentParser:
         help="Move to trash via 'gio' instead of unlink",
     )
     p.add_argument(
-        "-N",
         "--no-trash",
         dest="trash",
         action="store_false",
         help="Always unlink (never use gio trash)",
     )
     p.set_defaults(func=cmd_delete)
-    p = sub.add_parser("symlink", help="Move master copies to a stash and symlink the rest")
+
+    p = sub.add_parser(
+        "symlink", help="Move master copies to a stash and symlink the rest"
+    )
     _add_scan_args(p, recursive_default=True)
     p.add_argument(
-        "-R",
         "--dry-run",
         action="store_true",
         help="Print what would be done without making changes",
     )
     p.add_argument(
-        "-s",
         "--stash-dir",
         default=str(DEFAULT_STASH_DIR),
         help=f"Directory to store master copies (default: {DEFAULT_STASH_DIR})",
     )
     p.add_argument(
-        "-M",
         "--manifest",
         default=str(DEFAULT_SYMLINK_MANIFEST),
         help=f"Manifest path (default: {DEFAULT_SYMLINK_MANIFEST})",
     )
     p.add_argument(
-        "-p",
         "--prefer",
         choices=("first", "oldest", "newest", "shortest-name"),
         default="shortest-name",
         help="Which file becomes the master (default: shortest-name)",
     )
     p.set_defaults(func=cmd_symlink)
+
     p = sub.add_parser("restore", help="Reverse the symlink operation from a manifest")
     p.add_argument(
-        "-A",
         "--manifest",
         default=str(DEFAULT_SYMLINK_MANIFEST),
         help=f"Manifest path (default: {DEFAULT_SYMLINK_MANIFEST})",
     )
     p.add_argument(
-        "-y",
         "--dry-run",
         action="store_true",
         help="Print what would be done without making changes",
     )
     p.set_defaults(func=cmd_restore)
+
     return parser
 
 

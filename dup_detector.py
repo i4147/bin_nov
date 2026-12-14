@@ -1,58 +1,33 @@
 #!/data/data/com.termux/files/usr/bin/env python
-
-"""
-Detect and refactor the duplicate Python objects of a tree. Hashes the top-level definitions, writes the exact duplicate JSON report, with -r moves the ones appearing more than five times into utils.py and updates the imports, and -f adds a fuzzy report (ssdeep + rapidfuzz) of the objects above 50 % similarity.
-
-Usage:
-    dup_detector [-r] [-f]
-
-Options:
-    -r, --refactor Move duplicates with >5 appearances to utils.py and update imports. -f, --fuzzy Generate a report for objects with >50% similarity using ssdeep and rapidfuzz.
-
-Examples:
-    $ dup_detector -f
-
-Command-line script:
-    run python dup_detector.py or the dup_detector command.
-
-"""
-
 from __future__ import annotations
 
 import argparse
 import ast
 import hashlib
 import json
+import multiprocessing
 import os
+import sys
 from collections import defaultdict
 
-from typing import TYPE_CHECKING
-import multiprocessing
-from pathlib import Path
-import sys
-from typing import TextIO
-from typing import Any
-
 try:
-    from rapidfuzz import fuzz
     import ssdeep
+    from rapidfuzz import fuzz
 except ImportError:
     print("Please install dependencies: pip install ssdeep rapidfuzz")
     sys.exit(1)
 
 
-def get_py_files(directory: str | Path):
-
+def get_py_files(directory):
     py_files = []
     for root, _, files in os.walk(directory):
         for f in files:
             if f.endswith(".py") and f != "utils.py":
-                py_files.append(Path(root).joinpath(f))
+                py_files.append(os.path.join(root, f))
     return py_files
 
 
-def extract_objects(path: Path):
-
+def extract_objects(path):
     try:
         with open(path, "r", encoding="utf-8") as f:
             source = f.read()
@@ -80,28 +55,29 @@ def extract_objects(path: Path):
         if obj_type and name:
             src_code = ast.unparse(node)
             content_hash = hashlib.sha256(src_code.encode("utf-8")).hexdigest()
-            objects.append({
-                "object_type": obj_type,
-                "object_name": name,
-                "source_code": src_code,
-                "reference_file": path,
-                "content_hash": content_hash,
-                "start_line": node.lineno,
-                "end_line": node.end_lineno,
-                "ssdeep_hash": ssdeep.hash(src_code),
-            })
+            objects.append(
+                {
+                    "object_type": obj_type,
+                    "object_name": name,
+                    "source_code": src_code,
+                    "reference_file": path,
+                    "content_hash": content_hash,
+                    "start_line": node.lineno,
+                    "end_line": node.end_lineno,
+                    "ssdeep_hash": ssdeep.hash(src_code),
+                }
+            )
     return objects
 
 
-def process_file(path: Path):
+def process_file(path):
     return extract_objects(path)
 
 
 def save_exact_duplicates(
-    all_objects: list[Any],
-    output_file: str = "exact_duplicates.json",
+    all_objects,
+    output_file="exact_duplicates.json",
 ):
-
     hash_groups = defaultdict(list)
     for obj in all_objects:
         hash_groups[obj["content_hash"]].append(obj)
@@ -111,16 +87,18 @@ def save_exact_duplicates(
         if occurrence_count <= 1:
             continue
         for obj in group:
-            duplicate_objects.append({
-                "object_type": obj["object_type"],
-                "object_name": obj["object_name"],
-                "source_code": obj["source_code"],
-                "reference_file": obj["reference_file"],
-                "content_hash": content_hash,
-                "occurrence_count": occurrence_count,
-                "start_line": obj["start_line"],
-                "end_line": obj["end_line"],
-            })
+            duplicate_objects.append(
+                {
+                    "object_type": obj["object_type"],
+                    "object_name": obj["object_name"],
+                    "source_code": obj["source_code"],
+                    "reference_file": obj["reference_file"],
+                    "content_hash": content_hash,
+                    "occurrence_count": occurrence_count,
+                    "start_line": obj["start_line"],
+                    "end_line": obj["end_line"],
+                }
+            )
     duplicate_objects.sort(
         key=lambda obj: (
             -obj["occurrence_count"],
@@ -131,7 +109,6 @@ def save_exact_duplicates(
     )
 
     def write_json(path: str, data: list[dict]) -> None:
-
         with open(path, "w", encoding="utf-8") as file:
             json.dump(data, file, indent=4)
 
@@ -142,18 +119,24 @@ def save_exact_duplicates(
         "constant": "constant_duplicates.json",
     }
     for object_type, path in output_files.items():
-        type_duplicates = [obj for obj in duplicate_objects if obj["object_type"] == object_type]
+        type_duplicates = [
+            obj for obj in duplicate_objects if obj["object_type"] == object_type
+        ]
         write_json(path, type_duplicates)
-        print(f"[+] Saved {len(type_duplicates)} {object_type} duplicate instances to {path}")
-    print(f"[+] Saved {len(duplicate_objects)} exact duplicate instances to {output_file}")
+        print(
+            f"[+] Saved {len(type_duplicates)} {object_type} "
+            f"duplicate instances to {path}"
+        )
+    print(
+        f"[+] Saved {len(duplicate_objects)} exact duplicate instances to {output_file}"
+    )
     return hash_groups
 
 
-def refactor_duplicates(hash_groups: dict[str, Any]) -> None:
-
+def refactor_duplicates(hash_groups):
     utils_path = "utils.py"
     utils_content = ""
-    if Path(utils_path).exists():
+    if os.path.exists(utils_path):
         with open(utils_path, "r", encoding="utf-8") as f:
             utils_content = f.read()
     file_imports = defaultdict(set)
@@ -170,7 +153,11 @@ def refactor_duplicates(hash_groups: dict[str, Any]) -> None:
         with open(path, "r", encoding="utf-8") as f:
             lines = f.readlines()
         objs_to_remove = [
-            obj for group in hash_groups.values() if len(group) > 5 for obj in group if obj["reference_file"] == path
+            obj
+            for group in hash_groups.values()
+            if len(group) > 5
+            for obj in group
+            if obj["reference_file"] == path
         ]
         objs_to_remove.sort(key=lambda x: x["start_line"], reverse=True)
         for obj in objs_to_remove:
@@ -191,11 +178,12 @@ def refactor_duplicates(hash_groups: dict[str, Any]) -> None:
     print(f"[+] Refactored {len(file_imports)} files.")
 
 
-def generate_fuzzy_report(all_objects: list[Any], output_file: Path | str = "fuzzy_duplicates.json") -> None:
-
+def generate_fuzzy_report(all_objects, output_file="fuzzy_duplicates.json"):
     report = []
     n = len(all_objects)
-    print("[*] Calculating fuzzy similarities (this may take a while for large codebases)...")
+    print(
+        "[*] Calculating fuzzy similarities (this may take a while for large codebases)..."
+    )
     for i in range(n):
         for j in range(i + 1, n):
             obj1 = all_objects[i]
@@ -206,30 +194,33 @@ def generate_fuzzy_report(all_objects: list[Any], output_file: Path | str = "fuz
             if ssdeep_sim > 0:
                 ratio = fuzz.ratio(obj1["source_code"], obj2["source_code"])
                 if ratio > 50.0:
-                    report.append({
-                        "object_1": {
-                            "type": obj1["object_type"],
-                            "name": obj1["object_name"],
-                            "file": obj1["reference_file"],
-                            "source_code": obj1["source_code"],
-                        },
-                        "object_2": {
-                            "type": obj2["object_type"],
-                            "name": obj2["object_name"],
-                            "file": obj2["reference_file"],
-                            "source_code": obj2["source_code"],
-                        },
-                        "similarity_percentage": round(ratio, 2),
-                        "ssdeep_score": ssdeep_sim,
-                    })
+                    report.append(
+                        {
+                            "object_1": {
+                                "type": obj1["object_type"],
+                                "name": obj1["object_name"],
+                                "file": obj1["reference_file"],
+                                "source_code": obj1["source_code"],
+                            },
+                            "object_2": {
+                                "type": obj2["object_type"],
+                                "name": obj2["object_name"],
+                                "file": obj2["reference_file"],
+                                "source_code": obj2["source_code"],
+                            },
+                            "similarity_percentage": round(ratio, 2),
+                            "ssdeep_score": ssdeep_sim,
+                        }
+                    )
     with open(output_file, "w", encoding="utf-8") as f:
         json.dump(report, f, indent=4)
     print(f"[+] Saved {len(report)} fuzzy duplicate pairs to {output_file}")
 
 
-def main() -> None:
-
-    parser = argparse.ArgumentParser(description="Detect and refactor duplicate Python objects.")
+def main():
+    parser = argparse.ArgumentParser(
+        description="Detect and refactor duplicate Python objects."
+    )
     parser.add_argument(
         "-r",
         "--refactor",
@@ -260,4 +251,4 @@ def main() -> None:
 
 if __name__ == "__main__":
     multiprocessing.freeze_support()
-    raise SystemExit(main())
+    main()

@@ -1,21 +1,8 @@
 #!/data/data/com.termux/files/usr/bin/env python
-
-"""
-Convert Windows .bat scripts into executable bash scripts. Translates the common batch commands (echo, cd, dir, del, copy, move, ren, type, findstr, if exist ...) and %VAR% variables into their shell equivalents. Every *.bat below the given directory becomes a *.sh with mode 755 and the original is removed.
-
-Usage:
-    bat2bash [DIRECTORY]
-
-Examples:
-    $ bat2bash ./scripts Runs as a script (python bat2bash.py) in the directory it should act on; the module can also be imported.
-
-"""
-
 from __future__ import annotations
 
 import re
 import sys
-
 from pathlib import Path
 
 
@@ -39,12 +26,11 @@ class BatToShConverter:
         r"^if\s+not\s+exist\s+": "if [ ! -f ",
     }
 
-    def __init__(self) -> None:
+    def __init__(self):
         self.converted_count = 0
         self.error_count = 0
 
     def convert_line(self, line: str) -> str:
-
         line = line.rstrip("\r\n")
         if not line.strip() or line.strip().startswith("REM"):
             if line.strip().startswith("REM"):
@@ -84,7 +70,6 @@ class BatToShConverter:
         return "".join(converted_lines)
 
     def process_directory(self, directory: Path | None = None) -> None:
-
         if directory is None:
             directory = Path.cwd()
         if not directory.exists():
@@ -119,8 +104,7 @@ class BatToShConverter:
         print("=" * 40)
 
 
-def main() -> None:
-
+def main():
     target_dir = Path(sys.argv[1]) if len(sys.argv) > 1 else Path.cwd()
     converter = BatToShConverter()
     converter.process_directory(target_dir)

@@ -1,46 +1,73 @@
 #!/data/data/com.termux/files/usr/bin/env python
-
 """
-Extract every PDF page into its own text file. Chooses between pdfminer, pypdf, PyMuPDF and pdfplumber (-b), writes one file per page into <pdf_dir>/<stem>/ with a configurable name template, uses threads for the pymupdf/plumber backends and processes the rest, with --skip-existing for the resumes.
+pdf_pages_to_txt.py — Extract each PDF page into its own .txt file.
 
-Usage:
-    pdf2page [inputs ...] [-b pdfminer|pymupdf|pypdf|pdfplumber] [--name-template T]
+Merged from: pdftotxt.py, perpage.py, pp_fitz.py, pp_pdfminer.py,
+             pp_pdfminer2.py, pp_plumber.py, pp_pymupdf.py, pp_pypdf.py,
+             pp_pypdf2.py, ppminer.py
 
-Positional arguments:
-    inputs ... PDF files and/or directories (default: cwd).
+Third-party dependencies (install whichever backend you use; all optional):
 
-Options:
-    -b, --backend PDF library backend (default: pdfminer). -o, --output-dir Base output directory (default: <pdf_dir>/<stem>/). -P, --parallel Parallelism mode (default: auto — thread for pymupdf/plumber, process for pypdf/pypdf2/pdfminer). --name-template Output filename template. Placeholders: {stem} {page} {total} {w}. Default: page_{page:0{w}d}.txt -e, --encoding Output file encoding (default: utf-8). --skip-existing Skip pages whose output file already exists. --no-recursive Do not descend into subdirectories. --sort Sort text blocks top-to-bottom/left-to-right (pymupdf backend only). --password Password for encrypted PDFs (pdfminer backend). -m, --maxpages Maximum pages per PDF (0 = all). ... plus 9 more; run pdf2page --help for the full list.
+    pdfplumber      (backend: plumber)
+    PyMuPDF         (backend: fitz)   -> import name: fitz
+    pypdf           (backend: pypdf)
+    PyPDF2          (backend: pypdf2)
+    pdfminer.six    (backend: pdfminer)
 
-Examples:
-    $ pdf2page book.pdf -b pymupdf
+No third-party code is imported at module load: backends are lazy-imported
+inside worker functions so the script runs with only the backend you use.
 
-Command-line script:
-    run python pdf2page.py or the pdf2page command.
+Usage examples
+--------------
+    # default backend (pdfminer), parallel, all PDFs in cwd:
+    python pdf_pages_to_txt.py
 
+    # single PDF via PyMuPDF with 8 threads, sorted text:
+    python pdf_pages_to_txt.py -b fitz --sort -P thread -w 8 book.pdf
+
+    # every PDF under ./input, skipping pages already extracted:
+    python pdf_pages_to_txt.py -b plumber --skip-existing ./input
+
+    # pypdf2 backend with per-page files named `<stem>_0001.txt`:
+    python pdf_pages_to_txt.py -b pypdf2 --name-template '{stem}_{page:0{w}d}.txt' a.pdf
+
+    # pdfminer with detailed LAParams tweaks:
+    python pdf_pages_to_txt.py -b pdfminer --char-margin 1.5 --line-margin 0.3 --detect-vertical b.pdf
+
+Original script equivalents
+---------------------------
+    pdftotxt.py      ->  python pdf_pages_to_txt.py -b plumber --name-template '{stem}_{page:0{w}d}.txt' <pdf>
+    perpage.py       ->  python pdf_pages_to_txt.py -b pypdf2  --name-template '{stem}_{page:0{w}d}.txt' <pdf>
+    pp_fitz.py       ->  python pdf_pages_to_txt.py -b fitz     -P thread  -w 8 <pdf...>
+    pp_pdfminer.py   ->  python pdf_pages_to_txt.py -b pdfminer -P process -w 8 <pdf>
+    pp_pdfminer2.py  ->  python pdf_pages_to_txt.py -b pdfminer --char-margin 2.0 ... <pdf...>
+    pp_plumber.py    ->  python pdf_pages_to_txt.py -b plumber  -P thread  -w 8 <pdf...>
+    pp_pymupdf.py    ->  python pdf_pages_to_txt.py -b fitz     --sort -P thread -w 8 <pdf...>
+    pp_pypdf.py      ->  python pdf_pages_to_txt.py -b pypdf    -P process -w 8 <pdf>
+    pp_pypdf2.py     ->  python pdf_pages_to_txt.py -b pypdf2   -P process -w 8 <pdf>
+    ppminer.py       ->  python pdf_pages_to_txt.py -b pdfminer -P process -w 8 <pdf|dir...>
 """
 
 from __future__ import annotations
 
-from concurrent.futures import ProcessPoolExecutor, ThreadPoolExecutor, as_completed
-
 import argparse
 import sys
+from concurrent.futures import ProcessPoolExecutor, ThreadPoolExecutor, as_completed
 from pathlib import Path
-from typing import TYPE_CHECKING
-from typing import Any, Sequence
+from typing import Dict, List, Sequence, Tuple
 
 
-def _extract_plumber(pdf_path: str, page_indices: Sequence[int], opts: dict) -> list[tuple[int, str]]:
-
-    import pdfplumber
+def _extract_plumber(
+    pdf_path: str, page_indices: Sequence[int], opts: dict
+) -> list[tuple[int, str]]:
+    import pdfplumber  # noqa: F401
 
     out: list[tuple[int, str]] = []
     with pdfplumber.open(pdf_path) as pdf:
         for idx in page_indices:
             try:
                 text = pdf.pages[idx].extract_text() or ""
-            except Exception as exc:
+            except Exception as exc:  # noqa: BLE001
                 print(
                     f"Error extracting page {idx + 1} from {pdf_path}: {exc}",
                     file=sys.stderr,
@@ -50,19 +77,20 @@ def _extract_plumber(pdf_path: str, page_indices: Sequence[int], opts: dict) -> 
     return out
 
 
-def _extract_pymupdf(pdf_path: str, page_indices: Sequence[int], opts: dict) -> list[tuple[int, str]]:
-
-    import pymupdf
+def _extract_fitz(
+    pdf_path: str, page_indices: Sequence[int], opts: dict
+) -> list[tuple[int, str]]:
+    import fitz  # type: ignore
 
     sort = bool(opts.get("sort", False))
     out: list[tuple[int, str]] = []
-    doc = pymupdf.open(pdf_path)
+    doc = fitz.open(pdf_path)
     try:
         for idx in page_indices:
             try:
                 page = doc[idx]
                 text = page.get_text("text", sort=True) if sort else page.get_text()
-            except Exception as exc:
+            except Exception as exc:  # noqa: BLE001
                 print(
                     f"Error extracting page {idx + 1} from {pdf_path}: {exc}",
                     file=sys.stderr,
@@ -74,9 +102,10 @@ def _extract_pymupdf(pdf_path: str, page_indices: Sequence[int], opts: dict) -> 
     return out
 
 
-def _extract_pypdf(pdf_path: str, page_indices: Sequence[int], opts: dict) -> list[tuple[int, str]]:
-
-    from pypdf import PdfReader
+def _extract_pypdf(
+    pdf_path: str, page_indices: Sequence[int], opts: dict
+) -> list[tuple[int, str]]:
+    from pypdf import PdfReader  # type: ignore
 
     out: list[tuple[int, str]] = []
     with open(pdf_path, "rb") as fh:
@@ -84,7 +113,7 @@ def _extract_pypdf(pdf_path: str, page_indices: Sequence[int], opts: dict) -> li
         for idx in page_indices:
             try:
                 text = reader.pages[idx].extract_text() or ""
-            except Exception as exc:
+            except Exception as exc:  # noqa: BLE001
                 print(
                     f"Error extracting page {idx + 1} from {pdf_path}: {exc}",
                     file=sys.stderr,
@@ -94,9 +123,10 @@ def _extract_pypdf(pdf_path: str, page_indices: Sequence[int], opts: dict) -> li
     return out
 
 
-def _extract_pypdf2(pdf_path: str, page_indices: Sequence[int], opts: dict) -> list[tuple[int, str]]:
-
-    import PyPDF2
+def _extract_pypdf2(
+    pdf_path: str, page_indices: Sequence[int], opts: dict
+) -> list[tuple[int, str]]:
+    import PyPDF2  # type: ignore
 
     out: list[tuple[int, str]] = []
     with open(pdf_path, "rb") as fh:
@@ -104,7 +134,7 @@ def _extract_pypdf2(pdf_path: str, page_indices: Sequence[int], opts: dict) -> l
         for idx in page_indices:
             try:
                 text = reader.pages[idx].extract_text() or ""
-            except Exception as exc:
+            except Exception as exc:  # noqa: BLE001
                 print(
                     f"Error extracting page {idx + 1} from {pdf_path}: {exc}",
                     file=sys.stderr,
@@ -114,10 +144,11 @@ def _extract_pypdf2(pdf_path: str, page_indices: Sequence[int], opts: dict) -> l
     return out
 
 
-def _extract_pdfminer(pdf_path: str, page_indices: Sequence[int], opts: dict) -> list[tuple[int, str]]:
-
-    from pdfminer.high_level import extract_text
-    from pdfminer.layout import LAParams
+def _extract_pdfminer(
+    pdf_path: str, page_indices: Sequence[int], opts: dict
+) -> list[tuple[int, str]]:
+    from pdfminer.high_level import extract_text  # type: ignore
+    from pdfminer.layout import LAParams  # type: ignore
 
     laparams = None
     if not opts.get("no_laparams", False):
@@ -136,12 +167,18 @@ def _extract_pdfminer(pdf_path: str, page_indices: Sequence[int], opts: dict) ->
             if val is not None:
                 kw[key] = val
         laparams = LAParams(**kw)
+
     password = opts.get("password") or ""
     out: list[tuple[int, str]] = []
     for idx in page_indices:
         try:
-            text = extract_text(pdf_path, page_numbers=[idx], password=password, laparams=laparams) or ""
-        except Exception as exc:
+            text = (
+                extract_text(
+                    pdf_path, page_numbers=[idx], password=password, laparams=laparams
+                )
+                or ""
+            )
+        except Exception as exc:  # noqa: BLE001
             print(
                 f"Error extracting page {idx + 1} from {pdf_path}: {exc}",
                 file=sys.stderr,
@@ -151,57 +188,64 @@ def _extract_pdfminer(pdf_path: str, page_indices: Sequence[int], opts: dict) ->
     return out
 
 
-_BACKENDS: dict[str, Any] = {
+_BACKENDS = {
     "plumber": _extract_plumber,
-    "pymupdf": _extract_pymupdf,
+    "fitz": _extract_fitz,
     "pypdf": _extract_pypdf,
     "pypdf2": _extract_pypdf2,
     "pdfminer": _extract_pdfminer,
 }
-_THREAD_BACKENDS: set[str] = {"pymupdf", "plumber"}
+
+_THREAD_BACKENDS = {"fitz", "plumber"}
 
 
-def _extract_chunk(pdf_path: str, page_indices: Sequence[int], backend: str, opts: dict) -> list[tuple[int, str]]:
+def _extract_chunk(
+    pdf_path: str, page_indices: Sequence[int], backend: str, opts: dict
+) -> list[tuple[int, str]]:
     return _BACKENDS[backend](pdf_path, page_indices, opts)
 
 
 def _page_count(pdf_path: str, backend: str, password: str = "") -> int:
     if backend == "plumber":
-        import pdfplumber
+        import pdfplumber  # noqa: F401
 
         with pdfplumber.open(pdf_path) as pdf:
             return len(pdf.pages)
-    if backend == "pymupdf":
-        import pymupdf
 
-        doc = pymupdf.open(pdf_path)
+    if backend == "fitz":
+        import fitz  # type: ignore
+
+        doc = fitz.open(pdf_path)
         try:
             return len(doc)
         finally:
             doc.close()
+
     if backend == "pypdf":
-        from pypdf import PdfReader
+        from pypdf import PdfReader  # type: ignore
 
         with open(pdf_path, "rb") as fh:
             return len(PdfReader(fh).pages)
+
     if backend == "pypdf2":
-        import PyPDF2
+        import PyPDF2  # type: ignore
 
         with open(pdf_path, "rb") as fh:
             return len(PyPDF2.PdfReader(fh).pages)
+
     if backend == "pdfminer":
-        from pdfminer.pdfpage import PDFPage
+        from pdfminer.pdfpage import PDFPage  # type: ignore
 
         with open(pdf_path, "rb") as fh:
             return sum(1 for _ in PDFPage.get_pages(fh, password=password or ""))
-    msg = f"Unknown backend: {backend}"
-    raise ValueError(msg)
+
+    raise ValueError(f"Unknown backend: {backend}")
 
 
 def _collect_pdfs(inputs: Sequence[str], recursive: bool = True) -> list[Path]:
-
     if not inputs:
         inputs = ["."]
+
     seen: set = set()
     result: list[Path] = []
     for item in inputs:
@@ -228,7 +272,6 @@ def _collect_pdfs(inputs: Sequence[str], recursive: bool = True) -> list[Path]:
 
 
 def _build_out_dir(pdf: Path, args: argparse.Namespace) -> Path:
-
     if args.output_dir:
         return Path(args.output_dir).expanduser() / pdf.stem
     return pdf.parent / pdf.stem
@@ -256,16 +299,16 @@ def _build_opts(args: argparse.Namespace) -> dict:
 
 def process_pdf(pdf: Path, args: argparse.Namespace) -> int:
 
-    from dh import MAX_WORKERS, atomic_write
-
     try:
         total = _page_count(str(pdf), args.backend, args.password or "")
-    except Exception as exc:
+    except Exception as exc:  # noqa: BLE001
         print(f"Error opening PDF {pdf}: {exc}", file=sys.stderr)
         return 0
+
     if total == 0:
         print(f"Skipping empty PDF: {pdf}")
         return 0
+
     if args.page_numbers:
         page_indices = [p - 1 for p in args.page_numbers if 1 <= p <= total]
     else:
@@ -275,9 +318,12 @@ def process_pdf(pdf: Path, args: argparse.Namespace) -> int:
     if not page_indices:
         print(f"Nothing to extract from {pdf.name}")
         return 0
+
     out_dir = _build_out_dir(pdf, args)
     out_dir.mkdir(parents=True, exist_ok=True)
+
     print(f"Processing {pdf.name} ({len(page_indices)}/{total} pages) -> {out_dir}")
+
     to_process: list[int] = []
     skipped = 0
     for idx in page_indices:
@@ -290,16 +336,23 @@ def process_pdf(pdf: Path, args: argparse.Namespace) -> int:
         print(f"  Skipped {skipped} existing page file(s)")
     if not to_process:
         return 0
-    workers = max(1, MAX_WORKERS)
+
+    workers = max(1, args.workers)
     if len(to_process) <= workers:
         chunks: list[list[int]] = [[idx] for idx in to_process]
     else:
         chunk_size = max(1, (len(to_process) + workers - 1) // workers)
-        chunks = [to_process[i : i + chunk_size] for i in range(0, len(to_process), chunk_size)]
+        chunks = [
+            to_process[i : i + chunk_size]
+            for i in range(0, len(to_process), chunk_size)
+        ]
+
     opts = _build_opts(args)
+
     parallel = args.parallel
     if parallel == "auto":
         parallel = "thread" if args.backend in _THREAD_BACKENDS else "process"
+
     results: list[tuple[int, str]] = []
     try:
         if parallel == "none" or workers == 1 or len(chunks) == 1:
@@ -307,41 +360,49 @@ def process_pdf(pdf: Path, args: argparse.Namespace) -> int:
                 results.extend(_extract_chunk(str(pdf), chunk, args.backend, opts))
         elif parallel == "thread":
             with ThreadPoolExecutor(max_workers=workers) as ex:
-                futures = [ex.submit(_extract_chunk, str(pdf), c, args.backend, opts) for c in chunks]
+                futures = [
+                    ex.submit(_extract_chunk, str(pdf), c, args.backend, opts)
+                    for c in chunks
+                ]
                 for fut in as_completed(futures):
                     results.extend(fut.result())
         elif parallel == "process":
             with ProcessPoolExecutor(max_workers=workers) as ex:
-                futures = [ex.submit(_extract_chunk, str(pdf), c, args.backend, opts) for c in chunks]
+                futures = [
+                    ex.submit(_extract_chunk, str(pdf), c, args.backend, opts)
+                    for c in chunks
+                ]
                 for fut in as_completed(futures):
                     results.extend(fut.result())
         else:
-            msg = f"Unknown parallel mode: {parallel}"
-            raise ValueError(msg)
-    except Exception as exc:
+            raise ValueError(f"Unknown parallel mode: {parallel}")
+    except Exception as exc:  # noqa: BLE001
         print(f"Error processing {pdf}: {exc}", file=sys.stderr)
+
         if not results:
             return 0
+
     written = 0
     for page_1based, text in sorted(results):
         name = _format_name(args.name_template, pdf.stem, page_1based, total)
-        atomic_write((out_dir / name), text, encoding=args.encoding)
+        (out_dir / name).write_text(text, encoding=args.encoding)
         written += 1
     print(f"  Wrote {written} page file(s)")
     return written
 
 
 def build_parser() -> argparse.ArgumentParser:
-
     p = argparse.ArgumentParser(
         prog="pdf_pages_to_txt.py",
         description="Extract every PDF page into its own .txt file.",
         formatter_class=argparse.RawDescriptionHelpFormatter,
-        epilog=(
-            __doc__.split("Original script equivalents", 1)[-1] if "Original script equivalents" in __doc__ else None
-        ),
+        epilog=__doc__.split("Original script equivalents", 1)[-1]
+        if "Original script equivalents" in __doc__
+        else None,
     )
-    p.add_argument("inputs", nargs="*", help="PDF files and/or directories (default: cwd).")
+    p.add_argument(
+        "inputs", nargs="*", help="PDF files and/or directories (default: cwd)."
+    )
     p.add_argument(
         "-b",
         "--backend",
@@ -356,17 +417,26 @@ def build_parser() -> argparse.ArgumentParser:
         help="Base output directory (default: <pdf_dir>/<stem>/).",
     )
     p.add_argument(
+        "-w",
+        "--workers",
+        type=int,
+        default=4,
+        help="Number of parallel workers (default: 4).",
+    )
+    p.add_argument(
         "-P",
         "--parallel",
         choices=["auto", "thread", "process", "none"],
         default="auto",
-        help="Parallelism mode (default: auto — thread for pymupdf/plumber, process for pypdf/pypdf2/pdfminer).",
+        help="Parallelism mode (default: auto — thread for "
+        "fitz/plumber, process for pypdf/pypdf2/pdfminer).",
     )
     p.add_argument(
-        "-n",
         "--name-template",
         default="page_{page:0{w}d}.txt",
-        help="Output filename template. Placeholders: {stem} {page} {total} {w}. Default: page_{page:0{w}d}.txt",
+        help="Output filename template. Placeholders: "
+        "{stem} {page} {total} {w}. "
+        "Default: page_{page:0{w}d}.txt",
     )
     p.add_argument(
         "-e",
@@ -375,30 +445,32 @@ def build_parser() -> argparse.ArgumentParser:
         help="Output file encoding (default: utf-8).",
     )
     p.add_argument(
-        "-s",
         "--skip-existing",
         action="store_true",
         help="Skip pages whose output file already exists.",
     )
     p.add_argument(
-        "-N",
         "--no-recursive",
         action="store_true",
         help="Do not descend into subdirectories.",
     )
+
+    # fitz
     p.add_argument(
-        "-S",
         "--sort",
         action="store_true",
-        help="Sort text blocks top-to-bottom/left-to-right (pymupdf backend only).",
+        help="Sort text blocks top-to-bottom/left-to-right (fitz backend only).",
     )
+
+    # pdfminer
     p.add_argument(
-        "-a",
         "--password",
         default=None,
         help="Password for encrypted PDFs (pdfminer backend).",
     )
-    p.add_argument("-m", "--maxpages", type=int, default=0, help="Maximum pages per PDF (0 = all).")
+    p.add_argument(
+        "-m", "--maxpages", type=int, default=0, help="Maximum pages per PDF (0 = all)."
+    )
     p.add_argument(
         "-p",
         "--page-numbers",
@@ -407,64 +479,62 @@ def build_parser() -> argparse.ArgumentParser:
         default=None,
         help="Specific 1-based page numbers to extract.",
     )
-    p.add_argument("-O", "--no-laparams", action="store_true", help="Disable pdfminer layout analysis.")
     p.add_argument(
-        "-l",
+        "--no-laparams", action="store_true", help="Disable pdfminer layout analysis."
+    )
+    p.add_argument(
         "--line-overlap",
         type=float,
         default=0.5,
         help="pdfminer LAParams.line_overlap (default: 0.5).",
     )
     p.add_argument(
-        "-c",
         "--char-margin",
         type=float,
         default=2.0,
         help="pdfminer LAParams.char_margin (default: 2.0).",
     )
     p.add_argument(
-        "-L",
         "--line-margin",
         type=float,
         default=0.5,
         help="pdfminer LAParams.line_margin (default: 0.5).",
     )
     p.add_argument(
-        "-w",
         "--word-margin",
         type=float,
         default=0.1,
         help="pdfminer LAParams.word_margin (default: 0.1).",
     )
     p.add_argument(
-        "-B",
         "--boxes-flow",
         type=float,
         default=0.5,
         help="pdfminer LAParams.boxes_flow (default: 0.5).",
     )
     p.add_argument(
-        "-d",
         "--detect-vertical",
         action="store_true",
         help="pdfminer LAParams.detect_vertical.",
     )
-    p.add_argument("-A", "--all-texts", action="store_true", help="pdfminer LAParams.all_texts.")
+    p.add_argument(
+        "--all-texts", action="store_true", help="pdfminer LAParams.all_texts."
+    )
     return p
 
 
 def main(argv: Sequence[str] | None = None) -> int:
-
-    from dh import MAX_WORKERS
-
     parser = build_parser()
     args = parser.parse_args(argv)
-    if MAX_WORKERS < 1:
+
+    if args.workers < 1:
         parser.error("--workers must be >= 1")
+
     pdfs = _collect_pdfs(args.inputs, recursive=not args.no_recursive)
     if not pdfs:
         print("No PDF files found.", file=sys.stderr)
         return 1
+
     print(f"Found {len(pdfs)} PDF file(s) to process.")
     total_written = 0
     for i, pdf in enumerate(pdfs, 1):

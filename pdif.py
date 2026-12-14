@@ -1,24 +1,11 @@
 #!/data/data/com.termux/files/usr/bin/env python
-
-"""
-Compare two text files and report the differing line numbers. Prints the line count of both files, how many lines they share and the one-based numbers of the lines that only occur in one of them.
-
-Usage:
-    pdif FILE1 FILE2
-
-Examples:
-    $ pdif old.txt new.txt Runs as a script (python pdif.py) in the directory it should act on; the module can also be imported.
-
-"""
-
 from __future__ import annotations
 
-from pathlib import Path
 import sys
+from pathlib import Path
 
 
 def compare_files(file1: str, file2: str) -> None:
-
     try:
         with (
             Path(file1).open("r", encoding="utf-8") as f1,

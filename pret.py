@@ -1,52 +1,34 @@
 #!/data/data/com.termux/files/usr/bin/env python
-
-"""
-Format web and Markdown files in place with prettier. Runs prettier -w over the given files, or over every .html/.js/.ts/.tsx/.md/.scss/.coffee file below the current directory, skipping empty and single-line files and rewriting the Android /storage/emulated/0 prefix to /sdcard. Files are processed in parallel.
-
-Usage:
-    pret [files ...]
-
-Examples:
-    $ pret src/ Runs as a script (python pret.py) in the directory it should act on; the module can also be imported.
-
-"""
-
 from __future__ import annotations
 
 import sys
-
 from pathlib import Path
-from typing import TYPE_CHECKING
+
+from dh import get_files, mpf, runcmd
 
 
 def process_file(path: str | Path) -> tuple[bool, Path]:
-    from dh import runcmd
-
     path = Path(path)
     if not path.exists() or not path.stat().st_size:
-        return (False, path)
-    if sum(1 for _ in path.open()) == 1:
         return (False, path)
     ret = runcmd(
         ["prettier", "-w", str(path).replace("/storage/emulated/0", "/sdcard")],
         show_output=True,
     )
-    # runcmd() returns a RunResult, which is always truthy; success is code 0.
-    return (ret.code == 0, path)
+    if not ret:
+        return (True, path)
+    return (False, path)
 
 
 def main() -> None:
-
-    from dh import get_files, mpf
-
-    cwd = Path.cwd()
+    cwd = str(Path.cwd())
     args = sys.argv[1:]
-    files = list(
+    files = (
         [Path(f) for f in args]
         if args
         else get_files(
             cwd,
-            ext=[
+            e=[
                 ".html",
                 ".htm",
                 ".js",

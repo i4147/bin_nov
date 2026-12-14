@@ -1,38 +1,47 @@
 #!/data/data/com.termux/files/usr/bin/env python
+"""GitHub repository cloning utility with pluggable backends.
 
-"""
-Clone a GitHub repository through a pluggable backend. Accepts owner/repo, HTTPS or SSH identifiers, resolves the default branch and the size through the GitHub API (--token raises the rate limit), warns about the large repositories, can clone shallowly (-d) and initialises the submodules; --backend picks subprocess, Dulwich, GitPython, libgit2 or typer.
+Fetches repository information from GitHub, prompts for confirmation on large
+repositories, and clones the repository using one of several backends:
+``gh``/``git`` subprocess calls (default), ``dulwich`` (pure Python),
+``GitPython``, ``pygit2`` (libgit2 bindings), or ``typer`` (CLI wrapper).
+Backends that cannot perform a given operation fall back to subprocess calls.
 
 Usage:
-    g1 REPOSITORY [-d] [--backend NAME] [--token TOKEN]
-
-Positional arguments:
-    repository_url Repository identifier or URL (owner/repo, HTTPS, or SSH).
-
-Options:
-    --token GitHub personal access token (increases rate limit). -d, --depth Perform a shallow clone with depth 1. Without this flag the full history is cloned. -b, --backend
+    script.py <repository_url> [--token YOUR_GITHUB_TOKEN] [-d] [-b BACKEND]
 
 Examples:
-    $ g1 psf/requests -d
+    script.py owner/repo
+    script.py https://github.com/owner/repo
+    script.py git@github.com:owner/repo.git -d
+    script.py owner/repo -b dulwich
+    script.py owner/repo -b gitpython --token YOUR_TOKEN
 
-Command-line script:
-    run python g1.py or the g1 command.
+Options:
+    --token TOKEN        GitHub personal access token (increases rate limit).
+    -d, --depth          Perform a shallow clone with depth 1.
+    -b, --backend NAME   Backend to use: gh, git, dulwich, gitpython, libgit2,
+                         typer. Defaults to ``gh`` (subprocess git/gh).
 
+The script prompts before cloning repositories larger than 5 MB and before
+initializing submodules. All progress and status messages are emitted via
+loguru. If a selected backend cannot perform an operation, the script falls
+back to subprocess-based git commands.
 """
 
 from __future__ import annotations
 
-import shutil
-
 import argparse
+import shutil
 import subprocess
+import sys
 from pathlib import Path
-from typing import TYPE_CHECKING, Any, Protocol
-from typing import Final, Optional
+from typing import Callable, Final, Optional, Protocol
 
 from github import Github
+from github.GithubException import GithubException, UnknownObjectException
 from github.Repository import Repository
-
+from loguru import logger
 
 LARGE_REPO_THRESHOLD_MB: Final[float] = 5.0
 DEFAULT_BRANCH_FALLBACK: Final[str] = "master"
@@ -41,12 +50,14 @@ GITHUB_HTTP_PREFIXES: Final[tuple[str, ...]] = ("http://", "https://")
 GITHUB_HOST: Final[str] = "github.com/"
 DEFAULT_CLONE_DEPTH: Final[int] = 1
 GITMODULES_FILENAME: Final[str] = ".gitmodules"
+
 BACKEND_GH: Final[str] = "gh"
 BACKEND_GIT: Final[str] = "git"
 BACKEND_DULWICH: Final[str] = "dulwich"
 BACKEND_GITPYTHON: Final[str] = "gitpython"
 BACKEND_LIBGIT2: Final[str] = "libgit2"
 BACKEND_TYPER: Final[str] = "typer"
+
 KNOWN_BACKENDS: Final[tuple[str, ...]] = (
     BACKEND_GH,
     BACKEND_GIT,
@@ -55,6 +66,7 @@ KNOWN_BACKENDS: Final[tuple[str, ...]] = (
     BACKEND_LIBGIT2,
     BACKEND_TYPER,
 )
+
 DEFAULT_BACKEND: Final[str] = BACKEND_GH
 
 
@@ -77,9 +89,6 @@ def _run_subprocess(
     cwd: Optional[Path] = None,
     check: bool = True,
 ) -> subprocess.CompletedProcess[str]:
-
-    from loguru import logger
-
     logger.debug(f"Running: {' '.join(cmd)} (cwd={cwd})")
     return subprocess.run(
         cmd,
@@ -91,12 +100,10 @@ def _run_subprocess(
 
 
 def _git_available() -> bool:
-
     return shutil.which("git") is not None
 
 
 def _gh_available() -> bool:
-
     return shutil.which("gh") is not None
 
 
@@ -113,12 +120,11 @@ class SubprocessBackend:
         branch: str,
         depth: Optional[int],
     ) -> None:
-
-        from loguru import logger
-
         if target.exists() and any(target.iterdir()):
-            msg = f"Target directory already exists and is not empty: {target}"
-            raise Exception(msg)
+            raise Exception(
+                f"Target directory already exists and is not empty: {target}"
+            )
+
         if self.prefer_gh:
             gh_cmd: list[str] = [
                 "gh",
@@ -137,9 +143,10 @@ class SubprocessBackend:
                 return
             except (subprocess.CalledProcessError, FileNotFoundError) as e:
                 logger.warning(f"gh clone failed, falling back to git: {e}")
+
         if not _git_available():
-            msg = "Neither 'gh' nor 'git' is available on PATH."
-            raise Exception(msg)
+            raise Exception("Neither 'gh' nor 'git' is available on PATH.")
+
         git_cmd: list[str] = ["git", "clone", clone_url, str(target)]
         git_cmd.extend(["--branch", branch])
         if depth is not None:
@@ -148,8 +155,7 @@ class SubprocessBackend:
 
     def update_submodules(self, repo_root: Path) -> None:
         if not _git_available():
-            msg = "'git' is not available on PATH."
-            raise Exception(msg)
+            raise Exception("'git' is not available on PATH.")
         _run_subprocess(
             ["git", "submodule", "update", "--init", "--recursive"],
             cwd=repo_root,
@@ -193,7 +199,7 @@ class GitPythonBackend:
     ) -> None:
         from git import Repo
 
-        kwargs: dict[str, Any] = {"branch": branch}
+        kwargs: dict[str, object] = {"branch": branch}
         if depth is not None:
             kwargs["depth"] = depth
             kwargs["single_branch"] = True
@@ -218,21 +224,27 @@ class Libgit2Backend:
         depth: Optional[int],
     ) -> None:
         if depth is not None:
-            msg = "pygit2/libgit2 does not support shallow clones; falling back to subprocess git."
-            raise NotImplementedError(msg)
+            raise NotImplementedError(
+                "pygit2/libgit2 does not support shallow clones; "
+                "falling back to subprocess git."
+            )
         import pygit2
 
         pygit2.clone_repository(clone_url, str(target), checkout_branch=branch)
 
     def update_submodules(self, repo_root: Path) -> None:
-        msg = "pygit2 does not expose recursive submodule update; falling back to subprocess git."
-        raise NotImplementedError(msg)
+        raise NotImplementedError(
+            "pygit2 does not expose recursive submodule update; "
+            "falling back to subprocess git."
+        )
 
 
 class TyperBackend:
     name: str = BACKEND_TYPER
 
     def __init__(self) -> None:
+
+        # typer-based code path for environments where it is installed.
         self._fallback = SubprocessBackend(prefer_gh=False)
 
     def clone(
@@ -262,13 +274,10 @@ def create_backend(name: str) -> CloneBackend:
         return Libgit2Backend()
     if name == BACKEND_TYPER:
         return TyperBackend()
-    msg = f"Unknown backend: {name}"
-    raise ValueError(msg)
+    raise ValueError(f"Unknown backend: {name}")
 
 
 def get_github_client(token: Optional[str] = None) -> Github:
-    from github import Github
-
     if token:
         return Github(token)
     return Github()
@@ -284,13 +293,10 @@ def parse_repo_url(txt: str) -> tuple[str, str]:
     parts = txt.split("/")
     if len(parts) >= 2:
         return parts[-2], parts[-1]
-    msg = f"Invalid repository format: {txt}"
-    raise ValueError(msg)
+    raise ValueError(f"Invalid repository format: {txt}")
 
 
 def get_repo(repo_url: str, github_client: Github) -> Repository:
-    from github.GithubException import GithubException, UnknownObjectException
-
     try:
         owner, repo_name = parse_repo_url(repo_url)
         print(f"Fetching repository: {owner}/{repo_name}")
@@ -299,16 +305,12 @@ def get_repo(repo_url: str, github_client: Github) -> Repository:
         print(f"Repository found: {repo.full_name}")
         return repo
     except UnknownObjectException:
-        msg = f"Repository not found: {repo_url}"
-        raise ValueError(msg)
+        raise ValueError(f"Repository not found: {repo_url}")
     except GithubException as e:
-        msg = f"GitHub API error: {e.status} {e.data}"
-        raise Exception(msg)
+        raise Exception(f"GitHub API error: {e.status} {e.data}")
 
 
 def get_repo_size(repo: Repository) -> float:
-    from loguru import logger
-
     try:
         size_kb = repo.size
         size_mb = size_kb / 1024
@@ -320,8 +322,6 @@ def get_repo_size(repo: Repository) -> float:
 
 
 def get_default_branch(repo: Repository) -> str:
-    from loguru import logger
-
     try:
         default_branch = repo.default_branch
         print(f"Default branch: {default_branch}")
@@ -336,7 +336,6 @@ def build_clone_url(repo: Repository) -> str:
 
 
 def resolve_clone_target(clone_url: str) -> Path:
-
     name = Path(clone_url.rstrip("/").removesuffix(".git")).name
     return Path.cwd() / name
 
@@ -347,11 +346,13 @@ def clone_repo(
     depth: Optional[int],
     backend: CloneBackend,
 ) -> Path:
-    from loguru import logger
-
     depth_msg = f"depth={depth}" if depth is not None else "full history"
-    print(f"Cloning repository from {clone_url} (branch: {branch}, {depth_msg}, backend: {backend.name})")
+    print(
+        f"Cloning repository from {clone_url} "
+        f"(branch: {branch}, {depth_msg}, backend: {backend.name})"
+    )
     target_path = resolve_clone_target(clone_url)
+
     try:
         backend.clone(clone_url, target_path, branch, depth)
         print(f"Clone completed successfully at {target_path}.")
@@ -360,9 +361,11 @@ def clone_repo(
         logger.warning(f"Backend '{backend.name}' cannot clone shallow: {e}")
     except Exception as e:
         logger.warning(f"Backend '{backend.name}' clone failed: {e}")
+
     if not _git_available():
-        msg = f"Backend '{backend.name}' failed and 'git' is not available for fallback."
-        raise Exception(msg)
+        raise Exception(
+            f"Backend '{backend.name}' failed and 'git' is not available for fallback."
+        )
     logger.info("Falling back to subprocess git for clone.")
     fallback = SubprocessBackend(prefer_gh=False)
     try:
@@ -370,13 +373,10 @@ def clone_repo(
         print(f"Clone completed via fallback git at {target_path}.")
         return target_path
     except Exception as e:
-        msg = f"[ERROR] Clone failed: {e}"
-        raise Exception(msg)
+        raise Exception(f"[ERROR] Clone failed: {e}")
 
 
 def has_submodules(repo_path: Path) -> bool:
-    from loguru import logger
-
     if (repo_path / GITMODULES_FILENAME).is_file():
         return True
     try:
@@ -389,48 +389,52 @@ def has_submodules(repo_path: Path) -> bool:
 
 
 def _subprocess_update_submodules(repo_root: Path) -> None:
-
     if not _git_available():
-        msg = "'git' is not available for submodule update."
-        raise Exception(msg)
+        raise Exception("'git' is not available for submodule update.")
     try:
         _run_subprocess(
             ["git", "submodule", "update", "--init", "--recursive"],
             cwd=repo_root,
         )
     except subprocess.CalledProcessError as e:
-        msg = f"Submodule update failed in {repo_root}: {e.stderr or e}"
-        raise Exception(msg)
+        raise Exception(f"Submodule update failed in {repo_root}: {e.stderr or e}")
 
 
 def _update_submodules_recursive(repo_root: Path, backend: CloneBackend) -> None:
-    from loguru import logger
-
     processed: set[Path] = set()
     pending: list[Path] = [repo_root]
+
     while pending:
         current_root = pending.pop()
         if current_root in processed:
             continue
         processed.add(current_root)
+
         if not has_submodules(current_root):
             continue
+
         print(f"Updating submodules in {current_root}...")
         try:
             backend.update_submodules(current_root)
             print(f"Submodules updated in {current_root} via {backend.name}.")
         except NotImplementedError as e:
-            logger.warning(f"Backend '{backend.name}' cannot update submodules: {e}. Using subprocess git.")
+            logger.warning(
+                f"Backend '{backend.name}' cannot update submodules: {e}. "
+                "Using subprocess git."
+            )
             _subprocess_update_submodules(current_root)
             print(f"Submodules updated in {current_root} via fallback git.")
         except Exception as e:
-            logger.warning(f"Backend '{backend.name}' submodule update failed: {e}. Trying subprocess git.")
+            logger.warning(
+                f"Backend '{backend.name}' submodule update failed: {e}. "
+                "Trying subprocess git."
+            )
             try:
                 _subprocess_update_submodules(current_root)
                 print(f"Submodules updated in {current_root} via fallback git.")
             except Exception as e2:
-                msg = f"Submodule update failed in {current_root}: {e2}"
-                raise Exception(msg)
+                raise Exception(f"Submodule update failed in {current_root}: {e2}")
+
         for sub in current_root.iterdir():
             if not sub.is_dir():
                 continue
@@ -444,20 +448,19 @@ def init_submodules(repo_path: Path, backend: CloneBackend) -> None:
     if not has_submodules(repo_path):
         print("No submodules found.")
         return
+
     print("Submodules found. Initialize and update? (y/n)")
     if input().lower() != "y":
         print("Submodule initialization skipped.")
         return
+
     try:
         _update_submodules_recursive(repo_path, backend)
     except Exception as e:
-        msg = f"Submodule update failed: {e}"
-        raise Exception(msg)
+        raise Exception(f"Submodule update failed: {e}")
 
 
 def confirm_large_repo(size_mb: float) -> bool:
-    from loguru import logger
-
     if size_mb > LARGE_REPO_THRESHOLD_MB:
         logger.warning(f"Repository size is {size_mb:.2f} MB. Continue? (y/n)")
         return input().lower() == "y"
@@ -465,7 +468,6 @@ def confirm_large_repo(size_mb: float) -> bool:
 
 
 def build_arg_parser() -> argparse.ArgumentParser:
-
     parser = argparse.ArgumentParser(
         prog="script.py",
         description=("Clone a GitHub repository using a pluggable backend."),
@@ -487,7 +489,6 @@ def build_arg_parser() -> argparse.ArgumentParser:
         help="Repository identifier or URL (owner/repo, HTTPS, or SSH).",
     )
     parser.add_argument(
-        "-t",
         "--token",
         default=None,
         help="GitHub personal access token (increases rate limit).",
@@ -496,34 +497,42 @@ def build_arg_parser() -> argparse.ArgumentParser:
         "-d",
         "--depth",
         action="store_true",
-        help=("Perform a shallow clone with depth 1. Without this flag the full history is cloned."),
+        help=(
+            "Perform a shallow clone with depth 1. Without this flag the "
+            "full history is cloned."
+        ),
     )
     parser.add_argument(
         "-b",
         "--backend",
         default=DEFAULT_BACKEND,
         choices=KNOWN_BACKENDS,
-        help=(f"Clone backend to use. Choices: {', '.join(KNOWN_BACKENDS)}. Default: {DEFAULT_BACKEND}."),
+        help=(
+            "Clone backend to use. "
+            f"Choices: {', '.join(KNOWN_BACKENDS)}. "
+            f"Default: {DEFAULT_BACKEND}."
+        ),
     )
     return parser
 
 
 def main(argv: Optional[list[str]] = None) -> int:
-    from github.GithubException import GithubException
-    from loguru import logger
-
     parser = build_arg_parser()
     args = parser.parse_args(argv)
+
     repo_url: str = args.repository_url.strip()
     token: Optional[str] = args.token
     depth: Optional[int] = DEFAULT_CLONE_DEPTH if args.depth else None
     backend_name: str = args.backend
+
     try:
         backend = create_backend(backend_name)
     except ValueError as e:
         logger.error(f"{e}")
         return 1
+
     print(f"Using backend: {backend.name}")
+
     try:
         github_client = get_github_client(token)
         if token:
@@ -531,23 +540,29 @@ def main(argv: Optional[list[str]] = None) -> int:
     except GithubException as e:
         logger.error(f"Authentication failed: {e}")
         return 1
+
     try:
         repo = get_repo(repo_url, github_client)
     except (ValueError, Exception) as e:
         logger.error(f"{e}")
         return 1
+
     size_mb = get_repo_size(repo)
     if not confirm_large_repo(size_mb):
         print("Aborted by user.")
         return 0
+
     default_branch = get_default_branch(repo)
     clone_url = build_clone_url(repo)
+
     try:
         repo_path = clone_repo(clone_url, default_branch, depth, backend)
     except Exception as e:
         if "not found" in str(e).lower() or "fatal:" in str(e):
             alt_branch = DEFAULT_BRANCH_FALLBACK if default_branch == "main" else "main"
-            logger.warning(f"Branch '{default_branch}' failed, trying '{alt_branch}'...")
+            logger.warning(
+                f"Branch '{default_branch}' failed, trying '{alt_branch}'..."
+            )
             try:
                 repo_path = clone_repo(clone_url, alt_branch, depth, backend)
             except Exception as e2:
@@ -556,10 +571,12 @@ def main(argv: Optional[list[str]] = None) -> int:
         else:
             logger.error(f"{e}")
             return 1
+
     try:
         init_submodules(repo_path, backend)
     except Exception as e:
         logger.warning(f"Submodule handling failed: {e}")
+
     return 0
 
 

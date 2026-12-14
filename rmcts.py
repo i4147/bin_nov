@@ -1,31 +1,33 @@
 #!/data/data/com.termux/files/usr/bin/env python
+"""Strip Python comments and docstrings in-place.
 
-"""
-Remove comments and docstrings from Python files in place using tree-sitter.
-
+Prompt: Write a Python CLI that recursively removes non-essential comments and
+docstrings from .py files in-place using tree-sitter, validates the result with
+ast.parse, processes files concurrently with multiprocessing.Pool(8), logs via
+loguru, uses pathlib throughout, and prints a final summary of changed files,
+removed nodes, and errors.
 """
 
 from __future__ import annotations
 
-import ast
-from multiprocessing import Pool
-
 import argparse
-from pathlib import Path
-from typing import TYPE_CHECKING
-from tree_sitter import Node, Parser
+import ast
 from collections.abc import Iterator
+from multiprocessing import Pool
 from multiprocessing.pool import AsyncResult
+from pathlib import Path
 
+import tree_sitter_python as tsp
+from dh import gsz, rrs
+from loguru import logger
+from tree_sitter import Language, Node, Parser
 
 PY_EXTS: set[str] = {".py"}
+MAX_WORKERS: int = 8
 _PARSER: Parser | None = None
 
 
 def get_parser() -> Parser:
-    from tree_sitter import Language, Parser
-    import tree_sitter_python as tsp
-
     global _PARSER
     if _PARSER is None:
         language: Language = Language(tsp.language())
@@ -204,9 +206,6 @@ def apply_actions(content: bytes, actions: list[tuple[int, int, bytes]]) -> byte
 
 
 def strip_comments_and_docstrings(content: bytes) -> tuple[bytes, int]:
-
-    from tree_sitter import Parser
-
     parser: Parser = get_parser()
     tree = parser.parse(content)
     actions: list[tuple[int, int, bytes]] = collect_actions(tree.root_node, content)
@@ -216,31 +215,26 @@ def strip_comments_and_docstrings(content: bytes) -> tuple[bytes, int]:
     try:
         ast.parse(new_content)
     except SyntaxError as exc:
-        msg = f"Generated invalid Python source: {exc}"
-        raise ValueError(msg) from exc
+        raise ValueError(f"Generated invalid Python source: {exc}") from exc
     return new_content, len(actions)
 
 
 def process_file(path: Path, base: Path) -> tuple[str, int, str]:
-    from dh import atomic_write
-
     try:
         content: bytes = path.read_bytes()
         new_content, removed_count = strip_comments_and_docstrings(content)
         if new_content != content:
-            atomic_write(path, new_content)
+            path.write_bytes(new_content)
         try:
             relative_path: str = str(path.relative_to(base))
         except ValueError:
             relative_path = str(path)
         return relative_path, removed_count, ""
-    except Exception as exc:
+    except Exception as exc:  # noqa: BLE001
         return str(path), 0, str(exc)
 
 
 def iter_py_files(paths: list[Path]) -> Iterator[Path]:
-    from loguru import logger
-
     seen: set[Path] = set()
     for path in paths:
         if path.is_file():
@@ -267,7 +261,6 @@ def iter_py_files(paths: list[Path]) -> Iterator[Path]:
 
 
 def _walker(root_dir: Path) -> Iterator[Path]:
-
     for r, _, files in root_dir.walk():
         rp: Path = Path(r)
         for f in files:
@@ -279,10 +272,6 @@ def _walker(root_dir: Path) -> Iterator[Path]:
 
 
 def main() -> int:
-
-    from dh import MAX_WORKERS, gsz, rrs
-    from loguru import logger
-
     cwd: Path = Path.cwd()
     before: int = gsz(cwd)
     parser: argparse.ArgumentParser = argparse.ArgumentParser(
@@ -295,7 +284,7 @@ def main() -> int:
         help="Files or directories. Defaults to the current directory recursively.",
     )
     args: argparse.Namespace = parser.parse_args()
-    inputs: list[Path] = args.paths or [Path()]
+    inputs: list[Path] = args.paths or [Path(".")]
     base: Path = Path.cwd()
     file_iterator: Iterator[Path] = iter_py_files(inputs)
     total_files: int = 0
@@ -307,8 +296,6 @@ def main() -> int:
         exhausted: bool = False
 
         def submit_until_full() -> bool:
-            from dh import MAX_WORKERS
-
             nonlocal exhausted
             while len(pending) < MAX_WORKERS:
                 try:
@@ -316,7 +303,9 @@ def main() -> int:
                 except StopIteration:
                     exhausted = True
                     break
-                result: AsyncResult[tuple[str, int, str]] = pool.apply_async(process_file, (path, base))
+                result: AsyncResult[tuple[str, int, str]] = pool.apply_async(
+                    process_file, (path, base)
+                )
                 pending[result] = path
             return exhausted
 
@@ -327,7 +316,7 @@ def main() -> int:
             total_files += 1
             try:
                 relative_path, count, error = result.get()
-            except Exception as exc:
+            except Exception as exc:  # noqa: BLE001
                 errors += 1
                 logger.error(f"{path}: ERROR: {exc}")
                 if not exhausted:

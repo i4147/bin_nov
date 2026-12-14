@@ -1,23 +1,10 @@
 #!/data/data/com.termux/files/usr/bin/env python
-
-"""
-Regenerate SUMMARY.md from the Markdown files of a book tree. Collects every .md file below the current directory, turns the paths into chapter titles and rewrites SUMMARY.md with the sorted link list below the existing header.
-
-Usage:
-    update_summary
-
-Examples:
-    $ update_summary Runs as a script (python update_summary.py) in the directory it should act on; the module can also be imported.
-
-"""
-
 from __future__ import annotations
 
 from pathlib import Path
 
 
 def find_md_files():
-
     cwd = Path.cwd()
     md_files = []
     for path in cwd.rglob("*.md"):
@@ -27,7 +14,6 @@ def find_md_files():
 
 
 def update_summary() -> None:
-
     md_files = find_md_files()
     md_files.sort()
     summarymd = Path("SUMMARY.md")

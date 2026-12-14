@@ -1,34 +1,14 @@
 #!/data/data/com.termux/files/usr/bin/env python
-
-"""
-Delete the Requires-Dist lines from package metadata and archives. Processes METADATA/PKG-INFO/PKGINFO files and the same files inside wheels, zips and tarballs (including brotli/zstd/lz4/lzma compressed archives), removing the dependency declarations and logging every removed line to /sdcard/reqz.txt.
-
-Usage:
-    noreq
-
-Examples:
-    $ noreq Destructive: it strips dependency metadata from the packages in the current tree.
-
-"""
-
 from __future__ import annotations
 
 import shutil
-import sys
+import tarfile
 import tempfile
 import zipfile
-from lzma import decompress as lzma_decompress
-
-import io
-import tarfile
-from io import BytesIO as io_BytesIO
 from pathlib import Path
-from typing import TYPE_CHECKING
-from typing import Any
 
 
 def is_wheel_ok(path: Path) -> bool:
-
     try:
         with zipfile.ZipFile(path, "r") as wheel:
             corrupt_file = wheel.testzip()
@@ -81,9 +61,8 @@ def is_valid_archive(path: str | Path) -> bool:
 
 
 def _check_tar(path: str | Path, mode: str) -> bool:
-
     path = Path(path)
-    with tarfile.open(path, mode) as tf:  # ty: ignore[no-matching-overload]
+    with tarfile.open(path, mode) as tf:
         bad = tf.badfile()
         if bad is not None:
             return False
@@ -129,6 +108,7 @@ def _check_lz4_file(path: str | Path) -> bool:
 
 
 def _check_lzma_file(path: str | Path) -> bool:
+    from lzma import decompress as lzma_decompress
 
     path = Path(path)
     try:
@@ -152,27 +132,14 @@ def _check_tar_with_brotli(path: str | Path) -> bool:
 
 
 def _check_tar_with_zstd(path: str | Path) -> bool:
-
     path = Path(path).resolve()
     xpath = path.with_name(path.name.replace(".tar.zst", ""))
     try:
-        if sys.version_info >= (3, 14):
-            with tarfile.open(path, "r:zst") as tf:
-                return _tar_is_ok(tf, xpath)
-        from zstandard import ZstdDecompressor
-
-        dctx = ZstdDecompressor()
-        with open(path, "rb") as raw, dctx.stream_reader(raw) as reader:
-            with tarfile.open(fileobj=io.BufferedReader(reader), mode="r:") as tf:
-                return _tar_is_ok(tf, xpath)
-    except Exception:
+        with tarfile.open(path, "r:zst") as f:
+            f.extractall(path=xpath, filter="data")
+        return True
+    except:
         return False
-
-
-def _tar_is_ok(tf: tarfile.TarFile, xpath: Path) -> bool:
-    tf.extractall(path=xpath, filter="data")
-    tf.getmembers()
-    return True
 
 
 def _check_tar_with_lz4(path: str | Path) -> bool:
@@ -188,6 +155,7 @@ def _check_tar_with_lz4(path: str | Path) -> bool:
 
 
 def _check_tar_with_lzma(path: str | Path) -> bool:
+    from lzma import decompress as lzma_decompress
 
     path = Path(path)
     try:
@@ -199,6 +167,7 @@ def _check_tar_with_lzma(path: str | Path) -> bool:
 
 
 def _check_tar_bytes(raw: bytes) -> bool:
+    from io import BytesIO as io_BytesIO
 
     try:
         with tarfile.open(fileobj=io_BytesIO(raw), mode="r:") as tf:
@@ -208,10 +177,10 @@ def _check_tar_bytes(raw: bytes) -> bool:
         return False
 
 
-TARGET_FILES: set[str] = {"METADATA", "PKGINFO", "PKG-INFO"}
-PREFIX: str = "Requires-Dist:"
-LOG_FILE: Path = Path("/sdcard/reqz.txt")
-removed_lines_accumulator: list[Any] = []
+TARGET_FILES = {"METADATA", "PKGINFO", "PKG-INFO"}
+PREFIX = "Requires-Dist:"
+LOG_FILE = Path("/sdcard/reqz.txt")
+removed_lines_accumulator = []
 
 
 def clean_text(text: str) -> tuple[str, list[str]]:
@@ -230,8 +199,6 @@ def clean_text(text: str) -> tuple[str, list[str]]:
 
 
 def clean_file(path: Path) -> None:
-    from dh import atomic_write
-
     try:
         original = path.read_text(encoding="utf-8", errors="ignore")
     except Exception:
@@ -239,11 +206,10 @@ def clean_file(path: Path) -> None:
     cleaned, removed = clean_text(original)
     if removed:
         removed_lines_accumulator.extend(removed)
-        atomic_write(path, cleaned, encoding="utf-8")
+        path.write_text(cleaned, encoding="utf-8")
 
 
 def process_zip(path: Path) -> None:
-
     with tempfile.NamedTemporaryFile(suffix=".zip", delete=False) as tmp_file:
         tmp_path = Path(tmp_file.name)
     try:
@@ -267,7 +233,6 @@ def process_zip(path: Path) -> None:
 
 
 def process_tar(path: Path) -> None:
-
     with tempfile.TemporaryDirectory() as tmp_dir:
         temp_dir = Path(tmp_dir)
         tmp_tar = temp_dir / "temp.tar.gz"

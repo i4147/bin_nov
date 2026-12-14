@@ -1,30 +1,15 @@
 #!/data/data/com.termux/files/usr/bin/env python
-
-"""
-Extract the plain text of HTML files. Parses the markup with :mod:`html.parser`, drops the scripts, styles and head content, turns the block-level tags into line breaks and writes the extracted text back or to the chosen output, processing whole trees in parallel.
-
-Usage:
-    strip_html_tags [paths ...]
-
-Examples:
-    $ strip_html_tags pages/ Runs as a script (python strip_html_tags.py) in the directory it should act on; the module can also be imported.
-
-"""
-
 from __future__ import annotations
 
 import multiprocessing as mp
 import os
 import sys
-
-from pathlib import Path
 from html.parser import HTMLParser
-from typing import TYPE_CHECKING
-from typing import Any
+from pathlib import Path
+from tempfile import NamedTemporaryFile
 
-
-SKIP_CONTENT_TAGS: set[str] = {"script", "style", "noscript", "template", "head"}
-BLOCK_TAGS: set[str] = {
+SKIP_CONTENT_TAGS = {"script", "style", "noscript", "template", "head"}
+BLOCK_TAGS = {
     "address",
     "article",
     "aside",
@@ -63,19 +48,22 @@ BLOCK_TAGS: set[str] = {
     "tr",
     "ul",
 }
-RAWTEXT_TAGS: set[str] = {"script", "style", "textarea", "title"}
+RAWTEXT_TAGS = {"script", "style", "textarea", "title"}
 
 
 def _find_safe_splits(path: Path, n: int) -> list[int]:
     size = path.stat().st_size
     if n <= 1 or size == 0:
         return []
+
     targets = [size * i // n for i in range(1, n)]
     splits: list[int] = []
+
     in_tag = False
     raw_until_close: bytes | None = None
     pos = 0
     ti = 0
+
     CHUNK = 1 << 20
     with path.open("rb") as f:
         buf = b""
@@ -88,18 +76,22 @@ def _find_safe_splits(path: Path, n: int) -> list[int]:
                     break
             b = buf[pos - buf_start]
             pos += 1
+
             if raw_until_close is not None:
                 if b == ord("<"):
+                    # peek
                     end = buf_start + len(buf)
                     window = buf[pos - 1 - buf_start : pos - 1 - buf_start + 16]
                     if window.lower().startswith(raw_until_close):
                         raw_until_close = None
                         in_tag = True
                 continue
+
             if in_tag:
                 if b == ord(">"):
                     in_tag = False
                 continue
+
             if b == ord("<"):
                 end = buf_start + len(buf)
                 window = buf[pos - 1 - buf_start : pos - 1 - buf_start + 16]
@@ -109,6 +101,7 @@ def _find_safe_splits(path: Path, n: int) -> list[int]:
                     while j < len(window) and window[j : j + 1].isalpha():
                         name += window[j : j + 1]
                         j += 1
+
                     in_tag = True
                 else:
                     j = 1
@@ -121,9 +114,11 @@ def _find_safe_splits(path: Path, n: int) -> list[int]:
                         raw_until_close = b"</" + tagname
                     in_tag = True
                 continue
+
             while ti < len(targets) and pos >= targets[ti]:
                 splits.append(pos)
                 ti += 1
+
     while len(splits) < n - 1:
         splits.append(size)
     return splits
@@ -136,23 +131,23 @@ class _TextExtractor(HTMLParser):
         self._chunks: list[str] = []
         self._pending_space = False
 
-    def handle_starttag(self, tag: str, attrs: Any) -> None:
+    def handle_starttag(self, tag, attrs):
         if tag in SKIP_CONTENT_TAGS:
             self._skip_depth += 1
         elif tag in BLOCK_TAGS:
             self._pending_space = True
 
-    def handle_startendtag(self, tag: str, attrs: Any) -> None:
+    def handle_startendtag(self, tag, attrs):
         if tag in BLOCK_TAGS:
             self._pending_space = True
 
-    def handle_endtag(self, tag: str) -> None:
+    def handle_endtag(self, tag):
         if tag in SKIP_CONTENT_TAGS and self._skip_depth:
             self._skip_depth -= 1
         elif tag in BLOCK_TAGS:
             self._pending_space = True
 
-    def handle_data(self, data: Any) -> None:
+    def handle_data(self, data):
         if self._skip_depth:
             return
         if self._pending_space:
@@ -182,26 +177,39 @@ def _parse_slice(args: tuple[str, int, int]) -> str:
 
 
 def process_file(path: Path, workers: int | None = None) -> bool:
-
     if workers is None:
         workers = min(4, os.cpu_count() or 1)
+
     size = path.stat().st_size
     if size == 0:
         return True
+
     splits = _find_safe_splits(path, workers)
     bounds = [0, *splits, size]
     ranges = [(str(path), bounds[i], bounds[i + 1]) for i in range(len(bounds) - 1)]
+
     try:
         try:
             ctx = mp.get_context("fork")
         except ValueError:
             ctx = mp.get_context()
+
         with ctx.Pool(processes=workers) as pool:
             pieces = pool.map(_parse_slice, ranges)
-        text = " ".join(p for p in pieces if p)
-        from dh import atomic_write
 
-        atomic_write(path, text, encoding="utf-8")
+        text = " ".join(p for p in pieces if p)
+
+        with NamedTemporaryFile(
+            "w",
+            encoding="utf-8",
+            dir=path.parent,
+            delete=False,
+            prefix=path.name + ".",
+            suffix=".tmp",
+        ) as tmp:
+            tmp_path = Path(tmp.name)
+            tmp.write(text)
+        os.replace(tmp_path, path)
         return True
     except Exception as e:
         print(f"error: {e}", file=sys.stderr)
@@ -209,7 +217,6 @@ def process_file(path: Path, workers: int | None = None) -> bool:
 
 
 def main() -> None:
-
     if len(sys.argv) < 2:
         print(f"usage: {sys.argv[0]} FILE [workers]", file=sys.stderr)
         raise SystemExit(2)

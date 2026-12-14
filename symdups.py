@@ -1,30 +1,24 @@
 #!/data/data/com.termux/files/usr/bin/env python
-
 from __future__ import annotations
 
 import argparse
 import json
 from collections import defaultdict
-from datetime import datetime
-
-from datetime import UTC
+from datetime import UTC, datetime
 from pathlib import Path
-from typing import TYPE_CHECKING
-from typing import Any
+
+from xxhash import xxh64
+
+BACKUP_FILE = ".symlink_backup.json"
+MIN_FILE_SIZE = 1
 
 
-BACKUP_FILE: str = ".symlinked.json"
-MIN_FILE_SIZE: int = 1
-
-
-def calculate_file_hash(path: Path, chunk_size: int = 32768) -> str | None:
-    from xxhash import xxh64
-
+def calculate_file_hash(path, chunk_size=32768) -> str | None:
     if not path.is_file():
         return None
     hasher = xxh64()
     try:
-        with path.open("rb") as f:
+        with Path(path).open("rb") as f:
             while chunk := f.read(chunk_size):
                 hasher.update(chunk)
         return hasher.hexdigest()
@@ -34,7 +28,6 @@ def calculate_file_hash(path: Path, chunk_size: int = 32768) -> str | None:
 
 
 def find_duplicates(directory: str = "."):
-
     print(f"[INFO] Scanning directory: {Path(directory).resolve()}")
     size_map = defaultdict(list)
     file_count = 0
@@ -61,12 +54,11 @@ def find_duplicates(directory: str = "."):
     return {h: paths for h, paths in hash_map.items() if len(paths) > 1}
 
 
-def choose_keeper(files: list[Path]):
+def choose_keeper(files):
     return min(files, key=lambda f: (len(str(f)), f))
 
 
-def create_symlinks(duplicates: dict[str, Any], dry_run: bool = False) -> int:
-
+def create_symlinks(duplicates, dry_run=False) -> int:
     backup_data = {"timestamp": datetime.now(tz=UTC).isoformat(), "operations": []}
     total_saved = 0
     symlink_count = 0
@@ -80,12 +72,14 @@ def create_symlinks(duplicates: dict[str, Any], dry_run: bool = False) -> int:
             get_size = Path(duplicate).stat().st_size
             print(f"  Symlinking: {duplicate} -> {keeper_abs}")
             if not dry_run:
-                backup_data["operations"].append({
-                    "symlink": str(duplicate_abs),
-                    "target": str(keeper_abs),
-                    "original_existed": True,
-                    "size": get_size,
-                })
+                backup_data["operations"].append(
+                    {
+                        "symlink": str(duplicate_abs),
+                        "target": str(keeper_abs),
+                        "original_existed": True,
+                        "size": get_size,
+                    }
+                )
                 try:
                     Path(duplicate).unlink()
                     Path(duplicate_abs).symlink_to(keeper_abs)
@@ -108,7 +102,6 @@ def create_symlinks(duplicates: dict[str, Any], dry_run: bool = False) -> int:
 
 
 def reverse_symlinks(backup_file: str = BACKUP_FILE) -> bool:
-
     if not Path(backup_file).exists():
         print(f"[ERROR] Backup file {backup_file} not found!")
         return False
@@ -130,15 +123,18 @@ def reverse_symlinks(backup_file: str = BACKUP_FILE) -> bool:
             restored_count += 1
         except OSError as e:
             print(f"[ERROR] Restoring {symlink_path}: {e}")
-    backup_renamed = f"{backup_file}.restored.{datetime.now(tz=UTC).strftime('%Y%m%d_%H%M%S')}"
+    backup_renamed = (
+        f"{backup_file}.restored.{datetime.now(tz=UTC).strftime('%Y%m%d_%H%M%S')}"
+    )
     Path(backup_file).rename(backup_renamed)
     print(f"[INFO] Backup file renamed to: {backup_renamed}")
     return True
 
 
 def main() -> None:
-
-    parser = argparse.ArgumentParser(description="Find duplicate files and replace with symlinks (reversible)")
+    parser = argparse.ArgumentParser(
+        description="Find duplicate files and replace with symlinks (reversible)"
+    )
     parser.add_argument(
         "directory",
         nargs="?",
@@ -146,14 +142,14 @@ def main() -> None:
         help="Directory to scan (default: current directory)",
     )
     parser.add_argument(
-        "-d",
         "--dry-run",
         action="store_true",
         help="Show what would be done without making changes",
     )
-    parser.add_argument("-r", "--reverse", action="store_true", help="Reverse previous symlinking operation")
     parser.add_argument(
-        "-b",
+        "--reverse", action="store_true", help="Reverse previous symlinking operation"
+    )
+    parser.add_argument(
         "--backup-file",
         default=BACKUP_FILE,
         help=f"Backup file path (default: {BACKUP_FILE})",
@@ -167,7 +163,9 @@ def main() -> None:
             print("\n[INFO] No duplicates found!")
             return
         print(f"\n[INFO] Found {len(duplicates)} groups of duplicates")
-        print(f"[INFO] Total duplicate files: {sum(len(files) - 1 for files in duplicates.values())}")
+        print(
+            f"[INFO] Total duplicate files: {sum(len(files) - 1 for files in duplicates.values())}"
+        )
         if args.dry_run:
             print("\n[INFO] [DRY RUN MODE - No changes will be made]")
         create_symlinks(duplicates, dry_run=args.dry_run)

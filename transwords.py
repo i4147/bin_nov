@@ -1,29 +1,24 @@
 #!/data/data/com.termux/files/usr/bin/env python
-
 """
-Translate a word list to Persian in parallel and save it as JSON. Splits words.txt into ~4500-character chunks, translates each chunk with deep_translator in a process pool and merges the results into fa_en.json, logging the failures.
-
-Usage:
-    transwords
-
-Examples:
-    $ transwords Runs as a script (python transwords.py) in the directory it should act on; the module can also be imported.
-
+Translate Persian text in ``words.txt`` into English, chunk by chunk, and write
+the results to ``fa_en.json``. Text is split into ``CHUNK_SIZE``-character
+line-ranges, each chunk is translated via deep-translator's GoogleTranslator in
+a fixed multiprocessing.Pool of 8 workers, and the successful translations are
+sorted by starting line before serialization. Logging via loguru.
 """
-
-from __future__ import annotations
 
 import json
 import time
 from multiprocessing import Pool
-
-from pathlib import Path
-from typing import TYPE_CHECKING, TypedDict
-from typing import Final
 from multiprocessing.pool import AsyncResult
+from pathlib import Path
+from typing import Final, TypedDict
 
+from deep_translator import GoogleTranslator  # type: ignore[import-untyped]
+from loguru import logger
 
 CHUNK_SIZE: Final[int] = 4500
+MAX_WORKERS: Final[int] = 8
 INPUT_FILE: Final[Path] = Path("words.txt")
 OUTPUT_FILE: Final[Path] = Path("fa_en.json")
 
@@ -40,13 +35,12 @@ Chunk = tuple[int, int, str]
 
 
 def chunk_file(file_path: Path, chunk_size: int = CHUNK_SIZE) -> list[Chunk]:
-    from loguru import logger
-
     chunks: list[Chunk] = []
     current_chunk: list[str] = []
     current_size: int = 0
     start_line: int = 0
     line_num: int = 0
+
     try:
         with file_path.open("r", encoding="utf-8") as f:
             for line_num, line in enumerate(f):
@@ -62,17 +56,18 @@ def chunk_file(file_path: Path, chunk_size: int = CHUNK_SIZE) -> list[Chunk]:
                 chunks.append((start_line, line_num, "".join(current_chunk)))
     except Exception as exc:
         logger.error(f"Error reading file {file_path}: {exc}")
+
     return chunks
 
 
-def translate_chunk(chunk_data: Chunk, chunk_index: int, total_chunks: int) -> TranslationResult | None:
-
-    from deep_translator import GoogleTranslator
-    from loguru import logger
-
+def translate_chunk(
+    chunk_data: Chunk, chunk_index: int, total_chunks: int
+) -> TranslationResult | None:
     start_line, end_line, text = chunk_data
+
     if chunk_index > 0:
         time.sleep(2)
+
     try:
         translator: GoogleTranslator = GoogleTranslator(source="fa", target="en")
         translated: str | None = translator.translate(text)
@@ -91,43 +86,45 @@ def translate_chunk(chunk_data: Chunk, chunk_index: int, total_chunks: int) -> T
 
 
 def main() -> None:
-
-    from dh import MAX_WORKERS, atomic_write
-    from loguru import logger
-
     if not INPUT_FILE.exists():
         logger.error(f"Input file {INPUT_FILE} not found.")
         return
+
     print("Extracting chunks...")
     chunks: list[Chunk] = chunk_file(INPUT_FILE)
     print(f"Total chunks: {len(chunks)}")
+
     if not chunks:
         logger.warning("No text found to translate.")
         return
+
     print("Translating chunks...")
     translations: list[TranslationResult] = []
     total_chunks: int = len(chunks)
+
     with Pool(processes=MAX_WORKERS) as pool:
         async_results: list[AsyncResult[TranslationResult | None]] = [
-            pool.apply_async(translate_chunk, (chunk, idx, total_chunks)) for idx, chunk in enumerate(chunks)
+            pool.apply_async(translate_chunk, (chunk, idx, total_chunks))
+            for idx, chunk in enumerate(chunks)
         ]
+
         for i, async_res in enumerate(async_results, 1):
             result: TranslationResult | None = async_res.get()
             if result is not None:
                 translations.append(result)
             print(f"Progress: {i}/{total_chunks}")
+
     if not translations:
         logger.warning("No translations were successful.")
         return
+
     print(f"Writing results to {OUTPUT_FILE}...")
     try:
         final_data: dict[str, list[TranslationResult]] = {
             "translations": sorted(translations, key=lambda item: item["start_line"])
         }
-        atomic_write(
-            OUTPUT_FILE,
-            json.dumps(final_data, ensure_ascii=False, indent=2),
-            encoding="utf-8",
+        OUTPUT_FILE.write_text(
+            json.dumps(final_data, ensure_ascii=False, indent=2), encoding="utf-8"
         )
         print("Done!")
     except Exception as exc:

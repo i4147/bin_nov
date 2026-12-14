@@ -1,26 +1,39 @@
 #!/data/data/com.termux/files/usr/bin/env python
-
 """
-Translate text files into Vietnamese, Korean, Chinese or Russian (unified CLI).
+translate_files.py — a single CLI that merges four sibling translation scripts.
 
+Third-party dependencies (must be installed):
+    pip install deep-translator tenacity loguru
+
+Original script -> merged equivalent
+------------------------------------
+vitrans.py    -> python translate_files.py vi
+tkor.py       -> python translate_files.py ko <input_file> [--game GAME]
+tchn.py       -> python translate_files.py zh [--root DIR]
+trans_ru.py   -> python translate_files.py ru <input_file>
+
+Every hardcoded constant from the originals is exposed as a CLI flag whose
+default matches the original value, so default invocations reproduce the
+original behavior exactly.
 """
 
 from __future__ import annotations
 
+import argparse
 import json
+import logging
 import random
+import re
 import signal
+import sys
 import time
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from datetime import datetime
 from multiprocessing.pool import Pool
-
-import argparse
-import sys
-from typing import TYPE_CHECKING
 from pathlib import Path
-import re
-from typing import Any, Final, Iterable, Sequence
+from typing import Final, Iterable, Sequence
+
+from deep_translator import GoogleTranslator
 
 try:
     from tenacity import (
@@ -34,9 +47,20 @@ try:
     _HAS_TENACITY = True
 except ImportError:
     _HAS_TENACITY = False
+
+DEFAULT_SKIP_DIRS: Final = frozenset(
+    {"lazy", ".git", "__pycache__", ".mypy_cache", ".ruff_cache", ".pytest_cache"}
+)
+
 ENCODINGS: Final = ("utf-8", "utf-8-sig", "utf-16", "cp1258", "gb18030")
-CYRILLIC_RE: Final = re.compile(r"[\u0400-\u04FF\u0500-\u052F\u2DE0-\u2DFF\uA640-\uA69F\u1C80-\u1C8F]")
+
+CYRILLIC_RE: Final = re.compile(
+    r"[\u0400-\u04FF\u0500-\u052F\u2DE0-\u2DFF\uA640-\uA69F\u1C80-\u1C8F]"
+)
 NON_ASCII_RE: Final = re.compile(r"[^\x00-\x7F]")
+
+logger = logging.getLogger("translate_files")
+logging.basicConfig(level=logging.WARNING)
 
 
 class RateLimitError(Exception):
@@ -54,7 +78,7 @@ class InterruptFlag:
     def __bool__(self) -> bool:
         return self.set
 
-    def trigger(self, *_args: Any) -> None:
+    def trigger(self, *_args) -> None:
         print("\n⚠️  Ctrl+C — finishing current chunk then stopping.")
         self.set = True
 
@@ -151,19 +175,15 @@ def translate_with_retry(
     max_delay: float,
     raise_on_empty: bool = True,
 ) -> str:
-
-    from deep_translator import GoogleTranslator
-
     translator = GoogleTranslator(source=source, target=target)
     last_exc: Exception | None = None
     for attempt in range(1, attempts + 1):
         try:
             result = translator.translate(text)
             if result is None or (raise_on_empty and not result.strip()):
-                msg = "Empty result returned from translator"
-                raise TransientError(msg)
+                raise TransientError("Empty result returned from translator")
             return result
-        except Exception as exc:
+        except Exception as exc:  # noqa: BLE001 - we re-raise below
             last_exc = exc
             kind = _classify_error(exc)
             if kind is RateLimitError:
@@ -177,12 +197,10 @@ def translate_with_retry(
 
 
 def translate_single_shot(text: str, *, source: str, target: str) -> str:
-    from deep_translator import GoogleTranslator
-
     try:
         result = GoogleTranslator(source=source, target=target).translate(text)
         return result if result is not None else text
-    except Exception as exc:
+    except Exception as exc:  # noqa: BLE001
         print(f"Chunk translation error: {exc}")
         return text
 
@@ -198,9 +216,6 @@ def make_output_path(src: Path, style: str) -> Path:
 
 
 def _save_vi_progress(src: Path, chunk_map: dict[int, str], total: int) -> None:
-
-    from dh import atomic_write
-
     payload = {
         "source": str(src),
         "saved_at": datetime.now().isoformat(),
@@ -208,17 +223,14 @@ def _save_vi_progress(src: Path, chunk_map: dict[int, str], total: int) -> None:
         "chunks": {str(k): v for k, v in chunk_map.items()},
     }
     try:
-        atomic_write(
-            make_progress_path(src),
-            json.dumps(payload, ensure_ascii=False, indent=2),
-            encoding="utf-8",
+        make_progress_path(src).write_text(
+            json.dumps(payload, ensure_ascii=False, indent=2), encoding="utf-8"
         )
-    except Exception as exc:
+    except Exception as exc:  # noqa: BLE001
         print(f"   ⚠️  Could not save progress: {exc}")
 
 
 def _load_vi_progress(src: Path) -> dict[int, str]:
-
     p = make_progress_path(src)
     if not p.exists():
         return {}
@@ -229,7 +241,7 @@ def _load_vi_progress(src: Path) -> dict[int, str]:
         chunks = {int(k): v for k, v in data.get("chunks", {}).items()}
         print(f"   🔄 Resuming: {len(chunks)} chunk(s) already done")
         return chunks
-    except Exception:
+    except Exception:  # noqa: BLE001
         return {}
 
 
@@ -237,25 +249,29 @@ def _clear_vi_progress(src: Path) -> None:
     make_progress_path(src).unlink(missing_ok=True)
 
 
-def _translate_one_vi_file(src: Path, args: argparse.Namespace, flag: InterruptFlag) -> bool:
-
-    from dh import atomic_write
-
+def _translate_one_vi_file(
+    src: Path, args: argparse.Namespace, flag: InterruptFlag
+) -> bool:
     out = make_output_path(src, "suffix")
     print(f"\n📄 {src.name}  →  {out.name}")
+
     try:
         text = read_text_auto(src)
-    except Exception as exc:
+    except Exception as exc:  # noqa: BLE001
         print(f"   ❌ Cannot read: {exc}")
         return False
+
     if not text.strip():
         print("   ⚠️  File is empty — skipping")
         return True
+
     chunks = chunk_smart(text, args.chunk_size)
     total = len(chunks)
     print(f"   📦 {total} chunk(s)  |  file size: {len(text):,} chars")
+
     done = _load_vi_progress(src)
     failures = 0
+
     for idx, chunk in enumerate(chunks):
         if flag:
             _save_vi_progress(src, done, total)
@@ -274,41 +290,48 @@ def _translate_one_vi_file(src: Path, args: argparse.Namespace, flag: InterruptF
                 max_delay=args.retry_max_delay,
             )
             ok = True
-        except Exception as exc:
+        except Exception as exc:  # noqa: BLE001
             print(f"   ❌ Chunk {idx} failed after all retries: {exc}")
             translated, ok = chunk, False
+
         done[idx] = translated
         if not ok:
             failures += 1
         preview = chunk[:40].replace("\n", "↵").strip()
         mark = "✓" if ok else "✗"
         print(f"   [{idx + 1:>3}/{total}] {mark}  {preview!r}…")
+
         if (idx + 1) % args.save_every == 0:
             _save_vi_progress(src, done, total)
         if idx < total - 1 and not flag:
             time.sleep(args.delay)
+
     final_text = "\n".join(done[i] for i in range(total))
     try:
-        atomic_write(out, final_text, encoding="utf-8")
+        out.write_text(final_text, encoding="utf-8")
         _clear_vi_progress(src)
         if failures:
-            print(f"   ⚠️  Done with {failures} chunk(s) untranslated — check {out.name}")
+            print(
+                f"   ⚠️  Done with {failures} chunk(s) untranslated — check {out.name}"
+            )
         else:
             print(f"   ✅ Saved → {out}")
         return True
-    except Exception as exc:
+    except Exception as exc:  # noqa: BLE001
         print(f"   ❌ Failed to write output: {exc}")
         return False
 
 
 def run_vi(args: argparse.Namespace) -> int:
-
-    from dh import SKIP_DIRS
-
-    files = [p for p in Path.cwd().glob("*.txt") if p.is_file() and p.name not in SKIP_DIRS]
+    files = [
+        p
+        for p in Path.cwd().glob("*.txt")
+        if p.is_file() and p.name not in DEFAULT_SKIP_DIRS
+    ]
     if not files:
         print("No .txt files found to translate.")
         return 0
+
     flag = InterruptFlag()
     previous = signal.signal(signal.SIGINT, flag.trigger)
     try:
@@ -322,93 +345,89 @@ def run_vi(args: argparse.Namespace) -> int:
 
 
 def run_ko(args: argparse.Namespace) -> int:
-
-    from deep_translator import GoogleTranslator
-    from dh import atomic_write
-
     src = Path(args.input_path)
     if not src.exists():
         print(f"Error: File not found: {src}", file=sys.stderr)
         return 1
+
     allowed = {".txt", ".md", ".csv", ".json", ".py"}
     if src.suffix.lower() not in allowed:
         print(f"Error: unsupported extension {src.suffix!r}", file=sys.stderr)
         return 1
+
     try:
         text = src.read_text(encoding="utf-8")
-    except Exception as exc:
+    except Exception as exc:  # noqa: BLE001
         print(f"Read error: {exc}", file=sys.stderr)
         return 1
+
     chunks = chunk_fixed(text, args.chunk_size)
     translator = GoogleTranslator(source=args.source, target=args.target)
     try:
         translated = "".join(translator.translate(c) for c in chunks)
-    except Exception as exc:
+    except Exception as exc:  # noqa: BLE001
         print(f"Translation error: {exc}", file=sys.stderr)
         return 1
+
     out = make_output_path(src, "stem")
     try:
-        atomic_write(out, translated, encoding="utf-8")
-    except Exception as exc:
+        out.write_text(translated, encoding="utf-8")
+    except Exception as exc:  # noqa: BLE001
         print(f"Write error: {exc}", file=sys.stderr)
         return 1
+
     print(f"Saved translated file → {out}")
     return 0
 
 
 def _translate_zh_file(path: Path, args: argparse.Namespace) -> None:
-
-    from dh import MAX_WORKERS, atomic_write
-
     try:
         text = path.read_text(encoding="utf-8")
-    except Exception:
+    except Exception:  # noqa: BLE001
         print(f"Skipping unreadable file: {path}")
         return
+
     if not NON_ASCII_RE.search(text):
         return
+
     chunks = chunk_fixed(text, args.chunk_size)
 
     def _worker(chunk: str) -> str:
         return translate_single_shot(chunk, source=args.source, target=args.target)
 
-    with ThreadPoolExecutor(max_workers=MAX_WORKERS) as ex:
+    with ThreadPoolExecutor(max_workers=args.workers) as ex:
         pieces = list(ex.map(_worker, chunks))
     translated = "".join(pieces)
+
     out = path.with_name(f"{path.stem}_eng{path.suffix}")
     try:
-        atomic_write(out, translated, encoding="utf-8")
+        out.write_text(translated, encoding="utf-8")
         print(f"Translated → {out.name}")
-    except Exception as exc:
+    except Exception as exc:  # noqa: BLE001
         print(f"Error writing {out}: {exc}")
 
 
 def run_zh(args: argparse.Namespace) -> int:
-
-    from dh import MAX_WORKERS
-
     root = Path(args.root)
     if not root.exists():
         print(f"Error: root path does not exist: {root}", file=sys.stderr)
         return 1
+
     candidates = [p for p in root.rglob("*") if p.is_file() and is_text_file(p)]
     print(f"Found {len(candidates)} text files to process")
-    with ThreadPoolExecutor(MAX_WORKERS) as ex:
+
+    with ThreadPoolExecutor(args.workers) as ex:
         futures = {ex.submit(_translate_zh_file, p, args): p for p in candidates}
         for fut in as_completed(futures):
             path = futures[fut]
             try:
                 fut.result()
-            except Exception as exc:
+            except Exception as exc:  # noqa: BLE001
                 print(f"Error processing {path}: {exc}")
     return 0
 
 
 def _ru_translate_chunk(line_group: list[str], args: argparse.Namespace):
-
-    from deep_translator import GoogleTranslator
-    from loguru import logger
-
     joined = "\n".join(line_group)
     translator = GoogleTranslator(source=args.source, target=args.target)
     for attempt in range(1, args.attempts + 1):
@@ -416,11 +435,12 @@ def _ru_translate_chunk(line_group: list[str], args: argparse.Namespace):
             result = translator.translate(joined)
             if result is not None:
                 return line_group, result
-        except Exception as exc:
+        except Exception as exc:  # noqa: BLE001
             delay = args.retry_base_delay * 2 ** (attempt - 1)
             delay += random.uniform(0, delay * 0.25)
             logger.warning(
-                "Translate attempt {}/{} failed for chunk starting {}: {}. Retrying in {}s",
+                "Translate attempt %d/%d failed for chunk starting %r: %s. "
+                "Retrying in %.2fs",
                 attempt,
                 args.attempts,
                 (line_group[0][:60] + "...") if line_group else "",
@@ -433,16 +453,15 @@ def _ru_translate_chunk(line_group: list[str], args: argparse.Namespace):
 
 
 def _ru_per_line(lines: Iterable[str], args: argparse.Namespace) -> dict[str, str]:
-    from deep_translator import GoogleTranslator
-    from loguru import logger
-
     out: dict[str, str] = {}
     for line in lines:
         try:
-            translated = GoogleTranslator(source=args.source, target=args.target).translate(line)
+            translated = GoogleTranslator(
+                source=args.source, target=args.target
+            ).translate(line)
             out[line] = translated if translated is not None else line
-        except Exception as exc:
-            logger.error("Per-line fallback failed for {}: {}", line[:50], exc)
+        except Exception as exc:  # noqa: BLE001
+            logger.error("Per-line fallback failed for %r: %s", line[:50], exc)
             out[line] = line
     return out
 
@@ -455,11 +474,9 @@ def _ru_store_chunk(
     total: int,
     args: argparse.Namespace,
 ) -> None:
-    from loguru import logger
-
     if translated is None:
         logger.error(
-            "Failed to translate chunk starting with: {}",
+            "Failed to translate chunk starting with: %s",
             (line_group[0][:60] + "...") if line_group else "",
         )
         return
@@ -469,11 +486,12 @@ def _ru_store_chunk(
             mapping[orig] = new
     else:
         logger.warning(
-            "Line-count mismatch ({} vs {}). Falling back to per-line translation.",
+            "Line-count mismatch (%d vs %d). Falling back to per-line translation.",
             len(line_group),
             len(split),
         )
         mapping.update(_ru_per_line(line_group, args))
+
     sample = line_group[0] if line_group else ""
     print(
         "Translated chunk {}/{} (sample: '{}' → '{}')".format(
@@ -486,65 +504,77 @@ def _ru_store_chunk(
 
 
 def run_ru(args: argparse.Namespace) -> int:
-
-    from dh import MAX_WORKERS
-    from loguru import logger
-
     src = Path(args.input_path)
     if not src.exists():
         print(f"Input file not found: {src}", file=sys.stderr)
         return 1
+
     try:
         with src.open(encoding="utf-8") as fh:
             lines = [raw.rstrip("\n") for raw in fh if raw.strip() != ""]
-    except Exception as exc:
+    except Exception as exc:  # noqa: BLE001
         print(f"Error reading input file: {exc}", file=sys.stderr)
         return 1
+
     if not lines:
         print(f"No non-empty lines found in {src.name}")
         return 0
+
     cyrillic = [ln for ln in lines if CYRILLIC_RE.search(ln)]
     skipped = len(lines) - len(cyrillic)
-    print(f"Loaded {len(lines)} lines: {len(cyrillic)} with Cyrillic, {skipped} already non-Cyrillic/skipped")
+    print(
+        f"Loaded {len(lines)} lines: {len(cyrillic)} with Cyrillic, "
+        f"{skipped} already non-Cyrillic/skipped"
+    )
     if not cyrillic:
         print(f"No Russian/Cyrillic lines to translate in {src.name}")
         return 0
+
     unique = dedupe_preserve_order(cyrillic)
-    print(f"Deduplicated Russian lines: {len(unique)} unique from {len(cyrillic)} total")
+    print(
+        f"Deduplicated Russian lines: {len(unique)} unique from {len(cyrillic)} total"
+    )
+
     groups = chunk_lines(unique, args.chunk_size)
     if not groups:
         print("Nothing to translate after chunking.")
         return 0
+
     print(
         f"Created {len(groups)} chunk(s) from {len(unique)} unique lines "
-        f"(max {args.chunk_size} chars/chunk), using {MAX_WORKERS} worker(s)"
+        f"(max {args.chunk_size} chars/chunk), using {args.workers} worker(s)"
     )
+
     mapping: dict[str, str] = {}
     total = len(groups)
-    pool = Pool(processes=MAX_WORKERS)
+    pool = Pool(processes=args.workers)
     try:
-        async_results = [pool.apply_async(_ru_translate_chunk, (g, args)) for g in groups]
+        async_results = [
+            pool.apply_async(_ru_translate_chunk, (g, args)) for g in groups
+        ]
         for idx, async_res in enumerate(async_results, start=1):
             group = groups[idx - 1]
             try:
                 line_group, translated = async_res.get()
                 _ru_store_chunk(line_group, translated, mapping, idx, total, args)
-            except Exception as exc:
+            except Exception as exc:  # noqa: BLE001
                 logger.error(
-                    "Unexpected error processing chunk starting with {}: {}",
+                    "Unexpected error processing chunk starting with %r: %s",
                     (group[0][:60] + "...") if group else "",
                     exc,
                 )
     finally:
         pool.close()
         pool.join()
+
     json_out = src.with_suffix(".json")
     try:
         with json_out.open("w", encoding="utf-8") as fh:
             json.dump(mapping, fh, ensure_ascii=False, indent=2)
         print(f"Saved {len(mapping)} translations to {json_out.name}")
-    except Exception as exc:
-        logger.error("Error saving JSON file: {}", exc)
+    except Exception as exc:  # noqa: BLE001
+        logger.error("Error saving JSON file: %s", exc)
+
     try:
         with src.open("w", encoding="utf-8") as fh:
             replaced = 0
@@ -554,19 +584,24 @@ def run_ru(args: argparse.Namespace) -> int:
                     replaced += 1
                 else:
                     fh.write(f"{line}\n")
-        print(f"Updated {src.name}: translated {replaced} lines, kept {len(lines) - replaced} lines unchanged")
-    except Exception as exc:
-        logger.error("Error updating input file: {}", exc)
+        print(
+            f"Updated {src.name}: translated {replaced} lines, "
+            f"kept {len(lines) - replaced} lines unchanged"
+        )
+    except Exception as exc:  # noqa: BLE001
+        logger.error("Error updating input file: %s", exc)
+
     return 0
 
 
 def _add_common_translation_args(p: argparse.ArgumentParser) -> None:
-    p.add_argument("-s", "--source", default=None, help="Source language code (mode-specific default).")
-    p.add_argument("-t", "--target", default="en", help="Target language code (default: en).")
+    p.add_argument(
+        "--source", default=None, help="Source language code (mode-specific default)."
+    )
+    p.add_argument("--target", default="en", help="Target language code (default: en).")
 
 
 def build_parser() -> argparse.ArgumentParser:
-
     parser = argparse.ArgumentParser(
         prog="translate_files.py",
         description=(
@@ -575,51 +610,47 @@ def build_parser() -> argparse.ArgumentParser:
         ),
     )
     sub = parser.add_subparsers(dest="mode", required=True)
-    p_vi = sub.add_parser("vi", help="Vietnamese → English, batch over cwd *.txt (vitrans.py).")
+
+    p_vi = sub.add_parser(
+        "vi", help="Vietnamese → English, batch over cwd *.txt (vitrans.py)."
+    )
     p_vi.add_argument(
-        "-c",
         "--chunk-size",
         type=int,
         default=4800,
         help="Max characters per chunk (default: 4800).",
     )
     p_vi.add_argument(
-        "-d",
         "--delay",
         type=float,
         default=1.2,
         help="Seconds between chunks (default: 1.2).",
     )
     p_vi.add_argument(
-        "-f",
         "--file-delay",
         type=float,
         default=3.0,
         help="Seconds between files (default: 3.0).",
     )
     p_vi.add_argument(
-        "-S",
         "--save-every",
         type=int,
         default=5,
         help="Save progress every N chunks (default: 5).",
     )
     p_vi.add_argument(
-        "-a",
         "--attempts",
         type=int,
         default=5,
         help="Max translation attempts per chunk (default: 5).",
     )
     p_vi.add_argument(
-        "-r",
         "--retry-base-delay",
         type=float,
         default=3.0,
         help="Initial retry backoff in seconds (default: 3.0).",
     )
     p_vi.add_argument(
-        "-R",
         "--retry-max-delay",
         type=float,
         default=90.0,
@@ -627,10 +658,10 @@ def build_parser() -> argparse.ArgumentParser:
     )
     _add_common_translation_args(p_vi)
     p_vi.set_defaults(source="vi", _handler=run_vi)
+
     p_ko = sub.add_parser("ko", help="Korean → English, single file (tkor.py).")
     p_ko.add_argument("input_path", help="Path to the input file.")
     p_ko.add_argument(
-        "-C",
         "--chunk-size",
         type=int,
         default=32768,
@@ -644,29 +675,38 @@ def build_parser() -> argparse.ArgumentParser:
     )
     _add_common_translation_args(p_ko)
     p_ko.set_defaults(source="ko", _handler=run_ko)
+
     p_zh = sub.add_parser("zh", help="Auto → English, recursive directory (tchn.py).")
-    p_zh.add_argument("-o", "--root", default=".", help="Directory to walk (default: cwd).")
+    p_zh.add_argument("--root", default=".", help="Directory to walk (default: cwd).")
     p_zh.add_argument(
-        "-h",
         "--chunk-size",
         type=int,
         default=32768,
         help="Characters per chunk (default: 32768).",
     )
+    p_zh.add_argument(
+        "--workers", type=int, default=8, help="ThreadPool workers (default: 8)."
+    )
     _add_common_translation_args(p_zh)
     p_zh.set_defaults(source="auto", _handler=run_zh)
-    p_ru = sub.add_parser("ru", help="Russian → English, line-based single file (trans_ru.py).")
+
+    p_ru = sub.add_parser(
+        "ru", help="Russian → English, line-based single file (trans_ru.py)."
+    )
     p_ru.add_argument("input_path", help="Path to the input file.")
     p_ru.add_argument(
-        "-H",
         "--chunk-size",
         type=int,
         default=2000,
         help="Max characters per line-group (default: 2000).",
     )
-    p_ru.add_argument("-A", "--attempts", type=int, default=4, help="Max attempts per chunk (default: 4).")
     p_ru.add_argument(
-        "-e",
+        "--workers", type=int, default=8, help="Multiprocessing workers (default: 8)."
+    )
+    p_ru.add_argument(
+        "--attempts", type=int, default=4, help="Max attempts per chunk (default: 4)."
+    )
+    p_ru.add_argument(
         "--retry-base-delay",
         type=float,
         default=0.6,
@@ -674,6 +714,7 @@ def build_parser() -> argparse.ArgumentParser:
     )
     _add_common_translation_args(p_ru)
     p_ru.set_defaults(source="ru", _handler=run_ru)
+
     return parser
 
 

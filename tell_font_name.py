@@ -1,24 +1,13 @@
 #!/data/data/com.termux/files/usr/bin/env python
-
-"""
-Print the family names of the given font files and rename them accordingly. Reads the name table with fontTools, picks the best family/subfamily combination, sanitises it into a file-name-safe string and renames the font file to <family>-<style>.ttf.
-
-Usage:
-    tell_font_name FONT [... ]
-
-Examples:
-    $ tell_font_name ~/fonts/*.ttf Runs as a script (python tell_font_name.py) in the directory it should act on; the module can also be imported.
-
-"""
-
 from __future__ import annotations
 
 import re
 import sys
-
 from pathlib import Path
-from typing import TYPE_CHECKING
+
+from dh import cprint, get_files, mpf, unique_path
 from fontTools.ttLib import TTFont
+from fontTools.ttLib.ttFont import TTFont
 
 
 def is_ascii_printable(s: str) -> bool:
@@ -26,12 +15,11 @@ def is_ascii_printable(s: str) -> bool:
 
 
 def clean_filename(s: str) -> str:
-
     s = re.sub(r"[^\w\\-\.]", "", s)
     return s.strip("_-.")
 
 
-def get_best_name(font: TTFont, name_id: int) -> str | None:
+def get_best_name(font: TTFont, name_id: int):
     fallback = None
     for rec in font["name"].names:
         if rec.nameID != name_id:
@@ -47,10 +35,7 @@ def get_best_name(font: TTFont, name_id: int) -> str | None:
     return fallback
 
 
-def get_font_names(path: Path) -> tuple[str, str] | tuple[None, None]:
-    from fontTools.ttLib import TTFont
-    from fontTools.ttLib.ttFont import TTFont
-
+def get_font_names(path) -> tuple[str, str] | tuple[None, None]:
     font = TTFont(path)
     family = get_best_name(font, 1)
     subfamily = get_best_name(font, 2)
@@ -64,24 +49,22 @@ def get_font_names(path: Path) -> tuple[str, str] | tuple[None, None]:
 
 
 def process_file(fn: Path) -> int:
-    from dh import cprint, unique_path
-
-    fn = Path(fn)
+    Path(path)
     try:
         family, style = get_font_names(fn)
     except Exception as e:
-        cprint(f"error: {e}", color="magenta")
+        cprint(f"error: {e}", "magenta")
         return 1
     if not family:
-        cprint("name not found", color="magenta")
+        cprint("name not found", "magenta")
         return 1
     ext = fn.suffix.lower()
     new_path = fn.parent / f"{family}-{style}{ext}"
     if fn.name == new_path.name:
-        cprint("no change", color="blue")
+        cprint("no change", "blue")
         return 0
-    new_path = new_path.with_name(
-        new_path.name
+    new_path = Path(
+        str(new_path)
         .replace("_1", "")
         .replace("_2", "")
         .replace("_3", "")
@@ -95,18 +78,19 @@ def process_file(fn: Path) -> int:
     if new_path.exists():
         new_path = unique_path(new_path)
     fn.rename(new_path)
-    cprint(f"{new_path.name}", color="green")
+    cprint(f"{new_path.name}", "green")
     return 0
 
 
 def main() -> None:
-
-    from dh import get_files, mpf
-
     cwd = Path.cwd()
     args = sys.argv[1:]
-    files = list(
-        [Path(arg) for arg in args] if args else get_files(cwd, ext=[".ttf", ".woff", ".woff2", ".bin", ".otf", ".eot"])
+    files = (
+        [Path(arg) for arg in args]
+        if args
+        else get_files(
+            cwd, extensions=[".ttf", ".woff", ".woff2", ".bin", ".otf", ".eot"]
+        )
     )
     if not files:
         print("no files found")

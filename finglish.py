@@ -1,16 +1,4 @@
 #!/data/data/com.termux/files/usr/bin/env python
-
-"""
-Rename Persian file names below the current directory to Finglish (Latin script). Maps the Persian letters to their usual Latin transliterations, normalises the result with Unicode NFKD and renames the files that contain non-ASCII characters.
-
-Usage:
-    finglish
-
-Examples:
-    $ finglish Runs as a script (python finglish.py) in the directory it should act on; the module can also be imported.
-
-"""
-
 from __future__ import annotations
 
 import unicodedata
@@ -77,7 +65,6 @@ def custom_persian_to_finglish(text: str) -> str:
 
 
 def convert_filenames_with_pathlib(directory: str = ".") -> None:
-
     start_path = Path(directory)
     for path in start_path.rglob("*"):
         original_filename_stem = path.stem

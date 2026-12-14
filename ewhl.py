@@ -1,37 +1,13 @@
 #!/data/data/com.termux/files/usr/bin/env python
-
-"""
-Move the empty wheels (only dist-info, no code) into a subdirectory. Opens each .whl, checks whether it holds any .py or .so member and moves the code-less ones into empty_wheels (-d renames it), printing each move.
-
-Usage:
-    ewhl [directory] [-d DEST]
-
-Positional arguments:
-    directory Directory containing .whl files (default: current directory)
-
-Options:
-    -d, --dest Destination subdirectory name (default: 'empty_wheels') -v, --verbose Show detailed output
-
-Examples:
-    $ ewhl ~/wheels
-
-Command-line script:
-    run python ewhl.py or the ewhl command.
-
-"""
-
 from __future__ import annotations
 
 import argparse
 import shutil
 import zipfile
-
 from pathlib import Path
-from typing import TYPE_CHECKING
 
 
 def is_empty_wheel(wheel_path: Path) -> bool:
-
     try:
         with zipfile.ZipFile(wheel_path, "r") as zip_ref:
             all_files = zip_ref.namelist()
@@ -51,8 +27,7 @@ def is_empty_wheel(wheel_path: Path) -> bool:
         return False
 
 
-def move_empty_wheels(source_dir: Path, dest_dir_name: str = "empty_wheels") -> None:
-
+def move_empty_wheels(source_dir, dest_dir_name: str = "empty_wheels") -> None:
     source_path = Path(source_dir)
     dest_path = source_path / dest_dir_name
     dest_path.mkdir(exist_ok=True)
@@ -80,7 +55,9 @@ def move_empty_wheels(source_dir: Path, dest_dir_name: str = "empty_wheels") -> 
         if dest_file.exists():
             counter = 1
             while dest_file.exists():
-                dest_file = dest_path / f"{wheel_file.stem}_{counter}{wheel_file.suffix}"
+                dest_file = (
+                    dest_path / f"{wheel_file.stem}_{counter}{wheel_file.suffix}"
+                )
                 counter += 1
         shutil.move(str(wheel_file), str(dest_file))
         print(f"Moved: {wheel_file.name} -> {dest_dir_name}/{dest_file.name}")
@@ -91,7 +68,6 @@ def move_empty_wheels(source_dir: Path, dest_dir_name: str = "empty_wheels") -> 
 
 
 def main() -> None:
-
     parser = argparse.ArgumentParser(
         description="Move empty .whl files (only dist-info, no Python code) to a subdirectory"
     )
@@ -107,7 +83,9 @@ def main() -> None:
         default="empty_wheels",
         help="Destination subdirectory name (default: 'empty_wheels')",
     )
-    parser.add_argument("-v", "--verbose", action="store_true", help="Show detailed output")
+    parser.add_argument(
+        "-v", "--verbose", action="store_true", help="Show detailed output"
+    )
     args = parser.parse_args()
     directory_path = Path(args.directory)
     if not directory_path.exists():

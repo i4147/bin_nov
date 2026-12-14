@@ -1,45 +1,26 @@
 #!/data/data/com.termux/files/usr/bin/env python
-
-"""
-Strip the docstrings from Python files while keeping the module docstrings. Removes the class and function docstrings with ast-driven source rewriting, validates that the result still parses and processes the tree in a pool.
-
-Usage:
-    brmc [paths ...]
-
-Positional arguments:
-    targets ... Files or directories to process (default: current directory, recursive).
-
-Examples:
-    $ brmc src/
-
-Command-line script:
-    run python brmc.py or the brmc command.
-
-"""
-
 from __future__ import annotations
 
 import argparse
-import multiprocessing as mp
-
 import ast
+import multiprocessing as mp
 from pathlib import Path
-from typing import TYPE_CHECKING
+
+from dh import get_pyfiles
 
 
 def _first_statement_is_docstring(tree: ast.Module) -> bool:
-
     if not tree.body:
         return False
     node = tree.body[0]
-    if not isinstance(node, ast.Expr):
-        return False
-    value = node.value
-    return isinstance(value, ast.Constant) and isinstance(value.value, str)
+    return (
+        isinstance(node, ast.Expr)
+        and isinstance(getattr(node, "value", None), ast.Constant)
+        and isinstance(node.value.value, str)
+    )
 
 
 def _remove_docstrings_from_source(source: str) -> tuple[str, int]:
-
     try:
         tree = ast.parse(source)
     except SyntaxError:
@@ -55,10 +36,9 @@ def _remove_docstrings_from_source(source: str) -> tuple[str, int]:
         if preserve_module and tree.body and node is tree.body[0]:
             continue
         if hasattr(node, "lineno") and hasattr(node, "end_lineno"):
-            assert node.lineno is not None
-            assert node.end_lineno is not None
-            assert node.end_col_offset is not None
-            to_remove.append((node.lineno, node.col_offset, node.end_lineno, node.end_col_offset))
+            to_remove.append(
+                (node.lineno, node.col_offset, node.end_lineno, node.end_col_offset)
+            )
     if not to_remove:
         return source, 0
     lines = source.splitlines(keepends=True)
@@ -83,7 +63,6 @@ def _remove_docstrings_from_source(source: str) -> tuple[str, int]:
 
 
 def _validate_syntax(source: str) -> bool:
-
     try:
         ast.parse(source)
         return True
@@ -92,7 +71,6 @@ def _validate_syntax(source: str) -> bool:
 
 
 def _collect_py_files(paths: list[Path], *, recursive: bool = True) -> list[Path]:
-
     py_files: list[Path] = []
     for target in paths:
         if target.is_file():
@@ -105,8 +83,6 @@ def _collect_py_files(paths: list[Path], *, recursive: bool = True) -> list[Path
 
 
 def process_file(path: Path, cwd: Path) -> tuple[str, int] | None:
-    from dh import atomic_write
-
     rel = str(path.relative_to(cwd))
     try:
         source = path.read_text(encoding="utf-8")
@@ -120,17 +96,16 @@ def process_file(path: Path, cwd: Path) -> tuple[str, int] | None:
     if not _validate_syntax(new_source):
         return None
     try:
-        atomic_write(path, new_source, encoding="utf-8")
+        path.write_text(new_source, encoding="utf-8")
     except Exception:
         return None
     return rel, doc_count
 
 
 def main() -> None:
-
-    from dh import get_pyfiles
-
-    parser = argparse.ArgumentParser(description="Strip docstrings from Python files (preserves module docstrings).")
+    parser = argparse.ArgumentParser(
+        description="Strip docstrings from Python files (preserves module docstrings)."
+    )
     parser.add_argument(
         "targets",
         nargs="*",

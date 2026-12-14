@@ -1,23 +1,10 @@
 #!/data/data/com.termux/files/usr/bin/env python
-
-"""
-Sort a Persian word-list file in Persian alphabetical order. Reads the lines of the file, sorts them with a Persian collation key (letter order and diacritic handling) and writes the sorted list back to the same file.
-
-Usage:
-    fasort FILE
-
-Examples:
-    $ fasort words.txt Runs as a script (python fasort.py) in the directory it should act on; the module can also be imported.
-
-"""
-
 from __future__ import annotations
+
 import sys
-from typing import TYPE_CHECKING
-from typing import Any, Iterable
 
 
-def persian_sort_key(word: Iterable[Any]):
+def persian_sort_key(word):
     persian_order = {
         "آ": "ا",
         "ا": "ا",
@@ -100,7 +87,7 @@ def persian_sort_key(word: Iterable[Any]):
     return tuple(sort_key)
 
 
-def sort_persian_dict(path: str) -> None:
+def sort_persian_dict(path):
     try:
         with open(path, "r", encoding="utf-8") as f:
             lines = f.readlines()

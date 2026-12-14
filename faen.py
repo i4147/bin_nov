@@ -1,35 +1,20 @@
 #!/data/data/com.termux/files/usr/bin/env python
-
-"""
-Browse a Persian↔English dictionary interactively in the terminal. Loads the JSON mapping from /sdcard/dic/dic.json into both directions, then offers a prompt with lookup, :list, :stats, :export (CSV), :random and fuzzy suggestions for near misses. New or edited entries are written back to the same JSON file.
-
-Usage:
-    faen [DICTIONARY.json]
-
-Examples:
-    $ faen Runs as a script (python faen.py) in the directory it should act on; the module can also be imported.
-
-"""
-
 from __future__ import annotations
 
 import json
 import os
-import random
 import sys
 from pathlib import Path
 
 
 class Bidirectionaldictionary:
-    def __init__(self, json_file: str = "/sdcard/dic/dic.json") -> None:
-
+    def __init__(self, json_file: str = "/sdcard/dic/dic.json"):
         self.json_file = Path(json_file)
         self.persian_to_english: dict[str, str] = {}
         self.english_to_persian: dict[str, str] = {}
         self.load_dictionary()
 
     def load_dictionary(self) -> None:
-
         try:
             if not self.json_file.exists():
                 print(f"❌ Error: {self.json_file} not found")
@@ -41,7 +26,9 @@ class Bidirectionaldictionary:
             for persian, english in data.items():
                 self.persian_to_english[persian] = english
                 self.english_to_persian[english.lower()] = persian
-            print(f"✅ Loaded {len(self.persian_to_english)} entries from {self.json_file}")
+            print(
+                f"✅ Loaded {len(self.persian_to_english)} entries from {self.json_file}"
+            )
         except json.JSONDecodeError as e:
             print(f"❌ Error: Invalid JSON format in {self.json_file}")
             print(f"   {e}")
@@ -51,7 +38,6 @@ class Bidirectionaldictionary:
             sys.exit(1)
 
     def save_dictionary(self) -> None:
-
         try:
             with open(self.json_file, "w", encoding="utf-8") as file:
                 json.dump(self.persian_to_english, file, ensure_ascii=False, indent=2)
@@ -164,13 +150,15 @@ class Bidirectionaldictionary:
             with open(filename, "w", encoding="utf-8") as file:
                 file.write("Persian,English\n")
                 file.writelines(
-                    f"{persian},{english}\n" for persian, english in sorted(self.persian_to_english.items())
+                    f"{persian},{english}\n"
+                    for persian, english in sorted(self.persian_to_english.items())
                 )
             print(f"✅ Exported to {filename}")
         except Exception as e:
             print(f"❌ Error exporting to CSV: {e}")
 
     def random_word(self) -> None:
+        import random
 
         if not self.persian_to_english:
             print("📭 dictionary is empty")
@@ -180,8 +168,7 @@ class Bidirectionaldictionary:
         print(f"🎲 Random: {persian} → {english}")
 
 
-def main() -> None:
-
+def main():
     dict_app = Bidirectionaldictionary("dic.json")
     search_history = []
     print("\n" + "=" * 40)
@@ -212,7 +199,7 @@ def main() -> None:
                 if command in ["exit", "q", "quit"]:
                     print("👋 Goodbye!")
                     break
-                if command == "help":
+                elif command == "help":
                     print("\nCommands:")
                     print("  :add <fa> <en>    - Add a new Persian-English word pair")
                     print("  :del <word>       - Delete a word from dictionary")

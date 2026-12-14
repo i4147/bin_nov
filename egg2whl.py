@@ -1,29 +1,13 @@
 #!/data/data/com.termux/files/usr/bin/env python
-
-"""
-Convert an unpacked .egg directory into a wheel. Reads PKG-INFO for the distribution name and version, writes a matching setup.py into a temporary copy of the egg and calls pip wheel on it, leaving the resulting .whl in the current directory.
-
-Usage:
-    egg2whl EGG_DIRECTORY
-
-Examples:
-    $ egg2whl ./SomePackage-1.0-py3.9.egg Runs as a script (python egg2whl.py) in the directory it should act on; the module can also be imported.
-
-"""
-
 from __future__ import annotations
 
 import shutil
 import subprocess
 import tempfile
-
 from pathlib import Path
-import sys
-from typing import TYPE_CHECKING
 
 
-def parse_pkg_info(egg_info_dir: Path):
-
+def parse_pkg_info(egg_info_dir):
     pkg_info_path = egg_info_dir / "PKG-INFO"
     metadata = {}
     if pkg_info_path.exists():
@@ -36,9 +20,7 @@ def parse_pkg_info(egg_info_dir: Path):
     return metadata
 
 
-def create_setup_py(egg_root: Path, temp_dir: Path) -> tuple[str, str]:
-    from dh import atomic_write
-
+def create_setup_py(egg_root: Path, temp_dir: Path):
     egg_info_dir = egg_root / "EGG-INFO"
     egg_root / "setupmeta"
     metadata = parse_pkg_info(egg_info_dir)
@@ -61,12 +43,11 @@ setup(
     version = metadata.get("Version", "0.0.0")
     setup_py_content = setup_py_content.format(name=name, version=version)
     setup_py_path = temp_dir / "setup.py"
-    atomic_write(Path(setup_py_path), setup_py_content, encoding="utf-8")
+    Path(setup_py_path).write_text(setup_py_content, encoding="utf-8")
     return name, version
 
 
 def convert_egg_to_wheel(egg_root_path: str) -> str | None:
-
     egg_root = Path(egg_root_path)
     if not egg_root.exists():
         msg = f"Egg directory not found: {egg_root}"
@@ -98,6 +79,8 @@ def convert_egg_to_wheel(egg_root_path: str) -> str | None:
 
 
 if __name__ == "__main__":
+    import sys
+
     if len(sys.argv) != 2:
         print("Usage: python convert_egg.py <egg_directory>")
         sys.exit(1)

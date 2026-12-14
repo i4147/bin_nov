@@ -1,24 +1,17 @@
 #!/data/data/com.termux/files/usr/bin/env python
-
-"""
-Remove comments from C/C++ files recursively.
-
-"""
-
 from __future__ import annotations
 
-from multiprocessing import Pool, cpu_count
-
 import re
-from dataclasses import dataclass
-from pathlib import Path
 import sys
-from typing import TYPE_CHECKING
+from dataclasses import dataclass
+from multiprocessing import Pool, cpu_count
+from pathlib import Path
 
-from dh import MAX_WORKERS
+from loguru import logger
+from tqdm import tqdm
 
 
-@dataclass(slots=True)
+@dataclass
 class ProcessResult:
     path: Path
     success: bool
@@ -40,29 +33,20 @@ class ProcessResult:
 
 
 class CommentRemover:
-    STRING_PATTERN = r"""(?:"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*')"""
-    RAW_STRING_PATTERN = r'(?:u8|u|U|L)?R"(?P<raw_delimiter>[^()\s\\]{0,16})\(.*?\)(?P=raw_delimiter)"'
-    SINGLE_COMMENT_PATTERN = r"//(?:\\\r?\n|[^\n])*"
+    STRING_PATTERN = r"(?:\"(?:\.|[^\"\])*\"|'(?:\.|[^'\])*')"
+    SINGLE_COMMENT_PATTERN = r"//.*?(?=\n|$)"
     MULTI_COMMENT_PATTERN = r"/\*.*?\*/"
 
-    def __init__(self) -> None:
-
+    def __init__(self):
         self.string_regex = re.compile(self.STRING_PATTERN)
         self.single_comment_regex = re.compile(self.SINGLE_COMMENT_PATTERN)
         self.multi_comment_regex = re.compile(self.MULTI_COMMENT_PATTERN, re.DOTALL)
-        self.comment_token_regex = re.compile(
-            f"(?P<string>{self.RAW_STRING_PATTERN}|{self.STRING_PATTERN})|"
-            f"(?P<single>{self.SINGLE_COMMENT_PATTERN})|"
-            f"(?P<multi>{self.MULTI_COMMENT_PATTERN})",
-            re.DOTALL,
-        )
 
     def _protect_strings(self, text: str) -> tuple[str, dict]:
-
         protected_strings = {}
         placeholder_counter = [0]
 
-        def replace_string(match: re.Match[str]) -> str:
+        def replace_string(match):
             placeholder = f"__STRING_PLACEHOLDER_{placeholder_counter[0]}__"
             protected_strings[placeholder] = match.group(0)
             placeholder_counter[0] += 1
@@ -77,38 +61,42 @@ class CommentRemover:
         return text
 
     def remove_comments(self, text: str) -> tuple[str, int]:
-
-        total_comments = 0
-
-        def remove_comment(match: re.Match) -> str:
-
-            nonlocal total_comments
-            if match.group("string") is not None:
-                return match.group(0)
-            total_comments += 1
-            newlines = "".join(re.findall(r"\r\n|\r|\n", match.group(0)))
-            return " " + newlines
-
-        cleaned_text = self.comment_token_regex.sub(remove_comment, text)
+        protected_text, protected_strings = self._protect_strings(text)
+        single_count = len(self.single_comment_regex.findall(protected_text))
+        multi_count = len(self.multi_comment_regex.findall(protected_text))
+        total_comments = single_count + multi_count
+        protected_text = self.single_comment_regex.sub("", protected_text)
+        protected_text = self.multi_comment_regex.sub("", protected_text)
+        lines = protected_text.split("\n")
+        cleaned_lines = []
+        for line in lines:
+            stripped = line.rstrip()
+            cleaned_lines.append(stripped)
+        final_lines = []
+        prev_empty = False
+        for line in cleaned_lines:
+            if not line.strip():
+                if not prev_empty:
+                    final_lines.append(line)
+                prev_empty = True
+            else:
+                final_lines.append(line)
+                prev_empty = False
+        protected_text = "\n".join(final_lines)
+        cleaned_text = self._restore_strings(protected_text, protected_strings)
         return (cleaned_text, total_comments)
 
     def process_file(self, path: Path) -> ProcessResult:
-        from dh import atomic_write
-
         try:
             path = path.resolve()
-            original_bytes = path.read_bytes()
-            original_content = original_bytes.decode("utf-8")
+            original_content = path.read_text(encoding="utf-8")
             original_lines = len(original_content.split("\n"))
-            original_size = len(original_bytes)
+            original_size = len(original_content.encode("utf-8"))
             cleaned_content, comments_removed = self.remove_comments(original_content)
             final_lines = len(cleaned_content.split("\n"))
             final_size = len(cleaned_content.encode("utf-8"))
-            backup_path = path.with_suffix(path.suffix + ".bak")
-            with backup_path.open("xb") as backup:
-                backup.write(original_bytes)
-            backup_size = len(original_bytes)
-            atomic_write(path, cleaned_content.encode("utf-8"))
+            backup_size = len(original_content.encode("utf-8"))
+            path.write_text(cleaned_content, encoding="utf-8")
             return ProcessResult(
                 path=path,
                 success=True,
@@ -158,8 +146,6 @@ def find_source_files(root_dir: Path) -> list[Path]:
 
 
 def collect_source_files(targets: list[str]) -> list[Path]:
-    from loguru import logger
-
     all_files = set()
     for target in targets:
         path = Path(target).resolve()
@@ -171,10 +157,9 @@ def collect_source_files(targets: list[str]) -> list[Path]:
     return sorted(all_files)
 
 
-def process_files_parallel(paths: list[Path], num_workers: int | None = None) -> list[ProcessResult]:
-
-    from tqdm import tqdm
-
+def process_files_parallel(
+    paths: list[Path], num_workers: int | None = None
+) -> list[ProcessResult]:
     num_workers = num_workers or cpu_count()
     remover = CommentRemover()
     with Pool(num_workers) as pool:
@@ -189,10 +174,15 @@ def process_files_parallel(paths: list[Path], num_workers: int | None = None) ->
     return results
 
 
-def print_summary(results: list[ProcessResult], targets: list[Path]) -> None:
-    from dh import fsz
-    from loguru import logger
+def _format_bytes(bytes_val: int) -> str:
+    for unit in ["B", "KB", "MB", "GB"]:
+        if bytes_val < 1024:
+            return f"{bytes_val:.2f} {unit}"
+        bytes_val /= 1024
+    return f"{bytes_val:.2f} TB"
 
+
+def print_summary(results: list[ProcessResult], targets: list[Path]) -> None:
     successful = [r for r in results if r.success]
     failed = [r for r in results if not r.success]
     total_comments = sum(r.comments_removed for r in successful)
@@ -210,18 +200,18 @@ def print_summary(results: list[ProcessResult], targets: list[Path]) -> None:
     print(f"  Total lines removed: {total_lines_removed}")
     print("=" * 40)
     print("Disk Space Summary:")
-    print(f"  Space freed: {fsz(total_space_freed)}")
-    print(f"  Final file size: {fsz(total_final_size)}")
-    print(f"  Backup files size: {fsz(total_backup_size)}")
-    print(f"  Total space used: {fsz(total_space_used)}")
+    print(f"  Space freed: {_format_bytes(total_space_freed)}")
+    print(f"  Final file size: {_format_bytes(total_final_size)}")
+    print(f"  Backup files size: {_format_bytes(total_backup_size)}")
+    print(f"  Total space used: {_format_bytes(total_space_used)}")
     print("=" * 40)
     if successful:
         print("Successful files:")
         for result in successful:
             print(
-                f"  {result.path.name}: {result.comments_removed} comments, "
-                f"{result.original_lines - result.final_lines} lines removed, "
-                f"freed {fsz(result.space_freed)}"
+                f"  {result.path.name}: {result.comments_removed} comments, {
+                    result.original_lines - result.final_lines
+                } lines removed, freed {_format_bytes(result.space_freed)}"
             )
     if failed:
         logger.warning("Failed files:")
@@ -235,10 +225,6 @@ def main(
     keep_backups: bool = True,
     dry_run: bool = False,
 ) -> int:
-
-    from dh import fsz
-    from loguru import logger
-
     if not targets:
         targets = ["."]
     target_paths = []
@@ -268,12 +254,16 @@ def main(
                 final_size = len(cleaned.encode("utf-8"))
                 freed = original_size - final_size
                 total_preview_freed += freed
-                print(f"  {path.name}: {comments} comments, would free {fsz(freed)}")
+                print(
+                    f"  {path.name}: {comments} comments, would free {_format_bytes(freed)}"
+                )
             except Exception as e:
                 logger.error(f"  {path.name}: {e}")
         if len(source_files) > 5:
             print(f"  ... and {len(source_files) - 5} more files")
-            print(f"Preview: Would free approximately {fsz(total_preview_freed)} (for {5} processed files)")
+            print(
+                f"Preview: Would free approximately {_format_bytes(total_preview_freed)} (for {5} processed files)"
+            )
         return 0
     print(f"Using {num_workers or cpu_count()} workers for parallel processing")
     results = process_files_parallel(source_files, num_workers)
@@ -306,17 +296,24 @@ if __name__ == "__main__":
         help="Files or directories to process (default: current directory)",
     )
     parser.add_argument(
-        "-n",
+        "-w",
+        "--workers",
+        type=int,
+        help="Number of parallel workers (default: CPU count)",
+    )
+    parser.add_argument(
         "--no-backup",
         action="store_true",
         help="Remove .bak backup files after processing",
     )
-    parser.add_argument("-d", "--dry-run", action="store_true", help="Preview changes without modifying files")
+    parser.add_argument(
+        "--dry-run", action="store_true", help="Preview changes without modifying files"
+    )
     args = parser.parse_args()
-    targets = args.targets or None
+    targets = args.targets if args.targets else None
     exit_code = main(
         targets=targets,
-        num_workers=MAX_WORKERS,
+        num_workers=args.workers,
         keep_backups=not args.no_backup,
         dry_run=args.dry_run,
     )

@@ -1,46 +1,40 @@
 #!/data/data/com.termux/files/usr/bin/env python
-
-"""
-Merge Persian↔English translation pairs and keep the untranslated words aside. Pairs the input files, loads the existing translations, merges the new entries and appends the words that could not be matched to the failed list, logging progress with loguru and saving as it goes.
-
-Usage:
-    merge_faen
-
-Examples:
-    $ merge_faen Runs as a script (python merge_faen.py) in the directory it should act on; the module can also be imported.
-
-"""
-
 from __future__ import annotations
 
 import json
+import logging
 import os
-
 from pathlib import Path
-from typing import TYPE_CHECKING
 
-from loguru import logger
+logging.basicConfig(
+    level=logging.INFO,
+    format="%(asctime)s - %(levelname)s - %(message)s",
+    datefmt="%Y-%m-%d %H:%M:%S",
+)
+logger = logging.getLogger(__name__)
 
 
 def load_existing_translations(json_path: str) -> dict[str, str]:
-
-    if Path(json_path).exists():
+    if os.path.exists(json_path):
         try:
             with open(json_path, "r", encoding="utf-8") as f:
                 existing_data = json.load(f)
                 if isinstance(existing_data, dict):
-                    print(f"Loaded {len(existing_data)} existing translations from {json_path}")
+                    print(
+                        f"Loaded {len(existing_data)} existing translations from {json_path}"
+                    )
                     return existing_data
                 else:
-                    logger.warning(f"Existing {json_path} is not a valid dictionary format")
+                    logger.warning(
+                        f"Existing {json_path} is not a valid dictionary format"
+                    )
         except (OSError, json.JSONDecodeError) as e:
             logger.warning(f"Could not load existing JSON file: {e}")
     return {}
 
 
 def load_failed_words(failed_path: str) -> set[str]:
-
-    if Path(failed_path).exists():
+    if os.path.exists(failed_path):
         try:
             with open(failed_path, "r", encoding="utf-8") as f:
                 failed_words = {line.strip() for line in f if line.strip()}
@@ -51,7 +45,9 @@ def load_failed_words(failed_path: str) -> set[str]:
     return set()
 
 
-def process_file_pair(fa_path: Path, en_path: Path) -> tuple[dict[str, str], set[str], list[str]]:
+def process_file_pair(
+    fa_path: Path, en_path: Path
+) -> tuple[dict[str, str], set[str], list[str]]:
     translations = {}
     failed = set()
     warnings = []
@@ -86,15 +82,14 @@ def process_file_pair(fa_path: Path, en_path: Path) -> tuple[dict[str, str], set
         return {}, set(), [f"Unexpected error: {e}"]
 
 
-def merge_translations(src_dir: str = ".") -> None:
-
+def merge_translations(src_dir: str = "."):
     output_json = "dic_fa_en.json"
     output_failed = "failed-fa.txt"
     translations = load_existing_translations(output_json)
     failed_words = load_failed_words(output_failed)
     processed_files = set()
     total_new_translations = 0
-    if not Path(src_dir).is_dir():
+    if not os.path.isdir(src_dir):
         logger.error(f"Source directory '{src_dir}' does not exist")
         return
     try:
@@ -166,9 +161,7 @@ if __name__ == "__main__":
     except KeyboardInterrupt:
         print("Process interrupted by user")
     except Exception as e:
-        logger.opt(exception=True).error(
-            f"Unexpected error in main execution: {e}",
-        )
+        logger.error(f"Unexpected error in main execution: {e}", exc_info=True)
     finally:
         elapsed_time = time.time() - start_time
         print(f"Execution completed in {elapsed_time:.2f} seconds")

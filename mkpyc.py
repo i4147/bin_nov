@@ -1,32 +1,18 @@
 #!/data/data/com.termux/files/usr/bin/env python
-
-"""
-Compile Python files to __pycache__ bytecode in parallel. Compiles every .py file given on the command line (or below the current directory) with compileall using a small spawn-based worker pool and reports how the tree size changed.
-
-Usage:
-    mkpyc [files ...]
-
-Examples:
-    $ mkpyc src/ Runs as a script (python mkpyc.py) in the directory it should act on; the module can also be imported.
-
-"""
-
 from __future__ import annotations
 
 import compileall
 import sys
 from collections import deque
 from multiprocessing import get_context
-
 from pathlib import Path
-from typing import TYPE_CHECKING
+
+from dh import fsz, get_files, gsz
+
+MAX_QUEUE = 4
 
 
-MAX_QUEUE: int = 4
-
-
-def process_file(path: Path) -> bool | None:
-
+def process_file(path) -> bool | None:
     path = Path(path)
     if not path.exists():
         return False
@@ -37,9 +23,6 @@ def process_file(path: Path) -> bool | None:
 
 
 def main() -> None:
-
-    from dh import fsz, get_files, gsz
-
     cwd = Path.cwd()
     before = gsz(cwd)
     args = sys.argv[1:]
@@ -58,8 +41,6 @@ def main() -> None:
         sign = "+"
     elif before > after:
         sign = "-"
-    else:
-        sign = ""
     print(f"space changed : {sign} {fsz(diff_size)}")
 
 

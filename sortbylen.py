@@ -1,21 +1,10 @@
 #!/data/data/com.termux/files/usr/bin/env python
-
-"""
-Sort the lines of a file by their length. Reads the file keeping the line endings, sorts the lines by length (-r for the longest first) and writes them back in place.
-
-Usage:
-    sortbylen [-r] FILE
-
-Examples:
-    $ sortbylen words.txt -r Runs as a script (python sortbylen.py) in the directory it should act on; the module can also be imported.
-
-"""
-
 from __future__ import annotations
-from pathlib import Path
-import sys
 
-from dh import atomic_write, read_lines
+import sys
+from pathlib import Path
+
+from dh import read_lines
 
 
 def sort_by_length(lines: list[str], reverse: bool = False) -> list[str]:
@@ -34,5 +23,5 @@ if __name__ == "__main__":
     path = Path(args[0].strip())
     lines = read_lines(path, ke=True)
     sorted_lines = sort_by_length(lines, reverse=reverse)
-    atomic_write(path, "".join(sorted_lines), encoding="utf8")
+    path.write_text("".join(sorted_lines), encoding="utf8")
     print(f"{path.name} updated (reverse={reverse})")

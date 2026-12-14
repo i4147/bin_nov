@@ -1,20 +1,37 @@
 #!/data/data/com.termux/files/usr/bin/env python
+"""
+Generate a Python CLI tool that halves the bitrate of MP3 files.
+
+Requirements:
+- Use argparse to accept zero or more directory paths (default: current working directory).
+- Provide a --no-color flag to disable ANSI colored output.
+- Use loguru for all logging/output (no print(statements, no standard logging).)
+- Use pathlib exclusively for filesystem paths (no os.path).
+- Use multiprocessing.Pool with a fixed pool of 8 workers via apply_async for parallel conversion.
+- For each MP3, probe the original bitrate/size with ffprobe (JSON output); if bitrate is unavailable, estimate it from size and duration.
+- Compute new_bitrate = original_bitrate // 2; skip files where new bitrate < 8 kbps.
+- Re-encode with ffmpeg (libmp3lame, -ab <new_bitrate>k) to a temporary file, then atomically replace the original on success.
+- Collect per-file ConversionStats (path, bitrates, sizes, success, error, duration) and print(a final summary with total space saved and elapsed time.)
+- Include docstrings on module, classes, and functions; full type hints throughout.
+- Verify ffmpeg and ffprobe are installed at startup and exit(1) if missing.
+"""
 
 from __future__ import annotations
 
 import argparse
 import json
 import multiprocessing as mp
-import subprocess
 import sys
 import time
-
-from typing import TYPE_CHECKING
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Final
 
+import ffmpeg  # type: ignore[import-untyped]
+from dh import fsz
+from loguru import logger
 
+NUM_WORKERS: Final[int] = 8
 MIN_BITRATE_KBPS: Final[int] = 8
 STDERR_PREVIEW_LEN: Final[int] = 100
 MP3_GLOBS: Final[tuple[str, ...]] = ("*.mp3", "*.MP3", "*.Mp3")
@@ -35,7 +52,7 @@ class Colors:
     CLEAR_LINE: str = "\033[2K\r"
 
 
-@dataclass(slots=True)
+@dataclass
 class ConversionStats:
     path: Path
     original_bitrate: int
@@ -48,12 +65,8 @@ class ConversionStats:
 
 
 def check_ffmpeg() -> None:
-    from loguru import logger
-
-    import ffmpeg
-
     try:
-        ffmpeg.probe("dummy")
+        ffmpeg.probe("dummy")  # type: ignore[no-untyped-call]
     except ffmpeg.Error:
         pass
     except FileNotFoundError:
@@ -72,19 +85,18 @@ def format_duration(seconds: float) -> str:
 
 
 def get_audio_info(mp3_file: Path) -> tuple[int | None, int | None]:
-
-    import ffmpeg
-
     try:
-        result = subprocess_run([
-            "ffprobe",
-            "-v",
-            "quiet",
-            "-print_format",
-            "json",
-            "-show_format",
-            str(mp3_file),
-        ])
+        result = subprocess_run(
+            [
+                "ffprobe",
+                "-v",
+                "quiet",
+                "-print_format",
+                "json",
+                "-show_format",
+                str(mp3_file),
+            ]
+        )
         info: dict[str, object] = json.loads(result)
         format_info = info.get("format", {})
         if not isinstance(format_info, dict):
@@ -103,16 +115,17 @@ def get_audio_info(mp3_file: Path) -> tuple[int | None, int | None]:
 
 
 def subprocess_run(cmd: list[str]) -> str:
+    import subprocess
 
     completed = subprocess.run(cmd, capture_output=True, text=True, check=True)
     return completed.stdout
 
 
 def convert_single_file(mp3_file: Path, base_dir: Path) -> ConversionStats:
-
     start_time = time.time()
     rel_path = mp3_file.relative_to(base_dir)
     original_bitrate, original_size = get_audio_info(mp3_file)
+
     if original_bitrate is None or original_size is None:
         return ConversionStats(
             path=rel_path,
@@ -124,6 +137,7 @@ def convert_single_file(mp3_file: Path, base_dir: Path) -> ConversionStats:
             error_message="Could not determine bitrate",
             duration=0.0,
         )
+
     new_bitrate = original_bitrate // 2
     if new_bitrate < MIN_BITRATE_KBPS:
         return ConversionStats(
@@ -136,6 +150,7 @@ def convert_single_file(mp3_file: Path, base_dir: Path) -> ConversionStats:
             error_message=f"Calculated bitrate too low ({new_bitrate} kbps)",
             duration=0.0,
         )
+
     temp_file = mp3_file.with_suffix(".tmp_convert.mp3")
     try:
         import subprocess
@@ -182,7 +197,7 @@ def convert_single_file(mp3_file: Path, base_dir: Path) -> ConversionStats:
             error_message=f"ffmpeg error: {result.stderr[:STDERR_PREVIEW_LEN]}",
             duration=duration,
         )
-    except Exception as e:
+    except Exception as e:  # noqa: BLE001
         duration = time.time() - start_time
         temp_file.unlink(missing_ok=True)
         return ConversionStats(
@@ -198,13 +213,16 @@ def convert_single_file(mp3_file: Path, base_dir: Path) -> ConversionStats:
 
 
 def print_file_result(stat: ConversionStats, index: int, total: int) -> None:
-    from dh import fsz
-    from loguru import logger
-
     if stat.success:
         size_saved = stat.original_size - stat.new_size
-        size_percent = (size_saved / stat.original_size * BITRATE_PERCENT_DIVISOR) if stat.original_size > 0 else 0.0
-        logger.opt(colors=True).info(f"<green>✓</green> [{index}/{total}] <cyan>{stat.path}</cyan>")
+        size_percent = (
+            (size_saved / stat.original_size * BITRATE_PERCENT_DIVISOR)
+            if stat.original_size > 0
+            else 0.0
+        )
+        logger.opt(colors=True).info(
+            f"<green>✓</green> [{index}/{total}] <cyan>{stat.path}</cyan>"
+        )
         logger.opt(colors=True).info(
             f"  <dim>{fsz(stat.original_size)} → {fsz(stat.new_size)} "
             f"(<green>-{size_percent:.1f}%</green>) | "
@@ -212,19 +230,19 @@ def print_file_result(stat: ConversionStats, index: int, total: int) -> None:
             f"{format_duration(stat.duration)}</dim>"
         )
     else:
-        logger.opt(colors=True).error(f"<red>✗</red> [{index}/{total}] <red>{stat.path}</red>")
+        logger.opt(colors=True).error(
+            f"<red>✗</red> [{index}/{total}] <red>{stat.path}</red>"
+        )
         logger.opt(colors=True).error(f"  <red>Error: {stat.error_message}</red>")
 
 
 def print_final_summary(stats: list[ConversionStats], total_duration: float) -> None:
-    from dh import fsz
-    from loguru import logger
-
     successful = [s for s in stats if s.success]
     failed = [s for s in stats if not s.success]
     total_original = sum(s.original_size for s in successful)
     total_new = sum(s.new_size for s in successful)
     total_saved = total_original - total_new
+
     print("─" * 40)
     print(f"<bold>Conversion Summary</bold>")
     print("─" * 40)
@@ -244,8 +262,6 @@ def print_final_summary(stats: list[ConversionStats], total_duration: float) -> 
 
 
 def find_mp3_files(directories: list[Path]) -> list[Path]:
-    from loguru import logger
-
     mp3_files: list[Path] = []
     for directory in directories:
         if not directory.exists():
@@ -256,6 +272,7 @@ def find_mp3_files(directories: list[Path]) -> list[Path]:
             continue
         for ext in MP3_GLOBS:
             mp3_files.extend(directory.rglob(ext))
+
     seen: set[Path] = set()
     unique_files: list[Path] = []
     for f in mp3_files:
@@ -267,39 +284,40 @@ def find_mp3_files(directories: list[Path]) -> list[Path]:
 
 
 def process_directory(directory: Path) -> None:
-    from loguru import logger
-
-    from dh import MAX_WORKERS
-
     mp3_files = find_mp3_files([directory])
     if not mp3_files:
         logger.warning(f"No MP3 files found in {directory}")
         return
+
     print(f"<bold>Found {len(mp3_files)} MP3 file(s) in {directory}</bold>\n")
+
     stats: list[ConversionStats] = []
     start_time = time.time()
     total = len(mp3_files)
-    with mp.Pool(processes=MAX_WORKERS) as pool:
+
+    with mp.Pool(processes=NUM_WORKERS) as pool:
         async_results = [
-            (i, pool.apply_async(convert_single_file, (mp3_file, directory))) for i, mp3_file in enumerate(mp3_files, 1)
+            (i, pool.apply_async(convert_single_file, (mp3_file, directory)))
+            for i, mp3_file in enumerate(mp3_files, 1)
         ]
         for i, async_result in async_results:
             stat = async_result.get()
             stats.append(stat)
             print_file_result(stat, i, total)
+
     total_duration = time.time() - start_time
     stats.sort(key=lambda s: str(s.path))
     failed = [s for s in stats if not s.success]
     if failed:
         logger.opt(colors=True).error("<red><bold>Failed conversions:</bold></red>")
         for stat in failed:
-            logger.opt(colors=True).error(f"  <red>✗</red> {stat.path}: {stat.error_message}")
+            logger.opt(colors=True).error(
+                f"  <red>✗</red> {stat.path}: {stat.error_message}"
+            )
     print_final_summary(stats, total_duration)
 
 
 def main() -> int:
-    from loguru import logger
-
     parser = argparse.ArgumentParser(
         description="Convert MP3 files to half their original bitrate",
         formatter_class=argparse.RawDescriptionHelpFormatter,
@@ -317,8 +335,11 @@ Examples:
         default=[Path.cwd()],
         help="Directories to process (default: current directory)",
     )
-    parser.add_argument("-n", "--no-color", action="store_true", help="Disable colored output")
+    parser.add_argument(
+        "--no-color", action="store_true", help="Disable colored output"
+    )
     args = parser.parse_args()
+
     logger.remove()
     logger.add(
         sys.stderr,
@@ -326,13 +347,18 @@ Examples:
         format="<level>{message}</level>",
         level="INFO",
     )
+
     check_ffmpeg()
+
     print("<bold>MP3 Bitrate Halver</bold>")
+    print(f"<dim>Using {NUM_WORKERS} parallel worker(s)</dim>\n")
+
     directories: list[Path] = args.directories
     for directory in directories:
         process_directory(directory)
         if len(directories) > 1:
             print()
+
     return 0
 
 

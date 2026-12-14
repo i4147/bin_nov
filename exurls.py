@@ -1,73 +1,49 @@
 #!/data/data/com.termux/files/usr/bin/env python
-
-"""
-Extract the links of a web page and save them to files. Fetches the URL with a browser-like session, parses the href/src attributes with BeautifulSoup, splits the internal and the external links and writes both lists to the current directory.
-
-Usage:
-    exurls URL
-
-Positional arguments:
-    url Target URL
-
-Examples:
-    $ exurls https://example.com
-
-Command-line script:
-    run python exurls.py or the exurls command.
-
-"""
-
 from __future__ import annotations
 
 import argparse
 import sys
 from pathlib import Path
-from typing import cast
 from urllib.parse import urljoin, urlparse
 
-from typing import TYPE_CHECKING
-from typing import Any, Iterable, Sequence
-
 import requests
+from bs4 import BeautifulSoup
 from requests.sessions import Session
 
 
 def create_session() -> Session:
-    import requests
-
     session = requests.Session()
-    session.headers.update({
-        "User-Agent": (
-            "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36"
-        ),
-        "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,image/webp,*/*;q=0.8",
-        "Accept-Language": "en-US,en;q=0.9,fa;q=0.8",
-        "Accept-Encoding": "gzip, deflate, br",
-        "Connection": "keep-alive",
-        "Upgrade-Insecure-Requests": "1",
-        "Cache-Control": "max-age=0",
-    })
+    session.headers.update(
+        {
+            "User-Agent": (
+                "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36"
+            ),
+            "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,image/webp,*/*;q=0.8",
+            "Accept-Language": "en-US,en;q=0.9,fa;q=0.8",
+            "Accept-Encoding": "gzip, deflate, br",
+            "Connection": "keep-alive",
+            "Upgrade-Insecure-Requests": "1",
+            "Cache-Control": "max-age=0",
+        }
+    )
     return session
 
 
 def extract_links(url: str, session: requests.Session):
-
-    from bs4 import BeautifulSoup
-
     resp = session.get(url, timeout=30, allow_redirects=True)
     resp.raise_for_status()
     resp.encoding = resp.apparent_encoding or "utf-8"
     soup = BeautifulSoup(resp.text, "html.parser")
     links = set()
     for tag in soup.find_all("a", href=True):
-        href = cast("str", tag.get("href")).strip()
+        href = tag.get("href").strip()
         if href and not href.startswith("#") and not href.startswith("javascript:"):
             abs_url = urljoin(url, href)
             parsed = urlparse(abs_url)
             if parsed.scheme in {"http", "https"}:
                 links.add(abs_url)
     for tag in soup.find_all(["video", "source", "iframe"], src=True):
-        src = cast("str", tag.get("src")).strip()
+        src = tag.get("src").strip()
         if src:
             abs_url = urljoin(url, src)
             parsed = urlparse(abs_url)
@@ -76,8 +52,7 @@ def extract_links(url: str, session: requests.Session):
     return sorted(links)
 
 
-def split_internal_external(base_url: str, links: Iterable[Any]) -> tuple[list[Any], list[Any]]:
-
+def split_internal_external(base_url, links):
     base_domain = urlparse(base_url).netloc
     internal = []
     external = []
@@ -89,20 +64,17 @@ def split_internal_external(base_url: str, links: Iterable[Any]) -> tuple[list[A
     return internal, external
 
 
-def save_links(name: str, links: Sequence[Any]) -> None:
-    from dh import atomic_write
-
+def save_links(name: str, links) -> None:
     path = Path(name)
     content = "\n".join(links)
-    atomic_write(path, content, encoding="utf-8")
+    path.write_text(content, encoding="utf-8")
     print(f"Saved {len(links)} links to {name}")
 
 
 def main() -> None:
-
-    import requests
-
-    parser = argparse.ArgumentParser(description="Extract and save all URLs from a webpage")
+    parser = argparse.ArgumentParser(
+        description="Extract and save all URLs from a webpage"
+    )
     parser.add_argument("url", nargs="?", help="Target URL")
     args = parser.parse_args()
     url = args.url or input("Enter URL: ").strip()
@@ -113,7 +85,7 @@ def main() -> None:
     try:
         links = extract_links(url, session)
     except requests.exceptions.HTTPError as e:
-        if e.response is not None and e.response.status_code == 403:
+        if e.response.status_code == 403:
             print(
                 "Access forbidden (403). The site may be blocking automated access.",
                 file=sys.stderr,
@@ -130,7 +102,9 @@ def main() -> None:
         save_links("internal.txt", internal)
     if external:
         save_links("external.txt", external)
-    print(f"Total links: {len(links)} (Internal: {len(internal)}, External: {len(external)})")
+    print(
+        f"Total links: {len(links)} (Internal: {len(internal)}, External: {len(external)})"
+    )
 
 
 if __name__ == "__main__":

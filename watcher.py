@@ -1,30 +1,64 @@
 #!/data/data/com.termux/files/usr/bin/env python
+"""Unified file & folder watcher.
 
-"""
-Unified recursive file/folder watcher.
+Merges the behaviour of your previous scripts:
 
+  dw.py         poll-based recursive folder watcher; optional copy to
+                ~/tmp/tmp; exits when "boostraped 100%" appears in the
+                tail of a modified file.
+  fwatcher.py   watches ~/.tor/tor.log; exits on "100% (done)".
+  watch_file.py watches a single file; exits on "boostraped 100%".
+  watcher.py    minimal cwd watcher (just prints change events).
+  where.py      watchdog-based recursive watcher with copy, extension
+                filtering, delete-sync and periodic batching.
+  wtmp.py       watchdog-based watcher of the termux temp dir; copies
+                archive files (.tar.gz, .whl, .zip, ...) to ~/tmp/tgz.
+
+Usage examples
+--------------
+Watch the current directory (print events only)::
+
+    watch.py
+
+Watch a folder recursively and copy changed files to ~/tmp/tgz::
+
+    watch.py /some/folder -c
+
+Watch a folder, copy only images, batch every 2s::
+
+    watch.py /some/folder -c -e png,jpg,svg -i 2
+
+Watch a single file and exit when "boostraped 100%" appears::
+
+    watch.py myfile.log -p "boostraped 100%"
+
+Watch the Tor log and exit on "100% (done)"::
+
+    watch.py ~/.tor/tor.log -p "100% (done)"
+
+Reproduce wtmp.py (watch termux tmp for archives)::
+
+    watch.py /data/data/com.termux/files/usr/tmp \\
+        -e ".tar.gz,.whl,.tar.xz,.zip,.tar.bz2,.tgz,.txz,.tbz2" \\
+        -c -d ~/tmp/tgz --initial-copy
 """
 
 from __future__ import annotations
 
+import argparse
 import contextlib
 import shutil
-import time
-import traceback
-
-import argparse
 import sys
 import threading
-from typing import TYPE_CHECKING
-
+import time
+import traceback
 from pathlib import Path
 
 from watchdog.events import FileSystemEventHandler
-from typing import Any
+from watchdog.observers import Observer
 
 
-def tail_file(fname: str | Path, n: int = 10) -> list[str]:
-
+def tail_file(fname, n: int = 10) -> list[str]:
     try:
         with open(fname) as f:
             lines = f.readlines()
@@ -50,6 +84,16 @@ def path_matches_ext(path: Path, exts: tuple[str, ...] | None) -> bool:
     return any(name.endswith(ext) for ext in exts)
 
 
+def human_size(n: int) -> str:
+    if n < 1024:
+        return f"{n}B"
+    for unit in ("K", "M", "G", "T"):
+        n /= 1024.0
+        if n < 1024:
+            return f"{n:.1f}{unit}"
+    return f"{n:.1f}P"
+
+
 class ChangeHandler(FileSystemEventHandler):
     def __init__(
         self,
@@ -66,7 +110,6 @@ class ChangeHandler(FileSystemEventHandler):
         tail_n: int = 10,
         stop_event: threading.Event | None = None,
     ) -> None:
-
         super().__init__()
         self.root = root
         self.display_root = display_root
@@ -79,6 +122,7 @@ class ChangeHandler(FileSystemEventHandler):
         self.pattern = pattern
         self.tail_n = tail_n
         self.stop_event = stop_event or threading.Event()
+
         self._pending: dict[Path, str] = {}
         self._last_flush = time.time()
         self._errors: list[str] = []
@@ -94,18 +138,26 @@ class ChangeHandler(FileSystemEventHandler):
             return False
         if src_path.exists() and src_path.is_dir():
             return False
-        if self.allowed_exts is not None and not path_matches_ext(src_path, self.allowed_exts):
+        if self.allowed_exts is not None and not path_matches_ext(
+            src_path, self.allowed_exts
+        ):
             return False
-        return not (self.excluded_exts is not None and path_matches_ext(src_path, self.excluded_exts))
+        if self.excluded_exts is not None and path_matches_ext(
+            src_path, self.excluded_exts
+        ):
+            return False
+        return True
 
     def _safe_copy(self, src: Path, rel: str) -> None:
-
         try:
-            dst = self.dest_dir / rel
+            dst = self.dest_dir / rel  # type: ignore[operator]
             dst.parent.mkdir(parents=True, exist_ok=True)
             shutil.copy2(src, dst)
         except OSError as e:
-            self._errors.append(f"[copy-error] {src} -> {self.dest_dir / rel}\n{e}\n{traceback.format_exc()}")
+            self._errors.append(
+                f"[copy-error] {src} -> {self.dest_dir / rel}\n"
+                f"{e}\n{traceback.format_exc()}"
+            )
 
     def _pattern_found(self, path: Path) -> bool:
         if not self.pattern:
@@ -113,7 +165,6 @@ class ChangeHandler(FileSystemEventHandler):
         return self.pattern in "".join(tail_file(path, self.tail_n))
 
     def _queue(self, src_path: Path, reason: str) -> None:
-
         if not self._should_process(src_path):
             return
         self._pending[src_path] = reason
@@ -121,26 +172,27 @@ class ChangeHandler(FileSystemEventHandler):
             self.flush()
 
     def flush(self) -> None:
-
-        from dh import fsz
-
         if not self._pending:
             self._last_flush = time.time()
             return
+
         for src_path, reason in list(self._pending.items()):
             try:
                 rel = self._rel(src_path)
                 if src_path.exists() and src_path.is_file():
                     try:
-                        size_str = fsz(src_path.stat().st_size)
+                        size_str = human_size(src_path.stat().st_size)
                     except OSError:
                         size_str = "?"
                     print(f"-  /{rel} | {reason} | {size_str}")
+
                     if self.copy_enabled and self.dest_dir is not None:
                         self._safe_copy(src_path, rel)
+
                     if self.pattern and self._pattern_found(src_path):
                         print(f"\n✓ Pattern {self.pattern!r} detected! Exiting...\n")
                         self.stop_event.set()
+
                 elif not src_path.exists():
                     print(f"-  /{rel} | {reason} | deleted")
                     if self.copy_enabled and self.dest_dir is not None:
@@ -151,10 +203,13 @@ class ChangeHandler(FileSystemEventHandler):
                                 print(f"  → removed from destination: /{rel}")
                             except OSError as e:
                                 self._errors.append(f"[delete-error] {dst_file}\n{e}")
-            except Exception as e:
+
+            except Exception as e:  # noqa: BLE001 - we want to keep going
                 self._errors.append(f"[processing-error] {src_path}\n{e}")
+
         self._pending.clear()
         self._last_flush = time.time()
+
         if self._errors:
             print("\n[errors]")
             for msg in self._errors:
@@ -162,30 +217,25 @@ class ChangeHandler(FileSystemEventHandler):
             print("-" * 40)
             self._errors.clear()
 
-    def on_created(self, event: Any) -> None:
-
+    def on_created(self, event) -> None:
         if not event.is_directory:
             self._queue(Path(event.src_path), "create")
 
-    def on_modified(self, event: Any) -> None:
-
+    def on_modified(self, event) -> None:
         if not event.is_directory:
             self._queue(Path(event.src_path), "change")
 
-    def on_deleted(self, event: Any) -> None:
-
+    def on_deleted(self, event) -> None:
         if not event.is_directory:
             self._queue(Path(event.src_path), "delete")
 
-    def on_moved(self, event: Any) -> None:
-
+    def on_moved(self, event) -> None:
         if not event.is_directory:
             self._queue(Path(event.src_path), "moved-out")
             self._queue(Path(event.dest_path), "moved-in")
 
 
 def build_parser() -> argparse.ArgumentParser:
-
     p = argparse.ArgumentParser(
         description="Unified recursive file/folder watcher.",
         formatter_class=argparse.RawDescriptionHelpFormatter,
@@ -244,13 +294,11 @@ def build_parser() -> argparse.ArgumentParser:
         help="Number of tail lines checked for --pattern (default: 10).",
     )
     p.add_argument(
-        "-N",
         "--no-recursive",
         action="store_true",
         help="Watch only the top-level of each folder (no subdirectories).",
     )
     p.add_argument(
-        "-I",
         "--initial-copy",
         action="store_true",
         help="Copy matching files that already exist at startup (wtmp.py behaviour).",
@@ -264,7 +312,6 @@ def do_initial_copy(
     excluded: tuple[str, ...] | None,
     dest_dir: Path,
 ) -> None:
-
     for t in targets:
         if t.is_file():
             paths = [t]
@@ -291,10 +338,8 @@ def do_initial_copy(
 
 
 def main(argv: list[str] | None = None) -> int:
-
-    from watchdog.observers import Observer
-
     args = build_parser().parse_args(argv)
+
     raw_paths = args.paths or [str(Path.cwd())]
     targets: list[Path] = []
     for raw in raw_paths:
@@ -303,13 +348,20 @@ def main(argv: list[str] | None = None) -> int:
             print(f"Error: path does not exist: {p}", file=sys.stderr)
             return 2
         targets.append(p.resolve())
+
     allowed = parse_exts(args.extensions)
     excluded = parse_exts(args.exclude)
     interval = max(0.1, float(args.interval))
+
     dest_dir: Path | None = None
     if args.copy:
-        dest_dir = Path(args.dest).expanduser().resolve() if args.dest else (Path.home() / "tmp" / "tgz")
+        dest_dir = (
+            Path(args.dest).expanduser().resolve()
+            if args.dest
+            else (Path.home() / "tmp" / "tgz")
+        )
         dest_dir.mkdir(parents=True, exist_ok=True)
+
     print(f"Watching ({'non-' if args.no_recursive else ''}recursive):")
     for t in targets:
         kind = "file" if t.is_file() else "dir"
@@ -326,11 +378,14 @@ def main(argv: list[str] | None = None) -> int:
         print(f"Exit pattern: {args.pattern!r} (checked in last {args.tail} lines)")
     print(f"Flush interval: {interval}s")
     print("(Press Ctrl+C to exit)\n")
+
     if args.initial_copy and args.copy and dest_dir is not None:
         do_initial_copy(targets, allowed, excluded, dest_dir)
+
     stop_event = threading.Event()
     observer = Observer()
     handlers: list[ChangeHandler] = []
+
     for t in targets:
         single_file = t.is_file()
         if single_file:
@@ -341,6 +396,7 @@ def main(argv: list[str] | None = None) -> int:
             watch_dir = t
             display_root = t
             recursive = not args.no_recursive
+
         handler = ChangeHandler(
             root=t,
             display_root=display_root,
@@ -356,6 +412,7 @@ def main(argv: list[str] | None = None) -> int:
         )
         observer.schedule(handler, str(watch_dir), recursive=recursive)
         handlers.append(handler)
+
     observer.start()
     try:
         while not stop_event.is_set():
@@ -371,6 +428,7 @@ def main(argv: list[str] | None = None) -> int:
         observer.stop()
         observer.join()
         print("Watcher stopped.")
+
     return 0
 
 

@@ -1,26 +1,10 @@
 #!/data/data/com.termux/files/usr/bin/env python
-
-"""
-Interactive text-art generator for English and Arabic text. Reads text lines from the terminal, detects whether the script is Arabic or Latin and renders the characters as block art (large glyph maps for both scripts). clear clears the screen and quit/exit stops the loop.
-
-Usage:
-    mkart
-
-Examples:
-    $ mkart Runs as a script (python mkart.py) in the directory it should act on; the module can also be imported.
-
-"""
-
 from __future__ import annotations
 
 import os
 
-from typing import TYPE_CHECKING
-from pathlib import Path
-from typing import Any, Iterable
 
-
-def create_english_style_art(word: str):
+def create_english_style_art(word):
     letter_art = {
         "A": [
             " ███ ",
@@ -671,7 +655,7 @@ def create_english_style_art(word: str):
     return art_lines
 
 
-def create_arabic_style_art(word: str):
+def create_arabic_style_art(word):
     letter_art = {
         "ا": [
             "  █  ",
@@ -935,7 +919,7 @@ def create_arabic_style_art(word: str):
     return art_lines
 
 
-def detect_script(text: str) -> str:
+def detect_script(text):
     arabic_chars = set("ابتثجحخدذرزسشصضطظعغفقكلمنهويءآأإةى")
     for char in text:
         if char in arabic_chars:
@@ -943,8 +927,7 @@ def detect_script(text: str) -> str:
     return "english"
 
 
-def main() -> None:
-
+def main():
     print("Text Art Generator (English & Arabic)")
     print("=" * 40)
     print("Enter text to convert to art")
@@ -958,7 +941,7 @@ def main() -> None:
         if text.lower() in ["quit", "exit", "q"]:
             print("Goodbye!")
             break
-        if text.lower() == "clear":
+        elif text.lower() == "clear":
             os.system("cls" if os.name == "nt" else "clear")
             continue
         if not text:

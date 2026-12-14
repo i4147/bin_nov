@@ -1,23 +1,12 @@
 #!/data/data/com.termux/files/usr/bin/env python
-
 """
-Check the links of Markdown and HTML files and inline local images. Collects the href/src references and Markdown links, resolves the local ones against the file system, verifies the remote ones with a short HTTP request (8 s timeout) and can rewrite local images as data URIs. Files are scanned in parallel from the given root.
-
-Usage:
-    pylychee [ROOT] [--timeout SECONDS]
-
-Positional arguments:
-    root Folder to scan
-
-Options:
-    --timeout
-
-Examples:
-    $ pylychee docs/
-
-Command-line script:
-    run python pylychee.py or the pylychee command.
-
+Generate a Python utility that scans a folder for .md/.html/.htm files, inlines local
+image references as base64 data URIs inside HTML attributes (href/src) and Markdown
+image links, drops image references (remote and local) that are unreachable, and
+reports every removal. Use multiprocessing.Pool.apply_async with a fixed pool of 8
+workers, pathlib for all path handling, loguru for logging, complete type hints
+(mypy/pyright strict compatible), and docstrings on every function. No CLI flags
+control parallelism; only positional root plus --timeout are accepted.
 """
 
 from __future__ import annotations
@@ -25,41 +14,36 @@ from __future__ import annotations
 import argparse
 import base64
 import mimetypes
-from multiprocessing import Pool
-from urllib.parse import unquote, urldefrag
-
+import re
 import urllib.error
 import urllib.request
-from pathlib import Path
-import re
-from typing import TYPE_CHECKING
-from typing import Final
 from collections.abc import Iterable
+from multiprocessing import Pool
+from pathlib import Path
+from typing import Final
+from urllib.parse import unquote, urldefrag
 
+from loguru import logger
 
-EXT_IMAGE: Final[frozenset[str]] = frozenset({
-    ".png",
-    ".jpg",
-    ".jpeg",
-    ".gif",
-    ".webp",
-    ".bmp",
-    ".tif",
-    ".tiff",
-    ".svg",
-})
+EXT_IMAGE: Final[frozenset[str]] = frozenset(
+    {".png", ".jpg", ".jpeg", ".gif", ".webp", ".bmp", ".tif", ".tiff", ".svg"}
+)
 HTTP_SCHEMES: Final[tuple[str, ...]] = ("http://", "https://")
 HTML_ATTR_RE: Final[re.Pattern[str]] = re.compile(
     r'(?P<attr>href|src)\s*=\s*(?P<q>["\'])(?P<url>.*?)(?P=q)', re.IGNORECASE
 )
-MD_IMAGE_RE: Final[re.Pattern[str]] = re.compile(r"!\[([^\]]*?)\]\((?P<url>[^)\s]+)(?:\s+\"[^\"]*\")?\)")
-MD_LINK_RE: Final[re.Pattern[str]] = re.compile(r"\[(?P<text>[^\]]*?)\]\((?P<url>[^)\s]+)(?:\s+\"[^\"]*\")?\)")
+MD_IMAGE_RE: Final[re.Pattern[str]] = re.compile(
+    r"!\[([^\]]*?)\]\((?P<url>[^)\s]+)(?:\s+\"[^\"]*\")?\)"
+)
+MD_LINK_RE: Final[re.Pattern[str]] = re.compile(
+    r"\[(?P<text>[^\]]*?)\]\((?P<url>[^)\s]+)(?:\s+\"[^\"]*\")?\)"
+)
 DEFAULT_TIMEOUT: Final[int] = 8
+POOL_WORKERS: Final[int] = 8
 TARGET_EXTS: Final[tuple[str, ...]] = (".md", ".html", ".htm")
 
 
 def _strip_fragment_query(u: str) -> str:
-
     v, _ = urldefrag(u)
     if "?" in v:
         v = v.split("?", 1)[0]
@@ -67,7 +51,6 @@ def _strip_fragment_query(u: str) -> str:
 
 
 def _guess_ext(u: str) -> str:
-
     p = _strip_fragment_query(u)
     return Path(p).suffix.lower()
 
@@ -95,7 +78,6 @@ def _read_bytes(path: Path) -> bytes:
 
 
 def _local_target_resolve(base_dir: Path, u: str) -> Path | None:
-
     s = u.strip()
     if not s:
         return None
@@ -111,7 +93,6 @@ def _local_target_resolve(base_dir: Path, u: str) -> Path | None:
 
 
 def _mime_for_local(path: Path) -> str:
-
     if path.suffix.lower() == ".svg":
         return "image/svg+xml"
     m, _ = mimetypes.guess_type(str(path))
@@ -119,7 +100,6 @@ def _mime_for_local(path: Path) -> str:
 
 
 def _to_data_uri(path: Path) -> str:
-
     mime = _mime_for_local(path)
     raw = _read_bytes(path)
     b64 = base64.b64encode(raw).decode("ascii")
@@ -127,7 +107,6 @@ def _to_data_uri(path: Path) -> str:
 
 
 def _http_check(url: str, timeout: int) -> bool:
-
     req = urllib.request.Request(url, method="HEAD")
     try:
         with urllib.request.urlopen(req, timeout=timeout) as resp:
@@ -225,8 +204,6 @@ def _replace_md(md: str, file_dir: Path, timeout: int) -> tuple[str, list[str]]:
 
 
 def process_file(args: tuple[str, int]) -> list[str]:
-    from dh import atomic_write
-
     path_str, timeout = args
     path = Path(path_str)
     file_dir = path.parent
@@ -241,7 +218,7 @@ def process_file(args: tuple[str, int]) -> list[str]:
     else:
         return []
     if new_content != content:
-        atomic_write(path, new_content, encoding="utf-8", errors="replace")
+        path.write_text(new_content, encoding="utf-8", errors="replace")
     return report
 
 
@@ -254,36 +231,40 @@ def iter_files(root: Path, exts: tuple[str, ...]) -> list[str]:
 
 
 def main() -> int:
-
-    from dh import MAX_WORKERS
-    from loguru import logger
-
     parser = argparse.ArgumentParser()
     parser.add_argument("root", help="Folder to scan")
-    parser.add_argument("-t", "--timeout", type=int, default=DEFAULT_TIMEOUT)
+    parser.add_argument("--timeout", type=int, default=DEFAULT_TIMEOUT)
     args = parser.parse_args()
+
     root = Path(args.root).resolve()
     if not root.is_dir():
         logger.error("root is not a directory: {}", root)
         return 2
+
     files = iter_files(root, TARGET_EXTS)
     if not files:
         return 0
+
     timeout: int = args.timeout
     tasks: list[tuple[str, int]] = [(fp, timeout) for fp in files]
     all_reports: list[str] = []
-    with Pool(processes=MAX_WORKERS) as pool:
-        results: Iterable[object] = [pool.apply_async(process_file, (task,)) for task in tasks]
+
+    with Pool(processes=POOL_WORKERS) as pool:
+        results: Iterable[object] = [
+            pool.apply_async(process_file, (task,)) for task in tasks
+        ]
         for fp, res in zip(files, results):
             try:
-                r = res.get()
+                r = res.get()  # type: ignore[attr-defined]
             except Exception as e:
                 all_reports.append(f"FAILED {fp} {e}")
                 continue
             if isinstance(r, list):
                 all_reports.extend(r)
+
     for line in all_reports:
         print(line)
+
     return 0
 
 

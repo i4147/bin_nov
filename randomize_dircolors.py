@@ -1,28 +1,10 @@
 #!/data/data/com.termux/files/usr/bin/env python
-
-"""
-Write a ~/.ls_colors file with a random true-colour for every file extension. Keeps a list of common extensions, picks a bright colour for each one, builds the LS_COLORS string with 24-bit codes and saves the shell snippet to /data/data/com.termux/files/home/.ls_colors for sourcing.
-
-Usage:
-    randomize_dircolors
-
-Examples:
-    $ randomize_dircolors Runs as a script (python randomize_dircolors.py) in the directory it should act on; the module can also be imported.
-
-"""
-
 from __future__ import annotations
 
+from pathlib import Path
 from random import choice as random_choice
 
-from pathlib import Path
-from typing import TYPE_CHECKING
-
-from dh import atomic_write
-from typing import Any
-
-
-extensions: list[str] = [
+extensions = [
     ".Z",
     ".a",
     ".b",
@@ -877,7 +859,7 @@ extensions: list[str] = [
     ".traineddata",
     ".json-tmlanguage",
 ]
-colorz: list[tuple[Any, ...]] = [
+colorz = [
     (240, 248, 255),
     (250, 235, 215),
     (0, 255, 255),
@@ -1005,7 +987,6 @@ colorz: list[tuple[Any, ...]] = [
 
 
 def color() -> tuple[int, int, int]:
-
     return random_choice(colorz)
 
 
@@ -1020,4 +1001,4 @@ if __name__ == "__main__":
 export LS_COLORS
 """
     lscolors_path = Path("/data/data/com.termux/files/home/.ls_colors")
-    atomic_write(lscolors_path, dircolors, encoding="utf-8")
+    lscolors_path.write_text(dircolors, encoding="utf-8")

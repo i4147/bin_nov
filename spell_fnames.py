@@ -1,22 +1,14 @@
 #!/data/data/com.termux/files/usr/bin/env python
-
-"""
-Detect misspelled words in filenames recursively.
-
-"""
-
 from __future__ import annotations
 
 import argparse
-import sys
-
-from typing import TYPE_CHECKING
-from pathlib import Path
 import re
-from typing import Any, Iterable
+import sys
+from pathlib import Path
 
+import hunspell
 
-DICT_PATHS: list[tuple[Any, ...]] = [
+DICT_PATHS = [
     (
         "/data/data/com.termux/files/usr/share/hunspell/en_US.dic",
         "/data/data/com.termux/files/usr/share/hunspell/en_US.aff",
@@ -31,9 +23,6 @@ CAMEL_SPLIT_RE = re.compile(r"(?<=[a-z])(?=[A-Z])")
 
 
 def load_spellchecker():
-
-    import hunspell
-
     for dic, aff in DICT_PATHS:
         if Path(dic).exists() and Path(aff).exists():
             return hunspell.HunSpell(dic, aff)
@@ -43,7 +32,6 @@ def load_spellchecker():
         file=sys.stderr,
     )
     sys.exit(1)
-    return None
 
 
 def split_words(stem: str):
@@ -57,7 +45,7 @@ def split_words(stem: str):
     return words
 
 
-def find_misspelled(words: list[Any], checker: Any):
+def find_misspelled(words, checker):
     misspelled = []
     for w in words:
         if len(w) <= 2 or w.isdigit():
@@ -67,7 +55,7 @@ def find_misspelled(words: list[Any], checker: Any):
     return misspelled
 
 
-def suggest_fix(stem: str, misspelled_words: Iterable[Any], checker: Any) -> str:
+def suggest_fix(stem: str, misspelled_words, checker):
     new_stem = stem
     for w in misspelled_words:
         suggestions = checker.suggest(w)
@@ -81,8 +69,7 @@ def suggest_fix(stem: str, misspelled_words: Iterable[Any], checker: Any) -> str
     return new_stem
 
 
-def scan(root: Path, checker: Any, autofix: bool) -> None:
-
+def scan(root: Path, checker, autofix: bool):
     found_any = False
     for path in sorted(root.rglob("*")):
         if not path.is_file():
@@ -109,9 +96,10 @@ def scan(root: Path, checker: Any, autofix: bool) -> None:
         print("No misspelled filenames found.")
 
 
-def main() -> None:
-
-    parser = argparse.ArgumentParser(description="Detect misspelled words in filenames recursively.")
+def main():
+    parser = argparse.ArgumentParser(
+        description="Detect misspelled words in filenames recursively."
+    )
     parser.add_argument(
         "path",
         nargs="?",
@@ -134,4 +122,4 @@ def main() -> None:
 
 
 if __name__ == "__main__":
-    raise SystemExit(main())
+    main()

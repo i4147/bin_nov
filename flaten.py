@@ -1,23 +1,9 @@
 #!/data/data/com.termux/files/usr/bin/env python
-
-"""
-Flatten a directory tree, moving every file into one folder. Moves all files from the sub-directories into the target directory, renaming on collision so nothing is overwritten, and removes the directories that became empty.
-
-Usage:
-    flaten [SOURCE_DIR] [TARGET_DIR]
-
-Examples:
-    $ flaten ~/downloads ~/flat Runs as a script (python flaten.py) in the directory it should act on; the module can also be imported.
-
-"""
-
 from __future__ import annotations
 
 import shutil
 import sys
-
 from pathlib import Path
-from typing import TYPE_CHECKING
 
 
 def unique_target(target: Path) -> Path:
@@ -34,8 +20,7 @@ def unique_target(target: Path) -> Path:
         counter += 1
 
 
-def flatten_directory(directory: Path | str = ".") -> None:
-
+def flatten_directory(directory="."):
     root = Path(directory).resolve()
     if not root.is_dir():
         print(f"Error: {root} is not a valid directory")
@@ -82,11 +67,10 @@ def flatten_directory(directory: Path | str = ".") -> None:
     print("Flattening complete!")
 
 
-def main() -> None:
-
+def main():
     target_dir = sys.argv[1] if len(sys.argv) > 1 else "."
     flatten_directory(target_dir)
 
 
 if __name__ == "__main__":
-    raise SystemExit(main())
+    main()

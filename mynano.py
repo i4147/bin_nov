@@ -1,29 +1,15 @@
 #!/data/data/com.termux/files/usr/bin/env python
-
-"""
-A small Textual-based text editor with readline tab completion. Opens the file given on the command line (or an empty buffer), provides quit, save and save-as actions plus a key binding list, and hooks readline with rlcompleter for the completion popup.
-
-Usage:
-    mynano [FILE]
-
-Examples:
-    $ mynano notes.txt Runs as a script (python mynano.py) in the directory it should act on; the module can also be imported.
-
-"""
-
 from __future__ import annotations
 
 import readline
-
 import rlcompleter
+import sys
 from pathlib import Path
 
-from typing import TYPE_CHECKING
-import sys
-
-from textual.app import App
-from textual.app import ComposeResult
-from textual.widgets import TextEditor
+from textual.app import App, ComposeResult
+from textual.containers import Container
+from textual.log import TextLog
+from textual.widgets import Footer, Header, TextEditor
 
 
 class BasicEditor(App):
@@ -39,15 +25,10 @@ class BasicEditor(App):
         self.is_dirty = False
 
     def setup_readline(self) -> None:
-
         readline.parse_and_bind("tab: complete")
         readline.set_completer(rlcompleter.Completer(namespace=sys.modules).complete)
 
     def compose(self) -> ComposeResult:
-        from textual.containers import Container
-        from textual.log import TextLog
-        from textual.widgets import Footer, Header, TextEditor
-
         self.setup_readline()
         yield Header()
         with Container():
@@ -56,9 +37,6 @@ class BasicEditor(App):
         yield Footer()
 
     def on_mount(self) -> None:
-        from textual.log import TextLog
-        from textual.widgets import TextEditor
-
         editor = self.query_one(TextEditor)
         log = self.query_one(TextLog)
         if self.filename:
@@ -77,9 +55,6 @@ class BasicEditor(App):
             log.write("New file. Use Ctrl+O to open or Ctrl+S to save.")
 
     def action_open_file(self) -> None:
-        from textual.log import TextLog
-        from textual.widgets import TextEditor
-
         log = self.query_one(TextLog)
         editor = self.query_one(TextEditor)
         try:
@@ -99,10 +74,6 @@ class BasicEditor(App):
             log.write(f"Error opening file: {e}")
 
     def action_save_file(self) -> None:
-        from dh import atomic_write
-        from textual.log import TextLog
-        from textual.widgets import TextEditor
-
         log = self.query_one(TextLog)
         editor = self.query_one(TextEditor)
         if not self.filename:
@@ -117,7 +88,7 @@ class BasicEditor(App):
                 log.write(f"Error getting filename: {e}")
                 return
         try:
-            atomic_write(Path(self.filename), editor.text, encoding="utf-8")
+            Path(self.filename).write_text(editor.text, encoding="utf-8")
             self.title = f"Basic Editor - {self.filename}"
             log.write(f"Saved file: {self.filename}")
             self.is_dirty = False
@@ -125,14 +96,13 @@ class BasicEditor(App):
             log.write(f"Error saving file: {e}")
 
     def action_app_quit(self) -> None:
-        from textual.log import TextLog
-        from textual.widgets import TextEditor
-
         log = self.query_one(TextLog)
         editor = self.query_one(TextEditor)
         if editor.text and self.is_dirty:
             try:
-                confirm = input("You have unsaved changes. Are you sure you want to quit? (y/n): ")
+                confirm = input(
+                    "You have unsaved changes. Are you sure you want to quit? (y/n): "
+                )
                 if confirm.lower() == "y":
                     self.exit()
                 else:
@@ -143,8 +113,6 @@ class BasicEditor(App):
             self.exit()
 
     def on_text_editor_changed(self, event: TextEditor.Changed) -> None:
-        from textual.widgets import Footer
-
         self.is_dirty = True
         self.query_one(Footer).key_display = [
             ("o", "Open", "primary"),

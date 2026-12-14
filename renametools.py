@@ -1,76 +1,88 @@
 #!/data/data/com.termux/files/usr/bin/env python
-
 """
-Renaming and normalisation toolkit.
+renamekit.py — unified file / directory renaming & normalization toolkit.
 
-Subcommands:
+Subcommands
+-----------
+  lowercase       Lowercase file/dir names, extensions, or file contents.
+  images          Rename image files to include their dimensions.
+  clean-names     Strip common prefix/suffix + junk tags from filenames.
+  jscss           Normalize .js/.css filenames (and optionally HTML).
+  suggest-names   Suggest meaningful filenames for .py files from docstrings.
+  pnr             Path-name renamer: remove / replace / template-number.
 
-    lowercase:
-        lowercases the names, the extensions or the content
+Mapping from original scripts
+-----------------------------
+  addimgsize_to_filenames.py    ->  renamekit.py images
+  clean_names.py                ->  renamekit.py clean-names -r --apply
+  fname_recommender.py          ->  renamekit.py suggest-names
+  fname_recommender.py -a       ->  renamekit.py suggest-names --apply
+  loname.py                     ->  renamekit.py lowercase --target name
+  lower_ext.py                  ->  renamekit.py lowercase --target ext
+  lower_ext.py -a               ->  renamekit.py lowercase --target ext
+  lowerer.py FILE               ->  renamekit.py lowercase --target content FILE
+  lowername.py                  ->  renamekit.py lowercase --target name
+  lowername.py --dry-run        ->  renamekit.py lowercase --target name --dry-run
+  normalize_jscss_filenames.py  ->  renamekit.py jscss --query-style any
+  normjscss.py                  ->  renamekit.py jscss --query-style param --also-html
+  pnr.py -r STR                 ->  renamekit.py pnr -r STR
+  pnr.py -s A B --recursive     ->  renamekit.py pnr -s A B --recursive
+  pnr.py -t IMG --dry-run       ->  renamekit.py pnr -t IMG --dry-run
 
-    images:
-        appends the
+Examples
+--------
+  # Lowercase every file & directory name under ./assets (recursive):
+  python renamekit.py lowercase --target name -r assets/
 
-    WxH:
-        dimensions
+  # Lowercase only file extensions, preview first:
+  python renamekit.py lowercase --target ext --dry-run .
 
-    clean-names:
-        strips the common prefixes and the junk patterns (release tags, quality markers) from the media files
+  # Lowercase the contents of one file:
+  python renamekit.py lowercase --target content script.py
 
-    jscss:
-        normalises the
+  # Add image dimensions to filenames:
+  python renamekit.py images --root ./photos --separator _
 
-    .js/:
+  # Preview cleaning of media filenames:
+  python renamekit.py clean-names -r .
+  # ...apply:
+  python renamekit.py clean-names -r --apply .
 
-    .css:
-        names (and the HTML references)
+  # JS/CSS filename cleanup (broad query stripping):
+  python renamekit.py jscss --query-style any .
 
-    suggest-names:
-        proposes names for the
+  # ...with HTML rewriting and only ?key=val patterns:
+  python renamekit.py jscss --query-style param --also-html .
 
-    .py:
-        files from their docstrings and
+  # Suggest Python filenames from docstrings:
+  python renamekit.py suggest-names ./src
+  python renamekit.py suggest-names ./src --apply
 
-    pnr:
-        does the remove/replace/template renames.
+  # Path-name renamer:
+  python renamekit.py pnr -r "_backup" --dry-run .
+  python renamekit.py pnr -s "IMG_" "photo_" --recursive .
+  python renamekit.py pnr -t "chapter" --recursive ./books
 
-Usage:
-    renametools {lowercase,images,clean-names,jscss,suggest-names,pnr} [options]
-
-Positional arguments:
-    paths ... Files or directories (default: current directory).
-
-Subcommands:
-    lowercase Lowercase names, extensions, or file content. images Rename image files to include WxH dimensions. clean-names Strip common prefix/suffix and junk patterns from media files. jscss Normalize .js/.css filenames and optionally HTML content. suggest-names Suggest meaningful names for .py files from their docstrings. pnr Remove / replace / template-number names.
-
-Options:
-    -v, --verbose Enable debug logging. --target What to lowercase (default: name). -r, --recursive Recurse into subdirectories (default). --no-recursive Only operate on top-level entries. --dry-run Preview only. --root Root directory to scan (default: current). --separator Separator between name and dimensions (default: _). --apply Actually rename (default: dry-run). --pattern Regex of junk to strip (repeatable; overrides defaults). --query-style 'any' strips everything after ? or # (default); 'param' strips only ?key=value patterns. ... plus 6 more; run renametools --help for the full list.
-
-Examples:
-    $ renametools images --dry-run ~/photos $ renametools clean-names ~/media --apply
-
-Command-line script:
-    run python renametools.py or the renametools command.
-
+Optional third-party packages (used only where explicitly needed):
+  * opencv-python  — for the ``images`` subcommand (import cv2)
+  * tqdm           — for progress bars in ``images`` (falls back to no bar)
 """
 
 from __future__ import annotations
 
-from concurrent.futures import ProcessPoolExecutor
-
 import argparse
 import ast
-import sys
-from typing import TYPE_CHECKING
-from dataclasses import dataclass
-from pathlib import Path
+import logging
+import os
 import re
+import shutil
+import sys
+from concurrent.futures import ProcessPoolExecutor
+from dataclasses import dataclass, field
+from pathlib import Path
+from typing import Iterable, Iterator, Optional, Sequence
 
-from loguru import logger
-from typing import Iterator, Optional, Sequence
-
-
-log = logger
+log = logging.getLogger("renamekit")
 
 
 def iter_paths(
@@ -80,7 +92,6 @@ def iter_paths(
     include_dirs: bool = False,
     suffixes: Optional[set[str]] = None,
 ) -> Iterator[Path]:
-
     seen: set[Path] = set()
     out: list[Path] = []
     for root in paths:
@@ -123,7 +134,6 @@ def unique_path(target: Path) -> Path:
 
 
 def safe_rename(src: Path, dst: Path, *, dry_run: bool, verbose: bool = True) -> bool:
-
     if dst.exists() and dst != src:
         dst = unique_path(dst)
     if dry_run:
@@ -141,24 +151,18 @@ def safe_rename(src: Path, dst: Path, *, dry_run: bool, verbose: bool = True) ->
 
 
 def _common_prefix(strings: Sequence[str]) -> str:
-
     if not strings:
         return ""
-    common = Path(strings[0])
-    for value in strings[1:]:
-        path = Path(value)
-        while common != path and common not in path.parents:
-            if common.parent == common:
-                return ""
-            common = common.parent
-    return str(common)
+    return os.path.commonprefix(list(strings))
 
 
 def _common_suffix(strings: Sequence[str]) -> str:
     return _common_prefix([s[::-1] for s in strings])[::-1]
 
 
-def _lowercase_name(paths: Sequence[Path], *, recursive: bool, dry_run: bool, verbose: bool) -> int:
+def _lowercase_name(
+    paths: Sequence[Path], *, recursive: bool, dry_run: bool, verbose: bool
+) -> int:
     items = list(iter_paths(paths, recursive=recursive, include_dirs=True))
     items.sort(key=lambda p: len(p.parts), reverse=True)
     count = 0
@@ -176,7 +180,9 @@ def _lowercase_name(paths: Sequence[Path], *, recursive: bool, dry_run: bool, ve
     return count
 
 
-def _lowercase_ext(paths: Sequence[Path], *, recursive: bool, dry_run: bool, verbose: bool) -> int:
+def _lowercase_ext(
+    paths: Sequence[Path], *, recursive: bool, dry_run: bool, verbose: bool
+) -> int:
     count = 0
     for p in iter_paths(paths, recursive=recursive):
         ext = p.suffix[1:]
@@ -190,9 +196,6 @@ def _lowercase_ext(paths: Sequence[Path], *, recursive: bool, dry_run: bool, ver
 
 
 def _lowercase_content(paths: Sequence[Path], *, dry_run: bool, verbose: bool) -> int:
-
-    from dh import atomic_write
-
     count = 0
     for p in paths:
         p = Path(p)
@@ -212,7 +215,7 @@ def _lowercase_content(paths: Sequence[Path], *, dry_run: bool, verbose: bool) -
         if dry_run:
             print(f"[DRY RUN] Would lowercase content: {p}")
         else:
-            atomic_write(p, lowered, encoding="utf-8")
+            p.write_text(lowered, encoding="utf-8")
             if verbose:
                 print(f"✓ Lowercased content: {p}")
         count += 1
@@ -229,7 +232,7 @@ def cmd_lowercase(args: argparse.Namespace) -> int:
             dry_run=args.dry_run,
             verbose=True,
         )
-    else:
+    else:  # name
         n = _lowercase_name(
             args.paths,
             recursive=args.recursive,
@@ -241,16 +244,17 @@ def cmd_lowercase(args: argparse.Namespace) -> int:
     return 0
 
 
-IMAGE_SUFFIXES: set[str] = {".jpg", ".jpeg", ".png", ".bmp", ".tiff", ".gif", ".webp"}
+IMAGE_SUFFIXES = {".jpg", ".jpeg", ".png", ".bmp", ".tiff", ".gif", ".webp"}
 DIM_IN_NAME = re.compile(r"\d+[xX]\d+")
 
 
 def _image_dimensions(path: Path) -> Optional[tuple[int, int]]:
     try:
-        import cv2
+        import cv2  # type: ignore
     except ImportError:
-        msg = "opencv-python (cv2) is required for the 'images' subcommand."
-        raise RuntimeError(msg)
+        raise RuntimeError(
+            "opencv-python (cv2) is required for the 'images' subcommand."
+        )
     img = cv2.imread(str(path))
     if img is None:
         return None
@@ -283,9 +287,6 @@ def _rename_image(args: tuple[Path, str, bool]) -> tuple[Path, bool, str]:
 
 
 def cmd_images(args: argparse.Namespace) -> int:
-
-    from dh import MAX_WORKERS
-
     root = args.root.resolve()
     files = list(iter_paths([root], recursive=True, suffixes=IMAGE_SUFFIXES))
     if not files:
@@ -293,8 +294,9 @@ def cmd_images(args: argparse.Namespace) -> int:
         return 0
     print(f"[SCAN] Found {len(files)} image file(s) under {root}")
     tasks = [(f, args.separator, args.dry_run) for f in files]
+
     renamed = skipped = failed = 0
-    with ProcessPoolExecutor(max_workers=MAX_WORKERS) as pool:
+    with ProcessPoolExecutor(max_workers=args.workers) as pool:
         for path, ok, msg in pool.map(_rename_image, tasks):
             if ok:
                 renamed += 1
@@ -305,12 +307,16 @@ def cmd_images(args: argparse.Namespace) -> int:
             else:
                 failed += 1
                 print(f"✗ FAIL {path.name}: {msg}", file=sys.stderr)
+
     print("-" * 40)
-    print(f"[SUMMARY] Renamed: {renamed} | Skipped: {skipped} | Failed: {failed} | Total: {len(files)}")
+    print(
+        f"[SUMMARY] Renamed: {renamed} | Skipped: {skipped} | "
+        f"Failed: {failed} | Total: {len(files)}"
+    )
     return 0 if failed == 0 else 1
 
 
-DEFAULT_JUNK_PATTERNS: tuple[str, ...] = (
+DEFAULT_JUNK_PATTERNS = (
     r"\bOutcast\b",
     r"\bS\d{2}\b",
     r"\b720p\b",
@@ -319,7 +325,7 @@ DEFAULT_JUNK_PATTERNS: tuple[str, ...] = (
     r"\bx264\b",
     "-REWARD_HI",
 )
-DEFAULT_MEDIA_SUFFIXES: set[str] = {".srt", ".mkv", ".mp4", ".avi"}
+DEFAULT_MEDIA_SUFFIXES = {".srt", ".mkv", ".mp4", ".avi"}
 
 
 def _strip_junk(name: str, patterns: Sequence[re.Pattern[str]]) -> str:
@@ -330,21 +336,32 @@ def _strip_junk(name: str, patterns: Sequence[re.Pattern[str]]) -> str:
 
 def cmd_clean_names(args: argparse.Namespace) -> int:
     patterns = [re.compile(p, re.IGNORECASE) for p in args.pattern]
-    files = list(iter_paths(args.paths, recursive=args.recursive, suffixes=DEFAULT_MEDIA_SUFFIXES))
+    files = list(
+        iter_paths(
+            args.paths, recursive=args.recursive, suffixes=DEFAULT_MEDIA_SUFFIXES
+        )
+    )
     if not files:
         print("No matching files found.")
         return 1
+
     names = [f.name for f in files]
     prefix = _common_prefix(names)
     suffix = _common_suffix(names)
+
     if args.apply:
         print("Preview & APPLY:")
     else:
         print("Preview (dry-run; use --apply to rename):")
+
     changed = 0
     for f in files:
         original = f.name
-        middle = original[len(prefix) : len(original) - len(suffix)] if suffix else original[len(prefix) :]
+        middle = (
+            original[len(prefix) : len(original) - len(suffix)]
+            if suffix
+            else original[len(prefix) :]
+        )
         middle = _strip_junk(middle, patterns)
         new_name = f"{f.stem.split('.')[0]}.{middle}{f.suffix}"
         new_name = re.sub(r"\.+", ".", new_name)
@@ -358,6 +375,7 @@ def cmd_clean_names(args: argparse.Namespace) -> int:
                 print(f"  SKIPPED (exists): {new_name}")
                 continue
             safe_rename(f, target, dry_run=False, verbose=False)
+
     if not args.apply:
         print("\nDry-run only. Use --apply to rename.")
     else:
@@ -367,7 +385,9 @@ def cmd_clean_names(args: argparse.Namespace) -> int:
 
 _QUERY_ANY_RE = re.compile(r"(\.(?:js|css))([?#].*)?$", re.IGNORECASE)
 _QUERY_PARAM_RE = re.compile(r"\?[a-zA-Z0-9_-]+=[^\"'\s>]+", re.IGNORECASE)
-_JS_CSS_REF_RE = re.compile(r"\b([^\s<>\"']*?\.(?:js|css))([?#][^\s<>\"']*)?\b", re.IGNORECASE)
+_JS_CSS_REF_RE = re.compile(
+    r"\b([^\s<>\"']*?\.(?:js|css))([?#][^\s<>\"']*)?\b", re.IGNORECASE
+)
 
 
 def _strip_query(name: str, style: str) -> str:
@@ -381,8 +401,6 @@ def _strip_query_in_html(text: str) -> str:
 
 
 def cmd_jscss(args: argparse.Namespace) -> int:
-    from dh import atomic_write
-
     renamed = 0
     for path in iter_paths(args.paths, recursive=True):
         if path.suffix.lower() in {".js", ".css"}:
@@ -393,6 +411,7 @@ def cmd_jscss(args: argparse.Namespace) -> int:
                     target = unique_path(target)
                 if safe_rename(path, target, dry_run=args.dry_run):
                     renamed += 1
+
         if args.also_html and path.suffix.lower() in {".html", ".htm", ".js"}:
             try:
                 text = path.read_text(encoding="utf-8", errors="ignore")
@@ -404,14 +423,15 @@ def cmd_jscss(args: argparse.Namespace) -> int:
             if args.dry_run:
                 print(f"[DRY RUN] Would update HTML: {path}")
             else:
-                atomic_write(path, new_text, encoding="utf-8")
+                path.write_text(new_text, encoding="utf-8")
                 print(f"✓ Updated HTML: {path}")
+
     print(f"\nProcessed {renamed} filename(s).")
     return 0
 
 
-_MEANINGLESS_STEMS: set[str] = {"main", "run", "test", "script", "app"}
-_STOP_WORDS: set[str] = {
+_MEANINGLESS_STEMS = {"main", "run", "test", "script", "app"}
+_STOP_WORDS = {
     "this",
     "that",
     "from",
@@ -426,7 +446,7 @@ _STOP_WORDS: set[str] = {
 _EPILOG_RE = re.compile(r"epilog\s*=\s*[\\'\"]([^\\'\"]+)[\\'\"]", re.IGNORECASE)
 
 
-@dataclass(slots=True)
+@dataclass
 class NameSuggestion:
     path: Path
     current_name: str
@@ -438,7 +458,6 @@ class NameSuggestion:
 
 class SourceAnalyzer:
     def __init__(self, path: Path) -> None:
-
         self.path = path
         self.tree: Optional[ast.Module] = None
         self.content = ""
@@ -448,11 +467,9 @@ class SourceAnalyzer:
         except SyntaxError:
             self.tree = None
         except OSError as e:
-            msg = f"Failed to read {path}: {e}"
-            raise RuntimeError(msg) from e
+            raise RuntimeError(f"Failed to read {path}: {e}") from e
 
     def module_docstring(self) -> Optional[str]:
-
         return ast.get_docstring(self.tree) if self.tree else None
 
     def argparse_epilog(self) -> Optional[str]:
@@ -460,7 +477,6 @@ class SourceAnalyzer:
         return m.group(1) if m else None
 
     def main_docstring(self) -> Optional[str]:
-
         if not self.tree:
             return None
         for node in ast.walk(self.tree):
@@ -469,7 +485,9 @@ class SourceAnalyzer:
         return None
 
     def purpose(self) -> Optional[str]:
-        return self.module_docstring() or self.argparse_epilog() or self.main_docstring()
+        return (
+            self.module_docstring() or self.argparse_epilog() or self.main_docstring()
+        )
 
     def is_meaningful_name(self) -> bool:
         stem = self.path.stem
@@ -503,16 +521,15 @@ def _analyze(path: Path) -> NameSuggestion:
 
 
 def cmd_suggest_names(args: argparse.Namespace) -> int:
-
-    from dh import MAX_WORKERS
-
     py_files = list(iter_paths(args.paths, recursive=True, suffixes={".py"}))
     if not py_files:
         print("No Python files found.")
         return 1
+
     cwd = Path.cwd()
-    with ProcessPoolExecutor(max_workers=MAX_WORKERS) as pool:
+    with ProcessPoolExecutor(max_workers=args.workers) as pool:
         results = list(pool.map(_analyze, py_files))
+
     if args.apply:
         for s in results:
             if s.has_meaning or not s.suggestion:
@@ -528,15 +545,20 @@ def cmd_suggest_names(args: argparse.Namespace) -> int:
                 s.renamed = True
             except OSError as e:
                 s.error = f"Rename failed: {e}"
+
     meaningful = sum(1 for s in results if s.has_meaning)
     unnamed = sum(1 for s in results if not s.has_meaning)
     errors = sum(1 for s in results if s.error)
     renames = sum(1 for s in results if s.renamed)
+
     print("=" * 78)
     print(f"  Mode: {'APPLY' if args.apply else 'DRY RUN'}")
-    print(f"  Total files: {len(results)} | Meaningful: {meaningful} | Unnamed: {unnamed}")
+    print(
+        f"  Total files: {len(results)} | Meaningful: {meaningful} | Unnamed: {unnamed}"
+    )
     print(f"  Errors: {errors} | Renamed: {renames}")
     print("=" * 78)
+
     if unnamed:
         print("\nUNNAMED FILES:")
         for s in results:
@@ -553,6 +575,7 @@ def cmd_suggest_names(args: argparse.Namespace) -> int:
                 print(f"     Error:   {s.error}")
             elif s.renamed:
                 print(f"     ✓ Renamed to: {s.suggestion}")
+
     if errors:
         print("\nFILES WITH ERRORS:")
         for s in results:
@@ -561,7 +584,7 @@ def cmd_suggest_names(args: argparse.Namespace) -> int:
     return 0
 
 
-SKIP_PARTS: set[str] = {".git"}
+SKIP_PARTS = {".git"}
 
 
 def _is_skippable(p: Path) -> bool:
@@ -571,7 +594,6 @@ def _is_skippable(p: Path) -> bool:
 
 
 def _pnr_remove(root: Path, needle: str, *, dry_run: bool, recursive: bool) -> int:
-
     count = 0
     try:
         entries = list(root.iterdir())
@@ -596,8 +618,9 @@ def _pnr_remove(root: Path, needle: str, *, dry_run: bool, recursive: bool) -> i
     return count
 
 
-def _pnr_replace(root: Path, old: str, new: str, *, dry_run: bool, recursive: bool) -> int:
-
+def _pnr_replace(
+    root: Path, old: str, new: str, *, dry_run: bool, recursive: bool
+) -> int:
     count = 0
     try:
         entries = list(root.iterdir())
@@ -623,13 +646,17 @@ def _pnr_replace(root: Path, old: str, new: str, *, dry_run: bool, recursive: bo
 
 
 def _pnr_template(root: Path, prefix: str, *, dry_run: bool, recursive: bool) -> int:
-
     count = 0
     try:
-        files = [p for p in root.iterdir() if p.is_file() and not _is_skippable(p) and p.name != Path(__file__).name]
+        files = [
+            p
+            for p in root.iterdir()
+            if p.is_file() and not _is_skippable(p) and p.name != Path(__file__).name
+        ]
     except PermissionError:
         print(f"Permission denied: {root}", file=sys.stderr)
         return 0
+
     if files:
         n = len(files)
         width = 1 if n < 10 else 2 if n < 100 else 3 if n < 1000 else 4
@@ -642,6 +669,7 @@ def _pnr_template(root: Path, prefix: str, *, dry_run: bool, recursive: bool) ->
                 target = unique_path(target)
             if safe_rename(f, target, dry_run=dry_run):
                 count += 1
+
     if recursive:
         try:
             subdirs = [d for d in root.iterdir() if d.is_dir() and not _is_skippable(d)]
@@ -657,18 +685,21 @@ def cmd_pnr(args: argparse.Namespace) -> int:
     if args.dry_run:
         print("DRY RUN MODE — no changes will be made.\n")
     if args.remove is not None:
-        n = _pnr_remove(root, args.remove, dry_run=args.dry_run, recursive=args.recursive)
+        n = _pnr_remove(
+            root, args.remove, dry_run=args.dry_run, recursive=args.recursive
+        )
     elif args.replace is not None:
         old, new = args.replace
         n = _pnr_replace(root, old, new, dry_run=args.dry_run, recursive=args.recursive)
-    else:
-        n = _pnr_template(root, args.template, dry_run=args.dry_run, recursive=args.recursive)
+    else:  # template
+        n = _pnr_template(
+            root, args.template, dry_run=args.dry_run, recursive=args.recursive
+        )
     print(f"\nOperation complete. {n} item(s) affected.")
     return 0
 
 
 def _add_paths(p: argparse.ArgumentParser) -> None:
-
     p.add_argument(
         "paths",
         nargs="*",
@@ -679,20 +710,24 @@ def _add_paths(p: argparse.ArgumentParser) -> None:
 
 
 def build_parser() -> argparse.ArgumentParser:
-
     parser = argparse.ArgumentParser(
-        prog="renametools",
-        description=("Unified renamer / normalizer: lowercase, images, clean-names, jscss, suggest-names, pnr."),
+        prog="renamekit",
+        description=(
+            "Unified renamer / normalizer: lowercase, images, clean-names, "
+            "jscss, suggest-names, pnr."
+        ),
     )
-    parser.add_argument("-v", "--verbose", action="store_true", help="Enable debug logging.")
+    parser.add_argument(
+        "-v", "--verbose", action="store_true", help="Enable debug logging."
+    )
     sub = parser.add_subparsers(dest="command", required=True)
+
     lc = sub.add_parser(
         "lowercase",
         help="Lowercase names, extensions, or file content.",
     )
     _add_paths(lc)
     lc.add_argument(
-        "-T",
         "--target",
         choices=["name", "ext", "content"],
         default="name",
@@ -706,71 +741,93 @@ def build_parser() -> argparse.ArgumentParser:
         help="Recurse into subdirectories (default).",
     )
     lc.add_argument(
-        "-n",
         "--no-recursive",
         dest="recursive",
         action="store_false",
         help="Only operate on top-level entries.",
     )
     lc.add_argument(
-        "-d",
         "--dry-run",
         action="store_true",
         help="Preview only.",
     )
+    lc.add_argument(
+        "--workers",
+        type=int,
+        default=8,
+        help="Accepted for uniformity; unused by this subcommand.",
+    )
+
     im = sub.add_parser(
         "images",
         help="Rename image files to include WxH dimensions.",
     )
     _add_paths(im)
     im.add_argument(
-        "-R",
         "--root",
         type=Path,
-        default=Path(),
+        default=Path("."),
         help="Root directory to scan (default: current).",
     )
     im.add_argument(
-        "-S",
         "--separator",
         default="_",
         help="Separator between name and dimensions (default: _).",
     )
-    im.add_argument("-D", "--dry-run", action="store_true", help="Preview only.")
+    im.add_argument("--dry-run", action="store_true", help="Preview only.")
+    im.add_argument(
+        "--workers", type=int, default=8, help="Worker processes (default: 8)."
+    )
+
     cn = sub.add_parser(
         "clean-names",
         help="Strip common prefix/suffix and junk patterns from media files.",
     )
     _add_paths(cn)
-    cn.add_argument("-r", "--recursive", action="store_true", help="Recurse into subdirectories.")
-    cn.add_argument("-A", "--apply", action="store_true", help="Actually rename (default: dry-run).")
     cn.add_argument(
-        "-p",
+        "-r", "--recursive", action="store_true", help="Recurse into subdirectories."
+    )
+    cn.add_argument(
+        "--apply", action="store_true", help="Actually rename (default: dry-run)."
+    )
+    cn.add_argument(
         "--pattern",
         action="append",
         default=list(DEFAULT_JUNK_PATTERNS),
         help="Regex of junk to strip (repeatable; overrides defaults).",
     )
+    cn.add_argument("--workers", type=int, default=8, help=argparse.SUPPRESS)
+
     js = sub.add_parser(
         "jscss",
         help="Normalize .js/.css filenames and optionally HTML content.",
     )
     _add_paths(js)
     js.add_argument(
-        "-q",
         "--query-style",
         choices=["any", "param"],
         default="any",
-        help=("'any' strips everything after ? or # (default); 'param' strips only ?key=value patterns."),
+        help=(
+            "'any' strips everything after ? or # (default); "
+            "'param' strips only ?key=value patterns."
+        ),
     )
-    js.add_argument("-l", "--also-html", action="store_true", help="Also rewrite .html/.js content.")
-    js.add_argument("-y", "--dry-run", action="store_true", help="Preview only.")
+    js.add_argument(
+        "--also-html", action="store_true", help="Also rewrite .html/.js content."
+    )
+    js.add_argument("--dry-run", action="store_true", help="Preview only.")
+    js.add_argument("--workers", type=int, default=8, help=argparse.SUPPRESS)
+
     sn = sub.add_parser(
         "suggest-names",
         help="Suggest meaningful names for .py files from their docstrings.",
     )
     _add_paths(sn)
     sn.add_argument("-a", "--apply", action="store_true", help="Rename files in place.")
+    sn.add_argument(
+        "--workers", type=int, default=8, help="Worker processes (default: 8)."
+    )
+
     pnr = sub.add_parser("pnr", help="Remove / replace / template-number names.")
     group = pnr.add_mutually_exclusive_group(required=True)
     group.add_argument("-r", "--remove", metavar="STR", help="Remove STR from names.")
@@ -787,22 +844,28 @@ def build_parser() -> argparse.ArgumentParser:
         metavar="NAME",
         help="Rename files to NAME + sequential number.",
     )
-    pnr.add_argument("-Y", "--dry-run", action="store_true", help="Preview only.")
-    pnr.add_argument("-e", "--recursive", action="store_true", help="Recurse into subdirectories.")
+    pnr.add_argument("--dry-run", action="store_true", help="Preview only.")
     pnr.add_argument(
-        "-o",
+        "--recursive", action="store_true", help="Recurse into subdirectories."
+    )
+    pnr.add_argument(
         "--root",
         type=Path,
         default=Path.cwd(),
         help="Directory to operate on (default: cwd).",
     )
+    pnr.add_argument("--workers", type=int, default=8, help=argparse.SUPPRESS)
+
     return parser
 
 
 def main(argv: Optional[Sequence[str]] = None) -> int:
-
     parser = build_parser()
     args = parser.parse_args(argv)
+    logging.basicConfig(
+        level=logging.DEBUG if getattr(args, "verbose", False) else logging.INFO,
+        format="%(levelname)s: %(message)s",
+    )
     dispatch = {
         "lowercase": cmd_lowercase,
         "images": cmd_images,
@@ -816,10 +879,10 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     except KeyboardInterrupt:
         print("\nOperation cancelled by user.", file=sys.stderr)
         return 130
-    except Exception as e:
-        log.exception("Unexpected error: {}", e)
+    except Exception as e:  # noqa: BLE001
+        log.exception("Unexpected error: %s", e)
         return 1
 
 
 if __name__ == "__main__":
-    raise SystemExit(main())
+    sys.exit(main())

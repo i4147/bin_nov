@@ -1,16 +1,4 @@
 #!/data/data/com.termux/files/usr/bin/env python
-
-"""
-List the empty .whl files in the current directory. A wheel counts as empty when its RECORD only mentions files inside the .dist-info directory, i.e. the package ships metadata but no importable code. Corrupt archives are ignored.
-
-Usage:
-    emptywhl
-
-Examples:
-    $ emptywhl Runs as a script (python emptywhl.py) in the directory it should act on; the module can also be imported.
-
-"""
-
 from __future__ import annotations
 
 import csv
@@ -19,14 +7,14 @@ from pathlib import Path
 
 
 def is_empty_wheel(wheel_path: str) -> bool:
-
     print(f"checking {wheel_path}")
     try:
         with zipfile.ZipFile(wheel_path, "r") as z:
             [
                 name.rstrip("/")
                 for name in z.namelist()
-                if name.endswith(".dist-info/") or (name == name.rstrip("/") + "/" and name.endswith(".dist-info"))
+                if name.endswith(".dist-info/")
+                or (name == name.rstrip("/") + "/" and name.endswith(".dist-info"))
             ]
             dist_info = next(
                 (name.rstrip("/") for name in z.namelist() if ".dist-info" in name),
@@ -51,8 +39,7 @@ def is_empty_wheel(wheel_path: str) -> bool:
 
 
 def main() -> None:
-
-    current_dir = Path()
+    current_dir = Path(".")
     wheel_files = list(current_dir.glob("*.whl"))
     if not wheel_files:
         return

@@ -1,36 +1,16 @@
 #!/data/data/com.termux/files/usr/bin/env python
-
-"""
-Recursively strip the comments from Python files with tree-sitter. Removes the comment nodes (keeping the shebang), verifies with ast that the result still parses and no comment is left, and processes the files of the current directory or of the given paths in a pool, logging a per-file result.
-
-Usage:
-    armc [paths ...]
-
-Positional arguments:
-    paths ... Files or directories to scan (defaults to recursively checking current directory).
-
-Examples:
-    $ armc src/
-
-Command-line script:
-    run python armc.py or the armc command.
-
-"""
-
 from __future__ import annotations
 
 import argparse
 import ast
 import multiprocessing as mp
-from pathlib import Path
 import sys
+from pathlib import Path
 from typing import NamedTuple
 
-from loguru import logger
-from tree_sitter import Language
 import tree_sitter_python as tspython
-from typing import Any
-
+from loguru import logger
+from tree_sitter import Language, Parser
 
 logger.remove()
 logger.add(
@@ -49,24 +29,20 @@ class ProcessResult(NamedTuple):
     error: str | None = None
 
 
-def is_shebang(byte_content: bytes, node: Any) -> bool:
+def is_shebang(byte_content: bytes, node) -> bool:
     return node.start_point[0] == 0 and byte_content.startswith(b"#!")
 
 
 def remove_comments_from_code(source_bytes: bytes) -> tuple[bytes, int]:
-    from tree_sitter import Parser
-
     parser = Parser(PY_LANGUAGE)
     tree = parser.parse(source_bytes)
     comment_nodes = []
     cursor = tree.walk()
 
-    def visit_node() -> None:
-        node = cursor.node
-        assert node is not None
-        if node.type == "comment":
-            if not is_shebang(source_bytes, node):
-                comment_nodes.append(node)
+    def visit_node():
+        if cursor.node.type == "comment":
+            if not is_shebang(source_bytes, cursor.node):
+                comment_nodes.append(cursor.node)
             return
         if cursor.goto_first_child():
             while True:
@@ -86,19 +62,15 @@ def remove_comments_from_code(source_bytes: bytes) -> tuple[bytes, int]:
 
 
 def check_remaining_comments(source_bytes: bytes) -> int:
-    from tree_sitter import Parser
-
     parser = Parser(PY_LANGUAGE)
     tree = parser.parse(source_bytes)
     remaining = 0
     cursor = tree.walk()
 
-    def count_comments() -> None:
+    def count_comments():
         nonlocal remaining
-        node = cursor.node
-        assert node is not None
-        if node.type == "comment":
-            if not is_shebang(source_bytes, node):
+        if cursor.node.type == "comment":
+            if not is_shebang(source_bytes, cursor.node):
                 remaining += 1
             return
         if cursor.goto_first_child():
@@ -113,9 +85,6 @@ def check_remaining_comments(source_bytes: bytes) -> int:
 
 
 def process_single_file(path: Path) -> ProcessResult:
-
-    from dh import atomic_write
-
     try:
         source_bytes = path.read_bytes()
         cleaned_bytes, removed_count = remove_comments_from_code(source_bytes)
@@ -132,14 +101,13 @@ def process_single_file(path: Path) -> ProcessResult:
                 error=f"AST validation failed after stripping comments: {e}",
             )
         unremoved_count = check_remaining_comments(cleaned_bytes)
-        atomic_write(path, cleaned_bytes)
+        path.write_bytes(cleaned_bytes)
         return ProcessResult(path, removed_count, unremoved_count, True)
     except Exception as exc:
         return ProcessResult(path, 0, 0, False, error=str(exc))
 
 
 def collect_python_files(inputs: list[str]) -> list[Path]:
-
     files: set[Path] = set()
     if not inputs:
         inputs = ["."]
@@ -155,7 +123,6 @@ def collect_python_files(inputs: list[str]) -> list[Path]:
 
 
 def main() -> None:
-
     parser = argparse.ArgumentParser(
         description="Recursively strip comments from Python files in-place using Tree-sitter."
     )
@@ -189,7 +156,9 @@ def main() -> None:
             total_removed += res.removed_count
             print(f"Modified: {res.path} | Removed comments: {res.removed_count}")
             if res.unremoved_count > 0:
-                logger.warning(f"Lingering comments detected in {res.path}: {res.unremoved_count} remain.")
+                logger.warning(
+                    f"Lingering comments detected in {res.path}: {res.unremoved_count} remain."
+                )
     print("--- Execution Summary ---")
     print(f"Total files scanned:  {len(targets)}")
     print(f"Files modified:        {total_modified}")
@@ -197,4 +166,4 @@ def main() -> None:
 
 
 if __name__ == "__main__":
-    raise SystemExit(main())
+    main()

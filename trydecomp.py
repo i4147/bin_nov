@@ -1,95 +1,107 @@
 #!/data/data/com.termux/files/usr/bin/env python
-
 """
-Detect and extract an archive or compressed file whatever its format. Sniffs the magic bytes, ranks the candidate decoders and tries them in order: libarchive, the stream decompressors (gzip, bz2, lzma, brotli, zstd, lzma, cramjam), tarfile, zipfile, py7zr, rarfile, acefile, cabarchive and pycdlib, with a pickle fallback. Members are written under a safe path.
+Universal archive / compression detector, decompressor, and extractor.
+
+Pipeline:
+    STAGE 1  Magic-byte sniff        (fast hint — no decoding)
+    STAGE 2  libarchive catch-all    (covers ~40 archive formats)
+    STAGE 3  Individual decompressors (fallback for raw streams)
+
+Extraction:
+    Any format that is successfully recognized in any stage is registered,
+    and if at least one was recognized the input is extracted to the CWD
+    with zip-slip / tar-slip protection.
 
 Usage:
-    trydecomp FILE [OUTDIR]
-
-Examples:
-    $ trydecomp mystery.bin out/ Runs as a script (python trydecomp.py) in the directory it should act on; the module can also be imported.
-
+    python this_script.py <filename>
 """
 
 from __future__ import annotations
 
 import bz2
-import contextlib
 import gzip
 import lzma
 import pickle
+import sys
 import tarfile
 import zipfile
 import zlib
-
-from typing import TYPE_CHECKING, Any
 from dataclasses import dataclass
 from pathlib import Path
-import sys
 from typing import Callable
 
 try:
     import brotli as _brotli_mod
 except ImportError:
-    _brotli_mod: Any = None
+    _brotli_mod = None
+
 try:
     import zstandard as _zstd_mod
 except ImportError:
-    _zstd_mod: Any = None
+    _zstd_mod = None
+
 try:
     import py7zr as _py7zr_mod
 except ImportError:
-    _py7zr_mod: Any = None
+    _py7zr_mod = None
+
 try:
     import cramjam as _cramjam_mod
 except ImportError:
-    _cramjam_mod: Any = None
+    _cramjam_mod = None
+
 try:
     import pylzma as _pylzma_mod
 except ImportError:
-    _pylzma_mod: Any = None
+    _pylzma_mod = None
+
 try:
     import rarfile as _rarfile_mod
 except ImportError:
-    _rarfile_mod: Any = None
+    _rarfile_mod = None
+
 try:
     import libarchive as _libarchive_mod
 except ImportError:
-    _libarchive_mod: Any = None
+    _libarchive_mod = None
+
 try:
     import pycdlib as _pycdlib_mod
 except ImportError:
-    _pycdlib_mod: Any = None
-try:
-    import cabarchive as _cabarchive_raw
+    _pycdlib_mod = None
 
-    _cabarchive_mod: Any = _cabarchive_raw
+try:
+    import cabarchive as _cabarchive_mod
 except ImportError:
-    _cabarchive_mod: Any = None
+    _cabarchive_mod = None
+
 try:
     import acefile as _acefile_mod
 except ImportError:
-    _acefile_mod: Any = None
+    _acefile_mod = None
+
 try:
     import pyppmd as _pyppmd_mod
 except ImportError:
-    _pyppmd_mod: Any = None
+    _pyppmd_mod = None
+
 try:
     import bz3 as _bz3_mod
 except ImportError:
-    _bz3_mod: Any = None
+    _bz3_mod = None
+
 try:
     import lzo as _lzo_mod
 except ImportError:
-    _lzo_mod: Any = None
+    _lzo_mod = None
 
 
-@dataclass(slots=True)
+@dataclass
 class Detection:
     name: str
     kind: str
     mime: str = "application/octet-stream"
-    confidence: str = "medium"
+    confidence: str = "medium"  # "high" | "medium" | "low"
 
 
 _MAGIC_TABLE: list[tuple[bytes, int, Detection]] = [
@@ -206,6 +218,7 @@ def try_libarchive(filename: str) -> bool:
     if libarchive is None:
         print("  SKIP: libarchive-c not installed.\n")
         return False
+
     print("Trying libarchive (catch-all)...")
     try:
         with libarchive.file_reader(filename) as arc:
@@ -215,7 +228,10 @@ def try_libarchive(filename: str) -> bool:
             return False
         first = entries[0].pathname
         fmt = getattr(entries[0], "archive_format", None) or "?"
-        print(f"  SUCCESS: libarchive opened {len(entries)} entries [format={fmt}]. First: {first}\n")
+        print(
+            f"  SUCCESS: libarchive opened {len(entries)} entries "
+            f"[format={fmt}]. First: {first}\n"
+        )
         _register("libarchive", extract_libarchive)
         return True
     except Exception as exc:
@@ -224,7 +240,6 @@ def try_libarchive(filename: str) -> bool:
 
 
 def _build_decompressors() -> dict[str, Callable[[bytes], bytes]]:
-
     methods: dict[str, Callable[[bytes], bytes]] = {
         "zlib": zlib.decompress,
         "raw-deflate": lambda d: zlib.decompress(d, -15),
@@ -232,16 +247,19 @@ def _build_decompressors() -> dict[str, Callable[[bytes], bytes]]:
         "gzip": gzip.decompress,
         "lzma": lzma.decompress,
     }
+
     brotli = _brotli_mod
     if brotli is not None:
-        methods["brotli"] = brotli.decompress
+        methods["brotli"] = lambda d: brotli.decompress(d)  # type: ignore[misc]
+
     zstd = _zstd_mod
     if zstd is not None:
 
         def _zstd_dec(data: bytes) -> bytes:
-            return zstd.ZstdDecompressor().decompress(data)
+            return zstd.ZstdDecompressor().decompress(data)  # type: ignore[union-attr]
 
         methods["zstandard"] = _zstd_dec
+
     cramjam = _cramjam_mod
     if cramjam is not None:
         snappy = cramjam.snappy
@@ -249,6 +267,7 @@ def _build_decompressors() -> dict[str, Callable[[bytes], bytes]]:
         cj_zstd = cramjam.zstd
         cj_brotli = cramjam.brotli
         cj_bzip2 = cramjam.bzip2
+
         methods["snappy (framed)"] = lambda d: bytes(snappy.decompress(d))
         methods["snappy (raw)"] = lambda d: bytes(snappy.decompress_raw(d))
         methods["lz4 (frame)"] = lambda d: bytes(lz4.decompress(d))
@@ -256,33 +275,37 @@ def _build_decompressors() -> dict[str, Callable[[bytes], bytes]]:
         methods["cramjam-zstd"] = lambda d: bytes(cj_zstd.decompress(d))
         methods["cramjam-brotli"] = lambda d: bytes(cj_brotli.decompress(d))
         methods["cramjam-bzip2"] = lambda d: bytes(cj_bzip2.decompress(d))
+
     pylzma = _pylzma_mod
     if pylzma is not None:
 
         def _pylzma_dec(data: bytes) -> bytes:
-            out = pylzma.decompress(data)
+            out = pylzma.decompress(data)  # type: ignore[union-attr]
             return out if isinstance(out, (bytes, bytearray)) else bytes(out)
 
         methods["pylzma (raw lzma/lzma2)"] = _pylzma_dec
+
     pyppmd = _pyppmd_mod
     if pyppmd is not None:
 
         def _ppmd_dec(data: bytes) -> bytes:
             for order, mem in ((6, 16 << 20), (8, 32 << 20), (16, 64 << 20)):
                 try:
-                    return pyppmd.Ppmd7Decoder(order, mem).decode(data, 64 << 20)
+                    return pyppmd.Ppmd7Decoder(order, mem).decode(data, 64 << 20)  # type: ignore[union-attr]
                 except Exception:
                     continue
-            msg = "no PPMd7 variant matched"
-            raise ValueError(msg)
+            raise ValueError("no PPMd7 variant matched")
 
         methods["ppmd7 (raw)"] = _ppmd_dec
+
     bz3 = _bz3_mod
     if bz3 is not None:
-        methods["bzip3"] = bz3.decompress
+        methods["bzip3"] = lambda d: bz3.decompress(d)  # type: ignore[misc]
+
     lzo = _lzo_mod
     if lzo is not None:
-        methods["lzo"] = lambda d: lzo.decompress(d, False, len(d) * 20)
+        methods["lzo"] = lambda d: lzo.decompress(d, False, len(d) * 20)  # type: ignore[misc]
+
     return methods
 
 
@@ -292,6 +315,7 @@ def _hint_boost_order(
 ) -> dict[str, Callable[[bytes], bytes]]:
     if hint.kind == "unknown":
         return methods
+
     aliases = {
         "gzip": "gzip",
         "bzip2": "bz2",
@@ -308,6 +332,7 @@ def _hint_boost_order(
     key = aliases.get(hint.name)
     if not key:
         return methods
+
     preferred = {k: v for k, v in methods.items() if key in k.lower()}
     rest = {k: v for k, v in methods.items() if k not in preferred}
     return {**preferred, **rest}
@@ -328,14 +353,16 @@ def try_stream_decompressors(data: bytes, hint: Detection) -> bool:
                 )
                 success = True
             else:
-                print(f"  FAILED: {name} produced {len(out or b'')} bytes (suspicious ratio).\n")
+                print(
+                    f"  FAILED: {name} produced {len(out or b'')} bytes "
+                    f"(suspicious ratio).\n"
+                )
         except Exception as exc:
             print(f"  FAILED: {name}: {type(exc).__name__}: {exc}\n")
     return success
 
 
 def try_tarfile(filename: str) -> bool:
-
     if not tarfile.is_tarfile(filename):
         return False
     try:
@@ -354,7 +381,6 @@ def try_tarfile(filename: str) -> bool:
 
 
 def try_zipfile(filename: str) -> bool:
-
     if not zipfile.is_zipfile(filename):
         return False
     try:
@@ -452,7 +478,6 @@ def try_cabarchive(filename: str) -> bool:
 
 
 def try_pycdlib(filename: str) -> bool:
-
     pycdlib = _pycdlib_mod
     if pycdlib is None:
         return False
@@ -480,13 +505,19 @@ def try_pycdlib(filename: str) -> bool:
         print(f"  FAILED: pycdlib: {type(exc).__name__}: {exc}\n")
         return False
     finally:
-        with contextlib.suppress(Exception):
+        try:
             iso.close()
+        except Exception:
+            pass
 
 
 def try_pickle(data: bytes) -> bool:
-
-    if not (data.startswith((b"\x80\x04", b"\x80\x05", b"c", b"("))):
+    if not (
+        data.startswith(b"\x80\x04")
+        or data.startswith(b"\x80\x05")
+        or data.startswith(b"c")
+        or data.startswith(b"(")
+    ):
         return False
     try:
         print("Trying pickle (WARNING: unsafe on untrusted input)...")
@@ -500,7 +531,6 @@ def try_pickle(data: bytes) -> bool:
 
 
 def extract_tar(src: Path) -> None:
-
     with tarfile.open(src, "r") as tar:
         for m in tar.getmembers():
             if _safe_member_path(Path.cwd(), m.name) is None:
@@ -510,7 +540,6 @@ def extract_tar(src: Path) -> None:
 
 
 def extract_zip(src: Path) -> None:
-
     with zipfile.ZipFile(src, "r") as zf:
         for info in zf.infolist():
             if _safe_member_path(Path.cwd(), info.filename) is None:
@@ -520,19 +549,20 @@ def extract_zip(src: Path) -> None:
 
 
 def extract_7z(src: Path) -> None:
-
     py7zr = _py7zr_mod
     if py7zr is None:
         return
     with py7zr.SevenZipFile(src, mode="r") as z:
         unsafe = [n for n in z.getnames() if _safe_member_path(Path.cwd(), n) is None]
         if unsafe:
-            print(f"    SKIP unsafe members: {unsafe[:3]}{' …' if len(unsafe) > 3 else ''}")
+            print(
+                f"    SKIP unsafe members: {unsafe[:3]}"
+                f"{' …' if len(unsafe) > 3 else ''}"
+            )
         z.extractall(path=Path.cwd())
 
 
 def extract_rar(src: Path) -> None:
-
     rarfile = _rarfile_mod
     if rarfile is None:
         return
@@ -545,7 +575,6 @@ def extract_rar(src: Path) -> None:
 
 
 def extract_ace(src: Path) -> None:
-
     acefile = _acefile_mod
     if acefile is None:
         return
@@ -561,8 +590,6 @@ def extract_ace(src: Path) -> None:
 
 
 def extract_cab(src: Path) -> None:
-    from dh import atomic_write
-
     cabarchive = _cabarchive_mod
     if cabarchive is None:
         return
@@ -574,7 +601,7 @@ def extract_cab(src: Path) -> None:
                 print(f"    SKIP (unsafe path): {f.filename}")
                 continue
             target.parent.mkdir(parents=True, exist_ok=True)
-            atomic_write(target, f.read())
+            target.write_bytes(f.read())
 
 
 def extract_iso(src: Path) -> None:
@@ -586,7 +613,6 @@ def extract_iso(src: Path) -> None:
     try:
 
         def _walk(path: str) -> None:
-
             for child in iso.list_children(iso_path=path):
                 if child is None:
                     continue
@@ -613,7 +639,6 @@ def extract_iso(src: Path) -> None:
 
 
 def extract_libarchive(src: Path) -> None:
-
     libarchive = _libarchive_mod
     if libarchive is None:
         return
@@ -628,12 +653,11 @@ def extract_libarchive(src: Path) -> None:
                 continue
             target.parent.mkdir(parents=True, exist_ok=True)
             with open(target, "wb") as out:
-                out.writelines(entry.get_blocks())
+                for block in entry.get_blocks():
+                    out.write(block)
 
 
 def extract_stream(name: str, blob: bytes, src_name: str) -> None:
-    from dh import atomic_write
-
     suffixes = {
         "gzip": ".gz",
         "bz2": ".bz2",
@@ -654,23 +678,20 @@ def extract_stream(name: str, blob: bytes, src_name: str) -> None:
         stem = src_name[: -len(ext)]
     else:
         stem = src_name + ".out"
+
     target = Path.cwd() / stem
-    atomic_write(target, blob)
+    target.write_bytes(blob)
     print(f"    WROTE: {target.name} ({len(blob)} bytes)")
 
 
 def extract_pickle(src: Path) -> None:
-
-    from dh import atomic_write
-
     obj = pickle.loads(src.read_bytes())
     out = Path.cwd() / (src.name + ".repr.txt")
-    atomic_write(out, repr(obj), encoding="utf-8")
+    out.write_text(repr(obj), encoding="utf-8")
     print(f"    WROTE: {out.name} (repr of {type(obj).__name__})")
 
 
 def run_extraction(src: Path) -> None:
-
     if not _RECOGNIZED:
         print("Nothing recognized — no extraction performed.\n")
         return
@@ -686,9 +707,9 @@ def run_extraction(src: Path) -> None:
 
 
 def process(filename: str) -> bool:
-
     print(f"═══ Analyzing: {filename} ═══\n")
     _RECOGNIZED.clear()
+
     try:
         data = Path(filename).read_bytes()
     except FileNotFoundError:
@@ -697,10 +718,18 @@ def process(filename: str) -> bool:
     except Exception as exc:
         print(f"Error reading {filename}: {exc}\n")
         return False
+
     print(f"File size: {len(data)} bytes\n")
+
     hint = sniff_magic(data)
-    print(f"[STAGE 1] Magic sniff → {hint.name} (kind={hint.kind}, mime={hint.mime}, confidence={hint.confidence})\n")
+    print(
+        f"[STAGE 1] Magic sniff → {hint.name} "
+        f"(kind={hint.kind}, mime={hint.mime}, "
+        f"confidence={hint.confidence})\n"
+    )
+
     success = False
+
     print("[STAGE 2] libarchive catch-all")
     if hint.kind == "stream":
         print(f"  SKIP: magic says {hint.name} is a raw stream, not a container.\n")
@@ -716,11 +745,14 @@ def process(filename: str) -> bool:
         success |= try_acefile(filename)
         success |= try_cabarchive(filename)
         success |= try_pycdlib(filename)
+
     print("[STAGE 3] Byte-stream decompressors")
     if try_stream_decompressors(data, hint):
         success = True
+
     if hint.kind == "serialized":
         success |= try_pickle(data)
+
     if success:
         print("✔ At least one format was successfully recognized.\n")
         run_extraction(Path(filename))
@@ -730,7 +762,6 @@ def process(filename: str) -> bool:
 
 
 def main(argv: list[str]) -> int:
-
     if len(argv) != 2:
         print(f"Usage: {Path(argv[0]).name} <filename>\n")
         return 1

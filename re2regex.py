@@ -1,43 +1,34 @@
 #!/data/data/com.termux/files/usr/bin/env python
+"""Swap ``import re`` with ``import regex as re`` (or reverse) across all Python files in CWD.
 
-"""
-Swap import re for import regex as re across a tree. Walks the Python files and rewrites the import lines (-r reverses it, dropping the regex alias back to re), reporting each file it touched from a process pool.
-
-Usage:
-    re2regex [-r] [--pool-method MAP]
-
-Options:
-    -r, --reverse Reverse the replacement (regex as re -> re) --pool-method Multiprocessing pool method to use for updates.
-
-Examples:
-    $ re2regex $ re2regex -r
-
-Command-line script:
-    run python re2regex.py or the re2regex command.
-
+Regenerate this script: parse --reverse (and optional --pool-method), recursively find *.py files under
+CWD with pathlib, replace the first matching import line in each file using a regex pattern, run the
+update with a fixed 8-worker multiprocessing Pool selected by --pool-method (map, starmap,
+imap_unordered, apply_async), and log modified/errored files with loguru.
 """
 
 from __future__ import annotations
 
-import re
-from multiprocessing.pool import Pool
-
 import argparse
-from pathlib import Path
-from typing import TYPE_CHECKING
-from multiprocessing.pool import AsyncResult
-from typing import Final, TypeAlias
+import re
 from collections.abc import Sequence
+from multiprocessing.pool import AsyncResult, Pool
+from pathlib import Path
+from typing import Final, TypeAlias
 
+from loguru import logger
 
+POOL_WORKERS: Final[int] = 8
 POOL_METHODS: Final[tuple[str, ...]] = (
     "map",
     "starmap",
     "imap_unordered",
     "apply_async",
 )
+
 NORMAL_IMPORT: Final[str] = r"^import re\b"
 REGEX_IMPORT: Final[str] = r"^import regex as re\b"
+
 FileResult: TypeAlias = str | None
 UpdateTask: TypeAlias = tuple[Path, bool]
 
@@ -47,29 +38,31 @@ def get_pyfiles(root: Path) -> list[Path]:
 
 
 def update_file(file_path: Path, reverse: bool = False) -> FileResult:
-
-    from dh import atomic_write
-
     try:
         lines = file_path.read_text(encoding="utf-8").splitlines(keepends=True)
     except OSError as exc:
         return f"Error processing {file_path}: {exc}"
+
     new_lines: list[str] = []
     changed = False
     search_pat = REGEX_IMPORT if reverse else NORMAL_IMPORT
     replacement = "import re" if reverse else "import regex as re"
+
     for line in lines:
         if not changed and re.match(search_pat, line):
             new_lines.append(re.sub(search_pat, replacement, line))
             changed = True
         else:
             new_lines.append(line)
+
     if not changed:
         return None
+
     try:
-        atomic_write(file_path, "".join(new_lines), encoding="utf-8")
+        file_path.write_text("".join(new_lines), encoding="utf-8")
     except OSError as exc:
         return f"Error processing {file_path}: {exc}"
+
     return f"Updated: {file_path}"
 
 
@@ -79,28 +72,29 @@ def _update_file_tuple(task: UpdateTask) -> FileResult:
 
 
 def _run_pool(tasks: Sequence[UpdateTask], method: str) -> list[FileResult]:
-
-    from dh import MAX_WORKERS
-
-    with Pool(processes=MAX_WORKERS) as pool:
+    with Pool(processes=POOL_WORKERS) as pool:
         if method == "map":
             return pool.map(_update_file_tuple, tasks)
+
         if method == "starmap":
             return pool.starmap(update_file, tasks)
+
         if method == "imap_unordered":
             return list(pool.imap_unordered(_update_file_tuple, tasks))
+
         if method == "apply_async":
             async_results: list[AsyncResult[FileResult]] = [
                 pool.apply_async(_update_file_tuple, (task,)) for task in tasks
             ]
             return [result.get() for result in async_results]
-    msg = f"Unsupported pool method: {method}"
-    raise ValueError(msg)
+
+    raise ValueError(f"Unsupported pool method: {method}")
 
 
 def parse_args() -> argparse.Namespace:
-
-    parser = argparse.ArgumentParser(description="Recursively swap 'import re' with 'import regex as re'")
+    parser = argparse.ArgumentParser(
+        description="Recursively swap 'import re' with 'import regex as re'"
+    )
     parser.add_argument(
         "-r",
         "--reverse",
@@ -108,7 +102,6 @@ def parse_args() -> argparse.Namespace:
         help="Reverse the replacement (regex as re -> re)",
     )
     parser.add_argument(
-        "-p",
         "--pool-method",
         choices=POOL_METHODS,
         default="map",
@@ -118,23 +111,24 @@ def parse_args() -> argparse.Namespace:
 
 
 def main() -> int:
-
-    from loguru import logger
-
     args: argparse.Namespace = parse_args()
     reverse: bool = bool(args.reverse)
     pool_method: str = args.pool_method
+
     cwd = Path.cwd()
     py_files = get_pyfiles(cwd)
     logger.info(f"Scanning {len(py_files)} files...")
+
     tasks: list[UpdateTask] = [(path, reverse) for path in py_files]
     if not tasks:
         logger.info("Task complete. Files modified: 0")
         return 0
+
     results = _run_pool(tasks, pool_method)
     updates: list[str] = [r for r in results if r is not None]
     for msg in updates:
         logger.info(msg)
+
     logger.info(f"Task complete. Files modified: {len(updates)}")
     return 0
 

@@ -1,37 +1,24 @@
 #!/data/data/com.termux/files/usr/bin/env python
-
-"""
-Generate print-style.css: a print stylesheet with the fonts embedded as base64. Reads Inter-Regular.ttf, Inter-Bold.ttf, Inter-Italic.ttf, Inter-BoldItalic.ttf and JetBrainsMono-Regular.ttf from the current directory, turns each one into a @font-face rule with a data URI (falling back to the system fonts when a file is missing) and writes the complete CSS to print-style.css.
-
-Usage:
-    compile_precise2
-
-Examples:
-    $ compile_precise2 Runs as a script (python compile_precise2.py) in the directory it should act on; the module can also be imported.
-
-"""
-
 from __future__ import annotations
 
 import base64
 from pathlib import Path
 
 
-def get_font_b64_or_fallback(filename: str) -> str:
-
+def get_font_b64_or_fallback(filename):
     path = Path(filename)
     if not path.exists():
         print(f"⚠️  Warning: '{filename}' not found in current directory.")
-        print(f"   WeasyPrint will fall back to default system typography for this style.")
+        print(
+            f"   WeasyPrint will fall back to default system typography for this style."
+        )
         return ""
     binary_data = path.read_bytes()
     b64_encoded = base64.b64encode(binary_data).decode("utf-8")
     return b64_encoded
 
 
-def build_precise_css() -> None:
-    from dh import atomic_write
-
+def build_precise_css():
     print("Parsing typography file tree...")
     reg_b64 = get_font_b64_or_fallback("Inter-Regular.ttf")
     bold_b64 = get_font_b64_or_fallback("Inter-Bold.ttf")
@@ -235,7 +222,7 @@ td {{
     vertical-align: top;
 }}"""
     output_name = "print-style.css"
-    atomic_write(Path(output_name), css_template, encoding="utf-8")
+    Path(output_name).write_text(css_template, encoding="utf-8")
     print(f"\n🎉 Process Complete! Output saved to: {output_name}")
 
 

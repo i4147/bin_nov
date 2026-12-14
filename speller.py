@@ -1,29 +1,19 @@
 #!/data/data/com.termux/files/usr/bin/env python
-
-"""
-Detect and optionally autofix misspelled words in a file using parallel processing.
-
-"""
-
 from __future__ import annotations
 
+import argparse
+import re
 from multiprocessing import Pool, cpu_count
 
-import re
-import argparse
-
-from dh import MAX_WORKERS
+from spellchecker import SpellChecker
 
 
 def process_line(line: str, autofix: bool = False) -> tuple:
-
-    from spellchecker import SpellChecker
-
     spell = SpellChecker()
     misspelled_count = 0
     fixed_count = 0
 
-    def check_and_replace(match: re.Match[str]) -> str:
+    def check_and_replace(match):
         nonlocal misspelled_count, fixed_count
         word = match.group(0)
         clean_word = word.strip("'")
@@ -58,8 +48,7 @@ def process_line(line: str, autofix: bool = False) -> tuple:
     return updated_line, misspelled_count, fixed_count
 
 
-def process_file(path: str, autofix: bool = False, num_processes: int | None = None) -> None:
-
+def process_file(path: str, autofix: bool = False, num_processes: int | None = None):
     try:
         with open(path, "r", encoding="utf-8") as f:
             lines = f.readlines()
@@ -94,17 +83,25 @@ def process_file(path: str, autofix: bool = False, num_processes: int | None = N
                 print(f"\nAutofixed {total_fixed} misspelled word(s) in '{path}'.")
                 if total_misspelled > total_fixed:
                     skipped = total_misspelled - total_fixed
-                    print(f"({skipped} misspelled word(s) had no suggestions and were skipped.)")
+                    print(
+                        f"({skipped} misspelled word(s) had no suggestions and were skipped.)"
+                    )
             except Exception as e:
                 print(f"Error writing to file: {e}")
-        elif total_misspelled == 0:
-            print("No misspelled words found to autofix.")
         else:
-            print("Found misspelled words, but no automatic corrections were available.")
-    elif total_misspelled == 0:
-        print("No misspelled words found.")
+            if total_misspelled == 0:
+                print("No misspelled words found to autofix.")
+            else:
+                print(
+                    "Found misspelled words, but no automatic corrections were available."
+                )
     else:
-        print(f"\nFound {total_misspelled} misspelled word(s). Run with -a to autofix.")
+        if total_misspelled == 0:
+            print("No misspelled words found.")
+        else:
+            print(
+                f"\nFound {total_misspelled} misspelled word(s). Run with -a to autofix."
+            )
 
 
 if __name__ == "__main__":
@@ -118,5 +115,12 @@ if __name__ == "__main__":
         action="store_true",
         help="Automatically correct misspelled words in the file",
     )
+    parser.add_argument(
+        "-p",
+        "--processes",
+        type=int,
+        default=None,
+        help="Number of processes to use (defaults to CPU count)",
+    )
     args = parser.parse_args()
-    process_file(args.file, args.autofix, MAX_WORKERS)
+    process_file(args.file, args.autofix, args.processes)

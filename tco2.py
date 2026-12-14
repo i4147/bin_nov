@@ -1,33 +1,51 @@
 #!/data/data/com.termux/files/usr/bin/env python
+"""Translate one-word-per-line files on Termux Android 7 ARMv8l.
 
-"""
-Translate a one-word-per-line file into a JSON mapping.
+This script targets Python 3.12 on 32-bit ARM Termux with limited memory. It uses
+only the standard library, loguru, and the selected backend package.
 
+Supported backends:
+- deepl
+- deep_translator
+- libretranslate_remote
+- translate
+- translators_bing
+- googletrans
+- pygoogletranslation
+- boto3
+- baidu
+- alibaba
+- watson
+- azure
+
+The implementation deliberately excludes native machine-learning runtimes,
+local model-serving stacks, and cloud SDKs that require native extensions or
+large compiled dependency trees unsuitable for this platform. No offline model
+is loaded; offline-style operation requires a LibreTranslate server elsewhere
+on the LAN or Internet.
 """
 
 from __future__ import annotations
 
+import argparse
 import importlib
 import json
 import os
 import platform
 import sys
-import time
-from concurrent.futures import ThreadPoolExecutor, as_completed
-
-import argparse
-from typing import TYPE_CHECKING
-from pathlib import Path
 import tempfile
 import threading
-from typing import Callable
-from concurrent.futures import Future
+import time
+from concurrent.futures import Future, ThreadPoolExecutor, as_completed
+from pathlib import Path
+from typing import Callable, Iterable
 
 try:
     from loguru import logger
 except ImportError as exc:
-    msg = "Missing dependency: install it with 'pip install loguru'"
-    raise SystemExit(msg) from exc
+    raise SystemExit(
+        "Missing dependency: install it with 'pip install loguru'"
+    ) from exc
 
 
 class BackendError(Exception):
@@ -36,6 +54,7 @@ class BackendError(Exception):
 
 TranslatorCallable = Callable[[str], str]
 Factory = Callable[[str, str, str], TranslatorCallable]
+
 _LANG_MAP: dict[str, dict[str, str]] = {
     "deepl": {
         "fr": "FR",
@@ -104,11 +123,13 @@ _LANG_MAP: dict[str, dict[str, str]] = {
         "zh": "zh-Hans",
     },
 }
+
 _SERIAL_LOCKS: dict[str, threading.Lock] = {
     "googletrans": threading.Lock(),
     "pygoogletranslation": threading.Lock(),
     "translators_bing": threading.Lock(),
 }
+
 _CONSOLE_LOCK = threading.Lock()
 _RESULTS_LOCK = threading.Lock()
 _FAILED_LOCK = threading.Lock()
@@ -116,9 +137,6 @@ _PROGRESS_LOCK = threading.Lock()
 
 
 def _configure_logging() -> None:
-
-    from loguru import logger
-
     logger.remove()
     logger.add(
         "translate_words.log",
@@ -141,8 +159,6 @@ def _print(message: str) -> None:
 
 
 def _language(backend: str, code: str) -> str:
-    from loguru import logger
-
     mapped = _LANG_MAP.get(backend, {}).get(code.casefold())
     if mapped is None:
         logger.warning(
@@ -155,40 +171,35 @@ def _language(backend: str, code: str) -> str:
 
 
 def _require_python_and_platform() -> None:
-
     if sys.version_info[:2] != (3, 12):
-        msg = f"Python 3.12 is required; detected {platform.python_version()}"
-        raise SystemExit(msg)
+        raise SystemExit(
+            f"Python 3.12 is required; detected {platform.python_version()}"
+        )
     machine = platform.machine().casefold()
     if machine not in {"armv8l", "armv7l", "armv7"}:
-        msg = f"This script targets 32-bit ARM Termux; detected architecture '{machine}'"
-        raise SystemExit(msg)
+        raise SystemExit(
+            f"This script targets 32-bit ARM Termux; detected architecture '{machine}'"
+        )
     if sys.maxsize > 2**32:
-        msg = "This script requires a 32-bit Python process"
-        raise SystemExit(msg)
+        raise SystemExit("This script requires a 32-bit Python process")
 
 
 def _import(name: str):
-
     try:
         return importlib.import_module(name)
     except Exception as exc:
-        msg = f"cannot import {name}: {exc}"
-        raise BackendError(msg) from exc
+        raise BackendError(f"cannot import {name}: {exc}") from exc
 
 
 def _make_deepl(source: str, target: str, script_path: str) -> TranslatorCallable:
-
     key = os.getenv("DEEPL_API_KEY")
     if not key:
-        msg = "DEEPL_API_KEY is not set"
-        raise BackendError(msg)
+        raise BackendError("DEEPL_API_KEY is not set")
     _import("deepl")
     source_code = _language("deepl", source)
     target_code = _language("deepl", target)
 
     def translate(text: str) -> str:
-
         try:
             module = importlib.import_module("deepl")
             client = module.DeepLClient(key)
@@ -205,13 +216,14 @@ def _make_deepl(source: str, target: str, script_path: str) -> TranslatorCallabl
     return translate
 
 
-def _make_deep_translator(source: str, target: str, script_path: str) -> TranslatorCallable:
+def _make_deep_translator(
+    source: str, target: str, script_path: str
+) -> TranslatorCallable:
     _import("deep_translator")
     source_code = _language("deep_translator", source)
     target_code = _language("deep_translator", target)
 
     def translate(text: str) -> str:
-
         try:
             module = importlib.import_module("deep_translator")
             client = module.GoogleTranslator(
@@ -225,18 +237,17 @@ def _make_deep_translator(source: str, target: str, script_path: str) -> Transla
     return translate
 
 
-def _make_libretranslate_remote(source: str, target: str, script_path: str) -> TranslatorCallable:
-
+def _make_libretranslate_remote(
+    source: str, target: str, script_path: str
+) -> TranslatorCallable:
     url = os.getenv("LIBRETRANSLATE_URL")
     if not url:
-        msg = "LIBRETRANSLATE_URL is not set"
-        raise BackendError(msg)
+        raise BackendError("LIBRETRANSLATE_URL is not set")
     _import("deep_translator")
     source_code = _language("libretranslate_remote", source)
     target_code = _language("libretranslate_remote", target)
 
     def translate(text: str) -> str:
-
         try:
             module = importlib.import_module("deep_translator")
             client = module.LibreTranslateTranslator(
@@ -252,14 +263,13 @@ def _make_libretranslate_remote(source: str, target: str, script_path: str) -> T
 
 
 def _make_translate(source: str, target: str, script_path: str) -> TranslatorCallable:
-
     if Path(script_path).stem.casefold() == "translate":
-        msg = "the local script name resolves to the translate package; rename it"
-        raise BackendError(msg)
+        raise BackendError(
+            "the local script name resolves to the translate package; rename it"
+        )
     _import("translate")
 
     def translate(text: str) -> str:
-
         try:
             module = importlib.import_module("translate")
             client = module.Translator(from_lang=source, to_lang=target)
@@ -270,15 +280,16 @@ def _make_translate(source: str, target: str, script_path: str) -> TranslatorCal
     return translate
 
 
-def _make_translators_bing(source: str, target: str, script_path: str) -> TranslatorCallable:
-    from loguru import logger
-
+def _make_translators_bing(
+    source: str, target: str, script_path: str
+) -> TranslatorCallable:
     _import("translators")
     lock = _SERIAL_LOCKS["translators_bing"]
-    logger.warning("translators_bing is serialized because each request may start a JS runtime")
+    logger.warning(
+        "translators_bing is serialized because each request may start a JS runtime"
+    )
 
     def translate(text: str) -> str:
-
         try:
             module = importlib.import_module("translators")
             with lock:
@@ -304,9 +315,7 @@ def _make_googletrans(source: str, target: str, script_path: str) -> TranslatorC
     def translate(text: str) -> str:
         try:
             with lock:
-                import asyncio
-
-                result = asyncio.run(client.translate(text, src=source, dest=target))
+                result = client.translate(text, src=source, dest=target)
                 return str(result.text)
         except Exception as exc:
             raise BackendError(str(exc)) from exc
@@ -314,12 +323,13 @@ def _make_googletrans(source: str, target: str, script_path: str) -> TranslatorC
     return translate
 
 
-def _make_pygoogletranslation(source: str, target: str, script_path: str) -> TranslatorCallable:
+def _make_pygoogletranslation(
+    source: str, target: str, script_path: str
+) -> TranslatorCallable:
     module = _import("pygoogletranslation")
     client_class = getattr(module, "Translator", None)
     if client_class is None:
-        msg = "pygoogletranslation.Translator is unavailable"
-        raise BackendError(msg)
+        raise BackendError("pygoogletranslation.Translator is unavailable")
     client = client_class()
     lock = _SERIAL_LOCKS["pygoogletranslation"]
 
@@ -340,7 +350,6 @@ def _make_boto3(source: str, target: str, script_path: str) -> TranslatorCallabl
     target_code = _language("boto3", target)
 
     def translate(text: str) -> str:
-
         try:
             module = importlib.import_module("boto3")
             client = module.client("translate")
@@ -357,19 +366,18 @@ def _make_boto3(source: str, target: str, script_path: str) -> TranslatorCallabl
 
 
 def _make_baidu(source: str, target: str, script_path: str) -> TranslatorCallable:
-
     app_id = os.getenv("BAIDU_APP_ID")
     api_key = os.getenv("BAIDU_API_KEY")
     secret_key = os.getenv("BAIDU_SECRET_KEY")
     if not all((app_id, api_key, secret_key)):
-        msg = "BAIDU_APP_ID, BAIDU_API_KEY, and BAIDU_SECRET_KEY are required"
-        raise BackendError(msg)
+        raise BackendError(
+            "BAIDU_APP_ID, BAIDU_API_KEY, and BAIDU_SECRET_KEY are required"
+        )
     _import("aip")
     source_code = _language("baidu", source)
     target_code = _language("baidu", target)
 
     def translate(text: str) -> str:
-
         try:
             module = importlib.import_module("aip")
             client = module.AipNlp(app_id, api_key, secret_key)
@@ -384,20 +392,19 @@ def _make_baidu(source: str, target: str, script_path: str) -> TranslatorCallabl
 
 
 def _make_alibaba(source: str, target: str, script_path: str) -> TranslatorCallable:
-
     access_key = os.getenv("ALIBABA_ACCESS_KEY_ID")
     secret = os.getenv("ALIBABA_ACCESS_KEY_SECRET")
     region = os.getenv("ALIBABA_REGION", "cn-hangzhou")
     if not access_key or not secret:
-        msg = "ALIBABA_ACCESS_KEY_ID and ALIBABA_ACCESS_KEY_SECRET are required"
-        raise BackendError(msg)
+        raise BackendError(
+            "ALIBABA_ACCESS_KEY_ID and ALIBABA_ACCESS_KEY_SECRET are required"
+        )
     _import("aliyunsdkcore")
     _import("aliyunsdkalimt")
     source_code = _language("alibaba", source)
     target_code = _language("alibaba", target)
 
     def translate(text: str) -> str:
-
         try:
             core = importlib.import_module("aliyunsdkcore.client")
             request_module = importlib.import_module("aliyunsdkalimt.request.v20181012")
@@ -416,19 +423,18 @@ def _make_alibaba(source: str, target: str, script_path: str) -> TranslatorCalla
 
 
 def _make_watson(source: str, target: str, script_path: str) -> TranslatorCallable:
-
     api_key = os.getenv("WATSON_API_KEY")
     url = os.getenv("WATSON_URL")
     if not api_key or not url:
-        msg = "WATSON_API_KEY and WATSON_URL are required"
-        raise BackendError(msg)
+        raise BackendError("WATSON_API_KEY and WATSON_URL are required")
     _import("ibm_watson")
 
     def translate(text: str) -> str:
-
         try:
             module = importlib.import_module("ibm_watson")
-            authenticator_module = importlib.import_module("ibm_cloud_sdk_core.authenticators")
+            authenticator_module = importlib.import_module(
+                "ibm_cloud_sdk_core.authenticators"
+            )
             authenticator = authenticator_module.IamAuthenticator(api_key)
             client = module.LanguageTranslatorV3(
                 version="2018-05-01",
@@ -448,7 +454,6 @@ def _make_watson(source: str, target: str, script_path: str) -> TranslatorCallab
 
 
 def _make_azure(source: str, target: str, script_path: str) -> TranslatorCallable:
-
     key = os.getenv("AZURE_TRANSLATOR_KEY")
     region = os.getenv("AZURE_TRANSLATOR_REGION")
     endpoint = os.getenv(
@@ -456,14 +461,14 @@ def _make_azure(source: str, target: str, script_path: str) -> TranslatorCallabl
         "https://api.cognitive.microsofttranslator.com",
     )
     if not key or not region:
-        msg = "AZURE_TRANSLATOR_KEY and AZURE_TRANSLATOR_REGION are required"
-        raise BackendError(msg)
+        raise BackendError(
+            "AZURE_TRANSLATOR_KEY and AZURE_TRANSLATOR_REGION are required"
+        )
     _import("requests")
     source_code = _language("azure", source)
     target_code = _language("azure", target)
 
     def translate(text: str) -> str:
-
         try:
             requests = importlib.import_module("requests")
             response = requests.post(
@@ -502,19 +507,20 @@ _BACKEND_FACTORIES: dict[str, Factory] = {
 
 
 def _fallback_order() -> list[str]:
-
     order: list[str] = []
     if os.getenv("DEEPL_API_KEY"):
         order.append("deepl")
     order.append("deep_translator")
     if os.getenv("LIBRETRANSLATE_URL"):
         order.append("libretranslate_remote")
-    order.extend([
-        "translate",
-        "translators_bing",
-        "googletrans",
-        "pygoogletranslation",
-    ])
+    order.extend(
+        [
+            "translate",
+            "translators_bing",
+            "googletrans",
+            "pygoogletranslation",
+        ]
+    )
     return order
 
 
@@ -524,36 +530,42 @@ def _select_backend(
     target: str,
     script_path: str,
 ) -> tuple[str, TranslatorCallable]:
-    from loguru import logger
-
     candidates = [preferred] if preferred else _fallback_order()
     failures: list[str] = []
+
     for name in candidates:
         if name not in _BACKEND_FACTORIES:
-            raise SystemExit(f"Unknown backend '{name}'. Choose from: " + ", ".join(sorted(_BACKEND_FACTORIES)))
+            raise SystemExit(
+                f"Unknown backend '{name}'. Choose from: "
+                + ", ".join(sorted(_BACKEND_FACTORIES))
+            )
         try:
             translator = _BACKEND_FACTORIES[name](source, target, script_path)
             if failures:
-                _print(f"⚠️  Backend '{failures[-1]}' unavailable — falling back to '{name}'.")
+                _print(
+                    f"⚠️  Backend '{failures[-1]}' unavailable — "
+                    f"falling back to '{name}'."
+                )
             logger.debug("Selected backend '{}'", name)
             return name, translator
         except Exception as exc:
             failures.append(name)
             logger.warning("Backend '{}' unavailable: {}", name, exc)
             if preferred:
-                msg = (
+                raise SystemExit(
                     f"Backend '{name}' is unavailable: {exc}. "
                     "Install its package and configure its environment variables."
-                )
-                raise SystemExit(msg) from exc
-    msg = "No usable backend was found. Install deep_translator or configure one of the supported backends."
-    raise SystemExit(msg)
+                ) from exc
+
+    raise SystemExit(
+        "No usable backend was found. Install deep_translator or configure "
+        "one of the supported backends."
+    )
 
 
 def _read_words(path: Path) -> list[str]:
     if not path.is_file():
-        msg = f"Input file does not exist: {path}"
-        raise SystemExit(msg)
+        raise SystemExit(f"Input file does not exist: {path}")
     words: list[str] = []
     try:
         with path.open("r", encoding="utf-8") as handle:
@@ -562,31 +574,48 @@ def _read_words(path: Path) -> list[str]:
                 if word:
                     words.append(word)
     except OSError as exc:
-        msg = f"Cannot read input file '{path}': {exc}"
-        raise SystemExit(msg) from exc
+        raise SystemExit(f"Cannot read input file '{path}': {exc}") from exc
     return words
 
 
 def _load_results(path: Path, continue_run: bool) -> dict[str, str]:
-
     if not continue_run or not path.exists():
         return {}
     try:
         with path.open("r", encoding="utf-8") as handle:
             data = json.load(handle)
         if not isinstance(data, dict):
-            msg = "JSON root must be an object"
-            raise ValueError(msg)
+            raise ValueError("JSON root must be an object")
         return {str(key): str(value) for key, value in data.items()}
     except Exception as exc:
-        msg = f"Cannot load existing output '{path}': {exc}"
-        raise SystemExit(msg) from exc
+        raise SystemExit(f"Cannot load existing output '{path}': {exc}") from exc
+
+
+def _atomic_save(path: Path, results: dict[str, str]) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    descriptor, temporary_name = tempfile.mkstemp(
+        prefix=f".{path.name}.",
+        suffix=".tmp",
+        dir=str(path.parent),
+        text=True,
+    )
+    temporary_path = Path(temporary_name)
+    try:
+        with os.fdopen(descriptor, "w", encoding="utf-8") as handle:
+            json.dump(results, handle, ensure_ascii=False, indent=2)
+            handle.write("\n")
+            handle.flush()
+            os.fsync(handle.fileno())
+        os.replace(temporary_path, path)
+    finally:
+        temporary_path.unlink(missing_ok=True)
 
 
 def _append_failed(path: Path, word: str) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
-    with _FAILED_LOCK, path.open("a", encoding="utf-8") as handle:
-        handle.write(f"{word}\n")
+    with _FAILED_LOCK:
+        with path.open("a", encoding="utf-8") as handle:
+            handle.write(f"{word}\n")
 
 
 def _translate_one(
@@ -595,16 +624,12 @@ def _translate_one(
     delay: float,
     failed_path: Path,
 ) -> tuple[str, str | None]:
-
-    from loguru import logger
-
     for attempt in range(1, 4):
         try:
             time.sleep(delay)
             translated = str(translator(word)).strip()
             if not translated or translated.casefold() == word.casefold():
-                msg = "empty or identity translation"
-                raise BackendError(msg)
+                raise BackendError("empty or identity translation")
             return word, translated
         except Exception as exc:
             logger.warning(
@@ -621,21 +646,22 @@ def _translate_one(
 
 
 def _parse_args() -> argparse.Namespace:
-
-    from dh import MAX_WORKERS
-
-    parser = argparse.ArgumentParser(description="Translate a one-word-per-line file into a JSON mapping.")
+    parser = argparse.ArgumentParser(
+        description="Translate a one-word-per-line file into a JSON mapping."
+    )
     parser.add_argument("-i", "--input", default="words.txt")
     parser.add_argument("-o", "--output", default="words.json")
-    parser.add_argument("-f", "--failed", default="failed.txt")
+    parser.add_argument("--failed", default="failed.txt")
     parser.add_argument("-s", "--source", default="fr")
     parser.add_argument("-t", "--target", default="en")
     parser.add_argument("-b", "--backend")
+    parser.add_argument("-w", "--workers", type=int, default=2)
     parser.add_argument("-d", "--delay", type=float, default=0.5)
-    parser.add_argument("-S", "--save-every", type=int, default=50)
-    parser.add_argument("-n", "--no-continue", action="store_true")
+    parser.add_argument("--save-every", type=int, default=50)
+    parser.add_argument("--no-continue", action="store_true")
     args = parser.parse_args()
-    if MAX_WORKERS < 1:
+
+    if args.workers < 1:
         parser.error("--workers must be at least 1")
     if args.save_every < 1:
         parser.error("--save-every must be at least 1")
@@ -645,23 +671,24 @@ def _parse_args() -> argparse.Namespace:
 
 
 def _run(args: argparse.Namespace) -> int:
-
-    from dh import MAX_WORKERS, atomic_write
-
     input_path = Path(args.input)
     output_path = Path(args.output)
     failed_path = Path(args.failed)
     words = _read_words(input_path)
     results = _load_results(output_path, not args.no_continue)
+
     if not args.no_continue:
         _print(f"Loaded {len(results)} existing translations from {output_path}")
+
     pending = [word for word in words if word not in results]
     total = len(words)
     completed = total - len(pending)
     _print(f"Processing {len(pending)} pending words out of {total}")
+
     if not pending:
-        atomic_write(output_path, results)
+        _atomic_save(output_path, results)
         return 0
+
     backend_name, translator = _select_backend(
         args.backend,
         args.source,
@@ -669,8 +696,10 @@ def _run(args: argparse.Namespace) -> int:
         str(Path(__file__).resolve()),
     )
     _print(f"Using backend: {backend_name}")
-    executor = ThreadPoolExecutor(max_workers=min(MAX_WORKERS, 2))
+
+    executor = ThreadPoolExecutor(max_workers=min(args.workers, 2))
     futures: dict[Future[tuple[str, str | None]], str] = {}
+
     try:
         for word in pending:
             future = executor.submit(
@@ -681,6 +710,7 @@ def _run(args: argparse.Namespace) -> int:
                 failed_path,
             )
             futures[future] = word
+
         for future in as_completed(futures):
             word, translated = future.result()
             completed += 1
@@ -690,20 +720,22 @@ def _run(args: argparse.Namespace) -> int:
                 _print(f"[{completed}/{total}] ✓ {word} -> {translated}")
             else:
                 _print(f"[{completed}/{total}] ✗ {word} (failed → {failed_path})")
+
             with _PROGRESS_LOCK:
                 if completed % args.save_every == 0:
                     with _RESULTS_LOCK:
                         snapshot = dict(results)
-                    atomic_write(output_path, snapshot)
+                    _atomic_save(output_path, snapshot)
                     _print(f"Saved {len(snapshot)} translations to {output_path}")
+
         with _RESULTS_LOCK:
-            atomic_write(output_path, dict(results))
+            _atomic_save(output_path, dict(results))
         _print(f"Completed. Saved {len(results)} translations to {output_path}")
         return 0
     except KeyboardInterrupt:
         executor.shutdown(wait=False, cancel_futures=True)
         with _RESULTS_LOCK:
-            atomic_write(output_path, dict(results))
+            _atomic_save(output_path, dict(results))
         _print(f"Interrupted. Current state saved to {output_path}")
         return 130
     finally:

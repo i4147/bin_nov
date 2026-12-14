@@ -1,61 +1,61 @@
 #!/data/data/com.termux/files/usr/bin/env python
-
 """
-Compress or decompress the files of a tree with bzip2 or gzip.
+compress_tool.py — unified multi-algorithm compression / decompression CLI.
 
-Subcommands:
+Merges three previously independent scripts:
 
-    bz2:
-        handles the bzip2 files
+    * bzr.py    — bzip2 compression / decompression with tar support
+    * gzr.py    — gzip  compression / decompression with tar support
+    * gziper.py — recursive gzip file compression with a summary table
 
-    gz:
-        the gzip and tar files and
+Original-script → merged-CLI mapping
+------------------------------------
+    bzr.py      →  python compress_tool.py bz2         [paths...]   # compress
+                   python compress_tool.py bz2  -d     [paths...]   # decompress
 
-    gzip-files:
-        recompresses the plain files recursively (skipping the already compressed extensions and the small files)
+    gzr.py      →  python compress_tool.py gz          [paths...]   # compress
+                   python compress_tool.py gz   -d     [paths...]   # decompress
 
-    -l:
-        sets the level and the chunks are streamed in 512 KB blocks.
+    gziper.py   →  python compress_tool.py gzip-files  [dirs...]    # compress only
 
-Usage:
-    gzbz {bz2,gz,gzip-files} [-d] [-l LEVEL] [paths ...]
+Usage examples
+--------------
+    # Same as running `bzr.py` (no args): compress everything in the cwd
+    python compress_tool.py bz2
 
-Positional arguments:
-    paths ... Files or directories to process (default: current working directory) directories ... Directories to walk recursively (default: '.')
+    # Decompress every *.bz2 / *.tar.bz2 in the cwd
+    python compress_tool.py bz2 -d
 
-Subcommands:
-    bz2 Bzip2 compression / decompression (bzr.py) gz Gzip compression / decompression with tar support (gzr.py) gzip-files Recursive gzip on files only (gziper.py)
+    # Same as running `gzr.py` on the current directory
+    python compress_tool.py gz
 
-Options:
-    -d, --decompress Decompress instead of compress -c, --compress Explicitly select compression (default) -l, --level --chunk-size --mem-threshold --min-file-size -e, --exclude Additional file extensions to exclude (e.g. .pdf .jpg)
+    # Same as running `gziper.py` on two dirs with extra exclusions
+    python compress_tool.py gzip-files ./src ./docs -e .pdf .jpg
 
-Examples:
-    $ gzbz gz -d logs/ $ gzbz gzip-files -l 9 .
-
-Command-line script:
-    run python gzbz.py or the gzbz command.
-
+Dependencies
+------------
+    loguru  (third-party; the original scripts already required it)
 """
 
 from __future__ import annotations
 
+import argparse
 import bz2
-import contextlib
 import gzip
 import mmap
 import shutil
+import sys
 import tarfile
 import time
-from datetime import timedelta
-
-import argparse
 from concurrent.futures import ProcessPoolExecutor
-from typing import TYPE_CHECKING
 from dataclasses import dataclass
+from datetime import timedelta
 from pathlib import Path
-from typing import Optional, Self, Sequence
+from typing import Optional, Sequence
 
+from loguru import logger
 
+DEFAULT_WORKERS: int = 8
 DEFAULT_CHUNK_SIZE: int = 524_288
 DEFAULT_GZIPER_CHUNK: int = 262_144
 DEFAULT_MEM_THRESHOLD: int = 32_768
@@ -63,34 +63,46 @@ DEFAULT_MIN_FILE_SIZE: int = 1_024
 DEFAULT_BZ2_LEVEL: int = 9
 DEFAULT_GZ_LEVEL: int = 9
 DEFAULT_GZIPER_LEVEL: int = 9
-EXCLUDE_BZ2: frozenset[str] = frozenset({".bz2", ".xz", ".gz", ".br", ".zst", ".7z", ".zip", ".rar"})
-EXCLUDE_GZ: frozenset[str] = frozenset({".gz", ".bz2", ".xz", ".br", ".zst", ".7z", ".zip", ".rar"})
-EXCLUDE_GZIPER: frozenset[str] = frozenset({".gz", ".zip", ".bz2", ".xz", ".7z", ".rar", ".tar"})
+
+EXCLUDE_BZ2: frozenset[str] = frozenset(
+    {".bz2", ".xz", ".gz", ".br", ".zst", ".7z", ".zip", ".rar"}
+)
+EXCLUDE_GZ: frozenset[str] = frozenset(
+    {".gz", ".bz2", ".xz", ".br", ".zst", ".7z", ".zip", ".rar"}
+)
+EXCLUDE_GZIPER: frozenset[str] = frozenset(
+    {".gz", ".zip", ".bz2", ".xz", ".7z", ".rar", ".tar"}
+)
+
+
+def human_size(n: float) -> str:
+    units = ("B", "KB", "MB", "GB", "TB")
+    v = float(n)
+    for u in units:
+        if v < 1024.0 or u == units[-1]:
+            return f"{int(v)} B" if u == "B" else f"{v:.1f} {u}"
+        v /= 1024.0
+    return f"{v:.1f} TB"
 
 
 def human_time(seconds: int) -> str:
-
     return str(timedelta(seconds=seconds))
 
 
 def compress_bytes(data: bytes, algo: str, level: int) -> bytes:
-
     if algo == "bz2":
         return bz2.compress(data, compresslevel=level)
     if algo == "gz":
         return gzip.compress(data, compresslevel=level)
-    msg = f"unknown algorithm: {algo!r}"
-    raise ValueError(msg)
+    raise ValueError(f"unknown algorithm: {algo!r}")
 
 
 def decompress_bytes(data: bytes, algo: str) -> bytes:
-
     if algo == "bz2":
         return bz2.decompress(data)
     if algo == "gz":
         return gzip.decompress(data)
-    msg = f"unknown algorithm: {algo!r}"
-    raise ValueError(msg)
+    raise ValueError(f"unknown algorithm: {algo!r}")
 
 
 def _worker_compress_chunk(args: tuple[int, bytes, str, int]) -> tuple[int, bytes]:
@@ -99,7 +111,6 @@ def _worker_compress_chunk(args: tuple[int, bytes, str, int]) -> tuple[int, byte
 
 
 def _worker_gzip_file(args: tuple[str, int, int]) -> tuple[str, bool, int, int, str]:
-
     path_str, chunk_size, level = args
     src = Path(path_str)
     dst = Path(str(src) + ".gz")
@@ -110,18 +121,20 @@ def _worker_gzip_file(args: tuple[str, int, int]) -> tuple[str, bool, int, int, 
         csize = dst.stat().st_size
         src.unlink()
         return (path_str, True, size, csize, "")
-    except Exception as exc:
+    except Exception as exc:  # noqa: BLE001
         if dst.exists():
-            with contextlib.suppress(OSError):
+            try:
                 dst.unlink()
+            except OSError:
+                pass
         return (path_str, False, 0, 0, str(exc))
 
 
-@dataclass(slots=True)
+@dataclass
 class Config:
-    algo: str
+    algo: str  # 'bz2' or 'gz'
     level: int
-    workers: int = 4
+    workers: int = DEFAULT_WORKERS
     chunk_size: int = DEFAULT_CHUNK_SIZE
     mem_threshold: int = DEFAULT_MEM_THRESHOLD
     min_file_size: int = DEFAULT_MIN_FILE_SIZE
@@ -141,12 +154,10 @@ class Config:
 
 class Tool:
     def __init__(self, cfg: Config) -> None:
-
         self.cfg = cfg
         self._pool: Optional[ProcessPoolExecutor] = None
 
     def _get_pool(self) -> ProcessPoolExecutor:
-
         if self._pool is None:
             self._pool = ProcessPoolExecutor(max_workers=self.cfg.workers)
         return self._pool
@@ -156,30 +167,24 @@ class Tool:
             self._pool.shutdown(wait=True)
             self._pool = None
 
-    def __enter__(self) -> Self:
+    def __enter__(self) -> "Tool":
         return self
 
-    def __exit__(self, *exc_info: object) -> None:
+    def __exit__(self, *exc_info) -> None:  # noqa: D401
         self.close()
 
     def _compress_small(self, src: Path, dst: Path) -> bool:
-        from dh import atomic_write
-        from loguru import logger
-
         try:
             data = src.read_bytes()
             if not data:
                 return False
-            atomic_write(dst, compress_bytes(data, self.cfg.algo, self.cfg.level))
+            dst.write_bytes(compress_bytes(data, self.cfg.algo, self.cfg.level))
             return True
         except (OSError, MemoryError) as exc:
             logger.error(f"Memory compression failed for {src.name}: {exc}")
             return False
 
     def _compress_chunked(self, src: Path, dst: Path, size: int) -> bool:
-
-        from loguru import logger
-
         chunk = self.cfg.chunk_size
         try:
             n = (size + chunk - 1) // chunk
@@ -188,17 +193,22 @@ class Tool:
                 src.open("rb") as fh,
                 mmap.mmap(fh.fileno(), length=0, access=mmap.ACCESS_READ) as mm,
             ):
-                slices = [(i, mm[i * chunk : min((i + 1) * chunk, size)]) for i in range(n)]
+                slices = [
+                    (i, mm[i * chunk : min((i + 1) * chunk, size)]) for i in range(n)
+                ]
             pool = self._get_pool()
             futures = [
-                pool.submit(_worker_compress_chunk, (idx, data, self.cfg.algo, self.cfg.level)) for idx, data in slices
+                pool.submit(
+                    _worker_compress_chunk, (idx, data, self.cfg.algo, self.cfg.level)
+                )
+                for idx, data in slices
             ]
             outputs: list[Optional[bytes]] = [None] * n
             for fut in futures:
                 try:
                     idx, blob = fut.result()
                     outputs[idx] = blob
-                except Exception as exc:
+                except Exception as exc:  # noqa: BLE001
                     logger.error(f"Chunk compression failed: {exc}")
                     return False
             with dst.open("wb", buffering=1 << 20) as out:
@@ -218,9 +228,6 @@ class Tool:
 
     @staticmethod
     def _create_tar(src_dir: Path, tar_path: Path) -> bool:
-
-        from loguru import logger
-
         try:
             with tarfile.open(tar_path, "w") as tf:
                 for p in src_dir.rglob("*"):
@@ -234,23 +241,16 @@ class Tool:
 
     @staticmethod
     def _extract_tar(tar_path: Path, dest: Path) -> bool:
-
-        from loguru import logger
-
         try:
             dest.mkdir(parents=True, exist_ok=True)
             with tarfile.open(tar_path, "r") as tf:
-                tf.extractall(dest, filter="data")
+                tf.extractall(dest)
             return True
         except (OSError, tarfile.TarError) as exc:
             logger.error(f"  Failed to extract tar archive: {exc}")
             return False
 
     def compress_dir(self, src_dir: Path) -> bool:
-
-        from dh import fsz
-        from loguru import logger
-
         tar_path = src_dir.with_name(src_dir.name + ".tar")
         out_path = src_dir.with_name(src_dir.name + self.cfg.tar_ext)
         try:
@@ -258,10 +258,15 @@ class Tool:
             if not self._create_tar(src_dir, tar_path) or not tar_path.exists():
                 logger.error("  Failed to create tar archive")
                 return False
-            print(f"  Compressing tar archive with {self.cfg.algo} (level {self.cfg.level})...")
+
+            print(
+                f"  Compressing tar archive with {self.cfg.algo} "
+                f"(level {self.cfg.level})..."
+            )
             size = tar_path.stat().st_size
             if not self._compress_file(tar_path, out_path, size):
                 return False
+
             if not out_path.exists():
                 return False
             csize = out_path.stat().st_size
@@ -272,7 +277,10 @@ class Tool:
             if csize < size:
                 tar_path.unlink()
                 saved_pct = (size - csize) / size * 100
-                print(f"  ✓ Compressed archive: {saved_pct:.1f}% saved ({fsz(size)} → {fsz(csize)})")
+                print(
+                    f"  ✓ Compressed archive: {saved_pct:.1f}% saved "
+                    f"({human_size(size)} → {human_size(csize)})"
+                )
                 shutil.rmtree(src_dir)
                 return True
             print("  ✗ Archive compression didn't save space, keeping .tar")
@@ -287,9 +295,6 @@ class Tool:
             return False
 
     def compress_single_file(self, src: Path) -> tuple[bool, int, int]:
-        from dh import fsz
-        from loguru import logger
-
         dst = Path(str(src) + self.cfg.file_ext)
         if dst.exists():
             print(f"Skipping {src.name} - output already exists")
@@ -308,7 +313,10 @@ class Tool:
             if csize < size:
                 src.unlink()
                 saved_pct = (size - csize) / size * 100
-                print(f"  ✓ {src.name}: {saved_pct:.1f}% saved ({fsz(size)} → {fsz(csize)})")
+                print(
+                    f"  ✓ {src.name}: {saved_pct:.1f}% saved "
+                    f"({human_size(size)} → {human_size(csize)})"
+                )
                 return (True, size, csize)
             print(f"  ✗ {src.name}: No space saved, removing compressed file")
             dst.unlink()
@@ -318,9 +326,6 @@ class Tool:
             return (False, 0, 0)
 
     def decompress_single_file(self, src: Path) -> bool:
-        from dh import atomic_write, fsz
-        from loguru import logger
-
         if src.suffix != self.cfg.file_ext:
             return False
         dst = src.with_suffix("")
@@ -328,8 +333,12 @@ class Tool:
             data = src.read_bytes()
             if not data:
                 return False
-            atomic_write(dst, decompress_bytes(data, self.cfg.algo))
-            print(f"  ✓ Decompressed {src.name}: {fsz(src.stat().st_size)} → {fsz(dst.stat().st_size)}")
+            dst.write_bytes(decompress_bytes(data, self.cfg.algo))
+            print(
+                f"  ✓ Decompressed {src.name}: "
+                f"{human_size(src.stat().st_size)} → "
+                f"{human_size(dst.stat().st_size)}"
+            )
             src.unlink()
             return True
         except (OSError, EOFError, ValueError) as exc:
@@ -337,16 +346,13 @@ class Tool:
             return False
 
     def decompress_archive(self, archive: Path) -> bool:
-
-        from dh import atomic_write
-        from loguru import logger
-
         tar_path = archive.with_suffix("")
+
         dest = archive.parent
         try:
             print(f"\n  Decompressing {archive.name}...")
             data = archive.read_bytes()
-            atomic_write(tar_path, decompress_bytes(data, self.cfg.algo))
+            tar_path.write_bytes(decompress_bytes(data, self.cfg.algo))
             print(f"    Extracting tar to {dest}/...")
             if self._extract_tar(tar_path, dest):
                 tar_path.unlink()
@@ -365,7 +371,6 @@ class Tool:
         return [p for p in root.glob("*") if p.is_dir() and not p.is_symlink()]
 
     def collect_files(self, root: Path) -> list[Path]:
-
         out: list[Path] = []
         for p in root.glob("*"):
             if not p.is_file() or p.is_symlink():
@@ -380,27 +385,32 @@ class Tool:
         return out
 
     def collect_archives(self, root: Path) -> list[Path]:
-        return [p for p in root.glob(f"*{self.cfg.tar_ext}") if p.is_file() and not p.is_symlink()]
+        return [
+            p
+            for p in root.glob(f"*{self.cfg.tar_ext}")
+            if p.is_file() and not p.is_symlink()
+        ]
 
     def collect_compressed(self, root: Path) -> list[Path]:
         ext = self.cfg.file_ext
         return [
             p
             for p in root.glob(f"*{ext}")
-            if p.is_file() and not p.is_symlink() and not p.name.endswith(self.cfg.tar_ext)
+            if p.is_file()
+            and not p.is_symlink()
+            and not p.name.endswith(self.cfg.tar_ext)
         ]
 
     def compress(self, paths: Sequence[Path]) -> None:
-        from dh import fsz
-        from loguru import logger
-
         cwd = Path.cwd()
+
         if paths:
             dirs = [p for p in paths if p.is_dir()]
             files = [p for p in paths if p.is_file()]
         else:
             dirs = self.collect_dirs(cwd)
             files = self.collect_files(cwd)
+
         if dirs:
             print(f"\n📁 Compressing {len(dirs)} directories...")
             for d in sorted(dirs):
@@ -410,13 +420,21 @@ class Tool:
                     rel = d
                 print(f"\n  Processing {rel}...")
                 if self.compress_dir(d):
-                    print(f"  ✓ Successfully compressed {rel} to {d.name}{self.cfg.tar_ext}")
+                    print(
+                        f"  ✓ Successfully compressed {rel} "
+                        f"to {d.name}{self.cfg.tar_ext}"
+                    )
                 else:
                     logger.error(f"  ✗ Failed to compress {rel}")
+
         if not files:
             print("\n📄 No files to compress")
             return
-        print(f"\n📄 Compressing {len(files)} files with {self.cfg.algo} max compression...")
+
+        print(
+            f"\n📄 Compressing {len(files)} files with "
+            f"{self.cfg.algo} max compression..."
+        )
         orig = comp = ok = 0
         for i, f in enumerate(sorted(files), 1):
             print(f"\n[{i}/{len(files)}] {f.name}")
@@ -425,59 +443,68 @@ class Tool:
                 ok += 1
                 orig += o
                 comp += c
+
         if ok > 0:
             saved = orig - comp
             pct = saved / orig * 100 if orig else 0.0
             print(f"\n{'=' * 40}")
             print(f"✅ Compressed {ok}/{len(files)} files")
-            print(f"📊 Original size: {fsz(orig)}")
-            print(f"📦 Compressed size: {fsz(comp)}")
-            print(f"💾 Space saved: {fsz(saved)} ({pct:.1f}%)")
+            print(f"📊 Original size: {human_size(orig)}")
+            print(f"📦 Compressed size: {human_size(comp)}")
+            print(f"💾 Space saved: {human_size(saved)} ({pct:.1f}%)")
             print(f"{'=' * 40}")
         elif files:
             logger.error("\n❌ No files were successfully compressed")
 
     def decompress(self, paths: Sequence[Path]) -> None:
-
-        from dh import fsz
-        from loguru import logger
-
         cwd = Path.cwd()
+
         if paths:
-            archives = [p for p in paths if p.is_file() and p.name.endswith(self.cfg.tar_ext)]
+            archives = [
+                p for p in paths if p.is_file() and p.name.endswith(self.cfg.tar_ext)
+            ]
         else:
             archives = self.collect_archives(cwd)
+
         if archives:
             print(f"\n📦 Decompressing {len(archives)} archives...")
             for a in sorted(archives):
                 self.decompress_archive(a)
+
         if paths:
             singles = [
                 p
                 for p in paths
-                if p.is_file() and p.suffix == self.cfg.file_ext and not p.name.endswith(self.cfg.tar_ext)
+                if p.is_file()
+                and p.suffix == self.cfg.file_ext
+                and not p.name.endswith(self.cfg.tar_ext)
             ]
         else:
             singles = self.collect_compressed(cwd)
+
         if not singles:
             print(f"\n📄 No {self.cfg.file_ext} files to decompress")
             return
+
         print(f"\n📄 Decompressing {len(singles)} {self.cfg.algo} files...")
         total_in = total_out = ok = 0
         for i, f in enumerate(sorted(singles), 1):
             print(f"\n[{i}/{len(singles)}] {f.name}")
-            with contextlib.suppress(OSError):
+            try:
                 total_in += f.stat().st_size
+            except OSError:
+                pass
             if self.decompress_single_file(f):
                 ok += 1
                 dst = f.with_suffix("")
                 if dst.exists():
                     total_out += dst.stat().st_size
+
         if ok > 0:
             print(f"\n{'=' * 40}")
             print(f"✅ Decompressed {ok}/{len(singles)} files")
-            print(f"📦 Compressed size: {fsz(total_in)}")
-            print(f"📊 Decompressed size: {fsz(total_out)}")
+            print(f"📦 Compressed size: {human_size(total_in)}")
+            print(f"📊 Decompressed size: {human_size(total_out)}")
             print(f"{'=' * 40}")
         elif singles:
             logger.error("\n❌ No files were successfully decompressed")
@@ -490,16 +517,14 @@ def run_gzip_files(
     chunk_size: int,
     level: int,
 ) -> int:
-
-    from dh import fsz
-    from loguru import logger
-
     exclude_set: set[str] = set(EXCLUDE_GZIPER)
     for e in excludes:
         if not e.startswith("."):
             e = "." + e
         exclude_set.add(e)
+
     resolved_dirs = [d.resolve() for d in directories]
+
     print("=" * 40)
     print("🔍 GZIP Compression Tool (Maximum Compression - Level 9)".center(70))
     print("-" * 40)
@@ -507,6 +532,7 @@ def run_gzip_files(
     for d in resolved_dirs:
         print("   •", d)
     print("🚫 Excluding extensions:", ",".join(sorted(exclude_set)))
+
     files: list[Path] = []
     for d in resolved_dirs:
         if not d.exists():
@@ -515,19 +541,27 @@ def run_gzip_files(
         for p in d.rglob("*"):
             if p.is_file() and p.suffix not in exclude_set:
                 files.append(p)
+
     if not files:
         logger.success("✅ No files found to compress!")
         return 0
+
     print("📊 Found", len(files), "file(s) to compress")
     print("-" * 40)
-    print(f"{'File':<50} {'Original':>10} {'Compressed':>10} {'Ratio':>8} {'Status':>10}")
+    print(
+        f"{'File':<50} {'Original':>10} {'Compressed':>10} {'Ratio':>8} {'Status':>10}"
+    )
     print("-" * 40)
+
     total_files = ok = fail = 0
     total_orig = total_comp = 0
     start = time.time()
     cwd = Path.cwd()
+
     with ProcessPoolExecutor(max_workers=workers) as pool:
-        futures = [pool.submit(_worker_gzip_file, (str(f), chunk_size, level)) for f in files]
+        futures = [
+            pool.submit(_worker_gzip_file, (str(f), chunk_size, level)) for f in files
+        ]
         for fut in futures:
             path_str, success, o, c, err = fut.result()
             total_files += 1
@@ -536,39 +570,48 @@ def run_gzip_files(
             except ValueError:
                 rel = path_str
             display = ("..." + rel[-44:]) if len(rel) > 47 else rel
+
             if success:
                 ok += 1
                 total_orig += o
                 total_comp += c
                 ratio = f"{(1 - c / o) * 100:.1f}%" if o else "N/A"
-                print(f"{display:<50} {fsz(o):>10} {fsz(c):>10} {ratio:>8} {'✅':>10}")
+                print(
+                    f"{display:<50} {human_size(o):>10} "
+                    f"{human_size(c):>10} {ratio:>8} {'✅':>10}"
+                )
             else:
                 fail += 1
                 print(f"{display:<50} {'N/A':>10} {'N/A':>10} {'N/A':>8} {'❌':>10}")
                 if err:
                     logger.warning(f"   ⚠ Error: {err}")
+
     elapsed = time.time() - start
+
     print("=" * 40)
     print("📊 COMPRESSION SUMMARY".center(70))
     print("-" * 40)
     print(f"  Total files processed: {total_files}")
     print(f"  Successfully compressed: {ok} ✅")
     print(f"  Failed compressions: {fail} ❌")
-    print(f"  Original total size: {fsz(total_orig)}")
-    print(f"  Compressed total size: {fsz(total_comp)}")
+    print(f"  Original total size: {human_size(total_orig)}")
+    print(f"  Compressed total size: {human_size(total_comp)}")
     if total_orig > 0:
         ratio = (1 - total_comp / total_orig) * 100
         saved = total_orig - total_comp
         print(f"  Overall compression ratio: {ratio:.1f}%")
-        print(f"  Space saved: {fsz(saved)}")
+        print(f"  Space saved: {human_size(saved)}")
     print(f"  Time elapsed: {human_time(int(elapsed))}")
     print("-" * 40)
     return 0
 
 
-def _add_pool_options(sp: argparse.ArgumentParser, algo_default_level: int, chunk_default: int) -> None:
-
-    sp.add_argument("-d", "--decompress", action="store_true", help="Decompress instead of compress")
+def _add_pool_options(
+    sp: argparse.ArgumentParser, algo_default_level: int, chunk_default: int
+) -> None:
+    sp.add_argument(
+        "-d", "--decompress", action="store_true", help="Decompress instead of compress"
+    )
     sp.add_argument(
         "-c",
         "--compress",
@@ -582,6 +625,13 @@ def _add_pool_options(sp: argparse.ArgumentParser, algo_default_level: int, chun
         help="Files or directories to process (default: current working directory)",
     )
     sp.add_argument(
+        "-w",
+        "--workers",
+        type=int,
+        default=DEFAULT_WORKERS,
+        help=f"Parallel worker processes (default: {DEFAULT_WORKERS})",
+    )
+    sp.add_argument(
         "-l",
         "--level",
         type=int,
@@ -589,30 +639,28 @@ def _add_pool_options(sp: argparse.ArgumentParser, algo_default_level: int, chun
         help=f"Compression level (default: {algo_default_level})",
     )
     sp.add_argument(
-        "-C",
         "--chunk-size",
         type=int,
         default=chunk_default,
         help=f"Chunk size for parallel compression in bytes (default: {chunk_default})",
     )
     sp.add_argument(
-        "-m",
         "--mem-threshold",
         type=int,
         default=DEFAULT_MEM_THRESHOLD,
-        help=f"Files smaller than this are compressed in memory (default: {DEFAULT_MEM_THRESHOLD})",
+        help=f"Files smaller than this are compressed in memory "
+        f"(default: {DEFAULT_MEM_THRESHOLD})",
     )
     sp.add_argument(
-        "-M",
         "--min-file-size",
         type=int,
         default=DEFAULT_MIN_FILE_SIZE,
-        help=f"Ignore files smaller than this many bytes (default: {DEFAULT_MIN_FILE_SIZE})",
+        help=f"Ignore files smaller than this many bytes "
+        f"(default: {DEFAULT_MIN_FILE_SIZE})",
     )
 
 
 def build_parser() -> argparse.ArgumentParser:
-
     parser = argparse.ArgumentParser(
         prog="compress_tool",
         description="Unified bz2/gz compression & decompression tool.",
@@ -627,10 +675,15 @@ def build_parser() -> argparse.ArgumentParser:
         ),
     )
     sub = parser.add_subparsers(dest="command", required=False)
+
     bz2_p = sub.add_parser("bz2", help="bzip2 compression / decompression (bzr.py)")
     _add_pool_options(bz2_p, DEFAULT_BZ2_LEVEL, DEFAULT_CHUNK_SIZE)
-    gz_p = sub.add_parser("gz", help="gzip compression / decompression with tar support (gzr.py)")
+
+    gz_p = sub.add_parser(
+        "gz", help="gzip compression / decompression with tar support (gzr.py)"
+    )
     _add_pool_options(gz_p, DEFAULT_GZ_LEVEL, DEFAULT_CHUNK_SIZE)
+
     gf_p = sub.add_parser("gzip-files", help="recursive gzip on files only (gziper.py)")
     gf_p.add_argument(
         "directories",
@@ -646,7 +699,13 @@ def build_parser() -> argparse.ArgumentParser:
         help="Additional file extensions to exclude (e.g. .pdf .jpg)",
     )
     gf_p.add_argument(
-        "-h",
+        "-w",
+        "--workers",
+        type=int,
+        default=DEFAULT_WORKERS,
+        help=f"Parallel worker processes (default: {DEFAULT_WORKERS})",
+    )
+    gf_p.add_argument(
         "--chunk-size",
         type=int,
         default=DEFAULT_GZIPER_CHUNK,
@@ -659,37 +718,39 @@ def build_parser() -> argparse.ArgumentParser:
         default=DEFAULT_GZIPER_LEVEL,
         help=f"gzip compression level (default: {DEFAULT_GZIPER_LEVEL})",
     )
+
     return parser
 
 
 def main(argv: Optional[Sequence[str]] = None) -> int:
-    from dh import MAX_WORKERS
-    from loguru import logger
-
     parser = build_parser()
     args = parser.parse_args(argv)
+
     if not args.command:
         parser.print_help()
         return 0
+
     try:
         if args.command == "gzip-files":
             return run_gzip_files(
-                directories=args.directories or [Path()],
+                directories=args.directories or [Path(".")],
                 excludes=args.exclude,
-                workers=MAX_WORKERS,
+                workers=args.workers,
                 chunk_size=args.chunk_size,
                 level=args.level,
             )
+
         algo = "bz2" if args.command == "bz2" else "gz"
         cfg = Config(
             algo=algo,
             level=args.level,
-            workers=MAX_WORKERS,
+            workers=args.workers,
             chunk_size=args.chunk_size,
             mem_threshold=args.mem_threshold,
             min_file_size=args.min_file_size,
         )
         paths = [p.resolve() for p in (args.paths or [])]
+
         with Tool(cfg) as tool:
             if args.decompress:
                 tool.decompress(paths)
@@ -699,7 +760,7 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     except KeyboardInterrupt:
         logger.warning("\n\n⚠️  Interrupted by user")
         return 1
-    except Exception as exc:
+    except Exception as exc:  # noqa: BLE001
         logger.error(f"\n❌ Unexpected error: {exc}")
         return 1
 

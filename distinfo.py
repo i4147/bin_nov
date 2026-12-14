@@ -1,16 +1,4 @@
 #!/data/data/com.termux/files/usr/bin/env python
-
-"""
-List the packages that are installed with more than one version. Reads the .dist-info/.egg-info directory names of every site-packages location and prints the packages whose name appears with several versions, so leftovers from earlier installs become visible.
-
-Usage:
-    distinfo
-
-Examples:
-    $ distinfo Runs as a script (python distinfo.py) in the directory it should act on; the module can also be imported.
-
-"""
-
 from __future__ import annotations
 
 import contextlib
@@ -21,7 +9,6 @@ from pathlib import Path
 
 
 def get_site_packages_dirs():
-
     dirs = []
     with contextlib.suppress(Exception):
         dirs.extend(site.getsitepackages())
@@ -29,8 +16,7 @@ def get_site_packages_dirs():
     return list(dict.fromkeys(dirs))
 
 
-def parse_pkg_info(dirname: str):
-
+def parse_pkg_info(dirname):
     m = re.match(r"(.+)-(\d+.*?)(\.dist-info|\.egg-info)$", dirname)
     if m:
         return m.group(1).lower(), m.group(2)
@@ -38,7 +24,6 @@ def parse_pkg_info(dirname: str):
 
 
 def find_multiple_versions() -> None:
-
     pkg_versions = defaultdict(set)
     for sp_dir in get_site_packages_dirs():
         sp_path = Path(sp_dir)

@@ -1,48 +1,29 @@
 #!/data/data/com.termux/files/usr/bin/env python
-
-"""
-Collect the URLs found in the files and archives of a tree. Scans the text files and the members of the zip/tar/zst/br archives (nested archives included, size limit via -m), extracts every http(s) link, separates the GitHub ones and saves urls.txt plus gitlinks.txt/repos.txt.
-
-Usage:
-    furls [-o urls.txt] [-m MAX_MB] [-e .py,.md] [--max-recursion N]
-
-Options:
-    -o, --output Output file (one URL per line). -m, --max-mb -e, --extensions Comma-separated list of file extensions to scan (e.g. .py,.md). If empty, all files are scanned. Applies to archive members too. --max-recursion Max nested-archive recursion depth (default 999).
-
-Examples:
-    $ furls -o urls.txt --max-mb 5
-
-Command-line script:
-    run python furls.py or the furls command.
-
-"""
-
 from __future__ import annotations
 
 import argparse
 import contextlib
 import io
 import os
+import re
 import sys
 import tarfile
 import tempfile
 import zipfile
-from urllib.parse import urlparse
-
-from zipfile import ZipFile
-from typing import TYPE_CHECKING
 from pathlib import Path
-import re
 from tarfile import TarFile
-from typing import Any, Iterable
+from urllib.parse import urlparse
+from zipfile import ZipFile
 
+import zstd
+from dh import append_text, is_valid_url
 
-DEFAULT_MAX_MB: int = 15
-EXCLUDE_DIRS: set[str] = {".git", "__pycache__"}
+DEFAULT_MAX_MB = 15
+EXCLUDE_DIRS = {".git", "__pycache__"}
 URL_RE = re.compile(r"https?://[^\s'\"<>()]+", flags=re.IGNORECASE)
-GIT_FILE: Path = Path("gitlinks.txt")
-REPO_FILE: Path = Path("repos.txt")
-ARCHIVE_SUFFIXES: tuple[str, ...] = (
+GIT_FILE = Path("gitlinks.txt")
+REPO_FILE = Path("repos.txt")
+ARCHIVE_SUFFIXES = (
     ".tar.gz",
     ".tgz",
     ".tar.xz",
@@ -68,11 +49,10 @@ ARCHIVE_SUFFIXES: tuple[str, ...] = (
 
 
 def should_skip_dir(dirname: str) -> bool:
-
     return any(part in EXCLUDE_DIRS for part in dirname.split(os.sep))
 
 
-def find_urls_in_text(text: str):
+def find_urls_in_text(text):
     found = set()
     for m in URL_RE.findall(text):
         url = m.rstrip(".,;:)]}>\"'")
@@ -81,7 +61,7 @@ def find_urls_in_text(text: str):
     return found
 
 
-def decode_bytes_to_text(b: bytes) -> str:
+def decode_bytes_to_text(b):
     for enc in ("utf-8", "latin-1", "utf-16"):
         try:
             return b.decode(enc)
@@ -90,9 +70,9 @@ def decode_bytes_to_text(b: bytes) -> str:
     return b.decode("utf-8", errors="ignore")
 
 
-def scan_bytes_for_urls(b: bytes, max_bytes: int, exts: set[str] | None, name_hint: str | Path | None = None):
+def scan_bytes_for_urls(b: bytes, max_bytes, exts, name_hint=None):
     if exts is not None and name_hint:
-        _, ext = (str(Path(name_hint).with_suffix("")), Path(name_hint).suffix)
+        _, ext = os.path.splitext(name_hint)
         if ext and ext.lower() not in exts:
             return set()
     if len(b) > max_bytes:
@@ -101,15 +81,12 @@ def scan_bytes_for_urls(b: bytes, max_bytes: int, exts: set[str] | None, name_hi
     return find_urls_in_text(text)
 
 
-def is_archive_name(name: str) -> bool:
+def is_archive_name(name) -> bool:
     nl = name.lower()
     return any(nl.endswith(suf) for suf in ARCHIVE_SUFFIXES)
 
 
-def open_tar_from_zst_path(path: str | Path):
-
-    import zstandard as zstd
-
+def open_tar_from_zst_path(path):
     temp = tempfile.TemporaryFile()
     with Path(path).open("rb") as fh:
         dctx = zstd.ZstdDecompressor()
@@ -134,12 +111,7 @@ def open_tar_from_zst_path(path: str | Path):
 
 
 def process_zipfile_zipped(
-    zipf: ZipFile,
-    max_bytes: int,
-    exts: set[str] | None,
-    found: set[str],
-    recursion_depth: int,
-    max_recursion: Any,
+    zipf: ZipFile, max_bytes, exts, found, recursion_depth, max_recursion
 ) -> None:
     for zi in zipf.infolist():
         if zi.is_dir():
@@ -153,18 +125,15 @@ def process_zipfile_zipped(
         except Exception:
             continue
         if recursion_depth < max_recursion and is_archive_name(name):
-            process_bytes_as_archive(b, name, max_bytes, exts, found, recursion_depth + 1, max_recursion)
+            process_bytes_as_archive(
+                b, name, max_bytes, exts, found, recursion_depth + 1, max_recursion
+            )
         else:
             found.update(scan_bytes_for_urls(b, max_bytes, exts, name_hint=name))
 
 
 def process_tarfile_obj(
-    tarf: TarFile,
-    max_bytes: int,
-    exts: set[str] | None,
-    found: set[str],
-    recursion_depth: int,
-    max_recursion: Any,
+    tarf: TarFile, max_bytes, exts, found, recursion_depth, max_recursion
 ) -> None:
     for member in tarf.getmembers():
         if not member.isfile():
@@ -180,30 +149,25 @@ def process_tarfile_obj(
         except Exception:
             continue
         if recursion_depth < max_recursion and is_archive_name(name):
-            process_bytes_as_archive(b, name, max_bytes, exts, found, recursion_depth + 1, max_recursion)
+            process_bytes_as_archive(
+                b, name, max_bytes, exts, found, recursion_depth + 1, max_recursion
+            )
         else:
             found.update(scan_bytes_for_urls(b, max_bytes, exts, name_hint=name))
 
 
 def process_bytes_as_archive(
-    b: bytes,
-    name: str,
-    max_bytes: int,
-    exts: set[str] | None,
-    found: set[str],
-    recursion_depth: int = 0,
-    max_recursion: int = 3,
+    b, name, max_bytes, exts, found, recursion_depth: int = 0, max_recursion: int = 3
 ) -> None:
-
-    import zstandard as zstd
-
     lname = name.lower()
     bio = io.BytesIO(b)
     try:
         if lname.endswith((".zip", ".whl")):
             try:
                 with zipfile.ZipFile(bio) as zf:
-                    process_zipfile_zipped(zf, max_bytes, exts, found, recursion_depth, max_recursion)
+                    process_zipfile_zipped(
+                        zf, max_bytes, exts, found, recursion_depth, max_recursion
+                    )
             except zipfile.BadZipFile:
                 found.update(scan_bytes_for_urls(b, max_bytes, exts, name_hint=name))
             return
@@ -222,7 +186,9 @@ def process_bytes_as_archive(
             try:
                 bio.seek(0)
                 with tarfile.open(fileobj=bio, mode="r:*") as tf:
-                    process_tarfile_obj(tf, max_bytes, exts, found, recursion_depth, max_recursion)
+                    process_tarfile_obj(
+                        tf, max_bytes, exts, found, recursion_depth, max_recursion
+                    )
             except tarfile.ReadError:
                 found.update(scan_bytes_for_urls(b, max_bytes, exts, name_hint=name))
             return
@@ -253,7 +219,9 @@ def process_bytes_as_archive(
                                 max_recursion,
                             )
                     except tarfile.ReadError:
-                        found.update(scan_bytes_for_urls(b, max_bytes, exts, name_hint=name))
+                        found.update(
+                            scan_bytes_for_urls(b, max_bytes, exts, name_hint=name)
+                        )
                 return
             except Exception:
                 found.update(scan_bytes_for_urls(b, max_bytes, exts, name_hint=name))
@@ -263,16 +231,7 @@ def process_bytes_as_archive(
         found.update(scan_bytes_for_urls(b, max_bytes, exts, name_hint=name))
 
 
-def process_path(
-    path: str,
-    max_bytes: int,
-    exts: set[str] | None,
-    found: set[str],
-    recursion_limit: int = 999,
-) -> None:
-
-    import zstandard as zstd
-
+def process_path(path: str, max_bytes: int, exts, found, recursion_limit=999) -> None:
     p = Path(path)
     try:
         size = p.stat().st_size
@@ -285,7 +244,9 @@ def process_path(
         if any(lname.endswith(suf) for suf in (".zip", ".whl")):
             try:
                 with ZipFile(p) as zf:
-                    process_zipfile_zipped(zf, max_bytes, exts, found, 0, recursion_limit)
+                    process_zipfile_zipped(
+                        zf, max_bytes, exts, found, 0, recursion_limit
+                    )
                 return
             except zipfile.BadZipFile:
                 pass
@@ -311,7 +272,9 @@ def process_path(
             if zstd is None:
                 try:
                     b = p.read_bytes()[: max_bytes + 1]
-                    found.update(scan_bytes_for_urls(b, max_bytes, exts, name_hint=path))
+                    found.update(
+                        scan_bytes_for_urls(b, max_bytes, exts, name_hint=path)
+                    )
                 except Exception:
                     pass
                 return
@@ -327,7 +290,9 @@ def process_path(
                     tmpf.close()
             return
         b = p.read_bytes()[: max_bytes + 1]
-        found.update(scan_bytes_for_urls(b, max_bytes, exts, name_hint=path))
+        found.update(
+            scan_bytes_for_urls(b, max_bytes, exts, found=found, name_hint=path)
+        )
     except TypeError:
         try:
             b = p.read_bytes()[: max_bytes + 1]
@@ -338,8 +303,7 @@ def process_path(
         return
 
 
-def is_github_url(url: str) -> bool:
-
+def is_github_url(url):
     try:
         result = urlparse(url)
         return "github.com" in result.netloc
@@ -347,14 +311,20 @@ def is_github_url(url: str) -> bool:
         return False
 
 
-def extract_git_repos(urls: Iterable[Any]):
-    github_regex = re.compile(r"https?://github\.com/([^/]+)/([^/?#]+?)(?:\.git)?(?:[/?#]|$)")
-    return list({f"{m.group(1)}/{m.group(2)}" for url in urls if (m := github_regex.search(url))})
+def extract_git_repos(urls):
+    github_regex = re.compile(
+        r"https?://github\.com/([^/]+)/([^/?#]+?)(?:\.git)?(?:[/?#]|$)"
+    )
+    return list(
+        {
+            f"{m.group(1)}/{m.group(2)}"
+            for url in urls
+            if (m := github_regex.search(url))
+        }
+    )
 
 
-def extract_and_save_gitlinks(urllist: Iterable[Any]) -> None:
-    from dh import append_text
-
+def extract_and_save_gitlinks(urllist) -> None:
     glinks = []
     for url in urllist:
         if is_github_url(url):
@@ -370,26 +340,25 @@ def extract_and_save_gitlinks(urllist: Iterable[Any]) -> None:
 
 
 def iter_files(root: Path):
-
     root = root.resolve()
-    for current_dir, dirnames, filenames in os.walk(str(root), topdown=True, followlinks=False):
+    for current_dir, dirnames, filenames in os.walk(
+        str(root), topdown=True, followlinks=False
+    ):
         dirnames[:] = [d for d in dirnames if d not in EXCLUDE_DIRS]
         if should_skip_dir(current_dir):
             continue
+        cd = Path(current_dir)
         for fname in filenames:
-            p = Path(current_dir) / fname
-            if not p.is_symlink():
-                yield p
+            yield (cd / fname)
 
 
 def main() -> None:
-
-    from dh import is_valid_url
-
     parser = argparse.ArgumentParser(
         description="Find URLs in files and supported archives recursively and save them to a file."
     )
-    parser.add_argument("-o", "--output", default="urls.txt", help="Output file (one URL per line).")
+    parser.add_argument(
+        "-o", "--output", default="urls.txt", help="Output file (one URL per line)."
+    )
     parser.add_argument(
         "-m",
         "--max-mb",
@@ -404,7 +373,6 @@ def main() -> None:
         help="Comma-separated list of file extensions to scan (e.g. .py,.md). If empty, all files are scanned. Applies to archive members too.",
     )
     parser.add_argument(
-        "-M",
         "--max-recursion",
         type=int,
         default=999,
@@ -412,9 +380,13 @@ def main() -> None:
     )
     args = parser.parse_args()
     max_bytes = int(args.max_mb * 1024 * 1024)
-    exts = {e.strip().lower() for e in args.extensions.split(",") if e.strip()} if args.extensions else None
+    exts = (
+        {e.strip().lower() for e in args.extensions.split(",") if e.strip()}
+        if args.extensions
+        else None
+    )
     found = set()
-    for p in iter_files(Path()):
+    for p in iter_files(Path(".")):
         print(f"processing {p.name}")
         process_path(str(p), max_bytes, exts, found, recursion_limit=args.max_recursion)
     if not found:

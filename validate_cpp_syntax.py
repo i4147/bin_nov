@@ -1,35 +1,32 @@
 #!/data/data/com.termux/files/usr/bin/env python
-
 """
-Syntax-check C and C++ sources and headers with the compiler. Chooses gcc or g++ by suffix, runs -fsyntax-only on each file of the tree (or of the given paths) in a process pool and prints the files that fail.
+Auto syntax-checker for C/C++/header files in Termux (or any Unix with clang).
 
 Usage:
-    validate_cpp_syntax [paths ...]
+    ./syntax_check.py [files_or_dirs ...]
 
-Examples:
-    $ validate_cpp_syntax src/ Runs as a script (python validate_cpp_syntax.py) in the directory it should act on; the module can also be imported.
+If no paths are given, scans the current directory (non-recursive) for
+*.c, *.cpp, *.h, *.hpp files.
 
+Reports only files that fail. Uses multiprocessing with 8 workers.
 """
-
-from __future__ import annotations
 
 import multiprocessing as mp
 import subprocess
 import sys
-
 from pathlib import Path
-from typing import TYPE_CHECKING
 
+CPP_EXTS = {".cpp", ".cc", ".cxx"}
+C_EXTS = {".c"}
+HEADER_CPP_EXTS = {".hpp", ".hh", ".hxx"}
+HEADER_C_EXTS = {".h"}
 
-CPP_EXTS: set[str] = {".cpp", ".cc", ".cxx"}
-C_EXTS: set[str] = {".c"}
-HEADER_CPP_EXTS: set[str] = {".hpp", ".hh", ".hxx"}
-HEADER_C_EXTS: set[str] = {".h"}
 ALL_EXTS = CPP_EXTS | C_EXTS | HEADER_CPP_EXTS | HEADER_C_EXTS
 
+NUM_WORKERS = 8
 
-def run(cmd: str | list[str], input_bytes: bytes | None = None) -> tuple[int, str]:
 
+def run(cmd, input_bytes=None):
     try:
         proc = subprocess.run(
             cmd,
@@ -44,6 +41,7 @@ def run(cmd: str | list[str], input_bytes: bytes | None = None) -> tuple[int, st
 
 def check_file(path: Path):
     ext = path.suffix.lower()
+
     if ext in CPP_EXTS:
         cmd = [
             "clang++",
@@ -68,11 +66,11 @@ def check_file(path: Path):
         rc, out = run(cmd, input_bytes=include_line)
     else:
         return path, True, ""
+
     return path, rc == 0, out
 
 
-def gather_files(paths: list[str]):
-
+def gather_files(paths):
     files = []
     if not paths:
         cwd = Path.cwd()
@@ -80,6 +78,7 @@ def gather_files(paths: list[str]):
             if p.is_file() and p.suffix.lower() in ALL_EXTS:
                 files.append(p)
         return files
+
     for arg in paths:
         p = Path(arg)
         if p.is_dir():
@@ -93,23 +92,26 @@ def gather_files(paths: list[str]):
     return files
 
 
-def main() -> int:
-
-    from dh import MAX_WORKERS
-
+def main():
     args = sys.argv[1:]
     files = gather_files(args)
+
     if not files:
         print("No C/C++/header files found.", file=sys.stderr)
         return 0
-    print(f"Checking {len(files)} file(s) with {MAX_WORKERS} workers...", file=sys.stderr)
+
+    print(
+        f"Checking {len(files)} file(s) with {NUM_WORKERS} workers...", file=sys.stderr
+    )
+
     failures = 0
-    with mp.Pool(processes=MAX_WORKERS) as pool:
+    with mp.Pool(processes=NUM_WORKERS) as pool:
         for path, ok, output in pool.imap_unordered(check_file, files):
             if not ok:
                 failures += 1
                 print(f"\n=== FAIL: {path} ===")
                 print(output.rstrip())
+
     if failures == 0:
         print("\nAll files passed syntax check.", file=sys.stderr)
     else:
@@ -118,4 +120,4 @@ def main() -> int:
 
 
 if __name__ == "__main__":
-    raise SystemExit(main())
+    sys.exit(main())

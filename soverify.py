@@ -1,27 +1,13 @@
 #!/data/data/com.termux/files/usr/bin/env python
-
-"""
-Verify that the shared objects below the current directory actually load. Loads each .so file with ctypes, reports the failures and writes a JSON report to /sdcard/soverify.log; a Python-API wrapper around the process keeps the interpreter stable while the libraries are probed.
-
-Usage:
-    soverify [paths ...]
-
-Examples:
-    $ soverify $PREFIX/lib Runs as a script (python soverify.py) in the directory it should act on; the module can also be imported.
-
-"""
-
 from __future__ import annotations
 
-import subprocess
-
 import ctypes
-from pathlib import Path
+import subprocess
 import sys
+from pathlib import Path
 
-from dh import cprint
+from dh import cprint, get_files
 from loguru import logger
-
 
 logger.remove()
 logger.add("/data/data/com.termux/files/home/tmp/apps/soverify.log")
@@ -57,7 +43,6 @@ class CtypesVerifier:
             return (False, error_msg)
 
     def verify_with_symbols(self, path: Path) -> tuple[bool, dict]:
-
         can_load, msg = self.verify_so_file(path)
         symbol_info = {
             "can_load": can_load,
@@ -68,7 +53,9 @@ class CtypesVerifier:
         if not can_load:
             return (False, symbol_info)
         try:
-            result = subprocess.run(["nm", str(path)], capture_output=True, timeout=10, text=True)
+            result = subprocess.run(
+                ["nm", str(path)], capture_output=True, timeout=10, text=True
+            )
             if result.returncode == 0:
                 lines = [line for line in result.stdout.split("\n") if line.strip()]
                 symbol_info["symbol_count"] = len(lines)
@@ -95,17 +82,15 @@ def verify_single_file(path: Path) -> bool | None:
             return True
         else:
             logger.error(f"✗ {path.name}: {message}")
-            cprint(f"  ✗ {path}: {message}", color="red")
+            cprint(f"  ✗ {path}: {message}", "red")
             return False
     except Exception as e:
         logger.error(f"✗ {path.name}: Unexpected error - {e}")
-        cprint(f"  ✗ {path}: Unexpected error - {e}", color="red")
+        cprint(f"  ✗ {path}: Unexpected error - {e}", "red")
         return False
 
 
 def collect_files(args: list[str]) -> list[Path]:
-    from dh import get_files
-
     if not args:
         return get_files(Path.cwd(), ext=[".so"])
     files = []
@@ -116,14 +101,14 @@ def collect_files(args: list[str]) -> list[Path]:
         elif path.is_dir():
             files.extend(get_files(path, ext=[".so"]))
         else:
-            cprint(f"Warning: {path} does not exist", color="yellow")
+            cprint(f"Warning: {path} does not exist", "yellow")
     return files
 
 
 def main() -> None:
-    files = list(collect_files(sys.argv[1:]))
+    files = collect_files(sys.argv[1:])
     if not files:
-        cprint("No .so files found to verify", color="yellow")
+        cprint("No .so files found to verify", "yellow")
         return
     print(f"\nVerifying {len(files)} shared object file(s)...\n")
     valid_count = 0
@@ -148,7 +133,9 @@ def main() -> None:
         print(f"{'=' * 40}")
         for path in error_files:
             print(f"  ✗ {path}")
-    print(f"Verification complete: {valid_count} valid, {error_count} errors out of {len(files)} files")
+    print(
+        f"Verification complete: {valid_count} valid, {error_count} errors out of {len(files)} files"
+    )
     if error_count > 0:
         sys.exit(1)
 
@@ -158,11 +145,11 @@ if __name__ == "__main__":
     try:
         raise SystemExit(main())
     except KeyboardInterrupt:
-        cprint("\nVerification interrupted by user", color="yellow")
+        cprint("\nVerification interrupted by user", "yellow")
         sys.exit(130)
     except Exception as e:
         logger.error(f"Fatal error: {e}")
-        cprint(f"Fatal error: {e}", color="red")
+        cprint(f"Fatal error: {e}", "red")
         sys.exit(1)
     finally:
         ctypes.pythonapi.PyGILState_Release(gil_state)

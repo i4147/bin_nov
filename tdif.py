@@ -1,25 +1,15 @@
 #!/data/data/com.termux/files/usr/bin/env python
-
-"""
-Compare two files and show their differences in a textual TUI.
-
-"""
-
 from __future__ import annotations
 
 import argparse
 import difflib
-
-from typing import TYPE_CHECKING
-
 from pathlib import Path
-
-from textual.app import App
-from textual.containers import ScrollableContainer
-from textual.widgets import Static
 from typing import ClassVar
 
-from textual.app import ComposeResult
+from textual.app import App, ComposeResult
+from textual.color import Color
+from textual.containers import Horizontal, ScrollableContainer
+from textual.widgets import Footer, Header, Label, Static
 
 
 class DiffLine(Static):
@@ -45,8 +35,6 @@ class DiffLine(Static):
         return f"{prefix}   {safe_text}"
 
     def _apply_styling(self) -> None:
-        from textual.color import Color
-
         if self.line_type == " ":
             self.styles.background = Color(30, 30, 30)
             self.styles.color = Color(200, 200, 200)
@@ -68,8 +56,6 @@ class DiffPanel(ScrollableContainer):
         self.lines = lines
 
     def compose(self) -> ComposeResult:
-        from textual.widgets import Label
-
         yield Label(f"[bold]{self.panel_title}[/bold]", classes="panel-title")
         for text, line_type, line_num in self.lines:
             yield DiffLine(text, line_type, line_num)
@@ -125,7 +111,6 @@ class DiffViewerApp(App):
     ]
 
     def __init__(self, file1: str, file2: str) -> None:
-
         super().__init__()
         self.file1 = Path(file1)
         self.file2 = Path(file2)
@@ -135,7 +120,6 @@ class DiffViewerApp(App):
         self.search_results = []
 
     def read_file(self, path: Path) -> list[str]:
-
         try:
             with Path(path).open(encoding="utf-8") as f:
                 return f.readlines()
@@ -151,7 +135,6 @@ class DiffViewerApp(App):
             return []
 
     def compute_diff(self) -> None:
-
         lines1 = self.read_file(self.file1)
         lines2 = self.read_file(self.file2)
         lines1 = [line.rstrip("\n") for line in lines1]
@@ -181,9 +164,6 @@ class DiffViewerApp(App):
                 self.right_lines.append((content, line_type, None))
 
     def compose(self) -> ComposeResult:
-        from textual.containers import Horizontal
-        from textual.widgets import Footer, Header
-
         yield Header()
         self.compute_diff()
         with Horizontal():
@@ -213,17 +193,16 @@ class DiffViewerApp(App):
                 panels.first().focus()
 
     def action_search(self) -> None:
-
         def on_input(submitted_text: str) -> None:
             if submitted_text:
                 self.search_term = submitted_text
                 self.highlight_search_results()
 
-        self.push_screen("input", on_input, title="Search", instructions="Enter text to search for:")
+        self.push_screen(
+            "input", on_input, title="Search", instructions="Enter text to search for:"
+        )
 
     def highlight_search_results(self) -> None:
-        from textual.color import Color
-
         if not self.search_term:
             return
         for line in self.query(DiffLine):
@@ -237,7 +216,6 @@ class DiffViewerApp(App):
 
 
 def main() -> int:
-
     parser = argparse.ArgumentParser(
         description="Compare two files and show their differences",
         formatter_class=argparse.RawDescriptionHelpFormatter,

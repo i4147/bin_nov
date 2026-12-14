@@ -1,31 +1,40 @@
 #!/data/data/com.termux/files/usr/bin/env python
-
 """
-Compress Python sources by renaming names, dropping docstrings and self-extracting the result. Strips the docstrings and annotations, removes the unused stdlib imports, renames the local names to short ones, joins the simple statements and optionally emits a single self-decoding b85/zlib payload, keeping the builtins and the protected names untouched.
+Minify and compress Python source code.
 
-Usage:
-    squizer [paths ...] [--payload]
+Pipeline (per file):
+    1. Parse into an AST.
+    2. Strip docstrings, type hints, and annotated assignments.
+    3. Strip stdlib imports, including `__future__` (recorded for a
+       trailing notice). `__future__` must be stripped unconditionally
+       because the minified output concatenates files and is later
+       `exec`ed mid-stub — its import would no longer be at the top.
+    4. Shorten user-defined identifiers (a, b, ..., z, a1, ...).
+    5. Peephole optimize: augmented assigns, nested-if merge, dead
+       code removal, else-after-terminator flattening, constant folding,
+       `if x: return True / return False` -> `return bool(x)`.
+    6. `ast.unparse` and join adjacent simple statements with `;`.
 
-Examples:
-    $ squizer script.py Runs as a script (python squizer.py) in the directory it should act on; the module can also be imported.
-
+Output:
+    * One input file  ->  <stem>_compressed.py   (zlib+base85 runnable stub)
+                          <stem>_compressed.txt  (readable minified)
+    * Multiple inputs ->  compressed.txt          (readable minified)
+                          compressed_stub.py      (zlib+base85 runnable stub)
 """
 
 from __future__ import annotations
 
-import base64
-import string
-import sysconfig
-import zlib
-from pathlib import Path
-
 import ast
-from typing import TYPE_CHECKING
+import base64
 import builtins
 import operator
+import string
 import sys
-from typing import Any, Callable, Iterator, Sequence
+import zlib
+from pathlib import Path
+from typing import Callable, Iterator, Sequence
 
+from dh import cprint
 
 PROTECTED_NAMES: frozenset[str] = frozenset(dir(builtins)) | {
     "__file__",
@@ -38,9 +47,10 @@ PROTECTED_NAMES: frozenset[str] = frozenset(dir(builtins)) | {
 
 
 def get_stdlib_modules() -> set[str]:
-
     if hasattr(sys, "stdlib_module_names"):
         return set(sys.stdlib_module_names)
+
+    import sysconfig
 
     stdlib_path = Path(sysconfig.get_paths()["stdlib"])
     mods: set[str] = set(sys.builtin_module_names)
@@ -56,6 +66,7 @@ def get_stdlib_modules() -> set[str]:
 
 
 STDLIB_MODULES: set[str] = get_stdlib_modules()
+
 STDLIB_KEEP: frozenset[str] = frozenset()
 
 
@@ -129,7 +140,9 @@ class StdlibImportStripper(ast.NodeTransformer):
         if top in STDLIB_MODULES or top in STDLIB_KEEP:
             for alias in node.names:
                 if alias.asname:
-                    self.removed.append(f"from {node.module} import {alias.name} as {alias.asname}")
+                    self.removed.append(
+                        f"from {node.module} import {alias.name} as {alias.asname}"
+                    )
                 else:
                     self.removed.append(f"from {node.module} import {alias.name}")
             return None
@@ -144,7 +157,6 @@ class FutureImportGuard(ast.NodeTransformer):
 
 
 def generate_short_names() -> Iterator[str]:
-
     letters = string.ascii_lowercase
     idx = 0
     while True:
@@ -223,7 +235,7 @@ class NameRenamer(ast.NodeTransformer):
         return node
 
 
-_BIN_OPS: dict[type[ast.operator], Any] = {
+_BIN_OPS: dict[type[ast.operator], Callable[[object, object], object]] = {
     ast.Add: operator.add,
     ast.Sub: operator.sub,
     ast.Mult: operator.mul,
@@ -237,27 +249,29 @@ _BIN_OPS: dict[type[ast.operator], Any] = {
     ast.BitXor: operator.xor,
     ast.BitAnd: operator.and_,
 }
-_UNARY_OPS: dict[type[ast.unaryop], Any] = {
+_UNARY_OPS: dict[type[ast.unaryop], Callable[[object], object]] = {
     ast.USub: operator.neg,
     ast.UAdd: operator.pos,
     ast.Invert: operator.invert,
     ast.Not: operator.not_,
 }
-_AUG_OPS: frozenset[type[ast.operator]] = frozenset([
-    ast.Add,
-    ast.Sub,
-    ast.Mult,
-    ast.Div,
-    ast.FloorDiv,
-    ast.Mod,
-    ast.Pow,
-    ast.LShift,
-    ast.RShift,
-    ast.BitOr,
-    ast.BitXor,
-    ast.BitAnd,
-    ast.MatMult,
-])
+_AUG_OPS: frozenset[type[ast.operator]] = frozenset(
+    [
+        ast.Add,
+        ast.Sub,
+        ast.Mult,
+        ast.Div,
+        ast.FloorDiv,
+        ast.Mod,
+        ast.Pow,
+        ast.LShift,
+        ast.RShift,
+        ast.BitOr,
+        ast.BitXor,
+        ast.BitAnd,
+        ast.MatMult,
+    ]
+)
 _TERMINATORS: tuple[type[ast.stmt], ...] = (
     ast.Return,
     ast.Raise,
@@ -275,7 +289,11 @@ class PeepholeOptimizer(ast.NodeTransformer):
         super().generic_visit(node)
         for field in ("body", "orelse", "finalbody"):
             stmts = getattr(node, field, None)
-            if isinstance(stmts, list) and stmts and all(isinstance(s, ast.stmt) for s in stmts):
+            if (
+                isinstance(stmts, list)
+                and stmts
+                and all(isinstance(s, ast.stmt) for s in stmts)
+            ):
                 setattr(node, field, self._optimize_stmts(stmts))
         return node
 
@@ -288,32 +306,40 @@ class PeepholeOptimizer(ast.NodeTransformer):
         return stmts
 
     def _opt_pass(self, stmts: list[ast.stmt]) -> list[ast.stmt]:
+
         live: list[ast.stmt] = []
         for s in stmts:
             if live and isinstance(live[-1], _TERMINATORS):
                 break
             live.append(s)
+
         flattened: list[ast.stmt] = []
         for s in live:
-            if isinstance(s, ast.If) and s.orelse and s.body and isinstance(s.body[-1], _TERMINATORS):
+            if (
+                isinstance(s, ast.If)
+                and s.orelse
+                and s.body
+                and isinstance(s.body[-1], _TERMINATORS)
+            ):
                 flattened.append(ast.If(test=s.test, body=s.body, orelse=[]))
                 flattened.extend(s.orelse)
             else:
                 flattened.append(s)
+
         out: list[ast.stmt] = []
         i = 0
         while i < len(flattened):
             s = flattened[i]
-            next_stmt = flattened[i + 1] if i + 1 < len(flattened) else None
             if (
-                isinstance(s, ast.If)
+                i + 1 < len(flattened)
+                and isinstance(s, ast.If)
                 and not s.orelse
                 and len(s.body) == 1
                 and isinstance(s.body[0], ast.Return)
-                and isinstance(next_stmt, ast.Return)
+                and isinstance(flattened[i + 1], ast.Return)
             ):
                 then_v = s.body[0].value
-                else_v = next_stmt.value
+                else_v = flattened[i + 1].value
                 if _is_const(then_v, True) and _is_const(else_v, False):
                     out.append(
                         ast.Return(
@@ -327,7 +353,9 @@ class PeepholeOptimizer(ast.NodeTransformer):
                     i += 2
                     continue
                 if _is_const(then_v, False) and _is_const(else_v, True):
-                    out.append(ast.Return(value=ast.UnaryOp(op=ast.Not(), operand=s.test)))
+                    out.append(
+                        ast.Return(value=ast.UnaryOp(op=ast.Not(), operand=s.test))
+                    )
                     i += 2
                     continue
             out.append(s)
@@ -336,6 +364,7 @@ class PeepholeOptimizer(ast.NodeTransformer):
 
     def visit_Assign(self, node: ast.Assign) -> ast.AST:
         self.generic_visit(node)
+
         if (
             len(node.targets) == 1
             and isinstance(node.targets[0], ast.Name)
@@ -345,14 +374,22 @@ class PeepholeOptimizer(ast.NodeTransformer):
             and type(node.value.op) in _AUG_OPS
         ):
             return ast.copy_location(
-                ast.AugAssign(target=node.targets[0], op=node.value.op, value=node.value.right),
+                ast.AugAssign(
+                    target=node.targets[0], op=node.value.op, value=node.value.right
+                ),
                 node,
             )
         return node
 
     def visit_If(self, node: ast.If) -> ast.AST:
         self.generic_visit(node)
-        if not node.orelse and len(node.body) == 1 and isinstance(node.body[0], ast.If) and not node.body[0].orelse:
+
+        if (
+            not node.orelse
+            and len(node.body) == 1
+            and isinstance(node.body[0], ast.If)
+            and not node.body[0].orelse
+        ):
             inner = node.body[0]
             return ast.copy_location(
                 ast.If(
@@ -362,6 +399,7 @@ class PeepholeOptimizer(ast.NodeTransformer):
                 ),
                 node,
             )
+
         if isinstance(node.test, ast.Constant):
             if node.test.value is True:
                 node.test = ast.copy_location(ast.Constant(value=1), node.test)
@@ -377,12 +415,20 @@ class PeepholeOptimizer(ast.NodeTransformer):
 
     def visit_BinOp(self, node: ast.BinOp) -> ast.AST:
         self.generic_visit(node)
-        if not (isinstance(node.left, ast.Constant) and isinstance(node.right, ast.Constant)):
+
+        if not (
+            isinstance(node.left, ast.Constant) and isinstance(node.right, ast.Constant)
+        ):
             return node
         op_fn = _BIN_OPS.get(type(node.op))
         if op_fn is None:
             return node
-        if isinstance(node.op, (ast.Pow, ast.LShift)) and isinstance(node.right.value, int) and node.right.value > 64:
+
+        if (
+            isinstance(node.op, (ast.Pow, ast.LShift))
+            and isinstance(node.right.value, int)
+            and node.right.value > 64
+        ):
             return node
         try:
             result = op_fn(node.left.value, node.right.value)
@@ -418,7 +464,9 @@ class PeepholeOptimizer(ast.NodeTransformer):
 
 def _is_simple_line(line: str) -> bool:
     s = line.strip()
-    return not (not s or s.startswith("#") or s.endswith(":"))
+    if not s or s.startswith("#") or s.endswith(":"):
+        return False
+    return True
 
 
 def _leading_ws(line: str) -> str:
@@ -436,12 +484,18 @@ def join_simple_lines(text: str) -> str:
             out.append(line)
             i += 1
             continue
+
         indent = _leading_ws(line)
         group = [line.strip()]
         j = i + 1
-        while j < len(lines) and _is_simple_line(lines[j]) and _leading_ws(lines[j]) == indent:
+        while (
+            j < len(lines)
+            and _is_simple_line(lines[j])
+            and _leading_ws(lines[j]) == indent
+        ):
             group.append(lines[j].strip())
             j += 1
+
         if len(group) > 1:
             out.append(indent + "; ".join(group))
         else:
@@ -450,17 +504,19 @@ def join_simple_lines(text: str) -> str:
     return "\n".join(out)
 
 
-_STUB_HEADER: str = "import base64 as _b,zlib as _z\nexec(_z.decompress(_b.b85decode(_p)))\n"
+_STUB_HEADER = "import base64 as _b,zlib as _z\nexec(_z.decompress(_b.b85decode(_p)))\n"
 
 
 def wrap_payload(source: str, *, level: int = 9) -> str:
-
     raw = source.encode("utf-8")
     packed = zlib.compress(raw, level)
     b85 = base64.b85encode(packed).decode("ascii")
+
     chunk = 100
     lines = [b85[k : k + chunk] for k in range(0, len(b85), chunk)]
+
     payload_literal = "_p=(" + "\n".join(f'"{ln}"' for ln in lines) + ")"
+
     header = (
         f"# Compressed Python payload  "
         f"({len(raw)} -> {len(packed)} bytes zlib, "
@@ -473,6 +529,7 @@ def wrap_payload(source: str, *, level: int = 9) -> str:
 def _render_file(filepath: str, tree: ast.AST) -> str:
     tree = FutureImportGuard().visit(tree)
     ast.fix_missing_locations(tree)
+
     minified = ast.unparse(tree)
     minified = join_simple_lines(minified)
     body_lines = [ln for ln in minified.splitlines() if ln.strip()]
@@ -480,29 +537,34 @@ def _render_file(filepath: str, tree: ast.AST) -> str:
 
 
 def compress_files(file_paths: Sequence[str]) -> None:
-    from dh import atomic_write, cprint
-
     name_map: dict[str, str] = {}
     name_gen = generate_short_names()
     parsed_trees: list[tuple[str, ast.AST]] = []
     removed_imports: list[str] = []
+
     for filepath in file_paths:
         path = Path(filepath)
         if not path.exists():
             print(f"Warning: File '{filepath}' not found. Skipping.", file=sys.stderr)
             continue
+
         tree = ast.parse(path.read_text(encoding="utf-8"), filename=filepath)
+
         tree = StripDocstringsAndTypes().visit(tree)
         ast.fix_missing_locations(tree)
         NameCollector(name_map, name_gen).visit(tree)
+
         stripper = StdlibImportStripper()
         tree = stripper.visit(tree)
         ast.fix_missing_locations(tree)
         removed_imports.extend(stripper.removed)
+
         parsed_trees.append((filepath, tree))
+
     if not parsed_trees:
         cprint("Nothing to compress.")
         return
+
     blocks: list[str] = []
     for filepath, tree in parsed_trees:
         tree = NameRenamer(name_map).visit(tree)
@@ -510,7 +572,9 @@ def compress_files(file_paths: Sequence[str]) -> None:
         tree = PeepholeOptimizer().visit(tree)
         ast.fix_missing_locations(tree)
         blocks.append(_render_file(filepath, tree))
+
     compressed = "\n\n".join(blocks)
+
     if removed_imports:
         uniq = sorted(set(removed_imports))
         compressed += (
@@ -518,19 +582,25 @@ def compress_files(file_paths: Sequence[str]) -> None:
             "# Re-add them (or ensure they are globally available) before running:\n"
             + "\n".join(f"#   {imp}" for imp in uniq)
         )
+
     if len(parsed_trees) == 1:
         src = Path(parsed_trees[0][0])
         stub_path = src.with_name(f"{src.stem}_compressed.py")
         txt_path = src.with_name(f"{src.stem}_compressed.txt")
-        atomic_write(stub_path, wrap_payload(compressed), encoding="utf-8")
-        atomic_write(txt_path, compressed, encoding="utf-8")
+
+        stub_path.write_text(wrap_payload(compressed), encoding="utf-8")
+        txt_path.write_text(compressed, encoding="utf-8")
+
         target = stub_path
     else:
         txt_path = Path("compressed.txt")
         stub_path = Path("compressed_stub.py")
-        atomic_write(txt_path, compressed, encoding="utf-8")
-        atomic_write(stub_path, wrap_payload(compressed), encoding="utf-8")
+
+        txt_path.write_text(compressed, encoding="utf-8")
+        stub_path.write_text(wrap_payload(compressed), encoding="utf-8")
+
         target = stub_path
+
     raw_sz = len(compressed.encode("utf-8"))
     stub_sz = target.stat().st_size
     ratio = raw_sz / stub_sz if stub_sz else 0.0
@@ -544,8 +614,7 @@ def compress_files(file_paths: Sequence[str]) -> None:
 
 
 def get_python_files() -> list[str]:
-
-    return [str(p) for p in Path().rglob("*.py") if p.is_file()]
+    return [str(p) for p in Path(".").rglob("*.py") if p.is_file()]
 
 
 def main(argv: list[str]) -> int:
@@ -557,6 +626,7 @@ def main(argv: list[str]) -> int:
         print(f"Processing {len(files)} Python file(s) from current directory...")
         compress_files(files)
         return 0
+
     compress_files(argv)
     return 0
 

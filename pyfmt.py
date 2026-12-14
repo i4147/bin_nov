@@ -1,50 +1,54 @@
 #!/data/data/com.termux/files/usr/bin/env python
-
 """
-HTML, CSS, JS and JSON formatter with several backends. The format subcommand beautifies with tree-sitter (HTML), js-beautifier, prettier or prettify (--tool), the list-large one reports the big HTML files; it can move the failures with --move-errors-to and runs the batches with the chosen executor.
+fmt.py — unified HTML/CSS/JS/JSON formatting tool.
 
-Usage:
-    pyfmt {format,list-large} [options] [paths ...]
+Merges the behaviors of the following scripts into one CLI:
 
-Positional arguments:
-    paths ... Files or directories to scan (default: $HOME).
+    bightml.py     ->  python fmt.py list-large --min-size-mb 1
+    htmlformat.py  ->  python fmt.py format --tool treesitter [paths...]
+    pret3.py       ->  python fmt.py format --tool jsbeautifier --ext .js .css .html
+    pret4.py       ->  python fmt.py format --tool prettier --move-errors-to error
+    pretp.py       ->  python fmt.py format --tool prettier --npx --progress --executor thread
+    pretret.py     ->  python fmt.py format --tool prettier --translate-path
+    prettify.py    ->  python fmt.py format --tool prettify
+    pypret.py      ->  python fmt.py format --tool jsbeautifier --ext .js .html .css .json
 
-Subcommands:
-    list-large List HTML files larger than a size threshold (bightml.py). format Beautify / reformat files using the selected backend.
+Third-party packages (installed on demand, only when the matching backend is used):
+    tree-sitter, tree-sitter-html    (--tool treesitter)
+    jsbeautifier                     (--tool jsbeautifier)
+    beautifulsoup4, cssbeautifier, yapf   (--tool prettify)
+    tqdm                             (optional, enables --progress)
+    prettier / npx prettier          (external CLI, --tool prettier)
 
-Options:
-    -v, --verbose Enable debug logging. --min-size-mb Minimum size in MiB (default: 1.0). --tool Formatting backend. -e, --ext Override file extensions (e.g. --ext .js .css). --executor Parallelism strategy (default: auto). --dry-run List files that would be processed without modifying them. --progress Show a tqdm progress bar (requires tqdm). --move-errors-to Move failed files into a DIR next to them (pret4.py). --skip-dir Directory names to skip while scanning. --max-bytes Tree-sitter: skip files larger than this (default: 50 MiB). ... plus 5 more; run pyfmt --help for the full list.
-
-Examples:
-    $ pyfmt format --tool prettier dist/ $ pyfmt list-large --min-size-mb 2
-
-Command-line script:
-    run python pyfmt.py or the pyfmt command.
-
+Examples
+--------
+    python fmt.py list-large --min-size-mb 2
+    python fmt.py format --tool treesitter src/ --jobs 4
+    python fmt.py format --tool jsbeautifier --ext .js .css .html
+    python fmt.py format --tool prettier --npx --progress
+    python fmt.py format --tool prettier --move-errors-to error --skip-dir error
+    python fmt.py format --tool prettify .
 """
 
 from __future__ import annotations
 
-import json
-import shutil
-from concurrent.futures import ProcessPoolExecutor, ThreadPoolExecutor, as_completed
-from functools import partial
-
 import argparse
+import json
+import logging
+import shutil
+import subprocess
+import sys
+from collections.abc import Callable, Iterable, Iterator, Sequence
+from concurrent.futures import ProcessPoolExecutor, ThreadPoolExecutor, as_completed
 from dataclasses import dataclass
-from typing import TYPE_CHECKING
-
+from functools import partial
 from pathlib import Path
+from typing import Optional
 
-from loguru import logger
-from typing import Any, Optional
-from collections.abc import Callable, Iterable, Sequence
+LOG = logging.getLogger("fmt")
 
-
-LOG = logger
 HTML_EXTS: set[str] = {".html", ".htm", ".xhtml"}
 JSBEAUTIFIER_EXTS: set[str] = {".js", ".css", ".html", ".htm", ".json"}
-
 PRETTIER_EXTS: set[str] = {
     ".js",
     ".css",
@@ -57,6 +61,7 @@ PRETTIER_EXTS: set[str] = {
     ".tsx",
 }
 PRETTIFY_EXTS: set[str] = {".html", ".htm", ".css", ".js"}
+
 DEFAULT_EXTS_BY_TOOL: dict[str, set[str]] = {
     "treesitter": HTML_EXTS,
     "jsbeautifier": JSBEAUTIFIER_EXTS,
@@ -65,7 +70,7 @@ DEFAULT_EXTS_BY_TOOL: dict[str, set[str]] = {
 }
 
 
-@dataclass(slots=True)
+@dataclass
 class FileResult:
     path: Path
     success: bool
@@ -78,16 +83,32 @@ class FileResult:
 def read_text(path: Path, max_bytes: int = 0) -> Optional[str]:
     try:
         if max_bytes and path.stat().st_size > max_bytes:
-            LOG.warning("File too large ({} bytes): {}", path.stat().st_size, path)
+            LOG.warning("File too large (%d bytes): %s", path.stat().st_size, path)
             return None
         try:
             return path.read_text(encoding="utf-8")
         except UnicodeDecodeError:
-            LOG.debug("UTF-8 decode failed, trying latin-1: {}", path)
+            LOG.debug("UTF-8 decode failed, trying latin-1: %s", path)
             return path.read_text(encoding="latin-1")
     except OSError as exc:
-        LOG.error("Failed to read {}: {}", path, exc)
+        LOG.error("Failed to read %s: %s", path, exc)
         return None
+
+
+def atomic_write(path: Path, text: str) -> bool:
+    tmp = path.with_suffix(path.suffix + ".tmp")
+    try:
+        tmp.write_text(text, encoding="utf-8")
+        tmp.replace(path)
+        return True
+    except Exception as exc:
+        LOG.error("Failed to write %s: %s", path, exc)
+        try:
+            if tmp.exists():
+                tmp.unlink()
+        except OSError:
+            pass
+        return False
 
 
 def discover(
@@ -95,7 +116,6 @@ def discover(
     exts: set[str],
     skip_dir_names: Iterable[str] = (),
 ) -> list[Path]:
-
     seen: set[Path] = set()
     skip = set(skip_dir_names)
     out: list[Path] = []
@@ -117,7 +137,7 @@ def discover(
                 seen.add(key)
                 out.append(f)
         else:
-            LOG.warning("Path does not exist: {}", p)
+            LOG.warning("Path does not exist: %s", p)
     return out
 
 
@@ -134,42 +154,46 @@ def _unique_path(target: Path) -> Path:
 
 
 def _move_to_error(path: Path, dest_dir: str) -> None:
-
     target_dir = path.parent / dest_dir
     try:
         target_dir.mkdir(parents=True, exist_ok=True)
         dest = _unique_path(target_dir / path.name)
         shutil.move(str(path), str(dest))
     except Exception as exc:
-        LOG.error("Failed to move {} -> {}: {}", path, target_dir, exc)
+        LOG.error("Failed to move %s -> %s: %s", path, target_dir, exc)
 
 
 class HtmlTagFormatter:
-    INLINE_TAGS: frozenset[str] = frozenset({
-        "b",
-        "i",
-        "u",
-        "em",
-        "strong",
-        "code",
-        "small",
-        "sub",
-        "sup",
-    })
+    INLINE_TAGS: frozenset[str] = frozenset(
+        {
+            "b",
+            "i",
+            "u",
+            "em",
+            "strong",
+            "code",
+            "small",
+            "sub",
+            "sup",
+        }
+    )
 
     def __init__(self) -> None:
         try:
-            from tree_sitter import Language, Parser
             import tree_sitter_html as ts_html
+            from tree_sitter import Language, Parser
         except ImportError as exc:
-            msg = "Required packages not installed. Install with: pip install tree-sitter tree-sitter-html"
-            raise RuntimeError(msg) from exc
+            raise RuntimeError(
+                "Required packages not installed. "
+                "Install with: pip install tree-sitter tree-sitter-html"
+            ) from exc
         try:
             self._language = Language(ts_html.language())
             self._parser = Parser(self._language)
-        except Exception as exc:
-            msg = f"Failed to initialize Tree-sitter parser: {exc}"
-            raise RuntimeError(msg) from exc
+        except Exception as exc:  # pragma: no cover - init errors are env-specific
+            raise RuntimeError(
+                f"Failed to initialize Tree-sitter parser: {exc}"
+            ) from exc
 
     def format(self, src: str) -> tuple[str, int]:
         if not src.strip():
@@ -185,22 +209,24 @@ class HtmlTagFormatter:
                 out = out[:pos] + replacement + out[pos + length :]
             return self._collapse_blank_lines(out), len(edits)
         except Exception as exc:
-            LOG.error("Error formatting HTML: {}", exc)
+            LOG.error("Error formatting HTML: %s", exc)
             return src, 0
 
-    def _collect_edits(self, root: Any, src: str) -> list[tuple[int, str, int]]:
+    def _collect_edits(self, root, src: str) -> list[tuple[int, str, int]]:
         edits: list[tuple[int, str, int]] = []
-        stack: list[Any] = [root]
+        stack = [root]
         while stack:
             node = stack.pop()
             if node.type == "element":
                 tag = self._tag_name(node, src)
                 if tag and tag not in self.INLINE_TAGS:
                     start, end = node.start_byte, node.end_byte
+
                     line_start = src.rfind("\n", 0, start) + 1
                     prefix = src[line_start:start]
                     if prefix.strip() and not prefix.strip().endswith("\n"):
                         edits.append((start, "\n", 0))
+
                     nl = src.find("\n", end)
                     if nl == -1:
                         nl = len(src)
@@ -212,7 +238,7 @@ class HtmlTagFormatter:
         return edits
 
     @staticmethod
-    def _tag_name(element_node: Any, src: str) -> Optional[str]:
+    def _tag_name(element_node, src: str) -> Optional[str]:
         for child in element_node.children:
             if child.type == "start_tag":
                 for sub in child.children:
@@ -245,9 +271,9 @@ def _get_formatter() -> HtmlTagFormatter:
     return _FORMATTER_CACHE
 
 
-def _beautify_treesitter(path: Path, *, max_bytes: int = 50 * 1024 * 1024) -> FileResult:
-    from dh import atomic_write
-
+def _beautify_treesitter(
+    path: Path, *, max_bytes: int = 50 * 1024 * 1024
+) -> FileResult:
     src = read_text(path, max_bytes=max_bytes)
     if src is None:
         return FileResult(path, success=False, error="Failed to read file")
@@ -274,12 +300,10 @@ def _beautify_jsbeautifier(
     indent_size: int = 4,
     json_indent: int = 4,
 ) -> FileResult:
-
-    from dh import atomic_write
-
     src = read_text(path)
     if src is None:
         return FileResult(path, success=False, error="Failed to read file")
+
     ext = path.suffix.lower()
     try:
         if ext == ".json":
@@ -303,18 +327,63 @@ def _beautify_jsbeautifier(
         return FileResult(path, success=False, error=f"Missing dependency: {exc}")
     except Exception as exc:
         return FileResult(path, success=False, error=str(exc))
+
     modified = out != src
     if modified and not atomic_write(path, out):
         return FileResult(path, success=False, error="Failed to write file")
     return FileResult(path, success=True, modified=modified, bytes_processed=len(src))
 
 
-def _beautify_prettify(path: Path) -> FileResult:
-    from dh import atomic_write
+def _beautify_prettier(
+    path: Path,
+    *,
+    use_npx: bool = False,
+    translate_path: bool = False,
+    timeout: int = 300,
+) -> FileResult:
+    target = str(path)
+    if translate_path:
+        target = target.replace("/storage/emulated/0", "/sdcard")
 
+    cmd = (["npx", "prettier", "--write"] if use_npx else ["prettier", "--write"]) + [
+        target
+    ]
+
+    try:
+        before = path.stat().st_mtime_ns
+    except OSError:
+        before = 0
+
+    try:
+        proc = subprocess.run(
+            cmd,
+            capture_output=True,
+            text=True,
+            timeout=timeout,
+        )
+    except FileNotFoundError as exc:
+        return FileResult(path, success=False, error=f"prettier not found: {exc}")
+    except subprocess.TimeoutExpired:
+        return FileResult(path, success=False, error="Timeout")
+    except Exception as exc:
+        return FileResult(path, success=False, error=str(exc))
+
+    if proc.returncode != 0:
+        err = (proc.stderr or proc.stdout or "Unknown error").strip()
+        return FileResult(path, success=False, error=err)
+
+    try:
+        after = path.stat().st_mtime_ns
+    except OSError:
+        after = before
+    return FileResult(path, success=True, modified=(before != after))
+
+
+def _beautify_prettify(path: Path) -> FileResult:
     src = read_text(path)
     if src is None:
         return FileResult(path, success=False, error="Failed to read file")
+
     ext = path.suffix.lower()
     try:
         if ext in (".html", ".htm"):
@@ -335,6 +404,7 @@ def _beautify_prettify(path: Path) -> FileResult:
         return FileResult(path, success=False, error=f"Missing dependency: {exc}")
     except Exception as exc:
         return FileResult(path, success=False, error=str(exc))
+
     modified = out != src
     if modified and not atomic_write(path, out):
         return FileResult(path, success=False, error="Failed to write file")
@@ -350,8 +420,8 @@ def run_batch(
     progress: bool = False,
     move_errors_dir: Optional[str] = None,
 ) -> dict[str, int]:
-
     stats = {"ok": 0, "fail": 0, "modified": 0, "bytes": 0, "detail": 0}
+
     pbar = None
     if progress:
         try:
@@ -370,10 +440,10 @@ def run_batch(
                 stats["modified"] += 1
                 print(f"✓ Formatted: {result.path}")
             else:
-                LOG.debug("✓ Already formatted: {}", result.path)
+                LOG.debug("✓ Already formatted: %s", result.path)
         else:
             stats["fail"] += 1
-            LOG.error("✗ Failed: {} - {}", result.path, result.error)
+            LOG.error("✗ Failed: %s - %s", result.path, result.error)
             if move_errors_dir:
                 _move_to_error(result.path, move_errors_dir)
         if pbar is not None:
@@ -388,7 +458,7 @@ def run_batch(
                 futures = {pool.submit(worker, p): p for p in paths}
                 for fut in as_completed(futures):
                     handle(fut.result())
-        else:
+        else:  # "process"
             with ProcessPoolExecutor(max_workers=jobs) as pool:
                 futures = {pool.submit(worker, p): p for p in paths}
                 for fut in as_completed(futures):
@@ -396,11 +466,11 @@ def run_batch(
     finally:
         if pbar is not None:
             pbar.close()
+
     return stats
 
 
 def cmd_list_large(args: argparse.Namespace) -> int:
-
     root = Path.home()
     min_bytes = int(args.min_size_mb * 1024 * 1024)
     paths = args.paths or [root]
@@ -413,7 +483,7 @@ def cmd_list_large(args: argparse.Namespace) -> int:
                     shown = f
                 print(shown)
         except OSError as exc:
-            LOG.debug("stat failed for {}: {}", f, exc)
+            LOG.debug("stat failed for %s: %s", f, exc)
     return 0
 
 
@@ -430,7 +500,6 @@ def _normalise_exts(raw: Optional[Sequence[str]], tool: str) -> set[str]:
 
 
 def _make_worker(args: argparse.Namespace) -> Callable[[Path], FileResult]:
-
     tool = args.tool
     if tool == "treesitter":
         return partial(_beautify_treesitter, max_bytes=args.max_bytes)
@@ -440,37 +509,48 @@ def _make_worker(args: argparse.Namespace) -> Callable[[Path], FileResult]:
             indent_size=args.indent_size,
             json_indent=args.json_indent,
         )
+    if tool == "prettier":
+        return partial(
+            _beautify_prettier,
+            use_npx=args.npx,
+            translate_path=args.translate_path,
+            timeout=args.timeout,
+        )
     if tool == "prettify":
         return _beautify_prettify
-    msg = f"Unknown tool: {tool}"
-    raise ValueError(msg)
+    raise ValueError(f"Unknown tool: {tool}")
 
 
 def cmd_format(args: argparse.Namespace) -> int:
-    from dh import MAX_WORKERS
-
     exts = _normalise_exts(args.ext, args.tool)
+
     skip_dirs = list(args.skip_dir or [])
     if args.move_errors_to and args.move_errors_to not in skip_dirs:
         skip_dirs.append(args.move_errors_to)
+
     targets = discover(args.paths or [Path.cwd()], exts, skip_dir_names=skip_dirs)
     if not targets:
         LOG.warning("No matching files found")
         return 0
+
     print(f"Found {len(targets)} file(s)")
+
     if args.dry_run:
         for p in targets:
             print(f"Would process: {p}")
         return 0
+
     worker = _make_worker(args)
+
     executor = args.executor
     if executor == "auto":
         executor = "thread" if args.tool == "prettier" else "process"
+
     try:
         stats = run_batch(
             targets,
             worker,
-            jobs=MAX_WORKERS,
+            jobs=args.jobs,
             executor=executor,
             progress=args.progress,
             move_errors_dir=args.move_errors_to,
@@ -478,6 +558,7 @@ def cmd_format(args: argparse.Namespace) -> int:
     except KeyboardInterrupt:
         LOG.warning("Interrupted by user")
         return 130
+
     total = stats["ok"] + stats["fail"]
     print("\n" + "=" * 60)
     print("SUMMARY")
@@ -494,14 +575,28 @@ def cmd_format(args: argparse.Namespace) -> int:
 
 
 def build_parser() -> argparse.ArgumentParser:
-
     parser = argparse.ArgumentParser(
         prog="fmt",
         description="Unified HTML/CSS/JS/JSON formatter (merges 8 scripts).",
         formatter_class=argparse.RawDescriptionHelpFormatter,
+        epilog=(
+            "Original-script mapping:\n"
+            "  bightml.py     -> list-large --min-size-mb 1\n"
+            "  htmlformat.py  -> format --tool treesitter\n"
+            "  pret3.py       -> format --tool jsbeautifier --ext .js .css .html\n"
+            "  pret4.py       -> format --tool prettier --move-errors-to error\n"
+            "  pretp.py       -> format --tool prettier --npx --progress --executor thread\n"
+            "  pretret.py     -> format --tool prettier --translate-path\n"
+            "  prettify.py    -> format --tool prettify\n"
+            "  pypret.py      -> format --tool jsbeautifier --ext .js .html .css .json"
+        ),
     )
-    parser.add_argument("-v", "--verbose", action="store_true", help="Enable debug logging.")
+    parser.add_argument(
+        "-v", "--verbose", action="store_true", help="Enable debug logging."
+    )
+
     sub = parser.add_subparsers(dest="command", required=True)
+
     ll = sub.add_parser(
         "list-large",
         help="List HTML files larger than a size threshold (bightml.py).",
@@ -514,12 +609,12 @@ def build_parser() -> argparse.ArgumentParser:
         help="Files or directories to scan (default: $HOME).",
     )
     ll.add_argument(
-        "-m",
         "--min-size-mb",
         type=float,
         default=1.0,
         help="Minimum size in MiB (default: 1.0).",
     )
+
     fmt = sub.add_parser(
         "format",
         help="Beautify / reformat files using the selected backend.",
@@ -532,10 +627,9 @@ def build_parser() -> argparse.ArgumentParser:
         help="Files or directories to process (default: cwd).",
     )
     fmt.add_argument(
-        "-t",
         "--tool",
         required=True,
-        choices=["treesitter", "jsbeautifier", "prettify"],
+        choices=["treesitter", "jsbeautifier", "prettier", "prettify"],
         help="Formatting backend.",
     )
     fmt.add_argument(
@@ -546,92 +640,103 @@ def build_parser() -> argparse.ArgumentParser:
         help="Override file extensions (e.g. --ext .js .css).",
     )
     fmt.add_argument(
-        "-E",
+        "-j",
+        "--jobs",
+        type=int,
+        default=8,
+        help="Number of parallel workers (default: 8).",
+    )
+    fmt.add_argument(
         "--executor",
         choices=["auto", "process", "thread", "serial"],
         default="auto",
         help="Parallelism strategy (default: auto).",
     )
     fmt.add_argument(
-        "-d",
         "--dry-run",
         action="store_true",
         help="List files that would be processed without modifying them.",
     )
     fmt.add_argument(
-        "-p",
         "--progress",
         action="store_true",
         help="Show a tqdm progress bar (requires tqdm).",
     )
     fmt.add_argument(
-        "-M",
         "--move-errors-to",
         default=None,
         metavar="DIR",
         help="Move failed files into a DIR next to them (pret4.py).",
     )
     fmt.add_argument(
-        "-s",
         "--skip-dir",
         nargs="*",
         default=None,
         metavar="NAME",
         help="Directory names to skip while scanning.",
     )
+
+    # treesitter-only
     fmt.add_argument(
-        "-a",
         "--max-bytes",
         type=int,
         default=50 * 1024 * 1024,
         help="tree-sitter: skip files larger than this (default: 50 MiB).",
     )
+
+    # jsbeautifier-only
     fmt.add_argument(
-        "-i",
         "--indent-size",
         type=int,
         default=4,
         help="jsbeautifier: indentation width (default: 4).",
     )
     fmt.add_argument(
-        "-j",
         "--json-indent",
         type=int,
         default=4,
         help="jsbeautifier: indent for JSON re-serialization (default: 4).",
     )
+
+    # prettier-only
     fmt.add_argument(
-        "-n",
         "--npx",
         action="store_true",
         help="prettier: invoke via `npx prettier` (pretp.py).",
     )
     fmt.add_argument(
-        "-T",
         "--translate-path",
         action="store_true",
         help="prettier: rewrite /storage/emulated/0 -> /sdcard (pretret.py).",
     )
     fmt.add_argument(
-        "-I",
         "--timeout",
         type=int,
         default=300,
         help="prettier: per-file subprocess timeout in seconds (default: 300).",
     )
+
     return parser
 
 
 def main(argv: Optional[Sequence[str]] = None) -> int:
     parser = build_parser()
     args = parser.parse_args(argv)
+
+    logging.basicConfig(
+        level=logging.DEBUG if args.verbose else logging.INFO,
+        format="%(asctime)s - %(levelname)s - %(message)s",
+        datefmt="%Y-%m-%d %H:%M:%S",
+    )
+
     if args.command == "list-large":
         return cmd_list_large(args)
     if args.command == "format":
         return cmd_format(args)
+
     parser.print_help()
     return 1
 
 
 if __name__ == "__main__":
-    raise SystemExit(main())
+    sys.exit(main())

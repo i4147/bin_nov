@@ -1,16 +1,4 @@
 #!/data/data/com.termux/files/usr/bin/env python
-
-"""
-Group a list of movie URLs into one text file per movie. Reads the URLs from the given file, takes the name that follows /series/ in each URL and writes the URLs of each movie to split_movies/<movie>.txt with a sanitised file name.
-
-Usage:
-    split_movies_list MOVIES.txt
-
-Examples:
-    $ split_movies_list links.txt Runs as a script (python split_movies_list.py) in the directory it should act on; the module can also be imported.
-
-"""
-
 from __future__ import annotations
 
 import re
@@ -20,14 +8,12 @@ from urllib.parse import unquote
 
 
 def safe_filename(name: str) -> str:
-
     name = unquote(name).strip()
     name = re.sub(r'[<>:"/\\|?*\x00-\x1F]', "_", name)
     return name.strip(" .") or "unknown_movie"
 
 
 def extract_movie_name(url: str) -> str | None:
-
     parts = url.split("/")
     try:
         series_index = parts.index("series")
@@ -38,7 +24,6 @@ def extract_movie_name(url: str) -> str | None:
 
 
 def main() -> None:
-
     if len(sys.argv) < 2:
         print(f"Usage: python {Path(sys.argv[0]).name} movies.txt")
         sys.exit(1)
@@ -69,4 +54,4 @@ def main() -> None:
 
 
 if __name__ == "__main__":
-    raise SystemExit(main())
+    main()

@@ -1,27 +1,12 @@
 #!/data/data/com.termux/files/usr/bin/env python
-
-"""
-Deduplicate a quotes JSON file and sort it by author. Loads the list of {"quote", "author"} objects, drops the duplicate quotes (compared case-insensitively) and writes the list back sorted by author.
-
-Usage:
-    sort_quotes QUOTES.json
-
-Examples:
-    $ sort_quotes quotes.json Runs as a script (python sort_quotes.py) in the directory it should act on; the module can also be imported.
-
-"""
-
 from __future__ import annotations
 
 import json
-
-from typing import TYPE_CHECKING
-from pathlib import Path
+import os
 import sys
-from typing import Any, Iterable
 
 
-def dedup_quotes(quotes: Iterable[Any]):
+def dedup_quotes(quotes):
     seen = set()
     unique = []
     for q in quotes:
@@ -32,9 +17,8 @@ def dedup_quotes(quotes: Iterable[Any]):
     return unique
 
 
-def sort_quotes_by_author(path: str | Path) -> None:
-
-    if not Path(path).exists():
+def sort_quotes_by_author(path):
+    if not os.path.exists(path):
         print(f"Error: '{path}' could not be found.")
         return
     with open(path, "r", encoding="utf-8") as f:

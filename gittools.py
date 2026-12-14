@@ -1,1277 +1,874 @@
 #!/data/data/com.termux/files/usr/bin/env python
+"""GitHub repository toolkit — one CLI for all the original scripts.
 
-"""Multi-purpose git automation toolkit.
+Subcommands
+-----------
+clone      Parallel `git clone` (GitPython) of a repo list file.
+zip        Parallel ZIP download via GitHub's /zipball API (requests).
+dulwich    Pure-Python clone via dulwich with size limit + optional cleanup.
+fork       Fork a GitHub repo and clone the fork (adds `upstream` remote).
+gclone     Size-filtered single-shot clone of every entry in repos.txt.
+get-zip    Download one repo as a ZIP (token + progress bar).
+sparse     Sparse-checkout clone filtered by file extensions.
 
-Typer app with repo/history/stage/log/crypt subcommands for scanning and pulling many repositories, rewriting or pruning history, staging deletions and squashes, exporting logs and encrypting paths with age.
+Mapping from the original scripts
+---------------------------------
+  clone_repos.py         ->  python repotools.py clone
+  clonerepos.py          ->  python repotools.py zip
+  clonerepos_dulwich.py  ->  python repotools.py dulwich
+  forklone.py            ->  python repotools.py fork <user/repo>
+  gclone1.py             ->  python repotools.py gclone
+  get_zipped_repo.py     ->  python repotools.py get-zip <user/repo>
+  sparse_clone.py        ->  python repotools.py sparse <ext>... <url>...
+
+Third-party packages (install the ones you need):
+  requests, loguru                 (all subcommands)
+  GitPython   (`clone`, `fork`)    -> `pip install gitpython`
+  dulwich     (`dulwich`)          -> `pip install dulwich`
+  PyGithub    (`fork`, `get-zip`)  -> `pip install PyGithub`
+  python-dotenv (`fork`, `get-zip`)-> `pip install python-dotenv`
+  tqdm        (`get-zip`)          -> `pip install tqdm`
 """
 
 from __future__ import annotations
 
-import concurrent.futures
-import csv
-import fnmatch
-import json
+import argparse
+import io
 import os
 import shutil
-from dataclasses import asdict
-from datetime import timedelta, timezone
-
 import subprocess
-import urllib.error
-import urllib.request
-from datetime import datetime
-from typing import TYPE_CHECKING
-from dataclasses import dataclass, field
-from enum import StrEnum
-from pathlib import Path
 import sys
+import zipfile
+from concurrent.futures import ThreadPoolExecutor, as_completed
+from multiprocessing import Pool
+from pathlib import Path
+from typing import Callable, Iterable, Optional
+from urllib.parse import urlparse
 
-from rich.console import Console
-import typer
-from typing import Annotated, Any, Iterator, TextIO
-
-
-console = Console()
-err_console = Console(stderr=True)
-
-
-def _init_logging(verbose: bool) -> None:
-    from loguru import logger
-
-    logger.remove()
-    logger.add(
-        sys.stderr,
-        level="DEBUG" if verbose else "INFO",
-        format="<green>{time:HH:mm:ss}</green> | <level>{level: <7}</level> | {message}",
-        colorize=True,
-    )
+import requests
+from loguru import logger
 
 
-class OutputFormat(StrEnum):
-    json = "json"
-    jsonl = "jsonl"
-    csv = "csv"
-    markdown = "markdown"
-    table = "table"
-
-
-class ChangeMode(StrEnum):
-    added = "added"
-    modified = "modified"
-    deleted = "deleted"
-    changed = "changed"
-    all = "all"
-
-
-class CutMethod(StrEnum):
-    squash = "squash"
-    orphan = "orphan"
-
-
-class CreateBackend(StrEnum):
-    auto = "auto"
-    gh = "gh"
-    api = "api"
-
-
-app = typer.Typer(no_args_is_help=True, rich_markup_mode="rich")
-repo_app = typer.Typer(no_args_is_help=True)
-history_app = typer.Typer(no_args_is_help=True)
-stage_app = typer.Typer(no_args_is_help=True)
-log_app = typer.Typer(no_args_is_help=True)
-crypt_app = typer.Typer(no_args_is_help=True)
-app.add_typer(repo_app, name="repo", help="Multi-repo operations")
-app.add_typer(history_app, name="history", help="History rewriting / cleanup")
-app.add_typer(stage_app, name="stage", help="Stage & commit pending changes")
-app.add_typer(log_app, name="log", help="Inspect & export history")
-app.add_typer(crypt_app, name="crypt", help="git filter integration")
-
-
-@app.callback()
-def _main(
-    verbose: Annotated[bool, typer.Option("--verbose", "-v", help="Enable debug logging")] = False,
-) -> None:
-    _init_logging(verbose)
-
-
-def _git(
-    *args: str,
-    cwd: Path | None = None,
-    check: bool = True,
-    timeout: int = 60,
-) -> subprocess.CompletedProcess[str]:
-
-    from loguru import logger
-
-    try:
-        return subprocess.run(
-            ["git", *args],
-            cwd=str(cwd) if cwd else None,
-            capture_output=True,
-            text=True,
-            check=check,
-            timeout=timeout,
-        )
-    except FileNotFoundError as exc:
-        logger.error("git executable not found")
-        raise typer.Exit(1) from exc
-    except subprocess.TimeoutExpired as exc:
-        logger.error("git command timed out: {}", " ".join(args))
-        raise typer.Exit(1) from exc
-
-
-def _is_repo(path: Path) -> bool:
-    r = _git("rev-parse", "--is-inside-work-tree", cwd=path, check=False)
-    return r.returncode == 0 and r.stdout.strip() == "true"
-
-
-def _require_repo(path: Path) -> Path:
-    from loguru import logger
-
-    path = path.resolve()
-    if not _is_repo(path):
-        logger.error("{} is not a git repository", path)
-        raise typer.Exit(1)
-    return path
-
-
-def _current_branch(repo: Path) -> str | None:
-    r = _git("symbolic-ref", "--short", "-q", "HEAD", cwd=repo, check=False)
-    return r.stdout.strip() or None
-
-
-def _is_dirty(repo: Path) -> bool:
-    r = _git("status", "--porcelain", cwd=repo, check=False)
-    return bool(r.stdout.strip())
-
-
-def _cutoff(days: int) -> datetime:
-
-    return datetime.now(timezone.utc) - timedelta(days=days)
-
-
-def _find_repos(root: Path) -> list[Path]:
-
-    repos: list[Path] = []
-    for dirpath, dirnames, _ in os.walk(root):
-        p = Path(dirpath)
-        if (p / ".git").is_dir():
-            repos.append(p)
-            dirnames[:] = []
+def _load_repo_list(file_path: Path) -> list[str]:
+    if not file_path.exists():
+        logger.error(f"Error: {file_path} does not exist")
+        sys.exit(1)
+    with file_path.open() as fh:
+        repos = [line.strip() for line in fh if line.strip()]
+    if not repos:
+        logger.error(f"Error: No repositories found in {file_path}")
+        sys.exit(1)
     return repos
 
 
-def _confirm(prompt: str, yes: bool) -> bool:
-    from rich.prompt import Confirm
-
-    if yes:
-        return True
-    return Confirm.ask(prompt, default=False, console=console)
+def _is_valid_slug(slug: str) -> bool:
+    parts = slug.split("/")
+    return len(parts) == 2 and all(parts)
 
 
-@dataclass(slots=True)
-class Commit:
-    sha: str
-    subject: str
-    timestamp: int
-    parents: list[str]
-
-    @property
-    def short(self) -> str:
-        return self.sha[:8]
-
-    @property
-    def date(self) -> datetime:
-
-        return datetime.fromtimestamp(self.timestamp, tz=timezone.utc)
+def _human_size(n: int) -> str:
+    if n < 1024:
+        return f"{n}B"
+    if n < 1024**2:
+        return f"{n / 1024:.1f}KB"
+    if n < 1024**3:
+        return f"{n / 1024**2:.1f}MB"
+    return f"{n / 1024**3:.2f}GB"
 
 
-def _log_commits(repo: Path, ref: str = "HEAD") -> list[Commit]:
-    out = _git("log", "--format=%H%x00%s%x00%ct%x00%P", ref, cwd=repo, check=False).stdout
-    commits: list[Commit] = []
-    for line in out.splitlines():
-        if not line.strip():
-            continue
-        parts = line.split("\x00")
-        if len(parts) < 4:
-            continue
-        commits.append(
-            Commit(
-                sha=parts[0],
-                subject=parts[1],
-                timestamp=int(parts[2]),
-                parents=parts[3].split() if parts[3] else [],
-            )
-        )
-    return commits
+def _print_summary(
+    success: int,
+    existed: int,
+    failed: int,
+    total: int,
+    success_label: str = "Successfully cloned",
+) -> None:
+    print("-" * 40)
+    print("\nSummary:")
+    print(f"  ✅ {success_label}: {success}")
+    print(f"  ⏭️  Already existed: {existed}")
+    print(f"  ❌ Failed: {failed}")
+    print(f"  📊 Total: {total}")
 
 
-def _deleted_files(repo: Path) -> dict[str, str]:
-    out = _git(
-        "log",
-        "--diff-filter=D",
-        "--pretty=format:%H",
-        "--name-only",
-        cwd=repo,
-        check=False,
-    ).stdout
-    deletions: dict[str, str] = {}
-    current_sha: str | None = None
-    for line in out.splitlines():
-        line = line.strip()
-        if not line:
-            continue
-        if len(line) == 40 and " " not in line:
-            current_sha = line
-        elif current_sha and line not in deletions:
-            deletions[line] = current_sha
-    return deletions
+def _pool_consume(
+    pool: Pool,
+    jobs: list[tuple[str, object]],
+    result_handler: Callable[[str, bool, str], None],
+) -> None:
+    for slug, async_res in jobs:
+        try:
+            _, ok, msg = async_res.get()
+            result_handler(slug, ok, msg)
+        except Exception as exc:  # noqa: BLE001
+            logger.error(f"❌ {slug}: Unexpected error: {exc!s}")
 
 
-def _pending_historical_deletions(repo: Path) -> list[str]:
-    historical = set(_deleted_files(repo).keys())
-    if not historical:
-        return []
-    pending: list[str] = []
-    for line in _git("status", "--porcelain", cwd=repo, check=False).stdout.splitlines():
-        if len(line) < 4:
-            continue
-        code, path = line[:2], line[3:].strip()
-        if "D" in code and path in historical:
-            pending.append(path)
-    return pending
+def _load_dotenv_token(quiet: bool = False) -> Optional[str]:
+    from dotenv import load_dotenv
+
+    env_path = Path.home() / ".env"
+    if env_path.exists():
+        load_dotenv(env_path)
+        token = os.getenv("GITHUB_TOKEN")
+        if token:
+            if not quiet:
+                print(f"✓ Loaded GITHUB_TOKEN from {env_path}")
+            return token
+        if not quiet:
+            print(f"⚠️  {env_path} exists but GITHUB_TOKEN not found")
+    elif not quiet:
+        print("⚠️  ~/.env file not found")
+    return None
 
 
-def _path_ok(path: str, glob: str | None, exclude: str | None) -> bool:
-
-    if glob and not fnmatch.fnmatch(path, glob):
-        return False
-    return not (exclude and fnmatch.fnmatch(path, exclude))
-
-
-def _apply_mode(rec: CommitRecord, mode: ChangeMode) -> CommitRecord:
-    match mode:
-        case ChangeMode.added:
-            rec.modified, rec.deleted, rec.renamed = [], [], []
-        case ChangeMode.modified:
-            rec.added, rec.deleted, rec.renamed = [], [], []
-        case ChangeMode.deleted:
-            rec.added, rec.modified, rec.renamed = [], [], []
-        case ChangeMode.changed:
-            rec.renamed = []
-        case ChangeMode.all:
-            pass
-    return rec
-
-
-@dataclass(slots=True)
-class CommitRecord:
-    sha: str
-    short: str
-    author_name: str
-    author_email: str
-    committer_name: str
-    committer_email: str
-    authored_at: str
-    committed_at: str
-    message: str
-    parents: list[str]
-    added: list[str] = field(default_factory=list)
-    modified: list[str] = field(default_factory=list)
-    deleted: list[str] = field(default_factory=list)
-    renamed: list[dict[str, str]] = field(default_factory=list)
-    stats: dict[str, int] = field(default_factory=dict)
+def _gh_size_mb(owner: str, repo: str, token: Optional[str] = None) -> Optional[float]:
+    url = f"https://api.github.com/repos/{owner}/{repo}"
+    headers = {"Accept": "application/vnd.github.v3+json"}
+    if token:
+        headers["Authorization"] = f"token {token}"
+    try:
+        resp = requests.get(url, headers=headers, timeout=15)
+        resp.raise_for_status()
+        data = resp.json()
+        size = data.get("size")
+        if size is None:
+            print(f"⚠️ Warning: Could not retrieve size for {owner}/{repo} from API.")
+            return None
+        return round(size / 1024.0, 2)
+    except requests.exceptions.HTTPError as exc:
+        print(f"❌ API Error: {exc.response.status_code} for {owner}/{repo}")
+        if exc.response.status_code == 404:
+            print("   Repository not found or access denied.")
+        elif exc.response.status_code == 403:
+            print("   Rate limit exceeded or insufficient permissions.")
+        else:
+            print(f"   Response: {exc.response.text}")
+    except requests.exceptions.RequestException as exc:
+        print(f"❌ Network Error: Could not connect to GitHub API: {exc}")
+    except Exception as exc:  # noqa: BLE001
+        print(f"❌ An unexpected error occurred while fetching size: {exc}")
+    return None
 
 
-CSV_FIELDS: list[str] = [
-    "sha",
-    "short",
-    "author_name",
-    "author_email",
-    "committer_name",
-    "committer_email",
-    "authored_at",
-    "committed_at",
-    "message",
-    "parents",
-    "added",
-    "modified",
-    "deleted",
-    "renamed",
-    "files",
-    "insertions",
-    "deletions",
-]
+def _git_clone_one(slug: str, output_dir: Path) -> tuple[str, bool, str]:
+    from git import GitCommandError, Repo
+    from git.exc import InvalidGitRepositoryError
+
+    if not _is_valid_slug(slug):
+        return slug, False, f"Invalid format: {slug} (expected user/repo)"
+
+    owner, repo = slug.split("/")
+    dest = output_dir / owner / repo
+
+    if dest.exists():
+        try:
+            Repo(dest)
+            return slug, True, f"Already exists: {dest}"
+        except InvalidGitRepositoryError:
+            return slug, False, f"Directory exists but is not a git repo: {dest}"
+
+    dest.parent.mkdir(parents=True, exist_ok=True)
+    url = f"https://github.com/{slug}.git"
+    try:
+        Repo.clone_from(url, dest, depth=1, single_branch=True)
+        return slug, True, f"Successfully cloned to {dest}"
+    except GitCommandError as exc:
+        if dest.exists():
+            shutil.rmtree(dest, ignore_errors=True)
+        return slug, False, f"Clone failed: {str(exc).strip()}"
+    except Exception as exc:  # noqa: BLE001
+        if dest.exists():
+            shutil.rmtree(dest, ignore_errors=True)
+        return slug, False, f"Error: {exc!s}"
 
 
-def _row(rec: CommitRecord) -> dict[str, Any]:
-    return {
-        "sha": rec.sha,
-        "short": rec.short,
-        "author_name": rec.author_name,
-        "author_email": rec.author_email,
-        "committer_name": rec.committer_name,
-        "committer_email": rec.committer_email,
-        "authored_at": rec.authored_at,
-        "committed_at": rec.committed_at,
-        "message": rec.message,
-        "parents": ";".join(rec.parents),
-        "added": ";".join(rec.added),
-        "modified": ";".join(rec.modified),
-        "deleted": ";".join(rec.deleted),
-        "renamed": ";".join(f"{r['from']}->{r['to']}" for r in rec.renamed),
-        "files": rec.stats.get("files", 0),
-        "insertions": rec.stats.get("insertions", 0),
-        "deletions": rec.stats.get("deletions", 0),
-    }
+def cmd_clone(args: argparse.Namespace) -> int:
+    repo_file = Path(args.file)
+    out_dir = Path(args.output)
+    repos = _load_repo_list(repo_file)
 
+    print(f"Found {len(repos)} repositories to clone")
 
-def _write_json(records: Iterator[CommitRecord], out: TextIO) -> int:
-
-    data = [asdict(r) for r in records]
-    json.dump(data, out, indent=2, default=str)
-    out.write("\n")
-    return len(data)
-
-
-def _write_jsonl(records: Iterator[CommitRecord], out: TextIO) -> int:
-
-    n = 0
-    for r in records:
-        out.write(json.dumps(asdict(r), default=str) + "\n")
-        n += 1
-    return n
-
-
-def _write_csv(records: Iterator[CommitRecord], out: TextIO) -> int:
-
-    writer = csv.DictWriter(out, fieldnames=CSV_FIELDS)
-    writer.writeheader()
-    n = 0
-    for r in records:
-        writer.writerow(_row(r))
-        n += 1
-    return n
-
-
-def _write_markdown(records: Iterator[CommitRecord], out: TextIO) -> int:
-    cols = [
-        "short",
-        "author_name",
-        "authored_at",
-        "added",
-        "modified",
-        "deleted",
-        "renamed",
-    ]
-    out.write("| " + " | ".join(cols) + " |\n")
-    out.write("| " + " | ".join("---" for _ in cols) + " |\n")
-    n = 0
-    for r in records:
-        row = _row(r)
-        cells = [str(row[c]).replace("|", "\\|") for c in cols]
-        out.write("| " + " | ".join(cells) + " |\n")
-        n += 1
-    return n
-
-
-def _write_table(records: Iterator[CommitRecord], out: TextIO) -> int:
-    from rich.table import Table
-
-    rows = [_row(r) for r in records]
-    if not rows:
+    if args.dry_run:
+        print("\nDry run - would clone:")
+        for slug in repos:
+            if _is_valid_slug(slug):
+                owner, repo = slug.split("/")
+                dest = out_dir / owner / repo
+                flag = "EXISTS" if dest.exists() else "NEW"
+                print(f"  [{flag}] {slug} -> {dest}")
+            else:
+                print(f"  [INVALID] {slug}")
         return 0
-    table = Table(show_header=True, header_style="bold")
-    for c in CSV_FIELDS:
-        table.add_column(c)
-    for row in rows:
-        table.add_row(*[str(row[c]) for c in CSV_FIELDS])
-    Console(file=out, force_terminal=False, width=200).print(table)
-    return len(rows)
+
+    counters = {"ok": 0, "existed": 0, "failed": 0}
+
+    def handle(slug: str, ok: bool, msg: str) -> None:
+        if ok and "Already exists" in msg:
+            counters["existed"] += 1
+            print(f"⏭️  {slug}: {msg}")
+        elif ok:
+            counters["ok"] += 1
+            print(f"✅ {slug}: {msg}")
+        else:
+            counters["failed"] += 1
+            print(f"❌ {slug}: {msg}")
+
+    print(f"\nCloning with {args.workers} parallel workers to {out_dir.absolute()}")
+    print("-" * 40)
+
+    with Pool(processes=args.workers) as pool:
+        jobs = [
+            (slug, pool.apply_async(_git_clone_one, (slug, out_dir))) for slug in repos
+        ]
+        _pool_consume(pool, jobs, handle)
+
+    _print_summary(counters["ok"], counters["existed"], counters["failed"], len(repos))
+    return 0
 
 
-WRITERS: dict[str, Any] = {
-    "json": _write_json,
-    "jsonl": _write_jsonl,
-    "csv": _write_csv,
-    "markdown": _write_markdown,
-    "table": _write_table,
-}
+def _zip_download_one(
+    slug: str, output_dir: Path, timeout: int
+) -> tuple[str, bool, str]:
+    if not _is_valid_slug(slug):
+        return slug, False, f"Invalid format: {slug}"
+
+    owner, repo = slug.split("/")
+    dest = output_dir / owner / repo
+    if dest.exists():
+        return slug, True, f"Already exists: {dest}"
+
+    dest.parent.mkdir(parents=True, exist_ok=True)
+    url = f"https://api.github.com/repos/{slug}/zipball"
+    try:
+        resp = requests.get(url, timeout=timeout, stream=True)
+        resp.raise_for_status()
+        with zipfile.ZipFile(io.BytesIO(resp.content)) as zf:
+            top_dir = zf.namelist()[0].split("/")[0]
+            tmp = dest.parent / f"_temp_{repo}"
+            zf.extractall(tmp)
+            inner = tmp / top_dir
+            if inner.exists():
+                dest.mkdir(parents=True, exist_ok=True)
+                for item in inner.iterdir():
+                    shutil.move(str(item), str(dest / item.name))
+                shutil.rmtree(tmp)
+            else:
+                shutil.move(str(tmp), str(dest))
+        return slug, True, f"Successfully downloaded to {dest}"
+    except requests.RequestException as exc:
+        return slug, False, f"Download failed: {exc!s}"
+    except zipfile.BadZipFile:
+        return slug, False, "Invalid ZIP file received"
+    except Exception as exc:  # noqa: BLE001
+        if dest.exists():
+            shutil.rmtree(dest, ignore_errors=True)
+        return slug, False, f"Error: {exc!s}"
 
 
-def _iter_git_log(
-    repo: Path,
-    *,
-    ref: str = "HEAD",
-    since: str | None = None,
-    until: str | None = None,
-    author: str | None = None,
-    max_count: int | None = None,
-    first_parent: bool = False,
-    path_glob: str | None = None,
-    exclude_glob: str | None = None,
-    mode: ChangeMode = ChangeMode.changed,
-    rename: bool = False,
-) -> Iterator[CommitRecord]:
+def cmd_zip(args: argparse.Namespace) -> int:
+    repo_file = Path(args.file)
+    out_dir = Path(args.output)
+    repos = _load_repo_list(repo_file)
 
-    from loguru import logger
+    print(f"Found {len(repos)} repositories to download")
 
-    args = [
-        "git",
-        "-C",
-        str(repo),
-        "log",
-        "--format=%x1e%H%x1f%h%x1f%an%x1f%ae%x1f%cn%x1f%ce%x1f%aI%x1f%cI%x1f%s%x1f%P",
-        "--name-status",
-        "-z",
-    ]
-    args.append("-M" if rename else "--no-renames")
-    if first_parent:
-        args.append("--first-parent")
-    if since:
-        args.append(f"--since={since}")
-    if until:
-        args.append(f"--until={until}")
-    if author:
-        args.append(f"--author={author}")
-    if max_count:
-        args.append(f"-n{max_count}")
-    args.append(ref)
+    if args.dry_run:
+        print("\nDry run - would download:")
+        for slug in repos:
+            if _is_valid_slug(slug):
+                owner, repo = slug.split("/")
+                dest = out_dir / owner / repo
+                flag = "EXISTS" if dest.exists() else "NEW"
+                print(f"  [{flag}] {slug} -> {dest}")
+            else:
+                print(f"  [INVALID] {slug}")
+        return 0
 
-    proc = subprocess.run(args, capture_output=True, text=True, check=False)
-    if proc.returncode != 0:
-        if "does not have any commits" in proc.stderr:
-            return
-        logger.error("git log failed: {}", proc.stderr.strip())
-        raise typer.Exit(1)
+    counters = {"ok": 0, "existed": 0, "failed": 0}
 
-    for chunk in proc.stdout.split("\x1e")[1:]:
-        nl = chunk.find("\n")
-        if nl < 0:
-            continue
-        header = chunk[:nl].split("\x1f")
-        if len(header) < 10:
-            continue
-        sha, short, an, ae, cn, ce, ai, ci, msg, parents_str = header[:10]
-        parents = parents_str.split() if parents_str.strip() else []
-        tokens = chunk[nl + 1 :].split("\0")
-        added, modified, deleted, renamed = [], [], [], []
-        i = 0
-        while i < len(tokens):
-            tok = tokens[i]
-            if not tok:
-                i += 1
-                continue
-            code = tok[0]
-            if code in ("R", "C"):
-                if i + 2 >= len(tokens):
-                    break
-                old, new = tokens[i + 1], tokens[i + 2]
-                i += 3
-                if not _path_ok(new, path_glob, exclude_glob):
-                    continue
-                if code == "R":
-                    renamed.append({"from": old, "to": new})
+    def handle(slug: str, ok: bool, msg: str) -> None:
+        if ok and "Already exists" in msg:
+            counters["existed"] += 1
+            print(f"⏭️  {slug}: {msg}")
+        elif ok:
+            counters["ok"] += 1
+            print(f"✅ {slug}: {msg}")
+        else:
+            counters["failed"] += 1
+            logger.error(f"❌ {slug}: {msg}")
+
+    print(f"\nDownloading with {args.workers} parallel workers to {out_dir.absolute()}")
+    print("-" * 40)
+
+    with Pool(processes=args.workers) as pool:
+        jobs = [
+            (slug, pool.apply_async(_zip_download_one, (slug, out_dir, args.timeout)))
+            for slug in repos
+        ]
+        _pool_consume(pool, jobs, handle)
+        pool.close()
+        pool.join()
+
+    _print_summary(
+        counters["ok"],
+        counters["existed"],
+        counters["failed"],
+        len(repos),
+        success_label="Successfully downloaded",
+    )
+    return 0
+
+
+def _dulwich_size_check(slug: str, max_bytes: int) -> tuple[bool, int]:
+    url = f"https://api.github.com/repos/{slug}"
+    try:
+        resp = requests.get(url, timeout=10)
+        if resp.status_code == 200:
+            raw = resp.json().get("size", 0)
+            size_kb = int(raw) if isinstance(raw, (int, float, str)) else 0
+            size_bytes = size_kb * 1024
+            return size_bytes <= max_bytes, size_bytes
+        return True, 0
+    except Exception:  # noqa: BLE001
+        return True, 0
+
+
+def _dulwich_clone_one(
+    slug: str, output_dir: Path, max_bytes: int
+) -> tuple[str, bool, str]:
+    from dulwich import porcelain
+    from dulwich.errors import NotGitRepository
+    from dulwich.repo import Repo as DulwichRepo
+
+    if not _is_valid_slug(slug):
+        return slug, False, f"Invalid format: {slug} (expected user/repo)"
+
+    owner, repo = slug.split("/")
+    dest = output_dir / owner / repo
+
+    if dest.exists():
+        try:
+            DulwichRepo(str(dest))
+            return slug, True, f"Already exists: {dest}"
+        except NotGitRepository:
+            return slug, False, f"Directory exists but is not a git repo: {dest}"
+
+    fits, size_bytes = _dulwich_size_check(slug, max_bytes)
+    if not fits:
+        return (
+            slug,
+            False,
+            f"Too large ({_human_size(size_bytes)} > {max_bytes // (1024 * 1024)}MB)",
+        )
+
+    dest.parent.mkdir(parents=True, exist_ok=True)
+    url = f"https://github.com/{slug}.git"
+    try:
+        porcelain.clone(url, str(dest), depth=1, bare=False)
+        return slug, True, f"Successfully cloned to {dest} ({_human_size(size_bytes)})"
+    except Exception as exc:  # noqa: BLE001
+        if dest.exists():
+            shutil.rmtree(dest, ignore_errors=True)
+        return slug, False, f"Clone failed: {exc!s}"
+
+
+def cmd_dulwich(args: argparse.Namespace) -> int:
+    repo_file = Path(args.file)
+    out_dir = Path(args.output)
+    max_bytes = args.max_size * 1024 * 1024
+    repos = _load_repo_list(repo_file)
+
+    print(f"Found {len(repos)} repositories to clone")
+    print(f"Max repo size: {args.max_size}MB")
+
+    if args.dry_run:
+        print("\nDry run - checking sizes:")
+        for slug in repos:
+            if _is_valid_slug(slug):
+                owner, repo = slug.split("/")
+                dest = out_dir / owner / repo
+                fits, size = _dulwich_size_check(slug, max_bytes)
+                if dest.exists():
+                    print(f"  [EXISTS] {slug} -> {dest}")
+                elif not fits:
+                    print(f"  [TOO LARGE] {slug} ({_human_size(size)})")
                 else:
-                    added.append(new)
+                    print(f"  [OK] {slug} -> {dest} ({_human_size(size)})")
             else:
-                if i + 1 >= len(tokens):
-                    break
-                path = tokens[i + 1]
-                i += 2
-                if not _path_ok(path, path_glob, exclude_glob):
-                    continue
-                if code == "A":
-                    added.append(path)
-                elif code == "D":
-                    deleted.append(path)
-                elif code in ("M", "T"):
-                    modified.append(path)
-        rec = CommitRecord(
-            sha=sha,
-            short=short,
-            author_name=an,
-            author_email=ae,
-            committer_name=cn,
-            committer_email=ce,
-            authored_at=ai,
-            committed_at=ci,
-            message=msg.strip(),
-            parents=parents,
-            added=sorted(added),
-            modified=sorted(modified),
-            deleted=sorted(deleted),
-            renamed=renamed,
-            stats={},
-        )
-        yield _apply_mode(rec, mode)
+                print(f"  [INVALID] {slug}")
+        return 0
 
+    counters = {"ok": 0, "existed": 0, "failed": 0}
+    success_slugs: set[str] = set()
 
-def _gh_available() -> bool:
-
-    return shutil.which("gh") is not None
-
-
-def _gh_repo_create(name: str, private: bool, description: str | None, branch: str) -> None:
-
-    from loguru import logger
-
-    cwd = Path.cwd().resolve()
-    if not (cwd / ".git").is_dir():
-        _git("init", "-b", branch, cwd=cwd)
-    _git("add", "-A", cwd=cwd)
-    if _git("status", "--porcelain", cwd=cwd).stdout.strip():
-        _git("commit", "-m", "Initial commit", cwd=cwd)
-    _git("branch", "-M", branch, cwd=cwd)
-    args = [
-        "gh",
-        "repo",
-        "create",
-        name,
-        "--source",
-        ".",
-        "--remote",
-        "origin",
-        "--push",
-    ]
-    args.append("--private" if private else "--public")
-    if description:
-        args.extend(["--description", description])
-    r = subprocess.run(args, capture_output=True, text=True, check=False)
-    if r.returncode != 0:
-        logger.error("gh repo create failed: {}", r.stderr.strip())
-        raise typer.Exit(1)
-    console.print(f"[green]✓[/green] {r.stdout.strip()}")
-
-
-def _github_api_request(token: str, method: str, url: str, data: dict[str, Any] | None = None) -> dict[str, Any]:
-
-    body = json.dumps(data).encode() if data is not None else None
-    req = urllib.request.Request(url, data=body, method=method)
-    req.add_header("Authorization", f"token {token}")
-    req.add_header("Accept", "application/vnd.github+json")
-    req.add_header("User-Agent", "gitool/1.0")
-    if data is not None:
-        req.add_header("Content-Type", "application/json")
-    try:
-        with urllib.request.urlopen(req, timeout=30) as resp:
-            content = resp.read().decode()
-            return json.loads(content) if content else {}
-    except urllib.error.HTTPError as exc:
-        body = exc.read().decode()
-        try:
-            msg = json.loads(body).get("message", body)
-        except Exception:
-            msg = body
-        msg_0 = f"GitHub API error {exc.code}: {msg}"
-        raise RuntimeError(msg_0) from exc
-
-
-def _api_repo_create(token: str, name: str, private: bool, description: str | None) -> dict[str, Any]:
-    payload: dict[str, Any] = {"name": name, "private": private, "auto_init": False}
-    if description:
-        payload["description"] = description
-    try:
-        return _github_api_request(token, "POST", "https://api.github.com/user/repos", payload)
-    except RuntimeError as exc:
-        if "422" not in str(exc):
-            raise
-        user = _github_api_request(token, "GET", "https://api.github.com/user")
-        login = user.get("login", "")
-        return {
-            "clone_url": f"https://github.com/{login}/{name}.git",
-            "ssh_url": f"git@github.com:{login}/{name}.git",
-        }
-
-
-@repo_app.command("scan")
-def repo_scan(
-    path: Annotated[Path, typer.Argument(help="Root directory to scan")] = Path(),
-    json_out: Annotated[bool, typer.Option("-j", "--json", help="Emit JSON")] = False,
-    check: Annotated[bool, typer.Option("-c", "--check", help="Exit 1 if any repo is dirty")] = False,
-) -> None:
-
-    from rich.progress import Progress, SpinnerColumn, TextColumn
-
-    root = path.resolve()
-    repos = _find_repos(root)
-    if not repos:
-        console.print("[yellow]No git repositories found.[/yellow]")
-        return
-
-    def probe(repo: Path) -> tuple[Path, bool, str]:
-        try:
-            r = _git("status", "--porcelain", cwd=repo, check=False, timeout=10)
-            if r.returncode != 0:
-                return repo, False, f"git error: {r.stderr.strip()}"
-            lines = [line for line in r.stdout.splitlines() if line.strip()]
-            if not lines:
-                return repo, False, ""
-            detail = ", ".join(lines[:5])
-            if len(lines) > 5:
-                detail += f" (+{len(lines) - 5} more)"
-            return repo, True, detail
-        except Exception as exc:
-            return repo, False, f"error: {exc}"
-
-    with Progress(SpinnerColumn(), TextColumn("{task.description}"), console=console) as prog:
-        task = prog.add_task(f"Scanning {len(repos)} repo(s)...", total=len(repos))
-        with concurrent.futures.ThreadPoolExecutor(max_workers=min(8, len(repos))) as pool:
-            futures = [pool.submit(probe, r) for r in repos]
-            results = []
-            for fut in concurrent.futures.as_completed(futures):
-                results.append(fut.result())
-                prog.advance(task)
-
-    dirty = [r for r in results if r[1]]
-
-    if json_out:
-        console.print_json(
-            json.dumps([
-                {
-                    "repo": str(p.relative_to(root)) if p != root else ".",
-                    "dirty": d,
-                    "detail": det,
-                }
-                for p, d, det in results
-            ])
-        )
-    else:
-        for p, d, detail in results:
-            rel = p.relative_to(root) if p != root else Path()
-            if d:
-                console.print(f"[red]✗[/red] [bold]{rel}[/bold]")
-                console.print(f"  └─ {detail}")
-            else:
-                console.print(f"[green]✓[/green] {rel}")
-
-    if dirty:
-        console.print(f"\n[yellow]⚠[/yellow] {len(dirty)} dirty repo(s) / {len(results)} total")
-        if check:
-            raise typer.Exit(1)
-    else:
-        console.print(f"\n[green]✓[/green] All {len(results)} repo(s) clean")
-
-
-@repo_app.command("pull")
-def repo_pull(
-    path: Annotated[Path, typer.Argument(help="Root directory")] = Path(),
-    timeout: Annotated[int, typer.Option("-t", "--timeout", help="Per-repo timeout (s)")] = 120,
-) -> None:
-
-    from rich.progress import Progress, SpinnerColumn, TextColumn
-
-    root = path.resolve()
-    repos = _find_repos(root)
-    if not repos:
-        console.print("[yellow]No repositories found.[/yellow]")
-        return
-
-    def pull(repo: Path) -> tuple[Path, bool, str]:
-
-        try:
-            branch = _current_branch(repo)
-            if not branch:
-                return repo, False, "detached HEAD"
-            remotes = _git("remote", cwd=repo, check=False).stdout.split()
-            if not remotes:
-                return repo, False, "no remote"
-            _git("pull", remotes[0], branch, cwd=repo, check=True, timeout=timeout)
-            return repo, True, "ok"
-        except subprocess.CalledProcessError as exc:
-            return repo, False, (exc.stderr or "").strip() or "pull failed"
-        except Exception as exc:
-            return repo, False, str(exc)
-
-    with Progress(SpinnerColumn(), TextColumn("{task.description}"), console=console) as prog:
-        task = prog.add_task(f"Pulling {len(repos)} repo(s)...", total=len(repos))
-        with concurrent.futures.ThreadPoolExecutor(max_workers=min(8, len(repos))) as pool:
-            futures = [pool.submit(pull, r) for r in repos]
-            results = []
-            for fut in concurrent.futures.as_completed(futures):
-                results.append(fut.result())
-                prog.advance(task)
-
-    ok = sum(1 for _, s, _ in results if s)
-    for repo, success, msg in results:
-        rel = repo.relative_to(root) if repo != root else Path()
-        if success:
-            console.print(f"[green]✓[/green] {rel}")
+    def handle(slug: str, ok: bool, msg: str) -> None:
+        if ok and "Already exists" in msg:
+            counters["existed"] += 1
+            print(f"⏭️  {slug}: {msg}")
+            success_slugs.add(slug)
+        elif ok:
+            counters["ok"] += 1
+            print(f"✅ {slug}: {msg}")
+            success_slugs.add(slug)
         else:
-            console.print(f"[red]✗[/red] {rel}: {msg}")
-    console.print(f"\n[green]{ok} pulled[/green], [red]{len(results) - ok} failed[/red]")
+            counters["failed"] += 1
+            logger.error(f"❌ {slug}: {msg}")
+
+    print(f"\nCloning with {args.workers} parallel workers to {out_dir.absolute()}")
+    print("-" * 40)
+
+    with Pool(processes=args.workers) as pool:
+        jobs = [
+            (slug, pool.apply_async(_dulwich_clone_one, (slug, out_dir, max_bytes)))
+            for slug in repos
+        ]
+        _pool_consume(pool, jobs, handle)
+
+    if not args.no_cleanup and success_slugs:
+        remaining = [r for r in _load_repo_list(repo_file) if r not in success_slugs]
+        repo_file.write_text("\n".join(remaining) + ("\n" if remaining else ""))
+        print(f"\nRemoved {len(success_slugs)} repos from {repo_file}")
+
+    _print_summary(counters["ok"], counters["existed"], counters["failed"], len(repos))
+    if not args.no_cleanup and success_slugs:
+        print(f"  📝 Remaining in {repo_file}: {len(_load_repo_list(repo_file))}")
+    return 0
 
 
-@repo_app.command("create")
-def repo_create(
-    name: Annotated[str | None, typer.Option("--name", "-n", help="Repository name")] = None,
-    private: Annotated[bool, typer.Option("-P", "--private/--public")] = False,
-    description: Annotated[str | None, typer.Option("--description", "-d")] = None,
-    branch: Annotated[str, typer.Option("--branch", "-b")] = "main",
-    message: Annotated[str, typer.Option("-m", "--message")] = "Initial commit",
-    ssh: Annotated[bool, typer.Option("-s", "--ssh", help="Use SSH remote URL")] = False,
-    backend: Annotated[CreateBackend, typer.Option("-B", "--backend", help="auto|gh|api")] = CreateBackend.auto,
-) -> None:
+def _ensure_env_template() -> bool:
+    env_path = Path.home() / ".env"
+    if not env_path.exists():
+        print("\n📝 Creating ~/.env template...")
+        env_path.write_text(
+            "# GitHub Personal Access Token\n"
+            "# Get one at: https://github.com/settings/tokens\n"
+            "# Required scopes: repo, public_repo\n"
+            "GITHUB_TOKEN=your_token_here\n"
+        )
+        print(f"✓ Created {env_path}")
+        print("⚠️  Please edit the file and add your actual token")
+        return False
+    return True
 
-    from loguru import logger
 
-    cwd = Path.cwd().resolve()
-    repo_name = name or cwd.name
+def _print_token_help() -> None:
+    print("\nGitHub token required")
+    print("Please add to ~/.env file:")
+    print("GITHUB_TOKEN=your_token_here")
+    print("\nOr set environment variable:")
+    print("  export GITHUB_TOKEN=your_token_here")
+    print("\nGet a token at: https://github.com/settings/tokens")
+    print("Required scope: 'repo' for private repos or 'public_repo' for public")
 
-    if backend in (CreateBackend.auto, CreateBackend.gh) and _gh_available():
-        _gh_repo_create(repo_name, private, description, branch)
-        return
 
-    if backend == CreateBackend.gh:
-        logger.error("gh CLI is not available")
-        raise typer.Exit(1)
+def _gh_authenticate(token: Optional[str]):
+    from github import Github
+    from github.GithubException import GithubException
 
-    token = os.environ.get("GITHUB_TOKEN") or os.environ.get("GH_TOKEN")
     if not token:
-        logger.error("GITHUB_TOKEN / GH_TOKEN not set and gh CLI unavailable")
-        raise typer.Exit(1)
-
-    info = _api_repo_create(token, repo_name, private, description)
-    url = info.get("ssh_url" if ssh else "clone_url") or info.get("clone_url")
-    if not url:
-        logger.error("Could not determine remote URL")
-        raise typer.Exit(1)
-
-    if not (cwd / ".git").is_dir():
-        _git("init", "-b", branch, cwd=cwd)
-        logger.info("Initialized git repository in {}", cwd)
-
-    local_ignore = cwd / ".gitignore"
-    global_ignore = Path.home() / ".gitignore"
-    if not local_ignore.exists() and global_ignore.exists():
-        shutil.copy2(global_ignore, local_ignore)
-        logger.info("Copied global .gitignore")
-
-    _git("add", "-A", cwd=cwd)
-    if _git("status", "--porcelain", cwd=cwd).stdout.strip():
-        _git("commit", "-m", message, cwd=cwd)
-    _git("branch", "-M", branch, cwd=cwd)
-
-    remotes = _git("remote", cwd=cwd, check=False).stdout.split()
-    if "origin" in remotes:
-        _git("remote", "set-url", "origin", url, cwd=cwd)
-    else:
-        _git("remote", "add", "origin", url, cwd=cwd)
-
-    _git("push", "-u", "origin", branch, cwd=cwd)
-    console.print(f"[green]✓[/green] Created and pushed → [link={url}]{url}[/link]")
+        _print_token_help()
+        sys.exit(1)
+    try:
+        gh = Github(token)
+        user = gh.get_user()
+        print(f"✓ Authenticated as: {user.login}")
+        return gh, user
+    except GithubException as exc:
+        print(f"Authentication failed: {exc}")
+        sys.exit(1)
 
 
-@repo_app.command("ignore")
-def repo_ignore(
-    line: Annotated[str, typer.Argument(help="Line to append to .gitignore")],
-    paths: Annotated[list[Path] | None, typer.Argument(help="Files or directories to scan")] = None,
-) -> None:
-    from dh import atomic_write
-    from loguru import logger
+def _gh_fork_repo(gh, user, origin_slug: str):
+    from github.GithubException import GithubException, UnknownObjectException
 
-    needle = line.strip()
-    if not needle:
-        logger.error("line cannot be empty")
-        raise typer.Exit(1)
-    targets = [p.resolve() for p in (paths or [Path()])]
-    gi_files: list[Path] = []
-    for t in targets:
-        if t.is_file() and t.name == ".gitignore":
-            gi_files.append(t)
-        elif t.is_dir():
-            gi_files.extend(f for f in t.rglob(".gitignore") if f.is_file())
-
-    changed = 0
-    for gi in gi_files:
+    try:
+        original = gh.get_repo(origin_slug)
+        print(f"✓ Found original repo: {original.full_name}")
         try:
-            content = gi.read_text(encoding="utf-8", errors="ignore")
-            if needle in content.splitlines():
+            existing = user.get_repo(original.name)
+            print(f"✓ Repository already forked: {existing.clone_url}")
+            return existing
+        except UnknownObjectException:
+            print(f"Forking {origin_slug}...")
+            fork = original.create_fork()
+            print(f"✓ Fork created: {fork.clone_url}")
+            return fork
+    except GithubException as exc:
+        print(f"Error forking repository: {exc}")
+        sys.exit(1)
+
+
+def _clone_fork_and_link(fork, origin_slug: str):
+    from git import Repo
+
+    repo_name = fork.name
+    clone_url = fork.clone_url
+    print(f"\nCloning {clone_url}...")
+    try:
+        local = Repo.clone_from(clone_url, repo_name)
+        print(f"✓ Cloned to: ./{repo_name}")
+    except Exception as exc:  # noqa: BLE001
+        print(f"Error cloning: {exc}")
+        sys.exit(1)
+
+    upstream_url = f"https://github.com/{origin_slug}.git"
+    print(f"Adding upstream remote: {upstream_url}")
+    upstream = local.create_remote("upstream", upstream_url)
+    default_branch = fork.default_branch
+    print("Fetching from upstream...")
+    upstream.fetch()
+    local.git.branch(f"--set-upstream-to=upstream/{default_branch}", default_branch)
+    return local, default_branch
+
+
+def cmd_fork(args: argparse.Namespace) -> int:
+    raw = args.repo
+    if raw.startswith("https://github.com/"):
+        slug = raw.replace("https://github.com/", "").rstrip("/")
+    else:
+        slug = raw
+    if "/" not in slug:
+        print("Error: Use format 'user/repo'")
+        print("Example: octocat/Hello-World")
+        sys.exit(1)
+
+    _ensure_env_template()
+    token = _load_dotenv_token()
+    gh, user = _gh_authenticate(token)
+    fork = _gh_fork_repo(gh, user, slug)
+    local_repo, default_branch = _clone_fork_and_link(fork, slug)
+
+    print("\n✓ Setup complete!")
+    print("\nRemotes configured:")
+    for remote in local_repo.remotes:
+        print(f"  {remote.name}: {remote.url}")
+    print(f"\nTo pull from original repo: git pull upstream {default_branch}")
+    print(f"To push to your fork: git push origin {default_branch}")
+    print(f"\nRepo location: ./{fork.name}")
+    print("\nRepository info:")
+    print(f"  Original: {slug}")
+    print(f"  Your fork: {fork.full_name}")
+    print(f"  Default branch: {default_branch}")
+    return 0
+
+
+def _parse_gh_slug(text: str) -> tuple[Optional[str], Optional[str]]:
+    text = text.strip()
+    if "/" in text and not text.startswith("http"):
+        parts = text.split("/")
+        if len(parts) == 2 and parts[0] and parts[1]:
+            return parts[0], parts[1]
+        return None, None
+    try:
+        parsed = urlparse(text)
+        if parsed.netloc.lower() in {"github.com", "www.github.com"}:
+            bits = [p for p in parsed.path.split("/") if p]
+            if len(bits) == 2:
+                return bits[0], bits[1]
+    except Exception:  # noqa: BLE001
+        pass
+    return None, None
+
+
+def _cli_git_clone(owner: str, repo: str, destination: Path) -> bool:
+    slug = f"{owner}/{repo}"
+    url = f"https://github.com/{slug}.git"
+    print(f"\n🚀 Cloning {slug} (shallow clone)...")
+    try:
+        subprocess.run(["git", "clone", url, str(destination)], check=True)
+        print("✅ Successfully cloned repository.")
+        print(f"   Cloned into: {destination}")
+        return True
+    except FileNotFoundError:
+        print(
+            "❌ Error: 'git' command not found. Please ensure Git is installed and in your PATH."
+        )
+        return False
+    except Exception as exc:  # noqa: BLE001
+        print(f"❌ An unexpected error occurred during cloning: {exc}")
+        return False
+
+
+def cmd_gclone(args: argparse.Namespace) -> int:
+    repo_file = Path(args.file)
+    lines = repo_file.read_text(encoding="utf-8").splitlines(keepends=False)
+    token = args.token or os.getenv("GITHUB_TOKEN")
+    too_large: list[str] = []
+
+    total = len(lines)
+    for idx, line in enumerate(lines):
+        print(f"{idx}/{total}")
+        owner, repo = _parse_gh_slug(line)
+        if not owner or not repo:
+            print(f"❌ Invalid GitHub repository format: '{line}'")
+            too_large.append(line)
+            continue
+
+        print(f"🔍 Analyzing repository: {owner}/{repo}")
+        size_mb = _gh_size_mb(owner, repo, token)
+        if size_mb is not None and size_mb <= args.max_size:
+            print(f"ℹ️ size: {size_mb} MB")
+            destination = Path.cwd() / repo
+            if destination.exists():
+                print(f"⚠️  Destination already exists: {destination}")
                 continue
-            if content and not content.endswith("\n"):
-                content += "\n"
-            content += needle + "\n"
-            atomic_write(gi, content, encoding="utf-8")
-            changed += 1
-            console.print(f"[green]✓[/green] {gi}")
-        except Exception as exc:
-            logger.error("failed to update {}: {}", gi, exc)
-    console.print(f"Updated {changed} file(s)")
-
-
-@history_app.command("checkout-previous")
-def history_checkout_previous(
-    root: Annotated[Path, typer.Argument(help="Directory containing repositories")] = Path(),
-    prefix: Annotated[str, typer.Option("--prefix", "-p", help="Latest commit subject prefix")] = "2026-08-29",
-    yes: Annotated[bool, typer.Option("--yes", "-y", help="Skip confirmation")] = False,
-) -> None:
-    from loguru import logger
-    from rich.panel import Panel
-
-    root = root.resolve()
-    if not root.is_dir():
-        logger.error("not a directory: {}", root)
-        raise typer.Exit(1)
-    candidates = [
-        root,
-        *[p for p in root.iterdir() if p.is_dir() and not p.is_symlink()],
-    ]
-    found = False
-    for candidate in candidates:
-        if not _is_repo(candidate):
-            continue
-        found = True
-        commits = _log_commits(candidate, "HEAD")
-        if not commits:
-            continue
-        head = commits[0]
-        if not head.subject.startswith(prefix):
-            console.print(f"[dim]skip[/dim] {candidate.name}: subject doesn't start with {prefix!r}")
-            continue
-        if not head.parents:
-            console.print(f"[dim]skip[/dim] {candidate.name}: no parent commit")
-            continue
-        target = head.parents[0]
-        console.print(
-            Panel.fit(
-                f"[bold]Repository:[/bold] {candidate.name}\n"
-                f"[bold]Path:[/bold]       {candidate}\n"
-                f"[bold]Current:[/bold]    {head.short} {head.subject}\n"
-                f"[bold]Target:[/bold]     {target[:8]}",
-                title="match",
-                border_style="cyan",
-            )
-        )
-        if not _confirm(f"Checkout {target[:8]} in {candidate.name}?", yes):
-            console.print(f"[dim]skip[/dim] {candidate.name}: cancelled")
-            continue
-        _git("checkout", target, cwd=candidate)
-        console.print(f"[green]✓[/green] {candidate.name} → {target[:8]}")
-    if not found:
-        console.print("[yellow]No git repositories found.[/yellow]")
-
-
-@history_app.command("prune")
-def history_prune(
-    repo: Annotated[Path, typer.Option("--repo", "-C")] = Path(),
-    days: Annotated[int, typer.Option("-D", "--days", help="Drop commits older than N days")] = 30,
-    yes: Annotated[bool, typer.Option("--yes", "-y", help="Skip confirmation")] = False,
-    dry_run: Annotated[bool, typer.Option("-r", "--dry-run", help="Preview only")] = False,
-) -> None:
-
-    from loguru import logger
-    from rich.panel import Panel
-
-    repo = _require_repo(repo)
-    branch = _current_branch(repo)
-    if branch is None:
-        logger.error("HEAD is detached — checkout a branch first")
-        raise typer.Exit(1)
-    if _is_dirty(repo):
-        logger.error("working directory is not clean")
-        raise typer.Exit(1)
-
-    cutoff = _cutoff(days)
-    commits = _log_commits(repo, branch)
-    if not commits:
-        console.print("[yellow]No commits found.[/yellow]")
-        return
-    keep = [c for c in commits if c.date > cutoff]
-    old = [c for c in commits if c.date <= cutoff]
-    if not old:
-        console.print(f"[green]No commits older than {days} days.[/green]")
-        return
-    if not keep:
-        logger.error("all commits would be deleted — aborting")
-        raise typer.Exit(1)
-
-    console.print(f"Branch: [bold]{branch}[/bold]")
-    console.print(f"Cutoff: {cutoff:%Y-%m-%d %H:%M:%S} UTC")
-    console.print(f"Deleting [red]{len(old)}[/red], keeping [green]{len(keep)}[/green]")
-    console.print(f"New HEAD → [bold]{keep[0].short}[/bold] {keep[0].subject}")
-
-    if dry_run:
-        console.print("[cyan]dry-run: no changes made[/cyan]")
-        return
-    if not _confirm("This will PERMANENTLY DELETE those commits. Continue?", yes):
-        console.print("Cancelled.")
-        return
-
-    backup = f"backup-{branch}-{datetime.now():%Y%m%d%H%M%S}"
-    _git("branch", backup, cwd=repo)
-    _git("reset", "--hard", keep[0].sha, cwd=repo)
-    console.print(
-        Panel.fit(
-            f"[green]✓[/green] Removed {len(old)} commit(s)\n"
-            f"Backup branch: [bold]{backup}[/bold]\n"
-            f"Restore: git reset --hard {backup}",
-            border_style="green",
-        )
-    )
-
-
-@history_app.command("cut")
-def history_cut(
-    repo: Annotated[Path, typer.Option("--repo", "-C")] = Path(),
-    days: Annotated[int, typer.Option("-a", "--days", help="Drop commits older than N days")] = 30,
-    method: Annotated[CutMethod, typer.Option("-M", "--method")] = CutMethod.squash,
-    backup: Annotated[bool, typer.Option("-A", "--backup", help="Create backup branch")] = False,
-    yes: Annotated[bool, typer.Option("--yes", "-y")] = False,
-    dry_run: Annotated[bool, typer.Option("-R", "--dry-run")] = False,
-) -> None:
-
-    from loguru import logger
-    from rich.panel import Panel
-
-    repo = _require_repo(repo)
-    cutoff = _cutoff(days)
-    commits = _log_commits(repo, "HEAD")
-    if not commits:
-        console.print("[yellow]No commits found.[/yellow]")
-        return
-    keep = [c for c in commits if c.date > cutoff]
-    old = [c for c in commits if c.date <= cutoff]
-    console.print(f"Cutoff:       {cutoff:%Y-%m-%d %H:%M:%S} UTC")
-    console.print(f"Keep:         [green]{len(keep)}[/green]")
-    console.print(f"Remove:       [red]{len(old)}[/red]")
-    if not keep:
-        logger.error("no commits to keep — aborting")
-        raise typer.Exit(1)
-    if not old:
-        console.print("[green]No old commits to remove.[/green]")
-        return
-
-    oldest_kept = keep[-1]
-    console.print(f"Oldest kept: [bold]{oldest_kept.short}[/bold] {oldest_kept.subject}")
-    if dry_run:
-        console.print("[cyan]dry-run: no changes made[/cyan]")
-        return
-    if not _confirm("Rewrite history?", yes):
-        console.print("Cancelled.")
-        return
-
-    branch = _current_branch(repo)
-    if backup and branch:
-        bname = f"backup-{branch}-{datetime.now():%Y%m%d%H%M%S}"
-        _git("branch", bname, cwd=repo)
-        console.print(f"[green]✓[/green] Backup branch: {bname}")
-
-    if method == CutMethod.squash:
-        _git("reset", "--hard", oldest_kept.sha, cwd=repo)
-        console.print(f"[green]✓[/green] Reset to {oldest_kept.short}")
-        if branch:
-            console.print(f"Force-push with: git push --force origin {branch}")
-        return
-
-    if branch is None:
-        logger.error("cannot use orphan method on detached HEAD")
-        raise typer.Exit(1)
-    new_branch = f"cleaned_{branch}"
-    _git("checkout", "--orphan", new_branch, cwd=repo)
-    failed = 0
-    for c in reversed(keep):
-        r = _git("cherry-pick", "--allow-empty", c.sha, cwd=repo, check=False)
-        if r.returncode != 0:
-            logger.warning("cherry-pick {} failed: {}", c.short, r.stderr.strip())
-            failed += 1
-    console.print(
-        Panel.fit(
-            f"[green]✓[/green] Created orphan branch [bold]{new_branch}[/bold] "
-            f"with {len(keep) - failed} commit(s) ({failed} failed)\n\n"
-            f"To replace original:\n"
-            f"  git checkout {branch}\n"
-            f"  git reset --hard {new_branch}\n"
-            f"  git branch -D {new_branch}",
-            border_style="green",
-        )
-    )
-
-
-@history_app.command("remote-prune")
-def history_remote_prune(
-    repo: Annotated[Path, typer.Option("--repo", "-C")] = Path(),
-    branch: Annotated[str, typer.Option("-N", "--branch", help="Branch to clean")] = "master",
-    days: Annotated[int, typer.Option("-Y", "--days", help="Keep commits within N days")] = 7,
-    no_push: Annotated[bool, typer.Option("-O", "--no-push", help="Only reset locally")] = False,
-    yes: Annotated[bool, typer.Option("--yes", "-y")] = False,
-    dry_run: Annotated[bool, typer.Option("-u", "--dry-run")] = False,
-) -> None:
-    from loguru import logger
-
-    repo = _require_repo(repo)
-    refs = _git(
-        "for-each-ref",
-        "--format=%(refname:short)",
-        "refs/remotes/origin",
-        cwd=repo,
-        check=False,
-    ).stdout
-    if branch == "master" and "origin/main" in refs and "origin/master" not in refs:
-        branch = "main"
-
-    cutoff = _cutoff(days)
-    commits = _log_commits(repo, branch)
-    if not commits:
-        logger.error("no commits on {}", branch)
-        raise typer.Exit(1)
-    keep = [c for c in commits if c.date >= cutoff]
-    if not keep:
-        logger.error("no commits within {} days — aborting", days)
-        raise typer.Exit(1)
-    new_head = keep[0]
-    console.print(f"Branch:   [bold]{branch}[/bold]")
-    console.print(f"Cutoff:   {cutoff:%Y-%m-%d %H:%M:%S} UTC")
-    console.print(f"New HEAD: [bold]{new_head.short}[/bold] {new_head.subject}")
-    if dry_run:
-        console.print("[cyan]dry-run: no changes made[/cyan]")
-        return
-    if not _confirm("Proceed with local reset and force-push?", yes):
-        console.print("Cancelled.")
-        return
-
-    if _current_branch(repo) != branch:
-        _git("checkout", branch, cwd=repo)
-    _git("reset", "--hard", new_head.sha, cwd=repo)
-    console.print(f"[green]✓[/green] Local {branch} reset to {new_head.short}")
-
-    if no_push:
-        console.print("[yellow]Skipping push (--no-push).[/yellow]")
-        return
-    r = _git("push", "--force", "origin", f"{branch}:{branch}", cwd=repo, check=False)
-    if r.returncode != 0:
-        logger.error("push failed: {}", r.stderr.strip())
-        raise typer.Exit(1)
-    console.print(f"[green]✓[/green] Force-pushed {branch} to origin")
-
-
-@history_app.command("restore")
-def history_restore(
-    repo: Annotated[Path, typer.Option("--repo", "-C")] = Path(),
-    message: Annotated[str, typer.Option("-m", "--message")] = "removed files",
-    dry_run: Annotated[bool, typer.Option("-U", "--dry-run")] = False,
-    yes: Annotated[bool, typer.Option("--yes", "-y")] = False,
-) -> None:
-    from loguru import logger
-    from rich.table import Table
-
-    repo = _require_repo(repo)
-    logger.info("analyzing history for deleted files...")
-    deletions = _deleted_files(repo)
-    if not deletions:
-        console.print("[green]🎉 No deleted files found in history.[/green]")
-        return
-
-    missing = [(p, sha) for p, sha in deletions.items() if not (repo / p).exists()]
-    if not missing:
-        console.print("[green]ℹ️  All historically deleted files are present.[/green]")
-        return
-
-    table = Table(title=f"Found {len(missing)} missing file(s)", title_style="bold yellow")
-    table.add_column("File")
-    table.add_column("Deleted in")
-    for p, sha in missing:
-        table.add_row(p, sha[:8])
-    console.print(table)
-
-    if dry_run:
-        console.print("[cyan]dry-run: no changes made[/cyan]")
-        return
-    if not _confirm("Restore these files and create a commit?", yes):
-        console.print("Cancelled.")
-        return
-
-    restored = 0
-    for p, sha in missing:
-        r = _git("checkout", f"{sha}^", "--", p, cwd=repo, check=False)
-        if r.returncode != 0:
-            r = _git("checkout", sha, "--", p, cwd=repo, check=False)
-        if r.returncode == 0:
-            _git("add", "--", p, cwd=repo)
-            restored += 1
-            console.print(f"[green]✓[/green] {p}")
+            _cli_git_clone(owner, repo, destination)
         else:
-            logger.error("could not restore {}: {}", p, r.stderr.strip())
+            if size_mb is not None:
+                print(f"⏭️  Skipping (size {size_mb} MB > {args.max_size} MB)")
+            too_large.append(line)
 
-    if restored:
-        _git("commit", "-m", message, cwd=repo)
-        console.print(f"[green]✓[/green] Committed {restored} restored file(s)")
-    else:
-        logger.error("no files restored")
-
-
-@stage_app.command("deleted")
-def stage_deleted(
-    repo: Annotated[Path, typer.Option("--repo", "-C")] = Path(),
-    message: Annotated[str, typer.Option("-m", "--message")] = "removed files",
-    dry_run: Annotated[bool, typer.Option("--dry-run")] = False,
-) -> None:
-    repo = _require_repo(repo)
-    pending = _pending_historical_deletions(repo)
-    if not pending:
-        console.print("[green]🎉 No pending historical deletions need staging.[/green]")
-        return
-    for p in pending:
-        console.print(f"  [yellow]D[/yellow] {p}")
-    if dry_run:
-        console.print("[cyan]dry-run: no changes made[/cyan]")
-        return
-    for p in pending:
-        _git("add", "--", p, cwd=repo)
-    _git("commit", "-m", message, cwd=repo)
-    console.print(f"[green]✓[/green] Committed {len(pending)} deletion(s): {message!r}")
+    remaining_file = Path(args.remaining_file)
+    remaining_file.write_text("\n".join(too_large), encoding="utf-8")
+    print(f"\n📝 Wrote {len(too_large)} remaining entries to {remaining_file}")
+    return 0
 
 
-@stage_app.command("squash")
-def stage_squash(
-    repo: Annotated[Path, typer.Option("--repo", "-C")] = Path(),
-    dry_run: Annotated[bool, typer.Option("--dry-run")] = False,
-) -> None:
-    repo = _require_repo(repo)
-    pending = _pending_historical_deletions(repo)
-    if not pending:
-        console.print("[green]🎉 No pending historical deletions to squash.[/green]")
-        return
-    for p in pending:
-        console.print(f"  [yellow]D[/yellow] {p}")
-    if dry_run:
-        console.print("[cyan]dry-run: no changes made[/cyan]")
-        return
-    for p in pending:
-        _git("add", "--", p, cwd=repo)
-    _git("commit", "--amend", "--no-edit", cwd=repo)
-    console.print(f"[green]✓[/green] Amended last commit with {len(pending)} deletion(s)")
+def _download_zip_with_progress(
+    owner: str, repo: str, branch: str, output: Optional[str]
+) -> str:
+    from github import Github
+    from tqdm import tqdm
+
+    gh = Github(os.getenv("GITHUB_TOKEN"))
+    gh_repo = gh.get_repo(f"{owner}/{repo}")
+    zip_url = gh_repo.get_zipball_url(branch)
+
+    token = os.getenv("GITHUB_TOKEN")
+    headers = {
+        "Authorization": f"token {token}",
+        "Accept": "application/vnd.github.v3.raw",
+    }
+    resp = requests.get(zip_url, headers=headers, stream=True)
+    resp.raise_for_status()
+
+    total = int(resp.headers.get("content-length", 0))
+    print(f"📦 Download size: {total / (1024 * 1024):.2f} MB ({total:,} bytes)")
+
+    out_name = output or f"{repo}-{branch}.zip"
+    chunk = 8192
+    with (
+        open(out_name, "wb") as fh,
+        tqdm(total=total, unit="B", unit_scale=True, desc="Downloading") as bar,
+    ):
+        for piece in resp.iter_content(chunk_size=chunk):
+            if piece:
+                fh.write(piece)
+                bar.update(len(piece))
+    print(f"✅ Downloaded: {out_name}")
+    return out_name
 
 
-@log_app.command("added")
-def log_added(
-    repo: Annotated[Path, typer.Option("--repo", "-C")] = Path(),
-    n: Annotated[int, typer.Option("-n", help="Commits to look back")] = 10,
-) -> None:
-    repo = _require_repo(repo)
-    out = _git(
-        "log",
-        f"-n{n}",
-        "--pretty=format:",
-        "--name-status",
-        "--diff-filter=A",
-        cwd=repo,
-        check=False,
-    ).stdout
-    files: list[Path] = []
-    for line in out.splitlines():
-        if not line.strip():
-            continue
-        parts = line.split("\t")
-        if len(parts) >= 2:
-            p = repo / parts[1]
-            if not p.is_symlink():
-                files.append(p)
-    if not files:
-        console.print(f"[yellow]No files added in last {n} commits.[/yellow]")
-        return
-    for f in files:
-        try:
-            print(f.relative_to(repo))
-        except ValueError:
-            print(f)
+def cmd_get_zip(args: argparse.Namespace) -> int:
+
+    try:
+        from dotenv import load_dotenv
+
+        load_dotenv(Path.home() / ".env")
+    except Exception:  # noqa: BLE001
+        pass
+
+    try:
+        owner, repo = args.repo.split("/")
+    except ValueError:
+        print("❌ Error: Repository must be in format 'username/repo'")
+        sys.exit(1)
+    _download_zip_with_progress(owner, repo, args.branch, args.output)
+    return 0
 
 
-@log_app.command("export")
-def log_export(
-    repo: Annotated[Path, typer.Option("--repo", "-C")] = Path(),
-    output: Annotated[Path | None, typer.Option("-o", "--output", help="Output file (- for stdout)")] = None,
-    fmt: Annotated[OutputFormat, typer.Option("--format", "-f")] = OutputFormat.json,
-    ref: Annotated[str, typer.Option("-e", "--ref", help="Ref to walk")] = "HEAD",
-    since: Annotated[str | None, typer.Option("-S", "--since", help="ISO 8601 or git-style")] = None,
-    until: Annotated[str | None, typer.Option("-T", "--until")] = None,
-    author: Annotated[str | None, typer.Option("-h", "--author")] = None,
-    max_count: Annotated[int | None, typer.Option("-x", "--max-count")] = None,
-    first_parent: Annotated[bool, typer.Option("-F", "--first-parent")] = False,
-    path_glob: Annotated[str | None, typer.Option("-H", "--path", help="Glob filter")] = None,
-    exclude: Annotated[str | None, typer.Option("-E", "--exclude", help="Glob exclusion")] = None,
-    mode: Annotated[ChangeMode, typer.Option("--mode")] = ChangeMode.changed,
-    rename: Annotated[bool, typer.Option("--rename", help="Enable rename detection")] = False,
-) -> None:
-    from loguru import logger
+def _sparse_clone_one(
+    url: str, output_dir: Path, extensions: list[str], timeout: int = 300
+) -> tuple[str, bool, str]:
+    try:
+        parsed = urlparse(url)
+        name = Path(parsed.path).stem
+        dest = output_dir / name
 
-    repo = _require_repo(repo)
-    records = _iter_git_log(
-        repo,
-        ref=ref,
-        since=since,
-        until=until,
-        author=author,
-        max_count=max_count,
-        first_parent=first_parent,
-        path_glob=path_glob,
-        exclude_glob=exclude,
-        mode=mode,
-        rename=rename,
+        subprocess.run(
+            ["git", "clone", "--filter=blob:none", "--sparse", url, str(dest)],
+            check=True,
+            capture_output=True,
+            timeout=timeout,
+        )
+        subprocess.run(
+            ["git", "-C", str(dest), "sparse-checkout", "init", "--no-cone"],
+            check=True,
+            capture_output=True,
+        )
+        patterns = [
+            f"**/*{(ext if ext.startswith('.') else '.' + ext)}" for ext in extensions
+        ]
+        subprocess.run(
+            ["git", "-C", str(dest), "sparse-checkout", "set", *patterns],
+            check=True,
+            capture_output=True,
+        )
+        return url, True, f"Successfully cloned {name}"
+    except Exception as exc:  # noqa: BLE001
+        return url, False, f"Failed: {exc!s}"
+
+
+def cmd_sparse(args: argparse.Namespace) -> int:
+    tokens = args.items
+    extensions: list[str] = []
+    urls: list[str] = []
+    for token in tokens:
+        if token.startswith(("http://", "https://")) or token.endswith(".git"):
+            urls.append(token)
+        else:
+            extensions.append(token)
+
+    if not extensions or not urls:
+        print("Error: Must provide at least one extension and one repository URL")
+        return 1
+
+    out_dir = Path(args.output)
+    out_dir.mkdir(exist_ok=True)
+
+    print(f"Extensions to clone: {', '.join(extensions)}")
+    print(f"Repositories: {len(urls)}\n")
+
+    with ThreadPoolExecutor(max_workers=args.workers) as pool:
+        futures = {
+            pool.submit(_sparse_clone_one, url, out_dir, extensions): url
+            for url in urls
+        }
+        for future in as_completed(futures):
+            url, ok, msg = future.result()
+            print(f"{'✓' if ok else '✗'} {url}: {msg}")
+    return 0
+
+
+def build_parser() -> argparse.ArgumentParser:
+    parser = argparse.ArgumentParser(
+        prog="repotools",
+        description="Unified GitHub repository toolkit (clone / zip / dulwich / fork / gclone / get-zip / sparse).",
+        formatter_class=argparse.RawDescriptionHelpFormatter,
+        epilog=(
+            "Mappings to the original scripts:\n"
+            "  clone_repos.py         -> repotools clone\n"
+            "  clonerepos.py          -> repotools zip\n"
+            "  clonerepos_dulwich.py  -> repotools dulwich\n"
+            "  forklone.py            -> repotools fork <user/repo>\n"
+            "  gclone1.py             -> repotools gclone\n"
+            "  get_zipped_repo.py     -> repotools get-zip <user/repo>\n"
+            "  sparse_clone.py        -> repotools sparse <ext>... <url>...\n"
+        ),
     )
-    writer = WRITERS[fmt]
-    if output in (None, Path("-")):
-        n = writer(records, sys.stdout)
-    else:
-        with output.open("w", newline="", encoding="utf-8") as fh:
-            n = writer(records, fh)
-    logger.info("wrote {} commit(s) as {}", n, fmt.value)
+    sub = parser.add_subparsers(dest="command", required=True)
+
+    p_clone = sub.add_parser("clone", help="Parallel git clone (GitPython).")
+    p_clone.add_argument(
+        "file",
+        nargs="?",
+        default="repos.txt",
+        help="File with user/repo entries (default: repos.txt)",
+    )
+    p_clone.add_argument(
+        "-o", "--output", default="repos", help="Output directory (default: repos)"
+    )
+    p_clone.add_argument(
+        "-w", "--workers", type=int, default=8, help="Parallel workers (default: 8)"
+    )
+    p_clone.add_argument(
+        "--dry-run",
+        action="store_true",
+        help="Show what would be cloned without cloning",
+    )
+    p_clone.set_defaults(func=cmd_clone)
+
+    p_zip = sub.add_parser("zip", help="Parallel ZIP download via GitHub API.")
+    p_zip.add_argument("file", nargs="?", default="repos.txt")
+    p_zip.add_argument("-o", "--output", default="repos")
+    p_zip.add_argument("-w", "--workers", type=int, default=8)
+    p_zip.add_argument(
+        "--timeout", type=int, default=30, help="HTTP timeout in seconds (default: 30)"
+    )
+    p_zip.add_argument("--dry-run", action="store_true")
+    p_zip.set_defaults(func=cmd_zip)
+
+    p_dul = sub.add_parser(
+        "dulwich", help="Pure-Python clone via dulwich with size limit."
+    )
+    p_dul.add_argument("file", nargs="?", default="repos.txt")
+    p_dul.add_argument("-o", "--output", default="repos")
+    p_dul.add_argument("-w", "--workers", type=int, default=8)
+    p_dul.add_argument(
+        "--max-size", type=int, default=5, help="Maximum repo size in MB (default: 5)"
+    )
+    p_dul.add_argument(
+        "--no-cleanup",
+        action="store_true",
+        help="Do not remove successfully cloned repos from the list file",
+    )
+    p_dul.add_argument("--dry-run", action="store_true")
+    p_dul.set_defaults(func=cmd_dulwich)
+
+    p_fork = sub.add_parser("fork", help="Fork a repo on GitHub and clone the fork.")
+    p_fork.add_argument("repo", help="user/repo or full GitHub URL")
+    p_fork.set_defaults(func=cmd_fork)
+
+    p_gc = sub.add_parser(
+        "gclone", help="Size-filtered clone of every entry in repos.txt."
+    )
+    p_gc.add_argument("file", nargs="?", default="repos.txt")
+    p_gc.add_argument(
+        "--max-size",
+        type=int,
+        default=100,
+        help="Maximum repo size in MB (default: 100)",
+    )
+    p_gc.add_argument(
+        "--token", default=None, help="GitHub token (defaults to GITHUB_TOKEN env var)"
+    )
+    p_gc.add_argument(
+        "--remaining-file",
+        default="remained",
+        help="Where to write entries that were skipped (default: remained)",
+    )
+    p_gc.set_defaults(func=cmd_gclone)
+
+    p_gz = sub.add_parser("get-zip", help="Download one repo as a ZIP archive.")
+    p_gz.add_argument("repo", help="user/repo")
+    p_gz.add_argument(
+        "--branch", "-b", default="main", help="Branch name (default: main)"
+    )
+    p_gz.add_argument(
+        "--output",
+        "-o",
+        default=None,
+        help="Output filename (default: <repo>-<branch>.zip)",
+    )
+    p_gz.set_defaults(func=cmd_get_zip)
+
+    p_sp = sub.add_parser(
+        "sparse", help="Sparse checkout clone filtered by extensions."
+    )
+    p_sp.add_argument(
+        "items", nargs="+", help="Extensions (e.g. .py) and repository URLs, any order"
+    )
+    p_sp.add_argument(
+        "-o",
+        "--output",
+        default="cloned_repos",
+        help="Output directory (default: cloned_repos)",
+    )
+    p_sp.add_argument(
+        "-w", "--workers", type=int, default=4, help="Parallel workers (default: 4)"
+    )
+    p_sp.set_defaults(func=cmd_sparse)
+
+    return parser
 
 
-@crypt_app.command("age-filter")
-def crypt_age_filter(
-    mode: Annotated[str, typer.Argument(help="clean (encrypt) or smudge (decrypt)")],
-    age_bin: Annotated[str | None, typer.Option("-g", "--age-bin", help="Path to age binary")] = None,
-    public_key: Annotated[Path, typer.Option("-l", "--public-key")] = Path.home() / ".config" / "age" / "public.key",
-    private_key: Annotated[Path, typer.Option("-i", "--private-key")] = Path.home() / ".config" / "age" / "keys.txt",
-) -> None:
-
-    from loguru import logger
-
-    if mode not in ("clean", "smudge"):
-        logger.error("mode must be 'clean' or 'smudge'")
-        raise typer.Exit(1)
-    bin_path = age_bin or ("age" if shutil.which("age") else str(Path.home() / ".." / "usr" / "bin" / "age"))
-    data = sys.stdin.buffer.read()
-
-    if mode == "clean":
-        pk = public_key.expanduser()
-        if not pk.exists():
-            logger.error("missing public key file: {}", pk)
-            raise typer.Exit(1)
-        recipient = pk.read_text(encoding="utf-8").strip()
-        if not recipient:
-            logger.error("public key file is empty")
-            raise typer.Exit(1)
-        r = subprocess.run([bin_path, "-r", recipient, "-a"], input=data, capture_output=True)
-        if r.returncode != 0:
-            logger.error("age encrypt failed: {}", r.stderr.decode(errors="replace"))
-            raise typer.Exit(1)
-        sys.stdout.buffer.write(r.stdout)
-        return
-
-    if not data.lstrip().startswith(b"-----BEGIN AGE ENCRYPTED FILE-----"):
-        sys.stdout.buffer.write(data)
-        return
-    priv = private_key.expanduser()
-    if not priv.exists():
-        logger.warning("no private key; leaving ciphertext")
-        sys.stdout.buffer.write(data)
-        return
-    r = subprocess.run([bin_path, "-d", "-i", str(priv)], input=data, capture_output=True)
-    if r.returncode != 0:
-        logger.error("age decrypt failed: {}", r.stderr.decode(errors="replace"))
-        raise typer.Exit(1)
-    sys.stdout.buffer.write(r.stdout)
-
-
-@app.command("version")
-def version_cmd() -> None:
-    console.print("[bold]gitool[/bold] 1.0.0")
+def main(argv: Optional[Iterable[str]] = None) -> int:
+    parser = build_parser()
+    args = parser.parse_args(list(argv) if argv is not None else None)
+    return args.func(args)
 
 
 if __name__ == "__main__":
-    try:
-        app()
-    except KeyboardInterrupt:
-        console.print("\n[yellow]Interrupted.[/yellow]")
-        sys.exit(130)
+    raise SystemExit(main())

@@ -1,48 +1,23 @@
 #!/data/data/com.termux/files/usr/bin/env python
-
-"""
-Detect and optionally fix the misspelled words of a text file with Hunspell. Checks each line against the Hunspell dictionary (-d/--affix, or the ones it discovers with --list-dicts) in a process pool, prints the unknown words and with -a replaces them with the first suggestion.
-
-Usage:
-    hunspeller FILE [-a] [-d DIC] [--affix AFF] [--list-dicts]
-
-Positional arguments:
-    file Path to the text file to check
-
-Options:
-    -a, --autofix Automatically correct misspelled words in the file -d, --dictionary Path to Hunspell dictionary file (.dic) --affix Path to Hunspell affix file (.aff) --list-dicts List available Hunspell dictionaries and exit
-
-Examples:
-    $ hunspeller notes.txt -a
-
-Command-line script:
-    run python hunspeller.py or the hunspeller command.
-
-"""
-
 from __future__ import annotations
 
-import glob
+import argparse
+import re
+import sys
 from multiprocessing import Pool, cpu_count
 
-import re
-import argparse
-from pathlib import Path
-import sys
-
-from dh import MAX_WORKERS
+import hunspell
 
 
 def process_line(line: str, autofix: bool = False) -> tuple:
-
-    import hunspell
-
-    h = hunspell.HunSpell("/usr/share/hunspell/en_US.dic", "/usr/share/hunspell/en_US.aff")
+    h = hunspell.HunSpell(
+        "/usr/share/hunspell/en_US.dic", "/usr/share/hunspell/en_US.aff"
+    )
     misspelled_count = 0
     fixed_count = 0
     suggestions_dict = {}
 
-    def check_and_replace(match: re.Match[str]) -> str:
+    def check_and_replace(match):
         nonlocal misspelled_count, fixed_count
         word = match.group(0)
         clean_word = word.strip("'")
@@ -83,8 +58,7 @@ def process_file(
     num_processes: int | None = None,
     dic_path: str = "/usr/share/hunspell/en_US.dic",
     aff_path: str = "/usr/share/hunspell/en_US.aff",
-) -> None:
-
+):
     try:
         with open(path, "r", encoding="utf-8") as f:
             lines = f.readlines()
@@ -94,8 +68,9 @@ def process_file(
     except Exception as e:
         print(f"Error reading file: {e}")
         return
+    import os
 
-    if not Path(dic_path).exists() or not Path(aff_path).exists():
+    if not os.path.exists(dic_path) or not os.path.exists(aff_path):
         print(f"Error: Hunspell dictionary files not found at:")
         print(f"  Dictionary: {dic_path}")
         print(f"  Affix file: {aff_path}")
@@ -130,41 +105,53 @@ def process_file(
                 print(f"\n✓ Autofixed {total_fixed} misspelled word(s) in '{path}'.")
                 if total_misspelled > total_fixed:
                     skipped = total_misspelled - total_fixed
-                    print(f"  ({skipped} misspelled word(s) had no suggestions and were skipped.)")
+                    print(
+                        f"  ({skipped} misspelled word(s) had no suggestions and were skipped.)"
+                    )
                     no_suggestion_words = [
-                        word for word, suggs in all_suggestions.items() if suggs == ["No suggestions"]
+                        word
+                        for word, suggs in all_suggestions.items()
+                        if suggs == ["No suggestions"]
                     ]
                     if no_suggestion_words:
-                        print(f"\n  Words with no suggestions: {', '.join(no_suggestion_words[:10])}")
+                        print(
+                            f"\n  Words with no suggestions: {', '.join(no_suggestion_words[:10])}"
+                        )
                         if len(no_suggestion_words) > 10:
                             print(f"  ... and {len(no_suggestion_words) - 10} more")
             except Exception as e:
                 print(f"Error writing to file: {e}")
-        elif total_misspelled == 0:
-            print("✓ No misspelled words found to autofix.")
         else:
-            print("Found misspelled words, but no automatic corrections were available.")
-            print("\nWords and their suggestions:")
-            for word, suggs in all_suggestions.items():
-                if suggs != ["No suggestions"]:
-                    print(f"  '{word}' → {', '.join(suggs[:5])}")
-    elif total_misspelled == 0:
-        print("✓ No misspelled words found.")
-    else:
-        print(f"\n✗ Found {total_misspelled} misspelled word(s):\n")
-        for word in sorted(all_suggestions.keys()):
-            suggestions = all_suggestions[word]
-            if suggestions == ["No suggestions"]:
-                print(f"  '{word}' → No suggestions available")
+            if total_misspelled == 0:
+                print("✓ No misspelled words found to autofix.")
             else:
-                sugg_str = ", ".join(suggestions[:5])
-                if len(suggestions) > 5:
-                    sugg_str += f", ... (+{len(suggestions) - 5} more)"
-                print(f"  '{word}' → {sugg_str}")
-        print(f"\nRun with -a to autofix {total_misspelled} word(s).")
+                print(
+                    "Found misspelled words, but no automatic corrections were available."
+                )
+                print("\nWords and their suggestions:")
+                for word, suggs in all_suggestions.items():
+                    if suggs != ["No suggestions"]:
+                        print(f"  '{word}' → {', '.join(suggs[:5])}")
+    else:
+        if total_misspelled == 0:
+            print("✓ No misspelled words found.")
+        else:
+            print(f"\n✗ Found {total_misspelled} misspelled word(s):\n")
+            for word in sorted(all_suggestions.keys()):
+                suggestions = all_suggestions[word]
+                if suggestions == ["No suggestions"]:
+                    print(f"  '{word}' → No suggestions available")
+                else:
+                    sugg_str = ", ".join(suggestions[:5])
+                    if len(suggestions) > 5:
+                        sugg_str += f", ... (+{len(suggestions) - 5} more)"
+                    print(f"  '{word}' → {sugg_str}")
+            print(f"\nRun with -a to autofix {total_misspelled} word(s).")
 
 
 def find_hunspell_dicts():
+    import glob
+    import os
 
     common_paths = [
         "/usr/share/hunspell/",
@@ -174,11 +161,11 @@ def find_hunspell_dicts():
     ]
     found_dicts = []
     for path in common_paths:
-        if Path(path).exists():
-            dic_files = glob.glob(str(Path(path).joinpath("*.dic")))
+        if os.path.exists(path):
+            dic_files = glob.glob(os.path.join(path, "*.dic"))
             for dic_file in dic_files:
                 aff_file = dic_file.replace(".dic", ".aff")
-                if Path(aff_file).exists():
+                if os.path.exists(aff_file):
                     found_dicts.append((dic_file, aff_file))
     return found_dicts
 
@@ -196,17 +183,22 @@ if __name__ == "__main__":
         help="Automatically correct misspelled words in the file",
     )
     parser.add_argument(
+        "-p",
+        "--processes",
+        type=int,
+        default=None,
+        help="Number of processes to use (defaults to CPU count)",
+    )
+    parser.add_argument(
         "-d",
         "--dictionary",
         help="Path to Hunspell dictionary file (.dic)",
     )
     parser.add_argument(
-        "-A",
         "--affix",
         help="Path to Hunspell affix file (.aff)",
     )
     parser.add_argument(
-        "-l",
         "--list-dicts",
         action="store_true",
         help="List available Hunspell dictionaries and exit",
@@ -217,7 +209,7 @@ if __name__ == "__main__":
         if dicts:
             print("Available Hunspell dictionaries:")
             for dic, _aff in dicts:
-                lang = Path(dic).name.replace(".dic", "")
+                lang = os.path.basename(dic).replace(".dic", "")
                 print(f"  {lang}: {dic}")
         else:
             print("No Hunspell dictionaries found in common locations.")
@@ -235,4 +227,4 @@ if __name__ == "__main__":
         else:
             dic_path = "/usr/share/hunspell/en_US.dic"
             aff_path = "/usr/share/hunspell/en_US.aff"
-    process_file(args.file, args.autofix, MAX_WORKERS, dic_path, aff_path)
+    process_file(args.file, args.autofix, args.processes, dic_path, aff_path)
