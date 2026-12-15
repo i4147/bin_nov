@@ -36,6 +36,8 @@ Dependencies
 
 from __future__ import annotations
 
+import pkgutil
+
 import argparse
 import ast
 import importlib
@@ -132,8 +134,6 @@ def collect_stdlib_modules() -> set[str]:
             _ = mod
     except Exception:
         pass
-
-    import pkgutil
 
     for info in pkgutil.iter_modules():
         name = info.name
@@ -437,8 +437,7 @@ def _load_matplotlib():
         return plt
     except ImportError as exc:  # pragma: no cover
         raise SystemExit(
-            "matplotlib is required for the 'charts' subcommand. "
-            "Install it with: pip install matplotlib"
+            "matplotlib is required for the 'charts' subcommand. Install it with: pip install matplotlib"
         ) from exc
 
 

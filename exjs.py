@@ -21,7 +21,7 @@ def save_script(str1: list[PageElement]) -> bool:
         return False
     if not fn.exists():
         fn.write_text("\n".join(list(str1)), encoding="utf-8")
-        cprint(f"{[fn]} created.", "cyan")
+        cprint(f"{[fn]} created.", color="cyan")
     return True
 
 

@@ -25,9 +25,7 @@ try:
             "Install 'tree_sitter_languages' (pip install tree_sitter_languages)."
         ) from exc
 except Exception as exc:
-    raise RuntimeError(
-        "tree-sitter is required. Install with: pip install tree_sitter tree_sitter_languages"
-    ) from exc
+    raise RuntimeError("tree-sitter is required. Install with: pip install tree_sitter tree_sitter_languages") from exc
 TYPE_COMMENT_RE = re.compile(r"\s*#\s*type\s*:\s*([^\n]*)$", flags=re.IGNORECASE)
 
 
@@ -127,9 +125,7 @@ def process_file(path_str: str) -> Result:
             if line_end == -1:
                 line_end = len(src_bytes)
             snippet = src_bytes[line_start:line_end].decode(errors="replace").strip()
-            warnings.append(
-                f'skipped standalone annotation at {p}:{node.start_point[0] + 1}: "{snippet}"'
-            )
+            warnings.append(f'skipped standalone annotation at {p}:{node.start_point[0] + 1}: "{snippet}"')
             continue
         remove_ranges.append((removed_prefix_start, e))
     type_comment_ranges: list[tuple[int, int]] = []
@@ -197,12 +193,8 @@ def gather_py_files(paths: Iterable[str]) -> list[Path]:
 
 
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(
-        description="Remove Python type annotations from .py files (in-place)."
-    )
-    parser.add_argument(
-        "paths", nargs="*", help="Files or directories to process (default: .)"
-    )
+    parser = argparse.ArgumentParser(description="Remove Python type annotations from .py files (in-place).")
+    parser.add_argument("paths", nargs="*", help="Files or directories to process (default: .)")
     parser.add_argument(
         "--jobs",
         action="store_true",

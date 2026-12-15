@@ -97,9 +97,7 @@ def scan(root: Path, checker, autofix: bool):
 
 
 def main():
-    parser = argparse.ArgumentParser(
-        description="Detect misspelled words in filenames recursively."
-    )
+    parser = argparse.ArgumentParser(description="Detect misspelled words in filenames recursively.")
     parser.add_argument(
         "path",
         nargs="?",

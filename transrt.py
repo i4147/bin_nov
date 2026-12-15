@@ -35,9 +35,7 @@ def translate_srt(input_file, source_lang, target_lang):
             translated_blob = translator.translate(text_to_translate)
             translated_lines = translated_blob.split(" ||| ")
             for j, sub in enumerate(batch):
-                sub.text = (
-                    translated_lines[j] if j < len(translated_lines) else sub.text
-                )
+                sub.text = translated_lines[j] if j < len(translated_lines) else sub.text
             print(f"Processed batch {i + 1}/{len(batches)}")
             time.sleep(1)
         except Exception as e:

@@ -47,9 +47,7 @@ def extract_constants(path):
                         const_name = node.target.id
                         const_value = ast.unparse(node.value)
                         const_type = (
-                            type(node.value.value).__name__
-                            if isinstance(node.value, ast.Constant)
-                            else "unknown"
+                            type(node.value.value).__name__ if isinstance(node.value, ast.Constant) else "unknown"
                         )
                         constants.append((const_name, const_value, const_type))
     except SyntaxError as e:
@@ -85,9 +83,7 @@ def main():
                 if file_hash not in all_constants_by_hash:
                     all_constants_by_hash[file_hash] = []
                 found = False
-                for idx, (existing_name, existing_value, _existing_type) in enumerate(
-                    all_constants_by_hash[file_hash]
-                ):
+                for idx, (existing_name, existing_value, _existing_type) in enumerate(all_constants_by_hash[file_hash]):
                     if existing_name == name and existing_value == value:
                         all_constants_by_hash[file_hash][idx] = name, value, ctype
                         found = True
@@ -108,9 +104,7 @@ def main():
                 f.write(f"# Type: {ctype}\n")
                 f.write(f"{constant_line}\n\n")
                 written_consts.add(constant_line)
-    print(
-        f"Successfully extracted {len(written_consts)} unique constants to {OUTPUT_FILE}"
-    )
+    print(f"Successfully extracted {len(written_consts)} unique constants to {OUTPUT_FILE}")
     if LOG_FILE.exists():
         print(f"Errors logged to {LOG_FILE}")
 

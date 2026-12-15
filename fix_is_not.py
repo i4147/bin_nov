@@ -77,9 +77,7 @@ def main():
     print(f"🔍 Found {len(py_files)} Python files.")
     print(f"⚡ Processing concurrently across {cpu_cores} parallel workers...")
     if args.auto_fix:
-        print(
-            "🛠️  Auto-fix mode active (-a). 'is not' operators will be converted to '!='."
-        )
+        print("🛠️  Auto-fix mode active (-a). 'is not' operators will be converted to '!='.")
     print("-" * 40)
     total_files_with_issues = 0
     total_replacements = 0
@@ -95,9 +93,7 @@ def main():
                 total_replacements += res["found_count"]
                 status = "[🔧 FIXED]" if res["fixed"] else "[⚠️  FOUND]"
                 lines_str = ", ".join(map(str, res["lines"]))
-                print(
-                    f"{status} {res['path']} -> Found {res['found_count']} time(s) on line(s): {lines_str}"
-                )
+                print(f"{status} {res['path']} -> Found {res['found_count']} time(s) on line(s): {lines_str}")
     print("-" * 40)
     print("📊 Summary:")
     print(f"   Files containing 'is not': {total_files_with_issues}")

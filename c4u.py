@@ -20,9 +20,7 @@ def setup_logging(verbose: bool = True) -> logging.Logger:
     console_handler.setLevel(logging.DEBUG if verbose else logging.INFO)
     file_handler = logging.FileHandler("pkg_updater.log")
     file_handler.setLevel(logging.DEBUG)
-    formatter = logging.Formatter(
-        "[%(asctime)s] %(levelname)-8s | %(message)s", datefmt="%Y-%m-%d %H:%M:%S"
-    )
+    formatter = logging.Formatter("[%(asctime)s] %(levelname)-8s | %(message)s", datefmt="%Y-%m-%d %H:%M:%S")
     console_handler.setFormatter(formatter)
     file_handler.setFormatter(formatter)
     logger.addHandler(console_handler)
@@ -61,13 +59,8 @@ class PackageStateManager:
             try:
                 with open(self.state_file) as f:
                     raw_state = json.load(f)
-                self.state = {
-                    name: PackageInfo.from_dict(data)
-                    for name, data in raw_state.items()
-                }
-                print(
-                    f"✓ Resumed state: {len(self.state)} packages loaded from {self.state_file}"
-                )
+                self.state = {name: PackageInfo.from_dict(data) for name, data in raw_state.items()}
+                print(f"✓ Resumed state: {len(self.state)} packages loaded from {self.state_file}")
             except (json.JSONDecodeError, KeyError) as e:
                 logger.error(f"✗ Failed to load state: {e}. Starting fresh.")
                 self.state = {}
@@ -90,9 +83,7 @@ class PackageStateManager:
         return [pkg for pkg in self.state.values() if pkg.upgradable]
 
 
-def query_pypi(
-    package_name: str, installed_version: str, retries: int = 2
-) -> PackageInfo:
+def query_pypi(package_name: str, installed_version: str, retries: int = 2) -> PackageInfo:
     import requests
 
     url = f"https://pypi.org/pypi/{package_name}/json"
@@ -110,9 +101,7 @@ def query_pypi(
             pkg_info.latest_version = latest_version
             pkg_info.upgradable = _is_upgradable(installed_version, latest_version)
             status = "🔄 upgradable" if pkg_info.upgradable else "✓ up-to-date"
-            logger.debug(
-                f"{status:20} | {package_name:30} {installed_version} → {latest_version}"
-            )
+            logger.debug(f"{status:20} | {package_name:30} {installed_version} → {latest_version}")
             return pkg_info
         except requests.exceptions.Timeout:
             if attempt < retries - 1:
@@ -163,9 +152,7 @@ def main() -> None:
     if not pending:
         print("✓ All packages already checked. Skipping PyPI queries.")
     else:
-        pending_packages = [
-            (name, next(v for n, v in installed if n == name)) for name in pending
-        ]
+        pending_packages = [(name, next(v for n, v in installed if n == name)) for name in pending]
         num_workers = min(cpu_count(), 8)
         print(f"🔄 Spawning {num_workers} workers to query PyPI...")
         with Pool(processes=num_workers) as pool:
@@ -183,8 +170,7 @@ def main() -> None:
         req_file = Path("requirements_upgradable.txt")
         with open(req_file, "w") as f:
             f.writelines(
-                f"{pkg.pkgname}=={pkg.latest_version}\n"
-                for pkg in sorted(upgradable, key=lambda x: x.pkgname)
+                f"{pkg.pkgname}=={pkg.latest_version}\n" for pkg in sorted(upgradable, key=lambda x: x.pkgname)
             )
         print(f"📝 {len(upgradable)} upgradable packages saved to {req_file}")
     else:

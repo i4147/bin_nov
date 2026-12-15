@@ -1,6 +1,8 @@
 #!/data/data/com.termux/files/usr/bin/env python
 from __future__ import annotations
 
+import argparse
+
 import sys
 from pathlib import Path
 
@@ -29,18 +31,13 @@ def get_clean_lines(lines: list[str]) -> set[str]:
     return {line for line in lines if not is_skip_line(line)}
 
 
-def analyze_files(
-    files: list[Path], threshold: float, low_var_limit: int, freq_limit: int
-) -> dict:
+def analyze_files(files: list[Path], threshold: float, low_var_limit: int, freq_limit: int) -> dict:
     pass
 
 
 def main():
-    import argparse
 
-    parser = argparse.ArgumentParser(
-        description="Analyze Python files for duplication."
-    )
+    parser = argparse.ArgumentParser(description="Analyze Python files for duplication.")
     parser.add_argument(
         "-t",
         "--threshold",

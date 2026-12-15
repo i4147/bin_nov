@@ -50,7 +50,7 @@ def main() -> None:
     if not files:
         print("No subtitle files found")
         return
-    print(colored("\nPreview:", "cyan", attrs=["bold"]))
+    print(colored("\nPreview:", color="cyan", attrs=["bold"]))
     for f in files:
         new_core = clean_name(f.name)
         if not new_core:

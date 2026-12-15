@@ -50,11 +50,7 @@ def parse_record_line(line: str) -> tuple[str, str, str]:
 
 def should_include_file(path: Path) -> bool:
     name = path.name
-    return not (
-        path.suffix == ".pyc"
-        or name.endswith(".pyc")
-        or name in ("direct_url.json", "INSTALLER", "RECORD")
-    )
+    return not (path.suffix == ".pyc" or name.endswith(".pyc") or name in ("direct_url.json", "INSTALLER", "RECORD"))
 
 
 def process_dist_info(dist_info_dir: Path) -> bool:

@@ -93,9 +93,7 @@ ARGS_PARSER.add_argument(
     type=str,
     help="Use this rc file. Will override all default ini locations.",
 )
-ARGS_PARSER.add_argument(
-    "--apikey", type=str, help="Directly specify the API key. Overrides any ini file."
-)
+ARGS_PARSER.add_argument("--apikey", type=str, help="Directly specify the API key. Overrides any ini file.")
 ARGS_PARSER.add_argument(
     "--nocolor",
     action="store_true",
@@ -203,20 +201,10 @@ if ARGS.history or (
     or ARGS.expired_date_from is not None
     or ARGS.expired_date_to is not None
 ):
-    API = (
-        "https://whois-history-api.whoisxmlapi.com/api/v1?"
-        + "apiKey="
-        + apiKey
-        + "&outputformat=JSON&mode=purchase"
-    )
+    API = "https://whois-history-api.whoisxmlapi.com/api/v1?" + "apiKey=" + apiKey + "&outputformat=JSON&mode=purchase"
     ARGS.history = True
 else:
-    API = (
-        "https://www.whoisxmlapi.com/whoisserver/WhoisService?"
-        + "apiKey="
-        + apiKey
-        + "&outputformat=JSON&ip=1"
-    )
+    API = "https://www.whoisxmlapi.com/whoisserver/WhoisService?" + "apiKey=" + apiKey + "&outputformat=JSON&ip=1"
 URL = API + "&domainName=" + domain_name
 if ARGS.history:
     if ARGS.since_date is not None:
@@ -236,9 +224,7 @@ if ARGS.history:
 try:
     result = requests.get(URL).json()
 except Exception as e:
-    sys.stderr.write(
-        "Error invoking API. The API key or the domain name is probably invalid.\n"
-    )
+    sys.stderr.write("Error invoking API. The API key or the domain name is probably invalid.\n")
     sys.stderr.write(f"Error text: {e!s}\n")
     sys.exit(1)
 if ARGS.history:
@@ -276,9 +262,7 @@ for whoisRecord in result["records"]:
                 "footer",
             ]:
                 with contextlib.suppress(BaseException):
-                    whoisRecord[subfield][textfield] = (
-                        whoisRecord[subfield][textfield][0:64] + "..."
-                    )
+                    whoisRecord[subfield][textfield] = whoisRecord[subfield][textfield][0:64] + "..."
     elif not ARGS.fullrawtext:
         for textfield in ["rawText", "strippedText", "cleanText", "header", "footer"]:
             with contextlib.suppress(BaseException):
@@ -295,10 +279,7 @@ for whoisRecord in result["records"]:
                     whoisRecord[subfield].pop(textfield)
     json_str = json.dumps(whoisRecord, indent=1, sort_keys=False)
     if ARGS.history:
-        print(
-            "Historic record no. %d of %d for %s:\n------------\n"
-            % (recordno, recordCount, ARGS.domainName)
-        )
+        print("Historic record no. %d of %d for %s:\n------------\n" % (recordno, recordCount, ARGS.domainName))
     if ARGS.text:
         raw_str = ""
         dictstr(whoisRecord, 0)

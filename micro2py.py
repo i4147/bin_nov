@@ -107,8 +107,7 @@ def main(argv: list[str] | None = None) -> int:
         nargs="*",
         type=Path,
         default=[Path(".")],
-        help="Files or directories to refactor (recursively). "
-        "Defaults to '.' if omitted.",
+        help="Files or directories to refactor (recursively). Defaults to '.' if omitted.",
     )
     ap.add_argument(
         "-n",

@@ -32,19 +32,17 @@ def process_file(path: str | Path) -> None:
             nl.append("\n")
             replaced_count += 1
             continue
-        if stripped.startswith(
-            (
-                "Metadata-Version",
-                "Home-page",
-                "Author",
-                "Maintainer",
-                "License",
-                "Platform",
-                "Requires-Python",
-                "Description-Content-Type",
-                "Provides-Extra",
-            )
-        ):
+        if stripped.startswith((
+            "Metadata-Version",
+            "Home-page",
+            "Author",
+            "Maintainer",
+            "License",
+            "Platform",
+            "Requires-Python",
+            "Description-Content-Type",
+            "Provides-Extra",
+        )):
             nl.append("\n")
             replaced_count += 1
             continue
@@ -59,7 +57,7 @@ def process_file(path: str | Path) -> None:
     if replaced_count:
         path.write_text(new_content, encoding="utf-8")
         print(f"✅ {path.name}", end="")
-        cprint(f"{replaced_count}", "cyan")
+        cprint(f"{replaced_count}", color="cyan")
         return
     print(f"❌ {path.name}: (no change)")
 
@@ -68,9 +66,7 @@ def main() -> None:
     cwd = Path.cwd()
     before = gsz(cwd)
     args = sys.argv[1:]
-    files = (
-        [Path(f) for f in args] if args else get_files(cwd, ext=[".metadata", ".md"])
-    )
+    files = [Path(f) for f in args] if args else get_files(cwd, ext=[".metadata", ".md"])
     metafiles = list(cwd.rglob("METADATA"))
     if metafiles:
         files.extend(metafiles)

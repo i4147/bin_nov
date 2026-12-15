@@ -45,30 +45,28 @@ from fastwalk import walk_files
 
 cwd = Path.cwd().resolve()
 
-SKIP_DIRS: Final[frozenset[str]] = frozenset(
-    {
-        "lazy",
-        ".git",
-        ".hg",
-        ".svn",
-        ".tox",
-        ".nox",
-        ".venv",
-        "venv",
-        "env",
-        "__pycache__",
-        "node_modules",
-        ".cache",
-        ".idea",
-        ".vscode",
-        "build",
-        "dist",
-        "target",
-        ".mypy_cache",
-        ".pytest_cache",
-        ".ruff_cache",
-    }
-)
+SKIP_DIRS: Final[frozenset[str]] = frozenset({
+    "lazy",
+    ".git",
+    ".hg",
+    ".svn",
+    ".tox",
+    ".nox",
+    ".venv",
+    "venv",
+    "env",
+    "__pycache__",
+    "node_modules",
+    ".cache",
+    ".idea",
+    ".vscode",
+    "build",
+    "dist",
+    "target",
+    ".mypy_cache",
+    ".pytest_cache",
+    ".ruff_cache",
+})
 
 PNG_SUFFIXES: Final[frozenset[str]] = frozenset({".png"})
 
@@ -538,13 +536,9 @@ def _print_status(result: ProcessResult, tag: str) -> None:
             f"(would save {format_bytes(saved)}, {pct:.1f}%)"
         )
     elif tag == "NOCHG":
-        print(
-            f"[NOCHG]   {path.resolve().relative_to(cwd)}  {format_bytes(orig)}  (byte-identical)"
-        )
+        print(f"[NOCHG]   {path.resolve().relative_to(cwd)}  {format_bytes(orig)}  (byte-identical)")
     elif tag == "SAME":
-        print(
-            f"[SAME]    {path.resolve().relative_to(cwd)}  {format_bytes(orig)}  (same size, different bytes)"
-        )
+        print(f"[SAME]    {path.resolve().relative_to(cwd)}  {format_bytes(orig)}  (same size, different bytes)")
     elif tag == "SKIP":
         growth = new - orig
         print(
@@ -559,9 +553,7 @@ def _print_status(result: ProcessResult, tag: str) -> None:
         )
 
 
-def _print_summary(
-    counters: dict[str, int], total_before: int, total_after: int
-) -> None:
+def _print_summary(counters: dict[str, int], total_before: int, total_after: int) -> None:
     total = sum(counters.values())
     skipped = counters["SAME"] + counters["SKIP"]
 
@@ -598,8 +590,7 @@ def _build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="pngquant-optimize",
         description=(
-            "Optimize PNG files in place using pngquant. "
-            "With no paths, the current directory is walked recursively."
+            "Optimize PNG files in place using pngquant. With no paths, the current directory is walked recursively."
         ),
     )
     parser.add_argument(

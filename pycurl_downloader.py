@@ -11,6 +11,8 @@ Usage:
     python download.py urls.txt
 """
 
+import signal
+
 import multiprocessing as mp
 import sys
 from pathlib import Path
@@ -31,9 +33,7 @@ def filename_from_url(url: str) -> str:
     name = Path(path).name or "index"
 
     if parsed.query:
-        safe_query = "".join(
-            c if c.isalnum() or c in "-_." else "_" for c in parsed.query
-        )
+        safe_query = "".join(c if c.isalnum() or c in "-_." else "_" for c in parsed.query)
         name = f"{name}_{safe_query}"
 
     name = "".join(c if c.isalnum() or c in "-_." else "_" for c in name)
@@ -102,7 +102,6 @@ def download_one(url: str) -> tuple[str, bool, str]:
 
 
 def worker_init():
-    import signal
 
     signal.signal(signal.SIGINT, signal.SIG_IGN)
 
@@ -137,10 +136,7 @@ def main():
         print("No URLs found in input file.")
         sys.exit(0)
 
-    print(
-        f"Downloading {len(urls)} URLs with {WORKERS} workers "
-        f"(timeout {TIMEOUT}s each)..."
-    )
+    print(f"Downloading {len(urls)} URLs with {WORKERS} workers (timeout {TIMEOUT}s each)...")
     OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
 
     original_order = {}
@@ -153,9 +149,7 @@ def main():
 
     try:
         with mp.Pool(processes=WORKERS, initializer=worker_init) as pool:
-            async_results = [
-                (url, pool.apply_async(download_one, (url,))) for url in urls
-            ]
+            async_results = [(url, pool.apply_async(download_one, (url,))) for url in urls]
 
             total = len(async_results)
             done = 0

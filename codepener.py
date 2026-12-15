@@ -44,9 +44,7 @@ def process_file(input_file, output_file=None, title=None):
 
 def main():
     if len(sys.argv) < 2:
-        print(
-            "Usage: python codepen_converter.py <input_file> [output_file] [--title 'Page Title']"
-        )
+        print("Usage: python codepen_converter.py <input_file> [output_file] [--title 'Page Title']")
         print("\nExample:")
         print("  python codepen_converter.py index.html")
         print("  python codepen_converter.py codepen.html output.html")

@@ -1,6 +1,8 @@
 #!/data/data/com.termux/files/usr/bin/env python
 from __future__ import annotations
 
+from hashlib import sha256
+
 import os
 from collections import defaultdict
 from pathlib import Path
@@ -11,7 +13,6 @@ CHUNK_SIZE = 1024 * 1024
 
 
 def get_sha256(path: str | Path) -> str:
-    from hashlib import sha256
 
     path = Path(path)
     if not path.exists() or not (size := path.stat().st_size):

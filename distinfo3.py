@@ -16,7 +16,7 @@ def process_dir(dr: Path) -> bool:
     if "dist-info" in dr.name:
         for k in dr.iterdir():
             if k.name in {"top_level.txt", "entry_points.txt"}:
-                cprint(f"{dr} removed", "cyan")
+                cprint(f"{dr} removed", color="cyan")
                 shutil.rmtree(dr)
     return True
 

@@ -8,9 +8,7 @@ from pathlib import Path
 
 def resolve_imports(content: str, cwd: Path) -> str:
     folder_name = Path(cwd).name
-    content = re.sub(
-        r"from \. import ([a-zA-Z0-9_]+)", f"from {folder_name} import \\1", content
-    )
+    content = re.sub(r"from \. import ([a-zA-Z0-9_]+)", f"from {folder_name} import \\1", content)
     content = re.sub(
         r"from \.([a-zA-Z0-9_]+) import ([a-zA-Z0-9_]+)",
         f"from {folder_name}.\\1 import \\2",
@@ -23,9 +21,7 @@ def merge_python_files() -> None:
     cwd = Path.cwd()
     folder_name = Path(cwd).name
     output_filename = f"{folder_name}.py"
-    py_files = [
-        f for f in os.listdir(cwd) if f.endswith(".py") and f != output_filename
-    ]
+    py_files = [f for f in os.listdir(cwd) if f.endswith(".py") and f != output_filename]
     py_files.sort()
     with Path(output_filename).open("w", encoding="utf-8") as outfile:
         for py_file in py_files:

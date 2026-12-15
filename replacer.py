@@ -111,9 +111,7 @@ def main() -> None:
         action="store_true",
         help="Remove the search text instead of replacing it",
     )
-    parser.add_argument(
-        "--dry-run", action="store_true", help="Show changes without applying them"
-    )
+    parser.add_argument("--dry-run", action="store_true", help="Show changes without applying them")
     parser.add_argument(
         "-f",
         "--file",
@@ -140,9 +138,7 @@ def main() -> None:
         target_file=args.file,
         dry_run=args.dry_run,
     )
-    print(
-        f"\n--- Complete: Processed {files_processed} files, modified {files_changed} files ---"
-    )
+    print(f"\n--- Complete: Processed {files_processed} files, modified {files_changed} files ---")
 
 
 if __name__ == "__main__":

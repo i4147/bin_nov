@@ -30,7 +30,7 @@ def process_file(path) -> None:
     if "sexy" in path.parts:
         return
     result = check_porn(str(path))
-    cprint(f"{path.name} is {result['class']} {result['score']}", "cyan")
+    cprint(f"{path.name} is {result['class']} {result['score']}", color="cyan")
 
 
 if __name__ == "__main__":

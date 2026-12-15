@@ -79,9 +79,7 @@ class TypeAnnotationRemover(cst.CSTTransformer):
     def leave_IndentedBlock(self, original_node, updated_node):
 
         if not updated_node.body:
-            return updated_node.with_changes(
-                body=[cst.SimpleStatementLine(body=[cst.Pass()])]
-            )
+            return updated_node.with_changes(body=[cst.SimpleStatementLine(body=[cst.Pass()])])
         return updated_node
 
 

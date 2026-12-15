@@ -1,6 +1,9 @@
 #!/data/data/com.termux/files/usr/bin/env python
 from __future__ import annotations
 
+import glob
+import os
+
 import argparse
 import re
 import sys
@@ -10,9 +13,7 @@ import hunspell
 
 
 def process_line(line: str, autofix: bool = False) -> tuple:
-    h = hunspell.HunSpell(
-        "/usr/share/hunspell/en_US.dic", "/usr/share/hunspell/en_US.aff"
-    )
+    h = hunspell.HunSpell("/usr/share/hunspell/en_US.dic", "/usr/share/hunspell/en_US.aff")
     misspelled_count = 0
     fixed_count = 0
     suggestions_dict = {}
@@ -68,7 +69,6 @@ def process_file(
     except Exception as e:
         print(f"Error reading file: {e}")
         return
-    import os
 
     if not os.path.exists(dic_path) or not os.path.exists(aff_path):
         print(f"Error: Hunspell dictionary files not found at:")
@@ -105,18 +105,12 @@ def process_file(
                 print(f"\n✓ Autofixed {total_fixed} misspelled word(s) in '{path}'.")
                 if total_misspelled > total_fixed:
                     skipped = total_misspelled - total_fixed
-                    print(
-                        f"  ({skipped} misspelled word(s) had no suggestions and were skipped.)"
-                    )
+                    print(f"  ({skipped} misspelled word(s) had no suggestions and were skipped.)")
                     no_suggestion_words = [
-                        word
-                        for word, suggs in all_suggestions.items()
-                        if suggs == ["No suggestions"]
+                        word for word, suggs in all_suggestions.items() if suggs == ["No suggestions"]
                     ]
                     if no_suggestion_words:
-                        print(
-                            f"\n  Words with no suggestions: {', '.join(no_suggestion_words[:10])}"
-                        )
+                        print(f"\n  Words with no suggestions: {', '.join(no_suggestion_words[:10])}")
                         if len(no_suggestion_words) > 10:
                             print(f"  ... and {len(no_suggestion_words) - 10} more")
             except Exception as e:
@@ -125,9 +119,7 @@ def process_file(
             if total_misspelled == 0:
                 print("✓ No misspelled words found to autofix.")
             else:
-                print(
-                    "Found misspelled words, but no automatic corrections were available."
-                )
+                print("Found misspelled words, but no automatic corrections were available.")
                 print("\nWords and their suggestions:")
                 for word, suggs in all_suggestions.items():
                     if suggs != ["No suggestions"]:
@@ -150,8 +142,6 @@ def process_file(
 
 
 def find_hunspell_dicts():
-    import glob
-    import os
 
     common_paths = [
         "/usr/share/hunspell/",

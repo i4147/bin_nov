@@ -1,6 +1,8 @@
 #!/data/data/com.termux/files/usr/bin/env python
 from __future__ import annotations
 
+import argparse
+
 import zipfile
 from pathlib import Path
 
@@ -120,7 +122,6 @@ class WheelInspector:
 
 
 def main() -> None:
-    import argparse
 
     parser = argparse.ArgumentParser(description="Inspect and validate .whl files")
     parser.add_argument("wheel", nargs="?", help="Path to .whl file or directory")

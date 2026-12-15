@@ -1,4 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
+from multiprocessing import get_context
 import argparse
 import base64
 import csv
@@ -290,7 +291,6 @@ class WheelBuilder:
 
     def _build_parallel(self, dist_infos):
         self.processed_packages.clear()
-        from multiprocessing import get_context
 
         ctx = get_context("spawn")
         build_func = self._build_wheel_worker

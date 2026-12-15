@@ -22,9 +22,7 @@ def read_qr_code(image_path):
             print(f"QR Code {i}:")
             print(f"  Data: {data}")
             print(f"  Type: {obj.type}")
-            print(
-                f"  Position: (left={rect.left}, top={rect.top}, width={rect.width}, height={rect.height})"
-            )
+            print(f"  Position: (left={rect.left}, top={rect.top}, width={rect.width}, height={rect.height})")
             print()
             results.append(data)
         return results

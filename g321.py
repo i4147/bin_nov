@@ -80,21 +80,13 @@ class SubprocessBackend:
         return self._run(["log", "-1", "--format=%B", commit]).stdout
 
     def rebase_interactive(self, count: int, todo_content: str) -> tuple[bool, str]:
-        with tempfile.NamedTemporaryFile(
-            mode="w", suffix=".py", delete=False, encoding="utf-8"
-        ) as fh:
-            fh.write(
-                "import pathlib, sys\n"
-                f"pathlib.Path(sys.argv[1]).write_text("
-                f"{todo_content!r}, encoding='utf-8')\n"
-            )
+        with tempfile.NamedTemporaryFile(mode="w", suffix=".py", delete=False, encoding="utf-8") as fh:
+            fh.write(f"import pathlib, sys\npathlib.Path(sys.argv[1]).write_text({todo_content!r}, encoding='utf-8')\n")
             editor_path = fh.name
         try:
             env = {
                 **os.environ,
-                "GIT_SEQUENCE_EDITOR": (
-                    f"{shlex.quote(sys.executable)} {shlex.quote(editor_path)}"
-                ),
+                "GIT_SEQUENCE_EDITOR": (f"{shlex.quote(sys.executable)} {shlex.quote(editor_path)}"),
             }
             result = subprocess.run(
                 ["git", "rebase", "-i", f"HEAD~{count}"],
@@ -124,8 +116,7 @@ class SubprocessBackend:
         if token:
             cmd += [
                 "-c",
-                f"url.https://x-access-token:{token}@github.com/.insteadOf="
-                f"https://github.com/",
+                f"url.https://x-access-token:{token}@github.com/.insteadOf=https://github.com/",
             ]
 
         cmd += ["push", "--force-with-lease"]

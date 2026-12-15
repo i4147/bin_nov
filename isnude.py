@@ -31,7 +31,7 @@ def process_file(path) -> None:
         return
     print(f"{path.name}")
     if check_nude(str(path)):
-        cprint(f"{path.name} is nude", "cyan")
+        cprint(f"{path.name} is nude", color="cyan")
         new_path = nude_path / path.name
         path.rename(new_path)
 

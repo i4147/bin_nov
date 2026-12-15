@@ -29,9 +29,7 @@ class FileStats:
         if not self.success:
             return f"✗ {relpath}: {self.error_msg}"
         size_delta = self.new_size - self.original_size
-        size_change = (
-            f"({size_delta:+d} bytes)" if size_delta != 0 else "(no size change)"
-        )
+        size_change = f"({size_delta:+d} bytes)" if size_delta != 0 else "(no size change)"
         return f"✓ {relpath}: {self.replacements} replacements {size_change}"
 
 
@@ -165,9 +163,7 @@ Examples:
         action="store_true",
         help="Process binary files (not recommended)",
     )
-    parser.add_argument(
-        "-v", "--verbose", action="store_true", help="Show detailed logging"
-    )
+    parser.add_argument("-v", "--verbose", action="store_true", help="Show detailed logging")
     args = parser.parse_args()
     if args.verbose:
         logger.setLevel(logging.DEBUG)
@@ -209,9 +205,7 @@ Examples:
             total_size_change += stats.new_size - stats.original_size
     failed = len(results) - successful
     print("=" * 40)
-    print(
-        f"Summary: {successful} succeeded, {failed} failed out of {len(results)} files"
-    )
+    print(f"Summary: {successful} succeeded, {failed} failed out of {len(results)} files")
     print(f"Total replacements: {total_replacements}")
     print(f"Total size change: {total_size_change:+d} bytes")
     print("=" * 40 + "\n")

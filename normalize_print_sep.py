@@ -56,9 +56,7 @@ def report_stats(results: list[ProcessResult], autofix: bool) -> None:
     cwd = Path.cwd()
     rel_results = [
         (
-            r.file.relative_to(cwd)
-            if cwd in r.file.parents or r.file == cwd
-            else r.file,
+            r.file.relative_to(cwd) if cwd in r.file.parents or r.file == cwd else r.file,
             r,
         )
         for r in results
@@ -78,9 +76,7 @@ def report_stats(results: list[ProcessResult], autofix: bool) -> None:
     print(f"Successful:         {success_count}")
     print(f"Errors:             {total_files - success_count}")
     if not autofix and modified_count > 0:
-        print(
-            f"\n💡 Run with --autofix (or -a) to apply {total_replacements} change(s)"
-        )
+        print(f"\n💡 Run with --autofix (or -a) to apply {total_replacements} change(s)")
 
 
 def main() -> None:

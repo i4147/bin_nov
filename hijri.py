@@ -1,13 +1,15 @@
 #!/data/data/com.termux/files/usr/bin/env python
 from __future__ import annotations
 
+from datetime import date as datetime_date
+from string import digits as string_digits
+
 import datetime
 
 from faprint import faprint
 
 
 def georgian_to_hijri(year: int, month: int, day: int) -> str:
-    from datetime import date as datetime_date
 
     weekdays: list[str] = [
         "دو شنبه",
@@ -39,7 +41,6 @@ def georgian_to_hijri(year: int, month: int, day: int) -> str:
 
 
 def to_persian_digits(s: str) -> str:
-    from string import digits as string_digits
 
     return s.translate(str.maketrans(string_digits, "۰۱۲۳۴۵۶۷۸۹"))
 

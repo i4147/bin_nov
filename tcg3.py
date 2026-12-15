@@ -19,9 +19,7 @@ SCRIPT_DIRS = {
 
 def get_clipboard_content() -> str:
     try:
-        result = subprocess.run(
-            ["termux-clipboard-get"], capture_output=True, text=True, check=True
-        )
+        result = subprocess.run(["termux-clipboard-get"], capture_output=True, text=True, check=True)
         return result.stdout
     except subprocess.CalledProcessError as e:
         print(f"Failed to read clipboard: {e}", file=sys.stderr)

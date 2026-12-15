@@ -123,10 +123,7 @@ def main() -> None:
         sys.exit(0)
 
     if done:
-        print(
-            f"Resuming: {len(done)}/{len(pkgs)} already processed, "
-            f"{len(pending)} remaining."
-        )
+        print(f"Resuming: {len(done)}/{len(pkgs)} already processed, {len(pending)} remaining.")
 
     try:
         for i, pkg in enumerate(pending, 1):

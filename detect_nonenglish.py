@@ -39,81 +39,77 @@ from datetime import datetime
 from pathlib import Path
 from typing import Optional, Sequence
 
-DEFAULT_EXTENSIONS: frozenset[str] = frozenset(
-    {
-        ".txt",
-        ".csv",
-        ".tsv",
-        ".log",
-        ".md",
-        ".rst",
-        ".py",
-        ".js",
-        ".jsx",
-        ".ts",
-        ".tsx",
-        ".vue",
-        ".html",
-        ".css",
-        ".json",
-        ".xml",
-        ".yaml",
-        ".yml",
-        ".ini",
-        ".cfg",
-        ".conf",
-        ".toml",
-        ".env",
-        ".properties",
-        ".sh",
-        ".bash",
-        ".bat",
-        ".ps1",
-        ".java",
-        ".cpp",
-        ".c",
-        ".h",
-        ".hpp",
-        ".cs",
-        ".go",
-        ".rs",
-        ".rb",
-        ".php",
-        ".pl",
-        ".r",
-        ".sql",
-        ".swift",
-        ".kt",
-        ".scala",
-        ".lua",
-        ".tex",
-        ".bib",
-        ".gitignore",
-        ".dockerfile",
-    }
-)
+DEFAULT_EXTENSIONS: frozenset[str] = frozenset({
+    ".txt",
+    ".csv",
+    ".tsv",
+    ".log",
+    ".md",
+    ".rst",
+    ".py",
+    ".js",
+    ".jsx",
+    ".ts",
+    ".tsx",
+    ".vue",
+    ".html",
+    ".css",
+    ".json",
+    ".xml",
+    ".yaml",
+    ".yml",
+    ".ini",
+    ".cfg",
+    ".conf",
+    ".toml",
+    ".env",
+    ".properties",
+    ".sh",
+    ".bash",
+    ".bat",
+    ".ps1",
+    ".java",
+    ".cpp",
+    ".c",
+    ".h",
+    ".hpp",
+    ".cs",
+    ".go",
+    ".rs",
+    ".rb",
+    ".php",
+    ".pl",
+    ".r",
+    ".sql",
+    ".swift",
+    ".kt",
+    ".scala",
+    ".lua",
+    ".tex",
+    ".bib",
+    ".gitignore",
+    ".dockerfile",
+})
 
-DEFAULT_EXCLUDE_DIRS: frozenset[str] = frozenset(
-    {
-        ".git",
-        ".hg",
-        ".svn",
-        "__pycache__",
-        ".mypy_cache",
-        ".pytest_cache",
-        ".ruff_cache",
-        "node_modules",
-        ".venv",
-        "venv",
-        ".tox",
-        ".nox",
-        "build",
-        "dist",
-        "target",
-        ".idea",
-        ".vscode",
-    }
-)
+DEFAULT_EXCLUDE_DIRS: frozenset[str] = frozenset({
+    ".git",
+    ".hg",
+    ".svn",
+    "__pycache__",
+    ".mypy_cache",
+    ".pytest_cache",
+    ".ruff_cache",
+    "node_modules",
+    ".venv",
+    "venv",
+    ".tox",
+    ".nox",
+    "build",
+    "dist",
+    "target",
+    ".idea",
+    ".vscode",
+})
 
 DEFAULT_MAX_BYTES = 10 * 1024 * 1024
 DEFAULT_WORKERS = 8
@@ -452,11 +448,7 @@ def _write_text_report(output_path: Path, report: dict) -> None:
                 if findings:
                     fh.write(f"  Non-English lines: {len(findings)}\n")
                     for line in findings:
-                        fh.write(
-                            f"    L{line['line_num']} "
-                            f"[{line['lang']}] "
-                            f"({line['confidence']:.3f})\n"
-                        )
+                        fh.write(f"    L{line['line_num']} [{line['lang']}] ({line['confidence']:.3f})\n")
                         fh.write(f"      {line['text']}\n")
                 fh.write("\n")
 
@@ -533,8 +525,7 @@ def _build_parser() -> argparse.ArgumentParser:
         "--min-confidence",
         type=float,
         default=DEFAULT_MIN_CONFIDENCE,
-        help=f"Minimum confidence (0.0-1.0) for a detection to be reported "
-        f"(default: {DEFAULT_MIN_CONFIDENCE}).",
+        help=f"Minimum confidence (0.0-1.0) for a detection to be reported (default: {DEFAULT_MIN_CONFIDENCE}).",
     )
     parser.add_argument(
         "-j",
@@ -592,10 +583,7 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     print(f"Found {len(files)} candidate files.", file=sys.stderr)
 
     max_bytes = args.max_size_mb * 1024 * 1024
-    tasks = [
-        (str(f), args.backend, args.detailed, args.min_confidence, max_bytes)
-        for f in files
-    ]
+    tasks = [(str(f), args.backend, args.detailed, args.min_confidence, max_bytes) for f in files]
 
     results: list[FileResult] = []
     errors: list[FileResult] = []

@@ -14,9 +14,7 @@ def load_pkl_file(filepath):
             data = pickle.load(f)
 
         if not isinstance(data, pd.DataFrame):
-            print(
-                f"Warning: {filepath} does not contain a DataFrame (got {type(data)}). Skipping."
-            )
+            print(f"Warning: {filepath} does not contain a DataFrame (got {type(data)}). Skipping.")
             return None
 
         print(f"Loaded {filepath}: {len(data)} rows, {len(data.columns)} columns")

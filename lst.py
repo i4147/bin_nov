@@ -28,5 +28,5 @@ if __name__ == "__main__":
                 case 8:
                     sz = " " + sz
         cprint(f"{path.name[:24]:25}", "blue", end=" ")
-        cprint(f"{sz}", "cyan", end=" ")
+        cprint(f"{sz}", color="cyan", end=" ")
         cprint(f"{mtime}", "yellow")

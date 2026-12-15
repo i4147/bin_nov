@@ -15,9 +15,7 @@ def collect_files(root: Path, recursive: bool) -> list[Path]:
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(
-        description="View files in the current directory with paging."
-    )
+    parser = argparse.ArgumentParser(description="View files in the current directory with paging.")
     parser.add_argument(
         "-r",
         "--recursive",

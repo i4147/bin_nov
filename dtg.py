@@ -71,16 +71,12 @@ def get_translator_func(backend_name):
         elif backend_name == "translators":
             import translators as ts
 
-            return lambda text: ts.translate_text(
-                text, translator="google", to_language="en"
-            )
+            return lambda text: ts.translate_text(text, translator="google", to_language="en")
         else:
             raise ValueError(f"Unknown backend: {backend_name}")
     except ImportError:
         print(f"Error: Required package for backend '{backend_name}' is missing.")
-        print(
-            f"Please install it (e.g., `pip install {backend_name.replace('_', '-')}`)"
-        )
+        print(f"Please install it (e.g., `pip install {backend_name.replace('_', '-')}`)")
         sys.exit(1)
 
 
@@ -106,8 +102,7 @@ def batch_translate(items, translate_func):
 
         with ThreadPoolExecutor(max_workers=batch_size) as executor:
             futures = {
-                executor.submit(safe_translate, item["content"], translate_func): idx
-                for idx, item in enumerate(batch)
+                executor.submit(safe_translate, item["content"], translate_func): idx for idx, item in enumerate(batch)
             }
             for future in as_completed(futures):
                 idx = futures[future]
@@ -163,30 +158,26 @@ def process_file(filepath, translate_func):
         if tok.type == tokenize.COMMENT:
             m = COMMENT_RE.match(tok.string)
             if m:
-                items.append(
-                    {
-                        "tok": tok,
-                        "type": "comment",
-                        "prefix": m.group(1),
-                        "space": m.group(2),
-                        "content": m.group(3),
-                        "quote": "",
-                    }
-                )
+                items.append({
+                    "tok": tok,
+                    "type": "comment",
+                    "prefix": m.group(1),
+                    "space": m.group(2),
+                    "content": m.group(3),
+                    "quote": "",
+                })
         elif tok.type == tokenize.STRING:
             if tok.start[0] in finder.target_lines:
                 m = STRING_RE.match(tok.string)
                 if m:
-                    items.append(
-                        {
-                            "tok": tok,
-                            "type": "string",
-                            "prefix": m.group(1),
-                            "space": "",
-                            "quote": m.group(2),
-                            "content": m.group(3),
-                        }
-                    )
+                    items.append({
+                        "tok": tok,
+                        "type": "string",
+                        "prefix": m.group(1),
+                        "space": "",
+                        "quote": m.group(2),
+                        "content": m.group(3),
+                    })
 
     if not items:
         return True
@@ -204,15 +195,13 @@ def process_file(filepath, translate_func):
             else:
                 new_text = f"{item['prefix']}{item['quote']}{trans}{item['quote']}"
 
-            replacements.append(
-                (
-                    item["tok"].start[0],
-                    item["tok"].start[1],
-                    item["tok"].end[0],
-                    item["tok"].end[1],
-                    new_text,
-                )
-            )
+            replacements.append((
+                item["tok"].start[0],
+                item["tok"].start[1],
+                item["tok"].end[0],
+                item["tok"].end[1],
+                new_text,
+            ))
 
     if not replacements:
         return True
@@ -242,9 +231,7 @@ def save_state(state):
 
 
 def main():
-    parser = argparse.ArgumentParser(
-        description="In-place Python Comment, Docstring, and Print Statement Translator"
-    )
+    parser = argparse.ArgumentParser(description="In-place Python Comment, Docstring, and Print Statement Translator")
     parser.add_argument(
         "inputs",
         nargs="*",

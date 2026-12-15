@@ -66,21 +66,13 @@ def main() -> None:
 
     script_name = Path(__file__).name
 
-    py_files = sorted(
-        [
-            f
-            for f in current_dir.iterdir()
-            if f.is_file() and f.suffix == ".py" and f.name != script_name
-        ]
-    )
+    py_files = sorted([f for f in current_dir.iterdir() if f.is_file() and f.suffix == ".py" and f.name != script_name])
 
     if not py_files:
         print("No .py files found in current directory.")
         return
 
-    print(
-        f"Found {len(py_files)} Python file(s). Generating reports in '{report_dir.name}/'...\n"
-    )
+    print(f"Found {len(py_files)} Python file(s). Generating reports in '{report_dir.name}/'...\n")
     for py_file in py_files:
         analyze_file(py_file, report_dir)
 

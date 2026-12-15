@@ -99,13 +99,9 @@ class MarkdownImageRemover:
     def remove_images(self, content: str) -> tuple[str, int]:
         original_len = len(content)
         count = 0
-        content, inline_count = self._remove_pattern(
-            content, self.patterns.INLINE_IMAGE
-        )
+        content, inline_count = self._remove_pattern(content, self.patterns.INLINE_IMAGE)
         count += inline_count
-        content, ref_count = self._remove_pattern(
-            content, self.patterns.REFERENCE_IMAGE
-        )
+        content, ref_count = self._remove_pattern(content, self.patterns.REFERENCE_IMAGE)
         count += ref_count
         content, def_count = self._remove_pattern(content, self.patterns.IMAGE_DEF)
         count += def_count
@@ -181,24 +177,17 @@ class Reporter:
     def print_header():
         print()
         print(Styling.style("=" * 80, Color.BRIGHT_CYAN, bold=True))
-        print(
-            Styling.style("  Markdown Image Remover v1.0", Color.BRIGHT_CYAN, bold=True)
-        )
+        print(Styling.style("  Markdown Image Remover v1.0", Color.BRIGHT_CYAN, bold=True))
         print(Styling.style("=" * 80, Color.BRIGHT_CYAN, bold=True))
         print()
 
     @staticmethod
     def print_file_result(stats: ImageStats):
         if stats.error:
-            print(
-                f"{Styling.error('✗')} {stats.rel_path}\n"
-                f"  {Styling.error('Error')}: {stats.error}"
-            )
+            print(f"{Styling.error('✗')} {stats.rel_path}\n  {Styling.error('Error')}: {stats.error}")
             return
         reduction = stats.original_size - stats.final_size
-        reduction_pct = (
-            (reduction / stats.original_size * 100) if stats.original_size > 0 else 0
-        )
+        reduction_pct = (reduction / stats.original_size * 100) if stats.original_size > 0 else 0
         status = Styling.success("✓") if stats.images_removed > 0 else Styling.dim("∘")
         print(
             f"{status} {Styling.info(stats.rel_path)}\n"
@@ -218,18 +207,12 @@ class Reporter:
         total_original = sum(r.original_size for r in successful)
         total_final = sum(r.final_size for r in successful)
         total_reduction = total_original - total_final
-        reduction_pct = (
-            (total_reduction / total_original * 100) if total_original > 0 else 0
-        )
+        reduction_pct = (total_reduction / total_original * 100) if total_original > 0 else 0
         print(f"\n{Styling.style('SUMMARY', Color.BRIGHT_CYAN, bold=True)}")
-        print(
-            f"  Files processed: {Styling.style(str(len(successful)), Color.BRIGHT_GREEN, bold=True)}"
-        )
+        print(f"  Files processed: {Styling.style(str(len(successful)), Color.BRIGHT_GREEN, bold=True)}")
         if failed:
             print(f"  Failed: {Styling.error(str(len(failed)))}")
-        print(
-            f"  Total images removed: {Styling.style(str(total_images), Color.YELLOW, bold=True)}"
-        )
+        print(f"  Total images removed: {Styling.style(str(total_images), Color.YELLOW, bold=True)}")
         print(
             f"  Total size reduction: {Styling.style(Reporter._format_size(total_reduction), Color.BRIGHT_GREEN)} "
             f"{Styling.dim(f'(-{reduction_pct:.1f}%)')}"
@@ -250,9 +233,7 @@ def main():
     args = sys.argv[1:]
     if not args:
         search_path = Path.cwd()
-        print(
-            f"No input provided. Processing {Styling.info(str(search_path))} recursively...\n"
-        )
+        print(f"No input provided. Processing {Styling.info(str(search_path))} recursively...\n")
         files = get_markdown_files(search_path)
     else:
         files = []
@@ -262,18 +243,13 @@ def main():
     if not files:
         print(Styling.warning("No markdown files found."))
         sys.exit(0)
-    print(
-        f"Found {Styling.style(str(len(files)), Color.BRIGHT_YELLOW, bold=True)} "
-        f"markdown file(s) to process.\n"
-    )
+    print(f"Found {Styling.style(str(len(files)), Color.BRIGHT_YELLOW, bold=True)} markdown file(s) to process.\n")
     config = ProcessingConfig(workers=4)
     results = []
     try:
         with Pool(processes=config.workers) as pool:
             file_args = [(f, config) for f in files]
-            async_results = [
-                pool.apply_async(worker_process_file, (args,)) for args in file_args
-            ]
+            async_results = [pool.apply_async(worker_process_file, (args,)) for args in file_args]
             for async_result in async_results:
                 try:
                     result = async_result.get(timeout=30)

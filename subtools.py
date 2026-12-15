@@ -96,7 +96,7 @@ def cmd_rename(args: argparse.Namespace) -> int:
     if not files:
         print("No subtitle files found")
         return 0
-    print(colored("\nPreview:", "cyan", attrs=["bold"]))
+    print(colored("\nPreview:", color="cyan", attrs=["bold"]))
     for f in files:
         new_stem = _new_subtitle_name(f.name)
         if not new_stem:

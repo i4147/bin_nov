@@ -9,7 +9,7 @@ from concurrent.futures import ThreadPoolExecutor, as_completed
 import random
 import time
 
-from googletrans import Translator
+from pygoogletranslation import Translator
 
 import argparse
 import sqlite3

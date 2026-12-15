@@ -58,13 +58,9 @@ def main() -> None:
     current_dir: Path = Path(".")
     script_name: str = Path(__file__).name
 
-    subdirs: list[Path] = [
-        d for d in current_dir.iterdir() if d.is_dir() and not d.name.startswith(".")
-    ]
+    subdirs: list[Path] = [d for d in current_dir.iterdir() if d.is_dir() and not d.name.startswith(".")]
     files: list[Path] = [
-        f
-        for f in current_dir.iterdir()
-        if f.is_file() and f.suffix != ".br" and f.name != script_name
+        f for f in current_dir.iterdir() if f.is_file() and f.suffix != ".br" and f.name != script_name
     ]
 
     if not subdirs and not files:

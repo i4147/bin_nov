@@ -24,9 +24,7 @@ def unique_destination(destination: Path) -> Path:
         return destination
     counter = 1
     while True:
-        candidate = destination.with_name(
-            f"{destination.stem}_{counter}{destination.suffix}"
-        )
+        candidate = destination.with_name(f"{destination.stem}_{counter}{destination.suffix}")
         if not candidate.exists():
             return candidate
         counter += 1
@@ -44,9 +42,7 @@ def find_lua_files(root: Path, script_path: Path) -> list[Path]:
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(
-        description="Group recursively collected Lua files into named folders."
-    )
+    parser = argparse.ArgumentParser(description="Group recursively collected Lua files into named folders.")
     parser.add_argument(
         "--apply",
         action="store_true",

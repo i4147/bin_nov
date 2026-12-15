@@ -37,8 +37,7 @@ def detect_direction(data: dict, path: Path) -> str:
     if ratio <= 0.1:
         return "fa"
     raise ValueError(
-        f"{path} has mixed key languages ({en_count}/{total} English-looking keys). "
-        "Refusing to merge ambiguous file."
+        f"{path} has mixed key languages ({en_count}/{total} English-looking keys). Refusing to merge ambiguous file."
     )
 
 
@@ -137,8 +136,7 @@ def main():
 
     merged_files = len(input_paths) - len(skipped)
     logger.success(
-        f"Merged {merged_files} file(s) (direction: {direction}) "
-        f"→ {output_path} ({len(merged)} unique keys)"
+        f"Merged {merged_files} file(s) (direction: {direction}) → {output_path} ({len(merged)} unique keys)"
     )
 
     multi = sum(1 for v in merged.values() if len(v) > 1)

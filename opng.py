@@ -44,29 +44,27 @@ from typing import Final, Iterator, NamedTuple, Sequence
 
 from fastwalk import walk_files
 
-SKIP_DIRS: Final[frozenset[str]] = frozenset(
-    {
-        ".git",
-        ".hg",
-        ".svn",
-        ".tox",
-        ".nox",
-        ".venv",
-        "venv",
-        "env",
-        "__pycache__",
-        "node_modules",
-        ".cache",
-        ".idea",
-        ".vscode",
-        "build",
-        "dist",
-        "target",
-        ".mypy_cache",
-        ".pytest_cache",
-        ".ruff_cache",
-    }
-)
+SKIP_DIRS: Final[frozenset[str]] = frozenset({
+    ".git",
+    ".hg",
+    ".svn",
+    ".tox",
+    ".nox",
+    ".venv",
+    "venv",
+    "env",
+    "__pycache__",
+    "node_modules",
+    ".cache",
+    ".idea",
+    ".vscode",
+    "build",
+    "dist",
+    "target",
+    ".mypy_cache",
+    ".pytest_cache",
+    ".ruff_cache",
+})
 
 PNG_SUFFIXES: Final[frozenset[str]] = frozenset({".png"})
 
@@ -521,11 +519,7 @@ def _print_status(result: ProcessResult, tag: str) -> None:
     if tag == "OK":
         saved = orig - new
         pct = (saved / orig * 100.0) if orig else 0.0
-        print(
-            f"[OK]      {path}  "
-            f"{format_bytes(orig)} -> {format_bytes(new)}  "
-            f"(-{format_bytes(saved)}, -{pct:.1f}%)"
-        )
+        print(f"[OK]      {path}  {format_bytes(orig)} -> {format_bytes(new)}  (-{format_bytes(saved)}, -{pct:.1f}%)")
     elif tag == "DRY-RUN":
         saved = orig - new
         pct = (saved / orig * 100.0) if orig else 0.0
@@ -540,18 +534,12 @@ def _print_status(result: ProcessResult, tag: str) -> None:
         print(f"[SAME]    {path}  {format_bytes(orig)}  (same size, different bytes)")
     elif tag == "SKIP":
         growth = new - orig
-        print(
-            f"[SKIP]    {path}  "
-            f"{format_bytes(orig)} -> {format_bytes(new)}  "
-            f"(larger by {format_bytes(growth)})"
-        )
+        print(f"[SKIP]    {path}  {format_bytes(orig)} -> {format_bytes(new)}  (larger by {format_bytes(growth)})")
     else:  # ERROR
         print(f"[ERROR]   {path}  {result.error}", file=sys.stderr)
 
 
-def _print_summary(
-    counters: dict[str, int], total_before: int, total_after: int
-) -> None:
+def _print_summary(counters: dict[str, int], total_before: int, total_after: int) -> None:
     total = sum(counters.values())
     skipped = counters["SAME"] + counters["SKIP"]
 
@@ -588,8 +576,7 @@ def _build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="optipng-optimize",
         description=(
-            "Optimize PNG files in place using optipng. "
-            "With no paths, the current directory is walked recursively."
+            "Optimize PNG files in place using optipng. With no paths, the current directory is walked recursively."
         ),
     )
     parser.add_argument(
@@ -616,10 +603,7 @@ def _build_parser() -> argparse.ArgumentParser:
         choices=OPT_LEVELS,
         default=DEFAULT_OPT_LEVEL,
         metavar="1-7",
-        help=(
-            "optipng optimization level (-o), 1 (fastest) to 7 (best). "
-            f"Default: {DEFAULT_OPT_LEVEL}."
-        ),
+        help=(f"optipng optimization level (-o), 1 (fastest) to 7 (best). Default: {DEFAULT_OPT_LEVEL}."),
     )
     parser.add_argument(
         "--strip",

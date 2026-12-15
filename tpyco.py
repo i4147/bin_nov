@@ -39,57 +39,55 @@ _NON_LATIN_RE: Final[re.Pattern[str]] = re.compile(
     r"\u3040-\u30ff\u3400-\u9fff\uac00-\ud7af]"
 )
 
-_NON_ENGLISH_WORDS: Final[frozenset[str]] = frozenset(
-    {
-        " el ",
-        " la ",
-        " los ",
-        " las ",
-        " una ",
-        " uno ",
-        " que ",
-        " para ",
-        " con ",
-        " por ",
-        " como ",
-        " del ",
-        " der ",
-        " die ",
-        " das ",
-        " und ",
-        " nicht ",
-        " ist ",
-        " ein ",
-        " eine ",
-        " des ",
-        " les ",
-        " une ",
-        " dans ",
-        " pour ",
-        " avec ",
-        " est ",
-        " que ",
-        " les ",
-        " los ",
-        " las ",
-        " de ",
-        " en ",
-        " un ",
-        " uma ",
-        " uma ",
-        " não ",
-        " não",
-        " são ",
-        " que ",
-        " para ",
-        " com ",
-        " هذا ",
-        " هذه ",
-        " من ",
-        " إلى ",
-        " و ",
-    }
-)
+_NON_ENGLISH_WORDS: Final[frozenset[str]] = frozenset({
+    " el ",
+    " la ",
+    " los ",
+    " las ",
+    " una ",
+    " uno ",
+    " que ",
+    " para ",
+    " con ",
+    " por ",
+    " como ",
+    " del ",
+    " der ",
+    " die ",
+    " das ",
+    " und ",
+    " nicht ",
+    " ist ",
+    " ein ",
+    " eine ",
+    " des ",
+    " les ",
+    " une ",
+    " dans ",
+    " pour ",
+    " avec ",
+    " est ",
+    " que ",
+    " les ",
+    " los ",
+    " las ",
+    " de ",
+    " en ",
+    " un ",
+    " uma ",
+    " uma ",
+    " não ",
+    " não",
+    " são ",
+    " que ",
+    " para ",
+    " com ",
+    " هذا ",
+    " هذه ",
+    " من ",
+    " إلى ",
+    " و ",
+})
 
 _WORKER_BACKEND: str
 _WORKER_LIBRE_URL: str
@@ -114,9 +112,7 @@ class TranslationJob:
 
 
 def parse_arguments() -> argparse.Namespace:
-    parser = argparse.ArgumentParser(
-        description="Translate detectable non-English Python comments and strings."
-    )
+    parser = argparse.ArgumentParser(description="Translate detectable non-English Python comments and strings.")
     parser.add_argument(
         "paths",
         nargs="*",
@@ -179,11 +175,7 @@ def discover_python_files(inputs: list[Path]) -> list[Path]:
             if path.suffix == ".py":
                 discovered.add(path.resolve())
         elif path.is_dir():
-            discovered.update(
-                candidate.resolve()
-                for candidate in path.rglob("*.py")
-                if candidate.is_file()
-            )
+            discovered.update(candidate.resolve() for candidate in path.rglob("*.py") if candidate.is_file())
         else:
             raise OSError(f"Input path is neither a regular file nor directory: {path}")
 
@@ -267,16 +259,10 @@ def extract_jobs(
 
     for token in tokens:
         if token.type == tokenize.COMMENT:
-            absolute_start = position_to_offset(
-                line_offsets, token.start[0], token.start[1]
-            )
+            absolute_start = position_to_offset(line_offsets, token.start[0], token.start[1])
             marker_end = absolute_start + 1
             text_start = marker_end
-            text = source[
-                text_start : position_to_offset(
-                    line_offsets, token.end[0], token.end[1]
-                )
-            ]
+            text = source[text_start : position_to_offset(line_offsets, token.end[0], token.end[1])]
 
             if contains_probable_non_english(text):
                 for relative_start, relative_end, piece in split_text(text, chunk_size):
@@ -289,9 +275,7 @@ def extract_jobs(
                     )
 
         elif token.type == tokenize.STRING:
-            token_start = position_to_offset(
-                line_offsets, token.start[0], token.start[1]
-            )
+            token_start = position_to_offset(line_offsets, token.start[0], token.start[1])
             token_end = position_to_offset(line_offsets, token.end[0], token.end[1])
             token_text = source[token_start:token_end]
 
@@ -300,8 +284,7 @@ def extract_jobs(
 
             if "f" in prefix.casefold():
                 logger.warning(
-                    "Skipping f-string at line {} because translating it safely "
-                    "requires parsing embedded expressions.",
+                    "Skipping f-string at line {} because translating it safely requires parsing embedded expressions.",
                     token.start[0],
                 )
                 continue
@@ -321,9 +304,7 @@ def extract_jobs(
             payload = source[payload_start:payload_end]
 
             if contains_probable_non_english(payload):
-                for relative_start, relative_end, piece in split_text(
-                    payload, chunk_size
-                ):
+                for relative_start, relative_end, piece in split_text(payload, chunk_size):
                     jobs.append(
                         TranslationJob(
                             piece,
@@ -357,15 +338,13 @@ def http_json_request(
 
 
 def translate_google(text: str, timeout: float) -> str:
-    query = urlencode(
-        {
-            "client": "gtx",
-            "sl": "auto",
-            "tl": "en",
-            "dt": "t",
-            "q": text,
-        }
-    )
+    query = urlencode({
+        "client": "gtx",
+        "sl": "auto",
+        "tl": "en",
+        "dt": "t",
+        "q": text,
+    })
     request = Request(
         f"https://translate.googleapis.com/translate_a/single?{query}",
         headers={"User-Agent": "python-translation-script/1.0"},
@@ -375,11 +354,7 @@ def translate_google(text: str, timeout: float) -> str:
     if not isinstance(payload, list) or not payload or not isinstance(payload[0], list):
         raise ValueError("Google returned an unexpected response")
 
-    translated = "".join(
-        item[0]
-        for item in payload[0]
-        if isinstance(item, list) and item and isinstance(item[0], str)
-    )
+    translated = "".join(item[0] for item in payload[0] if isinstance(item, list) and item and isinstance(item[0], str))
     if not translated:
         raise ValueError("Google returned empty translation")
 
@@ -387,9 +362,7 @@ def translate_google(text: str, timeout: float) -> str:
 
 
 def translate_libretranslate(text: str, url: str, timeout: float) -> str:
-    body = json.dumps(
-        {"q": text, "source": "auto", "target": "en", "format": "text"}
-    ).encode("utf-8")
+    body = json.dumps({"q": text, "source": "auto", "target": "en", "format": "text"}).encode("utf-8")
     request = Request(
         url,
         data=body,
@@ -402,9 +375,7 @@ def translate_libretranslate(text: str, url: str, timeout: float) -> str:
     )
     payload = http_json_request(request, timeout)
 
-    if not isinstance(payload, dict) or not isinstance(
-        payload.get("translatedText"), str
-    ):
+    if not isinstance(payload, dict) or not isinstance(payload.get("translatedText"), str):
         raise ValueError("LibreTranslate returned an unexpected response")
 
     translated = payload["translatedText"]
@@ -489,9 +460,7 @@ def validate_python(source: str, path: Path) -> None:
         ast.parse(source, filename=str(path))
         compile(source, str(path), "exec")
     except SyntaxError as error:
-        raise SyntaxError(
-            f"Translated source is invalid for {path}: {error}"
-        ) from error
+        raise SyntaxError(f"Translated source is invalid for {path}: {error}") from error
 
 
 def atomic_write(path: Path, content: str, encoding: str) -> None:

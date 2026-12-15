@@ -14,11 +14,7 @@ def detect_language(file_path: Path):
             content = f.read()
 
         lines = content.split("\n")
-        subtitle_text = "\n".join(
-            line
-            for line in lines
-            if line.strip() and not line.isdigit() and "-->" not in line
-        )
+        subtitle_text = "\n".join(line for line in lines if line.strip() and not line.isdigit() and "-->" not in line)
 
         if not subtitle_text.strip():
             return None
@@ -91,9 +87,7 @@ def organize_subtitles(directory: Path = Path.cwd()) -> None:
             print(f"   ➜ {file_path.name}")
             total_moved += 1
 
-    print(
-        f"\n✅ Complete! Moved {total_moved} file(s) into {len(language_folders)} language folder(s)."
-    )
+    print(f"\n✅ Complete! Moved {total_moved} file(s) into {len(language_folders)} language folder(s).")
 
 
 if __name__ == "__main__":

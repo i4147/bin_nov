@@ -8,9 +8,7 @@ from multiprocessing import Pool
 from pathlib import Path
 from typing import Any, Final
 
-SHEBANG_PATTERN: Final[re.Pattern[str]] = re.compile(
-    r"^#!.*python[23]?(?:\.\d+)?(?:[ \t]+.*)?$", re.MULTILINE
-)
+SHEBANG_PATTERN: Final[re.Pattern[str]] = re.compile(r"^#!.*python[23]?(?:\.\d+)?(?:[ \t]+.*)?$", re.MULTILINE)
 NEW_SHEBANG12: Final[str] = "#!/data/data/com.termux/files/home/.local/bin/python"
 NEW_SHEBANG14: Final[str] = "#!/data/data/com.termux/files/usr/bin/python"
 PYTHON_EXTENSIONS: Final[set[str]] = {".py"}
@@ -69,10 +67,7 @@ def is_likely_python_file(path: Path) -> bool:
                 r"^if\s+__name__\s*==\s*['\"]__main__['\"]",
                 r"^#!.*python",
             ]
-            return any(
-                re.search(pattern, text_sample, re.MULTILINE)
-                for pattern in python_patterns
-            )
+            return any(re.search(pattern, text_sample, re.MULTILINE) for pattern in python_patterns)
     except (OSError, UnicodeDecodeError, PermissionError):
         return False
 
@@ -80,10 +75,7 @@ def is_likely_python_file(path: Path) -> bool:
 def find_python_files(directory: Path) -> list[Path]:
     python_files: list[Path] = []
     for path in directory.rglob("*"):
-        if (
-            any(part.startswith(".") and part != "." for part in path.parts)
-            and ".git" in path.parts
-        ):
+        if any(part.startswith(".") and part != "." for part in path.parts) and ".git" in path.parts:
             continue
         if is_symlink(path):
             continue
@@ -102,9 +94,7 @@ def find_python_files(directory: Path) -> list[Path]:
             r"\.(so|dll|dylib|exe|o|a|lib)$",
             r"\.(pyc|pyo|pyd)$",
         ]
-        if any(
-            re.search(pattern, str(path), re.IGNORECASE) for pattern in skip_patterns
-        ):
+        if any(re.search(pattern, str(path), re.IGNORECASE) for pattern in skip_patterns):
             continue
         if path.stem in COMMON_PYTHON_NAMES:
             if is_likely_python_file(path):
@@ -164,9 +154,7 @@ def main() -> int:
     with Pool(processes=8) as pool:
         async_results: list[Any] = []
         for path in python_files:
-            async_results.append(
-                pool.apply_async(_process_file_star, ((path, current_dir),))
-            )
+            async_results.append(pool.apply_async(_process_file_star, ((path, current_dir),)))
         for async_result in async_results:
             path, was_changed, error, rel_path, action_type = async_result.get()
             if error:

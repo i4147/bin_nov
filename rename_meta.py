@@ -41,7 +41,7 @@ def process_file(path: Path) -> bool | None:
         outpath.write_text(content, encoding="utf-8")
         cprint(f"{outfn} created.", "yellow")
     elif not pkgname and (not pkgversion):
-        cprint(f"no data{path}", "cyan")
+        cprint(f"no data{path}", color="cyan")
         input("what u wanna do?")
     return None
 

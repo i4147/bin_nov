@@ -79,9 +79,7 @@ def setup_remote_and_push(repo: Repo, repo_path: Path, remote_url: str) -> bool:
             print(f"   🔗 Added remote 'origin': {remote_url}")
         print("   📤 Pushing to GitHub...")
         current_branch = repo.active_branch.name
-        repo.remotes.origin.push(
-            refspec=f"{current_branch}:{current_branch}", set_upstream=True
-        )
+        repo.remotes.origin.push(refspec=f"{current_branch}:{current_branch}", set_upstream=True)
         print(f"   ✅ Pushed branch '{current_branch}' to GitHub")
         return True
     except GitCommandError as e:

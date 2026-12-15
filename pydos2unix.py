@@ -86,9 +86,7 @@ def main():
         nargs="*",
         help="Files or folders to process (default: current directory)",
     )
-    parser.add_argument(
-        "-q", "--quiet", action="store_true", help="Suppress output messages"
-    )
+    parser.add_argument("-q", "--quiet", action="store_true", help="Suppress output messages")
     parser.add_argument(
         "-v",
         "--verbose",
@@ -106,9 +104,7 @@ def main():
             print("No text files found to process")
         return 0
     if not args.quiet and (not args.verbose):
-        print(
-            f"Processing {len(files_to_process)} file(s) with {args.jobs} worker(s)..."
-        )
+        print(f"Processing {len(files_to_process)} file(s) with {args.jobs} worker(s)...")
     converted_count = 0
     skipped_count = 0
     error_count = 0

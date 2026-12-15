@@ -1,6 +1,8 @@
 #!/data/data/com.termux/files/usr/bin/env python
 from __future__ import annotations
 
+import sys
+
 import contextlib
 import os
 import shutil
@@ -187,7 +189,6 @@ def process_pkg(pkg_name: str) -> str | None:
 
 
 def main() -> None:
-    import sys
 
     args = sys.argv[1:]
     pkgs = [p.strip() for p in args] if args else ["python", "mc", "python2"]

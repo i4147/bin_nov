@@ -38,9 +38,7 @@ def wrap_text_content(content: str, width: int) -> str:
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(
-        description="Wrap text file content to match terminal width."
-    )
+    parser = argparse.ArgumentParser(description="Wrap text file content to match terminal width.")
     parser.add_argument("file", type=Path, help="Path to the target file")
     parser.add_argument(
         "-i",

@@ -285,9 +285,7 @@ def _make_azure(source: str, target: str) -> Translator:
         region = os.environ.get("AZURE_TRANSLATOR_REGION", "").strip()
 
         if not endpoint or not key:
-            raise RuntimeError(
-                "AZURE_TRANSLATOR_ENDPOINT and AZURE_TRANSLATOR_KEY are required"
-            )
+            raise RuntimeError("AZURE_TRANSLATOR_ENDPOINT and AZURE_TRANSLATOR_KEY are required")
 
         import requests
 
@@ -427,11 +425,7 @@ def load_results(path: Path, continue_mode: bool) -> dict[str, str]:
         if not isinstance(payload, dict):
             raise ValueError("output JSON must contain an object")
 
-        return {
-            str(key): str(value)
-            for key, value in payload.items()
-            if isinstance(value, str)
-        }
+        return {str(key): str(value) for key, value in payload.items() if isinstance(value, str)}
     except Exception as exc:
         logger.error("Could not load existing output {}: {}", path, exc)
         return {}
@@ -517,9 +511,7 @@ def translate_with_retry(
     if last_error is None:
         raise RuntimeError("translation failed without an exception")
 
-    raise RuntimeError(
-        f"chunk {index} failed after {attempts} attempts: {last_error}"
-    ) from last_error
+    raise RuntimeError(f"chunk {index} failed after {attempts} attempts: {last_error}") from last_error
 
 
 def parse_args() -> argparse.Namespace:
@@ -630,11 +622,7 @@ def run(args: argparse.Namespace) -> int:
         args.target,
     )
 
-    pending: list[tuple[int, str]] = [
-        (index, chunk)
-        for index, chunk in enumerate(chunks)
-        if str(index) not in results
-    ]
+    pending: list[tuple[int, str]] = [(index, chunk) for index, chunk in enumerate(chunks) if str(index) not in results]
 
     logger.info(
         "Backend={}, chunks={}, already translated={}, pending={}",

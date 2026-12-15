@@ -105,14 +105,10 @@ def process_files(files: list[Path], dry_run: bool = False) -> None:
     if total == 0:
         return
 
-    args_list: list[tuple[Path, int, int, bool]] = [
-        (path, idx, total, dry_run) for idx, path in enumerate(files, 1)
-    ]
+    args_list: list[tuple[Path, int, int, bool]] = [(path, idx, total, dry_run) for idx, path in enumerate(files, 1)]
 
     with Pool(processes=POOL_SIZE) as pool:
-        async_results: list[Any] = [
-            pool.apply_async(process_file, (arg,)) for arg in args_list
-        ]
+        async_results: list[Any] = [pool.apply_async(process_file, (arg,)) for arg in args_list]
         for result in async_results:
             try:
                 result.get()
@@ -122,10 +118,7 @@ def process_files(files: list[Path], dry_run: bool = False) -> None:
 
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
-        description=(
-            "Check Python files for syntax errors and move invalid ones "
-            "to 'error' directories"
-        ),
+        description=("Check Python files for syntax errors and move invalid ones to 'error' directories"),
         epilog="Example: python script.py --dry-run /path/to/project",
     )
     parser.add_argument(

@@ -42,9 +42,7 @@ def get_commit_meta(repo: Path, commit_hash: str) -> dict:
 
 
 def get_file_stats(repo: Path, older: str, newer: str) -> list[dict]:
-    name_status = (
-        run_git("diff", "--name-status", older, newer, cwd=repo).strip().splitlines()
-    )
+    name_status = run_git("diff", "--name-status", older, newer, cwd=repo).strip().splitlines()
     numstat = run_git("diff", "--numstat", older, newer, cwd=repo).strip().splitlines()
     numstat_map = {}
     for line in numstat:
@@ -64,15 +62,13 @@ def get_file_stats(repo: Path, older: str, newer: str) -> list[dict]:
         else:
             old_path, path = None, parts[1]
         stats = numstat_map.get(path, {"insertions": None, "deletions": None})
-        files.append(
-            {
-                "status": status,
-                "path": path,
-                "old_path": old_path,
-                "insertions": stats["insertions"],
-                "deletions": stats["deletions"],
-            }
-        )
+        files.append({
+            "status": status,
+            "path": path,
+            "old_path": old_path,
+            "insertions": stats["insertions"],
+            "deletions": stats["deletions"],
+        })
     return files
 
 

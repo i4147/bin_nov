@@ -66,17 +66,13 @@ def process_paths(paths: Sequence[Path], method: str) -> list[LineCounter]:
             return list(pool.imap_unordered(process_file, paths))
 
         if method == "apply_async":
-            async_results: list[AsyncResult[LineCounter]] = [
-                pool.apply_async(process_file, (path,)) for path in paths
-            ]
+            async_results: list[AsyncResult[LineCounter]] = [pool.apply_async(process_file, (path,)) for path in paths]
             return [result.get() for result in async_results]
 
     raise ValueError(f"Unsupported pool method: {method}")
 
 
-def collect_lines_for_extension(
-    ext: str, files: Sequence[Path], pool_method: str
-) -> None:
+def collect_lines_for_extension(ext: str, files: Sequence[Path], pool_method: str) -> None:
     if not files:
         return
 

@@ -62,13 +62,8 @@ def process_file(path: Path, tools: list[str]) -> str:
     for tool in tools:
         tool_name, output = run_tool(tool, path)
         outputs[tool_name] = output
-    if (
-        tools == ["ty"]
-        and outputs.get("ty")
-        and ("all checks passed" in outputs["ty"].lower())
-    ) or (
-        "error[unresolved-import]: Cannot resolve imported module `dh`"
-        in outputs["ty"].lower()
+    if (tools == ["ty"] and outputs.get("ty") and ("all checks passed" in outputs["ty"].lower())) or (
+        "error[unresolved-import]: Cannot resolve imported module `dh`" in outputs["ty"].lower()
     ):
         return f"✓ Skipped (ty: all checks passed): {path}"
     append_tool_outputs(path, outputs)
@@ -161,9 +156,7 @@ Examples:
         print("No .py files found.")
         return
     with Pool(processes=4) as pool:
-        async_results = [
-            pool.apply_async(process_file, args=(f, enabled_tools)) for f in files
-        ]
+        async_results = [pool.apply_async(process_file, args=(f, enabled_tools)) for f in files]
         for result in async_results:
             print(result.get())
 

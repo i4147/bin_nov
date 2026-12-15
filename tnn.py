@@ -15,7 +15,7 @@ def process_file(path: str | Path) -> None:
         cprint(f"{path.name} (no change)", "grey")
         return
     path.write_text(new_content, encoding="utf-8")
-    cprint(f"{path.name} (updated)", "cyan")
+    cprint(f"{path.name} (updated)", color="cyan")
 
 
 def main() -> None:

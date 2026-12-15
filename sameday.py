@@ -47,9 +47,7 @@ STATX_BTIME = 2048
 
 def get_creation_time_statx(path: str) -> datetime | None:
     statx_buf = Statx()
-    result = libc.statx(
-        AT_FDCWD, path.encode(), 0, STATX_BTIME, ctypes.byref(statx_buf)
-    )
+    result = libc.statx(AT_FDCWD, path.encode(), 0, STATX_BTIME, ctypes.byref(statx_buf))
     if result == 0 and statx_buf.stx_mask & STATX_BTIME:
         timestamp = statx_buf.stx_btime.tv_sec
         return datetime.fromtimestamp(timestamp, tz=UTC)

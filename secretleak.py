@@ -116,18 +116,12 @@ def scan_file(path: Path) -> tuple[str, list[dict[str, Any]]]:
             lines: list[str] = content.split("\n")
             line_content: str = lines[line_num - 1] if line_num <= len(lines) else ""
             matched_text: str = match.group(0)
-            leaks.append(
-                {
-                    "secret_type": secret_name,
-                    "line_number": line_num,
-                    "matched_text": matched_text[:50] + "..."
-                    if len(matched_text) > 50
-                    else matched_text,
-                    "line_content": line_content[:80] + "..."
-                    if len(line_content) > 80
-                    else line_content,
-                }
-            )
+            leaks.append({
+                "secret_type": secret_name,
+                "line_number": line_num,
+                "matched_text": matched_text[:50] + "..." if len(matched_text) > 50 else matched_text,
+                "line_content": line_content[:80] + "..." if len(line_content) > 80 else line_content,
+            })
     return str(path), leaks
 
 
@@ -162,9 +156,7 @@ def check_secrets(root_dir: Path = Path(".")) -> tuple[int, int, int]:
                 files_with_leaks += 1
                 logger.warning(f"⚠️  Found {len(leaks)} secret(s) in: {path}")
                 for leak in leaks:
-                    logger.warning(
-                        f"   - {leak['secret_type']} at line {leak['line_number']}"
-                    )
+                    logger.warning(f"   - {leak['secret_type']} at line {leak['line_number']}")
                     logger.warning(f"     Matched: {leak['matched_text']}")
                     logger.warning(f"     Content: {leak['line_content']}\n")
                 total_leaks += len(leaks)

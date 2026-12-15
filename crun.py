@@ -1,13 +1,14 @@
 #!/data/data/com.termux/files/usr/bin/env python
 from __future__ import annotations
 
+from os import walk as os_walk
+
 from pathlib import Path
 
 from dh import fsz, gsz, mpf, should_skip
 
 
 def get_filez(root_dir: str | Path):
-    from os import walk as os_walk
 
     visited_dirs: set[Path] = set()
     root_dir = Path(root_dir)

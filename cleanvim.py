@@ -131,9 +131,7 @@ def process_file(path: Path) -> ProcessResult:
         )
 
 
-def process_files_parallel(
-    files: list[Path], num_workers: int = 8
-) -> list[ProcessResult]:
+def process_files_parallel(files: list[Path], num_workers: int = 8) -> list[ProcessResult]:
     results = []
     with mp.Pool(processes=num_workers) as pool:
         async_results = []
@@ -154,10 +152,7 @@ def process_files_parallel(
                             f"({result.processing_time:.3f}s)"
                         )
                     else:
-                        print(
-                            f"• {result.path}: no comments found "
-                            f"({result.processing_time:.3f}s)"
-                        )
+                        print(f"• {result.path}: no comments found ({result.processing_time:.3f}s)")
                 else:
                     print(f"✗ {result.path}: ERROR - {result.error_message}")
                 if completed % 10 == 0:
@@ -179,9 +174,7 @@ def print_summary(results: list[ProcessResult], total_files: int, start_time: fl
     successful = sum(1 for r in results if r.success)
     failed = sum(1 for r in results if not r.success)
     total_comments_removed = sum(r.comments_removed for r in results if r.success)
-    files_with_comments = sum(
-        1 for r in results if r.success and r.comments_removed > 0
-    )
+    files_with_comments = sum(1 for r in results if r.success and r.comments_removed > 0)
     print("\n" + "=" * 60)
     print("SUMMARY")
     print("=" * 60)

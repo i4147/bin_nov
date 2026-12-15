@@ -1,6 +1,12 @@
 #!/data/data/com.termux/files/usr/bin/env python
 from __future__ import annotations
 
+import hashlib
+import random
+import urllib.error
+import urllib.parse
+import urllib.request
+
 import argparse
 import importlib.util
 import json
@@ -115,10 +121,7 @@ def _map_language(
 
     if normalized not in mapping:
         supported = ", ".join(sorted(mapping))
-        raise ValueError(
-            f"Unsupported language code {language!r}. "
-            f"Supported codes include: {supported}"
-        )
+        raise ValueError(f"Unsupported language code {language!r}. Supported codes include: {supported}")
 
     return mapping[normalized]
 
@@ -259,11 +262,7 @@ def _make_pygoogletranslation(source: str, target: str) -> Translator:
         translated = getattr(result, "text", result)
 
         if isinstance(result, dict):
-            translated = (
-                result.get("translatedText")
-                or result.get("translation")
-                or result.get("text")
-            )
+            translated = result.get("translatedText") or result.get("translation") or result.get("text")
 
         if not isinstance(translated, str):
             raise TypeError("pygoogletranslation returned an unsupported result")
@@ -297,9 +296,6 @@ def _make_boto3(source: str, target: str) -> Translator:
 
 
 def _make_azure(source: str, target: str) -> Translator:
-    import urllib.error
-    import urllib.parse
-    import urllib.request
 
     endpoint = os.environ.get(
         "AZURE_TRANSLATOR_ENDPOINT",
@@ -315,13 +311,11 @@ def _make_azure(source: str, target: str) -> Translator:
     mapped_target = _map_language(target, LANGUAGE_CODES)
 
     def translate(text: str) -> str:
-        query = urllib.parse.urlencode(
-            {
-                "api-version": "3.0",
-                "from": mapped_source,
-                "to": mapped_target,
-            }
-        )
+        query = urllib.parse.urlencode({
+            "api-version": "3.0",
+            "from": mapped_source,
+            "to": mapped_target,
+        })
         body = json.dumps([{"Text": text}]).encode("utf-8")
         request = urllib.request.Request(
             f"{endpoint}/translate?{query}",
@@ -351,10 +345,6 @@ def _make_azure(source: str, target: str) -> Translator:
 
 
 def _make_baidu(source: str, target: str) -> Translator:
-    import hashlib
-    import random
-    import urllib.parse
-    import urllib.request
 
     app_id = os.environ.get("BAIDU_APP_ID", "").strip()
     secret_key = os.environ.get("BAIDU_SECRET_KEY", "").strip()
@@ -367,20 +357,16 @@ def _make_baidu(source: str, target: str) -> Translator:
 
     def translate(text: str) -> str:
         salt = str(random.randint(10000, 99999))
-        sign = hashlib.md5(
-            f"{app_id}{text}{salt}{secret_key}".encode("utf-8")
-        ).hexdigest()
+        sign = hashlib.md5(f"{app_id}{text}{salt}{secret_key}".encode("utf-8")).hexdigest()
 
-        payload = urllib.parse.urlencode(
-            {
-                "q": text,
-                "from": mapped_source,
-                "to": mapped_target,
-                "appid": app_id,
-                "salt": salt,
-                "sign": sign,
-            }
-        ).encode("utf-8")
+        payload = urllib.parse.urlencode({
+            "q": text,
+            "from": mapped_source,
+            "to": mapped_target,
+            "appid": app_id,
+            "salt": salt,
+            "sign": sign,
+        }).encode("utf-8")
 
         request = urllib.request.Request(
             "https://fanyi-api.baidu.com/api/trans/vip/translate",
@@ -392,10 +378,7 @@ def _make_baidu(source: str, target: str) -> Translator:
             result = json.loads(response.read().decode("utf-8"))
 
         if "error_code" in result:
-            raise RuntimeError(
-                f"Baidu error {result['error_code']}: "
-                f"{result.get('error_msg', 'unknown error')}"
-            )
+            raise RuntimeError(f"Baidu error {result['error_code']}: {result.get('error_msg', 'unknown error')}")
 
         translated = "\n".join(item["dst"] for item in result.get("trans_result", []))
 
@@ -409,15 +392,13 @@ def _make_baidu(source: str, target: str) -> Translator:
 
 def _make_alibaba(source: str, target: str) -> Translator:
     raise RuntimeError(
-        "Alibaba backend requires a product-specific API integration and "
-        "is not configured by this script"
+        "Alibaba backend requires a product-specific API integration and is not configured by this script"
     )
 
 
 def _make_watson(source: str, target: str) -> Translator:
     raise RuntimeError(
-        "Watson backend requires a product-specific API integration and "
-        "is not configured by this script"
+        "Watson backend requires a product-specific API integration and is not configured by this script"
     )
 
 
@@ -457,9 +438,7 @@ def _select_backend(
     if requested != "auto":
         if requested not in BACKEND_FACTORIES:
             choices = ", ".join(sorted(BACKEND_FACTORIES))
-            raise ValueError(
-                f"Unknown backend {requested!r}. Available backends: {choices}"
-            )
+            raise ValueError(f"Unknown backend {requested!r}. Available backends: {choices}")
 
         return requested, BACKEND_FACTORIES[requested](source, target)
 
@@ -497,10 +476,7 @@ def _select_backend(
 
         return backend, translator
 
-    raise RuntimeError(
-        "No usable translation backend was found. Install one of: "
-        + ", ".join(FALLBACK_ORDER)
-    )
+    raise RuntimeError("No usable translation backend was found. Install one of: " + ", ".join(FALLBACK_ORDER))
 
 
 def _split_chunks(text: str, chunk_size: int) -> list[str]:
@@ -648,9 +624,7 @@ def _translate_with_retry(
     if last_error is None:
         last_error = RuntimeError("Unknown translation failure")
 
-    raise RuntimeError(
-        f"Chunk {index} failed after 3 attempts: {last_error}"
-    ) from last_error
+    raise RuntimeError(f"Chunk {index} failed after 3 attempts: {last_error}") from last_error
 
 
 def _append_failed(path: Path, index: int) -> None:
@@ -750,9 +724,7 @@ def main() -> int:
         translations = _load_output(args.output)
 
     pending: list[tuple[int, str]] = [
-        (index, chunk)
-        for index, chunk in enumerate(chunks)
-        if str(index) not in translations
+        (index, chunk) for index, chunk in enumerate(chunks) if str(index) not in translations
     ]
 
     if not pending:

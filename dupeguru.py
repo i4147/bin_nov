@@ -14,40 +14,38 @@ CHUNK_SIZE = 1 << 20
 PARTIAL_SIZE = 1 << 16
 DIGEST_BYTES = 16
 
-SKIP_DIRS = frozenset(
-    {
-        ".git",
-        ".hg",
-        ".svn",
-        ".bzr",
-        "node_modules",
-        "bower_components",
-        ".venv",
-        "venv",
-        "env",
-        ".env",
-        "__pycache__",
-        ".mypy_cache",
-        ".pytest_cache",
-        ".ruff_cache",
-        ".tox",
-        ".cache",
-        ".gradle",
-        ".idea",
-        ".vscode",
-        "dist",
-        "build",
-        "target",
-        ".next",
-        ".nuxt",
-        "Library",
-        "AppData",
-        ".Trash",
-        ".Trashes",
-        "$RECYCLE.BIN",
-        "System Volume Information",
-    }
-)
+SKIP_DIRS = frozenset({
+    ".git",
+    ".hg",
+    ".svn",
+    ".bzr",
+    "node_modules",
+    "bower_components",
+    ".venv",
+    "venv",
+    "env",
+    ".env",
+    "__pycache__",
+    ".mypy_cache",
+    ".pytest_cache",
+    ".ruff_cache",
+    ".tox",
+    ".cache",
+    ".gradle",
+    ".idea",
+    ".vscode",
+    "dist",
+    "build",
+    "target",
+    ".next",
+    ".nuxt",
+    "Library",
+    "AppData",
+    ".Trash",
+    ".Trashes",
+    "$RECYCLE.BIN",
+    "System Volume Information",
+})
 
 
 def human_size(n: int) -> str:
@@ -72,11 +70,7 @@ def walk_files(roots: Iterable[Path]) -> Iterator[Path]:
         except OSError:
             continue
         for dirpath, dirnames, filenames in os.walk(root, followlinks=False):
-            dirnames[:] = [
-                d
-                for d in dirnames
-                if d not in SKIP_DIRS and not os.path.islink(os.path.join(dirpath, d))
-            ]
+            dirnames[:] = [d for d in dirnames if d not in SKIP_DIRS and not os.path.islink(os.path.join(dirpath, d))]
             for name in filenames:
                 p = Path(dirpath) / name
                 try:
@@ -150,9 +144,7 @@ def find_duplicates(
 
     partial_groups: dict[tuple[int, str], list[Path]] = defaultdict(list)
     with mp.Pool(processes=workers) as pool:
-        for path, digest, _read, err in pool.imap_unordered(
-            _hash_worker, partial_tasks, chunksize=32
-        ):
+        for path, digest, _read, err in pool.imap_unordered(_hash_worker, partial_tasks, chunksize=32):
             if err:
                 log(f"WARN: {path}: {err}")
                 continue
@@ -170,9 +162,7 @@ def find_duplicates(
 
     full_groups: dict[tuple[int, str], list[Path]] = defaultdict(list)
     with mp.Pool(processes=workers) as pool:
-        for path, digest, size, err in pool.imap_unordered(
-            _hash_worker, full_tasks, chunksize=1
-        ):
+        for path, digest, size, err in pool.imap_unordered(_hash_worker, full_tasks, chunksize=1):
             if err:
                 log(f"WARN: {path}: {err}")
                 continue
@@ -214,9 +204,7 @@ def main(argv: list[str] | None = None) -> int:
         default=1,
         help="Ignore files smaller than this many bytes (default: 1)",
     )
-    ap.add_argument(
-        "-q", "--quiet", action="store_true", help="Suppress progress messages"
-    )
+    ap.add_argument("-q", "--quiet", action="store_true", help="Suppress progress messages")
     args = ap.parse_args(argv)
 
     if not args.paths:
@@ -284,10 +272,7 @@ def main(argv: list[str] | None = None) -> int:
     if args.apply:
         print(f"Removed {removed} file(s), reclaimed {human_size(reclaimed)}.")
     else:
-        print(
-            f"Dry run complete. Re-run with -a/--apply to delete "
-            f"{total_redundant} file(s)."
-        )
+        print(f"Dry run complete. Re-run with -a/--apply to delete {total_redundant} file(s).")
     return 0
 
 

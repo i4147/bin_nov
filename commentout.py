@@ -109,9 +109,7 @@ def main(argv: Iterable[str] | None = None) -> int:
     temp_path: Path
     with (
         file_path.open("r", encoding="utf-8", errors="ignore") as infile,
-        NamedTemporaryFile(
-            "w", delete=False, dir=file_path.parent, encoding="utf-8"
-        ) as temp_file,
+        NamedTemporaryFile("w", delete=False, dir=file_path.parent, encoding="utf-8") as temp_file,
     ):
         temp_path = Path(temp_file.name)
         current_line_idx: int = 1
@@ -128,18 +126,12 @@ def main(argv: Iterable[str] | None = None) -> int:
 
                 if chunk_start <= target_end and chunk_end >= start_line:
                     prefix_count: int = max(0, start_line - chunk_start)
-                    suffix_start: int = (
-                        max(0, target_end - chunk_start + 1)
-                        if end_line is not None
-                        else len(lines)
-                    )
+                    suffix_start: int = max(0, target_end - chunk_start + 1) if end_line is not None else len(lines)
                     prefix: list[str] = lines[:prefix_count]
                     target_block: list[str] = lines[prefix_count:suffix_start]
                     suffix: list[str] = lines[suffix_start:]
 
-                    async_result = pool.apply_async(
-                        process_chunk, (target_block, comment_char)
-                    )
+                    async_result = pool.apply_async(process_chunk, (target_block, comment_char))
                     temp_file.writelines(prefix)
                     temp_file.writelines(async_result.get())
                     temp_file.writelines(suffix)

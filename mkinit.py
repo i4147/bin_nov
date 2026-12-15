@@ -78,11 +78,7 @@ def build_init_content(project_dir: Path) -> str:
     exported_names: list[str] = []
 
     module_files = sorted(
-        (
-            p
-            for p in project_dir.iterdir()
-            if is_valid_module_file(p) and p.name != "__init__.py"
-        ),
+        (p for p in project_dir.iterdir() if is_valid_module_file(p) and p.name != "__init__.py"),
         key=lambda p: p.name,
     )
 
@@ -107,9 +103,7 @@ def build_init_content(project_dir: Path) -> str:
 
         if names:
             import_list = ", ".join(names)
-            import_lines.append(
-                f"from .{module_name.replace('-', '_')} import {import_list}"
-            )
+            import_lines.append(f"from .{module_name.replace('-', '_')} import {import_list}")
             exported_names.extend(names)
         else:
             import_lines.append(f"from . import {module_name}")

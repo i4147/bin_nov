@@ -36,15 +36,11 @@ def check_integrity(archive_path):
                 while f.read(1024 * 1024):
                     pass
         elif compression == "zst":
-            result = subprocess.run(
-                ["zstd", "-t", str(archive_path)], capture_output=True, text=True
-            )
+            result = subprocess.run(["zstd", "-t", str(archive_path)], capture_output=True, text=True)
             if result.returncode != 0:
                 return False
         elif compression == "br":
-            result = subprocess.run(
-                ["brotli", "-t", str(archive_path)], capture_output=True, text=True
-            )
+            result = subprocess.run(["brotli", "-t", str(archive_path)], capture_output=True, text=True)
             if result.returncode != 0:
                 return False
         with tarfile.open(archive_path, f"r:{compression}") as tar:

@@ -42,12 +42,8 @@ def collect_files(cwd: Path, args: list[str]) -> list[Path]:
 
 def show_summary(files: list[Path]) -> None:
     total_size = sum(f.stat().st_size for f in files if f.is_file())
-    console.print(
-        f"[bold cyan]Total number of .so files:[/] [bold yellow]{len(files)}[/]"
-    )
-    console.print(
-        f"[bold cyan]Total size of .so files:[/] [bold yellow]{fsz(total_size)}[/]"
-    )
+    console.print(f"[bold cyan]Total number of .so files:[/] [bold yellow]{len(files)}[/]")
+    console.print(f"[bold cyan]Total size of .so files:[/] [bold yellow]{fsz(total_size)}[/]")
 
 
 if __name__ == "__main__":
@@ -71,7 +67,5 @@ if __name__ == "__main__":
             process_file(so_file)
             progress.update(task, advance=1)
 
-    console.print(
-        f"[bold green]Done![/] Processed [bold yellow]{len(so_files)}[/] .so files."
-    )
+    console.print(f"[bold green]Done![/] Processed [bold yellow]{len(so_files)}[/] .so files.")
     show_summary(so_files)

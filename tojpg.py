@@ -44,14 +44,32 @@ logger.add(
 
 # Android shared-storage mounts (atomic rename is unreliable on FUSE)
 SHARED_STORAGE_PREFIXES = (
-    "/sdcard/", "/storage/emulated/", "/mnt/sdcard/",
-    "/storage/sdcard", "/storage/self/",
+    "/sdcard/",
+    "/storage/emulated/",
+    "/mnt/sdcard/",
+    "/storage/sdcard",
+    "/storage/self/",
 )
 
 SUPPORTED_EXTS = {
-    ".jpg", ".jpeg", ".png", ".bmp", ".tif", ".tiff", ".webp",
-    ".gif", ".ppm", ".pgm", ".pbm", ".pnm", ".ico", ".jp2", ".j2k",
-    ".avif", ".heic", ".heif",
+    ".jpg",
+    ".jpeg",
+    ".png",
+    ".bmp",
+    ".tif",
+    ".tiff",
+    ".webp",
+    ".gif",
+    ".ppm",
+    ".pgm",
+    ".pbm",
+    ".pnm",
+    ".ico",
+    ".jp2",
+    ".j2k",
+    ".avif",
+    ".heic",
+    ".heif",
 }
 
 # ---------------------------------------------------------------------------
@@ -60,15 +78,18 @@ SUPPORTED_EXTS = {
 try:
     import numpy as _np
     import cv2  # noqa: F401
+
     BACKEND = "cv2"
 except ImportError:
     try:
         import numpy as _np
         import skimage.io  # noqa: F401
+
         BACKEND = "skimage"
     except ImportError:
         try:
             from PIL import Image  # noqa: F401
+
             BACKEND = "pillow"
         except ImportError:
             logger.error("no image backend available (install cv2, scikit-image, or Pillow)")
@@ -87,7 +108,7 @@ def load_image(path: Path):
         img = cv2.imread(str(path), cv2.IMREAD_UNCHANGED)
         if img is None:
             raise RuntimeError(f"cv2 could not read {path.name}")
-        if img.ndim == 3 and img.shape[2] == 4:          # BGRA -> BGR (flatten on white)
+        if img.ndim == 3 and img.shape[2] == 4:  # BGRA -> BGR (flatten on white)
             alpha = img[:, :, 3:4].astype(_np.float32) / 255.0
             rgb = img[:, :, :3].astype(_np.float32)
             img = (rgb * alpha + 255.0 * (1.0 - alpha)).astype(_np.uint8)
@@ -98,6 +119,7 @@ def load_image(path: Path):
     if BACKEND == "skimage":
         import skimage.io as skio
         from skimage.color import gray2rgb, rgba2rgb
+
         img = skio.imread(str(path))
         if img.ndim == 3 and img.shape[2] == 4:
             img = rgba2rgb(img)
@@ -129,6 +151,7 @@ def save_jpg(img, path: Path):
             raise RuntimeError(f"cv2 could not write {path.name}")
     elif BACKEND == "skimage":
         import skimage.io as skio
+
         skio.imsave(str(path), img, quality=JPEG_QUALITY_WRITE)
     else:
         img.save(str(path), "JPEG", quality=JPEG_QUALITY_WRITE)
@@ -151,7 +174,9 @@ def _jpegoptim(path: Path) -> None:
     try:
         subprocess.run(
             ["jpegoptim", "--strip-all", "-q", "-m", str(JPEGOPTIM_QUALITY), str(path)],
-            check=True, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE,
+            check=True,
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.PIPE,
         )
     except (OSError, subprocess.CalledProcessError) as e:
         msg = e.stderr.decode(errors="replace").strip() if hasattr(e, "stderr") and e.stderr else str(e)
@@ -175,8 +200,7 @@ def _write_atomic(img, final_path: Path) -> bool:
             os.replace(tmp, final_path)
             return True
         except OSError as e:
-            logger.info("atomic rename failed ({}), falling back to direct write: {}",
-                        e, final_path.name)
+            logger.info("atomic rename failed ({}), falling back to direct write: {}", e, final_path.name)
             return False
     finally:
         if tmp.exists():
@@ -300,13 +324,15 @@ def main() -> int:
     parser = argparse.ArgumentParser(
         description="Convert images to optimized JPG in place.",
     )
-    parser.add_argument("paths", nargs="*",
-                        help="files or directories (default: current dir)")
-    parser.add_argument("-f", "--force", action="store_true",
-                        help="overwrite existing .jpg targets")
-    parser.add_argument("-j", "--jobs", type=int, default=DEFAULT_JOBS,
-                        help=f"parallel workers (default: {DEFAULT_JOBS}, "
-                             f"also CONV_JOBS env var)")
+    parser.add_argument("paths", nargs="*", help="files or directories (default: current dir)")
+    parser.add_argument("-f", "--force", action="store_true", help="overwrite existing .jpg targets")
+    parser.add_argument(
+        "-j",
+        "--jobs",
+        type=int,
+        default=DEFAULT_JOBS,
+        help=f"parallel workers (default: {DEFAULT_JOBS}, also CONV_JOBS env var)",
+    )
     args = parser.parse_args()
 
     roots = [Path(p) for p in args.paths] or [Path(".")]
@@ -318,8 +344,7 @@ def main() -> int:
 
     if not JPEGOPTIM_AVAILABLE:
         console.print(
-            f"[yellow]Warning:[/] jpegoptim not found; JPGs will not be "
-            f"optimized to quality {JPEGOPTIM_QUALITY}."
+            f"[yellow]Warning:[/] jpegoptim not found; JPGs will not be optimized to quality {JPEGOPTIM_QUALITY}."
         )
         console.print()
 
@@ -338,9 +363,9 @@ def main() -> int:
             if delta == 0:
                 dstyle = "dim"
             elif delta < 0:
-                dstyle = "green"     # file grew
+                dstyle = "green"  # file grew
             else:
-                dstyle = "yellow"    # file shrank
+                dstyle = "yellow"  # file shrank
         elif status == "skip":
             skipped += 1
             delta_str = "SKIP"
@@ -381,22 +406,17 @@ def main() -> int:
             return (idx, path.name, None, "err", first)
 
     with ThreadPoolExecutor(max_workers=max(1, args.jobs)) as pool:
-        futures = [pool.submit(worker, i, p, args.force)
-                   for i, p in enumerate(files, 1)]
+        futures = [pool.submit(worker, i, p, args.force) for i, p in enumerate(files, 1)]
         for fut in as_completed(futures):
             render(*fut.result())
 
     # Summary
     console.print()
     if total_delta > 0:
-        console.print(
-            f"[bold]Total space freed:[/] [green]{human_bytes(total_delta)}[/] "
-            f"[dim]({total_delta} bytes)[/]"
-        )
+        console.print(f"[bold]Total space freed:[/] [green]{human_bytes(total_delta)}[/] [dim]({total_delta} bytes)[/]")
     elif total_delta < 0:
         console.print(
-            f"[bold]Total space occupied more:[/] [red]{human_bytes(-total_delta)}[/] "
-            f"[dim]({-total_delta} bytes)[/]"
+            f"[bold]Total space occupied more:[/] [red]{human_bytes(-total_delta)}[/] [dim]({-total_delta} bytes)[/]"
         )
     else:
         console.print("[bold]Total space change:[/] [dim]0 bytes[/]")

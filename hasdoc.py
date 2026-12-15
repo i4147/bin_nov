@@ -60,9 +60,7 @@ def collect_files(inputs: list[str]) -> list[Path]:
 
 
 def main():
-    parser = argparse.ArgumentParser(
-        description="Check Python files for unstripped comments/docstrings."
-    )
+    parser = argparse.ArgumentParser(description="Check Python files for unstripped comments/docstrings.")
     parser.add_argument(
         "inputs",
         nargs="*",

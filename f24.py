@@ -51,9 +51,7 @@ def main() -> None:
     recent: list[PathCTime] = []
     with mp.Pool(processes=POOL_WORKERS) as pool:
         async_results = [pool.apply_async(ctime_if_recent, (p,)) for p in files]
-        for async_result in tqdm(
-            async_results, total=len(async_results), desc="Scanning", unit="file"
-        ):
+        for async_result in tqdm(async_results, total=len(async_results), desc="Scanning", unit="file"):
             result: PathCTime | None = async_result.get()
             if result is not None:
                 recent.append(result)

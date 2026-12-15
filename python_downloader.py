@@ -315,9 +315,7 @@ class RequestsBackend(Backend):
             if end is not None:
                 rng += str(end)
             headers["Range"] = rng
-        r = self._requests.get(
-            url, headers=headers, stream=True, timeout=timeout, allow_redirects=True
-        )
+        r = self._requests.get(url, headers=headers, stream=True, timeout=timeout, allow_redirects=True)
         return _RequestsStream(r)
 
 
@@ -332,9 +330,7 @@ class _PycurlStream(StreamResponse):
         self._header_done = threading.Event()
         self._thread_done = threading.Event()
         self._header_buf = bytearray()
-        self._thread = threading.Thread(
-            target=self._run, args=(url, start, end, timeout), daemon=True
-        )
+        self._thread = threading.Thread(target=self._run, args=(url, start, end, timeout), daemon=True)
         self._thread.start()
         if not self._header_done.wait(timeout=timeout):
             self._cancel.set()
@@ -519,9 +515,7 @@ def probe(backend: Backend, url: str, timeout: float) -> Probe:
         stream.close()
 
 
-def _simple_download(
-    backend: Backend, url: str, part: Path, bar: Bar, timeout: float, offset: int = 0
-) -> None:
+def _simple_download(backend: Backend, url: str, part: Path, bar: Bar, timeout: float, offset: int = 0) -> None:
     stream = backend.open(url, start=offset if offset else None, timeout=timeout)
     try:
         if offset and stream.status != 206:
@@ -673,9 +667,7 @@ def build_parser() -> argparse.ArgumentParser:
         metavar="FILE",
         help="read URLs from FILE (one per line, # comments)",
     )
-    p.add_argument(
-        "-o", "--output", metavar="PATH", help="output file (single URL only)"
-    )
+    p.add_argument("-o", "--output", metavar="PATH", help="output file (single URL only)")
     p.add_argument(
         "-b",
         "--backend",

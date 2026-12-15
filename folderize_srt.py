@@ -49,10 +49,7 @@ def detect_language_majority_vote(file_path: Path, pool: Pool):
         if not text_lines:
             return None
 
-        batches = [
-            text_lines[i : i + BATCH_SIZE]
-            for i in range(0, len(text_lines), BATCH_SIZE)
-        ]
+        batches = [text_lines[i : i + BATCH_SIZE] for i in range(0, len(text_lines), BATCH_SIZE)]
 
         batch_results = pool.map(_detect_batch, batches)
 
@@ -65,10 +62,7 @@ def detect_language_majority_vote(file_path: Path, pool: Pool):
                 if name:
                     lang_counter[name] += 1
                     iso_lookup[name] = iso
-                    print(
-                        f"      Line {line_count}: {name} - "
-                        f'"{line[:50]}{"..." if len(line) > 50 else ""}"'
-                    )
+                    print(f'      Line {line_count}: {name} - "{line[:50]}{"..." if len(line) > 50 else ""}"')
 
         if lang_counter:
             most_common_name, _ = lang_counter.most_common(1)[0]
@@ -137,10 +131,7 @@ def organize_subtitles(directory: Path = Path.cwd()) -> None:
             print(f"   ➜ {file_path.name}")
             total_moved += 1
 
-    print(
-        f"\n✅ Complete! Moved {total_moved} file(s) into "
-        f"{len(language_folders)} language folder(s)."
-    )
+    print(f"\n✅ Complete! Moved {total_moved} file(s) into {len(language_folders)} language folder(s).")
 
 
 if __name__ == "__main__":

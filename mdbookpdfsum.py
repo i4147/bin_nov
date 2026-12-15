@@ -63,9 +63,9 @@ def check_title(prefix_path: str, node: Section, overwrite: bool) -> bool:
             if not title.startswith(node.title):
                 all_matched = False
                 print(
-                    f"[ERROR] Title not matched: source_file:{source_file}, line num:{
-                        idx
-                    }, title:{title}, title in `SUMMARY.md`:{node.title}"
+                    f"[ERROR] Title not matched: source_file:{source_file}, line num:{idx}, title:{
+                        title
+                    }, title in `SUMMARY.md`:{node.title}"
                 )
                 break
     if not all_matched and overwrite:
@@ -87,9 +87,7 @@ def get_dom_id(node: Section) -> str:
     return result.replace(" ", "-")
 
 
-def add_outline(
-    html_root, reader: pypdf.PdfReader, writer: pypdf.PdfWriter, node: Section
-) -> None:
+def add_outline(html_root, reader: pypdf.PdfReader, writer: pypdf.PdfWriter, node: Section) -> None:
     if not node.is_root():
         id = get_dom_id(node)
         try:
@@ -109,17 +107,13 @@ def add_outline(
                 dest.get("/Type"),
                 (dest.get("/Left"), dest.get("/Top"), dest.get("/Zoom")),
             )
-        node.outline_item = writer.add_outline_item(
-            str(node), page, node.parent.outline_item, fit=fit
-        )
+        node.outline_item = writer.add_outline_item(str(node), page, node.parent.outline_item, fit=fit)
     for child in node.children:
         add_outline(html_root, reader, writer, child)
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(
-        prog="mdbook_pdf_summary", description="Add outline to the PDF file."
-    )
+    parser = argparse.ArgumentParser(prog="mdbook_pdf_summary", description="Add outline to the PDF file.")
     parser.add_argument(
         "--html_path",
         type=str,

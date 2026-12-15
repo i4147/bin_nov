@@ -1,6 +1,9 @@
 #!/data/data/com.termux/files/usr/bin/env python
 from __future__ import annotations
 
+from random import choice
+from string import ascii_lowercase
+
 from pathlib import Path
 
 
@@ -19,8 +22,6 @@ def copy_largest_file(source_dir, dest):
 
 
 def get_random_filename(length: int = 6) -> str:
-    from random import choice
-    from string import ascii_lowercase
 
     letters: str = ascii_lowercase
     return "".join(choice(letters) for _ in range(length))

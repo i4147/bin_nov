@@ -1,4 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
+import re
 import importlib
 import multiprocessing as mp
 import os
@@ -220,7 +221,6 @@ class UniversalCommentRemover:
         return processed_content, comments_removed
 
     def _remove_json_comments(self, content: bytes) -> tuple[bytes, int]:
-        import re
 
         pattern_line = re.compile(rb"//.*?$", re.MULTILINE)
         pattern_block = re.compile(rb"/\*.*?\*/", re.DOTALL)
@@ -283,9 +283,7 @@ def process_file(path: Path) -> ProcessResult:
                 file_size=0,
                 file_type=path.suffix,
             )
-        processed_content, comments_removed = remover.remove_comments(
-            content, path.suffix.lower()
-        )
+        processed_content, comments_removed = remover.remove_comments(content, path.suffix.lower())
         if comments_removed > 0 and processed_content != content:
             temp_path = path.with_suffix(path.suffix + ".tmp")
             try:
@@ -320,9 +318,7 @@ def process_file(path: Path) -> ProcessResult:
         )
 
 
-def process_files_parallel(
-    files: list[Path], num_workers: int = 8
-) -> list[ProcessResult]:
+def process_files_parallel(files: list[Path], num_workers: int = 8) -> list[ProcessResult]:
     results = []
     total_files = len(files)
     completed = 0
@@ -345,15 +341,9 @@ def process_files_parallel(
                             f"({size_kb:.1f} KB, {result.processing_time:.3f}s)"
                         )
                     else:
-                        print(
-                            f"• [{result.file_type:6}] {result.path}: "
-                            f"no comments ({result.processing_time:.3f}s)"
-                        )
+                        print(f"• [{result.file_type:6}] {result.path}: no comments ({result.processing_time:.3f}s)")
                 else:
-                    print(
-                        f"✗ [{result.file_type:6}] {result.path}: "
-                        f"ERROR - {result.error_message}"
-                    )
+                    print(f"✗ [{result.file_type:6}] {result.path}: ERROR - {result.error_message}")
                 if completed % 25 == 0 and completed < total_files:
                     print(f"\nProgress: {completed}/{total_files} files processed\n")
             except mp.TimeoutError:
@@ -374,9 +364,7 @@ def print_summary(results: list[ProcessResult], total_files: int, start_time: fl
     successful = sum(1 for r in results if r.success)
     failed = sum(1 for r in results if not r.success)
     total_comments_removed = sum(r.comments_removed for r in results if r.success)
-    files_with_comments = sum(
-        1 for r in results if r.success and r.comments_removed > 0
-    )
+    files_with_comments = sum(1 for r in results if r.success and r.comments_removed > 0)
     total_size = sum(r.file_size for r in results if r.success and r.file_size)
     type_stats = {}
     for r in results:
@@ -405,9 +393,7 @@ def print_summary(results: list[ProcessResult], total_files: int, start_time: fl
     if type_stats:
         print(f"\nComments removed by file type:")
         for ext, stats in sorted(type_stats.items()):
-            print(
-                f"  {ext:12} {stats['files']:4} files, {stats['comments']:6} comments"
-            )
+            print(f"  {ext:12} {stats['files']:4} files, {stats['comments']:6} comments")
     if failed > 0:
         print(f"\nFailed files:")
         for r in results:

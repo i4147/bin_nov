@@ -1,6 +1,8 @@
 #!/data/data/com.termux/files/usr/bin/env python
 from __future__ import annotations
 
+import sys
+
 import ast
 import re
 from pathlib import Path
@@ -32,26 +34,24 @@ def is_code_line(line: str) -> bool:
     if not s:
         return True
     return (
-        s.startswith(
-            (
-                "def ",
-                "class ",
-                "if ",
-                "elif ",
-                "else:",
-                "for ",
-                "while ",
-                "try:",
-                "except ",
-                "finally:",
-                "with ",
-                "return",
-                "import ",
-                "from ",
-                "@",
-                "#",
-            )
-        )
+        s.startswith((
+            "def ",
+            "class ",
+            "if ",
+            "elif ",
+            "else:",
+            "for ",
+            "while ",
+            "try:",
+            "except ",
+            "finally:",
+            "with ",
+            "return",
+            "import ",
+            "from ",
+            "@",
+            "#",
+        ))
         or "=" in s
         or "(" in s
         or s.endswith(":")
@@ -103,7 +103,6 @@ def ast_validate(code: str) -> tuple[bool, str | None]:
 
 
 def main() -> None:
-    import sys
 
     src = Path(sys.argv[1])
     dst = Path(sys.argv[1])

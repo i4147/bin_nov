@@ -107,9 +107,7 @@ def extract_archive(path: Path) -> str:
         if low.endswith(".zip"):
             with zipfile.ZipFile(path) as zf:
                 zf.extractall(tmpdir, filter="data")
-        elif low.endswith(
-            (".tar", ".tar.gz", ".tgz", ".tar.bz2", ".tbz2", ".tar.xz", ".txz")
-        ):
+        elif low.endswith((".tar", ".tar.gz", ".tgz", ".tar.bz2", ".tbz2", ".tar.xz", ".txz")):
             with tarfile.open(path) as tf:
                 tf.extractall(tmpdir, filter="data")
         elif low.endswith(".gz") and not low.endswith(".tar.gz"):
@@ -175,18 +173,12 @@ def get_module_docstring_line_span(tree: ast.Module) -> tuple[int, int | None] |
     if not tree.body:
         return None
     first = tree.body[0]
-    if (
-        isinstance(first, ast.Expr)
-        and isinstance(first.value, ast.Constant)
-        and isinstance(first.value.value, str)
-    ):
+    if isinstance(first, ast.Expr) and isinstance(first.value, ast.Constant) and isinstance(first.value.value, str):
         return first.lineno, first.end_lineno
     return None
 
 
-def source_segment(
-    code: str, node: Assign | AsyncFunctionDef | ClassDef | FunctionDef
-) -> str | None:
+def source_segment(code: str, node: Assign | AsyncFunctionDef | ClassDef | FunctionDef) -> str | None:
     seg = ast.get_source_segment(code, node)
     if seg is not None:
         return seg
@@ -212,28 +204,24 @@ def extract_with_ast(code: str):
             snippet = source_segment(code, node)
             if not snippet:
                 continue
-            objects.append(
-                {
-                    "name": node.name,
-                    "kind": "function",
-                    "snippet": snippet,
-                    "lineno": node.lineno,
-                    "end_lineno": node.end_lineno,
-                }
-            )
+            objects.append({
+                "name": node.name,
+                "kind": "function",
+                "snippet": snippet,
+                "lineno": node.lineno,
+                "end_lineno": node.end_lineno,
+            })
         elif isinstance(node, ast.ClassDef):
             snippet = source_segment(code, node)
             if not snippet:
                 continue
-            objects.append(
-                {
-                    "name": node.name,
-                    "kind": "class",
-                    "snippet": snippet,
-                    "lineno": node.lineno,
-                    "end_lineno": node.end_lineno,
-                }
-            )
+            objects.append({
+                "name": node.name,
+                "kind": "class",
+                "snippet": snippet,
+                "lineno": node.lineno,
+                "end_lineno": node.end_lineno,
+            })
         elif isinstance(node, ast.Assign) and is_simple_constant_assign(node):
             name = node.targets[0].id
             if name in {"__all__", "__version__", "__doc__"}:
@@ -241,15 +229,13 @@ def extract_with_ast(code: str):
             snippet = source_segment(code, node)
             if not snippet:
                 continue
-            objects.append(
-                {
-                    "name": name,
-                    "kind": "constant",
-                    "snippet": snippet,
-                    "lineno": node.lineno,
-                    "end_lineno": node.end_lineno,
-                }
-            )
+            objects.append({
+                "name": name,
+                "kind": "constant",
+                "snippet": snippet,
+                "lineno": node.lineno,
+                "end_lineno": node.end_lineno,
+            })
     return objects
 
 
@@ -287,17 +273,15 @@ def process_file(path_str: str):
         stripped = obj["snippet"].strip()
         if not stripped:
             continue
-        out.append(
-            {
-                "file": str(path),
-                "name": obj["name"],
-                "kind": obj["kind"],
-                "snippet": obj["snippet"],
-                "hash": sha256(stripped),
-                "lineno": obj["lineno"],
-                "end_lineno": obj["end_lineno"],
-            }
-        )
+        out.append({
+            "file": str(path),
+            "name": obj["name"],
+            "kind": obj["kind"],
+            "snippet": obj["snippet"],
+            "hash": sha256(stripped),
+            "lineno": obj["lineno"],
+            "end_lineno": obj["end_lineno"],
+        })
     return out
 
 
@@ -455,9 +439,7 @@ def main() -> None:
         default=max(1, mp.cpu_count() - 1),
         help="Worker process count",
     )
-    parser.add_argument(
-        "--log-level", default="INFO", help="DEBUG, INFO, WARNING, ERROR"
-    )
+    parser.add_argument("--log-level", default="INFO", help="DEBUG, INFO, WARNING, ERROR")
     args = parser.parse_args()
     if args.move and args.copy:
         logger.error("Choose only one of --move or --copy.")
@@ -487,9 +469,7 @@ def main() -> None:
         for h, group in duplicate_groups.items():
             print(f"Duplicate {h[:12]}:")
             for g in group:
-                print(
-                    f"  {g['file']} :: {g['name']} ({g['kind']}) lines {g['lineno']}-{g['end_lineno']}"
-                )
+                print(f"  {g['file']} :: {g['name']} ({g['kind']}) lines {g['lineno']}-{g['end_lineno']}")
         return
     utils_path = get_utils_path(base)
     utils_module_name = utils_path.stem

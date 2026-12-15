@@ -13,9 +13,7 @@ from pathlib import Path
 
 def extract_wheel_metadata(wheel_path: Path) -> dict:
     with zipfile.ZipFile(wheel_path, "r") as wheel_zip:
-        metadata_files = [
-            f for f in wheel_zip.namelist() if f.endswith(".dist-info/METADATA")
-        ]
+        metadata_files = [f for f in wheel_zip.namelist() if f.endswith(".dist-info/METADATA")]
         if not metadata_files:
             raise ValueError(f"No METADATA found in wheel {wheel_path}")
         metadata_content = wheel_zip.read(metadata_files[0]).decode("utf-8")

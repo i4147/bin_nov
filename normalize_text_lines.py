@@ -8,9 +8,7 @@ from pathlib import Path
 def normalize_line(line: str) -> str:
     text = unicodedata.normalize("NFKC", line)
     text = "".join(char for char in text if char.isprintable())
-    text = "".join(
-        char for char in text if not unicodedata.category(char).startswith("P")
-    )
+    text = "".join(char for char in text if not unicodedata.category(char).startswith("P"))
     text = text.casefold()
     text = "_".join(text.split())
     return text

@@ -1,6 +1,9 @@
 #!/data/data/com.termux/files/usr/bin/env python
 from __future__ import annotations
 
+from io import BytesIO as io_BytesIO
+from lzma import decompress as lzma_decompress
+
 import shutil
 import tarfile
 import tempfile
@@ -108,7 +111,6 @@ def _check_lz4_file(path: str | Path) -> bool:
 
 
 def _check_lzma_file(path: str | Path) -> bool:
-    from lzma import decompress as lzma_decompress
 
     path = Path(path)
     try:
@@ -155,7 +157,6 @@ def _check_tar_with_lz4(path: str | Path) -> bool:
 
 
 def _check_tar_with_lzma(path: str | Path) -> bool:
-    from lzma import decompress as lzma_decompress
 
     path = Path(path)
     try:
@@ -167,7 +168,6 @@ def _check_tar_with_lzma(path: str | Path) -> bool:
 
 
 def _check_tar_bytes(raw: bytes) -> bool:
-    from io import BytesIO as io_BytesIO
 
     try:
         with tarfile.open(fileobj=io_BytesIO(raw), mode="r:") as tf:

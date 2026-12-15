@@ -28,9 +28,7 @@ def remove_second_if_first_exists(root: Path, dry_run: bool = True) -> None:
 
 
 if __name__ == "__main__":
-    parser = argparse.ArgumentParser(
-        description="Remove .txt files if a .json file with the same name exists."
-    )
+    parser = argparse.ArgumentParser(description="Remove .txt files if a .json file with the same name exists.")
     parser.add_argument(
         "-a",
         "--apply",

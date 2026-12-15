@@ -31,7 +31,7 @@ def process_file(path) -> bool:
             cprint("[NO CHANGE]", "white")
         if diffsize:
             ratio = after / before * 40
-            cprint(f"[OK] - {fsz(diffsize)} {abs(ratio):.1f}%", "cyan")
+            cprint(f"[OK] - {fsz(diffsize)} {abs(ratio):.1f}%", color="cyan")
         return True
     cprint("[ERROR]", "red")
     return False
@@ -41,9 +41,7 @@ def main() -> None:
     args = sys.argv[1:]
     cwd = Path.cwd()
     before = gsz(cwd)
-    files = (
-        [Path(p) for p in args] if args else get_files(cwd, ext=[".css", ".min.css"])
-    )
+    files = [Path(p) for p in args] if args else get_files(cwd, ext=[".css", ".min.css"])
     _ = mpf(process_file, files)
     diff_size = before - gsz(cwd)
     cprint(f"space freed : {fsz(diff_size)}", "green")

@@ -90,8 +90,7 @@ def unique_target(path: Path) -> Path:
 
 def parse_args() -> argparse.Namespace:
     ap = argparse.ArgumentParser(
-        description="Detect and optionally fix filename conflicts "
-        "with stdlib / PyPI packages.",
+        description="Detect and optionally fix filename conflicts with stdlib / PyPI packages.",
     )
     ap.add_argument(
         "-a",
@@ -117,8 +116,7 @@ def parse_args() -> argparse.Namespace:
         "-i",
         "--installed-only",
         action="store_true",
-        help="only report PyPI conflicts for packages installed in this "
-        "interpreter (stdlib check is unaffected)",
+        help="only report PyPI conflicts for packages installed in this interpreter (stdlib check is unaffected)",
     )
     return ap.parse_args()
 
@@ -148,29 +146,25 @@ def main() -> int:
 
         real = stdlib_lookup.get(key)
         if real is not None:
-            conflicts.append(
-                {
-                    "type": "stdlib",
-                    "path": str(path),
-                    "filename": path.name,
-                    "import_name": import_name,
-                    "shadows": real,
-                    "kind": kind,
-                }
-            )
+            conflicts.append({
+                "type": "stdlib",
+                "path": str(path),
+                "filename": path.name,
+                "import_name": import_name,
+                "shadows": real,
+                "kind": kind,
+            })
             continue
 
         if key in pypi:
-            conflicts.append(
-                {
-                    "type": "pypi",
-                    "path": str(path),
-                    "filename": path.name,
-                    "import_name": import_name,
-                    "shadows": import_name,
-                    "kind": kind,
-                }
-            )
+            conflicts.append({
+                "type": "pypi",
+                "path": str(path),
+                "filename": path.name,
+                "import_name": import_name,
+                "shadows": import_name,
+                "kind": kind,
+            })
 
     renamed = 0
     if args.autofix:

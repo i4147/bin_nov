@@ -313,8 +313,7 @@ def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="monolith",
         description=(
-            "Save a webpage (URL or local file) as a single HTML file with "
-            "embedded CSS / JS / images / fonts."
+            "Save a webpage (URL or local file) as a single HTML file with embedded CSS / JS / images / fonts."
         ),
         formatter_class=argparse.ArgumentDefaultsHelpFormatter,
     )

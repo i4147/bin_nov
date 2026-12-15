@@ -1,6 +1,8 @@
 #!/data/data/com.termux/files/usr/bin/env python
 from __future__ import annotations
 
+import argparse
+
 import sys
 from multiprocessing import Pool
 from pathlib import Path
@@ -15,11 +17,7 @@ def _iter_files(paths):
     for raw in paths:
         p = Path(raw).expanduser().resolve()
         if p.is_dir():
-            yield from (
-                f
-                for f in p.rglob("*")
-                if f.is_file() and not is_binary(f) and not should_skip(f)
-            )
+            yield from (f for f in p.rglob("*") if f.is_file() and not is_binary(f) and not should_skip(f))
         elif p.is_file() and not is_binary(p) and not should_skip(p):
             yield p
 
@@ -63,7 +61,6 @@ def _run_parallel(files: list[Path]) -> tuple[int, int, list[str]]:
 
 
 def main(argv: list[str] | None = None) -> int:
-    import argparse
 
     parser = argparse.ArgumentParser(
         description="Convert DOS/Windows (CRLF) files to Unix (LF) format in-place.",

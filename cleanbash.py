@@ -174,8 +174,7 @@ def main() -> int:
                 print(f"{rel}: {count} comment(s) removed")
 
     print(
-        f"\nDone: {files_touched}/{len(files)} file(s) modified, "
-        f"{total_removed} comment(s) removed, {errors} error(s)."
+        f"\nDone: {files_touched}/{len(files)} file(s) modified, {total_removed} comment(s) removed, {errors} error(s)."
     )
     return 0 if errors == 0 else 2
 

@@ -1,6 +1,8 @@
 #!/data/data/com.termux/files/usr/bin/env python
 from __future__ import annotations
 
+import argparse
+
 import sys
 from pathlib import Path
 
@@ -112,11 +114,8 @@ def find_and_remove_files(root_dir: Path | None = None) -> dict:
 
 
 def main():
-    import argparse
 
-    parser = argparse.ArgumentParser(
-        description="Remove Darwin and Windows related files recursively"
-    )
+    parser = argparse.ArgumentParser(description="Remove Darwin and Windows related files recursively")
     parser.add_argument(
         "directory",
         nargs="?",

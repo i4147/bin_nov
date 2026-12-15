@@ -1,6 +1,8 @@
 #!/data/data/com.termux/files/usr/bin/env python
 from __future__ import annotations
 
+from importlib import import_module
+
 import os
 import stat
 import sys
@@ -11,25 +13,23 @@ from typing import Any
 
 WORKERS = 8
 ROOT = Path.cwd()
-SKIP_DIRECTORY_NAMES = frozenset(
-    {
-        ".git",
-        ".hg",
-        ".svn",
-        ".idea",
-        ".mypy_cache",
-        ".pytest_cache",
-        ".ruff_cache",
-        ".tox",
-        ".venv",
-        "__pycache__",
-        "node_modules",
-        "target",
-        "build",
-        "dist",
-        "vendor",
-    }
-)
+SKIP_DIRECTORY_NAMES = frozenset({
+    ".git",
+    ".hg",
+    ".svn",
+    ".idea",
+    ".mypy_cache",
+    ".pytest_cache",
+    ".ruff_cache",
+    ".tox",
+    ".venv",
+    "__pycache__",
+    "node_modules",
+    "target",
+    "build",
+    "dist",
+    "vendor",
+})
 
 
 @dataclass(frozen=True, slots=True)
@@ -81,9 +81,7 @@ def language_spec_for(path: Path) -> LanguageSpec | None:
 
 
 def is_source_file(path: Path) -> bool:
-    return (
-        not path.is_symlink() and path.is_file() and language_spec_for(path) is not None
-    )
+    return not path.is_symlink() and path.is_file() and language_spec_for(path) is not None
 
 
 def iter_source_files(root: Path) -> list[Path]:
@@ -93,9 +91,7 @@ def iter_source_files(root: Path) -> list[Path]:
             top_down=True,
             follow_symlinks=False,
         ):
-            directory_names[:] = sorted(
-                name for name in directory_names if name not in SKIP_DIRECTORY_NAMES
-            )
+            directory_names[:] = sorted(name for name in directory_names if name not in SKIP_DIRECTORY_NAMES)
             for file_name in file_names:
                 path = directory / file_name
                 try:
@@ -109,7 +105,6 @@ def iter_source_files(root: Path) -> list[Path]:
 
 
 def get_language(spec: LanguageSpec) -> Any:
-    from importlib import import_module
 
     from tree_sitter import Language
 
@@ -213,11 +208,7 @@ def main() -> int:
                 changed_files += 1
                 comments_removed += removed_count
                 print(f"{path}: removed {removed_count} comment(s)")
-    print(
-        f"\nFiles scanned: {len(files)}"
-        f"\nChanged files: {changed_files}"
-        f"\nComments removed: {comments_removed}"
-    )
+    print(f"\nFiles scanned: {len(files)}\nChanged files: {changed_files}\nComments removed: {comments_removed}")
     return 1 if failures else 0
 
 

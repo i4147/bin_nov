@@ -90,9 +90,7 @@ def check_termux() -> bool:
     if is_termux:
         print("📱 Termux environment detected")
         print(f"   Prefix: {termux_prefix}")
-        print(
-            f"   Python: {os.path.realpath('/data/data/com.termux/files/usr/bin/python3')}"
-        )
+        print(f"   Python: {os.path.realpath('/data/data/com.termux/files/usr/bin/python3')}")
     else:
         print("💻 Standard Linux/Unix environment detected")
     return is_termux
@@ -139,9 +137,7 @@ def main() -> None:
         print(f"   ❓ Unknown shebangs: {unknown_count} file(s)")
     print(f"{'=' * 40}")
     if unknown_count > 0:
-        print(
-            "\n💡 Tip: You can add new shebang patterns to the SHEBANG_MAPPING dictionary"
-        )
+        print("\n💡 Tip: You can add new shebang patterns to the SHEBANG_MAPPING dictionary")
 
 
 def dry_run() -> None:
@@ -173,9 +169,7 @@ if __name__ == "__main__":
         print("  --dry-run    Preview changes without renaming")
         print("  --help       Show this help message")
     else:
-        response = input(
-            "⚠️  This will rename files in the current directory. Continue? (y/N): "
-        )
+        response = input("⚠️  This will rename files in the current directory. Continue? (y/N): ")
         if response.lower() == "y":
             raise SystemExit(main())
         else:

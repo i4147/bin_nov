@@ -111,9 +111,7 @@ def main() -> int:
     errors: int = 0
 
     with Pool(processes=MAX_WORKERS) as pool:
-        async_results: list[AsyncResult[ConvertResult]] = [
-            pool.apply_async(convert_file, (f,)) for f in files
-        ]
+        async_results: list[AsyncResult[ConvertResult]] = [pool.apply_async(convert_file, (f,)) for f in files]
         for async_res in async_results:
             file_path, success, message = async_res.get()
             if args.verbose:

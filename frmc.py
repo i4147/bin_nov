@@ -67,7 +67,7 @@ def main() -> None:
     before = gsz(cwd)
     _ = mpf(process_file, files)
     diffsize = before - gsz(cwd)
-    cprint(f"{fsz(diffsize)}", "cyan")
+    cprint(f"{fsz(diffsize)}", color="cyan")
 
 
 if __name__ == "__main__":

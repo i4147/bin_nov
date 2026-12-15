@@ -74,16 +74,12 @@ def sync_with_plumbing(repo_path: str = ".") -> bool:
         current_commit = repo.head.commit
         upstream_commit = upstream_ref.commit
         if current_commit != upstream_commit:
-            print(
-                f"Rebasing {current_commit.hexsha[:8]} onto {upstream_commit.hexsha[:8]}"
-            )
+            print(f"Rebasing {current_commit.hexsha[:8]} onto {upstream_commit.hexsha[:8]}")
             temp_branch = repo.create_head("temp_rebase", current_commit)
             temp_branch.checkout()
             try:
                 repo.head.reset(upstream_commit, index=True, working_tree=True)
-                repo.git.cherry_pick(
-                    f"{current_commit.hexsha}..{upstream_commit.hexsha}"
-                )
+                repo.git.cherry_pick(f"{current_commit.hexsha}..{upstream_commit.hexsha}")
                 repo.git.cherry_pick("--continue")
                 repo.head.reference = repo.head.commit
             except Exception as e:

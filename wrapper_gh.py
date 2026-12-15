@@ -23,11 +23,7 @@ def find_real_gh():
     script_path = os.path.realpath(__file__)
     for path_dir in path_dirs:
         candidate = os.path.join(path_dir, "gh")
-        if (
-            os.path.isfile(candidate)
-            and os.access(candidate, os.X_OK)
-            and (os.path.realpath(candidate) != script_path)
-        ):
+        if os.path.isfile(candidate) and os.access(candidate, os.X_OK) and (os.path.realpath(candidate) != script_path):
             return candidate
     return None
 

@@ -18,9 +18,7 @@ def search_python_repos():
         "order": "desc",
         "per_page": 50,
     }
-    response = requests.get(
-        "https://api.github.com/search/repositories", headers=headers, params=params
-    )
+    response = requests.get("https://api.github.com/search/repositories", headers=headers, params=params)
     response.raise_for_status()
     data = response.json()
     output = Path("ghpy.txt")

@@ -28,9 +28,7 @@ def load_image(file_path: Path) -> Image.Image:
             png_bytes = cairosvg.svg2png(url=str(file_path))
             return Image.open(io.BytesIO(png_bytes)).convert("RGBA")
         except ImportError:
-            raise RuntimeError(
-                "cairosvg is required to render SVG files. Run: pip install cairosvg"
-            )
+            raise RuntimeError("cairosvg is required to render SVG files. Run: pip install cairosvg")
         except Exception as err:
             raise ValueError(f"Failed to render SVG file: {err}")
 
@@ -106,12 +104,8 @@ def main() -> None:
         type=Path,
         help="Files or directories to display (defaults to current dir recursively)",
     )
-    parser.add_argument(
-        "-W", "--width", type=int, default=None, help="Max terminal columns"
-    )
-    parser.add_argument(
-        "-H", "--height", type=int, default=None, help="Max terminal rows"
-    )
+    parser.add_argument("-W", "--width", type=int, default=None, help="Max terminal columns")
+    parser.add_argument("-H", "--height", type=int, default=None, help="Max terminal rows")
 
     args = parser.parse_args()
 

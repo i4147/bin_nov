@@ -13,9 +13,7 @@ def get_metadata_from_tar(tar_path):
         for meta_name in ["PKG-INFO", "METADATA"]:
             try:
                 member = tar.getmember(f"{top_dir}/{meta_name}")
-                content = (
-                    tar.extractfile(member).read().decode("utf-8", errors="ignore")
-                )
+                content = tar.extractfile(member).read().decode("utf-8", errors="ignore")
                 name = re.search(r"^Name:\s*(.+)$", content, re.MULTILINE)
                 version = re.search(r"^Version:\s*(.+)$", content, re.MULTILINE)
                 if name and version:
@@ -25,9 +23,7 @@ def get_metadata_from_tar(tar_path):
         for fallback in ["setup.py", "setup.cfg", "pyproject.toml"]:
             try:
                 member = tar.getmember(f"{top_dir}/{fallback}")
-                content = (
-                    tar.extractfile(member).read().decode("utf-8", errors="ignore")
-                )
+                content = tar.extractfile(member).read().decode("utf-8", errors="ignore")
                 name_match = re.search(r"name\s*=\s*['\"]([^'\"]+)['\"]", content)
                 version_match = re.search(r"version\s*=\s*['\"]([^'\"]+)['\"]", content)
                 if name_match:

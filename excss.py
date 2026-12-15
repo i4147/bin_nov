@@ -20,7 +20,7 @@ def save_style(str1: list[PageElement]) -> None:
         cprint(f"[{fn}] exists.", "red")
         path = unique_path(path)
     path.write_text("\n".join(list(str1)), encoding="utf-8")
-    cprint(f"{[fn]} created.", "cyan")
+    cprint(f"{[fn]} created.", color="cyan")
     return
 
 
@@ -43,9 +43,7 @@ def main() -> None:
         outpath.mkdir(exist_ok=True)
     cwd = Path.cwd()
     args = sys.argv[1:]
-    files = (
-        [Path(arg) for arg in args] if args else get_files(cwd, ext=[".html", ".htm"])
-    )
+    files = [Path(arg) for arg in args] if args else get_files(cwd, ext=[".html", ".htm"])
     mpf(process_file, files)
 
 

@@ -1,6 +1,8 @@
 #!/data/data/com.termux/files/usr/bin/env python
 from __future__ import annotations
 
+import select
+
 import sys
 from pathlib import Path
 
@@ -10,17 +12,12 @@ TIMEOUT = 0
 
 
 def get_files(folder: Path) -> list[Path]:
-    return [
-        p
-        for p in folder.rglob("*")
-        if p.is_file() and not p.is_symlink() and ".git" not in p.parts
-    ]
+    return [p for p in folder.rglob("*") if p.is_file() and not p.is_symlink() and ".git" not in p.parts]
 
 
 def wait_for_keypress(timeout: int) -> bool:
     if timeout <= 0:
         return False
-    import select
 
     sys.stdout.flush()
     r, _, _ = select.select([sys.stdin], [], [], timeout)
@@ -33,14 +30,12 @@ def wait_for_keypress(timeout: int) -> bool:
 def main() -> int:
     cwd = Path.cwd()
     files = get_files(cwd)
-    empty_files = [
-        p for p in files if p.stat().st_size == 0 and p.name != "__init__.py"
-    ]
+    empty_files = [p for p in files if p.stat().st_size == 0 and p.name != "__init__.py"]
     found = len(empty_files)
     if not found:
-        cprint("no empty files found", "cyan")
+        cprint("no empty files found", color="cyan")
         sys.exit(0)
-    cprint(f"{found} empty files found.", "cyan")
+    cprint(f"{found} empty files found.", color="cyan")
     for empty_file in empty_files:
         cprint(f"    - {empty_file.relative_to(cwd)}", "yellow")
     cprint(f"Press any key within {TIMEOUT} seconds to abort.", "magenta")

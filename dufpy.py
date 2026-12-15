@@ -16,9 +16,7 @@ class TypeAnnotationStripper(ast.NodeTransformer):
         self.generic_visit(node)
         return node
 
-    def visit_AsyncFunctionDef(
-        self, node: ast.AsyncFunctionDef
-    ) -> ast.AsyncFunctionDef:
+    def visit_AsyncFunctionDef(self, node: ast.AsyncFunctionDef) -> ast.AsyncFunctionDef:
         node.returns = None
         self.generic_visit(node)
         return node
@@ -97,7 +95,7 @@ def main() -> None:
                     print(f"Failed to remove {path}: {e}")
 
     if deleted:
-        cprint(f"{deleted} files removed.", "cyan")
+        cprint(f"{deleted} files removed.", color="cyan")
     else:
         cprint("No duplicate files found.", "green")
 

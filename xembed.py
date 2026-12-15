@@ -188,8 +188,7 @@ def iter_sources(opts: Options) -> Iterator[Path]:
             dirnames[:] = sorted(
                 d
                 for d in dirnames
-                if not should_skip_dir(d, opts.exclude)
-                and (current / d).resolve() != assets_resolved
+                if not should_skip_dir(d, opts.exclude) and (current / d).resolve() != assets_resolved
             )
             for name in sorted(filenames):
                 path = current / name
@@ -583,10 +582,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     opts = Options(
         roots=tuple(inputs),
         assets=assets,
-        suffixes=frozenset(
-            s if s.startswith(".") else f".{s}"
-            for s in (x.lower() for x in args.suffixes)
-        ),
+        suffixes=frozenset(s if s.startswith(".") else f".{s}" for s in (x.lower() for x in args.suffixes)),
         exclude=frozenset(args.exclude),
         min_size=max(0, args.min_size),
         replace=args.replace,

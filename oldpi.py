@@ -1,6 +1,8 @@
 #!/data/data/com.termux/files/usr/bin/env python
 from __future__ import annotations
 
+import argparse
+
 import mmap
 import re
 import tokenize
@@ -174,14 +176,9 @@ def process_file(path: str, autofix: bool = False) -> str | None:
 
 
 def main() -> None:
-    import argparse
 
-    parser = argparse.ArgumentParser(
-        description="Detect and fix Python 2 print statements"
-    )
-    parser.add_argument(
-        "path", nargs="?", default=".", help="Path to file or directory to scan"
-    )
+    parser = argparse.ArgumentParser(description="Detect and fix Python 2 print statements")
+    parser.add_argument("path", nargs="?", default=".", help="Path to file or directory to scan")
     parser.add_argument(
         "-a",
         "--autofix",

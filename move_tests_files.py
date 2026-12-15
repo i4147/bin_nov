@@ -140,10 +140,7 @@ def cleanup_empty_dirs(root: Path) -> None:
 
 def main() -> int:
     parser: argparse.ArgumentParser = argparse.ArgumentParser(
-        description=(
-            "Move Python test files to ~/tmp/tests with directory structure "
-            "preservation."
-        )
+        description=("Move Python test files to ~/tmp/tests with directory structure preservation.")
     )
     parser.add_argument(
         "--reverse",

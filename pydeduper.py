@@ -186,9 +186,7 @@ def _iter_tar(path: Path) -> Iterator[Source]:
     try:
         with tarfile.open(path, "r:*") as tf:
             for member in tf.getmembers():
-                if not member.isfile() or not member.name.lower().endswith(
-                    PYTHON_SUFFIX
-                ):
+                if not member.isfile() or not member.name.lower().endswith(PYTHON_SUFFIX):
                     continue
                 fh = tf.extractfile(member)
                 if fh is None:
@@ -252,9 +250,7 @@ def iter_sources(root: Path, include_archives: bool = True) -> Iterator[Source]:
         full_suffixes = "".join(path.suffixes).lower()
         if full_suffixes.endswith((".zip", ".whl")):
             yield from _iter_zip(path)
-        elif full_suffixes.endswith(
-            (".tar", ".tar.gz", ".tar.bz2", ".tar.xz", ".tgz", ".tbz2", ".txz")
-        ):
+        elif full_suffixes.endswith((".tar", ".tar.gz", ".tar.bz2", ".tar.xz", ".tgz", ".tbz2", ".txz")):
             yield from _iter_tar(path)
         elif full_suffixes.endswith(COMPRESSED_SUFFIXES):
             yield from _iter_compressed(path)
@@ -300,10 +296,7 @@ def _is_literal_value(node: ast.AST) -> bool:
     if isinstance(node, (ast.Tuple, ast.List, ast.Set)):
         return all(_is_literal_value(e) for e in node.elts)
     if isinstance(node, ast.Dict):
-        return all(
-            _is_literal_value(k) and _is_literal_value(v)
-            for k, v in zip(node.keys, node.values)
-        )
+        return all(_is_literal_value(k) and _is_literal_value(v) for k, v in zip(node.keys, node.values))
     return False
 
 
@@ -474,9 +467,7 @@ def write_utils(
         seen_names: set[str] = set()
         for r in new_reps:
             if r.name in seen_names:
-                logger.warning(
-                    f"name collision in {target.name}: '{r.name}' — skipping"
-                )
+                logger.warning(f"name collision in {target.name}: '{r.name}' — skipping")
                 continue
             seen_names.add(r.name)
             deduped.append(r)
@@ -588,9 +579,7 @@ def _patch_file(
         return
 
     if dry_run:
-        logger.info(
-            f"[dry-run] would patch {path}: -{len(defs)} definition(s), +imports"
-        )
+        logger.info(f"[dry-run] would patch {path}: -{len(defs)} definition(s), +imports")
     else:
         path.write_text(new_text, encoding="utf-8")
         _success(f"patched {path}: -{len(defs)} definition(s)")
@@ -729,10 +718,7 @@ def _extract_and_group(
     defs = _collect_all(sources, args.workers, args.const_mode)
     logger.info(f"extracted {len(defs)} top-level definition(s)")
     groups = group_duplicates(defs, args.min_occurs, args.match_mode)
-    logger.info(
-        f"found {len(groups)} duplicate group(s) "
-        f"(min-occurs={args.min_occurs}, match-mode={args.match_mode})"
-    )
+    logger.info(f"found {len(groups)} duplicate group(s) (min-occurs={args.min_occurs}, match-mode={args.match_mode})")
     return defs, groups
 
 
@@ -745,9 +731,7 @@ def cmd_report(args: argparse.Namespace) -> int:
     total = sum(len(g) for g in groups.values())
     _success(f"{len(groups)} duplicate group(s) covering {total} definition(s)")
 
-    for key, group in sorted(
-        groups.items(), key=lambda kv: (-len(kv[1]), kv[1][0].kind, kv[1][0].name)
-    ):
+    for key, group in sorted(groups.items(), key=lambda kv: (-len(kv[1]), kv[1][0].kind, kv[1][0].name)):
         rep = group[0]
         header = f"{rep.kind} '{rep.name}' — {len(group)} occurrence(s)"
         print()
@@ -801,9 +785,7 @@ def cmd_move(args: argparse.Namespace) -> int:
         dry_run=args.dry_run,
     )
 
-    patchable: dict[str, list[Definition]] = {
-        key: group for key, group in groups.items() if group[0].kind in written
-    }
+    patchable: dict[str, list[Definition]] = {key: group for key, group in groups.items() if group[0].kind in written}
 
     if not patchable:
         logger.warning("nothing was written; skipping originals patching")

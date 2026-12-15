@@ -56,9 +56,7 @@ def folderize_files(root: Path = Path.cwd()) -> None:
             shutil.move(str(path), str(target_path))
             if counter > 1:
                 renamed_count += 1
-                print(
-                    f"Moved and renamed: {original_name} -> {target_path.name} (duplicate avoided)"
-                )
+                print(f"Moved and renamed: {original_name} -> {target_path.name} (duplicate avoided)")
             else:
                 print(f"Moved: {path} -> {target_path}")
     print("\nCleaning up empty directories...")
@@ -72,9 +70,7 @@ def folderize_files(root: Path = Path.cwd()) -> None:
 if __name__ == "__main__":
     import argparse
 
-    parser = argparse.ArgumentParser(
-        description="Organize files recursively into alphabetical folders"
-    )
+    parser = argparse.ArgumentParser(description="Organize files recursively into alphabetical folders")
     parser.add_argument(
         "directory",
         nargs="?",

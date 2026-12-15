@@ -32,24 +32,22 @@ POOL_SIZE: Final[int] = 8
 LARGE_FILE_THRESHOLD: Final[int] = 10_000
 MIN_CHUNK_SIZE: Final[int] = 1_000
 
-CODE_EXT: Final[frozenset[str]] = frozenset(
-    {
-        ".py",
-        ".js",
-        ".ts",
-        ".c",
-        ".cpp",
-        ".h",
-        ".hpp",
-        ".cs",
-        ".java",
-        ".go",
-        ".rs",
-        ".rb",
-        ".sh",
-        ".lua",
-    }
-)
+CODE_EXT: Final[frozenset[str]] = frozenset({
+    ".py",
+    ".js",
+    ".ts",
+    ".c",
+    ".cpp",
+    ".h",
+    ".hpp",
+    ".cs",
+    ".java",
+    ".go",
+    ".rs",
+    ".rb",
+    ".sh",
+    ".lua",
+})
 
 FileLines = tuple[Path, list[str]]
 DiffChunkArgs = tuple[list[str], "frozenset[str]", str]
@@ -104,9 +102,7 @@ def report_diff_lines(path1: Path, path2: Path) -> None:
         chunk_size: int = max(MIN_CHUNK_SIZE, len(lines1) // POOL_SIZE)
         chunks: list[list[str]] = _chunked(lines1, chunk_size)
         frozen2: frozenset[str] = frozenset(set2)
-        args_list: list[DiffChunkArgs] = [
-            (chunk, frozen2, "only_in_first") for chunk in chunks
-        ]
+        args_list: list[DiffChunkArgs] = [(chunk, frozen2, "only_in_first") for chunk in chunks]
         only_in_first = []
         with Pool(processes=POOL_SIZE) as pool:
             partial: list[str]

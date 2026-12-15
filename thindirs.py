@@ -7,8 +7,8 @@ import sys
 from pathlib import Path
 from typing import Iterator
 
-MAX_FILES = 2  # a dir with < MAX_FILES files is "short"
-MAX_SUBDIRS = 1  # a dir with exactly this many subdirs is "single"
+MAX_FILES = 1  # a dir with < MAX_FILES files is "short"
+MAX_SUBDIRS = 0  # a dir with exactly this many subdirs is "single"
 
 
 def scan_level(root: Path) -> Iterator[tuple[Path, int, int]]:

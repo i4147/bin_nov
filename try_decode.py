@@ -112,9 +112,7 @@ def decode_file(path: str, output_path: str | None = None, show_chunk: int = 500
         print(f"  - {enc}")
     print(f"\n📌 Best match: {best_encoding}")
     if len(successful_encodings) > 1:
-        print(
-            "\nMultiple encodings found. Which one should be used for UTF-8 conversion?"
-        )
+        print("\nMultiple encodings found. Which one should be used for UTF-8 conversion?")
         print("0: Cancel")
         for i, enc in enumerate(successful_encodings, 1):
             print(f"{i}: {enc}")

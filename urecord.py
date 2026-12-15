@@ -1,6 +1,8 @@
 #!/data/data/com.termux/files/usr/bin/env python
 from __future__ import annotations
 
+import site
+
 import argparse
 import csv
 import sys
@@ -8,7 +10,6 @@ from pathlib import Path
 
 
 def find_site_packages() -> list[str]:
-    import site
 
     site_packages = site.getsitepackages()
     valid_paths = [p for p in site_packages if p is not None]
@@ -29,11 +30,7 @@ def update_record_file(record_path: Path) -> bool:
             if not row:
                 continue
             path = row[0] if row else ""
-            if (
-                path.endswith(".pyc")
-                or path in {"direct_url.json", "INSTALLER"}
-                or path.startswith("LICENSE")
-            ):
+            if path.endswith(".pyc") or path in {"direct_url.json", "INSTALLER"} or path.startswith("LICENSE"):
                 continue
             filtered_lines.append(row)
         if len(filtered_lines) == original_count:
@@ -41,9 +38,7 @@ def update_record_file(record_path: Path) -> bool:
         with record_path.open("w", encoding="utf-8", newline="") as f:
             writer = csv.writer(f)
             writer.writerows(filtered_lines)
-        print(
-            f"  Updated: {record_path} (removed {original_count - len(filtered_lines)} entries)"
-        )
+        print(f"  Updated: {record_path} (removed {original_count - len(filtered_lines)} entries)")
         return True
     except Exception as e:
         print(f"  Error processing {record_path}: {e}", file=sys.stderr)
@@ -74,9 +69,7 @@ def main() -> None:
         action="append",
         help="Specific site-packages directory to scan (can be used multiple times)",
     )
-    parser.add_argument(
-        "--verbose", "-v", action="store_true", help="Print more detailed information"
-    )
+    parser.add_argument("--verbose", "-v", action="store_true", help="Print more detailed information")
     args = parser.parse_args()
     site_dirs = args.site_dir or find_site_packages()
     if not site_dirs:

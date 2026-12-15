@@ -53,9 +53,7 @@ USAGE_PATTERNS: list[tuple[re.Pattern[str], str, bool, bool]] = [
         True,
     ),
     (
-        re.compile(
-            r"pkg_resources\.resource_filename\(\s*([^,]+?)\s*,\s*([^)]+?)\s*\)"
-        ),
+        re.compile(r"pkg_resources\.resource_filename\(\s*([^,]+?)\s*,\s*([^)]+?)\s*\)"),
         r"str(importlib.resources.files(\1).joinpath(\2))",
         False,
         True,
@@ -80,23 +78,19 @@ USAGE_PATTERNS: list[tuple[re.Pattern[str], str, bool, bool]] = [
     ),
 ]
 
-GENERIC_USAGE_RE: re.Pattern[str] = re.compile(
-    r"pkg_resources\.([A-Za-z_][A-Za-z0-9_]*)"
-)
+GENERIC_USAGE_RE: re.Pattern[str] = re.compile(r"pkg_resources\.([A-Za-z_][A-Za-z0-9_]*)")
 
-SKIPPED_DIRS: frozenset[str] = frozenset(
-    {
-        ".git",
-        "__pycache__",
-        ".venv",
-        "venv",
-        "env",
-        ".tox",
-        "build",
-        "dist",
-        ".eggs",
-    }
-)
+SKIPPED_DIRS: frozenset[str] = frozenset({
+    ".git",
+    "__pycache__",
+    ".venv",
+    "venv",
+    "env",
+    ".tox",
+    "build",
+    "dist",
+    ".eggs",
+})
 
 ALIAS_RE: re.Pattern[str] = re.compile(r"\bas\s+\w+\b")
 
@@ -234,9 +228,7 @@ def autofix_file(path: Path) -> tuple[bool, list[str]]:
             continue
         stmt = m.group("stmt")
         names = m.group("names")
-        if ALIAS_RE.search(stmt) or (
-            stmt.startswith("from") and names and ALIAS_RE.search(names)
-        ):
+        if ALIAS_RE.search(stmt) or (stmt.startswith("from") and names and ALIAS_RE.search(names)):
             skipped_alias = True
             new_lines.append(line)
             continue
@@ -256,9 +248,7 @@ def autofix_file(path: Path) -> tuple[bool, list[str]]:
             notes.append("added importlib.metadata / importlib.resources imports")
 
     if skipped_alias:
-        notes.append(
-            "WARNING: aliased pkg_resources import left untouched; manual review required"
-        )
+        notes.append("WARNING: aliased pkg_resources import left untouched; manual review required")
 
     if text == original:
         return False, notes
@@ -279,12 +269,8 @@ def _build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         description="Report (and optionally autofix) deprecated pkg_resources usage in .py files."
     )
-    parser.add_argument(
-        "-a", "--autofix", action="store_true", help="Apply mechanical autofixes."
-    )
-    parser.add_argument(
-        "-q", "--quiet", action="store_true", help="Suppress per-file output."
-    )
+    parser.add_argument("-a", "--autofix", action="store_true", help="Apply mechanical autofixes.")
+    parser.add_argument("-q", "--quiet", action="store_true", help="Suppress per-file output.")
     return parser
 
 

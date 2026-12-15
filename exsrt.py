@@ -24,10 +24,7 @@ def main() -> None:
 
     print(f"Subtitle tracks in {input_path.name}:")
     for t in tracks:
-        print(
-            f"  Track #{t['track_number']}: {t['codec_id']} "
-            f"[{t['language']}] – {t['name']}"
-        )
+        print(f"  Track #{t['track_number']}: {t['codec_id']} [{t['language']}] – {t['name']}")
 
     if len(sys.argv) >= 3:
         try:
@@ -40,10 +37,7 @@ def main() -> None:
 
     valid_numbers = {t["track_number"] for t in tracks}
     if track_number not in valid_numbers:
-        print(
-            f"Error: track #{track_number} not found. "
-            f"Available: {sorted(valid_numbers)}"
-        )
+        print(f"Error: track #{track_number} not found. Available: {sorted(valid_numbers)}")
         sys.exit(1)
 
     print(f"\nExtracting track #{track_number} -> {output_path.name}")

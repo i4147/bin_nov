@@ -1,6 +1,8 @@
 #!/data/data/com.termux/files/usr/bin/env python
 from __future__ import annotations
 
+from hashlib import sha256
+
 import base64
 import sys
 from pathlib import Path
@@ -9,7 +11,6 @@ from dh import cprint
 
 
 def content_hash(data: bytes) -> str:
-    from hashlib import sha256
 
     if not isinstance(data, bytes):
         data = data.encode("utf8")
@@ -71,7 +72,7 @@ def decode_base64_lines(path: Path) -> None:
                 failed.append(i)
                 remained.append(line)
     print(failed)
-    cprint(f"✓ {success_count}\n✘ {error_count}", "cyan")
+    cprint(f"✓ {success_count}\n✘ {error_count}", color="cyan")
     if cleanup:
         new_content = "\n".join(remained)
         path.write_text(new_content)

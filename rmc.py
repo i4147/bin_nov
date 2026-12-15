@@ -64,26 +64,24 @@ from dh import DOC_TH1, DOC_TH2
 POOL_PROCESSES = 8
 CHUNK_SIZE = 4
 PY_SUFFIXES = (".py", ".pyi")
-SKIP_DIR_NAMES = frozenset(
-    {
-        ".git",
-        ".hg",
-        ".svn",
-        ".tox",
-        ".nox",
-        ".venv",
-        "venv",
-        "env",
-        "__pycache__",
-        ".mypy_cache",
-        ".pytest_cache",
-        ".ruff_cache",
-        "node_modules",
-        "build",
-        "dist",
-        ".eggs",
-    }
-)
+SKIP_DIR_NAMES = frozenset({
+    ".git",
+    ".hg",
+    ".svn",
+    ".tox",
+    ".nox",
+    ".venv",
+    "venv",
+    "env",
+    "__pycache__",
+    ".mypy_cache",
+    ".pytest_cache",
+    ".ruff_cache",
+    "node_modules",
+    "build",
+    "dist",
+    ".eggs",
+})
 PROTECTED_COMMENT_PREFIXES = (
     "#!",
     "#-*-",
@@ -310,9 +308,7 @@ class CommentDocstringStripper(cst.CSTTransformer):
             return updated_node
         if not self._should_remove_comment(updated_node.comment):
             return updated_node
-        return updated_node.with_changes(
-            whitespace=cst.SimpleWhitespace(""), comment=None
-        )
+        return updated_node.with_changes(whitespace=cst.SimpleWhitespace(""), comment=None)
 
     def leave_EmptyLine(self, original_node, updated_node):
         del original_node
@@ -393,9 +389,7 @@ class CommentDocstringStripper(cst.CSTTransformer):
         return updated_node.with_changes(type_comment=None)
 
 
-def run_transform(
-    module: cst.Module, transformer: CommentDocstringStripper
-) -> cst.Module:
+def run_transform(module: cst.Module, transformer: CommentDocstringStripper) -> cst.Module:
     wrapper = cst.metadata.MetadataWrapper(module)
     return wrapper.visit(transformer)
 
@@ -443,9 +437,7 @@ def atomic_replace(path: Path, data: bytes) -> None:
         mode = path.stat().st_mode
     except OSError:
         mode = None
-    fd, tmp_name = tempfile.mkstemp(
-        prefix=f".{path.name}.", suffix=".tmp", dir=str(path.parent)
-    )
+    fd, tmp_name = tempfile.mkstemp(prefix=f".{path.name}.", suffix=".tmp", dir=str(path.parent))
     tmp_path = Path(tmp_name)
     try:
         with os.fdopen(fd, "wb") as fh:
@@ -581,9 +573,7 @@ def iter_python_files(paths):
                         seen.add(resolved)
                         yield given_path
             elif given_path.is_dir():
-                for dirpath, dirnames, filenames in given_path.walk(
-                    on_error=on_walk_error
-                ):
+                for dirpath, dirnames, filenames in given_path.walk(on_error=on_walk_error):
                     dirnames[:] = [d for d in dirnames if d not in SKIP_DIR_NAMES]
                     for filename in filenames:
                         if not filename.endswith(PY_SUFFIXES):
@@ -616,17 +606,13 @@ def iter_backup_files(paths):
         try:
             if given_path.is_file():
                 if given_path.name.endswith(BACKUP_SUFFIX):
-                    original = given_path.with_name(
-                        given_path.name[: -len(BACKUP_SUFFIX)]
-                    )
+                    original = given_path.with_name(given_path.name[: -len(BACKUP_SUFFIX)])
                     resolved = original.resolve()
                     if resolved not in seen:
                         seen.add(resolved)
                         yield original
             elif given_path.is_dir():
-                for dirpath, dirnames, filenames in given_path.walk(
-                    on_error=on_walk_error
-                ):
+                for dirpath, dirnames, filenames in given_path.walk(on_error=on_walk_error):
                     dirnames[:] = [d for d in dirnames if d not in SKIP_DIR_NAMES]
                     for filename in filenames:
                         if not filename.endswith(BACKUP_SUFFIX):
@@ -771,9 +757,7 @@ def main(argv=None):
     error_count = 0
 
     with mp.Pool(processes=POOL_PROCESSES) as pool:
-        results = pool.imap_unordered(
-            process_fn, iter_python_files(paths), chunksize=CHUNK_SIZE
-        )
+        results = pool.imap_unordered(process_fn, iter_python_files(paths), chunksize=CHUNK_SIZE)
         for path, bytes_reduced, changed, error in results:
             total_count += 1
             if error is not None:

@@ -1,6 +1,8 @@
 #!/data/data/com.termux/files/usr/bin/env python
 """Word frequency counter: scan text files in a directory, count lowercase words in parallel using multiprocessing.Pool with 8 workers, and save sorted results to counter.json with loguru logging."""
 
+from datetime import datetime
+
 import json
 import re
 from collections import Counter
@@ -40,9 +42,7 @@ def collect_text_files(directory: Path | None = None) -> list[Path]:
 def process_files_parallel(paths: list[Path]) -> Counter[str]:
     total_counter: Counter[str] = Counter()
     with Pool(processes=MAX_WORKERS) as pool:
-        async_results: list[Any] = [
-            pool.apply_async(process_file, (path,)) for path in paths
-        ]
+        async_results: list[Any] = [pool.apply_async(process_file, (path,)) for path in paths]
         for path, async_result in zip(paths, async_results):
             try:
                 file_counter: Counter[str] = async_result.get()
@@ -54,15 +54,12 @@ def process_files_parallel(paths: list[Path]) -> Counter[str]:
 
 
 def _now_isoformat() -> str:
-    from datetime import datetime
 
     return datetime.now().isoformat()
 
 
 def save_results_json(counter: Counter[str], output_file: Path) -> None:
-    sorted_words: dict[str, int] = dict(
-        sorted(counter.items(), key=lambda x: (-x[1], x[0]))
-    )
+    sorted_words: dict[str, int] = dict(sorted(counter.items(), key=lambda x: (-x[1], x[0])))
     results: dict[str, Any] = {
         "metadata": {
             "total_words": sum(counter.values()),

@@ -1,6 +1,8 @@
 #!/data/data/com.termux/files/usr/bin/env python
 from __future__ import annotations
 
+from os import urandom
+
 import argparse
 import random
 import string
@@ -15,13 +17,10 @@ AES_BLOCK_SIZE = 128
 
 
 def random_key(length: int = 32) -> str:
-    return "".join(
-        random.choice(string.ascii_letters + string.digits) for _ in range(length)
-    )
+    return "".join(random.choice(string.ascii_letters + string.digits) for _ in range(length))
 
 
 def encrypt_file(path: Path, key: str) -> None:
-    from os import urandom
 
     backend = default_backend()
     iv = urandom(16)

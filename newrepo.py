@@ -71,9 +71,7 @@ class SubprocessBackend(GitBackend):
         return result
 
     def is_git_repo(self) -> bool:
-        result = subprocess.run(
-            ["git", "rev-parse", "--git-dir"], capture_output=True, text=True
-        )
+        result = subprocess.run(["git", "rev-parse", "--git-dir"], capture_output=True, text=True)
         return result.returncode == 0
 
     def get_dir_name(self) -> str:
@@ -83,36 +81,28 @@ class SubprocessBackend(GitBackend):
         self.run_command(["git", "init"])
 
     def get_remote_url(self) -> Optional[str]:
-        result = subprocess.run(
-            ["git", "remote", "get-url", "origin"], capture_output=True, text=True
-        )
+        result = subprocess.run(["git", "remote", "get-url", "origin"], capture_output=True, text=True)
         return result.stdout.strip() if result.returncode == 0 else None
 
     def create_remote_repo(self, repo_name: str):
         self.run_command(["gh", "repo", "create", repo_name, "--public", "--source=."])
 
     def fetch_origin(self) -> bool:
-        result = subprocess.run(
-            ["git", "fetch", "origin"], capture_output=True, text=True
-        )
+        result = subprocess.run(["git", "fetch", "origin"], capture_output=True, text=True)
         return result.returncode == 0
 
     def add_all_files(self):
         self.run_command(["git", "add", "-A"])
 
     def has_changes(self) -> bool:
-        status = subprocess.run(
-            ["git", "status", "--porcelain"], capture_output=True, text=True
-        )
+        status = subprocess.run(["git", "status", "--porcelain"], capture_output=True, text=True)
         return bool(status.stdout.strip())
 
     def commit(self, message: str):
         self.run_command(["git", "commit", "-m", message])
 
     def get_current_branch(self) -> str:
-        branch_result = subprocess.run(
-            ["git", "branch", "--show-current"], capture_output=True, text=True
-        )
+        branch_result = subprocess.run(["git", "branch", "--show-current"], capture_output=True, text=True)
         return branch_result.stdout.strip() if branch_result.returncode == 0 else "main"
 
     def push_upstream(self, branch: str) -> tuple[bool, Optional[str]]:
@@ -267,9 +257,7 @@ class LibGit2Backend(GitBackend):
         self.repo.index.write()
         tree = self.repo.index.write_tree()
         author = self.pygit2.Signature("User", "user@example.com")
-        self.repo.create_commit(
-            "HEAD", author, author, message, tree, [self.repo.head.target]
-        )
+        self.repo.create_commit("HEAD", author, author, message, tree, [self.repo.head.target])
 
     def get_current_branch(self) -> str:
         try:
@@ -279,9 +267,7 @@ class LibGit2Backend(GitBackend):
 
     def push_upstream(self, branch: str) -> tuple[bool, Optional[str]]:
         try:
-            self.repo.remotes["origin"].push(
-                [f"refs/heads/{branch}:refs/heads/{branch}"]
-            )
+            self.repo.remotes["origin"].push([f"refs/heads/{branch}:refs/heads/{branch}"])
             return True, None
         except Exception as e:
             return False, str(e)
@@ -343,18 +329,14 @@ class DulwichBackend(GitBackend):
 
     def has_changes(self) -> bool:
         self.run_command(["git", "status", "--porcelain"], check=False)
-        status = subprocess.run(
-            ["git", "status", "--porcelain"], capture_output=True, text=True
-        )
+        status = subprocess.run(["git", "status", "--porcelain"], capture_output=True, text=True)
         return bool(status.stdout.strip())
 
     def commit(self, message: str):
         self.run_command(["git", "commit", "-m", message])
 
     def get_current_branch(self) -> str:
-        branch_result = subprocess.run(
-            ["git", "branch", "--show-current"], capture_output=True, text=True
-        )
+        branch_result = subprocess.run(["git", "branch", "--show-current"], capture_output=True, text=True)
         return branch_result.stdout.strip() if branch_result.returncode == 0 else "main"
 
     def push_upstream(self, branch: str) -> tuple[bool, Optional[str]]:
@@ -390,9 +372,7 @@ class PyGithubBackend(GitBackend):
         return result
 
     def is_git_repo(self) -> bool:
-        result = subprocess.run(
-            ["git", "rev-parse", "--git-dir"], capture_output=True, text=True
-        )
+        result = subprocess.run(["git", "rev-parse", "--git-dir"], capture_output=True, text=True)
         return result.returncode == 0
 
     def get_dir_name(self) -> str:
@@ -402,36 +382,28 @@ class PyGithubBackend(GitBackend):
         self.run_command(["git", "init"])
 
     def get_remote_url(self) -> Optional[str]:
-        result = subprocess.run(
-            ["git", "remote", "get-url", "origin"], capture_output=True, text=True
-        )
+        result = subprocess.run(["git", "remote", "get-url", "origin"], capture_output=True, text=True)
         return result.stdout.strip() if result.returncode == 0 else None
 
     def create_remote_repo(self, repo_name: str):
         self.run_command(["gh", "repo", "create", repo_name, "--public", "--source=."])
 
     def fetch_origin(self) -> bool:
-        result = subprocess.run(
-            ["git", "fetch", "origin"], capture_output=True, text=True
-        )
+        result = subprocess.run(["git", "fetch", "origin"], capture_output=True, text=True)
         return result.returncode == 0
 
     def add_all_files(self):
         self.run_command(["git", "add", "-A"])
 
     def has_changes(self) -> bool:
-        status = subprocess.run(
-            ["git", "status", "--porcelain"], capture_output=True, text=True
-        )
+        status = subprocess.run(["git", "status", "--porcelain"], capture_output=True, text=True)
         return bool(status.stdout.strip())
 
     def commit(self, message: str):
         self.run_command(["git", "commit", "-m", message])
 
     def get_current_branch(self) -> str:
-        branch_result = subprocess.run(
-            ["git", "branch", "--show-current"], capture_output=True, text=True
-        )
+        branch_result = subprocess.run(["git", "branch", "--show-current"], capture_output=True, text=True)
         return branch_result.stdout.strip() if branch_result.returncode == 0 else "main"
 
     def push_upstream(self, branch: str) -> tuple[bool, Optional[str]]:
@@ -466,9 +438,7 @@ class TyperBackend(GitBackend):
         return result
 
     def is_git_repo(self) -> bool:
-        result = subprocess.run(
-            ["git", "rev-parse", "--git-dir"], capture_output=True, text=True
-        )
+        result = subprocess.run(["git", "rev-parse", "--git-dir"], capture_output=True, text=True)
         return result.returncode == 0
 
     def get_dir_name(self) -> str:
@@ -478,36 +448,28 @@ class TyperBackend(GitBackend):
         self.run_command(["git", "init"])
 
     def get_remote_url(self) -> Optional[str]:
-        result = subprocess.run(
-            ["git", "remote", "get-url", "origin"], capture_output=True, text=True
-        )
+        result = subprocess.run(["git", "remote", "get-url", "origin"], capture_output=True, text=True)
         return result.stdout.strip() if result.returncode == 0 else None
 
     def create_remote_repo(self, repo_name: str):
         self.run_command(["gh", "repo", "create", repo_name, "--public", "--source=."])
 
     def fetch_origin(self) -> bool:
-        result = subprocess.run(
-            ["git", "fetch", "origin"], capture_output=True, text=True
-        )
+        result = subprocess.run(["git", "fetch", "origin"], capture_output=True, text=True)
         return result.returncode == 0
 
     def add_all_files(self):
         self.run_command(["git", "add", "-A"])
 
     def has_changes(self) -> bool:
-        status = subprocess.run(
-            ["git", "status", "--porcelain"], capture_output=True, text=True
-        )
+        status = subprocess.run(["git", "status", "--porcelain"], capture_output=True, text=True)
         return bool(status.stdout.strip())
 
     def commit(self, message: str):
         self.run_command(["git", "commit", "-m", message])
 
     def get_current_branch(self) -> str:
-        branch_result = subprocess.run(
-            ["git", "branch", "--show-current"], capture_output=True, text=True
-        )
+        branch_result = subprocess.run(["git", "branch", "--show-current"], capture_output=True, text=True)
         return branch_result.stdout.strip() if branch_result.returncode == 0 else "main"
 
     def push_upstream(self, branch: str) -> tuple[bool, Optional[str]]:
@@ -542,9 +504,7 @@ class GhBackend(GitBackend):
         return result
 
     def is_git_repo(self) -> bool:
-        result = subprocess.run(
-            ["git", "rev-parse", "--git-dir"], capture_output=True, text=True
-        )
+        result = subprocess.run(["git", "rev-parse", "--git-dir"], capture_output=True, text=True)
         return result.returncode == 0
 
     def get_dir_name(self) -> str:
@@ -554,36 +514,28 @@ class GhBackend(GitBackend):
         self.run_command(["git", "init"])
 
     def get_remote_url(self) -> Optional[str]:
-        result = subprocess.run(
-            ["git", "remote", "get-url", "origin"], capture_output=True, text=True
-        )
+        result = subprocess.run(["git", "remote", "get-url", "origin"], capture_output=True, text=True)
         return result.stdout.strip() if result.returncode == 0 else None
 
     def create_remote_repo(self, repo_name: str):
         self.run_command(["gh", "repo", "create", repo_name, "--public", "--source=."])
 
     def fetch_origin(self) -> bool:
-        result = subprocess.run(
-            ["git", "fetch", "origin"], capture_output=True, text=True
-        )
+        result = subprocess.run(["git", "fetch", "origin"], capture_output=True, text=True)
         return result.returncode == 0
 
     def add_all_files(self):
         self.run_command(["git", "add", "-A"])
 
     def has_changes(self) -> bool:
-        status = subprocess.run(
-            ["git", "status", "--porcelain"], capture_output=True, text=True
-        )
+        status = subprocess.run(["git", "status", "--porcelain"], capture_output=True, text=True)
         return bool(status.stdout.strip())
 
     def commit(self, message: str):
         self.run_command(["git", "commit", "-m", message])
 
     def get_current_branch(self) -> str:
-        branch_result = subprocess.run(
-            ["git", "branch", "--show-current"], capture_output=True, text=True
-        )
+        branch_result = subprocess.run(["git", "branch", "--show-current"], capture_output=True, text=True)
         return branch_result.stdout.strip() if branch_result.returncode == 0 else "main"
 
     def push_upstream(self, branch: str) -> tuple[bool, Optional[str]]:
@@ -629,9 +581,7 @@ def get_backend(backend_name: str) -> GitBackend:
     }
 
     if backend_name not in backends:
-        print(
-            f"Unknown backend: {backend_name}. Available: {', '.join(backends.keys())}"
-        )
+        print(f"Unknown backend: {backend_name}. Available: {', '.join(backends.keys())}")
         sys.exit(1)
 
     try:
@@ -661,9 +611,7 @@ def get_available_backends(preferred_backend: str) -> list[str]:
 
 
 def main():
-    parser = argparse.ArgumentParser(
-        description="Git repository initialization and GitHub push"
-    )
+    parser = argparse.ArgumentParser(description="Git repository initialization and GitHub push")
     parser.add_argument(
         "-b",
         "--backend",
@@ -714,9 +662,7 @@ def main():
         if backend.fetch_origin():
             print("GitHub repository exists. Will push changes.")
         else:
-            print(
-                "Remote exists but seems inaccessible. You might need to authenticate."
-            )
+            print("Remote exists but seems inaccessible. You might need to authenticate.")
             print(f"Remote URL: {remote_url}")
 
     print("Adding all files...")
@@ -738,9 +684,7 @@ def main():
             print("Attempting with alternative backends...")
 
             remaining_backends = [
-                b
-                for b in available_backends
-                if b != type(backend).__name__.replace("Backend", "").lower()
+                b for b in available_backends if b != type(backend).__name__.replace("Backend", "").lower()
             ]
 
             push_succeeded = False

@@ -40,9 +40,7 @@ def detect_pkg_resources(path: Path) -> dict:
             content = f.read()
     except (OSError, UnicodeDecodeError) as e:
         return {"file": path, "error": str(e), "found": False}
-    has_import = re.search(
-        r"^import\s+pkg_resources|^from\s+pkg_resources", content, re.MULTILINE
-    )
+    has_import = re.search(r"^import\s+pkg_resources|^from\s+pkg_resources", content, re.MULTILINE)
     if not has_import:
         return {"file": path, "found": False}
     usages = []
@@ -101,9 +99,7 @@ def autofix_pkg_resources(path: Path) -> dict:
                 imports_needed.add("packaging.version")
     if imports_needed:
         import_lines = "\n".join(f"import {imp}" for imp in sorted(imports_needed))
-        match = re.search(
-            r"^(#!.*\n)?(\"\"\".*?\"\"\"\n)?", content, re.MULTILINE | re.DOTALL
-        )
+        match = re.search(r"^(#!.*\n)?(\"\"\".*?\"\"\"\n)?", content, re.MULTILINE | re.DOTALL)
         if match:
             insert_pos = match.end()
             content = content[:insert_pos] + import_lines + "\n" + content[insert_pos:]
@@ -171,9 +167,7 @@ Examples:
     if not py_files:
         print("No .py files found.")
         return
-    print(
-        f"Found {len(py_files)} file(s) | Mode: {'AUTOFIX' if args.autofix else 'REPORT'}"
-    )
+    print(f"Found {len(py_files)} file(s) | Mode: {'AUTOFIX' if args.autofix else 'REPORT'}")
     print()
     try:
         if args.autofix:

@@ -1,6 +1,8 @@
 #!/data/data/com.termux/files/usr/bin/env python
 from __future__ import annotations
 
+from re import sub as re_sub
+
 import importlib
 import re
 import subprocess
@@ -10,7 +12,6 @@ import importlib_metadata
 
 
 def _normalize_name(name: str) -> str:
-    from re import sub as re_sub
 
     return re_sub(r"[-_.]+", "-", name).lower()
 

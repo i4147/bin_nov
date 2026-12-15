@@ -45,9 +45,7 @@ FormatResult: TypeAlias = tuple[bool, str]
 def has_shell_shebang(path: Path) -> bool:
     try:
         with path.open("rb") as f:
-            first = (
-                f.readline(SHEBANG_READ_BYTES).decode("utf-8", errors="ignore").strip()
-            )
+            first = f.readline(SHEBANG_READ_BYTES).decode("utf-8", errors="ignore").strip()
         return first.startswith("#!") and ("bash" in first or "sh" in first)
     except OSError:
         return False
@@ -103,11 +101,7 @@ def _run_pool(paths: Sequence[str], method: str) -> list[FormatResult]:
 
 
 def collect_shell_files(cwd: Path) -> list[Path]:
-    files = [
-        p
-        for p in get_files(cwd)
-        if (not p.suffix and has_shell_shebang(p)) or p.suffix == ".sh"
-    ]
+    files = [p for p in get_files(cwd) if (not p.suffix and has_shell_shebang(p)) or p.suffix == ".sh"]
 
     return [p for p in files if not is_binary(p)]
 
@@ -172,8 +166,7 @@ def parse_args() -> argparse.Namespace:
         "-m",
         "--move",
         action="store_true",
-        help=f"Move files that failed formatting into the '{ERROR_DIR_NAME}' "
-        f"subdirectory under CWD.",
+        help=f"Move files that failed formatting into the '{ERROR_DIR_NAME}' subdirectory under CWD.",
     )
 
     return parser.parse_args()
@@ -190,9 +183,7 @@ def main() -> int:
         single = Path(args.paths[0])
 
         if not is_formattable_file(single):
-            logger.warning(
-                f"Not a formattable file (missing or binary), skipping: {single}"
-            )
+            logger.warning(f"Not a formattable file (missing or binary), skipping: {single}")
             return 0
 
         logger.info(f"Single file mode: formatting {single.name} directly.")
@@ -211,9 +202,7 @@ def main() -> int:
         return 0
 
     if args.paths:
-        non_binary_files: list[Path] = [
-            Path(p) for p in args.paths if is_shell_file(Path(p))
-        ]
+        non_binary_files: list[Path] = [Path(p) for p in args.paths if is_shell_file(Path(p))]
     else:
         non_binary_files = collect_shell_files(cwd)
 

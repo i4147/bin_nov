@@ -26,9 +26,14 @@ except ImportError:
 if not (HAS_GOOGLETRANS or HAS_DEEP_TRANSLATOR):
     logger.error("Please install either googletrans (4.0.0rc1) or deep-translator.")
     sys.exit(1)
-SKIP_DIRS: Final[frozenset[str]] = frozenset(
-    {"lazy", ".git", "__pycache__", ".mypy_cache", ".ruff_cache", ".pytest_cache"}
-)
+SKIP_DIRS: Final[frozenset[str]] = frozenset({
+    "lazy",
+    ".git",
+    "__pycache__",
+    ".mypy_cache",
+    ".ruff_cache",
+    ".pytest_cache",
+})
 CHINESE_PATTERN: Final[re.Pattern] = re.compile(
     r"[\u4e00-\u9fff\u3400-\u4dbf\u20000-\u2a6df\u2a700-\u2b73f\u2b740-\u2b81f\u2b820-\u2ceaf\uf900-\ufaff]"
 )
@@ -102,9 +107,7 @@ def worker(args: tuple[Path, int]) -> None:
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(
-        description="Translate non-English (Chinese) lines in-place."
-    )
+    parser = argparse.ArgumentParser(description="Translate non-English (Chinese) lines in-place.")
     parser.add_argument("files", nargs="+", help="Files or directories to process")
     parser.add_argument(
         "--extensions",
@@ -118,9 +121,7 @@ def main() -> None:
         default=mp.cpu_count(),
         help=f"Number of parallel workers (default: {mp.cpu_count()})",
     )
-    parser.add_argument(
-        "--batch-size", type=int, default=10, help="Batch size for progress logging"
-    )
+    parser.add_argument("--batch-size", type=int, default=10, help="Batch size for progress logging")
     parser.add_argument("--exclude", nargs="+", default=[], help="Paths to exclude")
     args = parser.parse_args()
     exclude_paths = {Path(p).resolve() for p in args.exclude}

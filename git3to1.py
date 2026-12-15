@@ -12,6 +12,8 @@ Requires:
       force-pushing to overwrite remote history)
 """
 
+import tempfile
+
 import argparse
 import subprocess
 import sys
@@ -69,8 +71,6 @@ def squash_commits(count: int, commit_date: str | None = None) -> bool:
         todo_lines.append(f"{action} {commit_sha} {subject}")
 
     todo_text = "\n".join(todo_lines) + "\n"
-
-    import tempfile
 
     with tempfile.NamedTemporaryFile(mode="w", suffix=".sh", delete=False) as f:
         editor_script = f"""

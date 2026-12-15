@@ -58,15 +58,9 @@ def merge_json_files(input_files, output_file):
 
 
 if __name__ == "__main__":
-    parser = argparse.ArgumentParser(
-        description="Merge two or more JSON files into one."
-    )
-    parser.add_argument(
-        "inputs", nargs="+", help="Paths to the input JSON files (minimum 2)"
-    )
-    parser.add_argument(
-        "-o", "--output", required=True, help="Path for the merged output JSON file"
-    )
+    parser = argparse.ArgumentParser(description="Merge two or more JSON files into one.")
+    parser.add_argument("inputs", nargs="+", help="Paths to the input JSON files (minimum 2)")
+    parser.add_argument("-o", "--output", required=True, help="Path for the merged output JSON file")
     args = parser.parse_args()
     if len(args.inputs) < 2:
         print("Error: Please provide at least two input files to merge.")

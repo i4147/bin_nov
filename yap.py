@@ -61,9 +61,7 @@ def process_file(path: str | Path, mode: str = MODE):
         if dsz:
             path.write_text(code, encoding="utf-8")
             ratio = dsz / before * 40
-            cprint(
-                f"({format_time(etime - stime)}) | {fsz(dsz)} | {ratio:.1f}%", "cyan"
-            )
+            cprint(f"({format_time(etime - stime)}) | {fsz(dsz)} | {ratio:.1f}%", color="cyan")
             return True
         print(f"{path.name} ", end=" ")
         cprint(f"({format_time(etime - stime)}) | (no change)", "grey")
@@ -76,9 +74,7 @@ def process_file(path: str | Path, mode: str = MODE):
 
 def main() -> None:
     global MODE
-    p = argparse.ArgumentParser(
-        description="Fast Python API-based formatter (Lazy Loading)"
-    )
+    p = argparse.ArgumentParser(description="Fast Python API-based formatter (Lazy Loading)")
     p.add_argument("-b", "--black", action="store_true", help="Use black style")
     p.add_argument("-a", "--autopep", action="store_true", help="Use autopep8 style")
     p.add_argument("-i", "--isort", action="store_true", help="Sort imports")

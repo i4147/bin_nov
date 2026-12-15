@@ -12,6 +12,8 @@ Usage examples:
 
 from __future__ import annotations
 
+from functools import partial
+
 import argparse
 import multiprocessing as mp
 import sys
@@ -96,9 +98,7 @@ def run_pool(
             yield from results
 
         elif pool_method == "apply_async":
-            async_results = [
-                pool.apply_async(process_file, (f, backend)) for f in files
-            ]
+            async_results = [pool.apply_async(process_file, (f, backend)) for f in files]
             for ar in async_results:
                 yield ar.get()
 
@@ -115,7 +115,6 @@ def run_pool(
 
 
 def _starmap_adapter(backend: str) -> Callable[[Path], tuple[str, bool, str]]:
-    from functools import partial
 
     return partial(process_file, backend=backend)
 
@@ -173,9 +172,7 @@ def main() -> int:
             changed_count += 1
             print(f"{rel}: minified")
 
-    print(
-        f"\nDone: {changed_count}/{len(files)} file(s) minified, {error_count} error(s)."
-    )
+    print(f"\nDone: {changed_count}/{len(files)} file(s) minified, {error_count} error(s).")
     return 0 if error_count == 0 else 2
 
 

@@ -1,6 +1,8 @@
 #!/data/data/com.termux/files/usr/bin/env python
 from __future__ import annotations
 
+from os import walk as os_walk
+
 import sys
 from pathlib import Path
 
@@ -11,7 +13,6 @@ REMOVE = "-r" in sys.argv
 
 
 def find_dups_optimized(root: Path):
-    from os import walk as os_walk
 
     file_hashes = {}
     paths_to_process = []

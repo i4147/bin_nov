@@ -31,8 +31,17 @@ from typing import Iterable, Sequence
 DEFAULT_MAX_LINE_LENGTH = 120
 DEFAULT_JOBS = 4
 SKIP_DIRS = {
-    ".git", ".hg", ".svn", ".venv", "venv", "__pycache__",
-    "node_modules", "build", "dist", ".mypy_cache", ".pytest_cache",
+    ".git",
+    ".hg",
+    ".svn",
+    ".venv",
+    "venv",
+    "__pycache__",
+    "node_modules",
+    "build",
+    "dist",
+    ".mypy_cache",
+    ".pytest_cache",
     ".tox",
 }
 
@@ -136,8 +145,11 @@ def linearize_source(source: str) -> str:
             if tok.type != tokenize.NL:
                 continue
             next_tok = next(
-                (candidate for candidate in group[index + 1:] if candidate.type not in
-                 (tokenize.NL, tokenize.COMMENT, tokenize.NEWLINE)),
+                (
+                    candidate
+                    for candidate in group[index + 1 :]
+                    if candidate.type not in (tokenize.NL, tokenize.COMMENT, tokenize.NEWLINE)
+                ),
                 None,
             )
             if next_tok is None:
@@ -164,8 +176,15 @@ def linearize_source(source: str) -> str:
     spacing_edits: list[tuple[int, int, str]] = []
     previous: tokenize.TokenInfo | None = None
     for current in normalized_tokens:
-        if current.type in (tokenize.ENCODING, tokenize.ENDMARKER, tokenize.NL, tokenize.NEWLINE,
-                            tokenize.INDENT, tokenize.DEDENT, tokenize.COMMENT):
+        if current.type in (
+            tokenize.ENCODING,
+            tokenize.ENDMARKER,
+            tokenize.NL,
+            tokenize.NEWLINE,
+            tokenize.INDENT,
+            tokenize.DEDENT,
+            tokenize.COMMENT,
+        ):
             if current.type == tokenize.COMMENT:
                 previous = current
             continue
@@ -233,10 +252,7 @@ def discover_python_files(inputs: Sequence[str]) -> list[Path]:
             continue
         if target.is_dir():
             for root, dirs, names in os.walk(target):
-                dirs[:] = sorted(
-                    name for name in dirs
-                    if name not in SKIP_DIRS and not name.endswith(".dist-info")
-                )
+                dirs[:] = sorted(name for name in dirs if name not in SKIP_DIRS and not name.endswith(".dist-info"))
                 for name in sorted(names):
                     if name.endswith(".py"):
                         path = Path(root) / name
@@ -246,10 +262,7 @@ def discover_python_files(inputs: Sequence[str]) -> list[Path]:
 
 
 def _long_lines(text: str, limit: int) -> tuple[int, ...]:
-    return tuple(
-        number for number, line in enumerate(text.splitlines(), 1)
-        if len(line) > limit
-    )
+    return tuple(number for number, line in enumerate(text.splitlines(), 1) if len(line) > limit)
 
 
 def process_file(path_text: str, config: Config) -> Result:
@@ -265,20 +278,21 @@ def process_file(path_text: str, config: Config) -> Result:
 
         diff_text = ""
         if changed and config.diff:
-            diff_text = "".join(difflib.unified_diff(
-                original_text.splitlines(keepends=True),
-                formatted_text.splitlines(keepends=True),
-                fromfile=f"a/{path}",
-                tofile=f"b/{path}",
-            ))
+            diff_text = "".join(
+                difflib.unified_diff(
+                    original_text.splitlines(keepends=True),
+                    formatted_text.splitlines(keepends=True),
+                    fromfile=f"a/{path}",
+                    tofile=f"b/{path}",
+                )
+            )
 
         return Result(
             path=path_text,
             changed=changed,
             elapsed_ms=(time.perf_counter() - started) * 1000,
             diff_text=diff_text,
-            long_lines=_long_lines(formatted_text, config.max_line_length)
-            if config.warn_line_length else (),
+            long_lines=_long_lines(formatted_text, config.max_line_length) if config.warn_line_length else (),
         )
     except Exception as exc:
         return Result(
@@ -291,8 +305,7 @@ def process_file(path_text: str, config: Config) -> Result:
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         description=(
-            "Linearize multiline Python continuations without rebuilding the "
-            "AST or reformatting unrelated source."
+            "Linearize multiline Python continuations without rebuilding the AST or reformatting unrelated source."
         )
     )
     parser.add_argument("paths", nargs="*", help="Python files/directories (default: current directory)")

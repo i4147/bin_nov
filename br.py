@@ -115,28 +115,18 @@ def decompress_file(br_path: Path) -> None:
         logger.warning(f"Skipping non-br file: {br_path.name}")
 
 
-def _collect_compression_targets(
-    current_dir: Path, script_name: str
-) -> tuple[list[Path], list[Path]]:
-    subdirs: list[Path] = [
-        d for d in current_dir.iterdir() if d.is_dir() and not d.name.startswith(".")
-    ]
+def _collect_compression_targets(current_dir: Path, script_name: str) -> tuple[list[Path], list[Path]]:
+    subdirs: list[Path] = [d for d in current_dir.iterdir() if d.is_dir() and not d.name.startswith(".")]
     files: list[Path] = [
-        f
-        for f in current_dir.iterdir()
-        if f.is_file() and f.suffix != BR_SUFFIX and f.name != script_name
+        f for f in current_dir.iterdir() if f.is_file() and f.suffix != BR_SUFFIX and f.name != script_name
     ]
     return subdirs, files
 
 
 def main() -> int:
     parser = argparse.ArgumentParser(description="Compress/Decompress with Brotli")
-    parser.add_argument(
-        "-c", "--compress", action="store_true", help="Compress mode (default)"
-    )
-    parser.add_argument(
-        "-d", "--decompress", action="store_true", help="Decompress mode"
-    )
+    parser.add_argument("-c", "--compress", action="store_true", help="Compress mode (default)")
+    parser.add_argument("-d", "--decompress", action="store_true", help="Decompress mode")
     args: argparse.Namespace = parser.parse_args()
     mode: str = "decompress" if args.decompress else "compress"
     current_dir: Path = Path(".")
@@ -156,9 +146,7 @@ def main() -> int:
             pool.close()
             pool.join()
     else:
-        archives: list[Path] = [
-            f for f in current_dir.rglob("*") if f.is_file() and f.suffix == BR_SUFFIX
-        ]
+        archives: list[Path] = [f for f in current_dir.rglob("*") if f.is_file() and f.suffix == BR_SUFFIX]
         if not archives:
             logger.warning("No .br or .tar.br files found to decompress.")
             return 0

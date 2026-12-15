@@ -42,18 +42,14 @@ def restructure_text_file(path: Path) -> None:
             words = sentence.split()
             current_line_words = []
             for word in words:
-                potential_line_length = (
-                    current_line_length + len(word) + (1 if current_line_words else 0)
-                )
+                potential_line_length = current_line_length + len(word) + (1 if current_line_words else 0)
                 if potential_line_length > 120 and current_line_length > 0:
                     break_point = -1
                     for i, w in enumerate(current_line_words):
                         if w.endswith(","):
                             break_point = i
                     if break_point != -1:
-                        processed_sentence_parts.append(
-                            " ".join(current_line_words[: break_point + 1])
-                        )
+                        processed_sentence_parts.append(" ".join(current_line_words[: break_point + 1]))
                         current_line_words = current_line_words[break_point + 1 :]
                         current_line_length = len(" ".join(current_line_words))
                     else:

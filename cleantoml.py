@@ -99,9 +99,7 @@ def main() -> int:
 
     print(f"Found {len(toml_files)} TOML file(s) to process...")
     print("-" * 40)
-    print(
-        f"{'Filename':<50} {'Time (ms)':<10} {'Before':<12} {'After':<12} {'Ratio':<8}"
-    )
+    print(f"{'Filename':<50} {'Time (ms)':<10} {'Before':<12} {'After':<12} {'Ratio':<8}")
     print("-" * 40)
 
     results: list[tuple[str, float, int, int]] = []
@@ -110,11 +108,7 @@ def main() -> int:
             results.append(result)
             filename, time_taken, before_size, after_size = result
             ratio: float = after_size / before_size * 100.0 if before_size > 0 else 0.0
-            display_name: str = (
-                filename
-                if len(filename) <= _NAME_WIDTH - 2
-                else "..." + filename[-(_NAME_WIDTH - 3) :]
-            )
+            display_name: str = filename if len(filename) <= _NAME_WIDTH - 2 else "..." + filename[-(_NAME_WIDTH - 3) :]
             print(
                 f"{display_name:<{_NAME_WIDTH}} {time_taken:>8.2f}  "
                 f"{fsz(before_size):<12} {fsz(after_size):<12} {ratio:>6.1f}%"
@@ -126,10 +120,7 @@ def main() -> int:
     total_ratio: float = total_after / total_before * 100.0 if total_before > 0 else 0.0
     total_time: float = sum(r[1] for r in results)
     print(f"Total: {len(results)} file(s) processed in {total_time:.2f} ms")
-    print(
-        f"Size reduction: {fsz(total_before)} -> {fsz(total_after)} "
-        f"({total_ratio:.1f}% of original)"
-    )
+    print(f"Size reduction: {fsz(total_before)} -> {fsz(total_after)} ({total_ratio:.1f}% of original)")
     return 0
 
 

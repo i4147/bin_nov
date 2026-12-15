@@ -16,22 +16,15 @@ from libcst.codemod.visitors import ApplyTypeAnnotationsVisitor
 
 
 class TypeshedSanitizer(cst.CSTTransformer):
-    def leave_ImportFrom(
-        self, original_node: cst.ImportFrom, updated_node: cst.ImportFrom
-    ) -> cst.CSTNode:
-        if (
-            original_node.module
-            and cst.helpers.get_full_name_for_node(original_node.module) == "_typeshed"
-        ):
+    def leave_ImportFrom(self, original_node: cst.ImportFrom, updated_node: cst.ImportFrom) -> cst.CSTNode:
+        if original_node.module and cst.helpers.get_full_name_for_node(original_node.module) == "_typeshed":
             return cst.ImportFrom(
                 module=cst.Name("typing"),
                 names=[cst.ImportAlias(name=cst.Name("Any"))],
             )
         return updated_node
 
-    def leave_Import(
-        self, original_node: cst.Import, updated_node: cst.Import
-    ) -> cst.CSTNode:
+    def leave_Import(self, original_node: cst.Import, updated_node: cst.Import) -> cst.CSTNode:
         names = []
         for alias in original_node.names:
             if cst.helpers.get_full_name_for_node(alias.name) == "_typeshed":
@@ -40,19 +33,14 @@ class TypeshedSanitizer(cst.CSTTransformer):
                 names.append(alias)
         return updated_node.with_changes(names=names)
 
-    def leave_Attribute(
-        self, original_node: cst.Attribute, updated_node: cst.Attribute
-    ) -> cst.CSTNode:
+    def leave_Attribute(self, original_node: cst.Attribute, updated_node: cst.Attribute) -> cst.CSTNode:
         if (
-            isinstance(original_node.value, cst.Name)
-            and original_node.value.value == "_typeshed"
+            isinstance(original_node.value, cst.Name) and original_node.value.value == "_typeshed"
         ) and original_node.attr.value == "Incomplete":
             return cst.Attribute(value=cst.Name("typing"), attr=cst.Name("Any"))
         return updated_node
 
-    def leave_Name(
-        self, original_node: cst.Name, updated_node: cst.Name
-    ) -> cst.CSTNode:
+    def leave_Name(self, original_node: cst.Name, updated_node: cst.Name) -> cst.CSTNode:
         if original_node.value == "Incomplete":
             return cst.Name("Any")
         return updated_node
@@ -87,14 +75,11 @@ def generate_stub(py_path: Path, output_stub_path: Path, verbose: bool = False) 
             raise RuntimeError(f"Failed to execute stubgen: {e}") from e
         if result.returncode != 0:
             error_msg = result.stderr.strip() or result.stdout.strip()
-            raise RuntimeError(
-                f"stubgen failed with exit code {result.returncode}:\n{error_msg}"
-            )
+            raise RuntimeError(f"stubgen failed with exit code {result.returncode}:\n{error_msg}")
         generated_stubs = list(Path(tmp_out_dir).rglob("*.pyi"))
         if not generated_stubs:
             raise RuntimeError(
-                f"stubgen finished but no .pyi file was generated in output directory. "
-                f"Output: {result.stdout.strip()}"
+                f"stubgen finished but no .pyi file was generated in output directory. Output: {result.stdout.strip()}"
             )
         target_stub = next(
             (s for s in generated_stubs if s.stem == py_path.stem),
@@ -207,9 +192,7 @@ def annotate_file(
                     temp_file.unlink()
                 raise OSError(f"Failed to write updated file: {e}") from e
             if verbose:
-                print(
-                    f"[+] Successfully updated '{py_path}' in-place with type annotations."
-                )
+                print(f"[+] Successfully updated '{py_path}' in-place with type annotations.")
         else:
             if verbose:
                 print(f"[*] [Dry Run] '{py_path}' would be updated in-place.")

@@ -109,9 +109,7 @@ def main() -> None:
         return
 
     with Pool(processes=MAX_WORKERS) as pool:
-        results: list[str | None] = list(
-            pool.imap_unordered(process_file, files_to_process)
-        )
+        results: list[str | None] = list(pool.imap_unordered(process_file, files_to_process))
 
     errors: list[str] = [r for r in results if r is not None]
     if errors:

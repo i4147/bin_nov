@@ -21,9 +21,7 @@ def is_excluded(path: Path, root_path: Path) -> bool:
     return bool(path.name.startswith("mc") and path.parent.name == "tmp")
 
 
-def delete_empty_dirs_iterative(
-    root: Path, dry_run: bool = False, verbose: bool = False
-) -> tuple[int, list[Path]]:
+def delete_empty_dirs_iterative(root: Path, dry_run: bool = False, verbose: bool = False) -> tuple[int, list[Path]]:
     removed_count: int = 0
     removed_dirs_list: list[Path] = []
     dirs_to_visit: list[Path] = [d for d in root.rglob("*") if d.is_dir()]
@@ -38,9 +36,7 @@ def delete_empty_dirs_iterative(
                 print(f"Skipping excluded directory: {path.relative_to(root)}")
             continue
         try:
-            if not any(
-                entry for entry in path.iterdir() if entry.is_dir() or entry.is_file()
-            ):
+            if not any(entry for entry in path.iterdir() if entry.is_dir() or entry.is_file()):
                 if verbose:
                     print(f"Empty directory found: {path.relative_to(root)}")
                 if not dry_run:
@@ -70,9 +66,7 @@ def delete_empty_dirs_iterative(
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(
-        description="Find and remove empty directories, excluding specified ones."
-    )
+    parser = argparse.ArgumentParser(description="Find and remove empty directories, excluding specified ones.")
     parser.add_argument(
         "path",
         nargs="?",
