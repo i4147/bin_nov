@@ -1,6 +1,7 @@
 #!/data/data/com.termux/files/usr/bin/env python
 from __future__ import annotations
 
+import argparse
 import base64
 import binascii
 import concurrent.futures
@@ -8,21 +9,17 @@ import hashlib
 import json
 import mimetypes
 import os
-from dataclasses import asdict
-from urllib.parse import quote
-
-import argparse
+import re
 import sys
 from collections import deque
-from dataclasses import dataclass, field
-from pathlib import Path
-import re
-from typing import Final
 from collections.abc import Iterator, Sequence
+from dataclasses import asdict, dataclass, field
+from pathlib import Path
+from typing import Final
+from urllib.parse import quote
 
 from rich.console import Console
 from rich.text import Text
-
 
 PATTERN: Final[re.Pattern[str]] = re.compile(
     r"(?<![A-Za-z0-9_+/-])"

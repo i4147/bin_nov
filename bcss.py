@@ -36,7 +36,7 @@ def main() -> None:
     files = [Path(p) for p in args] if args else get_files(cwd, ext=[".css", ".min.css"])
     _ = mpf(process_file, files)
     diff_size = before - gsz(cwd)
-    cprint(f"space freed : {fsz(diff_size)}", "green")
+    cprint(f"space freed : {fsz(diff_size)}", color="green")
 
 
 if __name__ == "__main__":

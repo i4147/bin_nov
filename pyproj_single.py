@@ -10,14 +10,12 @@ Usage:
 
 from __future__ import annotations
 
-from textwrap import dedent
-
 import argparse
-import sys
-from typing import TYPE_CHECKING
-from pathlib import Path
 import re
-
+import sys
+from pathlib import Path
+from textwrap import dedent
+from typing import TYPE_CHECKING
 
 PROJECT_NAME_RE = re.compile(r"^[A-Za-z0-9._-]+$")
 

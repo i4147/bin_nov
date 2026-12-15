@@ -8,14 +8,12 @@ Scores sentences by stemmed word frequency minus stopwords and writes <stem>_sum
 from __future__ import annotations
 
 import heapq
-
 from collections import defaultdict
 from pathlib import Path
 from typing import TYPE_CHECKING
 
-from loguru import logger
 import nltk
-
+from loguru import logger
 
 nltk.download("punkt_tab", quiet=True)
 nltk.download("stopwords", quiet=True)

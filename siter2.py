@@ -17,11 +17,8 @@ import sys
 import tempfile
 import zipfile
 from multiprocessing import cpu_count
-
-from typing import TYPE_CHECKING
 from pathlib import Path
-from typing import Any
-from typing import Optional
+from typing import TYPE_CHECKING, Any, Optional
 
 try:
     from packaging.tags import Tag, sys_tags

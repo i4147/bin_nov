@@ -25,16 +25,13 @@ from __future__ import annotations
 import argparse
 import hashlib
 import io
-from urllib.parse import unquote, urljoin, urlparse
-
+import re
 import sys
 from collections import deque
-from typing import TYPE_CHECKING
 from html.parser import HTMLParser
 from pathlib import Path
-import re
-from typing import Any
-
+from typing import TYPE_CHECKING, Any
+from urllib.parse import unquote, urljoin, urlparse
 
 IMAGE_EXTS: set[str] = {
     ".jpg",

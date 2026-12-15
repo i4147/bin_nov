@@ -7,20 +7,18 @@ Compress or decompress entries in the current directory using 7-Zip modes. The b
 
 from __future__ import annotations
 
+import argparse
 import mmap
+import multiprocessing
 import shutil
 import sys
 import tarfile
 import tempfile
 from concurrent.futures import ProcessPoolExecutor
-
-import argparse
-import multiprocessing
 from pathlib import Path
-
-import py7zr
 from typing import Any, Iterator, Optional
 
+import py7zr
 
 _BASIC_SKIP_SUFFIXES: set[str] = {
     ".7z",
@@ -52,8 +50,8 @@ _FULL_FILTERS: list[dict[str, int]] = [
 
 
 def _log_info(msg: str, *args: Any) -> None:
-    from loguru import logger as _log
     from loguru import logger
+    from loguru import logger as _log
 
     if _log is not None:
         _log.info(msg.format(*args) if args else msg)
@@ -62,8 +60,8 @@ def _log_info(msg: str, *args: Any) -> None:
 
 
 def _log_warning(msg: str, *args: Any) -> None:
-    from loguru import logger as _log
     from loguru import logger
+    from loguru import logger as _log
 
     if _log is not None:
         _log.warning(msg.format(*args) if args else msg)
@@ -72,8 +70,8 @@ def _log_warning(msg: str, *args: Any) -> None:
 
 
 def _log_error(msg: str, *args: Any) -> None:
-    from loguru import logger as _log
     from loguru import logger
+    from loguru import logger as _log
 
     if _log is not None:
         _log.error(msg.format(*args) if args else msg)

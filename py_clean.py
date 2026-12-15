@@ -22,28 +22,24 @@ Command-line script:
 
 from __future__ import annotations
 
+import argparse
 import difflib
 import fnmatch
 import io
 import multiprocessing
 import os
+import re
 import shutil
 import signal
 import sys
 import tokenize
 from collections import deque
-
-import argparse
-from typing import Sequence
-from typing import TYPE_CHECKING
+from collections.abc import Set as AbstractSet
 from dataclasses import dataclass, field
 from pathlib import Path
-import re
+from typing import TYPE_CHECKING, Any, Callable, Iterable, Optional, Sequence
 
 import libcst as cst
-from collections.abc import Set as AbstractSet
-from typing import Any, Callable, Iterable, Optional
-
 
 SUPPORTED_EXT = frozenset({".py", ".pyw"})
 IGNORE_FILENAME: str = ".ignore"

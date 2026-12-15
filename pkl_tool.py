@@ -22,18 +22,16 @@ Examples:
 
 from __future__ import annotations
 
+import argparse
 import base64
 import datetime as dt
 import json
 import pickle
-from decimal import Decimal
-
-import argparse
 import sys
+from collections.abc import Sequence
+from decimal import Decimal
 from pathlib import Path
 from typing import TYPE_CHECKING
-from collections.abc import Sequence
-
 
 JSON_NATIVE: tuple[type, ...] = (str, int, float, bool, type(None))
 

@@ -49,18 +49,16 @@ Command-line script:
 
 from __future__ import annotations
 
+import argparse
 import colorsys
 import contextlib
 import os
 import random
-
-import argparse
+import re
 import sys
-from typing import TYPE_CHECKING
 from dataclasses import dataclass
 from pathlib import Path
-import re
-from typing import Any, Iterator, Optional, Sequence
+from typing import TYPE_CHECKING, Any, Iterator, Optional, Sequence
 
 try:
     from dh import cprint, is_binary, should_skip
@@ -71,7 +69,7 @@ except ImportError:
 
     def is_binary(path: str | bytes | Path) -> bool:
         try:
-            with open(path, "rb") as f:
+            with open(path, color="rb") as f:
                 return b"\x00" in f.read(1024)
         except Exception:
             return True

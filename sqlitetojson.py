@@ -17,21 +17,17 @@ Notes ----- * The database is opened read-only (falls back to read/write if the 
 
 from __future__ import annotations
 
+import argparse
 import base64
+import contextlib
 import json
 import math
 import os
-import sys
-
-import argparse
 import sqlite3
-from typing import TYPE_CHECKING
-import contextlib
-from pathlib import Path
+import sys
 from collections.abc import Generator
-from typing import Any, Iterator
-from typing import Iterable, TextIO
-
+from pathlib import Path
+from typing import TYPE_CHECKING, Any, Iterable, Iterator, TextIO
 
 __version__: str = "1.0.0"
 PROG: str = "sqlite2json"

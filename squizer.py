@@ -24,14 +24,13 @@ Output:
 
 from __future__ import annotations
 
-import sysconfig
-
 import ast
 import base64
 import builtins
 import operator
 import string
 import sys
+import sysconfig
 import zlib
 from pathlib import Path
 from typing import Callable, Iterator, Sequence

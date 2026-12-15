@@ -7,21 +7,20 @@ Build every Python project under the current directory.
 
 from __future__ import annotations
 
+import argparse
 import contextlib
 import functools
 import importlib.util
+import multiprocessing as mp
 import os
 import signal
+import subprocess
 import sys
 import tempfile
 import time
-
-import argparse
-import subprocess
-from typing import TYPE_CHECKING, Any
 from dataclasses import dataclass
-import multiprocessing as mp
 from pathlib import Path
+from typing import TYPE_CHECKING, Any
 
 try:
     import tomllib

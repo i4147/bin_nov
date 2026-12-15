@@ -7,17 +7,15 @@ Find duplicate folders by content hash or by tree structure. Analysis / deduplic
 
 from __future__ import annotations
 
+import argparse
 import hashlib
 import json
-from collections import defaultdict
-from concurrent.futures import ProcessPoolExecutor
-
-import argparse
 import sys
+from collections import defaultdict
+from collections.abc import Sequence
+from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
 from typing import TYPE_CHECKING
-from collections.abc import Sequence
-
 
 CHUNK_SIZE: int = 1 << 20
 

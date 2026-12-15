@@ -8,13 +8,12 @@ Translate non-English string literals in Python scripts in place.
 from __future__ import annotations
 
 import argparse
+import ast
 import re
 import sys
-
-import ast
-from typing import TYPE_CHECKING, Any
 from functools import lru_cache
 from pathlib import Path
+from typing import TYPE_CHECKING, Any
 
 try:
     from translate import Translator

@@ -13,10 +13,9 @@ Examples:
 
 from __future__ import annotations
 
-from concurrent.futures import ThreadPoolExecutor
-
-from pathlib import Path
 import sys
+from concurrent.futures import ThreadPoolExecutor
+from pathlib import Path
 from typing import TYPE_CHECKING
 
 
@@ -37,8 +36,8 @@ def split_pdf_by_page(pdf_path: Path, output_dir: Path) -> None:
 
 
 def extract_text_by_page(pdf_path: Path, output_dir: Path) -> None:
-    from dh import atomic_write
     import pymupdf
+    from dh import atomic_write
 
     with pymupdf.open(pdf_path) as document:
         stem: str = pdf_path.stem

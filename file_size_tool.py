@@ -7,19 +7,17 @@ Size-based file listings: largest files, thresholds, same-size groups. Analysis 
 
 from __future__ import annotations
 
+import argparse
 import heapq
 import json
 import secrets
 import shutil
 import string
-from collections import defaultdict
-
-import argparse
 import sys
+from collections import defaultdict
+from collections.abc import Sequence
 from pathlib import Path
 from typing import TYPE_CHECKING
-from collections.abc import Sequence
-
 
 DEFAULT_THRESHOLD: int = 1024 * 1024
 TELEGRAM_CACHE: Path = Path("/sdcard/Android/data/org.telegram.messenger/cache")

@@ -23,13 +23,12 @@ Command-line script:
 from __future__ import annotations
 
 import argparse
+import re
 import sys
+from collections.abc import Sequence
 from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
-import re
 from typing import TYPE_CHECKING
-from collections.abc import Sequence
-
 
 MERGED_NAME: str = "merged.pdf"
 UNSAFE: re.Pattern[str] = re.compile(r"[^A-Za-z0-9._-]+")
@@ -97,8 +96,8 @@ def scan_resources(job: tuple[str, int, int]) -> tuple[list[int], list[int]]:
 
 
 def extract_images(job: tuple[str, list[int], str]) -> int:
-    from dh import atomic_write
     import pymupdf
+    from dh import atomic_write
 
     pdf_name, xrefs, target = job
     folder = Path(target)
@@ -118,8 +117,8 @@ def extract_images(job: tuple[str, list[int], str]) -> int:
 
 
 def extract_fonts(job: tuple[str, list[int], str]) -> int:
-    from dh import atomic_write
     import pymupdf
+    from dh import atomic_write
 
     pdf_name, xrefs, target = job
     folder = Path(target)
@@ -138,8 +137,8 @@ def extract_fonts(job: tuple[str, list[int], str]) -> int:
 
 
 def extract_annotation_files(job: tuple[str, int, int, str]) -> int:
-    from dh import atomic_write
     import pymupdf
+    from dh import atomic_write
 
     pdf_name, start, end, target = job
     folder = Path(target)
@@ -160,8 +159,8 @@ def extract_annotation_files(job: tuple[str, int, int, str]) -> int:
 
 
 def extract_embedded_files(pdf: Path, target: Path) -> int:
-    from dh import atomic_write
     import pymupdf
+    from dh import atomic_write
 
     saved = 0
     with pymupdf.open(pdf) as document:

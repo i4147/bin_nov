@@ -15,10 +15,8 @@ from __future__ import annotations
 
 import re
 import sys
-
 from pathlib import Path
 from typing import TYPE_CHECKING
-
 
 DEFAULT_VERSION: str = "1.4.7"
 

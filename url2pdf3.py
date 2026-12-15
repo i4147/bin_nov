@@ -13,9 +13,8 @@ Examples:
 
 from __future__ import annotations
 
-from urllib.parse import urlparse
-
 import sys
+from urllib.parse import urlparse
 
 
 def url_to_filename(url: str) -> str:

@@ -42,17 +42,14 @@ Command-line script:
 
 from __future__ import annotations
 
-import json
-from concurrent.futures import ProcessPoolExecutor
-
 import argparse
-import sys
-from pathlib import Path
+import json
 import re
+import sys
+from collections.abc import Callable, Sequence
+from concurrent.futures import ProcessPoolExecutor
+from pathlib import Path
 from typing import TYPE_CHECKING
-from collections.abc import Callable
-from collections.abc import Sequence
-
 
 MAGIC_PREFIXES: tuple[str, ...] = ("%", "!", "%%")
 CELL_MARKER: re.Pattern[str] = re.compile(r"^#\s*%%.*$")

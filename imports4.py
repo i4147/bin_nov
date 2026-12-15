@@ -20,6 +20,7 @@ Command-line script:
 from __future__ import annotations
 
 import argparse
+import ast
 import concurrent.futures
 import contextlib
 import hashlib
@@ -29,16 +30,11 @@ import re
 import subprocess
 import sys
 import time
-
-import ast
-from typing import TYPE_CHECKING
 from pathlib import Path
-from typing import Sequence
+from typing import TYPE_CHECKING, Any, Iterable, Sequence
 
 from dh import PKG_MAPPING, STDLIB
 from loguru import logger
-from typing import Any, Iterable
-
 
 PYPI_INDEX_PATH: str = "/sdcard/data/pip.json"
 CACHE_DIR = Path.home() / ".cache" / "piplist"

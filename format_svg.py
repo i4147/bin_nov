@@ -3,16 +3,14 @@ from __future__ import annotations
 
 import sys
 from pathlib import Path
-
-from typing import TYPE_CHECKING
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 from tree_sitter import Parser
 
 
 def build_parser() -> Parser:
-    from tree_sitter import Language, Parser
     import tree_sitter_xml
+    from tree_sitter import Language, Parser
 
     lang = Language(tree_sitter_xml.language_xml())
     parser = Parser(lang)
@@ -75,4 +73,4 @@ def main() -> None:
 
 
 if __name__ == "__main__":
-    main()
+    raise SystemExit(main())

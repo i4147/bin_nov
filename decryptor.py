@@ -1,11 +1,10 @@
 #!/data/data/com.termux/files/usr/bin/env python
 from __future__ import annotations
 
-from os import urandom
-
 import argparse
 import random
 import string
+from os import urandom
 from pathlib import Path
 
 from cryptography.hazmat.backends import default_backend

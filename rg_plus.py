@@ -4,23 +4,19 @@
 
 from __future__ import annotations
 
+import argparse
 import gzip
 import os
+import re
 import subprocess
 import sys
 import tarfile
 import zipfile
 from compression import zstd
 from concurrent.futures import ProcessPoolExecutor, as_completed
-
-import argparse
-import re
-from typing import TYPE_CHECKING
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any, Sequence
-from typing import Optional
-
+from typing import TYPE_CHECKING, Any, Optional, Sequence
 
 TAR_SUFFIXES: tuple[str, ...] = (
     ".tar.gz",

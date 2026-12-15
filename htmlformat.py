@@ -5,7 +5,6 @@ Formats HTML files so every tag starts on a new line.
 """
 
 import argparse
-
 import logging
 import multiprocessing as mp
 import sys
@@ -407,4 +406,4 @@ Examples:
 
 
 if __name__ == "__main__":
-    sys.exit(main())
+    raise SystemExit(main())

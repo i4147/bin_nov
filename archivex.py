@@ -1,18 +1,17 @@
 #!/data/data/com.termux/files/usr/bin/env python
 from __future__ import annotations
 
-import shutil
-import sys
-from multiprocessing import Pool
-from typing import cast
-from contextlib import contextmanager
 import gzip
 import io
 import lzma
-from pathlib import Path
+import shutil
+import sys
 import tarfile
-from typing import BinaryIO, Generator, Literal
 import zipfile
+from contextlib import contextmanager
+from multiprocessing import Pool
+from pathlib import Path
+from typing import BinaryIO, Generator, Literal, cast
 
 import lz4.block
 import lz4.frame
@@ -287,4 +286,4 @@ def main() -> None:
 
 
 if __name__ == "__main__":
-    main()
+    raise SystemExit(main())

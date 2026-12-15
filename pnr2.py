@@ -22,6 +22,7 @@ Command-line script:
 
 from __future__ import annotations
 
+import argparse
 import json
 import os
 import random
@@ -29,11 +30,8 @@ import re
 import unicodedata
 import uuid
 from datetime import datetime
-
-import argparse
 from pathlib import Path
-from typing import TYPE_CHECKING
-from typing import Any, Generator
+from typing import TYPE_CHECKING, Any, Generator
 
 
 class PathRenamer:

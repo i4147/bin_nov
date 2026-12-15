@@ -32,7 +32,7 @@ def process_file(path) -> bool:
     soup = BeautifulSoup(html_content, "html.parser")
     scripts = soup.find_all("script")
     if scripts:
-        cprint(f"{[path.name]} : {len(scripts)} scripts found.", "magenta")
+        cprint(f"{[path.name]} : {len(scripts)} scripts found.", color="magenta")
         for script in scripts:
             save_script(script.contents)
     return True

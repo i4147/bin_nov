@@ -19,20 +19,18 @@ Command-line script:
 
 from __future__ import annotations
 
+import argparse
+import ast
+import io
 import multiprocessing as mp
 import os
+import re
+import tarfile
 import zipfile
 from collections import defaultdict
-
-import argparse
-import io
-import tarfile
-import ast
-from pathlib import Path
-import re
-from typing import TYPE_CHECKING, NamedTuple
-from typing import Any
 from collections.abc import Callable
+from pathlib import Path
+from typing import TYPE_CHECKING, Any, NamedTuple
 
 try:
     import tree_sitter

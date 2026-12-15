@@ -7,21 +7,18 @@ PyPI queries: newest packages (RSS), name search, download stats. Analysis / ded
 
 from __future__ import annotations
 
+import argparse
 import csv
 import json
-import urllib.request
-from collections import defaultdict
-from dataclasses import asdict
-from datetime import datetime, timezone
-
-import argparse
 import sys
+import urllib.request
 import xml.etree.ElementTree as ET
-from dataclasses import dataclass
+from collections import defaultdict
+from collections.abc import Sequence
+from dataclasses import asdict, dataclass
+from datetime import datetime, timezone
 from pathlib import Path
 from typing import TYPE_CHECKING
-from collections.abc import Sequence
-
 
 FEEDS: dict[str, str] = {
     "updates": "https://pypi.org/rss/updates.xml",

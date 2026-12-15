@@ -19,6 +19,7 @@ Command-line script:
 
 from __future__ import annotations
 
+import argparse
 import asyncio
 import importlib
 import inspect
@@ -27,16 +28,12 @@ import os
 import platform
 import shutil
 import signal
-from concurrent.futures import ThreadPoolExecutor
-from pathlib import Path
-
-import argparse
-from collections import deque
-from typing import TYPE_CHECKING
 import sys
 import threading
-from typing import Callable
-from typing import Any, Iterator, Optional
+from collections import deque
+from concurrent.futures import ThreadPoolExecutor
+from pathlib import Path
+from typing import TYPE_CHECKING, Any, Callable, Iterator, Optional
 
 try:
     from loguru import logger

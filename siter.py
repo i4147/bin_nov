@@ -1,5 +1,4 @@
 #!/data/data/com.termux/files/usr/bin/env python
-from multiprocessing import get_context
 import argparse
 import base64
 import csv
@@ -8,7 +7,7 @@ import shutil
 import sys
 import tempfile
 import zipfile
-from multiprocessing import cpu_count
+from multiprocessing import cpu_count, get_context
 from pathlib import Path
 
 

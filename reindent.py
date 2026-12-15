@@ -18,9 +18,7 @@ import io
 import re
 import sys
 import tokenize
-
 from pathlib import Path
-
 
 _CLOSING: set[str] = {"return", "raise", "break", "continue", "pass"}
 _DEDENT_KW: set[str] = {"else", "elif", "except", "finally", "case"}

@@ -7,16 +7,14 @@ Organize files into folders by rule, plus related directory checks. Analysis / d
 
 from __future__ import annotations
 
+import argparse
 import re
 import shutil
-from collections import defaultdict
-
-import argparse
 import sys
+from collections import defaultdict
+from collections.abc import Sequence
 from pathlib import Path
 from typing import TYPE_CHECKING
-from collections.abc import Sequence
-
 
 IMAGE_EXT: frozenset[str] = frozenset({
     ".jpg",

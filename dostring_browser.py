@@ -19,20 +19,18 @@ Command-line script:
 
 from __future__ import annotations
 
+import argparse
 import ast
 import sys
-
-import argparse
-from typing import TYPE_CHECKING
 from dataclasses import dataclass
 from pathlib import Path
+from typing import TYPE_CHECKING
+
 from rich.console import Console
 
 try:
-    from readchar import (
-        key as RKEY,
-        readkey,
-    )
+    from readchar import key as RKEY
+    from readchar import readkey
 
     HAVE_READCHAR = True
 except Exception:

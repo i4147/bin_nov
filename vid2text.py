@@ -7,16 +7,13 @@ Extract on-screen text from a video using Tesseract OCR.
 
 from __future__ import annotations
 
-import sys
-import threading
-from queue import Queue
-
 import argparse
 import os
+import sys
+import threading
 from pathlib import Path
-from typing import TYPE_CHECKING
-from typing import Any, Optional
-
+from queue import Queue
+from typing import TYPE_CHECKING, Any, Optional
 
 _ANSI: dict[str, str] = {"cyan": "\033[36m", "blue": "\033[34m", "reset": "\033[0m"}
 
@@ -37,8 +34,8 @@ def ocr_frame(
     invert: bool,
 ):
     import cv2
-    from PIL import Image
     import pytesseract
+    from PIL import Image
 
     resized = cv2.resize(frame, None, fx=scale, fy=scale, interpolation=cv2.INTER_CUBIC)
     gray = cv2.cvtColor(resized, cv2.COLOR_BGR2GRAY)

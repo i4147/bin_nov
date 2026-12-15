@@ -9,13 +9,11 @@ from __future__ import annotations
 
 from concurrent.futures import ProcessPoolExecutor
 from functools import partial
-
+from pathlib import Path
 from typing import TYPE_CHECKING, NamedTuple
 
 import libcst as cst
 import typer
-from pathlib import Path
-
 
 LEGACY_COLORS: frozenset[str] = frozenset({
     "black",

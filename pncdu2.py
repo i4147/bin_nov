@@ -1,28 +1,27 @@
 #!/data/data/com.termux/files/usr/bin/env python
 from __future__ import annotations
 
+import argparse
+import concurrent.futures as cf
 import contextlib
+import io
 import json
+import multiprocessing as mp
+import os
 import shutil
 import signal
 import stat
+import sys
 import tarfile
 import tempfile
 import time
 import zipfile
-import argparse
 from array import array
-import concurrent.futures as cf
+from collections.abc import Callable, Iterable, Iterator
 from dataclasses import dataclass, field
 from enum import Enum
-import io
-import multiprocessing as mp
-import os
 from pathlib import Path
-import sys
 from typing import IO, TYPE_CHECKING, Any, Final, TypeAlias
-from collections.abc import Callable, Iterable, Iterator
-
 
 APP: Final[str] = "ncdu2"
 VERSION: Final[str] = "1.0.0"
@@ -1068,4 +1067,4 @@ def main(argv: list[str] | None = None) -> int:
 
 
 if __name__ == "__main__":
-    sys.exit(main())
+    raise SystemExit(main())

@@ -17,7 +17,6 @@ import argparse
 import sys
 from pathlib import Path
 
-
 DEFAULT_SEPARATOR: str = "\n"
 
 

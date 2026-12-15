@@ -26,13 +26,11 @@ import argparse
 import io
 import os
 import re
+import sys
 import urllib.parse
 from concurrent.futures import ThreadPoolExecutor, as_completed
-
-from typing import TYPE_CHECKING
 from pathlib import Path
-import sys
-from typing import Any, Iterable, Sequence
+from typing import TYPE_CHECKING, Any, Iterable, Sequence
 
 try:
     import requests

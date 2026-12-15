@@ -24,13 +24,10 @@ import contextlib
 import json
 import multiprocessing as mp
 import os
-from collections import Counter
-
-from typing import TYPE_CHECKING
-from pathlib import Path
 import re
-from typing import Any, Callable, Iterable, Iterator, Sequence
-
+from collections import Counter
+from pathlib import Path
+from typing import TYPE_CHECKING, Any, Callable, Iterable, Iterator, Sequence
 
 CWD = Path.cwd()
 DICT_PATH = Path.home() / ".personal_dict"

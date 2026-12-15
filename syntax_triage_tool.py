@@ -7,16 +7,14 @@ Syntax-check files and move/copy the invalid ones aside. Analysis / deduplicatio
 
 from __future__ import annotations
 
+import argparse
 import ast
 import shutil
 import subprocess
-from concurrent.futures import ProcessPoolExecutor, as_completed
-
-import argparse
-from pathlib import Path
-from typing import TYPE_CHECKING
-from typing import Any
 from collections.abc import Sequence
+from concurrent.futures import ProcessPoolExecutor, as_completed
+from pathlib import Path
+from typing import TYPE_CHECKING, Any
 
 
 def unique_destination(dest: Path) -> Path:
@@ -53,8 +51,8 @@ def check_python_black(path: Path) -> tuple[Path, bool, str]:
 def check_lua(path: Path) -> tuple[Path, bool, str]:
     """Return (path, ok, detail) using tree-sitter-lua."""
     try:
-        from tree_sitter import Language, Parser
         import tree_sitter_lua
+        from tree_sitter import Language, Parser
     except ImportError:
         return path, False, "missing deps: pip install tree-sitter tree-sitter-lua"
     parser = Parser(Language(tree_sitter_lua.language()))

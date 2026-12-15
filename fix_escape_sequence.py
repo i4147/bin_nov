@@ -25,12 +25,10 @@ from __future__ import annotations
 import argparse
 import io
 import multiprocessing as mp
-import warnings
-
 import sys
-from pathlib import Path
 import tokenize
-
+import warnings
+from pathlib import Path
 
 VALID_ESCAPES: frozenset[str] = frozenset("\\'\"abfnrtv\n\r01234567xNuU")
 HAS_FSTRING_TOKENS: bool = hasattr(tokenize, "FSTRING_START")

@@ -15,12 +15,9 @@ from __future__ import annotations
 
 import json
 import os
-
 import sys
 from pathlib import Path
-from typing import TYPE_CHECKING
-from typing import Iterator
-
+from typing import TYPE_CHECKING, Iterator
 
 ARABIC_PERSIAN_RANGES: list[tuple[int, int]] = [
     (0x0600, 0x06FF),

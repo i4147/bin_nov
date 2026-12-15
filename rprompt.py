@@ -1,9 +1,8 @@
 #!/data/data/com.termux/files/usr/bin/env python
 from __future__ import annotations
 
-import keyword
-
 import io
+import keyword
 import re
 import sys
 import tokenize

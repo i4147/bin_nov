@@ -49,18 +49,16 @@ Command-line script:
 
 from __future__ import annotations
 
+import argparse
 import difflib
 import filecmp
 import hashlib
 import os
 import shutil
 import sys
-from string import Template
-
-import argparse
 from pathlib import Path
-from typing import TYPE_CHECKING
-from typing import Any, Optional
+from string import Template
+from typing import TYPE_CHECKING, Any, Optional
 
 try:
     from dh import cprint

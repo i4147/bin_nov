@@ -25,22 +25,19 @@ Command-line script:
 
 from __future__ import annotations
 
+import argparse
+import ctypes
+import ctypes.util
 import multiprocessing as mp
+import operator
 import os
 import shutil
 import sys
 import time
-from functools import partial
-
-import argparse
-import operator
 from datetime import UTC, datetime
-from typing import TYPE_CHECKING
-import ctypes
-import ctypes.util
+from functools import partial
 from pathlib import Path
-from typing import Final, Sequence
-
+from typing import TYPE_CHECKING, Final, Sequence
 
 SECONDS_PER_MINUTE: Final[float] = 60.0
 SECONDS_24H: Final[float] = 24 * 60 * 60
@@ -150,7 +147,7 @@ def cmd_filter_recursive(args: argparse.Namespace) -> int:
         path_str = str(pth.relative_to(cwd))
         max_path_len = max(len(path_str), 20)
         print(f"{path_str:<{max_path_len}}", end=" ")
-        _cprint(ctime_str, "yellow")
+        _cprint(ctime_str, color="yellow")
     return 0
 
 

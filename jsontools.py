@@ -56,18 +56,15 @@ Command-line script:
 
 from __future__ import annotations
 
+import argparse
 import contextlib
 import json
-import random
-
-import argparse
-import sys
-from typing import TYPE_CHECKING
 import multiprocessing
-from pathlib import Path
+import random
 import re
-from typing import Any, Iterator, Optional, Sequence
-
+import sys
+from pathlib import Path
+from typing import TYPE_CHECKING, Any, Iterator, Optional, Sequence
 
 _CUSTOM_RULE_RE = re.compile(r"^(?:(\d+?)>)?(\d+)=")
 

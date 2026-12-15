@@ -7,23 +7,21 @@ Unified command-line tool for cleaning requirements.txt files and inspecting ins
 
 from __future__ import annotations
 
+import argparse
 import csv
 import importlib.metadata
 import re
 import shutil
 import site
+import sys
 import tarfile
 import tempfile
 import zipfile
 from concurrent.futures import ProcessPoolExecutor
-
-import argparse
-from typing import TYPE_CHECKING
 from pathlib import Path
-import sys
+from typing import TYPE_CHECKING, Any, Sequence
 
 from loguru import logger
-from typing import Any, Sequence
 
 try:
     STDLIB = set(sys.stdlib_module_names)

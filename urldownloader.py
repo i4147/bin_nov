@@ -14,20 +14,14 @@ Examples:
 from __future__ import annotations
 
 from hashlib import sha224
+from pathlib import Path
 from re import findall
 from shutil import move
 from tempfile import gettempdir
 from time import sleep
+from typing import TYPE_CHECKING, Any, Callable, Optional
 
-from typing import TYPE_CHECKING
-
-from pathlib import Path
-
-from requests import get
-from typing import Any, Callable, Optional
-
-from requests import Response
-
+from requests import Response, get
 
 __all__: list[str] = ["SaveToDisk", "get_resource", "save_file"]
 __version__: str = "1.0.5"

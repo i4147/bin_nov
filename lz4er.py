@@ -25,21 +25,17 @@ Command-line script:
 
 from __future__ import annotations
 
+import argparse
 import contextlib
 import io
 import shutil
+import sys
 import tarfile
 from concurrent.futures import ProcessPoolExecutor
-
-import argparse
-import sys
-from typing import TYPE_CHECKING
-
 from pathlib import Path
+from typing import TYPE_CHECKING, Any
 
 import lz4.frame
-from typing import Any
-
 
 DEFAULT_SKIP_EXT: set[str] = {
     ".gz",

@@ -7,10 +7,9 @@ Inspired by dupeGuru, rebuilt for Python 3.12+ with Textual 8.2.5
 from __future__ import annotations
 
 import argparse
-import re
-
 import hashlib
 import os
+import re
 import sys
 from collections import defaultdict
 from dataclasses import dataclass, field
@@ -623,4 +622,4 @@ Examples:
 
 
 if __name__ == "__main__":
-    main()
+    raise SystemExit(main())

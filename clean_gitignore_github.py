@@ -12,11 +12,9 @@ from __future__ import annotations
 
 import argparse
 import shutil
-
 import sys
 from pathlib import Path
-from typing import TYPE_CHECKING
-from typing import Iterator
+from typing import TYPE_CHECKING, Iterator
 
 
 def is_git_repo(folder: Path) -> bool:

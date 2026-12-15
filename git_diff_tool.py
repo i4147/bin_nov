@@ -39,15 +39,14 @@ Command-line script:
 
 from __future__ import annotations
 
+import argparse
 import json
 import subprocess
-from concurrent.futures import ProcessPoolExecutor
-
-import argparse
 import sys
+from collections.abc import Sequence
+from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
 from typing import TYPE_CHECKING
-from collections.abc import Sequence
 
 
 def run_git(repo: Path, *git_args: str) -> str:

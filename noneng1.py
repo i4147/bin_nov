@@ -22,15 +22,12 @@ Command-line script:
 
 from __future__ import annotations
 
+import argparse
 import codecs
 import multiprocessing
-
-import argparse
-from typing import TYPE_CHECKING
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any, Iterable, Iterator
-
+from typing import TYPE_CHECKING, Any, Iterable, Iterator
 
 CHUNK_SIZE: int = 64 * 1024
 DETECTION_SIZE: int = 4000

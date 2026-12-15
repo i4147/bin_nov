@@ -1,10 +1,9 @@
 #!/data/data/com.termux/files/usr/bin/env python
 from __future__ import annotations
 
-import site
-
 import argparse
 import csv
+import site
 import sys
 from pathlib import Path
 

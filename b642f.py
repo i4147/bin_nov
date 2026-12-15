@@ -1,10 +1,9 @@
 #!/data/data/com.termux/files/usr/bin/env python
 from __future__ import annotations
 
-from hashlib import sha256
-
 import base64
 import sys
+from hashlib import sha256
 from pathlib import Path
 
 from dh import cprint

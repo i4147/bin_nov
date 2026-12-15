@@ -1,8 +1,8 @@
 #!/data/data/com.termux/files/usr/bin/env python
-import re
 import importlib
 import multiprocessing as mp
 import os
+import re
 import sys
 import time
 from dataclasses import dataclass
@@ -423,4 +423,4 @@ def main():
 
 if __name__ == "__main__":
     mp.freeze_support()
-    main()
+    raise SystemExit(main())

@@ -19,7 +19,6 @@ Usage:
 import os
 import subprocess
 import sys
-
 from pathlib import Path
 from typing import Any, Iterator, Sequence
 
@@ -264,4 +263,4 @@ def main() -> None:
 
 
 if __name__ == "__main__":
-    main()
+    raise SystemExit(main())

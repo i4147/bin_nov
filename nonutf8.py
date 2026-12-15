@@ -20,12 +20,9 @@ Command-line script:
 from __future__ import annotations
 
 import argparse
-
-from typing import TYPE_CHECKING
 import codecs
 from pathlib import Path
-from typing import Iterator, Optional
-
+from typing import TYPE_CHECKING, Iterator, Optional
 
 BOMS: tuple[tuple[bytes, str], ...] = (
     (codecs.BOM_UTF8, "utf-8"),

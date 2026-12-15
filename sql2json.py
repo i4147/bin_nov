@@ -7,20 +7,15 @@ Convert SQL INSERT dump files to streaming newline-delimited JSON.
 
 from __future__ import annotations
 
+import argparse
 import codecs
 import json
-from multiprocessing import Pool
-
-import argparse
-from dataclasses import dataclass
-from multiprocessing import freeze_support
-from pathlib import Path
 import re
-from typing import TYPE_CHECKING
-from collections.abc import Sequence
-from typing import Any
-from collections.abc import Iterator
-
+from collections.abc import Iterator, Sequence
+from dataclasses import dataclass
+from multiprocessing import Pool, freeze_support
+from pathlib import Path
+from typing import TYPE_CHECKING, Any
 
 READ_CHUNK_BYTES: int = 1024 * 1024
 DEFAULT_ENCODING: str = "utf-8"

@@ -1,7 +1,7 @@
 #!/data/data/com.termux/files/usr/bin/env python
 from pathlib import Path
-from codeutils import CodeSorter
 
+from codeutils import CodeSorter
 
 if __name__ == "__main__":
     inpath = Path(sys.argv[1])

@@ -31,7 +31,7 @@ def process_file(path: Path) -> None:
         print(f"{path.name}", end=" ")
         diffsize = before - after
         if diffsize == 0:
-            cprint("NO CHANGE", "yellow")
+            cprint("NO CHANGE", color="yellow")
         elif diffsize > 0:
             cprint(f" + {fsz(diffsize)}")
         elif diffsize < 0:

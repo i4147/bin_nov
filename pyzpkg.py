@@ -19,7 +19,6 @@ import shutil
 import site
 import sys
 import zipfile
-
 from pathlib import Path
 from typing import TYPE_CHECKING
 

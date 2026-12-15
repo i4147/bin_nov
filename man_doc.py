@@ -87,7 +87,7 @@ def process_file(path) -> bool:
     if res:
         cprint("[✓] ", color="cyan")
         return True
-    cprint("[ERROR]", "red")
+    cprint("[ERROR]", color="red")
     return False
 
 

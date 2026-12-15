@@ -14,9 +14,7 @@ Examples:
 from __future__ import annotations
 
 import sys
-
 from pathlib import Path
-
 
 PIP_LIST: Path = Path("/sdcard/data/pip.txt")
 TARGET_DIR = Path.cwd()

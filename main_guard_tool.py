@@ -24,12 +24,11 @@ from __future__ import annotations
 
 import argparse
 import ast
+import re
+from collections.abc import Sequence
 from dataclasses import dataclass
 from pathlib import Path
-import re
 from typing import TYPE_CHECKING, Literal
-from collections.abc import Sequence
-
 
 SKIP_DIRS: tuple[str, ...] = (
     ".git",

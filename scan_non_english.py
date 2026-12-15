@@ -10,11 +10,10 @@ Recursively scan files under the current directory for non-English text (Persian
 from __future__ import annotations
 
 import json
-from pathlib import Path
-
 import sys
-from typing import TYPE_CHECKING
-from typing import Any, Iterable
+from pathlib import Path
+from typing import TYPE_CHECKING, Any, Iterable
+
 from fswalk import Entry
 
 # ---------------------------------------------------------------------------
@@ -157,4 +156,4 @@ def main() -> None:
 
 
 if __name__ == "__main__":
-    main()
+    raise SystemExit(main())

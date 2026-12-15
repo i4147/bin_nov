@@ -4,7 +4,6 @@ from __future__ import annotations
 import argparse
 import sys
 from collections import defaultdict
-
 from pathlib import Path
 from typing import TYPE_CHECKING
 
@@ -127,4 +126,4 @@ def main() -> None:
 
 
 if __name__ == "__main__":
-    main()
+    raise SystemExit(main())

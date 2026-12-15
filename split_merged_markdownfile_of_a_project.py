@@ -18,12 +18,10 @@ Usage:
 from __future__ import annotations
 
 import argparse
-import sys
-from pathlib import PurePosixPath
-from pathlib import Path
 import re
+import sys
+from pathlib import Path, PurePosixPath
 from typing import Any
-
 
 HEADING_RE = re.compile(r"^#{2,6}\s+(.+?)\s*#*\s*$")
 FENCE_RE = re.compile(r"^\s*```")
@@ -183,4 +181,4 @@ def main() -> None:
 
 
 if __name__ == "__main__":
-    main()
+    raise SystemExit(main())

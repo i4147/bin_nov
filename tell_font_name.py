@@ -78,7 +78,7 @@ def process_file(fn: Path) -> int:
     if new_path.exists():
         new_path = unique_path(new_path)
     fn.rename(new_path)
-    cprint(f"{new_path.name}", "green")
+    cprint(f"{new_path.name}", color="green")
     return 0
 
 

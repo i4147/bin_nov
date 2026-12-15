@@ -20,19 +20,16 @@ Command-line script:
 from __future__ import annotations
 
 import argparse
+import os
+import re
 import shutil
 import subprocess
-
-from typing import TYPE_CHECKING
-from pathlib import Path
-import re
 import sys
-import os
-from loguru import logger
-from typing import Optional
+from pathlib import Path
+from typing import TYPE_CHECKING, Optional
 
 import requests
-
+from loguru import logger
 
 ENV_FILE = Path.home() / ".env"
 GITHUB_API_BASE: str = "https://api.github.com"

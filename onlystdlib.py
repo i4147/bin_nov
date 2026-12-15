@@ -1,8 +1,6 @@
 #!/data/data/com.termux/files/usr/bin/env python
 from __future__ import annotations
 
-from multiprocessing import Pool
-
 import argparse
 import fnmatch
 import json
@@ -11,6 +9,7 @@ import sys
 from dataclasses import dataclass, field
 from functools import partial
 from importlib import metadata
+from multiprocessing import Pool
 from pathlib import Path
 from typing import Callable, TypeVar
 
@@ -377,4 +376,4 @@ def main(argv: list[str] | None = None) -> int:
 
 
 if __name__ == "__main__":
-    sys.exit(main())
+    raise SystemExit(main())

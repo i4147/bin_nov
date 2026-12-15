@@ -13,18 +13,16 @@ Examples:
 
 from __future__ import annotations
 
+import re
+import sys
+import traceback
 import urllib.error
 import urllib.parse
 import urllib.request
 from pathlib import Path
-import re
-import sys
-import traceback
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
 
 from loguru import logger
-from typing import Any
-
 
 DEBUG: bool = True
 DATABASE_NAME: str = "data/crawler.sqlite"

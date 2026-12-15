@@ -14,15 +14,13 @@ Examples:
 from __future__ import annotations
 
 import importlib
+import json
 import os
 import pkgutil
 import py_compile
 import site
 from pathlib import Path
-
-from typing import TYPE_CHECKING
-import json
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 
 def run_sanity_check() -> dict[str, list[Any]]:

@@ -14,10 +14,8 @@ Examples:
 from __future__ import annotations
 
 import os
-
 from pathlib import Path
 from typing import TYPE_CHECKING
-
 
 DRY_RUN: bool = False
 FONT_EXT: tuple[str, str, str] = (".ttf", ".woff2", ".woff")

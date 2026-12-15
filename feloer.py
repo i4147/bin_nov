@@ -22,23 +22,21 @@ Command-line script:
 
 from __future__ import annotations
 
+import argparse
+import ast
+import asyncio
 import fnmatch
+import re
 import shutil
 import sys
 import time
 import warnings
-
-import argparse
-import asyncio
 from collections import Counter
-import ast
+from collections.abc import Sequence
 from dataclasses import dataclass
 from os import environ
 from pathlib import Path
-import re
 from typing import TYPE_CHECKING
-from collections.abc import Sequence
-
 
 FELO_CLI: Path = Path(environ.get("FELO_CLI", "/data/data/com.termux/files/home/bashbin/felo-sa.mjs"))
 TIMEOUT: int = int(environ.get("FELO_TIMEOUT", "300"))

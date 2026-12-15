@@ -22,25 +22,22 @@ Command-line script:
 
 from __future__ import annotations
 
+import argparse
 import bisect
 import fnmatch
 import json
 import os
+import re
 import sys
 import time
+from collections.abc import Iterator
 from concurrent.futures import ProcessPoolExecutor, as_completed
-from zlib import crc32
-
-import argparse
-import re
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any, TextIO
+from zlib import crc32
 
 from loguru import logger
-from typing import Any, TextIO
-from collections.abc import Iterator
-
 
 logger.remove()
 log_path = Path.home() / "tmp" / "apps" / "pyrg.log"

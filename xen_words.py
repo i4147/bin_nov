@@ -9,7 +9,6 @@ from __future__ import annotations
 
 import tempfile
 from concurrent.futures import ProcessPoolExecutor, as_completed
-
 from dataclasses import dataclass
 from pathlib import Path
 from typing import TYPE_CHECKING
@@ -18,7 +17,6 @@ import nltk
 
 # Import specific NLTK submodules directly to avoid circular import
 from nltk.corpus import words as nltk_words
-
 
 nltk.download("punkt", quiet=True)
 nltk.download("words", quiet=True)
@@ -100,4 +98,4 @@ def main() -> None:
 
 
 if __name__ == "__main__":
-    main()
+    raise SystemExit(main())

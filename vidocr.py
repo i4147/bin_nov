@@ -7,14 +7,13 @@ Extract burned-in subtitles from a video using OCR.
 
 from __future__ import annotations
 
+import argparse
 import multiprocessing as mp
 import re
 from functools import partial
-
-import argparse
 from pathlib import Path
-from typing import TYPE_CHECKING
-from typing import Optional, Sequence
+from typing import TYPE_CHECKING, Optional, Sequence
+
 import numpy as np
 
 

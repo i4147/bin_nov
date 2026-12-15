@@ -8,12 +8,11 @@ Add short end-of-line explanations to zsh scripts for beginners.
 from __future__ import annotations
 
 import argparse
-
-from pathlib import Path
 import re
 import sys
-from typing import TYPE_CHECKING
 from collections.abc import Iterator
+from pathlib import Path
+from typing import TYPE_CHECKING
 
 if sys.version_info >= (3, 14):
     from concurrent.futures import InterpreterPoolExecutor as Pool  # Python 3.14+

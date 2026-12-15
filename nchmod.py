@@ -7,8 +7,8 @@ Walks the target recursively; directories become 755, files become 644, or 755 w
 
 from __future__ import annotations
 
-from pathlib import Path
 import sys
+from pathlib import Path
 
 
 def normalize_chmod(target_dir: str) -> None:

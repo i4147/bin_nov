@@ -1,19 +1,18 @@
 #!/data/data/com.termux/files/usr/bin/env python
 from __future__ import annotations
 
-import hashlib
-import random
-import urllib.error
-import urllib.parse
-import urllib.request
-
 import argparse
+import hashlib
 import importlib.util
 import json
 import os
+import random
 import sys
 import threading
 import time
+import urllib.error
+import urllib.parse
+import urllib.request
 from concurrent.futures import Future, ThreadPoolExecutor, as_completed
 from difflib import SequenceMatcher
 from pathlib import Path

@@ -1,12 +1,11 @@
 #!/data/data/com.termux/files/usr/bin/env python
-import ast
 import argparse
+import ast
 import json
-import shutil
 import re
-from pathlib import Path
+import shutil
 from collections import defaultdict
-
+from pathlib import Path
 
 DATA_EXTENSIONS = {
     ".json",

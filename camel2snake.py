@@ -30,18 +30,14 @@ import io
 import json
 import mmap
 import os
+import re
 import sys
 import tokenize
 from multiprocessing import Pool
-
-from typing import TYPE_CHECKING
 from pathlib import Path
-import re
-from typing import NamedTuple
+from typing import TYPE_CHECKING, Iterator, NamedTuple
 
 import libcst as cst
-from typing import Iterator
-
 
 CAMEL_RE = re.compile(r"^(?P<pre>_*)(?P<body>[a-z][a-z0-9]*(?:[A-Z][a-z0-9]*)+)(?P<post>_*)$")
 PARTIAL_RE = re.compile(r"[a-z][A-Z]")

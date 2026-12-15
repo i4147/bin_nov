@@ -14,12 +14,11 @@ results and a summary with line and byte savings using loguru and ANSI colors.
 
 from __future__ import annotations
 
-import time
-import token as token_mod
-
 import argparse
 import io
 import re
+import time
+import token as token_mod
 import tokenize
 from collections.abc import Callable
 from dataclasses import dataclass

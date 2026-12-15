@@ -14,9 +14,8 @@ Examples:
 from __future__ import annotations
 
 import base64
-from pathlib import Path
-
 import sys
+from pathlib import Path
 
 
 def render_to_html(input_path_str: str) -> None:

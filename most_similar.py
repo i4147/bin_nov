@@ -22,16 +22,13 @@ Command-line script:
 
 from __future__ import annotations
 
+import argparse
+import ast
 import hashlib
 import sys
-
-import argparse
-from typing import TYPE_CHECKING
-import ast
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Iterator
-
+from typing import TYPE_CHECKING, Iterator
 
 BOLD_BLUE: str = "\033[1;34m"
 RESET: str = "\033[0m"

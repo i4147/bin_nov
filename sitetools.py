@@ -9,6 +9,7 @@ repairing installed-package metadata
 
 from __future__ import annotations
 
+import argparse
 import base64
 import contextlib
 import csv
@@ -22,11 +23,8 @@ import site
 import sys
 import sysconfig
 import tarfile
-
-import argparse
 from pathlib import Path
-from typing import TYPE_CHECKING
-from typing import Any, Iterable
+from typing import TYPE_CHECKING, Any, Iterable
 
 
 def cmd_clean_meta(args: argparse.Namespace) -> None:

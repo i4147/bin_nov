@@ -27,7 +27,6 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Iterable, Sequence
 
-
 DEFAULT_MAX_LINE_LENGTH = 120
 DEFAULT_JOBS = 4
 SKIP_DIRS = {

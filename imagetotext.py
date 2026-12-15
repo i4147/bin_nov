@@ -17,13 +17,11 @@ Examples:
 
 from __future__ import annotations
 
-from multiprocessing import Pool
-
-from typing import TYPE_CHECKING
 import os
-from pathlib import Path
 import re
-from typing import Any
+from multiprocessing import Pool
+from pathlib import Path
+from typing import TYPE_CHECKING, Any
 
 # Keep each Tesseract subprocess single-threaded: we already parallelise
 # across images, so this avoids CPU thrashing and extra heat on phones.

@@ -7,17 +7,14 @@ Unified shebang inspection and editing tool for source files.
 
 from __future__ import annotations
 
+import argparse
 import contextlib
 import os
-from concurrent.futures import ProcessPoolExecutor
-
-import argparse
-import sys
-from typing import TYPE_CHECKING
-from pathlib import Path
 import re
-from typing import Any, Iterator, Optional, Sequence
-
+import sys
+from concurrent.futures import ProcessPoolExecutor
+from pathlib import Path
+from typing import TYPE_CHECKING, Any, Iterator, Optional, Sequence
 
 TERMUX_PREFIX: str = "/data/data/com.termux/files/usr"
 DEFAULT_SHEBANG_FIX: str = "#!/data/data/com.termux/usr"

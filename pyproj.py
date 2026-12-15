@@ -191,7 +191,7 @@ def main() -> None:
 
 
 if __name__ == "__main__":
-    main()
+    raise SystemExit(main())
 '''
 
 PYPROJECT_CYTHON_TMPL: Final[str] = """\
@@ -545,4 +545,4 @@ def main() -> None:
 
 
 if __name__ == "__main__":
-    main()
+    raise SystemExit(main())

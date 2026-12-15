@@ -22,13 +22,11 @@ Command-line script:
 
 from __future__ import annotations
 
-import json
-
 import argparse
+import json
 import sys
 from pathlib import Path
-from typing import TYPE_CHECKING
-from typing import Any, Iterator
+from typing import TYPE_CHECKING, Any, Iterator
 
 
 def load_json(path: Path) -> Any:

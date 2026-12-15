@@ -7,12 +7,10 @@ from __future__ import annotations
 import json
 import sys
 import sysconfig
-from multiprocessing import Pool
-
 from importlib.metadata import Distribution
+from multiprocessing import Pool
 from pathlib import Path
 from typing import TYPE_CHECKING
-
 
 WORKERS: int = 4
 
@@ -145,4 +143,4 @@ def main() -> None:
 
 
 if __name__ == "__main__":
-    main()
+    raise SystemExit(main())

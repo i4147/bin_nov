@@ -7,26 +7,23 @@ Strip comments and docstrings from Python files in place using the tree-sitter p
 
 from __future__ import annotations
 
+import argparse
+import ast
+import functools
 import itertools
 import keyword
 import os
-import textwrap
-from concurrent.futures import ProcessPoolExecutor
-
-import argparse
-import ast
-from collections import deque
-from dataclasses import dataclass
-import functools
-from pathlib import Path
 import re
+import textwrap
+from collections import deque
+from collections.abc import Iterator
+from concurrent.futures import Future, ProcessPoolExecutor
+from dataclasses import dataclass
+from pathlib import Path
 from typing import TYPE_CHECKING, NamedTuple
-from concurrent.futures import Future
 
 from rich.console import Console
 from tree_sitter import Node, Parser
-from collections.abc import Iterator
-
 
 Edit = tuple[int, int, bytes]
 DIRECTIVE = re.compile(
@@ -48,8 +45,8 @@ DEFS: set[str] = {"function_definition", "class_definition"}
 
 @functools.cache
 def ts_parser() -> Parser:
-    from tree_sitter import Language, Parser
     import tree_sitter_python as tspy
+    from tree_sitter import Language, Parser
 
     return Parser(Language(tspy.language()))
 

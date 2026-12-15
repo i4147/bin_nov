@@ -36,11 +36,10 @@ Dependencies
 
 from __future__ import annotations
 
-import pkgutil
-
 import argparse
 import ast
 import importlib
+import pkgutil
 import sys
 from collections import Counter, defaultdict
 from datetime import datetime

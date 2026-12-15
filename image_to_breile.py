@@ -11,10 +11,8 @@ from __future__ import annotations
 
 import argparse
 import sys
-
 from pathlib import Path
-from typing import TYPE_CHECKING
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 # Braille bit positions, indexed by [row][column] within each 2x4 cell.
 BRAILLE_BITS: tuple[tuple[int, int], tuple[int, int], tuple[int, int], tuple[int, int]] = (
@@ -151,4 +149,4 @@ def main() -> None:
 
 
 if __name__ == "__main__":
-    main()
+    raise SystemExit(main())

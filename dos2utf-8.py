@@ -12,11 +12,12 @@ Examples:
 """
 
 from __future__ import annotations
+
 import sys
 from typing import TYPE_CHECKING
-from loguru import logger
-from archive_walker import VirtualFile
 
+from archive_walker import VirtualFile
+from loguru import logger
 
 logger.remove()
 logger.add(

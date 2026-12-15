@@ -7,15 +7,13 @@ License-file utilities: find, collect, truncate, strip license text. Analysis / 
 
 from __future__ import annotations
 
-from concurrent.futures import ProcessPoolExecutor
-
 import argparse
 import re
 import sys
+from collections.abc import Sequence
+from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
 from typing import TYPE_CHECKING
-from collections.abc import Sequence
-
 
 LICENSE_EXTS: frozenset[str] = frozenset({".md", ".txt", ".rst", ""})
 MIN_BLANK_LINES: int = 3

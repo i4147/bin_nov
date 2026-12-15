@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import argparse
 import contextlib
 import difflib
 import fnmatch
@@ -11,20 +12,14 @@ import os
 import shutil
 import sys
 import tokenize
-from multiprocessing import Pool
-import argparse
 from dataclasses import dataclass, field
+from multiprocessing import Pool
 from pathlib import Path
 from typing import Any, Iterator, Sequence
 
 import libcst as cst
 from libcst import CSTTransformer, CSTVisitor, RemovalSentinel
-from libcst.metadata import (
-    ExpressionContextProvider,
-    ParentNodeProvider,
-    PositionProvider,
-)
-
+from libcst.metadata import ExpressionContextProvider, ParentNodeProvider, PositionProvider
 
 PROG: str = "cleanimports"
 DEFAULT_WORKERS: int = 4

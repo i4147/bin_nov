@@ -22,19 +22,15 @@ Command-line script:
 
 from __future__ import annotations
 
-import sys
-
 import argparse
-from typing import TYPE_CHECKING
-from dataclasses import dataclass
 import multiprocessing as mp
+import sys
+from dataclasses import dataclass
 from pathlib import Path
+from typing import TYPE_CHECKING, Final, Iterable, Iterator, Optional
 
 import libcst as cst
-from typing import Final, Iterable, Iterator, Optional
-
 from libcst import BaseStatement, ClassDef, EmptyLine, FunctionDef, Module, TrailingWhitespace
-
 
 PRAGMA_PREFIXES: Final[tuple[str, ...]] = ("# type:", "# fmt:", "# fmt: skip", "# noqa")
 SHEBANG_PREFIX: Final[str] = "#!"

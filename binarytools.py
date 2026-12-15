@@ -727,7 +727,7 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     try:
         return args.func(args)
     except KeyboardInterrupt:
-        cprint("\nInterrupted by user", "yellow")
+        cprint("\nInterrupted by user", color="yellow")
         return 130
 
 

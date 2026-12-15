@@ -7,19 +7,16 @@ Run from inside site-packages; accepts package names, wildcards or `all`, preser
 
 from __future__ import annotations
 
+import argparse
 import csv
 import fnmatch
 import shutil
 import sys
-from difflib import get_close_matches
-
-import argparse
-from dataclasses import dataclass
-from pathlib import Path
-from typing import TYPE_CHECKING
-from typing import Final
 from collections.abc import Iterable, Iterator, Sequence
-
+from dataclasses import dataclass
+from difflib import get_close_matches
+from pathlib import Path
+from typing import TYPE_CHECKING, Final
 
 DEFAULT_OUTPUT_ROOT: Final[Path] = Path.home() / "tmp" / "pkgs"
 RECORD_FILENAME: Final[str] = "RECORD"

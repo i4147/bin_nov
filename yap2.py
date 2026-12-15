@@ -7,18 +7,18 @@ Format Python files (black, yapf, autopep8, ruff and more).
 
 from __future__ import annotations
 
+import argparse
 import difflib
 import fnmatch
 import json
-import shutil
-from concurrent.futures import ProcessPoolExecutor, TimeoutError as FuturesTimeout
-from importlib.metadata import version as _pkg_version
-import argparse
 import os
-from pathlib import Path
+import shutil
 import sys
+from concurrent.futures import ProcessPoolExecutor
+from concurrent.futures import TimeoutError as FuturesTimeout
+from importlib.metadata import version as _pkg_version
+from pathlib import Path
 from typing import TYPE_CHECKING, Any, Callable
-
 
 BACKENDS: tuple[str, ...] = ("black", "yapf", "autopep8", "ruff", "isort", "autoflake")
 DEFAULT_LINE_LENGTH: int = 120
@@ -81,8 +81,8 @@ def is_python_file(path: Path, include_exts: tuple[str, ...]) -> bool:
 
 
 def _load_gitignore_spec() -> Any:
-    from loguru import logger
     import pathspec
+    from loguru import logger
 
     gi = Path.cwd() / ".gitignore"
     if not gi.exists():

@@ -9,19 +9,17 @@ import random
 import re
 import signal
 import sqlite3
+import sys
 import threading
 import time
 import token
-from concurrent.futures import ThreadPoolExecutor, as_completed
-
-from pathlib import Path
-import sys
 import tokenize
+from concurrent.futures import ThreadPoolExecutor, as_completed
+from pathlib import Path
 from typing import Any, Callable, Sequence, TypedDict
 
 from googletrans import Translator
 from loguru import logger
-
 
 RETRY_ATTEMPTS: int = 4
 RETRY_DELAY: float = 0.6

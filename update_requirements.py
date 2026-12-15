@@ -8,18 +8,14 @@ Show packages with newer versions available on PyPI.
 from __future__ import annotations
 
 import argparse
-from concurrent.futures import ThreadPoolExecutor, as_completed
-
-import sys
-from typing import TYPE_CHECKING
-from pathlib import Path
 import re
-
-from dh import MAX_WORKERS
-from typing import Final
+import sys
+from concurrent.futures import ThreadPoolExecutor, as_completed
+from pathlib import Path
+from typing import TYPE_CHECKING, Final
 
 import requests
-
+from dh import MAX_WORKERS
 
 _TIMEOUT: Final[float] = 10.0
 _DEFAULT_INPUT: Final[str] = "requirements.txt"
@@ -70,8 +66,8 @@ def find_upgradable(
     max_workers: int = MAX_WORKERS,
 ) -> dict[str, tuple[str, str]]:
 
-    from packaging.version import InvalidVersion, Version
     import requests
+    from packaging.version import InvalidVersion, Version
 
     if not installed:
         return {}

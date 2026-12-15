@@ -22,18 +22,15 @@ from __future__ import annotations
 import argparse
 import contextlib
 import multiprocessing as mp
+import os
 import shutil
 import subprocess
 import sys
 import tempfile
 import xml.etree.ElementTree as ET
-
-import os
-from typing import TYPE_CHECKING
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Final
-
+from typing import TYPE_CHECKING, Final
 
 GREEN: str = "\033[32m"
 DIM: str = "\033[2m"

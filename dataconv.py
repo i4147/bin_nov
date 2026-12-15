@@ -30,16 +30,15 @@ Examples
 
 from __future__ import annotations
 
-import configparser
-import pickle
-
 import argparse
+import configparser
 import csv
 import importlib
 import io
 import json
 import mmap
 import os
+import pickle
 import re
 import sqlite3
 import sys

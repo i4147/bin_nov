@@ -25,14 +25,12 @@ Command-line script:
 
 from __future__ import annotations
 
-import shutil
-
 import argparse
+import shutil
 import sys
+from collections.abc import Sequence
 from pathlib import Path
 from typing import TYPE_CHECKING
-from collections.abc import Sequence
-
 
 FORMAT_SUFFIX: dict[str, str] = {
     "tar": ".tar",

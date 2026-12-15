@@ -7,15 +7,12 @@ Display images in the terminal as ANSI blocks or ASCII art. Analysis / deduplica
 
 from __future__ import annotations
 
-import shutil
-
 import argparse
+import shutil
 import sys
-from pathlib import Path
-from typing import TYPE_CHECKING
-from typing import Any
 from collections.abc import Sequence
-
+from pathlib import Path
+from typing import TYPE_CHECKING, Any
 
 IMAGE_SUFFIXES: frozenset[str] = frozenset({
     ".png",
@@ -61,10 +58,8 @@ def load_image(path: Path, dpi: int, bg_color: str | None) -> Any:
         image = Image.open(path)
     image = image.convert("RGBA")
     if bg_color:
-        from PIL import (
-            Image as pil_image,
-            ImageColor,
-        )
+        from PIL import Image as pil_image
+        from PIL import ImageColor
 
         background = pil_image.new("RGBA", image.size, ImageColor.getcolor(bg_color, "RGBA"))
         image = pil_image.alpha_composite(background, image)

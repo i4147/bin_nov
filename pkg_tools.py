@@ -38,9 +38,8 @@ Examples
 
 from __future__ import annotations
 
-import difflib
-
 import argparse
+import difflib
 import io
 import json
 import os

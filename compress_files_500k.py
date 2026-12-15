@@ -23,14 +23,12 @@ import argparse
 import bz2
 import gzip
 import lzma
-import shutil
-import tempfile
-
 import os
+import shutil
 import sys
+import tempfile
 from pathlib import Path
 from typing import TYPE_CHECKING
-
 
 THRESHOLD: int = 500 * 1024
 CHUNK_SIZE: int = 1024 * 1024

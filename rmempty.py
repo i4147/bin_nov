@@ -2,7 +2,6 @@
 from __future__ import annotations
 
 import select
-
 import sys
 from pathlib import Path
 
@@ -52,7 +51,7 @@ def main() -> int:
         except Exception as e:
             failed += 1
             cprint(f"Failed to remove {empty_file}: {e}", "red")
-    cprint(f"Deleted: {deleted}, Failed: {failed}", "green")
+    cprint(f"Deleted: {deleted}, Failed: {failed}", color="green")
     return 0
 
 

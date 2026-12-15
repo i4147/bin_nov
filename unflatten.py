@@ -24,13 +24,11 @@ from __future__ import annotations
 
 import argparse
 import ast
-import sys
-from pathlib import Path
-
-from dataclasses import dataclass, field
 import keyword
 import re
-
+import sys
+from dataclasses import dataclass, field
+from pathlib import Path
 
 _S: str = (
     r'(?:"""(?:\\.|[^\\])*?"""'

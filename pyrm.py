@@ -16,13 +16,11 @@ import argparse
 import multiprocessing as mp
 import shutil
 import sys
-
 from dataclasses import dataclass
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, Sequence
 
 from rich.console import Console
-
 
 TARGET_NAME: str = "readme.md"
 WORKERS: int = 4

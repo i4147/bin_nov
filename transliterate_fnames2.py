@@ -7,13 +7,11 @@ Recursively transliterate Persian filenames/directories.
 
 from __future__ import annotations
 
-import unicodedata
-
 import argparse
 import pathlib
-from typing import TYPE_CHECKING
 import re
-
+import unicodedata
+from typing import TYPE_CHECKING
 
 PERSIAN_MAP: dict[str, str] = {
     "ا": "a",

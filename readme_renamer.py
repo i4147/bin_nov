@@ -7,13 +7,11 @@ Strips any trailing version suffix from the parent folder name and renames each 
 
 from __future__ import annotations
 
+import re
 import sys
 from concurrent.futures import InterpreterPoolExecutor
-
 from pathlib import Path
-import re
 from typing import TYPE_CHECKING
-
 
 VERSION_SUFFIX: re.Pattern[str] = re.compile(r"[-_]v?\d+(?:\.\d+)+(?:[-+][0-9A-Za-z.-]+)?$")
 

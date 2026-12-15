@@ -12,13 +12,10 @@ from __future__ import annotations
 
 import re
 import sys
-from urllib.parse import urljoin, urlparse
-
 import urllib.error
 import urllib.request
-from typing import TYPE_CHECKING
-from typing import Sequence
-from typing import Any, Iterable
+from typing import TYPE_CHECKING, Any, Iterable, Sequence
+from urllib.parse import urljoin, urlparse
 
 
 def fetch_html(url: str, timeout: int = 15) -> str:

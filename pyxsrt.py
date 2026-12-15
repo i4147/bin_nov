@@ -45,15 +45,13 @@ Command-line script:
 
 from __future__ import annotations
 
-import json
-import sys
-
 import argparse
+import json
 import subprocess
-from typing import TYPE_CHECKING
+import sys
 from dataclasses import dataclass
 from pathlib import Path
-
+from typing import TYPE_CHECKING
 
 SRT_CODEC_NAMES: frozenset[str] = frozenset({"subrip", "srt"})
 PROBE_ENTRIES: str = "stream=index,codec_name:stream_tags=language,title:stream_disposition=forced"

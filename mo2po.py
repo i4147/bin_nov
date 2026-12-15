@@ -1,9 +1,8 @@
 #!/data/data/com.termux/files/usr/bin/env python
 from __future__ import annotations
 
-import struct
-
 import argparse
+import struct
 import subprocess
 import sys
 from pathlib import Path

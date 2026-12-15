@@ -5,13 +5,11 @@
 
 from __future__ import annotations
 
-import os
-import tempfile
-
 import argparse
+import os
 import re
+import tempfile
 from pathlib import Path
-
 
 EXTENSION_MAP: dict[str, str] = {
     "python": ".py",
@@ -196,4 +194,4 @@ def main() -> None:
 
 
 if __name__ == "__main__":
-    main()
+    raise SystemExit(main())

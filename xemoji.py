@@ -14,12 +14,10 @@ Examples:
 from __future__ import annotations
 
 import json
-from multiprocessing import Pool
-
-from pathlib import Path
 import re
+from multiprocessing import Pool
+from pathlib import Path
 from typing import TYPE_CHECKING
-
 
 _BASE: str = (
     "\U0001f300-\U0001f5ff"

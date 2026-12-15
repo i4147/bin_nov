@@ -15,11 +15,9 @@ from __future__ import annotations
 
 import contextlib
 import multiprocessing as mp
-
-from typing import TYPE_CHECKING
-from pathlib import Path
 import sys
-from typing import Iterable
+from pathlib import Path
+from typing import TYPE_CHECKING, Iterable
 
 
 def find_rar_files(root: Path) -> list[Path]:
@@ -49,8 +47,8 @@ def related_parts(rar_path: Path) -> list[Path]:
 
 def extract_one(rar_path: Path) -> tuple[Path, bool, str, int, int]:
 
-    from dh import gsz
     import rarfile
+    from dh import gsz
 
     base = rar_path.stem.split(".part")[0]
     out_dir = rar_path.parent / base

@@ -41,19 +41,17 @@ Third-party dependencies (same as originals):
 
 from __future__ import annotations
 
-import importlib.metadata as md
-import site
-from multiprocessing import Manager, Pool
-
 import argparse
 import contextlib
 import hashlib
+import importlib.metadata as md
 import json
 import multiprocessing as mp
 import os
 import random
 import re
 import signal
+import site
 import string
 import sys
 import time
@@ -61,6 +59,7 @@ from collections import defaultdict, deque
 from datetime import UTC, datetime, timedelta
 from importlib.machinery import SourceFileLoader
 from io import BytesIO
+from multiprocessing import Manager, Pool
 from pathlib import Path
 from typing import Any, Iterable
 from urllib.parse import urldefrag, urljoin, urlparse

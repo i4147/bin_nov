@@ -1,8 +1,9 @@
 #!/data/data/com.termux/files/usr/bin/env python
 import json
 import re
-import numpy as np
 from typing import Any
+
+import numpy as np
 
 # ==========================================
 # CONFIGURATION
@@ -120,4 +121,4 @@ def main() -> None:
 
 
 if __name__ == "__main__":
-    main()
+    raise SystemExit(main())

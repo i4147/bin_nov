@@ -25,17 +25,14 @@ Command-line script:
 
 from __future__ import annotations
 
+import argparse
 import contextlib
 import json
-from dataclasses import asdict
-
-import argparse
 import sys
-from dataclasses import dataclass
-from pathlib import Path
-from typing import TYPE_CHECKING
-from typing import Any
 from collections.abc import Sequence
+from dataclasses import asdict, dataclass
+from pathlib import Path
+from typing import TYPE_CHECKING, Any
 
 
 @dataclass(slots=True)

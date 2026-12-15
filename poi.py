@@ -7,10 +7,9 @@ Expands the given paths (directories or .whl files) into a sorted list, runs a s
 
 from __future__ import annotations
 
+import argparse
 import subprocess
 import sys
-
-import argparse
 from pathlib import Path
 from typing import TYPE_CHECKING
 

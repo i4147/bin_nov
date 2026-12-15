@@ -28,14 +28,13 @@ Notes:
 
 from __future__ import annotations
 
-import urllib.request
-
 import argparse
 import json
 import os
 import shutil
 import subprocess
 import sys
+import urllib.request
 from pathlib import Path
 from typing import Optional, Tuple
 from urllib.parse import urlparse

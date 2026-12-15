@@ -97,7 +97,7 @@ def main() -> None:
     if deleted:
         cprint(f"{deleted} files removed.", color="cyan")
     else:
-        cprint("No duplicate files found.", "green")
+        cprint("No duplicate files found.", color="green")
 
 
 if __name__ == "__main__":

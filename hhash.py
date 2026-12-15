@@ -24,12 +24,9 @@ import hashlib
 import json
 import operator
 import sys
-from functools import reduce
-
 import uuid as uuidlib
-from typing import TYPE_CHECKING
-from typing import Any, Optional, Sequence
-
+from functools import reduce
+from typing import TYPE_CHECKING, Any, Optional, Sequence
 
 DEFAULT_WORDLIST: tuple[str, ...] = (
     "ack",

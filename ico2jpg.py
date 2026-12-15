@@ -8,7 +8,6 @@ Selects the largest embedded size where available, writes a .jpg next to each in
 from __future__ import annotations
 
 import argparse
-
 from pathlib import Path
 from typing import TYPE_CHECKING
 
@@ -79,4 +78,4 @@ def main() -> None:
 
 
 if __name__ == "__main__":
-    main()
+    raise SystemExit(main())

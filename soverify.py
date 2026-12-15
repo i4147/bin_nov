@@ -145,7 +145,7 @@ if __name__ == "__main__":
         sys.exit(130)
     except Exception as e:
         logger.error(f"Fatal error: {e}")
-        cprint(f"Fatal error: {e}", "red")
+        cprint(f"Fatal error: {e}", color="red")
         sys.exit(1)
     finally:
         ctypes.pythonapi.PyGILState_Release(gil_state)

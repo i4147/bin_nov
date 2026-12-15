@@ -23,11 +23,10 @@ Author: Coding Coach
 Date: 2026-09-23
 """
 
-import difflib
-import os
-
 import argparse
+import difflib
 import json
+import os
 import signal
 import sys
 import threading
@@ -743,4 +742,4 @@ def main(argv: Optional[list[str]] = None) -> int:
 
 
 if __name__ == "__main__":
-    sys.exit(main())
+    raise SystemExit(main())

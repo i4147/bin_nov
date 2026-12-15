@@ -19,18 +19,17 @@ split-page    Split PDFs into one file per page.
 
 from __future__ import annotations
 
+import argparse
+import re
 import shutil
+import subprocess
 import sys
 import urllib.parse
 from concurrent.futures import ProcessPoolExecutor
-
-import argparse
-import re
-import subprocess
 from html.parser import HTMLParser
 from pathlib import Path
-from typing import TYPE_CHECKING
-from typing import Any, Iterable, Optional
+from typing import TYPE_CHECKING, Any, Iterable, Optional
+
 import pymupdf
 
 # ---------------------------------------------------------------------------
@@ -681,8 +680,8 @@ def cmd_shrink(args: argparse.Namespace) -> int:
 
 
 def _split_by_size(input_path: Path, output_dir: Path, max_mb: int) -> None:
-    from dh import atomic_write
     import pymupdf
+    from dh import atomic_write
 
     max_bytes = max_mb * 1024 * 1024
     src = pymupdf.open(str(input_path))

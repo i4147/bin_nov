@@ -31,14 +31,11 @@ import json
 import lzma
 import re
 import sys
-import zlib
-from pathlib import Path
-
 import urllib.parse
 import urllib.request
-from typing import TYPE_CHECKING
-from typing import Any, Callable
-
+import zlib
+from pathlib import Path
+from typing import TYPE_CHECKING, Any, Callable
 
 ENGLISH_FREQS: dict[str, float] = {
     "E": 12.02,

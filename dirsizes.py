@@ -19,19 +19,15 @@ Command-line script:
 
 from __future__ import annotations
 
+import argparse
 import heapq
 import os
 import sys
 import time
-
-import argparse
-from typing import TYPE_CHECKING
-
 from pathlib import Path
+from typing import TYPE_CHECKING, Generator
 
 from rich.console import Console
-from typing import Generator
-
 
 console = Console()
 

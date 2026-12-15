@@ -8,7 +8,6 @@ import multiprocessing as mp
 from collections import defaultdict
 from pathlib import Path
 
-
 ROOTS: tuple[Path, ...] = (Path.home() / "bin", Path.home() / ".local" / "bin")
 SKIP_NAMES: frozenset[str] = frozenset({".git"})
 SUFFIX: str = ".py"
@@ -67,4 +66,4 @@ def main() -> None:
 
 
 if __name__ == "__main__":
-    main()
+    raise SystemExit(main())

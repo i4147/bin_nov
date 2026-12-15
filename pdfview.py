@@ -3,8 +3,6 @@
 
 from __future__ import annotations
 
-from io import StringIO
-
 import argparse
 import os
 import shutil
@@ -16,6 +14,7 @@ import textwrap
 import tty
 from concurrent.futures import ProcessPoolExecutor
 from dataclasses import dataclass
+from io import StringIO
 from pathlib import Path
 from typing import Iterable, Iterator, Sequence
 

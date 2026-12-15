@@ -6,6 +6,7 @@ import datetime
 import grp
 import json
 import pwd
+import re
 import shutil
 import stat
 import subprocess
@@ -132,14 +133,12 @@ def output_columns(entries: list[Entry], icons=False, colors=True, width=None) -
     col_width = width // cols
 
     def real_len(s: str) -> int:
-        import re
 
         return len(re.sub(r"\x1b\[[0-9;]*m", "", s))
 
     def truncate(text: str, max_len: int) -> str:
         if real_len(text) <= max_len:
             return text
-        import regex as re
 
         plain = re.sub(r"\x1b\[[0-9;]*m", "", text)
         return plain[: max_len - 1] + "…"

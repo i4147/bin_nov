@@ -6,7 +6,6 @@ Uses rignore for directory walking and saves found files to errors.txt.
 """
 
 import os
-
 import sys
 
 try:
@@ -249,4 +248,4 @@ def main() -> None:
 
 
 if __name__ == "__main__":
-    main()
+    raise SystemExit(main())

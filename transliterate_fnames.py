@@ -8,13 +8,11 @@ Transliterate non-ASCII file/dir names in place.
 from __future__ import annotations
 
 import argparse
+import re
 import sys
 import unicodedata
-
-from typing import TYPE_CHECKING
 from pathlib import Path
-import re
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 try:
     from pypinyin import lazy_pinyin

@@ -14,13 +14,10 @@ Examples:
 from __future__ import annotations
 
 import multiprocessing as mp
-
-import sys
-from typing import TYPE_CHECKING
-from pathlib import Path
 import re
-from typing import Iterable, Iterator
-
+import sys
+from pathlib import Path
+from typing import TYPE_CHECKING, Iterable, Iterator
 
 WORD_RE = re.compile(r"[^\W\d_]+(?:['\u2019][^\W\d_]+)*", re.UNICODE)
 _TEXT_CHARS = bytes({7, 8, 9, 10, 12, 13, 27} | (set(range(0x20, 0x100)) - {0x7F}))

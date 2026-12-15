@@ -7,13 +7,11 @@ Distribute current-directory items into N size-balanced folders named by size ra
 
 from __future__ import annotations
 
+import re
 import shutil
 import sys
 from pathlib import Path
-
-import re
 from typing import TYPE_CHECKING
-
 
 SKIP: set[str] = {".git", ".gitignore"}
 RANGE_RE = re.compile(r"^(empty(_\d+)?|\d+(?:\.\d+)?[a-z]+-\d+(?:\.\d+)?[a-z]+(_\d+)?)$")

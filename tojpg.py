@@ -76,8 +76,8 @@ SUPPORTED_EXTS = {
 # Backend detection
 # ---------------------------------------------------------------------------
 try:
-    import numpy as _np
     import cv2  # noqa: F401
+    import numpy as _np
 
     BACKEND = "cv2"
 except ImportError:
@@ -431,7 +431,7 @@ def main() -> int:
 
 if __name__ == "__main__":
     try:
-        sys.exit(main())
+        raise SystemExit(main())
     except KeyboardInterrupt:
         console.print("\n[yellow]Interrupted.[/]")
         sys.exit(130)

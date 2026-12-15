@@ -18,13 +18,10 @@ import importlib
 import re
 import subprocess
 import sys
-from typing import cast
-
 from collections import defaultdict
-from pathlib import Path
-from typing import TYPE_CHECKING
-from typing import Any
 from collections.abc import Callable
+from pathlib import Path
+from typing import TYPE_CHECKING, Any, cast
 
 try:
     import tomllib

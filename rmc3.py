@@ -7,9 +7,12 @@ Strip comments and docstrings from Python files.
 
 from __future__ import annotations
 
+import argparse
+import ast
 import codecs
 import importlib.util
 import io
+import re
 import subprocess
 import sys
 import tempfile
@@ -17,23 +20,15 @@ import textwrap
 import tokenize
 import warnings
 import zipfile
-from contextlib import ExitStack, suppress
-from dataclasses import replace
-from functools import partial
-from multiprocessing import Pool
-from pathlib import PurePath
-
-import argparse
-import ast
 from collections import Counter
-from collections.abc import Callable
-from dataclasses import dataclass
-from functools import cache
-from pathlib import Path
-import re
-from typing import TYPE_CHECKING
-from collections.abc import Iterable, Iterator, Sequence
-from typing import Any, TypeAlias
+from collections.abc import Callable, Iterable, Iterator, Sequence
+from contextlib import ExitStack, suppress
+from dataclasses import dataclass, replace
+from functools import cache, partial
+from multiprocessing import Pool
+from pathlib import Path, PurePath
+from typing import TYPE_CHECKING, Any, TypeAlias
+
 import libcst as cst
 from tree_sitter import Node, Parser
 
@@ -410,8 +405,8 @@ def strip_libcst(text: str, opts: Options) -> Stripped:
 
 @cache
 def tree_sitter_parser() -> Parser:
-    from tree_sitter import Language, Parser
     import tree_sitter_python
+    from tree_sitter import Language, Parser
 
     return Parser(Language(tree_sitter_python.language()))
 

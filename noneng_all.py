@@ -27,10 +27,7 @@ import math
 import os
 import sys
 from pathlib import Path
-
-from typing import TYPE_CHECKING
-from typing import Callable
-
+from typing import TYPE_CHECKING, Callable
 
 DetectionResult = tuple[str, float]
 

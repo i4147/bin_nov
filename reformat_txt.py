@@ -2,22 +2,19 @@
 
 from __future__ import annotations
 
+import argparse
 import codecs
 import difflib
 import fnmatch
 import os
-import sys
-from concurrent.futures import ProcessPoolExecutor
-from functools import partial
-
-import argparse
-from dataclasses import dataclass, field
-from pathlib import Path
 import re
-from typing import TYPE_CHECKING, Literal, NamedTuple
-from typing import Final
+import sys
 from collections.abc import Iterator, Sequence
-
+from concurrent.futures import ProcessPoolExecutor
+from dataclasses import dataclass, field
+from functools import partial
+from pathlib import Path
+from typing import TYPE_CHECKING, Final, Literal, NamedTuple
 
 DEFAULT_WIDTH: Final[int] = 100
 MIN_PIECE: Final[int] = 20

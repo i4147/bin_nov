@@ -12,12 +12,10 @@ Requires Python 3.10+.
 from __future__ import annotations
 
 import ast
+import sys
 from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
-
-from typing import TYPE_CHECKING
-import sys
-from typing import Iterator, Sequence
+from typing import TYPE_CHECKING, Iterator, Sequence
 
 # ---------------------------------------------------------------------------
 # core transformer (pure, testable)

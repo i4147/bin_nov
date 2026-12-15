@@ -7,14 +7,12 @@ Strip comments and docstrings from Python files (LibCST, AST and tree-sitter eng
 
 from __future__ import annotations
 
+import argparse
+import ast as ast_module
 import multiprocessing as mp
 import sys
-
-import argparse
-from typing import TYPE_CHECKING
-import ast as ast_module
 from pathlib import Path
-from typing import Sequence
+from typing import TYPE_CHECKING, Sequence
 
 try:
     import libcst as cst

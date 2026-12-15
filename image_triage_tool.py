@@ -7,17 +7,12 @@ Image triage: brightness, face presence, NSFW sorting, face boxing. Analysis / d
 
 from __future__ import annotations
 
-import shutil
-from typing import cast
-
 import argparse
+import shutil
 import sys
+from collections.abc import Iterable, Sequence
 from pathlib import Path
-from typing import TYPE_CHECKING
-from collections.abc import Iterable
-from typing import Any
-from collections.abc import Sequence
-
+from typing import TYPE_CHECKING, Any, cast
 
 IMAGE_SUFFIXES: frozenset[str] = frozenset({".jpg", ".jpeg", ".png", ".webp", ".bmp", ".tiff"})
 CASCADE_NAMES: tuple[str, ...] = (

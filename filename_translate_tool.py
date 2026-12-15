@@ -7,17 +7,14 @@ Rename non-English filenames to English (translate or transliterate). Analysis /
 
 from __future__ import annotations
 
-import unicodedata
-from concurrent.futures import ThreadPoolExecutor
-
 import argparse
-import sys
-from pathlib import Path
 import re
-from typing import TYPE_CHECKING
+import sys
+import unicodedata
 from collections.abc import Sequence
-from typing import Any
-
+from concurrent.futures import ThreadPoolExecutor
+from pathlib import Path
+from typing import TYPE_CHECKING, Any
 
 NON_ASCII: re.Pattern[str] = re.compile(r"[^\x00-\x7F]")
 

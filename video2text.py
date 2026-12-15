@@ -22,7 +22,7 @@ def process_frame(frame_id: int, frame) -> None:
         cprint(f"frame {frame_id} --> {text}", color="cyan")
         txtfile.open("a", encoding="utf-8").write(text + "\n")
     else:
-        cprint(f"frame {frame_id} --> no text", "blue")
+        cprint(f"frame {frame_id} --> no text", color="blue")
 
 
 def main() -> None:

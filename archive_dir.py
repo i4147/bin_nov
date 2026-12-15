@@ -25,12 +25,11 @@ Command-line script:
 
 from __future__ import annotations
 
+import argparse
 import multiprocessing as mp
 import shutil
-import tarfile
-
-import argparse
 import sys
+import tarfile
 from pathlib import Path
 from typing import Sequence
 

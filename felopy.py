@@ -25,9 +25,7 @@ import re
 import subprocess
 import sys
 from datetime import datetime
-
 from pathlib import Path
-
 
 SAVE_DIR = Path("~/tmp/apps").expanduser()
 

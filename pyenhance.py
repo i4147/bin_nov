@@ -22,23 +22,21 @@ Command-line script:
 
 from __future__ import annotations
 
+import argparse
+import ast
 import difflib
 import io
 import multiprocessing as mp
+import re
 import sys
 import tokenize
 import warnings
-from functools import partial
-
-import argparse
-import ast
 from collections import Counter
-from dataclasses import dataclass, field
-from pathlib import Path
-import re
-from typing import TYPE_CHECKING, NamedTuple
 from collections.abc import Iterator, Sequence
-
+from dataclasses import dataclass, field
+from functools import partial
+from pathlib import Path
+from typing import TYPE_CHECKING, NamedTuple
 
 PYTHON_SUFFIXES: frozenset[str] = frozenset({".py", ".pyw", ".pyi"})
 ALL_FIXES: frozenset[str] = frozenset({"regex", "escape", "bytes", "is"})

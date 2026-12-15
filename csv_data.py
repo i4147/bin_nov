@@ -7,19 +7,16 @@ CSV utilities: CSV->JSON, duplicated-line reports, dpkg inventory. Analysis / de
 
 from __future__ import annotations
 
+import argparse
 import csv
 import json
 import subprocess
-from collections import defaultdict
-from concurrent.futures import ThreadPoolExecutor
-
-import argparse
 import sys
-from collections import Counter
+from collections import Counter, defaultdict
+from collections.abc import Sequence
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from typing import TYPE_CHECKING
-from collections.abc import Sequence
-
 
 BINARY_EXT: frozenset[str] = frozenset({
     ".png",

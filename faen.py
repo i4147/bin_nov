@@ -1,10 +1,9 @@
 #!/data/data/com.termux/files/usr/bin/env python
 from __future__ import annotations
 
-import random
-
 import json
 import os
+import random
 import sys
 from pathlib import Path
 

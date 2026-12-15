@@ -22,35 +22,31 @@ Command-line script:
 
 from __future__ import annotations
 
+import argparse
 import ast
 import codecs
+import contextlib
 import difflib
+import enum
 import functools
 import io
 import multiprocessing as mp
 import os
+import re
 import shutil
 import signal
-import tokenize
-
-import argparse
-from collections import deque
-import contextlib
-from dataclasses import dataclass
-import enum
-import re
 import sys
 import tempfile
-from typing import TYPE_CHECKING, Literal, get_args
-
-from pathlib import Path
-
-from dh import MAX_WORKERS
-import libcst as cst
-from typing import Final
+import tokenize
+from collections import deque
 from collections.abc import Iterable, Iterator, Sequence
+from dataclasses import dataclass
 from multiprocessing.pool import AsyncResult, Pool
+from pathlib import Path
+from typing import TYPE_CHECKING, Final, Literal, get_args
 
+import libcst as cst
+from dh import MAX_WORKERS
 
 CHUNKSIZE: Final[int] = 8
 MAX_IN_FLIGHT: Final[int] = MAX_WORKERS * 8

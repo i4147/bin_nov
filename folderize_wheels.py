@@ -9,10 +9,9 @@ from __future__ import annotations
 
 import re
 import shutil
-from importlib import metadata
-
-from pathlib import Path
 import sys
+from importlib import metadata
+from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
 try:

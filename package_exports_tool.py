@@ -10,10 +10,9 @@ from __future__ import annotations
 import argparse
 import ast
 import sys
+from collections.abc import Sequence
 from pathlib import Path
 from typing import TYPE_CHECKING
-from collections.abc import Sequence
-
 
 Categories = dict[str, list[str]]  # {"functions": [...], "classes": [...], "constants": [...]}
 MissingMap = dict[str, Categories]  # filename -> categories

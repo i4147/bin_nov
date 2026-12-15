@@ -15,11 +15,10 @@ Example
 
 from __future__ import annotations
 
-import time
-
 import argparse
 import subprocess
 import sys
+import time
 from dataclasses import dataclass, field
 from enum import Enum
 from multiprocessing import Pool

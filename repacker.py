@@ -3,20 +3,19 @@
 
 from __future__ import annotations
 
+import argparse
 import contextlib
 import csv
 import io
 import os
-from concurrent.futures import ProcessPoolExecutor, as_completed
-
-import argparse
-from typing import TYPE_CHECKING
-from dataclasses import dataclass
-from pathlib import Path
 import re
 import sys
 import zipfile
-from typing import Optional
+from concurrent.futures import ProcessPoolExecutor, as_completed
+from dataclasses import dataclass
+from pathlib import Path
+from typing import TYPE_CHECKING, Optional
+
 from dh import MAX_WORKERS
 
 # zlib is required for ZIP_DEFLATED; degrade gracefully if unavailable.

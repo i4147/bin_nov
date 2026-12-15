@@ -15,10 +15,8 @@ Usage:
 from __future__ import annotations
 
 import os
-import sys
-
 import re
-
+import sys
 
 # Matches lines like "-- Comment.lua" or "-- debug.new" (the ".lua" is optional)
 HEADER_RE = re.compile(r"^--\s+(\S+?\.lua)\s*$")
@@ -114,4 +112,4 @@ def main() -> None:
 
 
 if __name__ == "__main__":
-    main()
+    raise SystemExit(main())

@@ -11,9 +11,8 @@ Usage:
 from __future__ import annotations
 
 import subprocess
-from pathlib import Path
-
 import sys
+from pathlib import Path
 
 
 def get_installed_packages() -> set[str]:

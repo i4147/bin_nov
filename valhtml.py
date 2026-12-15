@@ -21,13 +21,10 @@ from __future__ import annotations
 
 import argparse
 from html import escape
-from xml.etree import ElementTree as ET
-
-from typing import TYPE_CHECKING
 from html.parser import HTMLParser
 from pathlib import Path
-from typing import Any, Callable, Iterable
-
+from typing import TYPE_CHECKING, Any, Callable, Iterable
+from xml.etree import ElementTree as ET
 
 VOID_ELEMENTS: set[str] = {
     "area",
@@ -174,10 +171,8 @@ def backend_html_parser(raw: str) -> tuple[str, list[str]]:
 
 
 def backend_lxml(raw: str):
-    from lxml import (
-        etree,
-        html as lxml_html,
-    )
+    from lxml import etree
+    from lxml import html as lxml_html
 
     errors = []
     try:

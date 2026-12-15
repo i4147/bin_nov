@@ -1,13 +1,12 @@
 #!/data/data/com.termux/files/usr/bin/env python
 from __future__ import annotations
 
-from io import BytesIO as io_BytesIO
-from lzma import decompress as lzma_decompress
-
 import shutil
 import tarfile
 import tempfile
 import zipfile
+from io import BytesIO as io_BytesIO
+from lzma import decompress as lzma_decompress
 from pathlib import Path
 
 

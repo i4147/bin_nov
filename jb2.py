@@ -31,7 +31,7 @@ def process_file(path) -> None:
         cprint(f"{ratio:.2f}% | {ratio2:.2f}%", color="cyan")
         return
     except:
-        cprint(f"{path.name} Error", "yellow")
+        cprint(f"{path.name} Error", color="yellow")
         return
 
 

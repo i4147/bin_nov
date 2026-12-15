@@ -22,14 +22,12 @@ Command-line script:
 
 from __future__ import annotations
 
-from multiprocessing import Pool, cpu_count
-
 import argparse
-from io import StringIO
-from typing import TYPE_CHECKING
 from dataclasses import dataclass
+from io import StringIO
+from multiprocessing import Pool, cpu_count
 from pathlib import Path
-from typing import Any, Optional
+from typing import TYPE_CHECKING, Any, Optional
 
 from tree_sitter import Language
 

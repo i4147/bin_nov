@@ -7,28 +7,22 @@ Strip selected Python comments, docstrings, and annotations in place.
 
 from __future__ import annotations
 
+import argparse
 import ast
 import difflib
 import json
 import multiprocessing
+import re
 import stat
 import sys
 import textwrap
-from dataclasses import asdict
-
-import argparse
-from typing import TYPE_CHECKING, TypeGuard
-from dataclasses import dataclass
+from collections.abc import Collection
+from dataclasses import asdict, dataclass
 from pathlib import Path
-import re
-from typing import Literal, cast
+from typing import TYPE_CHECKING, ClassVar, Iterable, Iterator, Literal, Sequence, TypeGuard, cast
 
 import libcst as cst
-from libcst.metadata import PositionProvider
-from collections.abc import Collection
-from libcst.metadata import BaseMetadataProvider
-from typing import ClassVar, Iterable, Iterator, Sequence
-
+from libcst.metadata import BaseMetadataProvider, PositionProvider
 
 VERSION: str = "1.0.0"
 UTF8_BOM: bytes = b"\xef\xbb\xbf"

@@ -11,20 +11,17 @@ import argparse
 import contextlib
 import json
 import os
-import time
-import unicodedata
-from multiprocessing import Pool
-from uuid import uuid4
-
-from typing import TYPE_CHECKING
-from dataclasses import dataclass, field
-from pathlib import Path
 import re
 import sys
+import time
+import unicodedata
+from dataclasses import dataclass, field
+from multiprocessing import Pool
+from pathlib import Path
+from typing import TYPE_CHECKING, Optional
+from uuid import uuid4
 
 from dh import SKIP_DIRS
-from typing import Optional
-
 
 DEFAULT_RULES: list[tuple[str, str]] = [
     (r"_\d+", ""),

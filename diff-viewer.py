@@ -9,18 +9,15 @@ Requires: pygit2 (pure Python bindings to libgit2; no `git` binary is invoked).
 
 from __future__ import annotations
 
-import curses
-
 import argparse
+import curses
 import functools
 import os
-
 import sys
 from pathlib import Path
-
-import pygit2
 from typing import Any
 
+import pygit2
 
 __version__: str = "2.0.0"
 
@@ -360,4 +357,4 @@ def main(argv: list[str] | None = None) -> int:
 
 
 if __name__ == "__main__":
-    sys.exit(main())
+    raise SystemExit(main())

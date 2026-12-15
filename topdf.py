@@ -42,14 +42,13 @@ Examples
 
 from __future__ import annotations
 
-from html import escape
-
 import argparse
 import base64
 import os
 import re
 import sys
 import tempfile
+from html import escape
 from html.parser import HTMLParser
 from pathlib import Path
 from typing import Any, Iterable, Optional, Sequence
@@ -411,12 +410,8 @@ def _chm_reportlab_convert(chm_path: Path, output: Path) -> None:
         from reportlab.lib.styles import ParagraphStyle  # type: ignore
         from reportlab.lib.styles import getSampleStyleSheet
         from reportlab.lib.units import inch  # type: ignore
-        from reportlab.platypus import (
-            PageBreak,
-            Paragraph,  # type: ignore
-            SimpleDocTemplate,
-            Spacer,
-        )
+        from reportlab.platypus import Paragraph  # type: ignore
+        from reportlab.platypus import PageBreak, SimpleDocTemplate, Spacer
     except ImportError:
         die("reportlab is required for --backend reportlab")
 

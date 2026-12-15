@@ -1,10 +1,9 @@
 #!/data/data/com.termux/files/usr/bin/env python
 from __future__ import annotations
 
-import sys
-
 import ast
 import re
+import sys
 from pathlib import Path
 
 INDENT = " " * 4

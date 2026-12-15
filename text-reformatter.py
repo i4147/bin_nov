@@ -5,15 +5,13 @@
 
 from __future__ import annotations
 
-import os
-import tempfile
-
 import argparse
 import ast
+import os
 import re
+import tempfile
 from pathlib import Path
 from typing import Callable
-
 
 MAX_LINE: int = 80
 SKIP_DIRS: frozenset[str] = frozenset({

@@ -207,4 +207,4 @@ def main():
 
 if __name__ == "__main__":
     mp.freeze_support()
-    main()
+    raise SystemExit(main())

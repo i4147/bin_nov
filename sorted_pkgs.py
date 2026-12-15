@@ -16,10 +16,8 @@ from __future__ import annotations
 import json
 import shutil
 import subprocess
-
-from pathlib import Path
 import sys
-
+from pathlib import Path
 
 DEFAULT_JSON: Path = Path("installed.json")
 

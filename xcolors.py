@@ -4,23 +4,20 @@
 
 from __future__ import annotations
 
+import argparse
 import contextlib
 import csv
 import fnmatch
 import html
 import json
 import os
-import sys
-from multiprocessing import get_context
-
-import argparse
-from dataclasses import dataclass, field
-from pathlib import Path
 import re
-from typing import TYPE_CHECKING
-from typing import Final, TextIO
+import sys
 from collections.abc import Iterator
-
+from dataclasses import dataclass, field
+from multiprocessing import get_context
+from pathlib import Path
+from typing import TYPE_CHECKING, Final, TextIO
 
 __version__: Final[str] = "2.1.0"
 READ_SIZE: Final[int] = 1 << 20

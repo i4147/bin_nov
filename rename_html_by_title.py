@@ -9,7 +9,6 @@ processing for improved performance.
 """
 
 import html
-
 import re
 import sys
 import unicodedata
@@ -838,4 +837,4 @@ def main() -> None:
 
 
 if __name__ == "__main__":
-    main()
+    raise SystemExit(main())

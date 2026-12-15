@@ -4,13 +4,11 @@ from __future__ import annotations
 import base64
 import contextlib
 import os
-import tempfile
-from pathlib import Path
-
 import re
 import sys
+import tempfile
+from pathlib import Path
 from typing import Any
-
 
 CJK_BLOCKS: list[tuple[Any, ...]] = [
     (0x2E80, 0x2EFF),

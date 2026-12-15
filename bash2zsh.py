@@ -16,16 +16,14 @@ Supports:
 
 from __future__ import annotations
 
+import argparse
+import os
+import re
 import shutil
 import subprocess
-
-import argparse
-import re
 import sys
-from typing import TYPE_CHECKING
-import os
 from pathlib import Path
-
+from typing import TYPE_CHECKING
 
 PREFIX = os.environ.get("PREFIX", "/data/data/com.termux/files/usr")
 ZSH_SHEBANG: str = f"#!{PREFIX}/bin/zsh"

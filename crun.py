@@ -2,7 +2,6 @@
 from __future__ import annotations
 
 from os import walk as os_walk
-
 from pathlib import Path
 
 from dh import fsz, gsz, mpf, should_skip

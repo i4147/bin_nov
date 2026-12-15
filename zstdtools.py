@@ -1,22 +1,21 @@
 #!/data/data/com.termux/files/usr/bin/env python
 from __future__ import annotations
 
+import argparse
+import contextlib
 import io
 import shutil
 import sys
+import tarfile
 import threading
 import time
+from dataclasses import dataclass
 from functools import partial
 from multiprocessing import Pool
-import argparse
-import contextlib
-from dataclasses import dataclass
 from pathlib import Path
-import tarfile
 from typing import TYPE_CHECKING, Any, Iterable, Optional, Sequence
 
 from loguru import logger
-
 
 DEFAULT_LEVEL: int = 20
 DEFAULT_THREADS: int = 4
@@ -276,8 +275,8 @@ def tar_compress_dir(
     keep: bool,
 ) -> TaskResult:
 
-    from dh import gsz
     import zstandard as zstd
+    from dh import gsz
 
     t0 = time.perf_counter()
     dst = src_dir.with_name(src_dir.name + TAR_ZST_EXT)
@@ -544,8 +543,8 @@ def cmd_decompress(args: argparse.Namespace) -> int:
 
 def _verify_archive(archive: Path) -> None:
 
-    from loguru import logger
     import zstandard as zstd
+    from loguru import logger
 
     print(f"\nVerifying {archive.name} …")
     try:
@@ -570,9 +569,9 @@ def _verify_archive(archive: Path) -> None:
 
 def cmd_archive_cwd(args: argparse.Namespace) -> int:
 
+    import zstandard as zstd
     from dh import fsz
     from loguru import logger
-    import zstandard as zstd
 
     cwd = Path.cwd().resolve()
     parent = cwd.parent
@@ -630,8 +629,8 @@ def cmd_archive_cwd(args: argparse.Namespace) -> int:
 
 def cmd_split(args: argparse.Namespace) -> int:
 
-    from loguru import logger
     import zstandard as zstd
+    from loguru import logger
 
     src = Path(args.input).resolve()
     if not src.is_file():

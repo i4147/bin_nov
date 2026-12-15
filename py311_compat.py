@@ -12,9 +12,7 @@ import shutil
 import subprocess
 import sys
 from concurrent.futures import ThreadPoolExecutor, as_completed
-
 from pathlib import Path
-
 
 HERE = Path.cwd()
 PY311: str = "python3.11"
@@ -84,4 +82,4 @@ def main() -> None:
 
 
 if __name__ == "__main__":
-    main()
+    raise SystemExit(main())

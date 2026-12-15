@@ -64,7 +64,7 @@ def process_file(path: str | Path, mode: str = MODE):
             cprint(f"({format_time(etime - stime)}) | {fsz(dsz)} | {ratio:.1f}%", color="cyan")
             return True
         print(f"{path.name} ", end=" ")
-        cprint(f"({format_time(etime - stime)}) | (no change)", "grey")
+        cprint(f"({format_time(etime - stime)}) | (no change)", color="grey")
         return True
     except Exception as e:
         cprint("[ERROR]", "red", end=" ")

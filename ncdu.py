@@ -22,25 +22,21 @@ Command-line script:
 
 from __future__ import annotations
 
+import argparse
+import curses
 import json
+import multiprocessing as mp
+import os
 import shutil
 import stat
 import sys
 import time
-from typing import cast
-
-import argparse
-import os
-from typing import TYPE_CHECKING
 from dataclasses import dataclass, field
-import multiprocessing as mp
+from multiprocessing.pool import AsyncResult
 from pathlib import Path
+from typing import TYPE_CHECKING, Any, Iterator, cast
 
 from loguru import logger
-import curses
-from multiprocessing.pool import AsyncResult
-from typing import Any, Iterator
-
 
 __version__: str = "2.0.0"
 PROGNAME: str = "ncdu2.py"

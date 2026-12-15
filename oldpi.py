@@ -2,7 +2,6 @@
 from __future__ import annotations
 
 import argparse
-
 import mmap
 import re
 import tokenize

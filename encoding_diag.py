@@ -7,19 +7,18 @@ from __future__ import annotations
 
 import argparse
 import json
+import sys
 import tokenize
 from collections import Counter
-
-import sys
 from pathlib import Path
 from typing import Any, Callable
 
+import cchardet
+import ced as _ced
 import chardet
 import charset_normalizer
-import cchardet
-from bs4 import UnicodeDammit
 import magic
-import ced as _ced
+from bs4 import UnicodeDammit
 
 
 def format_row(backend: str, encoding: str, confidence: str) -> str:

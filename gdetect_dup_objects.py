@@ -13,13 +13,11 @@ Examples:
 
 from __future__ import annotations
 
+import ast
 import json
 import multiprocessing as mp
-
-import ast
 from pathlib import Path
-from typing import TYPE_CHECKING
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 
 class TypeAnnotationChecker(ast.NodeVisitor):

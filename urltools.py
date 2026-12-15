@@ -7,20 +7,18 @@ Unified URL extraction and cleaning toolkit.
 
 from __future__ import annotations
 
+import argparse
 import hashlib
+import re
+import sys
 import tarfile
 import zipfile
 from collections import defaultdict
-from multiprocessing import Pool
-from urllib.parse import unquote, urlparse
-
-import argparse
-import sys
-from typing import TYPE_CHECKING
-from pathlib import Path
-import re
 from collections.abc import Iterable
-from typing import Any, Optional
+from multiprocessing import Pool
+from pathlib import Path
+from typing import TYPE_CHECKING, Any, Optional
+from urllib.parse import unquote, urlparse
 
 try:
     from loguru import logger as _loguru_logger

@@ -10,11 +10,8 @@ from __future__ import annotations
 import argparse
 import os
 from collections import Counter
-from typing import cast
-
-from typing import TYPE_CHECKING
 from collections.abc import Iterable
-from typing import Any, Sequence
+from typing import TYPE_CHECKING, Any, Sequence, cast
 
 
 def rgb_to_hex(rgb: Sequence[Any]) -> str:
@@ -93,4 +90,4 @@ def main() -> None:
 
 
 if __name__ == "__main__":
-    main()
+    raise SystemExit(main())

@@ -12,11 +12,10 @@ Requires:
       force-pushing to overwrite remote history)
 """
 
-import tempfile
-
 import argparse
 import subprocess
 import sys
+import tempfile
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -73,7 +72,7 @@ def squash_commits(count: int, commit_date: str | None = None) -> bool:
     todo_text = "\n".join(todo_lines) + "\n"
 
     with tempfile.NamedTemporaryFile(mode="w", suffix=".sh", delete=False) as f:
-        editor_script = f"""
+        editor_script = rf"""
 #!/bin/sh
 cat > "\$1" << 'EOF'
 {todo_text}
@@ -156,4 +155,4 @@ def main() -> int:
 
 
 if __name__ == "__main__":
-    sys.exit(main())
+    raise SystemExit(main())

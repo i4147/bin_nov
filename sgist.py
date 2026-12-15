@@ -3,9 +3,7 @@ from __future__ import annotations
 
 import argparse
 import multiprocessing as mp
-
 import os
-
 
 API_URL: str = "https://api.github.com/gists/public"
 TOKEN = os.environ.get("GIST_TOKEN")
@@ -18,8 +16,8 @@ if TOKEN:
 
 
 def fetch_page(job: tuple[int, int]) -> list[dict]:
-    from loguru import logger
     import requests
+    from loguru import logger
 
     page, per_page = job
     try:
@@ -84,4 +82,4 @@ def main() -> None:
 
 
 if __name__ == "__main__":
-    main()
+    raise SystemExit(main())

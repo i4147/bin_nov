@@ -1,10 +1,9 @@
 #!/data/data/com.termux/files/usr/bin/env python
 from __future__ import annotations
 
+import argparse
 import glob
 import os
-
-import argparse
 import re
 import sys
 from multiprocessing import Pool, cpu_count

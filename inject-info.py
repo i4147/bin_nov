@@ -13,20 +13,16 @@ Two engines are bundled:
 
 from __future__ import annotations
 
+import argparse
+import ast
 import difflib
 import json
 import os
-
-import argparse
-import ast
-from typing import TYPE_CHECKING
-from collections.abc import Callable
-from pathlib import Path
 import re
 import sys
-from typing import NamedTuple, TypedDict
-from collections.abc import Iterable, Iterator, Sequence
-from typing import Any
+from collections.abc import Callable, Iterable, Iterator, Sequence
+from pathlib import Path
+from typing import TYPE_CHECKING, Any, NamedTuple, TypedDict
 
 try:
     import tomlkit

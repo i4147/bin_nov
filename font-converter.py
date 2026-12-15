@@ -16,7 +16,6 @@ from pathlib import Path
 
 from fontTools.ttLib import TTFont
 
-
 CWD = Path.cwd()
 SOURCE_EXTS: list[str] = [".otf", ".ttf", ".woff", ".woff2"]
 TARGETS: list[str] = ["woff", "woff2", "ttf"]

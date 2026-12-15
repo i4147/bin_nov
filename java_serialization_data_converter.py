@@ -16,9 +16,7 @@ from __future__ import annotations
 import json
 import sys
 from pathlib import Path
-
-from typing import TYPE_CHECKING
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 
 def read_java_serialization(file_path: str) -> list:

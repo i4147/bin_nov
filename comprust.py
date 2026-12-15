@@ -12,8 +12,9 @@ Examples:
 """
 
 from __future__ import annotations
-from pathlib import Path
+
 import sys
+from pathlib import Path
 
 from compression_prompt import Compressor
 from dh import atomic_write

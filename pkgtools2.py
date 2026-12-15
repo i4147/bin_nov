@@ -49,26 +49,22 @@ Command-line script:
 
 from __future__ import annotations
 
+import argparse
 import csv
 import hashlib
 import json
 import os
+import re
 import shutil
+import subprocess
 import sys
 from concurrent.futures import ProcessPoolExecutor, as_completed
 from datetime import datetime
-from multiprocessing import Pool
-
-import argparse
-import subprocess
-from typing import TYPE_CHECKING
-from multiprocessing import freeze_support
+from multiprocessing import Pool, freeze_support
 from pathlib import Path
-import re
+from typing import TYPE_CHECKING, Any, Iterable, Optional, Sequence
 
 from loguru import logger
-from typing import Any, Iterable, Optional, Sequence
-
 
 DEFAULT_CHUNK_SIZE: int = 8192
 DEFAULT_DEB_EXCLUDES = frozenset({

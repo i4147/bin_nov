@@ -16,18 +16,15 @@ from __future__ import annotations
 import base64
 import hashlib
 import mimetypes
+import re
 import sys
 from concurrent.futures import ThreadPoolExecutor
-from datetime import datetime
-from multiprocessing import Pool
-
-from typing import TYPE_CHECKING
 from dataclasses import dataclass
+from datetime import datetime
 from functools import lru_cache
+from multiprocessing import Pool
 from pathlib import Path
-import re
-from typing import Any
-
+from typing import TYPE_CHECKING, Any
 
 SUPPORTED_EXT: set[str] = {".html", ".css", ".js", ".jsx", ".tsx", ".ts"}
 ASSETS_DIR: Path = Path("assets")

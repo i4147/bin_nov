@@ -14,13 +14,10 @@ Examples:
 from __future__ import annotations
 
 import multiprocessing as mp
-
-from typing import TYPE_CHECKING
 from pathlib import Path
-from typing import Optional
+from typing import TYPE_CHECKING, Optional
 
 import pymupdf
-
 
 _DOC: Optional[pymupdf.Document] = None
 

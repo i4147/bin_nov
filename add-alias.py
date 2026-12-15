@@ -3,14 +3,12 @@
 """Add a sorted alias to ~/.config/zsh.d/aliases.zsh."""
 
 import argparse
-
-from pathlib import Path
 import re
 import sys
-
-from loguru import logger
+from pathlib import Path
 from typing import Any
 
+from loguru import logger
 
 ALIAS_RE = re.compile(r"^\s*alias\s+(.+?)=")
 NAME_RE = re.compile(r"^[^\s=]+$")
@@ -133,7 +131,7 @@ def main():
 
 if __name__ == "__main__":
     try:
-        sys.exit(main())
+        raise SystemExit(main())
     except KeyboardInterrupt:
         logger.error("Interrupted; no further changes were made.")
         sys.exit(130)

@@ -15,24 +15,15 @@ import multiprocessing as mp
 import os
 import stat
 import tempfile
-
 from collections import deque
+from collections.abc import Iterable, Iterator, Sequence
+from collections.abc import Set as AbstractSet
 from dataclasses import dataclass
-from typing import TYPE_CHECKING
-
 from pathlib import Path
+from typing import IO, TYPE_CHECKING, Final
 
 from dh import SKIP_DIRS
-from typing import IO, Final
-
 from rich.console import Console
-from collections.abc import (
-    Iterable,
-    Iterator,
-    Sequence,
-    Set as AbstractSet,
-)
-
 
 PROBE_BYTES: Final[int] = 8192
 COPY_CHUNK_BYTES: Final[int] = 65536

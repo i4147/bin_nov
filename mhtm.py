@@ -12,12 +12,11 @@ Usage examples:
 
 from __future__ import annotations
 
-from functools import partial
-
 import argparse
 import multiprocessing as mp
 import sys
 from collections.abc import Callable, Generator, Iterable
+from functools import partial
 from pathlib import Path
 
 import minify_html as mh

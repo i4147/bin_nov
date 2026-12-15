@@ -7,17 +7,11 @@ Parses the EBML structure manually (segment, tracks, clusters), lists subtitle t
 
 from __future__ import annotations
 
+import mmap
 import sys
 from io import BytesIO
-
-import mmap
 from pathlib import Path
-from typing import TYPE_CHECKING
-from typing import Any
-from typing import BinaryIO
-from typing import Callable
-from typing import Optional
-
+from typing import TYPE_CHECKING, Any, BinaryIO, Callable, Optional
 
 SEGMENT: int = 0x18538067
 TRACKS: int = 0x1654AE6B
@@ -329,4 +323,4 @@ def main() -> None:
 
 
 if __name__ == "__main__":
-    main()
+    raise SystemExit(main())

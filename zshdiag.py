@@ -15,14 +15,11 @@ from __future__ import annotations
 
 import contextlib
 import os
+import re
 import shutil
 from collections import defaultdict
-
-from typing import TYPE_CHECKING
 from pathlib import Path
-import re
-from typing import Any, Iterable
-
+from typing import TYPE_CHECKING, Any, Iterable
 
 HOME = Path.home()
 ZSHRC = HOME / ".zshrc"

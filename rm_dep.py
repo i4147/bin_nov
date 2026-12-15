@@ -1,21 +1,15 @@
 #!/data/data/com.termux/files/usr/bin/env python
-
-"""Remove Requires-Dist entries from METADATA of all installed distributions."""
-
 from __future__ import annotations
 
+import argparse
 import difflib
 import multiprocessing as mp
+import re
 import site
 from functools import partial
-
-import argparse
-from typing import TYPE_CHECKING
 from pathlib import Path
-import re
-import sys
-from collections.abc import Generator, Iterable, Iterator
 
+from loguru import logger
 
 RED, GREEN, CYAN, RESET = "\033[31m", "\033[32m", "\033[36m", "\033[0m"
 NAME_RE = re.compile(r"^([A-Za-z0-9][A-Za-z0-9._-]*)")
@@ -37,12 +31,28 @@ def load_deps(path: Path) -> frozenset[str]:
     return frozenset(deps)
 
 
-def site_packages() -> list[Path]:
+def prompt_deps() -> list[str]:
+    """Interactively collect package names until the user presses Enter."""
+    from loguru import logger
 
+    logger.info("enter package names, one per line (empty line or Ctrl-D to run)")
+    names: list[str] = []
+    while True:
+        try:
+            raw = input("package name (Enter to run): ").strip()
+        except EOFError:
+            break
+        if not raw:
+            break
+        names.extend(part for part in raw.split() if part)
+    return names
+
+
+def site_packages() -> list[Path]:
     return [Path(p) for p in site.getsitepackages() if Path(p).is_dir()]
 
 
-def iter_metadata(roots: Iterable[Path]) -> Generator[Path, None, None]:
+def iter_metadata(roots: list[Path]) -> Generator[Path, None, None]:
     """Yield every METADATA file under the given roots (iterative DFS)."""
     from loguru import logger
 
@@ -92,7 +102,6 @@ def colorize(diff: Iterator[str]) -> str:
 
 def process(meta: Path, deps: frozenset[str], apply: bool) -> tuple[Path, str | None, str | None]:
     """Return (path, colored diff or None, error or None). Runs in a worker."""
-
     try:
         original = meta.read_text(encoding="utf-8").splitlines(keepends=True)
         kept = [ln for ln in original if not is_target(ln, deps)]
@@ -106,50 +115,16 @@ def process(meta: Path, deps: frozenset[str], apply: bool) -> tuple[Path, str | 
         return meta, None, str(exc)
 
 
-def build_parser() -> argparse.ArgumentParser:
-
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("dependency", nargs="?", help="single requirement name, e.g. urllib3")
-    parser.add_argument(
-        "-f",
-        "--file",
-        type=Path,
-        metavar="PATH",
-        help="file with one requirement name per line ('#' comments allowed)",
-    )
-    parser.add_argument("-a", "--apply", action="store_true", help="write changes in place")
-    return parser
-
-
-def main(argv: list[str] | None = None) -> int:
-
+def run_once(deps: frozenset[str], apply: bool) -> int:
+    """Scan site-packages for one set of dependencies. Returns 1 on errors."""
     from loguru import logger
-
-    parser = build_parser()
-    args = parser.parse_args(argv)
-
-    if bool(args.dependency) == bool(args.file):
-        parser.error("provide exactly one of DEPENDENCY or -f/--file")
-
-    if args.file:
-        try:
-            deps = load_deps(args.file)
-        except OSError as exc:
-            logger.error("cannot read {}: {}", args.file, exc)
-            return 1
-        if not deps:
-            logger.error("no dependencies found in {}", args.file)
-            return 1
-        logger.info("loaded {} dependenc(y/ies) from {}", len(deps), args.file)
-    else:
-        deps = frozenset({normalize(args.dependency)})
 
     roots = site_packages()
     if not roots:
         logger.error("no site-packages directories found")
         return 1
 
-    worker = partial(process, deps=deps, apply=args.apply)
+    worker = partial(process, deps=deps, apply=apply)
     changed = errors = 0
 
     with mp.Pool(4) as pool:
@@ -161,10 +136,72 @@ def main(argv: list[str] | None = None) -> int:
                 changed += 1
                 print(diff)
 
-    mode = "applied" if args.apply else "dry run (use -a to write)"
+    mode = "applied" if apply else "dry run"
     logger.info("{} file(s) affected, {} error(s) — {}", changed, errors, mode)
     return 1 if errors else 0
 
 
+def build_parser() -> argparse.ArgumentParser:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument(
+        "dependency",
+        nargs="*",
+        help="one or more requirement names; if omitted, prompts interactively",
+    )
+    parser.add_argument(
+        "-f",
+        "--file",
+        type=Path,
+        action="append",
+        default=[],
+        metavar="PATH",
+        help="file with one requirement name per line ('#' comments allowed); may be given multiple times",
+    )
+    parser.add_argument(
+        "-n",
+        "--dry-run",
+        action="store_false",
+        dest="apply",
+        help="show the diff without writing changes (default is to apply)",
+    )
+    return parser
+
+
+def main(argv: list[str] | None = None) -> int:
+
+    parser = build_parser()
+    args = parser.parse_args(argv)
+
+    # Non-interactive: names given on the command line, run once and exit.
+    if args.dependency or args.file:
+        deps: set[str] = {normalize(name) for name in args.dependency}
+        for path in args.file:
+            try:
+                deps |= load_deps(path)
+            except OSError as exc:
+                logger.error("cannot read {}: {}", path, exc)
+                return 1
+        if not deps:
+            parser.error("no dependencies found in the given arguments")
+        return run_once(frozenset(deps), args.apply)
+
+    # Interactive loop: collect, run, repeat until the user enters nothing.
+    roots = site_packages()
+    if not roots:
+        logger.error("no site-packages directories found")
+        return 1
+    while True:
+        names = prompt_deps()
+        if not names:
+            logger.info("empty input — exiting loop")
+            break
+        deps = frozenset(normalize(n) for n in names)
+        logger.info("running for {} dep(s)", len(deps))
+        run_once(deps, args.apply)
+        # loop continues automatically; press Enter next time to exit
+    logger.info("done")
+    return 0
+
+
 if __name__ == "__main__":
-    sys.exit(main())
+    raise SystemExit(main())

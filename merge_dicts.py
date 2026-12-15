@@ -22,10 +22,9 @@ from __future__ import annotations
 
 import argparse
 import json
-
+import re
 import sys
 from pathlib import Path
-import re
 from typing import TYPE_CHECKING
 
 # --- normalization -------------------------------------------------------

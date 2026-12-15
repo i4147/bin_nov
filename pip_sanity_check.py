@@ -13,11 +13,9 @@ Examples:
 
 from __future__ import annotations
 
-import sys
-
 import importlib
 import importlib.metadata
-
+import sys
 
 GREEN: str = "\033[32m"
 YELLOW: str = "\033[33m"

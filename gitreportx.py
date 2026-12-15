@@ -22,16 +22,12 @@ Command-line script:
 
 from __future__ import annotations
 
-import subprocess
-from typing import cast
-
 import argparse
+import subprocess
 import sys
-from typing import TYPE_CHECKING, Any
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Literal, Protocol
-from typing import Iterator, Sequence
+from typing import TYPE_CHECKING, Any, Iterator, Literal, Protocol, Sequence, cast
 
 try:
     import git as gitpython

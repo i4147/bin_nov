@@ -1,8 +1,8 @@
 #!/data/data/com.termux/files/usr/bin/env python
+import re
 import sys
 from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
-import re
 from typing import Iterator
 
 # Character replacement mapping
@@ -93,4 +93,4 @@ def main() -> None:
 
 
 if __name__ == "__main__":
-    main()
+    raise SystemExit(main())

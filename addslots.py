@@ -6,8 +6,9 @@ Recursively scans the Python files under the target directory (default: cwd) wit
 """
 
 from __future__ import annotations
-from pathlib import Path
+
 import sys
+from pathlib import Path
 
 import libcst as cst
 

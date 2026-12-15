@@ -22,24 +22,23 @@ Command-line script:
 
 from __future__ import annotations
 
+import argparse
 import codecs
 import fnmatch
 import math
+import os
 import sys
 import time
-from concurrent.futures import ProcessPoolExecutor
-from functools import partial
-
-import argparse
-import os
 from collections import Counter
+from collections.abc import Iterator, Sequence
+from concurrent.futures import ProcessPoolExecutor
 from dataclasses import dataclass
 from enum import Enum
+from functools import partial
 from pathlib import Path
 from typing import TYPE_CHECKING
-from rich.table import Table
-from collections.abc import Iterator, Sequence
 
+from rich.table import Table
 
 UTF8_NAMES: frozenset[str] = frozenset({"utf-8", "utf-8-sig"})
 

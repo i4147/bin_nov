@@ -7,17 +7,14 @@ Terminal file viewer: cat files with optional syntax highlighting. Analysis / de
 
 from __future__ import annotations
 
+import argparse
 import curses
-
 import os
 import pydoc
 import sys
-
-import argparse
+from collections.abc import Sequence
 from pathlib import Path
 from typing import TYPE_CHECKING
-from collections.abc import Sequence
-
 
 RESET: str = "\x1b[0m"
 NUM_COLOR: str = "\x1b[38;5;244m"

@@ -29,6 +29,7 @@ import fnmatch
 import io
 import json
 import os
+import re
 import shlex
 import shutil
 import stat
@@ -36,17 +37,12 @@ import sys
 import tempfile
 import tokenize
 import traceback
-from dataclasses import asdict
-from time import perf_counter
-
-from typing import TYPE_CHECKING
-from dataclasses import dataclass
+from dataclasses import asdict, dataclass
 from pathlib import Path
-import re
+from time import perf_counter
+from typing import TYPE_CHECKING, Iterator
 
 from loguru import logger
-from typing import Iterator
-
 
 LOGGER = logger
 _COOKIE_RE = re.compile(rb"coding[:=]\s*[-\w.]+")
@@ -618,8 +614,8 @@ def main() -> int:
                 report.add(result)
 
         if args.mp:
-            from functools import partial
             import multiprocessing as mp
+            from functools import partial
 
             worker = partial(
                 process_file_with_config,

@@ -10,21 +10,17 @@ from __future__ import annotations
 import json
 import os
 import shutil
-import sys
-from datetime import datetime
-
 import subprocess
+import sys
 import urllib.error
 import urllib.request
-from typing import TYPE_CHECKING
+from datetime import datetime
 from pathlib import Path
-from typing import Annotated, Optional
+from typing import TYPE_CHECKING, Annotated, Any, Literal, NoReturn, Optional
 
+import typer
 from loguru import logger
 from rich.console import Console
-import typer
-from typing import Any, Literal, NoReturn
-
 
 __version__: str = "1.0.0"
 

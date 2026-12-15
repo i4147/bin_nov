@@ -38,15 +38,12 @@ Command-line script:
 
 from __future__ import annotations
 
-import unicodedata
-
 import argparse
-import sys
-from typing import TYPE_CHECKING
-from pathlib import Path
 import re
-from typing import Final, Sequence
-
+import sys
+import unicodedata
+from pathlib import Path
+from typing import TYPE_CHECKING, Final, Sequence
 
 MAX_LEN: Final[int] = 120
 BREAK_PUNCTS: Final[list[str]] = [",", ";", ":", "?"]

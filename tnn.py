@@ -12,7 +12,7 @@ def process_file(path: str | Path) -> None:
     content = path.read_text(encoding="utf-8")
     new_content = content.replace("\t", "    ")
     if new_content == content:
-        cprint(f"{path.name} (no change)", "grey")
+        cprint(f"{path.name} (no change)", color="grey")
         return
     path.write_text(new_content, encoding="utf-8")
     cprint(f"{path.name} (updated)", color="cyan")

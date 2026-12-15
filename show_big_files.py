@@ -11,15 +11,13 @@ ROOT defaults to the current working directory.
 
 from __future__ import annotations
 
-import sys
-from multiprocessing import Pool
-from multiprocessing import cpu_count
-from pathlib import Path
 import re
+import sys
+from multiprocessing import Pool, cpu_count
+from pathlib import Path
 from typing import Any
 
 from rich.console import Console
-
 
 console = Console()
 
@@ -146,4 +144,4 @@ def main() -> None:
 
 
 if __name__ == "__main__":
-    main()
+    raise SystemExit(main())

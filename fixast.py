@@ -22,24 +22,21 @@ Command-line script:
 
 from __future__ import annotations
 
+import argparse
+import ast
 import bisect
 import difflib
 import fnmatch
 import io
 import json
 import os
+import re
 import sys
 import tokenize
-
-import argparse
-import ast
+from collections.abc import Iterator, Sequence
 from dataclasses import dataclass, field
 from pathlib import Path
-import re
-from typing import TYPE_CHECKING
-from typing import Final
-from collections.abc import Iterator, Sequence
-
+from typing import TYPE_CHECKING, Final
 
 __version__: str = "1.1.0"
 DEPRECATED_FAMILY: Final[dict[str, str]] = {

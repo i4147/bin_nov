@@ -22,19 +22,17 @@ Command-line script:
 
 from __future__ import annotations
 
+import argparse
+import ast
 import dataclasses
 import multiprocessing
 import os
-
-import argparse
-from typing import TYPE_CHECKING
-import ast
+import sys
 from dataclasses import dataclass
 from pathlib import Path
-import sys
+from typing import TYPE_CHECKING, Any
 
 from loguru import logger
-from typing import Any
 
 try:
     import libcst as cst
@@ -44,8 +42,8 @@ except ImportError:
     cst: Any = None
     HAS_LIBCST = False
 try:
-    from tree_sitter import Language, Parser
     import tree_sitter_python as tspython
+    from tree_sitter import Language, Parser
 
     HAS_TREESITTER = True
 except ImportError:

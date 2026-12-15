@@ -25,15 +25,13 @@ from __future__ import annotations
 import argparse
 import hashlib
 import os
+import sys
 import time
 from collections import defaultdict
 from concurrent.futures import ThreadPoolExecutor, as_completed
-
-from typing import TYPE_CHECKING
 from dataclasses import dataclass, field
 from pathlib import Path
-import sys
-from typing import Optional
+from typing import TYPE_CHECKING, Optional
 
 try:
     import xxhash

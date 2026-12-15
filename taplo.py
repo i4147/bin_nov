@@ -14,16 +14,13 @@ Examples:
 from __future__ import annotations
 
 import re
-from io import StringIO
-
 from dataclasses import dataclass, field
 from enum import Enum, auto
-from typing import TYPE_CHECKING
+from io import StringIO
+from pathlib import Path
+from typing import TYPE_CHECKING, Any
 
 from loguru import logger
-from pathlib import Path
-from typing import Any
-
 
 logger.enable("__main__")
 

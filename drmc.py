@@ -22,6 +22,8 @@ Command-line script:
 
 from __future__ import annotations
 
+import argparse
+import ast
 import difflib
 import io
 import os
@@ -32,16 +34,11 @@ import tempfile
 import time
 import tokenize
 import zipfile
+from dataclasses import dataclass
 from itertools import chain
 from multiprocessing import Pool
-
-import argparse
-import ast
-from typing import TYPE_CHECKING
-from dataclasses import dataclass
 from pathlib import Path
-from typing import Callable, Iterable, Iterator
-
+from typing import TYPE_CHECKING, Callable, Iterable, Iterator
 
 SKIP_DIR_GLOBS: tuple[str, ...] = ("*.dist-info",)
 ENCODINGS: tuple[str, ...] = ("utf-8", "utf-8-sig", "latin-1")
@@ -407,8 +404,8 @@ def backend_libcst(source: str, opts: Options) -> Stripped:
 
 
 def backend_tree_sitter(source: str, opts: Options) -> Stripped:
-    from tree_sitter import Language, Parser
     import tree_sitter_python as tspy
+    from tree_sitter import Language, Parser
 
     lang = Language(tspy.language())
     try:

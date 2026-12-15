@@ -7,17 +7,15 @@ Bulk git sync: pull/restore every repo, rebase-sync, publish to GitHub. Analysis
 
 from __future__ import annotations
 
+import argparse
 import json
 import os
-import urllib.request
-
-import argparse
 import subprocess
 import sys
+import urllib.request
+from collections.abc import Sequence
 from pathlib import Path
 from typing import TYPE_CHECKING
-from collections.abc import Sequence
-
 
 GITHUB_API: str = "https://api.github.com"
 

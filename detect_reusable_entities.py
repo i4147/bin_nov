@@ -9,6 +9,7 @@ The script never edits scanned source files. An optional --output-module writes 
 
 from __future__ import annotations
 
+import argparse
 import concurrent.futures
 import csv
 import fnmatch
@@ -16,18 +17,13 @@ import io
 import json
 import os
 import sys
-from collections import defaultdict
-from dataclasses import asdict
-
-import argparse
-from collections import Counter
-from typing import TYPE_CHECKING
-from dataclasses import dataclass
+from collections import Counter, defaultdict
+from dataclasses import asdict, dataclass
 from pathlib import Path
+from typing import TYPE_CHECKING, Any, Iterable, Sequence
 
 import libcst as cst
 from libcst.metadata import ScopeProvider
-from typing import Any, Iterable, Sequence
 
 
 @dataclass

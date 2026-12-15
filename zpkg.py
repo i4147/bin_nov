@@ -1,14 +1,13 @@
 #!/data/data/com.termux/files/usr/bin/env python
 from __future__ import annotations
 
-import site
-import zipfile
-
 import compileall
 import csv
 import os
 import shutil
+import site
 import sys
+import zipfile
 from pathlib import Path
 
 

@@ -8,10 +8,9 @@ Render Markdown or text (file, URL, stdin) in the terminal with rich and a pager
 from __future__ import annotations
 
 import sys
-from urllib.request import urlopen
-
 from pathlib import Path
 from typing import TYPE_CHECKING, Annotated, Any
+from urllib.request import urlopen
 
 import typer
 from rich.console import Console

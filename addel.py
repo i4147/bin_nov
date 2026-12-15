@@ -22,6 +22,7 @@ Command-line script:
 
 from __future__ import annotations
 
+import argparse
 import contextlib
 import csv
 import json
@@ -30,16 +31,13 @@ import shutil
 import subprocess
 import sys
 import tempfile
-from datetime import datetime, timezone
-
-import argparse
 from collections import Counter
 from dataclasses import dataclass, field
+from datetime import datetime, timezone
 from pathlib import Path
-
-from dh import SKIP_DIRS
 from typing import Callable, Iterable, Optional, Sequence
 
+from dh import SKIP_DIRS
 
 UNIT_SEP: str = "\x1f"
 DIFF_FILTER: str = "AD"

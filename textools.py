@@ -7,18 +7,16 @@ Text kit: count words and characters in text files in parallel.
 
 from __future__ import annotations
 
+import argparse
 import json
 import mimetypes
-from datetime import datetime
-from multiprocessing import Pool
-
-import argparse
+import re
 import sys
 from collections import Counter
-from typing import TYPE_CHECKING
+from datetime import datetime
+from multiprocessing import Pool
 from pathlib import Path
-import re
-from typing import Any, Sequence
+from typing import TYPE_CHECKING, Any, Sequence
 
 try:
     import nltk

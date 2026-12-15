@@ -10,10 +10,8 @@ from __future__ import annotations
 import argparse
 import shutil
 import zipfile
-
 from pathlib import Path
 from typing import TYPE_CHECKING
-
 
 HIGHLIGHT: tuple[int, int, int] = (206, 236, 132)
 DIM: tuple[int, int, int] = (
@@ -99,4 +97,4 @@ def main() -> None:
 
 
 if __name__ == "__main__":
-    main()
+    raise SystemExit(main())

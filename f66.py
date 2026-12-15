@@ -42,7 +42,7 @@ def main() -> None:
         path_str = str(pth.relative_to(cwd))
         max_path_len = max(len(path_str), 20)
         print(f"{path_str:<{max_path_len}}", end=" ")
-        cprint(f"{ctime}", "yellow")
+        cprint(f"{ctime}", color="yellow")
 
 
 if __name__ == "__main__":

@@ -3,25 +3,21 @@
 
 from __future__ import annotations
 
-import json
-import signal
-from concurrent.futures import ThreadPoolExecutor, as_completed
-import random
-import time
-
-from pygoogletranslation import Translator
-
 import argparse
-import sqlite3
-import threading
-from typing import TYPE_CHECKING
-from pathlib import Path
+import json
+import random
 import re
+import signal
+import sqlite3
 import sys
+import threading
+import time
+from concurrent.futures import ThreadPoolExecutor, as_completed
+from pathlib import Path
+from typing import TYPE_CHECKING, Any, Callable, Sequence
 
 from loguru import logger
-from typing import Any, Callable, Sequence
-
+from pygoogletranslation import Translator
 
 RETRY_ATTEMPTS: int = 4
 RETRY_DELAY: float = 0.6
@@ -239,10 +235,8 @@ def save_json(
 
 def main() -> int | None:
 
-    from dh import (
-        MAX_WORKERS,
-        contains_asian,  # upstream-only export
-    )
+    from dh import contains_asian  # upstream-only export
+    from dh import MAX_WORKERS
 
     global interrupted
 

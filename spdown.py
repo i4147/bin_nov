@@ -10,18 +10,15 @@ from __future__ import annotations
 import argparse
 import hashlib
 import sys
-from urllib.parse import urljoin
-
-from urllib.parse import unquote, urlparse
-from typing import TYPE_CHECKING
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any, Iterable
+from typing import TYPE_CHECKING, Any, Iterable
+from urllib.parse import unquote, urljoin, urlparse
+
 import httpx
 from packaging.requirements import Requirement
 from packaging.tags import Tag
 from packaging.version import Version
-
 
 PYPI: str = "https://pypi.org/simple/"
 ACCEPT: str = "application/vnd.pypi.simple.v1+json"

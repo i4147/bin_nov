@@ -7,18 +7,16 @@ Format TOML files in place (taplo-style).
 
 from __future__ import annotations
 
-import functools
-import os
-from collections import Counter
-
 import argparse
-import sys
-from typing import TYPE_CHECKING, NoReturn
-from dataclasses import dataclass
+import functools
 import multiprocessing as mp
-from pathlib import Path
+import os
 import re
-from typing import Any, Iterator, Sequence
+import sys
+from collections import Counter
+from dataclasses import dataclass
+from pathlib import Path
+from typing import TYPE_CHECKING, Any, Iterator, NoReturn, Sequence
 
 try:
     import tomllib

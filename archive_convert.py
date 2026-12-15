@@ -22,6 +22,7 @@ Command-line script:
 
 from __future__ import annotations
 
+import argparse
 import bz2
 import contextlib
 import gzip
@@ -33,11 +34,8 @@ import subprocess
 import tarfile
 import tempfile
 import zipfile
-
-import argparse
-from pathlib import Path
 from collections.abc import Iterator
-
+from pathlib import Path
 
 ARCHIVE_SUFFIXES: tuple[str, ...] = (
     ".tar.gz",

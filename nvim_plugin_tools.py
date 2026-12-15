@@ -25,18 +25,15 @@ Command-line script:
 
 from __future__ import annotations
 
+import argparse
 import json
 import re
 import shutil
 import subprocess
 import sys
 from collections import defaultdict
-
-import argparse
 from pathlib import Path
-from typing import TYPE_CHECKING
-from typing import Optional, Sequence
-
+from typing import TYPE_CHECKING, Optional, Sequence
 
 PLUGIN_PATTERNS: dict[str, list[str]] = {
     "lazy.nvim": [

@@ -7,21 +7,18 @@ File/text ciphers: AES files, Morse code, and a ZIP password tester. Analysis / 
 
 from __future__ import annotations
 
+import argparse
 import os
 import secrets
+import string
+import sys
 import time
 import zipfile
+from collections.abc import Iterator, Sequence
 from concurrent.futures import ProcessPoolExecutor, as_completed
 from itertools import islice
-
-import argparse
-import sys
 from pathlib import Path
-import string
-from typing import TYPE_CHECKING
-from typing import Any
-from collections.abc import Iterator, Sequence
-
+from typing import TYPE_CHECKING, Any
 
 AES_BLOCK_SIZE: int = 16
 KEY_ALPHABET: str = string.ascii_letters + string.digits

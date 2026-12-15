@@ -26,9 +26,7 @@ import argparse
 import subprocess
 import time
 from concurrent.futures import ProcessPoolExecutor, as_completed
-
-from typing import TYPE_CHECKING
-from typing import Optional, Sequence
+from typing import TYPE_CHECKING, Optional, Sequence
 
 
 def run_command(command: str, allowed_codes: tuple[int, ...], sleep: float, iteration: int) -> tuple[int, int]:

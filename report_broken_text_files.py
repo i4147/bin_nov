@@ -1,8 +1,9 @@
 #!/data/data/com.termux/files/usr/bin/env python
 from __future__ import annotations
-import pathlib
+
 import json
 import multiprocessing as mp
+import pathlib
 
 
 def is_binary(file_path: str) -> bool:
@@ -72,4 +73,4 @@ def main() -> None:
 
 
 if __name__ == "__main__":
-    main()
+    raise SystemExit(main())

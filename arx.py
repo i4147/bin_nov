@@ -13,24 +13,22 @@ Examples:
 
 from __future__ import annotations
 
-import shutil
-import sys
-from multiprocessing import Pool
-
-from contextlib import contextmanager
 import gzip
 import io
 import lzma
-from typing import TYPE_CHECKING, Literal
-from pathlib import Path
+import shutil
+import sys
 import tarfile
 import zipfile
+from contextlib import contextmanager
+from multiprocessing import Pool
+from pathlib import Path
+from typing import TYPE_CHECKING, Any, BinaryIO, Generator, Literal
 
 import lz4.block
 import lz4.frame
 import py7zr
 import zstandard
-from typing import Any, BinaryIO, Generator
 
 try:
     import brotli

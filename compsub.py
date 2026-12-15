@@ -22,22 +22,18 @@ Command-line script:
 
 from __future__ import annotations
 
+import argparse
 import contextlib
 import lzma
 import shutil
-from multiprocessing import Pool
-
-import argparse
-import tarfile
 import sys
-from typing import TYPE_CHECKING
-
+import tarfile
+from collections.abc import Sequence
+from multiprocessing import Pool
 from pathlib import Path
+from typing import TYPE_CHECKING, Any, Self
 
 from loguru import logger
-from typing import Any, Self
-from collections.abc import Sequence
-
 
 ZSTD_LEVEL: int = 19
 BROTLI_QUALITY: int = 11

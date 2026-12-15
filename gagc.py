@@ -14,12 +14,11 @@ Examples:
 from __future__ import annotations
 
 import os
+import subprocess
+import sys
 from datetime import datetime
 from pathlib import Path
-
-import subprocess
 from typing import TYPE_CHECKING
-import sys
 
 
 def run_command(command: list[str]) -> subprocess.CompletedProcess:

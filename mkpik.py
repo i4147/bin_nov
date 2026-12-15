@@ -25,12 +25,11 @@ Command-line script:
 
 from __future__ import annotations
 
+import argparse
 import os
 import py_compile
 import sys
 from concurrent.futures import ProcessPoolExecutor
-
-import argparse
 from pathlib import Path
 from typing import TYPE_CHECKING
 

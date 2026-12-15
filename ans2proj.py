@@ -13,11 +13,9 @@ Examples:
 
 from __future__ import annotations
 
-import sys
-
-from pathlib import Path
 import re
-
+import sys
+from pathlib import Path
 
 HEADER_RE: re.Pattern[str] = re.compile(r"^##\s+`([^`]+)`\s*$", re.MULTILINE)
 OPEN_FENCE_RE: re.Pattern[str] = re.compile(r"```[^\n]*\n")

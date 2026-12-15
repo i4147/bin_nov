@@ -1,19 +1,17 @@
 #!/data/data/com.termux/files/usr/bin/env python
 from __future__ import annotations
 
+import argparse
 import json
 import os
 import sys
+from collections.abc import Sequence
 from concurrent.futures import ProcessPoolExecutor
-
-import argparse
-from typing import TYPE_CHECKING
 from dataclasses import dataclass
 from pathlib import Path
+from typing import TYPE_CHECKING
 
 import libcst as cst
-from collections.abc import Sequence
-
 
 DEFAULT_EXCLUDED_DIRS: frozenset[str] = frozenset({
     ".git",

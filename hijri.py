@@ -1,10 +1,9 @@
 #!/data/data/com.termux/files/usr/bin/env python
 from __future__ import annotations
 
+import datetime
 from datetime import date as datetime_date
 from string import digits as string_digits
-
-import datetime
 
 from faprint import faprint
 

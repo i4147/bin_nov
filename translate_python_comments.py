@@ -7,30 +7,27 @@ Translate detectable non-English Python comments and strings.
 
 from __future__ import annotations
 
+import argparse
 import ast
 import json
 import multiprocessing
+import re
 import time
 import tokenize
-from urllib.error import HTTPError, URLError
-from urllib.parse import urlencode
-from urllib.request import urlopen
-
-import argparse
-from urllib.request import Request
-from typing import TYPE_CHECKING
 from dataclasses import dataclass
-from pathlib import Path
-import re
-
-from loguru import logger
 from multiprocessing.context import BaseContext
 from multiprocessing.managers import SyncManager
 from multiprocessing.pool import Pool
 from multiprocessing.sharedctypes import Synchronized
 from multiprocessing.synchronize import Lock as LockType
-from typing import Final
+from pathlib import Path
+from typing import TYPE_CHECKING, Final
+from urllib.error import HTTPError, URLError
+from urllib.parse import urlencode
+from urllib.request import Request, urlopen
 
+from dh import MAX_WORKERS, atomic_write
+from loguru import logger
 
 DEFAULT_CHUNK_SIZE: Final[int] = 2500
 DEFAULT_DELAY: Final[float] = 1.5
@@ -448,7 +445,6 @@ def process_file(
     dry_run: bool,
     chunk_size: int,
 ) -> bool:
-    from dh import atomic_write
 
     logger.info("Reading {}", path)
     source = path.read_text(encoding=encoding)
@@ -473,9 +469,6 @@ def process_file(
 
 
 def main() -> int:
-    from multiprocessing import Pool
-
-    from dh import MAX_WORKERS
 
     args = parse_arguments()
     if args.chunk_size <= 0:

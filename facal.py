@@ -14,9 +14,7 @@ Examples:
 from __future__ import annotations
 
 import sys
-
 from datetime import date
-
 
 _PERSIAN_DIGITS: dict[int, int] = str.maketrans("0123456789", "۰۱۲۳۴۵۶۷۸۹")
 _JALALI_MONTHS_FA: list[str] = [

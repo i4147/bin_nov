@@ -7,15 +7,13 @@ Find/list files by name pattern, prefix, extension, or script-ness. Analysis / d
 
 from __future__ import annotations
 
-import fnmatch
-
 import argparse
+import fnmatch
 import sys
 from collections import Counter
+from collections.abc import Iterator, Sequence
 from pathlib import Path
 from typing import TYPE_CHECKING
-from collections.abc import Iterator, Sequence
-
 
 UNITS: tuple[str, ...] = ("B", "KB", "MB", "GB", "TB", "PB")
 

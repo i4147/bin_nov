@@ -16,12 +16,10 @@ Matching is case-insensitive and preserves UPPER / lower / Title casing.
 from __future__ import annotations
 
 import os
-
 import re
-from typing import TYPE_CHECKING
-from pathlib import Path
 import sys
-from typing import Callable, Iterator
+from pathlib import Path
+from typing import TYPE_CHECKING, Callable, Iterator
 
 
 def build_replacer(old: str, new: str) -> tuple[re.Pattern, Callable[[re.Match], str]]:

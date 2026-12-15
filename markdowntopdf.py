@@ -27,12 +27,9 @@ import json
 import lzma
 import sys
 from concurrent.futures import ThreadPoolExecutor
-from time import time
-
-from typing import TYPE_CHECKING
 from pathlib import Path
-from typing import Any, Sequence
-
+from time import time
+from typing import TYPE_CHECKING, Any, Sequence
 
 MARKDOWN_BASE_EXT: list[str] = [
     "markdown.extensions.tables",

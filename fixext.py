@@ -22,15 +22,13 @@ Command-line script:
 
 from __future__ import annotations
 
+import argparse
 import os
 import sys
-from multiprocessing import Pool
-
-import argparse
-from typing import TYPE_CHECKING
 from dataclasses import dataclass
+from multiprocessing import Pool
 from pathlib import Path
-from typing import Any, Final
+from typing import TYPE_CHECKING, Any, Final
 
 
 class Color:

@@ -1,9 +1,8 @@
 #!/data/data/com.termux/files/usr/bin/env python
 from __future__ import annotations
 
-from os import walk as os_walk
-
 import re
+from os import walk as os_walk
 from pathlib import Path
 
 from dh import cprint, is_binary, should_skip
@@ -67,7 +66,7 @@ def main() -> None:
         finals.append(k)
     finals = sorted(set(finals))
     outfile.write_text("\n".join(finals), encoding="utf-8")
-    cprint(f"{fc} colors found", "green")
+    cprint(f"{fc} colors found", color="green")
 
 
 if __name__ == "__main__":

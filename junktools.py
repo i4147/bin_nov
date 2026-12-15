@@ -51,18 +51,15 @@ Command-line script:
 
 from __future__ import annotations
 
+import argparse
 import contextlib
+import multiprocessing
 import os
 import select
 import shutil
 import sys
-
-import argparse
-from typing import TYPE_CHECKING
-import multiprocessing
 from pathlib import Path
-from typing import Iterator, Optional, Sequence
-
+from typing import TYPE_CHECKING, Iterator, Optional, Sequence
 
 _WIN_EXTS: set[str] = {".exe", ".dll", ".bat", ".com", ".msi", ".vbs", ".ps1"}
 _MAC_EXTS: set[str] = {".dmg", ".app", ".ds_store", ".plist", ".pkg"}

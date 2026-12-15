@@ -41,21 +41,18 @@ Command-line script:
 
 from __future__ import annotations
 
+import argparse
 import csv
 import json
 import os
-from dataclasses import asdict
-from datetime import datetime, timedelta, timezone
-
-import argparse
 import sys
 import urllib.parse
 import urllib.request
-from dataclasses import dataclass
+from collections.abc import Sequence
+from dataclasses import asdict, dataclass
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import TYPE_CHECKING
-from collections.abc import Sequence
-
 
 API: str = "https://api.github.com"
 

@@ -27,13 +27,9 @@ import json
 import os
 import subprocess
 import sys
-from dataclasses import asdict
-from pathlib import PurePosixPath
-
-from typing import TYPE_CHECKING
-from dataclasses import dataclass
-from pathlib import Path
-from typing import Sequence
+from dataclasses import asdict, dataclass
+from pathlib import Path, PurePosixPath
+from typing import TYPE_CHECKING, Sequence
 
 
 class GitError(RuntimeError):

@@ -384,7 +384,7 @@ def cmd_lines(args: argparse.Namespace) -> int:
         else:
             write_text(f, "".join(kept))
             cprint(f"{f.name} | ", end="")
-            cprint(str(removed), "blue")
+            cprint(str(removed), color="blue")
 
     print(f"\n{'Would remove' if args.dry_run else 'Removed'} {total_removed} line(s) from {modified_files} file(s).")
     return 0

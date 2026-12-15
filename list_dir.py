@@ -39,20 +39,17 @@ Command-line script:
 
 from __future__ import annotations
 
+import argparse
 import datetime as dt
 import json as jsonlib
+import os
+import re
 import stat as statlib
 import subprocess
 import sys
-
-import argparse
-import os
-from typing import TYPE_CHECKING
 from dataclasses import dataclass
 from pathlib import Path
-import re
-from typing import Sequence
-
+from typing import TYPE_CHECKING, Sequence
 
 SKIP_DIRS: frozenset[str] = frozenset({".mypy_cache", ".ruff_cache", ".git", "__pycache__"})
 ICON_IMAGE_EXTS: frozenset[str] = frozenset({"png", "jpg", "jpeg", "gif", "webp"})

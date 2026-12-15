@@ -7,17 +7,15 @@ Speech-to-text and text-to-speech utilities (transcribe, speak, play).
 
 from __future__ import annotations
 
+import argparse
 import shlex
 import subprocess
-import tempfile
-from urllib.request import pathname2url
-
-import argparse
 import sys
+import tempfile
+from collections.abc import Sequence
 from pathlib import Path
 from typing import TYPE_CHECKING
-from collections.abc import Sequence
-
+from urllib.request import pathname2url
 
 DEFAULT_OUTPUT: str = "out.txt"
 DEFAULT_CHUNK_SECONDS: int = 30
@@ -57,8 +55,8 @@ def transcribe_google(audio_path: Path, output: Path, chunk_seconds: int) -> int
     from dh import atomic_write
 
     try:
-        from pydub import AudioSegment
         import speech_recognition as sr
+        from pydub import AudioSegment
     except ImportError:
         msg = "speech_recognition/pydub"
         raise _missing(msg, "SpeechRecognition pydub") from None

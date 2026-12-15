@@ -13,17 +13,15 @@ Examples:
 
 from __future__ import annotations
 
+import os
 import re
-
 import sys
 from datetime import date
-import os
 from pathlib import Path
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Final
 
 import click
 import ecstasy
-from typing import Final
 
 
 class LicenseError(Exception):

@@ -2,7 +2,6 @@
 from __future__ import annotations
 
 import argparse
-
 import sys
 from multiprocessing import Pool
 from pathlib import Path
@@ -110,4 +109,4 @@ def main(argv: list[str] | None = None) -> int:
 
 
 if __name__ == "__main__":
-    sys.exit(main())
+    raise SystemExit(main())

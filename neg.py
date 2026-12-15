@@ -14,12 +14,11 @@ Examples:
 from __future__ import annotations
 
 import io
-
-from typing import TYPE_CHECKING
-from pathlib import Path
 import sys
-from PIL import Image
+from pathlib import Path
+from typing import TYPE_CHECKING
 
+from PIL import Image
 
 DIRECT_MODES: set[str] = {"L", "RGB", "CMYK"}
 

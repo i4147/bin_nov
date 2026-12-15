@@ -14,10 +14,9 @@ Examples:
 from __future__ import annotations
 
 import concurrent.futures
+import pathlib
 import site
 import sys
-
-import pathlib
 from typing import TYPE_CHECKING
 
 

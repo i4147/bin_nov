@@ -39,19 +39,17 @@ Command-line script:
 
 from __future__ import annotations
 
-import importlib.util
-import subprocess
-import urllib.request
-from concurrent.futures import ProcessPoolExecutor
-
 import argparse
-import sys
 import html.parser
-from pathlib import Path
+import importlib.util
 import re
-from typing import TYPE_CHECKING
+import subprocess
+import sys
+import urllib.request
 from collections.abc import Sequence
-
+from concurrent.futures import ProcessPoolExecutor
+from pathlib import Path
+from typing import TYPE_CHECKING
 
 HTML_SUFFIXES: frozenset[str] = frozenset({".html", ".htm", ".xhtml", ".xhtm"})
 SKIP_TAGS: frozenset[str] = frozenset({"script", "style", "noscript", "template", "head"})

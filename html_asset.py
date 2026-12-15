@@ -7,18 +7,16 @@ Extract inline CSS/JS from HTML files into external asset files. Analysis / dedu
 
 from __future__ import annotations
 
-import hashlib
-import secrets
-from concurrent.futures import ProcessPoolExecutor
-
 import argparse
-import sys
-from dataclasses import dataclass
+import hashlib
 import html.parser
+import secrets
+import sys
+from collections.abc import Sequence
+from concurrent.futures import ProcessPoolExecutor
+from dataclasses import dataclass
 from pathlib import Path
 from typing import TYPE_CHECKING
-from collections.abc import Sequence
-
 
 HTML_SUFFIXES: frozenset[str] = frozenset({".html", ".htm", ".xhtml"})
 MAX_FILE_BYTES: int = 50 * 1024 * 1024

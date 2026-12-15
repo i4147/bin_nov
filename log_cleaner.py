@@ -7,18 +7,15 @@ Clean terminal transcripts/logs and shell histories; trim audio tails. Analysis 
 
 from __future__ import annotations
 
+import argparse
+import re
 import shutil
 import subprocess
-from concurrent.futures import ProcessPoolExecutor
-
-import argparse
 import sys
-from pathlib import Path
-import re
-from typing import TYPE_CHECKING
-from typing import Any
 from collections.abc import Sequence
-
+from concurrent.futures import ProcessPoolExecutor
+from pathlib import Path
+from typing import TYPE_CHECKING, Any
 
 ANSI_RE: re.Pattern[str] = re.compile(r"\x1b(?:\[[0-9;]*[A-Za-z]|\][^\x07]*\x07|[()][AB012])")
 CONTROL_RE: re.Pattern[str] = re.compile(r"[\x01-\x08\x0b\x0c\x0e-\x1f\x7f]")

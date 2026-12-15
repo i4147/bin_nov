@@ -20,15 +20,12 @@ Command-line script:
 from __future__ import annotations
 
 import argparse
+import ast
 import json
 import sys
 from concurrent.futures import InterpreterPoolExecutor
-
-from typing import TYPE_CHECKING
-import ast
 from pathlib import Path
-from typing import Any
-
+from typing import TYPE_CHECKING, Any
 
 MIN_AST_NODES: int = 5
 

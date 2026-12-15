@@ -16,15 +16,12 @@ from __future__ import annotations
 import ast
 import json
 import multiprocessing as mp
+import sys
 import tarfile
 import zipfile
 from collections import defaultdict
-
-from typing import TYPE_CHECKING
 from pathlib import Path
-import sys
-from typing import Any, Iterator
-
+from typing import TYPE_CHECKING, Any, Iterator
 
 SKIP_NAMES: set[str] = {
     "main",

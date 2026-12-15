@@ -8,24 +8,20 @@ Report the size of videos behind direct links, web pages and HLS playlists.
 
 from __future__ import annotations
 
+import argparse
 import contextlib
 import json
 import os
+import re
+import sys
+import threading
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from datetime import datetime, timezone
+from pathlib import Path
+from typing import TYPE_CHECKING, Any, Iterable, TextIO
 from urllib.parse import urljoin, urlparse
 
-import argparse
-import sys
-from typing import TYPE_CHECKING
-from pathlib import Path
-import re
-import threading
-from typing import Iterable, TextIO
-from typing import Any
-
 import requests
-
 
 UA: str = (
     "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36"
@@ -307,8 +303,8 @@ def analyze(
     seen: Any = None,
 ) -> list:
 
-    from dh import fsz
     import requests
+    from dh import fsz
 
     entries = [] if entries is None else entries
     seen = set() if seen is None else seen

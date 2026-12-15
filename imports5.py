@@ -22,19 +22,17 @@ Command-line script:
 
 from __future__ import annotations
 
+import argparse
 import ast
 import json
 import os
 import re
 import subprocess
-
-import argparse
+import sys
 import urllib.error
 import urllib.request
-from typing import TYPE_CHECKING
 from pathlib import Path
-import sys
-from typing import Iterable, Iterator, Optional
+from typing import TYPE_CHECKING, Iterable, Iterator, Optional
 
 try:
     STDLIB: set[str] = set(sys.stdlib_module_names)

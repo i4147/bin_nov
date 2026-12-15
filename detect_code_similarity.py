@@ -20,26 +20,22 @@ Command-line script:
 from __future__ import annotations
 
 import argparse
+import ast
 import contextlib
 import difflib
 import hashlib
 import io
 import json
 import multiprocessing as mp
+import sys
 import time
 from concurrent.futures import ProcessPoolExecutor, ThreadPoolExecutor
-from tokenize import COMMENT, ENDMARKER, NEWLINE, NL, generate_tokens
-
-from typing import TYPE_CHECKING
-import ast
 from pathlib import Path
-import sys
-from typing import NamedTuple
+from tokenize import COMMENT, ENDMARKER, NEWLINE, NL, generate_tokens
+from typing import TYPE_CHECKING, Any, NamedTuple
 
 from loguru import logger
 from rich.console import Console
-from typing import Any
-
 
 console = Console()
 try:

@@ -15,17 +15,12 @@ from __future__ import annotations
 
 import re
 import sys
-from html import unescape
-from typing import cast
-
 from abc import ABCMeta
-from dataclasses import dataclass, field
-from typing import TYPE_CHECKING
-from html.parser import HTMLParser
-from typing import Optional
 from collections.abc import Callable
-from typing import Final
-
+from dataclasses import dataclass, field
+from html import unescape
+from html.parser import HTMLParser
+from typing import TYPE_CHECKING, Final, Optional, cast
 
 SELF_CLOSING_TAGS: Final[list[str]] = [
     "area",

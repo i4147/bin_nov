@@ -7,10 +7,9 @@ Categorize installed packages (editable/pure/non-pure) into a requirements.txt f
 
 from __future__ import annotations
 
+import importlib.metadata
 import json
 import sysconfig
-
-import importlib.metadata
 from pathlib import Path
 from typing import TYPE_CHECKING
 

@@ -25,11 +25,9 @@ from __future__ import annotations
 import argparse
 import concurrent.futures
 import multiprocessing as mp
-
-from typing import TYPE_CHECKING, Any
-from pathlib import Path
 import sys
-from typing import Optional
+from pathlib import Path
+from typing import TYPE_CHECKING, Any, Optional
 
 try:
     from fontTools.ttLib import TTFont

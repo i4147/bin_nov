@@ -2,13 +2,11 @@
 
 from __future__ import annotations
 
+import datetime as dt
 import os
 import stat
-
-import datetime as dt
-from pathlib import Path
 import sys
-
+from pathlib import Path
 
 REVERSE: bool = "-r" in sys.argv
 

@@ -20,7 +20,6 @@ import argparse
 import glob
 import os
 import sys
-
 from pathlib import Path
 from typing import Any
 

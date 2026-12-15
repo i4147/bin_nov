@@ -14,7 +14,6 @@ import os
 import struct
 import tarfile
 import zipfile
-
 from pathlib import Path
 from typing import TYPE_CHECKING
 

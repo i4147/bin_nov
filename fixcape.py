@@ -15,13 +15,11 @@ from __future__ import annotations
 
 import ast
 import io
+import re
 import sys
 import tokenize
-
-import re
 from pathlib import Path
-from typing import TYPE_CHECKING
-from typing import Iterator
+from typing import TYPE_CHECKING, Iterator
 
 
 def get_python_files(root_dir: Path) -> Iterator[Path]:

@@ -13,17 +13,13 @@ Examples:
 
 from __future__ import annotations
 
-import termios
-import tty
-
 import os
 import select
-
-from typing import TYPE_CHECKING
-from pathlib import Path
 import sys
-from typing import Any, Sequence
-
+import termios
+import tty
+from pathlib import Path
+from typing import TYPE_CHECKING, Any, Sequence
 
 RESET: str = "\033[0m"
 SEQ_MAP: dict[bytes, str] = {

@@ -10,21 +10,18 @@ Usage:
 
 from __future__ import annotations
 
+import argparse
 import fnmatch
 import glob
 import json
 import os
 import shutil
+import sys
 import time
 import zipfile
-from dataclasses import asdict
+from dataclasses import asdict, dataclass
 from pathlib import Path
-
-import argparse
-import sys
-from typing import TYPE_CHECKING
-from dataclasses import dataclass
-from typing import Optional
+from typing import TYPE_CHECKING, Optional
 
 # ---------------------------------------------------------------------------
 # helpers

@@ -26,12 +26,9 @@ import argparse
 import mmap
 import random
 import secrets
-
 import sys
 from pathlib import Path
-from typing import TYPE_CHECKING
-from typing import Any
-
+from typing import TYPE_CHECKING, Any
 
 MMAP_THRESHOLD_BYTES: int = 5 * 1024 * 1024
 

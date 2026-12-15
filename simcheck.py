@@ -10,18 +10,17 @@ import difflib
 import fnmatch
 import hashlib
 import html
+import itertools
 import json
 import os
+import re
+import shutil
 import subprocess
+import sys
 import sysconfig
 import time
 import webbrowser
 from collections import defaultdict
-
-import itertools
-import re
-import shutil
-import sys
 from pathlib import Path
 
 __version__: str = "1.1.0"
@@ -1314,4 +1313,4 @@ def main() -> int:
 
 
 if __name__ == "__main__":
-    sys.exit(main())
+    raise SystemExit(main())

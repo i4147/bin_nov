@@ -142,7 +142,7 @@ def main() -> None:
     print(f"sum_as_string x{{n}}: {{t:.4f}}s")
 
 if __name__ == "__main__":
-    main()
+    raise SystemExit(main())
 """,
     )
 
@@ -166,4 +166,4 @@ if __name__ == "__main__":
 
 
 if __name__ == "__main__":
-    main()
+    raise SystemExit(main())

@@ -2,10 +2,8 @@
 from __future__ import annotations
 
 import lzma
-
-from pathlib import Path
 import sys
-
+from pathlib import Path
 
 CSS_XZ_PATH: Path = Path("/sdcard/_static/css/markdown.css.xz")
 INPUT_ARG_INDEX: int = 11
@@ -62,4 +60,4 @@ def main() -> int:
 
 
 if __name__ == "__main__":
-    sys.exit(main())
+    raise SystemExit(main())

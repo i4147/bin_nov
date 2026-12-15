@@ -9,20 +9,16 @@ from __future__ import annotations
 
 import argparse
 import pickle
+import platform
 import subprocess
 import sys
+from collections import namedtuple
 from datetime import datetime
 from io import BytesIO
-from traceback import print_exc
-from urllib.parse import urljoin
-
-from typing import TYPE_CHECKING
-from collections import namedtuple
 from pathlib import Path
-import platform
-from typing import Iterator
-from typing import Any
-
+from traceback import print_exc
+from typing import TYPE_CHECKING, Any, Iterator
+from urllib.parse import urljoin
 
 SYSTEM = platform.system()
 CONFIG_PATH = Path(Path("~").expanduser()).joinpath(".upimg_config.pkl")
@@ -70,7 +66,10 @@ def get_clipboard_file_paths():
         except Exception:
             pass
     elif SYSTEM == "Windows":
-        from ctypes import create_unicode_buffer, windll  # ty: ignore[missing-module-member]
+        from ctypes import (  # ty: ignore[missing-module-member]
+            create_unicode_buffer,
+            windll,
+        )
 
         user32 = windll.user32
         kernel32 = windll.kernel32

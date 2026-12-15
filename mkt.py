@@ -24,17 +24,13 @@ from __future__ import annotations
 
 import argparse
 import re
+import sys
 from datetime import datetime, timezone
-from typing import cast
+from pathlib import Path
+from typing import TYPE_CHECKING, Optional, cast
 from urllib.parse import urlparse
 
-import sys
-from pathlib import Path
-from typing import TYPE_CHECKING
-from typing import Optional
-
 from bs4 import BeautifulSoup, NavigableString, Tag
-
 
 TEMPLATES_DIR: str = "templates"
 DEFAULT_MAX_DEPTH: int = 6

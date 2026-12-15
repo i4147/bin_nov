@@ -5,9 +5,8 @@ Generate a Python script that scans a directory tree for files whose extensions 
 
 from __future__ import annotations
 
-import os
-
 import argparse
+import os
 import sys
 from dataclasses import dataclass
 from multiprocessing import Pool

@@ -12,13 +12,10 @@ Usage:
 
 from __future__ import annotations
 
+import re
 import sys
 from collections import OrderedDict
-
-from typing import TYPE_CHECKING
-import re
-from typing import Any, Iterable
-
+from typing import TYPE_CHECKING, Any, Iterable
 
 SECTION_RE = re.compile(r"^\s*\[([^\]]+)\]\s*(.*)$")
 KV_RE = re.compile(r"^(\s*)([^=\s]+)\s*=\s*(.*)$")
@@ -270,4 +267,4 @@ def main() -> None:
 
 
 if __name__ == "__main__":
-    main()
+    raise SystemExit(main())

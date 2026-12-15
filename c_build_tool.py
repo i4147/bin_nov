@@ -22,17 +22,14 @@ Command-line script:
 
 from __future__ import annotations
 
+import argparse
 import shlex
 import subprocess
+from collections.abc import Callable, Sequence
 from concurrent.futures import ProcessPoolExecutor, as_completed
-
-import argparse
 from dataclasses import dataclass
 from pathlib import Path
-from typing import TYPE_CHECKING
-from collections.abc import Callable, Sequence
-from typing import Any
-
+from typing import TYPE_CHECKING, Any
 
 TIMEOUT_SECONDS: int = 60
 COMPILERS: dict[str, str] = {

@@ -1,17 +1,16 @@
 #!/data/data/com.termux/files/usr/bin/env python
 from __future__ import annotations
 
+import argparse
 import io
 import os
+import re
 import shutil
 import subprocess
 import sys
-import argparse
 from dataclasses import dataclass, field
 from pathlib import Path
-import re
 from typing import Any, TextIO
-
 
 RESET: str = "\x1b[0m"
 GRID_COLOR: str = "\x1b[38;5;238m"

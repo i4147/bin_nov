@@ -24,13 +24,11 @@ from __future__ import annotations
 
 import argparse
 import json
+import subprocess
 import sys
 from datetime import datetime, timezone
-
-import subprocess
 from pathlib import Path
-from typing import TYPE_CHECKING
-from typing import Any, Sequence
+from typing import TYPE_CHECKING, Any, Sequence
 
 
 def run(

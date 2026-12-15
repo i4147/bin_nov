@@ -22,13 +22,12 @@ Optional third-party packages (all soft dependencies):
 
 from __future__ import annotations
 
-import io
-
 import argparse
 import bz2
 import contextlib
 import gzip
 import hashlib
+import io
 import logging
 import lzma
 import multiprocessing as mp

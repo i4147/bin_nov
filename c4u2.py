@@ -129,4 +129,4 @@ To update these packages, you can use: pip install --upgrade {" ".join([p[0] for
     else:
         cprint("All installed packages are up to date or could not be checked.", "green")
     end_time = time.time()
-    cprint(f"\nFinished in {end_time - start_time:.2f} seconds.", "blue")
+    cprint(f"\nFinished in {end_time - start_time:.2f} seconds.", color="blue")

@@ -19,18 +19,16 @@ Command-line script:
 
 from __future__ import annotations
 
-import json
-import sys
-import textwrap
-
 import argparse
 import ast
 import concurrent.futures as cf
-from pathlib import Path
+import json
 import re
+import sys
+import textwrap
+from pathlib import Path
 
 from dh import MAX_WORKERS
-
 
 OUTPUT_DIR: Path = Path.home() / "isaac" / "may" / "q1" / "prompts"
 MAX_LINE: int = 80

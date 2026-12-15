@@ -47,12 +47,10 @@ from __future__ import annotations
 
 import argparse
 import multiprocessing as mp
-
-from typing import TYPE_CHECKING
+import re
 from dataclasses import dataclass
 from pathlib import Path
-import re
-from typing import Any, Optional
+from typing import TYPE_CHECKING, Any, Optional
 
 
 @dataclass(slots=True)

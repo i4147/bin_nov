@@ -24,23 +24,18 @@ import bz2
 import fnmatch
 import gzip
 import lzma
+import multiprocessing as mp
 import os
 import re
 import shutil
 import struct
 import sys
+import tarfile
 import tempfile
 from concurrent.futures import ProcessPoolExecutor, ThreadPoolExecutor
 from decimal import Decimal
-from typing import cast
-
-import tarfile
-from typing import TYPE_CHECKING
-import multiprocessing as mp
 from pathlib import Path
-from typing import Literal, TypeVar
-from typing import BinaryIO, Callable, Final
-
+from typing import TYPE_CHECKING, BinaryIO, Callable, Final, Literal, TypeVar, cast
 
 Compressor = Literal["xz", "gz", "bz2", "zstd", "lz4", "snappy"]
 Method = Literal["mp-map", "mp-imap", "process-pool", "thread-pool"]

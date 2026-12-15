@@ -23,13 +23,10 @@ Command-line script:
 from __future__ import annotations
 
 import argparse
-from multiprocessing import Pool
-
-from typing import TYPE_CHECKING
-from pathlib import Path
 import re
-from typing import Any
-
+from multiprocessing import Pool
+from pathlib import Path
+from typing import TYPE_CHECKING, Any
 
 REPLACEMENTS: list[tuple[re.Pattern[str], str, bool, bool]] = [
     (

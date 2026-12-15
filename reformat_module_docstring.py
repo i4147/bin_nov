@@ -3,21 +3,20 @@
 
 from __future__ import annotations
 
+import argparse
 import difflib
-import textwrap
-from functools import partial
-
 import os
 import re
 import sys
+import textwrap
+from collections.abc import Callable, Sequence
+from functools import partial
+from pathlib import Path
 from typing import TYPE_CHECKING
 
 import libcst as cst
-from pathlib import Path
-from parallel_runner import FileFilter, TaskOutcome
-import argparse
-from collections.abc import Callable, Sequence
 from dh import TEXT_EXT
+from parallel_runner import FileFilter, TaskOutcome
 
 # Section headers recognised inside a docstring (matched as "Header:").
 SECTION_HEADERS: tuple[str, ...] = (
@@ -239,7 +238,6 @@ def process_file(
 ) -> TaskOutcome[None]:
     """Reformat one Python file or extracted text file inside a worker process."""
     from dh import atomic_write
-
     from parallel_runner import TaskOutcome
 
     rel: str = str(path.relative_to(root.resolve()))

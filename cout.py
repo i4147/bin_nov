@@ -22,19 +22,16 @@ Command-line script:
 
 from __future__ import annotations
 
+import argparse
 import sys
+from collections.abc import Iterator, Sequence
 from contextlib import ExitStack, suppress
+from dataclasses import dataclass
 from itertools import islice
 from multiprocessing import Pool
-from tempfile import NamedTemporaryFile
-
-import argparse
-from dataclasses import dataclass
 from pathlib import Path
-from typing import TYPE_CHECKING
-from typing import Any, Iterable
-from collections.abc import Iterator, Sequence
-
+from tempfile import NamedTemporaryFile
+from typing import TYPE_CHECKING, Any, Iterable
 
 POOL_SIZE: int = 8
 CHUNK_SIZE: int = 10_000

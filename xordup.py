@@ -1,9 +1,8 @@
 #!/data/data/com.termux/files/usr/bin/env python
 from __future__ import annotations
 
-from os import walk as os_walk
-
 import sys
+from os import walk as os_walk
 from pathlib import Path
 
 from dh import cprint, mpf

@@ -51,7 +51,7 @@ def process_file(path: Path) -> None:
     else:
         path.write_text(code, encoding="utf-8")
         diffsize = before - gsz(path)
-        cprint(f"{fsz(diffsize)}|removed :{removed}|inline :{inline}", "yellow")
+        cprint(f"{fsz(diffsize)}|removed :{removed}|inline :{inline}", color="yellow")
 
 
 def main() -> None:

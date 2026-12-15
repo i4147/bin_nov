@@ -28,7 +28,7 @@ def ocr_worker(q_in: Queue, q_out: Queue) -> None:
             cprint(f"frame {frame_id} --> {text}", color="cyan")
             txtfile.open("a", encoding="utf-8").write(text + "\n")
         else:
-            cprint(f"frame {frame_id} --> no text", "blue")
+            cprint(f"frame {frame_id} --> no text", color="blue")
         q_out.put((frame_id, text))
 
 

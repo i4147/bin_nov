@@ -4,21 +4,21 @@ from __future__ import annotations
 import argparse
 import re
 import sys
+from collections import Counter
 from functools import partial
 from multiprocessing import Pool, cpu_count
-
-from collections import Counter
 from pathlib import Path
-from typing import TYPE_CHECKING
-from typing import Any, Generator, Optional
-from loguru import logger
-from persian_tokenizer import PersianTokenizer
-from dh import TEXT_EXT
-from nltk.probability import FreqDist
+from typing import TYPE_CHECKING, Any, Generator, Optional
+
 import nltk
+from dh import TEXT_EXT
+from loguru import logger
+from nltk.probability import FreqDist
+from persian_tokenizer import PersianTokenizer
+
 DEFAULT_OUTPUT: str = "fa.txt"
 DEFAULT_MIN_LENGTH: int = 0
-NLTK_OK=True
+NLTK_OK = True
 
 PERSIAN_UNICODE_RANGE: str = "\u0600-\u06ff\u0670\u064b-\u065f\u200c"
 STOPWORDS: set[str] = {
@@ -115,10 +115,9 @@ def process_file(
 
         # Filter with _is_persian_word and optional stopwords
         filtered = [
-            w for w in fresult
-            if _is_persian_word(w)
-            and len(w) >= min_length
-            and (not remove_stopwords or w not in STOPWORDS)
+            w
+            for w in fresult
+            if _is_persian_word(w) and len(w) >= min_length and (not remove_stopwords or w not in STOPWORDS)
         ]
 
         if filtered:

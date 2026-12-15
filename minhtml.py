@@ -7,10 +7,13 @@ Walks the given roots (default: cwd), runs min-html on each HTML file with optio
 
 from __future__ import annotations
 
+import argparse
 import contextlib
 import fnmatch
 import glob as _glob
 import json
+import os
+import re
 import shutil
 import signal
 import stat
@@ -20,17 +23,12 @@ import tempfile
 import time
 import unicodedata
 from collections import defaultdict
-from concurrent.futures import ProcessPoolExecutor
-
-import argparse
-import os
-from datetime import timedelta
-from dataclasses import dataclass
-from pathlib import Path
-import re
-from typing import TYPE_CHECKING
-from typing import Any, TypeAlias
 from collections.abc import Sequence
+from concurrent.futures import ProcessPoolExecutor
+from dataclasses import dataclass
+from datetime import timedelta
+from pathlib import Path
+from typing import TYPE_CHECKING, Any, TypeAlias
 
 try:
     from unidecode import unidecode as _translit

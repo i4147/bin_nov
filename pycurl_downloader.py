@@ -11,9 +11,8 @@ Usage:
     python download.py urls.txt
 """
 
-import signal
-
 import multiprocessing as mp
+import signal
 import sys
 from pathlib import Path
 from urllib.parse import unquote, urlparse
@@ -189,4 +188,4 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    raise SystemExit(main())

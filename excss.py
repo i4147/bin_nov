@@ -31,7 +31,7 @@ def process_file(path) -> bool:
     soup = BeautifulSoup(html_content, "html.parser")
     styles = soup.find_all("style")
     if styles:
-        cprint(f"{[path.name]} : {len(styles)} styles found.", "green")
+        cprint(f"{[path.name]} : {len(styles)} styles found.", color="green")
         for style in styles:
             save_style(style.contents)
     return True

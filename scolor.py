@@ -1,15 +1,13 @@
 #!/data/data/com.termux/files/usr/bin/env python
 from __future__ import annotations
 
+import argparse
 import os
 import shutil
-from secrets import randbelow
-
-import argparse
 import subprocess
-from typing import TYPE_CHECKING
 import sys
-
+from secrets import randbelow
+from typing import TYPE_CHECKING
 
 RESET: str = "\033[0m"
 CLEAR_SCREEN: str = "\033[2J\033[H"
@@ -398,4 +396,4 @@ def main(argv: list[str] | None = None) -> int:
 
 
 if __name__ == "__main__":
-    sys.exit(main())
+    raise SystemExit(main())

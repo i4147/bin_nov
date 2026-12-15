@@ -9,6 +9,8 @@ problems, optionally rewrites them safely, and can act as a CI gate.
 
 from __future__ import annotations
 
+import argparse
+import ast
 import bz2
 import difflib
 import fnmatch
@@ -16,21 +18,17 @@ import gzip
 import io
 import lzma
 import os
+import re
 import stat
+import sys
 import tarfile
 import tempfile
 import tokenize
 import zipfile
 from concurrent.futures import ThreadPoolExecutor
-from pathlib import PurePosixPath
-
-import argparse
-import ast
-import re
-import sys
 from dataclasses import dataclass, field
+from pathlib import PurePosixPath
 from typing import Any, Iterable, List, Optional, Sequence, Tuple
-
 
 __version__: str = "1.0.0"
 
@@ -960,7 +958,7 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
 
 if __name__ == "__main__":
     try:
-        sys.exit(main())
+        raise SystemExit(main())
     except KeyboardInterrupt:
         print("\ninterrupted", file=sys.stderr)
         sys.exit(130)

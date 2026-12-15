@@ -1,11 +1,10 @@
 #!/data/data/com.termux/files/usr/bin/env python
 from __future__ import annotations
 
-import sys
-
 import contextlib
 import os
 import shutil
+import sys
 import tarfile
 from pathlib import Path
 

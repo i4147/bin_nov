@@ -7,25 +7,23 @@ Typer CLI with init/dev/new-script/wheel/setup/cargo/project command groups: sca
 
 from __future__ import annotations
 
+import configparser
 import json
 import re
 import shutil
 import subprocess
+import sys
 import tempfile
+import textwrap
 import zipfile
-from email.parser import Parser
-
-import configparser
-from typing import TYPE_CHECKING
 from dataclasses import dataclass, field
+from email.parser import Parser
 from enum import StrEnum
 from pathlib import Path
-import sys
-import textwrap
+from typing import TYPE_CHECKING, Annotated, Any, Iterable, NoReturn
 
-from rich.console import Console
 import typer
-from typing import Annotated, Any, Iterable, NoReturn
+from rich.console import Console
 
 try:
     import tomllib

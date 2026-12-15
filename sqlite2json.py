@@ -13,16 +13,13 @@ import json
 import math
 import os
 import shutil
+import sqlite3
+import sys
 import tempfile
 from concurrent.futures import ProcessPoolExecutor, as_completed
 from contextlib import closing
-
-import sqlite3
-import sys
 from pathlib import Path
-from typing import TYPE_CHECKING
-from typing import Any, Callable, TextIO
-
+from typing import TYPE_CHECKING, Any, Callable, TextIO
 
 BLOB_BASE64: str = "__blob_base64"
 BLOB_HEX: str = "__blob_hex"

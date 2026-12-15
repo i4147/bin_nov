@@ -54,22 +54,19 @@ Command-line script:
 
 from __future__ import annotations
 
+import argparse
+import ast
 import io
+import re
 import subprocess
+import sys
 import time
 import tokenize
 import unicodedata
 from functools import partial
-from textwrap import fill as _fill
-
-import argparse
-import ast
-import sys
-from typing import TYPE_CHECKING
 from pathlib import Path
-import re
-from typing import Optional
-
+from textwrap import fill as _fill
+from typing import TYPE_CHECKING, Optional
 
 _DOC_TOKENS: tuple[str, str] = ('"""', "'''")
 _FORMAT_STYLES: tuple[str, ...] = ("black", "isort", "autoflake", "autopep", "yapf")

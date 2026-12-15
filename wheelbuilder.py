@@ -14,11 +14,8 @@ import sys
 import tarfile
 import tempfile
 from multiprocessing import Pool, cpu_count
-
-from typing import TYPE_CHECKING
 from pathlib import Path
-from typing import Optional
-
+from typing import TYPE_CHECKING, Optional
 
 LOCAL_WHEELS: Path = Path("/sdcard/whl")
 

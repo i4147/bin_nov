@@ -22,18 +22,15 @@ Command-line script:
 
 from __future__ import annotations
 
+import argparse
 import concurrent.futures
 import contextlib
 import os
+import shutil
 import subprocess
 import sys
-
-import argparse
-from typing import TYPE_CHECKING, Any
 from pathlib import Path
-import shutil
-from typing import Callable, Optional, Sequence
-
+from typing import TYPE_CHECKING, Any, Callable, Optional, Sequence
 
 cv2: Any = None
 np: Any = None
@@ -57,10 +54,8 @@ except ImportError:
     pass
 try:
     import numpy as _np
-    from skimage import (
-        color as _ski_color,
-        io as _ski_io,
-    )
+    from skimage import color as _ski_color
+    from skimage import io as _ski_io
 
     ski_io = _ski_io
     ski_color = _ski_color

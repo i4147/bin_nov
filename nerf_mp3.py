@@ -18,11 +18,10 @@ Requirements:
 
 from __future__ import annotations
 
-import subprocess
-
 import argparse
 import json
 import multiprocessing as mp
+import subprocess
 import sys
 import time
 from dataclasses import dataclass

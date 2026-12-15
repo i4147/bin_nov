@@ -22,15 +22,12 @@ Command-line script:
 
 from __future__ import annotations
 
-import curses
-
 import argparse
+import curses
 import os
-
-from typing import TYPE_CHECKING
-from pathlib import Path
 import sys
-from typing import Any, Sequence
+from pathlib import Path
+from typing import TYPE_CHECKING, Any, Sequence
 
 try:
     from faprint import format_persian
