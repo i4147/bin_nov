@@ -183,7 +183,7 @@ def main(argv: list[str] | None = None) -> int:
                 return 1
         if not deps:
             parser.error("no dependencies found in the given arguments")
-        return run_once(frozenset(deps), args.apply)
+        return run_once(frozenset(deps), apply=True)
 
     # Interactive loop: collect, run, repeat until the user enters nothing.
     roots = site_packages()
@@ -197,7 +197,7 @@ def main(argv: list[str] | None = None) -> int:
             break
         deps = frozenset(normalize(n) for n in names)
         logger.info("running for {} dep(s)", len(deps))
-        run_once(deps, args.apply)
+        run_once(deps, apply=True)
         # loop continues automatically; press Enter next time to exit
     logger.info("done")
     return 0

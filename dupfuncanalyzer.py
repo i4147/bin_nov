@@ -166,8 +166,8 @@ def apply_refactoring(
 def main() -> None:
     parser = argparse.ArgumentParser(description="Detect and refactor duplicate functions")
     parser.add_argument(
-        "-a",
-        "--apply",
+        "-w",
+        "--write",
         action="store_true",
         help="Apply refactoring: remove duplicates and add imports",
     )
@@ -182,7 +182,7 @@ def main() -> None:
     repeated: list[RepeatedItem] = analyze_files(target_dirs)
     save_dh_module(repeated)
 
-    if args.apply:
+    if args.write:
         apply_refactoring(repeated, target_dirs)
         print(f"Saved {len(repeated)} functions to {DEFAULT_OUTPUT_NAME}")
     else:

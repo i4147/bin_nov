@@ -59,7 +59,9 @@ import tokenize as _tokenize
 from pathlib import Path
 
 import libcst as cst
-from dh import DOC_TH1, DOC_TH2
+
+DOC_TH1 = '"""'  # editor: """
+DOC_TH2 = "'''"  # editor: '''
 
 POOL_PROCESSES = 8
 CHUNK_SIZE = 4

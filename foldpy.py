@@ -56,7 +56,7 @@ def main() -> None:
     from rich.progress import Progress
 
     parser = argparse.ArgumentParser()
-    parser.add_argument("-a", "--apply", action="store_true")
+    parser.add_argument("-w", "--write", action="store_true")
     args = parser.parse_args()
     cwd = Path.cwd()
     files = list(cwd.glob("*.py"))
@@ -78,7 +78,7 @@ def main() -> None:
         print(f"{status}: {len(paths)} files")
         for p in paths:
             print(f"  {p.name}")
-    if args.apply:
+    if args.write:
         for status, paths in groups.items():
             if not paths:
                 continue

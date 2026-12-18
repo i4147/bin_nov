@@ -820,7 +820,7 @@ def process_file(path: Path, args: argparse.Namespace) -> FileResult:
                 tofile=str(path) + " (fixed)",
             )
         )
-    if args.apply:
+    if args.write:
         try:
             if args.backup:
                 atomic_write(path.with_name(path.name + ".bak"), raw)
@@ -907,7 +907,7 @@ def print_report(results: Sequence[FileResult], args: argparse.Namespace) -> int
     total_errors = sum(1 for r in results if r.error)
     if args.json:
         payload = {
-            "mode": "apply" if args.apply else "dry-run",
+            "mode": "apply" if args.write else "dry-run",
             "root": str(args.root),
             "scanned": len(results),
             "files_with_fixes": sum(1 for r in results if r.fixes),
@@ -946,9 +946,9 @@ def print_report(results: Sequence[FileResult], args: argparse.Namespace) -> int
                     print(f"{r.path}: {len(r.fixes)} fix(es) [{status}]")
                 if r.diff:
                     print(r.diff, end="")
-        mode = "apply" if args.apply else "dry-run"
+        mode = "apply" if args.write else "dry-run"
         print(f"scanned={len(results)} fixes={total_fixes} ambiguous={total_flags} errors={total_errors} mode={mode}")
-        if not args.apply and (total_fixes or total_flags):
+        if not args.write and (total_fixes or total_flags):
             print(DRY_RUN_HINT, file=sys.stderr)
         if total_flags:
             print(
@@ -988,8 +988,8 @@ def build_parser() -> argparse.ArgumentParser:
         help="file or directory to scan (default: current directory)",
     )
     parser.add_argument(
-        "-a",
-        "--apply",
+        "-w",
+        "--write",
         action="store_true",
         help="write fixes in place (default: dry run)",
     )

@@ -100,7 +100,7 @@ def cmd_by_ext(args: argparse.Namespace) -> int:
         dest: Path = root / folder / path.name
         if dest.resolve() != path.resolve():
             plan.append((path, dest))
-    execute_plan(plan, args.apply, args.cleanup, root)
+    execute_plan(plan, args.write, args.cleanup, root)
     for ext in sorted(stats):
         count, total = stats[ext]
         print(f"{ext:<15} : {count:4} file(s)  {fsz(total):>10}")
@@ -116,7 +116,7 @@ def cmd_by_initial(args: argparse.Namespace) -> int:
         dest: Path = root / initial_folder(path.name) / path.name
         if dest.resolve() != path.resolve():
             plan.append((path, dest))
-    execute_plan(plan, args.apply, args.cleanup, root)
+    execute_plan(plan, args.write, args.cleanup, root)
     return 0
 
 
@@ -147,7 +147,7 @@ def cmd_by_name(args: argparse.Namespace) -> int:
         for src in sorted(paths)
         if (root / group / src.name).resolve() != src.resolve()
     ]
-    execute_plan(plan, args.apply, False, root)
+    execute_plan(plan, args.write, False, root)
     return 0
 
 
@@ -173,7 +173,7 @@ def cmd_by_image_size(args: argparse.Namespace) -> int:
         dest: Path = root / f"{width}x{height}" / path.name
         if dest.resolve() != path.resolve():
             plan.append((path, dest))
-    execute_plan(plan, args.apply, False, root)
+    execute_plan(plan, args.write, False, root)
     return 0
 
 
@@ -224,11 +224,11 @@ def cmd_rename_by_parent(args: argparse.Namespace) -> int:
         dest: Path = path.parent / f"{path.parent.name}{path.suffix}"
         if dest == path or dest.exists():
             continue
-        print(f"{'rename' if args.apply else 'plan'}: {path} -> {dest}")
-        if args.apply:
+        print(f"{'rename' if args.write else 'plan'}: {path} -> {dest}")
+        if args.write:
             path.rename(dest)
         renamed += 1
-    if not args.apply and renamed:
+    if not args.write and renamed:
         print(f"Dry run: {renamed} rename(s) planned. Re-run with --apply.")
     return 0
 
@@ -237,7 +237,7 @@ def add_common(child: argparse.ArgumentParser, recursive_default: bool) -> None:
     """Shared --apply/--recursive/--cleanup options for movers."""
 
     child.add_argument("root", nargs="?", type=Path, default=Path.cwd())
-    child.add_argument("-a", "--apply", action="store_true", help="Actually move (default: dry-run plan)")
+    child.add_argument("-w", "--write", action="store_true", help="Actually move (default: dry-run plan)")
     child.add_argument(
         "-r",
         "--recursive",
@@ -262,11 +262,11 @@ def build_parser() -> argparse.ArgumentParser:
     bn = sub.add_parser("by-name", help="Group by normalized filename")
     bn.add_argument("root", nargs="?", type=Path, default=Path.cwd())
     bn.add_argument("-g", "--glob", default="*.lua", help="File pattern (original: *.lua)")
-    bn.add_argument("-A", "--apply", action="store_true")
+    bn.add_argument("-A", "--write", action="store_true")
     bn.set_defaults(handler=cmd_by_name)
     bs = sub.add_parser("by-image-size", help="Group images into <W>x<H>/ folders")
     bs.add_argument("root", nargs="?", type=Path, default=Path.cwd())
-    bs.add_argument("-p", "--apply", action="store_true")
+    bs.add_argument("-p", "--write", action="store_true")
     bs.set_defaults(handler=cmd_by_image_size)
     ld = sub.add_parser("leaf-dirs", help="Leaf dirs containing .py files (nosubdir)")
     ld.add_argument("root", nargs="?", type=Path, default=Path.cwd())
@@ -275,7 +275,7 @@ def build_parser() -> argparse.ArgumentParser:
     rp = sub.add_parser("rename-by-parent", help="README.pdf -> <parent>.pdf")
     rp.add_argument("root", nargs="?", type=Path, default=Path.cwd())
     rp.add_argument("-m", "--match", default="README.pdf", help="Filename suffix to match")
-    rp.add_argument("-P", "--apply", action="store_true")
+    rp.add_argument("-P", "--write", action="store_true")
     rp.set_defaults(handler=cmd_rename_by_parent)
     return parser
 

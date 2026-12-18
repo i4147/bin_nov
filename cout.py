@@ -1,24 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
 
-"""
-Comment out (or un-comment) a line range of a file. Applies the comment prefix that matches the file type (#, //, --, " ...), accepts ranges and stdin (-), and offers -r to un-comment, --dry-run, --output, --backup, --encoding and --preserve-shebang; the work is chunked across a pool.
-
-Usage:
-    cout FILE START [END] [-r] [--dry-run] [--backup]
-
-Positional arguments:
-    filename Path to file, or '-' for stdin/stdout. start_line Start line (1-based). end_line End line (inclusive); defaults to EOF.
-
-Options:
-    -r, --remove Remove the comment prefix from target lines. -n, --dry-run Report changes without writing. -o, --output Write to this file instead of replacing the input. -b, --backup Save <file>.bak before replacing. --comment-char Override the comment prefix. --encoding Text encoding (default: utf-8). --preserve-shebang Never comment line 1 if it starts with '#!'. --ranges Multiple ranges like '1-10,20,30-40' (overrides positionals). --strict Fail on decode errors instead of using surrogateescape. --no-stats Suppress the summary line.
-
-Examples:
-    $ cout script.py 10 25 $ cout script.py 10 25 -r
-
-Command-line script:
-    run python cout.py or the cout command.
-
-"""
 
 from __future__ import annotations
 
@@ -28,12 +9,11 @@ from collections.abc import Iterator, Sequence
 from contextlib import ExitStack, suppress
 from dataclasses import dataclass
 from itertools import islice
-from multiprocessing import Pool
 from pathlib import Path
 from tempfile import NamedTemporaryFile
 from typing import TYPE_CHECKING, Any, Iterable
+from loguru import logger
 
-POOL_SIZE: int = 8
 CHUNK_SIZE: int = 10_000
 SMALL_FILE_BYTES: int = 1 << 20
 DEFAULT_COMMENT: str = "#"
@@ -227,18 +207,13 @@ def _arg_iter(
         current += len(chunk)
 
 
-def _dispatch(arg_iter: Iterator[tuple], use_pool: bool) -> Iterator[ChunkResult]:
+def _dispatch(arg_iter: Iterator[tuple]) -> Iterator[ChunkResult]:
 
-    if use_pool:
-        with Pool(processes=POOL_SIZE) as pool:
-            yield from pool.imap(_worker, arg_iter, chunksize=1)
-    else:
-        for args in arg_iter:
-            yield _worker(args)
+    for args in arg_iter:
+        yield _worker(args)
 
 
 def _resolve_comment_char(file_path: Path | None, override: str | None) -> str:
-    from loguru import logger
 
     if override:
         return override
@@ -391,8 +366,6 @@ def _parse_args(
 
 def main(argv: Sequence[str] | None = None) -> int:
 
-    from loguru import logger
-
     args = list(argv) if argv is not None else sys.argv
     ns, file_path, ranges = _parse_args(args)
     is_stdin = file_path is None
@@ -413,7 +386,6 @@ def main(argv: Sequence[str] | None = None) -> int:
         write_encoding = "utf-8-sig"
     initial_stat = None if is_stdin else file_path.stat()
     file_size = initial_stat.st_size if initial_stat is not None else 0
-    use_pool = file_size >= SMALL_FILE_BYTES
     if ns.dry_run:
         mode = "dry-run"
     elif is_stdin:
@@ -433,7 +405,7 @@ def main(argv: Sequence[str] | None = None) -> int:
                 infile = stack.enter_context(file_path.open("r", encoding=read_encoding, errors=errors, newline=""))
             chunks = _chunk_iter(infile, CHUNK_SIZE)
             arg_iter = _arg_iter(chunks, ranges, comment_char, ns.remove, ns.preserve_shebang)
-            results = _dispatch(arg_iter, use_pool)
+            results = _dispatch(arg_iter)
             if mode == "dry-run":
                 for res in results:
                     _accumulate(total, res)

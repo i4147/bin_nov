@@ -1,9 +1,9 @@
 #!/data/data/com.termux/files/usr/bin/env python
-
-
 from __future__ import annotations
 
 import argparse
+import asyncio
+import inspect
 import json
 import random
 import re
@@ -11,25 +11,35 @@ import signal
 import sqlite3
 import sys
 import threading
-import time
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from pathlib import Path
-from typing import TYPE_CHECKING, Any, Callable, Sequence
+from typing import Any, Callable, Sequence
 
 from loguru import logger
-from pygoogletranslation import Translator
+from googletrans import Translator
+
+
+MAX_WORKERS = 4
 
 RETRY_ATTEMPTS: int = 4
 RETRY_DELAY: float = 0.6
 MAX_CHUNK_SIZE: int = 2000
 SAVE_INTERVAL: int = 10
-interrupted: bool = False
+
+stop_event: threading.Event = threading.Event()
+
+
+TARGET_SCRIPTS = re.compile(
+    "[\\u0400-\\u052F\\u2DE0-\\u2DFF\\uA640-\\uA69F\\u1C80-\\u1C8F\\u3400-\\u4DBF\\u4E00-\\u9FFF\\uF900-\\uFAFF\\u3040-\\u30FF\\u31F0-\\u31FF\\uAC00-\\uD7AF\\u1100-\\u11FF\\u3130-\\u318F\\u0600-\\u06FF\\u0750-\\u077F\\u08A0-\\u08FF]"
+)
+
+
+def contains_asian(text: str) -> bool:
+    return bool(TARGET_SCRIPTS.search(text))
 
 
 def signal_handler(signum: int, frame: Any) -> None:
-    global interrupted
-    interrupted = True
-    logger.warning("Received interrupt signal. Saving progress and exiting gracefully...")
+    stop_event.set()
 
 
 def create_chunks(lines: list[str], max_chunk_size: int) -> list[list[str]]:
@@ -65,7 +75,6 @@ def create_chunks(lines: list[str], max_chunk_size: int) -> list[list[str]]:
 
 class TranslationCache:
     def __init__(self, db_path: Path) -> None:
-
         self.db_path: Path = db_path.expanduser()
         self.db_path.parent.mkdir(parents=True, exist_ok=True)
         self.conn: sqlite3.Connection = sqlite3.connect(str(self.db_path), check_same_thread=False)
@@ -145,108 +154,138 @@ class TranslationCache:
             self.conn.close()
 
 
-def translate_text(text: str, source_lang: str, target_lang: str) -> str | None:
+def _close_translator_sync(translator: Translator) -> None:
+    """Close the underlying httpx client for googletrans 3.x (sync API)."""
+    client = getattr(translator, "client", None)
+    if client is None:
+        return
+    close = getattr(client, "close", None)
+    if close is not None:
+        try:
+            close()
+        except Exception as exc:
+            logger.debug("Could not close translator client (sync): {}", exc)
 
-    translator: Translator | None = None
 
+async def _close_translator_async(translator: Translator) -> None:
+    """Close the underlying httpx.AsyncClient for googletrans 4.x (async API)."""
+    client = getattr(translator, "client", None)
+    if client is None:
+        return
+    aclose = getattr(client, "aclose", None)
+    if aclose is not None:
+        try:
+            await aclose()
+            return
+        except Exception as exc:
+            logger.debug("Could not close translator client (async): {}", exc)
+            return
+    close = getattr(client, "close", None)
+    if close is not None:
+        try:
+            close()
+        except Exception as exc:
+            logger.debug("Could not close translator client (fallback): {}", exc)
+
+
+async def _await_translate(coro: Any, translator: Translator) -> Any:
     try:
-        for attempt in range(1, RETRY_ATTEMPTS + 1):
-            if interrupted:
+        return await coro
+    finally:
+        await _close_translator_async(translator)
+
+
+def _translate_once(text: str, source_lang: str, target_lang: str) -> str:
+    """Perform a single translation, auto-detecting sync vs async googletrans API."""
+    translator = Translator()
+    try:
+        result = translator.translate(text, src=source_lang, dest=target_lang)
+    except BaseException:
+        _close_translator_sync(translator)
+        raise
+
+    if inspect.iscoroutine(result):
+        # googletrans 4.x — async API. The coroutine and the client must be
+        # awaited/closed inside the same event loop, so use asyncio.run() once.
+        translated = asyncio.run(_await_translate(result, translator))
+    else:
+        # googletrans 3.x — sync API.
+        try:
+            translated = result
+        finally:
+            _close_translator_sync(translator)
+
+    text_out = getattr(translated, "text", None)
+    if not isinstance(text_out, str) or not text_out:
+        raise ValueError("Translator returned an empty result")
+    return text_out
+
+
+def translate_text(text: str, source_lang: str, target_lang: str) -> str | None:
+    for attempt in range(1, RETRY_ATTEMPTS + 1):
+        if stop_event.is_set():
+            return None
+
+        try:
+            translated_text = _translate_once(text, source_lang, target_lang)
+            logger.debug("{} -> {}", text[:60], translated_text[:60])
+            return translated_text
+
+        except Exception as exc:
+            if stop_event.is_set():
                 return None
 
-            try:
-                if translator is None:
-                    translator = Translator()
-
-                import asyncio
-
-                translated = asyncio.run(translator.translate(text, src=source_lang, dest=target_lang))
-
-                if translated is None or not isinstance(translated.text, str) or not translated.text:
-                    msg: str = "Translator returned an empty result"
-                    raise ValueError(msg)
-
-                print(f"{text} -> {translated.text}")
-                return translated.text
-
-            except Exception as exc:
-                if interrupted:
-                    return None
-
-                if attempt == RETRY_ATTEMPTS:
-                    logger.error(
-                        "Translation failed after {} attempts for '{}': {}",
-                        attempt,
-                        text[:60],
-                        exc,
-                    )
-                    break
-
-                delay: float = RETRY_DELAY * (2 ** (attempt - 1))
-                delay += random.uniform(0, delay * 0.25)
-                logger.warning(
-                    "Translate attempt {}/{} failed for '{}': {}; retrying in {}s",
+            if attempt == RETRY_ATTEMPTS:
+                logger.error(
+                    "Translation failed after {} attempts for '{}': {}",
                     attempt,
-                    RETRY_ATTEMPTS,
                     text[:60],
                     exc,
-                    delay,
                 )
-                time.sleep(delay)
+                break
 
-        return None
+            delay: float = RETRY_DELAY * (2 ** (attempt - 1))
+            delay += random.uniform(0, delay * 0.25)
+            logger.warning(
+                "Translate attempt {}/{} failed for '{}': {}; retrying in {:.2f}s",
+                attempt,
+                RETRY_ATTEMPTS,
+                text[:60],
+                exc,
+                delay,
+            )
 
-    finally:
-        if translator is not None:
-            try:
-                translator.client.close()
-            except Exception as exc:
-                logger.debug("Could not close translator client: {}", exc)
+            if stop_event.wait(delay):
+                return None
+
+    return None
 
 
 def translate_chunk_factory(source_lang: str, target_lang: str) -> Callable[[list[str]], tuple[list[str], str | None]]:
 
-    def translate_chunk(
-        chunk: list[str],
-    ) -> tuple[list[str], str | None]:
+    def translate_chunk(chunk: list[str]) -> tuple[list[str], str | None]:
         return chunk, translate_text("\n".join(chunk), source_lang, target_lang)
 
     return translate_chunk
 
 
-def save_json(
-    all_lines: list[str],
-    results: dict[str, str],
-    json_path: Path,
-) -> None:
-
+def save_json(all_lines: list[str], results: dict[str, str], json_path: Path) -> None:
     try:
         translations: dict[str, str] = {line: results.get(line, line) for line in all_lines}
-
         with json_path.open("w", encoding="utf-8") as file:
             json.dump(translations, file, ensure_ascii=False, indent=2)
             file.write("\n")
-
         logger.info("JSON saved: {}", json_path.name)
-
     except Exception as exc:
         logger.error("Error saving JSON: {}", exc)
 
 
 def main() -> int | None:
-
-    from dh import contains_asian  # upstream-only export
-    from dh import MAX_WORKERS
-
-    global interrupted
-
     signal.signal(signal.SIGINT, signal_handler)
     signal.signal(signal.SIGTERM, signal_handler)
 
     parser: argparse.ArgumentParser = argparse.ArgumentParser(
-        description=(
-            "Translate lines in a text file with persistent caching and save a headerless JSON translation map."
-        )
+        description="Translate lines in a text file with persistent caching and save a headerless JSON translation map."
     )
     parser.add_argument("-i", "--input", help="Input text file (one phrase per line)")
     parser.add_argument("-s", "--source", default="ru", help="Source language code (default: ru)")
@@ -256,6 +295,13 @@ def main() -> int | None:
         "--db",
         default="~/.translate/translate.db",
         help="SQLite DB path for cache (default: ~/.translate/translate.db)",
+    )
+    parser.add_argument(
+        "-w",
+        "--max-workers",
+        type=int,
+        default=MAX_WORKERS,
+        help=f"Max concurrent translation workers (default: {MAX_WORKERS})",
     )
     parser.add_argument(
         "-m",
@@ -271,18 +317,13 @@ def main() -> int | None:
         default=SAVE_INTERVAL,
         help=f"Save progress interval in seconds (default: {SAVE_INTERVAL})",
     )
-    parser.add_argument(
-        "-c",
-        "--cache-stats",
-        action="store_true",
-        help="Show cache statistics and exit",
-    )
+    parser.add_argument("-c", "--cache-stats", action="store_true", help="Show cache statistics and exit")
     args: argparse.Namespace = parser.parse_args()
 
     if not args.input and not args.cache_stats:
         parser.error("-i/--input is required unless --cache-stats is used")
 
-    if MAX_WORKERS < 1 or args.max_chunk_size < 1 or args.save_interval < 1:
+    if args.max_workers < 1 or args.max_chunk_size < 1 or args.save_interval < 1:
         parser.error("--max-workers, --max-chunk-size, and --save-interval must be positive")
 
     db_path: Path = Path(args.db).expanduser()
@@ -297,17 +338,14 @@ def main() -> int | None:
             print(f"Total entries: {stats['total_entries']}")
             print(f"Last updated: {stats['last_updated']}")
             print("Top language pairs:")
-
             if stats["pairs"]:
                 for pair in stats["pairs"]:
                     print(f"  {pair['source']} -> {pair['target']}: {pair['count']}")
             else:
                 print("  (no entries)")
-
             return 0
 
         input_path: Path = Path(args.input)
-
         if not input_path.exists():
             logger.error("Input file not found: {}", input_path)
             return 1
@@ -353,7 +391,6 @@ def main() -> int | None:
         logger.info("Cache hit: {}/{}", len(results), len(to_translate_unique))
 
         remaining: list[str] = [line for line in to_translate_unique if line not in results]
-
         json_path: Path = input_path.with_name(f"{input_path.stem}_{target_lang}.json")
 
         results_lock: threading.Lock = threading.Lock()
@@ -366,9 +403,9 @@ def main() -> int | None:
 
         save()
 
-        if remaining and not interrupted:
+        if remaining and not stop_event.is_set():
             chunks: list[list[str]] = create_chunks(remaining, args.max_chunk_size)
-            num_workers: int = min(MAX_WORKERS, len(chunks))
+            num_workers: int = min(args.max_workers, len(chunks))
             logger.info(
                 "Created {} chunk(s) from {} remaining lines (max {} chars per chunk), using {} worker(s)",
                 len(chunks),
@@ -395,13 +432,11 @@ def main() -> int | None:
                     }
                     total: int = len(future_to_chunk)
 
-                    for completed, future in enumerate(as_completed(future_to_chunk), 1):
-                        if interrupted:
-                            logger.info("Interrupted. Waiting for running tasks to complete...")
-
+                    for completed, future in enumerate(as_completed(future_to_chunk.keys()), 1):
+                        if stop_event.is_set():
+                            logger.info("Interrupted. Cancelling pending tasks and waiting for running ones...")
                             for pending_future in future_to_chunk:
                                 pending_future.cancel()
-
                             break
 
                         chunk: list[str] = future_to_chunk[future]
@@ -412,7 +447,6 @@ def main() -> int | None:
                             original_lines, translated_text = future.result()
 
                             translated_lines: list[str] = translated_text.splitlines() if translated_text else []
-
                             translations: dict[str, str] = {}
 
                             if translated_text and len(translated_lines) == len(original_lines):
@@ -420,8 +454,7 @@ def main() -> int | None:
                             else:
                                 if translated_text:
                                     logger.warning(
-                                        "Line-count mismatch "
-                                        "({} original vs {} translated); "
+                                        "Line-count mismatch ({} original vs {} translated); "
                                         "falling back to per-line translation",
                                         len(original_lines),
                                         len(translated_lines),
@@ -430,18 +463,13 @@ def main() -> int | None:
                                     logger.warning("Chunk translation failed; falling back to per-line translation")
 
                                 for line in original_lines:
-                                    if interrupted:
+                                    if stop_event.is_set():
                                         break
-
                                     text: str | None = translate_text(line, source_lang, target_lang)
-
                                     if text is not None:
                                         translations[line] = text
                                     else:
-                                        logger.error(
-                                            "Per-line translation failed for '{}'",
-                                            line[:50],
-                                        )
+                                        logger.error("Per-line translation failed for '{}'", line[:50])
 
                             with results_lock:
                                 results.update(translations)
@@ -469,26 +497,18 @@ def main() -> int | None:
             finally:
                 stop_saving.set()
                 save_thread.join()
-
                 if to_cache:
                     cache.set_many(to_cache, source_lang, target_lang)
-                    logger.info(
-                        "Saved {} new translations to cache",
-                        len(to_cache),
-                    )
+                    logger.info("Saved {} new translations to cache", len(to_cache))
 
         save()
 
-        if interrupted:
+        if stop_event.is_set():
             logger.warning("Process was interrupted. Progress has been saved; rerun to resume.")
             return 130
 
         translated_count: int = sum(1 for line in all_lines if line in results and results[line] != line)
-        logger.info(
-            "Translation complete: {}/{} lines changed",
-            translated_count,
-            len(all_lines),
-        )
+        logger.info("Translation complete: {}/{} lines changed", translated_count, len(all_lines))
         return 0
 
     finally:

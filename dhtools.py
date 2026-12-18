@@ -287,7 +287,7 @@ def cmd_reverse(args: argparse.Namespace) -> int:
         print("No Python files found to process.")
         return 0
 
-    mode = "APPLYING CHANGES" if args.apply else "DRY RUN"
+    mode = "APPLYING CHANGES" if args.write else "DRY RUN"
     print(f"Mode: {mode}")
     print(f"Processing {len(files)} Python files...\n")
 
@@ -297,7 +297,7 @@ def cmd_reverse(args: argparse.Namespace) -> int:
             dh_map,
             args.match,
             args.import_style,
-            args.apply,
+            args.write,
             args.prune_imports,
             args.verbose,
         )
@@ -313,7 +313,7 @@ def cmd_reverse(args: argparse.Namespace) -> int:
                 updated += 1
 
     print("=" * 40)
-    if args.apply:
+    if args.write:
         print(f"Updated {updated} files")
     else:
         print(f"Would update {updated} files (use -a/--apply to apply)")
@@ -500,11 +500,11 @@ def cmd_inline(args: argparse.Namespace) -> int:
         print("No Python files found to process.")
         return 0
 
-    mode = "APPLYING CHANGES" if args.apply else "DRY RUN"
+    mode = "APPLYING CHANGES" if args.write else "DRY RUN"
     print(f"Mode: {mode}")
     print(f"Processing {len(files)} Python files...\n")
 
-    worker_args = [(f, dh_map, args.apply) for f in files]
+    worker_args = [(f, dh_map, args.write) for f in files]
     updated = 0
     with ProcessPoolExecutor(max_workers=args.workers) as pool:
         for path, changed, msg in pool.map(_inline_worker, worker_args):
@@ -513,10 +513,10 @@ def cmd_inline(args: argparse.Namespace) -> int:
             if changed:
                 updated += 1
 
-    verb = "Updated" if args.apply else "Would update"
+    verb = "Updated" if args.write else "Would update"
     print("=" * 40)
     print(f"{verb} {updated} files")
-    if not args.apply and updated:
+    if not args.write and updated:
         print("(use -a/--apply to write changes)")
     return 0
 
@@ -693,8 +693,8 @@ def _build_parser() -> argparse.ArgumentParser:
         help="Files or directories to process (default: current directory).",
     )
     r.add_argument(
-        "-a",
-        "--apply",
+        "-w",
+        "--write",
         action="store_true",
         help="Write changes in place (default: dry-run).",
     )
@@ -748,8 +748,8 @@ def _build_parser() -> argparse.ArgumentParser:
         help="Files or directories to process (default: current directory).",
     )
     i.add_argument(
-        "-a",
-        "--apply",
+        "-w",
+        "--write",
         action="store_true",
         help="Write changes in place (default: dry-run).",
     )

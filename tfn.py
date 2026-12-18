@@ -125,20 +125,20 @@ Examples:
         """,
     )
     parser.add_argument(
-        "-a",
-        "--apply",
+        "-w",
+        "--write",
         action="store_true",
         help="Apply the renames (default is dry-run)",
     )
     parser.add_argument("--no-recursive", action="store_true", help="Don't process subdirectories")
     args = parser.parse_args()
     cwd = Path.cwd()
-    if args.apply:
+    if args.write:
         print("Applying renames...")
     else:
         print("Dry-run mode (no changes will be made). Use -a to apply.\n")
-    renamed_count = process_directory(cwd, recursive=not args.no_recursive, apply=args.apply)
-    if args.apply:
+    renamed_count = process_directory(cwd, recursive=not args.no_recursive, apply=args.write)
+    if args.write:
         print(f"\n{renamed_count} font file(s) renamed.")
     else:
         print(f"\n{renamed_count} font file(s) would be renamed.")

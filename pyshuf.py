@@ -103,6 +103,7 @@ def process_small_file(input_path: Path, output_path: Path, methods: list[str], 
         shuffled_lines = lines.copy()
         for _ in range(repeats):
             shuffle_lines(shuffled_lines, method)
+            print(shuffled_lines)
         target_path = output_path
         if output_path == input_path and len(methods) > 1:
             base, ext = (str(Path(input_path).with_suffix("")), Path(input_path).suffix)

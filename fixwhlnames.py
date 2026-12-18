@@ -225,8 +225,8 @@ def _build_arg_parser() -> argparse.ArgumentParser:
         help="Directory containing .whl files (default: current directory)",
     )
     parser.add_argument(
-        "--apply",
-        "-a",
+        "--write",
+        "-w",
         action="store_true",
         help="Actually rename files (dry run by default)",
     )
@@ -255,7 +255,7 @@ def main() -> int:
     else:
         fix_whl_files_by_metadata(
             directory=args.directory,
-            dry_run=not args.apply,
+            dry_run=not args.write,
             backup=not args.no_backup,
         )
     return 0

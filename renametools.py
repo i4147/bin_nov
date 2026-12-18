@@ -336,7 +336,7 @@ def cmd_clean_names(args: argparse.Namespace) -> int:
     prefix = _common_prefix(names)
     suffix = _common_suffix(names)
 
-    if args.apply:
+    if args.write:
         print("Preview & APPLY:")
     else:
         print("Preview (dry-run; use --apply to rename):")
@@ -352,14 +352,14 @@ def cmd_clean_names(args: argparse.Namespace) -> int:
             continue
         print(f"OLD: {original}   ->   NEW: {new_name}")
         changed += 1
-        if args.apply:
+        if args.write:
             target = f.with_name(new_name)
             if target.exists():
                 print(f"  SKIPPED (exists): {new_name}")
                 continue
             safe_rename(f, target, dry_run=False, verbose=False)
 
-    if not args.apply:
+    if not args.write:
         print("\nDry-run only. Use --apply to rename.")
     else:
         print(f"\nRenamed up to {changed} file(s).")
@@ -509,7 +509,7 @@ def cmd_suggest_names(args: argparse.Namespace) -> int:
     with ProcessPoolExecutor(max_workers=args.workers) as pool:
         results = list(pool.map(_analyze, py_files))
 
-    if args.apply:
+    if args.write:
         for s in results:
             if s.has_meaning or not s.suggestion:
                 continue
@@ -531,7 +531,7 @@ def cmd_suggest_names(args: argparse.Namespace) -> int:
     renames = sum(1 for s in results if s.renamed)
 
     print("=" * 78)
-    print(f"  Mode: {'APPLY' if args.apply else 'DRY RUN'}")
+    print(f"  Mode: {'APPLY' if args.write else 'DRY RUN'}")
     print(f"  Total files: {len(results)} | Meaningful: {meaningful} | Unnamed: {unnamed}")
     print(f"  Errors: {errors} | Renamed: {renames}")
     print("=" * 78)
@@ -745,7 +745,7 @@ def build_parser() -> argparse.ArgumentParser:
     )
     _add_paths(cn)
     cn.add_argument("-r", "--recursive", action="store_true", help="Recurse into subdirectories.")
-    cn.add_argument("--apply", action="store_true", help="Actually rename (default: dry-run).")
+    cn.add_argument("--write", action="store_true", help="Actually rename (default: dry-run).")
     cn.add_argument(
         "--pattern",
         action="append",
@@ -774,7 +774,7 @@ def build_parser() -> argparse.ArgumentParser:
         help="Suggest meaningful names for .py files from their docstrings.",
     )
     _add_paths(sn)
-    sn.add_argument("-a", "--apply", action="store_true", help="Rename files in place.")
+    sn.add_argument("-w", "--write", action="store_true", help="Rename files in place.")
     sn.add_argument("--workers", type=int, default=8, help="Worker processes (default: 8).")
 
     pnr = sub.add_parser("pnr", help="Remove / replace / template-number names.")

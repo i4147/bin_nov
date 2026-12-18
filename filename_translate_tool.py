@@ -160,7 +160,7 @@ def cmd_translate(args: argparse.Namespace) -> int:
         new_name: str = new_stem + path.suffix
         if new_name != path.name:
             plan.append((path, path.with_name(new_name)))
-    execute_renames(plan, args.apply)
+    execute_renames(plan, args.write)
     return 0
 
 
@@ -197,7 +197,7 @@ def cmd_finglish(args: argparse.Namespace) -> int:
     if not plan:
         print("Nothing to transliterate.")
         return 0
-    execute_renames(plan, args.apply)
+    execute_renames(plan, args.write)
     return 0
 
 
@@ -212,12 +212,12 @@ def build_parser() -> argparse.ArgumentParser:
     tr.add_argument("-t", "--target-lang", default="en")
     tr.add_argument("-S", "--space", default=" ", metavar="CHAR", help="Replace spaces with CHAR (e.g. _)")
     tr.add_argument("-i", "--include-dirs", action="store_true", help="Also rename directories")
-    tr.add_argument("-a", "--apply", action="store_true", help="Actually rename (default: dry run)")
+    tr.add_argument("-w", "--write", action="store_true", help="Actually rename (default: dry run)")
     tr.set_defaults(handler=cmd_translate)
     fi = sub.add_parser("finglish", help="Persian filenames -> Finglish (local)")
     fi.add_argument("root", nargs="?", type=Path, default=Path.cwd())
     fi.add_argument("-I", "--include-dirs", action="store_true")
-    fi.add_argument("-A", "--apply", action="store_true")
+    fi.add_argument("-A", "--write", action="store_true")
     fi.set_defaults(handler=cmd_finglish)
     return parser
 

@@ -19,7 +19,6 @@ CLIP_CMD = "termux-clipboard-get"
 
 
 def eprint(msg: str) -> None:
-    """Print to stderr with an immediate flush."""
     print(msg, file=sys.stderr, flush=True)
 
 

@@ -44,7 +44,7 @@ def find_lua_files(root: Path, script_path: Path) -> list[Path]:
 def main() -> None:
     parser = argparse.ArgumentParser(description="Group recursively collected Lua files into named folders.")
     parser.add_argument(
-        "--apply",
+        "--write",
         action="store_true",
         help="Actually move files. Without this flag, only show planned moves.",
     )
@@ -69,15 +69,15 @@ def main() -> None:
     for group_name, files in sorted(groups.items()):
         destination_dir = root / group_name
         print(f"\n[{group_name}]")
-        if args.apply:
+        if args.write:
             destination_dir.mkdir(parents=True, exist_ok=True)
         for source in sorted(files):
             destination = destination_dir / source.name
             destination = unique_destination(destination)
             print(f"  {source.relative_to(root)} -> {destination.relative_to(root)}")
-            if args.apply:
+            if args.write:
                 shutil.move(str(source), str(destination))
-    if not args.apply:
+    if not args.write:
         print("\nDry run only. Use --apply to perform the moves.")
 
 

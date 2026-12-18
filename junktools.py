@@ -436,7 +436,7 @@ def cmd_twins(args: argparse.Namespace) -> int:
             target, keeper = candidate, twin
         else:
             target, keeper = twin, candidate
-        if args.apply:
+        if args.write:
             try:
                 target.unlink()
                 print(f"[REMOVED] {target} (kept {keeper})")
@@ -447,7 +447,7 @@ def cmd_twins(args: argparse.Namespace) -> int:
             print(f"[DRY RUN] Would remove {target} (kept {keeper})")
     print("\n--- Summary ---")
     print(f"Checked: {checked}")
-    if args.apply:
+    if args.write:
         print(f"Removed: {removed}")
     else:
         print("Dry run only. No files removed.")
@@ -499,7 +499,7 @@ def build_parser() -> argparse.ArgumentParser:
         default="2",
         help="Which extension to delete when a twin exists (default 2)",
     )
-    p.add_argument("-A", "--apply", action="store_true", help="Actually delete files")
+    p.add_argument("-A", "--write", action="store_true", help="Actually delete files")
     p.add_argument("-I", "--interactive", action="store_true", help="Prompt for choice")
     p.set_defaults(func=cmd_twins)
     return parser

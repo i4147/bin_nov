@@ -754,7 +754,7 @@ def cmd_prune(args: argparse.Namespace) -> int:
         logger.warning("⚠️  No target files found")
         return 0
 
-    action = "applying" if args.apply else "scanning"
+    action = "applying" if args.write else "scanning"
     print(f"\n🔍 {action} {len(targets)} file(s)...")
     print("-" * 40)
 
@@ -763,7 +763,7 @@ def cmd_prune(args: argparse.Namespace) -> int:
     workers = args.workers or 8
 
     with multiprocessing.Pool(processes=workers) as pool:
-        async_results = [pool.apply_async(_prune_worker, (str(f), ref_hashes, args.apply)) for f in targets]
+        async_results = [pool.apply_async(_prune_worker, (str(f), ref_hashes, args.write)) for f in targets]
         for ar in async_results:
             res = ar.get()
             status = res["status"]
@@ -783,7 +783,7 @@ def cmd_prune(args: argparse.Namespace) -> int:
                 logger.error(f"❌ {res['file']}: {res['error']}")
 
     print("-" * 40)
-    if args.apply:
+    if args.write:
         print(f"✅ Removed {removed_count} duplicate(s)")
     else:
         print(f"ℹ️  Found {found_count} duplicate function(s)")
@@ -896,7 +896,7 @@ def build_parser() -> argparse.ArgumentParser:
         nargs="*",
         help="Target files/directories (default: current directory).",
     )
-    p.add_argument("-a", "--apply", action="store_true", help="Apply changes (default: dry-run).")
+    p.add_argument("-w", "--write", action="store_true", help="Apply changes (default: dry-run).")
     p.add_argument("--workers", type=int, default=8, help="Parallel worker count (default: 8).")
     p.set_defaults(func=cmd_prune)
 

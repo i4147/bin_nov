@@ -190,8 +190,8 @@ def parse_args() -> argparse.Namespace:
         help="files/directories to process; defaults to current directory",
     )
     parser.add_argument(
-        "-a",
-        "--apply",
+        "-w",
+        "--write",
         action="store_true",
         help="actually rename files/directories; default is dry-run",
     )
@@ -213,13 +213,13 @@ def main() -> None:
                 continue
             destination = unique_path(root.parent / new_name, set())
             print(f"{root} -> {destination}")
-            if args.apply:
+            if args.write:
                 try:
                     root.rename(destination)
                 except OSError as exc:
                     print(f"FAILED: {root}: {exc}")
         elif root.is_dir():
-            rename_tree(root, dry_run=not args.apply)
+            rename_tree(root, dry_run=not args.write)
 
 
 if __name__ == "__main__":

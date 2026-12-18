@@ -132,8 +132,8 @@ def main():
         description="Recursively find and fix 'invalid escape sequence' SyntaxWarnings in Python code."
     )
     parser.add_argument(
-        "-a",
-        "--apply",
+        "-w",
+        "--write",
         action="store_true",
         help="Update inplace in -a mode to fix issues (convert to raw regex)",
     )
@@ -162,7 +162,7 @@ def main():
         print("No Python files found.")
         sys.exit(0)
 
-    tasks = [(str(f), args.apply) for f in files]
+    tasks = [(str(f), args.write) for f in files]
 
     with mp.Pool(8) as pool:
         for filepath_str, has_issues, output_lines, new_content in pool.imap_unordered(check_and_fix_file, tasks):
@@ -170,7 +170,7 @@ def main():
                 for line in output_lines:
                     print(line)
 
-                if args.apply and new_content is not None:
+                if args.write and new_content is not None:
                     try:
                         with open(filepath_str, "w", encoding="utf-8") as f:
                             f.write(new_content)

@@ -167,7 +167,7 @@ def cmd_strip_text(args: argparse.Namespace) -> int:
         return 0
     print(f"Loaded {len(blocks)} pattern block(s) from {args.patterns}")
     files: list[Path] = text_files(args.root, args.patterns)
-    jobs: list[tuple[Path, list[str], bool]] = [(p, blocks, args.apply) for p in files]
+    jobs: list[tuple[Path, list[str], bool]] = [(p, blocks, args.write) for p in files]
     saved_total: int = 0
     changed: int = 0
     with ProcessPoolExecutor(max_workers=max(1, args.workers)) as pool:
@@ -175,10 +175,10 @@ def cmd_strip_text(args: argparse.Namespace) -> int:
             if before != after:
                 changed += 1
                 saved_total += before - after
-                verb: str = "updated" if args.apply else "would update"
+                verb: str = "updated" if args.write else "would update"
                 print(f"{path.name} {verb} (saved {fsz(before - after)})")
     print(
-        f"{changed}/{len(files)} file(s), saved {fsz(saved_total)}" + ("" if args.apply else " (dry run; add --apply)")
+        f"{changed}/{len(files)} file(s), saved {fsz(saved_total)}" + ("" if args.write else " (dry run; add --apply)")
     )
     return 0
 
@@ -226,7 +226,7 @@ def build_parser() -> argparse.ArgumentParser:
         default=MIN_BLANK_LINES,
         help="Blank lines separating pattern blocks (default: 3)",
     )
-    st.add_argument("-a", "--apply", action="store_true", help="Rewrite files (default: report)")
+    st.add_argument("-w", "--write", action="store_true", help="Rewrite files (default: report)")
     st.add_argument("-j", "--workers", type=int, default=8)
     st.set_defaults(handler=cmd_strip_text)
     return parser

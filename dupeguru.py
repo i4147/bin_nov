@@ -185,8 +185,8 @@ def main(argv: list[str] | None = None) -> int:
         help="Files or directories to scan (default: current directory)",
     )
     ap.add_argument(
-        "-a",
-        "--apply",
+        "-w",
+        "--write",
         action="store_true",
         help="Delete the duplicates (default: dry run)",
     )
@@ -245,7 +245,7 @@ def main(argv: list[str] | None = None) -> int:
         total_redundant += len(paths) - 1
         total_bytes += sz * (len(paths) - 1)
 
-    mode = "APPLY" if args.apply else "DRY-RUN"
+    mode = "APPLY" if args.write else "DRY-RUN"
     print(
         f"=== {mode}: {len(prepared)} group(s), {total_redundant} redundant "
         f"file(s), {human_size(total_bytes)} reclaimable ===\n"
@@ -257,7 +257,7 @@ def main(argv: list[str] | None = None) -> int:
         print(f"[Group {i}]  {human_size(sz)} each")
         print(f"  KEEP     {paths[0]}")
         for p in paths[1:]:
-            if args.apply:
+            if args.write:
                 try:
                     p.unlink()
                     print(f"  REMOVED  {p}")
@@ -269,7 +269,7 @@ def main(argv: list[str] | None = None) -> int:
                 print(f"  REMOVE   {p}")
         print()
 
-    if args.apply:
+    if args.write:
         print(f"Removed {removed} file(s), reclaimed {human_size(reclaimed)}.")
     else:
         print(f"Dry run complete. Re-run with -a/--apply to delete {total_redundant} file(s).")

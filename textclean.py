@@ -242,7 +242,7 @@ def cmd_pattern(args: argparse.Namespace) -> int:
         return 0
     print(f"Found {len(files)} text file(s) to process")
 
-    apply_changes = args.apply and not args.dry_run
+    apply_changes = args.write and not args.dry_run
 
     if not apply_changes:
         print("\nDRY RUN — files that contain the pattern:")
@@ -515,7 +515,7 @@ def build_parser() -> argparse.ArgumentParser:
         help="Use this literal pattern instead of --pattern-file.",
     )
     p.add_argument(
-        "--apply",
+        "--write",
         "--auto-remove",
         dest="apply",
         action="store_true",

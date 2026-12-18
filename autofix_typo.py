@@ -325,7 +325,7 @@ class TypoFixerWithLearning:
 
 def main() -> None:
     parser = argparse.ArgumentParser(description="Auto-fix typos with pattern learning")
-    parser.add_argument("--apply", action="store_true", help="Actually apply fixes")
+    parser.add_argument("--write", action="store_true", help="Actually apply fixes")
     parser.add_argument(
         "--interactive",
         action="store_true",
@@ -347,7 +347,7 @@ def main() -> None:
             else:
                 print(f"  {wrong} → {correct} (learned)")
         return
-    fixer = TypoFixerWithLearning(preview=not args.apply, learning_db=args.db)
+    fixer = TypoFixerWithLearning(preview=not args.write, learning_db=args.db)
     fixer.interactive_mode = args.interactive
     fixer.process_directory(args.dir)
 

@@ -307,8 +307,8 @@ def parse_args():
         ),
     )
     ap.add_argument(
-        "-a",
-        "--apply",
+        "-w",
+        "--write",
         action="store_true",
         help="actually move the archives (default is dry-run)",
     )
@@ -321,14 +321,14 @@ def main():
     cwd = Path.cwd()
     empty_dir = cwd / "empty"
 
-    if args.apply:
+    if args.write:
         empty_dir.mkdir(exist_ok=True)
 
     targets = sorted({
         p for pattern in TARGET_GLOBS for p in cwd.rglob(pattern) if p.is_file() and empty_dir not in p.parents
     })
 
-    mode = "APPLY" if args.apply else "DRY-RUN"
+    mode = "APPLY" if args.write else "DRY-RUN"
     print(f"[{mode}] scanning {len(targets)} archive(s) with {WORKERS} workers\n")
 
     matched = 0
@@ -341,7 +341,7 @@ def main():
             matched += 1
 
             rel = path.relative_to(cwd)
-            if not args.apply:
+            if not args.write:
                 print(f"WOULD MOVE  [{reason}]  {rel}")
                 continue
 
@@ -355,7 +355,7 @@ def main():
             print(f"MOVED  [{reason}]  {rel}  ->  empty/{dest.name}")
 
     print()
-    if args.apply:
+    if args.write:
         print(f"Moved {moved} of {len(targets)} archives into {empty_dir}")
     else:
         print(f"Dry run: {matched} of {len(targets)} archives would be moved. Re-run with -a / --apply to do it.")

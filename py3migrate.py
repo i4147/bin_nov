@@ -393,7 +393,7 @@ def cmd_refactor(args: argparse.Namespace) -> int:
         log.error("No fixers selected.")
         return 1
     print(f"Using {len(fixers)} fixer(s).")
-    if not args.apply:
+    if not args.write:
         print("Mode: DRY RUN (pass --apply to write)\n")
     else:
         print("Mode: APPLY\n")
@@ -407,7 +407,7 @@ def cmd_refactor(args: argparse.Namespace) -> int:
         _refactor_file,
         fixers=fixers,
         print_function=args.print_function,
-        apply=args.apply,
+        apply=args.write,
         diff_mode=args.diff_mode,
         max_diff_lines=args.max_diff_lines,
         ctx_chars=args.context_chars,
@@ -428,7 +428,7 @@ def cmd_refactor(args: argparse.Namespace) -> int:
                 failed += 1
 
     print("=" * 40)
-    if args.apply:
+    if args.write:
         print(f"Updated {changed} file(s); {failed} failure(s).")
     else:
         print(f"Would update {changed} file(s); {failed} failure(s).")
@@ -530,7 +530,7 @@ def cmd_fixprint(args: argparse.Namespace) -> int:
         print("No Python files found to process.")
         return 0
 
-    if not args.apply:
+    if not args.write:
         print("Mode: DRY RUN (pass --apply to write)\n")
     else:
         print("Mode: APPLY\n")
@@ -538,7 +538,7 @@ def cmd_fixprint(args: argparse.Namespace) -> int:
     worker = partial(
         _fixprint_file,
         do_all=args.all,
-        apply=args.apply,
+        apply=args.write,
         backup=args.backup,
         with_ruff=args.with_ruff,
     )
@@ -553,7 +553,7 @@ def cmd_fixprint(args: argparse.Namespace) -> int:
                 changed += 1
 
     print("=" * 40)
-    print(f"{'Updated' if args.apply else 'Would update'} {changed} file(s).")
+    print(f"{'Updated' if args.write else 'Would update'} {changed} file(s).")
     return 0
 
 
@@ -758,8 +758,8 @@ def build_parser() -> argparse.ArgumentParser:
     )
     _add_common_opts(r)
     r.add_argument(
-        "-a",
-        "--apply",
+        "-w",
+        "--write",
         action="store_true",
         help="Write changes in place (default: dry-run).",
     )
@@ -821,8 +821,8 @@ def build_parser() -> argparse.ArgumentParser:
     )
     _add_common_opts(f)
     f.add_argument(
-        "-a",
-        "--apply",
+        "-w",
+        "--write",
         action="store_true",
         help="Write changes in place (default: dry-run).",
     )

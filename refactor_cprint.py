@@ -72,14 +72,6 @@ class Colors:
 def _color_enabled(stream) -> bool:
     if not hasattr(stream, "isatty") or not stream.isatty():
         return False
-    if sys.platform == "win32":
-        try:
-            import ctypes
-
-            kernel32 = ctypes.windll.kernel32
-            kernel32.SetConsoleMode(kernel32.GetStdHandle(-11), 7)
-        except Exception:
-            return False
     return True
 
 

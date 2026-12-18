@@ -15,7 +15,7 @@ from tarfile import TarFile
 from urllib.parse import urlparse
 from zipfile import ZipFile
 
-import zstd
+import zstandard as zstd
 from dh import append_text, is_valid_url
 
 DEFAULT_MAX_MB = 15

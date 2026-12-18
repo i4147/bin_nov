@@ -114,7 +114,7 @@ def main() -> int:
     scope.add_argument("-e", "--ext", metavar="EXT", help="target files with this extension")
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument("-D", "--dry-run", action="store_true", help="only list matches (default)")
-    mode.add_argument("-a", "--apply", action="store_true", help="delete the matches")
+    mode.add_argument("-w", "--write", action="store_true", help="delete the matches")
     args = parser.parse_args()
     root = Path.cwd()
     if args.ext:
@@ -132,7 +132,7 @@ def main() -> int:
         logger.info(f"no {label} found under '{root}'")
         return 0
     total = len(targets)
-    if not args.apply:
+    if not args.write:
         logger.info(f"dry run: {total} {label} matched under '{root}' (use -a/--apply to delete)")
         would_free = 0
         for index, path in enumerate(sorted(targets), start=1):

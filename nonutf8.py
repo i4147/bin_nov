@@ -65,8 +65,8 @@ def main() -> int:
         description="Report files whose encoding is not UTF-8, recursively.",
     )
     parser.add_argument(
-        "-a",
-        "--apply",
+        "-w",
+        "--write",
         action="store_true",
         help="convert detected non-UTF-8 files to UTF-8 in place",
     )
@@ -85,14 +85,14 @@ def main() -> int:
             continue
         rel: Path = path.relative_to(root)
         found += 1
-        if args.apply:
+        if args.write:
             text: str = data.decode(enc)
             atomic_write(path, text.encode("utf-8"))
             converted += 1
             print(f"converted {rel} ({enc} -> utf-8)")
         else:
             print(f"non-utf8 {rel} ({enc})")
-    if args.apply:
+    if args.write:
         print(f"scanned {root}, non-utf8 found: {found}, converted: {converted}")
     else:
         print(f"scanned {root}, non-utf8 found: {found}")

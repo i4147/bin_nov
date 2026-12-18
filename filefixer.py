@@ -1045,9 +1045,9 @@ def cmd_fix(args: argparse.Namespace) -> int:
         return 0
 
     print(f"Scanning {len(files)} files using engines: {args.engines}")
-    print(f"Commit mode: {args.apply}")
+    print(f"Commit mode: {args.write}")
 
-    if args.apply and args.confirm:
+    if args.write and args.confirm:
         dry_results = run_fix_pass(files, args, apply=False)
         print_fix_summary(dry_results, verbose=args.verbose or args.debug)
         planned = [r for r in dry_results if r.action == "would-rename"]
@@ -1060,7 +1060,7 @@ def cmd_fix(args: argparse.Namespace) -> int:
             return 0
         results = run_fix_pass(files, args, apply=True)
     else:
-        results = run_fix_pass(files, args, apply=args.apply)
+        results = run_fix_pass(files, args, apply=args.write)
 
     print_fix_summary(results, verbose=args.verbose or args.debug)
     return 1 if any(r.action == "error" for r in results) else 0
@@ -1216,9 +1216,9 @@ def build_parser() -> argparse.ArgumentParser:
         help="Ignore paths and scan CWD (fix_ext.py behavior).",
     )
     fix.add_argument(
-        "--apply",
+        "--write",
         "--commit",
-        "-a",
+        "-w",
         action="store_true",
         dest="apply",
         help="Actually rename files.",

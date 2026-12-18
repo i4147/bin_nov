@@ -175,8 +175,8 @@ def parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
     parser.add_argument("reference", help="Reference file (functions to keep)")
     parser.add_argument("inputs", nargs="*", help="Target files/directories (default: .)")
     parser.add_argument(
-        "-a",
-        "--apply",
+        "-w",
+        "--write",
         action="store_true",
         help="Apply changes (default: dry-run)",
     )
@@ -212,7 +212,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         logger.warning("⚠️  No target files found")
         return 0
 
-    mode: str = "applying" if args.apply else "scanning"
+    mode: str = "applying" if args.write else "scanning"
     print(f"\n🔍 {mode} {len(target_files)} file(s)...")
     print("-" * 40)
 
@@ -221,7 +221,7 @@ def main(argv: Sequence[str] | None = None) -> int:
 
     with Pool(processes=POOL_SIZE) as pool:
         async_results: list[Any] = [
-            pool.apply_async(process_target_file, (f, ref_hashes, args.apply)) for f in target_files
+            pool.apply_async(process_target_file, (f, ref_hashes, args.write)) for f in target_files
         ]
         for async_result in async_results:
             result: dict[str, Any] = async_result.get()
@@ -242,7 +242,7 @@ def main(argv: Sequence[str] | None = None) -> int:
                 logger.error(f"❌ {result['file']}: {result['error']}")
 
     print("-" * 40)
-    if args.apply:
+    if args.write:
         print(f"✅ Removed {total_updated} duplicate(s)")
     else:
         print(f"ℹ️  Found {total_duplicates} duplicate function(s)")
