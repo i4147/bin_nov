@@ -12,6 +12,7 @@ import libcst as cst
 def _color(text, code):
     return f"\033[{code}m{text}\033[0m"
 
+
 YELLOW = "33"
 BOLD = "1"
 
@@ -93,8 +94,7 @@ def move_imports(module, misplaced_nodes):
             # Only remove the line if *every* statement on it is an import
             # that we want to move.
             for s in original_node.body:
-                if not (isinstance(s, (cst.Import, cst.ImportFrom))
-                        and s.lineno in line_nos):
+                if not (isinstance(s, (cst.Import, cst.ImportFrom)) and s.lineno in line_nos):
                     return updated_node
 
             self.moved.extend(original_node.body)
@@ -109,18 +109,18 @@ def move_imports(module, misplaced_nodes):
 
             # Keep module docstring first
             if body and isinstance(body[0], cst.SimpleStatementLine):
-                if (len(body[0].body) == 1
-                        and isinstance(body[0].body[0], cst.Expr)
-                        and isinstance(body[0].body[0].value,
-                                       (cst.SimpleString, cst.ConcatenatedString))):
+                if (
+                    len(body[0].body) == 1
+                    and isinstance(body[0].body[0], cst.Expr)
+                    and isinstance(body[0].body[0].value, (cst.SimpleString, cst.ConcatenatedString))
+                ):
                     insert_idx = 1
 
             # Insert after the last contiguous top-level import
             for i in range(insert_idx, len(body)):
                 stmt = body[i]
                 if isinstance(stmt, cst.SimpleStatementLine):
-                    if all(isinstance(s, (cst.Import, cst.ImportFrom))
-                           for s in stmt.body):
+                    if all(isinstance(s, (cst.Import, cst.ImportFrom)) for s in stmt.body):
                         insert_idx = i + 1
                     else:
                         break
@@ -129,8 +129,7 @@ def move_imports(module, misplaced_nodes):
                 else:
                     break
 
-            new_stmts = [cst.SimpleStatementLine(body=[imp])
-                         for imp in self.moved]
+            new_stmts = [cst.SimpleStatementLine(body=[imp]) for imp in self.moved]
             new_body = body[:insert_idx] + new_stmts + body[insert_idx:]
             return updated_node.with_changes(body=new_body)
 
@@ -159,19 +158,19 @@ def report_file(filename, source, misplaced_nodes):
 
 
 def show_diff(filename, old, new):
-    sys.stdout.writelines(difflib.unified_diff(
-        old.splitlines(keepends=True),
-        new.splitlines(keepends=True),
-        fromfile=f"a/{filename}",
-        tofile=f"b/{filename}",
-    ))
+    sys.stdout.writelines(
+        difflib.unified_diff(
+            old.splitlines(keepends=True),
+            new.splitlines(keepends=True),
+            fromfile=f"a/{filename}",
+            tofile=f"b/{filename}",
+        )
+    )
 
 
 def confirm(filename):
     while True:
-        resp = input(
-            f"\nMove misplaced imports in {filename} to top? [y/N] "
-        ).strip().lower()
+        resp = input(f"\nMove misplaced imports in {filename} to top? [y/N] ").strip().lower()
         if resp in ("", "n", "no"):
             return False
         if resp in ("y", "yes"):
@@ -191,19 +190,12 @@ def collect_files(paths):
 
 
 def main():
-    parser = argparse.ArgumentParser(
-        description="Report .py files that have imports not at head of file."
-    )
-    parser.add_argument("files", nargs="+",
-                        help="Files or directories to scan")
-    parser.add_argument("-i", "--interactive", action="store_true",
-                        help="Ask before moving each import")
-    parser.add_argument("--check", action="store_true",
-                        help="Exit with code 1 if any issues are found")
-    parser.add_argument("--diff", action="store_true",
-                        help="Show diff of proposed changes")
-    parser.add_argument("--write", action="store_true",
-                        help="Write changes back to files")
+    parser = argparse.ArgumentParser(description="Report .py files that have imports not at head of file.")
+    parser.add_argument("files", nargs="+", help="Files or directories to scan")
+    parser.add_argument("-i", "--interactive", action="store_true", help="Ask before moving each import")
+    parser.add_argument("--check", action="store_true", help="Exit with code 1 if any issues are found")
+    parser.add_argument("--diff", action="store_true", help="Show diff of proposed changes")
+    parser.add_argument("--write", action="store_true", help="Write changes back to files")
     args = parser.parse_args()
 
     files = collect_files(args.files)
@@ -237,8 +229,7 @@ def main():
 
         if moved_count < len(misplaced):
             print(
-                f"  (note: only {moved_count} of {len(misplaced)} "
-                f"detected imports are movable automatically)",
+                f"  (note: only {moved_count} of {len(misplaced)} detected imports are movable automatically)",
                 file=sys.stderr,
             )
 
@@ -258,4 +249,4 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    raise SystemExit(main())

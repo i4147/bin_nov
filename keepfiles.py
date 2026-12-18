@@ -52,28 +52,46 @@ def parse_args(argv: list[str]) -> argparse.Namespace:
     )
     p.add_argument("paths_file", type=Path, help="File containing one path per line.")
     p.add_argument(
-        "-e", "--ext", action="append", default=[], metavar="EXT",
+        "-e",
+        "--ext",
+        action="append",
+        default=[],
+        metavar="EXT",
         help="Keep only files with this extension (e.g. .py or py). "
-             "May be repeated or comma-separated: -e .py,sh -e .txt.",
+        "May be repeated or comma-separated: -e .py,sh -e .txt.",
     )
     p.add_argument(
-        "-o", "--output", type=Path, default=None, metavar="FILE",
+        "-o",
+        "--output",
+        type=Path,
+        default=None,
+        metavar="FILE",
         help="Write results to FILE instead of updating the input in place.",
     )
     p.add_argument(
-        "-r", "--removed", type=Path, default=None, metavar="FILE",
+        "-r",
+        "--removed",
+        type=Path,
+        default=None,
+        metavar="FILE",
         help="Also write the removed lines to FILE.",
     )
     p.add_argument(
-        "-n", "--dry-run", action="store_true",
+        "-n",
+        "--dry-run",
+        action="store_true",
         help="Do not write any file; only report what would happen.",
     )
     p.add_argument(
-        "-q", "--quiet", action="store_true",
+        "-q",
+        "--quiet",
+        action="store_true",
         help="Print summary counts only, not the list of removed lines.",
     )
     p.add_argument(
-        "-v", "--verbose", action="store_true",
+        "-v",
+        "--verbose",
+        action="store_true",
         help="Also list the kept lines.",
     )
     return p.parse_args(argv[1:])
@@ -120,16 +138,16 @@ def main(argv: list[str] | None = None) -> None:
     else:
         print("Removed 0 lines.", file=sys.stderr)
 
-    if args.verbose and kept:
-        print(f"Kept {len(kept)} line(s):", file=sys.stderr)
-        for line in kept:
-            print(f"  + {line}", file=sys.stderr)
-    else:
-        print(f"Kept {len(kept)} line(s).", file=sys.stderr)
+    #    if args.verbose and kept:
+    #        print(f"Kept {len(kept)} line(s):", file=sys.stderr)
+    #        for line in kept:
+    #            print(f"  + {line}", file=sys.stderr)
+    #    else:
+    #        print(f"Kept {len(kept)} line(s).", file=sys.stderr)
 
     if args.dry_run:
         print("Dry run: no files were modified.", file=sys.stderr)
 
 
 if __name__ == "__main__":
-    main()
+    raise SystemExit(main())

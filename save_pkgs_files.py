@@ -9,8 +9,8 @@ import subprocess
 import sys
 from pathlib import Path
 
-INPUT_FILE = Path("x11.txt")
-OUTPUT_FILE = Path("x11_files.txt")
+INPUT_FILE = Path(sys.argv[1].strip())
+OUTPUT_FILE = Path("list.txt")
 
 
 def list_pkg_files(pkg: str):
@@ -83,4 +83,4 @@ def main() -> int:
 
 
 if __name__ == "__main__":
-    sys.exit(main())
+    raise SystemExit(main())
