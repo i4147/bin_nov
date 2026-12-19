@@ -7,12 +7,12 @@ Render Markdown or text (file, URL, stdin) in the terminal with rich and a pager
 
 from __future__ import annotations
 
+import argparse
 import sys
 from pathlib import Path
-from typing import TYPE_CHECKING, Annotated, Any
+from typing import Any
 from urllib.request import urlopen
 
-import typer
 from rich.console import Console
 
 
@@ -140,24 +140,91 @@ def _render(
     flush_text()
 
 
-def main(
-    source: Annotated[str | None, "Markdown file path, URL, or '-' for stdin"] = None,
-    pager: Annotated[bool, "Page output when it exceeds terminal height"] = False,
-    pager_cmd: Annotated[str | None, "Custom pager command (e.g. 'less -R')"] = None,
-    syntax_theme: Annotated[str, "Pygments theme for code blocks"] = "monokai",
-    line_numbers: Annotated[bool, "Render line numbers in code blocks"] = True,
-    highlight: Annotated[bool, "Enable syntax highlighting for code blocks"] = True,
-    code_only: Annotated[bool, "Only print fenced code blocks"] = False,
-    default_language: Annotated[str, "Fallback language for un-tagged code fences"] = "python",
-    width: Annotated[int | None, "Console width override"] = None,
-    color: Annotated[bool, "Enable color output"] = True,
-    hyperlinks: Annotated[bool, "Enable terminal hyperlinks"] = True,
-    soft_wrap: Annotated[bool, "Word-wrap long lines inside code blocks"] = False,
-    tab_size: Annotated[int, "Tab expansion width"] = 4,
-    strip: Annotated[bool, "Render plain text (no markdown styling)"] = False,
-    output: Annotated[Path | None, "Write rendered output to file"] = None,
-    list_syntax_themes: Annotated[bool, "List available Pygments themes and exit"] = False,
-    verbose: Annotated[bool, "Verbose logging to stderr"] = False,
+def build_parser() -> argparse.ArgumentParser:
+
+    parser = argparse.ArgumentParser(
+        description="Render Markdown or text (file, URL, stdin) in the terminal with rich and a pager."
+    )
+    parser.add_argument(
+        "source", nargs="?", default=None, help="Markdown file path, URL, or '-' for stdin"
+    )
+    parser.add_argument(
+        "--pager",
+        action=argparse.BooleanOptionalAction,
+        default=False,
+        help="Page output when it exceeds terminal height",
+    )
+    parser.add_argument(
+        "--pager-cmd", default=None, metavar="CMD", help="Custom pager command (e.g. 'less -R')"
+    )
+    parser.add_argument(
+        "--syntax-theme", default="monokai", help="Pygments theme for code blocks"
+    )
+    parser.add_argument(
+        "--line-numbers",
+        action=argparse.BooleanOptionalAction,
+        default=True,
+        help="Render line numbers in code blocks",
+    )
+    parser.add_argument(
+        "--highlight",
+        action=argparse.BooleanOptionalAction,
+        default=True,
+        help="Enable syntax highlighting for code blocks",
+    )
+    parser.add_argument(
+        "--code-only", action="store_true", help="Only print fenced code blocks"
+    )
+    parser.add_argument(
+        "--default-language", default="python", help="Fallback language for un-tagged code fences"
+    )
+    parser.add_argument("--width", type=int, default=None, help="Console width override")
+    parser.add_argument(
+        "--color", action=argparse.BooleanOptionalAction, default=True, help="Enable color output"
+    )
+    parser.add_argument(
+        "--hyperlinks",
+        action=argparse.BooleanOptionalAction,
+        default=True,
+        help="Enable terminal hyperlinks",
+    )
+    parser.add_argument(
+        "--soft-wrap", action="store_true", help="Word-wrap long lines inside code blocks"
+    )
+    parser.add_argument("--tab-size", type=int, default=4, help="Tab expansion width")
+    parser.add_argument(
+        "--strip", action="store_true", help="Render plain text (no markdown styling)"
+    )
+    parser.add_argument(
+        "--output", type=Path, default=None, help="Write rendered output to file"
+    )
+    parser.add_argument(
+        "--list-syntax-themes", action="store_true", help="List available Pygments themes and exit"
+    )
+    parser.add_argument(
+        "--verbose", action="store_true", help="Verbose logging to stderr"
+    )
+    return parser
+
+
+def _run(
+    source: str | None = None,
+    pager: bool = False,
+    pager_cmd: str | None = None,
+    syntax_theme: str = "monokai",
+    line_numbers: bool = True,
+    highlight: bool = True,
+    code_only: bool = False,
+    default_language: str = "python",
+    width: int | None = None,
+    color: bool = True,
+    hyperlinks: bool = True,
+    soft_wrap: bool = False,
+    tab_size: int = 4,
+    strip: bool = False,
+    output: Path | None = None,
+    list_syntax_themes: bool = False,
+    verbose: bool = False,
 ) -> None:
 
     from loguru import logger
@@ -170,14 +237,14 @@ def main(
 
     if list_syntax_themes:
         for name in sorted(get_all_styles()):
-            typer.echo(name)
+            print(name)
         return
 
     try:
         content = _read_source(source or "-")
     except Exception:
         logger.opt(exception=True).error("Failed to read input")
-        raise typer.Exit(1)
+        raise SystemExit(1)
 
     out_handle = None
     try:
@@ -229,11 +296,17 @@ def main(
             _render(console, content, **render_kwargs)
     except Exception:
         logger.opt(exception=True).error("Rendering failed")
-        raise typer.Exit(1)
+        raise SystemExit(1)
     finally:
         if out_handle is not None:
             out_handle.close()
 
 
+def main(argv: list[str] | None = None) -> None:
+
+    args = build_parser().parse_args(argv)
+    _run(**vars(args))
+
+
 if __name__ == "__main__":
-    typer.run(main)
+    main()

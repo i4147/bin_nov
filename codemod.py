@@ -12,13 +12,13 @@ Default is dry-run; --write applies.
 
 from __future__ import annotations
 
+import argparse
 from concurrent.futures import ProcessPoolExecutor
 from functools import partial
 from pathlib import Path
 from typing import TYPE_CHECKING, NamedTuple
 
 import libcst as cst
-import typer
 
 LEGACY_COLORS: frozenset[str] = frozenset({
     "black",
@@ -120,21 +120,27 @@ def _collect(paths: list[Path]) -> list[Path]:
     return files
 
 
-app = typer.Typer(add_completion=False)
+def build_parser() -> argparse.ArgumentParser:
+    parser = argparse.ArgumentParser(
+        description="Codemod dh.cprint calls with legacy color names to keyword arguments."
+    )
+    parser.add_argument("paths", nargs="+", type=Path, help="Files or directories to scan.")
+    parser.add_argument(
+        "-w", "--write", action="store_true", help="Apply changes (default is dry-run)."
+    )
+    return parser
 
 
-@app.command()
-def main(
-    paths: list[Path] = typer.Argument(..., help="Files or directories to scan."),
-    write: bool = typer.Option(False, "-w", "--write", help="Apply changes (default is dry-run)."),
-) -> None:
+def main(argv: list[str] | None = None) -> None:
 
-    files = _collect(paths)
+    args = build_parser().parse_args(argv)
+
+    files = _collect(args.paths)
 
     workers = 4
     workers = max(1, min(workers, len(files)))
 
-    worker = partial(_process, write=write)
+    worker = partial(_process, write=args.write)
     results: list[_Result]
     if workers <= 1:
         results = [worker(f) for f in files]
@@ -142,19 +148,19 @@ def main(
         with ProcessPoolExecutor(max_workers=4) as ex:
             results = list(ex.map(worker, files, chunksize=16))
 
-    tag = "rewrote" if write else "would rewrite"
+    tag = "rewrote" if args.write else "would rewrite"
     total = 0
     for r in results:
         if r.note is not None:
-            typer.echo(f"  skip ({r.note}): {r.path}")
+            print(f"  skip ({r.note}): {r.path}")
             continue
         if r.changes:
-            typer.echo(f"{tag} {r.changes} call(s): {r.path}")
+            print(f"{tag} {r.changes} call(s): {r.path}")
             total += r.changes
 
-    suffix = "" if write else "  (dry-run)"
-    typer.echo(f"total: {total} rewrite(s){suffix}")
+    suffix = "" if args.write else "  (dry-run)"
+    print(f"total: {total} rewrite(s){suffix}")
 
 
 if __name__ == "__main__":
-    app()
+    main()
