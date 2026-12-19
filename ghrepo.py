@@ -3,7 +3,7 @@
 """
 Create, push and maintain GitHub repositories from the command line.
 
-Typer CLI with create/push/status/config commands.
+Argparse CLI with create/push/status/config commands.
 Uses the gh CLI when available and falls back to the REST API with a
 token from --token or an env file.
 
@@ -11,6 +11,7 @@ token from --token or an env file.
 
 from __future__ import annotations
 
+import argparse
 import json
 import os
 import shutil
@@ -20,9 +21,8 @@ import urllib.error
 import urllib.request
 from datetime import datetime
 from pathlib import Path
-from typing import TYPE_CHECKING, Annotated, Any, Literal, NoReturn, Optional
+from typing import Any, NoReturn, Optional
 
-import typer
 from loguru import logger
 from rich.console import Console
 
@@ -48,11 +48,6 @@ logger.add(
 )
 
 console = Console()
-app = typer.Typer(rich_markup_mode="rich", no_args_is_help=True, add_completion=False)
-
-TokenOpt = Annotated[Optional[str], typer.Option("-t", "--token", envvar="GITHUB_TOKEN", help="GitHub API token")]
-EnvFileOpt = Annotated[Path, typer.Option("-e", "--env-file", help="Env file path")]
-UsernameOpt = Annotated[str, typer.Option("-u", "--username", help="GitHub username")]
 
 
 def _run(cmd: list[str], cwd: Optional[Path] = None, check: bool = False) -> subprocess.CompletedProcess[str]:
@@ -161,6 +156,16 @@ def _load_token_file(env_file: Path) -> Optional[str]:
     return None
 
 
+def _prompt(text: str, default: Optional[str] = None) -> str:
+
+    suffix = f" [{default}]" if default is not None else ""
+    try:
+        raw = input(f"{text}{suffix}: ")
+    except EOFError:
+        return default if default is not None else ""
+    return raw.strip() or (default if default is not None else "")
+
+
 class GitHubClient:
     def __init__(self, token: Optional[str], username: str) -> None:
         self.token = token
@@ -257,42 +262,15 @@ def _build_client(token: Optional[str], env_file: Path, username: str) -> GitHub
 def _fail(msg: str, exc: Optional[Exception] = None) -> NoReturn:
     logger.error(f"{msg}: {exc}" if exc is not None else msg)
     console.print(f"[red]✗ {msg}[/red]")
-    raise typer.Exit(1)
+    raise SystemExit(1)
 
 
-def _version_cb(value: bool) -> None:
-    if value:
-        console.print(f"ghrepo [bold cyan]{__version__}[/bold cyan]")
-        raise typer.Exit
-
-
-@app.callback()
-def _main(
-    version: Annotated[
-        bool, typer.Option("-V", "--version", callback=_version_cb, is_eager=True, help="Show version")
-    ] = False,
-    verbose: Annotated[bool, typer.Option("--verbose", "-v", help="Enable debug logging to stderr")] = False,
-) -> None:
-
-    if verbose:
-        logger.add(sys.stderr, level="DEBUG", format="<level>{level}</level> | {message}")
-
-
-@app.command()
-def create(
-    name: Annotated[str, typer.Argument(help="Repository name")],
-    description: Annotated[str, typer.Option("-d", "--description", help="Repo description")] = DEFAULT_DESCRIPTION,
-    private: Annotated[bool, typer.Option("-p", "--private/--public", help="Visibility")] = False,
-    auto_init: Annotated[bool, typer.Option("-a", "--auto-init", help="Initialize with README")] = False,
-    token: TokenOpt = None,
-    env_file: EnvFileOpt = DEFAULT_ENV_FILE,
-    username: UsernameOpt = DEFAULT_USERNAME,
-) -> None:
+def _cmd_create(args: argparse.Namespace) -> int:
     from rich.panel import Panel
 
-    client = _build_client(token, env_file, username)
+    client = _build_client(args.token, args.env_file, args.username)
     try:
-        data = client.create(name, description, private, auto_init)
+        data = client.create(args.name, args.description, args.private, args.auto_init)
     except RuntimeError as exc:
         _fail("Failed to create repository", exc)
     console.print(
@@ -304,40 +282,32 @@ def create(
             border_style="green",
         )
     )
+    return 0
 
 
-@app.command()
-def push(
-    name: Annotated[Optional[str], typer.Argument(help="Repo name (default: cwd basename)")] = None,
-    branch: Annotated[str, typer.Option("--branch", "-b", help="Branch name")] = DEFAULT_BRANCH,
-    message: Annotated[Optional[str], typer.Option("-m", "--message", help="Commit message")] = None,
-    remote: Annotated[str, typer.Option("-r", "--remote", help="Remote name")] = "origin",
-    protocol: Annotated[Literal["ssh", "https"], typer.Option("-P", "--protocol", help="URL protocol")] = "ssh",
-    private: Annotated[bool, typer.Option("-R", "--private/--public", help="Visibility")] = False,
-    description: Annotated[Optional[str], typer.Option("-d", "--description", help="Repo description")] = None,
-    existing: Annotated[
-        Literal["ask", "merge", "new", "exit"],
-        typer.Option("-E", "--existing", help="Behavior when a git repo already exists"),
-    ] = "merge",
-    no_gitignore: Annotated[bool, typer.Option("-n", "--no-gitignore", help="Skip copying ~/.gitignore")] = False,
-    no_readme: Annotated[bool, typer.Option("-N", "--no-readme", help="Skip auto README creation")] = False,
-    no_commit: Annotated[bool, typer.Option("-o", "--no-commit", help="Skip commit step")] = False,
-    no_push: Annotated[bool, typer.Option("-O", "--no-push", help="Local-only: skip remote creation and push")] = False,
-    pull_rebase: Annotated[
-        bool, typer.Option("-U", "--pull-rebase/--no-pull-rebase", help="Auto-rebase on push rejection")
-    ] = True,
-    yes: Annotated[bool, typer.Option("--yes", "-y", help="Non-interactive mode")] = False,
-    token: TokenOpt = None,
-    env_file: EnvFileOpt = DEFAULT_ENV_FILE,
-    username: UsernameOpt = DEFAULT_USERNAME,
-    git_user: Annotated[str, typer.Option("-g", "--git-user", help="git user.name")] = DEFAULT_GIT_USER,
-    git_email: Annotated[str, typer.Option("-G", "--git-email", help="git user.email")] = DEFAULT_GIT_EMAIL,
-    global_gitignore: Annotated[
-        Path, typer.Option("-l", "--global-gitignore", help="Path to global .gitignore")
-    ] = DEFAULT_GLOBAL_GITIGNORE,
-) -> None:
-
+def _cmd_push(args: argparse.Namespace) -> int:
     from rich.panel import Panel
+
+    name: Optional[str] = args.name
+    branch: str = args.branch
+    message: Optional[str] = args.message
+    remote: str = args.remote
+    protocol: str = args.protocol
+    private: bool = args.private
+    description: Optional[str] = args.description
+    existing: str = args.existing
+    no_gitignore: bool = args.no_gitignore
+    no_readme: bool = args.no_readme
+    no_commit: bool = args.no_commit
+    no_push: bool = args.no_push
+    pull_rebase: bool = args.pull_rebase
+    yes: bool = args.yes
+    token: Optional[str] = args.token
+    env_file: Path = args.env_file
+    username: str = args.username
+    git_user: str = args.git_user
+    git_email: str = args.git_email
+    global_gitignore: Path = args.global_gitignore
 
     if not shutil.which("git"):
         _fail("git is not installed")
@@ -352,22 +322,22 @@ def push(
     if _is_git_repo(cwd):
         if existing == "exit":
             console.print("[yellow]• Repository exists (--existing=exit)[/yellow]")
-            return
+            return 0
         if existing == "new":
             if not name and yes:
                 _fail("--existing=new requires --name when --yes is set")
             if not name:
-                new_name = typer.prompt("New repository name").strip()
+                new_name = _prompt("New repository name").strip()
                 if not new_name:
                     _fail("Repository name cannot be empty")
                 repo_name = new_name
         elif existing == "ask" and not yes and sys.stdin.isatty():
             console.print("[yellow]• Git repo already exists.[/yellow]")
-            choice = typer.prompt("1=merge  2=new  3=exit", default="1")
+            choice = _prompt("1=merge  2=new  3=exit", default="1")
             if choice == "3":
-                return
+                return 0
             if choice == "2":
-                new_name = typer.prompt("New repository name").strip()
+                new_name = _prompt("New repository name").strip()
                 if not new_name:
                     _fail("Repository name cannot be empty")
                 repo_name = new_name
@@ -397,7 +367,7 @@ def push(
 
     if no_push:
         console.print("[green]✓ Local-only mode (--no-push)[/green]")
-        return
+        return 0
 
     try:
         if not client.repo_exists(repo_name):
@@ -434,10 +404,10 @@ def push(
             f"[bold]https://github.com/{username}/{repo_name}[/bold]", title="✓ Pushed to GitHub", border_style="green"
         )
     )
+    return 0
 
 
-@app.command()
-def status() -> None:
+def _cmd_status(args: argparse.Namespace) -> int:
     from rich.table import Table
 
     cwd = Path.cwd()
@@ -448,20 +418,21 @@ def status() -> None:
     if not _is_git_repo(cwd):
         table.add_row("Git", "[red]not initialized[/red]")
         console.print(table)
-        return
+        return 0
     table.add_row("Git", "[green]initialized[/green]")
     table.add_row("Branch", _current_branch(cwd))
     table.add_row("Remote origin", _get_remote(cwd, "origin") or "[dim](none)[/dim]")
     dirty = bool(_git(["status", "--porcelain"], cwd).stdout.strip())
     table.add_row("Dirty", "[yellow]yes[/yellow]" if dirty else "[green]no[/green]")
     console.print(table)
+    return 0
 
 
-@app.command(name="config")
-def config_cmd(env_file: EnvFileOpt = DEFAULT_ENV_FILE) -> None:
+def _cmd_config(args: argparse.Namespace) -> int:
 
     from rich.table import Table
 
+    env_file: Path = args.env_file
     git_bin = shutil.which("git")
     gh_bin = shutil.which("gh")
     token = _load_token_file(env_file) or os.environ.get("GITHUB_TOKEN")
@@ -476,17 +447,106 @@ def config_cmd(env_file: EnvFileOpt = DEFAULT_ENV_FILE) -> None:
     table.add_row("git", f"[green]✓ {git_bin}[/green]" if git_bin else "[red]✗ not found[/red]")
     table.add_row("Log file", str(LOG_DIR / "ghrepo.log"))
     console.print(table)
+    return 0
 
 
-def main() -> None:
+def build_parser() -> argparse.ArgumentParser:
+    parser = argparse.ArgumentParser(
+        prog="ghrepo",
+        description=(
+            "Create, push and maintain GitHub repositories from the command line. "
+            "Uses the gh CLI when available and falls back to the REST API with a token "
+            "from --token or an env file."
+        ),
+    )
+    parser.add_argument("-V", "--version", action="version", version=f"ghrepo {__version__}")
+    parser.add_argument("-v", "--verbose", action="store_true", help="Enable debug logging to stderr")
+    sub = parser.add_subparsers(dest="command", metavar="COMMAND")
+    sub.required = True
+
+    p = sub.add_parser("create", help="Create a new GitHub repository")
+    p.add_argument("name", help="Repository name")
+    p.add_argument("-d", "--description", default=DEFAULT_DESCRIPTION, help="Repo description")
+    vis = p.add_mutually_exclusive_group()
+    vis.add_argument("-p", "--private", dest="private", action="store_true", help="Visibility: private")
+    vis.add_argument("--public", dest="private", action="store_false", help="Visibility: public")
+    p.set_defaults(private=False)
+    p.add_argument("-a", "--auto-init", dest="auto_init", action="store_true", help="Initialize with README")
+    p.add_argument("-t", "--token", default=None, help="GitHub API token (or GITHUB_TOKEN env var)")
+    p.add_argument("-e", "--env-file", dest="env_file", type=Path, default=DEFAULT_ENV_FILE, help="Env file path")
+    p.add_argument("-u", "--username", default=DEFAULT_USERNAME, help="GitHub username")
+    p.set_defaults(func=_cmd_create)
+
+    p = sub.add_parser("push", help="Init, commit and push the current directory to GitHub")
+    p.add_argument("name", nargs="?", default=None, help="Repo name (default: cwd basename)")
+    p.add_argument("-b", "--branch", default=DEFAULT_BRANCH, help="Branch name")
+    p.add_argument("-m", "--message", default=None, help="Commit message")
+    p.add_argument("-r", "--remote", default="origin", help="Remote name")
+    p.add_argument("-P", "--protocol", choices=("ssh", "https"), default="ssh", help="URL protocol")
+    vis = p.add_mutually_exclusive_group()
+    vis.add_argument("-R", "--private", dest="private", action="store_true", help="Visibility: private")
+    vis.add_argument("--public", dest="private", action="store_false", help="Visibility: public")
+    p.set_defaults(private=False)
+    p.add_argument("-d", "--description", default=None, help="Repo description")
+    p.add_argument(
+        "-E",
+        "--existing",
+        choices=("ask", "merge", "new", "exit"),
+        default="merge",
+        help="Behavior when a git repo already exists",
+    )
+    p.add_argument("-n", "--no-gitignore", dest="no_gitignore", action="store_true", help="Skip copying ~/.gitignore")
+    p.add_argument("-N", "--no-readme", dest="no_readme", action="store_true", help="Skip auto README creation")
+    p.add_argument("-o", "--no-commit", dest="no_commit", action="store_true", help="Skip commit step")
+    p.add_argument("-O", "--no-push", dest="no_push", action="store_true", help="Local-only: skip remote creation and push")
+    p.add_argument(
+        "-U",
+        "--pull-rebase",
+        dest="pull_rebase",
+        action=argparse.BooleanOptionalAction,
+        default=True,
+        help="Auto-rebase on push rejection",
+    )
+    p.add_argument("-y", "--yes", action="store_true", help="Non-interactive mode")
+    p.add_argument("-t", "--token", default=None, help="GitHub API token (or GITHUB_TOKEN env var)")
+    p.add_argument("-e", "--env-file", dest="env_file", type=Path, default=DEFAULT_ENV_FILE, help="Env file path")
+    p.add_argument("-u", "--username", default=DEFAULT_USERNAME, help="GitHub username")
+    p.add_argument("-g", "--git-user", dest="git_user", default=DEFAULT_GIT_USER, help="git user.name")
+    p.add_argument("-G", "--git-email", dest="git_email", default=DEFAULT_GIT_EMAIL, help="git user.email")
+    p.add_argument(
+        "-l",
+        "--global-gitignore",
+        dest="global_gitignore",
+        type=Path,
+        default=DEFAULT_GLOBAL_GITIGNORE,
+        help="Path to global .gitignore",
+    )
+    p.set_defaults(func=_cmd_push)
+
+    p = sub.add_parser("status", help="Show local repository status")
+    p.set_defaults(func=_cmd_status)
+
+    p = sub.add_parser("config", help="Show configuration")
+    p.add_argument("-e", "--env-file", dest="env_file", type=Path, default=DEFAULT_ENV_FILE, help="Env file path")
+    p.set_defaults(func=_cmd_config)
+
+    return parser
+
+
+def main(argv: Optional[list[str]] = None) -> int:
+    parser = build_parser()
+    args = parser.parse_args(argv)
     try:
-        app()
+        if args.verbose:
+            logger.add(sys.stderr, level="DEBUG", format="<level>{level}</level> | {message}")
+        args.func(args)
+        return 0
     except SystemExit:
         raise
     except Exception as exc:
         logger.exception("Unexpected failure")
         console.print(f"[red]✗ Unexpected error: {exc}[/red]")
-        raise SystemExit(1)
+        raise SystemExit(1) from exc
 
 
 if __name__ == "__main__":
