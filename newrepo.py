@@ -411,68 +411,8 @@ class PyGithubBackend(GitBackend):
         self.run_command(["git", "pull", "origin", branch, "--rebase"])
 
 
-class TyperBackend(GitBackend):
-    def __init__(self):
-        try:
-            import typer
-
-            self.typer = typer
-        except ImportError:
-            raise ImportError("typer not installed")
-
-    def run_command(self, cmd, check=True):
-        print(f"Running: {' '.join(cmd)}")
-        result = subprocess.run(cmd, capture_output=True, text=True)
-        if check and result.returncode != 0:
-            print(f"Error: {result.stderr}")
-            sys.exit(1)
-        return result
-
-    def is_git_repo(self) -> bool:
-        result = subprocess.run(["git", "rev-parse", "--git-dir"], capture_output=True, text=True)
-        return result.returncode == 0
-
-    def get_dir_name(self) -> str:
-        return os.path.basename(os.getcwd())
-
-    def init_repo(self):
-        self.run_command(["git", "init"])
-
-    def get_remote_url(self) -> Optional[str]:
-        result = subprocess.run(["git", "remote", "get-url", "origin"], capture_output=True, text=True)
-        return result.stdout.strip() if result.returncode == 0 else None
-
-    def create_remote_repo(self, repo_name: str):
-        self.run_command(["gh", "repo", "create", repo_name, "--public", "--source=."])
-
-    def fetch_origin(self) -> bool:
-        result = subprocess.run(["git", "fetch", "origin"], capture_output=True, text=True)
-        return result.returncode == 0
-
-    def add_all_files(self):
-        self.run_command(["git", "add", "-A"])
-
-    def has_changes(self) -> bool:
-        status = subprocess.run(["git", "status", "--porcelain"], capture_output=True, text=True)
-        return bool(status.stdout.strip())
-
-    def commit(self, message: str):
-        self.run_command(["git", "commit", "-m", message])
-
-    def get_current_branch(self) -> str:
-        branch_result = subprocess.run(["git", "branch", "--show-current"], capture_output=True, text=True)
-        return branch_result.stdout.strip() if branch_result.returncode == 0 else "main"
-
-    def push_upstream(self, branch: str) -> tuple[bool, Optional[str]]:
-        push_result = subprocess.run(
-            ["git", "push", "--set-upstream", "origin", branch], capture_output=True, text=True
-        )
-        if push_result.returncode == 0:
-            return True, None
-        return False, push_result.stderr
-
-    def pull_rebase(self, branch: str):
-        self.run_command(["git", "pull", "origin", branch, "--rebase"])
+class TyperBackend(SubprocessBackend):
+    """Alias backend: typer is a CLI framework, not a git backend -> subprocess."""
 
 
 class GhBackend(GitBackend):
