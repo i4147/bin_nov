@@ -3,7 +3,7 @@
 """
 Toolkit for Python packaging and project tasks.
 
-Typer CLI with init/dev/new-script/wheel/setup/cargo/project command
+Argparse CLI with init/dev/new-script/wheel/setup/cargo/project command
 groups: scaffolds projects and scripts, generates setup.py from
 various sources, inspects wheels and Cargo.lock files.
 
@@ -11,6 +11,7 @@ various sources, inspects wheels and Cargo.lock files.
 
 from __future__ import annotations
 
+import argparse
 import configparser
 import json
 import re
@@ -24,9 +25,8 @@ from dataclasses import dataclass, field
 from email.parser import Parser
 from enum import StrEnum
 from pathlib import Path
-from typing import TYPE_CHECKING, Annotated, Any, Iterable, NoReturn
+from typing import Any, Iterable, NoReturn
 
-import typer
 from rich.console import Console
 
 try:
@@ -56,13 +56,6 @@ class SetupStyle(StrEnum):
     runtime = "runtime"
 
 
-app = typer.Typer(no_args_is_help=True, rich_markup_mode="rich")
-setup_app = typer.Typer(no_args_is_help=True, help="Generate setup.py from various sources")
-cargo_app = typer.Typer(no_args_is_help=True, help="Cargo.lock utilities")
-app.add_typer(setup_app, name="setup")
-app.add_typer(cargo_app, name="cargo")
-
-
 def _init_logging(verbose: bool) -> None:
     from loguru import logger
 
@@ -79,7 +72,7 @@ def _fail(msg: str, code: int = 1) -> NoReturn:
     from loguru import logger
 
     logger.error(msg)
-    raise typer.Exit(code)
+    raise SystemExit(code)
 
 
 def _read_text(path: Path) -> str:
@@ -1277,27 +1270,19 @@ def _scaffold_setuptools_cfg(cfg: InitConfig, target: Path) -> None:
     )
 
 
-@app.callback()
-def _main_callback(
-    verbose: Annotated[bool, typer.Option("--verbose", "-v", help="Enable debug logging")] = False,
-) -> None:
-    _init_logging(verbose)
-
-
-@app.command("init")
-def init_cmd(
-    name: Annotated[str, typer.Argument(help="Project directory name")],
-    style: Annotated[InitStyle, typer.Option("-s", "--style")] = InitStyle.setuptools_src,
-    version: Annotated[str, typer.Option("-V", "--version")] = "0.1.0",
-    description: Annotated[str, typer.Option("-d", "--description")] = "",
-    author: Annotated[str | None, typer.Option("-a", "--author")] = None,
-    email: Annotated[str | None, typer.Option("-e", "--email")] = None,
-    url: Annotated[str | None, typer.Option("-u", "--url")] = None,
-    requires_python: Annotated[str, typer.Option("-r", "--requires-python")] = ">=3.11",
-    simple_cli: Annotated[bool, typer.Option("-S", "--simple-cli")] = False,
-    force: Annotated[bool, typer.Option("--force", "-f")] = False,
-) -> None:
+def _cmd_init(args: argparse.Namespace) -> None:
     from rich.panel import Panel
+
+    name: str = args.name
+    style: InitStyle = args.style
+    version: str = args.version
+    description: str = args.description
+    author: str | None = args.author
+    email: str | None = args.email
+    url: str | None = args.url
+    requires_python: str = args.requires_python
+    simple_cli: bool = args.simple_cli
+    force: bool = args.force
 
     target = Path(name)
     if target.exists() and not force:
@@ -1330,15 +1315,14 @@ def init_cmd(
     )
 
 
-@app.command("dev")
-def dev_cmd(
-    path: Annotated[Path, typer.Argument()] = Path(),
-    install_hooks: Annotated[bool, typer.Option("-I", "--install-hooks", help="Install pre-commit hooks")] = False,
-) -> None:
+def _cmd_dev(args: argparse.Namespace) -> None:
 
     from dh import atomic_write
     from loguru import logger
     from rich.panel import Panel
+
+    path: Path = args.path
+    install_hooks: bool = args.install_hooks
 
     project = path.expanduser().resolve()
     if not project.exists():
@@ -1395,12 +1379,11 @@ def dev_cmd(
     )
 
 
-@app.command("new-script")
-def new_script_cmd(
-    path: Annotated[Path, typer.Argument(help="Path to the new script")],
-    force: Annotated[bool, typer.Option("--force", "-f")] = False,
-) -> None:
+def _cmd_new_script(args: argparse.Namespace) -> None:
     from dh import atomic_write
+
+    path: Path = args.path
+    force: bool = args.force
 
     if path.exists() and not force:
         _fail(f"{path} exists (use --force)")
@@ -1409,15 +1392,14 @@ def new_script_cmd(
     console.print(f"[green]✓[/green] Created executable script: [cyan]{path}[/cyan]")
 
 
-@setup_app.command("pyproject")
-def setup_pyproject(
-    path: Annotated[Path, typer.Argument(help="Path to pyproject.toml or its directory")] = Path(),
-    style: Annotated[SetupStyle, typer.Option("-t", "--style")] = SetupStyle.detailed,
-    with_cfg: Annotated[bool, typer.Option("-w", "--with-cfg", help="Read setup.cfg (detailed only)")] = False,
-    force: Annotated[bool, typer.Option("--force", "-f")] = False,
-    preview: Annotated[bool, typer.Option("-p", "--preview", help="Show generated content")] = False,
-) -> None:
+def _cmd_setup_pyproject(args: argparse.Namespace) -> None:
     from rich.panel import Panel
+
+    path: Path = args.path
+    style: SetupStyle = args.style
+    with_cfg: bool = args.with_cfg
+    force: bool = args.force
+    preview: bool = args.preview
 
     target = path.expanduser().resolve()
     pyproject_path = target if target.is_file() else target / "pyproject.toml"
@@ -1442,18 +1424,17 @@ def setup_pyproject(
         console.print(Panel(content, title=f"setup.py ({style.value})", border_style="cyan"))
     out = root / "setup.py"
     if not _write_text(out, content, force=force):
-        raise typer.Exit(1)
+        raise SystemExit(1)
     console.print(f"[green]✓[/green] Created [cyan]{out}[/cyan]")
 
 
-@setup_app.command("directory")
-def setup_directory(
-    path: Annotated[Path, typer.Argument(help="Project directory")] = Path(),
-    package: Annotated[str | None, typer.Option("-P", "--package", help="Package name")] = None,
-    force: Annotated[bool, typer.Option("--force", "-f")] = False,
-    preview: Annotated[bool, typer.Option("-R", "--preview")] = False,
-) -> None:
+def _cmd_setup_directory(args: argparse.Namespace) -> None:
     from rich.panel import Panel
+
+    path: Path = args.path
+    package: str | None = args.package
+    force: bool = args.force
+    preview: bool = args.preview
 
     target = path.expanduser().resolve()
     if not target.is_dir():
@@ -1464,19 +1445,18 @@ def setup_directory(
         console.print(Panel(content, title="setup.py", border_style="cyan"))
     out = target / "setup.py"
     if not _write_text(out, content, force=force):
-        raise typer.Exit(1)
+        raise SystemExit(1)
     console.print(f"[green]✓[/green] Created [cyan]{out}[/cyan]")
 
 
-@setup_app.command("wheel")
-def setup_wheel(
-    wheel: Annotated[Path, typer.Argument(help="Path to .whl file")],
-    output_dir: Annotated[Path | None, typer.Option("-O", "--output-dir")] = None,
-    force: Annotated[bool, typer.Option("--force", "-f")] = False,
-) -> None:
+def _cmd_setup_wheel(args: argparse.Namespace) -> None:
 
     from dh import atomic_write
     from rich.table import Table
+
+    wheel: Path = args.wheel
+    output_dir: Path | None = args.output_dir
+    force: bool = args.force
 
     if not wheel.is_file() or wheel.suffix != ".whl":
         _fail(f"{wheel} is not a .whl file")
@@ -1515,18 +1495,17 @@ def setup_wheel(
         shutil.rmtree(tmp, ignore_errors=True)
 
 
-@cargo_app.command("generate")
-def cargo_generate(
-    input_file: Annotated[Path, typer.Option("-i", "--input")] = Path("Cargo.lock"),
-    output: Annotated[Path, typer.Option("-o", "--output")] = Path("Cargo.toml"),
-    root_name: Annotated[str | None, typer.Option("-T", "--root-name")] = None,
-    root_version: Annotated[str, typer.Option("-E", "--root-version")] = "0.1.0",
-    preview: Annotated[bool, typer.Option("-W", "--preview")] = False,
-) -> None:
+def _cmd_cargo_generate(args: argparse.Namespace) -> None:
     from dh import atomic_write
     from loguru import logger
     from rich.panel import Panel
     from rich.table import Table
+
+    input_file: Path = args.input_file
+    output: Path = args.output
+    root_name: str | None = args.root_name
+    root_version: str = args.root_version
+    preview: bool = args.preview
 
     src = input_file.expanduser()
     if not src.exists():
@@ -1551,14 +1530,115 @@ def cargo_generate(
     console.print(f"[green]✓[/green] Generated [cyan]{output}[/cyan]")
 
 
-@app.command("version")
-def version_cmd() -> None:
+def _cmd_version(args: argparse.Namespace) -> None:
     console.print("[bold]pydevkit[/bold] 1.0.0")
+
+
+def build_parser() -> argparse.ArgumentParser:
+    parser = argparse.ArgumentParser(
+        prog="pydevtools",
+        description=(
+            "Toolkit for Python packaging and project tasks: scaffolds projects and scripts, "
+            "generates setup.py from various sources, inspects wheels and Cargo.lock files."
+        ),
+    )
+    parser.add_argument("-v", "--verbose", action="store_true", help="Enable debug logging")
+    sub = parser.add_subparsers(dest="command", metavar="COMMAND")
+    sub.required = True
+
+    p = sub.add_parser("init", help="Scaffold a new project")
+    p.add_argument("name", help="Project directory name")
+    p.add_argument(
+        "-s",
+        "--style",
+        type=InitStyle,
+        choices=[s.value for s in InitStyle],
+        default=InitStyle.setuptools_src,
+        help="Project style",
+    )
+    p.add_argument("-V", "--version", dest="version", default="0.1.0", help="Initial version")
+    p.add_argument("-d", "--description", default="", help="Project description")
+    p.add_argument("-a", "--author", default=None, help="Author name")
+    p.add_argument("-e", "--email", default=None, help="Author email")
+    p.add_argument("-u", "--url", default=None, help="Project homepage URL")
+    p.add_argument(
+        "-r", "--requires-python", dest="requires_python", default=">=3.11", help="requires-python constraint"
+    )
+    p.add_argument("-S", "--simple-cli", dest="simple_cli", action="store_true", help="Add a simple CLI entry point")
+    p.add_argument("-f", "--force", action="store_true", help="Overwrite an existing directory")
+    p.set_defaults(func=_cmd_init)
+
+    p = sub.add_parser("dev", help="Prepare a development environment")
+    p.add_argument("path", nargs="?", type=Path, default=Path(), help="Project directory")
+    p.add_argument("-I", "--install-hooks", dest="install_hooks", action="store_true", help="Install pre-commit hooks")
+    p.set_defaults(func=_cmd_dev)
+
+    p = sub.add_parser("new-script", help="Scaffold a standalone script")
+    p.add_argument("path", type=Path, help="Path to the new script")
+    p.add_argument("-f", "--force", action="store_true", help="Overwrite an existing file")
+    p.set_defaults(func=_cmd_new_script)
+
+    p = sub.add_parser("setup", help="Generate setup.py from various sources")
+    setup_sub = p.add_subparsers(dest="setup_command", metavar="COMMAND")
+    setup_sub.required = True
+
+    q = setup_sub.add_parser("pyproject", help="Generate setup.py from pyproject.toml")
+    q.add_argument("path", nargs="?", type=Path, default=Path(), help="Path to pyproject.toml or its directory")
+    q.add_argument(
+        "-t",
+        "--style",
+        type=SetupStyle,
+        choices=[s.value for s in SetupStyle],
+        default=SetupStyle.detailed,
+        help="setup.py style",
+    )
+    q.add_argument("-w", "--with-cfg", dest="with_cfg", action="store_true", help="Read setup.cfg (detailed only)")
+    q.add_argument("-f", "--force", action="store_true", help="Overwrite existing setup.py")
+    q.add_argument("-p", "--preview", action="store_true", help="Show generated content")
+    q.set_defaults(func=_cmd_setup_pyproject)
+
+    q = setup_sub.add_parser("directory", help="Generate setup.py from a project directory")
+    q.add_argument("path", nargs="?", type=Path, default=Path(), help="Project directory")
+    q.add_argument("-P", "--package", default=None, help="Package name")
+    q.add_argument("-f", "--force", action="store_true", help="Overwrite existing setup.py")
+    q.add_argument("-R", "--preview", action="store_true", help="Show generated content")
+    q.set_defaults(func=_cmd_setup_directory)
+
+    q = setup_sub.add_parser("wheel", help="Generate setup.py from a .whl file")
+    q.add_argument("wheel", type=Path, help="Path to .whl file")
+    q.add_argument("-O", "--output-dir", dest="output_dir", type=Path, default=None, help="Output directory")
+    q.add_argument("-f", "--force", action="store_true", help="Overwrite an existing output directory")
+    q.set_defaults(func=_cmd_setup_wheel)
+
+    p = sub.add_parser("cargo", help="Cargo.lock utilities")
+    cargo_sub = p.add_subparsers(dest="cargo_command", metavar="COMMAND")
+    cargo_sub.required = True
+
+    q = cargo_sub.add_parser("generate", help="Generate Cargo.toml from Cargo.lock")
+    q.add_argument("-i", "--input", dest="input_file", type=Path, default=Path("Cargo.lock"), help="Input lock file")
+    q.add_argument("-o", "--output", type=Path, default=Path("Cargo.toml"), help="Output file")
+    q.add_argument("-T", "--root-name", dest="root_name", default=None, help="Root package name")
+    q.add_argument("-E", "--root-version", dest="root_version", default="0.1.0", help="Root package version")
+    q.add_argument("-W", "--preview", action="store_true", help="Show parsed packages and generated content")
+    q.set_defaults(func=_cmd_cargo_generate)
+
+    p = sub.add_parser("version", help="Show pydevkit version")
+    p.set_defaults(func=_cmd_version)
+
+    return parser
+
+
+def main(argv: list[str] | None = None) -> int:
+
+    args = build_parser().parse_args(argv)
+    _init_logging(args.verbose)
+    args.func(args)
+    return 0
 
 
 if __name__ == "__main__":
     try:
-        app()
+        raise SystemExit(main())
     except KeyboardInterrupt:
         console.print("\n[yellow]Interrupted.[/yellow]")
         sys.exit(130)
