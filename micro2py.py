@@ -4,22 +4,23 @@ Refactor MicroPython .py sources to standard Python.
 
 Two transformations are applied:
 
-1. Filenames
-   Strip a leading 'u' from a .py filename when the remainder is a
-   standard-library module name (e.g. ``uos.py`` -> ``os.py``).
+1.
+Filenames Strip a leading 'u' from a .py filename when the remainder
+is a standard-library module name (e.g.
+uos.py -> os.py).
 
-2. Content
-   Replace identifiers of the form ``u<name>`` (word-boundary matched)
-   with ``<name>`` whenever ``<name>`` is a standard-library module
-   name (e.g. ``import utime`` -> ``import time``, ``uos.path`` ->
-   ``os.path``).
+2.
+Content Replace identifiers of the form u<name> (word-boundary
+matched) with <name> whenever <name> is a standard-library
+module name (e.g.
+import utime -> import time, uos.path -> os.path).
 
 Usage:
-    python refactor_micropython.py [path ...] [-n]
+    python refactor_micropython.py [path ...] [-n] If no path is
+    given, the current directory ('.') is processed recursively.
+    Every path may be a file or a directory; directories are walked
+    recursively for *.py files.
 
-If no path is given, the current directory ('.') is processed
-recursively. Every path may be a file or a directory; directories are
-walked recursively for ``*.py`` files.
 """
 
 from __future__ import annotations
@@ -99,9 +100,7 @@ def _iter_py_files(root: Path):
 
 
 def main(argv: list[str] | None = None) -> int:
-    ap = argparse.ArgumentParser(
-        description="Refactor MicroPython .py files to standard Python.",
-    )
+    ap = argparse.ArgumentParser(description="Refactor MicroPython .py files to standard Python.")
     ap.add_argument(
         "paths",
         nargs="*",
@@ -109,12 +108,7 @@ def main(argv: list[str] | None = None) -> int:
         default=[Path(".")],
         help="Files or directories to refactor (recursively). Defaults to '.' if omitted.",
     )
-    ap.add_argument(
-        "-n",
-        "--dry-run",
-        action="store_true",
-        help="Only report what would be changed; touch nothing.",
-    )
+    ap.add_argument("-n", "--dry-run", action="store_true", help="Only report what would be changed; touch nothing.")
     args = ap.parse_args(argv)
 
     roots = args.paths or [Path(".")]

@@ -103,11 +103,7 @@ def get_diff_stat(repo: Path) -> str:
     """Return ``git diff HEAD --stat`` output (read-only, informational)."""
     try:
         result = subprocess.run(
-            ["git", "diff", "HEAD", "--stat"],
-            cwd=repo,
-            capture_output=True,
-            text=True,
-            check=False,
+            ["git", "diff", "HEAD", "--stat"], cwd=repo, capture_output=True, text=True, check=False
         )
     except OSError:
         return ""
@@ -118,11 +114,7 @@ def get_last_commit_message(repo: Path) -> str | None:
     """Return the subject/body of HEAD (used as the default under --amend)."""
     try:
         result = subprocess.run(
-            ["git", "log", "-1", "--format=%B"],
-            cwd=repo,
-            capture_output=True,
-            text=True,
-            check=False,
+            ["git", "log", "-1", "--format=%B"], cwd=repo, capture_output=True, text=True, check=False
         )
     except OSError:
         return None
@@ -168,20 +160,9 @@ class SubprocessBackend:
     def __init__(self, repo: Path) -> None:
         self._repo = repo.resolve()
 
-    def _run(
-        self,
-        *args: str,
-        check: bool = True,
-        capture: bool = True,
-    ) -> subprocess.CompletedProcess[str]:
+    def _run(self, *args: str, check: bool = True, capture: bool = True) -> subprocess.CompletedProcess[str]:
 
-        return subprocess.run(
-            ["git", *args],
-            cwd=self._repo,
-            capture_output=capture,
-            text=True,
-            check=check,
-        )
+        return subprocess.run(["git", *args], cwd=self._repo, capture_output=capture, text=True, check=check)
 
     def current_branch(self) -> str | None:
         result = self._run("branch", "--show-current", check=False)
@@ -382,16 +363,12 @@ class Pygit2Backend:
             head = self._repo.head.peel()
             parents = [p.id for p in head.parents]
             head_ref = self._repo.head.name
-            sha = self._repo.create_commit(
-                head_ref, sig, sig, message, tree, parents
-            )
+            sha = self._repo.create_commit(head_ref, sig, sig, message, tree, parents)
         else:
             parents = []
             if not self._repo.head_is_unborn:
                 parents = [self._repo.head.target]
-            sha = self._repo.create_commit(
-                "HEAD", sig, sig, message, tree, parents
-            )
+            sha = self._repo.create_commit("HEAD", sig, sig, message, tree, parents)
         return str(sha)
 
     def push(
@@ -415,11 +392,7 @@ class Pygit2Backend:
             branch = self._repo.head.shorthand
         remote_obj.push([f"refs/heads/{branch}:refs/heads/{branch}"])
         if push_tags:
-            tag_refs = [
-                f"{ref}:{ref}"
-                for ref in self._repo.listall_references()
-                if ref.startswith("refs/tags/")
-            ]
+            tag_refs = [f"{ref}:{ref}" for ref in self._repo.listall_references() if ref.startswith("refs/tags/")]
             if tag_refs:
                 remote_obj.push(tag_refs)
 
@@ -504,9 +477,7 @@ class DulwichBackend:
             message = f"{message}\n\nSigned-off-by: {name} <{email}>"
 
         sha = dulwich_porcelain.commit(
-            self._repo,
-            message=message.encode("utf-8"),
-            author=f"{name} <{email}>".encode("utf-8"),
+            self._repo, message=message.encode("utf-8"), author=f"{name} <{email}>".encode("utf-8")
         )
         return sha.decode("ascii")
 
@@ -534,11 +505,7 @@ class DulwichBackend:
                 if ref.startswith(b"refs/tags/"):
                     ref_str = ref.decode()
                     refspecs.append(f"{ref_str}:{ref_str}")
-        dulwich_porcelain.push(
-            self._repo,
-            remote_location=remote,
-            refspecs=refspecs,
-        )
+        dulwich_porcelain.push(self._repo, remote_location=remote, refspecs=refspecs)
 
     def create_tag(self, name: str) -> None:
         head = self._repo.head()
@@ -566,11 +533,7 @@ def parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
         epilog=__doc__,
     )
     parser.add_argument(
-        "repo",
-        type=Path,
-        nargs="?",
-        default=Path(),
-        help="Path to the Git repository (default: current directory)",
+        "repo", type=Path, nargs="?", default=Path(), help="Path to the Git repository (default: current directory)"
     )
     parser.add_argument(
         "-b",
@@ -579,105 +542,38 @@ def parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
         default="subprocess",
         help=(f"Git access backend to use. Available: {', '.join(AVAILABLE_BACKENDS)} (default: subprocess)"),
     )
-    parser.add_argument(
-        "-r",
-        "--remote",
-        default="origin",
-        help="Remote name to push to (default: origin)",
-    )
-    parser.add_argument(
-        "-B",
-        "--branch",
-        default=None,
-        help="Branch to push (default: current branch / HEAD)",
-    )
-    parser.add_argument(
-        "-m",
-        "--message",
-        default=None,
-        help="Override the automatic datetime commit message",
-    )
+    parser.add_argument("-r", "--remote", default="origin", help="Remote name to push to (default: origin)")
+    parser.add_argument("-B", "--branch", default=None, help="Branch to push (default: current branch / HEAD)")
+    parser.add_argument("-m", "--message", default=None, help="Override the automatic datetime commit message")
     parser.add_argument(
         "-M",
         "--prompt-message",
         action="store_true",
-        help=("Interactively prompt for the commit message "
-              "(defaults to --message, previous commit message under --amend, "
-              "or the automatic datetime string)"),
+        help=(
+            "Interactively prompt for the commit message "
+            "(defaults to --message, previous commit message under --amend, "
+            "or the automatic datetime string)"
+        ),
     )
     parser.add_argument(
-        "-a",
-        "--allow-empty",
-        action="store_true",
-        help="Create a commit even when there are no changes",
+        "-a", "--allow-empty", action="store_true", help="Create a commit even when there are no changes"
     )
     parser.add_argument(
-        "-f",
-        "--force-with-lease",
-        action="store_true",
-        help="Use --force-with-lease when pushing (safer than --force)",
+        "-f", "--force-with-lease", action="store_true", help="Use --force-with-lease when pushing (safer than --force)"
     )
+    parser.add_argument("--amend", action="store_true", help="Amend the previous commit instead of creating a new one")
+    parser.add_argument("--no-verify", action="store_true", help="Skip pre-commit / commit-msg / pre-push hooks")
+    parser.add_argument("--signoff", action="store_true", help="Add a Signed-off-by trailer to the commit message")
+    parser.add_argument("--tag", default=None, metavar="NAME", help="Create a lightweight tag NAME at the new commit")
+    parser.add_argument("--push-tags", action="store_true", help="Also push tags to the remote")
+    parser.add_argument("--show-diff-stat", action="store_true", help="Show diff --stat before committing")
+    parser.add_argument("-q", "--quiet", action="store_true", help="Suppress non-essential output")
+    parser.add_argument("--yes", "-y", action="store_true", help="Assume 'yes' for all confirmation prompts")
     parser.add_argument(
-        "--amend",
-        action="store_true",
-        help="Amend the previous commit instead of creating a new one",
+        "-d", "--dry-run", action="store_true", help="Show what would be done without actually committing or pushing"
     )
-    parser.add_argument(
-        "--no-verify",
-        action="store_true",
-        help="Skip pre-commit / commit-msg / pre-push hooks",
-    )
-    parser.add_argument(
-        "--signoff",
-        action="store_true",
-        help="Add a Signed-off-by trailer to the commit message",
-    )
-    parser.add_argument(
-        "--tag",
-        default=None,
-        metavar="NAME",
-        help="Create a lightweight tag NAME at the new commit",
-    )
-    parser.add_argument(
-        "--push-tags",
-        action="store_true",
-        help="Also push tags to the remote",
-    )
-    parser.add_argument(
-        "--show-diff-stat",
-        action="store_true",
-        help="Show diff --stat before committing",
-    )
-    parser.add_argument(
-        "-q",
-        "--quiet",
-        action="store_true",
-        help="Suppress non-essential output",
-    )
-    parser.add_argument(
-        "--yes",
-        "-y",
-        action="store_true",
-        help="Assume 'yes' for all confirmation prompts",
-    )
-    parser.add_argument(
-        "-d",
-        "--dry-run",
-        action="store_true",
-        help="Show what would be done without actually committing or pushing",
-    )
-    parser.add_argument(
-        "-n",
-        "--no-push",
-        action="store_true",
-        help="Commit only; do not push to the remote",
-    )
-    parser.add_argument(
-        "-s",
-        "--skip-empty-check",
-        action="store_true",
-        help="Do not warn about empty (0-byte) files",
-    )
+    parser.add_argument("-n", "--no-push", action="store_true", help="Commit only; do not push to the remote")
+    parser.add_argument("-s", "--skip-empty-check", action="store_true", help="Do not warn about empty (0-byte) files")
     return parser.parse_args(argv)
 
 
@@ -698,10 +594,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     try:
         backend = create_backend(args.backend, repo)
     except Exception as exc:
-        print(
-            f"error: failed to initialise backend '{args.backend}': {exc}",
-            file=sys.stderr,
-        )
+        print(f"error: failed to initialise backend '{args.backend}': {exc}", file=sys.stderr)
         return 1
 
     # Determine default commit message.
@@ -775,10 +668,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         if args.tag:
             out(f"[dry-run] would create tag            : {args.tag}")
         if not args.no_push:
-            out(
-                f"[dry-run] would push to {args.remote}"
-                + (" (force-with-lease)" if args.force_with_lease else "")
-            )
+            out(f"[dry-run] would push to {args.remote}" + (" (force-with-lease)" if args.force_with_lease else ""))
             if args.push_tags:
                 out("[dry-run] would push tags")
         else:
@@ -802,11 +692,7 @@ def main(argv: Sequence[str] | None = None) -> int:
 
         out("Creating commit …")
         sha = backend.commit(
-            message,
-            allow_empty=args.allow_empty,
-            amend=args.amend,
-            no_verify=args.no_verify,
-            signoff=args.signoff,
+            message, allow_empty=args.allow_empty, amend=args.amend, no_verify=args.no_verify, signoff=args.signoff
         )
         out(f"Created commit {sha[:12]}")
 

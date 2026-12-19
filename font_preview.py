@@ -1,7 +1,10 @@
 #!/data/data/com.termux/files/usr/bin/env python
 # File: font_preview.py
 
-"""Build an HTML page that previews every font file under a folder."""
+"""
+Build an HTML page that previews every font file under a folder.
+
+"""
 
 from __future__ import annotations
 
@@ -157,11 +160,7 @@ def build_page(fonts: list[Path], root: Path, output_dir: Path, embed: bool) -> 
         css_format = FONT_FORMATS[path.suffix.lower()][1]
         label = Path(os.path.relpath(path, root)).as_posix()
         faces.append(
-            FONT_FACE_TEMPLATE.format(
-                family=family,
-                src=font_source(path, output_dir, embed),
-                css_format=css_format,
-            )
+            FONT_FACE_TEMPLATE.format(family=family, src=font_source(path, output_dir, embed), css_format=css_format)
         )
         cards.append(CARD_TEMPLATE.format(family=family, label=escape(label)))
 

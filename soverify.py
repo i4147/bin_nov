@@ -44,12 +44,7 @@ class CtypesVerifier:
 
     def verify_with_symbols(self, path: Path) -> tuple[bool, dict]:
         can_load, msg = self.verify_so_file(path)
-        symbol_info = {
-            "can_load": can_load,
-            "message": msg,
-            "has_symbols": False,
-            "symbol_count": 0,
-        }
+        symbol_info = {"can_load": can_load, "message": msg, "has_symbols": False, "symbol_count": 0}
         if not can_load:
             return (False, symbol_info)
         try:
@@ -60,10 +55,7 @@ class CtypesVerifier:
                 symbol_info["has_symbols"] = len(lines) > 0
                 self.log(f"Found {len(lines)} symbols in {path.name}")
         except FileNotFoundError:
-            self.log(
-                "'nm' command not found. Install binutils for symbol analysis",
-                "WARNING",
-            )
+            self.log("'nm' command not found. Install binutils for symbol analysis", "WARNING")
         except subprocess.TimeoutExpired:
             self.log(f"Symbol extraction timed out for {path.name}", "WARNING")
         except Exception as e:

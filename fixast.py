@@ -152,10 +152,7 @@ class DeprecatedFinder:
                         if alias.name in DEPRECATED_FAMILY:
                             dep_imports[alias.asname or alias.name] = DEPRECATED_FAMILY[alias.name]
                         elif alias.name == "*":
-                            self._flag(
-                                node,
-                                "'from ast import *' cannot be analyzed - manual review needed",
-                            )
+                            self._flag(node, "'from ast import *' cannot be analyzed - manual review needed")
                         else:
                             bound.add(alias.asname or alias.name)
                 else:
@@ -226,13 +223,7 @@ class DeprecatedFinder:
         line, col = self._line_col(start)
         self.edits.append(Edit(start, end, replacement, line, col, message))
 
-    def _add_attr_rename(
-        self,
-        value_node: ast.expr,
-        attr_node: ast.Attribute,
-        replacement: str,
-        message: str,
-    ) -> None:
+    def _add_attr_rename(self, value_node: ast.expr, attr_node: ast.Attribute, replacement: str, message: str) -> None:
         assert value_node.end_lineno is not None
         assert value_node.end_col_offset is not None
         assert attr_node.end_lineno is not None
@@ -303,10 +294,7 @@ class DeprecatedFinder:
 
         if not isinstance(node.ops[0], (ast.Is, ast.Eq)):
             return None
-        for typ_call, dep_ref in (
-            (node.left, node.comparators[0]),
-            (node.comparators[0], node.left),
-        ):
+        for typ_call, dep_ref in ((node.left, node.comparators[0]), (node.comparators[0], node.left)):
             if (
                 isinstance(typ_call, ast.Call)
                 and isinstance(typ_call.func, ast.Name)
@@ -465,20 +453,11 @@ class DeprecatedFinder:
             return
         line, col = self._line_col(match.start(1))
         self.edits.append(
-            Edit(
-                match.start(1),
-                match.end(1),
-                new_name,
-                line,
-                col,
-                f"visitor dispatch '{node.name}' -> '{new_name}'",
-            )
+            Edit(match.start(1), match.end(1), new_name, line, col, f"visitor dispatch '{node.name}' -> '{new_name}'")
         )
 
     def _on_comprehension(
-        self,
-        node: ast.ListComp | ast.SetComp | ast.GeneratorExp | ast.DictComp,
-        narrowed: frozenset[str],
+        self, node: ast.ListComp | ast.SetComp | ast.GeneratorExp | ast.DictComp, narrowed: frozenset[str]
     ) -> None:
 
         cur = narrowed
@@ -522,10 +501,7 @@ class DeprecatedFinder:
                 and isinstance(node.args[1].value, str)
                 and node.args[1].value in DEPRECATED_FAMILY
             ):
-                self._flag(
-                    node,
-                    f"dynamic getattr(ast, '{node.args[1].value}') - manual fix needed",
-                )
+                self._flag(node, f"dynamic getattr(ast, '{node.args[1].value}') - manual fix needed")
                 return
             if (
                 isinstance(node.args[1], ast.Constant)
@@ -581,11 +557,7 @@ class DeprecatedFinder:
                     i += 1
             joined = " or ".join(disjuncts)
             repl = joined if len(disjuncts) == 1 else f"({joined})"
-            self._add_edit(
-                call,
-                repl,
-                "isinstance(..., deprecated constant class tuple) -> ast.Constant value check",
-            )
+            self._add_edit(call, repl, "isinstance(..., deprecated constant class tuple) -> ast.Constant value check")
             return True
         fam = self._family_of(second)
         if fam is None:
@@ -597,11 +569,7 @@ class DeprecatedFinder:
         vt = VALUE_TYPES[fam]
         vt = f"({vt})" if "," in vt else vt
         repl = f"(isinstance({seg_t}, {base}) and isinstance({seg_t}.value, {vt}))"
-        self._add_edit(
-            call,
-            repl,
-            f"isinstance(..., ast.{FAMILY_NAMES[fam]}) -> ast.Constant value check",
-        )
+        self._add_edit(call, repl, f"isinstance(..., ast.{FAMILY_NAMES[fam]}) -> ast.Constant value check")
         return True
 
     def _try_type_compare(self, node: ast.Compare) -> bool:
@@ -610,10 +578,7 @@ class DeprecatedFinder:
         negative = isinstance(node.ops[0], (ast.IsNot, ast.NotEq))
         if not positive and not negative:
             return False
-        for typ_call, dep_ref in (
-            (node.left, node.comparators[0]),
-            (node.comparators[0], node.left),
-        ):
+        for typ_call, dep_ref in ((node.left, node.comparators[0]), (node.comparators[0], node.left)):
             if (
                 isinstance(typ_call, ast.Call)
                 and isinstance(typ_call.func, ast.Name)
@@ -637,11 +602,7 @@ class DeprecatedFinder:
                 core = f"isinstance({seg}, {base}) and isinstance({seg}.value, {vt})"
                 repl = f"({core})" if positive else f"(not ({core}))"
                 word = "is" if positive else "is not"
-                self._add_edit(
-                    node,
-                    repl,
-                    f"type(...) {word} ast.{FAMILY_NAMES[fam]} -> ast.Constant value check",
-                )
+                self._add_edit(node, repl, f"type(...) {word} ast.{FAMILY_NAMES[fam]} -> ast.Constant value check")
                 return True
         return False
 
@@ -652,19 +613,11 @@ class DeprecatedFinder:
             if not call.args and not call.keywords:
                 self._add_edit(call, "ast.Constant(...)", "ast.Ellipsis() -> ast.Constant(...)")
             else:
-                self._flag(
-                    call,
-                    "ast.Ellipsis(...) with arguments needs manual rewrite to ast.Constant(...)",
-                )
+                self._flag(call, "ast.Ellipsis(...) with arguments needs manual rewrite to ast.Constant(...)")
             return
         for kw in call.keywords:
             if kw.arg in FAMILY_KWARGS[fam]:
-                self._add_token_rename(
-                    kw,
-                    len(kw.arg.encode("utf-8")),
-                    "value",
-                    f"keyword '{kw.arg}=' -> 'value='",
-                )
+                self._add_token_rename(kw, len(kw.arg.encode("utf-8")), "value", f"keyword '{kw.arg}=' -> 'value='")
         repl = self._constant_ref(call.func)
         self._add_edit(call.func, repl, f"{old}(...) -> {repl}(...)")
 
@@ -674,11 +627,7 @@ class DeprecatedFinder:
         if isinstance(name, ast.Constant) and isinstance(name.value, str) and name.value in ATTR_TO_VALUE:
             seg = self._seg(target)
             if seg is not None and seg in narrowed:
-                self._add_edit(
-                    call,
-                    f"{seg}.value",
-                    f"getattr({seg}, '{name.value}') -> {seg}.value",
-                )
+                self._add_edit(call, f"{seg}.value", f"getattr({seg}, '{name.value}') -> {seg}.value")
                 return True
         return False
 
@@ -696,22 +645,14 @@ class DeprecatedFinder:
             return
         if node.attr in self.visitor_renames:
             new = self.visitor_renames[node.attr]
-            self._add_attr_rename(
-                node.value,
-                node,
-                f".{new}",
-                f"visitor reference '{node.attr}' -> '{new}'",
-            )
+            self._add_attr_rename(node.value, node, f".{new}", f"visitor reference '{node.attr}' -> '{new}'")
             return
         if node.attr in ATTR_TO_VALUE:
             seg = self._seg(node.value)
             if seg is not None:
                 if seg in narrowed:
                     self._add_attr_rename(
-                        node.value,
-                        node,
-                        ".value",
-                        f".{node.attr} -> .value (narrowed to ast.Constant)",
+                        node.value, node, ".value", f".{node.attr} -> .value (narrowed to ast.Constant)"
                     )
                     return
                 if seg in self.dep_guard_segments:
@@ -737,10 +678,7 @@ class DeprecatedFinder:
         if annotation:
             self._add_edit(node, "Constant", f"annotation {node.id} -> Constant")
         else:
-            self._flag(
-                node,
-                f"ambiguous reference to '{node.id}' (ast.{FAMILY_NAMES[fam]}) - manual fix needed",
-            )
+            self._flag(node, f"ambiguous reference to '{node.id}' (ast.{FAMILY_NAMES[fam]}) - manual fix needed")
 
     def _on_import_from(self, node: ast.ImportFrom) -> None:
         if node.module != "ast" or node.level != 0:
@@ -768,14 +706,7 @@ class DeprecatedFinder:
         end = self._abs(last.end_lineno, last.end_col_offset)
         line, col = self._line_col(start)
         self.edits.append(
-            Edit(
-                start,
-                end,
-                ", ".join(entries),
-                line,
-                col,
-                "import: deprecated ast constant classes -> ast.Constant",
-            )
+            Edit(start, end, ", ".join(entries), line, col, "import: deprecated ast constant classes -> ast.Constant")
         )
 
 
@@ -789,13 +720,7 @@ def process_file(path: Path, args: argparse.Namespace) -> FileResult:
         encoding, _ = tokenize.detect_encoding(io.BytesIO(raw).readline)
         source = raw.decode(encoding)
         tree = ast.parse(source, filename=str(path))
-    except (
-        OSError,
-        SyntaxError,
-        ValueError,
-        UnicodeDecodeError,
-        RecursionError,
-    ) as exc:
+    except (OSError, SyntaxError, ValueError, UnicodeDecodeError, RecursionError) as exc:
         result.error = f"cannot process: {exc.__class__.__name__}: {exc}"
         return result
     finder = DeprecatedFinder(source)
@@ -878,10 +803,7 @@ def run_stdin(args: argparse.Namespace) -> int:
     fixes = resolve_overlaps(finder.edits)
     fixed = apply_edits(source, fixes) if fixes else source
     for flag in finder.flags:
-        print(
-            f"<stdin>:{flag.line}:{flag.col}: [ambiguous] {flag.message}",
-            file=sys.stderr,
-        )
+        print(f"<stdin>:{flag.line}:{flag.col}: [ambiguous] {flag.message}", file=sys.stderr)
     if args.diff and fixes:
         diff = "".join(
             difflib.unified_diff(
@@ -893,10 +815,7 @@ def run_stdin(args: argparse.Namespace) -> int:
         )
         sys.stderr.write(diff)
     sys.stdout.write(fixed)
-    print(
-        f"<stdin>: fixes={len(fixes)} ambiguous={len(finder.flags)} mode=stream",
-        file=sys.stderr,
-    )
+    print(f"<stdin>: fixes={len(fixes)} ambiguous={len(finder.flags)} mode=stream", file=sys.stderr)
     return 1 if finder.flags else 0
 
 
@@ -914,12 +833,7 @@ def print_report(results: Sequence[FileResult], args: argparse.Namespace) -> int
             "files_written": sum(1 for r in results if r.written),
             "fixes": total_fixes,
             "ambiguous": [
-                {
-                    "file": str(r.path),
-                    "line": f.line,
-                    "col": f.col,
-                    "message": f.message,
-                }
+                {"file": str(r.path), "line": f.line, "col": f.col, "message": f.message}
                 for r in results
                 for f in r.flags
             ],
@@ -929,10 +843,7 @@ def print_report(results: Sequence[FileResult], args: argparse.Namespace) -> int
     else:
         for r in results:
             for f in r.flags:
-                print(
-                    f"{r.path}:{f.line}:{f.col}: [ambiguous] {f.message}",
-                    file=sys.stderr,
-                )
+                print(f"{r.path}:{f.line}:{f.col}: [ambiguous] {f.message}", file=sys.stderr)
         for r in results:
             if r.error:
                 print(f"{r.path}: ERROR {r.error}", file=sys.stderr)
@@ -951,10 +862,7 @@ def print_report(results: Sequence[FileResult], args: argparse.Namespace) -> int
         if not args.write and (total_fixes or total_flags):
             print(DRY_RUN_HINT, file=sys.stderr)
         if total_flags:
-            print(
-                f"{total_flags} ambiguous reference(s) need manual review",
-                file=sys.stderr,
-            )
+            print(f"{total_flags} ambiguous reference(s) need manual review", file=sys.stderr)
     if total_errors:
         return 2
     pending = any(r.fixes and not r.written for r in results) or total_flags > 0
@@ -981,18 +889,8 @@ def build_parser() -> argparse.ArgumentParser:
         ),
         formatter_class=argparse.RawDescriptionHelpFormatter,
     )
-    parser.add_argument(
-        "root",
-        nargs="?",
-        default=".",
-        help="file or directory to scan (default: current directory)",
-    )
-    parser.add_argument(
-        "-w",
-        "--write",
-        action="store_true",
-        help="write fixes in place (default: dry run)",
-    )
+    parser.add_argument("root", nargs="?", default=".", help="file or directory to scan (default: current directory)")
+    parser.add_argument("-w", "--write", action="store_true", help="write fixes in place (default: dry run)")
     parser.add_argument(
         "-i",
         "--include",
@@ -1002,51 +900,18 @@ def build_parser() -> argparse.ArgumentParser:
         help="file glob(s) to scan; repeating replaces the default *.py",
     )
     parser.add_argument(
-        "-e",
-        "--exclude",
-        action="append",
-        default=[],
-        metavar="GLOB",
-        help="extra file or directory glob to skip",
+        "-e", "--exclude", action="append", default=[], metavar="GLOB", help="extra file or directory glob to skip"
     )
-    parser.add_argument(
-        "-d",
-        "--diff",
-        action="store_true",
-        help="print unified diffs of proposed/applied fixes",
-    )
+    parser.add_argument("-d", "--diff", action="store_true", help="print unified diffs of proposed/applied fixes")
     parser.add_argument("-b", "--backup", action="store_true", help="write <file>.bak before modifying")
     parser.add_argument(
-        "-s",
-        "--stdin",
-        action="store_true",
-        help="transform stdin to stdout instead of scanning files",
+        "-s", "--stdin", action="store_true", help="transform stdin to stdout instead of scanning files"
     )
     parser.add_argument("-j", "--json", action="store_true", help="emit machine-readable summary on stdout")
-    parser.add_argument(
-        "-v",
-        "--verbose",
-        action="store_true",
-        help="list every individual fix with line:col",
-    )
-    parser.add_argument(
-        "-q",
-        "--quiet",
-        action="store_true",
-        help="suppress per-file output (summary only)",
-    )
-    parser.add_argument(
-        "-f",
-        "--follow-symlinks",
-        action="store_true",
-        help="follow symlinked directories and files",
-    )
-    parser.add_argument(
-        "-V",
-        "--version",
-        action="version",
-        version=f"%(prog)s {__version__} (target: CPython 3.14)",
-    )
+    parser.add_argument("-v", "--verbose", action="store_true", help="list every individual fix with line:col")
+    parser.add_argument("-q", "--quiet", action="store_true", help="suppress per-file output (summary only)")
+    parser.add_argument("-f", "--follow-symlinks", action="store_true", help="follow symlinked directories and files")
+    parser.add_argument("-V", "--version", action="version", version=f"%(prog)s {__version__} (target: CPython 3.14)")
     return parser
 
 

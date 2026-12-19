@@ -2,40 +2,32 @@
 """
 imgtool.py — merged image/media optimization toolkit.
 
-Original script mapping
------------------------
-auto_enhance.py     -> python imgtool.py auto-enhance [inputs ...] [-v] [--parallel] [-j N]
-downimg.py          -> python imgtool.py downscale [scale_factor] [--root .] [-j N]
-embed_optimizer.py  -> python imgtool.py embed-optimize [inputs ...] [-j N] [--dry-run] [-v]
-opng.py             -> python imgtool.py optimize-png --tool optipng -j 4 [inputs ...]
-optimpng.py         -> python imgtool.py optimize-png --tool optipng -j 8
-oxip.py             -> python imgtool.py optimize-png --tool oxipng -j 8
-pilenhancer.py      -> python imgtool.py pil-enhance [inputs ...] [--contrast 1.1 ...]
-resizeimg.py        -> python imgtool.py resize [inputs ...] [--scale 0.75] [--quality 85]
-strip_exif.py       -> python imgtool.py strip-exif [paths ...] [-b] [--no-recursive] [-j 8]
-upimg.py            -> python imgtool.py upscale [inputs ...]
+Original script mapping ----------------------- auto_enhance.py ->
+python imgtool.py auto-enhance [inputs ...] [-v] [--parallel] [-j N]
+downimg.py -> python imgtool.py downscale [scale_factor] [--root .]
+[-j N] embed_optimizer.py -> python imgtool.py embed-optimize [inputs
+...] [-j N] [--dry-run] [-v] opng.py -> python imgtool.py optimize-png
+--tool optipng -j 4 [inputs ...] optimpng.py -> python imgtool.py
+optimize-png --tool optipng -j 8 oxip.py -> python imgtool.py
+optimize-png --tool oxipng -j 8 pilenhancer.py -> python imgtool.py
+pil-enhance [inputs ...] [--contrast 1.1 ...] resizeimg.py -> python
+imgtool.py resize [inputs ...] [--scale 0.75] [--quality 85]
+strip_exif.py -> python imgtool.py strip-exif [paths ...] [-b]
+[--no-recursive] [-j 8] upimg.py -> python imgtool.py upscale [inputs
+...]
 
-Third-party dependencies used by the original scripts:
-  - opencv-python, numpy
-  - Pillow
-  - tqdm
-  - joblib
-  - loguru
-  - rich
+Third-party dependencies used by the original scripts: -
+opencv-python, numpy - Pillow - tqdm - joblib - loguru - rich
 
-External command-line tools used by some subcommands:
-  - optipng
-  - oxipng
-  - pngq / pngquant-like command (embed-optimize)
-  - jpegoptim
-  - to_jpg
-  - svgo
-  - ter_ser / terser-like command
-  - ccss / clean-css-like command
+External command-line tools used by some subcommands: - optipng -
+oxipng - pngq / pngquant-like command (embed-optimize) - jpegoptim -
+to_jpg - svgo - ter_ser / terser-like command - ccss / clean-css-like
+command
 
-This merged script keeps all original behaviors reachable. Where the originals
-differed only by defaults, the defaults are preserved in the matching subcommand
-and can be overridden by flags.
+This merged script keeps all original behaviors reachable.
+Where the originals differed only by defaults, the defaults are
+preserved in the matching subcommand and can be overridden by flags.
+
 """
 
 from __future__ import annotations
@@ -127,11 +119,7 @@ def parse_extensions(value: str | Sequence[str]) -> set[str]:
     return {p if p.startswith(".") else f".{p}" for p in parts if p}
 
 
-def iter_files(
-    paths: Sequence[Path],
-    extensions: set[str],
-    recursive: bool = True,
-) -> list[Path]:
+def iter_files(paths: Sequence[Path], extensions: set[str], recursive: bool = True) -> list[Path]:
     exts = {e.lower() for e in extensions}
     found: list[Path] = []
 
@@ -158,17 +146,8 @@ def iter_files(
     return out
 
 
-def run_command(
-    cmd: list[str],
-    timeout: int | None = None,
-    capture: bool = True,
-) -> tuple[int, str, str]:
-    res = subprocess.run(
-        cmd,
-        capture_output=capture,
-        text=True,
-        timeout=timeout,
-    )
+def run_command(cmd: list[str], timeout: int | None = None, capture: bool = True) -> tuple[int, str, str]:
+    res = subprocess.run(cmd, capture_output=capture, text=True, timeout=timeout)
     return res.returncode, res.stdout or "", res.stderr or ""
 
 
@@ -382,11 +361,7 @@ def _run_embed_tool(cmd: list[str], name: str, timeout: int) -> bool:
         return False
 
 
-def _optimize_embedded_resource(
-    mime: str,
-    data: bytes,
-    args: argparse.Namespace,
-) -> tuple[bytes | None, str | None]:
+def _optimize_embedded_resource(mime: str, data: bytes, args: argparse.Namespace) -> tuple[bytes | None, str | None]:
     ext = EMBED_MIME_EXT.get(mime)
     if ext is None:
         print(f"[WARNING] Unsupported MIME type: {mime}")
@@ -414,11 +389,7 @@ def _optimize_embedded_resource(
                 return None, None
         elif kind == "webp":
             jpg = src.with_suffix(".jpg")
-            if not _run_embed_tool(
-                [args.webp_to_jpg_command, str(src), str(jpg)],
-                "to_jpg",
-                args.timeout,
-            ):
+            if not _run_embed_tool([args.webp_to_jpg_command, str(src), str(jpg)], "to_jpg", args.timeout):
                 return None, None
             if not jpg.exists():
                 print(f"to_jpg did not produce output: {jpg}")
@@ -429,11 +400,7 @@ def _optimize_embedded_resource(
             result_path = jpg
             result_mime = "image/jpeg"
         elif kind == "svg":
-            if not _run_embed_tool(
-                [args.svg_command, "-i", str(src), "-o", str(src)],
-                "svgo",
-                args.timeout,
-            ):
+            if not _run_embed_tool([args.svg_command, "-i", str(src), "-o", str(src)], "svgo", args.timeout):
                 return None, None
         elif kind == "css":
             if not _run_embed_tool([args.css_command, str(src)], "ccss", args.timeout):
@@ -617,9 +584,7 @@ def cmd_embed_optimize(args: argparse.Namespace) -> int:
     return 0
 
 
-def _optimize_png_one(
-    task: tuple[Path, str, str, str, bool],
-) -> tuple[Path, bool, str | int]:
+def _optimize_png_one(task: tuple[Path, str, str, str, bool]) -> tuple[Path, bool, str | int]:
     path, tool, optipng_args, oxipng_args, show_output = task
 
     try:
@@ -642,12 +607,7 @@ def _optimize_png_one(
         else:  # oxipng
             cmd = ["oxipng", *oxipng_args.split(), str(path)]
             try:
-                subprocess.run(
-                    cmd,
-                    check=True,
-                    stdout=subprocess.DEVNULL,
-                    stderr=subprocess.DEVNULL,
-                )
+                subprocess.run(cmd, check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
             except FileNotFoundError:
                 return path, False, "oxipng not found"
             except subprocess.CalledProcessError:
@@ -698,9 +658,7 @@ def cmd_optimize_png(args: argparse.Namespace) -> int:
     return 0
 
 
-def _pil_enhance_one(
-    task: tuple[Path, float, float, float, float],
-) -> bool:
+def _pil_enhance_one(task: tuple[Path, float, float, float, float]) -> bool:
     path, contrast, brightness, sharpness, color = task
     Image, ImageEnhance = _import_pil()
 
@@ -935,11 +893,7 @@ def _upscale_one(path: Path) -> bool:
             return False
 
         print(f"[✓] {path.name}: {h}x{w} -> {h * factor}x{w * factor}")
-        resized = cv2.resize(
-            img,
-            (w * factor, h * factor),
-            interpolation=cv2.INTER_LANCZOS4,
-        )
+        resized = cv2.resize(img, (w * factor, h * factor), interpolation=cv2.INTER_LANCZOS4)
         sharp = cv2.addWeighted(resized, 1.5, resized, -0.5, 0)
         cv2.imwrite(str(path), sharp)
         return True
@@ -976,46 +930,19 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("inputs", nargs="*", help="Files or folders. Defaults to recursive '.'.")
     p.add_argument("-v", "--verbose", action="store_true", help="Print per-image details.")
     p.add_argument("--parallel", action="store_true", help="Enable multiprocessing.")
-    p.add_argument(
-        "-j",
-        "--jobs",
-        type=int,
-        default=None,
-        help="Parallel jobs. Default: CPU count.",
-    )
+    p.add_argument("-j", "--jobs", type=int, default=None, help="Parallel jobs. Default: CPU count.")
     p.set_defaults(func=cmd_auto_enhance)
 
     # downscale
     p = sub.add_parser("downscale", help="Downscale images in-place by a scale factor")
-    p.add_argument(
-        "scale_factor",
-        nargs="?",
-        type=float,
-        default=0.5,
-        help="Scale factor (0 < f <= 1.0).",
-    )
-    p.add_argument(
-        "--root",
-        default=".",
-        help="Root directory to scan. Default: current directory.",
-    )
-    p.add_argument(
-        "-j",
-        "--workers",
-        type=int,
-        default=None,
-        help="Worker processes. Default: CPU count.",
-    )
+    p.add_argument("scale_factor", nargs="?", type=float, default=0.5, help="Scale factor (0 < f <= 1.0).")
+    p.add_argument("--root", default=".", help="Root directory to scan. Default: current directory.")
+    p.add_argument("-j", "--workers", type=int, default=None, help="Worker processes. Default: CPU count.")
     p.set_defaults(func=cmd_downscale)
 
     # embed-optimize
     p = sub.add_parser("embed-optimize", help="Optimize base64 resources inside CSS/HTML/JS")
-    p.add_argument(
-        "inputs",
-        nargs="*",
-        type=Path,
-        help="Files or directories. Default: current directory.",
-    )
+    p.add_argument("inputs", nargs="*", type=Path, help="Files or directories. Default: current directory.")
     p.add_argument("-j", "--workers", type=int, default=4, help="Parallel workers. Default: 4.")
     p.add_argument("--dry-run", action="store_true", help="List files without processing.")
     p.add_argument("-v", "--verbose", action="store_true", help="Verbose logging.")
@@ -1031,25 +958,11 @@ def build_parser() -> argparse.ArgumentParser:
     # optimize-png
     p = sub.add_parser("optimize-png", help="Optimize PNG files with optipng or oxipng")
     p.add_argument("inputs", nargs="*", help="Files or directories. Default: current directory.")
-    p.add_argument(
-        "--tool",
-        choices=["optipng", "oxipng"],
-        default="optipng",
-        help="PNG optimizer tool.",
-    )
+    p.add_argument("--tool", choices=["optipng", "oxipng"], default="optipng", help="PNG optimizer tool.")
     p.add_argument("-j", "--workers", type=int, default=4, help="Worker processes. Default: 4.")
     p.add_argument("--optipng-args", default="-o7", help="Arguments for optipng.")
-    p.add_argument(
-        "--oxipng-args",
-        default="-o max --quiet --strip safe --force",
-        help="Arguments for oxipng.",
-    )
-    p.add_argument(
-        "--recursive",
-        action="store_true",
-        default=True,
-        help="Recurse into directories.",
-    )
+    p.add_argument("--oxipng-args", default="-o max --quiet --strip safe --force", help="Arguments for oxipng.")
+    p.add_argument("--recursive", action="store_true", default=True, help="Recurse into directories.")
     p.add_argument("--no-recursive", dest="recursive", action="store_false", help="Do not recurse.")
     p.add_argument("--show-output", action="store_true", help="Show tool output.")
     p.set_defaults(func=cmd_optimize_png)
@@ -1062,20 +975,9 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--sharpness", type=float, default=1.1, help="Sharpness factor.")
     p.add_argument("--color", type=float, default=1.1, help="Color factor.")
     p.add_argument("--extensions", default=".jpg,.png,.webp", help="Comma-separated extensions.")
-    p.add_argument(
-        "--recursive",
-        action="store_true",
-        default=True,
-        help="Recurse into directories.",
-    )
+    p.add_argument("--recursive", action="store_true", default=True, help="Recurse into directories.")
     p.add_argument("--no-recursive", dest="recursive", action="store_false", help="Do not recurse.")
-    p.add_argument(
-        "-j",
-        "--workers",
-        type=int,
-        default=None,
-        help="Worker processes. Default: CPU count.",
-    )
+    p.add_argument("-j", "--workers", type=int, default=None, help="Worker processes. Default: CPU count.")
     p.set_defaults(func=cmd_pil_enhance)
 
     # resize
@@ -1083,47 +985,17 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("inputs", nargs="*", help="Files or directories. Default: current directory.")
     p.add_argument("--scale", type=float, default=0.75, help="Scale factor. Default: 0.75.")
     p.add_argument("--quality", type=int, default=85, help="JPEG quality. Default: 85.")
-    p.add_argument(
-        "--extensions",
-        default=".jpg,.jpeg,.png,.webp,.bmp,.tiff",
-        help="Comma-separated extensions.",
-    )
-    p.add_argument(
-        "--recursive",
-        action="store_true",
-        default=False,
-        help="Recurse into directories.",
-    )
-    p.add_argument(
-        "-j",
-        "--workers",
-        type=int,
-        default=None,
-        help="Worker processes. Default: CPU count.",
-    )
+    p.add_argument("--extensions", default=".jpg,.jpeg,.png,.webp,.bmp,.tiff", help="Comma-separated extensions.")
+    p.add_argument("--recursive", action="store_true", default=False, help="Recurse into directories.")
+    p.add_argument("-j", "--workers", type=int, default=None, help="Worker processes. Default: CPU count.")
     p.set_defaults(func=cmd_resize)
 
     # strip-exif
     p = sub.add_parser("strip-exif", help="Strip EXIF data from images")
-    p.add_argument(
-        "paths",
-        nargs="*",
-        default=["."],
-        help="Files or directories. Default: current directory.",
-    )
-    p.add_argument(
-        "-b",
-        "--backup",
-        action="store_true",
-        help="Create .backup files before stripping.",
-    )
+    p.add_argument("paths", nargs="*", default=["."], help="Files or directories. Default: current directory.")
+    p.add_argument("-b", "--backup", action="store_true", help="Create .backup files before stripping.")
     p.add_argument("--no-recursive", action="store_true", help="Do not process subdirectories.")
-    p.add_argument(
-        "--extensions",
-        nargs="+",
-        default=sorted(DEFAULT_IMAGE_EXTS),
-        help="Extensions to process.",
-    )
+    p.add_argument("--extensions", nargs="+", default=sorted(DEFAULT_IMAGE_EXTS), help="Extensions to process.")
     p.add_argument("-v", "--verbose", action="store_true", help="Show detailed output.")
     p.add_argument("--no-size-report", action="store_true", help="Skip folder size change report.")
     p.add_argument("-j", "--workers", type=int, default=8, help="Worker processes. Default: 8.")
@@ -1132,17 +1004,8 @@ def build_parser() -> argparse.ArgumentParser:
     # upscale
     p = sub.add_parser("upscale", help="Upscale small images by width-based factors")
     p.add_argument("inputs", nargs="*", help="Files or directories. Default: current directory.")
-    p.add_argument(
-        "--extensions",
-        default=".webp,.jpg,.jpeg,.png",
-        help="Comma-separated extensions.",
-    )
-    p.add_argument(
-        "--recursive",
-        action="store_true",
-        default=True,
-        help="Recurse into directories.",
-    )
+    p.add_argument("--extensions", default=".webp,.jpg,.jpeg,.png", help="Comma-separated extensions.")
+    p.add_argument("--recursive", action="store_true", default=True, help="Recurse into directories.")
     p.add_argument("--no-recursive", dest="recursive", action="store_false", help="Do not recurse.")
     p.set_defaults(func=cmd_upscale)
 

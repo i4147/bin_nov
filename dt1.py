@@ -3,25 +3,16 @@
 Translate a text file in independent character-limited chunks.
 
 The script is designed for Termux and uses only lightweight, optional
-translation libraries.  Translation libraries are imported lazily, so only
-the selected backend must be installed.
+translation libraries.
+Translation libraries are imported lazily, so only the selected
+backend must be installed.
 
 Example:
+    pip install loguru deep_translator python translate_chunks.py
+    --input input.txt --output chunks.json --source en --target fr The
+    output JSON has this form: { "0": "Translated first chunk", "1":
+    "Translated second chunk" }
 
-    pip install loguru deep_translator
-
-    python translate_chunks.py \
-        --input input.txt \
-        --output chunks.json \
-        --source en \
-        --target fr
-
-The output JSON has this form:
-
-    {
-        "0": "Translated first chunk",
-        "1": "Translated second chunk"
-    }
 """
 
 from __future__ import annotations
@@ -41,14 +32,7 @@ from loguru import logger
 
 Translator = Callable[[str], str]
 
-FALLBACK_BACKENDS = (
-    "deepl",
-    "deep_translator",
-    "translate",
-    "translators_bing",
-    "googletrans",
-    "pygoogletranslation",
-)
+FALLBACK_BACKENDS = ("deepl", "deep_translator", "translate", "translators_bing", "googletrans", "pygoogletranslation")
 
 LANGUAGE_ALIASES: dict[str, str] = {
     "auto": "auto",
@@ -102,21 +86,13 @@ def normalize_language(language: str) -> str:
 
 def _deep_translator_language(language: str) -> str:
     code = normalize_language(language)
-    return {
-        "zh-CN": "zh-CN",
-        "zh-TW": "zh-TW",
-    }.get(code, code)
+    return {"zh-CN": "zh-CN", "zh-TW": "zh-TW"}.get(code, code)
 
 
 def _deepl_language(language: str) -> str:
     code = normalize_language(language).upper()
 
-    return {
-        "EN": "EN-US",
-        "PT": "PT-PT",
-        "ZH-CN": "ZH-HANS",
-        "ZH-TW": "ZH-HANT",
-    }.get(code, code)
+    return {"EN": "EN-US", "PT": "PT-PT", "ZH-CN": "ZH-HANS", "ZH-TW": "ZH-HANT"}.get(code, code)
 
 
 def _google_language(language: str) -> str:
@@ -163,10 +139,7 @@ def _make_translate(source: str, target: str) -> Translator:
 
     def translate_text(text: str) -> str:
 
-        client = TranslateClient(
-            from_lang=source_code,
-            to_lang=target_code,
-        )
+        client = TranslateClient(from_lang=source_code, to_lang=target_code)
         return str(client.translate(text))
 
     return translate_text
@@ -180,10 +153,7 @@ def _make_translators_bing(source: str, target: str) -> Translator:
 
     def translate_text(text: str) -> str:
         result = translators.translate_text(
-            query=text,
-            translator="bing",
-            from_language=source_code,
-            to_language=target_code,
+            query=text, translator="bing", from_language=source_code, to_language=target_code
         )
         return str(result)
 
@@ -243,13 +213,7 @@ def configure_logging() -> None:
         diagnose=False,
     )
 
-    logger.add(
-        sys.stderr,
-        level="ERROR",
-        enqueue=True,
-        backtrace=False,
-        diagnose=False,
-    )
+    logger.add(sys.stderr, level="ERROR", enqueue=True, backtrace=False, diagnose=False)
 
 
 def split_into_chunks(text: str, chunk_size: int) -> list[str]:
@@ -312,20 +276,10 @@ def atomic_save(path: Path, translations: dict[str, str]) -> None:
 
     try:
         with tempfile.NamedTemporaryFile(
-            mode="w",
-            encoding="utf-8",
-            dir=path.parent,
-            prefix=f".{path.name}.",
-            suffix=".tmp",
-            delete=False,
+            mode="w", encoding="utf-8", dir=path.parent, prefix=f".{path.name}.", suffix=".tmp", delete=False
         ) as temporary:
             temporary_name = temporary.name
-            json.dump(
-                translations,
-                temporary,
-                ensure_ascii=False,
-                indent=2,
-            )
+            json.dump(translations, temporary, ensure_ascii=False, indent=2)
             temporary.write("\n")
             temporary.flush()
             os.fsync(temporary.fileno())
@@ -394,11 +348,7 @@ def choose_backend(requested: str | None) -> str:
 
 
 def translate_one(
-    index: int,
-    text: str,
-    translator: Translator,
-    limiter: RequestLimiter,
-    attempts: int = 3,
+    index: int, text: str, translator: Translator, limiter: RequestLimiter, attempts: int = 3
 ) -> tuple[int, str]:
     last_error: Exception | None = None
 
@@ -413,22 +363,12 @@ def translate_one(
             if is_identity_translation(text, translated):
                 raise TranslationError("backend returned the source text unchanged")
 
-            logger.debug(
-                "Chunk {} translated successfully on attempt {}",
-                index,
-                attempt,
-            )
+            logger.debug("Chunk {} translated successfully on attempt {}", index, attempt)
             return index, translated
 
         except Exception as exc:
             last_error = exc
-            logger.debug(
-                "Chunk {} attempt {}/{} failed: {}",
-                index,
-                attempt,
-                attempts,
-                exc,
-            )
+            logger.debug("Chunk {} attempt {}/{} failed: {}", index, attempt, attempts, exc)
 
             if attempt < attempts:
                 time.sleep(2 ** (attempt - 1))
@@ -439,35 +379,11 @@ def translate_one(
 def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(description="Translate a text file in resumable chunks.")
 
-    parser.add_argument(
-        "-i",
-        "--input",
-        default="input.txt",
-        help="Input text file. Default: input.txt",
-    )
-    parser.add_argument(
-        "-o",
-        "--output",
-        default="chunks.json",
-        help="Output JSON file. Default: chunks.json",
-    )
-    parser.add_argument(
-        "--failed",
-        default="failed.txt",
-        help="Failed chunk-index file. Default: failed.txt",
-    )
-    parser.add_argument(
-        "-s",
-        "--source",
-        default="en",
-        help="Source language code. Default: en",
-    )
-    parser.add_argument(
-        "-t",
-        "--target",
-        default="fr",
-        help="Target language code. Default: fr",
-    )
+    parser.add_argument("-i", "--input", default="input.txt", help="Input text file. Default: input.txt")
+    parser.add_argument("-o", "--output", default="chunks.json", help="Output JSON file. Default: chunks.json")
+    parser.add_argument("--failed", default="failed.txt", help="Failed chunk-index file. Default: failed.txt")
+    parser.add_argument("-s", "--source", default="en", help="Source language code. Default: en")
+    parser.add_argument("-t", "--target", default="fr", help="Target language code. Default: fr")
     parser.add_argument(
         "-b",
         "--backend",
@@ -475,36 +391,16 @@ def parse_args() -> argparse.Namespace:
         default="auto",
         help="Translation backend. Default: automatic fallback order.",
     )
+    parser.add_argument("-w", "--workers", type=int, default=2, help="Concurrent worker threads, maximum 2. Default: 2")
     parser.add_argument(
-        "-w",
-        "--workers",
-        type=int,
-        default=2,
-        help="Concurrent worker threads, maximum 2. Default: 2",
+        "-d", "--delay", type=float, default=0.5, help="Seconds between requests globally. Default: 0.5"
     )
     parser.add_argument(
-        "-d",
-        "--delay",
-        type=float,
-        default=0.5,
-        help="Seconds between requests globally. Default: 0.5",
+        "--chunk-size", type=int, default=2500, help="Maximum chunk length in characters. Default: 2500"
     )
+    parser.add_argument("--save-every", type=int, default=10, help="Save after this many completed chunks. Default: 10")
     parser.add_argument(
-        "--chunk-size",
-        type=int,
-        default=2500,
-        help="Maximum chunk length in characters. Default: 2500",
-    )
-    parser.add_argument(
-        "--save-every",
-        type=int,
-        default=10,
-        help="Save after this many completed chunks. Default: 10",
-    )
-    parser.add_argument(
-        "--no-continue",
-        action="store_true",
-        help="Ignore an existing output file and start from scratch.",
+        "--no-continue", action="store_true", help="Ignore an existing output file and start from scratch."
     )
 
     return parser.parse_args()
@@ -541,10 +437,7 @@ def run(args: argparse.Namespace) -> int:
     source_text = read_input(input_path)
     chunks = split_into_chunks(source_text, args.chunk_size)
 
-    translations = load_existing_output(
-        output_path,
-        continue_run=not args.no_continue,
-    )
+    translations = load_existing_output(output_path, continue_run=not args.no_continue)
 
     translations = {
         index: value for index, value in translations.items() if index.isdigit() and int(index) < len(chunks)
@@ -553,10 +446,7 @@ def run(args: argparse.Namespace) -> int:
     pending = [(index, chunk) for index, chunk in enumerate(chunks) if str(index) not in translations]
 
     logger.debug(
-        "Input produced {} chunks; {} already translated; {} pending",
-        len(chunks),
-        len(translations),
-        len(pending),
+        "Input produced {} chunks; {} already translated; {} pending", len(chunks), len(translations), len(pending)
     )
 
     if not pending:
@@ -567,27 +457,14 @@ def run(args: argparse.Namespace) -> int:
     backend = choose_backend(None if args.backend == "auto" else args.backend)
     logger.debug("Using backend {}", backend)
 
-    translator = BACKEND_FACTORIES[backend](
-        normalize_language(args.source),
-        normalize_language(args.target),
-    )
+    translator = BACKEND_FACTORIES[backend](normalize_language(args.source), normalize_language(args.target))
     limiter = RequestLimiter(args.delay)
 
     completed_since_save = 0
 
-    with ThreadPoolExecutor(
-        max_workers=args.workers,
-        thread_name_prefix="translator",
-    ) as executor:
+    with ThreadPoolExecutor(max_workers=args.workers, thread_name_prefix="translator") as executor:
         future_to_index: dict[Future[tuple[int, str]], int] = {
-            executor.submit(
-                translate_one,
-                index,
-                chunk,
-                translator,
-                limiter,
-            ): index
-            for index, chunk in pending
+            executor.submit(translate_one, index, chunk, translator, limiter): index for index, chunk in pending
         }
 
         try:
@@ -599,12 +476,7 @@ def run(args: argparse.Namespace) -> int:
                     translations[str(completed_index)] = translated
                     completed_since_save += 1
 
-                    logger.debug(
-                        "Completed chunk {} ({}/{})",
-                        completed_index,
-                        len(translations),
-                        len(chunks),
-                    )
+                    logger.debug("Completed chunk {} ({}/{})", completed_index, len(translations), len(chunks))
 
                     if completed_since_save >= args.save_every:
                         atomic_save(output_path, translations)
@@ -625,11 +497,7 @@ def run(args: argparse.Namespace) -> int:
 
     failed_count = len(chunks) - len(translations)
     if failed_count:
-        logger.error(
-            "Finished with {} failed or incomplete chunks; see {}",
-            failed_count,
-            failed_path,
-        )
+        logger.error("Finished with {} failed or incomplete chunks; see {}", failed_count, failed_path)
         return 1
 
     logger.debug("All {} chunks translated successfully", len(chunks))

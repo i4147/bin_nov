@@ -66,11 +66,7 @@ def check_lua(path: Path) -> tuple[Path, bool, str]:
     return path, True, ""
 
 
-CHECKERS: dict[str, Any] = {
-    "ast": check_python_ast,
-    "black": check_python_black,
-    "lua": check_lua,
-}
+CHECKERS: dict[str, Any] = {"ast": check_python_ast, "black": check_python_black, "lua": check_lua}
 
 
 def collect_files(inputs: Sequence[Path], suffix: str, excluded_names: frozenset[str]) -> list[Path]:
@@ -114,10 +110,7 @@ def cmd_triage(args: argparse.Namespace) -> int:
         futures = [pool.submit(CHECKERS[checker_name], path) for path in files]
         for future in as_completed(futures):
             path, ok, detail = future.result()
-            ok_count, bad_count = (
-                ok_count + (1 if ok else 0),
-                bad_count + (0 if ok else 1),
-            )
+            ok_count, bad_count = (ok_count + (1 if ok else 0), bad_count + (0 if ok else 1))
             dest: Path | None = destination_for(path, ok, args)
             if dest is None:
                 print(f"OK    {path}")
@@ -161,13 +154,7 @@ def build_parser() -> argparse.ArgumentParser:
     tri.add_argument("-a", "--action", choices=("copy", "move"), default="copy")
     tri.add_argument("-e", "--error-name", default="error", help="Error dir name (default: error)")
     tri.add_argument("-o", "--ok-name", default="ok", help="OK dir name for split layout (default: ok)")
-    tri.add_argument(
-        "-j",
-        "--workers",
-        type=int,
-        default=8,
-        help="Workers (default: 8)",
-    )
+    tri.add_argument("-j", "--workers", type=int, default=8, help="Workers (default: 8)")
     tri.add_argument("-n", "--dry-run", action="store_true", help="Report only, touch nothing")
     tri.set_defaults(handler=cmd_triage)
     return parser

@@ -2,34 +2,29 @@
 """
 archive_tool.py — Unified archive extractor / fixer / checker.
 
-Merges these original scripts:
-    ar_extract.py   auto_extract.py   ex_tar.py    extar.py
-    fixextract.py   subdir.py         subdir2.py   u7z.py
-    uxr.py          uzz.py            xtar.py      xxx.py
+Merges these original scripts: ar_extract.py auto_extract.py ex_tar.py
+extar.py fixextract.py subdir.py subdir2.py u7z.py uxr.py uzz.py
+xtar.py xxx.py
 
 Third-party dependencies (all optional; script degrades gracefully):
-    pip install py7zr zstandard brotli lz4
+pip install py7zr zstandard brotli lz4
 
 Mapping of every original script to its equivalent invocation:
 
-    ar_extract.py   ->  extract --engine external --organize stem
-                        --single-file-subdir -j 8 <cwd>
-    auto_extract.py ->  extract --engine python -r <cwd>
-    ex_tar.py       ->  extract --engine python -r
-                        --formats .zst,.tar.zst,.tar.xz <target>
-    extar.py        ->  extract --engine python -r
-                        --formats .zst,.tar.zst,.tar.xz <cwd>
-    fixextract.py   ->  fix [--fix] [-v] <dir>
-    subdir.py       ->  extract --engine python --organize stem
-                        --subdir-truncate 8 <cwd>
-    subdir2.py      ->  extract --engine external --organize stem <cwd>
-    u7z.py          ->  extract --engine python --formats .tar,.7z <cwd>
-    uxr.py          ->  extract --engine python -r -k <dir>
-    uzz.py          ->  whl <cwd>
-    xtar.py         ->  extract --engine python --integrity-check
-                        --formats .tar.gz,.tar.xz,.tar.zst,.tar.br <cwd>
-    xxx.py          ->  extract --engine python --integrity-check
-                        --formats .tar.gz,.tar.xz,.tar.zst,.zip,.whl <cwd>
+ar_extract.py -> extract --engine external --organize stem
+--single-file-subdir -j 8 <cwd> auto_extract.py -> extract --engine
+python -r <cwd> ex_tar.py -> extract --engine python -r --formats
+.zst,.tar.zst,.tar.xz <target> extar.py -> extract --engine python -r
+--formats .zst,.tar.zst,.tar.xz <cwd> fixextract.py -> fix [--fix]
+[-v] <dir> subdir.py -> extract --engine python --organize stem
+--subdir-truncate 8 <cwd> subdir2.py -> extract --engine external
+--organize stem <cwd> u7z.py -> extract --engine python --formats
+.tar,.7z <cwd> uxr.py -> extract --engine python -r -k <dir> uzz.py ->
+whl <cwd> xtar.py -> extract --engine python --integrity-check
+--formats .tar.gz,.tar.xz,.tar.zst,.tar.br <cwd> xxx.py -> extract
+--engine python --integrity-check --formats
+.tar.gz,.tar.xz,.tar.zst,.zip,.whl <cwd>
+
 """
 
 from __future__ import annotations
@@ -339,50 +334,22 @@ def extract_with_external(archive: Path, dest: Path, cwd: Path) -> None:
 
     if ext == ".7z":
         cmd += [f"-o{dest}", str(archive)]
-        subprocess.run(
-            cmd,
-            capture_output=True,
-            text=True,
-            check=True,
-            cwd=cwd,
-            timeout=DEFAULT_TIMEOUT,
-        )
+        subprocess.run(cmd, capture_output=True, text=True, check=True, cwd=cwd, timeout=DEFAULT_TIMEOUT)
         return
 
     if ext == ".zip":
         cmd += [str(archive), "-d", str(dest)]
-        subprocess.run(
-            cmd,
-            capture_output=True,
-            text=True,
-            check=True,
-            cwd=cwd,
-            timeout=DEFAULT_TIMEOUT,
-        )
+        subprocess.run(cmd, capture_output=True, text=True, check=True, cwd=cwd, timeout=DEFAULT_TIMEOUT)
         return
 
     if ext in (".tar", ".tar.gz", ".tgz", ".tar.bz2", ".tbz2", ".tar.xz", ".txz"):
         cmd += ["-C", str(dest), str(archive)]
-        subprocess.run(
-            cmd,
-            capture_output=True,
-            text=True,
-            check=True,
-            cwd=cwd,
-            timeout=DEFAULT_TIMEOUT,
-        )
+        subprocess.run(cmd, capture_output=True, text=True, check=True, cwd=cwd, timeout=DEFAULT_TIMEOUT)
         return
 
     if ext == ".rar":
         cmd += [str(archive), str(dest)]
-        subprocess.run(
-            cmd,
-            capture_output=True,
-            text=True,
-            check=True,
-            cwd=cwd,
-            timeout=DEFAULT_TIMEOUT,
-        )
+        subprocess.run(cmd, capture_output=True, text=True, check=True, cwd=cwd, timeout=DEFAULT_TIMEOUT)
         return
 
     if ext in (".gz", ".bz2", ".xz", ".lzma", ".zst", ".lz4"):
@@ -390,14 +357,7 @@ def extract_with_external(archive: Path, dest: Path, cwd: Path) -> None:
         shutil.copy2(archive, local)
         cmd.append(local.name)
         try:
-            subprocess.run(
-                cmd,
-                cwd=dest,
-                capture_output=True,
-                text=True,
-                check=True,
-                timeout=DEFAULT_TIMEOUT,
-            )
+            subprocess.run(cmd, cwd=dest, capture_output=True, text=True, check=True, timeout=DEFAULT_TIMEOUT)
         finally:
             local.unlink(missing_ok=True)
         return
@@ -405,14 +365,7 @@ def extract_with_external(archive: Path, dest: Path, cwd: Path) -> None:
     cmd.append(str(archive))
     if dest != cwd:
         cmd.append(str(dest))
-    subprocess.run(
-        cmd,
-        capture_output=True,
-        text=True,
-        check=True,
-        cwd=cwd,
-        timeout=DEFAULT_TIMEOUT,
-    )
+    subprocess.run(cmd, capture_output=True, text=True, check=True, cwd=cwd, timeout=DEFAULT_TIMEOUT)
 
 
 def _try_extract(archive: Path, dest: Path, engine: str) -> None:
@@ -545,13 +498,14 @@ def find_archives(roots: Iterable[Path], recursive: bool, formats: Optional[set[
     return sorted(found)
 
 
+# 'flat' | 'stem' | 'versioned'
 def extract_one(
     archive: Path,
     *,
     engine: str = "auto",
     keep: bool = False,
     dry_run: bool = False,
-    organize: str = "flat",  # 'flat' | 'stem' | 'versioned'
+    organize: str = "flat",
     out_dir: Optional[Path] = None,
     single_file_subdir: bool = False,
     subdir_truncate: int = 0,
@@ -713,11 +667,7 @@ def cmd_extract(args: argparse.Namespace) -> int:
 
 def fix_misextracted(root: Path, do_fix: bool, verbose: bool) -> int:
     count = 0
-    dirs = sorted(
-        (p for p in root.rglob("*") if p.is_dir()),
-        key=lambda p: len(p.parts),
-        reverse=True,
-    )
+    dirs = sorted((p for p in root.rglob("*") if p.is_dir()), key=lambda p: len(p.parts), reverse=True)
     for d in dirs:
         try:
             entries = list(d.iterdir())
@@ -837,12 +787,7 @@ def build_parser() -> argparse.ArgumentParser:
     sub = parser.add_subparsers(dest="cmd", required=True)
 
     pe = sub.add_parser("extract", help="Extract archives.")
-    pe.add_argument(
-        "paths",
-        nargs="*",
-        default=["."],
-        help="Files or directories to process (default: cwd).",
-    )
+    pe.add_argument("paths", nargs="*", default=["."], help="Files or directories to process (default: cwd).")
     pe.add_argument("-r", "--recursive", action="store_true", help="Recurse into directories.")
     pe.add_argument(
         "-e",
@@ -851,12 +796,7 @@ def build_parser() -> argparse.ArgumentParser:
         default="auto",
         help="Extraction backend (default: auto = try python, fall back to CLI tools).",
     )
-    pe.add_argument(
-        "-k",
-        "--keep",
-        action="store_true",
-        help="Keep the original archive after extraction.",
-    )
+    pe.add_argument("-k", "--keep", action="store_true", help="Keep the original archive after extraction.")
     pe.add_argument("-n", "--dry-run", action="store_true", help="Only print what would be done.")
     pe.add_argument(
         "-j",
@@ -887,63 +827,27 @@ def build_parser() -> argparse.ArgumentParser:
         help="Truncate subdir names to first N characters (subdir.py uses 8).",
     )
     pe.add_argument(
-        "--formats",
-        type=str,
-        default=None,
-        help="Comma-separated extensions to process (e.g. .tar.gz,.zip).",
+        "--formats", type=str, default=None, help="Comma-separated extensions to process (e.g. .tar.gz,.zip)."
     )
-    pe.add_argument(
-        "--integrity-check",
-        action="store_true",
-        help="Validate each archive before extracting.",
-    )
-    pe.add_argument(
-        "-o",
-        "--output-dir",
-        default=None,
-        help="Force a single output directory (overrides --organize).",
-    )
-    pe.add_argument(
-        "-q",
-        "--quiet",
-        action="store_true",
-        help="Suppress progress and summary output.",
-    )
+    pe.add_argument("--integrity-check", action="store_true", help="Validate each archive before extracting.")
+    pe.add_argument("-o", "--output-dir", default=None, help="Force a single output directory (overrides --organize).")
+    pe.add_argument("-q", "--quiet", action="store_true", help="Suppress progress and summary output.")
     pe.set_defaults(func=cmd_extract)
 
     pf = sub.add_parser("fix", help="Fix mis-extracted dir/file name collisions.")
     pf.add_argument("root", nargs="?", default=".", help="Root directory to scan (default: cwd).")
-    pf.add_argument(
-        "--fix",
-        action="store_true",
-        help="Actually apply fixes (default is a dry-run).",
-    )
+    pf.add_argument("--fix", action="store_true", help="Actually apply fixes (default is a dry-run).")
     pf.add_argument("-v", "--verbose", action="store_true", help="Print every candidate.")
     pf.set_defaults(func=cmd_fix)
 
     pw = sub.add_parser("whl", help="Extract .whl wheels into version-stripped dirs.")
-    pw.add_argument(
-        "paths",
-        nargs="*",
-        default=["."],
-        help="Directories or .whl files (default: cwd).",
-    )
-    pw.add_argument(
-        "-k",
-        "--keep",
-        action="store_true",
-        help="Keep the .whl files after extraction.",
-    )
+    pw.add_argument("paths", nargs="*", default=["."], help="Directories or .whl files (default: cwd).")
+    pw.add_argument("-k", "--keep", action="store_true", help="Keep the .whl files after extraction.")
     pw.add_argument("-q", "--quiet", action="store_true", help="Suppress summary output.")
     pw.set_defaults(func=cmd_whl)
 
     pc = sub.add_parser("check", help="Integrity-check archives without extracting.")
-    pc.add_argument(
-        "paths",
-        nargs="*",
-        default=["."],
-        help="Files or directories to scan (default: cwd).",
-    )
+    pc.add_argument("paths", nargs="*", default=["."], help="Files or directories to scan (default: cwd).")
     pc.add_argument("-r", "--recursive", action="store_true", help="Recurse into directories.")
     pc.add_argument("--formats", type=str, default=None, help="Comma-separated extensions to check.")
     pc.add_argument("-q", "--quiet", action="store_true", help="Suppress summary output.")

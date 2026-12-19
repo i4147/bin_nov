@@ -148,11 +148,7 @@ def cmd_translate(args: argparse.Namespace) -> int:
     unique_stems: list[str] = sorted({p.stem for p in candidates})
     with ThreadPoolExecutor(max_workers=MAX_WORKERS) as pool:
         translated: dict[str, str] = dict(
-            zip(
-                unique_stems,
-                pool.map(translator.translate_stem, unique_stems),
-                strict=True,
-            )
+            zip(unique_stems, pool.map(translator.translate_stem, unique_stems), strict=True)
         )
     plan: list[tuple[Path, Path]] = []
     for path in candidates:

@@ -29,10 +29,7 @@ class PyPISearch:
 
     def search(self, query: str, limit: int | None = None) -> list[Package]:
         try:
-            response = requests.get(
-                self.SEARCH_URL,
-                timeout=self.timeout,
-            )
+            response = requests.get(self.SEARCH_URL, timeout=self.timeout)
             response.raise_for_status()
             data = response.json()
         except requests.RequestException as e:
@@ -58,45 +55,19 @@ class PyPISearch:
     def search_json(self, query: str, limit: int | None = None) -> str:
         results = self.search(query, limit)
         return json.dumps(
-            [
-                {
-                    "name": pkg.name,
-                    "version": pkg.version,
-                    "summary": pkg.summary,
-                    "url": pkg.url,
-                }
-                for pkg in results
-            ],
+            [{"name": pkg.name, "version": pkg.version, "summary": pkg.summary, "url": pkg.url} for pkg in results],
             indent=2,
         )
 
 
 def main():
     parser = argparse.ArgumentParser(
-        description="Search PyPI packages",
-        formatter_class=argparse.RawDescriptionHelpFormatter,
+        description="Search PyPI packages", formatter_class=argparse.RawDescriptionHelpFormatter
     )
     parser.add_argument("query", help="Package name or keyword to search")
-    parser.add_argument(
-        "-l",
-        "--limit",
-        type=int,
-        default=None,
-        help="Limit results (default: all matches)",
-    )
-    parser.add_argument(
-        "-j",
-        "--json",
-        action="store_true",
-        help="Output as JSON",
-    )
-    parser.add_argument(
-        "-t",
-        "--timeout",
-        type=int,
-        default=10,
-        help="Request timeout in seconds (default: 10)",
-    )
+    parser.add_argument("-l", "--limit", type=int, default=None, help="Limit results (default: all matches)")
+    parser.add_argument("-j", "--json", action="store_true", help="Output as JSON")
+    parser.add_argument("-t", "--timeout", type=int, default=10, help="Request timeout in seconds (default: 10)")
     args = parser.parse_args()
     searcher = PyPISearch(timeout=args.timeout)
     if args.json:

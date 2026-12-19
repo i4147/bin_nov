@@ -36,9 +36,7 @@ RESET: str = "\033[0m"
 
 class _Normalizer(ast.NodeTransformer):
     @staticmethod
-    def _strip_docstring(
-        node: ast.Module | ast.ClassDef | ast.FunctionDef | ast.AsyncFunctionDef,
-    ) -> ast.AST:
+    def _strip_docstring(node: ast.Module | ast.ClassDef | ast.FunctionDef | ast.AsyncFunctionDef) -> ast.AST:
         body = node.body
         if (
             body
@@ -145,12 +143,7 @@ class AnalysisResult:
         return self.sha256_matches + self.line_matches + self.ssdeep_matches
 
 
-def analyze_similarity(
-    target: Path,
-    bin_dir: Path,
-    top_n: int = 3,
-    verbose: bool = False,
-) -> AnalysisResult:
+def analyze_similarity(target: Path, bin_dir: Path, top_n: int = 3, verbose: bool = False) -> AnalysisResult:
 
     import ssdeep
 
@@ -179,12 +172,7 @@ def analyze_similarity(
             print(f"  [sha256] {candidate.name}: {'MATCH' if sha_match else 'no match'}")
         if sha_match:
             sha_matches.append(
-                MatchResult(
-                    path=candidate,
-                    method="sha256",
-                    score=100.0,
-                    detail="exact match after normalization",
-                )
+                MatchResult(path=candidate, method="sha256", score=100.0, detail="exact match after normalization")
             )
             continue
         candidate_lines: set[str] = set(candidate_normalized.splitlines())
@@ -248,30 +236,14 @@ def print_results(result: AnalysisResult) -> None:
 def parse_args(argv: list[str]) -> argparse.Namespace:
 
     ap = argparse.ArgumentParser(
-        prog=Path(argv[0]).name,
-        description="Find similar .py files in ~/bin using multiple methods.",
+        prog=Path(argv[0]).name, description="Find similar .py files in ~/bin using multiple methods."
     )
     ap.add_argument("file", type=Path, help="target Python file to compare")
     ap.add_argument(
-        "-b",
-        "--bin-dir",
-        type=Path,
-        default=Path.home() / "bin",
-        help="directory to search (default: ~/bin)",
+        "-b", "--bin-dir", type=Path, default=Path.home() / "bin", help="directory to search (default: ~/bin)"
     )
-    ap.add_argument(
-        "-t",
-        "--top",
-        type=int,
-        default=3,
-        help="number of results per method (default: 3)",
-    )
-    ap.add_argument(
-        "-v",
-        "--verbose",
-        action="store_true",
-        help="show each comparison result live as it's computed",
-    )
+    ap.add_argument("-t", "--top", type=int, default=3, help="number of results per method (default: 3)")
+    ap.add_argument("-v", "--verbose", action="store_true", help="show each comparison result live as it's computed")
     return ap.parse_args(argv[1:])
 
 

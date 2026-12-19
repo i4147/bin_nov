@@ -2,10 +2,12 @@
 """
 HTML File Renamer by Title Tag
 
-This script discovers HTML files in specified directories, extracts their title tags,
-and renames the files based on the extracted titles. It supports multiple languages
-through transliteration, handles file naming conventions, and provides concurrent
-processing for improved performance.
+This script discovers HTML files in specified directories, extracts
+their title tags, and renames the files based on the extracted titles.
+It supports multiple languages through transliteration, handles file
+naming conventions, and provides concurrent processing for improved
+performance.
+
 """
 
 import html
@@ -288,13 +290,7 @@ CHINESE_MAP: dict[str, str] = {
     "木": "mu",
 }
 
-TRANSLITERATION_MAPS: list[dict[str, str]] = [
-    PERSIAN_MAP,
-    ARABIC_MAP,
-    CYRILLIC_MAP,
-    GREEK_MAP,
-    CHINESE_MAP,
-]
+TRANSLITERATION_MAPS: list[dict[str, str]] = [PERSIAN_MAP, ARABIC_MAP, CYRILLIC_MAP, GREEK_MAP, CHINESE_MAP]
 
 
 @dataclass
@@ -447,11 +443,7 @@ class HtmlTitleExtractor:
 
     @staticmethod
     def _extract_with_regex(html_content: str) -> str | None:
-        patterns: list[str] = [
-            r"<title[^>]*>(.*?)</title>",
-            r"<TITLE[^>]*>(.*?)</TITLE>",
-            r"<Title[^>]*>(.*?)</Title>",
-        ]
+        patterns: list[str] = [r"<title[^>]*>(.*?)</title>", r"<TITLE[^>]*>(.*?)</TITLE>", r"<Title[^>]*>(.*?)</Title>"]
 
         for pattern in patterns:
             match = re.search(pattern, html_content, re.IGNORECASE | re.DOTALL)

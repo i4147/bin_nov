@@ -21,16 +21,10 @@ def main() -> None:
     )
     parser.add_argument("path", help="Path to the video file (e.g., movie.mp4)")
     parser.add_argument(
-        "-l",
-        "--language",
-        default="eng",
-        help="Language code for the subtitle (default: 'en' for English)",
+        "-l", "--language", default="eng", help="Language code for the subtitle (default: 'en' for English)"
     )
     parser.add_argument(
-        "-v",
-        "--verbose",
-        action="store_true",
-        help="Enable verbose logging to see provider search details",
+        "-v", "--verbose", action="store_true", help="Enable verbose logging to see provider search details"
     )
 
     args = parser.parse_args()

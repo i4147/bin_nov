@@ -3,21 +3,23 @@
 compressor.py — unified multi-codec compression toolkit.
 
 Original-script → merged CLI mapping
-------------------------------------
-    auto_archive.py       -> python compressor.py archive   PATH [--output DIR] [--workers N]
-    auto_comp.py          -> python compressor.py bench     PATH [--output DIR]
-    autoco.py             -> python compressor.py bench     PATH [--output DIR]
-    autocomp.py           -> python compressor.py bench     PATH [--output DIR]
-    best_compression.py   -> python compressor.py bench     PATH [--output DIR] [--mp-chunks]
-    compsub.py            -> python compressor.py subdirs  (-c|-d) PATH... [--algo ALGO]
-    cramer.py             -> python compressor.py compress   PATH --algo ALGO [--keep] [--recursive]
-                             python compressor.py decompress PATH [--algo ALGO] [--keep]
-    decompress_zlib.py    -> python compressor.py decompress FILE --algo zlib
-    xxr.py                -> python compressor.py compress   PATH --algo ALGO --workers N
-                             python compressor.py decompress PATH --workers N
+------------------------------------ auto_archive.py -> python
+compressor.py archive PATH [--output DIR] [--workers N] auto_comp.py
+-> python compressor.py bench PATH [--output DIR] autoco.py -> python
+compressor.py bench PATH [--output DIR] autocomp.py -> python
+compressor.py bench PATH [--output DIR] best_compression.py -> python
+compressor.py bench PATH [--output DIR] [--mp-chunks] compsub.py ->
+python compressor.py subdirs (-c|-d) PATH...
+[--algo ALGO] cramer.py -> python compressor.py compress PATH --algo
+ALGO [--keep] [--recursive] python compressor.py decompress PATH
+[--algo ALGO] [--keep] decompress_zlib.py -> python compressor.py
+decompress FILE --algo zlib xxr.py -> python compressor.py compress
+PATH --algo ALGO --workers N python compressor.py decompress PATH
+--workers N
 
-Optional third-party packages (all soft dependencies):
-    zstandard, brotli, lz4, py7zr, blosc2, cramjam
+Optional third-party packages (all soft dependencies): zstandard,
+brotli, lz4, py7zr, blosc2, cramjam
+
 """
 
 from __future__ import annotations
@@ -116,24 +118,8 @@ def _zip_d(d: bytes) -> bytes:
 
 def _build_codecs() -> dict[str, Codec]:
     cs: dict[str, Codec] = {
-        "gzip": Codec(
-            "gzip",
-            ".gz",
-            lambda d, l: gzip.compress(d, compresslevel=l),
-            gzip.decompress,
-            1,
-            9,
-            9,
-        ),
-        "bz2": Codec(
-            "bz2",
-            ".bz2",
-            lambda d, l: bz2.compress(d, compresslevel=l),
-            bz2.decompress,
-            1,
-            9,
-            9,
-        ),
+        "gzip": Codec("gzip", ".gz", lambda d, l: gzip.compress(d, compresslevel=l), gzip.decompress, 1, 9, 9),
+        "bz2": Codec("bz2", ".bz2", lambda d, l: bz2.compress(d, compresslevel=l), bz2.decompress, 1, 9, 9),
         "xz": Codec("xz", ".xz", _lzma_c, lzma.decompress, 1, 9, 9),
         "zlib": Codec("zlib", ".zlib", lambda d, l: zlib.compress(d, l), zlib.decompress, 1, 9, 9),
         "zip": Codec("zip", ".zip", _zip_c, _zip_d, 1, 9, 9),
@@ -149,24 +135,10 @@ def _build_codecs() -> dict[str, Codec]:
             21,
         )
     if brotli:
-        cs["brotli"] = Codec(
-            "brotli",
-            ".br",
-            lambda d, l: brotli.compress(d, quality=l),
-            brotli.decompress,
-            0,
-            11,
-            11,
-        )
+        cs["brotli"] = Codec("brotli", ".br", lambda d, l: brotli.compress(d, quality=l), brotli.decompress, 0, 11, 11)
     if lz4frame:
         cs["lz4"] = Codec(
-            "lz4",
-            ".lz4",
-            lambda d, l: lz4frame.compress(d, compression_level=l),
-            lz4frame.decompress,
-            0,
-            16,
-            16,
+            "lz4", ".lz4", lambda d, l: lz4frame.compress(d, compression_level=l), lz4frame.decompress, 0, 16, 16
         )
     if blosc2:
         cs["blosc2"] = Codec(
@@ -206,19 +178,7 @@ CODECS: dict[str, Codec] = _build_codecs()
 ARCHIVE_SUFFIXES: frozenset[str] = frozenset(
     [".tar"]
     + [c.ext for c in CODECS.values()]
-    + [
-        ".tar.gz",
-        ".tar.bz2",
-        ".tar.xz",
-        ".tar.zst",
-        ".tar.br",
-        ".tar.7z",
-        ".tar.lz4",
-        ".zip",
-        ".rar",
-        ".zstd",
-        ".lzma",
-    ]
+    + [".tar.gz", ".tar.bz2", ".tar.xz", ".tar.zst", ".tar.br", ".tar.7z", ".tar.lz4", ".zip", ".rar", ".zstd", ".lzma"]
 )
 
 
@@ -409,12 +369,7 @@ def cmd_archive(args: argparse.Namespace) -> int:
 
 
 def _compress_one_file(
-    src: Path,
-    codec: Codec,
-    level: int,
-    keep: bool,
-    verify: bool,
-    out_dir: Optional[Path] = None,
+    src: Path, codec: Codec, level: int, keep: bool, verify: bool, out_dir: Optional[Path] = None
 ) -> Optional[Path]:
     try:
         data = src.read_bytes()
@@ -451,12 +406,7 @@ def _compress_one_file(
 
 
 def _compress_dir_as_tar(
-    src: Path,
-    codec: Codec,
-    level: int,
-    keep: bool,
-    verify: bool,
-    out_dir: Optional[Path] = None,
+    src: Path, codec: Codec, level: int, keep: bool, verify: bool, out_dir: Optional[Path] = None
 ) -> Optional[Path]:
     data, arc = tar_bytes(src)
     try:
@@ -475,11 +425,7 @@ def _compress_dir_as_tar(
 def cmd_compress(args: argparse.Namespace) -> int:
     codec = CODECS.get(args.algo)
     if codec is None:
-        log.error(
-            "Unknown or unavailable codec: %s (available: %s)",
-            args.algo,
-            ", ".join(sorted(CODECS)),
-        )
+        log.error("Unknown or unavailable codec: %s (available: %s)", args.algo, ", ".join(sorted(CODECS)))
         return 1
     level = args.level if args.level is not None else codec.default_level
     src = Path(args.path).expanduser()
@@ -497,17 +443,7 @@ def cmd_compress(args: argparse.Namespace) -> int:
         if not targets:
             log.info("No compressible files in %s", src)
             return 0
-        jobs = [
-            (
-                str(t),
-                codec.name,
-                level,
-                args.keep,
-                args.verify,
-                str(out_dir) if out_dir else None,
-            )
-            for t in targets
-        ]
+        jobs = [(str(t), codec.name, level, args.keep, args.verify, str(out_dir) if out_dir else None) for t in targets]
         workers = args.workers or (mp.cpu_count() or 1)
         with mp.Pool(processes=min(workers, len(targets))) as pool:
             pool.map(_compress_worker, jobs)
@@ -734,22 +670,11 @@ def cmd_subdirs(args: argparse.Namespace) -> int:
 
 
 def _common_workers(p: argparse.ArgumentParser) -> None:
-    p.add_argument(
-        "--workers",
-        "-j",
-        type=int,
-        default=None,
-        help="worker processes (default: cpu_count)",
-    )
+    p.add_argument("--workers", "-j", type=int, default=None, help="worker processes (default: cpu_count)")
 
 
 def _common_output(p: argparse.ArgumentParser) -> None:
-    p.add_argument(
-        "--output",
-        "-o",
-        default=None,
-        help="output directory (default: alongside input)",
-    )
+    p.add_argument("--output", "-o", default=None, help="output directory (default: alongside input)")
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -769,17 +694,8 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--algos", nargs="+", default=None, help="restrict to these codec names")
     p.add_argument("--level", type=int, default=None, help="override the codec's default level")
     p.add_argument("--keep-all", action="store_true", help="do not delete losing outputs")
-    p.add_argument(
-        "--mp-chunks",
-        action="store_true",
-        help="parallel chunked compression (best_compression.py mode)",
-    )
-    p.add_argument(
-        "--chunk-size",
-        type=int,
-        default=4,
-        help="MiB per chunk for --mp-chunks (default: 4)",
-    )
+    p.add_argument("--mp-chunks", action="store_true", help="parallel chunked compression (best_compression.py mode)")
+    p.add_argument("--chunk-size", type=int, default=4, help="MiB per chunk for --mp-chunks (default: 4)")
     _common_workers(p)
     p.set_defaults(func=cmd_bench)
 
@@ -795,11 +711,7 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("path")
     p.add_argument("--algo", "-a", required=True, choices=sorted(CODECS), help="codec to use")
     p.add_argument(
-        "--level",
-        "-l",
-        type=int,
-        default=None,
-        help="compression level (codec-specific; default = codec's best)",
+        "--level", "-l", type=int, default=None, help="compression level (codec-specific; default = codec's best)"
     )
     p.add_argument("--keep", action="store_true", help="keep the original after compressing")
     p.add_argument(
@@ -808,12 +720,7 @@ def build_parser() -> argparse.ArgumentParser:
         help="compress each file individually (cramer.py mode); "
         "otherwise the directory is tarred as one unit (xxr.py mode)",
     )
-    p.add_argument(
-        "--no-verify",
-        dest="verify",
-        action="store_false",
-        help="skip round-trip verification",
-    )
+    p.add_argument("--no-verify", dest="verify", action="store_false", help="skip round-trip verification")
     p.set_defaults(verify=True)
     _common_output(p)
     _common_workers(p)
@@ -822,11 +729,7 @@ def build_parser() -> argparse.ArgumentParser:
     p = sub.add_parser("decompress", help="decompress a file or all archives under a directory")
     p.add_argument("path")
     p.add_argument(
-        "--algo",
-        "-a",
-        default=None,
-        choices=sorted(CODECS) + ["zlib"],
-        help="codec (default: inferred from filename)",
+        "--algo", "-a", default=None, choices=sorted(CODECS) + ["zlib"], help="codec (default: inferred from filename)"
     )
     p.add_argument("--keep", action="store_true", help="keep the archive after decompressing")
     p.add_argument("--recursive", action="store_true", help="recurse into subdirectories")
@@ -838,25 +741,10 @@ def build_parser() -> argparse.ArgumentParser:
     mode = p.add_mutually_exclusive_group(required=True)
     mode.add_argument("-c", "--compress", action="store_true", help="compress subdirectories")
     mode.add_argument("-d", "--decompress", action="store_true", help="decompress .tar.<ext> archives")
-    p.add_argument(
-        "paths",
-        nargs="*",
-        default=None,
-        help="parent directories (default: current dir)",
-    )
-    p.add_argument(
-        "--algo",
-        "-a",
-        default="zstd",
-        choices=sorted(CODECS),
-        help="codec (default: zstd)",
-    )
+    p.add_argument("paths", nargs="*", default=None, help="parent directories (default: current dir)")
+    p.add_argument("--algo", "-a", default="zstd", choices=sorted(CODECS), help="codec (default: zstd)")
     p.add_argument("--level", "-l", type=int, default=None, help="compression level")
-    p.add_argument(
-        "--keep",
-        action="store_true",
-        help="(decompress only) keep archive after extraction",
-    )
+    p.add_argument("--keep", action="store_true", help="(decompress only) keep archive after extraction")
     _common_workers(p)
     p.set_defaults(func=cmd_subdirs)
 

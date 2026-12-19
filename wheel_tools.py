@@ -1,85 +1,75 @@
 #!/data/data/com.termux/files/usr/bin/env python
 
 """
-wheel_tools.py
-==============
+wheel_tools.py ==============
 
-Unified command-line toolkit for inspecting, validating and cleaning Python
-wheel files (``*.whl``).
+Unified command-line toolkit for inspecting, validating and cleaning
+Python wheel files (*.whl).
 
-Subcommands
------------
+Subcommands -----------
 
-``check``
-    Recursively scan a directory for wheels that dump importable files
-    (``.py``/``.pyc``/``.pyd``/``.so``/``.dll``) directly into the root of
-    ``site-packages``.  Such wheels are moved into a "suspicious" folder.
+check Recursively scan a directory for wheels that dump importable
+files (.py/.pyc/.pyd/.so/.dll) directly into the
+root of site-packages.
+Such wheels are moved into a "suspicious" folder.
 
-``entry-points``
-    List wheels that contain an ``entry_points.txt`` file (which declares
-    console scripts, GUI scripts, or plugin entry points).
+entry-points List wheels that contain an entry_points.txt file
+(which declares console scripts, GUI scripts, or plugin entry points).
 
-``pypi``
-    Query the PyPI JSON API for one or more package names.  Requires the
-    third-party ``requests`` package.
+pypi Query the PyPI JSON API for one or more package names.
+Requires the third-party requests package.
 
-``prune``
-    Delete wheels whose distribution is already installed in the current
-    environment at the same or a newer version.
+prune Delete wheels whose distribution is already installed in the
+current environment at the same or a newer version.
 
-``strip``
-    Run the system ``strip`` binary over loose ``.so`` files found on disk
-    to shrink them.  Requires ``strip`` on ``PATH``; uses ``rich`` if
-    available for nicer progress output.
+strip Run the system strip binary over loose .so files
+found on disk to shrink them.
+Requires strip on PATH; uses rich if available for nicer
+progress output.
 
-``validate``
-    Validate that wheel filenames match PEP 427.  Requires ``packaging``.
+validate Validate that wheel filenames match PEP 427.
+Requires packaging.
 
-``size``
-    Report the total *unpacked* size of ``*.whl`` files (sum of the
-    uncompressed sizes of every archive member).
+size Report the total *unpacked* size of *.whl files (sum of
+the uncompressed sizes of every archive member).
 
-Original-script mapping
------------------------
+Original-script mapping -----------------------
 
-    check_wheels.py       ->  python wheel_tools.py check [DIR]
-    have_script.py        ->  python wheel_tools.py entry-points [DIR]
-    ispure.py             ->  python wheel_tools.py pypi PKG [PKG ...]
-    mip.py                ->  python wheel_tools.py prune [DIR]
-    strep.py              ->  python wheel_tools.py strip [FILES ...]
-    valwheel.py           ->  python wheel_tools.py validate [DIR]
-    whl_unpacked_size.py  ->  python wheel_tools.py size [-d DIR]
+check_wheels.py -> python wheel_tools.py check [DIR] have_script.py ->
+python wheel_tools.py entry-points [DIR] ispure.py -> python
+wheel_tools.py pypi PKG [PKG ...] mip.py -> python wheel_tools.py
+prune [DIR] strep.py -> python wheel_tools.py strip [FILES ...]
+valwheel.py -> python wheel_tools.py validate [DIR]
+whl_unpacked_size.py -> python wheel_tools.py size [-d DIR]
 
-Optional third-party dependencies
----------------------------------
+Optional third-party dependencies ---------------------------------
 
-    packaging    - used by the ``validate`` subcommand
-    requests     - used by the ``pypi`` subcommand
-    rich         - used by the ``strip`` subcommand (nicer progress)
+packaging - used by the validate subcommand requests - used by the
+pypi subcommand rich - used by the strip subcommand (nicer
+progress)
 
-Examples
---------
+Examples --------
 
-    # Find misconfigured wheels that dump into site-packages root
-    python wheel_tools.py check ./wheels
+# Find misconfigured wheels that dump into site-packages root python
+wheel_tools.py check ./wheels
 
-    # List wheels that declare entry points
-    python wheel_tools.py entry-points .
+# List wheels that declare entry points python wheel_tools.py
+entry-points .
 
-    # Query PyPI for a package
-    python wheel_tools.py pypi requests numpy
+# Query PyPI for a package python wheel_tools.py pypi requests numpy
 
-    # Delete wheels whose package is already installed
-    python wheel_tools.py prune .
+# Delete wheels whose package is already installed python
+wheel_tools.py prune .
 
-    # Strip debug symbols from all .so files under ./native
-    python wheel_tools.py strip -d ./native
+# Strip debug symbols from all .so files under ./native python
+wheel_tools.py strip -d ./native
 
-    # Validate every wheel in the current directory
-    python wheel_tools.py validate .
+# Validate every wheel in the current directory python wheel_tools.py
+validate .
 
-    # Report unpacked sizes of every wheel in ./wheels recursively
-    python wheel_tools.py size -d ./wheels -r -v
+# Report unpacked sizes of every wheel in ./wheels recursively python
+wheel_tools.py size -d ./wheels -r -v
+
 """
 
 from __future__ import annotations
@@ -139,10 +129,7 @@ def human_size(num_bytes: float) -> str:
     return f"{size:.2f} PiB"
 
 
-def run_command(
-    cmd: Sequence[str],
-    show_output: bool = False,
-) -> tuple[int, str, str]:
+def run_command(cmd: Sequence[str], show_output: bool = False) -> tuple[int, str, str]:
     proc = subprocess.run(cmd, capture_output=True, text=True)
     if show_output:
         if proc.stdout:
@@ -154,11 +141,7 @@ def run_command(
     return proc.returncode, proc.stdout, proc.stderr
 
 
-def find_wheels(
-    directory: Path,
-    recursive: bool = False,
-    exclude: Optional[Path] = None,
-) -> list[Path]:
+def find_wheels(directory: Path, recursive: bool = False, exclude: Optional[Path] = None) -> list[Path]:
     iterator = directory.rglob("*.whl") if recursive else directory.glob("*.whl")
     wheels: list[Path] = []
     for candidate in iterator:
@@ -406,10 +389,7 @@ def cmd_prune(args: argparse.Namespace) -> int:
                 if not args.dry_run:
                     whl.unlink()
         except TypeError:
-            print(
-                f"Warning: cannot compare versions '{current}' and '{version}'",
-                file=sys.stderr,
-            )
+            print(f"Warning: cannot compare versions '{current}' and '{version}'", file=sys.stderr)
     return 0
 
 
@@ -420,11 +400,7 @@ def _strip_file(path: Path, strip_tool: str) -> None:
     run_command([strip_tool, str(path)], show_output=True)
 
 
-def _strip_with_rich(
-    targets: list[Path],
-    strip_tool: str,
-    total_bytes: int,
-) -> None:
+def _strip_with_rich(targets: list[Path], strip_tool: str, total_bytes: int) -> None:
     console = Console()
     console.print(f"[bold cyan]Total number of .so files:[/] [bold yellow]{len(targets)}[/]")
     console.print(f"[bold cyan]Total size of .so files:[/] [bold yellow]{human_size(total_bytes)}[/]")
@@ -486,9 +462,7 @@ def cmd_strip(args: argparse.Namespace) -> int:
 
 
 _WHEEL_NAME_RE = re.compile(
-    r"^([A-Z0-9]|[A-Z0-9][A-Z0-9._-]*[A-Z0-9])"
-    r"-([^-]+)-(\d[^-]*)-([^-]+)-([^-]+)-([^-]+)\.whl$",
-    re.IGNORECASE,
+    r"^([A-Z0-9]|[A-Z0-9][A-Z0-9._-]*[A-Z0-9])" r"-([^-]+)-(\d[^-]*)-([^-]+)-([^-]+)-([^-]+)\.whl$", re.IGNORECASE
 )
 
 
@@ -629,12 +603,7 @@ def cmd_size(args: argparse.Namespace) -> int:
                 "total_unpacked_size_formatted": human_size(total),
             },
             "wheels": [
-                {
-                    "name": whl.name,
-                    "path": str(whl),
-                    "size_bytes": size,
-                    "size_formatted": human_size(size),
-                }
+                {"name": whl.name, "path": str(whl), "size_bytes": size, "size_formatted": human_size(size)}
                 for whl, size in results
             ],
         }
@@ -690,27 +659,16 @@ def build_parser() -> argparse.ArgumentParser:
               whl_unpacked_size.py  ->  size [-d DIR]
         """),
     )
-    sub = parser.add_subparsers(
-        dest="command",
-        metavar="{check,entry-points,pypi,prune,strip,validate,size}",
-    )
+    sub = parser.add_subparsers(dest="command", metavar="{check,entry-points,pypi,prune,strip,validate,size}")
 
     p = sub.add_parser(
         "check",
         help="find wheels that dump code into site-packages root",
         description="Find and relocate wheels that ship top-level importable files (.py/.pyc/.pyd/.so/.dll).",
     )
+    p.add_argument("directory", nargs="?", default=".", help="directory to scan recursively (default: '.')")
     p.add_argument(
-        "directory",
-        nargs="?",
-        default=".",
-        help="directory to scan recursively (default: '.')",
-    )
-    p.add_argument(
-        "-d",
-        "--dest",
-        default="suspicious",
-        help="subdirectory to move bad wheels into (default: 'suspicious')",
+        "-d", "--dest", default="suspicious", help="subdirectory to move bad wheels into (default: 'suspicious')"
     )
     p.add_argument("--dry-run", action="store_true", help="only report, do not move any files")
     p.set_defaults(func=cmd_check)
@@ -721,18 +679,8 @@ def build_parser() -> argparse.ArgumentParser:
         description="List wheels that declare entry points.",
     )
     p.add_argument("directory", nargs="?", default=".", help="directory to scan (default: '.')")
-    p.add_argument(
-        "-v",
-        "--verbose",
-        action="store_true",
-        help="show the full list of wheels without entry_points.txt",
-    )
-    p.add_argument(
-        "-q",
-        "--quiet",
-        action="store_true",
-        help="only show wheels WITH entry_points.txt",
-    )
+    p.add_argument("-v", "--verbose", action="store_true", help="show the full list of wheels without entry_points.txt")
+    p.add_argument("-q", "--quiet", action="store_true", help="only show wheels WITH entry_points.txt")
     p.set_defaults(func=cmd_entry_points)
 
     p = sub.add_parser(
@@ -741,12 +689,7 @@ def build_parser() -> argparse.ArgumentParser:
         description="Query the PyPI JSON API for one or more package names.",
     )
     p.add_argument("packages", nargs="*", help="package name(s) to query")
-    p.add_argument(
-        "--timeout",
-        type=float,
-        default=10.0,
-        help="HTTP timeout in seconds (default: 10)",
-    )
+    p.add_argument("--timeout", type=float, default=10.0, help="HTTP timeout in seconds (default: 10)")
     p.set_defaults(func=cmd_pypi)
 
     p = sub.add_parser(
@@ -754,12 +697,7 @@ def build_parser() -> argparse.ArgumentParser:
         help="delete wheels already installed at >= version",
         description="Delete wheels whose distribution is already installed at the same or a newer version.",
     )
-    p.add_argument(
-        "directory",
-        nargs="?",
-        default=".",
-        help="directory containing .whl files (default: '.')",
-    )
+    p.add_argument("directory", nargs="?", default=".", help="directory containing .whl files (default: '.')")
     p.add_argument("--dry-run", action="store_true", help="only report, do not delete any files")
     p.set_defaults(func=cmd_prune)
 
@@ -769,22 +707,9 @@ def build_parser() -> argparse.ArgumentParser:
         description="Strip debug symbols from loose .so files.",
     )
     p.add_argument("files", nargs="*", help="specific .so files to strip (default: scan -d)")
-    p.add_argument(
-        "-d",
-        "--directory",
-        default=".",
-        help="directory to scan recursively (default: '.')",
-    )
-    p.add_argument(
-        "--strip-tool",
-        default="strip",
-        help="name or path of the strip binary (default: 'strip')",
-    )
-    p.add_argument(
-        "--plain",
-        action="store_true",
-        help="disable rich progress output even if rich is installed",
-    )
+    p.add_argument("-d", "--directory", default=".", help="directory to scan recursively (default: '.')")
+    p.add_argument("--strip-tool", default="strip", help="name or path of the strip binary (default: 'strip')")
+    p.add_argument("--plain", action="store_true", help="disable rich progress output even if rich is installed")
     p.set_defaults(func=cmd_strip)
 
     p = sub.add_parser(
@@ -792,18 +717,10 @@ def build_parser() -> argparse.ArgumentParser:
         help="validate wheel filenames (requires packaging)",
         description="Validate that wheel filenames match PEP 427.",
     )
-    p.add_argument(
-        "directory",
-        nargs="?",
-        default=".",
-        help="directory containing .whl files (default: '.')",
-    )
+    p.add_argument("directory", nargs="?", default=".", help="directory containing .whl files (default: '.')")
     p.add_argument("-m", "--move", action="store_true", help="move invalid wheels into --dest")
     p.add_argument(
-        "-d",
-        "--dest",
-        default="invalid_wheels",
-        help="destination subdirectory (default: 'invalid_wheels')",
+        "-d", "--dest", default="invalid_wheels", help="destination subdirectory (default: 'invalid_wheels')"
     )
     p.add_argument("-r", "--recursive", action="store_true", help="scan subdirectories recursively")
     p.set_defaults(func=cmd_validate)
@@ -814,28 +731,16 @@ def build_parser() -> argparse.ArgumentParser:
         description="Report total unpacked size (sum of uncompressed sizes) of .whl files.",
     )
     p.add_argument(
-        "-d",
-        "--directory",
-        type=Path,
-        default=Path.cwd(),
-        help="directory to scan (default: current directory)",
+        "-d", "--directory", type=Path, default=Path.cwd(), help="directory to scan (default: current directory)"
     )
     p.add_argument("-r", "--recursive", action="store_true", help="scan subdirectories recursively")
     p.add_argument(
-        "-j",
-        "--jobs",
-        type=int,
-        default=cpu_count(),
-        help=f"number of parallel jobs (default: {cpu_count()})",
+        "-j", "--jobs", type=int, default=cpu_count(), help=f"number of parallel jobs (default: {cpu_count()})"
     )
     p.add_argument("-v", "--verbose", action="store_true", help="show detailed summary")
     p.add_argument("--json", action="store_true", help="output results as JSON")
     p.add_argument(
-        "-s",
-        "--sort",
-        choices=["name", "size"],
-        default="name",
-        help="sort output by name or size (default: name)",
+        "-s", "--sort", choices=["name", "size"], default="name", help="sort output by name or size (default: name)"
     )
     p.set_defaults(func=cmd_size)
 

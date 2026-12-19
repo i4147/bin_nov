@@ -329,11 +329,7 @@ class App:
         ap = argparse.ArgumentParser(description="Strip comments/docstrings from Python files in place.")
         ap.add_argument("paths", nargs="*", default=[os.getcwd()], help="files or directories")
         ap.add_argument("-c", action="store_true", help="strip all comments, not just inline ones")
-        ap.add_argument(
-            "-d",
-            action="store_true",
-            help="strip all docstrings (module docstring kept)",
-        )
+        ap.add_argument("-d", action="store_true", help="strip all docstrings (module docstring kept)")
         ap.add_argument(
             "-a",
             action="store_true",

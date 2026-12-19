@@ -31,20 +31,13 @@ CJK_BLOCKS: list[tuple[Any, ...]] = [
 FONT_EXTS: set[str] = {".ttf", ".otf", ".woff", ".woff2"}
 TEXT_EXTS: set[str] = {".css", ".min.css", ".html", ".htm"}
 
-FONT_MIME: dict[str, str] = {
-    "ttf": "font/ttf",
-    "otf": "font/otf",
-    "woff": "font/woff",
-    "woff2": "font/woff2",
-}
+FONT_MIME: dict[str, str] = {"ttf": "font/ttf", "otf": "font/otf", "woff": "font/woff", "woff2": "font/woff2"}
 
 CSS_URL_RE = re.compile(
-    r"url\(\s*(['\"]?)(data:font/(?:ttf|otf|woff|woff2);base64,)([A-Za-z0-9+/=]+)\1\s*\)",
-    re.IGNORECASE,
+    r"url\(\s*(['\"]?)(data:font/(?:ttf|otf|woff|woff2);base64,)([A-Za-z0-9+/=]+)\1\s*\)", re.IGNORECASE
 )
 HTML_SRC_RE = re.compile(
-    r"(src|href)\s*=\s*(['\"])(data:font/(?:ttf|otf|woff|woff2);base64,)([A-Za-z0-9+/=]+)\2",
-    re.IGNORECASE,
+    r"(src|href)\s*=\s*(['\"])(data:font/(?:ttf|otf|woff|woff2);base64,)([A-Za-z0-9+/=]+)\2", re.IGNORECASE
 )
 
 

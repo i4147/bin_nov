@@ -245,12 +245,7 @@ def make_translators_bing_translator(source: str, target: str) -> Callable[[str]
 
     def translate(text: str) -> str:
         try:
-            return ts.translate_text(
-                text,
-                translator="bing",
-                from_language=source_lang,
-                to_language=target_lang,
-            )
+            return ts.translate_text(text, translator="bing", from_language=source_lang, to_language=target_lang)
         except Exception as e:
             logger.error(f"Translation failed for translators_bing: {e}")
             raise
@@ -425,25 +420,9 @@ def main() -> None:
     parser.add_argument("-t", "--target", default=DEFAULT_TARGET, help="Target language code")
     parser.add_argument("-b", "--backend", help="Translator backend")
     parser.add_argument("-w", "--workers", type=int, default=DEFAULT_WORKERS, help="Number of workers")
-    parser.add_argument(
-        "-d",
-        "--delay",
-        type=float,
-        default=DEFAULT_DELAY,
-        help="Delay between requests in seconds",
-    )
-    parser.add_argument(
-        "--chunk-size",
-        type=int,
-        default=DEFAULT_CHUNK_SIZE,
-        help="Characters per chunk",
-    )
-    parser.add_argument(
-        "--save-every",
-        type=int,
-        default=DEFAULT_SAVE_EVERY,
-        help="Save JSON every N chunks",
-    )
+    parser.add_argument("-d", "--delay", type=float, default=DEFAULT_DELAY, help="Delay between requests in seconds")
+    parser.add_argument("--chunk-size", type=int, default=DEFAULT_CHUNK_SIZE, help="Characters per chunk")
+    parser.add_argument("--save-every", type=int, default=DEFAULT_SAVE_EVERY, help="Save JSON every N chunks")
     parser.add_argument("--no-continue", action="store_true", help="Start fresh, ignore existing output")
 
     args = parser.parse_args()

@@ -4,39 +4,31 @@ git_kit.py — unified git maintenance CLI with pluggable backends.
 
 Merges these originals into one tool:
 
-    checkout_previous.py                  ->  checkout-previous
-    cut30.py                              ->  cut
-    delcomit.py                           ->  del-remote-commits
-    git-age-filter.py                     ->  age-filter
-    lastncommits.py                       ->  list-added
-    restore_all_historical_deletions.py   ->  restore-deleted
-    rmcommits.py                          ->  rm-commits
-    squash_deletions.py                   ->  squash-deletions
-    stage_deleted_files.py                ->  stage-deleted
+checkout_previous.py -> checkout-previous cut30.py -> cut delcomit.py
+-> del-remote-commits git-age-filter.py -> age-filter lastncommits.py
+-> list-added restore_all_historical_deletions.py -> restore-deleted
+rmcommits.py -> rm-commits squash_deletions.py -> squash-deletions
+stage_deleted_files.py -> stage-deleted
 
-Usage examples
---------------
-    python git_kit.py checkout-previous -C ~/code --prefix 2026-08-29
-    python git_kit.py rm-commits -C ./repo --days 30 --yes
-    python git_kit.py cut -C ./repo --days 30 --method orphan
-    python git_kit.py del-remote-commits -C ./repo --branch main --days 7
-    python git_kit.py list-added -C ./repo -n 5
-    python git_kit.py restore-deleted -C ./repo --message "restore"
-    python git_kit.py stage-deleted -C ./repo
-    python git_kit.py squash-deletions -C ./repo
-    python git_kit.py age-filter clean     # reads stdin, writes stdout
-    python git_kit.py age-filter smudge
+Usage examples -------------- python git_kit.py checkout-previous -C
+~/code --prefix 2026-08-29 python git_kit.py rm-commits -C ./repo
+--days 30 --yes python git_kit.py cut -C ./repo --days 30 --method
+orphan python git_kit.py del-remote-commits -C ./repo --branch main
+--days 7 python git_kit.py list-added -C ./repo -n 5 python git_kit.py
+restore-deleted -C ./repo --message "restore" python git_kit.py
+stage-deleted -C ./repo python git_kit.py squash-deletions -C ./repo
+python git_kit.py age-filter clean # reads stdin, writes stdout python
+git_kit.py age-filter smudge
 
-    # Any subcommand accepts -b/--backend to switch how git calls are made:
-    python git_kit.py rm-commits -b gitpython --days 14 -y
-    python git_kit.py list-added  -b libgit2 -n 10
+# Any subcommand accepts -b/--backend to switch how git calls are
+made: python git_kit.py rm-commits -b gitpython --days 14 -y python
+git_kit.py list-added -b libgit2 -n 10
 
-Third-party packages (all optional, only needed for the matching backend):
-    GitPython   (backend: gitpython)
-    pygit2      (backend: libgit2)
-    dulwich     (backend: dulwich)
-    PyGithub    (backend: pygithub)
-    typer       (backend: typer -- alias for subprocess)
+Third-party packages (all optional, only needed for the matching
+backend): GitPython (backend: gitpython) pygit2 (backend: libgit2)
+dulwich (backend: dulwich) PyGithub (backend: pygithub) typer
+(backend: typer -- alias for subprocess)
+
 """
 
 from __future__ import annotations
@@ -95,12 +87,7 @@ class GitBackend:
 
     def _run(self, *args: str, check: bool = True, input: Optional[str] = None) -> subprocess.CompletedProcess:
         return subprocess.run(
-            ["git", *args],
-            cwd=str(self.repo),
-            capture_output=True,
-            text=True,
-            input=input,
-            check=check,
+            ["git", *args], cwd=str(self.repo), capture_output=True, text=True, input=input, check=check
         )
 
     def _git(self, *args: str) -> str:
@@ -146,12 +133,7 @@ class GitBackend:
                 continue
             sha, subj, ts, parents = parts[0], parts[1], parts[2], parts[3]
             commits.append(
-                CommitInfo(
-                    sha=sha,
-                    subject=subj,
-                    timestamp=int(ts),
-                    parents=parents.split() if parents else [],
-                )
+                CommitInfo(sha=sha, subject=subj, timestamp=int(ts), parents=parents.split() if parents else [])
             )
         return commits
 
@@ -194,13 +176,7 @@ class GitBackend:
         self._git(*args)
 
     def deleted_files_in_history(self) -> dict[str, str]:
-        out = self._run(
-            "log",
-            "--diff-filter=D",
-            "--pretty=format:%H",
-            "--name-only",
-            check=False,
-        ).stdout
+        out = self._run("log", "--diff-filter=D", "--pretty=format:%H", "--name-only", check=False).stdout
         deletions: dict[str, str] = {}
         current_sha: Optional[str] = None
         for line in out.splitlines():
@@ -214,15 +190,7 @@ class GitBackend:
         return deletions
 
     def files_added_in_last(self, n: int) -> list[Path]:
-        out = self._run(
-            "log",
-            "-n",
-            str(n),
-            "--pretty=format:",
-            "--name-status",
-            "--diff-filter=A",
-            check=False,
-        ).stdout
+        out = self._run("log", "-n", str(n), "--pretty=format:", "--name-status", "--diff-filter=A", check=False).stdout
         added: list[Path] = []
         for line in out.splitlines():
             if not line.strip():
@@ -277,10 +245,7 @@ class GitPythonBackend(GitBackend):
             return super().log(ref=ref, n=n, reverse=reverse)
         return [
             CommitInfo(
-                sha=c.hexsha,
-                subject=c.summary,
-                timestamp=c.committed_date,
-                parents=[p.hexsha for p in c.parents],
+                sha=c.hexsha, subject=c.summary, timestamp=c.committed_date, parents=[p.hexsha for p in c.parents]
             )
             for c in commits
         ]
@@ -429,15 +394,7 @@ def make_backend(name: str, repo: Path) -> GitBackend:
     raise ValueError(f"Unknown backend: {name!r}")
 
 
-BACKEND_CHOICES = (
-    "subprocess",
-    "gitpython",
-    "libgit2",
-    "dulwich",
-    "pygithub",
-    "gh",
-    "typer",
-)
+BACKEND_CHOICES = ("subprocess", "gitpython", "libgit2", "dulwich", "pygithub", "gh", "typer")
 
 
 def cmd_checkout_previous(args: argparse.Namespace) -> int:
@@ -717,28 +674,13 @@ def cmd_restore_deleted(args: argparse.Namespace) -> int:
     for p, sha in missing:
         print(f"🔄 Restoring: {p} (from commit prior to {sha[:8]})")
         try:
-            subprocess.run(
-                ["git", "checkout", f"{sha}^", "--", p],
-                cwd=str(repo),
-                check=True,
-                capture_output=True,
-            )
+            subprocess.run(["git", "checkout", f"{sha}^", "--", p], cwd=str(repo), check=True, capture_output=True)
             subprocess.run(["git", "add", "--", p], cwd=str(repo), check=True, capture_output=True)
             restored += 1
         except subprocess.CalledProcessError:
             try:
-                subprocess.run(
-                    ["git", "checkout", sha, "--", p],
-                    cwd=str(repo),
-                    check=True,
-                    capture_output=True,
-                )
-                subprocess.run(
-                    ["git", "add", "--", p],
-                    cwd=str(repo),
-                    check=True,
-                    capture_output=True,
-                )
+                subprocess.run(["git", "checkout", sha, "--", p], cwd=str(repo), check=True, capture_output=True)
+                subprocess.run(["git", "add", "--", p], cwd=str(repo), check=True, capture_output=True)
                 restored += 1
             except subprocess.CalledProcessError as e2:
                 err(f"   could not restore {p}: {e2}")
@@ -901,74 +843,34 @@ def build_parser() -> argparse.ArgumentParser:
     )
     sub = parser.add_subparsers(dest="command", required=True)
 
-    p = sub.add_parser(
-        "checkout-previous",
-        help="Checkout HEAD^ in repos whose HEAD subject matches a prefix",
-    )
+    p = sub.add_parser("checkout-previous", help="Checkout HEAD^ in repos whose HEAD subject matches a prefix")
+    p.add_argument("-C", "--repo", default=".", help="Directory containing repositories (default: .)")
     p.add_argument(
-        "-C",
-        "--repo",
-        default=".",
-        help="Directory containing repositories (default: .)",
-    )
-    p.add_argument(
-        "--prefix",
-        default="2026-08-29",
-        help="Latest commit subject must start with this prefix (default: 2026-08-29)",
+        "--prefix", default="2026-08-29", help="Latest commit subject must start with this prefix (default: 2026-08-29)"
     )
     p.add_argument("-y", "--yes", action="store_true", help="Skip the interactive confirmation")
     _add_backend_arg(p)
     p.set_defaults(func=cmd_checkout_previous)
 
-    p = sub.add_parser(
-        "rm-commits",
-        help="Reset branch to drop commits older than N days (creates a backup branch)",
-    )
+    p = sub.add_parser("rm-commits", help="Reset branch to drop commits older than N days (creates a backup branch)")
     p.add_argument("-C", "--repo", default=".")
-    p.add_argument(
-        "--days",
-        type=int,
-        default=30,
-        help="Delete commits older than N days (default: 30)",
-    )
+    p.add_argument("--days", type=int, default=30, help="Delete commits older than N days (default: 30)")
     p.add_argument("-y", "--yes", action="store_true")
     _add_backend_arg(p)
     p.set_defaults(func=cmd_rm_commits)
 
     p = sub.add_parser("cut", help="Rewrite branch dropping commits older than N days")
     p.add_argument("-C", "--repo", default=".")
-    p.add_argument(
-        "--days",
-        type=int,
-        default=30,
-        help="Delete commits older than N days (default: 30)",
-    )
-    p.add_argument(
-        "--method",
-        choices=("squash", "orphan"),
-        default="squash",
-        help="Rewrite method (default: squash)",
-    )
+    p.add_argument("--days", type=int, default=30, help="Delete commits older than N days (default: 30)")
+    p.add_argument("--method", choices=("squash", "orphan"), default="squash", help="Rewrite method (default: squash)")
     p.add_argument("-y", "--yes", action="store_true")
     _add_backend_arg(p)
     p.set_defaults(func=cmd_cut)
 
-    p = sub.add_parser(
-        "del-remote-commits",
-        help="Reset branch and force-push (deletes commits on remote)",
-    )
+    p = sub.add_parser("del-remote-commits", help="Reset branch and force-push (deletes commits on remote)")
     p.add_argument("-C", "--repo", default=".")
-    p.add_argument(
-        "--branch",
-        default="master",
-        help="Branch to clean (default: master; falls back to main)",
-    )
-    p.add_argument(
-        "--days",
-        type=int,
-        default=7,
-        help="Delete commits older than N days (default: 7)",
-    )
+    p.add_argument("--branch", default="master", help="Branch to clean (default: master; falls back to main)")
+    p.add_argument("--days", type=int, default=7, help="Delete commits older than N days (default: 7)")
     p.add_argument("--no-push", action="store_true", help="Do not force-push; only reset locally")
     p.add_argument("-y", "--yes", action="store_true")
     _add_backend_arg(p)
@@ -993,12 +895,7 @@ def build_parser() -> argparse.ArgumentParser:
 
     p = sub.add_parser("stage-deleted", help="Stage pending deletions that match history, then commit")
     p.add_argument("-C", "--repo", default=".")
-    p.add_argument(
-        "-m",
-        "--message",
-        default="removed files",
-        help='Commit message (default: "removed files")',
-    )
+    p.add_argument("-m", "--message", default="removed files", help='Commit message (default: "removed files")')
     _add_backend_arg(p)
     p.set_defaults(func=cmd_stage_deleted)
 
@@ -1007,10 +904,7 @@ def build_parser() -> argparse.ArgumentParser:
     _add_backend_arg(p)
     p.set_defaults(func=cmd_squash_deletions)
 
-    p = sub.add_parser(
-        "age-filter",
-        help="age-based git clean/smudge filter (reads/writes stdin/stdout)",
-    )
+    p = sub.add_parser("age-filter", help="age-based git clean/smudge filter (reads/writes stdin/stdout)")
     p.add_argument("mode", choices=("clean", "smudge"), help='"clean" encrypts; "smudge" decrypts')
     p.add_argument("--age-bin", default=None, help="Path to the age binary (default: auto-detect)")
     p.add_argument(

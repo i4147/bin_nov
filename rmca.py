@@ -67,40 +67,15 @@ def parse_args() -> argparse.Namespace:
         help="Backend to use for parsing (default: libcst)",
     )
     parser.add_argument(
-        "-c",
-        "--comments",
-        action="store_true",
-        help="Remove all comments except shebangs, #type, and # fmt",
+        "-c", "--comments", action="store_true", help="Remove all comments except shebangs, #type, and # fmt"
     )
+    parser.add_argument("-d", "--docstring", action="store_true", help="Remove all docstrings except module docstring")
     parser.add_argument(
-        "-d",
-        "--docstring",
-        action="store_true",
-        help="Remove all docstrings except module docstring",
+        "-a", "--all", action="store_true", help="Remove all comments and docstrings (even preserved ones)"
     )
-    parser.add_argument(
-        "-a",
-        "--all",
-        action="store_true",
-        help="Remove all comments and docstrings (even preserved ones)",
-    )
-    parser.add_argument(
-        "-t",
-        "--type",
-        action="store_true",
-        help="Remove type annotations",
-    )
-    parser.add_argument(
-        "paths",
-        nargs="*",
-        help="Files or directories to process (default: current directory)",
-    )
-    parser.add_argument(
-        "-v",
-        "--verbose",
-        action="store_true",
-        help="Enable debug logging",
-    )
+    parser.add_argument("-t", "--type", action="store_true", help="Remove type annotations")
+    parser.add_argument("paths", nargs="*", help="Files or directories to process (default: current directory)")
+    parser.add_argument("-v", "--verbose", action="store_true", help="Enable debug logging")
     return parser.parse_args()
 
 
@@ -197,10 +172,7 @@ def strip_comments_libcst(source: str, options: argparse.Namespace) -> str:
         ) -> cst.BaseSmallStatement | cst.RemovalSentinel:
             if self.options.type:
                 if updated_node.value is not None:
-                    return cst.Assign(
-                        targets=[cst.AssignTarget(updated_node.target)],
-                        value=updated_node.value,
-                    )
+                    return cst.Assign(targets=[cst.AssignTarget(updated_node.target)], value=updated_node.value)
                 else:
                     return cst.RemoveFromParent()
             return updated_node

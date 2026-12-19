@@ -57,12 +57,7 @@ def append_line_to_gitignore(path: Path, target_line: str) -> ProcessResult:
                 message=f"No write permission for {path.parent}",
             )
         if path.exists() and line_exists_in_file(path, target_line):
-            return ProcessResult(
-                path=path,
-                success=True,
-                modified=False,
-                message="Line already exists",
-            )
+            return ProcessResult(path=path, success=True, modified=False, message="Line already exists")
         try:
             content = path.read_text(encoding="utf-8")
         except UnicodeDecodeError:
@@ -74,20 +69,11 @@ def append_line_to_gitignore(path: Path, target_line: str) -> ProcessResult:
             new_content += "\n"
         new_content += target_line + "\n"
         path.write_text(new_content, encoding="utf-8")
-        return ProcessResult(
-            path=path,
-            success=True,
-            modified=True,
-            message="Line added successfully",
-        )
+        return ProcessResult(path=path, success=True, modified=True, message="Line added successfully")
     except Exception as e:
         logger.error(f"Unexpected error processing {path}: {e}")
         return ProcessResult(
-            path=path,
-            success=False,
-            modified=False,
-            error=str(e),
-            message=f"Failed to process: {type(e).__name__}",
+            path=path, success=False, modified=False, error=str(e), message=f"Failed to process: {type(e).__name__}"
         )
 
 

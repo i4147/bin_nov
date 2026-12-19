@@ -4,30 +4,27 @@ merged_search.py - unified file-search toolkit.
 
 Combines nine standalone scripts into a single CLI with subcommands.
 
-Original -> merged mapping
---------------------------
-    exnames.py   ->  python merged_search.py names  <names_file> [directory]
-    fdrg.py      ->  python merged_search.py fast   <pattern> [-c] [-d DIR]
-    pfind.py     ->  python merged_search.py find   <pattern> [dirs...]
-    prg.py       ->  python merged_search.py grep   <pattern> [paths...]
-    pyrg.py      ->  python merged_search.py grep   <pattern> [paths...] -i -F ...
-    pyrgtxt.py   ->  python merged_search.py grep   -F <pattern> --extensions .txt ...
-    pyfinfo.py   ->  python merged_search.py info   [directory]
-    pygrex.py    ->  python merged_search.py regex  <filename>
-    stringr.py   ->  python merged_search.py strings [files...]
+Original -> merged mapping -------------------------- exnames.py ->
+python merged_search.py names <names_file> [directory] fdrg.py ->
+python merged_search.py fast <pattern> [-c] [-d DIR] pfind.py ->
+python merged_search.py find <pattern> [dirs...] prg.py -> python
+merged_search.py grep <pattern> [paths...] pyrg.py -> python
+merged_search.py grep <pattern> [paths...] -i -F ... pyrgtxt.py ->
+python merged_search.py grep -F <pattern> --extensions .txt ...
+pyfinfo.py -> python merged_search.py info [directory] pygrex.py ->
+python merged_search.py regex <filename> stringr.py -> python
+merged_search.py strings [files...]
 
-Examples
---------
-    python merged_search.py names male_names.txt /sdcard/data
-    python merged_search.py fast TODO -c -d ./src -w 4
-    python merged_search.py find ".py" ./projects
-    python merged_search.py grep "def main" . -i -g "*.py"
-    python merged_search.py info /sdcard/data -t 50 --min-count 3
-    python merged_search.py regex names.txt
-    python merged_search.py strings ./bin/* -o strings_out.txt
+Examples -------- python merged_search.py names male_names.txt
+/sdcard/data python merged_search.py fast TODO -c -d ./src -w 4 python
+merged_search.py find ".py" ./projects python merged_search.py grep
+"def main" . -i -g "*.py" python merged_search.py info /sdcard/data -t
+50 --min-count 3 python merged_search.py regex names.txt python
+merged_search.py strings ./bin/* -o strings_out.txt
 
 Optional third-party packages (features degrade gracefully if absent):
-    py7zr, brotli, zstandard, keyboard
+py7zr, brotli, zstandard, keyboard
+
 """
 
 from __future__ import annotations
@@ -67,19 +64,7 @@ try:
 except ImportError:
     keyboard = None
 
-TEXT_EXT_DEFAULT: set[str] = {
-    ".txt",
-    ".md",
-    ".log",
-    ".py",
-    ".html",
-    ".css",
-    ".js",
-    ".json",
-    ".xml",
-    ".yml",
-    ".yaml",
-}
+TEXT_EXT_DEFAULT: set[str] = {".txt", ".md", ".log", ".py", ".html", ".css", ".js", ".json", ".xml", ".yml", ".yaml"}
 BIN_EXT_DEFAULT: set[str] = {".pyc", ".bak"}
 ARCHIVE_SUFFIXES: tuple[str, ...] = (
     ".tar.gz",
@@ -318,12 +303,7 @@ def cmd_fast(args: argparse.Namespace) -> int:
     print("-" * 40)
 
     files = list(
-        walk_files(
-            [root],
-            hidden=True,
-            skip_dirs=(dir_excludes or SKIP_DIRS),
-            exclude_globs=list(glob_excludes),
-        )
+        walk_files([root], hidden=True, skip_dirs=(dir_excludes or SKIP_DIRS), exclude_globs=list(glob_excludes))
     )
     print(f"Files queued: {len(files)}")
 
@@ -451,9 +431,7 @@ def cmd_find(args: argparse.Namespace) -> int:
     return 0 if total else 1
 
 
-def _grep_worker(
-    job: tuple[str, str, bool, bool, bool],
-) -> tuple[str, list[tuple[int, str, list[tuple[int, int]]]]]:
+def _grep_worker(job: tuple[str, str, bool, bool, bool]) -> tuple[str, list[tuple[int, str, list[tuple[int, int]]]]]:
     path_str, pattern, ignore_case, fixed_strings, skip_binary = job
     path = Path(path_str)
     if skip_binary and is_binary(path):
@@ -497,10 +475,7 @@ def _grep_worker(
 def cmd_grep(args: argparse.Namespace) -> int:
     pattern = args.pattern_e or args.pattern
     if not pattern:
-        print(
-            "No pattern provided. Use positional PATTERN or -e PATTERN.",
-            file=sys.stderr,
-        )
+        print("No pattern provided. Use positional PATTERN or -e PATTERN.", file=sys.stderr)
         return 2
 
     if not args.fixed_strings:
@@ -592,11 +567,7 @@ def _edit_distance_bounded(a: str, b: str, bound: int) -> int:
         if lo == 0 and i <= bound:
             cur[0] = i
         for j in range(max(lo, 1), hi + 1):
-            cur[j] = min(
-                prev[j] + 1,
-                cur[j - 1] + 1,
-                prev[j - 1] + (a[i - 1] != b[j - 1]),
-            )
+            cur[j] = min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (a[i - 1] != b[j - 1]))
         if min(cur[lo : hi + 1]) > bound:
             return bound + 1
         prev = cur
@@ -673,12 +644,7 @@ def _strings_worker(job: tuple[str, str]) -> Optional[tuple[str, str]]:
     if exe is None:
         return None
     try:
-        out = subprocess.run(
-            [exe, str(path)],
-            capture_output=True,
-            text=True,
-            check=False,
-        ).stdout
+        out = subprocess.run([exe, str(path)], capture_output=True, text=True, check=False).stdout
     except Exception:  # noqa: BLE001
         return None
     return path.name, out
@@ -721,39 +687,22 @@ def cmd_strings(args: argparse.Namespace) -> int:
 
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
-        prog="merged_search.py",
-        description=__doc__,
-        formatter_class=argparse.RawDescriptionHelpFormatter,
+        prog="merged_search.py", description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
     )
     sub = parser.add_subparsers(dest="command", required=True)
 
     p = sub.add_parser("names", help="Search person names inside files (exnames.py)")
     p.add_argument("names_file", help="File with one name per line")
     p.add_argument("directory", nargs="?", default=".", help="Root directory")
-    p.add_argument(
-        "--extensions",
-        nargs="*",
-        default=sorted(TEXT_EXT_DEFAULT),
-        help="File extensions to scan",
-    )
+    p.add_argument("--extensions", nargs="*", default=sorted(TEXT_EXT_DEFAULT), help="File extensions to scan")
     p.set_defaults(func=cmd_names)
 
     p = sub.add_parser("fast", help="Fast recursive search (fdrg.py)")
     p.add_argument("search_string")
-    p.add_argument(
-        "-c",
-        "--content",
-        action="store_true",
-        help="Search file contents instead of names",
-    )
+    p.add_argument("-c", "--content", action="store_true", help="Search file contents instead of names")
     p.add_argument("-d", "--directory", default=".")
     p.add_argument("-o", "--output", default="output", help="(kept for compatibility; unused)")
-    p.add_argument(
-        "--exclude",
-        action="append",
-        default=[],
-        help="Exclude a dir name or glob (repeatable)",
-    )
+    p.add_argument("--exclude", action="append", default=[], help="Exclude a dir name or glob (repeatable)")
     p.add_argument("-w", "--workers", type=int, default=8)
     p.add_argument("--no-pause", action="store_true", help="Disable SPACE/p pause hotkey")
     p.set_defaults(func=cmd_fast)

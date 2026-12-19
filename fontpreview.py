@@ -2,29 +2,26 @@
 """
 fontpreview.py - unified font preview generator.
 
-Combines three standalone scripts into a single CLI with two subcommands.
+Combines three standalone scripts into a single CLI with two
+subcommands.
 
-Original -> merged mapping
---------------------------
-    fafontpreview.py  ->  python fontpreview.py simple --preset fa
-    fontpreview.py    ->  python fontpreview.py simple --preset en
-    fontpre.py        ->  python fontpreview.py rich   [paths...] -o out.html
+Original -> merged mapping -------------------------- fafontpreview.py
+-> python fontpreview.py simple --preset fa fontpreview.py -> python
+fontpreview.py simple --preset en fontpre.py -> python fontpreview.py
+rich [paths...] -o out.html
 
-Examples
---------
-    # Persian preset (default 'simple' preset)
-    python fontpreview.py simple
-    python fontpreview.py simple --preset fa ./fonts
+Examples -------- # Persian preset (default 'simple' preset) python
+fontpreview.py simple python fontpreview.py simple --preset fa ./fonts
 
-    # English preset
-    python fontpreview.py simple --preset en ./fonts
+# English preset python fontpreview.py simple --preset en ./fonts
 
-    # Override text/sizes/output
-    python fontpreview.py simple --text "Hello World" --sizes 12 18 32 -o test.html ./fonts
+# Override text/sizes/output python fontpreview.py simple --text
+"Hello World" --sizes 12 18 32 -o test.html ./fonts
 
-    # Rich preview with dark mode + metadata
-    python fontpreview.py rich ./fonts ~/Downloads -o preview.html -v
-    python fontpreview.py rich --max-fonts 200 .
+# Rich preview with dark mode + metadata python fontpreview.py rich
+./fonts ~/Downloads -o preview.html -v python fontpreview.py rich
+--max-fonts 200 .
+
 """
 
 from __future__ import annotations
@@ -41,26 +38,11 @@ from typing import Iterable, Optional, Sequence
 
 LOG = logging.getLogger("fontpreview")
 
-FONT_EXTS: frozenset[str] = frozenset({
-    ".ttf",
-    ".otf",
-    ".woff",
-    ".woff2",
-    ".eot",
-    ".svg",
-})
+FONT_EXTS: frozenset[str] = frozenset({".ttf", ".otf", ".woff", ".woff2", ".eot", ".svg"})
 
 PRESETS: dict[str, dict] = {
-    "fa": {
-        "text": "هنر برتز از گوهر آمد پدید",
-        "sizes": [14, 22],
-        "output": "fa_fonts_preview.html",
-    },
-    "en": {
-        "text": "LIFE IS A DREAM,we are dreaming.",
-        "sizes": [16, 22, 28],
-        "output": "fonts_preview.html",
-    },
+    "fa": {"text": "هنر برتز از گوهر آمد پدید", "sizes": [14, 22], "output": "fa_fonts_preview.html"},
+    "en": {"text": "LIFE IS A DREAM,we are dreaming.", "sizes": [16, 22, 28], "output": "fonts_preview.html"},
 }
 
 RICH_TEXT_DEFAULT = "Lorem ipsum dolor sit amet\nهنر برتر از گوهر آمد پدید"
@@ -77,11 +59,7 @@ _FONT_FORMATS = {
 }
 
 
-def find_fonts(
-    paths: Sequence[Path],
-    *,
-    max_fonts: Optional[int] = None,
-) -> list[Path]:
+def find_fonts(paths: Sequence[Path], *, max_fonts: Optional[int] = None) -> list[Path]:
     if not paths:
         paths = [Path.cwd()]
 
@@ -200,11 +178,7 @@ def cmd_simple(args: argparse.Namespace) -> int:
 FontInfo = namedtuple("FontInfo", ["path", "index", "size", "format"])
 
 
-def _collect_font_infos(
-    paths: Sequence[Path],
-    *,
-    max_fonts: int = RICH_MAX_FONTS_DEFAULT,
-) -> list[FontInfo]:
+def _collect_font_infos(paths: Sequence[Path], *, max_fonts: int = RICH_MAX_FONTS_DEFAULT) -> list[FontInfo]:
     infos: list[FontInfo] = []
     for i, p in enumerate(find_fonts(paths, max_fonts=max_fonts), 1):
         try:
@@ -450,39 +424,21 @@ def build_parser() -> argparse.ArgumentParser:
     )
     sub = parser.add_subparsers(dest="command", required=True)
 
-    p = sub.add_parser(
-        "simple",
-        help="Simple one-font-per-block preview (fafontpreview.py / fontpreview.py)",
-    )
+    p = sub.add_parser("simple", help="Simple one-font-per-block preview (fafontpreview.py / fontpreview.py)")
     p.add_argument("paths", nargs="*", help="Files/directories to scan (default: cwd)")
-    p.add_argument(
-        "--preset",
-        choices=sorted(PRESETS),
-        default="fa",
-        help="Preset text/sizes/output (default: fa)",
-    )
+    p.add_argument("--preset", choices=sorted(PRESETS), default="fa", help="Preset text/sizes/output (default: fa)")
     p.add_argument("--text", default=None, help="Override the sample text (defaults to preset's)")
     p.add_argument(
-        "--sizes",
-        nargs="+",
-        type=int,
-        default=None,
-        help="Override font sizes in px (defaults to preset's)",
+        "--sizes", nargs="+", type=int, default=None, help="Override font sizes in px (defaults to preset's)"
     )
     p.add_argument("-o", "--output", default=None, help="Output HTML file (defaults to preset's)")
     p.add_argument("-v", "--verbose", action="store_true")
     p.set_defaults(func=cmd_simple)
 
-    p = sub.add_parser(
-        "rich",
-        help="Rich interactive preview with textareas + dark mode (fontpre.py)",
-    )
+    p = sub.add_parser("rich", help="Rich interactive preview with textareas + dark mode (fontpre.py)")
     p.add_argument("paths", nargs="*", help="Files/directories to scan (default: cwd)")
     p.add_argument(
-        "-o",
-        "--output",
-        default=RICH_OUTPUT_DEFAULT,
-        help=f"Output HTML file (default: {RICH_OUTPUT_DEFAULT})",
+        "-o", "--output", default=RICH_OUTPUT_DEFAULT, help=f"Output HTML file (default: {RICH_OUTPUT_DEFAULT})"
     )
     p.add_argument(
         "--max-fonts",
@@ -501,8 +457,7 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     args = parser.parse_args(argv)
 
     logging.basicConfig(
-        level=logging.DEBUG if getattr(args, "verbose", False) else logging.INFO,
-        format="%(levelname)s: %(message)s",
+        level=logging.DEBUG if getattr(args, "verbose", False) else logging.INFO, format="%(levelname)s: %(message)s"
     )
 
     try:

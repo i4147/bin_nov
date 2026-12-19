@@ -1,38 +1,31 @@
 #!/data/data/com.termux/files/usr/bin/env python
 """
-gh_repo.py — create a GitHub repository from a local project and push code.
+gh_repo.py — create a GitHub repository from a local project and push
+code.
 
 Merged from 5 originals, with a pluggable --backend flag.
 
-Original mapping
-----------------
-    mkghrepo.py    -> python gh_repo.py api        <repo_name> [description] -b rest
-    new_repo.py    -> python gh_repo.py api-push   -b rest
-    new_repo2.py   -> python gh_repo.py gh-create  -b pygithub
-    newrepo.py     -> python gh_repo.py gh-cli     -b subprocess
-    pynewrepo.py   -> python gh_repo.py gh-managed -b subprocess
+Original mapping ---------------- mkghrepo.py -> python gh_repo.py api
+<repo_name> [description] -b rest new_repo.py -> python gh_repo.py
+api-push -b rest new_repo2.py -> python gh_repo.py gh-create -b
+pygithub newrepo.py -> python gh_repo.py gh-cli -b subprocess
+pynewrepo.py -> python gh_repo.py gh-managed -b subprocess
 
-Backends (-b / --backend)
--------------------------
-    subprocess    git CLI + gh CLI                     (default)
-    gitpython     GitPython + gh CLI
-    rest          git CLI + requests (GitHub REST API)
-    pygithub      git CLI + PyGithub
-    githubpython  git CLI + github3.py
-    dulwich       Dulwich + gh CLI
-    libgit2       pygit2 (libgit2 bindings) + gh CLI
+Backends (-b / --backend) ------------------------- subprocess git CLI
++ gh CLI (default) gitpython GitPython + gh CLI rest git CLI +
+requests (GitHub REST API) pygithub git CLI + PyGithub githubpython
+git CLI + github3.py dulwich Dulwich + gh CLI libgit2 pygit2 (libgit2
+bindings) + gh CLI
 
-Usage examples
---------------
-    python gh_repo.py api my-new-project "my new repo" -b rest
-    python gh_repo.py gh-create -b pygithub
-    python gh_repo.py gh-cli -b dulwich
-    python gh_repo.py gh-managed -b libgit2
+Usage examples -------------- python gh_repo.py api my-new-project "my
+new repo" -b rest python gh_repo.py gh-create -b pygithub python
+gh_repo.py gh-cli -b dulwich python gh_repo.py gh-managed -b libgit2
 
 Third-party dependencies (only what the chosen backend needs)
 -------------------------------------------------------------
-    requests, python-dotenv, GitPython, PyGithub, github3.py, dulwich, pygit2
-    External tools: git, gh
+requests, python-dotenv, GitPython, PyGithub, github3.py, dulwich,
+pygit2 External tools: git, gh
+
 """
 
 from __future__ import annotations
@@ -60,15 +53,7 @@ DEFAULT_API_PUSH_COMMIT_MESSAGE = "Update files"
 DEFAULT_GH_CREATE_COMMIT_MESSAGE = "initial"
 DEFAULT_GH_CLI_COMMIT_MESSAGE = "initial"
 
-BACKEND_CHOICES = [
-    "subprocess",
-    "gitpython",
-    "rest",
-    "pygithub",
-    "githubpython",
-    "dulwich",
-    "libgit2",
-]
+BACKEND_CHOICES = ["subprocess", "gitpython", "rest", "pygithub", "githubpython", "dulwich", "libgit2"]
 
 
 def parse_env_file(path: Path) -> dict[str, str]:
@@ -93,18 +78,8 @@ def get_github_token(env_file: Path | None = None) -> Optional[str]:
     return env.get("GITHUB_TOKEN") or os.environ.get("GITHUB_TOKEN")
 
 
-def run_cli(
-    cmd: Sequence[str],
-    cwd: Path | None = None,
-    check: bool = False,
-) -> subprocess.CompletedProcess:
-    return subprocess.run(
-        list(cmd),
-        cwd=str(cwd) if cwd else None,
-        check=check,
-        capture_output=True,
-        text=True,
-    )
+def run_cli(cmd: Sequence[str], cwd: Path | None = None, check: bool = False) -> subprocess.CompletedProcess:
+    return subprocess.run(list(cmd), cwd=str(cwd) if cwd else None, check=check, capture_output=True, text=True)
 
 
 class GitBackend(ABC):
@@ -342,11 +317,7 @@ class DulwichGit(GitBackend):
         repo = Repo(str(path))
         cfg = repo.get_config()
         cfg.set((b"remote", name.encode()), b"url", url.encode())
-        cfg.set(
-            (b"remote", name.encode()),
-            b"fetch",
-            f"+refs/heads/*:refs/remotes/{name}/*".encode(),
-        )
+        cfg.set((b"remote", name.encode()), b"fetch", f"+refs/heads/*:refs/remotes/{name}/*".encode())
         cfg.write_to_path()
 
     def set_remote_url(self, path: Path, name: str, url: str) -> None:
@@ -535,15 +506,7 @@ class GhCliGitHub(GitHubBackend):
         return r.returncode == 0
 
     def create_repo(self, name, description="", private=False, auto_init=False, owner=None):
-        cmd = [
-            "gh",
-            "repo",
-            "create",
-            name,
-            "--source=.",
-            "--remote=origin",
-            "--private" if private else "--public",
-        ]
+        cmd = ["gh", "repo", "create", name, "--source=.", "--remote=origin", "--private" if private else "--public"]
         if description:
             cmd += ["--description", description]
         r = run_cli(cmd)
@@ -560,34 +523,19 @@ class RestGitHub(GitHubBackend):
         self.username = username
 
     def _headers(self) -> dict[str, str]:
-        return {
-            "Authorization": f"token {self.token}",
-            "Accept": "application/vnd.github.v3+json",
-        }
+        return {"Authorization": f"token {self.token}", "Accept": "application/vnd.github.v3+json"}
 
     def repo_exists(self, owner: str, name: str) -> bool:
         import requests
 
-        r = requests.get(
-            f"https://api.github.com/repos/{owner}/{name}",
-            headers=self._headers(),
-        )
+        r = requests.get(f"https://api.github.com/repos/{owner}/{name}", headers=self._headers())
         return r.status_code == 200
 
     def create_repo(self, name, description="", private=False, auto_init=False, owner=None):
         import requests
 
-        payload = {
-            "name": name,
-            "description": description,
-            "private": private,
-            "auto_init": auto_init,
-        }
-        r = requests.post(
-            "https://api.github.com/user/repos",
-            headers=self._headers(),
-            json=payload,
-        )
+        payload = {"name": name, "description": description, "private": private, "auto_init": auto_init}
+        r = requests.post("https://api.github.com/user/repos", headers=self._headers(), json=payload)
         if r.status_code == 201:
             return r.json()
         if r.status_code == 422 and owner:
@@ -620,18 +568,8 @@ class PyGithubGitHub(GitHubBackend):
     def create_repo(self, name, description="", private=False, auto_init=False, owner=None):
         try:
             user = self.client.get_user(owner) if owner else self.client.get_user()
-            repo = user.create_repo(
-                name=name,
-                description=description,
-                private=private,
-                auto_init=auto_init,
-            )
-            return {
-                "name": repo.name,
-                "html_url": repo.html_url,
-                "clone_url": repo.clone_url,
-                "ssh_url": repo.ssh_url,
-            }
+            repo = user.create_repo(name=name, description=description, private=private, auto_init=auto_init)
+            return {"name": repo.name, "html_url": repo.html_url, "clone_url": repo.clone_url, "ssh_url": repo.ssh_url}
         except Exception as exc:
             if "already exists" in str(exc).lower() and owner:
                 return {"ssh_url": f"git@github.com:{owner}/{name}.git"}
@@ -656,18 +594,8 @@ class Github3GitHub(GitHubBackend):
 
     def create_repo(self, name, description="", private=False, auto_init=False, owner=None):
         try:
-            repo = self.client.create_repo(
-                name,
-                description=description or None,
-                private=private,
-                auto_init=auto_init,
-            )
-            return {
-                "name": repo.name,
-                "html_url": repo.html_url,
-                "clone_url": repo.clone_url,
-                "ssh_url": repo.ssh_url,
-            }
+            repo = self.client.create_repo(name, description=description or None, private=private, auto_init=auto_init)
+            return {"name": repo.name, "html_url": repo.html_url, "clone_url": repo.clone_url, "ssh_url": repo.ssh_url}
         except Exception as exc:
             if "already exists" in str(exc).lower() and owner:
                 return {"ssh_url": f"git@github.com:{owner}/{name}.git"}
@@ -682,11 +610,7 @@ class Backend:
     github: GitHubBackend
 
 
-def make_backend(
-    name: str,
-    token: Optional[str],
-    username: Optional[str],
-) -> Backend:
+def make_backend(name: str, token: Optional[str], username: Optional[str]) -> Backend:
     if name == "subprocess":
         return Backend(name, SubprocessGit(), GhCliGitHub(username))
     if name == "gitpython":
@@ -720,11 +644,7 @@ def cmd_api(args: argparse.Namespace) -> int:
     backend = resolve_backend(args)
     owner = args.github_username
     data = backend.github.create_repo(
-        name=args.repo_name,
-        description=args.description,
-        private=args.private,
-        auto_init=True,
-        owner=owner,
+        name=args.repo_name, description=args.description, private=args.private, auto_init=True, owner=owner
     )
     if data is None:
         return 1
@@ -758,12 +678,7 @@ def cmd_api_push(args: argparse.Namespace) -> int:
 
     if backend.git.get_remote_url(cwd) is None:
         print("No remote 'origin' found. Creating GitHub repository...")
-        data = backend.github.create_repo(
-            name=repo_name,
-            private=False,
-            auto_init=False,
-            owner=username,
-        )
+        data = backend.github.create_repo(name=repo_name, private=False, auto_init=False, owner=username)
         if data is None:
             return 1
         ssh_url = data.get("ssh_url") or f"git@github.com:{username}/{repo_name}.git"
@@ -817,12 +732,7 @@ def cmd_gh_create(args: argparse.Namespace) -> int:
         print(f"Added remote origin: {ssh_url}")
     else:
         print(f"GitHub repo '{repo_name}' does not exist yet.")
-        data = backend.github.create_repo(
-            name=repo_name,
-            private=False,
-            auto_init=False,
-            owner=username,
-        )
+        data = backend.github.create_repo(name=repo_name, private=False, auto_init=False, owner=username)
         if data is None:
             return 1
         ssh_url = data.get("ssh_url") or f"git@github.com:{username}/{repo_name}.git"
@@ -863,12 +773,7 @@ def cmd_gh_cli(args: argparse.Namespace) -> int:
     origin_url = backend.git.get_remote_url(cwd)
     if origin_url is None:
         print(f"Creating GitHub repository '{repo_name}'...")
-        data = backend.github.create_repo(
-            name=repo_name,
-            private=False,
-            auto_init=False,
-            owner=args.github_username,
-        )
+        data = backend.github.create_repo(name=repo_name, private=False, auto_init=False, owner=args.github_username)
         if data is None:
             return 1
     else:
@@ -940,10 +845,7 @@ class GitHubRepoManager:
             print(f"✓ Repository {self.repo_name} already exists on GitHub")
             return True
         data = self.backend.github.create_repo(
-            name=self.repo_name,
-            private=False,
-            auto_init=False,
-            owner=self.github_username,
+            name=self.repo_name, private=False, auto_init=False, owner=self.github_username
         )
         if data is None:
             print("Error creating repository on GitHub")
@@ -1156,11 +1058,7 @@ def build_parser() -> argparse.ArgumentParser:
     # api-push
     p = sub.add_parser("api-push", help="Init/commit + API create + push (new_repo.py).")
     p.add_argument("-n", "--name", help="Repository name. Default: current directory name.")
-    p.add_argument(
-        "--branch",
-        default=DEFAULT_BRANCH,
-        help=f"Branch to push. Default: {DEFAULT_BRANCH}.",
-    )
+    p.add_argument("--branch", default=DEFAULT_BRANCH, help=f"Branch to push. Default: {DEFAULT_BRANCH}.")
     p.add_argument(
         "--commit-message",
         default=DEFAULT_API_PUSH_COMMIT_MESSAGE,
@@ -1188,11 +1086,7 @@ def build_parser() -> argparse.ArgumentParser:
     # gh-cli
     p = sub.add_parser("gh-cli", help="Pure gh CLI + git subprocess workflow (newrepo.py).")
     p.add_argument("-n", "--name", help="Repository name. Default: current directory name.")
-    p.add_argument(
-        "--branch",
-        default=DEFAULT_BRANCH,
-        help=f"Fallback branch. Default: {DEFAULT_BRANCH}.",
-    )
+    p.add_argument("--branch", default=DEFAULT_BRANCH, help=f"Fallback branch. Default: {DEFAULT_BRANCH}.")
     p.add_argument(
         "--commit-message",
         default=DEFAULT_GH_CLI_COMMIT_MESSAGE,
@@ -1204,26 +1098,10 @@ def build_parser() -> argparse.ArgumentParser:
     # gh-managed
     p = sub.add_parser("gh-managed", help="Interactive manager with prompts & README (pynewrepo.py).")
     p.add_argument("-n", "--name", help="Repository name. Default: current directory name.")
-    p.add_argument(
-        "-m",
-        "--message",
-        help="Custom commit message. Default: auto-generated with timestamp.",
-    )
-    p.add_argument(
-        "--git-email",
-        default=DEFAULT_GIT_EMAIL,
-        help=f"Git user email. Default: {DEFAULT_GIT_EMAIL}.",
-    )
-    p.add_argument(
-        "--git-user",
-        default=DEFAULT_GIT_USER,
-        help=f"Git user name. Default: {DEFAULT_GIT_USER}.",
-    )
-    p.add_argument(
-        "--branch",
-        default=DEFAULT_BRANCH,
-        help=f"Main branch name. Default: {DEFAULT_BRANCH}.",
-    )
+    p.add_argument("-m", "--message", help="Custom commit message. Default: auto-generated with timestamp.")
+    p.add_argument("--git-email", default=DEFAULT_GIT_EMAIL, help=f"Git user email. Default: {DEFAULT_GIT_EMAIL}.")
+    p.add_argument("--git-user", default=DEFAULT_GIT_USER, help=f"Git user name. Default: {DEFAULT_GIT_USER}.")
+    p.add_argument("--branch", default=DEFAULT_BRANCH, help=f"Main branch name. Default: {DEFAULT_BRANCH}.")
     add_common_backend_args(p)
     p.set_defaults(func=cmd_gh_managed)
 

@@ -3,31 +3,29 @@
 dl.py - Unified downloader toolbox.
 
 Merged from 10 related scripts; every original behavior is preserved
-behind a subcommand. See mapping below.
+behind a subcommand.
+See mapping below.
 
-Mapping of originals to new CLI
--------------------------------
-    cget.py                -> python dl.py batch --urls urls.txt --dir downloads \
-                                                --engine pycurl --workers 1
-    download_checker.py    -> python dl.py check <URL> [--download] [--output F]
-    dsize.py               -> python dl.py size <URL|FILE>
-    dsized.py              -> python dl.py size <URL|FILE> --download-small \
-                                                [--download DIR] [--max-size N]
-    gget.py                -> python dl.py chunked <URL> [out] [sha256]
-    ghost_downloader.py    -> python dl.py threaded <URL> [--output F] [--chunks N]
-    pycurl_downloader.py   -> python dl.py batch --engine pycurl --workers 8 \
-                                                --update-file
-    pywget.py              -> python dl.py wget <URL> [-o OUT] [--resume]
-    rget.py                -> python dl.py batch --engine requests --workers 8 \
-                                                --resume --filter-ext
-    url_downloader.py      -> python dl.py batch --engine auto --workers 8 \
-                                                --update-file
+Mapping of originals to new CLI -------------------------------
+cget.py -> python dl.py batch --urls urls.txt --dir downloads --engine
+pycurl --workers 1 download_checker.py -> python dl.py check <URL>
+[--download] [--output F] dsize.py -> python dl.py size <URL|FILE>
+dsized.py -> python dl.py size <URL|FILE> --download-small [--download
+DIR] [--max-size N] gget.py -> python dl.py chunked <URL> [out]
+[sha256] ghost_downloader.py -> python dl.py threaded <URL> [--output
+F] [--chunks N] pycurl_downloader.py -> python dl.py batch --engine
+pycurl --workers 8 --update-file pywget.py -> python dl.py wget <URL>
+[-o OUT] [--resume] rget.py -> python dl.py batch --engine requests
+--workers 8 --resume --filter-ext url_downloader.py -> python dl.py
+batch --engine auto --workers 8 --update-file
 
-Third-party requirements (declared, as originals used them):
-    requests, pycurl, loguru, rich, tqdm
+Third-party requirements (declared, as originals used them): requests,
+pycurl, loguru, rich, tqdm
 
-Standard-library fallbacks: pycurl is optional (auto-detected); loguru/rich are
-required by the "chunked" subcommand. Everything else runs on stdlib alone.
+Standard-library fallbacks: pycurl is optional (auto-detected);
+loguru/rich are required by the "chunked" subcommand.
+Everything else runs on stdlib alone.
+
 """
 
 from __future__ import annotations
@@ -199,12 +197,7 @@ def remote_size_pycurl(url: str, timeout: float = 15.0) -> Optional[int]:
 
 
 def _download_urllib(
-    url: str,
-    dest: Path,
-    timeout: float = 30.0,
-    ua: str = _DEFAULT_UA,
-    resume: bool = False,
-    quiet: bool = False,
+    url: str, dest: Path, timeout: float = 30.0, ua: str = _DEFAULT_UA, resume: bool = False, quiet: bool = False
 ) -> Path:
     dest.parent.mkdir(parents=True, exist_ok=True)
     total = remote_size_urllib(url, timeout, ua)
@@ -241,11 +234,7 @@ def _download_urllib(
 
 
 def _download_requests(
-    url: str,
-    dest: Path,
-    timeout: float = 60.0,
-    ua: str = _DEFAULT_UA,
-    resume: bool = False,
+    url: str, dest: Path, timeout: float = 60.0, ua: str = _DEFAULT_UA, resume: bool = False
 ) -> Path:
     dest.parent.mkdir(parents=True, exist_ok=True)
     start = dest.stat().st_size if resume and dest.exists() else 0
@@ -262,13 +251,7 @@ def _download_requests(
     return dest
 
 
-def _download_pycurl(
-    url: str,
-    dest: Path,
-    timeout: float = 30.0,
-    ua: str = _DEFAULT_UA,
-    resume: bool = False,
-) -> Path:
+def _download_pycurl(url: str, dest: Path, timeout: float = 30.0, ua: str = _DEFAULT_UA, resume: bool = False) -> Path:
     if not _HAS_PYCURL:
         raise RuntimeError("pycurl not available")
     dest.parent.mkdir(parents=True, exist_ok=True)
@@ -544,15 +527,7 @@ def cmd_batch(args: argparse.Namespace) -> int:
                 (
                     url,
                     pool.apply_async(
-                        _batch_worker,
-                        (
-                            url,
-                            str(dest),
-                            args.engine,
-                            args.resume,
-                            args.timeout,
-                            args.user_agent,
-                        ),
+                        _batch_worker, (url, str(dest), args.engine, args.resume, args.timeout, args.user_agent)
                     ),
                 )
                 for url in urls
@@ -581,14 +556,7 @@ def cmd_batch(args: argparse.Namespace) -> int:
 
 
 def _threaded_worker(
-    url: str,
-    start: int,
-    end: int,
-    filename: str,
-    headers: dict,
-    idx: int,
-    timeout: float,
-    chunk_size: int,
+    url: str, start: int, end: int, filename: str, headers: dict, idx: int, timeout: float, chunk_size: int
 ) -> tuple[str, int]:
     h = dict(headers)
     h["Range"] = f"bytes={start}-{end}"
@@ -604,11 +572,7 @@ def _threaded_worker(
 
 def cmd_threaded(args: argparse.Namespace) -> int:
     url = args.url
-    headers = {
-        "User-Agent": args.user_agent,
-        "Accept": "*/*",
-        "Connection": "keep-alive",
-    }
+    headers = {"User-Agent": args.user_agent, "Accept": "*/*", "Connection": "keep-alive"}
 
     try:
         head = requests.head(url, headers=headers, allow_redirects=True, timeout=args.timeout)
@@ -657,12 +621,7 @@ def cmd_threaded(args: argparse.Namespace) -> int:
             for i in range(use_chunks):
                 s = i * per
                 e = total - 1 if i == use_chunks - 1 else s + per - 1
-                futures.append(
-                    pool.apply_async(
-                        _threaded_worker,
-                        (url, s, e, out, headers, i, args.timeout, 65536),
-                    )
-                )
+                futures.append(pool.apply_async(_threaded_worker, (url, s, e, out, headers, i, args.timeout, 65536)))
             for fut in futures:
                 try:
                     part, _ = fut.get()
@@ -784,10 +743,7 @@ def cmd_chunked(args: argparse.Namespace) -> int:
                 futures = []
                 for idx, s, e in todo:
                     futures.append(
-                        pool.apply_async(
-                            _chunk_worker,
-                            (url, str(dest), idx, s, e, args.timeout, args.user_agent),
-                        )
+                        pool.apply_async(_chunk_worker, (url, str(dest), idx, s, e, args.timeout, args.user_agent))
                     )
                 for fut in futures:
                     idx, ok = fut.get()
@@ -850,38 +806,23 @@ def _build_parser() -> argparse.ArgumentParser:
 
     ps = sub.add_parser("size", help="Show remote size (dsize.py / dsized.py).")
     ps.add_argument("input", help="URL or file of URLs")
-    ps.add_argument(
-        "--download-small",
-        action="store_true",
-        help="Prompt+download files ≤ --max-size",
-    )
+    ps.add_argument("--download-small", action="store_true", help="Prompt+download files ≤ --max-size")
     ps.add_argument("--download", help="Directory for downloaded small files")
-    ps.add_argument(
-        "--max-size",
-        default="1M",
-        help="Threshold for --download-small (e.g. 1M, 512K)",
-    )
+    ps.add_argument("--max-size", default="1M", help="Threshold for --download-small (e.g. 1M, 512K)")
     ps.add_argument("--timeout", type=float, default=10.0)
     ps.set_defaults(func=cmd_size)
 
     pb = sub.add_parser(
-        "batch",
-        help="Batch download URLs from a file (cget / pycurl_downloader / url_downloader / rget).",
+        "batch", help="Batch download URLs from a file (cget / pycurl_downloader / url_downloader / rget)."
     )
     pb.add_argument("--urls", default="urls.txt", help="URL list file")
     pb.add_argument("--dir", default="downloads", help="Destination directory")
     pb.add_argument("--engine", choices=["auto", "pycurl", "requests", "urllib"], default="auto")
     pb.add_argument("--workers", type=int, default=1, help="Parallel worker processes (1 = serial)")
     pb.add_argument("--resume", action="store_true")
+    pb.add_argument("--update-file", action="store_true", help="Rewrite input file keeping only failed URLs")
     pb.add_argument(
-        "--update-file",
-        action="store_true",
-        help="Rewrite input file keeping only failed URLs",
-    )
-    pb.add_argument(
-        "--filter-ext",
-        action="store_true",
-        help="Only download URLs matching the safe extension whitelist (rget.py)",
+        "--filter-ext", action="store_true", help="Only download URLs matching the safe extension whitelist (rget.py)"
     )
     pb.add_argument("--timeout", type=float, default=60.0)
     pb.add_argument("--user-agent", default=_DEFAULT_UA)
@@ -902,12 +843,7 @@ def _build_parser() -> argparse.ArgumentParser:
     pk.add_argument("--workers", type=int, default=8)
     pk.add_argument("--chunk-size", type=int, default=32768)
     pk.add_argument("--timeout", type=float, default=15.0)
-    pk.add_argument(
-        "--resume",
-        action="store_true",
-        default=True,
-        help="Resume from .progress state file (default)",
-    )
+    pk.add_argument("--resume", action="store_true", default=True, help="Resume from .progress state file (default)")
     pk.add_argument("--no-resume", dest="resume", action="store_false")
     pk.add_argument("--user-agent", default=_DEFAULT_UA)
     pk.set_defaults(func=cmd_chunked)

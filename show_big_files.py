@@ -1,12 +1,14 @@
 #!/data/data/com.termux/files/usr/bin/env python
 
-"""Report files larger than a threshold, showing paths relative to the scan root.
+"""
+Report files larger than a threshold, showing paths relative to the
+scan root.
 
 Usage:
-    python big_files.py [THRESHOLD] [ROOT]
+    python big_files.py [THRESHOLD] [ROOT] THRESHOLD examples: 5MB
+    (default), 500k, 1.5GB, 1048576 (plain bytes) ROOT defaults to the
+    current working directory.
 
-THRESHOLD examples: 5MB (default), 500k, 1.5GB, 1048576 (plain bytes)
-ROOT defaults to the current working directory.
 """
 
 from __future__ import annotations

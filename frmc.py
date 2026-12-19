@@ -5,7 +5,7 @@ import ast
 import sys
 from pathlib import Path
 
-from dh import cprint, fsz, get_nobinary, gsz, is_binary, mpf, remove_blank_lines
+from dh import cprint, fsz, get_nobinary, gsz, is_binary, mpf, remove_blank_lines,CODE_EXT
 
 
 def process_file(path: Path) -> None:

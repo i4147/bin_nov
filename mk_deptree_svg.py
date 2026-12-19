@@ -26,9 +26,7 @@ def get_installed_packages() -> dict[str, metadata.Distribution]:
     return packages
 
 
-def package_dependencies(
-    item: tuple[str, metadata.Distribution],
-) -> tuple[str, list[str]]:
+def package_dependencies(item: tuple[str, metadata.Distribution]) -> tuple[str, list[str]]:
     package_name, distribution = item
     print(f"procesding ... {package_name}")
     dependencies = []
@@ -40,9 +38,7 @@ def package_dependencies(
     return package_name, sorted(set(dependencies))
 
 
-def build_dependency_graph(
-    packages: dict[str, metadata.Distribution],
-) -> dict[str, list[str]]:
+def build_dependency_graph(packages: dict[str, metadata.Distribution]) -> dict[str, list[str]]:
     results = Parallel(n_jobs=WORKERS, prefer="threads")(
         delayed(package_dependencies)(item) for item in packages.items()
     )
@@ -53,10 +49,7 @@ def build_dependency_graph(
     return graph
 
 
-def reachable_graph(
-    graph: dict[str, list[str]],
-    roots: list[str] | None,
-) -> tuple[dict[str, list[str]], list[str]]:
+def reachable_graph(graph: dict[str, list[str]], roots: list[str] | None) -> tuple[dict[str, list[str]], list[str]]:
     if not roots:
         selected_roots = sorted(graph)
     else:
@@ -80,10 +73,7 @@ def reachable_graph(
     return limited_graph, selected_roots
 
 
-def topological_levels(
-    graph: dict[str, list[str]],
-    roots: list[str],
-) -> dict[str, int]:
+def topological_levels(graph: dict[str, list[str]], roots: list[str]) -> dict[str, int]:
     levels = {root: 0 for root in roots}
     queue = deque(roots)
     while queue:
@@ -118,11 +108,7 @@ def svg_text(
     )
 
 
-def create_svg(
-    graph: dict[str, list[str]],
-    roots: list[str],
-    output: Path,
-) -> None:
+def create_svg(graph: dict[str, list[str]], roots: list[str], output: Path) -> None:
     levels = topological_levels(graph, roots)
     by_level = defaultdict(list)
     for package, level in levels.items():
@@ -135,10 +121,7 @@ def create_svg(
     vertical_gap = 100
     margin = 60
     max_nodes_on_level = max(len(nodes) for nodes in by_level.values())
-    width = max(
-        900,
-        margin * 2 + max_nodes_on_level * node_width + max(0, max_nodes_on_level - 1) * horizontal_gap,
-    )
+    width = max(900, margin * 2 + max_nodes_on_level * node_width + max(0, max_nodes_on_level - 1) * horizontal_gap)
     height = margin * 2 + (max(by_level) + 1) * node_height + max(0, max(by_level)) * vertical_gap
     positions: dict[str, tuple[int, int]] = {}
     for level, packages in by_level.items():
@@ -167,13 +150,7 @@ def create_svg(
         """,
         "</defs>",
         '<rect width="100%" height="100%" fill="#f7f8fa"/>',
-        svg_text(
-            width // 2,
-            30,
-            "Installed Python Package Dependencies",
-            font_size=20,
-            weight="bold",
-        ),
+        svg_text(width // 2, 30, "Installed Python Package Dependencies", font_size=20, weight="bold"),
     ]
     for package, dependencies in graph.items():
         if package not in positions:
@@ -203,13 +180,7 @@ def create_svg(
                 f'stroke="{stroke}" stroke-width="1.5" '
                 f'filter="url(#shadow)"/>'
             ),
-            svg_text(
-                x + node_width // 2,
-                y + 26,
-                package,
-                font_size=13,
-                weight="bold" if is_root else "normal",
-            ),
+            svg_text(x + node_width // 2, y + 26, package, font_size=13, weight="bold" if is_root else "normal"),
         ])
     parts.append("</svg>")
     output.write_text("\n".join(parts), encoding="utf-8")
@@ -218,17 +189,9 @@ def create_svg(
 def main() -> None:
     parser = argparse.ArgumentParser(description="Create an SVG dependency graph for installed Python packages.")
     parser.add_argument(
-        "-o",
-        "--output",
-        type=Path,
-        default=Path("installed-dependencies.svg"),
-        help="Output SVG path.",
+        "-o", "--output", type=Path, default=Path("installed-dependencies.svg"), help="Output SVG path."
     )
-    parser.add_argument(
-        "--root",
-        nargs="+",
-        help="Only show dependencies reachable from these packages.",
-    )
+    parser.add_argument("--root", nargs="+", help="Only show dependencies reachable from these packages.")
     args = parser.parse_args()
     packages = get_installed_packages()
     if not packages:

@@ -1,76 +1,69 @@
 #!/data/data/com.termux/files/usr/bin/env python
 
 """
-wheel_cleaner.py
-================
+wheel_cleaner.py ================
 
 Unified tool for finding "empty" Python wheels (wheels that ship only
-metadata / ``*.dist-info`` and no importable code) and for finding broken
-installations whose ``.dist-info`` directory contains only itself.
+metadata / *.dist-info and no importable code) and for finding
+broken installations whose .dist-info directory contains only
+itself.
 
 Standard library only -- no third-party dependencies.
 
-Subcommands
------------
+Subcommands -----------
 
-``wheels``
-    Scan a directory for ``*.whl`` files, classify them and optionally move
-    the empty ones into a destination subdirectory.
+wheels Scan a directory for *.whl files, classify them and
+optionally move the empty ones into a destination subdirectory.
 
-``installed``
-    Scan a site-packages directory for ``*.dist-info`` directories whose
-    ``RECORD`` file only references files inside that same directory
-    (i.e. the package was installed from an empty wheel).
+installed Scan a site-packages directory for *.dist-info
+directories whose RECORD file only references files inside that
+same directory (i.e. the package was installed from an empty wheel).
 
-``scan``
-    Do both of the above in one pass.
+scan Do both of the above in one pass.
 
-Examples
---------
+Examples --------
 
-    # Just report empty wheels in the current directory
-    python wheel_cleaner.py wheels
+# Just report empty wheels in the current directory python
+wheel_cleaner.py wheels
 
-    # Report + move them (no prompt)
-    python wheel_cleaner.py wheels . --move -y
+# Report + move them (no prompt) python wheel_cleaner.py wheels .
+--move -y
 
-    # Same as ewhl2.py: audit installed packages and prompt before moving
-    python wheel_cleaner.py wheels . --move --check-installed
+# Same as ewhl2.py: audit installed packages and prompt before moving
+python wheel_cleaner.py wheels . --move --check-installed
 
-    # Recursively find wheels that contain no code at all
-    python wheel_cleaner.py wheels . -r --detect no-code
+# Recursively find wheels that contain no code at all python
+wheel_cleaner.py wheels . -r --detect no-code
 
-    # Inspect a site-packages directory
-    python wheel_cleaner.py installed --path /usr/lib/python3/dist-packages
+# Inspect a site-packages directory python wheel_cleaner.py installed
+--path /usr/lib/python3/dist-packages
 
-    # Combined report (same as emptypkg.py)
-    python wheel_cleaner.py scan .
+# Combined report (same as emptypkg.py) python wheel_cleaner.py scan .
 
-Mapping from the original scripts
----------------------------------
+Mapping from the original scripts ---------------------------------
 
-    ewhl.py               ->  python wheel_cleaner.py wheels . --move -y
-    ewhl2.py              ->  python wheel_cleaner.py wheels . --move --check-installed
-    emptypkg.py           ->  python wheel_cleaner.py scan .
-    emptywhl.py           ->  python wheel_cleaner.py wheels --detect record --move -y
-    find_empty_wheels.py  ->  python wheel_cleaner.py wheels . -r --detect no-code --move -y
+ewhl.py -> python wheel_cleaner.py wheels . --move -y ewhl2.py ->
+python wheel_cleaner.py wheels . --move --check-installed emptypkg.py
+-> python wheel_cleaner.py scan . emptywhl.py -> python
+wheel_cleaner.py wheels --detect record --move -y find_empty_wheels.py
+-> python wheel_cleaner.py wheels . -r --detect no-code --move -y
 
-Detectors (``--detect``, repeatable / comma-separated)
+Detectors (--detect, repeatable / comma-separated)
 ------------------------------------------------------
 
-    dist-info-only  every archive entry lives under a single ``*.dist-info/``
-                    directory (default; the documented intent of ewhl.py)
-    record          every ``RECORD`` row points inside the ``*.dist-info/``
-                    directory (emptywhl.py)
-    no-code         the archive contains no ``.py`` / ``.so`` / ``.pyi`` file
-                    (find_empty_wheels.py)
-    no-payload      literal ewhl.py / ewhl2.py logic: no ``.py`` file *and*
-                    no other non-metadata file.  Kept for exact backwards
-                    compatibility -- it is arguably buggy because it only
-                    ignores a *top-level* ``dist-info/`` directory.
-    all             union of all of the above
+dist-info-only every archive entry lives under a single
+*.dist-info/ directory (default; the documented intent of ewhl.py)
+record every RECORD row points inside the *.dist-info/
+directory (emptywhl.py) no-code the archive contains no .py /
+.so / .pyi file (find_empty_wheels.py) no-payload literal
+ewhl.py / ewhl2.py logic: no .py file *and* no other non-metadata
+file.
+Kept for exact backwards compatibility -- it is arguably buggy because
+it only ignores a *top-level* dist-info/ directory. all union of
+all of the above
 
 A wheel is reported as empty when **any** selected detector matches.
+
 """
 
 from __future__ import annotations
@@ -244,10 +237,7 @@ def default_site_packages() -> Path:
 def installed_packages() -> dict[str, str]:
     try:
         proc = subprocess.run(
-            [sys.executable, "-m", "pip", "list", "--format=freeze"],
-            capture_output=True,
-            text=True,
-            check=True,
+            [sys.executable, "-m", "pip", "list", "--format=freeze"], capture_output=True, text=True, check=True
         )
     except Exception as exc:  # noqa: BLE001 - pip may be missing entirely
         print(f"Warning: could not list installed packages: {exc}", file=sys.stderr)
@@ -263,11 +253,7 @@ def installed_packages() -> dict[str, str]:
 
 def pip_show(name: str) -> Optional[dict[str, str]]:
     try:
-        proc = subprocess.run(
-            [sys.executable, "-m", "pip", "show", name],
-            capture_output=True,
-            text=True,
-        )
+        proc = subprocess.run([sys.executable, "-m", "pip", "show", name], capture_output=True, text=True)
     except Exception:  # noqa: BLE001
         return None
     if proc.returncode != 0:
@@ -282,11 +268,7 @@ def pip_show(name: str) -> Optional[dict[str, str]]:
 
 def pip_show_location_and_files(name: str) -> tuple[Optional[str], bool]:
     try:
-        proc = subprocess.run(
-            [sys.executable, "-m", "pip", "show", "-f", name],
-            capture_output=True,
-            text=True,
-        )
+        proc = subprocess.run([sys.executable, "-m", "pip", "show", "-f", name], capture_output=True, text=True)
     except Exception:  # noqa: BLE001
         return None, False
     if proc.returncode != 0:
@@ -471,10 +453,7 @@ def cmd_wheels(args: argparse.Namespace) -> int:
 def cmd_installed(args: argparse.Namespace) -> int:
     site_packages = Path(args.path) if args.path else default_site_packages()
     if not site_packages.is_dir():
-        print(
-            f"Error: site-packages directory '{site_packages}' does not exist",
-            file=sys.stderr,
-        )
+        print(f"Error: site-packages directory '{site_packages}' does not exist", file=sys.stderr)
         return 2
 
     found = find_empty_installed_packages(site_packages)
@@ -531,8 +510,7 @@ def build_parser() -> argparse.ArgumentParser:
             "find broken installations in site-packages."
         ),
         formatter_class=argparse.RawDescriptionHelpFormatter,
-        epilog=textwrap.dedent(
-            f"""\
+        epilog=textwrap.dedent(f"""\
             {DETECTOR_HELP}
             original script mapping:
               ewhl.py               ->  wheels . --move -y
@@ -540,14 +518,10 @@ def build_parser() -> argparse.ArgumentParser:
               emptypkg.py           ->  scan .
               emptywhl.py           ->  wheels --detect record --move -y
               find_empty_wheels.py  ->  wheels . -r --detect no-code --move -y
-            """
-        ),
+            """),
     )
 
-    subparsers = parser.add_subparsers(
-        dest="command",
-        metavar="{wheels,installed,scan}",
-    )
+    subparsers = parser.add_subparsers(dest="command", metavar="{wheels,installed,scan}")
 
     wheels = subparsers.add_parser(
         "wheels",
@@ -555,16 +529,10 @@ def build_parser() -> argparse.ArgumentParser:
         description="Scan a directory for empty .whl files and optionally move them.",
     )
     wheels.add_argument(
-        "directory",
-        nargs="?",
-        default=".",
-        help="directory containing .whl files (default: current directory)",
+        "directory", nargs="?", default=".", help="directory containing .whl files (default: current directory)"
     )
     wheels.add_argument(
-        "-d",
-        "--dest",
-        default=DEFAULT_DEST,
-        help=f"destination subdirectory name (default: {DEFAULT_DEST!r})",
+        "-d", "--dest", default=DEFAULT_DEST, help=f"destination subdirectory name (default: {DEFAULT_DEST!r})"
     )
     wheels.add_argument(
         "-r",
@@ -579,11 +547,7 @@ def build_parser() -> argparse.ArgumentParser:
         help="empty-wheel detector(s); repeatable or comma separated "
         f"({', '.join(DETECTORS)}, or 'all'). Default: {DEFAULT_DETECTOR}",
     )
-    wheels.add_argument(
-        "--move",
-        action="store_true",
-        help="move the empty wheels into --dest (default: report only)",
-    )
+    wheels.add_argument("--move", action="store_true", help="move the empty wheels into --dest (default: report only)")
     wheels.add_argument(
         "-y",
         "--yes",
@@ -592,27 +556,15 @@ def build_parser() -> argparse.ArgumentParser:
         action="store_true",
         help="do not prompt before moving (ewhl2.py --auto-move-all / ewhl.py behaviour)",
     )
-    wheels.add_argument(
-        "--dry-run",
-        action="store_true",
-        help="explicitly report only, never move anything",
-    )
+    wheels.add_argument("--dry-run", action="store_true", help="explicitly report only, never move anything")
     wheels.add_argument(
         "--check-installed",
         action="store_true",
         help="cross-check empty wheels against the packages installed in the current environment (ewhl2.py behaviour)",
     )
+    wheels.add_argument("-v", "--verbose", action="store_true", help="show detailed per-wheel output")
     wheels.add_argument(
-        "-v",
-        "--verbose",
-        action="store_true",
-        help="show detailed per-wheel output",
-    )
-    wheels.add_argument(
-        "-q",
-        "--quiet",
-        action="store_true",
-        help="suppress warnings about unreadable/invalid wheel files",
+        "-q", "--quiet", action="store_true", help="suppress warnings about unreadable/invalid wheel files"
     )
     wheels.set_defaults(func=cmd_wheels)
 
@@ -622,9 +574,7 @@ def build_parser() -> argparse.ArgumentParser:
         description="Find installed packages that consist of metadata only.",
     )
     installed.add_argument(
-        "--path",
-        default=None,
-        help="site-packages directory to inspect (default: sysconfig purelib)",
+        "--path", default=None, help="site-packages directory to inspect (default: sysconfig purelib)"
     )
     installed.set_defaults(func=cmd_installed)
 
@@ -634,22 +584,10 @@ def build_parser() -> argparse.ArgumentParser:
         description="Combined report: empty site-packages entries and empty wheels.",
     )
     scan.add_argument(
-        "directory",
-        nargs="?",
-        default=".",
-        help="directory containing .whl files (default: current directory)",
+        "directory", nargs="?", default=".", help="directory containing .whl files (default: current directory)"
     )
-    scan.add_argument(
-        "-r",
-        "--recursive",
-        action="store_true",
-        help="search subdirectories recursively",
-    )
-    scan.add_argument(
-        "--path",
-        default=None,
-        help="site-packages directory to inspect (default: sysconfig purelib)",
-    )
+    scan.add_argument("-r", "--recursive", action="store_true", help="search subdirectories recursively")
+    scan.add_argument("--path", default=None, help="site-packages directory to inspect (default: sysconfig purelib)")
     scan.add_argument(
         "--detect",
         action="append",
@@ -658,10 +596,7 @@ def build_parser() -> argparse.ArgumentParser:
         f"({', '.join(DETECTORS)}, or 'all'). Default: {DEFAULT_DETECTOR}",
     )
     scan.add_argument(
-        "-q",
-        "--quiet",
-        action="store_true",
-        help="suppress warnings about unreadable/invalid wheel files",
+        "-q", "--quiet", action="store_true", help="suppress warnings about unreadable/invalid wheel files"
     )
     scan.set_defaults(func=cmd_scan)
 

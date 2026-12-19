@@ -2,39 +2,32 @@
 """
 merge_reqs.py — unified requirements.txt generator.
 
-Combines the behaviour of 10 original scripts (imports2.py, imports3.py,
-imports4.py, imz.py, imz2.py, imz3.py, imz_plex.py, imzzz.py, mkreq.py,
-reqr.py) into a single CLI.
+Combines the behaviour of 10 original scripts (imports2.py,
+imports3.py, imports4.py, imz.py, imz2.py, imz3.py, imz_plex.py,
+imzzz.py, mkreq.py, reqr.py) into a single CLI.
 
-Third-party (all optional):
-    tqdm        — progress bars (silently ignored if missing)
-    xxhash      — faster cache hashing (falls back to hashlib)
-    zstandard   — needed only for .tar.zst archives
+Third-party (all optional): tqdm — progress bars (silently ignored if
+missing) xxhash — faster cache hashing (falls back to hashlib)
+zstandard — needed only for .tar.zst archives
 
-Usage
------
-    python merge_reqs.py scan [options]
-    python merge_reqs.py metadata [options]
+Usage ----- python merge_reqs.py scan [options] python merge_reqs.py
+metadata [options]
 
-Examples
---------
-    python merge_reqs.py scan -d ./myproj -o requirements.txt
-    python merge_reqs.py scan -d . --extractor regex --include-unknown
-    python merge_reqs.py scan -d . --cache .reqcache.json
-    python merge_reqs.py metadata -d . -o /sdcard/requirements.txt
+Examples -------- python merge_reqs.py scan -d ./myproj -o
+requirements.txt python merge_reqs.py scan -d . --extractor regex
+--include-unknown python merge_reqs.py scan -d . --cache
+.reqcache.json python merge_reqs.py metadata -d . -o
+/sdcard/requirements.txt
 
-Mapping to original scripts
----------------------------
-    imports2.py    ->  scan
-    imports3.py    ->  scan --extractor regex
-    imports4.py    ->  scan --check-installed --mapping FILE --include-notebooks
-    imz.py         ->  scan --cache .reqcache.json --include-notebooks
-    imz2.py        ->  scan --cache .reqcache.json --stdlib-file FILE --mapping FILE
-    imz3.py        ->  scan --format flat --no-pip-filter
-    imz_plex.py    ->  scan --include-archives
-    imzzz.py       ->  scan --include-archives
-    mkreq.py       ->  scan --stdlib-source python --no-pip-filter
-    reqr.py        ->  metadata
+Mapping to original scripts --------------------------- imports2.py ->
+scan imports3.py -> scan --extractor regex imports4.py -> scan
+--check-installed --mapping FILE --include-notebooks imz.py -> scan
+--cache .reqcache.json --include-notebooks imz2.py -> scan --cache
+.reqcache.json --stdlib-file FILE --mapping FILE imz3.py -> scan
+--format flat --no-pip-filter imz_plex.py -> scan --include-archives
+imzzz.py -> scan --include-archives mkreq.py -> scan --stdlib-source
+python --no-pip-filter reqr.py -> metadata
+
 """
 
 from __future__ import annotations
@@ -94,16 +87,7 @@ DEFAULT_IGNORE = [
     "site-packages",
 ]
 
-ARCHIVE_SUFFIXES = (
-    ".zip",
-    ".whl",
-    ".tar",
-    ".tar.gz",
-    ".tgz",
-    ".tar.xz",
-    ".tar.bz2",
-    ".tar.zst",
-)
+ARCHIVE_SUFFIXES = (".zip", ".whl", ".tar", ".tar.gz", ".tgz", ".tar.xz", ".tar.bz2", ".tar.zst")
 
 _STDLIB_FALLBACK: set[str] = {
     "abc",
@@ -424,10 +408,7 @@ def looks_like_python_script(path: Path) -> bool:
 
 
 def iter_candidate_files(
-    root: str | os.PathLike,
-    ignore: Iterable[str],
-    include_archives: bool = True,
-    include_notebooks: bool = True,
+    root: str | os.PathLike, ignore: Iterable[str], include_archives: bool = True, include_notebooks: bool = True
 ) -> Iterator[Path]:
     ignore_set = set(ignore)
     root_path = Path(root)
@@ -461,12 +442,8 @@ def detect_local_modules(root: str | os.PathLike, ignore: Iterable[str]) -> set[
     return {n for n in local if n}
 
 
-_EMPTY_RESULT = lambda: {  # noqa: E731
-    "imports": set(),
-    "star_modules": set(),
-    "dynamic": set(),
-    "relative": set(),
-}
+# noqa: E731
+_EMPTY_RESULT = lambda: {"imports": set(), "star_modules": set(), "dynamic": set(), "relative": set()}
 
 _IMP_RE = re.compile(r"^\s*import\s+([A-Za-z0-9_.*\s,]+)")
 _FROM_RE = re.compile(r"^\s*from\s+([A-Za-z0-9_.]+)\s+import")
@@ -598,13 +575,7 @@ def _extract_from_tar(path: Path, extractor: str) -> dict[str, set[str]]:
                                 f = tf.extractfile(m)
                                 if not f:
                                     continue
-                                _merge_into(
-                                    res,
-                                    extract_imports(
-                                        f.read().decode("utf-8", "ignore"),
-                                        extractor,
-                                    ),
-                                )
+                                _merge_into(res, extract_imports(f.read().decode("utf-8", "ignore"), extractor))
         except Exception:
             pass
         return res
@@ -616,10 +587,7 @@ def _extract_from_tar(path: Path, extractor: str) -> dict[str, set[str]]:
                     f = tf.extractfile(m)
                     if not f:
                         continue
-                    _merge_into(
-                        res,
-                        extract_imports(f.read().decode("utf-8", "ignore"), extractor),
-                    )
+                    _merge_into(res, extract_imports(f.read().decode("utf-8", "ignore"), extractor))
     except Exception:
         pass
     return res
@@ -763,10 +731,7 @@ def run_scan(args: argparse.Namespace) -> int:
     print(f"[i] Scanning {root} (stdlib={len(stdlib)} modules)")
     files = list(
         iter_candidate_files(
-            root,
-            ignore=args.ignore,
-            include_archives=args.include_archives,
-            include_notebooks=args.include_notebooks,
+            root, ignore=args.ignore, include_archives=args.include_archives, include_notebooks=args.include_notebooks
         )
     )
     print(f"[i] Found {len(files)} candidate files")
@@ -795,10 +760,7 @@ def run_scan(args: argparse.Namespace) -> int:
         with mp.Pool(
             workers,
             initializer=_init_worker,
-            initargs=(
-                args.extractor,
-                str(cache_path) if cache_path and not args.no_cache else None,
-            ),
+            initargs=(args.extractor, str(cache_path) if cache_path and not args.no_cache else None),
         ) as pool:
             it = pool.imap_unordered(_worker_one, [str(f) for f in files])
             for item in _tqdm(it, total=len(files), desc="Processing"):
@@ -848,11 +810,7 @@ def run_scan(args: argparse.Namespace) -> int:
                 mtime, h = _file_cache_key(p)
             except Exception:
                 mtime, h = 0.0, "0"
-            cache[str(p.resolve())] = {
-                "mtime": mtime,
-                "hash": h,
-                "result": _result_to_json(res),
-            }
+            cache[str(p.resolve())] = {"mtime": mtime, "hash": h, "result": _result_to_json(res)}
         save_cache(cache_path, cache)
     return 0
 
@@ -865,12 +823,7 @@ def _write_lines(path: str | os.PathLike, lines: Sequence[str]) -> None:
 
 def _pip_freeze(pip_cmd: str) -> Optional[set[str]]:
     try:
-        proc = subprocess.run(
-            [pip_cmd, "freeze"],
-            stdout=subprocess.PIPE,
-            stderr=subprocess.STDOUT,
-            check=False,
-        )
+        proc = subprocess.run([pip_cmd, "freeze"], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, check=False)
     except FileNotFoundError:
         print(f"[!] `{pip_cmd}` not found; skipping installed check", file=sys.stderr)
         return None
@@ -949,17 +902,9 @@ def build_parser() -> argparse.ArgumentParser:
 
     s = sub.add_parser("scan", help="Scan a tree for imports and write requirements.")
     s.add_argument("-d", "--directory", default=".", help="Root directory (default: .)")
+    s.add_argument("-o", "--output", default="requirements.txt", help="Output file (default: requirements.txt)")
     s.add_argument(
-        "-o",
-        "--output",
-        default="requirements.txt",
-        help="Output file (default: requirements.txt)",
-    )
-    s.add_argument(
-        "-p",
-        "--pip-file",
-        default=DEFAULT_PIP_FILE,
-        help=f"Offline pip package list (default: {DEFAULT_PIP_FILE})",
+        "-p", "--pip-file", default=DEFAULT_PIP_FILE, help=f"Offline pip package list (default: {DEFAULT_PIP_FILE})"
     )
     s.add_argument("-m", "--mapping", default=None, help="module=package mapping file (optional)")
     s.add_argument("--stdlib-file", default=None, help="Extra stdlib names file (optional)")
@@ -970,10 +915,7 @@ def build_parser() -> argparse.ArgumentParser:
         help="Where to get stdlib list (default: both)",
     )
     s.add_argument(
-        "--extractor",
-        choices=["ast", "regex"],
-        default="ast",
-        help="Import extraction strategy (default: ast)",
+        "--extractor", choices=["ast", "regex"], default="ast", help="Import extraction strategy (default: ast)"
     )
     s.add_argument(
         "--include-archives",
@@ -982,12 +924,7 @@ def build_parser() -> argparse.ArgumentParser:
         default=True,
         help="Scan .zip/.whl/.tar.* archives (default: on)",
     )
-    s.add_argument(
-        "--no-archives",
-        dest="include_archives",
-        action="store_false",
-        help="Do not scan archives",
-    )
+    s.add_argument("--no-archives", dest="include_archives", action="store_false", help="Do not scan archives")
     s.add_argument(
         "--include-notebooks",
         dest="include_notebooks",
@@ -995,27 +932,10 @@ def build_parser() -> argparse.ArgumentParser:
         default=True,
         help="Scan .ipynb notebooks (default: on)",
     )
-    s.add_argument(
-        "--no-notebooks",
-        dest="include_notebooks",
-        action="store_false",
-        help="Do not scan notebooks",
-    )
-    s.add_argument(
-        "--include-unknown",
-        action="store_true",
-        help="Include packages not in the pip list",
-    )
-    s.add_argument(
-        "--check-installed",
-        action="store_true",
-        help="Skip packages already installed (pip freeze)",
-    )
-    s.add_argument(
-        "--pip-cmd",
-        default="pip",
-        help="Command used for the installed-check (default: pip)",
-    )
+    s.add_argument("--no-notebooks", dest="include_notebooks", action="store_false", help="Do not scan notebooks")
+    s.add_argument("--include-unknown", action="store_true", help="Include packages not in the pip list")
+    s.add_argument("--check-installed", action="store_true", help="Skip packages already installed (pip freeze)")
+    s.add_argument("--pip-cmd", default="pip", help="Command used for the installed-check (default: pip)")
     s.add_argument("-j", "--workers", type=int, default=1, help="Parallel workers (default: 1)")
     s.add_argument("--cache", default=None, help=f"Enable cache file (e.g. {DEFAULT_CACHE_FILE})")
     s.add_argument("--no-cache", action="store_true", help="Disable cache even if --cache is set")
@@ -1026,27 +946,16 @@ def build_parser() -> argparse.ArgumentParser:
         default="requirements",
         help="Output format: 'requirements' (filtered) or 'flat' (every non-stdlib import; imz3.py style)",
     )
-    s.add_argument(
-        "--dry-run",
-        action="store_true",
-        help="Print the result but do not write anything",
-    )
+    s.add_argument("--dry-run", action="store_true", help="Print the result but do not write anything")
     _add_common_ignore(s)
     s.set_defaults(func=_dispatch_scan)
 
     md = sub.add_parser("metadata", help="Extract Requires-Dist lines from METADATA files.")
     md.add_argument("-d", "--directory", default=".", help="Root directory")
     md.add_argument(
-        "-o",
-        "--output",
-        default="/sdcard/requirements.txt",
-        help="Output file (default: /sdcard/requirements.txt)",
+        "-o", "--output", default="/sdcard/requirements.txt", help="Output file (default: /sdcard/requirements.txt)"
     )
-    md.add_argument(
-        "--metadata-name",
-        default="METADATA",
-        help="Filename to search for (default: METADATA)",
-    )
+    md.add_argument("--metadata-name", default="METADATA", help="Filename to search for (default: METADATA)")
     md.add_argument(
         "--append",
         dest="append",
@@ -1054,12 +963,7 @@ def build_parser() -> argparse.ArgumentParser:
         default=True,
         help="Append to the output file (default: on, matches reqr.py)",
     )
-    md.add_argument(
-        "--no-append",
-        dest="append",
-        action="store_false",
-        help="Overwrite the output file",
-    )
+    md.add_argument("--no-append", dest="append", action="store_false", help="Overwrite the output file")
     _add_common_ignore(md)
     md.set_defaults(func=run_metadata)
 

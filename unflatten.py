@@ -30,12 +30,7 @@ import sys
 from dataclasses import dataclass, field
 from pathlib import Path
 
-_S: str = (
-    r'(?:"""(?:\\.|[^\\])*?"""'
-    r"|'''(?:\\.|[^\\])*?'''"
-    r'|"(?:\\.|[^"\\\n])*"'
-    r"|'(?:\\.|[^'\\\n])*')"
-)
+_S: str = r'(?:"""(?:\\.|[^\\])*?"""' r"|'''(?:\\.|[^\\])*?'''" r'|"(?:\\.|[^"\\\n])*"' r"|'(?:\\.|[^'\\\n])*')"
 TOKEN_RE = re.compile(
     "|".join([
         r"(?P<ws>[ \t\r]+)",
@@ -44,29 +39,13 @@ TOKEN_RE = re.compile(
         r"(?P<string>[rRbBuUfF]{0,2}" + _S + ")",
         r"(?P<number>\d[\d_]*(?:\.\d*)?(?:[eE][+-]?\d+)?[jJ]?)",
         r"(?P<name>[^\W\d]\w*)",
-        (
-            r"(?P<op>\.\.\.|->|:=|\*\*=?|//=?|>>=?|<<=?|[=!<>+\-*/%&|^@]=|"
-            r"[-+*/%&|^~@<>=!.,:;()\[\]{}])"
-        ),
+        (r"(?P<op>\.\.\.|->|:=|\*\*=?|//=?|>>=?|<<=?|[=!<>+\-*/%&|^@]=|" r"[-+*/%&|^~@<>=!.,:;()\[\]{}])"),
         r"(?P<other>.)",
     ]),
     re.DOTALL,
 )
 OPEN, CLOSE = "([{", ")]}"
-COMPOUND: set[str] = {
-    "def",
-    "class",
-    "if",
-    "elif",
-    "else",
-    "for",
-    "while",
-    "try",
-    "except",
-    "finally",
-    "with",
-    "async",
-}
+COMPOUND: set[str] = {"def", "class", "if", "elif", "else", "for", "while", "try", "except", "finally", "with", "async"}
 ALWAYS_START: set[str] = {
     "def",
     "class",
@@ -89,14 +68,7 @@ ALWAYS_START: set[str] = {
     "for",
 }
 CONTINUERS: set[str] = {"and", "or", "in", "is", "not", "as"}
-NOT_OPERAND = set(keyword.kwlist) - {
-    "True",
-    "False",
-    "None",
-    "pass",
-    "break",
-    "continue",
-}
+NOT_OPERAND = set(keyword.kwlist) - {"True", "False", "None", "pass", "break", "continue"}
 CONT: dict[str, set[str]] = {
     "elif": {"if", "elif"},
     "else": {"if", "elif", "for", "while", "try", "except"},
@@ -390,10 +362,7 @@ def polish(code: str, use_black: bool) -> str:
     try:
         ast.parse(code)
     except SyntaxError as exc:
-        print(
-            f"warning: rebuilt Python does not parse (line {exc.lineno}: {exc.msg}) - check by hand",
-            file=sys.stderr,
-        )
+        print(f"warning: rebuilt Python does not parse (line {exc.lineno}: {exc.msg}) - check by hand", file=sys.stderr)
         return code
     if use_black:
         try:

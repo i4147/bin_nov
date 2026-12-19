@@ -45,15 +45,7 @@ ENCODINGS: tuple[str, ...] = ("utf-8", "utf-8-sig", "latin-1")
 GREEN: str = "\033[32m"
 GRAY: str = "\033[90m"
 RESET: str = "\033[0m"
-MP_METHODS: tuple[str, ...] = (
-    "starmap",
-    "map",
-    "imap_unordered",
-    "apply",
-    "apply_async",
-    "joblib",
-    "none",
-)
+MP_METHODS: tuple[str, ...] = ("starmap", "map", "imap_unordered", "apply", "apply_async", "joblib", "none")
 
 
 @dataclass(slots=True)
@@ -243,14 +235,7 @@ def _comment_edits(source: str, opts: Options) -> list[Edit]:
         end = _pos(offsets, lineno, col + len(text))
         before = line[:col]
         if before.strip() == "":
-            edits.append(
-                Edit(
-                    _pos(offsets, lineno, 0),
-                    _pos(offsets, lineno, len(line.rstrip("\r\n"))),
-                    "",
-                    "comment",
-                )
-            )
+            edits.append(Edit(_pos(offsets, lineno, 0), _pos(offsets, lineno, len(line.rstrip("\r\n"))), "", "comment"))
         else:
             trimmed_start = _pos(offsets, lineno, len(before.rstrip()))
             edits.append(Edit(trimmed_start, end, "", "comment"))
@@ -268,9 +253,7 @@ def _type_annotation_edits(source: str, tree: ast.Module) -> list[Edit]:
                 arrow = source.rfind("->", 0, r_start)
                 if arrow != -1:
                     end = _pos(
-                        offsets,
-                        node.returns.end_lineno or node.returns.lineno,
-                        node.returns.end_col_offset or 0,
+                        offsets, node.returns.end_lineno or node.returns.lineno, node.returns.end_col_offset or 0
                     )
                     edits.append(Edit(arrow, end, "", "annotation"))
             all_args = (
@@ -282,27 +265,15 @@ def _type_annotation_edits(source: str, tree: ast.Module) -> list[Edit]:
             )
             for arg in all_args:
                 if arg.annotation is not None:
-                    colon = source.rfind(
-                        ":",
-                        0,
-                        _pos(offsets, arg.lineno, arg.col_offset) + len(arg.arg) + 1,
-                    )
+                    colon = source.rfind(":", 0, _pos(offsets, arg.lineno, arg.col_offset) + len(arg.arg) + 1)
                     end = _pos(
-                        offsets,
-                        arg.annotation.end_lineno or arg.annotation.lineno,
-                        arg.annotation.end_col_offset or 0,
+                        offsets, arg.annotation.end_lineno or arg.annotation.lineno, arg.annotation.end_col_offset or 0
                     )
                     edits.append(Edit(colon, end, "", "annotation"))
         elif isinstance(node, ast.AnnAssign) and node.simple:
-            t_end = _pos(
-                offsets,
-                node.target.end_lineno or node.target.lineno,
-                node.target.end_col_offset or 0,
-            )
+            t_end = _pos(offsets, node.target.end_lineno or node.target.lineno, node.target.end_col_offset or 0)
             a_end = _pos(
-                offsets,
-                node.annotation.end_lineno or node.annotation.lineno,
-                node.annotation.end_col_offset or 0,
+                offsets, node.annotation.end_lineno or node.annotation.lineno, node.annotation.end_col_offset or 0
             )
             if node.value is not None:
                 eq = source.find("=", a_end)
@@ -615,13 +586,7 @@ def process_wheel(path: Path, opts: Options) -> FileResult:
                                 if not opts.dry_run:
                                     data = s.code.encode("utf-8")
                         except SyntaxError as exc:
-                            logger.error(
-                                "SyntaxError in {}!{} line {}: {}",
-                                path,
-                                info.filename,
-                                exc.lineno,
-                                exc.msg,
-                            )
+                            logger.error("SyntaxError in {}!{} line {}: {}", path, info.filename, exc.lineno, exc.msg)
                     zout.writestr(info, data)
             result.bytes_removed = max(0, total_removed)
             result.comments_removed = c_total
@@ -698,10 +663,7 @@ def _iter_joblib(args_iter: Iterable[tuple[Path, Options]]) -> Iterator[FileResu
         yield r
 
 
-def run_parallel(
-    args_iter: Iterable[tuple[Path, Options]],
-    method: str,
-) -> Iterator[FileResult]:
+def run_parallel(args_iter: Iterable[tuple[Path, Options]], method: str) -> Iterator[FileResult]:
 
     from dh import MAX_WORKERS
 
@@ -747,24 +709,10 @@ def build_parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(description="Strip comments and docstrings from Python files.")
     p.add_argument("paths", nargs="*", type=Path, help="Files or directories (default: cwd)")
     p.add_argument("-c", "--comments", action="store_true", help="Remove all comments")
-    p.add_argument(
-        "-d",
-        "--docstring",
-        action="store_true",
-        help="Remove all docstrings except module docstring.",
-    )
-    p.add_argument(
-        "-a",
-        "--all",
-        action="store_true",
-        help="Remove all comments and docstrings, even preserved ones.",
-    )
+    p.add_argument("-d", "--docstring", action="store_true", help="Remove all docstrings except module docstring.")
+    p.add_argument("-a", "--all", action="store_true", help="Remove all comments and docstrings, even preserved ones.")
     p.add_argument("-t", "--type", action="store_true", help="Remove type annotations.")
-    p.add_argument(
-        "-x",
-        action="store_true",
-        help="Equivalent to -a -t; nothing written, output copied to clipboard.",
-    )
+    p.add_argument("-x", action="store_true", help="Equivalent to -a -t; nothing written, output copied to clipboard.")
     p.add_argument(
         "-b",
         "--backend",
@@ -775,12 +723,7 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("-D", "--dry-run", action="store_true", help="Show changes without writing.")
     p.add_argument("-i", "--diff", action="store_true", help="Show unified diff of changes.")
     p.add_argument("-B", "--backup", action="store_true", help="Create .bak backup before writing.")
-    p.add_argument(
-        "-r",
-        "--remove-module-docstring",
-        action="store_true",
-        help="Also strip module-level docstrings.",
-    )
+    p.add_argument("-r", "--remove-module-docstring", action="store_true", help="Also strip module-level docstrings.")
     p.add_argument(
         "-m",
         "--mp-method",
@@ -789,10 +732,7 @@ def build_parser() -> argparse.ArgumentParser:
         help="Multiprocessing method (default: imap_unordered).",
     )
     p.add_argument(
-        "-n",
-        "--no-mp",
-        action="store_true",
-        help="Disable multiprocessing (equivalent to --mp-method=none).",
+        "-n", "--no-mp", action="store_true", help="Disable multiprocessing (equivalent to --mp-method=none)."
     )
     return p
 

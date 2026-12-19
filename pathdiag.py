@@ -49,9 +49,7 @@ def get_file_hash(path: Path) -> str:
         return ""
 
 
-def scan_executables(
-    dirs: list[Path],
-) -> tuple[dict[str, list[tuple[Path, str]]], dict[str, list[str]]]:
+def scan_executables(dirs: list[Path]) -> tuple[dict[str, list[tuple[Path, str]]], dict[str, list[str]]]:
 
     executables: dict[str, list[tuple[Path, str]]] = defaultdict(list)
     duplicates: dict[str, list[str]] = defaultdict(list)
@@ -152,12 +150,7 @@ def update_rc_file(rc_path: Path, new_path_str: str) -> bool:
 def main() -> int:
 
     parser = argparse.ArgumentParser()
-    parser.add_argument(
-        "-f",
-        "--fix-dedup",
-        action="store_true",
-        help="Deduplicate PATH and update shell rc",
-    )
+    parser.add_argument("-f", "--fix-dedup", action="store_true", help="Deduplicate PATH and update shell rc")
     parser.add_argument("-r", "--rc-file", type=str, default="", help="Path to shell rc file")
     parser.add_argument("-a", "--alias-file", type=str, default="", help="Path to aliases file")
     parser.add_argument("-F", "--func-file", type=str, default="", help="Path to functions file")

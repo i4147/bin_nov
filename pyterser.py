@@ -1,53 +1,54 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""Minify ``.js`` / ``.mjs`` / ``.cjs`` files in place using ``terser``.
+"""
+Minify .js / .mjs / .cjs files in place using terser.
 
-The script discovers JavaScript files (case-insensitively, across ``.js``,
-``.mjs`` and ``.cjs`` extensions) under the paths supplied on the command
-line, runs ``terser`` on each of them through a bounded
-``multiprocessing.Pool``, validates the result, and — only when the result is
-non-empty, not byte-identical, and strictly smaller by at least
-``MIN_SAVINGS_BYTES`` — atomically replaces the original. ``--mangle`` and
-``--compress`` are on by default and can be turned off with ``--no-mangle``
-/ ``--no-compress``.
+The script discovers JavaScript files (case-insensitively, across
+.js, .mjs and .cjs extensions) under the paths supplied on
+the command line, runs terser on each of them through a bounded
+multiprocessing.Pool, validates the result, and — only when the
+result is non-empty, not byte-identical, and strictly smaller by at
+least MIN_SAVINGS_BYTES — atomically replaces the original.
+--mangle and --compress are on by default and can be turned
+off with --no-mangle / --no-compress.
 
-Design highlights
------------------
-* Discovery uses the Rust ``fastwalk`` extension (``walk_files``). Because
-  that helper exposes no pruning hooks, every filter (``SKIP_DIRS``,
-  case-insensitive ``JS_SUFFIXES``, symlinks, deduplication) is applied in
-  Python on the returned list.
-* ``terser`` accepts ``-o OUTPUT`` and writes there directly, so the worker
-  allocates a sibling temp file, points terser at it, validates the result,
-  and only then swaps it in via ``os.replace``. The original mode bits are
-  preserved.
-* **On any terser error the original file is never touched.** The temp file
-  is unlinked in the worker's ``finally`` block and the report carries an
-  ``ERROR`` tag with a short message.
-* **Trivial savings are ignored.** If terser's output is only
-  ``MIN_SAVINGS_BYTES - 1`` bytes smaller (i.e. saves 0 or 1 byte), the
-  write is skipped and the file is reported as ``NOCHG`` — the inode churn,
-  mtime bump, and risk of a crash mid-replace are not worth a single byte.
-* **Paths are shown relative to the current working directory** wherever
-  possible, keeping output compact and making logs from different machines
-  comparable. Absolute paths are used only when relpath fails.
-* Every file is processed in a worker process; the parent prints each
-  worker's captured ``terser`` stdout/stderr verbatim, so lines never
-  interleave across workers.
-* Failures never propagate out of a worker: they are reported through the
-  ``error`` field of :class:`ProcessResult`.
-* A non-zero exit code from ``main`` signals that at least one file errored.
+Design highlights ----------------- * Discovery uses the Rust
+fastwalk extension (walk_files).
+Because that helper exposes no pruning hooks, every filter
+(SKIP_DIRS, case-insensitive JS_SUFFIXES, symlinks,
+deduplication) is applied in Python on the returned list. * terser
+accepts -o OUTPUT and writes there directly, so the worker
+allocates a sibling temp file, points terser at it, validates the
+result, and only then swaps it in via os.replace.
+The original mode bits are preserved. * **On any terser error the
+original file is never touched.** The temp file is unlinked in the
+worker's finally block and the report carries an ERROR tag
+with a short message. * **Trivial savings are ignored.** If terser's
+output is only MIN_SAVINGS_BYTES - 1 bytes smaller (i.e. saves 0
+or 1 byte), the write is skipped and the file is reported as NOCHG
+— the inode churn, mtime bump, and risk of a crash mid-replace are not
+worth a single byte. * **Paths are shown relative to the current
+working directory** wherever possible, keeping output compact and
+making logs from different machines comparable.
+Absolute paths are used only when relpath fails. * Every file is
+processed in a worker process; the parent prints each worker's
+captured terser stdout/stderr verbatim, so lines never interleave
+across workers. * Failures never propagate out of a worker: they are
+reported through the error field of :class:`ProcessResult`. * A
+non-zero exit code from main signals that at least one file
+errored.
 
-Well-formedness
----------------
-JavaScript has no magic number, so unlike the SVG / PNG / JPEG siblings there
-is no cheap signature check. Instead we rely on terser itself: it parses the
-input, transforms the AST, and only then serialises the output. A terser
-exit code of 0 therefore implies both that the input parsed and that the
-output was written. The only additional check we apply is that the output is
-non-empty.
+Well-formedness --------------- JavaScript has no magic number, so
+unlike the SVG / PNG / JPEG siblings there is no cheap signature
+check.
+Instead we rely on terser itself: it parses the input, transforms the
+AST, and only then serialises the output.
+A terser exit code of 0 therefore implies both that the input parsed
+and that the output was written.
+The only additional check we apply is that the output is non-empty.
 
-External requirements: the ``fastwalk`` extension module and the ``terser``
-CLI (or a compatible path supplied via ``--terser``).
+External requirements: the fastwalk extension module and the
+terser CLI (or a compatible path supplied via --terser).
+
 """
 
 from __future__ import annotations
@@ -185,18 +186,12 @@ def iter_js_files(roots: Sequence[Path]) -> Iterator[Path]:
     for raw_root in roots:
         try:
             if not raw_root.exists():
-                print(
-                    f"warning: path does not exist: {raw_root}",
-                    file=sys.stderr,
-                )
+                print(f"warning: path does not exist: {raw_root}", file=sys.stderr)
                 continue
 
             if raw_root.is_file():
                 if raw_root.is_symlink():
-                    print(
-                        f"warning: skipping symlink: {raw_root}",
-                        file=sys.stderr,
-                    )
+                    print(f"warning: skipping symlink: {raw_root}", file=sys.stderr)
                     continue
                 if raw_root.suffix.lower() in JS_SUFFIXES and _dedupe(raw_root, seen):
                     yield raw_root
@@ -206,23 +201,14 @@ def iter_js_files(roots: Sequence[Path]) -> Iterator[Path]:
                 try:
                     root = raw_root.resolve()
                 except OSError as exc:
-                    print(
-                        f"warning: cannot resolve {raw_root}: {exc}",
-                        file=sys.stderr,
-                    )
+                    print(f"warning: cannot resolve {raw_root}: {exc}", file=sys.stderr)
                     continue
                 yield from _iter_directory(root, seen)
                 continue
 
-            print(
-                f"warning: not a file or directory: {raw_root}",
-                file=sys.stderr,
-            )
+            print(f"warning: not a file or directory: {raw_root}", file=sys.stderr)
         except OSError as exc:
-            print(
-                f"warning: cannot inspect {raw_root}: {exc}",
-                file=sys.stderr,
-            )
+            print(f"warning: cannot inspect {raw_root}: {exc}", file=sys.stderr)
 
 
 def _files_identical(a: Path, b: Path, a_size: int, b_size: int) -> bool:
@@ -240,12 +226,7 @@ def _files_identical(a: Path, b: Path, a_size: int, b_size: int) -> bool:
 
 def _run_terser(cmd: Sequence[str], timeout: float) -> tuple[subprocess.CompletedProcess[bytes] | None, str | None]:
     try:
-        completed = subprocess.run(
-            list(cmd),
-            capture_output=True,
-            timeout=timeout,
-            check=False,
-        )
+        completed = subprocess.run(list(cmd), capture_output=True, timeout=timeout, check=False)
     except subprocess.TimeoutExpired:
         return None, f"terser timed out after {timeout:g}s"
     except FileNotFoundError:
@@ -314,9 +295,7 @@ def process_file(
     try:
         try:
             fd, tmp_name = tempfile.mkstemp(
-                prefix=target.stem + ".",
-                suffix=target.suffix + ".tmp",
-                dir=str(target.parent),
+                prefix=target.stem + ".", suffix=target.suffix + ".tmp", dir=str(target.parent)
             )
             try:
                 os.close(fd)
@@ -324,16 +303,7 @@ def process_file(
                 pass
             tmp_path = Path(tmp_name)
         except OSError as exc:
-            return ProcessResult(
-                path,
-                original_size,
-                0,
-                "",
-                "",
-                False,
-                False,
-                f"cannot create temp file: {exc}",
-            )
+            return ProcessResult(path, original_size, 0, "", "", False, False, f"cannot create temp file: {exc}")
 
         cmd = _build_terser_cmd(
             terser,
@@ -369,116 +339,41 @@ def process_file(
             new_size = tmp_path.stat().st_size
         except OSError as exc:
             return ProcessResult(
-                path,
-                original_size,
-                0,
-                stdout,
-                stderr,
-                False,
-                False,
-                f"terser produced no output: {exc}",
+                path, original_size, 0, stdout, stderr, False, False, f"terser produced no output: {exc}"
             )
 
         if new_size == 0:
-            return ProcessResult(
-                path,
-                original_size,
-                0,
-                stdout,
-                stderr,
-                False,
-                False,
-                "terser produced an empty file",
-            )
+            return ProcessResult(path, original_size, 0, stdout, stderr, False, False, "terser produced an empty file")
 
         try:
             identical = _files_identical(target, tmp_path, original_size, new_size)
         except OSError as exc:
             return ProcessResult(
-                path,
-                original_size,
-                new_size,
-                stdout,
-                stderr,
-                False,
-                False,
-                f"cannot compare files: {exc}",
+                path, original_size, new_size, stdout, stderr, False, False, f"cannot compare files: {exc}"
             )
 
         if identical:
-            return ProcessResult(
-                path,
-                original_size,
-                original_size,
-                stdout,
-                stderr,
-                False,
-                True,
-                None,
-            )
+            return ProcessResult(path, original_size, original_size, stdout, stderr, False, True, None)
 
         if new_size > original_size:
-            return ProcessResult(
-                path,
-                original_size,
-                new_size,
-                stdout,
-                stderr,
-                True,
-                False,
-                None,
-            )
+            return ProcessResult(path, original_size, new_size, stdout, stderr, True, False, None)
 
         if original_size - new_size < MIN_SAVINGS_BYTES:
-            return ProcessResult(
-                path,
-                original_size,
-                original_size,
-                stdout,
-                stderr,
-                False,
-                True,
-                None,
-            )
+            return ProcessResult(path, original_size, original_size, stdout, stderr, False, True, None)
 
         if dry_run:
-            return ProcessResult(
-                path,
-                original_size,
-                new_size,
-                stdout,
-                stderr,
-                False,
-                False,
-                None,
-            )
+            return ProcessResult(path, original_size, new_size, stdout, stderr, False, False, None)
 
         try:
             os.chmod(tmp_path, original_mode)
             os.replace(tmp_path, target)
         except OSError as exc:
             return ProcessResult(
-                path,
-                original_size,
-                new_size,
-                stdout,
-                stderr,
-                False,
-                False,
-                f"failed to replace original: {exc}",
+                path, original_size, new_size, stdout, stderr, False, False, f"failed to replace original: {exc}"
             )
 
         tmp_path = None
-        return ProcessResult(
-            path,
-            original_size,
-            new_size,
-            stdout,
-            stderr,
-            False,
-            False,
-            None,
-        )
+        return ProcessResult(path, original_size, new_size, stdout, stderr, False, False, None)
 
     finally:
         if tmp_path is not None:
@@ -579,22 +474,12 @@ def _build_parser() -> argparse.ArgumentParser:
         ),
     )
     parser.add_argument(
-        "paths",
-        nargs="*",
-        metavar="PATH",
-        help="Files or directories to process (default: current directory).",
+        "paths", nargs="*", metavar="PATH", help="Files or directories to process (default: current directory)."
     )
     parser.add_argument(
-        "-q",
-        "--quiet",
-        action="store_true",
-        help="Do not print terser's own stdout/stderr; only summary lines.",
+        "-q", "--quiet", action="store_true", help="Do not print terser's own stdout/stderr; only summary lines."
     )
-    parser.add_argument(
-        "--dry-run",
-        action="store_true",
-        help="Run and validate, but do not modify any files.",
-    )
+    parser.add_argument("--dry-run", action="store_true", help="Run and validate, but do not modify any files.")
 
     parser.add_argument(
         "--mangle",
@@ -616,11 +501,7 @@ def _build_parser() -> argparse.ArgumentParser:
             "Requires --mangle or --compress to have any effect."
         ),
     )
-    parser.add_argument(
-        "--module",
-        action="store_true",
-        help="Pass --module to terser (treat input as an ES module).",
-    )
+    parser.add_argument("--module", action="store_true", help="Pass --module to terser (treat input as an ES module).")
     parser.add_argument(
         "--ecma",
         type=int,
@@ -632,10 +513,7 @@ def _build_parser() -> argparse.ArgumentParser:
         ),
     )
     parser.add_argument(
-        "--terser",
-        default="terser",
-        metavar="PATH",
-        help="Path to the terser executable (default: search PATH).",
+        "--terser", default="terser", metavar="PATH", help="Path to the terser executable (default: search PATH)."
     )
     parser.add_argument(
         "--terser-arg",
@@ -672,13 +550,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         dry_run=args.dry_run,
     )
 
-    counters: dict[str, int] = {
-        "OK": 0,
-        "DRY-RUN": 0,
-        "NOCHG": 0,
-        "SKIP": 0,
-        "ERROR": 0,
-    }
+    counters: dict[str, int] = {"OK": 0, "DRY-RUN": 0, "NOCHG": 0, "SKIP": 0, "ERROR": 0}
     total_before = 0
     total_after = 0
 

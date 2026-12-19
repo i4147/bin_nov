@@ -1,15 +1,20 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""Conservatively linearize multiline Python expressions and headers.
+"""
+Conservatively linearize multiline Python expressions and headers.
 
-This formatter uses only the Python standard library. It is intentionally
-source-preserving: it edits continuation whitespace in-place instead of
-rebuilding the file from an AST, so comments, quote style, blank lines,
-statement order, and suite indentation remain intact.
+This formatter uses only the Python standard library.
+It is intentionally source-preserving: it edits continuation
+whitespace in-place instead of rebuilding the file from an AST, so
+comments, quote style, blank lines, statement order, and suite
+indentation remain intact.
 
-The formatter collapses implicit and explicit line continuations inside a
-logical statement. A logical statement containing a comment is left unchanged,
-because moving or deleting such a comment can change its meaning. Every
-candidate result is parsed and checked for AST equivalence before it is used.
+The formatter collapses implicit and explicit line continuations
+inside a logical statement.
+A logical statement containing a comment is left unchanged, because
+moving or deleting such a comment can change its meaning.
+Every candidate result is parsed and checked for AST equivalence
+before it is used.
+
 """
 
 from __future__ import annotations
@@ -99,10 +104,7 @@ def _logical_statement_ranges(tokens: Sequence[tokenize.TokenInfo]) -> list[list
 
 
 def _continuation_edit(
-    text: str,
-    offsets: Sequence[int],
-    tok: tokenize.TokenInfo,
-    next_tok: tokenize.TokenInfo,
+    text: str, offsets: Sequence[int], tok: tokenize.TokenInfo, next_tok: tokenize.TokenInfo
 ) -> tuple[int, int, str]:
     """Replace a continuation newline and following indentation with one space."""
     start = _absolute(offsets, tok.start)
@@ -294,11 +296,7 @@ def process_file(path_text: str, config: Config) -> Result:
             long_lines=_long_lines(formatted_text, config.max_line_length) if config.warn_line_length else (),
         )
     except Exception as exc:
-        return Result(
-            path=path_text,
-            error=str(exc),
-            elapsed_ms=(time.perf_counter() - started) * 1000,
-        )
+        return Result(path=path_text, error=str(exc), elapsed_ms=(time.perf_counter() - started) * 1000)
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -365,10 +363,7 @@ def main(argv: Sequence[str] | None = None) -> int:
 
         if result.long_lines:
             numbers = ", ".join(map(str, result.long_lines))
-            print(
-                f"[warn] {result.path}: lines over {config.max_line_length}: {numbers}",
-                file=sys.stderr,
-            )
+            print(f"[warn] {result.path}: lines over {config.max_line_length}: {numbers}", file=sys.stderr)
 
         if result.diff_text:
             sys.stdout.write(result.diff_text)

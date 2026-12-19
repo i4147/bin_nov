@@ -40,12 +40,7 @@ def wrap_text_content(content: str, width: int) -> str:
 def main() -> None:
     parser = argparse.ArgumentParser(description="Wrap text file content to match terminal width.")
     parser.add_argument("file", type=Path, help="Path to the target file")
-    parser.add_argument(
-        "-i",
-        "--inplace",
-        action="store_true",
-        help="Modify the original file in-place",
-    )
+    parser.add_argument("-i", "--inplace", action="store_true", help="Modify the original file in-place")
     parser.add_argument(
         "-w",
         "--width",

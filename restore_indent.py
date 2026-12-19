@@ -41,11 +41,7 @@ def restore_indentation(source_code: str, indent_size: int = 4) -> str:
 
         if line.endswith(":"):
             if is_branch:
-                block_stack[-1] = {
-                    "type": "branch",
-                    "indent": target_indent,
-                    "expect_indent": True,
-                }
+                block_stack[-1] = {"type": "branch", "indent": target_indent, "expect_indent": True}
             else:
                 block_type = line.split()[0] if line else "block"
                 block_stack.append({"type": block_type, "indent": target_indent, "expect_indent": True})
@@ -64,13 +60,7 @@ def main() -> None:
 
     parser = argparse.ArgumentParser(description="Restore indentation to unindented Python files.")
     parser.add_argument("input", type=Path, help="Input Python file with lost indentation")
-    parser.add_argument(
-        "-o",
-        "--output",
-        type=Path,
-        default=None,
-        help="Output file (default: print to stdout)",
-    )
+    parser.add_argument("-o", "--output", type=Path, default=None, help="Output file (default: print to stdout)")
     args = parser.parse_args()
 
     if not args.input.exists():

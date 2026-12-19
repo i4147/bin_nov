@@ -1,13 +1,15 @@
 #!/data/data/com.termux/files/usr/bin/env python
 
-"""Remove entries in the current directory tree (dry-run by default).
+"""
+Remove entries in the current directory tree (dry-run by default).
+
 Usage:
-    python script.py                 dry run: list readme.md files and directories
-    python script.py -f              dry run: only readme.md files
-    python script.py -d              dry run: only readme.md directories
-    python script.py -e EXT          dry run: all files with extension EXT
-    add -a / --apply to actually delete
-Name matching is case-insensitive and exact.
+    python script.py dry run: list readme.md files and directories
+    python script.py -f dry run: only readme.md files python script.py
+    -d dry run: only readme.md directories python script.py -e EXT dry
+    run: all files with extension EXT add -a / --apply to actually
+    delete Name matching is case-insensitive and exact.
+
 """
 
 from __future__ import annotations

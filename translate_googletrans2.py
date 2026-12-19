@@ -142,14 +142,7 @@ class TranslationCache:
             return {
                 "total_entries": int(total),
                 "last_updated": last,
-                "pairs": [
-                    {
-                        "source": str(r[0]),
-                        "target": str(r[1]),
-                        "count": int(r[2]),
-                    }
-                    for r in pairs_rows
-                ],
+                "pairs": [{"source": str(r[0]), "target": str(r[1]), "count": int(r[2])} for r in pairs_rows],
             }
 
     def close(self) -> None:
@@ -180,12 +173,7 @@ def translate_text(text: str, source_lang: str, target_lang: str) -> str | None:
                 if interrupted:
                     return None
                 if attempt == RETRY_ATTEMPTS:
-                    logger.error(
-                        "Translation failed after {} attempts for '{}': {}",
-                        attempt,
-                        text[:60],
-                        exc,
-                    )
+                    logger.error("Translation failed after {} attempts for '{}': {}", attempt, text[:60], exc)
                     break
                 delay = RETRY_DELAY * (2 ** (attempt - 1))
                 delay += random.uniform(0, delay * 0.25)
@@ -309,10 +297,7 @@ def _ordered_unique(items: list[str]) -> list[str]:
 
 
 def _apply_comment_mode(
-    source: str,
-    string_tokens: list[tuple[tokenize.TokenInfo, str]],
-    results: dict[str, str],
-    comment_prefix: str,
+    source: str, string_tokens: list[tuple[tokenize.TokenInfo, str]], results: dict[str, str], comment_prefix: str
 ) -> tuple[str, int]:
     """Append translations as trailing comments instead of replacing strings.
 
@@ -385,12 +370,7 @@ def translate_py_inplace(
         logger.info("No translatable string literals found in {}", input_path.name)
         return 0
     unique_values = list(dict.fromkeys(v for _, v in string_tokens))
-    logger.info(
-        "Found {} string literal(s) ({} unique) in {}",
-        len(string_tokens),
-        len(unique_values),
-        input_path.name,
-    )
+    logger.info("Found {} string literal(s) ({} unique) in {}", len(string_tokens), len(unique_values), input_path.name)
     results = cache.get_many(unique_values, source_lang, target_lang)
     logger.info("Cache hit: {}/{}", len(results), len(unique_values))
     remaining = [v for v in unique_values if v not in results]
@@ -410,11 +390,7 @@ def translate_py_inplace(
                     try:
                         translated = future.result()
                     except Exception as exc:
-                        logger.error(
-                            "Translation error for string starting '{}': {}",
-                            value[:40],
-                            exc,
-                        )
+                        logger.error("Translation error for string starting '{}': {}", value[:40], exc)
                         continue
                     if translated is not None:
                         results[value] = translated
@@ -436,11 +412,7 @@ def translate_py_inplace(
         return 0
 
     if dry_run:
-        logger.info(
-            "[dry-run] Would annotate {} line(s) in {}",
-            annotated,
-            input_path.name,
-        )
+        logger.info("[dry-run] Would annotate {} line(s) in {}", annotated, input_path.name)
         return 0
 
     try:
@@ -450,16 +422,10 @@ def translate_py_inplace(
         return 1
     if interrupted:
         logger.warning(
-            "Interrupted. Partial progress saved in-place to {} ({} line(s) annotated).",
-            input_path.name,
-            annotated,
+            "Interrupted. Partial progress saved in-place to {} ({} line(s) annotated).", input_path.name, annotated
         )
         return 130
-    logger.info(
-        "Annotated {} line(s) with translations in-place in {}",
-        annotated,
-        input_path.name,
-    )
+    logger.info("Annotated {} line(s) with translations in-place in {}", annotated, input_path.name)
     return 0
 
 
@@ -500,16 +466,10 @@ def main() -> int:
         help=f"Save progress interval in seconds (default: {SAVE_INTERVAL})",
     )
     parser.add_argument(
-        "-c",
-        "--comment-prefix",
-        default="#",
-        help="Prefix used when appending inline comments (default: '#')",
+        "-c", "--comment-prefix", default="#", help="Prefix used when appending inline comments (default: '#')"
     )
     parser.add_argument(
-        "-D",
-        "--dry-run",
-        action="store_true",
-        help="Show what would change without modifying any files",
+        "-D", "--dry-run", action="store_true", help="Show what would change without modifying any files"
     )
     parser.add_argument("-C", "--cache-stats", action="store_true", help="Show cache statistics and exit")
     args = parser.parse_args()
@@ -543,13 +503,7 @@ def main() -> int:
         target_lang = args.target
         if input_path.suffix == ".py":
             return translate_py_inplace(
-                input_path,
-                source_lang,
-                target_lang,
-                cache,
-                MAX_WORKERS,
-                args.comment_prefix,
-                args.dry_run,
+                input_path, source_lang, target_lang, cache, MAX_WORKERS, args.comment_prefix, args.dry_run
             )
         try:
             with input_path.open(encoding="utf-8") as f:
@@ -592,14 +546,7 @@ def main() -> int:
             with results_lock:
                 if args.dry_run:
                     return
-                save_progress(
-                    all_lines,
-                    results,
-                    output_path,
-                    json_path,
-                    source_lang,
-                    target_lang,
-                )
+                save_progress(all_lines, results, output_path, json_path, source_lang, target_lang)
 
         save()
         if remaining and not interrupted:
@@ -655,10 +602,7 @@ def main() -> int:
                                     if text is not None:
                                         translations[line] = text
                                     else:
-                                        logger.error(
-                                            "Per-line translation failed for '{}'",
-                                            line[:50],
-                                        )
+                                        logger.error("Per-line translation failed for '{}'", line[:50])
                             with results_lock:
                                 results.update(translations)
                             to_cache.update(translations)
@@ -673,11 +617,7 @@ def main() -> int:
                                 cache.set_many(to_cache, source_lang, target_lang)
                                 to_cache.clear()
                         except Exception as exc:
-                            logger.error(
-                                "Unexpected error processing chunk starting with '{}': {}",
-                                chunk[0][:60],
-                                exc,
-                            )
+                            logger.error("Unexpected error processing chunk starting with '{}': {}", chunk[0][:60], exc)
             finally:
                 stop_saving.set()
                 save_thread.join()
@@ -689,11 +629,7 @@ def main() -> int:
             logger.warning("Process was interrupted. Progress has been saved; rerun to resume.")
             return 130
         translated_count = sum(1 for line in all_lines if line in results and results[line] != line)
-        logger.info(
-            "Translation complete: {}/{} lines annotated",
-            translated_count,
-            len(all_lines),
-        )
+        logger.info("Translation complete: {}/{} lines annotated", translated_count, len(all_lines))
         return 0
     finally:
         cache.close()

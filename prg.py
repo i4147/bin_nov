@@ -1,30 +1,24 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""pyrg — ripgrep-like recursive search in Python.
+"""
+pyrg — ripgrep-like recursive search in Python.
 
-A single-file, dependency-light re-implementation of the parts of ripgrep
-that matter for interactive and scripted use.
+A single-file, dependency-light re-implementation of the parts of
+ripgrep that matter for interactive and scripted use.
 
-Highlights over the previous iteration:
-    * -t/--type presets (py, md, json, log, ...)
-    * -A/-B/-C context lines, with '--' separators between groups
-    * -v/--invert-match
-    * --stats (files searched / matched / matches / elapsed)
-    * --no-messages, otherwise unreadable files report to stderr
-    * -M/--max-count N
-    * -q/--quiet (exit code only)
-    * --json (one JSON object per match)
-    * .gitignore / .ignore awareness with --no-ignore opt-out
-    * --files (list candidates, do not search)
-    * -o/--only-matching and --replace REPL (with backrefs)
-    * --multiline (regex over whole file, DOTALL)
-    * --encoding ENC
-    * -L/--follow symlinks with cycle detection
-    * --sort path|none
-    * --heading / --no-heading
-    * --max-depth N, --exclude-dir NAME
-    * --files-without-match
-    * per-directory filename colors
-    * ProcessPoolExecutor + as_completed (streaming results)
+Highlights over the previous iteration: * -t/--type presets (py, md,
+json, log, ...) * -A/-B/-C context lines, with '--' separators between
+groups * -v/--invert-match * --stats (files searched / matched /
+matches / elapsed) * --no-messages, otherwise unreadable files report
+to stderr * -M/--max-count N * -q/--quiet (exit code only) * --json
+(one JSON object per match) * .gitignore / .ignore awareness with
+--no-ignore opt-out * --files (list candidates, do not search) *
+-o/--only-matching and --replace REPL (with backrefs) * --multiline
+(regex over whole file, DOTALL) * --encoding ENC * -L/--follow
+symlinks with cycle detection * --sort path|none * --heading /
+--no-heading * --max-depth N, --exclude-dir NAME *
+--files-without-match * per-directory filename colors *
+ProcessPoolExecutor + as_completed (streaming results)
+
 """
 
 from __future__ import annotations
@@ -100,15 +94,7 @@ ANSI_GREEN = "\x1b[32m"
 ANSI_YELLOW = "\x1b[33m"
 ANSI_MAGENTA = "\x1b[35m"
 
-_PATH_PALETTE = (
-    ANSI_CYAN,
-    ANSI_GREEN,
-    ANSI_YELLOW,
-    ANSI_MAGENTA,
-    "\x1b[96m",
-    "\x1b[92m",
-    "\x1b[93m",
-)
+_PATH_PALETTE = (ANSI_CYAN, ANSI_GREEN, ANSI_YELLOW, ANSI_MAGENTA, "\x1b[96m", "\x1b[92m", "\x1b[93m")
 
 
 def _stable_hash(s: str) -> int:
@@ -413,12 +399,7 @@ def get_files(
                 yield f
 
 
-def _spans_for_line(
-    line: str,
-    regex: re.Pattern[str] | None,
-    fixed: str,
-    ignore_case: bool,
-) -> list[tuple[int, int]]:
+def _spans_for_line(line: str, regex: re.Pattern[str] | None, fixed: str, ignore_case: bool) -> list[tuple[int, int]]:
     if regex is not None:
         return [(m.start(), m.end()) for m in regex.finditer(line)]
     if not fixed:
@@ -437,11 +418,7 @@ def _spans_for_line(
     return spans
 
 
-def _apply_replace_line(
-    line: str,
-    matches: list[re.Match[str]],
-    template: str,
-) -> tuple[str, list[tuple[int, int]]]:
+def _apply_replace_line(line: str, matches: list[re.Match[str]], template: str) -> tuple[str, list[tuple[int, int]]]:
     if not matches:
         return line, []
     parts: list[str] = []
@@ -473,10 +450,7 @@ def _replace_fixed(text: str, needle: str, repl: str, ignore_case: bool) -> str:
 
 
 def _build_groups(
-    lines: list[str],
-    match_lines: dict[int, tuple[str, list[tuple[int, int]]]],
-    context_before: int,
-    context_after: int,
+    lines: list[str], match_lines: dict[int, tuple[str, list[tuple[int, int]]]], context_before: int, context_after: int
 ) -> list[list[OutputLine]]:
     context_set: set[int] = set()
     for lineno in match_lines:
@@ -543,10 +517,7 @@ def _process_lines(
             for s, e in spans:
                 piece = line[s:e]
                 if replace is not None and regex is not None:
-                    m = next(
-                        (mm for mm in regex.finditer(line) if mm.start() == s and mm.end() == e),
-                        None,
-                    )
+                    m = next((mm for mm in regex.finditer(line) if mm.start() == s and mm.end() == e), None)
                     if m is not None:
                         try:
                             piece = m.expand(replace)
@@ -555,11 +526,7 @@ def _process_lines(
                 elif replace is not None and regex is None:
                     piece = replace
                 current.append((lineno, piece, True, [(0, len(piece))]))
-        return FileResult(
-            path=rel_path,
-            groups=[current] if current else [],
-            match_count=match_count,
-        )
+        return FileResult(path=rel_path, groups=[current] if current else [], match_count=match_count)
 
     match_lines: dict[int, tuple[str, list[tuple[int, int]]]] = {}
     for lineno, spans in hits:
@@ -635,11 +602,7 @@ def _process_multiline(
     return FileResult(path=rel_path, groups=groups, match_count=len(order))
 
 
-def _replace_spans(
-    line: str,
-    spans: list[tuple[int, int]],
-    template: str,
-) -> tuple[str, list[tuple[int, int]]]:
+def _replace_spans(line: str, spans: list[tuple[int, int]], template: str) -> tuple[str, list[tuple[int, int]]]:
     if not spans:
         return line, []
     parts: list[str] = []
@@ -708,15 +671,7 @@ def worker(job: dict[str, Any]) -> FileResult:
 
     try:
         if multiline and compiled is not None and not invert:
-            return _process_multiline(
-                rel_path,
-                text,
-                compiled,
-                before,
-                after,
-                max_count,
-                replace,
-            )
+            return _process_multiline(rel_path, text, compiled, before, after, max_count, replace)
         return _process_lines(
             rel_path,
             text.splitlines(),
@@ -753,13 +708,7 @@ def _emit_path(path: str, out_fh: TextIO, color: bool) -> None:
         print(path, file=out_fh)
 
 
-def emit_result(
-    result: FileResult,
-    args: argparse.Namespace,
-    out_fh: TextIO,
-    color: bool,
-    heading: bool,
-) -> None:
+def emit_result(result: FileResult, args: argparse.Namespace, out_fh: TextIO, color: bool, heading: bool) -> None:
 
     if args.files_with_matches:
         _emit_path(result.path, out_fh, color)
@@ -778,15 +727,7 @@ def emit_result(
                     continue
                 col = spans[0][0] + 1 if spans else 1
                 print(
-                    json.dumps(
-                        {
-                            "path": result.path,
-                            "line": lineno,
-                            "col": col,
-                            "text": text,
-                        },
-                        ensure_ascii=False,
-                    ),
+                    json.dumps({"path": result.path, "line": lineno, "col": col, "text": text}, ensure_ascii=False),
                     file=out_fh,
                 )
         return
@@ -820,10 +761,7 @@ def emit_result(
 
             if args.line_number:
                 if color:
-                    print(
-                        f"{prefix}{ANSI_GREEN}{lineno}{ANSI_RESET}{sep}{body}",
-                        file=out_fh,
-                    )
+                    print(f"{prefix}{ANSI_GREEN}{lineno}{ANSI_RESET}{sep}{body}", file=out_fh)
                 else:
                     print(f"{prefix}{lineno}{sep}{body}", file=out_fh)
             else:
@@ -831,18 +769,10 @@ def emit_result(
 
 
 def build_argparser() -> argparse.ArgumentParser:
-    p = argparse.ArgumentParser(
-        prog="pyrg",
-        description="ripgrep-like recursive search in Python",
-    )
+    p = argparse.ArgumentParser(prog="pyrg", description="ripgrep-like recursive search in Python")
 
     p.add_argument("pattern", nargs="?", help="Regex pattern (or use -r/--regexp)")
-    p.add_argument(
-        "-r",
-        "--regexp",
-        dest="pattern_e",
-        help="Pattern (alternative to the positional argument)",
-    )
+    p.add_argument("-r", "--regexp", dest="pattern_e", help="Pattern (alternative to the positional argument)")
     p.add_argument(
         "-e",
         "--extension",
@@ -863,22 +793,13 @@ def build_argparser() -> argparse.ArgumentParser:
     p.add_argument("-i", "--ignore-case", action="store_true")
     p.add_argument("-F", "--fixed-strings", action="store_true")
     p.add_argument("-v", "--invert-match", action="store_true")
-    p.add_argument(
-        "--multiline",
-        action="store_true",
-        help="Allow the pattern to span multiple lines (DOTALL)",
-    )
+    p.add_argument("--multiline", action="store_true", help="Allow the pattern to span multiple lines (DOTALL)")
 
     p.add_argument(
-        "-o",
-        "--only-matching",
-        action="store_true",
-        help="Print only the matched (or replaced) parts of lines",
+        "-o", "--only-matching", action="store_true", help="Print only the matched (or replaced) parts of lines"
     )
     p.add_argument(
-        "--replace",
-        metavar="REPL",
-        help="Replace matches with REPL in output (\\1 backrefs). Does NOT modify files.",
+        "--replace", metavar="REPL", help="Replace matches with REPL in output (\\1 backrefs). Does NOT modify files."
     )
 
     p.add_argument("-n", "--line-number", action="store_true", default=True)
@@ -886,12 +807,7 @@ def build_argparser() -> argparse.ArgumentParser:
     p.add_argument("-l", "--files-with-matches", action="store_true")
     p.add_argument("--files-without-match", action="store_true")
     p.add_argument("-c", "--count", action="store_true")
-    p.add_argument(
-        "-q",
-        "--quiet",
-        action="store_true",
-        help="Suppress output; exit status indicates match",
-    )
+    p.add_argument("-q", "--quiet", action="store_true", help="Suppress output; exit status indicates match")
     p.add_argument("--json", action="store_true", help="Emit one JSON object per match")
     p.add_argument("--heading", action="store_true", default=None)
     p.add_argument("--no-heading", dest="heading", action="store_false")
@@ -899,79 +815,30 @@ def build_argparser() -> argparse.ArgumentParser:
     p.add_argument("--color", choices=("auto", "always", "never"), default="auto")
     p.add_argument("--no-color", dest="color", action="store_const", const="never")
     p.add_argument(
-        "--out-file",
-        dest="out_file",
-        metavar="FILE",
-        default=None,
-        help="Write matches to FILE instead of stdout",
+        "--out-file", dest="out_file", metavar="FILE", default=None, help="Write matches to FILE instead of stdout"
     )
 
     p.add_argument("-A", "--after-context", type=int, default=0, metavar="N")
     p.add_argument("-B", "--before-context", type=int, default=0, metavar="N")
-    p.add_argument(
-        "-C",
-        "--context",
-        type=int,
-        default=None,
-        metavar="N",
-        help="Shorthand for -A N -B N",
-    )
+    p.add_argument("-C", "--context", type=int, default=None, metavar="N", help="Shorthand for -A N -B N")
 
     p.add_argument("--hidden", action="store_true")
     p.add_argument("-g", "--glob", action="append")
     p.add_argument("-x", "--exclude", action="append")
     p.add_argument("--exclude-dir", action="append", default=[], metavar="NAME")
     p.add_argument("--max-depth", type=int, default=None, metavar="N")
-    p.add_argument(
-        "--max-filesize",
-        type=int,
-        default=10_000_000,
-        metavar="BYTES",
-        help="Skip files larger than BYTES",
-    )
-    p.add_argument(
-        "-M",
-        "--max-count",
-        type=int,
-        default=0,
-        metavar="N",
-        help="Stop after N matches per file",
-    )
-    p.add_argument(
-        "--no-ignore",
-        action="store_true",
-        help="Do not honour .gitignore / .ignore files",
-    )
-    p.add_argument(
-        "-L",
-        "--follow",
-        action="store_true",
-        help="Follow symlinks (with cycle detection)",
-    )
+    p.add_argument("--max-filesize", type=int, default=10_000_000, metavar="BYTES", help="Skip files larger than BYTES")
+    p.add_argument("-M", "--max-count", type=int, default=0, metavar="N", help="Stop after N matches per file")
+    p.add_argument("--no-ignore", action="store_true", help="Do not honour .gitignore / .ignore files")
+    p.add_argument("-L", "--follow", action="store_true", help="Follow symlinks (with cycle detection)")
     p.add_argument("--encoding", default="utf-8", metavar="ENC")
 
-    p.add_argument(
-        "--files",
-        action="store_true",
-        help="List files that would be searched, then exit",
-    )
+    p.add_argument("--files", action="store_true", help="List files that would be searched, then exit")
     p.add_argument("--stats", action="store_true", help="Print a summary to stderr at the end")
     p.add_argument("--no-messages", action="store_true", help="Suppress per-file error reporting")
-    p.add_argument(
-        "-j",
-        "--workers",
-        type=int,
-        default=DEFAULT_WORKERS,
-        metavar="N",
-        help="Number of worker processes",
-    )
+    p.add_argument("-j", "--workers", type=int, default=DEFAULT_WORKERS, metavar="N", help="Number of worker processes")
 
-    p.add_argument(
-        "paths",
-        nargs="*",
-        default=["."],
-        help="Files or directories to search (default: .)",
-    )
+    p.add_argument("paths", nargs="*", default=["."], help="Files or directories to search (default: .)")
     return p
 
 
@@ -1017,11 +884,7 @@ def _run_files_mode(args: argparse.Namespace, cwd: Path) -> int:
 
 
 def _search_quiet(
-    files: list[Path],
-    cwd: Path,
-    regex_pattern: str | None,
-    fixed: str,
-    args: argparse.Namespace,
+    files: list[Path], cwd: Path, regex_pattern: str | None, fixed: str, args: argparse.Namespace
 ) -> bool:
     jobs = [
         {
@@ -1072,10 +935,7 @@ def main(argv: list[str] | None = None) -> int:
 
     pattern = args.pattern_e or args.pattern
     if not pattern:
-        print(
-            "No pattern provided. Use positional PATTERN or -r/--regexp PATTERN.",
-            file=sys.stderr,
-        )
+        print("No pattern provided. Use positional PATTERN or -r/--regexp PATTERN.", file=sys.stderr)
         return 2
 
     regex_pattern: str | None

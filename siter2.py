@@ -90,10 +90,7 @@ class WheelBuilder:
                 if not row or not row[0]:
                     continue
                 path = row[0]
-                records[path] = {
-                    "hash": row[1] if len(row) > 1 else "",
-                    "size": row[2] if len(row) > 2 else "",
-                }
+                records[path] = {"hash": row[1] if len(row) > 1 else "", "size": row[2] if len(row) > 2 else ""}
         return records
 
     def _find_scripts_for_package(self, records: dict[str, dict[str, str]]) -> list[Path]:
@@ -291,28 +288,10 @@ def main() -> int:
     from dh import MAX_WORKERS
 
     parser = argparse.ArgumentParser(description="Build wheel packages from a virtual environment's site-packages.")
-    parser.add_argument(
-        "site_packages",
-        type=Path,
-        help="Path to site-packages directory",
-    )
-    parser.add_argument(
-        "output_dir",
-        type=Path,
-        help="Directory to write wheel files",
-    )
-    parser.add_argument(
-        "-f",
-        "--force",
-        action="store_true",
-        help="Overwrite existing wheels",
-    )
-    parser.add_argument(
-        "-n",
-        "--no-parallel",
-        action="store_true",
-        help="Disable parallel builds",
-    )
+    parser.add_argument("site_packages", type=Path, help="Path to site-packages directory")
+    parser.add_argument("output_dir", type=Path, help="Directory to write wheel files")
+    parser.add_argument("-f", "--force", action="store_true", help="Overwrite existing wheels")
+    parser.add_argument("-n", "--no-parallel", action="store_true", help="Disable parallel builds")
     args = parser.parse_args()
     builder = WheelBuilder(
         site_packages=args.site_packages,

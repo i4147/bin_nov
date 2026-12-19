@@ -26,11 +26,7 @@ import requests
 UA: str = (
     "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36"
 )
-HEADERS: dict[str, str] = {
-    "User-Agent": UA,
-    "Accept": "*/*",
-    "Accept-Language": "en-US,en;q=0.9",
-}
+HEADERS: dict[str, str] = {"User-Agent": UA, "Accept": "*/*", "Accept-Language": "en-US,en;q=0.9"}
 QUALITY_ORDER: list[str] = [
     "2160p",
     "1440p",
@@ -104,13 +100,7 @@ def get_size(url: str, timeout: float):
     except requests.RequestException:
         pass
     try:
-        r = s.get(
-            url,
-            headers={"Range": "bytes=0-0"},
-            stream=True,
-            allow_redirects=True,
-            timeout=timeout,
-        )
+        r = s.get(url, headers={"Range": "bytes=0-0"}, stream=True, allow_redirects=True, timeout=timeout)
         ctype = r.headers.get("Content-Type", ctype)
         final = r.url
         status = r.status_code
@@ -296,11 +286,7 @@ def extract_links(html: str, base_url: str) -> list:
 
 
 def analyze(
-    url: str,
-    args: argparse.Namespace,
-    depth: int = 0,
-    entries: list[Any] | None = None,
-    seen: Any = None,
+    url: str, args: argparse.Namespace, depth: int = 0, entries: list[Any] | None = None, seen: Any = None
 ) -> list:
 
     import requests
@@ -332,11 +318,7 @@ def analyze(
         if "#EXT-X-STREAM-INF" in text.upper():
             for v in parse_master_playlist(text, final):
                 q = f"{v['height']}p" if v["height"] else guess_quality(v["url"])
-                extra = {
-                    "resolution": v["resolution"],
-                    "bandwidth": v["bandwidth"],
-                    "codecs": v["codecs"],
-                }
+                extra = {"resolution": v["resolution"], "bandwidth": v["bandwidth"], "codecs": v["codecs"]}
                 try:
                     entries.append(hls_entry(v["url"], q, args, extra))
                 except requests.RequestException as e:
@@ -389,10 +371,7 @@ def build_report(source: str, entries: list) -> dict:
 
     from dh import fsz
 
-    entries = sorted(
-        entries,
-        key=lambda e: (quality_rank(e.get("quality", "unknown")), e.get("url", "")),
-    )
+    entries = sorted(entries, key=lambda e: (quality_rank(e.get("quality", "unknown")), e.get("url", "")))
     known = [e["size_bytes"] for e in entries if e.get("size_bytes")]
     total = sum(known) if known else None
     return {
@@ -473,25 +452,11 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("urls", nargs="+", help="video url / web page / m3u8 playlist")
     ap.add_argument("-o", "--outdir", default="reports", help="where to write JSON (default: reports)")
     ap.add_argument("-t", "--timeout", type=float, default=25.0, help="HTTP timeout in seconds")
+    ap.add_argument("-m", "--max-depth", type=int, default=2, help="how deep to follow links inside pages (default 2)")
     ap.add_argument(
-        "-m",
-        "--max-depth",
-        type=int,
-        default=2,
-        help="how deep to follow links inside pages (default 2)",
+        "-s", "--skip-segments", action="store_true", help="do not HEAD every HLS segment; estimate from BANDWIDTH"
     )
-    ap.add_argument(
-        "-s",
-        "--skip-segments",
-        action="store_true",
-        help="do not HEAD every HLS segment; estimate from BANDWIDTH",
-    )
-    ap.add_argument(
-        "-n",
-        "--no-print-json",
-        action="store_true",
-        help="do not dump the JSON to the console",
-    )
+    ap.add_argument("-n", "--no-print-json", action="store_true", help="do not dump the JSON to the console")
     args = ap.parse_args(argv)
     exit_code = 0
     for url in args.urls:

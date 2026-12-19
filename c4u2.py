@@ -49,10 +49,7 @@ def load_previous_results() -> dict[str, dict]:
             with Path(RESULTS_FILE).open(encoding="utf-8") as f:
                 return json.load(f)
         except json.JSONDecodeError:
-            cprint(
-                f"Warning: Corrupted results file '{RESULTS_FILE}'. Starting fresh.",
-                "red",
-            )
+            cprint(f"Warning: Corrupted results file '{RESULTS_FILE}'. Starting fresh.", "red")
             return {}
     return {}
 
@@ -110,10 +107,7 @@ if __name__ == "__main__":
                     "yellow",
                 )
         else:
-            cprint(
-                f"[{i + 1}/{len(packages_to_check)}] {pkg_name}: Could not get latest version from PyPI.",
-                "yellow",
-            )
+            cprint(f"[{i + 1}/{len(packages_to_check)}] {pkg_name}: Could not get latest version from PyPI.", "yellow")
         if (i + 1) % 10 == 0 or i + 1 == len(packages_to_check):
             save_results(current_results)
             cprint("Results saved periodically.", "blue")

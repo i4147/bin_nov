@@ -96,11 +96,7 @@ def main() -> int:
     tar_parser.add_argument("folder", type=Path, help="Folder to archive")
     tar_parser.add_argument("-o", "--output", type=Path, default=None, help="Output archive path")
     tar_parser.add_argument(
-        "-c",
-        "--cleanup",
-        action="store_true",
-        default=False,
-        help="Remove folder after compression",
+        "-c", "--cleanup", action="store_true", default=False, help="Remove folder after compression"
     )
     tgz_parser = subparsers.add_parser("tgz", help="Create TAR.GZ archive and cleanup contents")
     tgz_parser.add_argument("folder", type=Path, help="Folder to archive")

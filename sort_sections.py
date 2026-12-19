@@ -52,12 +52,7 @@ def parse_file(path: str):
         if m:
             if current["items"] or current["name"] is not None or current["comments"]:
                 sections.append(current)
-            current = {
-                "name": m.group(1).strip(),
-                "items": [],
-                "comments": pending,
-                "trailing": m.group(2).strip(),
-            }
+            current = {"name": m.group(1).strip(), "items": [], "comments": pending, "trailing": m.group(2).strip()}
             pending = []
             continue
         if not line.strip():
@@ -170,12 +165,7 @@ def merge_sections(sections: Iterable[Any]):
                 k = it["key"]
                 if k in merged_map:
                     if merged_map[k]["value"] != it["value"]:
-                        choice = ask_conflict(
-                            name or "(top-level)",
-                            k,
-                            merged_map[k]["value"],
-                            it["value"],
-                        )
+                        choice = ask_conflict(name or "(top-level)", k, merged_map[k]["value"], it["value"])
                         if choice == "second":
                             for j, m in enumerate(merged["items"]):
                                 if m["key"] == k:

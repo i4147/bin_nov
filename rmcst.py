@@ -2,29 +2,31 @@
 """
 strip_inline_comments.py
 
-Remove inline (trailing) comments from Python source files using libcst.
+Remove inline (trailing) comments from Python source files using
+libcst.
 
-An "inline" comment is one that appears on the same physical line as code:
+An "inline" comment is one that appears on the same physical line as
+code:
 
-    DOWNLOAD_DIR = Path.cwd()  # Overwritten by -d / --dir
-    ^^^^^^^^^^^^^^^^^^^^^^^^^^   ^^^^^^^^^^^^^^^^^^^^^^^^^^ removed
+DOWNLOAD_DIR = Path.cwd() # Overwritten by -d / --dir
+^^^^^^^^^^^^^^^^^^^^^^^^^^ ^^^^^^^^^^^^^^^^^^^^^^^^^^ removed
 
-    # A standalone comment on its own line is preserved.
-    x = 1
+# A standalone comment on its own line is preserved. x = 1
 
-Files are rewritten in place, but only when at least one inline comment was
-removed *and* the transformed source still parses as valid Python. Work is
-parallelised across 8 worker processes; file paths are streamed to the pool
-via `imap_unordered`, so memory stays flat even for very large trees.
+Files are rewritten in place, but only when at least one inline
+comment was removed *and* the transformed source still parses as valid
+Python.
+Work is parallelised across 8 worker processes; file paths are
+streamed to the pool via `imap_unordered`, so memory stays flat even
+for very large trees.
 
 Usage:
-    strip_inline_comments.py [PATH ...]
+    strip_inline_comments.py [PATH ...] If no PATH is given, the
+    current directory is walked recursively.
+    PATH may be a file or a directory (which is walked recursively).
+    Duplicate paths are processed once.
+    Requires: Python 3.12+, libcst.
 
-If no PATH is given, the current directory is walked recursively. PATH may
-be a file or a directory (which is walked recursively). Duplicate paths are
-processed once.
-
-Requires: Python 3.12+, libcst.
 """
 
 from __future__ import annotations
@@ -71,19 +73,14 @@ class InlineCommentRemover(cst.CSTTransformer):
         self.comments_removed: int = 0
 
     def leave_TrailingWhitespace(
-        self,
-        original_node: cst.TrailingWhitespace,
-        updated_node: cst.TrailingWhitespace,
+        self, original_node: cst.TrailingWhitespace, updated_node: cst.TrailingWhitespace
     ) -> cst.TrailingWhitespace:
         if updated_node.comment is None:
             return updated_node
 
         self.comments_removed += 1
 
-        return updated_node.with_changes(
-            whitespace=cst.SimpleWhitespace(""),
-            comment=None,
-        )
+        return updated_node.with_changes(whitespace=cst.SimpleWhitespace(""), comment=None)
 
 
 def _atomic_write(path: Path, data: bytes) -> None:
@@ -217,11 +214,7 @@ def main(argv: list[str] | None = None) -> int:
     error_count = 0
 
     with mp.Pool(processes=NUM_WORKERS) as pool:
-        results = pool.imap_unordered(
-            process_file,
-            iter_python_files(roots),
-            chunksize=CHUNKSIZE,
-        )
+        results = pool.imap_unordered(process_file, iter_python_files(roots), chunksize=CHUNKSIZE)
         for path, removed, error in results:
             total_files += 1
             if error is not None:

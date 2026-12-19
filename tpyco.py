@@ -1,10 +1,14 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""Translate detectable non-English comments and string literals in Python files into English.
+"""
+Translate detectable non-English comments and string literals in
+Python files into English.
 
-The script recursively discovers Python files, extracts non-English text from comments and
-ordinary string literals, splits it into approximately 2500-character chunks, translates
-chunks through a selectable backend using eight multiprocessing workers, validates the
+The script recursively discovers Python files, extracts non-English
+text from comments and ordinary string literals, splits it into
+approximately 2500-character chunks, translates chunks through a
+selectable backend using eight multiprocessing workers, validates the
 result with compile(), and atomically replaces the original files.
+
 """
 
 from __future__ import annotations
@@ -35,8 +39,7 @@ DEFAULT_TIMEOUT: Final[float] = 60.0
 MAX_RETRIES: Final[int] = 5
 
 _NON_LATIN_RE: Final[re.Pattern[str]] = re.compile(
-    r"[^\x00-\x7f]|[\u0400-\u04ff\u0600-\u06ff\u0900-\u097f"
-    r"\u3040-\u30ff\u3400-\u9fff\uac00-\ud7af]"
+    r"[^\x00-\x7f]|[\u0400-\u04ff\u0600-\u06ff\u0900-\u097f" r"\u3040-\u30ff\u3400-\u9fff\uac00-\ud7af]"
 )
 
 _NON_ENGLISH_WORDS: Final[frozenset[str]] = frozenset({
@@ -126,16 +129,9 @@ def parse_arguments() -> argparse.Namespace:
         default="google",
         help="Translation backend. Default: google.",
     )
+    parser.add_argument("--libre-url", default="http://127.0.0.1:5000/translate", help="LibreTranslate endpoint.")
     parser.add_argument(
-        "--libre-url",
-        default="http://127.0.0.1:5000/translate",
-        help="LibreTranslate endpoint.",
-    )
-    parser.add_argument(
-        "--chunk-size",
-        type=int,
-        default=DEFAULT_CHUNK_SIZE,
-        help="Maximum extracted text chunk size. Default: 2500.",
+        "--chunk-size", type=int, default=DEFAULT_CHUNK_SIZE, help="Maximum extracted text chunk size. Default: 2500."
     )
     parser.add_argument(
         "--delay",
@@ -143,22 +139,9 @@ def parse_arguments() -> argparse.Namespace:
         default=DEFAULT_DELAY,
         help="Minimum delay between translation requests globally. Default: 1.5 seconds.",
     )
-    parser.add_argument(
-        "--timeout",
-        type=float,
-        default=DEFAULT_TIMEOUT,
-        help="HTTP timeout in seconds. Default: 60.",
-    )
-    parser.add_argument(
-        "--encoding",
-        default="utf-8",
-        help="Input/output encoding. Default: utf-8.",
-    )
-    parser.add_argument(
-        "--dry-run",
-        action="store_true",
-        help="Validate and report changes without writing files.",
-    )
+    parser.add_argument("--timeout", type=float, default=DEFAULT_TIMEOUT, help="HTTP timeout in seconds. Default: 60.")
+    parser.add_argument("--encoding", default="utf-8", help="Input/output encoding. Default: utf-8.")
+    parser.add_argument("--dry-run", action="store_true", help="Validate and report changes without writing files.")
     return parser.parse_args()
 
 
@@ -239,10 +222,7 @@ def token_payload_bounds(token_text: str, token_start: int) -> tuple[int, int] |
     return token_start + payload_start, token_start + payload_end
 
 
-def extract_jobs(
-    source: str,
-    chunk_size: int,
-) -> list[TranslationJob]:
+def extract_jobs(source: str, chunk_size: int) -> list[TranslationJob]:
     lines = source.splitlines(keepends=True)
     line_offsets: list[int] = []
     offset = 0
@@ -266,13 +246,7 @@ def extract_jobs(
 
             if contains_probable_non_english(text):
                 for relative_start, relative_end, piece in split_text(text, chunk_size):
-                    jobs.append(
-                        TranslationJob(
-                            piece,
-                            text_start + relative_start,
-                            text_start + relative_end,
-                        )
-                    )
+                    jobs.append(TranslationJob(piece, text_start + relative_start, text_start + relative_end))
 
         elif token.type == tokenize.STRING:
             token_start = position_to_offset(line_offsets, token.start[0], token.start[1])
@@ -290,10 +264,7 @@ def extract_jobs(
                 continue
 
             if "b" in prefix.casefold():
-                logger.warning(
-                    "Skipping bytes literal at line {} because its content is not text.",
-                    token.start[0],
-                )
+                logger.warning("Skipping bytes literal at line {} because its content is not text.", token.start[0])
                 continue
 
             bounds = token_payload_bounds(token_text, token_start)
@@ -305,13 +276,7 @@ def extract_jobs(
 
             if contains_probable_non_english(payload):
                 for relative_start, relative_end, piece in split_text(payload, chunk_size):
-                    jobs.append(
-                        TranslationJob(
-                            piece,
-                            payload_start + relative_start,
-                            payload_start + relative_end,
-                        )
-                    )
+                    jobs.append(TranslationJob(piece, payload_start + relative_start, payload_start + relative_end))
 
     return jobs
 
@@ -329,22 +294,13 @@ def acquire_rate_slot() -> None:
         time.sleep(min(wait_for, 0.25))
 
 
-def http_json_request(
-    request: Request,
-    timeout: float,
-) -> object:
+def http_json_request(request: Request, timeout: float) -> object:
     with urlopen(request, timeout=timeout) as response:
         return json.loads(response.read().decode("utf-8"))
 
 
 def translate_google(text: str, timeout: float) -> str:
-    query = urlencode({
-        "client": "gtx",
-        "sl": "auto",
-        "tl": "en",
-        "dt": "t",
-        "q": text,
-    })
+    query = urlencode({"client": "gtx", "sl": "auto", "tl": "en", "dt": "t", "q": text})
     request = Request(
         f"https://translate.googleapis.com/translate_a/single?{query}",
         headers={"User-Agent": "python-translation-script/1.0"},
@@ -410,12 +366,7 @@ def translate_with_retry(text: str) -> str:
 
 
 def worker_initializer(
-    backend: str,
-    libre_url: str,
-    timeout: float,
-    delay: float,
-    next_request: Value,
-    rate_lock: Lock,
+    backend: str, libre_url: str, timeout: float, delay: float, next_request: Value, rate_lock: Lock
 ) -> None:
     global _WORKER_BACKEND
     global _WORKER_LIBRE_URL
@@ -436,10 +387,7 @@ def translate_job(job: TranslationJob) -> tuple[TranslationJob, str]:
     return job, translate_with_retry(job.text)
 
 
-def apply_translations(
-    source: str,
-    results: list[tuple[TranslationJob, str]],
-) -> str:
+def apply_translations(source: str, results: list[tuple[TranslationJob, str]]) -> str:
     edits = [TextEdit(job.start, job.end, translated) for job, translated in results]
     edits.sort(key=lambda edit: edit.start, reverse=True)
 
@@ -467,13 +415,7 @@ def atomic_write(path: Path, content: str, encoding: str) -> None:
     original_mode = path.stat().st_mode
 
     with NamedTemporaryFile(
-        mode="w",
-        encoding=encoding,
-        newline="",
-        dir=path.parent,
-        prefix=f".{path.name}.",
-        suffix=".tmp",
-        delete=False,
+        mode="w", encoding=encoding, newline="", dir=path.parent, prefix=f".{path.name}.", suffix=".tmp", delete=False
     ) as temporary:
         temporary_path = Path(temporary.name)
         temporary.write(content)
@@ -487,13 +429,7 @@ def atomic_write(path: Path, content: str, encoding: str) -> None:
         raise
 
 
-def process_file(
-    path: Path,
-    pool: Pool,
-    encoding: str,
-    dry_run: bool,
-    chunk_size: int,
-) -> bool:
+def process_file(path: Path, pool: Pool, encoding: str, dry_run: bool, chunk_size: int) -> bool:
     logger.info("Reading {}", path)
     source = path.read_text(encoding=encoding)
     jobs = extract_jobs(source, chunk_size)
@@ -550,24 +486,11 @@ def main() -> int:
         with Pool(
             processes=WORKER_COUNT,
             initializer=worker_initializer,
-            initargs=(
-                args.backend,
-                args.libre_url,
-                args.timeout,
-                args.delay,
-                next_request,
-                rate_lock,
-            ),
+            initargs=(args.backend, args.libre_url, args.timeout, args.delay, next_request, rate_lock),
         ) as pool:
             for path in files:
                 try:
-                    if process_file(
-                        path,
-                        pool,
-                        args.encoding,
-                        args.dry_run,
-                        args.chunk_size,
-                    ):
+                    if process_file(path, pool, args.encoding, args.dry_run, args.chunk_size):
                         changed += 1
                 except Exception:
                     failed += 1
@@ -575,11 +498,7 @@ def main() -> int:
     finally:
         manager.shutdown()
 
-    logger.info(
-        "Finished: {} file(s) changed, {} file(s) failed",
-        changed,
-        failed,
-    )
+    logger.info("Finished: {} file(s) changed, {} file(s) failed", changed, failed)
 
     if failed:
         logger.error("One or more files failed; no failure was silently ignored")

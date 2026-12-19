@@ -2,28 +2,25 @@
 """
 langtool.py — unified language-detection / filtering toolkit.
 
-Subcommands
------------
-move-chinese    Move files containing Chinese (CJK) characters into a folder.
-filter-lines    Filter non-English lines out of a single file (gcld3, or
-                gcld3+NLTK with --strict).
-find-files      Recursively find non-English files (pycld2).
-find-lines      Find non-English lines across many files, save to TSV.
+Subcommands ----------- move-chinese Move files containing Chinese
+(CJK) characters into a folder. filter-lines Filter non-English lines
+out of a single file (gcld3, or gcld3+NLTK with --strict). find-files
+Recursively find non-English files (pycld2). find-lines Find
+non-English lines across many files, save to TSV.
 
-Mapping of original scripts
----------------------------
-    fchin.py                    ->  python langtool.py move-chinese [DIR]
-    filter_noneng.py            ->  python langtool.py filter-lines FILE -m
-    strict_filter_noneng.py     ->  python langtool.py filter-lines FILE -m --strict
-    find_non_eng.py             ->  python langtool.py find-files DIR
-    find_nonenglish_files.py    ->  python langtool.py find-files DIR --detailed
-    find_noneng.py              ->  python langtool.py find-lines
+Mapping of original scripts --------------------------- fchin.py ->
+python langtool.py move-chinese [DIR] filter_noneng.py -> python
+langtool.py filter-lines FILE -m strict_filter_noneng.py -> python
+langtool.py filter-lines FILE -m --strict find_non_eng.py -> python
+langtool.py find-files DIR find_nonenglish_files.py -> python
+langtool.py find-files DIR --detailed find_noneng.py -> python
+langtool.py find-lines
 
 Third-party dependencies (install only what you need)
------------------------------------------------------
-    pycld2   ->  find-files, find-lines
-    gcld3    ->  filter-lines
-    nltk     ->  filter-lines --strict   (also: python -m nltk.downloader words)
+----------------------------------------------------- pycld2 ->
+find-files, find-lines gcld3 -> filter-lines nltk -> filter-lines
+--strict (also: python -m nltk.downloader words)
+
 """
 
 from __future__ import annotations
@@ -165,11 +162,7 @@ def read_file_bytes(path: Path, max_bytes: Optional[int] = None) -> bytes:
 
 
 def iter_files(
-    root: Path,
-    *,
-    recursive: bool = True,
-    exts: Optional[set[str]] = None,
-    skip_hidden: bool = True,
+    root: Path, *, recursive: bool = True, exts: Optional[set[str]] = None, skip_hidden: bool = True
 ) -> Iterator[Path]:
     if not recursive:
         for entry in root.iterdir():
@@ -210,10 +203,7 @@ def _require_pycld2():
 
 def _require_gcld3():
     if gcld3 is None:
-        print(
-            "Error: gcld3 is not installed. Install with: pip install gcld3",
-            file=sys.stderr,
-        )
+        print("Error: gcld3 is not installed. Install with: pip install gcld3", file=sys.stderr)
         sys.exit(1)
     return gcld3
 
@@ -580,12 +570,7 @@ def cmd_find_lines(args: argparse.Namespace) -> int:
     with out_path.open("w", encoding="utf-8", newline="") as fh:
         writer = csv.writer(fh, delimiter="\t", quoting=csv.QUOTE_MINIMAL)
         writer.writerow(["file", "line_no", "lang", "confidence", "text"])
-        for fp in iter_files(
-            root,
-            recursive=not args.no_recursive,
-            exts=exts,
-            skip_hidden=not args.no_skip_hidden,
-        ):
+        for fp in iter_files(root, recursive=not args.no_recursive, exts=exts, skip_hidden=not args.no_skip_hidden):
             try:
                 data = read_file_bytes(fp, args.max_bytes)
             except Exception:
@@ -620,26 +605,16 @@ def build_parser() -> argparse.ArgumentParser:
     sub = p.add_subparsers(dest="command", required=True)
 
     mc = sub.add_parser("move-chinese", help="Move files containing Chinese characters.")
+    mc.add_argument("directory", nargs="?", default=".", help="Directory to scan (default: current dir).")
     mc.add_argument(
-        "directory",
-        nargs="?",
-        default=".",
-        help="Directory to scan (default: current dir).",
-    )
-    mc.add_argument(
-        "--target",
-        default=DEFAULT_MOVE_TARGET,
-        help=f"Target folder name (default: {DEFAULT_MOVE_TARGET}).",
+        "--target", default=DEFAULT_MOVE_TARGET, help=f"Target folder name (default: {DEFAULT_MOVE_TARGET})."
     )
     mc.set_defaults(func=cmd_move_chinese)
 
     fl = sub.add_parser("filter-lines", help="Filter non-English lines out of one file.")
     fl.add_argument("file", help="File to inspect line-by-line.")
     fl.add_argument(
-        "-m",
-        "--move",
-        action="store_true",
-        help="Extract non-English lines to noneng.txt and edit source in place.",
+        "-m", "--move", action="store_true", help="Extract non-English lines to noneng.txt and edit source in place."
     )
     fl.add_argument("--strict", action="store_true", help="Use gcld3 + NLTK word-ratio (strict).")
     fl.add_argument(
@@ -658,48 +633,16 @@ def build_parser() -> argparse.ArgumentParser:
     fl.set_defaults(func=cmd_filter_lines)
 
     ff = sub.add_parser("find-files", help="Recursively find non-English files (pycld2).")
+    ff.add_argument("directory", nargs="?", default=".", help="Directory to scan (default: current dir).")
+    ff.add_argument("--min-bytes", type=int, default=100, help="Minimum bytes to consider a file (default 100).")
     ff.add_argument(
-        "directory",
-        nargs="?",
-        default=".",
-        help="Directory to scan (default: current dir).",
+        "--max-bytes", type=int, default=10_000, help="Maximum bytes to read from each file (default 10000)."
     )
-    ff.add_argument(
-        "--min-bytes",
-        type=int,
-        default=100,
-        help="Minimum bytes to consider a file (default 100).",
-    )
-    ff.add_argument(
-        "--max-bytes",
-        type=int,
-        default=10_000,
-        help="Maximum bytes to read from each file (default 10000).",
-    )
-    ff.add_argument(
-        "-a",
-        "--all",
-        action="store_true",
-        help="Report all files, including English ones.",
-    )
-    ff.add_argument(
-        "-np",
-        "--no-progress",
-        action="store_true",
-        help="Don't print per-file progress.",
-    )
+    ff.add_argument("-a", "--all", action="store_true", help="Report all files, including English ones.")
+    ff.add_argument("-np", "--no-progress", action="store_true", help="Don't print per-file progress.")
     ff.add_argument("-o", "--output", help="Write the report to this file instead of stdout.")
-    ff.add_argument(
-        "--detailed",
-        action="store_true",
-        help="Use the detailed (directory stats) report style.",
-    )
-    ff.add_argument(
-        "-v",
-        "--verbose",
-        action="store_true",
-        help="Detailed mode: show individual file paths.",
-    )
+    ff.add_argument("--detailed", action="store_true", help="Use the detailed (directory stats) report style.")
+    ff.add_argument("-v", "--verbose", action="store_true", help="Detailed mode: show individual file paths.")
     ff.add_argument(
         "-l",
         "--list-languages",
@@ -710,30 +653,12 @@ def build_parser() -> argparse.ArgumentParser:
 
     fnd = sub.add_parser("find-lines", help="Find non-English lines across many files, save TSV.")
     fnd.add_argument("-r", "--root", default=".", help="Root directory to scan (default: .).")
+    fnd.add_argument("-e", "--ext", default="", help="Comma-separated extensions to include (default: all text).")
+    fnd.add_argument("-m", "--min", type=float, default=0.6, help="Minimum confidence to report 0..1 (default 0.6).")
     fnd.add_argument(
-        "-e",
-        "--ext",
-        default="",
-        help="Comma-separated extensions to include (default: all text).",
+        "-o", "--out", default=DEFAULT_NONENG_FILE, help=f"Output TSV filename (default {DEFAULT_NONENG_FILE})."
     )
-    fnd.add_argument(
-        "-m",
-        "--min",
-        type=float,
-        default=0.6,
-        help="Minimum confidence to report 0..1 (default 0.6).",
-    )
-    fnd.add_argument(
-        "-o",
-        "--out",
-        default=DEFAULT_NONENG_FILE,
-        help=f"Output TSV filename (default {DEFAULT_NONENG_FILE}).",
-    )
-    fnd.add_argument(
-        "--no-recursive",
-        action="store_true",
-        help="Do not recurse into subdirectories.",
-    )
+    fnd.add_argument("--no-recursive", action="store_true", help="Do not recurse into subdirectories.")
     fnd.add_argument(
         "--skip-hidden",
         dest="skip_hidden",
@@ -741,17 +666,9 @@ def build_parser() -> argparse.ArgumentParser:
         default=True,
         help="Skip hidden files/dirs (default True).",
     )
+    fnd.add_argument("--no-skip-hidden", dest="skip_hidden", action="store_false", help="Include hidden files/dirs.")
     fnd.add_argument(
-        "--no-skip-hidden",
-        dest="skip_hidden",
-        action="store_false",
-        help="Include hidden files/dirs.",
-    )
-    fnd.add_argument(
-        "--max-bytes",
-        type=int,
-        default=2 * 1024 * 1024,
-        help="Maximum bytes read from each file (default 2 MiB).",
+        "--max-bytes", type=int, default=2 * 1024 * 1024, help="Maximum bytes read from each file (default 2 MiB)."
     )
     fnd.set_defaults(func=cmd_find_lines)
 

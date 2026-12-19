@@ -94,11 +94,7 @@ def build_css(
     w, h = PAPER[paper]
     if landscape:
         w, h = h, w
-    rules = [
-        "@page {",
-        f"  size: {w}mm {h}mm;",
-        f"  margin: {margin_mm}mm;",
-    ]
+    rules = ["@page {", f"  size: {w}mm {h}mm;", f"  margin: {margin_mm}mm;"]
     if header:
         rules += [
             "  @top-center {",
@@ -140,8 +136,7 @@ def default_output(target: str) -> Path:
 def build_parser() -> argparse.ArgumentParser:
 
     p = argparse.ArgumentParser(
-        prog="web2pdf",
-        description="Convert web pages or local HTML files to PDF (WeasyPrint backend).",
+        prog="web2pdf", description="Convert web pages or local HTML files to PDF (WeasyPrint backend)."
     )
     p.add_argument("input", help="URL, local .html file, or bare domain")
     p.add_argument("-o", "--output", type=Path, help="Output PDF path")

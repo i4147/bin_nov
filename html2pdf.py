@@ -35,10 +35,7 @@ def html_to_pdf(html_path: Path, css_xz: Path = CSS_XZ_PATH) -> Path:
     css = CSS(string=load_compressed_css(css_xz), base_url=str(css_xz.parent))
 
     logger.info("Rendering {} -> {}", html_path, pdf_path)
-    HTML(filename=str(html_path), base_url=str(html_path.parent)).write_pdf(
-        target=str(pdf_path),
-        stylesheets=[css],
-    )
+    HTML(filename=str(html_path), base_url=str(html_path.parent)).write_pdf(target=str(pdf_path), stylesheets=[css])
     logger.success("PDF written: {}", pdf_path)
     return pdf_path
 

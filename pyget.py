@@ -2,22 +2,18 @@
 """
 dl — a small pip-style download manager for the command line.
 
-Features
---------
-* Three interchangeable HTTP backends (`-b python|requests|pycurl`).
-* Resumable downloads via `.part` files + HTTP `Range`.
-* Skips files that already exist on disk with a non-zero size.
-* Chunked streaming with adaptive chunk sizes for large files.
-* Reads URLs from the command line and/or from a file (`-f`).
-* Concurrent downloads with a pip-flavoured progress display.
-* Uses `pathlib` for every filesystem traversal.
+Features -------- * Three interchangeable HTTP backends (`-b
+python|requests|pycurl`). * Resumable downloads via `.part` files +
+HTTP `Range`. * Skips files that already exist on disk with a non-zero
+size. * Chunked streaming with adaptive chunk sizes for large files. *
+Reads URLs from the command line and/or from a file (`-f`). *
+Concurrent downloads with a pip-flavoured progress display. * Uses
+`pathlib` for every filesystem traversal.
 
-Usage
------
-    dl https://example.com/file.iso
-    dl -b requests -j 4 url1 url2 url3
-    dl -f urls.txt -b pycurl
-    dl -o movie.mp4 https://example.com/video
+Usage ----- dl https://example.com/file.iso dl -b requests -j 4 url1
+url2 url3 dl -f urls.txt -b pycurl dl -o movie.mp4
+https://example.com/video
+
 """
 
 from __future__ import annotations
@@ -162,11 +158,7 @@ class Bar:
 
         if self.total:
             frac: float | None = self.done / self.total
-            parts = [
-                fmt_pair(self.done, self.total),
-                f"{fmt_size(self.speed)}/s",
-                f"eta {fmt_time(self._eta())}",
-            ]
+            parts = [fmt_pair(self.done, self.total), f"{fmt_size(self.speed)}/s", f"eta {fmt_time(self._eta())}"]
         else:
             frac = None
             parts = [fmt_size(self.done), f"{fmt_size(self.speed)}/s"]
@@ -183,12 +175,7 @@ class Bar:
 
 
 class Progress:
-    def __init__(
-        self,
-        stream: Any | None = None,
-        enabled: bool | None = None,
-        final: bool = True,
-    ) -> None:
+    def __init__(self, stream: Any | None = None, enabled: bool | None = None, final: bool = True) -> None:
         self.stream = stream if stream is not None else sys.stdout
         if enabled is None:
             enabled = bool(getattr(self.stream, "isatty", lambda: False)())
@@ -273,12 +260,7 @@ class Backend(ABC):
     name: str = "?"
 
     @abstractmethod
-    def open(
-        self,
-        url: str,
-        offset: int,
-        timeout: float,
-    ) -> Iterator[tuple[StreamInfo, Iterator[bytes]]]:
+    def open(self, url: str, offset: int, timeout: float) -> Iterator[tuple[StreamInfo, Iterator[bytes]]]:
         raise NotImplementedError
 
 
@@ -300,9 +282,7 @@ class PurePythonBackend(Backend):
             total = int(length_hdr) if length_hdr is not None else None
 
             info = StreamInfo(
-                status=status,
-                total_length=total,
-                content_disposition=resp.headers.get("Content-Disposition"),
+                status=status, total_length=total, content_disposition=resp.headers.get("Content-Disposition")
             )
             csize = pick_chunk_size(total)
 
@@ -337,21 +317,13 @@ class RequestsBackend(Backend):
         if offset:
             headers["Range"] = f"bytes={offset}-"
 
-        r = self._requests.get(
-            url,
-            headers=headers,
-            stream=True,
-            timeout=timeout,
-            allow_redirects=True,
-        )
+        r = self._requests.get(url, headers=headers, stream=True, timeout=timeout, allow_redirects=True)
         try:
             r.raise_for_status()
             length_hdr = r.headers.get("Content-Length")
             total = int(length_hdr) if length_hdr is not None else None
             info = StreamInfo(
-                status=r.status_code,
-                total_length=total,
-                content_disposition=r.headers.get("Content-Disposition"),
+                status=r.status_code, total_length=total, content_disposition=r.headers.get("Content-Disposition")
             )
             csize = pick_chunk_size(total)
 
@@ -382,11 +354,7 @@ class PycurlBackend(Backend):
         headers_ready = threading.Event()
         stop_flag = threading.Event()
 
-        state: dict[str, Any] = {
-            "status": None,
-            "headers": {},
-            "error": None,
-        }
+        state: dict[str, Any] = {"status": None, "headers": {}, "error": None}
 
         def write_cb(data: bytes) -> int:
             if stop_flag.is_set():
@@ -451,9 +419,7 @@ class PycurlBackend(Backend):
         total = int(length_hdr) if length_hdr is not None else None
 
         info = StreamInfo(
-            status=state["status"],
-            total_length=total,
-            content_disposition=hdrs.get("content-disposition"),
+            status=state["status"], total_length=total, content_disposition=hdrs.get("content-disposition")
         )
 
         def gen() -> Iterator[bytes]:
@@ -539,13 +505,7 @@ def part_path(outdir: Path, url: str) -> Path:
 
 
 def download_one(
-    progress: Progress,
-    backend: Backend,
-    url: str,
-    dest_hint: Path | None,
-    outdir: Path,
-    resume: bool,
-    timeout: float,
+    progress: Progress, backend: Backend, url: str, dest_hint: Path | None, outdir: Path, resume: bool, timeout: float
 ) -> tuple[Path, bool]:
     bar = Bar(shorten(url))
     progress.add(bar)
@@ -647,43 +607,15 @@ def build_parser() -> argparse.ArgumentParser:
         help="HTTP backend to use (default: python)",
     )
     p.add_argument(
-        "-o",
-        "--output",
-        metavar="PATH",
-        help="output filename (single URL only); relative paths use the CWD",
+        "-o", "--output", metavar="PATH", help="output filename (single URL only); relative paths use the CWD"
     )
+    p.add_argument("-j", "--jobs", type=int, default=4, metavar="N", help="number of parallel downloads (default: 4)")
+    p.add_argument("--no-resume", action="store_true", help="ignore partial files and restart from scratch")
     p.add_argument(
-        "-j",
-        "--jobs",
-        type=int,
-        default=4,
-        metavar="N",
-        help="number of parallel downloads (default: 4)",
+        "--timeout", type=float, default=30.0, metavar="SECS", help="socket timeout in seconds (default: 30)"
     )
-    p.add_argument(
-        "--no-resume",
-        action="store_true",
-        help="ignore partial files and restart from scratch",
-    )
-    p.add_argument(
-        "--timeout",
-        type=float,
-        default=30.0,
-        metavar="SECS",
-        help="socket timeout in seconds (default: 30)",
-    )
-    p.add_argument(
-        "-q",
-        "--quiet",
-        action="store_true",
-        help="suppress the progress display",
-    )
-    p.add_argument(
-        "-V",
-        "--version",
-        action="version",
-        version=f"dl {__version__}",
-    )
+    p.add_argument("-q", "--quiet", action="store_true", help="suppress the progress display")
+    p.add_argument("-V", "--version", action="version", version=f"dl {__version__}")
     return p
 
 
@@ -729,9 +661,7 @@ def main(argv: list[str] | None = None) -> int:
 
     stream = sys.stdout
     progress = Progress(
-        stream,
-        enabled=(not args.quiet) and bool(getattr(stream, "isatty", lambda: False)()),
-        final=not args.quiet,
+        stream, enabled=(not args.quiet) and bool(getattr(stream, "isatty", lambda: False)()), final=not args.quiet
     )
 
     results: list[tuple[str, Path | None, bool, BaseException | None]] = []
@@ -743,14 +673,7 @@ def main(argv: list[str] | None = None) -> int:
         with progress:
             futures = {
                 pool.submit(
-                    download_one,
-                    progress,
-                    backend,
-                    url,
-                    dest_hint if i == 0 else None,
-                    outdir,
-                    resume,
-                    args.timeout,
+                    download_one, progress, backend, url, dest_hint if i == 0 else None, outdir, resume, args.timeout
                 ): url
                 for i, url in enumerate(urls)
             }

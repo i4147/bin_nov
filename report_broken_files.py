@@ -2,7 +2,9 @@
 
 """
 Report files with text-based extensions but binary content.
-Uses rignore for directory walking and saves found files to errors.txt.
+Uses rignore for directory walking and saves found files to
+errors.txt.
+
 """
 
 import os
@@ -15,8 +17,13 @@ except ImportError:
     sys.exit(1)
 
 # Common text-based file extensions
+# Plain text / markup
+# Config
+# Web
+# Scripts
+# Systems / compiled-source
+# Other
 TEXT_EXTENSIONS: set[str] = {
-    # Plain text / markup
     ".txt",
     ".text",
     ".md",
@@ -29,7 +36,6 @@ TEXT_EXTENSIONS: set[str] = {
     ".adoc",
     ".asciidoc",
     ".tex",
-    # Config
     ".ini",
     ".cfg",
     ".conf",
@@ -42,7 +48,6 @@ TEXT_EXTENSIONS: set[str] = {
     ".xml",
     ".properties",
     ".env",
-    # Web
     ".html",
     ".htm",
     ".xhtml",
@@ -53,7 +58,6 @@ TEXT_EXTENSIONS: set[str] = {
     ".svg",
     ".vue",
     ".svelte",
-    # Scripts
     ".py",
     ".pyi",
     ".pyx",
@@ -81,7 +85,6 @@ TEXT_EXTENSIONS: set[str] = {
     ".tcl",
     ".awk",
     ".sed",
-    # Systems / compiled-source
     ".c",
     ".h",
     ".cpp",
@@ -105,7 +108,6 @@ TEXT_EXTENSIONS: set[str] = {
     ".f95",
     ".asm",
     ".s",
-    # Other
     ".gitignore",
     ".gitattributes",
     ".dockerignore",
@@ -118,23 +120,37 @@ TEXT_EXTENSIONS: set[str] = {
 }
 
 # Bytes that are a strong indicator of binary content
+# ELF executables
+# Windows PE
+# PNG
+# JPEG
+# ZIP / Office / JAR
+# Gzip
+# Bzip2
+# XZ
+# Zstandard
+# PDF
+# OLE (old Office)
+# Java class / Mach-O fat
+# WebAssembly
+# SQLite
 BINARY_SIGNATURES: list[bytes] = [
-    b"\x7fELF",  # ELF executables
-    b"MZ",  # Windows PE
-    b"\x89PNG\r\n",  # PNG
-    b"\xff\xd8\xff",  # JPEG
+    b"\x7fELF",
+    b"MZ",
+    b"\x89PNG\r\n",
+    b"\xff\xd8\xff",
     b"GIF87a",
     b"GIF89a",
-    b"PK\x03\x04",  # ZIP / Office / JAR
-    b"\x1f\x8b",  # Gzip
-    b"BZh",  # Bzip2
-    b"\xfd7zXZ",  # XZ
-    b"\x28\xb5\x2f\xfd",  # Zstandard
-    b"%PDF",  # PDF
-    b"\xd0\xcf\x11\xe0",  # OLE (old Office)
-    b"\xca\xfe\xba\xbe",  # Java class / Mach-O fat
-    b"\x00asm",  # WebAssembly
-    b"SQLite format 3",  # SQLite
+    b"PK\x03\x04",
+    b"\x1f\x8b",
+    b"BZh",
+    b"\xfd7zXZ",
+    b"\x28\xb5\x2f\xfd",
+    b"%PDF",
+    b"\xd0\xcf\x11\xe0",
+    b"\xca\xfe\xba\xbe",
+    b"\x00asm",
+    b"SQLite format 3",
 ]
 
 SAMPLE_SIZE: int = 8192  # bytes to inspect

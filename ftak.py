@@ -24,9 +24,7 @@ def walk_py_files(root: Path) -> Iterator[Path]:
             yield path
 
 
-def is_docstring_only(
-    node: ast.FunctionDef | ast.AsyncFunctionDef | ast.ClassDef,
-) -> bool:
+def is_docstring_only(node: ast.FunctionDef | ast.AsyncFunctionDef | ast.ClassDef) -> bool:
 
     body = node.body
     if len(body) != 1:

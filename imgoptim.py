@@ -36,12 +36,7 @@ GREEN: str = "\033[32m"
 DIM: str = "\033[2m"
 RESET: str = "\033[0m"
 ALL_EXTS: list[str] = [".jpg", ".jpeg", ".png", ".svg"]
-KIND_BY_EXT: dict[str, str] = {
-    ".jpg": "jpg",
-    ".jpeg": "jpg",
-    ".png": "png",
-    ".svg": "svg",
-}
+KIND_BY_EXT: dict[str, str] = {".jpg": "jpg", ".jpeg": "jpg", ".png": "png", ".svg": "svg"}
 JPEG_MAGIC: Final[bytes] = b"\xff\xd8\xff"
 PNG_MAGIC: Final[bytes] = b"\x89PNG\r\n\x1a\n"
 DEFAULT_TIMEOUT: Final[float] = 300.0
@@ -126,29 +121,12 @@ def optimize_jpg(path: Path, before: int, opts: dict, dry_run: bool) -> Result:
     if dry_run:
         tmpdir = tempfile.mkdtemp()
         try:
-            cmd = [
-                opts["jpegoptim"],
-                f"-m{q}",
-                "--strip-all",
-                *flags,
-                "-d",
-                tmpdir,
-                str(path),
-            ]
+            cmd = [opts["jpegoptim"], f"-m{q}", "--strip-all", *flags, "-d", tmpdir, str(path)]
             proc, out, err, e = _run(cmd, opts["timeout"], "jpegoptim")
             if e is not None:
                 return Result(path, before, before, "error", "jpg", e, out, err)
             if proc.returncode != 0:
-                return Result(
-                    path,
-                    before,
-                    before,
-                    "error",
-                    "jpg",
-                    (err or out).strip()[:200],
-                    out,
-                    err,
-                )
+                return Result(path, before, before, "error", "jpg", (err or out).strip()[:200], out, err)
             out_path = Path(tmpdir) / path.name
             if not out_path.exists():
                 return Result(path, before, before, "unchanged", "jpg", "", out, err)
@@ -171,16 +149,7 @@ def optimize_jpg(path: Path, before: int, opts: dict, dry_run: bool) -> Result:
         if e is not None:
             return Result(path, before, before, "error", "jpg", e, out, err)
         if proc.returncode != 0:
-            return Result(
-                path,
-                before,
-                before,
-                "error",
-                "jpg",
-                (err or out).strip()[:200],
-                out,
-                err,
-            )
+            return Result(path, before, before, "error", "jpg", (err or out).strip()[:200], out, err)
         verr = _validate_jpeg(tmp_path)
         if verr is not None:
             return Result(path, before, before, "error", "jpg", verr, out, err)
@@ -207,12 +176,7 @@ def optimize_png(path: Path, before: int, opts: dict, dry_run: bool) -> Result:
     try:
         with tempfile.NamedTemporaryFile(suffix=path.suffix, dir=path.parent, delete=False) as tmp:
             tmp_out = Path(tmp.name)
-        cmd = [
-            opts["pngquant"],
-            "--force",
-            "--strip",
-            f"--quality={opts['png_quality']}",
-        ]
+        cmd = [opts["pngquant"], "--force", "--strip", f"--quality={opts['png_quality']}"]
         if opts["png_speed"] is not None:
             cmd.extend(["--speed", str(opts["png_speed"])])
         if opts["png_posterize"] is not None:
@@ -225,16 +189,7 @@ def optimize_png(path: Path, before: int, opts: dict, dry_run: bool) -> Result:
         if proc.returncode in PNGQUANT_NOOP:
             return Result(path, before, before, "unchanged", "png", "", out, err)
         if proc.returncode != 0:
-            return Result(
-                path,
-                before,
-                before,
-                "error",
-                "png",
-                f"exit {proc.returncode}",
-                out,
-                err,
-            )
+            return Result(path, before, before, "error", "png", f"exit {proc.returncode}", out, err)
         verr = _validate_png(tmp_out)
         if verr is not None:
             return Result(path, before, before, "error", "png", verr, out, err)
@@ -247,16 +202,7 @@ def optimize_png(path: Path, before: int, opts: dict, dry_run: bool) -> Result:
 
                 atomic_write(path, tmp_out.read_bytes(), format="bytes", mode_from=path, verify=True)
             except OSError as e:
-                return Result(
-                    path,
-                    before,
-                    after,
-                    "error",
-                    "png",
-                    f"failed to replace: {e}",
-                    out,
-                    err,
-                )
+                return Result(path, before, after, "error", "png", f"failed to replace: {e}", out, err)
             tmp_out = None
         return Result(path, before, after, "optimized", "png", "", out, err)
     finally:
@@ -288,16 +234,7 @@ def optimize_svg(path: Path, before: int, opts: dict, dry_run: bool) -> Result:
         if e is not None:
             return Result(path, before, before, "error", "svg", e, out, err)
         if proc.returncode != 0:
-            return Result(
-                path,
-                before,
-                before,
-                "error",
-                "svg",
-                (err or out).strip()[:200],
-                out,
-                err,
-            )
+            return Result(path, before, before, "error", "svg", (err or out).strip()[:200], out, err)
         verr = _validate_svg(tmp_out)
         if verr is not None:
             return Result(path, before, before, "error", "svg", verr, out, err)
@@ -310,16 +247,7 @@ def optimize_svg(path: Path, before: int, opts: dict, dry_run: bool) -> Result:
 
                 atomic_write(path, tmp_out.read_bytes(), format="bytes", mode_from=path, verify=True)
             except OSError as e:
-                return Result(
-                    path,
-                    before,
-                    after,
-                    "error",
-                    "svg",
-                    f"failed to replace: {e}",
-                    out,
-                    err,
-                )
+                return Result(path, before, after, "error", "svg", f"failed to replace: {e}", out, err)
             tmp_out = None
         return Result(path, before, after, "optimized", "svg", "", out, err)
     finally:
@@ -354,10 +282,7 @@ def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("-n", "--dry-run", action="store_true")
     ap.add_argument(
-        "-v",
-        "--verbose",
-        action="store_true",
-        help="Forward tool stdout/stderr (drops the tools' -q flag).",
+        "-v", "--verbose", action="store_true", help="Forward tool stdout/stderr (drops the tools' -q flag)."
     )
     ap.add_argument("-r", "--root", default=".")
     ap.add_argument("-N", "--no-recursive", action="store_true")
@@ -397,10 +322,7 @@ def main() -> int:
     for k in kinds_present:
         if shutil.which(tool_by_kind[k]) is None:
             missing.add(k)
-            print(
-                f"Warning: {tool_by_kind[k]!r} not found — skipping all {k} files",
-                file=sys.stderr,
-            )
+            print(f"Warning: {tool_by_kind[k]!r} not found — skipping all {k} files", file=sys.stderr)
     files = [p for p in files if kind_of(p) not in missing]
     if not files:
         print("No processable files (all required tools missing).")

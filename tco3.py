@@ -25,13 +25,7 @@ LAST_REQUEST_TIME = 0.0
 
 def configure_logging() -> None:
     logger.remove()
-    logger.add(
-        "translate_chunks.log",
-        level="DEBUG",
-        encoding="utf-8",
-        rotation="10 MB",
-        retention=3,
-    )
+    logger.add("translate_chunks.log", level="DEBUG", encoding="utf-8", rotation="10 MB", retention=3)
     logger.add(sys.stderr, level="ERROR")
 
 
@@ -96,28 +90,10 @@ def backend_language(language: str, backend: str) -> str:
             "lt": "LT",
             "tr": "TR",
         },
-        "translate": {
-            "zh": "zh",
-            "no": "no",
-        },
-        "translators_bing": {
-            "zh": "zh-Hans",
-            "zh-cn": "zh-Hans",
-            "zh-tw": "zh-Hant",
-            "no": "nb",
-        },
-        "googletrans": {
-            "zh": "zh-cn",
-            "zh-cn": "zh-cn",
-            "zh-tw": "zh-tw",
-            "no": "no",
-        },
-        "pygoogletranslation": {
-            "zh": "zh-cn",
-            "zh-cn": "zh-cn",
-            "zh-tw": "zh-tw",
-            "no": "no",
-        },
+        "translate": {"zh": "zh", "no": "no"},
+        "translators_bing": {"zh": "zh-Hans", "zh-cn": "zh-Hans", "zh-tw": "zh-Hant", "no": "nb"},
+        "googletrans": {"zh": "zh-cn", "zh-cn": "zh-cn", "zh-tw": "zh-tw", "no": "no"},
+        "pygoogletranslation": {"zh": "zh-cn", "zh-cn": "zh-cn", "zh-tw": "zh-tw", "no": "no"},
     }
 
     backend_map = maps.get(backend, {})
@@ -152,11 +128,7 @@ def _make_deepl(source: str, target: str) -> Translator:
     def translate(text: str) -> str:
         module = import_optional("deepl")
         client = module.Translator(api_key)
-        result = client.translate_text(
-            text,
-            source_lang=source_lang,
-            target_lang=target_lang,
-        )
+        result = client.translate_text(text, source_lang=source_lang, target_lang=target_lang)
         return str(result)
 
     return translate
@@ -168,10 +140,7 @@ def _make_translate(source: str, target: str) -> Translator:
 
     def translate(text: str) -> str:
         module = import_optional("translate")
-        translator = module.Translator(
-            from_lang=from_lang,
-            to_lang=to_lang,
-        )
+        translator = module.Translator(from_lang=from_lang, to_lang=to_lang)
         return str(translator.translate(text))
 
     return translate
@@ -183,12 +152,7 @@ def _make_translators_bing(source: str, target: str) -> Translator:
 
     def translate(text: str) -> str:
         module = import_optional("translators")
-        result = module.translate_text(
-            text,
-            translator="bing",
-            from_language=from_language,
-            to_language=to_language,
-        )
+        result = module.translate_text(text, translator="bing", from_language=from_language, to_language=to_language)
         return str(result)
 
     return translate
@@ -202,11 +166,7 @@ def _make_googletrans(source: str, target: str) -> Translator:
         module = import_optional("googletrans")
         with GOOGLETRANS_LOCK:
             client = module.Translator()
-            result = client.translate(
-                text,
-                src=source_lang,
-                dest=target_lang,
-            )
+            result = client.translate(text, src=source_lang, dest=target_lang)
             return str(result.text)
 
     return translate
@@ -223,11 +183,7 @@ def _make_pygoogletranslation(source: str, target: str) -> Translator:
             if translator_class is None:
                 raise RuntimeError("pygoogletranslation does not expose Translator")
             client = translator_class()
-            result = client.translate(
-                text,
-                src=source_lang,
-                dest=target_lang,
-            )
+            result = client.translate(text, src=source_lang, dest=target_lang)
             if hasattr(result, "text"):
                 return str(result.text)
             return str(result)
@@ -239,11 +195,7 @@ def _make_boto3(source: str, target: str) -> Translator:
     def translate(text: str) -> str:
         module = import_optional("boto3")
         client = module.client("translate")
-        result = client.translate_text(
-            Text=text,
-            SourceLanguageCode=source,
-            TargetLanguageCode=target,
-        )
+        result = client.translate_text(Text=text, SourceLanguageCode=source, TargetLanguageCode=target)
         return str(result["TranslatedText"])
 
     return translate
@@ -321,14 +273,7 @@ FACTORIES: dict[str, Callable[[str, str], Translator]] = {
     "azure": _make_azure,
 }
 
-FALLBACK_ORDER = [
-    "deepl",
-    "deep_translator",
-    "translate",
-    "translators_bing",
-    "googletrans",
-    "pygoogletranslation",
-]
+FALLBACK_ORDER = ["deepl", "deep_translator", "translate", "translators_bing", "googletrans", "pygoogletranslation"]
 
 
 def wait_for_request_slot(delay: float) -> None:
@@ -344,11 +289,7 @@ def wait_for_request_slot(delay: float) -> None:
         LAST_REQUEST_TIME = time.monotonic()
 
 
-def select_backend(
-    requested: str | None,
-    source: str,
-    target: str,
-) -> tuple[str, Translator]:
+def select_backend(requested: str | None, source: str, target: str) -> tuple[str, Translator]:
     candidates = [requested] if requested else FALLBACK_ORDER
     failures: list[str] = []
 
@@ -366,13 +307,7 @@ def select_backend(
         try:
             translator = factory(source, target)
 
-            if (
-                backend == "deepl"
-                and not os.environ.get(
-                    "DEEPL_API_KEY",
-                    "",
-                ).strip()
-            ):
+            if backend == "deepl" and not os.environ.get("DEEPL_API_KEY", "").strip():
                 raise RuntimeError("DEEPL_API_KEY is not set")
 
             logger.info("Using translator backend: {}", backend)
@@ -434,21 +369,11 @@ def load_results(path: Path, continue_mode: bool) -> dict[str, str]:
 def atomic_save(path: Path, results: dict[str, str]) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
 
-    fd, temporary_name = tempfile.mkstemp(
-        prefix=f".{path.name}.",
-        suffix=".tmp",
-        dir=str(path.parent),
-        text=True,
-    )
+    fd, temporary_name = tempfile.mkstemp(prefix=f".{path.name}.", suffix=".tmp", dir=str(path.parent), text=True)
 
     try:
         with os.fdopen(fd, "w", encoding="utf-8") as handle:
-            json.dump(
-                results,
-                handle,
-                ensure_ascii=False,
-                indent=2,
-            )
+            json.dump(results, handle, ensure_ascii=False, indent=2)
             handle.write("\n")
             handle.flush()
             os.fsync(handle.fileno())
@@ -471,11 +396,7 @@ def append_failed(path: Path, index: int) -> None:
 
 
 def translate_with_retry(
-    index: int,
-    text: str,
-    translator: Translator,
-    delay: float,
-    attempts: int = 3,
+    index: int, text: str, translator: Translator, delay: float, attempts: int = 3
 ) -> tuple[int, str]:
     last_error: Exception | None = None
 
@@ -490,20 +411,11 @@ def translate_with_retry(
             if translated.casefold() == text.casefold():
                 raise RuntimeError("translator returned identity output")
 
-            logger.debug(
-                "Translated chunk {} on attempt {}",
-                index,
-                attempt,
-            )
+            logger.debug("Translated chunk {} on attempt {}", index, attempt)
             return index, translated
         except Exception as exc:
             last_error = exc
-            logger.debug(
-                "Chunk {} attempt {} failed: {}",
-                index,
-                attempt,
-                exc,
-            )
+            logger.debug("Chunk {} attempt {} failed: {}", index, attempt, exc)
 
             if attempt < attempts:
                 time.sleep(2 ** (attempt - 1))
@@ -515,76 +427,18 @@ def translate_with_retry(
 
 
 def parse_args() -> argparse.Namespace:
-    parser = argparse.ArgumentParser(
-        description="Translate a text file in independently processed chunks.",
-    )
-    parser.add_argument(
-        "-i",
-        "--input",
-        default="input.txt",
-        help="Input text file.",
-    )
-    parser.add_argument(
-        "-o",
-        "--output",
-        default="chunks.json",
-        help="Output JSON file.",
-    )
-    parser.add_argument(
-        "--failed",
-        default="failed.txt",
-        help="Failed chunk indices file.",
-    )
-    parser.add_argument(
-        "-s",
-        "--source",
-        default="en",
-        help="Source language code.",
-    )
-    parser.add_argument(
-        "-t",
-        "--target",
-        default="fr",
-        help="Target language code.",
-    )
-    parser.add_argument(
-        "-b",
-        "--backend",
-        choices=sorted(FACTORIES),
-        default=None,
-        help="Translator backend.",
-    )
-    parser.add_argument(
-        "-w",
-        "--workers",
-        type=int,
-        default=2,
-        help="Number of concurrent translation workers.",
-    )
-    parser.add_argument(
-        "-d",
-        "--delay",
-        type=float,
-        default=0.5,
-        help="Minimum delay between requests.",
-    )
-    parser.add_argument(
-        "--chunk-size",
-        type=int,
-        default=2500,
-        help="Maximum chunk size in characters.",
-    )
-    parser.add_argument(
-        "--save-every",
-        type=int,
-        default=10,
-        help="Save JSON after every N completed chunks.",
-    )
-    parser.add_argument(
-        "--no-continue",
-        action="store_true",
-        help="Ignore an existing output file.",
-    )
+    parser = argparse.ArgumentParser(description="Translate a text file in independently processed chunks.")
+    parser.add_argument("-i", "--input", default="input.txt", help="Input text file.")
+    parser.add_argument("-o", "--output", default="chunks.json", help="Output JSON file.")
+    parser.add_argument("--failed", default="failed.txt", help="Failed chunk indices file.")
+    parser.add_argument("-s", "--source", default="en", help="Source language code.")
+    parser.add_argument("-t", "--target", default="fr", help="Target language code.")
+    parser.add_argument("-b", "--backend", choices=sorted(FACTORIES), default=None, help="Translator backend.")
+    parser.add_argument("-w", "--workers", type=int, default=2, help="Number of concurrent translation workers.")
+    parser.add_argument("-d", "--delay", type=float, default=0.5, help="Minimum delay between requests.")
+    parser.add_argument("--chunk-size", type=int, default=2500, help="Maximum chunk size in characters.")
+    parser.add_argument("--save-every", type=int, default=10, help="Save JSON after every N completed chunks.")
+    parser.add_argument("--no-continue", action="store_true", help="Ignore an existing output file.")
     return parser.parse_args()
 
 
@@ -616,11 +470,7 @@ def run(args: argparse.Namespace) -> int:
     chunks = split_chunks(text, args.chunk_size)
     results = load_results(output_path, not args.no_continue)
 
-    backend_name, translator = select_backend(
-        args.backend,
-        args.source,
-        args.target,
-    )
+    backend_name, translator = select_backend(args.backend, args.source, args.target)
 
     pending: list[tuple[int, str]] = [(index, chunk) for index, chunk in enumerate(chunks) if str(index) not in results]
 
@@ -638,18 +488,9 @@ def run(args: argparse.Namespace) -> int:
 
     completed_since_save = 0
 
-    with ThreadPoolExecutor(
-        max_workers=args.workers,
-        thread_name_prefix="translator",
-    ) as executor:
+    with ThreadPoolExecutor(max_workers=args.workers, thread_name_prefix="translator") as executor:
         futures: dict[Future[tuple[int, str]], int] = {
-            executor.submit(
-                translate_with_retry,
-                index,
-                chunk,
-                translator,
-                args.delay,
-            ): index
+            executor.submit(translate_with_retry, index, chunk, translator, args.delay): index
             for index, chunk in pending
         }
 
@@ -661,11 +502,7 @@ def run(args: argparse.Namespace) -> int:
                     result_index, translated = future.result()
                     results[str(result_index)] = translated
                     completed_since_save += 1
-                    logger.info(
-                        "Completed chunk {}/{}",
-                        result_index + 1,
-                        len(chunks),
-                    )
+                    logger.info("Completed chunk {}/{}", result_index + 1, len(chunks))
 
                     if completed_since_save >= args.save_every:
                         atomic_save(output_path, results)

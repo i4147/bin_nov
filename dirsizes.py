@@ -35,41 +35,11 @@ console = Console()
 def build_args() -> argparse.Namespace:
 
     parser = argparse.ArgumentParser(description="Find files/directories with the largest file footprint.")
-    parser.add_argument(
-        "--dir",
-        "-d",
-        type=Path,
-        required=True,
-        help="The directory to traverse recursively.",
-    )
-    parser.add_argument(
-        "--topk",
-        "-k",
-        type=int,
-        default=10,
-        help="Display top K largest items (default: 10).",
-    )
-    parser.add_argument(
-        "--exclude",
-        "-e",
-        type=Path,
-        nargs="*",
-        default=[],
-        help="Directories or files to ignore.",
-    )
-    parser.add_argument(
-        "--wordy",
-        "-w",
-        action="store_true",
-        help="Output permission warnings and skip notices.",
-    )
-    parser.add_argument(
-        "--recur_depth",
-        "-r",
-        type=int,
-        default=-1,
-        help="Maximum recursion depth (-1 for unlimited).",
-    )
+    parser.add_argument("--dir", "-d", type=Path, required=True, help="The directory to traverse recursively.")
+    parser.add_argument("--topk", "-k", type=int, default=10, help="Display top K largest items (default: 10).")
+    parser.add_argument("--exclude", "-e", type=Path, nargs="*", default=[], help="Directories or files to ignore.")
+    parser.add_argument("--wordy", "-w", action="store_true", help="Output permission warnings and skip notices.")
+    parser.add_argument("--recur_depth", "-r", type=int, default=-1, help="Maximum recursion depth (-1 for unlimited).")
     parser.add_argument(
         "--mode",
         "-m",
@@ -87,11 +57,7 @@ def build_args() -> argparse.Namespace:
 
 
 def scan_directory(
-    target_dir: Path,
-    exclude_paths: set[Path],
-    wordy: bool = False,
-    max_depth: int = -1,
-    current_depth: int = 0,
+    target_dir: Path, exclude_paths: set[Path], wordy: bool = False, max_depth: int = -1, current_depth: int = 0
 ) -> Generator[tuple[Path, list[Path], list[tuple[Path, int]]], None, None]:
 
     if target_dir in exclude_paths:
@@ -122,12 +88,7 @@ def scan_directory(
             yield from scan_directory(subdir, exclude_paths, wordy, max_depth, current_depth + 1)
 
 
-def print_results(
-    items: list[tuple[int, Path]],
-    total_bytes: int,
-    elapsed_time: float,
-    reverse: bool = False,
-) -> None:
+def print_results(items: list[tuple[int, Path]], total_bytes: int, elapsed_time: float, reverse: bool = False) -> None:
     from dh import fsz
 
     term_width = console.width

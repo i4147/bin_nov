@@ -367,11 +367,7 @@ class HumanHasher:
         return self.humanize(digest, words, separator), digest
 
     def hash(
-        self,
-        data: str | bytes,
-        algorithm: str = "sha256",
-        words: int = 4,
-        separator: str = "-",
+        self, data: str | bytes, algorithm: str = "sha256", words: int = 4, separator: str = "-"
     ) -> tuple[str, str]:
 
         if isinstance(data, str):
@@ -422,36 +418,16 @@ def main() -> None:
     parser = argparse.ArgumentParser(description="Human-readable UUID/hash tool")
     parser.add_argument("-u", "--uuid", action="store_true", help="Generate a human-readable UUID")
     parser.add_argument(
-        "-U",
-        "--uuid5",
-        nargs=2,
-        metavar=("NAMESPACE", "NAME"),
-        help="Generate a human-readable UUIDv5",
+        "-U", "--uuid5", nargs=2, metavar=("NAMESPACE", "NAME"), help="Generate a human-readable UUIDv5"
     )
     parser.add_argument(
-        "-i",
-        "--uuid3",
-        nargs=2,
-        metavar=("NAMESPACE", "NAME"),
-        help="Generate a human-readable UUIDv3",
+        "-i", "--uuid3", nargs=2, metavar=("NAMESPACE", "NAME"), help="Generate a human-readable UUIDv3"
     )
     parser.add_argument("-h", "--humanize", metavar="HEX", help="Humanize a hex digest")
     parser.add_argument("-H", "--humanize-bytes", metavar="TEXT", help="Humanize UTF-8 text")
-    parser.add_argument(
-        "-v",
-        "--verify",
-        nargs="+",
-        metavar="ARG",
-        help="Verify a phrase against a hex digest",
-    )
+    parser.add_argument("-v", "--verify", nargs="+", metavar="ARG", help="Verify a phrase against a hex digest")
     parser.add_argument("-d", "--dehumanize", metavar="PHRASE", help="Convert a phrase back to hex")
-    parser.add_argument(
-        "-e",
-        "--entropy",
-        type=int,
-        metavar="WORDS",
-        help="Show entropy bits for given word count",
-    )
+    parser.add_argument("-e", "--entropy", type=int, metavar="WORDS", help="Show entropy bits for given word count")
     parser.add_argument("-a", "--hash", metavar="TEXT", help="Hash text and humanize")
     parser.add_argument("-A", "--algorithm", default="sha256", help="Hash algorithm (default: sha256)")
     parser.add_argument("-f", "--file", metavar="PATH", help="Read input from file")
@@ -523,19 +499,13 @@ def main() -> None:
                     print("error: file is not valid UTF-8 text", file=sys.stderr)
                     sys.exit(1)
                 if len(args.verify) != 1:
-                    print(
-                        "error: --verify with --file expects exactly one PHRASE argument",
-                        file=sys.stderr,
-                    )
+                    print("error: --verify with --file expects exactly one PHRASE argument", file=sys.stderr)
                     sys.exit(1)
                 hexdigest = file_text.strip()
                 phrase = args.verify[0]
             else:
                 if len(args.verify) != 2:
-                    print(
-                        "error: --verify expects HEX and PHRASE, or use --file with PHRASE",
-                        file=sys.stderr,
-                    )
+                    print("error: --verify expects HEX and PHRASE, or use --file with PHRASE", file=sys.stderr)
                     sys.exit(1)
                 hexdigest, phrase = args.verify
             ok = hasher.verify(hexdigest, phrase, words=args.words, separator=args.separator)
@@ -554,12 +524,7 @@ def main() -> None:
                 data: str | bytes = file_bytes
             else:
                 data = args.hash
-            phrase, digest = hasher.hash(
-                data,
-                algorithm=args.algorithm,
-                words=args.words,
-                separator=args.separator,
-            )
+            phrase, digest = hasher.hash(data, algorithm=args.algorithm, words=args.words, separator=args.separator)
             results.append({"phrase": format_phrase(phrase), "digest": digest})
         else:
             parser.print_help()

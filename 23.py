@@ -29,24 +29,9 @@ def is_python_file(path: Path) -> bool:
 def process_file(path: str | Path) -> None:
     path = Path(path)
     print(f"[OK] {path.name}")
-    cmd = [
-        "ruff",
-        "check",
-        "--fix",
-        "--unsafe-fixes",
-        "--line-length",
-        "120",
-        "--quiet",
-        str(path),
-    ]
+    cmd = ["ruff", "check", "--fix", "--unsafe-fixes", "--line-length", "120", "--quiet", str(path)]
     rc_check, out_check, err_check = runcmd(cmd, show_output=True)
-    format_cmd = [
-        "ruff",
-        "format",
-        "--config",
-        "/data/data/com.termux/files/home/.config/ruff/ruff.toml",
-        str(path),
-    ]
+    format_cmd = ["ruff", "format", "--config", "/data/data/com.termux/files/home/.config/ruff/ruff.toml", str(path)]
     rc_fmt, _out_fmt, err_fmt = runcmd(format_cmd, show_output=True)
     output = []
     if rc_check != 0 or err_check.strip():

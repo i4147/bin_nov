@@ -2,6 +2,7 @@
 """
 A lightweight Python implementation of termimage.
 Displays images directly in the terminal using ANSI escape codes.
+
 """
 
 import argparse
@@ -32,12 +33,7 @@ def load_ppm(path: Path):
                 continue
             header.extend(line.split())
 
-        fmt, width, height, max_val = (
-            header[0],
-            int(header[1]),
-            int(header[2]),
-            int(header[3]),
-        )
+        fmt, width, height, max_val = (header[0], int(header[1]), int(header[2]), int(header[3]))
         data = f.read()
 
     pixels = []
@@ -150,10 +146,7 @@ def main():
         elif is_image_file(path):
             target_images.append(path)
         else:
-            print(
-                f"Warning: '{path}' is not a directory or supported image file.",
-                file=sys.stderr,
-            )
+            print(f"Warning: '{path}' is not a directory or supported image file.", file=sys.stderr)
 
     if not target_images:
         print("No image files found.")

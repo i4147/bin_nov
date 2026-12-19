@@ -5,20 +5,17 @@ pybat.py — a Python port of the Rust `bat` crate.
 A `cat` clone with syntax highlighting, line numbers, Git modification
 markers, and pretty file headers.
 
-Install dependencies:
-    pip install pygments
+Install dependencies: pip install pygments
 
 Usage:
     python pybat.py [OPTIONS] [FILE...]
 
 Examples:
-    python pybat.py main.py
-    python pybat.py -n -r 10:40 app.rs
-    python pybat.py --plain README.md
-    python pybat.py -H 12 -H 20 config.yaml
-    cat file.py | python pybat.py -l python -
-    python pybat.py --list-languages
-    python pybat.py --list-themes
+    python pybat.py main.py python pybat.py -n -r 10:40 app.rs python
+    pybat.py --plain README.md python pybat.py -H 12 -H 20 config.yaml
+    cat file.py | python pybat.py -l python - python pybat.py
+    --list-languages python pybat.py --list-themes
+
 """
 
 from __future__ import annotations
@@ -91,13 +88,7 @@ class GitDiffCalculator:
             return
         try:
             top = subprocess.run(
-                [
-                    "git",
-                    "-C",
-                    str(self.path.parent),
-                    "rev-parse",
-                    "--show-toplevel",
-                ],
+                ["git", "-C", str(self.path.parent), "rev-parse", "--show-toplevel"],
                 capture_output=True,
                 text=True,
                 timeout=5,
@@ -105,16 +96,7 @@ class GitDiffCalculator:
             if top.returncode != 0:
                 return
             result = subprocess.run(
-                [
-                    "git",
-                    "-C",
-                    str(self.path.parent),
-                    "diff",
-                    "--no-color",
-                    "-U0",
-                    "--",
-                    self.path.name,
-                ],
+                ["git", "-C", str(self.path.parent), "diff", "--no-color", "-U0", "--", self.path.name],
                 capture_output=True,
                 text=True,
                 timeout=5,
@@ -291,10 +273,7 @@ def read_input(path: str):
         print(f"pybat: {path}: {e}", file=sys.stderr)
         sys.exit(1)
     if b"\x00" in data[:8192]:
-        print(
-            f"pybat: {path}: binary file detected, use --plain to force display",
-            file=sys.stderr,
-        )
+        print(f"pybat: {path}: binary file detected, use --plain to force display", file=sys.stderr)
         sys.exit(1)
     try:
         return p, data.decode("utf-8")
@@ -314,17 +293,13 @@ def list_themes():
 
 def build_arg_parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(
-        prog="pybat",
-        description="A Python port of the Rust `bat` crate — cat clone with syntax highlighting.",
+        prog="pybat", description="A Python port of the Rust `bat` crate — cat clone with syntax highlighting."
     )
     p.add_argument("files", nargs="*", help="Files to display (use '-' for stdin)")
     p.add_argument("-l", "--language", help="Set the language for syntax highlighting")
     p.add_argument("--theme", default="monokai", help="Color theme (see --list-themes)")
     p.add_argument(
-        "-p",
-        "--plain",
-        action="store_true",
-        help="Plain output: no line numbers, header, grid or git markers",
+        "-p", "--plain", action="store_true", help="Plain output: no line numbers, header, grid or git markers"
     )
     p.add_argument(
         "--style",
@@ -332,18 +307,9 @@ def build_arg_parser() -> argparse.ArgumentParser:
         choices=["full", "plain", "numbers", "grid", "header", "changes"],
         help="Output style",
     )
+    p.add_argument("-r", "--line-range", help="Only show given line range, e.g. '30:40', '30:', ':40'")
     p.add_argument(
-        "-r",
-        "--line-range",
-        help="Only show given line range, e.g. '30:40', '30:', ':40'",
-    )
-    p.add_argument(
-        "-H",
-        "--highlight-line",
-        action="append",
-        default=[],
-        type=int,
-        help="Highlight a specific line (repeatable)",
+        "-H", "--highlight-line", action="append", default=[], type=int, help="Highlight a specific line (repeatable)"
     )
     p.add_argument("--paging", default="auto", choices=["auto", "always", "never"])
     p.add_argument("--color", default="auto", choices=["auto", "always", "never"])
@@ -365,12 +331,7 @@ def config_from_args(args) -> BatConfig:
         highlight_lines=set(args.highlight_line),
     )
 
-    style_reset = {
-        "show_numbers": False,
-        "show_grid": False,
-        "show_header": False,
-        "show_changes": False,
-    }
+    style_reset = {"show_numbers": False, "show_grid": False, "show_header": False, "show_changes": False}
     if args.style == "plain":
         cfg.plain = True
     elif args.style in ("numbers", "grid", "header", "changes"):

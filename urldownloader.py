@@ -30,10 +30,7 @@ __version__: str = "1.0.5"
 class SaveToDisk:
     def __init__(self, file_path: Path, url: str) -> None:
 
-        self._temp_path: Path = Path(
-            gettempdir(),
-            sha224(bytes(url, encoding="UTF-8")).hexdigest() + file_path.suffix,
-        )
+        self._temp_path: Path = Path(gettempdir(), sha224(bytes(url, encoding="UTF-8")).hexdigest() + file_path.suffix)
         self._file_path: Path = file_path
 
     def _move_temporary(self, url: str) -> bool:
@@ -62,13 +59,7 @@ class SaveToDisk:
         return self._move_temporary(url)
 
 
-def _get_url_data(
-    url: str,
-    get_function: Callable[..., Any],
-    tries: int,
-    timeout: int,
-    wait: int,
-) -> Optional[Any]:
+def _get_url_data(url: str, get_function: Callable[..., Any], tries: int, timeout: int, wait: int) -> Optional[Any]:
     from loguru import logger
 
     for i in range(wait, tries):
@@ -112,23 +103,11 @@ def save_file(
     if path.exists():
         logger.info("File exists %s" % file_name)
         return True
-    return bool(
-        _get_url_data(
-            url,
-            save_class(file_path=path, url=url).get,
-            tries=tries,
-            timeout=timeout,
-            wait=wait,
-        )
-    )
+    return bool(_get_url_data(url, save_class(file_path=path, url=url).get, tries=tries, timeout=timeout, wait=wait))
 
 
 def get_resource(
-    url: str,
-    timeout: int = 4,
-    wait: int = 2,
-    tries: int = 10,
-    get_function: Callable[..., Response] = get,
+    url: str, timeout: int = 4, wait: int = 2, tries: int = 10, get_function: Callable[..., Response] = get
 ) -> Optional[str]:
     data = _get_url_data(url, get_function, tries=tries, timeout=timeout, wait=wait)
     if data:

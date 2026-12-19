@@ -71,25 +71,11 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     parser = argparse.ArgumentParser(description="Extract JSON keys or values to a text file.")
     parser.add_argument("input", type=Path, help="Path to input JSON file")
     parser.add_argument(
-        "-o",
-        "--output",
-        type=Path,
-        default=None,
-        help="Output text file (default: keys.txt or values.txt)",
+        "-o", "--output", type=Path, default=None, help="Output text file (default: keys.txt or values.txt)"
     )
     mode = parser.add_mutually_exclusive_group()
-    mode.add_argument(
-        "-k",
-        "--keys",
-        action="store_true",
-        help="Extract keys to keys.txt (default)",
-    )
-    mode.add_argument(
-        "-v",
-        "--values",
-        action="store_true",
-        help="Extract values to values.txt",
-    )
+    mode.add_argument("-k", "--keys", action="store_true", help="Extract keys to keys.txt (default)")
+    mode.add_argument("-v", "--values", action="store_true", help="Extract values to values.txt")
     parser.add_argument("-s", "--sort", action="store_true", help="Sort output lines")
     return parser.parse_args(argv)
 

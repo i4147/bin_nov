@@ -83,10 +83,7 @@ def convert(image_path: Path, columns: int, scale: float, invert: Any, threshold
                         cx = (cell_x * CELL_WIDTH + DOT_X[dx]) * scale
                         cy = (cell_y * CELL_HEIGHT + DOT_Y[dy]) * scale
                         radius = scale
-                        draw.ellipse(
-                            (cx - radius, cy - radius, cx + radius, cy + radius),
-                            fill="black",
-                        )
+                        draw.ellipse((cx - radius, cy - radius, cx + radius, cy + radius), fill="black")
             characters.append(chr(0x2800 + bits))
         lines.append("".join(characters))
     return "\n".join(lines) + "\n", canvas
@@ -101,24 +98,14 @@ def main() -> None:
     parser.add_argument("-o", "--output", type=Path, help="output PNG (default: INPUT_braille.png)")
     parser.add_argument("-t", "--text", type=Path, help="also save Braille text to a UTF-8 file")
     parser.add_argument(
-        "-w",
-        "--width",
-        type=positive_int,
-        default=64,
-        help="width in Braille characters (default: 64)",
+        "-w", "--width", type=positive_int, default=64, help="width in Braille characters (default: 64)"
     )
     parser.add_argument("-s", "--scale", type=positive_int, default=2, help="PNG pixel scale (default: 2)")
     parser.add_argument(
-        "-i",
-        "--invert",
-        action="store_true",
-        help="make light image areas produce dots instead of dark areas",
+        "-i", "--invert", action="store_true", help="make light image areas produce dots instead of dark areas"
     )
     parser.add_argument(
-        "-T",
-        "--threshold",
-        type=threshold_int,
-        help="disable dithering and use this brightness cutoff (0-255)",
+        "-T", "--threshold", type=threshold_int, help="disable dithering and use this brightness cutoff (0-255)"
     )
     args = parser.parse_args()
 
@@ -137,10 +124,7 @@ def main() -> None:
         try:
             sys.stdout.write(text)
         except UnicodeEncodeError:
-            print(
-                "Could not print Braille in this terminal; use --text to save it as UTF-8.",
-                file=sys.stderr,
-            )
+            print("Could not print Braille in this terminal; use --text to save it as UTF-8.", file=sys.stderr)
         print(f"Saved PNG: {output}", file=sys.stderr)
         if args.text:
             print(f"Saved text: {args.text}", file=sys.stderr)

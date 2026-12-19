@@ -13,11 +13,7 @@ def get_repo_status(repo_path: Path) -> tuple[Path, bool, str | None]:
         if not git_dir.exists() or not git_dir.is_dir():
             return (repo_path, False, "Not a git repository")
         result = subprocess.run(
-            ["git", "status", "--porcelain"],
-            cwd=repo_path,
-            capture_output=True,
-            text=True,
-            timeout=5,
+            ["git", "status", "--porcelain"], cwd=repo_path, capture_output=True, text=True, timeout=5
         )
         if result.returncode != 0:
             return (repo_path, False, f"Git error: {result.stderr.strip()}")

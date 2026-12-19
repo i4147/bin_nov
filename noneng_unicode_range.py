@@ -27,19 +27,12 @@ ARABIC_PERSIAN_RANGES: list[tuple[int, int]] = [
     (0xFE70, 0xFEFF),
 ]
 
-CJK_RANGES: list[tuple[int, int]] = [
-    (0x4E00, 0x9FFF),
-    (0x3400, 0x4DBF),
-]
+CJK_RANGES: list[tuple[int, int]] = [(0x4E00, 0x9FFF), (0x3400, 0x4DBF)]
 
 HIRAGANA_RANGE: tuple[int, int] = (0x3040, 0x309F)
 KATAKANA_RANGE: tuple[int, int] = (0x30A0, 0x30FF)
 
-HANGUL_RANGES: list[tuple[int, int]] = [
-    (0xAC00, 0xD7AF),
-    (0x1100, 0x11FF),
-    (0x3130, 0x318F),
-]
+HANGUL_RANGES: list[tuple[int, int]] = [(0xAC00, 0xD7AF), (0x1100, 0x11FF), (0x3130, 0x318F)]
 
 
 def _in_ranges(code: int, ranges: list[tuple[int, int]]) -> bool:
@@ -114,11 +107,7 @@ def process_file(path: Path, root: Path) -> dict | None:
     rel = path.relative_to(root).as_posix()
     sample = extract_sample(text)
 
-    result = {
-        "path": rel,
-        "scripts": sorted(scripts),
-        "sample": sample,
-    }
+    result = {"path": rel, "scripts": sorted(scripts), "sample": sample}
     return result
 
 

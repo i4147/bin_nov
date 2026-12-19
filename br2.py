@@ -1,5 +1,12 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""Compress each non-hidden subdirectory as `<name>.tar.br` and each regular file as `<name>.br` in the current directory: build tar archives in memory, Brotli-compress with quality 11 in chunks of 64 KiB, run both job types through `multiprocessing.pool.starmap` on a fixed pool of 8 workers, and log with loguru."""
+"""
+Compress each non-hidden subdirectory as `<name>.tar.br` and each
+regular file as `<name>.br` in the current directory: build tar
+archives in memory, Brotli-compress with quality 11 in chunks of 64
+KiB, run both job types through `multiprocessing.pool.starmap` on a
+fixed pool of 8 workers, and log with loguru.
+
+"""
 
 import io
 import tarfile
@@ -67,20 +74,10 @@ def main() -> None:
         logger.info("No files or subdirectories found to compress.")
         return
 
-    logger.info(
-        "🚀 Found {} subdirs to TAR+BR, and {} files to BR.",
-        len(subdirs),
-        len(files),
-    )
-    logger.info(
-        "⚡ Starting parallel processing pool (Quality Level: {})...",
-        BROTLI_QUALITY,
-    )
+    logger.info("🚀 Found {} subdirs to TAR+BR, and {} files to BR.", len(subdirs), len(files))
+    logger.info("⚡ Starting parallel processing pool (Quality Level: {})...", BROTLI_QUALITY)
 
-    jobs: list[tuple[Path, bool]] = [
-        *((d, True) for d in subdirs),
-        *((f, False) for f in files),
-    ]
+    jobs: list[tuple[Path, bool]] = [*((d, True) for d in subdirs), *((f, False) for f in files)]
 
     success_count: int = 0
     error_count: int = 0
@@ -94,11 +91,7 @@ def main() -> None:
                 logger.error("❌ {}", error)
                 error_count += 1
 
-    logger.info(
-        "🎉 Done. {} succeeded, {} failed.",
-        success_count,
-        error_count,
-    )
+    logger.info("🎉 Done. {} succeeded, {} failed.", success_count, error_count)
 
 
 if __name__ == "__main__":

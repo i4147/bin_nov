@@ -1,13 +1,16 @@
 #!/data/data/com.termux/files/usr/bin/env python
 """
 Reinstall Termux packages listed in keys.txt
-Usage: python reinstall_pkgs.py <pkg_file> [--reset]
 
-Progress is saved to <pkg_file>.progress. If the script is interrupted,
-re-run it to continue from where it left off. Use --reset to start over.
+Usage:
+    python reinstall_pkgs.py <pkg_file> [--reset] Progress is saved to
+    <pkg_file>.progress.
+    If the script is interrupted, re-run it to continue from where it
+    left off.
+    Use --reset to start over.
+    Cached .deb files under the apt archives dir are deleted after
+    each package to save disk space.
 
-Cached .deb files under the apt archives dir are deleted after each
-package to save disk space.
 """
 
 from __future__ import annotations
@@ -61,11 +64,7 @@ def save_progress(progress_file: Path, progress: dict[str, Any]) -> None:
 
 
 def cleanup_deb(pkg: str) -> list[Path]:
-    patterns: list[str] = [
-        f"{pkg}_*.deb",
-        f"{pkg}-*.deb",
-        f"{pkg}.deb",
-    ]
+    patterns: list[str] = [f"{pkg}_*.deb", f"{pkg}-*.deb", f"{pkg}.deb"]
     removed: list[Path] = []
     for pat in patterns:
         for path_str in glob.glob(str(APT_ARCHIVES / pat)):
@@ -81,14 +80,7 @@ def cleanup_deb(pkg: str) -> list[Path]:
 
 
 def reinstall(pkg: str) -> None:
-    cmd: list[str] = [
-        "apt",
-        "-qq",
-        "install",
-        "-y",
-        "--reinstall",
-        pkg,
-    ]
+    cmd: list[str] = ["apt", "-qq", "install", "-y", "--reinstall", pkg]
     runcmd(cmd, show_output=True)
 
 

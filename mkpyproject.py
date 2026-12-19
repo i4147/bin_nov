@@ -1,8 +1,13 @@
 #!/data/data/com.termux/files/usr/bin/env python
 
-"""Generate a pyproject.toml from an unpacked wheel's .dist-info directory.
+"""
+Generate a pyproject.toml from an unpacked wheel's .dist-info
+directory.
 
-Reads METADATA from *.dist-info, maps the core fields (name, version, dependencies, ...) to [project] TOML and writes pyproject.toml; .dist-info handling is configurable (keep/backup/remove).
+Reads METADATA from *.dist-info, maps the core fields (name, version,
+dependencies, ...) to [project] TOML and writes pyproject.toml;
+.dist-info handling is configurable (keep/backup/remove).
+
 """
 
 from __future__ import annotations
@@ -61,10 +66,7 @@ def _write_text_atomic(path: Path, content: str) -> None:
 
 
 def handle_data_folder(
-    base_dir: Path,
-    *,
-    overwrite: bool = False,
-    dry_run: bool = False,
+    base_dir: Path, *, overwrite: bool = False, dry_run: bool = False
 ) -> tuple[dict[str, list[str]], list[str]]:
     """Unpacks standard .data subdirectories into the root so setuptools finds them."""
 
@@ -139,12 +141,7 @@ def detect_top_level_modules(base_dir: Path, exclude_names: set[str]) -> list[st
     return sorted(py_modules)
 
 
-def preserve_wheel_tags(
-    base_dir: Path,
-    dist_info: Path,
-    *,
-    dry_run: bool = False,
-) -> list[str] | None:
+def preserve_wheel_tags(base_dir: Path, dist_info: Path, *, dry_run: bool = False) -> list[str] | None:
     """Reads *.dist-info/WHEEL and writes [bdist_wheel] options to setup.cfg."""
 
     wheel_file = dist_info / "WHEEL"
@@ -325,11 +322,7 @@ def generate_pyproject(
             lines.append(f"{toml_str(k)} = {toml_str(v)}")
 
     # 8. Setuptools configuration
-    lines.extend([
-        "",
-        "[tool.setuptools]",
-        "include-package-data = true",
-    ])
+    lines.extend(["", "[tool.setuptools]", "include-package-data = true"])
     if py_modules:
         lines.append(f"py-modules = {toml_list(py_modules)}")
     if script_files:
@@ -343,11 +336,7 @@ def generate_pyproject(
     ])
 
     if preserved_tags:
-        lines.extend([
-            "",
-            "[tool.setuptools.package-data]",
-            '"*" = ["*.so", "*.so.*", "*.pyd", "*.dylib", "*.dll"]',
-        ])
+        lines.extend(["", "[tool.setuptools.package-data]", '"*" = ["*.so", "*.so.*", "*.pyd", "*.dylib", "*.dll"]'])
 
     if data_files_map:
         lines.extend(["", "[tool.setuptools.data-files]"])
@@ -399,23 +388,12 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
         help="How to handle *.dist-info after generating pyproject.toml (default: backup).",
     )
     parser.add_argument(
-        "-o",
-        "--overwrite",
-        action="store_true",
-        help="Overwrite existing files when unpacking .data subdirectories.",
+        "-o", "--overwrite", action="store_true", help="Overwrite existing files when unpacking .data subdirectories."
     )
     parser.add_argument(
-        "-n",
-        "--dry-run",
-        action="store_true",
-        help="Preview actions without modifying or writing files on disk.",
+        "-n", "--dry-run", action="store_true", help="Preview actions without modifying or writing files on disk."
     )
-    parser.add_argument(
-        "-q",
-        "--quiet",
-        action="store_true",
-        help="Suppress informational status output.",
-    )
+    parser.add_argument("-q", "--quiet", action="store_true", help="Suppress informational status output.")
     return parser.parse_args(argv)
 
 

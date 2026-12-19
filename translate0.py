@@ -18,11 +18,7 @@ RETRY_ATTEMPTS: Final[int] = 4
 RETRY_DELAY: Final[float] = 0.6
 MAX_CHUNK_SIZE: Final[int] = 2000
 
-logging.basicConfig(
-    level=logging.INFO,
-    format="%(asctime)s [%(levelname)s] %(message)s",
-    datefmt="%H:%M:%S",
-)
+logging.basicConfig(level=logging.INFO, format="%(asctime)s [%(levelname)s] %(message)s", datefmt="%H:%M:%S")
 logger = logging.getLogger(__name__)
 
 
@@ -181,10 +177,7 @@ def main() -> None:
         help="SQLite DB path for cache (default: ~/.translate/translate.db)",
     )
     parser.add_argument(
-        "--max-workers",
-        type=int,
-        default=MAX_WORKERS,
-        help=f"Max worker threads (default: {MAX_WORKERS})",
+        "--max-workers", type=int, default=MAX_WORKERS, help=f"Max worker threads (default: {MAX_WORKERS})"
     )
     parser.add_argument(
         "--max-chunk-size",
@@ -325,11 +318,7 @@ def main() -> None:
                                     results[line] = t
                                     to_cache[line] = t
                                 except Exception as e:
-                                    logger.error(
-                                        "Per-line fallback failed for '%s': %s",
-                                        line[:50],
-                                        e,
-                                    )
+                                    logger.error("Per-line fallback failed for '%s': %s", line[:50], e)
                                     results[line] = line
                                     to_cache[line] = line
                         print(
@@ -341,8 +330,7 @@ def main() -> None:
                         )
                     else:
                         logger.error(
-                            "Failed to translate chunk starting with: %s",
-                            (chunk[0][:60] + "...") if chunk else "",
+                            "Failed to translate chunk starting with: %s", (chunk[0][:60] + "...") if chunk else ""
                         )
 
                         for line in chunk:

@@ -20,10 +20,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import TYPE_CHECKING
 
-FEEDS: dict[str, str] = {
-    "updates": "https://pypi.org/rss/updates.xml",
-    "packages": "https://pypi.org/rss/packages.xml",
-}
+FEEDS: dict[str, str] = {"updates": "https://pypi.org/rss/updates.xml", "packages": "https://pypi.org/rss/packages.xml"}
 SIMPLE_INDEX: str = "https://pypi.org/simple/"
 
 
@@ -109,16 +106,10 @@ def cmd_latest(args: argparse.Namespace) -> int:
     fmt: str = args.format or "json"
     output: Path = args.output or Path(f"pypi_{args.feed}.{fmt}")
     if fmt == "json":
-        atomic_write(
-            output,
-            json.dumps([asdict(p) for p in shown], indent=2, ensure_ascii=False) + "\n",
-        )
+        atomic_write(output, json.dumps([asdict(p) for p in shown], indent=2, ensure_ascii=False) + "\n")
     elif fmt == "csv":
         with output.open("w", newline="", encoding="utf-8") as handle:
-            writer = csv.DictWriter(
-                handle,
-                fieldnames=list(asdict(shown[0]).keys()) if shown else ["package_name"],
-            )
+            writer = csv.DictWriter(handle, fieldnames=list(asdict(shown[0]).keys()) if shown else ["package_name"])
             writer.writeheader()
             for pkg in shown:
                 writer.writerow(asdict(pkg))
@@ -236,11 +227,7 @@ def build_parser() -> argparse.ArgumentParser:
     sub = parser.add_subparsers(dest="command", required=True)
     la = sub.add_parser("latest", help="Newest packages/releases (RSS)")
     la.add_argument(
-        "-F",
-        "--feed",
-        choices=sorted(FEEDS),
-        default="updates",
-        help="updates: new releases; packages: new projects",
+        "-F", "--feed", choices=sorted(FEEDS), default="updates", help="updates: new releases; packages: new projects"
     )
     la.add_argument("-n", "--limit", "--num-packages", type=int, default=None, dest="limit")
     la.add_argument("-f", "--format", choices=("json", "csv", "txt"), default=None)

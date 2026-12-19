@@ -203,17 +203,7 @@ def cmd_trim_audio(args: argparse.Namespace) -> int:
         duration: float = float(probe.stdout.strip())
         start: float = max(0.0, duration - seconds)
         subprocess.run(
-            [
-                ffmpeg,
-                "-y",
-                "-ss",
-                str(start),
-                "-i",
-                str(args.input),
-                "-b:a",
-                args.bitrate,
-                str(output),
-            ],
+            [ffmpeg, "-y", "-ss", str(start), "-i", str(args.input), "-b:a", args.bitrate, str(output)],
             check=True,
             capture_output=True,
         )
@@ -222,10 +212,7 @@ def cmd_trim_audio(args: argparse.Namespace) -> int:
     try:
         from moviepy import AudioFileClip
     except ImportError:
-        print(
-            "Error: need ffmpeg/ffprobe or moviepy (pip install moviepy).",
-            file=sys.stderr,
-        )
+        print("Error: need ffmpeg/ffprobe or moviepy (pip install moviepy).", file=sys.stderr)
         return 1
     clip: Any = AudioFileClip(str(args.input))
     start_at: float = max(0.0, float(clip.duration) - seconds)
@@ -252,19 +239,9 @@ def build_parser() -> argparse.ArgumentParser:
     lo.set_defaults(handler=cmd_logs)
     hi = sub.add_parser("history", help="Deduplicate + de-junk a shell history file")
     hi.add_argument("-f", "--file", type=Path, default=BASH_HISTORY)
+    hi.add_argument("-d", "--drop", nargs="*", default=[], metavar="TEXT", help="Drop lines containing TEXT")
     hi.add_argument(
-        "-d",
-        "--drop",
-        nargs="*",
-        default=[],
-        metavar="TEXT",
-        help="Drop lines containing TEXT",
-    )
-    hi.add_argument(
-        "-k",
-        "--keep-cd-printf",
-        action="store_true",
-        help=f"Keep the original junk pattern {DEFAULT_DROP!r}",
+        "-k", "--keep-cd-printf", action="store_true", help=f"Keep the original junk pattern {DEFAULT_DROP!r}"
     )
     hi.add_argument("-b", "--backup", action="store_true")
     hi.add_argument("-n", "--dry-run", action="store_true")

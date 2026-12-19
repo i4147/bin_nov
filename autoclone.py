@@ -110,10 +110,7 @@ def clone_repo(repo):
     try:
         print(f"  🔄 Cloning {repo}...")
         result = subprocess.run(
-            ["git", "clone", "--depth", "1", clone_url],
-            capture_output=True,
-            text=True,
-            timeout=120,
+            ["git", "clone", "--depth", "1", clone_url], capture_output=True, text=True, timeout=120
         )
         if result.returncode == 0:
             print(f"  ✅ Successfully cloned {repo_name}")

@@ -1,5 +1,9 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""Refactor cprint(text, 'color') -> cprint(text, color='color') in-place."""
+"""
+Refactor cprint(text, 'color') -> cprint(text, color='color')
+in-place.
+
+"""
 
 import argparse
 import difflib
@@ -10,16 +14,7 @@ from multiprocessing import Pool
 
 # Allowed color names (lowercase); matching is case-insensitive and the
 # original casing is preserved in the output.
-COLORS = (
-    "cyan",
-    "white",
-    "dim",
-    "blue",
-    "yellow",
-    "green",
-    "red",
-    "magenta",
-)
+COLORS = ("cyan", "white", "dim", "blue", "yellow", "green", "red", "magenta")
 _COLOR_ALT = "|".join(COLORS)
 
 # matches: cprint( <args...>, 'color' )  with the last arg being a bare string color
@@ -77,10 +72,7 @@ def _color_enabled(stream) -> bool:
 
 def colored_diff(path: Path, old: str, new: str, use_color: bool) -> str:
     diff = difflib.unified_diff(
-        old.splitlines(keepends=True),
-        new.splitlines(keepends=True),
-        fromfile=f"a/{path}",
-        tofile=f"b/{path}",
+        old.splitlines(keepends=True), new.splitlines(keepends=True), fromfile=f"a/{path}", tofile=f"b/{path}"
     )
     lines = []
     for line in diff:
@@ -107,20 +99,11 @@ def main():
     parser = argparse.ArgumentParser(description="Refactor cprint(text, 'color') -> cprint(text, color='color').")
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument(
-        "--check",
-        action="store_true",
-        help="Report files that would change; exit non-zero if any would change.",
+        "--check", action="store_true", help="Report files that would change; exit non-zero if any would change."
     )
+    mode.add_argument("-w", "--write", action="store_true", help="Apply the refactor in-place.")
     mode.add_argument(
-        "-w",
-        "--write",
-        action="store_true",
-        help="Apply the refactor in-place.",
-    )
-    mode.add_argument(
-        "--diff",
-        action="store_true",
-        help="Show a unified diff of the changes (colored when stdout is a TTY).",
+        "--diff", action="store_true", help="Show a unified diff of the changes (colored when stdout is a TTY)."
     )
     args = parser.parse_args()
 

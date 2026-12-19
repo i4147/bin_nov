@@ -15,14 +15,7 @@ from typing import TYPE_CHECKING
 
 DEFAULT_WORKERS: int = 8
 SNIFF_BYTES: int = 8192
-SKIP_DIRS: frozenset[str] = frozenset({
-    ".git",
-    "__pycache__",
-    ".pytest_cache",
-    ".mypy_cache",
-    "venv",
-    ".venv",
-})
+SKIP_DIRS: frozenset[str] = frozenset({".git", "__pycache__", ".pytest_cache", ".mypy_cache", "venv", ".venv"})
 
 
 def is_binary(path: Path) -> bool:
@@ -99,23 +92,11 @@ def build_parser() -> argparse.ArgumentParser:
     sub = parser.add_subparsers(dest="command", required=True)
     conv = sub.add_parser("convert", help="Convert CRLF <-> LF in text files")
     conv.add_argument("paths", nargs="*", type=Path, help="Files or dirs (default: current dir)")
-    conv.add_argument(
-        "-t",
-        "--to",
-        choices=("unix", "dos"),
-        default="unix",
-        help="Target endings (default: unix)",
-    )
+    conv.add_argument("-t", "--to", choices=("unix", "dos"), default="unix", help="Target endings (default: unix)")
     conv.add_argument("-n", "--dry-run", action="store_true", help="Report only")
     conv.add_argument("-q", "--quiet", action="store_true", help="Only print the summary")
     conv.add_argument("-v", "--verbose", action="store_true", help="Also list unchanged files")
-    conv.add_argument(
-        "-j",
-        "--workers",
-        type=int,
-        default=DEFAULT_WORKERS,
-        help="Workers (default: 8)",
-    )
+    conv.add_argument("-j", "--workers", type=int, default=DEFAULT_WORKERS, help="Workers (default: 8)")
     conv.set_defaults(handler=cmd_convert)
     return parser
 

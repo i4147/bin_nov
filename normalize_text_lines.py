@@ -18,13 +18,7 @@ def normalize_file_in_place(path: Path) -> None:
     with (
         path.open("r", encoding="utf-8", newline="") as source,
         tempfile.NamedTemporaryFile(
-            "w",
-            encoding="utf-8",
-            newline="\n",
-            dir=path.parent,
-            prefix=f".{path.name}.",
-            suffix=".tmp",
-            delete=False,
+            "w", encoding="utf-8", newline="\n", dir=path.parent, prefix=f".{path.name}.", suffix=".tmp", delete=False
         ) as temporary,
     ):
         temporary_path = Path(temporary.name)
@@ -45,10 +39,7 @@ def main() -> None:
     try:
         normalize_file_in_place(input_path)
     except UnicodeDecodeError:
-        print(
-            f"Error: {input_path} is not valid UTF-8.",
-            file=sys.stderr,
-        )
+        print(f"Error: {input_path} is not valid UTF-8.", file=sys.stderr)
         raise SystemExit(1)
 
 

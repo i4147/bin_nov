@@ -93,13 +93,7 @@ def process_single_file(path: Path) -> ProcessResult:
         try:
             ast.parse(cleaned_bytes, filename=str(path))
         except SyntaxError as e:
-            return ProcessResult(
-                path,
-                0,
-                0,
-                False,
-                error=f"AST validation failed after stripping comments: {e}",
-            )
+            return ProcessResult(path, 0, 0, False, error=f"AST validation failed after stripping comments: {e}")
         unremoved_count = check_remaining_comments(cleaned_bytes)
         path.write_bytes(cleaned_bytes)
         return ProcessResult(path, removed_count, unremoved_count, True)
@@ -127,9 +121,7 @@ def main() -> None:
         description="Recursively strip comments from Python files in-place using Tree-sitter."
     )
     parser.add_argument(
-        "paths",
-        nargs="*",
-        help="Files or directories to scan (defaults to recursively checking current directory).",
+        "paths", nargs="*", help="Files or directories to scan (defaults to recursively checking current directory)."
     )
     args = parser.parse_args()
     targets = collect_python_files(args.paths)

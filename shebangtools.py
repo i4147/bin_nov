@@ -644,10 +644,7 @@ def _cmd_to_cloud(args: argparse.Namespace) -> int:
 
 def _build_parser() -> argparse.ArgumentParser:
 
-    p = argparse.ArgumentParser(
-        prog="shebang_tool",
-        description="Unified shebang inspection and editing tool.",
-    )
+    p = argparse.ArgumentParser(prog="shebang_tool", description="Unified shebang inspection and editing tool.")
     sub = p.add_subparsers(dest="cmd", required=True)
     sp = sub.add_parser("check-double", help="print files with >1 shebang")
     sp.add_argument("paths", nargs="*")

@@ -20,16 +20,10 @@ def get_installed_packages() -> set[str]:
 
     try:
         proc = subprocess.run(
-            ["dpkg-query", "-W", "-f=${Package}\t${Status}\n"],
-            capture_output=True,
-            text=True,
-            check=False,
+            ["dpkg-query", "-W", "-f=${Package}\t${Status}\n"], capture_output=True, text=True, check=False
         )
     except FileNotFoundError:
-        print(
-            "error: dpkg-query not found (is this a Termux/dpkg system?)",
-            file=sys.stderr,
-        )
+        print("error: dpkg-query not found (is this a Termux/dpkg system?)", file=sys.stderr)
         raise SystemExit(2)
 
     if proc.returncode != 0:
@@ -74,11 +68,7 @@ def main(argv: list[str]) -> int:
         else:
             remaining.append(name)
 
-    atomic_write(
-        path,
-        "\n".join(remaining) + ("\n" if remaining else ""),
-        encoding="utf-8",
-    )
+    atomic_write(path, "\n".join(remaining) + ("\n" if remaining else ""), encoding="utf-8")
 
     print(f"removed {len(removed)} installed package(s), kept {len(remaining)} / {len(original)} line(s)")
     if removed:

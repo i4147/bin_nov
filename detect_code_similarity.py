@@ -256,19 +256,9 @@ def main() -> None:
     from rich.table import Table
 
     parser = argparse.ArgumentParser(description="Detect identical and similar Python files recursively.")
+    parser.add_argument("-d", "--dir", type=str, default=".", help="Root directory to scan (default: current folder)")
     parser.add_argument(
-        "-d",
-        "--dir",
-        type=str,
-        default=".",
-        help="Root directory to scan (default: current folder)",
-    )
-    parser.add_argument(
-        "-t",
-        "--threshold",
-        type=float,
-        default=70.0,
-        help="Similarity threshold percentage (default: 70)",
+        "-t", "--threshold", type=float, default=70.0, help="Similarity threshold percentage (default: 70)"
     )
     parser.add_argument(
         "-m",
@@ -279,11 +269,7 @@ def main() -> None:
         help="Parallel processing method to use",
     )
     parser.add_argument(
-        "-o",
-        "--output",
-        type=str,
-        default="code_similarity_report.json",
-        help="Path for JSON output report",
+        "-o", "--output", type=str, default="code_similarity_report.json", help="Path for JSON output report"
     )
     parser.add_argument(
         "-e",
@@ -341,10 +327,7 @@ def main() -> None:
             "similarity_threshold": args.threshold,
             "multiprocessing_method": args.mp_method,
             "timestamp": time.strftime("%Y-%m-%d %H:%M:%S"),
-            "features": {
-                "ssdeep_available": HAS_SSDEEP,
-                "tlsh_available": HAS_TLSH,
-            },
+            "features": {"ssdeep_available": HAS_SSDEEP, "tlsh_available": HAS_TLSH},
         },
         "identical_groups": [{"sha256": h, "files": paths} for h, paths in identical_groups.items()],
         "similar_pairs": similar_pairs,
@@ -365,11 +348,7 @@ def main() -> None:
     else:
         console.print("\n[green]No completely identical files found.[/green]")
     if similar_pairs:
-        table = Table(
-            title=f"Similar File Pairs (>= {args.threshold}%)",
-            show_header=True,
-            header_style="bold magenta",
-        )
+        table = Table(title=f"Similar File Pairs (>= {args.threshold}%)", show_header=True, header_style="bold magenta")
         table.add_column("File A", style="dim")
         table.add_column("File B", style="dim")
         table.add_column("Exact", justify="center")
@@ -377,12 +356,7 @@ def main() -> None:
         for pair in similar_pairs[:20]:
             rel_a = Path(pair["file_a"]).name
             rel_b = Path(pair["file_b"]).name
-            table.add_row(
-                rel_a,
-                rel_b,
-                "Yes" if pair["exact_match"] else "No",
-                f"{pair['composite_similarity']}%",
-            )
+            table.add_row(rel_a, rel_b, "Yes" if pair["exact_match"] else "No", f"{pair['composite_similarity']}%")
         console.print(table)
         if len(similar_pairs) > 20:
             console.print(

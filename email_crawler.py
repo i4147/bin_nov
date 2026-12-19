@@ -33,12 +33,7 @@ LOG_DIR: Path = Path("logs")
 MAX_SEARCH_RESULTS: int = 150
 
 LOG_DIR.mkdir(parents=True, exist_ok=True)
-logger.add(
-    LOG_DIR / "pycrawler.log",
-    rotation="midnight",
-    retention=1,
-    level="DEBUG" if DEBUG else "INFO",
-)
+logger.add(LOG_DIR / "pycrawler.log", rotation="midnight", retention=1, level="DEBUG" if DEBUG else "INFO")
 
 
 class CrawlerDb:

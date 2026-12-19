@@ -497,29 +497,19 @@ def main() -> None:
     subparsers = parser.add_subparsers(dest="command", required=True)
     subparsers.add_parser("clean-meta", help="Clean metadata and markdown files")
     subparsers.add_parser("clean-record", help="Clean dist-info RECORD files of invalid entries")
-    p_cd = subparsers.add_parser(
-        "clean-distinfo",
-        help="Remove empty or single-item dist-info dirs in site-packages",
-    )
+    p_cd = subparsers.add_parser("clean-distinfo", help="Remove empty or single-item dist-info dirs in site-packages")
     p_cd.add_argument("--site-dir", "-s", help="Specific site-packages directory")
     p_ft = subparsers.add_parser("fix-targz", help="Fix and standardize .tar.gz package filenames")
     p_ft.add_argument("directory", nargs="?", default=".", help="Directory containing .tar.gz files")
     subparsers.add_parser("rename-json", help="Rename JSON files based on internal package name")
     p_rm = subparsers.add_parser("rename-meta", help="Rename and move METADATA/.metadata files")
     p_rm.add_argument(
-        "-t",
-        "--target-dir",
-        default="/data/data/com.termux/files/home/tmp/metadata",
-        help="Target directory",
+        "-t", "--target-dir", default="/data/data/com.termux/files/home/tmp/metadata", help="Target directory"
     )
-    subparsers.add_parser(
-        "clean-pyc-record",
-        help="Remove .pyc and license entries from purelib RECORD files",
-    )
+    subparsers.add_parser("clean-pyc-record", help="Remove .pyc and license entries from purelib RECORD files")
     p_ur = subparsers.add_parser("update-record", help="Update SHA256 hashes and sizes in dist-info RECORD files")
     p_cu = subparsers.add_parser(
-        "clean-urecord",
-        help="Remove .pyc, direct_url.json, INSTALLER, LICENSE from RECORD files",
+        "clean-urecord", help="Remove .pyc, direct_url.json, INSTALLER, LICENSE from RECORD files"
     )
     p_cu.add_argument("--site-dir", "-s", action="append", help="Specific site-packages directory")
     p_cu.add_argument("--verbose", "-v", action="store_true", help="Verbose output")

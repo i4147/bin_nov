@@ -22,13 +22,7 @@ from urllib.parse import urljoin
 
 SYSTEM = platform.system()
 CONFIG_PATH = Path(Path("~").expanduser()).joinpath(".upimg_config.pkl")
-CONFIG_FIELDS: list[str] = [
-    "service",
-    "username",
-    "password",
-    "upload_path",
-    "url_base",
-]
+CONFIG_FIELDS: list[str] = ["service", "username", "password", "upload_path", "url_base"]
 CONFIG_DEFAULTS: list[str] = ["", "", "", "/", "https://test.upimg.com"]
 ConfigTuple: type = namedtuple("ConfigTuple", CONFIG_FIELDS)
 
@@ -56,9 +50,7 @@ def get_clipboard_file_paths():
             proc = subprocess.run(["osascript", "-e", "clipboard info"], capture_output=True, text=True)
             if "file" in proc.stdout:
                 file_path_proc = subprocess.run(
-                    ["osascript", "-e", "POSIX path of (the clipboard as alias)"],
-                    capture_output=True,
-                    text=True,
+                    ["osascript", "-e", "POSIX path of (the clipboard as alias)"], capture_output=True, text=True
                 )
                 path = file_path_proc.stdout.strip()
                 if path and Path(path).exists():
@@ -66,10 +58,8 @@ def get_clipboard_file_paths():
         except Exception:
             pass
     elif SYSTEM == "Windows":
-        from ctypes import (  # ty: ignore[missing-module-member]
-            create_unicode_buffer,
-            windll,
-        )
+        # ty: ignore[missing-module-member]
+        from ctypes import create_unicode_buffer, windll
 
         user32 = windll.user32
         kernel32 = windll.kernel32
@@ -129,18 +119,16 @@ def set_config() -> None:
             import pythoncom
             from win32com.shell import shell
 
-            reg_key = winreg.OpenKey(  # ty: ignore[missing-attribute]
-                winreg.HKEY_CURRENT_USER,  # ty: ignore[missing-attribute]
-                r"Software\Microsoft\Windows\CurrentVersion\Explorer\Shell Folders",
+            # ty: ignore[missing-attribute]
+            # ty: ignore[missing-attribute]
+            reg_key = winreg.OpenKey(
+                winreg.HKEY_CURRENT_USER, r"Software\Microsoft\Windows\CurrentVersion\Explorer\Shell Folders"
             )
             desktop_path = winreg.QueryValueEx(reg_key, "Desktop")[0]  # ty: ignore[missing-attribute]
             exe_path = Path(sys.argv[0]).absolute()
             lnk_path = Path(desktop_path).joinpath("UpImg.lnk")
             shortcut = pythoncom.CoCreateInstance(
-                shell.CLSID_ShellLink,
-                None,
-                pythoncom.CLSCTX_INPROC_SERVER,
-                shell.IID_IShellLink,
+                shell.CLSID_ShellLink, None, pythoncom.CLSCTX_INPROC_SERVER, shell.IID_IShellLink
             )
             shortcut.SetPath(sys.executable)
             shortcut.SetArguments(f'"{exe_path}"')
@@ -198,10 +186,7 @@ def main() -> None:
     else:
         if not Path(CONFIG_PATH).exists():
             message = "Config file is not found. Please setup profile parameters first.\nUsage: upimg --config"
-            send_notify(
-                "Config Missing",
-                "Execute configuration step via terminal instruction profile.",
-            )
+            send_notify("Config Missing", "Execute configuration step via terminal instruction profile.")
             print(message)
             return
         config = get_config()
@@ -213,16 +198,10 @@ def main() -> None:
             if files_count > 0:
                 joined_markdown = "\n".join(markdown_links)
                 copy2clipboard(joined_markdown)
-                send_notify(
-                    title=f"{files_count} Upload Success",
-                    message="Link ready to paste via Ctrl+V / ⌘+V",
-                )
+                send_notify(title=f"{files_count} Upload Success", message="Link ready to paste via Ctrl+V / ⌘+V")
                 print(joined_markdown)
             else:
-                send_notify(
-                    title="Upload Cancelled",
-                    message="No valid file object image data parsed from clipboard.",
-                )
+                send_notify(title="Upload Cancelled", message="No valid file object image data parsed from clipboard.")
         except Exception:
             error_log = Path("./upimg-error.log").absolute()
             with open(error_log, "w") as fp:

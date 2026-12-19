@@ -56,13 +56,7 @@ class CommitReport:
 def run_git(cwd: Path, *args: str) -> bytes:
 
     try:
-        result = subprocess.run(
-            ["git", *args],
-            cwd=cwd,
-            stdout=subprocess.PIPE,
-            stderr=subprocess.PIPE,
-            check=False,
-        )
+        result = subprocess.run(["git", *args], cwd=cwd, stdout=subprocess.PIPE, stderr=subprocess.PIPE, check=False)
     except OSError as exc:
         msg = f"Could not run Git: {exc}"
         raise GitError(msg) from exc
@@ -95,14 +89,7 @@ def read_commits(repo: Path) -> list[CommitInfo]:
         pass
     else:
         revisions.append("HEAD")
-    output = run_git(
-        repo,
-        "log",
-        *revisions,
-        "--reverse",
-        "--topo-order",
-        "--format=tformat:%H%x00%P%x00%cs%x00%s",
-    )
+    output = run_git(repo, "log", *revisions, "--reverse", "--topo-order", "--format=tformat:%H%x00%P%x00%cs%x00%s")
     commits: list[CommitInfo] = []
     for record in output.split(b"\n"):
         if not record:
@@ -172,11 +159,7 @@ def build_report(repo: Path) -> list[CommitReport]:
         added, removed = read_added_and_removed(repo, commit)
         reports.append(
             CommitReport(
-                hash=commit.commit_hash,
-                date=commit.date,
-                subject=commit.subject,
-                added=added,
-                removed=removed,
+                hash=commit.commit_hash, date=commit.date, subject=commit.subject, added=added, removed=removed
             )
         )
     return reports
@@ -208,11 +191,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         ),
     )
     parser.add_argument(
-        "repo",
-        nargs="?",
-        type=Path,
-        default=Path(),
-        help="repository directory (defaults to the current directory)",
+        "repo", nargs="?", type=Path, default=Path(), help="repository directory (defaults to the current directory)"
     )
     parser.add_argument(
         "-j",
@@ -229,10 +208,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         print(f"error: {exc}", file=sys.stderr)
         return 2
     if args.json_output:
-        payload = {
-            "repository": str(repo),
-            "commits": [asdict(report) for report in reports],
-        }
+        payload = {"repository": str(repo), "commits": [asdict(report) for report in reports]}
         json.dump(payload, sys.stdout, indent=2, ensure_ascii=True)
         sys.stdout.write("\n")
     else:

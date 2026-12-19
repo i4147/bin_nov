@@ -103,25 +103,10 @@ BUNDLES: dict[str, tuple[Any, ...]] = {
     "hs": ("h1", "h2", "h3", "h4", "h5", "h6"),
     "metadata": ("title", "meta"),
     "structure": ("header", "nav", "main", "article", "section", "aside", "footer"),
-    "tables": (
-        "table",
-        "tr",
-        "td",
-        "th",
-        "thead",
-        "tbody",
-        "tfoot",
-        "caption",
-        "colgroup",
-        "col",
-    ),
+    "tables": ("table", "tr", "td", "th", "thead", "tbody", "tfoot", "caption", "colgroup", "col"),
     "lists": ("ul", "ol", "li", "dl", "dd", "dt"),
 }
-ATTRS_TO_KEEP: dict[str, set[str]] = {
-    "a": {"href"},
-    "img": {"alt"},
-    "meta": {"name", "value", "property", "content"},
-}
+ATTRS_TO_KEEP: dict[str, set[str]] = {"a": {"href"}, "img": {"alt"}, "meta": {"name", "value", "property", "content"}}
 _whitespace_re = re.compile(r"\s+")
 
 
@@ -241,27 +226,13 @@ def strip_tags(
 @click.command()
 @click.version_option()
 @click.argument("selectors", nargs=-1)
-@click.option(
-    "removes",
-    "-r",
-    "--remove",
-    multiple=True,
-    help="Remove content in these selectors",
-)
+@click.option("removes", "-r", "--remove", multiple=True, help="Remove content in these selectors")
 @click.option("-i", "--input", type=click.File("rb"), default="-", help="Input file")
 @click.option("-m", "--minify", is_flag=True, help="Minify whitespace")
 @click.option("keep_tags", "-t", "--keep-tag", multiple=True, help="Keep these <tags>")
 @click.option("-a", "--all-attrs", is_flag=True, help="Include all attributes on kept tags")
 @click.option("-f", "--first", is_flag=True, help="First element matching the selectors")
-def cli(
-    selectors: Any,
-    removes: Any,
-    input: TextIO,
-    minify: Any,
-    keep_tags: Any,
-    all_attrs: bool,
-    first: Any,
-) -> None:
+def cli(selectors: Any, removes: Any, input: TextIO, minify: Any, keep_tags: Any, all_attrs: bool, first: Any) -> None:
     input_text = input.read()
     if isinstance(input_text, bytes):
         input_text = input_text.decode("utf-8")

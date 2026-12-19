@@ -32,15 +32,7 @@ from typing import TYPE_CHECKING
 
 THRESHOLD: int = 500 * 1024
 CHUNK_SIZE: int = 1024 * 1024
-ARCHIVE_SUFFIXES: dict[str, str] = {
-    ".xz": "",
-    ".gz": "",
-    ".bz2": "",
-    ".br": "",
-    ".zst": "",
-    ".lz4": "",
-    ".7z": "",
-}
+ARCHIVE_SUFFIXES: dict[str, str] = {".xz": "", ".gz": "", ".bz2": "", ".br": "", ".zst": "", ".lz4": "", ".7z": ""}
 
 
 def list_matches(root: Path, algorithm: str, show_reduction: bool) -> None:
@@ -76,16 +68,10 @@ def compress_stream(source: Path, destination: Path, algorithm: str) -> None:
         with source.open("rb") as src, lzma.open(destination, "wb", preset=6) as dst:
             shutil.copyfileobj(src, dst, CHUNK_SIZE)
     elif algorithm == "gz":
-        with (
-            source.open("rb") as src,
-            gzip.open(destination, "wb", compresslevel=6) as dst,
-        ):
+        with source.open("rb") as src, gzip.open(destination, "wb", compresslevel=6) as dst:
             shutil.copyfileobj(src, dst, CHUNK_SIZE)
     elif algorithm == "bz2":
-        with (
-            source.open("rb") as src,
-            bz2.open(destination, "wb", compresslevel=9) as dst,
-        ):
+        with source.open("rb") as src, bz2.open(destination, "wb", compresslevel=9) as dst:
             shutil.copyfileobj(src, dst, CHUNK_SIZE)
     elif algorithm == "zstd":
         import zstandard
@@ -172,15 +158,9 @@ def compress_tree(root: Path, algorithm: str) -> None:
             continue
         if source.name.lower().endswith(tuple(ARCHIVE_SUFFIXES)):
             continue
-        suffix = {
-            "xz": ".xz",
-            "gz": ".gz",
-            "bz2": ".bz2",
-            "zstd": ".zst",
-            "br": ".br",
-            "lz4": ".lz4",
-            "7z": ".7z",
-        }[algorithm]
+        suffix = {"xz": ".xz", "gz": ".gz", "bz2": ".bz2", "zstd": ".zst", "br": ".br", "lz4": ".lz4", "7z": ".7z"}[
+            algorithm
+        ]
         destination = source.with_name(source.name + suffix)
         if destination.exists():
             print(f"SKIP {source}: output already exists: {destination.name}")
@@ -267,16 +247,9 @@ def main() -> None:
         default="xz",
         help="compression algorithm (default: xz)",
     )
+    parser.add_argument("-d", action="store_true", help="decompress supported archive files instead of compressing")
     parser.add_argument(
-        "-d",
-        action="store_true",
-        help="decompress supported archive files instead of compressing",
-    )
-    parser.add_argument(
-        "-l",
-        "--list",
-        action="store_true",
-        help="print matching filenames without compressing or deleting files",
+        "-l", "--list", action="store_true", help="print matching filenames without compressing or deleting files"
     )
     parser.add_argument(
         "-s",

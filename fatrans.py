@@ -2,38 +2,41 @@
 """
 Unified translation toolkit.
 
-Merged from four scripts that all wrap `deep_translator.GoogleTranslator`
-with slightly different pipelines.  Every original behaviour is still
-reachable as a subcommand; the differing knobs are CLI flags.
+Merged from four scripts that all wrap
+`deep_translator.GoogleTranslator` with slightly different pipelines.
+Every original behaviour is still reachable as a subcommand; the
+differing knobs are CLI flags.
 
-Third-party dependencies (only these are needed at runtime):
-    pip install deep-translator tqdm loguru
+Third-party dependencies (only these are needed at runtime): pip
+install deep-translator tqdm loguru
 
 ------------------------------------------------------------------------------
 Subcommand → original-script mapping
 ------------------------------------------------------------------------------
-    tofa.py       ->  python translator.py to-fa <input> [source]
-    transfa.py    ->  python translator.py lines-to-en <input>
-    transfa2.py   ->  python translator.py inplace-to-en [path]
-    transfamp.py  ->  python translator.py batch-json [directory]
+tofa.py -> python translator.py to-fa <input> [source] transfa.py ->
+python translator.py lines-to-en <input> transfa2.py -> python
+translator.py inplace-to-en [path] transfamp.py -> python
+translator.py batch-json [directory]
 
 ------------------------------------------------------------------------------
 Examples
 ------------------------------------------------------------------------------
-    # Translate a file into Farsi, auto-detecting the source language
-    python translator.py to-fa document.txt
+# Translate a file into Farsi, auto-detecting the source language
+python translator.py to-fa document.txt
 
-    # Same, but force source language to English and use a smaller chunk size
-    python translator.py to-fa file.txt en --chunk-size 3000
+# Same, but force source language to English and use a smaller chunk
+size python translator.py to-fa file.txt en --chunk-size 3000
 
-    # Translate a Farsi file line-by-line into English
-    python translator.py lines-to-en notes.txt --workers 6
+# Translate a Farsi file line-by-line into English python
+translator.py lines-to-en notes.txt --workers 6
 
-    # Recursively translate Farsi content inside every supported file in ./src
-    python translator.py inplace-to-en ./src --workers 8
+# Recursively translate Farsi content inside every supported file in
+./src python translator.py inplace-to-en ./src --workers 8
 
-    # Batch-translate every *.txt in the current directory into JSON maps
-    python translator.py batch-json --glob "*.txt" --out-dir ./translations
+# Batch-translate every *.txt in the current directory into JSON maps
+python translator.py batch-json --glob "*.txt" --out-dir
+./translations
+
 """
 
 from __future__ import annotations
@@ -54,29 +57,13 @@ from tqdm import tqdm
 
 FARSI_RE: re.Pattern[str] = re.compile(r"[\u0600-\u06FF\u0750-\u077F\u08A0-\u08FF]")
 
-TOFA_MARKERS: tuple[str, ...] = (
-    "\n",
-    "\r\n",
-    ".  ",
-    "!  ",
-    "?  ",
-    "; ",
-    ", ",
-    " ",
-)
+TOFA_MARKERS: tuple[str, ...] = ("\n", "\r\n", ".  ", "!  ", "?  ", "; ", ", ", " ")
 
 INPLACE_BREAK_RE: re.Pattern[str] = re.compile(r"[\s\n\.\!\?\;]+")
 
 DEFAULT_SUFFIXES: tuple[str, ...] = (".txt", ".md", ".py", ".json", ".csv")
 
-DEFAULT_EXCLUDES: tuple[str, ...] = (
-    "lazy",
-    ".git",
-    "__pycache__",
-    ".mypy_cache",
-    ".ruff_cache",
-    ".pytest_cache",
-)
+DEFAULT_EXCLUDES: tuple[str, ...] = ("lazy", ".git", "__pycache__", ".mypy_cache", ".ruff_cache", ".pytest_cache")
 
 
 def read_text_any_encoding(path: Path) -> str:
@@ -97,11 +84,7 @@ def derive_output_path(src: Path, suffix: str) -> Path:
 
 
 def translate_with_retry(
-    text: str,
-    source: str = "auto",
-    target: str = "fa",
-    retries: int = 3,
-    base_delay: float = 1.0,
+    text: str, source: str = "auto", target: str = "fa", retries: int = 3, base_delay: float = 1.0
 ) -> str:
     last_error: Optional[Exception] = None
     for attempt in range(retries):
@@ -112,19 +95,12 @@ def translate_with_retry(
             return result
         except Exception as exc:  # noqa: BLE001
             last_error = exc
-            print(
-                f"[WARN] Translation failed (attempt {attempt + 1}/{retries}): {exc}",
-                file=sys.stderr,
-            )
+            print(f"[WARN] Translation failed (attempt {attempt + 1}/{retries}): {exc}", file=sys.stderr)
             time.sleep(base_delay + attempt)
     raise RuntimeError(f"Translation failed after {retries} attempts: {last_error}")
 
 
-def chunk_by_markers(
-    text: str,
-    max_chars: int,
-    markers: Sequence[str] = TOFA_MARKERS,
-) -> list[str]:
+def chunk_by_markers(text: str, max_chars: int, markers: Sequence[str] = TOFA_MARKERS) -> list[str]:
     if len(text) <= max_chars:
         return [text]
 
@@ -154,11 +130,7 @@ def chunk_by_markers(
     return chunks
 
 
-def chunk_by_regex(
-    text: str,
-    max_chars: int,
-    pattern: re.Pattern[str] = INPLACE_BREAK_RE,
-) -> list[str]:
+def chunk_by_regex(text: str, max_chars: int, pattern: re.Pattern[str] = INPLACE_BREAK_RE) -> list[str]:
     if len(text) <= max_chars:
         return [text]
 
@@ -181,11 +153,7 @@ def chunk_by_regex(
     return chunks
 
 
-def collect_files(
-    root: Path,
-    suffixes: Iterable[str],
-    exclude: Iterable[str],
-) -> list[Path]:
+def collect_files(root: Path, suffixes: Iterable[str], exclude: Iterable[str]) -> list[Path]:
     suffix_set = {s.lower() for s in suffixes}
     exclude_set = set(exclude)
     found: list[Path] = []
@@ -286,11 +254,7 @@ def cmd_to_fa(args: argparse.Namespace) -> int:
 
     try:
         translated = _translate_file_to_target(
-            content,
-            source=args.source,
-            target=args.target,
-            chunk_size=args.chunk_size,
-            retries=args.retries,
+            content, source=args.source, target=args.target, chunk_size=args.chunk_size, retries=args.retries
         )
     except Exception as exc:  # noqa: BLE001
         logger.error(f"Translation failed: {exc}")
@@ -304,13 +268,7 @@ def cmd_to_fa(args: argparse.Namespace) -> int:
     return 0
 
 
-def _translate_file_to_target(
-    content: str,
-    source: str,
-    target: str,
-    chunk_size: int,
-    retries: int,
-) -> str:
+def _translate_file_to_target(content: str, source: str, target: str, chunk_size: int, retries: int) -> str:
     if len(content) <= chunk_size:
         print(f"[INFO] Content fits in single request ({len(content)} chars)")
         print("[INFO] Translating...")
@@ -390,22 +348,12 @@ def cmd_inplace_to_en(args: argparse.Namespace) -> int:
     print(f"Processing {len(files)} files...")
     for path in files:
         _inplace_translate_one(
-            path,
-            workers=args.workers,
-            chunk_size=args.chunk_size,
-            sleep=args.sleep,
-            final_sleep=args.final_sleep,
+            path, workers=args.workers, chunk_size=args.chunk_size, sleep=args.sleep, final_sleep=args.final_sleep
         )
     return 0
 
 
-def _inplace_translate_one(
-    path: Path,
-    workers: int,
-    chunk_size: int,
-    sleep: float,
-    final_sleep: float,
-) -> None:
+def _inplace_translate_one(path: Path, workers: int, chunk_size: int, sleep: float, final_sleep: float) -> None:
     try:
         content = path.read_text(encoding="utf-8")
     except Exception as exc:  # noqa: BLE001
@@ -474,18 +422,11 @@ def cmd_batch_json(args: argparse.Namespace) -> int:
     return 0
 
 
-def _save_translations(
-    src: Path,
-    mapping: dict[str, str],
-    out_dir: str,
-) -> Path:
+def _save_translations(src: Path, mapping: dict[str, str], out_dir: str) -> Path:
     out = Path(out_dir)
     out.mkdir(parents=True, exist_ok=True)
     target = out / f"{src.stem}_translations.json"
-    target.write_text(
-        json.dumps(mapping, ensure_ascii=False, indent=2),
-        encoding="utf-8",
-    )
+    target.write_text(json.dumps(mapping, ensure_ascii=False, indent=2), encoding="utf-8")
     print(f"💾 Saved: {target.name}")
     return target
 
@@ -505,121 +446,44 @@ def build_parser() -> argparse.ArgumentParser:
     )
     sub = parser.add_subparsers(dest="command", required=True)
 
-    p = sub.add_parser(
-        "to-fa",
-        help="Translate a single file to Farsi (auto-detect source by default).",
-    )
+    p = sub.add_parser("to-fa", help="Translate a single file to Farsi (auto-detect source by default).")
     p.add_argument("input", help="Input file")
-    p.add_argument(
-        "source",
-        nargs="?",
-        default="auto",
-        help="Source language code (default: 'auto').",
-    )
+    p.add_argument("source", nargs="?", default="auto", help="Source language code (default: 'auto').")
     p.add_argument("--target", default="fa", help="Target language (default: fa)")
     p.add_argument(
-        "--output-suffix",
-        default="fa",
-        help="Suffix appended to the stem of the output file (default: fa).",
+        "--output-suffix", default="fa", help="Suffix appended to the stem of the output file (default: fa)."
     )
-    p.add_argument(
-        "--chunk-size",
-        type=int,
-        default=5000,
-        help="Max chars per request (default: 5000, as in tofa.py).",
-    )
-    p.add_argument(
-        "--retries",
-        type=int,
-        default=3,
-        help="Translation retries per chunk (default: 3).",
-    )
-    p.add_argument(
-        "--overwrite",
-        action="store_true",
-        help="Overwrite output if it already exists (default: skip).",
-    )
+    p.add_argument("--chunk-size", type=int, default=5000, help="Max chars per request (default: 5000, as in tofa.py).")
+    p.add_argument("--retries", type=int, default=3, help="Translation retries per chunk (default: 3).")
+    p.add_argument("--overwrite", action="store_true", help="Overwrite output if it already exists (default: skip).")
     p.set_defaults(func=cmd_to_fa)
 
-    p = sub.add_parser(
-        "lines-to-en",
-        help="Translate Farsi lines of one file into English (line-by-line).",
-    )
+    p = sub.add_parser("lines-to-en", help="Translate Farsi lines of one file into English (line-by-line).")
     p.add_argument("input", help="Input file (utf-8)")
-    p.add_argument(
-        "--output-suffix",
-        default="en",
-        help="Suffix for the output file (default: en).",
-    )
-    p.add_argument(
-        "--workers",
-        type=int,
-        default=4,
-        help="ProcessPoolExecutor workers (default: 4).",
-    )
+    p.add_argument("--output-suffix", default="en", help="Suffix for the output file (default: en).")
+    p.add_argument("--workers", type=int, default=4, help="ProcessPoolExecutor workers (default: 4).")
     p.add_argument("--encoding", default="utf-8", help="Input encoding (default: utf-8).")
     p.set_defaults(func=cmd_lines_to_en)
 
-    p = sub.add_parser(
-        "inplace-to-en",
-        help="Recursively translate Farsi files into English, in place.",
-    )
-    p.add_argument(
-        "path",
-        nargs="?",
-        default=".",
-        help="Root directory to walk (default: current dir).",
-    )
+    p = sub.add_parser("inplace-to-en", help="Recursively translate Farsi files into English, in place.")
+    p.add_argument("path", nargs="?", default=".", help="Root directory to walk (default: current dir).")
     p.add_argument("--workers", type=int, default=8, help="Pool workers per file (default: 8).")
+    p.add_argument("--chunk-size", type=int, default=4900, help="Max chunk chars (default: 4900, as in transfa2.py).")
+    p.add_argument("--sleep", type=float, default=1.5, help="Sleep seconds after each translated chunk (default: 1.5).")
     p.add_argument(
-        "--chunk-size",
-        type=int,
-        default=4900,
-        help="Max chunk chars (default: 4900, as in transfa2.py).",
+        "--final-sleep", type=float, default=2.0, help="Sleep seconds after finishing each file (default: 2.0)."
     )
-    p.add_argument(
-        "--sleep",
-        type=float,
-        default=1.5,
-        help="Sleep seconds after each translated chunk (default: 1.5).",
-    )
-    p.add_argument(
-        "--final-sleep",
-        type=float,
-        default=2.0,
-        help="Sleep seconds after finishing each file (default: 2.0).",
-    )
-    p.add_argument(
-        "--suffixes",
-        nargs="+",
-        default=list(DEFAULT_SUFFIXES),
-        help="File suffixes to process.",
-    )
-    p.add_argument(
-        "--exclude",
-        nargs="+",
-        default=list(DEFAULT_EXCLUDES),
-        help="Directory names to skip.",
-    )
+    p.add_argument("--suffixes", nargs="+", default=list(DEFAULT_SUFFIXES), help="File suffixes to process.")
+    p.add_argument("--exclude", nargs="+", default=list(DEFAULT_EXCLUDES), help="Directory names to skip.")
     p.set_defaults(func=cmd_inplace_to_en)
 
-    p = sub.add_parser(
-        "batch-json",
-        help="Translate every *.txt in a directory into per-file JSON maps.",
-    )
+    p = sub.add_parser("batch-json", help="Translate every *.txt in a directory into per-file JSON maps.")
     p.add_argument(
-        "directory",
-        nargs="?",
-        default=".",
-        help="Directory containing the .txt files (default: current dir).",
+        "directory", nargs="?", default=".", help="Directory containing the .txt files (default: current dir)."
     )
     p.add_argument("--workers", type=int, default=8, help="Pool workers (default: 8).")
     p.add_argument("--glob", default="*.txt", help="Glob pattern for input files (default: *.txt).")
-    p.add_argument(
-        "--out-dir",
-        default="./translations",
-        help="Directory where the *_translations.json files go.",
-    )
+    p.add_argument("--out-dir", default="./translations", help="Directory where the *_translations.json files go.")
     p.set_defaults(func=cmd_batch_json)
 
     return parser

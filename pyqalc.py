@@ -224,9 +224,7 @@ class Calculator:
 
 def create_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
-        prog="qalc",
-        description="Quick command-line calculator with unit conversion support",
-        add_help=True,
+        prog="qalc", description="Quick command-line calculator with unit conversion support", add_help=True
     )
     parser.add_argument("expression", nargs="*", help="Mathematical expression to evaluate")
     parser.add_argument(
@@ -236,25 +234,11 @@ def create_parser() -> argparse.ArgumentParser:
         default="auto",
         help="Output format (default: auto)",
     )
+    parser.add_argument("-p", "--precision", type=int, default=15, help="Decimal precision (default: 15)")
     parser.add_argument(
-        "-p",
-        "--precision",
-        type=int,
-        default=15,
-        help="Decimal precision (default: 15)",
+        "-d", "--degrees", action="store_true", help="Use degrees instead of radians for trig functions"
     )
-    parser.add_argument(
-        "-d",
-        "--degrees",
-        action="store_true",
-        help="Use degrees instead of radians for trig functions",
-    )
-    parser.add_argument(
-        "-i",
-        "--interactive",
-        action="store_true",
-        help="Start interactive calculator mode",
-    )
+    parser.add_argument("-i", "--interactive", action="store_true", help="Start interactive calculator mode")
     return parser
 
 

@@ -17,10 +17,7 @@ def fetch_pypi_updates() -> list[dict[str, str]]:
         response = requests.get(url, timeout=30)
         response.raise_for_status()
         root = ET.fromstring(response.content)
-        namespaces = {
-            "atom": "http://www.w3.org/2005/Atom",
-            "dc": "http://purl.org/dc/elements/1.1/",
-        }
+        namespaces = {"atom": "http://www.w3.org/2005/Atom", "dc": "http://purl.org/dc/elements/1.1/"}
         packages = []
         for item in root.findall(".//item"):
             package_info = {
@@ -81,24 +78,13 @@ def main():
 
     parser = argparse.ArgumentParser(description="Fetch latest package updates from PyPI RSS feed")
     parser.add_argument(
-        "-o",
-        "--output",
-        default="pypi_updates.json",
-        help="Output filename (default: pypi_updates.json)",
+        "-o", "--output", default="pypi_updates.json", help="Output filename (default: pypi_updates.json)"
     )
     parser.add_argument(
-        "-f",
-        "--format",
-        choices=["json", "csv", "txt"],
-        default="json",
-        help="Output format (default: json)",
+        "-f", "--format", choices=["json", "csv", "txt"], default="json", help="Output format (default: json)"
     )
     parser.add_argument(
-        "-n",
-        "--num-packages",
-        type=int,
-        default=None,
-        help="Number of latest packages to save (default: all)",
+        "-n", "--num-packages", type=int, default=None, help="Number of latest packages to save (default: all)"
     )
     args = parser.parse_args()
     print("Fetching latest packages from PyPI...")

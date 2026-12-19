@@ -1,12 +1,11 @@
 #!/data/data/com.termux/files/usr/bin/env python
 """
-Universal command wrapper with:
-- Glob expansion for arguments
-- Colored output (auto-disables when not a TTY)
-- Logging to ~/tmp/log/apps/
-- Exit code preservation
-- Optional timestamp prefix
-- Clipboard support via termux-clipboard-set (max 1MB) — ENABLED BY DEFAULT
+Universal command wrapper with: - Glob expansion for arguments -
+Colored output (auto-disables when not a TTY) - Logging to
+~/tmp/log/apps/ - Exit code preservation - Optional timestamp prefix -
+Clipboard support via termux-clipboard-set (max 1MB) — ENABLED BY
+DEFAULT
+
 """
 
 import argparse
@@ -99,13 +98,7 @@ def write_log_footer(log_file: Path, exit_code: int) -> None:
 
 def copy_to_clipboard(data: str) -> bool:
     try:
-        proc = subprocess.run(
-            ["termux-clipboard-set"],
-            input=data,
-            text=True,
-            capture_output=True,
-            timeout=10,
-        )
+        proc = subprocess.run(["termux-clipboard-set"], input=data, text=True, capture_output=True, timeout=10)
         return proc.returncode == 0
     except (FileNotFoundError, subprocess.TimeoutExpired):
         return False
@@ -113,17 +106,12 @@ def copy_to_clipboard(data: str) -> bool:
 
 def parse_args(argv: list[str]) -> tuple[str, list[str], argparse.Namespace]:
     parser = argparse.ArgumentParser(
-        description="Universal command wrapper with logging, colors, and clipboard",
-        add_help=False,
+        description="Universal command wrapper with logging, colors, and clipboard", add_help=False
     )
     parser.add_argument("--no-color", action="store_true", help="Disable colored output")
     parser.add_argument("--no-log", action="store_true", help="Disable logging")
     parser.add_argument("--timestamp", action="store_true", help="Prefix output with timestamps")
-    parser.add_argument(
-        "--no-clipboard",
-        action="store_true",
-        help="Disable clipboard copying (enabled by default)",
-    )
+    parser.add_argument("--no-clipboard", action="store_true", help="Disable clipboard copying (enabled by default)")
     parser.add_argument("--help", action="store_true", help="Show this help message")
 
     known, rest = parser.parse_known_args(argv)
@@ -158,13 +146,8 @@ def main() -> None:
 
     try:
         with open(log_file, "a", encoding="utf-8") if log_file else nullcontext() as log_f:
-            process = subprocess.Popen(
-                command,
-                stdout=subprocess.PIPE,
-                stderr=subprocess.STDOUT,
-                text=True,
-                bufsize=1,  # Line-buffered
-            )
+            # Line-buffered
+            process = subprocess.Popen(command, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, bufsize=1)
 
             for line in process.stdout:
                 if line.startswith(("Error:", "error:", "WARNING:", "warning:")):

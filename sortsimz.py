@@ -1,8 +1,12 @@
 #!/data/data/com.termux/files/usr/bin/env python
 
-"""Sort a fuzzy-hash similarity JSON report by score, in place.
+"""
+Sort a fuzzy-hash similarity JSON report by score, in place.
 
-Loads a {pairs: [...]} document (algorithm, file1, file2, similarity_score), sorts descending by score and writes it back to the same file.
+Loads a {pairs: [...]} document (algorithm, file1, file2,
+similarity_score), sorts descending by score and writes it back to the
+same file.
+
 """
 
 from __future__ import annotations
@@ -38,12 +42,7 @@ def write_output(pairs: list[Pair], path: Path) -> None:
         "errors": [],
         "files": len(pairs),
         "pairs": [
-            {
-                "algorithm": p.algorithm,
-                "file1": p.file1,
-                "file2": p.file2,
-                "similarity_score": p.similarity_score,
-            }
+            {"algorithm": p.algorithm, "file1": p.file1, "file2": p.file2, "similarity_score": p.similarity_score}
             for p in pairs
         ],
     }

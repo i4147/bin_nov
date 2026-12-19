@@ -107,9 +107,7 @@ class SubprocessBackend(GitBackend):
 
     def push_upstream(self, branch: str) -> tuple[bool, Optional[str]]:
         push_result = subprocess.run(
-            ["git", "push", "--set-upstream", "origin", branch],
-            capture_output=True,
-            text=True,
+            ["git", "push", "--set-upstream", "origin", branch], capture_output=True, text=True
         )
         if push_result.returncode == 0:
             return True, None
@@ -158,10 +156,7 @@ class GitpythonBackend(GitBackend):
 
     def create_remote_repo(self, repo_name: str):
         self.run_command(["gh", "repo", "create", repo_name, "--public", "--source=."])
-        remote_url = self.run_command(
-            ["gh", "repo", "view", "--json", "url", "-q", ".url"],
-            check=False,
-        ).stdout.strip()
+        remote_url = self.run_command(["gh", "repo", "view", "--json", "url", "-q", ".url"], check=False).stdout.strip()
         if not self.get_remote_url():
             self.repo.create_remote("origin", remote_url)
 
@@ -341,9 +336,7 @@ class DulwichBackend(GitBackend):
 
     def push_upstream(self, branch: str) -> tuple[bool, Optional[str]]:
         push_result = subprocess.run(
-            ["git", "push", "--set-upstream", "origin", branch],
-            capture_output=True,
-            text=True,
+            ["git", "push", "--set-upstream", "origin", branch], capture_output=True, text=True
         )
         if push_result.returncode == 0:
             return True, None
@@ -408,9 +401,7 @@ class PyGithubBackend(GitBackend):
 
     def push_upstream(self, branch: str) -> tuple[bool, Optional[str]]:
         push_result = subprocess.run(
-            ["git", "push", "--set-upstream", "origin", branch],
-            capture_output=True,
-            text=True,
+            ["git", "push", "--set-upstream", "origin", branch], capture_output=True, text=True
         )
         if push_result.returncode == 0:
             return True, None
@@ -474,9 +465,7 @@ class TyperBackend(GitBackend):
 
     def push_upstream(self, branch: str) -> tuple[bool, Optional[str]]:
         push_result = subprocess.run(
-            ["git", "push", "--set-upstream", "origin", branch],
-            capture_output=True,
-            text=True,
+            ["git", "push", "--set-upstream", "origin", branch], capture_output=True, text=True
         )
         if push_result.returncode == 0:
             return True, None
@@ -540,9 +529,7 @@ class GhBackend(GitBackend):
 
     def push_upstream(self, branch: str) -> tuple[bool, Optional[str]]:
         push_result = subprocess.run(
-            ["git", "push", "--set-upstream", "origin", branch],
-            capture_output=True,
-            text=True,
+            ["git", "push", "--set-upstream", "origin", branch], capture_output=True, text=True
         )
         if push_result.returncode == 0:
             return True, None
@@ -593,15 +580,7 @@ def get_backend(backend_name: str) -> GitBackend:
 
 
 def get_available_backends(preferred_backend: str) -> list[str]:
-    all_backends = [
-        "subprocess",
-        "gitpython",
-        "pygithub",
-        "typer",
-        "libgit2",
-        "dulwich",
-        "gh",
-    ]
+    all_backends = ["subprocess", "gitpython", "pygithub", "typer", "libgit2", "dulwich", "gh"]
 
     if preferred_backend in all_backends:
         all_backends.remove(preferred_backend)
@@ -615,15 +594,7 @@ def main():
     parser.add_argument(
         "-b",
         "--backend",
-        choices=[
-            "subprocess",
-            "gitpython",
-            "pygithub",
-            "typer",
-            "libgit2",
-            "dulwich",
-            "gh",
-        ],
+        choices=["subprocess", "gitpython", "pygithub", "typer", "libgit2", "dulwich", "gh"],
         default="subprocess",
         help="Backend to use for git operations (default: subprocess)",
     )

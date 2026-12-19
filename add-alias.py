@@ -1,6 +1,9 @@
 #!/data/data/com.termux/files/usr/bin/env python
 
-"""Add a sorted alias to ~/.config/zsh.d/aliases.zsh."""
+"""
+Add a sorted alias to ~/.config/zsh.d/aliases.zsh.
+
+"""
 
 import argparse
 import re
@@ -23,21 +26,10 @@ def parse_args():
         ),
         epilog='Example: add-alias "h=cd ~"',
     )
+    parser.add_argument("spec", help='Alias in name=command form; quote the whole argument, e.g. "h=cd ~"')
+    parser.add_argument("-f", "--file", type=Path, help="Aliases file to update (default: ~/.config/zsh.d/aliases.zsh)")
     parser.add_argument(
-        "spec",
-        help='Alias in name=command form; quote the whole argument, e.g. "h=cd ~"',
-    )
-    parser.add_argument(
-        "-f",
-        "--file",
-        type=Path,
-        help="Aliases file to update (default: ~/.config/zsh.d/aliases.zsh)",
-    )
-    parser.add_argument(
-        "-d",
-        "--dry-run",
-        action="store_true",
-        help="Show the proposed result without writing the file",
+        "-d", "--dry-run", action="store_true", help="Show the proposed result without writing the file"
     )
     return parser.parse_args()
 

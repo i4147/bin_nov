@@ -1,30 +1,38 @@
 #!/data/data/com.termux/files/usr/bin/env python
 """
-inline_dh.py — inline names imported from a package (default: dh) into a Python file.
+inline_dh.py — inline names imported from a package (default: dh) into
+a Python file.
 
-USAGE:
-    python inline_dh.py target.py [--pkg dh] [-o out.py]
+USAGE: python inline_dh.py target.py [--pkg dh] [-o out.py]
 
-What it does:
-  1. Parses target.py with `ast`.
-  2. Finds `from <pkg> import a, b, c` (and `from <pkg>.sub import x`).
-  3. Locates the installed package via importlib, reads its source.
-  4. Extracts the top-level defs/classes/assignments for those names.
-  5. Also pulls any names those defs reference from the same package (transitive
-     closure) — recursively, until no new names are needed.
-  6. Removes the `from <pkg> import ...` lines and inserts the extracted source
-     right after the last top-level import (so stdlib imports stay on top).
-  7. Writes result to stdout, or to -o if given.
+What it does: 1.
+Parses target.py with `ast`.
+2.
+Finds `from <pkg> import a, b, c` (and `from <pkg>.sub import x`).
+3.
+Locates the installed package via importlib, reads its source.
+4.
+Extracts the top-level defs/classes/assignments for those names.
+5.
+Also pulls any names those defs reference from the same package
+(transitive closure) — recursively, until no new names are needed.
+6.
+Removes the `from <pkg> import ...` lines and inserts the extracted
+source right after the last top-level import (so stdlib imports stay
+on top).
+7.
+Writes result to stdout, or to -o if given.
 
-Caveats:
-  * Only handles top-level names (no attributes like `from dh import a.b`).
-  * Assumes the package source is plain Python (not C extensions / __init__
-    re-exports without source — those fall back to inspecting the module file
-    via `inspect.getsource`).
-  * Preserves decorators, docstrings, and multi-line signatures.
-  * Does NOT rewrite internal references (e.g. `dh._helper()`); if a function
-    body references `dh.foo`, it stays as-is — you'd need `--rewrite-pkg`
-    for that (not implemented, noted below).
+Caveats: * Only handles top-level names (no attributes like `from dh
+import a.b`). * Assumes the package source is plain Python (not C
+extensions / __init__ re-exports without source — those fall back to
+inspecting the module file via `inspect.getsource`). * Preserves
+decorators, docstrings, and multi-line signatures. * Does NOT rewrite
+internal references (e.g.
+`dh._helper()`); if a function body references `dh.foo`, it stays
+as-is — you'd need `--rewrite-pkg` for that (not implemented, noted
+below).
+
 """
 
 import argparse
@@ -120,11 +128,7 @@ def collect_imports(tree: ast.AST, pkg: str) -> list[dict]:
         if isinstance(node, ast.ImportFrom) and node.module:
             mod = node.module
             if mod == pkg or mod.startswith(pkg + "."):
-                results.append({
-                    "node": node,
-                    "module_full": mod,
-                    "names": [(a.name, a.asname) for a in node.names],
-                })
+                results.append({"node": node, "module_full": mod, "names": [(a.name, a.asname) for a in node.names]})
     return results
 
 
@@ -154,10 +158,7 @@ def extract_closure(pkg: str, wanted: list[tuple[str, str | None]]) -> tuple[str
                 continue
             seen.add(name)
             if name not in index:
-                print(
-                    f"warning: '{name}' not found as top-level def in {path}",
-                    file=sys.stderr,
-                )
+                print(f"warning: '{name}' not found as top-level def in {path}", file=sys.stderr)
                 continue
             seg, node = index[name]
             # find transitive deps referenced by this node that exist in same module

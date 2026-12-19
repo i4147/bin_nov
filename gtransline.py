@@ -116,10 +116,7 @@ def main() -> None:
         help="File extensions to process",
     )
     parser.add_argument(
-        "--workers",
-        type=int,
-        default=mp.cpu_count(),
-        help=f"Number of parallel workers (default: {mp.cpu_count()})",
+        "--workers", type=int, default=mp.cpu_count(), help=f"Number of parallel workers (default: {mp.cpu_count()})"
     )
     parser.add_argument("--batch-size", type=int, default=10, help="Batch size for progress logging")
     parser.add_argument("--exclude", nargs="+", default=[], help="Paths to exclude")

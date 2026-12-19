@@ -20,11 +20,7 @@ def parse_file_definitions(path: Path) -> dict:
     for node in tree.body:
         if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
             node_key = ("function", node.name, ast.unparse(node))
-            definitions[node_key] = {
-                "name": node.name,
-                "type": "function",
-                "node": node,
-            }
+            definitions[node_key] = {"name": node.name, "type": "function", "node": node}
         elif isinstance(node, ast.ClassDef):
             node_key = ("class", node.name, ast.unparse(node))
             definitions[node_key] = {"name": node.name, "type": "class", "node": node}

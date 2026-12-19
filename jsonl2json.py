@@ -2,23 +2,21 @@
 """
 Convert JSON Lines (*.jsonl) files to JSON arrays.
 
-Features:
-- Python 3.12+
-- pathlib-only filesystem traversal
-- Multiple file and directory inputs
-- If no inputs are supplied: recursively scans the current directory
-- Uses multiprocessing.Pool.imap_unordered with exactly 8 workers
-- Streams input and output: memory usage is essentially constant per file
-- Atomic output replacement: avoids leaving a partial destination file
-- Detects output collisions and skips generated/invalid inputs safely
-- Optional strict or lenient malformed-line handling
+Features: - Python 3.12+ - pathlib-only filesystem traversal -
+Multiple file and directory inputs - If no inputs are supplied:
+recursively scans the current directory - Uses
+multiprocessing.Pool.imap_unordered with exactly 8 workers - Streams
+input and output: memory usage is essentially constant per file -
+Atomic output replacement: avoids leaving a partial destination file -
+Detects output collisions and skips generated/invalid inputs safely -
+Optional strict or lenient malformed-line handling
 
 Examples:
-    python jsonl_to_json.py
-    python jsonl_to_json.py data.jsonl logs/ archive/
-    python jsonl_to_json.py input/ --output-dir converted/
-    python jsonl_to_json.py records.jsonl --indent 2
-    python jsonl_to_json.py data/ --skip-invalid
+    python jsonl_to_json.py python jsonl_to_json.py data.jsonl logs/
+    archive/ python jsonl_to_json.py input/ --output-dir converted/
+    python jsonl_to_json.py records.jsonl --indent 2 python
+    jsonl_to_json.py data/ --skip-invalid
+
 """
 
 from __future__ import annotations
@@ -64,12 +62,7 @@ def parse_args() -> argparse.Namespace:
             "With no paths, recursively process JSONL files below the current directory."
         )
     )
-    parser.add_argument(
-        "inputs",
-        nargs="*",
-        type=Path,
-        help="Input JSONL/NDJSON files and/or directories.",
-    )
+    parser.add_argument("inputs", nargs="*", type=Path, help="Input JSONL/NDJSON files and/or directories.")
     parser.add_argument(
         "-o",
         "--output-dir",
@@ -79,27 +72,16 @@ def parse_args() -> argparse.Namespace:
             "relative structure. Defaults to writing beside each source file."
         ),
     )
+    parser.add_argument("--indent", type=int, default=None, help="Pretty-print JSON using this indentation level.")
     parser.add_argument(
-        "--indent",
-        type=int,
-        default=None,
-        help="Pretty-print JSON using this indentation level.",
-    )
-    parser.add_argument(
-        "--ensure-ascii",
-        action="store_true",
-        help="Escape non-ASCII characters in the generated JSON.",
+        "--ensure-ascii", action="store_true", help="Escape non-ASCII characters in the generated JSON."
     )
     parser.add_argument(
         "--skip-invalid",
         action="store_true",
         help="Skip malformed non-empty JSONL lines instead of failing the entire file.",
     )
-    parser.add_argument(
-        "--overwrite",
-        action="store_true",
-        help="Replace an existing output .json file.",
-    )
+    parser.add_argument("--overwrite", action="store_true", help="Replace an existing output .json file.")
     return parser.parse_args()
 
 
@@ -141,18 +123,10 @@ def iter_jsonl_files(inputs: Iterable[Path]) -> Iterator[Path]:
                 print(f"warning: cannot traverse {path}: {exc}", file=sys.stderr)
             continue
 
-        print(
-            f"warning: skipping unsupported input (expected file or directory): {path}",
-            file=sys.stderr,
-        )
+        print(f"warning: skipping unsupported input (expected file or directory): {path}", file=sys.stderr)
 
 
-def destination_for(
-    source: Path,
-    *,
-    output_dir: Path | None,
-    input_roots: tuple[Path, ...],
-) -> Path:
+def destination_for(source: Path, *, output_dir: Path | None, input_roots: tuple[Path, ...]) -> Path:
     output_name = source.with_suffix(".json").name
 
     if output_dir is None:
@@ -175,17 +149,9 @@ def destination_for(
     return output_dir / output_name
 
 
-def encode_record(
-    value: object,
-    *,
-    indent: int | None,
-    ensure_ascii: bool,
-) -> str:
+def encode_record(value: object, *, indent: int | None, ensure_ascii: bool) -> str:
     return json.dumps(
-        value,
-        ensure_ascii=ensure_ascii,
-        indent=indent,
-        separators=None if indent is not None else (",", ":"),
+        value, ensure_ascii=ensure_ascii, indent=indent, separators=None if indent is not None else (",", ":")
     )
 
 
@@ -212,10 +178,7 @@ def convert_one(job: Job) -> Result:
         destination.parent.mkdir(parents=True, exist_ok=True)
 
         file_descriptor, temp_name = tempfile.mkstemp(
-            prefix=f".{destination.name}.",
-            suffix=".tmp",
-            dir=destination.parent,
-            text=True,
+            prefix=f".{destination.name}.", suffix=".tmp", dir=destination.parent, text=True
         )
         temp_path = Path(temp_name)
 
@@ -246,13 +209,7 @@ def convert_one(job: Job) -> Result:
                 if job.indent is not None:
                     output.write("\n")
 
-                output.write(
-                    encode_record(
-                        record,
-                        indent=job.indent,
-                        ensure_ascii=job.ensure_ascii,
-                    )
-                )
+                output.write(encode_record(record, indent=job.indent, ensure_ascii=job.ensure_ascii))
                 records_written += 1
 
             if job.indent is not None and records_written:
@@ -314,17 +271,10 @@ def main() -> int:
         destinations: set[Path] = set()
 
         for source in sources:
-            destination = destination_for(
-                source,
-                output_dir=args.output_dir,
-                input_roots=input_roots,
-            ).resolve()
+            destination = destination_for(source, output_dir=args.output_dir, input_roots=input_roots).resolve()
 
             if destination in destinations:
-                print(
-                    f"warning: skipping {source}; output collision at {destination}",
-                    file=sys.stderr,
-                )
+                print(f"warning: skipping {source}; output collision at {destination}", file=sys.stderr)
                 continue
 
             destinations.add(destination)
@@ -350,10 +300,7 @@ def main() -> int:
 
             if result.error:
                 failed += 1
-                print(
-                    f"FAILED  {result.source} -> {result.destination}\n        {result.error}",
-                    file=sys.stderr,
-                )
+                print(f"FAILED  {result.source} -> {result.destination}\n        {result.error}", file=sys.stderr)
             else:
                 suffix = f", skipped invalid lines: {result.invalid_lines}" if result.invalid_lines else ""
                 print(f"OK      {result.source} -> {result.destination} ({result.records_written} records{suffix})")

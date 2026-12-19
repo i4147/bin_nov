@@ -4,36 +4,31 @@ webassets.py — Unified web-asset minifier + Meson JSON-doc validator.
 
 Merges 11 original scripts into a single argparse CLI:
 
-    fixsvg.py         -> webassets.py truncate [paths...]
-    hmin.py           -> webassets.py html --backend hmin [paths...]
-    htmin.py          -> webassets.py html --backend htmin [paths...]
-    jm2.py            -> webassets.py json --spaced [paths...]
-    jsonvalidator.py  -> webassets.py validate-meson-json <doc_file>
-    mincss.py         -> webassets.py css  --backend csso    [paths...]
-    minjch.py         -> webassets.py mixed [paths...]
-    mjb.py            -> webassets.py json --dry [paths...]
-    pcssmin.py        -> webassets.py css  --backend rcssmin [paths...]
-    pjsmin.py         -> webassets.py js   [paths...]
-    pysvg2.py         -> webassets.py svg  [paths...]
+fixsvg.py -> webassets.py truncate [paths...] hmin.py -> webassets.py
+html --backend hmin [paths...] htmin.py -> webassets.py html --backend
+htmin [paths...] jm2.py -> webassets.py json --spaced [paths...]
+jsonvalidator.py -> webassets.py validate-meson-json <doc_file>
+mincss.py -> webassets.py css --backend csso [paths...] minjch.py ->
+webassets.py mixed [paths...] mjb.py -> webassets.py json --dry
+[paths...] pcssmin.py -> webassets.py css --backend rcssmin [paths...]
+pjsmin.py -> webassets.py js [paths...] pysvg2.py -> webassets.py svg
+[paths...]
 
-External tools (install as needed, same as originals):
-    npm install -g html-minifier-terser csso-cli svgcleaner
+External tools (install as needed, same as originals): npm install -g
+html-minifier-terser csso-cli svgcleaner
 
-Python packages (optional; for the pure-Python backends):
-    pip install rcssmin rjsmin
+Python packages (optional; for the pure-Python backends): pip install
+rcssmin rjsmin
 
-Examples
---------
-    python webassets.py html                        # hmin backend, ./ 8 procs
-    python webassets.py html --backend htmin -t 60  # CLI-flags backend, 60s timeout
-    python webassets.py css  --backend rcssmin      # pure Python
-    python webassets.py css  --backend csso         # external CLI
-    python webassets.py js  ./public
-    python webassets.py json --dry
-    python webassets.py svg  ./icons --skip-part lazy
-    python webassets.py truncate --ext .html,.htm,.svg,.xml
-    python webassets.py mixed
-    python webassets.py validate-meson-json docs/meson.json
+Examples -------- python webassets.py html # hmin backend, ./ 8 procs
+python webassets.py html --backend htmin -t 60 # CLI-flags backend,
+60s timeout python webassets.py css --backend rcssmin # pure Python
+python webassets.py css --backend csso # external CLI python
+webassets.py js ./public python webassets.py json --dry python
+webassets.py svg ./icons --skip-part lazy python webassets.py truncate
+--ext .html,.htm,.svg,.xml python webassets.py mixed python
+webassets.py validate-meson-json docs/meson.json
+
 """
 
 from __future__ import annotations
@@ -105,11 +100,7 @@ def human_size(n: float) -> str:
     return f"{sign}{n:.2f}TB"
 
 
-def find_files(
-    root: Path | str,
-    extensions: Sequence[str],
-    exclude_parts: Sequence[str] = (),
-) -> list[Path]:
+def find_files(root: Path | str, extensions: Sequence[str], exclude_parts: Sequence[str] = ()) -> list[Path]:
     root = Path(root)
     exts = tuple(e.lower() for e in extensions)
     out: list[Path] = []
@@ -131,11 +122,7 @@ def find_files(
     return sorted(set(out))
 
 
-def parallel_map(
-    func: Callable[[Any], Any],
-    items: list[Any],
-    workers: Optional[int] = None,
-) -> list[Any]:
+def parallel_map(func: Callable[[Any], Any], items: list[Any], workers: Optional[int] = None) -> list[Any]:
     if not items:
         return []
     if workers is None:
@@ -300,10 +287,7 @@ def minify_html_hmin(path: Path, timeout: Optional[int] = None) -> Result:
         return Result(path, 0, 0, False, "file not found")
 
     try:
-        require_tool(
-            "html-minifier-terser",
-            "Install it with: npm install -g html-minifier-terser",
-        )
+        require_tool("html-minifier-terser", "Install it with: npm install -g html-minifier-terser")
     except RuntimeError as e:
         return Result(path, orig, orig, False, str(e))
 
@@ -323,13 +307,7 @@ def minify_html_hmin(path: Path, timeout: Optional[int] = None) -> Result:
             timeout=timeout,
         )
         if proc.returncode != 0:
-            return Result(
-                path,
-                orig,
-                orig,
-                False,
-                f"minification failed: {proc.stderr.strip()}",
-            )
+            return Result(path, orig, orig, False, f"minification failed: {proc.stderr.strip()}")
         out = _post_process_html(proc.stdout)
         path.write_text(out, encoding="utf-8")
         return Result(path, orig, file_size(path), True)
@@ -347,20 +325,9 @@ def minify_html_htmin(path: Path, timeout: int = 30) -> Result:
     path = Path(path)
     orig = file_size(path)
 
-    cmd = [
-        "html-minifier-terser",
-        *HTML_HTMIN_FLAGS,
-        "--output",
-        str(path),
-        str(path),
-    ]
+    cmd = ["html-minifier-terser", *HTML_HTMIN_FLAGS, "--output", str(path), str(path)]
     try:
-        proc = subprocess.run(
-            cmd,
-            capture_output=True,
-            text=True,
-            timeout=timeout,
-        )
+        proc = subprocess.run(cmd, capture_output=True, text=True, timeout=timeout)
         if proc.returncode != 0:
             err = proc.stderr.strip() or f"exit code {proc.returncode}"
             return Result(path, orig, orig, False, err)
@@ -379,11 +346,7 @@ def minify_css_csso(path: Path) -> Result:
     if not path.exists():
         return Result(path, 0, 0, False, "file not found")
     try:
-        proc = subprocess.run(
-            ["csso", "-i", str(path), "-o", str(path)],
-            capture_output=True,
-            text=True,
-        )
+        proc = subprocess.run(["csso", "-i", str(path), "-o", str(path)], capture_output=True, text=True)
         if proc.returncode != 0:
             return Result(path, orig, orig, False, proc.stderr.strip() or "csso error")
         new = file_size(path)
@@ -464,11 +427,7 @@ def minify_svg_svgcleaner(path: Path, skip_parts: Sequence[str] = ("lazy",)) -> 
     try:
         with tempfile.NamedTemporaryFile(suffix=".svg", delete=False) as f:
             tmp_path = Path(f.name)
-        proc = subprocess.run(
-            ["svgcleaner", str(path), str(tmp_path)],
-            capture_output=True,
-            text=True,
-        )
+        proc = subprocess.run(["svgcleaner", str(path), str(tmp_path)], capture_output=True, text=True)
         if proc.returncode != 0:
             return Result(path, orig, orig, False, proc.stderr.strip() or "svgcleaner failed")
         new = file_size(tmp_path)
@@ -488,19 +447,10 @@ def minify_svg_svgcleaner(path: Path, skip_parts: Sequence[str] = ("lazy",)) -> 
                 pass
 
 
-DEFAULT_TRUNCATE_TAGS: tuple[str, ...] = (
-    "</svg>",
-    "</html>",
-    "</body>",
-    "</script>",
-    "</div>",
-)
+DEFAULT_TRUNCATE_TAGS: tuple[str, ...] = ("</svg>", "</html>", "</body>", "</script>", "</div>")
 
 
-def truncate_at_last_tag(
-    path: Path,
-    tags: Sequence[str] = DEFAULT_TRUNCATE_TAGS,
-) -> Result:
+def truncate_at_last_tag(path: Path, tags: Sequence[str] = DEFAULT_TRUNCATE_TAGS) -> Result:
     path = Path(path)
     if not path.exists():
         return Result(path, 0, 0, False, "file not found")
@@ -676,12 +626,7 @@ def _v_object(prefix: str, name: str, d: dict) -> None:
         assert name in _MESON_DB["objects_by_type"]["modules"][r["defined_by_module"]], f"{prefix}.{name}"
         return
 
-    assert r["object_type"] in {
-        "ELEMENTARY",
-        "BUILTIN",
-        "MODULE",
-        "RETURNED",
-    }, f"{prefix}.{name}"
+    assert r["object_type"] in {"ELEMENTARY", "BUILTIN", "MODULE", "RETURNED"}, f"{prefix}.{name}"
     if r["object_type"] == "ELEMENTARY":
         assert name in _MESON_DB["objects_by_type"]["elementary"], f"{prefix}.{name}"
     if r["object_type"] == "BUILTIN":
@@ -709,11 +654,7 @@ def validate_meson_json(doc_file: Path) -> int:
     assert not _MESON_DB, f"root has extra keys: {_MESON_DB.keys()}"
 
     obt = r["objects_by_type"]
-    _v_keys(
-        "root.objects_by_type",
-        obt,
-        {"elementary": list, "builtins": list, "returned": list, "modules": dict},
-    )
+    _v_keys("root.objects_by_type", obt, {"elementary": list, "builtins": list, "returned": list, "modules": dict})
     assert not obt, f"root.objects_by_type has extra keys: {obt.keys()}"
 
     db = _MESON_DB
@@ -884,12 +825,7 @@ def build_parser() -> argparse.ArgumentParser:
     sub = p.add_subparsers(dest="command", required=True, metavar="COMMAND")
 
     ph = sub.add_parser("html", help="Minify HTML files.")
-    ph.add_argument(
-        "paths",
-        nargs="*",
-        default=["."],
-        help="Files/directories to process (default: .).",
-    )
+    ph.add_argument("paths", nargs="*", default=["."], help="Files/directories to process (default: .).")
     ph.add_argument(
         "-b",
         "--backend",
@@ -898,18 +834,10 @@ def build_parser() -> argparse.ArgumentParser:
         help="hmin = JSON-config + stdin/stdout (default); htmin = CLI-flags + in-place write.",
     )
     ph.add_argument(
-        "-t",
-        "--timeout",
-        type=int,
-        default=30,
-        help="Subprocess timeout in seconds (htmin backend only; default: 30).",
+        "-t", "--timeout", type=int, default=30, help="Subprocess timeout in seconds (htmin backend only; default: 30)."
     )
     ph.add_argument("-j", "--processes", type=int, default=8, help="Worker processes (default: 8).")
-    ph.add_argument(
-        "--ext",
-        default=".html,.htm",
-        help="Comma-separated extensions (default: .html,.htm).",
-    )
+    ph.add_argument("--ext", default=".html,.htm", help="Comma-separated extensions (default: .html,.htm).")
     ph.set_defaults(func=cmd_html)
 
     pc = sub.add_parser("css", help="Minify CSS files.")
@@ -921,13 +849,7 @@ def build_parser() -> argparse.ArgumentParser:
         default="rcssmin",
         help="rcssmin = pure Python (default); csso = external CLI.",
     )
-    pc.add_argument(
-        "-j",
-        "--processes",
-        type=int,
-        default=None,
-        help="Worker processes (default: CPU count).",
-    )
+    pc.add_argument("-j", "--processes", type=int, default=None, help="Worker processes (default: CPU count).")
     pc.add_argument("--ext", default=".css", help="Comma-separated extensions (default: .css).")
     pc.set_defaults(func=cmd_css)
 
@@ -952,10 +874,7 @@ def build_parser() -> argparse.ArgumentParser:
     ps = sub.add_parser("svg", help="Optimise SVG files (svgcleaner).")
     ps.add_argument("paths", nargs="*", default=["."])
     ps.add_argument(
-        "--skip-part",
-        action="append",
-        default=["lazy"],
-        help="Path part to skip; repeatable (default: lazy).",
+        "--skip-part", action="append", default=["lazy"], help="Path part to skip; repeatable (default: lazy)."
     )
     ps.add_argument("-j", "--processes", type=int, default=None)
     ps.add_argument("--ext", default=".svg")
@@ -964,9 +883,7 @@ def build_parser() -> argparse.ArgumentParser:
     pt = sub.add_parser("truncate", help="Truncate files at their last closing tag (fixsvg.py).")
     pt.add_argument("paths", nargs="*", default=["."])
     pt.add_argument(
-        "--ext",
-        default=".html,.htm,.svg,.xml",
-        help="Extensions to process (default: .html,.htm,.svg,.xml).",
+        "--ext", default=".html,.htm,.svg,.xml", help="Extensions to process (default: .html,.htm,.svg,.xml)."
     )
     pt.add_argument(
         "--tag",

@@ -229,15 +229,9 @@ def main() -> int:
 
         cast("Any", sys.stdout).reconfigure(errors="backslashreplace")
         cast("Any", sys.stderr).reconfigure(errors="backslashreplace")
-    for lib, label in (
-        (lazy_pinyin, "pypinyin (Chinese)"),
-        (_KAKASI, "pykakasi (Japanese)"),
-    ):
+    for lib, label in ((lazy_pinyin, "pypinyin (Chinese)"), (_KAKASI, "pykakasi (Japanese)")):
         if lib is None:
-            print(
-                f"warning: {label} not installed; falling back to a rougher conversion",
-                file=sys.stderr,
-            )
+            print(f"warning: {label} not installed; falling back to a rougher conversion", file=sys.stderr)
     root = args.root.resolve()
     if not root.is_dir():
         print(f"error: not a directory: {root}", file=sys.stderr)

@@ -1,10 +1,15 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""Swap ``import re`` with ``import regex as re`` (or reverse) across all Python files in CWD.
+"""
+Swap import re with import regex as re (or reverse) across all
+Python files in CWD.
 
-Regenerate this script: parse --reverse (and optional --pool-method), recursively find *.py files under
-CWD with pathlib, replace the first matching import line in each file using a regex pattern, run the
-update with a fixed 8-worker multiprocessing Pool selected by --pool-method (map, starmap,
-imap_unordered, apply_async), and log modified/errored files with loguru.
+Regenerate this script: parse --reverse (and optional --pool-method),
+recursively find *.py files under CWD with pathlib, replace the first
+matching import line in each file using a regex pattern, run the
+update with a fixed 8-worker multiprocessing Pool selected by
+--pool-method (map, starmap, imap_unordered, apply_async), and log
+modified/errored files with loguru.
+
 """
 
 from __future__ import annotations
@@ -19,12 +24,7 @@ from typing import Final, TypeAlias
 from loguru import logger
 
 POOL_WORKERS: Final[int] = 8
-POOL_METHODS: Final[tuple[str, ...]] = (
-    "map",
-    "starmap",
-    "imap_unordered",
-    "apply_async",
-)
+POOL_METHODS: Final[tuple[str, ...]] = ("map", "starmap", "imap_unordered", "apply_async")
 
 NORMAL_IMPORT: Final[str] = r"^import re\b"
 REGEX_IMPORT: Final[str] = r"^import regex as re\b"
@@ -93,17 +93,9 @@ def _run_pool(tasks: Sequence[UpdateTask], method: str) -> list[FileResult]:
 
 def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(description="Recursively swap 'import re' with 'import regex as re'")
+    parser.add_argument("-r", "--reverse", action="store_true", help="Reverse the replacement (regex as re -> re)")
     parser.add_argument(
-        "-r",
-        "--reverse",
-        action="store_true",
-        help="Reverse the replacement (regex as re -> re)",
-    )
-    parser.add_argument(
-        "--pool-method",
-        choices=POOL_METHODS,
-        default="map",
-        help="Multiprocessing pool method to use for updates.",
+        "--pool-method", choices=POOL_METHODS, default="map", help="Multiprocessing pool method to use for updates."
     )
     return parser.parse_args()
 

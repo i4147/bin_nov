@@ -4,21 +4,23 @@ pkg_latest_tool.py
 
 Unified package/version cleanup and ARMv7 wheel URL filtering tool.
 
-Usage examples:
-  python pkg_latest_tool.py urls urls.txt --output latest.txt --download
-  python pkg_latest_tool.py clean --type wheel --dir . --dry-run --verbose
-  python pkg_latest_tool.py clean --type all --recursive --workers 8
-  python pkg_latest_tool.py metadata . --dry-run --backup-dir backup --batch-size 100
+Usage examples: python pkg_latest_tool.py urls urls.txt --output
+latest.txt --download python pkg_latest_tool.py clean --type wheel
+--dir . --dry-run --verbose python pkg_latest_tool.py clean --type all
+--recursive --workers 8 python pkg_latest_tool.py metadata . --dry-run
+--backup-dir backup --batch-size 100
 
-Original mapping:
-  filter_latest_version.py          -> python pkg_latest_tool.py urls ...
-  keep_latest_version.py            -> python pkg_latest_tool.py clean --type wheel|deb|targz|all ...
-  keep_latest_version_metadata.py   -> python pkg_latest_tool.py metadata ...
-  klv.py                            -> python pkg_latest_tool.py clean --type wheel|deb|all --recursive ...
+Original mapping: filter_latest_version.py -> python
+pkg_latest_tool.py urls ... keep_latest_version.py -> python
+pkg_latest_tool.py clean --type wheel|deb|targz|all ...
+keep_latest_version_metadata.py -> python pkg_latest_tool.py metadata
+... klv.py -> python pkg_latest_tool.py clean --type wheel|deb|all
+--recursive ...
 
-Optional third-party dependency: packaging
-  If installed, packaging.version is used for version comparison.
-  Otherwise a stdlib fallback version key is used.
+Optional third-party dependency: packaging If installed,
+packaging.version is used for version comparison.
+Otherwise a stdlib fallback version key is used.
+
 """
 
 from __future__ import annotations
@@ -256,10 +258,7 @@ def find_latest_version(versions: list[tuple[str, Path]]) -> Optional[tuple[str,
 
 
 def remove_old_versions(
-    package_map: dict[str, list[tuple[str, Path]]],
-    dry_run: bool,
-    backup_dir: Optional[Path],
-    verbose: bool,
+    package_map: dict[str, list[tuple[str, Path]]], dry_run: bool, backup_dir: Optional[Path], verbose: bool
 ) -> tuple[int, int]:
     deleted = 0
     kept = 0
@@ -330,13 +329,7 @@ def cmd_urls(args: argparse.Namespace) -> int:
             print(f"   Arch: {arch}")
             print(f"   Version: {ver_str}")
             print(f"   URL: {url}")
-            results.append({
-                "package": pkg,
-                "python_version": py,
-                "arch": arch,
-                "version": ver_str,
-                "url": url,
-            })
+            results.append({"package": pkg, "python_version": py, "arch": arch, "version": ver_str, "url": url})
     print("\n" + "=" * 40)
     print(f"SUMMARY: Found {len(results)} ARMv7 wheel(s)")
     print("-" * 40)
@@ -452,21 +445,12 @@ def build_parser() -> argparse.ArgumentParser:
     p_urls.add_argument("input", nargs="?", default=None, help="Input file or URL")
     p_urls.add_argument("--output", "-o", help="Output file to save URLs")
     p_urls.add_argument("--download", action="store_true", help="Generate download script")
-    p_urls.add_argument(
-        "--arm-keywords",
-        nargs="+",
-        default=DEFAULT_ARM_KEYWORDS,
-        help="Architecture keywords to keep",
-    )
+    p_urls.add_argument("--arm-keywords", nargs="+", default=DEFAULT_ARM_KEYWORDS, help="Architecture keywords to keep")
     p_urls.set_defaults(func=cmd_urls)
 
     p_clean = sub.add_parser("clean", help="Keep latest package files in a directory")
     p_clean.add_argument(
-        "--type",
-        "-t",
-        choices=["wheel", "deb", "targz", "all"],
-        default="wheel",
-        help="Package type to clean",
+        "--type", "-t", choices=["wheel", "deb", "targz", "all"], default="wheel", help="Package type to clean"
     )
     p_clean.add_argument("--dry-run", action="store_true", help="Simulate deletion")
     p_clean.add_argument("--dir", default=".", help="Directory to scan")

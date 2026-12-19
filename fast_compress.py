@@ -1,41 +1,32 @@
 #!/data/data/com.termux/files/usr/bin/env python
 """
-unified_compress.py
-===================
+unified_compress.py ===================
 
 Unified recursive compressor/decompressor for zstd and xz.
 
-Third-party dependencies used by the original scripts:
-    - zstandard
-    - loguru
-    - lzma_mt
-    - dh (only for fsz; a fallback is provided)
+Third-party dependencies used by the original scripts: - zstandard -
+loguru - lzma_mt - dh (only for fsz; a fallback is provided)
 
-Usage
------
-    python unified_compress.py zstd [options] [directory]
-    python unified_compress.py xz   [options] [directory]
+Usage ----- python unified_compress.py zstd [options] [directory]
+python unified_compress.py xz [options] [directory]
 
-Original script mapping
------------------------
-fast_compress.py   -> python unified_compress.py zstd -c --dir . --threads 1 \
-                        --chunk-size 131072 --pool-workers 8 --progress simple \
-                        --tar-zst-skip-decompress --no-skip-so \
-                        --legacy-extra-skips --stats-scale 100
-fast_compress2.py  -> python unified_compress.py zstd -c --dir . --threads 4 \
-                        --chunk-size 8192 --pool-workers 8 --scan-order largest \
-                        --progress simple --stats-scale 40
-fast_compress3.py  -> python unified_compress.py zstd -c --dir . --threads 4 \
-                        --chunk-size 8192 --pool-workers 8 --progress bar \
-                        --stats-scale 40
-fast_compress4.py  -> python unified_compress.py zstd -c --simple --sequential \
-                        --zstd-writer --progress verbose --chunk-size 1048576 \
-                        --threads 4 --pattern "*"
-fast_xz.py         -> python unified_compress.py xz -c --preset 9 --threads 4 \
-                        --pool-workers 8 --dir .
+Original script mapping ----------------------- fast_compress.py ->
+python unified_compress.py zstd -c --dir . --threads 1 --chunk-size
+131072 --pool-workers 8 --progress simple --tar-zst-skip-decompress
+--no-skip-so --legacy-extra-skips --stats-scale 100 fast_compress2.py
+-> python unified_compress.py zstd -c --dir . --threads 4 --chunk-size
+8192 --pool-workers 8 --scan-order largest --progress simple
+--stats-scale 40 fast_compress3.py -> python unified_compress.py zstd
+-c --dir . --threads 4 --chunk-size 8192 --pool-workers 8 --progress
+bar --stats-scale 40 fast_compress4.py -> python unified_compress.py
+zstd -c --simple --sequential --zstd-writer --progress verbose
+--chunk-size 1048576 --threads 4 --pattern "*" fast_xz.py -> python
+unified_compress.py xz -c --preset 9 --threads 4 --pool-workers 8
+--dir .
 
 For exact `fast_compress4.py` decompression-bug behavior, add
 `--simple-legacy-zst-skip` to the `zstd -d --simple` command.
+
 """
 
 from __future__ import annotations
@@ -301,11 +292,7 @@ def resolve_directory(positional: str | None, flag: str | None) -> Path | None:
     return root
 
 
-def is_excluded_name(
-    name: str,
-    excluded_names: set[str] | frozenset[str],
-    excluded_patterns: Sequence[str],
-) -> bool:
+def is_excluded_name(name: str, excluded_names: set[str] | frozenset[str], excluded_patterns: Sequence[str]) -> bool:
     if name in excluded_names:
         return True
     return any(fnmatch.fnmatch(name, pattern) for pattern in excluded_patterns)
@@ -332,9 +319,7 @@ def is_editable_package_dir(path: Path) -> bool:
 
 
 def collect_zstd_tasks(
-    root: Path,
-    compress: bool,
-    args: argparse.Namespace,
+    root: Path, compress: bool, args: argparse.Namespace
 ) -> tuple[list[tuple[Path, Path]], ScanStats]:
     stats = ScanStats()
     tasks: list[tuple[Path, Path]] = []
@@ -448,13 +433,7 @@ def collect_zstd_tasks(
 
 
 def zstd_compress_file(
-    path: Path,
-    out: Path,
-    level: int,
-    threads: int,
-    chunk_size: int,
-    remove_original: bool,
-    use_writer: bool,
+    path: Path, out: Path, level: int, threads: int, chunk_size: int, remove_original: bool, use_writer: bool
 ) -> tuple[bool, Path, Path, int, int, str | None]:
     try:
         original_size = path.stat().st_size
@@ -489,10 +468,7 @@ def zstd_compress_file(
 
 
 def zstd_decompress_file(
-    path: Path,
-    out: Path,
-    chunk_size: int,
-    remove_original: bool,
+    path: Path, out: Path, chunk_size: int, remove_original: bool
 ) -> tuple[bool, Path, Path, int, int, str | None]:
     try:
         compressed_size = path.stat().st_size
@@ -602,21 +578,10 @@ def run_zstd(args: argparse.Namespace) -> int:
         for index, (path, out) in enumerate(tasks, 1):
             if compress:
                 result = zstd_compress_file(
-                    path,
-                    out,
-                    args.level,
-                    args.threads,
-                    args.chunk_size,
-                    remove_original,
-                    args.zstd_writer,
+                    path, out, args.level, args.threads, args.chunk_size, remove_original, args.zstd_writer
                 )
             else:
-                result = zstd_decompress_file(
-                    path,
-                    out,
-                    args.chunk_size,
-                    remove_original,
-                )
+                result = zstd_decompress_file(path, out, args.chunk_size, remove_original)
             _handle_zstd_result(result, stats, errors, compress, args, index, total)
     else:
         with Pool(processes=args.pool_workers) as pool:
@@ -625,21 +590,10 @@ def run_zstd(args: argparse.Namespace) -> int:
                 if compress:
                     ar = pool.apply_async(
                         zstd_compress_file,
-                        (
-                            path,
-                            out,
-                            args.level,
-                            args.threads,
-                            args.chunk_size,
-                            remove_original,
-                            args.zstd_writer,
-                        ),
+                        (path, out, args.level, args.threads, args.chunk_size, remove_original, args.zstd_writer),
                     )
                 else:
-                    ar = pool.apply_async(
-                        zstd_decompress_file,
-                        (path, out, args.chunk_size, remove_original),
-                    )
+                    ar = pool.apply_async(zstd_decompress_file, (path, out, args.chunk_size, remove_original))
                 async_results.append(ar)
 
             for index, ar in enumerate(async_results, 1):
@@ -676,10 +630,7 @@ def run_zstd(args: argparse.Namespace) -> int:
 
 
 def collect_xz_tasks(
-    root: Path,
-    compress: bool,
-    skip_extensions: set[str] | frozenset[str],
-    excluded_dirs: set[str] | frozenset[str],
+    root: Path, compress: bool, skip_extensions: set[str] | frozenset[str], excluded_dirs: set[str] | frozenset[str]
 ) -> list[Path]:
     tasks: list[Path] = []
     for path in root.rglob("*"):
@@ -702,10 +653,7 @@ def collect_xz_tasks(
 
 
 def xz_compress_file(
-    path: Path,
-    preset: int,
-    threads: int,
-    remove_original: bool,
+    path: Path, preset: int, threads: int, remove_original: bool
 ) -> tuple[bool, Path, Path, int, int, str | None]:
     try:
         data = path.read_bytes()
@@ -719,10 +667,7 @@ def xz_compress_file(
         return (False, path, path.parent / (path.name + ".xz"), 0, 0, str(exc))
 
 
-def xz_decompress_file(
-    path: Path,
-    remove_original: bool,
-) -> tuple[bool, Path, Path, int, int, str | None]:
+def xz_decompress_file(path: Path, remove_original: bool) -> tuple[bool, Path, Path, int, int, str | None]:
     try:
         compressed = path.read_bytes()
         data = lzma_mt.decompress(compressed)
@@ -794,10 +739,7 @@ def run_xz(args: argparse.Namespace) -> int:
             async_results = []
             for path in tasks:
                 if compress:
-                    ar = pool.apply_async(
-                        xz_compress_file,
-                        (path, args.preset, args.threads, remove_original),
-                    )
+                    ar = pool.apply_async(xz_compress_file, (path, args.preset, args.threads, remove_original))
                 else:
                     ar = pool.apply_async(xz_decompress_file, (path, remove_original))
                 async_results.append(ar)
@@ -852,102 +794,50 @@ def build_parser() -> argparse.ArgumentParser:
         help="Compression level 1-22 (default: 3)",
     )
     zstd_parser.add_argument(
-        "--threads",
-        type=int,
-        default=DEFAULT_ZSTD_THREADS,
-        help="Threads per zstd call (default: 4)",
+        "--threads", type=int, default=DEFAULT_ZSTD_THREADS, help="Threads per zstd call (default: 4)"
     )
     zstd_parser.add_argument(
-        "--pool-workers",
-        type=int,
-        default=DEFAULT_ZSTD_POOL_WORKERS,
-        help="Multiprocessing pool size (default: 8)",
+        "--pool-workers", type=int, default=DEFAULT_ZSTD_POOL_WORKERS, help="Multiprocessing pool size (default: 8)"
+    )
+    zstd_parser.add_argument("--sequential", action="store_true", help="Disable multiprocessing and run in-process")
+    zstd_parser.add_argument("--keep", "--keep-original", action="store_true", dest="keep", help="Keep original files")
+    zstd_parser.add_argument(
+        "--chunk-size", type=int, default=DEFAULT_ZSTD_CHUNK_SIZE, help="Streaming chunk size in bytes"
     )
     zstd_parser.add_argument(
-        "--sequential",
-        action="store_true",
-        help="Disable multiprocessing and run in-process",
+        "--scan-order", choices=("unsorted", "largest"), default="unsorted", help="File scan order"
     )
     zstd_parser.add_argument(
-        "--keep",
-        "--keep-original",
-        action="store_true",
-        dest="keep",
-        help="Keep original files",
-    )
-    zstd_parser.add_argument(
-        "--chunk-size",
-        type=int,
-        default=DEFAULT_ZSTD_CHUNK_SIZE,
-        help="Streaming chunk size in bytes",
-    )
-    zstd_parser.add_argument(
-        "--scan-order",
-        choices=("unsorted", "largest"),
-        default="unsorted",
-        help="File scan order",
-    )
-    zstd_parser.add_argument(
-        "--simple",
-        action="store_true",
-        help="Use simple rglob(pattern) mode and disable exclusions",
+        "--simple", action="store_true", help="Use simple rglob(pattern) mode and disable exclusions"
     )
     zstd_parser.add_argument("--pattern", default="*", help="Glob pattern for --simple mode")
     zstd_parser.add_argument("--dry-run", action="store_true", help="Show actions without executing")
     zstd_parser.add_argument(
-        "--progress",
-        choices=("simple", "bar", "verbose", "none"),
-        default="simple",
-        help="Progress output style",
+        "--progress", choices=("simple", "bar", "verbose", "none"), default="simple", help="Progress output style"
     )
     zstd_parser.add_argument(
-        "--tar-zst-skip-decompress",
-        action="store_true",
-        help="Skip .tar.zst during decompression",
+        "--tar-zst-skip-decompress", action="store_true", help="Skip .tar.zst during decompression"
     )
     zstd_parser.add_argument(
-        "--stats-scale",
-        type=float,
-        default=100.0,
-        help="Scale used for reported percentages (100 or legacy 40)",
+        "--stats-scale", type=float, default=100.0, help="Scale used for reported percentages (100 or legacy 40)"
+    )
+    zstd_parser.add_argument("--no-skip-so", action="store_true", help="Do not skip .so files during compression")
+    zstd_parser.add_argument(
+        "--legacy-extra-skips", action="store_true", help="Also skip .dat, .npz, .onnx during compression"
     )
     zstd_parser.add_argument(
-        "--no-skip-so",
-        action="store_true",
-        help="Do not skip .so files during compression",
+        "--zstd-writer", action="store_true", help="Use ZstdCompressor.stream_writer instead of stream_reader"
     )
     zstd_parser.add_argument(
-        "--legacy-extra-skips",
-        action="store_true",
-        help="Also skip .dat, .npz, .onnx during compression",
+        "--simple-legacy-zst-skip", action="store_true", help="Reproduce fast_compress4 decompression .zst skip bug"
     )
+    zstd_parser.add_argument("--exclude-dir-names", nargs="*", default=None, help="Override excluded directory names")
     zstd_parser.add_argument(
-        "--zstd-writer",
-        action="store_true",
-        help="Use ZstdCompressor.stream_writer instead of stream_reader",
-    )
-    zstd_parser.add_argument(
-        "--simple-legacy-zst-skip",
-        action="store_true",
-        help="Reproduce fast_compress4 decompression .zst skip bug",
-    )
-    zstd_parser.add_argument(
-        "--exclude-dir-names",
-        nargs="*",
-        default=None,
-        help="Override excluded directory names",
-    )
-    zstd_parser.add_argument(
-        "--exclude-dir-patterns",
-        nargs="*",
-        default=None,
-        help="Override excluded directory glob patterns",
+        "--exclude-dir-patterns", nargs="*", default=None, help="Override excluded directory glob patterns"
     )
 
     xz_parser = subparsers.add_parser(
-        "xz",
-        help="Compress/decompress using lzma_mt",
-        description="Recursively compress/decompress using lzma_mt.",
+        "xz", help="Compress/decompress using lzma_mt", description="Recursively compress/decompress using lzma_mt."
     )
     xz_parser.add_argument("directory", nargs="?", default=None, help="Directory to process")
     xz_parser.add_argument("--dir", dest="dir_flag", default=None, help="Directory to process")
@@ -955,42 +845,18 @@ def build_parser() -> argparse.ArgumentParser:
     xz_group.add_argument("-c", "--compress", action="store_true", help="Compress files (default)")
     xz_group.add_argument("-d", "--decompress", action="store_true", help="Decompress .xz files")
     xz_parser.add_argument(
-        "--preset",
-        type=int,
-        default=DEFAULT_XZ_PRESET,
-        choices=range(10),
-        help="Compression preset 0-9 (default: 9)",
+        "--preset", type=int, default=DEFAULT_XZ_PRESET, choices=range(10), help="Compression preset 0-9 (default: 9)"
     )
     xz_parser.add_argument(
-        "--threads",
-        type=int,
-        default=DEFAULT_XZ_THREADS,
-        help="Threads per compression job (default: 4)",
+        "--threads", type=int, default=DEFAULT_XZ_THREADS, help="Threads per compression job (default: 4)"
     )
     xz_parser.add_argument(
-        "--pool-workers",
-        type=int,
-        default=DEFAULT_XZ_POOL_WORKERS,
-        help="Multiprocessing pool size (default: 8)",
+        "--pool-workers", type=int, default=DEFAULT_XZ_POOL_WORKERS, help="Multiprocessing pool size (default: 8)"
     )
+    xz_parser.add_argument("--keep", "--keep-orig", action="store_true", dest="keep", help="Keep original files")
+    xz_parser.add_argument("--exclude-dirs", nargs="*", default=None, help="Override excluded directory names")
     xz_parser.add_argument(
-        "--keep",
-        "--keep-orig",
-        action="store_true",
-        dest="keep",
-        help="Keep original files",
-    )
-    xz_parser.add_argument(
-        "--exclude-dirs",
-        nargs="*",
-        default=None,
-        help="Override excluded directory names",
-    )
-    xz_parser.add_argument(
-        "--skip-extensions",
-        nargs="*",
-        default=None,
-        help="Override skipped extensions during compression",
+        "--skip-extensions", nargs="*", default=None, help="Override skipped extensions during compression"
     )
     xz_parser.add_argument("--dry-run", action="store_true", help="Show actions without executing")
 

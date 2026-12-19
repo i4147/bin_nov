@@ -4,40 +4,32 @@ pdfkit.py — Unified document-to-PDF converter.
 
 Merges 10 original scripts into one argparse CLI:
 
-    cairosvg2pdf.py          -> pdfkit.py svg <input.svg>
-    chm2pdf.py               -> pdfkit.py chm <input.chm> -b weasyprint
-    chm2pdf_reportlab.py     -> pdfkit.py chm <input.chm> -b reportlab
-    compile_precise.py       -> pdfkit.py compile-css print-style.css
-    dic2pdf.py               -> pdfkit.py dict dictionary.txt --font custom.ttf
-    html2pdf.py              -> pdfkit.py html <input.html> --css <css>
-    md2pdf.py                -> pdfkit.py md <input.md>
-    md2pdf2.py               -> pdfkit.py md <input.md> --pygments --toc \
-                                     --css /sdcard/_static/css/book.css
-    md_to_pdf.py             -> pdfkit.py md <input.md> --converter markdown \
-                                     --inline-css default
-    md_to_pdf2.py            -> pdfkit.py md <input.md> --converter markdown \
-                                     --inline-css local-fonts
+cairosvg2pdf.py -> pdfkit.py svg <input.svg> chm2pdf.py -> pdfkit.py
+chm <input.chm> -b weasyprint chm2pdf_reportlab.py -> pdfkit.py chm
+<input.chm> -b reportlab compile_precise.py -> pdfkit.py compile-css
+print-style.css dic2pdf.py -> pdfkit.py dict dictionary.txt --font
+custom.ttf html2pdf.py -> pdfkit.py html <input.html> --css <css>
+md2pdf.py -> pdfkit.py md <input.md> md2pdf2.py -> pdfkit.py md
+<input.md> --pygments --toc --css /sdcard/_static/css/book.css
+md_to_pdf.py -> pdfkit.py md <input.md> --converter markdown
+--inline-css default md_to_pdf2.py -> pdfkit.py md <input.md>
+--converter markdown --inline-css local-fonts
 
 Third-party packages (install only the ones you need):
 
-    cairosvg                          # svg subcommand
-    weasyprint, markdown2, markdown   # chm/html/md/dict subcommands
-    pygments                          # md --pygments
-    pychm  (import chm.chm)           # chm --backend weasyprint
-    chm                               # chm --backend reportlab
-    reportlab                         # chm --backend reportlab
+cairosvg # svg subcommand weasyprint, markdown2, markdown #
+chm/html/md/dict subcommands pygments # md --pygments pychm (import
+chm.chm) # chm --backend weasyprint chm # chm --backend reportlab
+reportlab # chm --backend reportlab
 
-Examples
---------
-    pdfkit.py svg logo.svg
-    pdfkit.py chm manual.chm -b weasyprint -o manual.pdf
-    pdfkit.py chm manual.chm -b reportlab
-    pdfkit.py html page.html --css /sdcard/_static/css/markdown.css
-    pdfkit.py md notes.md
-    pdfkit.py md notes.md --pygments --toc --css book.css
-    pdfkit.py md notes.md --converter markdown --inline-css local-fonts
-    pdfkit.py dict dictionary.txt --font custom.ttf
-    pdfkit.py compile-css print-style.css --font-dir ./fonts
+Examples -------- pdfkit.py svg logo.svg pdfkit.py chm manual.chm -b
+weasyprint -o manual.pdf pdfkit.py chm manual.chm -b reportlab
+pdfkit.py html page.html --css /sdcard/_static/css/markdown.css
+pdfkit.py md notes.md pdfkit.py md notes.md --pygments --toc --css
+book.css pdfkit.py md notes.md --converter markdown --inline-css
+local-fonts pdfkit.py dict dictionary.txt --font custom.ttf pdfkit.py
+compile-css print-style.css --font-dir ./fonts
+
 """
 
 from __future__ import annotations
@@ -198,12 +190,10 @@ _LOCAL_FONT_FACES = """\
 def inline_css(mode: str) -> str:
     if mode == "local-fonts":
         return _LOCAL_FONT_FACES + _INLINE_CSS_TEMPLATE.format(
-            font_sans='"LocalInter",sans-serif',
-            font_mono='"LocalMono",monospace',
+            font_sans='"LocalInter",sans-serif', font_mono='"LocalMono",monospace'
         )
     return _INLINE_CSS_TEMPLATE.format(
-        font_sans='"Helvetica Neue",Helvetica,Arial,sans-serif',
-        font_mono='"Courier New",Courier,monospace',
+        font_sans='"Helvetica Neue",Helvetica,Arial,sans-serif', font_mono='"Courier New",Courier,monospace'
     )
 
 
@@ -434,17 +424,9 @@ def _chm_reportlab_convert(chm_path: Path, output: Path) -> None:
 
     styles = getSampleStyleSheet()
     title_style = ParagraphStyle(
-        "CHMTitle",
-        parent=styles["Heading1"],
-        fontSize=24,
-        textColor="darkblue",
-        alignment=TA_CENTER,
-        spaceAfter=30,
+        "CHMTitle", parent=styles["Heading1"], fontSize=24, textColor="darkblue", alignment=TA_CENTER, spaceAfter=30
     )
-    story: list[Any] = [
-        Paragraph(f"<b>{chm_path.stem}</b>", title_style),
-        Spacer(1, 0.25 * inch),
-    ]
+    story: list[Any] = [Paragraph(f"<b>{chm_path.stem}</b>", title_style), Spacer(1, 0.25 * inch)]
 
     processed = 0
     for i, topic in enumerate(topics):
@@ -481,14 +463,7 @@ def _chm_reportlab_convert(chm_path: Path, output: Path) -> None:
 
     if processed == 0:
         die("no content could be extracted from the CHM file")
-    doc = SimpleDocTemplate(
-        str(output),
-        pagesize=letter,
-        rightMargin=72,
-        leftMargin=72,
-        topMargin=72,
-        bottomMargin=72,
-    )
+    doc = SimpleDocTemplate(str(output), pagesize=letter, rightMargin=72, leftMargin=72, topMargin=72, bottomMargin=72)
     doc.build(story)
     info(f"PDF created: {output}")
 
@@ -563,12 +538,7 @@ def cmd_html(args: argparse.Namespace) -> int:
     html_text = inp.read_text(encoding="utf-8")
     css_files: list[str] = list(args.css)
     try:
-        render_pdf_from_html(
-            html_text,
-            out,
-            css_files=css_files,
-            base_url=str(inp.parent),
-        )
+        render_pdf_from_html(html_text, out, css_files=css_files, base_url=str(inp.parent))
     except Exception as exc:  # noqa: BLE001
         die(f"WeasyPrint failed: {exc}")
     info(f"PDF created: {out}")
@@ -576,26 +546,12 @@ def cmd_html(args: argparse.Namespace) -> int:
 
 
 _MARKDOWN2_SIMPLE_EXTRAS = ["cuddled-lists", "tables"]
-_MARKDOWN2_FULL_EXTRAS = [
-    "header-ids",
-    "fenced-code-blocks",
-    "tables",
-    "cuddled-lists",
-]
-_PYGMENTS_RE = re.compile(
-    r'<pre><code class="language-(\w+)">(.*?)</code></pre>',
-    re.DOTALL,
-)
+_MARKDOWN2_FULL_EXTRAS = ["header-ids", "fenced-code-blocks", "tables", "cuddled-lists"]
+_PYGMENTS_RE = re.compile(r'<pre><code class="language-(\w+)">(.*?)</code></pre>', re.DOTALL)
 _TOC_NAV = '\n<nav class="toc">\n<h1>Contents</h1>\n<ul></ul>\n</nav>\n'
 
 
-def _convert_markdown2(
-    text: str,
-    *,
-    full_extras: bool,
-    pygments: bool,
-    toc: bool,
-) -> str:
+def _convert_markdown2(text: str, *, full_extras: bool, pygments: bool, toc: bool) -> str:
     from markdown2 import markdown  # type: ignore
 
     extras = _MARKDOWN2_FULL_EXTRAS if full_extras else _MARKDOWN2_SIMPLE_EXTRAS
@@ -658,12 +614,7 @@ def cmd_markdown(args: argparse.Namespace) -> int:
         css_files: list[str] = list(args.css)
     else:
         full_extras = bool(args.pygments or args.toc)
-        body_html = _convert_markdown2(
-            text,
-            full_extras=full_extras,
-            pygments=bool(args.pygments),
-            toc=bool(args.toc),
-        )
+        body_html = _convert_markdown2(text, full_extras=full_extras, pygments=bool(args.pygments), toc=bool(args.toc))
         css_files = list(args.css)
         css_strings = [inline_css(args.inline_css)] if args.inline_css and args.inline_css != "none" else []
 
@@ -672,13 +623,7 @@ def cmd_markdown(args: argparse.Namespace) -> int:
 
     html_text = _wrap_md_html(body_html, inp.stem)
     try:
-        render_pdf_from_html(
-            html_text,
-            out,
-            css_files=css_files,
-            css_strings=css_strings,
-            base_url=str(inp.parent),
-        )
+        render_pdf_from_html(html_text, out, css_files=css_files, css_strings=css_strings, base_url=str(inp.parent))
     except Exception as exc:  # noqa: BLE001
         die(f"WeasyPrint failed: {exc}")
     info(f"PDF created: {out}")
@@ -738,11 +683,7 @@ def cmd_dict(args: argparse.Namespace) -> int:
         f"{css}\n</head>\n<body>\n{''.join(entries)}\n</body></html>"
     )
     try:
-        render_pdf_from_html(
-            html_text,
-            out,
-            base_url=str(inp.parent),
-        )
+        render_pdf_from_html(html_text, out, base_url=str(inp.parent))
     except Exception as exc:  # noqa: BLE001
         die(f"WeasyPrint failed: {exc}")
     info(f"PDF created: {out}")
@@ -900,15 +841,9 @@ def build_parser() -> argparse.ArgumentParser:
     )
     d.add_argument("--css", action="append", default=[], help="Extra CSS file (repeatable).")
     d.add_argument(
-        "--pygments",
-        action="store_true",
-        help="Highlight fenced code blocks with Pygments (markdown2 converter only).",
+        "--pygments", action="store_true", help="Highlight fenced code blocks with Pygments (markdown2 converter only)."
     )
-    d.add_argument(
-        "--toc",
-        action="store_true",
-        help="Prepend a TOC nav block (markdown2 converter only).",
-    )
+    d.add_argument("--toc", action="store_true", help="Prepend a TOC nav block (markdown2 converter only).")
     d.add_argument(
         "--inline-css",
         choices=("none", "default", "local-fonts"),
@@ -919,23 +854,13 @@ def build_parser() -> argparse.ArgumentParser:
     d.set_defaults(func=cmd_markdown)
 
     e = sub.add_parser("dict", help="Dictionary .txt -> PDF (WeasyPrint).")
-    e.add_argument(
-        "input",
-        nargs="?",
-        default="dictionary.txt",
-        help="Input tab-separated dictionary file.",
-    )
+    e.add_argument("input", nargs="?", default="dictionary.txt", help="Input tab-separated dictionary file.")
     e.add_argument("--font", default="custom.ttf", help="Font file to embed (default: custom.ttf).")
     e.add_argument("-o", "--output", help="Output PDF (default: <stem>.pdf).")
     e.set_defaults(func=cmd_dict)
 
     f = sub.add_parser("compile-css", help="Write a print-style CSS with embedded fonts.")
-    f.add_argument(
-        "output",
-        nargs="?",
-        default="print-style.css",
-        help="Output CSS path (default: print-style.css).",
-    )
+    f.add_argument("output", nargs="?", default="print-style.css", help="Output CSS path (default: print-style.css).")
     f.add_argument("--font-dir", default=".", help="Directory holding the TTF files (default: .).")
     f.set_defaults(func=cmd_compile_css)
 

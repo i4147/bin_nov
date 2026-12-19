@@ -227,12 +227,7 @@ def comment_edit(raw: bytes, line_start: int, comment_start: int, comment_end: i
     prefix = raw[line_start:comment_start]
     if not prefix.strip():
         return Edit(line_start, comment_end, b"", "comment")
-    return Edit(
-        comment_start - (len(prefix) - len(prefix.rstrip())),
-        comment_end,
-        b"",
-        "comment",
-    )
+    return Edit(comment_start - (len(prefix) - len(prefix.rstrip())), comment_end, b"", "comment")
 
 
 def statement_edit(raw: bytes, start: int, end: int, replacement: bytes, kind: str) -> Edit:
@@ -393,11 +388,7 @@ def strip_libcst(text: str, opts: Options) -> Stripped:
     # `libcst_remover()` is typed as the base transformer it subclasses, so
     # the subclass constructor/attributes are only visible via Any here.
     remover_cls: Any = libcst_remover()
-    remover = remover_cls(
-        opts.drop_module_docstring,
-        opts.drop_docstrings,
-        not opts.strip_all,
-    )
+    remover = remover_cls(opts.drop_module_docstring, opts.drop_docstrings, not opts.strip_all)
     code = cst.parse_module(text).visit(remover).code
     code, comments = strip_comments(code, opts)
     return Stripped(code, comments, remover.removed)
@@ -502,10 +493,7 @@ def strip_tree_sitter(text: str, opts: Options) -> Stripped:
     return Stripped(code.decode(), comments, docstrings)
 
 
-BACKENDS: dict[str, Backend] = {
-    "libcst": strip_libcst,
-    "tree-sitter": strip_tree_sitter,
-}
+BACKENDS: dict[str, Backend] = {"libcst": strip_libcst, "tree-sitter": strip_tree_sitter}
 
 
 def backend_available(name: str) -> bool:
@@ -623,13 +611,7 @@ def process_wheel(path: Path, opts: Options) -> FileResult:
                         try:
                             stripped = strip_source(text, opts)
                         except Exception as exc:
-                            logger.error(
-                                "{} in {}!{}: {}",
-                                type(exc).__name__,
-                                path,
-                                info.filename,
-                                exc,
-                            )
+                            logger.error("{} in {}!{}: {}", type(exc).__name__, path, info.filename, exc)
                         else:
                             if stripped.backend:
                                 wheel_backends.add(stripped.backend)
@@ -739,13 +721,7 @@ def format_name(name: str, width: int) -> str:
     return name[: width - 1] + "…"
 
 
-def report(
-    index: int,
-    result: FileResult,
-    counter_width: int,
-    name_width: int,
-    bytes_width: int,
-) -> None:
+def report(index: int, result: FileResult, counter_width: int, name_width: int, bytes_width: int) -> None:
     name = display_path(result.path)
     counter = f"[{index}]".ljust(counter_width)
     name_col = format_name(name, name_width)
@@ -839,9 +815,7 @@ def build_parser() -> argparse.ArgumentParser:
         help="Remove all comments and docstrings, even preserved ones (including commented-out code).",
     )
     parser.add_argument(
-        "-x",
-        action="store_true",
-        help="Equivalent to -a; nothing written, output copied to clipboard.",
+        "-x", action="store_true", help="Equivalent to -a; nothing written, output copied to clipboard."
     )
     parser.add_argument(
         "-b",
@@ -856,10 +830,7 @@ def build_parser() -> argparse.ArgumentParser:
     )
     parser.add_argument("-D", "--dry-run", action="store_true", help="Show changes without writing.")
     parser.add_argument(
-        "-r",
-        "--remove-module-docstring",
-        action="store_true",
-        help="Also strip module-level docstrings.",
+        "-r", "--remove-module-docstring", action="store_true", help="Also strip module-level docstrings."
     )
     return parser
 

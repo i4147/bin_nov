@@ -25,11 +25,7 @@ def sanitize_stem(filename: str) -> str:
 
     assert filename.endswith(".py")
     stem = filename[:-3]
-    s = re.sub(
-        r"[^0-9A-Za-z_]",
-        "_",
-        stem.replace("-", "_").replace(".", "_").replace(" ", "_"),
-    )
+    s = re.sub(r"[^0-9A-Za-z_]", "_", stem.replace("-", "_").replace(".", "_").replace(" ", "_"))
     if not s:
         s = "tool"
     if s[0].isdigit():

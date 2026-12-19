@@ -55,13 +55,7 @@ def quote_ident(name: str) -> str:
     return '"' + name.replace('"', '""') + '"'
 
 
-def convert_value(
-    value: Any,
-    *,
-    blobs: str = "base64",
-    nan: str = "null",
-    context: str = "",
-) -> Any:
+def convert_value(value: Any, *, blobs: str = "base64", nan: str = "null", context: str = "") -> Any:
     """Convert one SQLite value into something json.dumps can serialise."""
 
     if isinstance(value, (bytes, bytearray, memoryview)):
@@ -101,10 +95,7 @@ def open_database(path: str | Path) -> sqlite3.Connection:
         raise ExportError(msg)
 
     resolved = p.resolve()
-    attempts = (
-        (resolved.as_uri() + "?mode=ro", {"uri": True}),
-        (resolved.as_uri() + "?mode=rw", {"uri": True}),
-    )
+    attempts = ((resolved.as_uri() + "?mode=ro", {"uri": True}), (resolved.as_uri() + "?mode=rw", {"uri": True}))
     last_error: Exception | None = None
     for uri, kwargs in attempts:
         conn: sqlite3.Connection | None = None
@@ -121,12 +112,7 @@ def open_database(path: str | Path) -> sqlite3.Connection:
     raise ExportError(msg) from last_error
 
 
-def list_tables(
-    conn: sqlite3.Connection,
-    *,
-    include_views: bool = False,
-    include_internal: bool = False,
-) -> list[str]:
+def list_tables(conn: sqlite3.Connection, *, include_views: bool = False, include_internal: bool = False) -> list[str]:
     """Return table (and optionally view) names, alphabetically sorted."""
     kinds = ["table"] + (["view"] if include_views else [])
     placeholders = ",".join("?" * len(kinds))
@@ -169,12 +155,7 @@ def table_schema(conn: sqlite3.Connection, table: str) -> dict[str, Any]:
 
 
 def iter_rows(
-    conn: sqlite3.Connection,
-    table: str,
-    *,
-    batch_size: int = 1000,
-    blobs: str = "base64",
-    nan: str = "null",
+    conn: sqlite3.Connection, table: str, *, batch_size: int = 1000, blobs: str = "base64", nan: str = "null"
 ) -> Iterator[Row]:
     """Yield rows of *table* as dicts, fetching in batches of *batch_size*."""
     cursor = conn.execute(f"SELECT * FROM {quote_ident(table)}")
@@ -185,12 +166,7 @@ def iter_rows(
             return
         for row in batch:
             yield {
-                column: convert_value(
-                    value,
-                    blobs=blobs,
-                    nan=nan,
-                    context=f"{table}.{column}",
-                )
+                column: convert_value(value, blobs=blobs, nan=nan, context=f"{table}.{column}")
                 for column, value in zip(columns, row)
             }
 
@@ -210,12 +186,7 @@ def _indent_block(text: str, prefix: str) -> str:
     return text.replace("\n", "\n" + prefix)
 
 
-def _write_tables_object(
-    out: TextIO,
-    tables: Iterable[TableStream],
-    indent: int,
-    level: int,
-) -> None:
+def _write_tables_object(out: TextIO, tables: Iterable[TableStream], indent: int, level: int) -> None:
     """Write ``{"table": [rows...], ...}`` at nesting *level*, inline."""
     write = out.write
 
@@ -258,11 +229,7 @@ def _write_tables_object(
 
 
 def write_document(
-    out: TextIO,
-    tables: Iterable[TableStream],
-    *,
-    schema: dict[str, Any] | None = None,
-    indent: int = 2,
+    out: TextIO, tables: Iterable[TableStream], *, schema: dict[str, Any] | None = None, indent: int = 2
 ) -> None:
     """Serialise the whole export document to *out*."""
     if schema is None:
@@ -335,43 +302,20 @@ def build_parser() -> argparse.ArgumentParser:
     )
     parser.add_argument("database", help="path to the .sqlite/.db file")
     parser.add_argument(
-        "-o",
-        "--output",
-        default="-",
-        metavar="PATH",
-        help="output file, '-' for stdout (default: %(default)s)",
+        "-o", "--output", default="-", metavar="PATH", help="output file, '-' for stdout (default: %(default)s)"
     )
     parser.add_argument(
-        "-t",
-        "--tables",
-        action="append",
-        metavar="NAMES",
-        help="comma separated tables to export (repeatable)",
+        "-t", "--tables", action="append", metavar="NAMES", help="comma separated tables to export (repeatable)"
     )
     parser.add_argument(
-        "-x",
-        "--exclude-tables",
-        action="append",
-        metavar="NAMES",
-        help="comma separated tables to skip (repeatable)",
+        "-x", "--exclude-tables", action="append", metavar="NAMES", help="comma separated tables to skip (repeatable)"
+    )
+    parser.add_argument("-i", "--include-views", action="store_true", help="export views in addition to tables")
+    parser.add_argument(
+        "-I", "--include-internal", action="store_true", help="export sqlite_* internal tables (e.g. sqlite_sequence)"
     )
     parser.add_argument(
-        "-i",
-        "--include-views",
-        action="store_true",
-        help="export views in addition to tables",
-    )
-    parser.add_argument(
-        "-I",
-        "--include-internal",
-        action="store_true",
-        help="export sqlite_* internal tables (e.g. sqlite_sequence)",
-    )
-    parser.add_argument(
-        "-n",
-        "--include-schema",
-        action="store_true",
-        help='wrap output as {"schema": ..., "data": ...}',
+        "-n", "--include-schema", action="store_true", help='wrap output as {"schema": ..., "data": ...}'
     )
     parser.add_argument(
         "-N",
@@ -382,11 +326,7 @@ def build_parser() -> argparse.ArgumentParser:
         help="indentation width; 0 produces a single line (default: %(default)s)",
     )
     parser.add_argument(
-        "-b",
-        "--blobs",
-        choices=BLOB_MODES,
-        default="base64",
-        help="how to encode BLOB values (default: %(default)s)",
+        "-b", "--blobs", choices=BLOB_MODES, default="base64", help="how to encode BLOB values (default: %(default)s)"
     )
     parser.add_argument(
         "-a",
@@ -405,10 +345,7 @@ def build_parser() -> argparse.ArgumentParser:
         help="rows fetched per round-trip (default: %(default)s)",
     )
     parser.add_argument(
-        "-l",
-        "--list-tables",
-        action="store_true",
-        help="print the table names that would be exported, then exit",
+        "-l", "--list-tables", action="store_true", help="print the table names that would be exported, then exit"
     )
     parser.add_argument("-q", "--quiet", action="store_true", help="suppress non-error messages")
     parser.add_argument("-v", "--version", action="version", version=f"%(prog)s {__version__}")
@@ -425,11 +362,7 @@ def _run(args: argparse.Namespace) -> int:
 
     conn = open_database(args.database)
     try:
-        available = list_tables(
-            conn,
-            include_views=args.include_views,
-            include_internal=args.include_internal,
-        )
+        available = list_tables(conn, include_views=args.include_views, include_internal=args.include_internal)
 
         if args.list_tables:
             with open_output(args.output) as out:
@@ -437,23 +370,10 @@ def _run(args: argparse.Namespace) -> int:
                     out.write(name + "\n")
             return 0
 
-        selected = select_tables(
-            available,
-            _split_names(args.tables),
-            _split_names(args.exclude_tables),
-        )
+        selected = select_tables(available, _split_names(args.tables), _split_names(args.exclude_tables))
         schema = {name: table_schema(conn, name) for name in selected} if args.include_schema else None
         tables: Iterator[TableStream] = (
-            (
-                name,
-                iter_rows(
-                    conn,
-                    name,
-                    batch_size=args.batch_size,
-                    blobs=args.blobs,
-                    nan=args.nan_mode,
-                ),
-            )
+            (name, iter_rows(conn, name, batch_size=args.batch_size, blobs=args.blobs, nan=args.nan_mode))
             for name in selected
         )
 

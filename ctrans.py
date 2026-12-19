@@ -205,10 +205,7 @@ def _make_deep_translator(source: str, target: str, script_path: str) -> Transla
         msg = "DEEP_TRANSLATOR_SERVICE must be 'google' or 'mymemory'"
         raise BackendError(msg)
     cls = getattr(mod, cls_name)
-    src, tgt = (
-        _map_lang("deep_translator", source),
-        _map_lang("deep_translator", target),
-    )
+    src, tgt = (_map_lang("deep_translator", source), _map_lang("deep_translator", target))
 
     def call(text: str) -> str:
         return _as_text(cls(source=src, target=tgt).translate(text))
@@ -273,10 +270,7 @@ def _make_translators_bing(source: str, target: str, script_path: str) -> Transl
         msg = "Node.js not found. Install it with: pkg install nodejs"
         raise BackendError(msg)
     ts = _import("translators", "pip install translators")
-    src, tgt = (
-        _map_lang("translators_bing", source),
-        _map_lang("translators_bing", target),
-    )
+    src, tgt = (_map_lang("translators_bing", source), _map_lang("translators_bing", target))
     lock = threading.Lock()
     logger.warning("translators_bing spawns a JS subprocess per call: expect low throughput")
 
@@ -311,10 +305,7 @@ def _make_pygoogletranslation(source: str, target: str, script_path: str) -> Tra
     mod = _import("pygoogletranslation", "pip install pygoogletranslation")
     instance = mod.Translator()
     lock = threading.Lock()
-    src, tgt = (
-        _map_lang("pygoogletranslation", source),
-        _map_lang("pygoogletranslation", target),
-    )
+    src, tgt = (_map_lang("pygoogletranslation", source), _map_lang("pygoogletranslation", target))
 
     def call(text: str) -> str:
         with lock:
@@ -363,10 +354,7 @@ def _make_alibaba(source: str, target: str, script_path: str) -> Translator:
     key_id = _require_env("ALIBABA_ACCESS_KEY_ID", "alibaba")
     key_secret = _require_env("ALIBABA_ACCESS_KEY_SECRET", "alibaba")
     core = _import("aliyunsdkcore.client", "pip install aliyun-python-sdk-alimt")
-    req_mod = _import(
-        "aliyunsdkalimt.request.v20181012.TranslateGeneralRequest",
-        "pip install aliyun-python-sdk-alimt",
-    )
+    req_mod = _import("aliyunsdkalimt.request.v20181012.TranslateGeneralRequest", "pip install aliyun-python-sdk-alimt")
     src, tgt = _map_lang("alibaba", source), _map_lang("alibaba", target)
 
     def call(text: str) -> str:
@@ -580,13 +568,7 @@ def atomic_save(path: str, data: dict[str, str], lock: threading.Lock) -> bool:
 
 
 class Shared:
-    def __init__(
-        self,
-        fn: Translator,
-        results: dict[str, str],
-        total: int,
-        args: argparse.Namespace,
-    ) -> None:
+    def __init__(self, fn: Translator, results: dict[str, str], total: int, args: argparse.Namespace) -> None:
         self.fn = fn
         self.results = results
         self.total = total
@@ -612,13 +594,7 @@ def translate_with_retries(sh: Shared, word: str) -> tuple[Optional[str], object
             text = raw.strip() if isinstance(raw, str) else ""
             if text and text.casefold() != word.casefold():
                 return text, raw, False
-            logger.warning(
-                "attempt {}/{} for {!r}: empty or identity result {!r}",
-                attempt,
-                MAX_ATTEMPTS,
-                word,
-                raw,
-            )
+            logger.warning("attempt {}/{} for {!r}: empty or identity result {!r}", attempt, MAX_ATTEMPTS, word, raw)
         if attempt < MAX_ATTEMPTS and sh.stop.wait(BACKOFF_BASE * 2 ** (attempt - 1)):
             return None, last_raw, True
     return None, last_raw, False
@@ -674,11 +650,7 @@ def parse_args(argv: Optional[list[str]] = None) -> argparse.Namespace:
     )
     p.add_argument("-w", "--workers", type=int, default=2, help="worker threads (default: 2)")
     p.add_argument(
-        "-d",
-        "--delay",
-        type=float,
-        default=0.5,
-        help="seconds before each request, per worker (default: 0.5)",
+        "-d", "--delay", type=float, default=0.5, help="seconds before each request, per worker (default: 0.5)"
     )
     p.add_argument("-S", "--save-every", type=int, default=50, help="save every N words (default: 50)")
     p.add_argument("-n", "--no-continue", action="store_true", help="ignore existing output; start fresh")
@@ -714,12 +686,7 @@ def run(args: argparse.Namespace) -> int:
         if hasattr(stream, "reconfigure"):
             stream.reconfigure(encoding="utf-8", errors="replace")
     setup_logging()
-    logger.debug(
-        "python {} on {} ({})",
-        platform.python_version(),
-        platform.machine(),
-        platform.system(),
-    )
+    logger.debug("python {} on {} ({})", platform.python_version(), platform.machine(), platform.system())
     script_path = os.path.abspath(__file__)
     name, fn = build_translator(preferred, args.source, args.target, script_path)
     print(

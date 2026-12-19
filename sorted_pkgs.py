@@ -35,11 +35,7 @@ def human_size(kib: int) -> str:
 def get_installed() -> list[tuple[str, int]]:
 
     proc = subprocess.run(
-        [
-            "dpkg-query",
-            "-W",
-            "-f=${db:Status-Status}\t${Package}\t${Installed-Size}\n",
-        ],
+        ["dpkg-query", "-W", "-f=${db:Status-Status}\t${Package}\t${Installed-Size}\n"],
         capture_output=True,
         text=True,
         check=True,
@@ -90,14 +86,7 @@ def main(argv: list[str]) -> int:
 
     output_path: Path = Path(argv[1]) if len(argv) > 1 else DEFAULT_JSON
     packages = get_installed()
-    payload = [
-        {
-            "package": name,
-            "installed_kib": kib,
-            "installed_human": human_size(kib),
-        }
-        for name, kib in packages
-    ]
+    payload = [{"package": name, "installed_kib": kib, "installed_human": human_size(kib)} for name, kib in packages]
     atomic_write(output_path, json.dumps(payload, indent=2), encoding="utf-8")
     print(render(packages, term_width()))
     return 0

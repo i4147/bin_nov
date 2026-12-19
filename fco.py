@@ -4,19 +4,18 @@ merged_font_converter.py
 
 Merged refactor of fco.py and fontconverter.py.
 
-Features kept:
-- TTF / OTF / WOFF / WOFF2 conversion via fontTools.
-- Recursive directory input.
-- Output directory, force overwrite, dry-run, verbose logging.
-- Parallel conversion with multiprocessing.
-- Optional original removal after successful conversion.
-- Safe default: refuses TTF<->OTF outline mismatches unless
-  --allow-outline-mismatch is given.
+Features kept: - TTF / OTF / WOFF / WOFF2 conversion via fontTools. -
+Recursive directory input. - Output directory, force overwrite,
+dry-run, verbose logging. - Parallel conversion with multiprocessing.
+- Optional original removal after successful conversion. - Safe
+default: refuses TTF<->OTF outline mismatches unless
+--allow-outline-mismatch is given.
 
-Requires:
-    pip install fonttools loguru brotli
+Requires: pip install fonttools loguru brotli
 
-Also imports `fsz` from a local `dh` module, same as the original scripts.
+Also imports `fsz` from a local `dh` module, same as the original
+scripts.
+
 """
 
 from __future__ import annotations
@@ -48,15 +47,9 @@ except ImportError:
 
 SUPPORTED_FORMATS = frozenset({"ttf", "otf", "woff", "woff2"})
 
-SFNT_VERSIONS = {
-    "ttf": 0x00010000,
-    "otf": "OTTO",
-}
+SFNT_VERSIONS = {"ttf": 0x00010000, "otf": "OTTO"}
 
-FLAVORS = {
-    "woff": "woff",
-    "woff2": "woff2",
-}
+FLAVORS = {"woff": "woff", "woff2": "woff2"}
 
 DEFAULT_OUTPUT_FORMAT = "woff2"
 DEFAULT_WORKERS = 8
@@ -91,11 +84,7 @@ def detect_format(path: Path) -> Optional[str]:
     return ext if ext in SUPPORTED_FORMATS else None
 
 
-def generate_output_path(
-    input_path: Path,
-    output_format: str,
-    output_dir: Optional[Path] = None,
-) -> Path:
+def generate_output_path(input_path: Path, output_format: str, output_dir: Optional[Path] = None) -> Path:
     if output_dir is not None:
         return output_dir / f"{input_path.stem}.{output_format}"
     return input_path.with_suffix(f".{output_format}")
@@ -144,12 +133,7 @@ def convert_font(
 
         output_path.parent.mkdir(parents=True, exist_ok=True)
 
-        font = TTFont(
-            str(input_path),
-            lazy=True,
-            recalcBBoxes=False,
-            recalcTimestamp=False,
-        )
+        font = TTFont(str(input_path), lazy=True, recalcBBoxes=False, recalcTimestamp=False)
 
         try:
             kind = _outline_kind(font)
@@ -362,10 +346,7 @@ Examples:
     )
 
     parser.add_argument(
-        "inputs",
-        nargs="*",
-        type=Path,
-        help="Input font files or directories (default: current directory, recursive)",
+        "inputs", nargs="*", type=Path, help="Input font files or directories (default: current directory, recursive)"
     )
 
     parser.add_argument(
@@ -377,40 +358,17 @@ Examples:
         help=f"Output format (default: {DEFAULT_OUTPUT_FORMAT})",
     )
 
-    parser.add_argument(
-        "-r",
-        "--remove",
-        action="store_true",
-        help="Remove original file after successful conversion",
-    )
+    parser.add_argument("-r", "--remove", action="store_true", help="Remove original file after successful conversion")
 
     parser.add_argument(
-        "-o",
-        "--output-dir",
-        type=Path,
-        default=None,
-        help="Output directory (default: alongside each input)",
+        "-o", "--output-dir", type=Path, default=None, help="Output directory (default: alongside each input)"
     )
 
-    parser.add_argument(
-        "-f",
-        "--force",
-        action="store_true",
-        help="Overwrite existing output files",
-    )
+    parser.add_argument("-f", "--force", action="store_true", help="Overwrite existing output files")
 
-    parser.add_argument(
-        "--dry-run",
-        action="store_true",
-        help="List files that would be converted without converting",
-    )
+    parser.add_argument("--dry-run", action="store_true", help="List files that would be converted without converting")
 
-    parser.add_argument(
-        "-v",
-        "--verbose",
-        action="store_true",
-        help="Enable verbose (DEBUG) logging",
-    )
+    parser.add_argument("-v", "--verbose", action="store_true", help="Enable verbose (DEBUG) logging")
 
     parser.add_argument(
         "--allow-outline-mismatch",
@@ -423,10 +381,7 @@ Examples:
     )
 
     parser.add_argument(
-        "--workers",
-        type=int,
-        default=DEFAULT_WORKERS,
-        help=f"Number of worker processes (default: {DEFAULT_WORKERS})",
+        "--workers", type=int, default=DEFAULT_WORKERS, help=f"Number of worker processes (default: {DEFAULT_WORKERS})"
     )
 
     return parser.parse_args(argv)
@@ -487,14 +442,7 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
         return 0
 
     worker_args = [
-        (
-            f,
-            args.output_format,
-            args.remove,
-            args.output_dir,
-            args.force,
-            args.allow_outline_mismatch,
-        )
+        (f, args.output_format, args.remove, args.output_dir, args.force, args.allow_outline_mismatch)
         for f in to_convert
     ]
 

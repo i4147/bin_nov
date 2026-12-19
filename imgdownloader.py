@@ -70,20 +70,8 @@ def getParams(sysArgs: Any):
     parser = argparse.ArgumentParser(description="Get arguments for searching and downloading Google images")
     parser.add_argument("-q", "--query", help="Query to search for", type=str, required=True, nargs="+")
     parser.add_argument("-l", "--limit", help="Max images to download (default: 3)", type=int, default=3)
-    parser.add_argument(
-        "-o",
-        "--outputDir",
-        help="Full directory to store images in",
-        type=validDir,
-        required=False,
-    )
-    parser.add_argument(
-        "-c",
-        "--chromedriver",
-        help="Full path to the chromedriver binary",
-        type=str,
-        required=False,
-    )
+    parser.add_argument("-o", "--outputDir", help="Full directory to store images in", type=validDir, required=False)
+    parser.add_argument("-c", "--chromedriver", help="Full path to the chromedriver binary", type=str, required=False)
     parser.add_argument(
         "-b",
         "--backend",
@@ -92,29 +80,12 @@ def getParams(sysArgs: Any):
         choices=["requests", "pycurl", "httpx"],
         default="requests",
     )
-    parser.add_argument(
-        "-t",
-        "--threads",
-        help="Number of parallel download threads (default: 4)",
-        type=int,
-        default=4,
-    )
+    parser.add_argument("-t", "--threads", help="Number of parallel download threads (default: 4)", type=int, default=4)
     parser.add_argument("-epq", "--exactQuery", help="Words that must be included", type=str, default="")
     parser.add_argument("-oq", "--optionalQuery", help="Words that are optional", type=str, default="")
-    parser.add_argument(
-        "-eq",
-        "--exceptQuery",
-        help="Words that must not be included",
-        type=str,
-        default="",
-    )
+    parser.add_argument("-eq", "--exceptQuery", help="Words that must not be included", type=str, default="")
     sizeGroup = parser.add_mutually_exclusive_group(required=False)
-    sizeGroup.add_argument(
-        "-cs",
-        "--customSize",
-        help="Find image of specific size (e.g., 1920*1080)",
-        type=validSize,
-    )
+    sizeGroup.add_argument("-cs", "--customSize", help="Find image of specific size (e.g., 1920*1080)", type=validSize)
     sizeGroup.add_argument(
         "-sz",
         "--size",
@@ -142,11 +113,7 @@ def getParams(sysArgs: Any):
         ],
     )
     parser.add_argument(
-        "-ar",
-        "--aspectRatio",
-        help="Find images of specific aspect ratio",
-        type=str,
-        choices=["s", "t", "w", "p"],
+        "-ar", "--aspectRatio", help="Find images of specific aspect ratio", type=str, choices=["s", "t", "w", "p"]
     )
     colourGroup = parser.add_mutually_exclusive_group(required=False)
     colourGroup.add_argument(
@@ -191,19 +158,9 @@ def getParams(sysArgs: Any):
         choices=["jpg", "gif", "png", "bmp", "svg", "webp", "ico", "raw"],
     )
     parser.add_argument("-s", "--site", help="Specific site or domain to search", type=str, default="")
+    parser.add_argument("-ss", "--SafeSearch", help="Enable SafeSearch filter", action="store_true", default=False)
     parser.add_argument(
-        "-ss",
-        "--SafeSearch",
-        help="Enable SafeSearch filter",
-        action="store_true",
-        default=False,
-    )
-    parser.add_argument(
-        "-ur",
-        "--usageRights",
-        help="Filter by usage rights",
-        type=str,
-        choices=["CC", "Commercial", "Other"],
+        "-ur", "--usageRights", help="Filter by usage rights", type=str, choices=["CC", "Commercial", "Other"]
     )
     args = parser.parse_args(sysArgs)
     params = vars(args)
@@ -250,20 +207,12 @@ def getParamValue(k: str, v: Sequence[Any], imgQuery: str):
             ratioSwitcher = {"s": "iar:s", "t": "iar:t", "w": "iar:w", "p": "iar:p"}
             return ratioSwitcher.get(v, "")
         elif k == "colourType":
-            colourSwitcher = {
-                "full-colour": "color",
-                "black-and-white": "gray",
-                "transparent": "trans",
-            }
+            colourSwitcher = {"full-colour": "color", "black-and-white": "gray", "transparent": "trans"}
             return colourSwitcher.get(v, "")
         elif k == "SafeSearch":
             return "active" if v else "images"
         elif k == "usageRights":
-            typeSwitcher = {
-                "CC": "sur%3Acl",
-                "Commercial": "sur%3Aol",
-                "Other": "sur%3Aol",
-            }
+            typeSwitcher = {"CC": "sur%3Acl", "Commercial": "sur%3Aol", "Other": "sur%3Aol"}
             return typeSwitcher.get(v, "")
         else:
             return v

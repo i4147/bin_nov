@@ -4,30 +4,22 @@ dir_tools.py — unified directory analysis & folderization toolkit.
 
 Merges the following original scripts into one CLI:
 
-    dirinfo.py     ->  info
-    dirinfo2.py    ->  subdirs --chart bar
-    visdir.py      ->  subdirs --chart pie --top-n 0 --min-kb 0
-    pddd.py        ->  list
-    pytree.py      ->  tree
-    foldesiz.py    ->  split-range
-    foldesize.py   ->  split-count
-    foldsize.py    ->  split-greedy
-    foldsize2.py   ->  split-even
+dirinfo.py -> info dirinfo2.py -> subdirs --chart bar visdir.py ->
+subdirs --chart pie --top-n 0 --min-kb 0 pddd.py -> list pytree.py ->
+tree foldesiz.py -> split-range foldesize.py -> split-count
+foldsize.py -> split-greedy foldsize2.py -> split-even
 
-Third-party packages (only needed for chart output):
-    matplotlib
+Third-party packages (only needed for chart output): matplotlib
 
-Usage examples
---------------
-    python dir_tools.py info ./mydir --save-report .dirinfo --chart sizes.png
-    python dir_tools.py subdirs ./mydir --chart pie --top-n 15 --min-kb 50
-    python dir_tools.py list
-    python dir_tools.py tree ./mydir -s -H --dirs-only
-    python dir_tools.py split-range ./downloads
-    python dir_tools.py split-count ./downloads --dirs 6
-    python dir_tools.py split-count ./downloads --max-mb 100
-    python dir_tools.py split-greedy ./downloads
-    python dir_tools.py split-even ./downloads --dirs 5
+Usage examples -------------- python dir_tools.py info ./mydir
+--save-report .dirinfo --chart sizes.png python dir_tools.py subdirs
+./mydir --chart pie --top-n 15 --min-kb 50 python dir_tools.py list
+python dir_tools.py tree ./mydir -s -H --dirs-only python dir_tools.py
+split-range ./downloads python dir_tools.py split-count ./downloads
+--dirs 6 python dir_tools.py split-count ./downloads --max-mb 100
+python dir_tools.py split-greedy ./downloads python dir_tools.py
+split-even ./downloads --dirs 5
+
 """
 
 from __future__ import annotations
@@ -57,10 +49,7 @@ def human_size(n: int) -> str:
 
 
 def iter_files(
-    root: Path,
-    recursive: bool = True,
-    include_hidden: bool = False,
-    exclude_names: Iterable[str] = (),
+    root: Path, recursive: bool = True, include_hidden: bool = False, exclude_names: Iterable[str] = ()
 ) -> list[Path]:
     exclude = set(exclude_names)
     it = root.rglob("*") if recursive else root.glob("*")
@@ -165,16 +154,9 @@ def cmd_info(args: argparse.Namespace) -> int:
         try:
             import matplotlib.pyplot as plt  # noqa: WPS433  (lazy)
         except ImportError:
-            print(
-                "matplotlib is required for --chart (pip install matplotlib)",
-                file=sys.stderr,
-            )
+            print("matplotlib is required for --chart (pip install matplotlib)", file=sys.stderr)
             return 2
-        items = sorted(
-            ((e, s) for e, s in ext_sizes.items() if s > 0),
-            key=lambda x: x[1],
-            reverse=True,
-        )
+        items = sorted(((e, s) for e, s in ext_sizes.items() if s > 0), key=lambda x: x[1], reverse=True)
         if not items:
             print("No data to plot.", file=sys.stderr)
             return 0
@@ -250,10 +232,7 @@ def cmd_subdirs(args: argparse.Namespace) -> int:
     try:
         import matplotlib.pyplot as plt  # noqa: WPS433 (lazy)
     except ImportError:
-        print(
-            "matplotlib is required for chart output (pip install matplotlib)",
-            file=sys.stderr,
-        )
+        print("matplotlib is required for chart output (pip install matplotlib)", file=sys.stderr)
         return 2
 
     fig, ax = plt.subplots(figsize=(10, 7))
@@ -267,13 +246,7 @@ def cmd_subdirs(args: argparse.Namespace) -> int:
         ax.set_title("Directory Size Distribution")
         ax.axis("equal")
     elif args.chart == "circle":
-        ax.pie(
-            values,
-            labels=labels,
-            autopct="%1.1f%%",
-            startangle=140,
-            wedgeprops={"width": 0.4},
-        )
+        ax.pie(values, labels=labels, autopct="%1.1f%%", startangle=140, wedgeprops={"width": 0.4})
         ax.set_title("Directory Size Distribution")
         ax.axis("equal")
     plt.tight_layout()
@@ -435,12 +408,7 @@ def cmd_split_range(args: argparse.Namespace) -> int:
     return 0
 
 
-_COUNT_THRESHOLDS: tuple[tuple[int, int], ...] = (
-    (100, 10),
-    (500, 25),
-    (1000, 50),
-    (5000, 100),
-)
+_COUNT_THRESHOLDS: tuple[tuple[int, int], ...] = ((100, 10), (500, 25), (1000, 50), (5000, 100))
 
 
 def _files_per_folder(count: int) -> int:
@@ -536,12 +504,7 @@ def cmd_split_greedy(args: argparse.Namespace) -> int:
         print(f"Error: {root} is not a directory", file=sys.stderr)
         return 1
 
-    files = iter_files(
-        root,
-        recursive=True,
-        include_hidden=args.include_hidden,
-        exclude_names={"folderize.py"},
-    )
+    files = iter_files(root, recursive=True, include_hidden=args.include_hidden, exclude_names={"folderize.py"})
     if not files:
         print("No files found to process.")
         return 0
@@ -611,12 +574,7 @@ def cmd_split_even(args: argparse.Namespace) -> int:
         print(f"Error: {root} is not a directory", file=sys.stderr)
         return 1
 
-    files = iter_files(
-        root,
-        recursive=False,
-        include_hidden=args.include_hidden,
-        exclude_names={"folderize.py"},
-    )
+    files = iter_files(root, recursive=False, include_hidden=args.include_hidden, exclude_names={"folderize.py"})
     if not files:
         print("No files found to process.")
         return 0
@@ -699,34 +657,17 @@ def build_parser() -> argparse.ArgumentParser:
 
     p = sub.add_parser("info", help="Directory report + optional bar chart by extension")
     p.add_argument("-d", "--directory", default=".", help="Directory to scan (default: .)")
-    p.add_argument(
-        "--save-report",
-        metavar="PATH",
-        help="Save the text report to PATH (skipped if it exists)",
-    )
+    p.add_argument("--save-report", metavar="PATH", help="Save the text report to PATH (skipped if it exists)")
     p.add_argument("--chart", metavar="PATH", help="Save a bar chart of extension sizes to PATH")
     p.set_defaults(func=cmd_info)
 
     p = sub.add_parser("subdirs", help="Chart top-level directory size distribution")
     p.add_argument("-d", "--directory", default=".", help="Directory to scan (default: .)")
-    p.add_argument(
-        "--chart",
-        choices=("bar", "pie", "circle"),
-        default="bar",
-        help="Chart type (default: bar)",
-    )
+    p.add_argument("--chart", choices=("bar", "pie", "circle"), default="bar", help="Chart type (default: bar)")
     p.add_argument("--out", default="dirinfo.png", help="Output image path (default: dirinfo.png)")
+    p.add_argument("--top-n", type=int, default=25, help="Show only top N entries; 0 = all (default: 25)")
     p.add_argument(
-        "--top-n",
-        type=int,
-        default=25,
-        help="Show only top N entries; 0 = all (default: 25)",
-    )
-    p.add_argument(
-        "--min-kb",
-        type=float,
-        default=100.0,
-        help="Ignore entries smaller than this many KB (default: 100)",
+        "--min-kb", type=float, default=100.0, help="Ignore entries smaller than this many KB (default: 100)"
     )
     p.add_argument("--dpi", type=int, default=300, help="Image DPI (default: 300)")
     p.add_argument("--include-hidden", action="store_true", help="Include dotfiles/dot-directories")
@@ -739,45 +680,22 @@ def build_parser() -> argparse.ArgumentParser:
     p = sub.add_parser("tree", help="Tree view of a directory")
     p.add_argument("-d", "--directory", default=".", help="Directory (default: .)")
     p.add_argument("-s", "--sizes", action="store_true", help="Show sizes")
-    p.add_argument(
-        "-H",
-        "--human-readable",
-        action="store_true",
-        help="Human-readable sizes (used with --sizes)",
-    )
+    p.add_argument("-H", "--human-readable", action="store_true", help="Human-readable sizes (used with --sizes)")
     p.add_argument("--dirs-only", action="store_true", help="List directories only")
     p.add_argument("--include-hidden", action="store_true", help="Include dotfiles/dot-directories")
     p.set_defaults(func=cmd_tree)
 
     p = sub.add_parser("split-range", help="Folderize by size ranges (foldesiz.py)")
     p.add_argument("-d", "--directory", default=".", help="Source directory (default: .)")
-    p.add_argument(
-        "--dirs",
-        type=int,
-        default=None,
-        help="Number of folders; omit for auto heuristic",
-    )
+    p.add_argument("--dirs", type=int, default=None, help="Number of folders; omit for auto heuristic")
     p.add_argument("--include-hidden", action="store_true", help="Include dotfiles/dot-directories")
     p.add_argument("--dry-run", action="store_true", help="Preview only")
     p.set_defaults(func=cmd_split_range)
 
-    p = sub.add_parser(
-        "split-count",
-        help="Folderize by fixed count or max-MB per folder (foldesize.py)",
-    )
+    p = sub.add_parser("split-count", help="Folderize by fixed count or max-MB per folder (foldesize.py)")
     p.add_argument("-d", "--directory", default=".", help="Source directory (default: .)")
-    p.add_argument(
-        "--dirs",
-        type=int,
-        default=4,
-        help="Number of folders when --max-mb is absent (default: 4)",
-    )
-    p.add_argument(
-        "--max-mb",
-        type=float,
-        default=None,
-        help="Maximum MB per folder; overrides --dirs if set",
-    )
+    p.add_argument("--dirs", type=int, default=4, help="Number of folders when --max-mb is absent (default: 4)")
+    p.add_argument("--max-mb", type=float, default=None, help="Maximum MB per folder; overrides --dirs if set")
     p.add_argument("--include-hidden", action="store_true", help="Include dotfiles/dot-directories")
     p.add_argument("--dry-run", action="store_true", help="Preview only")
     p.set_defaults(func=cmd_split_count)
@@ -790,12 +708,7 @@ def build_parser() -> argparse.ArgumentParser:
 
     p = sub.add_parser("split-even", help="Even count split into N folders (foldsize2.py)")
     p.add_argument("-d", "--directory", default=".", help="Source directory (default: .)")
-    p.add_argument(
-        "--dirs",
-        type=int,
-        default=None,
-        help="Number of folders; omit for auto heuristic",
-    )
+    p.add_argument("--dirs", type=int, default=None, help="Number of folders; omit for auto heuristic")
     p.add_argument("--include-hidden", action="store_true", help="Include dotfiles/dot-directories")
     p.add_argument("--dry-run", action="store_true", help="Preview only")
     p.set_defaults(func=cmd_split_even)

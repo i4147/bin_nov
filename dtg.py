@@ -233,10 +233,7 @@ def save_state(state):
 def main():
     parser = argparse.ArgumentParser(description="In-place Python Comment, Docstring, and Print Statement Translator")
     parser.add_argument(
-        "inputs",
-        nargs="*",
-        default=["."],
-        help="Files or directories to process (default: current directory)",
+        "inputs", nargs="*", default=["."], help="Files or directories to process (default: current directory)"
     )
     parser.add_argument(
         "-b",

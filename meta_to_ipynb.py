@@ -17,14 +17,7 @@ def parse_metadata_section(lines):
             if (
                 current_key
                 and current_key
-                not in [
-                    "Requires-Dist",
-                    "Provides-Extra",
-                    "Dynamic",
-                    "Classifier",
-                    "Keywords",
-                    "Project-URL",
-                ]
+                not in ["Requires-Dist", "Provides-Extra", "Dynamic", "Classifier", "Keywords", "Project-URL"]
                 and current_key in metadata
             ):
                 metadata[current_key] += " " + line_stripped
@@ -98,11 +91,7 @@ def convert_metadata_to_notebook(metadata_path):
     notebook = {
         "cells": [],
         "metadata": {
-            "kernelspec": {
-                "display_name": "Python 3",
-                "language": "python",
-                "name": "python3",
-            },
+            "kernelspec": {"display_name": "Python 3", "language": "python", "name": "python3"},
             "language_info": {
                 "codemirror_mode": {"name": "ipython", "version": 3},
                 "file_extension": ".py",
@@ -123,13 +112,7 @@ def convert_metadata_to_notebook(metadata_path):
         if cell_type == "markdown":
             cell = {"cell_type": "markdown", "metadata": {}, "source": [content]}
         else:
-            cell = {
-                "cell_type": "code",
-                "execution_count": None,
-                "metadata": {},
-                "outputs": [],
-                "source": [content],
-            }
+            cell = {"cell_type": "code", "execution_count": None, "metadata": {}, "outputs": [], "source": [content]}
         notebook["cells"].append(cell)
     with open(output_path, "w", encoding="utf-8") as f:
         json.dump(notebook, f, indent=1, ensure_ascii=False)

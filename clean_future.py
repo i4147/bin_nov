@@ -117,10 +117,7 @@ def _process_batch(paths: list[str]) -> list[tuple[str, int, int, str | None]]:
 _PARALLEL_THRESHOLD: int = 100
 
 
-def _iter_results(
-    paths: list[str],
-    workers: int,
-) -> Iterator[tuple[str, int, int, str | None]]:
+def _iter_results(paths: list[str], workers: int) -> Iterator[tuple[str, int, int, str | None]]:
     """Yield per-file results, in walk order, sequential or parallel."""
 
     if len(paths) < _PARALLEL_THRESHOLD or workers <= 1:

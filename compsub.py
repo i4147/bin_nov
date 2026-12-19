@@ -283,10 +283,7 @@ def decompress_archive(archive_path: Path) -> dict[str, Any]:
     try:
         archive_size = archive_path.stat().st_size
         extracted_size = 0
-        with (
-            _open_decompressed_stream(archive_path) as stream,
-            tarfile.open(fileobj=stream, mode="r|") as tar,
-        ):
+        with _open_decompressed_stream(archive_path) as stream, tarfile.open(fileobj=stream, mode="r|") as tar:
             for member in tar:
                 if member is None:
                     continue
@@ -299,10 +296,7 @@ def decompress_archive(archive_path: Path) -> dict[str, Any]:
         elif archive_path.name.endswith(".tar.xz"):
             dir_name = archive_path.name[: -len(".tar.xz")]
         target_dir = archive_path.parent / dir_name
-        with (
-            _open_decompressed_stream(archive_path) as stream,
-            tarfile.open(fileobj=stream, mode="r|") as tar,
-        ):
+        with _open_decompressed_stream(archive_path) as stream, tarfile.open(fileobj=stream, mode="r|") as tar:
             safe_extract_stream(tar, target_dir)
         archive_path.unlink()
         space_used = extracted_size - archive_size
@@ -322,39 +316,14 @@ def _build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(description="Compress/decompress subdirectories with tar + (zstd|brotli|lzma)")
     group = parser.add_mutually_exclusive_group(required=True)
     group.add_argument("-c", "--compress", action="store_true", help="Compress directories to archives")
-    group.add_argument(
-        "-d",
-        "--decompress",
-        action="store_true",
-        help="Decompress archives back to directories",
-    )
+    group.add_argument("-d", "--decompress", action="store_true", help="Decompress archives back to directories")
     algo = parser.add_mutually_exclusive_group()
-    algo.add_argument(
-        "-z",
-        "--zstd",
-        default=True,
-        action="store_true",
-        help=f"Use zstandard (level {ZSTD_LEVEL})",
-    )
-    algo.add_argument(
-        "-b",
-        "--brotli",
-        action="store_true",
-        help=f"Use brotli (quality {BROTLI_QUALITY})",
-    )
-    algo.add_argument(
-        "-x",
-        "--lzma",
-        action="store_true",
-        help=f"Use lzma (level {LZMA_LEVEL})",
-    )
+    algo.add_argument("-z", "--zstd", default=True, action="store_true", help=f"Use zstandard (level {ZSTD_LEVEL})")
+    algo.add_argument("-b", "--brotli", action="store_true", help=f"Use brotli (quality {BROTLI_QUALITY})")
+    algo.add_argument("-x", "--lzma", action="store_true", help=f"Use lzma (level {LZMA_LEVEL})")
     parser.add_argument("paths", nargs="*", default=None, help="Files/dirs to process (default: .)")
     parser.add_argument(
-        "-l",
-        "--level",
-        type=int,
-        default=None,
-        help="Override compression level/quality for the selected algorithm",
+        "-l", "--level", type=int, default=None, help="Override compression level/quality for the selected algorithm"
     )
     parser.add_argument("-n", "--no-recursive", action="store_true", help="Disable recursive scan for inputs")
     return parser

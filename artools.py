@@ -1,40 +1,34 @@
 #!/data/data/com.termux/files/usr/bin/env python
 """
-merged_archive_tools.py
-=======================
+merged_archive_tools.py =======================
 
-Unified archive/compression conversion toolkit.  Merges the following
-original scripts into one CLI with subcommands:
+Unified archive/compression conversion toolkit.
+Merges the following original scripts into one CLI with subcommands:
 
-    original                     ->  merged equivalent
-    ---------------------------  --------------------------------------
-    archive_convert.py           ->  tar-codec <codec>
-    archive_converter.py         ->  archive-convert -t <fmt> [inputs]
-    br2zst.py                    ->  br2zst
-    gz2xz.py                     ->  gz2xz      [--legacy-percent]
-    xz2gz.py                     ->  xz2gz      [--legacy-percent]
-    txz2whl.py                   ->  whl-txz --to whl
-    whl2txz.py                   ->  whl-txz    (auto-detects direction)
+original -> merged equivalent ---------------------------
+-------------------------------------- archive_convert.py -> tar-codec
+<codec> archive_converter.py -> archive-convert -t <fmt> [inputs]
+br2zst.py -> br2zst gz2xz.py -> gz2xz [--legacy-percent] xz2gz.py ->
+xz2gz [--legacy-percent] txz2whl.py -> whl-txz --to whl whl2txz.py ->
+whl-txz (auto-detects direction)
 
-Usage examples
---------------
-    # Change every *.tar.gz under cwd to *.tar.xz
-    python merged_archive_tools.py tar-codec xz
+Usage examples -------------- # Change every *.tar.gz under cwd to
+*.tar.xz python merged_archive_tools.py tar-codec xz
 
-    # Convert a whl and a tar.zst to tar.7z
-    python merged_archive_tools.py archive-convert -t .tar.7z a.whl b.tar.zst
+# Convert a whl and a tar.zst to tar.7z python merged_archive_tools.py
+archive-convert -t .tar.7z a.whl b.tar.zst
 
-    # Convert all .json.br under cwd to .json.zst
-    python merged_archive_tools.py br2zst
+# Convert all .json.br under cwd to .json.zst python
+merged_archive_tools.py br2zst
 
-    # .gz -> .xz in cwd
-    python merged_archive_tools.py gz2xz
+# .gz -> .xz in cwd python merged_archive_tools.py gz2xz
 
-    # Bidirectional whl <-> tar.xz (default: in current directory)
-    python merged_archive_tools.py whl-txz --recursive --remove-original
+# Bidirectional whl <-> tar.xz (default: in current directory) python
+merged_archive_tools.py whl-txz --recursive --remove-original
 
-Third-party dependencies (already required by the originals):
-    brotli, cramjam, lz4, py7zr, zstandard, loguru
+Third-party dependencies (already required by the originals): brotli,
+cramjam, lz4, py7zr, zstandard, loguru
+
 """
 
 from __future__ import annotations
@@ -369,10 +363,7 @@ def _iter_archive_members(src: Path, ext: str) -> Iterator[tuple[str, bytes]]:
                     return
             raise ValueError(f"empty 7z archive: {src}")
         else:
-            with (
-                open_decompressed(src, codec) as stream,
-                tarfile.open(fileobj=stream, mode="r|") as tf,
-            ):
+            with open_decompressed(src, codec) as stream, tarfile.open(fileobj=stream, mode="r|") as tf:
                 for m in tf:
                     if not m.isfile():
                         continue
@@ -384,12 +375,7 @@ def _iter_archive_members(src: Path, ext: str) -> Iterator[tuple[str, bytes]]:
     raise ValueError(f"unsupported input extension: {ext}")
 
 
-def _write_archive(
-    members: Iterable[tuple[str, bytes]],
-    dst: Path,
-    ext: str,
-    level: int = DEFAULT_LEVEL,
-) -> int:
+def _write_archive(members: Iterable[tuple[str, bytes]], dst: Path, ext: str, level: int = DEFAULT_LEVEL) -> int:
     if ext in ZIP_FORMATS:
         total = 0
         with zipfile.ZipFile(dst, "w", zipfile.ZIP_DEFLATED) as zf:
@@ -419,10 +405,7 @@ def _write_archive(
         with dst.open("wb") as raw, tarfile.open(fileobj=raw, mode="w|") as tf:
             return _tar_add_members(tf, members)
 
-    with (
-        open_compressor(dst, codec, level) as stream,
-        tarfile.open(fileobj=stream, mode="w|") as tf,
-    ):
+    with open_compressor(dst, codec, level) as stream, tarfile.open(fileobj=stream, mode="w|") as tf:
         return _tar_add_members(tf, members)
 
 
@@ -457,12 +440,7 @@ def _archive_convert_job(job: tuple[str, str, int]) -> tuple[str, int, bool, str
         _write_archive(_iter_archive_members(src, ext), dst, target_ext, level)
         out_size = dst.stat().st_size
         src.unlink()
-        return (
-            src_str,
-            out_size - in_size,
-            True,
-            f"converted -> {dst.name}, removed original",
-        )
+        return (src_str, out_size - in_size, True, f"converted -> {dst.name}, removed original")
     except Exception as e:  # noqa: BLE001
         with contextlib.suppress(Exception):
             if dst.exists():
@@ -556,12 +534,7 @@ def run_br2zst(args: argparse.Namespace) -> int:
 
 
 def _single_transcode(
-    src: Path,
-    dst_suffix: str,
-    src_codec: str,
-    dst_codec: str,
-    level: int,
-    legacy_percent: bool,
+    src: Path, dst_suffix: str, src_codec: str, dst_codec: str, level: int, legacy_percent: bool
 ) -> tuple[str, bool, str]:
     dst = src.with_suffix(dst_suffix)
     try:
@@ -579,11 +552,7 @@ def _single_transcode(
             dst_size = dst.stat().st_size
             src.unlink()
             pct = (dst_size / src_size * (40 if legacy_percent else 100)) if src_size else 0
-            return (
-                str(src),
-                True,
-                f"Converted to {dst.name} ({src_size} -> {dst_size} bytes, {pct:.1f}%)",
-            )
+            return (str(src), True, f"Converted to {dst.name} ({src_size} -> {dst_size} bytes, {pct:.1f}%)")
         return (str(src), False, "Output file is empty or missing")
     except Exception as e:  # noqa: BLE001
         with contextlib.suppress(Exception):
@@ -632,11 +601,7 @@ def run_gz2xz(args: argparse.Namespace) -> int:
     results = (
         [_single_transcode(Path(j[0]), j[1], j[2], j[3], j[4], j[5]) for j in jobs]
         if args.workers <= 1
-        else parallel_map(
-            lambda j: _single_transcode(Path(j[0]), j[1], j[2], j[3], j[4], j[5]),
-            jobs,
-            args.workers,
-        )
+        else parallel_map(lambda j: _single_transcode(Path(j[0]), j[1], j[2], j[3], j[4], j[5]), jobs, args.workers)
     )
     return _report_single_transcode(results)
 
@@ -657,11 +622,7 @@ def run_xz2gz(args: argparse.Namespace) -> int:
     results = (
         [_single_transcode(Path(j[0]), j[1], j[2], j[3], j[4], j[5]) for j in jobs]
         if args.workers <= 1
-        else parallel_map(
-            lambda j: _single_transcode(Path(j[0]), j[1], j[2], j[3], j[4], j[5]),
-            jobs,
-            args.workers,
-        )
+        else parallel_map(lambda j: _single_transcode(Path(j[0]), j[1], j[2], j[3], j[4], j[5]), jobs, args.workers)
     )
     return _report_single_transcode(results)
 
@@ -746,11 +707,7 @@ def _whl_to_tar_xz(whl: Path, remove_original: bool) -> tuple[bool, str, Optiona
             whl.unlink()
             print(f"Removed original: {whl.name}")
         except OSError as e:
-            return (
-                False,
-                f"Conversion succeeded but failed to remove original: {e}",
-                dst,
-            )
+            return (False, f"Conversion succeeded but failed to remove original: {e}", dst)
     return True, f"Converted {count} files to tar.xz", dst
 
 
@@ -765,10 +722,7 @@ def _tar_xz_to_whl(src: Path, remove_original: bool) -> tuple[bool, str, Optiona
         print(f"Target exists, using: {dst.name}")
     count = 0
     try:
-        with (
-            tarfile.open(src, "r:xz") as tf,
-            zipfile.ZipFile(dst, "w", zipfile.ZIP_DEFLATED) as zf,
-        ):
+        with tarfile.open(src, "r:xz") as tf, zipfile.ZipFile(dst, "w", zipfile.ZIP_DEFLATED) as zf:
             for tinfo in tf.getmembers():
                 if tinfo.isdir():
                     continue
@@ -800,11 +754,7 @@ def _tar_xz_to_whl(src: Path, remove_original: bool) -> tuple[bool, str, Optiona
             src.unlink()
             print(f"Removed original: {src.name}")
         except OSError as e:
-            return (
-                False,
-                f"Conversion succeeded but failed to remove original: {e}",
-                dst,
-            )
+            return (False, f"Conversion succeeded but failed to remove original: {e}", dst)
     return True, f"Converted {count} files to wheel", dst
 
 
@@ -915,29 +865,15 @@ def build_parser() -> argparse.ArgumentParser:
 
     p = sub.add_parser("tar-codec", help="Change the codec of *.tar.<codec> files (recursive).")
     p.add_argument("target", choices=sorted(TAR_CODECS), help="Target codec, e.g. xz, zst, br, 7z.")
-    p.add_argument(
-        "--root",
-        type=Path,
-        default=Path.cwd(),
-        help="Directory to scan recursively (default: cwd).",
-    )
+    p.add_argument("--root", type=Path, default=Path.cwd(), help="Directory to scan recursively (default: cwd).")
     p.add_argument("--workers", type=int, default=DEFAULT_WORKERS)
     p.add_argument("--level", type=int, default=DEFAULT_LEVEL)
     p.set_defaults(func=run_tar_codec)
 
     p = sub.add_parser("archive-convert", help="Convert archives between tar/zip/whl formats.")
+    p.add_argument("inputs", nargs="*", default=[], help="Files or directories (default: cwd entries).")
     p.add_argument(
-        "inputs",
-        nargs="*",
-        default=[],
-        help="Files or directories (default: cwd entries).",
-    )
-    p.add_argument(
-        "-t",
-        "--to",
-        required=True,
-        choices=sorted(ARCHIVE_FORMATS),
-        help="Target format, e.g. .tar.xz or .zip.",
+        "-t", "--to", required=True, choices=sorted(ARCHIVE_FORMATS), help="Target format, e.g. .tar.xz or .zip."
     )
     p.add_argument("--workers", type=int, default=DEFAULT_WORKERS)
     p.add_argument("--level", type=int, default=DEFAULT_LEVEL)
@@ -954,30 +890,16 @@ def build_parser() -> argparse.ArgumentParser:
         p.add_argument("--workers", type=int, default=DEFAULT_WORKERS)
         p.add_argument("--level", type=int, default=DEFAULT_LEVEL)
         p.add_argument(
-            "--legacy-percent",
-            action="store_true",
-            help="Reproduce the original buggy '*40' percent display.",
+            "--legacy-percent", action="store_true", help="Reproduce the original buggy '*40' percent display."
         )
         p.set_defaults(func=fn)
 
     p = sub.add_parser("whl-txz", help="Bidirectional .whl <-> .tar.xz converter.")
-    p.add_argument(
-        "paths",
-        nargs="*",
-        default=["."],
-        help="Files or directories (default: current directory).",
-    )
+    p.add_argument("paths", nargs="*", default=["."], help="Files or directories (default: current directory).")
     p.add_argument("-r", "--recursive", action="store_true", help="Search directories recursively.")
+    p.add_argument("--remove-original", action="store_true", help="Delete source file after successful conversion.")
     p.add_argument(
-        "--remove-original",
-        action="store_true",
-        help="Delete source file after successful conversion.",
-    )
-    p.add_argument(
-        "--to",
-        choices=["auto", "whl", "tar.xz"],
-        default="auto",
-        help="Restrict direction when scanning directories.",
+        "--to", choices=["auto", "whl", "tar.xz"], default="auto", help="Restrict direction when scanning directories."
     )
     p.add_argument("-w", "--workers", type=int, default=DEFAULT_WORKERS)
     p.add_argument("-v", "--verbose", action="store_true")

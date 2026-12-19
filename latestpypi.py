@@ -1,5 +1,9 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""Fetch the latest packages added to PyPI and save their names to a file."""
+"""
+Fetch the latest packages added to PyPI and save their names to a
+file.
+
+"""
 
 import urllib.request
 import xml.etree.ElementTree as ET

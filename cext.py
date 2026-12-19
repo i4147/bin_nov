@@ -492,11 +492,7 @@ def _worker_archive(path: Path) -> tuple[list[Entity], list[str], str]:
     return (all_entities, all_imports, str(path))
 
 
-TYPE_SUBDIR: dict[str, str] = {
-    "function": "function",
-    "class": "class",
-    "const": "const",
-}
+TYPE_SUBDIR: dict[str, str] = {"function": "function", "class": "class", "const": "const"}
 
 
 def _safe_filename(base: str) -> str:
@@ -521,10 +517,7 @@ def write_entity(entity: Entity, output_dir: Path) -> Path | None:
     subdir.mkdir(parents=True, exist_ok=True)
     stem: str = _safe_filename(entity.full_name)
     out_path: Path = _unique_path(subdir, stem)
-    all_imports: list[str] = sorted(
-        set(entity.imports),
-        key=lambda s: 0 if s.startswith(("import ", "from ")) else 1,
-    )
+    all_imports: list[str] = sorted(set(entity.imports), key=lambda s: 0 if s.startswith(("import ", "from ")) else 1)
     import_block: str = "\n".join(all_imports)
     if import_block:
         import_block += "\n\n"
@@ -590,18 +583,9 @@ def main(argv: list[str] | None = None) -> int:
     parser: argparse.ArgumentParser = argparse.ArgumentParser(
         description="Extract Python code entities from files and archives."
     )
+    parser.add_argument("-t", "--tmp", action="store_true", help="Write output to ~/tmp/output/ instead of ./output/")
     parser.add_argument(
-        "-t",
-        "--tmp",
-        action="store_true",
-        help="Write output to ~/tmp/output/ instead of ./output/",
-    )
-    parser.add_argument(
-        "-d",
-        "--dir",
-        type=Path,
-        default=Path.cwd(),
-        help="Root directory to scan (default: current directory)",
+        "-d", "--dir", type=Path, default=Path.cwd(), help="Root directory to scan (default: current directory)"
     )
     args: argparse.Namespace = parser.parse_args(argv)
     output_dir: Path = Path.home() / "tmp" / "output" if args.tmp else Path.cwd() / "output"

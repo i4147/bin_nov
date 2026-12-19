@@ -1,15 +1,17 @@
 #!/data/data/com.termux/files/usr/bin/env python
 """
-Remove embedded image and badge references from reStructuredText and Markdown
-documentation files.
+Remove embedded image and badge references from reStructuredText and
+Markdown documentation files.
 
-This script scans a set of directories (or the current working directory when
-none are given) for ``.rst`` and ``.md`` files, strips image directives,
-figure directives, markdown image tags, linked badges, and badge/image URLs
-from known badge domains, then rewrites the affected files in place. It uses
-``multiprocessing.Pool.apply_async`` with a fixed pool of 8 workers to process
-files in parallel, reports per-file and aggregate statistics, and logs all
-output via ``loguru``.
+This script scans a set of directories (or the current working
+directory when none are given) for .rst and .md files, strips
+image directives, figure directives, markdown image tags, linked
+badges, and badge/image URLs from known badge domains, then rewrites
+the affected files in place.
+It uses multiprocessing.Pool.apply_async with a fixed pool of 8
+workers to process files in parallel, reports per-file and aggregate
+statistics, and logs all output via loguru.
+
 """
 
 from __future__ import annotations
@@ -30,10 +32,7 @@ POOL_SIZE: Final[int] = 8
 RST_IMAGE_PATTERNS: Final[list[re.Pattern[str]]] = [
     re.compile(r"^\s*\.\.\s+image::\s+https?://[^\s]+", re.IGNORECASE | re.MULTILINE),
     re.compile(r"^\s*\.\.\s+figure::\s+https?://[^\s]+", re.IGNORECASE | re.MULTILINE),
-    re.compile(
-        r"^\s*\.\.\s+\|.*\|\s+image::\s+https?://[^\s]+",
-        re.IGNORECASE | re.MULTILINE,
-    ),
+    re.compile(r"^\s*\.\.\s+\|.*\|\s+image::\s+https?://[^\s]+", re.IGNORECASE | re.MULTILINE),
     re.compile(r"^\s*\.\.\s+image::\s+(?!https?://)[^\s]+", re.IGNORECASE | re.MULTILINE),
     re.compile(r"^\s*\.\.\s+figure::\s+(?!https?://)[^\s]+", re.IGNORECASE | re.MULTILINE),
     re.compile(
@@ -47,10 +46,7 @@ MD_IMAGE_PATTERNS: Final[list[re.Pattern[str]]] = [
     re.compile(r"!\[.*?\]\(https?://[^\)]+\)", re.MULTILINE),
     re.compile(r"!\[.*?\]\((?!https?://)[^\)]+\)", re.MULTILINE),
     re.compile(r'<img[^>]+src\s*=\s*["\'][^"\']+["\'][^>]*>', re.IGNORECASE),
-    re.compile(
-        r"^\[.*?\]:\s+https?://[^\s]+\.(?:png|jpg|jpeg|gif|svg|ico)(?:\?[^\s]*)?",
-        re.IGNORECASE | re.MULTILINE,
-    ),
+    re.compile(r"^\[.*?\]:\s+https?://[^\s]+\.(?:png|jpg|jpeg|gif|svg|ico)(?:\?[^\s]*)?", re.IGNORECASE | re.MULTILINE),
 ]
 
 BADGE_DOMAINS: Final[list[str]] = [

@@ -49,14 +49,7 @@ DATA_EXTENSIONS = {
     ".woff",
 }
 
-IGNORE_DIRS = {
-    "__pycache__",
-    ".git",
-    ".venv",
-    "venv",
-    "reconstructed",
-    "node_modules",
-}
+IGNORE_DIRS = {"__pycache__", ".git", ".venv", "venv", "reconstructed", "node_modules"}
 
 
 def discover_files(root):
@@ -304,12 +297,7 @@ def assign_data_files(data_files, data_owners, labels, python_files):
 def create_report(output, python_files, graph, parsed, labels, data_owners):
     """Generate a human-readable dependency report."""
 
-    report = {
-        "clusters": {},
-        "python_dependencies": {},
-        "data_dependencies": {},
-        "unresolved_imports": {},
-    }
+    report = {"clusters": {}, "python_dependencies": {}, "data_dependencies": {}, "unresolved_imports": {}}
 
     for name, cluster in labels.items():
         cluster_name = f"module_{cluster + 1:02d}"

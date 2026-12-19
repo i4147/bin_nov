@@ -1,14 +1,16 @@
 #!/data/data/com.termux/files/usr/bin/env python
 """
-Generate a Python CLI tool that scans a directory tree for Python files missing
-an `if __name__ == "__main__":` guard, and optionally injects a `main()`
-function and guard into them.
+Generate a Python CLI tool that scans a directory tree for Python
+files missing an `if __name__ == "__main__":` guard, and optionally
+injects a `main()` function and guard into them.
 
-The tool uses `multiprocessing.Pool.apply_async` with a fixed pool of 8
-workers, `pathlib` for all filesystem access, `loguru` for logging, full
-type annotations, and `argparse` for the CLI. It supports `--add`, `--dry-run`,
-and `--exclude` flags. The script itself must remain runnable via a
-`if __name__ == "__main__":` guard.
+The tool uses `multiprocessing.Pool.apply_async` with a fixed pool of
+8 workers, `pathlib` for all filesystem access, `loguru` for logging,
+full type annotations, and `argparse` for the CLI.
+It supports `--add`, `--dry-run`, and `--exclude` flags.
+The script itself must remain runnable via a `if __name__ ==
+"__main__":` guard.
+
 """
 
 from __future__ import annotations
@@ -111,10 +113,7 @@ def process_file(path: Path, add: bool = False, dry_run: bool = False) -> Proces
     return {"status": "added", "message": "Added guard successfully", "path": path}
 
 
-def find_python_files(
-    directory: Path,
-    exclude_patterns: Sequence[str] = DEFAULT_EXCLUDES,
-) -> list[Path]:
+def find_python_files(directory: Path, exclude_patterns: Sequence[str] = DEFAULT_EXCLUDES) -> list[Path]:
     if not directory.exists():
         logger.warning(f"Directory does not exist: {directory}")
         return []
@@ -140,29 +139,12 @@ def build_parser() -> argparse.ArgumentParser:
             "  %(prog)s -a --dry-run       # Preview changes without modifying\n"
         ),
     )
+    parser.add_argument("directory", nargs="?", default=".", help="Directory to scan (default: current directory)")
+    parser.add_argument("-a", "--add", action="store_true", help="Add the main guard to missing files")
     parser.add_argument(
-        "directory",
-        nargs="?",
-        default=".",
-        help="Directory to scan (default: current directory)",
+        "--dry-run", action="store_true", help="Show what would be changed without actually modifying files"
     )
-    parser.add_argument(
-        "-a",
-        "--add",
-        action="store_true",
-        help="Add the main guard to missing files",
-    )
-    parser.add_argument(
-        "--dry-run",
-        action="store_true",
-        help="Show what would be changed without actually modifying files",
-    )
-    parser.add_argument(
-        "--exclude",
-        nargs="+",
-        default=[],
-        help="Additional directories to exclude",
-    )
+    parser.add_argument("--exclude", nargs="+", default=[], help="Additional directories to exclude")
     return parser
 
 

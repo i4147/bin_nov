@@ -9,23 +9,14 @@ from watchdog.events import FileSystemEventHandler
 from watchdog.observers import Observer
 
 DEST_DIR = pathlib.Path("~/tmp/tgz").expanduser()
-ALLOWED_EXTENSIONS = (
-    ".tar.gz",
-    ".whl",
-    ".tar.xz",
-    ".zip",
-    ".tar.bz2",
-)
+ALLOWED_EXTENSIONS = (".tar.gz", ".whl", ".tar.xz", ".zip", ".tar.bz2")
 
 
 def copy_if_match(src_path) -> None:
     if src_path.endswith(ALLOWED_EXTENSIONS):
         try:
             pathlib.Path(DEST_DIR).mkdir(exist_ok=True, parents=True)
-            dest = os.path.join(
-                DEST_DIR,
-                pathlib.Path(src_path).name,
-            )
+            dest = os.path.join(DEST_DIR, pathlib.Path(src_path).name)
             shutil.copy2(src_path, dest)
             print(src_path)
         except Exception as e:

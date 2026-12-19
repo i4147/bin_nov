@@ -111,11 +111,7 @@ def is_selected(name: str, include: Sequence[str], exclude: Sequence[str]) -> bo
 
 
 def iter_text_files(
-    root: Path,
-    skip_dirs: frozenset[str],
-    include: Sequence[str],
-    exclude: Sequence[str],
-    max_size: int,
+    root: Path, skip_dirs: frozenset[str], include: Sequence[str], exclude: Sequence[str], max_size: int
 ) -> Iterator[Path]:
     from binaryornot.check import is_binary
     from loguru import logger
@@ -193,12 +189,7 @@ def process_file(path: Path, opts: Options) -> Result:
         action = Action.CONVERTED if encoding_changed else Action.DOS2UNIX
         if opts.dry_run:
             return Result(path, encoding, Action.DRY_RUN)
-        atomic_write(
-            path,
-            payload,
-            backup=opts.backup,
-            preserve_times=opts.preserve_mtime,
-        )
+        atomic_write(path, payload, backup=opts.backup, preserve_times=opts.preserve_mtime)
         return Result(path, encoding, action)
     except Exception as exc:
         return Result(path, encoding, Action.ERROR, f"{type(exc).__name__}: {exc}")
@@ -221,13 +212,7 @@ def run(files: Sequence[Path], opts: Options, jobs: int) -> Iterator[Result]:
 
 
 def make_row(
-    counter: str,
-    path: str,
-    encoding: str,
-    action: Action,
-    counter_width: int,
-    encoding_width: int,
-    action_width: int,
+    counter: str, path: str, encoding: str, action: Action, counter_width: int, encoding_width: int, action_width: int
 ) -> Table:
     from rich.table import Table
     from rich.text import Text
@@ -238,10 +223,7 @@ def make_row(
     grid.add_column(width=encoding_width, no_wrap=True, overflow="ellipsis")
     grid.add_column(width=action_width, no_wrap=True)
     grid.add_row(
-        Text(counter),
-        Text(path),
-        Text(encoding, style="green"),
-        Text(action.value, style=ACTION_STYLES[action]),
+        Text(counter), Text(path), Text(encoding, style="green"), Text(action.value, style=ACTION_STYLES[action])
     )
     return grid
 

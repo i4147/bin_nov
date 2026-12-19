@@ -118,13 +118,7 @@ def parse_tree_text(text, keep_suffix=False, warn=print):
             depth = col_to_depth[idx]
         else:
             depth = 1
-        entries.append({
-            "depth": depth,
-            "name": name,
-            "is_dir": explicit,
-            "explicit_dir": explicit,
-            "line_no": line_no,
-        })
+        entries.append({"depth": depth, "name": name, "is_dir": explicit, "explicit_dir": explicit, "line_no": line_no})
     for w in warnings:
         warn("warning: " + w)
     return entries
@@ -173,13 +167,7 @@ def load_ocr(choice):
                         conf = 0.0
                     if conf < 40:
                         continue
-                    tokens.append((
-                        int(data["left"][i]),
-                        int(data["top"][i]),
-                        int(data["width"][i]),
-                        t,
-                        conf,
-                    ))
+                    tokens.append((int(data["left"][i]), int(data["top"][i]), int(data["width"][i]), t, conf))
                 return tokens
 
             return "pytesseract", run
@@ -420,15 +408,7 @@ def detect_mode(path: Path):
         return "image"
     try:
         head = path.open("rb").read(16)
-        magics = (
-            b"\x89PNG\r\n\x1a\n",
-            b"\xff\xd8\xff",
-            b"GIF8",
-            b"RIFF",
-            b"BM",
-            b"II*\x00",
-            b"MM\x00*",
-        )
+        magics = (b"\x89PNG\r\n\x1a\n", b"\xff\xd8\xff", b"GIF8", b"RIFF", b"BM", b"II*\x00", b"MM\x00*")
         if any(head.startswith(m) for m in magics):
             return "image"
     except OSError:
@@ -451,10 +431,7 @@ def main():
     )
     parser.add_argument("input", type=Path, help="text listing or screenshot image")
     parser.add_argument(
-        "--base",
-        type=Path,
-        default=Path.cwd(),
-        help="directory to build the tree in (default: current directory)",
+        "--base", type=Path, default=Path.cwd(), help="directory to build the tree in (default: current directory)"
     )
     parser.add_argument(
         "-d",
@@ -462,23 +439,11 @@ def main():
         action="store_true",
         help="entries without visible children are created as directories (default: files)",
     )
+    parser.add_argument("-n", "--dry-run", action="store_true", help="print the plan without creating anything")
     parser.add_argument(
-        "-n",
-        "--dry-run",
-        action="store_true",
-        help="print the plan without creating anything",
+        "--engine", choices=("auto", "rapidocr", "pytesseract"), default="auto", help="OCR engine (default: auto)"
     )
-    parser.add_argument(
-        "--engine",
-        choices=("auto", "rapidocr", "pytesseract"),
-        default="auto",
-        help="OCR engine (default: auto)",
-    )
-    parser.add_argument(
-        "--keep-suffix",
-        action="store_true",
-        help="keep tree -F suffixes (* @ = |) in names",
-    )
+    parser.add_argument("--keep-suffix", action="store_true", help="keep tree -F suffixes (* @ = |) in names")
     args = parser.parse_args()
     input_path = args.input
     if not input_path.is_file():

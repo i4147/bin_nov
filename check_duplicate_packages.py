@@ -65,9 +65,7 @@ def find_duplicate_packages(
     return duplicates
 
 
-def process_system_directories(
-    system_dirs: list[pathlib.Path],
-) -> dict[str, pathlib.Path]:
+def process_system_directories(system_dirs: list[pathlib.Path]) -> dict[str, pathlib.Path]:
 
     system_packages = {}
     with concurrent.futures.ThreadPoolExecutor(max_workers=len(system_dirs) or 1) as executor:
@@ -103,10 +101,7 @@ def analyze_package_versions(
     package_name: str, system_location: pathlib.Path, user_location: pathlib.Path
 ) -> dict[str, str]:
     versions = {"system_version": "unknown", "user_version": "unknown"}
-    for location_type, location in [
-        ("system", system_location),
-        ("user", user_location),
-    ]:
+    for location_type, location in [("system", system_location), ("user", user_location)]:
         try:
             if location.suffix in [".dist-info", ".egg-info"]:
                 metadata_files = ["METADATA", "PKG-INFO"]

@@ -63,13 +63,8 @@ def log_error(msg: str) -> None:
 
 
 URL_RE = re.compile(r'https?://[^\s<>"\'\)\]\}]+', re.IGNORECASE)
-GITHUB_RE = re.compile(
-    r'https?://(?:www\.)?github\.com/[^\s<>"\'\)\]\}]+',
-    re.IGNORECASE,
-)
-GITHUB_REPO_RE = re.compile(
-    r"https?://(?:www\.)?github\.com/[a-zA-Z0-9\-]+/[a-zA-Z0-9\-]+",
-)
+GITHUB_RE = re.compile(r'https?://(?:www\.)?github\.com/[^\s<>"\'\)\]\}]+', re.IGNORECASE)
+GITHUB_REPO_RE = re.compile(r"https?://(?:www\.)?github\.com/[a-zA-Z0-9\-]+/[a-zA-Z0-9\-]+")
 DEFAULT_GIT_HOSTS: str = "github.com,gitlab.com,gitea.io,bitbucket.org,git.sr.ht,codeberg.org,gitbucket.org,gogs.io"
 DEFAULT_FILE_EXTS = ",".join(
     sorted({
@@ -364,11 +359,7 @@ def cmd_clean(args: argparse.Namespace) -> int:
             if netloc == "github.com":
                 git_urls.append(line)
             domains.add(netloc)
-    atomic_write(
-        Path(args.domains_out),
-        "".join(f"{d}\n" for d in domains),
-        encoding="utf-8",
-    )
+    atomic_write(Path(args.domains_out), "".join(f"{d}\n" for d in domains), encoding="utf-8")
     with Path(args.git_out).open("a", encoding="utf-8") as f:
         f.write("".join(git_urls))
     log_info(f"Wrote {len(domains)} domains -> {args.domains_out}")
@@ -398,11 +389,7 @@ def cmd_scan(args: argparse.Namespace) -> int:
     all_urls: set[str] = set()
     if MAX_WORKERS > 1 and len(tasks) > 1:
         with Pool(processes=MAX_WORKERS) as pool:
-            for result in _tqdm(
-                pool.imap_unordered(_scan_worker, tasks),
-                total=len(tasks),
-                desc="Scanning",
-            ):
+            for result in _tqdm(pool.imap_unordered(_scan_worker, tasks), total=len(tasks), desc="Scanning"):
                 all_urls.update(result)
     else:
         for t in _tqdm(tasks, desc="Scanning"):
@@ -458,11 +445,7 @@ def _split_grouped(args: argparse.Namespace) -> int:
         atomic_write(p, "\n".join(urls), encoding="utf-8")
         log_info(f"{p.name}: {len(urls)} URLs")
     if other:
-        atomic_write(
-            Path(args.output),
-            "\n".join(sorted(other)) + "\n",
-            encoding="utf-8",
-        )
+        atomic_write(Path(args.output), "\n".join(sorted(other)) + "\n", encoding="utf-8")
         log_info(f"{args.output}: {len(other)} URLs")
     return 0
 
@@ -710,12 +693,7 @@ def _download_one(task: tuple) -> tuple[str, bool, str]:
     url, dest_dir = task
     dest = Path(dest_dir) / _download_filename(url)
     try:
-        r = requests.get(
-            url,
-            timeout=30,
-            allow_redirects=True,
-            headers={"User-Agent": "urlkit/1.0"},
-        )
+        r = requests.get(url, timeout=30, allow_redirects=True, headers={"User-Agent": "urlkit/1.0"})
         r.raise_for_status()
         atomic_write(dest, r.content)
         return url, True, str(dest)
@@ -739,11 +717,7 @@ def cmd_fetch_files(args: argparse.Namespace) -> int:
                 if _has_fetch_ext(url):
                     found.add(url)
     out_urls = sorted(found)
-    atomic_write(
-        Path(args.output),
-        "\n".join(out_urls) + ("\n" if out_urls else ""),
-        encoding="utf-8",
-    )
+    atomic_write(Path(args.output), "\n".join(out_urls) + ("\n" if out_urls else ""), encoding="utf-8")
     log_info(f"Extracted {len(out_urls)} matching URLs -> {args.output}")
     if args.download and out_urls:
         dest = Path(args.download)
@@ -776,25 +750,14 @@ def build_parser() -> argparse.ArgumentParser:
     pc.add_argument("-D", "--domains-out", default="cleaned_urls")
     pc.add_argument("-G", "--git-out", default="git_urls")
     pc.set_defaults(func=cmd_clean)
-    ps = sub.add_parser(
-        "scan",
-        help="Extract URLs from files/archives (exlinks + furl + urlzz).",
-    )
+    ps = sub.add_parser("scan", help="Extract URLs from files/archives (exlinks + furl + urlzz).")
     ps.add_argument("inputs", nargs="*", help="Files/dirs to scan (default: cwd).")
     ps.add_argument("-o", "--output", default="urls.txt")
     ps.add_argument("-g", "--git-output", default="gitlinks.txt")
     ps.add_argument(
-        "-a",
-        "--append",
-        action="store_true",
-        help="Append to outputs instead of overwriting (urlzz.py behavior).",
+        "-a", "--append", action="store_true", help="Append to outputs instead of overwriting (urlzz.py behavior)."
     )
-    ps.add_argument(
-        "-A",
-        "--archives-only",
-        action="store_true",
-        help="Only read archives (exlinks.py behavior).",
-    )
+    ps.add_argument("-A", "--archives-only", action="store_true", help="Only read archives (exlinks.py behavior).")
     ps.add_argument("-f", "--files-only", action="store_true", help="Skip archives, only read text files.")
     ps.add_argument(
         "-m",
@@ -812,10 +775,7 @@ def build_parser() -> argparse.ArgumentParser:
         help="Remove git-host URLs from the main output (furl.py behavior).",
     )
     ps.set_defaults(func=cmd_scan)
-    psp = sub.add_parser(
-        "split",
-        help="Split URLs by group or by file extension (file_urls + split_urls).",
-    )
+    psp = sub.add_parser("split", help="Split URLs by group or by file extension (file_urls + split_urls).")
     psp.add_argument("-i", "--input", default="urls.txt")
     psp.add_argument("-o", "--output", default="file_urls.txt", help="'Other' bucket (grouped mode).")
     psp.add_argument("-O", "--output-dir", default=".")
@@ -837,34 +797,20 @@ def build_parser() -> argparse.ArgumentParser:
     pj.add_argument("-i", "--input", default="urls.txt")
     pj.add_argument("-o", "--output", default="filtered_urls.txt")
     pj.set_defaults(func=cmd_filter_jscss)
-    pp = sub.add_parser(
-        "prune",
-        help="Normalize and prune redundant URLs (process_urls + process_urls_aggresive).",
-    )
+    pp = sub.add_parser("prune", help="Normalize and prune redundant URLs (process_urls + process_urls_aggresive).")
     pp.add_argument("-i", "--input", default="urls.txt")
     pp.add_argument(
-        "-r",
-        "--aggressive",
-        action="store_true",
-        help="Collapse every URL to its root (process_urls_aggresive.py).",
+        "-r", "--aggressive", action="store_true", help="Collapse every URL to its root (process_urls_aggresive.py)."
     )
     pp.set_defaults(func=cmd_prune)
-    pm = sub.add_parser(
-        "move-gitlinks",
-        help="Move github.com lines from a file into gitlinks.txt (move_gitlinks.py).",
-    )
+    pm = sub.add_parser("move-gitlinks", help="Move github.com lines from a file into gitlinks.txt (move_gitlinks.py).")
     pm.add_argument("input")
     pm.add_argument("-g", "--git-output", default="gitlinks.txt")
     pm.set_defaults(func=cmd_move_gitlinks)
     psv = sub.add_parser("save-page", help="Save a webpage with pywebcopy (saveurl.py).")
     psv.add_argument("url")
     psv.add_argument("-p", "--project-folder", default="./saved_pages/")
-    psv.add_argument(
-        "-P",
-        "--project-name",
-        default=None,
-        help="Defaults to the URL string (saveurl.py behavior).",
-    )
+    psv.add_argument("-P", "--project-name", default=None, help="Defaults to the URL string (saveurl.py behavior).")
     psv.add_argument("-b", "--bypass-robots", action="store_true", default=True)
     psv.add_argument("-n", "--no-bypass-robots", dest="bypass_robots", action="store_false")
     psv.add_argument("-E", "--debug", action="store_true", default=True)
@@ -872,10 +818,7 @@ def build_parser() -> argparse.ArgumentParser:
     psv.add_argument("-B", "--open-in-browser", action="store_true", default=True)
     psv.add_argument("-R", "--no-open-in-browser", dest="open_in_browser", action="store_false")
     psv.set_defaults(func=cmd_save_page)
-    pf = sub.add_parser(
-        "fetch-files",
-        help="Extract css/font/pdf URLs and optionally download them (xfile_urls.py).",
-    )
+    pf = sub.add_parser("fetch-files", help="Extract css/font/pdf URLs and optionally download them (xfile_urls.py).")
     pf.add_argument("-i", "--input", default="urls.txt")
     pf.add_argument("-o", "--output", default="file_urls.txt")
     pf.add_argument(

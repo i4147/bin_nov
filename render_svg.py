@@ -115,10 +115,7 @@ def render_to_html(input_path_str: str) -> None:
 </html>
 """
     else:
-        print(
-            f"Error: Unsupported format '{suffix}'. Supported formats are .svg or .mmd",
-            file=sys.stderr,
-        )
+        print(f"Error: Unsupported format '{suffix}'. Supported formats are .svg or .mmd", file=sys.stderr)
         sys.exit(1)
 
     atomic_write(output_path, html_content, encoding="utf-8")

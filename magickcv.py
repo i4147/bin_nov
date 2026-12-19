@@ -131,10 +131,7 @@ def load_frames(path: Path) -> list[Image.Image]:
 
 
 def resize_image(
-    image: Image.Image,
-    geometry: tuple[int | None, int | None, str],
-    mode: str,
-    filter_name: str,
+    image: Image.Image, geometry: tuple[int | None, int | None, str], mode: str, filter_name: str
 ) -> Image.Image:
     width, height, flags = geometry
     source_width, source_height = image.size
@@ -152,23 +149,14 @@ def resize_image(
         result_size = (width, height)
     elif mode == "thumbnail":
         factor = min(width / source_width, height / source_height)
-        result_size = (
-            max(1, round(source_width * factor)),
-            max(1, round(source_height * factor)),
-        )
+        result_size = (max(1, round(source_width * factor)), max(1, round(source_height * factor)))
     elif mode == "sample":
         factor = min(width / source_width, height / source_height)
-        result_size = (
-            max(1, round(source_width * factor)),
-            max(1, round(source_height * factor)),
-        )
+        result_size = (max(1, round(source_width * factor)), max(1, round(source_height * factor)))
         return image.resize(result_size, Image.Resampling.NEAREST)
     elif "^" in flags:
         factor = max(width / source_width, height / source_height)
-        result_size = (
-            max(1, round(source_width * factor)),
-            max(1, round(source_height * factor)),
-        )
+        result_size = (max(1, round(source_width * factor)), max(1, round(source_height * factor)))
     else:
         if target_ratio > source_ratio:
             result_size = (max(1, round(height * source_ratio)), height)
@@ -182,10 +170,7 @@ def resize_image(
 
 
 def extent_image(
-    image: Image.Image,
-    size: tuple[int, int],
-    background: tuple[int, int, int, int],
-    gravity: str,
+    image: Image.Image, size: tuple[int, int], background: tuple[int, int, int, int], gravity: str
 ) -> Image.Image:
     width, height = size
     result = Image.new("RGBA", (width, height), background)
@@ -212,9 +197,7 @@ def gravity_position(container: tuple[int, int], item: tuple[int, int], gravity:
 
 
 def crop_image(
-    image: Image.Image,
-    crop: tuple[int, int, int, int],
-    background: tuple[int, int, int, int],
+    image: Image.Image, crop: tuple[int, int, int, int], background: tuple[int, int, int, int]
 ) -> Image.Image:
     width, height, x, y = crop
     result = Image.new("RGBA", (width, height), background)
@@ -327,14 +310,7 @@ def threshold_image(image: Image.Image, threshold: int) -> Image.Image:
 def adaptive_threshold_image(image: Image.Image, block_size: int, constant: float) -> Image.Image:
     gray = np.array(image.convert("L"))
     block_size = max(3, block_size | 1)
-    result = cv2.adaptiveThreshold(
-        gray,
-        255,
-        cv2.ADAPTIVE_THRESH_GAUSSIAN_C,
-        cv2.THRESH_BINARY,
-        block_size,
-        constant,
-    )
+    result = cv2.adaptiveThreshold(gray, 255, cv2.ADAPTIVE_THRESH_GAUSSIAN_C, cv2.THRESH_BINARY, block_size, constant)
     return Image.fromarray(result, "L").convert("RGBA")
 
 
@@ -347,10 +323,7 @@ def negate_image(image: Image.Image) -> Image.Image:
 def sepia_image(image: Image.Image) -> Image.Image:
     array = pil_to_array(image)
     rgb = array[:, :, :3].astype(np.float32)
-    matrix = np.array(
-        [[0.393, 0.769, 0.189], [0.349, 0.686, 0.168], [0.272, 0.534, 0.131]],
-        dtype=np.float32,
-    )
+    matrix = np.array([[0.393, 0.769, 0.189], [0.349, 0.686, 0.168], [0.272, 0.534, 0.131]], dtype=np.float32)
     array[:, :, :3] = np.clip(rgb @ matrix.T, 0, 255).astype(np.uint8)
     return array_to_pil(array)
 
@@ -365,12 +338,7 @@ def channel_image(image: Image.Image, channel: str) -> Image.Image:
 
 
 def composite_image(
-    base: Image.Image,
-    overlay: Image.Image,
-    offset: tuple[int, int],
-    gravity: str,
-    blend: str,
-    dissolve: float,
+    base: Image.Image, overlay: Image.Image, offset: tuple[int, int], gravity: str, blend: str, dissolve: float
 ) -> Image.Image:
     result = base.copy()
     if gravity:
@@ -429,14 +397,7 @@ def draw_text(
     if gravity:
         x += point[0]
         y += point[1]
-    draw.text(
-        (x, y),
-        text,
-        font=font,
-        fill=fill,
-        stroke_width=stroke_width,
-        stroke_fill=stroke,
-    )
+    draw.text((x, y), text, font=font, fill=fill, stroke_width=stroke_width, stroke_fill=stroke)
     return result
 
 
@@ -461,10 +422,7 @@ def append_images(images: list[Image.Image], vertical: bool, background: tuple[i
 
 
 def montage_images(
-    images: list[Image.Image],
-    tile: tuple[int, int],
-    geometry: tuple[int, int],
-    background: tuple[int, int, int, int],
+    images: list[Image.Image], tile: tuple[int, int], geometry: tuple[int, int], background: tuple[int, int, int, int]
 ) -> Image.Image:
     columns, rows = tile
     cell_width, cell_height = geometry
@@ -567,11 +525,7 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("-pointsize", type=int, default=24)
     parser.add_argument("-composite")
     parser.add_argument("-geometry", type=parse_offset, default=(0, 0))
-    parser.add_argument(
-        "-compose",
-        choices=["over", "multiply", "screen", "difference", "add"],
-        default="over",
-    )
+    parser.add_argument("-compose", choices=["over", "multiply", "screen", "difference", "add"], default="over")
     parser.add_argument("-dissolve", type=parse_percent, default=1.0)
     parser.add_argument("-append", action="store_true")
     parser.add_argument("+append", dest="append_horizontal", action="store_true")
@@ -622,13 +576,7 @@ def apply_operations(image: Image.Image, args: argparse.Namespace) -> Image.Imag
     if args.unsharp:
         values = args.unsharp + [0.0] * (4 - len(args.unsharp))
         radius, sigma, amount, threshold = values[:4]
-        image = sharpen_image(
-            image,
-            radius,
-            sigma,
-            amount / 100.0 if amount > 2 else amount,
-            int(threshold),
-        )
+        image = sharpen_image(image, radius, sigma, amount / 100.0 if amount > 2 else amount, int(threshold))
     if args.median:
         image = median_image(image, args.median)
     if args.despeckle:
@@ -708,21 +656,9 @@ def apply_draw(
 ) -> Image.Image:
     result = image.copy()
     draw = ImageDraw.Draw(result)
-    rect = re.fullmatch(
-        r"\s*rectangle\s+([+-]?\d+),([+-]?\d+)\s+([+-]?\d+),([+-]?\d+)\s*",
-        command,
-        re.IGNORECASE,
-    )
-    line = re.fullmatch(
-        r"\s*line\s+([+-]?\d+),([+-]?\d+)\s+([+-]?\d+),([+-]?\d+)\s*",
-        command,
-        re.IGNORECASE,
-    )
-    circle = re.fullmatch(
-        r"\s*circle\s+([+-]?\d+),([+-]?\d+)\s+([+-]?\d+),([+-]?\d+)\s*",
-        command,
-        re.IGNORECASE,
-    )
+    rect = re.fullmatch(r"\s*rectangle\s+([+-]?\d+),([+-]?\d+)\s+([+-]?\d+),([+-]?\d+)\s*", command, re.IGNORECASE)
+    line = re.fullmatch(r"\s*line\s+([+-]?\d+),([+-]?\d+)\s+([+-]?\d+),([+-]?\d+)\s*", command, re.IGNORECASE)
+    circle = re.fullmatch(r"\s*circle\s+([+-]?\d+),([+-]?\d+)\s+([+-]?\d+),([+-]?\d+)\s*", command, re.IGNORECASE)
     if rect:
         x1, y1, x2, y2 = map(int, rect.groups())
         draw.rectangle((x1, y1, x2, y2), fill=fill, outline=stroke, width=stroke_width)
@@ -733,10 +669,7 @@ def apply_draw(
         cx, cy, px, py = map(int, circle.groups())
         radius = round(((px - cx) ** 2 + (py - cy) ** 2) ** 0.5)
         draw.ellipse(
-            (cx - radius, cy - radius, cx + radius, cy + radius),
-            fill=fill,
-            outline=stroke,
-            width=stroke_width,
+            (cx - radius, cy - radius, cx + radius, cy + radius), fill=fill, outline=stroke, width=stroke_width
         )
     else:
         raise ValueError(f"unsupported draw operation: {command}")
@@ -761,10 +694,7 @@ def main() -> int:
     if args.montage:
         images = [apply_operations(load_image(path, args.page), args) for path in input_paths]
         image = montage_images(
-            images,
-            args.tile,
-            parse_size(args.extent) if args.extent else images[0].size,
-            args.background,
+            images, args.tile, parse_size(args.extent) if args.extent else images[0].size, args.background
         )
     elif args.append or args.append_horizontal:
         images = [apply_operations(load_image(path, args.page), args) for path in input_paths]

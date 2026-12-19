@@ -2,14 +2,16 @@
 """
 Split a combined Lua plugin spec file into individual files.
 
-Each section is delimited by a top-level comment line of the form:
-    -- <filename>.lua
+Each section is delimited by a top-level comment line of the form: --
+<filename>.lua
 
-The content of each section is written to a file named after that header
-(e.g. `-- Comment.lua` -> `Comment.lua`).
+The content of each section is written to a file named after that
+header (e.g.
+`-- Comment.lua` -> `Comment.lua`).
 
 Usage:
     python split_lua.py <input_file> [output_dir]
+
 """
 
 from __future__ import annotations

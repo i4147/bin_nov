@@ -16,14 +16,20 @@ from typing import TYPE_CHECKING, Any, Iterable
 
 OUTPUT_FILE = os.path.join(os.path.expanduser("~"), "x11.txt")
 
+# fonts / text
+# X11 core
+# image libs
+# Qt 6
+# graphics / GL / Vulkan
+# desktop integration
+# multimedia
+# misc
 PACKAGES: list[str] = [
-    # fonts / text
     "fontconfig",
     "ttf-dejavu",
     "harfbuzz",
     "fribidi",
     "raqm",
-    # X11 core
     "libice",
     "libsm",
     "libx11",
@@ -45,7 +51,6 @@ PACKAGES: list[str] = [
     "xorgproto",
     "xorg-xprop",
     "xkeyboard-config",
-    # image libs
     "littlecms",
     "openjpeg",
     "openjpeg-tools",
@@ -58,13 +63,11 @@ PACKAGES: list[str] = [
     "libdav1d",
     "librav1e",
     "libjxl",
-    # Qt 6
     "qt6-qt5compat",
     "qt6-qtbase",
     "qt6-qtdeclarative",
     "qt6-qtlanguageserver",
     "qt6-qtshadertools",
-    # graphics / GL / Vulkan
     "vulkan-*",
     "mesa",
     "mesa-vulkan-icd-swrast",
@@ -73,16 +76,13 @@ PACKAGES: list[str] = [
     "libglvnd-dev",
     "libwayland",
     "ocl-icd",
-    # desktop integration
     "xdg-utils",
     "desktop-file-utils",
     "shared-mime-info",
-    # multimedia
     "ffmpeg",
     "libvpx",
     "libx264",
     "libx265",
-    # misc
     "libsodium",
     "libzmq",
 ]
@@ -91,11 +91,7 @@ PACKAGES: list[str] = [
 def installed_packages():
     """Return the set of package names whose dpkg status is fully installed."""
 
-    result = subprocess.run(
-        ["dpkg-query", "-W", "-f=${Package} ${Status}\n"],
-        capture_output=True,
-        text=True,
-    )
+    result = subprocess.run(["dpkg-query", "-W", "-f=${Package} ${Status}\n"], capture_output=True, text=True)
     names = set()
     for line in result.stdout.splitlines():
         parts = line.split(maxsplit=1)
@@ -119,11 +115,7 @@ def resolve_packages(installed: Iterable[Any]):
 def package_files(pkg: Any):
     """Return absolute paths of non-directory files owned by an installed package."""
 
-    result = subprocess.run(
-        ["dpkg-query", "-L", pkg],
-        capture_output=True,
-        text=True,
-    )
+    result = subprocess.run(["dpkg-query", "-L", pkg], capture_output=True, text=True)
     paths = []
     for line in result.stdout.splitlines():
         path = line.strip()

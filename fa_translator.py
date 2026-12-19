@@ -2,46 +2,43 @@
 """
 merged_translator.py — unified Persian ↔ English translation toolkit.
 
-Merges the behavior of nine small scripts that each did one slice of the
-same job (translate Persian text to English, or look up words in a small
-offline JSON dictionary).
+Merges the behavior of nine small scripts that each did one slice of
+the same job (translate Persian text to English, or look up words in a
+small offline JSON dictionary).
 
-Third-party packages (install what you need):
-    pip install deep-translator          # used by most backends
-    pip install translate                # only for --backend translate-package
-    pip install tqdm                     # optional progress bar for `words`
-    pip install loguru                   # NOT required (stdlib logging is used)
+Third-party packages (install what you need): pip install
+deep-translator # used by most backends pip install translate # only
+for --backend translate-package pip install tqdm # optional progress
+bar for `words` pip install loguru # NOT required (stdlib logging is
+used)
 
-Optional external tools:
-    translate-cli     # only for --backend translate-cli
-    fzf               # only used by `lookup` (auto-detected, safe if absent)
+Optional external tools: translate-cli # only for --backend
+translate-cli fzf # only used by `lookup` (auto-detected, safe if
+absent)
 
 -------------------------------------------------------------------------------
 USAGE
 -------------------------------------------------------------------------------
-    python merged_translator.py file   INPUT  [options]
-    python merged_translator.py words  INPUT  [options]
-    python merged_translator.py lookup [WORD] [options]
+python merged_translator.py file INPUT [options] python
+merged_translator.py words INPUT [options] python merged_translator.py
+lookup [WORD] [options]
 
 -------------------------------------------------------------------------------
 ORIGINAL → MERGED MAPPING
 -------------------------------------------------------------------------------
-    fa_trans.py     ->  file IN --mode line --persian-only --in-place \
-                            --workers 8 --source fa --target en
-    transwords.py   ->  file IN --mode chunk --chunk-size 4500 \
-                            --output-format chunks --workers 8
-    runtcli.py      ->  file IN --mode line --backend translate-cli \
-                            --source en --target fa --output-format numbered
-    tfa.py          ->  words words.txt --output dic.json --workers 1 \
-                            --no-resume --no-dedupe
-    tper.py         ->  words words.txt --output dic.json --workers 8 \
-                            --resume --dedupe --save-every 1000
-    trans_fa_mp.py  ->  words words.txt --output dic.json --executor thread \
-                            --workers 16 --no-resume
-    tcli.py         ->  words words.txt --backend translate-package \
-                            --source en --target fa --output words.fa.json
-    fatrans.py      ->  lookup --dict /sdcard/isaac/dic.json --no-fzf
-    fztrans.py      ->  lookup --dict ~/dic.json
+fa_trans.py -> file IN --mode line --persian-only --in-place --workers
+8 --source fa --target en transwords.py -> file IN --mode chunk
+--chunk-size 4500 --output-format chunks --workers 8 runtcli.py ->
+file IN --mode line --backend translate-cli --source en --target fa
+--output-format numbered tfa.py -> words words.txt --output dic.json
+--workers 1 --no-resume --no-dedupe tper.py -> words words.txt
+--output dic.json --workers 8 --resume --dedupe --save-every 1000
+trans_fa_mp.py -> words words.txt --output dic.json --executor thread
+--workers 16 --no-resume tcli.py -> words words.txt --backend
+translate-package --source en --target fa --output words.fa.json
+fatrans.py -> lookup --dict /sdcard/isaac/dic.json --no-fzf fztrans.py
+-> lookup --dict ~/dic.json
+
 """
 
 from __future__ import annotations
@@ -138,11 +135,7 @@ def save_json(data: Any, path: Path) -> None:
 
 
 def translate_google(
-    text: str,
-    source: str = "auto",
-    target: str = "en",
-    retries: int = 3,
-    delay: float = 0.5,
+    text: str, source: str = "auto", target: str = "en", retries: int = 3, delay: float = 0.5
 ) -> Optional[str]:
     if GoogleTranslator is None:
         raise RuntimeError("deep-translator is not installed (pip install deep-translator)")
@@ -153,24 +146,14 @@ def translate_google(
             if result:
                 return result
         except Exception as exc:  # noqa: BLE001 - we retry on any failure
-            log.warning(
-                "google translate failed for %r (attempt %d/%d): %s",
-                text[:40],
-                attempt + 1,
-                retries,
-                exc,
-            )
+            log.warning("google translate failed for %r (attempt %d/%d): %s", text[:40], attempt + 1, retries, exc)
             if attempt < retries - 1:
                 time.sleep(delay)
     return None
 
 
 def translate_pypackage(
-    text: str,
-    source: str = "en",
-    target: str = "fa",
-    retries: int = 1,
-    delay: float = 0.5,
+    text: str, source: str = "en", target: str = "fa", retries: int = 1, delay: float = 0.5
 ) -> Optional[str]:
     if PyTranslator is None:
         raise RuntimeError("translate package is not installed (pip install translate)")
@@ -181,24 +164,14 @@ def translate_pypackage(
             if result:
                 return result
         except Exception as exc:  # noqa: BLE001
-            log.warning(
-                "translate-package failed for %r (attempt %d/%d): %s",
-                text[:40],
-                attempt + 1,
-                retries,
-                exc,
-            )
+            log.warning("translate-package failed for %r (attempt %d/%d): %s", text[:40], attempt + 1, retries, exc)
             if attempt < retries - 1:
                 time.sleep(delay)
     return None
 
 
 def translate_cli(
-    text: str,
-    source: str = "en",
-    target: str = "fa",
-    retries: int = 1,
-    delay: float = 0.5,
+    text: str, source: str = "en", target: str = "fa", retries: int = 1, delay: float = 0.5
 ) -> Optional[str]:
     cmd = ["translate-cli", "-f", source, "-t", target, "-o", text]
     last_err = ""
@@ -231,9 +204,7 @@ def get_backend(name: str):
         raise ValueError(f"unknown backend: {name!r} (choose from {sorted(_BACKENDS)})") from None
 
 
-def _translate_item(
-    item: tuple[str, str, str, str, int, float],
-) -> tuple[str, Optional[str]]:
+def _translate_item(item: tuple[str, str, str, str, int, float]) -> tuple[str, Optional[str]]:
     text, backend_name, source, target, retries, delay = item
     try:
         backend = get_backend(backend_name)
@@ -342,10 +313,7 @@ def cmd_file(args: argparse.Namespace) -> int:
                 if i < len(dst_lines):
                     translations[src_line] = dst_lines[i]
                 else:
-                    log.error(
-                        "Line-count mismatch in chunk, missing translation for: %s",
-                        src_line[:50],
-                    )
+                    log.error("Line-count mismatch in chunk, missing translation for: %s", src_line[:50])
 
     if not translations:
         log.error("No translations were produced.")
@@ -356,23 +324,14 @@ def cmd_file(args: argparse.Namespace) -> int:
     if args.output_format == "chunks" and args.mode == "chunk":
         payload: Any = {
             "translations": [
-                {
-                    "chunk_id": str(i),
-                    "original": orig,
-                    "translated": trans,
-                }
+                {"chunk_id": str(i), "original": orig, "translated": trans}
                 for i, (orig, trans) in enumerate(results)
                 if trans
             ]
         }
     elif args.output_format == "numbered":
         payload = [
-            {
-                "line_number": i + 1,
-                "source": src,
-                "translation": translations.get(src),
-            }
-            for i, src in enumerate(pending)
+            {"line_number": i + 1, "source": src, "translation": translations.get(src)} for i, src in enumerate(pending)
         ]
     else:  # "dict"
         payload = translations
@@ -512,12 +471,7 @@ def _load_dictionary(path: Path) -> tuple[dict[str, str], dict[str, str]]:
     return fwd, rev
 
 
-def _fuzzy(
-    word: str,
-    candidates: Iterable[str],
-    n: int = 5,
-    cutoff: float = 0.6,
-) -> list[str]:
+def _fuzzy(word: str, candidates: Iterable[str], n: int = 5, cutoff: float = 0.6) -> list[str]:
     return get_close_matches(word, list(candidates), n=n, cutoff=cutoff)
 
 
@@ -526,13 +480,7 @@ def _fzf_select(candidates: Iterable[str], prompt: str = "Select word: ") -> Opt
         return None
     try:
         proc = subprocess.run(
-            [
-                "fzf",
-                f"--prompt={prompt}",
-                "--height=40%",
-                "--layout=reverse",
-                "--border",
-            ],
+            ["fzf", f"--prompt={prompt}", "--height=40%", "--layout=reverse", "--border"],
             input="\n".join(sorted(candidates)),
             text=True,
             capture_output=True,
@@ -600,10 +548,7 @@ def cmd_lookup(args: argparse.Namespace) -> int:
             return 0
         matches = _fuzzy(word, candidates)
         if matches:
-            print(
-                f"Not found. Did you mean: {', '.join(matches)}?",
-                file=sys.stderr,
-            )
+            print(f"Not found. Did you mean: {', '.join(matches)}?", file=sys.stderr)
         else:
             print("Not found", file=sys.stderr)
         return 1
@@ -637,10 +582,7 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("-v", "--verbose", action="store_true", help="Enable debug logging")
     sub = parser.add_subparsers(dest="command", required=True)
 
-    p_file = sub.add_parser(
-        "file",
-        help="Translate a text file (line-by-line or chunked).",
-    )
+    p_file = sub.add_parser("file", help="Translate a text file (line-by-line or chunked).")
     p_file.add_argument("input", help="Path to the input text file")
     p_file.add_argument(
         "--mode",
@@ -649,10 +591,7 @@ def build_parser() -> argparse.ArgumentParser:
         help="Translate each line independently (default) or in chunks",
     )
     p_file.add_argument(
-        "--chunk-size",
-        type=int,
-        default=4500,
-        help="Max characters per chunk in --mode chunk (default: 4500)",
+        "--chunk-size", type=int, default=4500, help="Max characters per chunk in --mode chunk (default: 4500)"
     )
     p_file.add_argument(
         "--backend",
@@ -664,54 +603,24 @@ def build_parser() -> argparse.ArgumentParser:
     p_file.add_argument("--target", default="en", help="Target language")
     p_file.add_argument("--workers", type=int, default=8, help="Parallel workers (default: 8)")
     p_file.add_argument(
-        "--executor",
-        choices=["process", "thread"],
-        default="thread",
-        help="Pool kind (default: thread)",
+        "--executor", choices=["process", "thread"], default="thread", help="Pool kind (default: thread)"
     )
     p_file.add_argument(
-        "--persian-only",
-        action="store_true",
-        help="Only translate lines that contain Persian characters",
+        "--persian-only", action="store_true", help="Only translate lines that contain Persian characters"
     )
+    p_file.add_argument("--in-place", action="store_true", help="Rewrite the input file with translations")
+    p_file.add_argument("--output", default=None, help="JSON output path (default: <input>.json)")
     p_file.add_argument(
-        "--in-place",
-        action="store_true",
-        help="Rewrite the input file with translations",
+        "--output-format", choices=["dict", "chunks", "numbered"], default="dict", help="JSON shape (default: dict)"
     )
-    p_file.add_argument(
-        "--output",
-        default=None,
-        help="JSON output path (default: <input>.json)",
-    )
-    p_file.add_argument(
-        "--output-format",
-        choices=["dict", "chunks", "numbered"],
-        default="dict",
-        help="JSON shape (default: dict)",
-    )
-    p_file.add_argument(
-        "--retries",
-        type=int,
-        default=3,
-        help="Retries per translation unit (default: 3)",
-    )
-    p_file.add_argument(
-        "--delay",
-        type=float,
-        default=0.5,
-        help="Seconds between retries (default: 0.5)",
-    )
+    p_file.add_argument("--retries", type=int, default=3, help="Retries per translation unit (default: 3)")
+    p_file.add_argument("--delay", type=float, default=0.5, help="Seconds between retries (default: 0.5)")
     p_file.add_argument("--progress", action="store_true", help="Print periodic progress lines")
     p_file.set_defaults(func=cmd_file)
 
     p_words = sub.add_parser("words", help="Translate a word list into a JSON dictionary.")
     p_words.add_argument("input", help="Path to the words file")
-    p_words.add_argument(
-        "--output",
-        default="dic.json",
-        help="Output JSON dict (default: dic.json)",
-    )
+    p_words.add_argument("--output", default="dic.json", help="Output JSON dict (default: dic.json)")
     p_words.add_argument(
         "--backend",
         choices=sorted(_BACKENDS),
@@ -722,16 +631,10 @@ def build_parser() -> argparse.ArgumentParser:
     p_words.add_argument("--target", default="en", help="Target language (default: en)")
     p_words.add_argument("--workers", type=int, default=8, help="Parallel workers (default: 8)")
     p_words.add_argument(
-        "--executor",
-        choices=["process", "thread"],
-        default="thread",
-        help="Pool kind (default: thread)",
+        "--executor", choices=["process", "thread"], default="thread", help="Pool kind (default: thread)"
     )
     p_words.add_argument(
-        "--dedupe",
-        action=argparse.BooleanOptionalAction,
-        default=True,
-        help="Remove duplicate words (default: on)",
+        "--dedupe", action=argparse.BooleanOptionalAction, default=True, help="Remove duplicate words (default: on)"
     )
     p_words.add_argument(
         "--resume",
@@ -739,40 +642,19 @@ def build_parser() -> argparse.ArgumentParser:
         default=True,
         help="Skip words already present in --output (default: on)",
     )
+    p_words.add_argument("--retries", type=int, default=3, help="Retries per word (default: 3)")
+    p_words.add_argument("--delay", type=float, default=0.5, help="Seconds between retries (default: 0.5)")
     p_words.add_argument(
-        "--retries",
-        type=int,
-        default=3,
-        help="Retries per word (default: 3)",
-    )
-    p_words.add_argument(
-        "--delay",
-        type=float,
-        default=0.5,
-        help="Seconds between retries (default: 0.5)",
-    )
-    p_words.add_argument(
-        "--save-every",
-        type=int,
-        default=1000,
-        help="Checkpoint the output after N new translations (0 disables)",
+        "--save-every", type=int, default=1000, help="Checkpoint the output after N new translations (0 disables)"
     )
     p_words.set_defaults(func=cmd_words)
 
     p_lookup = sub.add_parser("lookup", help="Offline dictionary lookup (with optional fzf).")
     p_lookup.add_argument("word", nargs="*", help="Word(s) to translate")
-    p_lookup.add_argument(
-        "--dict",
-        default="~/dic.json",
-        help="Path to the JSON dictionary (default: ~/dic.json)",
-    )
+    p_lookup.add_argument("--dict", default="~/dic.json", help="Path to the JSON dictionary (default: ~/dic.json)")
     p_lookup.add_argument("--prefix", default=None, help="List words starting with this prefix")
     p_lookup.add_argument("--fuzzy", default=None, help="Fuzzy-search this string")
-    p_lookup.add_argument(
-        "--no-fzf",
-        action="store_true",
-        help="Disable the interactive fzf picker",
-    )
+    p_lookup.add_argument("--no-fzf", action="store_true", help="Disable the interactive fzf picker")
     p_lookup.set_defaults(func=cmd_lookup)
 
     return parser

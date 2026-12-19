@@ -1,14 +1,21 @@
 #!/data/data/com.termux/files/usr/bin/env python
 """
-wordlist_cleaner.py - A unified CLI tool for cleaning and filtering wordlists.
+wordlist_cleaner.py - A unified CLI tool for cleaning and filtering
+wordlists.
 
-This script merges the functionality of two different wordlist cleaning utilities:
-1. 'similar' mode: Finds and isolates words that differ by a single character.
-2. 'repeats' mode: Rapidly streams a file to remove words with repeating characters.
+This script merges the functionality of two different wordlist
+cleaning utilities: 1.
+'similar' mode: Finds and isolates words that differ by a single
+character.
+2.
+'repeats' mode: Rapidly streams a file to remove words with repeating
+characters.
 
-Mappings to original scripts:
-  - original clean_wordlist.py      ->  python wordlist_cleaner.py similar wordlist.txt
-  - original clean_wordlist_fast.py ->  python wordlist_cleaner.py repeats wordlist.txt
+Mappings to original scripts: - original clean_wordlist.py -> python
+wordlist_cleaner.py similar wordlist.txt - original
+clean_wordlist_fast.py -> python wordlist_cleaner.py repeats
+wordlist.txt
+
 """
 
 import argparse
@@ -116,8 +123,7 @@ def process_repeats(file_path: Path, pattern: str) -> None:
 
 def main() -> int:
     parser = argparse.ArgumentParser(
-        description="Clean and filter wordlist files.",
-        formatter_class=argparse.ArgumentDefaultsHelpFormatter,
+        description="Clean and filter wordlist files.", formatter_class=argparse.ArgumentDefaultsHelpFormatter
     )
     subparsers = parser.add_subparsers(dest="command", required=True)
 
@@ -134,10 +140,7 @@ def main() -> int:
         help="File size threshold (in MB) to trigger memory-mapped reading.",
     )
     parser_similar.add_argument(
-        "--out-similar",
-        type=Path,
-        default=Path("similar.txt"),
-        help="File to append removed similar words to.",
+        "--out-similar", type=Path, default=Path("similar.txt"), help="File to append removed similar words to."
     )
 
     parser_repeats = subparsers.add_parser(
@@ -147,10 +150,7 @@ def main() -> int:
     )
     parser_repeats.add_argument("input", type=Path, help="Input wordlist file")
     parser_repeats.add_argument(
-        "--pattern",
-        type=str,
-        default=r"^(.)\1+$",
-        help="Regex pattern to identify words to remove.",
+        "--pattern", type=str, default=r"^(.)\1+$", help="Regex pattern to identify words to remove."
     )
 
     args = parser.parse_args()

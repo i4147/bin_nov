@@ -61,15 +61,9 @@ def main() -> int:
     from dh import atomic_write
 
     parser = argparse.ArgumentParser(
-        prog="encoding-report",
-        description="Report files whose encoding is not UTF-8, recursively.",
+        prog="encoding-report", description="Report files whose encoding is not UTF-8, recursively."
     )
-    parser.add_argument(
-        "-w",
-        "--write",
-        action="store_true",
-        help="convert detected non-UTF-8 files to UTF-8 in place",
-    )
+    parser.add_argument("-w", "--write", action="store_true", help="convert detected non-UTF-8 files to UTF-8 in place")
     args = parser.parse_args()
     root: Path = Path.cwd()
     found: int = 0

@@ -1,24 +1,24 @@
 #!/data/data/com.termux/files/usr/bin/env python
 """
-Generate a Python script that checks Python files for syntax errors and moves
-invalid ones into per-directory ``error`` folders.
+Generate a Python script that checks Python files for syntax errors
+and moves invalid ones into per-directory error folders.
 
-The script should:
-- Accept file and directory paths as positional CLI arguments, defaulting to
-  the current working directory when none are supplied.
-- Recursively discover ``.py`` files using a helper ``get_pyfiles`` imported
-  from a module named ``dh``.
-- Validate each file's syntax with ``ast.parse`` (reading as UTF-8).
-- On failure, copy the offending file into an ``error`` subdirectory next to
-  it, disambiguating name collisions with a numeric suffix.
-- Support a ``--dry-run/-n`` flag that reports intended actions without
-  touching the filesystem.
-- Use ``loguru`` for all logging output.
-- Use ``pathlib.Path`` exclusively for filesystem operations.
-- Use ``multiprocessing.Pool.apply_async`` with a fixed pool of 8 workers to
-  process files concurrently, with no CLI options controlling parallelism.
-- Include complete, strict type hints and docstrings on all functions.
-- Provide a ``main()`` entry point returning an integer exit code.
+The script should: - Accept file and directory paths as positional CLI
+arguments, defaulting to the current working directory when none are
+supplied. - Recursively discover .py files using a helper
+get_pyfiles imported from a module named dh. - Validate each
+file's syntax with ast.parse (reading as UTF-8). - On failure,
+copy the offending file into an error subdirectory next to it,
+disambiguating name collisions with a numeric suffix. - Support a
+--dry-run/-n flag that reports intended actions without touching
+the filesystem. - Use loguru for all logging output. - Use
+pathlib.Path exclusively for filesystem operations. - Use
+multiprocessing.Pool.apply_async with a fixed pool of 8 workers to
+process files concurrently, with no CLI options controlling
+parallelism. - Include complete, strict type hints and docstrings on
+all functions. - Provide a main() entry point returning an integer
+exit code.
+
 """
 
 from __future__ import annotations
@@ -121,16 +121,9 @@ def build_parser() -> argparse.ArgumentParser:
         description=("Check Python files for syntax errors and move invalid ones to 'error' directories"),
         epilog="Example: python script.py --dry-run /path/to/project",
     )
+    parser.add_argument("paths", nargs="*", help="Files or directories to process (default: current directory)")
     parser.add_argument(
-        "paths",
-        nargs="*",
-        help="Files or directories to process (default: current directory)",
-    )
-    parser.add_argument(
-        "--dry-run",
-        "-n",
-        action="store_true",
-        help="Show what would be done without actually moving files",
+        "--dry-run", "-n", action="store_true", help="Show what would be done without actually moving files"
     )
     return parser
 

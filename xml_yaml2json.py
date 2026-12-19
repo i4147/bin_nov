@@ -2,15 +2,16 @@
 """
 A unified CLI tool for converting TOML, XML, and YAML to JSON.
 
-This script consolidates four distinct conversion utilities into a single
-interface, allowing for file-based batch processing, stream processing,
-and multiple parsing strategies.
+This script consolidates four distinct conversion utilities into a
+single interface, allowing for file-based batch processing, stream
+processing, and multiple parsing strategies.
 
-Mappings to original scripts:
-  - original toml2json.py  ->  python merged.py toml <file>
-  - original xml2json.py   ->  python merged.py xml [files...] --engine xmltodict --delete-source --workers 16
-  - original xmltojson.py  ->  python merged.py xml <file> --engine defusedxml
-  - original yaml2json.py  ->  python merged.py yaml <file> [options...]
+Mappings to original scripts: - original toml2json.py -> python
+merged.py toml <file> - original xml2json.py -> python merged.py xml
+[files...] --engine xmltodict --delete-source --workers 16 - original
+xmltojson.py -> python merged.py xml <file> --engine defusedxml -
+original yaml2json.py -> python merged.py yaml <file> [options...]
+
 """
 
 import argparse
@@ -42,11 +43,7 @@ except ImportError:
 
 
 def write_json_file(
-    data: Any,
-    output_path: Path,
-    indent: Optional[int] = 2,
-    ensure_ascii: bool = False,
-    sort_keys: bool = False,
+    data: Any, output_path: Path, indent: Optional[int] = 2, ensure_ascii: bool = False, sort_keys: bool = False
 ) -> None:
     with output_path.open("w", encoding="utf-8") as f:
         json.dump(data, f, indent=indent, ensure_ascii=ensure_ascii, sort_keys=sort_keys)
@@ -201,10 +198,7 @@ def main() -> int:
         help="Delete the source .xml file after successful conversion (original xml2json.py behavior)",
     )
     xml_parser.add_argument(
-        "--workers",
-        type=int,
-        default=16,
-        help="Number of concurrent workers for batch processing (default: 16)",
+        "--workers", type=int, default=16, help="Number of concurrent workers for batch processing (default: 16)"
     )
     xml_parser.add_argument(
         "--exts",
@@ -237,18 +231,8 @@ def main() -> int:
         default=2,
         help="Indentation spaces for pretty printing (default: 2, use 0 for compact)",
     )
-    yaml_fmt.add_argument(
-        "-c",
-        "--compact",
-        action="store_true",
-        help="Compact output (minified, overrides --indent)",
-    )
-    yaml_fmt.add_argument(
-        "-s",
-        "--sort-keys",
-        action="store_true",
-        help="Sort dictionary keys alphabetically",
-    )
+    yaml_fmt.add_argument("-c", "--compact", action="store_true", help="Compact output (minified, overrides --indent)")
+    yaml_fmt.add_argument("-s", "--sort-keys", action="store_true", help="Sort dictionary keys alphabetically")
     yaml_enc = yaml_parser.add_argument_group("Encoding")
     yaml_enc.add_argument(
         "--no-ensure-ascii",
@@ -258,22 +242,11 @@ def main() -> int:
         help="Allow non-ASCII characters in output (default: escape them)",
     )
     yaml_enc.add_argument(
-        "-u",
-        "--allow-unicode",
-        action="store_true",
-        help="Keep unicode characters as-is (alias for --no-ensure-ascii)",
+        "-u", "--allow-unicode", action="store_true", help="Keep unicode characters as-is (alias for --no-ensure-ascii)"
     )
     yaml_parse = yaml_parser.add_argument_group("Parsing")
-    yaml_parse.add_argument(
-        "--strict",
-        action="store_true",
-        help="Strict YAML parsing (disallow duplicate keys, etc.)",
-    )
-    yaml_parse.add_argument(
-        "--validate-only",
-        action="store_true",
-        help="Only validate YAML, don't output JSON",
-    )
+    yaml_parse.add_argument("--strict", action="store_true", help="Strict YAML parsing (disallow duplicate keys, etc.)")
+    yaml_parse.add_argument("--validate-only", action="store_true", help="Only validate YAML, don't output JSON")
 
     args = parser.parse_args()
 
@@ -305,10 +278,7 @@ def main() -> int:
 
     elif args.command == "yaml":
         if yaml is None:
-            print(
-                "Error: PyYAML is required. Install with: pip install PyYAML",
-                file=sys.stderr,
-            )
+            print("Error: PyYAML is required. Install with: pip install PyYAML", file=sys.stderr)
             return 1
 
         if args.allow_unicode:

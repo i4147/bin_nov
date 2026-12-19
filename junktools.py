@@ -63,14 +63,7 @@ from typing import TYPE_CHECKING, Iterator, Optional, Sequence
 
 _WIN_EXTS: set[str] = {".exe", ".dll", ".bat", ".com", ".msi", ".vbs", ".ps1"}
 _MAC_EXTS: set[str] = {".dmg", ".app", ".ds_store", ".plist", ".pkg"}
-_DARWIN_NAMES: set[str] = {
-    ".DS_Store",
-    ".AppleDouble",
-    ".LSOverride",
-    ".TemporaryItems",
-    ".Spotlight-V100",
-    ".Trashes",
-}
+_DARWIN_NAMES: set[str] = {".DS_Store", ".AppleDouble", ".LSOverride", ".TemporaryItems", ".Spotlight-V100", ".Trashes"}
 _DARWIN_WILDCARDS: tuple[str, str] = ("._*", ".com.apple.*")
 _WIN_NAMES: tuple[str, ...] = (
     "*.exe",
@@ -341,10 +334,7 @@ def cmd_empty_dirs(args: argparse.Namespace) -> int:
 
     root = Path(args.path).resolve()
     if not root.is_dir():
-        print(
-            f"Error: The provided path '{root}' is not a valid directory.",
-            file=sys.stderr,
-        )
+        print(f"Error: The provided path '{root}' is not a valid directory.", file=sys.stderr)
         return 1
     if args.dry_run:
         print("--- DRY RUN MODE (no changes will be made) ---")
@@ -384,15 +374,9 @@ def cmd_empty_dirs(args: argparse.Namespace) -> int:
         except PermissionError:
             print(f"[ERROR] Permission denied for: {_safe_rel(d, root)}", file=sys.stderr)
         except OSError as exc:
-            print(
-                f"[ERROR] Could not process {_safe_rel(d, root)}: {exc}",
-                file=sys.stderr,
-            )
+            print(f"[ERROR] Could not process {_safe_rel(d, root)}: {exc}", file=sys.stderr)
         except Exception as exc:
-            print(
-                f"[ERROR] An unexpected error occurred with {_safe_rel(d, root)}: {exc}",
-                file=sys.stderr,
-            )
+            print(f"[ERROR] An unexpected error occurred with {_safe_rel(d, root)}: {exc}", file=sys.stderr)
     if removed > 0:
         verb = "Would have removed" if args.dry_run else "removed"
         print(f"{verb} {removed} empty directories:")
@@ -476,17 +460,10 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("-D", "--dry-run", action="store_true")
     p.add_argument("-v", "--verbose", action="store_true")
     p.add_argument(
-        "-e",
-        "--exclude-mode",
-        choices=["none", "pdmp"],
-        default="none",
-        help="`pdmp` uses the original exclusion sets",
+        "-e", "--exclude-mode", choices=["none", "pdmp"], default="none", help="`pdmp` uses the original exclusion sets"
     )
     p.add_argument(
-        "-i",
-        "--include-root",
-        action="store_true",
-        help="pdmp.py appended the root itself to the candidate list",
+        "-i", "--include-root", action="store_true", help="pdmp.py appended the root itself to the candidate list"
     )
     p.set_defaults(func=cmd_empty_dirs)
     p = sub.add_parser("twins", help="twin_files.py / twinfiles.py")

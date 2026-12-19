@@ -1,5 +1,8 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""Replace letters with NATO phonetic alphabet words."""
+"""
+Replace letters with NATO phonetic alphabet words.
+
+"""
 
 import argparse
 import sys

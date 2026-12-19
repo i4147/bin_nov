@@ -35,13 +35,7 @@ def resolve_package(target: Path) -> tuple[str | None, Path | None, Path | None]
 
 def scrape_metadata(pkg_dir: Path, version: str) -> dict[str, str]:
 
-    meta: dict[str, str] = {
-        "version": version,
-        "author": "",
-        "author_email": "",
-        "url": "",
-        "license": "",
-    }
+    meta: dict[str, str] = {"version": version, "author": "", "author_email": "", "url": "", "license": ""}
     init: Path = pkg_dir / "__init__.py"
     if init.is_file():
         text: str = init.read_text(encoding="utf-8", errors="ignore")

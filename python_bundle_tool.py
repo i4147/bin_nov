@@ -70,13 +70,7 @@ def resolve_relative(current: str, module: str | None, level: int) -> str | None
     return ".".join(target) if target else None
 
 
-def analyze(
-    path: Path,
-    root: Path,
-    package_mode: bool,
-    package_name: str | None,
-    known: set[str],
-) -> ModuleInfo:
+def analyze(path: Path, root: Path, package_mode: bool, package_name: str | None, known: set[str]) -> ModuleInfo:
     """Parse one module and collect its local import dependencies."""
 
     source: str = path.read_text(encoding="utf-8")
@@ -234,10 +228,7 @@ def cmd_merge(args: argparse.Namespace) -> int:
         print("No Python files found.", file=sys.stderr)
         return 2
     if len(files) > args.max_files and not args.force:
-        print(
-            f"Found {len(files)} files > --max-files {args.max_files}; use --force.",
-            file=sys.stderr,
-        )
+        print(f"Found {len(files)} files > --max-files {args.max_files}; use --force.", file=sys.stderr)
         return 2
     package_mode: bool = (root / "__init__.py").exists()
     package_name: str | None = args.package_name or (root.name if package_mode else None)
@@ -253,15 +244,8 @@ def cmd_merge(args: argparse.Namespace) -> int:
         modules[info.fullname] = info
     ordered, has_cycle = topological_order(modules)
     if has_cycle:
-        print(
-            "Warning: import cycles detected; best-effort ordering used.",
-            file=sys.stderr,
-        )
-    atomic_write(
-        output,
-        bundle_source(modules, ordered, package_name or root.name),
-        encoding="utf-8",
-    )
+        print("Warning: import cycles detected; best-effort ordering used.", file=sys.stderr)
+    atomic_write(output, bundle_source(modules, ordered, package_name or root.name), encoding="utf-8")
     print(f"Wrote bundled file: {output}")
     print(f"Modules ({len(modules)}): {', '.join(ordered)}")
     return 0
@@ -294,10 +278,7 @@ def cmd_split(args: argparse.Namespace) -> int:
 
     files: dict[str, str] = parse_merged(args.input.read_text(encoding="utf-8"))
     if not files:
-        print(
-            "No '# File:' sections found (only concat merges can be split).",
-            file=sys.stderr,
-        )
+        print("No '# File:' sections found (only concat merges can be split).", file=sys.stderr)
         return 1
     for rel, content in files.items():
         dest: Path = args.out_dir / rel

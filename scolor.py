@@ -102,15 +102,8 @@ def parse_color_tokens(tokens: list[str], *, force_cube: bool = False) -> tuple[
                     msg = f"Invalid cube coordinate integer: '{part}'"
                     raise ValueError(msg)
                 parsed_coords.append(val)
-            rgb: tuple[int, int, int] = cube_coords_to_rgb(
-                parsed_coords[0],
-                parsed_coords[1],
-                parsed_coords[2],
-            )
-            return (
-                rgb,
-                f"cube({parsed_coords[0]},{parsed_coords[1]},{parsed_coords[2]})",
-            )
+            rgb: tuple[int, int, int] = cube_coords_to_rgb(parsed_coords[0], parsed_coords[1], parsed_coords[2])
+            return (rgb, f"cube({parsed_coords[0]},{parsed_coords[1]},{parsed_coords[2]})")
 
         # Single integer: cube index when forced or in 0..215, otherwise invalid single int
         maybe_int: int | None = _parse_int_strict(raw)
@@ -189,10 +182,7 @@ def load_swatches_from_file(filepath: str) -> list[str]:
                     clean_hex = "".join(ch * 2 for ch in clean_hex)
                 swatches.append(format_swatch(r, g, b, f"#{clean_hex}"))
             except ValueError:
-                print(
-                    f"Warning: Skipping invalid hex on line {line_num}: '{stripped_line}'",
-                    file=sys.stderr,
-                )
+                print(f"Warning: Skipping invalid hex on line {line_num}: '{stripped_line}'", file=sys.stderr)
     return swatches
 
 
@@ -201,19 +191,13 @@ def browse_with_less(swatches: list[str]) -> int:
 
     less_path: str | None = shutil.which("less")
     if not less_path:
-        print(
-            "Warning: 'less' not found on PATH; falling back to built-in pager.",
-            file=sys.stderr,
-        )
+        print("Warning: 'less' not found on PATH; falling back to built-in pager.", file=sys.stderr)
         return browse_swatches(swatches)
 
     payload: str = "\n".join(f"{idx + 1:>5}: {row}" for idx, row in enumerate(swatches)) + "\n"
     try:
         completed: subprocess.CompletedProcess[str] = subprocess.run(
-            [less_path, "-R"],
-            input=payload,
-            text=True,
-            check=False,
+            [less_path, "-R"], input=payload, text=True, check=False
         )
         return completed.returncode
     except OSError as exc:
@@ -221,12 +205,7 @@ def browse_with_less(swatches: list[str]) -> int:
         return 1
 
 
-def browse_swatches(
-    swatches: list[str],
-    page_size: int = PAGE_SIZE,
-    *,
-    clear_screen: bool = True,
-) -> int:
+def browse_swatches(swatches: list[str], page_size: int = PAGE_SIZE, *, clear_screen: bool = True) -> int:
     """Interactive terminal pager for swatch lines."""
     import readchar
 
@@ -253,12 +232,7 @@ def browse_swatches(
             print()
             break
 
-        if key in (
-            readchar.key.PAGE_DOWN,
-            readchar.key.DOWN,
-            " ",
-            readchar.key.RIGHT,
-        ):
+        if key in (readchar.key.PAGE_DOWN, readchar.key.DOWN, " ", readchar.key.RIGHT):
             if offset + page_size < total:
                 offset += page_size
         elif key in (readchar.key.PAGE_UP, readchar.key.UP, readchar.key.LEFT):
@@ -302,17 +276,9 @@ def build_parser() -> argparse.ArgumentParser:
             "cube index with --cube (0..215), or 3 RGB integers (0..255)"
         ),
     )
+    parser.add_argument("-f", "--file", type=str, help="Path to a text file containing hex colors (one per line)")
     parser.add_argument(
-        "-f",
-        "--file",
-        type=str,
-        help="Path to a text file containing hex colors (one per line)",
-    )
-    parser.add_argument(
-        "-c",
-        "--cube",
-        action="store_true",
-        help="Treat a single integer argument as a 6x6x6 color cube index (0..215)",
+        "-c", "--cube", action="store_true", help="Treat a single integer argument as a 6x6x6 color cube index (0..215)"
     )
     parser.add_argument(
         "-n",
@@ -342,10 +308,7 @@ def build_parser() -> argparse.ArgumentParser:
         help="Do not clear the terminal screen between pages in file browser mode",
     )
     parser.add_argument(
-        "-l",
-        "--less",
-        action="store_true",
-        help="View file swatches using `less -R` instead of the built-in pager",
+        "-l", "--less", action="store_true", help="View file swatches using `less -R` instead of the built-in pager"
     )
     return parser
 
@@ -366,11 +329,7 @@ def main(argv: list[str] | None = None) -> int:
             return 1
         if args.less:
             return browse_with_less(swatches)
-        return browse_swatches(
-            swatches,
-            page_size=max(1, args.page_size),
-            clear_screen=not args.no_clear,
-        )
+        return browse_swatches(swatches, page_size=max(1, args.page_size), clear_screen=not args.no_clear)
 
     if args.color:
         try:

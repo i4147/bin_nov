@@ -1,15 +1,16 @@
 #!/data/data/com.termux/files/usr/bin/env python
 """
-HTML Asset Extractor - Extract inline CSS and JavaScript to separate files.
+HTML Asset Extractor - Extract inline CSS and JavaScript to separate
+files.
 
-This script processes HTML files to extract inline <style> and <script> tags,
-saves them as separate files in an assets directory, and updates the HTML
-to reference these external files.
+This script processes HTML files to extract inline <style> and
+<script> tags, saves them as separate files in an assets directory,
+and updates the HTML to reference these external files.
 
 Usage:
-    python extract_assets.py [files/dirs...]
+    python extract_assets.py [files/dirs...] If no arguments provided,
+    processes all HTML files in current directory recursively.
 
-If no arguments provided, processes all HTML files in current directory recursively.
 """
 
 import argparse
@@ -233,9 +234,7 @@ def process_html_file(path: Path) -> ExtractionResult:
 
         if file_size > MAX_FILE_SIZE:
             return ExtractionResult(
-                path=path,
-                success=False,
-                error=f"File too large ({file_size / 1024 / 1024:.1f} MB)",
+                path=path, success=False, error=f"File too large ({file_size / 1024 / 1024:.1f} MB)"
             )
 
         if file_size == 0:
@@ -308,18 +307,11 @@ Examples:
     )
 
     parser.add_argument(
-        "paths",
-        nargs="*",
-        type=Path,
-        help="Files or directories to process (default: current directory)",
+        "paths", nargs="*", type=Path, help="Files or directories to process (default: current directory)"
     )
 
     parser.add_argument(
-        "-w",
-        "--workers",
-        type=int,
-        default=NUM_WORKERS,
-        help=f"Number of worker processes (default: {NUM_WORKERS})",
+        "-w", "--workers", type=int, default=NUM_WORKERS, help=f"Number of worker processes (default: {NUM_WORKERS})"
     )
 
     parser.add_argument("-q", "--quiet", action="store_true", help="Suppress progress output")

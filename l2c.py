@@ -11,12 +11,7 @@ def copy_line_to_clipboard(filename: str, indx) -> None:
     with input_file.open("r", encoding="utf-8") as f:
         lines = f.readlines()
     content_to_copy = lines[indx].strip()
-    process = subprocess.Popen(
-        ["termux-clipboard-set"],
-        stdin=subprocess.PIPE,
-        text=True,
-        stderr=subprocess.PIPE,
-    )
+    process = subprocess.Popen(["termux-clipboard-set"], stdin=subprocess.PIPE, text=True, stderr=subprocess.PIPE)
 
 
 def main() -> None:

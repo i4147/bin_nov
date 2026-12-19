@@ -2,35 +2,33 @@
 """
 urlkit.py — unified URL extraction / cleaning / processing toolkit.
 
-Merges the behavior of:
-    clean_urls.py, exlinks.py, file_urls.py, filter_jscss_links.py,
-    furl.py, move_gitlinks.py, process_urls.py, process_urls_aggresive.py,
-    saveurl.py, split_urls.py, urlzz.py, xfile_urls.py
+Merges the behavior of: clean_urls.py, exlinks.py, file_urls.py,
+filter_jscss_links.py, furl.py, move_gitlinks.py, process_urls.py,
+process_urls_aggresive.py, saveurl.py, split_urls.py, urlzz.py,
+xfile_urls.py
 
 Third-party packages (imported lazily / optionally per subcommand):
-    requests   — required by  fetch-files --download
-    py7zr      — required to scan .7z archives
-    pywebcopy  — required by  save-page
-    chardet    — optional; used for encoding auto-detection
-    loguru     — optional; falls back to stdlib logging
-    tqdm       — optional; falls back to no-op progress
+requests — required by fetch-files --download py7zr — required to scan
+.7z archives pywebcopy — required by save-page chardet — optional;
+used for encoding auto-detection loguru — optional; falls back to
+stdlib logging tqdm — optional; falls back to no-op progress
 
-Original → merged mapping
--------------------------
-    clean_urls.py              -> python urlkit.py clean --input urls.txt
-    exlinks.py                 -> python urlkit.py scan --archives-only .
-    file_urls.py               -> python urlkit.py split --mode grouped -i urls.txt
-    filter_jscss_links.py      -> python urlkit.py filter-jscss -i urls.txt
-    furl.py                    -> python urlkit.py scan --exclude-git-from-output .
-    move_gitlinks.py           -> python urlkit.py move-gitlinks urls.txt
-    process_urls.py            -> python urlkit.py prune -i urls.txt
-    process_urls_aggresive.py  -> python urlkit.py prune -i urls.txt --aggressive
-    saveurl.py                 -> python urlkit.py save-page https://example.com
-    split_urls.py              -> python urlkit.py split --mode by-ext -i urls.txt
-    urlzz.py                   -> python urlkit.py scan --append /path/to/dir
-    xfile_urls.py              -> python urlkit.py fetch-files -i urls.txt -d downloads
+Original → merged mapping ------------------------- clean_urls.py ->
+python urlkit.py clean --input urls.txt exlinks.py -> python urlkit.py
+scan --archives-only . file_urls.py -> python urlkit.py split --mode
+grouped -i urls.txt filter_jscss_links.py -> python urlkit.py
+filter-jscss -i urls.txt furl.py -> python urlkit.py scan
+--exclude-git-from-output . move_gitlinks.py -> python urlkit.py
+move-gitlinks urls.txt process_urls.py -> python urlkit.py prune -i
+urls.txt process_urls_aggresive.py -> python urlkit.py prune -i
+urls.txt --aggressive saveurl.py -> python urlkit.py save-page
+https://example.com split_urls.py -> python urlkit.py split --mode
+by-ext -i urls.txt urlzz.py -> python urlkit.py scan --append
+/path/to/dir xfile_urls.py -> python urlkit.py fetch-files -i urls.txt
+-d downloads
 
 Run `python urlkit.py <subcommand> -h` for per-command help.
+
 """
 
 from __future__ import annotations
@@ -90,13 +88,8 @@ def log_error(msg: str) -> None:
 
 
 URL_RE = re.compile(r'https?://[^\s<>"\'\)\]\}]+', re.IGNORECASE)
-GITHUB_RE = re.compile(
-    r'https?://(?:www\.)?github\.com/[^\s<>"\'\)\]\}]+',
-    re.IGNORECASE,
-)
-GITHUB_REPO_RE = re.compile(
-    r"https?://(?:www\.)?github\.com/[a-zA-Z0-9\-]+/[a-zA-Z0-9\-]+",
-)
+GITHUB_RE = re.compile(r'https?://(?:www\.)?github\.com/[^\s<>"\'\)\]\}]+', re.IGNORECASE)
+GITHUB_REPO_RE = re.compile(r"https?://(?:www\.)?github\.com/[a-zA-Z0-9\-]+/[a-zA-Z0-9\-]+")
 
 DEFAULT_SKIP_DIRS = ".git,__pycache__,.venv,venv,node_modules,.env,dist,build"
 DEFAULT_GIT_HOSTS = "github.com,gitlab.com,gitea.io,bitbucket.org,git.sr.ht,codeberg.org,gitbucket.org,gogs.io"
@@ -159,18 +152,7 @@ DEFAULT_FILE_EXTS = ",".join(
 )
 
 ZIP_SUFFIXES = (".zip", ".whl")
-TAR_SUFFIXES = (
-    ".tar",
-    ".tar.gz",
-    ".tgz",
-    ".tar.xz",
-    ".txz",
-    ".tar.zst",
-    ".tar.7z",
-    ".tar.bz2",
-    ".tbz",
-    ".tbz2",
-)
+TAR_SUFFIXES = (".tar", ".tar.gz", ".tgz", ".tar.xz", ".txz", ".tar.zst", ".tar.7z", ".tar.bz2", ".tbz", ".tbz2")
 SEVENZ_SUFFIXES = (".7z",)
 
 FETCH_EXTS = (".css", ".ttf", ".woff", ".woff2", ".pdf")
@@ -394,10 +376,7 @@ def cmd_clean(args: argparse.Namespace) -> int:
                 git_urls.append(line)
             domains.add(netloc)
 
-    Path(args.domains_out).write_text(
-        "".join(f"{d}\n" for d in domains),
-        encoding="utf-8",
-    )
+    Path(args.domains_out).write_text("".join(f"{d}\n" for d in domains), encoding="utf-8")
     with Path(args.git_out).open("a", encoding="utf-8") as f:
         f.write("".join(git_urls))
     log_info(f"Wrote {len(domains)} domains -> {args.domains_out}")
@@ -427,11 +406,7 @@ def cmd_scan(args: argparse.Namespace) -> int:
     all_urls: set[str] = set()
     if args.workers > 1 and len(tasks) > 1:
         with Pool(processes=args.workers) as pool:
-            for result in _tqdm(
-                pool.imap_unordered(_scan_worker, tasks),
-                total=len(tasks),
-                desc="Scanning",
-            ):
+            for result in _tqdm(pool.imap_unordered(_scan_worker, tasks), total=len(tasks), desc="Scanning"):
                 all_urls.update(result)
     else:
         for t in _tqdm(tasks, desc="Scanning"):
@@ -490,10 +465,7 @@ def _split_grouped(args: argparse.Namespace) -> int:
         log_info(f"{p.name}: {len(urls)} URLs")
 
     if other:
-        Path(args.output).write_text(
-            "\n".join(sorted(other)) + "\n",
-            encoding="utf-8",
-        )
+        Path(args.output).write_text("\n".join(sorted(other)) + "\n", encoding="utf-8")
         log_info(f"{args.output}: {len(other)} URLs")
     return 0
 
@@ -729,12 +701,7 @@ def _download_one(task: tuple) -> tuple[str, bool, str]:
     url, dest_dir = task
     dest = Path(dest_dir) / _download_filename(url)
     try:
-        r = requests.get(
-            url,
-            timeout=30,
-            allow_redirects=True,
-            headers={"User-Agent": "urlkit/1.0"},
-        )
+        r = requests.get(url, timeout=30, allow_redirects=True, headers={"User-Agent": "urlkit/1.0"})
         r.raise_for_status()
         dest.write_bytes(r.content)
         return url, True, str(dest)
@@ -790,30 +757,18 @@ def build_parser() -> argparse.ArgumentParser:
     pc.add_argument("--git-out", default="git_urls")
     pc.set_defaults(func=cmd_clean)
 
-    ps = sub.add_parser(
-        "scan",
-        help="Extract URLs from files/archives (exlinks + furl + urlzz).",
-    )
+    ps = sub.add_parser("scan", help="Extract URLs from files/archives (exlinks + furl + urlzz).")
     ps.add_argument("inputs", nargs="*", help="Files/dirs to scan (default: cwd).")
     ps.add_argument("-o", "--output", default="urls.txt")
     ps.add_argument("-g", "--git-output", default="gitlinks.txt")
     ps.add_argument("-w", "--workers", type=int, default=8)
     ps.add_argument(
-        "--append",
-        action="store_true",
-        help="Append to outputs instead of overwriting (urlzz.py behavior).",
+        "--append", action="store_true", help="Append to outputs instead of overwriting (urlzz.py behavior)."
     )
-    ps.add_argument(
-        "--archives-only",
-        action="store_true",
-        help="Only read archives (exlinks.py behavior).",
-    )
+    ps.add_argument("--archives-only", action="store_true", help="Only read archives (exlinks.py behavior).")
     ps.add_argument("--files-only", action="store_true", help="Skip archives, only read text files.")
     ps.add_argument(
-        "--max-size",
-        type=int,
-        default=10 * 1024 * 1024,
-        help="Skip files larger than this many bytes (0 = no limit).",
+        "--max-size", type=int, default=10 * 1024 * 1024, help="Skip files larger than this many bytes (0 = no limit)."
     )
     ps.add_argument("--skip-dirs", default=DEFAULT_SKIP_DIRS)
     ps.add_argument("--git-hosts", default=DEFAULT_GIT_HOSTS)
@@ -824,10 +779,7 @@ def build_parser() -> argparse.ArgumentParser:
     )
     ps.set_defaults(func=cmd_scan)
 
-    psp = sub.add_parser(
-        "split",
-        help="Split URLs by group or by file extension (file_urls + split_urls).",
-    )
+    psp = sub.add_parser("split", help="Split URLs by group or by file extension (file_urls + split_urls).")
     psp.add_argument("-i", "--input", default="urls.txt")
     psp.add_argument("-o", "--output", default="file_urls.txt", help="'Other' bucket (grouped mode).")
     psp.add_argument("--output-dir", default=".")
@@ -849,22 +801,14 @@ def build_parser() -> argparse.ArgumentParser:
     pj.add_argument("-o", "--output", default="filtered_urls.txt")
     pj.set_defaults(func=cmd_filter_jscss)
 
-    pp = sub.add_parser(
-        "prune",
-        help="Normalize and prune redundant URLs (process_urls + process_urls_aggresive).",
-    )
+    pp = sub.add_parser("prune", help="Normalize and prune redundant URLs (process_urls + process_urls_aggresive).")
     pp.add_argument("-i", "--input", default="urls.txt")
     pp.add_argument(
-        "--aggressive",
-        action="store_true",
-        help="Collapse every URL to its root (process_urls_aggresive.py).",
+        "--aggressive", action="store_true", help="Collapse every URL to its root (process_urls_aggresive.py)."
     )
     pp.set_defaults(func=cmd_prune)
 
-    pm = sub.add_parser(
-        "move-gitlinks",
-        help="Move github.com lines from a file into gitlinks.txt (move_gitlinks.py).",
-    )
+    pm = sub.add_parser("move-gitlinks", help="Move github.com lines from a file into gitlinks.txt (move_gitlinks.py).")
     pm.add_argument("input")
     pm.add_argument("-g", "--git-output", default="gitlinks.txt")
     pm.set_defaults(func=cmd_move_gitlinks)
@@ -872,11 +816,7 @@ def build_parser() -> argparse.ArgumentParser:
     psv = sub.add_parser("save-page", help="Save a webpage with pywebcopy (saveurl.py).")
     psv.add_argument("url")
     psv.add_argument("--project-folder", default="./saved_pages/")
-    psv.add_argument(
-        "--project-name",
-        default=None,
-        help="Defaults to the URL string (saveurl.py behavior).",
-    )
+    psv.add_argument("--project-name", default=None, help="Defaults to the URL string (saveurl.py behavior).")
     psv.add_argument("--bypass-robots", action="store_true", default=True)
     psv.add_argument("--no-bypass-robots", dest="bypass_robots", action="store_false")
     psv.add_argument("--debug", action="store_true", default=True)
@@ -885,10 +825,7 @@ def build_parser() -> argparse.ArgumentParser:
     psv.add_argument("--no-open-in-browser", dest="open_in_browser", action="store_false")
     psv.set_defaults(func=cmd_save_page)
 
-    pf = sub.add_parser(
-        "fetch-files",
-        help="Extract css/font/pdf URLs and optionally download them (xfile_urls.py).",
-    )
+    pf = sub.add_parser("fetch-files", help="Extract css/font/pdf URLs and optionally download them (xfile_urls.py).")
     pf.add_argument("-i", "--input", default="urls.txt")
     pf.add_argument("-o", "--output", default="file_urls.txt")
     pf.add_argument(

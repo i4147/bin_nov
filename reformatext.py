@@ -18,10 +18,7 @@ def restructure_text_file(path: Path) -> None:
         return
     bak_path = path.with_suffix(path.suffix + ".bak")
     try:
-        with (
-            path.open("r", encoding="utf-8") as src,
-            bak_path.open("w", encoding="utf-8") as dst,
-        ):
+        with path.open("r", encoding="utf-8") as src, bak_path.open("w", encoding="utf-8") as dst:
             dst.write(src.read())
         print(f"Backup created at: {bak_path}")
     except Exception as e:

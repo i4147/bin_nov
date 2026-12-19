@@ -4,21 +4,24 @@ merged.py — Unified SQLite / JSON / SQL-dump conversion toolkit.
 
 Merges the following original tools into a single CLI:
 
-    original add2db.py        -> python merged.py add-files --text-only --db /sdcard/pkg.db
-    original add7db.py        -> python merged.py add-files --compress
-    original coverage2json.py -> python merged.py sqlite-to-json .coverage -o coverage.json --blob-format prefixed
-    original md2sqlite.py     -> python merged.py md-to-sqlite
-    original mdb2json.py      -> python merged.py mdb-to-json .
-    original search_rule.py   -> python merged.py search-rule TRY400
-    original sql2json.py      -> python merged.py sql-to-json .
-    original sqlite2json.py   -> python merged.py sqlite-to-json db.sqlite --mode per-table
-    original sqlite2json2.py  -> python merged.py sqlite-to-json db.sqlite
-    original sqlite2json3.py  -> python merged.py sqlite-to-json db.sqlite          # stub, same as above
-    original sqlitetojson.py  -> python merged.py sqlite-to-json db.sqlite --indent 4
+original add2db.py -> python merged.py add-files --text-only --db
+/sdcard/pkg.db original add7db.py -> python merged.py add-files
+--compress original coverage2json.py -> python merged.py
+sqlite-to-json .coverage -o coverage.json --blob-format prefixed
+original md2sqlite.py -> python merged.py md-to-sqlite original
+mdb2json.py -> python merged.py mdb-to-json . original search_rule.py
+-> python merged.py search-rule TRY400 original sql2json.py -> python
+merged.py sql-to-json . original sqlite2json.py -> python merged.py
+sqlite-to-json db.sqlite --mode per-table original sqlite2json2.py ->
+python merged.py sqlite-to-json db.sqlite original sqlite2json3.py ->
+python merged.py sqlite-to-json db.sqlite # stub, same as above
+original sqlitetojson.py -> python merged.py sqlite-to-json db.sqlite
+--indent 4
 
-Third-party packages (optional, only required for specific subcommands):
-    py7zr   - required for `add-files --compress`
-    pyodbc  - required for `mdb-to-json`
+Third-party packages (optional, only required for specific
+subcommands): py7zr - required for `add-files --compress` pyodbc -
+required for `mdb-to-json`
+
 """
 
 from __future__ import annotations
@@ -59,8 +62,7 @@ log = logging.getLogger("merged")
 
 def _setup_logging(verbose: bool = False) -> None:
     logging.basicConfig(
-        level=logging.DEBUG if verbose else logging.INFO,
-        format="%(asctime)s [%(levelname)s] %(message)s",
+        level=logging.DEBUG if verbose else logging.INFO, format="%(asctime)s [%(levelname)s] %(message)s"
     )
 
 
@@ -98,11 +100,7 @@ def _compress_blob(data: bytes) -> str | None:
         return None
 
 
-def _read_file(
-    path: Path,
-    encodings: Sequence[str],
-    max_chars: int | None = None,
-) -> tuple[str | None, bool]:
+def _read_file(path: Path, encodings: Sequence[str], max_chars: int | None = None) -> tuple[str | None, bool]:
     for enc in encodings:
         try:
             with path.open("r", encoding=enc) as f:
@@ -118,10 +116,7 @@ def _read_file(
 
 
 def _collect_cwd_files(
-    folder: Path,
-    encodings: Sequence[str],
-    compress: bool,
-    max_chars: int | None,
+    folder: Path, encodings: Sequence[str], compress: bool, max_chars: int | None
 ) -> list[dict[str, Any]]:
     items: list[dict[str, Any]] = []
     for entry in sorted(folder.iterdir()):
@@ -287,13 +282,7 @@ def _list_tables(conn: sqlite3.Connection) -> list[str]:
     return [row[0] for row in cur.fetchall()]
 
 
-def _dump_single(
-    db_path: Path,
-    output: Path,
-    indent: int | None,
-    blob_format: str,
-    verbose: bool,
-) -> tuple[int, int]:
+def _dump_single(db_path: Path, output: Path, indent: int | None, blob_format: str, verbose: bool) -> tuple[int, int]:
     with sqlite3.connect(str(db_path)) as conn:
         conn.row_factory = sqlite3.Row
         tables = _list_tables(conn)
@@ -301,19 +290,12 @@ def _dump_single(
         for tbl in tables:
             rows = conn.execute(f'SELECT * FROM "{tbl}"').fetchall()
             result[tbl] = [{k: _serialize_value(row[k], blob_format) for k in row.keys()} for row in rows]
-    output.write_text(
-        json.dumps(result, indent=indent, ensure_ascii=False),
-        encoding="utf-8",
-    )
+    output.write_text(json.dumps(result, indent=indent, ensure_ascii=False), encoding="utf-8")
     return len(tables), sum(len(v) for v in result.values())
 
 
 def _dump_per_table(
-    db_path: Path,
-    outdir: Path,
-    indent: int | None,
-    blob_format: str,
-    verbose: bool,
+    db_path: Path, outdir: Path, indent: int | None, blob_format: str, verbose: bool
 ) -> tuple[int, int]:
     outdir.mkdir(parents=True, exist_ok=True)
     total_rows = 0
@@ -325,10 +307,7 @@ def _dump_per_table(
                 rows = conn.execute(f'SELECT * FROM "{tbl}"').fetchall()
                 data = [{k: _serialize_value(row[k], blob_format) for k in row.keys()} for row in rows]
                 out = outdir / f"{tbl}.json"
-                out.write_text(
-                    json.dumps(data, indent=indent, ensure_ascii=False, default=str),
-                    encoding="utf-8",
-                )
+                out.write_text(json.dumps(data, indent=indent, ensure_ascii=False, default=str), encoding="utf-8")
                 total_rows += len(data)
                 if verbose:
                     print(f"  ✅ Saved {len(data)} rows to {out.name}")
@@ -368,10 +347,7 @@ def cmd_sqlite_to_json(args: argparse.Namespace) -> int:
     return 0
 
 
-_MD_RULE_RE = re.compile(
-    r"^#\s+(.*?)\s+\((.*?)\)\s*\n(.*?)(?=\n#\s+|\Z)",
-    re.DOTALL | re.MULTILINE,
-)
+_MD_RULE_RE = re.compile(r"^#\s+(.*?)\s+\((.*?)\)\s*\n(.*?)(?=\n#\s+|\Z)", re.DOTALL | re.MULTILINE)
 
 
 def _md_extract_section(body: str, label: str) -> str | None:
@@ -491,11 +467,7 @@ def _mdb_connect(path: Path):
     if pyodbc is None:
         raise RuntimeError("pyodbc is required for mdb-to-json. Install with: pip install pyodbc")
     src = str(path.resolve())
-    drivers = [
-        "Microsoft Access Driver (*.mdb, *.accdb)",
-        "Microsoft Access Driver (*.mdb)",
-        "MDBTools",
-    ]
+    drivers = ["Microsoft Access Driver (*.mdb, *.accdb)", "Microsoft Access Driver (*.mdb)", "MDBTools"]
     last: Exception | None = None
     for drv in drivers:
         try:
@@ -506,11 +478,7 @@ def _mdb_connect(path: Path):
 
 
 def _mdb_convert(
-    src: str,
-    dst: str | None = None,
-    overwrite: bool = False,
-    pretty: bool = False,
-    tables: list[str] | None = None,
+    src: str, dst: str | None = None, overwrite: bool = False, pretty: bool = False, tables: list[str] | None = None
 ) -> tuple[str, bool, str]:
     src_path = Path(src)
     try:
@@ -909,13 +877,7 @@ def _convert_sql_file(job: SqlJob, encoding: str, strict: bool) -> SqlResult:
                 for stmt in _iter_insert_statements(src, encoding):
                     try:
                         for row in _parse_insert_rows(stmt):
-                            json.dump(
-                                row,
-                                out,
-                                ensure_ascii=False,
-                                separators=(",", ":"),
-                                allow_nan=False,
-                            )
+                            json.dump(row, out, ensure_ascii=False, separators=(",", ":"), allow_nan=False)
                             out.write("\n")
                             count += 1
                     except (ValueError, TypeError) as exc:
@@ -976,14 +938,7 @@ def cmd_sql_to_json(args: argparse.Namespace) -> int:
         return 2
 
     outdir = args.output_dir.resolve() if args.output_dir else None
-    jobs = [
-        SqlJob(
-            source=f,
-            destination=_sql_output_path(f, outdir),
-            overwrite=args.overwrite,
-        )
-        for f in files
-    ]
+    jobs = [SqlJob(source=f, destination=_sql_output_path(f, outdir), overwrite=args.overwrite) for f in files]
 
     tasks = ((j, args.encoding, args.strict) for j in jobs)
     chunksize = max(1, min(32, len(jobs) // (SQL_DEFAULT_WORKERS * 4) or 1))
@@ -1011,40 +966,19 @@ def _build_parser() -> argparse.ArgumentParser:
     )
     sub = parser.add_subparsers(dest="command", required=True)
 
-    ap = sub.add_parser(
-        "add-files",
-        help="Add every file in the current directory to a SQLite table.",
-    )
+    ap = sub.add_parser("add-files", help="Add every file in the current directory to a SQLite table.")
     ap.add_argument("--db", default="/sdcard/pkgs.db", help="Target SQLite database.")
     ap.add_argument("--table", help="Table name (default: current directory name).")
-    ap.add_argument(
-        "--prompt",
-        action="store_true",
-        help="Interactively prompt for the table name (add7db).",
-    )
-    ap.add_argument(
-        "--compress",
-        action="store_true",
-        help="Compress binary files with 7z (add7db behaviour).",
-    )
+    ap.add_argument("--prompt", action="store_true", help="Interactively prompt for the table name (add7db).")
+    ap.add_argument("--compress", action="store_true", help="Compress binary files with 7z (add7db behaviour).")
     ap.add_argument("--text-only", action="store_true", help="Force text mode (add2db behaviour).")
-    ap.add_argument(
-        "--max-chars",
-        type=int,
-        default=None,
-        help="Truncate text files to N characters.",
-    )
+    ap.add_argument("--max-chars", type=int, default=None, help="Truncate text files to N characters.")
     ap.add_argument("--encodings", help="Comma-separated list of encodings to try, in order.")
     ap.set_defaults(func=cmd_add_files)
 
     sp = sub.add_parser("sqlite-to-json", help="Convert a SQLite database to JSON.")
     sp.add_argument("database", type=Path)
-    sp.add_argument(
-        "-o",
-        "--output",
-        type=Path,
-        help="Output file (single mode) or directory (per-table mode).",
-    )
+    sp.add_argument("-o", "--output", type=Path, help="Output file (single mode) or directory (per-table mode).")
     sp.add_argument(
         "-m",
         "--mode",
@@ -1084,20 +1018,11 @@ def _build_parser() -> argparse.ArgumentParser:
     xp.set_defaults(func=cmd_mdb_to_json)
 
     qp = sub.add_parser("sql-to-json", help="Convert SQL INSERT dumps to newline-delimited JSON.")
-    qp.add_argument(
-        "inputs",
-        nargs="*",
-        type=Path,
-        help="Files or directories. Defaults to CWD recursively.",
-    )
+    qp.add_argument("inputs", nargs="*", type=Path, help="Files or directories. Defaults to CWD recursively.")
     qp.add_argument("-o", "--output-dir", type=Path)
     qp.add_argument("--overwrite", action="store_true")
     qp.add_argument("--encoding", default=SQL_DEFAULT_ENCODING)
-    qp.add_argument(
-        "--strict",
-        action="store_true",
-        help="Fail a file on the first malformed INSERT.",
-    )
+    qp.add_argument("--strict", action="store_true", help="Fail a file on the first malformed INSERT.")
     qp.set_defaults(func=cmd_sql_to_json)
 
     return parser

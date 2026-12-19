@@ -16,16 +16,7 @@ from collections.abc import Sequence
 from pathlib import Path
 from typing import TYPE_CHECKING
 
-ARCHIVE_SUFFIXES: tuple[str, ...] = (
-    ".tar.gz",
-    ".whl",
-    ".tar.xz",
-    ".zip",
-    ".tar.bz2",
-    ".tgz",
-    ".txz",
-    ".tbz2",
-)
+ARCHIVE_SUFFIXES: tuple[str, ...] = (".tar.gz", ".whl", ".tar.xz", ".zip", ".tar.bz2", ".tgz", ".txz", ".tbz2")
 DEFAULT_UNTIL: tuple[str, ...] = ("bootstrapped 100%", "boostraped 100%", "100% (done)")
 
 
@@ -198,22 +189,8 @@ def build_parser() -> argparse.ArgumentParser:
     wa.add_argument("-s", "--scan-first", action="store_true", help="Copy existing matches at startup")
     wa.add_argument("-e", "--extensions", default=None, help="Allowlist, e.g. py,txt (copy only)")
     wa.add_argument("-x", "--exclude-extensions", default=None, help="Denylist, e.g. pyc,log")
-    wa.add_argument(
-        "-t",
-        "--tail",
-        type=int,
-        default=0,
-        metavar="N",
-        help="Print last N lines of changed files",
-    )
-    wa.add_argument(
-        "-u",
-        "--until",
-        action="append",
-        default=[],
-        metavar="TEXT",
-        help="Exit when seen in tail",
-    )
+    wa.add_argument("-t", "--tail", type=int, default=0, metavar="N", help="Print last N lines of changed files")
+    wa.add_argument("-u", "--until", action="append", default=[], metavar="TEXT", help="Exit when seen in tail")
     wa.add_argument("-r", "--run", default=None, metavar="CMD", help="Run CMD on change ({} = path)")
     wa.add_argument("-o", "--once", action="store_true", help="Single scan (with --scan-first) then exit")
     wa.set_defaults(handler=cmd_watch, recursive=True)

@@ -1,5 +1,10 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""Word frequency counter: scan text files in a directory, count lowercase words in parallel using multiprocessing.Pool with 8 workers, and save sorted results to counter.json with loguru logging."""
+"""
+Word frequency counter: scan text files in a directory, count
+lowercase words in parallel using multiprocessing.Pool with 8 workers,
+and save sorted results to counter.json with loguru logging.
+
+"""
 
 import json
 import re
@@ -60,11 +65,7 @@ def _now_isoformat() -> str:
 def save_results_json(counter: Counter[str], output_file: Path) -> None:
     sorted_words: dict[str, int] = dict(sorted(counter.items(), key=lambda x: (-x[1], x[0])))
     results: dict[str, Any] = {
-        "metadata": {
-            "total_words": sum(counter.values()),
-            "unique_words": len(counter),
-            "timestamp": _now_isoformat(),
-        },
+        "metadata": {"total_words": sum(counter.values()), "unique_words": len(counter), "timestamp": _now_isoformat()},
         "word_counts": sorted_words,
     }
     with open(output_file, "w", encoding="utf-8") as f:

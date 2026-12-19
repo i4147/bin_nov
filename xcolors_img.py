@@ -1,8 +1,12 @@
 #!/data/data/com.termux/files/usr/bin/env python
 
-"""Count colors in an image and print them as RGB/hex.
+"""
+Count colors in an image and print them as RGB/hex.
 
-Converts the image to RGB, tallies pixel frequencies with a Counter and prints the most common colors; --brief (default) and the mutually exclusive options control the output.
+Converts the image to RGB, tallies pixel frequencies with a Counter
+and prints the most common colors; --brief (default) and the mutually
+exclusive options control the output.
+
 """
 
 from __future__ import annotations
@@ -39,18 +43,9 @@ def main() -> None:
     # Mutually exclusive group; brief is the default behavior when neither is passed
     group = parser.add_mutually_exclusive_group()
     group.add_argument(
-        "-b",
-        "--brief",
-        action="store_true",
-        default=True,
-        help="Print only the top 5 most frequent colors (default)",
+        "-b", "--brief", action="store_true", default=True, help="Print only the top 5 most frequent colors (default)"
     )
-    group.add_argument(
-        "-f",
-        "--full",
-        action="store_true",
-        help="Print a full report of all unique colors",
-    )
+    group.add_argument("-f", "--full", action="store_true", help="Print a full report of all unique colors")
 
     parser.add_argument(
         "-s",

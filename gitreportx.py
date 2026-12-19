@@ -84,13 +84,7 @@ class SubprocessBackend:
 
     def _run(self, *args: str) -> str:
 
-        result = subprocess.run(
-            ["git", *args],
-            cwd=self._repo,
-            capture_output=True,
-            text=True,
-            check=True,
-        )
+        result = subprocess.run(["git", *args], cwd=self._repo, capture_output=True, text=True, check=True)
         return result.stdout
 
     def iter_commits(self) -> Iterator[CommitReport]:
@@ -98,34 +92,16 @@ class SubprocessBackend:
         log = self._run("log", "--pretty=format:%H")
         shas = [line.strip() for line in log.splitlines() if line.strip()]
         for sha in shas:
-            meta = self._run(
-                "log",
-                "-1",
-                "--pretty=format:%h%n%s%n%an <%ae>",
-                sha,
-            ).splitlines()
+            meta = self._run("log", "-1", "--pretty=format:%h%n%s%n%an <%ae>", sha).splitlines()
             short_sha = meta[0] if meta else sha[:7]
             summary = meta[1] if len(meta) > 1 else ""
             author = meta[2] if len(meta) > 2 else ""
             try:
                 name_status = self._run(
-                    "diff-tree",
-                    "--no-commit-id",
-                    "--name-status",
-                    "-r",
-                    "--diff-filter=AD",
-                    "-z",
-                    sha,
+                    "diff-tree", "--no-commit-id", "--name-status", "-r", "--diff-filter=AD", "-z", sha
                 )
             except subprocess.CalledProcessError:
-                name_status = self._run(
-                    "show",
-                    "--pretty=format:",
-                    "--name-status",
-                    "--diff-filter=AD",
-                    "-z",
-                    sha,
-                )
+                name_status = self._run("show", "--pretty=format:", "--name-status", "--diff-filter=AD", "-z", sha)
             added: list[str] = []
             removed: list[str] = []
             parts = name_status.split("\0")
@@ -196,8 +172,7 @@ class Pygit2Backend:
     def iter_commits(self) -> Iterator[CommitReport]:
 
         walker = self._repo.walk(
-            self._repo.head.target,
-            cast("pygit2.enums.SortMode", pygit2.GIT_SORT_TIME | pygit2.GIT_SORT_TOPOLOGICAL),
+            self._repo.head.target, cast("pygit2.enums.SortMode", pygit2.GIT_SORT_TIME | pygit2.GIT_SORT_TOPOLOGICAL)
         )
         for commit in walker:
             added: list[str] = []
@@ -229,12 +204,7 @@ class Pygit2Backend:
                 removed=tuple(sorted(removed)),
             )
 
-    def _collect_blobs(
-        self,
-        entry: pygit2.Object,
-        prefix: str,
-        out: list[str],
-    ) -> None:
+    def _collect_blobs(self, entry: pygit2.Object, prefix: str, out: list[str]) -> None:
         entry_name = entry.name
         if entry_name is None:
             return
@@ -270,11 +240,7 @@ class DulwichBackend:
                 self._walk_tree(tree, b"", added)
             else:
                 parent_commit = self._repo[parents[0]]
-                changes = dulwich_porcelain.diff_tree(
-                    self._repo,
-                    parent_commit.tree,
-                    commit.tree,
-                )
+                changes = dulwich_porcelain.diff_tree(self._repo, parent_commit.tree, commit.tree)
                 for change in changes:
                     if change.type == "add":
                         path = change.new.path.decode("utf-8", errors="replace")
@@ -323,11 +289,7 @@ def parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
         epilog=__doc__,
     )
     parser.add_argument(
-        "repo",
-        type=Path,
-        nargs="?",
-        default=Path(),
-        help="Path to the Git repository (default: current directory)",
+        "repo", type=Path, nargs="?", default=Path(), help="Path to the Git repository (default: current directory)"
     )
     parser.add_argument(
         "-b",
@@ -337,18 +299,10 @@ def parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
         help=(f"Git access backend to use. Available: {', '.join(AVAILABLE_BACKENDS)} (default: subprocess)"),
     )
     parser.add_argument(
-        "-o",
-        "--only-with-changes",
-        action="store_true",
-        help="Skip commits that neither added nor removed any files",
+        "-o", "--only-with-changes", action="store_true", help="Skip commits that neither added nor removed any files"
     )
     parser.add_argument(
-        "-m",
-        "--max-commits",
-        type=int,
-        default=None,
-        metavar="N",
-        help="Stop after processing N commits",
+        "-m", "--max-commits", type=int, default=None, metavar="N", help="Stop after processing N commits"
     )
     return parser.parse_args(argv)
 
@@ -363,10 +317,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     try:
         backend = create_backend(args.backend, repo)
     except Exception as exc:
-        print(
-            f"error: failed to initialise backend '{args.backend}': {exc}",
-            file=sys.stderr,
-        )
+        print(f"error: failed to initialise backend '{args.backend}': {exc}", file=sys.stderr)
         return 1
     print(f"Repository : {repo}")
     print(f"Backend    : {args.backend}")

@@ -1,6 +1,10 @@
 #!/data/data/com.termux/files/usr/bin/env python
 
-"""List system-site distributions that install exactly one module: a top-level .py or a single-folder package with only __init__.py."""
+"""
+List system-site distributions that install exactly one module: a
+top-level .py or a single-folder package with only __init__.py.
+
+"""
 
 from __future__ import annotations
 

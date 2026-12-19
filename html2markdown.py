@@ -152,15 +152,7 @@ def clean_with_soup(source: str, keep_forms: bool) -> str:
     from bs4 import BeautifulSoup
 
     soup = BeautifulSoup(source, "html.parser")
-    doomed: list[str] = [
-        "script",
-        "style",
-        "nav",
-        "footer",
-        "aside",
-        "iframe",
-        "noscript",
-    ]
+    doomed: list[str] = ["script", "style", "nav", "footer", "aside", "iframe", "noscript"]
     if not keep_forms:
         doomed.append("form")
     for tag in soup.find_all(doomed):
@@ -174,14 +166,7 @@ def main_content(source: str) -> str:
     return str(Document(source).summary())
 
 
-def convert_engine(
-    source: str,
-    engine: str,
-    keep_forms: bool,
-    only_main: bool,
-    command: str,
-    source_path: Path,
-) -> str:
+def convert_engine(source: str, engine: str, keep_forms: bool, only_main: bool, command: str, source_path: Path) -> str:
 
     body: str = main_content(source) if only_main else source
     if engine == "trafilatura":
@@ -257,12 +242,7 @@ def convert_one(job: tuple[Path, str, bool, bool, str, bool]) -> tuple[Path, boo
         return path, True, "skipped (md exists)"
     try:
         markdown: str = convert_engine(
-            path.read_text(encoding="utf-8", errors="ignore"),
-            engine,
-            keep_forms,
-            only_main,
-            command,
-            path,
+            path.read_text(encoding="utf-8", errors="ignore"), engine, keep_forms, only_main, command, path
         )
     except (ImportError, subprocess.CalledProcessError, OSError) as exc:
         return path, False, f"{type(exc).__name__}: {exc}"
@@ -292,15 +272,7 @@ def run_batch(files: list[Path], engine: str, args: argparse.Namespace) -> int:
     from dh import MAX_WORKERS
 
     jobs: list[tuple[Path, str, bool, bool, str, bool]] = [
-        (
-            p,
-            engine,
-            args.keep_forms,
-            args.main_content,
-            args.command,
-            args.remove_original,
-        )
-        for p in files
+        (p, engine, args.keep_forms, args.main_content, args.command, args.remove_original) for p in files
     ]
     ok: int = 0
     with ProcessPoolExecutor(max_workers=max(1, MAX_WORKERS)) as pool:
@@ -357,8 +329,7 @@ def cmd_fetch(args: argparse.Namespace) -> int:
             from pyppeteer import launch
         except ImportError:
             print(
-                "Error: --render needs pyppeteer (pip install pyppeteer). Falling back to plain fetch.",
-                file=sys.stderr,
+                "Error: --render needs pyppeteer (pip install pyppeteer). Falling back to plain fetch.", file=sys.stderr
             )
         else:
 
@@ -397,42 +368,20 @@ def build_parser() -> argparse.ArgumentParser:
     md.add_argument(
         "-e",
         "--engine",
-        choices=(
-            "auto",
-            "trafilatura",
-            "html_to_markdown",
-            "html2text",
-            "markdownify",
-            "command",
-            "text",
-        ),
+        choices=("auto", "trafilatura", "html_to_markdown", "html2text", "markdownify", "command", "text"),
         default="auto",
     )
     md.add_argument("-c", "--command", default="rhtml2md", help="External converter (htm2md default)")
     md.add_argument(
-        "-m",
-        "--main-content",
-        action="store_true",
-        help="Readability-extract first (needs readability-lxml)",
+        "-m", "--main-content", action="store_true", help="Readability-extract first (needs readability-lxml)"
     )
-    md.add_argument(
-        "-k",
-        "--keep-forms",
-        action="store_true",
-        help="Keep <form> (html_to_markdown engine)",
-    )
+    md.add_argument("-k", "--keep-forms", action="store_true", help="Keep <form> (html_to_markdown engine)")
     md.add_argument("-r", "--remove-original", action="store_true", help="Delete HTML after success")
     md.add_argument("-n", "--no-recursive", dest="recursive", action="store_false")
     md.set_defaults(handler=cmd_to_md, recursive=True)
     tx = sub.add_parser("to-text", help="Strip HTML tags to plain text (stdlib)")
     tx.add_argument("paths", nargs="*", type=Path)
-    tx.add_argument(
-        "-o",
-        "--out-dir",
-        type=Path,
-        default=None,
-        help="Output dir (default: beside source)",
-    )
+    tx.add_argument("-o", "--out-dir", type=Path, default=None, help="Output dir (default: beside source)")
     tx.add_argument("-r", "--remove-original", action="store_true")
     tx.add_argument("-N", "--no-recursive", dest="recursive", action="store_false")
     tx.set_defaults(handler=cmd_to_text, recursive=True)

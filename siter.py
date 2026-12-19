@@ -12,14 +12,7 @@ from pathlib import Path
 
 
 class WheelBuilder:
-    def __init__(
-        self,
-        site_packages,
-        output_dir,
-        force_all=False,
-        parallel=True,
-        max_workers=None,
-    ):
+    def __init__(self, site_packages, output_dir, force_all=False, parallel=True, max_workers=None):
         self.site_packages = site_packages.resolve()
         self.output_dir = output_dir.resolve()
         self.output_dir.mkdir(parents=True, exist_ok=True)
@@ -71,10 +64,7 @@ class WheelBuilder:
                 if not row or not row[0]:
                     continue
                 path = row[0]
-                records[path] = {
-                    "hash": row[1] if len(row) > 1 else "",
-                    "size": row[2] if len(row) > 2 else "",
-                }
+                records[path] = {"hash": row[1] if len(row) > 1 else "", "size": row[2] if len(row) > 2 else ""}
         return records
 
     def _find_scripts_for_package(self, records):
@@ -307,36 +297,16 @@ def main():
         epilog="\nExamples:\n  # Run from inside site-packages directory:\n  cd /path/to/venv/lib/python3.x/site-packages\n  python /path/to/script.py\n\n  # Force rebuild all packages with parallel processing (default)\n  python /path/to/script.py -a\n\n  # Build with serial processing (no parallel)\n  python /path/to/script.py --no-parallel\n\n  # Build specific package\n  python /path/to/script.py -p requests\n\n  # Force rebuild specific package\n  python /path/to/script.py -a -p requests\n\n  # Specify number of workers\n  python /path/to/script.py -a -w 4\n\n  # Specify output directory\n  python /path/to/script.py -o /path/to/wheels\n        ",
     )
     parser.add_argument(
-        "--output",
-        "-o",
-        type=Path,
-        default=Path("./wheels"),
-        help="Output directory for wheels (default: ./wheels)",
+        "--output", "-o", type=Path, default=Path("./wheels"), help="Output directory for wheels (default: ./wheels)"
     )
     parser.add_argument("--package", "-p", help="Build only this package (by name)")
+    parser.add_argument("--all", "-a", action="store_true", help="Repack all packages (overwrite existing wheels)")
+    parser.add_argument("--no-parallel", action="store_true", help="Disable parallel processing (use serial mode)")
     parser.add_argument(
-        "--all",
-        "-a",
-        action="store_true",
-        help="Repack all packages (overwrite existing wheels)",
+        "--workers", "-w", type=int, default=None, help="Number of worker processes (default: CPU count, max 8)"
     )
     parser.add_argument(
-        "--no-parallel",
-        action="store_true",
-        help="Disable parallel processing (use serial mode)",
-    )
-    parser.add_argument(
-        "--workers",
-        "-w",
-        type=int,
-        default=None,
-        help="Number of worker processes (default: CPU count, max 8)",
-    )
-    parser.add_argument(
-        "--site-packages",
-        "-s",
-        type=Path,
-        help="Path to site-packages directory (default: current directory)",
+        "--site-packages", "-s", type=Path, help="Path to site-packages directory (default: current directory)"
     )
     args = parser.parse_args()
     if args.site_packages:
@@ -355,13 +325,7 @@ def main():
             return 1
     print(f"📂 Using site-packages: {site_packages}")
     parallel = not args.no_parallel
-    builder = WheelBuilder(
-        site_packages,
-        args.output,
-        args.all,
-        parallel=parallel,
-        max_workers=args.workers,
-    )
+    builder = WheelBuilder(site_packages, args.output, args.all, parallel=parallel, max_workers=args.workers)
     if args.package:
         matches = list(site_packages.glob(f"{args.package}*.dist-info"))
         if not matches:

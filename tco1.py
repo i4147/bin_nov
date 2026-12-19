@@ -2,55 +2,45 @@
 """
 Translate a one-word-per-line file into a JSON mapping on Termux.
 
-Target platform
----------------
-This script is designed for Termux on Android 7 running Python 3.12 on
-32-bit ARM (armv8l). It uses only the Python standard library, loguru, and
-the backend selected by the user.
+Target platform --------------- This script is designed for Termux on
+Android 7 running Python 3.12 on 32-bit ARM (armv8l).
+It uses only the Python standard library, loguru, and the backend
+selected by the user.
 
-Supported backends
-------------------
-Tier 1:
-    deep_translator
-    deepl
+Supported backends ------------------ Tier 1: deep_translator deepl
 
-Tier 2:
-    translate
-    googletrans
-    pygoogletranslation
-    translators_bing
+Tier 2: translate googletrans pygoogletranslation translators_bing
 
-Tier 3:
-    boto3
-    baidu
-    alibaba
-    watson
-    azure
+Tier 3: boto3 baidu alibaba watson azure
 
-Remote/offline alternative:
-    libretranslate_remote
+Remote/offline alternative: libretranslate_remote
 
-The remote LibreTranslate option does not run a translation engine locally.
-It sends requests to a LibreTranslate server on another machine, such as a
-PC, VPS, or Raspberry Pi on the LAN. Set LIBRETRANSLATE_URL, for example:
+The remote LibreTranslate option does not run a translation engine
+locally.
+It sends requests to a LibreTranslate server on another machine, such
+as a PC, VPS, or Raspberry Pi on the LAN.
+Set LIBRETRANSLATE_URL, for example:
 
-    export LIBRETRANSLATE_URL=http://192.168.1.50:5000
+export LIBRETRANSLATE_URL=http://192.168.1.50:5000
 
-Excluded backends
------------------
-Local neural-machine-translation engines and cloud SDKs that require native
-packages unavailable for this platform are deliberately not supported here.
-This includes argostranslate, self-hosted libretranslate, opus_mt, nllb,
-m2m100, transformers, torch, sentencepiece, ctranslate2, pydantic-core,
-google-cloud-translate, yandex_cloud, openai, anthropic, and mistralai.
+Excluded backends ----------------- Local neural-machine-translation
+engines and cloud SDKs that require native packages unavailable for
+this platform are deliberately not supported here.
+This includes argostranslate, self-hosted libretranslate, opus_mt,
+nllb, m2m100, transformers, torch, sentencepiece, ctranslate2,
+pydantic-core, google-cloud-translate, yandex_cloud, openai,
+anthropic, and mistralai.
 
-Those packages either require unavailable 32-bit ARM wheels, Rust/native
-extensions that do not build reliably on Android 7, or heavyweight machine
-learning dependencies. For offline use, run LibreTranslate on another
-machine and use the pure-Python libretranslate_remote backend.
+Those packages either require unavailable 32-bit ARM wheels,
+Rust/native extensions that do not build reliably on Android 7, or
+heavyweight machine learning dependencies.
+For offline use, run LibreTranslate on another machine and use the
+pure-Python libretranslate_remote backend.
 
-The program resumes from an existing JSON file by default, saves atomically,
-retries failed requests, and can be interrupted safely with Ctrl+C.
+The program resumes from an existing JSON file by default, saves
+atomically, retries failed requests, and can be interrupted safely
+with Ctrl+C.
+
 """
 
 from __future__ import annotations
@@ -125,16 +115,7 @@ _LANG_MAP = {
     "translators_bing": {},
     "libretranslate_remote": {},
     "boto3": {},
-    "baidu": {
-        "fr": "fra",
-        "en": "en",
-        "de": "de",
-        "es": "spa",
-        "it": "it",
-        "zh": "zh",
-        "ja": "jp",
-        "ru": "ru",
-    },
+    "baidu": {"fr": "fra", "en": "en", "de": "de", "es": "spa", "it": "it", "zh": "zh", "ja": "jp", "ru": "ru"},
     "alibaba": {},
     "watson": {},
     "azure": {},
@@ -156,11 +137,7 @@ def _configure_logging() -> None:
         encoding="utf-8",
         format=("{time:YYYY-MM-DD HH:mm:ss} | {level:<8} | {thread.name} | {message}"),
     )
-    logger.add(
-        sys.stderr,
-        level="ERROR",
-        format="<level>{level}: {message}</level>",
-    )
+    logger.add(sys.stderr, level="ERROR", format="<level>{level}: {message}</level>")
 
 
 def _mapped_language(backend: str, language: str) -> str:
@@ -179,10 +156,7 @@ def _make_deep_translator(source: str, target: str, script_path: str) -> Transla
 
     def translate(text: str) -> str:
         try:
-            client = GoogleTranslator(
-                source=mapped_source,
-                target=mapped_target,
-            )
+            client = GoogleTranslator(source=mapped_source, target=mapped_target)
             return str(client.translate(text))
         except Exception as exc:
             raise BackendError(str(exc)) from exc
@@ -207,13 +181,7 @@ def _make_deepl(source: str, target: str, script_path: str) -> TranslationFuncti
     def translate(text: str) -> str:
         try:
             client = deepl.Translator(api_key)
-            return str(
-                client.translate_text(
-                    text,
-                    source_lang=mapped_source,
-                    target_lang=mapped_target,
-                )
-            )
+            return str(client.translate_text(text, source_lang=mapped_source, target_lang=mapped_target))
         except Exception as exc:
             raise BackendError(str(exc)) from exc
 
@@ -233,11 +201,7 @@ def _make_libretranslate_remote(source: str, target: str, script_path: str) -> T
 
     def translate(text: str) -> str:
         try:
-            client = LibreTranslateTranslator(
-                source=source,
-                target=target,
-                api_url=api_url.rstrip("/"),
-            )
+            client = LibreTranslateTranslator(source=source, target=target, api_url=api_url.rstrip("/"))
             return str(client.translate(text))
         except Exception as exc:
             raise BackendError(str(exc)) from exc
@@ -333,10 +297,7 @@ def _make_translators_bing(source: str, target: str, script_path: str) -> Transl
             with lock:
                 return str(
                     translators.translate_text(
-                        query_text=text,
-                        translator="bing",
-                        from_language=source,
-                        to_language=target,
+                        query_text=text, translator="bing", from_language=source, to_language=target
                     )
                 )
         except Exception as exc:
@@ -360,9 +321,7 @@ def _make_boto3(source: str, target: str, script_path: str) -> TranslationFuncti
         try:
             client = boto3.client("translate", region_name=region)
             response = client.translate_text(
-                Text=text,
-                SourceLanguageCode=mapped_source,
-                TargetLanguageCode=mapped_target,
+                Text=text, SourceLanguageCode=mapped_source, TargetLanguageCode=mapped_target
             )
             return str(response["TranslatedText"])
         except Exception as exc:
@@ -445,16 +404,9 @@ def _make_watson(source: str, target: str, script_path: str) -> TranslationFunct
     def translate(text: str) -> str:
         try:
             authenticator = IAMAuthenticator(api_key)
-            client = LanguageTranslatorV3(
-                version="2018-05-01",
-                authenticator=authenticator,
-            )
+            client = LanguageTranslatorV3(version="2018-05-01", authenticator=authenticator)
             client.set_service_url(service_url)
-            response = client.translate(
-                text=text,
-                source=source,
-                target=target,
-            ).get_result()
+            response = client.translate(text=text, source=source, target=target).get_result()
             return str(response["translations"][0]["translation"])
         except Exception as exc:
             raise BackendError(str(exc)) from exc
@@ -465,10 +417,7 @@ def _make_watson(source: str, target: str, script_path: str) -> TranslationFunct
 def _make_azure(source: str, target: str, script_path: str) -> TranslationFunction:
     del script_path
     key = os.environ.get("AZURE_TRANSLATOR_KEY")
-    endpoint = os.environ.get(
-        "AZURE_TRANSLATOR_ENDPOINT",
-        "https://api.cognitive.microsofttranslator.com",
-    )
+    endpoint = os.environ.get("AZURE_TRANSLATOR_ENDPOINT", "https://api.cognitive.microsofttranslator.com")
     region = os.environ.get("AZURE_TRANSLATOR_REGION")
     if not key:
         raise BackendError("AZURE_TRANSLATOR_KEY is not set")
@@ -481,10 +430,7 @@ def _make_azure(source: str, target: str, script_path: str) -> TranslationFuncti
 
     def translate(text: str) -> str:
         try:
-            client = TextTranslationClient(
-                endpoint=endpoint,
-                credential=AzureKeyCredential(key),
-            )
+            client = TextTranslationClient(endpoint=endpoint, credential=AzureKeyCredential(key))
             kwargs = {"body": [{"text": text}], "to": [target]}
             if source:
                 kwargs["from_parameter"] = source
@@ -597,12 +543,7 @@ def _read_pending(input_path: Path, existing: dict[str, str], continue_job: bool
 def _atomic_save(path: Path, results: dict[str, str]) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     directory = str(path.parent)
-    fd, temporary_name = tempfile.mkstemp(
-        prefix=f".{path.name}.",
-        suffix=".tmp",
-        dir=directory,
-        text=True,
-    )
+    fd, temporary_name = tempfile.mkstemp(prefix=f".{path.name}.", suffix=".tmp", dir=directory, text=True)
 
     try:
         with os.fdopen(fd, "w", encoding="utf-8") as handle:
@@ -630,10 +571,7 @@ def _is_valid_translation(source: str, translated: object) -> bool:
 
 
 def _translate_one(
-    word: str,
-    translator: TranslationFunction,
-    delay: float,
-    failed_path: Path,
+    word: str, translator: TranslationFunction, delay: float, failed_path: Path
 ) -> tuple[str, Optional[str]]:
     last_error = "empty or identity translation"
 
@@ -653,12 +591,7 @@ def _translate_one(
             raise BackendError(last_error)
         except Exception as exc:
             last_error = str(exc)
-            logger.warning(
-                "attempt {}/3 failed for {!r}: {}",
-                attempt,
-                word,
-                last_error,
-            )
+            logger.warning("attempt {}/3 failed for {!r}: {}", attempt, word, last_error)
             if attempt < 3:
                 time.sleep(0.5 * (2 ** (attempt - 1)))
 
@@ -691,31 +624,12 @@ def _parse_args() -> argparse.Namespace:
             "(the documented default chain starts with deepl when configured)"
         ),
     )
+    parser.add_argument("-w", "--workers", type=int, default=2, help="concurrent worker threads (default: 2)")
     parser.add_argument(
-        "-w",
-        "--workers",
-        type=int,
-        default=2,
-        help="concurrent worker threads (default: 2)",
+        "-d", "--delay", type=float, default=0.5, help="delay before each request per worker (default: 0.5)"
     )
-    parser.add_argument(
-        "-d",
-        "--delay",
-        type=float,
-        default=0.5,
-        help="delay before each request per worker (default: 0.5)",
-    )
-    parser.add_argument(
-        "--save-every",
-        type=int,
-        default=50,
-        help="save after this many completed words (default: 50)",
-    )
-    parser.add_argument(
-        "--no-continue",
-        action="store_true",
-        help="ignore an existing output file and start fresh",
-    )
+    parser.add_argument("--save-every", type=int, default=50, help="save after this many completed words (default: 50)")
+    parser.add_argument("--no-continue", action="store_true", help="ignore an existing output file and start fresh")
     args = parser.parse_args()
 
     if args.workers < 1:
@@ -739,23 +653,14 @@ def main() -> int:
 
     try:
         existing = OrderedDict() if args.no_continue else _load_existing(output_path)
-        pending, total = _read_pending(
-            input_path,
-            existing,
-            continue_job=not args.no_continue,
-        )
+        pending, total = _read_pending(input_path, existing, continue_job=not args.no_continue)
         results = OrderedDict(existing)
 
         if not args.no_continue:
             with _console_lock:
                 print(f"Loaded {len(existing)} existing translations.")
 
-        backend_name, translator = _select_backend(
-            args.backend,
-            args.source,
-            args.target,
-            script_path,
-        )
+        backend_name, translator = _select_backend(args.backend, args.source, args.target, script_path)
 
         with _console_lock:
             print(f"Using backend '{backend_name}'. {len(pending)} words pending out of {total}.")
@@ -768,19 +673,9 @@ def main() -> int:
 
         completed = 0
 
-        with ThreadPoolExecutor(
-            max_workers=args.workers,
-            thread_name_prefix="translator",
-        ) as executor:
+        with ThreadPoolExecutor(max_workers=args.workers, thread_name_prefix="translator") as executor:
             futures = {
-                executor.submit(
-                    _translate_one,
-                    word,
-                    translator,
-                    args.delay,
-                    failed_path,
-                ): word
-                for word in pending
+                executor.submit(_translate_one, word, translator, args.delay, failed_path): word for word in pending
             }
 
             try:

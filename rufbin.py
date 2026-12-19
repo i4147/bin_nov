@@ -35,13 +35,7 @@ def is_python_file(path: Path):
 
 def format_with_ruff(path: Path):
     try:
-        result = subprocess.run(
-            ["ruff", "format", str(path)],
-            check=False,
-            capture_output=True,
-            text=True,
-            timeout=30,
-        )
+        result = subprocess.run(["ruff", "format", str(path)], check=False, capture_output=True, text=True, timeout=30)
         if not result.returncode:
             return True, ""
         return False, result.stderr.strip()

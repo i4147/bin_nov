@@ -96,11 +96,7 @@ def read_file_content(path: Path) -> Optional[str]:
     return None
 
 
-def process_file(
-    path_str: str,
-    min_length: int,
-    remove_stopwords: bool = False,
-) -> list[str]:
+def process_file(path_str: str, min_length: int, remove_stopwords: bool = False) -> list[str]:
     path = Path(path_str)
     print(f"processing {path.name}")
     if not is_valid_text_file(path):
@@ -126,9 +122,7 @@ def process_file(
             print("no match")
         return filtered
     except Exception as e:
-        logger.opt(exception=True).debug(
-            f"Error processing {path}: {e}",
-        )
+        logger.opt(exception=True).debug(f"Error processing {path}: {e}")
         return []
 
 
@@ -162,33 +156,18 @@ def main() -> None:
     parser = argparse.ArgumentParser(description="Extract unique Persian words from files.")
     parser.add_argument("source", type=str, help="Input directory or single file to scan")
     parser.add_argument(
-        "-m",
-        "--min-length",
-        type=int,
-        default=DEFAULT_MIN_LENGTH,
-        help="Minimum word length to include (default: 0)",
+        "-m", "--min-length", type=int, default=DEFAULT_MIN_LENGTH, help="Minimum word length to include (default: 0)"
     )
     parser.add_argument(
-        "-M",
-        "--max-length",
-        type=int,
-        default=0,
-        help="Maximum word length to include (default: 0 = no limit)",
+        "-M", "--max-length", type=int, default=0, help="Maximum word length to include (default: 0 = no limit)"
     )
     parser.add_argument(
-        "-o",
-        "--output",
-        type=str,
-        default=DEFAULT_OUTPUT,
-        help=f"Output file path (default: {DEFAULT_OUTPUT})",
+        "-o", "--output", type=str, default=DEFAULT_OUTPUT, help=f"Output file path (default: {DEFAULT_OUTPUT})"
     )
     parser.add_argument("-v", "--verbose", default=True, action="store_true", help="Enable debug logging")
     parser.add_argument("-s", "--stats", default=True, action="store_true", help="Print statistics after extraction")
     parser.add_argument(
-        "-r",
-        "--remove-stopwords",
-        action="store_true",
-        help="Filter out common Persian/stopwords (built-in + NLTK)",
+        "-r", "--remove-stopwords", action="store_true", help="Filter out common Persian/stopwords (built-in + NLTK)"
     )
     args = parser.parse_args()
     logger = setup_logger(args.verbose)
@@ -207,11 +186,7 @@ def main() -> None:
     worker_count = MAX_WORKERS or cpu_count()
     logger.info(f"Processing {len(valid_files)} file(s) with {worker_count} worker(s)...")
     counter: Counter = Counter()
-    worker = partial(
-        process_file,
-        min_length=args.min_length,
-        remove_stopwords=args.remove_stopwords,
-    )
+    worker = partial(process_file, min_length=args.min_length, remove_stopwords=args.remove_stopwords)
     try:
         with Pool(processes=worker_count) as pool:
             for words in pool.imap_unordered(worker, valid_files, chunksize=8):

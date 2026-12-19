@@ -1,7 +1,9 @@
 #!/data/data/com.termux/files/usr/bin/env python
 """
 Similarity check script for Python files in the current directory.
-Detects shared functions, classes, and constants across files using content hashing.
+Detects shared functions, classes, and constants across files using
+content hashing.
+
 """
 
 import ast
@@ -46,12 +48,7 @@ def extract_definitions(path: Path) -> dict[str, Any] | None:
         elif isinstance(node, ast.AnnAssign) and isinstance(node.target, ast.Name) and node.target.id.isupper():
             constants[node.target.id] = hash_node(node)
 
-    return {
-        "file": str(path),
-        "functions": functions,
-        "classes": classes,
-        "constants": constants,
-    }
+    return {"file": str(path), "functions": functions, "classes": classes, "constants": constants}
 
 
 def compare_pair(pair: tuple[dict[str, Any], dict[str, Any]]) -> dict[str, Any]:
@@ -87,16 +84,13 @@ def compare_pair(pair: tuple[dict[str, Any], dict[str, Any]]) -> dict[str, Any]:
 
 
 def main() -> None:
-    current_dir = Path.cwd()
-    py_files = sorted(current_dir.glob("*.py"))
+    cwd = Path.cwd()
+    py_files = sorted(get_pyfiles(cwd))
 
     if len(py_files) < 2:
         print(
             json.dumps(
-                {
-                    "error": "Need at least 2 .py files in the current directory.",
-                    "found": [str(f) for f in py_files],
-                },
+                {"error": "Need at least 2 .py files in the current directory.", "found": [str(f) for f in py_files]},
                 indent=2,
             )
         )
@@ -117,7 +111,7 @@ def main() -> None:
     comparisons.sort(key=lambda x: x["similarity"], reverse=True)
 
     report = {
-        "scanned_directory": str(current_dir),
+        "scanned_directory": str(cwd),
         "total_files": len(py_files),
         "parsed_files": len(valid),
         "parse_errors": errors,

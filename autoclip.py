@@ -1,12 +1,15 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""Clipboard watcher for Termux.
+"""
+Clipboard watcher for Termux.
 
-Polls ``termux-clipboard-get`` every N seconds and appends non-empty clipboard
-contents to a file. Stop cleanly with Ctrl+C.
+Polls termux-clipboard-get every N seconds and appends non-empty
+clipboard contents to a file.
+Stop cleanly with Ctrl+C.
 
 Usage:
-    python clipboard_watch.py output.txt 30
-    python clipboard_watch.py output.txt 30 -t -d -v
+    python clipboard_watch.py output.txt 30 python clipboard_watch.py
+    output.txt 30 -t -d -v
+
 """
 
 import argparse
@@ -46,12 +49,7 @@ def build_parser() -> argparse.ArgumentParser:
 def read_clipboard(timeout: float):
     """Return (text, error_message, fatal). ``text`` is None on error."""
     try:
-        result = subprocess.run(
-            [CLIP_CMD],
-            capture_output=True,
-            text=True,
-            timeout=timeout,
-        )
+        result = subprocess.run([CLIP_CMD], capture_output=True, text=True, timeout=timeout)
     except FileNotFoundError:
         return None, (f"'{CLIP_CMD}' not found (install with: pkg install termux-api)"), True
     except subprocess.TimeoutExpired:

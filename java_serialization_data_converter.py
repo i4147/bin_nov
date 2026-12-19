@@ -57,13 +57,7 @@ def save_as_json(parsed_data: list, output_path: str) -> None:
         else:
             serializable_data.append(item)
     with open(output_path, "w", encoding="utf-8") as f:
-        json.dump(
-            serializable_data,
-            f,
-            default=default_json_encoder,
-            indent=4,
-            ensure_ascii=False,
-        )
+        json.dump(serializable_data, f, default=default_json_encoder, indent=4, ensure_ascii=False)
 
 
 def main() -> None:

@@ -66,23 +66,10 @@ def main(argv: list[str] | None = None) -> int:
         epilog="If no paths are given, processes all files in the current directory recursively.",
     )
     parser.add_argument(
-        "paths",
-        nargs="*",
-        metavar="FILE_OR_DIR",
-        help="Files or directories to process (recursive for directories).",
+        "paths", nargs="*", metavar="FILE_OR_DIR", help="Files or directories to process (recursive for directories)."
     )
-    parser.add_argument(
-        "-q",
-        "--quiet",
-        action="store_true",
-        help="Suppress per-file output; only show summary.",
-    )
-    parser.add_argument(
-        "-n",
-        "--dry-run",
-        action="store_true",
-        help="Show what would be done without modifying files.",
-    )
+    parser.add_argument("-q", "--quiet", action="store_true", help="Suppress per-file output; only show summary.")
+    parser.add_argument("-n", "--dry-run", action="store_true", help="Show what would be done without modifying files.")
     args = parser.parse_args(argv)
     files = _collect_files(args.paths)
     if not files:

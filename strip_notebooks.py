@@ -1,10 +1,13 @@
 #!/data/data/com.termux/files/usr/bin/env python
 """
-Strip outputs and execution counts from Jupyter notebook (.ipynb) files.
-Accepts files or directories as positional arguments (defaults to the current
-directory), recursively discovering notebooks while skipping
-``.ipynb_checkpoints``. Uses a fixed multiprocessing.Pool of 8 workers for
-parallelism and loguru for logging.
+Strip outputs and execution counts from Jupyter notebook (.ipynb)
+files.
+Accepts files or directories as positional arguments (defaults to the
+current directory), recursively discovering notebooks while skipping
+.ipynb_checkpoints.
+Uses a fixed multiprocessing.Pool of 8 workers for parallelism and
+loguru for logging.
+
 """
 
 import argparse
@@ -53,11 +56,7 @@ def strip_notebook_output(notebook_path: Path) -> StripResult:
 
         cells: object = notebook["cells"]
         if not isinstance(cells, list):
-            return (
-                notebook_path,
-                False,
-                "Not a valid notebook ('cells' is not a list)",
-            )
+            return (notebook_path, False, "Not a valid notebook ('cells' is not a list)")
 
         modified: bool = False
         for cell in cells:
@@ -129,10 +128,7 @@ Examples:
         """,
     )
     parser.add_argument(
-        "paths",
-        nargs="*",
-        default=["."],
-        help="Files or directories to process (default: current directory)",
+        "paths", nargs="*", default=["."], help="Files or directories to process (default: current directory)"
     )
     args: argparse.Namespace = parser.parse_args()
 

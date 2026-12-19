@@ -1,5 +1,12 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""Move every `tests` directory out of `~/.local/lib/python3.12/site-packages` into `~/tmp/tests_dirs` while preserving relative structure: discover candidates, process them via `multiprocessing.pool.starmap` on a fixed pool of 8 workers, skip excluded packages, support a `-d` dry-run flag, and log with loguru."""
+"""
+Move every `tests` directory out of
+`~/.local/lib/python3.12/site-packages` into `~/tmp/tests_dirs` while
+preserving relative structure: discover candidates, process them via
+`multiprocessing.pool.starmap` on a fixed pool of 8 workers, skip
+excluded packages, support a `-d` dry-run flag, and log with loguru.
+
+"""
 
 import shutil
 import sys
@@ -27,12 +34,7 @@ def _is_excluded(path: Path) -> bool:
     return any(name in parts for name in EXCLUDED)
 
 
-def move_tests_folder(
-    tests_path: Path,
-    base_src: Path,
-    base_dst: Path,
-    dry_run: bool = DRY_RUN,
-) -> MoveResult:
+def move_tests_folder(tests_path: Path, base_src: Path, base_dst: Path, dry_run: bool = DRY_RUN) -> MoveResult:
     if _is_excluded(tests_path):
         return MoveResult(tests_path, False, f"excluded path: {tests_path}")
 
@@ -50,11 +52,7 @@ def move_tests_folder(
         return MoveResult(tests_path, False, f"error moving {tests_path}: {e}")
 
 
-def move_tests_recursive(
-    source_dir: Path = SRC,
-    destination_dir: Path = DEST,
-    dry_run: bool = DRY_RUN,
-) -> int:
+def move_tests_recursive(source_dir: Path = SRC, destination_dir: Path = DEST, dry_run: bool = DRY_RUN) -> int:
     source: Path = source_dir.resolve()
     destination: Path = destination_dir
 
@@ -84,11 +82,7 @@ def move_tests_recursive(
             else:
                 logger.warning("{}", result.message)
 
-    logger.info(
-        "✓ Successfully moved {}/{} directories",
-        moved_count,
-        len(tests_folders),
-    )
+    logger.info("✓ Successfully moved {}/{} directories", moved_count, len(tests_folders))
     return moved_count
 
 

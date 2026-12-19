@@ -1,46 +1,46 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""Unified file & folder watcher.
+"""
+Unified file & folder watcher.
 
 Merges the behaviour of your previous scripts:
 
-  dw.py         poll-based recursive folder watcher; optional copy to
-                ~/tmp/tmp; exits when "boostraped 100%" appears in the
-                tail of a modified file.
-  fwatcher.py   watches ~/.tor/tor.log; exits on "100% (done)".
-  watch_file.py watches a single file; exits on "boostraped 100%".
-  watcher.py    minimal cwd watcher (just prints change events).
-  where.py      watchdog-based recursive watcher with copy, extension
-                filtering, delete-sync and periodic batching.
-  wtmp.py       watchdog-based watcher of the termux temp dir; copies
-                archive files (.tar.gz, .whl, .zip, ...) to ~/tmp/tgz.
+dw.py poll-based recursive folder watcher; optional copy to ~/tmp/tmp;
+exits when "boostraped 100%" appears in the tail of a modified file.
+fwatcher.py watches ~/.tor/tor.log; exits on "100% (done)".
+watch_file.py watches a single file; exits on "boostraped 100%".
+watcher.py minimal cwd watcher (just prints change events). where.py
+watchdog-based recursive watcher with copy, extension filtering,
+delete-sync and periodic batching. wtmp.py watchdog-based watcher of
+the termux temp dir; copies archive files (.tar.gz, .whl, .zip, ...)
+to ~/tmp/tgz.
 
-Usage examples
---------------
-Watch the current directory (print events only)::
+Usage examples -------------- Watch the current directory (print
+events only)::
 
-    watch.py
+watch.py
 
 Watch a folder recursively and copy changed files to ~/tmp/tgz::
 
-    watch.py /some/folder -c
+watch.py /some/folder -c
 
 Watch a folder, copy only images, batch every 2s::
 
-    watch.py /some/folder -c -e png,jpg,svg -i 2
+watch.py /some/folder -c -e png,jpg,svg -i 2
 
 Watch a single file and exit when "boostraped 100%" appears::
 
-    watch.py myfile.log -p "boostraped 100%"
+watch.py myfile.log -p "boostraped 100%"
 
 Watch the Tor log and exit on "100% (done)"::
 
-    watch.py ~/.tor/tor.log -p "100% (done)"
+watch.py ~/.tor/tor.log -p "100% (done)"
 
 Reproduce wtmp.py (watch termux tmp for archives)::
 
-    watch.py /data/data/com.termux/files/usr/tmp \\
-        -e ".tar.gz,.whl,.tar.xz,.zip,.tar.bz2,.tgz,.txz,.tbz2" \\
-        -c -d ~/tmp/tgz --initial-copy
+watch.py /data/data/com.termux/files/usr/tmp \\ -e
+".tar.gz,.whl,.tar.xz,.zip,.tar.bz2,.tgz,.txz,.tbz2" \\ -c -d ~/tmp/tgz
+--initial-copy
+
 """
 
 from __future__ import annotations
@@ -234,23 +234,9 @@ def build_parser() -> argparse.ArgumentParser:
         formatter_class=argparse.RawDescriptionHelpFormatter,
         epilog=__doc__,
     )
-    p.add_argument(
-        "paths",
-        nargs="*",
-        help="Files or folders to watch (default: current working directory).",
-    )
-    p.add_argument(
-        "-c",
-        "--copy",
-        action="store_true",
-        help="Copy changed/created files to the destination folder.",
-    )
-    p.add_argument(
-        "-d",
-        "--dest",
-        default=None,
-        help="Destination folder for copies (default: ~/tmp/tgz).",
-    )
+    p.add_argument("paths", nargs="*", help="Files or folders to watch (default: current working directory).")
+    p.add_argument("-c", "--copy", action="store_true", help="Copy changed/created files to the destination folder.")
+    p.add_argument("-d", "--dest", default=None, help="Destination folder for copies (default: ~/tmp/tgz).")
     p.add_argument(
         "-e",
         "--extensions",
@@ -260,36 +246,14 @@ def build_parser() -> argparse.ArgumentParser:
             "(e.g. 'svg,png' or '.tar.gz,.whl'). If omitted, all types match."
         ),
     )
+    p.add_argument("-x", "--exclude", default=None, help="Comma-separated list of file extensions to exclude.")
+    p.add_argument("-i", "--interval", type=float, default=1.0, help="Batch/flush interval in seconds (default: 1.0).")
+    p.add_argument("-p", "--pattern", default=None, help="Exit when this string appears in the tail of a changed file.")
     p.add_argument(
-        "-x",
-        "--exclude",
-        default=None,
-        help="Comma-separated list of file extensions to exclude.",
+        "-n", "--tail", type=int, default=10, help="Number of tail lines checked for --pattern (default: 10)."
     )
     p.add_argument(
-        "-i",
-        "--interval",
-        type=float,
-        default=1.0,
-        help="Batch/flush interval in seconds (default: 1.0).",
-    )
-    p.add_argument(
-        "-p",
-        "--pattern",
-        default=None,
-        help="Exit when this string appears in the tail of a changed file.",
-    )
-    p.add_argument(
-        "-n",
-        "--tail",
-        type=int,
-        default=10,
-        help="Number of tail lines checked for --pattern (default: 10).",
-    )
-    p.add_argument(
-        "--no-recursive",
-        action="store_true",
-        help="Watch only the top-level of each folder (no subdirectories).",
+        "--no-recursive", action="store_true", help="Watch only the top-level of each folder (no subdirectories)."
     )
     p.add_argument(
         "--initial-copy",
@@ -300,10 +264,7 @@ def build_parser() -> argparse.ArgumentParser:
 
 
 def do_initial_copy(
-    targets: list[Path],
-    allowed: tuple[str, ...] | None,
-    excluded: tuple[str, ...] | None,
-    dest_dir: Path,
+    targets: list[Path], allowed: tuple[str, ...] | None, excluded: tuple[str, ...] | None, dest_dir: Path
 ) -> None:
     for t in targets:
         if t.is_file():

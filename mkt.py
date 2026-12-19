@@ -95,10 +95,7 @@ def clone_tag(tag: Tag, soup: BeautifulSoup) -> Tag:
 
 
 def skeletonize(
-    node: Tag | NavigableString,
-    soup: BeautifulSoup,
-    depth: int = 0,
-    max_depth: int = DEFAULT_MAX_DEPTH,
+    node: Tag | NavigableString, soup: BeautifulSoup, depth: int = 0, max_depth: int = DEFAULT_MAX_DEPTH
 ) -> Optional[Tag]:
     from bs4 import Comment, Tag
 
@@ -153,11 +150,7 @@ def skeletonize(
     return new_tag
 
 
-def build_template(
-    html: str,
-    source_label: str,
-    max_depth: int = DEFAULT_MAX_DEPTH,
-) -> str:
+def build_template(html: str, source_label: str, max_depth: int = DEFAULT_MAX_DEPTH) -> str:
 
     from bs4 import BeautifulSoup
 
@@ -279,12 +272,7 @@ def main() -> int:
         )
     )
     ap.add_argument("source", help="Website URL or path to a local HTML file")
-    ap.add_argument(
-        "-o",
-        "--out-dir",
-        default=TEMPLATES_DIR,
-        help=f"Output directory (default: {TEMPLATES_DIR})",
-    )
+    ap.add_argument("-o", "--out-dir", default=TEMPLATES_DIR, help=f"Output directory (default: {TEMPLATES_DIR})")
     ap.add_argument("-n", "--name", help="Base filename (no extension)")
     ap.add_argument(
         "-d",
@@ -294,11 +282,7 @@ def main() -> int:
         help=f"Max DOM depth to preserve (default: {DEFAULT_MAX_DEPTH})",
     )
     ap.add_argument(
-        "-p",
-        "--print",
-        dest="print_only",
-        action="store_true",
-        help="Print to stdout instead of writing a file",
+        "-p", "--print", dest="print_only", action="store_true", help="Print to stdout instead of writing a file"
     )
     args = ap.parse_args()
 

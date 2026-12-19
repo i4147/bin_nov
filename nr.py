@@ -115,11 +115,7 @@ def get_current_user_login(token: str) -> str:
     if _CURRENT_USER_CACHE:
         return _CURRENT_USER_CACHE
     try:
-        r = SESSION.get(
-            f"{GITHUB_API_BASE}/user",
-            headers=_gh_headers(token),
-            timeout=HTTP_TIMEOUT,
-        )
+        r = SESSION.get(f"{GITHUB_API_BASE}/user", headers=_gh_headers(token), timeout=HTTP_TIMEOUT)
     except requests.RequestException as e:
         msg = f"Could not reach GitHub API: {e}"
         raise RuntimeError(msg) from e
@@ -139,23 +135,14 @@ def get_current_user_login(token: str) -> str:
 
 
 def create_github_repo(
-    repo_name: str,
-    token: str,
-    user_login: str,
-    private: bool = False,
-    description: Optional[str] = None,
+    repo_name: str, token: str, user_login: str, private: bool = False, description: Optional[str] = None
 ) -> str:
     import requests
 
     payload: dict = {"name": repo_name, "private": private}
     if description:
         payload["description"] = description
-    r = SESSION.post(
-        f"{GITHUB_API_BASE}/user/repos",
-        headers=_gh_headers(token),
-        json=payload,
-        timeout=HTTP_TIMEOUT,
-    )
+    r = SESSION.post(f"{GITHUB_API_BASE}/user/repos", headers=_gh_headers(token), json=payload, timeout=HTTP_TIMEOUT)
     if r.status_code == 201:
         data = r.json()
         logger.info(f"✓ Created GitHub repo: {data['full_name']}")
@@ -174,21 +161,12 @@ def create_github_repo(
 
 
 def run_git_command(
-    cmd: list,
-    cwd: Optional[Path] = None,
-    check: bool = True,
-    timeout: Optional[int] = None,
+    cmd: list, cwd: Optional[Path] = None, check: bool = True, timeout: Optional[int] = None
 ) -> tuple[str, int]:
 
     timeout = timeout or GIT_LOCAL_TIMEOUT
     try:
-        result = subprocess.run(
-            cmd,
-            cwd=cwd or Path.cwd(),
-            capture_output=True,
-            text=True,
-            timeout=timeout,
-        )
+        result = subprocess.run(cmd, cwd=cwd or Path.cwd(), capture_output=True, text=True, timeout=timeout)
     except FileNotFoundError as e:
         msg = f"Command not found: {cmd[0]} (is git installed and on PATH?)"
         raise RuntimeError(msg) from e
@@ -283,10 +261,7 @@ def initialize_git_repo(cwd: Path, remote_url: str) -> None:
         _, rc = run_git_command(["git", "init", "-b", DEFAULT_BRANCH], cwd, check=False)
         if rc != 0:
             run_git_command(["git", "init"], cwd)
-            run_git_command(
-                ["git", "symbolic-ref", "HEAD", f"refs/heads/{DEFAULT_BRANCH}"],
-                cwd,
-            )
+            run_git_command(["git", "symbolic-ref", "HEAD", f"refs/heads/{DEFAULT_BRANCH}"], cwd)
     _warn_if_missing_identity(cwd)
     existing = get_remote_url(cwd)
     if existing == remote_url:
@@ -302,11 +277,7 @@ def initialize_git_repo(cwd: Path, remote_url: str) -> None:
 def commit_and_push(cwd: Path, commit_message: str = DEFAULT_COMMIT_MSG) -> None:
     _, has_head = run_git_command(["git", "rev-parse", "--verify", "HEAD"], cwd, check=False)
     if has_head != 0:
-        run_git_command(
-            ["git", "symbolic-ref", "HEAD", f"refs/heads/{DEFAULT_BRANCH}"],
-            cwd,
-            check=False,
-        )
+        run_git_command(["git", "symbolic-ref", "HEAD", f"refs/heads/{DEFAULT_BRANCH}"], cwd, check=False)
     logger.info("Staging files...")
     run_git_command(["git", "add", "-A"], cwd)
     status, _ = run_git_command(["git", "status", "--porcelain"], cwd)
@@ -325,11 +296,7 @@ def commit_and_push(cwd: Path, commit_message: str = DEFAULT_COMMIT_MSG) -> None
         run_git_command(["git", "branch", "-M", DEFAULT_BRANCH], cwd)
     logger.info("Pushing to origin...")
     try:
-        run_git_command(
-            ["git", "push", "-u", "origin", DEFAULT_BRANCH],
-            cwd,
-            timeout=GIT_NETWORK_TIMEOUT,
-        )
+        run_git_command(["git", "push", "-u", "origin", DEFAULT_BRANCH], cwd, timeout=GIT_NETWORK_TIMEOUT)
     except RuntimeError as e:
         logger.error(f"Push failed: {e}")
         logger.info("Troubleshoot: ensure your SSH key is registered on GitHub, or run 'gh auth login'.")
@@ -369,48 +336,15 @@ Examples:
   %(prog)s -y                       # non-interactive (assume yes)
 """,
     )
+    parser.add_argument("-n", "--name", default=None, help="Repository name (default: current directory name)")
+    parser.add_argument("-p", "--private", action="store_true", help="Create as private repo (default: public)")
+    parser.add_argument("-d", "--description", default=None, help="Repository description")
     parser.add_argument(
-        "-n",
-        "--name",
-        default=None,
-        help="Repository name (default: current directory name)",
+        "-m", "--message", default=DEFAULT_COMMIT_MSG, help=f"Initial commit message (default: '{DEFAULT_COMMIT_MSG}')"
     )
-    parser.add_argument(
-        "-p",
-        "--private",
-        action="store_true",
-        help="Create as private repo (default: public)",
-    )
-    parser.add_argument(
-        "-d",
-        "--description",
-        default=None,
-        help="Repository description",
-    )
-    parser.add_argument(
-        "-m",
-        "--message",
-        default=DEFAULT_COMMIT_MSG,
-        help=f"Initial commit message (default: '{DEFAULT_COMMIT_MSG}')",
-    )
-    parser.add_argument(
-        "-y",
-        "--yes",
-        action="store_true",
-        help="Assume yes to prompts (non-interactive).",
-    )
-    parser.add_argument(
-        "-f",
-        "--force",
-        action="store_true",
-        help="Skip confirmation prompts (same as --yes).",
-    )
-    parser.add_argument(
-        "-N",
-        "--no-gitignore",
-        action="store_true",
-        help="Do not copy ~/.gitignore.",
-    )
+    parser.add_argument("-y", "--yes", action="store_true", help="Assume yes to prompts (non-interactive).")
+    parser.add_argument("-f", "--force", action="store_true", help="Skip confirmation prompts (same as --yes).")
+    parser.add_argument("-N", "--no-gitignore", action="store_true", help="Do not copy ~/.gitignore.")
     args = parser.parse_args()
     non_interactive = args.yes or args.force or not sys.stdin.isatty()
     cwd = Path.cwd().resolve()
@@ -454,11 +388,7 @@ Examples:
         if not remote_url:
             logger.info(f"Creating GitHub repo: {current_user}/{repo_name}")
             remote_url = create_github_repo(
-                repo_name,
-                token,
-                current_user,
-                private=args.private,
-                description=args.description,
+                repo_name, token, current_user, private=args.private, description=args.description
             )
             initialize_git_repo(cwd, remote_url)
         commit_and_push(cwd, args.message)

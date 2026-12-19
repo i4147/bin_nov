@@ -195,12 +195,7 @@ def github_login(token: str, override: Optional[str]) -> str:
 
 
 def create_repo(
-    token: str,
-    name: str,
-    description: Optional[str],
-    private: bool,
-    auto_init: bool,
-    reuse_existing: bool,
+    token: str, name: str, description: Optional[str], private: bool, auto_init: bool, reuse_existing: bool
 ) -> str:
     gh = Github(token)
     user = gh.get_user()
@@ -212,12 +207,7 @@ def create_repo(
         except GithubException:
             pass
     print(f"Creating remote repository '{name}'...")
-    repo = user.create_repo(
-        name=name,
-        description=description,
-        private=private,
-        auto_init=auto_init,
-    )
+    repo = user.create_repo(name=name, description=description, private=private, auto_init=auto_init)
     return repo.clone_url
 
 
@@ -240,12 +230,7 @@ def sanitize_repo_name(name: str) -> str:
     return re.sub(r"[^\w\-\.]", "-", name).lower()
 
 
-def ensure_remote(
-    repo: Repo,
-    args: argparse.Namespace,
-    token: Optional[str],
-    github_user: Optional[str],
-) -> bool:
+def ensure_remote(repo: Repo, args: argparse.Namespace, token: Optional[str], github_user: Optional[str]) -> bool:
     remote_name = args.remote_name
     names = [remote.name for remote in repo.remotes]
     if remote_name in names:
@@ -262,20 +247,10 @@ def ensure_remote(
         return False
     if args.create_repo:
         if not token:
-            print(
-                "GITHUB_TOKEN not found. Cannot create remote repository.",
-                file=sys.stderr,
-            )
+            print("GITHUB_TOKEN not found. Cannot create remote repository.", file=sys.stderr)
             sys.exit(1)
         name = sanitize_repo_name(repo_root(repo).name)
-        url = create_repo(
-            token,
-            name,
-            args.description,
-            args.private,
-            args.auto_init,
-            args.reuse_existing_repo,
-        )
+        url = create_repo(token, name, args.description, args.private, args.auto_init, args.reuse_existing_repo)
         repo.create_remote(remote_name, url)
         print(f"Added remote '{remote_name}': {url}")
         return True
@@ -396,13 +371,7 @@ def cmd_push(args: argparse.Namespace) -> int:
                 login = github_user or github_login(token, None)
                 if owner.lower() != login.lower():
                     push_remote_name = ensure_fork_remote(
-                        repo,
-                        owner,
-                        name,
-                        token,
-                        github_user,
-                        args.fork_remote_name,
-                        args.remote_name,
+                        repo, owner, name, token, github_user, args.fork_remote_name, args.remote_name
                     )
     if push_remote_name not in [remote.name for remote in repo.remotes]:
         print(f"⚠️ Remote '{push_remote_name}' not configured. Changes committed locally only.")
@@ -411,16 +380,7 @@ def cmd_push(args: argparse.Namespace) -> int:
         return 0
     set_upstream = args.set_upstream or changed
     auth_mode = args.token_auth if push_remote_name == args.remote_name else args.fork_token_auth
-    push_remote(
-        repo,
-        push_remote_name,
-        branch,
-        auth_mode,
-        token,
-        github_user,
-        args.token_url_format,
-        set_upstream,
-    )
+    push_remote(repo, push_remote_name, branch, auth_mode, token, github_user, args.token_url_format, set_upstream)
     print("🎉 All done! Changes are now on GitHub.")
     return 0
 
@@ -467,34 +427,16 @@ def cmd_sync(args: argparse.Namespace) -> int:
     owner, name = parsed
     if owner.lower() == github_user.lower():
         if repo.is_dirty(untracked_files=True) and not args.allow_dirty:
-            print(
-                "Uncommitted local changes. Please commit before pushing.",
-                file=sys.stderr,
-            )
+            print("Uncommitted local changes. Please commit before pushing.", file=sys.stderr)
             sys.exit(1)
         push_remote(
-            repo,
-            remote_name,
-            branch,
-            args.token_auth,
-            token,
-            github_user,
-            args.token_url_format,
-            args.set_upstream,
+            repo, remote_name, branch, args.token_auth, token, github_user, args.token_url_format, args.set_upstream
         )
     else:
         if not args.push_to_fork:
             print("You are not the owner and --no-push-to-fork was given.")
             return 0
-        fork_remote = ensure_fork_remote(
-            repo,
-            owner,
-            name,
-            token,
-            github_user,
-            args.fork_remote_name,
-            remote_name,
-        )
+        fork_remote = ensure_fork_remote(repo, owner, name, token, github_user, args.fork_remote_name, remote_name)
         push_remote(
             repo,
             fork_remote,
@@ -531,22 +473,14 @@ def build_parser() -> argparse.ArgumentParser:
         p.add_argument("--github-user", default=None)
         p.add_argument("--create-repo", action="store_true")
         p.add_argument("--fork-origin", action="store_true")
-        p.add_argument(
-            "--push-to-fork",
-            action=argparse.BooleanOptionalAction,
-            default=push_to_fork_default,
-        )
+        p.add_argument("--push-to-fork", action=argparse.BooleanOptionalAction, default=push_to_fork_default)
         p.add_argument("--fork-remote-name", default="fork")
         p.add_argument("--private", action="store_true")
         p.add_argument("--auto-init", action=argparse.BooleanOptionalAction, default=False)
         p.add_argument("--description", default=None)
         p.add_argument("--reuse-existing-repo", action=argparse.BooleanOptionalAction, default=True)
         p.add_argument("--token-auth", choices=["none", "temporary", "persistent"], default="none")
-        p.add_argument(
-            "--fork-token-auth",
-            choices=["none", "temporary", "persistent"],
-            default="persistent",
-        )
+        p.add_argument("--fork-token-auth", choices=["none", "temporary", "persistent"], default="persistent")
         p.add_argument("--token-url-format", choices=["user", "oauth2"], default="user")
         p.add_argument("--set-upstream", action=argparse.BooleanOptionalAction, default=False)
         p.add_argument("--push-if-no-changes", action=argparse.BooleanOptionalAction, default=True)

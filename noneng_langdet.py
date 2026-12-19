@@ -1,16 +1,30 @@
 #!/data/data/com.termux/files/usr/bin/env python
 """
-Generate a Python script that recursively scans a directory for text files and detects non-English content line by line using the langdetect-hc library. The script should:
+Generate a Python script that recursively scans a directory for text
+files and detects non-English content line by line using the
+langdetect-hc library.
+The script should:
 
-- Use multiprocessing.Pool.apply_async with a fixed pool of 8 workers for parallel file processing (no concurrent.futures, no configurable worker count).
-- Define dataclasses `DetectionResult` (path, non_english_lines, total_lines, error) and `ScanConfig` (confidence_threshold, min_line_length, max_line_length, chunk_size, encoding, text_extensions, ignore_dirs, ignore_files, batch_size).
-- Implement a `NonEnglishDetector` class with methods: is_text_file, should_ignore, read_file_lines (trying multiple encodings), filter_lines, _is_code_pattern, process_file, scan_directory, save_results.
-- Use `loguru` for all logging output (no print, no standard logging).
-- Use `pathlib.Path` exclusively for path handling.
-- Provide a CLI via argparse with arguments: directory (positional, default "."), --confidence/-c, --output/-o, --min-length, --extensions, --verbose/-v.
-- Emit a report at the given output path summarizing files with non-English lines, including per-line language, confidence, and truncated content.
-- Exit with code 0 if no non-English content found, 1 if found or on error, 130 on KeyboardInterrupt.
-- Include full type annotations everywhere and be compatible with strict type checkers.
+- Use multiprocessing.Pool.apply_async with a fixed pool of 8 workers
+for parallel file processing (no concurrent.futures, no configurable
+worker count). - Define dataclasses `DetectionResult` (path,
+non_english_lines, total_lines, error) and `ScanConfig`
+(confidence_threshold, min_line_length, max_line_length, chunk_size,
+encoding, text_extensions, ignore_dirs, ignore_files, batch_size). -
+Implement a `NonEnglishDetector` class with methods: is_text_file,
+should_ignore, read_file_lines (trying multiple encodings),
+filter_lines, _is_code_pattern, process_file, scan_directory,
+save_results. - Use `loguru` for all logging output (no print, no
+standard logging). - Use `pathlib.Path` exclusively for path handling.
+- Provide a CLI via argparse with arguments: directory (positional,
+default "."), --confidence/-c, --output/-o, --min-length,
+--extensions, --verbose/-v. - Emit a report at the given output path
+summarizing files with non-English lines, including per-line language,
+confidence, and truncated content. - Exit with code 0 if no
+non-English content found, 1 if found or on error, 130 on
+KeyboardInterrupt. - Include full type annotations everywhere and be
+compatible with strict type checkers.
+
 """
 
 from __future__ import annotations
@@ -259,13 +273,7 @@ class NonEnglishDetector:
         return False
 
     def read_file_lines(self, path: Path) -> list[str] | None:
-        encodings: list[str] = [
-            self.config.encoding,
-            "latin-1",
-            "cp1252",
-            "iso-8859-1",
-            "utf-8-sig",
-        ]
+        encodings: list[str] = [self.config.encoding, "latin-1", "cp1252", "iso-8859-1", "utf-8-sig"]
         for encoding in encodings:
             try:
                 with open(path, "r", encoding=encoding, errors="ignore") as f:
@@ -477,12 +485,7 @@ Examples:
   %(prog)s . --output custom_report.txt
         """,
     )
-    parser.add_argument(
-        "directory",
-        nargs="?",
-        default=".",
-        help="Root directory to scan (default: current directory)",
-    )
+    parser.add_argument("directory", nargs="?", default=".", help="Root directory to scan (default: current directory)")
     parser.add_argument(
         "--confidence",
         "-c",
@@ -490,12 +493,7 @@ Examples:
         default=DEFAULT_CONFIDENCE,
         help=f"Minimum confidence threshold (default: {DEFAULT_CONFIDENCE})",
     )
-    parser.add_argument(
-        "--output",
-        "-o",
-        default="noneng.txt",
-        help="Output file path (default: noneng.txt)",
-    )
+    parser.add_argument("--output", "-o", default="noneng.txt", help="Output file path (default: noneng.txt)")
     parser.add_argument(
         "--min-length",
         type=int,
@@ -503,12 +501,7 @@ Examples:
         help=f"Minimum line length to check (default: {DEFAULT_MIN_LINE_LENGTH})",
     )
     parser.add_argument("--extensions", nargs="+", help="Additional file extensions to scan")
-    parser.add_argument(
-        "--verbose",
-        "-v",
-        action="store_true",
-        help="Show detailed progress for each file",
-    )
+    parser.add_argument("--verbose", "-v", action="store_true", help="Show detailed progress for each file")
     return parser
 
 

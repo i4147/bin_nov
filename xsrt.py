@@ -1,8 +1,12 @@
 #!/data/data/com.termux/files/usr/bin/env python
 
-"""Extract subtitle tracks from Matroska (MKV) files.
+"""
+Extract subtitle tracks from Matroska (MKV) files.
 
-Parses the EBML structure manually (segment, tracks, clusters), lists subtitle tracks and writes the selected track(s) out as SRT-like text with a progress display.
+Parses the EBML structure manually (segment, tracks, clusters), lists
+subtitle tracks and writes the selected track(s) out as SRT-like text
+with a progress display.
+
 """
 
 from __future__ import annotations
@@ -151,17 +155,12 @@ def _parse_track_entry(data: bytes) -> dict:
 
 
 def extract_subtitles(
-    path: str,
-    track_number: int,
-    on_progress: Optional[Callable[[float], None]] = None,
+    path: str, track_number: int, on_progress: Optional[Callable[[float], None]] = None
 ) -> list[tuple[int, str] | tuple[int, str, int]]:
 
     subs = []
     try:
-        with (
-            open(path, "rb") as file,
-            mmap.mmap(file.fileno(), 0, access=mmap.ACCESS_READ) as f,
-        ):
+        with open(path, "rb") as file, mmap.mmap(file.fileno(), 0, access=mmap.ACCESS_READ) as f:
             return _extract_subtitles_from(f, track_number, on_progress)
     except (ValueError, OSError):
         with open(path, "rb") as f:
@@ -170,9 +169,7 @@ def extract_subtitles(
 
 
 def _extract_subtitles_from(
-    f: BinaryIO | mmap.mmap,
-    track_number: int,
-    on_progress: Optional[Callable[[float], None]] = None,
+    f: BinaryIO | mmap.mmap, track_number: int, on_progress: Optional[Callable[[float], None]] = None
 ) -> list[tuple[int, str] | tuple[int, str, int]]:
     subs = []
     _, h = _read_header(f)

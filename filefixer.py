@@ -1,29 +1,23 @@
 #!/data/data/com.termux/files/usr/bin/env python
 """
-filefixer.py — merged extension-fixing / validation / Python-line extraction tool.
+filefixer.py — merged extension-fixing / validation / Python-line
+extraction tool.
 
-Original scripts merged here:
-  fix_ext.py
-  fix_extension_mismatch_Version1.py
-  fix_extension_mismatch_Version2.py
-  fixext.py
-  fixext2.py
-  fixext3.py
-  fixfileext.py
-  fpy.py
-  validate_binary_extensions.py
-  validate_text_extensions.py
+Original scripts merged here: fix_ext.py
+fix_extension_mismatch_Version1.py fix_extension_mismatch_Version2.py
+fixext.py fixext2.py fixext3.py fixfileext.py fpy.py
+validate_binary_extensions.py validate_text_extensions.py
 
-Usage examples:
-  python filefixer.py fix . --apply --engines auto --workers 4
-  python filefixer.py fix . --scan-cwd --engines puremagic --apply
-  python filefixer.py fix . --engines signature --dry-run
-  python filefixer.py validate binary /data/data/com.termux --workers 4
-  python filefixer.py validate text . --workers 4
-  python filefixer.py extract-python some_file.py -o out.py
+Usage examples: python filefixer.py fix . --apply --engines auto
+--workers 4 python filefixer.py fix . --scan-cwd --engines puremagic
+--apply python filefixer.py fix . --engines signature --dry-run python
+filefixer.py validate binary /data/data/com.termux --workers 4 python
+filefixer.py validate text . --workers 4 python filefixer.py
+extract-python some_file.py -o out.py
 
-Optional third-party packages:
-  pip install puremagic python-magic filetype
+Optional third-party packages: pip install puremagic python-magic
+filetype
+
 """
 
 from __future__ import annotations
@@ -77,20 +71,9 @@ except Exception:  # pragma: no cover
     dh_get_files = None
     dh_is_binary = None
 
-ALIASES: dict[str, str] = {
-    ".jpeg": ".jpg",
-    ".tiff": ".tif",
-    ".htm": ".html",
-    ".tgz": ".tar.gz",
-}
+ALIASES: dict[str, str] = {".jpeg": ".jpg", ".tiff": ".tif", ".htm": ".html", ".tgz": ".tar.gz"}
 
-COMPOUND_EXTS: tuple[str, ...] = (
-    ".tar.gz",
-    ".tar.bz2",
-    ".tar.xz",
-    ".min.js",
-    ".min.css",
-)
+COMPOUND_EXTS: tuple[str, ...] = (".tar.gz", ".tar.bz2", ".tar.xz", ".min.js", ".min.css")
 
 MIME2EXT: dict[str, str | list[str]] = {
     "image/jpeg": ".jpg",
@@ -272,35 +255,19 @@ SIGNATURES: list[tuple[Callable[[bytes], bool], str, str]] = [
     (lambda b: b.startswith(b"\xff\xd8\xff"), ".jpg", "JPEG image"),
     (lambda b: b.startswith((b"GIF87a", b"GIF89a")), ".gif", "GIF image"),
     (lambda b: b.startswith(b"BM"), ".bmp", "BMP image"),
-    (
-        lambda b: b.startswith((b"II*\x00", b"I\x00*\x00", b"MM\x00*")),
-        ".tif",
-        "TIFF image",
-    ),
+    (lambda b: b.startswith((b"II*\x00", b"I\x00*\x00", b"MM\x00*")), ".tif", "TIFF image"),
     (lambda b: b.startswith(b"WEBP"), ".webp", "WebP image"),
     (lambda b: b.startswith(b"%PDF-"), ".pdf", "PDF document"),
-    (
-        lambda b: b.startswith((b"PK\x03\x04", b"PK\x05\x06", b"PK\x07\x08")),
-        ".zip",
-        "ZIP archive",
-    ),
+    (lambda b: b.startswith((b"PK\x03\x04", b"PK\x05\x06", b"PK\x07\x08")), ".zip", "ZIP archive"),
     (lambda b: b.startswith(b"\x1f\x8b\x08"), ".gz", "GZIP compressed"),
     (lambda b: b.startswith(b"BZh"), ".bz2", "BZIP2 compressed"),
     (lambda b: b.startswith(b"7z\xbc\xaf'\x1c"), ".7z", "7-Zip archive"),
     (lambda b: b.startswith(b"Rar!\x1a\x07\x00"), ".rar", "RAR archive"),
     (lambda b: len(b) > 262 and b[257:262] == b"ustar", ".tar", "TAR archive"),
-    (
-        lambda b: b.startswith(b"ID3") or (len(b) >= 2 and b[0] == 255 and b[1] & 224 == 224),
-        ".mp3",
-        "MP3 audio",
-    ),
+    (lambda b: b.startswith(b"ID3") or (len(b) >= 2 and b[0] == 255 and b[1] & 224 == 224), ".mp3", "MP3 audio"),
     (lambda b: len(b) > 8 and b[4:8] == b"ftyp", ".mp4", "MP4/ISO-BMFF"),
     (lambda b: b.startswith(b"\x1aE\xdf\xa3"), ".mkv", "Matroska (MKV/WebM)"),
-    (
-        lambda b: b.startswith(b"RIFF") and len(b) > 8 and b[8:12] == b"WAVE",
-        ".wav",
-        "WAV audio",
-    ),
+    (lambda b: b.startswith(b"RIFF") and len(b) > 8 and b[8:12] == b"WAVE", ".wav", "WAV audio"),
     (lambda b: b.startswith(b"OggS"), ".ogg", "OGG container"),
     (lambda b: b.startswith(b"fLaC"), ".flac", "FLAC audio"),
     (
@@ -311,11 +278,7 @@ SIGNATURES: list[tuple[Callable[[bytes], bool], str, str]] = [
         ".html",
         "HTML document",
     ),
-    (
-        lambda b: b.lstrip().startswith(b"{") or b.lstrip().startswith(b"["),
-        ".json",
-        "JSON-ish text",
-    ),
+    (lambda b: b.lstrip().startswith(b"{") or b.lstrip().startswith(b"["), ".json", "JSON-ish text"),
     (lambda b: b.startswith(b"\x7fELF"), ".elf", "ELF binary"),
     (lambda b: b.startswith(b"MZ"), ".exe", "PE/EXE binary"),
 ]
@@ -406,28 +369,9 @@ def parse_ext_set(value: str | None) -> set[str]:
 
 def parse_engine_list(value: str | None) -> list[str]:
     if not value or value.lower() == "auto":
-        return [
-            "shebang",
-            "puremagic",
-            "magic",
-            "filetype",
-            "file-mime",
-            "signature",
-            "mimetypes",
-            "text",
-        ]
+        return ["shebang", "puremagic", "magic", "filetype", "file-mime", "signature", "mimetypes", "text"]
     engines = [x.strip().lower() for x in value.split(",") if x.strip()]
-    allowed = {
-        "shebang",
-        "puremagic",
-        "magic",
-        "filetype",
-        "file-mime",
-        "file-b",
-        "signature",
-        "mimetypes",
-        "text",
-    }
+    allowed = {"shebang", "puremagic", "magic", "filetype", "file-mime", "file-b", "signature", "mimetypes", "text"}
     bad = [x for x in engines if x not in allowed]
     if bad:
         raise argparse.ArgumentTypeError(f"Unknown engine(s): {', '.join(bad)}")
@@ -653,12 +597,7 @@ def detect_filetype(path: Path) -> Detection | None:
     try:
         kind = filetype.guess(str(path))
         if kind:
-            return Detection(
-                norm_ext(f".{kind.extension}"),
-                f"filetype: {kind.mime}",
-                "filetype",
-                kind.mime,
-            )
+            return Detection(norm_ext(f".{kind.extension}"), f"filetype: {kind.mime}", "filetype", kind.mime)
     except Exception:
         return None
     return None
@@ -667,10 +606,7 @@ def detect_filetype(path: Path) -> Detection | None:
 def detect_file_mime(path: Path) -> Detection | None:
     try:
         out = subprocess.check_output(
-            ["file", "--brief", "--mime-type", str(path)],
-            text=True,
-            stderr=subprocess.DEVNULL,
-            timeout=5,
+            ["file", "--brief", "--mime-type", str(path)], text=True, stderr=subprocess.DEVNULL, timeout=5
         ).strip()
     except Exception:
         return None
@@ -683,10 +619,7 @@ def detect_file_mime(path: Path) -> Detection | None:
 def detect_file_b(path: Path) -> Detection | None:
     try:
         out = subprocess.check_output(
-            ["file", "-b", str(path)],
-            text=True,
-            stderr=subprocess.DEVNULL,
-            timeout=5,
+            ["file", "-b", str(path)], text=True, stderr=subprocess.DEVNULL, timeout=5
         ).strip()
     except Exception:
         return None
@@ -802,11 +735,7 @@ def detect_extension(path: Path, engines: Sequence[str], *, debug: bool = False)
     return None
 
 
-def rename_with_policy(
-    src: Path,
-    dst: Path,
-    collision: str,
-) -> tuple[Path, bool, str | None]:
+def rename_with_policy(src: Path, dst: Path, collision: str) -> tuple[Path, bool, str | None]:
     if src == dst:
         return src, False, "target equals source"
 
@@ -1084,11 +1013,7 @@ def cmd_validate(args: argparse.Namespace) -> int:
     ext_set = BIN_EXT if args.kind == "binary" else TXT_EXT
     files = list(
         iter_files(
-            root,
-            recursive=True,
-            skip_hidden=True,
-            follow_symlinks=False,
-            skip_mount_points=args.skip_mount_points,
+            root, recursive=True, skip_hidden=True, follow_symlinks=False, skip_mount_points=args.skip_mount_points
         )
     )
     files = [p for p in files if current_ext(p) in ext_set or p.suffix.lower() in ext_set]
@@ -1205,49 +1130,20 @@ def build_parser() -> argparse.ArgumentParser:
 
     # fix
     fix = sub.add_parser("fix", help="Detect and optionally fix extension mismatches.")
-    fix.add_argument(
-        "paths",
-        nargs="*",
-        help="Files/directories to scan. Default: current directory.",
-    )
-    fix.add_argument(
-        "--scan-cwd",
-        action="store_true",
-        help="Ignore paths and scan CWD (fix_ext.py behavior).",
-    )
-    fix.add_argument(
-        "--write",
-        "--commit",
-        "-w",
-        action="store_true",
-        dest="apply",
-        help="Actually rename files.",
-    )
-    fix.add_argument(
-        "--confirm",
-        action="store_true",
-        help="Ask before live renames (fixext3.py behavior).",
-    )
+    fix.add_argument("paths", nargs="*", help="Files/directories to scan. Default: current directory.")
+    fix.add_argument("--scan-cwd", action="store_true", help="Ignore paths and scan CWD (fix_ext.py behavior).")
+    fix.add_argument("--write", "--commit", "-w", action="store_true", dest="apply", help="Actually rename files.")
+    fix.add_argument("--confirm", action="store_true", help="Ask before live renames (fixext3.py behavior).")
     fix.add_argument(
         "--engines",
         default="auto",
         help="Comma list: auto, shebang,puremagic,magic,filetype,file-mime,file-b,signature,mimetypes,text",
     )
-    fix.add_argument(
-        "--workers",
-        "-j",
-        type=int,
-        default=max(1, (os.cpu_count() or 2) - 1),
-        help="Worker threads.",
-    )
+    fix.add_argument("--workers", "-j", type=int, default=max(1, (os.cpu_count() or 2) - 1), help="Worker threads.")
     fix.add_argument("--no-recursive", action="store_true", help="Do not recurse into directories.")
     fix.add_argument("--include-hidden", action="store_true", help="Do not skip hidden files/dirs.")
     fix.add_argument("--follow-symlinks", action="store_true", help="Follow symlinks while walking.")
-    fix.add_argument(
-        "--skip-mount-points",
-        action="store_true",
-        help="Do not cross filesystem boundaries.",
-    )
+    fix.add_argument("--skip-mount-points", action="store_true", help="Do not cross filesystem boundaries.")
     fix.add_argument(
         "--collision",
         choices=("suffix", "parenthesized", "skip", "overwrite"),
@@ -1255,44 +1151,23 @@ def build_parser() -> argparse.ArgumentParser:
         help="Collision policy.",
     )
     fix.add_argument(
-        "--protect-ext",
-        default=",".join(sorted(DEFAULT_PROTECT_EXT)),
-        help="Comma list of protected extensions.",
+        "--protect-ext", default=",".join(sorted(DEFAULT_PROTECT_EXT)), help="Comma list of protected extensions."
     )
     fix.add_argument("--no-protect", action="store_true", help="Disable protected extensions.")
+    fix.add_argument("--force-protected", action="store_true", help="Allow renaming protected extensions.")
     fix.add_argument(
-        "--force-protected",
-        action="store_true",
-        help="Allow renaming protected extensions.",
+        "--ignore-ext", default=",".join(sorted(DEFAULT_IGNORE_EXT)), help="Comma list of extensions to ignore."
     )
-    fix.add_argument(
-        "--ignore-ext",
-        default=",".join(sorted(DEFAULT_IGNORE_EXT)),
-        help="Comma list of extensions to ignore.",
-    )
-    fix.add_argument(
-        "--skip-text-mismatches",
-        action="store_true",
-        help="Skip .txt-to-.txt style mismatches.",
-    )
+    fix.add_argument("--skip-text-mismatches", action="store_true", help="Skip .txt-to-.txt style mismatches.")
     fix.add_argument("--verbose", "-v", action="store_true", help="Verbose output.")
 
     # validate
     val = sub.add_parser("validate", help="Validate binary or text extensions.")
     val.add_argument("kind", choices=("binary", "text"), help="Which extension set to validate.")
     val.add_argument("path", nargs="?", default="/data/data/com.termux", help="Root path to scan.")
+    val.add_argument("--workers", "-j", type=int, default=max(1, (os.cpu_count() or 2) - 1), help="Worker threads.")
     val.add_argument(
-        "--workers",
-        "-j",
-        type=int,
-        default=max(1, (os.cpu_count() or 2) - 1),
-        help="Worker threads.",
-    )
-    val.add_argument(
-        "--skip-mount-points",
-        action="store_true",
-        default=True,
-        help="Do not cross filesystem boundaries.",
+        "--skip-mount-points", action="store_true", default=True, help="Do not cross filesystem boundaries."
     )
     val.add_argument("--verbose", "-v", action="store_true", help="Verbose output.")
 
@@ -1313,8 +1188,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         return 0
 
     logging.basicConfig(
-        level=logging.DEBUG if getattr(args, "debug", False) else logging.WARNING,
-        format="%(levelname)s | %(message)s",
+        level=logging.DEBUG if getattr(args, "debug", False) else logging.WARNING, format="%(levelname)s | %(message)s"
     )
 
     if args.command == "fix":

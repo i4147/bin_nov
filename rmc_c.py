@@ -1,49 +1,57 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""strip_comments.py
+"""
+strip_comments.py
 
-Safely remove comments, docstrings, type annotations, and repeated blank
-lines from Python files using LibCST.
+Safely remove comments, docstrings, type annotations, and repeated
+blank lines from Python files using LibCST.
 
-Backup / restore model
-----------------------
-This tool overwrites files in place. There is no way to "undo" that after
-the fact unless the original content was saved somewhere first. To make
---reverse actually work (rather than pretend to), a strip operation must
-first write a sidecar backup file (default: "<file>.pystripbak") next to
-the original *before* overwriting it.
+Backup / restore model ---------------------- This tool overwrites
+files in place.
+There is no way to "undo" that after the fact unless the original
+content was saved somewhere first.
+To make --reverse actually work (rather than pretend to), a strip
+operation must first write a sidecar backup file (default:
+"<file>.pystripbak") next to the original *before* overwriting it.
 
-Backups are OPT-IN. By default this script writes NO backup file and the
-original bytes are gone the moment a file is rewritten. To enable
-backups, pass --backup. Only files stripped with --backup can later be
-restored by --reverse: --reverse reads the sidecar back, restores the
-original content, and then deletes the sidecar.
+Backups are OPT-IN.
+By default this script writes NO backup file and the original bytes
+are gone the moment a file is rewritten.
+To enable backups, pass --backup.
+Only files stripped with --backup can later be restored by --reverse:
+--reverse reads the sidecar back, restores the original content, and
+then deletes the sidecar.
 
 If you delete the sidecar files, or run without --backup, there is
-nothing to reverse. This is a hard requirement of doing destructive,
-in-place edits without a VCS: either you keep a copy of the original, or
-you don't, and no flag can restore data that was never kept. If your files
-are already tracked in git, `git checkout -- <path>` is an alternative to
---reverse that doesn't require sidecar files at all, provided the file has
-no other uncommitted changes. For throwaway use on scratch files, the
-default (no backup) is the fast path; for anything you care about, either
-pass --backup or have the file under version control.
+nothing to reverse.
+This is a hard requirement of doing destructive, in-place edits
+without a VCS: either you keep a copy of the original, or you don't,
+and no flag can restore data that was never kept.
+If your files are already tracked in git, `git checkout -- <path>` is
+an alternative to --reverse that doesn't require sidecar files at all,
+provided the file has no other uncommitted changes.
+For throwaway use on scratch files, the default (no backup) is the
+fast path; for anything you care about, either pass --backup or have
+the file under version control.
 
 Commented-out code detection (heuristic, not exact)
-----------------------------------------------------
-"Skip comments that are commented-out code" is implemented via a heuristic:
-a run of one or more consecutive comment lines is treated as commented-out
-code (and therefore preserved, never stripped) if, after removing the
+---------------------------------------------------- "Skip comments
+that are commented-out code" is implemented via a heuristic: a run of
+one or more consecutive comment lines is treated as commented-out code
+(and therefore preserved, never stripped) if, after removing the
 leading '#' and one optional space from every line in the run, the
 resulting text parses successfully with ast.parse().
 
-This heuristic is NOT exact. It will have false positives (plain English
-comments that happen to be syntactically valid Python, e.g. a comment that
-is just an identifier or a short phrase using words like a function call)
-and false negatives (multi-line commented-out code that isn't valid Python
-on its own, e.g. a commented-out `else:` block missing its `if`). There is
-no purely syntactic way to distinguish "prose comment" from "commented-out
-code" with certainty, since both are just '#'-prefixed text. Treat this as
-a best-effort safety net, not a guarantee.
+This heuristic is NOT exact.
+It will have false positives (plain English comments that happen to be
+syntactically valid Python, e.g. a comment that is just an identifier
+or a short phrase using words like a function call) and false
+negatives (multi-line commented-out code that isn't valid Python on
+its own, e.g. a commented-out `else:` block missing its `if`).
+There is no purely syntactic way to distinguish "prose comment" from
+"commented-out code" with certainty, since both are just '#'-prefixed
+text.
+Treat this as a best-effort safety net, not a guarantee.
+
 """
 
 import argparse
@@ -138,9 +146,7 @@ def has_trailing_comment(node: cst.CSTNode) -> bool:
     return trailing_ws is not None and getattr(trailing_ws, "comment", None) is not None
 
 
-def strip_indented_block_docstring(
-    block: cst.IndentedBlock,
-) -> tuple[cst.IndentedBlock, bool]:
+def strip_indented_block_docstring(block: cst.IndentedBlock) -> tuple[cst.IndentedBlock, bool]:
     if not block.body:
         return block, False
     first = block.body[0]
@@ -167,9 +173,7 @@ def strip_indented_block_docstring(
     return block.with_changes(body=rest_of_block), True
 
 
-def strip_simple_suite_docstring(
-    suite: cst.SimpleStatementSuite,
-) -> tuple[cst.SimpleStatementSuite, bool]:
+def strip_simple_suite_docstring(suite: cst.SimpleStatementSuite) -> tuple[cst.SimpleStatementSuite, bool]:
     if not suite.body:
         return suite, False
     first = suite.body[0]
@@ -272,13 +276,7 @@ class CommentDocstringStripper(cst.CSTTransformer):
     METADATA_DEPENDENCIES = (cst.metadata.PositionProvider,)
 
     def __init__(
-        self,
-        *,
-        remove_all,
-        remove_all_comments,
-        remove_docstrings,
-        remove_type_annotations,
-        protected_code_lines,
+        self, *, remove_all, remove_all_comments, remove_docstrings, remove_type_annotations, protected_code_lines
     ):
         super().__init__()
         self.remove_all = remove_all
@@ -358,10 +356,7 @@ class CommentDocstringStripper(cst.CSTTransformer):
             return updated_node
         if updated_node.value is None:
             return cst.Pass()
-        return cst.Assign(
-            targets=[cst.AssignTarget(target=updated_node.target)],
-            value=updated_node.value,
-        )
+        return cst.Assign(targets=[cst.AssignTarget(target=updated_node.target)], value=updated_node.value)
 
     def leave_Assign(self, original_node, updated_node):
         del original_node
@@ -488,13 +483,7 @@ def restore_from_backup(path: Path) -> tuple[Path, bool, str | None]:
 
 
 def process_file(
-    path: Path,
-    *,
-    remove_all,
-    remove_all_comments,
-    remove_docstrings,
-    remove_type_annotations,
-    make_backup,
+    path: Path, *, remove_all, remove_all_comments, remove_docstrings, remove_type_annotations, make_backup
 ):
     try:
         original_bytes = path.read_bytes()
@@ -590,10 +579,7 @@ def iter_python_files(paths):
                         seen.add(resolved)
                         yield candidate
             else:
-                print(
-                    f"warning: skipping non-existent path: {given_path}",
-                    file=sys.stderr,
-                )
+                print(f"warning: skipping non-existent path: {given_path}", file=sys.stderr)
         except OSError as exc:
             print(f"warning: cannot access {given_path}: {exc}", file=sys.stderr)
 
@@ -629,10 +615,7 @@ def iter_backup_files(paths):
                         seen.add(resolved)
                         yield original
             else:
-                print(
-                    f"warning: skipping non-existent path: {given_path}",
-                    file=sys.stderr,
-                )
+                print(f"warning: skipping non-existent path: {given_path}", file=sys.stderr)
         except OSError as exc:
             print(f"warning: cannot access {given_path}: {exc}", file=sys.stderr)
 

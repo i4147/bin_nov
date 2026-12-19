@@ -1,7 +1,7 @@
 #!/data/data/com.termux/files/usr/bin/env python
 """
-Download URLs from a file (one per line) using pycurl
-with a multiprocessing pool of fixed 8 workers.
+Download URLs from a file (one per line) using pycurl with a
+multiprocessing pool of fixed 8 workers.
 
 On success, the URL is removed from the input file.
 On failure, the URL stays in the input file.
@@ -9,6 +9,7 @@ Per-URL timeout: 50 seconds.
 
 Usage:
     python download.py urls.txt
+
 """
 
 import multiprocessing as mp

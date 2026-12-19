@@ -6,11 +6,7 @@ import logging
 import os
 from pathlib import Path
 
-logging.basicConfig(
-    level=logging.INFO,
-    format="%(asctime)s - %(levelname)s - %(message)s",
-    datefmt="%Y-%m-%d %H:%M:%S",
-)
+logging.basicConfig(level=logging.INFO, format="%(asctime)s - %(levelname)s - %(message)s", datefmt="%Y-%m-%d %H:%M:%S")
 logger = logging.getLogger(__name__)
 
 
@@ -46,10 +42,7 @@ def process_file_pair(fa_path: Path, en_path: Path) -> tuple[dict[str, str], set
     failed = set()
     warnings = []
     try:
-        with (
-            open(fa_path, "r", encoding="utf-8") as f_fa,
-            open(en_path, "r", encoding="utf-8") as f_en,
-        ):
+        with open(fa_path, "r", encoding="utf-8") as f_fa, open(en_path, "r", encoding="utf-8") as f_en:
             fa_lines = [line.strip() for line in f_fa if line.strip()]
             en_lines = [line.strip() for line in f_en if line.strip()]
         if len(fa_lines) != len(en_lines):

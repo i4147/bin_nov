@@ -35,11 +35,7 @@ def format_python_file(path: Path) -> None:
     for token in tokens:
         token_type = token.type
         token_string = token.string
-        if token_type in {
-            tokenize.ENCODING,
-            tokenize.ENDMARKER,
-            tokenize.NL,
-        }:
+        if token_type in {tokenize.ENCODING, tokenize.ENDMARKER, tokenize.NL}:
             continue
         if token_type == tokenize.INDENT:
             indent_level += 1
@@ -65,34 +61,11 @@ def format_python_file(path: Path) -> None:
             continue
         if (
             not line_start
-            and previous_type
-            in {
-                tokenize.NAME,
-                tokenize.NUMBER,
-                tokenize.STRING,
-            }
-            and token_type
-            in {
-                tokenize.NAME,
-                tokenize.NUMBER,
-                tokenize.STRING,
-            }
+            and previous_type in {tokenize.NAME, tokenize.NUMBER, tokenize.STRING}
+            and token_type in {tokenize.NAME, tokenize.NUMBER, tokenize.STRING}
         ):
             output.append(" ")
-        if token_string in {
-            "=",
-            "+",
-            "-",
-            "*",
-            "/",
-            "%",
-            "==",
-            "!=",
-            "<",
-            ">",
-            "<=",
-            ">=",
-        }:
+        if token_string in {"=", "+", "-", "*", "/", "%", "==", "!=", "<", ">", "<=", ">="}:
             if output and not output[-1].endswith((" ", "\n")):
                 output.append(" ")
             write(token_string)

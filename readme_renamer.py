@@ -1,8 +1,12 @@
 #!/data/data/com.termux/files/usr/bin/env python
 
-"""Rename README files to match their parent directory.
+"""
+Rename README files to match their parent directory.
 
-Strips any trailing version suffix from the parent folder name and renames each README to <folder>.<suffix>; reports renamed/unchanged/exists.
+Strips any trailing version suffix from the parent folder name and
+renames each README to <folder>.<suffix>; reports
+renamed/unchanged/exists.
+
 """
 
 from __future__ import annotations
@@ -60,11 +64,7 @@ def main() -> None:
         if status == "renamed":
             logger.info("Renamed {} -> {}", source, destination)
         elif status == "exists":
-            logger.warning(
-                "Skipped {}: destination already exists ({})",
-                source,
-                destination,
-            )
+            logger.warning("Skipped {}: destination already exists ({})", source, destination)
         elif status == "unchanged":
             logger.info("Unchanged: {}", source)
         else:

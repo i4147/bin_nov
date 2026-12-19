@@ -324,13 +324,7 @@ def process_path(path: Path) -> Any:
                 name_uses[node.id] += 1
             elif isinstance(node, ast.Attribute):
                 attr_uses[node.attr] += 1
-    return (
-        dict(func_defs),
-        dict(class_defs),
-        dict(name_uses),
-        dict(attr_uses),
-        messages,
-    )
+    return (dict(func_defs), dict(class_defs), dict(name_uses), dict(attr_uses), messages)
 
 
 def write_json(path: Path, data: list[dict[str, int]]) -> None:

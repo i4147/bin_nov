@@ -15,10 +15,7 @@ def is_empty_wheel(wheel_path: str) -> bool:
                 for name in z.namelist()
                 if name.endswith(".dist-info/") or (name == name.rstrip("/") + "/" and name.endswith(".dist-info"))
             ]
-            dist_info = next(
-                (name.rstrip("/") for name in z.namelist() if ".dist-info" in name),
-                None,
-            )
+            dist_info = next((name.rstrip("/") for name in z.namelist() if ".dist-info" in name), None)
             if not dist_info:
                 return False
             record_path = f"{dist_info}/RECORD"

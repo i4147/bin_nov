@@ -102,12 +102,7 @@ def _hash_worker(task: tuple[str, int | None]) -> tuple[str, str, int, str | Non
         return path, "", 0, str(exc)
 
 
-def find_duplicates(
-    roots: list[Path],
-    workers: int,
-    min_size: int,
-    log,
-) -> list[list[Path]]:
+def find_duplicates(roots: list[Path], workers: int, min_size: int, log) -> list[list[Path]]:
     by_size: dict[int, list[Path]] = defaultdict(list)
     seen_inodes: set[tuple[int, int]] = set()
     n_files = 0
@@ -184,25 +179,12 @@ def main(argv: list[str] | None = None) -> int:
         default=[Path(".")],
         help="Files or directories to scan (default: current directory)",
     )
+    ap.add_argument("-w", "--write", action="store_true", help="Delete the duplicates (default: dry run)")
     ap.add_argument(
-        "-w",
-        "--write",
-        action="store_true",
-        help="Delete the duplicates (default: dry run)",
+        "-j", "--workers", type=int, default=os.cpu_count() or 1, help="Number of worker processes (default: CPU count)"
     )
     ap.add_argument(
-        "-j",
-        "--workers",
-        type=int,
-        default=os.cpu_count() or 1,
-        help="Number of worker processes (default: CPU count)",
-    )
-    ap.add_argument(
-        "-m",
-        "--min-size",
-        type=int,
-        default=1,
-        help="Ignore files smaller than this many bytes (default: 1)",
+        "-m", "--min-size", type=int, default=1, help="Ignore files smaller than this many bytes (default: 1)"
     )
     ap.add_argument("-q", "--quiet", action="store_true", help="Suppress progress messages")
     args = ap.parse_args(argv)
@@ -221,12 +203,7 @@ def main(argv: list[str] | None = None) -> int:
 
     log(f"Scanning {len(args.paths)} root(s) with {args.workers} worker(s)...")
 
-    groups = find_duplicates(
-        roots=list(args.paths),
-        workers=max(1, args.workers),
-        min_size=args.min_size,
-        log=log,
-    )
+    groups = find_duplicates(roots=list(args.paths), workers=max(1, args.workers), min_size=args.min_size, log=log)
 
     if not groups:
         print("No duplicates found.")

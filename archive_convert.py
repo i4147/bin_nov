@@ -100,11 +100,7 @@ def _zip_to_tar(src: Path, workdir: Path, tar_path: Path) -> None:
         for entry in sorted(extract_dir.rglob("*")):
             if entry.is_symlink():
                 continue
-            tf.add(
-                entry,
-                arcname=str(entry.relative_to(extract_dir)),
-                recursive=False,
-            )
+            tf.add(entry, arcname=str(entry.relative_to(extract_dir)), recursive=False)
     shutil.rmtree(extract_dir)
 
 
@@ -128,11 +124,7 @@ def _to_tar(src: Path, workdir: Path) -> Path:
         elif low.endswith(".tar.zst"):
             subprocess.run(["zstd", "-dc", str(src)], stdout=fout, check=True)
         elif low.endswith(".tar.7z"):
-            subprocess.run(
-                ["7z", "x", "-so", "-y", "-bd", str(src)],
-                stdout=fout,
-                check=True,
-            )
+            subprocess.run(["7z", "x", "-so", "-y", "-bd", str(src)], stdout=fout, check=True)
         elif low.endswith(".tar.lz4"):
             subprocess.run(["lz4", "-dc", str(src)], stdout=fout, check=True)
         else:
@@ -230,19 +222,13 @@ def decompress_one(src: Path) -> tuple[Path, int, int]:
 def parse_args(argv: list[str] | None) -> argparse.Namespace:
 
     parser = argparse.ArgumentParser(
-        description="Convert tar/zip archives to .tar.br recursively, or decompress .tar.br with -d.",
+        description="Convert tar/zip archives to .tar.br recursively, or decompress .tar.br with -d."
     )
     parser.add_argument(
-        "paths",
-        nargs="*",
-        type=Path,
-        help="Files or directories to process (default: current directory).",
+        "paths", nargs="*", type=Path, help="Files or directories to process (default: current directory)."
     )
     parser.add_argument(
-        "-d",
-        "--decompress",
-        action="store_true",
-        help="Decompress the given .tar.br file(s) back to .tar.",
+        "-d", "--decompress", action="store_true", help="Decompress the given .tar.br file(s) back to .tar."
     )
     return parser.parse_args(argv)
 

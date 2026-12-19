@@ -156,10 +156,7 @@ def save_repos(repos: list[Repo], output: Path | None, fmt: str) -> None:
         return
     output.parent.mkdir(parents=True, exist_ok=True)
     if fmt == "json" or output.suffix == ".json":
-        atomic_write(
-            output,
-            json.dumps([asdict(r) for r in repos], indent=2, ensure_ascii=False) + "\n",
-        )
+        atomic_write(output, json.dumps([asdict(r) for r in repos], indent=2, ensure_ascii=False) + "\n")
     elif fmt == "csv" or output.suffix == ".csv":
         with output.open("w", newline="", encoding="utf-8") as handle:
             writer = csv.DictWriter(handle, fieldnames=list(asdict(repos[0]).keys()) if repos else ["name"])
@@ -179,8 +176,7 @@ def cmd_user_repos(args: argparse.Namespace) -> int:
     page: int = 1
     while True:
         batch: object = get_json(
-            f"{API}/users/{args.username}/repos",
-            {"page": page, "per_page": 100, "sort": "updated"},
+            f"{API}/users/{args.username}/repos", {"page": page, "per_page": 100, "sort": "updated"}
         )
         if not isinstance(batch, list) or not batch:
             break
@@ -209,8 +205,7 @@ def cmd_search(args: argparse.Namespace) -> int:
         query = "language:Python"
         sort = "updated"
     data: object = get_json(
-        f"{API}/search/repositories",
-        {"q": query, "sort": sort, "order": "desc", "per_page": args.per_page},
+        f"{API}/search/repositories", {"q": query, "sort": sort, "order": "desc", "per_page": args.per_page}
     )
     items: object = data.get("items") if isinstance(data, dict) else []
     repos: list[Repo] = [to_repo(raw) for raw in items if isinstance(raw, dict)] if isinstance(items, list) else []
@@ -231,10 +226,7 @@ def cmd_trending(args: argparse.Namespace) -> int:
     try:
         from bs4 import BeautifulSoup
     except ImportError:
-        print(
-            "Error: trending needs beautifulsoup4 (pip install beautifulsoup4 requests).",
-            file=sys.stderr,
-        )
+        print("Error: trending needs beautifulsoup4 (pip install beautifulsoup4 requests).", file=sys.stderr)
         return 1
     url: str = f"https://github.com/trending/{args.language}?since={args.timeframe}"
     soup = BeautifulSoup(get_textpage(url), "html.parser")
@@ -265,12 +257,7 @@ def cmd_trending_users(args: argparse.Namespace) -> int:
     since: str = (datetime.now(timezone.utc) - timedelta(days=args.days)).strftime("%Y-%m-%d")
     data: object = get_json(
         f"{API}/search/users",
-        {
-            "q": f"language:python created:>{since}",
-            "sort": "followers",
-            "order": "desc",
-            "per_page": args.limit,
-        },
+        {"q": f"language:python created:>{since}", "sort": "followers", "order": "desc", "per_page": args.limit},
     )
     items: object = data.get("items") if isinstance(data, dict) else []
     users: list[dict[str, object]] = []
@@ -297,15 +284,8 @@ def cmd_trending_users(args: argparse.Namespace) -> int:
             print(
                 f"{login} ({detail.get('name', '')}) followers={detail.get('followers', 0)} python-repos={len(repos)}"
             )
-    payload: dict[str, object] = {
-        "timestamp": datetime.now(timezone.utc).isoformat(),
-        "trending_users": users,
-    }
-    atomic_write(
-        args.output,
-        json.dumps(payload, indent=2, ensure_ascii=False) + "\n",
-        encoding="utf-8",
-    )
+    payload: dict[str, object] = {"timestamp": datetime.now(timezone.utc).isoformat(), "trending_users": users}
+    atomic_write(args.output, json.dumps(payload, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
     print(f"Saved {args.output}")
     return 0
 

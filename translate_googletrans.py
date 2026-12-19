@@ -236,12 +236,7 @@ def translate_text(text: str, source_lang: str, target_lang: str) -> str | None:
                 return None
 
             if attempt == RETRY_ATTEMPTS:
-                logger.error(
-                    "Translation failed after {} attempts for '{}': {}",
-                    attempt,
-                    text[:60],
-                    exc,
-                )
+                logger.error("Translation failed after {} attempts for '{}': {}", attempt, text[:60], exc)
                 break
 
             delay: float = RETRY_DELAY * (2 ** (attempt - 1))
@@ -488,11 +483,7 @@ def main() -> int | None:
                                 to_cache.clear()
 
                         except Exception as exc:
-                            logger.error(
-                                "Unexpected error processing chunk starting with '{}': {}",
-                                chunk[0][:60],
-                                exc,
-                            )
+                            logger.error("Unexpected error processing chunk starting with '{}': {}", chunk[0][:60], exc)
 
             finally:
                 stop_saving.set()

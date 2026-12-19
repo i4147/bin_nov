@@ -32,12 +32,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
 TIMEOUT_SECONDS: int = 60
-COMPILERS: dict[str, str] = {
-    ".c": "clang",
-    ".cpp": "clang++",
-    ".cc": "clang++",
-    ".cxx": "clang++",
-}
+COMPILERS: dict[str, str] = {".c": "clang", ".cpp": "clang++", ".cc": "clang++", ".cxx": "clang++"}
 
 
 @dataclass(slots=True)
@@ -70,10 +65,7 @@ def compile_one(job: tuple[Path, str, tuple[str, ...], bool]) -> JobResult:
     output: Path = source.with_suffix("")
     try:
         proc = subprocess.run(
-            [compiler, str(source), "-o", str(output), *flags],
-            capture_output=True,
-            text=True,
-            timeout=TIMEOUT_SECONDS,
+            [compiler, str(source), "-o", str(output), *flags], capture_output=True, text=True, timeout=TIMEOUT_SECONDS
         )
     except subprocess.TimeoutExpired:
         return JobResult(source, False, f"timeout: {source.name}")
@@ -90,11 +82,7 @@ def cythonize_one(source: Path) -> JobResult:
 
     try:
         proc = subprocess.run(
-            ["cythonize", source.name],
-            cwd=source.parent,
-            capture_output=True,
-            text=True,
-            timeout=TIMEOUT_SECONDS,
+            ["cythonize", source.name], cwd=source.parent, capture_output=True, text=True, timeout=TIMEOUT_SECONDS
         )
     except FileNotFoundError:
         return JobResult(source, False, "cythonize not found (pip install Cython)")
@@ -106,9 +94,7 @@ def cythonize_one(source: Path) -> JobResult:
 
 
 def run_parallel(
-    jobs: Sequence[tuple[Path, str, tuple[str, ...], bool]] | Sequence[Path],
-    worker: str,
-    workers: int,
+    jobs: Sequence[tuple[Path, str, tuple[str, ...], bool]] | Sequence[Path], worker: str, workers: int
 ) -> int:
 
     failed: int = 0
@@ -161,10 +147,7 @@ def build_parser() -> argparse.ArgumentParser:
 
     parser = argparse.ArgumentParser(description="Parallel C/C++/Cython builder (clang by default).")
     sub = parser.add_subparsers(dest="command", required=True)
-    for name, help_text in (
-        ("build", "Compile .c/.cpp files"),
-        ("cythonize", "Cythonize .pyx files"),
-    ):
+    for name, help_text in (("build", "Compile .c/.cpp files"), ("cythonize", "Cythonize .pyx files")):
         child = sub.add_parser(name, help=help_text)
         child.add_argument("paths", nargs="*", type=Path, help="Files or dirs (default: current dir)")
     build = sub.choices["build"]

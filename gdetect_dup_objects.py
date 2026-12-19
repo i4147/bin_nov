@@ -97,11 +97,12 @@ def extract_objects_from_file(file_path: Path) -> list[dict[str, Any]]:
         if obj_type:
             canonical_code = get_canonical_structure(node)
             has_type_hints = check_annotations(node)
+            # ty: ignore[missing-attribute]
             results.append({
                 "type": obj_type,
                 "name": getattr(node, "name", ast.unparse(node)),
                 "file": str(file_path),
-                "line": node.lineno,  # ty: ignore[missing-attribute]
+                "line": node.lineno,
                 "canonical_code": canonical_code,
                 "has_annotations": has_type_hints,
             })
@@ -122,11 +123,7 @@ def main() -> None:
     for obj in all_objects:
         key = (obj["type"], obj["canonical_code"])
         grouped_objects.setdefault(key, []).append(obj)
-    categorized_duplicates: dict[str, list[dict[str, Any]]] = {
-        "function": [],
-        "class": [],
-        "constant": [],
-    }
+    categorized_duplicates: dict[str, list[dict[str, Any]]] = {"function": [], "class": [], "constant": []}
     total_duplicates = 0
     for (obj_type, canonical_code), instances in grouped_objects.items():
         if len(instances) > 1:
@@ -138,11 +135,7 @@ def main() -> None:
                 "count": len(instances),
                 "differ_in_type_annotations": differ_in_annotations,
                 "instances": [
-                    {
-                        "file": inst["file"],
-                        "line": inst["line"],
-                        "has_annotations": inst["has_annotations"],
-                    }
+                    {"file": inst["file"], "line": inst["line"], "has_annotations": inst["has_annotations"]}
                     for inst in instances
                 ],
             }

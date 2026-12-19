@@ -38,12 +38,7 @@ class BatToShConverter:
             return line
         line = re.sub(r"%([A-Za-z_][A-Za-z0-9_]*)%", r"$\1", line)
         line = re.sub(r"^set\s+", "", line, flags=re.IGNORECASE)
-        line = re.sub(
-            r'if\s+"?([^"]*?)"?\s+==\s+"?([^"]*?)"?',
-            r'if [ "$\1" = "$\2" ]',
-            line,
-            flags=re.IGNORECASE,
-        )
+        line = re.sub(r'if\s+"?([^"]*?)"?\s+==\s+"?([^"]*?)"?', r'if [ "$\1" = "$\2" ]', line, flags=re.IGNORECASE)
         for pattern, replacement in self.COMMAND_MAP.items():
             if re.match(pattern, line, re.IGNORECASE):
                 line = re.sub(pattern, replacement, line, flags=re.IGNORECASE)
@@ -60,11 +55,7 @@ class BatToShConverter:
             print(f"❌ Error reading {bat_file}: {e}")
             self.error_count += 1
             return ""
-        converted_lines = [
-            "#!/bin/bash\n",
-            "# Converted from " + bat_file.name + "\n",
-            "\n",
-        ]
+        converted_lines = ["#!/bin/bash\n", "# Converted from " + bat_file.name + "\n", "\n"]
         for line in lines:
             converted_lines.append(self.convert_line(line) + "\n")
         return "".join(converted_lines)

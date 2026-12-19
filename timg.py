@@ -8,16 +8,7 @@ from typing import Iterator
 
 from PIL import Image
 
-IMAGE_EXTENSIONS = {
-    ".png",
-    ".jpg",
-    ".jpeg",
-    ".webp",
-    ".bmp",
-    ".gif",
-    ".tiff",
-    ".svg",
-}
+IMAGE_EXTENSIONS = {".png", ".jpg", ".jpeg", ".webp", ".bmp", ".gif", ".tiff", ".svg"}
 
 
 def load_image(file_path: Path) -> Image.Image:
@@ -76,17 +67,9 @@ def render_to_terminal(img: Image.Image, max_w: int, max_h: int) -> None:
             r2, g2, b2, a2 = pixels[x, y + 1]
 
             if a1 < 255:
-                r1, g1, b1 = (
-                    int(r1 * (a1 / 255)),
-                    int(g1 * (a1 / 255)),
-                    int(b1 * (a1 / 255)),
-                )
+                r1, g1, b1 = (int(r1 * (a1 / 255)), int(g1 * (a1 / 255)), int(b1 * (a1 / 255)))
             if a2 < 255:
-                r2, g2, b2 = (
-                    int(r2 * (a2 / 255)),
-                    int(g2 * (a2 / 255)),
-                    int(b2 * (a2 / 255)),
-                )
+                r2, g2, b2 = (int(r2 * (a2 / 255)), int(g2 * (a2 / 255)), int(b2 * (a2 / 255)))
 
             char = f"\x1b[38;2;{r1};{g1};{b1}m\x1b[48;2;{r2};{g2};{b2}m▀\x1b[0m"
             row_str.append(char)
@@ -99,10 +82,7 @@ def render_to_terminal(img: Image.Image, max_w: int, max_h: int) -> None:
 def main() -> None:
     parser = argparse.ArgumentParser(description="Terminal Image Viewer (timg clone)")
     parser.add_argument(
-        "inputs",
-        nargs="*",
-        type=Path,
-        help="Files or directories to display (defaults to current dir recursively)",
+        "inputs", nargs="*", type=Path, help="Files or directories to display (defaults to current dir recursively)"
     )
     parser.add_argument("-W", "--width", type=int, default=None, help="Max terminal columns")
     parser.add_argument("-H", "--height", type=int, default=None, help="Max terminal rows")

@@ -49,11 +49,7 @@ def flatten_directory(directory="."):
         except Exception as e:
             print(f"Error moving {path}: {e}")
     print(f"\nMoved {moved_count} file(s), {renamed_count} renamed due to collisions")
-    all_dirs = sorted(
-        (p for p in root.rglob("*") if p.is_dir()),
-        key=lambda p: len(p.parts),
-        reverse=True,
-    )
+    all_dirs = sorted((p for p in root.rglob("*") if p.is_dir()), key=lambda p: len(p.parts), reverse=True)
     removed_dirs = 0
     for subdir in all_dirs:
         try:

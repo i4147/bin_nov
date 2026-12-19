@@ -1,23 +1,23 @@
 #!/data/data/com.termux/files/usr/bin/env python
 
-"""extract_fa.py — extract unique Persian words from text files.
+"""
+extract_fa.py — extract unique Persian words from text files.
 
-Walks the current directory (".") with a generator-style filesystem walker,
-skips binary files (via the `binaryornot` package), extracts Persian words
-with the `spasy` package tokenizer, and writes the sorted unique words to
-``fa.txt`` (one word per line).
+Walks the current directory (".") with a generator-style filesystem
+walker, skips binary files (via the `binaryornot` package), extracts
+Persian words with the `spasy` package tokenizer, and writes the
+sorted unique words to fa.txt (one word per line).
 
-Files are processed in parallel by 4 worker processes; a progress bar is
-rendered with `rich`.
+Files are processed in parallel by 4 worker processes; a progress bar
+is rendered with `rich`.
 
 Usage:
-    python extract_fa.py                 # walk ".", write ./fa.txt
-    python extract_fa.py -o out/fa.txt   # custom output path
-    python extract_fa.py -j 4            # number of workers (default 4)
-    python extract_fa.py --min-len 2     # drop 1-char tokens
+    python extract_fa.py # walk ".", write ./fa.txt python
+    extract_fa.py -o out/fa.txt # custom output path python
+    extract_fa.py -j 4 # number of workers (default 4) python
+    extract_fa.py --min-len 2 # drop 1-char tokens Requirements: pip
+    install spasy binaryornot rich
 
-Requirements:
-    pip install spasy binaryornot rich
 """
 
 from __future__ import annotations
@@ -132,20 +132,8 @@ def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description="Extract unique Persian words from text files under a directory.")
     ap.add_argument("root", nargs="?", default=".", help="directory to walk (default: .)")
     ap.add_argument("-o", "--output", default=OUTPUT_DEFAULT, help="output file (default: fa.txt)")
-    ap.add_argument(
-        "-j",
-        "--jobs",
-        type=int,
-        default=4,
-        help="number of worker processes (default: 4)",
-    )
-    ap.add_argument(
-        "-m",
-        "--min-len",
-        type=int,
-        default=1,
-        help="minimum word length to keep (default: 1)",
-    )
+    ap.add_argument("-j", "--jobs", type=int, default=4, help="number of worker processes (default: 4)")
+    ap.add_argument("-m", "--min-len", type=int, default=1, help="minimum word length to keep (default: 1)")
     args = ap.parse_args(argv)
 
     # collect the file list first so the progress bar has a total; the

@@ -1,44 +1,41 @@
 #!/data/data/com.termux/files/usr/bin/env python
 """
-dh_tools.py — unified CLI for working with the ``dh`` package.
+dh_tools.py — unified CLI for working with the dh package.
 
-Subcommands
------------
-  reverse   Replace locally-copied dh function definitions with imports
-            (i.e. "de-duplicate" your file against the dh package).
-  inline    The opposite: take ``from dh import X`` and paste X's source
-            back into the file, together with any local imports it needs.
-  usage     Scan a directory of Python scripts and report dh usage.
+Subcommands ----------- reverse Replace locally-copied dh function
+definitions with imports (i.e.
+"de-duplicate" your file against the dh package). inline The opposite:
+take from dh import X and paste X's source back into the file,
+together with any local imports it needs. usage Scan a directory of
+Python scripts and report dh usage.
 
-Mapping from original scripts
------------------------------
-  dh_reverse.py     ->  dh_tools.py reverse --match normalized
-  fixdh.py          ->  dh_tools.py reverse --match raw --prune-imports --apply
-  reverse_inline.py ->  dh_tools.py reverse --match raw --import-style module
-  inline_dh.py      ->  dh_tools.py inline --apply
-  dh_usage.py       ->  dh_tools.py usage
+Mapping from original scripts -----------------------------
+dh_reverse.py -> dh_tools.py reverse --match normalized fixdh.py ->
+dh_tools.py reverse --match raw --prune-imports --apply
+reverse_inline.py -> dh_tools.py reverse --match raw --import-style
+module inline_dh.py -> dh_tools.py inline --apply dh_usage.py ->
+dh_tools.py usage
 
-Examples
---------
-  # Dry-run: which functions in ./src could be replaced by dh imports?
-  python dh_tools.py reverse src/
+Examples -------- # Dry-run: which functions in ./src could be
+replaced by dh imports? python dh_tools.py reverse src/
 
-  # Actually rewrite the files (flat import style).
-  python dh_tools.py reverse src/ --apply
+# Actually rewrite the files (flat import style). python dh_tools.py
+reverse src/ --apply
 
-  # fixdh.py-style run: raw matching + prune unused imports, writes in place.
-  python dh_tools.py reverse ~/bin --match raw --prune-imports --apply
+# fixdh.py-style run: raw matching + prune unused imports, writes in
+place. python dh_tools.py reverse ~/bin --match raw --prune-imports
+--apply
 
-  # reverse_inline.py-style: keep per-module import paths.
-  python dh_tools.py reverse ~/bin --match raw --import-style module --apply
+# reverse_inline.py-style: keep per-module import paths. python
+dh_tools.py reverse ~/bin --match raw --import-style module --apply
 
-  # Inline dh imports back into the code.
-  python dh_tools.py inline script.py --apply
+# Inline dh imports back into the code. python dh_tools.py inline
+script.py --apply
 
-  # Usage report.
-  python dh_tools.py usage --bin-dir ~/bin
+# Usage report. python dh_tools.py usage --bin-dir ~/bin
 
-Requires Python 3.9+ (uses ``ast.unparse``).
+Requires Python 3.9+ (uses ast.unparse).
+
 """
 
 from __future__ import annotations
@@ -139,11 +136,7 @@ def _build_dh_map(dh_path: Path, match: str) -> dict[str, tuple[str, str]]:
     return result
 
 
-def _insert_dh_imports(
-    source: str,
-    matched: dict[str, str],
-    style: str,
-) -> str:
+def _insert_dh_imports(source: str, matched: dict[str, str], style: str) -> str:
     try:
         tree = ast.parse(source)
     except SyntaxError:
@@ -212,13 +205,7 @@ def _prune_unused_imports(source: str) -> str:
 
 
 def _apply_reverse_to_file(
-    path: Path,
-    dh_map: dict[str, tuple[str, str]],
-    match: str,
-    import_style: str,
-    apply: bool,
-    prune: bool,
-    debug: bool,
+    path: Path, dh_map: dict[str, tuple[str, str]], match: str, import_style: str, apply: bool, prune: bool, debug: bool
 ) -> tuple[Path, bool, str]:
     source, tree = _read_and_parse(path)
     if tree is None or source is None:
@@ -292,16 +279,7 @@ def cmd_reverse(args: argparse.Namespace) -> int:
     print(f"Processing {len(files)} Python files...\n")
 
     worker_args = [
-        (
-            f,
-            dh_map,
-            args.match,
-            args.import_style,
-            args.write,
-            args.prune_imports,
-            args.verbose,
-        )
-        for f in files
+        (f, dh_map, args.match, args.import_style, args.write, args.prune_imports, args.verbose) for f in files
     ]
 
     updated = 0
@@ -467,11 +445,7 @@ def _inline_file(path: Path, dh_map: dict[str, Path], apply: bool) -> tuple[Path
     new_source = "".join(lines[:insert_at]) + insertion + "".join(lines[insert_at:])
 
     if not apply:
-        return (
-            path,
-            True,
-            f"Would inline {sorted(dh_names)} in {path.name}",
-        )
+        return (path, True, f"Would inline {sorted(dh_names)} in {path.name}")
 
     path.write_text(new_source, encoding="utf-8")
     return (path, True, f"Inlined {sorted(dh_names)} in {path.name}")
@@ -576,10 +550,7 @@ def _count_dh_calls(py_file: Path, names: set[str]) -> dict[str, int]:
 
 
 def _format_usage_report(
-    bin_dir: Path,
-    per_file: list[tuple[str, dict[str, int]]],
-    per_function: dict[str, dict[str, int]],
-    dh_name: str,
+    bin_dir: Path, per_file: list[tuple[str, dict[str, int]]], per_function: dict[str, dict[str, int]], dh_name: str
 ) -> str:
     lines: list[str] = []
     lines.append("=" * 40)
@@ -666,25 +637,14 @@ def _build_parser() -> argparse.ArgumentParser:
             "usage (report calls)."
         ),
     )
+    parser.add_argument("-v", "--verbose", action="store_true", help="Enable debug logging and per-file match details.")
     parser.add_argument(
-        "-v",
-        "--verbose",
-        action="store_true",
-        help="Enable debug logging and per-file match details.",
-    )
-    parser.add_argument(
-        "--workers",
-        type=int,
-        default=DEFAULT_WORKERS,
-        help=f"Number of worker processes (default: {DEFAULT_WORKERS}).",
+        "--workers", type=int, default=DEFAULT_WORKERS, help=f"Number of worker processes (default: {DEFAULT_WORKERS})."
     )
 
     sub = parser.add_subparsers(dest="command", required=True)
 
-    r = sub.add_parser(
-        "reverse",
-        help="Replace locally-copied dh functions with `from dh import ...`.",
-    )
+    r = sub.add_parser("reverse", help="Replace locally-copied dh functions with `from dh import ...`.")
     r.add_argument(
         "paths",
         nargs="*",
@@ -692,12 +652,7 @@ def _build_parser() -> argparse.ArgumentParser:
         default=[Path.cwd()],
         help="Files or directories to process (default: current directory).",
     )
-    r.add_argument(
-        "-w",
-        "--write",
-        action="store_true",
-        help="Write changes in place (default: dry-run).",
-    )
+    r.add_argument("-w", "--write", action="store_true", help="Write changes in place (default: dry-run).")
     r.add_argument(
         "--match",
         choices=["normalized", "raw"],
@@ -719,15 +674,10 @@ def _build_parser() -> argparse.ArgumentParser:
         ),
     )
     r.add_argument(
-        "--prune-imports",
-        action="store_true",
-        help="Remove top-level imports that become unused (fixdh behaviour).",
+        "--prune-imports", action="store_true", help="Remove top-level imports that become unused (fixdh behaviour)."
     )
     r.add_argument(
-        "--dh-path",
-        type=Path,
-        default=DEFAULT_DH_PATH,
-        help=f"Path to the dh package (default: {DEFAULT_DH_PATH}).",
+        "--dh-path", type=Path, default=DEFAULT_DH_PATH, help=f"Path to the dh package (default: {DEFAULT_DH_PATH})."
     )
     r.add_argument(
         "--skip-file",
@@ -736,10 +686,7 @@ def _build_parser() -> argparse.ArgumentParser:
         help=(f"Filename to skip (can repeat). Default: {sorted(DEFAULT_SKIP)}."),
     )
 
-    i = sub.add_parser(
-        "inline",
-        help="Inline `from dh import X` imports into the file source.",
-    )
+    i = sub.add_parser("inline", help="Inline `from dh import X` imports into the file source.")
     i.add_argument(
         "paths",
         nargs="*",
@@ -747,28 +694,14 @@ def _build_parser() -> argparse.ArgumentParser:
         default=[Path.cwd()],
         help="Files or directories to process (default: current directory).",
     )
+    i.add_argument("-w", "--write", action="store_true", help="Write changes in place (default: dry-run).")
     i.add_argument(
-        "-w",
-        "--write",
-        action="store_true",
-        help="Write changes in place (default: dry-run).",
-    )
-    i.add_argument(
-        "--dh-path",
-        type=Path,
-        default=DEFAULT_DH_PATH,
-        help=f"Path to the dh package (default: {DEFAULT_DH_PATH}).",
+        "--dh-path", type=Path, default=DEFAULT_DH_PATH, help=f"Path to the dh package (default: {DEFAULT_DH_PATH})."
     )
 
-    u = sub.add_parser(
-        "usage",
-        help="Scan a directory of Python scripts and report dh usage.",
-    )
+    u = sub.add_parser("usage", help="Scan a directory of Python scripts and report dh usage.")
     u.add_argument(
-        "--bin-dir",
-        type=Path,
-        default=DEFAULT_BIN_DIR,
-        help=f"Directory to scan (default: {DEFAULT_BIN_DIR}).",
+        "--bin-dir", type=Path, default=DEFAULT_BIN_DIR, help=f"Directory to scan (default: {DEFAULT_BIN_DIR})."
     )
     u.add_argument(
         "--report-path",
@@ -776,11 +709,7 @@ def _build_parser() -> argparse.ArgumentParser:
         default=DEFAULT_REPORT_PATH,
         help=f"Path to write the report to (default: {DEFAULT_REPORT_PATH}).",
     )
-    u.add_argument(
-        "--dh-name",
-        default="dh",
-        help="Top-level package name to look for (default: dh).",
-    )
+    u.add_argument("--dh-name", default="dh", help="Top-level package name to look for (default: dh).")
 
     return parser
 
@@ -789,10 +718,7 @@ def main(argv: list[str] | None = None) -> int:
     parser = _build_parser()
     args = parser.parse_args(argv)
 
-    logging.basicConfig(
-        level=logging.DEBUG if args.verbose else logging.INFO,
-        format="%(levelname)s: %(message)s",
-    )
+    logging.basicConfig(level=logging.DEBUG if args.verbose else logging.INFO, format="%(levelname)s: %(message)s")
 
     if args.command == "reverse":
         return cmd_reverse(args)

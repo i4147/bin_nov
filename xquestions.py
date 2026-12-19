@@ -1,10 +1,12 @@
 #!/data/data/com.termux/files/usr/bin/env python
 
 """
-Extract sentences ending with Persian or English question marks into q.txt.
+Extract sentences ending with Persian or English question marks into
+q.txt.
 
-With -m, convert every sentence in the input files into a question sentence
-and save the results to q.txt.
+With -m, convert every sentence in the input files into a question
+sentence and save the results to q.txt.
+
 """
 
 from __future__ import annotations
@@ -16,19 +18,7 @@ from pathlib import Path
 OUTPUT: Path = Path("q.txt")
 
 # Text-based file extensions to scan
-TEXT_EXT: set[str] = {
-    ".txt",
-    ".md",
-    ".csv",
-    ".json",
-    ".xml",
-    ".html",
-    ".htm",
-    ".log",
-    ".py",
-    ".yaml",
-    ".yml",
-}
+TEXT_EXT: set[str] = {".txt", ".md", ".csv", ".json", ".xml", ".html", ".htm", ".log", ".py", ".yaml", ".yml"}
 
 TERMINATORS: str = ".!?؟…"
 
@@ -92,10 +82,7 @@ def main() -> None:
         description="Extract question sentences, or convert all sentences to questions (-m)."
     )
     parser.add_argument(
-        "-m",
-        "--make-questions",
-        action="store_true",
-        help="convert every sentence in the input files into a question",
+        "-m", "--make-questions", action="store_true", help="convert every sentence in the input files into a question"
     )
     args = parser.parse_args()
 

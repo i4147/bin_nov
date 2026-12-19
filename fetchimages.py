@@ -33,19 +33,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Any
 from urllib.parse import unquote, urljoin, urlparse
 
-IMAGE_EXTS: set[str] = {
-    ".jpg",
-    ".jpeg",
-    ".png",
-    ".gif",
-    ".webp",
-    ".bmp",
-    ".svg",
-    ".tif",
-    ".tiff",
-    ".ico",
-    ".avif",
-}
+IMAGE_EXTS: set[str] = {".jpg", ".jpeg", ".png", ".gif", ".webp", ".bmp", ".svg", ".tif", ".tiff", ".ico", ".avif"}
 USER_AGENT: str = "Mozilla/5.0 (compatible; ImageCrawler/1.0)"
 SAFE_RE = re.compile(r"[^A-Za-z0-9._-]+")
 
@@ -135,12 +123,7 @@ def save_image(url: str, data: bytes, out_dir: Path) -> Path:
 
 
 def crawl(
-    start_url: str,
-    out_dir: Path,
-    max_pages: int = 200,
-    max_depth: int = 3,
-    same_host: bool = True,
-    timeout: int = 30,
+    start_url: str, out_dir: Path, max_pages: int = 200, max_depth: int = 3, same_host: bool = True, timeout: int = 30
 ) -> None:
 
     out_dir = Path(out_dir)
@@ -211,19 +194,8 @@ def main() -> int:
 
     ap = argparse.ArgumentParser(description="Recursively download images from a website.")
     ap.add_argument("url", help="Starting URL, e.g. https://example.com/")
-    ap.add_argument(
-        "-o",
-        "--output",
-        default="downloads",
-        help="Output directory (default: ./downloads)",
-    )
-    ap.add_argument(
-        "-m",
-        "--max-pages",
-        type=int,
-        default=200,
-        help="Maximum number of HTML pages to crawl",
-    )
+    ap.add_argument("-o", "--output", default="downloads", help="Output directory (default: ./downloads)")
+    ap.add_argument("-m", "--max-pages", type=int, default=200, help="Maximum number of HTML pages to crawl")
     ap.add_argument("-M", "--max-depth", type=int, default=3, help="Maximum link-following depth")
     ap.add_argument("-a", "--all-hosts", action="store_true", help="Follow links to external hosts too")
     ap.add_argument("-t", "--timeout", type=int, default=30, help="Per-request timeout in seconds")

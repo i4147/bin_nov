@@ -18,10 +18,7 @@ from libcst.codemod.visitors import ApplyTypeAnnotationsVisitor
 class TypeshedSanitizer(cst.CSTTransformer):
     def leave_ImportFrom(self, original_node: cst.ImportFrom, updated_node: cst.ImportFrom) -> cst.CSTNode:
         if original_node.module and cst.helpers.get_full_name_for_node(original_node.module) == "_typeshed":
-            return cst.ImportFrom(
-                module=cst.Name("typing"),
-                names=[cst.ImportAlias(name=cst.Name("Any"))],
-            )
+            return cst.ImportFrom(module=cst.Name("typing"), names=[cst.ImportAlias(name=cst.Name("Any"))])
         return updated_node
 
     def leave_Import(self, original_node: cst.Import, updated_node: cst.Import) -> cst.CSTNode:
@@ -65,12 +62,7 @@ def generate_stub(py_path: Path, output_stub_path: Path, verbose: bool = False) 
             str(py_path),
         ]
         try:
-            result = subprocess.run(
-                cmd,
-                capture_output=True,
-                text=True,
-                check=False,
-            )
+            result = subprocess.run(cmd, capture_output=True, text=True, check=False)
         except Exception as e:
             raise RuntimeError(f"Failed to execute stubgen: {e}") from e
         if result.returncode != 0:
@@ -81,10 +73,7 @@ def generate_stub(py_path: Path, output_stub_path: Path, verbose: bool = False) 
             raise RuntimeError(
                 f"stubgen finished but no .pyi file was generated in output directory. Output: {result.stdout.strip()}"
             )
-        target_stub = next(
-            (s for s in generated_stubs if s.stem == py_path.stem),
-            generated_stubs[0],
-        )
+        target_stub = next((s for s in generated_stubs if s.stem == py_path.stem), generated_stubs[0])
         output_stub_path.parent.mkdir(parents=True, exist_ok=True)
         shutil.copyfile(target_stub, output_stub_path)
     if verbose:
@@ -92,10 +81,7 @@ def generate_stub(py_path: Path, output_stub_path: Path, verbose: bool = False) 
 
 
 def apply_type_annotations(
-    source_code: str,
-    stub_code: str,
-    overwrite_existing: bool = True,
-    use_future_annotations: bool = False,
+    source_code: str, stub_code: str, overwrite_existing: bool = True, use_future_annotations: bool = False
 ) -> str:
     try:
         source_cst = cst.parse_module(source_code)
@@ -211,10 +197,7 @@ def main() -> int:
         ),
         formatter_class=argparse.RawDescriptionHelpFormatter,
     )
-    parser.add_argument(
-        "file",
-        help="Path to the .py source file to annotate (input=sys.argv[1]).",
-    )
+    parser.add_argument("file", help="Path to the .py source file to annotate (input=sys.argv[1]).")
     parser.add_argument(
         "-s",
         "--stub-file",
@@ -222,33 +205,16 @@ def main() -> int:
         help="Path to custom .pyi stub file (defaults to <file>.pyi beside the target file).",
     )
     parser.add_argument(
-        "--no-overwrite",
-        action="store_true",
-        help="Do not overwrite existing type annotations in the source code.",
+        "--no-overwrite", action="store_true", help="Do not overwrite existing type annotations in the source code."
     )
     parser.add_argument(
-        "--future-annotations",
-        action="store_true",
-        help="Enable 'from __future__ import annotations' support.",
+        "--future-annotations", action="store_true", help="Enable 'from __future__ import annotations' support."
     )
+    parser.add_argument("-d", "--diff", action="store_true", help="Show unified diff of modifications.")
     parser.add_argument(
-        "-d",
-        "--diff",
-        action="store_true",
-        help="Show unified diff of modifications.",
+        "-n", "--dry-run", action="store_true", help="Simulate the transformation without modifying the file."
     )
-    parser.add_argument(
-        "-n",
-        "--dry-run",
-        action="store_true",
-        help="Simulate the transformation without modifying the file.",
-    )
-    parser.add_argument(
-        "-q",
-        "--quiet",
-        action="store_true",
-        help="Suppress output messages except errors.",
-    )
+    parser.add_argument("-q", "--quiet", action="store_true", help="Suppress output messages except errors.")
     args = parser.parse_args()
     try:
         annotate_file(

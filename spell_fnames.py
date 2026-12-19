@@ -85,10 +85,7 @@ def scan(root: Path, checker, autofix: bool):
                 if new_stem != stem:
                     new_path = path.with_name(new_stem + path.suffix)
                     if new_path.exists():
-                        print(
-                            f"  [skip] target already exists: {new_path.name}",
-                            file=sys.stderr,
-                        )
+                        print(f"  [skip] target already exists: {new_path.name}", file=sys.stderr)
                     else:
                         path.rename(new_path)
                         print(f"  -> renamed to: {new_path.name}")
@@ -98,17 +95,9 @@ def scan(root: Path, checker, autofix: bool):
 
 def main():
     parser = argparse.ArgumentParser(description="Detect misspelled words in filenames recursively.")
+    parser.add_argument("path", nargs="?", default=".", help="Root directory to scan (default: current directory)")
     parser.add_argument(
-        "path",
-        nargs="?",
-        default=".",
-        help="Root directory to scan (default: current directory)",
-    )
-    parser.add_argument(
-        "-a",
-        "--autofix",
-        action="store_true",
-        help="Automatically rename files using best spelling suggestions",
+        "-a", "--autofix", action="store_true", help="Automatically rename files using best spelling suggestions"
     )
     args = parser.parse_args()
     root = Path(args.path).resolve()

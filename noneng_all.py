@@ -186,17 +186,10 @@ def main() -> None:
     )
     parser.add_argument("root", nargs="?", default=".", help="Root directory to scan (default: .)")
     parser.add_argument(
-        "-b",
-        "--backend",
-        choices=list(BACKENDS),
-        default="pycld2",
-        help="Language detection backend (default: pycld2)",
+        "-b", "--backend", choices=list(BACKENDS), default="pycld2", help="Language detection backend (default: pycld2)"
     )
     parser.add_argument(
-        "-o",
-        "--only-non-english",
-        action="store_true",
-        help="Only print files detected as non-English",
+        "-o", "--only-non-english", action="store_true", help="Only print files detected as non-English"
     )
     args = parser.parse_args()
 

@@ -23,12 +23,7 @@ CASCADE_NAMES: tuple[str, ...] = (
     "frontalface_default.xml",
     "frontalface_alt.xml",
 )
-SEXY_LABELS: frozenset[str] = frozenset({
-    "FEMALE_BREAST_COVERED",
-    "BUTTOCKS_COVERED",
-    "BELLY",
-    "ARMPITS",
-})
+SEXY_LABELS: frozenset[str] = frozenset({"FEMALE_BREAST_COVERED", "BUTTOCKS_COVERED", "BELLY", "ARMPITS"})
 PORN_LABELS: frozenset[str] = frozenset({
     "FEMALE_GENITALIA_EXPOSED",
     "FEMALE_BREAST_EXPOSED",
@@ -174,12 +169,7 @@ def cmd_box_faces(args: argparse.Namespace) -> int:
     height: int = int(capture.get(cv2.CAP_PROP_FRAME_HEIGHT))
     fps: float = float(capture.get(cv2.CAP_PROP_FPS)) or 25.0
     args.output.parent.mkdir(parents=True, exist_ok=True)
-    writer = cv2.VideoWriter(
-        str(args.output),
-        cv2.VideoWriter_fourcc(*args.fourcc),
-        fps,
-        (width, height),
-    )
+    writer = cv2.VideoWriter(str(args.output), cv2.VideoWriter_fourcc(*args.fourcc), fps, (width, height))
     frames: int = 0
     total_faces: int = 0
     while True:
@@ -277,13 +267,7 @@ def build_parser() -> argparse.ArgumentParser:
     br = sub.add_parser("brightness", help="Mostly-dark vs mostly-bright")
     br.add_argument("target", type=Path, help="Image file or directory")
     br.add_argument("-d", "--dark-threshold", type=int, default=50, help="Luma below = dark (default: 50)")
-    br.add_argument(
-        "-R",
-        "--ratio-threshold",
-        type=float,
-        default=0.6,
-        help="Dark ratio cutoff (default: 0.6)",
-    )
+    br.add_argument("-R", "--ratio-threshold", type=float, default=0.6, help="Dark ratio cutoff (default: 0.6)")
     br.add_argument("-s", "--sort-dir", type=Path, default=None, help="Also copy into label subdirs here")
     br.set_defaults(handler=cmd_brightness)
     fa = sub.add_parser("faces", help="Count faces; collect the faceless ones")

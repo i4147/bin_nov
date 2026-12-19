@@ -73,12 +73,7 @@ def get_tables(conn: sqlite3.Connection, include_internal: bool = False) -> list
 
 
 def write_table_array(
-    conn: sqlite3.Connection,
-    table: str,
-    fp: TextIO,
-    blob_fn: Callable[[bytes], Any],
-    indent: int,
-    ensure_ascii: bool,
+    conn: sqlite3.Connection, table: str, fp: TextIO, blob_fn: Callable[[bytes], Any], indent: int, ensure_ascii: bool
 ) -> None:
 
     nl = "\n" if indent else ""
@@ -94,12 +89,7 @@ def write_table_array(
             break
         for row in batch:
             obj = {c: encode_value(v, blob_fn) for c, v in zip(cols, row)}
-            text = json.dumps(
-                obj,
-                ensure_ascii=ensure_ascii,
-                indent=indent or None,
-                separators=separators,
-            )
+            text = json.dumps(obj, ensure_ascii=ensure_ascii, indent=indent or None, separators=separators)
             if indent:
                 text = text.replace("\n", "\n" + pad2)
             fp.write(("[" if first else ",") + nl + pad2 + text)
@@ -147,18 +137,7 @@ def convert_sqlite_to_json(
     with tempfile.TemporaryDirectory(dir=out_dir, prefix=".sqlite2json_") as tmp:
         tmp_dir = Path(tmp)
         frags = {t: tmp_dir / f"{i}.part" for i, t in enumerate(tables)}
-        tasks = [
-            (
-                str(db_path),
-                t,
-                str(frags[t]),
-                blob_encoding,
-                text_errors,
-                indent,
-                ensure_ascii,
-            )
-            for t in tables
-        ]
+        tasks = [(str(db_path), t, str(frags[t]), blob_encoding, text_errors, indent, ensure_ascii) for t in tables]
         workers = min(jobs, len(tasks))
         if workers > 1:
             pool = ProcessPoolExecutor(max_workers=workers)
@@ -209,12 +188,7 @@ def main(argv: list[str] | None = None) -> int:
 
     parser = argparse.ArgumentParser(description="Convert a SQLite database to JSON.")
     parser.add_argument("database", type=Path, help="SQLite database file")
-    parser.add_argument(
-        "-o",
-        "--output",
-        type=Path,
-        help="Output JSON file (default: <database>.json)",
-    )
+    parser.add_argument("-o", "--output", type=Path, help="Output JSON file (default: <database>.json)")
     parser.add_argument(
         "-b",
         "--blob-encoding",
@@ -223,18 +197,9 @@ def main(argv: list[str] | None = None) -> int:
         help="How to encode BLOB values (default: base64)",
     )
     parser.add_argument(
-        "-i",
-        "--indent",
-        type=int,
-        default=2,
-        help="JSON indentation, 0 for compact output (default: 2)",
+        "-i", "--indent", type=int, default=2, help="JSON indentation, 0 for compact output (default: 2)"
     )
-    parser.add_argument(
-        "-e",
-        "--ensure-ascii",
-        action="store_true",
-        help="Escape non-ASCII characters in JSON",
-    )
+    parser.add_argument("-e", "--ensure-ascii", action="store_true", help="Escape non-ASCII characters in JSON")
     parser.add_argument(
         "-t",
         "--text-errors",
@@ -242,18 +207,8 @@ def main(argv: list[str] | None = None) -> int:
         default="replace",
         help="How to handle invalid UTF-8 text (default: replace)",
     )
-    parser.add_argument(
-        "-I",
-        "--include-internal",
-        action="store_true",
-        help="Include sqlite internal tables",
-    )
-    parser.add_argument(
-        "-f",
-        "--fail-fast",
-        action="store_true",
-        help="Stop at first table error",
-    )
+    parser.add_argument("-I", "--include-internal", action="store_true", help="Include sqlite internal tables")
+    parser.add_argument("-f", "--fail-fast", action="store_true", help="Stop at first table error")
     args = parser.parse_args(argv)
     if not args.database.is_file():
         print(f"Error: database file not found: {args.database}", file=sys.stderr)

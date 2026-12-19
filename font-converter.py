@@ -1,11 +1,12 @@
 #!/data/data/com.termux/files/usr/bin/env python
 
-"""Convert font files in the current directory to WOFF, WOFF2, or TTF.
+"""
+Convert font files in the current directory to WOFF, WOFF2, or TTF.
 
 Usage:
-    python fontconv.py -t woff
-    python fontconv.py -t woff2 --keep
+    python fontconv.py -t woff python fontconv.py -t woff2 --keep
     python fontconv.py -t ttf
+
 """
 
 from __future__ import annotations
@@ -90,19 +91,8 @@ def main() -> int:
     from dh import cprint, get_files, mpf
 
     parser = argparse.ArgumentParser(description="Convert .otf/.ttf/.woff/.woff2 files in the current directory.")
-    parser.add_argument(
-        "-t",
-        "--target",
-        required=True,
-        choices=TARGETS,
-        help="output format: woff, woff2, or ttf",
-    )
-    parser.add_argument(
-        "-k",
-        "--keep",
-        action="store_true",
-        help="keep source files after successful conversion",
-    )
+    parser.add_argument("-t", "--target", required=True, choices=TARGETS, help="output format: woff, woff2, or ttf")
+    parser.add_argument("-k", "--keep", action="store_true", help="keep source files after successful conversion")
     args = parser.parse_args()
 
     files = [Path(f) for f in get_files(CWD, ext=SOURCE_EXTS) if Path(f).suffix.lower() != f".{args.target}"]

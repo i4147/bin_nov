@@ -4,46 +4,44 @@ snippetforge.py — Unified code-snippet extractor.
 
 Merges the behavior of seven standalone scripts into one CLI.
 
-    Original script           ->  Merged command
-    ------------------------      ---------------------------------------------
-    23line.py                 ->  python snippetforge.py head
-    code_snip_extractor.py    ->  python snippetforge.py snips
-    excode.py                 ->  python snippetforge.py md-blocks --naming block
-    extcode_md.py             ->  python snippetforge.py md-blocks --naming block
-    exmd.py                   ->  python snippetforge.py md-blocks --naming lines --include-unclosed
-    xpy_code.py               ->  python snippetforge.py pytext
-    pycodex.py                ->  python snippetforge.py html
+Original script -> Merged command ------------------------
+--------------------------------------------- 23line.py -> python
+snippetforge.py head code_snip_extractor.py -> python snippetforge.py
+snips excode.py -> python snippetforge.py md-blocks --naming block
+extcode_md.py -> python snippetforge.py md-blocks --naming block
+exmd.py -> python snippetforge.py md-blocks --naming lines
+--include-unclosed xpy_code.py -> python snippetforge.py pytext
+pycodex.py -> python snippetforge.py html
 
-Usage examples
---------------
-    # First 23 lines of every source file under cwd, deduped into all.txt
-    python snippetforge.py head
+Usage examples -------------- # First 23 lines of every source file
+under cwd, deduped into all.txt python snippetforge.py head
 
-    # First 50 lines of all .py/.h under ./src, into snippets.txt
-    python snippetforge.py head --root ./src --lines 50 --ext .py .h -o snippets.txt
+# First 50 lines of all .py/.h under ./src, into snippets.txt python
+snippetforge.py head --root ./src --lines 50 --ext .py .h -o
+snippets.txt
 
-    # Markdown → one file per fenced block, excode/extcode_md compatible
-    python snippetforge.py md-blocks ./docs --naming block -o output
+# Markdown → one file per fenced block, excode/extcode_md compatible
+python snippetforge.py md-blocks ./docs --naming block -o output
 
-    # Markdown → line-range-named files, exmd compatible (includes unclosed)
-    python snippetforge.py md-blocks ./docs --naming lines --include-unclosed
+# Markdown → line-range-named files, exmd compatible (includes
+unclosed) python snippetforge.py md-blocks ./docs --naming lines
+--include-unclosed
 
-    # Fenced + doctest snippets with line numbers (code_snip_extractor style)
-    python snippetforge.py snips . -w 8 -o output
+# Fenced + doctest snippets with line numbers (code_snip_extractor
+style) python snippetforge.py snips . -w 8 -o output
 
-    # Python blocks from md/txt/html/PKGINFO
-    python snippetforge.py pytext . -w 8 -o extracted_code
+# Python blocks from md/txt/html/PKGINFO python snippetforge.py pytext
+. -w 8 -o extracted_code
 
-    # HTML scraping (requires: requests, beautifulsoup4, loguru)
-    python snippetforge.py html -f page.html
-    python snippetforge.py html -p ./html_docs -w 4
-    python snippetforge.py html -u https://example.com/page.html
+# HTML scraping (requires: requests, beautifulsoup4, loguru) python
+snippetforge.py html -f page.html python snippetforge.py html -p
+./html_docs -w 4 python snippetforge.py html -u
+https://example.com/page.html
 
-Third-party dependencies
-------------------------
-Only the ``html`` subcommand requires extra packages:
-    pip install requests beautifulsoup4 loguru
-Everything else uses the standard library only.
+Third-party dependencies ------------------------ Only the html
+subcommand requires extra packages: pip install requests
+beautifulsoup4 loguru Everything else uses the standard library only.
+
 """
 
 from __future__ import annotations
@@ -57,17 +55,7 @@ from multiprocessing import Pool
 from pathlib import Path
 from typing import Iterable, Iterator, Sequence
 
-SOURCE_CODE_EXTS: frozenset[str] = frozenset({
-    ".py",
-    ".h",
-    ".c",
-    ".cpp",
-    ".cc",
-    ".cxx",
-    ".hh",
-    ".hpp",
-    ".hxx",
-})
+SOURCE_CODE_EXTS: frozenset[str] = frozenset({".py", ".h", ".c", ".cpp", ".cc", ".cxx", ".hh", ".hpp", ".hxx"})
 
 LANG_TO_EXT: dict[str, str] = {
     "python": ".py",
@@ -116,10 +104,7 @@ LANG_TO_EXT: dict[str, str] = {
     "markdown": ".md",
 }
 
-FENCE_RE = re.compile(
-    r"```(?P<lang>[A-Za-z0-9_+\-.]*)[ \t]*\n(?P<code>.*?)(?<=\n)```",
-    re.DOTALL | re.IGNORECASE,
-)
+FENCE_RE = re.compile(r"```(?P<lang>[A-Za-z0-9_+\-.]*)[ \t]*\n(?P<code>.*?)(?<=\n)```", re.DOTALL | re.IGNORECASE)
 
 FENCE_OPEN_RE = re.compile(r"^```+(\w*)")
 
@@ -201,12 +186,7 @@ def _parse_fenced_lines(text: str, include_unclosed: bool) -> list[dict]:
         stripped = line.strip()
         if stripped.startswith("```"):
             if in_block:
-                blocks.append({
-                    "language": lang,
-                    "start_line": start,
-                    "end_line": i,
-                    "content": "\n".join(buf),
-                })
+                blocks.append({"language": lang, "start_line": start, "end_line": i, "content": "\n".join(buf)})
                 in_block = False
                 buf = []
                 lang = ""
@@ -220,12 +200,7 @@ def _parse_fenced_lines(text: str, include_unclosed: bool) -> list[dict]:
             buf.append(line)
 
     if in_block and include_unclosed:
-        blocks.append({
-            "language": lang,
-            "start_line": start,
-            "end_line": len(lines),
-            "content": "\n".join(buf),
-        })
+        blocks.append({"language": lang, "start_line": start, "end_line": len(lines), "content": "\n".join(buf)})
     return blocks
 
 
@@ -428,13 +403,9 @@ def cmd_snips(args: argparse.Namespace) -> int:
 
 
 PY_FENCE_RE = re.compile(r"```python\s*\n(.*?)```", re.DOTALL | re.IGNORECASE)
-PY_DOCTEST_RE = re.compile(
-    r"(?:^|\n)((?:>>>|\.\.\.).*?)(?=\n\s*\n|\Z)",
-    re.DOTALL | re.MULTILINE,
-)
+PY_DOCTEST_RE = re.compile(r"(?:^|\n)((?:>>>|\.\.\.).*?)(?=\n\s*\n|\Z)", re.DOTALL | re.MULTILINE)
 PY_TOPLEVEL_RE = re.compile(
-    r"(?:^|\n)((?:import\s+\w+|from\s+\w+\s+import|def\s+\w+|class\s+\w+).*?)(?=\n\s*\n|\Z)",
-    re.DOTALL | re.MULTILINE,
+    r"(?:^|\n)((?:import\s+\w+|from\s+\w+\s+import|def\s+\w+|class\s+\w+).*?)(?=\n\s*\n|\Z)", re.DOTALL | re.MULTILINE
 )
 
 
@@ -586,10 +557,7 @@ HTML_PY_REGEXES: tuple[re.Pattern[str], ...] = tuple(
     )
 )
 
-HTML_FILENAME_RE = re.compile(
-    r"#\s*(?:filename|name|file)\s*:?\s*([\w\-._]+\.py)",
-    re.IGNORECASE,
-)
+HTML_FILENAME_RE = re.compile(r"#\s*(?:filename|name|file)\s*:?\s*([\w\-._]+\.py)", re.IGNORECASE)
 
 HTML_PY_MARKERS: tuple[str, ...] = ("def ", "import ", "class ", "if __name__")
 
@@ -837,10 +805,7 @@ def cmd_html(args: argparse.Namespace) -> int:
         import loguru  # noqa: F401
         import requests  # noqa: F401
     except ImportError as exc:
-        print(
-            f"html subcommand requires: requests, beautifulsoup4, loguru ({exc})",
-            file=sys.stderr,
-        )
+        print(f"html subcommand requires: requests, beautifulsoup4, loguru ({exc})", file=sys.stderr)
         return 2
 
     output_dir = Path(args.output)
@@ -891,31 +856,14 @@ def build_parser() -> argparse.ArgumentParser:
     )
     sub = parser.add_subparsers(dest="command", required=True)
 
-    p_head = sub.add_parser(
-        "head",
-        help="Extract first N lines of source files, dedupe (was 23line.py)",
-    )
+    p_head = sub.add_parser("head", help="Extract first N lines of source files, dedupe (was 23line.py)")
     p_head.add_argument("--root", default=".", help="Root directory to scan (default: cwd)")
-    p_head.add_argument(
-        "-n",
-        "--lines",
-        type=int,
-        default=23,
-        help="Number of lines per file (default: 23)",
-    )
+    p_head.add_argument("-n", "--lines", type=int, default=23, help="Number of lines per file (default: 23)")
     p_head.add_argument("-o", "--output", default="all.txt", help="Output file (default: all.txt)")
-    p_head.add_argument(
-        "--ext",
-        nargs="+",
-        default=sorted(SOURCE_CODE_EXTS),
-        help="Extensions to include",
-    )
+    p_head.add_argument("--ext", nargs="+", default=sorted(SOURCE_CODE_EXTS), help="Extensions to include")
     p_head.set_defaults(func=cmd_head)
 
-    p_md = sub.add_parser(
-        "md-blocks",
-        help="Extract fenced code blocks from Markdown (excode / exmd / extcode_md)",
-    )
+    p_md = sub.add_parser("md-blocks", help="Extract fenced code blocks from Markdown (excode / exmd / extcode_md)")
     p_md.add_argument("paths", nargs="*", help="Files or dirs to scan (default: cwd)")
     p_md.add_argument("-o", "--output", default="output", help="Output directory (default: output)")
     p_md.add_argument(
@@ -932,25 +880,16 @@ def build_parser() -> argparse.ArgumentParser:
         "'wide' → *.md, *.markdown, *.metadata and PKGINFO/METADATA (exmd)",
     )
     p_md.add_argument(
-        "--include-unclosed",
-        action="store_true",
-        help="Only with --naming lines: also emit unterminated blocks",
+        "--include-unclosed", action="store_true", help="Only with --naming lines: also emit unterminated blocks"
     )
     p_md.set_defaults(func=cmd_md_blocks)
 
     p_snips = sub.add_parser(
-        "snips",
-        help="Extract fenced + doctest snippets with line numbers (code_snip_extractor.py)",
+        "snips", help="Extract fenced + doctest snippets with line numbers (code_snip_extractor.py)"
     )
     p_snips.add_argument("paths", nargs="*", help="Files or dirs to scan (default: cwd)")
     p_snips.add_argument("-o", "--output", default="output", help="Output directory (default: output)")
-    p_snips.add_argument(
-        "-w",
-        "--workers",
-        type=int,
-        default=4,
-        help="Number of worker processes (default: 4)",
-    )
+    p_snips.add_argument("-w", "--workers", type=int, default=4, help="Number of worker processes (default: 4)")
     p_snips.add_argument(
         "--ext",
         nargs="+",
@@ -959,24 +898,10 @@ def build_parser() -> argparse.ArgumentParser:
     )
     p_snips.set_defaults(func=cmd_snips)
 
-    p_py = sub.add_parser(
-        "pytext",
-        help="Extract Python blocks from md/txt/html/PKGINFO (xpy_code.py)",
-    )
+    p_py = sub.add_parser("pytext", help="Extract Python blocks from md/txt/html/PKGINFO (xpy_code.py)")
     p_py.add_argument("paths", nargs="*", help="Files or dirs to scan (default: cwd)")
-    p_py.add_argument(
-        "-o",
-        "--output",
-        default="extracted_code",
-        help="Output directory (default: extracted_code)",
-    )
-    p_py.add_argument(
-        "-w",
-        "--workers",
-        type=int,
-        default=8,
-        help="Number of worker processes (default: 8)",
-    )
+    p_py.add_argument("-o", "--output", default="extracted_code", help="Output directory (default: extracted_code)")
+    p_py.add_argument("-w", "--workers", type=int, default=8, help="Number of worker processes (default: 8)")
     p_py.set_defaults(func=cmd_pytext)
 
     p_html = sub.add_parser(
@@ -987,19 +912,8 @@ def build_parser() -> argparse.ArgumentParser:
     grp.add_argument("-f", "--file", help="A single HTML file")
     grp.add_argument("-p", "--path", help="Directory of HTML files")
     grp.add_argument("-u", "--url", help="URL to fetch HTML from")
-    p_html.add_argument(
-        "-o",
-        "--output",
-        default="./output",
-        help="Output directory (default: ./output)",
-    )
-    p_html.add_argument(
-        "-w",
-        "--workers",
-        type=int,
-        default=8,
-        help="Number of worker processes (default: 8)",
-    )
+    p_html.add_argument("-o", "--output", default="./output", help="Output directory (default: ./output)")
+    p_html.add_argument("-w", "--workers", type=int, default=8, help="Number of worker processes (default: 8)")
     p_html.set_defaults(func=cmd_html)
 
     return parser

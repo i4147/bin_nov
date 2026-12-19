@@ -104,17 +104,10 @@ if __name__ == "__main__":
     )
     parser.add_argument("file", help="Path to the text file to check")
     parser.add_argument(
-        "-a",
-        "--autofix",
-        action="store_true",
-        help="Automatically correct misspelled words in the file",
+        "-a", "--autofix", action="store_true", help="Automatically correct misspelled words in the file"
     )
     parser.add_argument(
-        "-p",
-        "--processes",
-        type=int,
-        default=None,
-        help="Number of processes to use (defaults to CPU count)",
+        "-p", "--processes", type=int, default=None, help="Number of processes to use (defaults to CPU count)"
     )
     args = parser.parse_args()
     process_file(args.file, args.autofix, args.processes)

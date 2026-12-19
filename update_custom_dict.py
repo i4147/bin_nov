@@ -103,10 +103,7 @@ def _make_spacy() -> Callable[..., Any]:
     import spacy
 
     try:
-        nlp = spacy.load(
-            "en_core_web_sm",
-            disable=["ner", "parser", "lemmatizer", "tagger", "attribute_ruler"],
-        )
+        nlp = spacy.load("en_core_web_sm", disable=["ner", "parser", "lemmatizer", "tagger", "attribute_ruler"])
     except OSError:
         nlp = spacy.blank("en")
 
@@ -213,12 +210,7 @@ def main() -> None:
     from dh import BINARY_EXT, atomic_write
 
     parser = argparse.ArgumentParser()
-    parser.add_argument(
-        "-t",
-        "--tokenizer",
-        choices=tuple(TOKENIZER_FACTORIES),
-        default="nltk",
-    )
+    parser.add_argument("-t", "--tokenizer", choices=tuple(TOKENIZER_FACTORIES), default="nltk")
     args = parser.parse_args()
     skip = {DICT_PATH.resolve(), JSON_PATH.resolve()}
     candidates = []
@@ -243,11 +235,7 @@ def main() -> None:
     counter = Counter()
     if paths:
         procs = min(8, mp.cpu_count() or 1)
-        with mp.Pool(
-            processes=procs,
-            initializer=_init_worker,
-            initargs=(args.tokenizer,),
-        ) as pool:
+        with mp.Pool(processes=procs, initializer=_init_worker, initargs=(args.tokenizer,)) as pool:
             for c in pool.imap_unordered(process_file, paths, chunksize=1):
                 counter.update(c)
     from spellchecker import SpellChecker
@@ -256,10 +244,7 @@ def main() -> None:
     known = spell.word_frequency.words()
     custom = {w: c for w, c in counter.items() if w not in known}
     words_sorted = sorted(custom)
-    atomic_write(
-        DICT_PATH,
-        "\n".join(words_sorted) + ("\n" if words_sorted else ""),
-    )
+    atomic_write(DICT_PATH, "\n".join(words_sorted) + ("\n" if words_sorted else ""))
     pairs = sorted(custom.items(), key=lambda kv: (-kv[1], kv[0]))
     write_json_stream(JSON_PATH, pairs)
     print(f"Tokenizer:                        {args.tokenizer}")

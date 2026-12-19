@@ -8,13 +8,7 @@ from pathlib import Path
 
 
 def run_git(*args: str, cwd: Path) -> str:
-    result = subprocess.run(
-        ["git", *args],
-        cwd=cwd,
-        capture_output=True,
-        text=True,
-        check=False,
-    )
+    result = subprocess.run(["git", *args], cwd=cwd, capture_output=True, text=True, check=False)
     if result.returncode != 0:
         raise RuntimeError(f"git {' '.join(args)} failed: {result.stderr.strip()}")
     return result.stdout
@@ -32,13 +26,7 @@ def get_commit_meta(repo: Path, commit_hash: str) -> dict:
     fmt = "%an%x00%ae%x00%ad%x00%s"
     line = run_git("show", "-s", f"--format={fmt}", commit_hash, cwd=repo).strip()
     author, email, date, subject = line.split("\x00")
-    return {
-        "hash": commit_hash,
-        "author": author,
-        "email": email,
-        "date": date,
-        "subject": subject,
-    }
+    return {"hash": commit_hash, "author": author, "email": email, "date": date, "subject": subject}
 
 
 def get_file_stats(repo: Path, older: str, newer: str) -> list[dict]:

@@ -238,20 +238,13 @@ class StripTransformer(cst.CSTTransformer):
         self.annotations_removed = 0
 
     def leave_TrailingWhitespace(
-        self,
-        original_node: cst.TrailingWhitespace,
-        updated_node: cst.TrailingWhitespace,
+        self, original_node: cst.TrailingWhitespace, updated_node: cst.TrailingWhitespace
     ) -> cst.TrailingWhitespace:
         comment = original_node.comment
         if comment is None:
             return updated_node
         position = self.get_metadata(PositionProvider, original_node)
-        if is_protected_comment(
-            comment.value,
-            position.start.line,
-            self.options.remove_protected_comments,
-            False,
-        ):
+        if is_protected_comment(comment.value, position.start.line, self.options.remove_protected_comments, False):
             return updated_node
         self.comments_removed += 1
         return updated_node.with_changes(whitespace=cst.SimpleWhitespace(""), comment=None)
@@ -280,9 +273,7 @@ class StripTransformer(cst.CSTTransformer):
         return updated_node
 
     def leave_SimpleStatementLine(
-        self,
-        original_node: cst.SimpleStatementLine,
-        updated_node: cst.SimpleStatementLine,
+        self, original_node: cst.SimpleStatementLine, updated_node: cst.SimpleStatementLine
     ) -> cst.SimpleStatementLine:
         if not self.options.remove_annotations:
             return updated_node
@@ -304,13 +295,7 @@ class StripTransformer(cst.CSTTransformer):
                 )
             else:
                 target = cst.AssignTarget(target=statement.target)
-            new_body.append(
-                cst.Assign(
-                    targets=(target,),
-                    value=statement.value,
-                    semicolon=statement.semicolon,
-                )
-            )
+            new_body.append(cst.Assign(targets=(target,), value=statement.value, semicolon=statement.semicolon))
         if not changed:
             return updated_node
         if not new_body:
@@ -412,10 +397,7 @@ def process_file(item: WorkItem) -> FileResult:
         return result
     except Exception as error:
         return FileResult(
-            path=str(path),
-            status="failed",
-            original_bytes=len(raw),
-            message=f"{type(error).__name__}: {error}",
+            path=str(path), status="failed", original_bytes=len(raw), message=f"{type(error).__name__}: {error}"
         )
 
 
@@ -451,13 +433,7 @@ def scan_paths(
             path = supplied.expanduser().resolve()
             exists = path.exists()
         except (OSError, RuntimeError, ValueError) as error:
-            scan_results.append(
-                FileResult(
-                    path=str(supplied),
-                    status="skipped",
-                    message=f"cannot access: {error}",
-                )
-            )
+            scan_results.append(FileResult(path=str(supplied), status="skipped", message=f"cannot access: {error}"))
             continue
         if not exists:
             scan_results.append(FileResult(path=str(path), status="skipped", message="path does not exist"))
@@ -475,13 +451,7 @@ def scan_paths(
             root = path
             candidates = path.rglob("*") if recursive else path.iterdir()
         else:
-            scan_results.append(
-                FileResult(
-                    path=str(path),
-                    status="skipped",
-                    message="not a regular file or directory",
-                )
-            )
+            scan_results.append(FileResult(path=str(path), status="skipped", message="not a regular file or directory"))
             continue
         try:
             for candidate in candidates:
@@ -509,10 +479,7 @@ def scan_paths(
 
 
 def create_work_items(
-    discovered: Sequence[tuple[Path, Path]],
-    options: TransformOptions,
-    backup: bool,
-    backup_directory: Path | None,
+    discovered: Sequence[tuple[Path, Path]], options: TransformOptions, backup: bool, backup_directory: Path | None
 ) -> list[WorkItem]:
 
     roots = {root for _, root in discovered}
@@ -580,19 +547,12 @@ def format_counts(result: FileResult, show_stats: bool) -> str:
 
 
 def report_results(
-    results: Sequence[FileResult],
-    show_stats: bool,
-    include_diff: bool,
-    json_output: bool,
-    quiet: bool,
+    results: Sequence[FileResult], show_stats: bool, include_diff: bool, json_output: bool, quiet: bool
 ) -> None:
 
     summary = summary_data(results)
     if json_output:
-        payload = {
-            "files": [result_data(result, include_diff) for result in results],
-            "summary": summary,
-        }
+        payload = {"files": [result_data(result, include_diff) for result in results], "summary": summary}
         sys.stdout.write(json.dumps(payload, indent=2, sort_keys=True) + "\n")
         return
     if include_diff:
@@ -642,17 +602,11 @@ def positive_integer(value: str) -> int:
 def build_parser() -> argparse.ArgumentParser:
 
     parser = argparse.ArgumentParser(
-        prog="pystrip",
-        description="Strip selected Python comments, docstrings, and annotations in place.",
+        prog="pystrip", description="Strip selected Python comments, docstrings, and annotations in place."
     )
     parser.add_argument("paths", nargs="*", type=Path, default=[Path()])
     parser.add_argument("-c", "--comments", action="store_true", help="remove all removable comments")
-    parser.add_argument(
-        "-d",
-        "--docstrings",
-        action="store_true",
-        help="remove function and class docstrings",
-    )
+    parser.add_argument("-d", "--docstrings", action="store_true", help="remove function and class docstrings")
     parser.add_argument("-a", "--all", action="store_true", help="remove all selected source metadata")
     parser.add_argument("-n", "--stats", action="store_true", help="show removal counts")
     parser.add_argument("-D", "--dry-run", action="store_true", help="report changes without writing")
@@ -711,18 +665,9 @@ def main(argv: Sequence[str] | None = None) -> int:
         include_diff=arguments.diff,
     )
     discovered, scan_results = scan_paths(
-        arguments.paths,
-        not arguments.no_recursive,
-        arguments.include,
-        arguments.exclude,
-        backup_directory,
+        arguments.paths, not arguments.no_recursive, arguments.include, arguments.exclude, backup_directory
     )
-    work_items = create_work_items(
-        discovered,
-        options,
-        arguments.backup,
-        backup_directory,
-    )
+    work_items = create_work_items(discovered, options, arguments.backup, backup_directory)
     try:
         processed = run_pool(work_items, MAX_WORKERS, arguments.pool_method)
     except Exception as error:

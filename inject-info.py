@@ -1,14 +1,16 @@
 #!/data/data/com.termux/files/usr/bin/env python
 
-"""Inject personal metadata from ``~/.myinfo`` into Python project files.
+"""
+Inject personal metadata from ~/.myinfo into Python project files.
 
 Two engines are bundled:
 
-* ``structured`` — edits ``pyproject.toml``/``setup.cfg``/``setup.py`` in a
-  single project using format-aware parsers (``tomlkit``/``ast``).
-* ``scan`` — walks a directory tree and rewrites ``setup.py``, ``setup.cfg``,
-  ``pyproject.toml``, ``MANIFEST.in``, ``tox.ini`` and ``Pipfile`` with
-  regular-expression based transformations.
+* structured — edits pyproject.toml/setup.cfg/setup.py
+in a single project using format-aware parsers (tomlkit/ast).
+* scan — walks a directory tree and rewrites setup.py,
+setup.cfg, pyproject.toml, MANIFEST.in, tox.ini and
+Pipfile with regular-expression based transformations.
+
 """
 
 from __future__ import annotations
@@ -87,11 +89,7 @@ def load_info(path: Path) -> Info:
     missing = [key for key in REQUIRED_KEYS if not raw.get(key)]
     if missing:
         sys.exit(f"Missing/empty keys in {path}: {missing}")
-    info: Info = {
-        "name": str(raw["name"]),
-        "email": str(raw["email"]),
-        "github_username": str(raw["github_username"]),
-    }
+    info: Info = {"name": str(raw["name"]), "email": str(raw["email"]), "github_username": str(raw["github_username"])}
     if not GITHUB_USER_RE.fullmatch(info["github_username"]):
         sys.exit(f"Invalid github_username: {info['github_username']!r}")
     return info
@@ -102,15 +100,7 @@ def load_info(path: Path) -> Info:
 # ---------------------------------------------------------------------------
 
 
-def _emit(
-    path: Path,
-    plan: Plan,
-    *,
-    dry_run: bool,
-    show_diff: bool,
-    check: bool,
-    quiet: bool,
-) -> bool:
+def _emit(path: Path, plan: Plan, *, dry_run: bool, show_diff: bool, check: bool, quiet: bool) -> bool:
     """Write ``plan`` or preview it. Returns ``True`` when a change is pending."""
 
     from dh import atomic_write
@@ -313,10 +303,7 @@ def plan_setuppy(info: Info, path: Path) -> Plan | None:
         print(f"Warning: {path}: {err}; skipping", file=sys.stderr)
         return None
     if any(kw.arg is None for kw in call.keywords):
-        print(
-            f"Warning: {path}: setup(**kwargs) present; skipping to avoid conflict",
-            file=sys.stderr,
-        )
+        print(f"Warning: {path}: setup(**kwargs) present; skipping to avoid conflict", file=sys.stderr)
         return None
 
     new_values = {
@@ -340,10 +327,7 @@ def plan_setuppy(info: Info, path: Path) -> Plan | None:
     if missing:
         close = _node_end_offset(original, call) - 1
         if close < 0 or original[close] != ")":
-            print(
-                f"Warning: {path}: could not locate closing paren; skipping",
-                file=sys.stderr,
-            )
+            print(f"Warning: {path}: could not locate closing paren; skipping", file=sys.stderr)
             return None
         if call.lineno == call.end_lineno:
             pos = close - 1
@@ -387,40 +371,24 @@ def run_structured(args: argparse.Namespace) -> int:
     """Sub-command: format-aware edits for one project."""
     info = load_info(args.info)
     changed = 0
-    for path, planner in (
-        (args.pyproject, plan_pyproject),
-        (args.setupcfg, plan_setupcfg),
-    ):
+    for path, planner in ((args.pyproject, plan_pyproject), (args.setupcfg, plan_setupcfg)):
         if not path.exists():
             print(f"Skipping {path} (not found)", file=sys.stderr)
             continue
         plan = planner(info, path)
         if plan is not None and _emit(
-            path,
-            plan,
-            dry_run=args.dry_run,
-            show_diff=args.diff,
-            check=args.check,
-            quiet=args.quiet,
+            path, plan, dry_run=args.dry_run, show_diff=args.diff, check=args.check, quiet=args.quiet
         ):
             changed += 1
 
     if args.pyproject.exists() and not args.force_setuppy:
-        print(
-            f"Skipping {args.setuppy} (pyproject.toml present; pass --force-setuppy to override)",
-            file=sys.stderr,
-        )
+        print(f"Skipping {args.setuppy} (pyproject.toml present; pass --force-setuppy to override)", file=sys.stderr)
     elif not args.setuppy.exists():
         print(f"Skipping {args.setuppy} (not found)", file=sys.stderr)
     else:
         plan = plan_setuppy(info, args.setuppy)
         if plan is not None and _emit(
-            args.setuppy,
-            plan,
-            dry_run=args.dry_run,
-            show_diff=args.diff,
-            check=args.check,
-            quiet=args.quiet,
+            args.setuppy, plan, dry_run=args.dry_run, show_diff=args.diff, check=args.check, quiet=args.quiet
         ):
             changed += 1
 
@@ -467,58 +435,25 @@ def build_transformations(info: Info) -> dict[str, list[Transform]]:
         return f'{m.group(1)}"{name} <{email}>"{m.group(3)}'
 
     common: list[Transform] = [
-        (
-            re.compile(r"(?<!git\+)(https?://(?:www\.)?github\.com/)([A-Za-z0-9_.-]+)/"),
-            _gh_user,
-        ),
+        (re.compile(r"(?<!git\+)(https?://(?:www\.)?github\.com/)([A-Za-z0-9_.-]+)/"), _gh_user),
         (re.compile(r"(?<!git\+)(\bgithub\.com/)([A-Za-z0-9_.-]+)/"), _gh_user),
         (re.compile(r"\b([A-Za-z0-9_.-]+)\.github\.io\b"), _gh_io),
     ]
     py: list[Transform] = [
-        (
-            re.compile(r'(?<![.\w])(author[ \t]*=[ \t]*)(["\'])(?:[^"\'\\]|\\.)*\2'),
-            quote_literal(name),
-        ),
-        (
-            re.compile(r'(?<![.\w])(author_email[ \t]*=[ \t]*)(["\'])(?:[^"\'\\]|\\.)*\2'),
-            quote_literal(email),
-        ),
-        (
-            re.compile(r'(?<![.\w])(maintainer[ \t]*=[ \t]*)(["\'])(?:[^"\'\\]|\\.)*\2'),
-            quote_literal(name),
-        ),
-        (
-            re.compile(r'(?<![.\w])(maintainer_email[ \t]*=[ \t]*)(["\'])(?:[^"\'\\]|\\.)*\2'),
-            quote_literal(email),
-        ),
+        (re.compile(r'(?<![.\w])(author[ \t]*=[ \t]*)(["\'])(?:[^"\'\\]|\\.)*\2'), quote_literal(name)),
+        (re.compile(r'(?<![.\w])(author_email[ \t]*=[ \t]*)(["\'])(?:[^"\'\\]|\\.)*\2'), quote_literal(email)),
+        (re.compile(r'(?<![.\w])(maintainer[ \t]*=[ \t]*)(["\'])(?:[^"\'\\]|\\.)*\2'), quote_literal(name)),
+        (re.compile(r'(?<![.\w])(maintainer_email[ \t]*=[ \t]*)(["\'])(?:[^"\'\\]|\\.)*\2'), quote_literal(email)),
     ]
     cfg: list[Transform] = [
-        (
-            re.compile(r'(?m)^([ \t]*author[ \t]*=[ \t]*)(?![ "\']).*$'),
-            bare_value(name),
-        ),
-        (
-            re.compile(r'(?m)^([ \t]*author_email[ \t]*=[ \t]*)(?![ "\']).*$'),
-            bare_value(email),
-        ),
-        (
-            re.compile(r'(?m)^([ \t]*maintainer[ \t]*=[ \t]*)(?![ "\']).*$'),
-            bare_value(name),
-        ),
-        (
-            re.compile(r'(?m)^([ \t]*maintainer_email[ \t]*=[ \t]*)(?![ "\']).*$'),
-            bare_value(email),
-        ),
+        (re.compile(r'(?m)^([ \t]*author[ \t]*=[ \t]*)(?![ "\']).*$'), bare_value(name)),
+        (re.compile(r'(?m)^([ \t]*author_email[ \t]*=[ \t]*)(?![ "\']).*$'), bare_value(email)),
+        (re.compile(r'(?m)^([ \t]*maintainer[ \t]*=[ \t]*)(?![ "\']).*$'), bare_value(name)),
+        (re.compile(r'(?m)^([ \t]*maintainer_email[ \t]*=[ \t]*)(?![ "\']).*$'), bare_value(email)),
     ]
     toml: list[Transform] = [
-        (
-            re.compile(r'(?<![.\w])(author[ \t]*=[ \t]*)(["\'])(?:[^"\'\\]|\\.)*\2'),
-            quote_literal(name),
-        ),
-        (
-            re.compile(r'(?<![.\w])(author_email[ \t]*=[ \t]*)(["\'])(?:[^"\'\\]|\\.)*\2'),
-            quote_literal(email),
-        ),
+        (re.compile(r'(?<![.\w])(author[ \t]*=[ \t]*)(["\'])(?:[^"\'\\]|\\.)*\2'), quote_literal(name)),
+        (re.compile(r'(?<![.\w])(author_email[ \t]*=[ \t]*)(["\'])(?:[^"\'\\]|\\.)*\2'), quote_literal(email)),
         (
             re.compile(r'(\b(?:authors|maintainers)\s*=\s*\[\s*\{\s*name\s*=\s*)(["\'])(?:[^"\'\\]|\\.)*\2'),
             quote_literal(name),
@@ -527,17 +462,9 @@ def build_transformations(info: Info) -> dict[str, list[Transform]]:
             re.compile(r'(\b(?:authors|maintainers)\s*=\s*\[\s*\{[^}]*?\bemail\s*=\s*)(["\'])(?:[^"\'\\]|\\.)*\2'),
             quote_literal(email),
         ),
-        (
-            re.compile(r"(\b(?:authors|maintainers)\s*=\s*\[)([^\]]*)(\])"),
-            _poetry_author,
-        ),
+        (re.compile(r"(\b(?:authors|maintainers)\s*=\s*\[)([^\]]*)(\])"), _poetry_author),
     ]
-    return {
-        ".py": py + common,
-        ".cfg": cfg + common,
-        ".ini": cfg + common,
-        ".toml": toml + common,
-    }
+    return {".py": py + common, ".cfg": cfg + common, ".ini": cfg + common, ".toml": toml + common}
 
 
 def find_target_files(root: Path, extra: Iterable[str] = ()) -> Iterator[Path]:
@@ -583,12 +510,7 @@ def run_scan(args: argparse.Namespace) -> int:
             continue
         plan = plan_scan_file(path, transforms)
         if plan is not None and _emit(
-            path,
-            plan,
-            dry_run=args.dry_run,
-            show_diff=args.diff,
-            check=args.check,
-            quiet=args.quiet,
+            path, plan, dry_run=args.dry_run, show_diff=args.diff, check=args.check, quiet=args.quiet
         ):
             changed += 1
     print()
@@ -612,50 +534,27 @@ def main(argv: Sequence[str] | None = None) -> int:
     sub = parser.add_subparsers(dest="command", required=True)
 
     common = argparse.ArgumentParser(add_help=False)
-    common.add_argument(
-        "-i",
-        "--info",
-        type=Path,
-        default=INFO_PATH,
-        help=f"Path to info file (default: {INFO_PATH})",
-    )
+    common.add_argument("-i", "--info", type=Path, default=INFO_PATH, help=f"Path to info file (default: {INFO_PATH})")
     common.add_argument("-d", "--dry-run", action="store_true", help="Do not write any files, just report")
     common.add_argument("-D", "--diff", action="store_true", help="Print a unified diff of every change")
     common.add_argument(
-        "-c",
-        "--check",
-        action="store_true",
-        help="Exit 1 if any file would change (implies --dry-run)",
+        "-c", "--check", action="store_true", help="Exit 1 if any file would change (implies --dry-run)"
     )
     common.add_argument("-q", "--quiet", action="store_true", help="Suppress per-file status lines")
 
     structured = sub.add_parser("structured", parents=[common], help="Format-aware edits in a single project")
-    structured.add_argument(
-        "-p",
-        "--pyproject",
-        type=Path,
-        default=DEFAULT_PYPROJECT,
-        help="Path to pyproject.toml",
-    )
+    structured.add_argument("-p", "--pyproject", type=Path, default=DEFAULT_PYPROJECT, help="Path to pyproject.toml")
     structured.add_argument("-s", "--setupcfg", type=Path, default=DEFAULT_SETUPCFG, help="Path to setup.cfg")
     structured.add_argument("-S", "--setuppy", type=Path, default=DEFAULT_SETUPPY, help="Path to setup.py")
     structured.add_argument(
-        "-f",
-        "--force-setuppy",
-        action="store_true",
-        help="Inject into setup.py even when pyproject.toml exists",
+        "-f", "--force-setuppy", action="store_true", help="Inject into setup.py even when pyproject.toml exists"
     )
     structured.set_defaults(func=run_structured)
 
     scan = sub.add_parser("scan", parents=[common], help="Regex-based rewrite of a project tree")
     scan.add_argument("project_dir", type=Path, help="Project directory to update")
     scan.add_argument(
-        "-I",
-        "--include",
-        action="append",
-        default=[],
-        metavar="NAME",
-        help="Extra filename to scan (repeatable)",
+        "-I", "--include", action="append", default=[], metavar="NAME", help="Extra filename to scan (repeatable)"
     )
     scan.set_defaults(func=run_scan)
 

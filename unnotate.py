@@ -196,9 +196,7 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Remove Python type annotations from .py files (in-place).")
     parser.add_argument("paths", nargs="*", help="Files or directories to process (default: .)")
     parser.add_argument(
-        "--jobs",
-        action="store_true",
-        help="(ignored) pool size is fixed to 8 as required; flag kept for compatibility",
+        "--jobs", action="store_true", help="(ignored) pool size is fixed to 8 as required; flag kept for compatibility"
     )
     args = parser.parse_args(argv)
     files = gather_py_files(args.paths)

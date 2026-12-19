@@ -30,10 +30,10 @@ def clean_line(line: str) -> str:
 
 def clean_file(path: Path) -> None:
     try:
-        with Path(path).open(encoding="utf-8", errors="ignore") as f:
+        with path.open(encoding="utf-8", errors="ignore") as f:
             lines = f.readlines()
         cleaned_lines = [clean_line(line) for line in lines]
-        with Path(path).open("w", encoding="utf-8") as f:
+        with path.open("w", encoding="utf-8") as f:
             f.writelines(cleaned_lines)
         print(f"✓ Cleaned: {path}")
     except Exception as e:

@@ -1,8 +1,12 @@
 #!/data/data/com.termux/files/usr/bin/env python
 
-"""Normalize permissions under a directory: dirs 755, files 644 or 755.
+"""
+Normalize permissions under a directory: dirs 755, files 644 or 755.
 
-Walks the target recursively; directories become 755, files become 644, or 755 when any executable bit is already set. The target directory itself is included.
+Walks the target recursively; directories become 755, files become
+644, or 755 when any executable bit is already set.
+The target directory itself is included.
+
 """
 
 from __future__ import annotations

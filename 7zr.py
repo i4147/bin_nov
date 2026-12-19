@@ -1,17 +1,23 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""Multi-threaded 7-Zip compression/decompression tool.
+"""
+Multi-threaded 7-Zip compression/decompression tool.
 
-Generate a Python script that compresses and decompresses files and folders
-using py7zr with maximum LZMA2 compression settings (preset 9, 256MB
-dictionary, solid, header compression, 4MB blocks). Use multiprocessing.Pool
-with 8 workers for parallel chunk compression. Provide a CLI with -c/--compress
-(default) and -d/--decompress modes. Chunk large files via mmap at 512KB
-(CHUNK_SIZE), compress small files in memory, and compress folders recursively.
-Only compress files >= 1KB that are not already compressed (.7z, .xz, .gz,
-.bz2, .br, .zst, .zip, .rar). Skip compression when no space is saved. Use
-loguru for logging, pathlib for paths, and full type annotations with
-docstrings. Include a fsz() helper for human-readable file sizes. Use a
-temporary directory under the system temp path named py7zr_temp.
+Generate a Python script that compresses and decompresses files and
+folders using py7zr with maximum LZMA2 compression settings (preset 9,
+256MB dictionary, solid, header compression, 4MB blocks).
+Use multiprocessing.Pool with 8 workers for parallel chunk
+compression.
+Provide a CLI with -c/--compress (default) and -d/--decompress modes.
+Chunk large files via mmap at 512KB (CHUNK_SIZE), compress small files
+in memory, and compress folders recursively.
+Only compress files >= 1KB that are not already compressed (.7z, .xz,
+.gz, .bz2, .br, .zst, .zip, .rar).
+Skip compression when no space is saved.
+Use loguru for logging, pathlib for paths, and full type annotations
+with docstrings.
+Include a fsz() helper for human-readable file sizes.
+Use a temporary directory under the system temp path named py7zr_temp.
+
 """
 
 from __future__ import annotations
@@ -40,16 +46,7 @@ SEVENZ_SETTINGS: Final[dict[str, Any]] = {
     "header_compression": True,
     "block_size": 4 * 1024 * 1024,
 }
-COMPRESSED_EXTENSIONS: Final[tuple[str, ...]] = (
-    ".7z",
-    ".xz",
-    ".gz",
-    ".bz2",
-    ".br",
-    ".zst",
-    ".zip",
-    ".rar",
-)
+COMPRESSED_EXTENSIONS: Final[tuple[str, ...]] = (".7z", ".xz", ".gz", ".bz2", ".br", ".zst", ".zip", ".rar")
 
 _POOL: Pool | None = None
 
@@ -104,10 +101,7 @@ def decompress_file(path: Path) -> bool:
         return False
     out_path = path.with_suffix("")
     try:
-        with (
-            py7zr.SevenZipFile(path, mode="r") as sevenz,
-            tempfile.TemporaryDirectory() as tmpdir,
-        ):
+        with py7zr.SevenZipFile(path, mode="r") as sevenz, tempfile.TemporaryDirectory() as tmpdir:
             sevenz.extractall(path=tmpdir)
             extracted = Path(tmpdir) / out_path.name
             if extracted.exists():
@@ -179,10 +173,7 @@ def compress_chunked(in_path: Path, out_path: Path, file_size: int) -> bool:
         compressed_paths: list[Path | None] = [None] * chunk_count
         pool = _get_pool()
         async_results = []
-        with (
-            in_path.open("rb") as fin,
-            mmap.mmap(fin.fileno(), length=0, access=mmap.ACCESS_READ) as mm,
-        ):
+        with in_path.open("rb") as fin, mmap.mmap(fin.fileno(), length=0, access=mmap.ACCESS_READ) as mm:
             for i in range(chunk_count):
                 start = i * SMALL_FILE_THRESHOLD
                 end = min((i + 1) * SMALL_FILE_THRESHOLD, file_size)
@@ -408,18 +399,8 @@ Examples:
         """,
     )
     group = parser.add_mutually_exclusive_group()
-    group.add_argument(
-        "-c",
-        "--compress",
-        action="store_true",
-        help="Compress files and folders with 7-Zip (default)",
-    )
-    group.add_argument(
-        "-d",
-        "--decompress",
-        action="store_true",
-        help="Decompress .7z files",
-    )
+    group.add_argument("-c", "--compress", action="store_true", help="Compress files and folders with 7-Zip (default)")
+    group.add_argument("-d", "--decompress", action="store_true", help="Decompress .7z files")
     return parser
 
 

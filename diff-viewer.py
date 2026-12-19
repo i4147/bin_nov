@@ -1,10 +1,12 @@
 #!/data/data/com.termux/files/usr/bin/env python
 
 """
-diff_viewer.py - Save the diff between HEAD~N and HEAD as a .diff file,
-then browse it in a colored, paged terminal viewer.
+diff_viewer.py - Save the diff between HEAD~N and HEAD as a .diff
+file, then browse it in a colored, paged terminal viewer.
 
-Requires: pygit2 (pure Python bindings to libgit2; no `git` binary is invoked).
+Requires: pygit2 (pure Python bindings to libgit2; no `git` binary is
+invoked).
+
 """
 
 from __future__ import annotations

@@ -37,11 +37,7 @@ def main() -> int:
     if not sources:
         parser.error("no Python files found")
     options = sc.Options(
-        strip_comments=True,
-        strip_docstrings=True,
-        strip_all=True,
-        remove_module_docstring=True,
-        dry_run=False,
+        strip_comments=True, strip_docstrings=True, strip_all=True, remove_module_docstring=True, dry_run=False
     )
     with tempfile.TemporaryDirectory() as directory:
         root = Path(directory)

@@ -136,11 +136,7 @@ def analyze_imports(source, path=""):
     used_names = name_visitor.used_names
     unused = []
     seen_lines = set()
-    for imported_name, (
-        lineno,
-        col_offset,
-        statement,
-    ) in import_visitor.imports.items():
+    for imported_name, (lineno, col_offset, statement) in import_visitor.imports.items():
         if imported_name in import_visitor.future_imports:
             continue
         if imported_name in import_visitor.type_checking_imports:
@@ -206,10 +202,7 @@ def extract_py_files_from_tar_zst(archive_path):
         if HAS_ZSTD:
             with open(archive_path, "rb") as f:
                 dctx = zstd.ZstdDecompressor()
-                with (
-                    dctx.stream_reader(f) as reader,
-                    tarfile.open(fileobj=reader, mode="r|") as tar,
-                ):
+                with dctx.stream_reader(f) as reader, tarfile.open(fileobj=reader, mode="r|") as tar:
                     for member in tar:
                         if member.isfile() and member.name.endswith(".py"):
                             try:
@@ -242,12 +235,7 @@ def extract_py_files_from_tar_zst(archive_path):
 
 def process_archive_member(virtual_path, source):
     unused, error = analyze_imports(source, virtual_path)
-    return FileReport(
-        path=virtual_path,
-        unused_imports=unused,
-        error=error,
-        file_size=len(source.encode("utf-8")),
-    )
+    return FileReport(path=virtual_path, unused_imports=unused, error=error, file_size=len(source.encode("utf-8")))
 
 
 def _process_py_file_worker(path):
@@ -391,13 +379,7 @@ def autofix_file(path, unused, dry_run=False):
     return (True, None)
 
 
-def print_report(
-    reports,
-    use_color=True,
-    verbose=False,
-    dry_run=False,
-    autofix=False,
-):
+def print_report(reports, use_color=True, verbose=False, dry_run=False, autofix=False):
     if not use_color:
         Colors.disable()
     total_unused = 0
@@ -448,30 +430,13 @@ def main():
         epilog='\nExamples:\n\n  python unused_imports.py\n\n\n  python unused_imports.py src/main.py\n\n\n  python unused_imports.py src/ --autofix\n\n\n  python unused_imports.py src/ --dry-run\n\n\n  python unused_imports.py src/ --exclude "test_.*" --exclude ".*_test\\.py"\n        ',
     )
     parser.add_argument(
-        "paths",
-        nargs="*",
-        default=["."],
-        help="File or directory paths to analyze (default: current directory)",
+        "paths", nargs="*", default=["."], help="File or directory paths to analyze (default: current directory)"
     )
     parser.add_argument("-a", "--autofix", action="store_true", help="Remove unused imports in-place")
-    parser.add_argument(
-        "--dry-run",
-        action="store_true",
-        help="Preview changes without writing (enables --autofix)",
-    )
-    parser.add_argument(
-        "-v",
-        "--verbose",
-        action="store_true",
-        help="Detailed output with per-name breakdown",
-    )
+    parser.add_argument("--dry-run", action="store_true", help="Preview changes without writing (enables --autofix)")
+    parser.add_argument("-v", "--verbose", action="store_true", help="Detailed output with per-name breakdown")
     parser.add_argument("--workers", type=int, default=8, help="Number of parallel workers (default: 8)")
-    parser.add_argument(
-        "--exclude",
-        action="append",
-        default=[],
-        help="Regex pattern to exclude files (repeatable)",
-    )
+    parser.add_argument("--exclude", action="append", default=[], help="Regex pattern to exclude files (repeatable)")
     parser.add_argument("--no-color", action="store_true", help="Disable ANSI color codes")
     args = parser.parse_args()
     if args.dry_run:
@@ -489,13 +454,7 @@ def main():
             reports.extend(pool.map(_process_py_file_worker, py_files))
         if archive_members:
             reports.extend(pool.map(_process_archive_worker, archive_members))
-    print_report(
-        reports,
-        use_color=not args.no_color,
-        verbose=args.verbose,
-        dry_run=args.dry_run,
-        autofix=args.autofix,
-    )
+    print_report(reports, use_color=not args.no_color, verbose=args.verbose, dry_run=args.dry_run, autofix=args.autofix)
     has_unused = any(r.unused_imports for r in reports)
     return 1 if has_unused else 0
 

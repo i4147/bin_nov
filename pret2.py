@@ -1,5 +1,11 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""Format JS/TS/CSS/HTML/JSON files with Prettier: discover matching files under the current directory, run `prettier --write` on each in a multiprocessing pool of 8 workers, move failures into a sibling `error/` folder, and log progress via loguru."""
+"""
+Format JS/TS/CSS/HTML/JSON files with Prettier: discover matching
+files under the current directory, run `prettier --write` on each in a
+multiprocessing pool of 8 workers, move failures into a sibling
+`error/` folder, and log progress via loguru.
+
+"""
 
 import shutil
 import subprocess
@@ -27,11 +33,7 @@ EXTENSIONS: Final[tuple[str, ...]] = (
     ".jsm",
 )
 
-EXCLUDE_PATTERNS: Final[tuple[str, ...]] = (
-    ".min.js",
-    ".min.css",
-    ".d.ts",
-)
+EXCLUDE_PATTERNS: Final[tuple[str, ...]] = (".min.js", ".min.css", ".d.ts")
 
 
 class FormatResult(NamedTuple):
@@ -95,11 +97,7 @@ def format_file(path: Path) -> FormatResult:
         )
         if result.returncode == 0:
             return FormatResult(path, True, None)
-        return FormatResult(
-            path,
-            False,
-            result.stderr or result.stdout or "Unknown error",
-        )
+        return FormatResult(path, False, result.stderr or result.stdout or "Unknown error")
     except Exception as e:
         return FormatResult(path, False, str(e))
 

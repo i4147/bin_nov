@@ -2,30 +2,26 @@
 """
 dedup_tool.py — Unified Python duplicate-detection & refactoring tool.
 
-Merges the behaviours of:
-    check_const.py   →  python dedup_tool.py const     FILE
-    check_dups.py    →  python dedup_tool.py ast       [PATH ...]
-    diduper.py       →  python dedup_tool.py ts        --exclude-self
-    tsdeduper.py     →  python dedup_tool.py ts
-    refactorer.py    →  python dedup_tool.py refactor
+Merges the behaviours of: check_const.py → python dedup_tool.py const
+FILE check_dups.py → python dedup_tool.py ast [PATH ...] diduper.py →
+python dedup_tool.py ts --exclude-self tsdeduper.py → python
+dedup_tool.py ts refactorer.py → python dedup_tool.py refactor
 
-Dependencies:
-    Standard library only for `const`, `ast`, `refactor`.
-    `ts` additionally requires: tree_sitter, tree_sitter_python
+Dependencies: Standard library only for `const`, `ast`, `refactor`.
+`ts` additionally requires: tree_sitter, tree_sitter_python
 
-Examples
---------
-    # Strip duplicate constant definitions from one file, archive them
-    python dedup_tool.py const mymod/constants.py
+Examples -------- # Strip duplicate constant definitions from one
+file, archive them python dedup_tool.py const mymod/constants.py
 
-    # Multi-file AST dedup; keeps first occurrence, moves the rest
-    python dedup_tool.py ast src/ scripts/ --suffix _dups.py
+# Multi-file AST dedup; keeps first occurrence, moves the rest python
+dedup_tool.py ast src/ scripts/ --suffix _dups.py
 
-    # Tree-sitter content dedup across cwd; dump representatives to utils.py
-    python dedup_tool.py ts --output utils.py --exclude-self
+# Tree-sitter content dedup across cwd; dump representatives to
+utils.py python dedup_tool.py ts --output utils.py --exclude-self
 
-    # Extract every top-level def/class/const into output/ package
-    python dedup_tool.py refactor --input-dir . --output-dir output
+# Extract every top-level def/class/const into output/ package python
+dedup_tool.py refactor --input-dir . --output-dir output
+
 """
 
 from __future__ import annotations
@@ -322,14 +318,7 @@ def _ts_collect(path: Path, parser) -> list[Declaration]:
             source = _ts_node_text(src_bytes, node)
             kind = "function" if node.type == "function_definition" else "class"
             out.append(
-                Declaration(
-                    kind,
-                    name,
-                    node.start_point[0] + 1,
-                    node.end_point[0] + 1,
-                    source,
-                    sha256_hex(source),
-                )
+                Declaration(kind, name, node.start_point[0] + 1, node.end_point[0] + 1, source, sha256_hex(source))
             )
         elif node.type in {"expression_statement", "assignment"}:
             assign = node
@@ -345,24 +334,13 @@ def _ts_collect(path: Path, parser) -> list[Declaration]:
                 continue
             source = _ts_node_text(src_bytes, node)
             out.append(
-                Declaration(
-                    "const",
-                    name,
-                    node.start_point[0] + 1,
-                    node.end_point[0] + 1,
-                    source,
-                    sha256_hex(source),
-                )
+                Declaration("const", name, node.start_point[0] + 1, node.end_point[0] + 1, source, sha256_hex(source))
             )
     return out
 
 
 def _ts_write_output(representatives: dict[str, Declaration], out_path: Path) -> None:
-    parts = [
-        "# Auto-generated file",
-        "# Contains duplicate top-level constants, functions, and classes.",
-        "",
-    ]
+    parts = ["# Auto-generated file", "# Contains duplicate top-level constants, functions, and classes.", ""]
     emitted: set[str] = set()
     for h, d in representatives.items():
         if h in emitted:
@@ -380,10 +358,7 @@ def cmd_ts(args: argparse.Namespace) -> int:
     try:
         parser = _ts_make_parser()
     except ImportError as e:
-        print(
-            f"`ts` subcommand requires tree_sitter + tree_sitter_python: {e}",
-            file=sys.stderr,
-        )
+        print(f"`ts` subcommand requires tree_sitter + tree_sitter_python: {e}", file=sys.stderr)
         return 2
 
     roots = args.paths or [Path.cwd()]
@@ -471,16 +446,11 @@ def cmd_refactor(args: argparse.Namespace) -> int:
 
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
-        prog="dedup_tool",
-        description=__doc__,
-        formatter_class=argparse.RawDescriptionHelpFormatter,
+        prog="dedup_tool", description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
     )
     sub = parser.add_subparsers(dest="command", required=True)
 
-    p_const = sub.add_parser(
-        "const",
-        help="Regex-based duplicate-constant removal in a single file.",
-    )
+    p_const = sub.add_parser("const", help="Regex-based duplicate-constant removal in a single file.")
     p_const.add_argument("file", type=Path, help="Python file to dedup in place.")
     p_const.add_argument(
         "--dup-file",
@@ -489,58 +459,27 @@ def build_parser() -> argparse.ArgumentParser:
     )
     p_const.set_defaults(func=cmd_const)
 
-    p_ast = sub.add_parser(
-        "ast",
-        help="AST-based dedup across one or more paths (default: cwd).",
-    )
+    p_ast = sub.add_parser("ast", help="AST-based dedup across one or more paths (default: cwd).")
     p_ast.add_argument("paths", nargs="*", type=Path, help="Files or directories. Empty = walk cwd.")
-    p_ast.add_argument(
-        "--suffix",
-        default="_dups.py",
-        help="Suffix for per-file archive (default: _dups.py).",
-    )
+    p_ast.add_argument("--suffix", default="_dups.py", help="Suffix for per-file archive (default: _dups.py).")
     p_ast.add_argument("--workers", type=int, default=0, help="Parallel workers (0 = auto).")
     p_ast.set_defaults(func=cmd_ast)
 
-    p_ts = sub.add_parser(
-        "ts",
-        help="Tree-sitter content dedup (diduper/tsdeduper).",
-    )
+    p_ts = sub.add_parser("ts", help="Tree-sitter content dedup (diduper/tsdeduper).")
     p_ts.add_argument("paths", nargs="*", type=Path, help="Roots to scan (default: cwd).")
     p_ts.add_argument(
-        "--output",
-        default="utils.py",
-        help="File to write representative duplicates to (default: utils.py).",
+        "--output", default="utils.py", help="File to write representative duplicates to (default: utils.py)."
     )
+    p_ts.add_argument("--exclude", action="append", default=[], metavar="NAME", help="Basename to skip (repeatable).")
     p_ts.add_argument(
-        "--exclude",
-        action="append",
-        default=[],
-        metavar="NAME",
-        help="Basename to skip (repeatable).",
-    )
-    p_ts.add_argument(
-        "--exclude-self",
-        action="store_true",
-        help="Skip the running script's own file (diduper default).",
+        "--exclude-self", action="store_true", help="Skip the running script's own file (diduper default)."
     )
     p_ts.set_defaults(func=cmd_ts)
 
-    p_ref = sub.add_parser(
-        "refactor",
-        help="Extract top-level defs/classes/consts into a package.",
-    )
+    p_ref = sub.add_parser("refactor", help="Extract top-level defs/classes/consts into a package.")
+    p_ref.add_argument("--input-dir", type=Path, default=Path("."), help="Directory to scan (default: .).")
     p_ref.add_argument(
-        "--input-dir",
-        type=Path,
-        default=Path("."),
-        help="Directory to scan (default: .).",
-    )
-    p_ref.add_argument(
-        "--output-dir",
-        type=Path,
-        default=Path("output"),
-        help="Output package directory (default: output).",
+        "--output-dir", type=Path, default=Path("output"), help="Output package directory (default: output)."
     )
     p_ref.set_defaults(func=cmd_refactor)
 

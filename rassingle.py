@@ -1,28 +1,27 @@
 #!/data/data/com.termux/files/usr/bin/env python
 """
-refactor_single_file.py — consolidate a small multi-file Python package into
-a single annotated module.
+refactor_single_file.py — consolidate a small multi-file Python
+package into a single annotated module.
 
-Automates the mechanical parts of the refactor prompt:
-  1. merge every module into one file
-  2. drop Python 2 / six compat
-  3. migrate os.path -> pathlib
-  4. replace ProcessPoolExecutor with multiprocessing.Pool.imap_unordered
-  5. replace stdlib logging with loguru
-  6. emit code with no comments and no docstrings
+Automates the mechanical parts of the refactor prompt: 1. merge every
+module into one file 2. drop Python 2 / six compat 3. migrate os.path
+-> pathlib 4. replace ProcessPoolExecutor with
+multiprocessing.Pool.imap_unordered 5. replace stdlib logging with
+loguru 6. emit code with no comments and no docstrings
 
-Adding PEP 484 annotations where none exist requires type inference and is
-NOT automated — existing annotations are preserved, unannotated code is left
-as-is. Fix those by hand.
+Adding PEP 484 annotations where none exist requires type inference
+and is NOT automated — existing annotations are preserved, unannotated
+code is left as-is.
+Fix those by hand.
 
 Usage:
-    # Directory / single-file mode (walks recursively):
-    python refactor_single_file.py path/to/pkg -o pkg_single.py
-    python refactor_single_file.py some_pkg/some_module.py -o out.py
-    python refactor_single_file.py                    # defaults to CWD
+    # Directory / single-file mode (walks recursively): python
+    refactor_single_file.py path/to/pkg -o pkg_single.py python
+    refactor_single_file.py some_pkg/some_module.py -o out.py python
+    refactor_single_file.py # defaults to CWD # Merged-file mode
+    (single file containing "# File: <path>" headers): python
+    refactor_single_file.py -f merged.py -o out.py
 
-    # Merged-file mode (single file containing "# File: <path>" headers):
-    python refactor_single_file.py -f merged.py -o out.py
 """
 
 from __future__ import annotations
@@ -242,11 +241,7 @@ class SixTransformer(ast.NodeTransformer):
         method = func.attr
         if method in ("iteritems", "iterkeys", "itervalues") and len(node.args) == 1:
             mapped = {"iteritems": "items", "iterkeys": "keys", "itervalues": "values"}[method]
-            return ast.Call(
-                func=ast.Attribute(value=node.args[0], attr=mapped, ctx=ast.Load()),
-                args=[],
-                keywords=[],
-            )
+            return ast.Call(func=ast.Attribute(value=node.args[0], attr=mapped, ctx=ast.Load()), args=[], keywords=[])
         if method == "u" and len(node.args) == 1:
             return node.args[0]
         if method == "string_types" and not node.args:
@@ -307,25 +302,15 @@ class OsPathTransformer(ast.NodeTransformer):
             if len(args) == 1:
                 return base
             return ast.Call(
-                func=ast.Attribute(value=base, attr="joinpath", ctx=ast.Load()),
-                args=list(args[1:]),
-                keywords=[],
+                func=ast.Attribute(value=base, attr="joinpath", ctx=ast.Load()), args=list(args[1:]), keywords=[]
             )
 
         if method in OSPATH_PROPERTY_MAP and len(args) == 1:
-            return ast.Attribute(
-                value=_wrap_path(args[0]),
-                attr=OSPATH_PROPERTY_MAP[method],
-                ctx=ast.Load(),
-            )
+            return ast.Attribute(value=_wrap_path(args[0]), attr=OSPATH_PROPERTY_MAP[method], ctx=ast.Load())
 
         if method in OSPATH_METHOD_MAP and len(args) == 1:
             return ast.Call(
-                func=ast.Attribute(
-                    value=_wrap_path(args[0]),
-                    attr=OSPATH_METHOD_MAP[method],
-                    ctx=ast.Load(),
-                ),
+                func=ast.Attribute(value=_wrap_path(args[0]), attr=OSPATH_METHOD_MAP[method], ctx=ast.Load()),
                 args=[],
                 keywords=[],
             )
@@ -339,9 +324,7 @@ class OsPathTransformer(ast.NodeTransformer):
 
         if method == OSPATH_GETSIZE and len(args) == 1:
             stat_call = ast.Call(
-                func=ast.Attribute(value=_wrap_path(args[0]), attr="stat", ctx=ast.Load()),
-                args=[],
-                keywords=[],
+                func=ast.Attribute(value=_wrap_path(args[0]), attr="stat", ctx=ast.Load()), args=[], keywords=[]
             )
             return ast.Attribute(value=stat_call, attr="st_size", ctx=ast.Load())
 
@@ -359,11 +342,7 @@ class OsPathTransformer(ast.NodeTransformer):
             isinstance(call.func, ast.Attribute) and call.func.attr == "splitext" and self._is_ospath(call.func.value)
         ):
             return node
-        return ast.Attribute(
-            value=_wrap_path(call.args[0]),
-            attr="suffix",
-            ctx=ast.Load(),
-        )
+        return ast.Attribute(value=_wrap_path(call.args[0]), attr="suffix", ctx=ast.Load())
 
 
 _EXECUTOR_NAMES = {"ProcessPoolExecutor", "ThreadPoolExecutor"}
@@ -424,22 +403,14 @@ class ExecutorTransformer(ast.NodeTransformer):
         cleanup = [
             ast.Expr(
                 ast.Call(
-                    func=ast.Attribute(
-                        value=ast.Name(id="_pool", ctx=ast.Load()),
-                        attr="close",
-                        ctx=ast.Load(),
-                    ),
+                    func=ast.Attribute(value=ast.Name(id="_pool", ctx=ast.Load()), attr="close", ctx=ast.Load()),
                     args=[],
                     keywords=[],
                 )
             ),
             ast.Expr(
                 ast.Call(
-                    func=ast.Attribute(
-                        value=ast.Name(id="_pool", ctx=ast.Load()),
-                        attr="join",
-                        ctx=ast.Load(),
-                    ),
+                    func=ast.Attribute(value=ast.Name(id="_pool", ctx=ast.Load()), attr="join", ctx=ast.Load()),
                     args=[],
                     keywords=[],
                 )
@@ -492,29 +463,15 @@ class LoggingTransformer(ast.NodeTransformer):
             return [
                 ast.Expr(
                     ast.Call(
-                        func=ast.Attribute(
-                            value=ast.Name(id="logger", ctx=ast.Load()),
-                            attr="remove",
-                            ctx=ast.Load(),
-                        ),
+                        func=ast.Attribute(value=ast.Name(id="logger", ctx=ast.Load()), attr="remove", ctx=ast.Load()),
                         args=[],
                         keywords=[],
                     )
                 ),
                 ast.Expr(
                     ast.Call(
-                        func=ast.Attribute(
-                            value=ast.Name(id="logger", ctx=ast.Load()),
-                            attr="add",
-                            ctx=ast.Load(),
-                        ),
-                        args=[
-                            ast.Attribute(
-                                value=ast.Name(id="sys", ctx=ast.Load()),
-                                attr="stderr",
-                                ctx=ast.Load(),
-                            )
-                        ],
+                        func=ast.Attribute(value=ast.Name(id="logger", ctx=ast.Load()), attr="add", ctx=ast.Load()),
+                        args=[ast.Attribute(value=ast.Name(id="sys", ctx=ast.Load()), attr="stderr", ctx=ast.Load())],
                         keywords=[ast.keyword(arg="format", value=fmt)],
                     )
                 ),
@@ -529,18 +486,8 @@ class LoggingTransformer(ast.NodeTransformer):
         ):
             return ast.Expr(
                 ast.Call(
-                    func=ast.Attribute(
-                        value=ast.Name(id="logger", ctx=ast.Load()),
-                        attr="add",
-                        ctx=ast.Load(),
-                    ),
-                    args=[
-                        ast.Attribute(
-                            value=ast.Name(id="sys", ctx=ast.Load()),
-                            attr="stderr",
-                            ctx=ast.Load(),
-                        )
-                    ],
+                    func=ast.Attribute(value=ast.Name(id="logger", ctx=ast.Load()), attr="add", ctx=ast.Load()),
+                    args=[ast.Attribute(value=ast.Name(id="sys", ctx=ast.Load()), attr="stderr", ctx=ast.Load())],
                     keywords=[ast.keyword(arg="level", value=call.args[0])],
                 )
             )
@@ -592,11 +539,7 @@ def _module_imports_path_bare(module: ast.Module) -> bool:
     return False
 
 
-def refactor(
-    modules: list[tuple[str, ast.Module]],
-    output: Path,
-    source_label: str,
-) -> None:
+def refactor(modules: list[tuple[str, ast.Module]], output: Path, source_label: str) -> None:
     merged = merge_modules(modules)
     module = ast.Module(body=merged, type_ignores=[])
 
@@ -639,11 +582,7 @@ def refactor(
 def main(argv: Optional[list[str]] = None) -> int:
     parser = argparse.ArgumentParser(description="Consolidate a multi-file Python package into one module.")
     parser.add_argument(
-        "input",
-        nargs="?",
-        type=Path,
-        default=None,
-        help="package directory or .py file (default: current directory)",
+        "input", nargs="?", type=Path, default=None, help="package directory or .py file (default: current directory)"
     )
     parser.add_argument(
         "-f",
@@ -653,11 +592,7 @@ def main(argv: Optional[list[str]] = None) -> int:
         help="read source from a single merged file containing '# File: <path>' section headers",
     )
     parser.add_argument(
-        "-o",
-        "--output",
-        type=Path,
-        default=None,
-        help="output file (default: <source_name>_single.py in cwd)",
+        "-o", "--output", type=Path, default=None, help="output file (default: <source_name>_single.py in cwd)"
     )
     args = parser.parse_args(argv)
 

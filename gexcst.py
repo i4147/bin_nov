@@ -2,20 +2,21 @@
 """
 Python Entity Extractor
 
-This module provides functionality to extract Python entities (functions, classes, and constants)
-from various sources including:
-- Python source files (.py)
-- Python files without extensions (detected by shebang or content)
-- Archive files (.whl, .zip, .tar.gz, .tgz, .tar.zst, .tar.xz, .tar, .zst)
+This module provides functionality to extract Python entities
+(functions, classes, and constants) from various sources including: -
+Python source files (.py) - Python files without extensions (detected
+by shebang or content) - Archive files (.whl, .zip, .tar.gz, .tgz,
+.tar.zst, .tar.xz, .tar, .zst)
 
-The extracted entities are saved to an output directory, organized by entity type.
+The extracted entities are saved to an output directory, organized by
+entity type.
 
 Usage:
-    python entity_extractor.py
+    python entity_extractor.py The script will scan the current
+    directory recursively for Python files and archives, extract
+    top-level functions, classes, and constants, and save them to the
+    'output' directory organized by type.
 
-The script will scan the current directory recursively for Python files and archives,
-extract top-level functions, classes, and constants, and save them to the 'output'
-directory organized by type.
 """
 
 from __future__ import annotations
@@ -33,16 +34,7 @@ import libcst as cst
 from libcst.metadata import MetadataWrapper, PositionProvider
 
 OUTPUT_DIR = Path("output")
-ARCHIVE_EXTENSIONS = (
-    ".whl",
-    ".zip",
-    ".tar.gz",
-    ".tgz",
-    ".tar.zst",
-    ".tar.xz",
-    ".tar",
-    ".zst",
-)
+ARCHIVE_EXTENSIONS = (".whl", ".zip", ".tar.gz", ".tgz", ".tar.zst", ".tar.xz", ".tar", ".zst")
 ALLOWED_PYTHON_EXTENSIONS = (".py", "")
 
 
@@ -224,13 +216,7 @@ def process_archive(path: Path) -> list[dict[str, Any]]:
             print(f"Error processing ZIP/WHL archive {path}: {e}")
 
     elif any(path.name.endswith(ext) for ext in [".tar", ".tar.gz", ".tgz", ".tar.zst", ".tar.xz"]):
-        mode_map = {
-            ".tar.gz": "r:gz",
-            ".tgz": "r:gz",
-            ".tar.zst": "r:zst",
-            ".tar.xz": "r:xz",
-            ".tar": "r",
-        }
+        mode_map = {".tar.gz": "r:gz", ".tgz": "r:gz", ".tar.zst": "r:zst", ".tar.xz": "r:xz", ".tar": "r"}
         mode = next((mode_map[ext] for ext in mode_map if path.name.endswith(ext)), "r")
         try:
             with tarfile.open(path, mode) as tf:

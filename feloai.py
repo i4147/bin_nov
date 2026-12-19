@@ -70,12 +70,7 @@ def main():
     try:
         with open(log_file, "a") as log_f:
             process = subprocess.Popen(
-                command,
-                stdout=subprocess.PIPE,
-                stderr=subprocess.STDOUT,
-                text=True,
-                bufsize=1,
-                universal_newlines=True,
+                command, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, bufsize=1, universal_newlines=True
             )
             for line in process.stdout:
                 sys.stdout.write(line)

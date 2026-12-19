@@ -1,36 +1,32 @@
 #!/data/data/com.termux/files/usr/bin/env python
 """
-Wheel Inspector - Unified tool for detecting and managing empty Python wheels.
+Wheel Inspector - Unified tool for detecting and managing empty Python
+wheels.
 
-This script merges functionality from 5 separate scripts into one unified CLI tool.
+This script merges functionality from 5 separate scripts into one
+unified CLI tool.
 
-## Usage Examples:
-    # List empty wheels in current directory (basic method)
-    python wheel_inspector.py check
+## Usage
 
-    # Move empty wheels to custom directory (RECORD method)
-    python wheel_inspector.py move --method record --dest quarantine
+Examples:
+    # List empty wheels in current directory (basic method) python
+    wheel_inspector.py check # Move empty wheels to custom directory
+    (RECORD method) python wheel_inspector.py move --method record
+    --dest quarantine # Scan site-packages for empty installed
+    packages python wheel_inspector.py scan # Full workflow with
+    installed package warnings python wheel_inspector.py all
+    --auto-move-all # Recursive search with extended file extension
+    check python wheel_inspector.py move --recursive --method ext ##
+    Original Script Mappings: ewhl.py -> python wheel_inspector.py
+    move --method basic ewhl2.py -> python wheel_inspector.py all
+    emptypkg.py -> python wheel_inspector.py scan emptywhl.py ->
+    python wheel_inspector.py check --method record
+    find_empty_wheels.py -> python wheel_inspector.py move --recursive
+    --method ext ## Detection Methods: basic - Check for .py files OR
+    non-dist-info files (ewhl.py/ewhl2.py) record - Check RECORD file,
+    all files must be in dist-info (emptypkg.py/emptywhl.py) ext -
+    Check for .py, .so, .pyi files (find_empty_wheels.py)
 
-    # Scan site-packages for empty installed packages
-    python wheel_inspector.py scan
-
-    # Full workflow with installed package warnings
-    python wheel_inspector.py all --auto-move-all
-
-    # Recursive search with extended file extension check
-    python wheel_inspector.py move --recursive --method ext
-
-## Original Script Mappings:
-    ewhl.py              ->  python wheel_inspector.py move --method basic
-    ewhl2.py             ->  python wheel_inspector.py all
-    emptypkg.py          ->  python wheel_inspector.py scan
-    emptywhl.py          ->  python wheel_inspector.py check --method record
-    find_empty_wheels.py ->  python wheel_inspector.py move --recursive --method ext
-
-## Detection Methods:
-    basic  - Check for .py files OR non-dist-info files (ewhl.py/ewhl2.py)
-    record - Check RECORD file, all files must be in dist-info (emptypkg.py/emptywhl.py)
-    ext    - Check for .py, .so, .pyi files (find_empty_wheels.py)
 """
 
 import argparse
@@ -141,10 +137,7 @@ def parse_wheel_name(wheel_path: Path) -> tuple[Optional[str], Optional[str]]:
 def get_installed_packages() -> dict[str, str]:
     try:
         result = subprocess.run(
-            [sys.executable, "-m", "pip", "list", "--format=freeze"],
-            capture_output=True,
-            text=True,
-            check=True,
+            [sys.executable, "-m", "pip", "list", "--format=freeze"], capture_output=True, text=True, check=True
         )
         packages = {}
         for line in result.stdout.strip().split("\n"):
@@ -159,11 +152,7 @@ def get_installed_packages() -> dict[str, str]:
 
 def get_package_info(package_name: str) -> Optional[PackageInfo]:
     try:
-        result = subprocess.run(
-            [sys.executable, "-m", "pip", "show", package_name],
-            capture_output=True,
-            text=True,
-        )
+        result = subprocess.run([sys.executable, "-m", "pip", "show", package_name], capture_output=True, text=True)
         if result.returncode == 0:
             info = {}
             for line in result.stdout.strip().split("\n"):
@@ -179,9 +168,7 @@ def get_package_info(package_name: str) -> Optional[PackageInfo]:
 def get_package_location(package_name: str) -> tuple[Optional[str], bool]:
     try:
         result = subprocess.run(
-            [sys.executable, "-m", "pip", "show", "-f", package_name],
-            capture_output=True,
-            text=True,
+            [sys.executable, "-m", "pip", "show", "-f", package_name], capture_output=True, text=True
         )
         if result.returncode == 0:
             lines = result.stdout.strip().split("\n")
@@ -490,10 +477,7 @@ Examples:
 
     check_parser = subparsers.add_parser("check", help="Check wheels and list empty ones (no moving)")
     check_parser.add_argument(
-        "directory",
-        nargs="?",
-        default=".",
-        help="Directory containing .whl files (default: current directory)",
+        "directory", nargs="?", default=".", help="Directory containing .whl files (default: current directory)"
     )
     check_parser.add_argument(
         "-m",
@@ -508,16 +492,10 @@ Examples:
 
     move_parser = subparsers.add_parser("move", help="Move empty wheels to destination directory")
     move_parser.add_argument(
-        "directory",
-        nargs="?",
-        default=".",
-        help="Directory containing .whl files (default: current directory)",
+        "directory", nargs="?", default=".", help="Directory containing .whl files (default: current directory)"
     )
     move_parser.add_argument(
-        "-d",
-        "--dest",
-        default=DEFAULT_DEST,
-        help=f"Destination subdirectory name (default: '{DEFAULT_DEST}')",
+        "-d", "--dest", default=DEFAULT_DEST, help=f"Destination subdirectory name (default: '{DEFAULT_DEST}')"
     )
     move_parser.add_argument(
         "-m",
@@ -539,26 +517,17 @@ Examples:
         help=f"Detection method for wheel files (default: {DEFAULT_METHOD})",
     )
     scan_parser.add_argument(
-        "-r",
-        "--recursive",
-        action="store_true",
-        help="Search recursively for wheels in current directory",
+        "-r", "--recursive", action="store_true", help="Search recursively for wheels in current directory"
     )
     scan_parser.add_argument("-v", "--verbose", action="store_true", help="Show detailed output")
     scan_parser.set_defaults(func=cmd_scan)
 
     all_parser = subparsers.add_parser("all", help="Full workflow: check wheels, warn about installed, move empty ones")
     all_parser.add_argument(
-        "directory",
-        nargs="?",
-        default=".",
-        help="Directory containing .whl files (default: current directory)",
+        "directory", nargs="?", default=".", help="Directory containing .whl files (default: current directory)"
     )
     all_parser.add_argument(
-        "-d",
-        "--dest",
-        default=DEFAULT_DEST,
-        help=f"Destination subdirectory name (default: '{DEFAULT_DEST}')",
+        "-d", "--dest", default=DEFAULT_DEST, help=f"Destination subdirectory name (default: '{DEFAULT_DEST}')"
     )
     all_parser.add_argument(
         "-m",
@@ -576,15 +545,10 @@ Examples:
         help="Check installed packages (default: True)",
     )
     all_parser.add_argument(
-        "--no-check-installed",
-        dest="check_installed",
-        action="store_false",
-        help="Skip checking installed packages",
+        "--no-check-installed", dest="check_installed", action="store_false", help="Skip checking installed packages"
     )
     all_parser.add_argument(
-        "--auto-move-all",
-        action="store_true",
-        help="Automatically move all empty wheels without prompting",
+        "--auto-move-all", action="store_true", help="Automatically move all empty wheels without prompting"
     )
     all_parser.add_argument("-v", "--verbose", action="store_true", help="Show detailed output")
     all_parser.set_defaults(func=cmd_all)

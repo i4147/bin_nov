@@ -2,36 +2,29 @@
 """
 tpv - a terminal PDF viewer that needs no Python PDF bindings.
 
-Pages are rasterised by shelling out to one of the native PDF renderers
-that Termux ships as prebuilt 32-bit ARM binaries:
+Pages are rasterised by shelling out to one of the native PDF
+renderers that Termux ships as prebuilt 32-bit ARM binaries:
 
-    * Ghostscript          `gs`         (pkg install ghostscript)
-    * poppler              `pdftoppm`   (pkg install poppler)
-    * MuPDF tools          `mutool`     (pkg install mupdf-tools)
+* Ghostscript `gs` (pkg install ghostscript) * poppler `pdftoppm` (pkg
+install poppler) * MuPDF tools `mutool` (pkg install mupdf-tools)
 
 Every one of them can emit a binary PPM (P6) image, which is just an
 ASCII header followed by raw RGB bytes -- so the parser below is pure
-Python and needs no Pillow/numpy.  Each page is then painted into the
-terminal using 24-bit-colour "half block" characters (U+2580): the
-foreground colour paints the upper pixel of a cell, the background
-colour the lower one, doubling the vertical resolution.
+Python and needs no Pillow/numpy.
+Each page is then painted into the terminal using 24-bit-colour "half
+block" characters (U+2580): the foreground colour paints the upper
+pixel of a cell, the background colour the lower one, doubling the
+vertical resolution.
 
 Usage:
-    python tpv.py document.pdf [-p PAGE] [-z ZOOM] [-b BACKEND]
+    python tpv.py document.pdf [-p PAGE] [-z ZOOM] [-b BACKEND] Keys:
+    q / Esc / Ctrl-C quit j / Down scroll down one line k / Up scroll
+    up one line h / Left scroll left l / Right scroll right Space /
+    PgDn / f next screen (next page when already at the bottom) b /
+    PgUp prev screen (prev page when already at the top) n / N / p
+    next / previous page g / Home top of page G / End bottom of page +
+    / - zoom in / out 0 reset zoom and scroll
 
-Keys:
-    q / Esc / Ctrl-C    quit
-    j / Down            scroll down one line
-    k / Up              scroll up one line
-    h / Left            scroll left
-    l / Right           scroll right
-    Space / PgDn / f    next screen (next page when already at the bottom)
-    b / PgUp            prev screen (prev page when already at the top)
-    n / N / p           next / previous page
-    g / Home            top of page
-    G / End             bottom of page
-    + / -               zoom in / out
-    0                   reset zoom and scroll
 """
 
 from __future__ import annotations
@@ -109,11 +102,7 @@ class Renderer:
     CACHE_LIMIT = 6
     BACKENDS = ("gs", "pdftoppm", "mutool")
 
-    INSTALL_HINT = {
-        "gs": "ghostscript",
-        "pdftoppm": "poppler",
-        "mutool": "mupdf-tools",
-    }
+    INSTALL_HINT = {"gs": "ghostscript", "pdftoppm": "poppler", "mutool": "mupdf-tools"}
 
     def __init__(self, path: str, backend: str | None = None) -> None:
         self.path = path
@@ -155,12 +144,7 @@ class Renderer:
 
         if shutil.which("pdfinfo"):
             try:
-                res = subprocess.run(
-                    ["pdfinfo", self.path],
-                    stdout=subprocess.PIPE,
-                    stderr=DEVNULL,
-                    timeout=60,
-                )
+                res = subprocess.run(["pdfinfo", self.path], stdout=subprocess.PIPE, stderr=DEVNULL, timeout=60)
                 m = PAGES_RE.search(res.stdout)
                 if res.returncode == 0 and m:
                     self._count = int(m.group(1))
@@ -170,16 +154,7 @@ class Renderer:
 
         if shutil.which("gs"):
             script = f"{self._ps_string(self.path)} (r) file runpdfbegin pdfpagecount == quit"
-            argv = [
-                "gs",
-                "-q",
-                "-dNODISPLAY",
-                "-dBATCH",
-                "-dNOPAUSE",
-                f"--permit-file-read={self.path}",
-                "-c",
-                script,
-            ]
+            argv = ["gs", "-q", "-dNODISPLAY", "-dBATCH", "-dNOPAUSE", f"--permit-file-read={self.path}", "-c", script]
             try:
                 res = subprocess.run(argv, stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=60)
                 if res.returncode == 0:
@@ -191,12 +166,7 @@ class Renderer:
 
         if shutil.which("mutool"):
             try:
-                res = subprocess.run(
-                    ["mutool", "info", self.path],
-                    stdout=subprocess.PIPE,
-                    stderr=DEVNULL,
-                    timeout=60,
-                )
+                res = subprocess.run(["mutool", "info", self.path], stdout=subprocess.PIPE, stderr=DEVNULL, timeout=60)
                 m = PAGES_RE.search(res.stdout)
                 if res.returncode == 0 and m:
                     self._count = int(m.group(1))
@@ -227,16 +197,7 @@ class Renderer:
             f"{{ {p} pdfgetpage /Rotate get }} {{ 0 }} ifelse == "
             f"quit"
         )
-        argv = [
-            "gs",
-            "-q",
-            "-dNODISPLAY",
-            "-dBATCH",
-            "-dNOPAUSE",
-            f"--permit-file-read={self.path}",
-            "-c",
-            script,
-        ]
+        argv = ["gs", "-q", "-dNODISPLAY", "-dBATCH", "-dNOPAUSE", f"--permit-file-read={self.path}", "-c", script]
         try:
             res = subprocess.run(argv, stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=60)
         except (OSError, subprocess.SubprocessError) as exc:
@@ -333,18 +294,7 @@ class Renderer:
 
     def _run_mutool(self, index: int, width: int) -> bytes:
         out = os.path.join(self._tmp, "page.ppm")
-        argv = [
-            "mutool",
-            "draw",
-            "-F",
-            "ppm",
-            "-o",
-            out,
-            "-w",
-            str(width),
-            self.path,
-            str(index + 1),
-        ]
+        argv = ["mutool", "draw", "-F", "ppm", "-o", out, "-w", str(width), self.path, str(index + 1)]
         res = subprocess.run(argv, stdout=DEVNULL, stderr=subprocess.PIPE, timeout=300)
         if res.returncode != 0:
             raise RenderError(res.stderr.decode("utf-8", "replace").strip() or "mutool draw failed")
@@ -360,11 +310,7 @@ class Renderer:
         if hit is not None:
             return hit
 
-        runner = {
-            "gs": self._run_gs,
-            "pdftoppm": self._run_pdftoppm,
-            "mutool": self._run_mutool,
-        }[self.tool]
+        runner = {"gs": self._run_gs, "pdftoppm": self._run_pdftoppm, "mutool": self._run_mutool}[self.tool]
         try:
             raw = runner(index, width)
         except subprocess.TimeoutExpired:
@@ -642,25 +588,10 @@ class Viewer:
 
 
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(
-        prog="tpv",
-        description="View a PDF file in the terminal.",
-    )
+    parser = argparse.ArgumentParser(prog="tpv", description="View a PDF file in the terminal.")
     parser.add_argument("file", help="path to the PDF file")
-    parser.add_argument(
-        "-p",
-        "--page",
-        type=int,
-        default=1,
-        help="page to open first (1-based, default 1)",
-    )
-    parser.add_argument(
-        "-z",
-        "--zoom",
-        type=float,
-        default=1.0,
-        help="initial zoom factor (default 1.0)",
-    )
+    parser.add_argument("-p", "--page", type=int, default=1, help="page to open first (1-based, default 1)")
+    parser.add_argument("-z", "--zoom", type=float, default=1.0, help="initial zoom factor (default 1.0)")
     parser.add_argument(
         "-b",
         "--backend",

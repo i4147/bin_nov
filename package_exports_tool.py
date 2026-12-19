@@ -188,11 +188,7 @@ def build_parser() -> argparse.ArgumentParser:
     sub = parser.add_subparsers(dest="command", required=True)
     check = sub.add_parser("check", help="Report (and optionally fix) missing exports")
     check.add_argument(
-        "directory",
-        nargs="?",
-        type=Path,
-        default=Path.cwd(),
-        help="Package directory (default: current dir)",
+        "directory", nargs="?", type=Path, default=Path.cwd(), help="Package directory (default: current dir)"
     )
     check.add_argument("-a", "--fix", action="store_true", help="Add missing imports to __init__.py")
     check.add_argument("-d", "--dry-run", action="store_true", help="With --fix, preview without writing")

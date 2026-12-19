@@ -1,7 +1,10 @@
 #!/data/data/com.termux/files/usr/bin/env python
 """
-Auto-build .whl files from extracted PyPI .tar.gz packages in the current directory.
-Each subdirectory containing a setup.py or pyproject.toml is treated as a package.
+Auto-build .whl files from extracted PyPI .tar.gz packages in the
+current directory.
+Each subdirectory containing a setup.py or pyproject.toml is treated
+as a package.
+
 """
 
 import subprocess
@@ -23,15 +26,7 @@ def is_package_dir(path: Path) -> bool:
 def build_wheel(pkg_dir: Path) -> tuple[str, bool, str]:
     try:
         result = subprocess.run(
-            [
-                sys.executable,
-                "-m",
-                "build",
-                "--wheel",
-                "--outdir",
-                str(OUTPUT_DIR),
-                str(pkg_dir),
-            ],
+            [sys.executable, "-m", "build", "--wheel", "--outdir", str(OUTPUT_DIR), str(pkg_dir)],
             capture_output=True,
             text=True,
         )

@@ -61,10 +61,7 @@ def main() -> None:
 
     parser = argparse.ArgumentParser(description="Merge requirements.txt from top-level subdirs.")
     parser.add_argument(
-        "-r",
-        "--remove",
-        action="store_true",
-        help="Remove original requirements.txt files after merging.",
+        "-r", "--remove", action="store_true", help="Remove original requirements.txt files after merging."
     )
     args = parser.parse_args()
     merge_requirements(Path.cwd(), remove_originals=args.remove)

@@ -30,14 +30,21 @@ from typing import TYPE_CHECKING
 # --- normalization -------------------------------------------------------
 
 # Arabic/Persian look-alike characters -> canonical Persian form
+# Arabic yeh      -> Persian yeh
+# alef maksura    -> Persian yeh
+# Arabic kaf      -> Persian kaf
+# ZWNJ -> space (for comparison only)
+# RLM
+# LRM
+# Arabic diacritics (fathatan)
 _CHAR_MAP = str.maketrans({
-    "ي": "ی",  # Arabic yeh      -> Persian yeh
-    "ى": "ی",  # alef maksura    -> Persian yeh
-    "ك": "ک",  # Arabic kaf      -> Persian kaf
-    "\u200c": " ",  # ZWNJ -> space (for comparison only)
-    "\u200f": "",  # RLM
-    "\u200e": "",  # LRM
-    "\u064b": "",  # Arabic diacritics (fathatan)
+    "ي": "ی",
+    "ى": "ی",
+    "ك": "ک",
+    "\u200c": " ",
+    "\u200f": "",
+    "\u200e": "",
+    "\u064b": "",
     "\u064c": "",
     "\u064d": "",
     "\u064e": "",
@@ -146,12 +153,7 @@ def main(argv: list[str] | None = None) -> int:
         "word/translation JSON files. Refuses to overwrite "
         "an existing -o target."
     )
-    parser.add_argument(
-        "files",
-        nargs="+",
-        type=Path,
-        help="one file (converted) or two+ files (merged)",
-    )
+    parser.add_argument("files", nargs="+", type=Path, help="one file (converted) or two+ files (merged)")
     parser.add_argument(
         "-o",
         "--output",
@@ -162,12 +164,7 @@ def main(argv: list[str] | None = None) -> int:
         "defaults to 'merged.json'. Must not already exist.",
     )
     parser.add_argument("-i", "--indent", type=int, default=2, help="JSON indentation (default: 2)")
-    parser.add_argument(
-        "-e",
-        "--ensure-ascii",
-        action="store_true",
-        help="escape non-ASCII characters in output",
-    )
+    parser.add_argument("-e", "--ensure-ascii", action="store_true", help="escape non-ASCII characters in output")
     args = parser.parse_args(argv)
 
     write_kwargs = dict(indent=args.indent, ensure_ascii=args.ensure_ascii)
@@ -191,10 +188,7 @@ def main(argv: list[str] | None = None) -> int:
             target_desc = str(args.output)
 
         total_pairs = sum(len(v) for v in data.values())
-        print(
-            f"Converted {src} -> {target_desc}: {len(data)} words ({total_pairs} translations)",
-            file=sys.stderr,
-        )
+        print(f"Converted {src} -> {target_desc}: {len(data)} words ({total_pairs} translations)", file=sys.stderr)
         return 0
 
     # ---- merge mode ----------------------------------------------------

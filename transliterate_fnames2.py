@@ -143,11 +143,7 @@ def unique_path(path: pathlib.Path, reserved: set[pathlib.Path]) -> pathlib.Path
 
 
 def collect_entries(root: pathlib.Path) -> list[pathlib.Path]:
-    return sorted(
-        root.rglob("*"),
-        key=lambda path: len(path.parts),
-        reverse=True,
-    )
+    return sorted(root.rglob("*"), key=lambda path: len(path.parts), reverse=True)
 
 
 def rename_tree(root: pathlib.Path, dry_run: bool) -> None:
@@ -163,10 +159,7 @@ def rename_tree(root: pathlib.Path, dry_run: bool) -> None:
             new_name = transliterate(original_name)
         if new_name == original_name:
             continue
-        destination = unique_path(
-            entry.parent / new_name,
-            reserved,
-        )
+        destination = unique_path(entry.parent / new_name, reserved)
         reserved.add(destination)
         print(f"{entry} -> {destination}")
         if dry_run:
@@ -180,20 +173,12 @@ def rename_tree(root: pathlib.Path, dry_run: bool) -> None:
 
 def parse_args() -> argparse.Namespace:
 
-    parser = argparse.ArgumentParser(
-        description="Recursively transliterate Persian filenames/directories.",
+    parser = argparse.ArgumentParser(description="Recursively transliterate Persian filenames/directories.")
+    parser.add_argument(
+        "paths", nargs="*", type=pathlib.Path, help="files/directories to process; defaults to current directory"
     )
     parser.add_argument(
-        "paths",
-        nargs="*",
-        type=pathlib.Path,
-        help="files/directories to process; defaults to current directory",
-    )
-    parser.add_argument(
-        "-w",
-        "--write",
-        action="store_true",
-        help="actually rename files/directories; default is dry-run",
+        "-w", "--write", action="store_true", help="actually rename files/directories; default is dry-run"
     )
     return parser.parse_args()
 

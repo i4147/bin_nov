@@ -1,27 +1,27 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""Find, compare, report, copy, move, or delete fuzzy-duplicate files.
+"""
+Find, compare, report, copy, move, or delete fuzzy-duplicate files.
 
-Dependencies:
-    pip install ssdeep xxhash
-    Optional presentation dependencies:
-    pip install tabulate colorama tqdm
+Dependencies: pip install ssdeep xxhash Optional presentation
+dependencies: pip install tabulate colorama tqdm
 
 Examples:
-    python fuzzy_duplicates.py scan 70
-    python fuzzy_duplicates.py scan 70 --profile fsim --action move
-    python fuzzy_duplicates.py scan 70 --profile ssim --action copy --output output
-    python fuzzy_duplicates.py report 70 --format csv
-    python fuzzy_duplicates.py report 70 --format matrix --display
-    python fuzzy_duplicates.py move --root . --output output --threshold 60
+    python fuzzy_duplicates.py scan 70 python fuzzy_duplicates.py scan
+    70 --profile fsim --action move python fuzzy_duplicates.py scan 70
+    --profile ssim --action copy --output output python
+    fuzzy_duplicates.py report 70 --format csv python
+    fuzzy_duplicates.py report 70 --format matrix --display python
+    fuzzy_duplicates.py move --root . --output output --threshold 60
     python fuzzy_duplicates.py scan 50 --profile ssdip --pair-report
+    Original-script mapping: fsim.py -> python fuzzy_duplicates.py
+    scan THRESHOLD --profile fsim --action move ssdip.py -> python
+    fuzzy_duplicates.py scan 50 --profile ssdip --pair-report ssim.py
+    -> python fuzzy_duplicates.py scan THRESHOLD --profile ssim
+    --action copy ssim3.py -> python fuzzy_duplicates.py scan
+    THRESHOLD --profile ssim --action copy ssim2.py -> python
+    fuzzy_duplicates.py report THRESHOLD --format copy ssimove.py ->
+    python fuzzy_duplicates.py move --threshold 60 --min-group-size 2
 
-Original-script mapping:
-    fsim.py   -> python fuzzy_duplicates.py scan THRESHOLD --profile fsim --action move
-    ssdip.py  -> python fuzzy_duplicates.py scan 50 --profile ssdip --pair-report
-    ssim.py   -> python fuzzy_duplicates.py scan THRESHOLD --profile ssim --action copy
-    ssim3.py  -> python fuzzy_duplicates.py scan THRESHOLD --profile ssim --action copy
-    ssim2.py  -> python fuzzy_duplicates.py report THRESHOLD --format copy
-    ssimove.py -> python fuzzy_duplicates.py move --threshold 60 --min-group-size 2
 """
 
 from __future__ import annotations
@@ -85,12 +85,7 @@ class ScanOptions:
     max_bytes: int | None
 
 
-def progress(
-    values: Iterable[Path],
-    *,
-    total: int | None = None,
-    description: str = "",
-) -> Iterable[Path]:
+def progress(values: Iterable[Path], *, total: int | None = None, description: str = "") -> Iterable[Path]:
     if tqdm is None:
         return values
     return tqdm(values, total=total, desc=description)
@@ -107,10 +102,7 @@ def iter_files(options: ScanOptions) -> Iterator[Path]:
             yield root
         return
 
-    for current, directories, filenames in os.walk(
-        root,
-        followlinks=options.include_symlinks,
-    ):
+    for current, directories, filenames in os.walk(root, followlinks=options.include_symlinks):
         directories[:] = [name for name in directories if name not in options.ignored_directories]
 
         current_path = Path(current)
@@ -149,11 +141,7 @@ def hash_file(path: Path, max_bytes: int | None) -> FileHash | None:
     return None
 
 
-def hash_files(
-    paths: Sequence[Path],
-    *,
-    max_bytes: int | None,
-) -> dict[Path, FileHash]:
+def hash_files(paths: Sequence[Path], *, max_bytes: int | None) -> dict[Path, FileHash]:
     result: dict[Path, FileHash] = {}
 
     for path in progress(paths, total=len(paths), description="Hashing"):
@@ -164,9 +152,7 @@ def hash_files(
     return result
 
 
-def exact_duplicate_groups(
-    hashes: Mapping[Path, FileHash],
-) -> dict[str, list[Path]]:
+def exact_duplicate_groups(hashes: Mapping[Path, FileHash]) -> dict[str, list[Path]]:
     groups: defaultdict[str, list[Path]] = defaultdict(list)
 
     for item in hashes.values():
@@ -194,13 +180,7 @@ def fuzzy_groups(
     matched: set[Path] = set()
     groups: list[list[Path]] = []
 
-    for index, first in enumerate(
-        progress(
-            candidates,
-            total=len(candidates),
-            description="Finding similarities",
-        )
-    ):
+    for index, first in enumerate(progress(candidates, total=len(candidates), description="Finding similarities")):
         if first in matched:
             continue
 
@@ -215,10 +195,7 @@ def fuzzy_groups(
             try:
                 score = ssdeep.compare(first_hash, hashes[other].fuzzy)
             except Exception as exc:
-                print(
-                    f"Error comparing {first} and {other}: {exc}",
-                    file=sys.stderr,
-                )
+                print(f"Error comparing {first} and {other}: {exc}", file=sys.stderr)
                 continue
 
             if score >= threshold:
@@ -236,9 +213,7 @@ def fuzzy_groups(
     return groups
 
 
-def print_exact_duplicates(
-    exact_groups: Mapping[str, Sequence[Path]],
-) -> None:
+def print_exact_duplicates(exact_groups: Mapping[str, Sequence[Path]]) -> None:
     if not exact_groups:
         return
 
@@ -259,12 +234,7 @@ def destination_group(output: Path, number: int, prefix: str) -> Path:
     return directory
 
 
-def copy_groups(
-    groups: Sequence[Sequence[Path]],
-    output: Path,
-    *,
-    prefix: str = "similarity_group",
-) -> None:
+def copy_groups(groups: Sequence[Sequence[Path]], output: Path, *, prefix: str = "similarity_group") -> None:
     output.mkdir(parents=True, exist_ok=True)
 
     for number, group in enumerate(groups, start=1):
@@ -281,11 +251,7 @@ def copy_groups(
 
 
 def move_groups(
-    groups: Sequence[Sequence[Path]],
-    output: Path,
-    *,
-    prefix: str = "group",
-    delete_rest: bool = False,
+    groups: Sequence[Sequence[Path]], output: Path, *, prefix: str = "group", delete_rest: bool = False
 ) -> None:
     output.mkdir(parents=True, exist_ok=True)
 
@@ -306,10 +272,7 @@ def move_groups(
             destination = directory / source.name
 
             if destination.exists():
-                print(
-                    f"Skipping existing destination: {destination}",
-                    file=sys.stderr,
-                )
+                print(f"Skipping existing destination: {destination}", file=sys.stderr)
                 continue
 
             try:
@@ -320,11 +283,7 @@ def move_groups(
 
 
 def print_pair_report(
-    groups: Sequence[Sequence[Path]],
-    *,
-    root: Path,
-    hashes: Mapping[Path, FileHash],
-    threshold: int,
+    groups: Sequence[Sequence[Path]], *, root: Path, hashes: Mapping[Path, FileHash], threshold: int
 ) -> None:
     print("\n--- Fuzzy Duplicate Sets ---")
 
@@ -333,28 +292,17 @@ def print_pair_report(
         print(f"\nFile: {first.relative_to(root)}")
 
         for other in group[1:]:
-            score = ssdeep.compare(
-                hashes[first].fuzzy,
-                hashes[other].fuzzy,
-            )
+            score = ssdeep.compare(hashes[first].fuzzy, hashes[other].fuzzy)
             print(f"- Similar: {other.relative_to(root)} (Score: {score})")
 
 
-def write_group_report(
-    groups: Sequence[Sequence[Path]],
-    output: Path,
-    report_format: str,
-) -> None:
+def write_group_report(groups: Sequence[Sequence[Path]], output: Path, report_format: str) -> None:
     output.mkdir(parents=True, exist_ok=True)
 
     if report_format == "csv":
         report_path = output / "similar_report.csv"
 
-        with report_path.open(
-            "w",
-            encoding="utf-8",
-            newline="",
-        ) as file:
+        with report_path.open("w", encoding="utf-8", newline="") as file:
             writer = csv.writer(file)
             writer.writerow(["Group", "File"])
 
@@ -393,13 +341,7 @@ def score_text(score: int | str, threshold: int) -> str:
     return f"{Fore.RED}{text}{Style.RESET_ALL}"
 
 
-def write_similarity_matrix(
-    hashes: Mapping[Path, FileHash],
-    threshold: int,
-    output: Path,
-    *,
-    display: bool,
-) -> None:
+def write_similarity_matrix(hashes: Mapping[Path, FileHash], threshold: int, output: Path, *, display: bool) -> None:
     output.mkdir(parents=True, exist_ok=True)
     paths = list(hashes)
     rows: list[list[str | int]] = [["File", *[str(path) for path in paths]]]
@@ -411,10 +353,7 @@ def write_similarity_matrix(
             if first == second:
                 score: int | str = 100
             else:
-                value = ssdeep.compare(
-                    hashes[first].fuzzy,
-                    hashes[second].fuzzy,
-                )
+                value = ssdeep.compare(hashes[first].fuzzy, hashes[second].fuzzy)
                 score = value if value >= threshold else ""
 
             row.append(score)
@@ -423,11 +362,7 @@ def write_similarity_matrix(
 
     matrix_path = output / "similarity_matrix.csv"
 
-    with matrix_path.open(
-        "w",
-        encoding="utf-8",
-        newline="",
-    ) as file:
+    with matrix_path.open("w", encoding="utf-8", newline="") as file:
         csv.writer(file).writerows(rows)
 
     print(f"Threshold-filtered similarity matrix written to {matrix_path}")
@@ -435,13 +370,7 @@ def write_similarity_matrix(
     if not display:
         return
 
-    display_rows = [
-        [
-            row[0],
-            *[score_text(value, threshold) for value in row[1:]],
-        ]
-        for row in rows[1:]
-    ]
+    display_rows = [[row[0], *[score_text(value, threshold) for value in row[1:]]] for row in rows[1:]]
 
     if tabulate is not None:
         print(tabulate(display_rows, headers=rows[0], tablefmt="grid"))
@@ -454,11 +383,7 @@ def write_similarity_matrix(
         print("|".join(str(value) if value else "." for value in row))
 
 
-def make_scan_options(
-    args: argparse.Namespace,
-    *,
-    profile: str,
-) -> ScanOptions:
+def make_scan_options(args: argparse.Namespace, *, profile: str) -> ScanOptions:
     if profile == "fsim":
         include_symlinks = True
         ignored = frozenset()
@@ -520,12 +445,7 @@ def run_scan(args: argparse.Namespace) -> int:
     )
 
     if args.pair_report:
-        print_pair_report(
-            groups,
-            root=options.root.resolve(),
-            hashes=hashes,
-            threshold=args.threshold,
-        )
+        print_pair_report(groups, root=options.root.resolve(), hashes=hashes, threshold=args.threshold)
 
     if not groups:
         print("No similar files found.")
@@ -538,11 +458,7 @@ def run_scan(args: argparse.Namespace) -> int:
     elif args.action == "move":
         move_groups(groups, Path(args.output))
     elif args.action == "delete":
-        move_groups(
-            groups,
-            Path(args.output),
-            delete_rest=True,
-        )
+        move_groups(groups, Path(args.output), delete_rest=True)
 
     print(f"Processed {len(groups)} similarity groups.")
     return 0
@@ -564,20 +480,10 @@ def run_report(args: argparse.Namespace) -> int:
     print(f"Found {len(paths)} files. Computing hashes...")
     hashes = hash_files(paths, max_bytes=options.max_bytes)
 
-    groups = fuzzy_groups(
-        hashes,
-        args.threshold,
-        exclude_exact_duplicates=args.exclude_exact,
-        minimum_group_size=2,
-    )
+    groups = fuzzy_groups(hashes, args.threshold, exclude_exact_duplicates=args.exclude_exact, minimum_group_size=2)
 
     if args.format == "matrix":
-        write_similarity_matrix(
-            hashes,
-            args.threshold,
-            Path(args.output),
-            display=args.display,
-        )
+        write_similarity_matrix(hashes, args.threshold, Path(args.output), display=args.display)
         return 0
 
     if not groups:
@@ -603,22 +509,13 @@ def run_move(args: argparse.Namespace) -> int:
     print(f"Scanning for fuzzy duplicates in: {options.root.resolve()}")
     hashes = hash_files(paths, max_bytes=options.max_bytes)
 
-    groups = fuzzy_groups(
-        hashes,
-        args.threshold,
-        mark_on_match=False,
-        minimum_group_size=args.min_group_size,
-    )
+    groups = fuzzy_groups(hashes, args.threshold, mark_on_match=False, minimum_group_size=args.min_group_size)
 
     if not groups:
         print("No groups of similar files found that met the criteria.")
         return 0
 
-    move_groups(
-        groups,
-        Path(args.output),
-        prefix="group",
-    )
+    move_groups(groups, Path(args.output), prefix="group")
 
     moved_count = sum(len(group) for group in groups)
     print(f"Moved {moved_count} files into {len(groups)} groups.")
@@ -627,23 +524,9 @@ def run_move(args: argparse.Namespace) -> int:
 
 
 def add_common_scan_arguments(parser: argparse.ArgumentParser) -> None:
-    parser.add_argument(
-        "threshold",
-        type=int,
-        nargs="?",
-        default=70,
-        help="Similarity threshold from 0 through 100.",
-    )
-    parser.add_argument(
-        "--root",
-        default=".",
-        help="Directory or file to scan.",
-    )
-    parser.add_argument(
-        "--output",
-        default="output",
-        help="Output directory.",
-    )
+    parser.add_argument("threshold", type=int, nargs="?", default=70, help="Similarity threshold from 0 through 100.")
+    parser.add_argument("--root", default=".", help="Directory or file to scan.")
+    parser.add_argument("--output", default="output", help="Output directory.")
     parser.add_argument(
         "--profile",
         choices=("fsim", "ssdip", "ssim"),
@@ -651,40 +534,17 @@ def add_common_scan_arguments(parser: argparse.ArgumentParser) -> None:
         help="Compatibility profile for the original scanners.",
     )
     parser.add_argument(
-        "--action",
-        choices=("copy", "move", "delete"),
-        default="copy",
-        help="Action for matched groups.",
+        "--action", choices=("copy", "move", "delete"), default="copy", help="Action for matched groups."
     )
     parser.add_argument(
-        "--include-symlinks",
-        action=argparse.BooleanOptionalAction,
-        default=None,
-        help="Include symbolic links.",
+        "--include-symlinks", action=argparse.BooleanOptionalAction, default=None, help="Include symbolic links."
     )
     parser.add_argument(
-        "--ignore",
-        action="append",
-        default=None,
-        help="Directory name to ignore. Repeat for multiple names.",
+        "--ignore", action="append", default=None, help="Directory name to ignore. Repeat for multiple names."
     )
-    parser.add_argument(
-        "--min-size",
-        type=int,
-        default=None,
-        help="Minimum file size in bytes.",
-    )
-    parser.add_argument(
-        "--max-bytes",
-        type=int,
-        default=None,
-        help="Maximum number of bytes read from each file.",
-    )
-    parser.add_argument(
-        "--exclude-exact",
-        action="store_true",
-        help="Do not fuzzy-compare byte-identical files.",
-    )
+    parser.add_argument("--min-size", type=int, default=None, help="Minimum file size in bytes.")
+    parser.add_argument("--max-bytes", type=int, default=None, help="Maximum number of bytes read from each file.")
+    parser.add_argument("--exclude-exact", action="store_true", help="Do not fuzzy-compare byte-identical files.")
     parser.add_argument(
         "--mark-on-match",
         action=argparse.BooleanOptionalAction,
@@ -698,79 +558,39 @@ def add_common_scan_arguments(parser: argparse.ArgumentParser) -> None:
         default=2,
         help="Minimum number of files in a reported group.",
     )
-    parser.add_argument(
-        "--pair-report",
-        action="store_true",
-        help="Print pair-wise fuzzy matches.",
-    )
-    parser.add_argument(
-        "--print-exact",
-        action="store_true",
-        help="Print exact duplicate groups.",
-    )
+    parser.add_argument("--pair-report", action="store_true", help="Print pair-wise fuzzy matches.")
+    parser.add_argument("--print-exact", action="store_true", help="Print exact duplicate groups.")
 
 
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(description="Find and manage exact and fuzzy duplicate files.")
     subparsers = parser.add_subparsers(dest="command")
 
-    scan_parser = subparsers.add_parser(
-        "scan",
-        help="Scan, compare, and optionally copy, move, or delete groups.",
-    )
+    scan_parser = subparsers.add_parser("scan", help="Scan, compare, and optionally copy, move, or delete groups.")
     add_common_scan_arguments(scan_parser)
-    scan_parser.set_defaults(
-        handler=run_scan,
-        min_size_for_group=2,
-    )
+    scan_parser.set_defaults(handler=run_scan, min_size_for_group=2)
 
-    report_parser = subparsers.add_parser(
-        "report",
-        help="Generate CSV, JSON, or matrix reports.",
-    )
-    report_parser.add_argument(
-        "threshold",
-        type=int,
-        nargs="?",
-        default=70,
-    )
+    report_parser = subparsers.add_parser("report", help="Generate CSV, JSON, or matrix reports.")
+    report_parser.add_argument("threshold", type=int, nargs="?", default=70)
     report_parser.add_argument("--root", default=".")
     report_parser.add_argument("--output", default="output")
-    report_parser.add_argument(
-        "--format",
-        choices=("csv", "json", "matrix"),
-        default="csv",
-    )
+    report_parser.add_argument("--format", choices=("csv", "json", "matrix"), default="csv")
     report_parser.add_argument("--display", action="store_true")
-    report_parser.add_argument(
-        "--include-symlinks",
-        action="store_true",
-    )
-    report_parser.add_argument(
-        "--ignore",
-        action="append",
-        default=list(DEFAULT_IGNORED_DIRECTORIES),
-    )
+    report_parser.add_argument("--include-symlinks", action="store_true")
+    report_parser.add_argument("--ignore", action="append", default=list(DEFAULT_IGNORED_DIRECTORIES))
     report_parser.add_argument("--min-size", type=int, default=0)
     report_parser.add_argument("--max-bytes", type=int, default=None)
     report_parser.add_argument("--exclude-exact", action="store_true")
     report_parser.set_defaults(handler=run_report)
 
-    move_parser = subparsers.add_parser(
-        "move",
-        help="Move fuzzy groups into numbered output directories.",
-    )
+    move_parser = subparsers.add_parser("move", help="Move fuzzy groups into numbered output directories.")
     move_parser.add_argument("--root", default=".")
     move_parser.add_argument("--output", default="output")
     move_parser.add_argument("--threshold", type=int, default=60)
     move_parser.add_argument("--min-group-size", type=int, default=2)
     move_parser.add_argument("--min-size", type=int, default=0)
     move_parser.add_argument("--max-bytes", type=int, default=None)
-    move_parser.add_argument(
-        "--ignore",
-        action="append",
-        default=list(DEFAULT_IGNORED_DIRECTORIES),
-    )
+    move_parser.add_argument("--ignore", action="append", default=list(DEFAULT_IGNORED_DIRECTORIES))
     move_parser.set_defaults(handler=run_move)
 
     return parser

@@ -4,20 +4,18 @@ gdrive_sync.py — Unified Google Drive downloader / syncer.
 
 Merges the behaviours of five near-identical scripts into one CLI.
 
-Originals -> this script
-------------------------
-    gdrive_downloader.py  ->  python gdrive_sync.py download --folder notebooks
-    gdrive_syncer.py      ->  python gdrive_sync.py sync
-    gdrive_syncer2.py     ->  python gdrive_sync.py sync --auth-mode installed
-    gdrive_syncer3.py     ->  python gdrive_sync.py sync --auth-mode manual \
-                                                     --dest /sdcard/GoogleDriveBackup
-    gdrive_syncer4.py     ->  python gdrive_sync.py sync --auth-mode manual \
-                                                     --sanitize \
-                                                     --dest /sdcard/GoogleDriveBackup
+Originals -> this script ------------------------ gdrive_downloader.py
+-> python gdrive_sync.py download --folder notebooks gdrive_syncer.py
+-> python gdrive_sync.py sync gdrive_syncer2.py -> python
+gdrive_sync.py sync --auth-mode installed gdrive_syncer3.py -> python
+gdrive_sync.py sync --auth-mode manual --dest
+/sdcard/GoogleDriveBackup gdrive_syncer4.py -> python gdrive_sync.py
+sync --auth-mode manual --sanitize --dest /sdcard/GoogleDriveBackup
 
-Third-party requirements (install once):
-    pip install google-api-python-client google-auth-oauthlib \
-                google-auth-httplib2 python-dotenv requests
+Third-party requirements (install once): pip install
+google-api-python-client google-auth-oauthlib google-auth-httplib2
+python-dotenv requests
+
 """
 
 from __future__ import annotations
@@ -231,11 +229,7 @@ class DriveClient:
                 done = False
                 while not done:
                     status, done = downloader.next_chunk()
-                    print(
-                        f"\rDownloading {name}: {int(status.progress() * 100)}%",
-                        end="",
-                        flush=True,
-                    )
+                    print(f"\rDownloading {name}: {int(status.progress() * 100)}%", end="", flush=True)
             print(f"\n✓ Downloaded: {name}")
             return True
         except HttpError as err:
@@ -263,12 +257,7 @@ class DriveClient:
 
             if item["mimeType"] == FOLDER_MIME:
                 self.sync_folder(
-                    item["id"],
-                    path,
-                    raw_name,
-                    skip_existing=skip_existing,
-                    sanitize=sanitize,
-                    indent=indent + 1,
+                    item["id"], path, raw_name, skip_existing=skip_existing, sanitize=sanitize, indent=indent + 1
                 )
                 continue
 
@@ -307,13 +296,7 @@ def cmd_download(args: argparse.Namespace) -> int:
         dest = args.dest or os.path.join(os.getcwd(), args.folder)
         os.makedirs(dest, exist_ok=True)
 
-        client.sync_folder(
-            folder["id"],
-            dest,
-            label=args.folder,
-            skip_existing=False,
-            sanitize=args.sanitize,
-        )
+        client.sync_folder(folder["id"], dest, label=args.folder, skip_existing=False, sanitize=args.sanitize)
         print(f"\nSuccessfully downloaded '{args.folder}' to {dest}")
         return 0
     except SystemExit:
@@ -334,21 +317,11 @@ def cmd_sync(args: argparse.Namespace) -> int:
             if not folder:
                 raise SystemExit(f'Folder "{args.folder}" not found in root directory')
             client.sync_folder(
-                folder["id"],
-                dest,
-                label=args.folder,
-                skip_existing=not args.force,
-                sanitize=args.sanitize,
+                folder["id"], dest, label=args.folder, skip_existing=not args.force, sanitize=args.sanitize
             )
         else:
             print("Starting full Google Drive sync...")
-            client.sync_folder(
-                "root",
-                dest,
-                label="My Drive",
-                skip_existing=not args.force,
-                sanitize=args.sanitize,
-            )
+            client.sync_folder("root", dest, label="My Drive", skip_existing=not args.force, sanitize=args.sanitize)
 
         print("\n✅ Sync completed!")
         return 0
@@ -420,43 +393,21 @@ def build_parser() -> argparse.ArgumentParser:
     subparsers = parser.add_subparsers(dest="command", required=True)
 
     p_down = subparsers.add_parser(
-        "download",
-        help="Download a single named folder from Drive root (gdrive_downloader.py).",
+        "download", help="Download a single named folder from Drive root (gdrive_downloader.py)."
     )
     p_down.add_argument("--folder", required=True, help="Folder name directly under Drive root.")
     p_down.add_argument("--dest", default=None, help="Destination directory (default: ./<folder>).")
-    p_down.add_argument(
-        "--sanitize",
-        action="store_true",
-        help="Replace filesystem-unsafe characters in names.",
-    )
+    p_down.add_argument("--sanitize", action="store_true", help="Replace filesystem-unsafe characters in names.")
     _add_auth_arguments(p_down)
     p_down.set_defaults(func=cmd_download)
 
-    p_sync = subparsers.add_parser(
-        "sync",
-        help="Sync the entire Drive or one named folder (gdrive_syncer*.py).",
-    )
+    p_sync = subparsers.add_parser("sync", help="Sync the entire Drive or one named folder (gdrive_syncer*.py).")
+    p_sync.add_argument("--folder", default=None, help="Folder name under root to sync; omit for a full Drive sync.")
     p_sync.add_argument(
-        "--folder",
-        default=None,
-        help="Folder name under root to sync; omit for a full Drive sync.",
+        "--dest", default=DEFAULT_BACKUP_DIR, help=f"Destination directory (default: {DEFAULT_BACKUP_DIR})."
     )
-    p_sync.add_argument(
-        "--dest",
-        default=DEFAULT_BACKUP_DIR,
-        help=f"Destination directory (default: {DEFAULT_BACKUP_DIR}).",
-    )
-    p_sync.add_argument(
-        "--force",
-        action="store_true",
-        help="Re-download files even if they look up to date.",
-    )
-    p_sync.add_argument(
-        "--sanitize",
-        action="store_true",
-        help="Replace filesystem-unsafe characters in names.",
-    )
+    p_sync.add_argument("--force", action="store_true", help="Re-download files even if they look up to date.")
+    p_sync.add_argument("--sanitize", action="store_true", help="Replace filesystem-unsafe characters in names.")
     _add_auth_arguments(p_sync)
     p_sync.set_defaults(func=cmd_sync)
 

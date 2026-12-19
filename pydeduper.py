@@ -48,17 +48,7 @@ except ImportError:
         brotli = None  # type: ignore
         _HAS_BROTLI = False
 
-ARCHIVE_SUFFIXES = (
-    ".zip",
-    ".whl",
-    ".tar",
-    ".tar.gz",
-    ".tar.bz2",
-    ".tar.xz",
-    ".tgz",
-    ".tbz2",
-    ".txz",
-)
+ARCHIVE_SUFFIXES = (".zip", ".whl", ".tar", ".tar.gz", ".tar.bz2", ".tar.xz", ".tgz", ".tbz2", ".txz")
 COMPRESSED_SUFFIXES = (".gz", ".bz2", ".xz", ".lzma", ".zst", ".br")
 PYTHON_SUFFIX = ".py"
 
@@ -337,12 +327,7 @@ def _const_names(node: ast.AST, mode: str) -> list[str]:
     return names
 
 
-def extract_definitions(
-    text: str,
-    origin: str,
-    path: Optional[Path],
-    const_mode: str = "all",
-) -> list[Definition]:
+def extract_definitions(text: str, origin: str, path: Optional[Path], const_mode: str = "all") -> list[Definition]:
     try:
         tree = ast.parse(text, filename=origin)
     except SyntaxError as exc:
@@ -389,11 +374,7 @@ def _worker(payload: tuple[str, str, Optional[Path], str]) -> list[Definition]:
     return extract_definitions(text, origin, path, const_mode)
 
 
-def _collect_all(
-    sources: list[Source],
-    workers: int,
-    const_mode: str,
-) -> list[Definition]:
+def _collect_all(sources: list[Source], workers: int, const_mode: str) -> list[Definition]:
     payloads = [(s.text, s.origin, s.path, const_mode) for s in sources]
     if workers <= 1:
         out: list[Definition] = []
@@ -409,9 +390,7 @@ def _collect_all(
 
 
 def group_duplicates(
-    defs: Iterable[Definition],
-    min_occurs: int = 2,
-    match_mode: str = "content",
+    defs: Iterable[Definition], min_occurs: int = 2, match_mode: str = "content"
 ) -> dict[str, list[Definition]]:
     groups: dict[str, list[Definition]] = defaultdict(list)
     for d in defs:
@@ -532,13 +511,7 @@ def _insert_imports(lines: list[str], imports: list[str]) -> list[str]:
     return lines[:insert_at] + imports + lines[insert_at:]
 
 
-def _patch_file(
-    path: Path,
-    defs: list[Definition],
-    utils_rel: Path,
-    file_map: dict[str, str],
-    dry_run: bool,
-) -> None:
+def _patch_file(path: Path, defs: list[Definition], utils_rel: Path, file_map: dict[str, str], dry_run: bool) -> None:
     try:
         text = path.read_text(encoding="utf-8")
     except OSError as exc:
@@ -614,24 +587,11 @@ def patch_originals(
 
 
 def _add_common_args(p: argparse.ArgumentParser) -> None:
+    p.add_argument("--dir", type=Path, default=Path("."), help="root directory to scan (default: current directory)")
     p.add_argument(
-        "--dir",
-        type=Path,
-        default=Path("."),
-        help="root directory to scan (default: current directory)",
+        "--workers", type=int, default=max(1, cpu_count() - 1), help="number of worker processes (default: cpu_count-1)"
     )
-    p.add_argument(
-        "--workers",
-        type=int,
-        default=max(1, cpu_count() - 1),
-        help="number of worker processes (default: cpu_count-1)",
-    )
-    p.add_argument(
-        "--min-occurs",
-        type=int,
-        default=2,
-        help="minimum occurrences to count as duplicate (default: 2)",
-    )
+    p.add_argument("--min-occurs", type=int, default=2, help="minimum occurrences to count as duplicate (default: 2)")
     p.add_argument(
         "--match-mode",
         choices=("content", "name"),
@@ -644,49 +604,21 @@ def _add_common_args(p: argparse.ArgumentParser) -> None:
         default="all",
         help="which top-level Assign nodes count as constants (default: all)",
     )
+    p.add_argument("--no-archives", action="store_true", help="do not scan zip/tar archives or compressed files")
+    p.add_argument("--utils-dir", type=Path, default=None, help="output directory (default: <root>/utils)")
+    p.add_argument("--func-file", default="funcs.py", help="file name for functions inside utils/ (default: funcs.py)")
     p.add_argument(
-        "--no-archives",
-        action="store_true",
-        help="do not scan zip/tar archives or compressed files",
+        "--class-file", default="classes.py", help="file name for classes inside utils/ (default: classes.py)"
     )
-    p.add_argument(
-        "--utils-dir",
-        type=Path,
-        default=None,
-        help="output directory (default: <root>/utils)",
-    )
-    p.add_argument(
-        "--func-file",
-        default="funcs.py",
-        help="file name for functions inside utils/ (default: funcs.py)",
-    )
-    p.add_argument(
-        "--class-file",
-        default="classes.py",
-        help="file name for classes inside utils/ (default: classes.py)",
-    )
-    p.add_argument(
-        "--const-file",
-        default="const.py",
-        help="file name for constants inside utils/ (default: const.py)",
-    )
+    p.add_argument("--const-file", default="const.py", help="file name for constants inside utils/ (default: const.py)")
     p.add_argument(
         "--log-level",
         choices=("DEBUG", "INFO", "WARNING", "ERROR", "CRITICAL"),
         default="INFO",
         help="logging level (default: INFO)",
     )
-    p.add_argument(
-        "-v",
-        "--verbose",
-        action="store_true",
-        help="shortcut for --log-level DEBUG",
-    )
-    p.add_argument(
-        "--dry-run",
-        action="store_true",
-        help="show what would happen without writing anything",
-    )
+    p.add_argument("-v", "--verbose", action="store_true", help="shortcut for --log-level DEBUG")
+    p.add_argument("--dry-run", action="store_true", help="show what would happen without writing anything")
 
 
 def _resolve_utils_dir(args: argparse.Namespace) -> Path:
@@ -709,9 +641,7 @@ def _load_sources(args: argparse.Namespace) -> list[Source]:
     return sources
 
 
-def _extract_and_group(
-    args: argparse.Namespace,
-) -> tuple[list[Definition], dict[str, list[Definition]]]:
+def _extract_and_group(args: argparse.Namespace) -> tuple[list[Definition], dict[str, list[Definition]]]:
     sources = _load_sources(args)
     if not sources:
         return [], {}
@@ -753,14 +683,7 @@ def cmd_copy(args: argparse.Namespace) -> int:
         return 0
 
     utils_dir = _resolve_utils_dir(args)
-    written = write_utils(
-        groups,
-        utils_dir,
-        args.func_file,
-        args.class_file,
-        args.const_file,
-        dry_run=args.dry_run,
-    )
+    written = write_utils(groups, utils_dir, args.func_file, args.class_file, args.const_file, dry_run=args.dry_run)
     if not written:
         logger.info("nothing new to write")
         return 0
@@ -776,14 +699,7 @@ def cmd_move(args: argparse.Namespace) -> int:
         return 0
 
     utils_dir = _resolve_utils_dir(args)
-    written = write_utils(
-        groups,
-        utils_dir,
-        args.func_file,
-        args.class_file,
-        args.const_file,
-        dry_run=args.dry_run,
-    )
+    written = write_utils(groups, utils_dir, args.func_file, args.class_file, args.const_file, dry_run=args.dry_run)
 
     patchable: dict[str, list[Definition]] = {key: group for key, group in groups.items() if group[0].kind in written}
 
@@ -792,13 +708,7 @@ def cmd_move(args: argparse.Namespace) -> int:
         return 0
 
     patch_originals(
-        patchable,
-        utils_dir,
-        args.dir.resolve(),
-        args.func_file,
-        args.class_file,
-        args.const_file,
-        dry_run=args.dry_run,
+        patchable, utils_dir, args.dir.resolve(), args.func_file, args.class_file, args.const_file, dry_run=args.dry_run
     )
     return 0
 

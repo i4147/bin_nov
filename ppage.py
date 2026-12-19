@@ -51,11 +51,7 @@ def extract_text_by_page(pdf_path: Path, output_dir: Path) -> None:
             atomic_write(output_path, text, encoding="utf-8")
 
 
-def process_pdfs(
-    input_paths: list[str] | None = None,
-    output_dir: Path | None = None,
-    text_mode: bool = False,
-) -> None:
+def process_pdfs(input_paths: list[str] | None = None, output_dir: Path | None = None, text_mode: bool = False) -> None:
 
     if output_dir is None:
         output_dir = Path.cwd() / "output"

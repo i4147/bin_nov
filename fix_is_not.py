@@ -9,13 +9,7 @@ from pathlib import Path
 
 
 def process_file(path: Path, auto_fix: bool = False) -> dict:
-    result = {
-        "path": path,
-        "found_count": 0,
-        "fixed": False,
-        "lines": [],
-        "error": None,
-    }
+    result = {"path": path, "found_count": 0, "fixed": False, "lines": [], "error": None}
     try:
         with path.open("rb") as f:
             tokens = list(tokenize.tokenize(f.readline))
@@ -60,10 +54,7 @@ def main():
         description="Recursively find and optionally replace 'is not' with '!=' in Python files."
     )
     parser.add_argument(
-        "-a",
-        "--auto-fix",
-        action="store_true",
-        help="Automatically replace 'is not' with '!=' across files.",
+        "-a", "--auto-fix", action="store_true", help="Automatically replace 'is not' with '!=' across files."
     )
     args = parser.parse_args()
     current_dir = Path(".")

@@ -47,14 +47,7 @@ DecompressTask = tuple[Path, bool]
 T = TypeVar("T")
 R = TypeVar("R")
 
-COMPRESSORS: Final[tuple[Compressor, ...]] = (
-    "xz",
-    "gz",
-    "bz2",
-    "zstd",
-    "lz4",
-    "snappy",
-)
+COMPRESSORS: Final[tuple[Compressor, ...]] = ("xz", "gz", "bz2", "zstd", "lz4", "snappy")
 EXTENSIONS: Final[dict[Compressor, str]] = {
     "xz": ".tar.xz",
     "gz": ".tar.gz",
@@ -70,13 +63,7 @@ LEVEL_RANGES: Final[dict[Compressor, tuple[int, int]]] = {
     "zstd": (-5, 22),
     "lz4": (0, 16),
 }
-DEFAULT_LEVELS: Final[dict[Compressor, int]] = {
-    "xz": 9,
-    "gz": 9,
-    "bz2": 9,
-    "zstd": 20,
-    "lz4": 16,
-}
+DEFAULT_LEVELS: Final[dict[Compressor, int]] = {"xz": 9, "gz": 9, "bz2": 9, "zstd": 20, "lz4": 16}
 SNAPPY_MAGIC: Final[bytes] = b"TARDIRS-SNAPPY\x01"
 SNAPPY_CHUNK_SIZE: Final[int] = 1024 * 1024
 SNAPPY_MAX_BLOCK_SIZE: Final[int] = 2 * SNAPPY_CHUNK_SIZE
@@ -84,11 +71,7 @@ SNAPPY_MAX_BLOCK_SIZE: Final[int] = 2 * SNAPPY_CHUNK_SIZE
 
 def parse_size(value: str) -> int:
 
-    match = re.fullmatch(
-        r"\s*(\d+(?:\.\d+)?)\s*(B|KB|MB|GB|TB|KIB|MIB|GIB|TIB)?\s*",
-        value,
-        flags=re.IGNORECASE,
-    )
+    match = re.fullmatch(r"\s*(\d+(?:\.\d+)?)\s*(B|KB|MB|GB|TB|KIB|MIB|GIB|TIB)?\s*", value, flags=re.IGNORECASE)
     if match is None:
         msg = "Expected a size such as 1024, 500KB, 1.5MB, or 2GiB"
         raise argparse.ArgumentTypeError(msg)
@@ -131,12 +114,7 @@ def check_dependencies(compressor: Compressor) -> None:
         from snapy import compress, decompress
 
 
-def _open_writer(
-    path: Path,
-    compressor: Compressor,
-    level: int | None,
-    extreme: bool,
-) -> BinaryIO:
+def _open_writer(path: Path, compressor: Compressor, level: int | None, extreme: bool) -> BinaryIO:
 
     selected_level = DEFAULT_LEVELS.get(compressor, 0) if level is None else level
 
@@ -154,12 +132,7 @@ def _open_writer(
             import zstandard
 
             return cast(
-                "BinaryIO",
-                zstandard.open(
-                    str(path),
-                    "wb",
-                    cctx=zstandard.ZstdCompressor(level=selected_level),
-                ),
+                "BinaryIO", zstandard.open(str(path), "wb", cctx=zstandard.ZstdCompressor(level=selected_level))
             )
         return cast("BinaryIO", zstd.open(path, "wb", level=selected_level))
     if compressor == "lz4":
@@ -365,12 +338,7 @@ def _decompress_one(task: DecompressTask) -> Result:
         return archive, "error", str(exc)
 
 
-def parallel_map(
-    method: Method,
-    func: Callable[[T], R],
-    items: list[T],
-    max_workers: int,
-) -> list[R]:
+def parallel_map(method: Method, func: Callable[[T], R], items: list[T], max_workers: int) -> list[R]:
 
     if method == "thread-pool":
         with ThreadPoolExecutor(max_workers=max_workers) as executor:
@@ -405,26 +373,9 @@ def main() -> None:
         ),
         formatter_class=argparse.ArgumentDefaultsHelpFormatter,
     )
-    parser.add_argument(
-        "-C",
-        "--directory",
-        type=Path,
-        default=Path.cwd(),
-        help="Target root directory",
-    )
-    parser.add_argument(
-        "-c",
-        "--compressor",
-        choices=COMPRESSORS,
-        default="lz4",
-        help="Compression algorithm",
-    )
-    parser.add_argument(
-        "-d",
-        "--decompress",
-        action="store_true",
-        help="Decompress recognized archives",
-    )
+    parser.add_argument("-C", "--directory", type=Path, default=Path.cwd(), help="Target root directory")
+    parser.add_argument("-c", "--compressor", choices=COMPRESSORS, default="lz4", help="Compression algorithm")
+    parser.add_argument("-d", "--decompress", action="store_true", help="Decompress recognized archives")
     parser.add_argument(
         "-f",
         "--force",
@@ -432,19 +383,9 @@ def main() -> None:
         help="Replace existing archives when compressing; never overwrite extracted directories",
     )
     retention = parser.add_mutually_exclusive_group()
+    retention.add_argument("-k", "--keep", dest="keep", action="store_true", help="Keep source directories or archives")
     retention.add_argument(
-        "-k",
-        "--keep",
-        dest="keep",
-        action="store_true",
-        help="Keep source directories or archives",
-    )
-    retention.add_argument(
-        "-r",
-        "--remove-source",
-        dest="keep",
-        action="store_false",
-        help="Remove sources after successful completion",
+        "-r", "--remove-source", dest="keep", action="store_false", help="Remove sources after successful completion"
     )
     parser.set_defaults(keep=True)
     parser.add_argument(
@@ -477,24 +418,11 @@ def main() -> None:
         metavar="GLOB",
         help="Exclude matching top-level names; repeatable",
     )
+    parser.add_argument("-n", "--dry-run", action="store_true", help="Show selected targets without changing files")
     parser.add_argument(
-        "-n",
-        "--dry-run",
-        action="store_true",
-        help="Show selected targets without changing files",
+        "-l", "--level", type=int, help="Compression level: xz 0–9, gz 0–9, bz2 1–9, zstd -5–22, lz4 0–16"
     )
-    parser.add_argument(
-        "-l",
-        "--level",
-        type=int,
-        help="Compression level: xz 0–9, gz 0–9, bz2 1–9, zstd -5–22, lz4 0–16",
-    )
-    parser.add_argument(
-        "-E",
-        "--extreme",
-        action="store_true",
-        help="Enable the slower xz extreme preset",
-    )
+    parser.add_argument("-E", "--extreme", action="store_true", help="Enable the slower xz extreme preset")
     parser.add_argument(
         "-M",
         "--mp-method",
@@ -604,15 +532,7 @@ def main() -> None:
         results = parallel_map(method, _decompress_one, decompress_tasks, workers)
     else:
         compress_tasks: list[CompressTask] = [
-            (
-                path,
-                compressor,
-                bool(ns.force),
-                bool(ns.keep),
-                ns.level,
-                bool(ns.extreme),
-            )
-            for path in targets
+            (path, compressor, bool(ns.force), bool(ns.keep), ns.level, bool(ns.extreme)) for path in targets
         ]
         results = parallel_map(method, _compress_one, compress_tasks, workers)
 

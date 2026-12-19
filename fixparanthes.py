@@ -81,11 +81,7 @@ def main() -> None:
         data = json.loads(fixed_text)
     except json.JSONDecodeError as e:
         sys.exit(f"still invalid JSON after fix: {e}\n---\n{fixed_text}")
-    atomic_write(
-        path,
-        json.dumps(data, ensure_ascii=False, indent=2),
-        encoding="utf-8",
-    )
+    atomic_write(path, json.dumps(data, ensure_ascii=False, indent=2), encoding="utf-8")
     print(f"fixed and updated: {path}")
 
 

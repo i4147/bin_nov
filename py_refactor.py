@@ -215,9 +215,7 @@ def _extract_block(lines: list[str], node: ast.AST) -> str:
     return "\n".join(lines[start:end]) + "\n"
 
 
-def parse_top_level_items(
-    path: Path,
-) -> tuple[list[str], list[str], list[str], list[str]]:
+def parse_top_level_items(path: Path) -> tuple[list[str], list[str], list[str], list[str]]:
     try:
         source = path.read_text(encoding="utf-8")
         tree = ast.parse(source)
@@ -245,9 +243,7 @@ def parse_top_level_items(
     return funcs, consts, classes, imports
 
 
-def collect_from_files(
-    paths: list[Path],
-) -> tuple[list[str], list[str], list[str], list[str], dict[Path, dict]]:
+def collect_from_files(paths: list[Path]) -> tuple[list[str], list[str], list[str], list[str], dict[Path, dict]]:
     try:
         with mp.Pool(WORKERS) as pool:
             results = list(pool.imap(parse_top_level_items, paths))
@@ -258,12 +254,7 @@ def collect_from_files(
     all_funcs, all_consts, all_classes, all_imports = [], [], [], []
 
     for path, (funcs, consts, classes, imports) in zip(paths, results, strict=False):
-        file_map[path] = {
-            "funcs": funcs,
-            "consts": consts,
-            "classes": classes,
-            "imports": imports,
-        }
+        file_map[path] = {"funcs": funcs, "consts": consts, "classes": classes, "imports": imports}
         all_funcs += funcs
         all_consts += consts
         all_classes += classes
@@ -356,11 +347,7 @@ def build_top_level_modules(file_map: dict[Path, dict]) -> tuple[str, str, str]:
         func_blocks.extend(entry["funcs"])
         const_blocks.extend(entry["consts"])
         class_blocks.extend(entry["classes"])
-    return (
-        "\n\n".join(func_blocks),
-        "\n\n".join(const_blocks),
-        "\n\n".join(class_blocks),
-    )
+    return ("\n\n".join(func_blocks), "\n\n".join(const_blocks), "\n\n".join(class_blocks))
 
 
 def build_subpkg_modules(root: str, file_map: dict[Path, dict]) -> dict[str, tuple[str, str, str, dict]]:
@@ -554,11 +541,7 @@ def run_merge_mode(opts: Options) -> None:
         ensure_backups([*category_paths.values(), init_path])
 
     dry_run = opts.mode == "dry-run"
-    contents = {
-        "funcs": funcs_content,
-        "consts": consts_content,
-        "classes": classes_content,
-    }
+    contents = {"funcs": funcs_content, "consts": consts_content, "classes": classes_content}
     for category, path in category_paths.items():
         overwrite_file(path, contents[category], dry_run)
 
@@ -582,12 +565,7 @@ def run_subpkg_mode(opts: Options) -> None:
     _, _, _, _, file_map = collect_from_files(other_files)
     subpkg_modules = build_subpkg_modules(opts.root, file_map)
 
-    for subpkg_name, (
-        funcs_content,
-        consts_content,
-        classes_content,
-        _,
-    ) in subpkg_modules.items():
+    for subpkg_name, (funcs_content, consts_content, classes_content, _) in subpkg_modules.items():
         subpkg_dir = root_path / subpkg_name if subpkg_name else root_path
         category_paths = {
             "funcs": subpkg_dir / opts.target_funcs,
@@ -599,11 +577,7 @@ def run_subpkg_mode(opts: Options) -> None:
             ensure_backups([*category_paths.values(), subpkg_dir / "__init__.py"])
 
         dry_run = opts.mode == "dry-run"
-        contents = {
-            "funcs": funcs_content,
-            "consts": consts_content,
-            "classes": classes_content,
-        }
+        contents = {"funcs": funcs_content, "consts": consts_content, "classes": classes_content}
         for category, path in category_paths.items():
             overwrite_file(path, contents[category], dry_run)
 
@@ -686,9 +660,7 @@ def parse_cli_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(prog="pyrefactor", description="Refactor small python packages")
     parser.add_argument("run", nargs="?", default="run")
     parser.add_argument(
-        "--mode",
-        choices=["small", "merge", "subpkg", "dry-run", "single", "single_file"],
-        default="single",
+        "--mode", choices=["small", "merge", "subpkg", "dry-run", "single", "single_file"], default="single"
     )
     parser.add_argument("--root", default=".")
     parser.add_argument("--single", action="store_true")

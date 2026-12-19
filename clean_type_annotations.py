@@ -1,23 +1,24 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""Strip type annotations from Python source files.
+"""
+Strip type annotations from Python source files.
 
-The script rewrites ``.py`` files in place using libcst, removing:
+The script rewrites .py files in place using libcst, removing:
 
-* parameter annotations,
-* return annotations,
-* PEP 695 type parameter lists on functions / classes,
-* annotated assignments (``x: int`` and ``x: int = 0``).
+* parameter annotations, * return annotations, * PEP 695 type
+parameter lists on functions / classes, * annotated assignments (x:
+int and x: int = 0).
 
-Transformed source is validated with :func:`compile` before being written,
-so a broken transformation never clobbers the original file.
+Transformed source is validated with :func:`compile` before being
+written, so a broken transformation never clobbers the original file.
 
 Usage::
 
-    python strip_annotations.py [PATH ...]
+python strip_annotations.py [PATH ...]
 
-Each PATH may be a ``.py`` file or a directory (searched recursively). If
-no paths are supplied, the current working directory is processed
+Each PATH may be a .py file or a directory (searched recursively).
+If no paths are supplied, the current working directory is processed
 recursively.
+
 """
 
 import io
@@ -190,10 +191,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         print("No Python files to process.", file=sys.stderr)
         return 0
 
-    print(
-        f"Processing {len(files)} file(s) with {WORKERS} worker(s)...",
-        file=sys.stderr,
-    )
+    print(f"Processing {len(files)} file(s) with {WORKERS} worker(s)...", file=sys.stderr)
 
     tasks = [(str(p),) for p in files]
 
@@ -214,10 +212,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         else:
             unchanged += 1
 
-    print(
-        f"Done: {changed} modified, {unchanged} unchanged, {errors} error(s).",
-        file=sys.stderr,
-    )
+    print(f"Done: {changed} modified, {unchanged} unchanged, {errors} error(s).", file=sys.stderr)
     return 1 if errors else 0
 
 

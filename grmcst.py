@@ -1,11 +1,13 @@
 #!/data/data/com.termux/files/usr/bin/env python
 """
 Strip comments and docstrings from Python source files using libcst.
-Preserves shebang lines, `# type:` directives, and `# fmt:` pragmas while
-removing all other comments and module/function/class docstrings. Discovers
-targets from CLI path arguments (defaults to CWD), processes them in a fixed
-multiprocessing.Pool of 8 workers, validates the result with ast.parse, and
-reports per-file status via loguru.
+Preserves shebang lines, `# type:` directives, and `# fmt:` pragmas
+while removing all other comments and module/function/class
+docstrings.
+Discovers targets from CLI path arguments (defaults to CWD), processes
+them in a fixed multiprocessing.Pool of 8 workers, validates the
+result with ast.parse, and reports per-file status via loguru.
+
 """
 
 import argparse
@@ -38,9 +40,7 @@ class StripTransformer(cst.CSTTransformer):
         return cst.RemovalSentinel.REMOVE
 
     @staticmethod
-    def _strip_leading_string(
-        body: Sequence[cst.BaseStatement],
-    ) -> tuple[cst.BaseStatement, ...]:
+    def _strip_leading_string(body: Sequence[cst.BaseStatement]) -> tuple[cst.BaseStatement, ...]:
         if not body:
             return tuple(body)
 
@@ -133,11 +133,7 @@ def gather_files(inputs: list[str]) -> list[Path]:
 
 def main() -> None:
     parser = argparse.ArgumentParser(description="Strip comments and docstrings using libcst safely.")
-    parser.add_argument(
-        "paths",
-        nargs="*",
-        help="Target files or directories to process. Defaults to '.' if empty.",
-    )
+    parser.add_argument("paths", nargs="*", help="Target files or directories to process. Defaults to '.' if empty.")
     args: argparse.Namespace = parser.parse_args()
 
     targets: list[Path] = gather_files(args.paths)

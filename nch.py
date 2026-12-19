@@ -4,40 +4,38 @@ chmodnorm.py — unified file/directory permission normalizer.
 
 Merges the behavior of five scripts:
 
-    chmodi.py    ->  python chmodnorm.py all   --parallel [--use-binary-check]
-    dirperm.py   ->  python chmodnorm.py all   [--dirs-only | --files-only] [--dry-run] [--show-examples]
-    fileperm.py  ->  python chmodnorm.py files [--dry-run] [--show-examples]
-    nchmod.py    ->  python chmodnorm.py addx
-    (new)        ->  python chmodnorm.py deexec [PATTERN ...]   # strip x bits
+chmodi.py -> python chmodnorm.py all --parallel [--use-binary-check]
+dirperm.py -> python chmodnorm.py all [--dirs-only | --files-only]
+[--dry-run] [--show-examples] fileperm.py -> python chmodnorm.py files
+[--dry-run] [--show-examples] nchmod.py -> python chmodnorm.py addx
+(new) -> python chmodnorm.py deexec [PATTERN ...] # strip x bits
 
-Common conventions
-------------------
-Directories are normalized to 0o775 unless told otherwise.
-Files are normalized to 0o644, except:
-  * already-executable files       -> preserved
-  * files with a `#!` shebang      -> 0o755
-  * files inside an "exec dir"     -> 0o755
-  * files with configured suffixes -> 0o755 (addx mode)
+Common conventions ------------------ Directories are normalized to
+0o775 unless told otherwise.
+Files are normalized to 0o644, except: * already-executable files ->
+preserved * files with a `#!` shebang -> 0o755 * files inside an "exec
+dir" -> 0o755 * files with configured suffixes -> 0o755 (addx mode)
 
-The `deexec` mode strips execute bits from files matching one or more glob
-patterns. It has one important exception:
+The `deexec` mode strips execute bits from files matching one or more
+glob patterns.
+It has one important exception:
 
-  * Files whose immediate parent directory is named `bin` or `sbin`
-    are LEFT ALONE — exec state is preserved there.
+* Files whose immediate parent directory is named `bin` or `sbin` are
+LEFT ALONE — exec state is preserved there.
 
 This mirrors the user's working snippet:
 
-    for path in glob.glob("*.py"):
-        mode = os.stat(path).st_mode
-        new_mode = mode & ~(stat.S_IXUSR | stat.S_IXGRP | stat.S_IXOTH)
-        os.chmod(path, new_mode)
+for path in glob.glob("*.py"): mode = os.stat(path).st_mode new_mode =
+mode & ~(stat.S_IXUSR | stat.S_IXGRP | stat.S_IXOTH) os.chmod(path,
+new_mode)
 
-…integrated with skip-dir handling, dry-run, verbose reporting, and the
-existing multiprocessing machinery.
+…integrated with skip-dir handling, dry-run, verbose reporting, and
+the existing multiprocessing machinery.
 
-Third-party packages (optional, auto-detected):
-  * dh        — provides is_binary(path)
-  * tqdm      — progress bars (falls back to no-op if missing)
+Third-party packages (optional, auto-detected): * dh — provides
+is_binary(path) * tqdm — progress bars (falls back to no-op if
+missing)
+
 """
 
 from __future__ import annotations
@@ -88,14 +86,7 @@ DEFAULT_SKIP_DIRS: frozenset[str] = frozenset({
     ".ruff_cache",
 })
 
-DEFAULT_EXEC_DIRS: frozenset[str] = frozenset({
-    "bin",
-    "sbin",
-    ".bin",
-    "libexec",
-    "scripts",
-    "tools",
-})
+DEFAULT_EXEC_DIRS: frozenset[str] = frozenset({"bin", "sbin", ".bin", "libexec", "scripts", "tools"})
 
 DEFAULT_SUFFIX_EXEC: tuple[str, ...] = (".sh", ".so")
 
@@ -295,13 +286,14 @@ class Stats:
     messages: list[str] = field(default_factory=list)
 
     def merge(self, other: "Stats") -> None:
+        # NEW
         for f in (
             "total",
             "dirs_changed",
             "files_changed",
             "files_made_exec",
             "files_deexeced",
-            "files_kept_exec",  # NEW
+            "files_kept_exec",
             "skipped",
             "errors",
             "permission_errors",
@@ -510,6 +502,7 @@ def report(s: Stats, elapsed: float, verbose: bool) -> None:
 
     if verbose and s.messages:
         print("\n📝 DETAILED CHANGES\n" + "-" * 44)
+        # NEW
         buckets = {
             "[DIR]": [],
             "[EXEC]": [],
@@ -517,7 +510,7 @@ def report(s: Stats, elapsed: float, verbose: bool) -> None:
             "[FILE]": [],
             "[DEEXEC]": [],
             "[DEEXEC*]": [],
-            "[KEEP]": [],  # NEW
+            "[KEEP]": [],
             "[PERM]": [],
             "[ERR]": [],
         }
@@ -526,6 +519,7 @@ def report(s: Stats, elapsed: float, verbose: bool) -> None:
                 if m.startswith(key):
                     buckets[key].append(m)
                     break
+        # NEW
         for key, label in (
             ("[DIR]", "Directory changes"),
             ("[EXEC]", "Files made executable"),
@@ -533,7 +527,7 @@ def report(s: Stats, elapsed: float, verbose: bool) -> None:
             ("[FILE]", "Files normalized"),
             ("[DEEXEC]", "Files de-execed"),
             ("[DEEXEC*]", "Files to de-exec (dry-run)"),
-            ("[KEEP]", "Files kept executable (bin/sbin)"),  # NEW
+            ("[KEEP]", "Files kept executable (bin/sbin)"),
             ("[PERM]", "Permission errors"),
             ("[ERR]", "Errors"),
         ):
@@ -616,17 +610,9 @@ def build_parser() -> argparse.ArgumentParser:
     )
 
     p.add_argument("path", nargs="?", default=".", help="root path (default: current directory)")
+    p.add_argument("--skip-dir", action="append", default=None, help="directory name to skip (repeatable)")
     p.add_argument(
-        "--skip-dir",
-        action="append",
-        default=None,
-        help="directory name to skip (repeatable)",
-    )
-    p.add_argument(
-        "--exec-dir",
-        action="append",
-        default=None,
-        help="parent dir name that marks files executable (repeatable)",
+        "--exec-dir", action="append", default=None, help="parent dir name that marks files executable (repeatable)"
     )
     p.add_argument(
         "--suffix-exec",
@@ -634,33 +620,16 @@ def build_parser() -> argparse.ArgumentParser:
         default=None,
         help="file suffix that marks files executable (repeatable, e.g. .sh)",
     )
+    p.add_argument("--no-preserve-existing-exec", action="store_true", help="also normalize already-executable files")
+    p.add_argument("--no-binary-check", action="store_true", help="disable dh.is_binary() (falls back to shebang only)")
     p.add_argument(
-        "--no-preserve-existing-exec",
-        action="store_true",
-        help="also normalize already-executable files",
+        "--dir-mode", type=parse_mode, default=oct(DIR_MODE), help="octal mode for directories (default: 0775)"
     )
     p.add_argument(
-        "--no-binary-check",
-        action="store_true",
-        help="disable dh.is_binary() (falls back to shebang only)",
+        "--file-mode", type=parse_mode, default=oct(FILE_MODE), help="octal mode for regular files (default: 0644)"
     )
     p.add_argument(
-        "--dir-mode",
-        type=parse_mode,
-        default=oct(DIR_MODE),
-        help="octal mode for directories (default: 0775)",
-    )
-    p.add_argument(
-        "--file-mode",
-        type=parse_mode,
-        default=oct(FILE_MODE),
-        help="octal mode for regular files (default: 0644)",
-    )
-    p.add_argument(
-        "--exec-mode",
-        type=parse_mode,
-        default=oct(EXEC_MODE),
-        help="octal mode for executable files (default: 0755)",
+        "--exec-mode", type=parse_mode, default=oct(EXEC_MODE), help="octal mode for executable files (default: 0755)"
     )
 
     p.add_argument(
@@ -677,27 +646,12 @@ def build_parser() -> argparse.ArgumentParser:
         choices=["all", "dirs", "files", "addx", "deexec"],
         help="which pipeline to run (default: all)",
     )
-    p.add_argument(
-        "patterns",
-        nargs="*",
-        default=None,
-        help="glob patterns for deexec mode (default: *.py).",
-    )
+    p.add_argument("patterns", nargs="*", default=None, help="glob patterns for deexec mode (default: *.py).")
 
     p.add_argument("--dry-run", action="store_true", help="analyze but do not change anything")
-    p.add_argument(
-        "--show-examples",
-        action="store_true",
-        help="print examples of items that would change",
-    )
+    p.add_argument("--show-examples", action="store_true", help="print examples of items that would change")
     p.add_argument("-v", "--verbose", action="store_true", help="print detailed change log")
-    p.add_argument(
-        "-j",
-        "--jobs",
-        type=int,
-        default=0,
-        help="worker processes (0 = auto, implies --parallel)",
-    )
+    p.add_argument("-j", "--jobs", type=int, default=0, help="worker processes (0 = auto, implies --parallel)")
     p.add_argument("--parallel", action="store_true", help="use multiprocessing (chmodi.py style)")
     return p
 
@@ -717,6 +671,7 @@ def build_config(args: argparse.Namespace) -> Config:
     else:
         keep = DEFAULT_KEEP_EXEC_PARENTS
 
+    # NEW
     return Config(
         root=Path(args.path).resolve(),
         skip_dirs=skip,
@@ -728,7 +683,7 @@ def build_config(args: argparse.Namespace) -> Config:
         file_mode=args.file_mode,
         exec_mode=args.exec_mode,
         deexec_patterns=patterns,
-        keep_exec_parents=keep,  # NEW
+        keep_exec_parents=keep,
     )
 
 

@@ -244,13 +244,7 @@ def build_parser() -> argparse.ArgumentParser:
     br.add_argument("root", nargs="?", type=Path, default=Path.cwd())
     br.add_argument("-r", "--recursive", action="store_true")
     br.add_argument("-i", "--interactive", action="store_true", help="Curses browser (j/k/q)")
-    br.add_argument(
-        "-R",
-        "--preview-lines",
-        type=int,
-        default=PREVIEW_LINES,
-        help="Curses preview lines (default: 20)",
-    )
+    br.add_argument("-R", "--preview-lines", type=int, default=PREVIEW_LINES, help="Curses preview lines (default: 20)")
     br.set_defaults(handler=cmd_browse)
     return parser
 

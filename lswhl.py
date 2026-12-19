@@ -1,8 +1,12 @@
 #!/data/data/com.termux/files/usr/bin/env python
 
-"""List the .whl files in the current directory and flag entry points.
+"""
+List the .whl files in the current directory and flag entry points.
 
-Prints each wheel highlighted when it declares console entry points, and can folderize copies into with/without (and pure/nonpure) directories via CLI flags.
+Prints each wheel highlighted when it declares console entry points,
+and can folderize copies into with/without (and pure/nonpure)
+directories via CLI flags.
+
 """
 
 from __future__ import annotations
@@ -14,11 +18,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING
 
 HIGHLIGHT: tuple[int, int, int] = (206, 236, 132)
-DIM: tuple[int, int, int] = (
-    90,
-    90,
-    90,
-)  # adjust to whatever "dim" should look like in your terminal
+DIM: tuple[int, int, int] = (90, 90, 90)  # adjust to whatever "dim" should look like in your terminal
 
 
 def has_entry_point(whl_path: Path) -> bool:
@@ -53,12 +53,7 @@ def parse_args():
         action="store_true",
         help="move wheels into 'with/' and 'without/' folders based on entry points",
     )
-    parser.add_argument(
-        "-p",
-        "--pure",
-        action="store_true",
-        help="move wheels into 'pure/' and 'nonpure/' folders",
-    )
+    parser.add_argument("-p", "--pure", action="store_true", help="move wheels into 'pure/' and 'nonpure/' folders")
     return parser.parse_args()
 
 

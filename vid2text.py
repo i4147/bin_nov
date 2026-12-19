@@ -25,14 +25,7 @@ def cprint(message: str, color: str = "cyan") -> None:
     sys.stdout.flush()
 
 
-def ocr_frame(
-    frame: Any,
-    scale: float,
-    lang: str,
-    psm: int,
-    oem: int,
-    invert: bool,
-):
+def ocr_frame(frame: Any, scale: float, lang: str, psm: int, oem: int, invert: bool):
     import cv2
     import pytesseract
     from PIL import Image
@@ -45,12 +38,7 @@ def ocr_frame(
     return pytesseract.image_to_string(Image.fromarray(gray), lang=lang, config=config)
 
 
-def emit(
-    frame_num: int,
-    text: str,
-    out_path: Path,
-    min_chars: int,
-) -> None:
+def emit(frame_num: int, text: str, out_path: Path, min_chars: int) -> None:
     if text and len(text.strip()) > min_chars:
         cprint(f"frame {frame_num}-->{text}", color="cyan")
         with out_path.open("a", encoding="utf-8") as fh:
@@ -59,12 +47,7 @@ def emit(
         cprint(f"frame {frame_num}-->no text", color="blue")
 
 
-def worker(
-    in_q: "Queue",
-    done_q: "Queue",
-    out_path: Path,
-    opts: argparse.Namespace,
-) -> None:
+def worker(in_q: "Queue", done_q: "Queue", out_path: Path, opts: argparse.Namespace) -> None:
     while True:
         item = in_q.get()
         if item is None:
@@ -126,17 +109,10 @@ def run_sequential(video: Path, out_path: Path, opts: argparse.Namespace) -> Non
 def build_parser() -> argparse.ArgumentParser:
 
     parser = argparse.ArgumentParser(
-        prog="video_ocr",
-        description="Extract on-screen text from a video using Tesseract OCR.",
+        prog="video_ocr", description="Extract on-screen text from a video using Tesseract OCR."
     )
     parser.add_argument("input", type=Path, help="Path to the input video.")
-    parser.add_argument(
-        "-o",
-        "--output",
-        type=Path,
-        default=None,
-        help="Output text file (default: <input>.txt).",
-    )
+    parser.add_argument("-o", "--output", type=Path, default=None, help="Output text file (default: <input>.txt).")
     parser.add_argument(
         "-m",
         "--mode",
@@ -152,35 +128,19 @@ def build_parser() -> argparse.ArgumentParser:
         help="Max size of the frame queue (default: CPU count).",
     )
     parser.add_argument(
-        "-f",
-        "--frame-start",
-        type=int,
-        default=None,
-        help="First frame index (default: 1 threaded, 0 sequential).",
+        "-f", "--frame-start", type=int, default=None, help="First frame index (default: 1 threaded, 0 sequential)."
     )
     parser.add_argument(
-        "-s",
-        "--scale",
-        type=float,
-        default=1.5,
-        help="Resize factor applied before OCR (default: 1.5).",
+        "-s", "--scale", type=float, default=1.5, help="Resize factor applied before OCR (default: 1.5)."
     )
     parser.add_argument("-l", "--lang", default="eng", help="Tesseract language (default: eng).")
     parser.add_argument("-p", "--psm", type=int, default=6, help="Tesseract PSM (default: 6).")
     parser.add_argument("-O", "--oem", type=int, default=3, help="Tesseract OEM (default: 3).")
     parser.add_argument(
-        "-M",
-        "--min-chars",
-        type=int,
-        default=5,
-        help="Minimum stripped text length to record (default: 5).",
+        "-M", "--min-chars", type=int, default=5, help="Minimum stripped text length to record (default: 5)."
     )
     parser.add_argument(
-        "-n",
-        "--no-invert",
-        dest="invert",
-        action="store_false",
-        help="Disable the 255-gray inversion step.",
+        "-n", "--no-invert", dest="invert", action="store_false", help="Disable the 255-gray inversion step."
     )
     parser.set_defaults(invert=True)
     return parser

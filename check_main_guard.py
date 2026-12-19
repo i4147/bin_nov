@@ -1,6 +1,8 @@
 #!/data/data/com.termux/files/usr/bin/env python
 """
-Inspect .py files in the current folder and report ones missing the main guard.
+Inspect .py files in the current folder and report ones missing the
+main guard.
+
 """
 
 import ast

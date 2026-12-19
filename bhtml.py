@@ -1,5 +1,8 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""->regenerates script"""
+"""
+->regenerates script
+
+"""
 
 from __future__ import annotations
 
@@ -82,13 +85,7 @@ def beautify(path: Path) -> Path:
     tmp = path.with_name(path.name + TMP_SUFFIX)
     try:
         with path.open("rb") as fin, tmp.open("wb") as fout:
-            proc = subprocess.run(
-                BEAUTIFIER,
-                stdin=fin,
-                stdout=fout,
-                stderr=subprocess.PIPE,
-                check=False,
-            )
+            proc = subprocess.run(BEAUTIFIER, stdin=fin, stdout=fout, stderr=subprocess.PIPE, check=False)
         if proc.returncode != 0:
             stderr = proc.stderr.decode("utf-8", "replace").strip()
             raise RuntimeError(f"{BEAUTIFIER[0]} exited with {proc.returncode}: {stderr}")
@@ -104,21 +101,13 @@ def beautify(path: Path) -> Path:
 
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
-        prog="beautify-html",
-        description="Parallel HTML beautifier via html-beautify (js-beautify).",
+        prog="beautify-html", description="Parallel HTML beautifier via html-beautify (js-beautify)."
     )
     parser.add_argument(
-        "paths",
-        nargs="*",
-        default=["."],
-        help="Files or directories to process (default: current directory).",
+        "paths", nargs="*", default=["."], help="Files or directories to process (default: current directory)."
     )
     parser.add_argument(
-        "-j",
-        "--jobs",
-        type=int,
-        default=DEFAULT_JOBS,
-        help=f"Worker processes (default: {DEFAULT_JOBS}).",
+        "-j", "--jobs", type=int, default=DEFAULT_JOBS, help=f"Worker processes (default: {DEFAULT_JOBS})."
     )
     parser.add_argument(
         "--ext",
@@ -127,12 +116,7 @@ def build_parser() -> argparse.ArgumentParser:
         metavar="SUFFIX",
         help="Extra file suffix to include (repeatable), e.g. --ext .vue",
     )
-    parser.add_argument(
-        "-q",
-        "--quiet",
-        action="store_true",
-        help="Only log warnings and errors.",
-    )
+    parser.add_argument("-q", "--quiet", action="store_true", help="Only log warnings and errors.")
     return parser
 
 
@@ -147,10 +131,7 @@ def main() -> int:
     )
 
     if shutil.which(BEAUTIFIER[0]) is None:
-        logger.critical(
-            "'{}' not found. Install it with: npm install -g js-beautify",
-            BEAUTIFIER[0],
-        )
+        logger.critical("'{}' not found. Install it with: npm install -g js-beautify", BEAUTIFIER[0])
         return 127
 
     if args.jobs < 1:

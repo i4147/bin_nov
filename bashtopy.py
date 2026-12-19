@@ -74,11 +74,7 @@ def add_line_breaks(code: str) -> str:
     for index, token in enumerate(tokens):
         token_type = token.type
         text = token.string
-        if token_type in {
-            tokenize.ENCODING,
-            tokenize.ENDMARKER,
-            tokenize.NL,
-        }:
+        if token_type in {tokenize.ENCODING, tokenize.ENDMARKER, tokenize.NL}:
             continue
         if token_type == tokenize.NEWLINE:
             newline()

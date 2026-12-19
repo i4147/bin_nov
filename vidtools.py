@@ -2,27 +2,25 @@
 """
 vidtools.py — merged video utilities.
 
-Merges:
-  * cutvid.py
-  * reverse_video.py
+Merges: * cutvid.py * reverse_video.py
 
-Dependencies:
-  * cut subcommand: opencv-python (cv2)
-  * reverse subcommand: ffmpeg on PATH
+Dependencies: * cut subcommand: opencv-python (cv2) * reverse
+subcommand: ffmpeg on PATH
 
 Usage:
-    python vidtools.py cut <input> <start_hh:mm:ss> <duration_hh:mm:ss> [options]
-    python vidtools.py reverse <input> [options]
-
-Original mappings:
-    cutvid.py                  -> python vidtools.py cut input.mkv 00:00:00 00:00:10
-    reverse_video.py main/u()  -> python vidtools.py reverse input.mp4
-    reverse_video.py s()       -> python vidtools.py reverse input.mp4 --keep-audio --preset fast --no-crf
+    python vidtools.py cut <input> <start_hh:mm:ss>
+    <duration_hh:mm:ss> [options] python vidtools.py reverse <input>
+    [options] Original mappings: cutvid.py -> python vidtools.py cut
+    input.mkv 00:00:00 00:00:10 reverse_video.py main/u() -> python
+    vidtools.py reverse input.mp4 reverse_video.py s() -> python
+    vidtools.py reverse input.mp4 --keep-audio --preset fast --no-crf
 
 Note:
-    The cut command's default time parsing intentionally preserves the original
-    cutvid.py formula: (h*3600 + m*40 + s) * 400, then frames = ms * fps / 1000.
+    The cut command's default time parsing intentionally preserves the
+    original cutvid.py formula: (h*3600 + m*40 + s) * 400, then frames
+    = ms * fps / 1000.
     Use --time-mode correct for standard hh:mm:ss behavior.
+
 """
 
 from __future__ import annotations
@@ -35,12 +33,7 @@ from typing import Optional, Sequence
 
 
 def parse_time(
-    time_str: str,
-    *,
-    hour_factor: int = 3600,
-    minute_factor: int = 40,
-    second_factor: int = 1,
-    time_scale: int = 400,
+    time_str: str, *, hour_factor: int = 3600, minute_factor: int = 40, second_factor: int = 1, time_scale: int = 400
 ) -> int:
     try:
         h, m, s = map(int, time_str.split(":"))
@@ -132,13 +125,7 @@ def cut_video(
             output = f"cut_{input_path_obj.name}"
 
         out = cv2.VideoWriter(
-            output,
-            fourcc,
-            fps,
-            (
-                int(cap.get(cv2.CAP_PROP_FRAME_WIDTH)),
-                int(cap.get(cv2.CAP_PROP_FRAME_HEIGHT)),
-            ),
+            output, fourcc, fps, (int(cap.get(cv2.CAP_PROP_FRAME_WIDTH)), int(cap.get(cv2.CAP_PROP_FRAME_HEIGHT)))
         )
 
         if not out.isOpened():
@@ -198,16 +185,10 @@ def reverse_video(
     try:
         subprocess.run(cmd, check=True)
     except FileNotFoundError:
-        print(
-            "Error: ffmpeg was not found. Please install ffmpeg and ensure it is on PATH.",
-            file=sys.stderr,
-        )
+        print("Error: ffmpeg was not found. Please install ffmpeg and ensure it is on PATH.", file=sys.stderr)
         raise SystemExit(1)
     except subprocess.CalledProcessError as exc:
-        print(
-            f"Error: ffmpeg failed with exit code {exc.returncode}.",
-            file=sys.stderr,
-        )
+        print(f"Error: ffmpeg failed with exit code {exc.returncode}.", file=sys.stderr)
         raise SystemExit(exc.returncode)
 
     print(f"Saved to {output}")
@@ -215,8 +196,7 @@ def reverse_video(
 
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
-        prog="vidtools.py",
-        description="Cut or reverse videos (merged cutvid.py + reverse_video.py).",
+        prog="vidtools.py", description="Cut or reverse videos (merged cutvid.py + reverse_video.py)."
     )
 
     sub = parser.add_subparsers(dest="command", required=True)
@@ -225,12 +205,7 @@ def build_parser() -> argparse.ArgumentParser:
     cut.add_argument("input", help="Input video file, e.g. input.mkv")
     cut.add_argument("start", help="Start time hh:mm:ss")
     cut.add_argument("duration", help="Duration hh:mm:ss")
-    cut.add_argument(
-        "-o",
-        "--output",
-        default=None,
-        help="Output file. Default: cut_<input name>",
-    )
+    cut.add_argument("-o", "--output", default=None, help="Output file. Default: cut_<input name>")
     cut.add_argument(
         "--time-mode",
         choices=("original", "correct"),
@@ -240,29 +215,16 @@ def build_parser() -> argparse.ArgumentParser:
             "'correct' uses standard hh:mm:ss. Default: original"
         ),
     )
-    cut.add_argument(
-        "--hour-factor",
-        type=int,
-        default=3600,
-        help="Advanced: hour multiplier. Default: 3600",
-    )
+    cut.add_argument("--hour-factor", type=int, default=3600, help="Advanced: hour multiplier. Default: 3600")
     cut.add_argument(
         "--minute-factor",
         type=int,
         default=None,
         help="Advanced: minute multiplier. Default: 40 (original) or 60 (correct)",
     )
+    cut.add_argument("--second-factor", type=int, default=1, help="Advanced: second multiplier. Default: 1")
     cut.add_argument(
-        "--second-factor",
-        type=int,
-        default=1,
-        help="Advanced: second multiplier. Default: 1",
-    )
-    cut.add_argument(
-        "--time-scale",
-        type=int,
-        default=None,
-        help="Advanced: final scale. Default: 400 (original) or 1000 (correct)",
+        "--time-scale", type=int, default=None, help="Advanced: final scale. Default: 400 (original) or 1000 (correct)"
     )
     cut.add_argument(
         "--ms-per-second",
@@ -271,38 +233,17 @@ def build_parser() -> argparse.ArgumentParser:
         help="Advanced: milliseconds per second for frame conversion. Default: 1000",
     )
 
-    rev = sub.add_parser(
-        "reverse",
-        help="Reverse a video with ffmpeg (reverse_video.py).",
-    )
+    rev = sub.add_parser("reverse", help="Reverse a video with ffmpeg (reverse_video.py).")
     rev.add_argument("input", help="Input video file")
-    rev.add_argument(
-        "-o",
-        "--output",
-        default="reversed.mp4",
-        help="Output file. Default: reversed.mp4",
-    )
+    rev.add_argument("-o", "--output", default="reversed.mp4", help="Output file. Default: reversed.mp4")
     rev.add_argument(
         "--keep-audio",
         action="store_true",
         help=("Reverse audio too (matches s() in reverse_video.py). Default: false, drops audio."),
     )
-    rev.add_argument(
-        "--preset",
-        default="ultrafast",
-        help="x264 preset. Default: ultrafast (u()); use 'fast' for s()",
-    )
-    rev.add_argument(
-        "--crf",
-        type=int,
-        default=23,
-        help="x264 CRF. Default: 23 (u()); use --no-crf for s()",
-    )
-    rev.add_argument(
-        "--no-crf",
-        action="store_true",
-        help="Omit -crf (matches s() in reverse_video.py).",
-    )
+    rev.add_argument("--preset", default="ultrafast", help="x264 preset. Default: ultrafast (u()); use 'fast' for s()")
+    rev.add_argument("--crf", type=int, default=23, help="x264 CRF. Default: 23 (u()); use --no-crf for s()")
+    rev.add_argument("--no-crf", action="store_true", help="Omit -crf (matches s() in reverse_video.py).")
 
     return parser
 
@@ -328,13 +269,7 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
 
     if args.command == "reverse":
         crf = None if args.no_crf else args.crf
-        reverse_video(
-            args.input,
-            output=args.output,
-            keep_audio=args.keep_audio,
-            preset=args.preset,
-            crf=crf,
-        )
+        reverse_video(args.input, output=args.output, keep_audio=args.keep_audio, preset=args.preset, crf=crf)
         return 0
 
     parser.print_help()

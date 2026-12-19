@@ -238,10 +238,7 @@ def process_file(path_str: str, dry_run: bool) -> ProcessResult:
         validate_python_source(new_source, filename=str(path))
     except SyntaxError as exc:
         return ProcessResult(
-            path=path,
-            success=False,
-            changed=False,
-            message=f"validation failed, aborting write: {exc}",
+            path=path, success=False, changed=False, message=f"validation failed, aborting write: {exc}"
         )
     if new_source == original_source:
         return ProcessResult(path=path, success=True, changed=False, message="no changes")
@@ -300,17 +297,9 @@ def parse_args(argv: Optional[list[str]] = None) -> argparse.Namespace:
         help="Files or directories to process. Defaults to current directory (recursive).",
     )
     parser.add_argument(
-        "-d",
-        "--dry-run",
-        action="store_true",
-        help="Report what would change without writing any files.",
+        "-d", "--dry-run", action="store_true", help="Report what would change without writing any files."
     )
-    parser.add_argument(
-        "-v",
-        "--verbose",
-        action="store_true",
-        help="Enable verbose (DEBUG-level) logging.",
-    )
+    parser.add_argument("-v", "--verbose", action="store_true", help="Enable verbose (DEBUG-level) logging.")
     return parser.parse_args(argv)
 
 

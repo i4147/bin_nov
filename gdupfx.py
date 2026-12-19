@@ -36,10 +36,7 @@ from typing import TYPE_CHECKING, Optional
 try:
     import xxhash
 except ImportError:
-    print(
-        "Error: 'xxhash' library is required. Install it using: pip install xxhash",
-        file=sys.stderr,
-    )
+    print("Error: 'xxhash' library is required. Install it using: pip install xxhash", file=sys.stderr)
     sys.exit(1)
 CHUNK_SIZE: int = 128 * 1024
 PARTIAL_SIZE: int = 8 * 1024
@@ -128,11 +125,7 @@ class Finder:
         path_to_size = {path: size for size, paths in candidate_groups for path in paths}
         partial_hash_groups: dict[tuple[int, str], list[str]] = defaultdict(list)
         total_candidates = len(all_candidate_paths)
-        print(
-            f"Running partial xxHash check ({total_candidates} candidates)...",
-            end="",
-            flush=True,
-        )
+        print(f"Running partial xxHash check ({total_candidates} candidates)...", end="", flush=True)
         with ThreadPoolExecutor(max_workers=MAX_WORKERS) as executor:
             futures = [executor.submit(get_partial_hash, path) for path in all_candidate_paths]
             for future in as_completed(futures):
@@ -149,11 +142,7 @@ class Finder:
             full_path_to_size = {path: size for size, paths in full_hash_queue for path in paths}
             full_hash_groups: dict[str, list[str]] = defaultdict(list)
             total_full = len(all_full_candidates)
-            print(
-                f"Running full xxHash verification ({total_full} candidates)...",
-                end="",
-                flush=True,
-            )
+            print(f"Running full xxHash verification ({total_full} candidates)...", end="", flush=True)
             with ThreadPoolExecutor(max_workers=MAX_WORKERS) as executor:
                 futures = [executor.submit(get_full_hash, path) for path in all_full_candidates]
                 for future in as_completed(futures):
@@ -276,17 +265,9 @@ def main() -> None:
         action="store_true",
         help="Explicit flag required to delete duplicate files. Keeps 1 original per set.",
     )
+    parser.add_argument("-l", "--list", action="store_true", help="List all duplicate file paths found in detail.")
     parser.add_argument(
-        "-l",
-        "--list",
-        action="store_true",
-        help="List all duplicate file paths found in detail.",
-    )
-    parser.add_argument(
-        "-b",
-        "--benchmark",
-        action="store_true",
-        help="Run speed benchmark comparing xxHash against hashlib.",
+        "-b", "--benchmark", action="store_true", help="Run speed benchmark comparing xxHash against hashlib."
     )
     args = parser.parse_args()
     if not args.path.is_dir():

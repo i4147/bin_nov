@@ -44,15 +44,10 @@ def find_lua_files(root: Path, script_path: Path) -> list[Path]:
 def main() -> None:
     parser = argparse.ArgumentParser(description="Group recursively collected Lua files into named folders.")
     parser.add_argument(
-        "--write",
-        action="store_true",
-        help="Actually move files. Without this flag, only show planned moves.",
+        "--write", action="store_true", help="Actually move files. Without this flag, only show planned moves."
     )
     parser.add_argument(
-        "--root",
-        type=Path,
-        default=Path("."),
-        help="Directory to scan. Defaults to the current directory.",
+        "--root", type=Path, default=Path("."), help="Directory to scan. Defaults to the current directory."
     )
     args = parser.parse_args()
     root = args.root.expanduser().resolve()

@@ -2,7 +2,10 @@
 """
 Clone a repo as a bare, single-branch mirror of its default branch,
 including all submodules (recursively).
-Usage: g2 <repo-url> [target-dir]
+
+Usage:
+    g2 <repo-url> [target-dir]
+
 """
 
 import re
@@ -12,11 +15,7 @@ from pathlib import Path
 
 
 def _default_branch(url: str) -> str | None:
-    result = subprocess.run(
-        ["git", "ls-remote", "--symref", url, "HEAD"],
-        capture_output=True,
-        text=True,
-    )
+    result = subprocess.run(["git", "ls-remote", "--symref", url, "HEAD"], capture_output=True, text=True)
     if result.returncode != 0:
         return None
 
@@ -29,8 +28,7 @@ def _default_branch(url: str) -> str | None:
 
 def _has_submodules(repo_dir: Path) -> bool:
     rc = subprocess.run(
-        ["git", "-C", str(repo_dir), "cat-file", "-e", "HEAD:.gitmodules"],
-        capture_output=True,
+        ["git", "-C", str(repo_dir), "cat-file", "-e", "HEAD:.gitmodules"], capture_output=True
     ).returncode
     return rc == 0
 

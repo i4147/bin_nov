@@ -639,16 +639,10 @@ def iter_results(files: list[str], check: bool) -> Iterator[Result]:
 def build_arg_parser() -> argparse.ArgumentParser:
 
     parser = argparse.ArgumentParser(
-        prog="tomlfmt",
-        description="Format TOML files in place (taplo-style). Default: current directory, recursively.",
+        prog="tomlfmt", description="Format TOML files in place (taplo-style). Default: current directory, recursively."
     )
     parser.add_argument("paths", nargs="*", type=Path, metavar="PATH", help="files and/or directories")
-    parser.add_argument(
-        "-c",
-        "--check",
-        action="store_true",
-        help="do not write; exit 3 if any file would change",
-    )
+    parser.add_argument("-c", "--check", action="store_true", help="do not write; exit 3 if any file would change")
     parser.add_argument("-q", "--quiet", action="store_true", help="print only errors and the summary")
     return parser
 

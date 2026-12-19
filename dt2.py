@@ -59,11 +59,7 @@ def create_chunks(lines: list[str], max_chunk_size: int) -> list[list[str]]:
     return chunks
 
 
-def translate_chunk(
-    chunk: list[str],
-    source_lang: str,
-    target_lang: str,
-) -> tuple[list[str], str | None]:
+def translate_chunk(chunk: list[str], source_lang: str, target_lang: str) -> tuple[list[str], str | None]:
     if interrupted:
         return (chunk, None)
     chunk_text = "\n".join(chunk)
@@ -196,10 +192,7 @@ def main() -> None:
         ),
     )
     parser.add_argument(
-        "--max-workers",
-        type=int,
-        default=MAX_WORKERS,
-        help=f"Max worker processes (default: {MAX_WORKERS})",
+        "--max-workers", type=int, default=MAX_WORKERS, help=f"Max worker processes (default: {MAX_WORKERS})"
     )
     parser.add_argument(
         "--max-chunk-size",
@@ -271,16 +264,7 @@ def main() -> None:
     json_path = input_path.with_name(f"{input_path.stem}_{target_lang}.json")
     failed_path = input_path.with_name(f"{input_path.stem}_{target_lang}_failed.txt")
 
-    save_progress(
-        all_lines,
-        results,
-        output_path,
-        json_path,
-        failed_path,
-        source_lang,
-        target_lang,
-        args.output_type,
-    )
+    save_progress(all_lines, results, output_path, json_path, failed_path, source_lang, target_lang, args.output_type)
 
     if remaining_to_translate and not interrupted:
         chunks = create_chunks(remaining_to_translate, args.max_chunk_size)
@@ -318,14 +302,7 @@ def main() -> None:
         try:
             with mp.Pool(processes=num_workers) as pool:
                 async_results = [
-                    (
-                        pool.apply_async(
-                            translate_chunk,
-                            (chunk, source_lang, target_lang),
-                        ),
-                        chunk,
-                    )
-                    for chunk in chunks
+                    (pool.apply_async(translate_chunk, (chunk, source_lang, target_lang)), chunk) for chunk in chunks
                 ]
 
                 completed = 0
@@ -362,11 +339,7 @@ def main() -> None:
                                             t = line
                                         results[line] = t
                                     except Exception as e:
-                                        logger.error(
-                                            "Per-line fallback failed for '{}': {}",
-                                            line[:50],
-                                            e,
-                                        )
+                                        logger.error("Per-line fallback failed for '{}': {}", line[:50], e)
                                         results[line] = line
                             sample_src = (
                                 original_lines[0][:40] + ("..." if len(original_lines[0]) > 40 else "")
@@ -388,11 +361,7 @@ def main() -> None:
                                             t = line
                                         results[line] = t
                                     except Exception as e:
-                                        logger.error(
-                                            "Per-line retry failed for '{}': {}",
-                                            line[:50],
-                                            e,
-                                        )
+                                        logger.error("Per-line retry failed for '{}': {}", line[:50], e)
                                         results[line] = line
                     except Exception as e:
                         if not interrupted:
@@ -422,16 +391,7 @@ def main() -> None:
         except Exception as e:
             logger.error("Unexpected error: {}", e)
 
-    save_progress(
-        all_lines,
-        results,
-        output_path,
-        json_path,
-        failed_path,
-        source_lang,
-        target_lang,
-        args.output_type,
-    )
+    save_progress(all_lines, results, output_path, json_path, failed_path, source_lang, target_lang, args.output_type)
 
     if interrupted:
         logger.warning("Process was interrupted. Progress has been saved.")

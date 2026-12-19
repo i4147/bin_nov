@@ -5,20 +5,17 @@ check_conflicts.py
 Detect (and optionally fix) files in the current directory that would
 shadow a Python standard-library module or an installed PyPI package.
 
-- stdlib names come from `dh.STDLIB` (a frozenset)
-- PyPI names come from /sdcard/data/pip.json, a list of
-  [package_name, download_count] records
+- stdlib names come from `dh.STDLIB` (a frozenset) - PyPI names come
+from /sdcard/data/pip.json, a list of [package_name, download_count]
+records
 
 Usage:
-    python check_conflicts.py                       # report only
-    python check_conflicts.py -a                    # rename to fix
-    python check_conflicts.py -a -o report.json     # custom report path
-    python check_conflicts.py -i                    # only installed PyPI pkgs
+    python check_conflicts.py # report only python check_conflicts.py
+    -a # rename to fix python check_conflicts.py -a -o report.json #
+    custom report path python check_conflicts.py -i # only installed
+    PyPI pkgs Exit codes: 0 = no conflicts 1 = conflicts found (fixed
+    or not) 2 = error
 
-Exit codes:
-    0 = no conflicts
-    1 = conflicts found (fixed or not)
-    2 = error
 """
 
 import argparse
@@ -90,28 +87,15 @@ def unique_target(path: Path) -> Path:
 
 def parse_args() -> argparse.Namespace:
     ap = argparse.ArgumentParser(
-        description="Detect and optionally fix filename conflicts with stdlib / PyPI packages.",
+        description="Detect and optionally fix filename conflicts with stdlib / PyPI packages."
     )
     ap.add_argument(
-        "-a",
-        "--autofix",
-        action="store_true",
-        help="rename conflicting files by inserting '_N' before the extension",
+        "-a", "--autofix", action="store_true", help="rename conflicting files by inserting '_N' before the extension"
     )
     ap.add_argument(
-        "-o",
-        "--output",
-        type=Path,
-        default=DEFAULT_REPORT,
-        help=f"path of the JSON report (default: {DEFAULT_REPORT})",
+        "-o", "--output", type=Path, default=DEFAULT_REPORT, help=f"path of the JSON report (default: {DEFAULT_REPORT})"
     )
-    ap.add_argument(
-        "-d",
-        "--dir",
-        type=Path,
-        default=Path.cwd(),
-        help="directory to scan (default: current directory)",
-    )
+    ap.add_argument("-d", "--dir", type=Path, default=Path.cwd(), help="directory to scan (default: current directory)")
     ap.add_argument(
         "-i",
         "--installed-only",

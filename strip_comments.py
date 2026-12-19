@@ -1,15 +1,21 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""Strip comments from source files recursively.
+"""
+Strip comments from source files recursively.
 
-Prompt: Write a Python CLI that recursively strips comments from Rust, TOML,
-JavaScript/TypeScript, Python, Shell, and Lua files. Use multiprocessing.Pool
-with a fixed pool of 8 workers via apply_async. Parse source with hand-written
-lexers that respect strings, raw strings, chars, and nested block comments for
-Rust; string-aware hash comments for TOML/Shell; template literals and block
-comments for JS/TS; tokenize-based preservation of shebangs, type/fmt/noqa
-pragmas, and module/nested docstrings for Python; long-bracket strings and
-comments for Lua. Collapse runs of blank lines to at most two. Report per-file
-results and a summary with line and byte savings using loguru and ANSI colors.
+Prompt: Write a Python CLI that recursively strips comments from Rust,
+TOML, JavaScript/TypeScript, Python, Shell, and Lua files.
+Use multiprocessing.Pool with a fixed pool of 8 workers via
+apply_async.
+Parse source with hand-written lexers that respect strings, raw
+strings, chars, and nested block comments for Rust; string-aware hash
+comments for TOML/Shell; template literals and block comments for
+JS/TS; tokenize-based preservation of shebangs, type/fmt/noqa pragmas,
+and module/nested docstrings for Python; long-bracket strings and
+comments for Lua.
+Collapse runs of blank lines to at most two.
+Report per-file results and a summary with line and byte savings using
+loguru and ANSI colors.
+
 """
 
 from __future__ import annotations
@@ -542,18 +548,9 @@ def build_parser() -> argparse.ArgumentParser:
         description="Strip comments from source files recursively.",
         formatter_class=argparse.RawDescriptionHelpFormatter,
     )
-    p.add_argument(
-        "dirs",
-        nargs="*",
-        default=["."],
-        help="Directories to scan (default: current directory)",
-    )
+    p.add_argument("dirs", nargs="*", default=["."], help="Directories to scan (default: current directory)")
     for flag, exts in _FLAG_EXTS.items():
-        p.add_argument(
-            f"--{flag}",
-            action="store_true",
-            help=f"Strip comments from {', '.join(exts)} files",
-        )
+        p.add_argument(f"--{flag}", action="store_true", help=f"Strip comments from {', '.join(exts)} files")
     p.add_argument("--all", action="store_true", help="Enable all language strippers")
     return p
 

@@ -134,11 +134,7 @@ def cmd_wrap(args: argparse.Namespace) -> int:
     title: str = args.title or title_from_stem(args.input)
     output: Path = args.output or args.input
     fragment: str = args.input.read_text(encoding="utf-8")
-    atomic_write(
-        output,
-        wrap_fragment(fragment, title, args.charset, args.css, args.js),
-        encoding="utf-8",
-    )
+    atomic_write(output, wrap_fragment(fragment, title, args.charset, args.css, args.js), encoding="utf-8")
     print(f"Converted: {args.input} -> {output} (title={title!r})")
     return 0
 

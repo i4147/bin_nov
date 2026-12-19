@@ -185,11 +185,7 @@ def analyze_archive(path: Path):
             except Exception as te:
                 if HAS_ZSTD and ext in (".tar.zst", ".tzst"):
                     dctx = zstd.ZstdDecompressor()
-                    with (
-                        open(path, "rb") as f,
-                        dctx.stream_reader(f) as sr,
-                        tarfile.open(fileobj=sr, mode="r|*") as tf,
-                    ):
+                    with open(path, "rb") as f, dctx.stream_reader(f) as sr, tarfile.open(fileobj=sr, mode="r|*") as tf:
                         ext_size = sum(m.size for m in tf)
                         file_count = 1
                         integrity_ok = True
@@ -298,12 +294,7 @@ def extract_archive(path: str | Path, out_dir: str | Path) -> tuple[bool, str]:
         return False, str(e)
 
 
-def scan_directory(
-    target_dir: Path,
-    auto_extract: bool = False,
-    test_integrity: bool = False,
-    verbose: bool = False,
-):
+def scan_directory(target_dir: Path, auto_extract: bool = False, test_integrity: bool = False, verbose: bool = False):
     from dh import fsz
 
     target = Path(target_dir).resolve()

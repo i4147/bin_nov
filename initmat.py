@@ -1,10 +1,12 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""Initialize a maturin mixed Rust/Python project in the current directory.
+"""
+Initialize a maturin mixed Rust/Python project in the current
+directory.
 
 Usage:
-    python init_maturin_project.py [pkgname]
+    python init_maturin_project.py [pkgname] If pkgname is omitted,
+    the current directory name is used.
 
-If pkgname is omitted, the current directory name is used.
 """
 
 from __future__ import annotations
@@ -149,11 +151,7 @@ if __name__ == "__main__":
     print("\nInitializing git repository...")
     subprocess.run(["git", "init"], cwd=root, check=True)
     subprocess.run(["git", "add", "-A"], cwd=root, check=True)
-    result = subprocess.run(
-        ["git", "commit", "-m", "initial"],
-        cwd=root,
-        check=False,
-    )
+    result = subprocess.run(["git", "commit", "-m", "initial"], cwd=root, check=False)
     if result.returncode != 0:
         raise SystemExit(
             "\n`git commit` failed. Configure your identity first:\n"

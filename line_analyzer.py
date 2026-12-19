@@ -37,33 +37,12 @@ def analyze_files(files: list[Path], threshold: float, low_var_limit: int, freq_
 def main():
 
     parser = argparse.ArgumentParser(description="Analyze Python files for duplication.")
+    parser.add_argument("-t", "--threshold", type=float, default=85, help="Threshold % for common lines (default: 85)")
+    parser.add_argument("-l", "--low-variance", type=int, default=20, help="Limit for low-variance files (default: 20)")
     parser.add_argument(
-        "-t",
-        "--threshold",
-        type=float,
-        default=85,
-        help="Threshold % for common lines (default: 85)",
+        "-f", "--frequency", type=int, default=100, help="Frequency limit for repeated lines (default: 100)"
     )
-    parser.add_argument(
-        "-l",
-        "--low-variance",
-        type=int,
-        default=20,
-        help="Limit for low-variance files (default: 20)",
-    )
-    parser.add_argument(
-        "-f",
-        "--frequency",
-        type=int,
-        default=100,
-        help="Frequency limit for repeated lines (default: 100)",
-    )
-    parser.add_argument(
-        "path",
-        nargs="?",
-        default=".",
-        help="Directory to analyze (default: current directory)",
-    )
+    parser.add_argument("path", nargs="?", default=".", help="Directory to analyze (default: current directory)")
     args = parser.parse_args()
     path = Path(args.path)
     if not path.is_dir():
@@ -75,10 +54,7 @@ def main():
         sys.exit(1)
     print(f"Found {len(files)} Python files. Analyzing...", file=sys.stderr)
     results = analyze_files(
-        files,
-        threshold=args.threshold / 100,
-        low_var_limit=args.low_variance,
-        freq_limit=args.frequency,
+        files, threshold=args.threshold / 100, low_var_limit=args.low_variance, freq_limit=args.frequency
     )
 
 

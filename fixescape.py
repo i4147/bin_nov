@@ -21,12 +21,7 @@ def check_and_fix_file(args):
         with open(filepath, "r", encoding="utf-8") as f:
             source_text = f.read()
     except Exception as e:
-        return (
-            filepath_str,
-            False,
-            [f"{RED}Error reading {filepath_str}: {e}{RESET}"],
-            None,
-        )
+        return (filepath_str, False, [f"{RED}Error reading {filepath_str}: {e}{RESET}"], None)
 
     has_warning = False
     has_syntax_error = False
@@ -72,13 +67,7 @@ def check_and_fix_file(args):
                             prefix = prefix.replace("u", "").replace("U", "")
                             new_string = prefix + "r" + rest
 
-                            replacements.append((
-                                tok.start[0],
-                                tok.start[1],
-                                tok.end[0],
-                                tok.end[1],
-                                new_string,
-                            ))
+                            replacements.append((tok.start[0], tok.start[1], tok.end[0], tok.end[1], new_string))
                             issues.append((tok.start[0], tok.string, new_string))
 
     if not issues:
@@ -132,17 +121,9 @@ def main():
         description="Recursively find and fix 'invalid escape sequence' SyntaxWarnings in Python code."
     )
     parser.add_argument(
-        "-w",
-        "--write",
-        action="store_true",
-        help="Update inplace in -a mode to fix issues (convert to raw regex)",
+        "-w", "--write", action="store_true", help="Update inplace in -a mode to fix issues (convert to raw regex)"
     )
-    parser.add_argument(
-        "path",
-        nargs="?",
-        default=".",
-        help="Directory to scan (default: current directory)",
-    )
+    parser.add_argument("path", nargs="?", default=".", help="Directory to scan (default: current directory)")
     args = parser.parse_args()
 
     base_path = pathlib.Path(args.path)

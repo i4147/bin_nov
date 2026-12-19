@@ -89,8 +89,7 @@ NUMBER_PREFIX: Final[re.Pattern[str]] = re.compile(r"^\s*(\d+(?:\.\d+)+)")
 EMPH_DOUBLE: Final[re.Pattern[str]] = re.compile(r"^\s*(\*\*|__)\s*(?P<t>[^*_\s].*?)\s*\1\s*[:.]?\s*$")
 EMPH_SINGLE: Final[re.Pattern[str]] = re.compile(r"^\s*(\*|_)(?=\S)(?P<t>[^*_].*?)(?<=\S)\1\s*[:.]?\s*$")
 CHAPTER: Final[re.Pattern[str]] = re.compile(
-    r"^\s*(?i:chapter|section|part|appendix|article|book|lesson|unit)"
-    r"\s+(?:\d+[\d.]*|[IVXLC]+)\b.*$"
+    r"^\s*(?i:chapter|section|part|appendix|article|book|lesson|unit)" r"\s+(?:\d+[\d.]*|[IVXLC]+)\b.*$"
 )
 NUMBERED_HEADING: Final[re.Pattern[str]] = re.compile(r"^\s*\d+(?:\.\d+)+\.?\s+[A-Z].*$")
 TERMINAL: Final[re.Pattern[str]] = re.compile(rf"[.!?:;…][{CLOSERS}]*$")
@@ -108,12 +107,7 @@ BREAK_PATTERNS: Final[tuple[re.Pattern[str], ...]] = (
     re.compile(r"\s"),
 )
 PUNCTUATION_BREAKS: Final[int] = 3
-CHAPTER_LEVELS: Final[dict[str, int]] = {
-    "part": 1,
-    "book": 1,
-    "chapter": 2,
-    "appendix": 2,
-}
+CHAPTER_LEVELS: Final[dict[str, int]] = {"part": 1, "book": 1, "chapter": 2, "appendix": 2}
 BULLETS: Final[frozenset[str]] = frozenset("-*+•·‣◦▪●○■□–—")
 GREEN: Final[str] = "\033[32m"
 DIM: Final[str] = "\033[2m"
@@ -394,11 +388,7 @@ class Formatter:
             if self.after_text:
                 self.blank()
 
-        self.item = ListItem(
-            indent=indent,
-            marker=marker.strip() + " ",
-            parts=[prefix + text.strip()],
-        )
+        self.item = ListItem(indent=indent, marker=marker.strip() + " ", parts=[prefix + text.strip()])
 
     def text_line(self, line: str) -> None:
         indent = line[: len(line) - len(line.lstrip())]
@@ -597,14 +587,7 @@ def process_file(path: Path, options: Options) -> Result:
                 return Result(path, "error", before, after, str(error))
 
         return Result(
-            path,
-            "converted",
-            before,
-            after,
-            target=target,
-            removed=options.remove,
-            backup=backup,
-            diff_text=diff_text,
+            path, "converted", before, after, target=target, removed=options.remove, backup=backup, diff_text=diff_text
         )
 
     if payload == raw:
@@ -787,79 +770,29 @@ def parse_args(argv: Sequence[str] | None) -> argparse.Namespace:
         description="Reformat .txt/.md files in place with sentence-aware wrapping.",
         epilog="With no input, the current directory is processed recursively.",
     )
+    parser.add_argument("inputs", nargs="*", type=Path, help="files or directories to process (default: '.')")
     parser.add_argument(
-        "inputs",
-        nargs="*",
-        type=Path,
-        help="files or directories to process (default: '.')",
+        "-w", "--width", type=int, default=DEFAULT_WIDTH, help=f"maximum line width (default: {DEFAULT_WIDTH})"
     )
     parser.add_argument(
-        "-w",
-        "--width",
-        type=int,
-        default=DEFAULT_WIDTH,
-        help=f"maximum line width (default: {DEFAULT_WIDTH})",
+        "-j", "--jobs", type=int, default=0, metavar="N", help="number of worker processes (default: automatic)"
+    )
+    parser.add_argument("-n", "--dry-run", action="store_true", help="show what would change without writing")
+    parser.add_argument("-d", "--diff", action="store_true", help="print a colored unified diff for changed files")
+    parser.add_argument("-b", "--backup", action="store_true", help="save each original as <name>.bak before writing")
+    parser.add_argument(
+        "-c", "--check", action="store_true", help="exit 1 if any file needs formatting (implies --dry-run)"
     )
     parser.add_argument(
-        "-j",
-        "--jobs",
-        type=int,
-        default=0,
-        metavar="N",
-        help="number of worker processes (default: automatic)",
+        "-m", "--markdown", dest="to_markdown", action="store_true", help="write file.md beside each .txt"
     )
+    parser.add_argument("-r", "--remove", action="store_true", help="with -m, delete the original .txt")
     parser.add_argument(
-        "-n",
-        "--dry-run",
-        action="store_true",
-        help="show what would change without writing",
-    )
-    parser.add_argument(
-        "-d",
-        "--diff",
-        action="store_true",
-        help="print a colored unified diff for changed files",
-    )
-    parser.add_argument(
-        "-b",
-        "--backup",
-        action="store_true",
-        help="save each original as <name>.bak before writing",
-    )
-    parser.add_argument(
-        "-c",
-        "--check",
-        action="store_true",
-        help="exit 1 if any file needs formatting (implies --dry-run)",
-    )
-    parser.add_argument(
-        "-m",
-        "--markdown",
-        dest="to_markdown",
-        action="store_true",
-        help="write file.md beside each .txt",
-    )
-    parser.add_argument(
-        "-r",
-        "--remove",
-        action="store_true",
-        help="with -m, delete the original .txt",
-    )
-    parser.add_argument(
-        "-e",
-        "--exclude",
-        action="append",
-        default=[],
-        metavar="GLOB",
-        help="skip matching files (repeatable)",
+        "-e", "--exclude", action="append", default=[], metavar="GLOB", help="skip matching files (repeatable)"
     )
     parser.add_argument("-q", "--quiet", action="store_true", help="only print the summary")
     parser.add_argument(
-        "-C",
-        "--color",
-        choices=("auto", "always", "never"),
-        default="auto",
-        help="colorize output (default: auto)",
+        "-C", "--color", choices=("auto", "always", "never"), default="auto", help="colorize output (default: auto)"
     )
 
     args = parser.parse_args(argv)

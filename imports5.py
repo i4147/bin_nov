@@ -261,16 +261,7 @@ IMPORT_MAPPING: dict[str, str] = {
     "numpy": "numpy",
     "pandas": "pandas",
 }
-IGNORES_ONLINE: set[str] = {
-    ".hg",
-    ".svn",
-    ".git",
-    ".tox",
-    "__pycache__",
-    "env",
-    "venv",
-    ".ipynb_checkpoints",
-}
+IGNORES_ONLINE: set[str] = {".hg", ".svn", ".git", ".tox", "__pycache__", "env", "venv", ".ipynb_checkpoints"}
 
 
 def _norm(name: str) -> str:
@@ -388,11 +379,7 @@ def load_offline_list(path: str) -> set[str]:
 def get_installed(pip_cmd: str = "pip3") -> tuple[list[str], set[str]]:
 
     try:
-        proc = subprocess.Popen(
-            [pip_cmd, "freeze"],
-            stdout=subprocess.PIPE,
-            stderr=subprocess.STDOUT,
-        )
+        proc = subprocess.Popen([pip_cmd, "freeze"], stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
         out, _ = proc.communicate()
     except FileNotFoundError:
         print(f"[!] '{pip_cmd}' not found, skipping installed-package check")
@@ -422,11 +409,7 @@ def detect_local_modules(root: str) -> set[str]:
         if "__init__.py" in filenames:
             local.add(_norm(Path(dirpath).name))
         for fname in filenames:
-            if fname.endswith(".py") and fname not in {
-                "setup.py",
-                "conftest.py",
-                "__init__.py",
-            }:
+            if fname.endswith(".py") and fname not in {"setup.py", "conftest.py", "__init__.py"}:
                 local.add(_norm(fname[:-3]))
     base = Path(root_abs).name
     if base and base not in {".", "/"}:
@@ -440,10 +423,7 @@ def detect_local_names(root: str | Path) -> set[str]:
     for dirpath, _dirnames, filenames in os.walk(root):
         names.add(Path(dirpath).name)
         for fname in filenames:
-            if (str(Path(fname).with_suffix("")), Path(fname).suffix)[1] in (
-                ".py",
-                ".pyw",
-            ):
+            if (str(Path(fname).with_suffix("")), Path(fname).suffix)[1] in (".py", ".pyw"):
                 names.add((str(Path(fname).with_suffix("")), Path(fname).suffix)[0])
     return names
 
@@ -482,10 +462,7 @@ def get_local_packages(encoding: str = "utf-8") -> dict[str, dict[str, Optional[
     return result
 
 
-def match_local(
-    pkgs: Iterable[str],
-    local: dict[str, dict[str, Optional[str]]],
-) -> list[dict[str, Optional[str]]]:
+def match_local(pkgs: Iterable[str], local: dict[str, dict[str, Optional[str]]]) -> list[dict[str, Optional[str]]]:
     out: list[dict[str, Optional[str]]] = []
     for p in pkgs:
         entry = local.get(p.lower())
@@ -502,9 +479,7 @@ def match_local(
 
 
 def resolve_from_pypi(
-    names: list[str],
-    server: str = "https://pypi.python.org/pypi/",
-    proxy: Optional[str] = None,
+    names: list[str], server: str = "https://pypi.python.org/pypi/", proxy: Optional[str] = None
 ) -> list[dict[str, Optional[str]]]:
 
     results: list[dict[str, Optional[str]]] = []
@@ -518,12 +493,7 @@ def resolve_from_pypi(
                 if resp.status >= 300:
                     continue
                 data = json.loads(resp.read().decode("utf-8"))
-        except (
-            urllib.error.URLError,
-            urllib.error.HTTPError,
-            json.JSONDecodeError,
-            OSError,
-        ):
+        except (urllib.error.URLError, urllib.error.HTTPError, json.JSONDecodeError, OSError):
             print(f'[!] Package "{name}" does not exist or network problem')
             continue
         version = data.get("info", {}).get("version")
@@ -588,11 +558,7 @@ def clean_file(req_file: str, resolved: list[dict[str, Optional[str]]]) -> None:
     print(f"[i] Successfully cleaned up requirements in {req_file}")
 
 
-def write_requirements(
-    out_path: str | Path,
-    pkgs: list[dict[str, Optional[str]]],
-    delimiter: str,
-) -> None:
+def write_requirements(out_path: str | Path, pkgs: list[dict[str, Optional[str]]], delimiter: str) -> None:
     lines: list[str] = []
     for entry in pkgs:
         if entry["version"]:
@@ -694,11 +660,7 @@ def run_online(args: argparse.Namespace) -> int:
     else:
         covered = {(r["name"] or "").lower() for r in local_resolved}
         to_lookup = [p for p in mapped if p.lower() not in covered]
-        resolved = local_resolved + resolve_from_pypi(
-            to_lookup,
-            server=args.pypi_server,
-            proxy=args.proxy,
-        )
+        resolved = local_resolved + resolve_from_pypi(to_lookup, server=args.pypi_server, proxy=args.proxy)
     resolved = sorted(resolved, key=lambda x: (x["name"] or "").lower())
     if args.diff:
         show_diff(args.diff, resolved)
@@ -737,53 +699,22 @@ def build_parser() -> argparse.ArgumentParser:
         formatter_class=argparse.RawDescriptionHelpFormatter,
     )
     sub = parser.add_subparsers(dest="mode", required=True)
-    off = sub.add_parser(
-        "offline",
-        help="use a local PyPI package list (no network); mirrors imp1/imp2",
-    )
+    off = sub.add_parser("offline", help="use a local PyPI package list (no network); mirrors imp1/imp2")
     off.add_argument("-p", "--path", default=None, help="project directory (default: current dir)")
-    off.add_argument(
-        "-l",
-        "--pypi-list",
-        default="/sdcard/data/pip.txt",
-        help="path to the offline PyPI package list",
-    )
+    off.add_argument("-l", "--pypi-list", default="/sdcard/data/pip.txt", help="path to the offline PyPI package list")
     off.add_argument("-P", "--pip-cmd", default="pip3", help="pip executable used for `pip freeze`")
-    off.add_argument(
-        "-d",
-        "--detect-local",
-        action="store_true",
-        help="enable imp2-style local-module detection",
-    )
-    off.add_argument(
-        "-a",
-        "--ast",
-        action="store_true",
-        help="parse imports via AST instead of line-by-line",
-    )
+    off.add_argument("-d", "--detect-local", action="store_true", help="enable imp2-style local-module detection")
+    off.add_argument("-a", "--ast", action="store_true", help="parse imports via AST instead of line-by-line")
     off.add_argument("-e", "--encoding", default="utf-8")
-    off.add_argument(
-        "-i",
-        "--ignore",
-        action="append",
-        default=[],
-        help="additional directory basenames to ignore",
-    )
+    off.add_argument("-i", "--ignore", action="append", default=[], help="additional directory basenames to ignore")
     off.add_argument("-n", "--no-follow-links", action="store_true")
     off.add_argument("-s", "--scan-notebooks", action="store_true")
     off.set_defaults(func=run_offline)
-    on = sub.add_parser(
-        "online",
-        help="resolve via PyPI JSON API; mirrors pipreqs/pr2",
-    )
+    on = sub.add_parser("online", help="resolve via PyPI JSON API; mirrors pipreqs/pr2")
     on.add_argument("-p", "--path", default=None)
     on.add_argument("-S", "--savepath", default=None, help="path for the generated requirements file")
     on.add_argument(
-        "-r",
-        "--print",
-        dest="print_only",
-        action="store_true",
-        help="print requirements to stdout instead of writing",
+        "-r", "--print", dest="print_only", action="store_true", help="print requirements to stdout instead of writing"
     )
     on.add_argument("-f", "--force", action="store_true", help="overwrite existing requirements.txt")
     on.add_argument("-u", "--use-local", action="store_true", help="use local installation metadata only")

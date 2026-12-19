@@ -11,15 +11,7 @@ from loguru import logger
 
 MAX_WORKERS = 8
 CHUNK_SIZE = 32768
-SKIP_DIRS = {
-    ".git",
-    "__pycache__",
-    ".pytest_cache",
-    ".mypy_cache",
-    ".coverage",
-    ".egg-info",
-    ".idea",
-}
+SKIP_DIRS = {".git", "__pycache__", ".pytest_cache", ".mypy_cache", ".coverage", ".egg-info", ".idea"}
 
 
 def should_skip_dir(directory: Path) -> bool:
@@ -81,18 +73,9 @@ def main():
         formatter_class=argparse.RawDescriptionHelpFormatter,
         epilog="\nExamples:\n  %(prog)s file.txt\n  %(prog)s file1.txt file2.txt file3.txt\n  %(prog)s /path/to/folder\n  %(prog)s /path/to/folder file.txt\n  %(prog)s                    # Process current directory recursively\n\nSkip Directories: .git, __pycache__, .venv, venv, node_modules, .env, \n                  .pytest_cache, .tox, .mypy_cache, .coverage, dist, build\n        ",
     )
-    parser.add_argument(
-        "paths",
-        nargs="*",
-        help="Files or folders to process (default: current directory)",
-    )
+    parser.add_argument("paths", nargs="*", help="Files or folders to process (default: current directory)")
     parser.add_argument("-q", "--quiet", action="store_true", help="Suppress output messages")
-    parser.add_argument(
-        "-v",
-        "--verbose",
-        action="store_true",
-        help="Show detailed output for each file",
-    )
+    parser.add_argument("-v", "--verbose", action="store_true", help="Show detailed output for each file")
     args = parser.parse_args()
     input_paths = get_input_paths(args.paths if args.paths else None)
     if not input_paths:

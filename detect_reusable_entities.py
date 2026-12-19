@@ -98,24 +98,15 @@ class DefinitionCollector(cst.CSTVisitor):
         self.reference_files: dict[str, set[str]] = defaultdict(set)
         self._scope_depth = 0
 
-    def _add(
-        self,
-        kind: str,
-        name: str,
-        node: cst.CSTNode,
-        decorators: list[str] | None = None,
-    ) -> None:
+    def _add(self, kind: str, name: str, node: cst.CSTNode, decorators: list[str] | None = None) -> None:
         from libcst.metadata import PositionProvider
 
         private = name.startswith("_")
         if private and not self.include_private:
             return
 
-        position = self.get_metadata(
-            # PositionProvider is imported below to keep metadata explicit.
-            PositionProvider,
-            node,
-        )
+        # PositionProvider is imported below to keep metadata explicit.
+        position = self.get_metadata(PositionProvider, node)
         self.definitions.append(
             Definition(
                 kind=kind,
@@ -145,10 +136,7 @@ class DefinitionCollector(cst.CSTVisitor):
 
     def visit_ClassDef(self, node: cst.ClassDef) -> bool | None:
         self._add(
-            "classes",
-            node.name.value,
-            node,
-            [self.source_module.code_for_node(d.decorator) for d in node.decorators],
+            "classes", node.name.value, node, [self.source_module.code_for_node(d.decorator) for d in node.decorators]
         )
         self._scope_depth += 1
         return True
@@ -190,13 +178,7 @@ def analyze_file(task: tuple[str, str, bool, bool, bool]) -> FileResult:
         source = Path(file_path).read_text(encoding="utf-8")
         module = cst.parse_module(source)
         wrapper = MetadataWrapper(module)
-        collector = DefinitionCollector(
-            relative_path,
-            wrapper.module,
-            include_nested,
-            include_private,
-            all_assignments,
-        )
+        collector = DefinitionCollector(relative_path, wrapper.module, include_nested, include_private, all_assignments)
         wrapper.visit(collector)
         return FileResult(
             path=relative_path,
@@ -233,11 +215,7 @@ def find_files(root: Path, exclusions: Sequence[str], follow_symlinks: bool) -> 
 
 
 def get_candidates(
-    results: Sequence[FileResult],
-    min_uses: int,
-    min_files: int,
-    min_uses_per_file: int,
-    cross_file_only: bool,
+    results: Sequence[FileResult], min_uses: int, min_files: int, min_uses_per_file: int, cross_file_only: bool
 ) -> tuple[list[Definition], list[Definition]]:
 
     definitions = [item for result in results for item in result.definitions]
@@ -288,28 +266,13 @@ def sort_candidates(items: list[Definition], sort_by: str) -> list[Definition]:
     if sort_by == "uses":
         return sorted(items, key=lambda x: (-x.references, x.name.lower(), x.path))
     if sort_by == "files":
-        return sorted(
-            items,
-            key=lambda x: (-len(x.reference_files or []), x.name.lower(), x.path),
-        )
+        return sorted(items, key=lambda x: (-len(x.reference_files or []), x.name.lower(), x.path))
     return sorted(items, key=lambda x: (x.name.lower(), x.path))
 
 
-def text_report(
-    candidates: Sequence[Definition],
-    duplicates: Sequence[Definition],
-    summaries: bool,
-) -> str:
-    sections = (
-        ("constants", "1. CONSTANTS"),
-        ("classes", "2. CLASSES"),
-        ("functions", "3. FUNCTIONS"),
-    )
-    output = [
-        "# Reusable entity candidates",
-        "# Review before moving; source files are not modified.",
-        "",
-    ]
+def text_report(candidates: Sequence[Definition], duplicates: Sequence[Definition], summaries: bool) -> str:
+    sections = (("constants", "1. CONSTANTS"), ("classes", "2. CLASSES"), ("functions", "3. FUNCTIONS"))
+    output = ["# Reusable entity candidates", "# Review before moving; source files are not modified.", ""]
     for kind, title in sections:
         output.extend((title, "=" * len(title), ""))
         group = [item for item in candidates if item.kind == kind]
@@ -338,11 +301,7 @@ def text_report(
     return "\n".join(output).rstrip() + "\n"
 
 
-def json_report(
-    candidates: Sequence[Definition],
-    duplicates: Sequence[Definition],
-    summaries: bool,
-) -> str:
+def json_report(candidates: Sequence[Definition], duplicates: Sequence[Definition], summaries: bool) -> str:
 
     payload: dict[str, Any] = {
         "candidates": [asdict(item) for item in candidates],
@@ -387,11 +346,7 @@ def csv_report(candidates: Sequence[Definition]) -> str:
 
 def draft_module(candidates: Sequence[Definition]) -> str:
     """Create a draft module; imports and dependency fixes are intentionally omitted."""
-    sections = (
-        ("constants", "# Constants"),
-        ("classes", "# Classes"),
-        ("functions", "# Functions"),
-    )
+    sections = (("constants", "# Constants"), ("classes", "# Classes"), ("functions", "# Functions"))
     output = [
         '"""Draft shared module generated for review.',
         "Resolve dependencies and circular imports before using.",
@@ -403,11 +358,7 @@ def draft_module(candidates: Sequence[Definition]) -> str:
         if group:
             output.extend((title, ""))
             for item in group:
-                output.extend((
-                    f"# Original: {item.path}:{item.line}",
-                    item.source,
-                    "",
-                ))
+                output.extend((f"# Original: {item.path}:{item.line}", item.source, ""))
     return "\n".join(output).rstrip() + "\n"
 
 
@@ -416,13 +367,7 @@ def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(description="Find reusable constants, classes, and functions with LibCST.")
     parser.add_argument("directory", nargs="?", default=".", help="Scan root.")
     parser.add_argument("-o", "--output", default="utilz.txt", help="Report path.")
-    parser.add_argument(
-        "-f",
-        "--format",
-        choices=("text", "json", "csv"),
-        default="text",
-        help="Report format.",
-    )
+    parser.add_argument("-f", "--format", choices=("text", "json", "csv"), default="text", help="Report format.")
     parser.add_argument(
         "-O",
         "--output-module",
@@ -439,17 +384,9 @@ def parse_args() -> argparse.Namespace:
         help="Count references only from files other than the definition file.",
     )
     parser.add_argument(
-        "-I",
-        "--include-private",
-        action="store_true",
-        help="Include names beginning with an underscore.",
+        "-I", "--include-private", action="store_true", help="Include names beginning with an underscore."
     )
-    parser.add_argument(
-        "-n",
-        "--include-nested",
-        action="store_true",
-        help="Include nested classes and functions.",
-    )
+    parser.add_argument("-n", "--include-nested", action="store_true", help="Include nested classes and functions.")
     parser.add_argument(
         "-a",
         "--all-assignments",
@@ -457,46 +394,21 @@ def parse_args() -> argparse.Namespace:
         help="Treat lowercase module-level assignments as constants too.",
     )
     parser.add_argument(
-        "-e",
-        "--exclude",
-        action="append",
-        default=[],
-        help="Glob pattern to exclude; may be repeated.",
+        "-e", "--exclude", action="append", default=[], help="Glob pattern to exclude; may be repeated."
     )
     parser.add_argument(
-        "-F",
-        "--follow-symlinks",
-        action="store_true",
-        help="Follow symlinked directories while scanning.",
+        "-F", "--follow-symlinks", action="store_true", help="Follow symlinked directories while scanning."
     )
-    parser.add_argument(
-        "-s",
-        "--sort",
-        choices=("name", "uses", "files"),
-        default="name",
-        help="Candidate ordering.",
-    )
+    parser.add_argument("-s", "--sort", choices=("name", "uses", "files"), default="name", help="Candidate ordering.")
     parser.add_argument("-S", "--summary", action="store_true")
+    parser.add_argument("-C", "--check", action="store_true", help="Exit with status 1 if candidates are found.")
     parser.add_argument(
-        "-C",
-        "--check",
-        action="store_true",
-        help="Exit with status 1 if candidates are found.",
-    )
-    parser.add_argument(
-        "-j",
-        "--jobs",
-        type=int,
-        default=None,
-        help="Worker process count; set to 1 for sequential processing.",
+        "-j", "--jobs", type=int, default=None, help="Worker process count; set to 1 for sequential processing."
     )
     parser.add_argument("-l", "--log-file", help="Optional Loguru log file path.")
     parser.add_argument("-q", "--quiet", action="store_true", help="Suppress console logs.")
     parser.add_argument(
-        "-L",
-        "--log-level",
-        choices=("DEBUG", "INFO", "WARNING", "ERROR", "CRITICAL"),
-        default="WARNING",
+        "-L", "--log-level", choices=("DEBUG", "INFO", "WARNING", "ERROR", "CRITICAL"), default="WARNING"
     )
     parser.add_argument(
         "-N",
@@ -536,13 +448,7 @@ def main() -> int:
     files = find_files(root, exclusions, args.follow_symlinks)
 
     tasks = [
-        (
-            str(path),
-            path.relative_to(root).as_posix(),
-            args.include_nested,
-            args.include_private,
-            args.all_assignments,
-        )
+        (str(path), path.relative_to(root).as_posix(), args.include_nested, args.include_private, args.all_assignments)
         for path in files
     ]
 
@@ -561,11 +467,7 @@ def main() -> int:
             logger.error("Skipping {} after analysis error: {}", result.path, result.error)
 
     candidates, duplicates = get_candidates(
-        results,
-        args.min_uses,
-        args.min_files,
-        args.min_uses_per_file,
-        args.cross_file_only,
+        results, args.min_uses, args.min_files, args.min_uses_per_file, args.cross_file_only
     )
     candidates = sort_candidates(candidates, args.sort)
 
@@ -579,11 +481,7 @@ def main() -> int:
     try:
         atomic_write(Path(args.output).resolve(), report, encoding="utf-8")
         if args.output_module:
-            atomic_write(
-                Path(args.output_module).resolve(),
-                draft_module(candidates),
-                encoding="utf-8",
-            )
+            atomic_write(Path(args.output_module).resolve(), draft_module(candidates), encoding="utf-8")
     except OSError:
         logger.exception("Could not write output file")
         return 1

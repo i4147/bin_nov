@@ -214,10 +214,7 @@ def unified_diff(path: Path, old: str, new: str) -> str:
 
     return "".join(
         difflib.unified_diff(
-            old.splitlines(keepends=True),
-            new.splitlines(keepends=True),
-            fromfile=str(path),
-            tofile=str(path),
+            old.splitlines(keepends=True), new.splitlines(keepends=True), fromfile=str(path), tofile=str(path)
         )
     )
 
@@ -410,9 +407,7 @@ class FileResult(NamedTuple):
     diff: str
 
 
-def process_file(
-    payload: tuple[Path, dict[str, str], dict[str, str], str | None, bool, bool, bool],
-) -> FileResult:
+def process_file(payload: tuple[Path, dict[str, str], dict[str, str], str | None, bool, bool, bool]) -> FileResult:
 
     from dh import atomic_write
 
@@ -628,11 +623,7 @@ def main() -> int:
     if not combined and not module_renames:
         logger.info("nothing to rename")
         return 0
-    logger.info(
-        "applying {} symbol rename(s), {} module rename(s)",
-        len(combined),
-        len(module_renames),
-    )
+    logger.info("applying {} symbol rename(s), {} module rename(s)", len(combined), len(module_renames))
     apply = not args.dry_run
     payloads = [(f, combined, module_renames, cache.get(str(f)), apply, args.dry_run, args.diff) for f in files]
     total_files = 0
@@ -660,12 +651,7 @@ def main() -> int:
         save_json(cache_path, cache)
     if not args.dry_run and not args.no_undo and undo_store:
         save_json(undo_path, undo_store)
-    logger.info(
-        "done: {} file(s) modified, {} rename(s), {} error(s)",
-        total_files,
-        total_edits,
-        errors,
-    )
+    logger.info("done: {} file(s) modified, {} rename(s), {} error(s)", total_files, total_edits, errors)
     return 1 if errors else 0
 
 

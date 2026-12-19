@@ -1,71 +1,64 @@
 #!/data/data/com.termux/files/usr/bin/env python
 """
-renamekit.py — unified file / directory renaming & normalization toolkit.
+renamekit.py — unified file / directory renaming & normalization
+toolkit.
 
-Subcommands
------------
-  lowercase       Lowercase file/dir names, extensions, or file contents.
-  images          Rename image files to include their dimensions.
-  clean-names     Strip common prefix/suffix + junk tags from filenames.
-  jscss           Normalize .js/.css filenames (and optionally HTML).
-  suggest-names   Suggest meaningful filenames for .py files from docstrings.
-  pnr             Path-name renamer: remove / replace / template-number.
+Subcommands ----------- lowercase Lowercase file/dir names,
+extensions, or file contents. images Rename image files to include
+their dimensions. clean-names Strip common prefix/suffix + junk tags
+from filenames. jscss Normalize .js/.css filenames (and optionally
+HTML). suggest-names Suggest meaningful filenames for .py files from
+docstrings. pnr Path-name renamer: remove / replace / template-number.
 
-Mapping from original scripts
------------------------------
-  addimgsize_to_filenames.py    ->  renamekit.py images
-  clean_names.py                ->  renamekit.py clean-names -r --apply
-  fname_recommender.py          ->  renamekit.py suggest-names
-  fname_recommender.py -a       ->  renamekit.py suggest-names --apply
-  loname.py                     ->  renamekit.py lowercase --target name
-  lower_ext.py                  ->  renamekit.py lowercase --target ext
-  lower_ext.py -a               ->  renamekit.py lowercase --target ext
-  lowerer.py FILE               ->  renamekit.py lowercase --target content FILE
-  lowername.py                  ->  renamekit.py lowercase --target name
-  lowername.py --dry-run        ->  renamekit.py lowercase --target name --dry-run
-  normalize_jscss_filenames.py  ->  renamekit.py jscss --query-style any
-  normjscss.py                  ->  renamekit.py jscss --query-style param --also-html
-  pnr.py -r STR                 ->  renamekit.py pnr -r STR
-  pnr.py -s A B --recursive     ->  renamekit.py pnr -s A B --recursive
-  pnr.py -t IMG --dry-run       ->  renamekit.py pnr -t IMG --dry-run
+Mapping from original scripts -----------------------------
+addimgsize_to_filenames.py -> renamekit.py images clean_names.py ->
+renamekit.py clean-names -r --apply fname_recommender.py ->
+renamekit.py suggest-names fname_recommender.py -a -> renamekit.py
+suggest-names --apply loname.py -> renamekit.py lowercase --target
+name lower_ext.py -> renamekit.py lowercase --target ext lower_ext.py
+-a -> renamekit.py lowercase --target ext lowerer.py FILE ->
+renamekit.py lowercase --target content FILE lowername.py ->
+renamekit.py lowercase --target name lowername.py --dry-run ->
+renamekit.py lowercase --target name --dry-run
+normalize_jscss_filenames.py -> renamekit.py jscss --query-style any
+normjscss.py -> renamekit.py jscss --query-style param --also-html
+pnr.py -r STR -> renamekit.py pnr -r STR pnr.py -s A B --recursive ->
+renamekit.py pnr -s A B --recursive pnr.py -t IMG --dry-run ->
+renamekit.py pnr -t IMG --dry-run
 
-Examples
---------
-  # Lowercase every file & directory name under ./assets (recursive):
-  python renamekit.py lowercase --target name -r assets/
+Examples -------- # Lowercase every file & directory name under
+./assets (recursive): python renamekit.py lowercase --target name -r
+assets/
 
-  # Lowercase only file extensions, preview first:
-  python renamekit.py lowercase --target ext --dry-run .
+# Lowercase only file extensions, preview first: python renamekit.py
+lowercase --target ext --dry-run .
 
-  # Lowercase the contents of one file:
-  python renamekit.py lowercase --target content script.py
+# Lowercase the contents of one file: python renamekit.py lowercase
+--target content script.py
 
-  # Add image dimensions to filenames:
-  python renamekit.py images --root ./photos --separator _
+# Add image dimensions to filenames: python renamekit.py images --root
+./photos --separator _
 
-  # Preview cleaning of media filenames:
-  python renamekit.py clean-names -r .
-  # ...apply:
-  python renamekit.py clean-names -r --apply .
+# Preview cleaning of media filenames: python renamekit.py clean-names
+-r . # ...apply: python renamekit.py clean-names -r --apply .
 
-  # JS/CSS filename cleanup (broad query stripping):
-  python renamekit.py jscss --query-style any .
+# JS/CSS filename cleanup (broad query stripping): python renamekit.py
+jscss --query-style any .
 
-  # ...with HTML rewriting and only ?key=val patterns:
-  python renamekit.py jscss --query-style param --also-html .
+# ...with HTML rewriting and only ?key=val patterns: python
+renamekit.py jscss --query-style param --also-html .
 
-  # Suggest Python filenames from docstrings:
-  python renamekit.py suggest-names ./src
-  python renamekit.py suggest-names ./src --apply
+# Suggest Python filenames from docstrings: python renamekit.py
+suggest-names ./src python renamekit.py suggest-names ./src --apply
 
-  # Path-name renamer:
-  python renamekit.py pnr -r "_backup" --dry-run .
-  python renamekit.py pnr -s "IMG_" "photo_" --recursive .
-  python renamekit.py pnr -t "chapter" --recursive ./books
+# Path-name renamer: python renamekit.py pnr -r "_backup" --dry-run .
+python renamekit.py pnr -s "IMG_" "photo_" --recursive . python
+renamekit.py pnr -t "chapter" --recursive ./books
 
-Optional third-party packages (used only where explicitly needed):
-  * opencv-python  — for the ``images`` subcommand (import cv2)
-  * tqdm           — for progress bars in ``images`` (falls back to no bar)
+Optional third-party packages (used only where explicitly needed): *
+opencv-python — for the images subcommand (import cv2) * tqdm —
+for progress bars in images (falls back to no bar)
+
 """
 
 from __future__ import annotations
@@ -86,11 +79,7 @@ log = logging.getLogger("renamekit")
 
 
 def iter_paths(
-    paths: Sequence[Path],
-    *,
-    recursive: bool = True,
-    include_dirs: bool = False,
-    suffixes: Optional[set[str]] = None,
+    paths: Sequence[Path], *, recursive: bool = True, include_dirs: bool = False, suffixes: Optional[set[str]] = None
 ) -> Iterator[Path]:
     seen: set[Path] = set()
     out: list[Path] = []
@@ -222,19 +211,9 @@ def cmd_lowercase(args: argparse.Namespace) -> int:
     if args.target == "content":
         n = _lowercase_content(args.paths, dry_run=args.dry_run, verbose=True)
     elif args.target == "ext":
-        n = _lowercase_ext(
-            args.paths,
-            recursive=args.recursive,
-            dry_run=args.dry_run,
-            verbose=True,
-        )
+        n = _lowercase_ext(args.paths, recursive=args.recursive, dry_run=args.dry_run, verbose=True)
     else:  # name
-        n = _lowercase_name(
-            args.paths,
-            recursive=args.recursive,
-            dry_run=args.dry_run,
-            verbose=args.verbose,
-        )
+        n = _lowercase_name(args.paths, recursive=args.recursive, dry_run=args.dry_run, verbose=args.verbose)
     verb = "Would rename" if args.dry_run else "Renamed"
     print(f"\n{verb} {n} item(s).")
     return 0
@@ -412,18 +391,7 @@ def cmd_jscss(args: argparse.Namespace) -> int:
 
 
 _MEANINGLESS_STEMS = {"main", "run", "test", "script", "app"}
-_STOP_WORDS = {
-    "this",
-    "that",
-    "from",
-    "with",
-    "for",
-    "the",
-    "and",
-    "or",
-    "are",
-    "is",
-}
+_STOP_WORDS = {"this", "that", "from", "with", "for", "the", "and", "or", "are", "is"}
 _EPILOG_RE = re.compile(r"epilog\s*=\s*[\\'\"]([^\\'\"]+)[\\'\"]", re.IGNORECASE)
 
 
@@ -668,11 +636,7 @@ def cmd_pnr(args: argparse.Namespace) -> int:
 
 def _add_paths(p: argparse.ArgumentParser) -> None:
     p.add_argument(
-        "paths",
-        nargs="*",
-        type=Path,
-        default=[Path.cwd()],
-        help="Files or directories (default: current directory).",
+        "paths", nargs="*", type=Path, default=[Path.cwd()], help="Files or directories (default: current directory)."
     )
 
 
@@ -684,65 +648,26 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("-v", "--verbose", action="store_true", help="Enable debug logging.")
     sub = parser.add_subparsers(dest="command", required=True)
 
-    lc = sub.add_parser(
-        "lowercase",
-        help="Lowercase names, extensions, or file content.",
-    )
+    lc = sub.add_parser("lowercase", help="Lowercase names, extensions, or file content.")
     _add_paths(lc)
     lc.add_argument(
-        "--target",
-        choices=["name", "ext", "content"],
-        default="name",
-        help="What to lowercase (default: name).",
+        "--target", choices=["name", "ext", "content"], default="name", help="What to lowercase (default: name)."
     )
     lc.add_argument(
-        "-r",
-        "--recursive",
-        action="store_true",
-        default=True,
-        help="Recurse into subdirectories (default).",
+        "-r", "--recursive", action="store_true", default=True, help="Recurse into subdirectories (default)."
     )
-    lc.add_argument(
-        "--no-recursive",
-        dest="recursive",
-        action="store_false",
-        help="Only operate on top-level entries.",
-    )
-    lc.add_argument(
-        "--dry-run",
-        action="store_true",
-        help="Preview only.",
-    )
-    lc.add_argument(
-        "--workers",
-        type=int,
-        default=8,
-        help="Accepted for uniformity; unused by this subcommand.",
-    )
+    lc.add_argument("--no-recursive", dest="recursive", action="store_false", help="Only operate on top-level entries.")
+    lc.add_argument("--dry-run", action="store_true", help="Preview only.")
+    lc.add_argument("--workers", type=int, default=8, help="Accepted for uniformity; unused by this subcommand.")
 
-    im = sub.add_parser(
-        "images",
-        help="Rename image files to include WxH dimensions.",
-    )
+    im = sub.add_parser("images", help="Rename image files to include WxH dimensions.")
     _add_paths(im)
-    im.add_argument(
-        "--root",
-        type=Path,
-        default=Path("."),
-        help="Root directory to scan (default: current).",
-    )
-    im.add_argument(
-        "--separator",
-        default="_",
-        help="Separator between name and dimensions (default: _).",
-    )
+    im.add_argument("--root", type=Path, default=Path("."), help="Root directory to scan (default: current).")
+    im.add_argument("--separator", default="_", help="Separator between name and dimensions (default: _).")
     im.add_argument("--dry-run", action="store_true", help="Preview only.")
     im.add_argument("--workers", type=int, default=8, help="Worker processes (default: 8).")
 
-    cn = sub.add_parser(
-        "clean-names",
-        help="Strip common prefix/suffix and junk patterns from media files.",
-    )
+    cn = sub.add_parser("clean-names", help="Strip common prefix/suffix and junk patterns from media files.")
     _add_paths(cn)
     cn.add_argument("-r", "--recursive", action="store_true", help="Recurse into subdirectories.")
     cn.add_argument("--write", action="store_true", help="Actually rename (default: dry-run).")
@@ -754,10 +679,7 @@ def build_parser() -> argparse.ArgumentParser:
     )
     cn.add_argument("--workers", type=int, default=8, help=argparse.SUPPRESS)
 
-    js = sub.add_parser(
-        "jscss",
-        help="Normalize .js/.css filenames and optionally HTML content.",
-    )
+    js = sub.add_parser("jscss", help="Normalize .js/.css filenames and optionally HTML content.")
     _add_paths(js)
     js.add_argument(
         "--query-style",
@@ -769,10 +691,7 @@ def build_parser() -> argparse.ArgumentParser:
     js.add_argument("--dry-run", action="store_true", help="Preview only.")
     js.add_argument("--workers", type=int, default=8, help=argparse.SUPPRESS)
 
-    sn = sub.add_parser(
-        "suggest-names",
-        help="Suggest meaningful names for .py files from their docstrings.",
-    )
+    sn = sub.add_parser("suggest-names", help="Suggest meaningful names for .py files from their docstrings.")
     _add_paths(sn)
     sn.add_argument("-w", "--write", action="store_true", help="Rename files in place.")
     sn.add_argument("--workers", type=int, default=8, help="Worker processes (default: 8).")
@@ -780,27 +699,11 @@ def build_parser() -> argparse.ArgumentParser:
     pnr = sub.add_parser("pnr", help="Remove / replace / template-number names.")
     group = pnr.add_mutually_exclusive_group(required=True)
     group.add_argument("-r", "--remove", metavar="STR", help="Remove STR from names.")
-    group.add_argument(
-        "-s",
-        "--replace",
-        nargs=2,
-        metavar=("A", "B"),
-        help="Replace A with B in names.",
-    )
-    group.add_argument(
-        "-t",
-        "--template",
-        metavar="NAME",
-        help="Rename files to NAME + sequential number.",
-    )
+    group.add_argument("-s", "--replace", nargs=2, metavar=("A", "B"), help="Replace A with B in names.")
+    group.add_argument("-t", "--template", metavar="NAME", help="Rename files to NAME + sequential number.")
     pnr.add_argument("--dry-run", action="store_true", help="Preview only.")
     pnr.add_argument("--recursive", action="store_true", help="Recurse into subdirectories.")
-    pnr.add_argument(
-        "--root",
-        type=Path,
-        default=Path.cwd(),
-        help="Directory to operate on (default: cwd).",
-    )
+    pnr.add_argument("--root", type=Path, default=Path.cwd(), help="Directory to operate on (default: cwd).")
     pnr.add_argument("--workers", type=int, default=8, help=argparse.SUPPRESS)
 
     return parser
@@ -810,8 +713,7 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     parser = build_parser()
     args = parser.parse_args(argv)
     logging.basicConfig(
-        level=logging.DEBUG if getattr(args, "verbose", False) else logging.INFO,
-        format="%(levelname)s: %(message)s",
+        level=logging.DEBUG if getattr(args, "verbose", False) else logging.INFO, format="%(levelname)s: %(message)s"
     )
     dispatch = {
         "lowercase": cmd_lowercase,

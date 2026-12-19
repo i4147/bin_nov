@@ -1,24 +1,29 @@
 #!/data/data/com.termux/files/usr/bin/env python
 """
-Merge a small multi-file Python package into a single, migrated module.
+Merge a small multi-file Python package into a single, migrated
+module.
 
-Reads either a directory tree of .py files (default: current directory,
-recursive) or a merged-file produced with "# File: relpath" sentinels
-(-f flag). Consolidates all modules into one file, applying:
+Reads either a directory tree of .py files (default: current
+directory, recursive) or a merged-file produced with "# File: relpath"
+sentinels (-f flag).
+Consolidates all modules into one file, applying:
 
-  1. Single-file consolidation with dependency-ordered sections
-     (imports, constants, classes, functions), deduplicated by content hash,
-     with 'main' functions dropped.
-  2. Python 2 compatibility removal (six, __future__, xrange, etc).
-  3. os.path -> pathlib.Path migration.
-  4. concurrent.futures -> multiprocessing.Pool(WORKERS).imap_unordered,
-     WORKERS = 6.
-  5. logging -> loguru.
+1.
+Single-file consolidation with dependency-ordered sections (imports,
+constants, classes, functions), deduplicated by content hash, with
+'main' functions dropped.
+2.
+Python 2 compatibility removal (six, __future__, xrange, etc).
+3. os.path -> pathlib.Path migration.
+4. concurrent.futures -> multiprocessing.Pool(WORKERS).imap_unordered,
+WORKERS = 6.
+5. logging -> loguru.
 
 Usage:
-    script.py                  # scan current directory recursively
-    script.py -f merged.py     # read from a "# File: relpath" merged file
-    script.py -o mypkg.py      # choose output filename (default out.py)
+    script.py # scan current directory recursively script.py -f
+    merged.py # read from a "# File: relpath" merged file script.py -o
+    mypkg.py # choose output filename (default out.py)
+
 """
 
 from __future__ import annotations
@@ -47,10 +52,7 @@ SIX_MOVES_MAP: dict[str, str] = {
 
 TEXT_REWRITES: list[tuple[re.Pattern, str]] = [
     (re.compile(r"^\s*from __future__ import [^\n]+\n", re.MULTILINE), ""),
-    (
-        re.compile(r"\bunicode\s*\(([^,()]+),\s*['\"]utf-8['\"]\s*\)"),
-        r"\1.decode('utf-8')",
-    ),
+    (re.compile(r"\bunicode\s*\(([^,()]+),\s*['\"]utf-8['\"]\s*\)"), r"\1.decode('utf-8')"),
     (re.compile(r"(?<!\.)\bunicode\b(?!\s*=\s*['\"])"), "str"),
     (re.compile(r"\bbasestring\b"), "(str, bytes)"),
     (re.compile(r"\bstring_types\b"), "str"),
@@ -68,31 +70,22 @@ OS_PATH_REWRITES: list[tuple[re.Pattern, str]] = [
     (re.compile(r"\bos\.path\.exists\(([^()]*)\)"), r"Path(\1).exists()"),
     (re.compile(r"\bos\.path\.isdir\(([^()]*)\)"), r"Path(\1).is_dir()"),
     (re.compile(r"\bos\.path\.isfile\(([^()]*)\)"), r"Path(\1).is_file()"),
-    (
-        re.compile(r"\bos\.makedirs\(([^,()]*)\)"),
-        r"Path(\1).mkdir(parents=True, exist_ok=True)",
-    ),
+    (re.compile(r"\bos\.makedirs\(([^,()]*)\)"), r"Path(\1).mkdir(parents=True, exist_ok=True)"),
     (re.compile(r"\bos\.remove\(([^()]*)\)"), r"Path(\1).unlink()"),
     (re.compile(r"\bos\.listdir\(([^()]*)\)"), r"list(Path(\1).iterdir())"),
     (re.compile(r"\bos\.path\.abspath\(([^()]*)\)"), r"Path(\1).resolve()"),
     (re.compile(r"\bos\.path\.expanduser\(([^()]*)\)"), r"Path(\1).expanduser()"),
     (re.compile(r"\bos\.path\.basename\(([^()]*)\)"), r"Path(\1).name"),
     (re.compile(r"\bos\.path\.dirname\(([^()]*)\)"), r"str(Path(\1).parent)"),
-    (
-        re.compile(r"\bos\.path\.splitext\(([^()]*)\)"),
-        r"(Path(\1).stem, Path(\1).suffix)",
-    ),
+    (re.compile(r"\bos\.path\.splitext\(([^()]*)\)"), r"(Path(\1).stem, Path(\1).suffix)"),
 ]
 
-AMBIGUOUS_MARKERS: list[re.Pattern] = [
-    re.compile(r"\bos\.path\.join\("),
-    re.compile(r"\bos\.path\.split\("),
-]
+AMBIGUOUS_MARKERS: list[re.Pattern] = [re.compile(r"\bos\.path\.join\("), re.compile(r"\bos\.path\.split\(")]
 
 POOL_BLOCK_RE = re.compile(
     r"with\s+(?:ProcessPoolExecutor|ThreadPoolExecutor)\s*\(\s*(?:max_workers\s*=\s*[^)]*)?\)\s+as\s+(\w+)\s*:\s*\n"
     r"((?:[ \t]+.*\n)*?)"
-    r"[ \t]*for\s+(\w+)\s+in\s+\1\.map\(([^,]+),\s*([^)]+)\)\s*:",
+    r"[ \t]*for\s+(\w+)\s+in\s+\1\.map\(([^,]+),\s*([^)]+)\)\s*:"
 )
 
 LOGGING_IMPORT_RE = re.compile(r"^import logging\n", re.MULTILINE)
@@ -236,10 +229,7 @@ def collect_top_level_items(filename: str, text: str) -> tuple[list[str], list[C
     try:
         tree = ast.parse(text, filename=filename)
     except SyntaxError as exc:
-        print(
-            f"warning: {filename} failed to parse after rewrites ({exc}); skipping its body",
-            file=sys.stderr,
-        )
+        print(f"warning: {filename} failed to parse after rewrites ({exc}); skipping its body", file=sys.stderr)
         return [], []
 
     lines = text.splitlines()
@@ -366,15 +356,7 @@ def optimize_imports(raw_imports: list[str]) -> str:
         else:
             top_module = ""
 
-        if top_module in stdlib_modules or top_module in {
-            "os",
-            "sys",
-            "pathlib",
-            "re",
-            "ast",
-            "hashlib",
-            "argparse",
-        }:
+        if top_module in stdlib_modules or top_module in {"os", "sys", "pathlib", "re", "ast", "hashlib", "argparse"}:
             stdlib_lines.append(line)
         else:
             thirdparty_lines.append(line)
@@ -449,10 +431,7 @@ def determine_output_path(requested: str | None) -> Path:
     while True:
         alt = candidate.with_name(f"{candidate.stem}_{n}{candidate.suffix}")
         if not alt.exists():
-            print(
-                f"note: '{candidate}' already exists, writing to '{alt}' instead",
-                file=sys.stderr,
-            )
+            print(f"note: '{candidate}' already exists, writing to '{alt}' instead", file=sys.stderr)
             return alt
         n += 1
 
@@ -531,10 +510,7 @@ def main() -> None:
     try:
         ast.parse(output_src)
     except SyntaxError as exc:
-        print(
-            f"warning: generated output has a syntax issue and needs manual review: {exc}",
-            file=sys.stderr,
-        )
+        print(f"warning: generated output has a syntax issue and needs manual review: {exc}", file=sys.stderr)
 
     out_path = determine_output_path(args.output)
     out_path.write_text(output_src, encoding="utf-8")

@@ -95,10 +95,7 @@ def main() -> None:
         description="Detect and optionally remove redundant .c/.cpp files inside site-packages where compiled extensions exist."
     )
     parser.add_argument(
-        "-r",
-        "--remove",
-        action="store_true",
-        help="Remove the redundant source files instead of just reporting them",
+        "-r", "--remove", action="store_true", help="Remove the redundant source files instead of just reporting them"
     )
     parser.add_argument(
         "-d",
@@ -116,10 +113,7 @@ def main() -> None:
         target_dir = find_site_packages()
 
     if not target_dir.exists() or not target_dir.is_dir():
-        print(
-            f"Error: Target directory '{target_dir}' does not exist or is not a directory.",
-            file=sys.stderr,
-        )
+        print(f"Error: Target directory '{target_dir}' does not exist or is not a directory.", file=sys.stderr)
         sys.exit(1)
 
     scan_and_clean(target_dir, remove=args.remove)

@@ -144,9 +144,7 @@ def run_once(deps: frozenset[str], apply: bool) -> int:
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
-        "dependency",
-        nargs="*",
-        help="one or more requirement names; if omitted, prompts interactively",
+        "dependency", nargs="*", help="one or more requirement names; if omitted, prompts interactively"
     )
     parser.add_argument(
         "-f",

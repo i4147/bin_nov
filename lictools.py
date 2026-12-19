@@ -129,58 +129,18 @@ def main() -> None:
     parser = argparse.ArgumentParser(description="Unified License Manager CLI")
     subparsers = parser.add_subparsers(dest="command", required=True)
     p_collect = subparsers.add_parser("collect", help="Concatenate license files into one file")
-    p_collect.add_argument(
-        "-d",
-        "--dir",
-        type=Path,
-        default=Path(),
-        help="Target directory (default: current)",
-    )
-    p_collect.add_argument(
-        "-o",
-        "--output",
-        type=Path,
-        default=Path("/sdcard/all2.txt"),
-        help="Output file path",
-    )
+    p_collect.add_argument("-d", "--dir", type=Path, default=Path(), help="Target directory (default: current)")
+    p_collect.add_argument("-o", "--output", type=Path, default=Path("/sdcard/all2.txt"), help="Output file path")
     p_collect.add_argument("-e", "--exclude", nargs="+", default=[".git"], help="Directories to exclude")
     p_clear = subparsers.add_parser("clear", help="Empty the contents of discovered license files")
-    p_clear.add_argument(
-        "-d",
-        "--dir",
-        type=Path,
-        default=Path(),
-        help="Target directory (default: current)",
-    )
-    p_clear.add_argument(
-        "-E",
-        "--exts",
-        nargs="+",
-        default=[".md", ".txt", ".rst"],
-        help="Extensions to target",
-    )
+    p_clear.add_argument("-d", "--dir", type=Path, default=Path(), help="Target directory (default: current)")
+    p_clear.add_argument("-E", "--exts", nargs="+", default=[".md", ".txt", ".rst"], help="Extensions to target")
     p_strip = subparsers.add_parser("strip", help="Strip text patterns from non-binary files")
+    p_strip.add_argument("-d", "--dir", type=Path, default=Path(), help="Target directory (default: current)")
     p_strip.add_argument(
-        "-d",
-        "--dir",
-        type=Path,
-        default=Path(),
-        help="Target directory (default: current)",
+        "-p", "--patterns", type=Path, default=Path("/sdcard/lic"), help="File containing license patterns"
     )
-    p_strip.add_argument(
-        "-p",
-        "--patterns",
-        type=Path,
-        default=Path("/sdcard/lic"),
-        help="File containing license patterns",
-    )
-    p_strip.add_argument(
-        "-g",
-        "--gap",
-        type=int,
-        default=3,
-        help="Number of newlines separating patterns",
-    )
+    p_strip.add_argument("-g", "--gap", type=int, default=3, help="Number of newlines separating patterns")
     args = parser.parse_args()
     if args.command == "collect":
         cmd_collect(args.dir, args.output, set(args.exclude))

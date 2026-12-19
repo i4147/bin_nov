@@ -1,28 +1,28 @@
 #!/data/data/com.termux/files/usr/bin/env python
 """
-repeated_blocks.py — find & remove repeated multiline blocks in text files.
+repeated_blocks.py — find & remove repeated multiline blocks in text
+files.
 
 Merges these originals into one CLI:
 
-    mlic.py   ->  scan   --block-mode paragraph --min-lines 3 --min-chars 100
-                  remove --block-mode paragraph --min-lines 3 --min-chars 100
-    mlic2.py  ->  scan   --block-mode paragraph --min-lines 3 --min-chars 10
-    pylic.py  ->  scan   --block-mode comment   --min-lines 2 -d .
-                  remove --block-mode comment   --min-lines 2
-    tlic.py   ->  scan   --block-mode segment   --min-lines 2
-                  remove --block-mode segment   --min-lines 2
+mlic.py -> scan --block-mode paragraph --min-lines 3 --min-chars 100
+remove --block-mode paragraph --min-lines 3 --min-chars 100 mlic2.py
+-> scan --block-mode paragraph --min-lines 3 --min-chars 10 pylic.py
+-> scan --block-mode comment --min-lines 2 -d . remove --block-mode
+comment --min-lines 2 tlic.py -> scan --block-mode segment --min-lines
+2 remove --block-mode segment --min-lines 2
 
-Usage examples
---------------
-    python repeated_blocks.py scan
-    python repeated_blocks.py scan --block-mode comment
-    python repeated_blocks.py scan --block-mode segment -d ./src -o report.txt
-    python repeated_blocks.py scan --half --min-chars 100
-    python repeated_blocks.py remove --block-mode paragraph --min-lines 3 --yes
-    python repeated_blocks.py remove --block-mode comment --no-validate
+Usage examples -------------- python repeated_blocks.py scan python
+repeated_blocks.py scan --block-mode comment python repeated_blocks.py
+scan --block-mode segment -d ./src -o report.txt python
+repeated_blocks.py scan --half --min-chars 100 python
+repeated_blocks.py remove --block-mode paragraph --min-lines 3 --yes
+python repeated_blocks.py remove --block-mode comment --no-validate
 
-Third-party packages: none. (Original tlic.py used joblib; replaced with
-stdlib ThreadPoolExecutor.)
+Third-party packages: none.
+(Original tlic.py used joblib; replaced with stdlib
+ThreadPoolExecutor.)
+
 """
 
 from __future__ import annotations
@@ -123,14 +123,7 @@ BINARY_EXTS: set[str] = {
     ".pptx",
 }
 
-COMMENT_EXCEPTIONS: tuple[str, ...] = (
-    "#!",
-    "# type",
-    "# fmt",
-    "# pylint",
-    "# ruff",
-    "# mypy",
-)
+COMMENT_EXCEPTIONS: tuple[str, ...] = ("#!", "# type", "# fmt", "# pylint", "# ruff", "# mypy")
 
 
 def info(msg: str) -> None:
@@ -228,15 +221,7 @@ def extract_paragraph_blocks(lines: list[str], min_lines: int, min_chars: int) -
         end = i - 1
         normalized = _normalize(raw)
         if len(raw) >= min_lines and len(normalized) >= min_chars:
-            blocks.append(
-                Occurrence(
-                    path=Path(),
-                    start=start,
-                    end=end,
-                    normalized=normalized,
-                    raw_lines=list(raw),
-                )
-            )
+            blocks.append(Occurrence(path=Path(), start=start, end=end, normalized=normalized, raw_lines=list(raw)))
     return blocks
 
 
@@ -263,13 +248,7 @@ def extract_comment_blocks(lines: list[str], min_lines: int) -> list[Occurrence]
             if len(stripped) >= min_lines:
                 normalized = "\n".join(stripped)
                 blocks.append(
-                    Occurrence(
-                        path=Path(),
-                        start=start,
-                        end=i - 1,
-                        normalized=normalized,
-                        raw_lines=list(raw),
-                    )
+                    Occurrence(path=Path(), start=start, end=i - 1, normalized=normalized, raw_lines=list(raw))
                 )
         else:
             i += 1
@@ -293,15 +272,7 @@ def extract_segment_blocks(lines: list[str], min_lines: int) -> list[Occurrence]
             i += 1
         if len(stripped) >= min_lines:
             normalized = "\n".join(stripped)
-            blocks.append(
-                Occurrence(
-                    path=Path(),
-                    start=start,
-                    end=i - 1,
-                    normalized=normalized,
-                    raw_lines=list(raw),
-                )
-            )
+            blocks.append(Occurrence(path=Path(), start=start, end=i - 1, normalized=normalized, raw_lines=list(raw)))
     return blocks
 
 
@@ -333,13 +304,7 @@ def _worker_scan(args: tuple[Path, str, int, int]) -> tuple[Path, list[Occurrenc
 
 
 def scan_directory(
-    root: Path,
-    *,
-    block_mode: str,
-    min_lines: int,
-    min_chars: int,
-    extensions: Optional[set[str]],
-    workers: int,
+    root: Path, *, block_mode: str, min_lines: int, min_chars: int, extensions: Optional[set[str]], workers: int
 ) -> dict[str, list[Occurrence]]:
     files = collect_files(root, block_mode=block_mode, extensions=extensions)
     if not files:
@@ -576,53 +541,24 @@ def build_parser() -> argparse.ArgumentParser:
             help="Minimum lines per block (default: 3 for paragraph, 2 otherwise)",
         )
         p.add_argument(
-            "--min-chars",
-            type=int,
-            default=10,
-            help="Minimum characters per block (paragraph only, default: 10)",
+            "--min-chars", type=int, default=10, help="Minimum characters per block (paragraph only, default: 10)"
         )
+        p.add_argument("--half", action="store_true", help="Keep only blocks appearing in >=50%% of scanned files")
         p.add_argument(
-            "--half",
-            action="store_true",
-            help="Keep only blocks appearing in >=50%% of scanned files",
+            "--extensions", nargs="+", default=None, help="Extension filter, e.g. .py .md (default: per block-mode)"
         )
-        p.add_argument(
-            "--extensions",
-            nargs="+",
-            default=None,
-            help="Extension filter, e.g. .py .md (default: per block-mode)",
-        )
-        p.add_argument(
-            "--workers",
-            type=int,
-            default=4,
-            help="Parallel worker threads (default: 4)",
-        )
+        p.add_argument("--workers", type=int, default=4, help="Parallel worker threads (default: 4)")
 
     p = sub.add_parser("scan", help="Find repeated blocks and report them")
     add_common(p)
-    p.add_argument(
-        "-o",
-        "--report",
-        default="lic_report.txt",
-        help="Report file path (default: lic_report.txt)",
-    )
+    p.add_argument("-o", "--report", default="lic_report.txt", help="Report file path (default: lic_report.txt)")
     p.add_argument("--no-report", action="store_true", help="Don't write the report file")
     p.set_defaults(func=cmd_scan)
 
     p = sub.add_parser("remove", help="Find repeated blocks and remove them")
     add_common(p)
-    p.add_argument(
-        "--no-validate",
-        action="store_true",
-        help="Skip Python syntax validation on removal",
-    )
-    p.add_argument(
-        "-y",
-        "--yes",
-        action="store_true",
-        help="Skip the interactive confirmation prompt",
-    )
+    p.add_argument("--no-validate", action="store_true", help="Skip Python syntax validation on removal")
+    p.add_argument("-y", "--yes", action="store_true", help="Skip the interactive confirmation prompt")
     p.set_defaults(func=cmd_remove)
 
     return parser

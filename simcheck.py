@@ -1,4 +1,7 @@
 #!/data/data/com.termux/files/usr/bin/env python
+# debug & optimize this code for speed in termux env
+# Add any functionality,feature & flag that you recommend, by preserving script's orig behaviour & functionality, and return the full refactored code
+
 
 from __future__ import annotations
 
@@ -17,13 +20,12 @@ import re
 import shutil
 import subprocess
 import sys
-import sysconfig
 import time
 import webbrowser
 from collections import defaultdict
 from pathlib import Path
 
-__version__: str = "1.1.0"
+__version__ = "1.1.0"
 
 
 _ppdeep = None
@@ -34,28 +36,28 @@ except Exception:
         import ssdeep as _ppdeep  # same hash()/compare() API
     except Exception:
         _ppdeep = None
-HAVE_SSDEEP: bool = _ppdeep is not None
+HAVE_SSDEEP = _ppdeep is not None
 
 try:
     from simhash import Simhash as _Simhash
 except Exception:
     _Simhash = None
-HAVE_SIMHASH: bool = _Simhash is not None
+HAVE_SIMHASH = _Simhash is not None
 
 try:
     from datasketch import MinHash as _MinHash
 except Exception:
     _MinHash = None
-HAVE_MINHASH: bool = _MinHash is not None
+HAVE_MINHASH = _MinHash is not None
 
 SDHASH_BIN = shutil.which("sdhash")
-HAVE_SDHASH: bool = SDHASH_BIN is not None
+HAVE_SDHASH = SDHASH_BIN is not None
 
 
 def _stdlib_names() -> set[str]:
-
     if hasattr(sys, "stdlib_module_names"):  # py>=3.10
         return set(sys.stdlib_module_names)
+    import sysconfig
 
     names = set(sys.builtin_module_names)
     stdlib_dir = sysconfig.get_paths().get("stdlib")
@@ -71,7 +73,7 @@ def _stdlib_names() -> set[str]:
 
 STDLIB = _stdlib_names() | {"__future__", "builtins"}
 
-PIP_HINTS: dict[str, str] = {
+PIP_HINTS = {
     "PIL": "Pillow",
     "cv2": "opencv-python",
     "bs4": "beautifulsoup4",
@@ -101,7 +103,7 @@ def pip_name(mod: str) -> str:
 
 
 class Log:
-    def __init__(self, quiet: bool = False, verbose: bool = False) -> None:
+    def __init__(self, quiet: bool = False, verbose: bool = False):
         self.quiet = quiet
         self.verbose = verbose
 
@@ -125,7 +127,6 @@ def tokenize(text: str) -> list[str]:
 
 
 def _sdhash_timeout() -> int:
-
     try:
         return int(os.environ.get("SIMCHECK_SDHASH_TIMEOUT", "120"))
     except ValueError:
@@ -133,7 +134,6 @@ def _sdhash_timeout() -> int:
 
 
 def sdhash_get(path: Path) -> str | None:
-
     if not HAVE_SDHASH:
         return None
     timeout = _sdhash_timeout()
@@ -151,16 +151,10 @@ _INT_RE = re.compile(r"\d+")
 
 
 def sdhash_compare(h1: str, h2: str) -> int | None:
-
     if not HAVE_SDHASH or not h1 or not h2:
         return None
     try:
-        r = subprocess.run(
-            [SDHASH_BIN, "-c", h1, h2],
-            capture_output=True,
-            text=True,
-            timeout=_sdhash_timeout(),
-        )
+        r = subprocess.run([SDHASH_BIN, "-c", h1, h2], capture_output=True, text=True, timeout=_sdhash_timeout())
         if r.returncode != 0:
             return None
         nums = [int(n) for n in _INT_RE.findall(r.stdout)]
@@ -180,7 +174,6 @@ def find_py_files(
     min_size: int,
     max_size: int,
 ) -> list[Path]:
-
     it = root.rglob("*") if recursive else root.iterdir()
     results: list[Path] = []
     for p in it:
@@ -210,7 +203,6 @@ def find_py_files(
 
 
 def analyze_file(path: Path) -> dict:
-
     text = path.read_text(encoding="utf-8", errors="replace")
     info = {
         "path": path,
@@ -240,9 +232,7 @@ def analyze_file(path: Path) -> dict:
         elif isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
             try:
                 body_repr = ast.dump(
-                    ast.Module(body=node.body, type_ignores=[]),
-                    annotate_fields=True,
-                    include_attributes=False,
+                    ast.Module(body=node.body, type_ignores=[]), annotate_fields=True, include_attributes=False
                 )
                 body_hash = hashlib.sha1(body_repr.encode()).hexdigest()
             except Exception:
@@ -254,7 +244,6 @@ def analyze_file(path: Path) -> dict:
 
 
 def compute_hashes(info: dict, minhash_perm: int = 128) -> None:
-
     text = info["text"]
     toks = tokenize(text)
     h: dict = {}
@@ -289,7 +278,6 @@ def compute_hashes(info: dict, minhash_perm: int = 128) -> None:
 
 
 def _analyze_worker(path: Path, minhash_perm: int, compute_hashes_flag: bool) -> dict:
-
     info = analyze_file(path)
     if compute_hashes_flag:
         compute_hashes(info, minhash_perm=minhash_perm)
@@ -322,7 +310,6 @@ def _analyze_worker_safe(path: Path, minhash_perm: int, compute_hashes_flag: boo
 
 
 def analyze_all(paths: list[Path], workers: int, minhash_perm: int, compute_hashes_flag: bool, log: Log) -> list[dict]:
-
     if workers <= 1 or len(paths) <= 1:
         results = [_analyze_worker_safe(p, minhash_perm, compute_hashes_flag) for p in paths]
     else:
@@ -348,7 +335,6 @@ def analyze_all(paths: list[Path], workers: int, minhash_perm: int, compute_hash
 
 
 def pair_similarity(a: dict, b: dict) -> dict:
-
     res: dict = {}
 
     if max(a["size"], b["size"]) <= 2_000_000:
@@ -412,7 +398,7 @@ def _pair_worker_threaded(args: tuple[list[dict], int, int]) -> tuple[int, int, 
         return i, j, {}
 
 
-def score_for(v: float, key: str) -> float:
+def score_for(v, key: str) -> float:
     if v is None:
         return 0.0
     if key == "simhash_dist":
@@ -423,14 +409,10 @@ def score_for(v: float, key: str) -> float:
 
 
 def compute_best_score(sim: dict) -> float:
-    return max(
-        (score_for(sim.get(k), k) for k in ("text", "ssdeep", "simhash_dist", "minhash", "sdhash")),
-        default=0.0,
-    )
+    return max((score_for(sim.get(k), k) for k in ("text", "ssdeep", "simhash_dist", "minhash", "sdhash")), default=0.0)
 
 
 def compute_pairs(files: list[dict], workers: int, threshold: float, log: Log) -> tuple[list[dict], float]:
-
     n = len(files)
     if n < 2:
         return [], 0.0
@@ -446,22 +428,13 @@ def compute_pairs(files: list[dict], workers: int, threshold: float, log: Log) -
     else:
         try:
             chunksize = max(1, len(pairs) // (workers * 8))
-            with cf.ProcessPoolExecutor(
-                max_workers=workers,
-                initializer=_pair_init,
-                initargs=(files,),
-            ) as ex:
+            with cf.ProcessPoolExecutor(max_workers=workers, initializer=_pair_init, initargs=(files,)) as ex:
                 raw = list(ex.map(_pair_worker, pairs, chunksize=chunksize))
         except Exception as e:
             log.info(f"[!] process pool failed: {e}; falling back to threads")
             try:
                 with cf.ThreadPoolExecutor(max_workers=workers) as ex:
-                    raw = list(
-                        ex.map(
-                            _pair_worker_threaded,
-                            [(files, i, j) for i, j in pairs],
-                        )
-                    )
+                    raw = list(ex.map(_pair_worker_threaded, [(files, i, j) for i, j in pairs]))
             except Exception as e2:
                 log.info(f"[!] thread pool failed: {e2}; falling back to sequential")
                 raw = [(i, j, pair_similarity(files[i], files[j])) for i, j in pairs]
@@ -483,16 +456,15 @@ def compute_pairs(files: list[dict], workers: int, threshold: float, log: Log) -
     return results, elapsed
 
 
-def esc(x: str) -> str:
-
+def esc(x) -> str:
     return html.escape("" if x is None else str(x))
 
 
-def fmt_pct(x: str, digits: str = 1) -> str:
+def fmt_pct(x, digits=1):
     return "—" if x is None else f"{x:.{digits}f}%"
 
 
-def fmt_float(x: str, digits: str = 3) -> str:
+def fmt_float(x, digits=3):
     return "—" if x is None else f"{x:.{digits}f}"
 
 
@@ -508,7 +480,7 @@ def badge(ok: bool, yes: str = "yes", no: str = "no") -> str:
     return f'<span class="badge {"ok" if ok else "no"}">{esc(yes if ok else no)}</span>'
 
 
-CSS: str = """
+CSS = """
 body{font-family:-apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif;
      margin:2em auto;max-width:1500px;padding:0 1em;color:#222;background:#fafbfc}
 h1{border-bottom:3px solid #333;padding-bottom:.3em}
@@ -545,7 +517,6 @@ def render_report(
     stats: dict,
     top_n: int,
 ) -> str:
-
     now = datetime.datetime.now().strftime("%Y-%m-%d %H:%M:%S")
     parts: list[str] = []
     parts.append("<!DOCTYPE html><html><head><meta charset='utf-8'>")
@@ -648,8 +619,7 @@ def render_report(
         for m in info["imports"]:
             import_users[m].add(info["name"])
     common = sorted(
-        [(m, sorted(v)) for m, v in import_users.items() if len(v) > 1],
-        key=lambda kv: (-len(kv[1]), kv[0]),
+        [(m, sorted(v)) for m, v in import_users.items() if len(v) > 1], key=lambda kv: (-len(kv[1]), kv[0])
     )
     parts.append("<h2>4. Imports Shared by Multiple Files</h2>")
     if common:
@@ -806,7 +776,6 @@ def render_markdown(
     stats: dict,
     top_n: int,
 ) -> str:
-
     now = datetime.datetime.now().strftime("%Y-%m-%d %H:%M:%S")
     L: list[str] = []
     L.append(f"# {title}")
@@ -886,8 +855,7 @@ def render_markdown(
         for m in info["imports"]:
             import_users[m].add(info["name"])
     common = sorted(
-        [(m, sorted(v)) for m, v in import_users.items() if len(v) > 1],
-        key=lambda kv: (-len(kv[1]), kv[0]),
+        [(m, sorted(v)) for m, v in import_users.items() if len(v) > 1], key=lambda kv: (-len(kv[1]), kv[0])
     )
     L.append("## 4. Imports Shared by Multiple Files")
     L.append("")
@@ -1044,26 +1012,13 @@ def _serialize_files(files: list[dict]) -> list[dict]:
     return out
 
 
-def render_json(
-    files: list[dict],
-    pair_results: list[dict],
-    *,
-    title: str,
-    stats: dict,
-    top_n: int,
-) -> str:
-
+def render_json(files: list[dict], pair_results: list[dict], *, title: str, stats: dict, top_n: int) -> str:
     shown = pair_results[:top_n] if top_n > 0 else pair_results
     payload = {
         "title": title,
         "version": __version__,
         "generated": datetime.datetime.now().isoformat(timespec="seconds"),
-        "tools": {
-            "ssdeep": HAVE_SSDEEP,
-            "simhash": HAVE_SIMHASH,
-            "minhash": HAVE_MINHASH,
-            "sdhash": HAVE_SDHASH,
-        },
+        "tools": {"ssdeep": HAVE_SSDEEP, "simhash": HAVE_SIMHASH, "minhash": HAVE_MINHASH, "sdhash": HAVE_SDHASH},
         "stats": stats,
         "files": _serialize_files(files),
         "pairwise": shown,
@@ -1072,7 +1027,6 @@ def render_json(
 
 
 def main() -> int:
-
     ap = argparse.ArgumentParser(
         description="Similarity & dependency report for standalone Python scripts.",
         formatter_class=argparse.RawDescriptionHelpFormatter,
@@ -1180,11 +1134,7 @@ def main() -> int:
 
     t_an = time.time()
     files = analyze_all(
-        py_files,
-        workers=workers,
-        minhash_perm=args.minhash_perm,
-        compute_hashes_flag=not args.no_hashes,
-        log=log,
+        py_files, workers=workers, minhash_perm=args.minhash_perm, compute_hashes_flag=not args.no_hashes, log=log
     )
     elapsed_analysis = time.time() - t_an
 
@@ -1216,10 +1166,7 @@ def main() -> int:
     if not args.no_requirements:
         req_path = root / "requirements.txt"
         try:
-            req_path.write_text(
-                "\n".join(req_lines) + ("\n" if req_lines else ""),
-                encoding="utf-8",
-            )
+            req_path.write_text("\n".join(req_lines) + ("\n" if req_lines else ""), encoding="utf-8")
             log.info(f"[*] Wrote {req_path} ({len(req_lines)} entries)")
         except OSError as e:
             log.error(f"could not write requirements.txt: {e}")
@@ -1270,24 +1217,14 @@ def main() -> int:
 
     out_path = Path(args.output) if args.output else (root / "sim_report.html")
     html_doc = render_report(
-        files,
-        pair_results,
-        local_modules,
-        root,
-        req_lines,
-        title=args.title,
-        stats=stats,
-        top_n=args.top,
+        files, pair_results, local_modules, root, req_lines, title=args.title, stats=stats, top_n=args.top
     )
     out_path.write_text(html_doc, encoding="utf-8")
     log.info(f"[*] Wrote HTML report: {out_path}")
 
     if args.json_out:
         jp = Path(args.json_out)
-        jp.write_text(
-            render_json(files, pair_results, title=args.title, stats=stats, top_n=args.top),
-            encoding="utf-8",
-        )
+        jp.write_text(render_json(files, pair_results, title=args.title, stats=stats, top_n=args.top), encoding="utf-8")
         log.info(f"[*] Wrote JSON report: {jp}")
 
     if args.markdown_out:
@@ -1313,4 +1250,4 @@ def main() -> int:
 
 
 if __name__ == "__main__":
-    raise SystemExit(main())
+    sys.exit(main())

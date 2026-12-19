@@ -1,10 +1,15 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""Move files of wheels extracted into the current directory into numbered subdirectories.
+"""
+Move files of wheels extracted into the current directory into
+numbered subdirectories.
 
-For each top-level *.dist-info directory, read its RECORD file and move every
-file listed there (python modules, top-level package dirs, data files, and the
-dist-info dir itself) into a subdirectory named wheel_001, wheel_002, ...
-Entries that no longer exist on disk (compiled .pyc files, etc.) are ignored.
+For each top-level *.dist-info directory, read its RECORD file and
+move every file listed there (python modules, top-level package dirs,
+data files, and the dist-info dir itself) into a subdirectory named
+wheel_001, wheel_002, ...
+Entries that no longer exist on disk (compiled .pyc files, etc.) are
+ignored.
+
 """
 
 import csv

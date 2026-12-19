@@ -44,11 +44,7 @@ def extract_text(pdf_path: Path, workers: int = 4) -> str:
 
     with pymupdf.open(str(pdf_path)) as doc:
         page_count: int = doc.page_count
-    with mp.Pool(
-        processes=workers,
-        initializer=_init_worker,
-        initargs=(str(pdf_path),),
-    ) as pool:
+    with mp.Pool(processes=workers, initializer=_init_worker, initargs=(str(pdf_path),)) as pool:
         pages: list[str] = pool.map(_ocr_page, range(page_count))
     return "\n".join(pages)
 

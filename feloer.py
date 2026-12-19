@@ -73,8 +73,7 @@ ANSI_RE: re.Pattern[str] = re.compile(r"\x1b\[[0-9;]*[A-Za-z]")
 FENCE_RE: re.Pattern[str] = re.compile(r"^\s*```.*$", re.MULTILINE)
 SHELL_RE: re.Pattern[str] = re.compile(r"^\s*(?:\$|>|>>>)\s.*$", re.MULTILINE)
 PREAMBLE_RE: re.Pattern[str] = re.compile(
-    r"^(?:sure[,!.]?|certainly[,!.]?|here(?:'s| is)[^\n]*|of course[,!.]?)\s*\n",
-    re.IGNORECASE,
+    r"^(?:sure[,!.]?|certainly[,!.]?|here(?:'s| is)[^\n]*|of course[,!.]?)\s*\n", re.IGNORECASE
 )
 LIVEDOC_RE: re.Pattern[str] = re.compile(r"^\s*LiveDoc\s*:.*$", re.MULTILINE | re.IGNORECASE)
 RECEIVED_RE: re.Pattern[str] = re.compile(r"^\s*Received\s*:", re.MULTILINE | re.IGNORECASE)
@@ -168,13 +167,7 @@ class Simplifier(ast.NodeTransformer):
         node.returns = None
         node.type_params = []
         args = node.args
-        for arg in (
-            *args.posonlyargs,
-            *args.args,
-            *args.kwonlyargs,
-            args.vararg,
-            args.kwarg,
-        ):
+        for arg in (*args.posonlyargs, *args.args, *args.kwonlyargs, args.vararg, args.kwarg):
             if arg is not None:
                 arg.annotation = None
         return self.generic_visit(node)
@@ -208,12 +201,7 @@ def simplify_source(code: str, label: str) -> str:
         ast.fix_missing_locations(tree)
         return ast.unparse(tree)
     except Exception as exc:
-        logger.warning(
-            "[{}] could not simplify source, sending it as is: {}: {}",
-            label,
-            type(exc).__name__,
-            exc,
-        )
+        logger.warning("[{}] could not simplify source, sending it as is: {}: {}", label, type(exc).__name__, exc)
         return code
 
 
@@ -328,11 +316,7 @@ async def run_felo(prompt: str, label: str) -> FeloOutput:
 
 
 async def process_one(
-    path: Path,
-    opts: Options,
-    gate: asyncio.Semaphore,
-    stats: Counter[str],
-    abort: asyncio.Event,
+    path: Path, opts: Options, gate: asyncio.Semaphore, stats: Counter[str], abort: asyncio.Event
 ) -> None:
     from dh import atomic_write
     from loguru import logger
@@ -396,11 +380,7 @@ async def process_one(
 
 
 async def guarded(
-    path: Path,
-    opts: Options,
-    gate: asyncio.Semaphore,
-    stats: Counter[str],
-    abort: asyncio.Event,
+    path: Path, opts: Options, gate: asyncio.Semaphore, stats: Counter[str], abort: asyncio.Event
 ) -> None:
     from loguru import logger
 
@@ -466,32 +446,15 @@ def build_parser() -> argparse.ArgumentParser:
         help="One or more files or directories. If omitted, current directory is processed recursively.",
     )
     parser.add_argument("-d", "--dry-run", action="store_true")
+    parser.add_argument("-f", "--force", action="store_true", help="Force overwrite existing module docstrings.")
     parser.add_argument(
-        "-f",
-        "--force",
-        action="store_true",
-        help="Force overwrite existing module docstrings.",
-    )
-    parser.add_argument(
-        "-p",
-        "--pattern",
-        default="*.py",
-        help="Glob pattern used when expanding directories (default: *.py).",
+        "-p", "--pattern", default="*.py", help="Glob pattern used when expanding directories (default: *.py)."
     )
     parser.add_argument("-D", "--delay", type=float, default=0.0)
     parser.add_argument("-j", "--concurrency", type=int, default=4, help="Number of concurrent workers.")
+    parser.add_argument("-v", "--verbose", action="store_true", help="Show prompts and raw felo output on stderr.")
     parser.add_argument(
-        "-v",
-        "--verbose",
-        action="store_true",
-        help="Show prompts and raw felo output on stderr.",
-    )
-    parser.add_argument(
-        "-l",
-        "--log-file",
-        type=Path,
-        default=Path(DEFAULT_LOG),
-        help=f"Debug log file (default: {DEFAULT_LOG}).",
+        "-l", "--log-file", type=Path, default=Path(DEFAULT_LOG), help=f"Debug log file (default: {DEFAULT_LOG})."
     )
     return parser
 
@@ -516,11 +479,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         print(f"No matching files found (pattern={args.pattern!r}).")
         return 0
     opts = Options(
-        dry_run=args.dry_run,
-        force=args.force,
-        delay=args.delay,
-        concurrency=args.concurrency,
-        verbose=args.verbose,
+        dry_run=args.dry_run, force=args.force, delay=args.delay, concurrency=args.concurrency, verbose=args.verbose
     )
     logger.info("{} file(s) queued, log file: {}", len(paths), args.log_file)
     stats = asyncio.run(run_all(paths, opts))

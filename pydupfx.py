@@ -2,18 +2,22 @@
 """
 Duplicate File Finder and Remover
 
-Generate a Python script that scans a directory (recursively by default) for duplicate files
-by content, using a multi-phase approach (size grouping -> quick hash -> full hash) with
-multiprocessing.Pool.apply_async for parallelism. The script should:
-- Skip .git directories, symlinks (by default), and files smaller than --min-size.
-- Use xxhash.xxh64 for hashing (quick hash reads head/tail, full hash reads entire file).
-- Deduplicate hardlinks (same inode/device) by only reporting one representative per inode.
-- Choose which duplicate to keep via --keep {first,oldest,newest} (default oldest).
-- Support --dry-run to only list what would be deleted.
-- Use loguru for all logging output.
-- Use pathlib exclusively for path operations.
-- Include full type annotations and docstrings on all functions and module-level constants.
-- Delete duplicates via Path.unlink() and print(a summary including bytes freed.)
+Generate a Python script that scans a directory (recursively by
+default) for duplicate files by content, using a multi-phase approach
+(size grouping -> quick hash -> full hash) with
+multiprocessing.Pool.apply_async for parallelism.
+The script should: - Skip .git directories, symlinks (by default), and
+files smaller than --min-size. - Use xxhash.xxh64 for hashing (quick
+hash reads head/tail, full hash reads entire file). - Deduplicate
+hardlinks (same inode/device) by only reporting one representative per
+inode. - Choose which duplicate to keep via --keep
+{first,oldest,newest} (default oldest). - Support --dry-run to only
+list what would be deleted. - Use loguru for all logging output. - Use
+pathlib exclusively for path operations. - Include full type
+annotations and docstrings on all functions and module-level
+constants. - Delete duplicates via Path.unlink() and print(a summary
+including bytes freed.)
+
 """
 
 from __future__ import annotations
@@ -79,12 +83,7 @@ def full_hash(path: Path) -> tuple[str, Path]:
         return ("", path)
 
 
-def iter_files(
-    root: Path,
-    recursive: bool,
-    follow_symlinks: bool,
-    min_size: int,
-) -> Iterator[Path]:
+def iter_files(root: Path, recursive: bool, follow_symlinks: bool, min_size: int) -> Iterator[Path]:
     if recursive:
         iterator: Iterable[Path] = root.rglob("*")
     else:
@@ -120,30 +119,14 @@ def main() -> None:
     cwd = Path.cwd()
     p = argparse.ArgumentParser(description="Find and delete duplicate files by content.")
     p.add_argument(
-        "-r",
-        "--recursive",
-        action="store_true",
-        default=True,
-        help="Search directories recursively (default: True).",
+        "-r", "--recursive", action="store_true", default=True, help="Search directories recursively (default: True)."
     )
     p.add_argument(
-        "-n",
-        "--dry-run",
-        action="store_true",
-        default=False,
-        help="Don't delete; just show what would be done.",
+        "-n", "--dry-run", action="store_true", default=False, help="Don't delete; just show what would be done."
     )
+    p.add_argument("--follow-symlinks", action="store_true", default=False, help="Follow symlinks to files.")
     p.add_argument(
-        "--follow-symlinks",
-        action="store_true",
-        default=False,
-        help="Follow symlinks to files.",
-    )
-    p.add_argument(
-        "--min-size",
-        type=int,
-        default=1,
-        help="Minimum file size (bytes) to consider. Default 1 (skip zero-size).",
+        "--min-size", type=int, default=1, help="Minimum file size (bytes) to consider. Default 1 (skip zero-size)."
     )
     p.add_argument(
         "-k",

@@ -80,14 +80,9 @@ except ImportError:
 
 HEX_RE = re.compile(r"#([a-fA-F0-9]{6}|[a-fA-F0-9]{3})\b")
 FULL_HEX_RE = re.compile(r"^#([0-9a-fA-F]{6})$")
-BARE_HEX_RE = re.compile(
-    r"(?<![0-9A-Fa-f])"
-    r"(?:[0-9A-Fa-f]{3}|[0-9A-Fa-f]{6}|[0-9A-Fa-f]{8})"
-    r"(?![0-9A-Fa-f])"
-)
+BARE_HEX_RE = re.compile(r"(?<![0-9A-Fa-f])" r"(?:[0-9A-Fa-f]{3}|[0-9A-Fa-f]{6}|[0-9A-Fa-f]{8})" r"(?![0-9A-Fa-f])")
 RGB_RE = re.compile(
-    r"\brgba?\(\s*(?P<r>\d{1,3})\s*,\s*(?P<g>\d{1,3})\s*,\s*"
-    r"(?P<b>\d{1,3})(?:\s*,\s*(?P<a>[\d\.]+))?\s*\)\b",
+    r"\brgba?\(\s*(?P<r>\d{1,3})\s*,\s*(?P<g>\d{1,3})\s*,\s*" r"(?P<b>\d{1,3})(?:\s*,\s*(?P<a>[\d\.]+))?\s*\)\b",
     re.IGNORECASE,
 )
 RESET: str = "\x1b[0m"
@@ -246,13 +241,7 @@ def cmd_html(args: argparse.Namespace) -> int:
             colors.append(s)
         else:
             colors.append(f"#{s}")
-    parts: list[str] = [
-        "<html>",
-        "<head>",
-        "<title>Color Display</title>",
-        "</head>",
-        "<body>",
-    ]
+    parts: list[str] = ["<html>", "<head>", "<title>Color Display</title>", "</head>", "<body>"]
     for c in colors:
         parts.append(f'<div style="background-color:{c}">{c}</div>')
     parts.append("</body>")
@@ -378,13 +367,7 @@ def main(argv: Optional[list[str]] = None) -> int:
     p.add_argument("path", nargs="?", default=".")
     p.add_argument("-m", "--max-colors", type=int, default=200)
     p.add_argument("-M", "--max-size", type=int, default=5_000_000)
-    p.add_argument(
-        "-e",
-        "--ext",
-        action="append",
-        default=[],
-        help="File extension to include (repeatable).",
-    )
+    p.add_argument("-e", "--ext", action="append", default=[], help="File extension to include (repeatable).")
     p.set_defaults(func=cmd_extract_show)
     p = sub.add_parser("hex2rgb", help="Convert a hex color to RGB.")
     p.add_argument("hex")
@@ -392,13 +375,7 @@ def main(argv: Optional[list[str]] = None) -> int:
     p.add_argument("-a", "--allow-short", action="store_true", help="Allow 3-digit #abc form.")
     p.set_defaults(func=cmd_hex2rgb)
     p = sub.add_parser("showcolor", help="Print random ANSI color blocks.")
-    p.add_argument(
-        "-c",
-        "--count",
-        type=int,
-        default=None,
-        help="Number of blocks (default: random 1-999).",
-    )
+    p.add_argument("-c", "--count", type=int, default=None, help="Number of blocks (default: random 1-999).")
     p.set_defaults(func=cmd_showcolor)
     p = sub.add_parser("sorthue", help="Sort #rrggbb lines by HSV hue.")
     p.add_argument("file")

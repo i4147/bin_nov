@@ -1,7 +1,10 @@
 #!/data/data/com.termux/files/usr/bin/env python
 # File: text_reformatter.py
 
-"""Reflow long lines in Python module docstrings or plain text files."""
+"""
+Reflow long lines in Python module docstrings or plain text files.
+
+"""
 
 from __future__ import annotations
 
@@ -172,10 +175,7 @@ def format_text_file(path: Path, max_line: int) -> bool:
     return True
 
 
-FORMATTERS: dict[str, Callable[[Path, int], bool]] = {
-    "docstring": format_docstring_file,
-    "text": format_text_file,
-}
+FORMATTERS: dict[str, Callable[[Path, int], bool]] = {"docstring": format_docstring_file, "text": format_text_file}
 
 
 def iter_files(root: Path, suffix: str):

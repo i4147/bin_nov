@@ -7,30 +7,12 @@ from multiprocessing import Pool
 from pathlib import Path
 
 REPLACEMENTS = {
-    (
-        r"pkg_resources\.resource_filename\(",
-        "importlib.resources.files(",
-    ),
-    (
-        r"pkg_resources\.resource_string\(",
-        "importlib.resources.files(",
-    ),
-    (
-        r"pkg_resources\.require\(",
-        "packaging.requirements.Requirement(",
-    ),
-    (
-        r"pkg_resources\.get_distribution\(",
-        "importlib.metadata.version(",
-    ),
-    (
-        r"pkg_resources\.iter_entry_points\(",
-        "importlib.metadata.entry_points(",
-    ),
-    (
-        r"pkg_resources\.parse_version\(",
-        "packaging.version.Version(",
-    ),
+    (r"pkg_resources\.resource_filename\(", "importlib.resources.files("),
+    (r"pkg_resources\.resource_string\(", "importlib.resources.files("),
+    (r"pkg_resources\.require\(", "packaging.requirements.Requirement("),
+    (r"pkg_resources\.get_distribution\(", "importlib.metadata.version("),
+    (r"pkg_resources\.iter_entry_points\(", "importlib.metadata.entry_points("),
+    (r"pkg_resources\.parse_version\(", "packaging.version.Version("),
 }
 
 
@@ -49,12 +31,7 @@ def detect_pkg_resources(path: Path) -> dict:
         for match in matches:
             line_num = content[: match.start()].count("\n") + 1
             usages.append({"pattern": pattern, "line": line_num})
-    result = {
-        "file": path,
-        "found": bool(usages),
-        "usages": usages,
-        "imports_needed": set(),
-    }
+    result = {"file": path, "found": bool(usages), "usages": usages, "imports_needed": set()}
     if has_import:
         if re.search(r"pkg_resources\.resource_filename", content):
             result["imports_needed"].add("importlib.resources")
@@ -79,12 +56,7 @@ def autofix_pkg_resources(path: Path) -> dict:
     except (OSError, UnicodeDecodeError) as e:
         return {"file": path, "error": str(e), "fixed": False}
     original_content = content
-    content = re.sub(
-        r"^import\s+pkg_resources\n|^from\s+pkg_resources.*\n",
-        "",
-        content,
-        flags=re.MULTILINE,
-    )
+    content = re.sub(r"^import\s+pkg_resources\n|^from\s+pkg_resources.*\n", "", content, flags=re.MULTILINE)
     imports_needed = set()
     for old_pattern, new_pattern in REPLACEMENTS:
         if re.search(old_pattern, content):
@@ -109,11 +81,7 @@ def autofix_pkg_resources(path: Path) -> dict:
         try:
             with open(path, "w", encoding="utf-8") as f:
                 f.write(content)
-            return {
-                "file": path,
-                "fixed": True,
-                "imports_added": sorted(imports_needed),
-            }
+            return {"file": path, "fixed": True, "imports_added": sorted(imports_needed)}
         except OSError as e:
             return {"file": path, "error": f"Write failed: {e}", "fixed": False}
     return {"file": path, "fixed": False, "reason": "No changes needed"}
@@ -143,24 +111,11 @@ Examples:
   python script.py file1.py file2.py
         """,
     )
+    parser.add_argument("paths", nargs="*", help="Python files or directories to process (default: . recursively)")
     parser.add_argument(
-        "paths",
-        nargs="*",
-        help="Python files or directories to process (default: . recursively)",
+        "-a", "--autofix", action="store_true", help="Autofix pkg_resources usage (replace with importlib/packaging)"
     )
-    parser.add_argument(
-        "-a",
-        "--autofix",
-        action="store_true",
-        help="Autofix pkg_resources usage (replace with importlib/packaging)",
-    )
-    parser.add_argument(
-        "-j",
-        "--jobs",
-        type=int,
-        default=4,
-        help="Number of parallel processes (default: 4)",
-    )
+    parser.add_argument("-j", "--jobs", type=int, default=4, help="Number of parallel processes (default: 4)")
     args = parser.parse_args()
     paths = args.paths if args.paths else ["."]
     py_files = collect_python_files(paths)

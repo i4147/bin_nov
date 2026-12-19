@@ -1,8 +1,12 @@
 #!/data/data/com.termux/files/usr/bin/env python
 
-"""Install all wheels in one pip invocation and remove them afterwards.
+"""
+Install all wheels in one pip invocation and remove them afterwards.
 
-Expands the given paths (directories or .whl files) into a sorted list, runs a single pip install without dependencies, then deletes the installed archives.
+Expands the given paths (directories or .whl files) into a sorted
+list, runs a single pip install without dependencies, then deletes the
+installed archives.
+
 """
 
 from __future__ import annotations
@@ -52,17 +56,8 @@ def install_wheels(wheels: list[Path]) -> bool:
 def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
 
     parser = argparse.ArgumentParser(description="Install wheel files without dependencies and remove them afterwards.")
-    parser.add_argument(
-        "targets",
-        nargs="+",
-        help="wheel files or directories containing wheel files",
-    )
-    parser.add_argument(
-        "-k",
-        "--keep",
-        action="store_true",
-        help="keep wheel files after a successful install",
-    )
+    parser.add_argument("targets", nargs="+", help="wheel files or directories containing wheel files")
+    parser.add_argument("-k", "--keep", action="store_true", help="keep wheel files after a successful install")
     return parser.parse_args(argv)
 
 

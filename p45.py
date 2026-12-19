@@ -16,10 +16,7 @@ def format_python_file(path: Path) -> None:
     content = ""
     backup_path = path.with_name(path.name + ".bak")
     try:
-        with (
-            path.open("r", encoding="utf-8") as f_in,
-            backup_path.open("w", encoding="utf-8") as f_bak,
-        ):
+        with path.open("r", encoding="utf-8") as f_in, backup_path.open("w", encoding="utf-8") as f_bak:
             content = f_in.read()
             f_bak.write(content)
     except OSError as e:
@@ -114,10 +111,7 @@ def format_python_file(path: Path) -> None:
     except SyntaxError as e:
         temp_file = Path("temporary.py")
         temp_file.write_text(final_formatted_content, encoding="utf-8")
-        print(
-            f"Error: Formatted code is not parsable by AST. Aborting write operation for {path}.",
-            file=sys.stderr,
-        )
+        print(f"Error: Formatted code is not parsable by AST. Aborting write operation for {path}.", file=sys.stderr)
         print(f"AST Syntax Error: {e}", file=sys.stderr)
         Path(backup_path).replace(path)
         print(f"Restored {path} from backup.")

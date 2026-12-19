@@ -2,31 +2,27 @@
 """
 imgtool.py — Unified image / HTML conversion toolkit.
 
-This single script merges the behaviour of 13 small scripts into one CLI with
-subcommands.  Every original script's behaviour is reachable.
+This single script merges the behaviour of 13 small scripts into one
+CLI with subcommands.
+Every original script's behaviour is reachable.
 
-Subcommand mapping
-------------------
-avif2jpg.py    ->  python imgtool.py to-jpg avif_images --output jpg_images \
-                                       --ext .avif .aviff
-heif2jpg.py    ->  python imgtool.py to-jpg --ext .heif .heic
-png2jpg.py     ->  python imgtool.py to-jpg --ext .png --delete-source [paths ...]
-pngtojpg.py    ->  python imgtool.py to-jpg --ext .png --delete-source
-to_jpg.py      ->  python imgtool.py to-jpg --delete-source [paths ...]
-tojpg.py       ->  python imgtool.py to-jpg FILE --delete-source
-svg2png.py     ->  python imgtool.py to-png --ext .svg
-to_png.py      ->  python imgtool.py to-png --delete-source
-topng.py       ->  python imgtool.py to-png FILE --delete-source
-gif2jpg.py     ->  python imgtool.py gif-to-jpg
-neg.py         ->  python imgtool.py invert DIR [--dry-run] [-w N]
-htm2png.py     ->  python imgtool.py html-to-png --method cairosvg
-html2png.py    ->  python imgtool.py html-to-png --method pdf2image DIR OUT
+Subcommand mapping ------------------ avif2jpg.py -> python imgtool.py
+to-jpg avif_images --output jpg_images --ext .avif .aviff heif2jpg.py
+-> python imgtool.py to-jpg --ext .heif .heic png2jpg.py -> python
+imgtool.py to-jpg --ext .png --delete-source [paths ...] pngtojpg.py
+-> python imgtool.py to-jpg --ext .png --delete-source to_jpg.py ->
+python imgtool.py to-jpg --delete-source [paths ...] tojpg.py ->
+python imgtool.py to-jpg FILE --delete-source svg2png.py -> python
+imgtool.py to-png --ext .svg to_png.py -> python imgtool.py to-png
+--delete-source topng.py -> python imgtool.py to-png FILE
+--delete-source gif2jpg.py -> python imgtool.py gif-to-jpg neg.py ->
+python imgtool.py invert DIR [--dry-run] [-w N] htm2png.py -> python
+imgtool.py html-to-png --method cairosvg html2png.py -> python
+imgtool.py html-to-png --method pdf2image DIR OUT
 
-Dependencies
-------------
-Required    : Pillow
-Optional    : numpy, opencv-python, pillow-heif, cairosvg,
-              weasyprint, pdf2image, joblib
+Dependencies ------------ Required : Pillow Optional : numpy,
+opencv-python, pillow-heif, cairosvg, weasyprint, pdf2image, joblib
+
 """
 
 from __future__ import annotations
@@ -153,16 +149,7 @@ PNG_INPUT_EXTS: frozenset[str] = frozenset({
     ".ico",
 })
 
-INVERT_EXTS: frozenset[str] = frozenset({
-    ".jpg",
-    ".jpeg",
-    ".png",
-    ".bmp",
-    ".tiff",
-    ".tif",
-    ".webp",
-    ".gif",
-})
+INVERT_EXTS: frozenset[str] = frozenset({".jpg", ".jpeg", ".png", ".bmp", ".tiff", ".tif", ".webp", ".gif"})
 
 
 def find_files(
@@ -237,11 +224,7 @@ def human_size(n: int) -> str:
     return f"{sign}{n:.2f} PB"
 
 
-def _run_parallel(
-    worker,
-    tasks: list,
-    workers: int,
-) -> list:
+def _run_parallel(worker, tasks: list, workers: int) -> list:
     if not tasks:
         return []
     if workers == 1:
@@ -339,11 +322,7 @@ def _worker_jpg(task):
         try:
             src.unlink()
         except OSError as exc:
-            return (
-                str(src),
-                False,
-                f"wrote {dst.name} but could not delete {src.name}: {exc}",
-            )
+            return (str(src), False, f"wrote {dst.name} but could not delete {src.name}: {exc}")
     return (str(src), True, f"{src.name} -> {dst.name}")
 
 
@@ -357,11 +336,7 @@ def _worker_png(task):
         try:
             src.unlink()
         except OSError as exc:
-            return (
-                str(src),
-                False,
-                f"wrote {dst.name} but could not delete {src.name}: {exc}",
-            )
+            return (str(src), False, f"wrote {dst.name} but could not delete {src.name}: {exc}")
     return (str(src), True, f"{src.name} -> {dst.name}")
 
 
@@ -554,12 +529,7 @@ def cmd_invert(args: argparse.Namespace) -> int:
         LOG.warning("No image files found to invert.")
         return 0
 
-    LOG.info(
-        "Inverting %d file(s) (%d worker(s))%s…",
-        len(files),
-        args.workers,
-        " [DRY RUN]" if args.dry_run else "",
-    )
+    LOG.info("Inverting %d file(s) (%d worker(s))%s…", len(files), args.workers, " [DRY RUN]" if args.dry_run else "")
     tasks = [(f, args.dry_run) for f in files]
     results = _run_parallel(_worker_invert, tasks, args.workers)
 
@@ -650,32 +620,12 @@ def cmd_html_to_png(args: argparse.Namespace) -> int:
 def _add_common(p: argparse.ArgumentParser) -> None:
     p.add_argument("paths", nargs="*", help="Files or directories (default: current directory).")
     p.add_argument(
-        "-r",
-        "--recursive",
-        action="store_true",
-        default=True,
-        help="Recurse into subdirectories (default).",
+        "-r", "--recursive", action="store_true", default=True, help="Recurse into subdirectories (default)."
     )
-    p.add_argument(
-        "--no-recursive",
-        dest="recursive",
-        action="store_false",
-        help="Do not recurse into subdirectories.",
-    )
-    p.add_argument(
-        "-o",
-        "--output",
-        default=None,
-        help="Output directory (default: alongside the source).",
-    )
+    p.add_argument("--no-recursive", dest="recursive", action="store_false", help="Do not recurse into subdirectories.")
+    p.add_argument("-o", "--output", default=None, help="Output directory (default: alongside the source).")
     p.add_argument("--overwrite", action="store_true", help="Overwrite existing output files.")
-    p.add_argument(
-        "-w",
-        "--workers",
-        type=int,
-        default=0,
-        help="Worker processes (0 = CPU count, 1 = sequential).",
-    )
+    p.add_argument("-w", "--workers", type=int, default=0, help="Worker processes (0 = CPU count, 1 = sequential).")
     p.add_argument("-v", "--verbose", action="store_true", help="Enable debug logging.")
 
 
@@ -699,61 +649,24 @@ def build_parser() -> argparse.ArgumentParser:
 
     p = sub.add_parser("to-jpg", aliases=["jpg"], help="Convert images to JPEG.")
     _add_common(p)
-    p.add_argument(
-        "--ext",
-        nargs="*",
-        default=None,
-        help="Input extensions (default: common raster + avif/heif).",
-    )
+    p.add_argument("--ext", nargs="*", default=None, help="Input extensions (default: common raster + avif/heif).")
     p.add_argument("--quality", type=int, default=95, help="JPEG quality 1-100 (default: 95).")
-    p.add_argument(
-        "--backend",
-        choices=("auto", "cv2", "pil"),
-        default="auto",
-        help="Image backend (default: auto).",
-    )
-    p.add_argument(
-        "--delete-source",
-        action="store_true",
-        help="Delete the source file after a successful conversion.",
-    )
+    p.add_argument("--backend", choices=("auto", "cv2", "pil"), default="auto", help="Image backend (default: auto).")
+    p.add_argument("--delete-source", action="store_true", help="Delete the source file after a successful conversion.")
     p.set_defaults(func=cmd_to_jpg)
 
     p = sub.add_parser("to-png", aliases=["png"], help="Convert images to PNG.")
     _add_common(p)
-    p.add_argument(
-        "--ext",
-        nargs="*",
-        default=None,
-        help="Input extensions (default: common raster + svg).",
-    )
-    p.add_argument(
-        "--backend",
-        choices=("auto", "cv2", "pil"),
-        default="auto",
-        help="Image backend (default: auto).",
-    )
-    p.add_argument(
-        "--delete-source",
-        action="store_true",
-        help="Delete the source file after a successful conversion.",
-    )
-    p.add_argument(
-        "--preserve-alpha",
-        action="store_true",
-        help="Keep alpha channel instead of flattening onto white.",
-    )
+    p.add_argument("--ext", nargs="*", default=None, help="Input extensions (default: common raster + svg).")
+    p.add_argument("--backend", choices=("auto", "cv2", "pil"), default="auto", help="Image backend (default: auto).")
+    p.add_argument("--delete-source", action="store_true", help="Delete the source file after a successful conversion.")
+    p.add_argument("--preserve-alpha", action="store_true", help="Keep alpha channel instead of flattening onto white.")
     p.set_defaults(func=cmd_to_png)
 
     p = sub.add_parser("gif-to-jpg", aliases=["gif"], help="Extract GIF frames as JPEGs.")
     _add_common(p)
     p.add_argument("--quality", type=int, default=90, help="JPEG quality (default: 90).")
-    p.add_argument(
-        "--dup-mean",
-        type=float,
-        default=8.0,
-        help="Mean-diff threshold for dup detection (default: 8.0).",
-    )
+    p.add_argument("--dup-mean", type=float, default=8.0, help="Mean-diff threshold for dup detection (default: 8.0).")
     p.add_argument(
         "--dup-frac",
         type=float,
@@ -771,49 +684,21 @@ def build_parser() -> argparse.ArgumentParser:
 
     p = sub.add_parser("invert", help="Invert image colours (negative) in place.")
     _add_common(p)
-    p.add_argument(
-        "--ext",
-        nargs="*",
-        default=None,
-        help="Extensions to process (default: common image types).",
-    )
-    p.add_argument(
-        "--dry-run",
-        action="store_true",
-        help="Show what would be processed without modifying files.",
-    )
+    p.add_argument("--ext", nargs="*", default=None, help="Extensions to process (default: common image types).")
+    p.add_argument("--dry-run", action="store_true", help="Show what would be processed without modifying files.")
     p.set_defaults(func=cmd_invert)
 
-    p = sub.add_parser(
-        "html-to-png",
-        aliases=["html"],
-        help="Render HTML (file, dir, or inline string) to PNG.",
-    )
+    p = sub.add_parser("html-to-png", aliases=["html"], help="Render HTML (file, dir, or inline string) to PNG.")
     p.add_argument("paths", nargs="*", help="HTML files, directories, or inline HTML strings.")
-    p.add_argument(
-        "-o",
-        "--output",
-        default=None,
-        help="Output directory (default: current directory).",
-    )
+    p.add_argument("-o", "--output", default=None, help="Output directory (default: current directory).")
     p.add_argument(
         "--method",
         choices=("cairosvg", "pdf2image"),
         default="pdf2image",
         help="Rendering pipeline (default: pdf2image).",
     )
-    p.add_argument(
-        "--width",
-        type=int,
-        default=None,
-        help="Output width in pixels (cairosvg method only).",
-    )
-    p.add_argument(
-        "--dpi",
-        type=int,
-        default=150,
-        help="Rendering DPI for pdf2image (default: 150).",
-    )
+    p.add_argument("--width", type=int, default=None, help="Output width in pixels (cairosvg method only).")
+    p.add_argument("--dpi", type=int, default=150, help="Rendering DPI for pdf2image (default: 150).")
     p.add_argument("--scale", type=float, default=2.0, help="cairosvg scale factor (default: 2.0).")
     p.add_argument("-v", "--verbose", action="store_true")
     p.set_defaults(func=cmd_html_to_png)

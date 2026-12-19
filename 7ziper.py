@@ -20,33 +20,13 @@ from typing import Any, Iterator, Optional
 
 import py7zr
 
-_BASIC_SKIP_SUFFIXES: set[str] = {
-    ".7z",
-    ".xz",
-    ".br",
-    ".zst",
-    ".gz",
-    ".zip",
-    ".whl",
-    ".log",
-}
+_BASIC_SKIP_SUFFIXES: set[str] = {".7z", ".xz", ".br", ".zst", ".gz", ".zip", ".whl", ".log"}
 _NAMED_SKIP_SUFFIXES: set[str] = {".tar", ".7z", ".br", ".gz", ".xz", ".zip", ".whl"}
-_FULL_SKIP_SUFFIXES: tuple[str, ...] = (
-    ".7z",
-    ".xz",
-    ".gz",
-    ".bz2",
-    ".br",
-    ".zst",
-    ".zip",
-    ".rar",
-)
+_FULL_SKIP_SUFFIXES: tuple[str, ...] = (".7z", ".xz", ".gz", ".bz2", ".br", ".zst", ".zip", ".rar")
 _NAMED_METHODS: tuple[str, str, str] = ("LZMA2", "LZMA", "PPMd")
 _FULL_DICTIONARY_SIZE: int = 268435456
 _FULL_BLOCK_SIZE: int = 4194304
-_FULL_FILTERS: list[dict[str, int]] = [
-    {"id": py7zr.FILTER_LZMA2, "preset": 9, "dict_size": _FULL_DICTIONARY_SIZE},
-]
+_FULL_FILTERS: list[dict[str, int]] = [{"id": py7zr.FILTER_LZMA2, "preset": 9, "dict_size": _FULL_DICTIONARY_SIZE}]
 
 
 def _log_info(msg: str, *args: Any) -> None:
@@ -79,12 +59,7 @@ def _log_error(msg: str, *args: Any) -> None:
         logger.error(msg, *args)
 
 
-def _sevenzip_write(
-    dst: Path,
-    preset: int = 9,
-    filters: Optional[list] = None,
-    **kwargs: Any,
-) -> py7zr.SevenZipFile:
+def _sevenzip_write(dst: Path, preset: int = 9, filters: Optional[list] = None, **kwargs: Any) -> py7zr.SevenZipFile:
     if filters is None:
         filters = [{"id": py7zr.FILTER_LZMA2, "preset": preset}]
     return py7zr.SevenZipFile(dst, mode="w", filters=filters, **kwargs)
@@ -203,11 +178,7 @@ class NamedResult:
     """Hold a named-mode source, destination, success flag, and error message."""
 
     def __init__(
-        self,
-        src: Optional[str] = None,
-        dst: Optional[str] = None,
-        ok: bool = False,
-        error: Optional[str] = None,
+        self, src: Optional[str] = None, dst: Optional[str] = None, ok: bool = False, error: Optional[str] = None
     ) -> None:
         self.src = src
         self.dst = dst
@@ -358,12 +329,7 @@ def _full_compress_inmem(src: Path, dst: Path) -> bool:
             return False
         tmp = Path(tempfile.mkstemp(suffix=".7z")[1])
         try:
-            with py7zr.SevenZipFile(
-                tmp,
-                mode="w",
-                filters=_FULL_FILTERS,
-                blocksize=_FULL_BLOCK_SIZE,
-            ) as archive:
+            with py7zr.SevenZipFile(tmp, mode="w", filters=_FULL_FILTERS, blocksize=_FULL_BLOCK_SIZE) as archive:
                 archive.write(src, arcname=src.name)
             atomic_write(dst, tmp.read_bytes())
             return True
@@ -384,9 +350,7 @@ def _full_compress_chunk(payload: tuple[bytes, int, str, int]) -> Optional[str]:
     try:
         atomic_write(bin_path, chunk_bytes)
         with py7zr.SevenZipFile(
-            archive_path,
-            mode="w",
-            filters=[{"id": py7zr.FILTER_LZMA2, "preset": preset}],
+            archive_path, mode="w", filters=[{"id": py7zr.FILTER_LZMA2, "preset": preset}]
         ) as archive:
             archive.write(bin_path, arcname=bin_path.name)
         return str(archive_path)
@@ -395,23 +359,14 @@ def _full_compress_chunk(payload: tuple[bytes, int, str, int]) -> Optional[str]:
             bin_path.unlink()
 
 
-def _full_compress_chunked(
-    src: Path,
-    dst: Path,
-    size: int,
-    chunk_size: int,
-    workers: int,
-) -> bool:
+def _full_compress_chunked(src: Path, dst: Path, size: int, chunk_size: int, workers: int) -> bool:
 
     temp_dir = Path(tempfile.gettempdir()) / "py7zr_temp" / f"compress_{src.stem}"
     temp_dir.mkdir(parents=True, exist_ok=True)
     try:
         num_chunks = (size + chunk_size - 1) // chunk_size
         payloads: list[tuple[bytes, int, str, int]] = []
-        with (
-            src.open("rb") as fh,
-            mmap.mmap(fh.fileno(), length=0, access=mmap.ACCESS_READ) as mm,
-        ):
+        with src.open("rb") as fh, mmap.mmap(fh.fileno(), length=0, access=mmap.ACCESS_READ) as mm:
             for i in range(num_chunks):
                 start = i * chunk_size
                 end = min((i + 1) * chunk_size, size)
@@ -420,12 +375,7 @@ def _full_compress_chunked(
         with ProcessPoolExecutor(max_workers=workers) as pool:
             for i, result in enumerate(pool.map(_full_compress_chunk, payloads)):
                 chunk_paths[i] = result
-        with py7zr.SevenZipFile(
-            dst,
-            mode="w",
-            filters=_FULL_FILTERS,
-            blocksize=_FULL_BLOCK_SIZE,
-        ) as archive:
+        with py7zr.SevenZipFile(dst, mode="w", filters=_FULL_FILTERS, blocksize=_FULL_BLOCK_SIZE) as archive:
             for chunk_path in chunk_paths:
                 if chunk_path is not None:
                     cp = Path(chunk_path)
@@ -445,12 +395,7 @@ def _full_compress_dir(dir_path: Path, archive_path: Path) -> bool:
     from dh import fsz
 
     try:
-        with py7zr.SevenZipFile(
-            archive_path,
-            mode="w",
-            filters=_FULL_FILTERS,
-            blocksize=_FULL_BLOCK_SIZE,
-        ) as archive:
+        with py7zr.SevenZipFile(archive_path, mode="w", filters=_FULL_FILTERS, blocksize=_FULL_BLOCK_SIZE) as archive:
             archive.writeall(dir_path, arcname=dir_path.name)
         if not archive_path.exists():
             return False
@@ -471,12 +416,7 @@ def _full_compress_dir(dir_path: Path, archive_path: Path) -> bool:
         return False
 
 
-def _full_compress_file(
-    src: Path,
-    chunk_size: int,
-    min_size: int,
-    workers: int,
-) -> tuple[bool, int, int]:
+def _full_compress_file(src: Path, chunk_size: int, min_size: int, workers: int) -> tuple[bool, int, int]:
     from dh import fsz
 
     dst = src.with_suffix(src.suffix + ".7z")

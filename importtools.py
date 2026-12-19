@@ -4,30 +4,26 @@ import_tools.py — unified Python import hygiene toolkit.
 
 Merges these original scripts into one CLI:
 
-    addimport.py                 -> check-missing? no  -> add-import
-    check4missing_imports.py     -> check-missing --strategy spec
-    find_missing_imports.py      -> check-missing --strategy stdlib
-    fix_stdlib_imports.py        -> check-missing --strategy mapped
-    chk_imports.py               -> check-position --deep [--autofix] [-o FILE]
-    imdetector.py                -> check-position
-    check_imports.py             -> check-load
-    find_py2_imports.py          -> find-py2
-    transformimports.py          -> transform
+addimport.py -> check-missing? no -> add-import
+check4missing_imports.py -> check-missing --strategy spec
+find_missing_imports.py -> check-missing --strategy stdlib
+fix_stdlib_imports.py -> check-missing --strategy mapped
+chk_imports.py -> check-position --deep [--autofix] [-o FILE]
+imdetector.py -> check-position check_imports.py -> check-load
+find_py2_imports.py -> find-py2 transformimports.py -> transform
 
-Usage
------
-    python import_tools.py check-missing                     # spec strategy, no fix
-    python import_tools.py check-missing --strategy stdlib --autofix -d src
-    python import_tools.py check-missing --strategy mapped -j 8
-    python import_tools.py check-position --deep --autofix -o report.txt
-    python import_tools.py add-import pathlib -d .
-    python import_tools.py check-load file1.py file2.py
-    python import_tools.py find-py2 -d .
-    python import_tools.py transform some_file.py
+Usage ----- python import_tools.py check-missing # spec strategy, no
+fix python import_tools.py check-missing --strategy stdlib --autofix
+-d src python import_tools.py check-missing --strategy mapped -j 8
+python import_tools.py check-position --deep --autofix -o report.txt
+python import_tools.py add-import pathlib -d . python import_tools.py
+check-load file1.py file2.py python import_tools.py find-py2 -d .
+python import_tools.py transform some_file.py
 
-Optional third-party packages (only used by specific subcommands):
-    pip install loguru           # nicer logs (fallback to logging)
-    pip install tree_sitter tree_sitter_python rapidfuzz   # for find-py2
+Optional third-party packages (only used by specific subcommands): pip
+install loguru # nicer logs (fallback to logging) pip install
+tree_sitter tree_sitter_python rapidfuzz # for find-py2
+
 """
 
 from __future__ import annotations
@@ -379,18 +375,7 @@ STDLIB_MEMBER_MAP: dict[str, set[str]] = {
         "sep",
         "linesep",
     },
-    "sys": {
-        "argv",
-        "path",
-        "stdin",
-        "stdout",
-        "stderr",
-        "exit",
-        "version",
-        "platform",
-        "executable",
-        "modules",
-    },
+    "sys": {"argv", "path", "stdin", "stdout", "stderr", "exit", "version", "platform", "executable", "modules"},
     "math": {
         "sqrt",
         "ceil",
@@ -407,55 +392,18 @@ STDLIB_MEMBER_MAP: dict[str, set[str]] = {
         "fabs",
         "factorial",
     },
-    "random": {
-        "random",
-        "randint",
-        "choice",
-        "shuffle",
-        "sample",
-        "uniform",
-        "seed",
-        "randrange",
-    },
+    "random": {"random", "randint", "choice", "shuffle", "sample", "uniform", "seed", "randrange"},
     "datetime": {"datetime", "date", "time", "timedelta", "timezone"},
     "json": {"dumps", "loads", "dump", "load"},
     "collections": {"defaultdict", "OrderedDict", "Counter", "deque", "namedtuple"},
-    "itertools": {
-        "chain",
-        "cycle",
-        "repeat",
-        "count",
-        "islice",
-        "groupby",
-        "combinations",
-        "permutations",
-        "product",
-    },
+    "itertools": {"chain", "cycle", "repeat", "count", "islice", "groupby", "combinations", "permutations", "product"},
     "functools": {"reduce", "partial", "lru_cache", "wraps", "cache"},
     "pathlib": {"Path", "PurePath", "PurePosixPath", "PureWindowsPath"},
     "re": {"match", "search", "findall", "sub", "compile", "split", "escape"},
     "argparse": {"ArgumentParser", "Namespace"},
-    "logging": {
-        "debug",
-        "info",
-        "warning",
-        "error",
-        "critical",
-        "getLogger",
-        "basicConfig",
-    },
+    "logging": {"debug", "info", "warning", "error", "critical", "getLogger", "basicConfig"},
     "statistics": {"mean", "median", "mode", "stdev", "variance"},
-    "typing": {
-        "List",
-        "Dict",
-        "Set",
-        "Tuple",
-        "Optional",
-        "Union",
-        "Any",
-        "Callable",
-        "Iterator",
-    },
+    "typing": {"List", "Dict", "Set", "Tuple", "Optional", "Union", "Any", "Callable", "Iterator"},
     "decimal": {"Decimal"},
     "fractions": {"Fraction"},
     "hashlib": {"md5", "sha1", "sha256", "sha512"},
@@ -889,12 +837,7 @@ def _cprint(text: str, color: str = "cyan", *, enabled: bool = True) -> None:
     if not enabled:
         print(text)
         return
-    palette = {
-        "cyan": "\033[36m",
-        "yellow": "\033[33m",
-        "green": "\033[32m",
-        "red": "\033[31m",
-    }
+    palette = {"cyan": "\033[36m", "yellow": "\033[33m", "green": "\033[32m", "red": "\033[31m"}
     code = palette.get(color, "")
     reset = "\033[0m" if code else ""
     print(f"{code}{text}{reset}")
@@ -965,11 +908,7 @@ def cmd_find_py2(ns: argparse.Namespace) -> int:
                     }
                 ):
                     _cprint(rel(path, root), "yellow", enabled=not ns.no_color)
-                    _cprint(
-                        f"{low} / {candidate} / {score}",
-                        "green",
-                        enabled=not ns.no_color,
-                    )
+                    _cprint(f"{low} / {candidate} / {score}", "green", enabled=not ns.no_color)
                     break
     return 0
 
@@ -1017,11 +956,7 @@ class _ImportTransformer(ast.NodeTransformer):
                 self.modified = True
                 names = sorted(self.module_to_names[alias.name])
                 new_nodes.append(
-                    ast.ImportFrom(
-                        module=alias.name,
-                        names=[ast.alias(name=n, asname=None) for n in names],
-                        level=0,
-                    )
+                    ast.ImportFrom(module=alias.name, names=[ast.alias(name=n, asname=None) for n in names], level=0)
                 )
             else:
                 new_nodes.append(ast.Import(names=[alias]))
@@ -1092,40 +1027,23 @@ def build_parser() -> argparse.ArgumentParser:
         help="spec=find_spec (default), stdlib=fixed set, mapped=stdlib + from-import suggestions",
     )
     cm.add_argument("-a", "--autofix", action="store_true")
-    cm.add_argument(
-        "-e",
-        "--exclude",
-        action="append",
-        default=[],
-        help="Extra directory name(s) to exclude",
-    )
+    cm.add_argument("-e", "--exclude", action="append", default=[], help="Extra directory name(s) to exclude")
     cm.set_defaults(func=cmd_check_missing)
 
     # check-position
     cp = sub.add_parser("check-position", help="Find imports that appear after code / inside scopes.")
     cp.add_argument("-d", "--directory", type=Path, default=Path.cwd())
     cp.add_argument(
-        "--deep",
-        action="store_true",
-        help="Use chk_imports.py semantics (nested imports counted, autofix possible).",
+        "--deep", action="store_true", help="Use chk_imports.py semantics (nested imports counted, autofix possible)."
     )
-    cp.add_argument(
-        "-a",
-        "--autofix",
-        action="store_true",
-        help="Move misplaced imports to top (requires --deep).",
-    )
+    cp.add_argument("-a", "--autofix", action="store_true", help="Move misplaced imports to top (requires --deep).")
     cp.add_argument("-o", "--output", type=str, default=None)
     cp.set_defaults(func=cmd_check_position)
 
     ai = sub.add_parser("add-import", help="Prepend 'import NAME' to every .py file.")
     ai.add_argument("name", help="Module name to import")
     ai.add_argument("-d", "--directory", type=Path, default=Path.cwd())
-    ai.add_argument(
-        "--shebang",
-        default=DEFAULT_SHEBANG,
-        help="Shebang to insert when the file has none.",
-    )
+    ai.add_argument("--shebang", default=DEFAULT_SHEBANG, help="Shebang to insert when the file has none.")
     ai.set_defaults(func=cmd_add_import)
 
     # check-load

@@ -25,13 +25,7 @@ SHEBANGS: dict[str, str] = {
     "sh": f"{SHEBANG_PREFIX}/sh",
     "rust": "#!/data/data/com.termux/files/home/.cargo/bin/rust-script",
 }
-EXT_TO_LANG: dict[str, str] = {
-    ".py": "python",
-    ".pyw": "python",
-    ".sh": "bash",
-    ".bash": "bash",
-    ".rs": "rust",
-}
+EXT_TO_LANG: dict[str, str] = {".py": "python", ".pyw": "python", ".sh": "bash", ".bash": "bash", ".rs": "rust"}
 DEFAULT_SCRIPT_DIRS: tuple[Path, ...] = (
     Path.home() / "bin",
     Path.home() / "bashbin",
@@ -113,26 +107,8 @@ def detect_language(filename: str, content: str) -> str:
     if first.startswith("#!") and "python" in first.lower():
         return "python"
     preview: str = content[:500].lower()
-    python_hints: tuple[str, ...] = (
-        "import ",
-        "from ",
-        "def ",
-        "class ",
-        "if __name__",
-        "print(",
-        "async def",
-    )
-    bash_hints: tuple[str, ...] = (
-        "echo ",
-        "export ",
-        "if [",
-        "then",
-        "fi",
-        "done",
-        "esac",
-        "$(",
-        "${",
-    )
+    python_hints: tuple[str, ...] = ("import ", "from ", "def ", "class ", "if __name__", "print(", "async def")
+    bash_hints: tuple[str, ...] = ("echo ", "export ", "if [", "then", "fi", "done", "esac", "$(", "${")
     score_py: int = sum(hint in preview for hint in python_hints)
     score_sh: int = sum(hint in preview for hint in bash_hints)
     return "python" if score_py > score_sh else "bash"
@@ -231,18 +207,10 @@ def build_parser() -> argparse.ArgumentParser:
     pa.add_argument("filename", help="Output filename, e.g. myscript.py")
     pa.add_argument("-a", "--archive", action="store_true", help="Archive an existing file first")
     pa.add_argument("-A", "--archive-dir", type=Path, default=DEFAULT_ARCHIVE_DIR)
-    pa.add_argument(
-        "-c",
-        "--script",
-        action="store_true",
-        help="Force script mode (shebang+chmod+symlink)",
-    )
+    pa.add_argument("-c", "--script", action="store_true", help="Force script mode (shebang+chmod+symlink)")
     pa.add_argument("-n", "--no-symlink", action="store_true", help="Skip the extension-less symlink")
     pa.add_argument(
-        "-h",
-        "--shebang-prefix",
-        default=SHEBANG_PREFIX,
-        help="Interpreter prefix for shebangs (desktop: /usr/bin)",
+        "-h", "--shebang-prefix", default=SHEBANG_PREFIX, help="Interpreter prefix for shebangs (desktop: /usr/bin)"
     )
     pa.set_defaults(handler=cmd_paste)
 

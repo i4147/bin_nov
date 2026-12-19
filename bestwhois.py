@@ -74,9 +74,7 @@ ARGS_PARSER = ArgumentParser(
     prog=MYNAME,
 )
 ARGS_PARSER.add_argument(
-    "domainName",
-    type=str,
-    help="The domain to be queried. Domains with national characters can be Unicode or IDN.",
+    "domainName", type=str, help="The domain to be queried. Domains with national characters can be Unicode or IDN."
 )
 ARGS_PARSER.add_argument(
     "--version",
@@ -88,11 +86,7 @@ ARGS_PARSER.add_argument(
     + """
 (c) WhoisXML API Inc.""",
 )
-ARGS_PARSER.add_argument(
-    "--rcfile",
-    type=str,
-    help="Use this rc file. Will override all default ini locations.",
-)
+ARGS_PARSER.add_argument("--rcfile", type=str, help="Use this rc file. Will override all default ini locations.")
 ARGS_PARSER.add_argument("--apikey", type=str, help="Directly specify the API key. Overrides any ini file.")
 ARGS_PARSER.add_argument(
     "--nocolor",
@@ -114,11 +108,7 @@ ARGS_PARSER.add_argument(
     action="store_true",
     help="Print the first 128 characters of raw text fields. The default is to suppress raw texts fully.",
 )
-ARGS_PARSER.add_argument(
-    "--keep-empty",
-    action="store_true",
-    help="Keep and display fields with empty and null values",
-)
+ARGS_PARSER.add_argument("--keep-empty", action="store_true", help="Keep and display fields with empty and null values")
 ARGS_PARSER.add_argument(
     "--history",
     action="store_true",
@@ -254,13 +244,7 @@ for whoisRecord in result["records"]:
             with contextlib.suppress(BaseException):
                 whoisRecord[textfield] = whoisRecord[textfield][0:64] + "..."
         for subfield in whoisRecord:
-            for textfield in [
-                "rawText",
-                "strippedText",
-                "cleanText",
-                "header",
-                "footer",
-            ]:
+            for textfield in ["rawText", "strippedText", "cleanText", "header", "footer"]:
                 with contextlib.suppress(BaseException):
                     whoisRecord[subfield][textfield] = whoisRecord[subfield][textfield][0:64] + "..."
     elif not ARGS.fullrawtext:
@@ -268,13 +252,7 @@ for whoisRecord in result["records"]:
             with contextlib.suppress(BaseException):
                 whoisRecord.pop(textfield)
         for subfield in whoisRecord:
-            for textfield in [
-                "rawText",
-                "strippedText",
-                "cleanText",
-                "header",
-                "footer",
-            ]:
+            for textfield in ["rawText", "strippedText", "cleanText", "header", "footer"]:
                 with contextlib.suppress(BaseException):
                     whoisRecord[subfield].pop(textfield)
     json_str = json.dumps(whoisRecord, indent=1, sort_keys=False)

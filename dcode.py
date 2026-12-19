@@ -388,13 +388,7 @@ def main() -> None:
     results = search_pipeline(input_str, args.max_depth, args.quiet, args.no_color)
     output_data = []
     for r in results:
-        output_data.append({
-            "text": r.text,
-            "method": r.method,
-            "depth": r.depth,
-            "score": r.score,
-            "path": r.path,
-        })
+        output_data.append({"text": r.text, "method": r.method, "depth": r.depth, "score": r.score, "path": r.path})
     if args.json:
         out_json = json.dumps(output_data, indent=2)
         if args.output:

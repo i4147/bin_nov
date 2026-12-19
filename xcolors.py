@@ -1,6 +1,10 @@
 #!/data/data/com.termux/files/usr/bin/env python
 
-"""Extract CSS hex colors (#RGB, #RGBA, #RRGGBB, #RRGGBBAA) from text files."""
+"""
+Extract CSS hex colors (#RGB, #RGBA, #RRGGBB, #RRGGBBAA) from text
+files.
+
+"""
 
 from __future__ import annotations
 
@@ -242,11 +246,7 @@ def _sort_items(counts: dict[str, int], sort_by: str) -> list[tuple[str, int]]:
     return sorted(counts.items(), key=lambda kv: kv[0])
 
 
-def _sort_unique(
-    counts: dict[str, int],
-    file_counts: dict[str, int],
-    sort_by: str,
-) -> list[tuple[str, int]]:
+def _sort_unique(counts: dict[str, int], file_counts: dict[str, int], sort_by: str) -> list[tuple[str, int]]:
     if sort_by == "count":
         return sorted(counts.items(), key=lambda kv: (-kv[1], kv[0]))
     if sort_by == "files":
@@ -281,9 +281,7 @@ def _line_end(opts: Options) -> str:
 
 
 def _stream_records(
-    results: Iterator[FileResult],
-    opts: Options,
-    summary: Summary,
+    results: Iterator[FileResult], opts: Options, summary: Summary
 ) -> Iterator[tuple[Path, list[tuple[str, int]]]]:
     from loguru import logger
 
@@ -304,11 +302,7 @@ def _stream_records(
         yield result.path, _sort_items(filtered, opts.sort_by)
 
 
-def _aggregate_unique(
-    results: Iterator[FileResult],
-    opts: Options,
-    summary: Summary,
-) -> list[tuple[str, int, int]]:
+def _aggregate_unique(results: Iterator[FileResult], opts: Options, summary: Summary) -> list[tuple[str, int, int]]:
     from loguru import logger
 
     totals: dict[str, int] = {}
@@ -336,11 +330,7 @@ def _aggregate_unique(
     return [(color, count, file_counts[color]) for color, count in ordered]
 
 
-def _emit_stream(
-    out: TextIO,
-    records: Iterator[tuple[Path, list[tuple[str, int]]]],
-    opts: Options,
-) -> None:
+def _emit_stream(out: TextIO, records: Iterator[tuple[Path, list[tuple[str, int]]]], opts: Options) -> None:
 
     line_end = _line_end(opts)
 
@@ -362,10 +352,7 @@ def _emit_stream(
             out.write(f"{path}\t{' '.join(parts)}{line_end}")
     elif opts.fmt == "jsonl":
         for path, items in records:
-            payload = {
-                "path": str(path),
-                "colors": {_display(c, opts): n for c, n in items},
-            }
+            payload = {"path": str(path), "colors": {_display(c, opts): n for c, n in items}}
             out.write(json.dumps(payload, ensure_ascii=False) + line_end)
     elif opts.fmt == "json":
         payloads = [{"path": str(path), "colors": {_display(c, opts): n for c, n in items}} for path, items in records]
@@ -408,11 +395,7 @@ def _emit_stream(
         out.write(HTML_FOOT)
 
 
-def _emit_unique(
-    out: TextIO,
-    records: list[tuple[str, int, int]],
-    opts: Options,
-) -> None:
+def _emit_unique(out: TextIO, records: list[tuple[str, int, int]], opts: Options) -> None:
 
     line_end = _line_end(opts)
 
@@ -487,11 +470,7 @@ def _build_parser() -> argparse.ArgumentParser:
         description="Extract CSS hex colors (#RGB, #RGBA, #RRGGBB, #RRGGBBAA) from files.",
         formatter_class=argparse.ArgumentDefaultsHelpFormatter,
     )
-    parser.add_argument(
-        "paths",
-        nargs="*",
-        help="Files or directories to scan; defaults to the current directory",
-    )
+    parser.add_argument("paths", nargs="*", help="Files or directories to scan; defaults to the current directory")
     scan = parser.add_argument_group("color detection")
     scan.add_argument(
         "-d",
@@ -499,12 +478,7 @@ def _build_parser() -> argparse.ArgumentParser:
         action="store_true",
         help="Normalize #abc -> #aabbcc, #abcd -> #aabbccdd, #rrggbbff -> #rrggbb",
     )
-    scan.add_argument(
-        "-n",
-        "--no-alpha",
-        action="store_true",
-        help="Ignore 4- and 8-digit hex with alpha",
-    )
+    scan.add_argument("-n", "--no-alpha", action="store_true", help="Ignore 4- and 8-digit hex with alpha")
     scan.add_argument(
         "-e",
         "--exclude-color",
@@ -514,18 +488,8 @@ def _build_parser() -> argparse.ArgumentParser:
         help="Skip a specific color (repeatable). Normalized like extracted colors.",
     )
     sel = parser.add_argument_group("file selection")
-    sel.add_argument(
-        "-E",
-        "--ext",
-        metavar="EXT",
-        help="Comma-separated extensions to include (e.g. css,scss,html)",
-    )
-    sel.add_argument(
-        "-x",
-        "--exclude-ext",
-        metavar="EXT",
-        help="Comma-separated extensions to skip",
-    )
+    sel.add_argument("-E", "--ext", metavar="EXT", help="Comma-separated extensions to include (e.g. css,scss,html)")
+    sel.add_argument("-x", "--exclude-ext", metavar="EXT", help="Comma-separated extensions to skip")
     sel.add_argument(
         "-X",
         "--exclude",
@@ -542,77 +506,27 @@ def _build_parser() -> argparse.ArgumentParser:
         help="Read additional exclude patterns from FILE (one per line)",
     )
     sel.add_argument(
-        "-s",
-        "--skip-binary",
-        action="store_true",
-        help="Skip files that look binary (NUL byte in first KB)",
+        "-s", "--skip-binary", action="store_true", help="Skip files that look binary (NUL byte in first KB)"
     )
+    sel.add_argument("-m", "--max-size", type=int, metavar="BYTES", help="Skip files larger than BYTES")
+    sel.add_argument("-N", "--no-recurse", action="store_true", help="Do not descend into subdirectories")
+    sel.add_argument("--hidden", action="store_true", help="Include hidden files and directories (skipped by default)")
+    sel.add_argument("-f", "--follow-symlinks", action="store_true", help="Follow directory symlinks while recursing")
     sel.add_argument(
-        "-m",
-        "--max-size",
-        type=int,
-        metavar="BYTES",
-        help="Skip files larger than BYTES",
-    )
-    sel.add_argument(
-        "-N",
-        "--no-recurse",
-        action="store_true",
-        help="Do not descend into subdirectories",
-    )
-    sel.add_argument(
-        "--hidden",
-        action="store_true",
-        help="Include hidden files and directories (skipped by default)",
-    )
-    sel.add_argument(
-        "-f",
-        "--follow-symlinks",
-        action="store_true",
-        help="Follow directory symlinks while recursing",
-    )
-    sel.add_argument(
-        "-i",
-        "--paths-from-stdin",
-        action="store_true",
-        help="Read additional input paths from stdin (one per line)",
+        "-i", "--paths-from-stdin", action="store_true", help="Read additional input paths from stdin (one per line)"
     )
     out = parser.add_argument_group("output")
-    out.add_argument(
-        "-F",
-        "--format",
-        choices=sorted(FORMATS),
-        default="text",
-        help="Output format",
-    )
+    out.add_argument("-F", "--format", choices=sorted(FORMATS), default="text", help="Output format")
     out.add_argument("-C", "--counts", action="store_true", help="Include occurrence counts")
+    out.add_argument("-S", "--swatches", action="store_true", help="Show ANSI color swatches (text format only)")
     out.add_argument(
-        "-S",
-        "--swatches",
-        action="store_true",
-        help="Show ANSI color swatches (text format only)",
+        "-O", "--sort-by", choices=sorted(SORT_KEYS), default="name", help="Sort key ('files' requires --unique)"
     )
     out.add_argument(
-        "-O",
-        "--sort-by",
-        choices=sorted(SORT_KEYS),
-        default="name",
-        help="Sort key ('files' requires --unique)",
+        "-t", "--top", type=int, metavar="N", help="Only keep the top N colors (per file, or globally with --unique)"
     )
     out.add_argument(
-        "-t",
-        "--top",
-        type=int,
-        metavar="N",
-        help="Only keep the top N colors (per file, or globally with --unique)",
-    )
-    out.add_argument(
-        "-M",
-        "--min-count",
-        type=int,
-        default=1,
-        metavar="N",
-        help="Drop colors with fewer than N occurrences",
+        "-M", "--min-count", type=int, default=1, metavar="N", help="Drop colors with fewer than N occurrences"
     )
     out.add_argument(
         "-I",
@@ -622,12 +536,7 @@ def _build_parser() -> argparse.ArgumentParser:
         metavar="N",
         help="Drop colors seen in fewer than N files (--unique only)",
     )
-    out.add_argument(
-        "-u",
-        "--unique",
-        action="store_true",
-        help="Report a global palette across all files",
-    )
+    out.add_argument("-u", "--unique", action="store_true", help="Report a global palette across all files")
     out.add_argument(
         "-l",
         "--colors-only",
@@ -637,71 +546,19 @@ def _build_parser() -> argparse.ArgumentParser:
         action="store_true",
         help=("Write one normalized #rrggbb color per line without file references (alpha is dropped)"),
     )
+    out.add_argument("-a", "--case", choices=sorted(CASES), default="lower", help="Output case for hex colors")
+    out.add_argument("-p", "--pretty", action="store_true", help="Pretty-print JSON output (indent 2)")
     out.add_argument(
-        "-a",
-        "--case",
-        choices=sorted(CASES),
-        default="lower",
-        help="Output case for hex colors",
+        "-U", "--nul", action="store_true", help="Terminate line-oriented output with NUL instead of newline"
     )
-    out.add_argument(
-        "-p",
-        "--pretty",
-        action="store_true",
-        help="Pretty-print JSON output (indent 2)",
-    )
-    out.add_argument(
-        "-U",
-        "--nul",
-        action="store_true",
-        help="Terminate line-oriented output with NUL instead of newline",
-    )
-    out.add_argument(
-        "-H",
-        "--no-header",
-        action="store_true",
-        help="Suppress headers in csv/tsv/md formats",
-    )
-    out.add_argument(
-        "-A",
-        "--all",
-        action="store_true",
-        help="Include files that contain no colors",
-    )
-    out.add_argument(
-        "-o",
-        "--output",
-        type=Path,
-        metavar="FILE",
-        help="Write output to FILE instead of stdout",
-    )
-    out.add_argument(
-        "-P",
-        "--fail-empty",
-        action="store_true",
-        help="Exit with status 1 if no colors were found",
-    )
-    out.add_argument(
-        "-T",
-        "--stats",
-        action="store_true",
-        help="Print a one-line scan summary to stderr",
-    )
+    out.add_argument("-H", "--no-header", action="store_true", help="Suppress headers in csv/tsv/md formats")
+    out.add_argument("-A", "--all", action="store_true", help="Include files that contain no colors")
+    out.add_argument("-o", "--output", type=Path, metavar="FILE", help="Write output to FILE instead of stdout")
+    out.add_argument("-P", "--fail-empty", action="store_true", help="Exit with status 1 if no colors were found")
+    out.add_argument("-T", "--stats", action="store_true", help="Print a one-line scan summary to stderr")
     run = parser.add_argument_group("runtime")
-    run.add_argument(
-        "-w",
-        "--workers",
-        type=int,
-        default=MAX_WORKERS,
-        metavar="N",
-        help="Number of worker processes",
-    )
-    run.add_argument(
-        "-D",
-        "--dry-run",
-        action="store_true",
-        help="List selected files and exit",
-    )
+    run.add_argument("-w", "--workers", type=int, default=MAX_WORKERS, metavar="N", help="Number of worker processes")
+    run.add_argument("-D", "--dry-run", action="store_true", help="List selected files and exit")
     run.add_argument("-v", "--verbose", action="store_true", help="Verbose logging")
     run.add_argument("-q", "--quiet", action="store_true", help="Only log errors")
     run.add_argument("-V", "--version", action="store_true", help="Show version and exit")
@@ -719,12 +576,7 @@ def _configure_logging(verbose: bool, quiet: bool) -> None:
         level = "DEBUG"
     else:
         level = "INFO"
-    logger.add(
-        sys.stderr,
-        level=level,
-        colorize=sys.stderr.isatty(),
-        format="<level>{level: <7}</level> | {message}",
-    )
+    logger.add(sys.stderr, level=level, colorize=sys.stderr.isatty(), format="<level>{level: <7}</level> | {message}")
 
 
 def _read_stdin_paths() -> list[str]:
@@ -806,11 +658,7 @@ def main(argv: list[str] | None = None) -> int:
             logger.error("Cannot read exclude file {}: {}", args.exclude_from, exc)
             return 1
 
-    scan_config = ScanConfig(
-        dedupe=args.dedupe,
-        no_alpha=args.no_alpha,
-        rgb_only=args.colors_only,
-    )
+    scan_config = ScanConfig(dedupe=args.dedupe, no_alpha=args.no_alpha, rgb_only=args.colors_only)
     exclude_colors: frozenset[str] = frozenset(
         normalized
         for raw in (args.exclude_color or ())
@@ -899,11 +747,7 @@ def main(argv: list[str] | None = None) -> int:
     try:
         context = get_context("fork")
         with context.Pool(processes=args.workers) as pool:
-            results = pool.imap_unordered(
-                process_file,
-                ((path, scan_config) for path in files),
-                chunksize=chunksize,
-            )
+            results = pool.imap_unordered(process_file, ((path, scan_config) for path in files), chunksize=chunksize)
             if opts.unique:
                 records = _aggregate_unique(results, opts, summary)
                 _emit_unique(out, records, opts)

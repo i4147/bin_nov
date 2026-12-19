@@ -1,18 +1,22 @@
 #!/data/data/com.termux/files/usr/bin/env python
 
 """
-OCR the images below the current directory and keep only readable results.
+OCR the images below the current directory and keep only readable
+results.
 
-Runs Tesseract with the English and Persian models, keeps the output only when
-it looks like real words and writes <image>.txt next to the image. Existing
-text files are skipped unless OVERWRITE is enabled; images are processed in
-parallel.
+Runs Tesseract with the English and Persian models, keeps the output
+only when it looks like real words and writes <image>.txt next to the
+image.
+Existing text files are skipped unless OVERWRITE is enabled; images
+are processed in parallel.
 
 Usage:
     imagetotext
 
 Examples:
-    $ imagetotext Runs as a script (python imagetotext.py) in the directory it should act on; the module can also be imported.
+    $ imagetotext Runs as a script (python imagetotext.py) in the
+    directory it should act on; the module can also be imported.
+
 """
 
 from __future__ import annotations
@@ -34,11 +38,10 @@ DEBUG: bool = False
 
 # Small, fast set: LSTM-only engine (oem=1) and the PSMs that matter most.
 # Tried in order; the first "meaningful" result wins.
-CONFIGS: list[tuple[int, int]] = [
-    (3, 1),  # fully automatic page segmentation (default)
-    (6, 1),  # assume a single uniform block of text
-    (11, 1),  # sparse text, no specific order
-]
+# fully automatic page segmentation (default)
+# assume a single uniform block of text
+# sparse text, no specific order
+CONFIGS: list[tuple[int, int]] = [(3, 1), (6, 1), (11, 1)]
 
 _LETTERS: str = r"A-Za-z\u0600-\u06FF"
 _WORD_RE = re.compile(rf"[{_LETTERS}]{{2,}}")

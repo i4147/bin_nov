@@ -85,20 +85,9 @@ DEFAULT_DEB_EXCLUDES = frozenset({
 })
 
 
-def run_cmd(
-    cmd: Sequence[str],
-    *,
-    timeout: Optional[float] = None,
-    check: bool = False,
-) -> subprocess.CompletedProcess:
+def run_cmd(cmd: Sequence[str], *, timeout: Optional[float] = None, check: bool = False) -> subprocess.CompletedProcess:
 
-    return subprocess.run(
-        cmd,
-        capture_output=True,
-        text=True,
-        timeout=timeout,
-        check=check,
-    )
+    return subprocess.run(cmd, capture_output=True, text=True, timeout=timeout, check=check)
 
 
 _SIZE_RE = re.compile(r"([\d.]+)\s*([KMGT]?)B?", re.IGNORECASE)
@@ -110,13 +99,7 @@ def parse_size(text: str) -> int:
         return 0
     value = float(match.group(1))
     unit = match.group(2).upper()
-    multipliers = {
-        "": 1,
-        "K": 1024,
-        "M": 1024**2,
-        "G": 1024**3,
-        "T": 1024**4,
-    }
+    multipliers = {"": 1, "K": 1024, "M": 1024**2, "G": 1024**3, "T": 1024**4}
     return int(value * multipliers.get(unit, 1))
 
 
@@ -226,12 +209,7 @@ def is_doc_path(path_str: str, mode: str) -> bool:
     parts = Path(path_str).parts
     if mode == "parts":
         for i in range(len(parts) - 1):
-            if parts[i] == "share" and parts[i + 1] in {
-                "man",
-                "info",
-                "doc",
-                "LICENSES",
-            }:
+            if parts[i] == "share" and parts[i + 1] in {"man", "info", "doc", "LICENSES"}:
                 return True
         return False
     if mode == "substring":
@@ -251,21 +229,9 @@ def check_package_missing_full(pkg: str, filter_mode: str, timeout: float) -> di
     try:
         result = run_cmd(["dpkg", "-L", pkg], timeout=timeout, check=False)
     except subprocess.TimeoutExpired:
-        return {
-            "package": pkg,
-            "total_checked": 0,
-            "missing_count": 0,
-            "missing_files": [],
-            "error": "timeout",
-        }
+        return {"package": pkg, "total_checked": 0, "missing_count": 0, "missing_files": [], "error": "timeout"}
     except Exception as exc:
-        return {
-            "package": pkg,
-            "total_checked": 0,
-            "missing_count": 0,
-            "missing_files": [],
-            "error": str(exc),
-        }
+        return {"package": pkg, "total_checked": 0, "missing_count": 0, "missing_files": [], "error": str(exc)}
     if result.returncode != 0:
         return {
             "package": pkg,
@@ -287,12 +253,7 @@ def check_package_missing_full(pkg: str, filter_mode: str, timeout: float) -> di
         checked += 1
         if not path.exists():
             missing.append(line)
-    return {
-        "package": pkg,
-        "total_checked": checked,
-        "missing_count": len(missing),
-        "missing_files": missing,
-    }
+    return {"package": pkg, "total_checked": checked, "missing_count": len(missing), "missing_files": missing}
 
 
 def cmd_missing_files(args: argparse.Namespace) -> int:
@@ -645,11 +606,7 @@ def cmd_make_deb(args: argparse.Namespace) -> int:
     ensure_parent(log_path)
     logger.remove()
     logger.add(sys.stderr, level="INFO")
-    logger.add(
-        log_path,
-        level="INFO",
-        format="{time:YYYY-MM-DD HH:mm:ss} - {level} - {message}",
-    )
+    logger.add(log_path, level="INFO", format="{time:YYYY-MM-DD HH:mm:ss} - {level} - {message}")
     exact_excludes = {item.strip().lower() for item in args.exclude_exact.split(",") if item.strip()}
     substring_excludes = [item.strip().lower() for item in args.exclude_substrings.split(",") if item.strip()]
 
@@ -672,10 +629,7 @@ def cmd_make_deb(args: argparse.Namespace) -> int:
         return 1
     print(f"Processing {len(packages)} packages with {MAX_WORKERS} workers...")
     with Pool(processes=MAX_WORKERS) as pool:
-        results = pool.starmap(
-            _make_deb_one,
-            [(pkg, str(out_dir), str(log_path)) for pkg in packages],
-        )
+        results = pool.starmap(_make_deb_one, [(pkg, str(out_dir), str(log_path)) for pkg in packages])
     success = sum(1 for result in results if result)
     failed = len(results) - success
     print("=" * 40)
@@ -692,10 +646,7 @@ def cmd_make_deb(args: argparse.Namespace) -> int:
 def cmd_suggest_removals(args: argparse.Namespace) -> int:
 
     try:
-        result = run_cmd(
-            ["dpkg-query", "-W", "-f=${binary:Package} ${Installed-Size}\n"],
-            check=True,
-        )
+        result = run_cmd(["dpkg-query", "-W", "-f=${binary:Package} ${Installed-Size}\n"], check=True)
     except (subprocess.CalledProcessError, FileNotFoundError) as exc:
         print(f"Error querying dpkg: {exc}")
         return 1
@@ -745,10 +696,7 @@ def cmd_save_deb_names(args: argparse.Namespace) -> int:
     from dh import atomic_write
 
     try:
-        result = run_cmd(
-            ["dpkg-query", "-f", "${binary:Package}\n", "-W"],
-            check=True,
-        )
+        result = run_cmd(["dpkg-query", "-f", "${binary:Package}\n", "-W"], check=True)
     except FileNotFoundError:
         print("Error: dpkg-query command not found. Are you running this script on a Debian-based system?")
         return 1
@@ -783,11 +731,7 @@ def _save_package_json(path: str, payload: dict[str, Any]) -> bool:
     try:
         output_path = Path(path)
         ensure_parent(output_path)
-        atomic_write(
-            output_path,
-            json.dumps(payload, indent=2, sort_keys=True),
-            encoding="utf-8",
-        )
+        atomic_write(output_path, json.dumps(payload, indent=2, sort_keys=True), encoding="utf-8")
         return True
     except Exception as exc:
         print(f"Error saving JSON: {exc}")
@@ -825,8 +769,7 @@ def cmd_show_big_packages(args: argparse.Namespace) -> int:
     no_size = 0
     with Pool(processes=MAX_WORKERS) as pool:
         for index, (pkg, size, has_size) in enumerate(
-            pool.imap_unordered(_show_big_worker, package_names, chunksize=10),
-            1,
+            pool.imap_unordered(_show_big_worker, package_names, chunksize=10), 1
         ):
             all_packages[pkg] = size if has_size else 0
             if has_size and size >= threshold_bytes:
@@ -835,10 +778,7 @@ def cmd_show_big_packages(args: argparse.Namespace) -> int:
                 no_size += 1
             if index % 50 == 0 or index == len(package_names):
                 progress = index / len(package_names) * 40
-                print(
-                    f"⏳ Progress: {index}/{len(package_names)} ({progress:.1f}%)",
-                    end="\r",
-                )
+                print(f"⏳ Progress: {index}/{len(package_names)} ({progress:.1f}%)", end="\r")
     print("\n✅ Processing complete!                    \n")
     print("-" * 40)
     print(f"\n📊 RESULTS: Found {len(large_packages)} packages larger than {args.threshold_mb}MB")
@@ -897,11 +837,7 @@ def cmd_show_big_packages(args: argparse.Namespace) -> int:
         try:
             output_path = Path(simple_path)
             ensure_parent(output_path)
-            atomic_write(
-                output_path,
-                json.dumps(large_packages, indent=2, sort_keys=True),
-                encoding="utf-8",
-            )
+            atomic_write(output_path, json.dumps(large_packages, indent=2, sort_keys=True), encoding="utf-8")
             print(f"✅ Simple JSON saved to: {simple_path}")
             print('   Format: {"package1": 12345678, "package2": 98765432}')
         except Exception as exc:
@@ -932,19 +868,13 @@ def build_parser() -> argparse.ArgumentParser:
 
     parser = argparse.ArgumentParser(description="Merged Debian/Termux package and system-bin toolkit.")
     subparsers = parser.add_subparsers(dest="command", required=True)
-    p = subparsers.add_parser(
-        "check-system-bin",
-        help="Scan /system/bin and move same-name matching files from CWD.",
-    )
+    p = subparsers.add_parser("check-system-bin", help="Scan /system/bin and move same-name matching files from CWD.")
     p.add_argument("-s", "--system-bin", default="/system/bin")
     p.add_argument("-w", "--work-dir", default=".")
     p.add_argument("-o", "--output-dir", default="matched_system_files")
     p.add_argument("-c", "--chunk-size", type=int, default=DEFAULT_CHUNK_SIZE)
     p.set_defaults(func=cmd_check_system_bin)
-    p = subparsers.add_parser(
-        "missing-files",
-        help="Audit installed dpkg packages for missing files.",
-    )
+    p = subparsers.add_parser("missing-files", help="Audit installed dpkg packages for missing files.")
     p.add_argument(
         "-r",
         "--report-style",
@@ -963,37 +893,22 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("-O", "--output", default=None)
     p.add_argument("-m", "--missing-txt", default="missing.txt")
     p.set_defaults(func=cmd_missing_files)
-    p = subparsers.add_parser(
-        "copy-pkg-files",
-        help="Copy files belonging to one dpkg/rpm package.",
-    )
+    p = subparsers.add_parser("copy-pkg-files", help="Copy files belonging to one dpkg/rpm package.")
     p.add_argument("package")
     p.add_argument("-d", "--dest-root", default="~/tmp/deb")
     p.set_defaults(func=cmd_copy_pkg_files)
-    p = subparsers.add_parser(
-        "orphan-libs-debian",
-        help="Find Debian orphan-ish library packages.",
-    )
+    p = subparsers.add_parser("orphan-libs-debian", help="Find Debian orphan-ish library packages.")
     p.add_argument("-S", "--status-file", default="/var/lib/dpkg/status")
     p.add_argument("-l", "--lib-prefix", default="lib")
     p.set_defaults(func=cmd_orphan_libs_debian)
-    p = subparsers.add_parser(
-        "orphan-pkgs-termux",
-        help="Find Termux orphan packages.",
-    )
+    p = subparsers.add_parser("orphan-pkgs-termux", help="Find Termux orphan packages.")
     p.add_argument("-k", "--keep-file", default="~/.deborphan-keep")
     p.add_argument("-p", "--pkg-cmd", default="pkg")
     p.add_argument("-i", "--interactive", action="store_true")
     p.set_defaults(func=cmd_orphan_pkgs_termux)
-    p = subparsers.add_parser(
-        "list-installed-sizes",
-        help="List installed apt packages by installed size.",
-    )
+    p = subparsers.add_parser("list-installed-sizes", help="List installed apt packages by installed size.")
     p.set_defaults(func=cmd_list_installed_sizes)
-    p = subparsers.add_parser(
-        "make-deb",
-        help="Create .deb files from apt cache for installed packages.",
-    )
+    p = subparsers.add_parser("make-deb", help="Create .deb files from apt cache for installed packages.")
     p.add_argument("packages", nargs="*")
     p.add_argument("-u", "--output-dir", default="~/debs")
     p.add_argument("-L", "--log", default="~/make_deb.log")
@@ -1004,45 +919,27 @@ def build_parser() -> argparse.ArgumentParser:
         help="Comma-separated exact package names to exclude.",
     )
     p.add_argument(
-        "-E",
-        "--exclude-substrings",
-        default="llvm,clang,rust,cargo",
-        help="Comma-separated substrings to exclude.",
+        "-E", "--exclude-substrings", default="llvm,clang,rust,cargo", help="Comma-separated substrings to exclude."
     )
     p.set_defaults(func=cmd_make_deb)
-    p = subparsers.add_parser(
-        "suggest-removals",
-        help="Suggest unused packages from bash history.",
-    )
+    p = subparsers.add_parser("suggest-removals", help="Suggest unused packages from bash history.")
     p.add_argument("-h", "--history", default="~/.bash_history")
     p.add_argument("-T", "--top", type=int, default=100)
     p.add_argument(
-        "-F",
-        "--filter-substrings",
-        default="python,l8b,static",
-        help="Comma-separated substrings to hide from output.",
+        "-F", "--filter-substrings", default="python,l8b,static", help="Comma-separated substrings to hide from output."
     )
     p.set_defaults(func=cmd_suggest_removals)
-    p = subparsers.add_parser(
-        "save-deb-names",
-        help="Save installed dpkg package names.",
-    )
+    p = subparsers.add_parser("save-deb-names", help="Save installed dpkg package names.")
     p.add_argument("-U", "--output", default="installed.txt")
     p.set_defaults(func=cmd_save_deb_names)
-    p = subparsers.add_parser(
-        "show-big-packages",
-        help="Scan apt packages by download size.",
-    )
+    p = subparsers.add_parser("show-big-packages", help="Scan apt packages by download size.")
     p.add_argument("-H", "--threshold-mb", type=float, default=10.0)
     p.add_argument("-a", "--save-large", default=None)
     p.add_argument("-A", "--save-all", default=None)
     p.add_argument("-v", "--save-simple", default=None)
     p.add_argument("-n", "--non-interactive", action="store_true")
     p.set_defaults(func=cmd_show_big_packages)
-    p = subparsers.add_parser(
-        "sort-csv",
-        help="Sort a package CSV by Installed-Size.",
-    )
+    p = subparsers.add_parser("sort-csv", help="Sort a package CSV by Installed-Size.")
     p.add_argument("csvfile")
     p.set_defaults(func=cmd_sort_csv)
     return parser

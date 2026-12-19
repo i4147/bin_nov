@@ -52,10 +52,7 @@ def extract_urls(html: str, base_url: str):
         urls.add(cleaned)
 
     # 2) href/src attributes (may be relative)
-    attr_pattern = re.compile(
-        r'(?:href|src)\s*=\s*["\']([^"\']+)["\']',
-        re.IGNORECASE,
-    )
+    attr_pattern = re.compile(r'(?:href|src)\s*=\s*["\']([^"\']+)["\']', re.IGNORECASE)
     for raw in attr_pattern.findall(html):
         raw = raw.strip()
         if not raw or raw.startswith("#"):

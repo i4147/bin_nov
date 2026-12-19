@@ -1,15 +1,14 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""Squash the last N commits into one and set the commit date to today.
+"""
+Squash the last N commits into one and set the commit date to today.
 
 Usage:
-    python squash_commits.py [--count 3] [--date "2026-09-27 14:30:00"]
-    python squash_commits.py -c 3 -d "today"
+    python squash_commits.py [--count 3] [--date "2026-09-27
+    14:30:00"] python squash_commits.py -c 3 -d "today" Requires: -
+    git installed and available in PATH - You must be inside a git
+    repository - The last N commits must not have been pushed yet (or
+    you accept force-pushing to overwrite remote history)
 
-Requires:
-    - git installed and available in PATH
-    - You must be inside a git repository
-    - The last N commits must not have been pushed yet (or you accept
-      force-pushing to overwrite remote history)
 """
 
 import argparse
@@ -21,12 +20,7 @@ from pathlib import Path
 
 
 def run_git(args: list[str], check: bool = True) -> subprocess.CompletedProcess:
-    result = subprocess.run(
-        ["git", *args],
-        capture_output=True,
-        text=True,
-        check=check,
-    )
+    result = subprocess.run(["git", *args], capture_output=True, text=True, check=check)
     return result
 
 
@@ -53,10 +47,7 @@ def squash_commits(count: int, commit_date: str | None = None) -> bool:
 
     total_commits = get_commit_count()
     if count > total_commits:
-        print(
-            f"Error: Only {total_commits} commit(s) available, cannot squash {count}",
-            file=sys.stderr,
-        )
+        print(f"Error: Only {total_commits} commit(s) available, cannot squash {count}", file=sys.stderr)
         return False
 
     first_commit = run_git(["rev-parse", f"HEAD~{count - 1}"]).stdout.strip()
@@ -110,10 +101,7 @@ EOF
         except ValueError:
             date_str = commit_date
 
-    amend_result = run_git(
-        ["commit", "--amend", "--no-edit", "--date", date_str],
-        check=False,
-    )
+    amend_result = run_git(["commit", "--amend", "--no-edit", "--date", date_str], check=False)
     if amend_result.returncode != 0:
         print(f"Failed to amend commit date: {amend_result.stderr}", file=sys.stderr)
         return False
@@ -126,16 +114,8 @@ EOF
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(
-        description="Squash the last N commits into one and set the date.",
-    )
-    parser.add_argument(
-        "-c",
-        "--count",
-        type=int,
-        default=3,
-        help="Number of commits to squash (default: 3)",
-    )
+    parser = argparse.ArgumentParser(description="Squash the last N commits into one and set the date.")
+    parser.add_argument("-c", "--count", type=int, default=3, help="Number of commits to squash (default: 3)")
     parser.add_argument(
         "-d",
         "--date",

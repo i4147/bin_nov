@@ -128,12 +128,7 @@ def main() -> None:
     p_prefix.add_argument("prefix", help="Prefix string to match")
     p_search = subparsers.add_parser("search", help="Search items in current directory containing substring")
     p_search.add_argument("substring", nargs="?", default="", help="Substring to match in filenames")
-    p_search.add_argument(
-        "-s",
-        "--show-symlinks",
-        action="store_true",
-        help="Include symlinks in the output",
-    )
+    p_search.add_argument("-s", "--show-symlinks", action="store_true", help="Include symlinks in the output")
     args = parser.parse_args()
     cwd = Path.cwd()
     if args.command == "clean-bak":

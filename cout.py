@@ -88,9 +88,7 @@ class ChunkResult:
     changed: int = 0
 
 
-def _normalize_ranges(
-    ranges: Sequence[tuple[int, int | None]],
-) -> list[tuple[int, int]]:
+def _normalize_ranges(ranges: Sequence[tuple[int, int | None]]) -> list[tuple[int, int]]:
 
     normalized: list[tuple[int, int]] = []
     for s, e in ranges:
@@ -179,9 +177,7 @@ def process_chunk(
     return ChunkResult(out, commented, uncommented, skipped, blanks, commented + uncommented)
 
 
-def _worker(
-    args: tuple[Sequence[str], int, Sequence[tuple[int, int]], str, bool, bool],
-) -> ChunkResult:
+def _worker(args: tuple[Sequence[str], int, Sequence[tuple[int, int]], str, bool, bool]) -> ChunkResult:
     return process_chunk(*args)
 
 
@@ -222,11 +218,7 @@ def _resolve_comment_char(file_path: Path | None, override: str | None) -> str:
     ext = file_path.suffix.lower()
     cc = COMMENT_MAP.get(ext)
     if cc is None:
-        logger.warning(
-            "Unknown extension {}. Using default '{}' as comment char.",
-            ext,
-            DEFAULT_COMMENT,
-        )
+        logger.warning("Unknown extension {}. Using default '{}' as comment char.", ext, DEFAULT_COMMENT)
         return DEFAULT_COMMENT
     return cc
 
@@ -250,78 +242,28 @@ def _accumulate(total: ChunkResult, part: ChunkResult) -> None:
 def _build_parser() -> argparse.ArgumentParser:
 
     p = argparse.ArgumentParser(
-        prog="commentout",
-        description="Comment out (or with -r, un-comment) line ranges in a file.",
+        prog="commentout", description="Comment out (or with -r, un-comment) line ranges in a file."
     )
     p.add_argument("filename", help="Path to file, or '-' for stdin/stdout.")
     p.add_argument("start_line", nargs="?", type=int, help="Start line (1-based).")
-    p.add_argument(
-        "end_line",
-        nargs="?",
-        type=int,
-        help="End line (inclusive); defaults to EOF.",
-    )
-    p.add_argument(
-        "-r",
-        "--remove",
-        action="store_true",
-        help="Remove the comment prefix from target lines.",
-    )
-    p.add_argument(
-        "-n",
-        "--dry-run",
-        action="store_true",
-        help="Report changes without writing.",
-    )
-    p.add_argument(
-        "-o",
-        "--output",
-        help="Write to this file instead of replacing the input.",
-    )
-    p.add_argument(
-        "-b",
-        "--backup",
-        action="store_true",
-        help="Save <file>.bak before replacing.",
-    )
+    p.add_argument("end_line", nargs="?", type=int, help="End line (inclusive); defaults to EOF.")
+    p.add_argument("-r", "--remove", action="store_true", help="Remove the comment prefix from target lines.")
+    p.add_argument("-n", "--dry-run", action="store_true", help="Report changes without writing.")
+    p.add_argument("-o", "--output", help="Write to this file instead of replacing the input.")
+    p.add_argument("-b", "--backup", action="store_true", help="Save <file>.bak before replacing.")
     p.add_argument("-c", "--comment-char", help="Override the comment prefix.")
+    p.add_argument("-e", "--encoding", default="utf-8", help="Text encoding (default: utf-8).")
+    p.add_argument("-p", "--preserve-shebang", action="store_true", help="Never comment line 1 if it starts with '#!'.")
+    p.add_argument("-R", "--ranges", help="Multiple ranges like '1-10,20,30-40' (overrides positionals).")
     p.add_argument(
-        "-e",
-        "--encoding",
-        default="utf-8",
-        help="Text encoding (default: utf-8).",
+        "-s", "--strict", action="store_true", help="Fail on decode errors instead of using surrogateescape."
     )
-    p.add_argument(
-        "-p",
-        "--preserve-shebang",
-        action="store_true",
-        help="Never comment line 1 if it starts with '#!'.",
-    )
-    p.add_argument(
-        "-R",
-        "--ranges",
-        help="Multiple ranges like '1-10,20,30-40' (overrides positionals).",
-    )
-    p.add_argument(
-        "-s",
-        "--strict",
-        action="store_true",
-        help="Fail on decode errors instead of using surrogateescape.",
-    )
-    p.add_argument(
-        "-N",
-        "--no-stats",
-        dest="stats",
-        action="store_false",
-        help="Suppress the summary line.",
-    )
+    p.add_argument("-N", "--no-stats", dest="stats", action="store_false", help="Suppress the summary line.")
     p.set_defaults(stats=True)
     return p
 
 
-def _parse_args(
-    argv: Sequence[str],
-) -> tuple[argparse.Namespace, Path | None, list[tuple[int, int]]]:
+def _parse_args(argv: Sequence[str]) -> tuple[argparse.Namespace, Path | None, list[tuple[int, int]]]:
     from loguru import logger
 
     parser = _build_parser()
@@ -373,15 +315,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     errors = "strict" if ns.strict else "surrogateescape"
     read_encoding = ns.encoding
     write_encoding = ns.encoding
-    if (
-        not is_stdin
-        and _detect_bom(file_path)
-        and ns.encoding.lower().replace("_", "-")
-        in (
-            "utf-8",
-            "utf8",
-        )
-    ):
+    if not is_stdin and _detect_bom(file_path) and ns.encoding.lower().replace("_", "-") in ("utf-8", "utf8"):
         read_encoding = "utf-8-sig"
         write_encoding = "utf-8-sig"
     initial_stat = None if is_stdin else file_path.stat()
@@ -424,12 +358,7 @@ def main(argv: Sequence[str] | None = None) -> int:
                 assert file_path is not None  # atomic mode implies a file input
                 tmp = stack.enter_context(
                     NamedTemporaryFile(
-                        "w",
-                        delete=False,
-                        dir=file_path.parent,
-                        encoding=write_encoding,
-                        errors=errors,
-                        newline="",
+                        "w", delete=False, dir=file_path.parent, encoding=write_encoding, errors=errors, newline=""
                     )
                 )
                 temp_path = Path(tmp.name)
@@ -445,10 +374,7 @@ def main(argv: Sequence[str] | None = None) -> int:
                 assert file_path is not None
                 assert initial_stat is not None
                 current_stat = file_path.stat()
-                if (
-                    current_stat.st_mtime_ns,
-                    current_stat.st_size,
-                ) != (initial_stat.st_mtime_ns, initial_stat.st_size):
+                if (current_stat.st_mtime_ns, current_stat.st_size) != (initial_stat.st_mtime_ns, initial_stat.st_size):
                     logger.error("Input {} changed during processing; aborting.", file_path)
                     raise SystemExit(3)
                 from dh import atomic_write
@@ -480,11 +406,7 @@ def main(argv: Sequence[str] | None = None) -> int:
             else:
                 target = str(file_path)
             if total.changed == 0:
-                logger.info(
-                    "No changes needed for {} ({} blank line(s) scanned).",
-                    target,
-                    total.blanks,
-                )
+                logger.info("No changes needed for {} ({} blank line(s) scanned).", target, total.blanks)
             else:
                 logger.info(
                     "{} {} line(s) in {} using '{}' ({} skipped, {} blank).",

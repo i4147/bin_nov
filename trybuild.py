@@ -94,11 +94,7 @@ def kill_tree(process: subprocess.Popen) -> None:
         if os.name == "posix":
             os.killpg(process.pid, signal.SIGKILL)
         else:
-            subprocess.run(
-                ["taskkill", "/F", "/T", "/PID", str(process.pid)],
-                capture_output=True,
-                check=False,
-            )
+            subprocess.run(["taskkill", "/F", "/T", "/PID", str(process.pid)], capture_output=True, check=False)
             process.kill()
 
 
@@ -114,11 +110,7 @@ def build_one(task: tuple[str, str], *, out_root: str | None, no_isolation: bool
 
     try:
         if not is_buildable(directory):
-            return Result(
-                rel,
-                "skipped",
-                reason="pyproject.toml has no [project] or [build-system]",
-            )
+            return Result(rel, "skipped", reason="pyproject.toml has no [project] or [build-system]")
         with tempfile.TemporaryDirectory(prefix="pkgbuild_") as scratch:
             if out_root:
                 flat = "root" if rel == "." else rel.replace(os.sep, "__")
@@ -145,24 +137,12 @@ def build_one(task: tuple[str, str], *, out_root: str | None, no_isolation: bool
             except subprocess.TimeoutExpired:
                 kill_tree(process)
                 output, _ = process.communicate()
-                return Result(
-                    rel,
-                    "failed",
-                    elapsed(),
-                    f"timed out after {timeout}s",
-                    tail(output),
-                )
+                return Result(rel, "failed", elapsed(), f"timed out after {timeout}s", tail(output))
             except BaseException:
                 kill_tree(process)
                 raise
             if process.returncode != 0:
-                return Result(
-                    rel,
-                    "failed",
-                    elapsed(),
-                    f"exit code {process.returncode}",
-                    tail(output),
-                )
+                return Result(rel, "failed", elapsed(), f"exit code {process.returncode}", tail(output))
             return Result(rel, "ok", elapsed())
     except KeyboardInterrupt:
         raise
@@ -181,12 +161,7 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("-o", "--out", metavar="DIR", help="keep built artifacts here (default: discard)")
     parser.add_argument("-n", "--no-isolation", action="store_true", help="build in the current environment")
     parser.add_argument(
-        "-t",
-        "--timeout",
-        type=int,
-        default=900,
-        metavar="SEC",
-        help="per-project timeout (default: 900)",
+        "-t", "--timeout", type=int, default=900, metavar="SEC", help="per-project timeout (default: 900)"
     )
     parser.add_argument("-l", "--log-file", metavar="FILE", help="also write errors to this file")
     args = parser.parse_args()
@@ -216,12 +191,7 @@ def main() -> int:
         return 1
     tasks = [(str(project), relpath(project, root)) for project in projects]
     print(f"Found {len(tasks)} project(s); building with {MAX_WORKERS} workers.\n")
-    worker = functools.partial(
-        build_one,
-        out_root=out_root,
-        no_isolation=args.no_isolation,
-        timeout=args.timeout,
-    )
+    worker = functools.partial(build_one, out_root=out_root, no_isolation=args.no_isolation, timeout=args.timeout)
     ok: list[str] = []
     failed: list[str] = []
     skipped: list[str] = []
@@ -237,12 +207,7 @@ def main() -> int:
                 else:
                     failed.append(result.rel)
                     print(f"[FAIL] {result.rel}  ({result.reason})")
-                    logger.error(
-                        "build failed: {} ({})\n{}",
-                        result.rel,
-                        result.reason,
-                        result.output or "<no output>",
-                    )
+                    logger.error("build failed: {} ({})\n{}", result.rel, result.reason, result.output or "<no output>")
     except KeyboardInterrupt:
         print("\ninterrupted", file=sys.stderr)
         return 130

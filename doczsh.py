@@ -23,18 +23,12 @@ else:  # fallback for older interpreters
 RULES: list[tuple[re.Pattern[str], str]] = [
     (re.compile(pattern), note)
     for pattern, note in [
-        (
-            r"^if\b",
-            "start of a conditional: runs the block below only if the test passes",
-        ),
+        (r"^if\b", "start of a conditional: runs the block below only if the test passes"),
         (r"^elif\b", "otherwise-if branch, checked when the previous test failed"),
         (r"^else\b", "fallback branch when no earlier test matched"),
         (r"^then\b", "begins the block that runs when the test passed"),
         (r"^fi\b", "end of the if block"),
-        (
-            r"^(for|while|until)\b",
-            "loop: repeats the block below until its condition or list is finished",
-        ),
+        (r"^(for|while|until)\b", "loop: repeats the block below until its condition or list is finished"),
         (r"^do\b", "begins the loop body"),
         (r"^done\b", "end of the loop body"),
         (r"^case\b", "matches a value against several patterns"),
@@ -44,10 +38,7 @@ RULES: list[tuple[re.Pattern[str], str]] = [
         (r"^\[\[", "conditional test (string or file checks, safer than single [)"),
         (r"^print\s+-P\b", "prints formatted text; %F{n} sets colour, %f resets it"),
         (r"^(print|echo)\b", "prints text to the terminal"),
-        (
-            r"^command\b",
-            "runs the real command, skipping any alias or function with the same name",
-        ),
+        (r"^command\b", "runs the real command, skipping any alias or function with the same name"),
         (r"^mkdir\b", "creates a folder; -p also creates missing parent folders"),
         (r"^chmod\b", "changes file permissions"),
         (r"^git\s+clone\b", "downloads a git repository into a local folder"),
@@ -60,10 +51,7 @@ RULES: list[tuple[re.Pattern[str], str]] = [
         (r"^zstyle\b", "configures zsh completion or behaviour settings"),
         (r"^bindkey\b", "maps a key to a line-editor action"),
         (r"^(zinit|zplugin)\b", "zinit plugin manager command"),
-        (
-            r"^(local|typeset|declare)\b",
-            "declares a variable, optionally limited to the current function",
-        ),
+        (r"^(local|typeset|declare)\b", "declares a variable, optionally limited to the current function"),
         (r"^export\b", "makes a variable visible to child processes"),
         (r"^read\b", "reads user input into a variable"),
         (r"^return\b", "leaves the current function with a status code"),
@@ -78,8 +66,7 @@ RULES: list[tuple[re.Pattern[str], str]] = [
 
 # Variable assignments such as FOO=bar, export FOO=bar, local -a arr=(...)
 ASSIGNMENT = re.compile(
-    r"^(?:(?:export|local|typeset|readonly|declare)\s+(?:-\w+\s+)*)?"
-    r"[A-Za-z_]\w*(?:\[[^\]]*\])?\+?="
+    r"^(?:(?:export|local|typeset|readonly|declare)\s+(?:-\w+\s+)*)?" r"[A-Za-z_]\w*(?:\[[^\]]*\])?\+?="
 )
 
 
@@ -165,11 +152,7 @@ def main() -> int:
         return 1
 
     jobs = [
-        (
-            str(src),
-            str(src if args.in_place else src.with_name(f"{src.stem}.annotated{src.suffix}")),
-        )
-        for src in files
+        (str(src), str(src if args.in_place else src.with_name(f"{src.stem}.annotated{src.suffix}"))) for src in files
     ]
 
     failures = 0

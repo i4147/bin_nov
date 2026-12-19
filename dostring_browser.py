@@ -106,10 +106,7 @@ def extract_docstring(path: Path) -> Document:
     try:
         tree = ast.parse(source, filename=str(path))
     except SyntaxError as error:
-        return Document(
-            path.name,
-            error=f"syntax error on line {error.lineno}: {error.msg}",
-        )
+        return Document(path.name, error=f"syntax error on line {error.lineno}: {error.msg}")
     except ValueError as error:
         return Document(path.name, error=str(error))
     return Document(path.name, docstring=ast.get_docstring(tree))
@@ -159,10 +156,7 @@ def build_parser() -> argparse.ArgumentParser:
         ),
     )
     parser.add_argument(
-        "directory",
-        nargs="?",
-        default=".",
-        help="Directory to scan for .py files (default: current directory)",
+        "directory", nargs="?", default=".", help="Directory to scan for .py files (default: current directory)"
     )
     return parser
 

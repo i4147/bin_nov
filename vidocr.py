@@ -42,10 +42,7 @@ def format_srt_time(t: float) -> str:
     return f"{h:02d}:{m:02d}:{int(s):02d},{ms:03d}"
 
 
-def _ocr_worker(
-    payload: tuple[float, np.ndarray],
-    config: str,
-) -> tuple[float, str]:
+def _ocr_worker(payload: tuple[float, np.ndarray], config: str) -> tuple[float, str]:
     import cv2
     import pytesseract
 
@@ -229,59 +226,26 @@ def run(
 
 def build_parser() -> argparse.ArgumentParser:
 
-    p = argparse.ArgumentParser(
-        description="Extract burned-in subtitles from a video using OCR.",
-    )
+    p = argparse.ArgumentParser(description="Extract burned-in subtitles from a video using OCR.")
     p.add_argument("video", help="Path to the video file")
     p.add_argument(
-        "output",
-        nargs="?",
-        default="extracted_subs.srt",
-        help="Output SRT file (default: extracted_subs.srt)",
+        "output", nargs="?", default="extracted_subs.srt", help="Output SRT file (default: extracted_subs.srt)"
     )
     p.add_argument("-s", "--start", dest="start_time", help="Start time for extraction (HH:MM:SS)")
     p.add_argument("-e", "--end", dest="end_time", help="End time for extraction (HH:MM:SS)")
-    p.add_argument(
-        "-r",
-        "--resume",
-        action="store_true",
-        help="Resume from previous run (appends to existing SRT)",
-    )
-    p.add_argument(
-        "-S",
-        "--sample-fps",
-        type=float,
-        default=2.0,
-        help="Frames per second to sample (default: 2.0)",
-    )
+    p.add_argument("-r", "--resume", action="store_true", help="Resume from previous run (appends to existing SRT)")
+    p.add_argument("-S", "--sample-fps", type=float, default=2.0, help="Frames per second to sample (default: 2.0)")
     p.add_argument("-l", "--lang", default="fas", help="Tesseract language code (default: fas)")
     p.add_argument(
-        "-c",
-        "--crop-bottom",
-        type=float,
-        default=0.75,
-        help="Top fraction of frame to ignore (default: 0.75)",
+        "-c", "--crop-bottom", type=float, default=0.75, help="Top fraction of frame to ignore (default: 0.75)"
     )
     p.add_argument(
-        "-d",
-        "--diff-threshold",
-        type=float,
-        default=0.97,
-        help="Frame similarity threshold (default: 0.97)",
+        "-d", "--diff-threshold", type=float, default=0.97, help="Frame similarity threshold (default: 0.97)"
     )
     p.add_argument(
-        "-m",
-        "--merge-gap",
-        type=float,
-        default=1.0,
-        help="Max gap in seconds to merge identical lines (default: 1.0)",
+        "-m", "--merge-gap", type=float, default=1.0, help="Max gap in seconds to merge identical lines (default: 1.0)"
     )
-    p.add_argument(
-        "-v",
-        "--verbose",
-        action="store_true",
-        help="Print per-frame progress while scanning",
-    )
+    p.add_argument("-v", "--verbose", action="store_true", help="Print per-frame progress while scanning")
     return p
 
 

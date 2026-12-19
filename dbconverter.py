@@ -2,14 +2,13 @@
 """
 Convert data container file formats to each other.
 
-Supported formats:
-    .json .jsonl/.ndjson .csv .tsv .pkl/.pickle .sqlite/.db/.sqlite3
-    .parquet/.pq .xlsx/.xls
+Supported formats: .json .jsonl/.ndjson .csv .tsv .pkl/.pickle
+.sqlite/.db/.sqlite3 .parquet/.pq .xlsx/.xls
 
 Usage:
-    python convert.py input.json -d csv
-    python convert.py data.sqlite -d jsonl
-    python convert.py table.csv -d sqlite -o out.db
+    python convert.py input.json -d csv python convert.py data.sqlite
+    -d jsonl python convert.py table.csv -d sqlite -o out.db
+
 """
 
 from __future__ import annotations
@@ -127,8 +126,7 @@ def read_sqlite(path: Path) -> dict[str, pd.DataFrame]:
     con = sqlite3.connect(f"file:{path}?mode=ro", uri=True)
     try:
         names = pd.read_sql_query(
-            "SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%'",
-            con,
+            "SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%'", con
         )["name"].tolist()
         return {n: pd.read_sql_query(f'SELECT * FROM "{n}"', con) for n in names}
     finally:
@@ -163,13 +161,7 @@ def write_json(tables: dict[str, pd.DataFrame], path: Path) -> None:
 
 def write_jsonl(tables: dict[str, pd.DataFrame], path: Path) -> None:
     df = _single(tables)
-    df.to_json(
-        path,
-        orient="records",
-        lines=True,
-        force_ascii=False,
-        default_handler=str,
-    )
+    df.to_json(path, orient="records", lines=True, force_ascii=False, default_handler=str)
 
 
 def write_csv(tables: dict[str, pd.DataFrame], path: Path) -> None:
@@ -244,21 +236,10 @@ EXT_FOR = {
 
 
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(
-        description="Convert between data container file formats.",
-    )
+    parser = argparse.ArgumentParser(description="Convert between data container file formats.")
     parser.add_argument("input", help="input file path")
-    parser.add_argument(
-        "-d",
-        "--dest",
-        required=True,
-        help="target extension, e.g. csv, .json, sqlite, pkl",
-    )
-    parser.add_argument(
-        "-o",
-        "--output",
-        help="output path (default: input path with new extension)",
-    )
+    parser.add_argument("-d", "--dest", required=True, help="target extension, e.g. csv, .json, sqlite, pkl")
+    parser.add_argument("-o", "--output", help="output path (default: input path with new extension)")
     args = parser.parse_args(argv)
 
     input_path = Path(args.input)

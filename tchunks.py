@@ -1,23 +1,23 @@
 #!/data/data/com.termux/files/usr/bin/env python
 """
 Split a text file into fixed-size, word-boundary-respecting chunks,
-translate each chunk through a pluggable backend, and write results to a
-resumable JSON file.
+translate each chunk through a pluggable backend, and write results to
+a resumable JSON file.
 
 Designed for Termux on Android 7 / armv8l (32-bit ARM), Python 3.12.
 Avoids any backend or dependency that requires torch, ctranslate2,
-sentencepiece, grpcio, pydantic-core, or an LLM SDK without pydantic<2,
-since none of those reliably build/run on 32-bit ARM Termux.
+sentencepiece, grpcio, pydantic-core, or an LLM SDK without
+pydantic<2, since none of those reliably build/run on 32-bit ARM
+Termux.
 
 Usage:
-    python tchunks.py -i input.txt -o chunks.json -s en -t fr
-    python tchunks.py -i input.txt -b deep_translator -w 2
-    python tchunks.py --no-continue -i book.txt
+    python tchunks.py -i input.txt -o chunks.json -s en -t fr python
+    tchunks.py -i input.txt -b deep_translator -w 2 python tchunks.py
+    --no-continue -i book.txt Resume behavior: On startup, if the
+    output JSON already exists (and --no-continue is not passed), it
+    is loaded and any chunk index already present is skipped.
+    This makes interrupted runs safe to simply re-run.
 
-Resume behavior:
-    On startup, if the output JSON already exists (and --no-continue is
-    not passed), it is loaded and any chunk index already present is
-    skipped. This makes interrupted runs safe to simply re-run.
 """
 
 from __future__ import annotations
@@ -51,11 +51,7 @@ class NoBackendAvailableError(Exception):
     pass
 
 
-_DEEPL_TARGET_OVERRIDES: dict[str, str] = {
-    "en": "EN-US",
-    "pt": "PT-PT",
-    "zh": "ZH",
-}
+_DEEPL_TARGET_OVERRIDES: dict[str, str] = {"en": "EN-US", "pt": "PT-PT", "zh": "ZH"}
 
 
 def _lang_for_deepl(code: str, *, is_target: bool) -> str:
@@ -280,11 +276,7 @@ def looks_untranslated(source_text: str, translated_text: str, source_lang: str,
 
 
 def translate_with_retry(
-    translate_fn: Callable[[str], str],
-    text: str,
-    source_lang: str,
-    target_lang: str,
-    delay: float,
+    translate_fn: Callable[[str], str], text: str, source_lang: str, target_lang: str, delay: float
 ) -> str:
 
     @retry(
@@ -381,14 +373,7 @@ def run_translation(
     with ThreadPoolExecutor(max_workers=workers) as executor:
         future_to_index: dict[Future[str], int] = {}
         for idx in pending_indices:
-            future = executor.submit(
-                translate_with_retry,
-                translate_fn,
-                chunks[idx],
-                source_lang,
-                target_lang,
-                delay,
-            )
+            future = executor.submit(translate_with_retry, translate_fn, chunks[idx], source_lang, target_lang, delay)
             future_to_index[future] = idx
 
         remaining = set(future_to_index)
@@ -434,35 +419,16 @@ def run_translation(
 def configure_logging(log_file: Path) -> None:
     logger.remove()
     logger.add(sys.stderr, level="ERROR", backtrace=False, diagnose=False)
-    logger.add(
-        log_file,
-        level="DEBUG",
-        rotation="5 MB",
-        retention=3,
-        encoding="utf-8",
-        backtrace=True,
-        diagnose=False,
-    )
+    logger.add(log_file, level="DEBUG", rotation="5 MB", retention=3, encoding="utf-8", backtrace=True, diagnose=False)
 
 
 def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     ap = argparse.ArgumentParser(
-        description="Split a text file into chunks, translate each chunk, and save results to JSON.",
+        description="Split a text file into chunks, translate each chunk, and save results to JSON."
     )
     ap.add_argument("-i", "--input", type=Path, default=Path("input.txt"), help="Input text file.")
-    ap.add_argument(
-        "-o",
-        "--output",
-        type=Path,
-        default=Path("chunks.json"),
-        help="Output JSON file.",
-    )
-    ap.add_argument(
-        "--failed",
-        type=Path,
-        default=Path("failed.txt"),
-        help="Failed chunk indices log.",
-    )
+    ap.add_argument("-o", "--output", type=Path, default=Path("chunks.json"), help="Output JSON file.")
+    ap.add_argument("--failed", type=Path, default=Path("failed.txt"), help="Failed chunk indices log.")
     ap.add_argument("-s", "--source", default="en", help="Source language code (ISO 639-1).")
     ap.add_argument("-t", "--target", default="fr", help="Target language code (ISO 639-1).")
     ap.add_argument(
@@ -473,19 +439,13 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
         help="Translator backend. If omitted, tries the fallback order automatically.",
     )
     ap.add_argument(
-        "-w",
-        "--workers",
-        type=int,
-        default=2,
-        help="Concurrent threads (keep <= 4 per memory constraints; default 2).",
+        "-w", "--workers", type=int, default=2, help="Concurrent threads (keep <= 4 per memory constraints; default 2)."
     )
     ap.add_argument("-d", "--delay", type=float, default=0.5, help="Seconds between requests.")
     ap.add_argument("--chunk-size", type=int, default=2500, help="Characters per chunk.")
     ap.add_argument("--save-every", type=int, default=10, help="Save JSON every N completed chunks.")
     ap.add_argument(
-        "--no-continue",
-        action="store_true",
-        help="Start fresh: ignore any existing output file instead of resuming.",
+        "--no-continue", action="store_true", help="Start fresh: ignore any existing output file instead of resuming."
     )
     return ap.parse_args(argv)
 

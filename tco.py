@@ -2,20 +2,18 @@
 """
 Text file translator using the `translate` library.
 
-Modes:
-  default : translate the input file in CHUNKS (~450 chars, split at line
-            boundaries), save to <input>.<target>
-  -l      : line-by-line interactive mode — prints each translation
-            immediately and saves {"<src>": ..., "<tgt>": ...} pairs to JSON.
-            Lines longer than the query limit are split and re-joined.
+Modes: default : translate the input file in CHUNKS (~450 chars, split
+at line boundaries), save to <input>.<target> -l : line-by-line
+interactive mode — prints each translation immediately and saves
+{"<src>": ..., "<tgt>": ...} pairs to JSON.
+Lines longer than the query limit are split and re-joined.
 
-Common features:
-  - Respects the translator's ~500 char query limit (MAX_CHARS)
-  - Saves progress every 50 chunks/lines to a .progress sidecar
-  - Resumes from previous progress if the sidecar exists
-  - Sleeps between requests and retries with exponential backoff
-  - Uses pathlib for all file operations
-  - Python 3.12 compatible
+Common features: - Respects the translator's ~500 char query limit
+(MAX_CHARS) - Saves progress every 50 chunks/lines to a .progress
+sidecar - Resumes from previous progress if the sidecar exists -
+Sleeps between requests and retries with exponential backoff - Uses
+pathlib for all file operations - Python 3.12 compatible
+
 """
 
 from __future__ import annotations
@@ -63,10 +61,7 @@ def translate_text(translator: Translator, text: str) -> str:
             return translator.translate(text)
         except Exception as err:  # noqa: BLE001 — library raises generic errors
             last_err = err
-            print(
-                f"  ! attempt {attempt}/{MAX_RETRIES} failed: {err}",
-                file=sys.stderr,
-            )
+            print(f"  ! attempt {attempt}/{MAX_RETRIES} failed: {err}", file=sys.stderr)
             time.sleep(delay)
             delay *= BACKOFF_BASE
 
@@ -140,16 +135,10 @@ def parse_args() -> argparse.Namespace:
         help="Optional output path. Defaults depend on mode (<input>.<target> for chunked, <input>.json for -l).",
     )
     parser.add_argument(
-        "-s",
-        "--source",
-        default=DEFAULT_SOURCE,
-        help=f"Source language code (default: {DEFAULT_SOURCE}).",
+        "-s", "--source", default=DEFAULT_SOURCE, help=f"Source language code (default: {DEFAULT_SOURCE})."
     )
     parser.add_argument(
-        "-t",
-        "--target",
-        default=DEFAULT_TARGET,
-        help=f"Target language code (default: {DEFAULT_TARGET}).",
+        "-t", "--target", default=DEFAULT_TARGET, help=f"Target language code (default: {DEFAULT_TARGET})."
     )
     parser.add_argument(
         "-l",
@@ -167,13 +156,7 @@ def parse_args() -> argparse.Namespace:
     return parser.parse_args()
 
 
-def run_chunked(
-    in_path: Path,
-    out_path: Path,
-    chunk_size: int,
-    source: str,
-    target: str,
-) -> int:
+def run_chunked(in_path: Path, out_path: Path, chunk_size: int, source: str, target: str) -> int:
 
     if chunk_size > MAX_CHARS:
         print(f"  ! --chunk-size capped at {MAX_CHARS} (backend limit)", file=sys.stderr)
@@ -220,10 +203,7 @@ def run_chunked(
                     translated_parts.append(translate_text(translator, piece))
                 except RuntimeError as err:
                     prog_path.write_text(str(idx), encoding="utf-8")
-                    print(
-                        f"\n✖ Aborting at chunk {idx + 1}: {err}",
-                        file=sys.stderr,
-                    )
+                    print(f"\n✖ Aborting at chunk {idx + 1}: {err}", file=sys.stderr)
                     return 2
                 time.sleep(SLEEP_BETWEEN)
 
@@ -260,12 +240,7 @@ def load_pairs(json_path: Path, src_key: str, tgt_key: str) -> list[dict[str, st
     return []
 
 
-def run_line_mode(
-    in_path: Path,
-    out_path: Path,
-    source: str,
-    target: str,
-) -> int:
+def run_line_mode(in_path: Path, out_path: Path, source: str, target: str) -> int:
     prog_path = progress_path(out_path)
     pairs = load_pairs(out_path, source, target)
 
@@ -303,15 +278,9 @@ def run_line_mode(
             try:
                 translated_pieces.append(translate_text(translator, piece))
             except RuntimeError as err:
-                out_path.write_text(
-                    json.dumps(pairs, ensure_ascii=False, indent=2),
-                    encoding="utf-8",
-                )
+                out_path.write_text(json.dumps(pairs, ensure_ascii=False, indent=2), encoding="utf-8")
                 prog_path.write_text(str(idx), encoding="utf-8")
-                print(
-                    f"\n✖ Aborting at line {idx + 1}, piece {p_idx + 1}/{len(pieces)}: {err}",
-                    file=sys.stderr,
-                )
+                print(f"\n✖ Aborting at line {idx + 1}, piece {p_idx + 1}/{len(pieces)}: {err}", file=sys.stderr)
                 return 2
 
             if len(pieces) > 1:
@@ -332,17 +301,11 @@ def run_line_mode(
         print()
 
         if (idx + 1) % SAVE_EVERY == 0 or (idx + 1) == total:
-            out_path.write_text(
-                json.dumps(pairs, ensure_ascii=False, indent=2),
-                encoding="utf-8",
-            )
+            out_path.write_text(json.dumps(pairs, ensure_ascii=False, indent=2), encoding="utf-8")
             prog_path.write_text(str(idx + 1), encoding="utf-8")
             print(f"  ✓ saved {len(pairs)} pairs to {out_path.name}")
 
-    out_path.write_text(
-        json.dumps(pairs, ensure_ascii=False, indent=2),
-        encoding="utf-8",
-    )
+    out_path.write_text(json.dumps(pairs, ensure_ascii=False, indent=2), encoding="utf-8")
     prog_path.write_text(str(total), encoding="utf-8")
     print(f"✔ Done. {len(pairs)} pairs saved to {out_path}")
     return 0

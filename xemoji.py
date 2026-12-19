@@ -42,8 +42,7 @@ _SKIN: str = "\U0001f3fb-\U0001f3ff"
 _ZWJ: str = "\u200d"
 _RI: str = "\U0001f1e6-\U0001f1ff"
 EMOJI_RE = re.compile(
-    f"(?:[{_BASE}][{_VS}]?[{_SKIN}]?(?:{_ZWJ}[{_BASE}][{_VS}]?[{_SKIN}]?)*|[{_RI}]{{2}})",
-    flags=re.UNICODE,
+    f"(?:[{_BASE}][{_VS}]?[{_SKIN}]?(?:{_ZWJ}[{_BASE}][{_VS}]?[{_SKIN}]?)*|[{_RI}]{{2}})", flags=re.UNICODE
 )
 
 
@@ -74,11 +73,7 @@ def main() -> None:
     with Pool() as pool:
         for partial in pool.imap_unordered(scan_file, paths):
             found.update(partial)
-    atomic_write(
-        out_path,
-        json.dumps(found, ensure_ascii=False, indent=2, sort_keys=True),
-        encoding="utf-8",
-    )
+    atomic_write(out_path, json.dumps(found, ensure_ascii=False, indent=2, sort_keys=True), encoding="utf-8")
     print(f"Found {len(found)} unique emojis. Wrote to {out_path}")
 
 

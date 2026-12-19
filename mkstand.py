@@ -1,5 +1,12 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""Standalone HTML/CSS bundler: inline local and remote CSS/JS/images into HTML files by base64-encoding assets and replacing <link>/<script>/<img>/url() references, processing files in parallel with a fixed 8-process pool via multiprocessing.Pool.apply_async, using pathlib for all paths and loguru for logging."""
+"""
+Standalone HTML/CSS bundler: inline local and remote CSS/JS/images
+into HTML files by base64-encoding assets and replacing
+<link>/<script>/<img>/url() references, processing files in parallel
+with a fixed 8-process pool via multiprocessing.Pool.apply_async,
+using pathlib for all paths and loguru for logging.
+
+"""
 
 import argparse
 import base64
@@ -19,18 +26,7 @@ from loguru import logger
 logger.remove()
 logger.add(sys.stderr, level="WARNING", format="<red>{level}</red> | <cyan>{message}</cyan>")
 
-IMAGE_EXTENSIONS: set[str] = {
-    ".png",
-    ".jpg",
-    ".jpeg",
-    ".gif",
-    ".svg",
-    ".webp",
-    ".ico",
-    ".avif",
-    ".bmp",
-    ".tiff",
-}
+IMAGE_EXTENSIONS: set[str] = {".png", ".jpg", ".jpeg", ".gif", ".svg", ".webp", ".ico", ".avif", ".bmp", ".tiff"}
 CSS_URL_PATTERN: re.Pattern[str] = re.compile(r'url\((["\']?)([^)"\']+)\1\)')
 TIMEOUT: int = 20
 POOL_SIZE: int = 8
@@ -121,13 +117,7 @@ def process_css_content(css_content: str, base_path: Path, base_url: str | None 
 
 
 def process_html_file(path: Path) -> dict[str, Any]:
-    stats: dict[str, Any] = {
-        "path": str(path),
-        "local": 0,
-        "remote": 0,
-        "time": 0.0,
-        "status": "success",
-    }
+    stats: dict[str, Any] = {"path": str(path), "local": 0, "remote": 0, "time": 0.0, "status": "success"}
     start: float = time.perf_counter()
     try:
         html_text: str = path.read_text(encoding="utf-8")
@@ -220,13 +210,7 @@ def process_html_file(path: Path) -> dict[str, Any]:
 
 
 def process_css_file(path: Path) -> dict[str, Any]:
-    stats: dict[str, Any] = {
-        "path": str(path),
-        "local": 0,
-        "remote": 0,
-        "time": 0.0,
-        "status": "success",
-    }
+    stats: dict[str, Any] = {"path": str(path), "local": 0, "remote": 0, "time": 0.0, "status": "success"}
     start: float = time.perf_counter()
     try:
         content: str = path.read_text(encoding="utf-8")
@@ -246,22 +230,13 @@ def process_file(path: Path) -> dict[str, Any]:
         return process_html_file(path)
     elif path.suffix.lower() == ".css":
         return process_css_file(path)
-    return {
-        "path": str(path),
-        "local": 0,
-        "remote": 0,
-        "time": 0.0,
-        "status": "skipped",
-    }
+    return {"path": str(path), "local": 0, "remote": 0, "time": 0.0, "status": "skipped"}
 
 
 def main() -> int:
     parser = argparse.ArgumentParser(description="Standalone HTML/CSS Bundler Tool")
     parser.add_argument(
-        "paths",
-        nargs="*",
-        default=["."],
-        help="Files or directories to process (default: current directory)",
+        "paths", nargs="*", default=["."], help="Files or directories to process (default: current directory)"
     )
     args = parser.parse_args()
     targets: list[Path] = []

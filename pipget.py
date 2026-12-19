@@ -1,45 +1,48 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""Download Python packages from a PyPI mirror.
+"""
+Download Python packages from a PyPI mirror.
 
-Backend
--------
-All network I/O goes through ``httpx.AsyncClient`` (async, connection-pooled,
-supports streaming).  Packages are processed concurrently, bounded by an
-``asyncio.Semaphore``.
+Backend ------- All network I/O goes through httpx.AsyncClient
+(async, connection-pooled, supports streaming).
+Packages are processed concurrently, bounded by an
+asyncio.Semaphore.
 
-Strategy
---------
-For each package we fetch the mirror's package page, parse out the list of
-published files, and pick the "best" candidate according to this priority:
+Strategy -------- For each package we fetch the mirror's package page,
+parse out the list of published files, and pick the "best" candidate
+according to this priority:
 
-    1. Source distribution (``.tar.gz``, ``.zip``, ``.tar.bz2``, ``.tar.xz``,
-       ``.tgz``) — portable across platforms.
-    2. Pure-Python wheel (``py3-none-any``) — portable across platforms.
-    3. Anything else is treated as an arch-specific binary and *skipped*.
+1.
+Source distribution (.tar.gz, .zip, .tar.bz2, .tar.xz,
+.tgz) — portable across platforms.
+2.
+Pure-Python wheel (py3-none-any) — portable across platforms.
+3.
+Anything else is treated as an arch-specific binary and *skipped*.
 
-Any file larger than ``MAX_FILE_SIZE`` (default 1 MiB) is skipped, both as a
-pre-flight check on ``Content-Length`` and as a mid-stream safety net.
+Any file larger than MAX_FILE_SIZE (default 1 MiB) is skipped,
+both as a pre-flight check on Content-Length and as a mid-stream
+safety net.
 
-Integrity
----------
-Every newly downloaded archive is validated before it's accepted:
+Integrity --------- Every newly downloaded archive is validated before
+it's accepted:
 
-    * ``.tar.gz`` / ``.tgz`` / ``.tar.bz2`` / ``.tar.xz`` → ``tarfile``
-      (auto-detects compression); every file member's payload is drained
-      so gzip/bz2/xz checksums are verified.
-    * ``.zip`` / ``.whl``                                 → ``zipfile``
-      (``testzip`` checks CRCs of every member).
+* .tar.gz / .tgz / .tar.bz2 / .tar.xz → tarfile
+(auto-detects compression); every file member's payload is drained so
+gzip/bz2/xz checksums are verified. * .zip / .whl →
+zipfile (testzip checks CRCs of every member).
 
-Validation runs by default with no CLI flag.  If it fails, the partial
-file is removed and the download is retried (up to ``MAX_RETRIES``).
+Validation runs by default with no CLI flag.
+If it fails, the partial file is removed and the download is retried
+(up to MAX_RETRIES).
 
-Version pinning
----------------
-Each argument / line may be either ``name`` or ``name==version`` (e.g.
-``aiohttp==3.5.16``).  When a version is pinned we filter the mirror's
-file list down to entries whose *normalised* filename starts with
-``<normalised-name>_<normalised-version>_`` (PEP 503 separators) before
-applying the usual sdist → pure-wheel → skip priority.
+Version pinning --------------- Each argument / line may be either
+name or name==version (e.g.
+aiohttp==3.5.16).
+When a version is pinned we filter the mirror's file list down to
+entries whose *normalised* filename starts with
+<normalised-name>_<normalised-version>_ (PEP 503 separators)
+before applying the usual sdist → pure-wheel → skip priority.
+
 """
 
 import argparse
@@ -74,22 +77,13 @@ CHUNK_SIZE = 32768
 
 MAX_FILE_SIZE = 1024 * 1024
 
-SDIST_EXTENSIONS = (
-    ".tar.gz",
-    ".zip",
-    ".tar.bz2",
-    ".tar.xz",
-    ".tgz",
-)
+SDIST_EXTENSIONS = (".tar.gz", ".zip", ".tar.bz2", ".tar.xz", ".tgz")
 
 TAR_EXTENSIONS = (".tar.gz", ".tgz", ".tar.bz2", ".tar.xz", ".tbz2", ".tbz")
 ZIP_EXTENSIONS = (".zip", ".whl")
 
 WHEEL_PLATFORM_RE = re.compile(
-    r"-(cp\d+|pp\d+|py\d+)"
-    r"(-(cp\d+|pp\d+|py\d+))?"
-    r"-(manylinux|musllinux|win|macosx|linux|darwin)",
-    re.IGNORECASE,
+    r"-(cp\d+|pp\d+|py\d+)" r"(-(cp\d+|pp\d+|py\d+))?" r"-(manylinux|musllinux|win|macosx|linux|darwin)", re.IGNORECASE
 )
 
 ARCH_TAGS = [
@@ -299,12 +293,7 @@ def find_existing_package(pkg_name: str, version=None) -> bool:
     return False
 
 
-async def fetch_package_page(
-    client: httpx.AsyncClient,
-    pkg_name: str,
-    mirror_base: str,
-    is_simple_index: bool,
-) -> str:
+async def fetch_package_page(client: httpx.AsyncClient, pkg_name: str, mirror_base: str, is_simple_index: bool) -> str:
     if is_simple_index:
         url = f"{mirror_base.rstrip('/')}/{pkg_name}/"
     else:
@@ -333,11 +322,7 @@ async def fetch_package_page(
 
 
 async def download_file(
-    client: httpx.AsyncClient,
-    url: str,
-    filename: str,
-    pkg_name: str = "",
-    referer: str = "",
+    client: httpx.AsyncClient, url: str, filename: str, pkg_name: str = "", referer: str = ""
 ) -> bool:
     DOWNLOAD_DIR.mkdir(parents=True, exist_ok=True)
     output_path = DOWNLOAD_DIR / filename
@@ -425,11 +410,7 @@ async def download_file(
 
 
 async def download_file_with_retry(
-    client: httpx.AsyncClient,
-    url: str,
-    filename: str,
-    pkg_name: str = "",
-    max_retries: int = MAX_RETRIES,
+    client: httpx.AsyncClient, url: str, filename: str, pkg_name: str = "", max_retries: int = MAX_RETRIES
 ) -> bool:
     for attempt in range(max_retries):
         if attempt > 0:
@@ -440,11 +421,7 @@ async def download_file_with_retry(
 
 
 async def process_package(
-    client: httpx.AsyncClient,
-    spec: str,
-    mirror_base: str,
-    is_simple_index: bool,
-    semaphore: asyncio.Semaphore,
+    client: httpx.AsyncClient, spec: str, mirror_base: str, is_simple_index: bool, semaphore: asyncio.Semaphore
 ) -> tuple:
     pkg_name, version = parse_package_spec(spec)
     label = f"{pkg_name}=={version}" if version else pkg_name
@@ -513,10 +490,7 @@ def load_packages_from_file(file_path: str) -> list:
                 if not line:
                     continue
 
-                m = re.match(
-                    r"^([A-Za-z0-9_.\-]+(?:\s*==\s*[A-Za-z0-9_.\-+!]+)?)",
-                    line,
-                )
+                m = re.match(r"^([A-Za-z0-9_.\-]+(?:\s*==\s*[A-Za-z0-9_.\-+!]+)?)", line)
                 if m:
                     packages.append(re.sub(r"\s+", "", m.group(1)))
     except OSError as e:
@@ -545,10 +519,7 @@ async def run(args) -> int:
     if args.directory:
         DOWNLOAD_DIR = Path(args.directory).expanduser().resolve()
         if not DOWNLOAD_DIR.is_dir():
-            print(
-                f"Error: download directory does not exist: {DOWNLOAD_DIR}",
-                file=sys.stderr,
-            )
+            print(f"Error: download directory does not exist: {DOWNLOAD_DIR}", file=sys.stderr)
             return 1
 
     if args.max_size is not None:
@@ -581,25 +552,14 @@ async def run(args) -> int:
 
     start_time = time.time()
 
-    timeout = httpx.Timeout(
-        connect=PAGE_TIMEOUT,
-        read=DOWNLOAD_TIMEOUT,
-        write=DOWNLOAD_TIMEOUT,
-        pool=PAGE_TIMEOUT,
-    )
-    limits = httpx.Limits(
-        max_connections=concurrency + 2,
-        max_keepalive_connections=concurrency,
-    )
+    timeout = httpx.Timeout(connect=PAGE_TIMEOUT, read=DOWNLOAD_TIMEOUT, write=DOWNLOAD_TIMEOUT, pool=PAGE_TIMEOUT)
+    limits = httpx.Limits(max_connections=concurrency + 2, max_keepalive_connections=concurrency)
     semaphore = asyncio.Semaphore(concurrency)
 
     async with httpx.AsyncClient(
         timeout=timeout,
         follow_redirects=True,
-        headers={
-            "User-Agent": USER_AGENT,
-            "Accept-Encoding": "gzip, deflate",
-        },
+        headers={"User-Agent": USER_AGENT, "Accept-Encoding": "gzip, deflate"},
         limits=limits,
     ) as client:
         tasks = [process_package(client, pkg, mirror_base, is_simple_index, semaphore) for pkg in packages]
@@ -674,11 +634,7 @@ def main():
         ),
     )
     parser.add_argument(
-        "-d",
-        "--dir",
-        dest="directory",
-        metavar="DIR",
-        help="Download directory (default: current directory).",
+        "-d", "--dir", dest="directory", metavar="DIR", help="Download directory (default: current directory)."
     )
     parser.add_argument(
         "-j",
@@ -700,22 +656,11 @@ def main():
 
     mirror_group = parser.add_mutually_exclusive_group()
     mirror_group.add_argument(
-        "-p",
-        "--pypi",
-        action="store_true",
-        help="Download from official PyPI (this is the default).",
+        "-p", "--pypi", action="store_true", help="Download from official PyPI (this is the default)."
     )
+    mirror_group.add_argument("-c", "--china", action="store_true", help="Download from Tsinghua PyPI mirror.")
     mirror_group.add_argument(
-        "-c",
-        "--china",
-        action="store_true",
-        help="Download from Tsinghua PyPI mirror.",
-    )
-    mirror_group.add_argument(
-        "-m",
-        "--mirror",
-        choices=list(MIRRORS.keys()),
-        help="Explicitly choose a mirror by name.",
+        "-m", "--mirror", choices=list(MIRRORS.keys()), help="Explicitly choose a mirror by name."
     )
 
     args = parser.parse_args()

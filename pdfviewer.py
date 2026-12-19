@@ -2,29 +2,19 @@
 """
 tpv - a terminal PDF viewer.
 
-Each PDF page is rasterised with PyMuPDF and painted into the terminal using
-24-bit-colour "half block" characters (U+2580), which packs two vertical
-pixels into every character cell.
+Each PDF page is rasterised with PyMuPDF and painted into the terminal
+using 24-bit-colour "half block" characters (U+2580), which packs two
+vertical pixels into every character cell.
 
 Usage:
-    python tpv.py document.pdf [-p PAGE] [-z ZOOM]
+    python tpv.py document.pdf [-p PAGE] [-z ZOOM] Keys: q / Esc /
+    Ctrl-C quit j / Down scroll down one line k / Up scroll up one
+    line h / Left scroll left l / Right scroll right Space / PgDn / f
+    next screen (next page when already at the bottom) b / PgUp prev
+    screen (prev page when already at the top) n / N next / previous
+    page g / Home top of page G / End bottom of page + / - zoom in /
+    out 0 reset zoom and scroll Requires PyMuPDF: pip install pymupdf
 
-Keys:
-    q / Esc / Ctrl-C    quit
-    j / Down            scroll down one line
-    k / Up              scroll up one line
-    h / Left            scroll left
-    l / Right           scroll right
-    Space / PgDn / f    next screen  (next page when already at the bottom)
-    b / PgUp            prev screen  (prev page when already at the top)
-    n / N               next / previous page
-    g / Home            top of page
-    G / End             bottom of page
-    + / -               zoom in / out
-    0                   reset zoom and scroll
-
-Requires PyMuPDF:
-    pip install pymupdf
 """
 
 from __future__ import annotations
@@ -126,11 +116,7 @@ class Viewer:
 
         page = self.doc[index]
         scale = width / page.rect.width if page.rect.width else 1.0
-        pm = page.get_pixmap(
-            matrix=fitz.Matrix(scale, scale),
-            colorspace=fitz.csRGB,
-            alpha=False,
-        )
+        pm = page.get_pixmap(matrix=fitz.Matrix(scale, scale), colorspace=fitz.csRGB, alpha=False)
         data = (pm.width, pm.height, pm.samples)
 
         if len(self._cache) >= self.CACHE_LIMIT:
@@ -322,25 +308,10 @@ class Viewer:
 
 
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(
-        prog="tpv",
-        description="View a PDF file in the terminal.",
-    )
+    parser = argparse.ArgumentParser(prog="tpv", description="View a PDF file in the terminal.")
     parser.add_argument("file", help="path to the PDF file")
-    parser.add_argument(
-        "-p",
-        "--page",
-        type=int,
-        default=1,
-        help="page to open first (1-based, default 1)",
-    )
-    parser.add_argument(
-        "-z",
-        "--zoom",
-        type=float,
-        default=1.0,
-        help="initial zoom factor (default 1.0)",
-    )
+    parser.add_argument("-p", "--page", type=int, default=1, help="page to open first (1-based, default 1)")
+    parser.add_argument("-z", "--zoom", type=float, default=1.0, help="initial zoom factor (default 1.0)")
     args = parser.parse_args(argv)
 
     if not os.path.isfile(args.file):

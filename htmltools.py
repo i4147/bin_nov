@@ -2,24 +2,19 @@
 """
 htmltool.py - Multi-purpose HTML / CSS standalone bundler.
 
-Third-party dependencies (install what you need):
-    pip install requests beautifulsoup4 loguru pycurl
+Third-party dependencies (install what you need): pip install requests
+beautifulsoup4 loguru pycurl
 
-Subcommands and their original-script equivalents:
-    bundle      <- build_single_page.py
-    inline      <- inline_assets.py, mkst.py
-    isolate     <- isolate_html.py
-    standalone  <- mkstand.py
-    mhtml       <- pymht.py, pymhtml.py
-    css         <- standalone_css.py
+Subcommands and their original-script equivalents: bundle <-
+build_single_page.py inline <- inline_assets.py, mkst.py isolate <-
+isolate_html.py standalone <- mkstand.py mhtml <- pymht.py, pymhtml.py
+css <- standalone_css.py
 
-Quick usage:
-    python htmltool.py bundle
-    python htmltool.py inline ./site --timeout 15 --workers 8
-    python htmltool.py isolate index.html -o index_standalone.html -v
-    python htmltool.py standalone ./pages
-    python htmltool.py mhtml page.mhtml
-    python htmltool.py css style.css
+Quick usage: python htmltool.py bundle python htmltool.py inline
+./site --timeout 15 --workers 8 python htmltool.py isolate index.html
+-o index_standalone.html -v python htmltool.py standalone ./pages
+python htmltool.py mhtml page.mhtml python htmltool.py css style.css
+
 """
 
 from __future__ import annotations
@@ -45,11 +40,7 @@ try:
     from loguru import logger
 
     logger.remove()
-    logger.add(
-        sys.stderr,
-        level="WARNING",
-        format="<red>{level}</red> | <cyan>{message}</cyan>",
-    )
+    logger.add(sys.stderr, level="WARNING", format="<red>{level}</red> | <cyan>{message}</cyan>")
 except ImportError:  # pragma: no cover
     import logging
 
@@ -61,26 +52,11 @@ try:
 except ImportError:  # pragma: no cover
     pycurl = None
 
-IMAGE_EXTS = {
-    ".png",
-    ".jpg",
-    ".jpeg",
-    ".gif",
-    ".svg",
-    ".webp",
-    ".ico",
-    ".avif",
-    ".bmp",
-    ".tiff",
-    ".apng",
-}
+IMAGE_EXTS = {".png", ".jpg", ".jpeg", ".gif", ".svg", ".webp", ".ico", ".avif", ".bmp", ".tiff", ".apng"}
 HTML_EXTS = {".html", ".htm"}
 
 CSS_URL_RE = re.compile(r'url\((["\']?)([^)"\']+)\1\)')
-CSS_IMPORT_RE = re.compile(
-    r'@import\s+(?:url\(\s*)?["\']?([^"\')\s;]+)["\']?\s*\)?',
-    re.IGNORECASE,
-)
+CSS_IMPORT_RE = re.compile(r'@import\s+(?:url\(\s*)?["\']?([^"\')\s;]+)["\']?\s*\)?', re.IGNORECASE)
 DATA_URI_RE = re.compile(r"data:(.*?);base64,(.*)", re.DOTALL)
 DATA_URI_CSS_RE = re.compile(r'url\("(data:.*?)"\)')
 SRC_HREF_DATA_URI_RE = re.compile(r'(src|href)=["\'](data:[^"\']+)["\']', re.IGNORECASE)
@@ -336,13 +312,7 @@ def _inline_urls_in_css(
 
 
 def _inline_html_file(path: Path, timeout: int) -> dict[str, Any]:
-    result = {
-        "path": str(path),
-        "local": 0,
-        "remote": 0,
-        "time": 0.0,
-        "status": "success",
-    }
+    result = {"path": str(path), "local": 0, "remote": 0, "time": 0.0, "status": "success"}
     t0 = time.perf_counter()
     try:
         soup = BeautifulSoup(path.read_text(encoding="utf-8"), "html.parser")
@@ -429,13 +399,7 @@ def _inline_html_file(path: Path, timeout: int) -> dict[str, Any]:
 
 
 def _inline_css_file(path: Path, timeout: int) -> dict[str, Any]:
-    result = {
-        "path": str(path),
-        "local": 0,
-        "remote": 0,
-        "time": 0.0,
-        "status": "success",
-    }
+    result = {"path": str(path), "local": 0, "remote": 0, "time": 0.0, "status": "success"}
     t0 = time.perf_counter()
     try:
         css = path.read_text(encoding="utf-8")
@@ -455,13 +419,7 @@ def _inline_dispatch(args: tuple[Path, int]) -> dict[str, Any]:
         return _inline_html_file(path, timeout)
     if path.suffix.lower() == ".css":
         return _inline_css_file(path, timeout)
-    return {
-        "path": str(path),
-        "local": 0,
-        "remote": 0,
-        "time": 0.0,
-        "status": "skipped",
-    }
+    return {"path": str(path), "local": 0, "remote": 0, "time": 0.0, "status": "skipped"}
 
 
 def cmd_inline(args: argparse.Namespace) -> int:
@@ -517,13 +475,7 @@ class _Isolator:
     def _find(self, ref: str, base: Path) -> Path | None:
         url_p = urlparse(ref)
         stripped = url_p.path.lstrip("/")
-        for root in (
-            base,
-            Path("/sdcard/_static"),
-            Path.cwd(),
-            base.parent.parent,
-            base.parent,
-        ):
+        for root in (base, Path("/sdcard/_static"), Path.cwd(), base.parent.parent, base.parent):
             root = root.resolve()
             for cand in (root / ref, root / stripped, root / Path(ref).name):
                 if cand.exists():
@@ -752,12 +704,7 @@ def _download_remote_batch(
             print(f"  ⊘ skipped remote image: {url}")
             continue
         try:
-            r = requests.get(
-                url,
-                timeout=timeout,
-                allow_redirects=True,
-                headers={"User-Agent": "Mozilla/5.0"},
-            )
+            r = requests.get(url, timeout=timeout, allow_redirects=True, headers={"User-Agent": "Mozilla/5.0"})
             r.raise_for_status()
         except requests.RequestException as exc:
             print(f"  ⚠ failed to download {url}: {exc}")
@@ -1145,9 +1092,7 @@ def cmd_css(args: argparse.Namespace) -> int:
 
 def build_parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(
-        prog="htmltool.py",
-        description=__doc__,
-        formatter_class=argparse.RawDescriptionHelpFormatter,
+        prog="htmltool.py", description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
     )
     sub = p.add_subparsers(dest="command", required=True)
 
@@ -1193,11 +1138,7 @@ def build_parser() -> argparse.ArgumentParser:
     st.add_argument("--workers", type=int, default=8)
     st.add_argument("--timeout", type=int, default=30)
     st.add_argument("--max-size", type=int, default=5 * 1024 * 1024)
-    st.add_argument(
-        "--no-prompt",
-        action="store_true",
-        help="Skip interactive prompt for large downloads",
-    )
+    st.add_argument("--no-prompt", action="store_true", help="Skip interactive prompt for large downloads")
     st.set_defaults(func=cmd_standalone)
 
     # mhtml

@@ -49,10 +49,7 @@ def _detect_chardet(file_path: Path, raw_bytes: bytes) -> dict:
 
 def _detect_charset_normalizer(file_path: Path, raw_bytes: bytes) -> dict:
     match = charset_normalizer.from_bytes(raw_bytes).best()
-    return {
-        "encoding": match.encoding if match else None,
-        "confidence": round(1.0 - match.chaos, 4) if match else 0.0,
-    }
+    return {"encoding": match.encoding if match else None, "confidence": round(1.0 - match.chaos, 4) if match else 0.0}
 
 
 def _detect_cchardet(file_path: Path, raw_bytes: bytes) -> dict:
@@ -89,11 +86,7 @@ BACKENDS: list[tuple[str, Callable[[], bool], Callable[[Path, bytes], dict]]] = 
 # --- Core report builder ----------------------------------------------------
 def build_report(file_path: Path) -> dict:
     raw_bytes = file_path.read_bytes()
-    report = {
-        "target_file": str(file_path),
-        "file_size_bytes": len(raw_bytes),
-        "results": {},
-    }
+    report = {"target_file": str(file_path), "file_size_bytes": len(raw_bytes), "results": {}}
 
     for key, available, detector in BACKENDS:
         if not available():

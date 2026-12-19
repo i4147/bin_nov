@@ -4,27 +4,24 @@ merged_net_tools.py — unified network toolkit.
 
 Consolidates the following scripts into a single CLI:
 
-    proxy_tester.py  ->  python merged_net_tools.py proxy-test ...
-    pynet.py         ->  python merged_net_tools.py net-info ...
-    pyng.py          ->  python merged_net_tools.py ping ...
-    set_dns.py       ->  python merged_net_tools.py set-dns ...
-    show_ip.py       ->  python merged_net_tools.py show-ip ...
-    signal_meter.py  ->  python merged_net_tools.py signal ...
+proxy_tester.py -> python merged_net_tools.py proxy-test ... pynet.py
+-> python merged_net_tools.py net-info ... pyng.py -> python
+merged_net_tools.py ping ... set_dns.py -> python merged_net_tools.py
+set-dns ... show_ip.py -> python merged_net_tools.py show-ip ...
+signal_meter.py -> python merged_net_tools.py signal ...
 
-External dependencies (install via `pip install ...`):
-    requests       # proxy-test
-    colorama       # proxy-test (colored ✅/❌)
-    rich           # signal (panel/TUI)
-    pycurl         # show-ip --engine=pycurl (optional; urllib fallback)
+External dependencies (install via `pip install ...`): requests #
+proxy-test colorama # proxy-test (colored ✅/❌) rich # signal
+(panel/TUI) pycurl # show-ip --engine=pycurl (optional; urllib
+fallback)
 
-Usage examples
---------------
-    python merged_net_tools.py proxy-test -f proxies.txt -w 8
-    python merged_net_tools.py net-info --no-speedtest
-    python merged_net_tools.py ping 8.8.8.8 -c 5 -q
-    python merged_net_tools.py set-dns -n "Cloudflare DNS"
-    python merged_net_tools.py show-ip --engine pycurl
-    python merged_net_tools.py signal --interval 1.5
+Usage examples -------------- python merged_net_tools.py proxy-test -f
+proxies.txt -w 8 python merged_net_tools.py net-info --no-speedtest
+python merged_net_tools.py ping 8.8.8.8 -c 5 -q python
+merged_net_tools.py set-dns -n "Cloudflare DNS" python
+merged_net_tools.py show-ip --engine pycurl python merged_net_tools.py
+signal --interval 1.5
+
 """
 
 from __future__ import annotations
@@ -316,24 +313,9 @@ def parse_ping_output(text: str) -> PingStats:
     return st
 
 
-def run_ping(
-    host: str,
-    count: int = 4,
-    timeout: int = 4,
-    size: int = 56,
-    live: bool = True,
-) -> Optional[PingStats]:
+def run_ping(host: str, count: int = 4, timeout: int = 4, size: int = 56, live: bool = True) -> Optional[PingStats]:
     try:
-        cmd = [
-            "ping",
-            "-c",
-            str(count),
-            "-W",
-            str(timeout * 400),
-            "-s",
-            str(size),
-            host,
-        ]
+        cmd = ["ping", "-c", str(count), "-W", str(timeout * 400), "-s", str(size), host]
         proc = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, bufsize=1)
         collected = ""
         if live:
@@ -353,13 +335,7 @@ def run_ping(
 
 
 def cmd_ping(args: argparse.Namespace) -> int:
-    stats = run_ping(
-        args.host,
-        count=args.count,
-        timeout=args.timeout,
-        size=args.size,
-        live=not args.quiet,
-    )
+    stats = run_ping(args.host, count=args.count, timeout=args.timeout, size=args.size, live=not args.quiet)
     if not stats:
         return 1
     print(stats)
@@ -465,12 +441,7 @@ class SignalMeter:
 
     def read_cellular(self) -> Optional[int]:
         try:
-            r = subprocess.run(
-                ["dumpsys", "telephony.registry"],
-                capture_output=True,
-                text=True,
-                timeout=2,
-            )
+            r = subprocess.run(["dumpsys", "telephony.registry"], capture_output=True, text=True, timeout=2)
             fs = re.search(r"mSignalStrength[=:]?\s*(\d+)", r.stdout)
             gs = re.search(r"mDataConnectionState[=:]?\s*(\d+)", r.stdout)
             if fs:
@@ -479,12 +450,9 @@ class SignalMeter:
                     self.cellular_strength = 2 * v - 113
             if gs:
                 state = int(gs.group(1))
-                self.cellular_status = {
-                    0: "Disconnected",
-                    1: "Connecting",
-                    2: "Connected",
-                    3: "Suspended",
-                }.get(state, "Unknown")
+                self.cellular_status = {0: "Disconnected", 1: "Connecting", 2: "Connected", 3: "Suspended"}.get(
+                    state, "Unknown"
+                )
         except Exception:
             self.cellular_strength = None
         return self.cellular_strength
@@ -492,10 +460,7 @@ class SignalMeter:
     def read_airplane(self) -> bool:
         try:
             r = subprocess.run(
-                ["settings", "get", "global", "airplane_mode_on"],
-                capture_output=True,
-                text=True,
-                timeout=1,
+                ["settings", "get", "global", "airplane_mode_on"], capture_output=True, text=True, timeout=1
             )
             self.is_airplane_mode = r.stdout.strip() == "1"
         except Exception:
@@ -532,12 +497,7 @@ def cmd_signal(args: argparse.Namespace) -> int:
 
     def render_once() -> None:
         os.system("clear")
-        console.print(
-            Panel(
-                Align.center("[bold cyan]📡 SIGNAL STRENGTH MONITOR[/bold cyan]"),
-                border_style="cyan",
-            )
-        )
+        console.print(Panel(Align.center("[bold cyan]📡 SIGNAL STRENGTH MONITOR[/bold cyan]"), border_style="cyan"))
         if meter.is_airplane_mode:
             console.print("[bold red]✈️  AIRPLANE MODE ENABLED[/bold red]\n")
 
@@ -594,54 +554,22 @@ def build_parser() -> argparse.ArgumentParser:
 
     p_proxy = sub.add_parser("proxy-test", help="Test HTTP proxies concurrently")
     p_proxy.add_argument(
-        "-f",
-        "--file",
-        default="proxies.txt",
-        help="Path to proxies file (one per line). Default: proxies.txt",
+        "-f", "--file", default="proxies.txt", help="Path to proxies file (one per line). Default: proxies.txt"
     )
+    p_proxy.add_argument("-w", "--workers", type=int, default=5, help="Number of concurrent workers. Default: 5")
+    p_proxy.add_argument("-t", "--timeout", type=float, default=5.0, help="Per-request timeout in seconds. Default: 5")
     p_proxy.add_argument(
-        "-w",
-        "--workers",
-        type=int,
-        default=5,
-        help="Number of concurrent workers. Default: 5",
+        "--delay", type=float, default=0.5, help="Delay between requests in each worker (s). Default: 0.5"
     )
-    p_proxy.add_argument(
-        "-t",
-        "--timeout",
-        type=float,
-        default=5.0,
-        help="Per-request timeout in seconds. Default: 5",
-    )
-    p_proxy.add_argument(
-        "--delay",
-        type=float,
-        default=0.5,
-        help="Delay between requests in each worker (s). Default: 0.5",
-    )
-    p_proxy.add_argument(
-        "-o",
-        "--output",
-        help="Save valid proxies to this file (skips the interactive prompt)",
-    )
+    p_proxy.add_argument("-o", "--output", help="Save valid proxies to this file (skips the interactive prompt)")
     p_proxy.set_defaults(func=cmd_proxy_test)
 
     p_net = sub.add_parser("net-info", help="Show public IP, local IP, DNS; run speed test")
+    p_net.add_argument("--no-speedtest", action="store_true", help="Skip the download/upload speed test")
     p_net.add_argument(
-        "--no-speedtest",
-        action="store_true",
-        help="Skip the download/upload speed test",
+        "--download-url", default="http://speedtest.tele2.net/5MB.zip", help="URL used for the download speed test"
     )
-    p_net.add_argument(
-        "--download-url",
-        default="http://speedtest.tele2.net/5MB.zip",
-        help="URL used for the download speed test",
-    )
-    p_net.add_argument(
-        "--upload-url",
-        default="http://httpbin.org/post",
-        help="URL used for the upload speed test",
-    )
+    p_net.add_argument("--upload-url", default="http://httpbin.org/post", help="URL used for the upload speed test")
     p_net.add_argument(
         "--dns-path",
         default="/data/data/com.termux/files/usr/etc/resolv.conf",
@@ -651,43 +579,16 @@ def build_parser() -> argparse.ArgumentParser:
 
     p_ping = sub.add_parser("ping", help="Ping a host and parse the results")
     p_ping.add_argument("host", help="Hostname or IP address to ping")
-    p_ping.add_argument(
-        "-c",
-        "--count",
-        type=int,
-        default=4,
-        help="Number of ping requests (default: 4)",
-    )
-    p_ping.add_argument(
-        "-t",
-        "--timeout",
-        type=int,
-        default=4,
-        help="Timeout per request in seconds (default: 4)",
-    )
-    p_ping.add_argument(
-        "-s",
-        "--size",
-        type=int,
-        default=56,
-        help="ICMP payload size in bytes (default: 56)",
-    )
-    p_ping.add_argument(
-        "-q",
-        "--quiet",
-        action="store_true",
-        help="Quiet mode — print only final statistics",
-    )
+    p_ping.add_argument("-c", "--count", type=int, default=4, help="Number of ping requests (default: 4)")
+    p_ping.add_argument("-t", "--timeout", type=int, default=4, help="Timeout per request in seconds (default: 4)")
+    p_ping.add_argument("-s", "--size", type=int, default=56, help="ICMP payload size in bytes (default: 56)")
+    p_ping.add_argument("-q", "--quiet", action="store_true", help="Quiet mode — print only final statistics")
     p_ping.set_defaults(func=cmd_ping)
 
     p_dns = sub.add_parser("set-dns", help="Switch DNS to a public provider")
     p_dns.add_argument("-n", "--name", help="Provider name (see --list). Omit for random choice.")
     p_dns.add_argument("--list", action="store_true", help="List available DNS providers and exit")
-    p_dns.add_argument(
-        "--target",
-        default="~/.resolv.conf",
-        help="Output resolv.conf path. Default: ~/.resolv.conf",
-    )
+    p_dns.add_argument("--target", default="~/.resolv.conf", help="Output resolv.conf path. Default: ~/.resolv.conf")
     p_dns.set_defaults(func=cmd_set_dns)
 
     p_ip = sub.add_parser("show-ip", help="Show local and public IP")
@@ -700,12 +601,7 @@ def build_parser() -> argparse.ArgumentParser:
     p_ip.set_defaults(func=cmd_show_ip)
 
     p_sig = sub.add_parser("signal", help="Monitor Wi-Fi/cellular signal (Android)")
-    p_sig.add_argument(
-        "--interval",
-        type=float,
-        default=1.5,
-        help="Refresh interval in seconds (default: 1.5)",
-    )
+    p_sig.add_argument("--interval", type=float, default=1.5, help="Refresh interval in seconds (default: 1.5)")
     p_sig.add_argument("--once", action="store_true", help="Print a single snapshot and exit")
     p_sig.set_defaults(func=cmd_signal)
 

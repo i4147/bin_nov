@@ -45,21 +45,10 @@ def main(args: Optional[Sequence[str]] = None) -> int:
     parser = argparse.ArgumentParser(description="run a program until it fails")
     parser.add_argument("command", type=str, help="command to run")
     parser.add_argument(
-        "-c",
-        "--code",
-        dest="codes",
-        default=(0,),
-        nargs="+",
-        type=int,
-        help="allowed exit codes [DEFAULT: 0]",
+        "-c", "--code", dest="codes", default=(0,), nargs="+", type=int, help="allowed exit codes [DEFAULT: 0]"
     )
     parser.add_argument(
-        "-s",
-        "--sleep",
-        dest="sleep",
-        type=float,
-        default=1.0,
-        help="sleep between iterations [DEFAULT: %(default)s]",
+        "-s", "--sleep", dest="sleep", type=float, default=1.0, help="sleep between iterations [DEFAULT: %(default)s]"
     )
     parser.add_argument(
         "-p",
@@ -96,13 +85,7 @@ def main(args: Optional[Sequence[str]] = None) -> int:
                                 pending.cancel()
                             return returncode
                         ctr += 1
-                        new_future = executor.submit(
-                            run_command,
-                            options.command,
-                            allowed_codes,
-                            options.sleep,
-                            ctr,
-                        )
+                        new_future = executor.submit(run_command, options.command, allowed_codes, options.sleep, ctr)
                         futures[new_future] = ctr
     except KeyboardInterrupt:
         return 0

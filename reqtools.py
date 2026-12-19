@@ -26,20 +26,7 @@ from loguru import logger
 try:
     STDLIB = set(sys.stdlib_module_names)
 except AttributeError:
-    STDLIB = {
-        "os",
-        "sys",
-        "re",
-        "pathlib",
-        "shutil",
-        "tempfile",
-        "zipfile",
-        "tarfile",
-        "csv",
-        "json",
-        "math",
-        "io",
-    }
+    STDLIB = {"os", "sys", "re", "pathlib", "shutil", "tempfile", "zipfile", "tarfile", "csv", "json", "math", "io"}
 
 
 def get_installed_pkgs():
@@ -183,10 +170,7 @@ def cmd_keep_pure(args: argparse.Namespace) -> Any | None:
     def get_site_packages():
 
         dirs = []
-        for q in [
-            site.getsitepackages(),
-            [site.getusersitepackages()] if hasattr(site, "getusersitepackages") else [],
-        ]:
+        for q in [site.getsitepackages(), [site.getusersitepackages()] if hasattr(site, "getusersitepackages") else []]:
             if isinstance(q, str):
                 dirs.append(q)
             else:
@@ -298,16 +282,7 @@ def cmd_extract_reqs(args: argparse.Namespace) -> bool | None:
             if low.endswith((".zip", ".whl")):
                 with zipfile.ZipFile(af, "r") as zf:
                     return zf.testzip() is None
-            if low.endswith((
-                ".tar",
-                ".tar.gz",
-                ".tgz",
-                ".tar.xz",
-                ".txz",
-                ".tar.bz2",
-                ".tbz2",
-                ".tbz",
-            )):
+            if low.endswith((".tar", ".tar.gz", ".tgz", ".tar.xz", ".txz", ".tar.bz2", ".tbz2", ".tbz")):
                 with tarfile.open(af) as tf:
                     tf.getmembers()  # raises tarfile.TarError when corrupt
                     return True
@@ -320,10 +295,7 @@ def cmd_extract_reqs(args: argparse.Namespace) -> bool | None:
         with tempfile.NamedTemporaryFile(suffix=".zip", delete=False) as tmp:
             tmp_path = Path(tmp.name)
         try:
-            with (
-                zipfile.ZipFile(af, "r") as zf_in,
-                zipfile.ZipFile(tmp_path, "w") as zf_out,
-            ):
+            with zipfile.ZipFile(af, "r") as zf_in, zipfile.ZipFile(tmp_path, "w") as zf_out:
                 for item in zf_in.infolist():
                     data = zf_in.read(item.filename)
                     fname = Path(item.filename).name
@@ -543,17 +515,11 @@ def main() -> None:
     p_keep_pure = subparsers.add_parser("keep-pure", help="Identify binary packages and remove from requirements")
     p_keep_pure.add_argument("file", nargs="?", default="requirements.txt", help="Path to requirements.txt")
     p_keep_pure.add_argument(
-        "-b",
-        "--binary-output",
-        default="/sdcard/data/binary",
-        help="Path to output binary package list",
+        "-b", "--binary-output", default="/sdcard/data/binary", help="Path to output binary package list"
     )
     p_extract_reqs = subparsers.add_parser("extract-reqs", help="Extract Requires-Dist from metadata in archives")
     p_extract_reqs.add_argument(
-        "-o",
-        "--output",
-        default="/sdcard/reqz.txt",
-        help="Path to output extracted requirements",
+        "-o", "--output", default="/sdcard/reqz.txt", help="Path to output extracted requirements"
     )
     p_remove_req = subparsers.add_parser("remove-req", help="Remove specific Requires-Dist from site-packages METADATA")
     p_remove_req.add_argument("requirement", help="Requirement specifier to remove")

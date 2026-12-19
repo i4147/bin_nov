@@ -131,26 +131,14 @@ def _poetry_project(data: dict[str, Any]) -> dict[str, Any]:
 
     project: dict[str, Any] = {
         key: poetry[key]
-        for key in (
-            "name",
-            "version",
-            "description",
-            "keywords",
-            "classifiers",
-            "readme",
-            "license",
-        )
+        for key in ("name", "version", "description", "keywords", "classifiers", "readme", "license")
         if key in poetry
     }
 
     if authors := poetry.get("authors"):
         project["authors"] = [_parse_person(entry) for entry in authors]
 
-    url_keys = (
-        ("homepage", "Homepage"),
-        ("repository", "Repository"),
-        ("documentation", "Documentation"),
-    )
+    url_keys = (("homepage", "Homepage"), ("repository", "Repository"), ("documentation", "Documentation"))
     urls = {label: poetry[key] for key, label in url_keys if key in poetry}
     if urls:
         project["urls"] = urls

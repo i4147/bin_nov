@@ -1,20 +1,21 @@
 #!/data/data/com.termux/files/usr/bin/env python
 """
-Generate a Python CLI script that comments out a range of lines in a source file.
+Generate a Python CLI script that comments out a range of lines in a
+source file.
 
-The generated script should:
-- Accept `<filename> <start_line> [end_line]` as positional CLI arguments.
-- Choose the comment prefix based on the file extension using a COMMENT_MAP,
-  defaulting to `#` and warning for unknown extensions.
-- Stream the input file in chunks of 10,000 lines, comment out only lines
-  between start_line and end_line (inclusive, 1-based), and write output to a
-  temporary file that atomically replaces the original.
-- Preserve blank lines and lines that already begin with the comment prefix.
-- Use multiprocessing.Pool.apply_async with a fixed pool of 8 workers (no
-  CLI flag controls parallelism).
-- Use loguru for all logging and pathlib for all filesystem operations.
-- Include complete type hints, docstrings on every function, and this
-  module-level docstring.
+The generated script should: - Accept `<filename> <start_line>
+[end_line]` as positional CLI arguments. - Choose the comment prefix
+based on the file extension using a COMMENT_MAP, defaulting to `#` and
+warning for unknown extensions. - Stream the input file in chunks of
+10,000 lines, comment out only lines between start_line and end_line
+(inclusive, 1-based), and write output to a temporary file that
+atomically replaces the original. - Preserve blank lines and lines
+that already begin with the comment prefix. - Use
+multiprocessing.Pool.apply_async with a fixed pool of 8 workers (no
+CLI flag controls parallelism). - Use loguru for all logging and
+pathlib for all filesystem operations. - Include complete type hints,
+docstrings on every function, and this module-level docstring.
+
 """
 
 from __future__ import annotations
@@ -87,11 +88,7 @@ def _resolve_comment_char(file_path: Path) -> str:
     ext: str = file_path.suffix.lower()
     comment_char: str | None = COMMENT_MAP.get(ext)
     if comment_char is None:
-        logger.warning(
-            "Unknown extension {}. Using default '{}' as comment char.",
-            ext,
-            DEFAULT_COMMENT,
-        )
+        logger.warning("Unknown extension {}. Using default '{}' as comment char.", ext, DEFAULT_COMMENT)
         return DEFAULT_COMMENT
     return comment_char
 

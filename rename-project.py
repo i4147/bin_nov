@@ -1,16 +1,16 @@
 #!/data/data/com.termux/files/usr/bin/env python
 
-"""Rename the current project: replace every occurrence of its directory name.
+"""
+Rename the current project: replace every occurrence of its directory
+name.
 
 Usage:
-    python script.py NEW_NAME
+    python script.py NEW_NAME Replaces the old name (the current
+    directory name) in: - text file contents (binary files are
+    skipped) - file and folder names - the project directory itself,
+    renamed last Matching is case-insensitive and preserves UPPER /
+    lower / Title casing.
 
-Replaces the old name (the current directory name) in:
-    - text file contents (binary files are skipped)
-    - file and folder names
-    - the project directory itself, renamed last
-
-Matching is case-insensitive and preserves UPPER / lower / Title casing.
 """
 
 from __future__ import annotations
@@ -99,10 +99,7 @@ def main(argv: list[str]) -> int:
         print(f"error: {error}", file=sys.stderr)
         return 1
     if len(old) < 3:
-        print(
-            f"warning: old name '{old}' is very short; many unrelated matches are likely",
-            file=sys.stderr,
-        )
+        print(f"warning: old name '{old}' is very short; many unrelated matches are likely", file=sys.stderr)
 
     pattern, repl = build_replacer(old, new)
     paths = list(iter_paths(root))

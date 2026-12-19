@@ -22,18 +22,7 @@ from pathlib import Path
 
 _CLOSING: set[str] = {"return", "raise", "break", "continue", "pass"}
 _DEDENT_KW: set[str] = {"else", "elif", "except", "finally", "case"}
-_BLOCK_KW: set[str] = {
-    "if",
-    "for",
-    "while",
-    "with",
-    "try",
-    "def",
-    "class",
-    "async",
-    "match",
-    "case",
-}
+_BLOCK_KW: set[str] = {"if", "for", "while", "with", "try", "def", "class", "async", "match", "case"}
 
 # ---------------------------------------------------------------------------
 # small helpers
@@ -264,20 +253,9 @@ def main(argv: list[str] | None = None) -> int:
 
     ap = argparse.ArgumentParser(description="Heuristically restore lost indentation in Python.")
     ap.add_argument("input", type=Path, help="input .py file")
-    ap.add_argument(
-        "-o",
-        "--output",
-        type=Path,
-        default=None,
-        help="output path (default: overwrite input)",
-    )
+    ap.add_argument("-o", "--output", type=Path, default=None, help="output path (default: overwrite input)")
     ap.add_argument("-i", "--indent", type=int, default=4, help="spaces per indent level (default: 4)")
-    ap.add_argument(
-        "-s",
-        "--stdout",
-        action="store_true",
-        help="print the result to stdout instead of writing",
-    )
+    ap.add_argument("-s", "--stdout", action="store_true", help="print the result to stdout instead of writing")
     ap.add_argument("-c", "--check", action="store_true", help="only report whether the result parses")
     args = ap.parse_args(argv)
 

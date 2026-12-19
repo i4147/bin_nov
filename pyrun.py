@@ -1,13 +1,16 @@
 #!/data/data/com.termux/files/usr/bin/env python
 """
-Generate a Python CLI tool that recursively finds and executes all .py files in a
-given directory, running each with a per-file timeout in parallel using a fixed
-multiprocessing.Pool of 8 workers via apply_async. Classify failures by error
-type (ModuleNotFoundError, SyntaxError, ImportError, AttributeError, TypeError,
-ValueError, KeyboardInterrupt, TimeoutError, etc.), print(a summary with loguru,)
-use pathlib exclusively for paths, provide full strict type annotations and
-docstrings, and expose CLI flags for directory, --no-recursive, --timeout, and
---verbose.
+Generate a Python CLI tool that recursively finds and executes all .py
+files in a given directory, running each with a per-file timeout in
+parallel using a fixed multiprocessing.Pool of 8 workers via
+apply_async.
+Classify failures by error type (ModuleNotFoundError, SyntaxError,
+ImportError, AttributeError, TypeError, ValueError, KeyboardInterrupt,
+TimeoutError, etc.), print(a summary with loguru,) use pathlib
+exclusively for paths, provide full strict type annotations and
+docstrings, and expose CLI flags for directory, --no-recursive,
+--timeout, and --verbose.
+
 """
 
 from __future__ import annotations
@@ -30,22 +33,14 @@ MAX_ERROR_MSG_LEN: int = 200
 
 def run_python_file(path: Path, timeout: int = DEFAULT_TIMEOUT) -> tuple[Path, bool, str | None, str | None]:
     try:
-        result = runpy.run_path(
-            str(path),
-            run_name="__main__",
-        )
+        result = runpy.run_path(str(path), run_name="__main__")
         _ = result
         return (path, True, None, None)
     except SystemExit as e:
         code = e.code
         if code in (0, None):
             return (path, True, None, None)
-        return (
-            path,
-            False,
-            f"SystemExit (code: {code})",
-            f"Process exited with code {code}",
-        )
+        return (path, False, f"SystemExit (code: {code})", f"Process exited with code {code}")
     except Exception as e:
         error_msg = f"{type(e).__name__}: {e!s}"
         error_type = _classify_exception(e)
@@ -82,28 +77,14 @@ def _classify_exception(exc: BaseException) -> str:
 def _run_with_timeout(path: Path, timeout: int) -> tuple[Path, bool, str | None, str | None]:
     try:
         proc = subprocess.run(
-            [sys.executable, str(path)],
-            capture_output=True,
-            text=True,
-            timeout=timeout,
-            cwd=str(path.parent),
+            [sys.executable, str(path)], capture_output=True, text=True, timeout=timeout, cwd=str(path.parent)
         )
     except subprocess.TimeoutExpired:
-        return (
-            path,
-            False,
-            "TimeoutError",
-            f"Execution exceeded {timeout} seconds",
-        )
+        return (path, False, "TimeoutError", f"Execution exceeded {timeout} seconds")
     except subprocess.SubprocessError as e:
         return (path, False, "SubprocessError", str(e))
     except Exception as e:  # noqa: BLE001
-        return (
-            path,
-            False,
-            "UnexpectedError",
-            f"{type(e).__name__}: {e!s}",
-        )
+        return (path, False, "UnexpectedError", f"{type(e).__name__}: {e!s}")
 
     if proc.returncode == 0:
         return (path, True, None, None)
@@ -140,9 +121,7 @@ def find_python_files(root_dir: Path, recursive: bool = True) -> list[Path]:
 
 
 def run_files_parallel(
-    files: list[Path],
-    timeout: int = DEFAULT_TIMEOUT,
-    verbose: bool = False,
+    files: list[Path], timeout: int = DEFAULT_TIMEOUT, verbose: bool = False
 ) -> dict[str, list[Any]]:
     results: dict[str, list[Any]] = {"success": [], "failed": []}
     if not files:
@@ -187,11 +166,7 @@ def _build_parser() -> argparse.ArgumentParser:
         help="Directory to scan for Python files (default: current directory)",
     )
     parser.add_argument(
-        "-r",
-        "--recursive",
-        action="store_true",
-        default=True,
-        help="Recursively search subdirectories (default: True)",
+        "-r", "--recursive", action="store_true", default=True, help="Recursively search subdirectories (default: True)"
     )
     parser.add_argument(
         "-t",
@@ -200,18 +175,8 @@ def _build_parser() -> argparse.ArgumentParser:
         default=DEFAULT_TIMEOUT,
         help=f"Timeout in seconds per file (default: {DEFAULT_TIMEOUT})",
     )
-    parser.add_argument(
-        "-v",
-        "--verbose",
-        action="store_true",
-        help="Print detailed output",
-    )
-    parser.add_argument(
-        "--no-recursive",
-        action="store_false",
-        dest="recursive",
-        help="Don't scan subdirectories",
-    )
+    parser.add_argument("-v", "--verbose", action="store_true", help="Print detailed output")
+    parser.add_argument("--no-recursive", action="store_false", dest="recursive", help="Don't scan subdirectories")
     return parser
 
 
@@ -241,11 +206,7 @@ def main() -> int:
 
     start_time = time.time()
     try:
-        results = run_files_parallel(
-            files=files,
-            timeout=args.timeout,
-            verbose=args.verbose,
-        )
+        results = run_files_parallel(files=files, timeout=args.timeout, verbose=args.verbose)
     except KeyboardInterrupt:
         logger.warning("Interrupted by user.")
         return 130

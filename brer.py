@@ -1,19 +1,24 @@
 #!/data/data/com.termux/files/usr/bin/env python
 """
-Generate a multi-threaded (multiprocessing-based) Brotli compression/decompression CLI tool.
+Generate a multi-threaded (multiprocessing-based) Brotli
+compression/decompression CLI tool.
 
-The script should:
-- Provide a command-line interface with mutually exclusive `-c/--compress` (default) and `-d/--decompress` modes.
-- Use a fixed pool of 8 worker processes via `multiprocessing.Pool.apply_async` (no `concurrent.futures`).
-- Compress files/folders using Brotli at maximum quality (quality=11, lgwin=24) in 32 KiB chunks,
-  parallelizing chunk compression across the pool; skip files smaller than 1 KiB, symlinks, and
-  already-compressed extensions; only keep the compressed output if it is smaller than the original.
-- For directories, create a `.tar` archive then Brotli-compress it to `.tar.br`, and remove the
-  source directory on success.
-- Decompress `.br` files and `.tar.br` archives (extracting the inner tar), removing `.br` inputs
-  on success.
-- Log all progress and errors with loguru; use pathlib exclusively for path handling; include
-  full type annotations and docstrings for every function, class, and module-level constant.
+The script should: - Provide a command-line interface with mutually
+exclusive `-c/--compress` (default) and `-d/--decompress` modes. - Use
+a fixed pool of 8 worker processes via
+`multiprocessing.Pool.apply_async` (no `concurrent.futures`). -
+Compress files/folders using Brotli at maximum quality (quality=11,
+lgwin=24) in 32 KiB chunks, parallelizing chunk compression across the
+pool; skip files smaller than 1 KiB, symlinks, and already-compressed
+extensions; only keep the compressed output if it is smaller than the
+original. - For directories, create a `.tar` archive then
+Brotli-compress it to `.tar.br`, and remove the source directory on
+success. - Decompress `.br` files and `.tar.br` archives (extracting
+the inner tar), removing `.br` inputs on success. - Log all progress
+and errors with loguru; use pathlib exclusively for path handling;
+include full type annotations and docstrings for every function,
+class, and module-level constant.
+
 """
 
 from __future__ import annotations
@@ -58,12 +63,7 @@ def get_pool() -> Pool:
 
 
 def compress_chunk(data: bytes) -> bytes:
-    return brotli.compress(
-        data,
-        quality=BROTLI_QUALITY,
-        lgwin=BROTLI_LGWIN,
-        mode=brotli.MODE_GENERIC,
-    )
+    return brotli.compress(data, quality=BROTLI_QUALITY, lgwin=BROTLI_LGWIN, mode=brotli.MODE_GENERIC)
 
 
 def decompress_file(path: Path) -> bool:
@@ -91,12 +91,7 @@ def compress_in_memory(infile: Path, outfile: Path) -> bool:
         data: bytes = infile.read_bytes()
         if not data:
             return False
-        compressed: bytes = brotli.compress(
-            data,
-            quality=BROTLI_QUALITY,
-            lgwin=BROTLI_LGWIN,
-            mode=brotli.MODE_GENERIC,
-        )
+        compressed: bytes = brotli.compress(data, quality=BROTLI_QUALITY, lgwin=BROTLI_LGWIN, mode=brotli.MODE_GENERIC)
         outfile.write_bytes(compressed)
         return True
     except (OSError, MemoryError, brotli.error) as e:
@@ -238,15 +233,7 @@ def should_compress(path: Path) -> bool:
     try:
         if not path.is_file() or path.is_symlink():
             return False
-        compressed_extensions: tuple[str, ...] = (
-            ".br",
-            ".xz",
-            ".gz",
-            ".bz2",
-            ".7z",
-            ".zip",
-            ".tar",
-        )
+        compressed_extensions: tuple[str, ...] = (".br", ".xz", ".gz", ".bz2", ".7z", ".zip", ".tar")
         if path.suffix in compressed_extensions:
             return False
         size: int = path.stat().st_size
@@ -422,18 +409,8 @@ Brotli Settings:
         """,
     )
     group = parser.add_mutually_exclusive_group()
-    group.add_argument(
-        "-c",
-        "--compress",
-        action="store_true",
-        help="Compress files and folders with Brotli (default)",
-    )
-    group.add_argument(
-        "-d",
-        "--decompress",
-        action="store_true",
-        help="Decompress .br and .tar.br files",
-    )
+    group.add_argument("-c", "--compress", action="store_true", help="Compress files and folders with Brotli (default)")
+    group.add_argument("-d", "--decompress", action="store_true", help="Decompress .br and .tar.br files")
     args: argparse.Namespace = parser.parse_args()
 
     mode: str = "decompress" if args.decompress else "compress"

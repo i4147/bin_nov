@@ -168,10 +168,7 @@ def extract_embedded_files(pdf: Path, target: Path) -> int:
             info = document.embfile_info(name)
             raw_name = str(info.get("ufilename") or info.get("filename") or name)
             filename = safe_name(raw_name, f"embedded_{index}")
-            atomic_write(
-                (target / f"embedded_{index:03d}_{filename}"),
-                document.embfile_get(name),
-            )
+            atomic_write((target / f"embedded_{index:03d}_{filename}"), document.embfile_get(name))
             saved += 1
     return saved
 
@@ -253,13 +250,7 @@ def parse_args(argv: Sequence[str] | None) -> argparse.Namespace:
         prog="pdftools",
         description="PDF utilities built on PyMuPDF: text extraction, split, merge and object extraction.",
     )
-    parser.add_argument(
-        "inputs",
-        nargs="+",
-        type=Path,
-        metavar="PDF",
-        help="one or more input PDF files",
-    )
+    parser.add_argument("inputs", nargs="+", type=Path, metavar="PDF", help="one or more input PDF files")
     parser.add_argument(
         "-p",
         "--per-page",
@@ -273,10 +264,7 @@ def parse_args(argv: Sequence[str] | None) -> argparse.Namespace:
         help="split every input into one PDF per page, in a folder named after the input stem",
     )
     parser.add_argument(
-        "-m",
-        "--merge",
-        action="store_true",
-        help=f"merge all inputs, in the order given, into {MERGED_NAME}",
+        "-m", "--merge", action="store_true", help=f"merge all inputs, in the order given, into {MERGED_NAME}"
     )
     parser.add_argument(
         "-x",
@@ -304,10 +292,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         if path.is_file() and is_readable(path):
             pdfs.append(path)
         else:
-            print(
-                f"skipped (missing, unreadable, empty or encrypted): {path}",
-                file=sys.stderr,
-            )
+            print(f"skipped (missing, unreadable, empty or encrypted): {path}", file=sys.stderr)
             failed = True
     if not pdfs:
         return 1

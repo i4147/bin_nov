@@ -171,12 +171,7 @@ def query_packages() -> list[list[str]]:
     """Return installed dpkg packages sorted by installed size (largest first)."""
 
     try:
-        proc = subprocess.run(
-            ["dpkg-query", "-W", f"-f={PKG_FORMAT}"],
-            check=True,
-            capture_output=True,
-            text=True,
-        )
+        proc = subprocess.run(["dpkg-query", "-W", f"-f={PKG_FORMAT}"], check=True, capture_output=True, text=True)
     except FileNotFoundError:
         msg = "dpkg-query not found (not a Debian-based system)"
         raise SystemExit(msg) from None
@@ -200,11 +195,7 @@ def cmd_dpkg_export(args: argparse.Namespace) -> int:
     args.out_dir.mkdir(parents=True, exist_ok=True)
     tsv: Path = args.out_dir / "installed.tsv"
     csv_out: Path = args.out_dir / "installed.csv"
-    atomic_write(
-        tsv,
-        "\t".join(PKG_FIELDS) + "\n" + "".join("\t".join(r) + "\n" for r in rows),
-        encoding="utf-8",
-    )
+    atomic_write(tsv, "\t".join(PKG_FIELDS) + "\n" + "".join("\t".join(r) + "\n" for r in rows), encoding="utf-8")
     with csv_out.open("w", encoding="utf-8", newline="") as handle:
         writer = csv.writer(handle)
         writer.writerow(PKG_FIELDS)
@@ -221,13 +212,7 @@ def build_parser() -> argparse.ArgumentParser:
 
     tj = sub.add_parser("to-json", help="Convert CSV to JSON")
     tj.add_argument("input", type=Path, help="Input .csv file")
-    tj.add_argument(
-        "-o",
-        "--output",
-        type=Path,
-        default=None,
-        help="Output (default: input with .json)",
-    )
+    tj.add_argument("-o", "--output", type=Path, default=None, help="Output (default: input with .json)")
     tj.add_argument(
         "-m",
         "--mode",
@@ -241,14 +226,7 @@ def build_parser() -> argparse.ArgumentParser:
     dl.add_argument("root", nargs="?", type=Path, default=Path.cwd(), help="Root dir (default: .)")
     dl.add_argument("-f", "--format", choices=("csv", "txt"), default="csv")
     dl.add_argument("-M", "--min-count", type=int, default=2, help="Minimum occurrences (default: 2)")
-    dl.add_argument(
-        "-e",
-        "--exclude",
-        nargs="*",
-        default=[],
-        metavar="EXT",
-        help="Extra extensions to skip",
-    )
+    dl.add_argument("-e", "--exclude", nargs="*", default=[], metavar="EXT", help="Extra extensions to skip")
     dl.add_argument("-o", "--out-dir", type=Path, default=Path.cwd(), help="Report directory")
     dl.add_argument("-j", "--workers", type=int, default=8, help="Reader threads (default: 8)")
     dl.set_defaults(handler=cmd_dup_lines)

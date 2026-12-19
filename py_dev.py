@@ -20,9 +20,7 @@ from typing import TYPE_CHECKING
 
 
 class PythonDevSetup:
-    DEV_PACKAGES = [
-        "pre-commit",
-    ]
+    DEV_PACKAGES = ["pre-commit"]
     PRE_COMMIT_CONFIG = """repos:
   - repo: https://github.com/pre-commit/pre-commit-hooks
     rev: v4.5.0

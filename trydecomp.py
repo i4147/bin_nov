@@ -2,18 +2,17 @@
 """
 Universal archive / compression detector, decompressor, and extractor.
 
-Pipeline:
-    STAGE 1  Magic-byte sniff        (fast hint — no decoding)
-    STAGE 2  libarchive catch-all    (covers ~40 archive formats)
-    STAGE 3  Individual decompressors (fallback for raw streams)
+Pipeline: STAGE 1 Magic-byte sniff (fast hint — no decoding) STAGE 2
+libarchive catch-all (covers ~40 archive formats) STAGE 3 Individual
+decompressors (fallback for raw streams)
 
-Extraction:
-    Any format that is successfully recognized in any stage is registered,
-    and if at least one was recognized the input is extracted to the CWD
-    with zip-slip / tar-slip protection.
+Extraction: Any format that is successfully recognized in any stage is
+registered, and if at least one was recognized the input is extracted
+to the CWD with zip-slip / tar-slip protection.
 
 Usage:
     python this_script.py <filename>
+
 """
 
 from __future__ import annotations
@@ -108,31 +107,11 @@ _MAGIC_TABLE: list[tuple[bytes, int, Detection]] = [
     (b"PK\x03\x04", 0, Detection("zip", "archive", "application/zip", "high")),
     (b"PK\x05\x06", 0, Detection("zip (empty)", "archive", "application/zip", "high")),
     (b"PK\x07\x08", 0, Detection("zip (split)", "archive", "application/zip", "high")),
-    (
-        b"7z\xbc\xaf\x27\x1c",
-        0,
-        Detection("7z", "archive", "application/x-7z-compressed", "high"),
-    ),
-    (
-        b"Rar!\x1a\x07\x00",
-        0,
-        Detection("rar4", "archive", "application/vnd.rar", "high"),
-    ),
-    (
-        b"Rar!\x1a\x07\x01\x00",
-        0,
-        Detection("rar5", "archive", "application/vnd.rar", "high"),
-    ),
-    (
-        b"MSCF",
-        0,
-        Detection("cab", "archive", "application/vnd.ms-cab-compressed", "high"),
-    ),
-    (
-        b"**ACE**",
-        0,
-        Detection("ace", "archive", "application/x-ace-compressed", "high"),
-    ),
+    (b"7z\xbc\xaf\x27\x1c", 0, Detection("7z", "archive", "application/x-7z-compressed", "high")),
+    (b"Rar!\x1a\x07\x00", 0, Detection("rar4", "archive", "application/vnd.rar", "high")),
+    (b"Rar!\x1a\x07\x01\x00", 0, Detection("rar5", "archive", "application/vnd.rar", "high")),
+    (b"MSCF", 0, Detection("cab", "archive", "application/vnd.ms-cab-compressed", "high")),
+    (b"**ACE**", 0, Detection("ace", "archive", "application/x-ace-compressed", "high")),
     (b"!<arch>\n", 0, Detection("ar/deb", "archive", "application/x-archive", "high")),
     (b"\xed\xab\xee\xdb", 0, Detection("rpm", "archive", "application/x-rpm", "high")),
     (b"070701", 0, Detection("cpio (newc)", "archive", "application/x-cpio", "high")),
@@ -140,46 +119,18 @@ _MAGIC_TABLE: list[tuple[bytes, int, Detection]] = [
     (b"070707", 0, Detection("cpio (odc)", "archive", "application/x-cpio", "high")),
     (b"xar!", 0, Detection("xar", "archive", "application/x-xar", "high")),
     (b"ustar", 257, Detection("tar", "archive", "application/x-tar", "high")),
-    (
-        b"CD001",
-        0x8001,
-        Detection("iso9660", "archive", "application/x-iso9660-image", "high"),
-    ),
+    (b"CD001", 0x8001, Detection("iso9660", "archive", "application/x-iso9660-image", "high")),
     (b"\x1f\x8b", 0, Detection("gzip", "stream", "application/gzip", "high")),
-    (
-        b"\x1f\x9d",
-        0,
-        Detection("compress (.Z)", "stream", "application/x-compress", "high"),
-    ),
+    (b"\x1f\x9d", 0, Detection("compress (.Z)", "stream", "application/x-compress", "high")),
     (b"BZh", 0, Detection("bzip2", "stream", "application/x-bzip2", "high")),
     (b"\xfd7zXZ\x00", 0, Detection("xz", "stream", "application/x-xz", "high")),
     (b"\x28\xb5\x2f\xfd", 0, Detection("zstd", "stream", "application/zstd", "high")),
-    (
-        b"\x04\x22\x4d\x18",
-        0,
-        Detection("lz4 frame", "stream", "application/x-lz4", "high"),
-    ),
-    (
-        b"\x02\x21\x4c\x18",
-        0,
-        Detection("lz4 legacy", "stream", "application/x-lz4", "medium"),
-    ),
+    (b"\x04\x22\x4d\x18", 0, Detection("lz4 frame", "stream", "application/x-lz4", "high")),
+    (b"\x02\x21\x4c\x18", 0, Detection("lz4 legacy", "stream", "application/x-lz4", "medium")),
     (b"BZ3v1", 0, Detection("bzip3", "stream", "application/x-bzip3", "high")),
-    (
-        b"\xff\x06\x00\x00sNaPpY",
-        0,
-        Detection("snappy (framed)", "stream", "application/x-snappy-framed", "high"),
-    ),
-    (
-        b"\x80\x04",
-        0,
-        Detection("pickle proto 4", "serialized", "application/x-python-pickle", "low"),
-    ),
-    (
-        b"\x80\x05",
-        0,
-        Detection("pickle proto 5", "serialized", "application/x-python-pickle", "low"),
-    ),
+    (b"\xff\x06\x00\x00sNaPpY", 0, Detection("snappy (framed)", "stream", "application/x-snappy-framed", "high")),
+    (b"\x80\x04", 0, Detection("pickle proto 4", "serialized", "application/x-python-pickle", "low")),
+    (b"\x80\x05", 0, Detection("pickle proto 5", "serialized", "application/x-python-pickle", "low")),
 ]
 
 
@@ -307,8 +258,7 @@ def _build_decompressors() -> dict[str, Callable[[bytes], bytes]]:
 
 
 def _hint_boost_order(
-    methods: dict[str, Callable[[bytes], bytes]],
-    hint: Detection,
+    methods: dict[str, Callable[[bytes], bytes]], hint: Detection
 ) -> dict[str, Callable[[bytes], bytes]]:
     if hint.kind == "unknown":
         return methods
@@ -344,10 +294,7 @@ def try_stream_decompressors(data: bytes, hint: Detection) -> bool:
             out = func(data)
             if out and len(out) < len(data) * 10:
                 print(f"  SUCCESS: {name} decoded {len(out)} bytes.\n")
-                _register(
-                    name,
-                    (lambda p, blob=out, n=name: extract_stream(n, blob, p.name)),
-                )
+                _register(name, (lambda p, blob=out, n=name: extract_stream(n, blob, p.name)))
                 success = True
             else:
                 print(f"  FAILED: {name} produced {len(out or b'')} bytes (suspicious ratio).\n")

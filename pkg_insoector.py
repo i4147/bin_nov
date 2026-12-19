@@ -5,49 +5,38 @@ pkg_inspector.py — unified Python package analysis toolkit.
 Merged from a collection of one-off scripts that all inspect Python
 site-packages / installed distributions on Linux / Termux.
 
-Usage
------
-    python pkg_inspector.py <subcommand> [options]
-    python pkg_inspector.py --help
-    python pkg_inspector.py <subcommand> --help
+Usage ----- python pkg_inspector.py <subcommand> [options] python
+pkg_inspector.py --help python pkg_inspector.py <subcommand> --help
 
-Subcommands
------------
-    duplicates        Find packages installed in both system & user site-packages
-    multi-version     Find packages with more than one installed version
-    missing-scripts   Check that declared console-scripts actually exist in bin/
-    entrypoints       Analyze entry_points.txt / console-script presence
-    binary            List packages containing compiled extensions (non-pure)
-    orphans           Detect files in site-packages not owned by any distribution
-    small             List packages whose total install size is under a threshold
-    zpkg-list         List pure, single-top-level, user-site packages
-    git-urls          Extract git repository URLs for every installed package
-    save-deb          Dump installed dpkg binary package names
-    save-keys         Extract "pkgname" keys from a JSON file
-    rename-node       Rename "@scope/foo/package" dirs to safe filesystem names
+Subcommands ----------- duplicates Find packages installed in both
+system & user site-packages multi-version Find packages with more than
+one installed version missing-scripts Check that declared
+console-scripts actually exist in bin/ entrypoints Analyze
+entry_points.txt / console-script presence binary List packages
+containing compiled extensions (non-pure) orphans Detect files in
+site-packages not owned by any distribution small List packages whose
+total install size is under a threshold zpkg-list List pure,
+single-top-level, user-site packages git-urls Extract git repository
+URLs for every installed package save-deb Dump installed dpkg binary
+package names save-keys Extract "pkgname" keys from a JSON file
+rename-node Rename "@scope/foo/package" dirs to safe filesystem names
 
-Original → merged mapping
--------------------------
-    check_duplicate_packages.py  -> duplicates --method dist-info
-    check_pkgs_site.py           -> duplicates --method metadata
-    distinfo.py                  -> multi-version
-    check_missing_scripts.py     -> missing-scripts
-    havebin.py                   -> entrypoints --mode pip-show
-    list_pkgs_with_script.py     -> entrypoints --mode list-with-script --user-only
-    list_noscript_pkgs.py        -> entrypoints --mode list-no-script   --user-only
-    no_entry_point.py            -> entrypoints --mode classify --system-only
-    pkgs_with_entry_points.py    -> entrypoints --mode classify --write-files
-    find_binary_pkgs.py          -> binary
-    list_nonpure.py              -> binary --user-only
-    purenotpure.py               -> binary --split
-    savepkgspure_notpure.py      -> binary --split
-    detect_orphan_files.py       -> orphans
-    get_small_pkgs.py            -> small --threshold 1048576
-    list_pkgs_to_zpkg.py         -> zpkg-list
-    xpkgs_git_repo.py            -> git-urls
-    saveinstalledpkgs.py         -> save-deb
-    savekeys.py                  -> save-keys INPUT
-    ren_node_pkgs.py             -> rename-node
+Original → merged mapping -------------------------
+check_duplicate_packages.py -> duplicates --method dist-info
+check_pkgs_site.py -> duplicates --method metadata distinfo.py ->
+multi-version check_missing_scripts.py -> missing-scripts havebin.py
+-> entrypoints --mode pip-show list_pkgs_with_script.py -> entrypoints
+--mode list-with-script --user-only list_noscript_pkgs.py ->
+entrypoints --mode list-no-script --user-only no_entry_point.py ->
+entrypoints --mode classify --system-only pkgs_with_entry_points.py ->
+entrypoints --mode classify --write-files find_binary_pkgs.py ->
+binary list_nonpure.py -> binary --user-only purenotpure.py -> binary
+--split savepkgspure_notpure.py -> binary --split
+detect_orphan_files.py -> orphans get_small_pkgs.py -> small
+--threshold 1048576 list_pkgs_to_zpkg.py -> zpkg-list
+xpkgs_git_repo.py -> git-urls saveinstalledpkgs.py -> save-deb
+savekeys.py -> save-keys INPUT ren_node_pkgs.py -> rename-node
+
 """
 
 from __future__ import annotations
@@ -69,13 +58,7 @@ from pathlib import Path
 from typing import Iterable, Iterator, Sequence
 
 BINARY_EXTS: tuple[str, ...] = (".so", ".pyd", ".dll", ".dylib")
-GIT_HOSTS: tuple[str, ...] = (
-    "github.com",
-    "gitlab.com",
-    "bitbucket.org",
-    "sourcehut.org",
-    "codeberg.org",
-)
+GIT_HOSTS: tuple[str, ...] = ("github.com", "gitlab.com", "bitbucket.org", "sourcehut.org", "codeberg.org")
 
 
 def system_site_dirs() -> list[Path]:
@@ -372,10 +355,7 @@ def cmd_missing_scripts(args: argparse.Namespace) -> int:
 def _entrypoints_pip_show(_: argparse.Namespace) -> int:
     try:
         r = subprocess.run(
-            [sys.executable, "-m", "pip", "list", "--format=json"],
-            capture_output=True,
-            text=True,
-            check=True,
+            [sys.executable, "-m", "pip", "list", "--format=json"], capture_output=True, text=True, check=True
         )
         pkgs = [p["name"] for p in json.loads(r.stdout)]
     except Exception as e:
@@ -388,10 +368,7 @@ def _entrypoints_pip_show(_: argparse.Namespace) -> int:
         print(f"[{i}/{total}] {name}...", end="\r", flush=True)
         try:
             r = subprocess.run(
-                [sys.executable, "-m", "pip", "show", "-f", name],
-                capture_output=True,
-                text=True,
-                check=True,
+                [sys.executable, "-m", "pip", "show", "-f", name], capture_output=True, text=True, check=True
             )
         except Exception:
             continue
@@ -721,10 +698,7 @@ def cmd_zpkg_list(args: argparse.Namespace) -> int:
 def cmd_git_urls(args: argparse.Namespace) -> int:
     try:
         r = subprocess.run(
-            [sys.executable, "-m", "pip", "list", "--format=json"],
-            capture_output=True,
-            text=True,
-            check=True,
+            [sys.executable, "-m", "pip", "list", "--format=json"], capture_output=True, text=True, check=True
         )
         pkgs = [p["name"] for p in json.loads(r.stdout)]
     except Exception as e:
@@ -736,12 +710,7 @@ def cmd_git_urls(args: argparse.Namespace) -> int:
     for i, name in enumerate(pkgs, 1):
         print(f"[{i}/{total}] {name}...", end="\r", flush=True)
         try:
-            r = subprocess.run(
-                [sys.executable, "-m", "pip", "show", name],
-                capture_output=True,
-                text=True,
-                check=True,
-            )
+            r = subprocess.run([sys.executable, "-m", "pip", "show", name], capture_output=True, text=True, check=True)
         except Exception:
             result[name] = None
             continue
@@ -786,11 +755,7 @@ def cmd_git_urls(args: argparse.Namespace) -> int:
     out.write_text(
         json.dumps(
             {
-                "summary": {
-                    "total": len(result),
-                    "with_git_url": with_url,
-                    "without_git_url": len(result) - with_url,
-                },
+                "summary": {"total": len(result), "with_git_url": with_url, "without_git_url": len(result) - with_url},
                 "packages": result,
             },
             indent=2,
@@ -804,12 +769,7 @@ def cmd_git_urls(args: argparse.Namespace) -> int:
 
 def cmd_save_deb(args: argparse.Namespace) -> int:
     try:
-        r = subprocess.run(
-            ["dpkg-query", "-W", "-f=${binary:Package}\n"],
-            capture_output=True,
-            text=True,
-            check=True,
-        )
+        r = subprocess.run(["dpkg-query", "-W", "-f=${binary:Package}\n"], capture_output=True, text=True, check=True)
     except FileNotFoundError:
         print("dpkg-query not found. Are you on a Debian-based system?", file=sys.stderr)
         return 1
@@ -845,10 +805,7 @@ def cmd_save_keys(args: argparse.Namespace) -> int:
     keys: list[str] = []
     for i, item in enumerate(items):
         if not isinstance(item, dict):
-            print(
-                f"Warning: item at index {i} is not an object, skipping",
-                file=sys.stderr,
-            )
+            print(f"Warning: item at index {i} is not an object, skipping", file=sys.stderr)
             continue
         if "pkgname" not in item:
             print(f"Warning: item at index {i} lacks 'pkgname', skipping", file=sys.stderr)
@@ -924,27 +881,11 @@ def build_parser() -> argparse.ArgumentParser:
 
     # entrypoints
     sp = sub.add_parser("entrypoints", help="Analyze entry_points.txt / console-script presence.")
-    sp.add_argument(
-        "--mode",
-        required=True,
-        choices=("list-with-script", "list-no-script", "pip-show", "classify"),
-    )
+    sp.add_argument("--mode", required=True, choices=("list-with-script", "list-no-script", "pip-show", "classify"))
     grp = sp.add_mutually_exclusive_group()
-    grp.add_argument(
-        "--user-only",
-        action="store_true",
-        help="Scan only the user site-packages directory.",
-    )
-    grp.add_argument(
-        "--system-only",
-        action="store_true",
-        help="Scan only system site-packages directories.",
-    )
-    sp.add_argument(
-        "--write-files",
-        action="store_true",
-        help="classify mode: write noep_pure.txt / ep_*.txt etc.",
-    )
+    grp.add_argument("--user-only", action="store_true", help="Scan only the user site-packages directory.")
+    grp.add_argument("--system-only", action="store_true", help="Scan only system site-packages directories.")
+    sp.add_argument("--write-files", action="store_true", help="classify mode: write noep_pure.txt / ep_*.txt etc.")
     sp.set_defaults(func=cmd_entrypoints)
 
     # binary
@@ -952,21 +893,11 @@ def build_parser() -> argparse.ArgumentParser:
     grp = sp.add_mutually_exclusive_group()
     grp.add_argument("--user-only", action="store_true")
     grp.add_argument("--system-only", action="store_true")
-    sp.add_argument(
-        "--split",
-        action="store_true",
-        help="Write pure.txt + notpure.txt instead of printing.",
-    )
+    sp.add_argument("--split", action="store_true", help="Write pure.txt + notpure.txt instead of printing.")
     sp.add_argument("-o", "--output", metavar="FILE", help="Write non-pure package list to FILE.")
+    sp.add_argument("--pure-output", default="pure.txt", help="--split: pure list filename (default: pure.txt).")
     sp.add_argument(
-        "--pure-output",
-        default="pure.txt",
-        help="--split: pure list filename (default: pure.txt).",
-    )
-    sp.add_argument(
-        "--nonpure-output",
-        default="notpure.txt",
-        help="--split: non-pure list filename (default: notpure.txt).",
+        "--nonpure-output", default="notpure.txt", help="--split: non-pure list filename (default: notpure.txt)."
     )
     sp.set_defaults(func=cmd_binary)
 
@@ -975,27 +906,14 @@ def build_parser() -> argparse.ArgumentParser:
     sp.add_argument("-v", "--verbose", action="store_true", help="Show file sizes.")
     sp.add_argument("-e", "--export", action="store_true", help="Write results as JSON.")
     sp.add_argument(
-        "-o",
-        "--output",
-        default="orphan_files.json",
-        help="JSON export path (default: orphan_files.json).",
+        "-o", "--output", default="orphan_files.json", help="JSON export path (default: orphan_files.json)."
     )
     sp.set_defaults(func=cmd_orphans)
 
     # small
     sp = sub.add_parser("small", help="List packages smaller than a threshold.")
-    sp.add_argument(
-        "--threshold",
-        type=int,
-        default=1024 * 1024,
-        help="Size threshold in bytes (default: 1 MiB).",
-    )
-    sp.add_argument(
-        "-o",
-        "--output",
-        metavar="FILE",
-        help="Write package names (one per line) to FILE.",
-    )
+    sp.add_argument("--threshold", type=int, default=1024 * 1024, help="Size threshold in bytes (default: 1 MiB).")
+    sp.add_argument("-o", "--output", metavar="FILE", help="Write package names (one per line) to FILE.")
     sp.set_defaults(func=cmd_small)
 
     # zpkg-list
@@ -1027,11 +945,7 @@ def build_parser() -> argparse.ArgumentParser:
     # rename-node
     sp = sub.add_parser("rename-node", help="Rename node_modules .../package dirs safely.")
     sp.add_argument("--root", help="Root directory to scan (default: cwd).")
-    sp.add_argument(
-        "--dry-run",
-        action="store_true",
-        help="Show what would be renamed without touching anything.",
-    )
+    sp.add_argument("--dry-run", action="store_true", help="Show what would be renamed without touching anything.")
     sp.set_defaults(func=cmd_rename_node)
 
     return p

@@ -1,11 +1,16 @@
 #!/data/data/com.termux/files/usr/bin/env python
 """
-Generate a multi-threaded LZ4 compression/decompression CLI tool with the following spec:
-- Use multiprocessing.Pool.apply_async with a fixed pool of 8 workers for parallel chunk compression.
-- Provide compress mode (default) that compresses files >=1KB and non-compressed extensions in CWD, and tars+compresses directories to .tar.lz4.
-- Provide decompress mode that extracts .tar.lz4 archives and decompresses .lz4 files.
-- Use LZ4 max compression (level 9, high_compression, block size 4MB, block_linked, content_checksum).
-- Use pathlib for all path handling, loguru for logging, full strict type hints, and no CLI args controlling parallelism.
+Generate a multi-threaded LZ4 compression/decompression CLI tool with
+the following spec: - Use multiprocessing.Pool.apply_async with a
+fixed pool of 8 workers for parallel chunk compression. - Provide
+compress mode (default) that compresses files >=1KB and non-compressed
+extensions in CWD, and tars+compresses directories to .tar.lz4. -
+Provide decompress mode that extracts .tar.lz4 archives and
+decompresses .lz4 files. - Use LZ4 max compression (level 9,
+high_compression, block size 4MB, block_linked, content_checksum). -
+Use pathlib for all path handling, loguru for logging, full strict
+type hints, and no CLI args controlling parallelism.
+
 """
 
 from __future__ import annotations
@@ -28,17 +33,7 @@ CHUNK_SIZE: Final[int] = 524288
 CHUNK_SIZE_SMALL: Final[int] = 32768
 LZ4_COMPRESS_LEVEL: Final[int] = 9
 LZ4_ACCELERATION: Final[int] = 1
-COMPRESSED_EXTENSIONS: Final[tuple[str, ...]] = (
-    ".lz4",
-    ".xz",
-    ".gz",
-    ".bz2",
-    ".br",
-    ".zst",
-    ".7z",
-    ".zip",
-    ".rar",
-)
+COMPRESSED_EXTENSIONS: Final[tuple[str, ...]] = (".lz4", ".xz", ".gz", ".bz2", ".br", ".zst", ".7z", ".zip", ".rar")
 MIN_COMPRESS_SIZE: Final[int] = 1024
 
 
@@ -405,18 +400,8 @@ LZ4 Settings:
         """,
     )
     group = parser.add_mutually_exclusive_group()
-    group.add_argument(
-        "-c",
-        "--compress",
-        action="store_true",
-        help="Compress files and folders with LZ4 (default)",
-    )
-    group.add_argument(
-        "-d",
-        "--decompress",
-        action="store_true",
-        help="Decompress .lz4 and .tar.lz4 files",
-    )
+    group.add_argument("-c", "--compress", action="store_true", help="Compress files and folders with LZ4 (default)")
+    group.add_argument("-d", "--decompress", action="store_true", help="Decompress .lz4 and .tar.lz4 files")
     args = parser.parse_args()
     mode = "decompress" if args.decompress else "compress"
     try:

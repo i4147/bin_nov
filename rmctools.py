@@ -2,39 +2,34 @@
 """
 merged.py — unified Python source cleaner.
 
-Merges the behaviour of 11 near-duplicate scripts:
-    aremci.py  clean_py.py  cleanpy2.py  cormc.py  grmc.py
-    jtc.py     jtc2.py      pyjtc.py     rmco.py   rmmc.py    rrmc.py
+Merges the behaviour of 11 near-duplicate scripts: aremci.py
+clean_py.py cleanpy2.py cormc.py grmc.py jtc.py jtc2.py pyjtc.py
+rmco.py rmmc.py rrmc.py
 
 Usage:
-    python merged.py <command> [options] [paths...]
+    python merged.py <command> [options] [paths...] Commands: libcst
+    Strip comments/docstrings with libcst. ast Strip
+    comments/docstrings using ast + ast.unparse (or astor). regex
+    Regex-based comment/string stripping (multi-language). unused
+    Remove unused functions/classes/variables/imports. jtc Wrapper
+    around the external 'just-the-code' CLI.
+    Original-script -> invocation mapping
+    ------------------------------------- aremci.py -> python
+    merged.py libcst --no-shebang --no-file-comments
+    --no-module-docstring --backup cleanpy2.py -> python merged.py
+    libcst --preserve-module-docstring grmc.py -> python merged.py
+    libcst rrmc.py -> python merged.py libcst cormc.py -> python
+    merged.py ast --unparser ast rmco.py -> python merged.py ast
+    --unparser astor --keep-noqa clean_py.py -> python merged.py
+    unused [--dry-run] pyjtc.py -> python merged.py regex --lang py
+    --inplace rmmc.py -> python merged.py regex --hash-only --inplace
+    jtc.py -> python merged.py jtc --language python jtc2.py -> python
+    merged.py jtc --language auto <single-file> Third-party
+    dependencies (only required by the subcommands that use them): *
+    libcst – required by `libcst` subcommand * astor – required by
+    `ast --unparser=astor` * loguru – optional; falls back to stdlib
+    logging * just-the-code CLI – required by the `jtc` subcommand
 
-Commands:
-    libcst   Strip comments/docstrings with libcst.
-    ast      Strip comments/docstrings using ast + ast.unparse (or astor).
-    regex    Regex-based comment/string stripping (multi-language).
-    unused   Remove unused functions/classes/variables/imports.
-    jtc      Wrapper around the external 'just-the-code' CLI.
-
-Original-script -> invocation mapping
--------------------------------------
-    aremci.py     ->  python merged.py libcst  --no-shebang --no-file-comments --no-module-docstring --backup
-    cleanpy2.py   ->  python merged.py libcst  --preserve-module-docstring
-    grmc.py       ->  python merged.py libcst
-    rrmc.py       ->  python merged.py libcst
-    cormc.py      ->  python merged.py ast    --unparser ast
-    rmco.py       ->  python merged.py ast    --unparser astor --keep-noqa
-    clean_py.py   ->  python merged.py unused [--dry-run]
-    pyjtc.py      ->  python merged.py regex  --lang py --inplace
-    rmmc.py       ->  python merged.py regex  --hash-only --inplace
-    jtc.py        ->  python merged.py jtc    --language python
-    jtc2.py       ->  python merged.py jtc    --language auto <single-file>
-
-Third-party dependencies (only required by the subcommands that use them):
-    * libcst   – required by `libcst` subcommand
-    * astor    – required by `ast --unparser=astor`
-    * loguru   – optional; falls back to stdlib logging
-    * just-the-code CLI – required by the `jtc` subcommand
 """
 
 from __future__ import annotations
@@ -118,9 +113,7 @@ def _looks_like_python_script(path: Path) -> bool:
 
 
 def gather_python_files(
-    paths: Sequence[str | Path],
-    excludes: Iterable[str] = DEFAULT_EXCLUDES,
-    include_shebang_scripts: bool = False,
+    paths: Sequence[str | Path], excludes: Iterable[str] = DEFAULT_EXCLUDES, include_shebang_scripts: bool = False
 ) -> list[Path]:
     excl = {e.lower() for e in excludes}
     seen: set[Path] = set()
@@ -155,11 +148,7 @@ def write_text_preserving_newlines(path: Path, text: str, encoding: str = "utf-8
     path.write_text(text, encoding=encoding, newline="\n")
 
 
-def run_parallel(
-    func: Callable[[Path], object],
-    files: Sequence[Path],
-    workers: int,
-) -> list[tuple[Path, object]]:
+def run_parallel(func: Callable[[Path], object], files: Sequence[Path], workers: int) -> list[tuple[Path, object]]:
     if not files:
         return []
     workers = max(1, min(workers, len(files)))
@@ -309,18 +298,8 @@ if _HAS_LIBCST:
         error: str | None
         changed: bool
 
-    def _libcst_process_file(
-        args: tuple[
-            Path,
-            bool,
-            bool,
-            bool,
-            bool,
-            bool,
-            bool,
-            bool,  # options
-        ],
-    ) -> _LibCSTResult:
+    # options
+    def _libcst_process_file(args: tuple[Path, bool, bool, bool, bool, bool, bool, bool]) -> _LibCSTResult:
         (
             path,
             strip_comments,
@@ -375,10 +354,7 @@ if _HAS_LIBCST:
 
     def cmd_libcst(args: argparse.Namespace) -> int:
         if not _HAS_LIBCST:
-            print(
-                "Error: 'libcst' is required for this subcommand. pip install libcst",
-                file=sys.stderr,
-            )
+            print("Error: 'libcst' is required for this subcommand. pip install libcst", file=sys.stderr)
             return 2
         files = gather_python_files(args.paths, args.exclude, include_shebang_scripts=True)
         if not files:
@@ -601,15 +577,7 @@ def cmd_ast(args: argparse.Namespace) -> int:
     print(f"Processing {len(files)} Python file(s) with ast ({args.unparser}) ...")
 
     jobs = [
-        (
-            f,
-            args.unparser,
-            not args.no_shebang,
-            not args.no_file_comments,
-            args.keep_noqa,
-            args.dry_run,
-        )
-        for f in files
+        (f, args.unparser, not args.no_shebang, not args.no_file_comments, args.keep_noqa, args.dry_run) for f in files
     ]
 
     ctx = mp.get_context("spawn")
@@ -635,14 +603,7 @@ def cmd_ast(args: argparse.Namespace) -> int:
     return 2 if errs else 0
 
 
-_LANG_EXTS: dict[str, str] = {
-    "c": "c",
-    "cpp": "cpp",
-    "h": "h",
-    "hpp": "hpp",
-    "py": "py",
-    "sh": "sh",
-}
+_LANG_EXTS: dict[str, str] = {"c": "c", "cpp": "cpp", "h": "h", "hpp": "hpp", "py": "py", "sh": "sh"}
 
 
 def _regex_strip_text(src: str, ext: str, keep_strings: bool) -> str:
@@ -1000,10 +961,7 @@ def cmd_jtc(args: argparse.Namespace) -> int:
 def _add_common_options(p: argparse.ArgumentParser) -> None:
     p.add_argument("paths", nargs="*", default=["."], help="Files or directories (default: cwd).")
     p.add_argument(
-        "--workers",
-        type=int,
-        default=DEFAULT_WORKERS,
-        help=f"Worker processes (default: {DEFAULT_WORKERS}).",
+        "--workers", type=int, default=DEFAULT_WORKERS, help=f"Worker processes (default: {DEFAULT_WORKERS})."
     )
     p.add_argument(
         "--exclude",
@@ -1016,60 +974,37 @@ def _add_common_options(p: argparse.ArgumentParser) -> None:
 
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
-        prog="merged.py",
-        description="Unified Python comment/docstring/unused-code cleaner.",
+        prog="merged.py", description="Unified Python comment/docstring/unused-code cleaner."
     )
     sub = parser.add_subparsers(dest="command", required=True)
 
-    p_libcst = sub.add_parser(
-        "libcst",
-        help="Strip comments/docstrings using libcst (aremci/cleanpy2/grmc/rrmc).",
-    )
+    p_libcst = sub.add_parser("libcst", help="Strip comments/docstrings using libcst (aremci/cleanpy2/grmc/rrmc).")
     _add_common_options(p_libcst)
     p_libcst.add_argument("--no-comments", action="store_true", help="Do not remove comments.")
     p_libcst.add_argument("--no-docstrings", action="store_true", help="Do not remove docstrings.")
     p_libcst.add_argument("--no-shebang", action="store_true", help="Also strip a leading #! line.")
     p_libcst.add_argument(
-        "--no-file-comments",
-        action="store_true",
-        help="Also strip # fmt:, # type:, # coding:, # encoding: comments.",
+        "--no-file-comments", action="store_true", help="Also strip # fmt:, # type:, # coding:, # encoding: comments."
     )
+    p_libcst.add_argument("--preserve-module-docstring", action="store_true", help="Keep the module-level docstring.")
     p_libcst.add_argument(
-        "--preserve-module-docstring",
-        action="store_true",
-        help="Keep the module-level docstring.",
-    )
-    p_libcst.add_argument(
-        "--no-binary-guard",
-        action="store_true",
-        help="Do not special-case bytes-literals when stripping docstrings.",
+        "--no-binary-guard", action="store_true", help="Do not special-case bytes-literals when stripping docstrings."
     )
     p_libcst.set_defaults(func=cmd_libcst)
 
-    p_ast = sub.add_parser(
-        "ast",
-        help="Strip comments/docstrings using ast + ast.unparse (cormc) or astor (rmco).",
-    )
+    p_ast = sub.add_parser("ast", help="Strip comments/docstrings using ast + ast.unparse (cormc) or astor (rmco).")
     _add_common_options(p_ast)
     p_ast.add_argument(
-        "--unparser",
-        choices=("ast", "astor"),
-        default="ast",
-        help="Source unparser backend (default: ast).",
+        "--unparser", choices=("ast", "astor"), default="ast", help="Source unparser backend (default: ast)."
     )
     p_ast.add_argument("--no-shebang", action="store_true", help="Do not preserve the shebang line.")
     p_ast.add_argument(
-        "--no-file-comments",
-        action="store_true",
-        help="Do not preserve # fmt:/# type:/# coding:/# encoding: comments.",
+        "--no-file-comments", action="store_true", help="Do not preserve # fmt:/# type:/# coding:/# encoding: comments."
     )
     p_ast.add_argument("--keep-noqa", action="store_true", help="Attempt to preserve # noqa comments.")
     p_ast.set_defaults(func=cmd_ast)
 
-    p_reg = sub.add_parser(
-        "regex",
-        help="Regex-based stripping (pyjtc for multi-lang, rmmc for '#...' only).",
-    )
+    p_reg = sub.add_parser("regex", help="Regex-based stripping (pyjtc for multi-lang, rmmc for '#...' only).")
     _add_common_options(p_reg)
     p_reg.add_argument(
         "--lang",
@@ -1077,15 +1012,9 @@ def build_parser() -> argparse.ArgumentParser:
         default="py",
         help="Language (default: py).",
     )
+    p_reg.add_argument("--keep-strings", action="store_true", help="Do NOT remove string literals (pyjtc -s).")
     p_reg.add_argument(
-        "--keep-strings",
-        action="store_true",
-        help="Do NOT remove string literals (pyjtc -s).",
-    )
-    p_reg.add_argument(
-        "--hash-only",
-        action="store_true",
-        help="rmmc mode: only strip '#...' and collapse blank lines.",
+        "--hash-only", action="store_true", help="rmmc mode: only strip '#...' and collapse blank lines."
     )
     p_reg.set_defaults(func=cmd_regex)
 

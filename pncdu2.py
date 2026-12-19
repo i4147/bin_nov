@@ -131,26 +131,10 @@ class VFile:
 
 
 class Node:
-    __slots__ = (
-        "children",
-        "du",
-        "errs",
-        "items",
-        "kind",
-        "link",
-        "name",
-        "own_du",
-        "size",
-    )
+    __slots__ = ("children", "du", "errs", "items", "kind", "link", "name", "own_du", "size")
 
     def __init__(
-        self,
-        name: str,
-        kind: Kind,
-        size: int = 0,
-        du: int = 0,
-        own_du: int = 0,
-        link: str | None = None,
+        self, name: str, kind: Kind, size: int = 0, du: int = 0, own_du: int = 0, link: str | None = None
     ) -> None:
         self.name: str = name
         self.kind: Kind = kind
@@ -294,13 +278,7 @@ def build(events: Iterable[Event], label: str) -> tuple[Node, list[str]]:
     errors: list[str] = []
     for ev in events:
         if isinstance(ev, Open):
-            node: Node = Node(
-                ev.name,
-                ev.kind,
-                ev.own_size if ev.kind is Kind.DIR else 0,
-                ev.own_du,
-                ev.own_du,
-            )
+            node: Node = Node(ev.name, ev.kind, ev.own_size if ev.kind is Kind.DIR else 0, ev.own_du, ev.own_du)
             if not stack and root is None:
                 root = node
             stack.append(node)
@@ -321,10 +299,7 @@ def build(events: Iterable[Event], label: str) -> tuple[Node, list[str]]:
                 errors.append(full)
                 fold(stack[-1], leaf)
             else:
-                fold(
-                    stack[-1],
-                    Node(ev.name, ev.kind, ev.size, ev.du, link=ev.link),
-                )
+                fold(stack[-1], Node(ev.name, ev.kind, ev.size, ev.du, link=ev.link))
         elif isinstance(ev, Close):
             if not stack:
                 continue
@@ -400,12 +375,7 @@ def load_nested(
 
 
 def load_tar(
-    src: IO[bytes],
-    label: str,
-    children: dict[str, VDir | VFile],
-    o: ScanOpts,
-    depth_arch: int,
-    errors: list[str],
+    src: IO[bytes], label: str, children: dict[str, VDir | VFile], o: ScanOpts, depth_arch: int, errors: list[str]
 ) -> None:
 
     count: int = 0
@@ -447,12 +417,7 @@ def load_tar(
 
 
 def load_zip(
-    src: IO[bytes],
-    label: str,
-    children: dict[str, VDir | VFile],
-    o: ScanOpts,
-    depth_arch: int,
-    errors: list[str],
+    src: IO[bytes], label: str, children: dict[str, VDir | VFile], o: ScanOpts, depth_arch: int, errors: list[str]
 ) -> None:
 
     count: int = 0
@@ -530,11 +495,7 @@ def walk_archive(path: Path, size: int, on_disk_du: int, o: ScanOpts, depth_arch
 
 
 def walk_dir(
-    path: Path,
-    o: ScanOpts,
-    seen: set[tuple[int, int]],
-    depth_arch: int,
-    info: ChildInfo | None = None,
+    path: Path, o: ScanOpts, seen: set[tuple[int, int]], depth_arch: int, info: ChildInfo | None = None
 ) -> Iterator[Event]:
     if info is None:
         info = classify(path, o)
@@ -564,12 +525,7 @@ def walk_dir(
 def plan_split(root: Path, root_st: os.stat_result, o: ScanOpts, budget: int) -> tuple[Node, list[Task], list[str]]:
     errors: list[str] = []
     seen: set[tuple[int, int]] = set()
-    root_node: Node = Node(
-        root.name or str(root),
-        Kind.DIR,
-        root_st.st_size,
-        getattr(root_st, "st_blocks", 0) * 512,
-    )
+    root_node: Node = Node(root.name or str(root), Kind.DIR, root_st.st_size, getattr(root_st, "st_blocks", 0) * 512)
     tasks: list[Task] = []
     queue: list[tuple[Node, Path]] = [(root_node, root)]
     expansions: int = 0
@@ -594,10 +550,7 @@ def plan_split(root: Path, root_st: os.stat_result, o: ScanOpts, budget: int) ->
                 elif info.kind is Kind.FILE and info.flavor and o.max_arch_depth >= 1 and info.size <= o.max_arch_size:
                     tasks.append(Task(str(child), info.flavor, parent))
                 else:
-                    fold(
-                        parent,
-                        Node(child.name, info.kind, info.size, info.du, link=info.link),
-                    )
+                    fold(parent, Node(child.name, info.kind, info.size, info.du, link=info.link))
         except OSError as e:
             errors.append(f"{dpath}: {e.strerror or e}")
     for parent, dpath in queue:
@@ -674,14 +627,7 @@ def rehydrate(w: Wire, label: str) -> tuple[Node, list[str]]:
             fold(stack[-1], leaf)
             continue
         if kind in (Kind.DIR, Kind.VDIR, Kind.ARCHIVE):
-            node = Node(
-                name,
-                kind,
-                value if kind is Kind.DIR else 0,
-                alloc,
-                alloc,
-                link,
-            )
+            node = Node(name, kind, value if kind is Kind.DIR else 0, alloc, alloc, link)
             if not stack and root is None:
                 root = node
             stack.append(node)
@@ -719,12 +665,7 @@ def run_task(path_str: str, flavor: str, o: ScanOpts) -> Wire:
 def progress(done: int, total: int, items: int, label: str, quiet: bool) -> None:
     if quiet:
         return
-    print(
-        f"\r{APP}: scanning {label}: {done}/{total} subtrees, {items:,} items",
-        end="",
-        file=sys.stderr,
-        flush=True,
-    )
+    print(f"\r{APP}: scanning {label}: {done}/{total} subtrees, {items:,} items", end="", file=sys.stderr, flush=True)
 
 
 def progress_end(quiet: bool) -> None:
@@ -843,8 +784,7 @@ def rows(node: Node, depth: int, o: RenderOpts) -> Iterator[str]:
     if o.maxdepth and depth > o.maxdepth:
         return
     order: list[Node] = sorted(
-        node.children,
-        key=(lambda c: c.name) if o.by_name else (lambda c: (-metric(c, o), c.name)),
+        node.children, key=(lambda c: c.name) if o.by_name else (lambda c: (-metric(c, o), c.name))
     )
     top: int = max((metric(c, o) for c in order if c.kind is not Kind.ERR), default=0)
     for c in order:
@@ -882,11 +822,7 @@ def render(res: ScanResult, label: str, o: RenderOpts) -> Iterator[str]:
 def export_ncdu(root: Node, out: Path, label: str) -> None:
 
     def info(n: Node, name: str) -> dict[str, Any]:
-        d: dict[str, Any] = {
-            "name": name or "[error]",
-            "asize": n.size,
-            "dsize": n.du,
-        }
+        d: dict[str, Any] = {"name": name or "[error]", "asize": n.size, "dsize": n.du}
         if n.kind is Kind.LINK or n.kind is Kind.VLINK:
             d["notreg"] = True
         if n.kind is Kind.ERR:
@@ -927,54 +863,20 @@ def build_parser() -> argparse.ArgumentParser:
         ),
     )
     p.add_argument("-v", "--version", action="version", version=f"{APP} {VERSION}")
+    p.add_argument("root", nargs="?", default=".", type=Path, help="directory or file to scan (default: .)")
     p.add_argument(
-        "root",
-        nargs="?",
-        default=".",
-        type=Path,
-        help="directory or file to scan (default: .)",
+        "-d", "--depth", type=int, default=1, metavar="N", help="tree depth to print, 0 = unlimited (default: 1)"
     )
     p.add_argument(
-        "-d",
-        "--depth",
-        type=int,
-        default=1,
-        metavar="N",
-        help="tree depth to print, 0 = unlimited (default: 1)",
+        "-a", "--apparent", action="store_true", help="show apparent (uncompressed) sizes instead of disk usage"
+    )
+    p.add_argument("-s", "--sort", choices=("size", "name"), default="size", help="sort order (default: size)")
+    p.add_argument("-x", "--one-file-system", action="store_true", help="skip directories on other filesystems")
+    p.add_argument(
+        "-p", "--workers", type=int, default=0, metavar="N", help="scan worker processes, 0 = auto (default: 0)"
     )
     p.add_argument(
-        "-a",
-        "--apparent",
-        action="store_true",
-        help="show apparent (uncompressed) sizes instead of disk usage",
-    )
-    p.add_argument(
-        "-s",
-        "--sort",
-        choices=("size", "name"),
-        default="size",
-        help="sort order (default: size)",
-    )
-    p.add_argument(
-        "-x",
-        "--one-file-system",
-        action="store_true",
-        help="skip directories on other filesystems",
-    )
-    p.add_argument(
-        "-p",
-        "--workers",
-        type=int,
-        default=0,
-        metavar="N",
-        help="scan worker processes, 0 = auto (default: 0)",
-    )
-    p.add_argument(
-        "-e",
-        "--export",
-        type=Path,
-        metavar="FILE",
-        help="also write an ncdu-compatible JSON export (ncdu -o format)",
+        "-e", "--export", type=Path, metavar="FILE", help="also write an ncdu-compatible JSON export (ncdu -o format)"
     )
     p.add_argument(
         "-m",
@@ -992,18 +894,8 @@ def build_parser() -> argparse.ArgumentParser:
         metavar="N",
         help="maximum nested archive depth (default: 3)",
     )
-    p.add_argument(
-        "-n",
-        "--no-archives",
-        action="store_true",
-        help="never open archives, treat them as plain files",
-    )
-    p.add_argument(
-        "-q",
-        "--quiet",
-        action="store_true",
-        help="suppress progress and error listing on stderr",
-    )
+    p.add_argument("-n", "--no-archives", action="store_true", help="never open archives, treat them as plain files")
+    p.add_argument("-q", "--quiet", action="store_true", help="suppress progress and error listing on stderr")
     return p
 
 
@@ -1036,11 +928,7 @@ def main(argv: list[str] | None = None) -> int:
     except OSError as e:
         print(f"{APP}: {e}", file=sys.stderr)
         return 1
-    ro: RenderOpts = RenderOpts(
-        apparent=args.apparent,
-        by_name=args.sort == "name",
-        maxdepth=max(0, args.depth),
-    )
+    ro: RenderOpts = RenderOpts(apparent=args.apparent, by_name=args.sort == "name", maxdepth=max(0, args.depth))
     try:
         sys.stdout.reconfigure(errors="replace")  # ty: ignore
     except (AttributeError, ValueError):
@@ -1059,10 +947,7 @@ def main(argv: list[str] | None = None) -> int:
         for msg in res.errors[:50]:
             print(f"{APP}: error: {msg}", file=sys.stderr)
         if len(res.errors) > 50:
-            print(
-                f"{APP}: ... and {len(res.errors) - 50} more errors",
-                file=sys.stderr,
-            )
+            print(f"{APP}: ... and {len(res.errors) - 50} more errors", file=sys.stderr)
     return 0
 
 

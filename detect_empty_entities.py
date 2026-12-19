@@ -38,12 +38,7 @@ class EmptyEntityMatch:
     source_code: str
 
     def to_dict(self) -> dict[str, object]:
-        return {
-            "file": self.file_path,
-            "kind": self.kind,
-            "name": self.name,
-            "line": self.line,
-        }
+        return {"file": self.file_path, "kind": self.kind, "name": self.name, "line": self.line}
 
 
 @dataclass(frozen=True)
@@ -324,13 +319,7 @@ class EmptyEntityRemover(cst.CSTTransformer):
         return updated_node
 
 
-def discover_files(
-    root: Path,
-    *,
-    recursive: bool,
-    excluded_file: Path,
-    excluded_dirs: frozenset[str],
-) -> list[Path]:
+def discover_files(root: Path, *, recursive: bool, excluded_file: Path, excluded_dirs: frozenset[str]) -> list[Path]:
     """Discover .py files in root (non-recursively or recursively)."""
 
     resolved_excluded_file = excluded_file.resolve()
@@ -406,11 +395,7 @@ def _format_block(match: EmptyEntityMatch) -> str:
 
 
 def write_output_file(
-    output_path: Path,
-    base_dir: Path,
-    matches: list[EmptyEntityMatch],
-    *,
-    deduplicate: bool = True,
+    output_path: Path, base_dir: Path, matches: list[EmptyEntityMatch], *, deduplicate: bool = True
 ) -> int:
     """Write or append moved entities to the output file, optionally skipping duplicates."""
     from loguru import logger
@@ -468,18 +453,9 @@ def parse_args() -> argparse.Namespace:
         help="Move detected empty entities into the output file (default: ./empty.py).",
     )
     parser.add_argument(
-        "-o",
-        "--output",
-        type=Path,
-        default=Path("empty.py"),
-        help="Destination file for --move (default: empty.py).",
+        "-o", "--output", type=Path, default=Path("empty.py"), help="Destination file for --move (default: empty.py)."
     )
-    parser.add_argument(
-        "-r",
-        "--recursive",
-        action="store_true",
-        help="Recursively scan subdirectories under '.'.",
-    )
+    parser.add_argument("-r", "--recursive", action="store_true", help="Recursively scan subdirectories under '.'.")
     parser.add_argument(
         "-e",
         "--exclude-dir",
@@ -505,10 +481,7 @@ def parse_args() -> argparse.Namespace:
         help="Entity kind to detect (default: all).",
     )
     parser.add_argument(
-        "-i",
-        "--include-ellipsis",
-        action="store_true",
-        help="Treat `...` (Ellipsis) bodies as empty/stub bodies.",
+        "-i", "--include-ellipsis", action="store_true", help="Treat `...` (Ellipsis) bodies as empty/stub bodies."
     )
     parser.add_argument(
         "-I",
@@ -535,31 +508,16 @@ def parse_args() -> argparse.Namespace:
         help="Allow appending duplicate blocks to the output file on repeated --move runs.",
     )
     parser.add_argument(
-        "-j",
-        "--json",
-        action="store_true",
-        dest="json_output",
-        help="Emit detected matches as JSON to stdout.",
+        "-j", "--json", action="store_true", dest="json_output", help="Emit detected matches as JSON to stdout."
     )
     parser.add_argument(
-        "-v",
-        "--verbose",
-        action="store_true",
-        default=True,
-        help="Enable verbose debug logging (default: True).",
+        "-v", "--verbose", action="store_true", default=True, help="Enable verbose debug logging (default: True)."
     )
     parser.add_argument(
-        "-q",
-        "--quiet",
-        action="store_true",
-        help="Quiet mode: only warnings/errors on stderr and minimal output.",
+        "-q", "--quiet", action="store_true", help="Quiet mode: only warnings/errors on stderr and minimal output."
     )
     parser.add_argument(
-        "-w",
-        "--workers",
-        type=int,
-        default=None,
-        help="Number of worker processes (defaults to CPU count).",
+        "-w", "--workers", type=int, default=None, help="Number of worker processes (defaults to CPU count)."
     )
     return parser.parse_args()
 
@@ -583,12 +541,7 @@ def main() -> int:
         kinds=_parse_kinds(args.kind, args.include_nested),
     )
 
-    py_files = discover_files(
-        cwd,
-        recursive=args.recursive,
-        excluded_file=output_target,
-        excluded_dirs=excluded_dirs,
-    )
+    py_files = discover_files(cwd, recursive=args.recursive, excluded_file=output_target, excluded_dirs=excluded_dirs)
 
     if not py_files:
         logger.warning("No .py files found in '.'")
@@ -615,12 +568,7 @@ def main() -> int:
                 logger.info(f"  - {match.file_path}:{match.line} [{match.kind}]: {match.name}")
 
     if all_matches and args.move and not args.dry_run:
-        write_output_file(
-            output_target,
-            cwd,
-            all_matches,
-            deduplicate=not args.no_dedup,
-        )
+        write_output_file(output_target, cwd, all_matches, deduplicate=not args.no_dedup)
         files_to_clean = sorted({(cwd / m.file_path, cwd, options) for m in all_matches})
         with ProcessPoolExecutor(max_workers=args.workers) as executor:
             list(executor.map(remove_from_file, files_to_clean))

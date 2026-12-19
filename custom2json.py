@@ -21,12 +21,7 @@ def parse_magic_line(line: str):
         value_bytes = value_part.encode("latin-1")
     except UnicodeEncodeError:
         value_bytes = value_part.encode("latin-1", errors="replace")
-    return {
-        "rule_index": rule_index,
-        "offset": offset,
-        "value_bytes": value_bytes,
-        "hex": bytes_to_hex(value_bytes),
-    }
+    return {"rule_index": rule_index, "offset": offset, "value_bytes": value_bytes, "hex": bytes_to_hex(value_bytes)}
 
 
 def parse_magic_file(path: str, encoding="latin-1"):
@@ -51,11 +46,7 @@ def parse_magic_file(path: str, encoding="latin-1"):
             continue
         parsed = parse_magic_line(line)
         if parsed:
-            rule = {
-                "offset": parsed["offset"],
-                "value_hex": parsed["hex"],
-                "length": len(parsed["value_bytes"]),
-            }
+            rule = {"offset": parsed["offset"], "value_hex": parsed["hex"], "length": len(parsed["value_bytes"])}
             if parsed["rule_index"] is not None:
                 rule["rule_index"] = parsed["rule_index"]
             result[current_mimetype].append(rule)

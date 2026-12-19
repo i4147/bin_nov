@@ -4,43 +4,38 @@ pkgtool.py - merged package copying/repacking utility.
 
 This single script combines the behavior of:
 
-    copy_pkg_files.py
-    cpkg.py
-    mpkg.py
-    deepack.py
-    repacopy.py
-    repacopy_entry_point.py
-    xuser_pkgs.py
+copy_pkg_files.py cpkg.py mpkg.py deepack.py repacopy.py
+repacopy_entry_point.py xuser_pkgs.py
 
-Usage examples
---------------
+Usage examples --------------
 
-# copy_pkg_files.py equivalent
-python pkgtool.py record --clean-record --workers 4 requests flask
+# copy_pkg_files.py equivalent python pkgtool.py record --clean-record
+--workers 4 requests flask
 
-# cpkg.py equivalent
-python pkgtool.py record --move --per-package-subdir --dest ~/tmp/1 requests
+# cpkg.py equivalent python pkgtool.py record --move
+--per-package-subdir --dest ~/tmp/1 requests
 
-# mpkg.py equivalent
-python pkgtool.py record --move --per-package-subdir --dest ~/tmp/1 requests
-python pkgtool.py record --all --move --per-package-subdir --dest ~/tmp/1
+# mpkg.py equivalent python pkgtool.py record --move
+--per-package-subdir --dest ~/tmp/1 requests python pkgtool.py record
+--all --move --per-package-subdir --dest ~/tmp/1
 
-# deepack.py equivalent
-python pkgtool.py site-copy requests flask
+# deepack.py equivalent python pkgtool.py site-copy requests flask
 
-# repacopy.py equivalent
-python pkgtool.py repack --output ~/tmp/repack
+# repacopy.py equivalent python pkgtool.py repack --output
+~/tmp/repack
 
-# repacopy_entry_point.py equivalent
-python pkgtool.py entry-points --all-sites --all --dest ~/tmp/packages
+# repacopy_entry_point.py equivalent python pkgtool.py entry-points
+--all-sites --all --dest ~/tmp/packages
 
-# xuser_pkgs.py equivalent
-python pkgtool.py entry-points --user-site-only --dest ~/tmp/pkgs requests
-python pkgtool.py entry-points --user-site-only --all --list-only
-python pkgtool.py entry-points --user-site-only --show-entry-points --all
+# xuser_pkgs.py equivalent python pkgtool.py entry-points
+--user-site-only --dest ~/tmp/pkgs requests python pkgtool.py
+entry-points --user-site-only --all --list-only python pkgtool.py
+entry-points --user-site-only --show-entry-points --all
 
-Standard library only.  The original scripts used loguru; this merged version
-uses the standard logging module instead.
+Standard library only.
+The original scripts used loguru; this merged version uses the
+standard logging module instead.
+
 """
 
 from __future__ import annotations
@@ -63,11 +58,7 @@ logger = logging.getLogger("pkgtool")
 
 def configure_logging(verbose: bool = False) -> None:
     level = logging.DEBUG if verbose else logging.INFO
-    logging.basicConfig(
-        level=level,
-        format="%(levelname)s | %(message)s",
-        stream=sys.stderr,
-    )
+    logging.basicConfig(level=level, format="%(levelname)s | %(message)s", stream=sys.stderr)
     logger.setLevel(level)
 
 
@@ -77,10 +68,7 @@ def get_user_site() -> Path:
     return Path(site.USER_SITE).resolve()
 
 
-def get_site_packages_paths(
-    include_user: bool = True,
-    include_pythonpath: bool = False,
-) -> list[Path]:
+def get_site_packages_paths(include_user: bool = True, include_pythonpath: bool = False) -> list[Path]:
     paths: list[Path] = [Path(p) for p in site.getsitepackages()]
 
     if include_user:
@@ -146,11 +134,7 @@ def find_dist_info(root: Path, pkg: str) -> Path:
         raise FileNotFoundError(f"dist-info not found for package {pkg!r} in {root}")
 
     if len(candidates) > 1:
-        logger.warning(
-            "Multiple dist-info directories found for %r, using %s",
-            pkg,
-            candidates[0],
-        )
+        logger.warning("Multiple dist-info directories found for %r, using %s", pkg, candidates[0])
 
     return candidates[0]
 
@@ -178,11 +162,7 @@ def clean_record_pyc(dist_info: Path) -> None:
 
 
 def read_metadata(dist_info: Path) -> dict[str, Any]:
-    meta: dict[str, Any] = {
-        "name": dist_info.stem.split("-")[0],
-        "version": None,
-        "requires_python": None,
-    }
+    meta: dict[str, Any] = {"name": dist_info.stem.split("-")[0], "version": None, "requires_python": None}
 
     metadata_file = dist_info / "METADATA"
     if metadata_file.exists():
@@ -309,12 +289,7 @@ def find_package_dir(pkg: str, site_paths: Sequence[Path]) -> Path | None:
     return None
 
 
-def copy_package_tree(
-    pkg: str,
-    output: Path,
-    site_paths: Sequence[Path],
-    skip_pyc: bool,
-) -> tuple[str, bool, str]:
+def copy_package_tree(pkg: str, output: Path, site_paths: Sequence[Path], skip_pyc: bool) -> tuple[str, bool, str]:
     try:
         src = find_package_dir(pkg, site_paths)
         if not src:
@@ -361,12 +336,7 @@ def generate_wheel_tags(purelib: bool) -> tuple[str, str, str]:
         return interp, abi, plat
 
 
-def repack_package(
-    dist_info: Path,
-    site_packages: Path,
-    output_base: Path,
-    verbose: bool = False,
-) -> Path | None:
+def repack_package(dist_info: Path, site_packages: Path, output_base: Path, verbose: bool = False) -> Path | None:
     record = dist_info / "RECORD"
     if not record.exists():
         logger.warning("Skipping %s: RECORD file not found", dist_info.name)
@@ -418,10 +388,7 @@ def repack_package(
     if src_meta.exists() and not dst_meta.exists():
         shutil.copy2(src_meta, dst_meta)
     elif not dst_meta.exists():
-        dst_meta.write_text(
-            f"Metadata-Version: 2.1\nName: {name}\nVersion: {version}\n",
-            encoding="utf-8",
-        )
+        dst_meta.write_text(f"Metadata-Version: 2.1\nName: {name}\nVersion: {version}\n", encoding="utf-8")
 
     shutil.copy2(record, dist_info_dest / "RECORD")
 
@@ -472,13 +439,7 @@ def cmd_record(args: argparse.Namespace) -> int:
             skip_pyc=args.skip_pyc,
             warn_missing=args.warn_missing,
         )
-        logger.info(
-            "%s: copied=%d missing=%d errors=%d",
-            pkg,
-            copied,
-            missing,
-            errors,
-        )
+        logger.info("%s: copied=%d missing=%d errors=%d", pkg, copied, missing, errors)
         return copied
 
     if args.workers > 1:
@@ -498,14 +459,7 @@ def cmd_site_copy(args: argparse.Namespace) -> int:
 
     with concurrent.futures.ThreadPoolExecutor(max_workers=args.workers) as executor:
         futures = {
-            executor.submit(
-                copy_package_tree,
-                pkg,
-                output,
-                site_paths,
-                args.skip_pyc,
-            ): pkg
-            for pkg in args.packages
+            executor.submit(copy_package_tree, pkg, output, site_paths, args.skip_pyc): pkg for pkg in args.packages
         }
 
         for future in concurrent.futures.as_completed(futures):
@@ -551,13 +505,7 @@ def cmd_repack(args: argparse.Namespace) -> int:
 
     with concurrent.futures.ThreadPoolExecutor(max_workers=args.workers) as executor:
         futures = [
-            executor.submit(
-                repack_package,
-                dist_info,
-                site_packages,
-                env_output,
-                args.verbose,
-            )
+            executor.submit(repack_package, dist_info, site_packages, env_output, args.verbose)
             for dist_info, site_packages, env_output in tasks
         ]
 
@@ -574,10 +522,7 @@ def cmd_repack(args: argparse.Namespace) -> int:
 
 def cmd_entry_points(args: argparse.Namespace) -> int:
     if args.all_sites:
-        site_paths = get_site_packages_paths(
-            include_user=True,
-            include_pythonpath=True,
-        )
+        site_paths = get_site_packages_paths(include_user=True, include_pythonpath=True)
         user_site_only = False
     else:
         site_paths = [get_user_site()]
@@ -633,10 +578,7 @@ def cmd_entry_points(args: argparse.Namespace) -> int:
         dest_root = Path.home() / "tmp" / "pkgs" if user_site_only else Path.home() / "tmp" / "packages"
     dest_root.mkdir(parents=True, exist_ok=True)
 
-    def extract(
-        name: str,
-        dist: importlib.metadata.Distribution,
-    ) -> tuple[str, bool, str]:
+    def extract(name: str, dist: importlib.metadata.Distribution) -> tuple[str, bool, str]:
         dist_info = get_dist_info_path(dist)
         if not dist_info:
             return name, False, "dist-info not found"
@@ -651,11 +593,7 @@ def cmd_entry_points(args: argparse.Namespace) -> int:
             skip_pyc=args.skip_pyc,
             warn_missing=True,
         )
-        return (
-            name,
-            True,
-            f"Copied {copied} files to {dest_root / name} (missing={missing}, errors={errors})",
-        )
+        return (name, True, f"Copied {copied} files to {dest_root / name} (missing={missing}, errors={errors})")
 
     with concurrent.futures.ThreadPoolExecutor(max_workers=args.workers) as executor:
         futures = {executor.submit(extract, name, dist): name for name, dist in selected}
@@ -681,37 +619,19 @@ def build_parser() -> argparse.ArgumentParser:
         formatter_class=argparse.RawDescriptionHelpFormatter,
     )
     parser.add_argument(
-        "-v",
-        "--verbose",
-        action="store_true",
-        help="Enable debug logging (for subcommands that use it).",
+        "-v", "--verbose", action="store_true", help="Enable debug logging (for subcommands that use it)."
     )
 
     subparsers = parser.add_subparsers(dest="command", required=True)
 
-    p_record = subparsers.add_parser(
-        "record",
-        help="Copy/move files listed in RECORD from cwd dist-info.",
-    )
+    p_record = subparsers.add_parser("record", help="Copy/move files listed in RECORD from cwd dist-info.")
+    p_record.add_argument("packages", nargs="*", help="Package names to process.")
     p_record.add_argument(
-        "packages",
-        nargs="*",
-        help="Package names to process.",
+        "--all", action="store_true", help="Process all dist-info directories in the current directory."
     )
+    p_record.add_argument("--move", action="store_true", help="Move files instead of copying them.")
     p_record.add_argument(
-        "--all",
-        action="store_true",
-        help="Process all dist-info directories in the current directory.",
-    )
-    p_record.add_argument(
-        "--move",
-        action="store_true",
-        help="Move files instead of copying them.",
-    )
-    p_record.add_argument(
-        "--dest",
-        default=None,
-        help="Destination root (default: ~/tmp/1 with --move, else ~/tmp/packages).",
+        "--dest", default=None, help="Destination root (default: ~/tmp/1 with --move, else ~/tmp/packages)."
     )
     p_record.add_argument(
         "--per-package-subdir",
@@ -720,166 +640,59 @@ def build_parser() -> argparse.ArgumentParser:
         help="Place files under <dest>/<pkg>/... (default: follows --move).",
     )
     p_record.add_argument(
-        "--clean-record",
-        action="store_true",
-        help="Remove .pyc lines from RECORD files before processing.",
+        "--clean-record", action="store_true", help="Remove .pyc lines from RECORD files before processing."
+    )
+    p_record.add_argument("--skip-pyc", action="store_true", default=True, help="Skip .pyc files (default: True).")
+    p_record.add_argument("--no-skip-pyc", action="store_false", dest="skip_pyc", help="Do not skip .pyc files.")
+    p_record.add_argument(
+        "--warn-missing", action="store_true", default=True, help="Warn about missing files (default: True)."
     )
     p_record.add_argument(
-        "--skip-pyc",
-        action="store_true",
-        default=True,
-        help="Skip .pyc files (default: True).",
+        "--no-warn-missing", action="store_false", dest="warn_missing", help="Do not warn about missing files."
     )
-    p_record.add_argument(
-        "--no-skip-pyc",
-        action="store_false",
-        dest="skip_pyc",
-        help="Do not skip .pyc files.",
-    )
-    p_record.add_argument(
-        "--warn-missing",
-        action="store_true",
-        default=True,
-        help="Warn about missing files (default: True).",
-    )
-    p_record.add_argument(
-        "--no-warn-missing",
-        action="store_false",
-        dest="warn_missing",
-        help="Do not warn about missing files.",
-    )
-    p_record.add_argument(
-        "--workers",
-        type=int,
-        default=1,
-        help="Number of worker threads (default: 1).",
-    )
+    p_record.add_argument("--workers", type=int, default=1, help="Number of worker threads (default: 1).")
 
-    p_site = subparsers.add_parser(
-        "site-copy",
-        help="Copy installed package directories from site-packages.",
-    )
+    p_site = subparsers.add_parser("site-copy", help="Copy installed package directories from site-packages.")
     p_site.add_argument("packages", nargs="+", help="Package names to copy.")
-    p_site.add_argument(
-        "--output",
-        "-o",
-        default="~/tmp/pkgs",
-        help="Output base directory (default: ~/tmp/pkgs).",
-    )
-    p_site.add_argument(
-        "--workers",
-        type=int,
-        default=8,
-        help="Number of worker threads (default: 8).",
-    )
-    p_site.add_argument(
-        "--no-user-site",
-        action="store_true",
-        help="Do not include the user site-packages directory.",
-    )
-    p_site.add_argument(
-        "--skip-pyc",
-        action="store_true",
-        default=True,
-        help="Skip .pyc files (default: True).",
-    )
-    p_site.add_argument(
-        "--no-skip-pyc",
-        action="store_false",
-        dest="skip_pyc",
-        help="Do not skip .pyc files.",
-    )
+    p_site.add_argument("--output", "-o", default="~/tmp/pkgs", help="Output base directory (default: ~/tmp/pkgs).")
+    p_site.add_argument("--workers", type=int, default=8, help="Number of worker threads (default: 8).")
+    p_site.add_argument("--no-user-site", action="store_true", help="Do not include the user site-packages directory.")
+    p_site.add_argument("--skip-pyc", action="store_true", default=True, help="Skip .pyc files (default: True).")
+    p_site.add_argument("--no-skip-pyc", action="store_false", dest="skip_pyc", help="Do not skip .pyc files.")
 
-    p_repack = subparsers.add_parser(
-        "repack",
-        help="Repack installed packages into wheel-like directory structure.",
+    p_repack = subparsers.add_parser("repack", help="Repack installed packages into wheel-like directory structure.")
+    p_repack.add_argument(
+        "--output", "-o", default="~/tmp/repack", help="Output base directory (default: ~/tmp/repack)."
+    )
+    p_repack.add_argument("--verbose", action="store_true", help="Enable verbose output.")
+    p_repack.add_argument(
+        "--skip-scan", action="store_true", help="Skip local scan and use the current active environment only."
     )
     p_repack.add_argument(
-        "--output",
-        "-o",
-        default="~/tmp/repack",
-        help="Output base directory (default: ~/tmp/repack).",
+        "--no-user-site", action="store_true", help="Do not include the user site-packages directory."
     )
-    p_repack.add_argument(
-        "--verbose",
-        action="store_true",
-        help="Enable verbose output.",
-    )
-    p_repack.add_argument(
-        "--skip-scan",
-        action="store_true",
-        help="Skip local scan and use the current active environment only.",
-    )
-    p_repack.add_argument(
-        "--no-user-site",
-        action="store_true",
-        help="Do not include the user site-packages directory.",
-    )
-    p_repack.add_argument(
-        "--workers",
-        type=int,
-        default=1,
-        help="Number of worker threads (default: 1).",
-    )
+    p_repack.add_argument("--workers", type=int, default=1, help="Number of worker threads (default: 1).")
 
-    p_ep = subparsers.add_parser(
-        "entry-points",
-        help="Extract packages that declare entry points.",
-    )
-    p_ep.add_argument(
-        "patterns",
-        nargs="*",
-        help="Package names or wildcard patterns.",
-    )
+    p_ep = subparsers.add_parser("entry-points", help="Extract packages that declare entry points.")
+    p_ep.add_argument("patterns", nargs="*", help="Package names or wildcard patterns.")
     ep_group = p_ep.add_mutually_exclusive_group()
     ep_group.add_argument(
-        "--user-site-only",
-        action="store_true",
-        help="Only use the user site-packages directory (default).",
+        "--user-site-only", action="store_true", help="Only use the user site-packages directory (default)."
     )
-    ep_group.add_argument(
-        "--all-sites",
-        action="store_true",
-        help="Use all site-packages directories.",
-    )
+    ep_group.add_argument("--all-sites", action="store_true", help="Use all site-packages directories.")
+    p_ep.add_argument("--all", action="store_true", help="Process all matching entry-point packages.")
+    p_ep.add_argument("--list-only", action="store_true", help="Only list matching packages.")
     p_ep.add_argument(
-        "--all",
-        action="store_true",
-        help="Process all matching entry-point packages.",
-    )
-    p_ep.add_argument(
-        "--list-only",
-        action="store_true",
-        help="Only list matching packages.",
-    )
-    p_ep.add_argument(
-        "--show-entry-points",
-        action="store_true",
-        help="Show detailed entry-point information when listing.",
+        "--show-entry-points", action="store_true", help="Show detailed entry-point information when listing."
     )
     p_ep.add_argument(
         "--dest",
         default=None,
         help=("Destination root (default: ~/tmp/pkgs for --user-site-only, else ~/tmp/packages)."),
     )
-    p_ep.add_argument(
-        "--workers",
-        type=int,
-        default=8,
-        help="Number of worker threads (default: 8).",
-    )
-    p_ep.add_argument(
-        "--skip-pyc",
-        action="store_true",
-        default=True,
-        help="Skip .pyc files (default: True).",
-    )
-    p_ep.add_argument(
-        "--no-skip-pyc",
-        action="store_false",
-        dest="skip_pyc",
-        help="Do not skip .pyc files.",
-    )
+    p_ep.add_argument("--workers", type=int, default=8, help="Number of worker threads (default: 8).")
+    p_ep.add_argument("--skip-pyc", action="store_true", default=True, help="Skip .pyc files (default: True).")
+    p_ep.add_argument("--no-skip-pyc", action="store_false", dest="skip_pyc", help="Do not skip .pyc files.")
 
     return parser
 

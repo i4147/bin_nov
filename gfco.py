@@ -42,10 +42,7 @@ SUPPORTED_EXT: set[str] = {".ttf", ".otf", ".woff", ".woff2", ".eot"}
 
 
 def convert_font(
-    input_path: Path,
-    target_format: str,
-    output_dir: Optional[Path] = None,
-    remove_original: bool = False,
+    input_path: Path, target_format: str, output_dir: Optional[Path] = None, remove_original: bool = False
 ) -> None:
     target_format = target_format.lower().lstrip(".")
     valid_formats = {"ttf", "otf", "woff", "woff2", "eot"}
@@ -118,24 +115,13 @@ def main() -> None:
     )
     parser.add_argument("input_files", nargs="*", type=Path, help="Path(s) to font file(s) to convert.")
     parser.add_argument(
-        "-t",
-        "--to",
-        type=str,
-        default="ttf",
-        help="Target format (ttf, otf, woff, woff2, eot). Defaults to 'ttf'.",
+        "-t", "--to", type=str, default="ttf", help="Target format (ttf, otf, woff, woff2, eot). Defaults to 'ttf'."
     )
     parser.add_argument(
-        "-o",
-        "--output-dir",
-        type=Path,
-        default=None,
-        help="Optional output directory for converted fonts.",
+        "-o", "--output-dir", type=Path, default=None, help="Optional output directory for converted fonts."
     )
     parser.add_argument(
-        "-r",
-        "--remove",
-        action="store_true",
-        help="Remove the original font file if conversion is successful.",
+        "-r", "--remove", action="store_true", help="Remove the original font file if conversion is successful."
     )
     parser.add_argument(
         "-p",
@@ -173,14 +159,7 @@ def main() -> None:
     print(f"Pool Method: {pool_method} (Workers: {num_workers})")
     print(f"Remove originals: {args.remove}\n")
     try:
-        if pool_method in {
-            "map",
-            "imap",
-            "imap_unordered",
-            "starmap",
-            "apply",
-            "apply_async",
-        }:
+        if pool_method in {"map", "imap", "imap_unordered", "starmap", "apply", "apply_async"}:
             with mp.Pool(processes=num_workers) as pool:
                 if pool_method == "map":
                     pool.map(_worker_wrapper, tasks)

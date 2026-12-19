@@ -25,16 +25,9 @@ def read_markdown(path: str | Path) -> str:
 
 
 def build_parser() -> argparse.ArgumentParser:
-    parser = argparse.ArgumentParser(
-        prog="mdview",
-        description="View a Markdown file in the terminal, page by page.",
-    )
+    parser = argparse.ArgumentParser(prog="mdview", description="View a Markdown file in the terminal, page by page.")
     parser.add_argument(
-        "file",
-        nargs="?",
-        default="README.md",
-        type=str,
-        help="Path to a Markdown file (default: README.md)",
+        "file", nargs="?", default="README.md", type=str, help="Path to a Markdown file (default: README.md)"
     )
     return parser
 

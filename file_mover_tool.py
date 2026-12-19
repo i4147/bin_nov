@@ -133,10 +133,7 @@ def cmd_move_subdirs(args: argparse.Namespace) -> int:
 
     source, dest = args.source.resolve(), args.dest.resolve()
     if not source.is_dir() or not dest.is_dir() or source == dest:
-        print(
-            "Error: source and dest must be two different existing directories.",
-            file=sys.stderr,
-        )
+        print("Error: source and dest must be two different existing directories.", file=sys.stderr)
         return 1
     dest_names: set[str] = {p.name for p in dest.iterdir() if p.is_dir()}
     moved: int = 0
@@ -328,13 +325,7 @@ def build_parser() -> argparse.ArgumentParser:
     mb.set_defaults(handler=cmd_move_binary)
     se = sub.add_parser("send", help="Send file(s) to a destination dir")
     se.add_argument("files", nargs="+", type=Path)
-    se.add_argument(
-        "-O",
-        "--to",
-        type=Path,
-        required=True,
-        help="e.g. ~/sbin, ~/isaac/may/scripts, /sdcard/doc",
-    )
+    se.add_argument("-O", "--to", type=Path, required=True, help="e.g. ~/sbin, ~/isaac/may/scripts, /sdcard/doc")
     se.add_argument("-C", "--copy", action="store_true", help="Copy instead of move (pycp)")
     se.add_argument("-D", "--dedup", action="store_true", help="Skip when SHA-256 identical (tobin)")
     se.add_argument("-N", "--rename", action="store_true", help="Use name_N on clashes (tosc)")

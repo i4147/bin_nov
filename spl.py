@@ -2,31 +2,38 @@
 """
 text_toolkit.py — unified text splitting and merging tool.
 
-Usage examples:
-    python text_toolkit.py split-chars --min-chars 4900 --max-chars 4990 --algorithm range ...
-    python text_toolkit.py split-chars --algorithm target-window --target 5000 --window 500 ...
-    python text_toolkit.py split-chars --algorithm sentences --tokenizer nltk --max-chars 5000 ...
-    python text_toolkit.py split-lines file.txt 5
-    python text_toolkit.py split-delimiter file.txt "---" --suffix-delimiter
-    python text_toolkit.py split-delimiter file.txt "---" -o output --prefix-delimiter
-    python text_toolkit.py split-by-letter file.txt -o output
-    python text_toolkit.py merge-parts [paths ...]
-    python text_toolkit.py merge-text [-e py cpp ...] [-c]
+Usage examples: python text_toolkit.py split-chars --min-chars 4900
+--max-chars 4990 --algorithm range ... python text_toolkit.py
+split-chars --algorithm target-window --target 5000 --window 500 ...
+python text_toolkit.py split-chars --algorithm sentences --tokenizer
+nltk --max-chars 5000 ... python text_toolkit.py split-lines file.txt
+5 python text_toolkit.py split-delimiter file.txt "---"
+--suffix-delimiter python text_toolkit.py split-delimiter file.txt
+"---" -o output --prefix-delimiter python text_toolkit.py
+split-by-letter file.txt -o output python text_toolkit.py merge-parts
+[paths ...] python text_toolkit.py merge-text [-e py cpp ...] [-c]
 
-Original script mapping:
-    fspliter.py        -> split-chars --algorithm range --min-chars 4900 --max-chars 4990 --boundary-order sentence,whitespace --strip right --pad-width 3 --jobs 8 -o split_output ...
-    text_chunker.py    -> split-chars --algorithm target-window --target 5000 --window 500 --max-chars 4999 --boundary-order sentence,whitespace --strip both --pad-width 0 -o output ...
-    s16.py             -> split-chars --algorithm range --min-chars 0 --max-chars 15850 --boundary-order newline,whitespace --strip none --output-same-dir --pad-width 3 ...
-    split5000.py       -> split-chars --algorithm sentences --tokenizer nltk --max-chars 5000 --output-same-dir --pad-width 0 --strip none <file>
-    pysplit.py         -> split-lines <path> <n>
-    splitby.py         -> split-delimiter <path> <delim> --strip both --suffix-delimiter
-    splitt.py          -> split-delimiter <path> <delim> -o output --prefix-delimiter --strip none
-    splitbyletter.py   -> split-by-letter <path> -o output
-    merge_parts.py     -> merge-parts [paths ...]
-    merger.py          -> merge-text [-e ...] [-c]
+Original script mapping: fspliter.py -> split-chars --algorithm range
+--min-chars 4900 --max-chars 4990 --boundary-order sentence,whitespace
+--strip right --pad-width 3 --jobs 8 -o split_output ...
+text_chunker.py -> split-chars --algorithm target-window --target 5000
+--window 500 --max-chars 4999 --boundary-order sentence,whitespace
+--strip both --pad-width 0 -o output ... s16.py -> split-chars
+--algorithm range --min-chars 0 --max-chars 15850 --boundary-order
+newline,whitespace --strip none --output-same-dir --pad-width 3 ...
+split5000.py -> split-chars --algorithm sentences --tokenizer nltk
+--max-chars 5000 --output-same-dir --pad-width 0 --strip none <file>
+pysplit.py -> split-lines <path> <n> splitby.py -> split-delimiter
+<path> <delim> --strip both --suffix-delimiter splitt.py ->
+split-delimiter <path> <delim> -o output --prefix-delimiter --strip
+none splitbyletter.py -> split-by-letter <path> -o output
+merge_parts.py -> merge-parts [paths ...] merger.py -> merge-text [-e
+...] [-c]
 
-Optional third-party packages used by originals: loguru, binaryornot, nltk.
+Optional third-party packages used by originals: loguru, binaryornot,
+nltk.
 This script falls back to stdlib behaviour if they are not installed.
+
 """
 
 import argparse
@@ -95,11 +102,7 @@ def ensure_dir(path: Path) -> None:
     path.mkdir(parents=True, exist_ok=True)
 
 
-def collect_files(
-    inputs: Sequence[Path],
-    recursive: bool = True,
-    extensions: Optional[set[str]] = None,
-) -> list[Path]:
+def collect_files(inputs: Sequence[Path], recursive: bool = True, extensions: Optional[set[str]] = None) -> list[Path]:
     if not inputs:
         inputs = [Path.cwd()]
     result: list[Path] = []
@@ -148,11 +151,7 @@ def _apply_strip(part: str, mode: str) -> str:
 
 
 def split_text_range(
-    text: str,
-    min_chars: int,
-    max_chars: int,
-    boundary_order: Sequence[str],
-    strip_mode: str,
+    text: str, min_chars: int, max_chars: int, boundary_order: Sequence[str], strip_mode: str
 ) -> list[str]:
     if min_chars < 0 or max_chars <= 0:
         raise ValueError("min_chars must be >= 0 and max_chars > 0")
@@ -182,12 +181,7 @@ def split_text_range(
 
 
 def split_text_target_window(
-    text: str,
-    target: int,
-    window: int,
-    max_chars: int,
-    boundary_order: Sequence[str],
-    strip_mode: str,
+    text: str, target: int, window: int, max_chars: int, boundary_order: Sequence[str], strip_mode: str
 ) -> list[str]:
     parts: list[str] = []
     pos = 0
@@ -222,12 +216,7 @@ def split_text_target_window(
     return parts
 
 
-def split_text_sentences(
-    text: str,
-    max_chars: int,
-    tokenizer: str,
-    strip_mode: str,
-) -> list[str]:
+def split_text_sentences(text: str, max_chars: int, tokenizer: str, strip_mode: str) -> list[str]:
     if tokenizer == "nltk" and _sent_tokenize is not None:
         sentences = _sent_tokenize(text)
     elif tokenizer == "words":
@@ -295,21 +284,10 @@ def process_split_chars_file(path: Path, config: SplitCharsConfig) -> tuple[Path
         print(f"Skipping empty file: {path}")
         return path, 0
     if config.algorithm == "range":
-        parts = split_text_range(
-            text,
-            config.min_chars,
-            config.max_chars,
-            config.boundary_order,
-            config.strip_mode,
-        )
+        parts = split_text_range(text, config.min_chars, config.max_chars, config.boundary_order, config.strip_mode)
     elif config.algorithm == "target-window":
         parts = split_text_target_window(
-            text,
-            config.target,
-            config.window,
-            config.max_chars,
-            config.boundary_order,
-            config.strip_mode,
+            text, config.target, config.window, config.max_chars, config.boundary_order, config.strip_mode
         )
     elif config.algorithm == "sentences":
         parts = split_text_sentences(text, config.max_chars, config.tokenizer, config.strip_mode)
@@ -574,46 +552,16 @@ def cmd_merge_text(args: argparse.Namespace) -> int:
 
 
 def build_parser() -> argparse.ArgumentParser:
-    parser = argparse.ArgumentParser(
-        prog="text_toolkit.py",
-        description="Unified text splitting and merging toolkit.",
-    )
+    parser = argparse.ArgumentParser(prog="text_toolkit.py", description="Unified text splitting and merging toolkit.")
     sub = parser.add_subparsers(dest="command", required=True)
 
     p = sub.add_parser("split-chars", help="Split text files into character-based chunks.")
-    p.add_argument(
-        "inputs",
-        nargs="*",
-        help="Input files or directories. Default: current directory.",
-    )
-    p.add_argument(
-        "-o",
-        "--output",
-        default="split_output",
-        help="Output directory. Default: split_output",
-    )
-    p.add_argument(
-        "--output-same-dir",
-        action="store_true",
-        help="Write output files next to input files.",
-    )
-    p.add_argument(
-        "--no-recursive",
-        action="store_true",
-        help="Do not search directories recursively.",
-    )
-    p.add_argument(
-        "--min-chars",
-        type=int,
-        default=4900,
-        help="Minimum characters per part. Default: 4900",
-    )
-    p.add_argument(
-        "--max-chars",
-        type=int,
-        default=4990,
-        help="Maximum characters per part. Default: 4990",
-    )
+    p.add_argument("inputs", nargs="*", help="Input files or directories. Default: current directory.")
+    p.add_argument("-o", "--output", default="split_output", help="Output directory. Default: split_output")
+    p.add_argument("--output-same-dir", action="store_true", help="Write output files next to input files.")
+    p.add_argument("--no-recursive", action="store_true", help="Do not search directories recursively.")
+    p.add_argument("--min-chars", type=int, default=4900, help="Minimum characters per part. Default: 4900")
+    p.add_argument("--max-chars", type=int, default=4990, help="Maximum characters per part. Default: 4990")
     p.add_argument(
         "--algorithm",
         choices=["range", "target-window", "sentences"],
@@ -621,17 +569,9 @@ def build_parser() -> argparse.ArgumentParser:
         help="Splitting algorithm. Default: range",
     )
     p.add_argument(
-        "--target",
-        type=int,
-        default=5000,
-        help="Target chunk size for target-window/sentences. Default: 5000",
+        "--target", type=int, default=5000, help="Target chunk size for target-window/sentences. Default: 5000"
     )
-    p.add_argument(
-        "--window",
-        type=int,
-        default=500,
-        help="Window size for target-window. Default: 500",
-    )
+    p.add_argument("--window", type=int, default=500, help="Window size for target-window. Default: 500")
     p.add_argument(
         "--boundary-order",
         default="sentence,whitespace",
@@ -650,24 +590,15 @@ def build_parser() -> argparse.ArgumentParser:
         help="Tokenizer for sentences algorithm. Default: nltk",
     )
     p.add_argument(
-        "--pad-width",
-        type=int,
-        default=3,
-        help="Zero-pad width for part numbers. 0 disables padding. Default: 3",
+        "--pad-width", type=int, default=3, help="Zero-pad width for part numbers. 0 disables padding. Default: 3"
     )
     p.add_argument(
-        "--jobs",
-        type=int,
-        default=multiprocessing.cpu_count(),
-        help="Number of parallel jobs. Default: CPU count",
+        "--jobs", type=int, default=multiprocessing.cpu_count(), help="Number of parallel jobs. Default: CPU count"
     )
     p.add_argument("--extensions", nargs="+", help="Only process these extensions.")
     p.set_defaults(func=cmd_split_chars)
 
-    p = sub.add_parser(
-        "split-lines",
-        help="Split a text file into N approximately equal line-based parts.",
-    )
+    p = sub.add_parser("split-lines", help="Split a text file into N approximately equal line-based parts.")
     p.add_argument("path", help="Input file.")
     p.add_argument("n", type=int, help="Number of parts.")
     p.set_defaults(func=cmd_split_lines)
@@ -676,16 +607,8 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("path", help="Input file.")
     p.add_argument("delimiter", help="Delimiter string.")
     p.add_argument("-o", "--output-dir", help="Output directory. If omitted, modify file in-place.")
-    p.add_argument(
-        "--prefix-delimiter",
-        action="store_true",
-        help="Prefix each output part with the delimiter.",
-    )
-    p.add_argument(
-        "--suffix-delimiter",
-        action="store_true",
-        help="Suffix each output part with the delimiter.",
-    )
+    p.add_argument("--prefix-delimiter", action="store_true", help="Prefix each output part with the delimiter.")
+    p.add_argument("--suffix-delimiter", action="store_true", help="Suffix each output part with the delimiter.")
     p.add_argument(
         "--strip",
         choices=["none", "left", "right", "both"],
@@ -700,20 +623,11 @@ def build_parser() -> argparse.ArgumentParser:
     p.set_defaults(func=cmd_split_by_letter)
 
     p = sub.add_parser("merge-parts", help="Merge .partNNN files back into original files.")
-    p.add_argument(
-        "paths",
-        nargs="*",
-        help="Files or directories to scan. Default: current directory.",
-    )
+    p.add_argument("paths", nargs="*", help="Files or directories to scan. Default: current directory.")
     p.set_defaults(func=cmd_merge_parts)
 
     p = sub.add_parser("merge-text", help="Merge text files in current directory.")
-    p.add_argument(
-        "-e",
-        "--extensions",
-        nargs="+",
-        help="File extensions to merge (e.g., py cpp js).",
-    )
+    p.add_argument("-e", "--extensions", nargs="+", help="File extensions to merge (e.g., py cpp js).")
     p.add_argument(
         "-c",
         "--group",

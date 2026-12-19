@@ -1,17 +1,17 @@
 #!/data/data/com.termux/files/usr/bin/env python
 """
-Generate requirements.txt files by inspecting Python source files for third-party imports.
+Generate requirements.txt files by inspecting Python source files for
+third-party imports.
 
-This script scans Python files in the current directory or its subdirectories,
-identifies third-party imports, and generates requirements.txt files listing
-packages that need to be installed.
+This script scans Python files in the current directory or its
+subdirectories, identifies third-party imports, and generates
+requirements.txt files listing packages that need to be installed.
 
-Features:
-- Scans all .py files recursively
-- Identifies third-party imports (excludes stdlib and local packages)
-- Optionally generates separate requirements.txt for each subdirectory
-- Uses multiprocessing for faster processing
-- Provides progress feedback for large codebases
+Features: - Scans all .py files recursively - Identifies third-party
+imports (excludes stdlib and local packages) - Optionally generates
+separate requirements.txt for each subdirectory - Uses multiprocessing
+for faster processing - Provides progress feedback for large codebases
+
 """
 
 from __future__ import annotations
@@ -220,10 +220,7 @@ def get_valid_subdirs(start_path: Path) -> list[Path]:
 def main() -> None:
     parser = argparse.ArgumentParser(description="Generate requirements.txt by inspecting Python files")
     parser.add_argument(
-        "-s",
-        "--save-separate",
-        action="store_true",
-        help="Save separate requirements.txt for each subdirectory",
+        "-s", "--save-separate", action="store_true", help="Save separate requirements.txt for each subdirectory"
     )
     args = parser.parse_args()
 
@@ -242,11 +239,7 @@ def main() -> None:
 
         for idx, subdir in enumerate(subdirs, 1):
             dir_start = time.time()
-            print(
-                f"[{idx}/{len(subdirs)}] Processing {subdir.name}... ",
-                end="",
-                flush=True,
-            )
+            print(f"[{idx}/{len(subdirs)}] Processing {subdir.name}... ", end="", flush=True)
             modules = find_imports_for_directory(subdir, cwd, std_libs, all_local_packages)
 
             if not modules:

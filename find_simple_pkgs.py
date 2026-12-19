@@ -5,18 +5,17 @@ find_simple_pkgs.py
 
 Scan the *system* site-packages and report distributions that are
 
-  * pure Python (no compiled extension modules anywhere inside),
-  * NOT editable installs, and
-  * structurally trivial, i.e. exactly one of:
-        1. a single top-level  <name>.py  module file, or
-        2. a single top-level  <name>/  package directory whose only
-           contents are __init__.py, or __init__.py + exactly one
-           other .py file (e.g. __init__.py + core.py).
+* pure Python (no compiled extension modules anywhere inside), * NOT
+editable installs, and * structurally trivial, i.e. exactly one of: 1.
+a single top-level <name>.py module file, or 2. a single top-level
+<name>/ package directory whose only contents are __init__.py, or
+__init__.py + exactly one other .py file (e.g. __init__.py + core.py).
 
 Matching distribution names are written to ./found.txt (one per line).
 
 Requires Python >= 3.12 (uses pathlib.Path.walk).
 Tested on Termux / CPython 3.14.
+
 """
 
 from __future__ import annotations

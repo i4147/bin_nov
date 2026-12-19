@@ -1,16 +1,19 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""Recursively find and execute all ``.py`` files in a directory in parallel.
+"""
+Recursively find and execute all .py files in a directory in
+parallel.
 
-Each Python file is executed in a separate process with a per-file timeout. The
-tool uses a fixed :class:`multiprocessing.Pool` of 8 workers together with
-:meth:`multiprocessing.pool.Pool.apply_async` and classifies any failures by
-error type before printing a summary with :mod:`loguru`.
+Each Python file is executed in a separate process with a per-file
+timeout.
+The tool uses a fixed :class:`multiprocessing.Pool` of 8 workers
+together with :meth:`multiprocessing.pool.Pool.apply_async` and
+classifies any failures by error type before printing a summary with
+:mod:`loguru`.
 
-Example
--------
-::
+Example ------- ::
 
-    python runner.py ./scripts --timeout 30 --verbose
+python runner.py ./scripts --timeout 30 --verbose
+
 """
 
 from __future__ import annotations
@@ -107,41 +110,20 @@ def run_file(path: Path, timeout: float) -> FileResult:
     start = time.monotonic()
     try:
         completed = subprocess.run(
-            [sys.executable, str(path)],
-            capture_output=True,
-            text=True,
-            timeout=timeout,
-            check=False,
+            [sys.executable, str(path)], capture_output=True, text=True, timeout=timeout, check=False
         )
     except subprocess.TimeoutExpired:
-        return FileResult(
-            path=path,
-            outcome=Outcome.TIMEOUT,
-            duration=time.monotonic() - start,
-        )
+        return FileResult(path=path, outcome=Outcome.TIMEOUT, duration=time.monotonic() - start)
     except KeyboardInterrupt:
-        return FileResult(
-            path=path,
-            outcome=Outcome.KEYBOARD_INTERRUPT,
-            duration=time.monotonic() - start,
-        )
+        return FileResult(path=path, outcome=Outcome.KEYBOARD_INTERRUPT, duration=time.monotonic() - start)
 
     duration = time.monotonic() - start
     if completed.returncode == 0:
-        return FileResult(
-            path=path,
-            outcome=Outcome.SUCCESS,
-            returncode=0,
-            duration=duration,
-        )
+        return FileResult(path=path, outcome=Outcome.SUCCESS, returncode=0, duration=duration)
 
     outcome = _classify_failure(completed.stderr, completed.returncode)
     return FileResult(
-        path=path,
-        outcome=outcome,
-        returncode=completed.returncode,
-        stderr=completed.stderr.strip(),
-        duration=duration,
+        path=path, outcome=outcome, returncode=completed.returncode, stderr=completed.stderr.strip(), duration=duration
     )
 
 
@@ -171,16 +153,8 @@ def _build_parser() -> argparse.ArgumentParser:
         prog="pyrunner",
         description=("Recursively find and execute all .py files in a directory with a per-file timeout, in parallel."),
     )
-    parser.add_argument(
-        "directory",
-        type=Path,
-        help="Directory to search for Python files.",
-    )
-    parser.add_argument(
-        "--no-recursive",
-        action="store_true",
-        help="Do not descend into subdirectories.",
-    )
+    parser.add_argument("directory", type=Path, help="Directory to search for Python files.")
+    parser.add_argument("--no-recursive", action="store_true", help="Do not descend into subdirectories.")
     parser.add_argument(
         "--timeout",
         type=float,
@@ -230,11 +204,7 @@ def main(argv: list[str] | None = None) -> int:
                 try:
                     result = async_result.get(timeout=timeout + 5.0)
                 except Exception as exc:  # noqa: BLE001 - classify pool failures
-                    result = FileResult(
-                        path=path,
-                        outcome=Outcome.OTHER_ERROR,
-                        stderr=str(exc),
-                    )
+                    result = FileResult(path=path, outcome=Outcome.OTHER_ERROR, stderr=str(exc))
                 summary.results.append(result)
                 _log_result(result, verbose)
     except KeyboardInterrupt:

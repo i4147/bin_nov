@@ -2,13 +2,15 @@
 """
 Convert supported image types to optimized JPG in place.
 
-- Backend priority: OpenCV (cv2) -> scikit-image -> Pillow.
-- Each resulting JPG is optimized with jpegoptim (-m 70) when available.
-- Safe on Android /sdcard (FUSE): falls back to direct, non-atomic writes.
-- Processes files in parallel; per-file errors are logged with loguru.
+- Backend priority: OpenCV (cv2) -> scikit-image -> Pillow. - Each
+resulting JPG is optimized with jpegoptim (-m 70) when available. -
+Safe on Android /sdcard (FUSE): falls back to direct, non-atomic
+writes. - Processes files in parallel; per-file errors are logged with
+loguru.
 
 Usage:
     python convert_to_jpg.py [paths...] [-f] [-j N]
+
 """
 
 import argparse
@@ -37,19 +39,11 @@ DEFAULT_JOBS = int(os.environ.get("CONV_JOBS", min(os.cpu_count() or 4, 8)))
 # ---------------------------------------------------------------------------
 logger.remove()
 logger.add(
-    sys.stderr,
-    format="<red>{time:HH:mm:ss}</red> <level>{level: <7}</level> <level>{message}</level>",
-    level="INFO",
+    sys.stderr, format="<red>{time:HH:mm:ss}</red> <level>{level: <7}</level> <level>{message}</level>", level="INFO"
 )
 
 # Android shared-storage mounts (atomic rename is unreliable on FUSE)
-SHARED_STORAGE_PREFIXES = (
-    "/sdcard/",
-    "/storage/emulated/",
-    "/mnt/sdcard/",
-    "/storage/sdcard",
-    "/storage/self/",
-)
+SHARED_STORAGE_PREFIXES = ("/sdcard/", "/storage/emulated/", "/mnt/sdcard/", "/storage/sdcard", "/storage/self/")
 
 SUPPORTED_EXTS = {
     ".jpg",
@@ -321,9 +315,7 @@ def collect_files(roots):
 # Main
 # ---------------------------------------------------------------------------
 def main() -> int:
-    parser = argparse.ArgumentParser(
-        description="Convert images to optimized JPG in place.",
-    )
+    parser = argparse.ArgumentParser(description="Convert images to optimized JPG in place.")
     parser.add_argument("paths", nargs="*", help="files or directories (default: current dir)")
     parser.add_argument("-f", "--force", action="store_true", help="overwrite existing .jpg targets")
     parser.add_argument(

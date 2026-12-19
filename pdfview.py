@@ -1,5 +1,8 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""->regenerates script"""
+"""
+->regenerates script
+
+"""
 
 from __future__ import annotations
 
@@ -57,10 +60,7 @@ def parse_arguments(argv: Sequence[str]) -> argparse.Namespace:
         description="Display extracted PDF text in a scrollable terminal pager."
     )
     parser.add_argument(
-        "paths",
-        nargs="*",
-        type=Path,
-        help="PDF files or directories. Defaults to the current directory.",
+        "paths", nargs="*", type=Path, help="PDF files or directories. Defaults to the current directory."
     )
     parser.add_argument(
         "-b",
@@ -72,15 +72,10 @@ def parse_arguments(argv: Sequence[str]) -> argparse.Namespace:
         ),
     )
     parser.add_argument(
-        "--workers",
-        type=int,
-        default=WORKERS,
-        help=f"Number of extraction workers; default: {WORKERS}.",
+        "--workers", type=int, default=WORKERS, help=f"Number of extraction workers; default: {WORKERS}."
     )
     parser.add_argument(
-        "--no-recursive",
-        action="store_true",
-        help="Do not recursively search directories for PDF files.",
+        "--no-recursive", action="store_true", help="Do not recursively search directories for PDF files."
     )
     parser.add_argument(
         "--log-level",
@@ -217,10 +212,7 @@ def resolve_backend(requested: str) -> str:
         return requested
 
     if requested != "system" and usable_system_backend():
-        logger.warning(
-            "Requested backend '{}' is unavailable; using system OCR fallback.",
-            requested,
-        )
+        logger.warning("Requested backend '{}' is unavailable; using system OCR fallback.", requested)
         return "system"
 
     raise RuntimeError(f"Backend '{requested}' is unavailable and no system OCR fallback exists.")
@@ -256,10 +248,7 @@ def page_count_pdfinfo(path: Path) -> int:
         raise RuntimeError("pdfinfo is required to count pages for system OCR.")
 
     completed: subprocess.CompletedProcess[str] = subprocess.run(
-        ["pdfinfo", str(path)],
-        check=True,
-        capture_output=True,
-        text=True,
+        ["pdfinfo", str(path)], check=True, capture_output=True, text=True
     )
 
     for line in completed.stdout.splitlines():
@@ -293,18 +282,8 @@ def extract_pdfminer_page(path: Path, page_number: int) -> str:
     output: StringIO = StringIO()
 
     with path.open("rb") as handle:
-        pages = PDFPage.get_pages(
-            handle,
-            pagenos={page_number - 1},
-            check_extractable=False,
-        )
-        extract_text_to_fp(
-            handle,
-            output,
-            laparams=LAParams(),
-            page_numbers=[page_number - 1],
-            codec="utf-8",
-        )
+        pages = PDFPage.get_pages(handle, pagenos={page_number - 1}, check_extractable=False)
+        extract_text_to_fp(handle, output, laparams=LAParams(), page_numbers=[page_number - 1], codec="utf-8")
 
     return output.getvalue()
 
@@ -350,28 +329,11 @@ def extract_system_page(path: Path, page_number: int) -> str:
             f"-sOutputFile={image_path}",
             str(path),
         ]
-        subprocess.run(
-            gs_command,
-            check=True,
-            stdout=subprocess.DEVNULL,
-            stderr=subprocess.PIPE,
-        )
+        subprocess.run(gs_command, check=True, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE)
 
-        tesseract_command: list[str] = [
-            "tesseract",
-            str(image_path),
-            "stdout",
-            "--dpi",
-            "200",
-            "--psm",
-            "3",
-        ]
+        tesseract_command: list[str] = ["tesseract", str(image_path), "stdout", "--dpi", "200", "--psm", "3"]
         completed: subprocess.CompletedProcess[str] = subprocess.run(
-            tesseract_command,
-            check=True,
-            capture_output=True,
-            text=True,
-            errors="replace",
+            tesseract_command, check=True, capture_output=True, text=True, errors="replace"
         )
 
     return completed.stdout
@@ -427,12 +389,7 @@ def wrap_text(value: str, width: int) -> list[str]:
     return result or [""]
 
 
-def split_into_screen_parts(
-    page_number: int,
-    text: str,
-    columns: int,
-    rows: int,
-) -> list[ScreenPart]:
+def split_into_screen_parts(page_number: int, text: str, columns: int, rows: int) -> list[ScreenPart]:
     header_lines: int = 2
     usable_lines: int = max(1, rows - header_lines)
     wrapped: list[str] = wrap_text(text, columns)
@@ -445,12 +402,7 @@ def split_into_screen_parts(
 
     part_count: int = len(parts)
     return [
-        ScreenPart(
-            page_number=part.page_number,
-            part_number=part.part_number,
-            part_count=part_count,
-            text=part.text,
-        )
+        ScreenPart(page_number=part.page_number, part_number=part.part_number, part_count=part_count, text=part.text)
         for part in parts
     ]
 
@@ -460,14 +412,7 @@ def make_screen_parts(page_text: Sequence[str]) -> list[ScreenPart]:
     result: list[ScreenPart] = []
 
     for page_number, text in enumerate(page_text, start=1):
-        result.extend(
-            split_into_screen_parts(
-                page_number=page_number,
-                text=text,
-                columns=columns,
-                rows=rows,
-            )
-        )
+        result.extend(split_into_screen_parts(page_number=page_number, text=text, columns=columns, rows=rows))
 
     return result
 
@@ -548,12 +493,7 @@ def pager(parts: Sequence[ScreenPart]) -> None:
 
 def extract_file(path: Path, backend: str, workers: int) -> list[str]:
     page_count: int = get_page_count(path, backend)
-    logger.info(
-        "Extracting {} pages from {} with {}",
-        page_count,
-        path,
-        backend,
-    )
+    logger.info("Extracting {} pages from {} with {}", page_count, path, backend)
 
     tasks: list[tuple[str, int, str]] = [(str(path), page_number, backend) for page_number in range(1, page_count + 1)]
 
@@ -569,11 +509,7 @@ def process_file(path: Path, requested_backend: str, workers: int) -> None:
         page_text: list[str] = extract_file(path, backend, workers)
     except Exception:
         if requested_backend != "system" and usable_system_backend():
-            logger.exception(
-                "Backend '{}' failed for {}; retrying with system OCR.",
-                backend,
-                path,
-            )
+            logger.exception("Backend '{}' failed for {}; retrying with system OCR.", backend, path)
             page_text = extract_file(path, "system", workers)
         else:
             raise
@@ -592,20 +528,13 @@ def main(argv: Sequence[str]) -> int:
     if arguments.workers < 1:
         raise ValueError("--workers must be at least 1")
 
-    paths: list[Path] = find_pdf_files(
-        arguments.paths,
-        recursive=not arguments.no_recursive,
-    )
+    paths: list[Path] = find_pdf_files(arguments.paths, recursive=not arguments.no_recursive)
 
     if not paths:
         raise FileNotFoundError("No PDF files were found.")
 
     for path in paths:
-        process_file(
-            path=path,
-            requested_backend=arguments.backend,
-            workers=arguments.workers,
-        )
+        process_file(path=path, requested_backend=arguments.backend, workers=arguments.workers)
 
     return 0
 

@@ -1,20 +1,21 @@
 #!/data/data/com.termux/files/usr/bin/env python
 
-"""Unified PDF toolkit.
+"""
+Unified PDF toolkit.
 
 Consolidates the former pdftools2.py (pypdf-based) and pdftoolz.py
-(pymupdf-based) scripts into a single CLI.  All PDF read/write/render
-operations use pymupdf; Ghostscript / qpdf are still used by ``shrink``.
+(pymupdf-based) scripts into a single CLI.
+All PDF read/write/render operations use pymupdf; Ghostscript / qpdf
+are still used by shrink.
 
-Subcommands
------------
-outline       Add a TOC to a PDF from an mdBook SUMMARY.md + print.html.
-merge         Merge PDFs (numeric-suffix aware ordering).
-to-img        Convert PDFs to JPG images (optionally deleting sources).
-rename-pages  Rename PDFs by appending their page count.
-shrink        Shrink PDFs with Ghostscript or qpdf.
-split-size    Split PDFs into chunks bounded by --max-mb.
-split-page    Split PDFs into one file per page.
+Subcommands ----------- outline Add a TOC to a PDF from an mdBook
+SUMMARY.md + print.html. merge Merge PDFs (numeric-suffix aware
+ordering). to-img Convert PDFs to JPG images (optionally deleting
+sources). rename-pages Rename PDFs by appending their page count.
+shrink Shrink PDFs with Ghostscript or qpdf. split-size Split PDFs
+into chunks bounded by --max-mb. split-page Split PDFs into one file
+per page.
+
 """
 
 from __future__ import annotations
@@ -93,10 +94,7 @@ class TreeNode:
         return "{}. {}".format(".".join(self.path_to_root()), self.title)
 
 
-_SUMMARY_RE = re.compile(
-    r"^(?P<indent> *)- \[(?P<title>[^\]]+)\]\((?P<src>[^)]+)\)",
-    re.MULTILINE,
-)
+_SUMMARY_RE = re.compile(r"^(?P<indent> *)- \[(?P<title>[^\]]+)\]\((?P<src>[^)]+)\)", re.MULTILINE)
 
 
 def _parse_summary(text: str) -> TreeNode:
@@ -233,11 +231,7 @@ def _lookup_dest(dest_map: dict[str, int], oid: str) -> Optional[int]:
     return None
 
 
-def _build_toc(
-    html_ids: set[str],
-    dest_map: dict[str, int],
-    root: TreeNode,
-) -> list[list]:
+def _build_toc(html_ids: set[str], dest_map: dict[str, int], root: TreeNode) -> list[list]:
     toc: list[list] = []
 
     def walk(n: TreeNode) -> None:
@@ -418,12 +412,7 @@ def cmd_to_img(args: argparse.Namespace) -> int:
     max_workers = max(1, args.threads)
     if max_workers > 1 and len(tasks) > 1:
         with ProcessPoolExecutor(max_workers=max_workers) as ex:
-            results = list(
-                ex.map(
-                    _convert_one_file,
-                    [(t, out_root, args.dpi, args.keep) for t in tasks],
-                )
-            )
+            results = list(ex.map(_convert_one_file, [(t, out_root, args.dpi, args.keep) for t in tasks]))
     else:
         results = [_convert_one_file((t, out_root, args.dpi, args.keep)) for t in tasks]
 
@@ -627,10 +616,7 @@ def _shrink_qpdf(pdf: Path) -> None:
     tmp = pdf.with_name(f"temp_qpdf_{pdf.name}")
     before = pdf.stat().st_size
     print(f"{pdf.name} Before : {fsz(before)}")
-    run_cmd(
-        ["qpdf", "--linearize", "--object-streams=generate", str(pdf), str(tmp)],
-        show_output=True,
-    )
+    run_cmd(["qpdf", "--linearize", "--object-streams=generate", str(pdf), str(tmp)], show_output=True)
     _apply_shrink_result(pdf, tmp, before)
 
 
@@ -779,16 +765,10 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("-s", "--summary_path", default="src/SUMMARY.md")
     p.add_argument("-O", "--output_path", default="output_with_outline.pdf")
     p.add_argument(
-        "-c",
-        "--check-titles",
-        default=None,
-        help="Base directory to check source titles against SUMMARY.md.",
+        "-c", "--check-titles", default=None, help="Base directory to check source titles against SUMMARY.md."
     )
     p.add_argument(
-        "-S",
-        "--sync-titles",
-        action="store_true",
-        help="Overwrite mismatched titles when --check-titles is used.",
+        "-S", "--sync-titles", action="store_true", help="Overwrite mismatched titles when --check-titles is used."
     )
     p.set_defaults(func=cmd_outline)
 
@@ -802,23 +782,11 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("-u", "--output-subdir", default="output_jpgs")
     p.add_argument("-D", "--dpi", type=int, default=300)
     p.add_argument(
-        "-t",
-        "--threads",
-        type=int,
-        default=4,
-        help="Worker processes for multi-file conversion (1 = serial).",
+        "-t", "--threads", type=int, default=4, help="Worker processes for multi-file conversion (1 = serial)."
     )
+    p.add_argument("-P", "--poppler-path", default=None, help="(Ignored; only used by the legacy pdf2image backend.)")
     p.add_argument(
-        "-P",
-        "--poppler-path",
-        default=None,
-        help="(Ignored; only used by the legacy pdf2image backend.)",
-    )
-    p.add_argument(
-        "-k",
-        "--keep",
-        action="store_true",
-        help="Keep original PDFs after conversion (default: delete them).",
+        "-k", "--keep", action="store_true", help="Keep original PDFs after conversion (default: delete them)."
     )
     p.set_defaults(func=cmd_to_img)
 

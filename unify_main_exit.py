@@ -1,7 +1,9 @@
 #!/data/data/com.termux/files/usr/bin/env python
 """
-Script to replace sys.exit(main()) or main() with raise SystemExit(main())
-under if __name__ == "__main__": blocks in Python files.
+Script to replace sys.exit(main()) or main() with raise
+SystemExit(main()) under if __name__ == "__main__": blocks in Python
+files.
+
 """
 
 import re
@@ -62,14 +64,14 @@ def replace_in_block(block: str) -> str:
         return block  # Empty block
 
     # Patterns to match
+    # sys.exit(main()) with optional whitespace
+    # sys.exit(main()) with trailing comment
+    # main() alone
+    # main() with trailing comment
     patterns = [
-        # sys.exit(main()) with optional whitespace
         (r"^(\s*)sys\.exit\s*\(\s*main\s*\(\s*\)\s*\)\s*$", r"\1raise SystemExit(main())"),
-        # sys.exit(main()) with trailing comment
         (r"^(\s*)sys\.exit\s*\(\s*main\s*\(\s*\)\s*\)(\s*#.*)$", r"\1raise SystemExit(main())\2"),
-        # main() alone
         (r"^(\s*)main\s*\(\s*\)\s*$", r"\1raise SystemExit(main())"),
-        # main() with trailing comment
         (r"^(\s*)main\s*\(\s*\)(\s*#.*)$", r"\1raise SystemExit(main())\2"),
     ]
 

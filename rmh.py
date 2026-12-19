@@ -163,10 +163,7 @@ def process_files_parallel(paths: list[Path], num_workers: int | None = None) ->
     with Pool(num_workers) as pool:
         results = list(
             tqdm(
-                pool.imap_unordered(remover.process_file, paths),
-                total=len(paths),
-                desc="Processing files",
-                unit="file",
+                pool.imap_unordered(remover.process_file, paths), total=len(paths), desc="Processing files", unit="file"
             )
         )
     return results
@@ -218,10 +215,7 @@ def print_summary(results: list[ProcessResult], targets: list[Path]) -> None:
 
 
 def main(
-    targets: list[str] | None = None,
-    num_workers: int | None = None,
-    keep_backups: bool = True,
-    dry_run: bool = False,
+    targets: list[str] | None = None, num_workers: int | None = None, keep_backups: bool = True, dry_run: bool = False
 ) -> int:
     if not targets:
         targets = ["."]
@@ -284,29 +278,11 @@ if __name__ == "__main__":
         epilog="Examples:\n  %(prog)s                           # Process current directory\n  %(prog)s src/ include/             # Process multiple directories\n  %(prog)s file.cpp                  # Process single file\n  %(prog)s src/ file.h               # Process directory and file\n",
         formatter_class=argparse.RawDescriptionHelpFormatter,
     )
-    parser.add_argument(
-        "targets",
-        nargs="*",
-        help="Files or directories to process (default: current directory)",
-    )
-    parser.add_argument(
-        "-w",
-        "--workers",
-        type=int,
-        help="Number of parallel workers (default: CPU count)",
-    )
-    parser.add_argument(
-        "--no-backup",
-        action="store_true",
-        help="Remove .bak backup files after processing",
-    )
+    parser.add_argument("targets", nargs="*", help="Files or directories to process (default: current directory)")
+    parser.add_argument("-w", "--workers", type=int, help="Number of parallel workers (default: CPU count)")
+    parser.add_argument("--no-backup", action="store_true", help="Remove .bak backup files after processing")
     parser.add_argument("--dry-run", action="store_true", help="Preview changes without modifying files")
     args = parser.parse_args()
     targets = args.targets if args.targets else None
-    exit_code = main(
-        targets=targets,
-        num_workers=args.workers,
-        keep_backups=not args.no_backup,
-        dry_run=args.dry_run,
-    )
+    exit_code = main(targets=targets, num_workers=args.workers, keep_backups=not args.no_backup, dry_run=args.dry_run)
     sys.exit(exit_code)

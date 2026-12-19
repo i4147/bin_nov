@@ -1,13 +1,18 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""Scan and optionally autofix deprecated ``pkg_resources`` usage in Python files.
+"""
+Scan and optionally autofix deprecated pkg_resources usage in
+Python files.
 
-This script walks the current working directory, reports every occurrence of
-``pkg_resources`` imports and usages (with known replacements for common
-patterns such as ``get_distribution``, ``resource_string``, ``require`` and
-``DistributionNotFound``), and can mechanically rewrite safe usages to the
-modern ``importlib.metadata`` / ``importlib.resources`` equivalents. It uses
-a ``multiprocessing.Pool`` with 8 workers, ``pathlib`` for all path handling,
-``loguru`` for logging and full strict type annotations.
+This script walks the current working directory, reports every
+occurrence of pkg_resources imports and usages (with known
+replacements for common patterns such as get_distribution,
+resource_string, require and DistributionNotFound), and
+can mechanically rewrite safe usages to the modern
+importlib.metadata / importlib.resources equivalents.
+It uses a multiprocessing.Pool with 8 workers, pathlib for all
+path handling, loguru for logging and full strict type
+annotations.
+
 """
 
 from __future__ import annotations
@@ -64,18 +69,8 @@ USAGE_PATTERNS: list[tuple[re.Pattern[str], str, bool, bool]] = [
         False,
         True,
     ),
-    (
-        re.compile(r"pkg_resources\.require\(\s*([^)]+?)\s*\)"),
-        r"importlib.metadata.requires(\1)",
-        True,
-        False,
-    ),
-    (
-        re.compile(r"pkg_resources\.DistributionNotFound"),
-        r"importlib.metadata.PackageNotFoundError",
-        True,
-        False,
-    ),
+    (re.compile(r"pkg_resources\.require\(\s*([^)]+?)\s*\)"), r"importlib.metadata.requires(\1)", True, False),
+    (re.compile(r"pkg_resources\.DistributionNotFound"), r"importlib.metadata.PackageNotFoundError", True, False),
 ]
 
 GENERIC_USAGE_RE: re.Pattern[str] = re.compile(r"pkg_resources\.([A-Za-z_][A-Za-z0-9_]*)")

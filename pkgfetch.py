@@ -1,17 +1,18 @@
 #!/data/data/com.termux/files/usr/bin/env python
 """
-pkgfetch.py - Resolve and download Python packages from PEP 503/691 indexes.
+pkgfetch.py - Resolve and download Python packages from PEP 503/691
+indexes.
 
-Features:
-- Resolves PEP 508 requirements from PyPI-compatible simple indexes.
-- Falls back to Tsinghua and Yandex mirrors when PyPI/index mirrors fail.
-- Prefers source archives (.tar.gz first) over wheels by default.
-- Supports .tar.gz, .tar.bz2, .tar.bz, .zip, and other common PyPI archives.
-- Supports download backends: httpx, requests, pycurl, aria2c.
-- Verifies repository-provided hashes (when published by the index).
-- Verifies archive readability after downloading.
-- Uses chunked/ranged HTTP downloading for files above 5 MiB where supported.
+Features: - Resolves PEP 508 requirements from PyPI-compatible simple
+indexes. - Falls back to Tsinghua and Yandex mirrors when PyPI/index
+mirrors fail. - Prefers source archives (.tar.gz first) over wheels by
+default. - Supports .tar.gz, .tar.bz2, .tar.bz, .zip, and other common
+PyPI archives. - Supports download backends: httpx, requests, pycurl,
+aria2c. - Verifies repository-provided hashes (when published by the
+index). - Verifies archive readability after downloading. - Uses
+chunked/ranged HTTP downloading for files above 5 MiB where supported.
 - Uses loguru for logging.
+
 """
 
 from __future__ import annotations
@@ -39,33 +40,15 @@ from packaging.tags import Tag, compatible_tags, cpython_tags, generic_tags, int
 from packaging.utils import InvalidWheelFilename, canonicalize_name, parse_wheel_filename
 from packaging.version import InvalidVersion, Version
 
-__all__ = [
-    "Link",
-    "Package",
-    "TargetPython",
-    "PackageFinder",
-    "download",
-    "main",
-]
+__all__ = ["Link", "Package", "TargetPython", "PackageFinder", "download", "main"]
 
 PYPI_SIMPLE_URL = "https://pypi.org/simple/"
 TSINGHUA_SIMPLE_URL = "https://pypi.tuna.tsinghua.edu.cn/simple/"
 YANDEX_SIMPLE_URL = "https://pypi.yandex.ru/simple/"
 
-DEFAULT_INDEXES = (
-    PYPI_SIMPLE_URL,
-    TSINGHUA_SIMPLE_URL,
-    YANDEX_SIMPLE_URL,
-)
+DEFAULT_INDEXES = (PYPI_SIMPLE_URL, TSINGHUA_SIMPLE_URL, YANDEX_SIMPLE_URL)
 
-HASH_ALGORITHMS = frozenset({
-    "sha256",
-    "sha512",
-    "sha384",
-    "sha224",
-    "sha1",
-    "md5",
-})
+HASH_ALGORITHMS = frozenset({"sha256", "sha512", "sha384", "sha224", "sha1", "md5"})
 
 SOURCE_SUFFIXES = (
     ".tar.gz",
@@ -84,14 +67,7 @@ SOURCE_SUFFIXES = (
     ".tar",
 )
 
-HASH_PREFERENCE = {
-    "sha512": 6,
-    "sha384": 5,
-    "sha256": 4,
-    "sha224": 3,
-    "sha1": 2,
-    "md5": 1,
-}
+HASH_PREFERENCE = {"sha512": 6, "sha384": 5, "sha256": 4, "sha224": 3, "sha1": 2, "md5": 1}
 
 CHUNK_SIZE = 1024 * 1024
 PARALLEL_DOWNLOAD_THRESHOLD = 5 * 1024 * 1024
@@ -103,14 +79,9 @@ SIMPLE_ACCEPT_HEADER = ", ".join((
     "text/html; q=0.01",
 ))
 
-JSON_SIMPLE_CONTENT_TYPES = frozenset({
-    "application/vnd.pypi.simple.v1+json",
-})
+JSON_SIMPLE_CONTENT_TYPES = frozenset({"application/vnd.pypi.simple.v1+json"})
 
-HTML_SIMPLE_CONTENT_TYPES = frozenset({
-    "application/vnd.pypi.simple.v1+html",
-    "text/html",
-})
+HTML_SIMPLE_CONTENT_TYPES = frozenset({"application/vnd.pypi.simple.v1+html", "text/html"})
 
 
 @dataclass(frozen=True, slots=True)
@@ -233,11 +204,7 @@ class SimpleHTMLParser(HTMLParser):
         self.base_url: str | None = None
         self.anchors: list[dict[str, str | None]] = []
 
-    def handle_starttag(
-        self,
-        tag: str,
-        attrs: list[tuple[str, str | None]],
-    ) -> None:
+    def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
         if tag == "base" and self.base_url is None:
             self.base_url = dict(attrs).get("href")
         elif tag == "a":
@@ -311,20 +278,14 @@ def source_filename_without_extension(filename: str) -> str:
     return filename
 
 
-def requires_python_matches(
-    requires_python: str,
-    target_python: TargetPython,
-) -> bool:
+def requires_python_matches(requires_python: str, target_python: TargetPython) -> bool:
     try:
         specifier = SpecifierSet(requires_python)
     except InvalidSpecifier:
         logger.warning("Ignoring invalid Requires-Python specifier: {}", requires_python)
         return True
 
-    return specifier.contains(
-        target_python.python_version_str(),
-        prereleases=True,
-    )
+    return specifier.contains(target_python.python_version_str(), prereleases=True)
 
 
 def wheel_tag_priority(link: Link, priorities: dict[Tag, int]) -> int:
@@ -338,10 +299,7 @@ def wheel_tag_priority(link: Link, priorities: dict[Tag, int]) -> int:
     except (InvalidWheelFilename, InvalidVersion):
         return unsupported
 
-    return min(
-        (priorities.get(tag, unsupported) for tag in wheel_tags),
-        default=unsupported,
-    )
+    return min((priorities.get(tag, unsupported) for tag in wheel_tags), default=unsupported)
 
 
 def candidate_from_link(
@@ -393,17 +351,10 @@ def candidate_from_link(
         if not requirement.specifier.contains(version, prereleases=allow_prereleases):
             return None
 
-    if link.requires_python and not requires_python_matches(
-        link.requires_python,
-        target_python,
-    ):
+    if link.requires_python and not requires_python_matches(link.requires_python, target_python):
         return None
 
-    return Package(
-        name=requirement.name,
-        version=str(version),
-        link=link,
-    )
+    return Package(name=requirement.name, version=str(version), link=link)
 
 
 class PackageFinder:
@@ -431,10 +382,7 @@ class PackageFinder:
     @property
     def client(self) -> httpx.Client:
         if self._client is None:
-            self._client = httpx.Client(
-                follow_redirects=True,
-                timeout=httpx.Timeout(30.0, connect=10.0),
-            )
+            self._client = httpx.Client(follow_redirects=True, timeout=httpx.Timeout(30.0, connect=10.0))
 
         return self._client
 
@@ -464,12 +412,7 @@ class PackageFinder:
             try:
                 links = self._collect_links(source_type, source_url, requirement)
             except (httpx.HTTPError, OSError, ValueError) as exc:
-                logger.warning(
-                    "Could not query {} source {}: {}",
-                    source_type,
-                    source_url,
-                    exc,
-                )
+                logger.warning("Could not query {} source {}: {}", source_type, source_url, exc)
                 continue
 
             for link in links:
@@ -496,17 +439,9 @@ class PackageFinder:
         candidates.sort(key=self._sort_key, reverse=True)
         return candidates
 
-    def _collect_links(
-        self,
-        source_type: str,
-        source_url: str,
-        requirement: Requirement,
-    ) -> list[Link]:
+    def _collect_links(self, source_type: str, source_url: str, requirement: Requirement) -> list[Link]:
         if source_type == "index":
-            package_url = urljoin(
-                source_url.rstrip("/") + "/",
-                canonicalize_name(requirement.name) + "/",
-            )
+            package_url = urljoin(source_url.rstrip("/") + "/", canonicalize_name(requirement.name) + "/")
         else:
             package_url = source_url
 
@@ -537,13 +472,7 @@ class PackageFinder:
         artifact_preference = source_artifact_priority(link)
         tag_priority = wheel_tag_priority(link, self._tag_priorities)
 
-        return (
-            -int(is_yanked),
-            package.parsed_version,
-            artifact_preference,
-            -tag_priority,
-            link.filename.lower(),
-        )
+        return (-int(is_yanked), package.parsed_version, artifact_preference, -tag_priority, link.filename.lower())
 
 
 def source_artifact_priority(link: Link) -> int:
@@ -574,10 +503,7 @@ def choose_hash(hashes: dict[str, str]) -> tuple[str, str] | None:
     if not valid_hashes:
         return None
 
-    return max(
-        valid_hashes,
-        key=lambda item: HASH_PREFERENCE.get(item[0], 0),
-    )
+    return max(valid_hashes, key=lambda item: HASH_PREFERENCE.get(item[0], 0))
 
 
 def calculate_file_hash(path: Path, algorithm: str) -> str:
@@ -594,23 +520,14 @@ def verify_hashes(path: Path, hashes: dict[str, str]) -> bool:
     selected_hash = choose_hash(hashes)
 
     if selected_hash is None:
-        logger.warning(
-            "No published hash for {}; only archive readability will be checked",
-            path.name,
-        )
+        logger.warning("No published hash for {}; only archive readability will be checked", path.name)
         return True
 
     algorithm, expected = selected_hash
     actual = calculate_file_hash(path, algorithm)
 
     if actual.lower() != expected.lower():
-        logger.error(
-            "Hash mismatch for {} using {}: expected {}, got {}",
-            path,
-            algorithm,
-            expected,
-            actual,
-        )
+        logger.error("Hash mismatch for {} using {}: expected {}, got {}", path, algorithm, expected, actual)
         return False
 
     logger.debug("Verified {} checksum for {}", algorithm, path.name)
@@ -626,11 +543,7 @@ def verify_archive_integrity(path: Path) -> bool:
                 corrupt_member = archive.testzip()
 
             if corrupt_member is not None:
-                logger.error(
-                    "Corrupt ZIP member {} in {}",
-                    corrupt_member,
-                    path,
-                )
+                logger.error("Corrupt ZIP member {} in {}", corrupt_member, path)
                 return False
 
             return True
@@ -642,10 +555,7 @@ def verify_archive_integrity(path: Path) -> bool:
                         pass
                 return True
             except tarfile.ReadError:
-                logger.debug(
-                    "Could not inspect {} as a tar archive; skipping tar read check",
-                    path.name,
-                )
+                logger.debug("Could not inspect {} as a tar archive; skipping tar read check", path.name)
                 return True
 
     except (OSError, tarfile.TarError, zipfile.BadZipFile) as exc:
@@ -676,11 +586,7 @@ def server_supports_ranges(client: httpx.Client, url: str) -> bool:
         return False
 
 
-def download_httpx_single(
-    client: httpx.Client,
-    url: str,
-    destination: Path,
-) -> None:
+def download_httpx_single(client: httpx.Client, url: str, destination: Path) -> None:
     with client.stream("GET", url) as response:
         response.raise_for_status()
 
@@ -689,12 +595,7 @@ def download_httpx_single(
                 file.write(chunk)
 
 
-def download_httpx_parallel(
-    url: str,
-    destination: Path,
-    size: int,
-    workers: int = DEFAULT_PARALLEL_WORKERS,
-) -> None:
+def download_httpx_parallel(url: str, destination: Path, size: int, workers: int = DEFAULT_PARALLEL_WORKERS) -> None:
     workers = min(workers, max(2, (size + CHUNK_SIZE - 1) // CHUNK_SIZE))
     part_dir = destination.with_name(destination.name + ".parts")
 
@@ -718,16 +619,11 @@ def download_httpx_parallel(
     def download_range(start: int, end: int, part_path: Path) -> None:
         headers = {"Range": f"bytes={start}-{end}"}
 
-        with httpx.Client(
-            follow_redirects=True,
-            timeout=httpx.Timeout(90.0, connect=15.0),
-        ) as client:
+        with httpx.Client(follow_redirects=True, timeout=httpx.Timeout(90.0, connect=15.0)) as client:
             with client.stream("GET", url, headers=headers) as response:
                 if response.status_code != 206:
                     raise httpx.HTTPStatusError(
-                        f"Server ignored byte range {start}-{end}",
-                        request=response.request,
-                        response=response,
+                        f"Server ignored byte range {start}-{end}", request=response.request, response=response
                     )
 
                 with part_path.open("wb") as file:
@@ -826,13 +722,7 @@ def download_aria2c(url: str, destination: Path) -> None:
     subprocess.run(command, check=True)
 
 
-def download(
-    link: Link,
-    destination_dir: Path,
-    *,
-    backend: str = "httpx",
-    client: httpx.Client | None = None,
-) -> Path:
+def download(link: Link, destination_dir: Path, *, backend: str = "httpx", client: httpx.Client | None = None) -> Path:
     destination_dir.mkdir(parents=True, exist_ok=True)
 
     if link.is_file:
@@ -868,34 +758,17 @@ def download(
     try:
         if backend == "httpx":
             owns_client = client is None
-            active_client = client or httpx.Client(
-                follow_redirects=True,
-                timeout=httpx.Timeout(90.0, connect=15.0),
-            )
+            active_client = client or httpx.Client(follow_redirects=True, timeout=httpx.Timeout(90.0, connect=15.0))
 
             try:
                 file_size = remote_file_size(active_client, link.url_without_fragment)
-                range_supported = server_supports_ranges(
-                    active_client,
-                    link.url_without_fragment,
-                )
+                range_supported = server_supports_ranges(active_client, link.url_without_fragment)
 
                 if file_size is not None and file_size > PARALLEL_DOWNLOAD_THRESHOLD and range_supported:
-                    logger.info(
-                        "Using parallel ranged download ({} MiB)",
-                        round(file_size / 1024 / 1024, 2),
-                    )
-                    download_httpx_parallel(
-                        link.url_without_fragment,
-                        temporary_destination,
-                        file_size,
-                    )
+                    logger.info("Using parallel ranged download ({} MiB)", round(file_size / 1024 / 1024, 2))
+                    download_httpx_parallel(link.url_without_fragment, temporary_destination, file_size)
                 else:
-                    download_httpx_single(
-                        active_client,
-                        link.url_without_fragment,
-                        temporary_destination,
-                    )
+                    download_httpx_single(active_client, link.url_without_fragment, temporary_destination)
             finally:
                 if owns_client:
                     active_client.close()
@@ -941,15 +814,10 @@ def parse_python_version(value: str) -> tuple[int, ...]:
 
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
-        prog="pkgfetch",
-        description=("Find and download Python distributions from PEP 503/691 indexes."),
+        prog="pkgfetch", description=("Find and download Python distributions from PEP 503/691 indexes.")
     )
 
-    parser.add_argument(
-        "requirement",
-        type=Requirement,
-        help="PEP 508 requirement, for example: requests>=2.28",
-    )
+    parser.add_argument("requirement", type=Requirement, help="PEP 508 requirement, for example: requests>=2.28")
 
     parser.add_argument(
         "-i",
@@ -990,93 +858,47 @@ def build_parser() -> argparse.ArgumentParser:
     )
 
     parser.add_argument(
-        "--py-version",
-        type=parse_python_version,
-        default=None,
-        metavar="X.Y",
-        help="Override target Python version.",
+        "--py-version", type=parse_python_version, default=None, metavar="X.Y", help="Override target Python version."
     )
 
     parser.add_argument(
-        "--platform",
-        action="append",
-        default=[],
-        metavar="TAG",
-        help="Override target platform tag, repeatable.",
+        "--platform", action="append", default=[], metavar="TAG", help="Override target platform tag, repeatable."
     )
 
-    parser.add_argument(
-        "--abi",
-        action="append",
-        default=[],
-        metavar="TAG",
-        help="Override ABI tag, repeatable.",
-    )
+    parser.add_argument("--abi", action="append", default=[], metavar="TAG", help="Override ABI tag, repeatable.")
 
     parser.add_argument(
-        "--impl",
-        default=None,
-        metavar="IMPL",
-        help="Override Python implementation, for example cp or pp.",
+        "--impl", default=None, metavar="IMPL", help="Override Python implementation, for example cp or pp."
     )
 
     binary_group = parser.add_mutually_exclusive_group()
 
     binary_group.add_argument(
-        "--no-binary",
-        action="store_true",
-        help="Exclude wheels and select source archives only.",
+        "--no-binary", action="store_true", help="Exclude wheels and select source archives only."
     )
 
-    binary_group.add_argument(
-        "--only-binary",
-        action="store_true",
-        help="Select wheels only.",
-    )
+    binary_group.add_argument("--only-binary", action="store_true", help="Select wheels only.")
+
+    parser.add_argument("--pre", action="store_true", help="Allow pre-release versions.")
 
     parser.add_argument(
-        "--pre",
-        action="store_true",
-        help="Allow pre-release versions.",
+        "-a", "--all", action="store_true", help="Download every matching candidate, rather than only the best."
     )
 
-    parser.add_argument(
-        "-a",
-        "--all",
-        action="store_true",
-        help="Download every matching candidate, rather than only the best.",
-    )
+    parser.add_argument("-j", "--json", action="store_true", help="Print JSON metadata.")
 
     parser.add_argument(
-        "-j",
-        "--json",
-        action="store_true",
-        help="Print JSON metadata.",
+        "--no-download", action="store_true", help="Resolve candidates and print metadata without downloading."
     )
 
-    parser.add_argument(
-        "--no-download",
-        action="store_true",
-        help="Resolve candidates and print metadata without downloading.",
-    )
-
-    parser.add_argument(
-        "-v",
-        "--verbose",
-        action="store_true",
-        help="Enable debug logging.",
-    )
+    parser.add_argument("-v", "--verbose", action="store_true", help="Enable debug logging.")
 
     return parser
 
 
 def configure_logging(verbose: bool) -> None:
     logger.remove()
-    logger.add(
-        sys.stderr,
-        level="DEBUG" if verbose else "INFO",
-        format="<level>{level: <8}</level> {message}",
-    )
+    logger.add(sys.stderr, level="DEBUG" if verbose else "INFO", format="<level>{level: <8}</level> {message}")
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -1084,17 +906,10 @@ def main(argv: list[str] | None = None) -> int:
     configure_logging(args.verbose)
 
     target_python = TargetPython(
-        py_version=args.py_version,
-        abis=args.abi or None,
-        implementation=args.impl,
-        platforms=args.platform or None,
+        py_version=args.py_version, abis=args.abi or None, implementation=args.impl, platforms=args.platform or None
     )
 
-    with PackageFinder(
-        index_urls=args.index_url,
-        find_links=args.find_link,
-        target_python=target_python,
-    ) as finder:
+    with PackageFinder(index_urls=args.index_url, find_links=args.find_link, target_python=target_python) as finder:
         matches = finder.find_matches(
             args.requirement,
             allow_prereleases=True if args.pre else None,
@@ -1103,10 +918,7 @@ def main(argv: list[str] | None = None) -> int:
         )
 
         if not matches:
-            logger.error(
-                "No matching distributions found for {}",
-                args.requirement,
-            )
+            logger.error("No matching distributions found for {}", args.requirement)
             return 1
 
         if not args.all:
@@ -1125,18 +937,8 @@ def main(argv: list[str] | None = None) -> int:
                         backend=args.backend,
                         client=finder.client if args.backend == "httpx" else None,
                     )
-                except (
-                    httpx.HTTPError,
-                    OSError,
-                    RuntimeError,
-                    subprocess.CalledProcessError,
-                    ValueError,
-                ) as exc:
-                    logger.exception(
-                        "Download failed for {}: {}",
-                        package.link.url_without_fragment,
-                        exc,
-                    )
+                except (httpx.HTTPError, OSError, RuntimeError, subprocess.CalledProcessError, ValueError) as exc:
+                    logger.exception("Download failed for {}: {}", package.link.url_without_fragment, exc)
                     return 2
 
                 metadata["local_path"] = str(local_path)

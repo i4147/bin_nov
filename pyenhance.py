@@ -314,13 +314,7 @@ def fix_nonascii_bytes(text: str) -> tuple[str, int]:
 
 
 def is_literal(node: ast.expr) -> bool:
-    return isinstance(node, ast.Constant) and type(node.value) in (
-        str,
-        bytes,
-        int,
-        float,
-        complex,
-    )
+    return isinstance(node, ast.Constant) and type(node.value) in (str, bytes, int, float, complex)
 
 
 def is_edits(src: bytes, tree: ast.AST, pos: Positions) -> tuple[list[Edit], Counter[str]]:
@@ -337,13 +331,7 @@ def is_edits(src: bytes, tree: ast.AST, pos: Positions) -> tuple[list[Edit], Cou
                 match = IS_OP_RE.search(src[seg_start:seg_end])
                 if match:
                     replacement = b"==" if isinstance(op, ast.Is) else b"!="
-                    edits.append(
-                        Edit(
-                            seg_start + match.start(),
-                            seg_start + match.end(),
-                            replacement,
-                        )
-                    )
+                    edits.append(Edit(seg_start + match.start(), seg_start + match.end(), replacement))
                     counts["is"] += 1
             left = right
     return edits, counts
@@ -413,10 +401,7 @@ def process_file(path: Path, cfg: Config) -> FileReport:
     if cfg.show_diff:
         report.diff = "".join(
             difflib.unified_diff(
-                original.splitlines(True),
-                result.text.splitlines(True),
-                fromfile=str(path),
-                tofile=f"{path} (fixed)",
+                original.splitlines(True), result.text.splitlines(True), fromfile=str(path), tofile=f"{path} (fixed)"
             )
         )
     if cfg.write:
@@ -488,11 +473,7 @@ def build_parser() -> argparse.ArgumentParser:
         prog="pyenhance",
         description="Fix escaped regexes, invalid escape sequences, bytes literals and `is` literal comparisons.",
     )
-    parser.add_argument(
-        "paths",
-        nargs="*",
-        help="files or directories (default: current directory, recursive)",
-    )
+    parser.add_argument("paths", nargs="*", help="files or directories (default: current directory, recursive)")
     parser.add_argument(
         "-s",
         "--select",
@@ -501,28 +482,15 @@ def build_parser() -> argparse.ArgumentParser:
         metavar="FIX",
         help=f"fixes to apply (choices: {', '.join(sorted(ALL_FIXES))}; default: all)",
     )
-    parser.add_argument(
-        "-N",
-        "--no-is",
-        action="store_true",
-        help="do not rewrite `is` comparisons with literals",
-    )
+    parser.add_argument("-N", "--no-is", action="store_true", help="do not rewrite `is` comparisons with literals")
     parser.add_argument("-n", "--dry-run", action="store_true", help="report only, write nothing")
     parser.add_argument(
-        "-c",
-        "--check",
-        action="store_true",
-        help="report only; exit 1 if any file needs fixes (for CI / pre-commit)",
+        "-c", "--check", action="store_true", help="report only; exit 1 if any file needs fixes (for CI / pre-commit)"
     )
     parser.add_argument("-d", "--diff", action="store_true", help="print a unified diff for each changed file")
     parser.add_argument("-b", "--backup", action="store_true", help="keep a .bak copy of each changed file")
     parser.add_argument(
-        "-e",
-        "--exclude",
-        action="append",
-        default=[],
-        metavar="NAME",
-        help="directory name to skip (repeatable)",
+        "-e", "--exclude", action="append", default=[], metavar="NAME", help="directory name to skip (repeatable)"
     )
     return parser
 
@@ -537,12 +505,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     fixes = frozenset(args.select) if args.select else ALL_FIXES
     if args.no_is:
         fixes -= {"is"}
-    cfg = Config(
-        fixes=fixes,
-        write=not (args.dry_run or args.check),
-        show_diff=args.diff,
-        backup=args.backup,
-    )
+    cfg = Config(fixes=fixes, write=not (args.dry_run or args.check), show_diff=args.diff, backup=args.backup)
     files = discover(args.paths, set(args.exclude))
     if not files:
         logger.warning("No Python files found")

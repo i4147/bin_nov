@@ -1,38 +1,35 @@
 #!/data/data/com.termux/files/usr/bin/env python
 """
-translate_words.py
-==================
+translate_words.py ==================
 
-Translate a word-list file (one word per line) into a JSON mapping, using the
-first *usable* translation backend from a priority list.
+Translate a word-list file (one word per line) into a JSON mapping,
+using the first *usable* translation backend from a priority list.
 
-Features
---------
-* Backends tried in order: ``translate`` -> ``deep_translator`` -> ``googletrans``.
-  If the preferred backend cannot be imported or initialized, the script
-  automatically falls back to the next one and prints which backend was used.
-* The ``translate`` backend accepts both ``translate.Translator`` (upstream
-  PyPI) and ``translate.GoogleTranslator`` (forks / bundled distributions).
-* Detects the common footgun of a local ``translate.py`` shadowing the real
-  package.
-* Rejects "identity translations": if the backend returns the input unchanged,
-  the word is treated as a failure and retried.
-* Up to 3 attempts per word with exponential backoff.
-* Words that fail all attempts are written to ``failed.txt`` (one per line)
-  and never written to the output JSON.
-* Live console output prints the raw translation result as received.
-* Structured error logging via ``loguru`` (console + ``translate_words.log``).
-* Concurrency via a thread pool (``-w``).
-* Per-request delay to avoid rate limits (``-d``).
-* Periodic *atomic* JSON saves (``--save-every``).
-* Automatic resume: words already in the output file are skipped.
-* Graceful Ctrl+C: saves progress before exiting.
+Features -------- * Backends tried in order: translate ->
+deep_translator -> googletrans.
+If the preferred backend cannot be imported or initialized, the script
+automatically falls back to the next one and prints which backend was
+used. * The translate backend accepts both
+translate.Translator (upstream PyPI) and
+translate.GoogleTranslator (forks / bundled distributions). *
+Detects the common footgun of a local translate.py shadowing the
+real package. * Rejects "identity translations": if the backend
+returns the input unchanged, the word is treated as a failure and
+retried. * Up to 3 attempts per word with exponential backoff. * Words
+that fail all attempts are written to failed.txt (one per line)
+and never written to the output JSON. * Live console output prints the
+raw translation result as received. * Structured error logging via
+loguru (console + translate_words.log). * Concurrency via a
+thread pool (-w). * Per-request delay to avoid rate limits
+(-d). * Periodic *atomic* JSON saves (--save-every). *
+Automatic resume: words already in the output file are skipped. *
+Graceful Ctrl+C: saves progress before exiting.
 
-Usage
------
-    python translate_words.py -i words.txt -t en -b deep_translator
-    python translate_words.py -i words.txt -o out.json -s fr -t es -w 8 -d 0.1
-    python translate_words.py -i words.txt --no-continue
+Usage ----- python translate_words.py -i words.txt -t en -b
+deep_translator python translate_words.py -i words.txt -o out.json -s
+fr -t es -w 8 -d 0.1 python translate_words.py -i words.txt
+--no-continue
+
 """
 
 import argparse
@@ -54,11 +51,7 @@ logger.add(
     encoding="utf-8",
     format="{time:YYYY-MM-DD HH:mm:ss.SSS} | {level:<8} | {thread.name} | {message}",
 )
-logger.add(
-    sys.stderr,
-    level="ERROR",
-    format="<red>{level}</red>: {message}",
-)
+logger.add(sys.stderr, level="ERROR", format="<red>{level}</red>: {message}")
 
 FALLBACK_ORDER = ("translate", "deep_translator", "googletrans")
 
@@ -207,21 +200,11 @@ def parse_args():
     parser = argparse.ArgumentParser(description="Translate a word list file line by line to JSON.")
 
     parser.add_argument(
-        "-i",
-        "--input",
-        default="words.txt",
-        help="Input file with one word per line (default: words.txt)",
+        "-i", "--input", default="words.txt", help="Input file with one word per line (default: words.txt)"
     )
+    parser.add_argument("-o", "--output", default="words.json", help="Output JSON file (default: words.json)")
     parser.add_argument(
-        "-o",
-        "--output",
-        default="words.json",
-        help="Output JSON file (default: words.json)",
-    )
-    parser.add_argument(
-        "--failed",
-        default="failed.txt",
-        help="File collecting words that failed all retries (default: failed.txt)",
+        "--failed", default="failed.txt", help="File collecting words that failed all retries (default: failed.txt)"
     )
 
     parser.add_argument("-s", "--source", default="fr", help="Source language code (default: fr)")
@@ -235,31 +218,14 @@ def parse_args():
         help="Preferred translation backend (default: translate); falls back automatically if unusable",
     )
 
+    parser.add_argument("-w", "--workers", type=int, default=4, help="Number of concurrent worker threads (default: 4)")
     parser.add_argument(
-        "-w",
-        "--workers",
-        type=int,
-        default=4,
-        help="Number of concurrent worker threads (default: 4)",
-    )
-    parser.add_argument(
-        "-d",
-        "--delay",
-        type=float,
-        default=0.3,
-        help="Delay in seconds between requests per worker (default: 0.3)",
+        "-d", "--delay", type=float, default=0.3, help="Delay in seconds between requests per worker (default: 0.3)"
     )
 
+    parser.add_argument("--save-every", type=int, default=100, help="Save the output file every N words (default: 100)")
     parser.add_argument(
-        "--save-every",
-        type=int,
-        default=100,
-        help="Save the output file every N words (default: 100)",
-    )
-    parser.add_argument(
-        "--no-continue",
-        action="store_true",
-        help="Do not resume from a previous job; start from scratch",
+        "--no-continue", action="store_true", help="Do not resume from a previous job; start from scratch"
     )
     return parser.parse_args()
 
@@ -291,12 +257,7 @@ def main():
         print("Nothing to translate. Done.")
         return
 
-    translator = TranslatorWrapper(
-        preferred=args.backend,
-        source=args.source,
-        target=args.target,
-        script_path=__file__,
-    )
+    translator = TranslatorWrapper(preferred=args.backend, source=args.source, target=args.target, script_path=__file__)
     print(
         f"Backend: {translator.backend_name} | "
         f"Workers: {args.workers} | Delay: {args.delay}s | "
@@ -329,13 +290,7 @@ def main():
                 return word, text
 
             except Exception as e:
-                logger.warning(
-                    "Attempt {}/{} failed for {!r}: {}",
-                    attempt,
-                    MAX_RETRIES,
-                    word,
-                    e,
-                )
+                logger.warning("Attempt {}/{} failed for {!r}: {}", attempt, MAX_RETRIES, word, e)
                 if attempt < MAX_RETRIES:
                     time.sleep(args.delay * (attempt + 1))
 

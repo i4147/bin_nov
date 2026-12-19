@@ -119,11 +119,7 @@ def build_wheel_from_dir(pkg_dir: Path) -> tuple[Path, Optional[str]]:
         cleanup_build_artifacts(pkg_dir)
         logger.info(f"  -> Building wheel for {pkg_dir.name}...")
         result = subprocess.run(
-            pip_wheel_cmd(pkg_dir, wheels_dir),
-            capture_output=True,
-            text=True,
-            timeout=300,
-            cwd=str(pkg_dir),
+            pip_wheel_cmd(pkg_dir, wheels_dir), capture_output=True, text=True, timeout=300, cwd=str(pkg_dir)
         )
         if result.returncode == 0:
             logger.info(f"  OK Successfully built wheel for {pkg_dir.name}")
@@ -162,12 +158,7 @@ def build_wheel_from_tar_gz(tar_gz_file: Path) -> tuple[Path, Optional[str]]:
             if has_rust_backend(pkg_dir):
                 return tar_gz_file, "Skipped (Rust backend detected)"
             logger.info(f"  -> Building wheel for {tar_gz_file.name}...")
-            result = subprocess.run(
-                pip_wheel_cmd(pkg_dir, wheels_dir),
-                capture_output=True,
-                text=True,
-                timeout=300,
-            )
+            result = subprocess.run(pip_wheel_cmd(pkg_dir, wheels_dir), capture_output=True, text=True, timeout=300)
             if result.returncode == 0:
                 logger.info(f"  OK Successfully built wheel for {tar_gz_file.name}")
                 return tar_gz_file, None
@@ -315,10 +306,7 @@ Examples:
         """,
     )
     parser.add_argument(
-        "-g",
-        "--gzip",
-        action="store_true",
-        help="Build from .tar.gz files instead of extracted subdirectories",
+        "-g", "--gzip", action="store_true", help="Build from .tar.gz files instead of extracted subdirectories"
     )
     args = parser.parse_args()
     logger.info("=" * 70)

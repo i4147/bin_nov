@@ -14,14 +14,7 @@ from dh import mpf_joblib
 
 def get_files(path: str | Path, ext: list[str] | None = None) -> list[Path]:
     path = Path(path)
-    skip_dirs = {
-        ".git",
-        "__pycache__",
-        ".mypy_cache",
-        ".ruff_cache",
-        ".pytest_cache",
-        "lazy",
-    }
+    skip_dirs = {".git", "__pycache__", ".mypy_cache", ".ruff_cache", ".pytest_cache", "lazy"}
     queue = deque([path])
     files = []
     while queue:
@@ -178,12 +171,7 @@ def main() -> None:
 
     parser = argparse.ArgumentParser(description="Detect and fix Python 2 print statements")
     parser.add_argument("path", nargs="?", default=".", help="Path to file or directory to scan")
-    parser.add_argument(
-        "-a",
-        "--autofix",
-        action="store_true",
-        help="Automatically fix print statements",
-    )
+    parser.add_argument("-a", "--autofix", action="store_true", help="Automatically fix print statements")
     args = parser.parse_args()
     path = Path(args.path)
     if path.is_file() and path.suffix == ".py":

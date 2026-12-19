@@ -33,54 +33,19 @@ except ImportError:
     print("cramjam is required: pip install cramjam", file=sys.stderr)
     sys.exit(1)
 CODECS: dict[str, tuple[Any, ...]] = {
-    "snappy": (
-        ".sz",
-        lambda d, l: bytes(cj.snappy.compress(d)),
-        lambda d: bytes(cj.snappy.decompress(d)),
-        None,
-    ),
-    "lz4": (
-        ".lz4",
-        lambda d, l: bytes(cj.lz4.compress(d)),
-        lambda d: bytes(cj.lz4.decompress(d)),
-        None,
-    ),
-    "gzip": (
-        ".gz",
-        lambda d, l: bytes(cj.gzip.compress(d, level=l)),
-        lambda d: bytes(cj.gzip.decompress(d)),
-        9,
-    ),
+    "snappy": (".sz", lambda d, l: bytes(cj.snappy.compress(d)), lambda d: bytes(cj.snappy.decompress(d)), None),
+    "lz4": (".lz4", lambda d, l: bytes(cj.lz4.compress(d)), lambda d: bytes(cj.lz4.decompress(d)), None),
+    "gzip": (".gz", lambda d, l: bytes(cj.gzip.compress(d, level=l)), lambda d: bytes(cj.gzip.decompress(d)), 9),
     "deflate": (
         ".deflate",
         lambda d, l: bytes(cj.deflate.compress(d, level=l)),
         lambda d: bytes(cj.deflate.decompress(d)),
         9,
     ),
-    "bzip2": (
-        ".bz2",
-        lambda d, l: bytes(cj.bzip2.compress(d, level=l)),
-        lambda d: bytes(cj.bzip2.decompress(d)),
-        9,
-    ),
-    "xz": (
-        ".xz",
-        lambda d, l: bytes(cj.xz.compress(d, level=l)),
-        lambda d: bytes(cj.xz.decompress(d)),
-        9,
-    ),
-    "zstd": (
-        ".zst",
-        lambda d, l: bytes(cj.zstd.compress(d, level=l)),
-        lambda d: bytes(cj.zstd.decompress(d)),
-        22,
-    ),
-    "brotli": (
-        ".br",
-        lambda d, l: bytes(cj.brotli.compress(d, level=l)),
-        lambda d: bytes(cj.brotli.decompress(d)),
-        11,
-    ),
+    "bzip2": (".bz2", lambda d, l: bytes(cj.bzip2.compress(d, level=l)), lambda d: bytes(cj.bzip2.decompress(d)), 9),
+    "xz": (".xz", lambda d, l: bytes(cj.xz.compress(d, level=l)), lambda d: bytes(cj.xz.decompress(d)), 9),
+    "zstd": (".zst", lambda d, l: bytes(cj.zstd.compress(d, level=l)), lambda d: bytes(cj.zstd.decompress(d)), 22),
+    "brotli": (".br", lambda d, l: bytes(cj.brotli.compress(d, level=l)), lambda d: bytes(cj.brotli.decompress(d)), 11),
 }
 DEFAULT_ALGO: str = "snappy"
 EXT_TO_ALGO: dict[Any, Any] = {ext: name for name, (ext, _, _, _) in CODECS.items()}
@@ -250,27 +215,14 @@ def detect_algo(path: Path, forced: str) -> str | None:
 
 def main() -> None:
 
-    parser = argparse.ArgumentParser(
-        description=__doc__,
-        formatter_class=argparse.RawDescriptionHelpFormatter,
-    )
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("path", type=Path, help="File or folder to process")
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument(
-        "-c",
-        "--compress",
-        dest="mode",
-        action="store_const",
-        const="compress",
-        help="Compress files (default)",
+        "-c", "--compress", dest="mode", action="store_const", const="compress", help="Compress files (default)"
     )
     mode.add_argument(
-        "-d",
-        "--decompress",
-        dest="mode",
-        action="store_const",
-        const="decompress",
-        help="Decompress files",
+        "-d", "--decompress", dest="mode", action="store_const", const="decompress", help="Decompress files"
     )
     parser.set_defaults(mode="compress")
     parser.add_argument(
@@ -281,18 +233,8 @@ def main() -> None:
         help=f"cramjam algorithm (compress default: {DEFAULT_ALGO}; decompress default: auto by extension)",
     )
     parser.add_argument("-k", "--keep", action="store_true", help="Keep the original files")
-    parser.add_argument(
-        "-D",
-        "--dry-run",
-        action="store_true",
-        help="Show what would happen, don't write or delete",
-    )
-    parser.add_argument(
-        "-s",
-        "--skip-existing",
-        action="store_true",
-        help="Skip files whose output already exists",
-    )
+    parser.add_argument("-D", "--dry-run", action="store_true", help="Show what would happen, don't write or delete")
+    parser.add_argument("-s", "--skip-existing", action="store_true", help="Skip files whose output already exists")
     args = parser.parse_args()
     if not args.path.exists():
         print(f"Path not found: {args.path}", file=sys.stderr)
@@ -300,17 +242,7 @@ def main() -> None:
     if args.mode == "compress":
         algo = args.algo or DEFAULT_ALGO
         ext, _, _, level = CODECS[algo]
-        skip_suffixes = {
-            ".gz",
-            ".bz2",
-            ".xz",
-            ".zst",
-            ".br",
-            ".lz4",
-            ".sz",
-            ".deflate",
-            ".tmp",
-        }
+        skip_suffixes = {".gz", ".bz2", ".xz", ".zst", ".br", ".lz4", ".sz", ".deflate", ".tmp"}
         files = collect_files_for_compress(args.path, skip_suffixes)
         if not files:
             print("No input files to compress.", file=sys.stderr)

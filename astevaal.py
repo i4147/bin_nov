@@ -1,6 +1,8 @@
 #!/data/data/com.termux/files/usr/bin/env python
 """
-Move .py files with syntax errors to an 'error' directory in their parent folder.
+Move .py files with syntax errors to an 'error' directory in their
+parent folder.
+
 """
 
 import ast

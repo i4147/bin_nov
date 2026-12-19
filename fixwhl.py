@@ -11,10 +11,7 @@ from packaging.utils import canonicalize_name
 
 def parse_metadata_from_wheel(wheel_path: Path):
     with ZipFile(wheel_path) as zf:
-        meta_name = next(
-            (n for n in zf.namelist() if n.endswith(".dist-info/METADATA")),
-            None,
-        )
+        meta_name = next((n for n in zf.namelist() if n.endswith(".dist-info/METADATA")), None)
         if meta_name is None:
             raise ValueError("missing .dist-info/METADATA")
         text = zf.read(meta_name).decode("utf-8", errors="replace")

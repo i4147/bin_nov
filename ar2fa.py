@@ -6,27 +6,44 @@ from pathlib import Path
 from typing import Iterator
 
 # Character replacement mapping
+# Requested rules
+# U+0626 -> U+06CC
+# U+0622 -> U+0627
+# U+0621 (Remove Hamza)
+# U+0629 -> U+0647
+# U+0643 -> U+06A9
+# U+064A -> U+06CC
+# Common extra Arabic/Persian variants not on standard keyboards
+# Alef with Hamza above -> Alef
+# Alef with Hamza below -> Alef
+# Alef Wasla -> Alef
+# Waw with Hamza above -> Waw
+# Alef Maksura -> Farsi Yeh
+# Pashto/Uyghur Yeh -> Farsi Yeh
+# Pashto Yeh -> Farsi Yeh
+# Heh with Yeh above -> Heh
+# Ae -> Heh
+# Heh Doachashmee -> Heh
+# Kashida / Tatweel -> Remove
+# Arabic/Extended-Arabic digits to Persian digits
 CHAR_MAP = str.maketrans({
-    # Requested rules
-    "ئ": "ی",  # U+0626 -> U+06CC
-    "آ": "ا",  # U+0622 -> U+0627
-    "ء": "",  # U+0621 (Remove Hamza)
-    "ة": "ه",  # U+0629 -> U+0647
-    "ك": "ک",  # U+0643 -> U+06A9
-    "ي": "ی",  # U+064A -> U+06CC
-    # Common extra Arabic/Persian variants not on standard keyboards
-    "أ": "ا",  # Alef with Hamza above -> Alef
-    "إ": "ا",  # Alef with Hamza below -> Alef
-    "ٱ": "ا",  # Alef Wasla -> Alef
-    "ؤ": "و",  # Waw with Hamza above -> Waw
-    "ى": "ی",  # Alef Maksura -> Farsi Yeh
-    "ې": "ی",  # Pashto/Uyghur Yeh -> Farsi Yeh
-    "ۍ": "ی",  # Pashto Yeh -> Farsi Yeh
-    "ۀ": "ه",  # Heh with Yeh above -> Heh
-    "ە": "ه",  # Ae -> Heh
-    "ھ": "ه",  # Heh Doachashmee -> Heh
-    "ـ": "",  # Kashida / Tatweel -> Remove
-    # Arabic/Extended-Arabic digits to Persian digits
+    "ئ": "ی",
+    "آ": "ا",
+    "ء": "",
+    "ة": "ه",
+    "ك": "ک",
+    "ي": "ی",
+    "أ": "ا",
+    "إ": "ا",
+    "ٱ": "ا",
+    "ؤ": "و",
+    "ى": "ی",
+    "ې": "ی",
+    "ۍ": "ی",
+    "ۀ": "ه",
+    "ە": "ه",
+    "ھ": "ه",
+    "ـ": "",
     "٠": "۰",
     "١": "۱",
     "٢": "۲",

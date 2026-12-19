@@ -1,8 +1,12 @@
 #!/data/data/com.termux/files/usr/bin/env python
 
-"""Toolkit for Python packaging and project tasks.
+"""
+Toolkit for Python packaging and project tasks.
 
-Typer CLI with init/dev/new-script/wheel/setup/cargo/project command groups: scaffolds projects and scripts, generates setup.py from various sources, inspects wheels and Cargo.lock files.
+Typer CLI with init/dev/new-script/wheel/setup/cargo/project command
+groups: scaffolds projects and scripts, generates setup.py from
+various sources, inspects wheels and Cargo.lock files.
+
 """
 
 from __future__ import annotations
@@ -381,10 +385,7 @@ def _parse_lock_pkg_v1(chunk: str) -> dict[str, Any] | None:
 
 
 def _render_cargo_toml(
-    packages: list[dict[str, Any]],
-    *,
-    root_name: str | None = None,
-    root_version: str = "0.1.0",
+    packages: list[dict[str, Any]], *, root_name: str | None = None, root_version: str = "0.1.0"
 ) -> str:
     out: list[str] = ["[package]"]
     if root_name:
@@ -529,11 +530,7 @@ def _detect_ext_backend(meta: ProjectMeta) -> str:
 
 
 def _render_setup_py_detailed(
-    meta: ProjectMeta,
-    root: Path,
-    *,
-    cfg: configparser.ConfigParser | None = None,
-    with_cfg: bool = False,
+    meta: ProjectMeta, root: Path, *, cfg: configparser.ConfigParser | None = None, with_cfg: bool = False
 ) -> str:
 
     cfg = cfg or configparser.ConfigParser()
@@ -687,11 +684,7 @@ def _detect_entry_points(project_dir: Path, package_name: str) -> list[dict[str,
         return "main"
 
     if pkg_main.exists():
-        entry.append({
-            "module": f"{package_name}.__main__",
-            "function": "main",
-            "script_name": package_name,
-        })
+        entry.append({"module": f"{package_name}.__main__", "function": "main", "script_name": package_name})
     if pkg_cli.exists():
         entry.append({
             "module": f"{package_name}.cli",
@@ -701,11 +694,7 @@ def _detect_entry_points(project_dir: Path, package_name: str) -> list[dict[str,
     if not entry and root_main.exists():
         entry.append({"module": "__main__", "function": "main", "script_name": package_name})
     if not entry and root_cli.exists():
-        entry.append({
-            "module": "cli",
-            "function": _guess_func(root_cli),
-            "script_name": package_name,
-        })
+        entry.append({"module": "cli", "function": _guess_func(root_cli), "script_name": package_name})
     return entry
 
 
@@ -814,9 +803,7 @@ def _find_extensions(root: Path) -> list[str]:
 
 
 def _render_setup_py_from_wheel(
-    meta: dict[str, Any],
-    ext_modules: list[str],
-    entry_points: dict[str, list[str]],
+    meta: dict[str, Any], ext_modules: list[str], entry_points: dict[str, list[str]]
 ) -> str:
     if ext_modules:
         lines = ",\n".join(f"    Extension({m!r}, sources=[{m.replace('.', '/')!r} + '.*'])" for m in ext_modules)
@@ -1023,15 +1010,7 @@ PRE_COMMIT_CONFIG: str = textwrap.dedent("""\
             args: ["--profile", "black"]
     """)
 
-DEV_PACKAGES: list[str] = [
-    "ruff",
-    "black",
-    "isort",
-    "mypy",
-    "pytest",
-    "pytest-cov",
-    "pre-commit",
-]
+DEV_PACKAGES: list[str] = ["ruff", "black", "isort", "mypy", "pytest", "pytest-cov", "pre-commit"]
 
 DEV_PYPROJECT: str = """\
 [build-system]
@@ -1285,11 +1264,7 @@ def _scaffold_setuptools_cfg(cfg: InitConfig, target: Path) -> None:
         SETUP_CFG_TEMPLATE.format(name=name, version=cfg.version, author_lines=author_lines),
         encoding="utf-8",
     )
-    atomic_write(
-        target / "pyproject.toml",
-        PYPROJECT_SETUPTOOLS_CFG.format(name=name),
-        encoding="utf-8",
-    )
+    atomic_write(target / "pyproject.toml", PYPROJECT_SETUPTOOLS_CFG.format(name=name), encoding="utf-8")
     atomic_write(target / "README.md", f"# {name}\n", encoding="utf-8")
     atomic_write(
         target / f"{name}.py",
@@ -1518,9 +1493,7 @@ def setup_wheel(
         out_dir.mkdir(parents=True, exist_ok=True)
         shutil.copytree(tmp, out_dir, dirs_exist_ok=True)
         atomic_write(
-            out_dir / "setup.py",
-            _render_setup_py_from_wheel(meta, extensions, entry_points),
-            encoding="utf-8",
+            out_dir / "setup.py", _render_setup_py_from_wheel(meta, extensions, entry_points), encoding="utf-8"
         )
         atomic_write(
             out_dir / "pyproject.toml",

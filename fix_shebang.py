@@ -1,6 +1,17 @@
 #!/data/data/com.termux/files/usr/bin/env python
 """
-Generate a Python script that scans the current directory recursively for Python files, adds or updates Python shebangs (#!/data/data/com.termux/files/home/.local/bin/python) in all detected Python files, skips symlinks, skips non-Python files, uses multiprocessing.Pool.apply_async with a fixed pool of 8 workers, adds complete type hints to all functions, classes, arguments, return types, module-level constants, and variables, uses loguru for logging instead of print(or standard logging, uses pathlib for all path handling, includes a module docstring, function docstrings, and fixes any type-checker issues such as missing imports, Optional handling, and wrong signatures.)
+Generate a Python script that scans the current directory recursively
+for Python files, adds or updates Python shebangs
+(#!/data/data/com.termux/files/home/.local/bin/python) in all detected
+Python files, skips symlinks, skips non-Python files, uses
+multiprocessing.Pool.apply_async with a fixed pool of 8 workers, adds
+complete type hints to all functions, classes, arguments, return
+types, module-level constants, and variables, uses loguru for logging
+instead of print(or standard logging, uses pathlib for all path
+handling, includes a module docstring, function docstrings, and fixes
+any type-checker issues such as missing imports, Optional handling,
+and wrong signatures.)
+
 """
 
 import re
@@ -38,11 +49,7 @@ COMMON_PYTHON_NAMES: Final[set[str]] = {
 
 
 def get_shebang(content: str) -> str:
-    if re.search(
-        r"^\s*(?:import\s+cv2\b|from\s+cv2\b)",
-        content,
-        re.MULTILINE,
-    ):
+    if re.search(r"^\s*(?:import\s+cv2\b|from\s+cv2\b)", content, re.MULTILINE):
         return NEW_SHEBANG12
     return NEW_SHEBANG12
 
@@ -129,9 +136,7 @@ def process_file(path: Path, root_dir: Path) -> tuple[Path, bool, str | None, st
         return (path, False, str(e), rel_path, "error")
 
 
-def _process_file_star(
-    args: tuple[Path, Path],
-) -> tuple[Path, bool, str | None, str, str]:
+def _process_file_star(args: tuple[Path, Path]) -> tuple[Path, bool, str | None, str, str]:
     return process_file(*args)
 
 

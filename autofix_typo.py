@@ -81,10 +81,7 @@ class PatternLearner:
                     self.learned_corrections = data.get("corrections", {})
                     self.error_frequency.update(data.get("frequencies", {}))
                     self.context_rules = data.get("context_rules", [])
-                print(
-                    f"Loaded {len(self.learned_corrections)} learned corrections",
-                    file=sys.stderr,
-                )
+                print(f"Loaded {len(self.learned_corrections)} learned corrections", file=sys.stderr)
             except Exception as e:
                 print(f"Error loading learning DB: {e}", file=sys.stderr)
 
@@ -132,10 +129,7 @@ class PatternLearner:
                     self.error_frequency[pattern] += 1
                     if self.error_frequency[pattern] > 2:
                         self.substitution_patterns[w_char] = c_char
-                        print(
-                            f"  Learned pattern: '{w_char}' → '{c_char}'",
-                            file=sys.stderr,
-                        )
+                        print(f"  Learned pattern: '{w_char}' → '{c_char}'", file=sys.stderr)
         elif len(wrong) == len(correct) + 1:
             for i in range(len(wrong)):
                 if wrong[:i] + wrong[i + 1 :] == correct:
@@ -276,10 +270,7 @@ class TypoFixerWithLearning:
                     if correction:
                         changes += 1
                         if self.preview:
-                            print(
-                                f"  Line {line_num}: '{word}' → '{correction}'",
-                                file=sys.stderr,
-                            )
+                            print(f"  Line {line_num}: '{word}' → '{correction}'", file=sys.stderr)
                         return correction
                     elif self.interactive_mode:
                         correction = self.interactive_fix(word, line)
@@ -311,14 +302,8 @@ class TypoFixerWithLearning:
                     print(f"\nProcessing: {path}", file=sys.stderr)
                     self.fix_file(path)
         print(f"\nSummary: Processed {self.files_processed} files", file=sys.stderr)
-        print(
-            f"Active patterns: {len(self.learner.substitution_patterns)}",
-            file=sys.stderr,
-        )
-        print(
-            f"Learned corrections: {len(self.learner.learned_corrections)}",
-            file=sys.stderr,
-        )
+        print(f"Active patterns: {len(self.learner.substitution_patterns)}", file=sys.stderr)
+        print(f"Learned corrections: {len(self.learner.learned_corrections)}", file=sys.stderr)
         if self.changes_made > 0:
             self.learner.save()
 
@@ -326,11 +311,7 @@ class TypoFixerWithLearning:
 def main() -> None:
     parser = argparse.ArgumentParser(description="Auto-fix typos with pattern learning")
     parser.add_argument("--write", action="store_true", help="Actually apply fixes")
-    parser.add_argument(
-        "--interactive",
-        action="store_true",
-        help="Interactive mode (learn from each fix)",
-    )
+    parser.add_argument("--interactive", action="store_true", help="Interactive mode (learn from each fix)")
     parser.add_argument("--dir", type=str, default=".", help="Directory to process")
     parser.add_argument("--db", type=str, default="typo_patterns.json", help="Learning database file")
     parser.add_argument("--show-patterns", action="store_true", help="Show learned patterns and exit")

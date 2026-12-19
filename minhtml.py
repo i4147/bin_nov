@@ -1,8 +1,12 @@
 #!/data/data/com.termux/files/usr/bin/env python
 
-"""Recursively minify HTML files in place with the min-html binary.
+"""
+Recursively minify HTML files in place with the min-html binary.
 
-Walks the given roots (default: cwd), runs min-html on each HTML file with optional CSS/JS minification, reporting per-file savings; supports dry-run, backups and fsync.
+Walks the given roots (default: cwd), runs min-html on each HTML file
+with optional CSS/JS minification, reporting per-file savings;
+supports dry-run, backups and fsync.
+
 """
 
 from __future__ import annotations
@@ -127,13 +131,7 @@ def _worker_entry(job_tuple: JobTuple) -> ResultTuple:
 def _probe_minhtml_version(binary: str) -> str:
 
     try:
-        proc = subprocess.run(
-            [binary, "--version"],
-            capture_output=True,
-            text=True,
-            timeout=3.0,
-            check=False,
-        )
+        proc = subprocess.run([binary, "--version"], capture_output=True, text=True, timeout=3.0, check=False)
     except (OSError, subprocess.TimeoutExpired):
         return "unknown"
     out = (proc.stdout or proc.stderr or "").strip()
@@ -165,12 +163,7 @@ def _slugify_path(p: Path, lowercase: bool, transliterate: bool) -> Path:
     return p.with_name(new_stem + p.suffix)
 
 
-def _plan_renames(
-    files: list[Path],
-    slugify: bool,
-    lowercase: bool,
-    transliterate: bool,
-) -> dict[Path, Path]:
+def _plan_renames(files: list[Path], slugify: bool, lowercase: bool, transliterate: bool) -> dict[Path, Path]:
 
     from loguru import logger
 
@@ -202,12 +195,7 @@ def _worker(job: Job) -> Result:
     path = Path(job.path)
     t0 = time.perf_counter()
 
-    def done(
-        err: str | None = None,
-        skip: str | None = None,
-        orig: int = 0,
-        new: int = 0,
-    ) -> Result:
+    def done(err: str | None = None, skip: str | None = None, orig: int = 0, new: int = 0) -> Result:
 
         return Result(str(path), orig, new, err, skip, (time.perf_counter() - t0) * 1000.0)
 
@@ -227,13 +215,7 @@ def _worker(job: Job) -> Result:
         try:
             try:
                 proc = subprocess.run(
-                    [
-                        job.minhtml_bin,
-                        *job.minhtml_args,
-                        "-o",
-                        str(tmp_file),
-                        str(path),
-                    ],
+                    [job.minhtml_bin, *job.minhtml_args, "-o", str(tmp_file), str(path)],
                     capture_output=True,
                     timeout=job.timeout,
                     check=False,
@@ -243,11 +225,7 @@ def _worker(job: Job) -> Result:
 
             if proc.returncode != 0:
                 err = proc.stderr.decode("utf-8", "replace").strip()[:400]
-                return done(
-                    err=f"minhtml exit {proc.returncode}: {err}",
-                    orig=orig_size,
-                    new=orig_size,
-                )
+                return done(err=f"minhtml exit {proc.returncode}: {err}", orig=orig_size, new=orig_size)
 
             new_data = tmp_file.read_bytes()
             new_size = len(new_data)
@@ -255,11 +233,7 @@ def _worker(job: Job) -> Result:
                 return done(skip="unchanged", orig=orig_size, new=orig_size)
             if new_size > orig_size:
                 if job.strict:
-                    return done(
-                        err=f"grew {orig_size}->{new_size}",
-                        orig=orig_size,
-                        new=new_size,
-                    )
+                    return done(err=f"grew {orig_size}->{new_size}", orig=orig_size, new=new_size)
                 return done(skip="grown", orig=orig_size, new=new_size)
 
             st2 = path.stat()
@@ -427,11 +401,7 @@ def _collect(args: argparse.Namespace, cutoff: float | None) -> tuple[list[Path]
     return out, max_orig
 
 
-def _apply_renames(
-    files: list[Path],
-    rename_plans: dict[Path, Path],
-    dry_run: bool,
-) -> tuple[list[Path], list[Rename]]:
+def _apply_renames(files: list[Path], rename_plans: dict[Path, Path], dry_run: bool) -> tuple[list[Path], list[Rename]]:
     from loguru import logger
 
     final: list[Path] = []
@@ -462,15 +432,7 @@ def _colorize(text: str, color: str, enabled: bool) -> str:
     return f"{color}{text}{RESET}" if enabled else text
 
 
-def _format_result(
-    r: Result,
-    idx: int,
-    total: int,
-    fn_w: int,
-    bytes_w: int,
-    cw: int,
-    use_color: bool,
-) -> str:
+def _format_result(r: Result, idx: int, total: int, fn_w: int, bytes_w: int, cw: int, use_color: bool) -> str:
 
     name = Path(r.path).name
     if len(name) > fn_w:
@@ -548,22 +510,12 @@ def _build_parser() -> argparse.ArgumentParser:
             "with no arguments, processes '.' recursively."
         ),
     )
-    p.add_argument(
-        "paths",
-        nargs="*",
-        metavar="PATH",
-        help="files, directories, or globs (default: .)",
-    )
+    p.add_argument("paths", nargs="*", metavar="PATH", help="files, directories, or globs (default: .)")
 
     g = p.add_argument_group("selection")
     g.add_argument("-p", "--pattern", default="*.html", help="glob pattern (default: *.html)")
     g.add_argument(
-        "-i",
-        "--include",
-        action="append",
-        default=[],
-        metavar="GLOB",
-        help="only relpaths matching GLOB (repeatable)",
+        "-i", "--include", action="append", default=[], metavar="GLOB", help="only relpaths matching GLOB (repeatable)"
     )
     g.add_argument(
         "-e",
@@ -581,41 +533,17 @@ def _build_parser() -> argparse.ArgumentParser:
         metavar="NAME",
         help="exclude dirs with this name (repeatable)",
     )
+    g.add_argument("-n", "--no-default-excludes", action="store_true", help="disable built-in dir excludes")
     g.add_argument(
-        "-n",
-        "--no-default-excludes",
-        action="store_true",
-        help="disable built-in dir excludes",
+        "-m", "--min-size", type=int, default=0, metavar="BYTES", help="skip files smaller than this (default: 0)"
     )
     g.add_argument(
-        "-m",
-        "--min-size",
-        type=int,
-        default=0,
-        metavar="BYTES",
-        help="skip files smaller than this (default: 0)",
+        "-M", "--max-size", type=int, default=0, metavar="BYTES", help="skip files larger than this (0=unlimited)"
     )
     g.add_argument(
-        "-M",
-        "--max-size",
-        type=int,
-        default=0,
-        metavar="BYTES",
-        help="skip files larger than this (0=unlimited)",
+        "-N", "--newer-than", metavar="DUR", default=None, help="only files newer than this, e.g. 1d, 2h, 30m"
     )
-    g.add_argument(
-        "-N",
-        "--newer-than",
-        metavar="DUR",
-        default=None,
-        help="only files newer than this, e.g. 1d, 2h, 30m",
-    )
-    g.add_argument(
-        "-f",
-        "--follow-symlinks",
-        action="store_true",
-        help="follow directory symlinks during walk",
-    )
+    g.add_argument("-f", "--follow-symlinks", action="store_true", help="follow directory symlinks during walk")
 
     g = p.add_argument_group("rename / slugify")
     g.add_argument(
@@ -626,20 +554,12 @@ def _build_parser() -> argparse.ArgumentParser:
     )
     g.add_argument("-S", "--slug-lowercase", action="store_true", help="lowercase slugified stems")
     g.add_argument(
-        "-o",
-        "--no-transliterate",
-        action="store_true",
-        help="do not transliterate non-ASCII chars (replace with '_')",
+        "-o", "--no-transliterate", action="store_true", help="do not transliterate non-ASCII chars (replace with '_')"
     )
 
     g = p.add_argument_group("writing")
     g.add_argument("-d", "--dry-run", action="store_true", help="do not write changes")
-    g.add_argument(
-        "-c",
-        "--check",
-        action="store_true",
-        help="like --dry-run, exit 1 if any file would change",
-    )
+    g.add_argument("-c", "--check", action="store_true", help="like --dry-run, exit 1 if any file would change")
     g.add_argument("-t", "--strict", action="store_true", help="treat size growth as error")
     g.add_argument(
         "-b",
@@ -651,28 +571,13 @@ def _build_parser() -> argparse.ArgumentParser:
         help="write backup before replace (default suffix: .bak)",
     )
     g.add_argument("-F", "--fsync", action="store_true", help="fsync temp file before rename")
+    g.add_argument("-P", "--preserve-mtime", action="store_true", help="restore original mtime after replace")
     g.add_argument(
-        "-P",
-        "--preserve-mtime",
-        action="store_true",
-        help="restore original mtime after replace",
-    )
-    g.add_argument(
-        "-T",
-        "--timeout",
-        type=float,
-        default=60.0,
-        metavar="SEC",
-        help="per-file minhtml timeout (default: 60)",
+        "-T", "--timeout", type=float, default=60.0, metavar="SEC", help="per-file minhtml timeout (default: 60)"
     )
 
     g = p.add_argument_group("minhtml")
-    g.add_argument(
-        "-I",
-        "--minhtml-bin",
-        default="min-html",
-        help="minhtml binary name/path (default: min-html)",
-    )
+    g.add_argument("-I", "--minhtml-bin", default="min-html", help="minhtml binary name/path (default: min-html)")
     g.add_argument(
         "-h",
         "--minhtml-arg",
@@ -687,13 +592,7 @@ def _build_parser() -> argparse.ArgumentParser:
 
     g = p.add_argument_group("execution")
     g.add_argument("-w", "--workers", type=int, default=0, metavar="N", help="worker count (0=auto)")
-    g.add_argument(
-        "-C",
-        "--chunksize",
-        type=int,
-        default=4,
-        help="executor chunksize (0=auto, default: 4)",
-    )
+    g.add_argument("-C", "--chunksize", type=int, default=4, help="executor chunksize (0=auto, default: 4)")
 
     g = p.add_argument_group("output")
     g.add_argument("-j", "--json", action="store_true", help="emit JSON to stdout")
@@ -712,11 +611,7 @@ def main(argv: Sequence[str] | None = None) -> int:
 
     args = _build_parser().parse_args(argv)
     logger.remove()
-    logger.add(
-        sys.stderr,
-        level="DEBUG" if args.verbose else "INFO",
-        format="<level>{level: <8}</level> | {message}",
-    )
+    logger.add(sys.stderr, level="DEBUG" if args.verbose else "INFO", format="<level>{level: <8}</level> | {message}")
     if args.log_file is not None:
         logger.add(args.log_file, level="DEBUG", rotation="10 MB")
 
@@ -762,10 +657,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     renames: list[Rename]
     if args.slugify:
         rename_plans = _plan_renames(
-            files,
-            slugify=True,
-            lowercase=args.slug_lowercase,
-            transliterate=not args.no_transliterate,
+            files, slugify=True, lowercase=args.slug_lowercase, transliterate=not args.no_transliterate
         )
         files, renames = _apply_renames(files, rename_plans, dry_run)
         if renames:
@@ -833,11 +725,7 @@ def main(argv: Sequence[str] | None = None) -> int:
                     error_count += 1
                     logger.error(f"{Path(r.path).name}: {r.error}")
                 if not args.quiet and not args.json:
-                    print(
-                        _format_result(r, idx, total, fn_w, bytes_w, cw, use_color),
-                        file=sys.stdout,
-                        flush=True,
-                    )
+                    print(_format_result(r, idx, total, fn_w, bytes_w, cw, use_color), file=sys.stdout, flush=True)
                 if interrupted:
                     break
     except KeyboardInterrupt:
@@ -910,10 +798,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         if args.verbose and ext_rollup:
             print("by extension:", file=sys.stdout)
             for ext, (cnt, orig, fr) in sorted(ext_rollup.items()):
-                print(
-                    f"  {ext:<10}  files={cnt:<4}  orig={orig:<10}  freed={fr}",
-                    file=sys.stdout,
-                )
+                print(f"  {ext:<10}  files={cnt:<4}  orig={orig:<10}  freed={fr}", file=sys.stdout)
         if args.top > 0:
             _print_top(results, args.top, use_color)
 

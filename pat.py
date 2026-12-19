@@ -66,13 +66,7 @@ class GitDiffCalculator:
 
         try:
             top = subprocess.run(
-                [
-                    "git",
-                    "-C",
-                    str(self.path.parent),
-                    "rev-parse",
-                    "--show-toplevel",
-                ],
+                ["git", "-C", str(self.path.parent), "rev-parse", "--show-toplevel"],
                 capture_output=True,
                 text=True,
                 timeout=5,
@@ -81,16 +75,7 @@ class GitDiffCalculator:
                 return
 
             result = subprocess.run(
-                [
-                    "git",
-                    "-C",
-                    str(self.path.parent),
-                    "diff",
-                    "--no-color",
-                    "-U0",
-                    "--",
-                    self.path.name,
-                ],
+                ["git", "-C", str(self.path.parent), "diff", "--no-color", "-U0", "--", self.path.name],
                 capture_output=True,
                 text=True,
                 timeout=5,
@@ -176,22 +161,13 @@ class Printer:
 
         if self.config.language:
             try:
-                return get_lexer_by_name(
-                    self.config.language,
-                    stripnl=False,
-                    tabsize=self.config.tab_width,
-                )
+                return get_lexer_by_name(self.config.language, stripnl=False, tabsize=self.config.tab_width)
             except ClassNotFound:
                 pass
 
         if path is not None:
             try:
-                return get_lexer_for_filename(
-                    str(path),
-                    content,
-                    stripnl=False,
-                    tabsize=self.config.tab_width,
-                )
+                return get_lexer_for_filename(str(path), content, stripnl=False, tabsize=self.config.tab_width)
             except ClassNotFound:
                 pass
 
@@ -219,12 +195,7 @@ class Printer:
 
         return Terminal256Formatter(style=style)
 
-    def _highlight_lines(
-        self,
-        lines: list[str],
-        lexer: Any,
-        formatter: Any,
-    ) -> list[str]:
+    def _highlight_lines(self, lines: list[str], lexer: Any, formatter: Any) -> list[str]:
         from pygments import highlight as pyg_highlight
 
         if self.config.plain or formatter is None:
@@ -245,12 +216,7 @@ class Printer:
 
         return 1, total
 
-    def _print_header(
-        self,
-        out: TextIO,
-        path: Path | None,
-        width: int,
-    ) -> None:
+    def _print_header(self, out: TextIO, path: Path | None, width: int) -> None:
         name = str(path) if path is not None else "STDIN"
         title = f" {name} "
         left = BOX_H * 2
@@ -258,13 +224,7 @@ class Printer:
 
         out.write(f"{GRID_COLOR}{BOX_TL}{left}{RESET}{HEADER_COLOR}{title}{RESET}{GRID_COLOR}{right}{BOX_TR}{RESET}\n")
 
-    def _print_line(
-        self,
-        out: TextIO,
-        line_no: int,
-        text: str,
-        git: GitDiffCalculator | None,
-    ) -> None:
+    def _print_line(self, out: TextIO, line_no: int, text: str, git: GitDiffCalculator | None) -> None:
         prefix_parts: list[str] = []
 
         if self.config.show_changes:
@@ -318,10 +278,7 @@ def read_input(path: str) -> tuple[Path | None, str]:
         raise SystemExit(1) from error
 
     if b"\x00" in data[:8192]:
-        print(
-            f"pybat: {path}: binary file detected, use --plain to force display",
-            file=sys.stderr,
-        )
+        print(f"pybat: {path}: binary file detected, use --plain to force display", file=sys.stderr)
         raise SystemExit(1)
 
     try:
@@ -346,17 +303,13 @@ def list_themes() -> None:
 
 def build_arg_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
-        prog="pybat",
-        description=("A Python port of the Rust `bat` crate — cat clone with syntax highlighting."),
+        prog="pybat", description=("A Python port of the Rust `bat` crate — cat clone with syntax highlighting.")
     )
     parser.add_argument("files", nargs="*", help="Files to display (use '-' for stdin)")
     parser.add_argument("-l", "--language", help="Set the language for syntax highlighting")
     parser.add_argument("-t", "--theme", default="monokai", help="Color theme (see --list-themes)")
     parser.add_argument(
-        "-p",
-        "--plain",
-        action="store_true",
-        help="Plain output: no line numbers, header, grid or git markers",
+        "-p", "--plain", action="store_true", help="Plain output: no line numbers, header, grid or git markers"
     )
     parser.add_argument(
         "-s",
@@ -365,18 +318,9 @@ def build_arg_parser() -> argparse.ArgumentParser:
         choices=["full", "plain", "numbers", "grid", "header", "changes"],
         help="Output style",
     )
+    parser.add_argument("-r", "--line-range", help="Only show given line range, e.g. '30:40', '30:', ':40'")
     parser.add_argument(
-        "-r",
-        "--line-range",
-        help="Only show given line range, e.g. '30:40', '30:', ':40'",
-    )
-    parser.add_argument(
-        "-H",
-        "--highlight-line",
-        action="append",
-        default=[],
-        type=int,
-        help="Highlight a specific line (repeatable)",
+        "-H", "--highlight-line", action="append", default=[], type=int, help="Highlight a specific line (repeatable)"
     )
     parser.add_argument("-P", "--paging", default="auto", choices=["auto", "always", "never"])
     parser.add_argument("-c", "--color", default="auto", choices=["auto", "always", "never"])
@@ -399,12 +343,7 @@ def config_from_args(args: argparse.Namespace) -> BatConfig:
         highlight_lines=set(args.highlight_line),
     )
 
-    style_reset = {
-        "show_numbers": False,
-        "show_grid": False,
-        "show_header": False,
-        "show_changes": False,
-    }
+    style_reset = {"show_numbers": False, "show_grid": False, "show_header": False, "show_changes": False}
 
     if args.style == "plain":
         config.plain = True

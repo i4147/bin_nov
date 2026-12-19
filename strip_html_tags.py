@@ -200,12 +200,7 @@ def process_file(path: Path, workers: int | None = None) -> bool:
         text = " ".join(p for p in pieces if p)
 
         with NamedTemporaryFile(
-            "w",
-            encoding="utf-8",
-            dir=path.parent,
-            delete=False,
-            prefix=path.name + ".",
-            suffix=".tmp",
+            "w", encoding="utf-8", dir=path.parent, delete=False, prefix=path.name + ".", suffix=".tmp"
         ) as tmp:
             tmp_path = Path(tmp.name)
             tmp.write(text)

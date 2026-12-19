@@ -117,14 +117,7 @@ def find_packages(site_packages: Path) -> list[PackageInfo]:
         if tag is None:
             logger.error(f"skipping {dist_info.name}: missing or invalid WHEEL Tag")
             continue
-        packages.append(
-            PackageInfo(
-                dist_info_dir=dist_info,
-                name=name,
-                version=version,
-                tag=tag,
-            )
-        )
+        packages.append(PackageInfo(dist_info_dir=dist_info, name=name, version=version, tag=tag))
     return packages
 
 
@@ -160,12 +153,7 @@ def render_record(entries: list[tuple[str, str, str]]) -> str:
 # ---------------------------------------------------------------------------
 
 
-def repack_package(
-    site_packages: Path,
-    prefix: Path,
-    pkg: PackageInfo,
-    out_dir: Path,
-) -> Optional[Path]:
+def repack_package(site_packages: Path, prefix: Path, pkg: PackageInfo, out_dir: Path) -> Optional[Path]:
     """
     Repack *pkg* into ``out_dir`` and return the resulting wheel path.
 
@@ -294,15 +282,9 @@ def repack_package(
 def build_parser() -> argparse.ArgumentParser:
 
     parser = argparse.ArgumentParser(
-        prog="repacker.py",
-        description="Repack installed Python packages into wheel files.",
+        prog="repacker.py", description="Repack installed Python packages into wheel files."
     )
-    parser.add_argument(
-        "-a",
-        "--all",
-        action="store_true",
-        help="repack every installed package",
-    )
+    parser.add_argument("-a", "--all", action="store_true", help="repack every installed package")
     parser.add_argument(
         "prefix",
         nargs="?",
@@ -310,12 +292,7 @@ def build_parser() -> argparse.ArgumentParser:
         help="only repack packages whose name starts with this prefix (case-insensitive)",
     )
     purity = parser.add_mutually_exclusive_group()
-    purity.add_argument(
-        "-p",
-        "--pure",
-        action="store_true",
-        help="only pure-Python packages (abi=none, platform=any)",
-    )
+    purity.add_argument("-p", "--pure", action="store_true", help="only pure-Python packages (abi=none, platform=any)")
     purity.add_argument(
         "-n",
         "--none-pure",
@@ -324,19 +301,9 @@ def build_parser() -> argparse.ArgumentParser:
         help="only non-pure (compiled / platform-specific) packages",
     )
     parser.add_argument(
-        "-o",
-        "--output",
-        type=Path,
-        default=Path.home() / "tmp" / "whl",
-        help="output directory (default: ~/tmp/whl)",
+        "-o", "--output", type=Path, default=Path.home() / "tmp" / "whl", help="output directory (default: ~/tmp/whl)"
     )
-    parser.add_argument(
-        "-j",
-        "--jobs",
-        type=int,
-        default=MAX_WORKERS,
-        help="parallel workers (default: CPU count)",
-    )
+    parser.add_argument("-j", "--jobs", type=int, default=MAX_WORKERS, help="parallel workers (default: CPU count)")
     parser.add_argument(
         "-s",
         "--site-packages",

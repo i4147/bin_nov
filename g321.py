@@ -1,13 +1,15 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""Squash the last N git commits into one, then force-push. Full auto.
+"""
+Squash the last N git commits into one, then force-push.
+Full auto.
 
 Reads GITHUB_TOKEN from ~/.env (if present) and uses it for the push,
 without ever writing it to disk or to ~/.gitconfig.
 
 Usage:
-    python script.py                # squash last 3, push
-    python script.py 6              # squash last 6
-    python script.py 6 -b gitpython # use GitPython for reads
+    python script.py # squash last 3, push python script.py 6 # squash
+    last 6 python script.py 6 -b gitpython # use GitPython for reads
+
 """
 
 from __future__ import annotations
@@ -47,18 +49,9 @@ class SubprocessBackend:
         pass
 
     def _run(
-        self,
-        args: list[str],
-        check: bool = True,
-        env: dict[str, str] | None = None,
+        self, args: list[str], check: bool = True, env: dict[str, str] | None = None
     ) -> subprocess.CompletedProcess[str]:
-        return subprocess.run(
-            ["git", *args],
-            capture_output=True,
-            text=True,
-            check=check,
-            env=env,
-        )
+        return subprocess.run(["git", *args], capture_output=True, text=True, check=check, env=env)
 
     def is_repo(self) -> bool:
         try:
@@ -84,16 +77,8 @@ class SubprocessBackend:
             fh.write(f"import pathlib, sys\npathlib.Path(sys.argv[1]).write_text({todo_content!r}, encoding='utf-8')\n")
             editor_path = fh.name
         try:
-            env = {
-                **os.environ,
-                "GIT_SEQUENCE_EDITOR": (f"{shlex.quote(sys.executable)} {shlex.quote(editor_path)}"),
-            }
-            result = subprocess.run(
-                ["git", "rebase", "-i", f"HEAD~{count}"],
-                capture_output=True,
-                text=True,
-                env=env,
-            )
+            env = {**os.environ, "GIT_SEQUENCE_EDITOR": (f"{shlex.quote(sys.executable)} {shlex.quote(editor_path)}")}
+            result = subprocess.run(["git", "rebase", "-i", f"HEAD~{count}"], capture_output=True, text=True, env=env)
             if result.returncode != 0:
                 return False, result.stderr
             return True, ""
@@ -102,10 +87,7 @@ class SubprocessBackend:
 
     def amend_date(self, date_str: str) -> tuple[bool, str]:
 
-        result = self._run(
-            ["commit", "--amend", "--no-edit", "--date", date_str],
-            check=False,
-        )
+        result = self._run(["commit", "--amend", "--no-edit", "--date", date_str], check=False)
         return result.returncode == 0, result.stderr
 
     def push_force_with_lease(self) -> tuple[bool, str]:
@@ -114,19 +96,10 @@ class SubprocessBackend:
 
         token = os.environ.get("GITHUB_TOKEN")
         if token:
-            cmd += [
-                "-c",
-                f"url.https://x-access-token:{token}@github.com/.insteadOf=https://github.com/",
-            ]
+            cmd += ["-c", f"url.https://x-access-token:{token}@github.com/.insteadOf=https://github.com/"]
 
         cmd += ["push", "--force-with-lease"]
-        result = subprocess.run(
-            cmd,
-            capture_output=True,
-            text=True,
-            env=env,
-            check=False,
-        )
+        result = subprocess.run(cmd, capture_output=True, text=True, env=env, check=False)
 
         stderr = result.stderr
         if token:
@@ -265,19 +238,13 @@ def build_backend(name: str) -> SubprocessBackend:
     try:
         return cls()
     except Exception as exc:
-        print(
-            f"warning: backend {name!r} unavailable ({exc}); using subprocess.",
-            file=sys.stderr,
-        )
+        print(f"warning: backend {name!r} unavailable ({exc}); using subprocess.", file=sys.stderr)
         return SubprocessBackend()
 
 
 def squash_commits(backend: SubprocessBackend, count: int) -> bool:
     if count < 2:
-        print(
-            f"error: need at least 2 commits to squash, got {count}",
-            file=sys.stderr,
-        )
+        print(f"error: need at least 2 commits to squash, got {count}", file=sys.stderr)
         return False
 
     if not backend.is_repo():
@@ -286,10 +253,7 @@ def squash_commits(backend: SubprocessBackend, count: int) -> bool:
 
     total = backend.count_commits()
     if count > total:
-        print(
-            f"error: only {total} commit(s) available, cannot squash {count}",
-            file=sys.stderr,
-        )
+        print(f"error: only {total} commit(s) available, cannot squash {count}", file=sys.stderr)
         return False
 
     todo: list[str] = []
@@ -324,29 +288,13 @@ def main(argv: list[str] | None = None) -> int:
 
     _load_env_file()
 
-    parser = argparse.ArgumentParser(
-        description="Squash the last N commits into one and force-push.",
-    )
-    parser.add_argument(
-        "count",
-        nargs="?",
-        type=int,
-        default=3,
-        help="Number of commits to squash (default: 3).",
-    )
+    parser = argparse.ArgumentParser(description="Squash the last N commits into one and force-push.")
+    parser.add_argument("count", nargs="?", type=int, default=3, help="Number of commits to squash (default: 3).")
     parser.add_argument(
         "-b",
         "--backend",
         default="subprocess",
-        choices=[
-            "subprocess",
-            "pygithub",
-            "gitpython",
-            "libgit2",
-            "dulwich",
-            "dulwitch",
-            "typer",
-        ],
+        choices=["subprocess", "pygithub", "gitpython", "libgit2", "dulwich", "dulwitch", "typer"],
         help="Git backend (default: subprocess).",
     )
     args = parser.parse_args(argv)

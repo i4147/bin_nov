@@ -1,11 +1,15 @@
 #!/data/data/com.termux/files/usr/bin/env python
 """
-Generate a Python script that scans a directory tree for hardcoded secrets using regex patterns,
-skipping binary/large file types, common vendor directories, and any file containing known
-signatures of a zip brute-forcer or a pdfminer-based extraction tool. It uses multiprocessing.Pool
-with a fixed pool of 8 workers, loguru for logging, pathlib for path handling, complete type hints,
-and excludes the script itself from the scan. The script reports leaks and exits with code 1 if any
-secrets are found, 0 if clean, and 2 on error or interrupt.
+Generate a Python script that scans a directory tree for hardcoded
+secrets using regex patterns, skipping binary/large file types, common
+vendor directories, and any file containing known signatures of a zip
+brute-forcer or a pdfminer-based extraction tool.
+It uses multiprocessing.Pool with a fixed pool of 8 workers, loguru
+for logging, pathlib for path handling, complete type hints, and
+excludes the script itself from the scan.
+The script reports leaks and exits with code 1 if any secrets are
+found, 0 if clean, and 2 on error or interrupt.
+
 """
 
 import re
@@ -51,14 +55,7 @@ SKIP_EXTENSIONS: set[str] = {
     ".class",
 }
 
-SKIP_PATTERNS: set[str] = {
-    ".git",
-    ".venv",
-    "venv",
-    "__pycache__",
-    "node_modules",
-    ".env.example",
-}
+SKIP_PATTERNS: set[str] = {".git", ".venv", "venv", "__pycache__", "node_modules", ".env.example"}
 
 SKIP_CONTENT_SIGNATURES: tuple[str, ...] = (
     "Optimized Zip Brute-Forcer for Python 3.12",

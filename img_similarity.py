@@ -4,22 +4,22 @@ img_similarity.py — unified image similarity / deduplication toolkit.
 
 Merges the following original scripts into one CLI:
 
-    dupimg.py                             ->  scan --method dct-phash --threshold 4
-    find_sim_images.py <algo> <dir>       ->  scan --method <algo> --threshold 0
-    folderim.py                           ->  organize --method phash --threshold 10
-    folderimg.py                          ->  organize --method multihash --threshold 10
-    folderize_images.py                   ->  organize --method phash --hash-size 16 --out _similar_groups
-    folderize_images_by_similarity.py     ->  organize --method ahash --mode similarity --threshold 0.95
-    imgdedup.py <dir> [--remove]          ->  dedup --method dhash-custom [--no-dry-run]
-    keeponeingroups.py                    ->  keep-one --yes
-    organize_images.py                    ->  cluster -k 10 --threshold 0.7
+dupimg.py -> scan --method dct-phash --threshold 4 find_sim_images.py
+<algo> <dir> -> scan --method <algo> --threshold 0 folderim.py ->
+organize --method phash --threshold 10 folderimg.py -> organize
+--method multihash --threshold 10 folderize_images.py -> organize
+--method phash --hash-size 16 --out _similar_groups
+folderize_images_by_similarity.py -> organize --method ahash --mode
+similarity --threshold 0.95 imgdedup.py <dir> [--remove] -> dedup
+--method dhash-custom [--no-dry-run] keeponeingroups.py -> keep-one
+--yes organize_images.py -> cluster -k 10 --threshold 0.7
 
-Third-party packages (as used by the originals):
-    Pillow, imagehash    -- imagehash-based methods
-    opencv-python (cv2)  -- dct-phash, dhash-custom, hist features
-    numpy                -- array operations
+Third-party packages (as used by the originals): Pillow, imagehash --
+imagehash-based methods opencv-python (cv2) -- dct-phash,
+dhash-custom, hist features numpy -- array operations
 
 Only the packages needed by the chosen --method are imported.
+
 """
 
 from __future__ import annotations
@@ -33,21 +33,9 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from typing import Any, Dict, Iterable, List, Optional, Sequence, Tuple
 
-SUPPORTED_EXTS = {
-    ".jpg",
-    ".jpeg",
-    ".png",
-    ".webp",
-    ".bmp",
-    ".tif",
-    ".tiff",
-    ".gif",
-    ".heic",
-    ".heif",
-    ".raw",
-    ".svg",
-}
+SUPPORTED_EXTS = {".jpg", ".jpeg", ".png", ".webp", ".bmp", ".tif", ".tiff", ".gif", ".heic", ".heif", ".raw", ".svg"}
 
+# folderimg.py
 DEFAULT_THRESHOLDS: dict[str, float] = {
     "dct-phash": 4,
     "dhash-custom": 4,
@@ -58,22 +46,14 @@ DEFAULT_THRESHOLDS: dict[str, float] = {
     "whash-db4": 8,
     "colorhash": 8,
     "crop-resistant": 8,
-    "multihash": 10.0,  # folderimg.py
+    "multihash": 10.0,
 }
 
 METHODS = tuple(DEFAULT_THRESHOLDS.keys())
 
 MULTIHASH_W = {"phash": 0.5, "dhash": 0.3, "ahash": 0.2}
 
-_IMAGEHASH_METHODS = {
-    "ahash",
-    "phash",
-    "dhash",
-    "whash-haar",
-    "whash-db4",
-    "colorhash",
-    "crop-resistant",
-}
+_IMAGEHASH_METHODS = {"ahash", "phash", "dhash", "whash-haar", "whash-db4", "colorhash", "crop-resistant"}
 
 
 def info(msg: str) -> None:
@@ -311,11 +291,7 @@ def compute_features(paths: Sequence[Path], method: str, hash_size: int, workers
 
 
 def group_items(
-    items: Sequence[tuple[Path, Any]],
-    method: str,
-    threshold: float,
-    similarity_mode: bool,
-    hash_size: int,
+    items: Sequence[tuple[Path, Any]], method: str, threshold: float, similarity_mode: bool, hash_size: int
 ) -> list[list[Path]]:
     if similarity_mode:
         max_bits = max_hamming_distance(method, hash_size)
@@ -667,18 +643,8 @@ def cmd_cluster(args: argparse.Namespace) -> int:
 
 def _add_pipeline_args(sp: argparse.ArgumentParser) -> None:
     sp.add_argument("-d", "--directory", default=".", help="Directory to scan (default: .)")
-    sp.add_argument(
-        "--method",
-        choices=METHODS,
-        default="phash",
-        help="Feature/hash method (default: phash)",
-    )
-    sp.add_argument(
-        "--hash-size",
-        type=int,
-        default=None,
-        help="Hash size (default: 16 for dct-phash, else 8)",
-    )
+    sp.add_argument("--method", choices=METHODS, default="phash", help="Feature/hash method (default: phash)")
+    sp.add_argument("--hash-size", type=int, default=None, help="Hash size (default: 16 for dct-phash, else 8)")
     sp.add_argument(
         "--threshold",
         type=float,
@@ -693,12 +659,7 @@ def _add_pipeline_args(sp: argparse.ArgumentParser) -> None:
     )
     sp.add_argument("-r", "--recursive", action="store_true", help="Scan subdirectories recursively")
     sp.add_argument("--workers", type=int, default=4, help="Parallel worker threads (default: 4)")
-    sp.add_argument(
-        "--exclude",
-        action="append",
-        default=[],
-        help="Subdirectory name to skip (repeatable)",
-    )
+    sp.add_argument("--exclude", action="append", default=[], help="Subdirectory name to skip (repeatable)")
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -727,11 +688,7 @@ def build_parser() -> argparse.ArgumentParser:
 
     sp = sub.add_parser("organize", help="Group similar images into folders")
     _add_pipeline_args(sp)
-    sp.add_argument(
-        "--out",
-        default="_similar_groups",
-        help="Output folder prefix (default: _similar_groups)",
-    )
+    sp.add_argument("--out", default="_similar_groups", help="Output folder prefix (default: _similar_groups)")
     sp.add_argument(
         "--action",
         choices=("move", "copy"),
@@ -740,12 +697,7 @@ def build_parser() -> argparse.ArgumentParser:
     )
     grp = sp.add_mutually_exclusive_group()
     grp.add_argument("--dry-run", dest="dry_run", action="store_true", help="Preview only (default)")
-    grp.add_argument(
-        "--no-dry-run",
-        dest="dry_run",
-        action="store_false",
-        help="Actually perform the action",
-    )
+    grp.add_argument("--no-dry-run", dest="dry_run", action="store_false", help="Actually perform the action")
     sp.set_defaults(dry_run=True)
     sp.set_defaults(func=cmd_organize)
 
@@ -753,44 +705,25 @@ def build_parser() -> argparse.ArgumentParser:
     _add_pipeline_args(sp)
     grp = sp.add_mutually_exclusive_group()
     grp.add_argument("--dry-run", dest="dry_run", action="store_true", help="Preview only (default)")
-    grp.add_argument(
-        "--no-dry-run",
-        dest="dry_run",
-        action="store_false",
-        help="Actually delete duplicates",
-    )
+    grp.add_argument("--no-dry-run", dest="dry_run", action="store_false", help="Actually delete duplicates")
     sp.set_defaults(dry_run=True)
     sp.set_defaults(func=cmd_dedup)
 
     sp = sub.add_parser("keep-one", help="Keep one image per group_*/similar_*/duplicates_* folder")
-    sp.add_argument(
-        "-d",
-        "--directory",
-        default=".",
-        help="Directory containing group folders (default: .)",
-    )
+    sp.add_argument("-d", "--directory", default=".", help="Directory containing group folders (default: .)")
     sp.add_argument(
         "--pattern",
         default=r"^(similar|group|duplicates)_",
-        help="Regex matching group folder names "
-        r"(default: ^(similar|group|duplicates)_)",
+        help="Regex matching group folder names " r"(default: ^(similar|group|duplicates)_)",
     )
-    sp.add_argument(
-        "-y",
-        "--yes",
-        action="store_true",
-        help="Skip the interactive confirmation prompt",
-    )
+    sp.add_argument("-y", "--yes", action="store_true", help="Skip the interactive confirmation prompt")
     sp.set_defaults(func=cmd_keep_one)
 
     sp = sub.add_parser("cluster", help="HSV-histogram agglomerative clustering into N groups")
     sp.add_argument("-d", "--directory", default=".", help="Directory to scan (default: .)")
     sp.add_argument("-k", "--clusters", type=int, default=10, help="Number of groups (default: 10)")
     sp.add_argument(
-        "--threshold",
-        type=float,
-        default=0.7,
-        help="Cosine-similarity threshold for merging (default: 0.7)",
+        "--threshold", type=float, default=0.7, help="Cosine-similarity threshold for merging (default: 0.7)"
     )
     sp.add_argument("--move", action="store_true", help="Move files instead of copying")
     sp.set_defaults(func=cmd_cluster)

@@ -1,12 +1,18 @@
 #!/data/data/com.termux/files/usr/bin/env python
 
-"""Zip an installed package and install a loader stub for it. Locates the package in the user site-packages, copies its files into a .zip (compiling them first when possible), removes the original directory and writes a loader stub so the import still resolves through the archive.
+"""
+Zip an installed package and install a loader stub for it.
+Locates the package in the user site-packages, copies its files into a
+.zip (compiling them first when possible), removes the original
+directory and writes a loader stub so the import still resolves
+through the archive.
 
 Usage:
     pyzpkg PACKAGE [PACKAGE ...]
 
 Examples:
-    $ pyzpkg requests Modifies the installed package in place; keep a backup of site-packages.
+    $ pyzpkg requests Modifies the installed package in place; keep a
+    backup of site-packages.
 
 """
 
@@ -36,10 +42,7 @@ def check_dist_info_safely(dist_info_path: Path) -> tuple[bool, str]:
             with open(top_level_path, encoding="utf-8") as tlf:
                 top_levels = [line.strip() for line in tlf if line.strip()]
                 if len(top_levels) > 1:
-                    return (
-                        True,
-                        f"Multi-folder package detected ({', '.join(top_levels)})",
-                    )
+                    return (True, f"Multi-folder package detected ({', '.join(top_levels)})")
         except Exception as e:
             print(f"  Warning: Couldn't read top_level.txt for {dist_info_path.name}: {e}")
     record_path = dist_info_path / "RECORD"

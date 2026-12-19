@@ -2,30 +2,25 @@
 """
 dataconv.py — universal data container converter.
 
-Convert between: csv, tsv, json, jsonl/ndjson, sqlite (.db), sql dump (.sql),
-excel (.xlsx/.xls/.xlsm), parquet, feather, orc, arrow, yaml, toml, xml,
-pickle, msgpack, avro, dbf, hdf5, netcdf, zarr, ods, xlsb, rds, dta, sav,
-sas7bdat, geojson, shapefile, bson, lua-like, ini, fixed-width, and more.
+Convert between: csv, tsv, json, jsonl/ndjson, sqlite (.db), sql dump
+(.sql), excel (.xlsx/.xls/.xlsm), parquet, feather, orc, arrow, yaml,
+toml, xml, pickle, msgpack, avro, dbf, hdf5, netcdf, zarr, ods, xlsb,
+rds, dta, sav, sas7bdat, geojson, shapefile, bson, lua-like, ini,
+fixed-width, and more.
 
-Design
-------
-* Every loader returns a common in-memory model:
-      Tables = {table_name: [ {col: value, ...}, ... ]}
-* Every writer consumes that model and writes a file (or set of files).
-* Files > 5 MB are read via `mmap` (for text formats).
-* Multiple input files convert in parallel via ``multiprocessing.Pool.map``.
-* Optional 3rd-party libs are imported lazily; missing ones only affect
-  the specific format, with a clear install hint.
-* All failures go through loguru.
+Design ------ * Every loader returns a common in-memory model: Tables
+= {table_name: [ {col: value, ...}, ... ]} * Every writer consumes
+that model and writes a file (or set of files). * Files > 5 MB are
+read via `mmap` (for text formats). * Multiple input files convert in
+parallel via multiprocessing.Pool.map. * Optional 3rd-party libs
+are imported lazily; missing ones only affect the specific format,
+with a clear install hint. * All failures go through loguru.
 
-Examples
---------
-    python dataconv.py --csv   data.json
-    python dataconv.py --json  data.csv
-    python dataconv.py --db    dump.sql
-    python dataconv.py --parquet data.csv
-    python dataconv.py --csv   a.json b.json c.json -j 4 -o out/
-    python dataconv.py --xlsx  report.parquet
+Examples -------- python dataconv.py --csv data.json python
+dataconv.py --json data.csv python dataconv.py --db dump.sql python
+dataconv.py --parquet data.csv python dataconv.py --csv a.json b.json
+c.json -j 4 -o out/ python dataconv.py --xlsx report.parquet
+
 """
 
 from __future__ import annotations
@@ -180,10 +175,7 @@ def load_json(path: Path) -> Tables:
 
 def write_json(tables: Tables, out_path: Path) -> list[Path]:
     payload: Any = next(iter(tables.values())) if len(tables) == 1 else tables
-    out_path.write_text(
-        json.dumps(payload, indent=2, ensure_ascii=False, default=str),
-        encoding="utf-8",
-    )
+    out_path.write_text(json.dumps(payload, indent=2, ensure_ascii=False, default=str), encoding="utf-8")
     return [out_path]
 
 
@@ -241,8 +233,7 @@ def write_db(tables: Tables, out_path: Path) -> list[Path]:
             con.execute(f'CREATE TABLE "{name}" ({col_defs})')
             placeholders = ", ".join("?" * len(cols))
             con.executemany(
-                f'INSERT INTO "{name}" VALUES ({placeholders})',
-                [[_sqlite_val(r.get(c)) for c in cols] for r in rows],
+                f'INSERT INTO "{name}" VALUES ({placeholders})', [[_sqlite_val(r.get(c)) for c in cols] for r in rows]
             )
         con.commit()
     finally:
@@ -250,24 +241,11 @@ def write_db(tables: Tables, out_path: Path) -> list[Path]:
     return [out_path]
 
 
-_CREATE_RE = re.compile(
-    r'CREATE\s+TABLE\s+(?:IF\s+NOT\s+EXISTS\s+)?[`"\[\]]?(\w+)[`"\[\]]?\s*\(',
-    re.I,
-)
+_CREATE_RE = re.compile(r'CREATE\s+TABLE\s+(?:IF\s+NOT\s+EXISTS\s+)?[`"\[\]]?(\w+)[`"\[\]]?\s*\(', re.I)
 _INSERT_RE = re.compile(
-    r'INSERT\s+(?:OR\s+\w+\s+)?INTO\s+[`"\[\]]?(\w+)[`"\[\]]?\s*'
-    r"(?:\(([^)]*)\))?\s*VALUES\s*",
-    re.I,
+    r'INSERT\s+(?:OR\s+\w+\s+)?INTO\s+[`"\[\]]?(\w+)[`"\[\]]?\s*' r"(?:\(([^)]*)\))?\s*VALUES\s*", re.I
 )
-_NON_COLUMN_KEYWORDS = {
-    "PRIMARY",
-    "FOREIGN",
-    "UNIQUE",
-    "CHECK",
-    "CONSTRAINT",
-    "KEY",
-    "INDEX",
-}
+_NON_COLUMN_KEYWORDS = {"PRIMARY", "FOREIGN", "UNIQUE", "CHECK", "CONSTRAINT", "KEY", "INDEX"}
 
 
 def _split_top_level(s: str) -> list[str]:
@@ -687,10 +665,7 @@ def load_yaml(path: Path) -> Tables:
 def write_yaml(tables: Tables, out_path: Path) -> list[Path]:
     yaml = _require("yaml")
     payload = next(iter(tables.values())) if len(tables) == 1 else tables
-    out_path.write_text(
-        yaml.safe_dump(payload, allow_unicode=True, sort_keys=False),
-        encoding="utf-8",
-    )
+    out_path.write_text(yaml.safe_dump(payload, allow_unicode=True, sort_keys=False), encoding="utf-8")
     return [out_path]
 
 
@@ -1048,8 +1023,15 @@ def write_fixed_width(tables: Tables, out_path: Path) -> list[Path]:
     return [out_path, schema_path]
 
 
+# core
+# excel-family
+# columnar
+# serialization
+# scientific
+# dbase
+# geo
+# misc
 EXT_TO_FMT: dict[str, str] = {
-    # core
     ".csv": "csv",
     ".tsv": "csv",
     ".json": "json",
@@ -1059,20 +1041,17 @@ EXT_TO_FMT: dict[str, str] = {
     ".sqlite": "db",
     ".sqlite3": "db",
     ".sql": "sql",
-    # excel-family
     ".xlsx": "xlsx",
     ".xlsm": "xlsx",
     ".xls": "xls",
     ".xlsb": "xlsb",
     ".ods": "ods",
-    # columnar
     ".parquet": "parquet",
     ".pq": "parquet",
     ".feather": "feather",
     ".orc": "orc",
     ".arrow": "arrow",
     ".ipc": "arrow",
-    # serialization
     ".yaml": "yaml",
     ".yml": "yaml",
     ".toml": "toml",
@@ -1083,7 +1062,6 @@ EXT_TO_FMT: dict[str, str] = {
     ".mp": "msgpack",
     ".avro": "avro",
     ".bson": "bson",
-    # scientific
     ".h5": "hdf5",
     ".hdf5": "hdf5",
     ".nc": "netcdf",
@@ -1094,12 +1072,9 @@ EXT_TO_FMT: dict[str, str] = {
     ".dta": "dta",
     ".sav": "sav",
     ".sas7bdat": "sas7bdat",
-    # dbase
     ".dbf": "dbf",
-    # geo
     ".geojson": "geojson",
     ".shp": "shapefile",
-    # misc
     ".ini": "ini",
     ".fw": "fixedwidth",
     ".fixed": "fixedwidth",
@@ -1140,24 +1115,28 @@ FMT_TO_EXT: dict[str, str] = {
     "fixedwidth": ".fw",
 }
 
+# core
+# excel
+# columnar
+# serialization
+# scientific
+# dbase
+# geo
+# misc
 LOADERS: dict[str, Callable[[Path], Tables]] = {
-    # core
     "csv": load_csv,
     "json": load_json,
     "jsonl": load_jsonl,
     "db": load_db,
     "sql": load_sql,
-    # excel
     "xlsx": load_xlsx,
     "xls": load_xls,
     "xlsb": load_xlsb,
     "ods": load_ods,
-    # columnar
     "parquet": load_parquet,
     "feather": load_feather,
     "orc": load_orc,
     "arrow": load_arrow,
-    # serialization
     "yaml": load_yaml,
     "toml": load_toml,
     "xml": load_xml,
@@ -1165,7 +1144,6 @@ LOADERS: dict[str, Callable[[Path], Tables]] = {
     "msgpack": load_msgpack,
     "avro": load_avro,
     "bson": load_bson,
-    # scientific
     "hdf5": load_hdf5,
     "netcdf": load_netcdf,
     "zarr": load_zarr,
@@ -1173,32 +1151,33 @@ LOADERS: dict[str, Callable[[Path], Tables]] = {
     "dta": load_dta,
     "sav": load_sav,
     "sas7bdat": load_sas7bdat,
-    # dbase
     "dbf": load_dbf,
-    # geo
     "geojson": load_geojson,
     "shapefile": load_shapefile,
-    # misc
     "ini": load_ini,
     "fixedwidth": load_fixed_width,
 }
 
+# core
+# excel
+# columnar
+# serialization
+# scientific
+# dbase
+# geo
+# misc
 WRITERS: dict[str, Callable[[Tables, Path], list[Path]]] = {
-    # core
     "csv": write_csv,
     "json": write_json,
     "jsonl": write_jsonl,
     "db": write_db,
     "sql": write_sql,
-    # excel
     "xlsx": write_xlsx,
     "ods": write_ods,
-    # columnar
     "parquet": write_parquet,
     "feather": write_feather,
     "orc": write_orc,
     "arrow": write_arrow,
-    # serialization
     "yaml": write_yaml,
     "toml": write_toml,
     "xml": write_xml,
@@ -1206,18 +1185,14 @@ WRITERS: dict[str, Callable[[Tables, Path], list[Path]]] = {
     "msgpack": write_msgpack,
     "avro": write_avro,
     "bson": write_bson,
-    # scientific
     "hdf5": write_hdf5,
     "netcdf": write_netcdf,
     "zarr": write_zarr,
     "rds": write_rds,
     "dta": write_dta,
-    # dbase
     "dbf": write_dbf,
-    # geo
     "geojson": write_geojson,
     "shapefile": write_shapefile,
-    # misc
     "ini": write_ini,
     "fixedwidth": write_fixed_width,
 }
@@ -1228,9 +1203,7 @@ def _output_path(src: Path, target_fmt: str, out_dir: Optional[Path]) -> Path:
     return (out_dir / name) if out_dir else src.with_name(name)
 
 
-def convert_job(
-    job: tuple[str, str, Optional[str]],
-) -> tuple[str, bool, list[str], str]:
+def convert_job(job: tuple[str, str, Optional[str]]) -> tuple[str, bool, list[str], str]:
     src_str, target_fmt, out_dir_str = job
     src = Path(src_str)
     try:
@@ -1276,18 +1249,10 @@ def parse_args(argv: Optional[list[str]] = None) -> argparse.Namespace:
 
     parser.add_argument("inputs", nargs="+", type=Path, help="input file(s)")
     parser.add_argument(
-        "-o",
-        "--output-dir",
-        type=Path,
-        default=None,
-        help="directory for outputs (default: next to input)",
+        "-o", "--output-dir", type=Path, default=None, help="directory for outputs (default: next to input)"
     )
     parser.add_argument(
-        "-j",
-        "--jobs",
-        type=int,
-        default=os.cpu_count() or 1,
-        help="parallel workers for multiple inputs",
+        "-j", "--jobs", type=int, default=os.cpu_count() or 1, help="parallel workers for multiple inputs"
     )
     return parser.parse_args(argv)
 

@@ -2,6 +2,7 @@
 """
 Report files added in every commit of a git repo as JSON.
 Uses dulwich (pure Python git implementation) - no subprocess.
+
 """
 
 import json

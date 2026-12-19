@@ -140,18 +140,10 @@ def build_parser() -> argparse.ArgumentParser:
         help="content: names+hashes; structure: names only (default: content)",
     )
     find.add_argument(
-        "-s",
-        "--structure",
-        action="store_const",
-        const="structure",
-        dest="mode",
-        help="Shortcut for --mode structure",
+        "-s", "--structure", action="store_const", const="structure", dest="mode", help="Shortcut for --mode structure"
     )
     find.add_argument(
-        "-p",
-        "--prune-nested",
-        action="store_true",
-        help="Hide duplicate groups nested inside other duplicates",
+        "-p", "--prune-nested", action="store_true", help="Hide duplicate groups nested inside other duplicates"
     )
     find.add_argument("-j", "--workers", type=int, default=MAX_WORKERS, help="Workers (default: 8)")
     find.add_argument("-o", "--output", type=Path, default=None, help="Also write groups as JSON")

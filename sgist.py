@@ -7,10 +7,7 @@ import os
 
 API_URL: str = "https://api.github.com/gists/public"
 TOKEN = os.environ.get("GIST_TOKEN")
-HEADERS: dict[str, str] = {
-    "Accept": "application/vnd.github+json",
-    "User-Agent": "gist-search",
-}
+HEADERS: dict[str, str] = {"Accept": "application/vnd.github+json", "User-Agent": "gist-search"}
 if TOKEN:
     HEADERS["Authorization"] = f"Bearer {TOKEN}"
 
@@ -21,12 +18,7 @@ def fetch_page(job: tuple[int, int]) -> list[dict]:
 
     page, per_page = job
     try:
-        resp = requests.get(
-            API_URL,
-            headers=HEADERS,
-            params={"page": page, "per_page": per_page},
-            timeout=15,
-        )
+        resp = requests.get(API_URL, headers=HEADERS, params={"page": page, "per_page": per_page}, timeout=15)
         resp.raise_for_status()
         logger.debug("page {} returned {} gists", page, len(resp.json()))
         return resp.json()

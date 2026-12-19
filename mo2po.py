@@ -10,12 +10,7 @@ from pathlib import Path
 
 def check_msgunfmt() -> bool:
     try:
-        subprocess.run(
-            ["msgunfmt", "--version"],
-            stdout=subprocess.DEVNULL,
-            stderr=subprocess.DEVNULL,
-            check=True,
-        )
+        subprocess.run(["msgunfmt", "--version"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, check=True)
         return True
     except (subprocess.CalledProcessError, FileNotFoundError):
         return False
@@ -32,13 +27,7 @@ def mo_to_po(mo_path, remove_orig: bool = True, verbose: bool = False) -> bool:
     po_path = mo_path.with_suffix(".po")
     try:
         with open(po_path, "w", encoding="utf-8") as po_file:
-            subprocess.run(
-                ["msgunfmt", str(mo_path)],
-                stdout=po_file,
-                stderr=subprocess.PIPE,
-                text=True,
-                check=True,
-            )
+            subprocess.run(["msgunfmt", str(mo_path)], stdout=po_file, stderr=subprocess.PIPE, text=True, check=True)
         if po_path.stat().st_size == 0:
             raise Exception("Generated .po file is empty")
         if verbose:
@@ -122,11 +111,7 @@ def mo_to_po_python_only(mo_path, remove_orig: bool = True, verbose: bool = Fals
 
 
 def process_directory(
-    directory: Path,
-    recursive: bool = False,
-    remove_orig: bool = True,
-    verbose: bool = False,
-    fallback: bool = False,
+    directory: Path, recursive: bool = False, remove_orig: bool = True, verbose: bool = False, fallback: bool = False
 ) -> None:
     directory = Path(directory)
     if not directory.exists():
@@ -165,18 +150,11 @@ Examples:
         """,
     )
     parser.add_argument("path", help="Path to .mo file or directory containing .mo files")
-    parser.add_argument(
-        "-k",
-        "--keep",
-        action="store_true",
-        help="Keep original .mo files (don't remove)",
-    )
+    parser.add_argument("-k", "--keep", action="store_true", help="Keep original .mo files (don't remove)")
     parser.add_argument("-r", "--recursive", action="store_true", help="Process directories recursively")
     parser.add_argument("-v", "--verbose", action="store_true", help="Show detailed progress messages")
     parser.add_argument(
-        "--fallback",
-        action="store_true",
-        help="Use pure Python fallback method (doesn't require gettext utilities)",
+        "--fallback", action="store_true", help="Use pure Python fallback method (doesn't require gettext utilities)"
     )
     args = parser.parse_args()
     path = Path(args.path)

@@ -14,17 +14,7 @@ from collections.abc import Sequence
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
-IMAGE_SUFFIXES: frozenset[str] = frozenset({
-    ".png",
-    ".jpg",
-    ".jpeg",
-    ".webp",
-    ".bmp",
-    ".gif",
-    ".tiff",
-    ".svg",
-    ".ppm",
-})
+IMAGE_SUFFIXES: frozenset[str] = frozenset({".png", ".jpg", ".jpeg", ".webp", ".bmp", ".gif", ".tiff", ".svg", ".ppm"})
 ASCII_RAMP: str = " .:-=+*#%@"
 RESET: str = "\x1b[0m"
 

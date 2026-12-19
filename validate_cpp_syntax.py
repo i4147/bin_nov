@@ -1,14 +1,15 @@
 #!/data/data/com.termux/files/usr/bin/env python
 """
-Auto syntax-checker for C/C++/header files in Termux (or any Unix with clang).
+Auto syntax-checker for C/C++/header files in Termux (or any Unix with
+clang).
 
 Usage:
-    ./syntax_check.py [files_or_dirs ...]
+    ./syntax_check.py [files_or_dirs ...] If no paths are given, scans
+    the current directory (non-recursive) for *.c, *.cpp, *.h, *.hpp
+    files.
+    Reports only files that fail.
+    Uses multiprocessing with 8 workers.
 
-If no paths are given, scans the current directory (non-recursive) for
-*.c, *.cpp, *.h, *.hpp files.
-
-Reports only files that fail. Uses multiprocessing with 8 workers.
 """
 
 import multiprocessing as mp
@@ -28,12 +29,7 @@ NUM_WORKERS = 8
 
 def run(cmd, input_bytes=None):
     try:
-        proc = subprocess.run(
-            cmd,
-            input=input_bytes,
-            stdout=subprocess.PIPE,
-            stderr=subprocess.STDOUT,
-        )
+        proc = subprocess.run(cmd, input=input_bytes, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
         return proc.returncode, proc.stdout.decode(errors="replace")
     except FileNotFoundError as e:
         return 127, f"command not found: {e}"
@@ -43,15 +39,7 @@ def check_file(path: Path):
     ext = path.suffix.lower()
 
     if ext in CPP_EXTS:
-        cmd = [
-            "clang++",
-            "-std=c++17",
-            "-Wall",
-            "-Wextra",
-            "-Werror",
-            "-fsyntax-only",
-            str(path),
-        ]
+        cmd = ["clang++", "-std=c++17", "-Wall", "-Wextra", "-Werror", "-fsyntax-only", str(path)]
         rc, out = run(cmd)
     elif ext in C_EXTS:
         cmd = ["clang", "-std=c11", "-Wall", "-Wextra", "-fsyntax-only", str(path)]

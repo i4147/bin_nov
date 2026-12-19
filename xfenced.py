@@ -18,10 +18,7 @@ import sys
 from pathlib import Path
 from typing import TYPE_CHECKING
 
-CODE_BLOCK_RE = re.compile(
-    r"^```(?:python|py)\b\s*\n(.*?)^```[ \t]*$",
-    re.DOTALL | re.MULTILINE,
-)
+CODE_BLOCK_RE = re.compile(r"^```(?:python|py)\b\s*\n(.*?)^```[ \t]*$", re.DOTALL | re.MULTILINE)
 
 
 def extract_blocks(text: str) -> list[str]:

@@ -1,40 +1,36 @@
 #!/data/data/com.termux/files/usr/bin/env python
 """
-List the packages published by a PyPI user (or organisation) and, optionally,
-download the latest release of each of them.
+List the packages published by a PyPI user (or organisation) and,
+optionally, download the latest release of each of them.
 
-The list of package names is always saved to ``<user>.txt`` in the current
-working directory, one package per line.
+The list of package names is always saved to <user>.txt in the
+current working directory, one package per line.
 
-Examples
---------
-    python pypi_user_packages.py micropython-lib
-    python pypi_user_packages.py https://pypi.org/user/micropython-lib/
-    python pypi_user_packages.py micropython-lib -d
-    python pypi_user_packages.py micropython-lib -d -b requests -o ./pkgs
-    python pypi_user_packages.py micropython-lib -d -b pycurl -m 5
-    python pypi_user_packages.py micropython-lib -d -b aria2c -m 5
-    python pypi_user_packages.py micropython-lib -d -m 5          # httpx, 8 jobs
+Examples -------- python pypi_user_packages.py micropython-lib python
+pypi_user_packages.py https://pypi.org/user/micropython-lib/ python
+pypi_user_packages.py micropython-lib -d python pypi_user_packages.py
+micropython-lib -d -b requests -o ./pkgs python pypi_user_packages.py
+micropython-lib -d -b pycurl -m 5 python pypi_user_packages.py
+micropython-lib -d -b aria2c -m 5 python pypi_user_packages.py
+micropython-lib -d -m 5 # httpx, 8 jobs
 
-Backends
---------
-* ``httpx`` (default) - uses the third-party ``httpx`` library. Downloads run
-                        through an async parallel downloader with 8 concurrent
-                        transfers (matching an 8-core machine).
-* ``urllib``          - pure Python, stdlib only.
-* ``requests``        - uses the third-party ``requests`` library.
-* ``pycurl``          - uses ``pycurl`` (libcurl bindings).
-* ``aria2c``          - shells out to the ``aria2c`` command-line downloader.
+Backends -------- * httpx (default) - uses the third-party
+httpx library.
+Downloads run through an async parallel downloader with 8 concurrent
+transfers (matching an 8-core machine). * urllib - pure Python,
+stdlib only. * requests - uses the third-party requests
+library. * pycurl - uses pycurl (libcurl bindings). *
+aria2c - shells out to the aria2c command-line downloader.
 
-Notes
------
-* The profile URL is followed through redirects, so both
-  https://pypi.org/user/<name>/ and https://pypi.org/org/<name>/ work.
-* File sizes are read from the JSON API (https://pypi.org/pypi/<pkg>/json) and
-  any file larger than the limit (10 MiB by default) is skipped. A streaming
-  guard in each backend aborts a download that turns out to be too large.
-* Parallelism is only applied for the ``httpx`` backend. All other backends
-  run sequentially.
+Notes ----- * The profile URL is followed through redirects, so both
+https://pypi.org/user/<name>/ and https://pypi.org/org/<name>/ work. *
+File sizes are read from the JSON API
+(https://pypi.org/pypi/<pkg>/json) and any file larger than the limit
+(10 MiB by default) is skipped.
+A streaming guard in each backend aborts a download that turns out to
+be too large. * Parallelism is only applied for the httpx backend.
+All other backends run sequentially.
+
 """
 
 from __future__ import annotations
@@ -166,12 +162,7 @@ def _fetch_requests(url: str, timeout: float):
 def _fetch_httpx(url: str, timeout: float):
     import httpx
 
-    resp = httpx.get(
-        url,
-        headers={"User-Agent": USER_AGENT},
-        timeout=timeout,
-        follow_redirects=True,
-    )
+    resp = httpx.get(url, headers={"User-Agent": USER_AGENT}, timeout=timeout, follow_redirects=True)
     resp.raise_for_status()
     return resp.content, str(resp.url)
 
@@ -202,13 +193,7 @@ class FileTooLarge(Exception):
     pass
 
 
-def download_file(
-    url: str,
-    dest: Path,
-    backend: str,
-    max_bytes: int,
-    timeout: float = 60.0,
-) -> int:
+def download_file(url: str, dest: Path, backend: str, max_bytes: int, timeout: float = 60.0) -> int:
     dest = Path(dest)
     dest.parent.mkdir(parents=True, exist_ok=True)
     tmp = dest.parent / (dest.name + ".part")
@@ -327,12 +312,7 @@ def _download_aria2c(url: str, tmp: Path, max_bytes: int, timeout: float) -> int
     ]
 
     try:
-        result = subprocess.run(
-            cmd,
-            capture_output=True,
-            timeout=timeout + 60,
-            check=False,
-        )
+        result = subprocess.run(cmd, capture_output=True, timeout=timeout + 60, check=False)
     except subprocess.TimeoutExpired as exc:
         raise RuntimeError("aria2c timed out") from exc
 
@@ -354,11 +334,7 @@ def _download_aria2c(url: str, tmp: Path, max_bytes: int, timeout: float) -> int
 
 
 async def _download_one_async(
-    client,
-    url: str,
-    dest: Path,
-    max_bytes: int,
-    sem: asyncio.Semaphore,
+    client, url: str, dest: Path, max_bytes: int, sem: asyncio.Semaphore
 ) -> tuple[Path, int | None, Exception | None]:
     async with sem:
         dest = Path(dest)
@@ -391,26 +367,16 @@ async def _download_one_async(
 
 
 async def _download_all_async(
-    tasks: list[tuple[str, Path]],
-    max_bytes: int,
-    timeout: float,
-    jobs: int,
-    on_event,
+    tasks: list[tuple[str, Path]], max_bytes: int, timeout: float, jobs: int, on_event
 ) -> None:
     import httpx
 
     sem = asyncio.Semaphore(jobs)
 
-    limits = httpx.Limits(
-        max_connections=None,
-        max_keepalive_connections=None,
-    )
+    limits = httpx.Limits(max_connections=None, max_keepalive_connections=None)
 
     async with httpx.AsyncClient(
-        headers={"User-Agent": USER_AGENT},
-        timeout=timeout,
-        follow_redirects=True,
-        limits=limits,
+        headers={"User-Agent": USER_AGENT}, timeout=timeout, follow_redirects=True, limits=limits
     ) as client:
         coros = [_download_one_async(client, url, dest, max_bytes, sem) for url, dest in tasks]
         for coro in asyncio.as_completed(coros):
@@ -418,13 +384,7 @@ async def _download_all_async(
             on_event("done", dest, written, exc)
 
 
-def download_all(
-    tasks: list[tuple[str, Path]],
-    backend: str,
-    max_bytes: int,
-    timeout: float,
-    on_event,
-) -> None:
+def download_all(tasks: list[tuple[str, Path]], backend: str, max_bytes: int, timeout: float, on_event) -> None:
     if backend == "httpx" and tasks:
         asyncio.run(_download_all_async(tasks, max_bytes, timeout, DEFAULT_JOBS, on_event))
         return
@@ -510,16 +470,8 @@ def build_parser() -> argparse.ArgumentParser:
         ),
         formatter_class=argparse.RawDescriptionHelpFormatter,
     )
-    p.add_argument(
-        "user",
-        help="PyPI user/org name (e.g. micropython-lib) or a full profile URL",
-    )
-    p.add_argument(
-        "-d",
-        "--download",
-        action="store_true",
-        help="download the packages (latest release of each)",
-    )
+    p.add_argument("user", help="PyPI user/org name (e.g. micropython-lib) or a full profile URL")
+    p.add_argument("-d", "--download", action="store_true", help="download the packages (latest release of each)")
     p.add_argument(
         "-b",
         "--backend",
@@ -544,19 +496,8 @@ def build_parser() -> argparse.ArgumentParser:
         metavar="MIB",
         help=f"skip files larger than this, in MiB (default: {DEFAULT_MAX_MIB:g})",
     )
-    p.add_argument(
-        "-t",
-        "--timeout",
-        type=float,
-        default=30.0,
-        help="per-request timeout in seconds (default: 30)",
-    )
-    p.add_argument(
-        "-q",
-        "--quiet",
-        action="store_true",
-        help="suppress progress messages on stderr",
-    )
+    p.add_argument("-t", "--timeout", type=float, default=30.0, help="per-request timeout in seconds (default: 30)")
+    p.add_argument("-q", "--quiet", action="store_true", help="suppress progress messages on stderr")
     return p
 
 
@@ -647,13 +588,7 @@ def main(argv=None) -> int:
             failures += 1
             print(f"    fail {dest.name}: {exc}", file=sys.stderr)
 
-    download_all(
-        tasks,
-        args.backend,
-        max_bytes,
-        timeout=max(args.timeout, 60.0),
-        on_event=on_event,
-    )
+    download_all(tasks, args.backend, max_bytes, timeout=max(args.timeout, 60.0), on_event=on_event)
 
     print(
         f"\nDone. {total_files} file(s) downloaded"

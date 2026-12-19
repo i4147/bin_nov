@@ -8,10 +8,7 @@ from dh import runcmd
 
 def get_installed_packages() -> list[str]:
     try:
-        _ret, txt, _err = runcmd(
-            ["dpkg-query", "-W", "-f='${Package}\t${Status}\t${Version}\n'"],
-            show_output=True,
-        )
+        _ret, txt, _err = runcmd(["dpkg-query", "-W", "-f='${Package}\t${Status}\t${Version}\n'"], show_output=True)
         return txt.splitlines()
     except:
         print("Error listing installed packages")

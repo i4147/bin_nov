@@ -78,14 +78,10 @@ def build_init_content(project_dir: Path) -> str:
     exported_names: list[str] = []
 
     module_files = sorted(
-        (p for p in project_dir.iterdir() if is_valid_module_file(p) and p.name != "__init__.py"),
-        key=lambda p: p.name,
+        (p for p in project_dir.iterdir() if is_valid_module_file(p) and p.name != "__init__.py"), key=lambda p: p.name
     )
 
-    subpackages = sorted(
-        (p for p in project_dir.iterdir() if is_valid_subpackage(p)),
-        key=lambda p: p.name,
-    )
+    subpackages = sorted((p for p in project_dir.iterdir() if is_valid_subpackage(p)), key=lambda p: p.name)
 
     for module_path in module_files:
         tree = parse_module(module_path)

@@ -47,13 +47,7 @@ DEFAULT_IGNORES = frozenset({"__pycache__", ".git"})
 TYPING_MODULES = frozenset({"typing", "typing_extensions"})
 PYTHON_VERSION: tuple[int, int] = (3, 12)
 COMMENT_REGEX = re.compile(r"^#(?:!|\s*(?:type|fmt):)")
-BLOCK_COMMENT_FIELDS: tuple[str, ...] = (
-    "leading_lines",
-    "lines_after_decorators",
-    "footer",
-    "header",
-    "empty_lines",
-)
+BLOCK_COMMENT_FIELDS: tuple[str, ...] = ("leading_lines", "lines_after_decorators", "footer", "header", "empty_lines")
 
 
 @dataclass(frozen=True, slots=True)
@@ -66,12 +60,7 @@ class Config:
 
     @classmethod
     def from_flags(
-        cls,
-        *,
-        strip_comments: bool,
-        strip_docstrings: bool,
-        strip_type_hints: bool,
-        everything: bool,
+        cls, *, strip_comments: bool, strip_docstrings: bool, strip_type_hints: bool, everything: bool
     ) -> "Config":
         if everything:
             return cls(True, True, True, False, False)
@@ -119,9 +108,7 @@ def has_commented_out_code(comment_lines: list[str]) -> bool:
 
 class BaseTransformer(cst.CSTTransformer):
     def leave_SimpleStatementSuite(
-        self,
-        original_node: cst.SimpleStatementSuite,
-        updated_node: cst.SimpleStatementSuite,
+        self, original_node: cst.SimpleStatementSuite, updated_node: cst.SimpleStatementSuite
     ) -> cst.SimpleStatementSuite:
         if updated_node.body:
             return updated_node
@@ -147,9 +134,7 @@ class CodeCleaner(BaseTransformer):
         return self.config.preserve_special_comments and COMMENT_REGEX.match(comment_text) is not None
 
     def leave_TrailingWhitespace(
-        self,
-        original_node: cst.TrailingWhitespace,
-        updated_node: cst.TrailingWhitespace,
+        self, original_node: cst.TrailingWhitespace, updated_node: cst.TrailingWhitespace
     ) -> cst.TrailingWhitespace:
         if not self.config.strip_comments or updated_node.comment is None:
             return updated_node
@@ -291,9 +276,7 @@ class CodeCleaner(BaseTransformer):
         )
 
     def leave_SimpleStatementLine(
-        self,
-        original_node: cst.SimpleStatementLine,
-        updated_node: cst.SimpleStatementLine,
+        self, original_node: cst.SimpleStatementLine, updated_node: cst.SimpleStatementLine
     ) -> cst.SimpleStatementLine | cst.RemovalSentinel:
         if self.config.strip_type_hints:
             filtered = [
@@ -379,9 +362,7 @@ class TypingImportCleaner(BaseTransformer):
         return updated_node.with_changes(names=self._fix_last_comma(filtered))
 
     def leave_SimpleStatementLine(
-        self,
-        original_node: cst.SimpleStatementLine,
-        updated_node: cst.SimpleStatementLine,
+        self, original_node: cst.SimpleStatementLine, updated_node: cst.SimpleStatementLine
     ) -> cst.SimpleStatementLine | cst.RemovalSentinel:
         if not updated_node.body:
             return cst.RemoveFromParent()
@@ -404,12 +385,7 @@ class CleanedModule:
             visitor = UsageVisitor()
             tree.visit(visitor)
             tree = tree.visit(TypingImportCleaner(frozenset(visitor.used)))
-        return cls(
-            tree.code,
-            cleaner.comments_removed,
-            cleaner.docstrings_removed,
-            cleaner.hints_removed,
-        )
+        return cls(tree.code, cleaner.comments_removed, cleaner.docstrings_removed, cleaner.hints_removed)
 
 
 @dataclass(frozen=True, slots=True)
@@ -615,11 +591,7 @@ def find_files(paths: Sequence[Path], extra_ignore: Sequence[str], ignore_file_p
         if not base_path.is_dir():
             logger.error(f"{base_path}: no such file or directory")
             continue
-        rules = [
-            *DEFAULT_IGNORES,
-            *extra_ignore,
-            *read_ignore_file(base_path / IGNORE_FILENAME),
-        ]
+        rules = [*DEFAULT_IGNORES, *extra_ignore, *read_ignore_file(base_path / IGNORE_FILENAME)]
         if ignore_file_path is not None:
             rules.extend(read_ignore_file(ignore_file_path))
         matcher = IgnoreMatcher(rules)
@@ -645,11 +617,7 @@ class PoolExecutor:
 
         cpu_count = max(1, min(64, len(paths) // 32 or 1))
         context = multiprocessing.get_context()
-        with context.Pool(
-            processes=cpu_count,
-            initializer=init_worker,
-            initargs=(self.config, self.run),
-        ) as pool:
+        with context.Pool(processes=cpu_count, initializer=init_worker, initargs=(self.config, self.run)) as pool:
             if self.method == "map":
                 for res in pool.map(process_file, paths, chunksize=max(1, len(paths) // (cpu_count * 4))):
                     callback(res)
@@ -751,18 +719,10 @@ def parse_args(args: Optional[Sequence[str]] = None) -> argparse.Namespace:
         epilog="By default only inline comments are removed. Shebangs, '# type:' and '# fmt:' comments, and blocks that look like commented-out code are preserved unless --all is given.",
     )
     parser.add_argument("paths", nargs="*", type=Path, help="files or directories (default: cwd)")
-    parser.add_argument(
-        "-c",
-        "--strip-comments",
-        action="store_true",
-        help="also remove full-line comment blocks",
-    )
+    parser.add_argument("-c", "--strip-comments", action="store_true", help="also remove full-line comment blocks")
     parser.add_argument("-d", "--strip-docstrings", action="store_true", help="remove docstrings")
     parser.add_argument(
-        "-t",
-        "--strip-type-hints",
-        action="store_true",
-        help="remove annotations and now-unused typing imports",
+        "-t", "--strip-type-hints", action="store_true", help="remove annotations and now-unused typing imports"
     )
     parser.add_argument(
         "-a",
@@ -780,20 +740,12 @@ def parse_args(args: Optional[Sequence[str]] = None) -> argparse.Namespace:
     )
     parser.add_argument("-b", "--backup", action="store_true", help="write a .bak copy before modifying")
     parser.add_argument(
-        "-D",
-        "--dry-run",
-        action="store_true",
-        help="show proposed changes (as a diff) without writing",
+        "-D", "--dry-run", action="store_true", help="show proposed changes (as a diff) without writing"
     )
     parser.add_argument("-i", "--diff", action="store_true", help="print a colorized diff of each change")
     parser.add_argument("-n", "--stats", action="store_true", help="print a per-file/total report")
     parser.add_argument(
-        "-I",
-        "--ignore",
-        action="append",
-        default=[],
-        metavar="PATTERN",
-        help="extra ignore pattern (repeatable)",
+        "-I", "--ignore", action="append", default=[], metavar="PATTERN", help="extra ignore pattern (repeatable)"
     )
     parser.add_argument(
         "-g",
@@ -835,9 +787,7 @@ def main(args: Optional[Sequence[str]] = None) -> int:
         everything=parsed_args.everything,
     )
     run_options = RunOptions(
-        backup=parsed_args.backup and not parsed_args.dry_run,
-        dry_run=parsed_args.dry_run,
-        want_diff=parsed_args.diff,
+        backup=parsed_args.backup and not parsed_args.dry_run, dry_run=parsed_args.dry_run, want_diff=parsed_args.diff
     )
     if parsed_args.backup and parsed_args.dry_run:
         logger.info("--backup ignored in --dry-run mode")

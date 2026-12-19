@@ -115,26 +115,17 @@ def main() -> None:
         parser.error("You must either specify a target package name or pass the -a/--all flag.")
     pkgs_to_report = []
     if args.all:
-        print(
-            f"Scanning target directory '{root_path}' for all package distributions...",
-            file=sys.stderr,
-        )
+        print(f"Scanning target directory '{root_path}' for all package distributions...", file=sys.stderr)
         metadata_files = list(root_path.rglob("METADATA"))
         if not metadata_files:
-            print(
-                "No METADATA layout fields found in this directory tree.",
-                file=sys.stderr,
-            )
+            print("No METADATA layout fields found in this directory tree.", file=sys.stderr)
             sys.exit(1)
         for meta_path in metadata_files:
             pkgs_to_report.append(parse_metadata_dependencies(meta_path))
     else:
         meta_path = find_package_metadata(args.package, root_path)
         if not meta_path:
-            print(
-                f"Error: Could not find METADATA for package '{args.package}' in '{root_path}'.",
-                file=sys.stderr,
-            )
+            print(f"Error: Could not find METADATA for package '{args.package}' in '{root_path}'.", file=sys.stderr)
             sys.exit(1)
         pkgs_to_report.append(parse_metadata_dependencies(meta_path))
     report_output = generate_report(pkgs_to_report)
@@ -143,10 +134,7 @@ def main() -> None:
         output_file = Path(args.write)
         try:
             atomic_write(output_file, report_output, encoding="utf-8")
-            print(
-                f"\n[✓] Diagnostic report safely written out to: {output_file.resolve()}",
-                file=sys.stderr,
-            )
+            print(f"\n[✓] Diagnostic report safely written out to: {output_file.resolve()}", file=sys.stderr)
         except IOError as e:
             print(f"\n[✗] Failed to write report file: {e}", file=sys.stderr)
 

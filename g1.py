@@ -1,8 +1,9 @@
 #!/data/data/com.termux/files/usr/bin/env python
 """
-Clone a GitHub repository with a selectable backend:
-subprocess, dulwich, pygit2, gitpython, pygithub
-Warns if repo size is bigger than a threshold (default 10MB).
+Clone a GitHub repository with a selectable backend: subprocess,
+dulwich, pygit2, gitpython, pygithub Warns if repo size is bigger than
+a threshold (default 10MB).
+
 """
 
 import sys

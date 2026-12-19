@@ -1,28 +1,29 @@
 #!/data/data/com.termux/files/usr/bin/env python
 
 """
-webclean.py — Unified comment stripper for web files (HTML, CSS, JS, TS).
+webclean.py — Unified comment stripper for web files (HTML, CSS, JS,
+TS).
 
 Merges the behavior of the following original scripts:
 
-    clean_css.py    ->  webclean.py css
-    cleancss2.py    ->  webclean.py css --no-preserve-newlines --collapse-blank-lines --remove-whole-line-comments
-    cleanjs.py      ->  webclean.py js
-    cleants.py      ->  webclean.py ts
-    clean_html.py   ->  webclean.py all
-    cleanhtml.py    ->  webclean.py all
-    cleanhtmlre.py  ->  webclean.py inline <file.html> [--output-suffix _cleaned]
-    rmcss.py        ->  webclean.py regex --extensions .html .htm .css
-    rmhtml.py       ->  webclean.py html --approach regex --unescape-entities --extensions .html .htm .xml
-    rmjsts.py       ->  webclean.py js  --approach regex   (and  ts --approach regex)
+clean_css.py -> webclean.py css cleancss2.py -> webclean.py css
+--no-preserve-newlines --collapse-blank-lines
+--remove-whole-line-comments cleanjs.py -> webclean.py js cleants.py
+-> webclean.py ts clean_html.py -> webclean.py all cleanhtml.py ->
+webclean.py all cleanhtmlre.py -> webclean.py inline <file.html>
+[--output-suffix _cleaned] rmcss.py -> webclean.py regex --extensions
+.html .htm .css rmhtml.py -> webclean.py html --approach regex
+--unescape-entities --extensions .html .htm .xml rmjsts.py ->
+webclean.py js --approach regex (and ts --approach regex)
 
 Third-party dependencies (install exactly as the originals required):
 
-    pip install tree-sitter tree-sitter-html tree-sitter-css \\
-                tree-sitter-javascript tree-sitter-typescript
+pip install tree-sitter tree-sitter-html tree-sitter-css \\
+tree-sitter-javascript tree-sitter-typescript
 
 Only the `tree-sitter` code paths require those packages; the `regex`,
 `inline`, and `--approach regex` code paths are pure standard library.
+
 """
 
 from __future__ import annotations
@@ -58,12 +59,7 @@ LANG_TO_EXTS: dict[str, set[str]] = {}
 for _ext, _lang in EXT_TO_LANG.items():
     LANG_TO_EXTS.setdefault(_lang, set()).add(_ext)
 
-DEFAULT_PRESERVE_NEWLINES: dict[str, bool] = {
-    "css": True,
-    "js": True,
-    "ts": True,
-    "html": False,
-}
+DEFAULT_PRESERVE_NEWLINES: dict[str, bool] = {"css": True, "js": True, "ts": True, "html": False}
 
 _PARSER_CACHE: dict[str, object] = {}
 
@@ -134,14 +130,7 @@ _NO_STRIP_SCRIPT_TYPES = (
     b"text/plain",
     b"application/xml",
 )
-_NO_STRIP_STYLE_TYPES = (
-    b"text/less",
-    b"text/scss",
-    b"text/sass",
-    b"text/stylus",
-    b"text/x-scss",
-    b"text/x-sass",
-)
+_NO_STRIP_STYLE_TYPES = (b"text/less", b"text/scss", b"text/sass", b"text/stylus", b"text/x-scss", b"text/x-sass")
 
 
 def detect_script_lang(tag_bytes: bytes) -> Optional[str]:
@@ -154,16 +143,7 @@ def detect_script_lang(tag_bytes: bytes) -> Optional[str]:
         return "tsx"
     if any(t in low for t in _NO_STRIP_SCRIPT_TYPES):
         return None
-    if any(
-        t in low
-        for t in (
-            b"javascript",
-            b"ecmascript",
-            b"module",
-            b"text/jsx",
-            b"application/jsx",
-        )
-    ):
+    if any(t in low for t in (b"javascript", b"ecmascript", b"module", b"text/jsx", b"application/jsx")):
         return "js"
     return None
 
@@ -516,10 +496,7 @@ def run_jobs(jobs: list[Job], workers: int, dry_run: bool) -> int:
                     report(fut.get())
                 except Exception as exc:  # noqa: BLE001
                     errors += 1
-                    print(
-                        f"ERROR: worker failed: {type(exc).__name__}: {exc}",
-                        file=sys.stderr,
-                    )
+                    print(f"ERROR: worker failed: {type(exc).__name__}: {exc}", file=sys.stderr)
 
     print()
     print(f"Files scanned : {len(jobs)}")
@@ -673,29 +650,12 @@ def cmd_inline(args: argparse.Namespace) -> int:
 
 
 def _add_common_flags(p: argparse.ArgumentParser) -> None:
+    p.add_argument("paths", nargs="*", default=None, help="Files or directories to process (default: cwd).")
     p.add_argument(
-        "paths",
-        nargs="*",
-        default=None,
-        help="Files or directories to process (default: cwd).",
+        "-j", "--workers", type=int, default=DEFAULT_WORKERS, help=f"Worker processes (default: {DEFAULT_WORKERS})."
     )
-    p.add_argument(
-        "-j",
-        "--workers",
-        type=int,
-        default=DEFAULT_WORKERS,
-        help=f"Worker processes (default: {DEFAULT_WORKERS}).",
-    )
-    p.add_argument(
-        "--dry-run",
-        action="store_true",
-        help="Report what would change without writing.",
-    )
-    p.add_argument(
-        "--follow-symlinks",
-        action="store_true",
-        help="Follow symlinked files when walking directories.",
-    )
+    p.add_argument("--dry-run", action="store_true", help="Report what would change without writing.")
+    p.add_argument("--follow-symlinks", action="store_true", help="Follow symlinked files when walking directories.")
     p.add_argument(
         "--preserve-newlines",
         dest="preserve_newlines",
@@ -732,15 +692,9 @@ def _add_common_flags(p: argparse.ArgumentParser) -> None:
         action="store_false",
         help="Do not descend into embedded <script>/<style> blocks.",
     )
+    p.add_argument("--unescape-entities", action="store_true", help="Also unescape &lt; &gt; &amp; (HTML regex mode).")
     p.add_argument(
-        "--unescape-entities",
-        action="store_true",
-        help="Also unescape &lt; &gt; &amp; (HTML regex mode).",
-    )
-    p.add_argument(
-        "--keep-conditional",
-        action="store_true",
-        help="Preserve IE conditional comments <!--[if ...]> in regex HTML.",
+        "--keep-conditional", action="store_true", help="Preserve IE conditional comments <!--[if ...]> in regex HTML."
     )
 
 
@@ -767,12 +721,7 @@ def build_parser() -> argparse.ArgumentParser:
             default="tree-sitter",
             help="Engine to use (default: tree-sitter).",
         )
-        sp.add_argument(
-            "--extensions",
-            nargs="+",
-            default=None,
-            help="Override the set of file extensions to scan.",
-        )
+        sp.add_argument("--extensions", nargs="+", default=None, help="Override the set of file extensions to scan.")
 
     sp = sub.add_parser("regex", help="Regex/state-machine stripping across extensions.")
     _add_common_flags(sp)
@@ -783,21 +732,10 @@ def build_parser() -> argparse.ArgumentParser:
         help="Extensions to process (default: all supported).",
     )
 
-    sp = sub.add_parser(
-        "inline",
-        help="Inline external CSS/JS in an HTML file and strip comments (cleanhtmlre.py).",
-    )
+    sp = sub.add_parser("inline", help="Inline external CSS/JS in an HTML file and strip comments (cleanhtmlre.py).")
     sp.add_argument("paths", nargs="*")
-    sp.add_argument(
-        "--output-suffix",
-        default="_cleaned",
-        help="Suffix for the output file (default: _cleaned).",
-    )
-    sp.add_argument(
-        "--in-place",
-        action="store_true",
-        help="Overwrite the input file instead of writing a new file.",
-    )
+    sp.add_argument("--output-suffix", default="_cleaned", help="Suffix for the output file (default: _cleaned).")
+    sp.add_argument("--in-place", action="store_true", help="Overwrite the input file instead of writing a new file.")
 
     return p
 
@@ -825,10 +763,7 @@ def cmd_language(args: argparse.Namespace, lang: str) -> int:
         try:
             import tree_sitter  # noqa: F401
         except ImportError as exc:
-            print(
-                f"error: tree-sitter not installed ({exc}). Use --approach regex or install it.",
-                file=sys.stderr,
-            )
+            print(f"error: tree-sitter not installed ({exc}). Use --approach regex or install it.", file=sys.stderr)
             return 2
     exts = set(args.extensions) if args.extensions else set(LANG_TO_EXTS[lang])
     files = discover_files(args.paths or ["."], exts, args.follow_symlinks)
@@ -841,10 +776,7 @@ def cmd_all(args: argparse.Namespace) -> int:
         try:
             import tree_sitter  # noqa: F401
         except ImportError as exc:
-            print(
-                f"error: tree-sitter not installed ({exc}). Use --approach regex.",
-                file=sys.stderr,
-            )
+            print(f"error: tree-sitter not installed ({exc}). Use --approach regex.", file=sys.stderr)
             return 2
     exts = set(args.extensions) if args.extensions else set(EXT_TO_LANG.keys())
     files = discover_files(args.paths or ["."], exts, args.follow_symlinks)

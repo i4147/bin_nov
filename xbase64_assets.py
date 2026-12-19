@@ -77,9 +77,7 @@ class ProcessingResult:
 
 
 @lru_cache(maxsize=256)
-def detect_base64_mime_type(
-    data: bytes,
-) -> tuple[str | None, str | None, str | None]:
+def detect_base64_mime_type(data: bytes) -> tuple[str | None, str | None, str | None]:
     if not data or len(data) < 4:
         return (None, None, None)
     if data.startswith(b"\x89PNG\r\n\x1a\n"):

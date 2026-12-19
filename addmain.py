@@ -133,17 +133,8 @@ def iter_py_files(inputs: list[str]) -> list[Path]:
 
 def main(argv: list[str]) -> int:
     p = argparse.ArgumentParser()
-    p.add_argument(
-        "paths",
-        nargs="*",
-        help="Files or directories to scan (default: current dir recursively)",
-    )
-    p.add_argument(
-        "-a",
-        "--autofix",
-        action="store_true",
-        help="Wrap top-level code in main() and add main guard",
-    )
+    p.add_argument("paths", nargs="*", help="Files or directories to scan (default: current dir recursively)")
+    p.add_argument("-a", "--autofix", action="store_true", help="Wrap top-level code in main() and add main guard")
     args = p.parse_args(argv)
     files = iter_py_files(args.paths)
     any_changed = False

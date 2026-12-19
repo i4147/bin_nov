@@ -1,18 +1,24 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""Remove comments from non-binary text files by scanning a directory tree.
+"""
+Remove comments from non-binary text files by scanning a directory
+tree.
 
-This module scans a directory for non-binary files, removes Python-style
-``#`` comments from each file (preserving strings and multi-line string
-literals), and writes the modified content back. It uses a fixed-size
-``multiprocessing.Pool`` of 8 workers for parallelism, ``loguru`` for
-logging, and ``pathlib`` for all path handling. Files with known binary
-extensions, hidden files/directories, common VCS/build directories, and
-files larger than 10 MiB are skipped by default. A ``--dry-run`` mode
-lists candidate files without modifying them, and ``--include-hidden``,
-``--no-ignore-extensions``, and ``--exclude-dirs`` control filtering.
+This module scans a directory for non-binary files, removes
+Python-style # comments from each file (preserving strings and
+multi-line string literals), and writes the modified content back.
+It uses a fixed-size multiprocessing.Pool of 8 workers for
+parallelism, loguru for logging, and pathlib for all path
+handling.
+Files with known binary extensions, hidden files/directories, common
+VCS/build directories, and files larger than 10 MiB are skipped by
+default.
+A --dry-run mode lists candidate files without modifying them, and
+--include-hidden, --no-ignore-extensions, and
+--exclude-dirs control filtering.
 
 Example:
     python remove_comments.py /path/to/project --verbose
+
 """
 
 from __future__ import annotations
@@ -196,10 +202,7 @@ def process_file(path: Path) -> ProcessResult:
 
 
 def find_target_files(
-    root_dir: Path,
-    include_hidden: bool = False,
-    exclude_dirs: set[str] | None = None,
-    ignore_extensions: bool = True,
+    root_dir: Path, include_hidden: bool = False, exclude_dirs: set[str] | None = None, ignore_extensions: bool = True
 ) -> list[Path]:
     if exclude_dirs is None:
         exclude_dirs = set(DEFAULT_EXCLUDE_DIRS)
@@ -227,44 +230,22 @@ def find_target_files(
 def _build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(description="Remove comments from non-binary files using # comment syntax")
     parser.add_argument(
-        "directory",
-        nargs="?",
-        default=".",
-        help="Root directory to process (default: current directory)",
+        "directory", nargs="?", default=".", help="Root directory to process (default: current directory)"
     )
     parser.add_argument(
-        "--include-hidden",
-        action="store_true",
-        help="Include hidden files and directories (starting with .)",
+        "--include-hidden", action="store_true", help="Include hidden files and directories (starting with .)"
     )
     parser.add_argument(
-        "--no-ignore-extensions",
-        action="store_true",
-        help="Process files with typically ignored extensions",
+        "--no-ignore-extensions", action="store_true", help="Process files with typically ignored extensions"
     )
-    parser.add_argument(
-        "--exclude-dirs",
-        nargs="+",
-        help="Additional directories to exclude",
-    )
-    parser.add_argument(
-        "--dry-run",
-        action="store_true",
-        help="Show what would be done without making changes",
-    )
-    parser.add_argument(
-        "--verbose",
-        action="store_true",
-        help="Show detailed processing information",
-    )
+    parser.add_argument("--exclude-dirs", nargs="+", help="Additional directories to exclude")
+    parser.add_argument("--dry-run", action="store_true", help="Show what would be done without making changes")
+    parser.add_argument("--verbose", action="store_true", help="Show detailed processing information")
     return parser
 
 
 def _iter_results(
-    results: Iterable[ProcessResult],
-    total: int,
-    root_dir: Path,
-    verbose: bool,
+    results: Iterable[ProcessResult], total: int, root_dir: Path, verbose: bool
 ) -> tuple[int, int, int, int, int]:
     total_removed: int = 0
     files_changed: int = 0
@@ -287,13 +268,7 @@ def _iter_results(
             logger.error("[{}/{}] Error: {}: {}", completed, total, rel, error)
             files_with_errors += 1
         elif removed > 0:
-            print(
-                "[{}/{}] Removed {} comment(s): {}",
-                completed,
-                total,
-                removed,
-                rel,
-            )
+            print("[{}/{}] Removed {} comment(s): {}", completed, total, removed, rel)
             total_removed += removed
             files_changed += 1
         else:
@@ -361,13 +336,9 @@ def main() -> int:
         logger.warning("Interrupted by user")
         return 130
 
-    (
-        total_removed,
-        files_changed,
-        files_with_errors_extra,
-        binary_files,
-        _completed,
-    ) = _iter_results(results, len(target_files), root_dir, bool(args.verbose))
+    (total_removed, files_changed, files_with_errors_extra, binary_files, _completed) = _iter_results(
+        results, len(target_files), root_dir, bool(args.verbose)
+    )
     files_with_errors += files_with_errors_extra
 
     print("{}", "=" * 40)

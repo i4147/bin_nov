@@ -179,18 +179,10 @@ def build_parser() -> argparse.ArgumentParser:
     en.set_defaults(handler=cmd_entries)
     cl = sub.add_parser("copy-largest", help="Copy out the single largest file")
     cl.add_argument(
-        "source",
-        nargs="?",
-        type=Path,
-        default=TELEGRAM_CACHE,
-        help="Source dir (original default: Telegram cache)",
+        "source", nargs="?", type=Path, default=TELEGRAM_CACHE, help="Source dir (original default: Telegram cache)"
     )
     cl.add_argument(
-        "-o",
-        "--dest",
-        type=Path,
-        default=None,
-        help="Destination (original default: /sdcard/Download/<random>.mkv)",
+        "-o", "--dest", type=Path, default=None, help="Destination (original default: /sdcard/Download/<random>.mkv)"
     )
     cl.set_defaults(handler=cmd_copy_largest)
     return parser

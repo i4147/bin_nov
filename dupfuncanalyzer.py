@@ -1,13 +1,18 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""Generate a script that detects duplicate Python functions across a codebase and optionally refactors them into a shared module.
+"""
+Generate a script that detects duplicate Python functions across a
+codebase and optionally refactors them into a shared module.
 
-The script scans directories for Python files, parses them with ast, groups
-FunctionDef nodes by (name, normalized source), reports duplicates that appear
-in two or more files, writes the shared function sources to repeated_functions.py,
-and can apply a refactor that removes duplicate definitions and adds
-`from dh import ...` imports. It uses multiprocessing.Pool.apply_async with a
-fixed pool of 8 workers, pathlib for all path handling, loguru for logging, and
+The script scans directories for Python files, parses them with ast,
+groups FunctionDef nodes by (name, normalized source), reports
+duplicates that appear in two or more files, writes the shared
+function sources to repeated_functions.py, and can apply a refactor
+that removes duplicate definitions and adds `from dh import ...`
+imports.
+It uses multiprocessing.Pool.apply_async with a fixed pool of 8
+workers, pathlib for all path handling, loguru for logging, and
 complete type annotations.
+
 """
 
 from __future__ import annotations
@@ -92,10 +97,7 @@ def analyze_files(target_dirs: list[Path] | None = None) -> list[RepeatedItem]:
     return repeated
 
 
-def save_dh_module(
-    repeated: list[RepeatedItem],
-    output_path: Path = Path(DEFAULT_OUTPUT_NAME),
-) -> None:
+def save_dh_module(repeated: list[RepeatedItem], output_path: Path = Path(DEFAULT_OUTPUT_NAME)) -> None:
     lines: list[str] = []
     for item in repeated:
         source: str = item["source"]
@@ -147,10 +149,7 @@ def refactor_file(path: Path, repeated: list[RepeatedItem]) -> None:
     path.write_text("".join(lines_to_keep), encoding="utf-8")
 
 
-def apply_refactoring(
-    repeated: list[RepeatedItem],
-    target_dirs: list[Path] | None = None,
-) -> None:
+def apply_refactoring(repeated: list[RepeatedItem], target_dirs: list[Path] | None = None) -> None:
     resolved_dirs: list[Path] = target_dirs if target_dirs else [Path.cwd()]
     py_files: list[Path] = []
     for target_dir in resolved_dirs:
@@ -166,16 +165,9 @@ def apply_refactoring(
 def main() -> None:
     parser = argparse.ArgumentParser(description="Detect and refactor duplicate functions")
     parser.add_argument(
-        "-w",
-        "--write",
-        action="store_true",
-        help="Apply refactoring: remove duplicates and add imports",
+        "-w", "--write", action="store_true", help="Apply refactoring: remove duplicates and add imports"
     )
-    parser.add_argument(
-        "paths",
-        nargs="*",
-        help="Directories or files to process (default: current directory)",
-    )
+    parser.add_argument("paths", nargs="*", help="Directories or files to process (default: current directory)")
     args = parser.parse_args()
 
     target_dirs: list[Path] | None = [Path(p) for p in args.paths] if args.paths else None

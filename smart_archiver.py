@@ -1,9 +1,12 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""Smart Archiver - Intelligent compression and archiving utility.
+"""
+Smart Archiver - Intelligent compression and archiving utility.
 
-Automatically selects optimal compression algorithms based on file types,
-sizes, and content analysis. Supports multiple compression formats including
-zstd, brotli, lz4, lzma, gzip, and bz2 with parallel processing capabilities.
+Automatically selects optimal compression algorithms based on file
+types, sizes, and content analysis.
+Supports multiple compression formats including zstd, brotli, lz4,
+lzma, gzip, and bz2 with parallel processing capabilities.
+
 """
 
 import argparse
@@ -173,11 +176,7 @@ def is_already_compressed(data: bytes, sample_size: int = 4096) -> bool:
     return any(data.startswith(magic) for magic, _ in magic_bytes)
 
 
-def choose_algorithm(
-    path: str | Path,
-    data: bytes | None = None,
-    file_size: int | None = None,
-) -> dict[str, str | int]:
+def choose_algorithm(path: str | Path, data: bytes | None = None, file_size: int | None = None) -> dict[str, str | int]:
     ext = Path(path).suffix.lower()
     if ext in EXTENSION_MAP:
         return EXTENSION_MAP[ext]
@@ -211,10 +210,7 @@ def choose_algorithm(
 
 
 def compress_single_file(
-    path: str | Path,
-    output_path: str | Path | None = None,
-    remove_original: bool = False,
-    verbose: bool = False,
+    path: str | Path, output_path: str | Path | None = None, remove_original: bool = False, verbose: bool = False
 ) -> dict[str, Any]:
     start_time = time.time()
     try:
@@ -385,17 +381,11 @@ def create_tar_archive(
         print(f"  Size: {total_size / 1024 / 1024:.2f} MB")
         print(f"  Time: {elapsed:.2f}s")
 
-        return tar_path, {
-            "file_count": file_count,
-            "original_size": total_size,
-            "time": elapsed,
-        }
+        return tar_path, {"file_count": file_count, "original_size": total_size, "time": elapsed}
 
 
 def decompress_file(
-    compressed_path: str | Path,
-    output_dir: str | Path | None = None,
-    verbose: bool = False,
+    compressed_path: str | Path, output_dir: str | Path | None = None, verbose: bool = False
 ) -> Path | str:
     compressed_path = Path(compressed_path)
     ext = compressed_path.suffix.lower()
@@ -494,11 +484,7 @@ Examples:
         help="Compression algorithm (default: auto)",
     )
     archive_parser.add_argument("-l", "--level", type=int, help="Compression level (algorithm-specific)")
-    archive_parser.add_argument(
-        "--parallel",
-        action="store_true",
-        help="Use parallel processing for file addition",
-    )
+    archive_parser.add_argument("--parallel", action="store_true", help="Use parallel processing for file addition")
     archive_parser.add_argument("-v", "--verbose", action="store_true", help="Verbose output")
 
     decompress_parser = subparsers.add_parser("decompress", help="Decompress files")

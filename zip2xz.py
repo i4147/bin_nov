@@ -28,13 +28,7 @@ def convert(zip_path: Path) -> Path:
     try:
         with (
             zipfile.ZipFile(zip_path) as zf,
-            lzma_mt.open(
-                tmp_path,
-                "wb",
-                format=lzma_mt.FORMAT_XZ,
-                preset=9 | lzma_mt.PRESET_EXTREME,
-                threads=4,
-            ) as xz,
+            lzma_mt.open(tmp_path, "wb", format=lzma_mt.FORMAT_XZ, preset=9 | lzma_mt.PRESET_EXTREME, threads=4) as xz,
             tarfile.open(fileobj=xz, mode="w|") as tf,
         ):
             for info in zf.infolist():

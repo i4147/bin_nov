@@ -10,11 +10,7 @@ from pathlib import Path
 from dotenv import load_dotenv
 from github import Github, GithubException
 
-logging.basicConfig(
-    level=logging.INFO,
-    format="%(message)s",
-    handlers=[logging.StreamHandler(sys.stdout)],
-)
+logging.basicConfig(level=logging.INFO, format="%(message)s", handlers=[logging.StreamHandler(sys.stdout)])
 logger = logging.getLogger(__name__)
 env_path = Path.home() / ".env"
 if env_path.exists():

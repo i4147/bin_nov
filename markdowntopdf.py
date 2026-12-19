@@ -94,21 +94,8 @@ def parse_config(config: str):
     return parsed
 
 
-def _convert_one(
-    md_path: Path,
-    pdf_path: Path,
-    css: Any = None,
-    extras: Any = None,
-    extras_config: Any = None,
-) -> None:
-    md2pdf(
-        pdf_path,
-        md=str(md_path),
-        css=css,
-        base_url=Path.cwd(),
-        extras=extras or None,
-        extras_config=extras_config,
-    )
+def _convert_one(md_path: Path, pdf_path: Path, css: Any = None, extras: Any = None, extras_config: Any = None) -> None:
+    md2pdf(pdf_path, md=str(md_path), css=css, base_url=Path.cwd(), extras=extras or None, extras_config=extras_config)
 
 
 def convert_batch(

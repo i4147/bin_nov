@@ -1,15 +1,24 @@
 #!/data/data/com.termux/files/usr/bin/env python
 """
-Set up an encrypted dotfiles repo in $HOME using git + age + a Python filter.
+Set up an encrypted dotfiles repo in $HOME using git + age + a Python
+filter.
 
-What it does:
-  1. Verifies age + git are installed.
-  2. Generates an age keypair (if missing) at ~/.config/age/.
-  3. Writes the git filter script to ~/.local/bin/git-age-filter.
-  4. Creates .gitattributes and .gitignore in $HOME.
-  5. Initializes a bare repo at ~/dotfiles.git using a work-tree=$HOME setup.
-  6. Registers the age clean/smudge filters in the repo config.
-  7. Prints next steps.
+What it does: 1.
+Verifies age + git are installed.
+2.
+Generates an age keypair (if missing) at ~/.config/age/.
+3.
+Writes the git filter script to ~/.local/bin/git-age-filter.
+4.
+Creates .gitattributes and .gitignore in $HOME.
+5.
+Initializes a bare repo at ~/dotfiles.git using a work-tree=$HOME
+setup.
+6.
+Registers the age clean/smudge filters in the repo config.
+7.
+Prints next steps.
+
 """
 
 from __future__ import annotations
@@ -29,20 +38,9 @@ REPO_DIR = os.path.join(HOME, "dotfiles.git")
 GITATTRIBUTES = os.path.join(HOME, ".gitattributes")
 GITIGNORE = os.path.join(HOME, ".gitignore")
 
-SECRET_PATTERNS = [
-    "secrets/**",
-    "*.secret",
-    ".env",
-    "*.token",
-]
+SECRET_PATTERNS = ["secrets/**", "*.secret", ".env", "*.token"]
 
-IGNORE_PATTERNS = [
-    ".config/age/",
-    "dotfiles.git/",
-    "storage/",
-    "*.log",
-    ".cache/",
-]
+IGNORE_PATTERNS = [".config/age/", "dotfiles.git/", "storage/", "*.log", ".cache/"]
 
 
 def run(cmd: list[str], **kw) -> subprocess.CompletedProcess:
@@ -69,10 +67,7 @@ def ensure_age_key() -> str:
     if not os.path.exists(AGE_KEY):
         print("Generating age keypair...")
 
-        out = subprocess.run(
-            [which("age-keygen") or "age-keygen", "-o", AGE_KEY],
-            capture_output=True,
-        )
+        out = subprocess.run([which("age-keygen") or "age-keygen", "-o", AGE_KEY], capture_output=True)
         if out.returncode != 0:
             print(out.stderr.decode(), file=sys.stderr)
             sys.exit(1)

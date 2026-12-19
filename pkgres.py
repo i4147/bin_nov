@@ -65,30 +65,10 @@ REPLACEMENTS: list[tuple[re.Pattern[str], str, bool, bool]] = [
         False,
         True,
     ),
-    (
-        re.compile(r"pkg_resources\.require\(\s*([^)]+?)\s*\)"),
-        r"packaging.requirements.Requirement(\1)",
-        False,
-        False,
-    ),
-    (
-        re.compile(r"pkg_resources\.parse_version\("),
-        r"packaging.version.Version(",
-        False,
-        False,
-    ),
-    (
-        re.compile(r"pkg_resources\.iter_entry_points\("),
-        r"importlib.metadata.entry_points(",
-        True,
-        False,
-    ),
-    (
-        re.compile(r"pkg_resources\.DistributionNotFound"),
-        r"importlib.metadata.PackageNotFoundError",
-        True,
-        False,
-    ),
+    (re.compile(r"pkg_resources\.require\(\s*([^)]+?)\s*\)"), r"packaging.requirements.Requirement(\1)", False, False),
+    (re.compile(r"pkg_resources\.parse_version\("), r"packaging.version.Version(", False, False),
+    (re.compile(r"pkg_resources\.iter_entry_points\("), r"importlib.metadata.entry_points(", True, False),
+    (re.compile(r"pkg_resources\.DistributionNotFound"), r"importlib.metadata.PackageNotFoundError", True, False),
 ]
 IMPORT_RE = re.compile(
     r"^(?P<indent>\s*)(?P<stmt>(?:import|from)\s+pkg_resources(?:\s+import\s+(?P<names>[^\n#]+))?)\s*(?P<comment>#.*)?$",
@@ -133,24 +113,9 @@ def scan_file(path: Path) -> dict[str, Any]:
     imports_needed: set[str] = set()
     if has_import or usages:
         for line in lines:
-            if any(
-                k in line
-                for k in [
-                    "resource_filename",
-                    "resource_string",
-                    "resource_text",
-                    "resource_stream",
-                ]
-            ):
+            if any(k in line for k in ["resource_filename", "resource_string", "resource_text", "resource_stream"]):
                 imports_needed.add("importlib.resources")
-            if any(
-                k in line
-                for k in [
-                    "get_distribution",
-                    "iter_entry_points",
-                    "DistributionNotFound",
-                ]
-            ):
+            if any(k in line for k in ["get_distribution", "iter_entry_points", "DistributionNotFound"]):
                 imports_needed.add("importlib.metadata")
             if "parse_version" in line:
                 imports_needed.add("packaging.version")
@@ -196,11 +161,7 @@ def autofix_file(path: Path) -> dict[str, Any]:
     if content != original_content:
         try:
             atomic_write(path, content, encoding="utf-8")
-            return {
-                "file": path,
-                "fixed": True,
-                "imports_added": sorted(imports_needed),
-            }
+            return {"file": path, "fixed": True, "imports_added": sorted(imports_needed)}
         except OSError as e:
             return {"file": path, "error": f"Write failed: {e}", "fixed": False}
     return {"file": path, "fixed": False, "reason": "No changes needed"}
@@ -211,17 +172,8 @@ def main(argv: list[str] | None = None) -> int:
     from dh import MAX_WORKERS
 
     parser = argparse.ArgumentParser(description="Detect and autofix deprecated pkg_resources usage.")
-    parser.add_argument(
-        "paths",
-        nargs="*",
-        help="Python files or directories to process",
-    )
-    parser.add_argument(
-        "-a",
-        "--autofix",
-        action="store_true",
-        help="Autofix pkg_resources usage",
-    )
+    parser.add_argument("paths", nargs="*", help="Python files or directories to process")
+    parser.add_argument("-a", "--autofix", action="store_true", help="Autofix pkg_resources usage")
     args = parser.parse_args(argv)
     paths = args.paths or ["."]
     py_files = collect_python_files(paths)

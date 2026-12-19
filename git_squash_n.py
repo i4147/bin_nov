@@ -105,17 +105,7 @@ class SubprocessBackend(Backend):
             msg = "Working tree is dirty. Commit or use --force to stash changes before running."
             raise RuntimeError(msg)
         if dirty and force:
-            run(
-                [
-                    "git",
-                    "stash",
-                    "push",
-                    "--include-untracked",
-                    "-m",
-                    "git_squash_n auto-stash",
-                ],
-                cwd=self.repo_path,
-            )
+            run(["git", "stash", "push", "--include-untracked", "-m", "git_squash_n auto-stash"], cwd=self.repo_path)
             stash_made = True
         return (not dirty, stash_made)
 
@@ -131,9 +121,7 @@ class SubprocessBackend(Backend):
         if n <= 0:
             return []
         res = run(
-            ["git", "rev-list", "--max-count={}".format(n), "--reverse", "HEAD"],
-            cwd=self.repo_path,
-            capture=True,
+            ["git", "rev-list", "--max-count={}".format(n), "--reverse", "HEAD"], cwd=self.repo_path, capture=True
         )
         shas = [s.strip() for s in res.stdout.splitlines() if s.strip()]
         if len(shas) < n:
@@ -145,9 +133,7 @@ class SubprocessBackend(Backend):
 
         with open(out_patch_path, "wb") as f:
             p = subprocess.Popen(
-                ["git", "diff", "--binary", f"{base_rev}..{head_rev}"],
-                cwd=self.repo_path,
-                stdout=subprocess.PIPE,
+                ["git", "diff", "--binary", f"{base_rev}..{head_rev}"], cwd=self.repo_path, stdout=subprocess.PIPE
             )
             out, _ = p.communicate()
             if p.returncode != 0:
@@ -161,14 +147,7 @@ class SubprocessBackend(Backend):
 
         git_log_fmt = "---%n%H|%an|%ae|%ad|%s"
         res = run(
-            [
-                "git",
-                "log",
-                "--reverse",
-                f"--pretty=format:{git_log_fmt}",
-                "--name-only",
-                f"{base_rev}..{head_rev}",
-            ],
+            ["git", "log", "--reverse", f"--pretty=format:{git_log_fmt}", "--name-only", f"{base_rev}..{head_rev}"],
             cwd=self.repo_path,
             capture=True,
         )
@@ -209,12 +188,7 @@ class SubprocessBackend(Backend):
         return True
 
     def apply_patch_index(self, patch_path: Path) -> bool:
-        res = run(
-            ["git", "apply", "--index", patch_path],
-            cwd=self.repo_path,
-            capture=True,
-            check=False,
-        )
+        res = run(["git", "apply", "--index", patch_path], cwd=self.repo_path, capture=True, check=False)
         if res.returncode == 0:
             return True
         res2 = run(["git", "apply", patch_path], cwd=self.repo_path, capture=True, check=False)
@@ -358,21 +332,13 @@ def main() -> None:
         help="Backend to use (some backends will fall back to subprocess for missing features)",
     )
     parser.add_argument("-p", "--patch-file", default="saved_patch.diff", help="Path to write combined patch")
-    parser.add_argument(
-        "-m",
-        "--meta-file",
-        default="saved_patch.meta.json",
-        help="Path to write metadata JSON",
-    )
+    parser.add_argument("-m", "--meta-file", default="saved_patch.meta.json", help="Path to write metadata JSON")
     parser.add_argument("-f", "--force", action="store_true", help="Stash uncommitted changes and proceed")
     parser.add_argument("-d", "--dry-run", action="store_true", help="Show actions without making changes")
     args = parser.parse_args()
     repo_path = "."
     if not is_git_repo(repo_path):
-        print(
-            "This directory doesn't look like a git repository (no .git).",
-            file=sys.stderr,
-        )
+        print("This directory doesn't look like a git repository (no .git).", file=sys.stderr)
         sys.exit(2)
     backend = create_backend(args.backend, repo_path)
     try:
@@ -410,11 +376,7 @@ def main() -> None:
     patch_path = Path(args.patch_file).absolute()
     meta_path = Path(args.meta_file).absolute()
     if args.dry_run:
-        print(
-            "[dry-run] Would write combined diff and metadata here:",
-            patch_path,
-            meta_path,
-        )
+        print("[dry-run] Would write combined diff and metadata here:", patch_path, meta_path)
     else:
         try:
             backend.write_combined_diff(base_rev, head_rev, patch_path)
@@ -460,11 +422,7 @@ def main() -> None:
             if stash_made:
                 run(["git", "stash", "pop"], cwd=repo_path)
         except Exception as e2:
-            print(
-                "Error while trying to restore repository. Manual recovery may be necessary.",
-                e2,
-                file=sys.stderr,
-            )
+            print("Error while trying to restore repository. Manual recovery may be necessary.", e2, file=sys.stderr)
         sys.exit(1)
 
 

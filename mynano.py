@@ -13,11 +13,7 @@ from textual.widgets import Footer, Header, TextEditor
 
 
 class BasicEditor(App):
-    BINDINGS = [
-        ("o", "open_file", "Open"),
-        ("s", "save_file", "Save"),
-        ("q", "app_quit", "Quit"),
-    ]
+    BINDINGS = [("o", "open_file", "Open"), ("s", "save_file", "Save"), ("q", "app_quit", "Quit")]
 
     def __init__(self, filename: str | None = None) -> None:
         super().__init__()

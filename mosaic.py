@@ -88,11 +88,7 @@ if __name__ == "__main__":
     try:
         tiles, tile_avgs = load_tiles(Path(FOLDER_OF_IMAGES), tile_size=INDIVIDUAL_TILE_SIZE)
         result = create_mosaic_blended(
-            Path(IMAGE_TO_MAKE),
-            tiles,
-            tile_avgs,
-            grid_size=GRID_ROWS_COLS,
-            alpha=OVERLAY_STRENGTH,
+            Path(IMAGE_TO_MAKE), tiles, tile_avgs, grid_size=GRID_ROWS_COLS, alpha=OVERLAY_STRENGTH
         )
         cv2.imwrite(OUTPUT_IMAGE, result)
         print(f"Success! Sharp blended mosaic saved as '{OUTPUT_IMAGE}'")

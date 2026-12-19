@@ -2,27 +2,26 @@
 """
 srt_shift.py — unified SRT subtitle timestamp shifter.
 
-Shifts the start/end timestamps of SRT cues in place. One file, one command,
-all original behaviours reachable via flags.
+Shifts the start/end timestamps of SRT cues in place.
+One file, one command, all original behaviours reachable via flags.
 
-Usage examples:
-    python srt_shift.py movie.srt -s 2.5
-    python srt_shift.py movie.srt -s -1.0
-    python srt_shift.py subs/ -s 1.0 -r
-    python srt_shift.py -s 12 -j 4 -r
-    python srt_shift.py old.srt -s 1.5 --time-math legacy
+Usage examples: python srt_shift.py movie.srt -s 2.5 python
+srt_shift.py movie.srt -s -1.0 python srt_shift.py subs/ -s 1.0 -r
+python srt_shift.py -s 12 -j 4 -r python srt_shift.py old.srt -s 1.5
+--time-math legacy
 
-Mapping of original scripts:
-    shift_srt.py  -> python srt_shift.py <path> -s <shift> [-r] --time-math legacy
-    shiftsrt.py   -> python srt_shift.py <file.srt> -s <shift>
-    srtshift.py   -> python srt_shift.py [paths...] -s <shift> -r --jobs 4
+Mapping of original scripts: shift_srt.py -> python srt_shift.py
+<path> -s <shift> [-r] --time-math legacy shiftsrt.py -> python
+srt_shift.py <file.srt> -s <shift> srtshift.py -> python srt_shift.py
+[paths...] -s <shift> -r --jobs 4
 
 Notes:
-    * 'correct' math: h*3600000 + m*60000 + s*1000 + ms.
-    * 'legacy' math reproduces shift_srt.py exactly: parse uses
-      h*3600000 + m*40000 + s*400 + ms, and the shift is int(sec * 400).
-    * Encoding 'auto' picks utf-8-sig if a BOM is present, otherwise the
-      first of utf-8 / cp1252 / latin1 that decodes the file's first 8 KiB.
+    * 'correct' math: h*3600000 + m*60000 + s*1000 + ms. * 'legacy'
+    math reproduces shift_srt.py exactly: parse uses h*3600000 +
+    m*40000 + s*400 + ms, and the shift is int(sec * 400). * Encoding
+    'auto' picks utf-8-sig if a BOM is present, otherwise the first of
+    utf-8 / cp1252 / latin1 that decodes the file's first 8 KiB.
+
 """
 
 import argparse
@@ -100,12 +99,7 @@ def shift_text_legacy(text: str, shift_sec: float) -> str:
     return SHIFT_RE.sub(repl, text)
 
 
-def process_srt_file(
-    path: Path,
-    shift_sec: float,
-    math_mode: str,
-    encoding: str,
-) -> None:
+def process_srt_file(path: Path, shift_sec: float, math_mode: str, encoding: str) -> None:
     enc = detect_encoding(path) if encoding == "auto" else encoding
     text = path.read_text(encoding=enc, errors="replace")
     if math_mode == "correct":
@@ -131,11 +125,7 @@ def _worker(payload: tuple[str, float, str, str]) -> tuple[str, Optional[str]]:
         return path_str, str(exc)
 
 
-def collect_srt_files(
-    paths: Sequence[Path],
-    recursive: bool,
-    assume_yes: bool,
-) -> list[Path]:
+def collect_srt_files(paths: Sequence[Path], recursive: bool, assume_yes: bool) -> list[Path]:
     if not paths:
         paths = [Path.cwd()]
     result: list[Path] = []
@@ -170,28 +160,13 @@ def build_parser() -> argparse.ArgumentParser:
             "  python srt_shift.py -s 12 -j 4 -r\n"
         ),
     )
+    parser.add_argument("paths", nargs="*", help="SRT files or directories. Default: current directory.")
     parser.add_argument(
-        "paths",
-        nargs="*",
-        help="SRT files or directories. Default: current directory.",
+        "-s", "--shift", type=float, default=-1.0, help="Seconds to shift (negative = earlier). Default: -1.0"
     )
+    parser.add_argument("-r", "--recursive", action="store_true", help="Recurse into subdirectories.")
     parser.add_argument(
-        "-s",
-        "--shift",
-        type=float,
-        default=-1.0,
-        help="Seconds to shift (negative = earlier). Default: -1.0",
-    )
-    parser.add_argument(
-        "-r",
-        "--recursive",
-        action="store_true",
-        help="Recurse into subdirectories.",
-    )
-    parser.add_argument(
-        "--encoding",
-        default="auto",
-        help="Encoding: auto, utf-8, utf-8-sig, cp1252, latin1. Default: auto",
+        "--encoding", default="auto", help="Encoding: auto, utf-8, utf-8-sig, cp1252, latin1. Default: auto"
     )
     parser.add_argument(
         "--time-math",
@@ -203,19 +178,8 @@ def build_parser() -> argparse.ArgumentParser:
             "Default: correct"
         ),
     )
-    parser.add_argument(
-        "-j",
-        "--jobs",
-        type=int,
-        default=1,
-        help="Parallel workers. Default: 1",
-    )
-    parser.add_argument(
-        "-y",
-        "--yes",
-        action="store_true",
-        help="Do not prompt for non-.srt files.",
-    )
+    parser.add_argument("-j", "--jobs", type=int, default=1, help="Parallel workers. Default: 1")
+    parser.add_argument("-y", "--yes", action="store_true", help="Do not prompt for non-.srt files.")
     return parser
 
 

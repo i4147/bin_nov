@@ -166,32 +166,14 @@ if __name__ == "__main__":
     )
     parser.add_argument("file", help="Path to the text file to check")
     parser.add_argument(
-        "-a",
-        "--autofix",
-        action="store_true",
-        help="Automatically correct misspelled words in the file",
+        "-a", "--autofix", action="store_true", help="Automatically correct misspelled words in the file"
     )
     parser.add_argument(
-        "-p",
-        "--processes",
-        type=int,
-        default=None,
-        help="Number of processes to use (defaults to CPU count)",
+        "-p", "--processes", type=int, default=None, help="Number of processes to use (defaults to CPU count)"
     )
-    parser.add_argument(
-        "-d",
-        "--dictionary",
-        help="Path to Hunspell dictionary file (.dic)",
-    )
-    parser.add_argument(
-        "--affix",
-        help="Path to Hunspell affix file (.aff)",
-    )
-    parser.add_argument(
-        "--list-dicts",
-        action="store_true",
-        help="List available Hunspell dictionaries and exit",
-    )
+    parser.add_argument("-d", "--dictionary", help="Path to Hunspell dictionary file (.dic)")
+    parser.add_argument("--affix", help="Path to Hunspell affix file (.aff)")
+    parser.add_argument("--list-dicts", action="store_true", help="List available Hunspell dictionaries and exit")
     args = parser.parse_args()
     if args.list_dicts:
         dicts = find_hunspell_dicts()

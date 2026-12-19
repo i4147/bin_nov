@@ -1,6 +1,10 @@
 #!/data/data/com.termux/files/usr/bin/env python
 
-"""ripgrep-like search across files, compressed archives, and removed Git files (Python 3.14+)."""
+"""
+ripgrep-like search across files, compressed archives, and removed Git
+files (Python 3.14+).
+
+"""
 
 from __future__ import annotations
 
@@ -18,17 +22,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, Optional, Sequence
 
-TAR_SUFFIXES: tuple[str, ...] = (
-    ".tar.gz",
-    ".tgz",
-    ".tar.bz2",
-    ".tbz2",
-    ".tar.xz",
-    ".txz",
-    ".tar.zst",
-    ".tzst",
-    ".tar",
-)
+TAR_SUFFIXES: tuple[str, ...] = (".tar.gz", ".tgz", ".tar.bz2", ".tbz2", ".tar.xz", ".txz", ".tar.zst", ".tzst", ".tar")
 ZIP_SUFFIXES: tuple[str, str, str, str] = (".zip", ".whl", ".apk", ".jar")
 GZIP_SINGLE_SUFFIXES: tuple[str,] = (".gz",)
 ZSTD_SINGLE_SUFFIXES: tuple[str,] = (".zst",)
@@ -50,12 +44,7 @@ class MatchResult:
     line: str
 
 
-def compile_pattern(
-    raw_pattern: str,
-    case_sensitive: bool,
-    smart_case: bool,
-    fixed_strings: bool,
-) -> re.Pattern[str]:
+def compile_pattern(raw_pattern: str, case_sensitive: bool, smart_case: bool, fixed_strings: bool) -> re.Pattern[str]:
 
     flags = re.MULTILINE
     expr = re.escape(raw_pattern) if fixed_strings else raw_pattern
@@ -253,9 +242,7 @@ def search_git_deleted_files(repo_root: Path, cfg: SearchConfig) -> list[MatchRe
             blob_ref = f"{commit}^:{rel_path}"
             try:
                 show_proc = subprocess.run(
-                    ["git", "-C", str(repo_root), "show", blob_ref],
-                    capture_output=True,
-                    check=True,
+                    ["git", "-C", str(repo_root), "show", blob_ref], capture_output=True, check=True
                 )
             except subprocess.SubprocessError:
                 continue
@@ -285,39 +272,15 @@ def parse_args(argv: Optional[list[str]] = None) -> argparse.Namespace:
     )
     parser.add_argument("pattern", help="Search pattern (regex by default)")
     parser.add_argument(
-        "paths",
-        nargs="*",
-        default=["."],
-        help="Files or directories to search (default: current directory)",
+        "paths", nargs="*", default=["."], help="Files or directories to search (default: current directory)"
     )
     parser.add_argument("-i", "--ignore-case", action="store_true", help="Case-insensitive search")
     parser.add_argument("-s", "--case-sensitive", action="store_true", help="Case-sensitive search")
-    parser.add_argument(
-        "-S",
-        "--smart-case",
-        action="store_true",
-        help="Case-sensitive if pattern has uppercase",
-    )
-    parser.add_argument(
-        "-F",
-        "--fixed-strings",
-        action="store_true",
-        help="Treat pattern as a literal string",
-    )
+    parser.add_argument("-S", "--smart-case", action="store_true", help="Case-sensitive if pattern has uppercase")
+    parser.add_argument("-F", "--fixed-strings", action="store_true", help="Treat pattern as a literal string")
     parser.add_argument("-n", "--no-archives", action="store_true", help="Skip compressed archives")
-    parser.add_argument(
-        "-N",
-        "--no-git-deleted",
-        action="store_true",
-        help="Skip files removed in Git history",
-    )
-    parser.add_argument(
-        "-m",
-        "--max-commits",
-        type=int,
-        default=None,
-        help="Limit Git commits inspected per repo",
-    )
+    parser.add_argument("-N", "--no-git-deleted", action="store_true", help="Skip files removed in Git history")
+    parser.add_argument("-m", "--max-commits", type=int, default=None, help="Limit Git commits inspected per repo")
     parser.add_argument(
         "-M",
         "--max-filesize",
@@ -332,10 +295,7 @@ def parse_args(argv: Optional[list[str]] = None) -> argparse.Namespace:
 def main(argv: Optional[list[str]] = None) -> int:
 
     if sys.version_info < (3, 14):
-        print(
-            "Python 3.14+ is required for stdlib compression.zstd support.",
-            file=sys.stderr,
-        )
+        print("Python 3.14+ is required for stdlib compression.zstd support.", file=sys.stderr)
         return 2
 
     args = parse_args(argv)

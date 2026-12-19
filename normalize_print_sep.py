@@ -54,13 +54,7 @@ def report_stats(results: list[ProcessResult], autofix: bool) -> None:
     success_count = sum(1 for r in results if r.status == "success")
     modified_count = sum(1 for r in results if r.replacements > 0)
     cwd = Path.cwd()
-    rel_results = [
-        (
-            r.file.relative_to(cwd) if cwd in r.file.parents or r.file == cwd else r.file,
-            r,
-        )
-        for r in results
-    ]
+    rel_results = [(r.file.relative_to(cwd) if cwd in r.file.parents or r.file == cwd else r.file, r) for r in results]
     mode = "AUTOFIX" if autofix else "DRY-RUN"
     print(f"\n[{mode}] {'File':<55} {'Replacements':<15} {'Status':<15}")
     print("-" * 40)
@@ -88,17 +82,8 @@ def main() -> None:
         "  %(prog)s --autofix file.py other.py  # Autofix specific files",
         formatter_class=argparse.RawDescriptionHelpFormatter,
     )
-    parser.add_argument(
-        "paths",
-        nargs="*",
-        help="Files or directories to process (default: current directory)",
-    )
-    parser.add_argument(
-        "-a",
-        "--autofix",
-        action="store_true",
-        help="Modify files in-place (default: dry-run only)",
-    )
+    parser.add_argument("paths", nargs="*", help="Files or directories to process (default: current directory)")
+    parser.add_argument("-a", "--autofix", action="store_true", help="Modify files in-place (default: dry-run only)")
     args = parser.parse_args()
     python_files = find_python_files(args.paths)
     if not python_files:

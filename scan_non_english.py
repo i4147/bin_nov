@@ -19,27 +19,30 @@ from fswalk import Entry
 # ---------------------------------------------------------------------------
 # Unicode ranges for the target scripts
 # ---------------------------------------------------------------------------
+# Arabic
+# Arabic Supplement
+# Arabic Extended-A
+# Arabic Presentation Forms-A
+# Arabic Presentation Forms-B
 ARABIC_PERSIAN_RANGES: list[tuple[int, int]] = [
-    (0x0600, 0x06FF),  # Arabic
-    (0x0750, 0x077F),  # Arabic Supplement
-    (0x08A0, 0x08FF),  # Arabic Extended-A
-    (0xFB50, 0xFDFF),  # Arabic Presentation Forms-A
-    (0xFE70, 0xFEFF),  # Arabic Presentation Forms-B
+    (0x0600, 0x06FF),
+    (0x0750, 0x077F),
+    (0x08A0, 0x08FF),
+    (0xFB50, 0xFDFF),
+    (0xFE70, 0xFEFF),
 ]
 
-CJK_RANGES: list[tuple[int, int]] = [
-    (0x4E00, 0x9FFF),  # CJK Unified Ideographs
-    (0x3400, 0x4DBF),  # CJK Extension A
-]
+# CJK Unified Ideographs
+# CJK Extension A
+CJK_RANGES: list[tuple[int, int]] = [(0x4E00, 0x9FFF), (0x3400, 0x4DBF)]
 
 HIRAGANA_RANGE: tuple[int, int] = (0x3040, 0x309F)
 KATAKANA_RANGE: tuple[int, int] = (0x30A0, 0x30FF)
 
-HANGUL_RANGES: list[tuple[int, int]] = [
-    (0xAC00, 0xD7AF),  # Hangul Syllables
-    (0x1100, 0x11FF),  # Hangul Jamo
-    (0x3130, 0x318F),  # Hangul Compatibility Jamo
-]
+# Hangul Syllables
+# Hangul Jamo
+# Hangul Compatibility Jamo
+HANGUL_RANGES: list[tuple[int, int]] = [(0xAC00, 0xD7AF), (0x1100, 0x11FF), (0x3130, 0x318F)]
 
 REPORT_NAME: str = "non_english_report.json"
 MAX_MEMBER_SCAN: int = 64 * 1024 * 1024  # skip absurdly large archive members
@@ -113,8 +116,9 @@ def process_entry(entry: Entry) -> dict | None:
     if not scripts:
         return None
 
+    # e.g. 'a.zip!/inner.tar.gz!/x.txt'
     return {
-        "path": entry.path,  # e.g. 'a.zip!/inner.tar.gz!/x.txt'
+        "path": entry.path,
         "in_archive": entry.is_member,
         "scripts": sorted(scripts),
         "sample": extract_sample(text),

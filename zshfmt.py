@@ -1,0 +1,207 @@
+#!/data/data/com.termux/files/usr/bin/env python
+"""
+Custom creative .zsh formatter using the tree-sitter Python bindings.
+
+- Formats .zsh files (and common zsh dotfiles) in place
+- Uses tree-sitter to parse & guard against introducing syntax errors
+- Uses pathlib + multiprocessing for file handling
+- Prints a lively, column-aligned report via rich
+"""
+
+import sys
+
+if sys.version_info < (3, 12):
+    sys.exit("This script requires Python 3.12+")
+
+from pathlib import Path
+from multiprocessing import Pool
+
+try:
+    import tree_sitter_zsh
+    from tree_sitter import Language, Parser
+except ImportError as e:  # pragma: no cover
+    sys.exit(f"Missing dependency: {e}\nInstall with: pip install tree-sitter tree-sitter-zsh")
+
+try:
+    from rich.console import Console
+    from rich.text import Text
+except ImportError as e:  # pragma: no cover
+    sys.exit(f"Missing dependency: {e}\nInstall with: pip install rich")
+
+
+# ---- tree-sitter setup ----------------------------------------------------
+
+ZSH_LANGUAGE = Language(tree_sitter_zsh.language())
+
+ZSH_DOTFILES = frozenset({
+    ".zshrc", ".zshenv", ".zprofile", ".zlogin", ".zlogout", ".zpreztorc",
+})
+
+
+# ---- formatting -----------------------------------------------------------
+
+def format_zsh(content: str) -> str:
+    """
+    Apply conservative, safe formatting:
+      1. Trim trailing spaces / tabs from each line
+      2. Collapse runs of >2 blank lines down to 2
+      3. Ensure exactly one trailing newline
+
+    Guarded by tree-sitter: if the reformat would introduce parse errors
+    that weren't present in the original, the original text is returned
+    unchanged.
+    """
+    parser = Parser(ZSH_LANGUAGE)
+
+    # Parse the original (to know whether it was valid)
+    try:
+        orig_tree = parser.parse(content.encode("utf-8"))
+        orig_has_err = orig_tree.root_node.has_error
+    except Exception:
+        return content
+
+    # Line-based safe transformations
+    out_lines: list[str] = []
+    blank_run = 0
+    for line in content.split("\n"):
+        line = line.rstrip(" \t")
+        if line == "":
+            blank_run += 1
+            if blank_run <= 2:
+                out_lines.append("")
+        else:
+            blank_run = 0
+            out_lines.append(line)
+
+    result = "\n".join(out_lines).rstrip("\n") + "\n"
+
+    # Verify we didn't introduce syntax errors
+    try:
+        new_tree = parser.parse(result.encode("utf-8"))
+        if new_tree.root_node.has_error and not orig_has_err:
+            return content
+    except Exception:
+        return content
+
+    return result
+
+
+# ---- per-file worker (module-level for multiprocessing) -------------------
+
+def process_file(path_str: str) -> tuple[str, int]:
+    """Return (filename, delta) where delta = bytes freed (negative = added)."""
+    path = Path(path_str)
+
+    try:
+        original = path.read_text(encoding="utf-8")
+    except (OSError, UnicodeDecodeError):
+        return (path.name, 0)
+
+    try:
+        formatted = format_zsh(original)
+    except Exception:
+        return (path.name, 0)
+
+    if formatted != original:
+        try:
+            path.write_text(formatted, encoding="utf-8")
+        except OSError:
+            return (path.name, 0)
+
+    delta = len(original.encode("utf-8")) - len(formatted.encode("utf-8"))
+    return (path.name, delta)
+
+
+# ---- file discovery -------------------------------------------------------
+
+def collect_files(inputs: list[str]) -> list[Path]:
+    files: list[Path] = []
+    seen: set[Path] = set()
+
+    for inp in inputs:
+        p = Path(inp)
+        if p.is_dir():
+            for f in sorted(p.rglob("*")):
+                if f.is_file() and (f.suffix == ".zsh" or f.name in ZSH_DOTFILES):
+                    rf = f.resolve()
+                    if rf not in seen:
+                        seen.add(rf)
+                        files.append(f)
+        elif p.is_file():
+            rf = p.resolve()
+            if rf not in seen:
+                seen.add(rf)
+                files.append(p)
+
+    return files
+
+
+# ---- main -----------------------------------------------------------------
+
+def main() -> int:
+    console = Console()
+
+    args = sys.argv[1:] or ["."]
+    files = collect_files(args)
+    total = len(files)
+
+    if total == 0:
+        console.print("[dim]No .zsh files found.[/dim]")
+        return 0
+
+    # Column layout — adapt to terminal width
+    #   [i/total]    fname<pad>    delta<rjust>
+    prefix_w = len(f"[{total}/{total}]")
+    delta_w = 10
+    fname_w = max(8, console.width - prefix_w - 4 - delta_w - 4)
+
+    total_delta = 0
+
+    with Pool() as pool:
+        # imap keeps the output order stable (1, 2, 3, …) while
+        # still running the formatter in parallel across workers.
+        for i, (name, delta) in enumerate(
+            pool.imap(process_file, [str(f) for f in files]), start=1
+        ):
+            total_delta += delta
+            prefix = f"[{i}/{total}]"
+
+            disp = name if len(name) <= fname_w else name[: fname_w - 1] + "…"
+            num = str(delta).rjust(delta_w)
+
+            line = Text()
+            line.append(prefix.ljust(prefix_w), style="cyan")
+            line.append("    ")
+            line.append(disp.ljust(fname_w))
+            line.append("    ")
+            if delta > 0:            # bytes reduced  → yellow
+                line.append(num, style="yellow")
+            elif delta < 0:          # bytes added    → green
+                line.append(num, style="green")
+            else:                    # no change      → dim
+                line.append(num, style="dim")
+
+            console.print(line)
+
+    # Summary
+    console.print()
+    if total_delta > 0:
+        console.print(
+            f"[bold yellow]Total space freed: {total_delta:,} bytes[/bold yellow]"
+        )
+    elif total_delta < 0:
+        console.print(
+            f"[bold green]Total space occupied: {-total_delta:,} bytes more[/bold green]"
+        )
+    else:
+        console.print("[bold dim]Total: no change[/bold dim]")
+
+    return 0
+
+
+if __name__ == "__main__":
+    try:
+        sys.exit(main())
+    except KeyboardInterrupt:
+        print("\nInterrupted.")
+        sys.exit(130)

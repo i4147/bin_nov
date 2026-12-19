@@ -58,10 +58,7 @@ def process_files(autofix=False):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description="Detect and fix pkg_resources usage.")
     parser.add_argument(
-        "-a",
-        "--autofix",
-        action="store_true",
-        help="Attempt to automatically replace simple patterns.",
+        "-a", "--autofix", action="store_true", help="Attempt to automatically replace simple patterns."
     )
     args = parser.parse_args()
     process_files(autofix=args.autofix)

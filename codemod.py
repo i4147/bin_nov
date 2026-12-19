@@ -1,8 +1,13 @@
 #!/data/data/com.termux/files/usr/bin/env python
 
-"""Codemod dh.cprint calls with legacy color names to keyword arguments.
+"""
+Codemod dh.cprint calls with legacy color names to keyword arguments.
 
-Targets the second positional argument (foreground) and an on_-prefixed third (background) of cprint calls when their value is a known legacy color name, rewriting them as color= keyword arguments. Default is dry-run; --write applies.
+Targets the second positional argument (foreground) and an
+on_-prefixed third (background) of cprint calls when their value is a
+known legacy color name, rewriting them as color= keyword arguments.
+Default is dry-run; --write applies.
+
 """
 
 from __future__ import annotations
@@ -58,10 +63,7 @@ class _Codemod(cst.CSTTransformer):
         if not isinstance(v2, str) or v2.lower() not in LEGACY_COLORS:
             return updated_node
 
-        new_args: list[cst.Arg] = [
-            pos[0],
-            second.with_changes(keyword=cst.Name("color")),
-        ]
+        new_args: list[cst.Arg] = [pos[0], second.with_changes(keyword=cst.Name("color"))]
         if len(pos) == 3:
             third = pos[2]
             if not isinstance(third.value, cst.SimpleString):
@@ -72,12 +74,7 @@ class _Codemod(cst.CSTTransformer):
             bg_name = v3[3:] if v3.lower().startswith("on_") else v3
             if bg_name.lower() not in LEGACY_COLORS:
                 return updated_node
-            new_args.append(
-                third.with_changes(
-                    keyword=cst.Name("bg"),
-                    value=cst.SimpleString(repr(bg_name)),
-                )
-            )
+            new_args.append(third.with_changes(keyword=cst.Name("bg"), value=cst.SimpleString(repr(bg_name))))
         new_args.extend(kws)
         self.changes += 1
         return updated_node.with_changes(args=new_args)

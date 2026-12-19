@@ -136,20 +136,12 @@ def main() -> int:
     )
 
     parser = argparse.ArgumentParser(
-        description="Recursively detect Chinese/Persian/Japanese/Korean text in files. Dry run by default.",
+        description="Recursively detect Chinese/Persian/Japanese/Korean text in files. Dry run by default."
     )
     parser.add_argument(
-        "-c",
-        "--copy",
-        action="store_true",
-        help="copy matched files into ~/tmp/langs/<lang>/ directories",
+        "-c", "--copy", action="store_true", help="copy matched files into ~/tmp/langs/<lang>/ directories"
     )
-    parser.add_argument(
-        "directory",
-        nargs="?",
-        default=".",
-        help="root directory to scan (default: current dir)",
-    )
+    parser.add_argument("directory", nargs="?", default=".", help="root directory to scan (default: current dir)")
     args = parser.parse_args()
     console = Console()
     root = Path(args.directory).expanduser().resolve()
@@ -183,11 +175,7 @@ def main() -> int:
                     result = None
                 if result is not None:
                     hits.append(result)
-                progress.update(
-                    task,
-                    advance=1,
-                    found=len(hits),
-                )
+                progress.update(task, advance=1, found=len(hits))
     dest_root = Path.home() / "tmp" / "langs"
     if hits:
         console.rule("[bold green]Matches")

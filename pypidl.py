@@ -4,31 +4,30 @@ pypi_dl.py — unified PyPI package downloader.
 
 Merges five independent download utilities into a single CLI:
 
-    original      ->  new command
-    ----------        ------------------------------------------------
-    pd.py         ->  pypi_dl.py basic    <pkg>               [-o DIR]
-    pdown.py      ->  pypi_dl.py download <pkg> [-v VER]      [-o DIR]
-    pdown2.py     ->  pypi_dl.py wheels   <pkg>... [--python 3.12] [--workers 4]
-                                           [--output wheels]
-    pip_get.py    ->  pypi_dl.py mirror   <pkg|pkg==ver>... [-f FILE]
-                                           [--backend pycurl|requests|aria2c]
-                                           [--output DIR]
-    pipget.py     ->  pypi_dl.py scrape   <pkg>... [-f FILE] [-d DIR]
-                                           [-p | -c | -m runflare|pypi|tsinghua]
+original -> new command ----------
+------------------------------------------------ pd.py -> pypi_dl.py
+basic <pkg> [-o DIR] pdown.py -> pypi_dl.py download <pkg> [-v VER]
+[-o DIR] pdown2.py -> pypi_dl.py wheels <pkg>...
+[--python 3.12] [--workers 4] [--output wheels] pip_get.py ->
+pypi_dl.py mirror <pkg|pkg==ver>...
+[-f FILE] [--backend pycurl|requests|aria2c] [--output DIR] pipget.py
+-> pypi_dl.py scrape <pkg>...
+[-f FILE] [-d DIR] [-p | -c | -m runflare|pypi|tsinghua]
 
-Each subcommand reproduces the exact behaviour of its source script (same
-file-preference rules, same backends, same flags). Shared helpers live at
-module level.
+Each subcommand reproduces the exact behaviour of its source script
+(same file-preference rules, same backends, same flags).
+Shared helpers live at module level.
 
-Third-party packages (optional — only imported by the modes that use them):
-    requests                 basic, download, mirror(--backend requests)
-    packaging                (imported by pd.py; not required by the merged tool)
-    pycurl                   mirror(--backend pycurl), scrape
-    rich                     mirror (progress bar)
-    beautifulsoup4 (bs4)     scrape
+Third-party packages (optional — only imported by the modes that use
+them): requests basic, download, mirror(--backend requests) packaging
+(imported by pd.py; not required by the merged tool) pycurl
+mirror(--backend pycurl), scrape rich mirror (progress bar)
+beautifulsoup4 (bs4) scrape
 
-Only the standard library is imported unconditionally; any missing third-
-party package produces a friendly error when the relevant subcommand is run.
+Only the standard library is imported unconditionally; any missing
+third- party package produces a friendly error when the relevant
+subcommand is run.
+
 """
 
 from __future__ import annotations
@@ -252,10 +251,7 @@ def download_requests_stream(url: str, target: Path) -> None:
                 written += len(chunk)
                 if total > 0:
                     pct = written / total * 40
-                    print(
-                        f"\rProgress: {pct:.1f}% ({written}/{total} bytes)",
-                        end="",
-                    )
+                    print(f"\rProgress: {pct:.1f}% ({written}/{total} bytes)", end="")
     print()
 
 
@@ -273,10 +269,7 @@ def download_urlopen_progress(url: str, target: Path, size: int, chunk: int = 81
                     fh.write(block)
                     written += len(block)
                     pct = written / total * 40 if total else 0
-                    print(
-                        f"    ⬇ {written / 1024 / 1024:.2f} MB/{total / 1024 / 1024:.2f} MB ({pct:.1f}%)",
-                        end="\r",
-                    )
+                    print(f"    ⬇ {written / 1024 / 1024:.2f} MB/{total / 1024 / 1024:.2f} MB ({pct:.1f}%)", end="\r")
         print(f"    ✅ Downloaded {target.name} ({written / 1024 / 1024:.2f} MB)")
         return True, ""
     except Exception as exc:  # noqa: BLE001
@@ -588,9 +581,7 @@ def cmd_mirror(args: argparse.Namespace) -> int:
 
 
 _ARCH_RE = re.compile(
-    r"-(cp\d+|pp\d+|py\d+)(-(cp\d+|pp\d+|py\d+))?"
-    r"-(manylinux|musllinux|win|macosx|linux|darwin)",
-    re.IGNORECASE,
+    r"-(cp\d+|pp\d+|py\d+)(-(cp\d+|pp\d+|py\d+))?" r"-(manylinux|musllinux|win|macosx|linux|darwin)", re.IGNORECASE
 )
 _ARCH_TOKENS = (
     "manylinux",
@@ -676,10 +667,7 @@ def _scrape_fetch_html(pkg: str, mirror_url: str, trailing_slash: bool) -> str:
     c.setopt(c.ACCEPT_ENCODING, "gzip,deflate")
     c.setopt(
         c.HTTPHEADER,
-        [
-            "Accept: text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
-            "Accept-Language: en-US,en;q=0.5",
-        ],
+        ["Accept: text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8", "Accept-Language: en-US,en;q=0.5"],
     )
     try:
         c.perform()
@@ -901,72 +889,39 @@ def build_parser() -> argparse.ArgumentParser:
 
     p = sub.add_parser("basic", help="Simple API download, prefers py3-none-any wheel (pd.py)")
     p.add_argument("package", help="Package name")
-    p.add_argument(
-        "-o",
-        "--output",
-        default=".",
-        help="Output directory (default: current directory)",
-    )
+    p.add_argument("-o", "--output", default=".", help="Output directory (default: current directory)")
     p.set_defaults(func=cmd_basic)
 
     p = sub.add_parser("download", help="Version-aware streaming download (pdown.py)")
     p.add_argument("package", help="Package name")
     p.add_argument("-v", "--version", default=None, help="Specific version (default: latest)")
-    p.add_argument(
-        "-o",
-        "--output",
-        default=".",
-        help="Output directory (default: current directory)",
-    )
+    p.add_argument("-o", "--output", default=".", help="Output directory (default: current directory)")
     p.set_defaults(func=cmd_download)
 
     p = sub.add_parser("wheels", help="Parallel wheel downloads scored by Python version (pdown2.py)")
     p.add_argument("packages", nargs="+", help="Package names")
     p.add_argument("--python", default="3.12", help="Target Python version (default: 3.12)")
     p.add_argument("--workers", type=int, default=4, help="Parallel worker threads (default: 4)")
-    p.add_argument(
-        "--output",
-        type=Path,
-        default=Path("wheels"),
-        help="Output directory (default: wheels)",
-    )
+    p.add_argument("--output", type=Path, default=Path("wheels"), help="Output directory (default: wheels)")
     p.set_defaults(func=cmd_wheels)
 
     p = sub.add_parser("mirror", help="Multi-mirror + hash-verified downloads (pip_get.py)")
-    p.add_argument(
-        "packages",
-        nargs="*",
-        help="Package specifiers (e.g. requests, requests==2.31.0)",
-    )
-    p.add_argument(
-        "-f",
-        "--file",
-        default=None,
-        help="Read package specifiers from a file (one per line)",
-    )
+    p.add_argument("packages", nargs="*", help="Package specifiers (e.g. requests, requests==2.31.0)")
+    p.add_argument("-f", "--file", default=None, help="Read package specifiers from a file (one per line)")
     p.add_argument(
         "--backend",
         choices=["pycurl", "requests", "aria2c"],
         default="pycurl",
         help="Download backend (default: pycurl)",
     )
-    p.add_argument(
-        "--output",
-        type=Path,
-        default=Path("."),
-        help="Output directory (default: current directory)",
-    )
+    p.add_argument("--output", type=Path, default=Path("."), help="Output directory (default: current directory)")
     p.set_defaults(func=cmd_mirror)
 
     p = sub.add_parser("scrape", help="HTML /simple index scraper (pipget.py)")
     p.add_argument("packages", nargs="*", help="Package names")
     p.add_argument("-f", "--file", default=None, help="Read package names from file (one per line)")
     p.add_argument(
-        "-d",
-        "--dir",
-        dest="directory",
-        default=None,
-        help="Download directory (default: current directory)",
+        "-d", "--dir", dest="directory", default=None, help="Download directory (default: current directory)"
     )
     group = p.add_mutually_exclusive_group()
     group.add_argument("-p", "--pypi", action="store_true", help="Use official PyPI simple index")

@@ -112,9 +112,7 @@ def move_recent_files_with_filters(
 
 
 def move_recent_files_by_age(
-    start_dir: Path | str = ".",
-    age_threshold: int = TIME_THRESHOLD,
-    destination: str = "old_files",
+    start_dir: Path | str = ".", age_threshold: int = TIME_THRESHOLD, destination: str = "old_files"
 ) -> None:
     start_dir = Path(start_dir)
     if not start_dir.is_dir():

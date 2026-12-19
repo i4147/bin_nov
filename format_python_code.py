@@ -187,19 +187,7 @@ def _fixindent_apply(path: Path, output: Optional[Path], indent_size: int) -> bo
     if not path.exists():
         print(f"خطا:فایل ورودی یافت نشد:{path}")
         return False
-    keywords = [
-        "def",
-        "class",
-        "if",
-        "for",
-        "while",
-        "with",
-        "try",
-        "except",
-        "finally",
-        "elif",
-        "else",
-    ]
+    keywords = ["def", "class", "if", "for", "while", "with", "try", "except", "finally", "elif", "else"]
     terminators = ["return", "break", "continue", "pass", "raise"]
     out: list[str] = []
     level = 0
@@ -420,10 +408,7 @@ def _reflow_apply(path: Path, width: int) -> None:
     except SyntaxError as exc:
         tmp = Path("temporary.py")
         atomic_write(tmp, result, encoding="utf-8")
-        print(
-            f"Error: Formatted code is not parsable by AST. Aborting write operation for {path}.",
-            file=sys.stderr,
-        )
+        print(f"Error: Formatted code is not parsable by AST. Aborting write operation for {path}.", file=sys.stderr)
         print(f"AST Syntax Error: {exc}", file=sys.stderr)
         backup.replace(path)
         print(f"Restored {path} from backup.")
@@ -504,13 +489,7 @@ def _looks_like_python(path: Path) -> bool:
 def _run_ruff(path: Path) -> tuple[bool, str]:
 
     try:
-        result = subprocess.run(
-            ["ruff", "format", str(path)],
-            check=False,
-            capture_output=True,
-            text=True,
-            timeout=30,
-        )
+        result = subprocess.run(["ruff", "format", str(path)], check=False, capture_output=True, text=True, timeout=30)
         if not result.returncode:
             return True, ""
         return False, result.stderr.strip()
@@ -662,13 +641,7 @@ def _format_with_style(text: str, style: str) -> str:
     if style == "black":
         from black import Mode, TargetVersion, format_str
 
-        return format_str(
-            text,
-            mode=Mode(
-                target_versions={TargetVersion.PY310, TargetVersion.PY313},
-                line_length=120,
-            ),
-        )
+        return format_str(text, mode=Mode(target_versions={TargetVersion.PY310, TargetVersion.PY313}, line_length=120))
     if style == "autopep":
         from autopep8 import fix_code as fix_with_autopep
 
@@ -680,13 +653,7 @@ def _format_with_style(text: str, style: str) -> str:
         return result
     from black import Mode, TargetVersion, format_str
 
-    return format_str(
-        text,
-        mode=Mode(
-            target_versions={TargetVersion.PY310, TargetVersion.PY313},
-            line_length=120,
-        ),
-    )
+    return format_str(text, mode=Mode(target_versions={TargetVersion.PY310, TargetVersion.PY313}, line_length=120))
 
 
 def _format_one(path_str: str, style: str) -> bool:
@@ -728,9 +695,7 @@ def cmd_format(args: argparse.Namespace) -> int:
 
 def build_parser() -> argparse.ArgumentParser:
 
-    parser = argparse.ArgumentParser(
-        description="Merged Python source code formatter/rewriter",
-    )
+    parser = argparse.ArgumentParser(description="Merged Python source code formatter/rewriter")
     sub = parser.add_subparsers(dest="command", required=True)
     p = sub.add_parser("fixcode", help="Regex-heuristic auto-indenter (writes in place)")
     p.add_argument("file")

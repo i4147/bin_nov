@@ -88,9 +88,7 @@ def query_pypi(package_name: str, installed_version: str, retries: int = 2) -> P
 
     url = f"https://pypi.org/pypi/{package_name}/json"
     pkg_info = PackageInfo(
-        pkgname=package_name,
-        installed_version=installed_version,
-        checked_at=time.strftime("%Y-%m-%d %H:%M:%S"),
+        pkgname=package_name, installed_version=installed_version, checked_at=time.strftime("%Y-%m-%d %H:%M:%S")
     )
     for attempt in range(retries):
         try:
@@ -156,11 +154,7 @@ def main() -> None:
         num_workers = min(cpu_count(), 8)
         print(f"🔄 Spawning {num_workers} workers to query PyPI...")
         with Pool(processes=num_workers) as pool:
-            results = pool.starmap(
-                query_pypi,
-                pending_packages,
-                chunksize=max(1, len(pending_packages) // num_workers),
-            )
+            results = pool.starmap(query_pypi, pending_packages, chunksize=max(1, len(pending_packages) // num_workers))
         for pkg_info in results:
             state_manager.update_package(pkg_info)
         print(f"✓ Completed {len(results)} PyPI queries")

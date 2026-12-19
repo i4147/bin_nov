@@ -122,9 +122,7 @@ def _lingua_init() -> None:
     _LINGUA_DETECTOR = LanguageDetectorBuilder.from_all_languages().build()
 
 
-def _lingua_detect_batch(
-    texts: list[str],
-) -> list[tuple[str, Optional[str], Optional[str]]]:
+def _lingua_detect_batch(texts: list[str]) -> list[tuple[str, Optional[str], Optional[str]]]:
     out: list[tuple[str, Optional[str], Optional[str]]] = []
     for text in texts:
         try:
@@ -357,8 +355,7 @@ def cmd_translate(args: argparse.Namespace) -> int:
 def build_parser() -> argparse.ArgumentParser:
 
     parser = argparse.ArgumentParser(
-        prog="merged.py",
-        description="Unified subtitle toolkit (rename / folderize / convert / translate).",
+        prog="merged.py", description="Unified subtitle toolkit (rename / folderize / convert / translate)."
     )
     sub = parser.add_subparsers(dest="command", required=True)
     p_rename = sub.add_parser("rename", help="Rename SRT files to E##.")
@@ -370,11 +367,7 @@ def build_parser() -> argparse.ArgumentParser:
     p_folder.add_argument("directory", nargs="?", default=".")
     p_folder.add_argument("-e", "--engine", choices=["lingua", "cld2"], default="lingua")
     p_folder.add_argument(
-        "-b",
-        "--batch-size",
-        type=int,
-        default=8,
-        help="(lingua only) lines per detection batch (default: 8)",
+        "-b", "--batch-size", type=int, default=8, help="(lingua only) lines per detection batch (default: 8)"
     )
     p_folder.set_defaults(func=cmd_folderize)
     p_s2t = sub.add_parser("srt2txt", help="Convert .srt to plain text.")
@@ -390,19 +383,9 @@ def build_parser() -> argparse.ArgumentParser:
     p_tr.add_argument("-s", "--source", required=True)
     p_tr.add_argument("-t", "--target", required=True)
     p_tr.add_argument(
-        "-m",
-        "--max-batch-chars",
-        type=int,
-        default=2000,
-        help="max characters per translation batch (default: 2000)",
+        "-m", "--max-batch-chars", type=int, default=2000, help="max characters per translation batch (default: 2000)"
     )
-    p_tr.add_argument(
-        "-d",
-        "--delay",
-        type=float,
-        default=1.0,
-        help="seconds to sleep between batches (default: 1.0)",
-    )
+    p_tr.add_argument("-d", "--delay", type=float, default=1.0, help="seconds to sleep between batches (default: 1.0)")
     p_tr.set_defaults(func=cmd_translate)
     return parser
 

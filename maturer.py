@@ -71,10 +71,7 @@ def create_wheel() -> None:
     if not so_source.exists():
         so_source = Path("target") / "release" / f"{pkg_name}.so"
     if not so_source.exists():
-        print(
-            f"[-] Shared library not found at: {so_source}. Ensure crate-type is ['cdylib'].",
-            file=sys.stderr,
-        )
+        print(f"[-] Shared library not found at: {so_source}. Ensure crate-type is ['cdylib'].", file=sys.stderr)
         sys.exit(1)
     so_target_name = f"{pkg_name}.{py_tag}-{plat_tag}.so"
     build_dir = Path("target") / "wheel_scratch"

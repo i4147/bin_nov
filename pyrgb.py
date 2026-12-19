@@ -143,14 +143,7 @@ def color_at(idx: int, vals: Sequence[Any]):
     return vals[idx // (n * n)], vals[(idx // n) % n], vals[idx % n]
 
 
-def render_page(
-    vals: Sequence[Any],
-    page: Any,
-    total_pages: str,
-    step: int,
-    cols: int,
-    page_size: int,
-) -> None:
+def render_page(vals: Sequence[Any], page: Any, total_pages: str, step: int, cols: int, page_size: int) -> None:
     n = len(vals)
     total = n**3
     start = page * page_size

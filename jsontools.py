@@ -84,12 +84,7 @@ def _custom_parse_rule(line: str) -> Optional[dict[str, Any]]:
         raw = tail.encode("latin-1")
     except UnicodeEncodeError:
         raw = tail.encode("latin-1", errors="replace")
-    result: dict[str, Any] = {
-        "rule_index": rule_index,
-        "offset": offset,
-        "value_bytes": raw,
-        "hex": _custom_hex(raw),
-    }
+    result: dict[str, Any] = {"rule_index": rule_index, "offset": offset, "value_bytes": raw, "hex": _custom_hex(raw)}
     return result
 
 
@@ -113,11 +108,7 @@ def _custom_load(path: Path) -> dict[str, list[dict[str, Any]]]:
             continue
         parsed = _custom_parse_rule(line)
         if parsed:
-            entry = {
-                "offset": parsed["offset"],
-                "value_hex": parsed["hex"],
-                "length": len(parsed["value_bytes"]),
-            }
+            entry = {"offset": parsed["offset"], "value_hex": parsed["hex"], "length": len(parsed["value_bytes"])}
             if parsed["rule_index"] is not None:
                 entry["rule_index"] = parsed["rule_index"]
             out[section].append(entry)
@@ -238,17 +229,10 @@ def _discover_jsonl(inputs: Sequence[Path]) -> Iterator[Path]:
             except OSError as exc:
                 print(f"warning: cannot traverse {path}: {exc}", file=sys.stderr)
             continue
-        print(
-            f"warning: skipping unsupported input (expected file or directory): {path}",
-            file=sys.stderr,
-        )
+        print(f"warning: skipping unsupported input (expected file or directory): {path}", file=sys.stderr)
 
 
-def _jsonl2json_destination(
-    source: Path,
-    output_dir: Optional[Path],
-    roots: Sequence[Path],
-) -> Path:
+def _jsonl2json_destination(source: Path, output_dir: Optional[Path], roots: Sequence[Path]) -> Path:
 
     name = source.with_suffix(".json").name
     if output_dir is None:
@@ -271,10 +255,7 @@ def _jsonl2json_destination(
 def _jsonl_dumps(obj: Any, indent: Optional[int], ensure_ascii: bool) -> str:
 
     return json.dumps(
-        obj,
-        indent=indent,
-        ensure_ascii=ensure_ascii,
-        separators=None if indent is not None else (",", ":"),
+        obj, indent=indent, ensure_ascii=ensure_ascii, separators=None if indent is not None else (",", ":")
     )
 
 
@@ -366,10 +347,7 @@ def cmd_jsonl2json(args: argparse.Namespace) -> int:
         for src in _discover_jsonl(inputs):
             dst = _jsonl2json_destination(src, output_dir, roots).resolve()
             if dst in seen_dest:
-                print(
-                    f"warning: skipping {src}; output collision at {dst}",
-                    file=sys.stderr,
-                )
+                print(f"warning: skipping {src}; output collision at {dst}", file=sys.stderr)
                 continue
             seen_dest.add(dst)
             ns = argparse.Namespace(
@@ -393,10 +371,7 @@ def cmd_jsonl2json(args: argparse.Namespace) -> int:
             invalid += res["invalid"]
             if res["error"]:
                 failures += 1
-                print(
-                    f"FAILED  {res['source']} -> {res['destination']}\n        {res['error']}",
-                    file=sys.stderr,
-                )
+                print(f"FAILED  {res['source']} -> {res['destination']}\n        {res['error']}", file=sys.stderr)
             else:
                 extra = f", skipped invalid lines: {res['invalid']}" if res["invalid"] else ""
                 print(f"OK      {res['source']} -> {res['destination']} ({res['records']} records{extra})")
@@ -414,11 +389,7 @@ def cmd_lowerkeys(args: argparse.Namespace) -> int:
     path = Path(args.file)
     data = json.loads(path.read_text(encoding="utf-8"))
     lowered = {str(k).lower(): v for k, v in data.items()}
-    atomic_write(
-        path,
-        json.dumps(lowered, ensure_ascii=False, indent=2),
-        encoding="utf-8",
-    )
+    atomic_write(path, json.dumps(lowered, ensure_ascii=False, indent=2), encoding="utf-8")
     print(f"Successfully updated {path}")
     return 0
 
@@ -481,11 +452,7 @@ def cmd_merge_json(args: argparse.Namespace) -> int:
         if out.exists():
             out = _unique_path(out)
         try:
-            atomic_write(
-                out,
-                json.dumps(merged, ensure_ascii=False, indent=4),
-                encoding="utf-8",
-            )
+            atomic_write(out, json.dumps(merged, ensure_ascii=False, indent=4), encoding="utf-8")
         except Exception as exc:
             print(f"error: {exc}")
             return 1
@@ -545,11 +512,7 @@ def cmd_mergejson(args: argparse.Namespace) -> int:
             print(f"Error: Unsupported top-level JSON type: {type(obj).__name__}")
             return 1
     try:
-        atomic_write(
-            Path(args.output),
-            json.dumps(acc, indent=4, ensure_ascii=False),
-            encoding="utf-8",
-        )
+        atomic_write(Path(args.output), json.dumps(acc, indent=4, ensure_ascii=False), encoding="utf-8")
         print(f"Successfully merged {len(inputs)} files into '{args.output}'.")
     except OSError as exc:
         print(f"Error writing to output file: {exc}")
@@ -602,11 +565,7 @@ def cmd_mime2json(args: argparse.Namespace) -> int:
         for mime, ext in _mime_extract(data):
             bucket.setdefault(mime, set()).add(ext)
     result = {k: sorted(v) for k, v in sorted(bucket.items())}
-    atomic_write(
-        output,
-        json.dumps(result, indent=2, ensure_ascii=False),
-        encoding="utf-8",
-    )
+    atomic_write(output, json.dumps(result, indent=2, ensure_ascii=False), encoding="utf-8")
     print(f"Saved {len(result)} MIME entries to {output}")
     return 0
 
@@ -657,10 +616,7 @@ def _tojson_parse(path: Path, delimiter: str) -> dict[str, int]:
             if not line or line.startswith("#"):
                 continue
             if delimiter not in line:
-                print(
-                    f"Warning: Line {lineno} doesn't contain delimiter '{delimiter}': {line!r}",
-                    file=sys.stderr,
-                )
+                print(f"Warning: Line {lineno} doesn't contain delimiter '{delimiter}': {line!r}", file=sys.stderr)
                 continue
             key, raw_value = line.split(delimiter, 1)
             key = key.strip()
@@ -703,9 +659,7 @@ def cmd_tojson(args: argparse.Namespace) -> int:
 
 def build_parser() -> argparse.ArgumentParser:
 
-    parser = argparse.ArgumentParser(
-        description="Merged JSON/text conversion toolkit",
-    )
+    parser = argparse.ArgumentParser(description="Merged JSON/text conversion toolkit")
     sub = parser.add_subparsers(dest="command", required=True)
     p = sub.add_parser("custom2json")
     p.add_argument("file")

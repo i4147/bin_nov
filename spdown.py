@@ -186,21 +186,11 @@ def main(argv: list[str] | None = None) -> int:
 
     ap = argparse.ArgumentParser(description="Download a package from PyPI.")
     ap.add_argument("requirement", help="e.g. requests or 'requests==2.31.0'")
-    ap.add_argument(
-        "-d",
-        "--dest",
-        type=Path,
-        default=Path(),
-        help="destination directory (default: .)",
-    )
+    ap.add_argument("-d", "--dest", type=Path, default=Path(), help="destination directory (default: .)")
     ap.add_argument("-v", "--verbose", action="store_true")
     args = ap.parse_args(argv)
     logger.remove()
-    logger.add(
-        sys.stderr,
-        level="DEBUG" if args.verbose else "INFO",
-        format="<level>{level: <8}</level> {message}",
-    )
+    logger.add(sys.stderr, level="DEBUG" if args.verbose else "INFO", format="<level>{level: <8}</level> {message}")
     req = Requirement(args.requirement)
     with httpx.Client(follow_redirects=True, timeout=30.0) as client:
         links = fetch_links(client, req.name)

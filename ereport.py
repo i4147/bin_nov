@@ -17,19 +17,11 @@ def execute_tool(cmd_base: list[str], target_file: Path) -> dict:
     tool_name = cmd_base[0]
 
     if shutil.which(tool_name) is None:
-        return {
-            "status": "skipped",
-            "error": f"Executable '{tool_name}' not found in PATH.",
-        }
+        return {"status": "skipped", "error": f"Executable '{tool_name}' not found in PATH."}
 
     cmd = cmd_base + [str(target_file)]
     try:
-        proc = subprocess.run(
-            cmd,
-            capture_output=True,
-            text=True,
-            check=False,
-        )
+        proc = subprocess.run(cmd, capture_output=True, text=True, check=False)
         combined_output = (proc.stdout + proc.stderr).strip()
         return {
             "exit_code": proc.returncode,
@@ -37,19 +29,12 @@ def execute_tool(cmd_base: list[str], target_file: Path) -> dict:
             "output": combined_output if combined_output else "No output.",
         }
     except Exception as exc:
-        return {
-            "status": "error",
-            "error": str(exc),
-        }
+        return {"status": "error", "error": str(exc)}
 
 
 def analyze_file(py_file: Path, report_dir: Path) -> None:
     print(f"Processing: {py_file.name}")
-    report_data = {
-        "filename": py_file.name,
-        "filepath": str(py_file.resolve()),
-        "tools": {},
-    }
+    report_data = {"filename": py_file.name, "filepath": str(py_file.resolve()), "tools": {}}
 
     for tool_name, cmd_base in TOOLS.items():
         report_data["tools"][tool_name] = execute_tool(cmd_base, py_file)

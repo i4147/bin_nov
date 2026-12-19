@@ -2,42 +2,36 @@
 """
 monolith.py — Unified single-file webpage archiver.
 
-Merges the behaviours of ``monolithei.py`` and ``pymonolith.py`` into a
-single, well-structured CLI.  Given a URL or a local HTML file, it
-downloads the page and produces one self-contained HTML document with
-external CSS / JS / images / fonts embedded.
+Merges the behaviours of monolithei.py and pymonolith.py into
+a single, well-structured CLI.
+Given a URL or a local HTML file, it downloads the page and produces
+one self-contained HTML document with external CSS / JS / images /
+fonts embedded.
 
-Third-party dependencies (already required by the originals):
-    * requests
-    * beautifulsoup4
+Third-party dependencies (already required by the originals): *
+requests * beautifulsoup4
 
-Usage
------
-    python monolith.py <source> [options]
+Usage ----- python monolith.py <source> [options]
 
-Examples
---------
-    # URL, monolithei-style (defaults)
-    python monolith.py https://example.com -o page.html
+Examples -------- # URL, monolithei-style (defaults) python
+monolith.py https://example.com -o page.html
 
-    # URL, pymonolith-style (data-URI CSS, prettified, no meta-charset)
-    python monolith.py https://example.com --css-mode data-uri --prettify \
-        --no-meta-charset -o page.html
+# URL, pymonolith-style (data-URI CSS, prettified, no meta-charset)
+python monolith.py https://example.com --css-mode data-uri --prettify
+--no-meta-charset -o page.html
 
-    # Local file
-    python monolith.py ./index.html -o bundle.html
+# Local file python monolith.py ./index.html -o bundle.html
 
-Original → merged mapping
--------------------------
-monolithei.py <source> [-e] [-i] [-o OUT]
-    → python monolith.py <source> [-e] [-i] [-o OUT]
-      (defaults match: --css-mode inline, no --prettify, meta-charset injected)
+Original → merged mapping ------------------------- monolithei.py
+<source> [-e] [-i] [-o OUT] → python monolith.py <source> [-e] [-i]
+[-o OUT] (defaults match: --css-mode inline, no --prettify,
+meta-charset injected)
 
-pymonolith.py <url> [-o OUT] [-t TIMEOUT]
-    → python monolith.py <url> --css-mode data-uri --prettify --no-meta-charset \
-                              [-o OUT] [-t TIMEOUT]
-      (pymonolith never crashed on sub-resource errors; emulate lenient
-       mode with -e if you want monolithei's --ignore-errors behaviour too.)
+pymonolith.py <url> [-o OUT] [-t TIMEOUT] → python monolith.py <url>
+--css-mode data-uri --prettify --no-meta-charset [-o OUT] [-t TIMEOUT]
+(pymonolith never crashed on sub-resource errors; emulate lenient mode
+with -e if you want monolithei's --ignore-errors behaviour too.)
+
 """
 
 from __future__ import annotations
@@ -74,6 +68,7 @@ CSS_URL_RE = re.compile(r"""url\(\s*['"]?([^)'"]+?)['"]?\s*\)""")
 
 
 class Monolith:
+    # "inline" | "data-uri"
     def __init__(
         self,
         *,
@@ -81,7 +76,7 @@ class Monolith:
         encoding: str = "utf-8",
         ignore_errors: bool = False,
         no_images: bool = False,
-        css_mode: str = "inline",  # "inline" | "data-uri"
+        css_mode: str = "inline",
         prettify: bool = False,
         inject_meta_charset: bool = True,
         user_agent: str = DEFAULT_USER_AGENT,
@@ -319,30 +314,12 @@ def build_parser() -> argparse.ArgumentParser:
     )
     parser.add_argument("source", help="URL or local file path of the page to archive")
     parser.add_argument("-o", "--output", help="Output file path (default: stdout)")
+    parser.add_argument("-t", "--timeout", type=int, default=10, help="HTTP request timeout in seconds")
     parser.add_argument(
-        "-t",
-        "--timeout",
-        type=int,
-        default=10,
-        help="HTTP request timeout in seconds",
+        "-e", "--ignore-errors", action="store_true", help="Ignore unreachable sub-resources and continue"
     )
-    parser.add_argument(
-        "-e",
-        "--ignore-errors",
-        action="store_true",
-        help="Ignore unreachable sub-resources and continue",
-    )
-    parser.add_argument(
-        "-i",
-        "--no-images",
-        action="store_true",
-        help="Strip all <img> elements from the output",
-    )
-    parser.add_argument(
-        "--encoding",
-        default="utf-8",
-        help="Text encoding used for output and local files",
-    )
+    parser.add_argument("-i", "--no-images", action="store_true", help="Strip all <img> elements from the output")
+    parser.add_argument("--encoding", default="utf-8", help="Text encoding used for output and local files")
     parser.add_argument(
         "--css-mode",
         choices=("inline", "data-uri"),
@@ -353,21 +330,11 @@ def build_parser() -> argparse.ArgumentParser:
             "'data-uri' -> href=data:... (pymonolith)"
         ),
     )
+    parser.add_argument("--prettify", action="store_true", help="Pretty-print the resulting HTML (pymonolith default)")
     parser.add_argument(
-        "--prettify",
-        action="store_true",
-        help="Pretty-print the resulting HTML (pymonolith default)",
+        "--no-meta-charset", action="store_true", help="Do NOT inject/overwrite <meta charset=...> (pymonolith default)"
     )
-    parser.add_argument(
-        "--no-meta-charset",
-        action="store_true",
-        help="Do NOT inject/overwrite <meta charset=...> (pymonolith default)",
-    )
-    parser.add_argument(
-        "--user-agent",
-        default=DEFAULT_USER_AGENT,
-        help="User-Agent header to send with requests",
-    )
+    parser.add_argument("--user-agent", default=DEFAULT_USER_AGENT, help="User-Agent header to send with requests")
     return parser
 
 

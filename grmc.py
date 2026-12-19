@@ -215,16 +215,11 @@ if HAS_LIBCST:
                 expr = node.body[0]
                 if isinstance(expr, cst.Expr):
                     val = expr.value
-                    return isinstance(
-                        val,
-                        (cst.SimpleString, cst.ConcatenatedString, cst.FormattedString),
-                    )
+                    return isinstance(val, (cst.SimpleString, cst.ConcatenatedString, cst.FormattedString))
             return False
 
         def leave_TrailingWhitespace(
-            self,
-            original_node: cst.TrailingWhitespace,
-            updated_node: cst.TrailingWhitespace,
+            self, original_node: cst.TrailingWhitespace, updated_node: cst.TrailingWhitespace
         ) -> cst.TrailingWhitespace:
             if updated_node.comment is not None:
                 c_text = updated_node.comment.value
@@ -287,10 +282,7 @@ if HAS_LIBCST:
                     small = stmt.body[0]
                     if isinstance(small, cst.AnnAssign):
                         if small.value is not None:
-                            assign = cst.Assign(
-                                targets=[cst.AssignTarget(target=small.target)],
-                                value=small.value,
-                            )
+                            assign = cst.Assign(targets=[cst.AssignTarget(target=small.target)], value=small.value)
                             new_stmts.append(stmt.with_changes(body=[assign]))
                             continue
                         else:
@@ -369,10 +361,7 @@ def transform_tree_sitter(source: str, options: StripOptions) -> str:
                     edits.append((node.start_byte, node.end_byte, b""))
 
         elif node.type == "expression_statement":
-            if len(node.children) == 1 and node.children[0].type in (
-                "string",
-                "concatenated_string",
-            ):
+            if len(node.children) == 1 and node.children[0].type in ("string", "concatenated_string"):
                 is_module_doc = parent and parent.type == "module" and is_first
                 if is_module_doc:
                     if options.remove_all or (options.remove_docstrings and not options.preserve_module_docstring):
@@ -430,13 +419,7 @@ def is_python_file(path: Path) -> bool:
     if not path.is_file():
         return False
 
-    if path.name.startswith(".") or path.suffix in (
-        ".pyc",
-        ".pyo",
-        ".so",
-        ".dll",
-        ".exe",
-    ):
+    if path.name.startswith(".") or path.suffix in (".pyc", ".pyo", ".so", ".dll", ".exe"):
         return False
 
     if path.suffix in (".py", ".pyw", ".pyi"):
@@ -512,11 +495,7 @@ def process_file_worker(args_tuple: tuple[str, dict[str, Any]]) -> tuple[str, st
         return (file_path_str, "ERROR", f"Transformation error: {exc}")
 
     if not validate_transformed_code(transformed):
-        return (
-            file_path_str,
-            "ERROR",
-            "Validation failed: transformed source is invalid Python syntax",
-        )
+        return (file_path_str, "ERROR", "Validation failed: transformed source is invalid Python syntax")
 
     if transformed == source:
         return (file_path_str, "SKIPPED", "No changes required")
@@ -587,22 +566,13 @@ def build_arg_parser() -> argparse.ArgumentParser:
         description="Strip comments, docstrings, and type annotations from Python source files."
     )
     parser.add_argument(
-        "paths",
-        nargs="*",
-        type=Path,
-        help="Files or directories to process (default: current directory).",
+        "paths", nargs="*", type=Path, help="Files or directories to process (default: current directory)."
     )
     parser.add_argument(
-        "-c",
-        "--comments",
-        action="store_true",
-        help="Remove all comments except shebang, # type:, and # fmt:.",
+        "-c", "--comments", action="store_true", help="Remove all comments except shebang, # type:, and # fmt:."
     )
     parser.add_argument(
-        "-d",
-        "--docstring",
-        action="store_true",
-        help="Remove all docstrings except the module-level docstring.",
+        "-d", "--docstring", action="store_true", help="Remove all docstrings except the module-level docstring."
     )
     parser.add_argument(
         "-a",
@@ -610,12 +580,7 @@ def build_arg_parser() -> argparse.ArgumentParser:
         action="store_true",
         help="Remove all comments and docstrings, including shebang, module docstring, # type:, and # fmt:.",
     )
-    parser.add_argument(
-        "-t",
-        "--type",
-        action="store_true",
-        help="Remove type annotations.",
-    )
+    parser.add_argument("-t", "--type", action="store_true", help="Remove type annotations.")
     parser.add_argument(
         "-b",
         "--backend",

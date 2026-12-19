@@ -36,73 +36,28 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Optional, Sequence
 
 PLUGIN_PATTERNS: dict[str, list[str]] = {
-    "lazy.nvim": [
-        r"lazy\.setup",
-        r"lazy\.nvim",
-        r'require\(["\']lazy["\']',
-        r"\blazy\b",
-    ],
-    "packer.nvim": [
-        r"packer\.setup",
-        r"packer\.nvim",
-        r'require\(["\']packer["\']',
-        r"\bpacker\b",
-    ],
+    "lazy.nvim": [r"lazy\.setup", r"lazy\.nvim", r'require\(["\']lazy["\']', r"\blazy\b"],
+    "packer.nvim": [r"packer\.setup", r"packer\.nvim", r'require\(["\']packer["\']', r"\bpacker\b"],
     "vim-plug": [r"vim-plug", r"plug#begin", r'\bPlug\s+["\']'],
     "telescope": [r"telescope", r'require\(["\']telescope["\']', r"telescope\.setup"],
     "fzf-lua": [r"fzf-lua", r"fzf_lua", r'require\(["\']fzf-lua["\']'],
-    "treesitter": [
-        r"treesitter",
-        r"nvim-treesitter",
-        r"tree-sitter",
-        r'require\(["\']nvim-treesitter["\']',
-    ],
+    "treesitter": [r"treesitter", r"nvim-treesitter", r"tree-sitter", r'require\(["\']nvim-treesitter["\']'],
     "lualine": [r"lualine", r'require\(["\']lualine["\']', r"lualine\.setup"],
     "bufferline": [r"bufferline", r"buffer-line", r'require\(["\']bufferline["\']'],
     "statuscol": [r"statuscol", r"status-column", r'require\(["\']statuscol["\']'],
-    "indent-blankline": [
-        r"indent-blankline",
-        r"indent_blankline",
-        r"ibl\.setup",
-        r'require\(["\']ibl["\']',
-    ],
+    "indent-blankline": [r"indent-blankline", r"indent_blankline", r"ibl\.setup", r'require\(["\']ibl["\']'],
     "mini.nvim": [r"mini\.", r'require\(["\']mini\.'],
     "noice": [r"noice", r'require\(["\']noice["\']', r"noice\.setup"],
     "notify": [r"nvim-notify", r"notify\.setup", r'require\(["\']notify["\']'],
     "dressing": [r"dressing", r"dressing\.setup", r'require\(["\']dressing["\']'],
-    "dashboard": [
-        r"dashboard-nvim",
-        r"dashboard\.setup",
-        r'require\(["\']dashboard["\']',
-    ],
+    "dashboard": [r"dashboard-nvim", r"dashboard\.setup", r'require\(["\']dashboard["\']'],
     "alpha": [r"alpha-nvim", r"alpha\.setup", r'require\(["\']alpha["\']'],
-    "which-key": [
-        r"which-key",
-        r"which_key",
-        r"whichkey",
-        r'require\(["\']which-key["\']',
-    ],
+    "which-key": [r"which-key", r"which_key", r"whichkey", r'require\(["\']which-key["\']'],
     "legendary": [r"legendary", r"legendary\.setup", r'require\(["\']legendary["\']'],
-    "nvim-cmp": [
-        r"nvim-cmp",
-        r"nvim_cmp",
-        r"cmp\.setup",
-        r'require\(["\']cmp["\']',
-        r'require\(["\']cmp_nvim',
-    ],
+    "nvim-cmp": [r"nvim-cmp", r"nvim_cmp", r"cmp\.setup", r'require\(["\']cmp["\']', r'require\(["\']cmp_nvim'],
     "lspconfig": [r"lspconfig", r"nvim-lspconfig", r'require\(["\']lspconfig["\']'],
-    "mason": [
-        r"mason",
-        r"mason-nvim",
-        r"mason-lspconfig",
-        r"mason\.setup",
-        r'require\(["\']mason["\']',
-    ],
-    "mason-lspconfig": [
-        r"mason-lspconfig",
-        r"mason_lspconfig",
-        r'require\(["\']mason-lspconfig["\']',
-    ],
+    "mason": [r"mason", r"mason-nvim", r"mason-lspconfig", r"mason\.setup", r'require\(["\']mason["\']'],
+    "mason-lspconfig": [r"mason-lspconfig", r"mason_lspconfig", r'require\(["\']mason-lspconfig["\']'],
     "mason-tool-installer": [
         r"mason-tool-installer",
         r"mason_tool_installer",
@@ -114,27 +69,15 @@ PLUGIN_PATTERNS: dict[str, list[str]] = {
     "efm-langserver": [r"efm-langserver", r"efm\.setup", r'require\(["\']efm["\']'],
     "fidget": [r"fidget", r"fidget\.setup", r'require\(["\']fidget["\']'],
     "lsp-status": [r"lsp-status", r"lsp_status", r'require\(["\']lsp-status["\']'],
-    "lsp-signature": [
-        r"lsp-signature",
-        r"lsp_signature",
-        r'require\(["\']lsp_signature["\']',
-    ],
+    "lsp-signature": [r"lsp-signature", r"lsp_signature", r'require\(["\']lsp_signature["\']'],
     "lsp-lines": [r"lsp-lines", r"lsp_lines", r'require\(["\']lsp_lines["\']'],
-    "goto-preview": [
-        r"goto-preview",
-        r"goto_preview",
-        r'require\(["\']goto-preview["\']',
-    ],
+    "goto-preview": [r"goto-preview", r"goto_preview", r'require\(["\']goto-preview["\']'],
     "lspsaga": [r"lspsaga", r"lspsaga\.setup", r'require\(["\']lspsaga["\']'],
     "lsp-ui": [r"lsp-ui", r"lsp_ui", r'require\(["\']lspconfig["\'].*lsp-ui'],
     "luasnip": [r"luasnip", r"lua-snip", r'require\(["\']luasnip["\']', r"ls\.setup"],
     "snippy": [r"snippy", r"snippy\.setup", r'require\(["\']snippy["\']'],
     "ultisnips": [r"ultisnips", r"UltiSnips", r"ultisnips#"],
-    "friendly-snippets": [
-        r"friendly-snippets",
-        r"friendly_snippets",
-        r'require\(["\']friendly-snippets["\']',
-    ],
+    "friendly-snippets": [r"friendly-snippets", r"friendly_snippets", r'require\(["\']friendly-snippets["\']'],
     "gitsigns": [r"gitsigns", r"gitsigns\.setup", r'require\(["\']gitsigns["\']'],
     "neogit": [r"neogit", r"neogit\.setup", r'require\(["\']neogit["\']'],
     "vim-fugitive": [r"vim-fugitive", r"fugitive", r":Git\b"],
@@ -144,20 +87,10 @@ PLUGIN_PATTERNS: dict[str, list[str]] = {
     "octo": [r"octo\.nvim", r"octo\.setup", r'require\(["\']octo["\']'],
     "git-conflict": [r"git-conflict", r"git_conflict", r"git-conflict\.setup"],
     "neo-tree": [r"neo-tree", r"neo_tree", r"neotree", r'require\(["\']neo-tree["\']'],
-    "nvim-tree": [
-        r"nvim-tree",
-        r"nvim_tree",
-        r'require\(["\']nvim-tree["\']',
-        r"nvim-tree\.setup",
-    ],
+    "nvim-tree": [r"nvim-tree", r"nvim_tree", r'require\(["\']nvim-tree["\']', r"nvim-tree\.setup"],
     "oil": [r"oil\.setup", r"oil\.nvim", r'require\(["\']oil["\']', r"\boil\b"],
     "chad-tree": [r"chad-tree", r"chad_tree", r'require\(["\']nvchad'],
-    "harpoon": [
-        r"harpoon",
-        r"harpoon2",
-        r'require\(["\']harpoon["\']',
-        r"harpoon\.setup",
-    ],
+    "harpoon": [r"harpoon", r"harpoon2", r'require\(["\']harpoon["\']', r"harpoon\.setup"],
     "hop": [r"hop\.setup", r"hop\.nvim", r'require\(["\']hop["\']'],
     "leap": [r"leap\.setup", r"leap\.nvim", r'require\(["\']leap["\']'],
     "flash": [r"flash\.setup", r"flash\.nvim", r'require\(["\']flash["\']'],
@@ -165,128 +98,60 @@ PLUGIN_PATTERNS: dict[str, list[str]] = {
     "marks": [r"marks\.setup", r"marks\.nvim", r'require\(["\']marks["\']'],
     "grapple": [r"grapple", r"grapple\.setup", r'require\(["\']grapple["\']'],
     "arrow": [r"arrow\.setup", r"arrow\.nvim", r'require\(["\']arrow["\']'],
-    "surround": [
-        r"nvim-surround",
-        r"surround\.setup",
-        r'require\(["\']nvim-surround["\']',
-    ],
-    "autopairs": [
-        r"nvim-autopairs",
-        r"autopairs\.setup",
-        r'require\(["\']nvim-autopairs["\']',
-    ],
-    "comment": [
-        r"comment\.setup",
-        r"nvim-comment",
-        r"Comment\.setup",
-        r'require\(["\']Comment["\']',
-    ],
+    "surround": [r"nvim-surround", r"surround\.setup", r'require\(["\']nvim-surround["\']'],
+    "autopairs": [r"nvim-autopairs", r"autopairs\.setup", r'require\(["\']nvim-autopairs["\']'],
+    "comment": [r"comment\.setup", r"nvim-comment", r"Comment\.setup", r'require\(["\']Comment["\']'],
     "ts-comments": [r"ts-comments", r"ts_comments", r'require\(["\']ts-comments["\']'],
     "tcomment": [r"tcomment", r"t-comment", r"vim-tcomment"],
     "vim-commentary": [r"vim-commentary", r"commentary"],
     "dial": [r"dial\.setup", r"dial\.nvim", r'require\(["\']dial["\']'],
-    "substitute": [
-        r"substitute\.setup",
-        r"substitute\.nvim",
-        r'require\(["\']substitute["\']',
-    ],
+    "substitute": [r"substitute\.setup", r"substitute\.nvim", r'require\(["\']substitute["\']'],
     "ultimate-autopair": [r"ultimate-autopair", r"ultimate_autopair"],
     "vim-visual-multi": [r"vim-visual-multi", r"visual-multi", r"visual_multi"],
     "vim-illuminate": [r"illuminate", r"vim-illuminate", r"illuminate\.setup"],
-    "todo-comments": [
-        r"todo-comments",
-        r"todo_comments",
-        r"todocomments",
-        r'require\(["\']todo-comments["\']',
-    ],
+    "todo-comments": [r"todo-comments", r"todo_comments", r"todocomments", r'require\(["\']todo-comments["\']'],
     "twilight": [r"twilight\.setup", r"twilight\.nvim", r'require\(["\']twilight["\']'],
-    "zen-mode": [
-        r"zen-mode",
-        r"zen_mode",
-        r'require\(["\']zen-mode["\']',
-        r"zen-mode\.setup",
-    ],
+    "zen-mode": [r"zen-mode", r"zen_mode", r'require\(["\']zen-mode["\']', r"zen-mode\.setup"],
     "true-zen": [r"true-zen", r"true_zen", r'require\(["\']true-zen["\']'],
     "colorizer": [r"colorizer", r"nvim-colorizer", r"colorizer\.setup"],
-    "highlight-colors": [
-        r"highlight-colors",
-        r"highlight_colors",
-        r"highlight-colors\.setup",
-    ],
+    "highlight-colors": [r"highlight-colors", r"highlight_colors", r"highlight-colors\.setup"],
     "vim-hexokinase": [r"hexokinase", r"vim-hexokinase"],
     "dap": [r"nvim-dap", r"dap\.setup", r'require\(["\']dap["\']', r"\bdap\b"],
     "dap-ui": [r"dap-ui", r"dapui", r"dap_ui", r'require\(["\']dapui["\']'],
     "dap-python": [r"dap-python", r"dap_python", r'require\(["\']dap-python["\']'],
     "dap-go": [r"dap-go", r"dap_go", r'require\(["\']dap-go["\']'],
-    "nvim-dap-virtual-text": [
-        r"dap-virtual-text",
-        r"dap_virtual_text",
-        r"nvim-dap-virtual-text",
-    ],
+    "nvim-dap-virtual-text": [r"dap-virtual-text", r"dap_virtual_text", r"nvim-dap-virtual-text"],
     "neotest": [r"neotest", r"neotest\.setup", r'require\(["\']neotest["\']'],
     "vim-test": [r"vim-test", r"vim_test", r"vim-test#"],
     "plenary": [r"plenary", r'require\(["\']plenary["\']'],
-    "toggleterm": [
-        r"toggleterm",
-        r"toggle-term",
-        r"toggleterm\.setup",
-        r'require\(["\']toggleterm["\']',
-    ],
+    "toggleterm": [r"toggleterm", r"toggle-term", r"toggleterm\.setup", r'require\(["\']toggleterm["\']'],
     "floaterm": [r"floaterm", r"float-term", r"floaterm#"],
     "FTerm": [r"FTerm\.setup", r"ft-nvim", r'require\(["\']FTerm["\']'],
     "auto-session": [r"auto-session", r"auto_session", r"auto-session\.setup"],
-    "persistence": [
-        r"persistence\.setup",
-        r"persistence\.nvim",
-        r'require\(["\']persistence["\']',
-    ],
-    "project": [
-        r"project\.nvim",
-        r"project\.setup",
-        r'require\(["\']project_nvim["\']',
-    ],
-    "telescope-project": [
-        r"telescope-project",
-        r"telescope_project",
-        r"telescope._extensions.project",
-    ],
+    "persistence": [r"persistence\.setup", r"persistence\.nvim", r'require\(["\']persistence["\']'],
+    "project": [r"project\.nvim", r"project\.setup", r'require\(["\']project_nvim["\']'],
+    "telescope-project": [r"telescope-project", r"telescope_project", r"telescope._extensions.project"],
     "trouble": [r"trouble", r"trouble\.setup", r'require\(["\']trouble["\']'],
     "spectre": [r"spectre", r"spectre\.setup", r'require\(["\']spectre["\']'],
     "nvim-bqf": [r"bnf", r"nvim-bqf", r"bqf\.setup"],
     "vim-ripgrep": [r"vim-ripgrep", r"Ripgrep", r"ripgrep#"],
     "tagbar": [r"tagbar", r"tag-bar", r"tagbar#"],
     "vista": [r"vista", r"vista\.setup", r"vista#"],
-    "symbols-outline": [
-        r"symbols-outline",
-        r"symbols_outline",
-        r"symbols-outline\.setup",
-    ],
+    "symbols-outline": [r"symbols-outline", r"symbols_outline", r"symbols-outline\.setup"],
     "aerial": [r"aerial\.setup", r"aerial\.nvim", r'require\(["\']aerial["\']'],
     "vim-dadbod": [r"vim-dadbod", r"dadbod", r"dadbod#"],
     "dadbod-ui": [r"dadbod-ui", r"dadbod_ui", r"dadbod-ui\.setup"],
     "sqlite": [r"sqlite\.lua", r"sqlite", r'require\(["\']sqlite["\']'],
     "vim-go": [r"vim-go", r"vim_go", r"\bgo#"],
     "rust-tools": [r"rust-tools", r"rust_tools", r"rust-tools\.setup"],
-    "rustaceanvim": [
-        r"rustaceanvim",
-        r"rustacean\.setup",
-        r'require\(["\']rustaceanvim["\']',
-    ],
+    "rustaceanvim": [r"rustaceanvim", r"rustacean\.setup", r'require\(["\']rustaceanvim["\']'],
     "vim-python": [r"vim-python", r"python-mode", r"python-syntax"],
     "vim-javascript": [r"vim-javascript", r"javascript\.vim", r"vim-js"],
-    "typescript-tools": [
-        r"typescript-tools",
-        r"typescript\.tools",
-        r"typescript-tools\.setup",
-    ],
+    "typescript-tools": [r"typescript-tools", r"typescript\.tools", r"typescript-tools\.setup"],
     "vim-vue": [r"vim-vue", r"vim_vue", r"vue\.vim"],
     "vim-react": [r"vim-react", r"vim_react", r"vim-jsx"],
     "vim-markdown": [r"vim-markdown", r"markdown\.vim", r"vim_markdown"],
-    "markdown-preview": [
-        r"markdown-preview",
-        r"markdown_preview",
-        r"markdown-preview\.setup",
-    ],
+    "markdown-preview": [r"markdown-preview", r"markdown_preview", r"markdown-preview\.setup"],
     "vim-tex": [r"vim-tex", r"vimtex", r"latex"],
     "vim-julia": [r"vim-julia", r"julia-vim", r"julia\.vim"],
     "vim-r": [r"vim-r", r"vim_r", r"Nvim-R"],
@@ -308,12 +173,7 @@ PLUGIN_PATTERNS: dict[str, list[str]] = {
     ],
     "splitjoin": [r"splitjoin", r"split-join", r"splitjoin\.vim"],
     "vim-sort": [r"vim-sort", r"sort\.vim", r"\bsort#"],
-    "vim-easy-align": [
-        r"vim-easy-align",
-        r"easy-align",
-        r"easy_align",
-        r"easy-align\.setup",
-    ],
+    "vim-easy-align": [r"vim-easy-align", r"easy-align", r"easy_align", r"easy-align\.setup"],
     "tabular": [r"tabular", r"tabular#", r"tabular\.vim"],
     "vim-argwrap": [r"vim-argwrap", r"argwrap", r"argwrap\.vim"],
     "prettier": [r"prettier", r"prettier\.setup", r"vim-prettier", r"prettier-nvim"],
@@ -327,20 +187,10 @@ PLUGIN_PATTERNS: dict[str, list[str]] = {
         r"devicons\.setup",
         r'require\(["\']nvim-web-devicons["\']',
     ],
-    "lspkind": [
-        r"lspkind",
-        r"lsp-kind",
-        r"lspkind\.setup",
-        r'require\(["\']lspkind["\']',
-    ],
+    "lspkind": [r"lspkind", r"lsp-kind", r"lspkind\.setup", r'require\(["\']lspkind["\']'],
     "vim-devicons": [r"vim-devicons", r"vim_devicons", r"devicons"],
     "nerd-fonts": [r"nerd-fonts", r"nerd_fonts", r"nerdfonts"],
-    "tokyonight": [
-        r"tokyonight",
-        r"tokyo-night",
-        r"tokyonight\.setup",
-        r"tokyonight\.load",
-    ],
+    "tokyonight": [r"tokyonight", r"tokyo-night", r"tokyonight\.setup", r"tokyonight\.load"],
     "catppuccin": [r"catppuccin", r"catppuccin\.setup", r"catppuccin\.load"],
     "onedark": [r"onedark", r"one-dark", r"onedark\.setup", r"onedark\.load"],
     "gruvbox": [r"gruvbox", r"gruvbox\.setup", r"gruvbox\.load"],
@@ -537,16 +387,10 @@ def _git_info(repo: Path) -> tuple[Optional[str], Optional[str]]:
 
     try:
         commit = subprocess.check_output(
-            ["git", "rev-parse", "HEAD"],
-            cwd=repo,
-            stderr=subprocess.DEVNULL,
-            text=True,
+            ["git", "rev-parse", "HEAD"], cwd=repo, stderr=subprocess.DEVNULL, text=True
         ).strip()
         branch = subprocess.check_output(
-            ["git", "rev-parse", "--abbrev-ref", "HEAD"],
-            cwd=repo,
-            stderr=subprocess.DEVNULL,
-            text=True,
+            ["git", "rev-parse", "--abbrev-ref", "HEAD"], cwd=repo, stderr=subprocess.DEVNULL, text=True
         ).strip()
         return commit, branch
     except subprocess.CalledProcessError:
@@ -736,24 +580,13 @@ def _balanced_braces(code: str) -> bool:
 def _lua_syntax_valid(code: str) -> bool:
 
     try:
-        proc = subprocess.run(
-            ["luac", "-p", "-"],
-            input=code.encode(),
-            capture_output=True,
-            timeout=5,
-            check=False,
-        )
+        proc = subprocess.run(["luac", "-p", "-"], input=code.encode(), capture_output=True, timeout=5, check=False)
         return proc.returncode == 0
     except (FileNotFoundError, subprocess.TimeoutExpired):
         pass
     try:
         wrapped = f"return (function() {code} end)()"
-        proc = subprocess.run(
-            ["lua", "-e", wrapped],
-            capture_output=True,
-            timeout=5,
-            check=False,
-        )
+        proc = subprocess.run(["lua", "-e", wrapped], capture_output=True, timeout=5, check=False)
         return proc.returncode == 0
     except (FileNotFoundError, subprocess.TimeoutExpired):
         pass
@@ -809,10 +642,7 @@ def cmd_split(args: argparse.Namespace) -> int:
             continue
         url = _extract_plugin_url(spec)
         if not url:
-            print(
-                f"Warning: Could not parse plugin name from block, skipping:\n{spec[:100]}...",
-                file=sys.stderr,
-            )
+            print(f"Warning: Could not parse plugin name from block, skipping:\n{spec[:100]}...", file=sys.stderr)
             continue
         short = url.split("/")[-1].removesuffix(".nvim")
         if use_rename_map:
@@ -853,25 +683,13 @@ def cmd_split(args: argparse.Namespace) -> int:
 def build_parser() -> argparse.ArgumentParser:
 
     parser = argparse.ArgumentParser(
-        prog="nvim_plugin_toolbox.py",
-        description="Unified Neovim plugin helper (folderize / lock / split).",
+        prog="nvim_plugin_toolbox.py", description="Unified Neovim plugin helper (folderize / lock / split)."
     )
     sub = parser.add_subparsers(dest="command", required=True)
-    p_folder = sub.add_parser(
-        "folderize",
-        help="Move .lua files into per-plugin folders based on reference regexes.",
-    )
-    p_folder.add_argument(
-        "-d",
-        "--dry-run",
-        action="store_true",
-        help="Show the plan without moving files.",
-    )
+    p_folder = sub.add_parser("folderize", help="Move .lua files into per-plugin folders based on reference regexes.")
+    p_folder.add_argument("-d", "--dry-run", action="store_true", help="Show the plan without moving files.")
     p_folder.set_defaults(func=cmd_folderize)
-    p_lock = sub.add_parser(
-        "lock",
-        help="Generate lazy-lock.json from installed lazy.nvim plugins.",
-    )
+    p_lock = sub.add_parser("lock", help="Generate lazy-lock.json from installed lazy.nvim plugins.")
     p_lock.add_argument(
         "-l",
         "--lazy-dir",
@@ -885,16 +703,8 @@ def build_parser() -> argparse.ArgumentParser:
         help="Path of the lazy-lock.json file to write (default: ~/.config/nvim/lazy-lock.json).",
     )
     p_lock.set_defaults(func=cmd_lock_main)
-    p_split = sub.add_parser(
-        "split",
-        help="Split a Lua plugin-spec table into one file per plugin.",
-    )
-    p_split.add_argument(
-        "input",
-        nargs="?",
-        default="-",
-        help="Input .lua file, or '-' for stdin (default: '-').",
-    )
+    p_split = sub.add_parser("split", help="Split a Lua plugin-spec table into one file per plugin.")
+    p_split.add_argument("input", nargs="?", default="-", help="Input .lua file, or '-' for stdin (default: '-').")
     p_split.add_argument(
         "-o",
         "--output",
@@ -918,11 +728,7 @@ def build_parser() -> argparse.ArgumentParser:
         help="Validate Lua syntax of generated files (default: strict).",
     )
     p_split.add_argument(
-        "-n",
-        "--no-validate",
-        dest="validate",
-        action="store_false",
-        help="Skip Lua syntax validation.",
+        "-n", "--no-validate", dest="validate", action="store_false", help="Skip Lua syntax validation."
     )
     p_split.add_argument(
         "-r",
@@ -933,11 +739,7 @@ def build_parser() -> argparse.ArgumentParser:
         help="Apply built-in short-name rename map (default: strict).",
     )
     p_split.add_argument(
-        "-N",
-        "--no-rename-map",
-        dest="rename_map",
-        action="store_false",
-        help="Do not apply the rename map.",
+        "-N", "--no-rename-map", dest="rename_map", action="store_false", help="Do not apply the rename map."
     )
     p_split.add_argument(
         "-s",
@@ -948,11 +750,7 @@ def build_parser() -> argparse.ArgumentParser:
         help="Sanitize file names (default: simple).",
     )
     p_split.add_argument(
-        "-S",
-        "--no-sanitize",
-        dest="sanitize",
-        action="store_false",
-        help="Do not sanitize file names.",
+        "-S", "--no-sanitize", dest="sanitize", action="store_false", help="Do not sanitize file names."
     )
     p_split.add_argument(
         "-m",
@@ -960,12 +758,7 @@ def build_parser() -> argparse.ArgumentParser:
         action="store_true",
         help="Backup the input file and replace it with an empty table (`return {\\n}`).",
     )
-    p_split.add_argument(
-        "-k",
-        "--keep-input",
-        action="store_true",
-        help="Do not delete or modify the input file.",
-    )
+    p_split.add_argument("-k", "--keep-input", action="store_true", help="Do not delete or modify the input file.")
     p_split.add_argument(
         "-D",
         "--delete-input",

@@ -60,13 +60,7 @@ def fzf_select(all_words: set[str]) -> str | None:
         return None
     try:
         proc = subprocess.run(
-            [
-                "fzf",
-                "--prompt=Select word: ",
-                "--height=40%",
-                "--layout=reverse",
-                "--border",
-            ],
+            ["fzf", "--prompt=Select word: ", "--height=40%", "--layout=reverse", "--border"],
             input="\n".join(sorted(all_words)),
             text=True,
             capture_output=True,

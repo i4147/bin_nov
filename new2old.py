@@ -159,12 +159,7 @@ def load_project_info() -> ProjectInfo:
 
 
 def _render_setup(
-    info: ProjectInfo,
-    *,
-    version_init: str,
-    extraction_body: str,
-    prelude: str,
-    setup_kwargs: str,
+    info: ProjectInfo, *, version_init: str, extraction_body: str, prelude: str, setup_kwargs: str
 ) -> str:
     return f"""import ast
 import re
@@ -229,11 +224,7 @@ def build_flit(info: ProjectInfo) -> str:
             pass"""
     setup_kwargs = f"    packages=find_packages(),\n    py_modules=[{import_name!r}],\n"
     return _render_setup(
-        info,
-        version_init=info.version_static,
-        extraction_body=extraction,
-        prelude="",
-        setup_kwargs=setup_kwargs,
+        info, version_init=info.version_static, extraction_body=extraction, prelude="", setup_kwargs=setup_kwargs
     )
 
 
@@ -290,11 +281,7 @@ def build_hatch(info: ProjectInfo) -> str:
     if py_modules:
         setup_kwargs += f"    py_modules={py_modules!r},\n"
     return _render_setup(
-        info,
-        version_init=info.version_static,
-        extraction_body=extraction,
-        prelude=prelude,
-        setup_kwargs=setup_kwargs,
+        info, version_init=info.version_static, extraction_body=extraction, prelude=prelude, setup_kwargs=setup_kwargs
     )
 
 
@@ -322,11 +309,7 @@ def build_maturin(info: ProjectInfo) -> str:
         )
     setup_kwargs = "    packages=packages,\n    package_dir=package_dir,\n"
     return _render_setup(
-        info,
-        version_init=info.version_static,
-        extraction_body=extraction,
-        prelude=prelude,
-        setup_kwargs=setup_kwargs,
+        info, version_init=info.version_static, extraction_body=extraction, prelude=prelude, setup_kwargs=setup_kwargs
     )
 
 
@@ -363,11 +346,7 @@ def build_meson(info: ProjectInfo) -> str:
     )
     setup_kwargs = "    packages=packages,\n    package_dir=package_dir,\n"
     return _render_setup(
-        info,
-        version_init=info.version_static,
-        extraction_body=extraction,
-        prelude=prelude,
-        setup_kwargs=setup_kwargs,
+        info, version_init=info.version_static, extraction_body=extraction, prelude=prelude, setup_kwargs=setup_kwargs
     )
 
 
@@ -418,11 +397,7 @@ def build_setuptools(info: ProjectInfo) -> str:
     if find_where != ".":
         setup_kwargs += f'    package_dir={{"": {find_where!r}}},\n'
     return _render_setup(
-        info,
-        version_init=info.version_static,
-        extraction_body=extraction,
-        prelude="",
-        setup_kwargs=setup_kwargs,
+        info, version_init=info.version_static, extraction_body=extraction, prelude="", setup_kwargs=setup_kwargs
     )
 
 
@@ -436,14 +411,7 @@ def build_pdm(info: ProjectInfo) -> str:
     version_source = pdm_version_cfg.get("source", "file" if "version" in info.dynamic_fields else "static")
     version_path = pdm_version_cfg.get("path", "")
     module = info.module_name
-    search_paths = (
-        [version_path]
-        if version_path
-        else [
-            f"{module}/__init__.py",
-            f"src/{module}/__init__.py",
-        ]
-    )
+    search_paths = [version_path] if version_path else [f"{module}/__init__.py", f"src/{module}/__init__.py"]
     scm_block = ""
     if version_source == "scm":
         scm_block = """    try:
@@ -480,11 +448,7 @@ def build_pdm(info: ProjectInfo) -> str:
     if py_modules:
         setup_kwargs += f"    py_modules={py_modules!r},\n"
     return _render_setup(
-        info,
-        version_init=info.version_static,
-        extraction_body=extraction,
-        prelude=prelude,
-        setup_kwargs=setup_kwargs,
+        info, version_init=info.version_static, extraction_body=extraction, prelude=prelude, setup_kwargs=setup_kwargs
     )
 
 
@@ -506,11 +470,7 @@ def build_poetry(info: ProjectInfo) -> str:
     )
     setup_kwargs = "    packages=packages,\n    package_dir=package_dir,\n"
     return _render_setup(
-        info,
-        version_init=info.version_static,
-        extraction_body=extraction,
-        prelude=prelude,
-        setup_kwargs=setup_kwargs,
+        info, version_init=info.version_static, extraction_body=extraction, prelude=prelude, setup_kwargs=setup_kwargs
     )
 
 
@@ -566,11 +526,7 @@ def build_skbuild(info: ProjectInfo) -> str:
     )
     setup_kwargs = "    packages=packages,\n    package_dir=package_dir,\n"
     return _render_setup(
-        info,
-        version_init=info.version_static,
-        extraction_body=extraction,
-        prelude=prelude,
-        setup_kwargs=setup_kwargs,
+        info, version_init=info.version_static, extraction_body=extraction, prelude=prelude, setup_kwargs=setup_kwargs
     )
 
 

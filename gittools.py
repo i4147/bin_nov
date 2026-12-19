@@ -1,33 +1,31 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""GitHub repository toolkit — one CLI for all the original scripts.
+"""
+GitHub repository toolkit — one CLI for all the original scripts.
 
-Subcommands
------------
-clone      Parallel `git clone` (GitPython) of a repo list file.
-zip        Parallel ZIP download via GitHub's /zipball API (requests).
-dulwich    Pure-Python clone via dulwich with size limit + optional cleanup.
-fork       Fork a GitHub repo and clone the fork (adds `upstream` remote).
-gclone     Size-filtered single-shot clone of every entry in repos.txt.
-get-zip    Download one repo as a ZIP (token + progress bar).
-sparse     Sparse-checkout clone filtered by file extensions.
+Subcommands ----------- clone Parallel `git clone` (GitPython) of a
+repo list file. zip Parallel ZIP download via GitHub's /zipball API
+(requests). dulwich Pure-Python clone via dulwich with size limit +
+optional cleanup. fork Fork a GitHub repo and clone the fork (adds
+`upstream` remote). gclone Size-filtered single-shot clone of every
+entry in repos.txt. get-zip Download one repo as a ZIP (token +
+progress bar). sparse Sparse-checkout clone filtered by file
+extensions.
 
-Mapping from the original scripts
----------------------------------
-  clone_repos.py         ->  python repotools.py clone
-  clonerepos.py          ->  python repotools.py zip
-  clonerepos_dulwich.py  ->  python repotools.py dulwich
-  forklone.py            ->  python repotools.py fork <user/repo>
-  gclone1.py             ->  python repotools.py gclone
-  get_zipped_repo.py     ->  python repotools.py get-zip <user/repo>
-  sparse_clone.py        ->  python repotools.py sparse <ext>... <url>...
+Mapping from the original scripts ---------------------------------
+clone_repos.py -> python repotools.py clone clonerepos.py -> python
+repotools.py zip clonerepos_dulwich.py -> python repotools.py dulwich
+forklone.py -> python repotools.py fork <user/repo> gclone1.py ->
+python repotools.py gclone get_zipped_repo.py -> python repotools.py
+get-zip <user/repo> sparse_clone.py -> python repotools.py sparse
+<ext>... <url>...
 
-Third-party packages (install the ones you need):
-  requests, loguru                 (all subcommands)
-  GitPython   (`clone`, `fork`)    -> `pip install gitpython`
-  dulwich     (`dulwich`)          -> `pip install dulwich`
-  PyGithub    (`fork`, `get-zip`)  -> `pip install PyGithub`
-  python-dotenv (`fork`, `get-zip`)-> `pip install python-dotenv`
-  tqdm        (`get-zip`)          -> `pip install tqdm`
+Third-party packages (install the ones you need): requests, loguru
+(all subcommands) GitPython (`clone`, `fork`) -> `pip install
+gitpython` dulwich (`dulwich`) -> `pip install dulwich` PyGithub
+(`fork`, `get-zip`) -> `pip install PyGithub` python-dotenv (`fork`,
+`get-zip`)-> `pip install python-dotenv` tqdm (`get-zip`) -> `pip
+install tqdm`
+
 """
 
 from __future__ import annotations
@@ -77,11 +75,7 @@ def _human_size(n: int) -> str:
 
 
 def _print_summary(
-    success: int,
-    existed: int,
-    failed: int,
-    total: int,
-    success_label: str = "Successfully cloned",
+    success: int, existed: int, failed: int, total: int, success_label: str = "Successfully cloned"
 ) -> None:
     print("-" * 40)
     print("\nSummary:")
@@ -91,11 +85,7 @@ def _print_summary(
     print(f"  📊 Total: {total}")
 
 
-def _pool_consume(
-    pool: Pool,
-    jobs: list[tuple[str, object]],
-    result_handler: Callable[[str, bool, str], None],
-) -> None:
+def _pool_consume(pool: Pool, jobs: list[tuple[str, object]], result_handler: Callable[[str, bool, str], None]) -> None:
     for slug, async_res in jobs:
         try:
             _, ok, msg = async_res.get()
@@ -305,11 +295,7 @@ def cmd_zip(args: argparse.Namespace) -> int:
         pool.join()
 
     _print_summary(
-        counters["ok"],
-        counters["existed"],
-        counters["failed"],
-        len(repos),
-        success_label="Successfully downloaded",
+        counters["ok"], counters["existed"], counters["failed"], len(repos), success_label="Successfully downloaded"
     )
     return 0
 
@@ -348,11 +334,7 @@ def _dulwich_clone_one(slug: str, output_dir: Path, max_bytes: int) -> tuple[str
 
     fits, size_bytes = _dulwich_size_check(slug, max_bytes)
     if not fits:
-        return (
-            slug,
-            False,
-            f"Too large ({_human_size(size_bytes)} > {max_bytes // (1024 * 1024)}MB)",
-        )
+        return (slug, False, f"Too large ({_human_size(size_bytes)} > {max_bytes // (1024 * 1024)}MB)")
 
     dest.parent.mkdir(parents=True, exist_ok=True)
     url = f"https://github.com/{slug}.git"
@@ -621,10 +603,7 @@ def _download_zip_with_progress(owner: str, repo: str, branch: str, output: Opti
     zip_url = gh_repo.get_zipball_url(branch)
 
     token = os.getenv("GITHUB_TOKEN")
-    headers = {
-        "Authorization": f"token {token}",
-        "Accept": "application/vnd.github.v3.raw",
-    }
+    headers = {"Authorization": f"token {token}", "Accept": "application/vnd.github.v3.raw"}
     resp = requests.get(zip_url, headers=headers, stream=True)
     resp.raise_for_status()
 
@@ -633,10 +612,7 @@ def _download_zip_with_progress(owner: str, repo: str, branch: str, output: Opti
 
     out_name = output or f"{repo}-{branch}.zip"
     chunk = 8192
-    with (
-        open(out_name, "wb") as fh,
-        tqdm(total=total, unit="B", unit_scale=True, desc="Downloading") as bar,
-    ):
+    with open(out_name, "wb") as fh, tqdm(total=total, unit="B", unit_scale=True, desc="Downloading") as bar:
         for piece in resp.iter_content(chunk_size=chunk):
             if piece:
                 fh.write(piece)
@@ -676,16 +652,10 @@ def _sparse_clone_one(url: str, output_dir: Path, extensions: list[str], timeout
             timeout=timeout,
         )
         subprocess.run(
-            ["git", "-C", str(dest), "sparse-checkout", "init", "--no-cone"],
-            check=True,
-            capture_output=True,
+            ["git", "-C", str(dest), "sparse-checkout", "init", "--no-cone"], check=True, capture_output=True
         )
         patterns = [f"**/*{(ext if ext.startswith('.') else '.' + ext)}" for ext in extensions]
-        subprocess.run(
-            ["git", "-C", str(dest), "sparse-checkout", "set", *patterns],
-            check=True,
-            capture_output=True,
-        )
+        subprocess.run(["git", "-C", str(dest), "sparse-checkout", "set", *patterns], check=True, capture_output=True)
         return url, True, f"Successfully cloned {name}"
     except Exception as exc:  # noqa: BLE001
         return url, False, f"Failed: {exc!s}"
@@ -739,18 +709,11 @@ def build_parser() -> argparse.ArgumentParser:
 
     p_clone = sub.add_parser("clone", help="Parallel git clone (GitPython).")
     p_clone.add_argument(
-        "file",
-        nargs="?",
-        default="repos.txt",
-        help="File with user/repo entries (default: repos.txt)",
+        "file", nargs="?", default="repos.txt", help="File with user/repo entries (default: repos.txt)"
     )
     p_clone.add_argument("-o", "--output", default="repos", help="Output directory (default: repos)")
     p_clone.add_argument("-w", "--workers", type=int, default=8, help="Parallel workers (default: 8)")
-    p_clone.add_argument(
-        "--dry-run",
-        action="store_true",
-        help="Show what would be cloned without cloning",
-    )
+    p_clone.add_argument("--dry-run", action="store_true", help="Show what would be cloned without cloning")
     p_clone.set_defaults(func=cmd_clone)
 
     p_zip = sub.add_parser("zip", help="Parallel ZIP download via GitHub API.")
@@ -767,9 +730,7 @@ def build_parser() -> argparse.ArgumentParser:
     p_dul.add_argument("-w", "--workers", type=int, default=8)
     p_dul.add_argument("--max-size", type=int, default=5, help="Maximum repo size in MB (default: 5)")
     p_dul.add_argument(
-        "--no-cleanup",
-        action="store_true",
-        help="Do not remove successfully cloned repos from the list file",
+        "--no-cleanup", action="store_true", help="Do not remove successfully cloned repos from the list file"
     )
     p_dul.add_argument("--dry-run", action="store_true")
     p_dul.set_defaults(func=cmd_dulwich)
@@ -780,39 +741,22 @@ def build_parser() -> argparse.ArgumentParser:
 
     p_gc = sub.add_parser("gclone", help="Size-filtered clone of every entry in repos.txt.")
     p_gc.add_argument("file", nargs="?", default="repos.txt")
-    p_gc.add_argument(
-        "--max-size",
-        type=int,
-        default=100,
-        help="Maximum repo size in MB (default: 100)",
-    )
+    p_gc.add_argument("--max-size", type=int, default=100, help="Maximum repo size in MB (default: 100)")
     p_gc.add_argument("--token", default=None, help="GitHub token (defaults to GITHUB_TOKEN env var)")
     p_gc.add_argument(
-        "--remaining-file",
-        default="remained",
-        help="Where to write entries that were skipped (default: remained)",
+        "--remaining-file", default="remained", help="Where to write entries that were skipped (default: remained)"
     )
     p_gc.set_defaults(func=cmd_gclone)
 
     p_gz = sub.add_parser("get-zip", help="Download one repo as a ZIP archive.")
     p_gz.add_argument("repo", help="user/repo")
     p_gz.add_argument("--branch", "-b", default="main", help="Branch name (default: main)")
-    p_gz.add_argument(
-        "--output",
-        "-o",
-        default=None,
-        help="Output filename (default: <repo>-<branch>.zip)",
-    )
+    p_gz.add_argument("--output", "-o", default=None, help="Output filename (default: <repo>-<branch>.zip)")
     p_gz.set_defaults(func=cmd_get_zip)
 
     p_sp = sub.add_parser("sparse", help="Sparse checkout clone filtered by extensions.")
     p_sp.add_argument("items", nargs="+", help="Extensions (e.g. .py) and repository URLs, any order")
-    p_sp.add_argument(
-        "-o",
-        "--output",
-        default="cloned_repos",
-        help="Output directory (default: cloned_repos)",
-    )
+    p_sp.add_argument("-o", "--output", default="cloned_repos", help="Output directory (default: cloned_repos)")
     p_sp.add_argument("-w", "--workers", type=int, default=4, help="Parallel workers (default: 4)")
     p_sp.set_defaults(func=cmd_sparse)
 

@@ -31,11 +31,7 @@ from typing import TYPE_CHECKING, Any
 
 class Extractor(object):
     def __init__(
-        self,
-        backend: str = "pymupdf",
-        password: str = "",
-        encoding: str = "utf-8",
-        normalize_spaces: bool = True,
+        self, backend: str = "pymupdf", password: str = "", encoding: str = "utf-8", normalize_spaces: bool = True
     ) -> None:
         self.backend = backend.lower()
         self.password = password
@@ -103,18 +99,10 @@ def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("pdffiles", nargs="+")
     parser.add_argument("-p", "--perpage", action="store_true")
-    parser.add_argument(
-        "-b",
-        "--backend",
-        default="pypdf",
-        choices=["pymupdf", "pypdf", "pdfplumber", "pdfminer"],
-    )
+    parser.add_argument("-b", "--backend", default="pypdf", choices=["pymupdf", "pypdf", "pdfplumber", "pdfminer"])
     parser.add_argument("-P", "--password", default="")
     args = parser.parse_args()
-    extractor = Extractor(
-        backend=args.backend,
-        password=args.password,
-    )
+    extractor = Extractor(backend=args.backend, password=args.password)
     for fname in args.pdffiles:
         pdf_path = Path(fname)
         if not pdf_path.exists():

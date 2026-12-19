@@ -2,32 +2,35 @@
 """
 font_toolkit.py — merged font conversion utilities.
 
-Original scripts and their equivalents:
-  font_convert.py       -> python font_toolkit.py convert --to <fmt> [paths...] [--rm]
-  otf2ttf.py            -> python font_toolkit.py otf2ttf [paths...] [--workers N] [--keep-source]
-  otf_to_ttf.py         -> python font_toolkit.py otf2ttf-fontforge [paths...] [--keep-source]
-  tottf.py              -> python font_toolkit.py tottf [paths...] [--remove-source]
-  woff22ttf.py          -> python font_toolkit.py woff22ttf [paths...] [--workers N] [--keep-source]
+Original scripts and their equivalents: font_convert.py -> python
+font_toolkit.py convert --to <fmt> [paths...] [--rm] otf2ttf.py ->
+python font_toolkit.py otf2ttf [paths...] [--workers N]
+[--keep-source] otf_to_ttf.py -> python font_toolkit.py
+otf2ttf-fontforge [paths...] [--keep-source] tottf.py -> python
+font_toolkit.py tottf [paths...] [--remove-source] woff22ttf.py ->
+python font_toolkit.py woff22ttf [paths...] [--workers N]
+[--keep-source]
 
-Third-party dependencies:
-  fontTools   (pip install fonttools)   — required for convert, otf2ttf, woff22ttf
-  fontforge   (system package)          — required for otf2ttf-fontforge and tottf
+Third-party dependencies: fontTools (pip install fonttools) — required
+for convert, otf2ttf, woff22ttf fontforge (system package) — required
+for otf2ttf-fontforge and tottf
 
-Usage examples:
-  # Convert all fonts in current dir to woff2, remove originals
-  python font_toolkit.py convert --to woff2 --rm
+Usage examples: # Convert all fonts in current dir to woff2, remove
+originals python font_toolkit.py convert --to woff2 --rm
 
-  # Convert specific OTF files to TTF with 8 workers, keep originals
-  python font_toolkit.py otf2ttf font1.otf font2.otf --workers 8 --keep-source
+# Convert specific OTF files to TTF with 8 workers, keep originals
+python font_toolkit.py otf2ttf font1.otf font2.otf --workers 8
+--keep-source
 
-  # Convert OTF to TTF using FontForge (keeps originals)
-  python font_toolkit.py otf2ttf-fontforge ./fonts
+# Convert OTF to TTF using FontForge (keeps originals) python
+font_toolkit.py otf2ttf-fontforge ./fonts
 
-  # Convert svg/woff/eot/otf/ttc to TTF using FontForge CLI, remove source
-  python font_toolkit.py tottf --remove-source ./assets
+# Convert svg/woff/eot/otf/ttc to TTF using FontForge CLI, remove
+source python font_toolkit.py tottf --remove-source ./assets
 
-  # Decompress WOFF2 to TTF, remove originals
-  python font_toolkit.py woff22ttf ./webfonts
+# Decompress WOFF2 to TTF, remove originals python font_toolkit.py
+woff22ttf ./webfonts
+
 """
 
 from __future__ import annotations
@@ -62,10 +65,7 @@ def unique_path(path: Path) -> Path:
         counter += 1
 
 
-def collect_files(
-    paths: Sequence[str],
-    extensions: Sequence[str],
-) -> list[Path]:
+def collect_files(paths: Sequence[str], extensions: Sequence[str]) -> list[Path]:
     ext_set = {ext.lower() for ext in extensions}
     result: list[Path] = []
 
@@ -82,10 +82,7 @@ def collect_files(
             if p.suffix.lower() in ext_set:
                 result.append(p)
             else:
-                print(
-                    f"Warning: {p} does not match extensions {extensions}",
-                    file=sys.stderr,
-                )
+                print(f"Warning: {p} does not match extensions {extensions}", file=sys.stderr)
         else:
             print(f"Warning: path not found: {p}", file=sys.stderr)
 
@@ -98,12 +95,7 @@ def collect_files(
     return unique
 
 
-def run_parallel(
-    func: Callable,
-    items: list,
-    workers: int,
-    *args,
-) -> list:
+def run_parallel(func: Callable, items: list, workers: int, *args) -> list:
     if workers <= 1 or len(items) <= 1:
         return [func(item, *args) for item in items]
     with multiprocessing.Pool(processes=workers) as pool:
@@ -112,17 +104,10 @@ def run_parallel(
 
 def _convert_worker(src: Path, target_ext: str, remove_source: bool) -> None:
     if not HAS_FONTTOOLS:
-        print(
-            "Error: fontTools is required for 'convert'. Install with: pip install fonttools",
-            file=sys.stderr,
-        )
+        print("Error: fontTools is required for 'convert'. Install with: pip install fonttools", file=sys.stderr)
         return
 
-    flavor_map = {
-        "woff": "woff",
-        "woff2": "woff2",
-        "ttf": None,
-    }
+    flavor_map = {"woff": "woff", "woff2": "woff2", "ttf": None}
     flavor = flavor_map[target_ext]
 
     dst = src.with_suffix(f".{target_ext}")
@@ -142,10 +127,7 @@ def _convert_worker(src: Path, target_ext: str, remove_source: bool) -> None:
 
 def cmd_convert(args: argparse.Namespace) -> int:
     if not HAS_FONTTOOLS:
-        print(
-            "Error: fontTools is required. Install with: pip install fonttools",
-            file=sys.stderr,
-        )
+        print("Error: fontTools is required. Install with: pip install fonttools", file=sys.stderr)
         return 1
 
     extensions = [".ttf", ".otf", ".woff", ".woff2"]
@@ -222,10 +204,7 @@ def _otf2ttf_worker(src: Path, keep_source: bool) -> dict:
 
 def cmd_otf2ttf(args: argparse.Namespace) -> int:
     if not HAS_FONTTOOLS:
-        print(
-            "Error: fontTools is required. Install with: pip install fonttools",
-            file=sys.stderr,
-        )
+        print("Error: fontTools is required. Install with: pip install fonttools", file=sys.stderr)
         return 1
 
     files = collect_files(args.paths, [".otf"])
@@ -238,13 +217,7 @@ def cmd_otf2ttf(args: argparse.Namespace) -> int:
 
     results = run_parallel(_otf2ttf_worker, files, args.workers, args.keep_source)
 
-    summary = {
-        "total": len(results),
-        "success": 0,
-        "skipped_exists": 0,
-        "skipped_already_ttf": 0,
-        "failed": 0,
-    }
+    summary = {"total": len(results), "success": 0, "skipped_exists": 0, "skipped_already_ttf": 0, "failed": 0}
     for res in results:
         st = res["status"]
         if st == "success":
@@ -327,14 +300,7 @@ def cmd_otf2ttf_fontforge(args: argparse.Namespace) -> int:
 
 def _tottf_worker(src: Path, remove_source: bool) -> bool:
     dst = src.with_suffix(".ttf")
-    cmd = [
-        "fontforge",
-        "-lang=ff",
-        "-c",
-        '"Open($1); Generate($2);"',
-        str(src),
-        str(dst),
-    ]
+    cmd = ["fontforge", "-lang=ff", "-c", '"Open($1); Generate($2);"', str(src), str(dst)]
     try:
         result = subprocess.run(cmd, capture_output=True, text=True, check=False)
         if result.returncode == 0:
@@ -369,10 +335,7 @@ def cmd_tottf(args: argparse.Namespace) -> int:
 
 def _woff22ttf_worker(src: Path, keep_source: bool) -> bool:
     if not HAS_FONTTOOLS:
-        print(
-            "Error: fontTools is required. Install with: pip install fonttools",
-            file=sys.stderr,
-        )
+        print("Error: fontTools is required. Install with: pip install fonttools", file=sys.stderr)
         return False
 
     dst = src.with_suffix(".ttf")
@@ -393,10 +356,7 @@ def _woff22ttf_worker(src: Path, keep_source: bool) -> bool:
 
 def cmd_woff22ttf(args: argparse.Namespace) -> int:
     if not HAS_FONTTOOLS:
-        print(
-            "Error: fontTools is required. Install with: pip install fonttools",
-            file=sys.stderr,
-        )
+        print("Error: fontTools is required. Install with: pip install fonttools", file=sys.stderr)
         return 1
 
     files = collect_files(args.paths, [".woff2"])
@@ -418,90 +378,40 @@ def build_parser() -> argparse.ArgumentParser:
     )
     subparsers = parser.add_subparsers(dest="command", required=True)
 
-    p_convert = subparsers.add_parser(
-        "convert",
-        help="Convert TTF/OTF/WOFF/WOFF2 fonts to another container flavour.",
-    )
+    p_convert = subparsers.add_parser("convert", help="Convert TTF/OTF/WOFF/WOFF2 fonts to another container flavour.")
     p_convert.add_argument("paths", nargs="*", help="Font files or directories (default: scan cwd)")
     p_convert.add_argument("--to", required=True, choices=["ttf", "woff", "woff2"], help="Target format")
-    p_convert.add_argument(
-        "-r",
-        "--rm",
-        action="store_true",
-        help="Delete source file after successful conversion",
-    )
-    p_convert.add_argument(
-        "-w",
-        "--workers",
-        type=int,
-        default=4,
-        help="Number of parallel workers (default: 4)",
-    )
+    p_convert.add_argument("-r", "--rm", action="store_true", help="Delete source file after successful conversion")
+    p_convert.add_argument("-w", "--workers", type=int, default=4, help="Number of parallel workers (default: 4)")
     p_convert.set_defaults(func=cmd_convert)
 
-    p_otf2ttf = subparsers.add_parser(
-        "otf2ttf",
-        help="Convert OTF to TTF using fontTools (pure Python).",
-    )
+    p_otf2ttf = subparsers.add_parser("otf2ttf", help="Convert OTF to TTF using fontTools (pure Python).")
     p_otf2ttf.add_argument("paths", nargs="*", help="OTF files or directories (default: scan cwd)")
-    p_otf2ttf.add_argument(
-        "-w",
-        "--workers",
-        type=int,
-        default=6,
-        help="Number of parallel workers (default: 6)",
-    )
-    p_otf2ttf.add_argument(
-        "-k",
-        "--keep-source",
-        action="store_true",
-        help="Keep original OTF files (default: remove)",
-    )
+    p_otf2ttf.add_argument("-w", "--workers", type=int, default=6, help="Number of parallel workers (default: 6)")
+    p_otf2ttf.add_argument("-k", "--keep-source", action="store_true", help="Keep original OTF files (default: remove)")
     p_otf2ttf.set_defaults(func=cmd_otf2ttf)
 
     p_otf2ttf_ff = subparsers.add_parser(
-        "otf2ttf-fontforge",
-        help="Convert OTF to TTF using FontForge Python bindings.",
+        "otf2ttf-fontforge", help="Convert OTF to TTF using FontForge Python bindings."
     )
     p_otf2ttf_ff.add_argument("paths", nargs="*", help="OTF files or directories (default: scan cwd)")
     p_otf2ttf_ff.add_argument(
-        "-k",
-        "--keep-source",
-        action="store_true",
-        help="Keep original OTF files (default: remove)",
+        "-k", "--keep-source", action="store_true", help="Keep original OTF files (default: remove)"
     )
     p_otf2ttf_ff.set_defaults(func=cmd_otf2ttf_fontforge)
 
-    p_tottf = subparsers.add_parser(
-        "tottf",
-        help="Convert SVG/WOFF/EOT/OTF/TTC to TTF using FontForge CLI.",
-    )
+    p_tottf = subparsers.add_parser("tottf", help="Convert SVG/WOFF/EOT/OTF/TTC to TTF using FontForge CLI.")
     p_tottf.add_argument("paths", nargs="*", help="Font files or directories (default: scan cwd)")
     p_tottf.add_argument(
-        "-r",
-        "--remove-source",
-        action="store_true",
-        help="Delete source file after successful conversion",
+        "-r", "--remove-source", action="store_true", help="Delete source file after successful conversion"
     )
     p_tottf.set_defaults(func=cmd_tottf)
 
-    p_woff22 = subparsers.add_parser(
-        "woff22ttf",
-        help="Decompress WOFF2 to TTF using fontTools.",
-    )
+    p_woff22 = subparsers.add_parser("woff22ttf", help="Decompress WOFF2 to TTF using fontTools.")
     p_woff22.add_argument("paths", nargs="*", help="WOFF2 files or directories (default: scan cwd)")
+    p_woff22.add_argument("-w", "--workers", type=int, default=4, help="Number of parallel workers (default: 4)")
     p_woff22.add_argument(
-        "-w",
-        "--workers",
-        type=int,
-        default=4,
-        help="Number of parallel workers (default: 4)",
-    )
-    p_woff22.add_argument(
-        "-k",
-        "--keep-source",
-        action="store_true",
-        help="Keep original WOFF2 files (default: remove)",
+        "-k", "--keep-source", action="store_true", help="Keep original WOFF2 files (default: remove)"
     )
     p_woff22.set_defaults(func=cmd_woff22ttf)
 

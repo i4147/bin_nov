@@ -116,19 +116,11 @@ def process_file(path: Path) -> ProcessResult:
             comments_removed = 0
         processing_time = time.perf_counter() - start_time
         return ProcessResult(
-            path=path,
-            success=True,
-            comments_removed=comments_removed,
-            processing_time=processing_time,
+            path=path, success=True, comments_removed=comments_removed, processing_time=processing_time
         )
     except Exception as e:
         processing_time = time.perf_counter() - start_time
-        return ProcessResult(
-            path=path,
-            success=False,
-            error_message=str(e),
-            processing_time=processing_time,
-        )
+        return ProcessResult(path=path, success=False, error_message=str(e), processing_time=processing_time)
 
 
 def process_files_parallel(files: list[Path], num_workers: int = 8) -> list[ProcessResult]:
@@ -160,11 +152,7 @@ def process_files_parallel(files: list[Path], num_workers: int = 8) -> list[Proc
             except mp.TimeoutError:
                 print(f"✗ Timeout processing file (30s limit)")
                 results.append(
-                    ProcessResult(
-                        path=Path("unknown"),
-                        success=False,
-                        error_message="Timeout exceeded 30 seconds",
-                    )
+                    ProcessResult(path=Path("unknown"), success=False, error_message="Timeout exceeded 30 seconds")
                 )
     return results
 

@@ -1,7 +1,11 @@
 #!/data/data/com.termux/files/usr/bin/env python
 # File: xcodepy.py
 
-"""Extract fenced code blocks from Markdown files or package METADATA files."""
+"""
+Extract fenced code blocks from Markdown files or package METADATA
+files.
+
+"""
 
 from __future__ import annotations
 
@@ -39,10 +43,7 @@ DEFAULT_OUTPUT: Path = Path("extracted_code")
 FENCE_PATTERN = re.compile(r"^```(\w*)\n(.*?)^```", re.DOTALL | re.MULTILINE)
 UNSAFE_CHARS = re.compile(r"[^\w\-]")
 
-MODES: dict[str, str] = {
-    "markdown": "*.md",
-    "metadata": "METADATA",
-}
+MODES: dict[str, str] = {"markdown": "*.md", "metadata": "METADATA"}
 
 EPILOG: str = """\
 examples:
@@ -164,9 +165,7 @@ def build_parser() -> argparse.ArgumentParser:
         formatter_class=argparse.RawDescriptionHelpFormatter,
     )
     parser.add_argument(
-        "mode",
-        choices=sorted(MODES),
-        help="'markdown' scans *.md files; 'metadata' scans METADATA files.",
+        "mode", choices=sorted(MODES), help="'markdown' scans *.md files; 'metadata' scans METADATA files."
     )
     parser.add_argument(
         "directory",

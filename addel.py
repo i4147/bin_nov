@@ -93,13 +93,7 @@ def git(repo: Path, *args: str) -> str:
 
     command = ["git", "-C", str(repo), *args]
     try:
-        proc = subprocess.run(
-            command,
-            capture_output=True,
-            text=True,
-            encoding="utf-8",
-            errors="replace",
-        )
+        proc = subprocess.run(command, capture_output=True, text=True, encoding="utf-8", errors="replace")
     except OSError as exc:
         msg = f"could not execute git: {exc}"
         raise RepoError(msg) from exc
@@ -289,10 +283,7 @@ def drop_worktree(repo: Path, tree: Path) -> None:
 
 
 def walk_ledger(
-    repo: Path,
-    commits: Sequence[Commit],
-    *,
-    log: Callable[[str], None] = lambda _message: None,
+    repo: Path, commits: Sequence[Commit], *, log: Callable[[str], None] = lambda _message: None
 ) -> list[CommitEntry]:
 
     sandbox = Path(tempfile.mkdtemp(prefix="addel-walk-"))
@@ -306,11 +297,7 @@ def walk_ledger(
             git(repo, "worktree", "add", "--detach", "--force", str(tree), commit.sha)
             current = snapshot_tree(tree)
             entries.append(
-                CommitEntry(
-                    commit,
-                    sorted(current.difference(previous)),
-                    sorted(previous.difference(current)),
-                )
+                CommitEntry(commit, sorted(current.difference(previous)), sorted(previous.difference(current)))
             )
             previous = current
             log(f"  [{number}/{total}] {commit.short} +{len(entries[-1].added)} -{len(entries[-1].removed)}")
@@ -327,11 +314,7 @@ class Verification:
     missing: list[str] = field(default_factory=list)
 
     def to_dict(self) -> dict[str, object]:
-        return {
-            "files_on_disk": self.tracked_now,
-            "ghosts": self.ghosts,
-            "missing": self.missing,
-        }
+        return {"files_on_disk": self.tracked_now, "ghosts": self.ghosts, "missing": self.missing}
 
 
 def verify_against_disk(repo: Path, entries: Sequence[CommitEntry]) -> Verification:
@@ -467,15 +450,9 @@ def render_text(
     out.append(paint("═" * width, "dim"))
     out.append(paint("summary", "bold", "teal"))
     rows = [
-        (
-            "commits scanned",
-            f"{summary.commits}  ({summary.active_commits} with activity, {summary.merges} merges)",
-        ),
+        ("commits scanned", f"{summary.commits}  ({summary.active_commits} with activity, {summary.merges} merges)"),
         ("files added", f"{summary.added}  ({summary.unique_added} distinct paths)"),
-        (
-            "files removed",
-            f"{summary.removed}  ({summary.unique_removed} distinct paths)",
-        ),
+        ("files removed", f"{summary.removed}  ({summary.unique_removed} distinct paths)"),
         ("net", f"{summary.net:+d}"),
     ]
     label_width = max(len(label) for label, _ in rows)
@@ -553,13 +530,7 @@ def write_csv(path: Path, entries: Sequence[CommitEntry]) -> None:
                     ])
 
 
-def write_markdown(
-    path: Path,
-    repo: Path,
-    revision: str,
-    entries: Sequence[CommitEntry],
-    summary: Summary,
-) -> None:
+def write_markdown(path: Path, repo: Path, revision: str, entries: Sequence[CommitEntry], summary: Summary) -> None:
     from dh import atomic_write
 
     path.parent.mkdir(parents=True, exist_ok=True)
@@ -612,11 +583,7 @@ def parse_args(argv: Optional[Sequence[str]] = None) -> argparse.Namespace:
         formatter_class=argparse.RawDescriptionHelpFormatter,
     )
     parser.add_argument(
-        "repo",
-        nargs="?",
-        type=Path,
-        default=Path.cwd(),
-        help="any path inside the repository (default: cwd)",
+        "repo", nargs="?", type=Path, default=Path.cwd(), help="any path inside the repository (default: cwd)"
     )
     parser.add_argument("-r", "--revision", default="HEAD", help="revision or range to walk (default: HEAD)")
     parser.add_argument(
@@ -627,16 +594,10 @@ def parse_args(argv: Optional[Sequence[str]] = None) -> argparse.Namespace:
         help="diff-tree: one batched git call (fast); walk: check out each commit and rglob it (paranoid)",
     )
     parser.add_argument(
-        "-f",
-        "--first-parent",
-        action="store_true",
-        help="follow only the first parent of merge commits",
+        "-f", "--first-parent", action="store_true", help="follow only the first parent of merge commits"
     )
     parser.add_argument(
-        "-n",
-        "--no-diff-merges",
-        action="store_true",
-        help="report no changes for merge commits at all",
+        "-n", "--no-diff-merges", action="store_true", help="report no changes for merge commits at all"
     )
     parser.add_argument(
         "-k",
@@ -645,10 +606,7 @@ def parse_args(argv: Optional[Sequence[str]] = None) -> argparse.Namespace:
         help="let git detect renames (they are still exploded into a removal plus an addition)",
     )
     parser.add_argument(
-        "-N",
-        "--no-verify",
-        action="store_true",
-        help="skip the pathlib cross-check against the working tree",
+        "-N", "--no-verify", action="store_true", help="skip the pathlib cross-check against the working tree"
     )
     parser.add_argument("-j", "--json", type=Path, metavar="FILE", help="write a JSON report")
     parser.add_argument("-c", "--csv", type=Path, metavar="FILE", help="write a CSV report")
@@ -662,12 +620,7 @@ def parse_args(argv: Optional[Sequence[str]] = None) -> argparse.Namespace:
         help="paths printed per commit in the console ledger (default: 25)",
     )
     parser.add_argument(
-        "-t",
-        "--top",
-        type=int,
-        default=8,
-        metavar="N",
-        help="rows in the hot-directory and churn tables (default: 8)",
+        "-t", "--top", type=int, default=8, metavar="N", help="rows in the hot-directory and churn tables (default: 8)"
     )
     parser.add_argument("-o", "--no-color", action="store_true", help="never emit ANSI escapes")
     parser.add_argument("-q", "--quiet", action="store_true", help="no progress on stderr")
@@ -728,14 +681,7 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
 
     print(
         render_text(
-            repo,
-            args.revision,
-            args.mode,
-            entries,
-            summary,
-            verification,
-            max_files=args.max_files,
-            paint=paint,
+            repo, args.revision, args.mode, entries, summary, verification, max_files=args.max_files, paint=paint
         )
     )
 

@@ -1,8 +1,10 @@
 #!/data/data/com.termux/files/usr/bin/env python
 """
-Read package names from x11.txt, run `dpkg-query --listfiles <pkg>` for each,
-filter out directories (dpkg marks dirs with a trailing '/'), deduplicate,
-and write a flat sorted unique file list to x11_files.txt.
+Read package names from x11.txt, run `dpkg-query --listfiles <pkg>`
+for each, filter out directories (dpkg marks dirs with a trailing
+'/'), deduplicate, and write a flat sorted unique file list to
+x11_files.txt.
+
 """
 
 import subprocess
@@ -15,11 +17,7 @@ OUTPUT_FILE = Path("list.txt")
 
 def list_pkg_files(pkg: str):
     """Return (stdout_lines, returncode, stderr_text) for dpkg-query --listfiles."""
-    proc = subprocess.run(
-        ["dpkg-query", "--listfiles", pkg],
-        capture_output=True,
-        text=True,
-    )
+    proc = subprocess.run(["dpkg-query", "--listfiles", pkg], capture_output=True, text=True)
     return proc.stdout.splitlines(), proc.returncode, proc.stderr.strip()
 
 
@@ -70,10 +68,7 @@ def main() -> int:
         for f in sorted(unique_files):
             out.write(f + "\n")
 
-    print(
-        f"\nWrote {OUTPUT_FILE}: {len(unique_files)} unique files from {len(pkgs)} packages.",
-        file=sys.stderr,
-    )
+    print(f"\nWrote {OUTPUT_FILE}: {len(unique_files)} unique files from {len(pkgs)} packages.", file=sys.stderr)
     if missing:
         print(f"Packages with errors ({len(missing)}):", file=sys.stderr)
         for p in missing:

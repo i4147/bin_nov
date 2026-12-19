@@ -37,12 +37,7 @@ np: Any = None
 ski_io: Any = None
 ski_color: Any = None
 Image: Any = None
-_HAS: dict[str, bool] = {
-    "cv2": False,
-    "skimage": False,
-    "pillow": False,
-    "imagemagick": False,
-}
+_HAS: dict[str, bool] = {"cv2": False, "skimage": False, "pillow": False, "imagemagick": False}
 try:
     import cv2 as _cv2
     import numpy as _np
@@ -77,18 +72,7 @@ TARGET_EXTS: dict[str, set[str]] = {
     "cv2": {".jpg", ".jpeg", ".png", ".bmp", ".tiff", ".tif", ".webp"},
     "skimage": {".jpg", ".jpeg", ".png", ".bmp", ".tiff", ".tif"},
     "pillow": {".jpg", ".jpeg", ".png", ".bmp", ".tiff", ".tif", ".webp", ".gif"},
-    "imagemagick": {
-        ".jpg",
-        ".jpeg",
-        ".png",
-        ".bmp",
-        ".tiff",
-        ".tif",
-        ".webp",
-        ".gif",
-        ".avif",
-        ".heic",
-    },
+    "imagemagick": {".jpg", ".jpeg", ".png", ".bmp", ".tiff", ".tif", ".webp", ".gif", ".avif", ".heic"},
 }
 PRIORITY: tuple[str, str, str, str] = ("cv2", "skimage", "pillow", "imagemagick")
 
@@ -120,11 +104,7 @@ def unique_path(path: Path) -> Path:
         n += 1
 
 
-def collect_images(
-    paths: Sequence[Path],
-    exts: Sequence[str],
-    recursive: bool,
-) -> list[Path]:
+def collect_images(paths: Sequence[Path], exts: Sequence[str], recursive: bool) -> list[Path]:
 
     found: list[Path] = []
     ext_set = {e.lower() if e.startswith(".") else f".{e.lower()}" for e in exts}
@@ -182,10 +162,7 @@ def process_cv2(src: Path, dst: Path, quality: int, to_ext: str) -> bool:
     if to_ext in (".jpg", ".jpeg"):
         params = [int(cv2.IMWRITE_JPEG_QUALITY), quality]
     elif to_ext == ".png":
-        params = [
-            int(cv2.IMWRITE_PNG_COMPRESSION),
-            max(0, min(9, (100 - quality) // 10)),
-        ]
+        params = [int(cv2.IMWRITE_PNG_COMPRESSION), max(0, min(9, (100 - quality) // 10))]
     elif to_ext == ".webp":
         params = [int(cv2.IMWRITE_WEBP_QUALITY), quality]
     return bool(cv2.imwrite(str(dst), final, params))
@@ -271,12 +248,7 @@ def process_imagemagick(src: Path, dst: Path, quality: int, to_ext: str) -> bool
 
 
 def process_file(
-    path: str | Path,
-    backend: str,
-    to_ext: str = ".jpg",
-    quality: int = 95,
-    keep: bool = False,
-    force: bool = False,
+    path: str | Path, backend: str, to_ext: str = ".jpg", quality: int = 95, keep: bool = False, force: bool = False
 ) -> tuple[str, Optional[int], Optional[int]]:
 
     from dh import fsz
@@ -313,11 +285,7 @@ def process_file(
     if not keep:
         with contextlib.suppress(OSError):
             path.unlink()
-    return (
-        f"ok: {path.name} → {out.name} ({fsz(before)} → {fsz(after)})",
-        before,
-        after,
-    )
+    return (f"ok: {path.name} → {out.name} ({fsz(before)} → {fsz(after)})", before, after)
 
 
 def parse_args(argv: Optional[Sequence[str]] = None) -> argparse.Namespace:
@@ -329,12 +297,7 @@ def parse_args(argv: Optional[Sequence[str]] = None) -> argparse.Namespace:
         formatter_class=argparse.RawDescriptionHelpFormatter,
         epilog=f"installed backends: {installed_str}",
     )
-    p.add_argument(
-        "paths",
-        nargs="*",
-        type=Path,
-        help="files or directories (default: current dir)",
-    )
+    p.add_argument("paths", nargs="*", type=Path, help="files or directories (default: current dir)")
     p.add_argument(
         "-b",
         "--backend",
@@ -343,39 +306,13 @@ def parse_args(argv: Optional[Sequence[str]] = None) -> argparse.Namespace:
         metavar="NAME",
         help=f"force backend (default: auto). installed: {installed_str}",
     )
+    p.add_argument("-o", "--to", default="jpg", metavar="EXT", help="output format/extension (default: jpg)")
     p.add_argument(
-        "-o",
-        "--to",
-        default="jpg",
-        metavar="EXT",
-        help="output format/extension (default: jpg)",
+        "-q", "--quality", type=int, default=95, metavar="Q", help="quality 1-100 where applicable (default 95)"
     )
-    p.add_argument(
-        "-q",
-        "--quality",
-        type=int,
-        default=95,
-        metavar="Q",
-        help="quality 1-100 where applicable (default 95)",
-    )
-    p.add_argument(
-        "-r",
-        "--recursive",
-        action="store_true",
-        help="recurse into directories",
-    )
-    p.add_argument(
-        "-k",
-        "--keep",
-        action="store_true",
-        help="keep original files",
-    )
-    p.add_argument(
-        "-f",
-        "--force",
-        action="store_true",
-        help="overwrite existing targets / convert already-matching",
-    )
+    p.add_argument("-r", "--recursive", action="store_true", help="recurse into directories")
+    p.add_argument("-k", "--keep", action="store_true", help="keep original files")
+    p.add_argument("-f", "--force", action="store_true", help="overwrite existing targets / convert already-matching")
     p.add_argument(
         "-e",
         "--ext",
@@ -384,30 +321,15 @@ def parse_args(argv: Optional[Sequence[str]] = None) -> argparse.Namespace:
         metavar="EXT",
         help="extra source extension to include (can repeat)",
     )
-    p.add_argument(
-        "-v",
-        "--verbose",
-        action="store_true",
-        help="print per-file results",
-    )
-    p.add_argument(
-        "-d",
-        "--dry-run",
-        action="store_true",
-        help="list files that would be processed and exit",
-    )
+    p.add_argument("-v", "--verbose", action="store_true", help="print per-file results")
+    p.add_argument("-d", "--dry-run", action="store_true", help="list files that would be processed and exit")
     p.add_argument(
         "-l",
         "--list-targets",
         action="store_true",
         help="print available target extensions for selected/auto backend and exit",
     )
-    p.add_argument(
-        "-L",
-        "--list-backends",
-        action="store_true",
-        help="print installed backends and exit",
-    )
+    p.add_argument("-L", "--list-backends", action="store_true", help="print installed backends and exit")
     return p.parse_args(argv)
 
 
@@ -427,10 +349,7 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
         if args.backend:
             print(f"error: backend '{args.backend}' is not installed", file=sys.stderr)
         else:
-            print(
-                "error: no image backend available (need cv2 / skimage / pillow / imagemagick)",
-                file=sys.stderr,
-            )
+            print("error: no image backend available (need cv2 / skimage / pillow / imagemagick)", file=sys.stderr)
         return 2
     available_targets = TARGET_EXTS.get(backend, set())
     if args.list_targets:
@@ -469,12 +388,7 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     size_before = gsz(cwd) if not args.paths else 0
     results: list[tuple[str, Optional[int], Optional[int]]] = []
     worker: Callable = lambda p: process_file(
-        p,
-        backend=backend,
-        to_ext=to_ext,
-        quality=quality,
-        keep=args.keep,
-        force=args.force,
+        p, backend=backend, to_ext=to_ext, quality=quality, keep=args.keep, force=args.force
     )
     if jobs == 1:
         for f in files:

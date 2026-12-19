@@ -41,10 +41,7 @@ class PackageUpdateChecker:
                 self.processed_packages = {}
 
     def save_state(self):
-        state = {
-            "last_updated": datetime.now().isoformat(),
-            "processed_packages": self.processed_packages,
-        }
+        state = {"last_updated": datetime.now().isoformat(), "processed_packages": self.processed_packages}
         try:
             with open(self.json_file, "w") as f:
                 json.dump(state, f, indent=2)
@@ -85,11 +82,7 @@ class PackageUpdateChecker:
                                 break
                     if not download_url:
                         download_url = data["info"].get("home_page") or data["info"].get("project_url")
-                    return {
-                        "latest_version": latest_version,
-                        "download_url": download_url,
-                        "pypi_name": name,
-                    }
+                    return {"latest_version": latest_version, "download_url": download_url, "pypi_name": name}
             except requests.RequestException as e:
                 print(f"  ⚠️  Network error for {name}: {e}")
                 continue

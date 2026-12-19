@@ -100,12 +100,7 @@ def _stat_to_node(p: Path, st: os.stat_result, is_dir: bool) -> dict[str, Any]:
 
 
 def scan_subtree(
-    path_str: str,
-    root_dev: int,
-    one_filesystem: bool,
-    follow_symlinks: bool,
-    exclude: tuple[str, ...],
-    verbosity: int,
+    path_str: str, root_dev: int, one_filesystem: bool, follow_symlinks: bool, exclude: tuple[str, ...], verbosity: int
 ) -> dict[str, Any]:
 
     log = logger
@@ -120,18 +115,7 @@ def scan_subtree(
         except OSError as exc:
             counter["errors"] += 1
             log.debug("lstat failed on {}: {}", p, exc)
-            return {
-                "n": p.name,
-                "d": False,
-                "s": 0,
-                "b": 0,
-                "e": True,
-                "dev": 0,
-                "ino": 0,
-                "l": 1,
-                "m": 0.0,
-                "c": None,
-            }
+            return {"n": p.name, "d": False, "s": 0, "b": 0, "e": True, "dev": 0, "ino": 0, "l": 1, "m": 0.0, "c": None}
         is_dir = stat.S_ISDIR(st.st_mode)
         if stat.S_ISLNK(st.st_mode) and follow_symlinks:
             try:
@@ -273,12 +257,7 @@ def aggregate(node: Node) -> tuple[int, int, int]:
 
 
 def parallel_scan(
-    root: Path,
-    *,
-    one_filesystem: bool,
-    follow_symlinks: bool,
-    exclude: tuple[str, ...],
-    verbosity: int,
+    root: Path, *, one_filesystem: bool, follow_symlinks: bool, exclude: tuple[str, ...], verbosity: int
 ) -> Node:
 
     from dh import MAX_WORKERS
@@ -319,15 +298,7 @@ def parallel_scan(
         for entry in top_entries:
             LOG.debug("apply_async -> {}", entry)
             ar = pool.apply_async(
-                scan_subtree,
-                args=(
-                    str(entry),
-                    root_dev,
-                    one_filesystem,
-                    follow_symlinks,
-                    exclude,
-                    verbosity,
-                ),
+                scan_subtree, args=(str(entry), root_dev, one_filesystem, follow_symlinks, exclude, verbosity)
             )
             results.append((entry, ar))
         pool.close()
@@ -378,11 +349,7 @@ def parallel_scan(
     LOG.info("  errors      : {}", fmt_count(totals["errors"]))
     LOG.info("  apparent    : {}", fmt_size(root_node.size))
     LOG.info("  disk usage  : {}", fmt_size(root_node.dsize))
-    LOG.info(
-        "  elapsed     : {}s ({} items/s)",
-        elapsed,
-        root_node.items / max(elapsed, 1e-9),
-    )
+    LOG.info("  elapsed     : {}s ({} items/s)", elapsed, root_node.items / max(elapsed, 1e-9))
     LOG.info("=" * 72)
     return root_node
 
@@ -411,12 +378,7 @@ def export_json(root: Node, out: Path) -> None:
             return d
         return [d, *(enc(c) for c in n.children)]
 
-    payload = [
-        1,
-        2,
-        {"progname": PROGNAME, "progver": __version__, "timestamp": int(time.time())},
-        enc(root),
-    ]
+    payload = [1, 2, {"progname": PROGNAME, "progver": __version__, "timestamp": int(time.time())}, enc(root)]
     atomic_write(out, json.dumps(payload, separators=(",", ":")), encoding="utf-8")
     LOG.info("export finished: {} ({})", out, fmt_size(out.stat().st_size))
 
@@ -698,13 +660,7 @@ class Browser:
     def confirm(self, scr: Any, question: str) -> bool:
 
         h, w = scr.getmaxyx()
-        scr.addnstr(
-            h - 1,
-            0,
-            (question + "  [y/N] ").ljust(w)[:w],
-            w,
-            curses.color_pair(4) | curses.A_BOLD,
-        )
+        scr.addnstr(h - 1, 0, (question + "  [y/N] ").ljust(w)[:w], w, curses.color_pair(4) | curses.A_BOLD)
         scr.refresh()
         return scr.getch() in (ord("y"), ord("Y"))
 
@@ -754,22 +710,12 @@ class Browser:
         target = self.cur.path
         h, w = scr.getmaxyx()
         scr.addnstr(
-            h - 1,
-            0,
-            f" rescanning {target} with {MAX_WORKERS} workers ... ".ljust(w)[:w],
-            w,
-            curses.color_pair(1),
+            h - 1, 0, f" rescanning {target} with {MAX_WORKERS} workers ... ".ljust(w)[:w], w, curses.color_pair(1)
         )
         scr.refresh()
         LOG.info("rescan requested for {}", target)
         try:
-            new = parallel_scan(
-                target,
-                one_filesystem=False,
-                follow_symlinks=False,
-                exclude=(),
-                verbosity=2,
-            )
+            new = parallel_scan(target, one_filesystem=False, follow_symlinks=False, exclude=(), verbosity=2)
         except SystemExit as exc:
             self.message = f" rescan failed: {exc} "
             return
@@ -789,36 +735,13 @@ class Browser:
 def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
 
     ap = argparse.ArgumentParser(
-        prog=PROGNAME,
-        description="ncdu2 - NCurses Disk Usage v2 (Python 3.12, pathlib, 8 workers)",
+        prog=PROGNAME, description="ncdu2 - NCurses Disk Usage v2 (Python 3.12, pathlib, 8 workers)"
     )
     ap.add_argument("path", nargs="?", default=".", type=Path, help="directory to scan")
-    ap.add_argument(
-        "-o",
-        "--output",
-        type=Path,
-        metavar="FILE",
-        help="export to ncdu JSON v2 and exit (no UI)",
-    )
-    ap.add_argument(
-        "-f",
-        "--file",
-        type=Path,
-        metavar="FILE",
-        help="load a previous export instead of scanning",
-    )
-    ap.add_argument(
-        "-x",
-        "--one-file-system",
-        action="store_true",
-        help="do not cross filesystem boundaries",
-    )
-    ap.add_argument(
-        "-L",
-        "--follow-symlinks",
-        action="store_true",
-        help="follow symlinks (dangerous: loops)",
-    )
+    ap.add_argument("-o", "--output", type=Path, metavar="FILE", help="export to ncdu JSON v2 and exit (no UI)")
+    ap.add_argument("-f", "--file", type=Path, metavar="FILE", help="load a previous export instead of scanning")
+    ap.add_argument("-x", "--one-file-system", action="store_true", help="do not cross filesystem boundaries")
+    ap.add_argument("-L", "--follow-symlinks", action="store_true", help="follow symlinks (dangerous: loops)")
     ap.add_argument(
         "-e",
         "--exclude",
@@ -827,20 +750,9 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
         metavar="NAME",
         help="exclude entries with this exact name (repeatable)",
     )
-    ap.add_argument(
-        "-a",
-        "--apparent-size",
-        action="store_true",
-        help="show apparent size instead of disk usage",
-    )
+    ap.add_argument("-a", "--apparent-size", action="store_true", help="show apparent size instead of disk usage")
     ap.add_argument("-s", "--si", action="store_true", help="use powers of 1000 instead of 1024")
-    ap.add_argument(
-        "-v",
-        "--verbose",
-        action="count",
-        default=1,
-        help="increase verbosity (-v, -vv, -vvv)",
-    )
+    ap.add_argument("-v", "--verbose", action="count", default=1, help="increase verbosity (-v, -vv, -vvv)")
     ap.add_argument("-q", "--quiet", action="store_true", help="only warnings/errors")
     ap.add_argument(
         "-l",
@@ -850,14 +762,7 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
         help="log file used while the TUI is active (default: ncdu2.log)",
     )
     ap.add_argument("-n", "--no-ui", action="store_true", help="scan, print a summary, exit")
-    ap.add_argument(
-        "-t",
-        "--top",
-        type=int,
-        default=20,
-        metavar="N",
-        help="with --no-ui: show the N largest entries",
-    )
+    ap.add_argument("-t", "--top", type=int, default=20, metavar="N", help="with --no-ui: show the N largest entries")
     ap.add_argument("-V", "--version", action="version", version=f"{PROGNAME} {__version__}")
     return ap.parse_args(argv)
 

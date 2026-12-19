@@ -124,12 +124,7 @@ Examples:
   %(prog)s --apply
         """,
     )
-    parser.add_argument(
-        "-w",
-        "--write",
-        action="store_true",
-        help="Apply the renames (default is dry-run)",
-    )
+    parser.add_argument("-w", "--write", action="store_true", help="Apply the renames (default is dry-run)")
     parser.add_argument("--no-recursive", action="store_true", help="Don't process subdirectories")
     args = parser.parse_args()
     cwd = Path.cwd()

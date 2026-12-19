@@ -147,13 +147,7 @@ class PathRenamer:
             num_str = str(num).zfill(padding)
             if hasattr(self.args, "format") and self.args.format:
                 fmt = self.args.format
-                stem = fmt.format(
-                    template=self.args.template,
-                    number=num,
-                    number_str=num_str,
-                    original=stem,
-                    ext=ext,
-                )
+                stem = fmt.format(template=self.args.template, number=num, number_str=num_str, original=stem, ext=ext)
             else:
                 stem = f"{self.args.template}{num_str}"
         if hasattr(self.args, "prefix") and self.args.prefix:
@@ -316,13 +310,7 @@ def main() -> int:
     parser = argparse.ArgumentParser(description="Advanced File Renamer")
     parser.add_argument("paths", nargs="*", default=["."], help="Target paths")
     parser.add_argument("-r", "--remove", metavar="STRING", help="Remove string")
-    parser.add_argument(
-        "-s",
-        "--replace",
-        nargs=2,
-        metavar=("STR1", "STR2"),
-        help="Replace STR1 with STR2",
-    )
+    parser.add_argument("-s", "--replace", nargs=2, metavar=("STR1", "STR2"), help="Replace STR1 with STR2")
     parser.add_argument("-t", "--template", metavar="NAME", help="Rename using template")
     parser.add_argument("-E", "--regex", action="store_true", help="Treat patterns as regex")
     parser.add_argument("-i", "--ignore-case", action="store_true", help="Case-insensitive matching")
@@ -351,12 +339,7 @@ def main() -> int:
     parser.add_argument("-c", "--camel", action="store_true", help="Convert to camel case")
     parser.add_argument("-R", "--trim", action="store_true", help="Trim whitespace")
     parser.add_argument("-C", "--collapse-spaces", action="store_true", help="Collapse multiple spaces")
-    parser.add_argument(
-        "-P",
-        "--spaces-to-underscores",
-        action="store_true",
-        help="Convert spaces to underscores",
-    )
+    parser.add_argument("-P", "--spaces-to-underscores", action="store_true", help="Convert spaces to underscores")
     parser.add_argument("-O", "--normalize-unicode", action="store_true", help="Normalize unicode")
     parser.add_argument("-M", "--remove-diacritics", action="store_true", help="Remove diacritics")
     parser.add_argument("-A", "--ascii", action="store_true", help="Convert to ASCII")
@@ -372,10 +355,7 @@ def main() -> int:
     parser.add_argument("-G", "--padding", type=int, default=3, help="Number padding")
     parser.add_argument("--format", help="Custom format string")
     parser.add_argument(
-        "--sort",
-        choices=["name", "mtime", "size", "random", "natural"],
-        default="name",
-        help="Sort order",
+        "--sort", choices=["name", "mtime", "size", "random", "natural"], default="name", help="Sort order"
     )
     parser.add_argument("-V", "--reverse", action="store_true", help="Reverse sort order")
     parser.add_argument("-y", "--dry-run", action="store_true", help="Dry run mode")

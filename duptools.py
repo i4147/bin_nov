@@ -4,26 +4,22 @@ dupe_tool.py — find, delete, or symlink duplicate files.
 
 Merges these originals into one CLI:
 
-    dupf.py       ->  report
-    findupy.py    ->  report --algorithm sha256 --json out.json
-    xordup.py     ->  report --algorithm xorhash           (or  delete --algorithm xorhash)
-    dupefix.py    ->  delete
-    dupfx.py      ->  delete --keep newest --quick-hash
-    fsimz.py      ->  delete --algorithm ppdeep
-    dedupsym.py   ->  symlink --stash-dir ~/dups
-    symdups.py    ->  symlink                              (and   restore )
+dupf.py -> report findupy.py -> report --algorithm sha256 --json
+out.json xordup.py -> report --algorithm xorhash (or delete
+--algorithm xorhash) dupefix.py -> delete dupfx.py -> delete --keep
+newest --quick-hash fsimz.py -> delete --algorithm ppdeep dedupsym.py
+-> symlink --stash-dir ~/dups symdups.py -> symlink (and restore )
 
-Usage examples
---------------
-    python dupe_tool.py report -d ./photos
-    python dupe_tool.py report --algorithm sha256 --json dups.json
-    python dupe_tool.py delete -d ./downloads --dry-run
-    python dupe_tool.py delete -d ./downloads --keep newest --quick-hash --trash
-    python dupe_tool.py symlink -d ./data --stash-dir ~/dups
-    python dupe_tool.py restore --manifest ~/.symlink_backup.json
+Usage examples -------------- python dupe_tool.py report -d ./photos
+python dupe_tool.py report --algorithm sha256 --json dups.json python
+dupe_tool.py delete -d ./downloads --dry-run python dupe_tool.py
+delete -d ./downloads --keep newest --quick-hash --trash python
+dupe_tool.py symlink -d ./data --stash-dir ~/dups python dupe_tool.py
+restore --manifest ~/.symlink_backup.json
 
-Third-party packages (all optional — fall back to stdlib):
-    xxhash, tqdm, ppdeep, xorhash, loguru
+Third-party packages (all optional — fall back to stdlib): xxhash,
+tqdm, ppdeep, xorhash, loguru
+
 """
 
 from __future__ import annotations
@@ -72,14 +68,7 @@ CHUNK_SIZE = 8192
 BIG_CHUNK_SIZE = 32768
 QUICK_HEAD = 4096
 DEFAULT_WORKERS = 8
-DEFAULT_EXCLUDES = (
-    ".git",
-    "__pycache__",
-    ".mypy_cache",
-    ".ruff_cache",
-    ".venv",
-    "node_modules",
-)
+DEFAULT_EXCLUDES = (".git", "__pycache__", ".mypy_cache", ".ruff_cache", ".venv", "node_modules")
 DEFAULT_SYMLINK_MANIFEST = Path.home() / ".symlink_backup.json"
 DEFAULT_STASH_DIR = Path.home() / "dups"
 
@@ -189,12 +178,7 @@ def quick_hash(path: Path, head: int = QUICK_HEAD) -> Optional[str]:
 
 
 def collect_files(
-    root: Path,
-    *,
-    recursive: bool,
-    follow_symlinks: bool,
-    min_size: int,
-    excludes: Iterable[str],
+    root: Path, *, recursive: bool, follow_symlinks: bool, min_size: int, excludes: Iterable[str]
 ) -> list[Path]:
     exclude_set = set(excludes)
     iterator = root.rglob("*") if recursive else root.iterdir()
@@ -225,12 +209,7 @@ def _quick_worker(path: Path) -> tuple[Path, Optional[str]]:
 
 
 def find_duplicates(
-    files: list[Path],
-    *,
-    algorithm: str,
-    workers: int,
-    quick_first: bool,
-    chunk_size: int,
+    files: list[Path], *, algorithm: str, workers: int, quick_first: bool, chunk_size: int
 ) -> dict[str, list[Path]]:
 
     by_size: dict[int, list[Path]] = defaultdict(list)
@@ -319,11 +298,7 @@ def cmd_report(args: argparse.Namespace) -> int:
     )
     info(f"scanning {len(files)} file(s) under {root}")
     groups = find_duplicates(
-        files,
-        algorithm=args.algorithm,
-        workers=args.workers,
-        quick_first=args.quick_hash,
-        chunk_size=args.chunk_size,
+        files, algorithm=args.algorithm, workers=args.workers, quick_first=args.quick_hash, chunk_size=args.chunk_size
     )
 
     if not groups:
@@ -350,10 +325,7 @@ def cmd_report(args: argparse.Namespace) -> int:
     if args.json:
         out = {h: [str(p) for p in group] for h, group in groups.items()}
         try:
-            Path(args.json).write_text(
-                json.dumps(out, indent=2, ensure_ascii=False),
-                encoding="utf-8",
-            )
+            Path(args.json).write_text(json.dumps(out, indent=2, ensure_ascii=False), encoding="utf-8")
             info(f"Results exported to {args.json}")
         except OSError as e:
             err(f"could not write {args.json}: {e}")
@@ -376,11 +348,7 @@ def cmd_delete(args: argparse.Namespace) -> int:
     )
     info(f"scanning {len(files)} file(s) under {root}")
     groups = find_duplicates(
-        files,
-        algorithm=args.algorithm,
-        workers=args.workers,
-        quick_first=args.quick_hash,
-        chunk_size=args.chunk_size,
+        files, algorithm=args.algorithm, workers=args.workers, quick_first=args.quick_hash, chunk_size=args.chunk_size
     )
     if not groups:
         print("No duplicates found.")
@@ -438,19 +406,11 @@ def cmd_symlink(args: argparse.Namespace) -> int:
     manifest_path = Path(args.manifest).expanduser()
 
     files = collect_files(
-        root,
-        recursive=args.recursive,
-        follow_symlinks=False,
-        min_size=args.min_size,
-        excludes=args.exclude,
+        root, recursive=args.recursive, follow_symlinks=False, min_size=args.min_size, excludes=args.exclude
     )
     info(f"scanning {len(files)} file(s) under {root}")
     groups = find_duplicates(
-        files,
-        algorithm=args.algorithm,
-        workers=args.workers,
-        quick_first=args.quick_hash,
-        chunk_size=args.chunk_size,
+        files, algorithm=args.algorithm, workers=args.workers, quick_first=args.quick_hash, chunk_size=args.chunk_size
     )
     if not groups:
         print("No duplicates found.")
@@ -513,16 +473,9 @@ def cmd_symlink(args: argparse.Namespace) -> int:
             except OSError as e:
                 warn(f"could not symlink {p}: {e}")
                 continue
-            operations.append({
-                "symlink": str(p),
-                "target": str(target_resolved),
-                "size": size,
-            })
+            operations.append({"symlink": str(p), "target": str(target_resolved), "size": size})
 
-        stash_map[str(stashed_path)] = {
-            "hash": h,
-            "originals": [str(p) for p in group],
-        }
+        stash_map[str(stashed_path)] = {"hash": h, "originals": [str(p) for p in group]}
 
     if args.dry_run:
         print("dry-run complete; no changes written.")
@@ -533,10 +486,7 @@ def cmd_symlink(args: argparse.Namespace) -> int:
     manifest["updated"] = time.strftime("%Y-%m-%dT%H:%M:%S")
     try:
         manifest_path.parent.mkdir(parents=True, exist_ok=True)
-        manifest_path.write_text(
-            json.dumps(manifest, indent=2, ensure_ascii=False),
-            encoding="utf-8",
-        )
+        manifest_path.write_text(json.dumps(manifest, indent=2, ensure_ascii=False), encoding="utf-8")
         info(f"manifest written to {manifest_path}")
     except OSError as e:
         err(f"could not write manifest: {e}")
@@ -603,42 +553,22 @@ def _add_scan_args(p: argparse.ArgumentParser, *, recursive_default: bool) -> No
         default=recursive_default,
         help=f"Scan recursively (default: {recursive_default})",
     )
-    p.add_argument(
-        "--no-recursive",
-        dest="recursive",
-        action="store_false",
-        help="Do not scan recursively",
-    )
+    p.add_argument("--no-recursive", dest="recursive", action="store_false", help="Do not scan recursively")
     p.add_argument(
         "--algorithm",
         choices=("xxhash", "blake2b", "sha256", "md5", "xorhash", "ppdeep"),
         default="xxhash",
         help="Hash algorithm (default: xxhash; falls back to blake2b)",
     )
+    p.add_argument("--min-size", type=int, default=1, help="Skip files smaller than N bytes (default: 1)")
     p.add_argument(
-        "--min-size",
-        type=int,
-        default=1,
-        help="Skip files smaller than N bytes (default: 1)",
+        "--workers", type=int, default=DEFAULT_WORKERS, help=f"Parallel hashing workers (default: {DEFAULT_WORKERS})"
     )
     p.add_argument(
-        "--workers",
-        type=int,
-        default=DEFAULT_WORKERS,
-        help=f"Parallel hashing workers (default: {DEFAULT_WORKERS})",
-    )
-    p.add_argument(
-        "--chunk-size",
-        type=int,
-        default=BIG_CHUNK_SIZE,
-        help=f"Read size in bytes (default: {BIG_CHUNK_SIZE})",
+        "--chunk-size", type=int, default=BIG_CHUNK_SIZE, help=f"Read size in bytes (default: {BIG_CHUNK_SIZE})"
     )
     p.add_argument("--follow-symlinks", action="store_true", help="Follow symlinks when scanning")
-    p.add_argument(
-        "--quick-hash",
-        action="store_true",
-        help="Use dupfx.py's head+tail quick-hash pre-filter",
-    )
+    p.add_argument("--quick-hash", action="store_true", help="Use dupfx.py's head+tail quick-hash pre-filter")
     p.add_argument(
         "--exclude",
         nargs="+",
@@ -673,11 +603,7 @@ def build_parser() -> argparse.ArgumentParser:
 
     p = sub.add_parser("delete", help="Delete duplicates, keep one per group")
     _add_scan_args(p, recursive_default=True)
-    p.add_argument(
-        "--dry-run",
-        action="store_true",
-        help="Print what would be deleted without deleting",
-    )
+    p.add_argument("--dry-run", action="store_true", help="Print what would be deleted without deleting")
     p.add_argument(
         "--keep",
         choices=("first", "oldest", "newest"),
@@ -685,36 +611,21 @@ def build_parser() -> argparse.ArgumentParser:
         help="Which file to keep in each group (default: oldest)",
     )
     p.add_argument(
-        "--trash",
-        dest="trash",
-        action="store_true",
-        default=None,
-        help="Move to trash via 'gio' instead of unlink",
+        "--trash", dest="trash", action="store_true", default=None, help="Move to trash via 'gio' instead of unlink"
     )
-    p.add_argument(
-        "--no-trash",
-        dest="trash",
-        action="store_false",
-        help="Always unlink (never use gio trash)",
-    )
+    p.add_argument("--no-trash", dest="trash", action="store_false", help="Always unlink (never use gio trash)")
     p.set_defaults(func=cmd_delete)
 
     p = sub.add_parser("symlink", help="Move master copies to a stash and symlink the rest")
     _add_scan_args(p, recursive_default=True)
-    p.add_argument(
-        "--dry-run",
-        action="store_true",
-        help="Print what would be done without making changes",
-    )
+    p.add_argument("--dry-run", action="store_true", help="Print what would be done without making changes")
     p.add_argument(
         "--stash-dir",
         default=str(DEFAULT_STASH_DIR),
         help=f"Directory to store master copies (default: {DEFAULT_STASH_DIR})",
     )
     p.add_argument(
-        "--manifest",
-        default=str(DEFAULT_SYMLINK_MANIFEST),
-        help=f"Manifest path (default: {DEFAULT_SYMLINK_MANIFEST})",
+        "--manifest", default=str(DEFAULT_SYMLINK_MANIFEST), help=f"Manifest path (default: {DEFAULT_SYMLINK_MANIFEST})"
     )
     p.add_argument(
         "--prefer",
@@ -726,15 +637,9 @@ def build_parser() -> argparse.ArgumentParser:
 
     p = sub.add_parser("restore", help="Reverse the symlink operation from a manifest")
     p.add_argument(
-        "--manifest",
-        default=str(DEFAULT_SYMLINK_MANIFEST),
-        help=f"Manifest path (default: {DEFAULT_SYMLINK_MANIFEST})",
+        "--manifest", default=str(DEFAULT_SYMLINK_MANIFEST), help=f"Manifest path (default: {DEFAULT_SYMLINK_MANIFEST})"
     )
-    p.add_argument(
-        "--dry-run",
-        action="store_true",
-        help="Print what would be done without making changes",
-    )
+    p.add_argument("--dry-run", action="store_true", help="Print what would be done without making changes")
     p.set_defaults(func=cmd_restore)
 
     return parser

@@ -1,7 +1,8 @@
 #!/data/data/com.termux/files/usr/bin/env python
 """
-dupeguru-ng: Modern duplicate file finder with Textual TUI
-Inspired by dupeGuru, rebuilt for Python 3.12+ with Textual 8.2.5
+dupeguru-ng: Modern duplicate file finder with Textual TUI Inspired by
+dupeGuru, rebuilt for Python 3.12+ with Textual 8.2.5
+
 """
 
 from __future__ import annotations
@@ -110,12 +111,8 @@ def fuzzy_match_score(words1: list[str], words2: list[str], similarity_threshold
 
 
 class DuplicateFinder:
-    def __init__(
-        self,
-        scan_mode: str = "contents",  # "filename" or "contents"
-        min_size: int = 0,
-        fuzzy_threshold: float = 80.0,
-    ) -> None:
+    # "filename" or "contents"
+    def __init__(self, scan_mode: str = "contents", min_size: int = 0, fuzzy_threshold: float = 80.0) -> None:
         self.scan_mode = scan_mode
         self.min_size = min_size
         self.fuzzy_threshold = fuzzy_threshold
@@ -142,13 +139,7 @@ class DuplicateFinder:
                 if stat.st_size < self.min_size:
                     continue
 
-                self.files.append(
-                    FileEntry(
-                        path=path,
-                        size=stat.st_size,
-                        filename_normalized=path.name.lower(),
-                    )
-                )
+                self.files.append(FileEntry(path=path, size=stat.st_size, filename_normalized=path.name.lower()))
             except (OSError, PermissionError):
                 continue
 
@@ -199,11 +190,7 @@ class DuplicateFinder:
                     if score >= self.fuzzy_threshold and score < 100:
                         combined = groups[key1] + groups[key2]
                         self.duplicates.append(
-                            DuplicateGroup(
-                                files=combined,
-                                match_score=score,
-                                reason="filename_fuzzy",
-                            )
+                            DuplicateGroup(files=combined, match_score=score, reason="filename_fuzzy")
                         )
 
     def _find_by_contents(self, progress_callback=None) -> None:
@@ -534,9 +521,7 @@ class DupeGuruApp(App):
 
         settings = self.query_one("#settings", ScanSettings)
         self.finder = DuplicateFinder(
-            scan_mode=settings.scan_mode,
-            min_size=settings.min_size,
-            fuzzy_threshold=settings.fuzzy_threshold,
+            scan_mode=settings.scan_mode, min_size=settings.min_size, fuzzy_threshold=settings.fuzzy_threshold
         )
 
         progress_screen = ScanProgress()
@@ -600,11 +585,7 @@ Examples:
     )
 
     parser.add_argument(
-        "path",
-        nargs="?",
-        type=Path,
-        default=Path.cwd(),
-        help="Directory to scan (default: current directory)",
+        "path", nargs="?", type=Path, default=Path.cwd(), help="Directory to scan (default: current directory)"
     )
 
     args = parser.parse_args()

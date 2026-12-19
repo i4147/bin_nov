@@ -1,10 +1,13 @@
 #!/data/data/com.termux/files/usr/bin/env python
 """
-Refactored blank line remover script. This is a parallel file processing tool that recursively
-removes blank lines (and optionally whitespace-only lines) from text files. It uses
-multiprocessing.Pool with a fixed pool of 8 workers, loguru for logging, pathlib for path
-handling, and complete type annotations. The script detects binary files and skips them,
-reports progress, and provides a summary of modified files, removed lines, and errors.
+Refactored blank line remover script.
+This is a parallel file processing tool that recursively removes blank
+lines (and optionally whitespace-only lines) from text files.
+It uses multiprocessing.Pool with a fixed pool of 8 workers, loguru
+for logging, pathlib for path handling, and complete type annotations.
+The script detects binary files and skips them, reports progress, and
+provides a summary of modified files, removed lines, and errors.
+
 """
 
 import argparse
@@ -250,21 +253,11 @@ def main() -> int:
         epilog="\nExamples:\n\n  python blank_remover.py\n\n\n  python blank_remover.py src/ tests/ docs/\n\n\n  python blank_remover.py src/ --space\n\n\n  python blank_remover.py . --show-binary\n        ",
     )
     parser.add_argument(
-        "directories",
-        nargs="*",
-        default=["."],
-        help="Directories to process (default: current directory)",
+        "directories", nargs="*", default=["."], help="Directories to process (default: current directory)"
     )
+    parser.add_argument("-s", "--space", action="store_true", help="Also remove lines containing only whitespace")
     parser.add_argument(
-        "-s",
-        "--space",
-        action="store_true",
-        help="Also remove lines containing only whitespace",
-    )
-    parser.add_argument(
-        "--show-binary",
-        action="store_true",
-        help="Show all skipped binary files instead of just first 5",
+        "--show-binary", action="store_true", help="Show all skipped binary files instead of just first 5"
     )
     parser.add_argument("--no-color", action="store_true", help="Disable ANSI color codes")
     args = parser.parse_args()

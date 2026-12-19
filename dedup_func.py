@@ -1,43 +1,40 @@
 #!/data/data/com.termux/files/usr/bin/env python
 """
-dedup_tool.py — Unified Python duplicate-object detector and refactorer.
+dedup_tool.py — Unified Python duplicate-object detector and
+refactorer.
 
 Merges the behavior of four standalone scripts into a single CLI:
 
-  * dedupfunc.py                    — intra-file duplicate-function finder
-  * dup_detector.py                 — recursive exact + fuzzy duplicate scanner
-  * find_dup_func_class_const.py    — recursive exact duplicate consolidator
-  * remove_duplicate_functions.py   — reference-driven duplicate remover
+* dedupfunc.py — intra-file duplicate-function finder *
+dup_detector.py — recursive exact + fuzzy duplicate scanner *
+find_dup_func_class_const.py — recursive exact duplicate consolidator
+* remove_duplicate_functions.py — reference-driven duplicate remover
 
-Subcommands
------------
-  single       Find / interactively remove duplicate functions in ONE file.
-  scan         Recursively scan a tree; save exact (and optionally fuzzy)
-               duplicate reports as JSON; optionally refactor heavy duplicates
-               into a shared module.
-  consolidate  Recursively find exact duplicate funcs/classes/constants and
-               move them into a shared module while adding imports.
-  prune        Remove functions from target files whose (signature + body)
-               hash matches a function in a reference file.
+Subcommands ----------- single Find / interactively remove duplicate
+functions in ONE file. scan Recursively scan a tree; save exact (and
+optionally fuzzy) duplicate reports as JSON; optionally refactor heavy
+duplicates into a shared module. consolidate Recursively find exact
+duplicate funcs/classes/constants and move them into a shared module
+while adding imports. prune Remove functions from target files whose
+(signature + body) hash matches a function in a reference file.
 
-Equivalent invocations
-----------------------
-  python dedupfunc.py FILE [-r] [--backup]
-      -> python dedup_tool.py single FILE [-r] [--backup]
+Equivalent invocations ---------------------- python dedupfunc.py FILE
+[-r] [--backup] -> python dedup_tool.py single FILE [-r] [--backup]
 
-  python dup_detector.py [-r] [-f]
-      -> python dedup_tool.py scan . [--refactor] [--fuzzy]
+python dup_detector.py [-r] [-f] -> python dedup_tool.py scan .
+[--refactor] [--fuzzy]
 
-  python find_dup_func_class_const.py [-m]
-      -> python dedup_tool.py consolidate . [-m]
+python find_dup_func_class_const.py [-m] -> python dedup_tool.py
+consolidate .
+[-m]
 
-  python remove_duplicate_functions.py REF [TARGETS...] [-a]
-      -> python dedup_tool.py prune REF [TARGETS...] [-a]
+python remove_duplicate_functions.py REF [TARGETS...] [-a] -> python
+dedup_tool.py prune REF [TARGETS...] [-a]
 
-Optional dependencies
----------------------
-  * ssdeep, rapidfuzz  — required only for `scan --fuzzy`
-  * loguru             — optional; nicer log output for `prune`
+Optional dependencies --------------------- * ssdeep, rapidfuzz —
+required only for `scan --fuzzy` * loguru — optional; nicer log output
+for `prune`
+
 """
 
 from __future__ import annotations
@@ -200,9 +197,7 @@ def prompt_keep_choices(groups: dict[str, list[FunctionRecord]]) -> dict[str, in
 
 
 def remove_duplicates_in_file(
-    path: Path,
-    groups: dict[str, list[FunctionRecord]],
-    keep_choices: dict[str, int],
+    path: Path, groups: dict[str, list[FunctionRecord]], keep_choices: dict[str, int]
 ) -> bool:
     try:
         lines = path.read_text(encoding="utf-8").splitlines()
@@ -308,9 +303,7 @@ def _scan_worker(path_str: str) -> list[dict[str, Any]]:
     return extract_objects_from_file(Path(path_str))
 
 
-def find_exact_duplicates(
-    objects: list[dict[str, Any]],
-) -> dict[str, list[dict[str, Any]]]:
+def find_exact_duplicates(objects: list[dict[str, Any]]) -> dict[str, list[dict[str, Any]]]:
     by_hash: dict[str, list[dict[str, Any]]] = defaultdict(list)
     for obj in objects:
         by_hash[obj["content_hash"]].append(obj)
@@ -339,14 +332,7 @@ def save_scan_reports(groups: dict[str, list[dict[str, Any]]], output_dir: Path)
             rec["occurrence_count"] = count
             flat.append(rec)
 
-    flat.sort(
-        key=lambda o: (
-            -o["occurrence_count"],
-            o["object_type"],
-            o["object_name"],
-            o["reference_file"],
-        )
-    )
+    flat.sort(key=lambda o: (-o["occurrence_count"], o["object_type"], o["object_name"], o["reference_file"]))
 
     per_type = {
         "function": "function_duplicates.json",
@@ -363,9 +349,7 @@ def save_scan_reports(groups: dict[str, list[dict[str, Any]]], output_dir: Path)
 
 
 def refactor_to_shared_module(
-    groups: dict[str, list[dict[str, Any]]],
-    shared_module: Path,
-    min_occurrences: int,
+    groups: dict[str, list[dict[str, Any]]], shared_module: Path, min_occurrences: int
 ) -> None:
     content = shared_module.read_text(encoding="utf-8") if shared_module.exists() else ""
     imports_to_add: dict[str, set[str]] = defaultdict(set)
@@ -414,11 +398,7 @@ def refactor_to_shared_module(
     print(f"[+] Refactored {len(imports_to_add)} files.")
 
 
-def find_fuzzy_duplicates(
-    objects: list[dict[str, Any]],
-    output_path: Path,
-    similarity_threshold: float,
-) -> None:
+def find_fuzzy_duplicates(objects: list[dict[str, Any]], output_path: Path, similarity_threshold: float) -> None:
     try:
         import ssdeep  # type: ignore
         from rapidfuzz import fuzz  # type: ignore
@@ -494,17 +474,11 @@ def cmd_scan(args: argparse.Namespace) -> int:
         refactor_to_shared_module(groups, Path(args.shared_module), args.threshold)
 
     if args.fuzzy:
-        find_fuzzy_duplicates(
-            objects,
-            Path(args.output_dir) / "fuzzy_duplicates.json",
-            args.similarity,
-        )
+        find_fuzzy_duplicates(objects, Path(args.output_dir) / "fuzzy_duplicates.json", args.similarity)
     return 0
 
 
-def extract_definitions(
-    path: Path,
-) -> dict[tuple[str, str, str], tuple[str, dict[str, Any]]]:
+def extract_definitions(path: Path) -> dict[tuple[str, str, str], tuple[str, dict[str, Any]]]:
     src, tree = parse_file(path)
     if tree is None:
         return {}
@@ -525,9 +499,7 @@ def extract_definitions(
     return {k: (str(path), rec) for k, rec in found.items()}
 
 
-def _consolidate_worker(
-    path_str: str,
-) -> dict[tuple[str, str, str], tuple[str, dict[str, Any]]]:
+def _consolidate_worker(path_str: str) -> dict[tuple[str, str, str], tuple[str, dict[str, Any]]]:
     return extract_definitions(Path(path_str))
 
 
@@ -666,12 +638,7 @@ def analyze_file_functions(path: Path) -> Optional[dict[str, dict[str, Any]]]:
         if isinstance(node, ast.FunctionDef):
             h = _hash_function(node, lines)
             if h:
-                result[node.name] = {
-                    "name": node.name,
-                    "hash": h,
-                    "lineno": node.lineno,
-                    "end_lineno": node.end_lineno,
-                }
+                result[node.name] = {"name": node.name, "hash": h, "lineno": node.lineno, "end_lineno": node.end_lineno}
     return result
 
 
@@ -793,109 +760,45 @@ def cmd_prune(args: argparse.Namespace) -> int:
 
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
-        prog="dedup_tool.py",
-        description="Unified detector/refactorer for duplicate Python objects.",
+        prog="dedup_tool.py", description="Unified detector/refactorer for duplicate Python objects."
     )
     sub = parser.add_subparsers(dest="command", required=True)
 
-    p = sub.add_parser(
-        "single",
-        help="Find / remove duplicate functions in ONE file (dedupfunc.py).",
-    )
+    p = sub.add_parser("single", help="Find / remove duplicate functions in ONE file (dedupfunc.py).")
     p.add_argument("file", help="Python file to analyze.")
+    p.add_argument("-r", "--remove", action="store_true", help="Interactively remove duplicates (keep one per group).")
     p.add_argument(
-        "-r",
-        "--remove",
-        action="store_true",
-        help="Interactively remove duplicates (keep one per group).",
-    )
-    p.add_argument(
-        "--backup",
-        action="store_true",
-        help="Create a .backup copy before removing (implies removal flow).",
+        "--backup", action="store_true", help="Create a .backup copy before removing (implies removal flow)."
     )
     p.set_defaults(func=cmd_single)
 
-    p = sub.add_parser(
-        "scan",
-        help="Recursive exact/fuzzy duplicate scanner (dup_detector.py).",
-    )
+    p = sub.add_parser("scan", help="Recursive exact/fuzzy duplicate scanner (dup_detector.py).")
     p.add_argument("path", nargs="?", default=".", help="Root path (default: .).")
+    p.add_argument("-o", "--output-dir", default=".", help="Directory for JSON reports (default: .).")
+    p.add_argument("--refactor", action="store_true", help="Move heavy duplicates into the shared module.")
+    p.add_argument("--shared-module", default="utils.py", help="Shared module path for --refactor (default: utils.py).")
     p.add_argument(
-        "-o",
-        "--output-dir",
-        default=".",
-        help="Directory for JSON reports (default: .).",
+        "--threshold", type=int, default=5, help="Refactor only duplicates appearing MORE than N times (default: 5)."
     )
     p.add_argument(
-        "--refactor",
-        action="store_true",
-        help="Move heavy duplicates into the shared module.",
+        "--fuzzy", action="store_true", help="Also compute fuzzy duplicate pairs (requires ssdeep + rapidfuzz)."
     )
-    p.add_argument(
-        "--shared-module",
-        default="utils.py",
-        help="Shared module path for --refactor (default: utils.py).",
-    )
-    p.add_argument(
-        "--threshold",
-        type=int,
-        default=5,
-        help="Refactor only duplicates appearing MORE than N times (default: 5).",
-    )
-    p.add_argument(
-        "--fuzzy",
-        action="store_true",
-        help="Also compute fuzzy duplicate pairs (requires ssdeep + rapidfuzz).",
-    )
-    p.add_argument(
-        "--similarity",
-        type=float,
-        default=50.0,
-        help="Fuzzy similarity threshold in %% (default: 50).",
-    )
-    p.add_argument(
-        "--workers",
-        type=int,
-        default=None,
-        help="Parallel worker count (default: CPU count).",
-    )
+    p.add_argument("--similarity", type=float, default=50.0, help="Fuzzy similarity threshold in %% (default: 50).")
+    p.add_argument("--workers", type=int, default=None, help="Parallel worker count (default: CPU count).")
     p.set_defaults(func=cmd_scan)
 
     p = sub.add_parser(
-        "consolidate",
-        help="Consolidate exact duplicates into a shared module (find_dup_func_class_const.py).",
+        "consolidate", help="Consolidate exact duplicates into a shared module (find_dup_func_class_const.py)."
     )
     p.add_argument("path", nargs="?", default=".", help="Root path (default: .).")
-    p.add_argument(
-        "-m",
-        "--move",
-        action="store_true",
-        help="Actually move duplicates and rewrite imports.",
-    )
-    p.add_argument(
-        "--shared-module",
-        default="dh.py",
-        help="Shared module filename (default: dh.py).",
-    )
-    p.add_argument(
-        "--workers",
-        type=int,
-        default=None,
-        help="Parallel worker count (default: CPU count).",
-    )
+    p.add_argument("-m", "--move", action="store_true", help="Actually move duplicates and rewrite imports.")
+    p.add_argument("--shared-module", default="dh.py", help="Shared module filename (default: dh.py).")
+    p.add_argument("--workers", type=int, default=None, help="Parallel worker count (default: CPU count).")
     p.set_defaults(func=cmd_consolidate)
 
-    p = sub.add_parser(
-        "prune",
-        help="Remove functions matching a reference file (remove_duplicate_functions.py).",
-    )
+    p = sub.add_parser("prune", help="Remove functions matching a reference file (remove_duplicate_functions.py).")
     p.add_argument("reference", help="Reference file (functions to keep).")
-    p.add_argument(
-        "inputs",
-        nargs="*",
-        help="Target files/directories (default: current directory).",
-    )
+    p.add_argument("inputs", nargs="*", help="Target files/directories (default: current directory).")
     p.add_argument("-w", "--write", action="store_true", help="Apply changes (default: dry-run).")
     p.add_argument("--workers", type=int, default=8, help="Parallel worker count (default: 8).")
     p.set_defaults(func=cmd_prune)

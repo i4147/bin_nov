@@ -50,12 +50,7 @@ def get_py_files(target: Path) -> list[Path]:
     return []
 
 
-def compile_single_file(
-    file_path: Path,
-    optimize: int = 0,
-    legacy: bool = False,
-    delete_source: bool = False,
-) -> bool:
+def compile_single_file(file_path: Path, optimize: int = 0, legacy: bool = False, delete_source: bool = False) -> bool:
 
     file_path = Path(file_path)
     if not file_path.exists() or file_path.is_symlink() or ".git" in file_path.parts:
@@ -83,12 +78,7 @@ def cmd_compile(args: argparse.Namespace) -> None:
         print("No Python files found to process")
         return
     if len(py_files) == 1:
-        compile_single_file(
-            py_files[0],
-            optimize=args.optimize,
-            legacy=args.legacy,
-            delete_source=args.delete_source,
-        )
+        compile_single_file(py_files[0], optimize=args.optimize, legacy=args.legacy, delete_source=args.delete_source)
         return
     with ProcessPoolExecutor() as executor:
         futures = [
@@ -130,47 +120,26 @@ def main() -> None:
     parser = argparse.ArgumentParser(description="Unified Python Bytecode Compiler and Disk Space Tracker")
     subparsers = parser.add_subparsers(dest="command", required=True)
     compile_parser = subparsers.add_parser(
-        "compile",
-        help="Compile Python files with custom optimization and output options",
+        "compile", help="Compile Python files with custom optimization and output options"
     )
     compile_parser.add_argument("targets", nargs="*", default=["."], help="Files or directories to compile")
     compile_parser.add_argument(
-        "-o",
-        "--optimize",
-        type=int,
-        choices=[0, 1, 2],
-        default=0,
-        help="Optimization level (0, 1, or 2)",
+        "-o", "--optimize", type=int, choices=[0, 1, 2], default=0, help="Optimization level (0, 1, or 2)"
     )
     compile_parser.add_argument(
-        "-l",
-        "--legacy",
-        action="store_true",
-        help="Create legacy .pyc file beside original file",
+        "-l", "--legacy", action="store_true", help="Create legacy .pyc file beside original file"
     )
     compile_parser.add_argument(
-        "-d",
-        "--delete-source",
-        action="store_true",
-        help="Delete source .py files after compilation",
+        "-d", "--delete-source", action="store_true", help="Delete source .py files after compilation"
     )
     compile_parser.add_argument(
-        "-p",
-        "--pycache-prefix",
-        default="__pycache__",
-        help="Directory prefix for pycache files",
+        "-p", "--pycache-prefix", default="__pycache__", help="Directory prefix for pycache files"
     )
     compile_parser.set_defaults(func=cmd_compile)
     measure_parser = subparsers.add_parser(
-        "measure",
-        help="Compile Python files and report space change in current directory",
+        "measure", help="Compile Python files and report space change in current directory"
     )
-    measure_parser.add_argument(
-        "targets",
-        nargs="*",
-        default=[],
-        help="Specific files or directories to process",
-    )
+    measure_parser.add_argument("targets", nargs="*", default=[], help="Specific files or directories to process")
     measure_parser.add_argument("-P", "--pool-size", type=int, default=8, help="Number of worker processes")
     measure_parser.set_defaults(func=cmd_measure)
     args = parser.parse_args()

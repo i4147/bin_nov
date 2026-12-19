@@ -51,12 +51,7 @@ def main():
         nargs="*",
         help="Пути к файлам или директориям для обработки. Если не указаны, обрабатывается текущая директория.",
     )
-    parser.add_argument(
-        "--output",
-        "-o",
-        default="merged.json",
-        help="output file name",
-    )
+    parser.add_argument("--output", "-o", default="merged.json", help="output file name")
     args = parser.parse_args()
     if not args.input_paths:
         input_paths = ["."]

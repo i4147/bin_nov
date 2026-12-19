@@ -37,18 +37,7 @@ from typing import TYPE_CHECKING, Any
 
 import lz4.frame
 
-DEFAULT_SKIP_EXT: set[str] = {
-    ".gz",
-    ".br",
-    ".xz",
-    ".zst",
-    ".bz2",
-    ".zip",
-    ".whl",
-    ".lz4",
-    ".7z",
-    ".rar",
-}
+DEFAULT_SKIP_EXT: set[str] = {".gz", ".br", ".xz", ".zst", ".bz2", ".zip", ".whl", ".lz4", ".7z", ".rar"}
 DEFAULT_MIN_SIZE: int = 1024
 DEFAULT_CHUNK_SIZE: int = 32768
 DEFAULT_CHUNK_THRESHOLD: int = 524288
@@ -59,11 +48,7 @@ BLOCK_SIZE_MAX: int = lz4.frame.BLOCKSIZE_MAX4MB
 
 def _compress_bytes(data: bytes, level: int, block_size: int, checksum: bool) -> bytes:
     return lz4.frame.compress(
-        data,
-        compression_level=level,
-        block_size=block_size,
-        block_linked=True,
-        content_checksum=checksum,
+        data, compression_level=level, block_size=block_size, block_linked=True, content_checksum=checksum
     )
 
 
@@ -238,13 +223,7 @@ def cmd_compress(args: argparse.Namespace) -> int:
         stats["after"] += new
 
     def _do_folder(d: Path) -> None:
-        ok, msg = tar_compress_folder(
-            d,
-            level=args.level,
-            checksum=checksum,
-            block_size=block_size,
-            keep=args.keep,
-        )
+        ok, msg = tar_compress_folder(d, level=args.level, checksum=checksum, block_size=block_size, keep=args.keep)
         if ok:
             print(f"  + {msg}")
             stats["ok"] += 1
@@ -330,12 +309,7 @@ def build_parser() -> argparse.ArgumentParser:
     )
     sub = p.add_subparsers(dest="command", required=True)
     c = sub.add_parser("compress", help="Compress files and/or folders")
-    c.add_argument(
-        "paths",
-        nargs="*",
-        default=["."],
-        help="Paths to process (default: current directory)",
-    )
+    c.add_argument("paths", nargs="*", default=["."], help="Paths to process (default: current directory)")
     c.add_argument(
         "-m",
         "--mode",
@@ -347,11 +321,7 @@ def build_parser() -> argparse.ArgumentParser:
         "Default: auto",
     )
     c.add_argument(
-        "-l",
-        "--level",
-        type=int,
-        default=DEFAULT_LEVEL,
-        help=f"LZ4 compression level (default: {DEFAULT_LEVEL})",
+        "-l", "--level", type=int, default=DEFAULT_LEVEL, help=f"LZ4 compression level (default: {DEFAULT_LEVEL})"
     )
     c.add_argument(
         "-M",
@@ -374,34 +344,15 @@ def build_parser() -> argparse.ArgumentParser:
         default=DEFAULT_CHUNK_THRESHOLD,
         help=f"File size above which chunked parallel compression is used (default: {DEFAULT_CHUNK_THRESHOLD})",
     )
+    c.add_argument("-r", "--recursive", action="store_true", help="Walk directories recursively (mode=files)")
+    c.add_argument("-k", "--keep", action="store_true", help="Keep original files/folders after successful compression")
     c.add_argument(
-        "-r",
-        "--recursive",
-        action="store_true",
-        help="Walk directories recursively (mode=files)",
-    )
-    c.add_argument(
-        "-k",
-        "--keep",
-        action="store_true",
-        help="Keep original files/folders after successful compression",
-    )
-    c.add_argument(
-        "-s",
-        "--skip-ext",
-        nargs="*",
-        default=None,
-        help="File extensions to skip (default: archive formats)",
+        "-s", "--skip-ext", nargs="*", default=None, help="File extensions to skip (default: archive formats)"
     )
     c.add_argument("-n", "--no-checksum", action="store_true", help="Disable LZ4 content checksum")
     c.set_defaults(func=cmd_compress)
     d = sub.add_parser("decompress", help="Decompress .lz4 and .tar.lz4 files")
-    d.add_argument(
-        "paths",
-        nargs="*",
-        default=["."],
-        help="Paths to process (default: current directory)",
-    )
+    d.add_argument("paths", nargs="*", default=["."], help="Paths to process (default: current directory)")
     d.add_argument("-R", "--recursive", action="store_true", help="Walk directories recursively")
     d.set_defaults(func=cmd_decompress)
     return p

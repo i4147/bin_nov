@@ -35,12 +35,7 @@ def main() -> int:
     if dst.exists():
         print(f"Error: '{dst}' already exists", file=sys.stderr)
         return 1
-    filters = [
-        {
-            "id": py7zr.FILTER_LZMA2,
-            "preset": 9 | lzma.PRESET_EXTREME,
-        }
-    ]
+    filters = [{"id": py7zr.FILTER_LZMA2, "preset": 9 | lzma.PRESET_EXTREME}]
     tmp = dst.with_name(dst.name + ".tmp")
     try:
         with py7zr.SevenZipFile(tmp, "w", filters=filters) as z:

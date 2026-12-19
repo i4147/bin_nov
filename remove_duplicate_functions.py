@@ -1,22 +1,25 @@
 #!/data/data/com.termux/files/usr/bin/env python
 """
-Generate a Python script that removes duplicate top-level functions from Python
-files by comparing them against a reference file. The script should:
+Generate a Python script that removes duplicate top-level functions
+from Python files by comparing them against a reference file.
+The script should:
 
-- Use argparse to accept a reference .py file, zero or more target files/dirs
-  (defaulting to the current directory), and an -a/--apply flag for dry-run vs
-  actual removal.
-- Parse each file with the ast module, extract top-level FunctionDef nodes,
-  and compute an MD5 hash of each function's normalized body plus its argument
-  and return annotations.
-- Normalize bodies by stripping common leading indentation and blank lines.
-- Use multiprocessing.Pool with apply_async and a fixed pool of 8 workers to
-  process target files concurrently (no CLI flags controlling parallelism).
-- Report per-file status (skipped, ok, found, updated, error) using loguru.
-- When applying, delete duplicate functions (including preceding decorators and
-  blank lines) from the bottom of each file upward to keep line numbers valid.
-- Use pathlib exclusively for all path handling, with full type annotations
-  throughout so the code passes a strict type checker.
+- Use argparse to accept a reference .py file, zero or more target
+files/dirs (defaulting to the current directory), and an -a/--apply
+flag for dry-run vs actual removal. - Parse each file with the ast
+module, extract top-level FunctionDef nodes, and compute an MD5 hash
+of each function's normalized body plus its argument and return
+annotations. - Normalize bodies by stripping common leading
+indentation and blank lines. - Use multiprocessing.Pool with
+apply_async and a fixed pool of 8 workers to process target files
+concurrently (no CLI flags controlling parallelism). - Report per-file
+status (skipped, ok, found, updated, error) using loguru. - When
+applying, delete duplicate functions (including preceding decorators
+and blank lines) from the bottom of each file upward to keep line
+numbers valid. - Use pathlib exclusively for all path handling, with
+full type annotations throughout so the code passes a strict type
+checker.
+
 """
 
 from __future__ import annotations
@@ -71,9 +74,7 @@ def compute_function_hash(path: Path, func_node: ast.FunctionDef) -> str | None:
     return hashlib.md5(content.encode()).hexdigest()
 
 
-def extract_top_level_functions(
-    path: Path,
-) -> dict[str, dict[str, Any]] | None:
+def extract_top_level_functions(path: Path) -> dict[str, dict[str, Any]] | None:
     try:
         tree: ast.Module = ast.parse(path.read_text(), filename=str(path))
     except SyntaxError:
@@ -95,11 +96,7 @@ def extract_top_level_functions(
     return functions
 
 
-def process_target_file(
-    target_path: Path,
-    ref_hashes: dict[str, str],
-    apply: bool = False,
-) -> dict[str, Any]:
+def process_target_file(target_path: Path, ref_hashes: dict[str, str], apply: bool = False) -> dict[str, Any]:
     funcs: dict[str, dict[str, Any]] | None = extract_top_level_functions(target_path)
     if funcs is None or not funcs:
         return {"file": target_path, "status": "skipped", "duplicates": []}
@@ -130,18 +127,9 @@ def process_target_file(
                 del lines[start:end]
                 removed.append(dup["name"])
             target_path.write_text("".join(lines))
-            return {
-                "file": target_path,
-                "status": "updated",
-                "duplicates": removed,
-            }
+            return {"file": target_path, "status": "updated", "duplicates": removed}
         except Exception as e:
-            return {
-                "file": target_path,
-                "status": "error",
-                "error": str(e),
-                "duplicates": [],
-            }
+            return {"file": target_path, "status": "error", "error": str(e), "duplicates": []}
 
     return {"file": target_path, "status": "found", "duplicates": duplicates}
 
@@ -174,12 +162,7 @@ def parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
     )
     parser.add_argument("reference", help="Reference file (functions to keep)")
     parser.add_argument("inputs", nargs="*", help="Target files/directories (default: .)")
-    parser.add_argument(
-        "-w",
-        "--write",
-        action="store_true",
-        help="Apply changes (default: dry-run)",
-    )
+    parser.add_argument("-w", "--write", action="store_true", help="Apply changes (default: dry-run)")
     return parser.parse_args(argv)
 
 

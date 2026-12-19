@@ -4,30 +4,29 @@ fmt.py — unified HTML/CSS/JS/JSON formatting tool.
 
 Merges the behaviors of the following scripts into one CLI:
 
-    bightml.py     ->  python fmt.py list-large --min-size-mb 1
-    htmlformat.py  ->  python fmt.py format --tool treesitter [paths...]
-    pret3.py       ->  python fmt.py format --tool jsbeautifier --ext .js .css .html
-    pret4.py       ->  python fmt.py format --tool prettier --move-errors-to error
-    pretp.py       ->  python fmt.py format --tool prettier --npx --progress --executor thread
-    pretret.py     ->  python fmt.py format --tool prettier --translate-path
-    prettify.py    ->  python fmt.py format --tool prettify
-    pypret.py      ->  python fmt.py format --tool jsbeautifier --ext .js .html .css .json
+bightml.py -> python fmt.py list-large --min-size-mb 1 htmlformat.py
+-> python fmt.py format --tool treesitter [paths...] pret3.py ->
+python fmt.py format --tool jsbeautifier --ext .js .css .html pret4.py
+-> python fmt.py format --tool prettier --move-errors-to error
+pretp.py -> python fmt.py format --tool prettier --npx --progress
+--executor thread pretret.py -> python fmt.py format --tool prettier
+--translate-path prettify.py -> python fmt.py format --tool prettify
+pypret.py -> python fmt.py format --tool jsbeautifier --ext .js .html
+.css .json
 
-Third-party packages (installed on demand, only when the matching backend is used):
-    tree-sitter, tree-sitter-html    (--tool treesitter)
-    jsbeautifier                     (--tool jsbeautifier)
-    beautifulsoup4, cssbeautifier, yapf   (--tool prettify)
-    tqdm                             (optional, enables --progress)
-    prettier / npx prettier          (external CLI, --tool prettier)
+Third-party packages (installed on demand, only when the matching
+backend is used): tree-sitter, tree-sitter-html (--tool treesitter)
+jsbeautifier (--tool jsbeautifier) beautifulsoup4, cssbeautifier, yapf
+(--tool prettify) tqdm (optional, enables --progress) prettier / npx
+prettier (external CLI, --tool prettier)
 
-Examples
---------
-    python fmt.py list-large --min-size-mb 2
-    python fmt.py format --tool treesitter src/ --jobs 4
-    python fmt.py format --tool jsbeautifier --ext .js .css .html
-    python fmt.py format --tool prettier --npx --progress
-    python fmt.py format --tool prettier --move-errors-to error --skip-dir error
-    python fmt.py format --tool prettify .
+Examples -------- python fmt.py list-large --min-size-mb 2 python
+fmt.py format --tool treesitter src/ --jobs 4 python fmt.py format
+--tool jsbeautifier --ext .js .css .html python fmt.py format --tool
+prettier --npx --progress python fmt.py format --tool prettier
+--move-errors-to error --skip-dir error python fmt.py format --tool
+prettify .
+
 """
 
 from __future__ import annotations
@@ -49,17 +48,7 @@ LOG = logging.getLogger("fmt")
 
 HTML_EXTS: set[str] = {".html", ".htm", ".xhtml"}
 JSBEAUTIFIER_EXTS: set[str] = {".js", ".css", ".html", ".htm", ".json"}
-PRETTIER_EXTS: set[str] = {
-    ".js",
-    ".css",
-    ".html",
-    ".json",
-    ".mjs",
-    ".cjs",
-    ".ts",
-    ".jsx",
-    ".tsx",
-}
+PRETTIER_EXTS: set[str] = {".js", ".css", ".html", ".json", ".mjs", ".cjs", ".ts", ".jsx", ".tsx"}
 PRETTIFY_EXTS: set[str] = {".html", ".htm", ".css", ".js"}
 
 DEFAULT_EXTS_BY_TOOL: dict[str, set[str]] = {
@@ -111,11 +100,7 @@ def atomic_write(path: Path, text: str) -> bool:
         return False
 
 
-def discover(
-    paths: Sequence[Path],
-    exts: set[str],
-    skip_dir_names: Iterable[str] = (),
-) -> list[Path]:
+def discover(paths: Sequence[Path], exts: set[str], skip_dir_names: Iterable[str] = ()) -> list[Path]:
     seen: set[Path] = set()
     skip = set(skip_dir_names)
     out: list[Path] = []
@@ -164,17 +149,7 @@ def _move_to_error(path: Path, dest_dir: str) -> None:
 
 
 class HtmlTagFormatter:
-    INLINE_TAGS: frozenset[str] = frozenset({
-        "b",
-        "i",
-        "u",
-        "em",
-        "strong",
-        "code",
-        "small",
-        "sub",
-        "sup",
-    })
+    INLINE_TAGS: frozenset[str] = frozenset({"b", "i", "u", "em", "strong", "code", "small", "sub", "sup"})
 
     def __init__(self) -> None:
         try:
@@ -278,21 +253,10 @@ def _beautify_treesitter(path: Path, *, max_bytes: int = 50 * 1024 * 1024) -> Fi
     modified = out != src
     if modified and not atomic_write(path, out):
         return FileResult(path, success=False, error="Failed to write file")
-    return FileResult(
-        path,
-        success=True,
-        modified=modified,
-        bytes_processed=len(src),
-        detail=count,
-    )
+    return FileResult(path, success=True, modified=modified, bytes_processed=len(src), detail=count)
 
 
-def _beautify_jsbeautifier(
-    path: Path,
-    *,
-    indent_size: int = 4,
-    json_indent: int = 4,
-) -> FileResult:
+def _beautify_jsbeautifier(path: Path, *, indent_size: int = 4, json_indent: int = 4) -> FileResult:
     src = read_text(path)
     if src is None:
         return FileResult(path, success=False, error="Failed to read file")
@@ -328,11 +292,7 @@ def _beautify_jsbeautifier(
 
 
 def _beautify_prettier(
-    path: Path,
-    *,
-    use_npx: bool = False,
-    translate_path: bool = False,
-    timeout: int = 300,
+    path: Path, *, use_npx: bool = False, translate_path: bool = False, timeout: int = 300
 ) -> FileResult:
     target = str(path)
     if translate_path:
@@ -346,12 +306,7 @@ def _beautify_prettier(
         before = 0
 
     try:
-        proc = subprocess.run(
-            cmd,
-            capture_output=True,
-            text=True,
-            timeout=timeout,
-        )
+        proc = subprocess.run(cmd, capture_output=True, text=True, timeout=timeout)
     except FileNotFoundError as exc:
         return FileResult(path, success=False, error=f"prettier not found: {exc}")
     except subprocess.TimeoutExpired:
@@ -495,18 +450,9 @@ def _make_worker(args: argparse.Namespace) -> Callable[[Path], FileResult]:
     if tool == "treesitter":
         return partial(_beautify_treesitter, max_bytes=args.max_bytes)
     if tool == "jsbeautifier":
-        return partial(
-            _beautify_jsbeautifier,
-            indent_size=args.indent_size,
-            json_indent=args.json_indent,
-        )
+        return partial(_beautify_jsbeautifier, indent_size=args.indent_size, json_indent=args.json_indent)
     if tool == "prettier":
-        return partial(
-            _beautify_prettier,
-            use_npx=args.npx,
-            translate_path=args.translate_path,
-            timeout=args.timeout,
-        )
+        return partial(_beautify_prettier, use_npx=args.npx, translate_path=args.translate_path, timeout=args.timeout)
     if tool == "prettify":
         return _beautify_prettify
     raise ValueError(f"Unknown tool: {tool}")
@@ -586,34 +532,13 @@ def build_parser() -> argparse.ArgumentParser:
 
     sub = parser.add_subparsers(dest="command", required=True)
 
-    ll = sub.add_parser(
-        "list-large",
-        help="List HTML files larger than a size threshold (bightml.py).",
-    )
-    ll.add_argument(
-        "paths",
-        nargs="*",
-        type=Path,
-        default=None,
-        help="Files or directories to scan (default: $HOME).",
-    )
-    ll.add_argument(
-        "--min-size-mb",
-        type=float,
-        default=1.0,
-        help="Minimum size in MiB (default: 1.0).",
-    )
+    ll = sub.add_parser("list-large", help="List HTML files larger than a size threshold (bightml.py).")
+    ll.add_argument("paths", nargs="*", type=Path, default=None, help="Files or directories to scan (default: $HOME).")
+    ll.add_argument("--min-size-mb", type=float, default=1.0, help="Minimum size in MiB (default: 1.0).")
 
-    fmt = sub.add_parser(
-        "format",
-        help="Beautify / reformat files using the selected backend.",
-    )
+    fmt = sub.add_parser("format", help="Beautify / reformat files using the selected backend.")
     fmt.add_argument(
-        "paths",
-        nargs="*",
-        type=Path,
-        default=None,
-        help="Files or directories to process (default: cwd).",
+        "paths", nargs="*", type=Path, default=None, help="Files or directories to process (default: cwd)."
     )
     fmt.add_argument(
         "--tool",
@@ -621,20 +546,8 @@ def build_parser() -> argparse.ArgumentParser:
         choices=["treesitter", "jsbeautifier", "prettier", "prettify"],
         help="Formatting backend.",
     )
-    fmt.add_argument(
-        "-e",
-        "--ext",
-        nargs="*",
-        default=None,
-        help="Override file extensions (e.g. --ext .js .css).",
-    )
-    fmt.add_argument(
-        "-j",
-        "--jobs",
-        type=int,
-        default=8,
-        help="Number of parallel workers (default: 8).",
-    )
+    fmt.add_argument("-e", "--ext", nargs="*", default=None, help="Override file extensions (e.g. --ext .js .css).")
+    fmt.add_argument("-j", "--jobs", type=int, default=8, help="Number of parallel workers (default: 8).")
     fmt.add_argument(
         "--executor",
         choices=["auto", "process", "thread", "serial"],
@@ -642,27 +555,14 @@ def build_parser() -> argparse.ArgumentParser:
         help="Parallelism strategy (default: auto).",
     )
     fmt.add_argument(
-        "--dry-run",
-        action="store_true",
-        help="List files that would be processed without modifying them.",
+        "--dry-run", action="store_true", help="List files that would be processed without modifying them."
+    )
+    fmt.add_argument("--progress", action="store_true", help="Show a tqdm progress bar (requires tqdm).")
+    fmt.add_argument(
+        "--move-errors-to", default=None, metavar="DIR", help="Move failed files into a DIR next to them (pret4.py)."
     )
     fmt.add_argument(
-        "--progress",
-        action="store_true",
-        help="Show a tqdm progress bar (requires tqdm).",
-    )
-    fmt.add_argument(
-        "--move-errors-to",
-        default=None,
-        metavar="DIR",
-        help="Move failed files into a DIR next to them (pret4.py).",
-    )
-    fmt.add_argument(
-        "--skip-dir",
-        nargs="*",
-        default=None,
-        metavar="NAME",
-        help="Directory names to skip while scanning.",
+        "--skip-dir", nargs="*", default=None, metavar="NAME", help="Directory names to skip while scanning."
     )
 
     # treesitter-only
@@ -674,35 +574,18 @@ def build_parser() -> argparse.ArgumentParser:
     )
 
     # jsbeautifier-only
+    fmt.add_argument("--indent-size", type=int, default=4, help="jsbeautifier: indentation width (default: 4).")
     fmt.add_argument(
-        "--indent-size",
-        type=int,
-        default=4,
-        help="jsbeautifier: indentation width (default: 4).",
-    )
-    fmt.add_argument(
-        "--json-indent",
-        type=int,
-        default=4,
-        help="jsbeautifier: indent for JSON re-serialization (default: 4).",
+        "--json-indent", type=int, default=4, help="jsbeautifier: indent for JSON re-serialization (default: 4)."
     )
 
     # prettier-only
+    fmt.add_argument("--npx", action="store_true", help="prettier: invoke via `npx prettier` (pretp.py).")
     fmt.add_argument(
-        "--npx",
-        action="store_true",
-        help="prettier: invoke via `npx prettier` (pretp.py).",
+        "--translate-path", action="store_true", help="prettier: rewrite /storage/emulated/0 -> /sdcard (pretret.py)."
     )
     fmt.add_argument(
-        "--translate-path",
-        action="store_true",
-        help="prettier: rewrite /storage/emulated/0 -> /sdcard (pretret.py).",
-    )
-    fmt.add_argument(
-        "--timeout",
-        type=int,
-        default=300,
-        help="prettier: per-file subprocess timeout in seconds (default: 300).",
+        "--timeout", type=int, default=300, help="prettier: per-file subprocess timeout in seconds (default: 300)."
     )
 
     return parser

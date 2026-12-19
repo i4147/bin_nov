@@ -68,37 +68,16 @@ def build_parser() -> argparse.ArgumentParser:
         formatter_class=argparse.ArgumentDefaultsHelpFormatter,
     )
     p.add_argument("inputfile", type=Path, help="file whose contents will be appended")
-    p.add_argument(
-        "-e",
-        "--ext",
-        default="md",
-        help="target extension (with or without leading dot)",
-    )
-    p.add_argument(
-        "-d",
-        "--dir",
-        type=Path,
-        default=Path(),
-        help="directory to scan (non-recursive)",
-    )
+    p.add_argument("-e", "--ext", default="md", help="target extension (with or without leading dot)")
+    p.add_argument("-d", "--dir", type=Path, default=Path(), help="directory to scan (non-recursive)")
     p.add_argument(
         "-s",
         "--separator",
         default=DEFAULT_SEPARATOR,
         help="text inserted between existing content and appended payload (escape sequences are interpreted)",
     )
-    p.add_argument(
-        "-D",
-        "--dry-run",
-        action="store_true",
-        help="show what would happen without writing anything",
-    )
-    p.add_argument(
-        "-f",
-        "--fail-on-empty",
-        action="store_true",
-        help="exit non-zero if no target files are found",
-    )
+    p.add_argument("-D", "--dry-run", action="store_true", help="show what would happen without writing anything")
+    p.add_argument("-f", "--fail-on-empty", action="store_true", help="exit non-zero if no target files are found")
     return p
 
 

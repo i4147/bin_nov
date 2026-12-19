@@ -68,10 +68,7 @@ def cmd_find(args: argparse.Namespace) -> int:
     print(f"Found {len(files)} license file(s).")
     if args.truncate:
         if not args.yes:
-            print(
-                "Error: --truncate empties files; add --yes to confirm.",
-                file=sys.stderr,
-            )
+            print("Error: --truncate empties files; add --yes to confirm.", file=sys.stderr)
             return 2
         for path in files:
             atomic_write(path, "", encoding="utf-8")
@@ -203,21 +200,13 @@ def build_parser() -> argparse.ArgumentParser:
     co = sub.add_parser("collect", help="Concatenate licenses into one file")
     co.add_argument("root", nargs="?", type=Path, default=Path.cwd())
     co.add_argument(
-        "-o",
-        "--output",
-        type=Path,
-        default=Path("all2.txt"),
-        help="Bundle path (original: /sdcard/all2.txt)",
+        "-o", "--output", type=Path, default=Path("all2.txt"), help="Bundle path (original: /sdcard/all2.txt)"
     )
     co.set_defaults(handler=cmd_collect)
     st = sub.add_parser("strip-text", help="Remove license blocks from text files")
     st.add_argument("root", nargs="?", type=Path, default=Path.cwd())
     st.add_argument(
-        "-p",
-        "--patterns",
-        type=Path,
-        default=Path("/sdcard/lic"),
-        help="Pattern file (original default: /sdcard/lic)",
+        "-p", "--patterns", type=Path, default=Path("/sdcard/lic"), help="Pattern file (original default: /sdcard/lic)"
     )
     st.add_argument(
         "-b",

@@ -87,24 +87,12 @@ class HTMLMinifier:
         return re.sub(r"<script[^>]*>(.*?)</script>", minify_js, html_str, flags=re.DOTALL)
 
 
-def minify(
-    html_str: str,
-    remove_comments: bool = True,
-    collapse_whitespace: bool = True,
-    **options,
-) -> str:
-    minifier = HTMLMinifier(
-        remove_comments=remove_comments,
-        collapse_whitespace=collapse_whitespace,
-        **options,
-    )
+def minify(html_str: str, remove_comments: bool = True, collapse_whitespace: bool = True, **options) -> str:
+    minifier = HTMLMinifier(remove_comments=remove_comments, collapse_whitespace=collapse_whitespace, **options)
     return minifier.minify(html_str)
 
 
-def process_file(
-    path: str | Path,
-    **options,
-) -> str:
+def process_file(path: str | Path, **options) -> str:
     path = Path(path)
     html_str = path.read_text(encoding="utf-8")
     minified = minify(html_str, **options)

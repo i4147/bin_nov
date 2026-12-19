@@ -98,28 +98,11 @@ def scan(root: Path, follow_symlinks: bool = False) -> Iterator[dict]:
 
 def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     parser = argparse.ArgumentParser(
-        description="Recursively find 64-bit ELF binaries.",
-        formatter_class=argparse.ArgumentDefaultsHelpFormatter,
+        description="Recursively find 64-bit ELF binaries.", formatter_class=argparse.ArgumentDefaultsHelpFormatter
     )
-    parser.add_argument(
-        "directory",
-        nargs="?",
-        default=".",
-        type=Path,
-        help="directory to scan",
-    )
-    parser.add_argument(
-        "-r",
-        "--remove",
-        action="store_true",
-        help="delete each 64-bit ELF binary that is found",
-    )
-    parser.add_argument(
-        "-L",
-        "--follow-symlinks",
-        action="store_true",
-        help="follow symlinks during traversal",
-    )
+    parser.add_argument("directory", nargs="?", default=".", type=Path, help="directory to scan")
+    parser.add_argument("-r", "--remove", action="store_true", help="delete each 64-bit ELF binary that is found")
+    parser.add_argument("-L", "--follow-symlinks", action="store_true", help="follow symlinks during traversal")
     return parser.parse_args(argv)
 
 

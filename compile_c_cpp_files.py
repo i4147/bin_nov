@@ -13,17 +13,9 @@ def compile_file(args):
         cmd = [compiler, str(path), "-o", str(output_path)]
         result = subprocess.run(cmd, capture_output=True, text=True, timeout=60)
         if result.returncode == 0:
-            return (
-                str(path),
-                True,
-                f"✓ Compiled: {path.name} -> {output_path.name}",
-            )
+            return (str(path), True, f"✓ Compiled: {path.name} -> {output_path.name}")
         else:
-            return (
-                str(path),
-                False,
-                f"✗ Failed: {path.name}\n{result.stderr}",
-            )
+            return (str(path), False, f"✗ Failed: {path.name}\n{result.stderr}")
     except subprocess.TimeoutExpired:
         return (str(path), False, f"✗ Timeout: {path.name}")
     except Exception as e:

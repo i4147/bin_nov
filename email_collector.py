@@ -31,12 +31,7 @@ EMAILS_FILENAME: str = "data/emails.csv"
 DOMAINS_FILENAME: str = "data/domains.csv"
 MAX_SEARCH_RESULTS: int = 150
 
-logger.add(
-    "logs/pycrawler.log",
-    rotation="midnight",
-    retention=1,
-    level="DEBUG" if DEBUG else "INFO",
-)
+logger.add("logs/pycrawler.log", rotation="midnight", retention=1, level="DEBUG" if DEBUG else "INFO")
 
 
 class CrawlerDb:

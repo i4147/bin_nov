@@ -63,9 +63,7 @@ MINIMUM_SQLITE_VERSION_FOR_UPSERT: tuple[int, int, int] = (3, 24, 0)
 # ######### ####### ##### ##########
 
 logging.basicConfig(
-    level=logging.INFO,
-    format="%(asctime)s.%(msecs)03d : %(levelname)-5s : %(message)s",
-    datefmt="%Y-%m-%d %H:%M:%S",
+    level=logging.INFO, format="%(asctime)s.%(msecs)03d : %(levelname)-5s : %(message)s", datefmt="%Y-%m-%d %H:%M:%S"
 )
 
 # ######### ###### ######### ##########
@@ -146,6 +144,7 @@ class KeyCode:
 
 
 # Escape sequences mapped to Key names. Covers xterm/vt100 conventions.
+# shift+tab -> tab
 ESCAPE_SEQUENCES: dict[bytes, str] = {
     b"\x1b[A": "up",
     b"\x1b[B": "down",
@@ -161,7 +160,7 @@ ESCAPE_SEQUENCES: dict[bytes, str] = {
     b"\x1b[3~": "delete",
     b"\x1b[5~": "page_up",
     b"\x1b[6~": "page_down",
-    b"\x1b[Z": "tab",  # shift+tab -> tab
+    b"\x1b[Z": "tab",
     b"\x1bOP": "f1",
     b"\x1bOQ": "f2",
     b"\x1bOR": "f3",
@@ -873,10 +872,7 @@ class KeyLoggerApp:
                 pass
 
     def open_sqlite_connection(self) -> None:
-        self.db_connection = sqlite3.connect(
-            self.config.sqlite_file_name,
-            check_same_thread=False,
-        )
+        self.db_connection = sqlite3.connect(self.config.sqlite_file_name, check_same_thread=False)
         self.ensure_sqlite_files_are_owner_only()
         self.db_cursor = self.db_connection.cursor()
         self.pending_sqlite_writes = 0

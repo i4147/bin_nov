@@ -80,12 +80,9 @@ def format_docstring(doc: str, width: int = MAX_LINE) -> str:
 
     lines: list[str] = []
     for sentence in split_sentences(doc):
-        wrapped: list[str] = textwrap.wrap(
-            sentence,
-            width=width,
-            break_long_words=False,
-            break_on_hyphens=False,
-        ) or [""]
+        wrapped: list[str] = textwrap.wrap(sentence, width=width, break_long_words=False, break_on_hyphens=False) or [
+            ""
+        ]
         lines.extend(wrapped)
     return "\n".join(lines)
 
@@ -133,11 +130,7 @@ def remove_module_docstring(path: Path) -> bool:
     return True
 
 
-def process_one(
-    py_file: Path,
-    out_dir: Path,
-    remove: bool,
-) -> tuple[Path, Path | None, dict[str, str] | None, bool]:
+def process_one(py_file: Path, out_dir: Path, remove: bool) -> tuple[Path, Path | None, dict[str, str] | None, bool]:
     from dh import atomic_write
 
     doc: str | None = extract_module_docstring(py_file)
@@ -158,13 +151,7 @@ def process_one(
     return py_file, out_path, json_entry, removed
 
 
-def process(
-    root: Path,
-    out_dir: Path,
-    json_out: bool,
-    remove: bool,
-    workers: int = MAX_WORKERS,
-) -> None:
+def process(root: Path, out_dir: Path, json_out: bool, remove: bool, workers: int = MAX_WORKERS) -> None:
 
     from dh import atomic_write
 
@@ -196,11 +183,7 @@ def process(
     if json_out and json_entries:
         ordered: list[dict[str, str]] = [json_entries[p] for p in sorted(json_entries)]
         json_path: Path = unique_path(out_dir / JSON_INDEX_NAME)
-        atomic_write(
-            json_path,
-            json.dumps(ordered, indent=2, ensure_ascii=False) + "\n",
-            encoding="utf-8",
-        )
+        atomic_write(json_path, json.dumps(ordered, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
         print(f"[+] wrote {json_path.name} ({len(ordered)} entries)")
 
 
@@ -208,39 +191,19 @@ def main() -> None:
 
     parser: argparse.ArgumentParser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
-        "-j",
-        "--json",
-        action="store_true",
-        help="Additionally write a single aggregated modules.json.",
+        "-j", "--json", action="store_true", help="Additionally write a single aggregated modules.json."
     )
     parser.add_argument(
-        "-r",
-        "--remove",
-        action="store_true",
-        help="Remove the module docstring from each source .py file in place.",
+        "-r", "--remove", action="store_true", help="Remove the module docstring from each source .py file in place."
     )
     parser.add_argument(
-        "-R",
-        "--root",
-        type=Path,
-        default=Path.cwd(),
-        help="Directory to scan recursively (default: cwd).",
+        "-R", "--root", type=Path, default=Path.cwd(), help="Directory to scan recursively (default: cwd)."
     )
     parser.add_argument(
-        "-o",
-        "--out-dir",
-        type=Path,
-        default=OUTPUT_DIR,
-        help=f"Output directory (default: {OUTPUT_DIR}).",
+        "-o", "--out-dir", type=Path, default=OUTPUT_DIR, help=f"Output directory (default: {OUTPUT_DIR})."
     )
     args: argparse.Namespace = parser.parse_args()
-    process(
-        args.root.resolve(),
-        args.out_dir,
-        args.json,
-        args.remove,
-        MAX_WORKERS,
-    )
+    process(args.root.resolve(), args.out_dir, args.json, args.remove, MAX_WORKERS)
 
 
 if __name__ == "__main__":

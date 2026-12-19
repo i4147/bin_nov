@@ -4,34 +4,36 @@ pdf_text_extractor.py
 
 Merge of the original scripts:
 
-    pdf2text.py  ->  python pdf_text_extractor.py concat input.pdf
-    pdftotxt.py  ->  python pdf_text_extractor.py split input.pdf
+pdf2text.py -> python pdf_text_extractor.py concat input.pdf
+pdftotxt.py -> python pdf_text_extractor.py split input.pdf
 
 Third-party dependencies used by the original scripts:
 
-    PyPDF2
-    pdfplumber
+PyPDF2 pdfplumber
 
 Install them with:
 
-    pip install PyPDF2 pdfplumber
+pip install PyPDF2 pdfplumber
 
 Usage examples:
 
-    # Concatenate all pages into one text file, using PyPDF2 (original pdf2text.py behavior)
-    python pdf_text_extractor.py concat input.pdf
+# Concatenate all pages into one text file, using PyPDF2 (original
+pdf2text.py behavior) python pdf_text_extractor.py concat input.pdf
 
-    # Concatenate all pages into one text file, using pdfplumber
-    python pdf_text_extractor.py concat input.pdf --engine pdfplumber -o output.txt
+# Concatenate all pages into one text file, using pdfplumber python
+pdf_text_extractor.py concat input.pdf --engine pdfplumber -o
+output.txt
 
-    # Split each page into its own text file, using pdfplumber (original pdftotxt.py behavior)
-    python pdf_text_extractor.py split input.pdf
+# Split each page into its own text file, using pdfplumber (original
+pdftotxt.py behavior) python pdf_text_extractor.py split input.pdf
 
-    # Split each page, choosing a different output directory and engine
-    python pdf_text_extractor.py split input.pdf --output-dir out --engine pypdf2
+# Split each page, choosing a different output directory and engine
+python pdf_text_extractor.py split input.pdf --output-dir out --engine
+pypdf2
 
-    # Split each page, allowing nested output directories
-    python pdf_text_extractor.py split input.pdf --output-dir out/book --parents
+# Split each page, allowing nested output directories python
+pdf_text_extractor.py split input.pdf --output-dir out/book --parents
+
 """
 
 from __future__ import annotations
@@ -85,13 +87,7 @@ def default_split_output_dir(pdf_path: Path) -> Path:
     return Path(pdf_path.stem)
 
 
-def concat_text(
-    pdf_path: Path,
-    output: Optional[Path],
-    engine: str,
-    encoding: str,
-    quiet: bool,
-) -> int:
+def concat_text(pdf_path: Path, output: Optional[Path], engine: str, encoding: str, quiet: bool) -> int:
     if output is None:
         output = default_concat_output(pdf_path)
 
@@ -105,13 +101,7 @@ def concat_text(
 
 
 def split_text(
-    pdf_path: Path,
-    output_dir: Optional[Path],
-    engine: str,
-    encoding: str,
-    pad_width: int,
-    parents: bool,
-    quiet: bool,
+    pdf_path: Path, output_dir: Optional[Path], engine: str, encoding: str, pad_width: int, parents: bool, quiet: bool
 ) -> int:
     if pad_width < 1:
         raise ValueError("--pad-width must be at least 1")
@@ -121,10 +111,7 @@ def split_text(
 
     output_dir.mkdir(parents=parents, exist_ok=True)
 
-    for page_number, text in enumerate(
-        extract_pages(pdf_path, engine, encoding),
-        start=1,
-    ):
+    for page_number, text in enumerate(extract_pages(pdf_path, engine, encoding), start=1):
         page_str = f"{page_number:0{pad_width}d}"
         out_path = output_dir / f"{pdf_path.stem}{page_str}.txt"
 
@@ -138,11 +125,7 @@ def split_text(
 
 def run_concat(args: argparse.Namespace) -> int:
     return concat_text(
-        pdf_path=args.pdf,
-        output=args.output,
-        engine=args.engine,
-        encoding=args.encoding,
-        quiet=args.quiet,
+        pdf_path=args.pdf, output=args.output, engine=args.engine, encoding=args.encoding, quiet=args.quiet
     )
 
 
@@ -160,43 +143,24 @@ def run_split(args: argparse.Namespace) -> int:
 
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
-        prog="pdf_text_extractor.py",
-        description="Extract text from PDF files using PyPDF2 or pdfplumber.",
+        prog="pdf_text_extractor.py", description="Extract text from PDF files using PyPDF2 or pdfplumber."
     )
 
-    subparsers = parser.add_subparsers(
-        dest="command",
-        required=True,
-        help="Extraction mode",
-    )
+    subparsers = parser.add_subparsers(dest="command", required=True, help="Extraction mode")
 
     common = argparse.ArgumentParser(add_help=False)
+    common.add_argument("pdf", type=Path, help="Path to the input PDF file.")
     common.add_argument(
-        "pdf",
-        type=Path,
-        help="Path to the input PDF file.",
+        "--encoding", default="utf-8", help="Text encoding used when writing output files. Default: utf-8"
     )
-    common.add_argument(
-        "--encoding",
-        default="utf-8",
-        help="Text encoding used when writing output files. Default: utf-8",
-    )
-    common.add_argument(
-        "--quiet",
-        action="store_true",
-        help="Suppress progress messages.",
-    )
+    common.add_argument("--quiet", action="store_true", help="Suppress progress messages.")
     common.add_argument(
         "--engine",
         choices=("pypdf2", "pdfplumber"),
         help=("PDF extraction engine. Defaults: pypdf2 for concat, pdfplumber for split."),
     )
 
-    concat = subparsers.add_parser(
-        "concat",
-        parents=[common],
-        help="Extract all pages into a single text file.",
-    )
+    concat = subparsers.add_parser("concat", parents=[common], help="Extract all pages into a single text file.")
     concat.add_argument(
         "-o",
         "--output",
@@ -206,11 +170,7 @@ def build_parser() -> argparse.ArgumentParser:
     )
     concat.set_defaults(func=run_concat, engine="pypdf2")
 
-    split = subparsers.add_parser(
-        "split",
-        parents=[common],
-        help="Extract each page into its own text file.",
-    )
+    split = subparsers.add_parser("split", parents=[common], help="Extract each page into its own text file.")
     split.add_argument(
         "-d",
         "--output-dir",
@@ -219,16 +179,9 @@ def build_parser() -> argparse.ArgumentParser:
         help=("Directory for per-page text files. Default: directory named after the PDF stem."),
     )
     split.add_argument(
-        "--pad-width",
-        type=int,
-        default=3,
-        help="Minimum page-number width. Default: 3 (001, 002, ...).",
+        "--pad-width", type=int, default=3, help="Minimum page-number width. Default: 3 (001, 002, ...)."
     )
-    split.add_argument(
-        "--parents",
-        action="store_true",
-        help="Create parent directories for --output-dir if needed.",
-    )
+    split.add_argument("--parents", action="store_true", help="Create parent directories for --output-dir if needed.")
     split.set_defaults(func=run_split, engine="pdfplumber")
 
     return parser
@@ -244,10 +197,7 @@ def main(argv: Optional[list[str]] = None) -> int:
     try:
         return args.func(args)
     except ImportError as exc:
-        print(
-            f"Missing dependency: {exc}. Install with: pip install PyPDF2 pdfplumber",
-            file=sys.stderr,
-        )
+        print(f"Missing dependency: {exc}. Install with: pip install PyPDF2 pdfplumber", file=sys.stderr)
         return 1
     except Exception as exc:
         print(f"Error: {exc}", file=sys.stderr)

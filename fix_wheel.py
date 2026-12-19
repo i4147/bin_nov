@@ -89,10 +89,7 @@ def rewrite_wheel(src_path: Path, wheel_member: str, dst_path: Path, content: st
     os.close(fd)
     tmp_path = Path(tmp_name)
     try:
-        with (
-            zipfile.ZipFile(src_path, "r") as src,
-            zipfile.ZipFile(tmp_path, "w") as dst,
-        ):
+        with zipfile.ZipFile(src_path, "r") as src, zipfile.ZipFile(tmp_path, "w") as dst:
             for info in src.infolist():
                 data = src.read(info.filename)
                 if info.filename == wheel_member:
@@ -149,10 +146,7 @@ def main(argv: list[str] | None = None) -> int:
                     print(f"SKIP  {whl.name}: no .dist-info/WHEEL entry", file=sys.stderr)
                     continue
                 if len(members) > 1:
-                    print(
-                        f"WARN  {whl.name}: multiple WHEEL entries {members}, using {members[0]!r}",
-                        file=sys.stderr,
-                    )
+                    print(f"WARN  {whl.name}: multiple WHEEL entries {members}, using {members[0]!r}", file=sys.stderr)
                 wheel_member = members[0]
                 current = zf.read(wheel_member).decode("utf-8", errors="replace")
         except (zipfile.BadZipFile, OSError) as exc:
@@ -177,10 +171,7 @@ def main(argv: list[str] | None = None) -> int:
         new_path = whl.parent / new_name
 
         if new_path != whl and new_path.exists():
-            print(
-                f"ERROR {whl.name}: target filename {new_name} already exists",
-                file=sys.stderr,
-            )
+            print(f"ERROR {whl.name}: target filename {new_name} already exists", file=sys.stderr)
             continue
 
         changed += 1

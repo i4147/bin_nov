@@ -1,8 +1,12 @@
 #!/data/data/com.termux/files/usr/bin/env python
 
-"""Create, push and maintain GitHub repositories from the command line.
+"""
+Create, push and maintain GitHub repositories from the command line.
 
-Typer CLI with create/push/status/config commands. Uses the gh CLI when available and falls back to the REST API with a token from --token or an env file.
+Typer CLI with create/push/status/config commands.
+Uses the gh CLI when available and falls back to the REST API with a
+token from --token or an env file.
+
 """
 
 from __future__ import annotations
@@ -46,10 +50,7 @@ logger.add(
 console = Console()
 app = typer.Typer(rich_markup_mode="rich", no_args_is_help=True, add_completion=False)
 
-TokenOpt = Annotated[
-    Optional[str],
-    typer.Option("-t", "--token", envvar="GITHUB_TOKEN", help="GitHub API token"),
-]
+TokenOpt = Annotated[Optional[str], typer.Option("-t", "--token", envvar="GITHUB_TOKEN", help="GitHub API token")]
 EnvFileOpt = Annotated[Path, typer.Option("-e", "--env-file", help="Env file path")]
 UsernameOpt = Annotated[str, typer.Option("-u", "--username", help="GitHub username")]
 
@@ -143,10 +144,7 @@ def _ensure_readme(cwd: Path, name: str) -> bool:
     readme = cwd / "README.md"
     if readme.exists():
         return False
-    atomic_write(
-        readme,
-        f"# {name}\nRepository initialized on {datetime.now():%Y-%m-%d %H:%M:%S}\n",
-    )
+    atomic_write(readme, f"# {name}\nRepository initialized on {datetime.now():%Y-%m-%d %H:%M:%S}\n")
     return True
 
 
@@ -177,11 +175,7 @@ class GitHubClient:
         return False
 
     def create(
-        self,
-        name: str,
-        description: str = "",
-        private: bool = False,
-        auto_init: bool = False,
+        self, name: str, description: str = "", private: bool = False, auto_init: bool = False
     ) -> dict[str, Any]:
         if _gh_authed():
             try:
@@ -215,12 +209,7 @@ class GitHubClient:
         return self._default_payload(name)
 
     def _create_rest(self, name: str, description: str, private: bool, auto_init: bool) -> dict[str, Any]:
-        payload = {
-            "name": name,
-            "description": description,
-            "private": private,
-            "auto_init": auto_init,
-        }
+        payload = {"name": name, "description": description, "private": private, "auto_init": auto_init}
         status, data = self._rest("POST", "/user/repos", payload)
         if status == 201:
             return data
@@ -280,8 +269,7 @@ def _version_cb(value: bool) -> None:
 @app.callback()
 def _main(
     version: Annotated[
-        bool,
-        typer.Option("-V", "--version", callback=_version_cb, is_eager=True, help="Show version"),
+        bool, typer.Option("-V", "--version", callback=_version_cb, is_eager=True, help="Show version")
     ] = False,
     verbose: Annotated[bool, typer.Option("--verbose", "-v", help="Enable debug logging to stderr")] = False,
 ) -> None:
@@ -334,13 +322,9 @@ def push(
     no_gitignore: Annotated[bool, typer.Option("-n", "--no-gitignore", help="Skip copying ~/.gitignore")] = False,
     no_readme: Annotated[bool, typer.Option("-N", "--no-readme", help="Skip auto README creation")] = False,
     no_commit: Annotated[bool, typer.Option("-o", "--no-commit", help="Skip commit step")] = False,
-    no_push: Annotated[
-        bool,
-        typer.Option("-O", "--no-push", help="Local-only: skip remote creation and push"),
-    ] = False,
+    no_push: Annotated[bool, typer.Option("-O", "--no-push", help="Local-only: skip remote creation and push")] = False,
     pull_rebase: Annotated[
-        bool,
-        typer.Option("-U", "--pull-rebase/--no-pull-rebase", help="Auto-rebase on push rejection"),
+        bool, typer.Option("-U", "--pull-rebase/--no-pull-rebase", help="Auto-rebase on push rejection")
     ] = True,
     yes: Annotated[bool, typer.Option("--yes", "-y", help="Non-interactive mode")] = False,
     token: TokenOpt = None,
@@ -437,15 +421,7 @@ def push(
     if (
         not ok
         and pull_rebase
-        and any(
-            s in err
-            for s in (
-                "non-fast-forward",
-                "fetch first",
-                "rejected",
-                "remote contains work",
-            )
-        )
+        and any(s in err for s in ("non-fast-forward", "fetch first", "rejected", "remote contains work"))
     ):
         console.print("[yellow]• Pulling with rebase...[/yellow]")
         _pull_rebase(cwd, remote, branch)
@@ -455,9 +431,7 @@ def push(
 
     console.print(
         Panel.fit(
-            f"[bold]https://github.com/{username}/{repo_name}[/bold]",
-            title="✓ Pushed to GitHub",
-            border_style="green",
+            f"[bold]https://github.com/{username}/{repo_name}[/bold]", title="✓ Pushed to GitHub", border_style="green"
         )
     )
 

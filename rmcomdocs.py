@@ -1,32 +1,28 @@
 #!/data/data/com.termux/files/usr/bin/env python
 """
-rmcomdocs.py — unified comments/docstrings stripper for Python source trees.
+rmcomdocs.py — unified comments/docstrings stripper for Python source
+trees.
 
 This single script merges the behaviour of four earlier tools
 (gemc.py, t5.py, grmc_ts.py, tsrmc.py) behind one argparse CLI.
 
-Subcommands
------------
-strip     Remove comments (and optionally docstrings) from Python files.
-compare   Dry-run comparison between the tree-sitter and AST engines.
+Subcommands ----------- strip Remove comments (and optionally
+docstrings) from Python files. compare Dry-run comparison between the
+tree-sitter and AST engines.
 
 Original script -> equivalent command
--------------------------------------
-gemc.py       ->  python rmcomdocs.py strip . --engine query  --docstring pass \\
-                          --workers 4
-t5.py         ->  python rmcomdocs.py strip . --engine query  --docstring pass \\
-                          --eat-trailing-newline --remove-blank-lines \\
-                          --keep-todo --workers 4
-grmc_ts.py    ->  python rmcomdocs.py strip . --engine cursor --docstring pass \\
-                          --keep-module-docstring --workers 8
-tsrmc.py      ->  python rmcomdocs.py strip . --engine query  --preserve-lines \\
-                          --workers 8
+------------------------------------- gemc.py -> python rmcomdocs.py
+strip . --engine query --docstring pass \\ --workers 4 t5.py -> python
+rmcomdocs.py strip . --engine query --docstring pass \\
+--eat-trailing-newline --remove-blank-lines \\ --keep-todo --workers 4
+grmc_ts.py -> python rmcomdocs.py strip . --engine cursor --docstring
+pass \\ --keep-module-docstring --workers 8 tsrmc.py -> python
+rmcomdocs.py strip . --engine query --preserve-lines \\ --workers 8
 tsrmc.py --compare -> python rmcomdocs.py compare . --workers 8
 
-Third-party dependencies
-------------------------
-    tree-sitter
-    tree-sitter-python
+Third-party dependencies ------------------------ tree-sitter
+tree-sitter-python
+
 """
 
 from __future__ import annotations
@@ -46,8 +42,7 @@ try:
     from tree_sitter import Language, Node, Parser, Query, QueryCursor
 except ImportError as _exc:  # pragma: no cover
     print(
-        f"error: missing dependency ({_exc}); install with: pip install tree-sitter tree-sitter-python",
-        file=sys.stderr,
+        f"error: missing dependency ({_exc}); install with: pip install tree-sitter tree-sitter-python", file=sys.stderr
     )
     raise SystemExit(2)
 
@@ -285,12 +280,7 @@ def _process_file(path: Path, cfg: StripConfig, write: bool = True) -> FileResul
     try:
         source = path.read_bytes()
     except OSError as exc:
-        return FileResult(
-            path=path,
-            success=False,
-            error=f"read failed: {exc}",
-            elapsed=time.perf_counter() - t0,
-        )
+        return FileResult(path=path, success=False, error=f"read failed: {exc}", elapsed=time.perf_counter() - t0)
 
     original_size = len(source)
     n_comments = n_docstrings = 0
@@ -346,12 +336,7 @@ def _process_file(path: Path, cfg: StripConfig, write: bool = True) -> FileResul
         try:
             path.write_bytes(new_source)
         except OSError as exc:
-            return FileResult(
-                path=path,
-                success=False,
-                error=f"write failed: {exc}",
-                elapsed=time.perf_counter() - t0,
-            )
+            return FileResult(path=path, success=False, error=f"write failed: {exc}", elapsed=time.perf_counter() - t0)
 
     return FileResult(
         path=path,
@@ -475,11 +460,7 @@ def cmd_compare(args: argparse.Namespace) -> int:
 
     timings: dict[str, float] = {}
     for engine in ("query", "ast"):
-        cfg = StripConfig(
-            engine=engine,
-            docstring_action="pass",
-            preserve_lines=True,
-        )
+        cfg = StripConfig(engine=engine, docstring_action="pass", preserve_lines=True)
         t0 = time.perf_counter()
         results = _parallel_map(files, cfg, write=False, workers=args.workers)
         dt = time.perf_counter() - t0
@@ -510,16 +491,9 @@ def build_parser() -> argparse.ArgumentParser:
     sub = parser.add_subparsers(dest="command", required=True)
 
     sp = sub.add_parser("strip", help="Rewrite Python files to drop comments/docstrings.")
+    sp.add_argument("paths", nargs="*", help="Files or directories to scan (default: current directory).")
     sp.add_argument(
-        "paths",
-        nargs="*",
-        help="Files or directories to scan (default: current directory).",
-    )
-    sp.add_argument(
-        "--engine",
-        choices=("query", "cursor", "ast"),
-        default="query",
-        help="Traversal strategy (default: query).",
+        "--engine", choices=("query", "cursor", "ast"), default="query", help="Traversal strategy (default: query)."
     )
     sp.add_argument(
         "--docstring",
@@ -550,9 +524,7 @@ def build_parser() -> argparse.ArgumentParser:
         help="Preserve the file-level module docstring (grmc_ts.py behaviour).",
     )
     sp.add_argument(
-        "--keep-todo",
-        action="store_true",
-        help="Also preserve '# TODO' and '# noqa' comments (t5.py behaviour).",
+        "--keep-todo", action="store_true", help="Also preserve '# TODO' and '# noqa' comments (t5.py behaviour)."
     )
     sp.add_argument(
         "--keep-prefix",
@@ -562,31 +534,17 @@ def build_parser() -> argparse.ArgumentParser:
         help="Extra comment prefix to preserve (repeatable).",
     )
     sp.add_argument(
-        "--workers",
-        type=int,
-        default=os.cpu_count() or 4,
-        help="Number of worker processes (default: CPU count).",
+        "--workers", type=int, default=os.cpu_count() or 4, help="Number of worker processes (default: CPU count)."
     )
-    sp.add_argument(
-        "--dry-run",
-        action="store_true",
-        help="Parse and report, but do not write files.",
-    )
+    sp.add_argument("--dry-run", action="store_true", help="Parse and report, but do not write files.")
     sp.add_argument("--quiet", action="store_true", help="Suppress per-file and summary output.")
     sp.add_argument("-v", "--verbose", action="store_true", help="Also report unchanged files.")
     sp.set_defaults(func=cmd_strip)
 
     cp = sub.add_parser("compare", help="Dry-run: compare tree-sitter vs AST engines.")
+    cp.add_argument("paths", nargs="*", help="Files or directories to scan (default: current directory).")
     cp.add_argument(
-        "paths",
-        nargs="*",
-        help="Files or directories to scan (default: current directory).",
-    )
-    cp.add_argument(
-        "--workers",
-        type=int,
-        default=os.cpu_count() or 4,
-        help="Number of worker processes (default: CPU count).",
+        "--workers", type=int, default=os.cpu_count() or 4, help="Number of worker processes (default: CPU count)."
     )
     cp.set_defaults(func=cmd_compare)
 

@@ -204,13 +204,7 @@ def source_label(path: Path, opts: Options) -> str:
     return path.name
 
 
-def process_file(
-    path: Path,
-    opts: Options,
-    stats: Stats,
-    *,
-    is_asset: bool = False,
-) -> list[Path]:
+def process_file(path: Path, opts: Options, stats: Stats, *, is_asset: bool = False) -> list[Path]:
     from dh import atomic_write
 
     newly_created_text_assets: list[Path] = []
@@ -352,10 +346,7 @@ def run_until_clean(opts: Options, stats: Stats) -> None:
         if opts.verbose and not queue:
             print(f"--- clean after {pass_no} pass(es) ---")
     if queue and pass_no >= opts.max_passes:
-        print(
-            f"warning: reached max-passes={opts.max_passes}; {len(queue)} file(s) still pending",
-            file=sys.stderr,
-        )
+        print(f"warning: reached max-passes={opts.max_passes}; {len(queue)} file(s) still pending", file=sys.stderr)
 
 
 def write_manifest(opts: Options, stats: Stats) -> None:
@@ -382,11 +373,7 @@ def write_manifest(opts: Options, stats: Stats) -> None:
             if isinstance(known, list):
                 current["sources"] = sorted(set(known) | set(entry.sources))
         merged[name] = current
-    atomic_write(
-        target,
-        json.dumps(merged, indent=2, sort_keys=True, ensure_ascii=False) + "\n",
-        encoding="utf-8",
-    )
+    atomic_write(target, json.dumps(merged, indent=2, sort_keys=True, ensure_ascii=False) + "\n", encoding="utf-8")
     if opts.verbose:
         print(f"wrote manifest: {target}")
 
@@ -447,12 +434,7 @@ def print_summary(console: Console, opts: Options, stats: Stats) -> None:
     for line in lines:
         console.print(line, highlight=False, markup=False)
     if stats.errors:
-        console.print(
-            f"{prefix}errors         : {stats.errors}",
-            style="red",
-            highlight=False,
-            markup=False,
-        )
+        console.print(f"{prefix}errors         : {stats.errors}", style="red", highlight=False, markup=False)
 
 
 def parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
@@ -467,10 +449,7 @@ def parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
         formatter_class=argparse.ArgumentDefaultsHelpFormatter,
     )
     parser.add_argument(
-        "inputs",
-        nargs="*",
-        type=Path,
-        help="files and/or directories to scan (default: current directory)",
+        "inputs", nargs="*", type=Path, help="files and/or directories to scan (default: current directory)"
     )
     parser.add_argument(
         "-x",
@@ -489,64 +468,23 @@ def parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
         ),
     )
     parser.add_argument(
-        "-s",
-        "--suffixes",
-        nargs="+",
-        default=list(DEFAULT_SUFFIXES),
-        help="file suffixes to scan inside directories",
+        "-s", "--suffixes", nargs="+", default=list(DEFAULT_SUFFIXES), help="file suffixes to scan inside directories"
+    )
+    parser.add_argument("-e", "--exclude", nargs="*", default=list(SKIP_DIRS), help="directory basenames to skip")
+    parser.add_argument(
+        "-m", "--min-size", type=int, default=0, metavar="BYTES", help="ignore decoded objects smaller than this"
     )
     parser.add_argument(
-        "-e",
-        "--exclude",
-        nargs="*",
-        default=list(SKIP_DIRS),
-        help="directory basenames to skip",
+        "-b", "--backup", action="store_true", help="write .bak copies of original source files before rewriting"
     )
+    parser.add_argument("-d", "--dry-run", action="store_true", help="report actions without writing anything")
+    parser.add_argument("-M", "--manifest", action="store_true", help="write/update assets/manifest.json")
     parser.add_argument(
-        "-m",
-        "--min-size",
-        type=int,
-        default=0,
-        metavar="BYTES",
-        help="ignore decoded objects smaller than this",
+        "-o", "--overwrite", action="store_true", help="overwrite existing asset files that share the same hash name"
     )
+    parser.add_argument("-v", "--verbose", action="store_true", help="print per-file actions and pass progress")
     parser.add_argument(
-        "-b",
-        "--backup",
-        action="store_true",
-        help="write .bak copies of original source files before rewriting",
-    )
-    parser.add_argument(
-        "-d",
-        "--dry-run",
-        action="store_true",
-        help="report actions without writing anything",
-    )
-    parser.add_argument(
-        "-M",
-        "--manifest",
-        action="store_true",
-        help="write/update assets/manifest.json",
-    )
-    parser.add_argument(
-        "-o",
-        "--overwrite",
-        action="store_true",
-        help="overwrite existing asset files that share the same hash name",
-    )
-    parser.add_argument(
-        "-v",
-        "--verbose",
-        action="store_true",
-        help="print per-file actions and pass progress",
-    )
-    parser.add_argument(
-        "-A",
-        "--max-passes",
-        type=int,
-        default=32,
-        metavar="N",
-        help="safety limit on iterative extraction passes",
+        "-A", "--max-passes", type=int, default=32, metavar="N", help="safety limit on iterative extraction passes"
     )
     return parser.parse_args(argv)
 

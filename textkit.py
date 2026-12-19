@@ -3,50 +3,43 @@
 textkit.py — Unified text-analysis CLI.
 
 Consolidates the following eight scripts into one runnable toolkit:
-    20commonwords.py, 20most.py, charcount.py, collect_chars.py,
-    count_chars.py, nmost_repeated_words.py, wcount.py, word_freq_counter.py
+20commonwords.py, 20most.py, charcount.py, collect_chars.py,
+count_chars.py, nmost_repeated_words.py, wcount.py,
+word_freq_counter.py
 
 -----------------------------------------------------------------------------
 Mapping (original -> equivalent invocation)
 -----------------------------------------------------------------------------
-    20commonwords.py
-        -> python textkit.py words FILE \
-               --stopwords-source file \
-               --stopwords-file /sdcard/data/stopwords \
-               --top 50 --min-count 2 --min-length 3
+20commonwords.py -> python textkit.py words FILE --stopwords-source
+file --stopwords-file /sdcard/data/stopwords --top 50 --min-count 2
+--min-length 3
 
-    nmost_repeated_words.py
-        -> python textkit.py words FILE -n N \
-               --stopwords-source nltk --tokenize nltk --format table
-           (or --tokenize alnum for the regex fallback path)
+nmost_repeated_words.py -> python textkit.py words FILE -n N
+--stopwords-source nltk --tokenize nltk --format table (or --tokenize
+alnum for the regex fallback path)
 
-    20most.py
-        -> python textkit.py words --per-file --top 30 [FILES...]
-           (no args = scan cwd for text files)
+20most.py -> python textkit.py words --per-file --top 30 [FILES...]
+(no args = scan cwd for text files)
 
-    wcount.py
-        -> python textkit.py words --json word_count.json [FILES...]
+wcount.py -> python textkit.py words --json word_count.json [FILES...]
 
-    word_freq_counter.py
-        -> python textkit.py words --json counter.json \
-               --min-length 1 --with-metadata
+word_freq_counter.py -> python textkit.py words --json counter.json
+--min-length 1 --with-metadata
 
-    charcount.py
-        -> python textkit.py chars FILE --bytes
+charcount.py -> python textkit.py chars FILE --bytes
 
-    count_chars.py
-        -> python textkit.py chars FILE
+count_chars.py -> python textkit.py chars FILE
 
-    collect_chars.py
-        -> python textkit.py collect-chars [DIR] -o chars.txt
+collect_chars.py -> python textkit.py collect-chars [DIR] -o chars.txt
 
 -----------------------------------------------------------------------------
 Third-party packages
 -----------------------------------------------------------------------------
-    nltk   (optional) — required only for `--tokenize nltk` and
-                        `--stopwords-source nltk`. If missing, the CLI
-                        prints a warning and falls back to regex tokenization
-                        and/or the built-in (empty) stopword set.
+nltk (optional) — required only for `--tokenize nltk` and
+`--stopwords-source nltk`.
+If missing, the CLI prints a warning and falls back to regex
+tokenization and/or the built-in (empty) stopword set.
+
 """
 
 from __future__ import annotations
@@ -256,10 +249,7 @@ def load_stopwords(source: str, path: Path | None) -> set[str]:
 
     if source == "nltk":
         if not _HAS_NLTK:
-            print(
-                "Warning: nltk not installed; no stopwords will be used.",
-                file=sys.stderr,
-            )
+            print("Warning: nltk not installed; no stopwords will be used.", file=sys.stderr)
             return set()
         try:
             nltk.data.find("corpora/stopwords")
@@ -269,10 +259,7 @@ def load_stopwords(source: str, path: Path | None) -> set[str]:
 
     # source == "file"
     if path is None or not path.exists():
-        print(
-            f"Warning: stopwords file {path!r} not found; none loaded.",
-            file=sys.stderr,
-        )
+        print(f"Warning: stopwords file {path!r} not found; none loaded.", file=sys.stderr)
         return set()
     words: set[str] = set()
     with path.open(errors="ignore") as fh:
@@ -283,9 +270,7 @@ def load_stopwords(source: str, path: Path | None) -> set[str]:
     return words
 
 
-def _worker_word_counts(
-    task: tuple[str, int, str, set[str]],
-) -> tuple[str, Counter, str | None]:
+def _worker_word_counts(task: tuple[str, int, str, set[str]]) -> tuple[str, Counter, str | None]:
     path_str, min_length, mode, stopwords = task
     try:
         text = Path(path_str).read_text(encoding="utf-8", errors="ignore")
@@ -408,11 +393,7 @@ def cmd_words(args: argparse.Namespace) -> int:
             elif args.format == "json":
                 print(json.dumps({path_str: dict(top)}, ensure_ascii=False))
         if args.json:
-            _write_json(
-                args.json,
-                Counter(),
-                with_metadata=False,
-            )
+            _write_json(args.json, Counter(), with_metadata=False)
         return 0
 
     total: Counter = Counter()
@@ -547,31 +528,12 @@ def build_parser() -> argparse.ArgumentParser:
             "Count word frequencies. With no positional arguments the current directory is scanned for text files."
         ),
     )
+    p_words.add_argument("files", nargs="*", type=Path, help="Files or directories to analyze (default: cwd scan).")
+    p_words.add_argument("-n", "--top", type=int, default=50, help="Max words to display (default: 50).")
     p_words.add_argument(
-        "files",
-        nargs="*",
-        type=Path,
-        help="Files or directories to analyze (default: cwd scan).",
+        "--min-count", type=int, default=1, help="Drop words seen fewer than this many times (default: 1)."
     )
-    p_words.add_argument(
-        "-n",
-        "--top",
-        type=int,
-        default=50,
-        help="Max words to display (default: 50).",
-    )
-    p_words.add_argument(
-        "--min-count",
-        type=int,
-        default=1,
-        help="Drop words seen fewer than this many times (default: 1).",
-    )
-    p_words.add_argument(
-        "--min-length",
-        type=int,
-        default=3,
-        help="Drop tokens shorter than this (default: 3).",
-    )
+    p_words.add_argument("--min-length", type=int, default=3, help="Drop tokens shorter than this (default: 3).")
     p_words.add_argument(
         "--tokenize",
         choices=["regex", "alnum", "nltk"],
@@ -590,34 +552,16 @@ def build_parser() -> argparse.ArgumentParser:
         default=Path("/sdcard/data/stopwords"),
         help="Path used when --stopwords-source=file.",
     )
-    p_words.add_argument(
-        "--per-file",
-        action="store_true",
-        help="Print top-N per file instead of aggregating.",
-    )
+    p_words.add_argument("--per-file", action="store_true", help="Print top-N per file instead of aggregating.")
     p_words.add_argument(
         "--format",
         choices=["plain", "table", "one-line", "json"],
         default="plain",
         help="Output format for aggregate mode (default: plain).",
     )
-    p_words.add_argument(
-        "--json",
-        type=Path,
-        default=None,
-        help="Also write results to this JSON file.",
-    )
-    p_words.add_argument(
-        "--with-metadata",
-        action="store_true",
-        help="Wrap JSON output with a metadata block.",
-    )
-    p_words.add_argument(
-        "--workers",
-        type=int,
-        default=8,
-        help="Parallel worker processes (default: 8).",
-    )
+    p_words.add_argument("--json", type=Path, default=None, help="Also write results to this JSON file.")
+    p_words.add_argument("--with-metadata", action="store_true", help="Wrap JSON output with a metadata block.")
+    p_words.add_argument("--workers", type=int, default=8, help="Parallel worker processes (default: 8).")
     p_words.set_defaults(func=cmd_words)
 
     p_chars = sub.add_parser(
@@ -627,9 +571,7 @@ def build_parser() -> argparse.ArgumentParser:
     )
     p_chars.add_argument("file", type=Path, help="Input file.")
     p_chars.add_argument(
-        "--bytes",
-        action="store_true",
-        help="Also print the file size in bytes (charcount.py behavior).",
+        "--bytes", action="store_true", help="Also print the file size in bytes (charcount.py behavior)."
     )
     p_chars.set_defaults(func=cmd_chars)
 
@@ -639,25 +581,10 @@ def build_parser() -> argparse.ArgumentParser:
         description="Scan text files and write their unique characters to a file.",
     )
     p_cc.add_argument(
-        "directory",
-        nargs="?",
-        type=Path,
-        default=Path("."),
-        help="Directory to scan (default: current directory).",
+        "directory", nargs="?", type=Path, default=Path("."), help="Directory to scan (default: current directory)."
     )
-    p_cc.add_argument(
-        "-o",
-        "--output",
-        type=Path,
-        default=Path("chars.txt"),
-        help="Output file (default: chars.txt).",
-    )
-    p_cc.add_argument(
-        "--workers",
-        type=int,
-        default=8,
-        help="Parallel worker processes (default: 8).",
-    )
+    p_cc.add_argument("-o", "--output", type=Path, default=Path("chars.txt"), help="Output file (default: chars.txt).")
+    p_cc.add_argument("--workers", type=int, default=8, help="Parallel worker processes (default: 8).")
     p_cc.set_defaults(func=cmd_collect_chars)
 
     return parser

@@ -3,17 +3,18 @@
 """
 Ruff wrapper that adds support for extensionless files.
 
-Ruff natively only processes files with known extensions (like .py, .pyi).
+Ruff natively only processes files with known extensions (like .py,
+.pyi).
 This wrapper detects extensionless files that look like Python source
 (e.g. scripts with a shebang, or files ruff would otherwise skip) and
-passes them to ruff via --stdin-filename so ruff treats them as Python.
+passes them to ruff via --stdin-filename so ruff treats them as
+Python.
 
 Usage:
-    Just call this script instead of `ruff`. All args are forwarded.
-
-    ruff-wrapper check .
-    ruff-wrapper format .
+    Just call this script instead of `ruff`.
+    All args are forwarded. ruff-wrapper check . ruff-wrapper format .
     ruff-wrapper check --fix .
+
 """
 
 import os
@@ -23,12 +24,7 @@ from pathlib import Path
 from typing import Any, Iterator, Sequence
 
 # Extensions that ruff already understands (non-exhaustive but covers defaults).
-KNOWN_EXTENSIONS: set[str] = {
-    ".py",
-    ".pyi",
-    ".pyw",
-    ".ipynb",
-}
+KNOWN_EXTENSIONS: set[str] = {".py", ".pyi", ".pyw", ".ipynb"}
 
 # Files/dirs to skip while walking.
 SKIP_DIRS: set[str] = {
@@ -199,11 +195,7 @@ def handle_extensionless(subcommand: str, ext_files: Sequence[Path], extra_args:
             import tempfile
 
             with tempfile.NamedTemporaryFile(
-                "w",
-                suffix=".py",
-                delete=False,
-                encoding="utf-8",
-                errors="surrogateescape",
+                "w", suffix=".py", delete=False, encoding="utf-8", errors="surrogateescape"
             ) as tmp:
                 tmp.write(content)
                 tmp_path = tmp.name

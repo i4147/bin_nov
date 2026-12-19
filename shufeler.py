@@ -13,10 +13,7 @@ MMAP_THRESHOLD_BYTES = 1 * 1024 * 1024
 
 def get_line_offsets(path: Path):
     offsets = []
-    with (
-        path.open("rb") as f,
-        mmap.mmap(f.fileno(), 0, access=mmap.ACCESS_READ) as mm,
-    ):
+    with path.open("rb") as f, mmap.mmap(f.fileno(), 0, access=mmap.ACCESS_READ) as mm:
         offset = 0
         while True:
             offsets.append(offset)

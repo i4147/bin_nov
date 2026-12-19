@@ -66,10 +66,7 @@ def tokens_for(path: Path, override: str | None) -> tuple[str, str]:
         return override, ""
     found: tuple[str, str] | None = COMMENT_TOKENS.get(path.suffix.lower())
     if found is None:
-        print(
-            f"warning: unknown extension {path.suffix!r}, using {DEFAULT_COMMENT!r}",
-            file=sys.stderr,
-        )
+        print(f"warning: unknown extension {path.suffix!r}, using {DEFAULT_COMMENT!r}", file=sys.stderr)
         return DEFAULT_COMMENT, ""
     return found
 
@@ -97,14 +94,7 @@ def uncomment_line(line: str, open_token: str, close_token: str) -> str:
     return f"{indent}{body}{ending}"
 
 
-def process_lines(
-    lines: list[str],
-    start: int,
-    end: int | None,
-    open_token: str,
-    close_token: str,
-    undo: bool,
-) -> int:
+def process_lines(lines: list[str], start: int, end: int | None, open_token: str, close_token: str, undo: bool) -> int:
     last: int = len(lines) if end is None else min(end, len(lines))
     changed: int = 0
     for index in range(start - 1, last):
@@ -128,10 +118,7 @@ def cmd_comment(args: argparse.Namespace) -> int:
         return 2
     lines: list[str] = path.read_text(encoding="utf-8", errors="ignore").splitlines(keepends=True)
     if args.start > len(lines):
-        print(
-            f"Error: start line {args.start} exceeds file length ({len(lines)} lines).",
-            file=sys.stderr,
-        )
+        print(f"Error: start line {args.start} exceeds file length ({len(lines)} lines).", file=sys.stderr)
         return 1
     open_token, close_token = tokens_for(path, args.token)
     changed: int = process_lines(lines, args.start, args.end, open_token, close_token, args.undo)

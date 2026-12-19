@@ -27,27 +27,14 @@ def pdf_to_png(pdf_path: str | Path, output_dir: str | Path | None = None, dpi: 
         print(f"Error: file not found: {pdf_path}", file=sys.stderr)
         sys.exit(1)
     if shutil.which("pdftoppm") is None:
-        print(
-            "Error: 'pdftoppm' not found. Install with: pkg install poppler",
-            file=sys.stderr,
-        )
+        print("Error: 'pdftoppm' not found. Install with: pkg install poppler", file=sys.stderr)
         sys.exit(1)
-    base_name = (
-        str(Path(Path(pdf_path).name).with_suffix("")),
-        Path(Path(pdf_path).name).suffix,
-    )[0]
+    base_name = (str(Path(Path(pdf_path).name).with_suffix("")), Path(Path(pdf_path).name).suffix)[0]
     if output_dir is None:
         output_dir = base_name
     os.makedirs(output_dir, exist_ok=True)
     prefix = Path(output_dir).joinpath(f"{base_name}_page")
-    cmd = [
-        "pdftoppm",
-        "-png",
-        "-r",
-        str(dpi),
-        pdf_path,
-        prefix,
-    ]
+    cmd = ["pdftoppm", "-png", "-r", str(dpi), pdf_path, prefix]
     print(f"Running: {' '.join(str(part) for part in cmd)}")
     result = subprocess.run(cmd, capture_output=True, text=True)
     if result.returncode != 0:

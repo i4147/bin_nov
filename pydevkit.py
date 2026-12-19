@@ -1,35 +1,36 @@
 #!/data/data/com.termux/files/usr/bin/env python
 """
-pydevkit.py - Unified Python/Rust project scaffolding & packaging toolkit.
+pydevkit.py - Unified Python/Rust project scaffolding & packaging
+toolkit.
 
 Merges the behaviour of the following original scripts:
 
-    create_cargo_toml.py   -> pydevkit cargo-toml [-i Cargo.lock] [-o Cargo.toml]
-    create_setuppy.py      -> pydevkit make-setup --from pyproject --style simple
-    generate_setuppy.py    -> pydevkit make-setup --from pyproject --style detailed
-    new2old.py             -> pydevkit make-setup --from pyproject --style detailed --with-cfg
-    mk_setup.py            -> pydevkit make-setup --from dir <project_dir>
-    mksetup.py             -> pydevkit make-setup --from wheel <wheel.whl>
-    mksetuppy.py           -> pydevkit make-setup --from pyproject --style runtime
-    init_project.py        -> pydevkit init <name> --style setuptools-src [--simple-cli]
-    initproj.py            -> pydevkit init <name> --style hatchling-typer
-    pyproj2.py             -> pydevkit init <name> --style setuptools-cfg
-    pnew.py                -> pydevkit new-script <path>
-    py_dev.py              -> pydevkit dev [path]
+create_cargo_toml.py -> pydevkit cargo-toml [-i Cargo.lock] [-o
+Cargo.toml] create_setuppy.py -> pydevkit make-setup --from pyproject
+--style simple generate_setuppy.py -> pydevkit make-setup --from
+pyproject --style detailed new2old.py -> pydevkit make-setup --from
+pyproject --style detailed --with-cfg mk_setup.py -> pydevkit
+make-setup --from dir <project_dir> mksetup.py -> pydevkit make-setup
+--from wheel <wheel.whl> mksetuppy.py -> pydevkit make-setup --from
+pyproject --style runtime init_project.py -> pydevkit init <name>
+--style setuptools-src [--simple-cli] initproj.py -> pydevkit init
+<name> --style hatchling-typer pyproj2.py -> pydevkit init <name>
+--style setuptools-cfg pnew.py -> pydevkit new-script <path> py_dev.py
+-> pydevkit dev [path]
 
-Third-party packages: none required. `tomllib` (3.11+) or `tomli` is used to
-read TOML; if neither is available the TOML-reading subcommands will fail,
-but `cargo-toml` (regex based) and `new-script` still work.
+Third-party packages: none required.
+`tomllib` (3.11+) or `tomli` is used to read TOML; if neither is
+available the TOML-reading subcommands will fail, but `cargo-toml`
+(regex based) and `new-script` still work.
 
-Usage examples
---------------
-    python pydevkit.py init mylib --style hatchling-typer --simple-cli
-    python pydevkit.py make-setup --from pyproject . --style detailed --force
-    python pydevkit.py make-setup --from dir ./myproj
-    python pydevkit.py make-setup --from wheel ./dist/myproj-0.1.0-py3-none-any.whl
-    python pydevkit.py cargo-toml -i Cargo.lock -o Cargo.toml
-    python pydevkit.py dev .
-    python pydevkit.py new-script ./myscript.py
+Usage examples -------------- python pydevkit.py init mylib --style
+hatchling-typer --simple-cli python pydevkit.py make-setup --from
+pyproject . --style detailed --force python pydevkit.py make-setup
+--from dir ./myproj python pydevkit.py make-setup --from wheel
+./dist/myproj-0.1.0-py3-none-any.whl python pydevkit.py cargo-toml -i
+Cargo.lock -o Cargo.toml python pydevkit.py dev . python pydevkit.py
+new-script ./myscript.py
+
 """
 
 from __future__ import annotations
@@ -187,10 +188,7 @@ def _parse_lock_pkg_v1(chunk: str) -> dict[str, Any] | None:
 
 
 def render_cargo_toml(
-    packages: list[dict[str, Any]],
-    *,
-    root_name: str | None = None,
-    root_version: str = "0.1.0",
+    packages: list[dict[str, Any]], *, root_name: str | None = None, root_version: str = "0.1.0"
 ) -> str:
     out: list[str] = ["[package]"]
     if root_name:
@@ -230,11 +228,7 @@ def cmd_cargo_toml(args: argparse.Namespace) -> int:
     if not data["packages"]:
         die("no packages found in lock file")
     info(f"Found {len(data['packages'])} packages (lock file v{data['version']})")
-    rendered = render_cargo_toml(
-        data["packages"],
-        root_name=args.root_name,
-        root_version=args.root_version,
-    )
+    rendered = render_cargo_toml(data["packages"], root_name=args.root_name, root_version=args.root_version)
     dst = Path(args.output)
     dst.write_text(rendered, encoding="utf-8")
     info(f"Generated {dst}")
@@ -527,11 +521,7 @@ def render_setup_py_simple(meta: ProjectMeta, root: Path) -> str:
 
 
 def render_setup_py_detailed(
-    meta: ProjectMeta,
-    root: Path,
-    *,
-    cfg: configparser.ConfigParser | None = None,
-    with_cfg: bool = False,
+    meta: ProjectMeta, root: Path, *, cfg: configparser.ConfigParser | None = None, with_cfg: bool = False
 ) -> str:
     cfg = cfg or configparser.ConfigParser()
 
@@ -598,8 +588,7 @@ def render_setup_py_detailed(
     if backend == "setuptools" and meta.tool.get("setuptools", {}).get("ext-modules"):
         lines.append("        ext_modules=ext_modules,")
 
-    header = textwrap.dedent(
-        f'''\
+    header = textwrap.dedent(f'''\
         #!/usr/bin/env python3
         """
         Auto-generated from {root.name}/pyproject.toml.
@@ -617,8 +606,7 @@ def render_setup_py_detailed(
 
         long_description = read_text({meta.readme_file!r}) if {meta.readme_file!r} else {meta.readme_content!r}
 
-        '''
-    )
+        ''')
     ext_block = ""
     if backend == "setuptools" and meta.tool.get("setuptools", {}).get("ext-modules"):
         exts = []
@@ -642,8 +630,7 @@ def _detect_ext_backend(meta: ProjectMeta) -> str:
 
 
 def render_setup_py_runtime(meta: ProjectMeta) -> str:
-    return textwrap.dedent(
-        '''\
+    return textwrap.dedent('''\
         #!/usr/bin/env python3
         """
         Runtime setup.py shim generated by pydevkit.py.
@@ -712,8 +699,7 @@ def render_setup_py_runtime(meta: ProjectMeta) -> str:
 
         if __name__ == "__main__":
             raise SystemExit(main())
-        '''
-    )
+        ''')
 
 
 def detect_entry_points(project_dir: Path, package_name: str) -> list[dict[str, str]]:
@@ -732,11 +718,7 @@ def detect_entry_points(project_dir: Path, package_name: str) -> list[dict[str, 
         return "main"
 
     if pkg_main.exists():
-        entry.append({
-            "module": f"{package_name}.__main__",
-            "function": "main",
-            "script_name": package_name,
-        })
+        entry.append({"module": f"{package_name}.__main__", "function": "main", "script_name": package_name})
     if pkg_cli.exists():
         entry.append({
             "module": f"{package_name}.cli",
@@ -746,11 +728,7 @@ def detect_entry_points(project_dir: Path, package_name: str) -> list[dict[str, 
     if not entry and root_main.exists():
         entry.append({"module": "__main__", "function": "main", "script_name": package_name})
     if not entry and root_cli.exists():
-        entry.append({
-            "module": "cli",
-            "function": guess_func(root_cli),
-            "script_name": package_name,
-        })
+        entry.append({"module": "cli", "function": guess_func(root_cli), "script_name": package_name})
     return entry
 
 
@@ -894,8 +872,7 @@ GITIGNORE_DEFAULT = (
     ".mypy_cache/\n.ruff_cache/\n.pytest_cache/\n.coverage\n"
 )
 
-GITIGNORE_DEV = textwrap.dedent(
-    """\
+GITIGNORE_DEV = textwrap.dedent("""\
     # Byte-compiled / optimized / DLL files
     __pycache__/
     *.py[cod]
@@ -953,8 +930,7 @@ GITIGNORE_DEV = textwrap.dedent(
     logs/
     .env.local
     .env.*.local
-    """
-)
+    """)
 
 PYPROJECT_SETUPTOOLS_SRC = """\
 [build-system]
@@ -1103,8 +1079,7 @@ def scaffold_hatchling_typer(args: argparse.Namespace, target: Path) -> None:
     email = args.email or user.get("email", "author@example.com")
 
     (target / "pyproject.toml").write_text(
-        PYPROJECT_HATCHLING_TYPER.format(name=name, module=module, author=author, email=email),
-        encoding="utf-8",
+        PYPROJECT_HATCHLING_TYPER.format(name=name, module=module, author=author, email=email), encoding="utf-8"
     )
     (target / "README.md").write_text(
         f"\nA cookiecutter-pypackage styled boilerplate library including "
@@ -1180,13 +1155,9 @@ def scaffold_setuptools_cfg(args: argparse.Namespace, target: Path) -> None:
 
     (target / "setup.py").write_text('__import__("setuptools").setup()\n', encoding="utf-8")
     (target / "setup.cfg").write_text(
-        SETUP_CFG_TEMPLATE.format(name=name, version=args.version, author_lines=author_lines),
-        encoding="utf-8",
+        SETUP_CFG_TEMPLATE.format(name=name, version=args.version, author_lines=author_lines), encoding="utf-8"
     )
-    (target / "pyproject.toml").write_text(
-        PYPROJECT_SETUPTOOLS_CFG.format(name=name),
-        encoding="utf-8",
-    )
+    (target / "pyproject.toml").write_text(PYPROJECT_SETUPTOOLS_CFG.format(name=name), encoding="utf-8")
     (target / "README.md").write_text(f"# {name}\n", encoding="utf-8")
     (target / f"{name}.py").write_text(
         f'"""Main module for {name}."""\n\n\n'
@@ -1278,10 +1249,7 @@ def cmd_make_setup(args: argparse.Namespace) -> int:
             die(f"{out_dir} exists (use --force)")
         out_dir.mkdir(parents=True, exist_ok=True)
         shutil.copytree(tmp, out_dir, dirs_exist_ok=True)
-        (out_dir / "setup.py").write_text(
-            render_setup_py_from_wheel(meta, extensions, entry_points),
-            encoding="utf-8",
-        )
+        (out_dir / "setup.py").write_text(render_setup_py_from_wheel(meta, extensions, entry_points), encoding="utf-8")
         (out_dir / "pyproject.toml").write_text(
             '[build-system]\nrequires = ["setuptools>=61", "wheel"]\nbuild-backend = "setuptools.build_meta"\n',
             encoding="utf-8",
@@ -1294,8 +1262,7 @@ def cmd_make_setup(args: argparse.Namespace) -> int:
     return 1
 
 
-PRE_COMMIT_CONFIG = textwrap.dedent(
-    """\
+PRE_COMMIT_CONFIG = textwrap.dedent("""\
     repos:
       - repo: https://github.com/pre-commit/pre-commit-hooks
         rev: v4.5.0
@@ -1321,18 +1288,9 @@ PRE_COMMIT_CONFIG = textwrap.dedent(
         hooks:
           - id: isort
             args: ["--profile", "black"]
-    """
-)
+    """)
 
-DEV_PACKAGES = [
-    "ruff",
-    "black",
-    "isort",
-    "mypy",
-    "pytest",
-    "pytest-cov",
-    "pre-commit",
-]
+DEV_PACKAGES = ["ruff", "black", "isort", "mypy", "pytest", "pytest-cov", "pre-commit"]
 
 DEV_PYPROJECT = """\
 [build-system]
@@ -1435,8 +1393,7 @@ def cmd_dev(args: argparse.Namespace) -> int:
     # requirements
     (project / "requirements.txt").touch(exist_ok=True)
     (project / "requirements-dev.txt").write_text(
-        "# Development dependencies\n" + "\n".join(DEV_PACKAGES) + "\n",
-        encoding="utf-8",
+        "# Development dependencies\n" + "\n".join(DEV_PACKAGES) + "\n", encoding="utf-8"
     )
 
     gitignore = project / ".gitignore"
@@ -1511,8 +1468,7 @@ def build_parser() -> argparse.ArgumentParser:
         prog="pydevkit",
         description="Unified Python/Rust project scaffolding & packaging toolkit.",
         formatter_class=argparse.RawDescriptionHelpFormatter,
-        epilog=textwrap.dedent(
-            """\
+        epilog=textwrap.dedent("""\
             Original script mapping:
               create_cargo_toml.py -> cargo-toml
               create_setuppy.py    -> make-setup --from pyproject --style simple
@@ -1526,8 +1482,7 @@ def build_parser() -> argparse.ArgumentParser:
               pyproj2.py           -> init <name> --style setuptools-cfg
               pnew.py              -> new-script <path>
               py_dev.py            -> dev [path]
-            """
-        ),
+            """),
     )
     sub = parser.add_subparsers(dest="command", required=True)
 
@@ -1535,9 +1490,7 @@ def build_parser() -> argparse.ArgumentParser:
     p_init = sub.add_parser("init", help="Scaffold a new Python project.")
     p_init.add_argument("name", help="Project / package directory name.")
     p_init.add_argument(
-        "--style",
-        choices=["setuptools-src", "hatchling-typer", "setuptools-cfg"],
-        default="setuptools-src",
+        "--style", choices=["setuptools-src", "hatchling-typer", "setuptools-cfg"], default="setuptools-src"
     )
     p_init.add_argument("--version", default="0.1.0")
     p_init.add_argument("--description", default="")
@@ -1551,18 +1504,9 @@ def build_parser() -> argparse.ArgumentParser:
 
     # make-setup
     p_ms = sub.add_parser("make-setup", help="Generate setup.py from various sources.")
-    p_ms.add_argument(
-        "--from",
-        dest="source",
-        choices=["pyproject", "dir", "wheel"],
-        default="pyproject",
-    )
+    p_ms.add_argument("--from", dest="source", choices=["pyproject", "dir", "wheel"], default="pyproject")
     p_ms.add_argument("path", nargs="?", default=".", help="Target path or wheel.")
-    p_ms.add_argument(
-        "--style",
-        choices=["simple", "detailed", "runtime"],
-        default="detailed",
-    )
+    p_ms.add_argument("--style", choices=["simple", "detailed", "runtime"], default="detailed")
     p_ms.add_argument("--with-cfg", action="store_true", help="Read setup.cfg (detailed style only).")
     p_ms.add_argument("--package", default=None, help="Package name for --from dir.")
     p_ms.add_argument("--output-dir", default=None, help="Output dir for --from wheel.")
@@ -1582,11 +1526,7 @@ def build_parser() -> argparse.ArgumentParser:
     # dev
     p_dev = sub.add_parser("dev", help="Bootstrap dev environment.")
     p_dev.add_argument("path", nargs="?", default=".")
-    p_dev.add_argument(
-        "--install-hooks",
-        action="store_true",
-        help="Install pre-commit hooks (requires pre-commit).",
-    )
+    p_dev.add_argument("--install-hooks", action="store_true", help="Install pre-commit hooks (requires pre-commit).")
     p_dev.set_defaults(func=cmd_dev)
 
     # new-script
@@ -1605,14 +1545,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         return args.func(args)
     except SystemExit:
         raise
-    except (
-        FileNotFoundError,
-        FileExistsError,
-        ValueError,
-        KeyError,
-        RuntimeError,
-        OSError,
-    ) as exc:
+    except (FileNotFoundError, FileExistsError, ValueError, KeyError, RuntimeError, OSError) as exc:
         die(str(exc))
         return 1
 

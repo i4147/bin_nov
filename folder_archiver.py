@@ -65,31 +65,17 @@ def create_archive(folder: Path, fmt: str, output: Path | None, cleanup: bool, d
 def build_parser() -> argparse.ArgumentParser:
 
     parser = argparse.ArgumentParser(
-        description="Archive creation and cleanup tool.",
-        epilog="Example: %(prog)s create myfolder -f gztar --cleanup",
+        description="Archive creation and cleanup tool.", epilog="Example: %(prog)s create myfolder -f gztar --cleanup"
     )
     sub = parser.add_subparsers(dest="command", required=True)
     create = sub.add_parser("create", help="Archive a folder")
     create.add_argument("folders", nargs="+", type=Path, help="Folder(s) to archive")
     create.add_argument(
-        "-f",
-        "--format",
-        choices=sorted(FORMAT_SUFFIX),
-        default="tar",
-        help="Archive format (default: tar)",
+        "-f", "--format", choices=sorted(FORMAT_SUFFIX), default="tar", help="Archive format (default: tar)"
     )
+    create.add_argument("-o", "--output", type=Path, default=None, help="Output archive path (single folder only)")
     create.add_argument(
-        "-o",
-        "--output",
-        type=Path,
-        default=None,
-        help="Output archive path (single folder only)",
-    )
-    create.add_argument(
-        "-c",
-        "--cleanup",
-        action="store_true",
-        help="Delete each folder after archiving (default: keep)",
+        "-c", "--cleanup", action="store_true", help="Delete each folder after archiving (default: keep)"
     )
     create.add_argument("-n", "--dry-run", action="store_true", help="Only show what would happen")
     return parser

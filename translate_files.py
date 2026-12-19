@@ -1,20 +1,21 @@
 #!/data/data/com.termux/files/usr/bin/env python
 """
-translate_files.py — a single CLI that merges four sibling translation scripts.
+translate_files.py — a single CLI that merges four sibling translation
+scripts.
 
-Third-party dependencies (must be installed):
-    pip install deep-translator tenacity loguru
+Third-party dependencies (must be installed): pip install
+deep-translator tenacity loguru
 
 Original script -> merged equivalent
-------------------------------------
-vitrans.py    -> python translate_files.py vi
-tkor.py       -> python translate_files.py ko <input_file> [--game GAME]
-tchn.py       -> python translate_files.py zh [--root DIR]
-trans_ru.py   -> python translate_files.py ru <input_file>
+------------------------------------ vitrans.py -> python
+translate_files.py vi tkor.py -> python translate_files.py ko
+<input_file> [--game GAME] tchn.py -> python translate_files.py zh
+[--root DIR] trans_ru.py -> python translate_files.py ru <input_file>
 
-Every hardcoded constant from the originals is exposed as a CLI flag whose
-default matches the original value, so default invocations reproduce the
-original behavior exactly.
+Every hardcoded constant from the originals is exposed as a CLI flag
+whose default matches the original value, so default invocations
+reproduce the original behavior exactly.
+
 """
 
 from __future__ import annotations
@@ -452,10 +453,7 @@ def _ru_store_chunk(
     args: argparse.Namespace,
 ) -> None:
     if translated is None:
-        logger.error(
-            "Failed to translate chunk starting with: %s",
-            (line_group[0][:60] + "...") if line_group else "",
-        )
+        logger.error("Failed to translate chunk starting with: %s", (line_group[0][:60] + "...") if line_group else "")
         return
     split = translated.splitlines()
     if len(split) == len(line_group):
@@ -463,19 +461,14 @@ def _ru_store_chunk(
             mapping[orig] = new
     else:
         logger.warning(
-            "Line-count mismatch (%d vs %d). Falling back to per-line translation.",
-            len(line_group),
-            len(split),
+            "Line-count mismatch (%d vs %d). Falling back to per-line translation.", len(line_group), len(split)
         )
         mapping.update(_ru_per_line(line_group, args))
 
     sample = line_group[0] if line_group else ""
     print(
         "Translated chunk {}/{} (sample: '{}' → '{}')".format(
-            idx,
-            total,
-            sample[:40] + ("..." if len(sample) > 40 else ""),
-            mapping.get(sample, "")[:60],
+            idx, total, sample[:40] + ("..." if len(sample) > 40 else ""), mapping.get(sample, "")[:60]
         )
     )
 
@@ -577,96 +570,38 @@ def build_parser() -> argparse.ArgumentParser:
     sub = parser.add_subparsers(dest="mode", required=True)
 
     p_vi = sub.add_parser("vi", help="Vietnamese → English, batch over cwd *.txt (vitrans.py).")
+    p_vi.add_argument("--chunk-size", type=int, default=4800, help="Max characters per chunk (default: 4800).")
+    p_vi.add_argument("--delay", type=float, default=1.2, help="Seconds between chunks (default: 1.2).")
+    p_vi.add_argument("--file-delay", type=float, default=3.0, help="Seconds between files (default: 3.0).")
+    p_vi.add_argument("--save-every", type=int, default=5, help="Save progress every N chunks (default: 5).")
+    p_vi.add_argument("--attempts", type=int, default=5, help="Max translation attempts per chunk (default: 5).")
     p_vi.add_argument(
-        "--chunk-size",
-        type=int,
-        default=4800,
-        help="Max characters per chunk (default: 4800).",
+        "--retry-base-delay", type=float, default=3.0, help="Initial retry backoff in seconds (default: 3.0)."
     )
-    p_vi.add_argument(
-        "--delay",
-        type=float,
-        default=1.2,
-        help="Seconds between chunks (default: 1.2).",
-    )
-    p_vi.add_argument(
-        "--file-delay",
-        type=float,
-        default=3.0,
-        help="Seconds between files (default: 3.0).",
-    )
-    p_vi.add_argument(
-        "--save-every",
-        type=int,
-        default=5,
-        help="Save progress every N chunks (default: 5).",
-    )
-    p_vi.add_argument(
-        "--attempts",
-        type=int,
-        default=5,
-        help="Max translation attempts per chunk (default: 5).",
-    )
-    p_vi.add_argument(
-        "--retry-base-delay",
-        type=float,
-        default=3.0,
-        help="Initial retry backoff in seconds (default: 3.0).",
-    )
-    p_vi.add_argument(
-        "--retry-max-delay",
-        type=float,
-        default=90.0,
-        help="Max retry backoff in seconds (default: 90).",
-    )
+    p_vi.add_argument("--retry-max-delay", type=float, default=90.0, help="Max retry backoff in seconds (default: 90).")
     _add_common_translation_args(p_vi)
     p_vi.set_defaults(source="vi", _handler=run_vi)
 
     p_ko = sub.add_parser("ko", help="Korean → English, single file (tkor.py).")
     p_ko.add_argument("input_path", help="Path to the input file.")
-    p_ko.add_argument(
-        "--chunk-size",
-        type=int,
-        default=32768,
-        help="Characters per chunk (default: 32768).",
-    )
-    p_ko.add_argument(
-        "-g",
-        "--game",
-        default=None,
-        help="Optional game argument (accepted for compatibility; unused).",
-    )
+    p_ko.add_argument("--chunk-size", type=int, default=32768, help="Characters per chunk (default: 32768).")
+    p_ko.add_argument("-g", "--game", default=None, help="Optional game argument (accepted for compatibility; unused).")
     _add_common_translation_args(p_ko)
     p_ko.set_defaults(source="ko", _handler=run_ko)
 
     p_zh = sub.add_parser("zh", help="Auto → English, recursive directory (tchn.py).")
     p_zh.add_argument("--root", default=".", help="Directory to walk (default: cwd).")
-    p_zh.add_argument(
-        "--chunk-size",
-        type=int,
-        default=32768,
-        help="Characters per chunk (default: 32768).",
-    )
+    p_zh.add_argument("--chunk-size", type=int, default=32768, help="Characters per chunk (default: 32768).")
     p_zh.add_argument("--workers", type=int, default=8, help="ThreadPool workers (default: 8).")
     _add_common_translation_args(p_zh)
     p_zh.set_defaults(source="auto", _handler=run_zh)
 
     p_ru = sub.add_parser("ru", help="Russian → English, line-based single file (trans_ru.py).")
     p_ru.add_argument("input_path", help="Path to the input file.")
-    p_ru.add_argument(
-        "--chunk-size",
-        type=int,
-        default=2000,
-        help="Max characters per line-group (default: 2000).",
-    )
+    p_ru.add_argument("--chunk-size", type=int, default=2000, help="Max characters per line-group (default: 2000).")
     p_ru.add_argument("--workers", type=int, default=8, help="Multiprocessing workers (default: 8).")
     p_ru.add_argument("--attempts", type=int, default=4, help="Max attempts per chunk (default: 4).")
-    p_ru.add_argument(
-        "--retry-base-delay",
-        type=float,
-        default=0.6,
-        help="Initial backoff in seconds (default: 0.6).",
-    )
+    p_ru.add_argument("--retry-base-delay", type=float, default=0.6, help="Initial backoff in seconds (default: 0.6).")
     _add_common_translation_args(p_ru)
     p_ru.set_defaults(source="ru", _handler=run_ru)
 

@@ -1,18 +1,20 @@
 #!/data/data/com.termux/files/usr/bin/env python
 
-"""Split a merged project document into a folder tree and files.
+"""
+Split a merged project document into a folder tree and files.
 
-Supported input:
-  * "## path/to/file.ext" (or "## `path/to/file.ext`") headings, each followed
-    by a fenced code block containing the file content.
-  * An optional fenced tree block (├── └── │ connectors). Its folders and
-    empty files are created even when they have no content section.
-  * Headings that are not file paths (e.g. "## Layout") are ignored.
+Supported input: * "## path/to/file.ext" (or "## `path/to/file.ext`")
+headings, each followed by a fenced code block containing the file
+content. * An optional fenced tree block (├── └── │ connectors).
+Its folders and empty files are created even when they have no content
+section. * Headings that are not file paths (e.g.
+"## Layout") are ignored.
 
 Usage:
-  python split_project.py merged.md -o taplo
-  python split_project.py merged.md -o taplo --dry-run
-  python split_project.py merged.md -o taplo --skip-placeholders
+    python split_project.py merged.md -o taplo python split_project.py
+    merged.md -o taplo --dry-run python split_project.py merged.md -o
+    taplo --skip-placeholders
+
 """
 
 from __future__ import annotations

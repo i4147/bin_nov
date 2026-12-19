@@ -35,10 +35,7 @@ class CliConfig:
     jobs: int
 
 
-def walk_files(
-    roots: Iterable[Path],
-    skip_dirs: AbstractSet[str] = SKIP_DIRS,
-) -> Iterator[Path]:
+def walk_files(roots: Iterable[Path], skip_dirs: AbstractSet[str] = SKIP_DIRS) -> Iterator[Path]:
 
     stack: deque[Path] = deque()
     for root in roots:
@@ -80,11 +77,7 @@ def split_line_ending(line: str) -> tuple[str, str]:
     return line, ""
 
 
-def strip_line_comment(
-    line: str,
-    in_quote: str | None,
-    is_first_line: bool,
-) -> tuple[str, str | None]:
+def strip_line_comment(line: str, in_quote: str | None, is_first_line: bool) -> tuple[str, str | None]:
     if is_first_line and line.lstrip("\ufeff").startswith("#!"):
         return line, in_quote
 
@@ -213,11 +206,7 @@ def process_file(path: Path) -> tuple[Path, int]:
                             continue
 
                         tmp_file = tempfile.NamedTemporaryFile(
-                            mode="wb",
-                            dir=path.parent,
-                            prefix=f".{path.name}.",
-                            suffix=".tmp",
-                            delete=False,
+                            mode="wb", dir=path.parent, prefix=f".{path.name}.", suffix=".tmp", delete=False
                         )
                         tmp_path = Path(tmp_file.name)
                         os.chmod(tmp_file.fileno(), stat.S_IMODE(st.st_mode))
@@ -258,12 +247,7 @@ def process_file(path: Path) -> tuple[Path, int]:
 
 
 def render_row(
-    console: Console,
-    index: int,
-    total: int,
-    counter_width: int,
-    file_path: Path,
-    bytes_reduced: int,
+    console: Console, index: int, total: int, counter_width: int, file_path: Path, bytes_reduced: int
 ) -> None:
     from rich.table import Table
     from rich.text import Text
@@ -274,11 +258,7 @@ def render_row(
     grid.add_column(justify="right", no_wrap=True)
 
     size_style = "green" if bytes_reduced > 0 else "dim"
-    grid.add_row(
-        Text(f"[{index}/{total}]"),
-        Text(str(file_path)),
-        Text(str(bytes_reduced), style=size_style),
-    )
+    grid.add_row(Text(f"[{index}/{total}]"), Text(str(file_path)), Text(str(bytes_reduced), style=size_style))
     console.print(grid)
 
 
@@ -306,23 +286,10 @@ def deduplicate_inputs(paths: Sequence[Path]) -> tuple[Path, ...]:
 def parse_args(argv: Sequence[str] | None = None) -> CliConfig:
 
     parser = argparse.ArgumentParser(description="Remove #-style comments from files in-place.")
-    parser.add_argument(
-        "files",
-        nargs="*",
-        type=Path,
-        default=[Path()],
-    )
-    parser.add_argument(
-        "-j",
-        "--jobs",
-        type=int,
-        default=max(1, mp.cpu_count()),
-    )
+    parser.add_argument("files", nargs="*", type=Path, default=[Path()])
+    parser.add_argument("-j", "--jobs", type=int, default=max(1, mp.cpu_count()))
     ns = parser.parse_args(argv)
-    return CliConfig(
-        targets=deduplicate_inputs(ns.files),
-        jobs=max(1, int(ns.jobs)),
-    )
+    return CliConfig(targets=deduplicate_inputs(ns.files), jobs=max(1, int(ns.jobs)))
 
 
 def main(argv: Sequence[str] | None = None) -> int:
@@ -345,32 +312,16 @@ def main(argv: Sequence[str] | None = None) -> int:
 
     try:
         with mp.Pool(processes=workers) as pool:
-            stream = pool.imap_unordered(
-                process_file,
-                walk_files(config.targets),
-                chunksize=chunksize,
-            )
+            stream = pool.imap_unordered(process_file, walk_files(config.targets), chunksize=chunksize)
             for idx, (file_path, reduced) in enumerate(stream, start=1):
                 total_freed += reduced
-                render_row(
-                    console,
-                    idx,
-                    max(idx, total_files),
-                    counter_width,
-                    file_path,
-                    reduced,
-                )
+                render_row(console, idx, max(idx, total_files), counter_width, file_path, reduced)
     except KeyboardInterrupt:
         console.print(Text("\nInterrupted.", style="yellow"))
         return 130
 
     summary_style = "bold green" if total_freed > 0 else "dim"
-    console.print(
-        Text(
-            f"Total space freed: {format_freed_space(total_freed)}",
-            style=summary_style,
-        )
-    )
+    console.print(Text(f"Total space freed: {format_freed_space(total_freed)}", style=summary_style))
     return 0
 
 

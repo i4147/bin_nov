@@ -18,12 +18,7 @@ def main() -> None:
     formatted_content = "{" + ", ".join(items) + "}"
     path.write_text(formatted_content, encoding="utf-8")
     try:
-        subprocess.run(
-            ["termux-clipboard-set"],
-            input=formatted_content,
-            text=True,
-            capture_output=True,
-        )
+        subprocess.run(["termux-clipboard-set"], input=formatted_content, text=True, capture_output=True)
         print(f"✓ Updated and copied: {path}")
     except FileNotFoundError:
         print(f"✓ File updated: {path}")

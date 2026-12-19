@@ -2,24 +2,30 @@
 """
 Minify and compress Python source code.
 
-Pipeline (per file):
-    1. Parse into an AST.
-    2. Strip docstrings, type hints, and annotated assignments.
-    3. Strip stdlib imports, including `__future__` (recorded for a
-       trailing notice). `__future__` must be stripped unconditionally
-       because the minified output concatenates files and is later
-       `exec`ed mid-stub — its import would no longer be at the top.
-    4. Shorten user-defined identifiers (a, b, ..., z, a1, ...).
-    5. Peephole optimize: augmented assigns, nested-if merge, dead
-       code removal, else-after-terminator flattening, constant folding,
-       `if x: return True / return False` -> `return bool(x)`.
-    6. `ast.unparse` and join adjacent simple statements with `;`.
+Pipeline (per file): 1.
+Parse into an AST.
+2.
+Strip docstrings, type hints, and annotated assignments.
+3.
+Strip stdlib imports, including `__future__` (recorded for a trailing
+notice).
+`__future__` must be stripped unconditionally because the minified
+output concatenates files and is later `exec`ed mid-stub — its import
+would no longer be at the top.
+4.
+Shorten user-defined identifiers (a, b, ..., z, a1, ...).
+5.
+Peephole optimize: augmented assigns, nested-if merge, dead code
+removal, else-after-terminator flattening, constant folding, `if x:
+return True / return False` -> `return bool(x)`.
+6.
+`ast.unparse` and join adjacent simple statements with `;`.
 
-Output:
-    * One input file  ->  <stem>_compressed.py   (zlib+base85 runnable stub)
-                          <stem>_compressed.txt  (readable minified)
-    * Multiple inputs ->  compressed.txt          (readable minified)
-                          compressed_stub.py      (zlib+base85 runnable stub)
+Output: * One input file -> <stem>_compressed.py (zlib+base85 runnable
+stub) <stem>_compressed.txt (readable minified) * Multiple inputs ->
+compressed.txt (readable minified) compressed_stub.py (zlib+base85
+runnable stub)
+
 """
 
 from __future__ import annotations
@@ -267,12 +273,7 @@ _AUG_OPS: frozenset[type[ast.operator]] = frozenset([
     ast.BitAnd,
     ast.MatMult,
 ])
-_TERMINATORS: tuple[type[ast.stmt], ...] = (
-    ast.Return,
-    ast.Raise,
-    ast.Break,
-    ast.Continue,
-)
+_TERMINATORS: tuple[type[ast.stmt], ...] = (ast.Return, ast.Raise, ast.Break, ast.Continue)
 
 
 def _is_const(node: ast.AST | None, value: object) -> bool:
@@ -328,13 +329,7 @@ class PeepholeOptimizer(ast.NodeTransformer):
                 else_v = flattened[i + 1].value
                 if _is_const(then_v, True) and _is_const(else_v, False):
                     out.append(
-                        ast.Return(
-                            value=ast.Call(
-                                func=ast.Name(id="bool", ctx=ast.Load()),
-                                args=[s.test],
-                                keywords=[],
-                            )
-                        )
+                        ast.Return(value=ast.Call(func=ast.Name(id="bool", ctx=ast.Load()), args=[s.test], keywords=[]))
                     )
                     i += 2
                     continue
@@ -358,8 +353,7 @@ class PeepholeOptimizer(ast.NodeTransformer):
             and type(node.value.op) in _AUG_OPS
         ):
             return ast.copy_location(
-                ast.AugAssign(target=node.targets[0], op=node.value.op, value=node.value.right),
-                node,
+                ast.AugAssign(target=node.targets[0], op=node.value.op, value=node.value.right), node
             )
         return node
 
@@ -369,12 +363,7 @@ class PeepholeOptimizer(ast.NodeTransformer):
         if not node.orelse and len(node.body) == 1 and isinstance(node.body[0], ast.If) and not node.body[0].orelse:
             inner = node.body[0]
             return ast.copy_location(
-                ast.If(
-                    test=ast.BoolOp(op=ast.And(), values=[node.test, inner.test]),
-                    body=inner.body,
-                    orelse=[],
-                ),
-                node,
+                ast.If(test=ast.BoolOp(op=ast.And(), values=[node.test, inner.test]), body=inner.body, orelse=[]), node
             )
 
         if isinstance(node.test, ast.Constant):

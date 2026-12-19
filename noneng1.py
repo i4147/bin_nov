@@ -48,22 +48,12 @@ def parse_arguments() -> argparse.Namespace:
 
     parser = argparse.ArgumentParser(description="Detect non-English text in text-based files.")
     parser.add_argument(
-        "paths",
-        nargs="*",
-        type=Path,
-        help="Files or directories to scan. Defaults to the current directory.",
+        "paths", nargs="*", type=Path, help="Files or directories to scan. Defaults to the current directory."
     )
     parser.add_argument(
         "-b",
         "--backend",
-        choices=(
-            "pycld2",
-            "gcld3",
-            "langdetect",
-            "lingua",
-            "fast_langdetect",
-            "fasttext",
-        ),
+        choices=("pycld2", "gcld3", "langdetect", "lingua", "fast_langdetect", "fasttext"),
         default="pycld2",
         help="Language-detection backend. Defaults to pycld2.",
     )
@@ -79,10 +69,7 @@ def create_detector(backend: str) -> Any:
     if backend == "gcld3":
         import gcld3
 
-        return gcld3.NNetLanguageIdentifier(
-            min_num_bytes=0,
-            max_num_bytes=DETECTION_SIZE,
-        )
+        return gcld3.NNetLanguageIdentifier(min_num_bytes=0, max_num_bytes=DETECTION_SIZE)
     if backend == "langdetect":
         from langdetect import DetectorFactory
 
@@ -222,27 +209,12 @@ def scan_file(path: Path) -> ScanResult:
             try:
                 language = detect_language(sample)
             except Exception as error:
-                return ScanResult(
-                    path=path,
-                    found=False,
-                    languages=(),
-                    error=f"language detection failed: {error}",
-                )
+                return ScanResult(path=path, found=False, languages=(), error=f"language detection failed: {error}")
             if language != "unknown" and not is_english(language):
                 languages.add(language)
-        return ScanResult(
-            path=path,
-            found=bool(languages),
-            languages=tuple(sorted(languages)),
-            error=None,
-        )
+        return ScanResult(path=path, found=bool(languages), languages=tuple(sorted(languages)), error=None)
     except Exception as error:
-        return ScanResult(
-            path=path,
-            found=False,
-            languages=(),
-            error=str(error),
-        )
+        return ScanResult(path=path, found=False, languages=(), error=str(error))
 
 
 def collect_files(inputs: Iterable[Path]) -> list[Path]:
@@ -301,12 +273,7 @@ def display_path(path: Path, base: Path) -> Path:
         return path
 
 
-def print_result(
-    result: ScanResult,
-    base: Path,
-    matches: list[Path],
-    failures: list[ScanResult],
-) -> None:
+def print_result(result: ScanResult, base: Path, matches: list[Path], failures: list[ScanResult]) -> None:
     from loguru import logger
 
     shown_path = display_path(result.path, base)
@@ -316,28 +283,15 @@ def print_result(
         return
     if result.found:
         matches.append(shown_path)
-        print(
-            f"{shown_path}: non-English text detected ({', '.join(result.languages)})",
-            flush=True,
-        )
+        print(f"{shown_path}: non-English text detected ({', '.join(result.languages)})", flush=True)
         logger.info("Non-English text found in {}", shown_path)
 
 
-def print_worker_error(
-    error: BaseException,
-    failures: list[ScanResult],
-) -> None:
+def print_worker_error(error: BaseException, failures: list[ScanResult]) -> None:
     from loguru import logger
 
     logger.error("Worker failure: {}", error)
-    failures.append(
-        ScanResult(
-            path=Path("<worker>"),
-            found=False,
-            languages=(),
-            error=str(error),
-        )
-    )
+    failures.append(ScanResult(path=Path("<worker>"), found=False, languages=(), error=str(error)))
 
 
 def ask_to_save_report(matches: list[Path], report_path: Path) -> bool:
@@ -385,30 +339,16 @@ def main() -> int:
     if not files:
         logger.warning("No files were found to scan.")
         return 0
-    logger.info(
-        "Scanning {} file(s) with {} worker(s) using {}",
-        len(files),
-        WORKERS,
-        arguments.backend,
-    )
+    logger.info("Scanning {} file(s) with {} worker(s) using {}", len(files), WORKERS, arguments.backend)
     matches: list[Path] = []
     failures: list[ScanResult] = []
-    pool = multiprocessing.Pool(
-        processes=WORKERS,
-        initializer=initialize_worker,
-        initargs=(arguments.backend,),
-    )
+    pool = multiprocessing.Pool(processes=WORKERS, initializer=initialize_worker, initargs=(arguments.backend,))
     try:
         for file_path in files:
             pool.apply_async(
                 scan_file,
                 (file_path,),
-                callback=lambda result: print_result(
-                    result,
-                    base,
-                    matches,
-                    failures,
-                ),
+                callback=lambda result: print_result(result, base, matches, failures),
                 error_callback=lambda error: print_worker_error(error, failures),
             )
         pool.close()
@@ -432,10 +372,7 @@ def main() -> int:
     if failures:
         logger.error("{} file(s) failed during scanning.", len(failures))
         return 1
-    logger.info(
-        "Scan complete: {} file(s) contained non-English text.",
-        len(matches),
-    )
+    logger.info("Scan complete: {} file(s) contained non-English text.", len(matches))
     return 0
 
 

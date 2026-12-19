@@ -172,11 +172,7 @@ def build_parser() -> argparse.ArgumentParser:
     tr = sub.add_parser("transcribe", help="Audio -> text (Google Web Speech or Whisper)")
     tr.add_argument("input", type=Path, help="Input audio file (wav/m4a/mp3/...)")
     tr.add_argument(
-        "-o",
-        "--output",
-        type=Path,
-        default=Path(DEFAULT_OUTPUT),
-        help=f"Output text file (default: {DEFAULT_OUTPUT})",
+        "-o", "--output", type=Path, default=Path(DEFAULT_OUTPUT), help=f"Output text file (default: {DEFAULT_OUTPUT})"
     )
     tr.add_argument("-e", "--engine", choices=("google", "whisper"), default="google")
     tr.add_argument(
@@ -186,21 +182,12 @@ def build_parser() -> argparse.ArgumentParser:
         default=DEFAULT_CHUNK_SECONDS,
         help="Google engine: seconds per request, 0 = whole file (default: 30)",
     )
-    tr.add_argument(
-        "-m",
-        "--model",
-        default=DEFAULT_WHISPER_MODEL,
-        help="Whisper engine: model name (default: base)",
-    )
+    tr.add_argument("-m", "--model", default=DEFAULT_WHISPER_MODEL, help="Whisper engine: model name (default: base)")
     tr.set_defaults(handler=cmd_transcribe)
     sp = sub.add_parser("speak", help="Read a text file aloud in chunks")
     sp.add_argument("file", type=Path, help="Text file to speak")
     sp.add_argument(
-        "-M",
-        "--max-chars",
-        type=int,
-        default=DEFAULT_MAX_CHARS,
-        help="Max characters per utterance (default: 3000)",
+        "-M", "--max-chars", type=int, default=DEFAULT_MAX_CHARS, help="Max characters per utterance (default: 3000)"
     )
     sp.add_argument(
         "-s",

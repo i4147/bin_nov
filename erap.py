@@ -12,12 +12,7 @@ def get_pyfiles_iter(root: Path):
 
 
 def runcmd(cmd: list[str]) -> tuple[int, str]:
-    proc = subprocess.run(
-        cmd,
-        capture_output=True,
-        text=True,
-        check=False,
-    )
+    proc = subprocess.run(cmd, capture_output=True, text=True, check=False)
     combined = proc.stdout + proc.stderr
     return proc.returncode, combined
 
@@ -92,47 +87,13 @@ Examples:
   python script.py file1.py file2.py -g -p
         """,
     )
-    parser.add_argument(
-        "paths",
-        nargs="*",
-        help="Python files or directories to process (default: . recursively)",
-    )
-    parser.add_argument(
-        "-a",
-        "--all",
-        action="store_true",
-        help="Run all tools: ty, pyright, pylint, pyrefly",
-    )
-    parser.add_argument(
-        "-g",
-        "--pyright",
-        action="store_true",
-        help="Run pyright",
-    )
-    parser.add_argument(
-        "-p",
-        "--pylint",
-        action="store_true",
-        help="Run pylint",
-    )
-    parser.add_argument(
-        "-r",
-        "--pyrefly",
-        action="store_true",
-        help="Run pyrefly",
-    )
-    parser.add_argument(
-        "-t",
-        "--ty",
-        action="store_true",
-        help="Run ty",
-    )
-    parser.add_argument(
-        "-m",
-        "--mypy",
-        action="store_true",
-        help="Run mypy",
-    )
+    parser.add_argument("paths", nargs="*", help="Python files or directories to process (default: . recursively)")
+    parser.add_argument("-a", "--all", action="store_true", help="Run all tools: ty, pyright, pylint, pyrefly")
+    parser.add_argument("-g", "--pyright", action="store_true", help="Run pyright")
+    parser.add_argument("-p", "--pylint", action="store_true", help="Run pylint")
+    parser.add_argument("-r", "--pyrefly", action="store_true", help="Run pyrefly")
+    parser.add_argument("-t", "--ty", action="store_true", help="Run ty")
+    parser.add_argument("-m", "--mypy", action="store_true", help="Run mypy")
     args = parser.parse_args()
     paths = args.paths if args.paths else ["."]
     enabled_tools = []

@@ -1,11 +1,16 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""Split PDFs into per-page PDFs, or extract per-page text to .txt files with --text.
+"""
+Split PDFs into per-page PDFs, or extract per-page text to .txt files
+with --text.
 
-Regenerate this script: parse positional inputs plus -t/--text and --pool-method, resolve PDF files from
-files/directories (or CWD when empty) with pathlib, default output dir to ./output, then for each PDF
-either write ``<stem>_<padded>.pdf`` per page via pypdf or write ``<stem>_<padded>.txt`` per page when
---text is set; run across files with a fixed 8-worker multiprocessing Pool selected by --pool-method
+Regenerate this script: parse positional inputs plus -t/--text and
+--pool-method, resolve PDF files from files/directories (or CWD when
+empty) with pathlib, default output dir to ./output, then for each PDF
+either write <stem>_<padded>.pdf per page via pypdf or write
+<stem>_<padded>.txt per page when --text is set; run across files
+with a fixed 8-worker multiprocessing Pool selected by --pool-method
 (map, starmap, imap_unordered, apply_async) and log with loguru.
+
 """
 
 from __future__ import annotations
@@ -20,12 +25,7 @@ from loguru import logger
 from pypdf import PdfReader, PdfWriter  # type: ignore[import-untyped]
 
 POOL_WORKERS: Final[int] = 8
-POOL_METHODS: Final[tuple[str, ...]] = (
-    "map",
-    "starmap",
-    "imap_unordered",
-    "apply_async",
-)
+POOL_METHODS: Final[tuple[str, ...]] = ("map", "starmap", "imap_unordered", "apply_async")
 
 DEFAULT_OUTPUT_DIR: Final[str] = "output"
 
@@ -114,12 +114,7 @@ def collect_pdfs(input_paths: Sequence[str]) -> list[Path]:
     return pdf_files
 
 
-def process_pdfs(
-    input_paths: Sequence[str] | None,
-    output_dir: Path | None,
-    pool_method: str,
-    text_mode: bool,
-) -> int:
+def process_pdfs(input_paths: Sequence[str] | None, output_dir: Path | None, pool_method: str, text_mode: bool) -> int:
     if output_dir is None:
         output_dir = Path.cwd() / DEFAULT_OUTPUT_DIR
     output_dir.mkdir(parents=True, exist_ok=True)
@@ -142,28 +137,13 @@ def process_pdfs(
 
 def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("paths", nargs="*", help="PDF files or directories to scan; defaults to CWD.")
+    parser.add_argument("-o", "--output-dir", default=None, help="Directory to write outputs into (default: ./output).")
     parser.add_argument(
-        "paths",
-        nargs="*",
-        help="PDF files or directories to scan; defaults to CWD.",
+        "-t", "--text", action="store_true", help="Extract per-page text to .txt files instead of splitting PDF pages."
     )
     parser.add_argument(
-        "-o",
-        "--output-dir",
-        default=None,
-        help="Directory to write outputs into (default: ./output).",
-    )
-    parser.add_argument(
-        "-t",
-        "--text",
-        action="store_true",
-        help="Extract per-page text to .txt files instead of splitting PDF pages.",
-    )
-    parser.add_argument(
-        "--pool-method",
-        choices=POOL_METHODS,
-        default="map",
-        help="Multiprocessing pool method to use for processing.",
+        "--pool-method", choices=POOL_METHODS, default="map", help="Multiprocessing pool method to use for processing."
     )
     return parser.parse_args()
 
@@ -176,10 +156,7 @@ def main() -> int:
     paths: list[str] = list(args.paths)
 
     process_pdfs(
-        input_paths=paths if paths else None,
-        output_dir=output_dir,
-        pool_method=pool_method,
-        text_mode=text_mode,
+        input_paths=paths if paths else None, output_dir=output_dir, pool_method=pool_method, text_mode=text_mode
     )
     return 0
 

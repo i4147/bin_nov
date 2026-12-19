@@ -168,26 +168,13 @@ def handle_run_query2json(
             return
         if list_queries:
             config_path = kwargs.get("config")
-            if isinstance(list_queries, str) and list_queries.lower() in {
-                "legacy",
-                "flat",
-                "names",
-            }:
+            if isinstance(list_queries, str) and list_queries.lower() in {"legacy", "flat", "names"}:
                 print(json.dumps(_list_queries(config_path)))
             else:
                 print(json.dumps(_list_queries(config_path, scoped=True)))
             return
         result = run_query2json(
-            name,
-            query,
-            wrapper,
-            first,
-            key,
-            value,
-            jsonkeys,
-            timezone=timezone,
-            read_only=read_only,
-            **kwargs,
+            name, query, wrapper, first, key, value, jsonkeys, timezone=timezone, read_only=read_only, **kwargs
         )
         assert output is not None
         emit_result(result, format, output, key, value, first, timezone)
@@ -197,11 +184,7 @@ def handle_run_query2json(
 
 
 def run_query(
-    engine: Any,
-    raw_query: str,
-    timezone: Optional[str] = None,
-    read_only: bool = False,
-    **kwargs: Any,
+    engine: Any, raw_query: str, timezone: Optional[str] = None, read_only: bool = False, **kwargs: Any
 ) -> list | dict:
     from sqlalchemy.sql import text
 
@@ -240,10 +223,7 @@ def load_config_file(config_path: str | Path) -> dict:
             return json.load(json_file)
     except Exception:
         pass
-    return {
-        "conections": {"default": "sqlite:///:memory:"},
-        "queries": {"default": "SELECT 1 AS a, 2 AS b"},
-    }
+    return {"conections": {"default": "sqlite:///:memory:"}, "queries": {"default": "SELECT 1 AS a, 2 AS b"}}
 
 
 def _find_config() -> Path:
@@ -307,9 +287,7 @@ def _get_connection_queries_dict(config: dict, connections: dict) -> dict:
 
 
 def list_queries(
-    config_path: Optional[str] = None,
-    scoped: bool = False,
-    connection: Optional[str] = None,
+    config_path: Optional[str] = None, scoped: bool = False, connection: Optional[str] = None
 ) -> list | dict:
     path = config_path or _find_config()
     config = load_config_file(path)
@@ -421,10 +399,7 @@ def apply_output_transforms(
 
 def _warn_read_only_write(result: dict) -> None:
 
-    print(
-        "read-only mode: write not persisted (re-run without --read-only to commit the change).",
-        file=sys.stderr,
-    )
+    print("read-only mode: write not persisted (re-run without --read-only to commit the change).", file=sys.stderr)
 
 
 def run_query2json(
@@ -482,13 +457,7 @@ def save_json(rows: Iterable[Any], file_name: str | Path, timezone: str | None =
         outfile.write(json_dumps(rows))
 
 
-def save_csv(
-    rows: Iterable[Any],
-    file_name: str | Path,
-    dialect: str,
-    key: str,
-    timezone: str | None = None,
-) -> None:
+def save_csv(rows: Iterable[Any], file_name: str | Path, dialect: str, key: str, timezone: str | None = None) -> None:
 
     current_date = _current_date(timezone)
     parsed_filename = parse_filename(file_name, current_date)
@@ -515,9 +484,7 @@ def save_csv(
     csv_columns = list(first_row.keys())
     with open(final_file_name, "w") as csvfile:
         writer = csv.DictWriter(
-            csvfile,
-            fieldnames=csv_columns,
-            dialect=cast(Any, dialect if dialect == "excel" else None),
+            csvfile, fieldnames=csv_columns, dialect=cast(Any, dialect if dialect == "excel" else None)
         )
         writer.writeheader()
         for data in final_rows:
@@ -525,13 +492,7 @@ def save_csv(
 
 
 def emit_result(
-    result: str | dict | list,
-    format: str,
-    output: Path | str,
-    key: str,
-    value: Any,
-    first: Any,
-    timezone: Any,
+    result: str | dict | list, format: str, output: Path | str, key: str, value: Any, first: Any, timezone: Any
 ) -> None:
     if output:
         if format == "csv":

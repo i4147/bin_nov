@@ -61,10 +61,7 @@ def transform_file(filename: str) -> FileResult:
         verifier = CodeVerifier()
         verifier.verify(source, str(path))
 
-        fmtr = CodeFormatter(
-            collapse_literals=True,
-            one_line_defs=True,
-        )
+        fmtr = CodeFormatter(collapse_literals=True, one_line_defs=True)
         new_code = fmtr.fotmat(code)
 
         verifier.verify(new_code, str(path))

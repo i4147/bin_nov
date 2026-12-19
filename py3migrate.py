@@ -2,58 +2,51 @@
 """
 py3migrate.py — unified Python 2 → 3 migration toolbox.
 
-Subcommands
------------
-  detect      Report whether files look like Python 2 or Python 3.
-  refactor    Rewrite Py2 code to Py3 using lib2to3 fixers.
-  fixprint    Line-based fixes for `print x` (and optionally
-              `except X, e:`, `xrange`, `raw_input`).
-  run2to3     Shell out to the external `2to3` CLI.
-  strip-tag   Strip a `Tag:py2-none-any` line from WHEEL files
-              inside wheels/zips/tarballs.
+Subcommands ----------- detect Report whether files look like Python 2
+or Python 3. refactor Rewrite Py2 code to Py3 using lib2to3 fixers.
+fixprint Line-based fixes for `print x` (and optionally `except X,
+e:`, `xrange`, `raw_input`). run2to3 Shell out to the external `2to3`
+CLI. strip-tag Strip a `Tag:py2-none-any` line from WHEEL files inside
+wheels/zips/tarballs.
 
-Mapping from original scripts
------------------------------
-  223.py        ->  py3migrate.py refactor --apply
-  2232.py       ->  py3migrate.py refactor --diff-mode full --show-errors
-  my2to3.py     ->  py3migrate.py refactor --apply --print-function
-  f23.py        ->  py3migrate.py fixprint --apply
-  f23.py -a     ->  py3migrate.py fixprint --apply --all
-  f23.py -f -a  ->  py3migrate.py fixprint --apply --all --no-backup
-  2to3ruff.py   ->  py3migrate.py fixprint --apply --with-ruff --no-backup
-  is2or3.py     ->  py3migrate.py detect
-  run223.py     ->  py3migrate.py run2to3
-  nopy2.py      ->  py3migrate.py strip-tag
+Mapping from original scripts ----------------------------- 223.py ->
+py3migrate.py refactor --apply 2232.py -> py3migrate.py refactor
+--diff-mode full --show-errors my2to3.py -> py3migrate.py refactor
+--apply --print-function f23.py -> py3migrate.py fixprint --apply
+f23.py -a -> py3migrate.py fixprint --apply --all f23.py -f -a ->
+py3migrate.py fixprint --apply --all --no-backup 2to3ruff.py ->
+py3migrate.py fixprint --apply --with-ruff --no-backup is2or3.py ->
+py3migrate.py detect run223.py -> py3migrate.py run2to3 nopy2.py ->
+py3migrate.py strip-tag
 
-Examples
---------
-  # Detect version of all .py files in the current directory:
-  python py3migrate.py detect
+Examples -------- # Detect version of all .py files in the current
+directory: python py3migrate.py detect
 
-  # Preview the lib2to3 rewrite of a directory:
-  python py3migrate.py refactor src/
+# Preview the lib2to3 rewrite of a directory: python py3migrate.py
+refactor src/
 
-  # Apply the rewrite in place (223.py behaviour):
-  python py3migrate.py refactor src/ --apply
+# Apply the rewrite in place (223.py behaviour): python py3migrate.py
+refactor src/ --apply
 
-  # 2232.py behaviour (verbose diff, refactor log):
-  python py3migrate.py refactor . --diff-mode full --show-errors
+# 2232.py behaviour (verbose diff, refactor log): python py3migrate.py
+refactor . --diff-mode full --show-errors
 
-  # my2to3.py behaviour (enable print_function flag):
-  python py3migrate.py refactor . --apply --print-function
+# my2to3.py behaviour (enable print_function flag): python
+py3migrate.py refactor . --apply --print-function
 
-  # f23.py-style print fixing, with backups (default):
-  python py3migrate.py fixprint . --apply
+# f23.py-style print fixing, with backups (default): python
+py3migrate.py fixprint . --apply
 
-  # f23.py -f -a equivalent:
-  python py3migrate.py fixprint . --apply --all --no-backup
+# f23.py -f -a equivalent: python py3migrate.py fixprint . --apply
+--all --no-backup
 
-  # 2to3ruff.py equivalent:
-  python py3migrate.py fixprint . --apply --with-ruff --no-backup
+# 2to3ruff.py equivalent: python py3migrate.py fixprint . --apply
+--with-ruff --no-backup
 
-Requires Python 3.9–3.12 (uses ``lib2to3``, removed in 3.13).
-Only the standard library is used; ``ruff`` is invoked if
-``--with-ruff`` is passed and the binary is on ``$PATH``.
+Requires Python 3.9–3.12 (uses lib2to3, removed in 3.13).
+Only the standard library is used; ruff is invoked if
+--with-ruff is passed and the binary is on $PATH.
+
 """
 
 from __future__ import annotations
@@ -140,10 +133,7 @@ FALLBACK_FIXERS: tuple[str, ...] = (
 
 
 def iter_files(
-    paths: Iterable[Path],
-    exts: Sequence[str] = DEFAULT_EXT,
-    *,
-    skip: frozenset[str] = frozenset(),
+    paths: Iterable[Path], exts: Sequence[str] = DEFAULT_EXT, *, skip: frozenset[str] = frozenset()
 ) -> list[Path]:
     out: list[Path] = []
     seen: set[Path] = set()
@@ -235,13 +225,7 @@ class _CapturingTool:
         return tool, tool.captured_errors, tool.captured_output
 
 
-def describe_diff(
-    original: str,
-    new_text: str,
-    mode: str,
-    max_lines: int,
-    ctx_chars: int,
-) -> str:
+def describe_diff(original: str, new_text: str, mode: str, max_lines: int, ctx_chars: int) -> str:
     if mode == "none" or original == new_text:
         return ""
     old = original.splitlines()
@@ -481,13 +465,7 @@ def fixprint_text(text: str, do_all: bool) -> tuple[str, bool]:
     return ("".join(out_lines), changed)
 
 
-def _fixprint_file(
-    path: Path,
-    do_all: bool,
-    apply: bool,
-    backup: bool,
-    with_ruff: bool,
-) -> tuple[Path, bool, str]:
+def _fixprint_file(path: Path, do_all: bool, apply: bool, backup: bool, with_ruff: bool) -> tuple[Path, bool, str]:
     try:
         original = read_text(path)
     except OSError as e:
@@ -512,10 +490,7 @@ def _run_ruff_up010(path: Path) -> str:
         return " (ruff not found; skipped)"
     try:
         proc = subprocess.run(
-            ["ruff", "check", "--fix", "--select", "UP010", str(path)],
-            capture_output=True,
-            text=True,
-            check=False,
+            ["ruff", "check", "--fix", "--select", "UP010", str(path)], capture_output=True, text=True, check=False
         )
     except OSError as e:
         return f" (ruff failed: {e})"
@@ -535,13 +510,7 @@ def cmd_fixprint(args: argparse.Namespace) -> int:
     else:
         print("Mode: APPLY\n")
 
-    worker = partial(
-        _fixprint_file,
-        do_all=args.all,
-        apply=args.write,
-        backup=args.backup,
-        with_ruff=args.with_ruff,
-    )
+    worker = partial(_fixprint_file, do_all=args.all, apply=args.write, backup=args.backup, with_ruff=args.with_ruff)
 
     changed = 0
     print(f"Processing {len(files)} file(s) with {args.workers} workers.\n")
@@ -563,12 +532,7 @@ def _run_2to3_cli(path: Path) -> tuple[Path, bool, str]:
     if shutil.which("2to3") is None:
         return (path, False, "✗ 2to3 CLI not found on PATH")
     try:
-        subprocess.run(
-            ["2to3", "-w", "-n", "-f", "all", str(path)],
-            check=True,
-            capture_output=True,
-            text=True,
-        )
+        subprocess.run(["2to3", "-w", "-n", "-f", "all", str(path)], check=True, capture_output=True, text=True)
     except subprocess.CalledProcessError as e:
         return (path, False, f"✗ {path.name}: {e.stderr.strip() or e}")
     return (path, True, f"✓ {path.name}: 2to3 CLI ran")
@@ -656,18 +620,10 @@ def _strip_tag_file(path: Path, targets: frozenset[str], tag: str) -> tuple[Path
     try:
         if low.endswith((".zip", ".whl")) or zipfile.is_zipfile(path):
             changed = _process_zip(path, targets, tag)
-            return (
-                path,
-                changed,
-                f"📦 {path.name}: {'stripped' if changed else 'no change'}",
-            )
+            return (path, changed, f"📦 {path.name}: {'stripped' if changed else 'no change'}")
         if low.endswith((".tar.gz", ".tgz", ".tar")) or tarfile.is_tarfile(path):
             changed = _process_tar(path, targets, tag)
-            return (
-                path,
-                changed,
-                f"📦 {path.name}: {'stripped' if changed else 'no change'}",
-            )
+            return (path, changed, f"📦 {path.name}: {'stripped' if changed else 'no change'}")
         if path.name in targets:
             txt = read_text(path)
             new_txt = _strip_tag_from_text(txt, tag)
@@ -719,10 +675,7 @@ def _add_common_opts(p: argparse.ArgumentParser) -> None:
         help="Files or directories to process (default: current directory).",
     )
     p.add_argument(
-        "--workers",
-        type=int,
-        default=DEFAULT_WORKERS,
-        help=f"Worker processes (default: {DEFAULT_WORKERS}).",
+        "--workers", type=int, default=DEFAULT_WORKERS, help=f"Worker processes (default: {DEFAULT_WORKERS})."
     )
 
 
@@ -735,34 +688,18 @@ def build_parser() -> argparse.ArgumentParser:
             "2to3, and strip py2 tags from wheels."
         ),
     )
-    parser.add_argument(
-        "-v",
-        "--verbose",
-        action="store_true",
-        help="Enable debug logging.",
-    )
+    parser.add_argument("-v", "--verbose", action="store_true", help="Enable debug logging.")
     sub = parser.add_subparsers(dest="command", required=True)
 
     d = sub.add_parser("detect", help="Detect Py2 vs Py3 in source files.")
     _add_common_opts(d)
     d.add_argument(
-        "--ext",
-        nargs="+",
-        default=list(DEFAULT_EXT),
-        help=f"File extensions to scan (default: {list(DEFAULT_EXT)}).",
+        "--ext", nargs="+", default=list(DEFAULT_EXT), help=f"File extensions to scan (default: {list(DEFAULT_EXT)})."
     )
 
-    r = sub.add_parser(
-        "refactor",
-        help="Rewrite Py2 → Py3 using lib2to3 fixers (dry-run by default).",
-    )
+    r = sub.add_parser("refactor", help="Rewrite Py2 → Py3 using lib2to3 fixers (dry-run by default).")
     _add_common_opts(r)
-    r.add_argument(
-        "-w",
-        "--write",
-        action="store_true",
-        help="Write changes in place (default: dry-run).",
-    )
+    r.add_argument("-w", "--write", action="store_true", help="Write changes in place (default: dry-run).")
     r.add_argument(
         "--fixers",
         default="auto",
@@ -803,38 +740,17 @@ def build_parser() -> argparse.ArgumentParser:
         default=False,
         help="Write a ``.bak`` next to each modified file.",
     )
-    r.add_argument(
-        "--no-backup",
-        dest="backup",
-        action="store_false",
-        help="Do not write backups (default).",
-    )
-    r.add_argument(
-        "--show-errors",
-        action="store_true",
-        help="Capture and print the RefactoringTool log (2232.py).",
-    )
+    r.add_argument("--no-backup", dest="backup", action="store_false", help="Do not write backups (default).")
+    r.add_argument("--show-errors", action="store_true", help="Capture and print the RefactoringTool log (2232.py).")
 
-    f = sub.add_parser(
-        "fixprint",
-        help="Line-based fixes for `print x` and (with --all) `except X, e:` etc.",
-    )
+    f = sub.add_parser("fixprint", help="Line-based fixes for `print x` and (with --all) `except X, e:` etc.")
     _add_common_opts(f)
+    f.add_argument("-w", "--write", action="store_true", help="Write changes in place (default: dry-run).")
     f.add_argument(
-        "-w",
-        "--write",
-        action="store_true",
-        help="Write changes in place (default: dry-run).",
+        "--all", action="store_true", help="Also rewrite `except X, e:`, `xrange(`, `raw_input(` (f23.py -a)."
     )
     f.add_argument(
-        "--all",
-        action="store_true",
-        help="Also rewrite `except X, e:`, `xrange(`, `raw_input(` (f23.py -a).",
-    )
-    f.add_argument(
-        "--with-ruff",
-        action="store_true",
-        help="After writing, run `ruff check --fix --select UP010` (2to3ruff.py).",
+        "--with-ruff", action="store_true", help="After writing, run `ruff check --fix --select UP010` (2to3ruff.py)."
     )
     f.add_argument(
         "--backup",
@@ -843,29 +759,14 @@ def build_parser() -> argparse.ArgumentParser:
         default=True,
         help="Write a ``.bak`` next to each modified file (default).",
     )
-    f.add_argument(
-        "--no-backup",
-        dest="backup",
-        action="store_false",
-        help="Do not write backups (f23.py -f).",
-    )
+    f.add_argument("--no-backup", dest="backup", action="store_false", help="Do not write backups (f23.py -f).")
 
-    r2 = sub.add_parser(
-        "run2to3",
-        help="Shell out to the external `2to3 -w -n -f all` CLI (run223.py).",
-    )
+    r2 = sub.add_parser("run2to3", help="Shell out to the external `2to3 -w -n -f all` CLI (run223.py).")
     _add_common_opts(r2)
 
-    s = sub.add_parser(
-        "strip-tag",
-        help="Strip a `Tag:py2-none-any` line from WHEEL members in archives.",
-    )
+    s = sub.add_parser("strip-tag", help="Strip a `Tag:py2-none-any` line from WHEEL members in archives.")
     _add_common_opts(s)
-    s.add_argument(
-        "--tag",
-        default=DEFAULT_TAG,
-        help=f"Line prefix to strip (default: {DEFAULT_TAG!r}).",
-    )
+    s.add_argument("--tag", default=DEFAULT_TAG, help=f"Line prefix to strip (default: {DEFAULT_TAG!r}).")
     s.add_argument(
         "--target",
         action="append",
@@ -888,8 +789,7 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
 
     logging.basicConfig(
-        level=logging.DEBUG if getattr(args, "verbose", False) else logging.INFO,
-        format="%(levelname)s: %(message)s",
+        level=logging.DEBUG if getattr(args, "verbose", False) else logging.INFO, format="%(levelname)s: %(message)s"
     )
 
     dispatch = {

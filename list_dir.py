@@ -84,12 +84,7 @@ class Entry:
     __slots__ = ("git", "link_target", "name", "path", "st")
 
     def __init__(
-        self,
-        path: str,
-        name: str,
-        st: os.stat_result,
-        link_target: str | None = None,
-        git: str | None = None,
+        self, path: str, name: str, st: os.stat_result, link_target: str | None = None, git: str | None = None
     ) -> None:
         self.path = path
         self.name = name
@@ -328,12 +323,7 @@ def dispatch_render(entries: list[Entry], opts: LsOptions) -> None:
         render_flat(entries, opts)
 
 
-def render_tree(
-    directory: Path,
-    opts: LsOptions,
-    prefix: str = "",
-    is_root: bool = True,
-) -> None:
+def render_tree(directory: Path, opts: LsOptions, prefix: str = "", is_root: bool = True) -> None:
 
     if is_root:
         print(f"{directory}")
@@ -455,10 +445,7 @@ def run_ls(args: argparse.Namespace) -> int:
                 print()
             print(f"{path}:")
         if not path.exists() and not path.is_symlink():
-            print(
-                f"cannot access '{path}': No such file or directory",
-                file=sys.stderr,
-            )
+            print(f"cannot access '{path}': No such file or directory", file=sys.stderr)
             exit_code = 2
             continue
         try:
@@ -511,50 +498,22 @@ def build_parser() -> argparse.ArgumentParser:
     p_dirs.add_argument("directory", nargs="?", default=".")
     p_ls = sub.add_parser("ls", help="List directory contents")
     p_ls.add_argument("paths", nargs="*", default=None)
-    p_ls.add_argument(
-        "-R",
-        "--recursive",
-        action="store_true",
-        help="Recurse into subdirectories (files only)",
-    )
+    p_ls.add_argument("-R", "--recursive", action="store_true", help="Recurse into subdirectories (files only)")
     p_ls.add_argument("-t", "--tree", action="store_true", help="Print a tree")
     p_ls.add_argument("-l", "--long", action="store_true", help="Long listing")
     p_ls.add_argument("-j", "--json", action="store_true", help="JSON output")
-    p_ls.add_argument(
-        "-g",
-        "--git",
-        action="store_true",
-        help="Annotate entries with git status flags",
-    )
+    p_ls.add_argument("-g", "--git", action="store_true", help="Annotate entries with git status flags")
     p_ls.add_argument("-i", "--icons", action="store_true", help="Prefix icons")
     p_ls.add_argument("-a", "--all", action="store_true", help="Include dotfiles")
     p_ls.add_argument(
-        "-e",
-        "--exclude-cache",
-        action="store_true",
-        help="Skip .git/__pycache__/.mypy_cache/.ruff_cache",
+        "-e", "--exclude-cache", action="store_true", help="Skip .git/__pycache__/.mypy_cache/.ruff_cache"
     )
-    p_ls.add_argument(
-        "-S",
-        "--sort-by",
-        choices=("name", "size", "mtime", "ctime"),
-        default="name",
-    )
+    p_ls.add_argument("-S", "--sort-by", choices=("name", "size", "mtime", "ctime"), default="name")
     p_ls.add_argument("-r", "--reverse", action="store_true")
     p_ls.add_argument("-f", "--files-first", action="store_true")
     p_ls.add_argument("-d", "--dirs-first", action="store_true")
-    p_ls.add_argument(
-        "-L",
-        "--layout",
-        choices=("name-first", "size-first"),
-        default="name-first",
-    )
-    p_ls.add_argument(
-        "-c",
-        "--color",
-        choices=("auto", "always", "never"),
-        default="auto",
-    )
+    p_ls.add_argument("-L", "--layout", choices=("name-first", "size-first"), default="name-first")
+    p_ls.add_argument("-c", "--color", choices=("auto", "always", "never"), default="auto")
     p_ls.add_argument("-T", "--time-format", default="%H:%M")
     return parser
 

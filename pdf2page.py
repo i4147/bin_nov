@@ -3,49 +3,53 @@
 pdf_pages_to_txt.py — Extract each PDF page into its own .txt file.
 
 Merged from: pdftotxt.py, perpage.py, pp_fitz.py, pp_pdfminer.py,
-             pp_pdfminer2.py, pp_plumber.py, pp_pymupdf.py, pp_pypdf.py,
-             pp_pypdf2.py, ppminer.py
+pp_pdfminer2.py, pp_plumber.py, pp_pymupdf.py, pp_pypdf.py,
+pp_pypdf2.py, ppminer.py
 
-Third-party dependencies (install whichever backend you use; all optional):
+Third-party dependencies (install whichever backend you use; all
+optional):
 
-    pdfplumber      (backend: plumber)
-    PyMuPDF         (backend: fitz)   -> import name: fitz
-    pypdf           (backend: pypdf)
-    PyPDF2          (backend: pypdf2)
-    pdfminer.six    (backend: pdfminer)
+pdfplumber (backend: plumber) PyMuPDF (backend: fitz) -> import name:
+fitz pypdf (backend: pypdf) PyPDF2 (backend: pypdf2) pdfminer.six
+(backend: pdfminer)
 
-No third-party code is imported at module load: backends are lazy-imported
-inside worker functions so the script runs with only the backend you use.
+No third-party code is imported at module load: backends are
+lazy-imported inside worker functions so the script runs with only the
+backend you use.
 
-Usage examples
---------------
-    # default backend (pdfminer), parallel, all PDFs in cwd:
-    python pdf_pages_to_txt.py
+Usage examples -------------- # default backend (pdfminer), parallel,
+all PDFs in cwd: python pdf_pages_to_txt.py
 
-    # single PDF via PyMuPDF with 8 threads, sorted text:
-    python pdf_pages_to_txt.py -b fitz --sort -P thread -w 8 book.pdf
+# single PDF via PyMuPDF with 8 threads, sorted text: python
+pdf_pages_to_txt.py -b fitz --sort -P thread -w 8 book.pdf
 
-    # every PDF under ./input, skipping pages already extracted:
-    python pdf_pages_to_txt.py -b plumber --skip-existing ./input
+# every PDF under ./input, skipping pages already extracted: python
+pdf_pages_to_txt.py -b plumber --skip-existing ./input
 
-    # pypdf2 backend with per-page files named `<stem>_0001.txt`:
-    python pdf_pages_to_txt.py -b pypdf2 --name-template '{stem}_{page:0{w}d}.txt' a.pdf
+# pypdf2 backend with per-page files named `<stem>_0001.txt`: python
+pdf_pages_to_txt.py -b pypdf2 --name-template
+'{stem}_{page:0{w}d}.txt' a.pdf
 
-    # pdfminer with detailed LAParams tweaks:
-    python pdf_pages_to_txt.py -b pdfminer --char-margin 1.5 --line-margin 0.3 --detect-vertical b.pdf
+# pdfminer with detailed LAParams tweaks: python pdf_pages_to_txt.py
+-b pdfminer --char-margin 1.5 --line-margin 0.3 --detect-vertical
+b.pdf
 
-Original script equivalents
----------------------------
-    pdftotxt.py      ->  python pdf_pages_to_txt.py -b plumber --name-template '{stem}_{page:0{w}d}.txt' <pdf>
-    perpage.py       ->  python pdf_pages_to_txt.py -b pypdf2  --name-template '{stem}_{page:0{w}d}.txt' <pdf>
-    pp_fitz.py       ->  python pdf_pages_to_txt.py -b fitz     -P thread  -w 8 <pdf...>
-    pp_pdfminer.py   ->  python pdf_pages_to_txt.py -b pdfminer -P process -w 8 <pdf>
-    pp_pdfminer2.py  ->  python pdf_pages_to_txt.py -b pdfminer --char-margin 2.0 ... <pdf...>
-    pp_plumber.py    ->  python pdf_pages_to_txt.py -b plumber  -P thread  -w 8 <pdf...>
-    pp_pymupdf.py    ->  python pdf_pages_to_txt.py -b fitz     --sort -P thread -w 8 <pdf...>
-    pp_pypdf.py      ->  python pdf_pages_to_txt.py -b pypdf    -P process -w 8 <pdf>
-    pp_pypdf2.py     ->  python pdf_pages_to_txt.py -b pypdf2   -P process -w 8 <pdf>
-    ppminer.py       ->  python pdf_pages_to_txt.py -b pdfminer -P process -w 8 <pdf|dir...>
+Original script equivalents --------------------------- pdftotxt.py ->
+python pdf_pages_to_txt.py -b plumber --name-template
+'{stem}_{page:0{w}d}.txt' <pdf> perpage.py -> python
+pdf_pages_to_txt.py -b pypdf2 --name-template
+'{stem}_{page:0{w}d}.txt' <pdf> pp_fitz.py -> python
+pdf_pages_to_txt.py -b fitz -P thread -w 8 <pdf...> pp_pdfminer.py ->
+python pdf_pages_to_txt.py -b pdfminer -P process -w 8 <pdf>
+pp_pdfminer2.py -> python pdf_pages_to_txt.py -b pdfminer
+--char-margin 2.0 ... <pdf...> pp_plumber.py -> python
+pdf_pages_to_txt.py -b plumber -P thread -w 8 <pdf...> pp_pymupdf.py
+-> python pdf_pages_to_txt.py -b fitz --sort -P thread -w 8 <pdf...>
+pp_pypdf.py -> python pdf_pages_to_txt.py -b pypdf -P process -w 8
+<pdf> pp_pypdf2.py -> python pdf_pages_to_txt.py -b pypdf2 -P process
+-w 8 <pdf> ppminer.py -> python pdf_pages_to_txt.py -b pdfminer -P
+process -w 8 <pdf|dir...>
+
 """
 
 from __future__ import annotations
@@ -66,10 +70,7 @@ def _extract_plumber(pdf_path: str, page_indices: Sequence[int], opts: dict) -> 
             try:
                 text = pdf.pages[idx].extract_text() or ""
             except Exception as exc:  # noqa: BLE001
-                print(
-                    f"Error extracting page {idx + 1} from {pdf_path}: {exc}",
-                    file=sys.stderr,
-                )
+                print(f"Error extracting page {idx + 1} from {pdf_path}: {exc}", file=sys.stderr)
                 text = ""
             out.append((idx + 1, text))
     return out
@@ -87,10 +88,7 @@ def _extract_fitz(pdf_path: str, page_indices: Sequence[int], opts: dict) -> lis
                 page = doc[idx]
                 text = page.get_text("text", sort=True) if sort else page.get_text()
             except Exception as exc:  # noqa: BLE001
-                print(
-                    f"Error extracting page {idx + 1} from {pdf_path}: {exc}",
-                    file=sys.stderr,
-                )
+                print(f"Error extracting page {idx + 1} from {pdf_path}: {exc}", file=sys.stderr)
                 text = ""
             out.append((idx + 1, text))
     finally:
@@ -108,10 +106,7 @@ def _extract_pypdf(pdf_path: str, page_indices: Sequence[int], opts: dict) -> li
             try:
                 text = reader.pages[idx].extract_text() or ""
             except Exception as exc:  # noqa: BLE001
-                print(
-                    f"Error extracting page {idx + 1} from {pdf_path}: {exc}",
-                    file=sys.stderr,
-                )
+                print(f"Error extracting page {idx + 1} from {pdf_path}: {exc}", file=sys.stderr)
                 text = ""
             out.append((idx + 1, text))
     return out
@@ -127,10 +122,7 @@ def _extract_pypdf2(pdf_path: str, page_indices: Sequence[int], opts: dict) -> l
             try:
                 text = reader.pages[idx].extract_text() or ""
             except Exception as exc:  # noqa: BLE001
-                print(
-                    f"Error extracting page {idx + 1} from {pdf_path}: {exc}",
-                    file=sys.stderr,
-                )
+                print(f"Error extracting page {idx + 1} from {pdf_path}: {exc}", file=sys.stderr)
                 text = ""
             out.append((idx + 1, text))
     return out
@@ -146,13 +138,7 @@ def _extract_pdfminer(pdf_path: str, page_indices: Sequence[int], opts: dict) ->
             "detect_vertical": bool(opts.get("detect_vertical", False)),
             "all_texts": bool(opts.get("all_texts", False)),
         }
-        for key in (
-            "line_overlap",
-            "char_margin",
-            "line_margin",
-            "word_margin",
-            "boxes_flow",
-        ):
+        for key in ("line_overlap", "char_margin", "line_margin", "word_margin", "boxes_flow"):
             val = opts.get(key)
             if val is not None:
                 kw[key] = val
@@ -164,10 +150,7 @@ def _extract_pdfminer(pdf_path: str, page_indices: Sequence[int], opts: dict) ->
         try:
             text = extract_text(pdf_path, page_numbers=[idx], password=password, laparams=laparams) or ""
         except Exception as exc:  # noqa: BLE001
-            print(
-                f"Error extracting page {idx + 1} from {pdf_path}: {exc}",
-                file=sys.stderr,
-            )
+            print(f"Error extracting page {idx + 1} from {pdf_path}: {exc}", file=sys.stderr)
             text = ""
         out.append((idx + 1, text))
     return out
@@ -382,19 +365,8 @@ def build_parser() -> argparse.ArgumentParser:
         default="pdfminer",
         help="PDF library backend (default: pdfminer).",
     )
-    p.add_argument(
-        "-o",
-        "--output-dir",
-        default=None,
-        help="Base output directory (default: <pdf_dir>/<stem>/).",
-    )
-    p.add_argument(
-        "-w",
-        "--workers",
-        type=int,
-        default=4,
-        help="Number of parallel workers (default: 4).",
-    )
+    p.add_argument("-o", "--output-dir", default=None, help="Base output directory (default: <pdf_dir>/<stem>/).")
+    p.add_argument("-w", "--workers", type=int, default=4, help="Number of parallel workers (default: 4).")
     p.add_argument(
         "-P",
         "--parallel",
@@ -407,81 +379,28 @@ def build_parser() -> argparse.ArgumentParser:
         default="page_{page:0{w}d}.txt",
         help="Output filename template. Placeholders: {stem} {page} {total} {w}. Default: page_{page:0{w}d}.txt",
     )
-    p.add_argument(
-        "-e",
-        "--encoding",
-        default="utf-8",
-        help="Output file encoding (default: utf-8).",
-    )
-    p.add_argument(
-        "--skip-existing",
-        action="store_true",
-        help="Skip pages whose output file already exists.",
-    )
-    p.add_argument(
-        "--no-recursive",
-        action="store_true",
-        help="Do not descend into subdirectories.",
-    )
+    p.add_argument("-e", "--encoding", default="utf-8", help="Output file encoding (default: utf-8).")
+    p.add_argument("--skip-existing", action="store_true", help="Skip pages whose output file already exists.")
+    p.add_argument("--no-recursive", action="store_true", help="Do not descend into subdirectories.")
 
     # fitz
     p.add_argument(
-        "--sort",
-        action="store_true",
-        help="Sort text blocks top-to-bottom/left-to-right (fitz backend only).",
+        "--sort", action="store_true", help="Sort text blocks top-to-bottom/left-to-right (fitz backend only)."
     )
 
     # pdfminer
-    p.add_argument(
-        "--password",
-        default=None,
-        help="Password for encrypted PDFs (pdfminer backend).",
-    )
+    p.add_argument("--password", default=None, help="Password for encrypted PDFs (pdfminer backend).")
     p.add_argument("-m", "--maxpages", type=int, default=0, help="Maximum pages per PDF (0 = all).")
     p.add_argument(
-        "-p",
-        "--page-numbers",
-        type=int,
-        nargs="+",
-        default=None,
-        help="Specific 1-based page numbers to extract.",
+        "-p", "--page-numbers", type=int, nargs="+", default=None, help="Specific 1-based page numbers to extract."
     )
     p.add_argument("--no-laparams", action="store_true", help="Disable pdfminer layout analysis.")
-    p.add_argument(
-        "--line-overlap",
-        type=float,
-        default=0.5,
-        help="pdfminer LAParams.line_overlap (default: 0.5).",
-    )
-    p.add_argument(
-        "--char-margin",
-        type=float,
-        default=2.0,
-        help="pdfminer LAParams.char_margin (default: 2.0).",
-    )
-    p.add_argument(
-        "--line-margin",
-        type=float,
-        default=0.5,
-        help="pdfminer LAParams.line_margin (default: 0.5).",
-    )
-    p.add_argument(
-        "--word-margin",
-        type=float,
-        default=0.1,
-        help="pdfminer LAParams.word_margin (default: 0.1).",
-    )
-    p.add_argument(
-        "--boxes-flow",
-        type=float,
-        default=0.5,
-        help="pdfminer LAParams.boxes_flow (default: 0.5).",
-    )
-    p.add_argument(
-        "--detect-vertical",
-        action="store_true",
-        help="pdfminer LAParams.detect_vertical.",
-    )
+    p.add_argument("--line-overlap", type=float, default=0.5, help="pdfminer LAParams.line_overlap (default: 0.5).")
+    p.add_argument("--char-margin", type=float, default=2.0, help="pdfminer LAParams.char_margin (default: 2.0).")
+    p.add_argument("--line-margin", type=float, default=0.5, help="pdfminer LAParams.line_margin (default: 0.5).")
+    p.add_argument("--word-margin", type=float, default=0.1, help="pdfminer LAParams.word_margin (default: 0.1).")
+    p.add_argument("--boxes-flow", type=float, default=0.5, help="pdfminer LAParams.boxes_flow (default: 0.5).")
+    p.add_argument("--detect-vertical", action="store_true", help="pdfminer LAParams.detect_vertical.")
     p.add_argument("--all-texts", action="store_true", help="pdfminer LAParams.all_texts.")
     return p
 

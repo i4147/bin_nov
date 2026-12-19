@@ -1,8 +1,11 @@
 #!/data/data/com.termux/files/usr/bin/env python
 
-"""Extract English words from files with NLTK.
+"""
+Extract English words from files with NLTK.
 
-Tokenizes each file with word_tokenize, keeps tokens present in the NLTK words corpus and aggregates per-file sets with a process pool.
+Tokenizes each file with word_tokenize, keeps tokens present in the
+NLTK words corpus and aggregates per-file sets with a process pool.
+
 """
 
 from __future__ import annotations

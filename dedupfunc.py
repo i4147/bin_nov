@@ -105,10 +105,7 @@ class DuplicateFunctionRemover:
 
     def backup_file(self) -> str:
         backup_path = self.path.with_suffix(self.path.suffix + ".backup")
-        with (
-            open(self.path, encoding="utf-8") as src,
-            open(backup_path, "w", encoding="utf-8") as dst,
-        ):
+        with open(self.path, encoding="utf-8") as src, open(backup_path, "w", encoding="utf-8") as dst:
             dst.write(src.read())
         return str(backup_path)
 
@@ -155,17 +152,8 @@ def get_user_choices(groups: dict[str, list[FunctionInfo]]) -> dict[str, int]:
 def main() -> None:
     parser = argparse.ArgumentParser(description="Find and optionally remove duplicate functions in Python files")
     parser.add_argument("file", help="Python file to analyze")
-    parser.add_argument(
-        "-r",
-        "--remove",
-        action="store_true",
-        help="Remove duplicate functions with user confirmation",
-    )
-    parser.add_argument(
-        "--backup",
-        action="store_true",
-        help="Create a backup before removing (implies -r)",
-    )
+    parser.add_argument("-r", "--remove", action="store_true", help="Remove duplicate functions with user confirmation")
+    parser.add_argument("--backup", action="store_true", help="Create a backup before removing (implies -r)")
     args = parser.parse_args()
     path = args.file
     if not Path(path).exists():

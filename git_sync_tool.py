@@ -59,10 +59,7 @@ def cmd_pull_all(args: argparse.Namespace) -> int:
         return 0
     action: str = "restore ." if args.restore else "pull"
     if args.restore and not args.yes and not args.dry_run:
-        print(
-            "Error: --restore discards local changes; add --yes (or --dry-run).",
-            file=sys.stderr,
-        )
+        print("Error: --restore discards local changes; add --yes (or --dry-run).", file=sys.stderr)
         return 2
     print(f"Found {len(repos)} repo(s); action: git {action}")
     ok: list[Path] = []
@@ -105,14 +102,7 @@ def cmd_sync_branch(args: argparse.Namespace) -> int:
         return 1
     steps: list[list[str]] = [
         ["fetch", args.remote],
-        [
-            "rebase",
-            "--onto",
-            "@{upstream-target}",
-            "@{head}",
-            "HEAD",
-            "--allow-unrelated-histories",
-        ],
+        ["rebase", "--onto", "@{upstream-target}", "@{head}", "HEAD", "--allow-unrelated-histories"],
         ["push", "--force-with-lease", args.remote, f"{branch}:{branch}"],
     ]
     if args.dry_run:
@@ -138,26 +128,12 @@ def cmd_sync_branch(args: argparse.Namespace) -> int:
             None,
         )
         if upstream is None:
-            print(
-                f"Error: neither {args.remote}/master nor {args.remote}/main exists.",
-                file=sys.stderr,
-            )
+            print(f"Error: neither {args.remote}/master nor {args.remote}/main exists.", file=sys.stderr)
             return 1
-        run_git(
-            repo,
-            "rebase",
-            "--onto",
-            upstream,
-            "HEAD",
-            "HEAD",
-            "--allow-unrelated-histories",
-        )
+        run_git(repo, "rebase", "--onto", upstream, "HEAD", "HEAD", "--allow-unrelated-histories")
         run_git(repo, "push", "--force-with-lease", args.remote, f"{branch}:{branch}")
     except RuntimeError as exc:
-        print(
-            f"Sync failed: {exc}\n(If a rebase is in progress: git -C {repo} rebase --abort)",
-            file=sys.stderr,
-        )
+        print(f"Sync failed: {exc}\n(If a rebase is in progress: git -C {repo} rebase --abort)", file=sys.stderr)
         run_git(repo, "rebase", "--abort", check=False)
         return 1
     print(f"Synced {branch} onto {upstream} and pushed.")
@@ -213,12 +189,7 @@ def cmd_publish(args: argparse.Namespace) -> int:
             print(f"  would create github repo {name!r} for {repo} and push to {remote_url}")
             continue
         try:
-            github_request(
-                token or "",
-                "POST",
-                f"{GITHUB_API}/user/repos",
-                {"name": name, "private": args.private},
-            )
+            github_request(token or "", "POST", f"{GITHUB_API}/user/repos", {"name": name, "private": args.private})
             run_git(repo, "remote", "add", "origin", remote_url)
             branch: str = git_out(repo, "rev-parse", "--abbrev-ref", "HEAD") or "main"
             run_git(repo, "push", "-u", "origin", branch)

@@ -1,31 +1,35 @@
 #!/data/data/com.termux/files/usr/bin/env python
 """
-Search PyPI packages by name (case-insensitive substring) using SQLite FTS5.
+Search PyPI packages by name (case-insensitive substring) using SQLite
+FTS5.
 
-Data flow:
-  /sdcard/data/pip.db   --  prebuilt SQLite database (read-only)
+Data flow: /sdcard/data/pip.db -- prebuilt SQLite database (read-only)
 
 The script auto-detects the table name and column names at runtime.
 It assumes the table has exactly two columns: the first is the package
 name (searchable), the second is the download count (sortable).
 
 Why FTS5 with the trigram tokenizer?
-  A plain SQLite table with `LIKE '%foo%'` still does a full table scan.
-  The trigram tokenizer builds an inverted index of 3-character substrings,
-  so a query like "pand" becomes a small B-tree intersection -- O(matches)
-  instead of O(rows). This is what makes SQLite beat the mmap/CSV approach
-  by an order of magnitude for substring search.
+A plain SQLite table with `LIKE '%foo%'` still does a full table scan.
+The trigram tokenizer builds an inverted index of 3-character
+substrings, so a query like "pand" becomes a small B-tree intersection
+-- O(matches) instead of O(rows).
+This is what makes SQLite beat the mmap/CSV approach by an order of
+magnitude for substring search.
 
 Why heapq.nlargest?
-  For a broad keyword (e.g. "py") FTS5 may return tens of thousands of rows.
-  Sorting the full list with `list.sort` is O(k log k) time and O(k) memory.
-  `heapq.nlargest` streams the SQLite cursor through a size-`limit` min-heap,
-  giving O(k log limit) time and O(limit) extra memory. It never materialises
-  the full result set.
+For a broad keyword (e.g.
+"py") FTS5 may return tens of thousands of rows.
+Sorting the full list with `list.sort` is O(k log k) time and O(k)
+memory.
+`heapq.nlargest` streams the SQLite cursor through a size-`limit`
+min-heap, giving O(k log limit) time and O(limit) extra memory.
+It never materialises the full result set.
 
 Usage:
-  search pandas                 # top 20 substring matches by downloads
-  search -n 100 pandas          # top 100
+    search pandas # top 20 substring matches by downloads search -n
+    100 pandas # top 100
+
 """
 
 import argparse
@@ -66,25 +70,14 @@ def get_table_info(con: sqlite3.Connection):
     table, col_names = chosen
     name_col, dl_col = col_names[0], col_names[1]
 
-    cur = con.execute(
-        "SELECT sql FROM sqlite_master WHERE type='table' AND name=?",
-        (table,),
-    )
+    cur = con.execute("SELECT sql FROM sqlite_master WHERE type='table' AND name=?", (table,))
     row = cur.fetchone()
     is_fts5 = bool(row and row[0] and "fts5" in row[0].lower())
 
     return table, name_col, dl_col, is_fts5
 
 
-def search(
-    con: sqlite3.Connection,
-    table: str,
-    name_col: str,
-    dl_col: str,
-    is_fts5: bool,
-    keyword: str,
-    limit: int,
-):
+def search(con: sqlite3.Connection, table: str, name_col: str, dl_col: str, is_fts5: bool, keyword: str, limit: int):
     kw = keyword.lower()
 
     q_table = f'"{table}"'
@@ -112,17 +105,9 @@ def search(
 
 
 def main() -> None:
-    ap = argparse.ArgumentParser(
-        description="Search PyPI packages by substring (SQLite FTS5 trigram).",
-    )
+    ap = argparse.ArgumentParser(description="Search PyPI packages by substring (SQLite FTS5 trigram).")
     ap.add_argument("keyword", nargs="?", help="substring to search for (case-insensitive)")
-    ap.add_argument(
-        "-n",
-        "--limit",
-        type=int,
-        default=DEFAULT_LIMIT,
-        help=f"max results (default: {DEFAULT_LIMIT})",
-    )
+    ap.add_argument("-n", "--limit", type=int, default=DEFAULT_LIMIT, help=f"max results (default: {DEFAULT_LIMIT})")
     args = ap.parse_args()
 
     if not DB_PATH.exists():

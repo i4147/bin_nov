@@ -1,11 +1,13 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""Strip Python comments and docstrings in-place.
+"""
+Strip Python comments and docstrings in-place.
 
-Prompt: Write a Python CLI that recursively removes non-essential comments and
-docstrings from .py files in-place using tree-sitter, validates the result with
-ast.parse, processes files concurrently with multiprocessing.Pool(8), logs via
-loguru, uses pathlib throughout, and prints a final summary of changed files,
-removed nodes, and errors.
+Prompt: Write a Python CLI that recursively removes non-essential
+comments and docstrings from .py files in-place using tree-sitter,
+validates the result with ast.parse, processes files concurrently with
+multiprocessing.Pool(8), logs via loguru, uses pathlib throughout, and
+prints a final summary of changed files, removed nodes, and errors.
+
 """
 
 from __future__ import annotations
@@ -173,11 +175,7 @@ def collect_actions(root: Node, content: bytes) -> list[tuple[int, int, bytes]]:
         replacement_start: int = line_start(content, first_action[0])
         replacement_end: int = last_action[1]
         indent: bytes = indent_for_block(block, content)
-        removals[first.id] = (
-            replacement_start,
-            replacement_end,
-            indent + b"pass\n",
-        )
+        removals[first.id] = (replacement_start, replacement_end, indent + b"pass\n")
         for child in block_named_children(block):
             if child.id != first.id:
                 removals.pop(child.id, None)
@@ -278,10 +276,7 @@ def main() -> int:
         description="Remove Python comments and docstrings in-place."
     )
     parser.add_argument(
-        "paths",
-        nargs="*",
-        type=Path,
-        help="Files or directories. Defaults to the current directory recursively.",
+        "paths", nargs="*", type=Path, help="Files or directories. Defaults to the current directory recursively."
     )
     args: argparse.Namespace = parser.parse_args()
     inputs: list[Path] = args.paths or [Path(".")]

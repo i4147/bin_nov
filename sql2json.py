@@ -79,10 +79,7 @@ def parse_args() -> argparse.Namespace:
         description=("Convert SQL INSERT dump files to streaming newline-delimited JSON using eight worker processes.")
     )
     parser.add_argument(
-        "inputs",
-        nargs="*",
-        type=Path,
-        help="SQL files or directories. Defaults to the current directory recursively.",
+        "inputs", nargs="*", type=Path, help="SQL files or directories. Defaults to the current directory recursively."
     )
     parser.add_argument(
         "-o",
@@ -91,23 +88,12 @@ def parse_args() -> argparse.Namespace:
         help=("Directory for generated .jsonl files. By default, output is written beside each source SQL file."),
     )
     parser.add_argument(
-        "-O",
-        "--overwrite",
-        action="store_true",
-        help="Replace an existing output file instead of skipping it.",
+        "-O", "--overwrite", action="store_true", help="Replace an existing output file instead of skipping it."
     )
     parser.add_argument(
-        "-e",
-        "--encoding",
-        default=DEFAULT_ENCODING,
-        help=f"Input encoding, default: {DEFAULT_ENCODING}.",
+        "-e", "--encoding", default=DEFAULT_ENCODING, help=f"Input encoding, default: {DEFAULT_ENCODING}."
     )
-    parser.add_argument(
-        "-s",
-        "--strict",
-        action="store_true",
-        help="Fail a file when malformed INSERT data is found.",
-    )
+    parser.add_argument("-s", "--strict", action="store_true", help="Fail a file when malformed INSERT data is found.")
     return parser.parse_args()
 
 
@@ -243,11 +229,7 @@ def parse_value(token: str) -> Any:
     return value
 
 
-def iter_insert_statements(
-    path: Path,
-    encoding: str,
-    chunk_bytes: int = READ_CHUNK_BYTES,
-) -> Iterator[str]:
+def iter_insert_statements(path: Path, encoding: str, chunk_bytes: int = READ_CHUNK_BYTES) -> Iterator[str]:
 
     decoder = codecs.getincrementaldecoder(encoding)(errors="replace")
     statement: list[str] = []
@@ -320,10 +302,7 @@ def rows_from_statement(statement: str) -> Iterator[dict[str, Any]]:
     for tuple_text in extract_tuples(values_text):
         values = [parse_value(item) for item in split_top_level(tuple_text)]
         if columns is None:
-            row: dict[str, Any] = {
-                "_table": table,
-                "_values": values,
-            }
+            row: dict[str, Any] = {"_table": table, "_values": values}
         else:
             row = {"_table": table}
             row.update({column: values[index] if index < len(values) else None for index, column in enumerate(columns)})
@@ -373,11 +352,7 @@ def main() -> int:
         return 2
     output_dir = args.output_dir.resolve() if args.output_dir else None
     jobs = [
-        Job(
-            source=source,
-            destination=output_path_for(source, output_dir),
-            overwrite=args.overwrite,
-        )
+        Job(source=source, destination=output_path_for(source, output_dir), overwrite=args.overwrite)
         for source in files
     ]
     payloads = ((job, args.encoding, args.strict) for job in jobs)
@@ -391,18 +366,8 @@ def main() -> int:
                 logger.error("{}: {}", result.source, result.error)
             else:
                 total_rows += result.rows
-                print(
-                    "%s -> %s (%d rows)",
-                    result.source,
-                    result.destination,
-                    result.rows,
-                )
-    print(
-        "Completed: %d file(s), %d row(s), %d failure(s).",
-        len(files),
-        total_rows,
-        failures,
-    )
+                print("%s -> %s (%d rows)", result.source, result.destination, result.rows)
+    print("Completed: %d file(s), %d row(s), %d failure(s).", len(files), total_rows, failures)
     return 1 if failures else 0
 
 

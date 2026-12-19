@@ -1,13 +1,14 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""Minify HTML files in place using minify-html (default backend), with
-support for additional backends, multiple multiprocessing pool strategies,
-and recursive directory input.
+"""
+Minify HTML files in place using minify-html (default backend), with
+support for additional backends, multiple multiprocessing pool
+strategies, and recursive directory input.
 
-Usage examples:
-    python minify_html_cli.py                       # process CWD recursively
-    python minify_html_cli.py file.html dir/         # mix of files and dirs
-    python minify_html_cli.py -b minify-html         # explicit backend
-    python minify_html_cli.py --pool-method starmap  # explicit pool method
+Usage examples: python minify_html_cli.py # process CWD recursively
+python minify_html_cli.py file.html dir/ # mix of files and dirs
+python minify_html_cli.py -b minify-html # explicit backend python
+minify_html_cli.py --pool-method starmap # explicit pool method
+
 """
 
 from __future__ import annotations
@@ -26,9 +27,7 @@ def _minify_html_backend(data: str) -> str:
     return mh.minify(data)
 
 
-BACKENDS: dict[str, Callable[[str], str]] = {
-    "minify-html": _minify_html_backend,
-}
+BACKENDS: dict[str, Callable[[str], str]] = {"minify-html": _minify_html_backend}
 DEFAULT_BACKEND: str = "minify-html"
 
 POOL_METHODS: tuple[str, ...] = ("map", "starmap", "apply_async", "imap_unordered")
@@ -79,10 +78,7 @@ def iter_html_files(targets: Iterable[Path]) -> Generator[Path, None, None]:
 
 
 def run_pool(
-    files: list[Path],
-    backend: str,
-    pool_method: str,
-    processes: int,
+    files: list[Path], backend: str, pool_method: str, processes: int
 ) -> Generator[tuple[str, bool, str], None, None]:
     with mp.Pool(processes=processes) as pool:
         if pool_method == "map":
@@ -119,9 +115,7 @@ def _starmap_adapter(backend: str) -> Callable[[Path], tuple[str, bool, str]]:
 
 
 def parse_args() -> argparse.Namespace:
-    ap = argparse.ArgumentParser(
-        description="Minify HTML files in place using a pluggable backend.",
-    )
+    ap = argparse.ArgumentParser(description="Minify HTML files in place using a pluggable backend.")
     ap.add_argument(
         "paths",
         nargs="*",
@@ -142,11 +136,7 @@ def parse_args() -> argparse.Namespace:
         help=f"multiprocessing.Pool dispatch strategy (default: {DEFAULT_POOL_METHOD}).",
     )
     ap.add_argument(
-        "-j",
-        "--jobs",
-        type=int,
-        default=mp.cpu_count(),
-        help="Number of worker processes (default: CPU count).",
+        "-j", "--jobs", type=int, default=mp.cpu_count(), help="Number of worker processes (default: CPU count)."
     )
     return ap.parse_args()
 

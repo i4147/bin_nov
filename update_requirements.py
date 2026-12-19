@@ -60,11 +60,7 @@ def fetch_latest(session: requests.Session, name: str) -> tuple[str, str | None]
         return name, None
 
 
-def find_upgradable(
-    installed: dict[str, str],
-    *,
-    max_workers: int = MAX_WORKERS,
-) -> dict[str, tuple[str, str]]:
+def find_upgradable(installed: dict[str, str], *, max_workers: int = MAX_WORKERS) -> dict[str, tuple[str, str]]:
 
     import requests
     from packaging.version import InvalidVersion, Version
@@ -93,10 +89,7 @@ def find_upgradable(
     return upgradable
 
 
-def render(
-    installed: dict[str, str],
-    upgradable: dict[str, tuple[str, str]],
-) -> str:
+def render(installed: dict[str, str], upgradable: dict[str, tuple[str, str]]) -> str:
     lines: list[str] = []
     for name, current in installed.items():
         if name in upgradable:
@@ -107,31 +100,19 @@ def render(
     return "\n".join(lines)
 
 
-def write_upgradable(
-    path: Path,
-    upgradable: dict[str, tuple[str, str]],
-) -> None:
+def write_upgradable(path: Path, upgradable: dict[str, tuple[str, str]]) -> None:
     from dh import atomic_write
 
-    atomic_write(
-        path,
-        "\n".join(f"{name}=={new}" for name, (_, new) in upgradable.items()),
-        encoding="utf-8",
-    )
+    atomic_write(path, "\n".join(f"{name}=={new}" for name, (_, new) in upgradable.items()), encoding="utf-8")
 
 
 def main(argv: list[str] | None = None) -> int:
 
     parser = argparse.ArgumentParser(
-        prog="upgradable",
-        description="Show packages with newer versions available on PyPI.",
+        prog="upgradable", description="Show packages with newer versions available on PyPI."
     )
     parser.add_argument(
-        "src",
-        nargs="?",
-        default=_DEFAULT_INPUT,
-        type=Path,
-        help=f"pip freeze output (default: {_DEFAULT_INPUT})",
+        "src", nargs="?", default=_DEFAULT_INPUT, type=Path, help=f"pip freeze output (default: {_DEFAULT_INPUT})"
     )
     parser.add_argument(
         "-o",

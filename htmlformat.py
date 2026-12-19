@@ -1,7 +1,8 @@
 #!/data/data/com.termux/files/usr/bin/env python
 """
-HTML Formatter using Tree-sitter
-Formats HTML files so every tag starts on a new line.
+HTML Formatter using Tree-sitter Formats HTML files so every tag
+starts on a new line.
+
 """
 
 import argparse
@@ -27,11 +28,7 @@ MAX_FILE_SIZE = 50 * 1024 * 1024
 WORKERS = 8
 CHUNK_SIZE = 1024 * 1024
 
-logging.basicConfig(
-    level=logging.INFO,
-    format="%(asctime)s - %(levelname)s - %(message)s",
-    datefmt="%Y-%m-%d %H:%M:%S",
-)
+logging.basicConfig(level=logging.INFO, format="%(asctime)s - %(levelname)s - %(message)s", datefmt="%Y-%m-%d %H:%M:%S")
 logger = logging.getLogger(__name__)
 
 
@@ -293,11 +290,7 @@ def process_file(path: Path) -> ProcessingResult:
             )
 
         return ProcessingResult(
-            path=path,
-            success=True,
-            bytes_processed=len(content),
-            tags_formatted=tag_count,
-            was_modified=was_modified,
+            path=path, success=True, bytes_processed=len(content), tags_formatted=tag_count, was_modified=was_modified
         )
 
     except Exception as e:
@@ -320,27 +313,16 @@ Examples:
     )
 
     parser.add_argument(
-        "paths",
-        nargs="*",
-        type=Path,
-        help="Files or directories to process (default: current directory)",
+        "paths", nargs="*", type=Path, help="Files or directories to process (default: current directory)"
     )
 
     parser.add_argument(
-        "-j",
-        "--jobs",
-        type=int,
-        default=WORKERS,
-        help=f"Number of parallel workers (default: {WORKERS})",
+        "-j", "--jobs", type=int, default=WORKERS, help=f"Number of parallel workers (default: {WORKERS})"
     )
 
     parser.add_argument("-v", "--verbose", action="store_true", help="Enable verbose logging")
 
-    parser.add_argument(
-        "--dry-run",
-        action="store_true",
-        help="Show what would be done without modifying files",
-    )
+    parser.add_argument("--dry-run", action="store_true", help="Show what would be done without modifying files")
 
     args = parser.parse_args()
 

@@ -38,10 +38,7 @@ JSON_NATIVE: tuple[type, ...] = (str, int, float, bool, type(None))
 
 def warn_unpickle(path: Path) -> None:
 
-    print(
-        f"warning: unpickling {path} executes embedded code - trusted files only!",
-        file=sys.stderr,
-    )
+    print(f"warning: unpickling {path} executes embedded code - trusted files only!", file=sys.stderr)
 
 
 def load_pickle(path: Path) -> object:
@@ -62,11 +59,7 @@ def serialize(obj: object) -> object:
     if isinstance(obj, (set, frozenset)):
         return {"__type__": type(obj).__name__, "items": [serialize(i) for i in obj]}
     if isinstance(obj, (bytes, bytearray)):
-        return {
-            "__type__": "bytes",
-            "base64": base64.b64encode(bytes(obj)).decode(),
-            "length": len(obj),
-        }
+        return {"__type__": "bytes", "base64": base64.b64encode(bytes(obj)).decode(), "length": len(obj)}
     if isinstance(obj, (dt.datetime, dt.date, dt.time)):
         return {"__type__": type(obj).__name__, "iso": obj.isoformat()}
     if isinstance(obj, Path):
@@ -74,10 +67,7 @@ def serialize(obj: object) -> object:
     if isinstance(obj, Decimal):
         return {"__type__": "Decimal", "value": str(obj)}
     if hasattr(obj, "__dict__"):
-        return {
-            "__type__": type(obj).__name__,
-            "attrs": {str(k): serialize(v) for k, v in vars(obj).items()},
-        }
+        return {"__type__": type(obj).__name__, "attrs": {str(k): serialize(v) for k, v in vars(obj).items()}}
     return {"__type__": type(obj).__name__, "repr": repr(obj)}
 
 
@@ -149,10 +139,7 @@ def cmd_to_raw(args: argparse.Namespace) -> int:
         atomic_write(dest, repr(obj), encoding="utf-8")
         print(f"Wrote repr to {dest}")
     else:
-        print(
-            f"Payload is {describe(obj)}, not bytes. Use inspect/to-json, or --force-repr.",
-            file=sys.stderr,
-        )
+        print(f"Payload is {describe(obj)}, not bytes. Use inspect/to-json, or --force-repr.", file=sys.stderr)
         return 1
     return 0
 

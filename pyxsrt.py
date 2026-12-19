@@ -281,8 +281,7 @@ def cmd_list(args: argparse.Namespace) -> int:
 def build_parser() -> argparse.ArgumentParser:
 
     parser: argparse.ArgumentParser = argparse.ArgumentParser(
-        prog="extract_subs.py",
-        description="Extract embedded subtitle streams from a video file using ffmpeg/ffprobe.",
+        prog="extract_subs.py", description="Extract embedded subtitle streams from a video file using ffmpeg/ffprobe."
     )
     common: argparse.ArgumentParser = argparse.ArgumentParser(add_help=False)
     common.add_argument(
@@ -323,20 +322,13 @@ def build_parser() -> argparse.ArgumentParser:
         help="abort at first ffmpeg failure or continue with the next stream (default: abort)",
     )
     p_extract.add_argument(
-        "-v",
-        "--verbose",
-        action="store_true",
-        help="also print raw and parsed stream details (exsrt3.py behaviour)",
+        "-v", "--verbose", action="store_true", help="also print raw and parsed stream details (exsrt3.py behaviour)"
     )
     p_first = sub.add_parser("first", parents=[common], help="extract one subtitle stream to <video>.srt")
     p_first.add_argument("video", help="video file containing subtitle streams")
     p_first.add_argument("-o", "--output", default=None, help="output .srt path (default: <video>.srt)")
     p_first.add_argument(
-        "-n",
-        "--stream-index",
-        type=int,
-        default=0,
-        help="subtitle stream to map, as 0:s:N (default: 0)",
+        "-n", "--stream-index", type=int, default=0, help="subtitle stream to map, as 0:s:N (default: 0)"
     )
     p_list = sub.add_parser("list", help="list subtitle streams without extracting")
     p_list.add_argument("video", help="video file containing subtitle streams")

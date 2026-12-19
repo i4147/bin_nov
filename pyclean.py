@@ -4,34 +4,34 @@ pyclean.py - unified Python source cleaner (docstrings + comments).
 
 Combines eight standalone scripts into one CLI with three subcommands.
 
-Original -> merged mapping
---------------------------
-    brmc.py           -> python pyclean.py strip --engine ast-rewrite
-    brmc2.py          -> python pyclean.py strip --engine ast-unparse
-    remc.py           -> python pyclean.py strip --engine text-fallback --tidy
-    rmccst.py         -> python pyclean.py strip --engine libcst --remove-comments --no-preserve-fmt-type
-    rmcst.py          -> python pyclean.py strip --engine libcst --remove-comments
-    check_rmc.py      -> python pyclean.py check  [dir] [-a] [-w N]
-    rm_moduledoc.py   -> python pyclean.py clean-module-doc [dir] [-w N] [--top N]
+Original -> merged mapping -------------------------- brmc.py ->
+python pyclean.py strip --engine ast-rewrite brmc2.py -> python
+pyclean.py strip --engine ast-unparse remc.py -> python pyclean.py
+strip --engine text-fallback --tidy rmccst.py -> python pyclean.py
+strip --engine libcst --remove-comments --no-preserve-fmt-type
+rmcst.py -> python pyclean.py strip --engine libcst --remove-comments
+check_rmc.py -> python pyclean.py check [dir] [-a] [-w N]
+rm_moduledoc.py -> python pyclean.py clean-module-doc [dir] [-w N]
+[--top N]
 
-Examples
---------
-    # Find but don't modify
-    python pyclean.py check ./src
+Examples -------- # Find but don't modify python pyclean.py check
+./src
 
-    # Remove only docstrings (keep comments), preserving module docstring
-    python pyclean.py strip ./src
+# Remove only docstrings (keep comments), preserving module docstring
+python pyclean.py strip ./src
 
-    # Aggressive: also remove comments and disable fmt/type preservation
-    python pyclean.py strip ./src --remove-comments --no-preserve-fmt-type
+# Aggressive: also remove comments and disable fmt/type preservation
+python pyclean.py strip ./src --remove-comments --no-preserve-fmt-type
 
-    # Text-based (also strips module docstrings, collapses blank lines)
-    python pyclean.py strip . --engine text-fallback --no-preserve-module-docstring --tidy
+# Text-based (also strips module docstrings, collapses blank lines)
+python pyclean.py strip . --engine text-fallback
+--no-preserve-module-docstring --tidy
 
-    python pyclean.py clean-module-doc ./src --top 5
+python pyclean.py clean-module-doc ./src --top 5
 
-Optional third-party packages:
-    libcst   (required only for --engine libcst)
+Optional third-party packages: libcst (required only for --engine
+libcst)
+
 """
 
 from __future__ import annotations
@@ -314,13 +314,7 @@ def _libcst_is_docstring_line(node) -> bool:  # noqa: ANN001
 
 
 class _LibCSTStripper(cst.CSTTransformer):
-    def __init__(
-        self,
-        *,
-        preserve_module_docstring: bool,
-        remove_comments: bool,
-        preserve_fmt_type: bool,
-    ) -> None:
+    def __init__(self, *, preserve_module_docstring: bool, remove_comments: bool, preserve_fmt_type: bool) -> None:
         super().__init__()
         self.preserve_module_docstring = preserve_module_docstring
         self.remove_comments = remove_comments
@@ -632,9 +626,7 @@ def _default_module_pattern(name: str) -> re.Pattern[str]:
     return re.compile(rf'^\s*"""\s*Module for\s+{re.escape(name)}\s*\.?\s*"""\s*$')
 
 
-def _clean_module_doc_worker(
-    job: tuple[str, int, Optional[str]],
-) -> Optional[tuple[str, bool, Optional[int]]]:
+def _clean_module_doc_worker(job: tuple[str, int, Optional[str]]) -> Optional[tuple[str, bool, Optional[int]]]:
     path_str, top_n, pattern_str = job
     path = Path(path_str)
 
@@ -738,11 +730,7 @@ def build_parser() -> argparse.ArgumentParser:
         default=True,
         help="Keep the module-level docstring (default: True)",
     )
-    p.add_argument(
-        "--remove-comments",
-        action="store_true",
-        help="Also remove comments (libcst engine only)",
-    )
+    p.add_argument("--remove-comments", action="store_true", help="Also remove comments (libcst engine only)")
     p.add_argument(
         "--preserve-shebang",
         action=argparse.BooleanOptionalAction,
@@ -761,35 +749,22 @@ def build_parser() -> argparse.ArgumentParser:
         help="Collapse blank-line runs and trim trailing whitespace (text-fallback engine)",
     )
     p.add_argument(
-        "-w",
-        "--workers",
-        type=int,
-        default=DEFAULT_WORKERS,
-        help=f"Worker processes (default: {DEFAULT_WORKERS})",
+        "-w", "--workers", type=int, default=DEFAULT_WORKERS, help=f"Worker processes (default: {DEFAULT_WORKERS})"
     )
     p.set_defaults(func=cmd_strip)
 
     p = sub.add_parser("check", help="Find comments and docstrings (check_rmc.py).")
     p.add_argument("directory", nargs="?", default=".")
-    p.add_argument(
-        "-a",
-        "--auto-remove",
-        action="store_true",
-        help="Automatically remove the found lines",
-    )
+    p.add_argument("-a", "--auto-remove", action="store_true", help="Automatically remove the found lines")
     p.add_argument("-w", "--workers", type=int, default=4, help="Worker processes (default: 4)")
     p.set_defaults(func=cmd_check)
 
     p = sub.add_parser(
-        "clean-module-doc",
-        help="Remove the auto-generated 'Module for X.' docstring (rm_moduledoc.py).",
+        "clean-module-doc", help="Remove the auto-generated 'Module for X.' docstring (rm_moduledoc.py)."
     )
     p.add_argument("directory", nargs="?", default=".")
     p.add_argument(
-        "--top",
-        type=int,
-        default=DEFAULT_TOP_LINES,
-        help=f"Only scan the top N lines (default: {DEFAULT_TOP_LINES})",
+        "--top", type=int, default=DEFAULT_TOP_LINES, help=f"Only scan the top N lines (default: {DEFAULT_TOP_LINES})"
     )
     p.add_argument(
         "--pattern",
@@ -807,10 +782,7 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     parser = build_parser()
     args = parser.parse_args(argv)
 
-    logging.basicConfig(
-        level=logging.INFO,
-        format="%(levelname)s: %(message)s",
-    )
+    logging.basicConfig(level=logging.INFO, format="%(levelname)s: %(message)s")
 
     try:
         return args.func(args)

@@ -1,24 +1,27 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""Recursively strip comments and docstrings from Python files in-place.
+"""
+Recursively strip comments and docstrings from Python files in-place.
 
-Uses :mod:`libcst` so that only comments / docstrings are removed without
-reformatting the rest of the file.
+Uses :mod:`libcst` so that only comments / docstrings are removed
+without reformatting the rest of the file.
 
-* If stripping a docstring leaves a function/class body empty, a ``pass``
-  statement is inserted so the result stays valid Python.
-* The transformed source is re-parsed with :mod:`ast` *and* :mod:`libcst`
-  before writing; if it is not valid Python the file is left untouched.
-* Files are processed in parallel with a :class:`multiprocessing.Pool` of
-  ``WORKERS`` workers using :meth:`multiprocessing.pool.Pool.starmap`.
-* Every action and every error is reported through :mod:`loguru`.
+* If stripping a docstring leaves a function/class body empty, a
+pass statement is inserted so the result stays valid Python. * The
+transformed source is re-parsed with :mod:`ast` *and* :mod:`libcst`
+before writing; if it is not valid Python the file is left untouched.
+* Files are processed in parallel with a :class:`multiprocessing.Pool`
+of WORKERS workers using
+:meth:`multiprocessing.pool.Pool.starmap`. * Every action and every
+error is reported through :mod:`loguru`.
 
 Usage::
 
-    strip_comments.py [PATH ...]
+strip_comments.py [PATH ...]
 
-Every ``PATH`` may be either a Python file or a directory; directories are
-searched recursively for ``*.py`` files.  With no arguments the current
-directory is used.
+Every PATH may be either a Python file or a directory; directories
+are searched recursively for *.py files.
+With no arguments the current directory is used.
+
 """
 
 from __future__ import annotations
@@ -59,10 +62,7 @@ def _is_docstring_stmt(stmt: cst.BaseStatement) -> bool:
 
 
 def _strip_first_docstring(
-    stmts: Sequence[cst.BaseStatement],
-    counters: dict[str, int],
-    *,
-    ensure_body: bool = False,
+    stmts: Sequence[cst.BaseStatement], counters: dict[str, int], *, ensure_body: bool = False
 ) -> Sequence[cst.BaseStatement]:
     new = list(stmts)
     if new and _is_docstring_stmt(new[0]):
@@ -95,18 +95,13 @@ def _strip_suite(body: cst.BaseSuite, counters: dict[str, int]) -> cst.BaseSuite
 class StripTransformer(cst.CSTTransformer):
     def __init__(self) -> None:
         super().__init__()
-        self.counters: dict[str, int] = {
-            "docstrings": 0,
-            "comments": 0,
-            "passes": 0,
-        }
+        self.counters: dict[str, int] = {"docstrings": 0, "comments": 0, "passes": 0}
 
     def leave_Module(self, original_node: cst.Module, updated_node: cst.Module) -> cst.Module:
         return updated_node.with_changes(body=_strip_first_docstring(updated_node.body, self.counters))
 
     def _strip_callable(
-        self,
-        updated_node: cst.FunctionDef | cst.AsyncFunctionDef | cst.ClassDef,
+        self, updated_node: cst.FunctionDef | cst.AsyncFunctionDef | cst.ClassDef
     ) -> cst.FunctionDef | cst.AsyncFunctionDef | cst.ClassDef:
         new_body = _strip_suite(updated_node.body, self.counters)
         if new_body is updated_node.body:
@@ -119,9 +114,7 @@ class StripTransformer(cst.CSTTransformer):
         return result
 
     def leave_AsyncFunctionDef(
-        self,
-        original_node: cst.AsyncFunctionDef,
-        updated_node: cst.AsyncFunctionDef,
+        self, original_node: cst.AsyncFunctionDef, updated_node: cst.AsyncFunctionDef
     ) -> cst.AsyncFunctionDef:
         result = self._strip_callable(updated_node)
         assert isinstance(result, cst.AsyncFunctionDef)
@@ -133,9 +126,7 @@ class StripTransformer(cst.CSTTransformer):
         return result
 
     def leave_TrailingWhitespace(
-        self,
-        original_node: cst.TrailingWhitespace,
-        updated_node: cst.TrailingWhitespace,
+        self, original_node: cst.TrailingWhitespace, updated_node: cst.TrailingWhitespace
     ) -> cst.TrailingWhitespace:
         if updated_node.comment is not None:
             self.counters["comments"] += 1
@@ -259,21 +250,14 @@ def main(argv: Sequence[str] | None = None) -> int:
 
     files = _collect_python_files(inputs)
     if not files:
-        logger.warning(
-            "no Python files found in: {}",
-            ", ".join(str(p) for p in inputs),
-        )
+        logger.warning("no Python files found in: {}", ", ".join(str(p) for p in inputs))
         return 0
 
     chunksize = max(1, len(files) // (WORKERS * 4))
 
     try:
         with mp.Pool(processes=WORKERS) as pool:
-            results: list[FileReport] = pool.starmap(
-                process_file,
-                ((f,) for f in files),
-                chunksize=chunksize,
-            )
+            results: list[FileReport] = pool.starmap(process_file, ((f,) for f in files), chunksize=chunksize)
     except KeyboardInterrupt:
         logger.warning("interrupted by user")
         return 130

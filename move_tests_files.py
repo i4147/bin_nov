@@ -1,12 +1,18 @@
 #!/data/data/com.termux/files/usr/bin/env python
 """
-Generate a Python script that moves Python test files (files whose stem contains "_test" or "test_")
-from a base directory into ~/tmp/tests while preserving their relative directory structure, logging
-moved files to ~/tmp/moved_files.json and supporting a --reverse flag to undo the operation. The
-script must use pathlib for all filesystem paths, multiprocessing.Pool.apply_async with a fixed pool
-of 8 workers for concurrency, loguru for logging, complete strict type annotations (mypy/pyright
-clean), docstrings on all functions and the module, and argparse for a --reverse flag, --dir base
-directory, and --log log path. Clean up empty directories under the destination after a reverse.
+Generate a Python script that moves Python test files (files whose
+stem contains "_test" or "test_") from a base directory into
+~/tmp/tests while preserving their relative directory structure,
+logging moved files to ~/tmp/moved_files.json and supporting a
+--reverse flag to undo the operation.
+The script must use pathlib for all filesystem paths,
+multiprocessing.Pool.apply_async with a fixed pool of 8 workers for
+concurrency, loguru for logging, complete strict type annotations
+(mypy/pyright clean), docstrings on all functions and the module, and
+argparse for a --reverse flag, --dir base directory, and --log log
+path.
+Clean up empty directories under the destination after a reverse.
+
 """
 
 from __future__ import annotations
@@ -56,10 +62,7 @@ def find_test_files(base_dir: Path) -> list[Path]:
     return test_files
 
 
-def move_files_parallel(
-    test_files: list[Path],
-    base_dir: Path,
-) -> tuple[dict[str, str], list[tuple[str, str]]]:
+def move_files_parallel(test_files: list[Path], base_dir: Path) -> tuple[dict[str, str], list[tuple[str, str]]]:
     file_mapping: dict[str, str] = {}
     results: list[tuple[str, str]] = []
     pool: Pool = Pool(processes=POOL_WORKERS)
@@ -143,9 +146,7 @@ def main() -> int:
         description=("Move Python test files to ~/tmp/tests with directory structure preservation.")
     )
     parser.add_argument(
-        "--reverse",
-        action="store_true",
-        help="Reverse the move operation (return files to original locations).",
+        "--reverse", action="store_true", help="Reverse the move operation (return files to original locations)."
     )
     parser.add_argument(
         "--dir",
@@ -154,10 +155,7 @@ def main() -> int:
         help="Base directory to search for test files (default: current directory).",
     )
     parser.add_argument(
-        "--log",
-        type=Path,
-        default=MOVED_FILES_LOG,
-        help=f"Path to log file (default: {MOVED_FILES_LOG}).",
+        "--log", type=Path, default=MOVED_FILES_LOG, help=f"Path to log file (default: {MOVED_FILES_LOG})."
     )
     args: argparse.Namespace = parser.parse_args()
 

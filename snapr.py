@@ -1,6 +1,11 @@
 #!/data/data/com.termux/files/usr/bin/env python
 """
-Generate a Python CLI script that compresses or decompresses files in a directory using Snappy via cramjam, with optional tarring of subdirectories, multiprocessing.Pool.apply_async concurrency using a fixed pool of 8 workers, loguru logging, pathlib path handling, full type hints, and docstrings.
+Generate a Python CLI script that compresses or decompresses files in
+a directory using Snappy via cramjam, with optional tarring of
+subdirectories, multiprocessing.Pool.apply_async concurrency using a
+fixed pool of 8 workers, loguru logging, pathlib path handling, full
+type hints, and docstrings.
+
 """
 
 import argparse
@@ -107,11 +112,7 @@ def tar_subdirectories(base_dir: Path, remove_original: bool = True) -> list[Pat
     return tar_files
 
 
-def process_files(
-    paths: list[Path],
-    operation: str,
-    remove_original: bool = True,
-) -> tuple[int, int]:
+def process_files(paths: list[Path], operation: str, remove_original: bool = True) -> tuple[int, int]:
     if not paths:
         logger.warning(f"No files found to {operation}")
         return 0, 0
@@ -161,22 +162,9 @@ Examples:
     group: argparse._MutuallyExclusiveGroup = parser.add_mutually_exclusive_group(required=True)
     group.add_argument("-c", "--compress", action="store_true", help="Compress files")
     group.add_argument("-d", "--decompress", action="store_true", help="Decompress files")
-    parser.add_argument(
-        "-t",
-        "--tar",
-        action="store_true",
-        help="Tar subdirectories first before compression",
-    )
-    parser.add_argument(
-        "--keep-original",
-        action="store_true",
-        help="Keep original files (default: remove them)",
-    )
-    parser.add_argument(
-        "--no-recursive",
-        action="store_true",
-        help="Do not process subdirectories recursively",
-    )
+    parser.add_argument("-t", "--tar", action="store_true", help="Tar subdirectories first before compression")
+    parser.add_argument("--keep-original", action="store_true", help="Keep original files (default: remove them)")
+    parser.add_argument("--no-recursive", action="store_true", help="Do not process subdirectories recursively")
     parser.add_argument("-v", "--verbose", action="store_true", help="Enable verbose logging")
     return parser.parse_args()
 

@@ -267,10 +267,7 @@ def cmd_pdif(args: argparse.Namespace) -> int:
     h = args.file1
     j = args.file2
     try:
-        with (
-            Path(h).open("r", encoding=args.encoding) as n,
-            Path(j).open("r", encoding=args.encoding) as o,
-        ):
+        with Path(h).open("r", encoding=args.encoding) as n, Path(j).open("r", encoding=args.encoding) as o:
             f = n.readlines()
             g = o.readlines()
     except FileNotFoundError as e:

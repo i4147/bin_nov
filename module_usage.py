@@ -1,37 +1,32 @@
 #!/data/data/com.termux/files/usr/bin/env python
 """
-module_usage.py — analyze import usage in a directory of Python scripts.
+module_usage.py — analyze import usage in a directory of Python
+scripts.
 
-Merged from:
-  - module_usage.py              (text report only)
-  - module_usage_with_charts.py  (text report + matplotlib charts)
+Merged from: - module_usage.py (text report only) -
+module_usage_with_charts.py (text report + matplotlib charts)
 
-Original mapping
-----------------
-module_usage.py              -> python module_usage.py report
-module_usage_with_charts.py  -> python module_usage.py charts
+Original mapping ---------------- module_usage.py -> python
+module_usage.py report module_usage_with_charts.py -> python
+module_usage.py charts
 
-Both scripts scan a directory of Python files, extract imports, count how
-often each imported name/attribute is called, and classify the imports into
-three buckets:
-  * standard library modules
-  * third-party packages
-  * the custom package (default: "dh")
+Both scripts scan a directory of Python files, extract imports, count
+how often each imported name/attribute is called, and classify the
+imports into three buckets: * standard library modules * third-party
+packages * the custom package (default: "dh")
 
 `report` writes/prints the text report.
-`charts` additionally renders matplotlib PNG charts into the chart directory.
+`charts` additionally renders matplotlib PNG charts into the chart
+directory.
 
-Usage examples
---------------
-  python module_usage.py report
-  python module_usage.py report --dir ./src --output ./report.txt
-  python module_usage.py charts
-  python module_usage.py charts --dir ~/bin --chart-dir ./charts
+Usage examples -------------- python module_usage.py report python
+module_usage.py report --dir ./src --output ./report.txt python
+module_usage.py charts python module_usage.py charts --dir ~/bin
+--chart-dir ./charts
 
-Dependencies
-------------
-  - Standard library only for `report`.
-  - `matplotlib` (with a `seaborn-v0_8-darkgrid` style) for `charts`.
+Dependencies ------------ - Standard library only for `report`. -
+`matplotlib` (with a `seaborn-v0_8-darkgrid` style) for `charts`.
+
 """
 
 from __future__ import annotations
@@ -170,10 +165,7 @@ def extract_imports(path: Path) -> dict[str, list[str]]:
     return dict(imports)
 
 
-def _collect_package_aliases(
-    tree: ast.AST,
-    package: str,
-) -> set[str]:
+def _collect_package_aliases(tree: ast.AST, package: str) -> set[str]:
     aliases: set[str] = set()
     for node in ast.walk(tree):
         if isinstance(node, ast.Import):
@@ -184,10 +176,7 @@ def _collect_package_aliases(
 
 
 def _record_package_attribute_calls(
-    tree: ast.AST,
-    aliases: set[str],
-    imports: dict[str, list[str]],
-    package: str,
+    tree: ast.AST, aliases: set[str], imports: dict[str, list[str]], package: str
 ) -> None:
     for node in ast.walk(tree):
         if not isinstance(node, ast.Call):
@@ -204,11 +193,7 @@ def _record_package_attribute_calls(
                 imports[package].append(func.attr)
 
 
-def count_calls(
-    path: Path,
-    imports: dict[str, list[str]],
-    package: str,
-) -> dict[str, Counter[str]]:
+def count_calls(path: Path, imports: dict[str, list[str]], package: str) -> dict[str, Counter[str]]:
     try:
         tree = ast.parse(path.read_text(encoding="utf-8"))
     except (SyntaxError, UnicodeDecodeError):
@@ -239,10 +224,7 @@ def count_calls(
     return {k: v for k, v in counts.items()}
 
 
-def _extract_imports_full(
-    path: Path,
-    package: str,
-) -> dict[str, list[str]]:
+def _extract_imports_full(path: Path, package: str) -> dict[str, list[str]]:
     imports = extract_imports(path)
     try:
         tree = ast.parse(path.read_text(encoding="utf-8"))
@@ -257,15 +239,8 @@ def _extract_imports_full(
 
 
 def analyze_directory(
-    directory: Path,
-    package: str,
-    stdlib: set[str],
-) -> tuple[
-    list[tuple[str, dict[str, Counter[str]]]],
-    dict[str, int],
-    dict[str, int],
-    dict[str, int],
-]:
+    directory: Path, package: str, stdlib: set[str]
+) -> tuple[list[tuple[str, dict[str, Counter[str]]]], dict[str, int], dict[str, int], dict[str, int]]:
     files = sorted(directory.glob("*.py"))
     if not files:
         raise FileNotFoundError(f"No .py files found in {directory}")
@@ -382,10 +357,7 @@ def build_report(
     lines.append("  SECTION 4: PER-FILE BREAKDOWN")
     lines.append("─" * 40)
 
-    sorted_files = sorted(
-        per_file,
-        key=lambda x: -sum(sum(c.values()) for c in x[1].values()),
-    )
+    sorted_files = sorted(per_file, key=lambda x: -sum(sum(c.values()) for c in x[1].values()))
     for filename, counts in sorted_files:
         total = sum(sum(c.values()) for c in counts.values())
         lines.append(f"\n  📄 {filename}  ({total} total calls)")
@@ -467,11 +439,7 @@ def generate_charts(
     if top:
         ax.barh(list(top.keys()), list(top.values()), color="#3498db")
         ax.set_xlabel("Total Calls")
-        ax.set_title(
-            f"Top {top_n} Standard Library Modules by Usage",
-            fontsize=14,
-            fontweight="bold",
-        )
+        ax.set_title(f"Top {top_n} Standard Library Modules by Usage", fontsize=14, fontweight="bold")
         ax.invert_yaxis()
         plt.tight_layout()
         out = chart_dir / "01_stdlib_top10.png"
@@ -489,20 +457,12 @@ def generate_charts(
     if distribution:
         colors = ["#3498db", "#e74c3c", "#2ecc71"][: len(distribution)]
         _, _, autotexts = ax.pie(
-            distribution.values(),
-            labels=distribution.keys(),
-            autopct="%1.1f%%",
-            colors=colors,
-            startangle=90,
+            distribution.values(), labels=distribution.keys(), autopct="%1.1f%%", colors=colors, startangle=90
         )
         for t in autotexts:
             t.set_color("white")
             t.set_fontweight("bold")
-        ax.set_title(
-            "Import Usage Distribution by Category",
-            fontsize=14,
-            fontweight="bold",
-        )
+        ax.set_title("Import Usage Distribution by Category", fontsize=14, fontweight="bold")
         plt.tight_layout()
         out = chart_dir / "02_category_distribution.png"
         plt.savefig(out, dpi=100, bbox_inches="tight")
@@ -514,11 +474,7 @@ def generate_charts(
     if top:
         ax.barh(list(top.keys()), list(top.values()), color="#e74c3c")
         ax.set_xlabel("Total Calls")
-        ax.set_title(
-            f"Top {top_n} Third-Party Packages by Usage",
-            fontsize=14,
-            fontweight="bold",
-        )
+        ax.set_title(f"Top {top_n} Third-Party Packages by Usage", fontsize=14, fontweight="bold")
         ax.invert_yaxis()
         plt.tight_layout()
         out = chart_dir / "03_thirdparty_top10.png"
@@ -531,11 +487,7 @@ def generate_charts(
     if top:
         ax.bar(list(top.keys()), list(top.values()), color="#2ecc71")
         ax.set_ylabel("Total Calls")
-        ax.set_title(
-            f"Top {top_n} {package} Functions by Usage",
-            fontsize=14,
-            fontweight="bold",
-        )
+        ax.set_title(f"Top {top_n} {package} Functions by Usage", fontsize=14, fontweight="bold")
         plt.xticks(rotation=45, ha="right")
         plt.tight_layout()
         out = chart_dir / "04_dh_functions.png"
@@ -556,15 +508,9 @@ def _run_analysis(args: argparse.Namespace) -> tuple[Any, str]:
     print(f"   Detected {len(stdlib)} stdlib modules\n")
 
     try:
-        (
-            per_file,
-            stdlib_totals,
-            thirdparty_totals,
-            package_totals,
-            stdlib_files,
-            thirdparty_files,
-            package_files,
-        ) = analyze_directory(directory, args.package, stdlib)
+        (per_file, stdlib_totals, thirdparty_totals, package_totals, stdlib_files, thirdparty_files, package_files) = (
+            analyze_directory(directory, args.package, stdlib)
+        )
     except FileNotFoundError as exc:
         print(f"⚠️  {exc}")
         output_path = Path(args.output).expanduser()
@@ -588,10 +534,7 @@ def _run_analysis(args: argparse.Namespace) -> tuple[Any, str]:
         directory,
         args.package,
     )
-    return (
-        (stdlib_totals, thirdparty_totals, package_totals),
-        report,
-    )
+    return ((stdlib_totals, thirdparty_totals, package_totals), report)
 
 
 def cmd_report(args: argparse.Namespace) -> int:
@@ -634,14 +577,10 @@ def build_parser() -> argparse.ArgumentParser:
 
     common = argparse.ArgumentParser(add_help=False)
     common.add_argument(
-        "--dir",
-        default=str(DEFAULT_DIR),
-        help=f"Directory of .py files to scan. Default: {DEFAULT_DIR}",
+        "--dir", default=str(DEFAULT_DIR), help=f"Directory of .py files to scan. Default: {DEFAULT_DIR}"
     )
     common.add_argument(
-        "--output",
-        default=str(DEFAULT_OUTPUT),
-        help=f"Path of the text report file. Default: {DEFAULT_OUTPUT}",
+        "--output", default=str(DEFAULT_OUTPUT), help=f"Path of the text report file. Default: {DEFAULT_OUTPUT}"
     )
     common.add_argument(
         "--package",
@@ -651,22 +590,14 @@ def build_parser() -> argparse.ArgumentParser:
 
     sub = parser.add_subparsers(dest="command", required=True)
 
-    p_report = sub.add_parser(
-        "report",
-        parents=[common],
-        help="Text report only (original module_usage.py).",
-    )
+    p_report = sub.add_parser("report", parents=[common], help="Text report only (original module_usage.py).")
     p_report.set_defaults(func=cmd_report)
 
     p_charts = sub.add_parser(
-        "charts",
-        parents=[common],
-        help="Text report + matplotlib charts (original module_usage_with_charts.py).",
+        "charts", parents=[common], help="Text report + matplotlib charts (original module_usage_with_charts.py)."
     )
     p_charts.add_argument(
-        "--chart-dir",
-        default=str(DEFAULT_CHART_DIR),
-        help=f"Directory for chart PNGs. Default: {DEFAULT_CHART_DIR}",
+        "--chart-dir", default=str(DEFAULT_CHART_DIR), help=f"Directory for chart PNGs. Default: {DEFAULT_CHART_DIR}"
     )
     p_charts.add_argument(
         "--top-n",
@@ -675,9 +606,7 @@ def build_parser() -> argparse.ArgumentParser:
         help=f"Number of items in the top-N charts. Default: {DEFAULT_TOP_N}",
     )
     p_charts.add_argument(
-        "--style",
-        default=DEFAULT_CHART_STYLE,
-        help=f"Matplotlib style name. Default: {DEFAULT_CHART_STYLE}",
+        "--style", default=DEFAULT_CHART_STYLE, help=f"Matplotlib style name. Default: {DEFAULT_CHART_STYLE}"
     )
     p_charts.set_defaults(func=cmd_charts)
 

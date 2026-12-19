@@ -20,18 +20,7 @@ def convert_m4a_to_mp3(input_file, bitrate="64k"):
     print(f"Converting: {input_file}")
     print(f"Output: {output_file}")
     print(f"Bitrate: {bitrate}")
-    cmd = [
-        "ffmpeg",
-        "-i",
-        input_file,
-        "-codec:a",
-        "libmp3lame",
-        "-b:a",
-        bitrate,
-        "-vn",
-        "-y",
-        output_file,
-    ]
+    cmd = ["ffmpeg", "-i", input_file, "-codec:a", "libmp3lame", "-b:a", bitrate, "-vn", "-y", output_file]
     try:
         ret, _txt, _err = runcmd(cmd, show_output=True)
         if not ret:

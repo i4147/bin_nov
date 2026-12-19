@@ -1,5 +1,13 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""A parallelized CLI tool using tree-sitter to strip regular comments from Lua files in-place while preserving LDoc/LuaLS annotations (starting with '---'). It accepts paths or directories, processes files concurrently with multiprocessing.Pool.imap, logs output using loguru, skips logging un-modified files, and reports summary stats upon completion."""
+"""
+A parallelized CLI tool using tree-sitter to strip regular comments
+from Lua files in-place while preserving LDoc/LuaLS annotations
+(starting with '---').
+It accepts paths or directories, processes files concurrently with
+multiprocessing.Pool.imap, logs output using loguru, skips logging
+un-modified files, and reports summary stats upon completion.
+
+"""
 
 import argparse
 import multiprocessing as mp
@@ -91,10 +99,7 @@ def main() -> int:
         description="Remove comments from Lua files in place, preserving '---' annotations (tree-sitter powered)."
     )
     ap.add_argument(
-        "paths",
-        nargs="*",
-        type=Path,
-        help="Files or directories. Defaults to current directory recursively.",
+        "paths", nargs="*", type=Path, help="Files or directories. Defaults to current directory recursively."
     )
     args: argparse.Namespace = ap.parse_args()
     inputs: list[Path] = list(args.paths) if args.paths else [Path(".")]

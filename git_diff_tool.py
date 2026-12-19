@@ -78,13 +78,7 @@ def commit_meta(repo: Path, ref: str) -> dict[str, str]:
     line: str = run_git(repo, "show", "-s", f"--format={fmt}", ref).strip()
     author, email, date, subject = line.split("\x00")
     full: str = run_git(repo, "rev-parse", ref).strip()
-    return {
-        "hash": full,
-        "author": author,
-        "email": email,
-        "date": date,
-        "subject": subject,
-    }
+    return {"hash": full, "author": author, "email": email, "date": date, "subject": subject}
 
 
 def file_stats(repo: Path, older: str, newer: str) -> list[dict[str, object]]:
@@ -93,10 +87,7 @@ def file_stats(repo: Path, older: str, newer: str) -> list[dict[str, object]]:
         parts: list[str] = line.split("\t")
         if len(parts) == 3:
             added, deleted, path = parts
-            numstat[path] = (
-                None if added == "-" else int(added),
-                None if deleted == "-" else int(deleted),
-            )
+            numstat[path] = (None if added == "-" else int(added), None if deleted == "-" else int(deleted))
     files: list[dict[str, object]] = []
     for line in run_git(repo, "diff", "--name-status", older, newer).splitlines():
         if not line.strip():
@@ -106,13 +97,7 @@ def file_stats(repo: Path, older: str, newer: str) -> list[dict[str, object]]:
         path: str = parts[-1]
         old_path: str | None = parts[1] if status.startswith(("R", "C")) and len(parts) == 3 else None
         ins, dele = numstat.get(path, (None, None))
-        files.append({
-            "status": status,
-            "path": path,
-            "old_path": old_path,
-            "insertions": ins,
-            "deletions": dele,
-        })
+        files.append({"status": status, "path": path, "old_path": old_path, "insertions": ins, "deletions": dele})
     return files
 
 
@@ -220,20 +205,8 @@ def build_parser() -> argparse.ArgumentParser:
     df.add_argument("repo", nargs="?", type=Path, default=Path.cwd())
     df.add_argument("older", nargs="?", default=None, help="Older ref (default: HEAD~1)")
     df.add_argument("newer", nargs="?", default=None, help="Newer ref (default: HEAD)")
-    df.add_argument(
-        "-o",
-        "--output",
-        type=Path,
-        default=None,
-        help="Default: <repo>/diff_report.json",
-    )
-    df.add_argument(
-        "-p",
-        "--patch",
-        action="store_true",
-        default=True,
-        help="Include full patch (default)",
-    )
+    df.add_argument("-o", "--output", type=Path, default=None, help="Default: <repo>/diff_report.json")
+    df.add_argument("-p", "--patch", action="store_true", default=True, help="Include full patch (default)")
     df.add_argument("-n", "--no-patch", dest="patch", action="store_false", help="Skip the patch text")
     df.set_defaults(handler=cmd_diff)
     st = sub.add_parser("status", help="Status of every repo under a root")

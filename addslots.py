@@ -1,8 +1,13 @@
 #!/data/data/com.termux/files/usr/bin/env python
 
-"""Rewrite @dataclass decorators below a directory to include slots=True.
+"""
+Rewrite @dataclass decorators below a directory to include slots=True.
 
-Recursively scans the Python files under the target directory (default: cwd) with libcst and rewrites each @dataclass decorator to @dataclass(slots=True), preserving formatting; files are rewritten in place.
+Recursively scans the Python files under the target directory
+(default: cwd) with libcst and rewrites each @dataclass decorator to
+@dataclass(slots=True), preserving formatting; files are rewritten in
+place.
+
 """
 
 from __future__ import annotations
@@ -60,8 +65,7 @@ class DataclassSlotsTransformer(cst.CSTTransformer):
                     slots_arg = cst.Arg(
                         keyword=cst.Name(value="slots"),
                         equal=cst.AssignEqual(
-                            whitespace_before=cst.SimpleWhitespace(""),
-                            whitespace_after=cst.SimpleWhitespace(""),
+                            whitespace_before=cst.SimpleWhitespace(""), whitespace_after=cst.SimpleWhitespace("")
                         ),
                         value=cst.Name(value="True"),
                     )

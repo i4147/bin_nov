@@ -66,10 +66,7 @@ class FileStats:
 
 MD_IMAGE_PATTERN = re.compile(r"!\[.*?\]\(.*?\)")
 HTML_BADGE_PATTERN = re.compile(
-    r"<p\b[^>]*>[\s\S]*?<img\b[\s\S]*?</p>|"
-    r"<a\b[^>]*>\s*<img\b[\s\S]*?</a>|"
-    r"<img\b[^>]*/?>",
-    re.IGNORECASE,
+    r"<p\b[^>]*>[\s\S]*?<img\b[\s\S]*?</p>|" r"<a\b[^>]*>\s*<img\b[\s\S]*?</a>|" r"<img\b[^>]*/?>", re.IGNORECASE
 )
 RST_IMAGE_PATTERNS: list[re.Pattern[str]] = [
     re.compile(r"^\s*\.\.\ +image::\s+https?://[^\s]+", re.IGNORECASE | re.MULTILINE),
@@ -258,12 +255,7 @@ def main() -> int:
     md_parser = subparsers.add_parser("markdown", help="Markdown-only removal")
     md_parser.add_argument("paths", nargs="*", help="Paths to process")
     remote_parser = subparsers.add_parser("remote", help="Remote URL removal")
-    remote_parser.add_argument(
-        "extensions",
-        nargs="*",
-        default=[".html", ".md", ".rst"],
-        help="File extensions",
-    )
+    remote_parser.add_argument("extensions", nargs="*", default=[".html", ".md", ".rst"], help="File extensions")
     html_parser = subparsers.add_parser("html", help="HTML BeautifulSoup removal")
     html_parser.add_argument("paths", nargs="*", help="Paths to process")
     args = parser.parse_args()

@@ -20,11 +20,7 @@ from archive_walker import VirtualFile
 from loguru import logger
 
 logger.remove()
-logger.add(
-    sys.stderr,
-    level="INFO",
-    format="{time:YYYY-MM-DD HH:mm:ss} | {level:<8} | {message}",
-)
+logger.add(sys.stderr, level="INFO", format="{time:YYYY-MM-DD HH:mm:ss} | {level:<8} | {message}")
 
 
 def process_entry(entry: VirtualFile) -> None:

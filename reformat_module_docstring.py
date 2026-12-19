@@ -47,10 +47,7 @@ _HEADER_RE: re.Pattern[str] = re.compile(
 # Splits a flattened section body before every "``name``" item that starts a new entry.
 _ITEM_START_RE: re.Pattern[str] = re.compile(r"(?=``[^`]+``(?:\s*[,/]\s*``[^`]+``)*\s)")
 # Captures the item name (one or more ``...`` names joined by / or ,) and its description.
-_ITEM_RE: re.Pattern[str] = re.compile(
-    r"^((?:``[^`]+``)(?:\s*[,/]\s*``[^`]+``)*)\s+(.*)$",
-    re.DOTALL,
-)
+_ITEM_RE: re.Pattern[str] = re.compile(r"^((?:``[^`]+``)(?:\s*[,/]\s*``[^`]+``)*)\s+(.*)$", re.DOTALL)
 _TRAILING_SEP_RE: re.Pattern[str] = re.compile(r"[,;]\s*$")
 # Breaks text after sentence-ending punctuation when the next sentence starts with a
 # capital letter, digit, backtick, quote, bracket, or parenthesis.
@@ -228,13 +225,7 @@ def build_file_filter(args: argparse.Namespace) -> FileFilter:
 
 
 def process_file(
-    path: Path,
-    root: Path,
-    text_mode: bool,
-    dry_run: bool,
-    check: bool,
-    show_diff: bool,
-    max_file_bytes: int,
+    path: Path, root: Path, text_mode: bool, dry_run: bool, check: bool, show_diff: bool, max_file_bytes: int
 ) -> TaskOutcome[None]:
     """Reformat one Python file or extracted text file inside a worker process."""
     from dh import atomic_write
@@ -245,16 +236,10 @@ def process_file(
     try:
         file_size: int = path.stat().st_size
         if max_file_bytes > 0 and file_size > max_file_bytes:
-            return TaskOutcome(
-                rel_path=rel,
-                error=f"skipped: size {file_size} exceeds limit {max_file_bytes} bytes",
-            )
+            return TaskOutcome(rel_path=rel, error=f"skipped: size {file_size} exceeds limit {max_file_bytes} bytes")
         original: bytes = path.read_bytes()
         if b"\x00" in original:
-            return TaskOutcome(
-                rel_path=rel,
-                error="skipped: binary file (NUL byte detected)",
-            )
+            return TaskOutcome(rel_path=rel, error="skipped: binary file (NUL byte detected)")
         source: str = original.decode("utf-8")
     except (OSError, UnicodeDecodeError) as exc:
         return TaskOutcome(rel_path=rel, error=f"read error: {exc}")
@@ -293,12 +278,7 @@ def process_file(
         except OSError as exc:
             return TaskOutcome(rel_path=rel, error=f"write error: {exc}")
 
-    return TaskOutcome(
-        rel_path=rel,
-        changed=True,
-        bytes_delta=bytes_delta,
-        diff=diff,
-    )
+    return TaskOutcome(rel_path=rel, changed=True, bytes_delta=bytes_delta, diff=diff)
 
 
 def _build_parser() -> argparse.ArgumentParser:
@@ -352,11 +332,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         max_file_bytes=max(0, int(args.max_size)),
     )
 
-    exit_code, _ = run_two_pass(
-        config=config,
-        file_filter=file_filter,
-        handler=handler,
-    )
+    exit_code, _ = run_two_pass(config=config, file_filter=file_filter, handler=handler)
     return exit_code
 
 

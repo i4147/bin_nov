@@ -241,10 +241,7 @@ def collect_supported_files(inputs: list[str]) -> list[Path]:
     for input_path in inputs:
         path = Path(input_path)
         if path.is_file():
-            if path.suffix.lower() in supported_extensions or path.name.lower() in (
-                "dockerfile",
-                "makefile",
-            ):
+            if path.suffix.lower() in supported_extensions or path.name.lower() in ("dockerfile", "makefile"):
                 supported_files.append(path)
             else:
                 print(f"Warning: {path} has unsupported file type, skipping")
@@ -349,11 +346,7 @@ def process_files_parallel(files: list[Path], num_workers: int = 8) -> list[Proc
             except mp.TimeoutError:
                 print(f"✗ Timeout processing file (30s limit)")
                 results.append(
-                    ProcessResult(
-                        path=Path("unknown"),
-                        success=False,
-                        error_message="Timeout exceeded 30 seconds",
-                    )
+                    ProcessResult(path=Path("unknown"), success=False, error_message="Timeout exceeded 30 seconds")
                 )
                 completed += 1
     return results

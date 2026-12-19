@@ -1,22 +1,24 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""ocr_toolkit.py — unified OCR and image pre-processing toolkit.
+"""
+ocr_toolkit.py — unified OCR and image pre-processing toolkit.
 
 Merges the behaviour of seven scripts:
 
-    image2text.py  ->  python ocr_toolkit.py enhance [paths...]
-    ocr_prepare.py ->  python ocr_toolkit.py prepare [paths...] [-r] [-v]
-    ocrgrid.py     ->  python ocr_toolkit.py grid-variants IMAGE [-o DIR]
-    ocrgrid2.py    ->  python ocr_toolkit.py grid-search [paths...] [-o DIR]
-    pyocr.py       ->  python ocr_toolkit.py ocr IMAGE
-    ruimg.py       ->  python ocr_toolkit.py ocr DIR... -l rus+eng -w N [-j rep.json]
-    transocr.py    ->  python ocr_toolkit.py translate INPUT [--lang auto]
+image2text.py -> python ocr_toolkit.py enhance [paths...]
+ocr_prepare.py -> python ocr_toolkit.py prepare [paths...] [-r] [-v]
+ocrgrid.py -> python ocr_toolkit.py grid-variants IMAGE [-o DIR]
+ocrgrid2.py -> python ocr_toolkit.py grid-search [paths...] [-o DIR]
+pyocr.py -> python ocr_toolkit.py ocr IMAGE ruimg.py -> python
+ocr_toolkit.py ocr DIR... -l rus+eng -w N [-j rep.json] transocr.py ->
+python ocr_toolkit.py translate INPUT [--lang auto]
 
-Third-party packages used by the originals (install only what you need):
-    pip install opencv-python scikit-image Pillow numpy pytesseract \
-                loguru deep-translator langdetect
+Third-party packages used by the originals (install only what you
+need): pip install opencv-python scikit-image Pillow numpy pytesseract
+loguru deep-translator langdetect
 
-Every original behaviour remains reachable; the exact invocation for each
-original script is listed above and in `--help`.
+Every original behaviour remains reachable; the exact invocation for
+each original script is listed above and in `--help`.
+
 """
 
 from __future__ import annotations
@@ -103,16 +105,7 @@ except ImportError:
 
     logger = _FallbackLogger()  # type: ignore[assignment]
 
-IMAGE_EXTENSIONS: set[str] = {
-    ".png",
-    ".jpg",
-    ".jpeg",
-    ".tiff",
-    ".tif",
-    ".bmp",
-    ".gif",
-    ".webp",
-}
+IMAGE_EXTENSIONS: set[str] = {".png", ".jpg", ".jpeg", ".tiff", ".tif", ".bmp", ".gif", ".webp"}
 TEXT_EXTENSIONS: set[str] = {".txt", ".md", ".csv", ".json", ".py"}
 PHOTO_EXTENSIONS: set[str] = {".jpg", ".jpeg", ".png"}
 
@@ -154,10 +147,7 @@ def _pmap(fn: Callable[[Any], Any], items: Sequence[Any], workers: int | None = 
 
 
 def find_images(
-    paths: Iterable[Path],
-    *,
-    recursive: bool = False,
-    extensions: set[str] = IMAGE_EXTENSIONS,
+    paths: Iterable[Path], *, recursive: bool = False, extensions: set[str] = IMAGE_EXTENSIONS
 ) -> list[Path]:
     out: list[Path] = []
     seen: set[Path] = set()
@@ -397,25 +387,13 @@ def cmd_grid_variants(args: argparse.Namespace) -> int:
                     {
                         "image_variant": name,
                         "source_file": str(fname),
-                        "tesseract": {
-                            "psm": psm,
-                            "oem": oem,
-                            "dpi": dpi,
-                            "config": config,
-                            "text": text,
-                        },
+                        "tesseract": {"psm": psm, "oem": oem, "dpi": dpi, "config": config, "text": text},
                     },
                     indent=2,
                 ),
                 encoding="utf-8",
             )
-            index.append({
-                "variant": name,
-                "psm": psm,
-                "oem": oem,
-                "dpi": dpi,
-                "text_file": str(d / f"{tag}.txt"),
-            })
+            index.append({"variant": name, "psm": psm, "oem": oem, "dpi": dpi, "text_file": str(d / f"{tag}.txt")})
 
     (out_root / "index.json").write_text(json.dumps(index, indent=2), encoding="utf-8")
     print(f"done: {len(index)} runs -> {out_root}")
@@ -535,14 +513,7 @@ def _ocr_file(path: Path, lang: str | None) -> dict[str, Any]:
             "preview": text[:200],
         }
     except Exception as e:
-        return {
-            "file": str(path),
-            "success": False,
-            "char_count": 0,
-            "line_count": 0,
-            "error": str(e),
-            "preview": "",
-        }
+        return {"file": str(path), "success": False, "char_count": 0, "line_count": 0, "error": str(e), "preview": ""}
 
 
 def cmd_ocr(args: argparse.Namespace) -> int:
@@ -680,10 +651,7 @@ def _build_parser() -> argparse.ArgumentParser:
     )
     sub = parser.add_subparsers(dest="command", required=True)
 
-    pe = sub.add_parser(
-        "enhance",
-        help="Binarise/enhance images, saving alongside originals (image2text.py).",
-    )
+    pe = sub.add_parser("enhance", help="Binarise/enhance images, saving alongside originals (image2text.py).")
     pe.add_argument("paths", nargs="*", type=Path, help="Image files or directories (default: cwd).")
     pe.add_argument("--backend", choices=["auto", "cv", "skimage"], default="auto")
     pe.add_argument(
@@ -697,18 +665,8 @@ def _build_parser() -> argparse.ArgumentParser:
 
     pp = sub.add_parser("prepare", help="Prepare images for Tesseract OCR, in-place (ocr_prepare.py).")
     pp.add_argument("paths", nargs="*", type=Path)
-    pp.add_argument(
-        "-r",
-        "--recursive",
-        action="store_true",
-        help="Process subdirectories recursively.",
-    )
-    pp.add_argument(
-        "-v",
-        "--verbose",
-        action="store_true",
-        help="Enable DEBUG logging (requires loguru).",
-    )
+    pp.add_argument("-r", "--recursive", action="store_true", help="Process subdirectories recursively.")
+    pp.add_argument("-v", "--verbose", action="store_true", help="Enable DEBUG logging (requires loguru).")
     pp.add_argument("--backend", choices=["auto", "cv", "pillow"], default="auto")
     pp.add_argument("--workers", type=int, default=DEFAULT_PREPARE_WORKERS)
     pp.set_defaults(func=cmd_prepare)
@@ -721,10 +679,7 @@ def _build_parser() -> argparse.ArgumentParser:
     pv.add_argument("--dpi", type=int, nargs="+", default=list(DEFAULT_GRID_VARIANTS_DPI))
     pv.set_defaults(func=cmd_grid_variants)
 
-    ps = sub.add_parser(
-        "grid-search",
-        help="Tesseract grid over oem/psm on preprocessed images (ocrgrid2.py).",
-    )
+    ps = sub.add_parser("grid-search", help="Tesseract grid over oem/psm on preprocessed images (ocrgrid2.py).")
     ps.add_argument("paths", nargs="*", type=Path)
     ps.add_argument("-o", "--out", type=Path, default=Path("ocr_results"))
     ps.add_argument("--oem", type=int, nargs="+", default=list(DEFAULT_GRID_SEARCH_OEM))
@@ -741,34 +696,15 @@ def _build_parser() -> argparse.ArgumentParser:
         help="Tesseract language(s), e.g. 'eng' or 'rus+eng'. Default: tesseract default (pyocr.py behaviour).",
     )
     po.add_argument("-w", "--workers", type=int, default=None)
-    po.add_argument(
-        "-j",
-        "--json",
-        type=Path,
-        default=None,
-        help="Save detailed JSON report (ruimg.py behaviour).",
-    )
-    po.add_argument(
-        "-s",
-        "--silent",
-        action="store_true",
-        help="Suppress per-file output (summary only).",
-    )
+    po.add_argument("-j", "--json", type=Path, default=None, help="Save detailed JSON report (ruimg.py behaviour).")
+    po.add_argument("-s", "--silent", action="store_true", help="Suppress per-file output (summary only).")
     po.add_argument("-r", "--recursive", action="store_true", help="Walk directories recursively.")
     po.set_defaults(func=cmd_ocr)
 
-    pt = sub.add_parser(
-        "translate",
-        help="OCR a text/image file and translate it to English (transocr.py).",
-    )
+    pt = sub.add_parser("translate", help="OCR a text/image file and translate it to English (transocr.py).")
     pt.add_argument("input_path", type=Path)
     pt.add_argument("--lang", default="auto", help="Source language code or 'auto' (default).")
-    pt.add_argument(
-        "--chunk-size",
-        type=int,
-        default=DEFAULT_TRANSLATE_CHUNK,
-        help="Characters per translation chunk.",
-    )
+    pt.add_argument("--chunk-size", type=int, default=DEFAULT_TRANSLATE_CHUNK, help="Characters per translation chunk.")
     pt.set_defaults(func=cmd_translate)
 
     return parser

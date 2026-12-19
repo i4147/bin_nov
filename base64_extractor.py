@@ -4,37 +4,35 @@ merge.py — unified base64 / data-URI extractor and converter.
 
 Consolidates 9 standalone scripts into a single CLI with subcommands.
 
-Original -> new invocation mapping
-----------------------------------
-cleanuri.py              -> python merge.py extract-cleanuri --root .
-ex64.py                  -> python merge.py extract-images  --root .
-f2base64.py              -> python merge.py ttf-to-base64   --root .
-file_to_base64.py        -> python merge.py file-to-base64  <file>
-ucss.py                  -> python merge.py extract-css     <file.css> [...]
-xbase64_assets.py        -> python merge.py extract-assets  --root .
-xembedded_elements.py    -> python merge.py extract-elements --root .
-xembedded_elements2.py   -> python merge.py extract-html    --root .
-xlines_contains_base64.py-> python merge.py list-lines      [--root .]
+Original -> new invocation mapping ----------------------------------
+cleanuri.py -> python merge.py extract-cleanuri --root . ex64.py ->
+python merge.py extract-images --root . f2base64.py -> python merge.py
+ttf-to-base64 --root . file_to_base64.py -> python merge.py
+file-to-base64 <file> ucss.py -> python merge.py extract-css
+<file.css> [...] xbase64_assets.py -> python merge.py extract-assets
+--root . xembedded_elements.py -> python merge.py extract-elements
+--root . xembedded_elements2.py -> python merge.py extract-html --root
+. xlines_contains_base64.py-> python merge.py list-lines [--root .]
 
-Examples
---------
-    # Extract every inline data: URI in .css/.js/.html and rewrite them
-    python merge.py extract-cleanuri --root ./site --out ./site/assets
+Examples -------- # Extract every inline data: URI in .css/.js/.html
+and rewrite them python merge.py extract-cleanuri --root ./site --out
+./site/assets
 
-    # Pull only images out of notebooks and js/html files
-    python merge.py extract-images --root ./notebooks --out ./extracted_images
+# Pull only images out of notebooks and js/html files python merge.py
+extract-images --root ./notebooks --out ./extracted_images
 
-    # Big-boy extraction with magic-byte MIME detection and concurrency
-    python merge.py extract-assets --root ./src --out ./assets --workers 8
+# Big-boy extraction with magic-byte MIME detection and concurrency
+python merge.py extract-assets --root ./src --out ./assets --workers 8
 
-    # Convert a font to base64 text
-    python merge.py ttf-to-base64 --root ./fonts
+# Convert a font to base64 text python merge.py ttf-to-base64 --root
+./fonts
 
-    # Report every line containing `base64,`
-    python merge.py list-lines --root ./build --report b64_report.txt
+# Report every line containing `base64,` python merge.py list-lines
+--root ./build --report b64_report.txt
 
-Third-party packages required only for `extract-html`:
-    requests, beautifulsoup4
+Third-party packages required only for `extract-html`: requests,
+beautifulsoup4
+
 """
 
 from __future__ import annotations
@@ -138,8 +136,7 @@ TEXTY_EXT = {
 _B64 = r"[A-Za-z0-9+/=\s]+"
 
 DATA_URI_RE = re.compile(
-    r"data:(?P<mime>[^;,)\s\"']+)(?:;[^,)\"']*)?;base64\s*,\s*(?P<data>" + _B64 + r")",
-    re.IGNORECASE,
+    r"data:(?P<mime>[^;,)\s\"']+)(?:;[^,)\"']*)?;base64\s*,\s*(?P<data>" + _B64 + r")", re.IGNORECASE
 )
 
 CSS_URL_DATA_RE = re.compile(
@@ -177,10 +174,7 @@ def safe_write_bytes(path: Path, data: bytes) -> None:
 
 
 def iter_files(
-    root: Path,
-    extensions: Iterable[str],
-    skip_dirs: Iterable[str] = DEFAULT_SKIP_DIRS,
-    follow_symlinks: bool = False,
+    root: Path, extensions: Iterable[str], skip_dirs: Iterable[str] = DEFAULT_SKIP_DIRS, follow_symlinks: bool = False
 ) -> Iterator[Path]:
     exts = {e.lower() if e.startswith(".") else f".{e.lower()}" for e in extensions}
     skip = {s.lower() for s in skip_dirs}
@@ -210,9 +204,7 @@ def read_text_safe(path: Path) -> Optional[str]:
         return None
 
 
-def detect_mime_from_bytes(
-    blob: bytes,
-) -> tuple[Optional[str], Optional[str], Optional[str]]:
+def detect_mime_from_bytes(blob: bytes) -> tuple[Optional[str], Optional[str], Optional[str]]:
     if not blob or len(blob) < 4:
         return (None, None, None)
     if blob.startswith(b"\x89PNG\r\n\x1a\n"):
@@ -525,12 +517,7 @@ def find_asset_hits(text: str, path: Path) -> list[AssetHit]:
 
 
 def _process_asset_file(
-    path: Path,
-    assets_dir: Path,
-    algo: str,
-    digest_len: int,
-    use_magic: bool,
-    dry_run: bool,
+    path: Path, assets_dir: Path, algo: str, digest_len: int, use_magic: bool, dry_run: bool
 ) -> tuple[int, int]:
     text = read_text_safe(path)
     if text is None:
@@ -616,13 +603,7 @@ def cmd_extract_assets(args: argparse.Namespace) -> int:
         with _cf.ProcessPoolExecutor(max_workers=args.workers) as pool:
             futures = {
                 pool.submit(
-                    _process_asset_file,
-                    f,
-                    assets_dir,
-                    args.hash,
-                    args.hash_len,
-                    not args.no_magic,
-                    args.dry_run,
+                    _process_asset_file, f, assets_dir, args.hash, args.hash_len, not args.no_magic, args.dry_run
                 ): f
                 for f in files
             }
@@ -640,14 +621,7 @@ def cmd_extract_assets(args: argparse.Namespace) -> int:
                     print(f"{f.name}: extracted={e}, replaced={r}")
     else:
         for f in files:
-            e, r = _process_asset_file(
-                f,
-                assets_dir,
-                args.hash,
-                args.hash_len,
-                not args.no_magic,
-                args.dry_run,
-            )
+            e, r = _process_asset_file(f, assets_dir, args.hash, args.hash_len, not args.no_magic, args.dry_run)
             total_extracted += e
             total_replaced += r
             processed += 1
@@ -869,30 +843,18 @@ def cmd_list_lines(args: argparse.Namespace) -> int:
 
 
 def build_parser() -> argparse.ArgumentParser:
-    p = argparse.ArgumentParser(
-        prog="merge.py",
-        description="Unified base64 / data-URI extractor and converter.",
-    )
+    p = argparse.ArgumentParser(prog="merge.py", description="Unified base64 / data-URI extractor and converter.")
     sub = p.add_subparsers(dest="cmd", required=True)
 
     def add_common(sp: argparse.ArgumentParser, default_root: str = ".") -> None:
-        sp.add_argument(
-            "--root",
-            default=default_root,
-            help="Root path to scan (default: current dir)",
-        )
+        sp.add_argument("--root", default=default_root, help="Root path to scan (default: current dir)")
         sp.add_argument("--dry-run", action="store_true", help="Do not write anything, just report")
 
     # extract-cleanuri
     sp = sub.add_parser("extract-cleanuri", help="Extract data: URIs from css/js/html and rewrite.")
     add_common(sp)
     sp.add_argument("--out", default="assets")
-    sp.add_argument(
-        "--extensions",
-        nargs="*",
-        default=None,
-        help="File extensions to scan (default: .css .js .html)",
-    )
+    sp.add_argument("--extensions", nargs="*", default=None, help="File extensions to scan (default: .css .js .html)")
     sp.add_argument("--hash", default="sha256")
     sp.add_argument("--hash-len", type=int, default=64)
     sp.set_defaults(func=cmd_extract_cleanuri)
@@ -932,12 +894,7 @@ def build_parser() -> argparse.ArgumentParser:
     sp = sub.add_parser("extract-assets", help="Comprehensive extractor with magic-byte MIME detection.")
     add_common(sp)
     sp.add_argument("--out", default="assets")
-    sp.add_argument(
-        "--extensions",
-        nargs="*",
-        default=None,
-        help="Default: .html .css .js .jsx .tsx .ts",
-    )
+    sp.add_argument("--extensions", nargs="*", default=None, help="Default: .html .css .js .jsx .tsx .ts")
     sp.add_argument("--hash", default="sha256")
     sp.add_argument("--hash-len", type=int, default=16)
     sp.add_argument("--no-magic", action="store_true", help="Disable magic-byte MIME sniffing")
@@ -951,30 +908,16 @@ def build_parser() -> argparse.ArgumentParser:
     sp.add_argument("--extensions", nargs="*", default=None, help="Default: texty extension set")
     sp.add_argument("--hash", default="sha256")
     sp.add_argument("--hash-len", type=int, default=15)
-    sp.add_argument(
-        "--files",
-        nargs="*",
-        default=None,
-        help="Explicit file list (overrides root scan)",
-    )
+    sp.add_argument("--files", nargs="*", default=None, help="Explicit file list (overrides root scan)")
     sp.set_defaults(func=cmd_extract_elements)
 
     # extract-html
     sp = sub.add_parser("extract-html", help="HTML-only extractor (requires requests+bs4).")
     add_common(sp)
     sp.add_argument("--out", default="output")
-    sp.add_argument(
-        "--download-remote",
-        action="store_true",
-        help="Also download remote http(s) assets",
-    )
+    sp.add_argument("--download-remote", action="store_true", help="Also download remote http(s) assets")
     sp.add_argument("--timeout", type=float, default=10.0)
-    sp.add_argument(
-        "--files",
-        nargs="*",
-        default=None,
-        help="Explicit HTML files (overrides root scan)",
-    )
+    sp.add_argument("--files", nargs="*", default=None, help="Explicit HTML files (overrides root scan)")
     sp.set_defaults(func=cmd_extract_html)
 
     # list-lines

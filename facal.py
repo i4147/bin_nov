@@ -31,15 +31,7 @@ _JALALI_MONTHS_FA: list[str] = [
     "بهمن",
     "اسفند",
 ]
-_WEEKDAYS_FA_BY_PY_WEEKDAY: list[str] = [
-    "دوشنبه",
-    "سه‌شنبه",
-    "چهارشنبه",
-    "پنج‌شنبه",
-    "جمعه",
-    "شنبه",
-    "یکشنبه",
-]
+_WEEKDAYS_FA_BY_PY_WEEKDAY: list[str] = ["دوشنبه", "سه‌شنبه", "چهارشنبه", "پنج‌شنبه", "جمعه", "شنبه", "یکشنبه"]
 _WEEKDAY_ABBR_FA: list[str] = ["شن", "یک", "دو", "سه", "چه", "پن", "جم"]
 
 
@@ -96,21 +88,7 @@ def jalali_to_gregorian(jy: int, jm: int, jd: int) -> tuple[int, int, int]:
         days = (days - 1) % 365
     gd: int = days + 1
     leap: bool = (gy % 4 == 0 and gy % 100 != 0) or (gy % 400 == 0)
-    sal_a: list[int] = [
-        0,
-        31,
-        29 if leap else 28,
-        31,
-        30,
-        31,
-        30,
-        31,
-        31,
-        30,
-        31,
-        30,
-        31,
-    ]
+    sal_a: list[int] = [0, 31, 29 if leap else 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31]
     gm: int = 0
     while gm < 13 and gd > sal_a[gm]:
         gd -= sal_a[gm]

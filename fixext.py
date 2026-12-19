@@ -1,22 +1,12 @@
 #!/data/data/com.termux/files/usr/bin/env python
-
 """
-Detect and fix the file extensions that do not match the MIME type. Uses libmagic for each file, maps the MIME type to the expected suffix (falling back to the shebang), renames the mismatches in parallel and can ask before each -i rename.
-
-Usage:
-    fixext [directory] [-i] [--no-color]
-
-Positional arguments:
-    directory Directory to scan (default: current directory)
-
-Options:
-    -i, --interactive Interactive confirmation before renaming --no-color Disable colored output
-
-Examples:
-    $ fixext ~/Downloads -i
-
-Command-line script:
-    run python fixext.py or the fixext command.
+Generate a Python script that scans a directory tree for files whose
+extensions do not match their detected MIME type (using the `file`
+command) or shebang, then interactively or automatically renames them
+to the correct extension.
+Use multiprocessing.Pool.apply_async with a fixed pool of 8 workers,
+loguru for logging, pathlib for all path operations, complete type
+annotations, and a MIME-to-extension mapping table with skip lists.
 
 """
 
@@ -28,7 +18,10 @@ import sys
 from dataclasses import dataclass
 from multiprocessing import Pool
 from pathlib import Path
-from typing import TYPE_CHECKING, Any, Final
+from typing import Any, Final
+
+from dh import is_binary, runcmd, unique_path
+from loguru import logger
 
 
 class Color:
@@ -65,15 +58,12 @@ class Color:
     REVERSE: Final[int] = 7
     CONCEALED: Final[int] = 8
     STRIKETHROUGH: Final[int] = 9
+
     _enabled: bool = True
 
     @classmethod
     def _build_code(
-        cls,
-        text: str,
-        fg: int | None = None,
-        bg: int | None = None,
-        attrs: list[int] | None = None,
+        cls, text: str, fg: int | None = None, bg: int | None = None, attrs: list[int] | None = None
     ) -> str:
         if not cls._enabled:
             return text
@@ -110,16 +100,11 @@ class Color:
         return sys.stdout.isatty()
 
 
-def colored(
-    text: str,
-    fg: int | None = None,
-    bg: int | None = None,
-    attrs: list[int] | None = None,
-) -> str:
+def colored(text: str, fg: int | None = None, bg: int | None = None, attrs: list[int] | None = None) -> str:
     return Color._build_code(text, fg, bg, attrs)
 
 
-MIME_TO_EXT: Final[dict[str, list[str]]] = {
+MIME_TO_EXTENSIONS: Final[dict[str, list[str]]] = {
     "application/pdf": [".pdf"],
     "application/msword": [".doc"],
     "application/vnd.openxmlformats-officedocument.wordprocessingml.document": [".docx"],
@@ -376,17 +361,21 @@ MIME_TO_EXT: Final[dict[str, list[str]]] = {
     "application/vnd.sqlite3": [".db", ".sqlite", ".sqlite3"],
     "application/octet-stream": [".bin", ".o"],
 }
-SKIP_EXT: Final[set[str]] = {".css", ".js", ".ts", ".jsx", ".tsx"}
+
+SKIP_EXTENSIONS: Final[set[str]] = {".css", ".js", ".ts", ".jsx", ".tsx"}
 SKIP_MIME_TYPES: Final[set[str]] = {"text/plain", "application/octet-stream"}
+SKIP_DIRECTORIES: Final[frozenset[str]] = frozenset({".git", "__pycache__", ".venv", "node_modules", ".env"})
+
+WORKER_COUNT: Final[int] = 8
 
 
-@dataclass(slots=True)
+@dataclass
 class MimeResult:
     mime_type: str | None
     error: str | None = None
 
 
-@dataclass(slots=True)
+@dataclass
 class MismatchResult:
     path: Path
     current_ext: str
@@ -397,8 +386,6 @@ class MismatchResult:
 
 
 def fix_by_shebang(path: Path) -> str | None:
-    from dh import is_binary
-
     if is_binary(path):
         return None
     try:
@@ -429,8 +416,6 @@ def fix_by_shebang(path: Path) -> str | None:
 
 
 def get_file_mime(path: Path) -> MimeResult:
-    from dh import runcmd
-
     try:
         exit_code: int
         stdout: str
@@ -449,8 +434,6 @@ def get_file_mime(path: Path) -> MimeResult:
 
 
 def safe_rename(old_path: Path, new_path: Path) -> bool:
-    from dh import unique_path
-
     try:
         if new_path.exists():
             new_path = unique_path(new_path)
@@ -461,9 +444,7 @@ def safe_rename(old_path: Path, new_path: Path) -> bool:
 
 
 def detect_mismatch(base_dir: Path, path: Path) -> MismatchResult | None:
-    from dh import unique_path
-
-    if path.suffix.lower() in SKIP_EXT:
+    if path.suffix.lower() in SKIP_EXTENSIONS:
         return None
     current_ext: str = path.suffix.lower()
     shebang_ext: str | None = fix_by_shebang(path)
@@ -472,7 +453,7 @@ def detect_mismatch(base_dir: Path, path: Path) -> MismatchResult | None:
         return MismatchResult(
             path=path,
             current_ext=current_ext,
-            detected_mime=("text/x-shellscript" if shebang_ext == ".sh" else "text/x-python"),
+            detected_mime="text/x-shellscript" if shebang_ext == ".sh" else "text/x-python",
             expected_exts=[shebang_ext],
             new_path=unique_path(new_path),
         )
@@ -482,7 +463,7 @@ def detect_mismatch(base_dir: Path, path: Path) -> MismatchResult | None:
     mime_type: str | None = mime_result.mime_type
     if not mime_type or mime_type in SKIP_MIME_TYPES:
         return None
-    expected_exts: list[str] = MIME_TO_EXT.get(mime_type, [])
+    expected_exts: list[str] = MIME_TO_EXTENSIONS.get(mime_type, [])
     if not expected_exts:
         return None
     expected_ext: str = expected_exts[0].lower()
@@ -509,29 +490,30 @@ def process_file_worker(args: tuple[Path, Path]) -> MismatchResult | None:
 
 
 def scan_directory(directory: str) -> list[MismatchResult]:
-
-    from dh import MAX_WORKERS, SKIP_DIRS
-    from loguru import logger
-
     base_dir: Path = Path(directory).resolve()
     if not base_dir.is_dir():
         logger.error(f"Error: {directory} is not a directory")
         return []
+
     files: list[Path] = []
     for root, dirs, filenames in base_dir.walk():
-        dirs[:] = [d for d in dirs if d not in SKIP_DIRS]
+        dirs[:] = [d for d in dirs if d not in SKIP_DIRECTORIES]
         root_path: Path = Path(root)
         for filename in filenames:
             path: Path = root_path / filename
             if not path.is_symlink():
                 files.append(path)
+
     if not files:
         logger.warning("No files found")
         return []
-    print(f"Found {len(files):,} files, analyzing with {MAX_WORKERS} workers...")
+
+    print(f"Found {len(files):,} files, analyzing with {WORKER_COUNT} workers...")
+
     results: list[MismatchResult] = []
     tasks: list[tuple[Path, Path]] = [(base_dir, f) for f in files]
-    with Pool(processes=MAX_WORKERS) as pool:
+
+    with Pool(processes=WORKER_COUNT) as pool:
         async_results: list[Any] = [pool.apply_async(process_file_worker, (task,)) for task in tasks]
         completed: int = 0
         for ar in async_results:
@@ -545,17 +527,18 @@ def scan_directory(directory: str) -> list[MismatchResult]:
                 continue
             if result:
                 results.append(result)
+
     print(f"Processed: {completed:,}/{len(files):,}")
     return results
 
 
 def print_results(mismatches: list[MismatchResult], confirm: bool = False) -> int:
-    from loguru import logger
-
     if not mismatches:
         logger.success("✓ No file extension mismatches found!")
         return 0
+
     logger.warning(f"Found {len(mismatches)} file(s) with mismatched extensions:")
+
     renamed_count: int = 0
     for result in sorted(mismatches, key=lambda r: str(r.path)):
         try:
@@ -576,12 +559,12 @@ def print_results(mismatches: list[MismatchResult], confirm: bool = False) -> in
         else:
             logger.error("    ✗ Failed to rename")
         print()
+
     print(f"Summary: {renamed_count} file(s) renamed")
     return renamed_count
 
 
 def build_arg_parser() -> argparse.ArgumentParser:
-
     parser = argparse.ArgumentParser(
         description="Detect and fix file extension mismatches by analyzing MIME types",
         formatter_class=argparse.RawDescriptionHelpFormatter,
@@ -593,40 +576,28 @@ def build_arg_parser() -> argparse.ArgumentParser:
             "  python fix_extensions.py --no-color\n        "
         ),
     )
-    parser.add_argument(
-        "directory",
-        nargs="?",
-        default=".",
-        help="Directory to scan (default: current directory)",
-    )
-    parser.add_argument(
-        "-i",
-        "--interactive",
-        action="store_true",
-        help="Interactive confirmation before renaming",
-    )
-    parser.add_argument(
-        "-n",
-        "--no-color",
-        action="store_true",
-        help="Disable colored output",
-    )
+    parser.add_argument("directory", nargs="?", default=".", help="Directory to scan (default: current directory)")
+    parser.add_argument("-i", "--interactive", action="store_true", help="Interactive confirmation before renaming")
+    parser.add_argument("--no-color", action="store_true", help="Disable colored output")
     return parser
 
 
 def main() -> int:
-
     parser: argparse.ArgumentParser = build_arg_parser()
     args: argparse.Namespace = parser.parse_args()
+
     if args.no_color or not Color.can_colorize():
         Color.disable()
     else:
         Color.enable()
-    cprint = lambda text, fg=None, bg=None, attrs=None: print(colored(text, fg, bg, attrs))
+
+    cprint = lambda text, fg=None, bg=None, attrs=None: print(colored(text, fg, bg, attrs))  # noqa: E731
+
     cprint("╔══════════════════════════════════════════╗", fg=Color.CYAN)
     cprint("║  File Extension Mismatch Fixer            ║", fg=Color.CYAN)
     cprint("╚══════════════════════════════════════════╝", fg=Color.CYAN)
     print()
+
     mismatches: list[MismatchResult] = scan_directory(args.directory)
     renamed: int = print_results(mismatches, confirm=args.interactive)
     return 0 if renamed >= 0 else 0

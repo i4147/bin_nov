@@ -360,12 +360,7 @@ def main() -> None:
     ap.add_argument("-p", "--path", type=str, help="Path to target directory")
     ap.add_argument("-P", "--python", type=str, help="Python interpreter to query pip from")
     ap.add_argument("-r", "--proxy", type=str, help="HTTP(S) proxy for PyPI")
-    ap.add_argument(
-        "-i",
-        "--pin",
-        choices=["exact", "compatible", "minimal", "none"],
-        default="exact",
-    )
+    ap.add_argument("-i", "--pin", choices=["exact", "compatible", "minimal", "none"], default="exact")
     ap.add_argument("-e", "--exclude", nargs="*", default=[])
     ap.add_argument("-I", "--include", nargs="*", default=[])
     ap.add_argument("-g", "--ignore-dir", nargs="*", default=[])

@@ -1,9 +1,10 @@
 #!/data/data/com.termux/files/usr/bin/env python
 """
 Termux-friendly C / C++ runner using the `sh` library.
-Usage: cpprun <file.c|file.cpp|file.cc> [args...]
 
-Install:  pip install sh
+Usage:
+    cpprun <file.c|file.cpp|file.cc> [args...] Install: pip install sh
+
 """
 
 import os
@@ -40,10 +41,7 @@ def cpp_run(*args):
 
     ext = src.suffix.lower()
     if ext not in COMPILERS:
-        print(
-            f"Error: unsupported extension '{ext}'. Expected one of: {', '.join(COMPILERS)}",
-            file=sys.stderr,
-        )
+        print(f"Error: unsupported extension '{ext}'. Expected one of: {', '.join(COMPILERS)}", file=sys.stderr)
         return 1
 
     preferred, fallbacks = COMPILERS[ext]
@@ -61,17 +59,7 @@ def cpp_run(*args):
     std_flag = "-std=c17" if ext == ".c" else "-std=c++17"
     compiler = sh.Command(compiler_name)
     try:
-        compiler(
-            std_flag,
-            "-Wall",
-            "-Wextra",
-            "-O2",
-            str(src),
-            "-o",
-            str(exe),
-            _out=sys.stdout,
-            _err=sys.stderr,
-        )
+        compiler(std_flag, "-Wall", "-Wextra", "-O2", str(src), "-o", str(exe), _out=sys.stdout, _err=sys.stderr)
     except sh.ErrorReturnCode as e:
         return e.exit_code
     except sh.CommandNotFound:
@@ -82,12 +70,7 @@ def cpp_run(*args):
 
     try:
         prog = sh.Command(str(exe))
-        prog(
-            *args[1:],
-            _in=sys.stdin,
-            _out=sys.stdout,
-            _err=sys.stderr,
-        )
+        prog(*args[1:], _in=sys.stdin, _out=sys.stdout, _err=sys.stderr)
     except sh.ErrorReturnCode as e:
         return e.exit_code
     except KeyboardInterrupt:

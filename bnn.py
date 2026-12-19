@@ -62,19 +62,11 @@ def collect_files(inputs: list[str | Path]) -> Generator[Path, None, None]:
             logger.warning(f"Path not found: {path}")
 
 
-def process_file_chunked(
-    path: Path,
-    chunk_size: int = 1024 * 1024,
-) -> FileStats:
+def process_file_chunked(path: Path, chunk_size: int = 1024 * 1024) -> FileStats:
     stats = FileStats(path=path, success=True)
     try:
         stats.original_size = path.stat().st_size
-        with tempfile.NamedTemporaryFile(
-            mode="w",
-            delete=False,
-            encoding="utf-8",
-            newline="",
-        ) as temp_file:
+        with tempfile.NamedTemporaryFile(mode="w", delete=False, encoding="utf-8", newline="") as temp_file:
             temp_path = Path(temp_file.name)
             try:
                 total_replacements = 0
@@ -84,10 +76,7 @@ def process_file_chunked(
                         chunk = f.read(chunk_size)
                         if not chunk:
                             if buffer:
-                                new_buffer, count = (
-                                    buffer.replace("\\n", "\n"),
-                                    buffer.count("\\n"),
-                                )
+                                new_buffer, count = (buffer.replace("\\n", "\n"), buffer.count("\\n"))
                                 temp_file.write(new_buffer)
                                 total_replacements += count
                             break
@@ -97,10 +86,7 @@ def process_file_chunked(
                             last_safe_pos -= 1
                         processable = buffer[:last_safe_pos]
                         buffer = buffer[last_safe_pos:]
-                        new_content, count = (
-                            processable.replace("\\n", "\n"),
-                            processable.count("\\n"),
-                        )
+                        new_content, count = (processable.replace("\\n", "\n"), processable.count("\\n"))
                         temp_file.write(new_content)
                         total_replacements += count
                 stats.replacements = total_replacements
@@ -140,29 +126,12 @@ Examples:
   %(prog)s --workers 8 --chunk-size 2M dir/
         """,
     )
+    parser.add_argument("inputs", nargs="*", help="Files or directories to process (default: current directory)")
+    parser.add_argument("-w", "--workers", type=int, default=4, help="Number of parallel workers (default: 4)")
     parser.add_argument(
-        "inputs",
-        nargs="*",
-        help="Files or directories to process (default: current directory)",
+        "-c", "--chunk-size", default="1M", help="Chunk size for streaming (default: 1M, e.g., 512K, 2M)"
     )
-    parser.add_argument(
-        "-w",
-        "--workers",
-        type=int,
-        default=4,
-        help="Number of parallel workers (default: 4)",
-    )
-    parser.add_argument(
-        "-c",
-        "--chunk-size",
-        default="1M",
-        help="Chunk size for streaming (default: 1M, e.g., 512K, 2M)",
-    )
-    parser.add_argument(
-        "--include-binary",
-        action="store_true",
-        help="Process binary files (not recommended)",
-    )
+    parser.add_argument("--include-binary", action="store_true", help="Process binary files (not recommended)")
     parser.add_argument("-v", "--verbose", action="store_true", help="Show detailed logging")
     args = parser.parse_args()
     if args.verbose:

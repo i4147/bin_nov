@@ -1,5 +1,11 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""Replace symlinks under the current directory with copies of their targets: scan for symlinks, resolve each in a multiprocessing pool of 8 workers, skip `bin/` siblings and `.so` targets, and log replaced and errored symlinks to `replaced.txt` and `errors.txt` via loguru."""
+"""
+Replace symlinks under the current directory with copies of their
+targets: scan for symlinks, resolve each in a multiprocessing pool of
+8 workers, skip `bin/` siblings and `.so` targets, and log replaced
+and errored symlinks to `replaced.txt` and `errors.txt` via loguru.
+
+"""
 
 import shutil
 from multiprocessing.pool import Pool
@@ -30,10 +36,7 @@ def process_symlink(symlink_path: Path) -> ProcessResult | None:
             return None
 
         if not target_path.exists():
-            return ProcessResult(
-                "error",
-                f"Target does not exist: {symlink_path} -> {target_path}",
-            )
+            return ProcessResult("error", f"Target does not exist: {symlink_path} -> {target_path}")
 
         symlink_path.unlink()
         if target_path.is_dir():
@@ -41,15 +44,9 @@ def process_symlink(symlink_path: Path) -> ProcessResult | None:
         else:
             shutil.copy2(target_path, symlink_path)
 
-        return ProcessResult(
-            "replaced",
-            f"Replaced: {symlink_path} -> {target_path}",
-        )
+        return ProcessResult("replaced", f"Replaced: {symlink_path} -> {target_path}")
     except Exception as e:
-        return ProcessResult(
-            "error",
-            f"Failed to process {symlink_path}: {e!s}",
-        )
+        return ProcessResult("error", f"Failed to process {symlink_path}: {e!s}")
 
 
 def main() -> None:
@@ -80,19 +77,11 @@ def main() -> None:
 
     if replaced_list:
         replaced_log.write_text("\n".join(replaced_list) + "\n", encoding="utf-8")
-        logger.info(
-            "Successfully replaced {} symlinks. Logged to {}",
-            len(replaced_list),
-            REPLACED_LOG_NAME,
-        )
+        logger.info("Successfully replaced {} symlinks. Logged to {}", len(replaced_list), REPLACED_LOG_NAME)
 
     if errors_list:
         errors_log.write_text("\n".join(errors_list) + "\n", encoding="utf-8")
-        logger.error(
-            "Encountered {} errors. Logged to {}",
-            len(errors_list),
-            ERRORS_LOG_NAME,
-        )
+        logger.error("Encountered {} errors. Logged to {}", len(errors_list), ERRORS_LOG_NAME)
 
 
 if __name__ == "__main__":

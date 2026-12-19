@@ -77,16 +77,7 @@ def has_main_guard(tree: ast.Module) -> bool:
 
 def should_wrap(node: ast.stmt) -> bool:
 
-    if isinstance(
-        node,
-        (
-            ast.FunctionDef,
-            ast.AsyncFunctionDef,
-            ast.ClassDef,
-            ast.Import,
-            ast.ImportFrom,
-        ),
-    ):
+    if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef, ast.Import, ast.ImportFrom)):
         return False
     if isinstance(node, ast.Expr) and isinstance(node.value, ast.Constant) and isinstance(node.value.value, str):
         return False
@@ -196,13 +187,7 @@ def cmd_check(files: list[Path]) -> int:
 
 def cmd_fix(files: list[Path], method: Method, dry_run: bool) -> int:
     fix: object = fix_file_ast if method == "ast" else fix_file_regex
-    counts: dict[str, int] = {
-        "fixed": 0,
-        "added": 0,
-        "would_add": 0,
-        "skipped": 0,
-        "error": 0,
-    }
+    counts: dict[str, int] = {"fixed": 0, "added": 0, "would_add": 0, "skipped": 0, "error": 0}
     for path in files:
         result: FileResult = fix(path, dry_run)
         counts[result.status if result.status in counts else "error"] += 1
@@ -222,28 +207,12 @@ def build_parser() -> argparse.ArgumentParser:
         epilog="Examples:\n  %(prog)s check src/\n  %(prog)s fix --method ast --dry-run",
     )
     sub = parser.add_subparsers(dest="mode", required=True)
-    for name, help_text in (
-        ("check", "Detect missing guards"),
-        ("fix", "Add guards to files"),
-    ):
+    for name, help_text in (("check", "Detect missing guards"), ("fix", "Add guards to files")):
         child = sub.add_parser(name, help=help_text)
         child.add_argument("paths", nargs="*", help="Files or directories (default: current dir)")
-        child.add_argument(
-            "-e",
-            "--exclude",
-            nargs="+",
-            default=[],
-            metavar="DIR",
-            help="Extra directories to exclude",
-        )
+        child.add_argument("-e", "--exclude", nargs="+", default=[], metavar="DIR", help="Extra directories to exclude")
     fix_parser = sub.choices["fix"]
-    fix_parser.add_argument(
-        "-m",
-        "--method",
-        choices=("ast", "regex"),
-        default="ast",
-        help="Fix method (default: ast)",
-    )
+    fix_parser.add_argument("-m", "--method", choices=("ast", "regex"), default="ast", help="Fix method (default: ast)")
     fix_parser.add_argument("-d", "--dry-run", action="store_true", help="Preview changes without modifying files")
     return parser
 

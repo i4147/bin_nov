@@ -72,10 +72,7 @@ def process_file(path):
     return extract_objects(path)
 
 
-def save_exact_duplicates(
-    all_objects,
-    output_file="exact_duplicates.json",
-):
+def save_exact_duplicates(all_objects, output_file="exact_duplicates.json"):
     hash_groups = defaultdict(list)
     for obj in all_objects:
         hash_groups[obj["content_hash"]].append(obj)
@@ -96,12 +93,7 @@ def save_exact_duplicates(
                 "end_line": obj["end_line"],
             })
     duplicate_objects.sort(
-        key=lambda obj: (
-            -obj["occurrence_count"],
-            obj["object_type"],
-            obj["object_name"],
-            obj["reference_file"],
-        )
+        key=lambda obj: (-obj["occurrence_count"], obj["object_type"], obj["object_name"], obj["reference_file"])
     )
 
     def write_json(path: str, data: list[dict]) -> None:

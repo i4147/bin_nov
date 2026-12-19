@@ -1,26 +1,25 @@
 #!/data/data/com.termux/files/usr/bin/env python
 """
-translate_chunks.py — Robust multi-backend text-file translator for Termux.
+translate_chunks.py — Robust multi-backend text-file translator for
+Termux.
 
-Reads a text file, splits into word-boundary-preserving chunks, translates
-via pluggable backends (deep_translator, deepl, translate, googletrans, etc.),
-resumes from saved state, and writes JSON output with atomic saves.
+Reads a text file, splits into word-boundary-preserving chunks,
+translates via pluggable backends (deep_translator, deepl, translate,
+googletrans, etc.), resumes from saved state, and writes JSON output
+with atomic saves.
 
-Features:
-  - 2500-char chunks with word-boundary preservation
-  - Multiple translation backends with fallback order
-  - Retry logic (3 attempts, exponential backoff)
-  - Thread-safe concurrent translation (≤2 workers)
-  - Resume from existing JSON, skip translated chunks
-  - Atomic writes (temp → rename every 10 chunks)
-  - Failed chunks logged to separate file
-  - Graceful Ctrl+C handling
-  - Full debug logging to file, errors to stderr
-  - Identity-translation detection (triggers retry)
+Features: - 2500-char chunks with word-boundary preservation -
+Multiple translation backends with fallback order - Retry logic (3
+attempts, exponential backoff) - Thread-safe concurrent translation
+(≤2 workers) - Resume from existing JSON, skip translated chunks -
+Atomic writes (temp → rename every 10 chunks) - Failed chunks logged
+to separate file - Graceful Ctrl+C handling - Full debug logging to
+file, errors to stderr - Identity-translation detection (triggers
+retry)
 
-Platform: Termux (Android 7, armv8l 32-bit), Python 3.12
-Author: Coding Coach
-Date: 2026-09-23
+Platform: Termux (Android 7, armv8l 32-bit), Python 3.12 Author:
+Coding Coach Date: 2026-09-23
+
 """
 
 import argparse
@@ -52,11 +51,7 @@ def setup_logging(debug_log: Path, error_stderr: bool = True) -> None:
     )
 
     if error_stderr:
-        logger.add(
-            sys.stderr,
-            level="ERROR",
-            format="{time:HH:mm:ss} | {level: <8} | {message}",
-        )
+        logger.add(sys.stderr, level="ERROR", format="{time:HH:mm:ss} | {level: <8} | {message}")
 
 
 LANGUAGE_CODES = {
@@ -253,11 +248,7 @@ def _make_boto3(source: str, target: str) -> Callable:
     client = boto3.client("translate", region_name="us-east-1")
 
     def translate_chunk(text: str) -> str:
-        response = client.translate_text(
-            Text=text,
-            SourceLanguageCode=source,
-            TargetLanguageCode=target,
-        )
+        response = client.translate_text(Text=text, SourceLanguageCode=source, TargetLanguageCode=target)
         return response["TranslatedText"]
 
     return translate_chunk
@@ -412,10 +403,7 @@ def append_failed_chunk(path: Path, index: int, text: str, error: str) -> None:
 
 
 def retry_with_backoff(
-    fn: Callable[[], str],
-    attempts: int = 3,
-    base_delay: float = 1.0,
-    max_delay: float = 15.0,
+    fn: Callable[[], str], attempts: int = 3, base_delay: float = 1.0, max_delay: float = 15.0
 ) -> str:
     last_exc: Optional[BaseException] = None
     for attempt in range(1, attempts + 1):
@@ -470,10 +458,7 @@ class TranslatorEngine:
         errors: list[str] = []
         for name, fn in self.backends:
             try:
-                result = retry_with_backoff(
-                    lambda f=fn, t=text: f(t),
-                    attempts=self.attempts,
-                )
+                result = retry_with_backoff(lambda f=fn, t=text: f(t), attempts=self.attempts)
             except Exception as e:  # noqa: BLE001
                 errors.append(f"{name}: {e!r}")
                 logger.debug(f"Backend {name} failed for chunk: {e!r}")
@@ -502,10 +487,7 @@ class GracefulShutdown:
         def handler(signum, frame):  # noqa: ARG001
             if not self.event.is_set():
                 logger.warning(f"Signal {signum} received; finishing current chunks...")
-                print(
-                    "\n[!] Interrupt received — finishing in-flight work and saving state...",
-                    file=sys.stderr,
-                )
+                print("\n[!] Interrupt received — finishing in-flight work and saving state...", file=sys.stderr)
             self.event.set()
 
         self._prev_int = signal.signal(signal.SIGINT, handler)
@@ -558,10 +540,7 @@ def run_translation(
         chunks = smart_chunk_text(text, chunk_size=chunk_size)
         logger.info(f"Split into {len(chunks)} chunks")
         state = TranslationState(
-            source_file=str(input_path),
-            source_lang=source_lang,
-            target_lang=target_lang,
-            chunks=chunks,
+            source_file=str(input_path), source_lang=source_lang, target_lang=target_lang, chunks=chunks
         )
 
         save_state(output_path, state)
@@ -576,11 +555,7 @@ def run_translation(
         save_state(output_path, state)
         return state
 
-    engine = TranslatorEngine(
-        source_lang=source_lang,
-        target_lang=target_lang,
-        backend_order=backend_order,
-    )
+    engine = TranslatorEngine(source_lang=source_lang, target_lang=target_lang, backend_order=backend_order)
 
     state_lock = threading.Lock()
     stop_event = threading.Event()
@@ -644,16 +619,11 @@ def run_translation(
 
 def parse_args(argv: Optional[list[str]] = None) -> argparse.Namespace:
     parser = argparse.ArgumentParser(
-        prog="translate_chunks",
-        description="Translate a text file into chunks with resume support.",
+        prog="translate_chunks", description="Translate a text file into chunks with resume support."
     )
     parser.add_argument("input", type=Path, help="Input text file")
     parser.add_argument(
-        "-o",
-        "--output",
-        type=Path,
-        default=None,
-        help="Output JSON file (default: <input>.translations.json)",
+        "-o", "--output", type=Path, default=None, help="Output JSON file (default: <input>.translations.json)"
     )
     parser.add_argument("-s", "--source", default="en", help="Source language code (ISO 639-1)")
     parser.add_argument("-t", "--target", required=True, help="Target language code (ISO 639-1)")
@@ -663,25 +633,13 @@ def parse_args(argv: Optional[list[str]] = None) -> argparse.Namespace:
         help="Comma-separated backend order (default: " + ",".join(DEFAULT_BACKEND_ORDER) + ")",
     )
     parser.add_argument("--chunk-size", type=int, default=2500, help="Chunk size in characters")
-    parser.add_argument(
-        "--workers",
-        type=int,
-        default=2,
-        help="Max concurrent workers (<=2 recommended)",
-    )
+    parser.add_argument("--workers", type=int, default=2, help="Max concurrent workers (<=2 recommended)")
     parser.add_argument("--save-every", type=int, default=10, help="Save state every N chunks")
     parser.add_argument(
-        "--debug-log",
-        type=Path,
-        default=None,
-        help="Path to debug log file (default: <output>.debug.log)",
+        "--debug-log", type=Path, default=None, help="Path to debug log file (default: <output>.debug.log)"
     )
     parser.add_argument("--quiet", action="store_true", help="Suppress error output to stderr")
-    parser.add_argument(
-        "--list-backends",
-        action="store_true",
-        help="List known backends and exit",
-    )
+    parser.add_argument("--list-backends", action="store_true", help="List known backends and exit")
     return parser.parse_args(argv)
 
 

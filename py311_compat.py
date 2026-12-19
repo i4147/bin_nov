@@ -1,11 +1,13 @@
 #!/data/data/com.termux/files/usr/bin/env python
 
 """
-Find .py files in the current directory (recursively) that:
-  - compile successfully with Python 3.14 (current interpreter)
-  - fail to compile with Python 3.11
+Find .py files in the current directory (recursively) that: - compile
+successfully with Python 3.14 (current interpreter) - fail to compile
+with Python 3.11
 
-Requires: python3.14 (as current interpreter) and python3.11 binary on PATH.
+Requires: python3.14 (as current interpreter) and python3.11 binary on
+PATH.
+
 """
 
 import shutil
@@ -33,11 +35,7 @@ def compiles_with_py311(path: Path) -> bool:
     """Return True if the file compiles with python3.11."""
 
     try:
-        result = subprocess.run(
-            [PY311, "-c", PY311_CHECK, str(path)],
-            capture_output=True,
-            timeout=30,
-        )
+        result = subprocess.run([PY311, "-c", PY311_CHECK, str(path)], capture_output=True, timeout=30)
         return result.returncode == 0
     except subprocess.TimeoutExpired:
         return False

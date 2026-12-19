@@ -1,8 +1,11 @@
 #!/data/data/com.termux/files/usr/bin/env python
 
-"""Convert .ico and .icns icon files to .jpg images.
+"""
+Convert .ico and .icns icon files to .jpg images.
 
-Selects the largest embedded size where available, writes a .jpg next to each input and optionally removes the original.
+Selects the largest embedded size where available, writes a .jpg next
+to each input and optionally removes the original.
+
 """
 
 from __future__ import annotations
@@ -58,17 +61,9 @@ def convert_to_jpg(input_path: Path, remove_orig: bool = False) -> None:
 def main() -> None:
 
     parser = argparse.ArgumentParser(description="Convert .ico or .icns files to .jpg in-place.")
+    parser.add_argument("files", nargs="+", type=Path, help="Path(s) to .ico or .icns file(s)")
     parser.add_argument(
-        "files",
-        nargs="+",
-        type=Path,
-        help="Path(s) to .ico or .icns file(s)",
-    )
-    parser.add_argument(
-        "-r",
-        "--remove",
-        action="store_true",
-        help="Remove the original file after successful conversion",
+        "-r", "--remove", action="store_true", help="Remove the original file after successful conversion"
     )
 
     args = parser.parse_args()

@@ -1,11 +1,15 @@
 #!/data/data/com.termux/files/usr/bin/env python
 """
-Generate a Python script that fixes batch-renamed .whl files by reading the METADATA
-inside each wheel to recover the true package name and version, then renames files to
-the canonical PEP 427 wheel filename format. Use loguru for logging, pathlib for all
-path handling, multiprocessing.Pool.apply_async with a fixed pool of 8 workers for
-parallel info extraction, and full strict type annotations throughout. Support CLI
-flags: directory, --apply, --no-backup, --info-only. Provide a dry-run default.
+Generate a Python script that fixes batch-renamed .whl files by
+reading the METADATA inside each wheel to recover the true package
+name and version, then renames files to the canonical PEP 427 wheel
+filename format.
+Use loguru for logging, pathlib for all path handling,
+multiprocessing.Pool.apply_async with a fixed pool of 8 workers for
+parallel info extraction, and full strict type annotations throughout.
+Support CLI flags: directory, --apply, --no-backup, --info-only.
+Provide a dry-run default.
+
 """
 
 from __future__ import annotations
@@ -104,10 +108,7 @@ def reconstruct_wheel_name(wheel_path: Path, metadata: Metadata, original_filena
                             return f"{name}-{version}-{python_tag}-{abi_tag}-any.whl"
     except (zipfile.BadZipFile, KeyError, OSError) as e:
         logger.error("Error reading WHEEL metadata from {}: {}", wheel_path.name, e)
-    logger.warning(
-        "Could not determine tags for {}, using generic 'py3-none-any'",
-        wheel_path.name,
-    )
+    logger.warning("Could not determine tags for {}, using generic 'py3-none-any'", wheel_path.name)
     return f"{name}-{version}-py3-none-any.whl"
 
 
@@ -204,13 +205,7 @@ def batch_fix_with_parallel(directory: str = ".") -> None:
         if metadata is None:
             logger.warning("{} -> <no metadata>", old_name)
         else:
-            print(
-                "{} -> {} {} -> {}",
-                old_name,
-                metadata["name"],
-                metadata["version"],
-                proper_name,
-            )
+            print("{} -> {} {} -> {}", old_name, metadata["name"], metadata["version"], proper_name)
 
 
 def _build_arg_parser() -> argparse.ArgumentParser:
@@ -219,17 +214,9 @@ def _build_arg_parser() -> argparse.ArgumentParser:
         epilog=("This is the most accurate method as it extracts the real package name and version."),
     )
     parser.add_argument(
-        "directory",
-        nargs="?",
-        default=".",
-        help="Directory containing .whl files (default: current directory)",
+        "directory", nargs="?", default=".", help="Directory containing .whl files (default: current directory)"
     )
-    parser.add_argument(
-        "--write",
-        "-w",
-        action="store_true",
-        help="Actually rename files (dry run by default)",
-    )
+    parser.add_argument("--write", "-w", action="store_true", help="Actually rename files (dry run by default)")
     parser.add_argument(
         "--no-backup",
         "-b",
@@ -237,12 +224,7 @@ def _build_arg_parser() -> argparse.ArgumentParser:
         action="store_true",
         help="Skip creating backups (backups are created by default)",
     )
-    parser.add_argument(
-        "--info-only",
-        "-i",
-        action="store_true",
-        help="Only show extracted info without renaming",
-    )
+    parser.add_argument("--info-only", "-i", action="store_true", help="Only show extracted info without renaming")
     return parser
 
 
@@ -253,11 +235,7 @@ def main() -> int:
         print("Extracting wheel information (no renaming):")
         batch_fix_with_parallel(args.directory)
     else:
-        fix_whl_files_by_metadata(
-            directory=args.directory,
-            dry_run=not args.write,
-            backup=not args.no_backup,
-        )
+        fix_whl_files_by_metadata(directory=args.directory, dry_run=not args.write, backup=not args.no_backup)
     return 0
 
 

@@ -3,9 +3,9 @@
 dl - a pip-style download manager for the command line.
 
 Usage:
-    dl https://example.com/file.iso
-    dl -j 4 url1 url2 url3
-    dl -b requests -f urls.txt
+    dl https://example.com/file.iso dl -j 4 url1 url2 url3 dl -b
+    requests -f urls.txt
+
 """
 
 from __future__ import annotations
@@ -238,11 +238,7 @@ class Backend:
     name = "base"
 
     def open(
-        self,
-        url: str,
-        start: Optional[int] = None,
-        end: Optional[int] = None,
-        timeout: float = 30.0,
+        self, url: str, start: Optional[int] = None, end: Optional[int] = None, timeout: float = 30.0
     ) -> StreamResponse:
         raise NotImplementedError
 
@@ -505,12 +501,7 @@ def probe(backend: Backend, url: str, timeout: float) -> Probe:
             if cl and cl.isdigit():
                 size = int(cl)
             supports_range = stream.headers.get("accept-ranges", "").lower() == "bytes"
-        return Probe(
-            size,
-            guess_filename(url, stream.headers),
-            supports_range,
-            dict(stream.headers),
-        )
+        return Probe(size, guess_filename(url, stream.headers), supports_range, dict(stream.headers))
     finally:
         stream.close()
 
@@ -539,13 +530,7 @@ def _simple_download(backend: Backend, url: str, part: Path, bar: Bar, timeout: 
 
 
 def _chunked_download(
-    backend: Backend,
-    url: str,
-    part: Path,
-    bar: Bar,
-    timeout: float,
-    size: int,
-    nchunks: int = CHUNK_PARTS,
+    backend: Backend, url: str, part: Path, bar: Bar, timeout: float, size: int, nchunks: int = CHUNK_PARTS
 ) -> None:
     chunk_size = size // nchunks
     ranges = []
@@ -661,12 +646,7 @@ def build_parser() -> argparse.ArgumentParser:
         epilog="example: dl -b requests -f urls.txt -j 8",
     )
     p.add_argument("urls", nargs="*", metavar="URL", help="URL(s) to download")
-    p.add_argument(
-        "-f",
-        "--file",
-        metavar="FILE",
-        help="read URLs from FILE (one per line, # comments)",
-    )
+    p.add_argument("-f", "--file", metavar="FILE", help="read URLs from FILE (one per line, # comments)")
     p.add_argument("-o", "--output", metavar="PATH", help="output file (single URL only)")
     p.add_argument(
         "-b",
@@ -675,31 +655,11 @@ def build_parser() -> argparse.ArgumentParser:
         default="pure",
         help="HTTP backend to use (default: pure / stdlib)",
     )
+    p.add_argument("-j", "--jobs", type=int, default=4, metavar="N", help="parallel downloads (default: 4)")
+    p.add_argument("--no-resume", action="store_true", help="ignore partial .part files and restart from scratch")
+    p.add_argument("-F", "--force", action="store_true", help="re-download even if the target already exists")
     p.add_argument(
-        "-j",
-        "--jobs",
-        type=int,
-        default=4,
-        metavar="N",
-        help="parallel downloads (default: 4)",
-    )
-    p.add_argument(
-        "--no-resume",
-        action="store_true",
-        help="ignore partial .part files and restart from scratch",
-    )
-    p.add_argument(
-        "-F",
-        "--force",
-        action="store_true",
-        help="re-download even if the target already exists",
-    )
-    p.add_argument(
-        "--timeout",
-        type=float,
-        default=30.0,
-        metavar="SECS",
-        help="socket timeout in seconds (default: 30)",
+        "--timeout", type=float, default=30.0, metavar="SECS", help="socket timeout in seconds (default: 30)"
     )
     p.add_argument("-q", "--quiet", action="store_true", help="suppress output")
     p.add_argument("-V", "--version", action="version", version=f"dl {__version__}")
@@ -735,11 +695,7 @@ def main(argv=None) -> int:
     fixed_dest: Optional[Path] = Path(args.output) if args.output else None
 
     stream = sys.stdout
-    progress = Progress(
-        stream,
-        enabled=(not args.quiet) and stream.isatty(),
-        final=not args.quiet,
-    )
+    progress = Progress(stream, enabled=(not args.quiet) and stream.isatty(), final=not args.quiet)
 
     bars: list[Bar] = [Bar(shorten(u)) for u in urls]
     for b in bars:
@@ -758,14 +714,7 @@ def main(argv=None) -> int:
             for i, url in enumerate(urls):
                 dest = fixed_dest if i == 0 else None
                 fut = pool.submit(
-                    download_one,
-                    backend,
-                    url,
-                    dest,
-                    bars[i],
-                    args.timeout,
-                    not args.no_resume,
-                    not args.force,
+                    download_one, backend, url, dest, bars[i], args.timeout, not args.no_resume, not args.force
                 )
                 futures.append((fut, url))
 

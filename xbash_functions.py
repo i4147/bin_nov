@@ -2,32 +2,30 @@
 """
 xb_extract.py — unified extractor for shell functions.
 
-This module merges the two original scripts into a single pipeline with
-flags that reproduce every behavior of both.
+This module merges the two original scripts into a single pipeline
+with flags that reproduce every behavior of both.
 
-Original-script mapping
------------------------
-    xbash_functions.py   ->  python xb_extract.py --walker fastwalk --parallel \
-                                                   --no-header --no-chmod
-    xbash_functions2.py  ->  python xb_extract.py          # (all defaults)
+Original-script mapping ----------------------- xbash_functions.py ->
+python xb_extract.py --walker fastwalk --parallel --no-header
+--no-chmod xbash_functions2.py -> python xb_extract.py # (all
+defaults)
 
-Pipeline
---------
-    1. Collect candidate shell scripts (.sh OR shebang scripts, unless
-       --sh-only is given) from the inputs (files and/or directories).
-    2. For each script, scan for function definitions of the form:
-           name()   { ... }
-           name     { ... }
-           function name { ... }
-       using brace-matching to find the closing '}'.
-    3. Write each function to:
-           <output>/<relative-dir-of-source>/<sanitized-name>[.sh]
+Pipeline -------- 1.
+Collect candidate shell scripts (.sh OR shebang scripts, unless
+--sh-only is given) from the inputs (files and/or directories).
+2.
+For each script, scan for function definitions of the form: name() {
+... } name { ... } function name { ... } using brace-matching to find
+the closing '}'.
+3.
+Write each function to:
+<output>/<relative-dir-of-source>/<sanitized-name>[.sh]
 
-Third-party dependencies
-------------------------
-    Optional: fastwalk  (only when --walker fastwalk is used)
-    Optional: loguru    (only when --use-loguru is used)
-Both are guarded with try/except and fall back to stdlib behavior.
+Third-party dependencies ------------------------ Optional: fastwalk
+(only when --walker fastwalk is used) Optional: loguru (only when
+--use-loguru is used) Both are guarded with try/except and fall back
+to stdlib behavior.
+
 """
 
 from __future__ import annotations
@@ -62,15 +60,7 @@ EXCLUDED_SUFFIXES: Final[frozenset[str]] = frozenset({
     ".rmeta",
 })
 
-SHELL_SHEBANG_TOKENS: Final[tuple[str, ...]] = (
-    "bash",
-    "sh",
-    "dash",
-    "ksh",
-    "zsh",
-    "ash",
-    "shell",
-)
+SHELL_SHEBANG_TOKENS: Final[tuple[str, ...]] = ("bash", "sh", "dash", "ksh", "zsh", "ash", "shell")
 
 FUNCTION_RE: Final[re.Pattern[str]] = re.compile(r"^\s*(?:function\s+)?(\w[\w\-]*)\s*(?:\(\))?\s*\{")
 
@@ -117,10 +107,7 @@ def make_logger(use_loguru: bool, verbose: bool) -> _LoggerProtocol:
         try:
             from loguru import logger  # type: ignore
         except ImportError:
-            print(
-                "loguru is not installed; falling back to stdlib logger",
-                file=sys.stderr,
-            )
+            print("loguru is not installed; falling back to stdlib logger", file=sys.stderr)
         else:
             logger.remove()
             logger.add(sys.stderr, level="DEBUG" if verbose else "INFO")
@@ -128,12 +115,7 @@ def make_logger(use_loguru: bool, verbose: bool) -> _LoggerProtocol:
     return _PrintLogger(verbose)
 
 
-def is_shell_script(
-    path: Path,
-    *,
-    include_extensionless: bool = True,
-    max_size: int = DEFAULT_MAX_FILE_SIZE,
-) -> bool:
+def is_shell_script(path: Path, *, include_extensionless: bool = True, max_size: int = DEFAULT_MAX_FILE_SIZE) -> bool:
     if not path.is_file():
         return False
     if path.suffix == ".sh":
@@ -161,12 +143,7 @@ def is_shell_script(
 
 
 def _iter_directory_scandir(
-    directory: Path,
-    *,
-    include_extensionless: bool,
-    skip_hidden: bool,
-    max_size: int,
-    log: _LoggerProtocol,
+    directory: Path, *, include_extensionless: bool, skip_hidden: bool, max_size: int, log: _LoggerProtocol
 ) -> Iterator[Path]:
     try:
         with os.scandir(directory) as it:
@@ -178,11 +155,7 @@ def _iter_directory_scandir(
                     if entry.is_file():
                         if entry_path.suffix in EXCLUDED_SUFFIXES:
                             continue
-                        if is_shell_script(
-                            entry_path,
-                            include_extensionless=include_extensionless,
-                            max_size=max_size,
-                        ):
+                        if is_shell_script(entry_path, include_extensionless=include_extensionless, max_size=max_size):
                             yield entry_path.resolve()
                     elif entry.is_dir():
                         yield from _iter_directory_scandir(
@@ -201,12 +174,7 @@ def _iter_directory_scandir(
 
 
 def collect_scripts_scandir(
-    inputs: Iterable[Path],
-    *,
-    include_extensionless: bool,
-    skip_hidden: bool,
-    max_size: int,
-    log: _LoggerProtocol,
+    inputs: Iterable[Path], *, include_extensionless: bool, skip_hidden: bool, max_size: int, log: _LoggerProtocol
 ) -> Iterator[Path]:
     for p in inputs:
         if not p.exists():
@@ -217,34 +185,21 @@ def collect_scripts_scandir(
                 yield p.resolve()
         elif p.is_dir():
             yield from _iter_directory_scandir(
-                p,
-                include_extensionless=include_extensionless,
-                skip_hidden=skip_hidden,
-                max_size=max_size,
-                log=log,
+                p, include_extensionless=include_extensionless, skip_hidden=skip_hidden, max_size=max_size, log=log
             )
         else:
             log.warning("{} is not a file or directory, skipping...", p)
 
 
 def collect_scripts_fastwalk(
-    inputs: Iterable[Path],
-    *,
-    include_extensionless: bool,
-    skip_hidden: bool,
-    max_size: int,
-    log: _LoggerProtocol,
+    inputs: Iterable[Path], *, include_extensionless: bool, skip_hidden: bool, max_size: int, log: _LoggerProtocol
 ) -> Iterator[Path]:
     try:
         from fastwalk import walk_files  # type: ignore
     except ImportError:
         log.error("fastwalk is not installed; falling back to scandir walker")
         yield from collect_scripts_scandir(
-            inputs,
-            include_extensionless=include_extensionless,
-            skip_hidden=skip_hidden,
-            max_size=max_size,
-            log=log,
+            inputs, include_extensionless=include_extensionless, skip_hidden=skip_hidden, max_size=max_size, log=log
         )
         return
 
@@ -284,19 +239,11 @@ def collect_scripts(
 ) -> Iterator[Path]:
     gen = (
         collect_scripts_fastwalk(
-            inputs,
-            include_extensionless=include_extensionless,
-            skip_hidden=skip_hidden,
-            max_size=max_size,
-            log=log,
+            inputs, include_extensionless=include_extensionless, skip_hidden=skip_hidden, max_size=max_size, log=log
         )
         if walker == "fastwalk"
         else collect_scripts_scandir(
-            inputs,
-            include_extensionless=include_extensionless,
-            skip_hidden=skip_hidden,
-            max_size=max_size,
-            log=log,
+            inputs, include_extensionless=include_extensionless, skip_hidden=skip_hidden, max_size=max_size, log=log
         )
     )
     seen: set[Path] = set()
@@ -334,11 +281,7 @@ def extract_functions(path: Path, log: _LoggerProtocol) -> Iterator[tuple[str, s
         if depth == 0:
             yield name, "\n".join(block)
         else:
-            log.warning(
-                "Could not find matching closing brace for function '{}' in {}",
-                name,
-                path,
-            )
+            log.warning("Could not find matching closing brace for function '{}' in {}", name, path)
         i = j
 
 
@@ -384,21 +327,13 @@ def write_function(
     return target
 
 
-def _process_one(
-    task: tuple[Path, Path, bool, bool, bool, bool],
-) -> tuple[Path, list[Path]]:
+def _process_one(task: tuple[Path, Path, bool, bool, bool, bool]) -> tuple[Path, list[Path]]:
     path, output_dir, use_extension, add_header, chmod_files, verbose = task
     log = _PrintLogger(verbose)
     written: list[Path] = []
     for name, body in extract_functions(path, log):
         target = write_function(
-            name,
-            body,
-            path,
-            output_dir,
-            use_extension=use_extension,
-            add_header=add_header,
-            log=log,
+            name, body, path, output_dir, use_extension=use_extension, add_header=add_header, log=log
         )
         if target is None:
             continue
@@ -524,15 +459,9 @@ def build_parser() -> argparse.ArgumentParser:
         help=f"Output directory for extracted functions (default: {DEFAULT_OUTPUT_DIR}).",
     )
     p.add_argument(
-        "--sh-only",
-        action="store_true",
-        help="Only process files with a .sh extension (ignore extensionless scripts).",
+        "--sh-only", action="store_true", help="Only process files with a .sh extension (ignore extensionless scripts)."
     )
-    p.add_argument(
-        "--no-extension",
-        action="store_true",
-        help="Write extracted functions without a .sh extension.",
-    )
+    p.add_argument("--no-extension", action="store_true", help="Write extracted functions without a .sh extension.")
     p.add_argument(
         "--no-header",
         action="store_true",
@@ -544,15 +473,9 @@ def build_parser() -> argparse.ArgumentParser:
         help="Do NOT make output files executable (xbash_functions.py does not chmod files).",
     )
     p.add_argument(
-        "--skip-hidden",
-        action="store_true",
-        help="Skip hidden files and directories (names starting with '.').",
+        "--skip-hidden", action="store_true", help="Skip hidden files and directories (names starting with '.')."
     )
-    p.add_argument(
-        "--dry-run",
-        action="store_true",
-        help="List scripts that would be processed and exit.",
-    )
+    p.add_argument("--dry-run", action="store_true", help="List scripts that would be processed and exit.")
     p.add_argument(
         "--walker",
         choices=("scandir", "fastwalk"),
@@ -583,12 +506,7 @@ def build_parser() -> argparse.ArgumentParser:
         help="Use loguru for logging if installed (xbash_functions.py behavior). "
         "Falls back to stdlib logging otherwise.",
     )
-    p.add_argument(
-        "-v",
-        "--verbose",
-        action="store_true",
-        help="Verbose output (debug level, per-file details).",
-    )
+    p.add_argument("-v", "--verbose", action="store_true", help="Verbose output (debug level, per-file details).")
     return p
 
 

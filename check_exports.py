@@ -1,81 +1,97 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""
-Check Python files in current directory and report definitions
-that are not exported in __init__.py.
-
-Usage:
-    python check_exports.py           # just report
-    python check_exports.py -a        # autofix __init__.py
-    python check_exports.py -a --dry-run  # preview autofix changes
-"""
-
 import argparse
 import ast
+from itertools import chain
 from pathlib import Path
-from typing import Dict
 
 from loguru import logger
 
+CATEGORIES = ("functions", "classes", "constants")
 
-def extract_definitions(path: Path) -> dict[str, list[str]]:
-    definitions = {"functions": [], "classes": [], "constants": []}
+DEFAULT_SKIP = {"functions": {"main"}, "classes": set(), "constants": {"R", "T", "V"}}
 
+ICONS = {"functions": "🔧", "classes": "🏛️ ", "constants": "📌"}
+
+EPILOG = """
+examples:
+  python check_exports.py
+  python check_exports.py -d ./mypkg --skip helper_fn --skip MAX_SIZE
+  python check_exports.py --no-defaults
+  python check_exports.py -d ./mypkg -a --dry-run
+  python check_exports.py -d ./mypkg -a -v
+  python check_exports.py -d ./mypkg -a --fresh --dry-run
+"""
+
+
+def parse_module(path: Path) -> ast.Module | None:
     try:
-        with open(path, "r", encoding="utf-8") as f:
-            tree = ast.parse(f.read(), filename=str(path))
+        return ast.parse(path.read_text(encoding="utf-8"), filename=str(path))
     except (SyntaxError, UnicodeDecodeError) as e:
         logger.error(f"Failed to parse {path}: {e}")
-        return definitions
     except Exception as e:
         logger.error(f"Unexpected error reading {path}: {e}")
+    return None
+
+
+def build_skip_rules(extra: list[str], use_defaults: bool) -> dict[str, set[str]]:
+    rules = {category: set() for category in CATEGORIES}
+    if use_defaults:
+        for category, names in DEFAULT_SKIP.items():
+            rules[category] |= names
+    for name in extra:
+        for category in rules:
+            rules[category].add(name)
+    return rules
+
+
+def is_public(name: str) -> bool:
+    return not name.startswith("_")
+
+
+def named_targets(node: ast.stmt):
+    if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
+        yield "functions", node.name
+    elif isinstance(node, ast.ClassDef):
+        yield "classes", node.name
+    elif isinstance(node, ast.Assign):
+        for target in node.targets:
+            if isinstance(target, ast.Name) and target.id.isupper():
+                yield "constants", target.id
+    elif isinstance(node, ast.AnnAssign) and isinstance(node.target, ast.Name) and node.target.id.isupper():
+        yield "constants", node.target.id
+
+
+def extract_definitions(path: Path, skip: dict[str, set[str]]) -> dict[str, list[str]]:
+    definitions = {category: [] for category in CATEGORIES}
+    tree = parse_module(path)
+    if tree is None:
         return definitions
 
     for node in tree.body:
-        if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
-            if not node.name.startswith("_"):
-                definitions["functions"].append(node.name)
-
-        elif isinstance(node, ast.ClassDef):
-            if not node.name.startswith("_"):
-                definitions["classes"].append(node.name)
-
-        elif isinstance(node, ast.Assign):
-            for target in node.targets:
-                if isinstance(target, ast.Name):
-                    name = target.id
-                    if name.isupper() and not name.startswith("_"):
-                        definitions["constants"].append(name)
-
-        elif isinstance(node, ast.AnnAssign) and isinstance(node.target, ast.Name):
-            name = node.target.id
-            if name.isupper() and not name.startswith("_"):
-                definitions["constants"].append(name)
+        for category, name in named_targets(node):
+            if is_public(name) and name not in skip[category]:
+                definitions[category].append(name)
 
     return definitions
 
 
-def extract_exports_from_init(init_path: Path) -> set[str]:
-    exported = set()
+def string_elements(value: ast.expr) -> set[str]:
+    if isinstance(value, (ast.List, ast.Tuple)):
+        return {elt.value for elt in value.elts if isinstance(elt, ast.Constant) and isinstance(elt.value, str)}
+    return set()
 
-    try:
-        with open(init_path, "r", encoding="utf-8") as f:
-            content = f.read()
-        tree = ast.parse(content, filename=str(init_path))
-    except (SyntaxError, UnicodeDecodeError) as e:
-        logger.error(f"Failed to parse {init_path}: {e}")
-        return exported
-    except Exception as e:
-        logger.error(f"Unexpected error reading {init_path}: {e}")
+
+def extract_exports_from_init(init_path: Path) -> set[str]:
+    exported: set[str] = set()
+    tree = parse_module(init_path)
+    if tree is None:
         return exported
 
     for node in tree.body:
         if isinstance(node, ast.Assign):
             for target in node.targets:
                 if isinstance(target, ast.Name) and target.id == "__all__":
-                    if isinstance(node.value, (ast.List, ast.Tuple)):
-                        for elt in node.value.elts:
-                            if isinstance(elt, ast.Constant) and isinstance(elt.value, str):
-                                exported.add(elt.value)
+                    exported |= string_elements(node.value)
 
         elif isinstance(node, ast.ImportFrom):
             for alias in node.names:
@@ -86,46 +102,42 @@ def extract_exports_from_init(init_path: Path) -> set[str]:
 
         elif isinstance(node, ast.Import):
             for alias in node.names:
-                name = alias.asname or alias.name.split(".")[0]
-                exported.add(name)
+                exported.add(alias.asname or alias.name.split(".")[0])
 
     return exported
 
 
-def check_directory(directory: Path | None = None) -> dict[str, dict[str, list[str]]]:
-    if directory is None:
-        directory = Path.cwd()
-
+def check_directory(
+    directory: Path | None = None, skip: dict[str, set[str]] | None = None, fresh: bool = False
+) -> dict[str, dict[str, list[str]]]:
+    directory = directory or Path.cwd()
+    skip = skip if skip is not None else build_skip_rules([], use_defaults=True)
     init_path = directory / "__init__.py"
 
-    if not init_path.exists():
-        logger.error(f"No __init__.py found in {directory}")
-        return {}
+    if fresh:
+        exported: set[str] = set()
+    else:
+        if not init_path.exists():
+            logger.error(f"No __init__.py found in {directory}")
+            return {}
+        print(f"Reading exports from {init_path}")
+        exported = extract_exports_from_init(init_path)
+        logger.debug(f"Found {len(exported)} exported names: {sorted(exported)}")
 
-    print(f"Reading exports from {init_path}")
-    exported = extract_exports_from_init(init_path)
-    logger.debug(f"Found {len(exported)} exported names: {sorted(exported)}")
-
-    missing = {}
-
-    python_files = [f for f in directory.glob("*.py") if f.name != "__init__.py" and not f.name.startswith("_")]
-
+    python_files = sorted(f for f in directory.glob("*.py") if f.name != "__init__.py" and not f.name.startswith("_"))
     if not python_files:
         logger.warning(f"No Python module files found in {directory}")
         return {}
 
-    for py_file in sorted(python_files):
+    missing = {}
+    for py_file in python_files:
         logger.debug(f"Scanning {py_file.name}")
-        definitions = extract_definitions(py_file)
-
-        module_name = py_file.stem
-        file_missing = {"functions": [], "classes": [], "constants": []}
-
-        for category, names in definitions.items():
-            for name in names:
-                if name not in exported and module_name not in exported:
-                    file_missing[category].append(name)
-
+        if py_file.stem in exported:
+            continue
+        definitions = extract_definitions(py_file, skip)
+        file_missing = {
+            category: [name for name in definitions[category] if name not in exported] for category in CATEGORIES
+        }
         if any(file_missing.values()):
             missing[py_file.name] = file_missing
 
@@ -133,125 +145,108 @@ def check_directory(directory: Path | None = None) -> dict[str, dict[str, list[s
 
 
 def build_import_block(missing: dict[str, dict[str, list[str]]]) -> str:
-    import_lines = []
-    all_names = []
-
-    for filename in sorted(missing.keys()):
-        module_name = Path(filename).stem
-        categories = missing[filename]
-
-        names = sorted(categories["classes"] + categories["constants"] + categories["functions"])
-        if not names:
-            continue
-
-        if len(names) == 1:
-            import_lines.append(f"from .{module_name} import {names[0]}")
-        else:
-            names_str = ", ".join(names)
-            import_lines.append(f"from .{module_name} import ({names_str})")
-
-        all_names.extend(names)
-
-    all_names.sort()
-    all_block_lines = ["", "__all__ = ["]
-    for name in all_names:
-        all_block_lines.append(f'    "{name}",')
-    all_block_lines.append("]")
-
-    return "\n".join(import_lines) + "\n" + "\n".join(all_block_lines) + "\n"
-
-
-def autofix_init(init_path: Path, missing: dict[str, dict[str, list[str]]], dry_run: bool = False) -> bool:
-    if not missing:
-        return True
-
-    try:
-        original = init_path.read_text(encoding="utf-8")
-    except Exception as e:
-        logger.error(f"Failed to read {init_path}: {e}")
-        return False
-
-    try:
-        tree = ast.parse(original, filename=str(init_path))
-    except SyntaxError as e:
-        logger.error(f"Cannot autofix, {init_path} has a syntax error: {e}")
-        return False
-
-    all_node = None
-    for node in tree.body:
-        if isinstance(node, ast.Assign):
-            for target in node.targets:
-                if isinstance(target, ast.Name) and target.id == "__all__":
-                    all_node = node
-                    break
-        if all_node:
-            break
-
-    new_names = sorted({name for categories in missing.values() for names in categories.values() for name in names})
-
-    import_lines = []
-    for filename in sorted(missing.keys()):
-        module_name = Path(filename).stem
-        categories = missing[filename]
-        names = sorted(categories["classes"] + categories["constants"] + categories["functions"])
+    lines = []
+    for filename in sorted(missing):
+        module = Path(filename).stem
+        names = sorted(chain.from_iterable(missing[filename].values()))
         if not names:
             continue
         if len(names) == 1:
-            import_lines.append(f"from .{module_name} import {names[0]}")
+            lines.append(f"from .{module} import {names[0]}")
         else:
-            names_str = ", ".join(names)
-            import_lines.append(f"from .{module_name} import ({names_str})")
+            lines.append(f"from .{module} import ({', '.join(names)})")
+    return "\n".join(lines)
+
+
+def build_all_block(names: list[str] | set[str]) -> str:
+    return "\n".join(["__all__ = ["] + [f'    "{name}",' for name in sorted(names)] + ["]"])
+
+
+def merge_into_existing(original: str, tree: ast.Module, import_block: str, new_names: list[str]) -> str:
+    all_node = next(
+        (
+            node
+            for node in tree.body
+            if isinstance(node, ast.Assign) and any(isinstance(t, ast.Name) and t.id == "__all__" for t in node.targets)
+        ),
+        None,
+    )
 
     if all_node is not None:
-        existing_names = set()
-        if isinstance(all_node.value, (ast.List, ast.Tuple)):
-            for elt in all_node.value.elts:
-                if isinstance(elt, ast.Constant) and isinstance(elt.value, str):
-                    existing_names.add(elt.value)
-
-        combined = sorted(existing_names | set(new_names))
-
-        new_all_block = "__all__ = [\n"
-        for name in combined:
-            new_all_block += f'    "{name}",\n'
-        new_all_block += "]"
-
+        combined = sorted(string_elements(all_node.value) | set(new_names))
         lines = original.splitlines(keepends=True)
-        start = all_node.lineno - 1
-        end = all_node.end_lineno
-
-        new_lines = lines[:start] + [new_all_block + "\n"] + lines[end:]
-        updated = "".join(new_lines)
-
-        if import_lines:
+        updated = "".join(
+            lines[: all_node.lineno - 1] + [build_all_block(combined) + "\n"] + lines[all_node.end_lineno :]
+        )
+        if import_block:
             if not updated.endswith("\n"):
                 updated += "\n"
-            updated += "\n" + "\n".join(import_lines) + "\n"
+            updated += "\n" + import_block + "\n"
+        return updated
+
+    updated = original if original.endswith("\n") else original + "\n"
+    updated += "\n"
+    if import_block:
+        updated += import_block + "\n"
+    updated += "\n" + build_all_block(new_names) + "\n"
+    return updated
+
+
+def render_fresh(import_block: str, new_names: list[str]) -> str:
+    parts = [import_block] if import_block else []
+    parts.append(build_all_block(new_names))
+    return "\n\n".join(parts) + "\n"
+
+
+def autofix_init(
+    init_path: Path, missing: dict[str, dict[str, list[str]]], dry_run: bool = False, fresh: bool = False
+) -> bool:
+    import_block = build_import_block(missing)
+    new_names = sorted({name for categories in missing.values() for names in categories.values() for name in names})
+
+    if fresh:
+        updated = render_fresh(import_block, new_names)
     else:
-        updated = original
-        if not updated.endswith("\n"):
-            updated += "\n"
-        updated += "\n"
-        updated += "\n".join(import_lines) + "\n"
-        updated += "\n__all__ = [\n"
-        for name in new_names:
-            updated += f'    "{name}",\n'
-        updated += "]\n"
+        if not missing:
+            return True
+        try:
+            original = init_path.read_text(encoding="utf-8")
+        except Exception as e:
+            logger.error(f"Failed to read {init_path}: {e}")
+            return False
+        try:
+            tree = ast.parse(original, filename=str(init_path))
+        except SyntaxError as e:
+            logger.error(f"Cannot autofix, {init_path} has a syntax error: {e}")
+            return False
+        updated = merge_into_existing(original, tree, import_block, new_names)
 
     if dry_run:
-        print("\n" + "=" * 70)
-        print(f"DRY RUN — would write to {init_path}:")
-        print("=" * 70)
-
-        print("--- Proposed additions ---")
-        print("\n".join(import_lines))
-        print()
-        print("__all__ entries added:", new_names)
+        if fresh:
+            print("\n" + "=" * 70)
+            print(f"DRY RUN — would rewrite {init_path} from scratch:")
+            print("=" * 70)
+            print(updated)
+        else:
+            print("\n" + "=" * 70)
+            print(f"DRY RUN — would write to {init_path}:")
+            print("=" * 70)
+            print("--- Proposed additions ---")
+            print(import_block)
+            print()
+            print("__all__ entries added:", new_names)
         return True
 
     try:
+        if fresh and init_path.exists():
+            backup = init_path.with_name("__init__.py.bak")
+            backup.write_bytes(init_path.read_bytes())
+            logger.info(f"Backed up existing file to {backup}")
         init_path.write_text(updated, encoding="utf-8")
-        logger.success(f"Updated {init_path} with {len(new_names)} new export(s)")
+        if fresh:
+            logger.success(f"Rewrote {init_path} with {len(new_names)} export(s)")
+        else:
+            logger.success(f"Updated {init_path} with {len(new_names)} new export(s)")
         return True
     except Exception as e:
         logger.error(f"Failed to write {init_path}: {e}")
@@ -259,27 +254,59 @@ def autofix_init(init_path: Path, missing: dict[str, dict[str, list[str]]], dry_
 
 
 def parse_args() -> argparse.Namespace:
-    parser = argparse.ArgumentParser(description="Check and optionally autofix __init__.py exports.")
-    parser.add_argument(
-        "-a",
-        "--autofix",
-        action="store_true",
-        help="Automatically add missing definitions to __init__.py",
+    parser = argparse.ArgumentParser(
+        description="Check and optionally autofix __init__.py exports.",
+        epilog=EPILOG,
+        formatter_class=argparse.RawDescriptionHelpFormatter,
     )
     parser.add_argument(
-        "--dry-run",
-        action="store_true",
-        help="With -a, show what would be changed without writing",
+        "-a", "--autofix", action="store_true", help="Automatically add missing definitions to __init__.py"
     )
     parser.add_argument(
-        "-d",
-        "--directory",
-        type=Path,
-        default=Path.cwd(),
-        help="Directory to scan (default: current directory)",
+        "--fresh",
+        action="store_true",
+        help="Rewrite __init__.py from scratch (requires -a). Backs up the old file to __init__.py.bak",
+    )
+    parser.add_argument("--dry-run", action="store_true", help="With -a, show what would be changed without writing")
+    parser.add_argument(
+        "-d", "--directory", type=Path, default=Path.cwd(), help="Directory to scan (default: current directory)"
+    )
+    parser.add_argument(
+        "-s",
+        "--skip",
+        action="append",
+        default=[],
+        metavar="NAME",
+        help="Skip this name in every category. Repeat the flag to add more names",
+    )
+    parser.add_argument(
+        "--no-defaults", action="store_true", help="Do not apply the built-in skip rules (main, R, T, V)"
     )
     parser.add_argument("-v", "--verbose", action="store_true", help="Enable debug logging")
-    return parser.parse_args()
+
+    args = parser.parse_args()
+    if args.fresh and not args.autofix:
+        parser.error("--fresh requires -a/--autofix")
+    return args
+
+
+def print_report(missing: dict[str, dict[str, list[str]]]) -> int:
+    print()
+    print("=" * 70)
+    print("DEFINITIONS NOT EXPORTED IN __init__.py")
+    print("=" * 70)
+
+    total = 0
+    for filename, categories in missing.items():
+        print(f"\n📄 {filename}")
+        for category, names in categories.items():
+            if not names:
+                continue
+            total += len(names)
+            print(f"  {ICONS[category]} {category.capitalize()}:")
+            for name in sorted(names):
+                print(f"      - {name}")
+    return total
 
 
 def main():
@@ -296,46 +323,38 @@ def main():
     directory = args.directory.resolve()
     print(f"Checking package definitions in: {directory}")
 
-    missing = check_directory(directory)
+    skip = build_skip_rules(args.skip, use_defaults=not args.no_defaults)
+    init_path = directory / "__init__.py"
+
+    if args.fresh:
+        missing = check_directory(directory, skip, fresh=True)
+        print()
+        print("Fresh mode enabled — __init__.py will be rewritten from scratch")
+        return 0 if autofix_init(init_path, missing, dry_run=args.dry_run, fresh=True) else 1
+
+    missing = check_directory(directory, skip)
 
     if not missing:
         logger.success("All definitions are exported in __init__.py")
         return 0
 
-    print()
-    print("=" * 70)
-    print("DEFINITIONS NOT EXPORTED IN __init__.py")
-    print("=" * 70)
-
-    total = 0
-    for filename, categories in missing.items():
-        print(f"\n📄 {filename}")
-        for category, names in categories.items():
-            if names:
-                total += len(names)
-                icon = {"functions": "🔧", "classes": "🏛️ ", "constants": "📌"}[category]
-                print(f"  {icon} {category.capitalize()}:")
-                for name in sorted(names):
-                    print(f"      - {name}")
-
+    total = print_report(missing)
     print()
     print("=" * 70)
     logger.warning(f"Total missing definitions: {total}")
 
     if args.autofix:
         print()
-        if args.dry_run:
-            print("Dry-run mode enabled — no files will be modified")
-        else:
-            print("Autofix enabled — updating __init__.py")
+        print(
+            "Dry-run mode enabled — no files will be modified"
+            if args.dry_run
+            else "Autofix enabled — updating __init__.py"
+        )
+        return 0 if autofix_init(init_path, missing, dry_run=args.dry_run) else 1
 
-        init_path = directory / "__init__.py"
-        success = autofix_init(init_path, missing, dry_run=args.dry_run)
-        return 0 if success else 1
-    else:
-        print()
-        print("Run with -a to automatically add these to __init__.py")
-        return 1
+    print()
+    print("Run with -a to automatically add these to __init__.py")
+    return 1
 
 
 if __name__ == "__main__":

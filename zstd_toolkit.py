@@ -2,23 +2,21 @@
 """
 zstd_toolkit.py — unified zstandard compression / decompression CLI.
 
-Merged from the following scripts (all preserved via CLI flags/subcommands):
+Merged from the following scripts (all preserved via CLI
+flags/subcommands):
 
-    compress_big_files_with_zstd.py  ->  compress -t files --min-size N -r
-    csubzstd.py                      ->  compress -t dirs
-    pytrr.py                         ->  archive-cwd [--verify] [--no-remove]
-    split_tzstd.py                   ->  split <file.tar.zst> <N>
-    z5r.py                           ->  compress -t both --min-size 5MB
-    zcompressor.py                   ->  compress -t files --level 19
-    zser.py                          ->  compress -t both --level 21
-    zsr.py                           ->  compress -t both --level 22        (output identical)
-    zstd_compressor.py               ->  compress -t both
-    zstder.py  (compress)            ->  compress -t files -r  [--dry-run]
-    zstder.py  (decompress)          ->  decompress -r
+compress_big_files_with_zstd.py -> compress -t files --min-size N -r
+csubzstd.py -> compress -t dirs pytrr.py -> archive-cwd [--verify]
+[--no-remove] split_tzstd.py -> split <file.tar.zst> <N> z5r.py ->
+compress -t both --min-size 5MB zcompressor.py -> compress -t files
+--level 19 zser.py -> compress -t both --level 21 zsr.py -> compress
+-t both --level 22 (output identical) zstd_compressor.py -> compress
+-t both zstder.py (compress) -> compress -t files -r [--dry-run]
+zstder.py (decompress) -> decompress -r
 
-Third-party dependencies (same as originals):
-    * zstandard   (required)
-    * loguru      (optional — falls back to stdlib logging)
+Third-party dependencies (same as originals): * zstandard (required) *
+loguru (optional — falls back to stdlib logging)
+
 """
 
 from __future__ import annotations
@@ -199,11 +197,7 @@ class TaskResult:
 
 
 def run_parallel(
-    tasks: Sequence[Path],
-    worker,
-    workers: int,
-    operation: str,
-    dry_run: bool = False,
+    tasks: Sequence[Path], worker, workers: int, operation: str, dry_run: bool = False
 ) -> list[TaskResult]:
     if not tasks:
         return []
@@ -254,35 +248,21 @@ def run_parallel(
     return results
 
 
-def compress_file(
-    src: Path,
-    level: int,
-    threads: int,
-    keep: bool,
-    only_if_smaller: bool = False,
-) -> TaskResult:
+def compress_file(src: Path, level: int, threads: int, keep: bool, only_if_smaller: bool = False) -> TaskResult:
     t0 = time.perf_counter()
     dst = src.with_suffix(src.suffix + ZST_EXT)
     tmp = src.with_suffix(src.suffix + ZST_EXT + ".tmp")
 
     if dst.exists():
         return TaskResult(
-            path=src,
-            success=False,
-            error="output exists",
-            operation="compress",
-            duration=time.perf_counter() - t0,
+            path=src, success=False, error="output exists", operation="compress", duration=time.perf_counter() - t0
         )
 
     try:
         original = _file_size(src)
         if original == 0:
             return TaskResult(
-                path=src,
-                success=False,
-                error="empty file",
-                operation="compress",
-                duration=time.perf_counter() - t0,
+                path=src, success=False, error="empty file", operation="compress", duration=time.perf_counter() - t0
             )
 
         cctx = zstd.ZstdCompressor(level=level, threads=threads)
@@ -324,31 +304,18 @@ def compress_file(
     except Exception as exc:
         tmp.unlink(missing_ok=True)
         return TaskResult(
-            path=src,
-            success=False,
-            error=str(exc),
-            operation="compress",
-            duration=time.perf_counter() - t0,
+            path=src, success=False, error=str(exc), operation="compress", duration=time.perf_counter() - t0
         )
 
 
-def tar_compress_dir(
-    src_dir: Path,
-    level: int,
-    threads: int,
-    keep: bool,
-) -> TaskResult:
+def tar_compress_dir(src_dir: Path, level: int, threads: int, keep: bool) -> TaskResult:
     t0 = time.perf_counter()
     dst = src_dir.with_name(src_dir.name + TAR_ZST_EXT)
     tmp_tar = src_dir.parent / f".tmp_{src_dir.name}.tar"
 
     if dst.exists():
         return TaskResult(
-            path=src_dir,
-            success=False,
-            error="output exists",
-            operation="compress",
-            duration=time.perf_counter() - t0,
+            path=src_dir, success=False, error="output exists", operation="compress", duration=time.perf_counter() - t0
         )
 
     try:
@@ -384,19 +351,11 @@ def tar_compress_dir(
         tmp_tar.unlink(missing_ok=True)
         dst.unlink(missing_ok=True)
         return TaskResult(
-            path=src_dir,
-            success=False,
-            error=str(exc),
-            operation="compress",
-            duration=time.perf_counter() - t0,
+            path=src_dir, success=False, error=str(exc), operation="compress", duration=time.perf_counter() - t0
         )
 
 
-def decompress_file(
-    src: Path,
-    keep: bool = True,
-    untar: bool = True,
-) -> TaskResult:
+def decompress_file(src: Path, keep: bool = True, untar: bool = True) -> TaskResult:
     t0 = time.perf_counter()
 
     suffixes = src.suffixes
@@ -408,11 +367,7 @@ def decompress_file(
         is_tar = False
     else:
         return TaskResult(
-            path=src,
-            success=False,
-            error="not a .zst file",
-            operation="decompress",
-            duration=time.perf_counter() - t0,
+            path=src, success=False, error="not a .zst file", operation="decompress", duration=time.perf_counter() - t0
         )
 
     tmp = dst.with_name(dst.name + ".tmp")
@@ -454,11 +409,7 @@ def decompress_file(
     except Exception as exc:
         tmp.unlink(missing_ok=True)
         return TaskResult(
-            path=src,
-            success=False,
-            error=str(exc),
-            operation="decompress",
-            duration=time.perf_counter() - t0,
+            path=src, success=False, error=str(exc), operation="decompress", duration=time.perf_counter() - t0
         )
 
 
@@ -563,12 +514,7 @@ def cmd_compress(args: argparse.Namespace) -> int:
     results: list[TaskResult] = []
 
     if dirs:
-        worker = partial(
-            _tar_compress_dir_task,
-            level=args.level,
-            threads=args.threads,
-            keep=args.keep,
-        )
+        worker = partial(_tar_compress_dir_task, level=args.level, threads=args.threads, keep=args.keep)
         results += run_parallel(dirs, worker, args.workers, "compress", dry_run=args.dry_run)
 
     if files:
@@ -610,11 +556,7 @@ def _verify_archive(archive: Path) -> None:
     print(f"\nVerifying {archive.name} …")
     try:
         dctx = zstd.ZstdDecompressor()
-        with (
-            archive.open("rb") as f,
-            dctx.stream_reader(f) as reader,
-            tarfile.open(fileobj=reader, mode="r|") as tar,
-        ):
+        with archive.open("rb") as f, dctx.stream_reader(f) as reader, tarfile.open(fileobj=reader, mode="r|") as tar:
             count = 0
             for member in tar:
                 count += 1
@@ -647,11 +589,7 @@ def cmd_archive_cwd(args: argparse.Namespace) -> int:
     try:
         cctx = zstd.ZstdCompressor(level=args.level, threads=args.threads or 0)
         print(f"Creating archive: {archive}")
-        with (
-            archive.open("wb") as f,
-            cctx.stream_writer(f) as sw,
-            tarfile.open(fileobj=sw, mode="w|") as tar,
-        ):
+        with archive.open("wb") as f, cctx.stream_writer(f) as sw, tarfile.open(fileobj=sw, mode="w|") as tar:
             for p in cwd.rglob("*"):
                 if ".git" in p.parts:
                     continue
@@ -770,18 +708,10 @@ def build_parser() -> argparse.ArgumentParser:
     p_c = sub.add_parser("compress", help="Compress files and/or directories")
     p_c.add_argument("directory", nargs="?", default=".", help="Root directory (default: current)")
     p_c.add_argument(
-        "-t",
-        "--targets",
-        choices=("files", "dirs", "both"),
-        default="files",
-        help="What to compress (default: files)",
+        "-t", "--targets", choices=("files", "dirs", "both"), default="files", help="What to compress (default: files)"
     )
     p_c.add_argument(
-        "-l",
-        "--level",
-        type=int,
-        default=DEFAULT_LEVEL,
-        help=f"zstd level 1-22 (default: {DEFAULT_LEVEL})",
+        "-l", "--level", type=int, default=DEFAULT_LEVEL, help=f"zstd level 1-22 (default: {DEFAULT_LEVEL})"
     )
     p_c.add_argument(
         "-T",
@@ -797,44 +727,17 @@ def build_parser() -> argparse.ArgumentParser:
         default=DEFAULT_WORKERS,
         help=f"Parallel worker processes (default: {DEFAULT_WORKERS})",
     )
+    p_c.add_argument("-k", "--keep", action="store_true", help="Keep original files/dirs after compression")
     p_c.add_argument(
-        "-k",
-        "--keep",
-        action="store_true",
-        help="Keep original files/dirs after compression",
+        "-m", "--min-size", type=parse_size, default=0, help="Minimum size (bytes or '10MB'-style) to consider"
     )
-    p_c.add_argument(
-        "-m",
-        "--min-size",
-        type=parse_size,
-        default=0,
-        help="Minimum size (bytes or '10MB'-style) to consider",
-    )
-    p_c.add_argument(
-        "-e",
-        "--ext",
-        nargs="+",
-        default=None,
-        help="Whitelist of file extensions (e.g. .txt .log)",
-    )
+    p_c.add_argument("-e", "--ext", nargs="+", default=None, help="Whitelist of file extensions (e.g. .txt .log)")
     p_c.add_argument("--exclude", nargs="+", default=[], help="Substrings of paths to exclude")
+    p_c.add_argument("-r", "--recursive", action="store_true", help="Descend into subdirectories when targeting files")
     p_c.add_argument(
-        "-r",
-        "--recursive",
-        action="store_true",
-        help="Descend into subdirectories when targeting files",
+        "--only-if-smaller", action="store_true", help="Only keep the .zst if it is smaller than the original"
     )
-    p_c.add_argument(
-        "--only-if-smaller",
-        action="store_true",
-        help="Only keep the .zst if it is smaller than the original",
-    )
-    p_c.add_argument(
-        "-n",
-        "--dry-run",
-        action="store_true",
-        help="Show what would be done, change nothing",
-    )
+    p_c.add_argument("-n", "--dry-run", action="store_true", help="Show what would be done, change nothing")
     p_c.set_defaults(func=cmd_compress)
 
     p_d = sub.add_parser("decompress", help="Decompress .zst / .tar.zst files")
@@ -847,70 +750,26 @@ def build_parser() -> argparse.ArgumentParser:
         help=f"Parallel worker processes (default: {DEFAULT_WORKERS})",
     )
     p_d.add_argument("-r", "--recursive", action="store_true", help="Recurse into subdirectories")
-    p_d.add_argument(
-        "-k",
-        "--keep",
-        action="store_true",
-        help="Keep the .zst archive after decompression",
-    )
-    p_d.add_argument(
-        "--no-untar",
-        action="store_true",
-        help="Do not extract .tar.zst archives, just leave the .tar",
-    )
-    p_d.add_argument(
-        "-n",
-        "--dry-run",
-        action="store_true",
-        help="Show what would be done, change nothing",
-    )
+    p_d.add_argument("-k", "--keep", action="store_true", help="Keep the .zst archive after decompression")
+    p_d.add_argument("--no-untar", action="store_true", help="Do not extract .tar.zst archives, just leave the .tar")
+    p_d.add_argument("-n", "--dry-run", action="store_true", help="Show what would be done, change nothing")
     p_d.set_defaults(func=cmd_decompress)
 
     p_a = sub.add_parser("archive-cwd", help="Archive the current directory into its parent")
     p_a.add_argument(
-        "-l",
-        "--level",
-        type=int,
-        default=DEFAULT_ARCHIVE_LEVEL,
-        help=f"zstd level (default: {DEFAULT_ARCHIVE_LEVEL})",
+        "-l", "--level", type=int, default=DEFAULT_ARCHIVE_LEVEL, help=f"zstd level (default: {DEFAULT_ARCHIVE_LEVEL})"
     )
-    p_a.add_argument(
-        "-T",
-        "--threads",
-        type=int,
-        default=0,
-        help="zstd threads (0 = single-threaded, default)",
-    )
+    p_a.add_argument("-T", "--threads", type=int, default=0, help="zstd threads (0 = single-threaded, default)")
     p_a.add_argument("--verify", action="store_true", help="List the archive after creation")
-    p_a.add_argument(
-        "--no-remove",
-        action="store_true",
-        help="Do not prompt to remove the original directory",
-    )
-    p_a.add_argument(
-        "-f",
-        "--force",
-        action="store_true",
-        help="Overwrite an existing archive without prompting",
-    )
+    p_a.add_argument("--no-remove", action="store_true", help="Do not prompt to remove the original directory")
+    p_a.add_argument("-f", "--force", action="store_true", help="Overwrite an existing archive without prompting")
     p_a.set_defaults(func=cmd_archive_cwd)
 
     p_s = sub.add_parser("split", help="Split a .tar.zst archive into N parts")
     p_s.add_argument("input", help="Path to a .tar.zst file")
     p_s.add_argument("parts", type=int, help="Number of parts to create")
-    p_s.add_argument(
-        "-o",
-        "--output-dir",
-        default=None,
-        help="Output directory (default: same as input)",
-    )
-    p_s.add_argument(
-        "-l",
-        "--level",
-        type=int,
-        default=DEFAULT_LEVEL,
-        help=f"zstd level (default: {DEFAULT_LEVEL})",
-    )
+    p_s.add_argument("-o", "--output-dir", default=None, help="Output directory (default: same as input)")
+    p_s.add_argument("-l", "--level", type=int, default=DEFAULT_LEVEL, help=f"zstd level (default: {DEFAULT_LEVEL})")
     p_s.set_defaults(func=cmd_split)
 
     return parser

@@ -4,37 +4,27 @@ doc_convert.py — unified document conversion CLI.
 
 Merges these originals into one tool:
 
-    export_chat.py  ->  chat-export
-    info2md.py      ->  info-to-md
-    man2md.py       ->  man-to-md
-    md2html.py      ->  md-to-html
-    mk_html.py      ->  rst-to-html
-    mobi2html.py    ->  mobi-to-html
-    pptx2txt.py     ->  pptx-to-txt
-    rst2md2.py      ->  rst-to-md
+export_chat.py -> chat-export info2md.py -> info-to-md man2md.py ->
+man-to-md md2html.py -> md-to-html mk_html.py -> rst-to-html
+mobi2html.py -> mobi-to-html pptx2txt.py -> pptx-to-txt rst2md2.py ->
+rst-to-md
 
-Usage examples
---------------
-    python doc_convert.py chat-export conversations.json -o exported
-    python doc_convert.py info-to-md                     # current dir
-    python doc_convert.py info-to-md -d ./docs -w 8
-    python doc_convert.py man-to-md /usr/share/man/man1/ls.1
-    python doc_convert.py md-to-html README.md
-    python doc_convert.py md-to-html README.md --out-dir /sdcard/tmp
-    python doc_convert.py rst-to-html -d ./docs -w 8
-    python doc_convert.py rst-to-html -d ./docs --force
-    python doc_convert.py mobi-to-html book.mobi
-    python doc_convert.py pptx-to-txt slides.pptx
-    python doc_convert.py rst-to-md ./docs -r
-    python doc_convert.py rst-to-md ./docs -r --remove-original
+Usage examples -------------- python doc_convert.py chat-export
+conversations.json -o exported python doc_convert.py info-to-md #
+current dir python doc_convert.py info-to-md -d ./docs -w 8 python
+doc_convert.py man-to-md /usr/share/man/man1/ls.1 python
+doc_convert.py md-to-html README.md python doc_convert.py md-to-html
+README.md --out-dir /sdcard/tmp python doc_convert.py rst-to-html -d
+./docs -w 8 python doc_convert.py rst-to-html -d ./docs --force python
+doc_convert.py mobi-to-html book.mobi python doc_convert.py
+pptx-to-txt slides.pptx python doc_convert.py rst-to-md ./docs -r
+python doc_convert.py rst-to-md ./docs -r --remove-original
 
 Third-party packages (all optional — only needed by their subcommand):
-    markdown, beautifulsoup4   -- md-to-html
-    mobi                        -- mobi-to-html
-    python-pptx                 -- pptx-to-txt
-    pandoc (external binary)    -- rst-to-md
-    GNU info (external binary)  -- info-to-md
-    docutils (pip)              -- rst-to-html
+markdown, beautifulsoup4 -- md-to-html mobi -- mobi-to-html
+python-pptx -- pptx-to-txt pandoc (external binary) -- rst-to-md GNU
+info (external binary) -- info-to-md docutils (pip) -- rst-to-html
+
 """
 
 from __future__ import annotations
@@ -306,18 +296,8 @@ def _apply_tailwind_classes(html: str) -> str:
 
 
 def _replace_latex(text: str) -> str:
-    text = re.sub(
-        r"\\\[(.*?)\\\]",
-        '<div class="latex-displayr">\x01</div>',
-        text,
-        flags=re.DOTALL,
-    )
-    text = re.sub(
-        r"\\\((.*?)\\\)",
-        '<span class="latex-inliner">\x01</span>',
-        text,
-        flags=re.DOTALL,
-    )
+    text = re.sub(r"\\\[(.*?)\\\]", '<div class="latex-displayr">\x01</div>', text, flags=re.DOTALL)
+    text = re.sub(r"\\\((.*?)\\\)", '<span class="latex-inliner">\x01</span>', text, flags=re.DOTALL)
     return text
 
 
@@ -366,23 +346,11 @@ def cmd_md_to_html(args: argparse.Namespace) -> int:
     tmp_html = out_dir / f"{stem}.html"
 
     rendered = markdown.markdown(
-        text,
-        extensions=[
-            "md_in_html",
-            "fenced_code",
-            "codehilite",
-            "toc",
-            "attr_list",
-            "tables",
-        ],
+        text, extensions=["md_in_html", "fenced_code", "codehilite", "toc", "attr_list", "tables"]
     )
     rendered = _apply_tailwind_classes(rendered)
 
-    final_html = _HTML_TEMPLATE.format(
-        title=stem,
-        asset_base=args.asset_base,
-        content=rendered,
-    )
+    final_html = _HTML_TEMPLATE.format(title=stem, asset_base=args.asset_base, content=rendered)
     tmp_html.write_text(final_html, encoding="utf-8")
 
     local = src.with_suffix(".html")
@@ -447,9 +415,7 @@ def _style_hash(style_path: Path) -> str:
     return f"style_{hashlib.sha256(data).hexdigest()[:32]}.css"
 
 
-def _convert_one_to_html(
-    args_tuple: tuple[Path, Optional[str]],
-) -> tuple[Path, Optional[Path]]:
+def _convert_one_to_html(args_tuple: tuple[Path, Optional[str]]) -> tuple[Path, Optional[Path]]:
     src, stylesheet = args_tuple
     dest = src.with_suffix(".html")
     if dest.exists() and dest.stat().st_mtime > src.stat().st_mtime:
@@ -473,15 +439,7 @@ def _convert_one_to_html(
             helper = _find_rst2html_helper()
             if helper is None:
                 raise RuntimeError("No RST to HTML converter found")
-            cmd = [
-                sys.executable,
-                str(helper),
-                "--no-toc-backlinks",
-                "--strip-comments",
-                "--language",
-                "en",
-                "--date",
-            ]
+            cmd = [sys.executable, str(helper), "--no-toc-backlinks", "--strip-comments", "--language", "en", "--date"]
             if stylesheet:
                 cmd.extend(["--stylesheet", stylesheet, "--link-stylesheet"])
             cmd.extend([str(src), str(dest)])
@@ -635,10 +593,7 @@ def _rst_to_md_one(src: Path, *, backup: bool, remove_original: bool) -> bool:
 
     try:
         subprocess.run(
-            ["pandoc", "-f", "rst", "-t", "gfm", "-o", str(dest), str(src)],
-            capture_output=True,
-            text=True,
-            check=True,
+            ["pandoc", "-f", "rst", "-t", "gfm", "-o", str(dest), str(src)], capture_output=True, text=True, check=True
         )
     except subprocess.CalledProcessError as e:
         err(f"Error converting {src}: {e.stderr}")
@@ -708,12 +663,7 @@ def build_parser() -> argparse.ArgumentParser:
 
     p = sub.add_parser("chat-export", help="JSON conversations -> per-chat Markdown files")
     p.add_argument("input", help="Input JSON file (list of conversations)")
-    p.add_argument(
-        "-o",
-        "--output",
-        default="exported",
-        help="Output directory (default: exported)",
-    )
+    p.add_argument("-o", "--output", default="exported", help="Output directory (default: exported)")
     p.set_defaults(func=cmd_chat_export)
 
     p = sub.add_parser("info-to-md", help="Convert .info files to .md via `info` CLI")
@@ -727,11 +677,7 @@ def build_parser() -> argparse.ArgumentParser:
 
     p = sub.add_parser("md-to-html", help="Markdown -> styled HTML (Tailwind/KaTeX)")
     p.add_argument("input", help="Input Markdown file")
-    p.add_argument(
-        "--out-dir",
-        default="/sdcard/tmp",
-        help="Temp output directory (default: /sdcard/tmp)",
-    )
+    p.add_argument("--out-dir", default="/sdcard/tmp", help="Temp output directory (default: /sdcard/tmp)")
     p.add_argument(
         "--asset-base",
         default="/sdcard/_static/katex",
@@ -757,11 +703,7 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("paths", nargs="+", help="Files or directories to convert")
     p.add_argument("-r", "--recursive", action="store_true", help="Recurse into directories")
     p.add_argument("--no-backup", action="store_true", help="Do not create .rst.bak backups")
-    p.add_argument(
-        "--remove-original",
-        action="store_true",
-        help="Delete the original .rst files after conversion",
-    )
+    p.add_argument("--remove-original", action="store_true", help="Delete the original .rst files after conversion")
     p.set_defaults(func=cmd_rst_to_md)
 
     return parser

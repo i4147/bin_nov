@@ -9,9 +9,7 @@ from fnmatch import fnmatch
 from pathlib import Path
 
 logging.basicConfig(
-    level=logging.INFO,
-    format="[%(levelname)s] %(message)s",
-    handlers=[logging.StreamHandler(sys.stdout)],
+    level=logging.INFO, format="[%(levelname)s] %(message)s", handlers=[logging.StreamHandler(sys.stdout)]
 )
 
 

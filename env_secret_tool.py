@@ -19,8 +19,7 @@ from typing import TYPE_CHECKING
 
 ENV_ASSIGN: re.Pattern[str] = re.compile(r"^([A-Za-z_][A-Za-z0-9_]*)=")
 ENV_CODE: re.Pattern[str] = re.compile(
-    r"""os\.(?:environ(?:\.get)?\[?\(?|getenv\()\s*["']([A-Z_][A-Z0-9_]*)"""
-    r"""|\$\{?([A-Z_][A-Z0-9_]*)\}?"""
+    r"""os\.(?:environ(?:\.get)?\[?\(?|getenv\()\s*["']([A-Z_][A-Z0-9_]*)""" r"""|\$\{?([A-Z_][A-Z0-9_]*)\}?"""
 )
 SKIP_DIRS: frozenset[str] = frozenset({".git", ".venv", "venv", "__pycache__", "node_modules"})
 SKIP_SUFFIXES: frozenset[str] = frozenset({
@@ -133,9 +132,7 @@ def cmd_collect_vars(args: argparse.Namespace) -> int:
 
 
 # ----------------------------------------------------------- scan-secrets
-def scan_one(
-    job: tuple[Path, tuple[str, ...]],
-) -> tuple[Path, list[tuple[str, int, str]]]:
+def scan_one(job: tuple[Path, tuple[str, ...]]) -> tuple[Path, list[tuple[str, int, str]]]:
     """Scan one file; return (path, [(kind, line, redacted-match), ...])."""
     path, allow = job
     text: str | None = read_text(path)
@@ -198,11 +195,7 @@ def var_name_for_model(model: str) -> str:
     for key, var in MODEL_TO_VAR.items():
         if key.lower() in lowered:
             return var
-    safe: str = re.sub(
-        r"[^A-Z0-9_]",
-        "_",
-        cleaned.upper().replace(" ", "_").replace("-", "_").replace(".", "_"),
-    )
+    safe: str = re.sub(r"[^A-Z0-9_]", "_", cleaned.upper().replace(" ", "_").replace("-", "_").replace(".", "_"))
     return f"{safe}_TOKEN"
 
 
@@ -256,35 +249,20 @@ def build_parser() -> argparse.ArgumentParser:
 
     parser = argparse.ArgumentParser(description="Env-var inventory, secret scan, token harvest.")
     parser.add_argument(
-        "-m",
-        "--max-kb",
-        type=int,
-        default=2048,
-        help="Skip files larger than this (default: 2048 KiB)",
+        "-m", "--max-kb", type=int, default=2048, help="Skip files larger than this (default: 2048 KiB)"
     )
     sub = parser.add_subparsers(dest="command", required=True)
 
     cv = sub.add_parser("collect-vars", help="List env var names found in a tree")
     cv.add_argument("root", nargs="?", type=Path, default=Path.cwd())
     cv.add_argument("-a", "--also-code", action="store_true", help="Also match os.environ / ${VAR} uses")
-    cv.add_argument(
-        "-o",
-        "--output",
-        type=Path,
-        default=None,
-        help="Write names here (original: env_vars.txt)",
-    )
+    cv.add_argument("-o", "--output", type=Path, default=None, help="Write names here (original: env_vars.txt)")
     cv.set_defaults(handler=cmd_collect_vars)
 
     ss = sub.add_parser("scan-secrets", help="Scan a tree for leaked secrets")
     ss.add_argument("root", nargs="?", type=Path, default=Path.cwd())
     ss.add_argument(
-        "-A",
-        "--allow",
-        nargs="*",
-        default=[],
-        metavar="TEXT",
-        help="Ignore lines containing any of these strings",
+        "-A", "--allow", nargs="*", default=[], metavar="TEXT", help="Ignore lines containing any of these strings"
     )
     ss.add_argument("-J", "--json-out", type=Path, default=None, help="Write findings as JSON")
     ss.add_argument("-j", "--workers", type=int, default=8)
@@ -294,13 +272,7 @@ def build_parser() -> argparse.ArgumentParser:
     et.add_argument("source", nargs="?", type=Path, default=Path("README.md"))
     et.add_argument("-e", "--env-out", type=Path, default=Path.home() / ".env_dynamic")
     et.add_argument("-t", "--table-out", type=Path, default=Path("tokens.txt"))
-    et.add_argument(
-        "-p",
-        "--append",
-        action="store_true",
-        default=True,
-        help="Append to env file (original behaviour)",
-    )
+    et.add_argument("-p", "--append", action="store_true", default=True, help="Append to env file (original behaviour)")
     et.set_defaults(handler=cmd_extract_tokens)
     return parser
 

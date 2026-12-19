@@ -70,11 +70,7 @@ def save_notebook(notebook: dict[str, object], path: Path) -> None:
 
     from dh import atomic_write
 
-    atomic_write(
-        path,
-        json.dumps(notebook, indent=1, ensure_ascii=False) + "\n",
-        encoding="utf-8",
-    )
+    atomic_write(path, json.dumps(notebook, indent=1, ensure_ascii=False) + "\n", encoding="utf-8")
 
 
 def cell_source(cell: Cell) -> str:
@@ -88,11 +84,7 @@ def new_notebook(cells: list[Cell]) -> dict[str, object]:
     return {
         "cells": cells,
         "metadata": {
-            "kernelspec": {
-                "display_name": "Python 3",
-                "language": "python",
-                "name": "python3",
-            },
+            "kernelspec": {"display_name": "Python 3", "language": "python", "name": "python3"},
             "language_info": {"name": "python"},
         },
         "nbformat": 4,
@@ -112,12 +104,7 @@ def code_cell(source: str) -> Cell:
 
 
 def md_cell(source: str) -> Cell:
-    return {
-        "cell_type": "markdown",
-        "metadata": {},
-        "source": source,
-        "id": f"cell-{abs(hash(source)) % 10**8:08d}",
-    }
+    return {"cell_type": "markdown", "metadata": {}, "source": source, "id": f"cell-{abs(hash(source)) % 10**8:08d}"}
 
 
 def find_files(inputs: Sequence[Path], suffix: str) -> list[Path]:
@@ -225,9 +212,7 @@ def notebook_to_md(notebook: dict[str, object]) -> str:
 
 def cmd_to_md(args: argparse.Namespace) -> int:
     return run_each(
-        find_files(args.paths, ".ipynb"),
-        lambda p: p.with_suffix(".md"),
-        lambda p: notebook_to_md(load_notebook(p)),
+        find_files(args.paths, ".ipynb"), lambda p: p.with_suffix(".md"), lambda p: notebook_to_md(load_notebook(p))
     )
 
 
@@ -345,12 +330,7 @@ def build_parser() -> argparse.ArgumentParser:
     sub = parser.add_subparsers(dest="command", required=True)
     tp = sub.add_parser("to-py", help=".ipynb -> .py")
     tp.add_argument("paths", nargs="*", type=Path)
-    tp.add_argument(
-        "-h",
-        "--hoist-imports",
-        action="store_true",
-        help="Move imports/env lines to top (nb2py)",
-    )
+    tp.add_argument("-h", "--hoist-imports", action="store_true", help="Move imports/env lines to top (nb2py)")
     tp.add_argument("-w", "--wrap-main", action="store_true", help="Indent body under __main__ (nb2py)")
     tp.add_argument("-m", "--magics", choices=("comment", "drop", "keep"), default="comment")
     tp.set_defaults(handler=cmd_to_py)

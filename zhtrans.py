@@ -4,10 +4,10 @@ merged_translate.py — unified Chinese→English translation utility.
 
 This single file replaces four scripts that overlapped heavily:
 
-    chintrans.py           ->  python merged_translate.py chunked  <input_file>
-    transchin.py           ->  python merged_translate.py line     <input_file>
-    dtransline_chinese.py  ->  python merged_translate.py walk     [paths ...]
-    tchin.py               ->  python merged_translate.py whole    <input_path>
+chintrans.py -> python merged_translate.py chunked <input_file>
+transchin.py -> python merged_translate.py line <input_file>
+dtransline_chinese.py -> python merged_translate.py walk [paths ...]
+tchin.py -> python merged_translate.py whole <input_path>
 
 Common behaviour (line-oriented translation via Google Translate) is
 factored into shared helpers; each subcommand preserves its original
@@ -15,31 +15,30 @@ script's distinctive logic.
 
 Third-party dependencies (install before running):
 
-    pip install deep-translator loguru
+pip install deep-translator loguru
 
-Examples
---------
-    # Translate a single file in place, batching lines into ≤5000-char chunks.
-    python merged_translate.py chunked input.txt
+Examples -------- # Translate a single file in place, batching lines
+into ≤5000-char chunks. python merged_translate.py chunked input.txt
 
-    # Same, but one API call per line, 4 worker processes.
-    python merged_translate.py line input.txt --workers 4
+# Same, but one API call per line, 4 worker processes. python
+merged_translate.py line input.txt --workers 4
 
-    # Walk a tree and translate every Chinese line in place (dry-run first).
-    python merged_translate.py walk ./docs --dry-run
-    python merged_translate.py walk ./docs -e .py .md --workers 8
+# Walk a tree and translate every Chinese line in place (dry-run
+first). python merged_translate.py walk ./docs --dry-run python
+merged_translate.py walk ./docs -e .py .md --workers 8
 
-    # Whole-file translation to `input_eng.txt` with auto language detection.
-    python merged_translate.py whole input.txt --lang auto
+# Whole-file translation to `input_eng.txt` with auto language
+detection. python merged_translate.py whole input.txt --lang auto
 
-Assumptions / deviations from originals (documented so nothing is silent):
-  * tchin.py's chunker had a bug (`range(0, len, 32768)` with chunks of 4500);
-    fixed to `range(0, len, chunk_size)`. Otherwise long texts silently lost
-    content. Controlled via `--chunk-size`.
-  * dtransline_chinese.py printed `threshold*40`; corrected to `threshold*100`
-    (purely cosmetic).
-  * logging is unified on loguru, which was already a dependency of two of the
-    four scripts.
+Assumptions / deviations from originals (documented so nothing is
+silent): * tchin.py's chunker had a bug (`range(0, len, 32768)` with
+chunks of 4500); fixed to `range(0, len, chunk_size)`.
+Otherwise long texts silently lost content.
+Controlled via `--chunk-size`. * dtransline_chinese.py printed
+`threshold*40`; corrected to `threshold*100` (purely cosmetic). *
+logging is unified on loguru, which was already a dependency of two of
+the four scripts.
+
 """
 
 from __future__ import annotations
@@ -65,17 +64,7 @@ CHINESE_RE = re.compile(
     "\uf900-\ufaff]"
 )
 
-DEFAULT_EXTENSIONS = (
-    ".txt",
-    ".md",
-    ".py",
-    ".js",
-    ".html",
-    ".css",
-    ".json",
-    ".xml",
-    ".csv",
-)
+DEFAULT_EXTENSIONS = (".txt", ".md", ".py", ".js", ".html", ".css", ".json", ".xml", ".csv")
 
 
 def has_chinese(text: str) -> bool:
@@ -98,11 +87,7 @@ def build_translator(source: str = "auto", target: str = "en") -> GoogleTranslat
 
 
 def translate_with_retries(
-    translator: GoogleTranslator,
-    text: str,
-    retries: int,
-    retry_delay: float,
-    success_delay: float = 0.0,
+    translator: GoogleTranslator, text: str, retries: int, retry_delay: float, success_delay: float = 0.0
 ) -> Optional[str]:
     for attempt in range(retries):
         try:
@@ -112,12 +97,7 @@ def translate_with_retries(
                     time.sleep(success_delay)
                 return result
         except Exception as exc:  # noqa: BLE001 - we want to log anything
-            logger.warning(
-                "Translation failed (attempt {}/{}): {}",
-                attempt + 1,
-                retries,
-                exc,
-            )
+            logger.warning("Translation failed (attempt {}/{}): {}", attempt + 1, retries, exc)
             if attempt < retries - 1 and retry_delay:
                 time.sleep(retry_delay)
     return None
@@ -172,24 +152,9 @@ def _worker_single_line(task):
 
 
 def _worker_walk_file(task):
-    (
-        file_path,
-        dry_run,
-        threshold,
-        source,
-        target,
-        retries,
-        retry_delay,
-        success_delay,
-    ) = task
+    (file_path, dry_run, threshold, source, target, retries, retry_delay, success_delay) = task
 
-    stats = {
-        "file": file_path,
-        "total_lines": 0,
-        "chinese_lines": 0,
-        "translated_lines": 0,
-        "errors": 0,
-    }
+    stats = {"file": file_path, "total_lines": 0, "chinese_lines": 0, "translated_lines": 0, "errors": 0}
     prefix = "[DRY RUN] " if dry_run else ""
     print(f"{prefix}Processing: {file_path}")
 
@@ -213,13 +178,7 @@ def _worker_walk_file(task):
 
                 leading = line[: len(line) - len(line.lstrip())]
                 trailing = line[len(line.rstrip()) :]
-                translated = translate_with_retries(
-                    translator,
-                    line.strip(),
-                    retries,
-                    retry_delay,
-                    success_delay,
-                )
+                translated = translate_with_retries(translator, line.strip(), retries, retry_delay, success_delay)
                 out.append(f"{leading}{translated or line.strip()}{trailing}")
                 stats["translated_lines"] += 1
                 if stats["translated_lines"] % 10 == 0:
@@ -288,21 +247,11 @@ def cmd_chunked(args: argparse.Namespace) -> int:
                             translations[original] = translated_lines[i]
                             print(f"{original} -> {translated_lines[i]}")
                         else:
-                            logger.error(
-                                "Line count mismatch in chunk, missing translation for: {}",
-                                original,
-                            )
+                            logger.error("Line count mismatch in chunk, missing translation for: {}", original)
                 else:
-                    logger.error(
-                        "Failed to translate chunk starting with: {}",
-                        chunk[0][:50],
-                    )
+                    logger.error("Failed to translate chunk starting with: {}", chunk[0][:50])
             except Exception as exc:  # noqa: BLE001
-                logger.error(
-                    "Unexpected error for chunk starting with '{}': {}",
-                    chunk[0][:50],
-                    exc,
-                )
+                logger.error("Unexpected error for chunk starting with '{}': {}", chunk[0][:50], exc)
 
     try:
         write_inplace(input_path, lines, translations)
@@ -367,11 +316,7 @@ def cmd_line(args: argparse.Namespace) -> int:
     return 0
 
 
-def _collect_walk_files(
-    paths: Sequence[str],
-    extensions: Sequence[str],
-    excludes: Iterable[str],
-) -> list[Path]:
+def _collect_walk_files(paths: Sequence[str], extensions: Sequence[str], excludes: Iterable[str]) -> list[Path]:
     exclude_set = {Path(p).resolve() for p in excludes}
     found: list[Path] = []
 
@@ -537,49 +482,27 @@ def build_parser() -> argparse.ArgumentParser:
     )
     sub = parser.add_subparsers(dest="command", required=True)
 
-    p = sub.add_parser(
-        "chunked",
-        help="In-place translate; batch lines into <=N-char chunks (was chintrans.py).",
-    )
+    p = sub.add_parser("chunked", help="In-place translate; batch lines into <=N-char chunks (was chintrans.py).")
     p.add_argument("input_file", help="File to translate in place.")
-    p.add_argument(
-        "--chunk-size",
-        type=int,
-        default=5000,
-        help="Max characters per chunk (default: 5000).",
-    )
+    p.add_argument("--chunk-size", type=int, default=5000, help="Max characters per chunk (default: 5000).")
     p.add_argument("--workers", "-w", type=int, default=8, help="Worker processes (default: 8).")
     p.add_argument("--retries", type=int, default=3, help="Retry attempts per chunk (default: 3).")
-    p.add_argument(
-        "--retry-delay",
-        type=float,
-        default=0.5,
-        help="Seconds between retries (default: 0.5).",
-    )
+    p.add_argument("--retry-delay", type=float, default=0.5, help="Seconds between retries (default: 0.5).")
     p.add_argument("--source", default="auto", help="Source language (default: auto).")
     p.add_argument("--target", default="en", help="Target language (default: en).")
     p.set_defaults(func=cmd_chunked)
 
-    p = sub.add_parser(
-        "line",
-        help="In-place translate one line per API call (was transchin.py).",
-    )
+    p = sub.add_parser("line", help="In-place translate one line per API call (was transchin.py).")
     p.add_argument("input_file", help="File to translate in place.")
     p.add_argument("--workers", "-w", type=int, default=8, help="Worker processes (default: 8).")
     p.add_argument("--retries", type=int, default=3, help="Retry attempts per line (default: 3).")
-    p.add_argument(
-        "--retry-delay",
-        type=float,
-        default=0.5,
-        help="Seconds between retries (default: 0.5).",
-    )
+    p.add_argument("--retry-delay", type=float, default=0.5, help="Seconds between retries (default: 0.5).")
     p.add_argument("--source", default="auto", help="Source language (default: auto).")
     p.add_argument("--target", default="en", help="Target language (default: en).")
     p.set_defaults(func=cmd_line)
 
     p = sub.add_parser(
-        "walk",
-        help="Walk files/directories and translate Chinese lines in place (was dtransline_chinese.py).",
+        "walk", help="Walk files/directories and translate Chinese lines in place (was dtransline_chinese.py)."
     )
     p.add_argument("paths", nargs="+", help="Files or directories to process.")
     p.add_argument(
@@ -589,20 +512,9 @@ def build_parser() -> argparse.ArgumentParser:
         default=list(DEFAULT_EXTENSIONS),
         help="File extensions to process when walking directories.",
     )
-    p.add_argument(
-        "--workers",
-        "-w",
-        type=int,
-        default=cpu_count(),
-        help=f"Worker processes (default: {cpu_count()}).",
-    )
+    p.add_argument("--workers", "-w", type=int, default=cpu_count(), help=f"Worker processes (default: {cpu_count()}).")
     p.add_argument("--exclude", "-x", nargs="+", default=[], help="Paths to exclude.")
-    p.add_argument(
-        "--dry-run",
-        "-d",
-        action="store_true",
-        help="Detect Chinese lines only; do not translate or write.",
-    )
+    p.add_argument("--dry-run", "-d", action="store_true", help="Detect Chinese lines only; do not translate or write.")
     p.add_argument(
         "--threshold",
         "-t",
@@ -627,23 +539,11 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--target", default="en", help="Target language (default: en).")
     p.set_defaults(func=cmd_walk)
 
-    p = sub.add_parser(
-        "whole",
-        help="Translate an entire file to <stem>_eng<suffix> (was tchin.py).",
-    )
+    p = sub.add_parser("whole", help="Translate an entire file to <stem>_eng<suffix> (was tchin.py).")
     p.add_argument("input_path", help="File to translate.")
-    p.add_argument(
-        "--lang",
-        default="zh-CN",
-        help="Source language, or 'auto' for detection (default: zh-CN).",
-    )
+    p.add_argument("--lang", default="zh-CN", help="Source language, or 'auto' for detection (default: zh-CN).")
     p.add_argument("--target", default="en", help="Target language (default: en).")
-    p.add_argument(
-        "--chunk-size",
-        type=int,
-        default=4500,
-        help="Characters per translation call (default: 4500).",
-    )
+    p.add_argument("--chunk-size", type=int, default=4500, help="Characters per translation call (default: 4500).")
     p.add_argument("--output", default=None, help="Output path (default: <stem>_eng<suffix>).")
     p.add_argument(
         "--code-mode",

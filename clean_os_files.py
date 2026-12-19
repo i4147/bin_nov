@@ -26,10 +26,7 @@ def main():
         description="Search for Windows/macOS files in the current directory and optionally remove them."
     )
     parser.add_argument(
-        "-a",
-        "--auto-remove",
-        action="store_true",
-        help="Automatically remove found files after confirmation.",
+        "-a", "--auto-remove", action="store_true", help="Automatically remove found files after confirmation."
     )
     args = parser.parse_args()
     current_dir = os.getcwd()

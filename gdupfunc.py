@@ -236,25 +236,10 @@ def main() -> None:
 
     parser = argparse.ArgumentParser(description="Python 3.14 Duplicate Detector via Subinterpreters")
     parser.add_argument("-d", "--dir", type=str, default=".", help="Root directory to scan recursively")
+    parser.add_argument("-D", "--disable-fuzzy", action="store_true", help="Disable variable alpha-renaming matching")
+    parser.add_argument("-m", "--min-nodes", type=int, default=MIN_AST_NODES, help="Minimum AST node count threshold")
     parser.add_argument(
-        "-D",
-        "--disable-fuzzy",
-        action="store_true",
-        help="Disable variable alpha-renaming matching",
-    )
-    parser.add_argument(
-        "-m",
-        "--min-nodes",
-        type=int,
-        default=MIN_AST_NODES,
-        help="Minimum AST node count threshold",
-    )
-    parser.add_argument(
-        "-M",
-        "--max-duplicates",
-        type=int,
-        default=-1,
-        help="Max duplicates allowed before exit failure",
+        "-M", "--max-duplicates", type=int, default=-1, help="Max duplicates allowed before exit failure"
     )
     args = parser.parse_args()
     root_dir = Path(args.dir).resolve()
@@ -274,11 +259,7 @@ def main() -> None:
     for obj in all_objects:
         key = (obj["type"], obj["canonical_code"])
         grouped_objects.setdefault(key, []).append(obj)
-    categorized_duplicates: dict[str, list[dict[str, Any]]] = {
-        "function": [],
-        "class": [],
-        "constant": [],
-    }
+    categorized_duplicates: dict[str, list[dict[str, Any]]] = {"function": [], "class": [], "constant": []}
     total_duplicates = 0
     annotation_diff_total = 0
     for (obj_type, canonical_code), instances in grouped_objects.items():
@@ -293,11 +274,7 @@ def main() -> None:
                 "count": len(instances),
                 "differ_in_type_annotations": differ_in_annotations,
                 "instances": [
-                    {
-                        "file": inst["file"],
-                        "line": inst["line"],
-                        "has_annotations": inst["has_annotations"],
-                    }
+                    {"file": inst["file"], "line": inst["line"], "has_annotations": inst["has_annotations"]}
                     for inst in instances
                 ],
             }

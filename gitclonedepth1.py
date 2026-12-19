@@ -1,8 +1,8 @@
 #!/data/data/com.termux/files/usr/bin/env python
 """
-Clone a GitHub repository with options:
---depth 1 --single-branch --branch main
-Warns if repo size is bigger than 10MB.
+Clone a GitHub repository with options: --depth 1 --single-branch
+--branch main Warns if repo size is bigger than 10MB.
+
 """
 
 import sys

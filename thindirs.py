@@ -62,12 +62,7 @@ def main() -> int:
         )
     )
     ap.add_argument("path", nargs="?", default=".", help="root to scan (default: .)")
-    ap.add_argument(
-        "-m",
-        "--move",
-        action="store_true",
-        help="move matches into ./short and ./single",
-    )
+    ap.add_argument("-m", "--move", action="store_true", help="move matches into ./short and ./single")
     args = ap.parse_args()
 
     root = Path(args.path).resolve()

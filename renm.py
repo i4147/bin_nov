@@ -1,10 +1,16 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""Translate non-English filenames under a directory to English and rename each file.
+"""
+Translate non-English filenames under a directory to English and
+rename each file.
 
-Regenerate this script: walk a directory with fastwalk.walk_files, collect unique filenames whose stem
-contains non-ASCII characters, translate stems via deep_translator.GoogleTranslator(auto->en) using a
-fixed 8-worker multiprocessing Pool selected by --pool-method (map, starmap, imap_unordered, apply_async),
-rename files deepest-first with dh.unique_path for collision safety, show tqdm progress, and log with loguru.
+Regenerate this script: walk a directory with fastwalk.walk_files,
+collect unique filenames whose stem contains non-ASCII characters,
+translate stems via deep_translator.GoogleTranslator(auto->en) using a
+fixed 8-worker multiprocessing Pool selected by --pool-method (map,
+starmap, imap_unordered, apply_async), rename files deepest-first with
+dh.unique_path for collision safety, show tqdm progress, and log with
+loguru.
+
 """
 
 from __future__ import annotations
@@ -24,12 +30,7 @@ from tqdm import tqdm
 
 DIRECTORY: Final[str] = "."
 POOL_WORKERS: Final[int] = 8
-POOL_METHODS: Final[tuple[str, ...]] = (
-    "map",
-    "starmap",
-    "imap_unordered",
-    "apply_async",
-)
+POOL_METHODS: Final[tuple[str, ...]] = ("map", "starmap", "imap_unordered", "apply_async")
 
 NON_ENGLISH_PATTERN: Final[re.Pattern[str]] = re.compile(r"[^\x00-\x7F]")
 
@@ -87,9 +88,7 @@ def _build_translation_map(paths: Sequence[Path], pool_method: str) -> dict[str,
 
     translation_map: dict[str, str] = {}
     for original, translated in tqdm(
-        _run_pool(unique_names, pool_method),
-        total=len(unique_names),
-        desc="Translating filenames",
+        _run_pool(unique_names, pool_method), total=len(unique_names), desc="Translating filenames"
     ):
         translation_map[original] = translated
     return translation_map
@@ -125,16 +124,9 @@ def rename_files(directory: Path, pool_method: str) -> None:
 
 def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--directory", default=DIRECTORY, help="Directory to scan and rename.")
     parser.add_argument(
-        "--directory",
-        default=DIRECTORY,
-        help="Directory to scan and rename.",
-    )
-    parser.add_argument(
-        "--pool-method",
-        choices=POOL_METHODS,
-        default="map",
-        help="Multiprocessing pool method to use for translation.",
+        "--pool-method", choices=POOL_METHODS, default="map", help="Multiprocessing pool method to use for translation."
     )
     return parser.parse_args()
 

@@ -8,15 +8,7 @@ from pathlib import Path
 
 def get_created_files(n_commits: int) -> list:
     try:
-        cmd = [
-            "git",
-            "log",
-            "-n",
-            str(n_commits),
-            "--pretty=format:",
-            "--name-status",
-            "--diff-filter=A",
-        ]
+        cmd = ["git", "log", "-n", str(n_commits), "--pretty=format:", "--name-status", "--diff-filter=A"]
         result = subprocess.run(cmd, capture_output=True, text=True, check=True)
         created_files = []
         for line in result.stdout.strip().split("\n"):
@@ -55,10 +47,7 @@ def main():
             for path in created_files:
                 print(path)
         else:
-            print(
-                f"No files created in the last {n_commits} commit(s)",
-                file=sys.stderr,
-            )
+            print(f"No files created in the last {n_commits} commit(s)", file=sys.stderr)
     except ValueError:
         print(f"✗ Error: '{sys.argv[1]}' is not a valid integer", file=sys.stderr)
         sys.exit(1)

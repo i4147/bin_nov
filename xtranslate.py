@@ -2,41 +2,42 @@
 """
 xtranslate.py — Unified translation CLI.
 
-Merges 15 scripts into one argparse-driven tool. Third-party requirements
-(matching what the originals already used):
+Merges 15 scripts into one argparse-driven tool.
+Third-party requirements (matching what the originals already used):
 
-    pip install deep-translator          # required
-    pip install langdetect               # optional, only for `--detect langdetect`
+pip install deep-translator # required pip install langdetect #
+optional, only for `--detect langdetect`
 
 Mapping of every original script to its merged equivalent:
 
-    autotrans.py               ->  xtranslate copy    --output-suffix _eng --chunk-size 32768 -w 8
-    dtransline.py              ->  xtranslate inline  --detect ascii-ratio --threshold 0.6 -w N
-    gtrans.py                  ->  xtranslate pair    --target fa [--output FILE]
-    ptrans.py                  ->  xtranslate inline  --detect chinese -w N
-    ptranslator.py             ->  xtranslate copy    --chunk-size 5000 --check-python-syntax [--output-dir D]
-    trans_file_linebyline.py   ->  xtranslate marked  [--replace]
-    trans_words.py             ->  xtranslate json    --chunk-size 4500 -w 8
-    transasis.py               ->  xtranslate copy    --output-prefix translated_ --chunk-size 2000
-    translate2.py              ->  xtranslate resume  --batch-size 100 -w 4 --save-interval 10
-    translate_file.py          ->  xtranslate inline  --extensions .txt .md .py .json .csv -w 8
-    transline.py               ->  xtranslate segment --segment-pattern "[\\u4e00-\\u9fff...]+"
-    transline2.py              ->  xtranslate inline  --extensions .md .txt -w 8
-    ultratranslator.py         ->  xtranslate inline  --use-file-api --retries 2
+autotrans.py -> xtranslate copy --output-suffix _eng --chunk-size
+32768 -w 8 dtransline.py -> xtranslate inline --detect ascii-ratio
+--threshold 0.6 -w N gtrans.py -> xtranslate pair --target fa
+[--output FILE] ptrans.py -> xtranslate inline --detect chinese -w N
+ptranslator.py -> xtranslate copy --chunk-size 5000
+--check-python-syntax [--output-dir D] trans_file_linebyline.py ->
+xtranslate marked [--replace] trans_words.py -> xtranslate json
+--chunk-size 4500 -w 8 transasis.py -> xtranslate copy --output-prefix
+translated_ --chunk-size 2000 translate2.py -> xtranslate resume
+--batch-size 100 -w 4 --save-interval 10 translate_file.py ->
+xtranslate inline --extensions .txt .md .py .json .csv -w 8
+transline.py -> xtranslate segment --segment-pattern
+"[\\u4e00-\\u9fff...]+" transline2.py -> xtranslate inline --extensions
+.md .txt -w 8 ultratranslator.py -> xtranslate inline --use-file-api
+--retries 2
 
-Examples
---------
-    # In-place line-by-line translation of a source tree
-    python xtranslate.py inline ./src --extensions .py .md --workers 8
+Examples -------- # In-place line-by-line translation of a source tree
+python xtranslate.py inline ./src --extensions .py .md --workers 8
 
-    # Chunked translation to new files
-    python xtranslate.py copy ./docs --output-suffix _eng --chunk-size 32768
+# Chunked translation to new files python xtranslate.py copy ./docs
+--output-suffix _eng --chunk-size 32768
 
-    # Side-by-side preview of a single file
-    python xtranslate.py pair notes.txt --target fa
+# Side-by-side preview of a single file python xtranslate.py pair
+notes.txt --target fa
 
-    # Resumable batch translation with periodic saves
-    python xtranslate.py resume big.txt --batch-size 100 --save-interval 10
+# Resumable batch translation with periodic saves python xtranslate.py
+resume big.txt --batch-size 100 --save-interval 10
+
 """
 
 from __future__ import annotations
@@ -62,17 +63,7 @@ except ImportError:  # pragma: no cover
     sys.stderr.write("Missing dependency: pip install deep-translator\n")
     raise
 
-DEFAULT_EXTENSIONS: tuple[str, ...] = (
-    ".txt",
-    ".md",
-    ".py",
-    ".js",
-    ".html",
-    ".css",
-    ".json",
-    ".xml",
-    ".csv",
-)
+DEFAULT_EXTENSIONS: tuple[str, ...] = (".txt", ".md", ".py", ".js", ".html", ".css", ".json", ".xml", ".csv")
 EXCLUDE_DIRS: frozenset[str] = frozenset({
     "lazy",
     ".git",
@@ -114,11 +105,7 @@ def has_non_ascii(text: str) -> bool:
     return bool(NON_ASCII.search(text))
 
 
-def looks_english(
-    text: str,
-    method: str = "ascii-ratio",
-    threshold: float = 0.6,
-) -> bool:
+def looks_english(text: str, method: str = "ascii-ratio", threshold: float = 0.6) -> bool:
     stripped = text.strip()
     if not stripped:
         return True
@@ -338,11 +325,7 @@ def _marked_process_one(path: Path, opts: dict[str, Any]) -> str:
     return f"✓ {path} ({changed} lines, backup={backup.name})"
 
 
-def _run_workers(
-    worker,
-    tasks: list[tuple],
-    workers: int,
-) -> list[Any]:
+def _run_workers(worker, tasks: list[tuple], workers: int) -> list[Any]:
     if workers > 1 and len(tasks) > 1:
         with mp.Pool(processes=workers) as pool:
             return pool.map(worker, tasks)
@@ -363,14 +346,7 @@ def _common_opts(args: argparse.Namespace) -> dict[str, Any]:
 
 
 def mode_inline(args: argparse.Namespace) -> int:
-    files = list(
-        iter_files(
-            args.paths,
-            args.extensions,
-            args.exclude,
-            skip_hidden=not args.no_skip_hidden,
-        )
-    )
+    files = list(iter_files(args.paths, args.extensions, args.exclude, skip_hidden=not args.no_skip_hidden))
     if not files:
         print("No files to process.")
         return 0
@@ -420,14 +396,7 @@ def _run_file_api_mode(files: list[Path], opts: dict[str, Any], workers: int) ->
 
 
 def mode_copy(args: argparse.Namespace) -> int:
-    files = list(
-        iter_files(
-            args.paths,
-            args.extensions,
-            args.exclude,
-            skip_hidden=not args.no_skip_hidden,
-        )
-    )
+    files = list(iter_files(args.paths, args.extensions, args.exclude, skip_hidden=not args.no_skip_hidden))
     if not files:
         print("No files to process.")
         return 0
@@ -474,14 +443,7 @@ def _resolve_output_path(path: Path, args: argparse.Namespace) -> Path:
 
 
 def mode_json(args: argparse.Namespace) -> int:
-    files = list(
-        iter_files(
-            args.paths,
-            args.extensions,
-            args.exclude,
-            skip_hidden=not args.no_skip_hidden,
-        )
-    )
+    files = list(iter_files(args.paths, args.extensions, args.exclude, skip_hidden=not args.no_skip_hidden))
     if not files:
         print("No files to process.")
         return 0
@@ -558,14 +520,7 @@ def mode_pair(args: argparse.Namespace) -> int:
 
 
 def mode_marked(args: argparse.Namespace) -> int:
-    files = list(
-        iter_files(
-            args.paths,
-            args.extensions,
-            args.exclude,
-            skip_hidden=not args.no_skip_hidden,
-        )
-    )
+    files = list(iter_files(args.paths, args.extensions, args.exclude, skip_hidden=not args.no_skip_hidden))
     if not files:
         print("No files to process.")
         return 0
@@ -580,14 +535,7 @@ def mode_marked(args: argparse.Namespace) -> int:
 
 def mode_segment(args: argparse.Namespace) -> int:
     pattern = re.compile(args.segment_pattern)
-    files = list(
-        iter_files(
-            args.paths,
-            args.extensions,
-            args.exclude,
-            skip_hidden=not args.no_skip_hidden,
-        )
-    )
+    files = list(iter_files(args.paths, args.extensions, args.exclude, skip_hidden=not args.no_skip_hidden))
     if not files:
         print("No files to process.")
         return 0
@@ -688,14 +636,7 @@ def mode_resume(args: argparse.Namespace) -> int:
     if hasattr(signal, "SIGTERM"):
         signal.signal(signal.SIGTERM, _handle_signal)
 
-    files = list(
-        iter_files(
-            args.paths,
-            args.extensions,
-            args.exclude,
-            skip_hidden=not args.no_skip_hidden,
-        )
-    )
+    files = list(iter_files(args.paths, args.extensions, args.exclude, skip_hidden=not args.no_skip_hidden))
     if not files:
         print("No files to process.")
         return 0
@@ -761,12 +702,7 @@ def _resume_one(path: Path, args: argparse.Namespace) -> None:
 
 
 def _resume_flush(
-    out_path: Path,
-    meta_path: Path,
-    source_path: Path,
-    lines: list[str],
-    translations: dict[int, str],
-    complete: bool,
+    out_path: Path, meta_path: Path, source_path: Path, lines: list[str], translations: dict[int, str], complete: bool
 ) -> None:
     merged = [translations.get(i, lines[i]) for i in range(len(lines))]
     atomic_write(out_path, "\n".join(merged) + "\n", encoding="utf-8")
@@ -782,19 +718,9 @@ def _resume_flush(
 
 
 def _add_common(p: argparse.ArgumentParser) -> None:
-    p.add_argument(
-        "paths",
-        nargs="*",
-        default=None,
-        help="Files or directories (default: current directory).",
-    )
+    p.add_argument("paths", nargs="*", default=None, help="Files or directories (default: current directory).")
     p.add_argument("-s", "--source", default="auto", help="Source language code (default: auto).")
-    p.add_argument(
-        "-t",
-        "--target",
-        default=DEFAULT_TARGET,
-        help=f"Target language code (default: {DEFAULT_TARGET}).",
-    )
+    p.add_argument("-t", "--target", default=DEFAULT_TARGET, help=f"Target language code (default: {DEFAULT_TARGET}).")
     p.add_argument(
         "-w",
         "--workers",
@@ -802,12 +728,7 @@ def _add_common(p: argparse.ArgumentParser) -> None:
         default=DEFAULT_WORKERS,
         help=f"Number of parallel workers (default: {DEFAULT_WORKERS}).",
     )
-    p.add_argument(
-        "--extensions",
-        nargs="+",
-        default=list(DEFAULT_EXTENSIONS),
-        help="File extensions to process.",
-    )
+    p.add_argument("--extensions", nargs="+", default=list(DEFAULT_EXTENSIONS), help="File extensions to process.")
     p.add_argument("--exclude", nargs="+", default=[], help="Paths to exclude.")
     p.add_argument(
         "--retries",
@@ -827,17 +748,8 @@ def _add_common(p: argparse.ArgumentParser) -> None:
         default="ascii-ratio",
         help="How to detect non-English lines (default: ascii-ratio).",
     )
-    p.add_argument(
-        "--threshold",
-        type=float,
-        default=0.6,
-        help="Threshold for ascii-ratio detection (default: 0.6).",
-    )
-    p.add_argument(
-        "--dry-run",
-        action="store_true",
-        help="Show what would be done without writing.",
-    )
+    p.add_argument("--threshold", type=float, default=0.6, help="Threshold for ascii-ratio detection (default: 0.6).")
+    p.add_argument("--dry-run", action="store_true", help="Show what would be done without writing.")
     p.add_argument("--no-skip-hidden", action="store_true", help="Do not skip hidden files / dirs.")
 
 
@@ -854,9 +766,7 @@ def build_parser() -> argparse.ArgumentParser:
     _add_common(p_inline)
     p_inline.add_argument("--force", action="store_true", help="Translate even files that look English.")
     p_inline.add_argument(
-        "--use-file-api",
-        action="store_true",
-        help="Use GoogleTranslator.translate_file (ultratranslator.py).",
+        "--use-file-api", action="store_true", help="Use GoogleTranslator.translate_file (ultratranslator.py)."
     )
     p_inline.set_defaults(func=mode_inline)
 
@@ -868,88 +778,50 @@ def build_parser() -> argparse.ArgumentParser:
         default=DEFAULT_CHUNK_SIZE,
         help=f"Max chars per chunk (default: {DEFAULT_CHUNK_SIZE}).",
     )
-    p_copy.add_argument(
-        "--output-suffix",
-        default="_eng",
-        help="Suffix before the extension (default: _eng).",
-    )
+    p_copy.add_argument("--output-suffix", default="_eng", help="Suffix before the extension (default: _eng).")
     p_copy.add_argument("--output-prefix", default="", help="Prefix before the filename stem.")
+    p_copy.add_argument("--output-dir", default=None, help="Write to this directory instead of alongside the input.")
     p_copy.add_argument(
-        "--output-dir",
-        default=None,
-        help="Write to this directory instead of alongside the input.",
-    )
-    p_copy.add_argument(
-        "--check-python-syntax",
-        action="store_true",
-        help="Run ast.parse on translated .py before writing.",
+        "--check-python-syntax", action="store_true", help="Run ast.parse on translated .py before writing."
     )
     p_copy.add_argument("--force", action="store_true", help="Translate even files that look English.")
     p_copy.set_defaults(func=mode_copy)
 
     p_json = sub.add_parser("json", help="Chunked translation to a JSON file.")
     _add_common(p_json)
-    p_json.add_argument(
-        "--chunk-size",
-        type=int,
-        default=4500,
-        help="Max chars per chunk (default: 4500).",
-    )
+    p_json.add_argument("--chunk-size", type=int, default=4500, help="Max chars per chunk (default: 4500).")
     p_json.set_defaults(func=mode_json)
 
     p_pair = sub.add_parser("pair", help="Side-by-side translation of one file.")
     _add_common(p_pair)
     p_pair.add_argument(
-        "-o",
-        "--output",
-        default=None,
-        help="Write side-by-side output to this file instead of stdout.",
+        "-o", "--output", default=None, help="Write side-by-side output to this file instead of stdout."
     )
     p_pair.set_defaults(func=mode_pair)
 
     p_marked = sub.add_parser("marked", help="In-place with [TRANSLATION: …] markers.")
     _add_common(p_marked)
-    p_marked.add_argument(
-        "--replace",
-        action="store_true",
-        help="Replace original lines instead of appending markers.",
-    )
-    p_marked.add_argument(
-        "--backup-suffix",
-        default=".backup",
-        help="Backup file suffix (default: .backup).",
-    )
+    p_marked.add_argument("--replace", action="store_true", help="Replace original lines instead of appending markers.")
+    p_marked.add_argument("--backup-suffix", default=".backup", help="Backup file suffix (default: .backup).")
     p_marked.set_defaults(func=mode_marked)
 
     p_seg = sub.add_parser("segment", help="Regex-segment in-place translation.")
     _add_common(p_seg)
     p_seg.add_argument(
-        "--segment-pattern",
-        default=CHINESE_RUN.pattern,
-        help="Regex for segments to translate (default: CJK runs).",
+        "--segment-pattern", default=CHINESE_RUN.pattern, help="Regex for segments to translate (default: CJK runs)."
     )
     p_seg.add_argument(
-        "--progress-suffix",
-        default=".xlprogress",
-        help="Suffix of the resume cache file (default: .xlprogress).",
+        "--progress-suffix", default=".xlprogress", help="Suffix of the resume cache file (default: .xlprogress)."
     )
     p_seg.set_defaults(func=mode_segment)
 
     p_res = sub.add_parser("resume", help="Resumable batch translation with meta JSON.")
     _add_common(p_res)
-    p_res.add_argument(
-        "-o",
-        "--output",
-        default=None,
-        help="Output file (default: <name>.translated.txt).",
-    )
+    p_res.add_argument("-o", "--output", default=None, help="Output file (default: <name>.translated.txt).")
     p_res.add_argument("--meta", default=None, help="Meta JSON path (default: <output>.meta.json).")
     p_res.add_argument("--batch-size", type=int, default=100, help="Lines per batch (default: 100).")
     p_res.add_argument(
-        "--save-interval",
-        type=float,
-        default=10.0,
-        help="Seconds between periodic saves (default: 10).",
+        "--save-interval", type=float, default=10.0, help="Seconds between periodic saves (default: 10)."
     )
     p_res.set_defaults(func=mode_resume)
 

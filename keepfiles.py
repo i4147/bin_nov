@@ -1,9 +1,12 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""Filter a list of paths to file paths only (optionally by extension).
+"""
+Filter a list of paths to file paths only (optionally by extension).
 
-Reads a file of paths (one per line), keeps only lines pointing to existing
-files, and rewrites the file in place. Default behaviour is identical to the
-original script; new flags are all opt-in.
+Reads a file of paths (one per line), keeps only lines pointing to
+existing files, and rewrites the file in place.
+Default behaviour is identical to the original script; new flags are
+all opt-in.
+
 """
 
 from __future__ import annotations
@@ -46,10 +49,7 @@ def matches_exts(path: Path, exts: set[str]) -> bool:
 
 def parse_args(argv: list[str]) -> argparse.Namespace:
     prog = Path(argv[0]).name if argv else "remove_dirs.py"
-    p = argparse.ArgumentParser(
-        prog=prog,
-        description="Keep only file paths in a list file and update it in place.",
-    )
+    p = argparse.ArgumentParser(prog=prog, description="Keep only file paths in a list file and update it in place.")
     p.add_argument("paths_file", type=Path, help="File containing one path per line.")
     p.add_argument(
         "-e",
@@ -69,31 +69,13 @@ def parse_args(argv: list[str]) -> argparse.Namespace:
         help="Write results to FILE instead of updating the input in place.",
     )
     p.add_argument(
-        "-r",
-        "--removed",
-        type=Path,
-        default=None,
-        metavar="FILE",
-        help="Also write the removed lines to FILE.",
+        "-r", "--removed", type=Path, default=None, metavar="FILE", help="Also write the removed lines to FILE."
     )
+    p.add_argument("-n", "--dry-run", action="store_true", help="Do not write any file; only report what would happen.")
     p.add_argument(
-        "-n",
-        "--dry-run",
-        action="store_true",
-        help="Do not write any file; only report what would happen.",
+        "-q", "--quiet", action="store_true", help="Print summary counts only, not the list of removed lines."
     )
-    p.add_argument(
-        "-q",
-        "--quiet",
-        action="store_true",
-        help="Print summary counts only, not the list of removed lines.",
-    )
-    p.add_argument(
-        "-v",
-        "--verbose",
-        action="store_true",
-        help="Also list the kept lines.",
-    )
+    p.add_argument("-v", "--verbose", action="store_true", help="Also list the kept lines.")
     return p.parse_args(argv[1:])
 
 

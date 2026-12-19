@@ -51,11 +51,7 @@ def warn(msg: str) -> None:
 
 
 def walk(
-    roots: list[Path],
-    *,
-    follow_symlinks: bool = False,
-    yield_dirs: bool = True,
-    yield_files: bool = True,
+    roots: list[Path], *, follow_symlinks: bool = False, yield_dirs: bool = True, yield_files: bool = True
 ) -> Generator[Path, None, None]:
     for root in roots:
         root = root.resolve() if follow_symlinks else root
@@ -267,10 +263,7 @@ def _is_elf(path: Path) -> bool:
 def _has_debug_symbols(path: Path) -> bool:
     try:
         result = subprocess.run(
-            ["readelf", "--sections", "--wide", str(path)],
-            capture_output=True,
-            text=True,
-            timeout=10,
+            ["readelf", "--sections", "--wide", str(path)], capture_output=True, text=True, timeout=10
         )
         output = result.stdout
         return ".symtab" in output or ".debug_info" in output
@@ -425,9 +418,7 @@ ALL_CHECKS: dict[str, tuple[str, callable]] = {
 
 def build_parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(
-        prog="fslint",
-        description=__doc__,
-        formatter_class=argparse.RawDescriptionHelpFormatter,
+        prog="fslint", description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
     )
     p.add_argument(
         "paths",
@@ -438,18 +429,9 @@ def build_parser() -> argparse.ArgumentParser:
         help="Directory/directories to scan (default: current directory)",
     )
     p.add_argument(
-        "--all",
-        "-a",
-        action="store_true",
-        dest="run_all",
-        help="Run all checks (default when no check flag is given)",
+        "--all", "-a", action="store_true", dest="run_all", help="Run all checks (default when no check flag is given)"
     )
-    p.add_argument(
-        "--summary",
-        "-s",
-        action="store_true",
-        help="Print a one-line summary table at the end",
-    )
+    p.add_argument("--summary", "-s", action="store_true", help="Print a one-line summary table at the end")
     group = p.add_argument_group("checks")
     for flag, (desc, _fn) in ALL_CHECKS.items():
         group.add_argument(f"--{flag}", action="store_true", default=False, help=desc)

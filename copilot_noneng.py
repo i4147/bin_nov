@@ -81,11 +81,7 @@ def normalize(code: str | None) -> str:
 
 
 def combine_votes(g3: str | None, p2: str | None, ld: str | None) -> dict[str, Any]:
-    votes = {
-        "gcld3": normalize(g3),
-        "pycld2": normalize(p2),
-        "langdetect": normalize(ld),
-    }
+    votes = {"gcld3": normalize(g3), "pycld2": normalize(p2), "langdetect": normalize(ld)}
     print(votes)
 
     def is_en(v: str) -> bool:
@@ -116,13 +112,7 @@ def detect_line(path: Path, lineno: int, line: str, max_len: int) -> dict[str, A
     ld = detect_langdetect(text)
     combined = combine_votes(g3, p2, ld)
     if combined["non_english"]:
-        rec = {
-            "file": str(path),
-            "line_no": lineno,
-            "text": text,
-            "detectors": combined["votes"],
-            "non_english": True,
-        }
+        rec = {"file": str(path), "line_no": lineno, "text": text, "detectors": combined["votes"], "non_english": True}
         return rec
     return None
 
@@ -146,15 +136,7 @@ def process_file_per_line_parallel(path: Path, max_len: int, workers: int) -> li
         return local
     with mp.Pool(processes=8) as ex:
         futures = {
-            ex.apply_async(
-                detect_line,
-                args=(
-                    path,
-                    lineno,
-                    line,
-                    max_len,
-                ),
-            ): lineno
+            ex.apply_async(detect_line, args=(path, lineno, line, max_len)): lineno
             for lineno, line in enumerate(lines, start=1)
             if line.strip()
         }
@@ -174,16 +156,7 @@ def process_file_per_line_parallel(path: Path, max_len: int, workers: int) -> li
 
 def run_per_file(files: list[Path], workers: int, max_len: int):
     with mp.Pool(processes=8) as ex:
-        futures = {
-            ex.apply_async(
-                process_file_sequential,
-                args=(
-                    f,
-                    max_len,
-                ),
-            ): f
-            for f in files
-        }
+        futures = {ex.apply_async(process_file_sequential, args=(f, max_len)): f for f in files}
         for fut in as_completed(futures):
             try:
                 res = fut.get()
@@ -196,17 +169,7 @@ def run_per_file(files: list[Path], workers: int, max_len: int):
 
 def run_per_line(files: list[Path], workers: int, max_len: int):
     with mp.Pool(processes=8) as ex_files:
-        futures = {
-            ex_files.apply_async(
-                process_file_per_line_parallel,
-                args=(
-                    f,
-                    max_len,
-                    workers,
-                ),
-            ): f
-            for f in files
-        }
+        futures = {ex_files.apply_async(process_file_per_line_parallel, args=(f, max_len, workers)): f for f in files}
         for fut in as_completed(futures):
             try:
                 res = fut.get()

@@ -2,16 +2,20 @@
 """
 Telegram Link Extractor (Merged Utility)
 
-Third-Party Dependencies:
-    - telethon
-    - python-dotenv
+Third-Party Dependencies: - telethon - python-dotenv
 
-Usage Examples:
-    # 1. Replicate t.me1.py (Clash of Clans links, top 100 messages):
-    python merged.py username_of_the_channel --pattern-preset coc --limit 100
+Usage
 
-    # 2. Replicate telextractor.py (General links, search for 'pdf', save to file):
-    python merged.py https://t.me/pycode_hubb --search pdf --pattern-preset general --output links.txt --phone "+989051708322"
+Examples:
+    # 1.
+    Replicate t.me1.py (Clash of Clans links, top 100 messages):
+    python merged.py username_of_the_channel --pattern-preset coc
+    --limit 100 # 2.
+    Replicate telextractor.py (General links, search for 'pdf', save
+    to file): python merged.py https://t.me/pycode_hubb --search pdf
+    --pattern-preset general --output links.txt --phone
+    "+989051708322"
+
 """
 
 from __future__ import annotations
@@ -56,8 +60,7 @@ async def run_extractor(args: argparse.Namespace) -> None:
 
     if not api_id or not api_hash:
         print(
-            "Error: API_ID and API_HASH must be provided via CLI arguments or environment variables.",
-            file=sys.stderr,
+            "Error: API_ID and API_HASH must be provided via CLI arguments or environment variables.", file=sys.stderr
         )
         sys.exit(1)
 
@@ -120,13 +123,7 @@ def build_parser() -> argparse.ArgumentParser:
         default=None,
         help="Optional text search query to filter messages on Telegram's servers.",
     )
-    parser.add_argument(
-        "-l",
-        "--limit",
-        type=int,
-        default=None,
-        help="Maximum number of recent messages to fetch.",
-    )
+    parser.add_argument("-l", "--limit", type=int, default=None, help="Maximum number of recent messages to fetch.")
     parser.add_argument(
         "-p",
         "--pattern-preset",
@@ -134,49 +131,19 @@ def build_parser() -> argparse.ArgumentParser:
         default="general",
         help="Predefined regex pattern preset (default: 'general').",
     )
+    parser.add_argument("--pattern", type=str, default=None, help="Custom regex pattern (overrides --pattern-preset).")
     parser.add_argument(
-        "--pattern",
-        type=str,
-        default=None,
-        help="Custom regex pattern (overrides --pattern-preset).",
+        "-o", "--output", type=Path, default=None, help="File path to append extracted links (e.g., 'links.txt')."
     )
     parser.add_argument(
-        "-o",
-        "--output",
-        type=Path,
-        default=None,
-        help="File path to append extracted links (e.g., 'links.txt').",
+        "--session", type=str, default="session_name", help="Telethon session name (default: 'session_name')."
     )
     parser.add_argument(
-        "--session",
-        type=str,
-        default="session_name",
-        help="Telethon session name (default: 'session_name').",
+        "--env", type=str, default="~/.env", help="Path to .env file for credentials (default: '~/.env')."
     )
-    parser.add_argument(
-        "--env",
-        type=str,
-        default="~/.env",
-        help="Path to .env file for credentials (default: '~/.env').",
-    )
-    parser.add_argument(
-        "--phone",
-        type=str,
-        default=None,
-        help="Phone number for Telegram client authentication.",
-    )
-    parser.add_argument(
-        "--api-id",
-        type=str,
-        default=None,
-        help="Telegram API ID (overrides .env).",
-    )
-    parser.add_argument(
-        "--api-hash",
-        type=str,
-        default=None,
-        help="Telegram API Hash (overrides .env).",
-    )
+    parser.add_argument("--phone", type=str, default=None, help="Phone number for Telegram client authentication.")
+    parser.add_argument("--api-id", type=str, default=None, help="Telegram API ID (overrides .env).")
+    parser.add_argument("--api-hash", type=str, default=None, help="Telegram API Hash (overrides .env).")
 
     return parser
 

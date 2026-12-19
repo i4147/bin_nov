@@ -168,11 +168,7 @@ def cmd_wrap(args: argparse.Namespace) -> int:
             if line.strip():
                 block_lines.append(
                     textwrap.fill(
-                        line,
-                        width=width,
-                        break_long_words=False,
-                        break_on_hyphens=False,
-                        replace_whitespace=False,
+                        line, width=width, break_long_words=False, break_on_hyphens=False, replace_whitespace=False
                     )
                 )
             else:

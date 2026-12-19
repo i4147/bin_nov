@@ -36,10 +36,7 @@ def raise_exception(error: OSError) -> None:
     raise error
 
 
-def auto_find_packages(
-    module_name: str,
-    subdirectory: Path = ROOT,
-) -> dict[str, Any]:
+def auto_find_packages(module_name: str, subdirectory: Path = ROOT) -> dict[str, Any]:
     from setuptools import find_packages
 
     package_path = subdirectory / module_name
@@ -47,10 +44,7 @@ def auto_find_packages(
     if subdirectory != ROOT:
         result["package_dir"] = {"": str(subdirectory)}
     if package_path.is_dir():
-        result["packages"] = find_packages(
-            where=str(subdirectory),
-            include=(module_name, f"{module_name}.*"),
-        )
+        result["packages"] = find_packages(where=str(subdirectory), include=(module_name, f"{module_name}.*"))
     elif (subdirectory / f"{module_name}.py").is_file():
         result["py_modules"] = [module_name]
     else:
@@ -59,10 +53,7 @@ def auto_find_packages(
     return result
 
 
-def find_package_data(
-    packages: list[str],
-    package_dirs: dict[str, str] | None = None,
-) -> dict[str, list[str]]:
+def find_package_data(packages: list[str], package_dirs: dict[str, str] | None = None) -> dict[str, list[str]]:
 
     package_dirs = package_dirs or {}
     result: defaultdict[str, list[str]] = defaultdict(list)
@@ -87,10 +78,7 @@ def find_package_data(
     return {package: sorted(set(paths)) for package, paths in result.items()}
 
 
-def get_pep621_metadata(
-    data: dict[str, Any],
-    allow_dynamic: tuple[str, ...] = (),
-) -> dict[str, Any] | None:
+def get_pep621_metadata(data: dict[str, Any], allow_dynamic: tuple[str, ...] = ()) -> dict[str, Any] | None:
 
     if "project" not in data:
         return None
@@ -137,10 +125,7 @@ def handle_flit(data: dict[str, Any]) -> None:
 
     from setuptools import setup
 
-    setup_metadata = get_pep621_metadata(
-        data,
-        allow_dynamic=("version", "description"),
-    )
+    setup_metadata = get_pep621_metadata(data, allow_dynamic=("version", "description"))
     module_name: str | None = None
     if setup_metadata is not None:
         flit_metadata = data.get("tool", {}).get("flit", {}).get("metadata")
@@ -228,39 +213,25 @@ def handle_poetry(data: dict[str, Any]) -> None:
         authors.append(name)
         author_emails.append(address)
     if "packages" not in metadata:
-        canonical_name = re.sub(
-            r"[-.]",
-            "_",
-            metadata["name"].lower(),
-        )
+        canonical_name = re.sub(r"[-.]", "_", metadata["name"].lower())
         try:
             package_args = auto_find_packages(canonical_name)
         except RuntimeError:
-            package_args = auto_find_packages(
-                canonical_name,
-                ROOT / "src",
-            )
+            package_args = auto_find_packages(canonical_name, ROOT / "src")
     else:
-        package_args = {
-            "packages": [],
-            "package_dir": {},
-        }
+        package_args = {"packages": [], "package_dir": {}}
         for package in metadata["packages"]:
             if package.get("format", "") == "sdist":
                 continue
             include = package["include"]
             subdirectory = ROOT / package.get("from", ".")
-            packages = find_packages(
-                where=str(subdirectory),
-                include=(include, f"{include}.*"),
-            )
+            packages = find_packages(where=str(subdirectory), include=(include, f"{include}.*"))
             package_args["packages"].extend(packages)
             if subdirectory != ROOT:
                 for package_name in packages:
                     package_args["package_dir"][package_name] = str(subdirectory / package_name.replace(".", "/"))
     package_args["package_data"] = find_package_data(
-        cast("list[str]", package_args.get("packages", [])),
-        cast("dict[str, str]", package_args.get("package_dir", {})),
+        cast("list[str]", package_args.get("packages", [])), cast("dict[str, str]", package_args.get("package_dir", {}))
     )
     if metadata.get("exclude"):
         msg = "Poetry's exclude option is not implemented"
@@ -268,10 +239,7 @@ def handle_poetry(data: dict[str, Any]) -> None:
     entry_points: defaultdict[str, list[str]] = defaultdict(list)
     for name, target in metadata.get("scripts", {}).items():
         entry_points["console_scripts"].append(f"{name} = {target}")
-    for group_name, group_content in metadata.get(
-        "plugins",
-        {},
-    ).items():
+    for group_name, group_content in metadata.get("plugins", {}).items():
         for name, target in group_content.items():
             entry_points[group_name].append(f"{name} = {target}")
     setup(
@@ -293,10 +261,7 @@ def handle_setuptools(data: dict[str, Any]) -> None:
 
     setup_py = ROOT / "setup.py"
     if setup_py.exists():
-        result = subprocess.run(
-            [sys.executable, str(setup_py), *sys.argv[1:]],
-            check=False,
-        )
+        result = subprocess.run([sys.executable, str(setup_py), *sys.argv[1:]], check=False)
         if result.returncode:
             raise SystemExit(result.returncode)
         return

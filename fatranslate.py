@@ -3,23 +3,22 @@
 """
 Merged Persian/English translation tool.
 
-This single script combines the behavior of:
-  - fa_trans.py      -> `lines` subcommand
-  - tfa.py           -> `words` subcommand with --processes 1 and --output dic.json
-  - trans_fa_mp.py   -> `words` subcommand with --processes 8
+This single script combines the behavior of: - fa_trans.py -> `lines`
+subcommand - tfa.py -> `words` subcommand with --processes 1 and
+--output dic.json - trans_fa_mp.py -> `words` subcommand with
+--processes 8
 
-Dependencies (third-party):
-    pip install deep-translator loguru
+Dependencies (third-party): pip install deep-translator loguru
 
-Usage examples:
-    python fa_translate.py lines input.txt
-    python fa_translate.py words words.txt --output dic.json --processes 1
-    python fa_translate.py words input.txt --processes 8
+Usage examples: python fa_translate.py lines input.txt python
+fa_translate.py words words.txt --output dic.json --processes 1 python
+fa_translate.py words input.txt --processes 8
 
-Original-to-merged mapping:
-    fa_trans.py      -> python fa_translate.py lines <input_file>
-    tfa.py           -> python fa_translate.py words words.txt --output dic.json --processes 1
-    trans_fa_mp.py   -> python fa_translate.py words <input_file> --processes 8
+Original-to-merged mapping: fa_trans.py -> python fa_translate.py
+lines <input_file> tfa.py -> python fa_translate.py words words.txt
+--output dic.json --processes 1 trans_fa_mp.py -> python
+fa_translate.py words <input_file> --processes 8
+
 """
 
 from __future__ import annotations
@@ -89,12 +88,7 @@ def chunk_lines(lines: Sequence[str], max_chars: int) -> list[list[str]]:
 
 
 def translate_with_retry(
-    text: str,
-    source: str,
-    target: str,
-    retries: int,
-    retry_delay: float,
-    context: str = "text",
+    text: str, source: str, target: str, retries: int, retry_delay: float, context: str = "text"
 ) -> str | None:
     translator = GoogleTranslator(source=source, target=target)
 
@@ -105,12 +99,7 @@ def translate_with_retry(
                 return result
         except Exception as exc:
             logger.warning(
-                "Failed {} '{}' (attempt {}/{}): {}",
-                context,
-                text[:50].replace("\n", " "),
-                attempt + 1,
-                retries,
-                exc,
+                "Failed {} '{}' (attempt {}/{}): {}", context, text[:50].replace("\n", " "), attempt + 1, retries, exc
             )
             if attempt < retries - 1:
                 time.sleep(retry_delay)
@@ -118,54 +107,32 @@ def translate_with_retry(
     return None
 
 
-def _translate_chunk_worker(
-    args: tuple[list[str], str, str, int, float],
-) -> tuple[list[str], str | None]:
+def _translate_chunk_worker(args: tuple[list[str], str, str, int, float]) -> tuple[list[str], str | None]:
     lines, source, target, retries, retry_delay = args
     text = "\n".join(lines)
     translated = translate_with_retry(
-        text,
-        source=source,
-        target=target,
-        retries=retries,
-        retry_delay=retry_delay,
-        context="chunk starting with",
+        text, source=source, target=target, retries=retries, retry_delay=retry_delay, context="chunk starting with"
     )
     return lines, translated
 
 
-def _translate_word_worker(
-    args: tuple[str, str, str, int, float],
-) -> tuple[str, str | None]:
+def _translate_word_worker(args: tuple[str, str, str, int, float]) -> tuple[str, str | None]:
     word, source, target, retries, retry_delay = args
     translated = translate_with_retry(
-        word,
-        source=source,
-        target=target,
-        retries=retries,
-        retry_delay=retry_delay,
-        context="word",
+        word, source=source, target=target, retries=retries, retry_delay=retry_delay, context="word"
     )
     return word, translated
 
 
 def translate_chunks(
-    chunks: Sequence[Sequence[str]],
-    source: str,
-    target: str,
-    processes: int,
-    retries: int,
-    retry_delay: float,
+    chunks: Sequence[Sequence[str]], source: str, target: str, processes: int, retries: int, retry_delay: float
 ) -> dict[str, str]:
     translations: dict[str, str] = {}
 
     pool = Pool(processes=processes)
     try:
         async_results = [
-            pool.apply_async(
-                _translate_chunk_worker,
-                ((list(chunk), source, target, retries, retry_delay),),
-            )
+            pool.apply_async(_translate_chunk_worker, ((list(chunk), source, target, retries, retry_delay),))
             for chunk in chunks
         ]
 
@@ -177,10 +144,7 @@ def translate_chunks(
                 continue
 
             if not translated:
-                logger.error(
-                    "Failed to translate chunk starting with: {}",
-                    original_lines[0][:50],
-                )
+                logger.error("Failed to translate chunk starting with: {}", original_lines[0][:50])
                 continue
 
             translated_lines = translated.split("\n")
@@ -190,10 +154,7 @@ def translate_chunks(
                     translations[original_line] = translated_lines[index]
                     logger.info("{} → {}", original_line, translated_lines[index])
                 else:
-                    logger.error(
-                        "Line count mismatch in chunk, missing translation for: {}",
-                        original_line,
-                    )
+                    logger.error("Line count mismatch in chunk, missing translation for: {}", original_line)
     finally:
         pool.close()
         pool.join()
@@ -202,12 +163,7 @@ def translate_chunks(
 
 
 def translate_words(
-    words: Sequence[str],
-    source: str,
-    target: str,
-    processes: int,
-    retries: int,
-    retry_delay: float,
+    words: Sequence[str], source: str, target: str, processes: int, retries: int, retry_delay: float
 ) -> dict[str, str]:
     translations: dict[str, str] = {}
 
@@ -322,11 +278,7 @@ def cmd_words(args: argparse.Namespace) -> int:
         logger.info("No words found in {}", input_path.name)
         return 0
 
-    logger.info(
-        "Loaded {} Persian words. Starting translation with {} workers...",
-        len(words),
-        args.processes,
-    )
+    logger.info("Loaded {} Persian words. Starting translation with {} workers...", len(words), args.processes)
 
     translations = translate_words(
         words=words,
@@ -341,11 +293,7 @@ def cmd_words(args: argparse.Namespace) -> int:
 
     try:
         write_json(output_path, translations)
-        logger.info(
-            "Translation dictionary saved to {} ({} entries)",
-            output_path.name,
-            len(translations),
-        )
+        logger.info("Translation dictionary saved to {} ({} entries)", output_path.name, len(translations))
     except Exception as exc:
         logger.error("Error saving results: {}", exc)
         return 1
@@ -357,57 +305,23 @@ def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         description=(
             "Translate Persian text/word lists to English. Merged from fa_trans.py, tfa.py, and trans_fa_mp.py."
-        ),
+        )
     )
     subparsers = parser.add_subparsers(dest="command")
 
     lines_parser = subparsers.add_parser(
-        "lines",
-        help=("Translate Persian lines in a text file, update the file in place, and write a JSON dictionary."),
+        "lines", help=("Translate Persian lines in a text file, update the file in place, and write a JSON dictionary.")
     )
     lines_parser.add_argument("input_file", type=Path, help="Input text file.")
+    lines_parser.add_argument("--source", default="fa", help="Source language (default: fa).")
+    lines_parser.add_argument("--target", default="en", help="Target language (default: en).")
+    lines_parser.add_argument("-p", "--processes", type=int, default=8, help="Worker processes (default: 8).")
     lines_parser.add_argument(
-        "--source",
-        default="fa",
-        help="Source language (default: fa).",
+        "-r", "--retries", type=int, default=3, help="Translation retries per chunk (default: 3)."
     )
-    lines_parser.add_argument(
-        "--target",
-        default="en",
-        help="Target language (default: en).",
-    )
-    lines_parser.add_argument(
-        "-p",
-        "--processes",
-        type=int,
-        default=8,
-        help="Worker processes (default: 8).",
-    )
-    lines_parser.add_argument(
-        "-r",
-        "--retries",
-        type=int,
-        default=3,
-        help="Translation retries per chunk (default: 3).",
-    )
-    lines_parser.add_argument(
-        "--retry-delay",
-        type=float,
-        default=0.5,
-        help="Seconds between retries (default: 0.5).",
-    )
-    lines_parser.add_argument(
-        "--max-chars",
-        type=int,
-        default=2000,
-        help="Max characters per chunk (default: 2000).",
-    )
-    lines_parser.add_argument(
-        "--json-out",
-        type=Path,
-        default=None,
-        help="JSON output path (default: <input>.json).",
-    )
+    lines_parser.add_argument("--retry-delay", type=float, default=0.5, help="Seconds between retries (default: 0.5).")
+    lines_parser.add_argument("--max-chars", type=int, default=2000, help="Max characters per chunk (default: 2000).")
+    lines_parser.add_argument("--json-out", type=Path, default=None, help="JSON output path (default: <input>.json).")
     lines_parser.add_argument(
         "--no-update",
         action="store_false",
@@ -415,66 +329,24 @@ def build_parser() -> argparse.ArgumentParser:
         default=True,
         help="Do not rewrite the input file; only write the JSON dictionary.",
     )
-    lines_parser.add_argument(
-        "--log-level",
-        default="INFO",
-        help="Log level (default: INFO).",
-    )
+    lines_parser.add_argument("--log-level", default="INFO", help="Log level (default: INFO).")
     lines_parser.set_defaults(func=cmd_lines)
 
-    words_parser = subparsers.add_parser(
-        "words",
-        help="Translate a word list to English and write a JSON dictionary.",
+    words_parser = subparsers.add_parser("words", help="Translate a word list to English and write a JSON dictionary.")
+    words_parser.add_argument(
+        "input_file", nargs="?", type=Path, default=Path("words.txt"), help="Input word list (default: words.txt)."
     )
     words_parser.add_argument(
-        "input_file",
-        nargs="?",
-        type=Path,
-        default=Path("words.txt"),
-        help="Input word list (default: words.txt).",
+        "-o", "--output", type=Path, default=None, help="JSON output path (default: <input>.json)."
     )
+    words_parser.add_argument("--source", default="auto", help="Source language (default: auto).")
+    words_parser.add_argument("--target", default="en", help="Target language (default: en).")
     words_parser.add_argument(
-        "-o",
-        "--output",
-        type=Path,
-        default=None,
-        help="JSON output path (default: <input>.json).",
+        "-p", "--processes", type=int, default=8, help="Worker processes; use 1 for sequential behavior (default: 8)."
     )
-    words_parser.add_argument(
-        "--source",
-        default="auto",
-        help="Source language (default: auto).",
-    )
-    words_parser.add_argument(
-        "--target",
-        default="en",
-        help="Target language (default: en).",
-    )
-    words_parser.add_argument(
-        "-p",
-        "--processes",
-        type=int,
-        default=8,
-        help="Worker processes; use 1 for sequential behavior (default: 8).",
-    )
-    words_parser.add_argument(
-        "-r",
-        "--retries",
-        type=int,
-        default=3,
-        help="Translation retries per word (default: 3).",
-    )
-    words_parser.add_argument(
-        "--retry-delay",
-        type=float,
-        default=0.5,
-        help="Seconds between retries (default: 0.5).",
-    )
-    words_parser.add_argument(
-        "--log-level",
-        default="INFO",
-        help="Log level (default: INFO).",
-    )
+    words_parser.add_argument("-r", "--retries", type=int, default=3, help="Translation retries per word (default: 3).")
+    words_parser.add_argument("--retry-delay", type=float, default=0.5, help="Seconds between retries (default: 0.5).")
+    words_parser.add_argument("--log-level", default="INFO", help="Log level (default: INFO).")
     words_parser.set_defaults(func=cmd_words)
 
     return parser

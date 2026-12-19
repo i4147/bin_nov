@@ -1,30 +1,29 @@
 #!/data/data/com.termux/files/usr/bin/env python
 """
-detect_nonenglish.py — unified multi-backend non-English text detector.
+detect_nonenglish.py — unified multi-backend non-English text
+detector.
 
-Scans files and directories for non-English content using one of several
-pluggable language-detection backends.
+Scans files and directories for non-English content using one of
+several pluggable language-detection backends.
 
-Usage
------
-    python detect_nonenglish.py --backend <name> [options] <path> [<path> ...]
+Usage ----- python detect_nonenglish.py --backend <name> [options]
+<path> [<path> ...]
 
-Backends
---------
-    gcld3           Google's Compact Language Detector v3 (pip: gcld3)
-    pycld2          Compact Language Detector v2 (pip: pycld2)
-    langdetect      Port of Google's language-detection library (pip: langdetect)
-    lingua          High-accuracy language detector (pip: lingua-language-detector)
-    fast_langdetect fast, small language detector (pip: fast-langdetect)
+Backends -------- gcld3 Google's Compact Language Detector v3 (pip:
+gcld3) pycld2 Compact Language Detector v2 (pip: pycld2) langdetect
+Port of Google's language-detection library (pip: langdetect) lingua
+High-accuracy language detector (pip: lingua-language-detector)
+fast_langdetect fast, small language detector (pip: fast-langdetect)
 
-Examples
---------
-    python detect_nonenglish.py --backend langdetect ./src
-    python detect_nonenglish.py --backend lingua -l -o report.json ./src
-    python detect_nonenglish.py --backend gcld3 --min-confidence 0.6 file.py
+Examples -------- python detect_nonenglish.py --backend langdetect
+./src python detect_nonenglish.py --backend lingua -l -o report.json
+./src python detect_nonenglish.py --backend gcld3 --min-confidence 0.6
+file.py
 
 The script writes either a human-readable text report (`*.txt`) or a
-structured JSON report (`*.json`) depending on the chosen output extension.
+structured JSON report (`*.json`) depending on the chosen output
+extension.
+
 """
 
 from __future__ import annotations
@@ -157,11 +156,7 @@ class Gcld3Backend(Backend):
             r = self._det.FindLanguage(text=text[:10_000])
         except Exception:
             return "und", 0.0, False
-        return (
-            (r.language or "und"),
-            float(r.probability or 0.0),
-            bool(r.is_reliable),
-        )
+        return ((r.language or "und"), float(r.probability or 0.0), bool(r.is_reliable))
 
 
 class Pycld2Backend(Backend):
@@ -251,11 +246,7 @@ class FastLangdetectBackend(Backend):
             r = r[0]
         if not isinstance(r, dict):
             return "und", 0.0, False
-        return (
-            str(r.get("lang", "und")).lower(),
-            float(r.get("score", 0.0)),
-            True,
-        )
+        return (str(r.get("lang", "und")).lower(), float(r.get("score", 0.0)), True)
 
 
 BACKEND_REGISTRY: dict[str, type[Backend]] = {
@@ -368,11 +359,7 @@ def _process_file(task: tuple[str, str, bool, float, int]) -> FileResult:
     return result
 
 
-def _discover_files(
-    paths: Sequence[str],
-    extensions: set[str],
-    exclude_dirs: set[str],
-) -> list[Path]:
+def _discover_files(paths: Sequence[str], extensions: set[str], exclude_dirs: set[str]) -> list[Path]:
     found: set[Path] = set()
     for raw in paths:
         p = Path(raw)
@@ -478,35 +465,16 @@ def _build_parser() -> argparse.ArgumentParser:
             "  detect_nonenglish.py --backend gcld3 file1.py file2.md\n"
         ),
     )
+    parser.add_argument("--backend", "-b", choices=sorted(BACKEND_REGISTRY), help="Language-detection backend to use.")
+    parser.add_argument("paths", nargs="*", help="Files and/or directories to scan.")
     parser.add_argument(
-        "--backend",
-        "-b",
-        choices=sorted(BACKEND_REGISTRY),
-        help="Language-detection backend to use.",
+        "-e", "--extensions", nargs="+", default=[], help="Additional file extensions to include (e.g. '.foo .bar')."
     )
     parser.add_argument(
-        "paths",
-        nargs="*",
-        help="Files and/or directories to scan.",
+        "--exclude-dirs", nargs="+", default=[], help="Additional directory names to skip (e.g. 'vendor tmp')."
     )
     parser.add_argument(
-        "-e",
-        "--extensions",
-        nargs="+",
-        default=[],
-        help="Additional file extensions to include (e.g. '.foo .bar').",
-    )
-    parser.add_argument(
-        "--exclude-dirs",
-        nargs="+",
-        default=[],
-        help="Additional directory names to skip (e.g. 'vendor tmp').",
-    )
-    parser.add_argument(
-        "-o",
-        "--output",
-        default=None,
-        help="Output report path. Extension decides the format (.txt/.json).",
+        "-o", "--output", default=None, help="Output report path. Extension decides the format (.txt/.json)."
     )
     parser.add_argument(
         "-f",
@@ -516,10 +484,7 @@ def _build_parser() -> argparse.ArgumentParser:
         help="Force output format (overrides the one inferred from --output).",
     )
     parser.add_argument(
-        "-l",
-        "--detailed",
-        action="store_true",
-        help="Also scan and report each non-English line within files.",
+        "-l", "--detailed", action="store_true", help="Also scan and report each non-English line within files."
     )
     parser.add_argument(
         "--min-confidence",
@@ -540,11 +505,7 @@ def _build_parser() -> argparse.ArgumentParser:
         default=DEFAULT_MAX_BYTES // (1024 * 1024),
         help="Maximum file size in MB to analyse (default: 10).",
     )
-    parser.add_argument(
-        "--list-backends",
-        action="store_true",
-        help="List available backends and exit.",
-    )
+    parser.add_argument("--list-backends", action="store_true", help="List available backends and exit.")
     return parser
 
 
@@ -568,10 +529,7 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     try:
         _get_backend(args.backend)
     except Exception as exc:
-        print(
-            f"error: cannot initialize backend {args.backend!r}: {exc}",
-            file=sys.stderr,
-        )
+        print(f"error: cannot initialize backend {args.backend!r}: {exc}", file=sys.stderr)
         return 2
 
     extensions = set(DEFAULT_EXTENSIONS)
@@ -597,12 +555,7 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
             for future in as_completed(futures):
                 done += 1
                 if done % 25 == 0 or done == total:
-                    print(
-                        f"\rProgress: {done}/{total} files processed",
-                        file=sys.stderr,
-                        end="",
-                        flush=True,
-                    )
+                    print(f"\rProgress: {done}/{total} files processed", file=sys.stderr, end="", flush=True)
                 try:
                     r = future.result()
                 except Exception as exc:  # pragma: no cover

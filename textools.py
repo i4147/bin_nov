@@ -183,10 +183,7 @@ def load_stopwords(source: str, path: Path | None) -> set[str]:
         return set()
     if source == "nltk":
         if not _HAS_NLTK:
-            print(
-                "Warning: nltk not installed; no stopwords will be used.",
-                file=sys.stderr,
-            )
+            print("Warning: nltk not installed; no stopwords will be used.", file=sys.stderr)
             return set()
         try:
             nltk.data.find("corpora/stopwords")
@@ -194,10 +191,7 @@ def load_stopwords(source: str, path: Path | None) -> set[str]:
             nltk.download("stopwords", quiet=True)
         return set(_nltk_stopwords.words("english"))
     if path is None or not path.exists():
-        print(
-            f"Warning: stopwords file {path!r} not found; none loaded.",
-            file=sys.stderr,
-        )
+        print(f"Warning: stopwords file {path!r} not found; none loaded.", file=sys.stderr)
         return set()
     words: set[str] = set()
     with path.open(errors="ignore") as fh:
@@ -208,9 +202,7 @@ def load_stopwords(source: str, path: Path | None) -> set[str]:
     return words
 
 
-def _worker_word_counts(
-    task: tuple[str, int, str, set[str]],
-) -> tuple[str, Counter, str | None]:
+def _worker_word_counts(task: tuple[str, int, str, set[str]]) -> tuple[str, Counter, str | None]:
 
     path_str, min_length, mode, stopwords = task
     try:
@@ -333,11 +325,7 @@ def cmd_words(args: argparse.Namespace) -> int:
             elif args.format == "json":
                 print(json.dumps({path_str: dict(top)}, ensure_ascii=False))
         if args.json:
-            _write_json(
-                args.json,
-                Counter(),
-                with_metadata=False,
-            )
+            _write_json(args.json, Counter(), with_metadata=False)
         return 0
     total: Counter = Counter()
     for _, counter, _ in results:
@@ -462,33 +450,12 @@ def build_parser() -> argparse.ArgumentParser:
             "Count word frequencies. With no positional arguments the current directory is scanned for text files."
         ),
     )
+    p_words.add_argument("files", nargs="*", type=Path, help="Files or directories to analyze (default: cwd scan).")
+    p_words.add_argument("-n", "--top", type=int, default=50, help="Max words to display (default: 50).")
     p_words.add_argument(
-        "files",
-        nargs="*",
-        type=Path,
-        help="Files or directories to analyze (default: cwd scan).",
+        "-m", "--min-count", type=int, default=1, help="Drop words seen fewer than this many times (default: 1)."
     )
-    p_words.add_argument(
-        "-n",
-        "--top",
-        type=int,
-        default=50,
-        help="Max words to display (default: 50).",
-    )
-    p_words.add_argument(
-        "-m",
-        "--min-count",
-        type=int,
-        default=1,
-        help="Drop words seen fewer than this many times (default: 1).",
-    )
-    p_words.add_argument(
-        "-M",
-        "--min-length",
-        type=int,
-        default=3,
-        help="Drop tokens shorter than this (default: 3).",
-    )
+    p_words.add_argument("-M", "--min-length", type=int, default=3, help="Drop tokens shorter than this (default: 3).")
     p_words.add_argument(
         "-t",
         "--tokenize",
@@ -510,12 +477,7 @@ def build_parser() -> argparse.ArgumentParser:
         default=Path("/sdcard/data/stopwords"),
         help="Path used when --stopwords-source=file.",
     )
-    p_words.add_argument(
-        "-p",
-        "--per-file",
-        action="store_true",
-        help="Print top-N per file instead of aggregating.",
-    )
+    p_words.add_argument("-p", "--per-file", action="store_true", help="Print top-N per file instead of aggregating.")
     p_words.add_argument(
         "-f",
         "--format",
@@ -523,19 +485,8 @@ def build_parser() -> argparse.ArgumentParser:
         default="plain",
         help="Output format for aggregate mode (default: plain).",
     )
-    p_words.add_argument(
-        "-j",
-        "--json",
-        type=Path,
-        default=None,
-        help="Also write results to this JSON file.",
-    )
-    p_words.add_argument(
-        "-w",
-        "--with-metadata",
-        action="store_true",
-        help="Wrap JSON output with a metadata block.",
-    )
+    p_words.add_argument("-j", "--json", type=Path, default=None, help="Also write results to this JSON file.")
+    p_words.add_argument("-w", "--with-metadata", action="store_true", help="Wrap JSON output with a metadata block.")
     p_words.set_defaults(func=cmd_words)
     p_chars = sub.add_parser(
         "chars",
@@ -544,10 +495,7 @@ def build_parser() -> argparse.ArgumentParser:
     )
     p_chars.add_argument("file", type=Path, help="Input file.")
     p_chars.add_argument(
-        "-b",
-        "--bytes",
-        action="store_true",
-        help="Also print the file size in bytes (charcount.py behavior).",
+        "-b", "--bytes", action="store_true", help="Also print the file size in bytes (charcount.py behavior)."
     )
     p_chars.set_defaults(func=cmd_chars)
     p_cc = sub.add_parser(
@@ -556,19 +504,9 @@ def build_parser() -> argparse.ArgumentParser:
         description="Scan text files and write their unique characters to a file.",
     )
     p_cc.add_argument(
-        "directory",
-        nargs="?",
-        type=Path,
-        default=Path(),
-        help="Directory to scan (default: current directory).",
+        "directory", nargs="?", type=Path, default=Path(), help="Directory to scan (default: current directory)."
     )
-    p_cc.add_argument(
-        "-o",
-        "--output",
-        type=Path,
-        default=Path("chars.txt"),
-        help="Output file (default: chars.txt).",
-    )
+    p_cc.add_argument("-o", "--output", type=Path, default=Path("chars.txt"), help="Output file (default: chars.txt).")
     p_cc.set_defaults(func=cmd_collect_chars)
     return parser
 

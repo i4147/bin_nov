@@ -102,22 +102,12 @@ def cmd_join(args: argparse.Namespace) -> None:
 
 def cmd_minify(args: argparse.Namespace) -> None:
 
-    cmd = [
-        "cleancss",
-        f"-O{args.level}",
-        "removeDuplicateRules:on",
-        args.input,
-        "-o",
-        args.output,
-    ]
+    cmd = ["cleancss", f"-O{args.level}", "removeDuplicateRules:on", args.input, "-o", args.output]
     try:
         subprocess.run(cmd, check=True)
         print(f"Successfully minified '{args.input}' -> {args.output}")
     except FileNotFoundError:
-        print(
-            "Error: 'cleancss' command not found. Please install it via npm.",
-            file=sys.stderr,
-        )
+        print("Error: 'cleancss' command not found. Please install it via npm.", file=sys.stderr)
         sys.exit(1)
     except subprocess.CalledProcessError as e:
         print(f"Error executing cleancss: {e}", file=sys.stderr)
@@ -132,22 +122,13 @@ def main() -> None:
     parser_join.add_argument("-i", "--input", nargs="+", default=["."], help="Input directories or CSS files")
     parser_join.add_argument("-o", "--output", default="merged.css", help="Output file path")
     parser_join.add_argument(
-        "-f",
-        "--font-dir",
-        default="/sdcard/_static/fonts",
-        help="Local path to rewrite external fonts to",
+        "-f", "--font-dir", default="/sdcard/_static/fonts", help="Local path to rewrite external fonts to"
     )
     parser_join.set_defaults(func=cmd_join)
     parser_minify = subparsers.add_parser("minify", help="Minify CSS files using 'cleancss' utility")
     parser_minify.add_argument("-i", "--input", default="*.css", help="Input glob pattern for CSS files")
     parser_minify.add_argument("-o", "--output", default="merged.css", help="Output file path")
-    parser_minify.add_argument(
-        "-l",
-        "--level",
-        type=int,
-        default=2,
-        help="Optimization level (e.g., 2 for -O2)",
-    )
+    parser_minify.add_argument("-l", "--level", type=int, default=2, help="Optimization level (e.g., 2 for -O2)")
     parser_minify.set_defaults(func=cmd_minify)
     args = parser.parse_args()
     args.func(args)

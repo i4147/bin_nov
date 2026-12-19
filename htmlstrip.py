@@ -4,30 +4,26 @@ htmlstrip.py - unified HTML tag / meta tag remover.
 
 Combines three standalone scripts into one CLI with three subcommands.
 
-Original -> merged mapping
---------------------------
-    remove_tag.py   ->  python htmlstrip.py tag  <tagname> [directory]
-    rmeta.py        ->  python htmlstrip.py meta [directory]
-    strip_tags.py   ->  python htmlstrip.py all  <file> [-w]
+Original -> merged mapping -------------------------- remove_tag.py ->
+python htmlstrip.py tag <tagname> [directory] rmeta.py -> python
+htmlstrip.py meta [directory] strip_tags.py -> python htmlstrip.py all
+<file> [-w]
 
-Examples
---------
-    # Remove every <script> tag from .html/.txt under cwd (BeautifulSoup)
-    python htmlstrip.py tag script
-    python htmlstrip.py tag script ./public --extensions .html .htm .txt
+Examples -------- # Remove every <script> tag from .html/.txt under
+cwd (BeautifulSoup) python htmlstrip.py tag script python htmlstrip.py
+tag script ./public --extensions .html .htm .txt
 
-    # Remove all <meta ...> tags from every .html file under ./site
-    python htmlstrip.py meta ./site
-    python htmlstrip.py meta ./site --pattern '<meta[^>]*name="author"[^>]*>'
+# Remove all <meta ...> tags from every .html file under ./site python
+htmlstrip.py meta ./site python htmlstrip.py meta ./site --pattern
+'<meta[^>]*name="author"[^>]*>'
 
-    # Preview which lines would be stripped from one file (dry-run)
-    python htmlstrip.py all index.html
-    # Do it
-    python htmlstrip.py all index.html -w
+# Preview which lines would be stripped from one file (dry-run) python
+htmlstrip.py all index.html # Do it python htmlstrip.py all index.html
+-w
 
-Dependencies:
-    beautifulsoup4   (required for the 'tag' subcommand)
-    Standard library (regex) is used for 'meta' and 'all'.
+Dependencies: beautifulsoup4 (required for the 'tag' subcommand)
+Standard library (regex) is used for 'meta' and 'all'.
+
 """
 
 from __future__ import annotations
@@ -63,10 +59,7 @@ def _read_text(path: Path) -> str:
         return path.read_text(encoding="latin-1")
 
 
-def _iter_files(
-    root: Path,
-    extensions: Sequence[str],
-) -> Iterable[Path]:
+def _iter_files(root: Path, extensions: Sequence[str]) -> Iterable[Path]:
     exts = tuple(e.lower() if e.startswith(".") else "." + e.lower() for e in extensions)
     for p in root.rglob("*"):
         if p.is_file() and p.suffix.lower() in exts:
@@ -176,10 +169,7 @@ def cmd_meta(args: argparse.Namespace) -> int:
     return 0
 
 
-def _strip_all_tags(
-    source: str,
-    preserve_markers: Sequence[str],
-) -> tuple[str, list[str]]:
+def _strip_all_tags(source: str, preserve_markers: Sequence[str]) -> tuple[str, list[str]]:
     lines = source.split("\n")
     new_lines: list[str] = []
     removed: list[str] = []
@@ -261,12 +251,7 @@ def build_parser() -> argparse.ArgumentParser:
 
     p = sub.add_parser("all", help="Strip every <...> tag from one file (strip_tags.py).")
     p.add_argument("file", help="File to process")
-    p.add_argument(
-        "-w",
-        "--write",
-        action="store_true",
-        help="Write changes in place (default: dry-run)",
-    )
+    p.add_argument("-w", "--write", action="store_true", help="Write changes in place (default: dry-run)")
     p.add_argument(
         "--preserve-marker",
         action="append",

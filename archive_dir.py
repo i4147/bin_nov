@@ -154,12 +154,7 @@ def build_parser() -> argparse.ArgumentParser:
     tgz_parser.add_argument("folder", type=Path, nargs="?", default=Path.cwd())
     tgz_parser.add_argument("-O", "--output", type=Path, default=None)
     tgz_parser.add_argument("-K", "--keep", action="store_true")
-    tgz_parser.add_argument(
-        "-c",
-        "--cleanup-scope",
-        choices=("contents", "folder", "none"),
-        default="contents",
-    )
+    tgz_parser.add_argument("-c", "--cleanup-scope", choices=("contents", "folder", "none"), default="contents")
     tgz_parser.set_defaults(func=run_tgz)
     return parser
 

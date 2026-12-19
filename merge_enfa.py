@@ -56,10 +56,7 @@ def merge_translation_files(base_dir=".", output_file="dic_en_fa.json", failed_f
         if not fa_file.exists():
             print(f"⚠️  Warning: Missing {fa_file.name} for {en_file.name}")
             continue
-        with (
-            open(en_file, "r", encoding="utf-8") as f_en,
-            open(fa_file, "r", encoding="utf-8") as f_fa,
-        ):
+        with open(en_file, "r", encoding="utf-8") as f_en, open(fa_file, "r", encoding="utf-8") as f_fa:
             en_lines = [line.strip() for line in f_en if line.strip()]
             fa_lines = [line.strip() for line in f_fa if line.strip()]
             if len(en_lines) != len(fa_lines):

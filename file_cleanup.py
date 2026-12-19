@@ -4,28 +4,27 @@ file_cleanup.py — unified text/JSON line-cleaning toolkit.
 
 Merges these original scripts into one CLI:
 
-    detect_repeated_lines.py  ->  dedupe-seq
-    samecharlines.py          ->  drop-same-char
-    sonic.py                  ->  sort-dedupe  (+ analyze subcommand)
-    soniq.py                  ->  sort-dedupe --start-line N --end-line M [--quiet]
-    soniq2.py                 ->  sort-dedupe
-    juniq.py                  ->  dedupe-json --key src
-    sort_quotes.py            ->  dedupe-json --key quote --lower --sort-by author
+detect_repeated_lines.py -> dedupe-seq samecharlines.py ->
+drop-same-char sonic.py -> sort-dedupe (+ analyze subcommand) soniq.py
+-> sort-dedupe --start-line N --end-line M [--quiet] soniq2.py ->
+sort-dedupe juniq.py -> dedupe-json --key src sort_quotes.py ->
+dedupe-json --key quote --lower --sort-by author
 
-Usage examples
---------------
-    python file_cleanup.py analyze input.txt
-    python file_cleanup.py sort-dedupe input.txt --report stats.json
-    python file_cleanup.py sort-dedupe input.txt --no-sort --skip-empty
-    python file_cleanup.py sort-dedupe input.txt --start-line 100 --end-line 500 --quiet
-    python file_cleanup.py sort-dedupe input.txt -o out.txt --backup --reverse
-    python file_cleanup.py dedupe-seq mycode.py --dry-run
-    python file_cleanup.py dedupe-seq mycode.py --yes --include-blanks
-    python file_cleanup.py drop-same-char notes.txt
-    python file_cleanup.py dedupe-json data.json --key src
-    python file_cleanup.py dedupe-json quotes.json --key quote --lower --sort-by author
+Usage examples -------------- python file_cleanup.py analyze input.txt
+python file_cleanup.py sort-dedupe input.txt --report stats.json
+python file_cleanup.py sort-dedupe input.txt --no-sort --skip-empty
+python file_cleanup.py sort-dedupe input.txt --start-line 100
+--end-line 500 --quiet python file_cleanup.py sort-dedupe input.txt -o
+out.txt --backup --reverse python file_cleanup.py dedupe-seq mycode.py
+--dry-run python file_cleanup.py dedupe-seq mycode.py --yes
+--include-blanks python file_cleanup.py drop-same-char notes.txt
+python file_cleanup.py dedupe-json data.json --key src python
+file_cleanup.py dedupe-json quotes.json --key quote --lower --sort-by
+author
 
-Third-party packages: none. (Original soniq2.py used loguru; replaced with print.)
+Third-party packages: none.
+(Original soniq2.py used loguru; replaced with print.)
+
 """
 
 from __future__ import annotations
@@ -67,10 +66,7 @@ def read_lines(path: Path, encoding: str = DEFAULT_ENCODING, skip_empty: bool = 
     lines: list[str] = []
     size = path.stat().st_size
     if size > MMAP_THRESHOLD:
-        with (
-            path.open("rb") as f,
-            mmap.mmap(f.fileno(), 0, access=mmap.ACCESS_READ) as mm,
-        ):
+        with path.open("rb") as f, mmap.mmap(f.fileno(), 0, access=mmap.ACCESS_READ) as mm:
             start = 0
             n = len(mm)
             while start < n:
@@ -211,13 +207,7 @@ def cmd_sort_dedupe(args: argparse.Namespace) -> int:
 
     key = (lambda x: x.lower()) if args.case_insensitive else None
     if args.sort:
-        middle = sort_lines(
-            middle,
-            key=key,
-            reverse=args.reverse,
-            chunk_size=args.chunk_size,
-            workers=args.workers,
-        )
+        middle = sort_lines(middle, key=key, reverse=args.reverse, chunk_size=args.chunk_size, workers=args.workers)
 
     removed: list[str] = []
     if args.unique:
@@ -286,10 +276,7 @@ def cmd_sort_dedupe(args: argparse.Namespace) -> int:
 
     if args.report:
         try:
-            Path(args.report).write_text(
-                json.dumps(stats, indent=2, ensure_ascii=False),
-                encoding="utf-8",
-            )
+            Path(args.report).write_text(json.dumps(stats, indent=2, ensure_ascii=False), encoding="utf-8")
             info(f"Report saved: {args.report}")
         except Exception as e:
             err(f"Error saving report: {e}")
@@ -438,10 +425,7 @@ def cmd_dedupe_json(args: argparse.Namespace) -> int:
         info(f"[DRY RUN] {len(data)} → {len(unique)} entries (would remove {len(data) - len(unique)}).")
         return 0
 
-    path.write_text(
-        json.dumps(unique, indent=args.indent, ensure_ascii=False),
-        encoding=args.encoding,
-    )
+    path.write_text(json.dumps(unique, indent=args.indent, ensure_ascii=False), encoding=args.encoding)
     info(f"{path.name}: {len(data)} → {len(unique)} entries ({len(data) - len(unique)} removed).")
     return 0
 
@@ -467,119 +451,54 @@ def build_parser() -> argparse.ArgumentParser:
 
     p = sub.add_parser("analyze", help="Show line statistics for a text file")
     p.add_argument("file", help="Text file to analyze")
-    p.add_argument(
-        "--encoding",
-        default=DEFAULT_ENCODING,
-        help=f"File encoding (default: {DEFAULT_ENCODING})",
-    )
+    p.add_argument("--encoding", default=DEFAULT_ENCODING, help=f"File encoding (default: {DEFAULT_ENCODING})")
     p.set_defaults(func=cmd_analyze)
 
     p = sub.add_parser("sort-dedupe", help="Sort and/or remove duplicate lines in a text file")
     p.add_argument("file", help="Input file")
     p.add_argument("-o", "--output", default=None, help="Output file (default: overwrite input)")
-    p.add_argument(
-        "--sort",
-        dest="sort",
-        action="store_true",
-        default=True,
-        help="Sort lines (default: on)",
-    )
+    p.add_argument("--sort", dest="sort", action="store_true", default=True, help="Sort lines (default: on)")
     p.add_argument("--no-sort", dest="sort", action="store_false", help="Do not sort lines")
     p.add_argument(
-        "--unique",
-        dest="unique",
-        action="store_true",
-        default=True,
-        help="Remove duplicate lines (default: on)",
+        "--unique", dest="unique", action="store_true", default=True, help="Remove duplicate lines (default: on)"
     )
-    p.add_argument(
-        "--no-unique",
-        dest="unique",
-        action="store_false",
-        help="Do not remove duplicates",
-    )
+    p.add_argument("--no-unique", dest="unique", action="store_false", help="Do not remove duplicates")
     p.add_argument("-r", "--reverse", action="store_true", help="Sort in reverse order")
     p.add_argument("-i", "--case-insensitive", action="store_true", help="Case-insensitive sorting")
     p.add_argument("--skip-empty", action="store_true", help="Skip empty lines when reading")
-    p.add_argument(
-        "--start-line",
-        type=int,
-        default=None,
-        help="1-based first line of the range to process (soniq.py)",
-    )
-    p.add_argument(
-        "--end-line",
-        type=int,
-        default=None,
-        help="1-based inclusive last line of the range to process",
-    )
-    p.add_argument(
-        "--backup",
-        action="store_true",
-        help="Create a .bak backup before overwriting input",
-    )
+    p.add_argument("--start-line", type=int, default=None, help="1-based first line of the range to process (soniq.py)")
+    p.add_argument("--end-line", type=int, default=None, help="1-based inclusive last line of the range to process")
+    p.add_argument("--backup", action="store_true", help="Create a .bak backup before overwriting input")
     p.add_argument("--dry-run", action="store_true", help="Preview only — do not modify any files")
     p.add_argument("--report", metavar="PATH", help="Save a JSON report of statistics to PATH")
-    p.add_argument(
-        "-q",
-        "--quiet",
-        action="store_true",
-        help="Only print counts — don't list removed lines",
-    )
+    p.add_argument("-q", "--quiet", action="store_true", help="Only print counts — don't list removed lines")
     p.add_argument(
         "--chunk-size",
         type=int,
         default=DEFAULT_CHUNK_SIZE,
         help=f"External-sort chunk size in lines (default: {DEFAULT_CHUNK_SIZE})",
     )
-    p.add_argument(
-        "--workers",
-        type=int,
-        default=1,
-        help="Worker count for external sort (default: 1)",
-    )
-    p.add_argument(
-        "--encoding",
-        default=DEFAULT_ENCODING,
-        help=f"File encoding (default: {DEFAULT_ENCODING})",
-    )
+    p.add_argument("--workers", type=int, default=1, help="Worker count for external sort (default: 1)")
+    p.add_argument("--encoding", default=DEFAULT_ENCODING, help=f"File encoding (default: {DEFAULT_ENCODING})")
     p.set_defaults(func=cmd_sort_dedupe)
 
     p = sub.add_parser("dedupe-seq", help="Remove sequential (adjacent) duplicate lines")
     p.add_argument("file", help="Input file")
-    p.add_argument(
-        "-n",
-        "--dry-run",
-        action="store_true",
-        help="Preview changes without modifying files",
-    )
-    p.add_argument(
-        "-y",
-        "--yes",
-        action="store_true",
-        help="Auto-confirm removal (skip the interactive prompt)",
-    )
+    p.add_argument("-n", "--dry-run", action="store_true", help="Preview changes without modifying files")
+    p.add_argument("-y", "--yes", action="store_true", help="Auto-confirm removal (skip the interactive prompt)")
     p.add_argument(
         "-b",
         "--include-blanks",
         action="store_true",
         help="Include blank lines in duplicate detection (default: skip blanks)",
     )
-    p.add_argument(
-        "--encoding",
-        default=DEFAULT_ENCODING,
-        help=f"File encoding (default: {DEFAULT_ENCODING})",
-    )
+    p.add_argument("--encoding", default=DEFAULT_ENCODING, help=f"File encoding (default: {DEFAULT_ENCODING})")
     p.set_defaults(func=cmd_dedupe_seq)
 
     p = sub.add_parser("drop-same-char", help="Remove lines made of a single repeated character")
     p.add_argument("file", help="Input file")
     p.add_argument("--dry-run", action="store_true", help="Preview only — do not modify the file")
-    p.add_argument(
-        "--encoding",
-        default=DEFAULT_ENCODING,
-        help=f"File encoding (default: {DEFAULT_ENCODING})",
-    )
+    p.add_argument("--encoding", default=DEFAULT_ENCODING, help=f"File encoding (default: {DEFAULT_ENCODING})")
     p.set_defaults(func=cmd_drop_same_char)
 
     p = sub.add_parser("dedupe-json", help="Deduplicate a JSON list of dicts")
@@ -590,23 +509,12 @@ def build_parser() -> argparse.ArgumentParser:
         help="Field to deduplicate by (default: full-dict identity, as in juniq.py when no --key is given)",
     )
     p.add_argument(
-        "--lower",
-        action="store_true",
-        help="Case-insensitive + strip when comparing keys (sort_quotes.py behavior)",
+        "--lower", action="store_true", help="Case-insensitive + strip when comparing keys (sort_quotes.py behavior)"
     )
     p.add_argument("--sort-by", default=None, help="Sort output entries by this field (lowercased)")
-    p.add_argument(
-        "--indent",
-        type=int,
-        default=2,
-        help="JSON indent when writing output (default: 2)",
-    )
+    p.add_argument("--indent", type=int, default=2, help="JSON indent when writing output (default: 2)")
     p.add_argument("--dry-run", action="store_true", help="Report counts without writing the file")
-    p.add_argument(
-        "--encoding",
-        default=DEFAULT_ENCODING,
-        help=f"File encoding (default: {DEFAULT_ENCODING})",
-    )
+    p.add_argument("--encoding", default=DEFAULT_ENCODING, help=f"File encoding (default: {DEFAULT_ENCODING})")
     p.set_defaults(func=cmd_dedupe_json)
 
     return parser

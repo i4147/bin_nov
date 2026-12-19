@@ -41,10 +41,7 @@ def get_license_kinds() -> set[str]:
     kinds: set[str] = set()
     root = Path(Path(Path(__file__).absolute()).parent).joinpath(os.pardir)
     for license_path in os.listdir(Path(root).joinpath("files")):
-        name = (
-            str(Path(Path(license_path).name).with_suffix("")),
-            Path(Path(license_path).name).suffix,
-        )[0]
+        name = (str(Path(Path(license_path).name).with_suffix("")), Path(Path(license_path).name).suffix)[0]
         kinds.add(name)
     return kinds
 
@@ -140,20 +137,8 @@ def get(author: str | None, year: str, kind: str | None) -> str:
 
 @click.command(help="A license fetcher.")
 @click.option("-a", "--author", nargs=1, help="The name of the author.")
-@click.option(
-    "-y",
-    "--year",
-    nargs=1,
-    default=str(date.today().year),
-    help="The year the program was created in.",
-)
-@click.option(
-    "-k",
-    "--kind",
-    nargs=1,
-    help="The kind of license to fetch.",
-    type=click.Choice(list(LICENSE_KINDS)),
-)
+@click.option("-y", "--year", nargs=1, default=str(date.today().year), help="The year the program was created in.")
+@click.option("-k", "--kind", nargs=1, help="The kind of license to fetch.", type=click.Choice(list(LICENSE_KINDS)))
 def li(author: str | None, year: str, kind: str | None) -> None:
     try:
         result = get(author, year, kind.lower() if kind else None)

@@ -65,10 +65,7 @@ def make_diff(before: str, after: str, name: str) -> str:
 
     output: list[str] = []
     for line in difflib.unified_diff(
-        before.splitlines(keepends=True),
-        after.splitlines(keepends=True),
-        fromfile=f"a/{name}",
-        tofile=f"b/{name}",
+        before.splitlines(keepends=True), after.splitlines(keepends=True), fromfile=f"a/{name}", tofile=f"b/{name}"
     ):
         output.append(line)
         if not line.endswith("\n"):
@@ -287,10 +284,7 @@ def is_python_file(path: Path) -> bool:
         program = Path(words[0]).name
         if program == "env":
             expanded = [part for word in words[1:] for part in shlex.split(word)]
-            program = next(
-                (word for word in expanded if not word.startswith("-") and "=" not in word),
-                "",
-            )
+            program = next((word for word in expanded if not word.startswith("-") and "=" not in word), "")
         return re.fullmatch(r"(?:python|pypy)(?:[23](?:\.\d+)*)?", Path(program).name) is not None
     except ValueError:
         return False
@@ -311,8 +305,7 @@ def excluded(path: Path, root: Path, patterns: tuple[str, ...]) -> bool:
 def normalize_inputs(inputs: list[Path]) -> list[Path]:
 
     paths = sorted(
-        {Path(Path(path.expanduser()).absolute()) for path in inputs},
-        key=lambda path: (len(path.parts), str(path)),
+        {Path(Path(path.expanduser()).absolute()) for path in inputs}, key=lambda path: (len(path.parts), str(path))
     )
     roots: list[Path] = []
     for path in paths:
@@ -447,10 +440,7 @@ def main() -> int:
     parser.add_argument("-c", action="store_true", help="Remove ordinary comments")
     parser.add_argument("-d", action="store_true", help="Remove function/class docstrings")
     parser.add_argument(
-        "-a",
-        "--all",
-        action="store_true",
-        help="Remove all comments/docstrings, including normally preserved ones",
+        "-a", "--all", action="store_true", help="Remove all comments/docstrings, including normally preserved ones"
     )
     parser.add_argument("-r", "--remove-blank-lines", action="store_true")
     parser.add_argument("-D", "--dryrun", "-R", "--dry-run", action="store_true")
@@ -460,47 +450,22 @@ def main() -> int:
     parser.add_argument("-C", "--color", choices=("auto", "always", "never"), default="auto")
     parser.add_argument("-e", "--exclude", action="append", default=[], metavar="GLOB")
     parser.add_argument("-E", "--exclude-dir", action="append", default=[], metavar="NAME")
-    parser.add_argument(
-        "-m",
-        "--max-bytes",
-        type=int,
-        default=1_048_576,
-        help="Per-file input cap (default: 1048576)",
-    )
+    parser.add_argument("-m", "--max-bytes", type=int, default=1_048_576, help="Per-file input cap (default: 1048576)")
     parser.add_argument("-M", "--max-lines", type=int, default=20_000)
     parser.add_argument("-A", "--max-tokens", type=int, default=50_000)
-    parser.add_argument(
-        "-x",
-        "--max-depth",
-        type=int,
-        default=64,
-        help="Maximum traversal depth (default: 64)",
-    )
+    parser.add_argument("-x", "--max-depth", type=int, default=64, help="Maximum traversal depth (default: 64)")
     parser.add_argument("-p", "--report-json", type=Path, help="Stream a JSON report to disk atomically")
     parser.add_argument("-o", "--error-log", type=Path, default=Path("striper_termux.errors.log"))
     parser.add_argument("-l", "--log-file", type=Path)
     parser.add_argument("-L", "--log-level", choices=("DEBUG", "INFO", "WARNING", "ERROR"), default="WARNING")
     parser.add_argument(
-        "-s",
-        "--stripper",
-        choices=("ast", "ts", "cst"),
-        default="cst",
-        help="Stripper backend (default: cst)",
+        "-s", "--stripper", choices=("ast", "ts", "cst"), default="cst", help="Stripper backend (default: cst)"
     )
     group = parser.add_mutually_exclusive_group()
     group.add_argument("-P", "--mp", action="store_true", help="Use multiprocessing.Pool.imap_unordered")
     group.add_argument("-f", "--cf", action="store_true", help="Use concurrent.futures.ProcessPoolExecutor")
     args = parser.parse_intermixed_args()
-    if any(
-        value < 1
-        for value in (
-            args.max_bytes,
-            args.max_lines,
-            args.max_tokens,
-            args.max_depth,
-            MAX_WORKERS,
-        )
-    ):
+    if any(value < 1 for value in (args.max_bytes, args.max_lines, args.max_tokens, args.max_depth, MAX_WORKERS)):
         parser.error("All resource limits and workers must be positive; zero/unlimited is not supported")
     if any(not name or "/" in name or "\\" in name for name in args.exclude_dir):
         parser.error("--exclude-dir requires a directory basename")
@@ -518,12 +483,7 @@ def main() -> int:
             report = StreamingReport(args.report_json)
         outputs = {
             Path(Path(path).absolute())
-            for path in (
-                args.error_log,
-                args.log_file,
-                args.report_json,
-                report.temporary if report else None,
-            )
+            for path in (args.error_log, args.log_file, args.report_json, report.temporary if report else None)
             if path is not None
         }
         skip_dirs = SKIP_DIRS | frozenset(args.exclude_dir)
@@ -552,12 +512,7 @@ def main() -> int:
         remove_blank_lines_flag = args.remove_blank_lines
         paths = list(
             walk_python_files(
-                roots,
-                limits=limits,
-                skip_dirs=skip_dirs,
-                patterns=tuple(args.exclude),
-                outputs=outputs,
-                stats=stats,
+                roots, limits=limits, skip_dirs=skip_dirs, patterns=tuple(args.exclude), outputs=outputs, stats=stats
             )
         )
         total = len(paths)
@@ -601,11 +556,7 @@ def main() -> int:
                     print(colorize_diff(result.diff, color), end="")
                 line = format_line(idx, result.path.name, result.saved)
                 LOGGER.debug(
-                    "{}: modified={}, saved={}, seconds={}",
-                    result.path,
-                    result.modified,
-                    result.saved,
-                    result.elapsed,
+                    "{}: modified={}, saved={}, seconds={}", result.path, result.modified, result.saved, result.elapsed
                 )
             if args.time:
                 line += f"  {result.elapsed:.4f}s"

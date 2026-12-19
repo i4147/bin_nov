@@ -4,18 +4,20 @@ batch_annotate.py — Add OR remove type annotations on Python files.
 
 Two modes:
 
-  annotate (default)  Add annotations using a sibling .pyi stub via LibCST.
-                      A .pyi stub is REQUIRED beside each .py file.
-  remove / --strip    Remove all type annotations (and `# type:` comments)
-                      using tree-sitter. No stub is needed.
+annotate (default) Add annotations using a sibling .pyi stub via
+LibCST.
+A .pyi stub is REQUIRED beside each .py file. remove / --strip Remove
+all type annotations (and `# type:` comments) using tree-sitter.
+No stub is needed.
 
-Merges useful behaviour of:
-  * add_typing.py  -> LibCST ApplyTypeAnnotationsVisitor + typeshed sanitizer,
-                      atomic in-place write, dry-run, diff, future-annotations.
-  * annotate.py    -> ast/compile syntax validation, .bak backup, mypy check.
-  * unnotate.py    -> tree-sitter annotation removal, multi-file/dir/glob
-                      gathering, multiprocessing pool, summary.
-  * create_stub.py / type_hinter.py -> superseded (stub generation is skipped).
+Merges useful behaviour of: * add_typing.py -> LibCST
+ApplyTypeAnnotationsVisitor + typeshed sanitizer, atomic in-place
+write, dry-run, diff, future-annotations. * annotate.py -> ast/compile
+syntax validation, .bak backup, mypy check. * unnotate.py ->
+tree-sitter annotation removal, multi-file/dir/glob gathering,
+multiprocessing pool, summary. * create_stub.py / type_hinter.py ->
+superseded (stub generation is skipped).
+
 """
 
 from __future__ import annotations
@@ -43,10 +45,7 @@ from libcst.codemod.visitors import ApplyTypeAnnotationsVisitor
 class TypeshedSanitizer(cst.CSTTransformer):
     def leave_ImportFrom(self, original_node, updated_node):
         if original_node.module and cst.helpers.get_full_name_for_node(original_node.module) == "_typeshed":
-            return cst.ImportFrom(
-                module=cst.Name("typing"),
-                names=[cst.ImportAlias(name=cst.Name("Any"))],
-            )
+            return cst.ImportFrom(module=cst.Name("typing"), names=[cst.ImportAlias(name=cst.Name("Any"))])
         return updated_node
 
     def leave_Import(self, original_node, updated_node):
@@ -78,10 +77,7 @@ def sanitize_stub_cst(stub_cst: cst.Module) -> cst.Module:
 
 
 def apply_type_annotations(
-    source_code: str,
-    stub_code: str,
-    overwrite_existing: bool = True,
-    use_future_annotations: bool = False,
+    source_code: str, stub_code: str, overwrite_existing: bool = True, use_future_annotations: bool = False
 ) -> str:
     try:
         source_cst = cst.parse_module(source_code)
@@ -416,17 +412,9 @@ def _strip_file(path: Path, options: Options) -> Result:
 def process_file(path_str: str, options: Options) -> Result:
     path = Path(path_str)
     if not path.exists() or not path.is_file():
-        return Result(
-            path=path,
-            error="file not found",
-            mode=("remove" if options.remove else "annotate"),
-        )
+        return Result(path=path, error="file not found", mode=("remove" if options.remove else "annotate"))
     if path.suffix != ".py":
-        return Result(
-            path=path,
-            error="not a .py file",
-            mode=("remove" if options.remove else "annotate"),
-        )
+        return Result(path=path, error="not a .py file", mode=("remove" if options.remove else "annotate"))
 
     result = _strip_file(path, options) if options.remove else _annotate_file(path, options)
     if result.error or not result.changed or options.dry_run:
@@ -512,9 +500,7 @@ def build_parser() -> argparse.ArgumentParser:
         formatter_class=argparse.RawDescriptionHelpFormatter,
     )
     parser.add_argument(
-        "paths",
-        nargs="*",
-        help="Files, directories, or globs to process (default: current directory).",
+        "paths", nargs="*", help="Files, directories, or globs to process (default: current directory)."
     )
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument(
@@ -526,49 +512,22 @@ def build_parser() -> argparse.ArgumentParser:
         help="Remove all type annotations (and `# type:` comments) instead of adding them.",
     )
     parser.add_argument(
-        "-s",
-        "--stub-file",
-        default=None,
-        help="Custom .pyi stub (annotate mode only, single input file only).",
+        "-s", "--stub-file", default=None, help="Custom .pyi stub (annotate mode only, single input file only)."
     )
     parser.add_argument(
-        "--no-overwrite",
-        action="store_true",
-        help="(annotate) Do not overwrite existing type annotations.",
+        "--no-overwrite", action="store_true", help="(annotate) Do not overwrite existing type annotations."
     )
     parser.add_argument(
-        "--future-annotations",
-        action="store_true",
-        help="(annotate) Emit `from __future__ import annotations`.",
+        "--future-annotations", action="store_true", help="(annotate) Emit `from __future__ import annotations`."
     )
+    parser.add_argument("-b", "--backup", action="store_true", help="Write a '<file>.py.bak' backup before modifying.")
+    parser.add_argument("-d", "--diff", action="store_true", help="Show a unified diff for each modified file.")
     parser.add_argument(
-        "-b",
-        "--backup",
-        action="store_true",
-        help="Write a '<file>.py.bak' backup before modifying.",
+        "-n", "--dry-run", action="store_true", help="Report what would change without writing anything."
     )
+    parser.add_argument("-q", "--quiet", action="store_true", help="Suppress normal output (errors are still printed).")
     parser.add_argument(
-        "-d",
-        "--diff",
-        action="store_true",
-        help="Show a unified diff for each modified file.",
-    )
-    parser.add_argument(
-        "-n",
-        "--dry-run",
-        action="store_true",
-        help="Report what would change without writing anything.",
-    )
-    parser.add_argument(
-        "-q",
-        "--quiet",
-        action="store_true",
-        help="Suppress normal output (errors are still printed).",
-    )
-    parser.add_argument(
-        "--validate-compile",
-        action="store_true",
-        help="Also run the built-in compile() on the modified output.",
+        "--validate-compile", action="store_true", help="Also run the built-in compile() on the modified output."
     )
     parser.add_argument(
         "--validate-mypy",
@@ -576,11 +535,7 @@ def build_parser() -> argparse.ArgumentParser:
         help="After writing, run mypy on the updated file (slow, annotate mode).",
     )
     parser.add_argument(
-        "-j",
-        "--jobs",
-        type=int,
-        default=None,
-        help="Number of parallel worker processes (default: min(8, n_files)).",
+        "-j", "--jobs", type=int, default=None, help="Number of parallel worker processes (default: min(8, n_files))."
     )
     return parser
 
@@ -595,10 +550,7 @@ def main(argv: Optional[list[str]] = None) -> int:
         return 1
 
     if args.stub_file and len(files) > 1:
-        print(
-            "Error: --stub-file is only valid with a single input file.",
-            file=sys.stderr,
-        )
+        print("Error: --stub-file is only valid with a single input file.", file=sys.stderr)
         return 2
     if args.stub_file and args.remove:
         print("Error: --stub-file is not valid with --remove.", file=sys.stderr)

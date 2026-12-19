@@ -22,48 +22,13 @@ COMPRESSORS = {}
 def setup_compressors() -> None:
     global COMPRESSORS
     COMPRESSORS = {
-        "zstd": {
-            "ext": ".zst",
-            "tar_ext": "*.tar.zst",
-            "settings": {"level": 22},
-            "available": True,
-        },
-        "xz": {
-            "ext": ".xz",
-            "tar_ext": "*.tar.xz",
-            "settings": {"preset": 9},
-            "available": True,
-        },
-        "py7zr": {
-            "ext": ".7z",
-            "tar_ext": "*.7z",
-            "settings": {"compression_level": 7},
-            "available": True,
-        },
-        "gzip": {
-            "ext": ".gz",
-            "tar_ext": "*.tar.gz",
-            "settings": {"compresslevel": 9},
-            "available": True,
-        },
-        "bz2": {
-            "ext": ".bz2",
-            "tar_ext": "*.tar.bz2",
-            "settings": {"compresslevel": 9},
-            "available": True,
-        },
-        "brotli": {
-            "ext": ".br",
-            "tar_ext": "*.tar.br",
-            "settings": {"quality": 11, "lgwin": 22},
-            "available": True,
-        },
-        "lz4": {
-            "ext": ".lz4",
-            "tar_ext": "*.tar.lz4",
-            "settings": {"compression_level": 12},
-            "available": True,
-        },
+        "zstd": {"ext": ".zst", "tar_ext": "*.tar.zst", "settings": {"level": 22}, "available": True},
+        "xz": {"ext": ".xz", "tar_ext": "*.tar.xz", "settings": {"preset": 9}, "available": True},
+        "py7zr": {"ext": ".7z", "tar_ext": "*.7z", "settings": {"compression_level": 7}, "available": True},
+        "gzip": {"ext": ".gz", "tar_ext": "*.tar.gz", "settings": {"compresslevel": 9}, "available": True},
+        "bz2": {"ext": ".bz2", "tar_ext": "*.tar.bz2", "settings": {"compresslevel": 9}, "available": True},
+        "brotli": {"ext": ".br", "tar_ext": "*.tar.br", "settings": {"quality": 11, "lgwin": 22}, "available": True},
+        "lz4": {"ext": ".lz4", "tar_ext": "*.tar.lz4", "settings": {"compression_level": 12}, "available": True},
     }
 
 
@@ -71,17 +36,7 @@ def should_compress(path: Path, compressor: str) -> bool:
     try:
         if not path.is_file() or path.is_symlink():
             return False
-        compressed_extensions = (
-            ".xz",
-            ".gz",
-            ".bz2",
-            ".br",
-            ".zst",
-            ".7z",
-            ".zip",
-            ".rar",
-            ".lz4",
-        )
+        compressed_extensions = (".xz", ".gz", ".bz2", ".br", ".zst", ".7z", ".zip", ".rar", ".lz4")
         if path.suffix in compressed_extensions:
             return False
         size = path.stat().st_size
@@ -99,19 +54,9 @@ def compress_in_memory(path: Path, out_path: Path, compressor: str) -> bool:
                 cctx = zstd.ZstdCompressor(level=COMPRESSORS["zstd"]["settings"]["level"])
                 f.write(cctx.compress(data))
             elif compressor == "gzip":
-                f.write(
-                    gzip.compress(
-                        data,
-                        compresslevel=COMPRESSORS["gzip"]["settings"]["compresslevel"],
-                    )
-                )
+                f.write(gzip.compress(data, compresslevel=COMPRESSORS["gzip"]["settings"]["compresslevel"]))
             elif compressor == "bz2":
-                f.write(
-                    bz2.compress(
-                        data,
-                        compresslevel=COMPRESSORS["bz2"]["settings"]["compresslevel"],
-                    )
-                )
+                f.write(bz2.compress(data, compresslevel=COMPRESSORS["bz2"]["settings"]["compresslevel"]))
             elif compressor == "brotli":
                 f.write(
                     brotli.compress(
@@ -121,12 +66,7 @@ def compress_in_memory(path: Path, out_path: Path, compressor: str) -> bool:
                     )
                 )
             elif compressor == "lz4":
-                f.write(
-                    lz4.frame.compress(
-                        data,
-                        compression_level=COMPRESSORS["lz4"]["settings"]["compression_level"],
-                    )
-                )
+                f.write(lz4.frame.compress(data, compression_level=COMPRESSORS["lz4"]["settings"]["compression_level"]))
             elif compressor == "xz":
                 import lzma
 
@@ -147,11 +87,7 @@ def compress_chunked(path: Path, out_path: Path, original_size: int, compressor:
     try:
         if compressor == "zstd":
             cctx = zstd.ZstdCompressor(level=COMPRESSORS["zstd"]["settings"]["level"])
-            with (
-                open(path, "rb") as inf,
-                open(out_path, "wb") as outf,
-                cctx.stream_writer(outf) as writer,
-            ):
+            with open(path, "rb") as inf, open(out_path, "wb") as outf, cctx.stream_writer(outf) as writer:
                 while True:
                     chunk = inf.read(CHUNK_SIZE)
                     if not chunk:
@@ -160,11 +96,7 @@ def compress_chunked(path: Path, out_path: Path, original_size: int, compressor:
         elif compressor == "gzip":
             with (
                 open(path, "rb") as inf,
-                gzip.open(
-                    out_path,
-                    "wb",
-                    compresslevel=COMPRESSORS["gzip"]["settings"]["compresslevel"],
-                ) as outf,
+                gzip.open(out_path, "wb", compresslevel=COMPRESSORS["gzip"]["settings"]["compresslevel"]) as outf,
             ):
                 while True:
                     chunk = inf.read(CHUNK_SIZE)
@@ -174,11 +106,7 @@ def compress_chunked(path: Path, out_path: Path, original_size: int, compressor:
         elif compressor == "bz2":
             with (
                 open(path, "rb") as inf,
-                bz2.open(
-                    out_path,
-                    "wb",
-                    compresslevel=COMPRESSORS["bz2"]["settings"]["compresslevel"],
-                ) as outf,
+                bz2.open(out_path, "wb", compresslevel=COMPRESSORS["bz2"]["settings"]["compresslevel"]) as outf,
             ):
                 while True:
                     chunk = inf.read(CHUNK_SIZE)
@@ -205,9 +133,7 @@ def compress_chunked(path: Path, out_path: Path, original_size: int, compressor:
                     if not chunk:
                         break
                     compressed = lz4.frame.compress_chunk(
-                        context,
-                        chunk,
-                        compression_level=COMPRESSORS["lz4"]["settings"]["compression_level"],
+                        context, chunk, compression_level=COMPRESSORS["lz4"]["settings"]["compression_level"]
                     )
                     outf.write(compressed)
         elif compressor == "xz":
@@ -236,11 +162,7 @@ def decompress_file(path: Path, compressor: str) -> bool:
         out_path = path.with_suffix("")
         if compressor == "zstd":
             dctx = zstd.ZstdDecompressor()
-            with (
-                open(path, "rb") as inf,
-                open(out_path, "wb") as outf,
-                dctx.stream_reader(inf) as reader,
-            ):
+            with open(path, "rb") as inf, open(out_path, "wb") as outf, dctx.stream_reader(inf) as reader:
                 while True:
                     chunk = reader.read(CHUNK_SIZE)
                     if not chunk:

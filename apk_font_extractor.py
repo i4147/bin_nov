@@ -1,12 +1,14 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""Extract .ttf, .woff, and .woff2 fonts from APK files recursively.
+"""
+Extract .ttf, .woff, and .woff2 fonts from APK files recursively.
 
 This script scans APK files (or directories of APK files) for embedded
-TrueType (.ttf), WOFF (.woff), and WOFF2 (.woff2) font files. It reads
-each font's metadata using fontTools, renames the font to a canonical
-``Family-Style.ext`` filename, and writes the fonts to an output
-directory. Use a multiprocessing pool of 8 workers to process APKs in
-parallel.
+TrueType (.ttf), WOFF (.woff), and WOFF2 (.woff2) font files.
+It reads each font's metadata using fontTools, renames the font to a
+canonical Family-Style.ext filename, and writes the fonts to an
+output directory.
+Use a multiprocessing pool of 8 workers to process APKs in parallel.
+
 """
 
 from __future__ import annotations
@@ -45,11 +47,7 @@ class APKFontExtractor:
         self.output_dir: Path = Path(output_dir)
         self.output_dir.mkdir(parents=True, exist_ok=True)
         self.processed_fonts: dict[str, Path] = {}
-        print(
-            "Initialized APKFontExtractor output_dir={} workers={}",
-            self.output_dir,
-            WORKERS,
-        )
+        print("Initialized APKFontExtractor output_dir={} workers={}", self.output_dir, WORKERS)
 
     def _find_apk_files(self, paths: list[Path]) -> list[Path]:
         apk_files: list[Path] = []
@@ -75,23 +73,10 @@ class APKFontExtractor:
                     try:
                         font_data: bytes = zip_ref.read(file_info.filename)
                     except Exception as exc:  # noqa: BLE001
-                        logger.warning(
-                            "Failed to read {} from {}: {}",
-                            internal_path,
-                            apk_path.name,
-                            exc,
-                        )
+                        logger.warning("Failed to read {} from {}: {}", internal_path, apk_path.name, exc)
                         continue
-                    fonts.append((
-                        internal_path,
-                        font_data,
-                        internal_path.suffix.lower(),
-                    ))
-                    logger.debug(
-                        "Extracted font candidate: {} from {}",
-                        internal_path,
-                        apk_path.name,
-                    )
+                    fonts.append((internal_path, font_data, internal_path.suffix.lower()))
+                    logger.debug("Extracted font candidate: {} from {}", internal_path, apk_path.name)
         except zipfile.BadZipFile:
             logger.error("Invalid APK file: {}", apk_path)
         except Exception as exc:  # noqa: BLE001
@@ -295,11 +280,7 @@ Examples:
   %(prog)s -o custom_fonts /path/to/apks
         """,
     )
-    parser.add_argument(
-        "inputs",
-        nargs="*",
-        help="Input APK files or directories (default: current directory)",
-    )
+    parser.add_argument("inputs", nargs="*", help="Input APK files or directories (default: current directory)")
     parser.add_argument(
         "-o",
         "--output",
@@ -307,12 +288,7 @@ Examples:
         default=DEFAULT_OUTPUT_DIR,
         help="Output directory for extracted fonts (default: fonts)",
     )
-    parser.add_argument(
-        "-v",
-        "--verbose",
-        action="store_true",
-        help="Enable verbose logging",
-    )
+    parser.add_argument("-v", "--verbose", action="store_true", help="Enable verbose logging")
     return parser.parse_args()
 
 

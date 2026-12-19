@@ -1,11 +1,12 @@
 #!/data/data/com.termux/files/usr/bin/env python
 
 """
-Sync local-plugins.lua with actual plugin directories under ~/projects/lua
-- Removes entries whose `dir` no longer exists
-- Adds new directories found in the projects folder
-- Ensures every plugin has a `name` field
-- Phase 2: report plugins that also exist in LazyVim install path
+Sync local-plugins.lua with actual plugin directories under
+~/projects/lua - Removes entries whose `dir` no longer exists - Adds
+new directories found in the projects folder - Ensures every plugin
+has a `name` field - Phase 2: report plugins that also exist in
+LazyVim install path
+
 """
 
 from __future__ import annotations
@@ -56,11 +57,7 @@ def parse_existing(content: str) -> list[dict]:
         lazy_match = re.search(r"lazy\s*=\s*(true|false)", body)
         lazy = True if not lazy_match else lazy_match.group(1) == "true"
 
-        plugins.append({
-            "dir": dir_path,
-            "name": name,
-            "lazy": lazy,
-        })
+        plugins.append({"dir": dir_path, "name": name, "lazy": lazy})
 
     return plugins
 
@@ -75,11 +72,7 @@ def find_project_plugins() -> list[dict]:
     for entry in sorted(PROJECTS_DIR.iterdir()):
         if entry.is_dir() and not entry.name.startswith("."):
             rel_dir = f"~/projects/lua/{entry.name}"
-            plugins.append({
-                "dir": rel_dir,
-                "name": entry.name,
-                "lazy": True,
-            })
+            plugins.append({"dir": rel_dir, "name": entry.name, "lazy": True})
     return plugins
 
 
@@ -163,11 +156,7 @@ def main() -> None:
             if name in disk_plugins:
                 kept.append(disk_plugins[name])
             else:
-                kept.append({
-                    "dir": p["dir"],
-                    "name": name,
-                    "lazy": p["lazy"],
-                })
+                kept.append({"dir": p["dir"], "name": name, "lazy": p["lazy"]})
         else:
             removed.append(p.get("name") or p["dir"])
 

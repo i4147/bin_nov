@@ -1,8 +1,12 @@
 #!/data/data/com.termux/files/usr/bin/env python
 
-"""Move files belonging to installed packages into ~/tmp/pkgs/<package>.
+"""
+Move files belonging to installed packages into ~/tmp/pkgs/<package>.
 
-Run from inside site-packages; accepts package names, wildcards or `all`, preserves the site-packages layout, and can move or delete emptied source directories. --dry-run previews.
+Run from inside site-packages; accepts package names, wildcards or
+`all`, preserves the site-packages layout, and can move or delete
+emptied source directories. --dry-run previews.
+
 """
 
 from __future__ import annotations
@@ -127,12 +131,7 @@ def select_packages(
             selected[exact[0].canonical_name] = exact[0]
             continue
 
-        close_matches = get_close_matches(
-            normalized_pattern,
-            normalized_names,
-            n=8,
-            cutoff=0.45,
-        )
+        close_matches = get_close_matches(normalized_pattern, normalized_names, n=8, cutoff=0.45)
         matched_names = [
             display_name
             for display_name, normalized in zip(display_names, normalized_names)
@@ -159,10 +158,7 @@ def read_record(record_file: Path, site_packages: Path) -> Iterator[tuple[Path, 
             try:
                 relative_path = source.resolve(strict=False).relative_to(site_packages.resolve(strict=False))
             except ValueError:
-                logger.warning(
-                    "RECORD path is outside site-packages; preserving basename only: {}",
-                    source,
-                )
+                logger.warning("RECORD path is outside site-packages; preserving basename only: {}", source)
                 relative_path = Path(source.name)
             yield source, relative_path
 
@@ -240,20 +236,11 @@ def move_package(
         if not dry_run:
             destination_root.mkdir(parents=True, exist_ok=True)
     except OSError as error:
-        logger.error(
-            "Could not create destination directory {}: {}",
-            destination_root,
-            error,
-        )
+        logger.error("Could not create destination directory {}: {}", destination_root, error)
         result.failed += 1
         return result
 
-    logger.info(
-        "Processing {} {} -> {}",
-        package.display_name,
-        package.version,
-        destination_root,
-    )
+    logger.info("Processing {} {} -> {}", package.display_name, package.version, destination_root)
 
     try:
         entries = list(read_record(package.record_file, site_packages))
@@ -295,10 +282,7 @@ def move_package(
             if destination.exists():
                 if not overwrite:
                     result.failed += 1
-                    logger.error(
-                        "Destination already exists and --overwrite was not supplied: {}",
-                        destination,
-                    )
+                    logger.error("Destination already exists and --overwrite was not supplied: {}", destination)
                     continue
                 logger.warning("Overwriting existing file: {}", destination)
             elif not overwrite:
@@ -323,10 +307,7 @@ def move_package(
             logger.error("Failed to move {}: {}", source, error)
 
     if cleanup_empty_dirs:
-        result.removed_dirs = remove_empty_directories(
-            candidate_dirs,
-            dry_run=dry_run,
-        )
+        result.removed_dirs = remove_empty_directories(candidate_dirs, dry_run=dry_run)
 
     logger.info(
         "Finished {}: moved={}, skipped .pyc/.pyo={}, "
@@ -401,10 +382,7 @@ def build_parser() -> argparse.ArgumentParser:
         ),
     )
     parser.add_argument(
-        "-O",
-        "--overwrite",
-        action="store_true",
-        help="Overwrite files that already exist in the destination.",
+        "-O", "--overwrite", action="store_true", help="Overwrite files that already exist in the destination."
     )
     parser.add_argument(
         "-k",
@@ -419,17 +397,9 @@ def build_parser() -> argparse.ArgumentParser:
         default=Path.cwd(),
         help=("Site-packages directory containing the packages. Defaults to the current working directory."),
     )
+    parser.add_argument("-v", "--verbose", action="store_true", help="Enable debug logging.")
     parser.add_argument(
-        "-v",
-        "--verbose",
-        action="store_true",
-        help="Enable debug logging.",
-    )
-    parser.add_argument(
-        "-l",
-        "--log-file",
-        type=Path,
-        help="Optional log file path, for example ~/tmp/pkgs/move_pkg.log.",
+        "-l", "--log-file", type=Path, help="Optional log file path, for example ~/tmp/pkgs/move_pkg.log."
     )
     return parser
 
@@ -447,13 +417,7 @@ def configure_logging(verbose: bool, log_file: Path | None) -> None:
     if log_file is not None:
         log_file = log_file.expanduser()
         log_file.parent.mkdir(parents=True, exist_ok=True)
-        logger.add(
-            str(log_file),
-            level="DEBUG",
-            rotation="10 MB",
-            retention=5,
-            enqueue=True,
-        )
+        logger.add(str(log_file), level="DEBUG", rotation="10 MB", retention=5, enqueue=True)
 
 
 def main(argv: Sequence[str] | None = None) -> int:

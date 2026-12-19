@@ -4,39 +4,36 @@ binarytoolkit.py — unified binary / executable utility toolkit.
 
 Merges four scripts that each manipulate binary / shared-object files:
 
-    binortxt.py      -> sort
-    binsanity.py     -> sanity
-    soverify.py      -> verify-so
-    stripsofiles.py  -> strip {size,ext,exclude,retry}
+binortxt.py -> sort binsanity.py -> sanity soverify.py -> verify-so
+stripsofiles.py -> strip {size,ext,exclude,retry}
 
-Usage examples
---------------
-    # Move every non-text file in ./downloads into ./downloads/binary/
-    python binarytoolkit.py sort ./downloads
+Usage examples -------------- # Move every non-text file in
+./downloads into ./downloads/binary/ python binarytoolkit.py sort
+./downloads
 
-    # Test every ELF executable under cwd; failed ones go to ./err/
-    python binarytoolkit.py sanity . --workers 4
+# Test every ELF executable under cwd; failed ones go to ./err/ python
+binarytoolkit.py sanity . --workers 4
 
-    # Verify every .so under /usr/lib loads via ctypes
-    python binarytoolkit.py verify-so /usr/lib --verbose
+# Verify every .so under /usr/lib loads via ctypes python
+binarytoolkit.py verify-so /usr/lib --verbose
 
-    # Strip .so files >= 2 MB, verifying each still loads afterwards
-    python binarytoolkit.py strip size /data/lib --min-mb 2.0
+# Strip .so files >= 2 MB, verifying each still loads afterwards
+python binarytoolkit.py strip size /data/lib --min-mb 2.0
 
-    # Strip specific extensions
-    python binarytoolkit.py strip ext ./lib --extensions .so .so.1
+# Strip specific extensions python binarytoolkit.py strip ext ./lib
+--extensions .so .so.1
 
-    # Strip everything except files matching test/debug/profile
-    python binarytoolkit.py strip exclude ./lib
+# Strip everything except files matching test/debug/profile python
+binarytoolkit.py strip exclude ./lib
 
-    # Strip with up to 5 retries on failure
-    python binarytoolkit.py strip retry ./lib --max-retries 5
+# Strip with up to 5 retries on failure python binarytoolkit.py strip
+retry ./lib --max-retries 5
 
-Dependencies
-------------
-Standard library only. Optional external binaries:
-  * ``nm``    (binutils) — richer symbol reporting in ``verify-so``
-  * ``strip`` (binutils) — required by ``strip`` subcommand
+Dependencies ------------ Standard library only.
+Optional external binaries: * nm (binutils) — richer symbol
+reporting in verify-so * strip (binutils) — required by
+strip subcommand
+
 """
 
 from __future__ import annotations
@@ -78,13 +75,7 @@ MISSING_LIB_PATTERNS = (
 
 PROBE_ARGS = ("--help", "-h", "--version", "-v", "--info")
 
-_ANSI = {
-    "red": "\033[31m",
-    "green": "\033[32m",
-    "yellow": "\033[33m",
-    "cyan": "\033[36m",
-    "reset": "\033[0m",
-}
+_ANSI = {"red": "\033[31m", "green": "\033[32m", "yellow": "\033[33m", "cyan": "\033[36m", "reset": "\033[0m"}
 
 
 def cprint(msg: str, color: Optional[str] = None) -> None:
@@ -430,23 +421,11 @@ def cmd_verify_so(args: argparse.Namespace) -> int:
 
 
 class SoStripper:
-    def __init__(
-        self,
-        strip_cmd: str = "strip",
-        verify_ctypes: bool = True,
-        verbose: bool = False,
-    ) -> None:
+    def __init__(self, strip_cmd: str = "strip", verify_ctypes: bool = True, verbose: bool = False) -> None:
         self.strip_cmd = strip_cmd
         self.verify_ctypes = verify_ctypes
         self.verbose = verbose
-        self.stats = {
-            "total": 0,
-            "success": 0,
-            "failed": 0,
-            "skipped": 0,
-            "verified": 0,
-            "bytes_saved": 0,
-        }
+        self.stats = {"total": 0, "success": 0, "failed": 0, "skipped": 0, "verified": 0, "bytes_saved": 0}
 
     def process_file(self, path: Path) -> dict:
         self.stats["total"] += 1
@@ -474,10 +453,7 @@ class SoStripper:
 
         try:
             proc = subprocess.run(
-                [self.strip_cmd, "--strip-unneeded", str(path)],
-                capture_output=True,
-                text=True,
-                timeout=60,
+                [self.strip_cmd, "--strip-unneeded", str(path)], capture_output=True, text=True, timeout=60
             )
             if proc.returncode != 0:
                 self._restore(backup, path)
@@ -590,32 +566,15 @@ class SoStripper:
 
 
 def _strip_common_args(p: argparse.ArgumentParser) -> None:
-    p.add_argument(
-        "directory",
-        nargs="?",
-        default=".",
-        help="Root directory to scan (default: cwd)",
-    )
-    p.add_argument(
-        "--strip-cmd",
-        default="strip",
-        help="Strip executable to invoke (default: strip)",
-    )
+    p.add_argument("directory", nargs="?", default=".", help="Root directory to scan (default: cwd)")
+    p.add_argument("--strip-cmd", default="strip", help="Strip executable to invoke (default: strip)")
     p.add_argument("-v", "--verbose", action="store_true", help="Print per-file progress")
-    p.add_argument(
-        "--no-verify",
-        action="store_true",
-        help="Skip ctypes verification after stripping",
-    )
+    p.add_argument("--no-verify", action="store_true", help="Skip ctypes verification after stripping")
 
 
 def cmd_strip(args: argparse.Namespace) -> int:
     root = Path(args.directory).resolve()
-    stripper = SoStripper(
-        strip_cmd=args.strip_cmd,
-        verify_ctypes=not args.no_verify,
-        verbose=args.verbose,
-    )
+    stripper = SoStripper(strip_cmd=args.strip_cmd, verify_ctypes=not args.no_verify, verbose=args.verbose)
 
     if args.strip_mode == "size":
         stripper.strip_by_size(root, args.min_mb)
@@ -634,8 +593,7 @@ def cmd_strip(args: argparse.Namespace) -> int:
 
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
-        prog="binarytoolkit.py",
-        description="Unified toolkit: move, sanity-check, verify and strip binaries.",
+        prog="binarytoolkit.py", description="Unified toolkit: move, sanity-check, verify and strip binaries."
     )
     sub = parser.add_subparsers(dest="command", required=False)
 
@@ -650,33 +608,17 @@ def build_parser() -> argparse.ArgumentParser:
     p_sanity.add_argument("directory", nargs="?", default=".", help="Directory to scan (default: cwd)")
     p_sanity.add_argument("--err-dir", default="err", help="Folder for failed binaries (default: err)")
     p_sanity.add_argument(
-        "--report",
-        default=str(Path.home() / "tmp" / "err"),
-        help="Report file path (default: ~/tmp/err)",
+        "--report", default=str(Path.home() / "tmp" / "err"), help="Report file path (default: ~/tmp/err)"
     )
     p_sanity.add_argument("--workers", type=int, default=0, help="Thread pool size (0 = CPU count)")
-    p_sanity.add_argument(
-        "--timeout",
-        type=float,
-        default=2.0,
-        help="Per-probe timeout in seconds (default: 2.0)",
-    )
+    p_sanity.add_argument("--timeout", type=float, default=2.0, help="Per-probe timeout in seconds (default: 2.0)")
     p_sanity.set_defaults(func=cmd_sanity)
 
     p_ver = sub.add_parser("verify-so", help="Verify .so files load via ctypes")
     p_ver.add_argument("paths", nargs="*", help="Files or directories (default: cwd, *.so only)")
-    p_ver.add_argument(
-        "--log-file",
-        default=str(Path.home() / "tmp" / "apps" / "soverify.log"),
-        help="Log file path",
-    )
+    p_ver.add_argument("--log-file", default=str(Path.home() / "tmp" / "apps" / "soverify.log"), help="Log file path")
     p_ver.add_argument("--symbols", action="store_true", help="Also count symbols via nm")
-    p_ver.add_argument(
-        "--timeout",
-        type=float,
-        default=10.0,
-        help="nm timeout in seconds (default: 10)",
-    )
+    p_ver.add_argument("--timeout", type=float, default=10.0, help="nm timeout in seconds (default: 10)")
     p_ver.add_argument("-v", "--verbose", action="store_true")
     p_ver.set_defaults(func=cmd_verify_so)
 
@@ -688,30 +630,17 @@ def build_parser() -> argparse.ArgumentParser:
     _strip_common_args(p_size)
 
     p_ext = strip_sub.add_parser("ext", help="Strip by extension list")
-    p_ext.add_argument(
-        "--extensions",
-        nargs="+",
-        default=[".so", ".so.1", ".so.6"],
-        help="Extensions to match",
-    )
+    p_ext.add_argument("--extensions", nargs="+", default=[".so", ".so.1", ".so.6"], help="Extensions to match")
     _strip_common_args(p_ext)
 
     p_exc = strip_sub.add_parser("exclude", help="Strip, excluding patterns")
     p_exc.add_argument(
-        "--patterns",
-        nargs="+",
-        default=["test", "debug", "profile"],
-        help="Filename substrings to exclude",
+        "--patterns", nargs="+", default=["test", "debug", "profile"], help="Filename substrings to exclude"
     )
     _strip_common_args(p_exc)
 
     p_ret = strip_sub.add_parser("retry", help="Strip with retry on failure")
-    p_ret.add_argument(
-        "--max-retries",
-        type=int,
-        default=3,
-        help="Maximum attempts per file (default: 3)",
-    )
+    p_ret.add_argument("--max-retries", type=int, default=3, help="Maximum attempts per file (default: 3)")
     _strip_common_args(p_ret)
 
     p_strip.set_defaults(func=cmd_strip)

@@ -1,40 +1,40 @@
 #!/data/data/com.termux/files/usr/bin/env python
 """
-compress_tool.py — unified multi-algorithm compression / decompression CLI.
+compress_tool.py — unified multi-algorithm compression / decompression
+CLI.
 
 Merges three previously independent scripts:
 
-    * bzr.py    — bzip2 compression / decompression with tar support
-    * gzr.py    — gzip  compression / decompression with tar support
-    * gziper.py — recursive gzip file compression with a summary table
+* bzr.py — bzip2 compression / decompression with tar support * gzr.py
+— gzip compression / decompression with tar support * gziper.py —
+recursive gzip file compression with a summary table
 
 Original-script → merged-CLI mapping
-------------------------------------
-    bzr.py      →  python compress_tool.py bz2         [paths...]   # compress
-                   python compress_tool.py bz2  -d     [paths...]   # decompress
+------------------------------------ bzr.py → python compress_tool.py
+bz2 [paths...] # compress python compress_tool.py bz2 -d [paths...] #
+decompress
 
-    gzr.py      →  python compress_tool.py gz          [paths...]   # compress
-                   python compress_tool.py gz   -d     [paths...]   # decompress
+gzr.py → python compress_tool.py gz [paths...] # compress python
+compress_tool.py gz -d [paths...] # decompress
 
-    gziper.py   →  python compress_tool.py gzip-files  [dirs...]    # compress only
+gziper.py → python compress_tool.py gzip-files [dirs...] # compress
+only
 
-Usage examples
---------------
-    # Same as running `bzr.py` (no args): compress everything in the cwd
-    python compress_tool.py bz2
+Usage examples -------------- # Same as running `bzr.py` (no args):
+compress everything in the cwd python compress_tool.py bz2
 
-    # Decompress every *.bz2 / *.tar.bz2 in the cwd
-    python compress_tool.py bz2 -d
+# Decompress every *.bz2 / *.tar.bz2 in the cwd python
+compress_tool.py bz2 -d
 
-    # Same as running `gzr.py` on the current directory
-    python compress_tool.py gz
+# Same as running `gzr.py` on the current directory python
+compress_tool.py gz
 
-    # Same as running `gziper.py` on two dirs with extra exclusions
-    python compress_tool.py gzip-files ./src ./docs -e .pdf .jpg
+# Same as running `gziper.py` on two dirs with extra exclusions python
+compress_tool.py gzip-files ./src ./docs -e .pdf .jpg
 
-Dependencies
-------------
-    loguru  (third-party; the original scripts already required it)
+Dependencies ------------ loguru (third-party; the original scripts
+already required it)
+
 """
 
 from __future__ import annotations
@@ -471,11 +471,7 @@ class Tool:
 
 
 def run_gzip_files(
-    directories: Sequence[Path],
-    excludes: Sequence[str],
-    workers: int,
-    chunk_size: int,
-    level: int,
+    directories: Sequence[Path], excludes: Sequence[str], workers: int, chunk_size: int, level: int
 ) -> int:
     exclude_set: set[str] = set(EXCLUDE_GZIPER)
     for e in excludes:
@@ -561,17 +557,9 @@ def run_gzip_files(
 
 def _add_pool_options(sp: argparse.ArgumentParser, algo_default_level: int, chunk_default: int) -> None:
     sp.add_argument("-d", "--decompress", action="store_true", help="Decompress instead of compress")
+    sp.add_argument("-c", "--compress", action="store_true", help="Explicitly select compression (default)")
     sp.add_argument(
-        "-c",
-        "--compress",
-        action="store_true",
-        help="Explicitly select compression (default)",
-    )
-    sp.add_argument(
-        "paths",
-        nargs="*",
-        type=Path,
-        help="Files or directories to process (default: current working directory)",
+        "paths", nargs="*", type=Path, help="Files or directories to process (default: current working directory)"
     )
     sp.add_argument(
         "-w",
@@ -581,11 +569,7 @@ def _add_pool_options(sp: argparse.ArgumentParser, algo_default_level: int, chun
         help=f"Parallel worker processes (default: {DEFAULT_WORKERS})",
     )
     sp.add_argument(
-        "-l",
-        "--level",
-        type=int,
-        default=algo_default_level,
-        help=f"Compression level (default: {algo_default_level})",
+        "-l", "--level", type=int, default=algo_default_level, help=f"Compression level (default: {algo_default_level})"
     )
     sp.add_argument(
         "--chunk-size",
@@ -630,18 +614,9 @@ def build_parser() -> argparse.ArgumentParser:
     _add_pool_options(gz_p, DEFAULT_GZ_LEVEL, DEFAULT_CHUNK_SIZE)
 
     gf_p = sub.add_parser("gzip-files", help="recursive gzip on files only (gziper.py)")
+    gf_p.add_argument("directories", nargs="*", type=Path, help="Directories to walk recursively (default: '.')")
     gf_p.add_argument(
-        "directories",
-        nargs="*",
-        type=Path,
-        help="Directories to walk recursively (default: '.')",
-    )
-    gf_p.add_argument(
-        "-e",
-        "--exclude",
-        nargs="+",
-        default=[],
-        help="Additional file extensions to exclude (e.g. .pdf .jpg)",
+        "-e", "--exclude", nargs="+", default=[], help="Additional file extensions to exclude (e.g. .pdf .jpg)"
     )
     gf_p.add_argument(
         "-w",

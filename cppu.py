@@ -6,19 +6,7 @@ from pathlib import Path
 
 from dh import cprint, fsz, get_files, gsz, mpf, rrs, runcmd
 
-EXT = [
-    ".java",
-    ".c",
-    ".cpp",
-    ".cxx",
-    ".cc",
-    ".h",
-    ".hh",
-    ".hpp",
-    ".hxx",
-    ".js",
-    ".json",
-]
+EXT = [".java", ".c", ".cpp", ".cxx", ".cc", ".h", ".hh", ".hpp", ".hxx", ".js", ".json"]
 
 
 def process_file(path):

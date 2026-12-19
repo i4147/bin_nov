@@ -31,10 +31,8 @@ def write_shell_copy(script_path: Path, src_root: Path, dst_root: Path, only_dir
             dst_file = dst_root / f
             src_file = src_root / f
             parent = dst_file.parent
-            sh.write(
-                f"""mkdir -p {shlex.quote(str(parent))} && cp -a {shlex.quote(str(src_file))} {shlex.quote(str(dst_file))}
-"""
-            )
+            sh.write(f"""mkdir -p {shlex.quote(str(parent))} && cp -a {shlex.quote(str(src_file))} {shlex.quote(str(dst_file))}
+""")
     st = script_path.stat()
     script_path.chmod(st.st_mode | stat.S_IXUSR | stat.S_IXGRP | stat.S_IXOTH)
 

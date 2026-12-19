@@ -10,11 +10,7 @@ TERMUX_SHEBANGS = {
     "bash": "#!/data/data/com.termux/files/usr/bin/bash",
     "sh": "#!/data/data/com.termux/files/usr/bin/sh",
 }
-SCRIPT_DIRS = {
-    Path.home() / "bin",
-    Path.home() / "bashbin",
-    Path.home() / ".local" / "bin",
-}
+SCRIPT_DIRS = {Path.home() / "bin", Path.home() / "bashbin", Path.home() / ".local" / "bin"}
 
 
 def get_clipboard_content() -> str:

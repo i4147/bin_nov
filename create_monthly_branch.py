@@ -17,19 +17,11 @@ def get_branch_name() -> str:
 
 def branch_exists(branch_name: str) -> bool:
     try:
-        result = subprocess.run(
-            ["git", "branch", "--list", branch_name],
-            cwd=REPO_PATH,
-            capture_output=True,
-            text=True,
-        )
+        result = subprocess.run(["git", "branch", "--list", branch_name], cwd=REPO_PATH, capture_output=True, text=True)
         if branch_name in result.stdout:
             return True
         result = subprocess.run(
-            ["git", "ls-remote", "--heads", "origin", branch_name],
-            cwd=REPO_PATH,
-            capture_output=True,
-            text=True,
+            ["git", "ls-remote", "--heads", "origin", branch_name], cwd=REPO_PATH, capture_output=True, text=True
         )
         return f"refs/heads/{branch_name}" in result.stdout
     except Exception:
@@ -44,31 +36,11 @@ def create_monthly_branch() -> bool:
         return True
     try:
         subprocess.run(["git", "fetch", "--all"], cwd=REPO_PATH, check=True, capture_output=True)
-        subprocess.run(
-            ["git", "checkout", MAIN_BRANCH],
-            cwd=REPO_PATH,
-            check=True,
-            capture_output=True,
-        )
+        subprocess.run(["git", "checkout", MAIN_BRANCH], cwd=REPO_PATH, check=True, capture_output=True)
         subprocess.run(["git", "pull"], cwd=REPO_PATH, check=True, capture_output=True)
-        subprocess.run(
-            ["git", "checkout", "-b", branch_name],
-            cwd=REPO_PATH,
-            check=True,
-            capture_output=True,
-        )
-        subprocess.run(
-            ["git", "push", "-u", "origin", branch_name],
-            cwd=REPO_PATH,
-            check=True,
-            capture_output=True,
-        )
-        subprocess.run(
-            ["git", "checkout", MAIN_BRANCH],
-            cwd=REPO_PATH,
-            check=True,
-            capture_output=True,
-        )
+        subprocess.run(["git", "checkout", "-b", branch_name], cwd=REPO_PATH, check=True, capture_output=True)
+        subprocess.run(["git", "push", "-u", "origin", branch_name], cwd=REPO_PATH, check=True, capture_output=True)
+        subprocess.run(["git", "checkout", MAIN_BRANCH], cwd=REPO_PATH, check=True, capture_output=True)
         print(f"✓ Created and pushed branch: {branch_name}")
         return True
     except subprocess.CalledProcessError as e:

@@ -23,10 +23,7 @@ def check_dist_info_safely(dist_info_path):
             with open(top_level_path, encoding="utf-8") as tlf:
                 top_levels = [line.strip() for line in tlf if line.strip()]
                 if len(top_levels) > 1:
-                    return (
-                        True,
-                        f"Multi-folder package detected ({', '.join(top_levels)})",
-                    )
+                    return (True, f"Multi-folder package detected ({', '.join(top_levels)})")
         except Exception as e:
             print(f"  Warning: Couldn't read top_level.txt for {dist_info_path.name}: {e}")
     record_path = dist_info_path / "RECORD"

@@ -1,19 +1,23 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""Generate a Python script that recursively removes comments and docstrings from Python files.
+"""
+Generate a Python script that recursively removes comments and
+docstrings from Python files.
 
-The script should:
-- Walk files/directories given on the command line (or current directory by default).
-- Skip .git and __pycache__ directories, and symlinks.
-- Use libcst to parse Python source and preserve original code structure/formatting.
-- Remove comments except shebang (line 1), "# fmt", and "# type" comments.
-- Remove docstrings from functions, classes, and modules (module docstring removal
-  toggled by -r/--remove-module-docstring).
-- Replace a docstring that is the sole body statement with `pass`.
-- Remove blank lines that become comment-only or whitespace-only.
-- Verify the transformed source still parses via ast.parse before writing.
-- Process files concurrently using multiprocessing.Pool.apply_async with a fixed pool of 8 workers.
-- Use loguru for logging and pathlib for all path handling.
-- Expose a CLI via argparse with -r/--remove-module-docstring and positional paths.
+The script should: - Walk files/directories given on the command line
+(or current directory by default). - Skip .git and __pycache__
+directories, and symlinks. - Use libcst to parse Python source and
+preserve original code structure/formatting. - Remove comments except
+shebang (line 1), "# fmt", and "# type" comments. - Remove docstrings
+from functions, classes, and modules (module docstring removal toggled
+by -r/--remove-module-docstring). - Replace a docstring that is the
+sole body statement with `pass`. - Remove blank lines that become
+comment-only or whitespace-only. - Verify the transformed source still
+parses via ast.parse before writing. - Process files concurrently
+using multiprocessing.Pool.apply_async with a fixed pool of 8 workers.
+- Use loguru for logging and pathlib for all path handling. - Expose a
+CLI via argparse with -r/--remove-module-docstring and positional
+paths.
+
 """
 
 from __future__ import annotations
@@ -103,11 +107,7 @@ class _Transformer(cst.CSTTransformer):
         self.comments_removed += 1
         return cst.RemoveFromParent()
 
-    def _handle_docstring(
-        self,
-        body: cst.IndentedBlock,
-        remove: bool,
-    ) -> cst.IndentedBlock:
+    def _handle_docstring(self, body: cst.IndentedBlock, remove: bool) -> cst.IndentedBlock:
         if not remove:
             return body
         statements: list[cst.BaseStatement] = list(body.body)
@@ -129,21 +129,13 @@ class _Transformer(cst.CSTTransformer):
             new_statements = statements[1:]
         return body.with_changes(body=new_statements)
 
-    def leave_FunctionDef(
-        self,
-        original_node: cst.FunctionDef,
-        updated_node: cst.FunctionDef,
-    ) -> cst.FunctionDef:
+    def leave_FunctionDef(self, original_node: cst.FunctionDef, updated_node: cst.FunctionDef) -> cst.FunctionDef:
         new_body: cst.BaseSuite = updated_node.body
         if isinstance(new_body, cst.IndentedBlock):
             new_body = self._handle_docstring(new_body, True)
         return updated_node.with_changes(body=new_body)
 
-    def leave_ClassDef(
-        self,
-        original_node: cst.ClassDef,
-        updated_node: cst.ClassDef,
-    ) -> cst.ClassDef:
+    def leave_ClassDef(self, original_node: cst.ClassDef, updated_node: cst.ClassDef) -> cst.ClassDef:
         new_body: cst.BaseSuite = updated_node.body
         if isinstance(new_body, cst.IndentedBlock):
             new_body = self._handle_docstring(new_body, True)
@@ -219,16 +211,10 @@ def parse_args() -> argparse.Namespace:
         )
     )
     parser.add_argument(
-        "-r",
-        "--remove-module-docstring",
-        action="store_true",
-        help="remove module-level docstrings too",
+        "-r", "--remove-module-docstring", action="store_true", help="remove module-level docstrings too"
     )
     parser.add_argument(
-        "paths",
-        nargs="*",
-        type=Path,
-        help="files and/or directories to process (default: current directory)",
+        "paths", nargs="*", type=Path, help="files and/or directories to process (default: current directory)"
     )
     return parser.parse_args()
 
@@ -249,14 +235,7 @@ def main() -> int:
     pool: Pool = Pool(processes=DEFAULT_POOL_SIZE)
     try:
         async_results: list[tuple[Path, object]] = [
-            (
-                path,
-                pool.apply_async(
-                    process_file,
-                    (str(path), args.remove_module_docstring),
-                ),
-            )
-            for path in files
+            (path, pool.apply_async(process_file, (str(path), args.remove_module_docstring))) for path in files
         ]
         pool.close()
         for path, async_result in async_results:

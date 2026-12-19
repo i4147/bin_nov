@@ -1,28 +1,23 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""Translate one-word-per-line files on Termux Android 7 ARMv8l.
+"""
+Translate one-word-per-line files on Termux Android 7 ARMv8l.
 
-This script targets Python 3.12 on 32-bit ARM Termux with limited memory. It uses
-only the standard library, loguru, and the selected backend package.
+This script targets Python 3.12 on 32-bit ARM Termux with limited
+memory.
+It uses only the standard library, loguru, and the selected backend
+package.
 
-Supported backends:
-- deepl
-- deep_translator
-- libretranslate_remote
-- translate
-- translators_bing
-- googletrans
-- pygoogletranslation
-- boto3
-- baidu
-- alibaba
-- watson
-- azure
+Supported backends: - deepl - deep_translator - libretranslate_remote
+- translate - translators_bing - googletrans - pygoogletranslation -
+boto3 - baidu - alibaba - watson - azure
 
-The implementation deliberately excludes native machine-learning runtimes,
-local model-serving stacks, and cloud SDKs that require native extensions or
-large compiled dependency trees unsuitable for this platform. No offline model
-is loaded; offline-style operation requires a LibreTranslate server elsewhere
-on the LAN or Internet.
+The implementation deliberately excludes native machine-learning
+runtimes, local model-serving stacks, and cloud SDKs that require
+native extensions or large compiled dependency trees unsuitable for
+this platform.
+No offline model is loaded; offline-style operation requires a
+LibreTranslate server elsewhere on the LAN or Internet.
+
 """
 
 from __future__ import annotations
@@ -93,33 +88,9 @@ _LANG_MAP: dict[str, dict[str, str]] = {
         "ja": "ja",
         "zh": "zh",
     },
-    "boto3": {
-        "fr": "fr",
-        "en": "en",
-        "de": "de",
-        "es": "es",
-        "it": "it",
-        "pt": "pt",
-        "zh": "zh",
-    },
-    "baidu": {
-        "fr": "fra",
-        "en": "en",
-        "de": "de",
-        "es": "spa",
-        "it": "it",
-        "pt": "pt",
-        "zh": "zh",
-    },
-    "azure": {
-        "fr": "fr",
-        "en": "en",
-        "de": "de",
-        "es": "es",
-        "it": "it",
-        "pt": "pt",
-        "zh": "zh-Hans",
-    },
+    "boto3": {"fr": "fr", "en": "en", "de": "de", "es": "es", "it": "it", "pt": "pt", "zh": "zh"},
+    "baidu": {"fr": "fra", "en": "en", "de": "de", "es": "spa", "it": "it", "pt": "pt", "zh": "zh"},
+    "azure": {"fr": "fr", "en": "en", "de": "de", "es": "es", "it": "it", "pt": "pt", "zh": "zh-Hans"},
 }
 
 _SERIAL_LOCKS: dict[str, threading.Lock] = {
@@ -144,11 +115,7 @@ def _configure_logging() -> None:
         encoding="utf-8",
         format="{time:YYYY-MM-DD HH:mm:ss} | {level:<8} | {thread.name} | {message}",
     )
-    logger.add(
-        sys.stderr,
-        level="ERROR",
-        format="<red>{level}</red>: {message}",
-    )
+    logger.add(sys.stderr, level="ERROR", format="<red>{level}</red>: {message}")
 
 
 def _print(message: str) -> None:
@@ -159,11 +126,7 @@ def _print(message: str) -> None:
 def _language(backend: str, code: str) -> str:
     mapped = _LANG_MAP.get(backend, {}).get(code.casefold())
     if mapped is None:
-        logger.warning(
-            "No language mapping for backend '{}' and code '{}'; using raw code",
-            backend,
-            code,
-        )
+        logger.warning("No language mapping for backend '{}' and code '{}'; using raw code", backend, code)
         return code
     return mapped
 
@@ -197,13 +160,7 @@ def _make_deepl(source: str, target: str, script_path: str) -> TranslatorCallabl
         try:
             module = importlib.import_module("deepl")
             client = module.DeepLClient(key)
-            return str(
-                client.translate_text(
-                    text,
-                    source_lang=source_code,
-                    target_lang=target_code,
-                )
-            )
+            return str(client.translate_text(text, source_lang=source_code, target_lang=target_code))
         except Exception as exc:
             raise BackendError(str(exc)) from exc
 
@@ -218,10 +175,7 @@ def _make_deep_translator(source: str, target: str, script_path: str) -> Transla
     def translate(text: str) -> str:
         try:
             module = importlib.import_module("deep_translator")
-            client = module.GoogleTranslator(
-                source=source_code,
-                target=target_code,
-            )
+            client = module.GoogleTranslator(source=source_code, target=target_code)
             return str(client.translate(text))
         except Exception as exc:
             raise BackendError(str(exc)) from exc
@@ -240,11 +194,7 @@ def _make_libretranslate_remote(source: str, target: str, script_path: str) -> T
     def translate(text: str) -> str:
         try:
             module = importlib.import_module("deep_translator")
-            client = module.LibreTranslateTranslator(
-                source=source_code,
-                target=target_code,
-                api_url=url.rstrip("/"),
-            )
+            client = module.LibreTranslateTranslator(source=source_code, target=target_code, api_url=url.rstrip("/"))
             return str(client.translate(text))
         except Exception as exc:
             raise BackendError(str(exc)) from exc
@@ -278,12 +228,7 @@ def _make_translators_bing(source: str, target: str, script_path: str) -> Transl
             module = importlib.import_module("translators")
             with lock:
                 return str(
-                    module.translate_text(
-                        query=text,
-                        translator="bing",
-                        from_language=source,
-                        to_language=target,
-                    )
+                    module.translate_text(query=text, translator="bing", from_language=source, to_language=target)
                 )
         except Exception as exc:
             raise BackendError(str(exc)) from exc
@@ -335,11 +280,7 @@ def _make_boto3(source: str, target: str, script_path: str) -> TranslatorCallabl
         try:
             module = importlib.import_module("boto3")
             client = module.client("translate")
-            response = client.translate_text(
-                Text=text,
-                SourceLanguageCode=source_code,
-                TargetLanguageCode=target_code,
-            )
+            response = client.translate_text(Text=text, SourceLanguageCode=source_code, TargetLanguageCode=target_code)
             return str(response["TranslatedText"])
         except Exception as exc:
             raise BackendError(str(exc)) from exc
@@ -412,16 +353,9 @@ def _make_watson(source: str, target: str, script_path: str) -> TranslatorCallab
             module = importlib.import_module("ibm_watson")
             authenticator_module = importlib.import_module("ibm_cloud_sdk_core.authenticators")
             authenticator = authenticator_module.IamAuthenticator(api_key)
-            client = module.LanguageTranslatorV3(
-                version="2018-05-01",
-                authenticator=authenticator,
-            )
+            client = module.LanguageTranslatorV3(version="2018-05-01", authenticator=authenticator)
             client.set_service_url(url)
-            response = client.translate(
-                text=[text],
-                source=source,
-                target=target,
-            ).get_result()
+            response = client.translate(text=[text], source=source, target=target).get_result()
             return str(response["translations"][0]["translation"])
         except Exception as exc:
             raise BackendError(str(exc)) from exc
@@ -432,10 +366,7 @@ def _make_watson(source: str, target: str, script_path: str) -> TranslatorCallab
 def _make_azure(source: str, target: str, script_path: str) -> TranslatorCallable:
     key = os.getenv("AZURE_TRANSLATOR_KEY")
     region = os.getenv("AZURE_TRANSLATOR_REGION")
-    endpoint = os.getenv(
-        "AZURE_TRANSLATOR_ENDPOINT",
-        "https://api.cognitive.microsofttranslator.com",
-    )
+    endpoint = os.getenv("AZURE_TRANSLATOR_ENDPOINT", "https://api.cognitive.microsofttranslator.com")
     if not key or not region:
         raise BackendError("AZURE_TRANSLATOR_KEY and AZURE_TRANSLATOR_REGION are required")
     _import("requests")
@@ -487,20 +418,12 @@ def _fallback_order() -> list[str]:
     order.append("deep_translator")
     if os.getenv("LIBRETRANSLATE_URL"):
         order.append("libretranslate_remote")
-    order.extend([
-        "translate",
-        "translators_bing",
-        "googletrans",
-        "pygoogletranslation",
-    ])
+    order.extend(["translate", "translators_bing", "googletrans", "pygoogletranslation"])
     return order
 
 
 def _select_backend(
-    preferred: str | None,
-    source: str,
-    target: str,
-    script_path: str,
+    preferred: str | None, source: str, target: str, script_path: str
 ) -> tuple[str, TranslatorCallable]:
     candidates = [preferred] if preferred else _fallback_order()
     failures: list[str] = []
@@ -557,10 +480,7 @@ def _load_results(path: Path, continue_run: bool) -> dict[str, str]:
 def _atomic_save(path: Path, results: dict[str, str]) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     descriptor, temporary_name = tempfile.mkstemp(
-        prefix=f".{path.name}.",
-        suffix=".tmp",
-        dir=str(path.parent),
-        text=True,
+        prefix=f".{path.name}.", suffix=".tmp", dir=str(path.parent), text=True
     )
     temporary_path = Path(temporary_name)
     try:
@@ -582,10 +502,7 @@ def _append_failed(path: Path, word: str) -> None:
 
 
 def _translate_one(
-    word: str,
-    translator: TranslatorCallable,
-    delay: float,
-    failed_path: Path,
+    word: str, translator: TranslatorCallable, delay: float, failed_path: Path
 ) -> tuple[str, str | None]:
     for attempt in range(1, 4):
         try:
@@ -595,12 +512,7 @@ def _translate_one(
                 raise BackendError("empty or identity translation")
             return word, translated
         except Exception as exc:
-            logger.warning(
-                "Attempt {}/3 failed for word {!r}: {}",
-                attempt,
-                word,
-                exc,
-            )
+            logger.warning("Attempt {}/3 failed for word {!r}: {}", attempt, word, exc)
             if attempt < 3:
                 time.sleep(2 ** (attempt - 1))
     _append_failed(failed_path, word)
@@ -650,12 +562,7 @@ def _run(args: argparse.Namespace) -> int:
         _atomic_save(output_path, results)
         return 0
 
-    backend_name, translator = _select_backend(
-        args.backend,
-        args.source,
-        args.target,
-        str(Path(__file__).resolve()),
-    )
+    backend_name, translator = _select_backend(args.backend, args.source, args.target, str(Path(__file__).resolve()))
     _print(f"Using backend: {backend_name}")
 
     executor = ThreadPoolExecutor(max_workers=min(args.workers, 2))
@@ -663,13 +570,7 @@ def _run(args: argparse.Namespace) -> int:
 
     try:
         for word in pending:
-            future = executor.submit(
-                _translate_one,
-                word,
-                translator,
-                args.delay,
-                failed_path,
-            )
+            future = executor.submit(_translate_one, word, translator, args.delay, failed_path)
             futures[future] = word
 
         for future in as_completed(futures):

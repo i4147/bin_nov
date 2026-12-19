@@ -99,10 +99,7 @@ def _git_root() -> Path:
     from loguru import logger
 
     try:
-        p, _txt, _err = runcmd(
-            ["git", "rev-parse", "--show-toplevel"],
-            show_output=False,
-        )
+        p, _txt, _err = runcmd(["git", "rev-parse", "--show-toplevel"], show_output=False)
     except (FileNotFoundError, OSError) as exc:
         logger.warning(f"git unavailable: {exc}")
         return Path.cwd()
@@ -117,10 +114,7 @@ def _git_paths(args: list[str]) -> set[Path]:
     from loguru import logger
 
     try:
-        p, _txt, _err = runcmd(
-            ["git", *args],
-            show_output=False,
-        )
+        p, _txt, _err = runcmd(["git", *args], show_output=False)
     except (FileNotFoundError, OSError) as exc:
         logger.warning(f"git unavailable: {exc}")
         return set()
@@ -244,10 +238,7 @@ def _format_black(src: str, opts: dict[str, Any]) -> str:
 def _format_yapf(src: str, opts: dict[str, Any]) -> str:
     from yapf.yapflib.yapf_api import FormatCode
 
-    out, _ = FormatCode(
-        src,
-        style_config={"based_on_style": "pep8", "column_limit": opts["line_length"]},
-    )
+    out, _ = FormatCode(src, style_config={"based_on_style": "pep8", "column_limit": opts["line_length"]})
     return out
 
 
@@ -287,9 +278,7 @@ def _format_autoflake(src: str, opts: dict[str, Any]) -> str:
     import autoflake
 
     return autoflake.fix_code(
-        src,
-        remove_unused_imports=True,
-        remove_all_unused_imports=opts.get("autoflake_remove_all", True),
+        src, remove_unused_imports=True, remove_all_unused_imports=opts.get("autoflake_remove_all", True)
     )
 
 
@@ -315,14 +304,7 @@ def process_file(job: Job) -> Result:
 
     path_str, backends, opts, do_diff, dry_run, do_backup, encoding, diff_context = job
     path = Path(path_str)
-    result: Result = {
-        "path": path_str,
-        "old_size": 0,
-        "new_size": 0,
-        "changed": False,
-        "diff": None,
-        "error": None,
-    }
+    result: Result = {"path": path_str, "old_size": 0, "new_size": 0, "changed": False, "diff": None, "error": None}
     try:
         old_full = path.read_bytes()
         result["old_size"] = len(old_full)
@@ -532,19 +514,13 @@ def _print_versions() -> None:
 def _build_parser() -> argparse.ArgumentParser:
 
     p = argparse.ArgumentParser(
-        prog="pyfmt",
-        description="Format Python files (default: black, target 3.12, line length 120).",
+        prog="pyfmt", description="Format Python files (default: black, target 3.12, line length 120)."
     )
     p.add_argument("paths", nargs="*", help="Files or directories (default: cwd).")
 
     g = p.add_argument_group("backend")
     g.add_argument("-b", "--backend", choices=BACKENDS, default="black")
-    g.add_argument(
-        "-c",
-        "--chain",
-        default=None,
-        help="Comma-separated backends run in order (overrides -b).",
-    )
+    g.add_argument("-c", "--chain", default=None, help="Comma-separated backends run in order (overrides -b).")
     g.add_argument("-l", "--line-length", type=int, default=DEFAULT_LINE_LENGTH)
     g.add_argument("-t", "--target-version", default=DEFAULT_TARGET)
     g.add_argument("-i", "--isort-profile", default=None)
@@ -560,24 +536,10 @@ def _build_parser() -> argparse.ArgumentParser:
 
     g = p.add_argument_group("git selection")
     g.add_argument(
-        "-s",
-        "--since",
-        default=None,
-        metavar="REF",
-        help="Only files changed since REF (git diff --name-only REF).",
+        "-s", "--since", default=None, metavar="REF", help="Only files changed since REF (git diff --name-only REF)."
     )
-    g.add_argument(
-        "-S",
-        "--staged",
-        action="store_true",
-        help="Only staged files (git diff --name-only --cached).",
-    )
-    g.add_argument(
-        "-C",
-        "--changed",
-        action="store_true",
-        help="Only files changed vs HEAD plus untracked files.",
-    )
+    g.add_argument("-S", "--staged", action="store_true", help="Only staged files (git diff --name-only --cached).")
+    g.add_argument("-C", "--changed", action="store_true", help="Only files changed vs HEAD plus untracked files.")
 
     g = p.add_argument_group("output / behavior")
     g.add_argument("-d", "--diff", action="store_true")
@@ -693,17 +655,7 @@ def main() -> int:
 
     dry_run = args.dry_run or args.check
     jobs: list[Job] = [
-        (
-            str(f),
-            backends,
-            opts,
-            args.diff,
-            dry_run,
-            args.backup,
-            args.encoding,
-            args.diff_context,
-        )
-        for f in files
+        (str(f), backends, opts, args.diff, dry_run, args.backup, args.encoding, args.diff_context) for f in files
     ]
 
     color = not args.no_color and not os.environ.get("NO_COLOR") and sys.stdout.isatty()

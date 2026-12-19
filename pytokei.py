@@ -1,31 +1,26 @@
 #!/data/data/com.termux/files/usr/bin/env python
 """
-pytokei_merged.py — count lines of code, comments, and blanks by language.
+pytokei_merged.py — count lines of code, comments, and blanks by
+language.
 
-Merged from:
-  - pytokei.py
-  - pytokei2.py
+Merged from: - pytokei.py - pytokei2.py
 
-Original mapping
-----------------
-pytokei.py   -> python pytokei_merged.py [root]
-pytokei2.py  -> python pytokei_merged.py [root] --no-report
+Original mapping ---------------- pytokei.py -> python
+pytokei_merged.py [root] pytokei2.py -> python pytokei_merged.py
+[root] --no-report
 
-Both scripts count lines of code, comment lines, and blank lines for a set of
-languages. pytokei.py prints a final report; pytokei2.py computes the same
-statistics but does not print the final report (it still prints binary-file
-warnings). The --no-report flag reproduces pytokei2.py's output behavior.
+Both scripts count lines of code, comment lines, and blank lines for a
+set of languages. pytokei.py prints a final report; pytokei2.py
+computes the same statistics but does not print the final report (it
+still prints binary-file warnings).
+The --no-report flag reproduces pytokei2.py's output behavior.
 
-Usage examples
---------------
-  python pytokei_merged.py
-  python pytokei_merged.py src/
-  python pytokei_merged.py src/ --no-report
-  python pytokei_merged.py . --exclude .venv --exclude node_modules
+Usage examples -------------- python pytokei_merged.py python
+pytokei_merged.py src/ python pytokei_merged.py src/ --no-report
+python pytokei_merged.py . --exclude .venv --exclude node_modules
 
-Dependencies
-------------
-Standard library only.
+Dependencies ------------ Standard library only.
+
 """
 
 from __future__ import annotations
@@ -62,11 +57,7 @@ COMMENT_PATTERNS: dict[str, str] = {
 }
 
 SHEBANG_PATTERNS: dict[str, list[str]] = {
-    "python": [
-        "#!/usr/bin/env python",
-        "#!/usr/bin/python3",
-        "#!/bin/python3",
-    ],
+    "python": ["#!/usr/bin/env python", "#!/usr/bin/python3", "#!/bin/python3"],
     "bash": ["#!/bin/bash"],
     "ruby": ["#!/usr/bin/ruby", "#!/bin/ruby"],
     "perl": ["#!/usr/bin/perl"],
@@ -109,11 +100,7 @@ def detect_shebang(path: Path, excludes: set[str]) -> str | None:
     return None
 
 
-def count_file(
-    path: Path,
-    language: str,
-    excludes: set[str],
-) -> tuple[int, int, int]:
+def count_file(path: Path, language: str, excludes: set[str]) -> tuple[int, int, int]:
     if _contains_exclude(path, excludes):
         return (0, 0, 0)
     if is_binary(path):
@@ -139,13 +126,7 @@ def count_file(
     return (code, comments, blank)
 
 
-def _add(
-    stats: dict[str, Any],
-    language: str,
-    code: int,
-    comments: int,
-    blank: int,
-) -> None:
+def _add(stats: dict[str, Any], language: str, code: int, comments: int, blank: int) -> None:
     stats["languages"][language]["code"] += code
     stats["languages"][language]["comments"] += comments
     stats["languages"][language]["blank"] += blank
@@ -203,16 +184,9 @@ def build_parser() -> argparse.ArgumentParser:
         formatter_class=argparse.RawDescriptionHelpFormatter,
         epilog=__doc__,
     )
+    parser.add_argument("root", nargs="?", default=".", help="Root directory to analyze. Default: current directory.")
     parser.add_argument(
-        "root",
-        nargs="?",
-        default=".",
-        help="Root directory to analyze. Default: current directory.",
-    )
-    parser.add_argument(
-        "--no-report",
-        action="store_true",
-        help="Suppress final statistics report (pytokei2.py behavior).",
+        "--no-report", action="store_true", help="Suppress final statistics report (pytokei2.py behavior)."
     )
     parser.add_argument(
         "--exclude",
