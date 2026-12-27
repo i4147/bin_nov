@@ -1,0 +1,273 @@
+diff --git a/annotate.py b/annotate.py
+index 52f8de7..7052d9a 100755
+--- a/annotate.py
++++ b/annotate.py
+@@ -115,18 +115,23 @@ def _ensure_tree_sitter() -> None:
+         from tree_sitter import Parser  # noqa: WPS433 (runtime import)
+     except Exception as exc:  # pragma: no cover
+         raise RuntimeError(
+-            "tree-sitter is required for --remove mode. Install with: pip install tree_sitter tree_sitter_languages"
++            "tree-sitter is required for --remove mode. Install with: pip install tree_sitter tspack"
+         ) from exc
+ 
+     try:
+-        from tree_sitter_languages import get_language  # noqa: WPS433
++        import tspack  # noqa: WPS433
+ 
+-        _PY_LANGUAGE = get_language("python")
+-    except Exception as exc:  # pragma: no cover
+-        raise RuntimeError(
+-            "Failed to load prebuilt Python grammar from tree_sitter_languages. "
+-            "Install with: pip install tree_sitter_languages"
+         ) from exc
++        _PY_LANGUAGE = tspack.get_language("python")
++    except (ImportError, LookupError):
++        try:
++            from tree_sitter_languages import get_language  # noqa: WPS433
++
++            _PY_LANGUAGE = get_language("python")
++        except Exception as exc:  # pragma: no cover
++            raise RuntimeError(
++                "Failed to load prebuilt Python grammar from tspack or tree_sitter_languages. "
++                "Install with: pip install tspack (or pip install tree_sitter_languages)"
++            ) from exc
+ 
+     _TS_PARSER_FACTORY = Parser
+ 
+diff --git a/armc.py b/armc.py
+index b8aab62..5e088c6 100755
+--- a/armc.py
++++ b/armc.py
+@@ -8,7 +8,6 @@ import sys
+ from pathlib import Path
+ from typing import NamedTuple
+ 
+-import tree_sitter_python as tspython
+ from loguru import logger
+ from tree_sitter import Language, Parser
+ 
+@@ -18,7 +17,14 @@ logger.add(
+     format="<green>{time:YYYY-MM-DD HH:mm:ss}</green> | <level>{level:7}</level> | <level>{message}</level>",
+     level="INFO",
+ )
+-PY_LANGUAGE = Language(tspython.language())
++try:
++    import tspack
++
++    PY_LANGUAGE = tspack.get_language("python")
++except (ImportError, LookupError):
++    import tree_sitter_python as tspython
++
++    PY_LANGUAGE = Language(tspython.language())
+ 
+ 
+ class ProcessResult(NamedTuple):
+diff --git a/cext.py b/cext.py
+index 9d50691..a153479 100755
+--- a/cext.py
++++ b/cext.py
+@@ -38,7 +38,13 @@ try:
+ 
+     HAS_TREE_SITTER: bool = True
+ except ImportError:
+-    HAS_TREE_SITTER = False
++    try:
++        import tree_sitter
++        import tspack
++
++        HAS_TREE_SITTER: bool = True
++    except ImportError:
++        HAS_TREE_SITTER = False
+ try:
+     import zstd
+ 
+@@ -288,7 +294,12 @@ def extract_imports_tree_sitter(source: str) -> list[str]:
+     if not HAS_TREE_SITTER:
+         return []
+     try:
+-        py_language = tree_sister.Language(tspython.language())
++        try:
++            import tspack
++
++            py_language = tspack.get_language("python")
++        except (ImportError, LookupError):
++            py_language = tree_sitter.Language(tspython.language())
+         parser = tree_sitter.Parser(py_language)
+         tree = parser.parse(source.encode())
+         imports: list[str] = []
+diff --git a/cleanbash.py b/cleanbash.py
+index 0690dc9..862bc65 100755
+--- a/cleanbash.py
++++ b/cleanbash.py
+@@ -21,10 +21,16 @@ import sys
+ from collections.abc import Generator, Iterable
+ from pathlib import Path
+ 
+-import tree_sitter_bash
+ from tree_sitter import Language, Node, Parser
+ 
+-BASH_LANGUAGE: Language = Language(tree_sitter_bash.language())
++try:
++    import tspack
++
++    BASH_LANGUAGE: Language = tspack.get_language("bash")
++except (ImportError, LookupError):
++    import tree_sitter_bash
++
++    BASH_LANGUAGE: Language = Language(tree_sitter_bash.language())
+ PARSER: Parser = Parser(BASH_LANGUAGE)
+ 
+ SHEBANG_PREFIXES: tuple[bytes, ...] = (
+diff --git a/cleanjsts.py b/cleanjsts.py
+index d79cfb4..6337da8 100755
+--- a/cleanjsts.py
++++ b/cleanjsts.py
+@@ -12,18 +12,37 @@ from multiprocessing.pool import Pool
+ from pathlib import Path
+ from typing import Final
+ 
++import importlib
++
+ import tree_sitter
+-import tree_sitter_javascript
+-import tree_sitter_typescript
+ from loguru import logger
+ from tree_sitter import Language, Parser
+ 
+ MAX_WORKERS: Final[int] = 8
+ SUPPORTED_EXTENSIONS: Final[tuple[str, ...]] = (".js", ".ts", ".jsx", ".tsx")
+ 
+-_JS_LANGUAGE: Final[Language] = Language(tree_sitter_javascript.language())
+-_TS_LANGUAGE: Final[Language] = Language(tree_sitter_typescript.language_typescript())
+-_TSX_LANGUAGE: Final[Language] = Language(tree_sitter_typescript.language_tsx())
++def _tspack_language(name: str) -> Language | None:
++    try:
++        import tspack
++
++        return tspack.get_language(name)
++    except (ImportError, LookupError):
++        return None
++
++
++def _binding_language(module_name: str, factory_name: str = "language") -> Language:
++    module = importlib.import_module(module_name)
++    return Language(getattr(module, factory_name)())
++
++
++def _resolve_language(tspack_name: str, module_name: str, factory_name: str = "language") -> Language:
++    lang = _tspack_language(tspack_name)
++    return lang if lang is not None else _binding_language(module_name, factory_name)
++
++
++_JS_LANGUAGE: Final[Language] = _resolve_language("javascript", "tree_sitter_javascript")
++_TS_LANGUAGE: Final[Language] = _resolve_language("typescript", "tree_sitter_typescript", "language_typescript")
++_TSX_LANGUAGE: Final[Language] = _resolve_language("tsx", "tree_sitter_typescript", "language_tsx")
+ 
+ _LANGUAGE_BY_EXTENSION: Final[dict[str, Language]] = {
+     ".js": _JS_LANGUAGE,
+diff --git a/cleanlua.py b/cleanlua.py
+index 75f5848..ab31950 100755
+--- a/cleanlua.py
++++ b/cleanlua.py
+@@ -14,11 +14,17 @@ import multiprocessing as mp
+ from collections.abc import Iterator
+ from pathlib import Path
+ 
+-import tree_sitter_lua
+ from loguru import logger
+ from tree_sitter import Language, Node, Parser
+ 
+-LUA_LANGUAGE: Language = Language(tree_sitter_lua.language())
++try:
++    import tspack
++
++    LUA_LANGUAGE: Language = tspack.get_language("lua")
++except (ImportError, LookupError):
++    import tree_sitter_lua
++
++    LUA_LANGUAGE: Language = Language(tree_sitter_lua.language())
+ LUA_EXTS: set[str] = {".lua"}
+ _PARSER: Parser | None = None
+ 
+diff --git a/cleanrs.py b/cleanrs.py
+index 558afd7..2e771f5 100755
+--- a/cleanrs.py
++++ b/cleanrs.py
+@@ -7,14 +7,17 @@ import time
+ from pathlib import Path
+ 
+ try:
+-    import tree_sitter_rust
+     from tree_sitter import Language, Parser
+ 
++    try:
++        import tspack
++    except ImportError:
++        import tree_sitter_rust
+     TREE_SITTER_AVAILABLE = True
+ except ImportError:
+     TREE_SITTER_AVAILABLE = False
+-    print("Error: tree-sitter and tree-sitter-rust are required.")
+-    print("Install with: pip install tree-sitter tree-sitter-rust")
++    print("Error: tree-sitter and (tspack or tree-sitter-rust) are required.")
++    print("Install with: pip install tree-sitter tspack")
+     sys.exit(1)
+ NUM_WORKERS = 8
+ RUST_EXTENSIONS = {".rs"}
+@@ -22,7 +25,10 @@ RUST_EXTENSIONS = {".rs"}
+ 
+ class RustCommentStripper:
+     def __init__(self):
+-        self.language = Language(tree_sitter_rust.language())
++        try:
++            self.language = tspack.get_language("rust")
++        except (ImportError, LookupError, NameError):
++            self.language = Language(tree_sitter_rust.language())
+         self.parser = Parser(self.language)
+ 
+     def strip_comments(self, source_code: str) -> str:
+diff --git a/cleantoml.py b/cleantoml.py
+index 5fa94ca..373ceac 100755
+--- a/cleantoml.py
++++ b/cleantoml.py
+@@ -19,11 +19,17 @@ _NAME_WIDTH: Final[int] = 50
+def _get_parser() -> Any:
+     global _parser
+     if _parser is None:
+-        import tree_sitter_toml as tstoml  # type: ignore[import-untyped]
+         from tree_sitter import Language  # type: ignore[import-untyped]
+         from tree_sitter import Parser
+ 
+-        _parser = Parser(Language(tstoml.language()))
++        try:
++            import tspack
++
++            _parser = Parser(tspack.get_language("toml"))
++        except (ImportError, LookupError):
++            import tree_sitter_toml as tstoml  # type: ignore[import-untyped]
++
++            _parser = Parser(Language(tstoml.language()))
+     return _parser
+ 
+ 
+diff --git a/cleants2.py b/cleants2.py
+index 6ad99ee..7e24 100755
+--- a/cleants2.py
++++ b/cleants2.py
+@@ -110,6 +110,14 @@ class UniversalCommentRemover:
+     def _load_language(self, module_name: str) -> Language | None:
+         if module_name in self._language_cache:
+             return self._language_cache[module_name]
++        try:
++            import tspack
++
++            language = tspack.get_language(module_name.removeprefix("tree_sitter_"))
++            self._language_cache[module_name] = language
++            return language
++        except (ImportError, LookupError):
++            pass
+         try:
+             module = importlib.import_module(module_name)
+             if hasattr(module, "language"):
+diff --git a/cleanvim.py b/cleanvim.py
+index e70ff51..009a... continue
