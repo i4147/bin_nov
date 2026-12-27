@@ -125,9 +125,7 @@ def build_parser() -> argparse.ArgumentParser:
         description="Codemod dh.cprint calls with legacy color names to keyword arguments."
     )
     parser.add_argument("paths", nargs="+", type=Path, help="Files or directories to scan.")
-    parser.add_argument(
-        "-w", "--write", action="store_true", help="Apply changes (default is dry-run)."
-    )
+    parser.add_argument("-w", "--write", action="store_true", help="Apply changes (default is dry-run).")
     return parser
 
 

@@ -145,21 +145,15 @@ def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         description="Render Markdown or text (file, URL, stdin) in the terminal with rich and a pager."
     )
-    parser.add_argument(
-        "source", nargs="?", default=None, help="Markdown file path, URL, or '-' for stdin"
-    )
+    parser.add_argument("source", nargs="?", default=None, help="Markdown file path, URL, or '-' for stdin")
     parser.add_argument(
         "--pager",
         action=argparse.BooleanOptionalAction,
         default=False,
         help="Page output when it exceeds terminal height",
     )
-    parser.add_argument(
-        "--pager-cmd", default=None, metavar="CMD", help="Custom pager command (e.g. 'less -R')"
-    )
-    parser.add_argument(
-        "--syntax-theme", default="monokai", help="Pygments theme for code blocks"
-    )
+    parser.add_argument("--pager-cmd", default=None, metavar="CMD", help="Custom pager command (e.g. 'less -R')")
+    parser.add_argument("--syntax-theme", default="monokai", help="Pygments theme for code blocks")
     parser.add_argument(
         "--line-numbers",
         action=argparse.BooleanOptionalAction,
@@ -172,38 +166,22 @@ def build_parser() -> argparse.ArgumentParser:
         default=True,
         help="Enable syntax highlighting for code blocks",
     )
-    parser.add_argument(
-        "--code-only", action="store_true", help="Only print fenced code blocks"
-    )
-    parser.add_argument(
-        "--default-language", default="python", help="Fallback language for un-tagged code fences"
-    )
+    parser.add_argument("--code-only", action="store_true", help="Only print fenced code blocks")
+    parser.add_argument("--default-language", default="python", help="Fallback language for un-tagged code fences")
     parser.add_argument("--width", type=int, default=None, help="Console width override")
-    parser.add_argument(
-        "--color", action=argparse.BooleanOptionalAction, default=True, help="Enable color output"
-    )
+    parser.add_argument("--color", action=argparse.BooleanOptionalAction, default=True, help="Enable color output")
     parser.add_argument(
         "--hyperlinks",
         action=argparse.BooleanOptionalAction,
         default=True,
         help="Enable terminal hyperlinks",
     )
-    parser.add_argument(
-        "--soft-wrap", action="store_true", help="Word-wrap long lines inside code blocks"
-    )
+    parser.add_argument("--soft-wrap", action="store_true", help="Word-wrap long lines inside code blocks")
     parser.add_argument("--tab-size", type=int, default=4, help="Tab expansion width")
-    parser.add_argument(
-        "--strip", action="store_true", help="Render plain text (no markdown styling)"
-    )
-    parser.add_argument(
-        "--output", type=Path, default=None, help="Write rendered output to file"
-    )
-    parser.add_argument(
-        "--list-syntax-themes", action="store_true", help="List available Pygments themes and exit"
-    )
-    parser.add_argument(
-        "--verbose", action="store_true", help="Verbose logging to stderr"
-    )
+    parser.add_argument("--strip", action="store_true", help="Render plain text (no markdown styling)")
+    parser.add_argument("--output", type=Path, default=None, help="Write rendered output to file")
+    parser.add_argument("--list-syntax-themes", action="store_true", help="List available Pygments themes and exit")
+    parser.add_argument("--verbose", action="store_true", help="Verbose logging to stderr")
     return parser
 
 

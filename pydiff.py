@@ -20,8 +20,20 @@ LARGE_FILE_THRESHOLD: Final[int] = 1_000_000
 MIN_CHUNK_SIZE: Final[int] = 1_000
 
 CODE_EXT: Final[frozenset[str]] = frozenset({
-    ".py", ".js", ".ts", ".c", ".cpp", ".h", ".hpp", ".cs",
-    ".java", ".go", ".rs", ".rb", ".sh", ".lua",
+    ".py",
+    ".js",
+    ".ts",
+    ".c",
+    ".cpp",
+    ".h",
+    ".hpp",
+    ".cs",
+    ".java",
+    ".go",
+    ".rs",
+    ".rb",
+    ".sh",
+    ".lua",
 })
 
 STRIPPER: Final[SourceStripper] = SourceStripper()
@@ -177,14 +189,19 @@ def main(argv: Iterable[str] | None = None) -> int:
         ),
     )
     parser.add_argument(
-        "files", nargs="*",
+        "files",
+        nargs="*",
         help="Two file paths to compare. If omitted, auto-detects 2 files in the current directory.",
     )
     parser.add_argument("--ignore-case", action="store_true", help="Perform case-insensitive comparison.")
-    parser.add_argument("--ignore-whitespace", action="store_true", help="Strip leading/trailing whitespace before comparing.")
+    parser.add_argument(
+        "--ignore-whitespace", action="store_true", help="Strip leading/trailing whitespace before comparing."
+    )
     parser.add_argument("--format", choices=["text", "json"], default="text", help="Output format (default: text).")
     parser.add_argument("--output", type=Path, help="Write results to a file instead of stdout.")
-    parser.add_argument("-q", "--quiet", action="store_true", help="Only show the summary line, suppress detailed diff output.")
+    parser.add_argument(
+        "-q", "--quiet", action="store_true", help="Only show the summary line, suppress detailed diff output."
+    )
     parser.add_argument("-v", "--verbose", action="store_true", help="Enable debug logging.")
 
     args = parser.parse_args(list(argv) if argv is not None else sys.argv[1:])
@@ -207,7 +224,8 @@ def main(argv: Iterable[str] | None = None) -> int:
             logger.error(
                 "No files specified and auto-detection failed. "
                 "Expected exactly 2 files in the current directory, found {}: {}",
-                len(found), found,
+                len(found),
+                found,
             )
             return 1
         path1, path2 = detected

@@ -34,11 +34,17 @@ except ImportError as e:  # pragma: no cover
 ZSH_LANGUAGE = Language(tree_sitter_zsh.language())
 
 ZSH_DOTFILES = frozenset({
-    ".zshrc", ".zshenv", ".zprofile", ".zlogin", ".zlogout", ".zpreztorc",
+    ".zshrc",
+    ".zshenv",
+    ".zprofile",
+    ".zlogin",
+    ".zlogout",
+    ".zpreztorc",
 })
 
 
 # ---- formatting -----------------------------------------------------------
+
 
 def format_zsh(content: str) -> str:
     """
@@ -88,6 +94,7 @@ def format_zsh(content: str) -> str:
 
 # ---- per-file worker (module-level for multiprocessing) -------------------
 
+
 def process_file(path_str: str) -> tuple[str, int]:
     """Return (filename, delta) where delta = bytes freed (negative = added)."""
     path = Path(path_str)
@@ -114,6 +121,7 @@ def process_file(path_str: str) -> tuple[str, int]:
 
 # ---- file discovery -------------------------------------------------------
 
+
 def collect_files(inputs: list[str]) -> list[Path]:
     files: list[Path] = []
     seen: set[Path] = set()
@@ -138,6 +146,7 @@ def collect_files(inputs: list[str]) -> list[Path]:
 
 # ---- main -----------------------------------------------------------------
 
+
 def main() -> int:
     console = Console()
 
@@ -160,9 +169,7 @@ def main() -> int:
     with Pool() as pool:
         # imap keeps the output order stable (1, 2, 3, …) while
         # still running the formatter in parallel across workers.
-        for i, (name, delta) in enumerate(
-            pool.imap(process_file, [str(f) for f in files]), start=1
-        ):
+        for i, (name, delta) in enumerate(pool.imap(process_file, [str(f) for f in files]), start=1):
             total_delta += delta
             prefix = f"[{i}/{total}]"
 
@@ -174,11 +181,11 @@ def main() -> int:
             line.append("    ")
             line.append(disp.ljust(fname_w))
             line.append("    ")
-            if delta > 0:            # bytes reduced  → yellow
+            if delta > 0:  # bytes reduced  → yellow
                 line.append(num, style="yellow")
-            elif delta < 0:          # bytes added    → green
+            elif delta < 0:  # bytes added    → green
                 line.append(num, style="green")
-            else:                    # no change      → dim
+            else:  # no change      → dim
                 line.append(num, style="dim")
 
             console.print(line)
@@ -186,13 +193,9 @@ def main() -> int:
     # Summary
     console.print()
     if total_delta > 0:
-        console.print(
-            f"[bold yellow]Total space freed: {total_delta:,} bytes[/bold yellow]"
-        )
+        console.print(f"[bold yellow]Total space freed: {total_delta:,} bytes[/bold yellow]")
     elif total_delta < 0:
-        console.print(
-            f"[bold green]Total space occupied: {-total_delta:,} bytes more[/bold green]"
-        )
+        console.print(f"[bold green]Total space occupied: {-total_delta:,} bytes more[/bold green]")
     else:
         console.print("[bold dim]Total: no change[/bold dim]")
 

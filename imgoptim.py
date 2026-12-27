@@ -1,36 +1,21 @@
 #!/data/data/com.termux/files/usr/bin/env python
-
-"""
-Optimize JPEG, PNG and SVG files in place with the external tools that are installed. Runs jpegoptim (or mogrify), pngquant/optipng and svgo over every matching file below the root, validating that each result still decodes before replacing the original. --dry-run reports the savings without writing, --only restricts the file kinds and the remaining options are passed through to the tools; work happens in a process pool.
-
-Usage:
-    imgoptim [options] [paths ...]
-
-Options:
-    -n, --dry-run -v, --verbose Forward tool stdout/stderr (drops the tools' -q flag). --root --no-recursive --only --timeout --jpg-quality --progressive --normal --jpegoptim ... plus 12 more; run imgoptim --help for the full list.
-
-Examples:
-    $ imgoptim images/ --dry-run $ imgoptim images/ --only jpg --jpg-quality 82
-
-Command-line script:
-    run python imgoptim.py or the imgoptim command.
-
-"""
-
 from __future__ import annotations
-
 import argparse
 import contextlib
+from dataclasses import dataclass
 import multiprocessing as mp
 import os
 import shutil
+import stat
 import subprocess
 import sys
 import tempfile
-import xml.etree.ElementTree as ET
-from dataclasses import dataclass
 from pathlib import Path
-from typing import TYPE_CHECKING, Final
+from typing import Final, Iterable, Iterator
+import xml.etree.ElementTree as ET
+
+from dh import atomic_write
+
 
 GREEN: str = "\033[32m"
 DIM: str = "\033[2m"
@@ -41,6 +26,7 @@ JPEG_MAGIC: Final[bytes] = b"\xff\xd8\xff"
 PNG_MAGIC: Final[bytes] = b"\x89PNG\r\n\x1a\n"
 DEFAULT_TIMEOUT: Final[float] = 300.0
 PNGQUANT_NOOP: set[int] = {98, 99}
+MAX_WORKERS: int = os.cpu_count() or 1
 
 
 @dataclass(slots=True)
@@ -63,14 +49,54 @@ def kind_of(p: Path) -> str:
     return KIND_BY_EXT.get(p.suffix.lower(), "")
 
 
-def _run(cmd: list[str], timeout: float, label: str):
+def walk_files(root: Path, exts: Iterable[str], recursive: bool = True) -> Iterator[Path]:
+    """Generator-style filesystem walker built on os.scandir."""
+    exts_lower = {e.lower() for e in exts}
+    if not recursive:
+        try:
+            with os.scandir(root) as it:
+                for entry in it:
+                    try:
+                        if entry.is_file():
+                            p = Path(entry.path)
+                            if p.suffix.lower() in exts_lower:
+                                yield p
+                    except OSError:
+                        continue
+        except OSError:
+            return
+        return
 
+    stack: list[Path] = [root]
+    while stack:
+        d = stack.pop()
+        try:
+            with os.scandir(d) as it:
+                for entry in it:
+                    try:
+                        if entry.is_dir(follow_symlinks=False):
+                            stack.append(Path(entry.path))
+                        elif entry.is_file():
+                            p = Path(entry.path)
+                            if p.suffix.lower() in exts_lower:
+                                yield p
+                    except OSError:
+                        continue
+        except OSError:
+            continue
+
+
+def get_files(root: Path, exts: list[str], recursive: bool = True) -> list[Path]:
+    return list(walk_files(root, exts, recursive))
+
+
+def _run(cmd: list[str], timeout: float, label: str):
     try:
         proc = subprocess.run(cmd, capture_output=True, text=True, timeout=timeout, check=False)
     except subprocess.TimeoutExpired:
         return None, "", "", f"{label} timed out after {timeout:g}s"
     except FileNotFoundError:
-        return None, "", "", f"{label} not found: {cmd[0]!r}77"
+        return None, "", "", f"{label} not found: {cmd[0]!r}"
     except OSError as e:
         return None, "", "", f"{label} failed: {e}"
     return proc, proc.stdout or "", proc.stderr or "", None
@@ -97,7 +123,6 @@ def _validate_png(p: Path) -> str | None:
 
 
 def _validate_svg(p: Path) -> str | None:
-
     try:
         ET.parse(p)
     except ET.ParseError as e:
@@ -107,8 +132,22 @@ def _validate_svg(p: Path) -> str | None:
     return None
 
 
-def optimize_jpg(path: Path, before: int, opts: dict, dry_run: bool) -> Result:
+def _commit(path: Path, out_path: Path, before: int, kind: str, out: str, err: str, dry_run: bool) -> Result:
+    """Validate size, then atomically replace original with optimized bytes (if not dry-run)."""
+    after = out_path.stat().st_size
+    if after >= before:
+        return Result(path, before, after, "unchanged", kind, "", out, err)
+    if not dry_run:
+        try:
+            data = out_path.read_bytes()
+            mode = stat.S_IMODE(path.stat().st_mode)
+            atomic_write(path, data, mode)
+        except OSError as e:
+            return Result(path, before, after, "error", kind, f"failed to replace: {e}", out, err)
+    return Result(path, before, after, "optimized", kind, "", out, err)
 
+
+def optimize_jpg(path: Path, before: int, opts: dict, dry_run: bool) -> Result:
     q = opts["jpg_quality"]
     flags: list[str] = []
     if not opts["verbose"]:
@@ -118,60 +157,27 @@ def optimize_jpg(path: Path, before: int, opts: dict, dry_run: bool) -> Result:
     elif opts["jpg_normal"] and not opts["jpg_progressive"]:
         flags.append("--all-normal")
     flags.extend(opts["jpegoptim_extra"])
-    if dry_run:
-        tmpdir = tempfile.mkdtemp()
-        try:
-            cmd = [opts["jpegoptim"], f"-m{q}", "--strip-all", *flags, "-d", tmpdir, str(path)]
-            proc, out, err, e = _run(cmd, opts["timeout"], "jpegoptim")
-            if e is not None:
-                return Result(path, before, before, "error", "jpg", e, out, err)
-            if proc.returncode != 0:
-                return Result(path, before, before, "error", "jpg", (err or out).strip()[:200], out, err)
-            out_path = Path(tmpdir) / path.name
-            if not out_path.exists():
-                return Result(path, before, before, "unchanged", "jpg", "", out, err)
-            verr = _validate_jpeg(out_path)
-            if verr is not None:
-                return Result(path, before, before, "error", "jpg", verr, out, err)
-            after = out_path.stat().st_size
-            if after >= before:
-                return Result(path, before, after, "unchanged", "jpg", "", out, err)
-            return Result(path, before, after, "optimized", "jpg", "", out, err)
-        finally:
-            shutil.rmtree(tmpdir, ignore_errors=True)
-    tmp_path: Path | None = None
+
+    tmpdir = tempfile.mkdtemp(dir=path.parent)
     try:
-        with tempfile.NamedTemporaryFile(suffix=path.suffix, dir=path.parent, delete=False) as tmp:
-            tmp_path = Path(tmp.name)
-        shutil.copy2(path, tmp_path)
-        cmd = [opts["jpegoptim"], f"-m{q}", "--strip-all", *flags, "-o", str(tmp_path)]
+        cmd = [opts["jpegoptim"], f"-m{q}", "--strip-all", *flags, "-d", tmpdir, str(path)]
         proc, out, err, e = _run(cmd, opts["timeout"], "jpegoptim")
         if e is not None:
             return Result(path, before, before, "error", "jpg", e, out, err)
         if proc.returncode != 0:
             return Result(path, before, before, "error", "jpg", (err or out).strip()[:200], out, err)
-        verr = _validate_jpeg(tmp_path)
+        out_path = Path(tmpdir) / path.name
+        if not out_path.exists():
+            return Result(path, before, before, "unchanged", "jpg", "", out, err)
+        verr = _validate_jpeg(out_path)
         if verr is not None:
             return Result(path, before, before, "error", "jpg", verr, out, err)
-        after = tmp_path.stat().st_size
-        if after >= before:
-            return Result(path, before, after, "unchanged", "jpg", "", out, err)
-        try:
-            from dh import atomic_write
-
-            atomic_write(path, tmp_path.read_bytes(), format="bytes", mode_from=path, verify=True)
-        except OSError as e:
-            return Result(path, before, after, "error", "jpg", f"failed to replace: {e}", out, err)
-        tmp_path = None
-        return Result(path, before, after, "optimized", "jpg", "", out, err)
+        return _commit(path, out_path, before, "jpg", out, err, dry_run)
     finally:
-        if tmp_path is not None:
-            with contextlib.suppress(OSError):
-                tmp_path.unlink(missing_ok=True)
+        shutil.rmtree(tmpdir, ignore_errors=True)
 
 
 def optimize_png(path: Path, before: int, opts: dict, dry_run: bool) -> Result:
-
     tmp_out: Path | None = None
     try:
         with tempfile.NamedTemporaryFile(suffix=path.suffix, dir=path.parent, delete=False) as tmp:
@@ -193,18 +199,7 @@ def optimize_png(path: Path, before: int, opts: dict, dry_run: bool) -> Result:
         verr = _validate_png(tmp_out)
         if verr is not None:
             return Result(path, before, before, "error", "png", verr, out, err)
-        after = tmp_out.stat().st_size
-        if after >= before:
-            return Result(path, before, after, "unchanged", "png", "", out, err)
-        if not dry_run:
-            try:
-                from dh import atomic_write
-
-                atomic_write(path, tmp_out.read_bytes(), format="bytes", mode_from=path, verify=True)
-            except OSError as e:
-                return Result(path, before, after, "error", "png", f"failed to replace: {e}", out, err)
-            tmp_out = None
-        return Result(path, before, after, "optimized", "png", "", out, err)
+        return _commit(path, tmp_out, before, "png", out, err, dry_run)
     finally:
         if tmp_out is not None:
             with contextlib.suppress(OSError):
@@ -212,7 +207,6 @@ def optimize_png(path: Path, before: int, opts: dict, dry_run: bool) -> Result:
 
 
 def optimize_svg(path: Path, before: int, opts: dict, dry_run: bool) -> Result:
-
     tmp_out: Path | None = None
     try:
         with tempfile.NamedTemporaryFile(suffix=path.suffix, dir=path.parent, delete=False) as tmp:
@@ -238,18 +232,7 @@ def optimize_svg(path: Path, before: int, opts: dict, dry_run: bool) -> Result:
         verr = _validate_svg(tmp_out)
         if verr is not None:
             return Result(path, before, before, "error", "svg", verr, out, err)
-        after = tmp_out.stat().st_size
-        if after >= before:
-            return Result(path, before, after, "unchanged", "svg", "", out, err)
-        if not dry_run:
-            try:
-                from dh import atomic_write
-
-                atomic_write(path, tmp_out.read_bytes(), format="bytes", mode_from=path, verify=True)
-            except OSError as e:
-                return Result(path, before, after, "error", "svg", f"failed to replace: {e}", out, err)
-            tmp_out = None
-        return Result(path, before, after, "optimized", "svg", "", out, err)
+        return _commit(path, tmp_out, before, "svg", out, err, dry_run)
     finally:
         if tmp_out is not None:
             with contextlib.suppress(OSError):
@@ -276,9 +259,6 @@ def optimize_one(args: tuple[Path, dict, bool]) -> Result:
 
 
 def main() -> int:
-
-    from dh import MAX_WORKERS, walker
-
     ap = argparse.ArgumentParser()
     ap.add_argument("-n", "--dry-run", action="store_true")
     ap.add_argument(
@@ -309,12 +289,12 @@ def main() -> int:
         print("error: --progressive and --normal are mutually exclusive", file=sys.stderr)
         return 2
     root = Path(args.root).resolve()
-    files = list(walker(root, recursive=not args.no_recursive, exts=ALL_EXTS))
+    files = get_files(root, exts=ALL_EXTS, recursive=not args.no_recursive)
     if args.only:
         only_set = set(args.only)
         files = [p for p in files if kind_of(p) in only_set]
     if not files:
-        print(f"  no image.")
+        print("  no image.")
         return 0
     tool_by_kind = {"jpg": args.jpegoptim, "png": args.pngquant, "svg": args.svgo}
     kinds_present = {kind_of(p) for p in files}

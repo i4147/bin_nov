@@ -498,7 +498,9 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("-n", "--no-gitignore", dest="no_gitignore", action="store_true", help="Skip copying ~/.gitignore")
     p.add_argument("-N", "--no-readme", dest="no_readme", action="store_true", help="Skip auto README creation")
     p.add_argument("-o", "--no-commit", dest="no_commit", action="store_true", help="Skip commit step")
-    p.add_argument("-O", "--no-push", dest="no_push", action="store_true", help="Local-only: skip remote creation and push")
+    p.add_argument(
+        "-O", "--no-push", dest="no_push", action="store_true", help="Local-only: skip remote creation and push"
+    )
     p.add_argument(
         "-U",
         "--pull-rebase",

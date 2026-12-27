@@ -2,6 +2,7 @@
 import json
 import sys
 from pathlib import Path
+from collections import defaultdict
 
 
 def main():
@@ -28,12 +29,13 @@ def main():
 
     good = []
     failed = []
-
+    good2 = defaultdict(list)
     for orig, translated in items:
         if orig == translated:
             failed.append(orig)
         else:
             good.append((orig, translated))
+            good2[orig].append(translated)
 
     if isinstance(data, dict):
         good_data = dict(good)
@@ -43,6 +45,8 @@ def main():
     with json_path.open("w", encoding="utf-8") as f:
         json.dump(good_data, f, ensure_ascii=False, indent=2)
 
+    with open("unified.json", "w") as f:
+        json.dump(good2, f, indent=2, ensure_ascii=False)
     print(f"Kept {len(good)} records in {json_path}")
 
     if not failed:
