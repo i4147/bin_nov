@@ -44,7 +44,7 @@ MAX_SNIFF_SIZE: int = 2_000_000
 DEFAULT_BACKENDS: tuple[str, ...] = ("libcst", "tree-sitter")
 INSTALL_HINTS: dict[str, str] = {
     "libcst": "libcst not installed: pip install libcst",
-    "tree-sitter": "tree-sitter not installed: pip install tree-sitter tree-sitter-python",
+    "tree-sitter": "tree-sitter not installed: pip install tree-sitter tspack (or tree-sitter-python)",
 }
 NEWLINE_RE: re.Pattern[bytes] = re.compile(rb"\r\n|\r|\n")
 SEMICOLON_RE: re.Pattern[bytes] = re.compile(rb"[ \t]*;[ \t]*")
@@ -396,10 +396,15 @@ def strip_libcst(text: str, opts: Options) -> Stripped:
 
 @cache
 def tree_sitter_parser() -> Parser:
-    import tree_sitter_python
-    from tree_sitter import Language, Parser
+    try:
+        import tspack
 
-    return Parser(Language(tree_sitter_python.language()))
+        return tspack.get_parser("python")
+    except (ImportError, LookupError):
+        import tree_sitter_python
+        from tree_sitter import Language, Parser
+
+        return Parser(Language(tree_sitter_python.language()))
 
 
 def is_plain_string(node: Node, raw: bytes) -> bool:
@@ -501,7 +506,10 @@ def backend_available(name: str) -> bool:
     if name == "libcst":
         return importlib.util.find_spec("libcst") is not None
     if name == "tree-sitter":
-        return all(importlib.util.find_spec(module) is not None for module in ("tree_sitter", "tree_sitter_python"))
+        return any(
+            all(importlib.util.find_spec(module) is not None for module in combo)
+            for combo in (("tree_sitter", "tspack"), ("tree_sitter", "tree_sitter_python"))
+        )
     return False
 
 

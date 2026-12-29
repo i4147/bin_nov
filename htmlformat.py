@@ -15,12 +15,16 @@ from pathlib import Path
 from typing import Tuple
 
 try:
-    import tree_sitter_html as ts_html
+    import tspack
     from tree_sitter import Language, Node, Parser
 except ImportError:
-    print("Error: Required packages not installed.", file=sys.stderr)
-    print("Install with: pip install tree-sitter tree-sitter-html", file=sys.stderr)
-    sys.exit(1)
+    try:
+        import tree_sitter_html as ts_html
+        from tree_sitter import Language, Node, Parser
+    except ImportError:
+        print("Error: Required packages not installed.", file=sys.stderr)
+        print("Install with: pip install tree-sitter tspack (or tree-sitter-html)", file=sys.stderr)
+        sys.exit(1)
 
 # Configuration
 HTML_EXTENSIONS = {".html", ".htm", ".xhtml"}
@@ -106,7 +110,10 @@ class HTMLFormatter:
 
     def __init__(self):
         try:
-            self.HTML_LANGUAGE = Language(ts_html.language())
+            try:
+                self.HTML_LANGUAGE = tspack.get_language("html")
+            except (ImportError, LookupError, NameError):
+                self.HTML_LANGUAGE = Language(ts_html.language())
             self.parser = Parser(self.HTML_LANGUAGE)
         except Exception as e:
             raise RuntimeError(f"Failed to initialize Tree-sitter parser: {e}")

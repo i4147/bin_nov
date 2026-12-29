@@ -115,18 +115,23 @@ def _ensure_tree_sitter() -> None:
         from tree_sitter import Parser  # noqa: WPS433 (runtime import)
     except Exception as exc:  # pragma: no cover
         raise RuntimeError(
-            "tree-sitter is required for --remove mode. Install with: pip install tree_sitter tree_sitter_languages"
+            "tree-sitter is required for --remove mode. Install with: pip install tree_sitter tspack"
         ) from exc
 
     try:
-        from tree_sitter_languages import get_language  # noqa: WPS433
+        import tspack  # noqa: WPS433
 
-        _PY_LANGUAGE = get_language("python")
-    except Exception as exc:  # pragma: no cover
-        raise RuntimeError(
-            "Failed to load prebuilt Python grammar from tree_sitter_languages. "
-            "Install with: pip install tree_sitter_languages"
-        ) from exc
+        _PY_LANGUAGE = tspack.get_language("python")
+    except (ImportError, LookupError):
+        try:
+            from tree_sitter_languages import get_language  # noqa: WPS433
+
+            _PY_LANGUAGE = get_language("python")
+        except Exception as exc:  # pragma: no cover
+            raise RuntimeError(
+                "Failed to load prebuilt Python grammar from tspack or tree_sitter_languages. "
+                "Install with: pip install tspack (or pip install tree_sitter_languages)"
+            ) from exc
 
     _TS_PARSER_FACTORY = Parser
 

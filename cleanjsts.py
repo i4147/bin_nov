@@ -12,18 +12,38 @@ from multiprocessing.pool import Pool
 from pathlib import Path
 from typing import Final
 
+import importlib
+
 import tree_sitter
-import tree_sitter_javascript
-import tree_sitter_typescript
 from loguru import logger
 from tree_sitter import Language, Parser
 
 MAX_WORKERS: Final[int] = 8
 SUPPORTED_EXTENSIONS: Final[tuple[str, ...]] = (".js", ".ts", ".jsx", ".tsx")
 
-_JS_LANGUAGE: Final[Language] = Language(tree_sitter_javascript.language())
-_TS_LANGUAGE: Final[Language] = Language(tree_sitter_typescript.language_typescript())
-_TSX_LANGUAGE: Final[Language] = Language(tree_sitter_typescript.language_tsx())
+
+def _tspack_language(name: str) -> Language | None:
+    try:
+        import tspack
+
+        return tspack.get_language(name)
+    except (ImportError, LookupError):
+        return None
+
+
+def _binding_language(module_name: str, factory_name: str = "language") -> Language:
+    module = importlib.import_module(module_name)
+    return Language(getattr(module, factory_name)())
+
+
+def _resolve_language(tspack_name: str, module_name: str, factory_name: str = "language") -> Language:
+    lang = _tspack_language(tspack_name)
+    return lang if lang is not None else _binding_language(module_name, factory_name)
+
+
+_JS_LANGUAGE: Final[Language] = _resolve_language("javascript", "tree_sitter_javascript")
+_TS_LANGUAGE: Final[Language] = _resolve_language("typescript", "tree_sitter_typescript", "language_typescript")
+_TSX_LANGUAGE: Final[Language] = _resolve_language("tsx", "tree_sitter_typescript", "language_tsx")
 
 _LANGUAGE_BY_EXTENSION: Final[dict[str, Language]] = {
     ".js": _JS_LANGUAGE,

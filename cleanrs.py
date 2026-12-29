@@ -7,14 +7,17 @@ import time
 from pathlib import Path
 
 try:
-    import tree_sitter_rust
     from tree_sitter import Language, Parser
 
+    try:
+        import tspack
+    except ImportError:
+        import tree_sitter_rust
     TREE_SITTER_AVAILABLE = True
 except ImportError:
     TREE_SITTER_AVAILABLE = False
-    print("Error: tree-sitter and tree-sitter-rust are required.")
-    print("Install with: pip install tree-sitter tree-sitter-rust")
+    print("Error: tree-sitter and (tspack or tree-sitter-rust) are required.")
+    print("Install with: pip install tree-sitter tspack")
     sys.exit(1)
 NUM_WORKERS = 8
 RUST_EXTENSIONS = {".rs"}
@@ -22,7 +25,10 @@ RUST_EXTENSIONS = {".rs"}
 
 class RustCommentStripper:
     def __init__(self):
-        self.language = Language(tree_sitter_rust.language())
+        try:
+            self.language = tspack.get_language("rust")
+        except (ImportError, LookupError, NameError):
+            self.language = Language(tree_sitter_rust.language())
         self.parser = Parser(self.language)
 
     def strip_comments(self, source_code: str) -> str:

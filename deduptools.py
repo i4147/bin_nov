@@ -8,7 +8,7 @@ python dedup_tool.py ts --exclude-self tsdeduper.py → python
 dedup_tool.py ts refactorer.py → python dedup_tool.py refactor
 
 Dependencies: Standard library only for `const`, `ast`, `refactor`.
-`ts` additionally requires: tree_sitter, tree_sitter_python
+`ts` additionally requires: tree_sitter, tspack (or tree_sitter_python)
 
 Examples -------- # Strip duplicate constant definitions from one
 file, archive them python dedup_tool.py const mymod/constants.py
@@ -288,12 +288,17 @@ def cmd_ast(args: argparse.Namespace) -> int:
 
 
 def _ts_make_parser():
-    import tree_sitter_python as tsp  # type: ignore
-    from tree_sitter import Language, Parser  # type: ignore
+    try:
+        import tspack
 
-    parser = Parser()
-    parser.language = Language(tsp.language())
-    return parser
+        return tspack.get_parser("python")
+    except (ImportError, LookupError):
+        import tree_sitter_python as tsp  # type: ignore
+        from tree_sitter import Language, Parser  # type: ignore
+
+        parser = Parser()
+        parser.language = Language(tsp.language())
+        return parser
 
 
 def _ts_node_text(src_bytes: bytes, node) -> str:
@@ -358,7 +363,7 @@ def cmd_ts(args: argparse.Namespace) -> int:
     try:
         parser = _ts_make_parser()
     except ImportError as e:
-        print(f"`ts` subcommand requires tree_sitter + tree_sitter_python: {e}", file=sys.stderr)
+        print(f"`ts` subcommand requires tree_sitter + (tspack or tree_sitter_python): {e}", file=sys.stderr)
         return 2
 
     roots = args.paths or [Path.cwd()]

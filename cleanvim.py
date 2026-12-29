@@ -5,7 +5,6 @@ import time
 from dataclasses import dataclass
 from pathlib import Path
 
-import tree_sitter_vim
 from tree_sitter import Language, Node, Parser
 
 PathLike = str | Path
@@ -23,7 +22,14 @@ class ProcessResult:
 class VimCommentRemover:
     def __init__(self):
         self.parser = Parser()
-        language = Language(tree_sitter_vim.language())
+        try:
+            import tspack
+
+            language = tspack.get_language("vim")
+        except (ImportError, LookupError):
+            import tree_sitter_vim
+
+            language = Language(tree_sitter_vim.language())
         self.parser.language = language
 
     def _is_comment_node(self, node: Node) -> bool:

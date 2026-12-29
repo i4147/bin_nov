@@ -3,13 +3,21 @@ from __future__ import annotations
 
 from pathlib import Path
 
-import tree_sitter_python as tsp
 from dh import get_files, mpf, unique_path
 from tree_sitter import Language, Parser
 
+try:
+    import tspack
+
+    _LANGUAGE = tspack.get_language("python")
+except (ImportError, LookupError):
+    import tree_sitter_python as tsp
+
+    _LANGUAGE = Language(tsp.language())
+
 OUTPUT_DIR = Path.home() / "tmp" / "output"
 parser = Parser()
-parser.language = Language(tsp.language())
+parser.language = _LANGUAGE
 VALID = {"import_statement", "import_from_statement"}
 
 

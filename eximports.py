@@ -30,7 +30,6 @@ from multiprocessing import Pool
 from pathlib import Path
 from typing import Final, Optional
 
-import tree_sitter_python as tsp
 from loguru import logger
 from tree_sitter import Language, Parser
 
@@ -41,9 +40,16 @@ STDLIB: Final[frozenset[str]] = frozenset(getattr(sys, "stdlib_module_names", ()
 
 
 def _make_parser() -> Parser:
-    parser: Parser = Parser()
-    parser.language = Language(tsp.language())
-    return parser
+    try:
+        import tspack
+
+        return tspack.get_parser("python")
+    except (ImportError, LookupError):
+        import tree_sitter_python as tsp
+
+        parser: Parser = Parser()
+        parser.language = Language(tsp.language())
+        return parser
 
 
 def process_file(path: Path) -> list[str]:

@@ -73,25 +73,36 @@ def get_parser(lang: str, tsx: bool = False):
 
     from tree_sitter import Language, Parser
 
-    if lang == "html":
-        import tree_sitter_html as m
+    _tspack_names = {"html": "html", "css": "css", "js": "javascript", "ts": "tsx" if tsx else "typescript"}
+    _tspack_name = _tspack_names.get(lang)
+    lang_obj = None
+    if _tspack_name is not None:
+        try:
+            import tspack
 
-        lang_obj = Language(m.language())
-    elif lang == "css":
-        import tree_sitter_css as m
+            lang_obj = tspack.get_language(_tspack_name)
+        except (ImportError, LookupError):
+            lang_obj = None
+    if lang_obj is None:
+        if lang == "html":
+            import tree_sitter_html as m
 
-        lang_obj = Language(m.language())
-    elif lang == "js":
-        import tree_sitter_javascript as m
+            lang_obj = Language(m.language())
+        elif lang == "css":
+            import tree_sitter_css as m
 
-        lang_obj = Language(m.language())
-    elif lang == "ts":
-        import tree_sitter_typescript as m
+            lang_obj = Language(m.language())
+        elif lang == "js":
+            import tree_sitter_javascript as m
 
-        fn = m.language_tsx if tsx else m.language_typescript
-        lang_obj = Language(fn())
-    else:
-        raise ValueError(f"unknown language: {lang}")
+            lang_obj = Language(m.language())
+        elif lang == "ts":
+            import tree_sitter_typescript as m
+
+            fn = m.language_tsx if tsx else m.language_typescript
+            lang_obj = Language(fn())
+        else:
+            raise ValueError(f"unknown language: {lang}")
 
     try:
         parser = Parser(lang_obj)

@@ -111,6 +111,14 @@ class UniversalCommentRemover:
         if module_name in self._language_cache:
             return self._language_cache[module_name]
         try:
+            import tspack
+
+            language = tspack.get_language(module_name.removeprefix("tree_sitter_"))
+            self._language_cache[module_name] = language
+            return language
+        except (ImportError, LookupError):
+            pass
+        try:
             module = importlib.import_module(module_name)
             if hasattr(module, "language"):
                 language = Language(module.language())

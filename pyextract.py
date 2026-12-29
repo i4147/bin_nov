@@ -57,7 +57,12 @@ try:
 
     HAS_TS = True
 except Exception:  # pragma: no cover
-    HAS_TS = False
+    try:
+        import tspack
+
+        HAS_TS = True
+    except Exception:  # pragma: no cover
+        HAS_TS = False
 
 try:
     import libcst as cst
@@ -452,6 +457,13 @@ def _get_ts_parser():
     global _TS_PARSER
     if _TS_PARSER is not None:
         return _TS_PARSER
+    try:
+        import tspack
+
+        _TS_PARSER = tspack.get_parser("python")
+        return _TS_PARSER
+    except (ImportError, LookupError):
+        pass
     lang = tree_sitter.Language(tree_sitter_python.language())
     try:
         _TS_PARSER = tree_sitter.Parser(lang)

@@ -153,14 +153,16 @@ class HtmlTagFormatter:
 
     def __init__(self) -> None:
         try:
-            import tree_sitter_html as ts_html
             from tree_sitter import Language, Parser
-        except ImportError as exc:
-            raise RuntimeError(
-                "Required packages not installed. Install with: pip install tree-sitter tree-sitter-html"
-            ) from exc
-        try:
-            self._language = Language(ts_html.language())
+
+            try:
+                import tspack
+
+                self._language = tspack.get_language("html")
+            except (ImportError, LookupError):
+                import tree_sitter_html as ts_html
+
+                self._language = Language(ts_html.language())
             self._parser = Parser(self._language)
         except Exception as exc:  # pragma: no cover - init errors are env-specific
             raise RuntimeError(f"Failed to initialize Tree-sitter parser: {exc}") from exc

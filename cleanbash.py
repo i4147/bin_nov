@@ -21,10 +21,16 @@ import sys
 from collections.abc import Generator, Iterable
 from pathlib import Path
 
-import tree_sitter_bash
 from tree_sitter import Language, Node, Parser
 
-BASH_LANGUAGE: Language = Language(tree_sitter_bash.language())
+try:
+    import tspack
+
+    BASH_LANGUAGE: Language = tspack.get_language("bash")
+except (ImportError, LookupError):
+    import tree_sitter_bash
+
+    BASH_LANGUAGE: Language = Language(tree_sitter_bash.language())
 PARSER: Parser = Parser(BASH_LANGUAGE)
 
 SHEBANG_PREFIXES: tuple[bytes, ...] = (

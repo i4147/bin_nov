@@ -19,7 +19,6 @@ from multiprocessing import Pool
 from multiprocessing.pool import AsyncResult
 from pathlib import Path
 
-import tree_sitter_python as tsp
 from dh import gsz, rrs
 from loguru import logger
 from tree_sitter import Language, Node, Parser
@@ -32,8 +31,15 @@ _PARSER: Parser | None = None
 def get_parser() -> Parser:
     global _PARSER
     if _PARSER is None:
-        language: Language = Language(tsp.language())
-        _PARSER = Parser(language)
+        try:
+            import tspack
+
+            _PARSER = tspack.get_parser("python")
+        except (ImportError, LookupError):
+            import tree_sitter_python as tsp
+
+            language: Language = Language(tsp.language())
+            _PARSER = Parser(language)
     return _PARSER
 
 

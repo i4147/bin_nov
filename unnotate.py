@@ -16,16 +16,21 @@ try:
     from tree_sitter import Parser
 
     try:
-        from tree_sitter_languages import get_language
+        import tspack
 
-        PY_LANGUAGE = get_language("python")
-    except Exception as exc:
-        raise RuntimeError(
-            "Failed to load prebuilt Python grammar from tree_sitter_languages. "
-            "Install 'tree_sitter_languages' (pip install tree_sitter_languages)."
-        ) from exc
+        PY_LANGUAGE = tspack.get_language("python")
+    except (ImportError, LookupError):
+        try:
+            from tree_sitter_languages import get_language
+
+            PY_LANGUAGE = get_language("python")
+        except Exception as exc:
+            raise RuntimeError(
+                "Failed to load prebuilt Python grammar from tspack or tree_sitter_languages. "
+                "Install 'tspack' (pip install tspack) or 'tree_sitter_languages' (pip install tree_sitter_languages)."
+            ) from exc
 except Exception as exc:
-    raise RuntimeError("tree-sitter is required. Install with: pip install tree_sitter tree_sitter_languages") from exc
+    raise RuntimeError("tree-sitter is required. Install with: pip install tree_sitter tspack") from exc
 TYPE_COMMENT_RE = re.compile(r"\s*#\s*type\s*:\s*([^\n]*)$", flags=re.IGNORECASE)
 
 

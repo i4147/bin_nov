@@ -47,6 +47,13 @@ def init_tree_sitter() -> None:
 
     global TOML_LANGUAGE
     try:
+        import tspack
+
+        TOML_LANGUAGE = tspack.get_language("toml")
+        return
+    except (ImportError, LookupError):
+        pass
+    try:
         TOML_LANGUAGE = Language("build/my-languages.so", "toml")
     except:
         try:
@@ -54,7 +61,7 @@ def init_tree_sitter() -> None:
 
             TOML_LANGUAGE = tree_sitter_toml.language()
         except ImportError:
-            msg = "tree-sitter-toml not found. Install with: pip install tree-sitter-toml"
+            msg = "tree-sitter-toml not found. Install with: pip install tree-sitter-toml (or tspack)"
             raise ImportError(msg)
 
 

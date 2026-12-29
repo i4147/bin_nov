@@ -4,11 +4,19 @@ from __future__ import annotations
 from collections import defaultdict
 from pathlib import Path
 
-import tree_sitter_python as tsp
 from tree_sitter import Language, Parser, Tree
 
+try:
+    import tspack
+
+    _LANGUAGE = tspack.get_language("python")
+except (ImportError, LookupError):
+    import tree_sitter_python as tsp
+
+    _LANGUAGE = Language(tsp.language())
+
 parser = Parser()
-parser.language = Language(tsp.language())
+parser.language = _LANGUAGE
 OUT_DIR = Path("output")
 OUT_DIR.mkdir(exist_ok=True)
 VALID = {"comment", "expression_statements"}

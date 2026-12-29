@@ -25,6 +25,8 @@ from typing import Any, List, Set
 from loguru import logger
 
 try:
+    import tree_sitter  # noqa: F401
+
     TREE_SITTER_AVAILABLE = True
 except ImportError:
     TREE_SITTER_AVAILABLE = False
@@ -475,7 +477,18 @@ class TreeSitterParser:
 
     def _init_parser(self) -> None:
         try:
-            pass
+            try:
+                import tspack
+
+                language = tspack.get_language("html")
+            except (ImportError, LookupError):
+                import tree_sitter_html
+                from tree_sitter import Language
+
+                language = Language(tree_sitter_html.language())
+            from tree_sitter import Parser
+
+            self.parser = Parser(language)
         except Exception as e:
             logger.debug(f"Could not initialize tree-sitter parser: {e}")
             self.available = False

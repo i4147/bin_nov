@@ -19,11 +19,17 @@ _NAME_WIDTH: Final[int] = 50
 def _get_parser() -> Any:
     global _parser
     if _parser is None:
-        import tree_sitter_toml as tstoml  # type: ignore[import-untyped]
         from tree_sitter import Language  # type: ignore[import-untyped]
         from tree_sitter import Parser
 
-        _parser = Parser(Language(tstoml.language()))
+        try:
+            import tspack
+
+            _parser = Parser(tspack.get_language("toml"))
+        except (ImportError, LookupError):
+            import tree_sitter_toml as tstoml  # type: ignore[import-untyped]
+
+            _parser = Parser(Language(tstoml.language()))
     return _parser
 
 

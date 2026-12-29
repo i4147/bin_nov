@@ -23,7 +23,12 @@ try:
 
     TREE_SITTER_AVAILABLE = True
 except Exception:
-    TREE_SITTER_AVAILABLE = False
+    try:
+        import tspack
+
+        TREE_SITTER_AVAILABLE = True
+    except Exception:
+        TREE_SITTER_AVAILABLE = False
 try:
     import zstandard as zstd
 except ImportError:
@@ -77,8 +82,15 @@ def normalize_newlines(s: str) -> str:
 def extract_with_tree_sitter(code: str):
     objects = []
     try:
-        parser = Parser()
-        parser.language = Language(tree_sitter_python.language())
+        try:
+            import tspack
+
+            parser = tspack.get_parser("python")
+        except (ImportError, LookupError):
+            from tree_sitter import Language
+
+            parser = Parser()
+            parser.language = Language(tree_sitter_python.language())
         tree = parser.parse(code.encode("utf-8"))
         root = tree.root_node
         for node in root.children:

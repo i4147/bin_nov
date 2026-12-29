@@ -17,10 +17,14 @@ from pathlib import Path
 from multiprocessing import Pool
 
 try:
-    import tree_sitter_zsh
+    import tspack
     from tree_sitter import Language, Parser
 except ImportError as e:  # pragma: no cover
-    sys.exit(f"Missing dependency: {e}\nInstall with: pip install tree-sitter tree-sitter-zsh")
+    try:
+        import tree_sitter_zsh
+        from tree_sitter import Language, Parser
+    except ImportError as e:  # pragma: no cover
+        sys.exit(f"Missing dependency: {e}\nInstall with: pip install tree-sitter tspack (or tree-sitter-zsh)")
 
 try:
     from rich.console import Console
@@ -31,7 +35,10 @@ except ImportError as e:  # pragma: no cover
 
 # ---- tree-sitter setup ----------------------------------------------------
 
-ZSH_LANGUAGE = Language(tree_sitter_zsh.language())
+try:
+    ZSH_LANGUAGE = tspack.get_language("zsh")
+except (ImportError, LookupError, NameError):
+    ZSH_LANGUAGE = Language(tree_sitter_zsh.language())
 
 ZSH_DOTFILES = frozenset({
     ".zshrc",

@@ -25,7 +25,12 @@ try:
 
     TREE_SITTER_AVAILABLE = True
 except Exception:
-    TREE_SITTER_AVAILABLE = False
+    try:
+        import tspack
+
+        TREE_SITTER_AVAILABLE = True
+    except Exception:
+        TREE_SITTER_AVAILABLE = False
 try:
     import zstandard as zstd
 except Exception:
@@ -243,12 +248,17 @@ def extract_with_tree_sitter(code: str):
     if not TREE_SITTER_AVAILABLE:
         return extract_with_ast(code)
     try:
-        parser = Parser()
-        lang = tree_sitter_python.language()
         try:
-            parser.language = Language(lang)
-        except AttributeError:
-            parser.language = lang
+            import tspack
+
+            parser = tspack.get_parser("python")
+        except (ImportError, LookupError):
+            parser = Parser()
+            lang = tree_sitter_python.language()
+            try:
+                parser.language = Language(lang)
+            except AttributeError:
+                parser.language = lang
         parser.parse(code.encode("utf-8"))
     except Exception as e:
         logger.warning(f"Tree-sitter failed; falling back to AST: {e}")

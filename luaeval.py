@@ -7,13 +7,19 @@ Scan Lua files recursively and move files with syntax errors to an
 
 from pathlib import Path
 
-import tree_sitter_lua
 from tree_sitter import Language, Parser
 
 
 def make_parser() -> Parser:
-    language = Language(tree_sitter_lua.language())
-    return Parser(language)
+    try:
+        import tspack
+
+        return tspack.get_parser("lua")
+    except (ImportError, LookupError):
+        import tree_sitter_lua
+
+        language = Language(tree_sitter_lua.language())
+        return Parser(language)
 
 
 def has_syntax_error(parser: Parser, source: bytes) -> bool:

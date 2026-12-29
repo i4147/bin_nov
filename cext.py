@@ -38,7 +38,13 @@ try:
 
     HAS_TREE_SITTER: bool = True
 except ImportError:
-    HAS_TREE_SITTER = False
+    try:
+        import tree_sitter
+        import tspack
+
+        HAS_TREE_SITTER: bool = True
+    except ImportError:
+        HAS_TREE_SITTER = False
 try:
     import zstd
 
@@ -288,7 +294,12 @@ def extract_imports_tree_sitter(source: str) -> list[str]:
     if not HAS_TREE_SITTER:
         return []
     try:
-        py_language = tree_sitter.Language(tspython.language())
+        try:
+            import tspack
+
+            py_language = tspack.get_language("python")
+        except (ImportError, LookupError):
+            py_language = tree_sitter.Language(tspython.language())
         parser = tree_sitter.Parser(py_language)
         tree = parser.parse(source.encode())
         imports: list[str] = []

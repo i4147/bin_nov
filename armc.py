@@ -8,7 +8,6 @@ import sys
 from pathlib import Path
 from typing import NamedTuple
 
-import tree_sitter_python as tspython
 from loguru import logger
 from tree_sitter import Language, Parser
 
@@ -18,7 +17,14 @@ logger.add(
     format="<green>{time:YYYY-MM-DD HH:mm:ss}</green> | <level>{level:7}</level> | <level>{message}</level>",
     level="INFO",
 )
-PY_LANGUAGE = Language(tspython.language())
+try:
+    import tspack
+
+    PY_LANGUAGE = tspack.get_language("python")
+except (ImportError, LookupError):
+    import tree_sitter_python as tspython
+
+    PY_LANGUAGE = Language(tspython.language())
 
 
 class ProcessResult(NamedTuple):

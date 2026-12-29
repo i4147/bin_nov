@@ -14,11 +14,17 @@ import multiprocessing as mp
 from collections.abc import Iterator
 from pathlib import Path
 
-import tree_sitter_lua
 from loguru import logger
 from tree_sitter import Language, Node, Parser
 
-LUA_LANGUAGE: Language = Language(tree_sitter_lua.language())
+try:
+    import tspack
+
+    LUA_LANGUAGE: Language = tspack.get_language("lua")
+except (ImportError, LookupError):
+    import tree_sitter_lua
+
+    LUA_LANGUAGE: Language = Language(tree_sitter_lua.language())
 LUA_EXTS: set[str] = {".lua"}
 _PARSER: Parser | None = None
 

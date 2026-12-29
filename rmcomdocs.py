@@ -38,15 +38,23 @@ from pathlib import Path
 from typing import Iterable, Sequence
 
 try:
-    import tree_sitter_python as _tspython
+    import tspack
     from tree_sitter import Language, Node, Parser, Query, QueryCursor
 except ImportError as _exc:  # pragma: no cover
-    print(
-        f"error: missing dependency ({_exc}); install with: pip install tree-sitter tree-sitter-python", file=sys.stderr
-    )
-    raise SystemExit(2)
+    try:
+        import tree_sitter_python as _tspython
+        from tree_sitter import Language, Node, Parser, Query, QueryCursor
+    except ImportError as _exc:  # pragma: no cover
+        print(
+            f"error: missing dependency ({_exc}); install with: pip install tree-sitter tspack (or tree-sitter-python)",
+            file=sys.stderr,
+        )
+        raise SystemExit(2)
 
-_LANGUAGE = Language(_tspython.language())
+try:
+    _LANGUAGE = tspack.get_language("python")
+except (ImportError, LookupError, NameError):
+    _LANGUAGE = Language(_tspython.language())
 
 _DOCSTRING_QUERY = """
 (comment) @comment

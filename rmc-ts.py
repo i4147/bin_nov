@@ -45,10 +45,15 @@ DEFS: set[str] = {"function_definition", "class_definition"}
 
 @functools.cache
 def ts_parser() -> Parser:
-    import tree_sitter_python as tspy
-    from tree_sitter import Language, Parser
+    try:
+        import tspack
 
-    return Parser(Language(tspy.language()))
+        return tspack.get_parser("python")
+    except (ImportError, LookupError):
+        import tree_sitter_python as tspy
+        from tree_sitter import Language, Parser
+
+        return Parser(Language(tspy.language()))
 
 
 @dataclass(frozen=True, slots=True)

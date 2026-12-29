@@ -9,10 +9,16 @@ from tree_sitter import Parser
 
 
 def build_parser() -> Parser:
-    import tree_sitter_xml
     from tree_sitter import Language, Parser
 
-    lang = Language(tree_sitter_xml.language_xml())
+    try:
+        import tspack
+
+        lang = tspack.get_language("xml")
+    except (ImportError, LookupError):
+        import tree_sitter_xml
+
+        lang = Language(tree_sitter_xml.language_xml())
     parser = Parser(lang)
     return parser
 

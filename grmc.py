@@ -42,14 +42,18 @@ except ImportError:
     cst: Any = None
     HAS_LIBCST = False
 try:
-    import tree_sitter_python as tspython
     from tree_sitter import Language, Parser
 
+    try:
+        import tspack
+    except ImportError:
+        import tree_sitter_python as tspython
     HAS_TREESITTER = True
 except ImportError:
     Parser: Any = None
     Language: Any = None
     tspython: Any = None
+    tspack: Any = None
     HAS_TREESITTER = False
 logger.remove()
 logger.add(
@@ -332,7 +336,11 @@ def transform_tree_sitter(source: str, options: StripOptions) -> str:
         msg = "tree-sitter or tree-sitter-python library is not installed."
         raise RuntimeError(msg)
 
-    parser = Parser(Language(tspython.language()))
+    try:
+        lang = tspack.get_language("python")
+    except (ImportError, LookupError, NameError):
+        lang = Language(tspython.language())
+    parser = Parser(lang)
     source_bytes = source.encode("utf-8")
     tree = parser.parse(source_bytes)
 

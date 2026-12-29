@@ -51,11 +51,16 @@ def check_python_black(path: Path) -> tuple[Path, bool, str]:
 def check_lua(path: Path) -> tuple[Path, bool, str]:
     """Return (path, ok, detail) using tree-sitter-lua."""
     try:
-        import tree_sitter_lua
-        from tree_sitter import Language, Parser
-    except ImportError:
-        return path, False, "missing deps: pip install tree-sitter tree-sitter-lua"
-    parser = Parser(Language(tree_sitter_lua.language()))
+        import tspack
+
+        parser = tspack.get_parser("lua")
+    except (ImportError, LookupError):
+        try:
+            import tree_sitter_lua
+            from tree_sitter import Language, Parser
+        except ImportError:
+            return path, False, "missing deps: pip install tree-sitter tspack (or tree-sitter-lua)"
+        parser = Parser(Language(tree_sitter_lua.language()))
     tree = parser.parse(path.read_bytes())
     stack: list[Any] = [tree.root_node]
     while stack:

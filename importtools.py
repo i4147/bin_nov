@@ -22,7 +22,7 @@ python import_tools.py transform some_file.py
 
 Optional third-party packages (only used by specific subcommands): pip
 install loguru # nicer logs (fallback to logging) pip install
-tree_sitter tree_sitter_python rapidfuzz # for find-py2
+tspack (or tree_sitter + tree_sitter_python) rapidfuzz # for find-py2
 
 """
 
@@ -849,16 +849,23 @@ def _should_skip(path: Path) -> bool:
 
 def cmd_find_py2(ns: argparse.Namespace) -> int:
     try:
-        import tree_sitter_python as tsp
         from rapidfuzz import fuzz
         from tree_sitter import Language, Parser
+
+        try:
+            import tspack
+
+            parser = tspack.get_parser("python")
+        except (ImportError, LookupError):
+            import tree_sitter_python as tsp
+
+            parser = Parser()
+            parser.language = Language(tsp.language())
     except ImportError as exc:
-        LOG.error(f"find-py2 needs tree_sitter, tree_sitter_python, rapidfuzz: {exc}")
+        LOG.error(f"find-py2 needs tspack (or tree_sitter + tree_sitter_python) and rapidfuzz: {exc}")
         return 2
 
     root: Path = ns.directory.resolve()
-    parser = Parser()
-    parser.language = Language(tsp.language())
     import_node_types = {"import_statement", "import_from_statement"}
     stdlib_lc = {m.lower() for m in STDLIB_MODULES}
     stdlib_list = sorted(stdlib_lc)
