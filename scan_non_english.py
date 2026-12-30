@@ -8,13 +8,14 @@ Recursively scan files under the current directory for non-English text (Persian
 """
 
 from __future__ import annotations
-
 import json
-import sys
 from pathlib import Path
+import sys
 from typing import TYPE_CHECKING, Any, Iterable
 
-from fswalk import Entry
+from binaryornot.helpers import is_binary_string
+from fswalk import Entry, WalkOptions, walk
+
 
 # ---------------------------------------------------------------------------
 # Unicode ranges for the target scripts
@@ -94,8 +95,6 @@ def extract_sample(text: str, max_chars: int = 80) -> str:
 def process_entry(entry: Entry) -> dict | None:
     """Return a report dict if the entry contains target-script text, else None."""
 
-    from binaryornot.helpers import is_binary_string
-
     if entry.is_member and entry.size and entry.size > MAX_MEMBER_SCAN:
         print(f"[skip] {entry.path}: too large ({entry.size} bytes)", file=sys.stderr)
         return None
@@ -126,8 +125,6 @@ def process_entry(entry: Entry) -> dict | None:
 
 
 def main() -> None:
-
-    from fswalk import WalkOptions, walk
 
     root = Path.cwd()
     report: list[dict] = []

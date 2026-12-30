@@ -1,17 +1,19 @@
 #!/data/data/com.termux/files/usr/bin/env python
 import ast
-import logging
 import operator
 from pathlib import Path
 
 from joblib import Parallel, delayed
+from loguru import logger
 from xxhash import xxh64
+
 
 OUTPUT_DIR = Path("output")
 OUTPUT_FILE = OUTPUT_DIR / "const.py"
 LOG_FILE = OUTPUT_DIR / "error.log"
 OUTPUT_DIR.mkdir(exist_ok=True)
-logging.basicConfig(filename=LOG_FILE, level=logging.ERROR, format="%(asctime)s - %(levelname)s - %(message)s")
+logger.remove()
+logger.add(LOG_FILE, level="ERROR", format="{time:YYYY-MM-DD HH:mm:ss,SSS} - {level} - {message}")
 
 
 def get_file_hash(path):
@@ -47,9 +49,9 @@ def extract_constants(path):
                         )
                         constants.append((const_name, const_value, const_type))
     except SyntaxError as e:
-        logging.error(f"Syntax error in {path}: {e}")
+        logger.error(f"Syntax error in {path}: {e}")
     except Exception as e:
-        logging.error(f"Error processing {path}: {e}")
+        logger.error(f"Error processing {path}: {e}")
     return constants
 
 

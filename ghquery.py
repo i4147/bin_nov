@@ -40,19 +40,23 @@ Command-line script:
 """
 
 from __future__ import annotations
-
 import argparse
-import csv
-import json
-import os
-import sys
-import urllib.parse
-import urllib.request
 from collections.abc import Sequence
+import csv
 from dataclasses import asdict, dataclass
 from datetime import datetime, timedelta, timezone
+import json
+import os
 from pathlib import Path
+import sys
 from typing import TYPE_CHECKING
+import urllib.parse
+import urllib.request
+
+from bs4 import BeautifulSoup
+from dh import atomic_write
+import requests
+
 
 API: str = "https://api.github.com"
 
@@ -91,8 +95,6 @@ def get_json(url: str, params: dict[str, object] | None = None) -> object:
         full_url = url + "?" + urllib.parse.urlencode(params)
     token: str | None = load_token()
     try:
-        import requests
-
         headers: dict[str, str] = {"Accept": "application/vnd.github+json"}
         if token:
             headers["Authorization"] = f"Bearer {token}"
@@ -112,8 +114,6 @@ def get_json(url: str, params: dict[str, object] | None = None) -> object:
 def get_textpage(url: str) -> str:
 
     try:
-        import requests
-
         response = requests.get(url, timeout=30, headers={"User-Agent": "github-query-tool"})
         response.raise_for_status()
         return response.text
@@ -145,8 +145,6 @@ def to_repo(raw: dict[str, object]) -> Repo:
 
 
 def save_repos(repos: list[Repo], output: Path | None, fmt: str) -> None:
-
-    from dh import atomic_write
 
     if output is None:
         for repo in repos:
@@ -224,7 +222,7 @@ def cmd_search(args: argparse.Namespace) -> int:
 def cmd_trending(args: argparse.Namespace) -> int:
 
     try:
-        from bs4 import BeautifulSoup
+        pass
     except ImportError:
         print("Error: trending needs beautifulsoup4 (pip install beautifulsoup4 requests).", file=sys.stderr)
         return 1
@@ -251,8 +249,6 @@ def cmd_trending(args: argparse.Namespace) -> int:
 
 
 def cmd_trending_users(args: argparse.Namespace) -> int:
-
-    from dh import atomic_write
 
     since: str = (datetime.now(timezone.utc) - timedelta(days=args.days)).strftime("%Y-%m-%d")
     data: object = get_json(

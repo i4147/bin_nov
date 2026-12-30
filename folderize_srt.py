@@ -5,6 +5,7 @@ from pathlib import Path
 
 from lingua import LanguageDetectorBuilder
 
+
 BATCH_SIZE = 8
 _detector = None
 

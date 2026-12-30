@@ -8,18 +8,20 @@
 # the key from the held-down set.
 
 from __future__ import annotations
-import atexit
 import argparse
-import logging
+import atexit
+from dataclasses import dataclass
+from datetime import datetime, timezone
 import os
 import select
 import sqlite3
 import stat
 import sys
 import time
-from dataclasses import dataclass
-from datetime import datetime, timezone
 from typing import Any, Callable, Iterable
+
+from loguru import logger
+
 
 try:
     import termios
@@ -57,14 +59,8 @@ SQLITE_COMMIT_EVERY_SECONDS: float = 5.0
 BIGRAM_IDLE_RESET_SECONDS: float = 2.0
 
 MINIMUM_SQLITE_VERSION_FOR_UPSERT: tuple[int, int, int] = (3, 24, 0)
-
-# ######### ####### ##### ##########
-# ######### Logging Setup ##########
-# ######### ####### ##### ##########
-
-logging.basicConfig(
-    level=logging.INFO, format="%(asctime)s.%(msecs)03d : %(levelname)-5s : %(message)s", datefmt="%Y-%m-%d %H:%M:%S"
-)
+logger.remove()
+logger.add(sys.stderr, level="INFO", format="{time:YYYY-MM-DD HH:mm:SS} : {level:<5} : {message}")
 
 # ######### ###### ######### ##########
 # ######### Key / KeyCode #############
@@ -361,7 +357,7 @@ class TerminalListener:
             self._emit_key(Key.esc)
             return
 
-        logging.debug(f"unhandled terminal escape sequence: {seq!r}")
+        logger.debug(f"unhandled terminal escape sequence: {seq!r}")
 
 
 # ######### ###### ######### ##########
@@ -808,7 +804,7 @@ class KeyLoggerApp:
             return
         current_mode = self.get_file_mode(path)
         if current_mode != OWNER_ONLY_FILE_MODE:
-            logging.warning(
+            logger.warning(
                 f"tightening file permissions for {path}: {oct(current_mode)} -> {oct(OWNER_ONLY_FILE_MODE)}"
             )
             os.chmod(path, OWNER_ONLY_FILE_MODE)
@@ -838,7 +834,7 @@ class KeyLoggerApp:
             return
         self.db_connection.commit()
         self.ensure_sqlite_files_are_owner_only()
-        logging.debug(f"committed SQLite writes: {self.pending_sqlite_writes} pending rows flushed")
+        logger.debug(f"committed SQLite writes: {self.pending_sqlite_writes} pending rows flushed")
         self.pending_sqlite_writes = 0
         self.last_sqlite_commit_time = time.monotonic()
 
@@ -859,7 +855,7 @@ class KeyLoggerApp:
             equivalent_key = KeyCode.from_char(equivalent_key_str)
             if equivalent_key in self.keys_currently_down:
                 self.keys_currently_down.remove(equivalent_key)
-                logging.debug(
+                logger.debug(
                     "reconciled shifted key mismatch: "
                     f"{key_to_str(equivalent_key)} cleared by {key_to_str(key)} up event"
                 )
@@ -880,14 +876,14 @@ class KeyLoggerApp:
         if not self._close_registered:
             atexit.register(self.close_sqlite_connection)
             self._close_registered = True
-        logging.debug("SQLite connection and cursor created")
+        logger.debug("SQLite connection and cursor created")
 
     def configure_sqlite_journal_mode(self) -> None:
         if not self.config.enable_sqlite_wal:
             return
         self.db_cursor.execute("PRAGMA journal_mode=WAL")
         self.ensure_sqlite_files_are_owner_only()
-        logging.info("SQLite WAL mode enabled")
+        logger.info("SQLite WAL mode enabled")
 
     def create_sqlite_tables(self) -> None:
         if self.config.send_counts_to_sqlite:
@@ -927,7 +923,7 @@ class KeyLoggerApp:
         for name, intentional, what_it_leaks in legacy_tables:
             if intentional or not self.sqlite_table_exists(name):
                 continue
-            logging.warning(
+            logger.warning(
                 f"legacy '{name}' table ({what_it_leaks}) found in "
                 f"{self.config.sqlite_file_name}; it is not migrated and stays on "
                 f'disk. Run "DROP TABLE {name};" against the file to remove it.'
@@ -948,7 +944,7 @@ class KeyLoggerApp:
         self.db_connection.commit()
         self.ensure_sqlite_files_are_owner_only()
         self.last_sqlite_commit_time = time.monotonic()
-        logging.info(f"SQLite database set up: {self.config.sqlite_file_name}")
+        logger.info(f"SQLite database set up: {self.config.sqlite_file_name}")
 
     def setup_sqlite_database(self) -> None:
         if self.config.send_counts_to_sqlite and sqlite3.sqlite_version_info < MINIMUM_SQLITE_VERSION_FOR_UPSERT:
@@ -988,7 +984,7 @@ class KeyLoggerApp:
             ]
         )
         if self.config.echo_keys_to_stdout:
-            logging.info(f"key: {log_entry}")
+            logger.info(f"key: {log_entry}")
 
         now_dt = datetime.now(timezone.utc)
         timestamp_utc = now_dt.replace(tzinfo=None).isoformat()
@@ -1002,7 +998,7 @@ class KeyLoggerApp:
             row_values = (timestamp_utc, log_entry)
             self.db_cursor.execute("INSERT INTO key_log VALUES (?, ?)", row_values)
             self.note_pending_sqlite_write()
-            logging.debug(f"logged to SQLite:key_log {row_values}")
+            logger.debug(f"logged to SQLite:key_log {row_values}")
 
         if self.config.send_logs_to_file:
             with self.open_owner_only_log_file(self.config.log_file_name) as log_file:
@@ -1010,7 +1006,7 @@ class KeyLoggerApp:
                 if self.config.timestamp_file_logs:
                     file_entry = f"{timestamp_utc},{log_entry}"
                 log_file.write(f"{file_entry}\n")
-                logging.debug(f"logged to file: {log_entry}")
+                logger.debug(f"logged to file: {log_entry}")
 
     def record_unigram_count(self, bucket: Any, key_str: str) -> None:
         self.db_cursor.execute(INSERT_KEY_COUNT_SQL, (bucket, key_str))
@@ -1060,7 +1056,7 @@ class KeyLoggerApp:
             )
             self.db_cursor.execute("INSERT INTO full_key_log VALUES (?, ?, ?)", row_values)
             self.note_pending_sqlite_write()
-            logging.debug(f"logged to SQLite:full_key_log {row_values}")
+            logger.debug(f"logged to SQLite:full_key_log {row_values}")
 
     def key_down(self, key: Any) -> None:
         if self.config.send_all_events_to_sqlite:
@@ -1068,7 +1064,7 @@ class KeyLoggerApp:
         if key in self.keys_currently_down:
             return
         self.keys_currently_down.append(key)
-        logging.debug(f"key down : {key_to_str(key)} : {[key_to_str(k) for k in self.keys_currently_down]}")
+        logger.debug(f"key down : {key_to_str(key)} : {[key_to_str(k) for k in self.keys_currently_down]}")
         if key not in MODIFIER_KEYS:
             self.log(key)
 
@@ -1081,30 +1077,31 @@ class KeyLoggerApp:
             if self.reconcile_shift_mismatch(key):
                 pass
             else:
-                logging.warning(f"{key_to_str(key)} up event without a paired down event")
+                logger.warning(f"{key_to_str(key)} up event without a paired down event")
             if len(self.keys_currently_down) >= LOCKED_IN_GARBAGE_COLLECTION_LIMIT:
-                logging.debug("key-down count is above locked-in limit")
+                logger.debug("key-down count is above locked-in limit")
                 number_of_modifiers_down = len([k for k in self.keys_currently_down if k in MODIFIER_KEYS])
                 if number_of_modifiers_down == 0:
-                    logging.debug(f"clearing locked-in keys-down: {[key_to_str(k) for k in self.keys_currently_down]}")
+                    logger.debug(f"clearing locked-in keys-down: {[key_to_str(k) for k in self.keys_currently_down]}")
                     self.keys_currently_down = []
-        logging.debug(f"key up  : {key_to_str(key)} : {[key_to_str(k) for k in self.keys_currently_down]}")
+        logger.debug(f"key up  : {key_to_str(key)} : {[key_to_str(k) for k in self.keys_currently_down]}")
 
     def preprocess(self, key: Any, handler: Callable[..., Any]):
         canonical_key = canonicalize_key(key, self.config.distinguish_modifier_sides)
         if canonical_key != key:
-            logging.debug(f"remapped key {key_to_str(key)} -> {key_to_str(canonical_key)}")
+            logger.debug(f"remapped key {key_to_str(key)} -> {key_to_str(canonical_key)}")
         if canonical_key in IGNORED_KEYS:
-            logging.debug(f"ignoring key: {key_to_str(canonical_key)}")
+            logger.debug(f"ignoring key: {key_to_str(canonical_key)}")
             return
         return handler(key)
 
     def run(self) -> None:
         if self.config.debug:
-            logging.getLogger().setLevel(logging.DEBUG)
+            logger.remove()
+            logger.add(sys.stderr, level="DEBUG", format="{time:YYYY-MM-DD HH:mm:SS} : {level:<5} : {message}")
 
-        logging.info("getting set up")
-        logging.info(
+        logger.info("getting set up")
+        logger.info(
             "effective config: "
             f"counts={'on' if self.config.send_counts_to_sqlite else 'off'}, "
             f"bucket_minutes={self.config.bucket_interval_seconds // 60}, "
@@ -1119,7 +1116,7 @@ class KeyLoggerApp:
             f"stdout={'on' if self.config.echo_keys_to_stdout else 'off'}, "
             f"wal={'on' if self.config.enable_sqlite_wal else 'off'}"
         )
-        logging.info(f"output paths: sqlite={self.config.sqlite_file_name}, file={self.config.log_file_name}")
+        logger.info(f"output paths: sqlite={self.config.sqlite_file_name}, file={self.config.log_file_name}")
         if self.config.uses_sqlite:
             self.setup_sqlite_database()
 
@@ -1127,7 +1124,7 @@ class KeyLoggerApp:
             on_press=(lambda key: self.preprocess(key, self.key_down)),
             on_release=(lambda key: self.preprocess(key, self.key_up)),
         ) as listener:
-            logging.info("starting to listen for terminal input (Ctrl+C to exit)")
+            logger.info("starting to listen for terminal input (Ctrl+C to exit)")
             listener.join()
 
 

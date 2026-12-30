@@ -1,8 +1,7 @@
 #!/data/data/com.termux/files/usr/bin/env python
 from __future__ import annotations
-
-import sys
 from pathlib import Path
+import sys
 
 
 def replace_in_file(path: Path, old_text: str, new_text: str) -> bool:

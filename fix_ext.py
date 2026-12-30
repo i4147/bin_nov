@@ -21,14 +21,16 @@ Command-line script:
 """
 
 from __future__ import annotations
-
 import argparse
-import os
-import sys
 from dataclasses import dataclass
 from multiprocessing import Pool
+import os
 from pathlib import Path
+import sys
 from typing import TYPE_CHECKING, Any, Final
+
+from dh import MAX_WORKERS, SKIP_DIRS, is_binary, runcmd, unique_path
+from loguru import logger
 
 
 class Color:
@@ -388,7 +390,6 @@ class MismatchResult:
 
 
 def fix_by_shebang(path: Path) -> str | None:
-    from dh import is_binary
 
     if is_binary(path):
         return None
@@ -420,7 +421,6 @@ def fix_by_shebang(path: Path) -> str | None:
 
 
 def get_file_mime(path: Path) -> MimeResult:
-    from dh import runcmd
 
     try:
         exit_code: int
@@ -440,7 +440,6 @@ def get_file_mime(path: Path) -> MimeResult:
 
 
 def safe_rename(old_path: Path, new_path: Path) -> bool:
-    from dh import unique_path
 
     try:
         if new_path.exists():
@@ -452,7 +451,6 @@ def safe_rename(old_path: Path, new_path: Path) -> bool:
 
 
 def detect_mismatch(base_dir: Path, path: Path) -> MismatchResult | None:
-    from dh import unique_path
 
     if path.suffix.lower() in SKIP_EXT:
         return None
@@ -501,9 +499,6 @@ def process_file_worker(args: tuple[Path, Path]) -> MismatchResult | None:
 
 def scan_directory(directory: str) -> list[MismatchResult]:
 
-    from dh import MAX_WORKERS, SKIP_DIRS
-    from loguru import logger
-
     base_dir: Path = Path(directory).resolve()
     if not base_dir.is_dir():
         logger.error(f"Error: {directory} is not a directory")
@@ -541,7 +536,6 @@ def scan_directory(directory: str) -> list[MismatchResult]:
 
 
 def print_results(mismatches: list[MismatchResult], confirm: bool = False) -> int:
-    from loguru import logger
 
     if not mismatches:
         logger.success("✓ No file extension mismatches found!")

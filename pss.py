@@ -34,9 +34,10 @@ Usage:
 
 import argparse
 import heapq
+from pathlib import Path
 import sqlite3
 import sys
-from pathlib import Path
+
 
 DB_PATH = Path("/sdcard/data/pip.db")
 

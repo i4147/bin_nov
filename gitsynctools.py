@@ -1,6 +1,7 @@
 #!/data/data/com.termux/files/usr/bin/env python
 from __future__ import annotations
 
+
 """git_sync_tool.py
 
 Usage:
@@ -19,18 +20,79 @@ Mapping:
 """
 
 import argparse
+from datetime import datetime
+from fnmatch import fnmatchcase
 import os
+from pathlib import Path
 import re
 import shutil
 import subprocess
 import sys
-from datetime import datetime
-from pathlib import Path
 from typing import Optional, Sequence
 
 from dotenv import load_dotenv
 from git import GitCommandError, InvalidGitRepositoryError, Repo
 from github import Github, GithubException
+
+
+_RGLIB_SKIP_DIRS = {
+    ".git",
+    ".hg",
+    ".svn",
+    "__pycache__",
+    ".mypy_cache",
+    ".pytest_cache",
+    ".ruff_cache",
+    ".tox",
+    ".nox",
+    ".venv",
+    "venv",
+    "env",
+    ".env",
+    "node_modules",
+    "site-packages",
+    "dist",
+    "build",
+    "target",
+    ".idea",
+    ".vscode",
+    ".cache",
+    "__pypackages__",
+    ".gradle",
+}
+
+
+def rglob(root, pattern="*", skip_dirs=None):
+    """Path.rglob replacement built on os.scandir.
+
+    Recursively matches `pattern` (fnmatch syntax) below `root`, skipping
+    symlinked files and directories and common heavy directories (.git,
+    __pycache__, node_modules, venvs, caches, ...). Never follows symlinks.
+    """
+    if skip_dirs is None:
+        skip_dirs = _RGLIB_SKIP_DIRS
+    root = Path(root)
+    if "/" in pattern:
+        # slashed patterns: delegate to pathlib (rare; equivalent semantics)
+        return root.rglob(pattern)
+    out = []
+
+    def _walk(base):
+        try:
+            with os.scandir(base) as it:
+                entries = list(it)
+        except OSError:
+            return
+        for entry in entries:
+            if entry.is_symlink():
+                continue
+            if entry.is_dir(follow_symlinks=False) and entry.name not in skip_dirs:
+                _walk(entry.path)
+            if fnmatchcase(entry.name, pattern):
+                out.append(Path(entry.path))
+
+    _walk(str(root))
+    return out
 
 
 def load_env() -> None:
@@ -89,10 +151,10 @@ def ensure_gitignore(repo: Repo, mode: str, source: Path, dest: Path) -> None:
 
 def find_python_files(root: Path) -> list[Path]:
     files: set[Path] = set()
-    for path in root.rglob("*.py"):
+    for path in rglob(root, "*.py"):
         if path.is_file():
             files.add(path)
-    for path in root.rglob("*"):
+    for path in rglob(root, "*"):
         if not path.is_file() or path.suffix:
             continue
         try:

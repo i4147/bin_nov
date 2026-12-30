@@ -1,8 +1,7 @@
 #!/data/data/com.termux/files/usr/bin/env python
 from __future__ import annotations
-
-import subprocess
 from pathlib import Path
+import subprocess
 
 
 def is_python_file(path: Path):

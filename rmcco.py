@@ -32,19 +32,81 @@ point with argparse.
 """
 
 from __future__ import annotations
-
 import argparse
 import ast
+from dataclasses import dataclass, field
+from fnmatch import fnmatchcase
+from multiprocessing import Pool
+import os
+from pathlib import Path
 import re
 import shutil
 import tempfile
-import zipfile
-from dataclasses import dataclass, field
-from multiprocessing import Pool
-from pathlib import Path
 from typing import Final
+import zipfile
 
 from loguru import logger
+
+
+_RGLIB_SKIP_DIRS = {
+    ".git",
+    ".hg",
+    ".svn",
+    "__pycache__",
+    ".mypy_cache",
+    ".pytest_cache",
+    ".ruff_cache",
+    ".tox",
+    ".nox",
+    ".venv",
+    "venv",
+    "env",
+    ".env",
+    "node_modules",
+    "site-packages",
+    "dist",
+    "build",
+    "target",
+    ".idea",
+    ".vscode",
+    ".cache",
+    "__pypackages__",
+    ".gradle",
+}
+
+
+def rglob(root, pattern="*", skip_dirs=None):
+    """Path.rglob replacement built on os.scandir.
+
+    Recursively matches `pattern` (fnmatch syntax) below `root`, skipping
+    symlinked files and directories and common heavy directories (.git,
+    __pycache__, node_modules, venvs, caches, ...). Never follows symlinks.
+    """
+    if skip_dirs is None:
+        skip_dirs = _RGLIB_SKIP_DIRS
+    root = Path(root)
+    if "/" in pattern:
+        # slashed patterns: delegate to pathlib (rare; equivalent semantics)
+        return root.rglob(pattern)
+    out = []
+
+    def _walk(base):
+        try:
+            with os.scandir(base) as it:
+                entries = list(it)
+        except OSError:
+            return
+        for entry in entries:
+            if entry.is_symlink():
+                continue
+            if entry.is_dir(follow_symlinks=False) and entry.name not in skip_dirs:
+                _walk(entry.path)
+            if fnmatchcase(entry.name, pattern):
+                out.append(Path(entry.path))
+
+    _walk(str(root))
+    return out
+
 
 SKIP_DIRS: Final[frozenset[str]] = frozenset({
     ".git",
@@ -360,7 +422,7 @@ def process_wheel_file(
             with zipfile.ZipFile(wheel_path, "r") as whl:
                 whl.extractall(temp_path)
             any_changed = False
-            for py_file in temp_path.rglob("*.py"):
+            for py_file in rglob(temp_path, "*.py"):
                 result = process_single_file(py_file, remove_module_docstring, dry_run=True)
                 if result.comments_removed > 0 or result.docstrings_removed > 0:
                     result = process_single_file(py_file, remove_module_docstring, dry_run=dry_run)
@@ -372,7 +434,7 @@ def process_wheel_file(
             if any_changed and (not dry_run):
                 temp_wheel = temp_path / f"{wheel_name}.tmp"
                 with zipfile.ZipFile(temp_wheel, "w", zipfile.ZIP_DEFLATED) as whl:
-                    for path in temp_path.rglob("*"):
+                    for path in rglob(temp_path, "*"):
                         if path.is_file():
                             relative = path.relative_to(temp_path)
                             whl.write(path, arcname=str(relative))

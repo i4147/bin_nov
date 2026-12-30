@@ -11,23 +11,87 @@ lzma, gzip, and bz2 with parallel processing capabilities.
 
 import argparse
 import bz2
+from concurrent.futures import ProcessPoolExecutor, as_completed
+from datetime import datetime
+from fnmatch import fnmatchcase
 import gzip
+from io import BytesIO
 import json
 import lzma
+import os
+from pathlib import Path
 import sys
 import tarfile
 import tempfile
 import time
-from concurrent.futures import ProcessPoolExecutor, as_completed
-from datetime import datetime
-from io import BytesIO
-from pathlib import Path
 from typing import Any, List, Tuple
 
 import brotli
+from hybrid_compression_benchmark import benchmark_hybrid
+from loguru import logger
 import lz4.frame
 import zstandard as zstd
-from loguru import logger
+
+
+_RGLIB_SKIP_DIRS = {
+    ".git",
+    ".hg",
+    ".svn",
+    "__pycache__",
+    ".mypy_cache",
+    ".pytest_cache",
+    ".ruff_cache",
+    ".tox",
+    ".nox",
+    ".venv",
+    "venv",
+    "env",
+    ".env",
+    "node_modules",
+    "site-packages",
+    "dist",
+    "build",
+    "target",
+    ".idea",
+    ".vscode",
+    ".cache",
+    "__pypackages__",
+    ".gradle",
+}
+
+
+def rglob(root, pattern="*", skip_dirs=None):
+    """Path.rglob replacement built on os.scandir.
+
+    Recursively matches `pattern` (fnmatch syntax) below `root`, skipping
+    symlinked files and directories and common heavy directories (.git,
+    __pycache__, node_modules, venvs, caches, ...). Never follows symlinks.
+    """
+    if skip_dirs is None:
+        skip_dirs = _RGLIB_SKIP_DIRS
+    root = Path(root)
+    if "/" in pattern:
+        # slashed patterns: delegate to pathlib (rare; equivalent semantics)
+        return root.rglob(pattern)
+    out = []
+
+    def _walk(base):
+        try:
+            with os.scandir(base) as it:
+                entries = list(it)
+        except OSError:
+            return
+        for entry in entries:
+            if entry.is_symlink():
+                continue
+            if entry.is_dir(follow_symlinks=False) and entry.name not in skip_dirs:
+                _walk(entry.path)
+            if fnmatchcase(entry.name, pattern):
+                out.append(Path(entry.path))
+
+    _walk(str(root))
+    return out
+
 
 EXTENSION_MAP: dict[str, dict[str, str | int]] = {
     ".txt": {"algo": "brotli", "level": 11},
@@ -323,7 +387,7 @@ def create_tar_archive(
     total_size = 0
 
     with tarfile.open(tar_path, "w") as tar:
-        for item in source_dir.rglob("*"):
+        for item in rglob(source_dir, "*"):
             if item.is_file() and not item.is_symlink():
                 tar.add(item, arcname=item.relative_to(source_dir))
                 file_count += 1
@@ -553,14 +617,12 @@ Examples:
             decompress_file(path, args.output_dir, args.verbose)
 
     elif args.command == "benchmark":
-        from hybrid_compression_benchmark import benchmark_hybrid
-
         input_path = Path(args.input)
         if input_path.is_dir():
             with tempfile.TemporaryDirectory() as tmpdir:
                 tar_path = Path(tmpdir) / "data.tar"
                 with tarfile.open(tar_path, "w") as tar:
-                    for item in input_path.rglob("*"):
+                    for item in rglob(input_path, "*"):
                         if item.is_file():
                             tar.add(item, arcname=item.relative_to(input_path))
                 data = tar_path.read_bytes()

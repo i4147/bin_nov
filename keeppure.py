@@ -1,11 +1,10 @@
 #!/data/data/com.termux/files/usr/bin/env python
 from __future__ import annotations
-
 import csv
-import os
-import site
 from multiprocessing import cpu_count
+import os
 from pathlib import Path
+import site
 
 
 def get_all_dist_info_dirs():

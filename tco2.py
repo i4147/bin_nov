@@ -21,19 +21,19 @@ LibreTranslate server elsewhere on the LAN or Internet.
 """
 
 from __future__ import annotations
-
 import argparse
+from concurrent.futures import Future, ThreadPoolExecutor, as_completed
 import importlib
 import json
 import os
+from pathlib import Path
 import platform
 import sys
 import tempfile
 import threading
 import time
-from concurrent.futures import Future, ThreadPoolExecutor, as_completed
-from pathlib import Path
 from typing import Callable, Iterable
+
 
 try:
     from loguru import logger

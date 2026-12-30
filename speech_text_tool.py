@@ -6,16 +6,23 @@ Speech-to-text and text-to-speech utilities (transcribe, speak, play).
 """
 
 from __future__ import annotations
-
 import argparse
+from collections.abc import Sequence
+from pathlib import Path
 import shlex
 import subprocess
 import sys
 import tempfile
-from collections.abc import Sequence
-from pathlib import Path
 from typing import TYPE_CHECKING
 from urllib.request import pathname2url
+
+from dh import atomic_write
+import gi
+from gi.repository import Gst
+from pydub import AudioSegment
+import speech_recognition as sr
+import whisper
+
 
 DEFAULT_OUTPUT: str = "out.txt"
 DEFAULT_CHUNK_SECONDS: int = 30
@@ -52,11 +59,8 @@ def chunk_text(text: str, max_chars: int = DEFAULT_MAX_CHARS) -> list[str]:
 
 def transcribe_google(audio_path: Path, output: Path, chunk_seconds: int) -> int:
 
-    from dh import atomic_write
-
     try:
-        import speech_recognition as sr
-        from pydub import AudioSegment
+        pass
     except ImportError:
         msg = "speech_recognition/pydub"
         raise _missing(msg, "SpeechRecognition pydub") from None
@@ -92,10 +96,9 @@ def transcribe_google(audio_path: Path, output: Path, chunk_seconds: int) -> int
 
 
 def transcribe_whisper(audio_path: Path, output: Path, model_name: str) -> int:
-    from dh import atomic_write
 
     try:
-        import whisper
+        pass
     except ImportError:
         msg = "whisper"
         raise _missing(msg, "openai-whisper") from None
@@ -143,10 +146,7 @@ def cmd_speak(args: argparse.Namespace) -> int:
 def cmd_play(args: argparse.Namespace) -> int:
 
     try:
-        import gi
-
         gi.require_version("Gst", "1.0")
-        from gi.repository import Gst
     except (ImportError, ValueError):
         msg = "gi (PyGObject)"
         raise _missing(msg, "PyGObject  # plus distro GStreamer") from None

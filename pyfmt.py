@@ -30,21 +30,90 @@ prettify .
 """
 
 from __future__ import annotations
-
 import argparse
-import json
-import logging
-import shutil
-import subprocess
-import sys
 from collections.abc import Callable, Iterable, Iterator, Sequence
 from concurrent.futures import ProcessPoolExecutor, ThreadPoolExecutor, as_completed
 from dataclasses import dataclass
+from fnmatch import fnmatchcase
 from functools import partial
+import json
+import os
 from pathlib import Path
+import shutil
+import subprocess
+import sys
 from typing import Optional
 
-LOG = logging.getLogger("fmt")
+from bs4 import BeautifulSoup
+import cssbeautifier
+import jsbeautifier
+from loguru import logger
+from tqdm import tqdm
+from tree_sitter import Language, Parser
+import tree_sitter_html as ts_html
+import tspack
+import yapf
+
+
+_RGLIB_SKIP_DIRS = {
+    ".git",
+    ".hg",
+    ".svn",
+    "__pycache__",
+    ".mypy_cache",
+    ".pytest_cache",
+    ".ruff_cache",
+    ".tox",
+    ".nox",
+    ".venv",
+    "venv",
+    "env",
+    ".env",
+    "node_modules",
+    "site-packages",
+    "dist",
+    "build",
+    "target",
+    ".idea",
+    ".vscode",
+    ".cache",
+    "__pypackages__",
+    ".gradle",
+}
+
+
+def rglob(root, pattern="*", skip_dirs=None):
+    """Path.rglob replacement built on os.scandir.
+
+    Recursively matches `pattern` (fnmatch syntax) below `root`, skipping
+    symlinked files and directories and common heavy directories (.git,
+    __pycache__, node_modules, venvs, caches, ...). Never follows symlinks.
+    """
+    if skip_dirs is None:
+        skip_dirs = _RGLIB_SKIP_DIRS
+    root = Path(root)
+    if "/" in pattern:
+        # slashed patterns: delegate to pathlib (rare; equivalent semantics)
+        return root.rglob(pattern)
+    out = []
+
+    def _walk(base):
+        try:
+            with os.scandir(base) as it:
+                entries = list(it)
+        except OSError:
+            return
+        for entry in entries:
+            if entry.is_symlink():
+                continue
+            if entry.is_dir(follow_symlinks=False) and entry.name not in skip_dirs:
+                _walk(entry.path)
+            if fnmatchcase(entry.name, pattern):
+                out.append(Path(entry.path))
+
+    _walk(str(root))
+    return out
+
 
 HTML_EXTS: set[str] = {".html", ".htm", ".xhtml"}
 JSBEAUTIFIER_EXTS: set[str] = {".js", ".css", ".html", ".htm", ".json"}
@@ -72,15 +141,15 @@ class FileResult:
 def read_text(path: Path, max_bytes: int = 0) -> Optional[str]:
     try:
         if max_bytes and path.stat().st_size > max_bytes:
-            LOG.warning("File too large (%d bytes): %s", path.stat().st_size, path)
+            logger.warning("File too large ({} bytes): {}", path.stat().st_size, path)
             return None
         try:
             return path.read_text(encoding="utf-8")
         except UnicodeDecodeError:
-            LOG.debug("UTF-8 decode failed, trying latin-1: %s", path)
+            logger.debug("UTF-8 decode failed, trying latin-1: {}", path)
             return path.read_text(encoding="latin-1")
     except OSError as exc:
-        LOG.error("Failed to read %s: %s", path, exc)
+        logger.error("Failed to read {}: {}", path, exc)
         return None
 
 
@@ -91,7 +160,7 @@ def atomic_write(path: Path, text: str) -> bool:
         tmp.replace(path)
         return True
     except Exception as exc:
-        LOG.error("Failed to write %s: %s", path, exc)
+        logger.error("Failed to write {}: {}", path, exc)
         try:
             if tmp.exists():
                 tmp.unlink()
@@ -111,7 +180,7 @@ def discover(paths: Sequence[Path], exts: set[str], skip_dir_names: Iterable[str
                 seen.add(p.resolve())
                 out.append(p)
         elif p.is_dir():
-            for f in p.rglob("*"):
+            for f in rglob(p, "*"):
                 if not f.is_file() or f.suffix.lower() not in exts:
                     continue
                 if skip and any(part in skip for part in f.parts):
@@ -122,7 +191,7 @@ def discover(paths: Sequence[Path], exts: set[str], skip_dir_names: Iterable[str
                 seen.add(key)
                 out.append(f)
         else:
-            LOG.warning("Path does not exist: %s", p)
+            logger.warning("Path does not exist: {}", p)
     return out
 
 
@@ -145,7 +214,7 @@ def _move_to_error(path: Path, dest_dir: str) -> None:
         dest = _unique_path(target_dir / path.name)
         shutil.move(str(path), str(dest))
     except Exception as exc:
-        LOG.error("Failed to move %s -> %s: %s", path, target_dir, exc)
+        logger.error("Failed to move {} -> {}: {}", path, target_dir, exc)
 
 
 class HtmlTagFormatter:
@@ -153,15 +222,9 @@ class HtmlTagFormatter:
 
     def __init__(self) -> None:
         try:
-            from tree_sitter import Language, Parser
-
             try:
-                import tspack
-
                 self._language = tspack.get_language("html")
             except (ImportError, LookupError):
-                import tree_sitter_html as ts_html
-
                 self._language = Language(ts_html.language())
             self._parser = Parser(self._language)
         except Exception as exc:  # pragma: no cover - init errors are env-specific
@@ -181,7 +244,7 @@ class HtmlTagFormatter:
                 out = out[:pos] + replacement + out[pos + length :]
             return self._collapse_blank_lines(out), len(edits)
         except Exception as exc:
-            LOG.error("Error formatting HTML: %s", exc)
+            logger.error("Error formatting HTML: {}", exc)
             return src, 0
 
     def _collect_edits(self, root, src: str) -> list[tuple[int, str, int]]:
@@ -272,8 +335,6 @@ def _beautify_jsbeautifier(path: Path, *, indent_size: int = 4, json_indent: int
                 return FileResult(path, success=False, error=f"Invalid JSON: {exc}")
             out = json.dumps(data, indent=json_indent)
         else:
-            import jsbeautifier
-
             opts = jsbeautifier.default_options()
             opts.indent_size = indent_size
             if ext == ".css":
@@ -335,16 +396,10 @@ def _beautify_prettify(path: Path) -> FileResult:
     ext = path.suffix.lower()
     try:
         if ext in (".html", ".htm"):
-            from bs4 import BeautifulSoup
-
             out = BeautifulSoup(src, "html.parser").prettify()
         elif ext == ".css":
-            import cssbeautifier
-
             out = cssbeautifier.beautify(src)
         elif ext == ".js":
-            import yapf
-
             out, _ = yapf.yapf_api.FormatCode(src)
         else:
             return FileResult(path, success=True, modified=False)
@@ -373,11 +428,9 @@ def run_batch(
     pbar = None
     if progress:
         try:
-            from tqdm import tqdm
-
             pbar = tqdm(total=len(paths), desc="Formatting", unit="file")
         except ImportError:
-            LOG.warning("tqdm not installed; --progress will be ignored")
+            logger.warning("tqdm not installed; --progress will be ignored")
 
     def handle(result: FileResult) -> None:
         if result.success:
@@ -388,10 +441,10 @@ def run_batch(
                 stats["modified"] += 1
                 print(f"✓ Formatted: {result.path}")
             else:
-                LOG.debug("✓ Already formatted: %s", result.path)
+                logger.debug("✓ Already formatted: {}", result.path)
         else:
             stats["fail"] += 1
-            LOG.error("✗ Failed: %s - %s", result.path, result.error)
+            logger.error("✗ Failed: {} - {}", result.path, result.error)
             if move_errors_dir:
                 _move_to_error(result.path, move_errors_dir)
         if pbar is not None:
@@ -431,7 +484,7 @@ def cmd_list_large(args: argparse.Namespace) -> int:
                     shown = f
                 print(shown)
         except OSError as exc:
-            LOG.debug("stat failed for %s: %s", f, exc)
+            logger.debug("stat failed for {}: {}", f, exc)
     return 0
 
 
@@ -469,7 +522,7 @@ def cmd_format(args: argparse.Namespace) -> int:
 
     targets = discover(args.paths or [Path.cwd()], exts, skip_dir_names=skip_dirs)
     if not targets:
-        LOG.warning("No matching files found")
+        logger.warning("No matching files found")
         return 0
 
     print(f"Found {len(targets)} file(s)")
@@ -495,7 +548,7 @@ def cmd_format(args: argparse.Namespace) -> int:
             move_errors_dir=args.move_errors_to,
         )
     except KeyboardInterrupt:
-        LOG.warning("Interrupted by user")
+        logger.warning("Interrupted by user")
         return 130
 
     total = stats["ok"] + stats["fail"]
@@ -596,11 +649,9 @@ def build_parser() -> argparse.ArgumentParser:
 def main(argv: Optional[Sequence[str]] = None) -> int:
     parser = build_parser()
     args = parser.parse_args(argv)
-
-    logging.basicConfig(
-        level=logging.DEBUG if args.verbose else logging.INFO,
-        format="%(asctime)s - %(levelname)s - %(message)s",
-        datefmt="%Y-%m-%d %H:%M:%S",
+    logger.remove()
+    logger.add(
+        sys.stderr, level="DEBUG" if args.verbose else "INFO", format="{time:YYYY-MM-DD HH:mm:SS} - {level} - {message}"
     )
 
     if args.command == "list-large":

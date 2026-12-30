@@ -12,9 +12,10 @@ Examples:
 """
 
 from __future__ import annotations
-
-import sys
 from importlib.metadata import distributions
+import sys
+
+from pip._internal.cli.main import main as pip_main
 
 
 def get_installed_packages() -> list[str]:
@@ -23,7 +24,6 @@ def get_installed_packages() -> list[str]:
 
 
 def uninstall(packages: list[str]) -> int:
-    from pip._internal.cli.main import main as pip_main
 
     args = ["uninstall", "-y", *packages]
     return pip_main(args)

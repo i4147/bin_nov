@@ -7,21 +7,22 @@ Report the size of videos behind direct links, web pages and HLS playlists.
 """
 
 from __future__ import annotations
-
 import argparse
+from concurrent.futures import ThreadPoolExecutor, as_completed
 import contextlib
+from datetime import datetime, timezone
 import json
 import os
+from pathlib import Path
 import re
 import sys
 import threading
-from concurrent.futures import ThreadPoolExecutor, as_completed
-from datetime import datetime, timezone
-from pathlib import Path
 from typing import TYPE_CHECKING, Any, Iterable, TextIO
 from urllib.parse import urljoin, urlparse
 
+from dh import MAX_WORKERS, fsz
 import requests
+
 
 UA: str = (
     "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36"
@@ -51,7 +52,6 @@ _thread_local = threading.local()
 
 
 def session() -> requests.Session:
-    import requests
 
     s = getattr(_thread_local, "s", None)
     if s is None:
@@ -85,7 +85,6 @@ def sanitize(name: str, maxlen: int = 90) -> str:
 
 
 def get_size(url: str, timeout: float):
-    import requests
 
     s = session()
     ctype = None
@@ -182,7 +181,6 @@ def parse_master_playlist(text: str, base_url: str) -> list:
 
 def human_size(n: Any) -> str:
     """Format a byte count, mapping an unknown size to ``"unknown"``."""
-    from dh import fsz
 
     return fsz(float(n)) if n is not None else "unknown"
 
@@ -230,7 +228,6 @@ def sum_sizes(urls: list, timeout: float, workers: int = 16):
 
 
 def hls_entry(url: str, quality: str, args: argparse.Namespace, extra: dict | None = None) -> dict:
-    from dh import MAX_WORKERS, fsz
 
     text = fetch_text(url, args.timeout)
     segs, duration, byterange = parse_media_playlist(text, url)
@@ -288,9 +285,6 @@ def extract_links(html: str, base_url: str) -> list:
 def analyze(
     url: str, args: argparse.Namespace, depth: int = 0, entries: list[Any] | None = None, seen: Any = None
 ) -> list:
-
-    import requests
-    from dh import fsz
 
     entries = [] if entries is None else entries
     seen = set() if seen is None else seen
@@ -369,8 +363,6 @@ def analyze(
 
 def build_report(source: str, entries: list) -> dict:
 
-    from dh import fsz
-
     entries = sorted(entries, key=lambda e: (quality_rank(e.get("quality", "unknown")), e.get("url", "")))
     known = [e["size_bytes"] for e in entries if e.get("size_bytes")]
     total = sum(known) if known else None
@@ -394,8 +386,6 @@ def write_json(path: str | Path, data: dict) -> str | Path:
 
 
 def save_reports(report: dict, outdir: str) -> list:
-
-    from dh import fsz
 
     os.makedirs(outdir, exist_ok=True)
     p = urlparse(report["source"])

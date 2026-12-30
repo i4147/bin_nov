@@ -39,27 +39,89 @@ standard logging module instead.
 """
 
 from __future__ import annotations
-
 import argparse
 import concurrent.futures
 import csv
 import fnmatch
 import importlib.metadata
-import logging
 import os
+from pathlib import Path
+import platform
 import shutil
 import site
 import sys
-from pathlib import Path
 from typing import Any, Iterable, Iterator, Sequence
 
-logger = logging.getLogger("pkgtool")
+from loguru import logger
+from packaging.tags import sys_tags
+
+
+_RGLIB_SKIP_DIRS = {
+    ".git",
+    ".hg",
+    ".svn",
+    "__pycache__",
+    ".mypy_cache",
+    ".pytest_cache",
+    ".ruff_cache",
+    ".tox",
+    ".nox",
+    ".venv",
+    "venv",
+    "env",
+    ".env",
+    "node_modules",
+    "site-packages",
+    "dist",
+    "build",
+    "target",
+    ".idea",
+    ".vscode",
+    ".cache",
+    "__pypackages__",
+    ".gradle",
+}
+
+
+def rglob(root, pattern="*", skip_dirs=None):
+    """Path.rglob replacement built on os.scandir.
+
+    Recursively matches `pattern` (fnmatch syntax) below `root`, skipping
+    symlinked files and directories and common heavy directories (.git,
+    __pycache__, node_modules, venvs, caches, ...). Never follows symlinks.
+    """
+    if skip_dirs is None:
+        skip_dirs = _RGLIB_SKIP_DIRS
+    root = Path(root)
+    if "/" in pattern:
+        # slashed patterns: delegate to pathlib (rare; equivalent semantics)
+        return root.rglob(pattern)
+    out = []
+
+    def _walk(base):
+        try:
+            with os.scandir(base) as it:
+                entries = list(it)
+        except OSError:
+            return
+        for entry in entries:
+            if entry.is_symlink():
+                continue
+            if entry.is_dir(follow_symlinks=False) and entry.name not in skip_dirs:
+                _walk(entry.path)
+            if fnmatch.fnmatchcase(entry.name, pattern):
+                out.append(Path(entry.path))
+
+    _walk(str(root))
+    return out
 
 
 def configure_logging(verbose: bool = False) -> None:
-    level = logging.DEBUG if verbose else logging.INFO
-    logging.basicConfig(level=level, format="%(levelname)s | %(message)s", stream=sys.stderr)
-    logger.setLevel(level)
+    level = "DEBUG" if verbose else "INFO"
+    logger.remove()
+    logger.add(sys.stderr, level=level, format="{level} | {message}")
+    logger.remove()
+    logger.add(sys.stderr, level=level, format="{level} | {message}")
 
 
 def get_user_site() -> Path:
@@ -98,7 +160,7 @@ def find_site_packages_dirs(start: Path) -> list[Path]:
     venv_names = [".venv", "venv", "env", "virtualenv"]
     for venv in venv_names:
         try:
-            for vdir in start.rglob(venv):
+            for vdir in rglob(start, venv):
                 if not vdir.is_dir():
                     continue
                 candidates = [
@@ -111,15 +173,15 @@ def find_site_packages_dirs(start: Path) -> list[Path]:
                         if sp.is_dir():
                             found.add(sp.resolve())
         except (PermissionError, OSError) as exc:
-            logger.debug("Permission denied while scanning %s: %s", venv, exc)
+            logger.debug("Permission denied while scanning {}: {}", venv, exc)
 
     for name in ("site-packages", "dist-packages"):
         try:
-            for sp in start.rglob(name):
+            for sp in rglob(start, name):
                 if sp.is_dir():
                     found.add(sp.resolve())
         except (PermissionError, OSError) as exc:
-            logger.debug("Permission denied while scanning %s: %s", name, exc)
+            logger.debug("Permission denied while scanning {}: {}", name, exc)
 
     return sorted(found)
 
@@ -134,7 +196,7 @@ def find_dist_info(root: Path, pkg: str) -> Path:
         raise FileNotFoundError(f"dist-info not found for package {pkg!r} in {root}")
 
     if len(candidates) > 1:
-        logger.warning("Multiple dist-info directories found for %r, using %s", pkg, candidates[0])
+        logger.warning("Multiple dist-info directories found for {}, using {}", pkg, candidates[0])
 
     return candidates[0]
 
@@ -173,7 +235,7 @@ def read_metadata(dist_info: Path) -> dict[str, Any]:
                 elif line.startswith("Requires-Python:"):
                     meta["requires_python"] = line.split(":", 1)[1].strip()
         except Exception as exc:
-            logger.warning("Could not read metadata from %s: %s", metadata_file, exc)
+            logger.warning("Could not read metadata from {}: {}", metadata_file, exc)
 
     if meta["version"] is None:
         parts = dist_info.stem.split("-")
@@ -214,7 +276,7 @@ def copy_record_files(
 ) -> tuple[int, int, int]:
     record = dist_info / "RECORD"
     if not record.exists():
-        logger.warning("RECORD not found in %s", dist_info)
+        logger.warning("RECORD not found in {}", dist_info)
         return 0, 0, 0
 
     package_name = dist_info.name.replace(".dist-info", "").split("-")[0]
@@ -246,7 +308,7 @@ def copy_record_files(
                     continue
                 if src.suffix != ".pyc":
                     if warn_missing:
-                        logger.warning("Missing file listed in RECORD: %s", src)
+                        logger.warning("Missing file listed in RECORD: {}", src)
                     missing += 1
                     continue
                 continue
@@ -265,7 +327,7 @@ def copy_record_files(
 
             copied += 1
         except Exception as exc:
-            logger.exception("Error processing RECORD entry %r: %s", row, exc)
+            logger.exception("Error processing RECORD entry {}: {}", row, exc)
             errors += 1
 
     return copied, missing, errors
@@ -300,7 +362,7 @@ def copy_package_tree(pkg: str, output: Path, site_paths: Sequence[Path], skip_p
             shutil.rmtree(dest)
         dest.mkdir(parents=True)
 
-        for path in src.rglob("*"):
+        for path in rglob(src, "*"):
             if skip_pyc and path.suffix == ".pyc":
                 continue
 
@@ -323,13 +385,9 @@ def generate_wheel_tags(purelib: bool) -> tuple[str, str, str]:
         return "py3", "none", "any"
 
     try:
-        from packaging.tags import sys_tags  # type: ignore
-
         tag = next(sys_tags())
         return tag.interpreter, tag.abi, tag.platform
     except ImportError:
-        import platform
-
         interp = f"cp{sys.version_info.major}{sys.version_info.minor}"
         abi = interp
         plat = f"{platform.system().lower()}_{platform.machine()}"
@@ -339,7 +397,7 @@ def generate_wheel_tags(purelib: bool) -> tuple[str, str, str]:
 def repack_package(dist_info: Path, site_packages: Path, output_base: Path, verbose: bool = False) -> Path | None:
     record = dist_info / "RECORD"
     if not record.exists():
-        logger.warning("Skipping %s: RECORD file not found", dist_info.name)
+        logger.warning("Skipping {}: RECORD file not found", dist_info.name)
         return None
 
     meta = read_metadata(dist_info)
@@ -363,7 +421,7 @@ def repack_package(dist_info: Path, site_packages: Path, output_base: Path, verb
         src = site_packages / path_str
         if not src.exists():
             if verbose:
-                logger.debug("Missing file from RECORD: %s", src)
+                logger.debug("Missing file from RECORD: {}", src)
             continue
 
         if ".dist-info" in path_str:
@@ -439,7 +497,7 @@ def cmd_record(args: argparse.Namespace) -> int:
             skip_pyc=args.skip_pyc,
             warn_missing=args.warn_missing,
         )
-        logger.info("%s: copied=%d missing=%d errors=%d", pkg, copied, missing, errors)
+        logger.info("{}: copied={} missing={} errors={}", pkg, copied, missing, errors)
         return copied
 
     if args.workers > 1:
@@ -467,11 +525,11 @@ def cmd_site_copy(args: argparse.Namespace) -> int:
             try:
                 name, ok, msg = future.result()
                 if ok:
-                    logger.info("%s: %s", name, msg)
+                    logger.info("{}: {}", name, msg)
                 else:
-                    logger.error("%s: %s", name, msg)
+                    logger.error("{}: {}", name, msg)
             except Exception as exc:
-                logger.exception("Package %s failed: %s", pkg, exc)
+                logger.exception("Package {} failed: {}", pkg, exc)
 
     return 0
 
@@ -513,9 +571,9 @@ def cmd_repack(args: argparse.Namespace) -> int:
             try:
                 result = future.result()
                 if result:
-                    logger.info("Repacked to %s", result)
+                    logger.info("Repacked to {}", result)
             except Exception as exc:
-                logger.exception("Repack failed: %s", exc)
+                logger.exception("Repack failed: {}", exc)
 
     return 0
 
@@ -603,11 +661,11 @@ def cmd_entry_points(args: argparse.Namespace) -> int:
             try:
                 pkg_name, ok, msg = future.result()
                 if ok:
-                    logger.info("%s: %s", pkg_name, msg)
+                    logger.info("{}: {}", pkg_name, msg)
                 else:
-                    logger.error("%s: %s", pkg_name, msg)
+                    logger.error("{}: {}", pkg_name, msg)
             except Exception as exc:
-                logger.exception("Package %s failed: %s", name, exc)
+                logger.exception("Package {} failed: {}", name, exc)
 
     return 0
 

@@ -18,13 +18,85 @@ Command-line script:
 """
 
 from __future__ import annotations
-
 import argparse
+from fnmatch import fnmatchcase
 from html import escape
 from html.parser import HTMLParser
+import os
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, Callable, Iterable
 from xml.etree import ElementTree as ET
+
+from bs4 import BeautifulSoup
+from dh import atomic_write
+import html5lib
+from loguru import logger
+from lxml import (
+    etree,
+    html as lxml_html,
+)
+from tidylib import tidy_document
+
+
+_RGLIB_SKIP_DIRS = {
+    ".git",
+    ".hg",
+    ".svn",
+    "__pycache__",
+    ".mypy_cache",
+    ".pytest_cache",
+    ".ruff_cache",
+    ".tox",
+    ".nox",
+    ".venv",
+    "venv",
+    "env",
+    ".env",
+    "node_modules",
+    "site-packages",
+    "dist",
+    "build",
+    "target",
+    ".idea",
+    ".vscode",
+    ".cache",
+    "__pypackages__",
+    ".gradle",
+}
+
+
+def rglob(root, pattern="*", skip_dirs=None):
+    """Path.rglob replacement built on os.scandir.
+
+    Recursively matches `pattern` (fnmatch syntax) below `root`, skipping
+    symlinked files and directories and common heavy directories (.git,
+    __pycache__, node_modules, venvs, caches, ...). Never follows symlinks.
+    """
+    if skip_dirs is None:
+        skip_dirs = _RGLIB_SKIP_DIRS
+    root = Path(root)
+    if "/" in pattern:
+        # slashed patterns: delegate to pathlib (rare; equivalent semantics)
+        return root.rglob(pattern)
+    out = []
+
+    def _walk(base):
+        try:
+            with os.scandir(base) as it:
+                entries = list(it)
+        except OSError:
+            return
+        for entry in entries:
+            if entry.is_symlink():
+                continue
+            if entry.is_dir(follow_symlinks=False) and entry.name not in skip_dirs:
+                _walk(entry.path)
+            if fnmatchcase(entry.name, pattern):
+                out.append(Path(entry.path))
+
+    _walk(str(root))
+    return out
+
 
 VOID_ELEMENTS: set[str] = {
     "area",
@@ -171,8 +243,6 @@ def backend_html_parser(raw: str) -> tuple[str, list[str]]:
 
 
 def backend_lxml(raw: str):
-    from lxml import etree
-    from lxml import html as lxml_html
 
     errors = []
     try:
@@ -187,8 +257,6 @@ def backend_lxml(raw: str):
 
 def backend_html5lib(raw: str):
 
-    import html5lib
-
     errors = []
     try:
         tree = html5lib.parse(raw, treebuilder="etree", namespaceHTMLElements=False)
@@ -202,7 +270,6 @@ def backend_html5lib(raw: str):
 
 
 def backend_beautifulsoup(raw: str):
-    from bs4 import BeautifulSoup
 
     errors = []
     try:
@@ -216,7 +283,6 @@ def backend_beautifulsoup(raw: str):
 
 
 def backend_tidy(raw: str):
-    from tidylib import tidy_document
 
     options = {
         "output-xhtml": 0,
@@ -246,8 +312,6 @@ BACKENDS: dict[str, Any] = {
 
 
 def process_file(path: Path, backend_fn: Callable[..., Any]) -> str:
-    from dh import atomic_write
-    from loguru import logger
 
     try:
         raw = path.read_text(encoding="utf-8")
@@ -293,15 +357,13 @@ def process_file(path: Path, backend_fn: Callable[..., Any]) -> str:
 
 def main() -> None:
 
-    from loguru import logger
-
     ap = argparse.ArgumentParser()
     ap.add_argument("-b", "--backend", choices=sorted(BACKENDS), default="html.parser")
     args = ap.parse_args()
     backend_fn = BACKENDS[args.backend]
     logger.info(f"Using backend: {args.backend}")
     cwd = Path.cwd()
-    files = sorted(set(cwd.rglob("*.html")) | set(cwd.rglob("*.htm")))
+    files = sorted(set(rglob(cwd, "*.html")) | set(rglob(cwd, "*.htm")))
     if not files:
         logger.info(f"No HTML files under {cwd}")
         return

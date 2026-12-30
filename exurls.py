@@ -1,13 +1,12 @@
 #!/data/data/com.termux/files/usr/bin/env python
 from __future__ import annotations
-
 import argparse
-import sys
 from pathlib import Path
+import sys
 from urllib.parse import urljoin, urlparse
 
-import requests
 from bs4 import BeautifulSoup
+import requests
 from requests.sessions import Session
 
 

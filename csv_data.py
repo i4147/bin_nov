@@ -6,17 +6,81 @@ CSV utilities: CSV->JSON, duplicated-line reports, dpkg inventory. Analysis / de
 """
 
 from __future__ import annotations
-
 import argparse
-import csv
-import json
-import subprocess
-import sys
 from collections import Counter, defaultdict
 from collections.abc import Sequence
 from concurrent.futures import ThreadPoolExecutor
+import csv
+from fnmatch import fnmatchcase
+import json
+import os
 from pathlib import Path
+import subprocess
+import sys
 from typing import TYPE_CHECKING
+
+from dh import atomic_write
+
+
+_RGLIB_SKIP_DIRS = {
+    ".git",
+    ".hg",
+    ".svn",
+    "__pycache__",
+    ".mypy_cache",
+    ".pytest_cache",
+    ".ruff_cache",
+    ".tox",
+    ".nox",
+    ".venv",
+    "venv",
+    "env",
+    ".env",
+    "node_modules",
+    "site-packages",
+    "dist",
+    "build",
+    "target",
+    ".idea",
+    ".vscode",
+    ".cache",
+    "__pypackages__",
+    ".gradle",
+}
+
+
+def rglob(root, pattern="*", skip_dirs=None):
+    """Path.rglob replacement built on os.scandir.
+
+    Recursively matches `pattern` (fnmatch syntax) below `root`, skipping
+    symlinked files and directories and common heavy directories (.git,
+    __pycache__, node_modules, venvs, caches, ...). Never follows symlinks.
+    """
+    if skip_dirs is None:
+        skip_dirs = _RGLIB_SKIP_DIRS
+    root = Path(root)
+    if "/" in pattern:
+        # slashed patterns: delegate to pathlib (rare; equivalent semantics)
+        return root.rglob(pattern)
+    out = []
+
+    def _walk(base):
+        try:
+            with os.scandir(base) as it:
+                entries = list(it)
+        except OSError:
+            return
+        for entry in entries:
+            if entry.is_symlink():
+                continue
+            if entry.is_dir(follow_symlinks=False) and entry.name not in skip_dirs:
+                _walk(entry.path)
+            if fnmatchcase(entry.name, pattern):
+                out.append(Path(entry.path))
+
+    _walk(str(root))
+    return out
+
 
 BINARY_EXT: frozenset[str] = frozenset({
     ".png",
@@ -96,8 +160,6 @@ def csv_map(path: Path) -> dict[str, str]:
 def cmd_to_json(args: argparse.Namespace) -> int:
     """Run the ``to-json`` subcommand."""
 
-    from dh import atomic_write
-
     if not args.input.is_file():
         print(f"Error: file not found: {args.input}", file=sys.stderr)
         return 1
@@ -127,7 +189,7 @@ def group_by_extension(root: Path, excluded: frozenset[str]) -> dict[str, list[P
     """Group readable files under *root* by extension."""
 
     groups: dict[str, list[Path]] = defaultdict(list)
-    for path in root.rglob("*"):
+    for path in rglob(root, "*"):
         if not path.is_file() or path.name.startswith(".") or ".git" in path.parts:
             continue
         ext: str = path.suffix.lower()
@@ -138,8 +200,6 @@ def group_by_extension(root: Path, excluded: frozenset[str]) -> dict[str, list[P
 
 def cmd_dup_lines(args: argparse.Namespace) -> int:
     """Report lines that occur at least --min-count times, per extension."""
-
-    from dh import atomic_write
 
     excluded: frozenset[str] = BINARY_EXT | {(e if e.startswith(".") else "." + e).lower() for e in args.exclude}
     groups: dict[str, list[Path]] = group_by_extension(args.root, excluded)
@@ -188,8 +248,6 @@ def query_packages() -> list[list[str]]:
 
 def cmd_dpkg_export(args: argparse.Namespace) -> int:
     """Write installed.tsv / installed.csv for all dpkg packages."""
-
-    from dh import atomic_write
 
     rows: list[list[str]] = query_packages()
     args.out_dir.mkdir(parents=True, exist_ok=True)

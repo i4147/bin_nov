@@ -7,14 +7,16 @@ top-level .py or a single-folder package with only __init__.py.
 """
 
 from __future__ import annotations
-
-import json
-import sys
-import sysconfig
 from importlib.metadata import Distribution
+import json
 from multiprocessing import Pool
 from pathlib import Path
+import sys
+import sysconfig
 from typing import TYPE_CHECKING
+
+from loguru import logger
+
 
 WORKERS: int = 4
 
@@ -48,8 +50,6 @@ def parse_record(dist: Distribution) -> list[str] | None:
 
 def is_editable(dist: Distribution, entries: list[str]) -> bool:
     """Detect PEP 660 editable installs via direct_url.json or setuptools editable artifacts."""
-
-    from loguru import logger
 
     direct_url = dist.read_text("direct_url.json")
     if direct_url:
@@ -96,8 +96,6 @@ def describe_single_module(path: str) -> str | None:
 
 def inspect_dist(dist_path: Path) -> tuple[str, str, str] | None:
 
-    from loguru import logger
-
     try:
         dist = Distribution.at(dist_path)
         name = dist.metadata["Name"] or dist_path.stem
@@ -120,8 +118,6 @@ def inspect_dist(dist_path: Path) -> tuple[str, str, str] | None:
 
 
 def main() -> None:
-
-    from loguru import logger
 
     logger.remove()
     logger.add(sys.stderr, level="INFO")

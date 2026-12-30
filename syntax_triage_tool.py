@@ -6,15 +6,81 @@ Syntax-check files and move/copy the invalid ones aside. Analysis / deduplicatio
 """
 
 from __future__ import annotations
-
 import argparse
 import ast
-import shutil
-import subprocess
 from collections.abc import Sequence
 from concurrent.futures import ProcessPoolExecutor, as_completed
+from fnmatch import fnmatchcase
+import os
 from pathlib import Path
+import shutil
+import subprocess
 from typing import TYPE_CHECKING, Any
+
+from dh import SKIP_DIRS
+from tree_sitter import Language, Parser
+import tree_sitter_lua
+import tspack
+
+
+_RGLIB_SKIP_DIRS = {
+    ".git",
+    ".hg",
+    ".svn",
+    "__pycache__",
+    ".mypy_cache",
+    ".pytest_cache",
+    ".ruff_cache",
+    ".tox",
+    ".nox",
+    ".venv",
+    "venv",
+    "env",
+    ".env",
+    "node_modules",
+    "site-packages",
+    "dist",
+    "build",
+    "target",
+    ".idea",
+    ".vscode",
+    ".cache",
+    "__pypackages__",
+    ".gradle",
+}
+
+
+def rglob(root, pattern="*", skip_dirs=None):
+    """Path.rglob replacement built on os.scandir.
+
+    Recursively matches `pattern` (fnmatch syntax) below `root`, skipping
+    symlinked files and directories and common heavy directories (.git,
+    __pycache__, node_modules, venvs, caches, ...). Never follows symlinks.
+    """
+    if skip_dirs is None:
+        skip_dirs = _RGLIB_SKIP_DIRS
+    root = Path(root)
+    if "/" in pattern:
+        # slashed patterns: delegate to pathlib (rare; equivalent semantics)
+        return root.rglob(pattern)
+    out = []
+
+    def _walk(base):
+        try:
+            with os.scandir(base) as it:
+                entries = list(it)
+        except OSError:
+            return
+        for entry in entries:
+            if entry.is_symlink():
+                continue
+            if entry.is_dir(follow_symlinks=False) and entry.name not in skip_dirs:
+                _walk(entry.path)
+            if fnmatchcase(entry.name, pattern):
+                out.append(Path(entry.path))
+
+    _walk(str(root))
+    return out
 
 
 def unique_destination(dest: Path) -> Path:
@@ -51,13 +117,10 @@ def check_python_black(path: Path) -> tuple[Path, bool, str]:
 def check_lua(path: Path) -> tuple[Path, bool, str]:
     """Return (path, ok, detail) using tree-sitter-lua."""
     try:
-        import tspack
-
         parser = tspack.get_parser("lua")
     except (ImportError, LookupError):
         try:
-            import tree_sitter_lua
-            from tree_sitter import Language, Parser
+            pass
         except ImportError:
             return path, False, "missing deps: pip install tree-sitter tspack (or tree-sitter-lua)"
         parser = Parser(Language(tree_sitter_lua.language()))
@@ -76,14 +139,13 @@ CHECKERS: dict[str, Any] = {"ast": check_python_ast, "black": check_python_black
 
 def collect_files(inputs: Sequence[Path], suffix: str, excluded_names: frozenset[str]) -> list[Path]:
     """Collect files with *suffix*, skipping venvs and the output dirs."""
-    from dh import SKIP_DIRS
 
     roots: list[Path] = list(inputs) or [Path.cwd()]
     self_path: Path = Path(__file__).resolve()
     skip: frozenset[str] = SKIP_DIRS | excluded_names
     found: set[Path] = set()
     for root in roots:
-        candidates = root.rglob(f"*{suffix}") if root.is_dir() else iter((root,))
+        candidates = rglob(root, f"*{suffix}") if root.is_dir() else iter((root,))
         for path in candidates:
             if path.is_file() and not skip.intersection(path.parts) and path.resolve() != self_path:
                 found.add(path)

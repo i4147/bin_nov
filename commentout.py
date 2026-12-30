@@ -19,15 +19,15 @@ docstrings on every function, and this module-level docstring.
 """
 
 from __future__ import annotations
-
-import sys
 from collections.abc import Iterable, Sequence
 from multiprocessing import Pool
 from pathlib import Path
+import sys
 from tempfile import NamedTemporaryFile
 from typing import Optional
 
 from loguru import logger
+
 
 POOL_SIZE: int = 8
 CHUNK_SIZE: int = 10_000

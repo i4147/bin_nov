@@ -23,15 +23,82 @@ Only the packages needed by the chosen --method are imported.
 """
 
 from __future__ import annotations
-
 import argparse
+from concurrent.futures import ThreadPoolExecutor
+from fnmatch import fnmatchcase
+import os
+from pathlib import Path
 import re
 import shutil
 import sys
 import time
-from concurrent.futures import ThreadPoolExecutor
-from pathlib import Path
 from typing import Any, Dict, Iterable, List, Optional, Sequence, Tuple
+
+import cv2
+import imagehash
+import numpy as np
+from PIL import Image
+
+
+_RGLIB_SKIP_DIRS = {
+    ".git",
+    ".hg",
+    ".svn",
+    "__pycache__",
+    ".mypy_cache",
+    ".pytest_cache",
+    ".ruff_cache",
+    ".tox",
+    ".nox",
+    ".venv",
+    "venv",
+    "env",
+    ".env",
+    "node_modules",
+    "site-packages",
+    "dist",
+    "build",
+    "target",
+    ".idea",
+    ".vscode",
+    ".cache",
+    "__pypackages__",
+    ".gradle",
+}
+
+
+def rglob(root, pattern="*", skip_dirs=None):
+    """Path.rglob replacement built on os.scandir.
+
+    Recursively matches `pattern` (fnmatch syntax) below `root`, skipping
+    symlinked files and directories and common heavy directories (.git,
+    __pycache__, node_modules, venvs, caches, ...). Never follows symlinks.
+    """
+    if skip_dirs is None:
+        skip_dirs = _RGLIB_SKIP_DIRS
+    root = Path(root)
+    if "/" in pattern:
+        # slashed patterns: delegate to pathlib (rare; equivalent semantics)
+        return root.rglob(pattern)
+    out = []
+
+    def _walk(base):
+        try:
+            with os.scandir(base) as it:
+                entries = list(it)
+        except OSError:
+            return
+        for entry in entries:
+            if entry.is_symlink():
+                continue
+            if entry.is_dir(follow_symlinks=False) and entry.name not in skip_dirs:
+                _walk(entry.path)
+            if fnmatchcase(entry.name, pattern):
+                out.append(Path(entry.path))
+
+    _walk(str(root))
+    return out
+
 
 SUPPORTED_EXTS = {".jpg", ".jpeg", ".png", ".webp", ".bmp", ".tif", ".tiff", ".gif", ".heic", ".heif", ".raw", ".svg"}
 
@@ -80,8 +147,6 @@ def _require(modname: str, method: str) -> bool:
 def hash_dct_phash(path: Path, hash_size: int = 16) -> Optional[str]:
     if not _require("cv2", "dct-phash"):
         return None
-    import cv2  # type: ignore
-    import numpy as np  # type: ignore
 
     try:
         img = cv2.imread(str(path))
@@ -103,7 +168,6 @@ def hash_dct_phash(path: Path, hash_size: int = 16) -> Optional[str]:
 def hash_dhash_custom(path: Path, hash_size: int = 8) -> Optional[int]:
     if not _require("cv2", "dhash-custom"):
         return None
-    import cv2  # type: ignore
 
     try:
         img = cv2.imread(str(path))
@@ -121,8 +185,6 @@ def hash_dhash_custom(path: Path, hash_size: int = 8) -> Optional[int]:
 def hash_imagehash(path: Path, method: str, hash_size: int = 8):
     if not (_require("PIL", method) and _require("imagehash", method)):
         return None
-    import imagehash  # type: ignore
-    from PIL import Image  # type: ignore
 
     try:
         with Image.open(path) as im:
@@ -149,8 +211,6 @@ def hash_imagehash(path: Path, method: str, hash_size: int = 8):
 def hash_multihash(path: Path, hash_size: int = 8) -> Optional[dict[str, Any]]:
     if not (_require("PIL", "multihash") and _require("imagehash", "multihash")):
         return None
-    import imagehash  # type: ignore
-    from PIL import Image  # type: ignore
 
     try:
         with Image.open(path) as im:
@@ -168,8 +228,6 @@ def hash_multihash(path: Path, hash_size: int = 8) -> Optional[dict[str, Any]]:
 def feature_hist(path: Path, size: tuple[int, int] = (64, 64)) -> Optional[Any]:
     if not (_require("cv2", "hist") and _require("numpy", "hist")):
         return None
-    import cv2  # type: ignore
-    import numpy as np  # type: ignore
 
     try:
         img = cv2.imread(str(path))
@@ -259,7 +317,7 @@ def max_hamming_distance(method: str, hash_size: int) -> Optional[int]:
 
 def collect_images(root: Path, recursive: bool, exclude_parts: Iterable[str]) -> list[Path]:
     ex_set = {p for p in exclude_parts if p}
-    iterator = root.rglob("*") if recursive else root.glob("*")
+    iterator = rglob(root, "*") if recursive else root.glob("*")
     out: list[Path] = []
     for p in iterator:
         if not p.is_file():
@@ -549,8 +607,6 @@ def cmd_cluster(args: argparse.Namespace) -> int:
         return 1
     if not (_require("cv2", "cluster") and _require("numpy", "cluster")):
         return 2
-
-    import numpy as np  # type: ignore
 
     paths = collect_images(root, recursive=True, exclude_parts={"organized_by_similarity"})
     print(f"Scanning directory: {root}")

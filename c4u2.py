@@ -1,14 +1,14 @@
 #!/data/data/com.termux/files/usr/bin/env python
 from __future__ import annotations
-
-import json
-import time
 from io import BytesIO
+import json
 from pathlib import Path
+import time
 
-import pycurl
 from dh import cprint, get_installed_packages
 from packaging.version import Version
+import pycurl
+
 
 MAX_WORKERS = 8
 TIMEOUT = 15

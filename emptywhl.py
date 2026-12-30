@@ -1,9 +1,8 @@
 #!/data/data/com.termux/files/usr/bin/env python
 from __future__ import annotations
-
 import csv
-import zipfile
 from pathlib import Path
+import zipfile
 
 
 def is_empty_wheel(wheel_path: str) -> bool:

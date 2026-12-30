@@ -12,17 +12,18 @@ Examples:
 """
 
 from __future__ import annotations
-
 import os
 from pathlib import Path
 from typing import TYPE_CHECKING
+
+from fontTools.ttLib import TTFont
+
 
 DRY_RUN: bool = False
 FONT_EXT: tuple[str, str, str] = (".ttf", ".woff2", ".woff")
 
 
 def get_font_ps_name(file_path: Path) -> str | None:
-    from fontTools.ttLib import TTFont
 
     try:
         font = TTFont(file_path, fontNumber=0, lazy=True)

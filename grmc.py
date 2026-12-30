@@ -21,18 +21,19 @@ Command-line script:
 """
 
 from __future__ import annotations
-
 import argparse
 import ast
 import dataclasses
+from dataclasses import dataclass
 import multiprocessing
 import os
-import sys
-from dataclasses import dataclass
 from pathlib import Path
+import sys
 from typing import TYPE_CHECKING, Any
 
+from dh import MAX_WORKERS, SKIP_DIRS, atomic_write
 from loguru import logger
+
 
 try:
     import libcst as cst
@@ -451,8 +452,6 @@ def is_python_file(path: Path) -> bool:
 
 def discover_files(targets: list[Path]) -> list[Path]:
 
-    from dh import SKIP_DIRS
-
     found: list[Path] = []
 
     if not targets:
@@ -474,7 +473,6 @@ def discover_files(targets: list[Path]) -> list[Path]:
 
 
 def process_file_worker(args_tuple: tuple[str, dict[str, Any]]) -> tuple[str, str, str]:
-    from dh import atomic_write
 
     file_path_str, options_dict = args_tuple
     path = Path(file_path_str)
@@ -517,8 +515,6 @@ def process_file_worker(args_tuple: tuple[str, dict[str, Any]]) -> tuple[str, st
 
 
 def run_pipeline(paths: list[Path], options: StripOptions) -> None:
-
-    from dh import MAX_WORKERS
 
     actual_backend = options.backend
     if options.backend == "libcst" and not HAS_LIBCST:

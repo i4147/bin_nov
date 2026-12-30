@@ -1,22 +1,24 @@
 #!/data/data/com.termux/files/usr/bin/env python
 from __future__ import annotations
-
 import argparse
+from dataclasses import dataclass
 import json
-import logging
+from pathlib import Path
 import re
 import subprocess
 import sys
 import urllib.request
-from dataclasses import dataclass
-from pathlib import Path
+
+from loguru import logger
+
 
 BLACKLIST_IFACES_PREFIX = "lo"
 INTERFACE_PRIORITY = ["wlan", "eth", "rmnet", "tun", "ppp"]
-DEBUG_LEVEL = logging.WARNING
+DEBUG_LEVEL = "WARNING"
 IP_BIN = Path("/system/bin/ip")
 GEOIP_URL = "http://ip-api.com/json/{}"
-logging.basicConfig(level=DEBUG_LEVEL, format="%(levelname)s: %(message)s")
+logger.remove()
+logger.add(sys.stderr, level=DEBUG_LEVEL, format="{level}: {message}")
 
 
 @dataclass
@@ -71,7 +73,7 @@ class IPAddressManager:
             result = subprocess.run(cmd, capture_output=True, text=True, check=True)
             return self.parse_ip_addr_output(result.stdout)
         except subprocess.CalledProcessError as e:
-            logging.error(f"Failed to get interfaces: {e}")
+            logger.error(f"Failed to get interfaces: {e}")
             return {}
 
     def get_primary_ip(self) -> str | None:
@@ -116,7 +118,7 @@ class GeoIPLookup:
                     lon=data.get("lon", 0.0),
                 )
         except Exception as e:
-            logging.debug(f"Geolocation failed for {ip}: {e}")
+            logger.debug(f"Geolocation failed for {ip}: {e}")
         return LocationInfo()
 
 
@@ -152,7 +154,8 @@ class MyIPApp:
     def run(self):
         config = self.parse_args(sys.argv[1:])
         if config.verbose:
-            logging.getLogger().setLevel(logging.DEBUG)
+            logger.remove()
+            logger.add(sys.stderr, level="DEBUG", format="{level}: {message}")
         if config.interface:
             interfaces = self.ip_manager.get_interfaces(config.interface)
             if config.interface in interfaces:

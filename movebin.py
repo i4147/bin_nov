@@ -1,8 +1,7 @@
 #!/data/data/com.termux/files/usr/bin/env python
 from __future__ import annotations
-
-import shutil
 from pathlib import Path
+import shutil
 
 
 def main() -> None:

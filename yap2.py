@@ -6,19 +6,31 @@ Format Python files (black, yapf, autopep8, ruff and more).
 """
 
 from __future__ import annotations
-
 import argparse
+from concurrent.futures import (
+    ProcessPoolExecutor,
+    TimeoutError as FuturesTimeout,
+)
 import difflib
 import fnmatch
+from importlib.metadata import version as _pkg_version
 import json
 import os
+from pathlib import Path
 import shutil
 import sys
-from concurrent.futures import ProcessPoolExecutor
-from concurrent.futures import TimeoutError as FuturesTimeout
-from importlib.metadata import version as _pkg_version
-from pathlib import Path
 from typing import TYPE_CHECKING, Any, Callable
+
+import autoflake
+import autopep8
+import black
+from dh import MAX_WORKERS, SKIP_DIRS, atomic_write, runcmd
+import isort
+from loguru import logger
+import pathspec
+import ruff
+from yapf.yapflib.yapf_api import FormatCode
+
 
 BACKENDS: tuple[str, ...] = ("black", "yapf", "autopep8", "ruff", "isort", "autoflake")
 DEFAULT_LINE_LENGTH: int = 120
@@ -31,8 +43,6 @@ Emit = Callable[[int, Result], None]
 
 
 def _setup_logging(verbose: bool) -> None:
-
-    from loguru import logger
 
     logger.remove()
     logger.add(
@@ -81,8 +91,6 @@ def is_python_file(path: Path, include_exts: tuple[str, ...]) -> bool:
 
 
 def _load_gitignore_spec() -> Any:
-    import pathspec
-    from loguru import logger
 
     gi = Path.cwd() / ".gitignore"
     if not gi.exists():
@@ -95,8 +103,6 @@ def _load_gitignore_spec() -> Any:
 
 
 def _git_root() -> Path:
-    from dh import runcmd
-    from loguru import logger
 
     try:
         p, _txt, _err = runcmd(["git", "rev-parse", "--show-toplevel"], show_output=False)
@@ -110,8 +116,6 @@ def _git_root() -> Path:
 
 
 def _git_paths(args: list[str]) -> set[Path]:
-    from dh import runcmd
-    from loguru import logger
 
     try:
         p, _txt, _err = runcmd(["git", *args], show_output=False)
@@ -156,7 +160,6 @@ def discover_files(
     max_size: int | None,
     gitignore_spec: Any,
 ) -> list[Path]:
-    from loguru import logger
 
     found: list[Path] = []
 
@@ -171,7 +174,6 @@ def discover_files(
         return bool(gitignore_spec.match_file(rel + ("/" if is_dir else "")))
 
     def consider(p: Path) -> None:
-        from loguru import logger
 
         if p.is_symlink() or not is_python_file(p, include_exts):
             return
@@ -221,7 +223,6 @@ def discover_files(
 
 
 def _format_black(src: str, opts: dict[str, Any]) -> str:
-    import black
 
     targets: set[Any] = set()
     for tv in opts.get("target_versions") or [DEFAULT_TARGET]:
@@ -236,21 +237,19 @@ def _format_black(src: str, opts: dict[str, Any]) -> str:
 
 
 def _format_yapf(src: str, opts: dict[str, Any]) -> str:
-    from yapf.yapflib.yapf_api import FormatCode
 
     out, _ = FormatCode(src, style_config={"based_on_style": "pep8", "column_limit": opts["line_length"]})
     return out
 
 
 def _format_autopep8(src: str, opts: dict[str, Any]) -> str:
-    import autopep8
 
     return autopep8.fix_code(src, options={"max_line_length": opts["line_length"]})
 
 
 def _format_ruff(src: str, opts: dict[str, Any]) -> str:
     try:
-        import ruff
+        pass
     except ImportError as exc:
         msg = "ruff is not installed"
         raise RuntimeError(msg) from exc
@@ -266,7 +265,6 @@ def _format_ruff(src: str, opts: dict[str, Any]) -> str:
 
 
 def _format_isort(src: str, opts: dict[str, Any]) -> str:
-    import isort
 
     kwargs: dict[str, Any] = {"line_length": opts["line_length"]}
     if opts.get("isort_profile"):
@@ -275,7 +273,6 @@ def _format_isort(src: str, opts: dict[str, Any]) -> str:
 
 
 def _format_autoflake(src: str, opts: dict[str, Any]) -> str:
-    import autoflake
 
     return autoflake.fix_code(
         src, remove_unused_imports=True, remove_all_unused_imports=opts.get("autoflake_remove_all", True)
@@ -299,8 +296,6 @@ def run_backends(src: str, backends: list[str], opts: dict[str, Any]) -> str:
 
 
 def process_file(job: Job) -> Result:
-
-    from dh import atomic_write
 
     path_str, backends, opts, do_diff, dry_run, do_backup, encoding, diff_context = job
     path = Path(path_str)
@@ -392,15 +387,12 @@ def _summarize(results: list[Result]) -> dict[str, int]:
 
 
 def _log_failure(res: Result) -> None:
-    from loguru import logger
 
     if res.get("error"):
         logger.error(f"{res['path']}: {res['error']}")
 
 
 def _run_jobs(jobs: list[Job], workers: int, timeout: float | None, emit: Emit) -> list[Result | None]:
-
-    from loguru import logger
 
     results: list[Result | None] = [None] * len(jobs)
 
@@ -457,8 +449,6 @@ def _run_jobs(jobs: list[Job], workers: int, timeout: float | None, emit: Emit) 
 
 
 def _handle_stdin(args: argparse.Namespace, backends: list[str], opts: dict[str, Any]) -> int:
-
-    from loguru import logger
 
     src = sys.stdin.read()
     newline = "\r\n" if "\r\n" in src else "\n"
@@ -565,9 +555,6 @@ def _build_parser() -> argparse.ArgumentParser:
 
 
 def main() -> int:
-
-    from dh import MAX_WORKERS, SKIP_DIRS
-    from loguru import logger
 
     args = _build_parser().parse_args()
     _setup_logging(args.verbose)

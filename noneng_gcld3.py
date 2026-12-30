@@ -12,13 +12,14 @@ Examples:
 """
 
 from __future__ import annotations
-
-import os
 from dataclasses import dataclass
+import os
 from pathlib import Path
 from typing import TYPE_CHECKING, Optional
 
 import gcld3
+import py3langid as langid
+
 
 MIN_PROBABILITY: float = 0.5
 _detector: gcld3.NNetLanguageIdentifier = gcld3.NNetLanguageIdentifier(min_num_bytes=0, max_num_bytes=1000)
@@ -42,7 +43,6 @@ def detect_with_gcld3(text: str) -> Optional[Detection]:
 
 
 def detect_with_langid(text: str) -> Optional[Detection]:
-    import py3langid as langid
 
     try:
         lang, score = langid.classify(text)

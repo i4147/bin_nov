@@ -1,17 +1,17 @@
 #!/data/data/com.termux/files/usr/bin/env python
 from __future__ import annotations
-
+from argparse import ArgumentParser
 import contextlib
 import datetime
 import json
-import sys
-from argparse import ArgumentParser
 from pathlib import Path
+import sys
 
-import requests
 from pygments import highlight
 from pygments.formatters import TerminalFormatter
 from pygments.lexers import JsonLexer
+import requests
+
 
 IDN = True
 try:

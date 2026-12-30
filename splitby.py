@@ -1,8 +1,7 @@
 #!/data/data/com.termux/files/usr/bin/env python
 from __future__ import annotations
-
-import sys
 from pathlib import Path
+import sys
 
 
 def split_file_by_delimiter(fname: str, delimiter: str) -> None:

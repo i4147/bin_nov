@@ -1,13 +1,15 @@
 #!/data/data/com.termux/files/usr/bin/env python
 from __future__ import annotations
-
 import json
-import logging
 import os
 from pathlib import Path
+import sys
 
-logging.basicConfig(level=logging.INFO, format="%(asctime)s - %(levelname)s - %(message)s", datefmt="%Y-%m-%d %H:%M:%S")
-logger = logging.getLogger(__name__)
+from loguru import logger
+
+
+logger.remove()
+logger.add(sys.stderr, level="INFO", format="{time:YYYY-MM-DD HH:mm:SS} - {level} - {message}")
 
 
 def load_existing_translations(json_path: str) -> dict[str, str]:

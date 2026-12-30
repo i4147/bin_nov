@@ -12,17 +12,17 @@ Examples:
 """
 
 from __future__ import annotations
-
 import contextlib
 import lzma
 import os
-import sys
 from pathlib import Path
+import sys
+
+from dh import atomic_write
+import py7zr
 
 
 def main() -> int:
-
-    import py7zr
 
     if len(sys.argv) != 2:
         print(f"Usage: {sys.argv[0]} <file>", file=sys.stderr)
@@ -40,7 +40,6 @@ def main() -> int:
     try:
         with py7zr.SevenZipFile(tmp, "w", filters=filters) as z:
             z.write(src, arcname=src.name)
-        from dh import atomic_write
 
         atomic_write(dst, tmp.read_bytes(), format="bytes")
     except BaseException:

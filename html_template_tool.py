@@ -6,13 +6,77 @@ Generate HTML templates: blank pages, CodePen wrapping, multi-file merge. Analys
 """
 
 from __future__ import annotations
-
 import argparse
-import html.parser
-import sys
 from collections.abc import Sequence
+from fnmatch import fnmatchcase
+import html.parser
+import os
 from pathlib import Path
+import sys
 from typing import TYPE_CHECKING
+
+from dh import atomic_write
+
+
+_RGLIB_SKIP_DIRS = {
+    ".git",
+    ".hg",
+    ".svn",
+    "__pycache__",
+    ".mypy_cache",
+    ".pytest_cache",
+    ".ruff_cache",
+    ".tox",
+    ".nox",
+    ".venv",
+    "venv",
+    "env",
+    ".env",
+    "node_modules",
+    "site-packages",
+    "dist",
+    "build",
+    "target",
+    ".idea",
+    ".vscode",
+    ".cache",
+    "__pypackages__",
+    ".gradle",
+}
+
+
+def rglob(root, pattern="*", skip_dirs=None):
+    """Path.rglob replacement built on os.scandir.
+
+    Recursively matches `pattern` (fnmatch syntax) below `root`, skipping
+    symlinked files and directories and common heavy directories (.git,
+    __pycache__, node_modules, venvs, caches, ...). Never follows symlinks.
+    """
+    if skip_dirs is None:
+        skip_dirs = _RGLIB_SKIP_DIRS
+    root = Path(root)
+    if "/" in pattern:
+        # slashed patterns: delegate to pathlib (rare; equivalent semantics)
+        return root.rglob(pattern)
+    out = []
+
+    def _walk(base):
+        try:
+            with os.scandir(base) as it:
+                entries = list(it)
+        except OSError:
+            return
+        for entry in entries:
+            if entry.is_symlink():
+                continue
+            if entry.is_dir(follow_symlinks=False) and entry.name not in skip_dirs:
+                _walk(entry.path)
+            if fnmatchcase(entry.name, pattern):
+                out.append(Path(entry.path))
+
+    _walk(str(root))
+    return out
+
 
 PAGE_CSS: str = (
     "body { font-family: Arial, sans-serif; line-height: 1.6; margin: 0; "
@@ -113,8 +177,6 @@ def title_from_stem(path: Path) -> str:
 def cmd_new(args: argparse.Namespace) -> int:
     """Create a new blank HTML page."""
 
-    from dh import atomic_write
-
     if args.output.exists() and not args.force:
         print(f"Error: {args.output} exists (use --force).", file=sys.stderr)
         return 1
@@ -125,8 +187,6 @@ def cmd_new(args: argparse.Namespace) -> int:
 
 def cmd_wrap(args: argparse.Namespace) -> int:
     """Wrap a fragment file in a full HTML document."""
-
-    from dh import atomic_write
 
     if not args.input.is_file():
         print(f"Error: file not found: {args.input}", file=sys.stderr)
@@ -141,12 +201,11 @@ def cmd_wrap(args: argparse.Namespace) -> int:
 
 def cmd_merge(args: argparse.Namespace) -> int:
     """Merge all HTML files under a root into one template page."""
-    from dh import atomic_write
 
     output: Path = args.output.resolve()
     files: list[Path] = sorted(
         p
-        for p in args.root.rglob("*")
+        for p in rglob(args.root, "*")
         if p.is_file() and p.suffix.lower() in (".html", ".htm") and p.resolve() != output
     )
     if not files:

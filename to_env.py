@@ -1,9 +1,9 @@
 #!/data/data/com.termux/files/usr/bin/env python
 from __future__ import annotations
-
-import re
 from collections import defaultdict
 from pathlib import Path
+import re
+
 
 MODEL_MAPPINGS = {
     "COBUDDY_TOKEN": "baidu/cobuddy:free",

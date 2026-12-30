@@ -6,19 +6,20 @@ Distribute current-directory items into N size-balanced folders named by size ra
 """
 
 from __future__ import annotations
-
+from pathlib import Path
 import re
 import shutil
 import sys
-from pathlib import Path
 from typing import TYPE_CHECKING
+
+from dh import fsz, gsz
+
 
 SKIP: set[str] = {".git", ".gitignore"}
 RANGE_RE = re.compile(r"^(empty(_\d+)?|\d+(?:\.\d+)?[a-z]+-\d+(?:\.\d+)?[a-z]+(_\d+)?)$")
 
 
 def chunk_label(sizes: list[int], first: bool) -> str:
-    from dh import fsz
 
     if not sizes:
         return "empty"
@@ -37,8 +38,6 @@ def make_unique(labels: list[str]) -> list[str]:
 
 
 def main() -> None:
-
-    from dh import fsz, gsz
 
     if len(sys.argv) != 2:
         print(f"Usage: {sys.argv[0]} N", file=sys.stderr)

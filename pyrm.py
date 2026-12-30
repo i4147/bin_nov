@@ -13,16 +13,81 @@ Usage:
 """
 
 from __future__ import annotations
-
 import argparse
+from dataclasses import dataclass
+from fnmatch import fnmatchcase
 import multiprocessing as mp
+import os
+from pathlib import Path
 import shutil
 import sys
-from dataclasses import dataclass
-from pathlib import Path
 from typing import TYPE_CHECKING, Any, Sequence
 
+from dh import fsz, gsz
+from loguru import logger
 from rich.console import Console
+from rich.text import Text
+
+
+_RGLIB_SKIP_DIRS = {
+    ".git",
+    ".hg",
+    ".svn",
+    "__pycache__",
+    ".mypy_cache",
+    ".pytest_cache",
+    ".ruff_cache",
+    ".tox",
+    ".nox",
+    ".venv",
+    "venv",
+    "env",
+    ".env",
+    "node_modules",
+    "site-packages",
+    "dist",
+    "build",
+    "target",
+    ".idea",
+    ".vscode",
+    ".cache",
+    "__pypackages__",
+    ".gradle",
+}
+
+
+def rglob(root, pattern="*", skip_dirs=None):
+    """Path.rglob replacement built on os.scandir.
+
+    Recursively matches `pattern` (fnmatch syntax) below `root`, skipping
+    symlinked files and directories and common heavy directories (.git,
+    __pycache__, node_modules, venvs, caches, ...). Never follows symlinks.
+    """
+    if skip_dirs is None:
+        skip_dirs = _RGLIB_SKIP_DIRS
+    root = Path(root)
+    if "/" in pattern:
+        # slashed patterns: delegate to pathlib (rare; equivalent semantics)
+        return root.rglob(pattern)
+    out = []
+
+    def _walk(base):
+        try:
+            with os.scandir(base) as it:
+                entries = list(it)
+        except OSError:
+            return
+        for entry in entries:
+            if entry.is_symlink():
+                continue
+            if entry.is_dir(follow_symlinks=False) and entry.name not in skip_dirs:
+                _walk(entry.path)
+            if fnmatchcase(entry.name, pattern):
+                out.append(Path(entry.path))
+
+    _walk(str(root))
+    return out
+
 
 TARGET_NAME: str = "readme.md"
 WORKERS: int = 4
@@ -45,8 +110,6 @@ def is_directory_entry(path: Path) -> bool:
 def remove_entry(path: Path) -> Result:
     """Measure and delete one entry. Runs in a worker process."""
 
-    from dh import gsz
-
     try:
         size = gsz(path)
         if is_directory_entry(path):
@@ -62,7 +125,7 @@ def find_by_name(root: Path, want_files: bool, want_dirs: bool) -> list[Path]:
     """Collect exact-name matches first so deletion does not alter the walk."""
 
     targets: list[Path] = []
-    for path in root.rglob("*"):
+    for path in rglob(root, "*"):
         if path.name.lower() != TARGET_NAME:
             continue
         if is_directory_entry(path):
@@ -78,15 +141,13 @@ def find_by_extension(root: Path, ext: str) -> list[Path]:
     suffix = "." + ext.lower().lstrip(".")
     return [
         path
-        for path in root.rglob("*")
+        for path in rglob(root, "*")
         if not is_directory_entry(path) and path.is_file() and path.suffix.lower() == suffix
     ]
 
 
 def print_line(index: int, total: int, rel: str, size: int) -> None:
     """Print '[i/N]  relpath   size' fitted to the terminal width."""
-    from dh import fsz
-    from rich.text import Text
 
     width = console.size.width
     prefix = f"[{index}/{total}]"
@@ -102,9 +163,6 @@ def print_line(index: int, total: int, rel: str, size: int) -> None:
 
 
 def main() -> int:
-
-    from dh import fsz, gsz
-    from loguru import logger
 
     logger.remove()
     logger.add(sys.stderr, format="<level>{level: <8}</level> {message}")

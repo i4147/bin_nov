@@ -1,9 +1,9 @@
 #!/data/data/com.termux/files/usr/bin/env python
 from __future__ import annotations
-
+from pathlib import Path
 import pydoc
 import sys
-from pathlib import Path
+
 
 README_CANDIDATES = ["README.md", "README.rst", "README.txt", "README"]
 

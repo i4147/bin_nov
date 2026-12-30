@@ -1,12 +1,12 @@
 #!/data/data/com.termux/files/usr/bin/env python
 from __future__ import annotations
-
 import argparse
 import mmap
+from pathlib import Path
 import random
 import secrets
 import sys
-from pathlib import Path
+
 
 MMAP_THRESHOLD_BYTES = 1 * 1024 * 1024
 
@@ -111,9 +111,7 @@ def enhanced_shuffle_small_file(input_path: Path, output_path: Path) -> bool:
             lines = f.readlines()
     except MemoryError:
         print(
-            f"MemoryError: File '{
-                input_path
-            }' is too large to load into memory. Consider increasing 1mb or using a system with more RAM.",
+            f"MemoryError: File '{input_path}' is too large to load into memory. Consider increasing 1mb or using a system with more RAM.",
             file=sys.stderr,
         )
         return False

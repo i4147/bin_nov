@@ -1,11 +1,13 @@
 #!/data/data/com.termux/files/usr/bin/env python
 from __future__ import annotations
-
-import sys
 from pathlib import Path
+import sys
 
-import trafilatura
+from bs4 import BeautifulSoup
 from dh import get_files, mpf
+from markdownify import markdownify
+import trafilatura
+
 
 remove_orig = "-r" in sys.argv
 
@@ -26,9 +28,6 @@ def process_file(path: str | Path) -> tuple[Path, bool]:
             no_fallback=False,
         )
         if not markdown:
-            from bs4 import BeautifulSoup
-            from markdownify import markdownify
-
             soup = BeautifulSoup(html_content, "html.parser")
             markdown = markdownify(str(soup))
         if markdown and markdown.strip():

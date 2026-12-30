@@ -21,25 +21,26 @@ filetype
 """
 
 from __future__ import annotations
-
 import argparse
+from collections.abc import Iterable, Iterator, Sequence
 import concurrent.futures
-import logging
+from dataclasses import dataclass
+from functools import lru_cache
+from io import StringIO
 import mimetypes
 import os
+from pathlib import Path
 import re
 import shutil
 import subprocess
 import sys
 import tarfile
 import tokenize
-import zipfile
-from collections.abc import Iterable, Iterator, Sequence
-from dataclasses import dataclass
-from functools import lru_cache
-from io import StringIO
-from pathlib import Path
 from typing import Any, Callable
+import zipfile
+
+from loguru import logger
+
 
 try:
     import puremagic  # type: ignore
@@ -57,12 +58,15 @@ except Exception:  # pragma: no cover
     filetype = None  # type: ignore
 
 try:
-    from dh import BIN_EXT as DH_BIN_EXT  # type: ignore
-    from dh import MIME2EXT as DH_MIME2EXT
-    from dh import SHEBANG_MAP as DH_SHEBANG_MAP
-    from dh import TXT_EXT as DH_TXT_EXT
-    from dh import get_files as dh_get_files
-    from dh import is_binary as dh_is_binary
+    # type: ignore
+    from dh import (
+        BIN_EXT as DH_BIN_EXT,
+        MIME2EXT as DH_MIME2EXT,
+        SHEBANG_MAP as DH_SHEBANG_MAP,
+        TXT_EXT as DH_TXT_EXT,
+        get_files as dh_get_files,
+        is_binary as dh_is_binary,
+    )
 except Exception:  # pragma: no cover
     DH_BIN_EXT = None
     DH_MIME2EXT = None
@@ -322,8 +326,6 @@ FILE_DESC2EXT: dict[str, str] = {
     "wave sound data": ".wav",
     "mpeg audio": ".mp3",
 }
-
-LOG = logging.getLogger("filefixer")
 
 
 @dataclass
@@ -728,7 +730,7 @@ def detect_extension(path: Path, engines: Sequence[str], *, debug: bool = False)
             detection = detector(path)
         except Exception as exc:
             if debug:
-                LOG.debug("Engine %s failed for %s: %s", engine, path, exc)
+                logger.debug("Engine {} failed for {}: {}", engine, path, exc)
             continue
         if detection and detection.ext:
             return detection
@@ -1186,10 +1188,8 @@ def main(argv: Sequence[str] | None = None) -> int:
     if not getattr(args, "command", None):
         parser.print_help()
         return 0
-
-    logging.basicConfig(
-        level=logging.DEBUG if getattr(args, "debug", False) else logging.WARNING, format="%(levelname)s | %(message)s"
-    )
+    logger.remove()
+    logger.add(sys.stderr, level="DEBUG" if getattr(args, "debug", False) else "WARNING", format="{level} | {message}")
 
     if args.command == "fix":
         return cmd_fix(args)

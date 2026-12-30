@@ -35,11 +35,74 @@ Command-line script:
 """
 
 from __future__ import annotations
-
 import argparse
-import re
+from fnmatch import fnmatchcase
+import os
 from pathlib import Path
+import re
 from typing import TYPE_CHECKING, Generator
+
+from dh import atomic_write, fsz, get_nobinary
+
+
+_RGLIB_SKIP_DIRS = {
+    ".git",
+    ".hg",
+    ".svn",
+    "__pycache__",
+    ".mypy_cache",
+    ".pytest_cache",
+    ".ruff_cache",
+    ".tox",
+    ".nox",
+    ".venv",
+    "venv",
+    "env",
+    ".env",
+    "node_modules",
+    "site-packages",
+    "dist",
+    "build",
+    "target",
+    ".idea",
+    ".vscode",
+    ".cache",
+    "__pypackages__",
+    ".gradle",
+}
+
+
+def rglob(root, pattern="*", skip_dirs=None):
+    """Path.rglob replacement built on os.scandir.
+
+    Recursively matches `pattern` (fnmatch syntax) below `root`, skipping
+    symlinked files and directories and common heavy directories (.git,
+    __pycache__, node_modules, venvs, caches, ...). Never follows symlinks.
+    """
+    if skip_dirs is None:
+        skip_dirs = _RGLIB_SKIP_DIRS
+    root = Path(root)
+    if "/" in pattern:
+        # slashed patterns: delegate to pathlib (rare; equivalent semantics)
+        return root.rglob(pattern)
+    out = []
+
+    def _walk(base):
+        try:
+            with os.scandir(base) as it:
+                entries = list(it)
+        except OSError:
+            return
+        for entry in entries:
+            if entry.is_symlink():
+                continue
+            if entry.is_dir(follow_symlinks=False) and entry.name not in skip_dirs:
+                _walk(entry.path)
+            if fnmatchcase(entry.name, pattern):
+                out.append(Path(entry.path))
+
+    _walk(str(root))
+    return out
 
 
 def cmd_collect(directory: Path, output_file: Path, exclude_dirs: set[str]) -> None:
@@ -74,10 +137,9 @@ def cmd_collect(directory: Path, output_file: Path, exclude_dirs: set[str]) -> N
 
 
 def cmd_clear(directory: Path, valid_exts: list[str]) -> None:
-    from dh import atomic_write
 
     found = []
-    for p in directory.rglob("*"):
+    for p in rglob(directory, "*"):
         if p.is_symlink() or not p.is_file():
             continue
         if p.name.lower().startswith("license") and (p.suffix.lower() in valid_exts or not p.suffix):
@@ -89,8 +151,6 @@ def cmd_clear(directory: Path, valid_exts: list[str]) -> None:
 
 
 def cmd_strip(directory: Path, patterns_file: Path, gap: int) -> None:
-
-    from dh import atomic_write, fsz, get_nobinary
 
     if not patterns_file.exists():
         print(f"Error: License file not found: {patterns_file}")

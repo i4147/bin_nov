@@ -18,22 +18,24 @@ Command-line script:
 """
 
 from __future__ import annotations
-
 import argparse
 import asyncio
+from collections import deque
+from concurrent.futures import ThreadPoolExecutor
 import importlib
 import inspect
 import json
 import os
+from pathlib import Path
 import platform
 import shutil
 import signal
 import sys
 import threading
-from collections import deque
-from concurrent.futures import ThreadPoolExecutor
-from pathlib import Path
 from typing import TYPE_CHECKING, Any, Callable, Iterator, Optional
+
+from dh import atomic_write
+
 
 try:
     from loguru import logger
@@ -556,7 +558,6 @@ def load_results(path: str) -> dict[str, str]:
 
 
 def atomic_save(path: str, data: dict[str, str], lock: threading.Lock) -> bool:
-    from dh import atomic_write
 
     try:
         with lock:

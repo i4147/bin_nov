@@ -1,14 +1,17 @@
 #!/data/data/com.termux/files/usr/bin/env python
 from __future__ import annotations
-
 import base64
 import contextlib
 import os
+from pathlib import Path
 import re
 import sys
 import tempfile
-from pathlib import Path
 from typing import Any
+
+from dh import atomic_write
+from fontTools import subset
+
 
 CJK_BLOCKS: list[tuple[Any, ...]] = [
     (0x2E80, 0x2EFF),
@@ -46,7 +49,6 @@ def is_cjk(cp: Any) -> bool:
 
 
 def make_options():
-    from fontTools import subset
 
     opts = subset.Options()
     opts.layout_features = ["*"]
@@ -59,8 +61,6 @@ def make_options():
 
 
 def subset_font_data(data: bytes, ext: str) -> bytes | None:
-
-    from fontTools import subset
 
     opts = make_options()
     fd, tmp = tempfile.mkstemp(prefix=".cleanfont-", suffix=f".{ext}")
@@ -147,8 +147,6 @@ def process_text_file(path: str) -> bool:
     text = HTML_SRC_RE.sub(replace_html, text)
 
     if changed:
-        from dh import atomic_write
-
         atomic_write(path, text, encoding="utf-8", mode_from=path)
         print(f"{path}: cleaned embedded fonts")
         return True
@@ -156,8 +154,6 @@ def process_text_file(path: str) -> bool:
 
 
 def subset_inplace(path: str) -> None:
-
-    from fontTools import subset
 
     opts = make_options()
     font = subset.load_font(path, opts)
@@ -183,8 +179,6 @@ def subset_inplace(path: str) -> None:
         subset.save_font(font, tmp, opts)
         font.close()
         font = None
-
-        from dh import atomic_write
 
         atomic_write(path, Path(tmp).read_bytes(), format="bytes", mode_from=path)
         tmp = None

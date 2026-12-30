@@ -30,16 +30,19 @@ Dependencies ------------ - Standard library only for `report`. -
 """
 
 from __future__ import annotations
-
 import argparse
 import ast
-import importlib
-import pkgutil
-import sys
 from collections import Counter, defaultdict
 from datetime import datetime
+import importlib
 from pathlib import Path
+import pkgutil
+import sys
 from typing import Any, Iterable, Sequence
+
+import matplotlib
+import matplotlib.pyplot as plt
+
 
 DEFAULT_PACKAGE = "dh"
 DEFAULT_DIR = Path.home() / "bin"
@@ -400,10 +403,7 @@ def build_report(
 
 def _load_matplotlib():
     try:
-        import matplotlib
-
         matplotlib.use("Agg")
-        import matplotlib.pyplot as plt
 
         return plt
     except ImportError as exc:  # pragma: no cover

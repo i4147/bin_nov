@@ -11,12 +11,12 @@ multiprocessing pool of 8 workers.
 """
 
 from __future__ import annotations
-
+from collections.abc import Iterable
 import multiprocessing
+from pathlib import Path
 import shutil
 import tarfile
-from collections.abc import Iterable
-from pathlib import Path
+
 
 _WORKERS: int = 8
 

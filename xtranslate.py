@@ -41,21 +41,84 @@ resume big.txt --batch-size 100 --save-interval 10
 """
 
 from __future__ import annotations
-
 import argparse
 import ast
+from fnmatch import fnmatchcase
 import json
-import logging
 import multiprocessing as mp
 import os
+from pathlib import Path
 import re
 import shutil
 import signal
 import sys
 import tempfile
 import time
-from pathlib import Path
 from typing import Any, Iterable, Iterator, Sequence
+
+from langdetect import detect
+from loguru import logger
+
+
+_RGLIB_SKIP_DIRS = {
+    ".git",
+    ".hg",
+    ".svn",
+    "__pycache__",
+    ".mypy_cache",
+    ".pytest_cache",
+    ".ruff_cache",
+    ".tox",
+    ".nox",
+    ".venv",
+    "venv",
+    "env",
+    ".env",
+    "node_modules",
+    "site-packages",
+    "dist",
+    "build",
+    "target",
+    ".idea",
+    ".vscode",
+    ".cache",
+    "__pypackages__",
+    ".gradle",
+}
+
+
+def rglob(root, pattern="*", skip_dirs=None):
+    """Path.rglob replacement built on os.scandir.
+
+    Recursively matches `pattern` (fnmatch syntax) below `root`, skipping
+    symlinked files and directories and common heavy directories (.git,
+    __pycache__, node_modules, venvs, caches, ...). Never follows symlinks.
+    """
+    if skip_dirs is None:
+        skip_dirs = _RGLIB_SKIP_DIRS
+    root = Path(root)
+    if "/" in pattern:
+        # slashed patterns: delegate to pathlib (rare; equivalent semantics)
+        return root.rglob(pattern)
+    out = []
+
+    def _walk(base):
+        try:
+            with os.scandir(base) as it:
+                entries = list(it)
+        except OSError:
+            return
+        for entry in entries:
+            if entry.is_symlink():
+                continue
+            if entry.is_dir(follow_symlinks=False) and entry.name not in skip_dirs:
+                _walk(entry.path)
+            if fnmatchcase(entry.name, pattern):
+                out.append(Path(entry.path))
+
+    _walk(str(root))
+    return out
+
 
 try:
     from deep_translator import GoogleTranslator
@@ -87,8 +150,6 @@ DEFAULT_WORKERS = 8
 DEFAULT_RETRIES = 3
 DEFAULT_DELAY = 0.5
 
-log = logging.getLogger("xtranslate")
-
 
 def is_binary(path: Path) -> bool:
     try:
@@ -118,8 +179,6 @@ def looks_english(text: str, method: str = "ascii-ratio", threshold: float = 0.6
         return not CHINESE_RUN.search(stripped)
     if method == "langdetect":
         try:
-            from langdetect import detect  # type: ignore
-
             return detect(stripped) == "en"
         except Exception:
             return True
@@ -183,14 +242,14 @@ def iter_files(
     for p_str in paths:
         p = Path(p_str).expanduser().resolve()
         if not p.exists():
-            log.warning("Path does not exist: %s", p)
+            logger.warning("Path does not exist: {}", p)
             continue
         if p.is_file():
             if p not in exclude_resolved and not is_binary(p):
                 yield p
             continue
 
-        for f in p.rglob("*"):
+        for f in rglob(p, "*"):
             if not f.is_file():
                 continue
             if f.resolve() in exclude_resolved:
@@ -234,7 +293,7 @@ class Translator:
                 if attempt < self.retries - 1:
                     time.sleep(self.delay * (attempt + 1))
         if last_exc is not None:
-            log.debug("Translation failed after %d attempts: %s", self.retries, last_exc)
+            logger.debug("Translation failed after {} attempts: {}", self.retries, last_exc)
         return text
 
 
@@ -406,7 +465,7 @@ def mode_copy(args: argparse.Namespace) -> int:
         try:
             text = path.read_text(encoding="utf-8", errors="ignore")
         except OSError as exc:
-            log.error("Cannot read %s: %s", path, exc)
+            logger.error("Cannot read {}: {}", path, exc)
             continue
         if not args.force and not has_non_ascii(text):
             print(f"~ {path.name} (already English)")
@@ -422,7 +481,7 @@ def mode_copy(args: argparse.Namespace) -> int:
             try:
                 ast.parse(result_text)
             except SyntaxError as exc:
-                log.error("Syntax error in translated Python for %s: %s", path, exc)
+                logger.error("Syntax error in translated Python for {}: {}", path, exc)
                 continue
 
         out_path = _resolve_output_path(path, args)
@@ -452,7 +511,7 @@ def mode_json(args: argparse.Namespace) -> int:
         try:
             text = path.read_text(encoding="utf-8", errors="ignore")
         except OSError as exc:
-            log.error("Cannot read %s: %s", path, exc)
+            logger.error("Cannot read {}: {}", path, exc)
             continue
 
         chunks = chunk_with_lines(text, args.chunk_size)
@@ -497,7 +556,7 @@ def mode_pair(args: argparse.Namespace) -> int:
         try:
             text = path.read_text(encoding="utf-8")
         except OSError as exc:
-            log.error("Cannot read %s: %s", path, exc)
+            logger.error("Cannot read {}: {}", path, exc)
             continue
         lines = text.splitlines()
         buf: list[str] = []
@@ -549,7 +608,7 @@ def _segment_one(path: Path, args: argparse.Namespace, pattern: re.Pattern[str])
     try:
         text = path.read_text(encoding="utf-8")
     except OSError as exc:
-        log.error("Cannot read %s: %s", path, exc)
+        logger.error("Cannot read {}: {}", path, exc)
         return
 
     lines = text.splitlines(keepends=True)
@@ -613,7 +672,7 @@ _shutdown = False
 
 def _handle_signal(signum: int, _frame) -> None:  # noqa: ANN001
     global _shutdown
-    log.warning("Received signal %s — finishing current work and saving…", signum)
+    logger.warning("Received signal {} — finishing current work and saving…", signum)
     _shutdown = True
 
 
@@ -647,7 +706,7 @@ def mode_resume(args: argparse.Namespace) -> int:
         _resume_one(path, args)
 
     if _shutdown:
-        log.warning("Stopped early — rerun the same command to continue.")
+        logger.warning("Stopped early — rerun the same command to continue.")
         return 130
     return 0
 
@@ -656,7 +715,7 @@ def _resume_one(path: Path, args: argparse.Namespace) -> None:
     try:
         text = path.read_text(encoding="utf-8")
     except OSError as exc:
-        log.error("Cannot read %s: %s", path, exc)
+        logger.error("Cannot read {}: {}", path, exc)
         return
 
     lines = text.splitlines()
@@ -829,7 +888,8 @@ def build_parser() -> argparse.ArgumentParser:
 
 
 def main(argv: Sequence[str] | None = None) -> int:
-    logging.basicConfig(level=logging.INFO, format="%(message)s")
+    logger.remove()
+    logger.add(sys.stderr, level="INFO", format="{message}")
     parser = build_parser()
     args = parser.parse_args(argv)
     if not args.paths:
@@ -837,7 +897,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     try:
         return int(args.func(args) or 0)
     except KeyboardInterrupt:
-        log.warning("Interrupted.")
+        logger.warning("Interrupted.")
         return 130
 
 

@@ -18,7 +18,6 @@ Command-line script:
 """
 
 from __future__ import annotations
-
 import argparse
 import ast
 import contextlib
@@ -27,6 +26,7 @@ import io
 import opcode
 import pprint
 import sys
+import tokenize
 import types
 from typing import IO, TYPE_CHECKING, Any, TextIO
 
@@ -100,8 +100,6 @@ def open_with_encoding(filename: str, encoding: str | None = None, mode: str = "
 def detect_encoding(filename: str):
     try:
         with open(filename, "rb") as input_file:
-            import tokenize
-
             encoding = tokenize.detect_encoding(input_file.readline)[0]
         with open_with_encoding(filename, encoding) as test_file:
             test_file.read()

@@ -37,18 +37,19 @@ strip subcommand
 """
 
 from __future__ import annotations
-
 import argparse
 import concurrent.futures as _futures
 import ctypes
-import logging
 import os
+from pathlib import Path
 import shutil
 import subprocess
 import sys
 import time
-from pathlib import Path
 from typing import Iterable, Iterator, Optional, Sequence, Tuple
+
+from loguru import logger
+
 
 SKIP_DIR_NAMES = {
     ".git",
@@ -158,21 +159,18 @@ def is_shebang_script(path: Path) -> bool:
         return False
 
 
-def setup_logger(log_path: Path, verbose: bool = False) -> logging.Logger:
+def setup_logger(log_path: Path, verbose: bool = False) -> None:
     log_path.parent.mkdir(parents=True, exist_ok=True)
-    logger = logging.getLogger("binarytoolkit")
-    logger.setLevel(logging.DEBUG if verbose else logging.INFO)
-    logger.handlers.clear()
-
-    fh = logging.FileHandler(log_path, mode="w", encoding="utf-8")
-    fh.setFormatter(logging.Formatter("%(asctime)s [%(levelname)s] %(message)s"))
-    logger.addHandler(fh)
-
+    logger.remove()
+    logger.add(
+        log_path,
+        mode="w",
+        encoding="utf-8",
+        level="DEBUG" if verbose else "INFO",
+        format="{time:YYYY-MM-DD HH:mm:ss} [{level}] {message}",
+    )
     if verbose:
-        sh = logging.StreamHandler(sys.stderr)
-        sh.setFormatter(logging.Formatter("[%(levelname)s] %(message)s"))
-        logger.addHandler(sh)
-    return logger
+        logger.add(sys.stderr, level="DEBUG", format="[{level}] {message}")
 
 
 def verify_so_load(path: Path) -> tuple[bool, str]:
@@ -377,7 +375,7 @@ def _collect_so_files(inputs: Sequence[str]) -> list[Path]:
 
 def cmd_verify_so(args: argparse.Namespace) -> int:
     log_path = Path(args.log_file).expanduser()
-    logger = setup_logger(log_path, verbose=args.verbose)
+    setup_logger(log_path, verbose=args.verbose)
 
     files = _collect_so_files(args.paths)
     if not files:

@@ -22,24 +22,24 @@ ProcessPoolExecutor + as_completed (streaming results)
 """
 
 from __future__ import annotations
-
 import argparse
 import bisect
-import fnmatch
-import json
-import os
-import re
-import sys
-import time
 from collections.abc import Generator, Iterator
 from concurrent.futures import ProcessPoolExecutor, as_completed
 from dataclasses import dataclass, field
+import fnmatch
+import json
+import os
 from pathlib import Path
+import re
+import sys
+import time
 from typing import Any, TextIO
 
 from dh import is_binary
 from fastwalk import walk_files  # noqa: F401  (kept for API compatibility)
 from loguru import logger
+
 
 logger.remove()
 logger.add("/data/data/com.termux/files/home/tmp/apps/pyrg.log")

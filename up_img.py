@@ -6,19 +6,27 @@ Upload image from clipboard and return Markdown link.
 """
 
 from __future__ import annotations
-
 import argparse
+from collections import namedtuple
+from ctypes import create_unicode_buffer, windll
+from datetime import datetime
+from io import BytesIO
+from pathlib import Path
 import pickle
 import platform
 import subprocess
 import sys
-from collections import namedtuple
-from datetime import datetime
-from io import BytesIO
-from pathlib import Path
 from traceback import print_exc
 from typing import TYPE_CHECKING, Any, Iterator
 from urllib.parse import urljoin
+import winreg
+
+from PIL import Image, ImageGrab
+from pyperclip import copy as copy2clipboard
+import pythoncom
+import upyun
+from win32com.shell import shell
+
 
 SYSTEM = platform.system()
 CONFIG_PATH = Path(Path("~").expanduser()).joinpath(".upimg_config.pkl")
@@ -58,9 +66,6 @@ def get_clipboard_file_paths():
         except Exception:
             pass
     elif SYSTEM == "Windows":
-        # ty: ignore[missing-module-member]
-        from ctypes import create_unicode_buffer, windll
-
         user32 = windll.user32
         kernel32 = windll.kernel32
         cf_hdrop = 15
@@ -83,8 +88,6 @@ def get_clipboard_file_paths():
 class ClipboardFile:
     @property
     def file_objects(self):
-
-        from PIL import Image, ImageGrab
 
         file_paths = get_clipboard_file_paths()
         if file_paths:
@@ -114,11 +117,6 @@ def set_config() -> None:
         pickle.dump(ConfigTuple(**args), fp)
     if SYSTEM == "Windows":
         try:
-            import winreg
-
-            import pythoncom
-            from win32com.shell import shell
-
             # ty: ignore[missing-attribute]
             # ty: ignore[missing-attribute]
             reg_key = winreg.OpenKey(
@@ -148,7 +146,6 @@ def get_config():
 
 class UpImage:
     def __init__(self, config: Any) -> None:
-        import upyun
 
         self.upyun = upyun.UpYun(config.service, config.username, config.password)
         self.upload_path = config.upload_path
@@ -173,8 +170,6 @@ def parse_args():
 
 
 def main() -> None:
-
-    from pyperclip import copy as copy2clipboard
 
     args = parse_args()
     if args.config:

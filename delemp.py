@@ -1,15 +1,17 @@
 #!/data/data/com.termux/files/usr/bin/env python
 from __future__ import annotations
+from concurrent.futures import InterpreterPoolExecutor, ProcessPoolExecutor, as_completed
 import contextlib
 import glob
 import os
+from pathlib import Path
 import shutil
 import sys
-from concurrent.futures import ProcessPoolExecutor, as_completed
-from pathlib import Path
+
 from dh import SKIP_DIRS, is_binary
 from rich.console import Console
 from rich.text import Text
+
 
 console = Console()
 PROBE_BYTES = 8192
@@ -180,8 +182,6 @@ def run_parallel(func, files: list[Path]) -> None:
     console.print(Text(f"Processing {len(pending)} files with up to {workers} workers", style="bold"))
     if sys.version_info >= (3, 14):
         try:
-            from concurrent.futures import InterpreterPoolExecutor
-
             with InterpreterPoolExecutor(max_workers=workers) as pool:
                 _drain(pool, func, pending, reporter)
         except Exception as exc:

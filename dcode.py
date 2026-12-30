@@ -21,21 +21,22 @@ Command-line script:
 """
 
 from __future__ import annotations
-
 import argparse
 import base64
 import binascii
 import bz2
 import gzip
+import html
 import json
 import lzma
+from pathlib import Path
 import re
 import sys
+from typing import TYPE_CHECKING, Any, Callable
 import urllib.parse
 import urllib.request
 import zlib
-from pathlib import Path
-from typing import TYPE_CHECKING, Any, Callable
+
 
 ENGLISH_FREQS: dict[str, float] = {
     "E": 12.02,
@@ -275,8 +276,6 @@ def decode_binary(s: str) -> list[str]:
 def decode_html(s: str) -> list[str]:
     res = []
     try:
-        import html
-
         decoded = html.unescape(s)
         if decoded != s:
             res.append(decoded)

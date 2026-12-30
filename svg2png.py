@@ -12,14 +12,13 @@ Examples:
 """
 
 from __future__ import annotations
-
-import sys
 from pathlib import Path
+import sys
+
+import cairosvg
 
 
 def main() -> int:
-
-    import cairosvg
 
     svg = Path(sys.argv[1])
     png = svg.with_suffix(".png")

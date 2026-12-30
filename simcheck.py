@@ -4,9 +4,9 @@
 
 
 from __future__ import annotations
-
 import argparse
 import ast
+from collections import defaultdict
 import concurrent.futures as cf
 import datetime
 import difflib
@@ -16,14 +16,75 @@ import html
 import itertools
 import json
 import os
+from pathlib import Path
 import re
 import shutil
 import subprocess
 import sys
+import sysconfig
 import time
 import webbrowser
-from collections import defaultdict
-from pathlib import Path
+
+
+_RGLIB_SKIP_DIRS = {
+    ".git",
+    ".hg",
+    ".svn",
+    "__pycache__",
+    ".mypy_cache",
+    ".pytest_cache",
+    ".ruff_cache",
+    ".tox",
+    ".nox",
+    ".venv",
+    "venv",
+    "env",
+    ".env",
+    "node_modules",
+    "site-packages",
+    "dist",
+    "build",
+    "target",
+    ".idea",
+    ".vscode",
+    ".cache",
+    "__pypackages__",
+    ".gradle",
+}
+
+
+def rglob(root, pattern="*", skip_dirs=None):
+    """Path.rglob replacement built on os.scandir.
+
+    Recursively matches `pattern` (fnmatch syntax) below `root`, skipping
+    symlinked files and directories and common heavy directories (.git,
+    __pycache__, node_modules, venvs, caches, ...). Never follows symlinks.
+    """
+    if skip_dirs is None:
+        skip_dirs = _RGLIB_SKIP_DIRS
+    root = Path(root)
+    if "/" in pattern:
+        # slashed patterns: delegate to pathlib (rare; equivalent semantics)
+        return root.rglob(pattern)
+    out = []
+
+    def _walk(base):
+        try:
+            with os.scandir(base) as it:
+                entries = list(it)
+        except OSError:
+            return
+        for entry in entries:
+            if entry.is_symlink():
+                continue
+            if entry.is_dir(follow_symlinks=False) and entry.name not in skip_dirs:
+                _walk(entry.path)
+            if fnmatch.fnmatchcase(entry.name, pattern):
+                out.append(Path(entry.path))
+
+    _walk(str(root))
+    return out
+
 
 __version__ = "1.1.0"
 
@@ -57,7 +118,6 @@ HAVE_SDHASH = SDHASH_BIN is not None
 def _stdlib_names() -> set[str]:
     if hasattr(sys, "stdlib_module_names"):  # py>=3.10
         return set(sys.stdlib_module_names)
-    import sysconfig
 
     names = set(sys.builtin_module_names)
     stdlib_dir = sysconfig.get_paths().get("stdlib")
@@ -174,7 +234,7 @@ def find_py_files(
     min_size: int,
     max_size: int,
 ) -> list[Path]:
-    it = root.rglob("*") if recursive else root.iterdir()
+    it = rglob(root, "*") if recursive else root.iterdir()
     results: list[Path] = []
     for p in it:
         try:

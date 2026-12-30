@@ -21,16 +21,18 @@ Command-line script:
 """
 
 from __future__ import annotations
-
 import argparse
-import re
-import sys
 from datetime import datetime, timezone
 from pathlib import Path
+import re
+import sys
 from typing import TYPE_CHECKING, Optional, cast
 from urllib.parse import urlparse
 
-from bs4 import BeautifulSoup, NavigableString, Tag
+from bs4 import BeautifulSoup, Comment, NavigableString, Tag
+from dh import atomic_write
+import requests
+
 
 TEMPLATES_DIR: str = "templates"
 DEFAULT_MAX_DEPTH: int = 6
@@ -60,7 +62,6 @@ ATTRS_TO_KEEP: tuple[str, ...] = ("class", "id", "role")
 
 
 def fetch_url(url: str, timeout: int = 15) -> str:
-    import requests
 
     headers = {
         "User-Agent": (
@@ -97,7 +98,6 @@ def clone_tag(tag: Tag, soup: BeautifulSoup) -> Tag:
 def skeletonize(
     node: Tag | NavigableString, soup: BeautifulSoup, depth: int = 0, max_depth: int = DEFAULT_MAX_DEPTH
 ) -> Optional[Tag]:
-    from bs4 import Comment, Tag
 
     if isinstance(node, Comment):
         return None
@@ -151,8 +151,6 @@ def skeletonize(
 
 
 def build_template(html: str, source_label: str, max_depth: int = DEFAULT_MAX_DEPTH) -> str:
-
-    from bs4 import BeautifulSoup
 
     src = BeautifulSoup(html, "html.parser")
     out = BeautifulSoup("", "html.parser")
@@ -262,8 +260,6 @@ def resolve_source(source: str) -> tuple[str, str, str]:
 
 
 def main() -> int:
-
-    from dh import atomic_write
 
     ap = argparse.ArgumentParser(
         description=(

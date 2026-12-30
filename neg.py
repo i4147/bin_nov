@@ -12,13 +12,14 @@ Examples:
 """
 
 from __future__ import annotations
-
 import io
-import sys
 from pathlib import Path
+import sys
 from typing import TYPE_CHECKING
 
-from PIL import Image
+from dh import atomic_write
+from PIL import Image, ImageOps, UnidentifiedImageError
+
 
 DIRECT_MODES: set[str] = {"L", "RGB", "CMYK"}
 
@@ -26,7 +27,6 @@ META_KEYS: tuple[str, str, str] = ("exif", "icc_profile", "dpi")
 
 
 def negate(img: Image.Image) -> Image.Image:
-    from PIL import Image, ImageOps
 
     if img.mode in DIRECT_MODES:
         return ImageOps.invert(img)
@@ -42,9 +42,6 @@ def negate(img: Image.Image) -> Image.Image:
 
 
 def negate_inplace(path: Path) -> None:
-
-    from dh import atomic_write
-    from PIL import Image
 
     path = path.resolve()
     if not path.is_file():
@@ -69,7 +66,6 @@ def negate_inplace(path: Path) -> None:
 
 
 def main(argv: list[str]) -> int:
-    from PIL import UnidentifiedImageError
 
     if len(argv) < 2:
         print(f"usage: {Path(argv[0]).name} IMAGE [IMAGE ...]", file=sys.stderr)

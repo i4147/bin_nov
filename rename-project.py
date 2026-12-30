@@ -14,12 +14,13 @@ Usage:
 """
 
 from __future__ import annotations
-
 import os
+from pathlib import Path
 import re
 import sys
-from pathlib import Path
 from typing import TYPE_CHECKING, Callable, Iterator
+
+from dh import SKIP_DIRS, atomic_write
 
 
 def build_replacer(old: str, new: str) -> tuple[re.Pattern, Callable[[re.Match], str]]:
@@ -42,8 +43,6 @@ def build_replacer(old: str, new: str) -> tuple[re.Pattern, Callable[[re.Match],
 def iter_paths(root: Path) -> Iterator[Path]:
     """Yield every file and folder under root, pruning SKIP_DIRS."""
 
-    from dh import SKIP_DIRS
-
     for dirpath, dirnames, filenames in os.walk(root):
         dirnames[:] = [d for d in dirnames if d not in SKIP_DIRS]
         base = Path(dirpath)
@@ -54,7 +53,6 @@ def iter_paths(root: Path) -> Iterator[Path]:
 
 
 def replace_in_file(path: Path, pattern: re.Pattern, repl: Callable[[re.Match], str]) -> bool:
-    from dh import atomic_write
 
     try:
         text = path.read_text(encoding="utf-8")

@@ -10,16 +10,16 @@ invoked).
 """
 
 from __future__ import annotations
-
 import argparse
 import curses
 import functools
 import os
-import sys
 from pathlib import Path
+import sys
 from typing import Any
 
 import pygit2
+
 
 __version__: str = "2.0.0"
 

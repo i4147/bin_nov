@@ -1,10 +1,12 @@
 #!/data/data/com.termux/files/usr/bin/env python
 from __future__ import annotations
-
 import argparse
 import ast
+import asyncio
+from concurrent.futures import ThreadPoolExecutor, as_completed
 import io
 import json
+from pathlib import Path
 import random
 import re
 import signal
@@ -14,12 +16,12 @@ import threading
 import time
 import token
 import tokenize
-from concurrent.futures import ThreadPoolExecutor, as_completed
-from pathlib import Path
 from typing import Any, Callable, Sequence, TypedDict
 
+from dh import MAX_WORKERS, atomic_write, contains_asian
 from googletrans import Translator
 from loguru import logger
+
 
 RETRY_ATTEMPTS: int = 4
 RETRY_DELAY: float = 0.6
@@ -161,7 +163,6 @@ def translate_text(text: str, source_lang: str, target_lang: str) -> str | None:
             try:
                 if translator is None:
                     translator = Translator()
-                import asyncio
 
                 translated = asyncio.run(translator.translate(text, src=source_lang, dest=target_lang))
                 if translated is None or not isinstance(translated.text, str) or not translated.text:
@@ -257,8 +258,6 @@ def save_progress(
 
 def _collect_py_string_tokens(source: str, source_lang: str) -> list[tuple[tokenize.TokenInfo, str]]:
 
-    from dh import contains_asian  # upstream-only export
-
     tokens = list(tokenize.generate_tokens(io.StringIO(source).readline))
     out: list[tuple[tokenize.TokenInfo, str]] = []
     for tok in tokens:
@@ -341,7 +340,6 @@ def _apply_comment_mode(
 
 
 def _write_py_source(input_path: Path, new_source: str) -> None:
-    from dh import atomic_write
 
     atomic_write(input_path, new_source, encoding="utf-8")
 
@@ -430,8 +428,6 @@ def translate_py_inplace(
 
 
 def main() -> int:
-
-    from dh import MAX_WORKERS
 
     global interrupted
     signal.signal(signal.SIGINT, signal_handler)

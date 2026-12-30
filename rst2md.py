@@ -12,14 +12,16 @@ Examples:
 """
 
 from __future__ import annotations
-
-import sys
 from pathlib import Path
+import sys
 from typing import TYPE_CHECKING
+
+from dh import atomic_write, get_files, mpf
+from docutils.core import publish_parts
+from html_to_markdown import markdownify
 
 
 def rst_to_html(content: str) -> str:
-    from docutils.core import publish_parts
 
     try:
         parts = publish_parts(
@@ -35,8 +37,6 @@ def rst_to_html(content: str) -> str:
 
 
 def process_file(path: Path) -> None:
-    from dh import atomic_write
-    from html_to_markdown import markdownify
 
     path = Path(path)
     content = path.read_text(encoding="utf-8")
@@ -48,8 +48,6 @@ def process_file(path: Path) -> None:
 
 
 def main() -> None:
-
-    from dh import get_files, mpf
 
     cwd = Path.cwd()
     args = sys.argv[1:]

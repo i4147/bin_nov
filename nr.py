@@ -18,18 +18,20 @@ Command-line script:
 """
 
 from __future__ import annotations
-
 import argparse
 import os
+from pathlib import Path
 import re
 import shutil
 import subprocess
 import sys
-from pathlib import Path
 from typing import TYPE_CHECKING, Optional
 
-import requests
 from loguru import logger
+import requests
+from requests.adapters import HTTPAdapter
+from urllib3.util.retry import Retry
+
 
 ENV_FILE = Path.home() / ".env"
 GITHUB_API_BASE: str = "https://api.github.com"
@@ -47,9 +49,6 @@ logger.add(
 
 
 def _build_session() -> requests.Session:
-    import requests
-    from requests.adapters import HTTPAdapter
-    from urllib3.util.retry import Retry
 
     session = requests.Session()
     retries = Retry(
@@ -109,7 +108,6 @@ _CURRENT_USER_CACHE: Optional[str] = None
 
 
 def get_current_user_login(token: str) -> str:
-    import requests
 
     global _CURRENT_USER_CACHE
     if _CURRENT_USER_CACHE:
@@ -137,7 +135,6 @@ def get_current_user_login(token: str) -> str:
 def create_github_repo(
     repo_name: str, token: str, user_login: str, private: bool = False, description: Optional[str] = None
 ) -> str:
-    import requests
 
     payload: dict = {"name": repo_name, "private": private}
     if description:
@@ -322,8 +319,6 @@ def _sanity_check_environment(cwd: Path) -> Optional[int]:
 
 
 def main() -> int:
-
-    import requests
 
     parser = argparse.ArgumentParser(
         description="Create and push a new GitHub repo from current folder contents.",

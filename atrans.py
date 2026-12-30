@@ -33,14 +33,18 @@ fr -t es -w 8 -d 0.1 python translate_words.py -i words.txt
 """
 
 import argparse
+from concurrent.futures import ThreadPoolExecutor, as_completed
 import json
 import os
 import sys
 import threading
 import time
-from concurrent.futures import ThreadPoolExecutor, as_completed
 
+from deep_translator import GoogleTranslator
+from googletrans import Translator
 from loguru import logger
+import translate
+
 
 logger.remove()
 logger.add(
@@ -64,7 +68,7 @@ class BackendError(Exception):
 
 def _make_translate(source, target, script_path):
     try:
-        import translate
+        pass
     except ImportError as e:
         raise BackendError(f"cannot import 'translate': {e}")
 
@@ -93,7 +97,7 @@ def _make_translate(source, target, script_path):
 
 def _make_deep_translator(source, target, _script_path):
     try:
-        from deep_translator import GoogleTranslator
+        pass
     except ImportError as e:
         raise BackendError(f"cannot import 'deep_translator': {e}")
 
@@ -106,7 +110,7 @@ def _make_deep_translator(source, target, _script_path):
 
 def _make_googletrans(source, target, _script_path):
     try:
-        from googletrans import Translator
+        pass
     except ImportError as e:
         raise BackendError(f"cannot import 'googletrans': {e}")
 

@@ -10,18 +10,81 @@ using pathlib for all paths and loguru for logging.
 
 import argparse
 import base64
+from fnmatch import fnmatchcase
 import mimetypes
+from multiprocessing import Pool
+import os
+from pathlib import Path
 import re
 import sys
 import time
-from multiprocessing import Pool
-from pathlib import Path
 from typing import Any
 from urllib.parse import urljoin, urlparse
 
-import requests
 from bs4 import BeautifulSoup
 from loguru import logger
+import requests
+
+
+_RGLIB_SKIP_DIRS = {
+    ".git",
+    ".hg",
+    ".svn",
+    "__pycache__",
+    ".mypy_cache",
+    ".pytest_cache",
+    ".ruff_cache",
+    ".tox",
+    ".nox",
+    ".venv",
+    "venv",
+    "env",
+    ".env",
+    "node_modules",
+    "site-packages",
+    "dist",
+    "build",
+    "target",
+    ".idea",
+    ".vscode",
+    ".cache",
+    "__pypackages__",
+    ".gradle",
+}
+
+
+def rglob(root, pattern="*", skip_dirs=None):
+    """Path.rglob replacement built on os.scandir.
+
+    Recursively matches `pattern` (fnmatch syntax) below `root`, skipping
+    symlinked files and directories and common heavy directories (.git,
+    __pycache__, node_modules, venvs, caches, ...). Never follows symlinks.
+    """
+    if skip_dirs is None:
+        skip_dirs = _RGLIB_SKIP_DIRS
+    root = Path(root)
+    if "/" in pattern:
+        # slashed patterns: delegate to pathlib (rare; equivalent semantics)
+        return root.rglob(pattern)
+    out = []
+
+    def _walk(base):
+        try:
+            with os.scandir(base) as it:
+                entries = list(it)
+        except OSError:
+            return
+        for entry in entries:
+            if entry.is_symlink():
+                continue
+            if entry.is_dir(follow_symlinks=False) and entry.name not in skip_dirs:
+                _walk(entry.path)
+            if fnmatchcase(entry.name, pattern):
+                out.append(Path(entry.path))
+
+    _walk(str(root))
+    return out
+
 
 logger.remove()
 logger.add(sys.stderr, level="WARNING", format="<red>{level}</red> | <cyan>{message}</cyan>")
@@ -245,9 +308,9 @@ def main() -> int:
         if p.is_file() and p.suffix.lower() in (".html", ".css", ".htm"):
             targets.append(p)
         elif p.is_dir():
-            targets.extend(p.rglob("*.html"))
-            targets.extend(p.rglob("*.htm"))
-            targets.extend(p.rglob("*.css"))
+            targets.extend(rglob(p, "*.html"))
+            targets.extend(rglob(p, "*.htm"))
+            targets.extend(rglob(p, "*.css"))
     targets = list({p.resolve(): p for p in targets}.values())
     if not targets:
         logger.warning("No HTML or CSS files found to process.")

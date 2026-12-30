@@ -1,16 +1,30 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""Recursively convert images to .jpg, deleting originals on success.
+"""
+Recursively convert images to .jpg, deleting originals on success.
 
-Backend preference: cv2 -> skimage -> Pillow (first that is importable).
-JPGs are additionally optimized with jpegoptim (~70 quality) when available.
+Backend preference: cv2 -> skimage -> Pillow (first that is
+importable).
+JPGs are additionally optimized with jpegoptim (~70 quality) when
+available.
+
 """
 
+import multiprocessing as mp
 import os
+from pathlib import Path
 import shutil
 import subprocess
 import sys
-from pathlib import Path
-import multiprocessing as mp
+
+import cv2
+import numpy as np
+from PIL import Image
+import PIL.Image
+from skimage import (
+    io,
+    io as skio,
+)
+
 
 SKIP_DIRS = frozenset({
     ".git",
@@ -69,20 +83,14 @@ BACKEND = "pillow"  # overwritten in each worker by init_worker()
 
 def detect_backend() -> str:
     try:
-        import cv2  # noqa: F401
-
         return "cv2"
     except ImportError:
         pass
     try:
-        from skimage import io  # noqa: F401
-
         return "skimage"
     except ImportError:
         pass
     try:
-        import PIL.Image  # noqa: F401
-
         return "pillow"
     except ImportError:
         raise SystemExit("No imaging backend available. Install opencv-python, scikit-image, or pillow.")
@@ -128,7 +136,6 @@ def walk_images(root: str):
 
 
 def _pil_to_rgb(im):
-    from PIL import Image
 
     if im.mode == "RGB":
         return im
@@ -142,8 +149,6 @@ def _pil_to_rgb(im):
 
 
 def _load_save_cv2(src: Path, dst: Path) -> None:
-    import cv2
-    import numpy as np
 
     img = cv2.imread(str(src), cv2.IMREAD_UNCHANGED)
     if img is None:
@@ -166,9 +171,6 @@ def _load_save_cv2(src: Path, dst: Path) -> None:
 
 
 def _load_save_skimage(src: Path, dst: Path) -> None:
-    import numpy as np
-    from skimage import io as skio
-    from PIL import Image
 
     img = skio.imread(str(src))
     if img.dtype != np.uint8:
@@ -190,7 +192,6 @@ def _load_save_skimage(src: Path, dst: Path) -> None:
 
 
 def _load_save_pillow(src: Path, dst: Path) -> None:
-    from PIL import Image
 
     with Image.open(src) as im:
         im.load()

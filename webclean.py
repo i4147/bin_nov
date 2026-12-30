@@ -27,17 +27,86 @@ Only the `tree-sitter` code paths require those packages; the `regex`,
 """
 
 from __future__ import annotations
-
 import argparse
 import contextlib
+from dataclasses import dataclass
+from fnmatch import fnmatchcase
 import multiprocessing as mp
 import os
+from pathlib import Path
 import re
 import sys
-import urllib.request
-from dataclasses import dataclass
-from pathlib import Path
 from typing import Iterator, Optional
+import urllib.request
+
+import tree_sitter
+from tree_sitter import Language, Parser
+import tree_sitter_css as m
+import tree_sitter_html as m
+import tree_sitter_javascript as m
+import tree_sitter_typescript as m
+import tspack
+
+
+_RGLIB_SKIP_DIRS = {
+    ".git",
+    ".hg",
+    ".svn",
+    "__pycache__",
+    ".mypy_cache",
+    ".pytest_cache",
+    ".ruff_cache",
+    ".tox",
+    ".nox",
+    ".venv",
+    "venv",
+    "env",
+    ".env",
+    "node_modules",
+    "site-packages",
+    "dist",
+    "build",
+    "target",
+    ".idea",
+    ".vscode",
+    ".cache",
+    "__pypackages__",
+    ".gradle",
+}
+
+
+def rglob(root, pattern="*", skip_dirs=None):
+    """Path.rglob replacement built on os.scandir.
+
+    Recursively matches `pattern` (fnmatch syntax) below `root`, skipping
+    symlinked files and directories and common heavy directories (.git,
+    __pycache__, node_modules, venvs, caches, ...). Never follows symlinks.
+    """
+    if skip_dirs is None:
+        skip_dirs = _RGLIB_SKIP_DIRS
+    root = Path(root)
+    if "/" in pattern:
+        # slashed patterns: delegate to pathlib (rare; equivalent semantics)
+        return root.rglob(pattern)
+    out = []
+
+    def _walk(base):
+        try:
+            with os.scandir(base) as it:
+                entries = list(it)
+        except OSError:
+            return
+        for entry in entries:
+            if entry.is_symlink():
+                continue
+            if entry.is_dir(follow_symlinks=False) and entry.name not in skip_dirs:
+                _walk(entry.path)
+            if fnmatchcase(entry.name, pattern):
+                out.append(Path(entry.path))
+
+    _walk(str(root))
+    return out
+
 
 DEFAULT_WORKERS: int = 8
 
@@ -71,34 +140,22 @@ def get_parser(lang: str, tsx: bool = False):
     if key in _PARSER_CACHE:
         return _PARSER_CACHE[key]
 
-    from tree_sitter import Language, Parser
-
     _tspack_names = {"html": "html", "css": "css", "js": "javascript", "ts": "tsx" if tsx else "typescript"}
     _tspack_name = _tspack_names.get(lang)
     lang_obj = None
     if _tspack_name is not None:
         try:
-            import tspack
-
             lang_obj = tspack.get_language(_tspack_name)
         except (ImportError, LookupError):
             lang_obj = None
     if lang_obj is None:
         if lang == "html":
-            import tree_sitter_html as m
-
             lang_obj = Language(m.language())
         elif lang == "css":
-            import tree_sitter_css as m
-
             lang_obj = Language(m.language())
         elif lang == "js":
-            import tree_sitter_javascript as m
-
             lang_obj = Language(m.language())
         elif lang == "ts":
-            import tree_sitter_typescript as m
-
             fn = m.language_tsx if tsx else m.language_typescript
             lang_obj = Language(fn())
         else:
@@ -455,7 +512,7 @@ def discover_files(paths: list[str], extensions: set[str], follow_symlinks: bool
                         seen.add(rp)
                         out.append(root)
             elif root.is_dir():
-                for child in root.rglob("*"):
+                for child in rglob(root, "*"):
                     try:
                         if not child.is_file():
                             continue
@@ -772,7 +829,7 @@ def _make_job(path: Path, lang: str, args: argparse.Namespace) -> Job:
 def cmd_language(args: argparse.Namespace, lang: str) -> int:
     if args.approach == "tree-sitter":
         try:
-            import tree_sitter  # noqa: F401
+            pass
         except ImportError as exc:
             print(f"error: tree-sitter not installed ({exc}). Use --approach regex or install it.", file=sys.stderr)
             return 2
@@ -785,7 +842,7 @@ def cmd_language(args: argparse.Namespace, lang: str) -> int:
 def cmd_all(args: argparse.Namespace) -> int:
     if args.approach == "tree-sitter":
         try:
-            import tree_sitter  # noqa: F401
+            pass
         except ImportError as exc:
             print(f"error: tree-sitter not installed ({exc}). Use --approach regex.", file=sys.stderr)
             return 2

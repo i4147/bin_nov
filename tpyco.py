@@ -12,25 +12,87 @@ result with compile(), and atomically replaces the original files.
 """
 
 from __future__ import annotations
-
 import argparse
 import ast
+from dataclasses import dataclass
+from fnmatch import fnmatchcase
 import json
 import multiprocessing
+from multiprocessing import Lock, Pool, Value
+import os
+from pathlib import Path
 import re
 import sys
+from tempfile import NamedTemporaryFile
 import time
 import tokenize
-from dataclasses import dataclass
-from multiprocessing import Lock, Pool, Value
-from pathlib import Path
-from tempfile import NamedTemporaryFile
 from typing import Final
 from urllib.error import HTTPError, URLError
 from urllib.parse import urlencode
 from urllib.request import Request, urlopen
 
 from loguru import logger
+
+
+_RGLIB_SKIP_DIRS = {
+    ".git",
+    ".hg",
+    ".svn",
+    "__pycache__",
+    ".mypy_cache",
+    ".pytest_cache",
+    ".ruff_cache",
+    ".tox",
+    ".nox",
+    ".venv",
+    "venv",
+    "env",
+    ".env",
+    "node_modules",
+    "site-packages",
+    "dist",
+    "build",
+    "target",
+    ".idea",
+    ".vscode",
+    ".cache",
+    "__pypackages__",
+    ".gradle",
+}
+
+
+def rglob(root, pattern="*", skip_dirs=None):
+    """Path.rglob replacement built on os.scandir.
+
+    Recursively matches `pattern` (fnmatch syntax) below `root`, skipping
+    symlinked files and directories and common heavy directories (.git,
+    __pycache__, node_modules, venvs, caches, ...). Never follows symlinks.
+    """
+    if skip_dirs is None:
+        skip_dirs = _RGLIB_SKIP_DIRS
+    root = Path(root)
+    if "/" in pattern:
+        # slashed patterns: delegate to pathlib (rare; equivalent semantics)
+        return root.rglob(pattern)
+    out = []
+
+    def _walk(base):
+        try:
+            with os.scandir(base) as it:
+                entries = list(it)
+        except OSError:
+            return
+        for entry in entries:
+            if entry.is_symlink():
+                continue
+            if entry.is_dir(follow_symlinks=False) and entry.name not in skip_dirs:
+                _walk(entry.path)
+            if fnmatchcase(entry.name, pattern):
+                out.append(Path(entry.path))
+
+    _walk(str(root))
+    return out
+
 
 WORKER_COUNT: Final[int] = 8
 DEFAULT_CHUNK_SIZE: Final[int] = 2500
@@ -158,7 +220,7 @@ def discover_python_files(inputs: list[Path]) -> list[Path]:
             if path.suffix == ".py":
                 discovered.add(path.resolve())
         elif path.is_dir():
-            discovered.update(candidate.resolve() for candidate in path.rglob("*.py") if candidate.is_file())
+            discovered.update(candidate.resolve() for candidate in rglob(path, "*.py") if candidate.is_file())
         else:
             raise OSError(f"Input path is neither a regular file nor directory: {path}")
 

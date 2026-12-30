@@ -13,10 +13,11 @@ Usage:
 """
 
 import argparse
+from datetime import datetime
 import subprocess
 import sys
 import time
-from datetime import datetime
+
 
 CLIP_CMD = "termux-clipboard-get"
 

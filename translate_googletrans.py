@@ -1,22 +1,21 @@
 #!/data/data/com.termux/files/usr/bin/env python
 from __future__ import annotations
-
 import argparse
 import asyncio
+from concurrent.futures import ThreadPoolExecutor, as_completed
 import inspect
 import json
+from pathlib import Path
 import random
 import re
 import signal
 import sqlite3
 import sys
 import threading
-from concurrent.futures import ThreadPoolExecutor, as_completed
-from pathlib import Path
 from typing import Any, Callable, Sequence
 
-from loguru import logger
 from googletrans import Translator
+from loguru import logger
 
 
 MAX_WORKERS = 4

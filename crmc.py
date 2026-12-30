@@ -21,32 +21,33 @@ Command-line script:
 """
 
 from __future__ import annotations
-
 import argparse
 import ast
 import codecs
+from collections import deque
+from collections.abc import Iterable, Iterator, Sequence
 import contextlib
+from dataclasses import dataclass
 import difflib
 import enum
 import functools
 import io
 import multiprocessing as mp
+from multiprocessing.pool import AsyncResult, Pool
 import os
+from pathlib import Path
 import re
 import shutil
 import signal
 import sys
 import tempfile
 import tokenize
-from collections import deque
-from collections.abc import Iterable, Iterator, Sequence
-from dataclasses import dataclass
-from multiprocessing.pool import AsyncResult, Pool
-from pathlib import Path
 from typing import TYPE_CHECKING, Final, Literal, get_args
 
+from dh import MAX_WORKERS, SKIP_DIRS, atomic_write
 import libcst as cst
-from dh import MAX_WORKERS
+from loguru import logger
+
 
 CHUNKSIZE: Final[int] = 8
 MAX_IN_FLIGHT: Final[int] = MAX_WORKERS * 8
@@ -266,8 +267,6 @@ def _make_backup(path: Path) -> None:
 
 def _process_file(path: Path, options: Options) -> FileResult:
 
-    from dh import atomic_write
-
     try:
         raw = path.read_bytes()
     except OSError as exc:
@@ -332,7 +331,6 @@ def _looks_like_python_script(path: Path) -> bool:
 
 
 def _log_walk_error(error: OSError) -> None:
-    from loguru import logger
 
     logger.warning("Cannot traverse {}: {}", error.filename, error.strerror or error)
 
@@ -386,7 +384,6 @@ def iter_results(pool: Pool, method: PoolMethod, paths: Iterable[Path], options:
 
 
 def report_result(result: FileResult, *, stats: bool, options: Options) -> None:
-    from loguru import logger
 
     match result.status:
         case Status.CHANGED:
@@ -482,7 +479,6 @@ def build_parser() -> argparse.ArgumentParser:
 
 
 def configure_logging(*, verbose: bool, quiet: bool) -> None:
-    from loguru import logger
 
     logger.remove()
     level = "DEBUG" if verbose else "ERROR" if quiet else "INFO"
@@ -490,9 +486,6 @@ def configure_logging(*, verbose: bool, quiet: bool) -> None:
 
 
 def main(argv: Sequence[str] | None = None) -> int:
-
-    from dh import SKIP_DIRS
-    from loguru import logger
 
     args = build_parser().parse_args(argv)
     configure_logging(verbose=args.verbose, quiet=args.quiet)

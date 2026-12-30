@@ -12,11 +12,13 @@ Examples:
 """
 
 from __future__ import annotations
-
 import ast
 import os
-import re
 from pathlib import Path
+import re
+
+from dh import atomic_write, unique_path
+
 
 ROOT = Path.cwd().resolve()
 
@@ -337,8 +339,6 @@ if __name__ == "__main__":
 
 
 def main() -> int:
-
-    from dh import atomic_write, unique_path
 
     folders = sorted([
         p for p in ROOT.iterdir() if p.is_dir() and not p.name.startswith(".") and p.name != "__pycache__"

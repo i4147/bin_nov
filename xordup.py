@@ -1,12 +1,12 @@
 #!/data/data/com.termux/files/usr/bin/env python
 from __future__ import annotations
-
-import sys
 from os import walk as os_walk
 from pathlib import Path
+import sys
 
 from dh import cprint, mpf
 from xorhash import get_xorhash
+
 
 REMOVE = "-r" in sys.argv
 

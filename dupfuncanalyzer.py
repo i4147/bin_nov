@@ -16,13 +16,75 @@ complete type annotations.
 """
 
 from __future__ import annotations
-
 import argparse
 import ast
 from collections import defaultdict
+from fnmatch import fnmatchcase
 from multiprocessing import Pool
+import os
 from pathlib import Path
 from typing import Any
+
+
+_RGLIB_SKIP_DIRS = {
+    ".git",
+    ".hg",
+    ".svn",
+    "__pycache__",
+    ".mypy_cache",
+    ".pytest_cache",
+    ".ruff_cache",
+    ".tox",
+    ".nox",
+    ".venv",
+    "venv",
+    "env",
+    ".env",
+    "node_modules",
+    "site-packages",
+    "dist",
+    "build",
+    "target",
+    ".idea",
+    ".vscode",
+    ".cache",
+    "__pypackages__",
+    ".gradle",
+}
+
+
+def rglob(root, pattern="*", skip_dirs=None):
+    """Path.rglob replacement built on os.scandir.
+
+    Recursively matches `pattern` (fnmatch syntax) below `root`, skipping
+    symlinked files and directories and common heavy directories (.git,
+    __pycache__, node_modules, venvs, caches, ...). Never follows symlinks.
+    """
+    if skip_dirs is None:
+        skip_dirs = _RGLIB_SKIP_DIRS
+    root = Path(root)
+    if "/" in pattern:
+        # slashed patterns: delegate to pathlib (rare; equivalent semantics)
+        return root.rglob(pattern)
+    out = []
+
+    def _walk(base):
+        try:
+            with os.scandir(base) as it:
+                entries = list(it)
+        except OSError:
+            return
+        for entry in entries:
+            if entry.is_symlink():
+                continue
+            if entry.is_dir(follow_symlinks=False) and entry.name not in skip_dirs:
+                _walk(entry.path)
+            if fnmatchcase(entry.name, pattern):
+                out.append(Path(entry.path))
+
+    _walk(str(root))
+    return out
+
 
 POOL_SIZE: int = 8
 DEFAULT_OUTPUT_NAME: str = "repeated_functions.py"
@@ -66,7 +128,7 @@ def analyze_files(target_dirs: list[Path] | None = None) -> list[RepeatedItem]:
     resolved_dirs: list[Path] = target_dirs if target_dirs else [Path.cwd()]
     py_files: list[Path] = []
     for target_dir in resolved_dirs:
-        py_files.extend(target_dir.rglob("*.py"))
+        py_files.extend(rglob(target_dir, "*.py"))
     py_files = [f for f in py_files if ".git" not in f.parts]
 
     definitions: defaultdict[DefinitionKey, list[str]] = defaultdict(list)
@@ -153,7 +215,7 @@ def apply_refactoring(repeated: list[RepeatedItem], target_dirs: list[Path] | No
     resolved_dirs: list[Path] = target_dirs if target_dirs else [Path.cwd()]
     py_files: list[Path] = []
     for target_dir in resolved_dirs:
-        py_files.extend(target_dir.rglob("*.py"))
+        py_files.extend(rglob(target_dir, "*.py"))
     py_files = [f for f in py_files if ".git" not in f.parts and f.name != DEFAULT_OUTPUT_NAME]
 
     with Pool(processes=POOL_SIZE) as pool:

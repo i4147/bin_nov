@@ -18,34 +18,88 @@ python htmltool.py mhtml page.mhtml python htmltool.py css style.css
 """
 
 from __future__ import annotations
-
 import argparse
 import base64
+from fnmatch import fnmatchcase
 import hashlib
+from io import BytesIO
 import mimetypes
+from multiprocessing import Pool
 import os
+from pathlib import Path
 import re
 import sys
 import time
-from io import BytesIO
-from multiprocessing import Pool
-from pathlib import Path
 from typing import Any, Iterable
 from urllib.parse import unquote, urldefrag, urljoin, urlparse
 
-import requests
 from bs4 import BeautifulSoup, Tag
+from loguru import logger
+import requests
 
-try:
-    from loguru import logger
 
-    logger.remove()
-    logger.add(sys.stderr, level="WARNING", format="<red>{level}</red> | <cyan>{message}</cyan>")
-except ImportError:  # pragma: no cover
-    import logging
+_RGLIB_SKIP_DIRS = {
+    ".git",
+    ".hg",
+    ".svn",
+    "__pycache__",
+    ".mypy_cache",
+    ".pytest_cache",
+    ".ruff_cache",
+    ".tox",
+    ".nox",
+    ".venv",
+    "venv",
+    "env",
+    ".env",
+    "node_modules",
+    "site-packages",
+    "dist",
+    "build",
+    "target",
+    ".idea",
+    ".vscode",
+    ".cache",
+    "__pypackages__",
+    ".gradle",
+}
 
-    logging.basicConfig(level=logging.WARNING, format="%(levelname)s | %(message)s")
-    logger = logging.getLogger("htmltool")
+
+def rglob(root, pattern="*", skip_dirs=None):
+    """Path.rglob replacement built on os.scandir.
+
+    Recursively matches `pattern` (fnmatch syntax) below `root`, skipping
+    symlinked files and directories and common heavy directories (.git,
+    __pycache__, node_modules, venvs, caches, ...). Never follows symlinks.
+    """
+    if skip_dirs is None:
+        skip_dirs = _RGLIB_SKIP_DIRS
+    root = Path(root)
+    if "/" in pattern:
+        # slashed patterns: delegate to pathlib (rare; equivalent semantics)
+        return root.rglob(pattern)
+    out = []
+
+    def _walk(base):
+        try:
+            with os.scandir(base) as it:
+                entries = list(it)
+        except OSError:
+            return
+        for entry in entries:
+            if entry.is_symlink():
+                continue
+            if entry.is_dir(follow_symlinks=False) and entry.name not in skip_dirs:
+                _walk(entry.path)
+            if fnmatchcase(entry.name, pattern):
+                out.append(Path(entry.path))
+
+    _walk(str(root))
+    return out
+
+
+logger.remove()
+logger.add(sys.stderr, level="WARNING", format="<red>{level}</red> | <cyan>{message}</cyan>")
 
 try:
     import pycurl
@@ -123,7 +177,7 @@ def unique_path(path: Path) -> Path:
 
 def discover_html(root: Path, recursive: bool = True) -> list[Path]:
     return [
-        p for p in (root.rglob("*") if recursive else root.iterdir()) if p.is_file() and p.suffix.lower() in HTML_EXTS
+        p for p in (rglob(root, "*") if recursive else root.iterdir()) if p.is_file() and p.suffix.lower() in HTML_EXTS
     ]
 
 
@@ -241,7 +295,7 @@ def cmd_bundle(args: argparse.Namespace) -> int:
         target.write_text(str(soup), encoding="utf-8")
         print(f"Processed: {path}")
 
-    for path in cwd.rglob("*"):
+    for path in rglob(cwd, "*"):
         if path.suffix.lower() in HTML_EXTS and "output" not in path.parts:
             try:
                 process_html(path)
@@ -429,8 +483,8 @@ def cmd_inline(args: argparse.Namespace) -> int:
         if p.is_file() and p.suffix.lower() in (".html", ".css"):
             files.append(p)
         elif p.is_dir():
-            files.extend(p.rglob("*.html"))
-            files.extend(p.rglob("*.css"))
+            files.extend(rglob(p, "*.html"))
+            files.extend(rglob(p, "*.css"))
     files = list({p.resolve(): p for p in files}.values())
     if not files:
         logger.warning("No HTML or CSS files found.")
@@ -856,7 +910,7 @@ def cmd_standalone(args: argparse.Namespace) -> int:
         if p.is_file() and p.suffix.lower() in HTML_EXTS:
             files.add(p)
         elif p.is_dir():
-            for f in p.rglob("*"):
+            for f in rglob(p, "*"):
                 if f.is_file() and f.suffix.lower() in HTML_EXTS:
                     files.add(f)
         else:
@@ -898,7 +952,7 @@ def _decode_data_uri_to_file(uri: str, dest_dir: Path) -> str | None:
 
 
 def cmd_mhtml(args: argparse.Namespace) -> int:
-    inputs = args.inputs or [str(p) for p in Path.cwd().rglob("*.mhtml")]
+    inputs = args.inputs or [str(p) for p in rglob(Path.cwd(), "*.mhtml")]
     if not inputs:
         print("No .mhtml inputs given and none found in cwd.")
         return 1

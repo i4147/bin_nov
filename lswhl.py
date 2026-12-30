@@ -10,12 +10,14 @@ directories via CLI flags.
 """
 
 from __future__ import annotations
-
 import argparse
-import shutil
-import zipfile
 from pathlib import Path
+import shutil
 from typing import TYPE_CHECKING
+import zipfile
+
+from dh import cprint
+
 
 HIGHLIGHT: tuple[int, int, int] = (206, 236, 132)
 DIM: tuple[int, int, int] = (90, 90, 90)  # adjust to whatever "dim" should look like in your terminal
@@ -58,8 +60,6 @@ def parse_args():
 
 
 def main() -> None:
-
-    from dh import cprint
 
     args = parse_args()
     wheels = sorted(Path().glob("*.whl"))

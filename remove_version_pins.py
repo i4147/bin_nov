@@ -9,10 +9,12 @@ Usage:
 """
 
 from __future__ import annotations
-
+from pathlib import Path
 import re
 import sys
-from pathlib import Path
+
+from dh import atomic_write
+
 
 # Package name (PEP 508 style) + optional extras, e.g. "lxml[html_clean]"
 REQ_RE = re.compile(r"^\s*([A-Za-z0-9][A-Za-z0-9._-]*)(\[[^\]]*\])?")
@@ -36,8 +38,6 @@ def strip_version(line: str) -> str:
 
 
 def main() -> None:
-
-    from dh import atomic_write
 
     if len(sys.argv) != 2:
         sys.exit(f"usage: {Path(sys.argv[0]).name} <requirements.txt>")

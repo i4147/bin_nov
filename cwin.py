@@ -1,11 +1,12 @@
 #!/data/data/com.termux/files/usr/bin/env python
 from __future__ import annotations
-
 import argparse
-import sys
 from pathlib import Path
+import shutil
+import sys
 
 from dh import fsz
+
 
 DARWIN_PATTERNS = {
     ".DS_Store",
@@ -73,7 +74,6 @@ def process_path(path: Path) -> tuple[str, int]:
             for path in walk_directory(path):
                 if path.is_file():
                     total_size += path.stat().st_size
-            import shutil
 
             shutil.rmtree(path)
             return (str(path), total_size)

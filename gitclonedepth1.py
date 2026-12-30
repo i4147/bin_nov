@@ -5,11 +5,12 @@ Clone a GitHub repository with options: --depth 1 --single-branch
 
 """
 
-import sys
 import os
 import subprocess
-import requests
+import sys
+
 import regex as re
+import requests
 from tqdm import tqdm
 
 

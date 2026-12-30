@@ -1,10 +1,10 @@
 #!/data/data/com.termux/files/usr/bin/env python
 from __future__ import annotations
-
 import json
 import os
 import random
 from shutil import get_terminal_size
+
 
 FILE_NAME = "/sdcard/data/quotes/quotes.json"
 

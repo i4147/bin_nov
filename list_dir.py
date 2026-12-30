@@ -38,18 +38,83 @@ Command-line script:
 """
 
 from __future__ import annotations
-
 import argparse
+from dataclasses import dataclass
 import datetime as dt
+from fnmatch import fnmatchcase
+import grp as _grp
 import json as jsonlib
 import os
+from pathlib import Path
+import pwd as _pwd
 import re
 import stat as statlib
 import subprocess
 import sys
-from dataclasses import dataclass
-from pathlib import Path
 from typing import TYPE_CHECKING, Sequence
+
+from dh import fsz, gsz
+
+
+_RGLIB_SKIP_DIRS = {
+    ".git",
+    ".hg",
+    ".svn",
+    "__pycache__",
+    ".mypy_cache",
+    ".pytest_cache",
+    ".ruff_cache",
+    ".tox",
+    ".nox",
+    ".venv",
+    "venv",
+    "env",
+    ".env",
+    "node_modules",
+    "site-packages",
+    "dist",
+    "build",
+    "target",
+    ".idea",
+    ".vscode",
+    ".cache",
+    "__pypackages__",
+    ".gradle",
+}
+
+
+def rglob(root, pattern="*", skip_dirs=None):
+    """Path.rglob replacement built on os.scandir.
+
+    Recursively matches `pattern` (fnmatch syntax) below `root`, skipping
+    symlinked files and directories and common heavy directories (.git,
+    __pycache__, node_modules, venvs, caches, ...). Never follows symlinks.
+    """
+    if skip_dirs is None:
+        skip_dirs = _RGLIB_SKIP_DIRS
+    root = Path(root)
+    if "/" in pattern:
+        # slashed patterns: delegate to pathlib (rare; equivalent semantics)
+        return root.rglob(pattern)
+    out = []
+
+    def _walk(base):
+        try:
+            with os.scandir(base) as it:
+                entries = list(it)
+        except OSError:
+            return
+        for entry in entries:
+            if entry.is_symlink():
+                continue
+            if entry.is_dir(follow_symlinks=False) and entry.name not in skip_dirs:
+                _walk(entry.path)
+            if fnmatchcase(entry.name, pattern):
+                out.append(Path(entry.path))
+
+    _walk(str(root))
+    return out
+
 
 SKIP_DIRS: frozenset[str] = frozenset({".mypy_cache", ".ruff_cache", ".git", "__pycache__"})
 ICON_IMAGE_EXTS: frozenset[str] = frozenset({"png", "jpg", "jpeg", "gif", "webp"})
@@ -94,8 +159,6 @@ class Entry:
 
 
 def effective_size(e: Entry) -> int:
-
-    from dh import gsz
 
     if statlib.S_ISDIR(e.st.st_mode):
         return gsz(Path(e.path))
@@ -222,7 +285,6 @@ def sort_entries(entries: list[Entry], opts: LsOptions) -> list[Entry]:
 
 
 def render_flat(entries: list[Entry], opts: LsOptions) -> None:
-    from dh import fsz
 
     if not entries:
         return
@@ -249,14 +311,9 @@ def render_flat(entries: list[Entry], opts: LsOptions) -> None:
 
 def render_long(entries: list[Entry], opts: LsOptions) -> None:
 
-    from dh import fsz
-
     pwd = None
     grp = None
     try:
-        import grp as _grp
-        import pwd as _pwd
-
         pwd = _pwd
         grp = _grp
     except ImportError:
@@ -346,7 +403,7 @@ def recursive_ls(root: Path, opts: LsOptions) -> None:
 
     all_entries: list[Entry] = []
     try:
-        iterator = root.rglob("*")
+        iterator = rglob(root, "*")
     except OSError:
         return
     for p in iterator:

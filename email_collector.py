@@ -12,17 +12,18 @@ Examples:
 """
 
 from __future__ import annotations
-
+from pathlib import Path
 import re
 import sys
 import traceback
+from typing import TYPE_CHECKING, Any
 import urllib.error
 import urllib.parse
 import urllib.request
-from pathlib import Path
-from typing import TYPE_CHECKING, Any
 
 from loguru import logger
+from sqlalchemy import Boolean, Column, Integer, MetaData, Table, Unicode, create_engine, select
+
 
 DEBUG: bool = True
 DATABASE_NAME: str = "data/crawler.sqlite"
@@ -39,7 +40,6 @@ class CrawlerDb:
         self.connected = False
 
     def connect(self) -> None:
-        from sqlalchemy import Boolean, Column, Integer, MetaData, Table, Unicode, create_engine
 
         Path(DATABASE_NAME).parent.mkdir(parents=True, exist_ok=True)
         self.engine = create_engine("sqlite:///" + DATABASE_NAME)
@@ -57,7 +57,6 @@ class CrawlerDb:
         self.metadata.create_all(self.engine)
 
     def enqueue(self, url: str, emails: Any = None) -> bool:
-        from sqlalchemy import select
 
         if not self.connected:
             return False
@@ -75,7 +74,6 @@ class CrawlerDb:
         return bool(result)
 
     def dequeue(self):
-        from sqlalchemy import select
 
         if not self.connected:
             return False
@@ -101,7 +99,6 @@ class CrawlerDb:
         return None
 
     def get_all_emails(self) -> set[Any] | None:
-        from sqlalchemy import select
 
         if not self.connected:
             return None
@@ -118,8 +115,6 @@ class CrawlerDb:
         return email_set
 
     def get_all_domains(self) -> set[Any] | None:
-
-        from sqlalchemy import select
 
         if not self.connected:
             return None

@@ -31,21 +31,24 @@ python --no-pip-filter reqr.py -> metadata
 """
 
 from __future__ import annotations
-
 import argparse
 import ast
+from collections import defaultdict
 import hashlib
 import json
 import multiprocessing as mp
 import os
+from pathlib import Path
 import re
 import subprocess
 import sys
 import tarfile
-import zipfile
-from collections import defaultdict
-from pathlib import Path
 from typing import Any, Dict, Iterable, Iterator, List, Optional, Sequence, Set, Tuple
+import zipfile
+
+import xxhash
+import zstandard
+
 
 try:
     from tqdm import tqdm as _tqdm
@@ -57,8 +60,6 @@ except Exception:  # pragma: no cover
 
 def _hash_bytes(data: bytes) -> str:
     try:
-        import xxhash  # type: ignore
-
         return xxhash.xxh64(data).hexdigest()
     except Exception:
         return hashlib.sha256(data).hexdigest()
@@ -561,7 +562,7 @@ def _extract_from_tar(path: Path, extractor: str) -> dict[str, set[str]]:
     low = path.name.lower()
     if low.endswith(".tar.zst"):
         try:
-            import zstandard  # type: ignore
+            pass
         except ImportError:
             print(f"[!] skipping {path}: zstandard not installed", file=sys.stderr)
             return res

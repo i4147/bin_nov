@@ -18,24 +18,31 @@ Command-line script:
 """
 
 from __future__ import annotations
-
 import argparse
 import bz2
+from concurrent.futures import ProcessPoolExecutor, ThreadPoolExecutor
+from decimal import Decimal
 import fnmatch
 import gzip
 import lzma
 import multiprocessing as mp
 import os
+from pathlib import Path
 import re
 import shutil
 import struct
 import sys
 import tarfile
 import tempfile
-from concurrent.futures import ProcessPoolExecutor, ThreadPoolExecutor
-from decimal import Decimal
-from pathlib import Path
 from typing import TYPE_CHECKING, BinaryIO, Callable, Final, Literal, TypeVar, cast
+
+from compression import zstd
+from dh import MAX_WORKERS, fsz, gsz
+import lz4.frame
+from snapy import compress, decompress
+import zstandard
+import zstandard as zstd
+
 
 Compressor = Literal["xz", "gz", "bz2", "zstd", "lz4", "snappy"]
 Method = Literal["mp-map", "mp-imap", "process-pool", "thread-pool"]
@@ -105,13 +112,13 @@ def archive_format(archive: Path) -> tuple[Compressor, str]:
 def check_dependencies(compressor: Compressor) -> None:
     if compressor == "zstd":
         try:
-            import zstandard as zstd
+            pass
         except ImportError:
-            import zstandard as zstd
+            pass
     elif compressor == "lz4":
-        import lz4.frame
+        pass
     elif compressor == "snappy":
-        from snapy import compress, decompress
+        pass
 
 
 def _open_writer(path: Path, compressor: Compressor, level: int | None, extreme: bool) -> BinaryIO:
@@ -127,17 +134,13 @@ def _open_writer(path: Path, compressor: Compressor, level: int | None, extreme:
         return cast("BinaryIO", bz2.open(path, "wb", compresslevel=selected_level))
     if compressor == "zstd":
         try:
-            from compression import zstd
+            pass
         except ImportError:
-            import zstandard
-
             return cast(
                 "BinaryIO", zstandard.open(str(path), "wb", cctx=zstandard.ZstdCompressor(level=selected_level))
             )
         return cast("BinaryIO", zstd.open(path, "wb", level=selected_level))
     if compressor == "lz4":
-        import lz4.frame
-
         return cast(
             "BinaryIO",
             lz4.frame.open(
@@ -163,15 +166,11 @@ def _open_reader(archive: Path, compressor: Compressor) -> BinaryIO:
         return cast("BinaryIO", bz2.open(archive, "rb"))
     if compressor == "zstd":
         try:
-            from compression import zstd
+            pass
         except ImportError:
-            import zstandard
-
             return cast("BinaryIO", zstandard.open(str(archive), "rb"))
         return cast("BinaryIO", zstd.open(archive, "rb"))
     if compressor == "lz4":
-        import lz4.frame
-
         return cast("BinaryIO", lz4.frame.open(archive, "rb"))
     msg = f"Unsupported streaming compressor: {compressor}"
     raise ValueError(msg)
@@ -190,8 +189,6 @@ def _read_exact(stream: BinaryIO, size: int) -> bytes:
 
 def _write_snappy(source: BinaryIO, destination: BinaryIO) -> None:
 
-    from snapy import compress
-
     destination.write(SNAPPY_MAGIC)
     while block := source.read(SNAPPY_CHUNK_SIZE):
         encoded = bytes(compress(block))
@@ -204,8 +201,6 @@ def _write_snappy(source: BinaryIO, destination: BinaryIO) -> None:
 
 
 def _read_snappy(source: BinaryIO, destination: BinaryIO) -> None:
-
-    from snapy import decompress
 
     if _read_exact(source, len(SNAPPY_MAGIC)) != SNAPPY_MAGIC:
         msg = "Not a tardirs chunked Snappy archive"
@@ -357,8 +352,6 @@ def parallel_map(method: Method, func: Callable[[T], R], items: list[T], max_wor
 
 
 def main() -> None:
-
-    from dh import MAX_WORKERS, fsz, gsz
 
     parser = argparse.ArgumentParser(
         prog="tardirs",

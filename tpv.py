@@ -28,7 +28,6 @@ Usage:
 """
 
 from __future__ import annotations
-
 import argparse
 import os
 import re
@@ -39,6 +38,7 @@ import sys
 import tempfile
 import termios
 import tty
+
 
 RESET = "\x1b[0m"
 HOME = "\x1b[H"

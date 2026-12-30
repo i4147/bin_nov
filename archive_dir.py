@@ -24,14 +24,15 @@ Command-line script:
 """
 
 from __future__ import annotations
-
 import argparse
 import multiprocessing as mp
+from pathlib import Path
 import shutil
 import sys
 import tarfile
-from pathlib import Path
 from typing import Sequence
+
+from dh import MAX_WORKERS
 
 
 def positive_int(value: str) -> int:
@@ -123,7 +124,6 @@ def run_tar(args: argparse.Namespace) -> int:
 
 
 def run_tgz(args: argparse.Namespace) -> int:
-    from dh import MAX_WORKERS
 
     source = resolve_directory(args.folder)
     output = args.output or default_tgz_output(source)

@@ -24,18 +24,81 @@ Command-line script:
 """
 
 from __future__ import annotations
-
 import argparse
+from concurrent.futures import ProcessPoolExecutor
 import contextlib
+from fnmatch import fnmatchcase
 import io
+import os
+from pathlib import Path
 import shutil
 import sys
 import tarfile
-from concurrent.futures import ProcessPoolExecutor
-from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
+from dh import MAX_WORKERS, atomic_write, fsz
 import lz4.frame
+
+
+_RGLIB_SKIP_DIRS = {
+    ".git",
+    ".hg",
+    ".svn",
+    "__pycache__",
+    ".mypy_cache",
+    ".pytest_cache",
+    ".ruff_cache",
+    ".tox",
+    ".nox",
+    ".venv",
+    "venv",
+    "env",
+    ".env",
+    "node_modules",
+    "site-packages",
+    "dist",
+    "build",
+    "target",
+    ".idea",
+    ".vscode",
+    ".cache",
+    "__pypackages__",
+    ".gradle",
+}
+
+
+def rglob(root, pattern="*", skip_dirs=None):
+    """Path.rglob replacement built on os.scandir.
+
+    Recursively matches `pattern` (fnmatch syntax) below `root`, skipping
+    symlinked files and directories and common heavy directories (.git,
+    __pycache__, node_modules, venvs, caches, ...). Never follows symlinks.
+    """
+    if skip_dirs is None:
+        skip_dirs = _RGLIB_SKIP_DIRS
+    root = Path(root)
+    if "/" in pattern:
+        # slashed patterns: delegate to pathlib (rare; equivalent semantics)
+        return root.rglob(pattern)
+    out = []
+
+    def _walk(base):
+        try:
+            with os.scandir(base) as it:
+                entries = list(it)
+        except OSError:
+            return
+        for entry in entries:
+            if entry.is_symlink():
+                continue
+            if entry.is_dir(follow_symlinks=False) and entry.name not in skip_dirs:
+                _walk(entry.path)
+            if fnmatchcase(entry.name, pattern):
+                out.append(Path(entry.path))
+
+    _walk(str(root))
+    return out
+
 
 DEFAULT_SKIP_EXT: set[str] = {".gz", ".br", ".xz", ".zst", ".bz2", ".zip", ".whl", ".lz4", ".7z", ".rar"}
 DEFAULT_MIN_SIZE: int = 1024
@@ -69,8 +132,6 @@ def compress_file(
     block_size: int = BLOCK_SIZE_MAX,
 ) -> bool:
 
-    from dh import atomic_write
-
     try:
         size = src.stat().st_size
     except OSError:
@@ -99,8 +160,6 @@ def compress_file(
 
 
 def tar_compress_folder(folder: Path, *, level: int, checksum: bool, block_size: int, keep: bool) -> tuple[bool, str]:
-
-    from dh import atomic_write, fsz
 
     dst = folder.parent / (folder.name + ".tar.lz4")
     if dst.exists():
@@ -145,7 +204,6 @@ def tar_decompress(archive: Path) -> tuple[bool, str]:
 
 
 def plain_decompress(archive: Path) -> tuple[bool, str]:
-    from dh import atomic_write, fsz
 
     target = archive.with_suffix("")
     try:
@@ -175,15 +233,12 @@ def _should_skip_file(p: Path, skip_ext: set, min_size: int) -> bool:
 
 def cmd_compress(args: argparse.Namespace) -> int:
 
-    from dh import fsz
-
     skip_ext = {e.lower() for e in (args.skip_ext or DEFAULT_SKIP_EXT)}
     checksum = not args.no_checksum
     block_size = BLOCK_SIZE_MAX
     stats = {"ok": 0, "skip": 0, "err": 0, "before": 0, "after": 0}
 
     def _do_file(f: Path) -> None:
-        from dh import MAX_WORKERS, fsz
 
         if _should_skip_file(f, skip_ext, args.min_size):
             return
@@ -247,7 +302,7 @@ def cmd_compress(args: argparse.Namespace) -> int:
                 if d.is_dir() and not d.is_symlink():
                     _do_folder(d)
         elif args.mode == "files":
-            it = root.rglob("*") if args.recursive else root.iterdir()
+            it = rglob(root, "*") if args.recursive else root.iterdir()
             for f in sorted(p for p in it if p.is_file() and not p.is_symlink()):
                 _do_file(f)
         else:
@@ -280,7 +335,7 @@ def cmd_decompress(args: argparse.Namespace) -> int:
         if root.is_file():
             candidates = [root]
         else:
-            it = root.rglob("*.lz4") if args.recursive else root.glob("*.lz4")
+            it = rglob(root, "*.lz4") if args.recursive else root.glob("*.lz4")
             candidates = sorted(p for p in it if p.is_file() and not p.is_symlink())
         for a in candidates:
             if not a.name.endswith(".lz4"):

@@ -12,10 +12,13 @@ Examples:
 """
 
 from __future__ import annotations
-
+from pathlib import Path
 import re
 import sys
-from pathlib import Path
+
+from dh import atomic_write
+from loguru import logger
+
 
 HEADER_RE: re.Pattern[str] = re.compile(r"^##\s+`([^`]+)`\s*$", re.MULTILINE)
 OPEN_FENCE_RE: re.Pattern[str] = re.compile(r"```[^\n]*\n")
@@ -23,7 +26,6 @@ CLOSE_FENCE_RE: re.Pattern[str] = re.compile(r"(?m)^```[ \t]*\r?$")
 
 
 def extract_sections(text: str) -> list[tuple[str, str]]:
-    from loguru import logger
 
     headers = list(HEADER_RE.finditer(text))
     sections: list[tuple[str, str]] = []
@@ -51,8 +53,6 @@ def extract_sections(text: str) -> list[tuple[str, str]]:
 
 
 def write_file(root: Path, rel: str, content: str) -> bool:
-    from dh import atomic_write
-    from loguru import logger
 
     target = root / rel
     try:
@@ -66,8 +66,6 @@ def write_file(root: Path, rel: str, content: str) -> bool:
 
 
 def main() -> int:
-
-    from loguru import logger
 
     if len(sys.argv) < 2:
         logger.error("usage: script.py <source.md> [output_dir]")

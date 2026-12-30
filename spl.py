@@ -38,21 +38,78 @@ This script falls back to stdlib behaviour if they are not installed.
 
 import argparse
 import concurrent.futures
-import logging
+from dataclasses import dataclass
+from fnmatch import fnmatchcase
 import multiprocessing
+import os
+from pathlib import Path
 import random
 import re
 import string
 import sys
-import uuid
-from dataclasses import dataclass
-from pathlib import Path
 from typing import Any, Dict, Iterable, List, Optional, Sequence, Set, Tuple
+import uuid
 
-try:
-    from loguru import logger as _loguru_logger
-except ImportError:
-    _loguru_logger = None
+
+_RGLIB_SKIP_DIRS = {
+    ".git",
+    ".hg",
+    ".svn",
+    "__pycache__",
+    ".mypy_cache",
+    ".pytest_cache",
+    ".ruff_cache",
+    ".tox",
+    ".nox",
+    ".venv",
+    "venv",
+    "env",
+    ".env",
+    "node_modules",
+    "site-packages",
+    "dist",
+    "build",
+    "target",
+    ".idea",
+    ".vscode",
+    ".cache",
+    "__pypackages__",
+    ".gradle",
+}
+
+
+def rglob(root, pattern="*", skip_dirs=None):
+    """Path.rglob replacement built on os.scandir.
+
+    Recursively matches `pattern` (fnmatch syntax) below `root`, skipping
+    symlinked files and directories and common heavy directories (.git,
+    __pycache__, node_modules, venvs, caches, ...). Never follows symlinks.
+    """
+    if skip_dirs is None:
+        skip_dirs = _RGLIB_SKIP_DIRS
+    root = Path(root)
+    if "/" in pattern:
+        # slashed patterns: delegate to pathlib (rare; equivalent semantics)
+        return root.rglob(pattern)
+    out = []
+
+    def _walk(base):
+        try:
+            with os.scandir(base) as it:
+                entries = list(it)
+        except OSError:
+            return
+        for entry in entries:
+            if entry.is_symlink():
+                continue
+            if entry.is_dir(follow_symlinks=False) and entry.name not in skip_dirs:
+                _walk(entry.path)
+            if fnmatchcase(entry.name, pattern):
+                out.append(Path(entry.path))
+
+    _walk(str(root))
+    return out
+
 
 try:
     from binaryornot.check import is_binary as _is_binary
@@ -64,8 +121,6 @@ try:
 except ImportError:
     _sent_tokenize = None
 
-logger = logging.getLogger(__name__)
-
 PART_RE = re.compile(r"^(?P<prefix>.+)\.part(?P<num>\d+)$")
 SENTENCE_RE = re.compile(r"[.!?]\s+")
 WHITESPACE_RE = re.compile(r"\s+")
@@ -73,7 +128,8 @@ WORD_RE = re.compile(r"\S+\s*", re.DOTALL)
 
 
 def setup_logging() -> None:
-    logging.basicConfig(level=logging.INFO, format="%(levelname)s: %(message)s")
+    logger.remove()
+    logger.add(sys.stderr, level="INFO", format="{level}: {message}")
 
 
 def is_binary(path: Path) -> bool:
@@ -111,7 +167,7 @@ def collect_files(inputs: Sequence[Path], recursive: bool = True, extensions: Op
             if extensions is None or p.suffix.lower().lstrip(".") in extensions:
                 result.append(p)
         elif p.is_dir():
-            iterator = p.rglob("*") if recursive else p.glob("*")
+            iterator = rglob(p, "*") if recursive else p.glob("*")
             for f in iterator:
                 if f.is_file():
                     if extensions is None or f.suffix.lower().lstrip(".") in extensions:
@@ -344,7 +400,7 @@ def cmd_split_chars(args: argparse.Namespace) -> int:
                     total_parts += n
                     processed += 1
                 except Exception as exc:
-                    logger.error("Failed to process a file: %s", exc)
+                    logger.error("Failed to process a file: {}", exc)
     else:
         for f in files:
             _path, n = process_split_chars_file(f, config)
@@ -455,7 +511,7 @@ def collect_part_files(paths: Sequence[Path]) -> list[Path]:
     result: list[Path] = []
     for p in paths:
         if p.is_dir():
-            result.extend(x for x in p.rglob("*") if x.is_file() and PART_RE.match(x.name))
+            result.extend(x for x in rglob(p, "*") if x.is_file() and PART_RE.match(x.name))
         elif p.is_file() and PART_RE.match(p.name):
             result.append(p)
     return result

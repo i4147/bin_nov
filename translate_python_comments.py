@@ -6,21 +6,22 @@ Translate detectable non-English Python comments and strings.
 """
 
 from __future__ import annotations
-
 import argparse
 import ast
+from dataclasses import dataclass
+from fnmatch import fnmatchcase
 import json
 import multiprocessing
-import re
-import time
-import tokenize
-from dataclasses import dataclass
 from multiprocessing.context import BaseContext
 from multiprocessing.managers import SyncManager
 from multiprocessing.pool import Pool
 from multiprocessing.sharedctypes import Synchronized
 from multiprocessing.synchronize import Lock as LockType
+import os
 from pathlib import Path
+import re
+import time
+import tokenize
 from typing import TYPE_CHECKING, Final
 from urllib.error import HTTPError, URLError
 from urllib.parse import urlencode
@@ -28,6 +29,67 @@ from urllib.request import Request, urlopen
 
 from dh import MAX_WORKERS, atomic_write
 from loguru import logger
+
+
+_RGLIB_SKIP_DIRS = {
+    ".git",
+    ".hg",
+    ".svn",
+    "__pycache__",
+    ".mypy_cache",
+    ".pytest_cache",
+    ".ruff_cache",
+    ".tox",
+    ".nox",
+    ".venv",
+    "venv",
+    "env",
+    ".env",
+    "node_modules",
+    "site-packages",
+    "dist",
+    "build",
+    "target",
+    ".idea",
+    ".vscode",
+    ".cache",
+    "__pypackages__",
+    ".gradle",
+}
+
+
+def rglob(root, pattern="*", skip_dirs=None):
+    """Path.rglob replacement built on os.scandir.
+
+    Recursively matches `pattern` (fnmatch syntax) below `root`, skipping
+    symlinked files and directories and common heavy directories (.git,
+    __pycache__, node_modules, venvs, caches, ...). Never follows symlinks.
+    """
+    if skip_dirs is None:
+        skip_dirs = _RGLIB_SKIP_DIRS
+    root = Path(root)
+    if "/" in pattern:
+        # slashed patterns: delegate to pathlib (rare; equivalent semantics)
+        return root.rglob(pattern)
+    out = []
+
+    def _walk(base):
+        try:
+            with os.scandir(base) as it:
+                entries = list(it)
+        except OSError:
+            return
+        for entry in entries:
+            if entry.is_symlink():
+                continue
+            if entry.is_dir(follow_symlinks=False) and entry.name not in skip_dirs:
+                _walk(entry.path)
+            if fnmatchcase(entry.name, pattern):
+                out.append(Path(entry.path))
+
+    _walk(str(root))
+    return out
+
 
 DEFAULT_CHUNK_SIZE: Final[int] = 2500
 DEFAULT_DELAY: Final[float] = 1.5
@@ -154,7 +216,7 @@ def discover_python_files(inputs: list[Path]) -> list[Path]:
             if path.suffix == ".py":
                 discovered.add(path.resolve())
         elif path.is_dir():
-            discovered.update(candidate.resolve() for candidate in path.rglob("*.py") if candidate.is_file())
+            discovered.update(candidate.resolve() for candidate in rglob(path, "*.py") if candidate.is_file())
         else:
             msg = f"Input path is neither a regular file nor directory: {path}"
             raise OSError(msg)

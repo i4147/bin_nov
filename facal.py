@@ -12,9 +12,11 @@ Examples:
 """
 
 from __future__ import annotations
-
-import sys
 from datetime import date
+import sys
+
+from faprint import faprint
+
 
 _PERSIAN_DIGITS: dict[int, int] = str.maketrans("0123456789", "۰۱۲۳۴۵۶۷۸۹")
 _JALALI_MONTHS_FA: list[str] = [
@@ -139,8 +141,6 @@ def format_calendar(jy: int, jm: int) -> list[str]:
 
 
 def main() -> None:
-
-    from faprint import faprint
 
     args: list[str] = sys.argv[1:]
     show_only_date: bool = any(a in ("-d", "--date") for a in args)

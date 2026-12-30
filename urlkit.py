@@ -32,20 +32,85 @@ Run `python urlkit.py <subcommand> -h` for per-command help.
 """
 
 from __future__ import annotations
-
 import argparse
+from collections import defaultdict
+from collections.abc import Iterable
+from fnmatch import fnmatchcase
 import hashlib
+from multiprocessing import Pool
 import os
+from pathlib import Path
 import re
 import sys
 import tarfile
-import zipfile
-from collections import defaultdict
-from collections.abc import Iterable
-from multiprocessing import Pool
-from pathlib import Path
 from typing import Optional
 from urllib.parse import unquote, urlparse
+import zipfile
+
+import py7zr
+from pywebcopy import save_webpage
+import requests
+
+
+_RGLIB_SKIP_DIRS = {
+    ".git",
+    ".hg",
+    ".svn",
+    "__pycache__",
+    ".mypy_cache",
+    ".pytest_cache",
+    ".ruff_cache",
+    ".tox",
+    ".nox",
+    ".venv",
+    "venv",
+    "env",
+    ".env",
+    "node_modules",
+    "site-packages",
+    "dist",
+    "build",
+    "target",
+    ".idea",
+    ".vscode",
+    ".cache",
+    "__pypackages__",
+    ".gradle",
+}
+
+
+def rglob(root, pattern="*", skip_dirs=None):
+    """Path.rglob replacement built on os.scandir.
+
+    Recursively matches `pattern` (fnmatch syntax) below `root`, skipping
+    symlinked files and directories and common heavy directories (.git,
+    __pycache__, node_modules, venvs, caches, ...). Never follows symlinks.
+    """
+    if skip_dirs is None:
+        skip_dirs = _RGLIB_SKIP_DIRS
+    root = Path(root)
+    if "/" in pattern:
+        # slashed patterns: delegate to pathlib (rare; equivalent semantics)
+        return root.rglob(pattern)
+    out = []
+
+    def _walk(base):
+        try:
+            with os.scandir(base) as it:
+                entries = list(it)
+        except OSError:
+            return
+        for entry in entries:
+            if entry.is_symlink():
+                continue
+            if entry.is_dir(follow_symlinks=False) and entry.name not in skip_dirs:
+                _walk(entry.path)
+            if fnmatchcase(entry.name, pattern):
+                out.append(Path(entry.path))
+
+    _walk(str(root))
+    return out
+
 
 try:
     from loguru import logger as _loguru_logger
@@ -294,7 +359,7 @@ def _extract_from_zip(path: Path) -> set[str]:
 
 def _extract_from_7z(path: Path) -> set[str]:
     try:
-        import py7zr  # type: ignore
+        pass
     except ImportError:
         log_warning(f"py7zr not installed; skipping {path}")
         return set()
@@ -315,7 +380,7 @@ def _iter_files(root: Path, skip_dirs: set[str]) -> Iterable[Path]:
     if root.is_file():
         yield root
         return
-    for p in root.rglob("*"):
+    for p in rglob(root, "*"):
         if not p.is_file():
             continue
         if any(part in skip_dirs for part in p.parts):
@@ -655,7 +720,7 @@ def cmd_move_gitlinks(args: argparse.Namespace) -> int:
 
 def cmd_save_page(args: argparse.Namespace) -> int:
     try:
-        from pywebcopy import save_webpage  # type: ignore
+        pass
     except ImportError:
         log_error("pywebcopy is required for save-page (pip install pywebcopy)")
         return 1
@@ -695,7 +760,7 @@ def _download_filename(url: str) -> str:
 
 def _download_one(task: tuple) -> tuple[str, bool, str]:
     try:
-        import requests  # type: ignore
+        pass
     except ImportError:
         return task[0], False, "requests not installed"
     url, dest_dir = task

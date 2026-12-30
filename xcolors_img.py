@@ -10,12 +10,13 @@ exclusive options control the output.
 """
 
 from __future__ import annotations
-
 import argparse
-import os
 from collections import Counter
 from collections.abc import Iterable
+import os
 from typing import TYPE_CHECKING, Any, Sequence, cast
+
+from PIL import Image
 
 
 def rgb_to_hex(rgb: Sequence[Any]) -> str:
@@ -23,8 +24,6 @@ def rgb_to_hex(rgb: Sequence[Any]) -> str:
 
 
 def get_colors(image_path: str) -> tuple[list[tuple[tuple[int, int, int], int]], int]:
-
-    from PIL import Image
 
     with Image.open(image_path) as img:
         # Convert to RGB to ensure uniform 3-tuple values

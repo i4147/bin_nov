@@ -25,18 +25,18 @@ Examples:
 """
 
 from __future__ import annotations
-
 import argparse
+from collections import defaultdict
 import csv
+from dataclasses import dataclass
 import hashlib
 import json
 import os
+from pathlib import Path
 import shutil
 import sys
-from collections import defaultdict
-from dataclasses import dataclass
-from pathlib import Path
 from typing import DefaultDict, Iterable, Iterator, Mapping, Sequence
+
 
 try:
     import ssdeep
@@ -49,8 +49,11 @@ except ImportError as exc:
     raise SystemExit("Missing dependency: xxhash. Install it with: pip install xxhash") from exc
 
 try:
-    from colorama import Fore, Style
-    from colorama import init as colorama_init
+    from colorama import (
+        Fore,
+        Style,
+        init as colorama_init,
+    )
 except ImportError:
     Fore = None
     Style = None

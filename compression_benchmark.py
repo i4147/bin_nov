@@ -12,18 +12,20 @@ Examples:
 """
 
 from __future__ import annotations
-
 import bz2
 import gzip
 import lzma
+from pathlib import Path
 import shutil
 import sys
 import tarfile
 import tempfile
 import time
-import zipfile
-from pathlib import Path
 from typing import Any, Callable, Optional
+import zipfile
+
+from dh import fsz
+
 
 try:
     import brotli
@@ -235,8 +237,6 @@ def compress_zip_bzip2(src: Path, dst: Path, _level: Optional[int]) -> None:
 
 
 def main() -> int:
-
-    from dh import fsz
 
     if len(sys.argv) != 2:
         print(f"Usage: {sys.argv[0]} <file_or_folder>")

@@ -8,11 +8,14 @@ Requires Pillow: pip install Pillow Run: python image_to_braille.py input.jpg -o
 """
 
 from __future__ import annotations
-
 import argparse
-import sys
 from pathlib import Path
+import sys
 from typing import TYPE_CHECKING, Any
+
+from dh import atomic_write
+from PIL import Image, ImageDraw, ImageOps
+
 
 # Braille bit positions, indexed by [row][column] within each 2x4 cell.
 BRAILLE_BITS: tuple[tuple[int, int], tuple[int, int], tuple[int, int], tuple[int, int]] = (
@@ -47,7 +50,6 @@ def threshold_int(value: str) -> int:
 
 
 def convert(image_path: Path, columns: int, scale: float, invert: Any, threshold: float) -> tuple[str, Any]:
-    from PIL import Image, ImageDraw, ImageOps
 
     with Image.open(image_path) as source:
         # Correct phone-camera orientation, and put transparent pixels on white.
@@ -90,8 +92,6 @@ def convert(image_path: Path, columns: int, scale: float, invert: Any, threshold
 
 
 def main() -> None:
-
-    from dh import atomic_write
 
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("image", type=Path, help="input image")

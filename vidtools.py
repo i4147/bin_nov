@@ -24,12 +24,13 @@ Note:
 """
 
 from __future__ import annotations
-
 import argparse
+from pathlib import Path
 import subprocess
 import sys
-from pathlib import Path
 from typing import Optional, Sequence
+
+import cv2
 
 
 def parse_time(
@@ -57,7 +58,7 @@ def cut_video(
     ms_per_second: int = 1000,
 ) -> None:
     try:
-        import cv2
+        pass
     except ImportError:
         print(
             "Error: OpenCV (cv2) is required for the cut subcommand. Install with: pip install opencv-python",

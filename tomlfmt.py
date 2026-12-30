@@ -6,17 +6,23 @@ Format TOML files in place (taplo-style).
 """
 
 from __future__ import annotations
-
 import argparse
+from collections import Counter
+from dataclasses import dataclass
 import functools
 import multiprocessing as mp
 import os
+from pathlib import Path
 import re
 import sys
-from collections import Counter
-from dataclasses import dataclass
-from pathlib import Path
 from typing import TYPE_CHECKING, Any, Iterator, NoReturn, Sequence
+
+from dh import (
+    MAX_WORKERS as WORKERS,
+    SKIP_DIRS,
+    atomic_write,
+)
+
 
 try:
     import tomllib
@@ -517,8 +523,6 @@ class Result:
 
 def _process_file(path_str: str, check: bool) -> Result:
 
-    from dh import atomic_write
-
     path = Path(path_str)
     try:
         with open(path, "rb") as stream:
@@ -571,8 +575,6 @@ def process_file(path_str: str, check: bool) -> Result:
 
 def walk_toml(root: str | Path) -> Iterator[str]:
 
-    from dh import SKIP_DIRS
-
     stack = [root]
     while stack:
         directory = stack.pop()
@@ -624,8 +626,6 @@ def display_path(path: str) -> str:
 
 
 def iter_results(files: list[str], check: bool) -> Iterator[Result]:
-
-    from dh import MAX_WORKERS as WORKERS
 
     worker = functools.partial(process_file, check=check)
     if len(files) == 1:

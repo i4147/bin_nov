@@ -6,13 +6,15 @@ Check (and optionally fix) a package's __init__.py exports. Analysis / deduplica
 """
 
 from __future__ import annotations
-
 import argparse
 import ast
-import sys
 from collections.abc import Sequence
 from pathlib import Path
+import sys
 from typing import TYPE_CHECKING
+
+from dh import atomic_write
+
 
 Categories = dict[str, list[str]]  # {"functions": [...], "classes": [...], "constants": [...]}
 MissingMap = dict[str, Categories]  # filename -> categories
@@ -129,7 +131,6 @@ def all_missing_names(missing: MissingMap) -> list[str]:
 
 def fix_init(init_path: Path, missing: MissingMap, dry_run: bool) -> bool:
     """Append imports for missing names and merge them into ``__all__``."""
-    from dh import atomic_write
 
     new_names: list[str] = all_missing_names(missing)
     imports: list[str] = import_lines(missing)

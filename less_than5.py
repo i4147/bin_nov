@@ -1,10 +1,72 @@
 #!/data/data/com.termux/files/usr/bin/env python
 from __future__ import annotations
-
 import argparse
+from fnmatch import fnmatchcase
+import os
+from pathlib import Path
 import shutil
 import time
-from pathlib import Path
+
+
+_RGLIB_SKIP_DIRS = {
+    ".git",
+    ".hg",
+    ".svn",
+    "__pycache__",
+    ".mypy_cache",
+    ".pytest_cache",
+    ".ruff_cache",
+    ".tox",
+    ".nox",
+    ".venv",
+    "venv",
+    "env",
+    ".env",
+    "node_modules",
+    "site-packages",
+    "dist",
+    "build",
+    "target",
+    ".idea",
+    ".vscode",
+    ".cache",
+    "__pypackages__",
+    ".gradle",
+}
+
+
+def rglob(root, pattern="*", skip_dirs=None):
+    """Path.rglob replacement built on os.scandir.
+
+    Recursively matches `pattern` (fnmatch syntax) below `root`, skipping
+    symlinked files and directories and common heavy directories (.git,
+    __pycache__, node_modules, venvs, caches, ...). Never follows symlinks.
+    """
+    if skip_dirs is None:
+        skip_dirs = _RGLIB_SKIP_DIRS
+    root = Path(root)
+    if "/" in pattern:
+        # slashed patterns: delegate to pathlib (rare; equivalent semantics)
+        return root.rglob(pattern)
+    out = []
+
+    def _walk(base):
+        try:
+            with os.scandir(base) as it:
+                entries = list(it)
+        except OSError:
+            return
+        for entry in entries:
+            if entry.is_symlink():
+                continue
+            if entry.is_dir(follow_symlinks=False) and entry.name not in skip_dirs:
+                _walk(entry.path)
+            if fnmatchcase(entry.name, pattern):
+                out.append(Path(entry.path))
+
+    _walk(str(root))
+    return out
+
 
 TIME_THRESHOLD = 8 * 40
 
@@ -39,7 +101,7 @@ def move_recent_files(start_dir: Path | str = ".") -> None:
     moved_count = 0
     skipped_count = 0
     error_count = 0
-    for path in start_dir.rglob("*"):
+    for path in rglob(start_dir, "*"):
         if not path.is_file():
             continue
         if target_dir in path.parents or path.parent == target_dir:
@@ -81,7 +143,7 @@ def move_recent_files_with_filters(
     target_dir = start_dir / "5min"
     target_dir.mkdir(exist_ok=True, parents=True)
     if recursive:
-        files = list(start_dir.rglob("*"))
+        files = list(rglob(start_dir, "*"))
     else:
         files = [f for f in start_dir.iterdir() if f.is_file()]
     moved_count = 0
@@ -120,7 +182,7 @@ def move_recent_files_by_age(
     target_dir = start_dir / destination
     target_dir.mkdir(exist_ok=True, parents=True)
     moved_count = 0
-    for path in start_dir.rglob("*"):
+    for path in rglob(start_dir, "*"):
         if not path.is_file():
             continue
         if target_dir in path.parents or path.parent == target_dir:

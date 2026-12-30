@@ -34,19 +34,23 @@ All other backends run sequentially.
 """
 
 from __future__ import annotations
-
 import argparse
 import asyncio
+from html.parser import HTMLParser
 import io
 import json
+from pathlib import Path
 import re
 import shutil
 import subprocess
 import sys
-from html.parser import HTMLParser
-from pathlib import Path
 from urllib.error import HTTPError
 from urllib.request import Request, urlopen
+
+import httpx
+import pycurl
+import requests
+
 
 PYPI_BASE = "https://pypi.org"
 USER_AGENT = "pypi-user-packages/1.3"
@@ -110,12 +114,12 @@ def _with_page(url: str, page: int) -> str:
 def check_backend(backend: str) -> None:
     if backend == "requests":
         try:
-            import requests  # noqa: F401
+            pass
         except ImportError:
             sys.exit("backend 'requests' selected but 'requests' is not installed (pip install requests)")
     elif backend == "pycurl":
         try:
-            import pycurl  # noqa: F401
+            pass
         except ImportError:
             sys.exit("backend 'pycurl' selected but 'pycurl' is not installed (pip install pycurl)")
     elif backend == "aria2c":
@@ -127,7 +131,7 @@ def check_backend(backend: str) -> None:
             )
     elif backend == "httpx":
         try:
-            import httpx  # noqa: F401
+            pass
         except ImportError:
             sys.exit("backend 'httpx' selected but 'httpx' is not installed (pip install httpx)")
 
@@ -152,7 +156,6 @@ def _fetch_urllib(url: str, timeout: float):
 
 
 def _fetch_requests(url: str, timeout: float):
-    import requests
 
     resp = requests.get(url, headers={"User-Agent": USER_AGENT}, timeout=timeout)
     resp.raise_for_status()
@@ -160,7 +163,6 @@ def _fetch_requests(url: str, timeout: float):
 
 
 def _fetch_httpx(url: str, timeout: float):
-    import httpx
 
     resp = httpx.get(url, headers={"User-Agent": USER_AGENT}, timeout=timeout, follow_redirects=True)
     resp.raise_for_status()
@@ -168,7 +170,6 @@ def _fetch_httpx(url: str, timeout: float):
 
 
 def _fetch_pycurl(url: str, timeout: float):
-    import pycurl
 
     buf = io.BytesIO()
     curl = pycurl.Curl()
@@ -234,7 +235,6 @@ def _download_urllib(url: str, tmp: Path, max_bytes: int, timeout: float) -> int
 
 
 def _download_requests(url: str, tmp: Path, max_bytes: int, timeout: float) -> int:
-    import requests
 
     written = 0
     with requests.get(url, headers={"User-Agent": USER_AGENT}, timeout=timeout, stream=True) as resp:
@@ -254,7 +254,6 @@ def _download_requests(url: str, tmp: Path, max_bytes: int, timeout: float) -> i
 
 
 def _download_pycurl(url: str, tmp: Path, max_bytes: int, timeout: float) -> int:
-    import pycurl
 
     written = 0
     aborted = False
@@ -369,7 +368,6 @@ async def _download_one_async(
 async def _download_all_async(
     tasks: list[tuple[str, Path]], max_bytes: int, timeout: float, jobs: int, on_event
 ) -> None:
-    import httpx
 
     sem = asyncio.Semaphore(jobs)
 

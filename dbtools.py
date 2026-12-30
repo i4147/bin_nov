@@ -25,27 +25,89 @@ required for `mdb-to-json`
 """
 
 from __future__ import annotations
-
 import argparse
 import base64
 import codecs
-import io
-import json
-import logging
-import os
-import re
-import sqlite3
-import sys
-import tempfile
-import traceback
 from collections.abc import Iterator, Sequence
 from concurrent.futures import ProcessPoolExecutor, as_completed
 from dataclasses import dataclass
 from datetime import date, datetime, time
 from decimal import Decimal
+from fnmatch import fnmatchcase
+import io
+import json
 from multiprocessing import Pool, freeze_support
+import os
 from pathlib import Path
+import re
+import sqlite3
+import sys
+import tempfile
+import traceback
 from typing import Any
+
+from loguru import logger
+
+
+_RGLIB_SKIP_DIRS = {
+    ".git",
+    ".hg",
+    ".svn",
+    "__pycache__",
+    ".mypy_cache",
+    ".pytest_cache",
+    ".ruff_cache",
+    ".tox",
+    ".nox",
+    ".venv",
+    "venv",
+    "env",
+    ".env",
+    "node_modules",
+    "site-packages",
+    "dist",
+    "build",
+    "target",
+    ".idea",
+    ".vscode",
+    ".cache",
+    "__pypackages__",
+    ".gradle",
+}
+
+
+def rglob(root, pattern="*", skip_dirs=None):
+    """Path.rglob replacement built on os.scandir.
+
+    Recursively matches `pattern` (fnmatch syntax) below `root`, skipping
+    symlinked files and directories and common heavy directories (.git,
+    __pycache__, node_modules, venvs, caches, ...). Never follows symlinks.
+    """
+    if skip_dirs is None:
+        skip_dirs = _RGLIB_SKIP_DIRS
+    root = Path(root)
+    if "/" in pattern:
+        # slashed patterns: delegate to pathlib (rare; equivalent semantics)
+        return root.rglob(pattern)
+    out = []
+
+    def _walk(base):
+        try:
+            with os.scandir(base) as it:
+                entries = list(it)
+        except OSError:
+            return
+        for entry in entries:
+            if entry.is_symlink():
+                continue
+            if entry.is_dir(follow_symlinks=False) and entry.name not in skip_dirs:
+                _walk(entry.path)
+            if fnmatchcase(entry.name, pattern):
+                out.append(Path(entry.path))
+
+    _walk(str(root))
+    return out
+
 
 try:
     import py7zr  # type: ignore
@@ -57,12 +119,11 @@ try:
 except ImportError:  # pragma: no cover
     pyodbc = None
 
-log = logging.getLogger("merged")
-
 
 def _setup_logging(verbose: bool = False) -> None:
-    logging.basicConfig(
-        level=logging.DEBUG if verbose else logging.INFO, format="%(asctime)s [%(levelname)s] %(message)s"
+    logger.remove()
+    logger.add(
+        sys.stderr, level="DEBUG" if verbose else "INFO", format="{time:YYYY-MM-DD HH:mm:ss,SSS} [{level}] {message}"
     )
 
 
@@ -526,7 +587,7 @@ def _mdb_convert(
                                 fh.write(json.dumps(obj, ensure_ascii=False, default=str))
                         fh.write("\n    ]")
                     except Exception as exc:
-                        log.warning("Table %s in %s failed: %s", tbl, src_path, exc)
+                        logger.warning("Table {} in {} failed: {}", tbl, src_path, exc)
                         fh.write(f'    {json.dumps(tbl)}: {{"_error": {json.dumps(str(exc))}}}')
                     fh.write(",\n" if idx < len(names) - 1 else "\n")
                 fh.write("  }\n}\n")
@@ -538,7 +599,7 @@ def _mdb_convert(
             except Exception:
                 pass
     except Exception as exc:
-        log.debug("Failure on %s:\n%s", src_path, traceback.format_exc(limit=3))
+        logger.debug("Failure on {}:\n{}", src_path, traceback.format_exc(limit=3))
         return str(src_path), False, f"{type(exc).__name__}: {exc}"
 
 
@@ -562,17 +623,17 @@ def _mdb_collect(paths: Sequence[str]) -> list[Path]:
             if p.suffix.lower() in MDB_EXTS:
                 add(p)
             else:
-                log.warning("Skipping non-MDB file: %s", p)
+                logger.warning("Skipping non-MDB file: {}", p)
         elif p.is_dir():
             for ext in MDB_EXTS:
-                for f in p.rglob(f"*{ext}"):
+                for f in rglob(p, f"*{ext}"):
                     if f.is_file():
                         add(f)
-                for f in p.rglob(f"*{ext.upper()}"):
+                for f in rglob(p, f"*{ext.upper()}"):
                     if f.is_file():
                         add(f)
         else:
-            log.warning("Path does not exist: %s", p)
+            logger.warning("Path does not exist: {}", p)
     return out
 
 
@@ -581,7 +642,7 @@ def cmd_mdb_to_json(args: argparse.Namespace) -> int:
     inputs = args.inputs or ["."]
     files = _mdb_collect(inputs)
     if not files:
-        log.error("No .mdb/.accdb files found in: %s", inputs)
+        logger.error("No .mdb/.accdb files found in: {}", inputs)
         return 2
 
     print(f"Found {len(files)} MDB file(s). Using {args.workers} workers.")
@@ -613,9 +674,9 @@ def cmd_mdb_to_json(args: argparse.Namespace) -> int:
                     print(f"[{done}/{total}] OK   {src} — {msg}")
                 else:
                     fail += 1
-                    log.error("[%d/%d] FAIL %s — %s", done, total, src, msg)
+                    logger.error("[{}/{}] FAIL {} — {}", done, total, src, msg)
     except KeyboardInterrupt:
-        log.warning("Interrupted by user.")
+        logger.warning("Interrupted by user.")
         return 130
     print(f"Done. Successes: {ok}, Failures: {fail}, Total: {total}")
     return 0 if fail == 0 else 1
@@ -883,7 +944,7 @@ def _convert_sql_file(job: SqlJob, encoding: str, strict: bool) -> SqlResult:
                     except (ValueError, TypeError) as exc:
                         if strict:
                             raise
-                        log.warning("Skipping malformed INSERT in %s: %s", src, exc)
+                        logger.warning("Skipping malformed INSERT in {}: {}", src, exc)
                 out.flush()
                 os.fsync(out.fileno())
             tmp.replace(dst)
@@ -908,18 +969,18 @@ def _collect_sql_inputs(paths: Sequence[Path]) -> list[Path]:
                 if root.suffix.lower() == ".sql":
                     seen.add(root.resolve())
                 else:
-                    log.warning("Skipping non-SQL file: %s", root)
+                    logger.warning("Skipping non-SQL file: {}", root)
             elif root.is_dir():
-                for f in root.rglob("*"):
+                for f in rglob(root, "*"):
                     try:
                         if f.is_file() and f.suffix.lower() == ".sql":
                             seen.add(f.resolve())
                     except OSError as exc:
-                        log.warning("Cannot inspect %s: %s", f, exc)
+                        logger.warning("Cannot inspect {}: {}", f, exc)
             else:
-                log.warning("Input does not exist or is inaccessible: %s", root)
+                logger.warning("Input does not exist or is inaccessible: {}", root)
         except OSError as exc:
-            log.warning("Cannot inspect input %s: %s", root, exc)
+            logger.warning("Cannot inspect input {}: {}", root, exc)
     return sorted(seen)
 
 
@@ -934,7 +995,7 @@ def cmd_sql_to_json(args: argparse.Namespace) -> int:
     _setup_logging(False)
     files = _collect_sql_inputs(args.inputs)
     if not files:
-        log.error("No .sql files found.")
+        logger.error("No .sql files found.")
         return 2
 
     outdir = args.output_dir.resolve() if args.output_dir else None
@@ -949,7 +1010,7 @@ def cmd_sql_to_json(args: argparse.Namespace) -> int:
         for res in pool.imap_unordered(_convert_sql_file_star, tasks, chunksize=chunksize):
             if res.error is not None:
                 fails += 1
-                log.error("%s: %s", res.source, res.error)
+                logger.error("{}: {}", res.source, res.error)
             else:
                 total_rows += res.rows
                 print(f"{res.source} -> {res.destination} ({res.rows} rows)")

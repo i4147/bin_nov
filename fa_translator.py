@@ -42,20 +42,21 @@ fatrans.py -> lookup --dict /sdcard/isaac/dic.json --no-fzf fztrans.py
 """
 
 from __future__ import annotations
-
 import argparse
+from concurrent.futures import ProcessPoolExecutor, ThreadPoolExecutor, as_completed
+from difflib import get_close_matches
 import json
-import logging
 import os
+from pathlib import Path
 import re
 import shutil
 import subprocess
 import sys
 import time
-from concurrent.futures import ProcessPoolExecutor, ThreadPoolExecutor, as_completed
-from difflib import get_close_matches
-from pathlib import Path
 from typing import Any, Iterable, Optional, Sequence
+
+from loguru import logger
+
 
 try:
     from deep_translator import GoogleTranslator
@@ -100,15 +101,10 @@ try:
 except ImportError:  # pragma: no cover - platform dependent
     _HAVE_READLINE = False
 
-log = logging.getLogger("merged_translator")
-
 
 def setup_logging(verbose: bool = False) -> None:
-    logging.basicConfig(
-        level=logging.DEBUG if verbose else logging.INFO,
-        format="%(asctime)s [%(levelname)s] %(message)s",
-        datefmt="%H:%M:%S",
-    )
+    logger.remove()
+    logger.add(sys.stderr, level="DEBUG" if verbose else "INFO", format="{time:HH:mm:SS} [{level}] {message}")
 
 
 PERSIAN_RE = re.compile(r"[\u0600-\u06FF\u0750-\u077F\u08A0-\u08FF\uFB50-\uFDFF\uFE70-\uFEFF]")
@@ -146,7 +142,7 @@ def translate_google(
             if result:
                 return result
         except Exception as exc:  # noqa: BLE001 - we retry on any failure
-            log.warning("google translate failed for %r (attempt %d/%d): %s", text[:40], attempt + 1, retries, exc)
+            logger.warning("google translate failed for {} (attempt {}/{}): {}", text[:40], attempt + 1, retries, exc)
             if attempt < retries - 1:
                 time.sleep(delay)
     return None
@@ -164,7 +160,7 @@ def translate_pypackage(
             if result:
                 return result
         except Exception as exc:  # noqa: BLE001
-            log.warning("translate-package failed for %r (attempt %d/%d): %s", text[:40], attempt + 1, retries, exc)
+            logger.warning("translate-package failed for {} (attempt {}/{}): {}", text[:40], attempt + 1, retries, exc)
             if attempt < retries - 1:
                 time.sleep(delay)
     return None
@@ -210,7 +206,7 @@ def _translate_item(item: tuple[str, str, str, str, int, float]) -> tuple[str, O
         backend = get_backend(backend_name)
         result = backend(text, source=source, target=target, retries=retries, delay=delay)
     except Exception as exc:  # noqa: BLE001 - don't kill the whole pool
-        log.warning("worker error for %r: %s", text[:40], exc)
+        logger.warning("worker error for {}: {}", text[:40], exc)
         result = None
     return text, result
 
@@ -242,13 +238,13 @@ def split_into_chunks(lines: list[str], max_chars: int) -> list[tuple[int, int, 
 def cmd_file(args: argparse.Namespace) -> int:
     input_path = Path(args.input)
     if not input_path.is_file():
-        log.error("Input file not found: %s", input_path)
+        logger.error("Input file not found: {}", input_path)
         return 1
 
     try:
         raw_lines = input_path.read_text(encoding="utf-8").splitlines()
     except Exception as exc:  # noqa: BLE001
-        log.error("Error reading %s: %s", input_path, exc)
+        logger.error("Error reading {}: {}", input_path, exc)
         return 1
 
     lines = [ln.strip() for ln in raw_lines if ln.strip()]
@@ -290,7 +286,7 @@ def cmd_file(args: argparse.Namespace) -> int:
                 try:
                     results.append(fut.result())
                 except Exception as exc:  # noqa: BLE001
-                    log.error("Unexpected worker error: %s", exc)
+                    logger.error("Unexpected worker error: {}", exc)
                     results.append(("", None))
                 if args.progress and (i % 5 == 0 or i == len(futures)):
                     print(f"  progress: {i}/{len(futures)}")
@@ -313,10 +309,10 @@ def cmd_file(args: argparse.Namespace) -> int:
                 if i < len(dst_lines):
                     translations[src_line] = dst_lines[i]
                 else:
-                    log.error("Line-count mismatch in chunk, missing translation for: %s", src_line[:50])
+                    logger.error("Line-count mismatch in chunk, missing translation for: {}", src_line[:50])
 
     if not translations:
-        log.error("No translations were produced.")
+        logger.error("No translations were produced.")
         return 1
 
     output_path = Path(args.output) if args.output else input_path.with_suffix(".json")
@@ -340,7 +336,7 @@ def cmd_file(args: argparse.Namespace) -> int:
         save_json(payload, output_path)
         print(f"Saved {len(translations)} translations to {output_path.name}")
     except Exception as exc:  # noqa: BLE001
-        log.error("Error saving JSON: %s", exc)
+        logger.error("Error saving JSON: {}", exc)
 
     if args.in_place:
         try:
@@ -348,7 +344,7 @@ def cmd_file(args: argparse.Namespace) -> int:
             input_path.write_text("\n".join(out_lines) + "\n", encoding="utf-8")
             print(f"Updated {input_path.name}")
         except Exception as exc:  # noqa: BLE001
-            log.error("Error updating input file: %s", exc)
+            logger.error("Error updating input file: {}", exc)
             return 1
 
     return 0
@@ -357,7 +353,7 @@ def cmd_file(args: argparse.Namespace) -> int:
 def cmd_words(args: argparse.Namespace) -> int:
     input_path = Path(args.input)
     if not input_path.is_file():
-        log.error("Input file not found: %s", input_path)
+        logger.error("Input file not found: {}", input_path)
         return 1
 
     output_path = Path(args.output)
@@ -385,7 +381,7 @@ def cmd_words(args: argparse.Namespace) -> int:
             existing = load_json_dict(output_path)
             print(f"Loaded {len(existing)} existing translations from {output_path}")
         except Exception as exc:  # noqa: BLE001
-            log.warning("Could not load existing %s: %s", output_path, exc)
+            logger.warning("Could not load existing {}: {}", output_path, exc)
 
     pending = [w for w in words if w not in existing]
     print(f"{len(pending)} to translate (skipping {len(words) - len(pending)} already translated)")
@@ -407,7 +403,7 @@ def cmd_words(args: argparse.Namespace) -> int:
                 try:
                     word, trans = fut.result()
                 except Exception as exc:  # noqa: BLE001
-                    log.error("Worker error: %s", exc)
+                    logger.error("Worker error: {}", exc)
                     progress.update(1)
                     continue
 
@@ -417,16 +413,16 @@ def cmd_words(args: argparse.Namespace) -> int:
                     print(f"{word} → {trans}")
                     saved_count += 1
                 else:
-                    log.error("Could not translate: %s", word)
+                    logger.error("Could not translate: {}", word)
 
                 progress.update(1)
 
                 if args.save_every and saved_count and (saved_count % args.save_every == 0):
                     try:
                         save_json(results, output_path)
-                        log.info("Checkpoint: saved %d entries", len(results))
+                        logger.info("Checkpoint: saved {} entries", len(results))
                     except Exception as exc:  # noqa: BLE001
-                        log.error("Checkpoint save failed: %s", exc)
+                        logger.error("Checkpoint save failed: {}", exc)
     except KeyboardInterrupt:
         print("Interrupted by user. Saving progress...")
     finally:
@@ -435,12 +431,12 @@ def cmd_words(args: argparse.Namespace) -> int:
             save_json(results, output_path)
             print(f"Saved {len(results)} entries to {output_path}")
         except Exception as exc:  # noqa: BLE001
-            log.error("Error saving results: %s", exc)
+            logger.error("Error saving results: {}", exc)
             return 1
 
     failures = len(pending) - saved_count
     if failures:
-        log.warning("%d entr(ies) failed.", failures)
+        logger.warning("{} entr(ies) failed.", failures)
     return 0
 
 
@@ -460,12 +456,12 @@ def _setup_readline(candidates: list[str]) -> None:
 
 def _load_dictionary(path: Path) -> tuple[dict[str, str], dict[str, str]]:
     if not path.exists():
-        log.error("Dictionary file not found: %s", path)
+        logger.error("Dictionary file not found: {}", path)
         sys.exit(1)
     try:
         fwd = load_json_dict(path)
     except Exception as exc:  # noqa: BLE001
-        log.error("Error loading dictionary: %s", exc)
+        logger.error("Error loading dictionary: {}", exc)
         sys.exit(1)
     rev = {v: k for k, v in fwd.items()}
     return fwd, rev
@@ -487,7 +483,7 @@ def _fzf_select(candidates: Iterable[str], prompt: str = "Select word: ") -> Opt
             check=False,
         )
     except Exception as exc:  # noqa: BLE001
-        log.error("fzf execution error: %s", exc)
+        logger.error("fzf execution error: {}", exc)
         return None
     out = proc.stdout.strip()
     return out or None

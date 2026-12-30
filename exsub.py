@@ -1,11 +1,10 @@
 #!/data/data/com.termux/files/usr/bin/env python
 from __future__ import annotations
-
 import argparse
-import multiprocessing
-import re
 from functools import partial
+import multiprocessing
 from pathlib import Path
+import re
 
 import cv2
 import numpy as np

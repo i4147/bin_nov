@@ -45,15 +45,85 @@ beautifulsoup4 loguru Everything else uses the standard library only.
 """
 
 from __future__ import annotations
-
 import argparse
+from dataclasses import dataclass
+from fnmatch import fnmatchcase
 import json
+from multiprocessing import Pool
+import os
+from pathlib import Path
 import re
 import sys
-from dataclasses import dataclass
-from multiprocessing import Pool
-from pathlib import Path
 from typing import Iterable, Iterator, Sequence
+
+import bs4
+from bs4 import BeautifulSoup
+import loguru
+from loguru import logger
+import requests
+from requests.adapters import HTTPAdapter
+from urllib3.util.retry import Retry
+
+
+_RGLIB_SKIP_DIRS = {
+    ".git",
+    ".hg",
+    ".svn",
+    "__pycache__",
+    ".mypy_cache",
+    ".pytest_cache",
+    ".ruff_cache",
+    ".tox",
+    ".nox",
+    ".venv",
+    "venv",
+    "env",
+    ".env",
+    "node_modules",
+    "site-packages",
+    "dist",
+    "build",
+    "target",
+    ".idea",
+    ".vscode",
+    ".cache",
+    "__pypackages__",
+    ".gradle",
+}
+
+
+def rglob(root, pattern="*", skip_dirs=None):
+    """Path.rglob replacement built on os.scandir.
+
+    Recursively matches `pattern` (fnmatch syntax) below `root`, skipping
+    symlinked files and directories and common heavy directories (.git,
+    __pycache__, node_modules, venvs, caches, ...). Never follows symlinks.
+    """
+    if skip_dirs is None:
+        skip_dirs = _RGLIB_SKIP_DIRS
+    root = Path(root)
+    if "/" in pattern:
+        # slashed patterns: delegate to pathlib (rare; equivalent semantics)
+        return root.rglob(pattern)
+    out = []
+
+    def _walk(base):
+        try:
+            with os.scandir(base) as it:
+                entries = list(it)
+        except OSError:
+            return
+        for entry in entries:
+            if entry.is_symlink():
+                continue
+            if entry.is_dir(follow_symlinks=False) and entry.name not in skip_dirs:
+                _walk(entry.path)
+            if fnmatchcase(entry.name, pattern):
+                out.append(Path(entry.path))
+
+    _walk(str(root))
+    return out
+
 
 SOURCE_CODE_EXTS: frozenset[str] = frozenset({".py", ".h", ".c", ".cpp", ".cc", ".cxx", ".hh", ".hpp", ".hxx"})
 
@@ -137,7 +207,7 @@ def normalize_exts(exts: Iterable[str]) -> frozenset[str]:
 
 def _head_collect(root: Path, exts: frozenset[str], n_lines: int, skip: Path) -> list[str]:
     out: list[str] = []
-    for path in root.rglob("*"):
+    for path in rglob(root, "*"):
         if not path.is_file() or path.suffix not in exts:
             continue
         try:
@@ -234,7 +304,7 @@ def _collect_md_targets(roots: Sequence[Path], wide: bool) -> list[Path]:
         if root.is_file():
             targets.append(root)
             continue
-        for p in root.rglob("*"):
+        for p in rglob(root, "*"):
             if not p.is_file():
                 continue
             if wide:
@@ -352,7 +422,7 @@ def _collect_snips_targets(roots: Sequence[Path], exts: frozenset[str]) -> list[
             continue
         if not root.is_dir():
             continue
-        for p in root.rglob("*"):
+        for p in rglob(root, "*"):
             if p.is_file() and ".git" not in p.parts and not p.is_symlink() and p.suffix in exts:
                 targets.append(p)
     return targets
@@ -461,7 +531,7 @@ def _collect_pytext_targets(roots: Sequence[Path]) -> list[Path]:
             if _is_pytext_target(root):
                 found.add(root)
         elif root.is_dir():
-            for p in root.rglob("*"):
+            for p in rglob(root, "*"):
                 if p.is_file() and _is_pytext_target(p):
                     found.add(p)
     return sorted(found)
@@ -573,9 +643,6 @@ class CodeBlock:
 
 class HtmlCodeExtractor:
     def __init__(self, retries: int = 3, timeout: int = 10) -> None:
-        import requests
-        from requests.adapters import HTTPAdapter
-        from urllib3.util.retry import Retry
 
         self.session = requests.Session()
         retry = Retry(total=retries, backoff_factor=1)
@@ -585,7 +652,6 @@ class HtmlCodeExtractor:
         self.timeout = timeout
 
     def fetch(self, url: str) -> str | None:
-        from loguru import logger
 
         try:
             r = self.session.get(url, timeout=self.timeout)
@@ -599,7 +665,6 @@ class HtmlCodeExtractor:
         self.session.close()
 
     def extract_from_html(self, html: str, source: str) -> list[CodeBlock]:
-        from bs4 import BeautifulSoup
 
         soup = BeautifulSoup(html, "html.parser")
         blocks: list[CodeBlock] = []
@@ -714,7 +779,6 @@ class HtmlExtractorSink:
         self.extractor = HtmlCodeExtractor()
 
     def process_file(self, path: Path) -> int:
-        from loguru import logger
 
         path = Path(path)
         if path.suffix.lower() != ".html":
@@ -731,7 +795,6 @@ class HtmlExtractorSink:
             return 0
 
     def process_url(self, url: str) -> int:
-        from loguru import logger
 
         try:
             html = self.extractor.fetch(url)
@@ -769,7 +832,7 @@ class HtmlExtractorSink:
 
 
 def _collect_html_files(root: Path) -> list[str]:
-    return [str(p) for p in root.rglob("*.html")]
+    return [str(p) for p in rglob(root, "*.html")]
 
 
 def _html_file_worker(pair: tuple[str, str]) -> int:
@@ -801,9 +864,7 @@ def _html_run_multi(files: Sequence[str], output_dir: Path, workers: int) -> int
 
 def cmd_html(args: argparse.Namespace) -> int:
     try:
-        import bs4  # noqa: F401
-        import loguru  # noqa: F401
-        import requests  # noqa: F401
+        pass
     except ImportError as exc:
         print(f"html subcommand requires: requests, beautifulsoup4, loguru ({exc})", file=sys.stderr)
         return 2

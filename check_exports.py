@@ -6,6 +6,7 @@ from pathlib import Path
 
 from loguru import logger
 
+
 CATEGORIES = ("functions", "classes", "constants")
 
 DEFAULT_SKIP = {"functions": {"main"}, "classes": set(), "constants": {"R", "T", "V"}}

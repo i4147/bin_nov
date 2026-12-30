@@ -1,13 +1,16 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""Apply tspack-first fallback refactors to i4147/bin_nov scripts.
+"""
+Apply tspack-first fallback refactors to i4147/bin_nov scripts.
 
-Each edit is an exact old->new replacement; the script asserts the old text
-occurs exactly once, so a mismatch is reported and skipped instead of
-corrupting a file.
+Each edit is an exact old->new replacement; the script asserts the old
+text occurs exactly once, so a mismatch is reported and skipped
+instead of corrupting a file.
+
 """
 
 from pathlib import Path
 import sys
+
 
 ROOT = Path.home() / "bin"
 

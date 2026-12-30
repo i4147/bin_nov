@@ -60,13 +60,14 @@ import functools
 import io
 import multiprocessing as mp
 import os
+from pathlib import Path
 import re
 import sys
 import tempfile
 import tokenize as _tokenize
-from pathlib import Path
 
 import libcst as cst
+
 
 DOC_TH1 = '"""'  # editor: """
 DOC_TH2 = "'''"  # editor: '''

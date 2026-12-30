@@ -1,14 +1,14 @@
 #!/data/data/com.termux/files/usr/bin/env python
 from __future__ import annotations
-
 import argparse
+from datetime import datetime
+from pathlib import Path
 import subprocess
 import sys
-from datetime import datetime
-from typing import TYPE_CHECKING
-from pathlib import Path
-from typing import Literal, Protocol
-from typing import Any, Sequence
+from typing import TYPE_CHECKING, Any, Literal, Protocol, Sequence
+
+from dulwich.refs import Ref as _Ref
+
 
 try:
     import git as gitpython
@@ -412,8 +412,6 @@ class DulwichBackend:
 
     def current_branch(self) -> str | None:
         try:
-            from dulwich.refs import Ref as _Ref
-
             ref = self._repo.refs.read_ref(_Ref(b"HEAD"))
             if ref is not None and ref.startswith(b"ref: "):
                 return ref[5:].decode().removeprefix("refs/heads/")

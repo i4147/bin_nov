@@ -1,11 +1,10 @@
 #!/data/data/com.termux/files/usr/bin/env python
 from __future__ import annotations
-
 from multiprocessing import get_context
 from pathlib import Path
 
-import pdfplumber
 from fastwalk import walk_files
+import pdfplumber
 
 
 def process_file(path) -> None:

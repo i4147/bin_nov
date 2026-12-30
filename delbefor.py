@@ -1,10 +1,10 @@
 #!/data/data/com.termux/files/usr/bin/env python
 from __future__ import annotations
-
-import sys
 from pathlib import Path
+import sys
 
 from dh import read_lines
+
 
 THRESHOLD = 1048576
 if __name__ == "__main__":

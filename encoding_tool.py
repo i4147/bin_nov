@@ -10,15 +10,80 @@ Examples -------- python3 encoding_tool.py to-utf8 legacy/ python3 encoding_tool
 """
 
 from __future__ import annotations
-
 import argparse
-import html
-import re
-import sys
 from collections.abc import Sequence
 from concurrent.futures import ProcessPoolExecutor
+from fnmatch import fnmatchcase
+import html
+import os
 from pathlib import Path
+import re
+import sys
 from typing import TYPE_CHECKING, Any
+
+import chardet
+from dh import MAX_WORKERS, atomic_write, is_binary
+
+
+_RGLIB_SKIP_DIRS = {
+    ".git",
+    ".hg",
+    ".svn",
+    "__pycache__",
+    ".mypy_cache",
+    ".pytest_cache",
+    ".ruff_cache",
+    ".tox",
+    ".nox",
+    ".venv",
+    "venv",
+    "env",
+    ".env",
+    "node_modules",
+    "site-packages",
+    "dist",
+    "build",
+    "target",
+    ".idea",
+    ".vscode",
+    ".cache",
+    "__pypackages__",
+    ".gradle",
+}
+
+
+def rglob(root, pattern="*", skip_dirs=None):
+    """Path.rglob replacement built on os.scandir.
+
+    Recursively matches `pattern` (fnmatch syntax) below `root`, skipping
+    symlinked files and directories and common heavy directories (.git,
+    __pycache__, node_modules, venvs, caches, ...). Never follows symlinks.
+    """
+    if skip_dirs is None:
+        skip_dirs = _RGLIB_SKIP_DIRS
+    root = Path(root)
+    if "/" in pattern:
+        # slashed patterns: delegate to pathlib (rare; equivalent semantics)
+        return root.rglob(pattern)
+    out = []
+
+    def _walk(base):
+        try:
+            with os.scandir(base) as it:
+                entries = list(it)
+        except OSError:
+            return
+        for entry in entries:
+            if entry.is_symlink():
+                continue
+            if entry.is_dir(follow_symlinks=False) and entry.name not in skip_dirs:
+                _walk(entry.path)
+            if fnmatchcase(entry.name, pattern):
+                out.append(Path(entry.path))
+
+    _walk(str(root))
+    return out
+
 
 SAMPLE_SIZE: int = 100_000
 COMMON_ENCODINGS: tuple[str, ...] = (
@@ -70,8 +135,6 @@ def detect_encoding(data: bytes) -> str | None:
     except UnicodeDecodeError:
         pass
     try:
-        import chardet
-
         guess: object = chardet.detect(data[:SAMPLE_SIZE]).get("encoding")
         if isinstance(guess, str) and guess:
             return guess
@@ -83,7 +146,6 @@ def detect_encoding(data: bytes) -> str | None:
 
 def convert_one(job: tuple[Path, str | None, bool]) -> tuple[Path, str]:
     """Convert one file to UTF-8 in place; return (path, status line)."""
-    from dh import atomic_write, is_binary
 
     path, source_encoding, dry_run = job
     try:
@@ -115,7 +177,7 @@ def collect_files(inputs: Sequence[Path]) -> list[Path]:
         if root.is_file():
             found.add(root)
         elif root.is_dir():
-            found.update(p for p in root.rglob("*") if p.is_file() and ".git" not in p.parts)
+            found.update(p for p in rglob(root, "*") if p.is_file() and ".git" not in p.parts)
     return sorted(found)
 
 
@@ -139,7 +201,6 @@ def cmd_to_utf8(args: argparse.Namespace) -> int:
 
 def cmd_probe(args: argparse.Namespace) -> int:
     """List encodings that can decode a file (optionally write UTF-8)."""
-    from dh import atomic_write
 
     data: bytes = args.file.read_bytes()
     candidates: list[str] = strict_decodings(data)
@@ -191,8 +252,6 @@ UNESCAPE_KINDS: dict[str, Any] = {
 def cmd_unescape(args: argparse.Namespace) -> int:
     """Decode escape sequences / HTML entities in place (or to stdout)."""
 
-    from dh import atomic_write
-
     decoder = UNESCAPE_KINDS[args.kind]
     for path in args.files:
         if not path.is_file():
@@ -209,8 +268,6 @@ def cmd_unescape(args: argparse.Namespace) -> int:
 
 def build_parser() -> argparse.ArgumentParser:
     """Create the command-line parser."""
-
-    from dh import MAX_WORKERS
 
     parser = argparse.ArgumentParser(description="Encoding detection, UTF-8 conversion and unescaping.")
     sub = parser.add_subparsers(dest="command", required=True)

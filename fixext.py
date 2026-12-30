@@ -11,13 +11,12 @@ annotations, and a MIME-to-extension mapping table with skip lists.
 """
 
 from __future__ import annotations
-
 import argparse
-import os
-import sys
 from dataclasses import dataclass
 from multiprocessing import Pool
+import os
 from pathlib import Path
+import sys
 from typing import Any, Final
 
 from dh import is_binary, runcmd, unique_path

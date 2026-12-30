@@ -18,12 +18,78 @@ Command-line script:
 """
 
 from __future__ import annotations
-
 import argparse
-import shutil
-import sys
+from fnmatch import fnmatchcase
+import os
 from pathlib import Path
+import platform
+import shutil
+import site
+import sys
 from typing import TYPE_CHECKING
+
+from loguru import logger
+from packaging.tags import sys_tags
+
+
+_RGLIB_SKIP_DIRS = {
+    ".git",
+    ".hg",
+    ".svn",
+    "__pycache__",
+    ".mypy_cache",
+    ".pytest_cache",
+    ".ruff_cache",
+    ".tox",
+    ".nox",
+    ".venv",
+    "venv",
+    "env",
+    ".env",
+    "node_modules",
+    "site-packages",
+    "dist",
+    "build",
+    "target",
+    ".idea",
+    ".vscode",
+    ".cache",
+    "__pypackages__",
+    ".gradle",
+}
+
+
+def rglob(root, pattern="*", skip_dirs=None):
+    """Path.rglob replacement built on os.scandir.
+
+    Recursively matches `pattern` (fnmatch syntax) below `root`, skipping
+    symlinked files and directories and common heavy directories (.git,
+    __pycache__, node_modules, venvs, caches, ...). Never follows symlinks.
+    """
+    if skip_dirs is None:
+        skip_dirs = _RGLIB_SKIP_DIRS
+    root = Path(root)
+    if "/" in pattern:
+        # slashed patterns: delegate to pathlib (rare; equivalent semantics)
+        return root.rglob(pattern)
+    out = []
+
+    def _walk(base):
+        try:
+            with os.scandir(base) as it:
+                entries = list(it)
+        except OSError:
+            return
+        for entry in entries:
+            if entry.is_symlink():
+                continue
+            if entry.is_dir(follow_symlinks=False) and entry.name not in skip_dirs:
+                _walk(entry.path)
+            if fnmatchcase(entry.name, pattern):
+                out.append(Path(entry.path))
+
+    _walk(str(root))
+    return out
 
 
 class PackageRepacker:
@@ -34,7 +100,6 @@ class PackageRepacker:
         self.found_site_packages: list[Path] = []
 
     def find_site_packages_dirs(self) -> list[Path]:
-        from loguru import logger
 
         site_packages_dirs = []
         search_paths = [Path.cwd()]
@@ -44,7 +109,7 @@ class PackageRepacker:
                 continue
             try:
                 for pattern in venv_patterns:
-                    for venv_dir in search_path.rglob(pattern):
+                    for venv_dir in rglob(search_path, pattern):
                         if venv_dir.is_dir():
                             possible_paths = [
                                 venv_dir / "lib" / "python*" / "site-packages",
@@ -57,11 +122,11 @@ class PackageRepacker:
                                         if site_pkg not in site_packages_dirs:
                                             site_packages_dirs.append(site_pkg)
                                             print("Found virtualenv site-packages: %s", site_pkg)
-                for site_pkg in search_path.rglob("site-packages"):
+                for site_pkg in rglob(search_path, "site-packages"):
                     if site_pkg.is_dir() and site_pkg not in site_packages_dirs:
                         site_packages_dirs.append(site_pkg)
                         print("Found site-packages: %s", site_pkg)
-                for dist_pkg in search_path.rglob("dist-packages"):
+                for dist_pkg in rglob(search_path, "dist-packages"):
                     if dist_pkg.is_dir() and dist_pkg not in site_packages_dirs:
                         site_packages_dirs.append(dist_pkg)
                         print("Found dist-packages: %s", dist_pkg)
@@ -73,7 +138,6 @@ class PackageRepacker:
         return unique_dirs
 
     def get_package_info_from_dist_info(self, dist_info_dir: Path) -> dict:
-        from loguru import logger
 
         metadata = {
             "name": dist_info_dir.name.split("-")[0],
@@ -112,8 +176,6 @@ class PackageRepacker:
         is_pure_python: bool,
     ) -> Path | None:
 
-        from loguru import logger
-
         version = metadata["version"] or "0.0.0"
         if is_pure_python:
             python_tag = "py3"
@@ -124,8 +186,6 @@ class PackageRepacker:
             print("Detected C extensions for %s; generating platform-specific tags.", package_name)
             root_is_purelib = "false"
             try:
-                from packaging.tags import sys_tags
-
                 best_tag = next(sys_tags())
                 python_tag = best_tag.interpreter
                 abi_tag = best_tag.abi
@@ -134,7 +194,6 @@ class PackageRepacker:
             except ImportError:
                 logger.warning("`packaging` library not found. (Install with: pip install packaging)")
                 logger.warning("Falling back to best-guess tags based on current system.")
-                import platform
 
                 python_ver = sys.version_info
                 python_tag = f"cp{python_ver.major}{python_ver.minor}"
@@ -182,7 +241,6 @@ class PackageRepacker:
         return wheel_dir
 
     def copy_package_files(self, dist_info_dir: Path, site_packages_path: Path, output_dir: Path) -> bool:
-        from loguru import logger
 
         try:
             record_file = dist_info_dir / "RECORD"
@@ -248,8 +306,6 @@ class PackageRepacker:
 
 def main() -> int:
 
-    from loguru import logger
-
     parser = argparse.ArgumentParser(description="Automatically find and copy Python packages to a wheel structure")
     parser.add_argument("--output", "-o", default="~/tmp/repack", help="Output directory (default: ~/tmp/repack)")
     parser.add_argument("--verbose", "-v", action="store_true", help="Enable verbose output")
@@ -262,8 +318,6 @@ def main() -> int:
     try:
         repacker = PackageRepacker(output_base=args.output)
         if args.skip_scan:
-            import site
-
             current_site_packages = site.getsitepackages()
             user_site = site.getusersitepackages()
             if user_site:

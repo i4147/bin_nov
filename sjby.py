@@ -12,16 +12,15 @@ Examples:
 """
 
 from __future__ import annotations
-
 import json
-import sys
 from pathlib import Path
+import sys
 from typing import TYPE_CHECKING, Any, Callable
+
+from dh import atomic_write
 
 
 def main() -> None:
-
-    from dh import atomic_write
 
     args = sys.argv[1:]
     verbose = False

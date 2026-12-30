@@ -21,28 +21,29 @@ Command-line script:
 """
 
 from __future__ import annotations
-
 import argparse
-import re
-import sys
 from collections.abc import Sequence
 from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
+import re
+import sys
 from typing import TYPE_CHECKING
+
+from dh import MAX_WORKERS, atomic_write
+import pymupdf
+
 
 MERGED_NAME: str = "merged.pdf"
 UNSAFE: re.Pattern[str] = re.compile(r"[^A-Za-z0-9._-]+")
 
 
 def count_pages(pdf_path: Path) -> int:
-    import pymupdf
 
     with pymupdf.open(pdf_path) as document:
         return len(document)
 
 
 def extract_one_page(job: tuple[str, int]) -> str:
-    import pymupdf
 
     pdf_name, page_number = job
     with pymupdf.open(pdf_name) as document:
@@ -56,7 +57,6 @@ def safe_name(value: str, fallback: str) -> str:
 
 
 def is_readable(path: Path) -> bool:
-    import pymupdf
 
     try:
         with pymupdf.open(path) as document:
@@ -71,7 +71,6 @@ def chunked(items: Sequence[int], parts: int) -> list[list[int]]:
 
 
 def split_one_page(job: tuple[str, int, str]) -> str:
-    import pymupdf
 
     pdf_name, page_number, target = job
     with pymupdf.open(pdf_name) as source, pymupdf.open() as output:
@@ -81,7 +80,6 @@ def split_one_page(job: tuple[str, int, str]) -> str:
 
 
 def scan_resources(job: tuple[str, int, int]) -> tuple[list[int], list[int]]:
-    import pymupdf
 
     pdf_name, start, end = job
     images: set[int] = set()
@@ -96,8 +94,6 @@ def scan_resources(job: tuple[str, int, int]) -> tuple[list[int], list[int]]:
 
 
 def extract_images(job: tuple[str, list[int], str]) -> int:
-    import pymupdf
-    from dh import atomic_write
 
     pdf_name, xrefs, target = job
     folder = Path(target)
@@ -117,8 +113,6 @@ def extract_images(job: tuple[str, list[int], str]) -> int:
 
 
 def extract_fonts(job: tuple[str, list[int], str]) -> int:
-    import pymupdf
-    from dh import atomic_write
 
     pdf_name, xrefs, target = job
     folder = Path(target)
@@ -137,8 +131,6 @@ def extract_fonts(job: tuple[str, list[int], str]) -> int:
 
 
 def extract_annotation_files(job: tuple[str, int, int, str]) -> int:
-    import pymupdf
-    from dh import atomic_write
 
     pdf_name, start, end, target = job
     folder = Path(target)
@@ -159,8 +151,6 @@ def extract_annotation_files(job: tuple[str, int, int, str]) -> int:
 
 
 def extract_embedded_files(pdf: Path, target: Path) -> int:
-    import pymupdf
-    from dh import atomic_write
 
     saved = 0
     with pymupdf.open(pdf) as document:
@@ -174,7 +164,6 @@ def extract_embedded_files(pdf: Path, target: Path) -> int:
 
 
 def run_per_page(pdf: Path, out_root: Path, pool: ProcessPoolExecutor, jobs: int) -> int:
-    from dh import atomic_write
 
     total = count_pages(pdf)
     width = len(str(total))
@@ -231,7 +220,6 @@ def run_extract(pdf: Path, out_root: Path, pool: ProcessPoolExecutor, jobs: int)
 
 
 def merge_pdfs(pdfs: Sequence[Path], target: Path) -> int:
-    import pymupdf
 
     target.parent.mkdir(parents=True, exist_ok=True)
     with pymupdf.open() as merged:
@@ -243,8 +231,6 @@ def merge_pdfs(pdfs: Sequence[Path], target: Path) -> int:
 
 
 def parse_args(argv: Sequence[str] | None) -> argparse.Namespace:
-
-    from dh import MAX_WORKERS
 
     parser = argparse.ArgumentParser(
         prog="pdftools",
@@ -282,8 +268,6 @@ def parse_args(argv: Sequence[str] | None) -> argparse.Namespace:
 
 
 def main(argv: Sequence[str] | None = None) -> int:
-
-    from dh import MAX_WORKERS
 
     args = parse_args(argv)
     failed = False

@@ -6,16 +6,79 @@ Scan archives in a directory (sizes, integrity, extraction).
 """
 
 from __future__ import annotations
-
 import argparse
+from fnmatch import fnmatchcase
 import gzip
 import json
 import os
+from pathlib import Path
 import struct
 import tarfile
-import zipfile
-from pathlib import Path
 from typing import TYPE_CHECKING
+import zipfile
+
+from dh import fsz
+
+
+_RGLIB_SKIP_DIRS = {
+    ".git",
+    ".hg",
+    ".svn",
+    "__pycache__",
+    ".mypy_cache",
+    ".pytest_cache",
+    ".ruff_cache",
+    ".tox",
+    ".nox",
+    ".venv",
+    "venv",
+    "env",
+    ".env",
+    "node_modules",
+    "site-packages",
+    "dist",
+    "build",
+    "target",
+    ".idea",
+    ".vscode",
+    ".cache",
+    "__pypackages__",
+    ".gradle",
+}
+
+
+def rglob(root, pattern="*", skip_dirs=None):
+    """Path.rglob replacement built on os.scandir.
+
+    Recursively matches `pattern` (fnmatch syntax) below `root`, skipping
+    symlinked files and directories and common heavy directories (.git,
+    __pycache__, node_modules, venvs, caches, ...). Never follows symlinks.
+    """
+    if skip_dirs is None:
+        skip_dirs = _RGLIB_SKIP_DIRS
+    root = Path(root)
+    if "/" in pattern:
+        # slashed patterns: delegate to pathlib (rare; equivalent semantics)
+        return root.rglob(pattern)
+    out = []
+
+    def _walk(base):
+        try:
+            with os.scandir(base) as it:
+                entries = list(it)
+        except OSError:
+            return
+        for entry in entries:
+            if entry.is_symlink():
+                continue
+            if entry.is_dir(follow_symlinks=False) and entry.name not in skip_dirs:
+                _walk(entry.path)
+            if fnmatchcase(entry.name, pattern):
+                out.append(Path(entry.path))
+
+    _walk(str(root))
+    return out
+
 
 try:
     import py7zr
@@ -295,14 +358,13 @@ def extract_archive(path: str | Path, out_dir: str | Path) -> tuple[bool, str]:
 
 
 def scan_directory(target_dir: Path, auto_extract: bool = False, test_integrity: bool = False, verbose: bool = False):
-    from dh import fsz
 
     target = Path(target_dir).resolve()
     print(f"\033[38;5;39mScanning directory recursively:\033[0m {target}")
     if test_integrity:
         print("\033[38;5;82m" + CLI_ART_INTEGRITY + "\033[0m")
     found_archives = []
-    for path in target.rglob("*"):
+    for path in rglob(target, "*"):
         if path.is_file():
             ext, _ = get_archive_type_info(path)
             if ext:
@@ -365,7 +427,7 @@ def main() -> None:
     args = parser.parse_args()
     if args.json:
         target = Path(args.directory).resolve()
-        results = [analyze_archive(p) for p in target.rglob("*") if p.is_file() and get_archive_type_info(p)[0]]
+        results = [analyze_archive(p) for p in rglob(target, "*") if p.is_file() and get_archive_type_info(p)[0]]
         print(json.dumps(results, indent=2))
     else:
         scan_directory(args.directory, args.auto_extract_all, args.test_integrity, args.verbose)

@@ -10,17 +10,19 @@ emptied source directories. --dry-run previews.
 """
 
 from __future__ import annotations
-
 import argparse
-import csv
-import fnmatch
-import shutil
-import sys
 from collections.abc import Iterable, Iterator, Sequence
+import csv
 from dataclasses import dataclass
 from difflib import get_close_matches
+import fnmatch
 from pathlib import Path
+import shutil
+import sys
 from typing import TYPE_CHECKING, Final
+
+from loguru import logger
+
 
 DEFAULT_OUTPUT_ROOT: Final[Path] = Path.home() / "tmp" / "pkgs"
 RECORD_FILENAME: Final[str] = "RECORD"
@@ -66,7 +68,6 @@ def normalize_name(name: str) -> str:
 
 
 def discover_packages(site_packages: Path) -> list[PackageInfo]:
-    from loguru import logger
 
     packages: list[PackageInfo] = []
     for dist_info in site_packages.iterdir():
@@ -98,8 +99,6 @@ def discover_packages(site_packages: Path) -> list[PackageInfo]:
 def select_packages(
     patterns: Sequence[str], packages: Sequence[PackageInfo]
 ) -> tuple[list[PackageInfo], dict[str, list[str]]]:
-
-    from loguru import logger
 
     selected: dict[str, PackageInfo] = {}
     suggestions: dict[str, list[str]] = {}
@@ -144,8 +143,6 @@ def select_packages(
 
 def read_record(record_file: Path, site_packages: Path) -> Iterator[tuple[Path, Path]]:
 
-    from loguru import logger
-
     with record_file.open("r", encoding="utf-8", newline="") as handle:
         reader = csv.reader(handle)
         for row_number, row in enumerate(reader, start=1):
@@ -174,7 +171,6 @@ def is_unlisted_dist_info_file(relative_path: Path) -> bool:
 
 
 def report_missing_file(source: Path) -> None:
-    from loguru import logger
 
     try:
         with MISSING_FILES_REPORT.open("a", encoding="utf-8") as handle:
@@ -195,7 +191,6 @@ def unique_destination(destination: Path) -> Path:
 
 
 def remove_empty_directories(directories: Iterable[Path], *, dry_run: bool) -> int:
-    from loguru import logger
 
     removed = 0
     for directory in sorted(directories, key=lambda path: len(path.parts), reverse=True):
@@ -226,8 +221,6 @@ def move_package(
     overwrite: bool,
     cleanup_empty_dirs: bool,
 ) -> MoveResult:
-
-    from loguru import logger
 
     result = MoveResult(package=package)
     destination_root = output_root / package.canonical_name
@@ -406,8 +399,6 @@ def build_parser() -> argparse.ArgumentParser:
 
 def configure_logging(verbose: bool, log_file: Path | None) -> None:
 
-    from loguru import logger
-
     logger.remove()
     logger.add(
         sys.stderr,
@@ -421,7 +412,6 @@ def configure_logging(verbose: bool, log_file: Path | None) -> None:
 
 
 def main(argv: Sequence[str] | None = None) -> int:
-    from loguru import logger
 
     parser = build_parser()
     args = parser.parse_args(argv)

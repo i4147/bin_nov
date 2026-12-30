@@ -12,11 +12,14 @@ Examples:
 """
 
 from __future__ import annotations
-
 import math
-import sys
 from pathlib import Path
+import sys
 from typing import TYPE_CHECKING, Iterator
+
+from dh import SKIP_DIRS
+import py3langid as langid
+
 
 ROOT = Path.cwd()
 SKIP_EXTS: set[str] = {
@@ -53,7 +56,6 @@ MAGENTA: str = "\033[35m"
 
 
 def walk_files(root: Path) -> Iterator[Path]:
-    from dh import SKIP_DIRS
 
     for path in root.iterdir():
         if path.is_dir():
@@ -89,8 +91,6 @@ def iter_lines(text: str) -> Iterator[tuple[int, str]]:
 
 
 def detect(text: str):
-
-    import py3langid as langid
 
     results = langid.rank(text)
     if not results:

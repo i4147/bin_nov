@@ -1,14 +1,14 @@
 #!/data/data/com.termux/files/usr/bin/env python
+from datetime import datetime
 import importlib.metadata
 import json
+from pathlib import Path
 import signal
 import sys
 import time
-from datetime import datetime
-from pathlib import Path
 
-import requests
 from packaging import version
+import requests
 
 
 class PackageUpdateChecker:

@@ -29,22 +29,30 @@ install tqdm`
 """
 
 from __future__ import annotations
-
 import argparse
+from concurrent.futures import ThreadPoolExecutor, as_completed
 import io
+from multiprocessing import Pool
 import os
+from pathlib import Path
 import shutil
 import subprocess
 import sys
-import zipfile
-from concurrent.futures import ThreadPoolExecutor, as_completed
-from multiprocessing import Pool
-from pathlib import Path
 from typing import Callable, Iterable, Optional
 from urllib.parse import urlparse
+import zipfile
 
-import requests
+from dotenv import load_dotenv
+from dulwich import porcelain
+from dulwich.errors import NotGitRepository
+from dulwich.repo import Repo as DulwichRepo
+from git import GitCommandError, Repo
+from git.exc import InvalidGitRepositoryError
+from github import Github
+from github.GithubException import GithubException, UnknownObjectException
 from loguru import logger
+import requests
+from tqdm import tqdm
 
 
 def _load_repo_list(file_path: Path) -> list[str]:
@@ -95,7 +103,6 @@ def _pool_consume(pool: Pool, jobs: list[tuple[str, object]], result_handler: Ca
 
 
 def _load_dotenv_token(quiet: bool = False) -> Optional[str]:
-    from dotenv import load_dotenv
 
     env_path = Path.home() / ".env"
     if env_path.exists():
@@ -142,8 +149,6 @@ def _gh_size_mb(owner: str, repo: str, token: Optional[str] = None) -> Optional[
 
 
 def _git_clone_one(slug: str, output_dir: Path) -> tuple[str, bool, str]:
-    from git import GitCommandError, Repo
-    from git.exc import InvalidGitRepositoryError
 
     if not _is_valid_slug(slug):
         return slug, False, f"Invalid format: {slug} (expected user/repo)"
@@ -315,9 +320,6 @@ def _dulwich_size_check(slug: str, max_bytes: int) -> tuple[bool, int]:
 
 
 def _dulwich_clone_one(slug: str, output_dir: Path, max_bytes: int) -> tuple[str, bool, str]:
-    from dulwich import porcelain
-    from dulwich.errors import NotGitRepository
-    from dulwich.repo import Repo as DulwichRepo
 
     if not _is_valid_slug(slug):
         return slug, False, f"Invalid format: {slug} (expected user/repo)"
@@ -434,8 +436,6 @@ def _print_token_help() -> None:
 
 
 def _gh_authenticate(token: Optional[str]):
-    from github import Github
-    from github.GithubException import GithubException
 
     if not token:
         _print_token_help()
@@ -451,7 +451,6 @@ def _gh_authenticate(token: Optional[str]):
 
 
 def _gh_fork_repo(gh, user, origin_slug: str):
-    from github.GithubException import GithubException, UnknownObjectException
 
     try:
         original = gh.get_repo(origin_slug)
@@ -471,7 +470,6 @@ def _gh_fork_repo(gh, user, origin_slug: str):
 
 
 def _clone_fork_and_link(fork, origin_slug: str):
-    from git import Repo
 
     repo_name = fork.name
     clone_url = fork.clone_url
@@ -595,8 +593,6 @@ def cmd_gclone(args: argparse.Namespace) -> int:
 
 
 def _download_zip_with_progress(owner: str, repo: str, branch: str, output: Optional[str]) -> str:
-    from github import Github
-    from tqdm import tqdm
 
     gh = Github(os.getenv("GITHUB_TOKEN"))
     gh_repo = gh.get_repo(f"{owner}/{repo}")
@@ -624,8 +620,6 @@ def _download_zip_with_progress(owner: str, repo: str, branch: str, output: Opti
 def cmd_get_zip(args: argparse.Namespace) -> int:
 
     try:
-        from dotenv import load_dotenv
-
         load_dotenv(Path.home() / ".env")
     except Exception:  # noqa: BLE001
         pass

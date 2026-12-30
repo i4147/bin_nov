@@ -6,22 +6,22 @@ Batch-clean filenames recursively by stripping numbering patterns, with dry-run 
 """
 
 from __future__ import annotations
-
 import argparse
 import contextlib
+from dataclasses import dataclass, field
 import json
+from multiprocessing import Pool
 import os
+from pathlib import Path
 import re
 import sys
 import time
-import unicodedata
-from dataclasses import dataclass, field
-from multiprocessing import Pool
-from pathlib import Path
 from typing import TYPE_CHECKING, Optional
+import unicodedata
 from uuid import uuid4
 
-from dh import SKIP_DIRS
+from dh import MAX_WORKERS, SKIP_DIRS, atomic_write
+
 
 DEFAULT_RULES: list[tuple[str, str]] = [(r"_\d+", ""), (r"\(\d+\)", ""), (r" +", "_")]
 _SEP_COLLAPSE: re.Pattern[str] = re.compile(r"_+")
@@ -173,8 +173,6 @@ def build_plan(files: list[Path], cfg: CleanConfig) -> list[tuple[Path, Path]]:
 
 def execute_plan(plan: list[tuple[Path, Path]], cfg: CleanConfig) -> list[RenameResult]:
 
-    from dh import atomic_write
-
     if cfg.dry_run:
         return [RenameResult(s, t, "planned", "dry-run") for s, t in plan]
     results: list[RenameResult] = []
@@ -278,8 +276,6 @@ def _print_summary(results: list[RenameResult]) -> None:
 
 
 def cli(argv: Optional[list[str]] = None) -> int:
-
-    from dh import MAX_WORKERS
 
     p = argparse.ArgumentParser(prog="cleaner", description="Clean filenames recursively.")
     p.add_argument("root", nargs="?", default=".", help="root directory")

@@ -8,34 +8,95 @@ repairing installed-package metadata
 """
 
 from __future__ import annotations
-
 import argparse
 import base64
 import contextlib
 import csv
+from fnmatch import fnmatchcase
 import hashlib
 import json
 import multiprocessing
 import os
+from pathlib import Path
 import re
 import shutil
 import site
 import sys
 import sysconfig
 import tarfile
-from pathlib import Path
 from typing import TYPE_CHECKING, Any, Iterable
+
+from dh import MAX_WORKERS, atomic_write, cprint, fsz, get_files, gsz, unique_path
+from loguru import logger
+
+
+_RGLIB_SKIP_DIRS = {
+    ".git",
+    ".hg",
+    ".svn",
+    "__pycache__",
+    ".mypy_cache",
+    ".pytest_cache",
+    ".ruff_cache",
+    ".tox",
+    ".nox",
+    ".venv",
+    "venv",
+    "env",
+    ".env",
+    "node_modules",
+    "site-packages",
+    "dist",
+    "build",
+    "target",
+    ".idea",
+    ".vscode",
+    ".cache",
+    "__pypackages__",
+    ".gradle",
+}
+
+
+def rglob(root, pattern="*", skip_dirs=None):
+    """Path.rglob replacement built on os.scandir.
+
+    Recursively matches `pattern` (fnmatch syntax) below `root`, skipping
+    symlinked files and directories and common heavy directories (.git,
+    __pycache__, node_modules, venvs, caches, ...). Never follows symlinks.
+    """
+    if skip_dirs is None:
+        skip_dirs = _RGLIB_SKIP_DIRS
+    root = Path(root)
+    if "/" in pattern:
+        # slashed patterns: delegate to pathlib (rare; equivalent semantics)
+        return root.rglob(pattern)
+    out = []
+
+    def _walk(base):
+        try:
+            with os.scandir(base) as it:
+                entries = list(it)
+        except OSError:
+            return
+        for entry in entries:
+            if entry.is_symlink():
+                continue
+            if entry.is_dir(follow_symlinks=False) and entry.name not in skip_dirs:
+                _walk(entry.path)
+            if fnmatchcase(entry.name, pattern):
+                out.append(Path(entry.path))
+
+    _walk(str(root))
+    return out
 
 
 def cmd_clean_meta(args: argparse.Namespace) -> None:
-
-    from dh import atomic_write, cprint, fsz, get_files, gsz
 
     img_regex = re.compile(r"^\s*(\.\.\s+image::|:target:|:alt:)", re.IGNORECASE)
     paths = [Path(p) for p in args.paths] if args.paths else []
     target_dir = Path.cwd()
     m_files = paths or list(get_files(target_dir, ext=[".metadata", ".md"]))
-    h_files = list(target_dir.rglob("METADATA"))
+    h_files = list(rglob(target_dir, "METADATA"))
     if h_files and not paths:
         m_files.extend(h_files)
     initial_sz = gsz(target_dir)
@@ -92,7 +153,6 @@ def cmd_clean_meta(args: argparse.Namespace) -> None:
 
 
 def cmd_clean_record(args: argparse.Namespace) -> None:
-    from dh import atomic_write
 
     allowed = {"METADATA", "RECORD", "WHEEL", "entry_points.txt", "top_level.txt"}
     for e in Path().glob("*.dist-info"):
@@ -116,8 +176,6 @@ def cmd_clean_record(args: argparse.Namespace) -> None:
 
 
 def cmd_clean_distinfo(args: argparse.Namespace) -> None:
-
-    from dh import cprint
 
     py_ver = f"{sys.version_info.major}.{sys.version_info.minor}"
     default_sp = Path(f"/data/data/com.termux/files/usr/lib/python{py_ver}/site-packages")
@@ -220,7 +278,6 @@ def cmd_rename_json(args: argparse.Namespace) -> None:
 
 
 def cmd_rename_meta(args: argparse.Namespace) -> None:
-    from dh import get_files
 
     target_c = Path(args.target_dir)
     target_c.mkdir(parents=True, exist_ok=True)
@@ -231,8 +288,6 @@ def cmd_rename_meta(args: argparse.Namespace) -> None:
 
 
 def _process_meta_file(o: Path, c: Any) -> None:
-
-    from dh import atomic_write, cprint, unique_path
 
     if not o.exists():
         return
@@ -280,7 +335,6 @@ def cmd_clean_pyc_record(args: argparse.Namespace) -> None:
 
 
 def _clean_record_pyc_file(d: Path) -> None:
-    from dh import atomic_write
 
     i_lines = d.read_text(encoding="utf-8").splitlines()
     g_list = [k for k in i_lines if ".pyc" not in k]
@@ -292,9 +346,6 @@ def _clean_record_pyc_file(d: Path) -> None:
 
 
 def cmd_update_record(args: argparse.Namespace) -> None:
-
-    from dh import MAX_WORKERS
-    from loguru import logger
 
     m_path = Path.cwd()
     h_dirs = sorted(m_path.glob("*.dist-info"))
@@ -314,8 +365,6 @@ def cmd_update_record(args: argparse.Namespace) -> None:
 
 def _hash_file(q: Path) -> str:
 
-    from loguru import logger
-
     r = hashlib.sha256()
     try:
         with q.open("rb") as f:
@@ -330,7 +379,6 @@ def _hash_file(q: Path) -> str:
 
 
 def _get_size(q: Path) -> int:
-    from loguru import logger
 
     try:
         return q.stat().st_size
@@ -354,8 +402,6 @@ def _is_valid_record_file(q: Path) -> bool:
 
 
 def _update_single_record(i_dir: Path) -> bool:
-    from dh import atomic_write
-    from loguru import logger
 
     p_file = i_dir / "RECORD"
     print(f"Processing {p_file}")
@@ -483,7 +529,7 @@ def _scan_and_clean_urecord(site_dirs: Iterable[Any], verbose: bool) -> tuple[in
             print(f"Directory does not exist: {r_path}")
             continue
         print(f"\nScanning: {r_path}")
-        for y_path in r_path.rglob("*"):
+        for y_path in rglob(r_path, "*"):
             if y_path.name == "RECORD":
                 total_found += 1
                 if _clean_single_urecord_file(y_path, verbose):

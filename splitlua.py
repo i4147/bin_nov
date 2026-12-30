@@ -15,10 +15,10 @@ Usage:
 """
 
 from __future__ import annotations
-
 import os
 import re
 import sys
+
 
 # Matches lines like "-- Comment.lua" or "-- debug.new" (the ".lua" is optional)
 HEADER_RE = re.compile(r"^--\s+(\S+?\.lua)\s*$")

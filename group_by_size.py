@@ -18,16 +18,15 @@ Command-line script:
 """
 
 from __future__ import annotations
-
 import argparse
-import shutil
 from pathlib import Path
+import shutil
 from typing import TYPE_CHECKING, Any
+
+from dh import gsz
 
 
 def folderize_directories(n_parts: int) -> None:
-
-    from dh import gsz
 
     current_dir = Path()
     subdirs = [p for p in current_dir.iterdir() if p.is_dir() and not p.name.startswith("group_")]

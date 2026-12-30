@@ -12,15 +12,15 @@ Examples:
 """
 
 from __future__ import annotations
-
-import re
-import sys
 from abc import ABCMeta
 from collections.abc import Callable
 from dataclasses import dataclass, field
 from html import unescape
 from html.parser import HTMLParser
+import re
+import sys
 from typing import TYPE_CHECKING, Final, Optional, cast
+
 
 SELF_CLOSING_TAGS: Final[list[str]] = [
     "area",

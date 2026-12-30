@@ -36,20 +36,23 @@ beautifulsoup4
 """
 
 from __future__ import annotations
-
 import argparse
 import base64 as _b64
 import concurrent.futures as _cf
+from dataclasses import dataclass, field
 import hashlib
 import json
 import mimetypes
 import os
+from pathlib import Path
 import re
 import shutil
 import sys
-from dataclasses import dataclass, field
-from pathlib import Path
 from typing import Callable, Iterable, Iterator, Optional
+
+from bs4 import BeautifulSoup
+import requests
+
 
 MIME2EXT: dict[str, str] = {
     "image/png": ".png",
@@ -673,8 +676,7 @@ def cmd_extract_elements(args: argparse.Namespace) -> int:
 
 def cmd_extract_html(args: argparse.Namespace) -> int:
     try:
-        import requests  # noqa: F401
-        from bs4 import BeautifulSoup  # noqa: F401
+        pass
     except ImportError as e:
         print(
             "extract-html requires 'requests' and 'beautifulsoup4'. "
@@ -682,9 +684,6 @@ def cmd_extract_html(args: argparse.Namespace) -> int:
             file=sys.stderr,
         )
         return 3
-
-    import requests
-    from bs4 import BeautifulSoup
 
     root = Path(args.root).resolve()
     output = Path(args.out).resolve()

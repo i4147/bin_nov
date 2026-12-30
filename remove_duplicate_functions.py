@@ -23,17 +23,79 @@ checker.
 """
 
 from __future__ import annotations
-
 import argparse
 import ast
-import hashlib
-import sys
 from collections.abc import Sequence
+from fnmatch import fnmatchcase
+import hashlib
 from multiprocessing import Pool
+import os
 from pathlib import Path
+import sys
 from typing import Any, Optional
 
 from loguru import logger
+
+
+_RGLIB_SKIP_DIRS = {
+    ".git",
+    ".hg",
+    ".svn",
+    "__pycache__",
+    ".mypy_cache",
+    ".pytest_cache",
+    ".ruff_cache",
+    ".tox",
+    ".nox",
+    ".venv",
+    "venv",
+    "env",
+    ".env",
+    "node_modules",
+    "site-packages",
+    "dist",
+    "build",
+    "target",
+    ".idea",
+    ".vscode",
+    ".cache",
+    "__pypackages__",
+    ".gradle",
+}
+
+
+def rglob(root, pattern="*", skip_dirs=None):
+    """Path.rglob replacement built on os.scandir.
+
+    Recursively matches `pattern` (fnmatch syntax) below `root`, skipping
+    symlinked files and directories and common heavy directories (.git,
+    __pycache__, node_modules, venvs, caches, ...). Never follows symlinks.
+    """
+    if skip_dirs is None:
+        skip_dirs = _RGLIB_SKIP_DIRS
+    root = Path(root)
+    if "/" in pattern:
+        # slashed patterns: delegate to pathlib (rare; equivalent semantics)
+        return root.rglob(pattern)
+    out = []
+
+    def _walk(base):
+        try:
+            with os.scandir(base) as it:
+                entries = list(it)
+        except OSError:
+            return
+        for entry in entries:
+            if entry.is_symlink():
+                continue
+            if entry.is_dir(follow_symlinks=False) and entry.name not in skip_dirs:
+                _walk(entry.path)
+            if fnmatchcase(entry.name, pattern):
+                out.append(Path(entry.path))
+
+    _walk(str(root))
+    return out
+
 
 POOL_SIZE: int = 8
 
@@ -137,14 +199,14 @@ def process_target_file(target_path: Path, ref_hashes: dict[str, str], apply: bo
 def expand_input_paths(inputs: Sequence[str]) -> list[Path]:
     py_files: set[Path] = set()
     if not inputs:
-        py_files.update(Path(".").rglob("*.py"))
+        py_files.update(rglob(Path("."), "*.py"))
     else:
         for item in inputs:
             path: Path = Path(item)
             if path.is_file() and path.suffix == ".py":
                 py_files.add(path)
             elif path.is_dir():
-                py_files.update(path.rglob("*.py"))
+                py_files.update(rglob(path, "*.py"))
     return sorted(py_files)
 
 

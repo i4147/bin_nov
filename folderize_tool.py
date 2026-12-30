@@ -6,15 +6,80 @@ Organize files into folders by rule, plus related directory checks. Analysis / d
 """
 
 from __future__ import annotations
-
 import argparse
+from collections import defaultdict
+from collections.abc import Sequence
+from fnmatch import fnmatchcase
+import os
+from pathlib import Path
 import re
 import shutil
 import sys
-from collections import defaultdict
-from collections.abc import Sequence
-from pathlib import Path
 from typing import TYPE_CHECKING
+
+from dh import fsz
+from PIL import Image
+
+
+_RGLIB_SKIP_DIRS = {
+    ".git",
+    ".hg",
+    ".svn",
+    "__pycache__",
+    ".mypy_cache",
+    ".pytest_cache",
+    ".ruff_cache",
+    ".tox",
+    ".nox",
+    ".venv",
+    "venv",
+    "env",
+    ".env",
+    "node_modules",
+    "site-packages",
+    "dist",
+    "build",
+    "target",
+    ".idea",
+    ".vscode",
+    ".cache",
+    "__pypackages__",
+    ".gradle",
+}
+
+
+def rglob(root, pattern="*", skip_dirs=None):
+    """Path.rglob replacement built on os.scandir.
+
+    Recursively matches `pattern` (fnmatch syntax) below `root`, skipping
+    symlinked files and directories and common heavy directories (.git,
+    __pycache__, node_modules, venvs, caches, ...). Never follows symlinks.
+    """
+    if skip_dirs is None:
+        skip_dirs = _RGLIB_SKIP_DIRS
+    root = Path(root)
+    if "/" in pattern:
+        # slashed patterns: delegate to pathlib (rare; equivalent semantics)
+        return root.rglob(pattern)
+    out = []
+
+    def _walk(base):
+        try:
+            with os.scandir(base) as it:
+                entries = list(it)
+        except OSError:
+            return
+        for entry in entries:
+            if entry.is_symlink():
+                continue
+            if entry.is_dir(follow_symlinks=False) and entry.name not in skip_dirs:
+                _walk(entry.path)
+            if fnmatchcase(entry.name, pattern):
+                out.append(Path(entry.path))
+
+    _walk(str(root))
+    return out
+
 
 IMAGE_EXT: frozenset[str] = frozenset({".jpg", ".jpeg", ".png", ".gif", ".bmp", ".tiff", ".tif", ".webp", ".ico"})
 UNITS: tuple[str, ...] = ("B", "KB", "MB", "GB", "TB")
@@ -35,7 +100,7 @@ def unique_destination(dest: Path) -> Path:
 
 def gather(root: Path, recursive: bool) -> list[Path]:
     """Collect files under *root* (``.git`` always skipped)."""
-    candidates = root.rglob("*") if recursive else root.iterdir()
+    candidates = rglob(root, "*") if recursive else root.iterdir()
     return sorted(p for p in candidates if p.is_file() and ".git" not in p.parts)
 
 
@@ -51,7 +116,7 @@ def execute_plan(plan: list[tuple[Path, Path]], apply: bool, cleanup: bool, root
             shutil.move(str(src), str(real_dst))
             moved += 1
     if apply and cleanup:
-        for folder in sorted(root.rglob("*"), key=lambda p: len(p.parts), reverse=True):
+        for folder in sorted(rglob(root, "*"), key=lambda p: len(p.parts), reverse=True):
             if folder.is_dir() and folder != root:
                 try:
                     folder.rmdir()
@@ -76,8 +141,6 @@ def ext_folder(path: Path) -> str:
 
 def cmd_by_ext(args: argparse.Namespace) -> int:
     """Move files into ``<ext>/`` folders (with per-extension stats)."""
-
-    from dh import fsz
 
     root: Path = args.root.resolve()
     files: list[Path] = gather(root, args.recursive)
@@ -124,7 +187,7 @@ def cmd_by_name(args: argparse.Namespace) -> int:
 
     root: Path = args.root.resolve()
     self_path: Path = Path(__file__).resolve()
-    files: list[Path] = [p for p in root.rglob(args.glob) if p.is_file() and p.resolve() != self_path]
+    files: list[Path] = [p for p in rglob(root, args.glob) if p.is_file() and p.resolve() != self_path]
     groups: dict[str, list[Path]] = defaultdict(list)
     for path in files:
         groups[normalize_name(path, True)].append(path)
@@ -145,7 +208,7 @@ def cmd_by_image_size(args: argparse.Namespace) -> int:
     """Group images into ``<W>x<H>/`` folders (needs Pillow)."""
 
     try:
-        from PIL import Image
+        pass
     except ImportError:
         print("Error: needs Pillow (pip install Pillow).", file=sys.stderr)
         return 1

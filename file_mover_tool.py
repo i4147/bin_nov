@@ -52,18 +52,80 @@ Command-line script:
 """
 
 from __future__ import annotations
-
 import argparse
+from collections.abc import Sequence
+from fnmatch import fnmatchcase
 import hashlib
 import json
+import os
+from pathlib import Path
 import shutil
 import site
 import sys
-from collections.abc import Sequence
-from pathlib import Path
 from typing import TYPE_CHECKING
 
-from dh import SKIP_DIRS
+from dh import SKIP_DIRS, atomic_write
+
+
+_RGLIB_SKIP_DIRS = {
+    ".git",
+    ".hg",
+    ".svn",
+    "__pycache__",
+    ".mypy_cache",
+    ".pytest_cache",
+    ".ruff_cache",
+    ".tox",
+    ".nox",
+    ".venv",
+    "venv",
+    "env",
+    ".env",
+    "node_modules",
+    "site-packages",
+    "dist",
+    "build",
+    "target",
+    ".idea",
+    ".vscode",
+    ".cache",
+    "__pypackages__",
+    ".gradle",
+}
+
+
+def rglob(root, pattern="*", skip_dirs=None):
+    """Path.rglob replacement built on os.scandir.
+
+    Recursively matches `pattern` (fnmatch syntax) below `root`, skipping
+    symlinked files and directories and common heavy directories (.git,
+    __pycache__, node_modules, venvs, caches, ...). Never follows symlinks.
+    """
+    if skip_dirs is None:
+        skip_dirs = _RGLIB_SKIP_DIRS
+    root = Path(root)
+    if "/" in pattern:
+        # slashed patterns: delegate to pathlib (rare; equivalent semantics)
+        return root.rglob(pattern)
+    out = []
+
+    def _walk(base):
+        try:
+            with os.scandir(base) as it:
+                entries = list(it)
+        except OSError:
+            return
+        for entry in entries:
+            if entry.is_symlink():
+                continue
+            if entry.is_dir(follow_symlinks=False) and entry.name not in skip_dirs:
+                _walk(entry.path)
+            if fnmatchcase(entry.name, pattern):
+                out.append(Path(entry.path))
+
+    _walk(str(root))
+    return out
+
 
 DEFAULT_TESTS_OUT: Path = Path.home() / "tmp" / "tests"
 DEFAULT_MOVE_LOG: Path = Path.home() / "tmp" / "moved_files.json"
@@ -121,7 +183,7 @@ def cmd_collect(args: argparse.Namespace) -> int:
     root: Path = args.root.resolve()
     target: Path = (args.to or root / ext).resolve()
     count: int = 0
-    for path in sorted(root.rglob(f"*.{ext}")):
+    for path in sorted(rglob(root, f"*.{ext}")):
         if path.is_file() and target not in path.parents:
             do_move(path, target / path.name, copy=not args.move, dry_run=args.dry_run)
             count += 1
@@ -152,7 +214,7 @@ def cmd_move_subdirs(args: argparse.Namespace) -> int:
 def cmd_flatten(args: argparse.Namespace) -> int:
     root: Path = args.root.resolve()
     if args.recursive:
-        files: list[Path] = [p for p in root.rglob("*") if p.is_file() and p.parent != root]
+        files: list[Path] = [p for p in rglob(root, "*") if p.is_file() and p.parent != root]
     else:
         files = [p for sub in root.iterdir() if sub.is_dir() for p in sub.iterdir() if p.is_file()]
     if not files:
@@ -167,7 +229,7 @@ def cmd_flatten(args: argparse.Namespace) -> int:
         do_move(path, dest, copy=False, dry_run=args.dry_run)
         moved += 1
     if args.remove_empty and not args.dry_run:
-        for folder in sorted(root.rglob("*"), key=lambda p: len(p.parts), reverse=True):
+        for folder in sorted(rglob(root, "*"), key=lambda p: len(p.parts), reverse=True):
             if folder.is_dir() and folder != root:
                 try:
                     folder.rmdir()
@@ -193,8 +255,6 @@ def is_test_file(path: Path) -> bool:
 
 def cmd_move_tests(args: argparse.Namespace) -> int:
 
-    from dh import atomic_write
-
     if args.reverse:
         return reverse_moves(args.log, args.dry_run)
     source: Path = (args.source or site_packages_default()).resolve()
@@ -202,10 +262,10 @@ def cmd_move_tests(args: argparse.Namespace) -> int:
     mapping: dict[str, str] = {}
     targets: list[Path] = []
     if args.kind in ("dirs", "both"):
-        targets += [p for p in source.rglob("tests") if p.is_dir() and not any(name in str(p) for name in excluded)]
+        targets += [p for p in rglob(source, "tests") if p.is_dir() and not any(name in str(p) for name in excluded)]
     if args.kind in ("files", "both"):
         base: Path = args.dir.resolve() if args.kind == "files" else source
-        targets += [p for p in base.rglob("*.py") if is_test_file(p)]
+        targets += [p for p in rglob(base, "*.py") if is_test_file(p)]
     if not targets:
         print("No test dirs/files found.")
         return 0
@@ -250,7 +310,7 @@ def reverse_moves(log_path: Path, dry_run: bool) -> int:
 def cmd_move_binary(args: argparse.Namespace) -> int:
     root: Path = args.root.resolve()
     target: Path = args.to or root / "binary"
-    candidates = root.rglob("*") if args.recursive else root.iterdir()
+    candidates = rglob(root, "*") if args.recursive else root.iterdir()
     moved: int = 0
     for path in sorted(candidates):
         if path.is_file() and target not in path.parents and is_binary(path):

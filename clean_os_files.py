@@ -1,8 +1,8 @@
 #!/data/data/com.termux/files/usr/bin/env python
 from __future__ import annotations
-
 import argparse
 import os
+
 
 WINDOWS_FILES = {".exe", ".dll", ".bat", ".com", ".msi", ".vbs", ".ps1"}
 MACOS_FILES = {".dmg", ".app", ".DS_Store", ".plist", ".pkg"}

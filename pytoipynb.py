@@ -1,9 +1,8 @@
 #!/data/data/com.termux/files/usr/bin/env python
 from __future__ import annotations
-
 import json
-import sys
 from pathlib import Path
+import sys
 
 import nbformat as nbf
 

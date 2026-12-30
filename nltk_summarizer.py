@@ -10,25 +10,24 @@ required NLTK data on first run.
 """
 
 from __future__ import annotations
-
-import heapq
 from collections import defaultdict
+import heapq
 from pathlib import Path
 from typing import TYPE_CHECKING
 
-import nltk
 from loguru import logger
+import nltk
+from nltk.corpus import stopwords
+from nltk.probability import FreqDist
+from nltk.stem import PorterStemmer
+from nltk.tokenize import sent_tokenize, word_tokenize
+
 
 nltk.download("punkt_tab", quiet=True)
 nltk.download("stopwords", quiet=True)
 
 
 def _score_sentences(text: str, top_n: int = 5) -> list[str]:
-
-    from nltk.corpus import stopwords
-    from nltk.probability import FreqDist
-    from nltk.stem import PorterStemmer
-    from nltk.tokenize import sent_tokenize, word_tokenize
 
     sentences = sent_tokenize(text)
     if len(sentences) <= top_n:

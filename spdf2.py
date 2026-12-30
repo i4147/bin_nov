@@ -1,10 +1,10 @@
 #!/data/data/com.termux/files/usr/bin/env python
 from __future__ import annotations
-
-import sys
 from pathlib import Path
+import sys
 
 from dh import fsz, get_files, gsz, mpf, runcmd
+
 
 MAX_WORKERS = 4
 

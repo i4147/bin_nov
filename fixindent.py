@@ -1,8 +1,7 @@
 #!/data/data/com.termux/files/usr/bin/env python
 from __future__ import annotations
-
-import sys
 from pathlib import Path
+import sys
 
 
 def fix_python_indentation(input_path: Path, output_path: Path | None = None, indent_size=4) -> bool:

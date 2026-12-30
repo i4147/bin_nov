@@ -28,21 +28,82 @@ py7zr, brotli, zstandard, keyboard
 """
 
 from __future__ import annotations
-
 import argparse
+from collections import Counter
+from concurrent.futures import ProcessPoolExecutor
 import fnmatch
 import os
+from pathlib import Path
 import re
 import shutil
 import subprocess
 import sys
 import tarfile
+import tempfile
 import threading
-import zipfile
-from collections import Counter
-from concurrent.futures import ProcessPoolExecutor
-from pathlib import Path
 from typing import Iterator, Optional, Sequence
+import zipfile
+
+
+_RGLIB_SKIP_DIRS = {
+    ".git",
+    ".hg",
+    ".svn",
+    "__pycache__",
+    ".mypy_cache",
+    ".pytest_cache",
+    ".ruff_cache",
+    ".tox",
+    ".nox",
+    ".venv",
+    "venv",
+    "env",
+    ".env",
+    "node_modules",
+    "site-packages",
+    "dist",
+    "build",
+    "target",
+    ".idea",
+    ".vscode",
+    ".cache",
+    "__pypackages__",
+    ".gradle",
+}
+
+
+def rglob(root, pattern="*", skip_dirs=None):
+    """Path.rglob replacement built on os.scandir.
+
+    Recursively matches `pattern` (fnmatch syntax) below `root`, skipping
+    symlinked files and directories and common heavy directories (.git,
+    __pycache__, node_modules, venvs, caches, ...). Never follows symlinks.
+    """
+    if skip_dirs is None:
+        skip_dirs = _RGLIB_SKIP_DIRS
+    root = Path(root)
+    if "/" in pattern:
+        # slashed patterns: delegate to pathlib (rare; equivalent semantics)
+        return root.rglob(pattern)
+    out = []
+
+    def _walk(base):
+        try:
+            with os.scandir(base) as it:
+                entries = list(it)
+        except OSError:
+            return
+        for entry in entries:
+            if entry.is_symlink():
+                continue
+            if entry.is_dir(follow_symlinks=False) and entry.name not in skip_dirs:
+                _walk(entry.path)
+            if fnmatch.fnmatchcase(entry.name, pattern):
+                out.append(Path(entry.path))
+
+    _walk(str(root))
+    return out
+
 
 try:
     import py7zr
@@ -211,7 +272,7 @@ def cmd_names(args: argparse.Namespace) -> int:
     exts = set(args.extensions) if args.extensions else TEXT_EXT_DEFAULT
     results: dict[str, list[dict]] = {}
 
-    for path in root.rglob("*"):
+    for path in rglob(root, "*"):
         if not path.is_file() or path.suffix not in exts:
             continue
         try:
@@ -360,8 +421,6 @@ def _scan_archive(archive: Path, pattern: str) -> list[tuple[str, str]]:
                     if needle in m.name.lower():
                         out.append((str(archive), m.name))
         elif name.endswith(".tar.zst") and zstandard is not None:
-            import tempfile
-
             with tempfile.NamedTemporaryFile(delete=False, suffix=".tar") as tmp:
                 d = zstandard.ZstdDecompressor()
                 with archive.open("rb") as f:
@@ -380,8 +439,6 @@ def _scan_archive(archive: Path, pattern: str) -> list[tuple[str, str]]:
                     if needle in entry.lower():
                         out.append((str(archive), entry))
         elif name.endswith(".tar.br") and brotli is not None:
-            import tempfile
-
             with tempfile.NamedTemporaryFile(delete=False, suffix=".tar") as tmp:
                 tmp.write(brotli.decompress(archive.read_bytes()))
                 tmp_path = tmp.name
@@ -655,7 +712,7 @@ def cmd_strings(args: argparse.Namespace) -> int:
     if args.files:
         files = [Path(f) for f in args.files if Path(f).is_file()]
     else:
-        files = [f for f in Path.cwd().rglob("*") if f.is_file()]
+        files = [f for f in rglob(Path.cwd(), "*") if f.is_file()]
 
     total = len(files)
     if not total:

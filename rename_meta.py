@@ -1,9 +1,9 @@
 #!/data/data/com.termux/files/usr/bin/env python
 from __future__ import annotations
-
 from pathlib import Path
 
 from dh import cprint, get_files, unique_path
+
 
 OUT_PATH = Path("/data/data/com.termux/files/home/tmp/metadata")
 

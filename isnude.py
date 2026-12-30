@@ -1,12 +1,12 @@
 #!/data/data/com.termux/files/usr/bin/env python
 from __future__ import annotations
-
-import sys
 from pathlib import Path
+import sys
 
 import cv2
-import nude
 from dh import cprint, get_files, mpf
+import nude
+
 
 nude_path = Path("nude")
 nude_path.mkdir(exist_ok=True)

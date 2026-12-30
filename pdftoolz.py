@@ -19,19 +19,82 @@ per page.
 """
 
 from __future__ import annotations
-
 import argparse
+from concurrent.futures import ProcessPoolExecutor
+from fnmatch import fnmatchcase
+from html.parser import HTMLParser
+import os
+from pathlib import Path
 import re
 import shutil
 import subprocess
 import sys
-import urllib.parse
-from concurrent.futures import ProcessPoolExecutor
-from html.parser import HTMLParser
-from pathlib import Path
 from typing import TYPE_CHECKING, Any, Iterable, Optional
+import urllib.parse
 
+from dh import MAX_WORKERS, atomic_write, fsz, gsz
 import pymupdf
+
+
+_RGLIB_SKIP_DIRS = {
+    ".git",
+    ".hg",
+    ".svn",
+    "__pycache__",
+    ".mypy_cache",
+    ".pytest_cache",
+    ".ruff_cache",
+    ".tox",
+    ".nox",
+    ".venv",
+    "venv",
+    "env",
+    ".env",
+    "node_modules",
+    "site-packages",
+    "dist",
+    "build",
+    "target",
+    ".idea",
+    ".vscode",
+    ".cache",
+    "__pypackages__",
+    ".gradle",
+}
+
+
+def rglob(root, pattern="*", skip_dirs=None):
+    """Path.rglob replacement built on os.scandir.
+
+    Recursively matches `pattern` (fnmatch syntax) below `root`, skipping
+    symlinked files and directories and common heavy directories (.git,
+    __pycache__, node_modules, venvs, caches, ...). Never follows symlinks.
+    """
+    if skip_dirs is None:
+        skip_dirs = _RGLIB_SKIP_DIRS
+    root = Path(root)
+    if "/" in pattern:
+        # slashed patterns: delegate to pathlib (rare; equivalent semantics)
+        return root.rglob(pattern)
+    out = []
+
+    def _walk(base):
+        try:
+            with os.scandir(base) as it:
+                entries = list(it)
+        except OSError:
+            return
+        for entry in entries:
+            if entry.is_symlink():
+                continue
+            if entry.is_dir(follow_symlinks=False) and entry.name not in skip_dirs:
+                _walk(entry.path)
+            if fnmatchcase(entry.name, pattern):
+                out.append(Path(entry.path))
+
+    _walk(str(root))
+    return out
+
 
 # ---------------------------------------------------------------------------
 # Helpers
@@ -51,7 +114,7 @@ def collect_pdfs(inputs: Iterable[str]) -> list[Path]:
         if p.is_file() and p.suffix.lower() == ".pdf":
             out.append(p)
         elif p.is_dir():
-            out.extend(p.rglob("*.pdf"))
+            out.extend(rglob(p, "*.pdf"))
     return out
 
 
@@ -147,7 +210,6 @@ def _check_titles(base_dir: Path, node: TreeNode, sync: bool) -> bool:
     the original scripts behaved the same way (it is an optional pre-check /
     sync step, not a hard precondition).
     """
-    from dh import atomic_write
 
     for child in node.children:
         if not _check_titles(base_dir, child, sync):
@@ -254,7 +316,6 @@ def _build_toc(html_ids: set[str], dest_map: dict[str, int], root: TreeNode) -> 
 
 
 def cmd_outline(args: argparse.Namespace) -> int:
-    import pymupdf
 
     html_path = Path(args.html_path)
     pdf_path = Path(args.pdf_path)
@@ -299,7 +360,6 @@ def _merge_sort_key(name: str) -> tuple[int]:
 
 
 def cmd_merge(args: argparse.Namespace) -> int:
-    import pymupdf
 
     cwd = Path.cwd()
     if args.inputs:
@@ -338,7 +398,6 @@ def cmd_merge(args: argparse.Namespace) -> int:
 
 
 def _convert_one_pdf(pdf_path: Path, out_root: Path, dpi: int) -> bool:
-    import pymupdf
 
     target = out_root / pdf_path.stem
     try:
@@ -397,7 +456,7 @@ def cmd_to_img(args: argparse.Namespace) -> int:
     print(f"Output will be saved in: {out_root}")
 
     tasks: list[Path] = []
-    for pdf in root.rglob("*"):
+    for pdf in rglob(root, "*"):
         if not (pdf.is_file() and pdf.suffix.lower() == ".pdf"):
             continue
         if out_root in pdf.parents:
@@ -432,7 +491,6 @@ def cmd_to_img(args: argparse.Namespace) -> int:
 
 
 def _rename_one(path_str: str) -> None:
-    import pymupdf
 
     path = Path(path_str)
     if not path.exists() or path.is_symlink():
@@ -452,10 +510,9 @@ def _rename_one(path_str: str) -> None:
 
 
 def cmd_rename_pages(args: argparse.Namespace) -> int:
-    from dh import MAX_WORKERS
 
     root = Path.cwd()
-    files = [str(p) for p in root.rglob("*") if p.is_file() and p.suffix == ".pdf"]
+    files = [str(p) for p in rglob(root, "*") if p.is_file() and p.suffix == ".pdf"]
     if not files:
         print("No PDF files found.")
         return 0
@@ -524,7 +581,6 @@ def _apply_shrink_result(pdf: Path, tmp: Path, before: int) -> None:
     Always cleans up ``tmp`` afterwards (fixes the original scripts which
     leaked ``temp_gs_*`` / ``*.tmp`` files on success).
     """
-    from dh import atomic_write, fsz
 
     if not tmp.exists() or not tmp.stat().st_size:
         print(f"[WARN] No output produced for {pdf.name}")
@@ -542,7 +598,6 @@ def _apply_shrink_result(pdf: Path, tmp: Path, before: int) -> None:
 
 
 def _shrink_gs_basic(pdf: Path) -> None:
-    from dh import fsz
 
     gs = find_ghostscript()
     if not gs:
@@ -556,7 +611,6 @@ def _shrink_gs_basic(pdf: Path) -> None:
 
 
 def _shrink_gs_screen(pdf: Path) -> None:
-    from dh import fsz
 
     gs = find_ghostscript()
     if not gs:
@@ -570,7 +624,6 @@ def _shrink_gs_screen(pdf: Path) -> None:
 
 
 def _shrink_gs_mobile(pdf: Path) -> None:
-    from dh import atomic_write, fsz
 
     gs = find_ghostscript()
     if not gs:
@@ -605,7 +658,6 @@ def _shrink_gs_mobile(pdf: Path) -> None:
 
 
 def _shrink_qpdf(pdf: Path) -> None:
-    from dh import fsz
 
     if not shutil.which("qpdf"):
         print("[ERROR] qpdf not found in PATH.")
@@ -633,7 +685,6 @@ def _shrink_dispatch(path_str: str, engine: str) -> None:
 
 
 def cmd_shrink(args: argparse.Namespace) -> int:
-    from dh import MAX_WORKERS, fsz, gsz
 
     files = collect_pdfs(args.inputs) if args.inputs else collect_pdfs([str(Path.cwd())])
     if not files:
@@ -666,8 +717,6 @@ def cmd_shrink(args: argparse.Namespace) -> int:
 
 
 def _split_by_size(input_path: Path, output_dir: Path, max_mb: int) -> None:
-    import pymupdf
-    from dh import atomic_write
 
     max_bytes = max_mb * 1024 * 1024
     src = pymupdf.open(str(input_path))
@@ -697,7 +746,7 @@ def cmd_split_size(args: argparse.Namespace) -> int:
 
     out_dir = Path(args.output).resolve()
     out_dir.mkdir(parents=True, exist_ok=True)
-    files = collect_pdfs(args.inputs) if args.inputs else list(Path.cwd().rglob("*.pdf"))
+    files = collect_pdfs(args.inputs) if args.inputs else list(rglob(Path.cwd(), "*.pdf"))
     if not files:
         print("No PDF files found.")
         return 1
@@ -715,7 +764,6 @@ def cmd_split_size(args: argparse.Namespace) -> int:
 
 
 def _split_by_page(input_path: Path, output_dir: Path) -> None:
-    import pymupdf
 
     src = pymupdf.open(str(input_path))
     stem = input_path.stem
@@ -738,7 +786,7 @@ def cmd_split_page(args: argparse.Namespace) -> int:
 
     out_dir = Path(args.output).resolve()
     out_dir.mkdir(parents=True, exist_ok=True)
-    files = collect_pdfs(args.inputs) if args.inputs else list(Path.cwd().rglob("*.pdf"))
+    files = collect_pdfs(args.inputs) if args.inputs else list(rglob(Path.cwd(), "*.pdf"))
     if not files:
         print("No PDF files found.")
         return 1

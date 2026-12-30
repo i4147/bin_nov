@@ -6,16 +6,81 @@ Clean terminal transcripts/logs and shell histories; trim audio tails. Analysis 
 """
 
 from __future__ import annotations
-
 import argparse
+from collections.abc import Sequence
+from concurrent.futures import ProcessPoolExecutor
+from fnmatch import fnmatchcase
+import os
+from pathlib import Path
 import re
 import shutil
 import subprocess
 import sys
-from collections.abc import Sequence
-from concurrent.futures import ProcessPoolExecutor
-from pathlib import Path
 from typing import TYPE_CHECKING, Any
+
+from dh import atomic_write
+from moviepy import AudioFileClip
+
+
+_RGLIB_SKIP_DIRS = {
+    ".git",
+    ".hg",
+    ".svn",
+    "__pycache__",
+    ".mypy_cache",
+    ".pytest_cache",
+    ".ruff_cache",
+    ".tox",
+    ".nox",
+    ".venv",
+    "venv",
+    "env",
+    ".env",
+    "node_modules",
+    "site-packages",
+    "dist",
+    "build",
+    "target",
+    ".idea",
+    ".vscode",
+    ".cache",
+    "__pypackages__",
+    ".gradle",
+}
+
+
+def rglob(root, pattern="*", skip_dirs=None):
+    """Path.rglob replacement built on os.scandir.
+
+    Recursively matches `pattern` (fnmatch syntax) below `root`, skipping
+    symlinked files and directories and common heavy directories (.git,
+    __pycache__, node_modules, venvs, caches, ...). Never follows symlinks.
+    """
+    if skip_dirs is None:
+        skip_dirs = _RGLIB_SKIP_DIRS
+    root = Path(root)
+    if "/" in pattern:
+        # slashed patterns: delegate to pathlib (rare; equivalent semantics)
+        return root.rglob(pattern)
+    out = []
+
+    def _walk(base):
+        try:
+            with os.scandir(base) as it:
+                entries = list(it)
+        except OSError:
+            return
+        for entry in entries:
+            if entry.is_symlink():
+                continue
+            if entry.is_dir(follow_symlinks=False) and entry.name not in skip_dirs:
+                _walk(entry.path)
+            if fnmatchcase(entry.name, pattern):
+                out.append(Path(entry.path))
+
+    _walk(str(root))
+    return out
+
 
 ANSI_RE: re.Pattern[str] = re.compile(r"\x1b(?:\[[0-9;]*[A-Za-z]|\][^\x07]*\x07|[()][AB012])")
 CONTROL_RE: re.Pattern[str] = re.compile(r"[\x01-\x08\x0b\x0c\x0e-\x1f\x7f]")
@@ -60,7 +125,6 @@ def clean_literal_line(line: str) -> str:
 
 def clean_log_file(job: tuple[Path, bool]) -> tuple[Path, bool]:
     """Literal-clean one .log file; return (path, changed)."""
-    from dh import atomic_write
 
     path, dry_run = job
     try:
@@ -75,7 +139,6 @@ def clean_log_file(job: tuple[Path, bool]) -> tuple[Path, bool]:
 
 def cmd_transcript(args: argparse.Namespace) -> int:
     """Clean ANSI/control sequences from transcript file(s)."""
-    from dh import atomic_write
 
     for path in args.files:
         original: str = path.read_text(encoding="utf-8", errors="replace")
@@ -94,7 +157,7 @@ def cmd_transcript(args: argparse.Namespace) -> int:
 def cmd_logs(args: argparse.Namespace) -> int:
     """Literal-clean every ``*.log`` under a root."""
 
-    files: list[Path] = sorted(args.root.rglob("*.log")) if args.root.is_dir() else [args.root]
+    files: list[Path] = sorted(rglob(args.root, "*.log")) if args.root.is_dir() else [args.root]
     if not files:
         print("No .log files found.")
         return 0
@@ -122,8 +185,6 @@ def dedup_preserving(lines: Sequence[str]) -> list[str]:
 
 def cmd_history(args: argparse.Namespace) -> int:
     """Deduplicate a history file, optionally dropping junk lines."""
-
-    from dh import atomic_write
 
     target: Path = args.file.expanduser()
     if not target.is_file():
@@ -210,7 +271,7 @@ def cmd_trim_audio(args: argparse.Namespace) -> int:
         print(f"Wrote {output} (last {args.minutes:g} min of {duration / 60:.1f} min)")
         return 0
     try:
-        from moviepy import AudioFileClip
+        pass
     except ImportError:
         print("Error: need ffmpeg/ffprobe or moviepy (pip install moviepy).", file=sys.stderr)
         return 1

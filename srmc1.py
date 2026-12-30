@@ -6,23 +6,87 @@ Strip selected Python comments, docstrings, and annotations in place.
 """
 
 from __future__ import annotations
-
 import argparse
 import ast
+from collections.abc import Collection
+from dataclasses import asdict, dataclass
 import difflib
+from fnmatch import fnmatchcase
 import json
 import multiprocessing
+import os
+from pathlib import Path
 import re
 import stat
 import sys
 import textwrap
-from collections.abc import Collection
-from dataclasses import asdict, dataclass
-from pathlib import Path
 from typing import TYPE_CHECKING, ClassVar, Iterable, Iterator, Literal, Sequence, TypeGuard, cast
 
+from dh import MAX_WORKERS, atomic_write
 import libcst as cst
-from libcst.metadata import BaseMetadataProvider, PositionProvider
+from libcst.metadata import BaseMetadataProvider, MetadataWrapper, PositionProvider
+from loguru import logger
+
+
+_RGLIB_SKIP_DIRS = {
+    ".git",
+    ".hg",
+    ".svn",
+    "__pycache__",
+    ".mypy_cache",
+    ".pytest_cache",
+    ".ruff_cache",
+    ".tox",
+    ".nox",
+    ".venv",
+    "venv",
+    "env",
+    ".env",
+    "node_modules",
+    "site-packages",
+    "dist",
+    "build",
+    "target",
+    ".idea",
+    ".vscode",
+    ".cache",
+    "__pypackages__",
+    ".gradle",
+}
+
+
+def rglob(root, pattern="*", skip_dirs=None):
+    """Path.rglob replacement built on os.scandir.
+
+    Recursively matches `pattern` (fnmatch syntax) below `root`, skipping
+    symlinked files and directories and common heavy directories (.git,
+    __pycache__, node_modules, venvs, caches, ...). Never follows symlinks.
+    """
+    if skip_dirs is None:
+        skip_dirs = _RGLIB_SKIP_DIRS
+    root = Path(root)
+    if "/" in pattern:
+        # slashed patterns: delegate to pathlib (rare; equivalent semantics)
+        return root.rglob(pattern)
+    out = []
+
+    def _walk(base):
+        try:
+            with os.scandir(base) as it:
+                entries = list(it)
+        except OSError:
+            return
+        for entry in entries:
+            if entry.is_symlink():
+                continue
+            if entry.is_dir(follow_symlinks=False) and entry.name not in skip_dirs:
+                _walk(entry.path)
+            if fnmatchcase(entry.name, pattern):
+                out.append(Path(entry.path))
+
+    _walk(str(root))
+    return out
+
 
 VERSION: str = "1.0.0"
 UTF8_BOM: bytes = b"\xef\xbb\xbf"
@@ -351,9 +415,6 @@ def make_diff(path: Path, original: str, transformed: str) -> str:
 
 def process_file(item: WorkItem) -> FileResult:
 
-    from dh import atomic_write
-    from libcst.metadata import MetadataWrapper
-
     path = item.path
     try:
         raw = path.read_bytes()
@@ -449,7 +510,7 @@ def scan_paths(
             candidates: Iterable[Path] = (path,)
         elif is_directory:
             root = path
-            candidates = path.rglob("*") if recursive else path.iterdir()
+            candidates = rglob(path, "*") if recursive else path.iterdir()
         else:
             scan_results.append(FileResult(path=str(path), status="skipped", message="not a regular file or directory"))
             continue
@@ -634,8 +695,6 @@ def build_parser() -> argparse.ArgumentParser:
 
 def configure_logging(quiet: int, verbose: int) -> None:
 
-    from loguru import logger
-
     if quiet:
         level = "WARNING"
     elif verbose:
@@ -647,8 +706,6 @@ def configure_logging(quiet: int, verbose: int) -> None:
 
 
 def main(argv: Sequence[str] | None = None) -> int:
-    from dh import MAX_WORKERS
-    from loguru import logger
 
     parser = build_parser()
     arguments = parser.parse_args(argv)

@@ -18,12 +18,12 @@ Usage:
 """
 
 from __future__ import annotations
-
 import argparse
+from pathlib import Path, PurePosixPath
 import re
 import sys
-from pathlib import Path, PurePosixPath
 from typing import Any
+
 
 HEADING_RE = re.compile(r"^#{2,6}\s+(.+?)\s*#*\s*$")
 FENCE_RE = re.compile(r"^\s*```")

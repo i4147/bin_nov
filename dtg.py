@@ -1,14 +1,82 @@
 #!/data/data/com.termux/files/usr/bin/env python
 import argparse
 import ast
+from concurrent.futures import ThreadPoolExecutor, as_completed
+from fnmatch import fnmatchcase
+from io import BytesIO
 import json
+import os
+from pathlib import Path
 import re
 import sys
 import time
 import tokenize
-from concurrent.futures import ThreadPoolExecutor, as_completed
-from io import BytesIO
-from pathlib import Path
+
+from deep_translator import GoogleTranslator
+from googletrans import Translator
+from translate import Translator
+import translators as ts
+
+
+_RGLIB_SKIP_DIRS = {
+    ".git",
+    ".hg",
+    ".svn",
+    "__pycache__",
+    ".mypy_cache",
+    ".pytest_cache",
+    ".ruff_cache",
+    ".tox",
+    ".nox",
+    ".venv",
+    "venv",
+    "env",
+    ".env",
+    "node_modules",
+    "site-packages",
+    "dist",
+    "build",
+    "target",
+    ".idea",
+    ".vscode",
+    ".cache",
+    "__pypackages__",
+    ".gradle",
+}
+
+
+def rglob(root, pattern="*", skip_dirs=None):
+    """Path.rglob replacement built on os.scandir.
+
+    Recursively matches `pattern` (fnmatch syntax) below `root`, skipping
+    symlinked files and directories and common heavy directories (.git,
+    __pycache__, node_modules, venvs, caches, ...). Never follows symlinks.
+    """
+    if skip_dirs is None:
+        skip_dirs = _RGLIB_SKIP_DIRS
+    root = Path(root)
+    if "/" in pattern:
+        # slashed patterns: delegate to pathlib (rare; equivalent semantics)
+        return root.rglob(pattern)
+    out = []
+
+    def _walk(base):
+        try:
+            with os.scandir(base) as it:
+                entries = list(it)
+        except OSError:
+            return
+        for entry in entries:
+            if entry.is_symlink():
+                continue
+            if entry.is_dir(follow_symlinks=False) and entry.name not in skip_dirs:
+                _walk(entry.path)
+            if fnmatchcase(entry.name, pattern):
+                out.append(Path(entry.path))
+
+    _walk(str(root))
+    return out
+
 
 STRING_RE = re.compile(r'^([rufbRUFB]*)([\'"]{3}|[\'"]{1})(.*)\2$', flags=re.DOTALL)
 
@@ -54,23 +122,15 @@ class TargetFinder(ast.NodeVisitor):
 def get_translator_func(backend_name):
     try:
         if backend_name == "deep_translator":
-            from deep_translator import GoogleTranslator
-
             translator = GoogleTranslator(source="auto", target="en")
             return translator.translate
         elif backend_name == "googletrans":
-            from googletrans import Translator
-
             translator = Translator()
             return lambda text: translator.translate(text, dest="en").text
         elif backend_name == "translate":
-            from translate import Translator
-
             translator = Translator(to_lang="en")
             return translator.translate
         elif backend_name == "translators":
-            import translators as ts
-
             return lambda text: ts.translate_text(text, translator="google", to_language="en")
         else:
             raise ValueError(f"Unknown backend: {backend_name}")
@@ -251,7 +311,7 @@ def main():
         if p.is_file() and p.suffix == ".py":
             files_to_process.append(p)
         elif p.is_dir():
-            files_to_process.extend(p.rglob("*.py"))
+            files_to_process.extend(rglob(p, "*.py"))
 
     files_to_process = sorted(list(set(p.resolve() for p in files_to_process)))
 

@@ -6,16 +6,80 @@ Merge a small Python package into one file (and split it back). Analysis / dedup
 """
 
 from __future__ import annotations
-
 import argparse
 import ast
-import re
-import sys
 from collections import deque
 from collections.abc import Sequence
 from dataclasses import dataclass, field
+from fnmatch import fnmatchcase
+import os
 from pathlib import Path
+import re
+import sys
 from typing import TYPE_CHECKING
+
+from dh import atomic_write
+
+
+_RGLIB_SKIP_DIRS = {
+    ".git",
+    ".hg",
+    ".svn",
+    "__pycache__",
+    ".mypy_cache",
+    ".pytest_cache",
+    ".ruff_cache",
+    ".tox",
+    ".nox",
+    ".venv",
+    "venv",
+    "env",
+    ".env",
+    "node_modules",
+    "site-packages",
+    "dist",
+    "build",
+    "target",
+    ".idea",
+    ".vscode",
+    ".cache",
+    "__pypackages__",
+    ".gradle",
+}
+
+
+def rglob(root, pattern="*", skip_dirs=None):
+    """Path.rglob replacement built on os.scandir.
+
+    Recursively matches `pattern` (fnmatch syntax) below `root`, skipping
+    symlinked files and directories and common heavy directories (.git,
+    __pycache__, node_modules, venvs, caches, ...). Never follows symlinks.
+    """
+    if skip_dirs is None:
+        skip_dirs = _RGLIB_SKIP_DIRS
+    root = Path(root)
+    if "/" in pattern:
+        # slashed patterns: delegate to pathlib (rare; equivalent semantics)
+        return root.rglob(pattern)
+    out = []
+
+    def _walk(base):
+        try:
+            with os.scandir(base) as it:
+                entries = list(it)
+        except OSError:
+            return
+        for entry in entries:
+            if entry.is_symlink():
+                continue
+            if entry.is_dir(follow_symlinks=False) and entry.name not in skip_dirs:
+                _walk(entry.path)
+            if fnmatchcase(entry.name, pattern):
+                out.append(Path(entry.path))
+
+    _walk(str(root))
+    return out
+
 
 FILE_HEADER: re.Pattern[str] = re.compile(r"^# File: (.+?)$", re.MULTILINE)
 DEFAULT_MAX_FILES: int = 10
@@ -35,7 +99,7 @@ def find_py_files(root: Path, exclude: Path | None = None) -> list[Path]:
     """All ``*.py`` files under *root* (pycache/exclude skipped)."""
 
     files: list[Path] = []
-    for path in sorted(root.rglob("*.py")):
+    for path in sorted(rglob(root, "*.py")):
         if "__pycache__" in path.parts:
             continue
         if exclude is not None and (path == exclude or exclude in path.parents):
@@ -216,8 +280,6 @@ def concat_source(files: list[Path], root: Path, package_name: str) -> str:
 def cmd_merge(args: argparse.Namespace) -> int:
     """Merge a package/script directory into one file."""
 
-    from dh import atomic_write
-
     root: Path = args.input.resolve()
     if not root.is_dir():
         print("Error: input must be a directory.", file=sys.stderr)
@@ -273,8 +335,6 @@ def parse_merged(text: str) -> dict[str, str]:
 
 def cmd_split(args: argparse.Namespace) -> int:
     """Undo a concat merge: recreate the original file tree."""
-
-    from dh import atomic_write
 
     files: dict[str, str] = parse_merged(args.input.read_text(encoding="utf-8"))
     if not files:

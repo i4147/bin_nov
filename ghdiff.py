@@ -1,10 +1,9 @@
 #!/data/data/com.termux/files/usr/bin/env python
 from __future__ import annotations
-
-import subprocess
-import sys
 from multiprocessing import Pool, cpu_count
 from pathlib import Path
+import subprocess
+import sys
 
 
 def get_repo_status(repo_path: Path) -> tuple[Path, bool, str | None]:

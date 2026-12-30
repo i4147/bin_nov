@@ -21,13 +21,13 @@ Command-line script:
 """
 
 from __future__ import annotations
-
 import argparse
-import subprocess
-import sys
 from dataclasses import dataclass
 from pathlib import Path
+import subprocess
+import sys
 from typing import TYPE_CHECKING, Any, Iterator, Literal, Protocol, Sequence, cast
+
 
 try:
     import git as gitpython

@@ -13,11 +13,11 @@ Usage:
 """
 
 from __future__ import annotations
-
 import argparse
+from pathlib import Path
 import re
 import sys
-from pathlib import Path
+
 
 _ASSIGN_RE = re.compile(
     r"""

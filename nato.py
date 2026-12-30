@@ -5,8 +5,9 @@ Replace letters with NATO phonetic alphabet words.
 """
 
 import argparse
-import sys
 from pathlib import Path
+import sys
+
 
 NATO = {
     "A": "Alpha",

@@ -1,10 +1,9 @@
 #!/data/data/com.termux/files/usr/bin/env python
 from __future__ import annotations
-
 import json
-import sys
 from pathlib import Path
 from secrets import randbelow
+import sys
 
 
 def file_to_json(path: Path, delimiter: str):

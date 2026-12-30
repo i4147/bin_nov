@@ -41,15 +41,79 @@ Command-line script:
 """
 
 from __future__ import annotations
-
 import argparse
-import json
-import re
-import sys
 from collections.abc import Callable, Sequence
 from concurrent.futures import ProcessPoolExecutor
+from fnmatch import fnmatchcase
+import json
+import os
 from pathlib import Path
+import re
+import sys
 from typing import TYPE_CHECKING
+
+from dh import MAX_WORKERS, atomic_write
+
+
+_RGLIB_SKIP_DIRS = {
+    ".git",
+    ".hg",
+    ".svn",
+    "__pycache__",
+    ".mypy_cache",
+    ".pytest_cache",
+    ".ruff_cache",
+    ".tox",
+    ".nox",
+    ".venv",
+    "venv",
+    "env",
+    ".env",
+    "node_modules",
+    "site-packages",
+    "dist",
+    "build",
+    "target",
+    ".idea",
+    ".vscode",
+    ".cache",
+    "__pypackages__",
+    ".gradle",
+}
+
+
+def rglob(root, pattern="*", skip_dirs=None):
+    """Path.rglob replacement built on os.scandir.
+
+    Recursively matches `pattern` (fnmatch syntax) below `root`, skipping
+    symlinked files and directories and common heavy directories (.git,
+    __pycache__, node_modules, venvs, caches, ...). Never follows symlinks.
+    """
+    if skip_dirs is None:
+        skip_dirs = _RGLIB_SKIP_DIRS
+    root = Path(root)
+    if "/" in pattern:
+        # slashed patterns: delegate to pathlib (rare; equivalent semantics)
+        return root.rglob(pattern)
+    out = []
+
+    def _walk(base):
+        try:
+            with os.scandir(base) as it:
+                entries = list(it)
+        except OSError:
+            return
+        for entry in entries:
+            if entry.is_symlink():
+                continue
+            if entry.is_dir(follow_symlinks=False) and entry.name not in skip_dirs:
+                _walk(entry.path)
+            if fnmatchcase(entry.name, pattern):
+                out.append(Path(entry.path))
+
+    _walk(str(root))
+    return out
+
 
 MAGIC_PREFIXES: tuple[str, ...] = ("%", "!", "%%")
 CELL_MARKER: re.Pattern[str] = re.compile(r"^#\s*%%.*$")
@@ -67,8 +131,6 @@ def load_notebook(path: Path) -> dict[str, object]:
 
 
 def save_notebook(notebook: dict[str, object], path: Path) -> None:
-
-    from dh import atomic_write
 
     atomic_write(path, json.dumps(notebook, indent=1, ensure_ascii=False) + "\n", encoding="utf-8")
 
@@ -112,7 +174,7 @@ def find_files(inputs: Sequence[Path], suffix: str) -> list[Path]:
     roots: list[Path] = list(inputs) or [Path.cwd()]
     found: set[Path] = set()
     for root in roots:
-        candidates = root.rglob(f"*{suffix}") if root.is_dir() else iter((root,))
+        candidates = rglob(root, f"*{suffix}") if root.is_dir() else iter((root,))
         for path in candidates:
             if path.is_file() and ".ipynb_checkpoints" not in path.parts:
                 found.add(path)
@@ -178,8 +240,6 @@ def cmd_to_py(args: argparse.Namespace) -> int:
 
 
 def run_each(files: list[Path], dest_of: Callable[[Path], Path], convert: Callable[[Path], str]) -> int:
-
-    from dh import atomic_write
 
     if not files:
         print("No matching files found.")
@@ -283,8 +343,6 @@ def strip_one(job: tuple[Path, bool]) -> tuple[Path, bool, str]:
 
 
 def cmd_strip(args: argparse.Namespace) -> int:
-
-    from dh import MAX_WORKERS
 
     files: list[Path] = find_files(args.paths, ".ipynb")
     jobs: list[tuple[Path, bool]] = [(p, args.dry_run) for p in files]

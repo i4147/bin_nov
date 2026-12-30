@@ -1,23 +1,19 @@
 #!/data/data/com.termux/files/usr/bin/env python
 from __future__ import annotations
-
-import sys
 from pathlib import Path
+import sys
 from typing import TYPE_CHECKING, Any
 
-from tree_sitter import Parser
+from tree_sitter import Language, Parser
+import tree_sitter_xml
+import tspack
 
 
 def build_parser() -> Parser:
-    from tree_sitter import Language, Parser
 
     try:
-        import tspack
-
         lang = tspack.get_language("xml")
     except (ImportError, LookupError):
-        import tree_sitter_xml
-
         lang = Language(tree_sitter_xml.language_xml())
     parser = Parser(lang)
     return parser

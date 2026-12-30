@@ -1,16 +1,81 @@
 #!/data/data/com.termux/files/usr/bin/env python
 from __future__ import annotations
-
 import argparse
+from collections import defaultdict
+from datetime import datetime
+from difflib import get_close_matches
+from fnmatch import fnmatchcase
 import json
+import os
+from pathlib import Path
 import re
 import shutil
 import sys
-from collections import defaultdict
-from datetime import datetime
-from pathlib import Path
 
 from dh import PY_KEYWORDS
+import nltk
+from nltk.corpus import words
+
+
+_RGLIB_SKIP_DIRS = {
+    ".git",
+    ".hg",
+    ".svn",
+    "__pycache__",
+    ".mypy_cache",
+    ".pytest_cache",
+    ".ruff_cache",
+    ".tox",
+    ".nox",
+    ".venv",
+    "venv",
+    "env",
+    ".env",
+    "node_modules",
+    "site-packages",
+    "dist",
+    "build",
+    "target",
+    ".idea",
+    ".vscode",
+    ".cache",
+    "__pypackages__",
+    ".gradle",
+}
+
+
+def rglob(root, pattern="*", skip_dirs=None):
+    """Path.rglob replacement built on os.scandir.
+
+    Recursively matches `pattern` (fnmatch syntax) below `root`, skipping
+    symlinked files and directories and common heavy directories (.git,
+    __pycache__, node_modules, venvs, caches, ...). Never follows symlinks.
+    """
+    if skip_dirs is None:
+        skip_dirs = _RGLIB_SKIP_DIRS
+    root = Path(root)
+    if "/" in pattern:
+        # slashed patterns: delegate to pathlib (rare; equivalent semantics)
+        return root.rglob(pattern)
+    out = []
+
+    def _walk(base):
+        try:
+            with os.scandir(base) as it:
+                entries = list(it)
+        except OSError:
+            return
+        for entry in entries:
+            if entry.is_symlink():
+                continue
+            if entry.is_dir(follow_symlinks=False) and entry.name not in skip_dirs:
+                _walk(entry.path)
+            if fnmatchcase(entry.name, pattern):
+                out.append(Path(entry.path))
+
+    _walk(str(root))
+    return out
+
 
 COMMON_SUBSTITUTIONS = {
     "0": "p",
@@ -156,9 +221,6 @@ class TypoFixerWithLearning:
 
     def _load_word_list(self) -> None:
         try:
-            import nltk
-            from nltk.corpus import words
-
             try:
                 nltk.data.find("corpora/words.zip")
             except LookupError:
@@ -213,8 +275,6 @@ class TypoFixerWithLearning:
         if word in self.learner.learned_corrections:
             return self.learner.learned_corrections[word]
         try:
-            from difflib import get_close_matches
-
             matches = get_close_matches(word.lower(), self.valid_words, n=1, cutoff=0.75)
             if matches:
                 if word[0].isupper():
@@ -296,7 +356,7 @@ class TypoFixerWithLearning:
         root_path = Path(cwd)
         extensions = {".md", ".py", ".toml", ".json", ".html", ".css", ".js", ".txt"}
         for ext in extensions:
-            for path in root_path.rglob(f"*{ext}"):
+            for path in rglob(root_path, f"*{ext}"):
                 if path.is_file():
                     self.files_processed += 1
                     print(f"\nProcessing: {path}", file=sys.stderr)

@@ -6,22 +6,85 @@ Unified command-line tool for cleaning requirements.txt files and inspecting ins
 """
 
 from __future__ import annotations
-
 import argparse
+from concurrent.futures import ProcessPoolExecutor
 import csv
+from fnmatch import fnmatchcase
 import importlib.metadata
+import os
+from pathlib import Path
 import re
 import shutil
 import site
 import sys
 import tarfile
 import tempfile
-import zipfile
-from concurrent.futures import ProcessPoolExecutor
-from pathlib import Path
 from typing import TYPE_CHECKING, Any, Sequence
+import zipfile
 
+from dh import atomic_write
 from loguru import logger
+
+
+_RGLIB_SKIP_DIRS = {
+    ".git",
+    ".hg",
+    ".svn",
+    "__pycache__",
+    ".mypy_cache",
+    ".pytest_cache",
+    ".ruff_cache",
+    ".tox",
+    ".nox",
+    ".venv",
+    "venv",
+    "env",
+    ".env",
+    "node_modules",
+    "site-packages",
+    "dist",
+    "build",
+    "target",
+    ".idea",
+    ".vscode",
+    ".cache",
+    "__pypackages__",
+    ".gradle",
+}
+
+
+def rglob(root, pattern="*", skip_dirs=None):
+    """Path.rglob replacement built on os.scandir.
+
+    Recursively matches `pattern` (fnmatch syntax) below `root`, skipping
+    symlinked files and directories and common heavy directories (.git,
+    __pycache__, node_modules, venvs, caches, ...). Never follows symlinks.
+    """
+    if skip_dirs is None:
+        skip_dirs = _RGLIB_SKIP_DIRS
+    root = Path(root)
+    if "/" in pattern:
+        # slashed patterns: delegate to pathlib (rare; equivalent semantics)
+        return root.rglob(pattern)
+    out = []
+
+    def _walk(base):
+        try:
+            with os.scandir(base) as it:
+                entries = list(it)
+        except OSError:
+            return
+        for entry in entries:
+            if entry.is_symlink():
+                continue
+            if entry.is_dir(follow_symlinks=False) and entry.name not in skip_dirs:
+                _walk(entry.path)
+            if fnmatchcase(entry.name, pattern):
+                out.append(Path(entry.path))
+
+    _walk(str(root))
+    return out
+
 
 try:
     STDLIB = set(sys.stdlib_module_names)
@@ -38,8 +101,6 @@ def get_installed_pkgs():
 
 
 def cmd_clean_req(args: argparse.Namespace) -> str | None:
-
-    from dh import atomic_write
 
     req_path = Path(args.file)
     if not req_path.exists():
@@ -87,8 +148,6 @@ def cmd_clean_req(args: argparse.Namespace) -> str | None:
 
 def cmd_clean_freeze(args: argparse.Namespace) -> None:
 
-    from dh import atomic_write
-
     file_path = Path(args.file)
     if not file_path.is_file():
         print(f"Error: File '{file_path}' not found.", file=sys.stderr)
@@ -126,7 +185,6 @@ def cmd_clean_freeze(args: argparse.Namespace) -> None:
 
 
 def cmd_strip_versions(args: argparse.Namespace) -> None:
-    from dh import atomic_write
 
     file_path = Path(args.file)
     if not file_path.exists():
@@ -162,7 +220,6 @@ def cmd_strip_versions(args: argparse.Namespace) -> None:
 
 
 def cmd_keep_pure(args: argparse.Namespace) -> Any | None:
-    from dh import atomic_write
 
     req_file = args.file
     binary_output = Path(args.binary_output)
@@ -261,7 +318,6 @@ def cmd_extract_reqs(args: argparse.Namespace) -> bool | None:
         return body, reqs
 
     def process_file_meta(af: Path) -> None:
-        from dh import atomic_write
 
         try:
             text = af.read_text(encoding="utf-8", errors="ignore")
@@ -321,7 +377,7 @@ def cmd_extract_reqs(args: argparse.Namespace) -> bool | None:
             with tarfile.open(af, "r:*") as tf:
                 tf.extractall(temp_path, filter="data")
             for m in meta_names:
-                for meta_file in temp_path.rglob(m):
+                for meta_file in rglob(temp_path, m):
                     if meta_file.is_file():
                         process_file_meta(meta_file)
             with tarfile.open(tar_temp, "w:gz") as tf:
@@ -330,7 +386,7 @@ def cmd_extract_reqs(args: argparse.Namespace) -> bool | None:
 
     cwd = Path.cwd()
     targets = []
-    for path in cwd.rglob("*"):
+    for path in rglob(cwd, "*"):
         if not path.is_file():
             continue
         name = path.name
@@ -381,7 +437,6 @@ def cmd_remove_req(args: argparse.Namespace) -> None:
         target_dir = termux_path if termux_path.exists() else Path(site_pkgs[0]) if site_pkgs else Path.cwd()
 
     def process_metadata(meta_path: Path, req_str: str) -> None:
-        from dh import atomic_write
 
         meta_path = Path(meta_path)
         text = meta_path.read_text(encoding="utf-8", errors="ignore")
@@ -393,12 +448,11 @@ def cmd_remove_req(args: argparse.Namespace) -> None:
             print(f"{meta_path.parent.name} updated.")
 
     if target_dir.exists():
-        for metadata_file in target_dir.rglob("METADATA"):
+        for metadata_file in rglob(target_dir, "METADATA"):
             process_metadata(metadata_file, req_to_remove)
 
 
 def cmd_strip_installed(args: argparse.Namespace) -> list[str] | None:
-    from dh import atomic_write
 
     req_file = args.file
     req_path = Path(req_file)
@@ -422,7 +476,6 @@ def cmd_strip_installed(args: argparse.Namespace) -> list[str] | None:
 
 
 def cmd_strip_stdlib(args: argparse.Namespace) -> list[str] | None:
-    from dh import atomic_write
 
     req_file = args.file
     req_path = Path(req_file)
@@ -445,8 +498,6 @@ def cmd_trim_imports(args: argparse.Namespace) -> bool | None:
 
     log_path = Path(args.log_file)
     try:
-        from loguru import logger
-
         logger.add(str(log_path), diagnose=True)
         has_loguru = True
     except ImportError:

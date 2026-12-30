@@ -28,23 +28,86 @@ whl <cwd> xtar.py -> extract --engine python --integrity-check
 """
 
 from __future__ import annotations
-
 import argparse
 import bz2
 import contextlib
+from dataclasses import dataclass
+from fnmatch import fnmatchcase
 import gzip
+import io
 import lzma
 import multiprocessing as mp
+import os
+from pathlib import Path
 import shutil
 import subprocess
 import sys
 import tarfile
 import tempfile
 import time
-import zipfile
-from dataclasses import dataclass
-from pathlib import Path
 from typing import Iterable, Iterator, Optional, Sequence
+import zipfile
+
+
+_RGLIB_SKIP_DIRS = {
+    ".git",
+    ".hg",
+    ".svn",
+    "__pycache__",
+    ".mypy_cache",
+    ".pytest_cache",
+    ".ruff_cache",
+    ".tox",
+    ".nox",
+    ".venv",
+    "venv",
+    "env",
+    ".env",
+    "node_modules",
+    "site-packages",
+    "dist",
+    "build",
+    "target",
+    ".idea",
+    ".vscode",
+    ".cache",
+    "__pypackages__",
+    ".gradle",
+}
+
+
+def rglob(root, pattern="*", skip_dirs=None):
+    """Path.rglob replacement built on os.scandir.
+
+    Recursively matches `pattern` (fnmatch syntax) below `root`, skipping
+    symlinked files and directories and common heavy directories (.git,
+    __pycache__, node_modules, venvs, caches, ...). Never follows symlinks.
+    """
+    if skip_dirs is None:
+        skip_dirs = _RGLIB_SKIP_DIRS
+    root = Path(root)
+    if "/" in pattern:
+        # slashed patterns: delegate to pathlib (rare; equivalent semantics)
+        return root.rglob(pattern)
+    out = []
+
+    def _walk(base):
+        try:
+            with os.scandir(base) as it:
+                entries = list(it)
+        except OSError:
+            return
+        for entry in entries:
+            if entry.is_symlink():
+                continue
+            if entry.is_dir(follow_symlinks=False) and entry.name not in skip_dirs:
+                _walk(entry.path)
+            if fnmatchcase(entry.name, pattern):
+                out.append(Path(entry.path))
+
+    _walk(str(root))
+    return out
+
 
 try:
     import py7zr  # type: ignore
@@ -152,14 +215,14 @@ class ExtractResult:
 
 def count_files(p: Path) -> int:
     try:
-        return sum(1 for f in p.rglob("*") if f.is_file())
+        return sum(1 for f in rglob(p, "*") if f.is_file())
     except Exception:
         return 0
 
 
 def dir_size(p: Path) -> int:
     try:
-        return sum(f.stat().st_size for f in p.rglob("*") if f.is_file())
+        return sum(f.stat().st_size for f in rglob(p, "*") if f.is_file())
     except Exception:
         return 0
 
@@ -216,7 +279,6 @@ def _open_decompressor(path: Path, kind: str) -> Iterator:
     elif kind == "br":
         if brotli is None:
             raise RuntimeError("brotli is not installed")
-        import io
 
         yield io.BytesIO(brotli.decompress(path.read_bytes()))
     elif kind == "lz4":
@@ -486,7 +548,7 @@ def find_archives(roots: Iterable[Path], recursive: bool, formats: Optional[set[
             continue
         if not root.is_dir():
             continue
-        it = root.rglob("*") if recursive else root.iterdir()
+        it = rglob(root, "*") if recursive else root.iterdir()
         for p in it:
             if not p.is_file():
                 continue
@@ -667,7 +729,7 @@ def cmd_extract(args: argparse.Namespace) -> int:
 
 def fix_misextracted(root: Path, do_fix: bool, verbose: bool) -> int:
     count = 0
-    dirs = sorted((p for p in root.rglob("*") if p.is_dir()), key=lambda p: len(p.parts), reverse=True)
+    dirs = sorted((p for p in rglob(root, "*") if p.is_dir()), key=lambda p: len(p.parts), reverse=True)
     for d in dirs:
         try:
             entries = list(d.iterdir())

@@ -55,16 +55,81 @@ Command-line script:
 """
 
 from __future__ import annotations
-
 import argparse
 import contextlib
+from fnmatch import fnmatchcase
 import json
 import multiprocessing
+import os
+from pathlib import Path
 import random
 import re
 import sys
-from pathlib import Path
 from typing import TYPE_CHECKING, Any, Iterator, Optional, Sequence
+
+from dh import MAX_WORKERS, atomic_write
+import pandas as pd
+
+
+_RGLIB_SKIP_DIRS = {
+    ".git",
+    ".hg",
+    ".svn",
+    "__pycache__",
+    ".mypy_cache",
+    ".pytest_cache",
+    ".ruff_cache",
+    ".tox",
+    ".nox",
+    ".venv",
+    "venv",
+    "env",
+    ".env",
+    "node_modules",
+    "site-packages",
+    "dist",
+    "build",
+    "target",
+    ".idea",
+    ".vscode",
+    ".cache",
+    "__pypackages__",
+    ".gradle",
+}
+
+
+def rglob(root, pattern="*", skip_dirs=None):
+    """Path.rglob replacement built on os.scandir.
+
+    Recursively matches `pattern` (fnmatch syntax) below `root`, skipping
+    symlinked files and directories and common heavy directories (.git,
+    __pycache__, node_modules, venvs, caches, ...). Never follows symlinks.
+    """
+    if skip_dirs is None:
+        skip_dirs = _RGLIB_SKIP_DIRS
+    root = Path(root)
+    if "/" in pattern:
+        # slashed patterns: delegate to pathlib (rare; equivalent semantics)
+        return root.rglob(pattern)
+    out = []
+
+    def _walk(base):
+        try:
+            with os.scandir(base) as it:
+                entries = list(it)
+        except OSError:
+            return
+        for entry in entries:
+            if entry.is_symlink():
+                continue
+            if entry.is_dir(follow_symlinks=False) and entry.name not in skip_dirs:
+                _walk(entry.path)
+            if fnmatchcase(entry.name, pattern):
+                out.append(Path(entry.path))
+
+    _walk(str(root))
+    return out
+
 
 _CUSTOM_RULE_RE = re.compile(r"^(?:(\d+?)>)?(\d+)=")
 
@@ -118,8 +183,6 @@ def _custom_load(path: Path) -> dict[str, list[dict[str, Any]]]:
 
 
 def cmd_custom2json(args: argparse.Namespace) -> int:
-
-    from dh import atomic_write
 
     data = _custom_load(Path(args.file))
     text = json.dumps(data, indent=2, ensure_ascii=False)
@@ -219,7 +282,7 @@ def _discover_jsonl(inputs: Sequence[Path]) -> Iterator[Path]:
             continue
         if path.is_dir():
             try:
-                for child in path.rglob("*"):
+                for child in rglob(path, "*"):
                     if not _is_jsonl(child):
                         continue
                     resolved = child.resolve()
@@ -304,8 +367,6 @@ def _convert_one(job: argparse.Namespace) -> dict[str, Any]:
             "error": f"destination exists (use --overwrite): {destination}",
         }
     try:
-        from dh import atomic_write
-
         text, records, empty, invalid = _jsonl_to_json_text(source, job)
         atomic_write(destination, text, trailing_newline=False)
         return {
@@ -328,8 +389,6 @@ def _convert_one(job: argparse.Namespace) -> dict[str, Any]:
 
 
 def cmd_jsonl2json(args: argparse.Namespace) -> int:
-
-    from dh import MAX_WORKERS
 
     if args.indent is not None and args.indent < 0:
         print("error: --indent must be zero or greater", file=sys.stderr)
@@ -384,8 +443,6 @@ def cmd_jsonl2json(args: argparse.Namespace) -> int:
 
 def cmd_lowerkeys(args: argparse.Namespace) -> int:
 
-    from dh import atomic_write
-
     path = Path(args.file)
     data = json.loads(path.read_text(encoding="utf-8"))
     lowered = {str(k).lower(): v for k, v in data.items()}
@@ -427,15 +484,13 @@ def _collect_json_files(paths: Sequence[str]) -> list[Path]:
         if p.is_file() and p.suffix == ".json":
             files.append(p)
         elif p.is_dir():
-            files.extend(p.rglob("*.json"))
+            files.extend(rglob(p, "*.json"))
         else:
             print(f"no json file: {entry}")
     return files
 
 
 def cmd_merge_json(args: argparse.Namespace) -> int:
-
-    from dh import MAX_WORKERS, atomic_write
 
     paths = args.inputs or ["."]
     files = _collect_json_files(paths)
@@ -476,8 +531,6 @@ def _deep_merge(left: Any, right: Any) -> Any:
 
 
 def cmd_mergejson(args: argparse.Namespace) -> int:
-
-    from dh import atomic_write
 
     inputs = args.inputs
     if len(inputs) < 2:
@@ -550,12 +603,10 @@ def _mime_extract(node: Any) -> list[tuple[str, str]]:
 
 def cmd_mime2json(args: argparse.Namespace) -> int:
 
-    from dh import atomic_write
-
     root = Path(args.directory)
     output = Path(args.output)
     bucket: dict[str, set] = {}
-    for path in root.rglob("*.json"):
+    for path in rglob(root, "*.json"):
         if path.resolve() == output.resolve():
             continue
         try:
@@ -595,7 +646,6 @@ def cmd_sortdict(args: argparse.Namespace) -> int:
 
 
 def cmd_ss2json(args: argparse.Namespace) -> int:
-    import pandas as pd
 
     src = Path(args.csv)
     df = pd.read_csv(str(src))

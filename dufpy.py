@@ -3,6 +3,7 @@ from __future__ import annotations
 import argparse
 import ast
 from collections import defaultdict
+from collections.abc import Iterable
 from concurrent.futures import ProcessPoolExecutor
 from dataclasses import dataclass
 import os
@@ -10,8 +11,9 @@ from pathlib import Path
 import sys
 from typing import TYPE_CHECKING, TypeAlias
 
+from dh import MAX_WORKERS, cprint, get_pyfiles
+from rich.progress import BarColumn, MofNCompleteColumn, Progress, SpinnerColumn, TextColumn, TimeRemainingColumn
 from xxhash import xxh64_hexdigest
-from collections.abc import Iterable
 
 
 ProcessResult: TypeAlias = tuple[str, str | None, str | None]
@@ -161,14 +163,7 @@ def process_files(paths: list[Path], workers: int | None, show_progress: bool) -
         return list(_iter_results(paths, worker_count))
 
     try:
-        from rich.progress import (
-            BarColumn,
-            MofNCompleteColumn,
-            Progress,
-            SpinnerColumn,
-            TextColumn,
-            TimeRemainingColumn,
-        )
+        pass
     except ImportError:
         results: list[ProcessResult] = []
         step = max(1, total // 100)
@@ -253,7 +248,6 @@ def _print_failures(failures: list[ProcessingFailure]) -> None:
 
 
 def _report_duplicates(groups: list[DuplicateGroup], remove: bool) -> None:
-    from dh import cprint
 
     if not groups:
         cprint("No duplicate files found.", color="green")
@@ -282,7 +276,6 @@ def _report_duplicates(groups: list[DuplicateGroup], remove: bool) -> None:
 
 
 def main(argv: list[str] | None = None) -> int:
-    from dh import MAX_WORKERS, cprint, get_pyfiles
 
     args = _parse_args(argv)
     roots: list[Path] = []

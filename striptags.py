@@ -12,12 +12,13 @@ Examples:
 """
 
 from __future__ import annotations
-
-import re
 from collections.abc import Collection
+import re
 from typing import TYPE_CHECKING, Any, Iterable, Optional, TextIO
 
+from bs4 import BeautifulSoup, Comment, NavigableString
 import click
+
 
 NEWLINE_ELEMENTS: tuple[str, ...] = (
     "address",
@@ -134,7 +135,6 @@ def tag_with_attributes(node: Any, content: str, all_attrs: bool = False) -> str
 
 
 def process_node(node: Any, minify: Any, keep_tags: Collection[str] | str, all_attrs: bool = False):
-    from bs4 import Comment, NavigableString
 
     if isinstance(node, Comment):
         return ""
@@ -171,7 +171,6 @@ def strip_tags(
     keep_tags: Optional[Iterable[str]] = None,
     all_attrs: bool = False,
 ) -> str:
-    from bs4 import BeautifulSoup
 
     soup = BeautifulSoup(input, "html5lib", multi_valued_attributes=False)
     if not selectors:

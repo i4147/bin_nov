@@ -1,16 +1,19 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""Find near-duplicate files using fuzzy (ssdeep-style) hashes."""
+"""
+Find near-duplicate files using fuzzy (ssdeep-style) hashes.
+
+"""
 
 from __future__ import annotations
-
 import argparse
 import csv
 import json
 import os
-import shutil
 from pathlib import Path
+import shutil
 
 from ppdeep import compare, hash_from_file
+
 
 try:
     from tabulate import tabulate

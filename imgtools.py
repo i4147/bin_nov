@@ -31,18 +31,83 @@ preserved in the matching subcommand and can be overridden by flags.
 """
 
 from __future__ import annotations
-
 import argparse
 import base64
+from concurrent.futures import ProcessPoolExecutor, ThreadPoolExecutor, as_completed
+from fnmatch import fnmatchcase
 import io
 import os
+from pathlib import Path
 import re
 import subprocess
 import sys
 import tempfile
-from concurrent.futures import ProcessPoolExecutor, ThreadPoolExecutor, as_completed
-from pathlib import Path
 from typing import Any, Callable, Iterable, Sequence
+
+import cv2
+import numpy as np
+from PIL import Image, ImageEnhance
+
+
+_RGLIB_SKIP_DIRS = {
+    ".git",
+    ".hg",
+    ".svn",
+    "__pycache__",
+    ".mypy_cache",
+    ".pytest_cache",
+    ".ruff_cache",
+    ".tox",
+    ".nox",
+    ".venv",
+    "venv",
+    "env",
+    ".env",
+    "node_modules",
+    "site-packages",
+    "dist",
+    "build",
+    "target",
+    ".idea",
+    ".vscode",
+    ".cache",
+    "__pypackages__",
+    ".gradle",
+}
+
+
+def rglob(root, pattern="*", skip_dirs=None):
+    """Path.rglob replacement built on os.scandir.
+
+    Recursively matches `pattern` (fnmatch syntax) below `root`, skipping
+    symlinked files and directories and common heavy directories (.git,
+    __pycache__, node_modules, venvs, caches, ...). Never follows symlinks.
+    """
+    if skip_dirs is None:
+        skip_dirs = _RGLIB_SKIP_DIRS
+    root = Path(root)
+    if "/" in pattern:
+        # slashed patterns: delegate to pathlib (rare; equivalent semantics)
+        return root.rglob(pattern)
+    out = []
+
+    def _walk(base):
+        try:
+            with os.scandir(base) as it:
+                entries = list(it)
+        except OSError:
+            return
+        for entry in entries:
+            if entry.is_symlink():
+                continue
+            if entry.is_dir(follow_symlinks=False) and entry.name not in skip_dirs:
+                _walk(entry.path)
+            if fnmatchcase(entry.name, pattern):
+                out.append(Path(entry.path))
+
+    _walk(str(root))
+    return out
+
 
 try:
     from tqdm import tqdm
@@ -102,7 +167,7 @@ def human_size(n: int) -> str:
 
 def dir_size(path: Path) -> int:
     total = 0
-    for f in path.rglob("*"):
+    for f in rglob(path, "*"):
         if f.is_file():
             try:
                 total += f.stat().st_size
@@ -129,7 +194,7 @@ def iter_files(paths: Sequence[Path], extensions: set[str], recursive: bool = Tr
             if p.suffix.lower() in exts:
                 found.append(p)
         elif p.is_dir():
-            iterator = p.rglob("*") if recursive else p.glob("*")
+            iterator = rglob(p, "*") if recursive else p.glob("*")
             for f in iterator:
                 if f.is_file() and f.suffix.lower() in exts:
                     found.append(f)
@@ -181,9 +246,6 @@ def parallel_map(
 
 def _import_cv2():
     try:
-        import cv2
-        import numpy as np
-
         return cv2, np
     except ImportError as exc:  # pragma: no cover
         raise SystemExit("opencv-python and numpy are required for this command") from exc
@@ -191,8 +253,6 @@ def _import_cv2():
 
 def _import_pil():
     try:
-        from PIL import Image, ImageEnhance
-
         return Image, ImageEnhance
     except ImportError as exc:  # pragma: no cover
         raise SystemExit("Pillow is required for this command") from exc
@@ -506,8 +566,8 @@ def collect_embed_files(paths: Sequence[Path]) -> list[Path]:
             found.append(p)
         elif p.is_dir():
             for ext in DEFAULT_EMBED_EXTS:
-                found.extend(p.rglob(f"*{ext}"))
-                found.extend(p.rglob(f"*{ext.upper()}"))
+                found.extend(rglob(p, f"*{ext}"))
+                found.extend(rglob(p, f"*{ext.upper()}"))
         else:
             print(f"[WARNING] Path not found or unsupported: {p}")
 

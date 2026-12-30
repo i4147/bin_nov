@@ -1,9 +1,8 @@
 #!/data/data/com.termux/files/usr/bin/env python
 from __future__ import annotations
-
+from functools import partial
 import multiprocessing
 import sys
-from functools import partial
 
 import cv2
 import numpy as np

@@ -39,19 +39,80 @@ Requires Python 3.9+ (uses ast.unparse).
 """
 
 from __future__ import annotations
-
 import argparse
 import ast
-import hashlib
-import logging
-import re
-import sys
 from concurrent.futures import ProcessPoolExecutor
 from datetime import datetime
+from fnmatch import fnmatchcase
+import hashlib
+import os
 from pathlib import Path
+import re
+import sys
 from typing import Iterable
 
-log = logging.getLogger("dh_tools")
+from loguru import logger
+
+
+_RGLIB_SKIP_DIRS = {
+    ".git",
+    ".hg",
+    ".svn",
+    "__pycache__",
+    ".mypy_cache",
+    ".pytest_cache",
+    ".ruff_cache",
+    ".tox",
+    ".nox",
+    ".venv",
+    "venv",
+    "env",
+    ".env",
+    "node_modules",
+    "site-packages",
+    "dist",
+    "build",
+    "target",
+    ".idea",
+    ".vscode",
+    ".cache",
+    "__pypackages__",
+    ".gradle",
+}
+
+
+def rglob(root, pattern="*", skip_dirs=None):
+    """Path.rglob replacement built on os.scandir.
+
+    Recursively matches `pattern` (fnmatch syntax) below `root`, skipping
+    symlinked files and directories and common heavy directories (.git,
+    __pycache__, node_modules, venvs, caches, ...). Never follows symlinks.
+    """
+    if skip_dirs is None:
+        skip_dirs = _RGLIB_SKIP_DIRS
+    root = Path(root)
+    if "/" in pattern:
+        # slashed patterns: delegate to pathlib (rare; equivalent semantics)
+        return root.rglob(pattern)
+    out = []
+
+    def _walk(base):
+        try:
+            with os.scandir(base) as it:
+                entries = list(it)
+        except OSError:
+            return
+        for entry in entries:
+            if entry.is_symlink():
+                continue
+            if entry.is_dir(follow_symlinks=False) and entry.name not in skip_dirs:
+                _walk(entry.path)
+            if fnmatchcase(entry.name, pattern):
+                out.append(Path(entry.path))
+
+    _walk(str(root))
+    return out
+
 
 DEFAULT_DH_PATH: Path = Path.home() / "projects" / "py" / "dh" / "src" / "dh"
 DEFAULT_BIN_DIR: Path = Path.home() / "bin"
@@ -67,7 +128,7 @@ def _iter_py_files(paths: Iterable[Path], skip: frozenset[str] = frozenset()) ->
             if p.name not in skip:
                 out.append(p)
         elif p.is_dir():
-            for f in p.rglob("*.py"):
+            for f in rglob(p, "*.py"):
                 if f.name not in skip:
                     out.append(f)
     return out
@@ -131,7 +192,7 @@ def _build_dh_map(dh_path: Path, match: str) -> dict[str, tuple[str, str]]:
             if isinstance(node, ast.FunctionDef):
                 h = _function_hash(source, node, match)
                 if node.name in result:
-                    log.warning("Duplicate function '%s' in dh package", node.name)
+                    logger.warning("Duplicate function '{}' in dh package", node.name)
                 result[node.name] = (stem, h)
     return result
 
@@ -223,9 +284,9 @@ def _apply_reverse_to_file(
 
     if debug:
         if matched:
-            log.debug("%s matched: %s", path.name, sorted(matched))
+            logger.debug("{} matched: {}", path.name, sorted(matched))
         else:
-            log.debug("%s: no dh functions matched", path.name)
+            logger.debug("{}: no dh functions matched", path.name)
 
     if not matched:
         return (path, False, "")
@@ -261,7 +322,7 @@ def _reverse_worker(args: tuple) -> tuple[Path, bool, str]:
 def cmd_reverse(args: argparse.Namespace) -> int:
     dh_path: Path = args.dh_path
     if not dh_path.is_dir():
-        log.error("dh package not found at %s", dh_path)
+        logger.error("dh package not found at {}", dh_path)
         return 1
 
     print(f"Loading dh functions from {dh_path} (match={args.match}) ...")
@@ -458,14 +519,14 @@ def _inline_worker(args: tuple) -> tuple[Path, bool, str]:
 def cmd_inline(args: argparse.Namespace) -> int:
     dh_path: Path = args.dh_path
     if not dh_path.is_dir():
-        log.error("dh package not found at %s", dh_path)
+        logger.error("dh package not found at {}", dh_path)
         return 1
 
     print(f"Building function map from {dh_path}...")
     try:
         dh_map = _build_dh_export_map(dh_path)
     except FileNotFoundError as e:
-        log.error("%s", e)
+        logger.error("{}", e)
         return 1
     print(f"Found {len(dh_map)} functions in dh package\n")
 
@@ -717,8 +778,8 @@ def _build_parser() -> argparse.ArgumentParser:
 def main(argv: list[str] | None = None) -> int:
     parser = _build_parser()
     args = parser.parse_args(argv)
-
-    logging.basicConfig(level=logging.DEBUG if args.verbose else logging.INFO, format="%(levelname)s: %(message)s")
+    logger.remove()
+    logger.add(sys.stderr, level="DEBUG" if args.verbose else "INFO", format="{level}: {message}")
 
     if args.command == "reverse":
         return cmd_reverse(args)

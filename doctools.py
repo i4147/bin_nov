@@ -28,18 +28,83 @@ info (external binary) -- info-to-md docutils (pip) -- rst-to-html
 """
 
 from __future__ import annotations
-
 import argparse
+from concurrent.futures import ProcessPoolExecutor, ThreadPoolExecutor
+from fnmatch import fnmatchcase
 import hashlib
 import json
 import os
+from pathlib import Path
 import re
 import shutil
 import subprocess
 import sys
-from concurrent.futures import ProcessPoolExecutor, ThreadPoolExecutor
-from pathlib import Path
 from typing import Iterable, List, Optional, Sequence, Tuple
+
+from bs4 import BeautifulSoup
+import markdown
+import mobi
+from pptx import Presentation
+
+
+_RGLIB_SKIP_DIRS = {
+    ".git",
+    ".hg",
+    ".svn",
+    "__pycache__",
+    ".mypy_cache",
+    ".pytest_cache",
+    ".ruff_cache",
+    ".tox",
+    ".nox",
+    ".venv",
+    "venv",
+    "env",
+    ".env",
+    "node_modules",
+    "site-packages",
+    "dist",
+    "build",
+    "target",
+    ".idea",
+    ".vscode",
+    ".cache",
+    "__pypackages__",
+    ".gradle",
+}
+
+
+def rglob(root, pattern="*", skip_dirs=None):
+    """Path.rglob replacement built on os.scandir.
+
+    Recursively matches `pattern` (fnmatch syntax) below `root`, skipping
+    symlinked files and directories and common heavy directories (.git,
+    __pycache__, node_modules, venvs, caches, ...). Never follows symlinks.
+    """
+    if skip_dirs is None:
+        skip_dirs = _RGLIB_SKIP_DIRS
+    root = Path(root)
+    if "/" in pattern:
+        # slashed patterns: delegate to pathlib (rare; equivalent semantics)
+        return root.rglob(pattern)
+    out = []
+
+    def _walk(base):
+        try:
+            with os.scandir(base) as it:
+                entries = list(it)
+        except OSError:
+            return
+        for entry in entries:
+            if entry.is_symlink():
+                continue
+            if entry.is_dir(follow_symlinks=False) and entry.name not in skip_dirs:
+                _walk(entry.path)
+            if fnmatchcase(entry.name, pattern):
+                out.append(Path(entry.path))
+
+    _walk(str(root))
+    return out
 
 
 def info(msg: str) -> None:
@@ -68,7 +133,7 @@ def unique_path(p: Path) -> Path:
 
 def _collect_by_ext(root: Path, exts: Iterable[str], recursive: bool = True) -> list[Path]:
     exts = {e.lower() for e in exts}
-    iterator = root.rglob("*") if recursive else root.glob("*")
+    iterator = rglob(root, "*") if recursive else root.glob("*")
     return [p for p in iterator if p.is_file() and p.suffix.lower() in exts]
 
 
@@ -275,7 +340,6 @@ def cmd_man_to_md(args: argparse.Namespace) -> int:
 
 
 def _apply_tailwind_classes(html: str) -> str:
-    from bs4 import BeautifulSoup  # lazy
 
     soup = BeautifulSoup(html, "html.parser")
     class_map = {
@@ -328,7 +392,7 @@ _HTML_TEMPLATE = """\
 
 def cmd_md_to_html(args: argparse.Namespace) -> int:
     try:
-        import markdown  # type: ignore
+        pass
     except ImportError:
         err("md-to-html requires: pip install markdown beautifulsoup4")
         return 2
@@ -467,7 +531,7 @@ def cmd_rst_to_html(args: argparse.Namespace) -> int:
 
     sources: list[Path] = []
     for ext in (".rst", ".txt", ".md"):
-        sources.extend(root.rglob(f"*{ext}"))
+        sources.extend(rglob(root, f"*{ext}"))
     if args.force:
         pass
     if not sources:
@@ -504,7 +568,7 @@ def cmd_rst_to_html(args: argparse.Namespace) -> int:
 
 def cmd_mobi_to_html(args: argparse.Namespace) -> int:
     try:
-        import mobi  # type: ignore
+        pass
     except ImportError:
         err("mobi-to-html requires: pip install mobi")
         return 2
@@ -542,7 +606,7 @@ def cmd_mobi_to_html(args: argparse.Namespace) -> int:
 
 def cmd_pptx_to_txt(args: argparse.Namespace) -> int:
     try:
-        from pptx import Presentation  # type: ignore
+        pass
     except ImportError:
         err("pptx-to-txt requires: pip install python-pptx")
         return 2
@@ -626,7 +690,7 @@ def cmd_rst_to_md(args: argparse.Namespace) -> int:
             if not args.recursive:
                 print(f"Skipping directory {raw}. Use -r for recursive processing.")
                 continue
-            files = list(target.rglob("*.rst"))
+            files = list(rglob(target, "*.rst"))
             if not files:
                 print(f"No .rst files found in {target}")
                 continue

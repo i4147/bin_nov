@@ -24,20 +24,84 @@ Command-line script:
 """
 
 from __future__ import annotations
-
 import argparse
 import ctypes
 import ctypes.util
+from datetime import UTC, datetime
+from fnmatch import fnmatchcase
+from functools import partial
 import multiprocessing as mp
 import operator
 import os
+from pathlib import Path
 import shutil
 import sys
 import time
-from datetime import UTC, datetime
-from functools import partial
-from pathlib import Path
 from typing import TYPE_CHECKING, Final, Sequence
+
+from dh import MAX_WORKERS
+from tqdm import tqdm
+
+
+_RGLIB_SKIP_DIRS = {
+    ".git",
+    ".hg",
+    ".svn",
+    "__pycache__",
+    ".mypy_cache",
+    ".pytest_cache",
+    ".ruff_cache",
+    ".tox",
+    ".nox",
+    ".venv",
+    "venv",
+    "env",
+    ".env",
+    "node_modules",
+    "site-packages",
+    "dist",
+    "build",
+    "target",
+    ".idea",
+    ".vscode",
+    ".cache",
+    "__pypackages__",
+    ".gradle",
+}
+
+
+def rglob(root, pattern="*", skip_dirs=None):
+    """Path.rglob replacement built on os.scandir.
+
+    Recursively matches `pattern` (fnmatch syntax) below `root`, skipping
+    symlinked files and directories and common heavy directories (.git,
+    __pycache__, node_modules, venvs, caches, ...). Never follows symlinks.
+    """
+    if skip_dirs is None:
+        skip_dirs = _RGLIB_SKIP_DIRS
+    root = Path(root)
+    if "/" in pattern:
+        # slashed patterns: delegate to pathlib (rare; equivalent semantics)
+        return root.rglob(pattern)
+    out = []
+
+    def _walk(base):
+        try:
+            with os.scandir(base) as it:
+                entries = list(it)
+        except OSError:
+            return
+        for entry in entries:
+            if entry.is_symlink():
+                continue
+            if entry.is_dir(follow_symlinks=False) and entry.name not in skip_dirs:
+                _walk(entry.path)
+            if fnmatchcase(entry.name, pattern):
+                out.append(Path(entry.path))
+
+    _walk(str(root))
+    return out
+
 
 SECONDS_PER_MINUTE: Final[float] = 60.0
 SECONDS_24H: Final[float] = 24 * 60 * 60
@@ -78,9 +142,6 @@ def _ctime_if_recent(path: Path, now: float, seconds: float) -> tuple[float, Pat
 
 
 def cmd_scan_ctime(args: argparse.Namespace) -> int:
-
-    from dh import MAX_WORKERS
-    from tqdm import tqdm
 
     root = Path.cwd()
     files = _iter_files(root)
@@ -132,7 +193,7 @@ def cmd_filter_recursive(args: argparse.Namespace) -> int:
     cutoff = time.time() - minutes * SECONDS_PER_MINUTE
     cwd = Path.cwd()
     ctm: dict[Path, float] = {}
-    for path in cwd.rglob("*"):
+    for path in rglob(cwd, "*"):
         if ".git" in path.parts:
             continue
         if path.is_symlink():
@@ -166,14 +227,12 @@ def _check_file_age(path: Path, n_minutes: float) -> tuple[str, datetime] | None
 
 def cmd_recent_modified(args: argparse.Namespace) -> int:
 
-    from dh import MAX_WORKERS
-
     n_minutes: int = args.minutes
     if n_minutes < 0:
         print("Error: minutes must be a non-negative number")
         return 1
     cwd = Path.cwd()
-    all_files = [p for p in cwd.rglob("*") if p.is_file() and not p.is_symlink() and ".git" not in p.parts]
+    all_files = [p for p in rglob(cwd, "*") if p.is_file() and not p.is_symlink() and ".git" not in p.parts]
     if not all_files:
         print("No files found in current directory")
         return 0
@@ -279,7 +338,7 @@ def cmd_move(args: argparse.Namespace) -> int:
     if args.ext:
         extensions = {ext if ext.startswith(".") else f".{ext}" for ext in args.ext}
     if args.recursive:
-        files = list(start_dir.rglob("*"))
+        files = list(rglob(start_dir, "*"))
     else:
         files = [f for f in start_dir.iterdir() if f.is_file()]
     moved = 0
@@ -321,7 +380,7 @@ def _collect_files(cwd: Path, recursive: bool) -> list[Path]:
 
     files: list[Path] = []
     if recursive:
-        for p in cwd.rglob("*"):
+        for p in rglob(cwd, "*"):
             if p.is_symlink() or any(part in EXCLUDED_DIRS for part in p.parts):
                 continue
             if p.is_file():

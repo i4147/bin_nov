@@ -1,15 +1,15 @@
 #!/data/data/com.termux/files/usr/bin/env python
 from __future__ import annotations
-
 import argparse
 import difflib
+from functools import partial
 import multiprocessing as mp
+from pathlib import Path
 import re
 import site
-from functools import partial
-from pathlib import Path
 
 from loguru import logger
+
 
 RED, GREEN, CYAN, RESET = "\033[31m", "\033[32m", "\033[36m", "\033[0m"
 NAME_RE = re.compile(r"^([A-Za-z0-9][A-Za-z0-9._-]*)")
@@ -33,7 +33,6 @@ def load_deps(path: Path) -> frozenset[str]:
 
 def prompt_deps() -> list[str]:
     """Interactively collect package names until the user presses Enter."""
-    from loguru import logger
 
     logger.info("enter package names, one per line (empty line or Ctrl-D to run)")
     names: list[str] = []
@@ -54,7 +53,6 @@ def site_packages() -> list[Path]:
 
 def iter_metadata(roots: list[Path]) -> Generator[Path, None, None]:
     """Yield every METADATA file under the given roots (iterative DFS)."""
-    from loguru import logger
 
     for root in roots:
         stack: list[Path] = [root]
@@ -117,7 +115,6 @@ def process(meta: Path, deps: frozenset[str], apply: bool) -> tuple[Path, str | 
 
 def run_once(deps: frozenset[str], apply: bool) -> int:
     """Scan site-packages for one set of dependencies. Returns 1 on errors."""
-    from loguru import logger
 
     roots = site_packages()
     if not roots:

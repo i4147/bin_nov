@@ -1,31 +1,86 @@
 #!/data/data/com.termux/files/usr/bin/env python
 from __future__ import annotations
-
 import argparse
 import ast
 import bz2
+from collections import defaultdict
+from dataclasses import dataclass, field
+from fnmatch import fnmatchcase
 import gzip
 import hashlib
 import lzma
+from multiprocessing import Pool, cpu_count
+import os
+from pathlib import Path
 import sys
 import tarfile
-import zipfile
-from collections import defaultdict
-from dataclasses import dataclass, field
-from multiprocessing import Pool, cpu_count
-from pathlib import Path
 from typing import Iterable, Iterator, Optional
+import zipfile
 
-try:
-    from loguru import logger
+from loguru import logger
 
-    _HAS_LOGURU = True
-except ImportError:  # pragma: no cover
-    import logging
 
-    logger = logging.getLogger("pydedup")
-    logging.basicConfig(level=logging.INFO, format="%(levelname)s: %(message)s")
-    _HAS_LOGURU = False
+_RGLIB_SKIP_DIRS = {
+    ".git",
+    ".hg",
+    ".svn",
+    "__pycache__",
+    ".mypy_cache",
+    ".pytest_cache",
+    ".ruff_cache",
+    ".tox",
+    ".nox",
+    ".venv",
+    "venv",
+    "env",
+    ".env",
+    "node_modules",
+    "site-packages",
+    "dist",
+    "build",
+    "target",
+    ".idea",
+    ".vscode",
+    ".cache",
+    "__pypackages__",
+    ".gradle",
+}
+
+
+def rglob(root, pattern="*", skip_dirs=None):
+    """Path.rglob replacement built on os.scandir.
+
+    Recursively matches `pattern` (fnmatch syntax) below `root`, skipping
+    symlinked files and directories and common heavy directories (.git,
+    __pycache__, node_modules, venvs, caches, ...). Never follows symlinks.
+    """
+    if skip_dirs is None:
+        skip_dirs = _RGLIB_SKIP_DIRS
+    root = Path(root)
+    if "/" in pattern:
+        # slashed patterns: delegate to pathlib (rare; equivalent semantics)
+        return root.rglob(pattern)
+    out = []
+
+    def _walk(base):
+        try:
+            with os.scandir(base) as it:
+                entries = list(it)
+        except OSError:
+            return
+        for entry in entries:
+            if entry.is_symlink():
+                continue
+            if entry.is_dir(follow_symlinks=False) and entry.name not in skip_dirs:
+                _walk(entry.path)
+            if fnmatchcase(entry.name, pattern):
+                out.append(Path(entry.path))
+
+    _walk(str(root))
+    return out
+
+
+_HAS_LOGURU = True
 
 try:
     import zstandard as zstd  # type: ignore
@@ -106,7 +161,12 @@ def _setup_logging(level: str, verbose: bool) -> None:
         )
     else:
         valid = {"CRITICAL", "ERROR", "WARNING", "INFO", "DEBUG", "NOTSET"}
-        logging.getLogger().setLevel(lvl if lvl in valid else "INFO")
+        logger.remove()
+        logger.add(
+            sys.stderr,
+            level=lvl if lvl in valid else "INFO",
+            format="{time:YYYY-MM-DD HH:mm:ss} | {level:<8} | {message}",
+        )
 
 
 def _safe_read_text(path: Path) -> Optional[str]:
@@ -210,7 +270,7 @@ def _iter_compressed(path: Path) -> Iterator[Source]:
 def iter_sources(root: Path, include_archives: bool = True) -> Iterator[Source]:
     root = root.resolve()
     utils_dir = (root / "utils").resolve()
-    for path in sorted(root.rglob("*")):
+    for path in sorted(rglob(root, "*")):
         if not path.is_file():
             continue
         try:

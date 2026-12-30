@@ -6,13 +6,78 @@ Add short end-of-line explanations to zsh scripts for beginners.
 """
 
 from __future__ import annotations
-
 import argparse
+from collections.abc import Iterator
+from fnmatch import fnmatchcase
+import os
+from pathlib import Path
 import re
 import sys
-from collections.abc import Iterator
-from pathlib import Path
 from typing import TYPE_CHECKING
+
+from dh import atomic_write
+from loguru import logger
+
+
+_RGLIB_SKIP_DIRS = {
+    ".git",
+    ".hg",
+    ".svn",
+    "__pycache__",
+    ".mypy_cache",
+    ".pytest_cache",
+    ".ruff_cache",
+    ".tox",
+    ".nox",
+    ".venv",
+    "venv",
+    "env",
+    ".env",
+    "node_modules",
+    "site-packages",
+    "dist",
+    "build",
+    "target",
+    ".idea",
+    ".vscode",
+    ".cache",
+    "__pypackages__",
+    ".gradle",
+}
+
+
+def rglob(root, pattern="*", skip_dirs=None):
+    """Path.rglob replacement built on os.scandir.
+
+    Recursively matches `pattern` (fnmatch syntax) below `root`, skipping
+    symlinked files and directories and common heavy directories (.git,
+    __pycache__, node_modules, venvs, caches, ...). Never follows symlinks.
+    """
+    if skip_dirs is None:
+        skip_dirs = _RGLIB_SKIP_DIRS
+    root = Path(root)
+    if "/" in pattern:
+        # slashed patterns: delegate to pathlib (rare; equivalent semantics)
+        return root.rglob(pattern)
+    out = []
+
+    def _walk(base):
+        try:
+            with os.scandir(base) as it:
+                entries = list(it)
+        except OSError:
+            return
+        for entry in entries:
+            if entry.is_symlink():
+                continue
+            if entry.is_dir(follow_symlinks=False) and entry.name not in skip_dirs:
+                _walk(entry.path)
+            if fnmatchcase(entry.name, pattern):
+                out.append(Path(entry.path))
+
+    _walk(str(root))
+    return out
+
 
 if sys.version_info >= (3, 14):
     from concurrent.futures import InterpreterPoolExecutor as Pool  # Python 3.14+
@@ -115,7 +180,6 @@ def annotate_text(text: str) -> tuple[str, int]:
 
 def process(src: str, dst: str) -> tuple[str, int, str | None]:
     """Worker: annotate one file. Errors are returned, not logged, so the main process logs them."""
-    from dh import atomic_write
 
     try:
         text = Path(src).read_text(encoding="utf-8")
@@ -129,14 +193,12 @@ def process(src: str, dst: str) -> tuple[str, int, str | None]:
 def collect(target: Path) -> Iterator[Path]:
     """Yield the target file, or every .zsh file below a directory."""
     if target.is_dir():
-        yield from (p for p in target.rglob("*.zsh") if p.is_file())
+        yield from (p for p in rglob(target, "*.zsh") if p.is_file())
     else:
         yield target
 
 
 def main() -> int:
-
-    from loguru import logger
 
     parser = argparse.ArgumentParser(description="Annotate zsh scripts with beginner-friendly comments.")
     parser.add_argument("target", type=Path, help="a .zsh file or a directory to scan")

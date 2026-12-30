@@ -10,14 +10,15 @@ type hints, and docstrings.
 
 import argparse
 import multiprocessing
+from pathlib import Path
 import shutil
 import sys
 import tarfile
-from pathlib import Path
 from typing import Any, Tuple
 
 import cramjam  # type: ignore[import-untyped]
 from loguru import logger
+
 
 COMPRESSED_EXT: str = ".snappy"
 POOL_SIZE: int = 8

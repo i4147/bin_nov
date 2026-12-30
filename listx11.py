@@ -6,13 +6,13 @@ Save full paths of files installed by selected Termux packages to ~/x11.txt. Pac
 """
 
 from __future__ import annotations
-
 import fnmatch
 import os
+from pathlib import Path
 import subprocess
 import sys
-from pathlib import Path
 from typing import TYPE_CHECKING, Any, Iterable
+
 
 OUTPUT_FILE = os.path.join(os.path.expanduser("~"), "x11.txt")
 

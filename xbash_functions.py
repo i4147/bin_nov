@@ -29,16 +29,19 @@ to stdlib behavior.
 """
 
 from __future__ import annotations
-
 import argparse
+from collections.abc import Iterable, Iterator
 import contextlib
+from multiprocessing import Pool
 import os
+from pathlib import Path
 import re
 import sys
-from collections.abc import Iterable, Iterator
-from multiprocessing import Pool
-from pathlib import Path
 from typing import Final, Protocol
+
+from fastwalk import walk_files
+from loguru import logger
+
 
 EXCLUDED_SUFFIXES: Final[frozenset[str]] = frozenset({
     ".py",
@@ -105,7 +108,7 @@ class _PrintLogger:
 def make_logger(use_loguru: bool, verbose: bool) -> _LoggerProtocol:
     if use_loguru:
         try:
-            from loguru import logger  # type: ignore
+            pass
         except ImportError:
             print("loguru is not installed; falling back to stdlib logger", file=sys.stderr)
         else:
@@ -195,7 +198,7 @@ def collect_scripts_fastwalk(
     inputs: Iterable[Path], *, include_extensionless: bool, skip_hidden: bool, max_size: int, log: _LoggerProtocol
 ) -> Iterator[Path]:
     try:
-        from fastwalk import walk_files  # type: ignore
+        pass
     except ImportError:
         log.error("fastwalk is not installed; falling back to scandir walker")
         yield from collect_scripts_scandir(

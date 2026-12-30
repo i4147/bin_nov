@@ -25,11 +25,13 @@ signal --interval 1.5
 """
 
 from __future__ import annotations
-
 import argparse
+from concurrent.futures import ThreadPoolExecutor
+from datetime import datetime
 import io
 import json
 import os
+from pathlib import Path
 import random
 import re
 import socket
@@ -37,16 +39,23 @@ import string
 import subprocess
 import sys
 import time
-from concurrent.futures import ThreadPoolExecutor
-from datetime import datetime
-from pathlib import Path
 from typing import Iterable, List, Optional, Sequence, Tuple
 from urllib import request as urlrequest
 
+import pycurl
+from rich.align import Align
+from rich.console import Console
+from rich.panel import Panel
+
+
 try:
+    # type: ignore
+    from colorama import (
+        Fore,
+        Style,
+        init as colorama_init,
+    )
     import requests  # type: ignore
-    from colorama import Fore, Style
-    from colorama import init as colorama_init  # type: ignore
 
     colorama_init(autoreset=True)
     _HAS_COLORAMA = True
@@ -391,7 +400,7 @@ def _public_ip_urllib() -> str:
 
 def _public_ip_pycurl() -> str:
     try:
-        import pycurl  # type: ignore
+        pass
     except ImportError:
         return "Error: 'pycurl' not installed. Try --engine urllib."
 
@@ -485,9 +494,7 @@ class SignalMeter:
 
 def cmd_signal(args: argparse.Namespace) -> int:
     try:
-        from rich.align import Align  # type: ignore
-        from rich.console import Console  # type: ignore
-        from rich.panel import Panel  # type: ignore
+        pass
     except ImportError:
         print("Error: 'rich' is required for the signal command. `pip install rich`")
         return 2

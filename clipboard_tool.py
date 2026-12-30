@@ -6,15 +6,17 @@ Clipboard helpers: file -> clipboard, clipboard -> script file. Analysis / dedup
 """
 
 from __future__ import annotations
-
 import argparse
+from collections.abc import Sequence
+from pathlib import Path
 import shlex
 import shutil
 import subprocess
 import sys
-from collections.abc import Sequence
-from pathlib import Path
 from typing import TYPE_CHECKING
+
+from dh import atomic_write
+
 
 DEFAULT_GET_CMD: str = "termux-clipboard-get"
 DEFAULT_SET_CMD: str = "termux-clipboard-set"
@@ -137,8 +139,6 @@ def unique_path(path: Path) -> Path:
 def cmd_paste(args: argparse.Namespace) -> int:
     """Write the clipboard to a new (script) file."""
 
-    from dh import atomic_write
-
     output: Path = Path(args.filename)
     script_dirs: set[Path] = set(DEFAULT_SCRIPT_DIRS)
     is_script_dir: bool = Path.cwd() in script_dirs or Path.cwd().name == "bin" or args.script
@@ -171,8 +171,6 @@ def cmd_paste(args: argparse.Namespace) -> int:
 
 def cmd_to_list(args: argparse.Namespace) -> int:
     """Rewrite a file as ``{"line1", "line2"}`` and copy it."""
-
-    from dh import atomic_write
 
     if not args.path.is_file():
         print(f"Error: file not found: {args.path}", file=sys.stderr)

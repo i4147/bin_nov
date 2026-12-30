@@ -1,13 +1,12 @@
 #!/data/data/com.termux/files/usr/bin/env python
 from __future__ import annotations
-
 import argparse
-import mmap
-import re
-import tokenize
 from collections import deque
+import mmap
 from mmap import mmap
 from pathlib import Path
+import re
+import tokenize
 
 from dh import mpf_joblib
 

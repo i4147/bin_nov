@@ -18,16 +18,18 @@ Command-line script:
 """
 
 from __future__ import annotations
-
 import argparse
 import heapq
 import os
+from pathlib import Path
 import sys
 import time
-from pathlib import Path
 from typing import TYPE_CHECKING, Generator
 
+from dh import fsz
 from rich.console import Console
+from rich.status import Status
+
 
 console = Console()
 
@@ -89,7 +91,6 @@ def scan_directory(
 
 
 def print_results(items: list[tuple[int, Path]], total_bytes: int, elapsed_time: float, reverse: bool = False) -> None:
-    from dh import fsz
 
     term_width = console.width
     sorted_items = sorted(items, key=lambda x: x[0], reverse=not reverse)
@@ -118,8 +119,6 @@ def print_results(items: list[tuple[int, Path]], total_bytes: int, elapsed_time:
 
 
 def main() -> None:
-
-    from rich.status import Status
 
     args = build_args()
     root_dir: Path = args.dir.resolve()

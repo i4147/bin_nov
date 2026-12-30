@@ -18,15 +18,16 @@ Command-line script:
 """
 
 from __future__ import annotations
-
 import argparse
-import os
-import re
-import shutil
 from collections import defaultdict
 from hashlib import sha256
+import os
 from pathlib import Path
+import re
+import shutil
 from typing import TYPE_CHECKING
+
+from dh import atomic_write
 
 
 def get_path_entries() -> list[str]:
@@ -120,8 +121,6 @@ def deduplicate_paths(entries: list[str]) -> list[str]:
 
 
 def update_rc_file(rc_path: Path, new_path_str: str) -> bool:
-
-    from dh import atomic_write
 
     if not rc_path.exists():
         return False

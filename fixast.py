@@ -21,22 +21,24 @@ Command-line script:
 """
 
 from __future__ import annotations
-
 import argparse
 import ast
 import bisect
+from collections.abc import Iterator, Sequence
+from dataclasses import dataclass, field
 import difflib
 import fnmatch
 import io
 import json
 import os
+from pathlib import Path
 import re
 import sys
 import tokenize
-from collections.abc import Iterator, Sequence
-from dataclasses import dataclass, field
-from pathlib import Path
 from typing import TYPE_CHECKING, Final
+
+from dh import SKIP_DIRS, atomic_write
+
 
 __version__: str = "1.1.0"
 DEPRECATED_FAMILY: Final[dict[str, str]] = {
@@ -712,8 +714,6 @@ class DeprecatedFinder:
 
 def process_file(path: Path, args: argparse.Namespace) -> FileResult:
 
-    from dh import atomic_write
-
     result = FileResult(path=path)
     try:
         raw = path.read_bytes()
@@ -763,8 +763,6 @@ def _matches(name: str, rel: str, patterns: Sequence[str]) -> bool:
 
 
 def discover_files(root: Path, include: Sequence[str], exclude: Sequence[str], follow: bool) -> list[Path]:
-
-    from dh import SKIP_DIRS
 
     if root.is_file():
         return [root]

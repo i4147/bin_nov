@@ -1,10 +1,10 @@
 #!/data/data/com.termux/files/usr/bin/env python
 from __future__ import annotations
-
 import os
+from pathlib import Path
 import re
 import shutil
-from pathlib import Path
+
 
 SHEBANG_MAPPING = {
     "#!/data/data/com.termux/files/usr/bin/python3?": ".py",

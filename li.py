@@ -1,13 +1,13 @@
 #!/data/data/com.termux/files/usr/bin/env python
 from __future__ import annotations
-
 import operator
 import os
+from pathlib import Path
 import stat
 import sys
-from pathlib import Path
 
 from dh import fsz, gsz
+
 
 CYAN = "\x1b[36m"
 BLUE = "\x1b[34m"

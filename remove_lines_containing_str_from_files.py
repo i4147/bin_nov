@@ -1,7 +1,7 @@
 #!/data/data/com.termux/files/usr/bin/env python
-import sys
 from multiprocessing import Pool
 from pathlib import Path
+import sys
 
 from dh import fsz, get_nobinary, gsz
 

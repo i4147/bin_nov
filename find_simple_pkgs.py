@@ -19,16 +19,16 @@ Tested on Termux / CPython 3.14.
 """
 
 from __future__ import annotations
-
+from concurrent.futures import ThreadPoolExecutor
 import contextlib
+from dataclasses import dataclass
 import importlib.metadata as md
 import json
 import os
 import pathlib
 import sys
 import sysconfig
-from concurrent.futures import ThreadPoolExecutor
-from dataclasses import dataclass
+
 
 BINARY_SUFFIXES: tuple[str, ...] = (".so", ".pyd", ".dylib", ".dll", ".a", ".lib")
 AUX_SUFFIXES: tuple[str, str, str, str] = (".dist-info", ".egg-info", ".egg-link", ".pth")

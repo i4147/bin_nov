@@ -18,7 +18,6 @@ Usage:
 """
 
 from __future__ import annotations
-
 import argparse
 import math
 import os
@@ -27,6 +26,7 @@ import shutil
 import sys
 import termios
 import tty
+
 
 try:
     import fitz

@@ -18,17 +18,84 @@ Command-line script:
 """
 
 from __future__ import annotations
-
 import argparse
 import bz2
+from fnmatch import fnmatchcase
 import gzip
 import lzma
 import os
+from pathlib import Path
 import shutil
 import sys
 import tempfile
-from pathlib import Path
 from typing import TYPE_CHECKING
+
+import brotli
+from dh import atomic_write
+import lz4.frame
+import py7zr
+import zstandard
+
+
+_RGLIB_SKIP_DIRS = {
+    ".git",
+    ".hg",
+    ".svn",
+    "__pycache__",
+    ".mypy_cache",
+    ".pytest_cache",
+    ".ruff_cache",
+    ".tox",
+    ".nox",
+    ".venv",
+    "venv",
+    "env",
+    ".env",
+    "node_modules",
+    "site-packages",
+    "dist",
+    "build",
+    "target",
+    ".idea",
+    ".vscode",
+    ".cache",
+    "__pypackages__",
+    ".gradle",
+}
+
+
+def rglob(root, pattern="*", skip_dirs=None):
+    """Path.rglob replacement built on os.scandir.
+
+    Recursively matches `pattern` (fnmatch syntax) below `root`, skipping
+    symlinked files and directories and common heavy directories (.git,
+    __pycache__, node_modules, venvs, caches, ...). Never follows symlinks.
+    """
+    if skip_dirs is None:
+        skip_dirs = _RGLIB_SKIP_DIRS
+    root = Path(root)
+    if "/" in pattern:
+        # slashed patterns: delegate to pathlib (rare; equivalent semantics)
+        return root.rglob(pattern)
+    out = []
+
+    def _walk(base):
+        try:
+            with os.scandir(base) as it:
+                entries = list(it)
+        except OSError:
+            return
+        for entry in entries:
+            if entry.is_symlink():
+                continue
+            if entry.is_dir(follow_symlinks=False) and entry.name not in skip_dirs:
+                _walk(entry.path)
+            if fnmatchcase(entry.name, pattern):
+                out.append(Path(entry.path))
+
+    _walk(str(root))
+    return out
+
 
 THRESHOLD: int = 500 * 1024
 CHUNK_SIZE: int = 1024 * 1024
@@ -38,7 +105,7 @@ ARCHIVE_SUFFIXES: dict[str, str] = {".xz": "", ".gz": "", ".bz2": "", ".br": "",
 def list_matches(root: Path, algorithm: str, show_reduction: bool) -> None:
 
     suffixes = (".xz", ".gz", ".bz2", ".br", ".zst", ".lz4", ".7z")
-    for source in root.rglob("*"):
+    for source in rglob(root, "*"):
         if not source.is_file() or source.stat().st_size <= THRESHOLD:
             continue
         if source.name.lower().endswith(suffixes):
@@ -74,27 +141,19 @@ def compress_stream(source: Path, destination: Path, algorithm: str) -> None:
         with source.open("rb") as src, bz2.open(destination, "wb", compresslevel=9) as dst:
             shutil.copyfileobj(src, dst, CHUNK_SIZE)
     elif algorithm == "zstd":
-        import zstandard
-
         compressor = zstandard.ZstdCompressor(level=3)
         with source.open("rb") as src, destination.open("wb") as dst:
             compressor.copy_stream(src, dst)
     elif algorithm == "br":
-        import brotli
-
         compressor = brotli.Compressor()
         with source.open("rb") as src, destination.open("wb") as dst:
             while chunk := src.read(CHUNK_SIZE):
                 dst.write(compressor.process(chunk))
             dst.write(compressor.finish())
     elif algorithm == "lz4":
-        import lz4.frame
-
         with source.open("rb") as src, lz4.frame.open(destination, "wb") as dst:
             shutil.copyfileobj(src, dst, CHUNK_SIZE)
     elif algorithm == "7z":
-        import py7zr
-
         with py7zr.SevenZipFile(destination, "w") as archive:
             archive.write(source, arcname=source.name)
 
@@ -112,20 +171,14 @@ def decompress_stream(source: Path, destination: Path, algorithm: str) -> None:
         with bz2.open(source, "rb") as src, destination.open("wb") as dst:
             shutil.copyfileobj(src, dst, CHUNK_SIZE)
     elif algorithm == "zstd":
-        import zstandard
-
         with source.open("rb") as src, destination.open("wb") as dst:
             zstandard.ZstdDecompressor().copy_stream(src, dst)
     elif algorithm == "br":
-        import brotli
-
         decompressor = brotli.Decompressor()
         with source.open("rb") as src, destination.open("wb") as dst:
             while chunk := src.read(CHUNK_SIZE):
                 dst.write(decompressor.process(chunk))
     elif algorithm == "lz4":
-        import lz4.frame
-
         with lz4.frame.open(source, "rb") as src, destination.open("wb") as dst:
             shutil.copyfileobj(src, dst, CHUNK_SIZE)
 
@@ -152,7 +205,7 @@ def compress_tree(root: Path, algorithm: str) -> None:
 
     freed = 0
     processed = 0
-    files = list(root.rglob("*"))
+    files = list(rglob(root, "*"))
     for source in files:
         if not source.is_file() or source.stat().st_size <= THRESHOLD:
             continue
@@ -172,7 +225,6 @@ def compress_tree(root: Path, algorithm: str) -> None:
             compress_stream(source, temp_path, algorithm)
             compressed_size = temp_path.stat().st_size
             original_size = source.stat().st_size
-            from dh import atomic_write
 
             atomic_write(destination, temp_path.read_bytes(), format="bytes", mode_from=source)
             temp_path = None
@@ -195,7 +247,7 @@ def compress_tree(root: Path, algorithm: str) -> None:
 
 def decompress_tree(root: Path) -> None:
 
-    archives = list(root.rglob("*"))
+    archives = list(rglob(root, "*"))
     freed = 0
     processed = 0
     for source in archives:
@@ -217,7 +269,6 @@ def decompress_tree(root: Path) -> None:
                 temp_path = Path(temp.name)
             decompress_stream(source, temp_path, algorithm)
             output_size = temp_path.stat().st_size
-            from dh import atomic_write
 
             atomic_write(destination, temp_path.read_bytes(), format="bytes")
             temp_path = None

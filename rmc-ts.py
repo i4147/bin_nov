@@ -6,24 +6,28 @@ Strip comments and docstrings from Python files in place using the tree-sitter p
 """
 
 from __future__ import annotations
-
 import argparse
 import ast
-import functools
-import itertools
-import keyword
-import os
-import re
-import textwrap
 from collections import deque
 from collections.abc import Iterator
 from concurrent.futures import Future, ProcessPoolExecutor
 from dataclasses import dataclass
+import functools
+import itertools
+import keyword
+import os
 from pathlib import Path
+import re
+import textwrap
 from typing import TYPE_CHECKING, NamedTuple
 
+from dh import MAX_WORKERS, SKIP_DIRS, atomic_write
 from rich.console import Console
-from tree_sitter import Node, Parser
+from rich.text import Text
+from tree_sitter import Language, Node, Parser
+import tree_sitter_python as tspy
+import tspack
+
 
 Edit = tuple[int, int, bytes]
 DIRECTIVE = re.compile(
@@ -46,13 +50,8 @@ DEFS: set[str] = {"function_definition", "class_definition"}
 @functools.cache
 def ts_parser() -> Parser:
     try:
-        import tspack
-
         return tspack.get_parser("python")
     except (ImportError, LookupError):
-        import tree_sitter_python as tspy
-        from tree_sitter import Language, Parser
-
         return Parser(Language(tspy.language()))
 
 
@@ -195,7 +194,6 @@ class Stripper:
         self.opts = opts
 
     def run(self, path: str) -> Result:
-        from dh import atomic_write
 
         try:
             real = Path(path).resolve()
@@ -290,9 +288,6 @@ class Walker:
 
     def __iter__(self) -> Iterator[str]:
 
-        from dh import SKIP_DIRS
-        from rich.text import Text
-
         for root in self.roots:
             if Path(root).is_dir():
                 for folder, dirs, names in os.walk(root):
@@ -318,8 +313,6 @@ class Walker:
 
 class App:
     def __init__(self, argv: list[str] | None = None) -> None:
-        from dh import MAX_WORKERS
-        from rich.console import Console
 
         args = self.build_parser().parse_args(argv)
         self.paths: list[str] = args.paths
@@ -366,7 +359,6 @@ class App:
             pool.shutdown(cancel_futures=True)
 
     def run(self) -> int:
-        from rich.text import Text
 
         count = changed = total = 0
         errors: list[Result] = []

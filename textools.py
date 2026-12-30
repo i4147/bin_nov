@@ -6,17 +6,81 @@ Text kit: count words and characters in text files in parallel.
 """
 
 from __future__ import annotations
-
 import argparse
-import json
-import mimetypes
-import re
-import sys
 from collections import Counter
 from datetime import datetime
+from fnmatch import fnmatchcase
+import json
+import mimetypes
 from multiprocessing import Pool
+import os
 from pathlib import Path
+import re
+import sys
 from typing import TYPE_CHECKING, Any, Sequence
+
+from dh import MAX_WORKERS, SKIP_DIRS, atomic_write
+
+
+_RGLIB_SKIP_DIRS = {
+    ".git",
+    ".hg",
+    ".svn",
+    "__pycache__",
+    ".mypy_cache",
+    ".pytest_cache",
+    ".ruff_cache",
+    ".tox",
+    ".nox",
+    ".venv",
+    "venv",
+    "env",
+    ".env",
+    "node_modules",
+    "site-packages",
+    "dist",
+    "build",
+    "target",
+    ".idea",
+    ".vscode",
+    ".cache",
+    "__pypackages__",
+    ".gradle",
+}
+
+
+def rglob(root, pattern="*", skip_dirs=None):
+    """Path.rglob replacement built on os.scandir.
+
+    Recursively matches `pattern` (fnmatch syntax) below `root`, skipping
+    symlinked files and directories and common heavy directories (.git,
+    __pycache__, node_modules, venvs, caches, ...). Never follows symlinks.
+    """
+    if skip_dirs is None:
+        skip_dirs = _RGLIB_SKIP_DIRS
+    root = Path(root)
+    if "/" in pattern:
+        # slashed patterns: delegate to pathlib (rare; equivalent semantics)
+        return root.rglob(pattern)
+    out = []
+
+    def _walk(base):
+        try:
+            with os.scandir(base) as it:
+                entries = list(it)
+        except OSError:
+            return
+        for entry in entries:
+            if entry.is_symlink():
+                continue
+            if entry.is_dir(follow_symlinks=False) and entry.name not in skip_dirs:
+                _walk(entry.path)
+            if fnmatchcase(entry.name, pattern):
+                out.append(Path(entry.path))
+
+    _walk(str(root))
+    return out
+
 
 try:
     import nltk
@@ -141,10 +205,9 @@ def is_text_file(path: Path) -> bool:
 
 
 def iter_text_files(root: Path) -> list[Path]:
-    from dh import SKIP_DIRS
 
     out: list[Path] = []
-    for entry in sorted(root.rglob("*")):
+    for entry in sorted(rglob(root, "*")):
         if entry.is_dir():
             continue
         if any(part in SKIP_DIRS for part in entry.parts):
@@ -246,8 +309,6 @@ def _resolve_files(raw: Sequence[Path]) -> list[Path]:
 
 def _write_json(path: Path, counter: Counter, with_metadata: bool) -> None:
 
-    from dh import atomic_write
-
     sorted_items = dict(sorted(counter.items(), key=lambda kv: (-kv[1], kv[0])))
     if with_metadata:
         payload: dict[str, Any] = {
@@ -292,8 +353,6 @@ def _emit_aggregate(counter: Counter, args: argparse.Namespace) -> None:
 
 
 def cmd_words(args: argparse.Namespace) -> int:
-
-    from dh import MAX_WORKERS
 
     files = _resolve_files(args.files)
     if not files:
@@ -353,8 +412,6 @@ def cmd_chars(args: argparse.Namespace) -> int:
 
 
 def cmd_collect_chars(args: argparse.Namespace) -> int:
-
-    from dh import MAX_WORKERS
 
     root: Path = args.directory.resolve()
     out_path: Path = args.output

@@ -1,27 +1,27 @@
 #!/data/data/com.termux/files/usr/bin/env python
 from __future__ import annotations
-
 import argparse
+from difflib import get_close_matches
 import json
-import logging
+from pathlib import Path
 import readline
 import shutil
 import subprocess
 import sys
-from difflib import get_close_matches
-from pathlib import Path
 from typing import Final
 
 from faprint import faprint
+from loguru import logger
 
-logging.basicConfig(level=logging.INFO, format="%(message)s")
-logger = logging.getLogger(__name__)
+
+logger.remove()
+logger.add(sys.stderr, level="INFO", format="{message}")
 DICT_FILE: Final[str] = Path("~/dic.json").expanduser()
 
 
 def load_dictionary(path: Path) -> tuple[dict[str, str], dict[str, str]]:
     if not path.exists():
-        logger.error("Error: Dictionary file %s not found", path)
+        logger.error("Error: Dictionary file {} not found", path)
         sys.exit(1)
     try:
         with path.open(encoding="utf-8") as f:
@@ -30,7 +30,7 @@ def load_dictionary(path: Path) -> tuple[dict[str, str], dict[str, str]]:
         en_fa = {v: k for k, v in fa_en.items()}
         return (fa_en, en_fa)
     except Exception as e:
-        logger.error("Error loading dictionary: %s", e)
+        logger.error("Error loading dictionary: {}", e)
         sys.exit(1)
 
 
@@ -69,7 +69,7 @@ def fzf_select(all_words: set[str]) -> str | None:
         selection = proc.stdout.strip()
         return selection if selection else None
     except Exception as e:
-        logger.error("fzf execution error: %s", e)
+        logger.error("fzf execution error: {}", e)
         return None
 
 

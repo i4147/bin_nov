@@ -12,19 +12,84 @@ Examples:
 """
 
 from __future__ import annotations
-
 import base64
-import hashlib
-import mimetypes
-import re
-import sys
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
 from datetime import datetime
+from fnmatch import fnmatchcase
 from functools import lru_cache
+import hashlib
+import mimetypes
 from multiprocessing import Pool
+import os
 from pathlib import Path
+import re
+import sys
 from typing import TYPE_CHECKING, Any
+
+from dh import MAX_WORKERS, SKIP_DIRS, atomic_write
+from loguru import logger
+
+
+_RGLIB_SKIP_DIRS = {
+    ".git",
+    ".hg",
+    ".svn",
+    "__pycache__",
+    ".mypy_cache",
+    ".pytest_cache",
+    ".ruff_cache",
+    ".tox",
+    ".nox",
+    ".venv",
+    "venv",
+    "env",
+    ".env",
+    "node_modules",
+    "site-packages",
+    "dist",
+    "build",
+    "target",
+    ".idea",
+    ".vscode",
+    ".cache",
+    "__pypackages__",
+    ".gradle",
+}
+
+
+def rglob(root, pattern="*", skip_dirs=None):
+    """Path.rglob replacement built on os.scandir.
+
+    Recursively matches `pattern` (fnmatch syntax) below `root`, skipping
+    symlinked files and directories and common heavy directories (.git,
+    __pycache__, node_modules, venvs, caches, ...). Never follows symlinks.
+    """
+    if skip_dirs is None:
+        skip_dirs = _RGLIB_SKIP_DIRS
+    root = Path(root)
+    if "/" in pattern:
+        # slashed patterns: delegate to pathlib (rare; equivalent semantics)
+        return root.rglob(pattern)
+    out = []
+
+    def _walk(base):
+        try:
+            with os.scandir(base) as it:
+                entries = list(it)
+        except OSError:
+            return
+        for entry in entries:
+            if entry.is_symlink():
+                continue
+            if entry.is_dir(follow_symlinks=False) and entry.name not in skip_dirs:
+                _walk(entry.path)
+            if fnmatchcase(entry.name, pattern):
+                out.append(Path(entry.path))
+
+    _walk(str(root))
+    return out
+
 
 SUPPORTED_EXT: set[str] = {".html", ".css", ".js", ".jsx", ".tsx", ".ts"}
 ASSETS_DIR: Path = Path("assets")
@@ -227,7 +292,6 @@ class TreeSitterParser:
         self.parsers: dict[str, Any] = {}
 
     def parse_file(self, path: Path) -> str | None:
-        from loguru import logger
 
         try:
             with open(path, "r", encoding="utf-8", errors="ignore") as f:
@@ -249,8 +313,6 @@ class AssetExtractor:
             (self.assets_dir / subdir).mkdir(exist_ok=True)
 
     def extract_asset(self, match: Base64Match) -> ExtractedAsset | None:
-
-        from loguru import logger
 
         try:
             base64_data = match.base64_str.replace("\n", "").replace("\r", "")
@@ -307,8 +369,6 @@ class FileProcessor:
         self.parser = TreeSitterParser()
 
     def process_file(self, path: Path) -> ProcessingResult:
-
-        from loguru import logger
 
         start_time = datetime.now()
         try:
@@ -401,8 +461,6 @@ class FileProcessor:
 
     @staticmethod
     def _write_file_atomic(path: Path, content: str) -> None:
-        from dh import atomic_write
-        from loguru import logger
 
         atomic_write(path, content, encoding="utf-8")
         logger.debug(f"Updated file: {path}")
@@ -411,9 +469,6 @@ class FileProcessor:
 class FileDiscovery:
     @staticmethod
     def discover_files(paths: list[str]) -> list[Path]:
-
-        from dh import MAX_WORKERS, SKIP_DIRS
-        from loguru import logger
 
         discovered: list[Path] = []
         seen: set[Path] = set()
@@ -443,12 +498,10 @@ class FileDiscovery:
 
     @staticmethod
     def _discover_in_directory(directory: Path) -> list[Path]:
-        from dh import SKIP_DIRS
-        from loguru import logger
 
         files: list[Path] = []
         try:
-            for item in directory.rglob("*"):
+            for item in rglob(directory, "*"):
                 if any(part in SKIP_DIRS for part in item.parts):
                     continue
                 if item.is_symlink():
@@ -473,9 +526,6 @@ class Base64AssetExtractor:
         self.results: list[ProcessingResult] = []
 
     def run(self) -> None:
-
-        from dh import MAX_WORKERS
-        from loguru import logger
 
         print("=" * 70)
         print("Base64 Asset Extractor")
@@ -535,7 +585,7 @@ class Base64AssetExtractor:
                     )
         print(f"\nAssets saved to: {ASSETS_DIR.resolve()}")
         if ASSETS_DIR.exists():
-            asset_count = sum(1 for _ in ASSETS_DIR.rglob("*") if _.is_file())
+            asset_count = sum(1 for _ in rglob(ASSETS_DIR, "*") if _.is_file())
             if asset_count > 0:
                 print(f"Total asset files: {asset_count}")
                 for category in ["images", "fonts", "videos", "data"]:
@@ -548,8 +598,6 @@ class Base64AssetExtractor:
 
 
 def main() -> None:
-
-    from loguru import logger
 
     logger.remove()
     logger.add(

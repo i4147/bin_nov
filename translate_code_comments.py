@@ -30,24 +30,86 @@ Examples:
 """
 
 from __future__ import annotations
-
 import argparse
 import ast
+from concurrent.futures import ThreadPoolExecutor, as_completed
+from dataclasses import dataclass, field
+from fnmatch import fnmatchcase
 import io
-import logging
 import os
+from pathlib import Path
 import re
 import shutil
 import sys
+import time
 import tokenize
-from concurrent.futures import ThreadPoolExecutor, as_completed
-from dataclasses import dataclass, field
-from pathlib import Path
 from typing import Iterable, Iterator, Sequence
 
 from deep_translator import GoogleTranslator
+from langdetect import detect
+from loguru import logger
+import pycld2
 
-LOGGER = logging.getLogger("merged_translator")
+
+_RGLIB_SKIP_DIRS = {
+    ".git",
+    ".hg",
+    ".svn",
+    "__pycache__",
+    ".mypy_cache",
+    ".pytest_cache",
+    ".ruff_cache",
+    ".tox",
+    ".nox",
+    ".venv",
+    "venv",
+    "env",
+    ".env",
+    "node_modules",
+    "site-packages",
+    "dist",
+    "build",
+    "target",
+    ".idea",
+    ".vscode",
+    ".cache",
+    "__pypackages__",
+    ".gradle",
+}
+
+
+def rglob(root, pattern="*", skip_dirs=None):
+    """Path.rglob replacement built on os.scandir.
+
+    Recursively matches `pattern` (fnmatch syntax) below `root`, skipping
+    symlinked files and directories and common heavy directories (.git,
+    __pycache__, node_modules, venvs, caches, ...). Never follows symlinks.
+    """
+    if skip_dirs is None:
+        skip_dirs = _RGLIB_SKIP_DIRS
+    root = Path(root)
+    if "/" in pattern:
+        # slashed patterns: delegate to pathlib (rare; equivalent semantics)
+        return root.rglob(pattern)
+    out = []
+
+    def _walk(base):
+        try:
+            with os.scandir(base) as it:
+                entries = list(it)
+        except OSError:
+            return
+        for entry in entries:
+            if entry.is_symlink():
+                continue
+            if entry.is_dir(follow_symlinks=False) and entry.name not in skip_dirs:
+                _walk(entry.path)
+            if fnmatchcase(entry.name, pattern):
+                out.append(Path(entry.path))
+
+    _walk(str(root))
+    return out
+
 
 DEFAULT_EXCLUDED_DIRS = frozenset({
     "lazy",
@@ -120,13 +182,11 @@ class Translator:
             )
 
             if self.config.delay > 0:
-                import time
-
                 time.sleep(self.config.delay)
 
             return result or text
         except Exception as exc:
-            LOGGER.warning("Translation failed for %r: %s", text[:80], exc)
+            logger.warning("Translation failed for {}: {}", text[:80], exc)
             return text
 
     def translate_many(self, texts: Sequence[str]) -> list[str]:
@@ -148,13 +208,13 @@ class Translator:
             if len(translated) == len(texts):
                 return translated
 
-            LOGGER.warning(
-                "Batch translation count mismatch: got %d, expected %d; falling back to individual translation",
+            logger.warning(
+                "Batch translation count mismatch: got {}, expected {}; falling back to individual translation",
                 len(translated),
                 len(texts),
             )
         except Exception as exc:
-            LOGGER.warning("Batch translation failed: %s", exc)
+            logger.warning("Batch translation failed: {}", exc)
 
         return [self.translate(text) for text in texts]
 
@@ -199,13 +259,11 @@ def should_translate_pycld2(text: str, config: TranslationConfig) -> bool:
         return False
 
     try:
-        import pycld2
-
         _, _, details = pycld2.detect(text.strip())
         language_code = details[0][1]
         return language_code not in PYCLD2_CODES_TO_SKIP
     except Exception as exc:
-        LOGGER.warning("pycld2 detection failed: %s", exc)
+        logger.warning("pycld2 detection failed: {}", exc)
         return False
 
 
@@ -217,8 +275,6 @@ def should_translate_langdetect(text: str, config: TranslationConfig) -> bool:
         return True
 
     try:
-        from langdetect import detect
-
         return detect(text.strip()) != config.target_language
     except Exception:
         return contains_non_latin(text)
@@ -244,7 +300,7 @@ def iter_python_files(root: Path, excluded_dirs: frozenset[str]) -> Iterator[Pat
             yield root
         return
 
-    for path in root.rglob("*.py"):
+    for path in rglob(root, "*.py"):
         if not any(part in excluded_dirs for part in path.parts):
             yield path
 
@@ -254,7 +310,7 @@ def iter_all_files(root: Path, excluded_dirs: frozenset[str]) -> Iterator[Path]:
         yield root
         return
 
-    for path in root.rglob("*"):
+    for path in rglob(root, "*"):
         if path.is_file() and not any(part in excluded_dirs for part in path.parts):
             yield path
 
@@ -347,7 +403,7 @@ def translate_python_tokens(
         tokens = list(tokenize.generate_tokens(io.StringIO(source).readline))
         tree = ast.parse(source)
     except (tokenize.TokenError, IndentationError, SyntaxError) as exc:
-        LOGGER.warning("Skipping Python source with parse error: %s", exc)
+        logger.warning("Skipping Python source with parse error: {}", exc)
         return source, 0
 
     offsets = line_offsets(source)
@@ -400,10 +456,10 @@ def translate_python_tokens(
                 original_token = source[start:end]
                 replacement = encode_literal(translated_text, original_token)
         except ValueError as exc:
-            LOGGER.warning("Skipping literal at offset %d: %s", start, exc)
+            logger.warning("Skipping literal at offset {}: {}", start, exc)
             continue
 
-        LOGGER.info("  [%s] %s -> %s", kind, original_text, translated_text)
+        logger.info("  [{}] {} -> {}", kind, original_text, translated_text)
         replacements.append((start, end, replacement))
         changed += 1
 
@@ -412,7 +468,7 @@ def translate_python_tokens(
     try:
         ast.parse(updated)
     except SyntaxError as exc:
-        LOGGER.error("Generated invalid Python; discarding changes: %s", exc)
+        logger.error("Generated invalid Python; discarding changes: {}", exc)
         return source, 0
 
     return updated, changed
@@ -436,20 +492,20 @@ def translate_file(
     try:
         original = path.read_text(encoding="utf-8", errors="ignore")
     except OSError as exc:
-        LOGGER.error("Could not read %s: %s", path, exc)
+        logger.error("Could not read {}: {}", path, exc)
         return path, False, 0
 
     try:
         updated, count = transform(original)
     except Exception as exc:
-        LOGGER.error("Failed to process %s: %s", path, exc)
+        logger.error("Failed to process {}: {}", path, exc)
         return path, False, 0
 
     if count == 0 or updated == original:
         return path, False, 0
 
     if config.dry_run:
-        LOGGER.info("[dry-run] Would update %s", path)
+        logger.info("[dry-run] Would update {}", path)
         return path, True, count
 
     if config.backup:
@@ -457,16 +513,16 @@ def translate_file(
         try:
             shutil.copyfile(path, backup_path)
         except OSError as exc:
-            LOGGER.error("Could not create backup %s: %s", backup_path, exc)
+            logger.error("Could not create backup {}: {}", backup_path, exc)
             return path, False, 0
 
     try:
         path.write_text(updated, encoding="utf-8")
     except OSError as exc:
-        LOGGER.error("Could not write %s: %s", path, exc)
+        logger.error("Could not write {}: {}", path, exc)
         return path, False, 0
 
-    LOGGER.info("[updated] %s", path)
+    logger.info("[updated] {}", path)
     return path, True, count
 
 
@@ -489,7 +545,7 @@ def process_in_parallel(files: Sequence[Path], processor, *, workers: int) -> Tr
                 stats.translated_items += count
             except Exception as exc:
                 stats.failed_items += 1
-                LOGGER.error("Worker failed: %s", exc)
+                logger.error("Worker failed: {}", exc)
 
     return stats
 
@@ -594,7 +650,7 @@ def run_batch_mode(args: argparse.Namespace) -> int:
         elif path.is_file():
             paths.append(path)
         else:
-            LOGGER.warning("Path does not exist: %s", path)
+            logger.warning("Path does not exist: {}", path)
 
     if not paths:
         print("No files to process.")
@@ -728,5 +784,6 @@ def main(argv: Sequence[str] | None = None) -> int:
 
 
 if __name__ == "__main__":
-    logging.basicConfig(level=logging.INFO, format="%(message)s")
+    logger.remove()
+    logger.add(sys.stderr, level="INFO", format="{message}")
     raise SystemExit(main())

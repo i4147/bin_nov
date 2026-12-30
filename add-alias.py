@@ -6,12 +6,13 @@ Add a sorted alias to ~/.config/zsh.d/aliases.zsh.
 """
 
 import argparse
+from pathlib import Path
 import re
 import sys
-from pathlib import Path
 from typing import Any
 
 from loguru import logger
+
 
 ALIAS_RE = re.compile(r"^\s*alias\s+(.+?)=")
 NAME_RE = re.compile(r"^[^\s=]+$")

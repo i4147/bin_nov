@@ -3,6 +3,7 @@ from pathlib import Path
 
 from codeutils import CodeSorter
 
+
 if __name__ == "__main__":
     inpath = Path(sys.argv[1])
     code = inpath.read_text(encoding="utf-8")

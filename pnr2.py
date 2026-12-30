@@ -21,17 +21,18 @@ Command-line script:
 """
 
 from __future__ import annotations
-
 import argparse
+from datetime import datetime
 import json
 import os
+from pathlib import Path
 import random
 import re
+from typing import TYPE_CHECKING, Any, Generator
 import unicodedata
 import uuid
-from datetime import datetime
-from pathlib import Path
-from typing import TYPE_CHECKING, Any, Generator
+
+from dh import unique_path
 
 
 class PathRenamer:
@@ -203,8 +204,6 @@ class PathRenamer:
         return f"{stem}{ext if original_path.is_file() else ''}"
 
     def run(self) -> int:
-
-        from dh import unique_path
 
         if hasattr(self.args, "undo") and self.args.undo:
             return self.perform_undo()

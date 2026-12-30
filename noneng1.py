@@ -21,13 +21,25 @@ Command-line script:
 """
 
 from __future__ import annotations
-
 import argparse
 import codecs
-import multiprocessing
 from dataclasses import dataclass
+import multiprocessing
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, Iterable, Iterator
+
+from dh import (
+    MAX_WORKERS as WORKERS,
+    SKIP_DIRS,
+)
+from fast_langdetect import detect
+import fasttext
+import gcld3
+from langdetect import DetectorFactory, detect
+from lingua import LanguageDetectorBuilder
+from loguru import logger
+import pycld2
+
 
 CHUNK_SIZE: int = 64 * 1024
 DETECTION_SIZE: int = 4000
@@ -63,29 +75,17 @@ def parse_arguments() -> argparse.Namespace:
 def create_detector(backend: str) -> Any:
 
     if backend == "pycld2":
-        import pycld2
-
         return pycld2
     if backend == "gcld3":
-        import gcld3
-
         return gcld3.NNetLanguageIdentifier(min_num_bytes=0, max_num_bytes=DETECTION_SIZE)
     if backend == "langdetect":
-        from langdetect import DetectorFactory
-
         DetectorFactory.seed = 0
         return DetectorFactory
     if backend == "lingua":
-        from lingua import LanguageDetectorBuilder
-
         return LanguageDetectorBuilder.from_all_languages().build()
     if backend == "fast_langdetect":
-        from fast_langdetect import detect
-
         return detect
     if backend == "fasttext":
-        import fasttext
-
         model_path_text = __import__("os").environ.get("FASTTEXT_MODEL")
         if not model_path_text:
             msg = (
@@ -103,7 +103,6 @@ def create_detector(backend: str) -> Any:
 
 
 def validate_backend(backend: str) -> None:
-    from loguru import logger
 
     create_detector(backend)
     logger.info("Language backend validated: {}", backend)
@@ -125,8 +124,6 @@ def detect_language(text: str) -> str:
         result = _DETECTOR.FindLanguage(text)
         return str(result.language).lower()
     if _BACKEND == "langdetect":
-        from langdetect import detect
-
         return str(detect(text)).lower()
     if _BACKEND == "lingua":
         language = _DETECTOR.detect_language_of(text)
@@ -164,8 +161,6 @@ def is_usable_text(text: str) -> bool:
 
 
 def text_samples(path: Path) -> Iterator[str]:
-
-    from loguru import logger
 
     try:
         with path.open("rb") as handle:
@@ -218,8 +213,6 @@ def scan_file(path: Path) -> ScanResult:
 
 
 def collect_files(inputs: Iterable[Path]) -> list[Path]:
-    from dh import SKIP_DIRS
-    from loguru import logger
 
     files: dict[Path, Path] = {}
     pending: list[Path] = []
@@ -274,7 +267,6 @@ def display_path(path: Path, base: Path) -> Path:
 
 
 def print_result(result: ScanResult, base: Path, matches: list[Path], failures: list[ScanResult]) -> None:
-    from loguru import logger
 
     shown_path = display_path(result.path, base)
     if result.error is not None:
@@ -288,14 +280,12 @@ def print_result(result: ScanResult, base: Path, matches: list[Path], failures: 
 
 
 def print_worker_error(error: BaseException, failures: list[ScanResult]) -> None:
-    from loguru import logger
 
     logger.error("Worker failure: {}", error)
     failures.append(ScanResult(path=Path("<worker>"), found=False, languages=(), error=str(error)))
 
 
 def ask_to_save_report(matches: list[Path], report_path: Path) -> bool:
-    from loguru import logger
 
     if not matches:
         logger.info("No non-English text was detected.")
@@ -309,7 +299,6 @@ def ask_to_save_report(matches: list[Path], report_path: Path) -> bool:
 
 
 def save_report(matches: list[Path], report_path: Path) -> None:
-    from loguru import logger
 
     try:
         unique_matches = sorted({str(path) for path in matches})
@@ -323,9 +312,6 @@ def save_report(matches: list[Path], report_path: Path) -> None:
 
 
 def main() -> int:
-
-    from dh import MAX_WORKERS as WORKERS
-    from loguru import logger
 
     arguments = parse_arguments()
     base = Path.cwd()

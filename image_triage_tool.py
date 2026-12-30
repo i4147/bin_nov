@@ -6,13 +6,80 @@ Image triage: brightness, face presence, NSFW sorting, face boxing. Analysis / d
 """
 
 from __future__ import annotations
-
 import argparse
+from collections.abc import Iterable, Sequence
+from fnmatch import fnmatchcase
+import os
+from pathlib import Path
 import shutil
 import sys
-from collections.abc import Iterable, Sequence
-from pathlib import Path
 from typing import TYPE_CHECKING, Any, cast
+
+import cv2
+import nude as nude_lib
+from nudenet import NudeDetector
+from PIL import Image
+
+
+_RGLIB_SKIP_DIRS = {
+    ".git",
+    ".hg",
+    ".svn",
+    "__pycache__",
+    ".mypy_cache",
+    ".pytest_cache",
+    ".ruff_cache",
+    ".tox",
+    ".nox",
+    ".venv",
+    "venv",
+    "env",
+    ".env",
+    "node_modules",
+    "site-packages",
+    "dist",
+    "build",
+    "target",
+    ".idea",
+    ".vscode",
+    ".cache",
+    "__pypackages__",
+    ".gradle",
+}
+
+
+def rglob(root, pattern="*", skip_dirs=None):
+    """Path.rglob replacement built on os.scandir.
+
+    Recursively matches `pattern` (fnmatch syntax) below `root`, skipping
+    symlinked files and directories and common heavy directories (.git,
+    __pycache__, node_modules, venvs, caches, ...). Never follows symlinks.
+    """
+    if skip_dirs is None:
+        skip_dirs = _RGLIB_SKIP_DIRS
+    root = Path(root)
+    if "/" in pattern:
+        # slashed patterns: delegate to pathlib (rare; equivalent semantics)
+        return root.rglob(pattern)
+    out = []
+
+    def _walk(base):
+        try:
+            with os.scandir(base) as it:
+                entries = list(it)
+        except OSError:
+            return
+        for entry in entries:
+            if entry.is_symlink():
+                continue
+            if entry.is_dir(follow_symlinks=False) and entry.name not in skip_dirs:
+                _walk(entry.path)
+            if fnmatchcase(entry.name, pattern):
+                out.append(Path(entry.path))
+
+    _walk(str(root))
+    return out
+
 
 IMAGE_SUFFIXES: frozenset[str] = frozenset({".jpg", ".jpeg", ".png", ".webp", ".bmp", ".tiff"})
 CASCADE_NAMES: tuple[str, ...] = (
@@ -42,7 +109,7 @@ def find_images(root: Path, recursive: bool = True) -> list[Path]:
     """Collect image files from a file or directory argument."""
     if root.is_file():
         return [root]
-    candidates = root.rglob("*") if recursive else root.iterdir()
+    candidates = rglob(root, "*") if recursive else root.iterdir()
     return sorted(p for p in candidates if p.is_file() and p.suffix.lower() in IMAGE_SUFFIXES)
 
 
@@ -51,7 +118,7 @@ def analyze_brightness(path: Path, dark_threshold: int, ratio_threshold: float) 
     """Return (Mostly Dark|Mostly Bright|Mixed, dark-ratio 0..1)."""
 
     try:
-        from PIL import Image
+        pass
     except ImportError:
         msg = "Pillow"
         raise need(msg) from None
@@ -89,7 +156,7 @@ def load_cascade(extra_dir: Path | None) -> Any:
     """Load the best available Haar frontal-face cascade."""
 
     try:
-        import cv2
+        pass
     except ImportError:
         msg = "opencv-python"
         raise need(msg) from None
@@ -111,7 +178,6 @@ def load_cascade(extra_dir: Path | None) -> Any:
 
 def count_faces(path: Path, cascade: Any, max_dimension: int) -> int | None:
     """Number of faces in an image (None = unreadable)."""
-    import cv2
 
     image = cv2.imread(str(path))
     if image is None:
@@ -153,7 +219,7 @@ def cmd_box_faces(args: argparse.Namespace) -> int:
     """Draw rectangles around faces in every frame of a video."""
 
     try:
-        import cv2
+        pass
     except ImportError:
         msg = "opencv-python"
         raise need(msg) from None
@@ -193,15 +259,13 @@ def cmd_box_faces(args: argparse.Namespace) -> int:
 def check_with_nude(path: Path, resize: bool) -> bool:
     """True when the ``nude`` library flags an image."""
     try:
-        import nude as nude_lib
+        pass
     except ImportError:
         msg = "nude"
         raise need(msg) from None
     detector = nude_lib.Nude(str(path))
     if resize:
         try:
-            import cv2
-
             image = cv2.imread(str(path))
             if image is not None and max(image.shape[:2]) > 800:
                 detector.resize(maxheight=800, maxwidth=800)
@@ -217,7 +281,7 @@ def nudenet_detector() -> Any:
     if cached is not None:
         return cached
     try:
-        from nudenet import NudeDetector
+        pass
     except ImportError:
         msg = "nudenet"
         raise need(msg) from None

@@ -6,15 +6,82 @@ Unified subtitle toolkit: rename, folderize, convert and translate subtitle file
 """
 
 from __future__ import annotations
-
 import argparse
+from collections import Counter
+from fnmatch import fnmatchcase
 import multiprocessing as mp
 import os
+from pathlib import Path
 import re
 import time
-from collections import Counter
-from pathlib import Path
 from typing import TYPE_CHECKING, Any, Iterable, Optional
+
+from deep_translator import GoogleTranslator
+from dh import MAX_WORKERS, atomic_write
+from lingua import LanguageDetectorBuilder
+import pycld2 as cld2
+import pysrt
+
+
+_RGLIB_SKIP_DIRS = {
+    ".git",
+    ".hg",
+    ".svn",
+    "__pycache__",
+    ".mypy_cache",
+    ".pytest_cache",
+    ".ruff_cache",
+    ".tox",
+    ".nox",
+    ".venv",
+    "venv",
+    "env",
+    ".env",
+    "node_modules",
+    "site-packages",
+    "dist",
+    "build",
+    "target",
+    ".idea",
+    ".vscode",
+    ".cache",
+    "__pypackages__",
+    ".gradle",
+}
+
+
+def rglob(root, pattern="*", skip_dirs=None):
+    """Path.rglob replacement built on os.scandir.
+
+    Recursively matches `pattern` (fnmatch syntax) below `root`, skipping
+    symlinked files and directories and common heavy directories (.git,
+    __pycache__, node_modules, venvs, caches, ...). Never follows symlinks.
+    """
+    if skip_dirs is None:
+        skip_dirs = _RGLIB_SKIP_DIRS
+    root = Path(root)
+    if "/" in pattern:
+        # slashed patterns: delegate to pathlib (rare; equivalent semantics)
+        return root.rglob(pattern)
+    out = []
+
+    def _walk(base):
+        try:
+            with os.scandir(base) as it:
+                entries = list(it)
+        except OSError:
+            return
+        for entry in entries:
+            if entry.is_symlink():
+                continue
+            if entry.is_dir(follow_symlinks=False) and entry.name not in skip_dirs:
+                _walk(entry.path)
+            if fnmatchcase(entry.name, pattern):
+                out.append(Path(entry.path))
+
+    _walk(str(root))
+    return out
+
 
 _ANSI: dict[str, str] = {
     "red": "\033[31m",
@@ -45,7 +112,7 @@ TAG_RE = re.compile(r"<[^>]+>|{\w+}")
 
 def iter_srt(directory: Path, recursive: bool = False) -> list[Path]:
     if recursive:
-        return [p for p in directory.rglob("*") if p.suffix.lower() in SRT_EXT]
+        return [p for p in rglob(directory, "*") if p.suffix.lower() in SRT_EXT]
     return [p for p in directory.iterdir() if p.is_file() and p.suffix.lower() in SRT_EXT]
 
 
@@ -116,7 +183,6 @@ _LINGUA_DETECTOR: Any = None
 
 
 def _lingua_init() -> None:
-    from lingua import LanguageDetectorBuilder
 
     global _LINGUA_DETECTOR
     _LINGUA_DETECTOR = LanguageDetectorBuilder.from_all_languages().build()
@@ -172,7 +238,6 @@ def _folderize_lingua(path: Path, pool: Any, batch_size: int) -> Optional[tuple[
 
 
 def _folderize_cld2(path: Path) -> Optional[tuple[str, str]]:
-    import pycld2 as cld2
 
     try:
         with open(path, "r", encoding="utf-8") as f:
@@ -194,8 +259,6 @@ def _folderize_cld2(path: Path) -> Optional[tuple[str, str]]:
 
 
 def cmd_folderize(args: argparse.Namespace) -> int:
-
-    from dh import MAX_WORKERS
 
     directory = Path(args.directory)
     print(f"🔍 Scanning directory: {directory.absolute()}\n")
@@ -265,7 +328,6 @@ def _srt_to_text(path: Path) -> str:
 
 
 def cmd_srt2txt(args: argparse.Namespace) -> int:
-    from dh import atomic_write
 
     src = Path(args.input)
     dst = Path(args.output) if args.output else src.with_suffix(".txt")
@@ -300,7 +362,6 @@ def _vtt_to_srt(content: str) -> str:
 
 
 def cmd_vtt2srt(args: argparse.Namespace) -> int:
-    from dh import atomic_write
 
     src = Path(args.input)
     dst = Path(args.output) if args.output else src.with_suffix(".srt")
@@ -311,9 +372,6 @@ def cmd_vtt2srt(args: argparse.Namespace) -> int:
 
 
 def _translate_srt(input_path: Path, source: str, target: str, max_batch_chars: int, delay: float) -> None:
-
-    import pysrt
-    from deep_translator import GoogleTranslator
 
     subs = pysrt.open(str(input_path), encoding="utf-8")
     translator = GoogleTranslator(source=source, target=target)

@@ -73,20 +73,82 @@ wheel_tools.py size -d ./wheels -r -v
 """
 
 from __future__ import annotations
-
 import argparse
+from fnmatch import fnmatchcase
 import importlib.metadata
 import json
+from multiprocessing import Pool, cpu_count
+import os
+from pathlib import Path
 import re
 import shutil
 import subprocess
 import sys
 import tempfile
 import textwrap
-import zipfile
-from multiprocessing import Pool, cpu_count
-from pathlib import Path
 from typing import Dict, List, Optional, Sequence, Tuple
+import zipfile
+
+
+_RGLIB_SKIP_DIRS = {
+    ".git",
+    ".hg",
+    ".svn",
+    "__pycache__",
+    ".mypy_cache",
+    ".pytest_cache",
+    ".ruff_cache",
+    ".tox",
+    ".nox",
+    ".venv",
+    "venv",
+    "env",
+    ".env",
+    "node_modules",
+    "site-packages",
+    "dist",
+    "build",
+    "target",
+    ".idea",
+    ".vscode",
+    ".cache",
+    "__pypackages__",
+    ".gradle",
+}
+
+
+def rglob(root, pattern="*", skip_dirs=None):
+    """Path.rglob replacement built on os.scandir.
+
+    Recursively matches `pattern` (fnmatch syntax) below `root`, skipping
+    symlinked files and directories and common heavy directories (.git,
+    __pycache__, node_modules, venvs, caches, ...). Never follows symlinks.
+    """
+    if skip_dirs is None:
+        skip_dirs = _RGLIB_SKIP_DIRS
+    root = Path(root)
+    if "/" in pattern:
+        # slashed patterns: delegate to pathlib (rare; equivalent semantics)
+        return root.rglob(pattern)
+    out = []
+
+    def _walk(base):
+        try:
+            with os.scandir(base) as it:
+                entries = list(it)
+        except OSError:
+            return
+        for entry in entries:
+            if entry.is_symlink():
+                continue
+            if entry.is_dir(follow_symlinks=False) and entry.name not in skip_dirs:
+                _walk(entry.path)
+            if fnmatchcase(entry.name, pattern):
+                out.append(Path(entry.path))
+
+    _walk(str(root))
+    return out
+
 
 try:
     from packaging.tags import parse_tag
@@ -142,7 +204,7 @@ def run_command(cmd: Sequence[str], show_output: bool = False) -> tuple[int, str
 
 
 def find_wheels(directory: Path, recursive: bool = False, exclude: Optional[Path] = None) -> list[Path]:
-    iterator = directory.rglob("*.whl") if recursive else directory.glob("*.whl")
+    iterator = rglob(directory, "*.whl") if recursive else directory.glob("*.whl")
     wheels: list[Path] = []
     for candidate in iterator:
         if not candidate.is_file():
@@ -432,7 +494,7 @@ def cmd_strip(args: argparse.Namespace) -> int:
         if not root.is_dir():
             print(f"Error: '{root}' is not a directory", file=sys.stderr)
             return 2
-        candidates = [p for p in root.rglob("*") if p.is_file()]
+        candidates = [p for p in rglob(root, "*") if p.is_file()]
 
     targets = [p for p in candidates if p.is_file() and (p.suffix == ".so" or _SO_RE.search(p.name))]
 

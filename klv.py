@@ -24,18 +24,80 @@ Otherwise a stdlib fallback version key is used.
 """
 
 from __future__ import annotations
-
 import argparse
-import logging
+from collections import defaultdict
+from fnmatch import fnmatchcase
 import multiprocessing as mp
+import os
+from pathlib import Path
 import re
 import shutil
 import sys
-from collections import defaultdict
-from pathlib import Path
 from typing import Any, Dict, List, Optional, Sequence, Tuple
 
-logger = logging.getLogger(__name__)
+from loguru import logger
+from packaging.version import parse
+
+
+_RGLIB_SKIP_DIRS = {
+    ".git",
+    ".hg",
+    ".svn",
+    "__pycache__",
+    ".mypy_cache",
+    ".pytest_cache",
+    ".ruff_cache",
+    ".tox",
+    ".nox",
+    ".venv",
+    "venv",
+    "env",
+    ".env",
+    "node_modules",
+    "site-packages",
+    "dist",
+    "build",
+    "target",
+    ".idea",
+    ".vscode",
+    ".cache",
+    "__pypackages__",
+    ".gradle",
+}
+
+
+def rglob(root, pattern="*", skip_dirs=None):
+    """Path.rglob replacement built on os.scandir.
+
+    Recursively matches `pattern` (fnmatch syntax) below `root`, skipping
+    symlinked files and directories and common heavy directories (.git,
+    __pycache__, node_modules, venvs, caches, ...). Never follows symlinks.
+    """
+    if skip_dirs is None:
+        skip_dirs = _RGLIB_SKIP_DIRS
+    root = Path(root)
+    if "/" in pattern:
+        # slashed patterns: delegate to pathlib (rare; equivalent semantics)
+        return root.rglob(pattern)
+    out = []
+
+    def _walk(base):
+        try:
+            with os.scandir(base) as it:
+                entries = list(it)
+        except OSError:
+            return
+        for entry in entries:
+            if entry.is_symlink():
+                continue
+            if entry.is_dir(follow_symlinks=False) and entry.name not in skip_dirs:
+                _walk(entry.path)
+            if fnmatchcase(entry.name, pattern):
+                out.append(Path(entry.path))
+
+    _walk(str(root))
+    return out
+
 
 ANDROID_RE = re.compile(r"/([^/]+)-(\d+\.\d+\.\d+)-py3-none-android_24_([^/]+)\.whl")
 LINUX_RE = re.compile(r"/([^/]+)-(\d+\.\d+\.\d+(?:\.\d+)?)-cp\d+-cp\d+-linux_([^/]+)\.whl")
@@ -66,8 +128,6 @@ def fallback_version_key(v: str) -> tuple[Any, ...]:
 
 def compare_versions(a: str, b: str) -> int:
     try:
-        from packaging.version import parse
-
         v1 = parse(a)
         v2 = parse(b)
         if v1 < v2:
@@ -153,7 +213,7 @@ def parse_metadata_filename(path: Path) -> tuple[str, str, Path]:
     stem = path.stem
     m = METADATA_RE.match(stem)
     if not m:
-        logger.warning("Could not parse version from %s", path.name)
+        logger.warning("Could not parse version from {}", path.name)
         return stem.lower(), "0.0.0", path
     pkg = m.group(1).lower()
     ver = m.group(2).replace("_", ".")
@@ -191,7 +251,7 @@ def extensions_for_type(file_type: str) -> tuple[str, ...]:
 
 
 def find_files(directory: Path, extensions: Sequence[str], recursive: bool) -> list[Path]:
-    iterator = directory.rglob("*") if recursive else directory.glob("*")
+    iterator = rglob(directory, "*") if recursive else directory.glob("*")
     return [p for p in iterator if p.is_file() and any(p.name.endswith(ext) for ext in extensions)]
 
 
@@ -290,7 +350,7 @@ def remove_old_versions(
                     print(f"  Deleted: {ver}-{path.name}")
                     deleted += 1
                 except Exception as e:
-                    logger.error("  Error deleting %s: %s", path.name, e)
+                    logger.error("  Error deleting {}: {}", path.name, e)
         kept += 1
     return deleted, kept
 
@@ -355,7 +415,7 @@ def cmd_urls(args: argparse.Namespace) -> int:
 def cmd_clean(args: argparse.Namespace) -> int:
     directory = Path(args.dir).resolve()
     if not directory.exists():
-        logger.error("Directory '%s' does not exist", directory)
+        logger.error("Directory '{}' does not exist", directory)
         return 1
 
     extensions = extensions_for_type(args.type)
@@ -399,7 +459,7 @@ def cmd_clean(args: argparse.Namespace) -> int:
 def cmd_metadata(args: argparse.Namespace) -> int:
     directory = Path(args.directory).resolve()
     if not directory.exists():
-        logger.error("Directory '%s' does not exist", directory)
+        logger.error("Directory '{}' does not exist", directory)
         return 1
 
     files = find_files(directory, (".metadata",), recursive=False)
@@ -475,7 +535,8 @@ def build_parser() -> argparse.ArgumentParser:
 def main(argv: Optional[Sequence[str]] = None) -> int:
     parser = build_parser()
     args = parser.parse_args(argv)
-    logging.basicConfig(level=logging.INFO, format="%(levelname)s: %(message)s")
+    logger.remove()
+    logger.add(sys.stderr, level="INFO", format="{level}: {message}")
     return args.func(args)
 
 

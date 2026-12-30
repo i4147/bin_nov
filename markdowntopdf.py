@@ -21,15 +21,20 @@ Command-line script:
 """
 
 from __future__ import annotations
-
 import argparse
+from concurrent.futures import ThreadPoolExecutor
 import json
 import lzma
-import sys
-from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
+import sys
 from time import time
 from typing import TYPE_CHECKING, Any, Sequence
+
+from dh import MAX_WORKERS
+from loguru import logger
+from markdown import markdown
+from weasyprint import CSS, HTML
+
 
 MARKDOWN_BASE_EXT: list[str] = [
     "markdown.extensions.tables",
@@ -53,10 +58,6 @@ def md2pdf(
     extras: Sequence[Any] | None = None,
     extras_config: Any = None,
 ) -> None:
-
-    from loguru import logger
-    from markdown import markdown
-    from weasyprint import CSS, HTML
 
     extras_config = extras_config or {}
     extras = extras if extras and len(extras) else []
@@ -119,8 +120,6 @@ def convert_batch(
 
 
 def main() -> None:
-
-    from dh import MAX_WORKERS
 
     parser = argparse.ArgumentParser(prog="md2pdf", usage="python md2pdf.py readme.md")
     parser.add_argument("md", nargs="*", help="Markdown input file(s)")

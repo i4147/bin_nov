@@ -21,15 +21,17 @@ Command-line script:
 """
 
 from __future__ import annotations
-
 import argparse
 import csv
 import json
+from pathlib import Path
 import re
 import sqlite3
 import sys
-from pathlib import Path
 from typing import TYPE_CHECKING
+
+from dh import atomic_write
+
 
 LINE_RE = re.compile(r"^\[(\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2})\]\s+(.*?):\s?(.*)$")
 
@@ -60,8 +62,6 @@ def group_by_user(messages: list[dict[str, str]]) -> list[dict[str, object]]:
 
 
 def write_json(records: list[dict[str, object]], dst: Path) -> None:
-
-    from dh import atomic_write
 
     atomic_write(dst, json.dumps(records, ensure_ascii=False, indent=2), encoding="utf-8")
 

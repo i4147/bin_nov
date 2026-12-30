@@ -23,15 +23,77 @@ split-even ./downloads --dirs 5
 """
 
 from __future__ import annotations
-
 import argparse
+from collections import defaultdict
+from fnmatch import fnmatchcase
 import math
 import os
+from pathlib import Path
 import shutil
 import sys
-from collections import defaultdict
-from pathlib import Path
 from typing import Dict, Iterable, List, Optional, Sequence, Tuple
+
+import matplotlib.pyplot as plt
+
+
+_RGLIB_SKIP_DIRS = {
+    ".git",
+    ".hg",
+    ".svn",
+    "__pycache__",
+    ".mypy_cache",
+    ".pytest_cache",
+    ".ruff_cache",
+    ".tox",
+    ".nox",
+    ".venv",
+    "venv",
+    "env",
+    ".env",
+    "node_modules",
+    "site-packages",
+    "dist",
+    "build",
+    "target",
+    ".idea",
+    ".vscode",
+    ".cache",
+    "__pypackages__",
+    ".gradle",
+}
+
+
+def rglob(root, pattern="*", skip_dirs=None):
+    """Path.rglob replacement built on os.scandir.
+
+    Recursively matches `pattern` (fnmatch syntax) below `root`, skipping
+    symlinked files and directories and common heavy directories (.git,
+    __pycache__, node_modules, venvs, caches, ...). Never follows symlinks.
+    """
+    if skip_dirs is None:
+        skip_dirs = _RGLIB_SKIP_DIRS
+    root = Path(root)
+    if "/" in pattern:
+        # slashed patterns: delegate to pathlib (rare; equivalent semantics)
+        return root.rglob(pattern)
+    out = []
+
+    def _walk(base):
+        try:
+            with os.scandir(base) as it:
+                entries = list(it)
+        except OSError:
+            return
+        for entry in entries:
+            if entry.is_symlink():
+                continue
+            if entry.is_dir(follow_symlinks=False) and entry.name not in skip_dirs:
+                _walk(entry.path)
+            if fnmatchcase(entry.name, pattern):
+                out.append(Path(entry.path))
+
+    _walk(str(root))
+    return out
 
 
 def human_size(n: int) -> str:
@@ -52,7 +114,7 @@ def iter_files(
     root: Path, recursive: bool = True, include_hidden: bool = False, exclude_names: Iterable[str] = ()
 ) -> list[Path]:
     exclude = set(exclude_names)
-    it = root.rglob("*") if recursive else root.glob("*")
+    it = rglob(root, "*") if recursive else root.glob("*")
     out: list[Path] = []
     for p in it:
         if not p.is_file() or p.is_symlink():
@@ -68,7 +130,7 @@ def iter_files(
 def dir_size(path: Path, include_hidden: bool = False) -> int:
     total = 0
     try:
-        for p in path.rglob("*"):
+        for p in rglob(path, "*"):
             if not p.is_file() or p.is_symlink():
                 continue
             if not include_hidden and p.name.startswith("."):
@@ -109,7 +171,7 @@ def cmd_info(args: argparse.Namespace) -> int:
     n_dirs = 0
     ext_sizes: dict[str, int] = defaultdict(int)
 
-    for p in root.rglob("*"):
+    for p in rglob(root, "*"):
         if p.is_dir():
             n_dirs += 1
         elif p.is_file():
@@ -152,7 +214,7 @@ def cmd_info(args: argparse.Namespace) -> int:
 
     if args.chart:
         try:
-            import matplotlib.pyplot as plt  # noqa: WPS433  (lazy)
+            pass
         except ImportError:
             print("matplotlib is required for --chart (pip install matplotlib)", file=sys.stderr)
             return 2
@@ -230,7 +292,7 @@ def cmd_subdirs(args: argparse.Namespace) -> int:
     print(f"  TOTAL: {human_size(total)}")
 
     try:
-        import matplotlib.pyplot as plt  # noqa: WPS433 (lazy)
+        pass
     except ImportError:
         print("matplotlib is required for chart output (pip install matplotlib)", file=sys.stderr)
         return 2
@@ -339,7 +401,7 @@ def cmd_split_range(args: argparse.Namespace) -> int:
         return 1
 
     files: list[tuple[Path, int]] = []
-    for p in root.rglob("*"):
+    for p in rglob(root, "*"):
         if not p.is_file() or p.is_symlink():
             continue
         if not args.include_hidden and p.name.startswith("."):
@@ -425,7 +487,7 @@ def cmd_split_count(args: argparse.Namespace) -> int:
         return 1
 
     files: list[dict] = []
-    for p in root.rglob("*"):
+    for p in rglob(root, "*"):
         if not p.is_file() or p.is_symlink():
             continue
         if not args.include_hidden and p.name.startswith("."):

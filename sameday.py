@@ -1,6 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
 from __future__ import annotations
-
 import ctypes
 import ctypes.util
 from datetime import UTC, datetime

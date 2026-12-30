@@ -6,16 +6,80 @@ Environment-variable inventory, secret-leak scan, and token harvesting. Analysis
 """
 
 from __future__ import annotations
-
 import argparse
-import json
-import re
-import sys
 from collections import defaultdict
 from collections.abc import Sequence
 from concurrent.futures import ProcessPoolExecutor
+from fnmatch import fnmatchcase
+import json
+import os
 from pathlib import Path
+import re
+import sys
 from typing import TYPE_CHECKING
+
+from dh import atomic_write
+
+
+_RGLIB_SKIP_DIRS = {
+    ".git",
+    ".hg",
+    ".svn",
+    "__pycache__",
+    ".mypy_cache",
+    ".pytest_cache",
+    ".ruff_cache",
+    ".tox",
+    ".nox",
+    ".venv",
+    "venv",
+    "env",
+    ".env",
+    "node_modules",
+    "site-packages",
+    "dist",
+    "build",
+    "target",
+    ".idea",
+    ".vscode",
+    ".cache",
+    "__pypackages__",
+    ".gradle",
+}
+
+
+def rglob(root, pattern="*", skip_dirs=None):
+    """Path.rglob replacement built on os.scandir.
+
+    Recursively matches `pattern` (fnmatch syntax) below `root`, skipping
+    symlinked files and directories and common heavy directories (.git,
+    __pycache__, node_modules, venvs, caches, ...). Never follows symlinks.
+    """
+    if skip_dirs is None:
+        skip_dirs = _RGLIB_SKIP_DIRS
+    root = Path(root)
+    if "/" in pattern:
+        # slashed patterns: delegate to pathlib (rare; equivalent semantics)
+        return root.rglob(pattern)
+    out = []
+
+    def _walk(base):
+        try:
+            with os.scandir(base) as it:
+                entries = list(it)
+        except OSError:
+            return
+        for entry in entries:
+            if entry.is_symlink():
+                continue
+            if entry.is_dir(follow_symlinks=False) and entry.name not in skip_dirs:
+                _walk(entry.path)
+            if fnmatchcase(entry.name, pattern):
+                out.append(Path(entry.path))
+
+    _walk(str(root))
+    return out
+
 
 ENV_ASSIGN: re.Pattern[str] = re.compile(r"^([A-Za-z_][A-Za-z0-9_]*)=")
 ENV_CODE: re.Pattern[str] = re.compile(
@@ -76,7 +140,7 @@ def iter_text_files(root: Path, max_bytes: int) -> list[Path]:
 
     self_path: Path = Path(__file__).resolve()
     files: list[Path] = []
-    candidates = root.rglob("*") if root.is_dir() else iter((root,))
+    candidates = rglob(root, "*") if root.is_dir() else iter((root,))
     for path in candidates:
         if not path.is_file() or path.is_symlink():
             continue
@@ -106,8 +170,6 @@ def read_text(path: Path) -> str | None:
 # ----------------------------------------------------------- collect-vars
 def cmd_collect_vars(args: argparse.Namespace) -> int:
     """Collect environment-variable names from assignments (and code)."""
-
-    from dh import atomic_write
 
     found: set[str] = set()
     for path in iter_text_files(args.root, args.max_kb * 1024):
@@ -153,8 +215,6 @@ def scan_one(job: tuple[Path, tuple[str, ...]]) -> tuple[Path, list[tuple[str, i
 
 def cmd_scan_secrets(args: argparse.Namespace) -> int:
     """Scan a tree for leaked secrets (exit 1 when any are found)."""
-
-    from dh import atomic_write
 
     files: list[Path] = iter_text_files(args.root, args.max_kb * 1024)
     print(f"Scanning {len(files)} file(s) for secrets...")
@@ -214,8 +274,6 @@ def extract_model_tokens(text: str) -> list[tuple[str, str]]:
 
 def cmd_extract_tokens(args: argparse.Namespace) -> int:
     """Harvest model tokens from markdown into a table + env file."""
-
-    from dh import atomic_write
 
     text: str = args.source.read_text(encoding="utf-8", errors="ignore")
     seen: set[str] = set()

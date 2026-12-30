@@ -1,12 +1,12 @@
 #!/data/data/com.termux/files/usr/bin/env python
 from __future__ import annotations
-
 import os
 from pathlib import Path
 
-import requests
 from dotenv import load_dotenv
 from git import GitCommandError, Repo
+import requests
+
 
 load_dotenv()
 

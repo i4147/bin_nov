@@ -21,16 +21,80 @@ Command-line script:
 """
 
 from __future__ import annotations
-
 import argparse
-import multiprocessing as mp
-import sys
 from dataclasses import dataclass
+from fnmatch import fnmatchcase
+import multiprocessing as mp
+import os
 from pathlib import Path
+import sys
 from typing import TYPE_CHECKING, Final, Iterable, Iterator, Optional
 
+from dh import MAX_WORKERS, SKIP_DIRS, atomic_write
 import libcst as cst
-from libcst import BaseStatement, ClassDef, EmptyLine, FunctionDef, Module, TrailingWhitespace
+from libcst import BaseStatement, ClassDef, EmptyLine, FunctionDef, Module, SimpleStatementLine, TrailingWhitespace
+from loguru import logger
+
+
+_RGLIB_SKIP_DIRS = {
+    ".git",
+    ".hg",
+    ".svn",
+    "__pycache__",
+    ".mypy_cache",
+    ".pytest_cache",
+    ".ruff_cache",
+    ".tox",
+    ".nox",
+    ".venv",
+    "venv",
+    "env",
+    ".env",
+    "node_modules",
+    "site-packages",
+    "dist",
+    "build",
+    "target",
+    ".idea",
+    ".vscode",
+    ".cache",
+    "__pypackages__",
+    ".gradle",
+}
+
+
+def rglob(root, pattern="*", skip_dirs=None):
+    """Path.rglob replacement built on os.scandir.
+
+    Recursively matches `pattern` (fnmatch syntax) below `root`, skipping
+    symlinked files and directories and common heavy directories (.git,
+    __pycache__, node_modules, venvs, caches, ...). Never follows symlinks.
+    """
+    if skip_dirs is None:
+        skip_dirs = _RGLIB_SKIP_DIRS
+    root = Path(root)
+    if "/" in pattern:
+        # slashed patterns: delegate to pathlib (rare; equivalent semantics)
+        return root.rglob(pattern)
+    out = []
+
+    def _walk(base):
+        try:
+            with os.scandir(base) as it:
+                entries = list(it)
+        except OSError:
+            return
+        for entry in entries:
+            if entry.is_symlink():
+                continue
+            if entry.is_dir(follow_symlinks=False) and entry.name not in skip_dirs:
+                _walk(entry.path)
+            if fnmatchcase(entry.name, pattern):
+                out.append(Path(entry.path))
+
+    _walk(str(root))
+    return out
+
 
 PRAGMA_PREFIXES: Final[tuple[str, ...]] = ("# type:", "# fmt:", "# fmt: skip", "# noqa")
 SHEBANG_PREFIX: Final[str] = "#!"
@@ -39,8 +103,6 @@ PY_SHEBANG_HINTS: Final[tuple[str, ...]] = ("python",)
 
 
 def configure_logging(verbose: bool = False) -> None:
-
-    from loguru import logger
 
     logger.remove()
     level = "DEBUG" if verbose else "INFO"
@@ -74,7 +136,6 @@ def _looks_like_python_shebang(first_line: str) -> bool:
 
 
 def _is_extensionless_python_file(path: Path) -> bool:
-    from loguru import logger
 
     try:
         with path.open("r", encoding="utf-8", errors="ignore") as fh:
@@ -96,8 +157,6 @@ def is_python_file(path: Path) -> bool:
 
 
 def iter_target_files(inputs: Iterable[Path]) -> Iterator[Path]:
-    from dh import SKIP_DIRS
-    from loguru import logger
 
     seen: set[Path] = set()
     for raw in inputs:
@@ -107,7 +166,7 @@ def iter_target_files(inputs: Iterable[Path]) -> Iterator[Path]:
                 seen.add(path)
                 yield path
         elif path.is_dir():
-            for candidate in path.rglob("*"):
+            for candidate in rglob(path, "*"):
                 if any(part in SKIP_DIRS for part in candidate.parts):
                     continue
                 if candidate.is_file() and is_python_file(candidate):
@@ -175,7 +234,6 @@ class CommentDocstringStripper(cst.CSTTransformer):
 
     @staticmethod
     def _is_docstring_statement(stmt: BaseStatement) -> bool:
-        from libcst import SimpleStatementLine
 
         if not isinstance(stmt, SimpleStatementLine):
             return False
@@ -188,7 +246,6 @@ class CommentDocstringStripper(cst.CSTTransformer):
         return isinstance(value, (cst.SimpleString, cst.ConcatenatedString))
 
     def _strip_docstring_body(self, body: cst.IndentedBlock) -> cst.IndentedBlock:
-        from libcst import SimpleStatementLine
 
         if not body.body:
             return body
@@ -221,7 +278,6 @@ def validate_python_source(source: str, filename: str) -> None:
 
 
 def process_file(path_str: str, dry_run: bool) -> ProcessResult:
-    from dh import atomic_write
 
     path = Path(path_str)
     try:
@@ -252,7 +308,6 @@ def process_file(path_str: str, dry_run: bool) -> ProcessResult:
 
 
 def run(paths: list[Path], workers: int, dry_run: bool) -> int:
-    from loguru import logger
 
     search_roots = paths or [Path.cwd()]
     targets = list(iter_target_files(search_roots))
@@ -304,8 +359,6 @@ def parse_args(argv: Optional[list[str]] = None) -> argparse.Namespace:
 
 
 def main(argv: Optional[list[str]] = None) -> int:
-    from dh import MAX_WORKERS
-    from loguru import logger
 
     args = parse_args(argv)
     configure_logging(verbose=args.verbose)

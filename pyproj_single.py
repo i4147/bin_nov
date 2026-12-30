@@ -9,13 +9,15 @@ Usage:
 """
 
 from __future__ import annotations
-
 import argparse
+from pathlib import Path
 import re
 import sys
-from pathlib import Path
 from textwrap import dedent
 from typing import TYPE_CHECKING
+
+from dh import atomic_write
+
 
 PROJECT_NAME_RE = re.compile(r"^[A-Za-z0-9._-]+$")
 
@@ -28,7 +30,6 @@ def safe_identifier(value: str) -> str:
 
 
 def write_file(path: Path, content: str) -> None:
-    from dh import atomic_write
 
     path.parent.mkdir(parents=True, exist_ok=True)
     atomic_write(path, content, encoding="utf-8")

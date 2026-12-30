@@ -1,12 +1,14 @@
 #!/data/data/com.termux/files/usr/bin/env python
 import argparse
 import io
+from pathlib import Path
 import shutil
 import sys
-from pathlib import Path
 from typing import Iterator
 
+import cairosvg
 from PIL import Image
+
 
 IMAGE_EXTENSIONS = {".png", ".jpg", ".jpeg", ".webp", ".bmp", ".gif", ".tiff", ".svg"}
 
@@ -14,8 +16,6 @@ IMAGE_EXTENSIONS = {".png", ".jpg", ".jpeg", ".webp", ".bmp", ".gif", ".tiff", "
 def load_image(file_path: Path) -> Image.Image:
     if file_path.suffix.lower() == ".svg":
         try:
-            import cairosvg
-
             png_bytes = cairosvg.svg2png(url=str(file_path))
             return Image.open(io.BytesIO(png_bytes)).convert("RGBA")
         except ImportError:

@@ -1,17 +1,17 @@
 #!/data/data/com.termux/files/usr/bin/env python
 # File: crypt.py
 from __future__ import annotations
-
 import argparse
-import random
-import string
 from os import urandom
 from pathlib import Path
+import random
+import string
 
 from cryptography.hazmat.backends import default_backend
 from cryptography.hazmat.primitives import padding
 from cryptography.hazmat.primitives.ciphers import Cipher, algorithms, modes
 from fastwalk import walk_files
+
 
 AES_BLOCK_SIZE = 16  # bytes (was 128 in encryptor.py — only valid as bits)
 KEY_FILE = "key"

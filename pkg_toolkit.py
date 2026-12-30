@@ -35,22 +35,25 @@ Subcommands:
 """
 
 from __future__ import annotations
-
 import argparse
+from collections import defaultdict
+from concurrent.futures import ProcessPoolExecutor, as_completed
 import csv
+from datetime import datetime
 import hashlib
 import json
+from multiprocessing import Pool, cpu_count, freeze_support
 import os
+from pathlib import Path
 import re
 import shutil
 import subprocess
 import sys
-from collections import defaultdict
-from concurrent.futures import ProcessPoolExecutor, as_completed
-from datetime import datetime
-from multiprocessing import Pool, cpu_count, freeze_support
-from pathlib import Path
 from typing import Any, Dict, Iterable, List, Optional, Sequence, Set, Tuple
+
+import apt
+from loguru import logger
+
 
 DEFAULT_CHUNK_SIZE = 8192
 
@@ -586,8 +589,6 @@ def cmd_list_installed_sizes(args: argparse.Namespace) -> int:
 
 def _make_deb_one(pkg: str, out_dir_str: str, log_path: str) -> bool:
     try:
-        import apt  # type: ignore
-
         out_dir = Path(out_dir_str)
         out_dir.mkdir(parents=True, exist_ok=True)
         deb_path = out_dir / f"{pkg}.deb"
@@ -630,8 +631,7 @@ def _make_deb_one(pkg: str, out_dir_str: str, log_path: str) -> bool:
 
 def cmd_make_deb(args: argparse.Namespace) -> int:
     try:
-        import apt  # type: ignore
-        from loguru import logger  # type: ignore
+        pass
     except ImportError:
         raise SystemExit(
             "make-deb requires python-apt and loguru. Install with `apt install python3-apt` and `pip install loguru`."

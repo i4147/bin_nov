@@ -21,11 +21,75 @@ Command-line script:
 """
 
 from __future__ import annotations
-
 import argparse
-import sys
+from fnmatch import fnmatchcase
+import os
 from pathlib import Path
+import sys
 from typing import TYPE_CHECKING, Any
+
+from dh import atomic_write
+
+
+_RGLIB_SKIP_DIRS = {
+    ".git",
+    ".hg",
+    ".svn",
+    "__pycache__",
+    ".mypy_cache",
+    ".pytest_cache",
+    ".ruff_cache",
+    ".tox",
+    ".nox",
+    ".venv",
+    "venv",
+    "env",
+    ".env",
+    "node_modules",
+    "site-packages",
+    "dist",
+    "build",
+    "target",
+    ".idea",
+    ".vscode",
+    ".cache",
+    "__pypackages__",
+    ".gradle",
+}
+
+
+def rglob(root, pattern="*", skip_dirs=None):
+    """Path.rglob replacement built on os.scandir.
+
+    Recursively matches `pattern` (fnmatch syntax) below `root`, skipping
+    symlinked files and directories and common heavy directories (.git,
+    __pycache__, node_modules, venvs, caches, ...). Never follows symlinks.
+    """
+    if skip_dirs is None:
+        skip_dirs = _RGLIB_SKIP_DIRS
+    root = Path(root)
+    if "/" in pattern:
+        # slashed patterns: delegate to pathlib (rare; equivalent semantics)
+        return root.rglob(pattern)
+    out = []
+
+    def _walk(base):
+        try:
+            with os.scandir(base) as it:
+                entries = list(it)
+        except OSError:
+            return
+        for entry in entries:
+            if entry.is_symlink():
+                continue
+            if entry.is_dir(follow_symlinks=False) and entry.name not in skip_dirs:
+                _walk(entry.path)
+            if fnmatchcase(entry.name, pattern):
+                out.append(Path(entry.path))
+
+    _walk(str(root))
+    return out
+
 
 try:
     import cramjam as cj
@@ -52,7 +116,6 @@ EXT_TO_ALGO: dict[Any, Any] = {ext: name for name, (ext, _, _, _) in CODECS.item
 
 
 def compress_file(path: Path, algo: str, level: int, keep: bool, dry_run: bool) -> dict:
-    from dh import atomic_write
 
     ext, comp_fn, decomp_fn, _ = CODECS[algo]
     out_path = path.with_name(path.name + ext)
@@ -115,7 +178,6 @@ def compress_file(path: Path, algo: str, level: int, keep: bool, dry_run: bool) 
 
 
 def decompress_file(path: Path, algo: str, keep: bool, dry_run: bool) -> dict:
-    from dh import atomic_write
 
     ext, comp_fn, decomp_fn, level = CODECS[algo]
     result = {
@@ -186,7 +248,7 @@ def collect_files_for_compress(root: Path, skip_suffixes: Any) -> list[Path]:
     if root.is_file():
         return [] if root.suffix.lower() in skip_suffixes else [root]
     if root.is_dir():
-        return [p for p in sorted(root.rglob("*")) if p.is_file() and p.suffix.lower() not in skip_suffixes]
+        return [p for p in sorted(rglob(root, "*")) if p.is_file() and p.suffix.lower() not in skip_suffixes]
     return []
 
 
@@ -200,7 +262,7 @@ def collect_files_for_decompress(root: Path, algo_filter: Any) -> list[Path]:
     if root.is_file():
         return [root] if matches(root) else []
     if root.is_dir():
-        return [p for p in sorted(root.rglob("*")) if p.is_file() and matches(p)]
+        return [p for p in sorted(rglob(root, "*")) if p.is_file() and matches(p)]
     return []
 
 

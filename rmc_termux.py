@@ -21,28 +21,33 @@ Command-line script:
 """
 
 from __future__ import annotations
-
 import argparse
 import ast
+import concurrent.futures as cf
+from dataclasses import asdict, dataclass
 import difflib
 import fnmatch
+from functools import partial
 import io
 import json
+import multiprocessing as mp
 import os
+from pathlib import Path
 import re
 import shlex
 import shutil
 import stat
 import sys
 import tempfile
+from time import perf_counter
 import tokenize
 import traceback
-from dataclasses import asdict, dataclass
-from pathlib import Path
-from time import perf_counter
 from typing import TYPE_CHECKING, Iterator
 
+from codeutils import ASTStripper, CSTStripper, TSStripper
+from dh import MAX_WORKERS, SKIP_DIRS, atomic_write
 from loguru import logger
+
 
 LOGGER = logger
 _COOKIE_RE = re.compile(rb"coding[:=]\s*[-\w.]+")
@@ -122,8 +127,6 @@ def _process_file(
     force_utf8: bool = False,
 ) -> StripFileResult:
 
-    from dh import atomic_write
-
     started = perf_counter()
     limits = limits or Limits()
     result = StripFileResult(path)
@@ -173,7 +176,6 @@ def _process_file(
 
 
 def create_stripper(config: dict):
-    from codeutils import ASTStripper, CSTStripper, TSStripper
 
     cfg = dict(config)
     cls_name = cfg.pop("class")
@@ -433,8 +435,6 @@ def configure_logging(error_log: Path, log_file: Path | None, level: str) -> Non
 
 def main() -> int:
 
-    from dh import MAX_WORKERS, SKIP_DIRS
-
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("inputs", nargs="*", type=Path, metavar="PATH")
     parser.add_argument("-c", action="store_true", help="Remove ordinary comments")
@@ -565,9 +565,6 @@ def main() -> int:
                 report.add(result)
 
         if args.mp:
-            import multiprocessing as mp
-            from functools import partial
-
             worker = partial(
                 process_file_with_config,
                 config=stripper_config,
@@ -582,9 +579,6 @@ def main() -> int:
                 for idx, result in enumerate(pool.imap_unordered(worker, paths), 1):
                     handle_result(result, idx)
         elif args.cf:
-            import concurrent.futures as cf
-            from functools import partial
-
             worker = partial(
                 process_file_with_config,
                 config=stripper_config,

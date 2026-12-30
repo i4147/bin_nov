@@ -21,14 +21,17 @@ Command-line script:
 """
 
 from __future__ import annotations
-
 import argparse
 import ast
-import hashlib
-import sys
 from dataclasses import dataclass, field
+import hashlib
 from pathlib import Path
+import sys
 from typing import TYPE_CHECKING, Iterator
+
+from dh import SKIP_DIRS
+import ssdeep
+
 
 BOLD_BLUE: str = "\033[1;34m"
 RESET: str = "\033[0m"
@@ -98,7 +101,6 @@ def normalize_python(source: str) -> str:
 
 
 def iter_py_files(root: Path) -> Iterator[Path]:
-    from dh import SKIP_DIRS
 
     for dirpath, dirnames, filenames in root.walk():
         dirnames[:] = [d for d in dirnames if d not in SKIP_DIRS]
@@ -144,8 +146,6 @@ class AnalysisResult:
 
 
 def analyze_similarity(target: Path, bin_dir: Path, top_n: int = 3, verbose: bool = False) -> AnalysisResult:
-
-    import ssdeep
 
     target_src: str = target.read_text(encoding="utf-8", errors="replace")
     target_normalized: str = normalize_python(target_src)

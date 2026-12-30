@@ -21,12 +21,24 @@ Usage:
 """
 
 from __future__ import annotations
-
 import argparse
+from concurrent.futures import ProcessPoolExecutor, as_completed
 import os
 import sys
-from concurrent.futures import ProcessPoolExecutor, as_completed
 from typing import TYPE_CHECKING, Any, Iterator
+
+from binaryornot.check import is_binary
+from rich.progress import (
+    BarColumn,
+    MofNCompleteColumn,
+    Progress,
+    SpinnerColumn,
+    TaskProgressColumn,
+    TextColumn,
+    TimeElapsedColumn,
+)
+from spasy.util import is_persian_char
+
 
 try:
     import spasy
@@ -76,7 +88,6 @@ _NLP = None
 def _is_persian_word(text: str) -> bool:
     """A word counts as Persian when ALL of its letters are Persian/Arabic
     script (digits, ZWNJ and punctuation alone don't count)."""
-    from spasy.util import is_persian_char
 
     letters = 0
     for ch in text:
@@ -95,8 +106,6 @@ def _is_persian_word(text: str) -> bool:
 
 def iter_text_files(root: str) -> Iterator[str]:
     """Yield text file paths under `root` (generator, skips binaries)."""
-
-    from binaryornot.check import is_binary
 
     for dirpath, dirnames, filenames in os.walk(root):
         # prune hidden dirs and common VCS dirs
@@ -118,16 +127,6 @@ OUTPUT_DEFAULT: str = "fa.txt"
 
 
 def main(argv: list[str] | None = None) -> int:
-
-    from rich.progress import (
-        BarColumn,
-        MofNCompleteColumn,
-        Progress,
-        SpinnerColumn,
-        TaskProgressColumn,
-        TextColumn,
-        TimeElapsedColumn,
-    )
 
     ap = argparse.ArgumentParser(description="Extract unique Persian words from text files under a directory.")
     ap.add_argument("root", nargs="?", default=".", help="directory to walk (default: .)")

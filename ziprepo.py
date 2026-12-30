@@ -1,17 +1,17 @@
 #!/data/data/com.termux/files/usr/bin/env python
 from __future__ import annotations
-
 import argparse
-import logging
 import os
-import sys
 from pathlib import Path
+import sys
 
 from dotenv import load_dotenv
 from github import Github, GithubException
+from loguru import logger
 
-logging.basicConfig(level=logging.INFO, format="%(message)s", handlers=[logging.StreamHandler(sys.stdout)])
-logger = logging.getLogger(__name__)
+
+logger.remove()
+logger.add(sys.stdout, level="INFO", format="{message}")
 env_path = Path.home() / ".env"
 if env_path.exists():
     load_dotenv(env_path)

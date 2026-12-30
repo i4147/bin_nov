@@ -1,10 +1,9 @@
 #!/data/data/com.termux/files/usr/bin/env python
 from __future__ import annotations
-
 import shutil
 import subprocess
-import sys
 from subprocess import CompletedProcess
+import sys
 
 
 def run_git_command(cmd: str, check=True, capture_output=True) -> CompletedProcess[str] | None:

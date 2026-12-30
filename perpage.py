@@ -14,15 +14,77 @@ with a fixed 8-worker multiprocessing Pool selected by --pool-method
 """
 
 from __future__ import annotations
-
 import argparse
 from collections.abc import Sequence
+from fnmatch import fnmatchcase
 from multiprocessing.pool import AsyncResult, Pool
+import os
 from pathlib import Path
 from typing import Final, TypeAlias
 
 from loguru import logger
 from pypdf import PdfReader, PdfWriter  # type: ignore[import-untyped]
+
+
+_RGLIB_SKIP_DIRS = {
+    ".git",
+    ".hg",
+    ".svn",
+    "__pycache__",
+    ".mypy_cache",
+    ".pytest_cache",
+    ".ruff_cache",
+    ".tox",
+    ".nox",
+    ".venv",
+    "venv",
+    "env",
+    ".env",
+    "node_modules",
+    "site-packages",
+    "dist",
+    "build",
+    "target",
+    ".idea",
+    ".vscode",
+    ".cache",
+    "__pypackages__",
+    ".gradle",
+}
+
+
+def rglob(root, pattern="*", skip_dirs=None):
+    """Path.rglob replacement built on os.scandir.
+
+    Recursively matches `pattern` (fnmatch syntax) below `root`, skipping
+    symlinked files and directories and common heavy directories (.git,
+    __pycache__, node_modules, venvs, caches, ...). Never follows symlinks.
+    """
+    if skip_dirs is None:
+        skip_dirs = _RGLIB_SKIP_DIRS
+    root = Path(root)
+    if "/" in pattern:
+        # slashed patterns: delegate to pathlib (rare; equivalent semantics)
+        return root.rglob(pattern)
+    out = []
+
+    def _walk(base):
+        try:
+            with os.scandir(base) as it:
+                entries = list(it)
+        except OSError:
+            return
+        for entry in entries:
+            if entry.is_symlink():
+                continue
+            if entry.is_dir(follow_symlinks=False) and entry.name not in skip_dirs:
+                _walk(entry.path)
+            if fnmatchcase(entry.name, pattern):
+                out.append(Path(entry.path))
+
+    _walk(str(root))
+    return out
+
 
 POOL_WORKERS: Final[int] = 8
 POOL_METHODS: Final[tuple[str, ...]] = ("map", "starmap", "imap_unordered", "apply_async")
@@ -102,7 +164,7 @@ def _run_pool(tasks: Sequence[SplitTask], method: str) -> list[SplitResult]:
 
 def collect_pdfs(input_paths: Sequence[str]) -> list[Path]:
     if not input_paths:
-        return [p for p in Path.cwd().rglob("*.pdf") if p.is_file()]
+        return [p for p in rglob(Path.cwd(), "*.pdf") if p.is_file()]
 
     pdf_files: list[Path] = []
     for raw in input_paths:
@@ -110,7 +172,7 @@ def collect_pdfs(input_paths: Sequence[str]) -> list[Path]:
         if p.is_file() and p.suffix.lower() == ".pdf":
             pdf_files.append(p)
         elif p.is_dir():
-            pdf_files.extend(x for x in p.rglob("*.pdf") if x.is_file())
+            pdf_files.extend(x for x in rglob(p, "*.pdf") if x.is_file())
     return pdf_files
 
 

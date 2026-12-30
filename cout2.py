@@ -24,13 +24,15 @@ Command-line script:
 """
 
 from __future__ import annotations
-
 import argparse
-import shutil
-import sys
 from collections.abc import Sequence
 from pathlib import Path
+import shutil
+import sys
 from typing import TYPE_CHECKING
+
+from dh import atomic_write
+
 
 DEFAULT_COMMENT: str = "#"
 COMMENT_TOKENS: dict[str, tuple[str, str]] = {
@@ -106,8 +108,6 @@ def process_lines(lines: list[str], start: int, end: int | None, open_token: str
 
 
 def cmd_comment(args: argparse.Namespace) -> int:
-
-    from dh import atomic_write
 
     path: Path = args.file
     if not path.is_file():

@@ -21,16 +21,18 @@ Command-line script:
 """
 
 from __future__ import annotations
-
 import argparse
 import concurrent.futures
 import contextlib
 import os
+from pathlib import Path
 import shutil
 import subprocess
 import sys
-from pathlib import Path
 from typing import TYPE_CHECKING, Any, Callable, Optional, Sequence
+
+from dh import MAX_WORKERS, fsz, gsz
+
 
 cv2: Any = None
 np: Any = None
@@ -49,8 +51,10 @@ except ImportError:
     pass
 try:
     import numpy as _np
-    from skimage import color as _ski_color
-    from skimage import io as _ski_io
+    from skimage import (
+        color as _ski_color,
+        io as _ski_io,
+    )
 
     ski_io = _ski_io
     ski_color = _ski_color
@@ -251,8 +255,6 @@ def process_file(
     path: str | Path, backend: str, to_ext: str = ".jpg", quality: int = 95, keep: bool = False, force: bool = False
 ) -> tuple[str, Optional[int], Optional[int]]:
 
-    from dh import fsz
-
     path = Path(path)
     if not path.is_file():
         return (f"skip: {path.name} (not a file)", None, None)
@@ -334,8 +336,6 @@ def parse_args(argv: Optional[Sequence[str]] = None) -> argparse.Namespace:
 
 
 def main(argv: Optional[Sequence[str]] = None) -> int:
-
-    from dh import MAX_WORKERS, fsz, gsz
 
     args = parse_args(argv)
     if args.list_backends:

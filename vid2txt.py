@@ -1,14 +1,14 @@
 #!/data/data/com.termux/files/usr/bin/env python
 from __future__ import annotations
-
-import sys
 from multiprocessing import Process, Queue, cpu_count
 from pathlib import Path
+import sys
 
 import cv2
-import pytesseract
 from dh import cprint
 from PIL import Image
+import pytesseract
+
 
 video = sys.argv[1]
 txtfile = Path(video).with_suffix(".txt")

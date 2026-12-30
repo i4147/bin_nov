@@ -50,16 +50,79 @@ Command-line script:
 """
 
 from __future__ import annotations
-
 import argparse
 import contextlib
+from fnmatch import fnmatchcase
 import multiprocessing
 import os
+from pathlib import Path
 import select
 import shutil
 import sys
-from pathlib import Path
 from typing import TYPE_CHECKING, Iterator, Optional, Sequence
+
+from dh import fsz
+
+
+_RGLIB_SKIP_DIRS = {
+    ".git",
+    ".hg",
+    ".svn",
+    "__pycache__",
+    ".mypy_cache",
+    ".pytest_cache",
+    ".ruff_cache",
+    ".tox",
+    ".nox",
+    ".venv",
+    "venv",
+    "env",
+    ".env",
+    "node_modules",
+    "site-packages",
+    "dist",
+    "build",
+    "target",
+    ".idea",
+    ".vscode",
+    ".cache",
+    "__pypackages__",
+    ".gradle",
+}
+
+
+def rglob(root, pattern="*", skip_dirs=None):
+    """Path.rglob replacement built on os.scandir.
+
+    Recursively matches `pattern` (fnmatch syntax) below `root`, skipping
+    symlinked files and directories and common heavy directories (.git,
+    __pycache__, node_modules, venvs, caches, ...). Never follows symlinks.
+    """
+    if skip_dirs is None:
+        skip_dirs = _RGLIB_SKIP_DIRS
+    root = Path(root)
+    if "/" in pattern:
+        # slashed patterns: delegate to pathlib (rare; equivalent semantics)
+        return root.rglob(pattern)
+    out = []
+
+    def _walk(base):
+        try:
+            with os.scandir(base) as it:
+                entries = list(it)
+        except OSError:
+            return
+        for entry in entries:
+            if entry.is_symlink():
+                continue
+            if entry.is_dir(follow_symlinks=False) and entry.name not in skip_dirs:
+                _walk(entry.path)
+            if fnmatchcase(entry.name, pattern):
+                out.append(Path(entry.path))
+
+    _walk(str(root))
+    return out
+
 
 _WIN_EXTS: set[str] = {".exe", ".dll", ".bat", ".com", ".msi", ".vbs", ".ps1"}
 _MAC_EXTS: set[str] = {".dmg", ".app", ".ds_store", ".plist", ".pkg"}
@@ -178,8 +241,6 @@ def _darwin_match(path: Path, patterns: Sequence[str]) -> bool:
 
 
 def cmd_darwin(args: argparse.Namespace) -> int:
-
-    from dh import fsz
 
     root = Path(args.directory).resolve()
     if not root.exists():
@@ -344,7 +405,7 @@ def cmd_empty_dirs(args: argparse.Namespace) -> int:
     else:
         name_ex = set()
         part_ex = set()
-    dirs = [p for p in root.rglob("*") if p.is_dir()]
+    dirs = [p for p in rglob(root, "*") if p.is_dir()]
     dirs.sort(key=lambda p: len(p.parts), reverse=True)
     if args.exclude_mode == "pdmp" and args.include_root:
         dirs.append(root)
@@ -409,7 +470,7 @@ def cmd_twins(args: argparse.Namespace) -> int:
     else:
         remove_ext = ext2 if args.remove == "2" else ext1
     checked = removed = 0
-    for candidate in root.rglob(f"*{ext1}"):
+    for candidate in rglob(root, f"*{ext1}"):
         if not candidate.is_file() or candidate.suffix != ext1:
             continue
         twin = candidate.with_suffix(ext2)

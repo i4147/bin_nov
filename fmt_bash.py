@@ -17,16 +17,16 @@ into an error subdirectory under CWD via -m/--move.
 """
 
 from __future__ import annotations
-
 import argparse
-import shutil
 from collections.abc import Sequence
 from multiprocessing.pool import AsyncResult, Pool
 from pathlib import Path
+import shutil
 from typing import Final, TypeAlias
 
 from dh import get_files, is_binary, runcmd  # type: ignore[import-untyped]
 from loguru import logger
+
 
 POOL_WORKERS: Final[int] = 8
 

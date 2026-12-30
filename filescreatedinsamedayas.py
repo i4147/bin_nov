@@ -1,10 +1,9 @@
 #!/data/data/com.termux/files/usr/bin/env python
 from __future__ import annotations
-
-import os
-import sys
 from datetime import datetime
+import os
 from pathlib import Path
+import sys
 
 
 def get_file_creation_time(path: str) -> datetime | None:

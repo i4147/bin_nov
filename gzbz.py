@@ -38,22 +38,84 @@ already required it)
 """
 
 from __future__ import annotations
-
 import argparse
 import bz2
+from concurrent.futures import ProcessPoolExecutor
+from dataclasses import dataclass
+from datetime import timedelta
+from fnmatch import fnmatchcase
 import gzip
 import mmap
+import os
+from pathlib import Path
 import shutil
 import sys
 import tarfile
 import time
-from concurrent.futures import ProcessPoolExecutor
-from dataclasses import dataclass
-from datetime import timedelta
-from pathlib import Path
 from typing import Optional, Sequence
 
 from loguru import logger
+
+
+_RGLIB_SKIP_DIRS = {
+    ".git",
+    ".hg",
+    ".svn",
+    "__pycache__",
+    ".mypy_cache",
+    ".pytest_cache",
+    ".ruff_cache",
+    ".tox",
+    ".nox",
+    ".venv",
+    "venv",
+    "env",
+    ".env",
+    "node_modules",
+    "site-packages",
+    "dist",
+    "build",
+    "target",
+    ".idea",
+    ".vscode",
+    ".cache",
+    "__pypackages__",
+    ".gradle",
+}
+
+
+def rglob(root, pattern="*", skip_dirs=None):
+    """Path.rglob replacement built on os.scandir.
+
+    Recursively matches `pattern` (fnmatch syntax) below `root`, skipping
+    symlinked files and directories and common heavy directories (.git,
+    __pycache__, node_modules, venvs, caches, ...). Never follows symlinks.
+    """
+    if skip_dirs is None:
+        skip_dirs = _RGLIB_SKIP_DIRS
+    root = Path(root)
+    if "/" in pattern:
+        # slashed patterns: delegate to pathlib (rare; equivalent semantics)
+        return root.rglob(pattern)
+    out = []
+
+    def _walk(base):
+        try:
+            with os.scandir(base) as it:
+                entries = list(it)
+        except OSError:
+            return
+        for entry in entries:
+            if entry.is_symlink():
+                continue
+            if entry.is_dir(follow_symlinks=False) and entry.name not in skip_dirs:
+                _walk(entry.path)
+            if fnmatchcase(entry.name, pattern):
+                out.append(Path(entry.path))
+
+    _walk(str(root))
+    return out
+
 
 DEFAULT_WORKERS: int = 8
 DEFAULT_CHUNK_SIZE: int = 524_288
@@ -219,7 +281,7 @@ class Tool:
     def _create_tar(src_dir: Path, tar_path: Path) -> bool:
         try:
             with tarfile.open(tar_path, "w") as tf:
-                for p in src_dir.rglob("*"):
+                for p in rglob(src_dir, "*"):
                     if p.is_file():
                         arcname = p.relative_to(src_dir.parent)
                         tf.add(p, arcname=str(arcname))
@@ -494,7 +556,7 @@ def run_gzip_files(
         if not d.exists():
             logger.warning(f"Directory '{d}' does not exist, skipping...")
             continue
-        for p in d.rglob("*"):
+        for p in rglob(d, "*"):
             if p.is_file() and p.suffix not in exclude_set:
                 files.append(p)
 

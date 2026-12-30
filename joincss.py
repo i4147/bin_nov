@@ -1,9 +1,9 @@
 #!/data/data/com.termux/files/usr/bin/env python
 from __future__ import annotations
-
+from pathlib import Path
 import re
 import sys
-from pathlib import Path
+
 
 LOCAL_FONT_BASE = Path("/sdcard/_static/fonts")
 FONTEXTS = {".woff", ".woff2", ".ttf", ".otf", ".eot"}

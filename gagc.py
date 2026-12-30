@@ -12,13 +12,14 @@ Examples:
 """
 
 from __future__ import annotations
-
+from datetime import datetime
 import os
+from pathlib import Path
 import subprocess
 import sys
-from datetime import datetime
-from pathlib import Path
 from typing import TYPE_CHECKING
+
+from git import Repo
 
 
 def run_command(command: list[str]) -> subprocess.CompletedProcess:
@@ -28,8 +29,6 @@ def run_command(command: list[str]) -> subprocess.CompletedProcess:
 
 
 def auto_git_workflow() -> None:
-
-    from git import Repo
 
     repo_path = os.getcwd()
     repo_name = Path(repo_path).name

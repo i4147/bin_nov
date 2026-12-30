@@ -6,15 +6,78 @@ Unified shebang inspection and editing tool for source files.
 """
 
 from __future__ import annotations
-
 import argparse
+from concurrent.futures import ProcessPoolExecutor
 import contextlib
+from fnmatch import fnmatchcase
 import os
+from pathlib import Path
 import re
 import sys
-from concurrent.futures import ProcessPoolExecutor
-from pathlib import Path
 from typing import TYPE_CHECKING, Any, Iterator, Optional, Sequence
+
+from dh import MAX_WORKERS, atomic_write
+
+
+_RGLIB_SKIP_DIRS = {
+    ".git",
+    ".hg",
+    ".svn",
+    "__pycache__",
+    ".mypy_cache",
+    ".pytest_cache",
+    ".ruff_cache",
+    ".tox",
+    ".nox",
+    ".venv",
+    "venv",
+    "env",
+    ".env",
+    "node_modules",
+    "site-packages",
+    "dist",
+    "build",
+    "target",
+    ".idea",
+    ".vscode",
+    ".cache",
+    "__pypackages__",
+    ".gradle",
+}
+
+
+def rglob(root, pattern="*", skip_dirs=None):
+    """Path.rglob replacement built on os.scandir.
+
+    Recursively matches `pattern` (fnmatch syntax) below `root`, skipping
+    symlinked files and directories and common heavy directories (.git,
+    __pycache__, node_modules, venvs, caches, ...). Never follows symlinks.
+    """
+    if skip_dirs is None:
+        skip_dirs = _RGLIB_SKIP_DIRS
+    root = Path(root)
+    if "/" in pattern:
+        # slashed patterns: delegate to pathlib (rare; equivalent semantics)
+        return root.rglob(pattern)
+    out = []
+
+    def _walk(base):
+        try:
+            with os.scandir(base) as it:
+                entries = list(it)
+        except OSError:
+            return
+        for entry in entries:
+            if entry.is_symlink():
+                continue
+            if entry.is_dir(follow_symlinks=False) and entry.name not in skip_dirs:
+                _walk(entry.path)
+            if fnmatchcase(entry.name, pattern):
+                out.append(Path(entry.path))
+
+    _walk(str(root))
+    return out
+
 
 TERMUX_PREFIX: str = "/data/data/com.termux/files/usr"
 DEFAULT_SHEBANG_FIX: str = "#!/data/data/com.termux/usr"
@@ -133,7 +196,7 @@ def _gather(paths: Sequence[str], exts: Optional[Sequence[str]] = None) -> list[
         if p.is_file():
             found.append(p)
         elif p.is_dir():
-            for f in p.rglob("*"):
+            for f in rglob(p, "*"):
                 if not f.is_file():
                     continue
                 if ext_set is None or f.suffix.lower() in ext_set:
@@ -174,7 +237,7 @@ def _looks_like_python(path: Path) -> bool:
 
 
 def _iter_python_files(root: Path) -> Iterator[Path]:
-    for path in root.rglob("*"):
+    for path in rglob(root, "*"):
         if any(part.startswith(".") and part != "." for part in path.parts) and ".git" in path.parts:
             continue
         if path.is_symlink():
@@ -276,7 +339,6 @@ def _worker_fix_sh(path_str: str, shebang: str) -> str:
 
 
 def _worker_fix_python(path_str: str, shebang: str, cv2_shebang: str) -> tuple[str, bool, Optional[str], str]:
-    from dh import atomic_write
 
     path = Path(path_str)
     if path.is_symlink():
@@ -305,7 +367,6 @@ def _worker_fix_python(path_str: str, shebang: str, cv2_shebang: str) -> tuple[s
 
 
 def _worker_rm(path_str: str) -> str:
-    from dh import atomic_write
 
     path = Path(path_str)
     try:
@@ -375,7 +436,6 @@ def _worker_add_python(path_str: str, shebang: str) -> str:
 
 
 def _convert_to_cloud(path_str: str) -> tuple[str, bool, Optional[str]]:
-    from dh import atomic_write
 
     path = Path(path_str)
     try:
@@ -420,8 +480,6 @@ def _cmd_check(args: argparse.Namespace) -> int:
 
 
 def _cmd_fix_sh(args: argparse.Namespace) -> int:
-
-    from dh import MAX_WORKERS
 
     paths = args.paths or [os.getcwd()]
     files = _gather(paths, [".sh"])
@@ -469,8 +527,6 @@ def _cmd_fix_ext(args: argparse.Namespace) -> int:
 
 
 def _cmd_fix(args: argparse.Namespace) -> int:
-
-    from dh import MAX_WORKERS
 
     root = Path(args.paths[0]) if args.paths else Path.cwd()
     if not root.is_dir():
@@ -573,8 +629,6 @@ def _cmd_rename(args: argparse.Namespace) -> int:
 
 def _cmd_rm(args: argparse.Namespace) -> int:
 
-    from dh import MAX_WORKERS
-
     paths = args.paths or [os.getcwd()]
     files = _gather(paths, [".py"])
     if not files:
@@ -589,10 +643,8 @@ def _cmd_rm(args: argparse.Namespace) -> int:
 
 def _cmd_add(args: argparse.Namespace) -> int:
 
-    from dh import MAX_WORKERS
-
     root = Path(args.paths[0]) if args.paths else Path.cwd()
-    files = [f for f in root.rglob("*") if f.is_file() and not f.is_symlink()]
+    files = [f for f in rglob(root, "*") if f.is_file() and not f.is_symlink()]
     if not files:
         print("No files found.")
         return 0
@@ -605,14 +657,12 @@ def _cmd_add(args: argparse.Namespace) -> int:
 
 def _cmd_to_cloud(args: argparse.Namespace) -> int:
 
-    from dh import MAX_WORKERS
-
     root = Path(args.paths[0]) if args.paths else Path()
     if not root.exists() or not root.is_dir():
         print(f"Error:{root} is not a valid directory", file=sys.stderr)
         return 1
     print(f"Searching for Python files in:{root.absolute()}")
-    files = list(root.rglob("*.py"))
+    files = list(rglob(root, "*.py"))
     if not files:
         print("No Python files found.")
         return 0

@@ -34,23 +34,84 @@ new-script ./myscript.py
 """
 
 from __future__ import annotations
-
 import argparse
 import configparser
+from dataclasses import dataclass, field
+from email.parser import Parser
+from fnmatch import fnmatchcase
 import importlib
 import json
 import os
+from pathlib import Path
 import pprint
 import re
 import shutil
 import subprocess
 import sys
 import tempfile
-import zipfile
-from dataclasses import dataclass, field
-from email.parser import Parser
-from pathlib import Path
 from typing import Any, Iterable, Sequence
+import zipfile
+
+
+_RGLIB_SKIP_DIRS = {
+    ".git",
+    ".hg",
+    ".svn",
+    "__pycache__",
+    ".mypy_cache",
+    ".pytest_cache",
+    ".ruff_cache",
+    ".tox",
+    ".nox",
+    ".venv",
+    "venv",
+    "env",
+    ".env",
+    "node_modules",
+    "site-packages",
+    "dist",
+    "build",
+    "target",
+    ".idea",
+    ".vscode",
+    ".cache",
+    "__pypackages__",
+    ".gradle",
+}
+
+
+def rglob(root, pattern="*", skip_dirs=None):
+    """Path.rglob replacement built on os.scandir.
+
+    Recursively matches `pattern` (fnmatch syntax) below `root`, skipping
+    symlinked files and directories and common heavy directories (.git,
+    __pycache__, node_modules, venvs, caches, ...). Never follows symlinks.
+    """
+    if skip_dirs is None:
+        skip_dirs = _RGLIB_SKIP_DIRS
+    root = Path(root)
+    if "/" in pattern:
+        # slashed patterns: delegate to pathlib (rare; equivalent semantics)
+        return root.rglob(pattern)
+    out = []
+
+    def _walk(base):
+        try:
+            with os.scandir(base) as it:
+                entries = list(it)
+        except OSError:
+            return
+        for entry in entries:
+            if entry.is_symlink():
+                continue
+            if entry.is_dir(follow_symlinks=False) and entry.name not in skip_dirs:
+                _walk(entry.path)
+            if fnmatchcase(entry.name, pattern):
+                out.append(Path(entry.path))
+
+    _walk(str(root))
+    return out
+
 
 try:
     import tomllib  # type: ignore[import]
@@ -828,7 +889,7 @@ def _read_wheel_entry_points(root: Path) -> dict[str, list[str]]:
 
 def _find_extensions(root: Path) -> list[str]:
     out: list[str] = []
-    for path in root.rglob("*"):
+    for path in rglob(root, "*"):
         if path.suffix in BINARY_SUFFIXES:
             dotted = ".".join(path.relative_to(root).with_suffix("").parts)
             out.append(dotted)

@@ -6,19 +6,22 @@ PyPI queries: newest packages (RSS), name search, download stats. Analysis / ded
 """
 
 from __future__ import annotations
-
 import argparse
-import csv
-import json
-import sys
-import urllib.request
-import xml.etree.ElementTree as ET
 from collections import defaultdict
 from collections.abc import Sequence
+import csv
 from dataclasses import asdict, dataclass
 from datetime import datetime, timezone
+import json
 from pathlib import Path
+import sys
 from typing import TYPE_CHECKING
+import urllib.request
+import xml.etree.ElementTree as ET
+
+from dh import atomic_write
+import requests
+
 
 FEEDS: dict[str, str] = {"updates": "https://pypi.org/rss/updates.xml", "packages": "https://pypi.org/rss/packages.xml"}
 SIMPLE_INDEX: str = "https://pypi.org/simple/"
@@ -54,8 +57,6 @@ def fetch(url: str, timeout: float, as_json: bool = False) -> object:
     if as_json:
         headers["Accept"] = "application/vnd.pypi.simple.v1+json, application/json"
     try:
-        import requests
-
         response = requests.get(url, timeout=timeout, headers=headers)
         response.raise_for_status()
         return response.json() if as_json else response.text
@@ -89,8 +90,6 @@ def parse_feed(xml_text: str) -> list[FeedPackage]:
 
 def cmd_latest(args: argparse.Namespace) -> int:
     """Show/save the newest packages/releases from a PyPI RSS feed."""
-
-    from dh import atomic_write
 
     xml_text: object = fetch(FEEDS[args.feed], args.timeout)
     packages: list[FeedPackage] = parse_feed(str(xml_text))

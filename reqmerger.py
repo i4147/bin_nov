@@ -18,14 +18,14 @@ Command-line script:
 """
 
 from __future__ import annotations
-
 import argparse
 from pathlib import Path
 from typing import TYPE_CHECKING
 
+from dh import atomic_write
+
 
 def merge_requirements(root: Path, remove_originals: bool = False) -> Path:
-    from dh import atomic_write
 
     output = root / "requirements.txt"
     sources = sorted(p for p in root.iterdir() if p.is_dir() and (p / "requirements.txt").is_file())

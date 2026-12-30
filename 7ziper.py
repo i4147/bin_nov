@@ -6,19 +6,86 @@ Compress or decompress entries in the current directory using 7-Zip modes. The b
 """
 
 from __future__ import annotations
-
 import argparse
+from concurrent.futures import ProcessPoolExecutor
+from fnmatch import fnmatchcase
 import mmap
 import multiprocessing
+import os
+from pathlib import Path
 import shutil
 import sys
 import tarfile
 import tempfile
-from concurrent.futures import ProcessPoolExecutor
-from pathlib import Path
 from typing import Any, Iterator, Optional
 
+from dh import MAX_WORKERS, atomic_write, fsz
+from loguru import (
+    logger,
+    logger as _log,
+)
 import py7zr
+
+
+_RGLIB_SKIP_DIRS = {
+    ".git",
+    ".hg",
+    ".svn",
+    "__pycache__",
+    ".mypy_cache",
+    ".pytest_cache",
+    ".ruff_cache",
+    ".tox",
+    ".nox",
+    ".venv",
+    "venv",
+    "env",
+    ".env",
+    "node_modules",
+    "site-packages",
+    "dist",
+    "build",
+    "target",
+    ".idea",
+    ".vscode",
+    ".cache",
+    "__pypackages__",
+    ".gradle",
+}
+
+
+def rglob(root, pattern="*", skip_dirs=None):
+    """Path.rglob replacement built on os.scandir.
+
+    Recursively matches `pattern` (fnmatch syntax) below `root`, skipping
+    symlinked files and directories and common heavy directories (.git,
+    __pycache__, node_modules, venvs, caches, ...). Never follows symlinks.
+    """
+    if skip_dirs is None:
+        skip_dirs = _RGLIB_SKIP_DIRS
+    root = Path(root)
+    if "/" in pattern:
+        # slashed patterns: delegate to pathlib (rare; equivalent semantics)
+        return root.rglob(pattern)
+    out = []
+
+    def _walk(base):
+        try:
+            with os.scandir(base) as it:
+                entries = list(it)
+        except OSError:
+            return
+        for entry in entries:
+            if entry.is_symlink():
+                continue
+            if entry.is_dir(follow_symlinks=False) and entry.name not in skip_dirs:
+                _walk(entry.path)
+            if fnmatchcase(entry.name, pattern):
+                out.append(Path(entry.path))
+
+    _walk(str(root))
+    return out
+
 
 _BASIC_SKIP_SUFFIXES: set[str] = {".7z", ".xz", ".br", ".zst", ".gz", ".zip", ".whl", ".log"}
 _NAMED_SKIP_SUFFIXES: set[str] = {".tar", ".7z", ".br", ".gz", ".xz", ".zip", ".whl"}
@@ -30,8 +97,6 @@ _FULL_FILTERS: list[dict[str, int]] = [{"id": py7zr.FILTER_LZMA2, "preset": 9, "
 
 
 def _log_info(msg: str, *args: Any) -> None:
-    from loguru import logger
-    from loguru import logger as _log
 
     if _log is not None:
         _log.info(msg.format(*args) if args else msg)
@@ -40,8 +105,6 @@ def _log_info(msg: str, *args: Any) -> None:
 
 
 def _log_warning(msg: str, *args: Any) -> None:
-    from loguru import logger
-    from loguru import logger as _log
 
     if _log is not None:
         _log.warning(msg.format(*args) if args else msg)
@@ -50,8 +113,6 @@ def _log_warning(msg: str, *args: Any) -> None:
 
 
 def _log_error(msg: str, *args: Any) -> None:
-    from loguru import logger
-    from loguru import logger as _log
 
     if _log is not None:
         _log.error(msg.format(*args) if args else msg)
@@ -66,8 +127,6 @@ def _sevenzip_write(dst: Path, preset: int = 9, filters: Optional[list] = None, 
 
 
 def _basic_setup_logging(log_file: Path) -> None:
-
-    from loguru import logger
 
     logger.remove()
     logger.add(log_file)
@@ -87,8 +146,6 @@ def _basic_iter_files(base: Path) -> Iterator[Path]:
 
 
 def _basic_compress_dir(payload: tuple[str, int]) -> tuple[str, bool, str]:
-
-    from loguru import logger
 
     path_str, preset = payload
     path = Path(path_str)
@@ -117,7 +174,6 @@ def _basic_compress_dir(payload: tuple[str, int]) -> tuple[str, bool, str]:
 
 
 def _basic_compress_file(payload: tuple[str, int]) -> tuple[str, bool, str]:
-    from loguru import logger
 
     path_str, preset = payload
     path = Path(path_str)
@@ -145,8 +201,6 @@ def run_basic(args: argparse.Namespace) -> int:
     Successfully compressed source files and directories are removed.
     The namespace supplies the log file and compression preset.
     """
-    from dh import MAX_WORKERS
-    from loguru import logger
 
     base = Path.cwd()
     log_file = base / args.log_file
@@ -217,8 +271,6 @@ def _named_best_method():
 
 def _named_compress_dir(path_str: str) -> NamedResult:
 
-    from loguru import logger
-
     path = Path(path_str)
     tar_path = path.parent / f"{path.name}.tar"
     try:
@@ -237,7 +289,6 @@ def _named_compress_dir(path_str: str) -> NamedResult:
 
 
 def _named_compress_file(path_str: str) -> NamedResult:
-    from loguru import logger
 
     path = Path(path_str)
     archive_path = path.parent / f"{path.name}.7z"
@@ -263,7 +314,6 @@ def run_named(args: argparse.Namespace) -> int:
     Directories become tar files, files become 7z archives, and successful
     inputs are removed. The namespace supplies the log file.
     """
-    from loguru import logger
 
     base = Path.cwd()
     log_file = base / args.log_file
@@ -321,8 +371,6 @@ def _full_list_dirs(base: Path) -> list[Path]:
 
 def _full_compress_inmem(src: Path, dst: Path) -> bool:
 
-    from dh import atomic_write
-
     try:
         data = src.read_bytes()
         if not data:
@@ -341,7 +389,6 @@ def _full_compress_inmem(src: Path, dst: Path) -> bool:
 
 
 def _full_compress_chunk(payload: tuple[bytes, int, str, int]) -> Optional[str]:
-    from dh import atomic_write
 
     chunk_bytes, index, temp_dir_str, preset = payload
     temp_dir = Path(temp_dir_str)
@@ -392,14 +439,12 @@ def _full_compress_chunked(src: Path, dst: Path, size: int, chunk_size: int, wor
 
 def _full_compress_dir(dir_path: Path, archive_path: Path) -> bool:
 
-    from dh import fsz
-
     try:
         with py7zr.SevenZipFile(archive_path, mode="w", filters=_FULL_FILTERS, blocksize=_FULL_BLOCK_SIZE) as archive:
             archive.writeall(dir_path, arcname=dir_path.name)
         if not archive_path.exists():
             return False
-        orig = sum(f.stat().st_size for f in dir_path.rglob("*") if f.is_file())
+        orig = sum(f.stat().st_size for f in rglob(dir_path, "*") if f.is_file())
         comp = archive_path.stat().st_size
         if comp < orig:
             shutil.rmtree(dir_path)
@@ -417,7 +462,6 @@ def _full_compress_dir(dir_path: Path, archive_path: Path) -> bool:
 
 
 def _full_compress_file(src: Path, chunk_size: int, min_size: int, workers: int) -> tuple[bool, int, int]:
-    from dh import fsz
 
     dst = src.with_suffix(src.suffix + ".7z")
     if dst.exists():
@@ -452,7 +496,6 @@ def _full_compress_file(src: Path, chunk_size: int, min_size: int, workers: int)
 
 
 def _full_decompress_one(archive: Path) -> tuple[bool, int, int]:
-    from dh import fsz
 
     out = archive.with_suffix("")
     try:
@@ -465,7 +508,7 @@ def _full_decompress_one(archive: Path) -> tuple[bool, int, int]:
             if out.is_file():
                 decomp_size = out.stat().st_size
             else:
-                decomp_size = sum(f.stat().st_size for f in out.rglob("*") if f.is_file())
+                decomp_size = sum(f.stat().st_size for f in rglob(out, "*") if f.is_file())
             print(f"  ✓ Decompressed {archive.name}: {fsz(comp_size)} → {fsz(decomp_size)}")
             archive.unlink()
             return (True, comp_size, decomp_size)
@@ -475,7 +518,6 @@ def _full_decompress_one(archive: Path) -> tuple[bool, int, int]:
 
 
 def _full_compress(base: Path, args: argparse.Namespace) -> None:
-    from dh import MAX_WORKERS, fsz
 
     base.mkdir(parents=True, exist_ok=True)
     print("\n🔧 7-Zip Compression Settings:")
@@ -525,7 +567,6 @@ def _full_compress(base: Path, args: argparse.Namespace) -> None:
 
 
 def _full_decompress(base: Path, args: argparse.Namespace) -> None:
-    from dh import fsz
 
     archives = _full_list_files(base, args.min_size, mode="decompress")
     if not archives:

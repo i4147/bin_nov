@@ -1,8 +1,7 @@
 #!/data/data/com.termux/files/usr/bin/env python
 from __future__ import annotations
-
-import os
 from collections import defaultdict
+import os
 from pathlib import Path
 
 

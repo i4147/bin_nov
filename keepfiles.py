@@ -10,10 +10,9 @@ all opt-in.
 """
 
 from __future__ import annotations
-
 import argparse
-import sys
 from pathlib import Path
+import sys
 
 
 def atomic_write(path: Path, content: str) -> None:

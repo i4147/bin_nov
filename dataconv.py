@@ -24,7 +24,6 @@ c.json -j 4 -o out/ python dataconv.py --xlsx report.parquet
 """
 
 from __future__ import annotations
-
 import argparse
 import configparser
 import csv
@@ -32,16 +31,19 @@ import importlib
 import io
 import json
 import mmap
+from multiprocessing import Pool
 import os
+from pathlib import Path
 import pickle
 import re
 import sqlite3
 import sys
-from multiprocessing import Pool
-from pathlib import Path
+import tomllib as toml_mod
 from typing import Any, Callable, Dict, List, Optional, Tuple
 
 from loguru import logger
+import pandas as pd
+
 
 Tables = dict[str, list[dict[str, Any]]]
 
@@ -671,7 +673,7 @@ def write_yaml(tables: Tables, out_path: Path) -> list[Path]:
 
 def load_toml(path: Path) -> Tables:
     try:
-        import tomllib as toml_mod
+        pass
     except ImportError:
         toml_mod = _require("tomli")
     return _as_tables(toml_mod.loads(read_text(path)), path.stem)
@@ -929,7 +931,6 @@ def write_geojson(tables: Tables, out_path: Path) -> list[Path]:
     shapely_wkt = _require("shapely.wkt")
     _, rows = next(iter(tables.items()))
     df = _geo = None
-    import pandas as pd
 
     df = pd.DataFrame(rows)
     if "geometry" in df.columns:
@@ -951,7 +952,6 @@ def load_shapefile(path: Path) -> Tables:
 def write_shapefile(tables: Tables, out_path: Path) -> list[Path]:
     gpd = _require("geopandas")
     shapely_wkt = _require("shapely.wkt")
-    import pandas as pd
 
     _, rows = next(iter(tables.items()))
     df = pd.DataFrame(rows)

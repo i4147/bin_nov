@@ -26,13 +26,76 @@ opencv-python, pillow-heif, cairosvg, weasyprint, pdf2image, joblib
 """
 
 from __future__ import annotations
-
 import argparse
-import logging
-import sys
 from concurrent.futures import ProcessPoolExecutor, as_completed
+from fnmatch import fnmatchcase
+import os
 from pathlib import Path
+import sys
 from typing import Iterable, Optional, Sequence
+
+from loguru import logger
+
+
+_RGLIB_SKIP_DIRS = {
+    ".git",
+    ".hg",
+    ".svn",
+    "__pycache__",
+    ".mypy_cache",
+    ".pytest_cache",
+    ".ruff_cache",
+    ".tox",
+    ".nox",
+    ".venv",
+    "venv",
+    "env",
+    ".env",
+    "node_modules",
+    "site-packages",
+    "dist",
+    "build",
+    "target",
+    ".idea",
+    ".vscode",
+    ".cache",
+    "__pypackages__",
+    ".gradle",
+}
+
+
+def rglob(root, pattern="*", skip_dirs=None):
+    """Path.rglob replacement built on os.scandir.
+
+    Recursively matches `pattern` (fnmatch syntax) below `root`, skipping
+    symlinked files and directories and common heavy directories (.git,
+    __pycache__, node_modules, venvs, caches, ...). Never follows symlinks.
+    """
+    if skip_dirs is None:
+        skip_dirs = _RGLIB_SKIP_DIRS
+    root = Path(root)
+    if "/" in pattern:
+        # slashed patterns: delegate to pathlib (rare; equivalent semantics)
+        return root.rglob(pattern)
+    out = []
+
+    def _walk(base):
+        try:
+            with os.scandir(base) as it:
+                entries = list(it)
+        except OSError:
+            return
+        for entry in entries:
+            if entry.is_symlink():
+                continue
+            if entry.is_dir(follow_symlinks=False) and entry.name not in skip_dirs:
+                _walk(entry.path)
+            if fnmatchcase(entry.name, pattern):
+                out.append(Path(entry.path))
+
+    _walk(str(root))
+    return out
+
 
 try:
     from PIL import Image, UnidentifiedImageError  # type: ignore
@@ -91,16 +154,10 @@ except ImportError:  # pragma: no cover
     convert_from_bytes = None  # type: ignore
     _HAS_PDF2IMAGE = False
 
-LOG = logging.getLogger("imgtool")
-
 
 def setup_logging(verbose: bool = False) -> None:
-    logging.basicConfig(
-        level=logging.DEBUG if verbose else logging.INFO,
-        format="%(asctime)s  %(levelname)-8s  %(message)s",
-        datefmt="%H:%M:%S",
-        stream=sys.stdout,
-    )
+    logger.remove()
+    logger.add(sys.stdout, level="DEBUG" if verbose else "INFO", format="{time:HH:mm:SS}  {level:<8}  {message}")
 
 
 DEFAULT_EXCLUDE_DIRS: frozenset[str] = frozenset({
@@ -178,10 +235,10 @@ def find_files(
                 _add(root)
             continue
         if not root.is_dir():
-            LOG.warning("Not a file or directory: %s", root)
+            logger.warning("Not a file or directory: {}", root)
             continue
 
-        iterator = root.rglob("*") if recursive else root.iterdir()
+        iterator = rglob(root, "*") if recursive else root.iterdir()
         for f in iterator:
             try:
                 if not f.is_file():
@@ -205,7 +262,7 @@ def dir_size(path: Path) -> int:
         except OSError:
             return 0
     total = 0
-    for p in path.rglob("*"):
+    for p in rglob(path, "*"):
         try:
             if p.is_file():
                 total += p.stat().st_size
@@ -237,7 +294,7 @@ def _run_parallel(worker, tasks: list, workers: int) -> list:
             try:
                 results.append(fut.result())
             except Exception as exc:  # pragma: no cover
-                LOG.error("Worker raised: %s", exc)
+                logger.error("Worker raised: {}", exc)
     return results
 
 
@@ -394,11 +451,11 @@ def _extract_gif_frames(path: Path, dup_mean: float, dup_frac: float) -> list["n
                 canvas.paste(rgba, mask=rgba.split()[3])
                 arr = np.asarray(canvas.convert("RGB"))
                 if frames and is_dup(frames[-1], arr):
-                    LOG.debug("  skipping near-duplicate frame %d in %s", idx, path.name)
+                    logger.debug("  skipping near-duplicate frame {} in {}", idx, path.name)
                     continue
                 frames.append(arr)
     except (UnidentifiedImageError, OSError) as exc:
-        LOG.error("Cannot open %s: %s", path, exc)
+        logger.error("Cannot open {}: {}", path, exc)
     return frames
 
 
@@ -427,7 +484,7 @@ def _worker_gif(task):
             im.save(dst, format="JPEG", quality=quality, optimize=True)
             written += 1
         except OSError as exc:
-            LOG.error("Failed to save %s: %s", dst, exc)
+            logger.error("Failed to save {}: {}", dst, exc)
     return (str(src), True, f"{src.name}: {written} frame(s) -> JPG")
 
 
@@ -437,7 +494,7 @@ def cmd_to_jpg(args: argparse.Namespace) -> int:
 
     files = find_files(paths, exts, recursive=args.recursive)
     if not files:
-        LOG.warning("No matching input files found.")
+        logger.warning("No matching input files found.")
         return 0
 
     out_dir = Path(args.output) if args.output else None
@@ -450,20 +507,20 @@ def cmd_to_jpg(args: argparse.Namespace) -> int:
             continue
         dst = (out_dir / (src.stem + ".jpg")) if out_dir else src.with_suffix(".jpg")
         if dst.exists() and not args.overwrite:
-            LOG.debug("skip (exists): %s", dst)
+            logger.debug("skip (exists): {}", dst)
             continue
         tasks.append((src, dst, args.quality, args.backend, args.delete_source))
 
     if not tasks:
-        LOG.info("Nothing to do.")
+        logger.info("Nothing to do.")
         return 0
 
-    LOG.info("Converting %d file(s) to JPEG (%d worker(s))…", len(tasks), args.workers)
+    logger.info("Converting {} file(s) to JPEG ({} worker(s))…", len(tasks), args.workers)
     results = _run_parallel(_worker_jpg, tasks, args.workers)
 
     ok = sum(1 for _, s, _ in results if s)
     fail = len(results) - ok
-    LOG.info("Done. %d succeeded, %d failed.", ok, fail)
+    logger.info("Done. {} succeeded, {} failed.", ok, fail)
     return 0 if fail == 0 else 1
 
 
@@ -473,7 +530,7 @@ def cmd_to_png(args: argparse.Namespace) -> int:
 
     files = find_files(paths, exts, recursive=args.recursive)
     if not files:
-        LOG.warning("No matching input files found.")
+        logger.warning("No matching input files found.")
         return 0
 
     out_dir = Path(args.output) if args.output else None
@@ -486,20 +543,20 @@ def cmd_to_png(args: argparse.Namespace) -> int:
             continue
         dst = (out_dir / (src.stem + ".png")) if out_dir else src.with_suffix(".png")
         if dst.exists() and not args.overwrite:
-            LOG.debug("skip (exists): %s", dst)
+            logger.debug("skip (exists): {}", dst)
             continue
         tasks.append((src, dst, args.backend, args.delete_source, args.preserve_alpha))
 
     if not tasks:
-        LOG.info("Nothing to do.")
+        logger.info("Nothing to do.")
         return 0
 
-    LOG.info("Converting %d file(s) to PNG (%d worker(s))…", len(tasks), args.workers)
+    logger.info("Converting {} file(s) to PNG ({} worker(s))…", len(tasks), args.workers)
     results = _run_parallel(_worker_png, tasks, args.workers)
 
     ok = sum(1 for _, s, _ in results if s)
     fail = len(results) - ok
-    LOG.info("Done. %d succeeded, %d failed.", ok, fail)
+    logger.info("Done. {} succeeded, {} failed.", ok, fail)
     return 0 if fail == 0 else 1
 
 
@@ -507,16 +564,16 @@ def cmd_gif_to_jpg(args: argparse.Namespace) -> int:
     paths = [Path(p) for p in args.paths] if args.paths else [Path.cwd()]
     files = find_files(paths, {".gif"}, recursive=args.recursive)
     if not files:
-        LOG.info("No GIF files found.")
+        logger.info("No GIF files found.")
         return 0
 
-    LOG.info("Found %d GIF file(s). Converting…", len(files))
+    logger.info("Found {} GIF file(s). Converting…", len(files))
     tasks = [(f, args.quality, args.dup_mean, args.dup_frac, args.overwrite) for f in files]
     results = _run_parallel(_worker_gif, tasks, args.workers)
 
     ok = sum(1 for _, s, _ in results if s)
     fail = len(results) - ok
-    LOG.info("Done. %d GIF(s) processed, %d failed.", ok, fail)
+    logger.info("Done. {} GIF(s) processed, {} failed.", ok, fail)
     return 0 if fail == 0 else 1
 
 
@@ -526,16 +583,18 @@ def cmd_invert(args: argparse.Namespace) -> int:
 
     files = find_files(paths, exts, recursive=args.recursive)
     if not files:
-        LOG.warning("No image files found to invert.")
+        logger.warning("No image files found to invert.")
         return 0
 
-    LOG.info("Inverting %d file(s) (%d worker(s))%s…", len(files), args.workers, " [DRY RUN]" if args.dry_run else "")
+    logger.info(
+        "Inverting {} file(s) ({} worker(s)){}…", len(files), args.workers, " [DRY RUN]" if args.dry_run else ""
+    )
     tasks = [(f, args.dry_run) for f in files]
     results = _run_parallel(_worker_invert, tasks, args.workers)
 
     ok = sum(1 for _, s, _ in results if s)
     fail = len(results) - ok
-    LOG.info("Done. %d succeeded, %d failed.", ok, fail)
+    logger.info("Done. {} succeeded, {} failed.", ok, fail)
     return 0 if fail == 0 else 1
 
 
@@ -575,7 +634,7 @@ def _html_to_png(src: str, dst: Path, method: str, width: Optional[int], dpi: in
 
 def cmd_html_to_png(args: argparse.Namespace) -> int:
     if not _HAS_WEASYPRINT:
-        LOG.error("weasyprint is required for html-to-png (pip install weasyprint)")
+        logger.error("weasyprint is required for html-to-png (pip install weasyprint)")
         return 1
 
     paths = [Path(p) for p in args.paths] if args.paths else [Path.cwd()]
@@ -592,7 +651,7 @@ def cmd_html_to_png(args: argparse.Namespace) -> int:
             inputs.append(str(p))
 
     if not inputs:
-        LOG.warning("No HTML inputs found.")
+        logger.warning("No HTML inputs found.")
         return 0
 
     if out_dir:
@@ -607,13 +666,13 @@ def cmd_html_to_png(args: argparse.Namespace) -> int:
         dst = (out_dir / f"{stem}.png") if out_dir else Path(f"{stem}.png")
         try:
             _html_to_png(src, dst, args.method, args.width, args.dpi, args.scale)
-            LOG.info("PNG saved to: %s", dst)
+            logger.info("PNG saved to: {}", dst)
             ok += 1
         except Exception as exc:
-            LOG.error("Failed to render %s: %s", src, exc)
+            logger.error("Failed to render {}: {}", src, exc)
             fail += 1
 
-    LOG.info("Done. %d succeeded, %d failed.", ok, fail)
+    logger.info("Done. {} succeeded, {} failed.", ok, fail)
     return 0 if fail == 0 else 1
 
 
@@ -716,8 +775,6 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
 
     if hasattr(args, "workers") and (args.workers is None or args.workers <= 0):
         try:
-            import os
-
             args.workers = os.cpu_count() or 1
         except Exception:  # pragma: no cover
             args.workers = 1
@@ -726,7 +783,7 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     try:
         return args.func(args)
     except KeyboardInterrupt:  # pragma: no cover
-        LOG.warning("Interrupted.")
+        logger.warning("Interrupted.")
         return 130
 
 

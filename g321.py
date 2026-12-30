@@ -13,15 +13,19 @@ Usage:
 """
 
 from __future__ import annotations
-
 import argparse
+from datetime import datetime, timezone
 import os
+from pathlib import Path
 import shlex
 import subprocess
 import sys
 import tempfile
-from datetime import datetime, timezone
-from pathlib import Path
+
+from dulwich.repo import Repo
+import git
+import github
+import pygit2
 
 
 def _load_env_file(path: Path | None = None) -> None:
@@ -118,7 +122,7 @@ class GitPythonBackend(SubprocessBackend):
 
     def __init__(self) -> None:
         try:
-            import git  # type: ignore[import-not-found]
+            pass
         except ImportError as exc:
             raise RuntimeError("gitpython not installed") from exc
         self._git = git
@@ -145,7 +149,7 @@ class Libgit2Backend(SubprocessBackend):
 
     def __init__(self) -> None:
         try:
-            import pygit2  # type: ignore[import-not-found]
+            pass
         except ImportError as exc:
             raise RuntimeError("pygit2 (libgit2 bindings) not installed") from exc
         discovered = pygit2.discover_repository(os.getcwd())
@@ -177,7 +181,7 @@ class DulwichBackend(SubprocessBackend):
 
     def __init__(self) -> None:
         try:
-            from dulwich.repo import Repo  # type: ignore[import-not-found]
+            pass
         except ImportError as exc:
             raise RuntimeError("dulwich not installed") from exc
         self._Repo = Repo
@@ -206,7 +210,7 @@ class PyGithubBackend(SubprocessBackend):
 
     def __init__(self) -> None:
         try:
-            import github  # type: ignore[import-not-found]  # noqa: F401
+            pass
         except ImportError as exc:
             raise RuntimeError("PyGithub not installed") from exc
 

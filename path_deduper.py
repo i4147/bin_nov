@@ -1,9 +1,9 @@
 #!/data/data/com.termux/files/usr/bin/env python
 from __future__ import annotations
-
-import os
 from collections import OrderedDict
+import os
 from pathlib import Path
+import shutil
 
 
 def get_current_path():
@@ -103,8 +103,6 @@ def backup_bashrc(bashrc_path):
     if bashrc_path.exists():
         backup_path = bashrc_path.with_suffix(".bashrc.backup")
         if not backup_path.exists():
-            import shutil
-
             shutil.copy2(bashrc_path, backup_path)
             print(f"✓ Backup created: {backup_path}")
             return True

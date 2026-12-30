@@ -12,17 +12,19 @@ Examples:
 """
 
 from __future__ import annotations
-
+from pathlib import Path
 import re
 import sys
 import traceback
+from typing import TYPE_CHECKING, Any
 import urllib.error
 import urllib.parse
 import urllib.request
-from pathlib import Path
-from typing import TYPE_CHECKING, Any
 
+from dh import atomic_write
 from loguru import logger
+from sqlalchemy import Boolean, Column, Integer, MetaData, Table, Unicode, create_engine, select
+
 
 DEBUG: bool = True
 DATABASE_NAME: str = "data/crawler.sqlite"
@@ -45,7 +47,6 @@ class CrawlerDb:
         self.website_table: Any = None
 
     def connect(self) -> bool:
-        from sqlalchemy import Boolean, Column, Integer, MetaData, Table, Unicode, create_engine
 
         Path(DATABASE_NAME).parent.mkdir(parents=True, exist_ok=True)
         self.engine = create_engine(f"sqlite:///{DATABASE_NAME}")
@@ -64,7 +65,6 @@ class CrawlerDb:
         return self.connected
 
     def enqueue(self, url: str, emails: list[str] | None = None) -> bool:
-        from sqlalchemy import select
 
         if not self.connected:
             return False
@@ -81,7 +81,6 @@ class CrawlerDb:
         return True
 
     def dequeue(self) -> Any:
-        from sqlalchemy import select
 
         if not self.connected:
             return False
@@ -102,7 +101,6 @@ class CrawlerDb:
         self.connection.commit()
 
     def get_all_emails(self) -> set[str] | None:
-        from sqlalchemy import select
 
         if not self.connected:
             return None
@@ -114,8 +112,6 @@ class CrawlerDb:
         return email_set
 
     def get_all_domains(self) -> set[str] | None:
-
-        from sqlalchemy import select
 
         if not self.connected:
             return None
@@ -136,7 +132,6 @@ class CrawlerDb:
         return domain_set
 
     def save_html(self, filename: str, html: str) -> None:
-        from dh import atomic_write
 
         HTML_DIR.mkdir(parents=True, exist_ok=True)
         path = HTML_DIR / filename
@@ -238,8 +233,6 @@ def crawl(keywords: str) -> None:
 
 
 def main() -> None:
-
-    from dh import atomic_write
 
     if len(sys.argv) < 2:
         print("Usage:")

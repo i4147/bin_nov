@@ -21,15 +21,79 @@ Command-line script:
 """
 
 from __future__ import annotations
-
 import argparse
 from dataclasses import dataclass
+from fnmatch import fnmatchcase
 from io import StringIO
 from multiprocessing import Pool, cpu_count
+import os
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, Optional
 
-from tree_sitter import Language
+from dh import MAX_WORKERS, atomic_write
+from tree_sitter import Language, Parser
+import tree_sitter_toml
+import tspack
+
+
+_RGLIB_SKIP_DIRS = {
+    ".git",
+    ".hg",
+    ".svn",
+    "__pycache__",
+    ".mypy_cache",
+    ".pytest_cache",
+    ".ruff_cache",
+    ".tox",
+    ".nox",
+    ".venv",
+    "venv",
+    "env",
+    ".env",
+    "node_modules",
+    "site-packages",
+    "dist",
+    "build",
+    "target",
+    ".idea",
+    ".vscode",
+    ".cache",
+    "__pypackages__",
+    ".gradle",
+}
+
+
+def rglob(root, pattern="*", skip_dirs=None):
+    """Path.rglob replacement built on os.scandir.
+
+    Recursively matches `pattern` (fnmatch syntax) below `root`, skipping
+    symlinked files and directories and common heavy directories (.git,
+    __pycache__, node_modules, venvs, caches, ...). Never follows symlinks.
+    """
+    if skip_dirs is None:
+        skip_dirs = _RGLIB_SKIP_DIRS
+    root = Path(root)
+    if "/" in pattern:
+        # slashed patterns: delegate to pathlib (rare; equivalent semantics)
+        return root.rglob(pattern)
+    out = []
+
+    def _walk(base):
+        try:
+            with os.scandir(base) as it:
+                entries = list(it)
+        except OSError:
+            return
+        for entry in entries:
+            if entry.is_symlink():
+                continue
+            if entry.is_dir(follow_symlinks=False) and entry.name not in skip_dirs:
+                _walk(entry.path)
+            if fnmatchcase(entry.name, pattern):
+                out.append(Path(entry.path))
+
+    _walk(str(root))
+    return out
 
 
 @dataclass(slots=True)
@@ -43,12 +107,9 @@ TOML_LANGUAGE: Language = None
 
 
 def init_tree_sitter() -> None:
-    from tree_sitter import Language
 
     global TOML_LANGUAGE
     try:
-        import tspack
-
         TOML_LANGUAGE = tspack.get_language("toml")
         return
     except (ImportError, LookupError):
@@ -57,8 +118,6 @@ def init_tree_sitter() -> None:
         TOML_LANGUAGE = Language("build/my-languages.so", "toml")
     except:
         try:
-            import tree_sitter_toml
-
             TOML_LANGUAGE = tree_sitter_toml.language()
         except ImportError:
             msg = "tree-sitter-toml not found. Install with: pip install tree-sitter-toml (or tspack)"
@@ -213,7 +272,6 @@ class TomlVisitor:
 
 class TomlFormatter:
     def __init__(self, config: FormatConfig | None = None) -> None:
-        from tree_sitter import Parser
 
         self.config: FormatConfig = config or FormatConfig()
         self.parser: Parser = Parser()
@@ -227,7 +285,6 @@ class TomlFormatter:
 
 
 def validate_toml(content: str) -> tuple[bool, Optional[str]]:
-    from tree_sitter import Parser
 
     try:
         parser: Parser = Parser()
@@ -243,7 +300,6 @@ def validate_toml(content: str) -> tuple[bool, Optional[str]]:
 
 
 def format_file(file_path: Path, config: FormatConfig) -> tuple[Path, bool, str]:
-    from dh import atomic_write
 
     try:
         content: str = file_path.read_text(encoding="utf-8")
@@ -261,12 +317,10 @@ def format_file(file_path: Path, config: FormatConfig) -> tuple[Path, bool, str]
 
 
 def find_toml_files(start_path: Path) -> list[Path]:
-    return list(start_path.rglob("*.toml"))
+    return list(rglob(start_path, "*.toml"))
 
 
 def main() -> int:
-
-    from dh import MAX_WORKERS
 
     parser_obj: argparse.ArgumentParser = argparse.ArgumentParser(
         description="Format TOML files recursively using tree-sitter",

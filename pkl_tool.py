@@ -21,17 +21,19 @@ Examples:
 """
 
 from __future__ import annotations
-
 import argparse
 import base64
+from collections.abc import Sequence
 import datetime as dt
+from decimal import Decimal
 import json
+from pathlib import Path
 import pickle
 import sys
-from collections.abc import Sequence
-from decimal import Decimal
-from pathlib import Path
 from typing import TYPE_CHECKING
+
+from dh import atomic_write
+
 
 JSON_NATIVE: tuple[type, ...] = (str, int, float, bool, type(None))
 
@@ -82,8 +84,6 @@ def stringify_key(key: object) -> str:
 
 def cmd_to_json(args: argparse.Namespace) -> int:
 
-    from dh import atomic_write
-
     for path in args.files:
         try:
             data: object = load_pickle(path)
@@ -127,8 +127,6 @@ def cmd_inspect(args: argparse.Namespace) -> int:
 
 
 def cmd_to_raw(args: argparse.Namespace) -> int:
-
-    from dh import atomic_write
 
     obj: object = load_pickle(args.file)
     dest: Path = args.output or args.file.with_suffix(".raw")

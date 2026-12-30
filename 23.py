@@ -1,12 +1,12 @@
 #!/data/data/com.termux/files/usr/bin/env python
 from __future__ import annotations
-
-import sys
 from multiprocessing import Lock, Pool
 from pathlib import Path
+import sys
 
 from dh import runcmd
 from fastwalk import walk_files
+
 
 MAX_WORKERS = 8
 print_lock = Lock()

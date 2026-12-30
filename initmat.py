@@ -10,11 +10,10 @@ Usage:
 """
 
 from __future__ import annotations
-
+from pathlib import Path
 import re
 import subprocess
 import sys
-from pathlib import Path
 
 
 def get_pkgname() -> str:

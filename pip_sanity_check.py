@@ -12,10 +12,12 @@ Examples:
 """
 
 from __future__ import annotations
-
 import importlib
 import importlib.metadata
 import sys
+
+from dh import PKG_MAPPING as pkg_mapping
+
 
 GREEN: str = "\033[32m"
 YELLOW: str = "\033[33m"
@@ -23,8 +25,6 @@ RESET: str = "\033[0m"
 
 
 def sanity_check_packages() -> None:
-
-    from dh import PKG_MAPPING as pkg_mapping
 
     print(f"Python Version: {sys.version.split()[0]}")
     print("Starting system site-packages sanity check in Termux...\n")

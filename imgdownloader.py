@@ -21,16 +21,20 @@ Command-line script:
 """
 
 from __future__ import annotations
-
 import argparse
+from concurrent.futures import ThreadPoolExecutor, as_completed
 import io
 import os
+from pathlib import Path
 import re
 import sys
-import urllib.parse
-from concurrent.futures import ThreadPoolExecutor, as_completed
-from pathlib import Path
 from typing import TYPE_CHECKING, Any, Iterable, Sequence
+import urllib.parse
+
+from selenium import webdriver
+from selenium.webdriver.chrome.service import Service
+from selenium.webdriver.common.by import By
+
 
 try:
     import requests
@@ -248,9 +252,6 @@ def getSearchUrl(params: dict[str, Any]) -> str:
 
 
 def getImageUrls(params: dict[str, Any], url: str):
-    from selenium import webdriver
-    from selenium.webdriver.chrome.service import Service
-    from selenium.webdriver.common.by import By
 
     resultsIndex = 0
     imageUrls = []

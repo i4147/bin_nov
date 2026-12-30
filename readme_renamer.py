@@ -10,12 +10,76 @@ renamed/unchanged/exists.
 """
 
 from __future__ import annotations
-
+from concurrent.futures import InterpreterPoolExecutor
+from fnmatch import fnmatchcase
+import os
+from pathlib import Path
 import re
 import sys
-from concurrent.futures import InterpreterPoolExecutor
-from pathlib import Path
 from typing import TYPE_CHECKING
+
+from loguru import logger
+
+
+_RGLIB_SKIP_DIRS = {
+    ".git",
+    ".hg",
+    ".svn",
+    "__pycache__",
+    ".mypy_cache",
+    ".pytest_cache",
+    ".ruff_cache",
+    ".tox",
+    ".nox",
+    ".venv",
+    "venv",
+    "env",
+    ".env",
+    "node_modules",
+    "site-packages",
+    "dist",
+    "build",
+    "target",
+    ".idea",
+    ".vscode",
+    ".cache",
+    "__pypackages__",
+    ".gradle",
+}
+
+
+def rglob(root, pattern="*", skip_dirs=None):
+    """Path.rglob replacement built on os.scandir.
+
+    Recursively matches `pattern` (fnmatch syntax) below `root`, skipping
+    symlinked files and directories and common heavy directories (.git,
+    __pycache__, node_modules, venvs, caches, ...). Never follows symlinks.
+    """
+    if skip_dirs is None:
+        skip_dirs = _RGLIB_SKIP_DIRS
+    root = Path(root)
+    if "/" in pattern:
+        # slashed patterns: delegate to pathlib (rare; equivalent semantics)
+        return root.rglob(pattern)
+    out = []
+
+    def _walk(base):
+        try:
+            with os.scandir(base) as it:
+                entries = list(it)
+        except OSError:
+            return
+        for entry in entries:
+            if entry.is_symlink():
+                continue
+            if entry.is_dir(follow_symlinks=False) and entry.name not in skip_dirs:
+                _walk(entry.path)
+            if fnmatchcase(entry.name, pattern):
+                out.append(Path(entry.path))
+
+    _walk(str(root))
+    return out
+
 
 VERSION_SUFFIX: re.Pattern[str] = re.compile(r"[-_]v?\d+(?:\.\d+)+(?:[-+][0-9A-Za-z.-]+)?$")
 
@@ -43,13 +107,11 @@ def rename_readme(source: Path) -> tuple[Path, Path, str]:
 
 def main() -> None:
 
-    from loguru import logger
-
     if sys.version_info < (3, 14):
         sys.exit("Error: This script requires Python 3.14 or newer (InterpreterPoolExecutor).")
 
     files: list[Path] = [
-        path for path in Path().rglob("*") if path.is_file() and path.name in {"README.md", "README.rst"}
+        path for path in rglob(Path(), "*") if path.is_file() and path.name in {"README.md", "README.rst"}
     ]
     files.sort(key=lambda path: path.as_posix())
 

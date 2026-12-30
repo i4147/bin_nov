@@ -5,12 +5,12 @@ import contextlib
 from dataclasses import dataclass
 import multiprocessing as mp
 import os
+from pathlib import Path
 import shutil
 import stat
 import subprocess
 import sys
 import tempfile
-from pathlib import Path
 from typing import Final, Iterable, Iterator
 import xml.etree.ElementTree as ET
 

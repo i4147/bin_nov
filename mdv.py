@@ -1,16 +1,18 @@
 #!/data/data/com.termux/files/usr/bin/env python
 from __future__ import annotations
-
 import argparse
-import sys
 from pathlib import Path
+import sys
 
 from rich.console import Console
 from rich.markdown import Markdown
 
+
 try:
-    from readchar import key as RKEY
-    from readchar import readkey
+    from readchar import (
+        key as RKEY,
+        readkey,
+    )
 
     HAVE_READCHAR = True
 except Exception:

@@ -19,22 +19,84 @@ reproduce the original behavior exactly.
 """
 
 from __future__ import annotations
-
 import argparse
+from concurrent.futures import ThreadPoolExecutor, as_completed
+from datetime import datetime
+from fnmatch import fnmatchcase
 import json
-import logging
+from multiprocessing.pool import Pool
+import os
+from pathlib import Path
 import random
 import re
 import signal
 import sys
 import time
-from concurrent.futures import ThreadPoolExecutor, as_completed
-from datetime import datetime
-from multiprocessing.pool import Pool
-from pathlib import Path
 from typing import Final, Iterable, Sequence
 
 from deep_translator import GoogleTranslator
+from loguru import logger
+
+
+_RGLIB_SKIP_DIRS = {
+    ".git",
+    ".hg",
+    ".svn",
+    "__pycache__",
+    ".mypy_cache",
+    ".pytest_cache",
+    ".ruff_cache",
+    ".tox",
+    ".nox",
+    ".venv",
+    "venv",
+    "env",
+    ".env",
+    "node_modules",
+    "site-packages",
+    "dist",
+    "build",
+    "target",
+    ".idea",
+    ".vscode",
+    ".cache",
+    "__pypackages__",
+    ".gradle",
+}
+
+
+def rglob(root, pattern="*", skip_dirs=None):
+    """Path.rglob replacement built on os.scandir.
+
+    Recursively matches `pattern` (fnmatch syntax) below `root`, skipping
+    symlinked files and directories and common heavy directories (.git,
+    __pycache__, node_modules, venvs, caches, ...). Never follows symlinks.
+    """
+    if skip_dirs is None:
+        skip_dirs = _RGLIB_SKIP_DIRS
+    root = Path(root)
+    if "/" in pattern:
+        # slashed patterns: delegate to pathlib (rare; equivalent semantics)
+        return root.rglob(pattern)
+    out = []
+
+    def _walk(base):
+        try:
+            with os.scandir(base) as it:
+                entries = list(it)
+        except OSError:
+            return
+        for entry in entries:
+            if entry.is_symlink():
+                continue
+            if entry.is_dir(follow_symlinks=False) and entry.name not in skip_dirs:
+                _walk(entry.path)
+            if fnmatchcase(entry.name, pattern):
+                out.append(Path(entry.path))
+
+    _walk(str(root))
+    return out
+
 
 try:
     from tenacity import before_sleep_log, retry, retry_if_exception_type, stop_after_attempt, wait_exponential_jitter
@@ -49,9 +111,8 @@ ENCODINGS: Final = ("utf-8", "utf-8-sig", "utf-16", "cp1258", "gb18030")
 
 CYRILLIC_RE: Final = re.compile(r"[\u0400-\u04FF\u0500-\u052F\u2DE0-\u2DFF\uA640-\uA69F\u1C80-\u1C8F]")
 NON_ASCII_RE: Final = re.compile(r"[^\x00-\x7F]")
-
-logger = logging.getLogger("translate_files")
-logging.basicConfig(level=logging.WARNING)
+logger.remove()
+logger.add(sys.stderr, level="WARNING", format="{level}:{name}:{message}")
 
 
 class RateLimitError(Exception):
@@ -394,7 +455,7 @@ def run_zh(args: argparse.Namespace) -> int:
         print(f"Error: root path does not exist: {root}", file=sys.stderr)
         return 1
 
-    candidates = [p for p in root.rglob("*") if p.is_file() and is_text_file(p)]
+    candidates = [p for p in rglob(root, "*") if p.is_file() and is_text_file(p)]
     print(f"Found {len(candidates)} text files to process")
 
     with ThreadPoolExecutor(args.workers) as ex:
@@ -420,7 +481,7 @@ def _ru_translate_chunk(line_group: list[str], args: argparse.Namespace):
             delay = args.retry_base_delay * 2 ** (attempt - 1)
             delay += random.uniform(0, delay * 0.25)
             logger.warning(
-                "Translate attempt %d/%d failed for chunk starting %r: %s. Retrying in %.2fs",
+                "Translate attempt {}/{} failed for chunk starting {}: {}. Retrying in {}s",
                 attempt,
                 args.attempts,
                 (line_group[0][:60] + "...") if line_group else "",
@@ -439,7 +500,7 @@ def _ru_per_line(lines: Iterable[str], args: argparse.Namespace) -> dict[str, st
             translated = GoogleTranslator(source=args.source, target=args.target).translate(line)
             out[line] = translated if translated is not None else line
         except Exception as exc:  # noqa: BLE001
-            logger.error("Per-line fallback failed for %r: %s", line[:50], exc)
+            logger.error("Per-line fallback failed for {}: {}", line[:50], exc)
             out[line] = line
     return out
 
@@ -453,7 +514,7 @@ def _ru_store_chunk(
     args: argparse.Namespace,
 ) -> None:
     if translated is None:
-        logger.error("Failed to translate chunk starting with: %s", (line_group[0][:60] + "...") if line_group else "")
+        logger.error("Failed to translate chunk starting with: {}", (line_group[0][:60] + "...") if line_group else "")
         return
     split = translated.splitlines()
     if len(split) == len(line_group):
@@ -461,7 +522,7 @@ def _ru_store_chunk(
             mapping[orig] = new
     else:
         logger.warning(
-            "Line-count mismatch (%d vs %d). Falling back to per-line translation.", len(line_group), len(split)
+            "Line-count mismatch ({} vs {}). Falling back to per-line translation.", len(line_group), len(split)
         )
         mapping.update(_ru_per_line(line_group, args))
 
@@ -522,7 +583,7 @@ def run_ru(args: argparse.Namespace) -> int:
                 _ru_store_chunk(line_group, translated, mapping, idx, total, args)
             except Exception as exc:  # noqa: BLE001
                 logger.error(
-                    "Unexpected error processing chunk starting with %r: %s",
+                    "Unexpected error processing chunk starting with {}: {}",
                     (group[0][:60] + "...") if group else "",
                     exc,
                 )
@@ -536,7 +597,7 @@ def run_ru(args: argparse.Namespace) -> int:
             json.dump(mapping, fh, ensure_ascii=False, indent=2)
         print(f"Saved {len(mapping)} translations to {json_out.name}")
     except Exception as exc:  # noqa: BLE001
-        logger.error("Error saving JSON file: %s", exc)
+        logger.error("Error saving JSON file: {}", exc)
 
     try:
         with src.open("w", encoding="utf-8") as fh:
@@ -549,7 +610,7 @@ def run_ru(args: argparse.Namespace) -> int:
                     fh.write(f"{line}\n")
         print(f"Updated {src.name}: translated {replaced} lines, kept {len(lines) - replaced} lines unchanged")
     except Exception as exc:  # noqa: BLE001
-        logger.error("Error updating input file: %s", exc)
+        logger.error("Error updating input file: {}", exc)
 
     return 0
 

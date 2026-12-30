@@ -1,10 +1,9 @@
 #!/data/data/com.termux/files/usr/bin/env python
 from __future__ import annotations
-
 import io
+from pathlib import Path
 import sys
 import tokenize
-from pathlib import Path
 
 
 def format_python_file(path: Path) -> None:

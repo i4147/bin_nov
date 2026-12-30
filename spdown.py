@@ -6,19 +6,29 @@ Download a package from PyPI.
 """
 
 from __future__ import annotations
-
 import argparse
-import hashlib
-import sys
 from dataclasses import dataclass
+import hashlib
 from pathlib import Path
+import sys
 from typing import TYPE_CHECKING, Any, Iterable
 from urllib.parse import unquote, urljoin, urlparse
 
 import httpx
+from loguru import logger
 from packaging.requirements import Requirement
-from packaging.tags import Tag
-from packaging.version import Version
+from packaging.specifiers import InvalidSpecifier, SpecifierSet
+from packaging.tags import Tag, compatible_tags, cpython_tags, interpreter_name, interpreter_version
+from packaging.utils import (
+    InvalidSdistFilename,
+    InvalidWheelFilename,
+    canonicalize_name,
+    parse_sdist_filename,
+    parse_wheel_filename,
+)
+from packaging.version import InvalidVersion, Version
+from rich.progress import BarColumn, DownloadColumn, Progress, TextColumn, TimeRemainingColumn, TransferSpeedColumn
+
 
 PYPI: str = "https://pypi.org/simple/"
 ACCEPT: str = "application/vnd.pypi.simple.v1+json"
@@ -37,8 +47,6 @@ class Link:
 
 def current_tags() -> list[Tag]:
 
-    from packaging.tags import compatible_tags, cpython_tags, interpreter_name, interpreter_version
-
     py = sys.version_info[:2]
     interp = f"{interpreter_name()}{interpreter_version()}"
     tags = list(cpython_tags(py)) if interpreter_name() == "cp" else []
@@ -47,8 +55,6 @@ def current_tags() -> list[Tag]:
 
 
 def fetch_links(client: httpx.Client, name: str) -> list[Link]:
-
-    from packaging.utils import canonicalize_name
 
     url = urljoin(PYPI, canonicalize_name(name) + "/")
     r = client.get(url, headers={"Accept": ACCEPT})
@@ -71,8 +77,6 @@ def fetch_links(client: httpx.Client, name: str) -> list[Link]:
 
 def py_ok(spec: str | None) -> bool:
 
-    from packaging.specifiers import InvalidSpecifier, SpecifierSet
-
     if not spec:
         return True
     try:
@@ -82,14 +86,6 @@ def py_ok(spec: str | None) -> bool:
 
 
 def select(links: list[Link], req: Requirement) -> tuple[Link, Version] | None:
-    from packaging.utils import (
-        InvalidSdistFilename,
-        InvalidWheelFilename,
-        canonicalize_name,
-        parse_sdist_filename,
-        parse_wheel_filename,
-    )
-    from packaging.version import InvalidVersion
 
     tag_index = {t: i for i, t in enumerate(current_tags())}
     best_key: tuple[Version, int] | None = None
@@ -131,9 +127,6 @@ def select(links: list[Link], req: Requirement) -> tuple[Link, Version] | None:
 
 
 def download(client: httpx.Client, link: Link, dest_dir: Path) -> Path:
-
-    from loguru import logger
-    from rich.progress import BarColumn, DownloadColumn, Progress, TextColumn, TimeRemainingColumn, TransferSpeedColumn
 
     dest_dir.mkdir(parents=True, exist_ok=True)
     dest = dest_dir / link.filename
@@ -179,10 +172,6 @@ def download(client: httpx.Client, link: Link, dest_dir: Path) -> Path:
 
 
 def main(argv: list[str] | None = None) -> int:
-
-    import httpx
-    from loguru import logger
-    from packaging.requirements import Requirement
 
     ap = argparse.ArgumentParser(description="Download a package from PyPI.")
     ap.add_argument("requirement", help="e.g. requests or 'requests==2.31.0'")

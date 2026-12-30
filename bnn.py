@@ -1,18 +1,81 @@
 #!/data/data/com.termux/files/usr/bin/env python
 from __future__ import annotations
-
 import argparse
-import logging
-import shutil
-import tempfile
 from collections.abc import Generator
 from dataclasses import dataclass
+from fnmatch import fnmatchcase
+import os
 from pathlib import Path
+import shutil
+import sys
+import tempfile
 
 from joblib import Parallel, delayed
+from loguru import logger
 
-logging.basicConfig(level=logging.INFO, format="%(levelname)-8s %(message)s")
-logger = logging.getLogger(__name__)
+
+_RGLIB_SKIP_DIRS = {
+    ".git",
+    ".hg",
+    ".svn",
+    "__pycache__",
+    ".mypy_cache",
+    ".pytest_cache",
+    ".ruff_cache",
+    ".tox",
+    ".nox",
+    ".venv",
+    "venv",
+    "env",
+    ".env",
+    "node_modules",
+    "site-packages",
+    "dist",
+    "build",
+    "target",
+    ".idea",
+    ".vscode",
+    ".cache",
+    "__pypackages__",
+    ".gradle",
+}
+
+
+def rglob(root, pattern="*", skip_dirs=None):
+    """Path.rglob replacement built on os.scandir.
+
+    Recursively matches `pattern` (fnmatch syntax) below `root`, skipping
+    symlinked files and directories and common heavy directories (.git,
+    __pycache__, node_modules, venvs, caches, ...). Never follows symlinks.
+    """
+    if skip_dirs is None:
+        skip_dirs = _RGLIB_SKIP_DIRS
+    root = Path(root)
+    if "/" in pattern:
+        # slashed patterns: delegate to pathlib (rare; equivalent semantics)
+        return root.rglob(pattern)
+    out = []
+
+    def _walk(base):
+        try:
+            with os.scandir(base) as it:
+                entries = list(it)
+        except OSError:
+            return
+        for entry in entries:
+            if entry.is_symlink():
+                continue
+            if entry.is_dir(follow_symlinks=False) and entry.name not in skip_dirs:
+                _walk(entry.path)
+            if fnmatchcase(entry.name, pattern):
+                out.append(Path(entry.path))
+
+    _walk(str(root))
+    return out
+
+
+logger.remove()
+logger.add(sys.stderr, level="INFO", format="{level:<8} {message}")
 
 
 @dataclass
@@ -55,7 +118,7 @@ def collect_files(inputs: list[str | Path]) -> Generator[Path, None, None]:
             if should_process_file(path):
                 yield path
         elif path.is_dir():
-            for path in path.rglob("*"):
+            for path in rglob(path, "*"):
                 if should_process_file(path):
                     yield path
         else:
@@ -135,7 +198,8 @@ Examples:
     parser.add_argument("-v", "--verbose", action="store_true", help="Show detailed logging")
     args = parser.parse_args()
     if args.verbose:
-        logger.setLevel(logging.DEBUG)
+        logger.remove()
+        logger.add(sys.stderr, level="DEBUG", format="{level:<8} {message}")
     chunk_size_str = args.chunk_size.upper()
     multipliers = {"K": 1024, "M": 1024**2, "G": 1024**3}
     try:

@@ -21,22 +21,23 @@ Command-line script:
 """
 
 from __future__ import annotations
-
 import argparse
 import curses
+from dataclasses import dataclass, field
 import json
 import multiprocessing as mp
+from multiprocessing.pool import AsyncResult
 import os
+from pathlib import Path
 import shutil
 import stat
 import sys
 import time
-from dataclasses import dataclass, field
-from multiprocessing.pool import AsyncResult
-from pathlib import Path
 from typing import TYPE_CHECKING, Any, Iterator, cast
 
+from dh import MAX_WORKERS, atomic_write
 from loguru import logger
+
 
 __version__: str = "2.0.0"
 PROGNAME: str = "ncdu2.py"
@@ -260,8 +261,6 @@ def parallel_scan(
     root: Path, *, one_filesystem: bool, follow_symlinks: bool, exclude: tuple[str, ...], verbosity: int
 ) -> Node:
 
-    from dh import MAX_WORKERS
-
     root = root.resolve()
     LOG.info("scan root      : {}", root)
     LOG.info("worker processes: {} (fixed)", MAX_WORKERS)
@@ -355,8 +354,6 @@ def parallel_scan(
 
 
 def export_json(root: Node, out: Path) -> None:
-
-    from dh import atomic_write
 
     LOG.info("exporting JSON v2 to {}", out)
 
@@ -704,8 +701,6 @@ class Browser:
             self.message = f" export failed: {exc} "
 
     def rescan(self, scr: Any) -> None:
-
-        from dh import MAX_WORKERS
 
         target = self.cur.path
         h, w = scr.getmaxyx()

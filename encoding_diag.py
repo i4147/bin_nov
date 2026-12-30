@@ -4,21 +4,20 @@
 # add mp
 
 from __future__ import annotations
-
 import argparse
+from collections import Counter
 import json
+from pathlib import Path
 import sys
 import tokenize
-from collections import Counter
-from pathlib import Path
 from typing import Any, Callable
 
+from bs4 import UnicodeDammit
 import cchardet
 import ced as _ced
 import chardet
 import charset_normalizer
 import magic
-from bs4 import UnicodeDammit
 
 
 def format_row(backend: str, encoding: str, confidence: str) -> str:

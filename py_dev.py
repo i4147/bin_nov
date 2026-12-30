@@ -12,11 +12,12 @@ Examples:
 """
 
 from __future__ import annotations
-
+from pathlib import Path
 import subprocess
 import sys
-from pathlib import Path
 from typing import TYPE_CHECKING
+
+from dh import atomic_write
 
 
 class PythonDevSetup:
@@ -138,7 +139,6 @@ logs/
             return False
 
     def create_project_structure(self) -> None:
-        from dh import atomic_write
 
         structure = {
             "src": [],
@@ -240,8 +240,6 @@ jobs:
 
     def setup_pre_commit(self) -> bool:
 
-        from dh import atomic_write
-
         print("\nSetting up pre-commit hooks...")
         try:
             pre_commit_file = self.project_path / ".pre-commit-config.yaml"
@@ -263,7 +261,6 @@ jobs:
             return False
 
     def create_pyproject_toml(self) -> bool:
-        from dh import atomic_write
 
         print("\nCreating pyproject.toml...")
         pyproject_path = self.project_path / "pyproject.toml"
@@ -336,7 +333,6 @@ exclude_lines = [
         return True
 
     def create_requirements_files(self) -> bool:
-        from dh import atomic_write
 
         print("\nCreating requirements files...")
         req_path = self.project_path / "requirements.txt"
@@ -351,7 +347,6 @@ exclude_lines = [
         return True
 
     def generate_neovim_config_info(self) -> bool:
-        from dh import atomic_write
 
         print("\nCreating Neovim configuration info...")
         neovim_file = self.project_path / "NEOVIM.md"

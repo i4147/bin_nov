@@ -16,21 +16,21 @@ chunked/ranged HTTP downloading for files above 5 MiB where supported.
 """
 
 from __future__ import annotations
-
 import argparse
+from concurrent.futures import ThreadPoolExecutor, as_completed
+from dataclasses import dataclass, field
 import hashlib
+from html.parser import HTMLParser
 import json
 import os
+from pathlib import Path
 import shutil
 import subprocess
 import sys
 import tarfile
-import zipfile
-from dataclasses import dataclass, field
-from html.parser import HTMLParser
-from pathlib import Path
 from typing import Any, Iterable, Iterator
 from urllib.parse import parse_qs, unquote, urljoin, urlparse
+import zipfile
 
 import httpx
 from loguru import logger
@@ -39,6 +39,9 @@ from packaging.specifiers import InvalidSpecifier, SpecifierSet
 from packaging.tags import Tag, compatible_tags, cpython_tags, generic_tags, interpreter_name, interpreter_version
 from packaging.utils import InvalidWheelFilename, canonicalize_name, parse_wheel_filename
 from packaging.version import InvalidVersion, Version
+import pycurl
+import requests
+
 
 __all__ = ["Link", "Package", "TargetPython", "PackageFinder", "download", "main"]
 
@@ -637,8 +640,6 @@ def download_httpx_parallel(url: str, destination: Path, size: int, workers: int
             raise OSError(f"incomplete range {start}-{end}: expected {expected_size}, received {actual_size}")
 
     try:
-        from concurrent.futures import ThreadPoolExecutor, as_completed
-
         with ThreadPoolExecutor(max_workers=len(ranges)) as executor:
             futures = [executor.submit(download_range, start, end, part_path) for start, end, part_path in ranges]
 
@@ -659,7 +660,7 @@ def download_httpx_parallel(url: str, destination: Path, size: int, workers: int
 
 def download_requests(url: str, destination: Path) -> None:
     try:
-        import requests
+        pass
     except ImportError as exc:
         raise RuntimeError("The requests backend requires: pip install requests") from exc
 
@@ -674,7 +675,7 @@ def download_requests(url: str, destination: Path) -> None:
 
 def download_pycurl(url: str, destination: Path) -> None:
     try:
-        import pycurl
+        pass
     except ImportError as exc:
         raise RuntimeError("The pycurl backend requires: pip install pycurl") from exc
 

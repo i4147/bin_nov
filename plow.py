@@ -6,14 +6,20 @@ Render Markdown or text (file, URL, stdin) in the terminal with rich and a pager
 """
 
 from __future__ import annotations
-
 import argparse
-import sys
+import io
 from pathlib import Path
+import shlex
+import subprocess
+import sys
 from typing import Any
 from urllib.request import urlopen
 
+from loguru import logger
+from pygments.styles import get_all_styles
 from rich.console import Console
+from rich.markdown import Markdown
+from rich.syntax import Syntax
 
 
 def _read_source(source: str) -> str:
@@ -58,7 +64,6 @@ def _render(
     soft_wrap: bool,
     strip: bool,
 ) -> None:
-    from rich.syntax import Syntax
 
     if code_only:
         for lang, code in _parse_blocks(content):
@@ -83,7 +88,6 @@ def _render(
     text_buf: list[str] = []
 
     def flush_text() -> None:
-        from rich.markdown import Markdown
 
         if not text_buf:
             return
@@ -155,10 +159,7 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--pager-cmd", default=None, metavar="CMD", help="Custom pager command (e.g. 'less -R')")
     parser.add_argument("--syntax-theme", default="monokai", help="Pygments theme for code blocks")
     parser.add_argument(
-        "--line-numbers",
-        action=argparse.BooleanOptionalAction,
-        default=True,
-        help="Render line numbers in code blocks",
+        "--line-numbers", action=argparse.BooleanOptionalAction, default=True, help="Render line numbers in code blocks"
     )
     parser.add_argument(
         "--highlight",
@@ -171,10 +172,7 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--width", type=int, default=None, help="Console width override")
     parser.add_argument("--color", action=argparse.BooleanOptionalAction, default=True, help="Enable color output")
     parser.add_argument(
-        "--hyperlinks",
-        action=argparse.BooleanOptionalAction,
-        default=True,
-        help="Enable terminal hyperlinks",
+        "--hyperlinks", action=argparse.BooleanOptionalAction, default=True, help="Enable terminal hyperlinks"
     )
     parser.add_argument("--soft-wrap", action="store_true", help="Word-wrap long lines inside code blocks")
     parser.add_argument("--tab-size", type=int, default=4, help="Tab expansion width")
@@ -204,10 +202,6 @@ def _run(
     list_syntax_themes: bool = False,
     verbose: bool = False,
 ) -> None:
-
-    from loguru import logger
-    from pygments.styles import get_all_styles
-    from rich.console import Console
 
     if verbose:
         logger.remove()
@@ -253,10 +247,6 @@ def _run(
             with console.pager(styles=True, links=hyperlinks):
                 _render(console, content, **render_kwargs)
         elif pager_cmd and out_handle is None:
-            import io
-            import shlex
-            import subprocess
-
             buf = io.StringIO()
             capture = Console(
                 file=buf,

@@ -1,34 +1,28 @@
 #!/data/data/com.termux/files/usr/bin/env python
 from __future__ import annotations
-
-import json
-import logging
-import sys
-import time
 from dataclasses import asdict, dataclass
+import json
 from multiprocessing import Pool, cpu_count
 from pathlib import Path
+import sys
+import time
 from typing import Any
 
 from dh import get_installed_packages
+from loguru import logger
+from packaging import version
+import requests
 
 
-def setup_logging(verbose: bool = True) -> logging.Logger:
-    logger = logging.getLogger("pkg_updater")
-    logger.setLevel(logging.DEBUG if verbose else logging.INFO)
-    console_handler = logging.StreamHandler(sys.stdout)
-    console_handler.setLevel(logging.DEBUG if verbose else logging.INFO)
-    file_handler = logging.FileHandler("pkg_updater.log")
-    file_handler.setLevel(logging.DEBUG)
-    formatter = logging.Formatter("[%(asctime)s] %(levelname)-8s | %(message)s", datefmt="%Y-%m-%d %H:%M:%S")
-    console_handler.setFormatter(formatter)
-    file_handler.setFormatter(formatter)
-    logger.addHandler(console_handler)
-    logger.addHandler(file_handler)
-    return logger
+def setup_logging(verbose: bool = True) -> None:
+    logger.remove()
+    logger.add(
+        sys.stdout, level="DEBUG" if verbose else "INFO", format="[{time:YYYY-MM-DD HH:mm:ss}] {level:<8} | {message}"
+    )
+    logger.add("pkg_updater.log", level="DEBUG", format="[{time:YYYY-MM-DD HH:mm:ss}] {level:<8} | {message}")
 
 
-logger = setup_logging(verbose=True)
+setup_logging(verbose=True)
 
 
 @dataclass
@@ -84,7 +78,6 @@ class PackageStateManager:
 
 
 def query_pypi(package_name: str, installed_version: str, retries: int = 2) -> PackageInfo:
-    import requests
 
     url = f"https://pypi.org/pypi/{package_name}/json"
     pkg_info = PackageInfo(
@@ -125,8 +118,6 @@ def query_pypi(package_name: str, installed_version: str, retries: int = 2) -> P
 
 def _is_upgradable(installed: str, latest: str) -> bool:
     try:
-        from packaging import version
-
         return version.parse(latest) > version.parse(installed)
     except Exception:
         try:

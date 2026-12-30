@@ -1,13 +1,17 @@
 #!/data/data/com.termux/files/usr/bin/env python
 from __future__ import annotations
-
 import argparse
+from array import array
+from collections.abc import Callable, Iterable, Iterator
 import concurrent.futures as cf
 import contextlib
+from dataclasses import dataclass, field
+from enum import Enum
 import io
 import json
 import multiprocessing as mp
 import os
+from pathlib import Path
 import shutil
 import signal
 import stat
@@ -15,13 +19,9 @@ import sys
 import tarfile
 import tempfile
 import time
-import zipfile
-from array import array
-from collections.abc import Callable, Iterable, Iterator
-from dataclasses import dataclass, field
-from enum import Enum
-from pathlib import Path
 from typing import IO, TYPE_CHECKING, Any, Final, TypeAlias
+import zipfile
+
 
 APP: Final[str] = "ncdu2"
 VERSION: Final[str] = "1.0.0"

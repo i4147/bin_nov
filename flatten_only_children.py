@@ -18,9 +18,70 @@ Command-line script:
 """
 
 from __future__ import annotations
-
+from fnmatch import fnmatchcase
+import os
 from pathlib import Path
 from typing import TYPE_CHECKING
+
+
+_RGLIB_SKIP_DIRS = {
+    ".git",
+    ".hg",
+    ".svn",
+    "__pycache__",
+    ".mypy_cache",
+    ".pytest_cache",
+    ".ruff_cache",
+    ".tox",
+    ".nox",
+    ".venv",
+    "venv",
+    "env",
+    ".env",
+    "node_modules",
+    "site-packages",
+    "dist",
+    "build",
+    "target",
+    ".idea",
+    ".vscode",
+    ".cache",
+    "__pypackages__",
+    ".gradle",
+}
+
+
+def rglob(root, pattern="*", skip_dirs=None):
+    """Path.rglob replacement built on os.scandir.
+
+    Recursively matches `pattern` (fnmatch syntax) below `root`, skipping
+    symlinked files and directories and common heavy directories (.git,
+    __pycache__, node_modules, venvs, caches, ...). Never follows symlinks.
+    """
+    if skip_dirs is None:
+        skip_dirs = _RGLIB_SKIP_DIRS
+    root = Path(root)
+    if "/" in pattern:
+        # slashed patterns: delegate to pathlib (rare; equivalent semantics)
+        return root.rglob(pattern)
+    out = []
+
+    def _walk(base):
+        try:
+            with os.scandir(base) as it:
+                entries = list(it)
+        except OSError:
+            return
+        for entry in entries:
+            if entry.is_symlink():
+                continue
+            if entry.is_dir(follow_symlinks=False) and entry.name not in skip_dirs:
+                _walk(entry.path)
+            if fnmatchcase(entry.name, pattern):
+                out.append(Path(entry.path))
+
+    _walk(str(root))
+    return out
 
 
 def flatten_only_children(root_dir: str | Path) -> list[tuple[Path, Path]]:
@@ -58,7 +119,7 @@ def remove_empty_subdirs(root_dir: str | Path) -> list[Path]:
 
     root = Path(root_dir).resolve()
     removed: list[Path] = []
-    for path in sorted(root.rglob("*"), key=lambda p: len(p.parts), reverse=True):
+    for path in sorted(rglob(root, "*"), key=lambda p: len(p.parts), reverse=True):
         if path.is_dir():
             try:
                 if not any(path.iterdir()):

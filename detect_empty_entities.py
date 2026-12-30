@@ -1,17 +1,19 @@
 #!/data/data/com.termux/files/usr/bin/env python
 from __future__ import annotations
-
 import argparse
-import json
-import os
-import sys
 from collections.abc import Sequence
 from concurrent.futures import ProcessPoolExecutor
 from dataclasses import dataclass
+import json
+import os
 from pathlib import Path
+import sys
 from typing import TYPE_CHECKING
 
+from dh import atomic_write
 import libcst as cst
+from loguru import logger
+
 
 DEFAULT_EXCLUDED_DIRS: frozenset[str] = frozenset({
     ".git",
@@ -53,8 +55,6 @@ class ScanOptions:
 def configure_logging(*, verbose: bool, quiet: bool, json_output: bool) -> None:
     """Configure loguru with multiprocess-safe enqueueing."""
 
-    from loguru import logger
-
     logger.remove()
     if json_output:
         level = "ERROR"
@@ -86,7 +86,6 @@ def _to_relpath(path: Path, base: Path) -> str:
 
 def _atomic_write_text(target: Path, content: str, encoding: str = "utf-8") -> None:
     """Write text atomically, falling back to an in-place write on restricted filesystems."""
-    from dh import atomic_write
 
     atomic_write(target, content, encoding=encoding, newline="")
 
@@ -352,7 +351,6 @@ def discover_files(root: Path, *, recursive: bool, excluded_file: Path, excluded
 
 def inspect_file(task: tuple[Path, Path, ScanOptions]) -> list[EmptyEntityMatch]:
     """Parse a single .py file with LibCST and log progress + found entity counts."""
-    from loguru import logger
 
     file_path, base_dir, options = task
     rel_path = _to_relpath(file_path, base_dir)
@@ -371,7 +369,6 @@ def inspect_file(task: tuple[Path, Path, ScanOptions]) -> list[EmptyEntityMatch]
 
 def remove_from_file(task: tuple[Path, Path, ScanOptions]) -> int:
     """Remove matching empty classes/functions/methods from a file in place."""
-    from loguru import logger
 
     file_path, base_dir, options = task
     rel_path = _to_relpath(file_path, base_dir)
@@ -398,7 +395,6 @@ def write_output_file(
     output_path: Path, base_dir: Path, matches: list[EmptyEntityMatch], *, deduplicate: bool = True
 ) -> int:
     """Write or append moved entities to the output file, optionally skipping duplicates."""
-    from loguru import logger
 
     existing = output_path.read_text(encoding="utf-8") if output_path.exists() else ""
 
@@ -523,8 +519,6 @@ def parse_args() -> argparse.Namespace:
 
 
 def main() -> int:
-
-    from loguru import logger
 
     args = parse_args()
     configure_logging(verbose=args.verbose, quiet=args.quiet, json_output=args.json_output)

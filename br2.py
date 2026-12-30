@@ -9,13 +9,14 @@ fixed pool of 8 workers, and log with loguru.
 """
 
 import io
-import tarfile
 from multiprocessing.pool import Pool
 from pathlib import Path
+import tarfile
 from typing import BinaryIO, Final
 
 import brotli  # type: ignore[import-untyped]
 from loguru import logger
+
 
 MAX_WORKERS: Final[int] = 8
 BROTLI_QUALITY: Final[int] = 11

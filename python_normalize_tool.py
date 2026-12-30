@@ -12,14 +12,78 @@ Examples -------- python3 python_normalize_tool.py brackets src/ python3 python_
 """
 
 from __future__ import annotations
-
 import argparse
-import re
-import tokenize
 from collections.abc import Sequence
 from dataclasses import dataclass
+from fnmatch import fnmatchcase
+import os
 from pathlib import Path
+import re
+import tokenize
 from typing import TYPE_CHECKING
+
+from dh import SKIP_DIRS, atomic_write
+
+
+_RGLIB_SKIP_DIRS = {
+    ".git",
+    ".hg",
+    ".svn",
+    "__pycache__",
+    ".mypy_cache",
+    ".pytest_cache",
+    ".ruff_cache",
+    ".tox",
+    ".nox",
+    ".venv",
+    "venv",
+    "env",
+    ".env",
+    "node_modules",
+    "site-packages",
+    "dist",
+    "build",
+    "target",
+    ".idea",
+    ".vscode",
+    ".cache",
+    "__pypackages__",
+    ".gradle",
+}
+
+
+def rglob(root, pattern="*", skip_dirs=None):
+    """Path.rglob replacement built on os.scandir.
+
+    Recursively matches `pattern` (fnmatch syntax) below `root`, skipping
+    symlinked files and directories and common heavy directories (.git,
+    __pycache__, node_modules, venvs, caches, ...). Never follows symlinks.
+    """
+    if skip_dirs is None:
+        skip_dirs = _RGLIB_SKIP_DIRS
+    root = Path(root)
+    if "/" in pattern:
+        # slashed patterns: delegate to pathlib (rare; equivalent semantics)
+        return root.rglob(pattern)
+    out = []
+
+    def _walk(base):
+        try:
+            with os.scandir(base) as it:
+                entries = list(it)
+        except OSError:
+            return
+        for entry in entries:
+            if entry.is_symlink():
+                continue
+            if entry.is_dir(follow_symlinks=False) and entry.name not in skip_dirs:
+                _walk(entry.path)
+            if fnmatchcase(entry.name, pattern):
+                out.append(Path(entry.path))
+
+    _walk(str(root))
+    return out
+
 
 SEPARATOR_RE: re.Pattern[str] = re.compile(r"""(cprint|print)\s*\(\s*['"](.)['"](\s*\*\s*)(\d+)([^)]*)\)""")
 DEFAULT_REPLACEMENT: str = "print('-'*42)"
@@ -39,13 +103,12 @@ class ScanResult:
 
 def find_py_files(inputs: Sequence[Path]) -> list[Path]:
     """Collect .py files (excluding this script itself)."""
-    from dh import SKIP_DIRS
 
     roots: list[Path] = list(inputs) or [Path.cwd()]
     self_path: Path = Path(__file__).resolve()
     found: set[Path] = set()
     for root in roots:
-        candidates = root.rglob("*.py") if root.is_dir() else iter((root,))
+        candidates = rglob(root, "*.py") if root.is_dir() else iter((root,))
         for path in candidates:
             if path.is_file() and not SKIP_DIRS.intersection(path.parts) and path.resolve() != self_path:
                 found.add(path)
@@ -115,8 +178,6 @@ def cmd_brackets(args: argparse.Namespace) -> int:
 def fix_is_not(path: Path, fix: bool) -> ScanResult:
     """Find (and optionally rewrite) ``is not`` -> ``!=`` via tokens."""
 
-    from dh import atomic_write
-
     result: ScanResult = ScanResult(path)
     try:
         tokens: list[tokenize.TokenInfo] = tokens_of(path)
@@ -181,7 +242,6 @@ def normalize_separators(content: str, replacement: str) -> tuple[str, int]:
 
 def cmd_print_sep(args: argparse.Namespace) -> int:
     """Report/fix print-separator calls."""
-    from dh import atomic_write
 
     files_total: int = 0
     hits_total: int = 0

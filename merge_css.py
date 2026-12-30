@@ -21,13 +21,15 @@ Command-line script:
 """
 
 from __future__ import annotations
-
 import argparse
+from pathlib import Path
 import re
 import subprocess
 import sys
-from pathlib import Path
 from typing import TYPE_CHECKING, Optional
+
+from dh import atomic_write
+
 
 GOOGLE_FONTS_RE = re.compile(r"@import\s+url\([^)]+fonts\.googleapis[^)]+\);?", re.IGNORECASE)
 FONT_URL_RE = re.compile(r'url\((["\']?)(https?://[^)]+?\.(?:woff2?|ttf|otf|eot))\1\)', re.IGNORECASE)
@@ -82,8 +84,6 @@ def process_css_files(files: list[Path], font_dir: str) -> tuple[Optional[str], 
 
 
 def cmd_join(args: argparse.Namespace) -> None:
-
-    from dh import atomic_write
 
     files = get_css_files(args.input)
     if not files:

@@ -6,16 +6,81 @@ Find duplicate folders by content hash or by tree structure. Analysis / deduplic
 """
 
 from __future__ import annotations
-
 import argparse
-import hashlib
-import json
-import sys
 from collections import defaultdict
 from collections.abc import Sequence
 from concurrent.futures import ProcessPoolExecutor
+from fnmatch import fnmatchcase
+import hashlib
+import json
+import os
 from pathlib import Path
+import sys
 from typing import TYPE_CHECKING
+
+from dh import MAX_WORKERS, SKIP_DIRS, atomic_write
+import xxhash
+
+
+_RGLIB_SKIP_DIRS = {
+    ".git",
+    ".hg",
+    ".svn",
+    "__pycache__",
+    ".mypy_cache",
+    ".pytest_cache",
+    ".ruff_cache",
+    ".tox",
+    ".nox",
+    ".venv",
+    "venv",
+    "env",
+    ".env",
+    "node_modules",
+    "site-packages",
+    "dist",
+    "build",
+    "target",
+    ".idea",
+    ".vscode",
+    ".cache",
+    "__pypackages__",
+    ".gradle",
+}
+
+
+def rglob(root, pattern="*", skip_dirs=None):
+    """Path.rglob replacement built on os.scandir.
+
+    Recursively matches `pattern` (fnmatch syntax) below `root`, skipping
+    symlinked files and directories and common heavy directories (.git,
+    __pycache__, node_modules, venvs, caches, ...). Never follows symlinks.
+    """
+    if skip_dirs is None:
+        skip_dirs = _RGLIB_SKIP_DIRS
+    root = Path(root)
+    if "/" in pattern:
+        # slashed patterns: delegate to pathlib (rare; equivalent semantics)
+        return root.rglob(pattern)
+    out = []
+
+    def _walk(base):
+        try:
+            with os.scandir(base) as it:
+                entries = list(it)
+        except OSError:
+            return
+        for entry in entries:
+            if entry.is_symlink():
+                continue
+            if entry.is_dir(follow_symlinks=False) and entry.name not in skip_dirs:
+                _walk(entry.path)
+            if fnmatchcase(entry.name, pattern):
+                out.append(Path(entry.path))
+
+    _walk(str(root))
+    return out
+
 
 CHUNK_SIZE: int = 1 << 20
 
@@ -24,8 +89,6 @@ def file_digest(path: Path) -> str:
     """Return a content hash of one file (xxhash if available)."""
 
     try:
-        import xxhash
-
         hasher = xxhash.xxh64()
     except ImportError:
         hasher = hashlib.blake2b(digest_size=8)
@@ -40,10 +103,9 @@ def file_digest(path: Path) -> str:
 
 def folder_files(folder: Path) -> list[Path]:
     """Return all files inside *folder* (sorted), skipping junk dirs."""
-    from dh import SKIP_DIRS
 
     files: list[Path] = []
-    for path in sorted(folder.rglob("*")):
+    for path in sorted(rglob(folder, "*")):
         if path.is_file() and not SKIP_DIRS.intersection(path.parts):
             files.append(path)
     return files
@@ -63,10 +125,9 @@ def folder_signature(job: tuple[Path, str]) -> tuple[Path, str]:
 
 def all_folders(root: Path) -> list[Path]:
     """Return every non-junk directory under *root* (including *root*)."""
-    from dh import SKIP_DIRS
 
     folders: list[Path] = [root]
-    for path in root.rglob("*"):
+    for path in rglob(root, "*"):
         if path.is_dir() and not SKIP_DIRS.intersection(path.parts):
             folders.append(path)
     return sorted(set(folders))
@@ -91,8 +152,6 @@ def prune_nested_groups(groups: dict[str, list[Path]]) -> dict[str, list[Path]]:
 
 def cmd_find(args: argparse.Namespace) -> int:
     """Run the ``find`` subcommand."""
-
-    from dh import atomic_write
 
     root: Path = args.root.resolve()
     if not root.is_dir():
@@ -125,8 +184,6 @@ def cmd_find(args: argparse.Namespace) -> int:
 
 def build_parser() -> argparse.ArgumentParser:
     """Create the command-line parser."""
-
-    from dh import MAX_WORKERS
 
     parser = argparse.ArgumentParser(description="Find duplicate folders by content or structure.")
     sub = parser.add_subparsers(dest="command", required=True)

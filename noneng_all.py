@@ -21,19 +21,26 @@ Command-line script:
 """
 
 from __future__ import annotations
-
 import argparse
 import math
 import os
-import sys
 from pathlib import Path
+import sys
 from typing import TYPE_CHECKING, Callable
+
+import cld3
+from fast_langdetect import detect
+import gcld3
+from langdetect import DetectorFactory, detect_langs
+import langid
+from lingua import LanguageDetectorBuilder
+import pycld2 as cld2
+
 
 DetectionResult = tuple[str, float]
 
 
 def _detect_pycld2(text: str) -> DetectionResult:
-    import pycld2 as cld2
 
     _, _, details = cld2.detect(text)
     if not details:
@@ -49,15 +56,12 @@ _gcld3_detector = None
 def _detect_gcld3(text: str) -> DetectionResult:
     global _gcld3_detector
     if _gcld3_detector is None:
-        import gcld3
-
         _gcld3_detector = gcld3.NNetLanguageIdentifier(min_num_bytes=0, max_num_bytes=1000)
     result = _gcld3_detector.FindLanguage(text=text)
     return result.language, float(result.probability)
 
 
 def _detect_cld3(text: str) -> DetectionResult:
-    import cld3
 
     result = cld3.get_language(text)
     if result is None:
@@ -66,7 +70,6 @@ def _detect_cld3(text: str) -> DetectionResult:
 
 
 def _detect_langdetect(text: str) -> DetectionResult:
-    from langdetect import DetectorFactory, detect_langs
 
     DetectorFactory.seed = 0
     results = detect_langs(text)
@@ -77,8 +80,6 @@ def _detect_langdetect(text: str) -> DetectionResult:
 
 
 def _detect_pylangid(text: str) -> DetectionResult:
-
-    import langid
 
     rankings = langid.rank(text)
     if not rankings:
@@ -92,7 +93,6 @@ def _detect_pylangid(text: str) -> DetectionResult:
 
 
 def _detect_fast_langdetect(text: str) -> DetectionResult:
-    from fast_langdetect import detect
 
     result = detect(text)
     if isinstance(result, dict):
@@ -108,8 +108,6 @@ _lingua_detector = None
 def _detect_lingua(text: str) -> DetectionResult:
     global _lingua_detector
     if _lingua_detector is None:
-        from lingua import LanguageDetectorBuilder
-
         _lingua_detector = LanguageDetectorBuilder.from_all_languages().build()
     confidences = _lingua_detector.compute_language_confidence_values(text)
     if not confidences:

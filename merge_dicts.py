@@ -19,13 +19,15 @@ Usage:
 """
 
 from __future__ import annotations
-
 import argparse
 import json
+from pathlib import Path
 import re
 import sys
-from pathlib import Path
 from typing import TYPE_CHECKING
+
+from dh import atomic_write
+
 
 # --- normalization -------------------------------------------------------
 
@@ -138,7 +140,6 @@ def check_target_available(target: Path) -> None:
 
 def write_json_atomic(path: Path, data: dict, *, indent: int = 2, ensure_ascii: bool = False) -> None:
     """Write JSON to `path` via ``dh.atomic_write``, so a crash can't corrupt the target."""
-    from dh import atomic_write
 
     atomic_write(path, data, format="json", indent=indent, ensure_ascii=ensure_ascii)
 

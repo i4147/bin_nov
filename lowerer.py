@@ -12,14 +12,13 @@ Examples:
 """
 
 from __future__ import annotations
-
-import sys
 from pathlib import Path
+import sys
+
+from dh import atomic_write
 
 
 def main() -> None:
-
-    from dh import atomic_write
 
     fn = Path(sys.argv[1])
     content = fn.read_text(encoding="utf-8")

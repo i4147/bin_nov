@@ -1,16 +1,17 @@
 #!/data/data/com.termux/files/usr/bin/env python
 from __future__ import annotations
-
 import base64
 import hashlib
-import logging
 import multiprocessing
+from pathlib import Path
 import site
 import sys
-from pathlib import Path
 
-logging.basicConfig(level=logging.INFO, format="%(asctime)s - %(levelname)s - %(message)s", stream=sys.stderr)
-logger = logging.getLogger(__name__)
+from loguru import logger
+
+
+logger.remove()
+logger.add(sys.stderr, level="INFO", format="{time:YYYY-MM-DD HH:mm:ss,SSS} - {level} - {message}")
 
 
 def calculate_file_hash(path: Path) -> str:
@@ -23,7 +24,7 @@ def calculate_file_hash(path: Path) -> str:
         b64_hash = base64.urlsafe_b64encode(raw_hash).decode("ascii").rstrip("=")
         return f"sha256={b64_hash}"
     except Exception:
-        logger.exception("Error hashing %s", path)
+        logger.exception("Error hashing {}", path)
         return ""
 
 
@@ -31,7 +32,7 @@ def get_file_size(path: Path) -> int:
     try:
         return path.stat().st_size
     except Exception:
-        logger.exception("Error getting size for %s", path)
+        logger.exception("Error getting size for {}", path)
         return 0
 
 
@@ -53,13 +54,13 @@ def process_dist_info(dist_info_dir: Path) -> bool:
     record_path = dist_info_dir / "RECORD"
     print("Processing %s", record_path)
     if not record_path.exists():
-        logger.error("RECORD not found: %s", record_path)
+        logger.error("RECORD not found: {}", record_path)
         return False
     try:
         with record_path.open("r", encoding="utf-8") as f:
             lines = f.readlines()
     except Exception:
-        logger.exception("Failed to read %s", record_path)
+        logger.exception("Failed to read {}", record_path)
         return False
     new_lines = []
     missing_files = []
@@ -72,15 +73,15 @@ def process_dist_info(dist_info_dir: Path) -> bool:
             continue
         full_path = dist_info_dir.parent / relative_path
         if not should_include_file(full_path):
-            logger.debug("Skipping excluded file: %s", relative_path)
+            logger.debug("Skipping excluded file: {}", relative_path)
             continue
         if not full_path.exists():
             missing_files.append(relative_path)
-            logger.warning("Missing file: %s", relative_path)
+            logger.warning("Missing file: {}", relative_path)
             continue
         new_hash = calculate_file_hash(full_path)
         if not new_hash:
-            logger.warning("Hash failed for %s, keeping original line", relative_path)
+            logger.warning("Hash failed for {}, keeping original line", relative_path)
             new_lines.append(raw_line.rstrip("\n"))
             continue
         new_size = get_file_size(full_path)
@@ -88,12 +89,12 @@ def process_dist_info(dist_info_dir: Path) -> bool:
     record_relative = str(record_path.relative_to(dist_info_dir.parent))
     new_lines.append(f"{record_relative},,")
     if missing_files:
-        logger.warning("%d missing files in %s: %s", len(missing_files), dist_info_dir.name, ", ".join(missing_files))
+        logger.warning("{} missing files in {}: {}", len(missing_files), dist_info_dir.name, ", ".join(missing_files))
     try:
         record_path.write_text("\n".join(new_lines) + "\n", encoding="utf-8")
         print("Updated %s", record_path)
     except Exception:
-        logger.exception("Failed to write %s", record_path)
+        logger.exception("Failed to write {}", record_path)
         return False
     try:
         record_hash = calculate_file_hash(record_path)
@@ -105,9 +106,9 @@ def process_dist_info(dist_info_dir: Path) -> bool:
             if len(last) >= 1:
                 final_lines[-1] = f"{last[0]},{record_hash},{record_size}\n"
         record_path.write_text("".join(final_lines), encoding="utf-8")
-        logger.debug("Self-hash updated for %s", record_path)
+        logger.debug("Self-hash updated for {}", record_path)
     except Exception:
-        logger.exception("Failed to update self-hash for %s", record_path)
+        logger.exception("Failed to update self-hash for {}", record_path)
     return True
 
 

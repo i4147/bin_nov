@@ -23,28 +23,90 @@ brotli, lz4, py7zr, blosc2, cramjam
 """
 
 from __future__ import annotations
-
 import argparse
 import bz2
+from collections.abc import Callable, Iterable, Sequence
 import contextlib
+from dataclasses import dataclass
+from fnmatch import fnmatchcase
 import gzip
 import hashlib
 import io
-import logging
 import lzma
 import multiprocessing as mp
 import os
+from pathlib import Path
 import shutil
 import sys
 import tarfile
 import tempfile
 import time
+from typing import Any, Optional
 import zipfile
 import zlib
-from collections.abc import Callable, Iterable, Sequence
-from dataclasses import dataclass
-from pathlib import Path
-from typing import Any, Optional
+
+from loguru import logger
+
+
+_RGLIB_SKIP_DIRS = {
+    ".git",
+    ".hg",
+    ".svn",
+    "__pycache__",
+    ".mypy_cache",
+    ".pytest_cache",
+    ".ruff_cache",
+    ".tox",
+    ".nox",
+    ".venv",
+    "venv",
+    "env",
+    ".env",
+    "node_modules",
+    "site-packages",
+    "dist",
+    "build",
+    "target",
+    ".idea",
+    ".vscode",
+    ".cache",
+    "__pypackages__",
+    ".gradle",
+}
+
+
+def rglob(root, pattern="*", skip_dirs=None):
+    """Path.rglob replacement built on os.scandir.
+
+    Recursively matches `pattern` (fnmatch syntax) below `root`, skipping
+    symlinked files and directories and common heavy directories (.git,
+    __pycache__, node_modules, venvs, caches, ...). Never follows symlinks.
+    """
+    if skip_dirs is None:
+        skip_dirs = _RGLIB_SKIP_DIRS
+    root = Path(root)
+    if "/" in pattern:
+        # slashed patterns: delegate to pathlib (rare; equivalent semantics)
+        return root.rglob(pattern)
+    out = []
+
+    def _walk(base):
+        try:
+            with os.scandir(base) as it:
+                entries = list(it)
+        except OSError:
+            return
+        for entry in entries:
+            if entry.is_symlink():
+                continue
+            if entry.is_dir(follow_symlinks=False) and entry.name not in skip_dirs:
+                _walk(entry.path)
+            if fnmatchcase(entry.name, pattern):
+                out.append(Path(entry.path))
+
+    _walk(str(root))
+    return out
+
 
 try:
     import zstandard as zstd
@@ -70,8 +132,6 @@ try:
     import cramjam as cj
 except ImportError:
     cj = None
-
-log = logging.getLogger("compressor")
 
 
 @dataclass(frozen=True)
@@ -240,7 +300,7 @@ def _mp_chunk_worker(args: tuple[str, bytes]) -> bytes:
 def cmd_bench(args: argparse.Namespace) -> int:
     src = Path(args.path).expanduser()
     if not src.exists():
-        log.error("Path does not exist: %s", src)
+        logger.error("Path does not exist: {}", src)
         return 1
     out_dir = Path(args.output).expanduser()
     out_dir.mkdir(parents=True, exist_ok=True)
@@ -312,7 +372,7 @@ def _archive_one_file(job: tuple[str, str, list[str], bool]) -> Optional[str]:
     try:
         data = p.read_bytes()
     except OSError as e:
-        log.error("Cannot read %s: %s", p, e)
+        logger.error("Cannot read {}: {}", p, e)
         return None
     total = len(data)
     best: Optional[tuple[str, str, int, bytes]] = None
@@ -332,14 +392,14 @@ def _archive_one_file(job: tuple[str, str, list[str], bool]) -> Optional[str]:
     name, ext, level, blob = best
     dst = Path(out_dir) / f"{p.name}{ext}"
     dst.write_bytes(blob)
-    log.info("  %s → %s (%s, level=%d, %s)", p.name, dst.name, name, level, human(len(blob)))
+    logger.info("  {} → {} ({}, level={}, {})", p.name, dst.name, name, level, human(len(blob)))
     return str(dst)
 
 
 def cmd_archive(args: argparse.Namespace) -> int:
     target = Path(args.path).expanduser()
     if not target.exists():
-        log.error("Path does not exist: %s", target)
+        logger.error("Path does not exist: {}", target)
         return 1
     codecs = args.algos or list(CODECS.keys())
     workers = args.workers or (mp.cpu_count() or 1)
@@ -351,20 +411,20 @@ def cmd_archive(args: argparse.Namespace) -> int:
         return 0
 
     if target.is_dir():
-        files = [p for p in target.rglob("*") if p.is_file() and not is_archive(p)]
+        files = [p for p in rglob(target, "*") if p.is_file() and not is_archive(p)]
         if not files:
-            log.info("No compressible files in %s", target)
+            logger.info("No compressible files in {}", target)
             return 0
         out_dir = Path(args.output).expanduser() if args.output else target
         out_dir.mkdir(parents=True, exist_ok=True)
         jobs = [(str(f), str(out_dir), codecs, args.keep_all) for f in files]
-        log.info("Found %d file(s); using %d worker(s)", len(files), min(workers, len(files)))
+        logger.info("Found {} file(s); using {} worker(s)", len(files), min(workers, len(files)))
         with mp.Pool(processes=min(workers, len(files))) as pool:
             outcomes = pool.map(_archive_one_file, jobs)
         ok = sum(1 for o in outcomes if o)
-        log.info("Done: %d/%d compressed", ok, len(files))
+        logger.info("Done: {}/{} compressed", ok, len(files))
         return 0
-    log.error("Not a file or directory: %s", target)
+    logger.error("Not a file or directory: {}", target)
     return 1
 
 
@@ -374,20 +434,20 @@ def _compress_one_file(
     try:
         data = src.read_bytes()
     except OSError as e:
-        log.error("read %s: %s", src, e)
+        logger.error("read {}: {}", src, e)
         return None
     try:
         blob = codec.compress(data, level)
     except Exception as e:
-        log.error("compress %s with %s: %s", src, codec.name, e)
+        logger.error("compress {} with {}: {}", src, codec.name, e)
         return None
     if verify and codec.decompress is not None:
         try:
             if codec.decompress(blob) != data:
-                log.error("round-trip mismatch for %s — refusing to write", src)
+                logger.error("round-trip mismatch for {} — refusing to write", src)
                 return None
         except Exception as e:
-            log.error("verify %s: %s", src, e)
+            logger.error("verify {}: {}", src, e)
             return None
     dst = (out_dir or src.parent) / f"{src.name}{codec.ext}"
     tmp = dst.with_suffix(dst.suffix + ".tmp")
@@ -396,9 +456,9 @@ def _compress_one_file(
         os.replace(tmp, dst)
     except OSError as e:
         tmp.unlink(missing_ok=True)
-        log.error("write %s: %s", dst, e)
+        logger.error("write {}: {}", dst, e)
         return None
-    log.info("✓ %s -> %s  [%s -> %s]", src, dst.name, human(len(data)), human(len(blob)))
+    logger.info("✓ {} -> {}  [{} -> {}]", src, dst.name, human(len(data)), human(len(blob)))
     if not keep:
         with contextlib.suppress(OSError):
             src.unlink()
@@ -412,11 +472,11 @@ def _compress_dir_as_tar(
     try:
         blob = codec.compress(data, level)
     except Exception as e:
-        log.error("compress %s: %s", src, e)
+        logger.error("compress {}: {}", src, e)
         return None
     dst = (out_dir or src.parent) / f"{src.name}{codec.ext}"
     dst.write_bytes(blob)
-    log.info("✓ %s -> %s  [%s -> %s]", src, dst.name, human(len(data)), human(len(blob)))
+    logger.info("✓ {} -> {}  [{} -> {}]", src, dst.name, human(len(data)), human(len(blob)))
     if not keep:
         shutil.rmtree(src, ignore_errors=True)
     return dst
@@ -425,12 +485,12 @@ def _compress_dir_as_tar(
 def cmd_compress(args: argparse.Namespace) -> int:
     codec = CODECS.get(args.algo)
     if codec is None:
-        log.error("Unknown or unavailable codec: %s (available: %s)", args.algo, ", ".join(sorted(CODECS)))
+        logger.error("Unknown or unavailable codec: {} (available: {})", args.algo, ", ".join(sorted(CODECS)))
         return 1
     level = args.level if args.level is not None else codec.default_level
     src = Path(args.path).expanduser()
     if not src.exists():
-        log.error("Path does not exist: %s", src)
+        logger.error("Path does not exist: {}", src)
         return 1
     out_dir = Path(args.output).expanduser() if args.output else None
 
@@ -439,9 +499,9 @@ def cmd_compress(args: argparse.Namespace) -> int:
 
     # Directory
     if args.recursive:
-        targets = [p for p in sorted(src.rglob("*")) if p.is_file() and not is_archive(p)]
+        targets = [p for p in sorted(rglob(src, "*")) if p.is_file() and not is_archive(p)]
         if not targets:
-            log.info("No compressible files in %s", src)
+            logger.info("No compressible files in {}", src)
             return 0
         jobs = [(str(t), codec.name, level, args.keep, args.verify, str(out_dir) if out_dir else None) for t in targets]
         workers = args.workers or (mp.cpu_count() or 1)
@@ -468,14 +528,14 @@ def _guess_codec_from_name(name: str) -> Optional[Codec]:
 
 def _decompress_one_file(src: Path, codec: Codec, keep: bool, out_dir: Optional[Path] = None) -> Optional[Path]:
     if codec.decompress is None:
-        log.error("No decompressor implemented for codec %s", codec.name)
+        logger.error("No decompressor implemented for codec {}", codec.name)
         return None
     base = src.name[: -len(codec.ext)] if src.name.endswith(codec.ext) else src.name
     dst = (out_dir or src.parent) / base
     try:
         blob = src.read_bytes()
     except OSError as e:
-        log.error("read %s: %s", src, e)
+        logger.error("read {}: {}", src, e)
         return None
 
     if codec.name == "7z" and py7zr is not None:
@@ -492,13 +552,13 @@ def _decompress_one_file(src: Path, codec: Codec, keep: bool, out_dir: Optional[
                     for e in entries:
                         shutil.move(str(e), str(dst / e.name))
         except Exception as e:
-            log.error("7z extract %s: %s", src, e)
+            logger.error("7z extract {}: {}", src, e)
             return None
     else:
         try:
             out = codec.decompress(blob)
         except Exception as e:
-            log.error("decompress %s: %s", src, e)
+            logger.error("decompress {}: {}", src, e)
             return None
         dst.write_bytes(out)
 
@@ -513,7 +573,7 @@ def _decompress_one_file(src: Path, codec: Codec, keep: bool, out_dir: Optional[
             except tarfile.TarError:
                 pass
 
-    log.info("✓ %s -> %s", src, dst)
+    logger.info("✓ {} -> {}", src, dst)
     if not keep:
         with contextlib.suppress(OSError):
             src.unlink()
@@ -528,13 +588,13 @@ def _decompress_worker(job: tuple[str, str, bool, Optional[str]]):
 def cmd_decompress(args: argparse.Namespace) -> int:
     src = Path(args.path).expanduser()
     if not src.exists():
-        log.error("Path does not exist: %s", src)
+        logger.error("Path does not exist: {}", src)
         return 1
     out_dir = Path(args.output).expanduser() if args.output else None
 
     explicit = CODECS.get(args.algo) if args.algo else None
     if args.algo and explicit is None:
-        log.error("Unknown codec: %s", args.algo)
+        logger.error("Unknown codec: {}", args.algo)
         return 1
 
     if src.is_file():
@@ -547,31 +607,31 @@ def cmd_decompress(args: argparse.Namespace) -> int:
                         fout.write(d.decompress(chunk))
                     fout.write(d.flush())
             except zlib.error as e:
-                log.error("zlib stream error: %s", e)
+                logger.error("zlib stream error: {}", e)
                 return 2
-            log.info("✓ %s -> %s", src, dst)
+            logger.info("✓ {} -> {}", src, dst)
             if not args.keep:
                 src.unlink()
             return 0
         codec = explicit or _guess_codec_from_name(src.name)
         if codec is None:
-            log.error("Cannot infer codec from %s — pass --algo", src.name)
+            logger.error("Cannot infer codec from {} — pass --algo", src.name)
             return 1
         return 0 if _decompress_one_file(src, codec, args.keep, out_dir) else 1
 
     # Directory
     if args.recursive:
-        candidates = [p for p in sorted(src.rglob("*")) if p.is_file() and is_archive(p)]
+        candidates = [p for p in sorted(rglob(src, "*")) if p.is_file() and is_archive(p)]
     else:
         candidates = [p for p in sorted(src.iterdir()) if p.is_file() and is_archive(p)]
     if not candidates:
-        log.info("No archives found under %s", src)
+        logger.info("No archives found under {}", src)
         return 0
     jobs = []
     for c in candidates:
         codec = explicit or _guess_codec_from_name(c.name)
         if codec is None:
-            log.warning("skip (unknown suffix): %s", c)
+            logger.warning("skip (unknown suffix): {}", c)
             continue
         jobs.append((str(c), codec.name, args.keep, str(out_dir) if out_dir else None))
     if not jobs:
@@ -590,11 +650,11 @@ def _subdir_compress(job: tuple[str, str, int]) -> bool:
         data, arcname = tar_bytes(src)
         blob = codec.compress(data, level)
     except Exception as e:
-        log.error("subdir compress %s: %s", src, e)
+        logger.error("subdir compress {}: {}", src, e)
         return False
     dst = src.parent / f"{src.name}.tar{codec.ext}"
     dst.write_bytes(blob)
-    log.info("✓ %s -> %s  [%s -> %s]", src, dst.name, human(len(data)), human(len(blob)))
+    logger.info("✓ {} -> {}  [{} -> {}]", src, dst.name, human(len(data)), human(len(blob)))
     shutil.rmtree(src, ignore_errors=True)
     return True
 
@@ -625,18 +685,18 @@ def _subdir_decompress(job: tuple[str, bool]) -> bool:
         finally:
             tpath.unlink(missing_ok=True)
     except Exception as e:
-        log.error("subdir decompress %s: %s", src, e)
+        logger.error("subdir decompress {}: {}", src, e)
         return False
     if not keep:
         src.unlink(missing_ok=True)
-    log.info("✓ %s -> %s", src, base)
+    logger.info("✓ {} -> {}", src, base)
     return True
 
 
 def cmd_subdirs(args: argparse.Namespace) -> int:
     codec = CODECS.get(args.algo)
     if codec is None:
-        log.error("Unknown codec: %s", args.algo)
+        logger.error("Unknown codec: {}", args.algo)
         return 1
     level = args.level if args.level is not None else codec.default_level
     paths = [Path(p).expanduser() for p in (args.paths or ["."])]
@@ -754,8 +814,9 @@ def build_parser() -> argparse.ArgumentParser:
 def main(argv: Optional[Sequence[str]] = None) -> int:
     ap = build_parser()
     ns = ap.parse_args(argv)
-    level = logging.DEBUG if ns.verbose else (logging.WARNING if ns.quiet else logging.INFO)
-    logging.basicConfig(level=level, format="%(asctime)s [%(levelname)s] %(message)s")
+    level = "DEBUG" if ns.verbose else ("WARNING" if ns.quiet else "INFO")
+    logger.remove()
+    logger.add(sys.stderr, level=level, format="{time:YYYY-MM-DD HH:mm:ss,SSS} [{level}] {message}")
     try:
         return int(ns.func(ns) or 0)
     except KeyboardInterrupt:

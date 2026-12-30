@@ -1,11 +1,11 @@
 #!/data/data/com.termux/files/usr/bin/env python
 from __future__ import annotations
-
 import argparse
+from pathlib import Path
 import shutil
 import sys
-from pathlib import Path
 from typing import Iterator
+
 
 MAX_FILES = 1  # a dir with < MAX_FILES files is "short"
 MAX_SUBDIRS = 0  # a dir with exactly this many subdirs is "single"

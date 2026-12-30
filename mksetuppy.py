@@ -12,16 +12,80 @@ Examples:
 """
 
 from __future__ import annotations
-
+from collections import defaultdict
+from collections.abc import Callable
 import email.utils
+from fnmatch import fnmatchcase
 import importlib
+import os
+from pathlib import Path
 import re
 import subprocess
 import sys
-from collections import defaultdict
-from collections.abc import Callable
-from pathlib import Path
 from typing import TYPE_CHECKING, Any, cast
+
+from setuptools import find_packages, setup
+
+
+_RGLIB_SKIP_DIRS = {
+    ".git",
+    ".hg",
+    ".svn",
+    "__pycache__",
+    ".mypy_cache",
+    ".pytest_cache",
+    ".ruff_cache",
+    ".tox",
+    ".nox",
+    ".venv",
+    "venv",
+    "env",
+    ".env",
+    "node_modules",
+    "site-packages",
+    "dist",
+    "build",
+    "target",
+    ".idea",
+    ".vscode",
+    ".cache",
+    "__pypackages__",
+    ".gradle",
+}
+
+
+def rglob(root, pattern="*", skip_dirs=None):
+    """Path.rglob replacement built on os.scandir.
+
+    Recursively matches `pattern` (fnmatch syntax) below `root`, skipping
+    symlinked files and directories and common heavy directories (.git,
+    __pycache__, node_modules, venvs, caches, ...). Never follows symlinks.
+    """
+    if skip_dirs is None:
+        skip_dirs = _RGLIB_SKIP_DIRS
+    root = Path(root)
+    if "/" in pattern:
+        # slashed patterns: delegate to pathlib (rare; equivalent semantics)
+        return root.rglob(pattern)
+    out = []
+
+    def _walk(base):
+        try:
+            with os.scandir(base) as it:
+                entries = list(it)
+        except OSError:
+            return
+        for entry in entries:
+            if entry.is_symlink():
+                continue
+            if entry.is_dir(follow_symlinks=False) and entry.name not in skip_dirs:
+                _walk(entry.path)
+            if fnmatchcase(entry.name, pattern):
+                out.append(Path(entry.path))
+
+    _walk(str(root))
+    return out
+
 
 try:
     import tomllib
@@ -37,7 +101,6 @@ def raise_exception(error: OSError) -> None:
 
 
 def auto_find_packages(module_name: str, subdirectory: Path = ROOT) -> dict[str, Any]:
-    from setuptools import find_packages
 
     package_path = subdirectory / module_name
     result: dict[str, Any] = {}
@@ -66,7 +129,7 @@ def find_package_data(packages: list[str], package_dirs: dict[str, str] | None =
         package_path = Path(package_root)
         if not package_path.is_dir():
             continue
-        for directory in package_path.rglob("*"):
+        for directory in rglob(package_path, "*"):
             if not directory.is_dir():
                 continue
             relative_parts = directory.relative_to(package_path).parts
@@ -123,8 +186,6 @@ def get_pep621_metadata(data: dict[str, Any], allow_dynamic: tuple[str, ...] = (
 
 def handle_flit(data: dict[str, Any]) -> None:
 
-    from setuptools import setup
-
     setup_metadata = get_pep621_metadata(data, allow_dynamic=("version", "description"))
     module_name: str | None = None
     if setup_metadata is not None:
@@ -177,8 +238,6 @@ def handle_flit(data: dict[str, Any]) -> None:
 
 def handle_flit_thyself(data: dict[str, Any]) -> None:
 
-    from setuptools import setup
-
     build_system = data["build-system"]
     backend_path = build_system["backend-path"]
     if isinstance(backend_path, str):
@@ -202,8 +261,6 @@ def handle_flit_thyself(data: dict[str, Any]) -> None:
 
 
 def handle_poetry(data: dict[str, Any]) -> None:
-
-    from setuptools import find_packages, setup
 
     metadata = data["tool"]["poetry"]
     authors: list[str] = []
@@ -256,8 +313,6 @@ def handle_poetry(data: dict[str, Any]) -> None:
 
 
 def handle_setuptools(data: dict[str, Any]) -> None:
-
-    from setuptools import setup
 
     setup_py = ROOT / "setup.py"
     if setup_py.exists():

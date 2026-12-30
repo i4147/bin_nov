@@ -12,15 +12,15 @@ Examples:
 """
 
 from __future__ import annotations
-
 import json
-import sys
 from pathlib import Path
+import sys
 from typing import TYPE_CHECKING, Any
+
+import javaobj
 
 
 def read_java_serialization(file_path: str) -> list:
-    import javaobj
 
     if not Path(file_path).exists():
         msg = f"The file {file_path} does not exist."
@@ -32,7 +32,6 @@ def read_java_serialization(file_path: str) -> list:
 
 
 def default_json_encoder(obj: Any) -> Any:
-    import javaobj
 
     if isinstance(obj, javaobj.JavaObject):
         return {

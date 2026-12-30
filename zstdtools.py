@@ -1,21 +1,85 @@
 #!/data/data/com.termux/files/usr/bin/env python
 from __future__ import annotations
-
 import argparse
 import contextlib
+from dataclasses import dataclass
+from fnmatch import fnmatchcase
+from functools import partial
 import io
+from multiprocessing import Pool
+import os
+from pathlib import Path
 import shutil
 import sys
 import tarfile
 import threading
 import time
-from dataclasses import dataclass
-from functools import partial
-from multiprocessing import Pool
-from pathlib import Path
 from typing import TYPE_CHECKING, Any, Iterable, Optional, Sequence
 
+from dh import MAX_WORKERS, SKIP_DIRS, atomic_write, fsz, gsz
 from loguru import logger
+import zstandard as zstd
+
+
+_RGLIB_SKIP_DIRS = {
+    ".git",
+    ".hg",
+    ".svn",
+    "__pycache__",
+    ".mypy_cache",
+    ".pytest_cache",
+    ".ruff_cache",
+    ".tox",
+    ".nox",
+    ".venv",
+    "venv",
+    "env",
+    ".env",
+    "node_modules",
+    "site-packages",
+    "dist",
+    "build",
+    "target",
+    ".idea",
+    ".vscode",
+    ".cache",
+    "__pypackages__",
+    ".gradle",
+}
+
+
+def rglob(root, pattern="*", skip_dirs=None):
+    """Path.rglob replacement built on os.scandir.
+
+    Recursively matches `pattern` (fnmatch syntax) below `root`, skipping
+    symlinked files and directories and common heavy directories (.git,
+    __pycache__, node_modules, venvs, caches, ...). Never follows symlinks.
+    """
+    if skip_dirs is None:
+        skip_dirs = _RGLIB_SKIP_DIRS
+    root = Path(root)
+    if "/" in pattern:
+        # slashed patterns: delegate to pathlib (rare; equivalent semantics)
+        return root.rglob(pattern)
+    out = []
+
+    def _walk(base):
+        try:
+            with os.scandir(base) as it:
+                entries = list(it)
+        except OSError:
+            return
+        for entry in entries:
+            if entry.is_symlink():
+                continue
+            if entry.is_dir(follow_symlinks=False) and entry.name not in skip_dirs:
+                _walk(entry.path)
+            if fnmatchcase(entry.name, pattern):
+                out.append(Path(entry.path))
+
+    _walk(str(root))
+    return out
+
 
 DEFAULT_LEVEL: int = 20
 DEFAULT_THREADS: int = 4
@@ -187,8 +251,6 @@ def run_parallel(
 
 def compress_file(src: Path, level: int, threads: int, keep: bool, only_if_smaller: bool = False) -> TaskResult:
 
-    import zstandard as zstd
-
     t0 = time.perf_counter()
     dst = src.with_suffix(src.suffix + ZST_EXT)
     tmp = src.with_suffix(src.suffix + ZST_EXT + ".tmp")
@@ -217,7 +279,6 @@ def compress_file(src: Path, level: int, threads: int, keep: bool, only_if_small
                 operation="compress",
                 duration=time.perf_counter() - t0,
             )
-        from dh import atomic_write
 
         atomic_write(dst, tmp.read_bytes(), format="bytes")
         tmp.unlink(missing_ok=True)
@@ -243,9 +304,6 @@ def compress_file(src: Path, level: int, threads: int, keep: bool, only_if_small
 
 
 def tar_compress_dir(src_dir: Path, level: int, threads: int, keep: bool) -> TaskResult:
-
-    import zstandard as zstd
-    from dh import gsz
 
     t0 = time.perf_counter()
     dst = src_dir.with_name(src_dir.name + TAR_ZST_EXT)
@@ -287,8 +345,6 @@ def tar_compress_dir(src_dir: Path, level: int, threads: int, keep: bool) -> Tas
 
 def decompress_file(src: Path, keep: bool = True, untar: bool = True) -> TaskResult:
 
-    import zstandard as zstd
-
     t0 = time.perf_counter()
     suffixes = src.suffixes
     if len(suffixes) >= 2 and suffixes[-2:] == [".tar", ".zst"]:
@@ -307,7 +363,6 @@ def decompress_file(src: Path, keep: bool = True, untar: bool = True) -> TaskRes
         dctx = zstd.ZstdDecompressor()
         with src.open("rb") as fin, tmp.open("wb") as fout, dctx.stream_reader(fin) as reader:
             shutil.copyfileobj(reader, fout, length=1024 * 1024)
-        from dh import atomic_write
 
         atomic_write(dst, tmp.read_bytes(), format="bytes")
         tmp.unlink(missing_ok=True)
@@ -353,18 +408,16 @@ def _decompress_task(path: Path, *, keep: bool, untar: bool) -> TaskResult:
 
 
 def _should_skip_path(p: Path) -> bool:
-    from dh import SKIP_DIRS
 
     return any(part in SKIP_DIRS for part in p.parts)
 
 
 def discover_targets(root: Path, args: argparse.Namespace) -> tuple[list[Path], list[Path]]:
-    from dh import SKIP_DIRS, gsz
 
     files: list[Path] = []
     dirs: list[Path] = []
     if args.targets in ("files", "both"):
-        it: Iterable[Path] = root.rglob("*") if args.recursive else root.iterdir()
+        it: Iterable[Path] = rglob(root, "*") if args.recursive else root.iterdir()
         whitelist = None
         if args.ext:
             whitelist = {e if e.startswith(".") else f".{e}" for e in args.ext}
@@ -398,8 +451,6 @@ def discover_targets(root: Path, args: argparse.Namespace) -> tuple[list[Path], 
 
 
 def print_summary(results: Sequence[TaskResult], operation: str) -> None:
-    from dh import fsz
-    from loguru import logger
 
     total = len(results)
     ok = [r for r in results if r.success]
@@ -423,9 +474,6 @@ def print_summary(results: Sequence[TaskResult], operation: str) -> None:
 
 
 def cmd_compress(args: argparse.Namespace) -> int:
-
-    from dh import MAX_WORKERS
-    from loguru import logger
 
     root = Path(args.directory).resolve()
     if not root.is_dir():
@@ -458,14 +506,11 @@ def cmd_compress(args: argparse.Namespace) -> int:
 
 def cmd_decompress(args: argparse.Namespace) -> int:
 
-    from dh import MAX_WORKERS
-    from loguru import logger
-
     root = Path(args.directory).resolve()
     if not root.is_dir():
         logger.error(f"{root} is not a directory")
         return 1
-    it = root.rglob("*") if args.recursive else root.iterdir()
+    it = rglob(root, "*") if args.recursive else root.iterdir()
     targets = [p for p in it if p.is_file() and p.suffix == ZST_EXT]
     if not targets:
         print("No .zst files found.")
@@ -478,9 +523,6 @@ def cmd_decompress(args: argparse.Namespace) -> int:
 
 
 def _verify_archive(archive: Path) -> None:
-
-    import zstandard as zstd
-    from loguru import logger
 
     print(f"\nVerifying {archive.name} …")
     try:
@@ -501,10 +543,6 @@ def _verify_archive(archive: Path) -> None:
 
 def cmd_archive_cwd(args: argparse.Namespace) -> int:
 
-    import zstandard as zstd
-    from dh import fsz
-    from loguru import logger
-
     cwd = Path.cwd().resolve()
     parent = cwd.parent
     if str(cwd) == "/" or cwd == Path.home():
@@ -520,7 +558,7 @@ def cmd_archive_cwd(args: argparse.Namespace) -> int:
         cctx = zstd.ZstdCompressor(level=args.level, threads=args.threads or 0)
         print(f"Creating archive: {archive}")
         with archive.open("wb") as f, cctx.stream_writer(f) as sw, tarfile.open(fileobj=sw, mode="w|") as tar:
-            for p in cwd.rglob("*"):
+            for p in rglob(cwd, "*"):
                 if ".git" in p.parts:
                     continue
                 if p.name.endswith(TAR_ZST_EXT):
@@ -556,9 +594,6 @@ def cmd_archive_cwd(args: argparse.Namespace) -> int:
 
 
 def cmd_split(args: argparse.Namespace) -> int:
-
-    import zstandard as zstd
-    from loguru import logger
 
     src = Path(args.input).resolve()
     if not src.is_file():

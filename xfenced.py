@@ -12,11 +12,13 @@ Examples:
 """
 
 from __future__ import annotations
-
+from pathlib import Path
 import re
 import sys
-from pathlib import Path
 from typing import TYPE_CHECKING
+
+from dh import atomic_write
+
 
 CODE_BLOCK_RE = re.compile(r"^```(?:python|py)\b\s*\n(.*?)^```[ \t]*$", re.DOTALL | re.MULTILINE)
 
@@ -33,8 +35,6 @@ def markdown_files(argv: list[str]) -> list[Path]:
 
 
 def main() -> None:
-
-    from dh import atomic_write
 
     out_dir = Path.cwd()
     counter = 0

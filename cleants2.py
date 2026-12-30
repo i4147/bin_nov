@@ -1,14 +1,77 @@
 #!/data/data/com.termux/files/usr/bin/env python
+from dataclasses import dataclass
+from fnmatch import fnmatchcase
 import importlib
 import multiprocessing as mp
 import os
+from pathlib import Path
 import re
 import sys
 import time
-from dataclasses import dataclass
-from pathlib import Path
 
 from tree_sitter import Language, Node, Parser
+import tspack
+
+
+_RGLIB_SKIP_DIRS = {
+    ".git",
+    ".hg",
+    ".svn",
+    "__pycache__",
+    ".mypy_cache",
+    ".pytest_cache",
+    ".ruff_cache",
+    ".tox",
+    ".nox",
+    ".venv",
+    "venv",
+    "env",
+    ".env",
+    "node_modules",
+    "site-packages",
+    "dist",
+    "build",
+    "target",
+    ".idea",
+    ".vscode",
+    ".cache",
+    "__pypackages__",
+    ".gradle",
+}
+
+
+def rglob(root, pattern="*", skip_dirs=None):
+    """Path.rglob replacement built on os.scandir.
+
+    Recursively matches `pattern` (fnmatch syntax) below `root`, skipping
+    symlinked files and directories and common heavy directories (.git,
+    __pycache__, node_modules, venvs, caches, ...). Never follows symlinks.
+    """
+    if skip_dirs is None:
+        skip_dirs = _RGLIB_SKIP_DIRS
+    root = Path(root)
+    if "/" in pattern:
+        # slashed patterns: delegate to pathlib (rare; equivalent semantics)
+        return root.rglob(pattern)
+    out = []
+
+    def _walk(base):
+        try:
+            with os.scandir(base) as it:
+                entries = list(it)
+        except OSError:
+            return
+        for entry in entries:
+            if entry.is_symlink():
+                continue
+            if entry.is_dir(follow_symlinks=False) and entry.name not in skip_dirs:
+                _walk(entry.path)
+            if fnmatchcase(entry.name, pattern):
+                out.append(Path(entry.path))
+
+    _walk(str(root))
+    return out
+
 
 PathLike = str | Path
 
@@ -111,8 +174,6 @@ class UniversalCommentRemover:
         if module_name in self._language_cache:
             return self._language_cache[module_name]
         try:
-            import tspack
-
             language = tspack.get_language(module_name.removeprefix("tree_sitter_"))
             self._language_cache[module_name] = language
             return language
@@ -254,7 +315,7 @@ def collect_supported_files(inputs: list[str]) -> list[Path]:
             else:
                 print(f"Warning: {path} has unsupported file type, skipping")
         elif path.is_dir():
-            for path in path.rglob("*"):
+            for path in rglob(path, "*"):
                 if path.is_file():
                     if path.suffix.lower() in supported_extensions:
                         supported_files.append(path)

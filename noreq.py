@@ -1,13 +1,78 @@
 #!/data/data/com.termux/files/usr/bin/env python
 from __future__ import annotations
-
+from fnmatch import fnmatchcase
+from io import BytesIO as io_BytesIO
+from lzma import decompress as lzma_decompress
+import os
+from pathlib import Path
 import shutil
 import tarfile
 import tempfile
 import zipfile
-from io import BytesIO as io_BytesIO
-from lzma import decompress as lzma_decompress
-from pathlib import Path
+
+from brotlicffi import decompress as brotli_decompress
+from lz4.frame import decompress as lz4_decompress
+from zstandard import ZstdDecompressor as zstd_ZstdDecompressor
+
+
+_RGLIB_SKIP_DIRS = {
+    ".git",
+    ".hg",
+    ".svn",
+    "__pycache__",
+    ".mypy_cache",
+    ".pytest_cache",
+    ".ruff_cache",
+    ".tox",
+    ".nox",
+    ".venv",
+    "venv",
+    "env",
+    ".env",
+    "node_modules",
+    "site-packages",
+    "dist",
+    "build",
+    "target",
+    ".idea",
+    ".vscode",
+    ".cache",
+    "__pypackages__",
+    ".gradle",
+}
+
+
+def rglob(root, pattern="*", skip_dirs=None):
+    """Path.rglob replacement built on os.scandir.
+
+    Recursively matches `pattern` (fnmatch syntax) below `root`, skipping
+    symlinked files and directories and common heavy directories (.git,
+    __pycache__, node_modules, venvs, caches, ...). Never follows symlinks.
+    """
+    if skip_dirs is None:
+        skip_dirs = _RGLIB_SKIP_DIRS
+    root = Path(root)
+    if "/" in pattern:
+        # slashed patterns: delegate to pathlib (rare; equivalent semantics)
+        return root.rglob(pattern)
+    out = []
+
+    def _walk(base):
+        try:
+            with os.scandir(base) as it:
+                entries = list(it)
+        except OSError:
+            return
+        for entry in entries:
+            if entry.is_symlink():
+                continue
+            if entry.is_dir(follow_symlinks=False) and entry.name not in skip_dirs:
+                _walk(entry.path)
+            if fnmatchcase(entry.name, pattern):
+                out.append(Path(entry.path))
+
+    _walk(str(root))
+    return out
 
 
 def is_wheel_ok(path: Path) -> bool:
@@ -73,7 +138,6 @@ def _check_tar(path: str | Path, mode: str) -> bool:
 
 
 def _check_brotli_file(path: str | Path) -> bool:
-    from brotlicffi import decompress as brotli_decompress
 
     path = Path(path)
     try:
@@ -85,7 +149,6 @@ def _check_brotli_file(path: str | Path) -> bool:
 
 
 def _check_zstd_file(path: str | Path) -> bool:
-    from zstandard import ZstdDecompressor as zstd_ZstdDecompressor
 
     path = Path(path)
     try:
@@ -98,7 +161,6 @@ def _check_zstd_file(path: str | Path) -> bool:
 
 
 def _check_lz4_file(path: str | Path) -> bool:
-    from lz4.frame import decompress as lz4_decompress
 
     path = Path(path)
     try:
@@ -121,7 +183,6 @@ def _check_lzma_file(path: str | Path) -> bool:
 
 
 def _check_tar_with_brotli(path: str | Path) -> bool:
-    from brotlicffi import decompress as brotli_decompress
 
     path = Path(path)
     try:
@@ -144,7 +205,6 @@ def _check_tar_with_zstd(path: str | Path) -> bool:
 
 
 def _check_tar_with_lz4(path: str | Path) -> bool:
-    from lz4.frame import decompress as lz4_decompress
 
     path = Path(path)
     try:
@@ -238,7 +298,7 @@ def process_tar(path: Path) -> None:
         with tarfile.open(path, "r:*") as tar:
             tar.extractall(temp_dir, filter="data")
         for target_file in TARGET_FILES:
-            for path in temp_dir.rglob(target_file):
+            for path in rglob(temp_dir, target_file):
                 if path.is_file():
                     clean_file(path)
         with tarfile.open(tmp_tar, "w:gz") as tar:
@@ -261,7 +321,7 @@ def dispatch_archive(path: Path) -> None:
 def find_files_to_process() -> list[Path]:
     files_to_process = []
     current_dir = Path.cwd()
-    for path in current_dir.rglob("*"):
+    for path in rglob(current_dir, "*"):
         if not path.is_file():
             continue
         file_name = path.name

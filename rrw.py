@@ -1,13 +1,13 @@
 #!/data/data/com.termux/files/usr/bin/env python
 from __future__ import annotations
-
 import ast
+from pathlib import Path
 import sys
 import unicodedata
-from pathlib import Path
 
 import astor
 from dh import get_files, is_binary
+
 
 BACKUP = False
 

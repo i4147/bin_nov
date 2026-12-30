@@ -1,15 +1,19 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""List files in a directory tree with sizes and modification times, sorted by time or size."""
+"""
+List files in a directory tree with sizes and modification times,
+sorted by time or size.
+
+"""
 
 from __future__ import annotations
-
 import argparse
+from datetime import datetime
 import os
+from pathlib import Path
 import stat
 import sys
-from datetime import datetime
-from pathlib import Path
 from typing import NamedTuple
+
 
 DEFAULT_EXCLUDES = frozenset({".mypy_cache", ".ruff_cache", ".git", "__pycache__"})
 UNITS = ("B", "K", "M", "G", "T", "P")

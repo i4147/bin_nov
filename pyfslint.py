@@ -1,19 +1,19 @@
 #!/data/data/com.termux/files/usr/bin/env python
 from __future__ import annotations
-
 import argparse
+from collections import defaultdict
+from collections.abc import Generator
 import contextlib
 import grp
 import hashlib
 import os
+from pathlib import Path
 import pwd
 import re
 import stat
 import subprocess
 import sys
-from collections import defaultdict
-from collections.abc import Generator
-from pathlib import Path
+
 
 RESET = "\x1b[0m"
 BOLD = "\x1b[1m"

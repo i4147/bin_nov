@@ -14,18 +14,82 @@ Usage:
 """
 
 import argparse
+from concurrent.futures import ThreadPoolExecutor, as_completed
+from fnmatch import fnmatchcase
 import os
+from pathlib import Path
 import shutil
 import subprocess
 import sys
 import tempfile
-from concurrent.futures import ThreadPoolExecutor, as_completed
-from pathlib import Path
 
 from loguru import logger
 from rich.cells import cell_len
 from rich.console import Console
 from rich.text import Text
+from skimage.color import gray2rgb, rgba2rgb
+import skimage.io as skio
+
+
+_RGLIB_SKIP_DIRS = {
+    ".git",
+    ".hg",
+    ".svn",
+    "__pycache__",
+    ".mypy_cache",
+    ".pytest_cache",
+    ".ruff_cache",
+    ".tox",
+    ".nox",
+    ".venv",
+    "venv",
+    "env",
+    ".env",
+    "node_modules",
+    "site-packages",
+    "dist",
+    "build",
+    "target",
+    ".idea",
+    ".vscode",
+    ".cache",
+    "__pypackages__",
+    ".gradle",
+}
+
+
+def rglob(root, pattern="*", skip_dirs=None):
+    """Path.rglob replacement built on os.scandir.
+
+    Recursively matches `pattern` (fnmatch syntax) below `root`, skipping
+    symlinked files and directories and common heavy directories (.git,
+    __pycache__, node_modules, venvs, caches, ...). Never follows symlinks.
+    """
+    if skip_dirs is None:
+        skip_dirs = _RGLIB_SKIP_DIRS
+    root = Path(root)
+    if "/" in pattern:
+        # slashed patterns: delegate to pathlib (rare; equivalent semantics)
+        return root.rglob(pattern)
+    out = []
+
+    def _walk(base):
+        try:
+            with os.scandir(base) as it:
+                entries = list(it)
+        except OSError:
+            return
+        for entry in entries:
+            if entry.is_symlink():
+                continue
+            if entry.is_dir(follow_symlinks=False) and entry.name not in skip_dirs:
+                _walk(entry.path)
+            if fnmatchcase(entry.name, pattern):
+                out.append(Path(entry.path))
+
+    _walk(str(root))
+    return out
+
 
 console = Console()
 
@@ -111,9 +175,6 @@ def load_image(path: Path):
         return img
 
     if BACKEND == "skimage":
-        import skimage.io as skio
-        from skimage.color import gray2rgb, rgba2rgb
-
         img = skio.imread(str(path))
         if img.ndim == 3 and img.shape[2] == 4:
             img = rgba2rgb(img)
@@ -144,8 +205,6 @@ def save_jpg(img, path: Path):
         if not ok:
             raise RuntimeError(f"cv2 could not write {path.name}")
     elif BACKEND == "skimage":
-        import skimage.io as skio
-
         skio.imsave(str(path), img, quality=JPEG_QUALITY_WRITE)
     else:
         img.save(str(path), "JPEG", quality=JPEG_QUALITY_WRITE)
@@ -292,7 +351,7 @@ def collect_files(roots):
         if root.is_file():
             candidates = [root]
         elif root.is_dir():
-            candidates = list(root.rglob("*"))
+            candidates = list(rglob(root, "*"))
         else:
             logger.warning("skipping non-existent path: {}", root)
             continue

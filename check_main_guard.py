@@ -6,8 +6,10 @@ main guard.
 """
 
 import ast
-import sys
 from pathlib import Path
+import sys
+
+from fastwalk import walk_files
 
 
 def has_main_guard(filepath: Path) -> bool:
@@ -47,7 +49,6 @@ def has_main_guard(filepath: Path) -> bool:
 
 
 def main():
-    from fastwalk import walk_files
 
     cwd = Path.cwd()
     for p in walk_files(cwd):

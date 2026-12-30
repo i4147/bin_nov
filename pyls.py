@@ -1,16 +1,16 @@
 #!/data/data/com.termux/files/usr/bin/env python
 from __future__ import annotations
-
 import argparse
+from argparse import Namespace
 import datetime
 import grp
+from pathlib import Path
 import pwd
 import stat
 import sys
-from argparse import Namespace
-from pathlib import Path
 
 from dh import fsz
+
 
 COLORS = {"dir": "\x1b[34m", "link": "\x1b[36m", "exec": "\x1b[32m", "reset": "\x1b[0m"}
 

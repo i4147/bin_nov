@@ -12,11 +12,13 @@ Examples:
 """
 
 from __future__ import annotations
-
+from pathlib import Path
 import re
 import sys
-from pathlib import Path
 from typing import TYPE_CHECKING
+
+from dh import atomic_write
+
 
 DEFAULT_VERSION: str = "1.4.7"
 
@@ -95,8 +97,6 @@ def build_setup_py(pkg_name: str, meta: dict[str, str], out_dir: Path) -> str:
 
 
 def main() -> None:
-
-    from dh import atomic_write
 
     if len(sys.argv) < 2:
         print(f"Usage: {sys.argv[0]} <package_folder> [version]", file=sys.stderr)

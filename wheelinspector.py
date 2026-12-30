@@ -31,13 +31,14 @@ Examples:
 
 import argparse
 import csv
+from pathlib import Path
 import shutil
 import subprocess
 import sys
 import sysconfig
-import zipfile
-from pathlib import Path
 from typing import Dict, List, Optional, Set, Tuple
+import zipfile
+
 
 WheelInfo = dict[str, object]
 PackageInfo = dict[str, str]

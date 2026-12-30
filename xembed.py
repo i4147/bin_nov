@@ -1,25 +1,26 @@
 #!/data/data/com.termux/files/usr/bin/env python
 from __future__ import annotations
-
 import argparse
 import base64
 import binascii
+from collections import deque
+from collections.abc import Iterator, Sequence
 import concurrent.futures
+from dataclasses import asdict, dataclass, field
 import hashlib
 import json
 import mimetypes
 import os
+from pathlib import Path
 import re
 import sys
-from collections import deque
-from collections.abc import Iterator, Sequence
-from dataclasses import asdict, dataclass, field
-from pathlib import Path
 from typing import Final
 from urllib.parse import quote
 
+from dh import MAX_WORKERS, SKIP_DIRS, atomic_write
 from rich.console import Console
 from rich.text import Text
+
 
 PATTERN: Final[re.Pattern[str]] = re.compile(
     r"(?<![A-Za-z0-9_+/-])"
@@ -205,7 +206,6 @@ def source_label(path: Path, opts: Options) -> str:
 
 
 def process_file(path: Path, opts: Options, stats: Stats, *, is_asset: bool = False) -> list[Path]:
-    from dh import atomic_write
 
     newly_created_text_assets: list[Path] = []
     try:
@@ -226,7 +226,6 @@ def process_file(path: Path, opts: Options, stats: Stats, *, is_asset: bool = Fa
     label = source_label(path, opts)
 
     def substitute(match: re.Match[str]) -> str:
-        from dh import atomic_write
 
         stats.found += 1
         payload = decode_payload(match["data"])
@@ -299,7 +298,6 @@ def process_file(path: Path, opts: Options, stats: Stats, *, is_asset: bool = Fa
 
 
 def run_until_clean(opts: Options, stats: Stats) -> None:
-    from dh import MAX_WORKERS
 
     queue: deque[Path] = deque(iter_sources(opts))
     seen: set[Path] = set()
@@ -350,7 +348,6 @@ def run_until_clean(opts: Options, stats: Stats) -> None:
 
 
 def write_manifest(opts: Options, stats: Stats) -> None:
-    from dh import atomic_write
 
     if not opts.manifest or opts.dry_run or not stats.manifest:
         return
@@ -438,7 +435,6 @@ def print_summary(console: Console, opts: Options, stats: Stats) -> None:
 
 
 def parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
-    from dh import SKIP_DIRS
 
     parser = argparse.ArgumentParser(
         description=(

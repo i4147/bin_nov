@@ -1,12 +1,11 @@
 #!/data/data/com.termux/files/usr/bin/env python
 from __future__ import annotations
-
 import os
 import sys
 import tempfile
 
-import speech_recognition as sr
 from pydub import AudioSegment
+import speech_recognition as sr
 
 
 def m4a_to_text(input_file, output_file="out.txt"):

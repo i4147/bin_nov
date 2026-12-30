@@ -1,9 +1,8 @@
 #!/data/data/com.termux/files/usr/bin/env python
 from __future__ import annotations
-
-import re
 from os import walk as os_walk
 from pathlib import Path
+import re
 
 from dh import cprint, is_binary, should_skip
 

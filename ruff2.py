@@ -18,10 +18,12 @@ Usage:
 """
 
 import os
+from pathlib import Path
 import subprocess
 import sys
-from pathlib import Path
+import tempfile
 from typing import Any, Iterator, Sequence
+
 
 # Extensions that ruff already understands (non-exhaustive but covers defaults).
 KNOWN_EXTENSIONS: set[str] = {".py", ".pyi", ".pyw", ".ipynb"}
@@ -185,15 +187,6 @@ def handle_extensionless(subcommand: str, ext_files: Sequence[Path], extra_args:
             if proc.stdout != content:
                 f.write_text(proc.stdout, encoding="utf-8", errors="surrogateescape")
         else:
-            # check (with or without --fix) -- use --stdin-filename.
-            # NOTE: ruff's --fix on stdin cannot write back, so we emulate by
-            # capturing ruff's --fix output when it is requested.
-            # Easiest: use `--fix-only` semantics via format-like capture is
-            # complicated; instead run with --fix and `--diff` is not a thing.
-            # Pragmatic approach: run check with --fix on a temp copy that has
-            # the desired filename, then copy back.
-            import tempfile
-
             with tempfile.NamedTemporaryFile(
                 "w", suffix=".py", delete=False, encoding="utf-8", errors="surrogateescape"
             ) as tmp:

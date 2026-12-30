@@ -53,16 +53,84 @@ process -w 8 <pdf|dir...>
 """
 
 from __future__ import annotations
-
 import argparse
-import sys
 from concurrent.futures import ProcessPoolExecutor, ThreadPoolExecutor, as_completed
+from fnmatch import fnmatchcase
+import os
 from pathlib import Path
+import sys
 from typing import Dict, List, Sequence, Tuple
+
+import fitz
+from pdfminer.high_level import extract_text
+from pdfminer.layout import LAParams
+from pdfminer.pdfpage import PDFPage
+import pdfplumber
+from pypdf import PdfReader
+import PyPDF2
+
+
+_RGLIB_SKIP_DIRS = {
+    ".git",
+    ".hg",
+    ".svn",
+    "__pycache__",
+    ".mypy_cache",
+    ".pytest_cache",
+    ".ruff_cache",
+    ".tox",
+    ".nox",
+    ".venv",
+    "venv",
+    "env",
+    ".env",
+    "node_modules",
+    "site-packages",
+    "dist",
+    "build",
+    "target",
+    ".idea",
+    ".vscode",
+    ".cache",
+    "__pypackages__",
+    ".gradle",
+}
+
+
+def rglob(root, pattern="*", skip_dirs=None):
+    """Path.rglob replacement built on os.scandir.
+
+    Recursively matches `pattern` (fnmatch syntax) below `root`, skipping
+    symlinked files and directories and common heavy directories (.git,
+    __pycache__, node_modules, venvs, caches, ...). Never follows symlinks.
+    """
+    if skip_dirs is None:
+        skip_dirs = _RGLIB_SKIP_DIRS
+    root = Path(root)
+    if "/" in pattern:
+        # slashed patterns: delegate to pathlib (rare; equivalent semantics)
+        return root.rglob(pattern)
+    out = []
+
+    def _walk(base):
+        try:
+            with os.scandir(base) as it:
+                entries = list(it)
+        except OSError:
+            return
+        for entry in entries:
+            if entry.is_symlink():
+                continue
+            if entry.is_dir(follow_symlinks=False) and entry.name not in skip_dirs:
+                _walk(entry.path)
+            if fnmatchcase(entry.name, pattern):
+                out.append(Path(entry.path))
+
+    _walk(str(root))
+    return out
 
 
 def _extract_plumber(pdf_path: str, page_indices: Sequence[int], opts: dict) -> list[tuple[int, str]]:
-    import pdfplumber  # noqa: F401
 
     out: list[tuple[int, str]] = []
     with pdfplumber.open(pdf_path) as pdf:
@@ -77,7 +145,6 @@ def _extract_plumber(pdf_path: str, page_indices: Sequence[int], opts: dict) -> 
 
 
 def _extract_fitz(pdf_path: str, page_indices: Sequence[int], opts: dict) -> list[tuple[int, str]]:
-    import fitz  # type: ignore
 
     sort = bool(opts.get("sort", False))
     out: list[tuple[int, str]] = []
@@ -97,7 +164,6 @@ def _extract_fitz(pdf_path: str, page_indices: Sequence[int], opts: dict) -> lis
 
 
 def _extract_pypdf(pdf_path: str, page_indices: Sequence[int], opts: dict) -> list[tuple[int, str]]:
-    from pypdf import PdfReader  # type: ignore
 
     out: list[tuple[int, str]] = []
     with open(pdf_path, "rb") as fh:
@@ -113,7 +179,6 @@ def _extract_pypdf(pdf_path: str, page_indices: Sequence[int], opts: dict) -> li
 
 
 def _extract_pypdf2(pdf_path: str, page_indices: Sequence[int], opts: dict) -> list[tuple[int, str]]:
-    import PyPDF2  # type: ignore
 
     out: list[tuple[int, str]] = []
     with open(pdf_path, "rb") as fh:
@@ -129,8 +194,6 @@ def _extract_pypdf2(pdf_path: str, page_indices: Sequence[int], opts: dict) -> l
 
 
 def _extract_pdfminer(pdf_path: str, page_indices: Sequence[int], opts: dict) -> list[tuple[int, str]]:
-    from pdfminer.high_level import extract_text  # type: ignore
-    from pdfminer.layout import LAParams  # type: ignore
 
     laparams = None
     if not opts.get("no_laparams", False):
@@ -173,14 +236,10 @@ def _extract_chunk(pdf_path: str, page_indices: Sequence[int], backend: str, opt
 
 def _page_count(pdf_path: str, backend: str, password: str = "") -> int:
     if backend == "plumber":
-        import pdfplumber  # noqa: F401
-
         with pdfplumber.open(pdf_path) as pdf:
             return len(pdf.pages)
 
     if backend == "fitz":
-        import fitz  # type: ignore
-
         doc = fitz.open(pdf_path)
         try:
             return len(doc)
@@ -188,20 +247,14 @@ def _page_count(pdf_path: str, backend: str, password: str = "") -> int:
             doc.close()
 
     if backend == "pypdf":
-        from pypdf import PdfReader  # type: ignore
-
         with open(pdf_path, "rb") as fh:
             return len(PdfReader(fh).pages)
 
     if backend == "pypdf2":
-        import PyPDF2  # type: ignore
-
         with open(pdf_path, "rb") as fh:
             return len(PyPDF2.PdfReader(fh).pages)
 
     if backend == "pdfminer":
-        from pdfminer.pdfpage import PDFPage  # type: ignore
-
         with open(pdf_path, "rb") as fh:
             return sum(1 for _ in PDFPage.get_pages(fh, password=password or ""))
 
@@ -225,7 +278,7 @@ def _collect_pdfs(inputs: Sequence[str], recursive: bool = True) -> list[Path]:
             else:
                 print(f"Warning: {path} is not a PDF file", file=sys.stderr)
         elif path.is_dir():
-            iterator = path.rglob("*") if recursive else path.glob("*")
+            iterator = rglob(path, "*") if recursive else path.glob("*")
             for candidate in sorted(iterator):
                 if candidate.is_file() and candidate.suffix.lower() == ".pdf":
                     resolved = candidate.resolve()

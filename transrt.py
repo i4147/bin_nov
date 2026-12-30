@@ -1,12 +1,11 @@
 #!/data/data/com.termux/files/usr/bin/env python
 from __future__ import annotations
-
 import argparse
 import os
 import time
 
-import pysrt
 from deep_translator import GoogleTranslator
+import pysrt
 
 
 def translate_srt(input_file, source_lang, target_lang):

@@ -35,17 +35,79 @@ libcst)
 """
 
 from __future__ import annotations
-
 import argparse
 import ast
+from concurrent.futures import ProcessPoolExecutor
+from fnmatch import fnmatchcase
 import io
-import logging
 import os
+from pathlib import Path
 import re
 import sys
-from concurrent.futures import ProcessPoolExecutor
-from pathlib import Path
 from typing import Iterable, Optional, Sequence
+
+from loguru import logger
+
+
+_RGLIB_SKIP_DIRS = {
+    ".git",
+    ".hg",
+    ".svn",
+    "__pycache__",
+    ".mypy_cache",
+    ".pytest_cache",
+    ".ruff_cache",
+    ".tox",
+    ".nox",
+    ".venv",
+    "venv",
+    "env",
+    ".env",
+    "node_modules",
+    "site-packages",
+    "dist",
+    "build",
+    "target",
+    ".idea",
+    ".vscode",
+    ".cache",
+    "__pypackages__",
+    ".gradle",
+}
+
+
+def rglob(root, pattern="*", skip_dirs=None):
+    """Path.rglob replacement built on os.scandir.
+
+    Recursively matches `pattern` (fnmatch syntax) below `root`, skipping
+    symlinked files and directories and common heavy directories (.git,
+    __pycache__, node_modules, venvs, caches, ...). Never follows symlinks.
+    """
+    if skip_dirs is None:
+        skip_dirs = _RGLIB_SKIP_DIRS
+    root = Path(root)
+    if "/" in pattern:
+        # slashed patterns: delegate to pathlib (rare; equivalent semantics)
+        return root.rglob(pattern)
+    out = []
+
+    def _walk(base):
+        try:
+            with os.scandir(base) as it:
+                entries = list(it)
+        except OSError:
+            return
+        for entry in entries:
+            if entry.is_symlink():
+                continue
+            if entry.is_dir(follow_symlinks=False) and entry.name not in skip_dirs:
+                _walk(entry.path)
+            if fnmatchcase(entry.name, pattern):
+                out.append(Path(entry.path))
+
+    _walk(str(root))
+    return out
+
 
 try:
     import libcst as cst
@@ -54,8 +116,6 @@ try:
 except ImportError:
     cst = None  # type: ignore[assignment]
     HAS_LIBCST = False
-
-LOG = logging.getLogger("pyclean")
 
 DEFAULT_WORKERS = 8
 DEFAULT_TOP_LINES = 5
@@ -103,7 +163,7 @@ def _collect_py_files(paths: Sequence[Path], recursive: bool = True) -> list[Pat
                 seen.add(p)
                 out.append(p)
         elif p.is_dir():
-            it = p.rglob("*.py") if recursive else p.glob("*.py")
+            it = rglob(p, "*.py") if recursive else p.glob("*.py")
             for f in it:
                 if f.is_file() and f not in seen:
                     seen.add(f)
@@ -466,11 +526,11 @@ def cmd_strip(args: argparse.Namespace) -> int:
     paths = _default_paths(args.paths)
     files = _collect_py_files(paths)
     if not files:
-        LOG.warning("No Python files found to process.")
+        logger.warning("No Python files found to process.")
         return 0
 
     if args.engine == "libcst" and not HAS_LIBCST:
-        LOG.error("The 'libcst' engine requires the libcst package (pip install libcst).")
+        logger.error("The 'libcst' engine requires the libcst package (pip install libcst).")
         return 2
 
     opts = {
@@ -501,7 +561,7 @@ def cmd_strip(args: argparse.Namespace) -> int:
             continue
         path_str, comments, docstrings, changed, err = res
         if err:
-            LOG.error("Failed: %s - %s", path_str, err)
+            logger.error("Failed: {} - {}", path_str, err)
             failures += 1
             continue
         if changed:
@@ -672,7 +732,7 @@ def cmd_clean_module_doc(args: argparse.Namespace) -> int:
     files = [f for f in files if f.name != self_name]
 
     if not files:
-        LOG.warning("No Python files found.")
+        logger.warning("No Python files found.")
         return 0
 
     print(f"Scanning top {args.top} lines of {len(files)} files with {args.workers} workers...")
@@ -696,7 +756,7 @@ def cmd_clean_module_doc(args: argparse.Namespace) -> int:
             cleaned += 1
             print(f"Cleaned docstring at line {line_no} of: {path_str}")
         else:
-            LOG.error("Refusing to write %s: modified source failed AST validation", path_str)
+            logger.error("Refusing to write {}: modified source failed AST validation", path_str)
 
     print(f"Fast cleanup complete! ({cleaned} file(s) modified)")
     return 0
@@ -781,16 +841,16 @@ def build_parser() -> argparse.ArgumentParser:
 def main(argv: Optional[Sequence[str]] = None) -> int:
     parser = build_parser()
     args = parser.parse_args(argv)
-
-    logging.basicConfig(level=logging.INFO, format="%(levelname)s: %(message)s")
+    logger.remove()
+    logger.add(sys.stderr, level="INFO", format="{level}: {message}")
 
     try:
         return args.func(args)
     except KeyboardInterrupt:
-        LOG.warning("Operation cancelled by user")
+        logger.warning("Operation cancelled by user")
         return 130
     except Exception as e:  # noqa: BLE001
-        LOG.error("Unexpected error: %s", e, exc_info=True)
+        logger.error("Unexpected error: {}", e, exc_info=True)
         return 1
 
 

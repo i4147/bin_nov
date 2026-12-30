@@ -12,9 +12,10 @@ Examples:
 """
 
 from __future__ import annotations
-
 import sys
 from urllib.parse import urlparse
+
+import pdfkit
 
 
 def url_to_filename(url: str) -> str:
@@ -36,8 +37,6 @@ def main(argv: list[str]) -> int:
     target_url = argv[1]
     output_pdf = url_to_filename(target_url)
     try:
-        import pdfkit
-
         pdfkit.from_url(target_url, output_pdf)
         print(f"Saved PDF to {output_pdf}")
     except Exception as exc:

@@ -1,12 +1,12 @@
 #!/data/data/com.termux/files/usr/bin/env python
 from __future__ import annotations
-
-import os
 from collections import defaultdict
 from hashlib import sha256
+import os
 from pathlib import Path
 
 from dh import cprint
+
 
 CHUNK_SIZE = 1024 * 1024
 

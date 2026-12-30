@@ -6,12 +6,13 @@ Categorize installed packages (editable/pure/non-pure) into a requirements.txt f
 """
 
 from __future__ import annotations
-
 import importlib.metadata
 import json
-import sysconfig
 from pathlib import Path
+import sysconfig
 from typing import TYPE_CHECKING
+
+from dh import atomic_write
 
 
 def get_site_packages_dirs() -> set[Path]:
@@ -67,8 +68,6 @@ def is_pure_package(dist: importlib.metadata.Distribution) -> bool:
 
 
 def main() -> None:
-
-    from dh import atomic_write
 
     site_dirs = get_site_packages_dirs()
 

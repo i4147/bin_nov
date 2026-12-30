@@ -6,24 +6,31 @@ strip comments from files that use # as comment char
 """
 
 from __future__ import annotations
-
 import argparse
 import codecs
+from collections import deque
+from collections.abc import (
+    Iterable,
+    Iterator,
+    Sequence,
+    Set as AbstractSet,
+)
 import contextlib
+from dataclasses import dataclass
 import io
 import multiprocessing as mp
 import os
+from pathlib import Path
 import stat
 import tempfile
-from collections import deque
-from collections.abc import Iterable, Iterator, Sequence
-from collections.abc import Set as AbstractSet
-from dataclasses import dataclass
-from pathlib import Path
 from typing import IO, TYPE_CHECKING, Final
 
-from dh import SKIP_DIRS
+from dh import SKIP_DIRS, atomic_write
+from rich import filesize
 from rich.console import Console
+from rich.table import Table
+from rich.text import Text
+
 
 PROBE_BYTES: Final[int] = 8192
 COPY_CHUNK_BYTES: Final[int] = 65536
@@ -231,7 +238,6 @@ def process_file(path: Path) -> tuple[Path, int]:
 
         tmp_file.flush()
         tmp_file.close()
-        from dh import atomic_write
 
         atomic_write(path, tmp_path.read_bytes(), format="bytes", mode=stat.S_IMODE(st.st_mode))
         replaced = True
@@ -249,8 +255,6 @@ def process_file(path: Path) -> tuple[Path, int]:
 def render_row(
     console: Console, index: int, total: int, counter_width: int, file_path: Path, bytes_reduced: int
 ) -> None:
-    from rich.table import Table
-    from rich.text import Text
 
     grid = Table.grid(expand=True, padding=(0, 1))
     grid.add_column(width=counter_width, no_wrap=True)
@@ -263,7 +267,6 @@ def render_row(
 
 
 def format_freed_space(total_bytes: int) -> str:
-    from rich import filesize
 
     if total_bytes < 1000:
         unit = "byte" if total_bytes == 1 else "bytes"
@@ -293,9 +296,6 @@ def parse_args(argv: Sequence[str] | None = None) -> CliConfig:
 
 
 def main(argv: Sequence[str] | None = None) -> int:
-
-    from rich.console import Console
-    from rich.text import Text
 
     config = parse_args(argv)
     console = Console()

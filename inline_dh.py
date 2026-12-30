@@ -40,9 +40,9 @@ import ast
 import importlib
 import importlib.util
 import inspect
+from pathlib import Path
 import sys
 import textwrap
-from pathlib import Path
 
 
 def find_pkg_source(pkg_name: str) -> Path:

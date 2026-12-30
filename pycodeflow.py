@@ -1,29 +1,24 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""pycodeflow: apply codeutils transforms to Python files in place, in parallel."""
+"""
+pycodeflow: apply codeutils transforms to Python files in place, in
+parallel.
+
+"""
 
 from __future__ import annotations
-
 import argparse
-import json
-import os
-import shutil
-import sys
 from concurrent.futures import ProcessPoolExecutor, ThreadPoolExecutor
 from itertools import repeat
+import json
+import os
 from pathlib import Path
+import shutil
+import sys
 
 import codeutils as cu
 
-SKIP_DIRS = frozenset({
-    "__pycache__",
-    "venv",
-    "node_modules",
-    "build",
-    "dist",
-    ".codeutils_snapshots",
-    ".tox",
-    ".git",
-})
+
+SKIP_DIRS = frozenset({"__pycache__", "venv", "node_modules", "build", "dist", ".codeutils_snapshots", ".tox", ".git"})
 
 # ImportHelper operation names: confirm these against your codeutils build.
 OP_REMOVE_UNUSED = "remove_unused"

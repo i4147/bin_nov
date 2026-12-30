@@ -1,13 +1,75 @@
 #!/data/data/com.termux/files/usr/bin/env python
 from __future__ import annotations
-
 import ast
+from fnmatch import fnmatchcase
 import importlib.metadata
 import importlib.util
-import sys
+import os
 from pathlib import Path
+import sys
 
 from dh import is_python_file
+
+
+_RGLIB_SKIP_DIRS = {
+    ".git",
+    ".hg",
+    ".svn",
+    "__pycache__",
+    ".mypy_cache",
+    ".pytest_cache",
+    ".ruff_cache",
+    ".tox",
+    ".nox",
+    ".venv",
+    "venv",
+    "env",
+    ".env",
+    "node_modules",
+    "site-packages",
+    "dist",
+    "build",
+    "target",
+    ".idea",
+    ".vscode",
+    ".cache",
+    "__pypackages__",
+    ".gradle",
+}
+
+
+def rglob(root, pattern="*", skip_dirs=None):
+    """Path.rglob replacement built on os.scandir.
+
+    Recursively matches `pattern` (fnmatch syntax) below `root`, skipping
+    symlinked files and directories and common heavy directories (.git,
+    __pycache__, node_modules, venvs, caches, ...). Never follows symlinks.
+    """
+    if skip_dirs is None:
+        skip_dirs = _RGLIB_SKIP_DIRS
+    root = Path(root)
+    if "/" in pattern:
+        # slashed patterns: delegate to pathlib (rare; equivalent semantics)
+        return root.rglob(pattern)
+    out = []
+
+    def _walk(base):
+        try:
+            with os.scandir(base) as it:
+                entries = list(it)
+        except OSError:
+            return
+        for entry in entries:
+            if entry.is_symlink():
+                continue
+            if entry.is_dir(follow_symlinks=False) and entry.name not in skip_dirs:
+                _walk(entry.path)
+            if fnmatchcase(entry.name, pattern):
+                out.append(Path(entry.path))
+
+    _walk(str(root))
+    return out
+
 
 PACKAGE_MAPPING = {
     "cv2": "opencv-python",
@@ -59,7 +121,7 @@ def main() -> None:
     local_names = {p.stem for p in cwd.glob("*.py")}
     local_names.update({p.name for p in cwd.iterdir() if p.is_dir() and (p / "__init__.py").exists()})
     std_libs = getattr(sys, "stdlib_module_names", set())
-    for path in cwd.rglob("*"):
+    for path in rglob(cwd, "*"):
         if is_python_file(path) and path.name not in {"importz.txt", "install_deps.sh"}:
             all_imports.update(get_imports_from_file(path))
     third_party = [imp for imp in all_imports if imp not in std_libs and imp not in local_names and imp != "__future__"]

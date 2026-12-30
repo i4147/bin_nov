@@ -6,13 +6,78 @@ Strip comments and docstrings from Python files (LibCST, AST and tree-sitter eng
 """
 
 from __future__ import annotations
-
 import argparse
 import ast as ast_module
+from fnmatch import fnmatchcase
 import multiprocessing as mp
-import sys
+import os
 from pathlib import Path
+import sys
 from typing import TYPE_CHECKING, Sequence
+
+from dh import MAX_WORKERS, atomic_write
+from loguru import logger
+
+
+_RGLIB_SKIP_DIRS = {
+    ".git",
+    ".hg",
+    ".svn",
+    "__pycache__",
+    ".mypy_cache",
+    ".pytest_cache",
+    ".ruff_cache",
+    ".tox",
+    ".nox",
+    ".venv",
+    "venv",
+    "env",
+    ".env",
+    "node_modules",
+    "site-packages",
+    "dist",
+    "build",
+    "target",
+    ".idea",
+    ".vscode",
+    ".cache",
+    "__pypackages__",
+    ".gradle",
+}
+
+
+def rglob(root, pattern="*", skip_dirs=None):
+    """Path.rglob replacement built on os.scandir.
+
+    Recursively matches `pattern` (fnmatch syntax) below `root`, skipping
+    symlinked files and directories and common heavy directories (.git,
+    __pycache__, node_modules, venvs, caches, ...). Never follows symlinks.
+    """
+    if skip_dirs is None:
+        skip_dirs = _RGLIB_SKIP_DIRS
+    root = Path(root)
+    if "/" in pattern:
+        # slashed patterns: delegate to pathlib (rare; equivalent semantics)
+        return root.rglob(pattern)
+    out = []
+
+    def _walk(base):
+        try:
+            with os.scandir(base) as it:
+                entries = list(it)
+        except OSError:
+            return
+        for entry in entries:
+            if entry.is_symlink():
+                continue
+            if entry.is_dir(follow_symlinks=False) and entry.name not in skip_dirs:
+                _walk(entry.path)
+            if fnmatchcase(entry.name, pattern):
+                out.append(Path(entry.path))
+
+    _walk(str(root))
+    return out
+
 
 try:
     import libcst as cst
@@ -39,8 +104,6 @@ SHEBANG_PREFIX: str = "#!"
 
 
 def setup_logger(verbose: bool = False) -> None:
-
-    from loguru import logger
 
     if HAS_LOGURU:
         logger.remove()
@@ -80,7 +143,6 @@ def parse_args() -> argparse.Namespace:
 
 
 def collect_python_files(paths: list[Path]) -> list[Path]:
-    from loguru import logger
 
     files: list[Path] = []
     for path in paths:
@@ -88,7 +150,7 @@ def collect_python_files(paths: list[Path]) -> list[Path]:
             if path.suffix == ".py" or _looks_like_python(path):
                 files.append(path)
         elif path.is_dir():
-            files.extend(path.rglob("*.py"))
+            files.extend(rglob(path, "*.py"))
         else:
             logger.warning(f"Path does not exist: {path}")
     return sorted(set(files))
@@ -256,7 +318,6 @@ class AstTransformer(ast_module.NodeTransformer):
 
 
 def strip_comments_ast(source: str, options: argparse.Namespace) -> str:
-    from loguru import logger
 
     try:
         tree = ast_module.parse(source)
@@ -274,7 +335,6 @@ def strip_comments_ast(source: str, options: argparse.Namespace) -> str:
 
 
 def strip_comments_tree_sitter(source: str, options: argparse.Namespace) -> str:
-    from loguru import logger
 
     if not HAS_TREE_SITTER:
         msg = "tree-sitter is required for this backend. Install with: pip install tree-sitter"
@@ -284,7 +344,6 @@ def strip_comments_tree_sitter(source: str, options: argparse.Namespace) -> str:
 
 
 def validate_python_code(code: str) -> bool:
-    from loguru import logger
 
     try:
         ast_module.parse(code)
@@ -295,8 +354,6 @@ def validate_python_code(code: str) -> bool:
 
 
 def process_file(file_path: Path, options: argparse.Namespace) -> tuple[Path, bool, str]:
-    from dh import atomic_write
-    from loguru import logger
 
     try:
         logger.debug(f"Processing: {file_path}")
@@ -326,9 +383,6 @@ def process_file(file_path: Path, options: argparse.Namespace) -> tuple[Path, bo
 
 
 def main() -> None:
-
-    from dh import MAX_WORKERS
-    from loguru import logger
 
     args = parse_args()
     setup_logger(args.verbose)

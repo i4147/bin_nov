@@ -7,14 +7,14 @@ Reflow long lines in Python module docstrings or plain text files.
 """
 
 from __future__ import annotations
-
 import argparse
 import ast
 import os
+from pathlib import Path
 import re
 import tempfile
-from pathlib import Path
 from typing import Callable
+
 
 MAX_LINE: int = 80
 SKIP_DIRS: frozenset[str] = frozenset({

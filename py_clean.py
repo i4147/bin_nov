@@ -21,25 +21,28 @@ Command-line script:
 """
 
 from __future__ import annotations
-
 import argparse
+from collections import deque
+from collections.abc import Set as AbstractSet
+from dataclasses import dataclass, field
 import difflib
 import fnmatch
 import io
 import multiprocessing
 import os
+from pathlib import Path
 import re
 import shutil
 import signal
 import sys
 import tokenize
-from collections import deque
-from collections.abc import Set as AbstractSet
-from dataclasses import dataclass, field
-from pathlib import Path
 from typing import TYPE_CHECKING, Any, Callable, Iterable, Optional, Sequence
 
+from dh import atomic_write
 import libcst as cst
+from libcst.helpers import get_full_name_for_node
+from loguru import logger
+
 
 SUPPORTED_EXT = frozenset({".py", ".pyw"})
 IGNORE_FILENAME: str = ".ignore"
@@ -313,7 +316,6 @@ class TypingImportCleaner(BaseTransformer):
 
     @staticmethod
     def _bound_name(alias: cst.ImportAlias) -> str:
-        from libcst.helpers import get_full_name_for_node
 
         if alias.asname is not None and isinstance(alias.asname.name, cst.Name):
             return alias.asname.name.value
@@ -347,7 +349,6 @@ class TypingImportCleaner(BaseTransformer):
     def leave_Import(
         self, original_node: cst.Import, updated_node: cst.Import
     ) -> cst.BaseSmallStatement | cst.RemovalSentinel:
-        from libcst.helpers import get_full_name_for_node
 
         filtered = []
         for alias in updated_node.names:
@@ -464,8 +465,6 @@ def init_worker(config: Config, run_options: RunOptions) -> None:
 
 def process_file(path_str: str) -> FileResult:
 
-    from dh import atomic_write
-
     ctx = _worker_context
     if ctx is None:
         return FileResult(path_str, "error", message="worker not initialised")
@@ -558,7 +557,6 @@ class IgnoreMatcher:
 
 
 def read_ignore_file(path: Path) -> list[str]:
-    from loguru import logger
 
     try:
         return path.read_text(encoding="utf-8").splitlines()
@@ -570,7 +568,6 @@ def read_ignore_file(path: Path) -> list[str]:
 
 
 def find_files(paths: Sequence[Path], extra_ignore: Sequence[str], ignore_file_path: Optional[Path]) -> list[str]:
-    from loguru import logger
 
     seen: set[Path] = set()
     collected: list[str] = []
@@ -760,8 +757,6 @@ def parse_args(args: Optional[Sequence[str]] = None) -> argparse.Namespace:
 
 def setup_logger(verbose: bool) -> None:
 
-    from loguru import logger
-
     logger.remove()
     logger.add(
         sys.stderr,
@@ -772,8 +767,6 @@ def setup_logger(verbose: bool) -> None:
 
 
 def main(args: Optional[Sequence[str]] = None) -> int:
-
-    from loguru import logger
 
     if sys.version_info < PYTHON_VERSION:
         print("pyclean requires Python 3.12 or newer", file=sys.stderr)
@@ -802,8 +795,6 @@ def main(args: Optional[Sequence[str]] = None) -> int:
     show_diff = parsed_args.diff or parsed_args.dry_run
 
     def on_result(res: FileResult) -> None:
-
-        from loguru import logger
 
         stats.add(res)
         if res.status == "error":

@@ -21,13 +21,26 @@ Command-line script:
 """
 
 from __future__ import annotations
-
 import argparse
 import curses
 import os
-import sys
 from pathlib import Path
+import sys
 from typing import TYPE_CHECKING, Any, Sequence
+
+from dh import atomic_write
+from prompt_toolkit import Application
+from prompt_toolkit.buffer import Buffer
+from prompt_toolkit.document import Document
+from prompt_toolkit.key_binding import KeyBindings
+from prompt_toolkit.layout import Dimension, HSplit, Layout, Window
+from prompt_toolkit.layout.controls import BufferControl, FormattedTextControl
+from rich.text import Text
+from textual.app import App
+from textual.binding import Binding
+from textual.widgets import Static, TextArea
+import urwid
+
 
 try:
     from faprint import format_persian
@@ -56,7 +69,6 @@ def around(s: str, pos: int, n: int = CTX):
 
 
 def run_urwid(text: str):
-    import urwid
 
     pv = urwid.Text(around(text, 0))
 
@@ -159,12 +171,6 @@ def run_curses(text: str) -> str | None:
 
 
 def run_prompt_toolkit(text: str):
-    from prompt_toolkit import Application
-    from prompt_toolkit.buffer import Buffer
-    from prompt_toolkit.document import Document
-    from prompt_toolkit.key_binding import KeyBindings
-    from prompt_toolkit.layout import Dimension, HSplit, Layout, Window
-    from prompt_toolkit.layout.controls import BufferControl, FormattedTextControl
 
     buf = Buffer(multiline=True, document=Document(text, 0))
     edit = Window(BufferControl(buf), wrap_lines=True, height=Dimension(weight=2))
@@ -183,10 +189,6 @@ def run_prompt_toolkit(text: str):
 
 
 def run_textual(text: str) -> str:
-    from rich.text import Text
-    from textual.app import App
-    from textual.binding import Binding
-    from textual.widgets import Static, TextArea
 
     class FaEdit(App):
         CSS = "TextArea{height:2fr} #pv{height:1fr;border-top:solid gray}"
@@ -225,8 +227,6 @@ BACKENDS: dict[str, Any] = {
 
 
 def main() -> None:
-
-    from dh import atomic_write
 
     ap = argparse.ArgumentParser(description="Edit Persian text with live faprint preview (Ctrl+Q saves & quits)")
     ap.add_argument("file")

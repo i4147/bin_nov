@@ -12,15 +12,14 @@ Examples:
 """
 
 from __future__ import annotations
-
 import json
-import sys
 from pathlib import Path
+import sys
+
+from dh import atomic_write
 
 
 def main() -> None:
-
-    from dh import atomic_write
 
     if len(sys.argv) < 2:
         msg = f"Usage: python {Path(sys.argv[0]).name} input.json"

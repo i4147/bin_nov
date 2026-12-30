@@ -10,12 +10,11 @@ extracted fields.
 """
 
 from __future__ import annotations
-
 import configparser
+from email.parser import HeaderParser
 import glob
 import os
 import pprint
-from email.parser import HeaderParser
 
 
 def generate_setup(base_dir: str = ".") -> None:

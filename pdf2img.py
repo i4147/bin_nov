@@ -1,10 +1,72 @@
 #!/data/data/com.termux/files/usr/bin/env python
 from __future__ import annotations
-
-import shutil
+from fnmatch import fnmatchcase
+import os
 from pathlib import Path
+import shutil
 
 from pdf2image import convert_from_path
+
+
+_RGLIB_SKIP_DIRS = {
+    ".git",
+    ".hg",
+    ".svn",
+    "__pycache__",
+    ".mypy_cache",
+    ".pytest_cache",
+    ".ruff_cache",
+    ".tox",
+    ".nox",
+    ".venv",
+    "venv",
+    "env",
+    ".env",
+    "node_modules",
+    "site-packages",
+    "dist",
+    "build",
+    "target",
+    ".idea",
+    ".vscode",
+    ".cache",
+    "__pypackages__",
+    ".gradle",
+}
+
+
+def rglob(root, pattern="*", skip_dirs=None):
+    """Path.rglob replacement built on os.scandir.
+
+    Recursively matches `pattern` (fnmatch syntax) below `root`, skipping
+    symlinked files and directories and common heavy directories (.git,
+    __pycache__, node_modules, venvs, caches, ...). Never follows symlinks.
+    """
+    if skip_dirs is None:
+        skip_dirs = _RGLIB_SKIP_DIRS
+    root = Path(root)
+    if "/" in pattern:
+        # slashed patterns: delegate to pathlib (rare; equivalent semantics)
+        return root.rglob(pattern)
+    out = []
+
+    def _walk(base):
+        try:
+            with os.scandir(base) as it:
+                entries = list(it)
+        except OSError:
+            return
+        for entry in entries:
+            if entry.is_symlink():
+                continue
+            if entry.is_dir(follow_symlinks=False) and entry.name not in skip_dirs:
+                _walk(entry.path)
+            if fnmatchcase(entry.name, pattern):
+                out.append(Path(entry.path))
+
+    _walk(str(root))
+    return out
+
 
 POPPLER_PATH = None
 
@@ -49,7 +111,7 @@ def process_directory(start_dir: Path, output_base_dir: Path) -> None:
     print(f"Output will be saved in: {output_base_dir}")
     converted_count = 0
     failed_count = 0
-    for item in start_dir.rglob("*"):
+    for item in rglob(start_dir, "*"):
         if item.is_file() and item.suffix.lower() == ".pdf":
             if output_base_dir in item.parents:
                 print(f"Skipping PDF '{item.name}' as it's within the output directory.")

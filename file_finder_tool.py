@@ -6,14 +6,16 @@ Find/list files by name pattern, prefix, extension, or script-ness. Analysis / d
 """
 
 from __future__ import annotations
-
 import argparse
-import fnmatch
-import sys
 from collections import Counter
 from collections.abc import Iterator, Sequence
+import fnmatch
 from pathlib import Path
+import sys
 from typing import TYPE_CHECKING
+
+from dh import fsz
+
 
 UNITS: tuple[str, ...] = ("B", "KB", "MB", "GB", "TB", "PB")
 
@@ -57,7 +59,6 @@ def name_matches(path: Path, name: str | None, prefix: str | None, glob: str | N
 
 def display(path: Path, root: Path, show_size: bool) -> str:
     """Format one result line (symlink target / size included on request)."""
-    from dh import fsz
 
     label: str = str(path.relative_to(root)) if root in path.parents or path.parent == root else str(path)
     extras: list[str] = []
@@ -100,8 +101,6 @@ def cmd_find(args: argparse.Namespace) -> int:
 
 def cmd_ext_stats(args: argparse.Namespace) -> int:
     """Count files (and total size) per extension, or for one extension."""
-
-    from dh import fsz
 
     root: Path = args.root
     counts: Counter[str] = Counter()

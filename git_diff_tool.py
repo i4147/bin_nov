@@ -38,15 +38,78 @@ Command-line script:
 """
 
 from __future__ import annotations
-
 import argparse
-import json
-import subprocess
-import sys
 from collections.abc import Sequence
 from concurrent.futures import ProcessPoolExecutor
+from fnmatch import fnmatchcase
+import json
+import os
 from pathlib import Path
+import subprocess
+import sys
 from typing import TYPE_CHECKING
+
+from dh import MAX_WORKERS, atomic_write
+
+
+_RGLIB_SKIP_DIRS = {
+    ".git",
+    ".hg",
+    ".svn",
+    "__pycache__",
+    ".mypy_cache",
+    ".pytest_cache",
+    ".ruff_cache",
+    ".tox",
+    ".nox",
+    ".venv",
+    "venv",
+    "env",
+    ".env",
+    "node_modules",
+    "site-packages",
+    "dist",
+    "build",
+    "target",
+    ".idea",
+    ".vscode",
+    ".cache",
+    "__pypackages__",
+    ".gradle",
+}
+
+
+def rglob(root, pattern="*", skip_dirs=None):
+    """Path.rglob replacement built on os.scandir.
+
+    Recursively matches `pattern` (fnmatch syntax) below `root`, skipping
+    symlinked files and directories and common heavy directories (.git,
+    __pycache__, node_modules, venvs, caches, ...). Never follows symlinks.
+    """
+    if skip_dirs is None:
+        skip_dirs = _RGLIB_SKIP_DIRS
+    root = Path(root)
+    if "/" in pattern:
+        # slashed patterns: delegate to pathlib (rare; equivalent semantics)
+        return root.rglob(pattern)
+    out = []
+
+    def _walk(base):
+        try:
+            with os.scandir(base) as it:
+                entries = list(it)
+        except OSError:
+            return
+        for entry in entries:
+            if entry.is_symlink():
+                continue
+            if entry.is_dir(follow_symlinks=False) and entry.name not in skip_dirs:
+                _walk(entry.path)
+            if fnmatchcase(entry.name, pattern):
+                out.append(Path(entry.path))
+
+    _walk(str(root))
+    return out
 
 
 def run_git(repo: Path, *git_args: str) -> str:
@@ -103,8 +166,6 @@ def file_stats(repo: Path, older: str, newer: str) -> list[dict[str, object]]:
 
 def cmd_diff(args: argparse.Namespace) -> int:
 
-    from dh import atomic_write
-
     repo: Path = args.repo
     try:
         older, newer = (args.older, args.newer) if args.older and args.newer else last_two_commits(repo)
@@ -130,7 +191,7 @@ def cmd_diff(args: argparse.Namespace) -> int:
 def find_repos(root: Path) -> list[Path]:
 
     repos: list[Path] = []
-    for git_dir in root.rglob(".git"):
+    for git_dir in rglob(root, ".git"):
         repos.append(git_dir.parent)
     return sorted(set(repos))
 
@@ -153,8 +214,6 @@ def repo_status(repo: Path) -> dict[str, object]:
 
 def cmd_status(args: argparse.Namespace) -> int:
 
-    from dh import MAX_WORKERS
-
     repos: list[Path] = find_repos(args.root)
     if not repos:
         print(f"No git repositories under {args.root}")
@@ -174,8 +233,6 @@ def cmd_status(args: argparse.Namespace) -> int:
 
 
 def cmd_added_files(args: argparse.Namespace) -> int:
-
-    from dh import atomic_write
 
     out: str | None = try_git(args.repo, "log", "--diff-filter=A", "--name-only", "--pretty=format:COMMIT %h")
     if out is None:

@@ -1,12 +1,13 @@
 #!/data/data/com.termux/files/usr/bin/env python
 import base64
+from collections.abc import Iterable
 import hashlib
+from pathlib import Path
 import re
 import sys
-from collections.abc import Iterable
-from pathlib import Path
 
 from dh import MIME2EXT, get_nobinary
+
 
 OUTPUT_DIR = Path("extracted_base64")
 DATA_URL_RE = re.compile("data:(?P<mime>[-\\w.+/]+);base64,(?P<data>[A-Za-z0-9+/=\\s]+)", re.IGNORECASE)

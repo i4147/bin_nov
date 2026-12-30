@@ -13,12 +13,13 @@ Usage:
 """
 
 import multiprocessing as mp
+from pathlib import Path
 import signal
 import sys
-from pathlib import Path
 from urllib.parse import unquote, urlparse
 
 import pycurl
+
 
 WORKERS = 8
 OUTPUT_DIR = Path("downloads")

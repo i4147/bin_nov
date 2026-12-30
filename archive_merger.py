@@ -24,12 +24,13 @@ Command-line script:
 """
 
 from __future__ import annotations
-
 import argparse
 import multiprocessing as mp
+from pathlib import Path
 import shutil
 import tarfile
-from pathlib import Path
+
+from dh import MAX_WORKERS
 
 
 def compress_tar(folder: Path, output: Path | None = None, cleanup: bool = False) -> bool:
@@ -87,8 +88,6 @@ def _remove_items_fast(items: list[Path], num_workers: int) -> None:
 
 
 def main() -> int:
-
-    from dh import MAX_WORKERS
 
     parser = argparse.ArgumentParser(description="Archive creation and cleanup tool")
     subparsers = parser.add_subparsers(dest="mode", required=True)

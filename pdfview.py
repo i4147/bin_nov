@@ -5,9 +5,13 @@
 """
 
 from __future__ import annotations
-
 import argparse
+from concurrent.futures import ProcessPoolExecutor
+from dataclasses import dataclass
+from fnmatch import fnmatchcase
+from io import StringIO
 import os
+from pathlib import Path
 import shutil
 import subprocess
 import sys
@@ -15,13 +19,75 @@ import tempfile
 import termios
 import textwrap
 import tty
-from concurrent.futures import ProcessPoolExecutor
-from dataclasses import dataclass
-from io import StringIO
-from pathlib import Path
 from typing import Iterable, Iterator, Sequence
 
+import fitz
 from loguru import logger
+from pdfminer.high_level import extract_text_to_fp
+from pdfminer.layout import LAParams
+from pdfminer.pdfpage import PDFPage
+from pypdf import PdfReader
+
+
+_RGLIB_SKIP_DIRS = {
+    ".git",
+    ".hg",
+    ".svn",
+    "__pycache__",
+    ".mypy_cache",
+    ".pytest_cache",
+    ".ruff_cache",
+    ".tox",
+    ".nox",
+    ".venv",
+    "venv",
+    "env",
+    ".env",
+    "node_modules",
+    "site-packages",
+    "dist",
+    "build",
+    "target",
+    ".idea",
+    ".vscode",
+    ".cache",
+    "__pypackages__",
+    ".gradle",
+}
+
+
+def rglob(root, pattern="*", skip_dirs=None):
+    """Path.rglob replacement built on os.scandir.
+
+    Recursively matches `pattern` (fnmatch syntax) below `root`, skipping
+    symlinked files and directories and common heavy directories (.git,
+    __pycache__, node_modules, venvs, caches, ...). Never follows symlinks.
+    """
+    if skip_dirs is None:
+        skip_dirs = _RGLIB_SKIP_DIRS
+    root = Path(root)
+    if "/" in pattern:
+        # slashed patterns: delegate to pathlib (rare; equivalent semantics)
+        return root.rglob(pattern)
+    out = []
+
+    def _walk(base):
+        try:
+            with os.scandir(base) as it:
+                entries = list(it)
+        except OSError:
+            return
+        for entry in entries:
+            if entry.is_symlink():
+                continue
+            if entry.is_dir(follow_symlinks=False) and entry.name not in skip_dirs:
+                _walk(entry.path)
+            if fnmatchcase(entry.name, pattern):
+                out.append(Path(entry.path))
+
+    _walk(str(root))
+    return out
+
 
 WORKERS: int = 8
 PDF_SUFFIXES: frozenset[str] = frozenset({".pdf"})
@@ -113,7 +179,7 @@ def unique_paths(paths: Iterable[Path]) -> Iterator[Path]:
             logger.warning("Ignoring missing or unsupported path: {}", path)
             continue
 
-        iterator: Iterable[Path] = path.rglob("*")
+        iterator: Iterable[Path] = rglob(path, "*")
         for child in iterator:
             if child.is_symlink():
                 continue
@@ -219,7 +285,6 @@ def resolve_backend(requested: str) -> str:
 
 
 def page_count_pdfminer(path: Path) -> int:
-    from pdfminer.pdfpage import PDFPage
 
     with path.open("rb") as handle:
         count: int = sum(1 for _ in PDFPage.get_pages(handle))
@@ -227,14 +292,12 @@ def page_count_pdfminer(path: Path) -> int:
 
 
 def page_count_pypdf(path: Path) -> int:
-    from pypdf import PdfReader
 
     reader: PdfReader = PdfReader(str(path), strict=False)
     return len(reader.pages)
 
 
 def page_count_pymupdf(path: Path) -> int:
-    import fitz
 
     document = fitz.open(str(path))
     try:
@@ -275,10 +338,6 @@ def get_page_count(path: Path, backend: str) -> int:
 
 def extract_pdfminer_page(path: Path, page_number: int) -> str:
 
-    from pdfminer.high_level import extract_text_to_fp
-    from pdfminer.layout import LAParams
-    from pdfminer.pdfpage import PDFPage
-
     output: StringIO = StringIO()
 
     with path.open("rb") as handle:
@@ -289,7 +348,6 @@ def extract_pdfminer_page(path: Path, page_number: int) -> str:
 
 
 def extract_pypdf_page(path: Path, page_number: int) -> str:
-    from pypdf import PdfReader
 
     reader: PdfReader = PdfReader(str(path), strict=False)
     page = reader.pages[page_number - 1]
@@ -297,7 +355,6 @@ def extract_pypdf_page(path: Path, page_number: int) -> str:
 
 
 def extract_pymupdf_page(path: Path, page_number: int) -> str:
-    import fitz
 
     document = fitz.open(str(path))
     try:

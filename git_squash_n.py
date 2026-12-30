@@ -21,14 +21,17 @@ Command-line script:
 """
 
 from __future__ import annotations
-
 import argparse
+from datetime import datetime, timezone
 import json
+from pathlib import Path
 import subprocess
 import sys
-from datetime import datetime, timezone
-from pathlib import Path
 from typing import TYPE_CHECKING, Any, Sequence
+
+import dulwich
+import git as gitpy
+import pygit2
 
 
 def run(
@@ -217,24 +220,18 @@ class GenericBackend(Backend):
         self._available = {}
         if name == "gitpython":
             try:
-                import git as gitpy
-
                 self.gitpy = gitpy
                 self._available["gitpython"] = True
             except Exception:
                 self._available["gitpython"] = False
         elif name in {"libgit2", "pygit2"}:
             try:
-                import pygit2
-
                 self.pygit2 = pygit2
                 self._available["pygit2"] = True
             except Exception:
                 self._available["pygit2"] = False
         elif name == "dulwich":
             try:
-                import dulwich
-
                 self.dulwich = dulwich
                 self._available["dulwich"] = True
             except Exception:

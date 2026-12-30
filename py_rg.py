@@ -21,23 +21,24 @@ Command-line script:
 """
 
 from __future__ import annotations
-
 import argparse
 import bisect
-import fnmatch
-import json
-import os
-import re
-import sys
-import time
 from collections.abc import Iterator
 from concurrent.futures import ProcessPoolExecutor, as_completed
 from dataclasses import dataclass, field
+import fnmatch
+import json
+import os
 from pathlib import Path
+import re
+import sys
+import time
 from typing import TYPE_CHECKING, Any, TextIO
 from zlib import crc32
 
+from dh import MAX_WORKERS, SKIP_DIRS, is_binary
 from loguru import logger
+
 
 logger.remove()
 log_path = Path.home() / "tmp" / "apps" / "pyrg.log"
@@ -292,8 +293,6 @@ def _walk_dir(
     ignore_matcher: IgnoreMatcher | None,
     search_hidden: bool,
 ) -> Iterator[Path]:
-
-    from dh import SKIP_DIRS
 
     seen: set[tuple[int, int]] = set()
     stack: list[tuple[Path, int]] = [(root, 0)]
@@ -608,8 +607,6 @@ def _replace_spans(line: str, spans: list[tuple[int, int]], template: str) -> tu
 
 def worker(job: dict[str, Any]) -> FileResult:
 
-    from dh import is_binary
-
     path_str: str = job["path"]
     cwd_str: str = job["cwd"]
     regex_pattern = job["regex"]
@@ -864,8 +861,6 @@ def _search_quiet(
     files: list[Path], cwd: Path, regex_pattern: str | None, fixed: str, args: argparse.Namespace
 ) -> bool:
 
-    from dh import MAX_WORKERS
-
     jobs = [
         {
             "path": str(p),
@@ -901,8 +896,6 @@ def _search_quiet(
 
 
 def main(argv: list[str] | None = None) -> int:
-
-    from dh import MAX_WORKERS
 
     cwd = Path.cwd()
     args = build_argparser().parse_args(argv)

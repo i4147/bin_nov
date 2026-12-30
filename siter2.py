@@ -6,19 +6,83 @@ Build wheel files from the site-packages of a virtual environment.
 """
 
 from __future__ import annotations
-
 import argparse
 import base64
 import csv
+from fnmatch import fnmatchcase
 import hashlib
+from multiprocessing import cpu_count
+import os
+from pathlib import Path
 import platform
 import shutil
 import sys
 import tempfile
-import zipfile
-from multiprocessing import cpu_count
-from pathlib import Path
 from typing import TYPE_CHECKING, Any, Optional
+import zipfile
+
+from dh import MAX_WORKERS
+
+
+_RGLIB_SKIP_DIRS = {
+    ".git",
+    ".hg",
+    ".svn",
+    "__pycache__",
+    ".mypy_cache",
+    ".pytest_cache",
+    ".ruff_cache",
+    ".tox",
+    ".nox",
+    ".venv",
+    "venv",
+    "env",
+    ".env",
+    "node_modules",
+    "site-packages",
+    "dist",
+    "build",
+    "target",
+    ".idea",
+    ".vscode",
+    ".cache",
+    "__pypackages__",
+    ".gradle",
+}
+
+
+def rglob(root, pattern="*", skip_dirs=None):
+    """Path.rglob replacement built on os.scandir.
+
+    Recursively matches `pattern` (fnmatch syntax) below `root`, skipping
+    symlinked files and directories and common heavy directories (.git,
+    __pycache__, node_modules, venvs, caches, ...). Never follows symlinks.
+    """
+    if skip_dirs is None:
+        skip_dirs = _RGLIB_SKIP_DIRS
+    root = Path(root)
+    if "/" in pattern:
+        # slashed patterns: delegate to pathlib (rare; equivalent semantics)
+        return root.rglob(pattern)
+    out = []
+
+    def _walk(base):
+        try:
+            with os.scandir(base) as it:
+                entries = list(it)
+        except OSError:
+            return
+        for entry in entries:
+            if entry.is_symlink():
+                continue
+            if entry.is_dir(follow_symlinks=False) and entry.name not in skip_dirs:
+                _walk(entry.path)
+            if fnmatchcase(entry.name, pattern):
+                out.append(Path(entry.path))
+
+    _walk(str(root))
+    return out
+
 
 try:
     from packaging.tags import Tag, sys_tags
@@ -131,7 +195,7 @@ class WheelBuilder:
             return []
         data_files: list[tuple[Path, str]] = []
         pkg_normalized = package_name.lower().replace("-", "_")
-        for item in self.share_dir.rglob("*"):
+        for item in rglob(self.share_dir, "*"):
             if not item.is_file():
                 continue
             if any(pkg_normalized in p.name.lower() for p in item.parents):
@@ -261,7 +325,7 @@ class WheelBuilder:
                     writer.writerows(new_record)
                     writer.writerow([str(record_file.relative_to(tmp_path)), "", ""])
                 with zipfile.ZipFile(wheel_path, "w", compression=zipfile.ZIP_DEFLATED) as zf:
-                    for file_path in tmp_path.rglob("*"):
+                    for file_path in rglob(tmp_path, "*"):
                         if file_path.is_file():
                             arcname = file_path.relative_to(tmp_path)
                             zf.write(file_path, arcname)
@@ -284,8 +348,6 @@ class WheelBuilder:
 
 
 def main() -> int:
-
-    from dh import MAX_WORKERS
 
     parser = argparse.ArgumentParser(description="Build wheel packages from a virtual environment's site-packages.")
     parser.add_argument("site_packages", type=Path, help="Path to site-packages directory")

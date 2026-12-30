@@ -1,12 +1,11 @@
 #!/data/data/com.termux/files/usr/bin/env python
 from __future__ import annotations
-
 import io
 import keyword
+from pathlib import Path
 import re
 import sys
 import tokenize
-from pathlib import Path
 
 from dh import get_pyfiles, mpf
 

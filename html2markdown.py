@@ -38,18 +38,90 @@ Command-line script:
 """
 
 from __future__ import annotations
-
 import argparse
+import asyncio
+from collections.abc import Sequence
+from concurrent.futures import ProcessPoolExecutor
+from fnmatch import fnmatchcase
 import html.parser
 import importlib.util
+import os
+from pathlib import Path
 import re
 import subprocess
 import sys
-import urllib.request
-from collections.abc import Sequence
-from concurrent.futures import ProcessPoolExecutor
-from pathlib import Path
 from typing import TYPE_CHECKING
+import urllib.request
+
+from bs4 import BeautifulSoup
+from dh import MAX_WORKERS, atomic_write
+import html2text
+from html_to_markdown import Options, convert
+from markdownify import markdownify
+from pyppeteer import launch
+from readability import Document
+import trafilatura
+
+
+_RGLIB_SKIP_DIRS = {
+    ".git",
+    ".hg",
+    ".svn",
+    "__pycache__",
+    ".mypy_cache",
+    ".pytest_cache",
+    ".ruff_cache",
+    ".tox",
+    ".nox",
+    ".venv",
+    "venv",
+    "env",
+    ".env",
+    "node_modules",
+    "site-packages",
+    "dist",
+    "build",
+    "target",
+    ".idea",
+    ".vscode",
+    ".cache",
+    "__pypackages__",
+    ".gradle",
+}
+
+
+def rglob(root, pattern="*", skip_dirs=None):
+    """Path.rglob replacement built on os.scandir.
+
+    Recursively matches `pattern` (fnmatch syntax) below `root`, skipping
+    symlinked files and directories and common heavy directories (.git,
+    __pycache__, node_modules, venvs, caches, ...). Never follows symlinks.
+    """
+    if skip_dirs is None:
+        skip_dirs = _RGLIB_SKIP_DIRS
+    root = Path(root)
+    if "/" in pattern:
+        # slashed patterns: delegate to pathlib (rare; equivalent semantics)
+        return root.rglob(pattern)
+    out = []
+
+    def _walk(base):
+        try:
+            with os.scandir(base) as it:
+                entries = list(it)
+        except OSError:
+            return
+        for entry in entries:
+            if entry.is_symlink():
+                continue
+            if entry.is_dir(follow_symlinks=False) and entry.name not in skip_dirs:
+                _walk(entry.path)
+            if fnmatchcase(entry.name, pattern):
+                out.append(Path(entry.path))
+
+    _walk(str(root))
+    return out
+
 
 HTML_SUFFIXES: frozenset[str] = frozenset({".html", ".htm", ".xhtml", ".xhtm"})
 SKIP_TAGS: frozenset[str] = frozenset({"script", "style", "noscript", "template", "head"})
@@ -149,7 +221,6 @@ def html_to_text(source: str, markdown: bool = False) -> str:
 
 
 def clean_with_soup(source: str, keep_forms: bool) -> str:
-    from bs4 import BeautifulSoup
 
     soup = BeautifulSoup(source, "html.parser")
     doomed: list[str] = ["script", "style", "nav", "footer", "aside", "iframe", "noscript"]
@@ -161,7 +232,6 @@ def clean_with_soup(source: str, keep_forms: bool) -> str:
 
 
 def main_content(source: str) -> str:
-    from readability import Document
 
     return str(Document(source).summary())
 
@@ -170,8 +240,6 @@ def convert_engine(source: str, engine: str, keep_forms: bool, only_main: bool, 
 
     body: str = main_content(source) if only_main else source
     if engine == "trafilatura":
-        import trafilatura
-
         result: str | None = trafilatura.extract(
             body,
             output_format="markdown",
@@ -182,8 +250,6 @@ def convert_engine(source: str, engine: str, keep_forms: bool, only_main: bool, 
         )
         return result or convert_engine(body, "markdownify", keep_forms, False, command, source_path)
     if engine == "html_to_markdown":
-        from html_to_markdown import Options, convert
-
         cleaned: str = clean_with_soup(body, keep_forms)
         options = Options(
             extract_headers=True,
@@ -194,8 +260,6 @@ def convert_engine(source: str, engine: str, keep_forms: bool, only_main: bool, 
         )
         return BLANK_RUN.sub("\n\n", str(convert(cleaned, options=options)))
     if engine == "html2text":
-        import html2text
-
         handler = html2text.HTML2Text()
         handler.ignore_links = False
         handler.ignore_images = False
@@ -203,8 +267,6 @@ def convert_engine(source: str, engine: str, keep_forms: bool, only_main: bool, 
         handler.body_width = 0
         return handler.handle(body)
     if engine == "markdownify":
-        from markdownify import markdownify
-
         return str(markdownify(body))
     if engine == "command":
         proc = subprocess.run([command, str(source_path)], capture_output=True, text=True, check=True)
@@ -234,8 +296,6 @@ def pick_engine(requested: str) -> str:
 
 def convert_one(job: tuple[Path, str, bool, bool, str, bool]) -> tuple[Path, bool, str]:
 
-    from dh import atomic_write
-
     path, engine, keep_forms, only_main, command, remove_original = job
     dest: Path = path.with_suffix(".md")
     if dest.exists():
@@ -262,14 +322,12 @@ def find_html(inputs: Sequence[Path], recursive: bool) -> list[Path]:
         if root.is_file():
             found.add(root)
         elif root.is_dir():
-            candidates = root.rglob("*") if recursive else root.iterdir()
+            candidates = rglob(root, "*") if recursive else root.iterdir()
             found.update(p for p in candidates if p.is_file() and p.suffix.lower() in HTML_SUFFIXES)
     return sorted(found)
 
 
 def run_batch(files: list[Path], engine: str, args: argparse.Namespace) -> int:
-
-    from dh import MAX_WORKERS
 
     jobs: list[tuple[Path, str, bool, bool, str, bool]] = [
         (p, engine, args.keep_forms, args.main_content, args.command, args.remove_original) for p in files
@@ -293,7 +351,6 @@ def cmd_to_md(args: argparse.Namespace) -> int:
 
 
 def cmd_to_text(args: argparse.Namespace) -> int:
-    from dh import atomic_write
 
     files: list[Path] = find_html(args.paths, args.recursive)
     count: int = 0
@@ -324,9 +381,7 @@ def cmd_fetch(args: argparse.Namespace) -> int:
 
     if args.render:
         try:
-            import asyncio
-
-            from pyppeteer import launch
+            pass
         except ImportError:
             print(
                 "Error: --render needs pyppeteer (pip install pyppeteer). Falling back to plain fetch.", file=sys.stderr
@@ -350,7 +405,6 @@ def cmd_fetch(args: argparse.Namespace) -> int:
 
 
 def write_fetch(args: argparse.Namespace, text: str) -> None:
-    from dh import atomic_write
 
     if args.output is not None:
         atomic_write(args.output, text, encoding="utf-8")

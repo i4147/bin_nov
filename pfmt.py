@@ -2,13 +2,13 @@
 
 import argparse
 import ast
+from dataclasses import dataclass
 import os
+from pathlib import Path
 import stat
 import sys
 import tempfile
 import tokenize
-from dataclasses import dataclass
-from pathlib import Path
 from typing import Iterable
 
 from codeutils import CodeFormatter

@@ -33,17 +33,31 @@ compile-css print-style.css --font-dir ./fonts
 """
 
 from __future__ import annotations
-
 import argparse
 import base64
+from html import escape
+from html.parser import HTMLParser
 import os
+from pathlib import Path
 import re
 import sys
 import tempfile
-from html import escape
-from html.parser import HTMLParser
-from pathlib import Path
 from typing import Any, Iterable, Optional, Sequence
+
+import cairosvg
+import chm
+import chm.chm as pychm
+import markdown
+from markdown2 import markdown
+from pygments import highlight
+from pygments.formatters import HtmlFormatter
+from pygments.lexers import TextLexer, get_lexer_by_name
+from reportlab.lib.enums import TA_CENTER
+from reportlab.lib.pagesizes import letter
+from reportlab.lib.styles import ParagraphStyle, getSampleStyleSheet
+from reportlab.lib.units import inch
+from reportlab.platypus import PageBreak, Paragraph, SimpleDocTemplate, Spacer
+from weasyprint import CSS, HTML
 
 
 def die(msg: str, code: int = 1) -> "None":
@@ -84,7 +98,6 @@ def render_pdf_from_html(
     css_strings: Sequence[str] = (),
     base_url: Optional[str] = None,
 ) -> None:
-    from weasyprint import CSS, HTML  # type: ignore
 
     sheets: list[Any] = []
     for f in css_files:
@@ -201,7 +214,7 @@ def cmd_svg(args: argparse.Namespace) -> int:
     inp = require_input(args.input, check_suffix=".svg")
     out = resolve_output(inp, args.output)
     try:
-        import cairosvg  # type: ignore
+        pass
     except ImportError:
         die("cairosvg is not installed (pip install cairosvg)")
     try:
@@ -282,7 +295,7 @@ def _clean_topic_html(raw: str) -> str:
 
 def _chm_weasyprint_extract(chm_path: Path) -> str:
     try:
-        import chm.chm as pychm  # type: ignore
+        pass
     except ImportError:
         die("pychm is required (pip install pychm); provides chm.chm")
 
@@ -390,18 +403,12 @@ def _strip_html_to_text(raw_html: str) -> str:
 
 def _chm_reportlab_convert(chm_path: Path, output: Path) -> None:
     try:
-        import chm  # type: ignore
+        pass
     except ImportError:
         die("the 'chm' package is required for --backend reportlab")
 
     try:
-        from reportlab.lib.enums import TA_CENTER  # type: ignore
-        from reportlab.lib.pagesizes import letter  # type: ignore
-        from reportlab.lib.styles import ParagraphStyle  # type: ignore
-        from reportlab.lib.styles import getSampleStyleSheet
-        from reportlab.lib.units import inch  # type: ignore
-        from reportlab.platypus import Paragraph  # type: ignore
-        from reportlab.platypus import PageBreak, SimpleDocTemplate, Spacer
+        pass
     except ImportError:
         die("reportlab is required for --backend reportlab")
 
@@ -552,17 +559,13 @@ _TOC_NAV = '\n<nav class="toc">\n<h1>Contents</h1>\n<ul></ul>\n</nav>\n'
 
 
 def _convert_markdown2(text: str, *, full_extras: bool, pygments: bool, toc: bool) -> str:
-    from markdown2 import markdown  # type: ignore
 
     extras = _MARKDOWN2_FULL_EXTRAS if full_extras else _MARKDOWN2_SIMPLE_EXTRAS
     html_text = markdown(text, extras=extras)
 
     if pygments:
         try:
-            from pygments import highlight  # type: ignore
-            from pygments.formatters import HtmlFormatter  # type: ignore
-            from pygments.lexers import TextLexer  # type: ignore
-            from pygments.lexers import get_lexer_by_name
+            pass
         except ImportError:
             warn("pygments not installed — skipping code highlighting")
             pygments = False
@@ -588,7 +591,7 @@ def _convert_markdown2(text: str, *, full_extras: bool, pygments: bool, toc: boo
 
 def _convert_markdown(text: str) -> str:
     try:
-        import markdown  # type: ignore
+        pass
     except ImportError:
         die("the 'markdown' package is required for --converter markdown")
     return markdown.markdown(text, extensions=["extra", "codehilite"])

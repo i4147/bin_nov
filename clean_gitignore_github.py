@@ -9,12 +9,13 @@ Usage:
 """
 
 from __future__ import annotations
-
 import argparse
+from pathlib import Path
 import shutil
 import sys
-from pathlib import Path
 from typing import TYPE_CHECKING, Iterator
+
+from dh import fsz, gsz
 
 
 def is_git_repo(folder: Path) -> bool:
@@ -58,8 +59,6 @@ def iter_targets(folder: Path, home: Path) -> Iterator[Path]:
 
 
 def main() -> int:
-
-    from dh import fsz, gsz
 
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[1])
     parser.add_argument(

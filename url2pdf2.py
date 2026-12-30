@@ -12,10 +12,11 @@ Examples:
 """
 
 from __future__ import annotations
-
 import re
 import sys
 from urllib.parse import urlparse
+
+import pdfkit
 
 
 def get_site_name(url: str) -> str:
@@ -28,8 +29,6 @@ def get_site_name(url: str) -> str:
 
 
 def main() -> None:
-
-    import pdfkit
 
     if len(sys.argv) < 2:
         print("Usage: python script.py <url>")

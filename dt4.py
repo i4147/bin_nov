@@ -1,20 +1,26 @@
 #!/data/data/com.termux/files/usr/bin/env python
 import argparse
+from concurrent.futures import ThreadPoolExecutor, as_completed
 import json
 import os
+from pathlib import Path
 import signal
 import sys
 import tempfile
-import time
-from concurrent.futures import ThreadPoolExecutor, as_completed
-from pathlib import Path
 from threading import Lock
+import time
 from typing import Callable, Dict, List, Optional, Tuple
 
-import loguru
 from deep_translator import GoogleTranslator
 from deep_translator.exceptions import NotValidPayload, TranslationNotFound
+import deepl
+from googletrans import Translator
+import loguru
 from loguru import logger
+from pygoogletranslation import Translator
+from translate import Translator
+import translators as ts
+
 
 # Constants
 DEFAULT_INPUT = "input.txt"
@@ -192,7 +198,7 @@ def make_deep_translator(source: str, target: str) -> Callable[[str], str]:
 
 def make_deepl_translator(source: str, target: str) -> Callable[[str], str]:
     try:
-        import deepl
+        pass
     except ImportError:
         raise ImportError("deepl package not installed")
 
@@ -216,7 +222,7 @@ def make_deepl_translator(source: str, target: str) -> Callable[[str], str]:
 
 def make_translate_translator(source: str, target: str) -> Callable[[str], str]:
     try:
-        from translate import Translator
+        pass
     except ImportError:
         raise ImportError("translate package not installed")
 
@@ -236,7 +242,7 @@ def make_translate_translator(source: str, target: str) -> Callable[[str], str]:
 
 def make_translators_bing_translator(source: str, target: str) -> Callable[[str], str]:
     try:
-        import translators as ts
+        pass
     except ImportError:
         raise ImportError("translators package not installed")
 
@@ -255,7 +261,7 @@ def make_translators_bing_translator(source: str, target: str) -> Callable[[str]
 
 def make_googletrans_translator(source: str, target: str) -> Callable[[str], str]:
     try:
-        from googletrans import Translator
+        pass
     except ImportError:
         raise ImportError("googletrans package not installed")
 
@@ -279,7 +285,7 @@ def make_googletrans_translator(source: str, target: str) -> Callable[[str], str
 
 def make_pygoogletranslation_translator(source: str, target: str) -> Callable[[str], str]:
     try:
-        from pygoogletranslation import Translator
+        pass
     except ImportError:
         raise ImportError("pygoogletranslation package not installed")
 

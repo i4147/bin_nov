@@ -1,12 +1,11 @@
 #!/data/data/com.termux/files/usr/bin/env python
 from __future__ import annotations
-
 import argparse
 import glob
+from multiprocessing import Pool, cpu_count
 import os
 import re
 import sys
-from multiprocessing import Pool, cpu_count
 
 import hunspell
 

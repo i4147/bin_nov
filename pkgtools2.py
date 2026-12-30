@@ -48,23 +48,25 @@ Command-line script:
 """
 
 from __future__ import annotations
-
 import argparse
+from concurrent.futures import ProcessPoolExecutor, as_completed
 import csv
+from datetime import datetime
 import hashlib
 import json
+from multiprocessing import Pool, freeze_support
 import os
+from pathlib import Path
 import re
 import shutil
 import subprocess
 import sys
-from concurrent.futures import ProcessPoolExecutor, as_completed
-from datetime import datetime
-from multiprocessing import Pool, freeze_support
-from pathlib import Path
 from typing import TYPE_CHECKING, Any, Iterable, Optional, Sequence
 
+import apt
+from dh import MAX_WORKERS, atomic_write, fsz
 from loguru import logger
+
 
 DEFAULT_CHUNK_SIZE: int = 8192
 DEFAULT_DEB_EXCLUDES = frozenset({
@@ -258,8 +260,6 @@ def check_package_missing_full(pkg: str, filter_mode: str, timeout: float) -> di
 
 def cmd_missing_files(args: argparse.Namespace) -> int:
 
-    from dh import MAX_WORKERS, atomic_write
-
     packages = get_dpkg_installed_packages()
     if not packages:
         print("No installed dpkg packages found.")
@@ -423,7 +423,6 @@ def load_keep_file(path: Path) -> set[str]:
 
 
 def save_keep_file(path: Path, keep: Iterable[str]) -> None:
-    from dh import atomic_write
 
     ensure_parent(path)
     entries = list(keep)
@@ -512,7 +511,6 @@ def cmd_orphan_pkgs_termux(args: argparse.Namespace) -> int:
 
 
 def cmd_list_installed_sizes(args: argparse.Namespace) -> int:
-    from dh import fsz
 
     try:
         result = run_cmd(["apt", "list", "--installed"], check=False)
@@ -553,8 +551,6 @@ def cmd_list_installed_sizes(args: argparse.Namespace) -> int:
 def _make_deb_one(pkg: str, out_dir_str: str, log_path: str) -> bool:
 
     try:
-        import apt
-
         out_dir = Path(out_dir_str)
         out_dir.mkdir(parents=True, exist_ok=True)
         deb_path = out_dir / f"{pkg}.deb"
@@ -590,11 +586,8 @@ def _make_deb_one(pkg: str, out_dir_str: str, log_path: str) -> bool:
 
 def cmd_make_deb(args: argparse.Namespace) -> int:
 
-    from dh import MAX_WORKERS
-
     try:
-        import apt
-        from loguru import logger
+        pass
     except ImportError:
         msg = (
             "make-deb requires python-apt and loguru. Install with `apt install python3-apt` and `pip install loguru`."
@@ -693,8 +686,6 @@ def cmd_suggest_removals(args: argparse.Namespace) -> int:
 
 def cmd_save_deb_names(args: argparse.Namespace) -> int:
 
-    from dh import atomic_write
-
     try:
         result = run_cmd(["dpkg-query", "-f", "${binary:Package}\n", "-W"], check=True)
     except FileNotFoundError:
@@ -726,8 +717,6 @@ def _show_big_worker(pkg: str) -> tuple[str, int, bool]:
 
 def _save_package_json(path: str, payload: dict[str, Any]) -> bool:
 
-    from dh import atomic_write
-
     try:
         output_path = Path(path)
         ensure_parent(output_path)
@@ -739,8 +728,6 @@ def _save_package_json(path: str, payload: dict[str, Any]) -> bool:
 
 
 def cmd_show_big_packages(args: argparse.Namespace) -> int:
-
-    from dh import MAX_WORKERS, atomic_write, fsz
 
     threshold_bytes = int(args.threshold_mb * 1024 * 1024)
     print(f"🔍 Scanning ALL available packages larger than {args.threshold_mb}MB...")

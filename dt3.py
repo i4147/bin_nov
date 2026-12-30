@@ -1,23 +1,32 @@
 #!/data/data/com.termux/files/usr/bin/env python
 from __future__ import annotations
 import argparse
+from concurrent.futures import Future, ThreadPoolExecutor, as_completed
+from difflib import SequenceMatcher
 import hashlib
 import importlib.util
 import json
 import os
+from pathlib import Path
 import random
 import sys
+from tempfile import NamedTemporaryFile
 import threading
 import time
+from typing import Callable, Iterable, TypeAlias
 import urllib.error
 import urllib.parse
 import urllib.request
-from concurrent.futures import Future, ThreadPoolExecutor, as_completed
-from difflib import SequenceMatcher
-from pathlib import Path
-from tempfile import NamedTemporaryFile
-from typing import Callable, Iterable, TypeAlias
+
+import boto3
+from deep_translator import GoogleTranslator
+import deepl
+from googletrans import Translator as GoogleTransClient
 from loguru import logger
+from pygoogletranslation import Translator as PyGoogleClient
+from translate import Translator as TranslateClient
+import translators
+
 
 Translator: TypeAlias = Callable[[str], str]
 LANGUAGE_CODES: dict[str, str] = {
@@ -110,7 +119,6 @@ def _map_language(language: str, mapping: dict[str, str]) -> str:
 
 
 def _make_deep_translator(source: str, target: str) -> Translator:
-    from deep_translator import GoogleTranslator
 
     mapped_source = _map_language(source, LANGUAGE_CODES)
     mapped_target = _map_language(target, LANGUAGE_CODES)
@@ -126,7 +134,6 @@ def _make_deep_translator(source: str, target: str) -> Translator:
 
 
 def _make_deepl(source: str, target: str) -> Translator:
-    import deepl
 
     api_key = os.environ.get("DEEPL_API_KEY", "").strip()
     if not api_key:
@@ -148,7 +155,6 @@ def _make_deepl(source: str, target: str) -> Translator:
 
 
 def _make_translate(source: str, target: str) -> Translator:
-    from translate import Translator as TranslateClient
 
     mapped_source = _map_language(source, LANGUAGE_CODES)
     mapped_target = _map_language(target, LANGUAGE_CODES)
@@ -164,7 +170,6 @@ def _make_translate(source: str, target: str) -> Translator:
 
 
 def _make_translators_bing(source: str, target: str) -> Translator:
-    import translators
 
     mapped_source = _map_language(source, LANGUAGE_CODES)
     mapped_target = _map_language(target, LANGUAGE_CODES)
@@ -181,7 +186,6 @@ def _make_translators_bing(source: str, target: str) -> Translator:
 
 
 def _make_googletrans(source: str, target: str) -> Translator:
-    from googletrans import Translator as GoogleTransClient
 
     mapped_source = _map_language(source, GOOGLE_LANGUAGE_CODES)
     mapped_target = _map_language(target, GOOGLE_LANGUAGE_CODES)
@@ -199,7 +203,6 @@ def _make_googletrans(source: str, target: str) -> Translator:
 
 
 def _make_pygoogletranslation(source: str, target: str) -> Translator:
-    from pygoogletranslation import Translator as PyGoogleClient
 
     mapped_source = _map_language(source, GOOGLE_LANGUAGE_CODES)
     mapped_target = _map_language(target, GOOGLE_LANGUAGE_CODES)
@@ -219,7 +222,6 @@ def _make_pygoogletranslation(source: str, target: str) -> Translator:
 
 
 def _make_boto3(source: str, target: str) -> Translator:
-    import boto3
 
     mapped_source = _map_language(source, LANGUAGE_CODES)
     mapped_target = _map_language(target, LANGUAGE_CODES)

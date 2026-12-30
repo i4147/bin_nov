@@ -1,25 +1,89 @@
 #!/data/data/com.termux/files/usr/bin/env python
 from __future__ import annotations
-
 import argparse
 import ast
 import bz2
+from collections import defaultdict
+from fnmatch import fnmatchcase
 import gzip
 import hashlib
 import lzma
 import multiprocessing as mp
+import os
+from pathlib import Path
 import sys
 import tarfile
 import tempfile
 import zipfile
-from collections import defaultdict
-from pathlib import Path
 
 from loguru import logger
+from tree_sitter import Language
+import tspack
+
+
+_RGLIB_SKIP_DIRS = {
+    ".git",
+    ".hg",
+    ".svn",
+    "__pycache__",
+    ".mypy_cache",
+    ".pytest_cache",
+    ".ruff_cache",
+    ".tox",
+    ".nox",
+    ".venv",
+    "venv",
+    "env",
+    ".env",
+    "node_modules",
+    "site-packages",
+    "dist",
+    "build",
+    "target",
+    ".idea",
+    ".vscode",
+    ".cache",
+    "__pypackages__",
+    ".gradle",
+}
+
+
+def rglob(root, pattern="*", skip_dirs=None):
+    """Path.rglob replacement built on os.scandir.
+
+    Recursively matches `pattern` (fnmatch syntax) below `root`, skipping
+    symlinked files and directories and common heavy directories (.git,
+    __pycache__, node_modules, venvs, caches, ...). Never follows symlinks.
+    """
+    if skip_dirs is None:
+        skip_dirs = _RGLIB_SKIP_DIRS
+    root = Path(root)
+    if "/" in pattern:
+        # slashed patterns: delegate to pathlib (rare; equivalent semantics)
+        return root.rglob(pattern)
+    out = []
+
+    def _walk(base):
+        try:
+            with os.scandir(base) as it:
+                entries = list(it)
+        except OSError:
+            return
+        for entry in entries:
+            if entry.is_symlink():
+                continue
+            if entry.is_dir(follow_symlinks=False) and entry.name not in skip_dirs:
+                _walk(entry.path)
+            if fnmatchcase(entry.name, pattern):
+                out.append(Path(entry.path))
+
+    _walk(str(root))
+    return out
+
 
 try:
-    import tree_sitter_python
     from tree_sitter import Parser
+    import tree_sitter_python
 
     TREE_SITTER_AVAILABLE = True
 except Exception:
@@ -83,12 +147,8 @@ def extract_with_tree_sitter(code: str):
     objects = []
     try:
         try:
-            import tspack
-
             parser = tspack.get_parser("python")
         except (ImportError, LookupError):
-            from tree_sitter import Language
-
             parser = Parser()
             parser.language = Language(tree_sitter_python.language())
         tree = parser.parse(code.encode("utf-8"))
@@ -272,7 +332,7 @@ def collect_python_files(base: Path):
                         files.append(item)
                     elif is_supported_archive(item):
                         extracted_dir = extract_archive(item)
-                        for py_file in Path(extracted_dir).rglob("*.py"):
+                        for py_file in rglob(Path(extracted_dir), "*.py"):
                             files.append(py_file)
         except PermissionError:
             logger.warning(f"Permission denied: {p}")

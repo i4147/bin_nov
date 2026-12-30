@@ -21,18 +21,20 @@ Command-line script:
 """
 
 from __future__ import annotations
-
 import argparse
 import ast
 import json
 import os
+from pathlib import Path
 import re
 import subprocess
 import sys
+from typing import TYPE_CHECKING, Iterable, Iterator, Optional
 import urllib.error
 import urllib.request
-from pathlib import Path
-from typing import TYPE_CHECKING, Iterable, Iterator, Optional
+
+from dh import SKIP_DIRS
+
 
 try:
     STDLIB: set[str] = set(sys.stdlib_module_names)
@@ -398,8 +400,6 @@ def get_installed(pip_cmd: str = "pip3") -> tuple[list[str], set[str]]:
 
 def detect_local_modules(root: str) -> set[str]:
 
-    from dh import SKIP_DIRS
-
     local: set[str] = set()
     root_abs = Path(root).resolve()
     for dirpath, dirnames, filenames in os.walk(root_abs):
@@ -576,8 +576,6 @@ def write_requirements(out_path: str | Path, pkgs: list[dict[str, Optional[str]]
 
 
 def run_offline(args: argparse.Namespace) -> int:
-
-    from dh import SKIP_DIRS
 
     path = args.path or os.curdir
     known = load_offline_list(args.pypi_list)

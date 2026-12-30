@@ -6,13 +6,83 @@ Display images in the terminal as ANSI blocks or ASCII art. Analysis / deduplica
 """
 
 from __future__ import annotations
-
 import argparse
+from collections.abc import Sequence
+from fnmatch import fnmatchcase
+import io
+import os
+from pathlib import Path
 import shutil
 import sys
-from collections.abc import Sequence
-from pathlib import Path
 from typing import TYPE_CHECKING, Any
+
+from cairosvg import svg2png
+from PIL import (
+    Image,
+    Image as pil_image,
+    ImageColor,
+)
+
+
+_RGLIB_SKIP_DIRS = {
+    ".git",
+    ".hg",
+    ".svn",
+    "__pycache__",
+    ".mypy_cache",
+    ".pytest_cache",
+    ".ruff_cache",
+    ".tox",
+    ".nox",
+    ".venv",
+    "venv",
+    "env",
+    ".env",
+    "node_modules",
+    "site-packages",
+    "dist",
+    "build",
+    "target",
+    ".idea",
+    ".vscode",
+    ".cache",
+    "__pypackages__",
+    ".gradle",
+}
+
+
+def rglob(root, pattern="*", skip_dirs=None):
+    """Path.rglob replacement built on os.scandir.
+
+    Recursively matches `pattern` (fnmatch syntax) below `root`, skipping
+    symlinked files and directories and common heavy directories (.git,
+    __pycache__, node_modules, venvs, caches, ...). Never follows symlinks.
+    """
+    if skip_dirs is None:
+        skip_dirs = _RGLIB_SKIP_DIRS
+    root = Path(root)
+    if "/" in pattern:
+        # slashed patterns: delegate to pathlib (rare; equivalent semantics)
+        return root.rglob(pattern)
+    out = []
+
+    def _walk(base):
+        try:
+            with os.scandir(base) as it:
+                entries = list(it)
+        except OSError:
+            return
+        for entry in entries:
+            if entry.is_symlink():
+                continue
+            if entry.is_dir(follow_symlinks=False) and entry.name not in skip_dirs:
+                _walk(entry.path)
+            if fnmatchcase(entry.name, pattern):
+                out.append(Path(entry.path))
+
+    _walk(str(root))
+    return out
+
 
 IMAGE_SUFFIXES: frozenset[str] = frozenset({".png", ".jpg", ".jpeg", ".webp", ".bmp", ".gif", ".tiff", ".svg", ".ppm"})
 ASCII_RAMP: str = " .:-=+*#%@"
@@ -22,8 +92,6 @@ RESET: str = "\x1b[0m"
 def load_pillow() -> Any:
     """Import PIL.Image or exit with an install hint."""
     try:
-        from PIL import Image
-
         return Image
     except ImportError:
         msg = "Missing optional dependency: pip install Pillow"
@@ -35,10 +103,6 @@ def load_image(path: Path, dpi: int, bg_color: str | None) -> Any:
     Image = load_pillow()
     if path.suffix.lower() == ".svg":
         try:
-            import io
-
-            from cairosvg import svg2png
-
             png_bytes: bytes = svg2png(bytestring=path.read_bytes(), dpi=dpi) or b""
             image = Image.open(io.BytesIO(png_bytes))
         except ImportError:
@@ -48,9 +112,6 @@ def load_image(path: Path, dpi: int, bg_color: str | None) -> Any:
         image = Image.open(path)
     image = image.convert("RGBA")
     if bg_color:
-        from PIL import Image as pil_image
-        from PIL import ImageColor
-
         background = pil_image.new("RGBA", image.size, ImageColor.getcolor(bg_color, "RGBA"))
         image = pil_image.alpha_composite(background, image)
     return image.convert("RGB")
@@ -68,7 +129,6 @@ def fit_size(src_w: int, src_h: int, max_w: int, max_h: int | None, cell_aspect:
 
 def render_blocks(image: Any, max_w: int, max_h: int | None) -> str:
     """Truecolor half-block rendering (upper=fg, lower=bg per cell)."""
-    from PIL import Image as pil_image
 
     rgb = image.convert("RGB")
     width, rows = fit_size(rgb.width, rgb.height, max_w, max_h, cell_aspect=1.0)
@@ -87,7 +147,6 @@ def render_blocks(image: Any, max_w: int, max_h: int | None) -> str:
 
 def render_full_blocks(image: Any, max_w: int, max_h: int | None) -> str:
     """Two-spaces-per-pixel background-colour rendering."""
-    from PIL import Image as pil_image
 
     rgb = image.convert("RGB")
     width, height = fit_size(rgb.width, rgb.height, max(1, max_w // 2), max_h, cell_aspect=2.0)
@@ -105,7 +164,6 @@ def render_full_blocks(image: Any, max_w: int, max_h: int | None) -> str:
 
 def render_ascii(image: Any, max_w: int, max_h: int | None, invert: bool) -> str:
     """Grayscale-ramp ASCII rendering."""
-    from PIL import Image as pil_image
 
     gray = image.convert("L")
     width, height = fit_size(gray.width, gray.height, max_w, max_h, cell_aspect=2.1)
@@ -142,7 +200,7 @@ def find_images(inputs: Sequence[Path], recursive: bool) -> list[Path]:
         if root.is_file():
             found.append(root)
         elif root.is_dir():
-            candidates = root.rglob("*") if recursive else root.iterdir()
+            candidates = rglob(root, "*") if recursive else root.iterdir()
             found.extend(p for p in candidates if p.is_file() and p.suffix.lower() in IMAGE_SUFFIXES)
     return sorted(found)
 

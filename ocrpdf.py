@@ -12,25 +12,23 @@ Examples:
 """
 
 from __future__ import annotations
-
 import multiprocessing as mp
 from pathlib import Path
 from typing import TYPE_CHECKING, Optional
 
 import pymupdf
 
+
 _DOC: Optional[pymupdf.Document] = None
 
 
 def _init_worker(pdf_path: str) -> None:
-    import pymupdf
 
     global _DOC
     _DOC = pymupdf.open(pdf_path)
 
 
 def _ocr_page(page_num: int) -> str:
-    import pymupdf
 
     assert _DOC is not None
     page: pymupdf.Page = _DOC.load_page(page_num)
@@ -39,8 +37,6 @@ def _ocr_page(page_num: int) -> str:
 
 
 def extract_text(pdf_path: Path, workers: int = 4) -> str:
-
-    import pymupdf
 
     with pymupdf.open(str(pdf_path)) as doc:
         page_count: int = doc.page_count

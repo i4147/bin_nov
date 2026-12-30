@@ -12,10 +12,10 @@ date per package; delete the rest.
 """
 
 from __future__ import annotations
-
 import os
-import re
 from pathlib import Path
+import re
+
 
 WHL_DIRECTORY = Path(".")
 

@@ -11,14 +11,16 @@ Usage:
 """
 
 from __future__ import annotations
-
 import argparse
 import ast
 import io
+from pathlib import Path
 import re
 import sys
 import tokenize
-from pathlib import Path
+
+from dh import atomic_write
+
 
 _CLOSING: set[str] = {"return", "raise", "break", "continue", "pass"}
 _DEDENT_KW: set[str] = {"else", "elif", "except", "finally", "case"}
@@ -248,8 +250,6 @@ def reindent(src: str, unit: str = "    ") -> str:
 
 
 def main(argv: list[str] | None = None) -> int:
-
-    from dh import atomic_write
 
     ap = argparse.ArgumentParser(description="Heuristically restore lost indentation in Python.")
     ap.add_argument("input", type=Path, help="input .py file")

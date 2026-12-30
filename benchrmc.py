@@ -18,17 +18,16 @@ Command-line script:
 """
 
 from __future__ import annotations
-
 import argparse
+from pathlib import Path
 import shutil
 import tempfile
 import time
-from pathlib import Path
+
+import rmc3 as sc
 
 
 def main() -> int:
-
-    import rmc3 as sc
 
     parser = argparse.ArgumentParser()
     parser.add_argument("path", nargs="?", type=Path, default=Path.cwd())

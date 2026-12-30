@@ -1,13 +1,75 @@
 #!/data/data/com.termux/files/usr/bin/env python
 from __future__ import annotations
-
 import argparse
-import sys
+from fnmatch import fnmatchcase
 from multiprocessing import cpu_count
+import os
 from pathlib import Path
+import re
+import sys
 
 from bs4 import BeautifulSoup
 from html_to_markdown import Options, convert
+
+
+_RGLIB_SKIP_DIRS = {
+    ".git",
+    ".hg",
+    ".svn",
+    "__pycache__",
+    ".mypy_cache",
+    ".pytest_cache",
+    ".ruff_cache",
+    ".tox",
+    ".nox",
+    ".venv",
+    "venv",
+    "env",
+    ".env",
+    "node_modules",
+    "site-packages",
+    "dist",
+    "build",
+    "target",
+    ".idea",
+    ".vscode",
+    ".cache",
+    "__pypackages__",
+    ".gradle",
+}
+
+
+def rglob(root, pattern="*", skip_dirs=None):
+    """Path.rglob replacement built on os.scandir.
+
+    Recursively matches `pattern` (fnmatch syntax) below `root`, skipping
+    symlinked files and directories and common heavy directories (.git,
+    __pycache__, node_modules, venvs, caches, ...). Never follows symlinks.
+    """
+    if skip_dirs is None:
+        skip_dirs = _RGLIB_SKIP_DIRS
+    root = Path(root)
+    if "/" in pattern:
+        # slashed patterns: delegate to pathlib (rare; equivalent semantics)
+        return root.rglob(pattern)
+    out = []
+
+    def _walk(base):
+        try:
+            with os.scandir(base) as it:
+                entries = list(it)
+        except OSError:
+            return
+        for entry in entries:
+            if entry.is_symlink():
+                continue
+            if entry.is_dir(follow_symlinks=False) and entry.name not in skip_dirs:
+                _walk(entry.path)
+            if fnmatchcase(entry.name, pattern):
+                out.append(Path(entry.path))
+
+    _walk(str(root))
+    return out
 
 
 def clean_html(html_content: str) -> str:
@@ -42,7 +104,6 @@ def convert_html_to_md(html_file: Path, options: Options | None = None) -> tuple
             )
         markdown_content = convert(cleaned_html, options=options)
         markdown_content = "\n".join(line for line in markdown_content.split("\n") if line.strip() or line == "")
-        import re
 
         markdown_content = re.sub(r"\n{3,}", "\n\n", markdown_content)
         md_file = html_file.with_suffix(".md")
@@ -56,7 +117,7 @@ def convert_html_to_md(html_file: Path, options: Options | None = None) -> tuple
 
 def find_html_files(directory: Path, recursive: bool = True) -> list[Path]:
     if recursive:
-        html_files = list(directory.rglob("*.html")) + list(directory.rglob("*.htm"))
+        html_files = list(rglob(directory, "*.html")) + list(rglob(directory, "*.htm"))
     else:
         html_files = list(directory.glob("*.html")) + list(directory.glob("*.htm"))
     return sorted(html_files)

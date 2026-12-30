@@ -12,17 +12,81 @@ Examples:
 """
 
 from __future__ import annotations
-
 import contextlib
+from fnmatch import fnmatchcase
 import multiprocessing as mp
-import sys
+import os
 from pathlib import Path
+import sys
 from typing import TYPE_CHECKING, Iterable
+
+from dh import gsz
+import rarfile
+
+
+_RGLIB_SKIP_DIRS = {
+    ".git",
+    ".hg",
+    ".svn",
+    "__pycache__",
+    ".mypy_cache",
+    ".pytest_cache",
+    ".ruff_cache",
+    ".tox",
+    ".nox",
+    ".venv",
+    "venv",
+    "env",
+    ".env",
+    "node_modules",
+    "site-packages",
+    "dist",
+    "build",
+    "target",
+    ".idea",
+    ".vscode",
+    ".cache",
+    "__pypackages__",
+    ".gradle",
+}
+
+
+def rglob(root, pattern="*", skip_dirs=None):
+    """Path.rglob replacement built on os.scandir.
+
+    Recursively matches `pattern` (fnmatch syntax) below `root`, skipping
+    symlinked files and directories and common heavy directories (.git,
+    __pycache__, node_modules, venvs, caches, ...). Never follows symlinks.
+    """
+    if skip_dirs is None:
+        skip_dirs = _RGLIB_SKIP_DIRS
+    root = Path(root)
+    if "/" in pattern:
+        # slashed patterns: delegate to pathlib (rare; equivalent semantics)
+        return root.rglob(pattern)
+    out = []
+
+    def _walk(base):
+        try:
+            with os.scandir(base) as it:
+                entries = list(it)
+        except OSError:
+            return
+        for entry in entries:
+            if entry.is_symlink():
+                continue
+            if entry.is_dir(follow_symlinks=False) and entry.name not in skip_dirs:
+                _walk(entry.path)
+            if fnmatchcase(entry.name, pattern):
+                out.append(Path(entry.path))
+
+    _walk(str(root))
+    return out
 
 
 def find_rar_files(root: Path) -> list[Path]:
 
-    files = [p for p in root.rglob("*.rar") if p.is_file()]
+    files = [p for p in rglob(root, "*.rar") if p.is_file()]
     result: list[Path] = []
     for p in files:
         name = p.stem
@@ -46,9 +110,6 @@ def related_parts(rar_path: Path) -> list[Path]:
 
 
 def extract_one(rar_path: Path) -> tuple[Path, bool, str, int, int]:
-
-    import rarfile
-    from dh import gsz
 
     base = rar_path.stem.split(".part")[0]
     out_dir = rar_path.parent / base

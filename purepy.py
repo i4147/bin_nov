@@ -15,15 +15,15 @@ with loguru.
 """
 
 from __future__ import annotations
-
 import argparse
 from collections.abc import Sequence
 from multiprocessing.pool import AsyncResult, Pool
 from pathlib import Path
 from typing import Any, Final, TypeAlias
 
-import requests
 from loguru import logger
+import requests
+
 
 POOL_WORKERS: Final[int] = 8
 POOL_METHODS: Final[tuple[str, ...]] = ("map", "starmap", "imap_unordered", "apply_async")

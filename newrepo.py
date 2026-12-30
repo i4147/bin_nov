@@ -1,10 +1,16 @@
 #!/data/data/com.termux/files/usr/bin/env python
+from abc import ABC, abstractmethod
 import argparse
 import os
 import subprocess
+import subprocess as sp
 import sys
-from abc import ABC, abstractmethod
 from typing import List, Optional, Tuple
+
+import dulwich.repo
+import git
+from github import Github
+import pygit2
 
 
 class GitBackend(ABC):
@@ -120,8 +126,6 @@ class SubprocessBackend(GitBackend):
 class GitpythonBackend(GitBackend):
     def __init__(self):
         try:
-            import git
-
             self.git = git
         except ImportError:
             raise ImportError("GitPython not installed")
@@ -196,8 +200,6 @@ class GitpythonBackend(GitBackend):
 class LibGit2Backend(GitBackend):
     def __init__(self):
         try:
-            import pygit2
-
             self.pygit2 = pygit2
         except ImportError:
             raise ImportError("pygit2 not installed")
@@ -274,8 +276,6 @@ class LibGit2Backend(GitBackend):
 class DulwichBackend(GitBackend):
     def __init__(self):
         try:
-            import dulwich.repo
-
             self.dulwich = dulwich
         except ImportError:
             raise ImportError("dulwich not installed")
@@ -349,8 +349,6 @@ class DulwichBackend(GitBackend):
 class PyGithubBackend(GitBackend):
     def __init__(self):
         try:
-            from github import Github
-
             self.Github = Github
         except ImportError:
             raise ImportError("PyGithub not installed")
@@ -418,8 +416,6 @@ class TyperBackend(SubprocessBackend):
 class GhBackend(GitBackend):
     def __init__(self):
         try:
-            import subprocess as sp
-
             self.sp = sp
         except ImportError:
             raise ImportError("gh cli not installed")

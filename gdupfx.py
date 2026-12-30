@@ -21,17 +21,19 @@ Command-line script:
 """
 
 from __future__ import annotations
-
 import argparse
-import hashlib
-import os
-import sys
-import time
 from collections import defaultdict
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from dataclasses import dataclass, field
+import hashlib
+import os
 from pathlib import Path
+import sys
+import time
 from typing import TYPE_CHECKING, Optional
+
+from dh import MAX_WORKERS, SKIP_DIRS, fsz
+
 
 try:
     import xxhash
@@ -87,8 +89,6 @@ class Finder:
     dup_size: int = 0
 
     def scan_and_find_duplicates(self) -> list[str]:
-
-        from dh import MAX_WORKERS, SKIP_DIRS
 
         target_path = self.path.expanduser().resolve()
         file_sizes: dict[int, list[str]] = defaultdict(list)
@@ -160,7 +160,6 @@ class Finder:
         return all_full_candidates
 
     def print_summary(self) -> None:
-        from dh import fsz
 
         print("\n=== Scan Complete ===")
         print(f"Total files scanned: {self.total_files_count} ({fsz(self.total_files_size)})")
@@ -205,8 +204,6 @@ class Finder:
             print(f"\n[REMOVAL COMPLETE] Successfully deleted {removed_count} duplicate file(s).")
 
     def run_benchmark(self, candidate_files: list[str]) -> None:
-
-        from dh import MAX_WORKERS, fsz
 
         sample_files = candidate_files
         if not sample_files:

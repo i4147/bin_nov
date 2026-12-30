@@ -11,14 +11,15 @@ Logging via loguru.
 """
 
 import json
-import time
 from multiprocessing import Pool
 from multiprocessing.pool import AsyncResult
 from pathlib import Path
+import time
 from typing import Final, TypedDict
 
 from deep_translator import GoogleTranslator  # type: ignore[import-untyped]
 from loguru import logger
+
 
 CHUNK_SIZE: Final[int] = 4500
 MAX_WORKERS: Final[int] = 8

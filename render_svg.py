@@ -12,15 +12,14 @@ Examples:
 """
 
 from __future__ import annotations
-
 import base64
-import sys
 from pathlib import Path
+import sys
+
+from dh import atomic_write
 
 
 def render_to_html(input_path_str: str) -> None:
-
-    from dh import atomic_write
 
     input_path = Path(input_path_str).resolve()
     if not input_path.is_file():

@@ -14,17 +14,19 @@ Pipfile with regular-expression based transformations.
 """
 
 from __future__ import annotations
-
 import argparse
 import ast
+from collections.abc import Callable, Iterable, Iterator, Sequence
 import difflib
 import json
 import os
+from pathlib import Path
 import re
 import sys
-from collections.abc import Callable, Iterable, Iterator, Sequence
-from pathlib import Path
 from typing import TYPE_CHECKING, Any, NamedTuple, TypedDict
+
+from dh import SKIP_DIRS, atomic_write
+
 
 try:
     import tomlkit
@@ -102,8 +104,6 @@ def load_info(path: Path) -> Info:
 
 def _emit(path: Path, plan: Plan, *, dry_run: bool, show_diff: bool, check: bool, quiet: bool) -> bool:
     """Write ``plan`` or preview it. Returns ``True`` when a change is pending."""
-
-    from dh import atomic_write
 
     if plan.new == plan.original:
         return False
@@ -469,8 +469,6 @@ def build_transformations(info: Info) -> dict[str, list[Transform]]:
 
 def find_target_files(root: Path, extra: Iterable[str] = ()) -> Iterator[Path]:
     """Yield all target files under ``root``, pruning ``SKIP_DIRS``."""
-
-    from dh import SKIP_DIRS
 
     wanted = TARGET_FILENAMES | frozenset(extra)
     for dirpath, dirnames, filenames in os.walk(root):

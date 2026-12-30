@@ -6,19 +6,23 @@ File/text ciphers: AES files, Morse code, and a ZIP password tester. Analysis / 
 """
 
 from __future__ import annotations
-
 import argparse
+from collections.abc import Iterator, Sequence
+from concurrent.futures import ProcessPoolExecutor, as_completed
+from itertools import islice
 import os
+from pathlib import Path
 import secrets
 import string
 import sys
 import time
-import zipfile
-from collections.abc import Iterator, Sequence
-from concurrent.futures import ProcessPoolExecutor, as_completed
-from itertools import islice
-from pathlib import Path
 from typing import TYPE_CHECKING, Any
+import zipfile
+
+from cryptography.hazmat.primitives import padding
+from cryptography.hazmat.primitives.ciphers import Cipher, algorithms, modes
+from dh import atomic_write
+
 
 AES_BLOCK_SIZE: int = 16
 KEY_ALPHABET: str = string.ascii_letters + string.digits
@@ -85,8 +89,7 @@ def aes_key_bytes(key: str) -> bytes:
 def load_crypto() -> tuple[Any, Any, Any]:
     """Lazy-import (Cipher, padding-module, modes-module) helpers."""
     try:
-        from cryptography.hazmat.primitives import padding
-        from cryptography.hazmat.primitives.ciphers import Cipher, algorithms, modes
+        pass
     except ImportError:
         msg = "Missing optional dependency 'cryptography'. Install: pip install cryptography"
         raise SystemExit(msg) from None
@@ -118,8 +121,6 @@ def aes_decrypt_blob(blob: bytes, key: str) -> bytes:
 
 def cmd_aes(args: argparse.Namespace) -> int:
     """Encrypt or decrypt each named file (never the whole directory)."""
-
-    from dh import atomic_write
 
     key: str = args.key or (random_key() if args.command == "aes-encrypt" else "")
     if not key:
@@ -159,7 +160,6 @@ def morse_to_text(morse: str) -> str:
 
 def cmd_morse(args: argparse.Namespace) -> int:
     """Run the ``morse`` subcommand."""
-    from dh import atomic_write
 
     source: str = args.text
     if args.input is not None:

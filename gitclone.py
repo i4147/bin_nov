@@ -8,10 +8,10 @@ Usage:
 
 """
 
+from pathlib import Path
 import re
 import subprocess
 import sys
-from pathlib import Path
 
 
 def _default_branch(url: str) -> str | None:

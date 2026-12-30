@@ -48,17 +48,80 @@ Command-line script:
 """
 
 from __future__ import annotations
-
 import argparse
 import colorsys
 import contextlib
+from dataclasses import dataclass
+from fnmatch import fnmatchcase
 import os
+from pathlib import Path
 import random
 import re
 import sys
-from dataclasses import dataclass
-from pathlib import Path
 from typing import TYPE_CHECKING, Any, Iterator, Optional, Sequence
+
+from dh import atomic_write
+
+
+_RGLIB_SKIP_DIRS = {
+    ".git",
+    ".hg",
+    ".svn",
+    "__pycache__",
+    ".mypy_cache",
+    ".pytest_cache",
+    ".ruff_cache",
+    ".tox",
+    ".nox",
+    ".venv",
+    "venv",
+    "env",
+    ".env",
+    "node_modules",
+    "site-packages",
+    "dist",
+    "build",
+    "target",
+    ".idea",
+    ".vscode",
+    ".cache",
+    "__pypackages__",
+    ".gradle",
+}
+
+
+def rglob(root, pattern="*", skip_dirs=None):
+    """Path.rglob replacement built on os.scandir.
+
+    Recursively matches `pattern` (fnmatch syntax) below `root`, skipping
+    symlinked files and directories and common heavy directories (.git,
+    __pycache__, node_modules, venvs, caches, ...). Never follows symlinks.
+    """
+    if skip_dirs is None:
+        skip_dirs = _RGLIB_SKIP_DIRS
+    root = Path(root)
+    if "/" in pattern:
+        # slashed patterns: delegate to pathlib (rare; equivalent semantics)
+        return root.rglob(pattern)
+    out = []
+
+    def _walk(base):
+        try:
+            with os.scandir(base) as it:
+                entries = list(it)
+        except OSError:
+            return
+        for entry in entries:
+            if entry.is_symlink():
+                continue
+            if entry.is_dir(follow_symlinks=False) and entry.name not in skip_dirs:
+                _walk(entry.path)
+            if fnmatchcase(entry.name, pattern):
+                out.append(Path(entry.path))
+
+    _walk(str(root))
+    return out
+
 
 try:
     from dh import cprint, is_binary, should_skip
@@ -226,7 +289,6 @@ def _decode_file(path: Path, max_size: int) -> Optional[str]:
 
 
 def cmd_html(args: argparse.Namespace) -> int:
-    from dh import atomic_write
 
     in_path = Path(args.input)
     out_path = Path(args.output)
@@ -252,7 +314,6 @@ def cmd_html(args: argparse.Namespace) -> int:
 
 
 def cmd_extract(args: argparse.Namespace) -> int:
-    from dh import atomic_write
 
     root = Path(args.path)
     found: set[str] = set()
@@ -279,7 +340,7 @@ def cmd_extract_show(args: argparse.Namespace) -> int:
     root = Path(args.path)
     allowed_ext: set[str] = set(args.ext or [])
     collected: list[Color] = []
-    for f in root.rglob("*"):
+    for f in rglob(root, "*"):
         if not f.is_file():
             continue
         if f.suffix.lower() not in allowed_ext and is_binary(str(f)):

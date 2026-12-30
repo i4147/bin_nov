@@ -21,19 +21,84 @@ Command-line script:
 """
 
 from __future__ import annotations
-
 import argparse
+from collections.abc import Sequence
 import contextlib
+from fnmatch import fnmatchcase
 import lzma
+from multiprocessing import Pool
+import os
+from pathlib import Path
 import shutil
 import sys
 import tarfile
-from collections.abc import Sequence
-from multiprocessing import Pool
-from pathlib import Path
 from typing import TYPE_CHECKING, Any, Self
 
+import brotli
+from dh import MAX_WORKERS, SKIP_DIRS, fsz, gsz
 from loguru import logger
+import zstandard as zstd
+
+
+_RGLIB_SKIP_DIRS = {
+    ".git",
+    ".hg",
+    ".svn",
+    "__pycache__",
+    ".mypy_cache",
+    ".pytest_cache",
+    ".ruff_cache",
+    ".tox",
+    ".nox",
+    ".venv",
+    "venv",
+    "env",
+    ".env",
+    "node_modules",
+    "site-packages",
+    "dist",
+    "build",
+    "target",
+    ".idea",
+    ".vscode",
+    ".cache",
+    "__pypackages__",
+    ".gradle",
+}
+
+
+def rglob(root, pattern="*", skip_dirs=None):
+    """Path.rglob replacement built on os.scandir.
+
+    Recursively matches `pattern` (fnmatch syntax) below `root`, skipping
+    symlinked files and directories and common heavy directories (.git,
+    __pycache__, node_modules, venvs, caches, ...). Never follows symlinks.
+    """
+    if skip_dirs is None:
+        skip_dirs = _RGLIB_SKIP_DIRS
+    root = Path(root)
+    if "/" in pattern:
+        # slashed patterns: delegate to pathlib (rare; equivalent semantics)
+        return root.rglob(pattern)
+    out = []
+
+    def _walk(base):
+        try:
+            with os.scandir(base) as it:
+                entries = list(it)
+        except OSError:
+            return
+        for entry in entries:
+            if entry.is_symlink():
+                continue
+            if entry.is_dir(follow_symlinks=False) and entry.name not in skip_dirs:
+                _walk(entry.path)
+            if fnmatchcase(entry.name, pattern):
+                out.append(Path(entry.path))
+
+    _walk(str(root))
+    return out
+
 
 ZSTD_LEVEL: int = 19
 BROTLI_QUALITY: int = 11
@@ -42,7 +107,6 @@ ARCHIVE_SUFFIXES: tuple[str, ...] = (".tar.zst", ".tar.br", ".tar.xz")
 
 
 def iter_target_dirs(paths: Sequence[str], recursive: bool = True) -> list[Path]:
-    from dh import SKIP_DIRS
 
     out: list[Path] = []
     for raw in paths:
@@ -81,7 +145,7 @@ def iter_target_archives(paths: Sequence[str]) -> list[Path]:
             out.append(p)
         elif p.is_dir():
             for suffix in ARCHIVE_SUFFIXES:
-                for f in p.rglob(f"*{suffix}"):
+                for f in rglob(p, f"*{suffix}"):
                     if f.is_file():
                         out.append(f)
     seen: set[str] = set()
@@ -100,9 +164,6 @@ def _has_archive_suffix(path: Path) -> bool:
 
 
 def _open_compressor(algo: str, level: int, f_out: Any) -> Any:
-
-    import brotli
-    import zstandard as zstd
 
     if algo == "zstd":
         cctx = zstd.ZstdCompressor(level=level, threads=4)
@@ -127,9 +188,6 @@ def _archive_suffix(algo: str) -> str:
 
 
 def _compress_with_algo(algo: str, level: int, subdir: Path, tar_path: Path) -> None:
-
-    import brotli
-    import zstandard as zstd
 
     if algo == "brotli":
         with open(tar_path, "wb") as raw_out:
@@ -169,8 +227,6 @@ class _BrotliWriter:
 
 
 def compress_directory(subdir: Path, algo: str, level: int) -> dict[str, Any]:
-
-    from dh import gsz
 
     subdir = Path(subdir)
     suffix = _archive_suffix(algo)
@@ -232,9 +288,6 @@ def _detect_algo(archive_path: Path) -> str:
 
 
 def _open_decompressed_stream(archive_path: Path) -> Any:
-
-    import brotli
-    import zstandard as zstd
 
     algo = _detect_algo(archive_path)
     if algo == "zstd":
@@ -349,8 +402,6 @@ def _resolve_level(algo: str, level_arg: int | None) -> int:
 
 def _run_compression(args: argparse.Namespace) -> int:
 
-    from dh import MAX_WORKERS, fsz
-
     paths: Sequence[str] = args.paths or ["."]
     recursive = not args.no_recursive
     algo = _resolve_algo(args)
@@ -399,8 +450,6 @@ def _run_compression(args: argparse.Namespace) -> int:
 
 
 def _run_decompression(args: argparse.Namespace) -> int:
-
-    from dh import MAX_WORKERS, fsz
 
     paths: Sequence[str] = args.paths or ["."]
     archives = [a for a in iter_target_archives(paths) if a.is_file()]

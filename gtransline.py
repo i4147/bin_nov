@@ -1,16 +1,79 @@
 #!/data/data/com.termux/files/usr/bin/env python
 from __future__ import annotations
-
 import argparse
-import logging
+from fnmatch import fnmatchcase
 import multiprocessing as mp
+import os
+from pathlib import Path
 import re
 import sys
-from pathlib import Path
 from typing import Final
 
-logging.basicConfig(level=logging.INFO, format="%(message)s")
-logger = logging.getLogger(__name__)
+from loguru import logger
+
+
+_RGLIB_SKIP_DIRS = {
+    ".git",
+    ".hg",
+    ".svn",
+    "__pycache__",
+    ".mypy_cache",
+    ".pytest_cache",
+    ".ruff_cache",
+    ".tox",
+    ".nox",
+    ".venv",
+    "venv",
+    "env",
+    ".env",
+    "node_modules",
+    "site-packages",
+    "dist",
+    "build",
+    "target",
+    ".idea",
+    ".vscode",
+    ".cache",
+    "__pypackages__",
+    ".gradle",
+}
+
+
+def rglob(root, pattern="*", skip_dirs=None):
+    """Path.rglob replacement built on os.scandir.
+
+    Recursively matches `pattern` (fnmatch syntax) below `root`, skipping
+    symlinked files and directories and common heavy directories (.git,
+    __pycache__, node_modules, venvs, caches, ...). Never follows symlinks.
+    """
+    if skip_dirs is None:
+        skip_dirs = _RGLIB_SKIP_DIRS
+    root = Path(root)
+    if "/" in pattern:
+        # slashed patterns: delegate to pathlib (rare; equivalent semantics)
+        return root.rglob(pattern)
+    out = []
+
+    def _walk(base):
+        try:
+            with os.scandir(base) as it:
+                entries = list(it)
+        except OSError:
+            return
+        for entry in entries:
+            if entry.is_symlink():
+                continue
+            if entry.is_dir(follow_symlinks=False) and entry.name not in skip_dirs:
+                _walk(entry.path)
+            if fnmatchcase(entry.name, pattern):
+                out.append(Path(entry.path))
+
+    _walk(str(root))
+    return out
+
+
+logger.remove()
+logger.add(sys.stderr, level="INFO", format="{message}")
 try:
     from googletrans import Translator
 
@@ -71,7 +134,7 @@ class UniversalTranslator:
             else:
                 return self.translator.translate(text, dest="en").text
         except Exception as e:
-            logger.warning("Translation error: %s", e)
+            logger.warning("Translation error: {}", e)
             return text
 
 
@@ -99,7 +162,7 @@ def process_file(path: Path, batch_size: int = 10) -> None:
         path.write_text("".join(lines), encoding="utf-8", errors="ignore")
         print("  ✓ Completed: %d lines translated", translated_count)
     except Exception as e:
-        logger.error("  ✗ Error processing %s: %s", path, e)
+        logger.error("  ✗ Error processing {}: {}", path, e)
 
 
 def worker(args: tuple[Path, int]) -> None:
@@ -130,7 +193,7 @@ def main() -> None:
                 files_to_process.append(path)
         elif path.is_dir():
             for ext in args.extensions:
-                for path in path.rglob(f"*{ext}"):
+                for path in rglob(path, f"*{ext}"):
                     if (
                         path.is_file()
                         and path.resolve() not in exclude_paths

@@ -12,19 +12,19 @@ Examples:
 """
 
 from __future__ import annotations
-
 import sys
 from typing import TYPE_CHECKING
 
-from archive_walker import VirtualFile
+from archive_walker import AdvancedWalker, VirtualFile
+from dh import atomic_write
 from loguru import logger
+
 
 logger.remove()
 logger.add(sys.stderr, level="INFO", format="{time:YYYY-MM-DD HH:mm:ss} | {level:<8} | {message}")
 
 
 def process_entry(entry: VirtualFile) -> None:
-    from dh import atomic_write
 
     try:
         data = entry.read_bytes()
@@ -48,7 +48,6 @@ def process_entry(entry: VirtualFile) -> None:
 
 
 def main() -> None:
-    from archive_walker import AdvancedWalker
 
     with AdvancedWalker(".", max_archive_depth=3) as walker:
         entries = list(walker)

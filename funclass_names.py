@@ -12,16 +12,21 @@ Examples:
 """
 
 from __future__ import annotations
-
 import ast
+from collections import defaultdict
 import json
 import multiprocessing as mp
+from pathlib import Path
 import sys
 import tarfile
-import zipfile
-from collections import defaultdict
-from pathlib import Path
 from typing import TYPE_CHECKING, Any, Iterator
+import zipfile
+
+from dh import SKIP_DIRS, atomic_write
+from rich.console import Console
+from rich.progress import BarColumn, MofNCompleteColumn, Progress, TextColumn, TimeElapsedColumn, TimeRemainingColumn
+import zstandard
+
 
 SKIP_NAMES: set[str] = {
     "main",
@@ -213,7 +218,7 @@ def _iter_tar_python(path: Path, messages: list[str]) -> Iterator[tuple[str, str
 def _iter_tar_zst_zstandard(path: Path, messages: list[str]) -> Iterator[tuple[str, str]]:
 
     try:
-        import zstandard
+        pass
     except ImportError:
         messages.append(f"[skip] {path}: zstandard module not installed")
         return
@@ -277,7 +282,6 @@ def _iter_sources_from_path(path: Path, messages: list[str]) -> Iterator[tuple[s
 
 
 def _collect_paths(directory: Path, messages: list[str]) -> list[Path]:
-    from dh import SKIP_DIRS
 
     results: list[Path] = []
     stack: list[Path] = [directory]
@@ -329,22 +333,10 @@ def process_path(path: Path) -> Any:
 
 def write_json(path: Path, data: list[dict[str, int]]) -> None:
 
-    from dh import atomic_write
-
     atomic_write(path, json.dumps(data, indent=2), encoding="utf-8")
 
 
 def main() -> None:
-
-    from rich.console import Console
-    from rich.progress import (
-        BarColumn,
-        MofNCompleteColumn,
-        Progress,
-        TextColumn,
-        TimeElapsedColumn,
-        TimeRemainingColumn,
-    )
 
     directory = Path()
     console = Console()

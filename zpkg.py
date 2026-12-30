@@ -1,14 +1,13 @@
 #!/data/data/com.termux/files/usr/bin/env python
 from __future__ import annotations
-
 import compileall
 import csv
 import os
+from pathlib import Path
 import shutil
 import site
 import sys
 import zipfile
-from pathlib import Path
 
 
 def get_user_site_packages():

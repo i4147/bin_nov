@@ -6,16 +6,17 @@ and save sorted results to counter.json with loguru logging.
 
 """
 
-import json
-import re
 from collections import Counter
 from datetime import datetime
+import json
 from multiprocessing import Pool
 from pathlib import Path
+import re
 from typing import Any
 
 from dh import get_nobinary
 from loguru import logger
+
 
 MAX_WORKERS: int = 8
 WORD_PATTERN: re.Pattern[str] = re.compile(r"\b[a-z]+\b")

@@ -1,11 +1,74 @@
 #!/data/data/com.termux/files/usr/bin/env python
 from __future__ import annotations
-
 import argparse
 import contextlib
-import sys
+from fnmatch import fnmatchcase
 from html.parser import HTMLParser
+import os
 from pathlib import Path
+import re
+import sys
+
+
+_RGLIB_SKIP_DIRS = {
+    ".git",
+    ".hg",
+    ".svn",
+    "__pycache__",
+    ".mypy_cache",
+    ".pytest_cache",
+    ".ruff_cache",
+    ".tox",
+    ".nox",
+    ".venv",
+    "venv",
+    "env",
+    ".env",
+    "node_modules",
+    "site-packages",
+    "dist",
+    "build",
+    "target",
+    ".idea",
+    ".vscode",
+    ".cache",
+    "__pypackages__",
+    ".gradle",
+}
+
+
+def rglob(root, pattern="*", skip_dirs=None):
+    """Path.rglob replacement built on os.scandir.
+
+    Recursively matches `pattern` (fnmatch syntax) below `root`, skipping
+    symlinked files and directories and common heavy directories (.git,
+    __pycache__, node_modules, venvs, caches, ...). Never follows symlinks.
+    """
+    if skip_dirs is None:
+        skip_dirs = _RGLIB_SKIP_DIRS
+    root = Path(root)
+    if "/" in pattern:
+        # slashed patterns: delegate to pathlib (rare; equivalent semantics)
+        return root.rglob(pattern)
+    out = []
+
+    def _walk(base):
+        try:
+            with os.scandir(base) as it:
+                entries = list(it)
+        except OSError:
+            return
+        for entry in entries:
+            if entry.is_symlink():
+                continue
+            if entry.is_dir(follow_symlinks=False) and entry.name not in skip_dirs:
+                _walk(entry.path)
+            if fnmatchcase(entry.name, pattern):
+                out.append(Path(entry.path))
+
+    _walk(str(root))
+    return out
+
 
 VOID_ELEMENTS = frozenset({
     "area",
@@ -127,8 +190,6 @@ def fix_html_file(path: Path) -> bool:
             tag_str = f"</{tag}>"
             start = self.source.find(tag_str, self.get_char_pos(*pos))
             if start == -1:
-                import re
-
                 m = re.search(f"</\\s*{tag}\\s*>", self.source, re.IGNORECASE)
                 if m:
                     start = m.start()
@@ -208,7 +269,7 @@ def main() -> None:
     )
     args = parser.parse_args()
     cwd = Path()
-    html_files = list(cwd.rglob("*.html")) + list(cwd.rglob("*.htm"))
+    html_files = list(rglob(cwd, "*.html")) + list(rglob(cwd, "*.htm"))
     html_files = sorted(set(html_files))
     if not html_files:
         print("ℹ️  No HTML files found in current directory (recursively).")

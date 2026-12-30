@@ -21,12 +21,75 @@ Command-line script:
 """
 
 from __future__ import annotations
-
 import argparse
+from fnmatch import fnmatchcase
+import os
+from pathlib import Path
 import re
 import sys
-from pathlib import Path
 from typing import TYPE_CHECKING
+
+from dh import atomic_write
+
+
+_RGLIB_SKIP_DIRS = {
+    ".git",
+    ".hg",
+    ".svn",
+    "__pycache__",
+    ".mypy_cache",
+    ".pytest_cache",
+    ".ruff_cache",
+    ".tox",
+    ".nox",
+    ".venv",
+    "venv",
+    "env",
+    ".env",
+    "node_modules",
+    "site-packages",
+    "dist",
+    "build",
+    "target",
+    ".idea",
+    ".vscode",
+    ".cache",
+    "__pypackages__",
+    ".gradle",
+}
+
+
+def rglob(root, pattern="*", skip_dirs=None):
+    """Path.rglob replacement built on os.scandir.
+
+    Recursively matches `pattern` (fnmatch syntax) below `root`, skipping
+    symlinked files and directories and common heavy directories (.git,
+    __pycache__, node_modules, venvs, caches, ...). Never follows symlinks.
+    """
+    if skip_dirs is None:
+        skip_dirs = _RGLIB_SKIP_DIRS
+    root = Path(root)
+    if "/" in pattern:
+        # slashed patterns: delegate to pathlib (rare; equivalent semantics)
+        return root.rglob(pattern)
+    out = []
+
+    def _walk(base):
+        try:
+            with os.scandir(base) as it:
+                entries = list(it)
+        except OSError:
+            return
+        for entry in entries:
+            if entry.is_symlink():
+                continue
+            if entry.is_dir(follow_symlinks=False) and entry.name not in skip_dirs:
+                _walk(entry.path)
+            if fnmatchcase(entry.name, pattern):
+                out.append(Path(entry.path))
+
+    _walk(str(root))
+    return out
 
 
 def parse_metadata_dependencies(metadata_path: Path) -> dict:
@@ -58,7 +121,7 @@ def parse_metadata_dependencies(metadata_path: Path) -> dict:
 
 def find_package_metadata(target_pkg: str, root_dir: Path) -> Path | None:
     normalized_target = target_pkg.lower().replace("-", "_")
-    for meta_path in root_dir.rglob("METADATA"):
+    for meta_path in rglob(root_dir, "METADATA"):
         parent_name = meta_path.parent.name.lower().replace("-", "_")
         if parent_name.startswith(f"{normalized_target}-"):
             return meta_path
@@ -83,8 +146,6 @@ def generate_report(pkgs_data: list[dict]) -> str:
 
 
 def main() -> None:
-
-    from dh import atomic_write
 
     parser = argparse.ArgumentParser(
         description="Report dependencies of installed Python packages by parsing local METADATA files."
@@ -116,7 +177,7 @@ def main() -> None:
     pkgs_to_report = []
     if args.all:
         print(f"Scanning target directory '{root_path}' for all package distributions...", file=sys.stderr)
-        metadata_files = list(root_path.rglob("METADATA"))
+        metadata_files = list(rglob(root_path, "METADATA"))
         if not metadata_files:
             print("No METADATA layout fields found in this directory tree.", file=sys.stderr)
             sys.exit(1)

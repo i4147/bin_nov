@@ -12,11 +12,13 @@ Examples:
 """
 
 from __future__ import annotations
-
 import json
+from pathlib import Path
 import re
 import sys
-from pathlib import Path
+
+from dh import atomic_write
+
 
 STRING_RE = re.compile(r'"(?:[^"\\]|\\.)*"')
 
@@ -67,8 +69,6 @@ def fix_literal(match: re.Match) -> str:
 
 
 def main() -> None:
-
-    from dh import atomic_write
 
     if len(sys.argv) != 2:
         sys.exit(f"usage: {Path(sys.argv[0]).name} <json-file>")

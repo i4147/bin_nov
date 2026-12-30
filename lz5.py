@@ -1,16 +1,15 @@
 #!/data/data/com.termux/files/usr/bin/env python
 from __future__ import annotations
-
 import argparse
 import io
+from multiprocessing import Pool, cpu_count
 import os
+from pathlib import Path
 import shutil
 import tarfile
-from multiprocessing import Pool, cpu_count
-from pathlib import Path
 
-import lz4.frame
 from dh import fsz
+import lz4.frame
 
 
 def get_folder_size(folder_path):
@@ -102,9 +101,7 @@ def print_compression_report(results):
         )
     print("-" * 40)
     print(
-        f"{'TOTAL':<20} {fsz(total_original):<12} {fsz(total_compressed):<12} {fsz(total_freed):<12} {
-            (total_original / total_compressed if total_compressed > 0 else 0):>6.2f}x   {
-            ((1 - total_compressed / total_original) * 40 if total_original > 0 else 0):>6.1f}%"
+        f"{'TOTAL':<20} {fsz(total_original):<12} {fsz(total_compressed):<12} {fsz(total_freed):<12} {(total_original / total_compressed if total_compressed > 0 else 0):>6.2f}x {((1 - total_compressed / total_original) * 40 if total_original > 0 else 0):>6.1f}%"
     )
     print("-" * 40)
     if errors:

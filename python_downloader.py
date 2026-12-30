@@ -9,19 +9,22 @@ Usage:
 """
 
 from __future__ import annotations
-
 import argparse
+from concurrent.futures import ThreadPoolExecutor
+from pathlib import Path
 import queue
 import re
 import shutil
 import sys
 import threading
 import time
+from typing import Iterator, Optional
 import urllib.parse
 import urllib.request
-from concurrent.futures import ThreadPoolExecutor
-from pathlib import Path
-from typing import Iterator, Optional
+
+import pycurl
+import requests
+
 
 __version__ = "2.0.0"
 
@@ -300,7 +303,6 @@ class RequestsBackend(Backend):
     name = "requests"
 
     def __init__(self):
-        import requests  # noqa: F401 - presence check only
 
         self._requests = requests
 
@@ -434,7 +436,6 @@ class PycurlBackend(Backend):
     name = "pycurl"
 
     def __init__(self):
-        import pycurl  # noqa: F401
 
         self._pycurl = pycurl
 

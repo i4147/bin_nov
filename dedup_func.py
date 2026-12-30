@@ -38,27 +38,83 @@ for `prune`
 """
 
 from __future__ import annotations
-
 import argparse
 import ast
+from collections import defaultdict
 import concurrent.futures
+from fnmatch import fnmatchcase
 import hashlib
 import json
 import multiprocessing
 import os
+from pathlib import Path
 import re
 import sys
-from collections import defaultdict
-from pathlib import Path
 from typing import Any, Iterable, Optional
 
-try:
-    from loguru import logger  # type: ignore
-except ImportError:  # pragma: no cover
-    import logging
+from loguru import logger  # type: ignore
+from rapidfuzz import fuzz
+import ssdeep
 
-    logging.basicConfig(level=logging.INFO, format="%(message)s")
-    logger = logging.getLogger("dedup_tool")
+
+_RGLIB_SKIP_DIRS = {
+    ".git",
+    ".hg",
+    ".svn",
+    "__pycache__",
+    ".mypy_cache",
+    ".pytest_cache",
+    ".ruff_cache",
+    ".tox",
+    ".nox",
+    ".venv",
+    "venv",
+    "env",
+    ".env",
+    "node_modules",
+    "site-packages",
+    "dist",
+    "build",
+    "target",
+    ".idea",
+    ".vscode",
+    ".cache",
+    "__pypackages__",
+    ".gradle",
+}
+
+
+def rglob(root, pattern="*", skip_dirs=None):
+    """Path.rglob replacement built on os.scandir.
+
+    Recursively matches `pattern` (fnmatch syntax) below `root`, skipping
+    symlinked files and directories and common heavy directories (.git,
+    __pycache__, node_modules, venvs, caches, ...). Never follows symlinks.
+    """
+    if skip_dirs is None:
+        skip_dirs = _RGLIB_SKIP_DIRS
+    root = Path(root)
+    if "/" in pattern:
+        # slashed patterns: delegate to pathlib (rare; equivalent semantics)
+        return root.rglob(pattern)
+    out = []
+
+    def _walk(base):
+        try:
+            with os.scandir(base) as it:
+                entries = list(it)
+        except OSError:
+            return
+        for entry in entries:
+            if entry.is_symlink():
+                continue
+            if entry.is_dir(follow_symlinks=False) and entry.name not in skip_dirs:
+                _walk(entry.path)
+            if fnmatchcase(entry.name, pattern):
+                out.append(Path(entry.path))
+
+    _walk(str(root))
+    return out
 
 
 def iter_python_files(root: Path, exclude_paths: Iterable[Path] = ()) -> list[Path]:
@@ -400,8 +456,7 @@ def refactor_to_shared_module(
 
 def find_fuzzy_duplicates(objects: list[dict[str, Any]], output_path: Path, similarity_threshold: float) -> None:
     try:
-        import ssdeep  # type: ignore
-        from rapidfuzz import fuzz  # type: ignore
+        pass
     except ImportError:
         logger.error("Please install dependencies for --fuzzy: pip install ssdeep rapidfuzz")
         return
@@ -684,14 +739,14 @@ def _prune_worker(path_str: str, ref_hashes: dict[str, str], apply: bool) -> dic
 def _collect_prune_targets(inputs: list[str]) -> list[Path]:
     files: set[Path] = set()
     if not inputs:
-        files.update(Path(".").rglob("*.py"))
+        files.update(rglob(Path("."), "*.py"))
     else:
         for item in inputs:
             p = Path(item)
             if p.is_file() and p.suffix == ".py":
                 files.add(p)
             elif p.is_dir():
-                files.update(p.rglob("*.py"))
+                files.update(rglob(p, "*.py"))
     return sorted(files)
 
 

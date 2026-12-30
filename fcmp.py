@@ -1,16 +1,20 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""dircmp-tool: recursively compare the current directory with another directory."""
+"""
+dircmp-tool: recursively compare the current directory with another
+directory.
+
+"""
 
 from __future__ import annotations
-
 import argparse
-import json
-import os
-import sys
 from dataclasses import asdict, dataclass, field
 from filecmp import DEFAULT_IGNORES, dircmp
+import json
+import os
 from pathlib import Path
+import sys
 from typing import Iterator, Sequence
+
 
 EXIT_IDENTICAL = 0
 EXIT_DIFFERENT = 1

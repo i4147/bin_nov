@@ -1,13 +1,13 @@
 #!/data/data/com.termux/files/usr/bin/env python
 from __future__ import annotations
-
-import json
-import multiprocessing as mp
-import re
 from importlib import metadata
 from io import BytesIO
+import json
+import multiprocessing as mp
 from operator import itemgetter
 from pathlib import Path
+import re
+import sysconfig
 
 import pycurl
 
@@ -89,8 +89,6 @@ def main():
         for pkg_name, current_version, latest_version in updatable_packages:
             print(f"{pkg_name:30s} {current_version:15s} -> {latest_version}")
             requirements_lines.append(f"{pkg_name}=={latest_version}\n")
-
-        import sysconfig
 
         site_packages = Path(sysconfig.get_paths()["purelib"])
         requirements_path = site_packages / "requirements.txt"

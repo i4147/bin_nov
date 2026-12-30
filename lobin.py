@@ -7,10 +7,11 @@ Report Python file names that appear more than once across ~/bin and
 """
 
 from __future__ import annotations
-from loguru import logger
-
 from collections import defaultdict
 from pathlib import Path
+
+from loguru import logger
+
 
 SKIP_DIRS: frozenset[str] = frozenset({".git"})
 

@@ -24,16 +24,80 @@ Command-line script:
 """
 
 from __future__ import annotations
-
 import argparse
+from collections import defaultdict
+from fnmatch import fnmatchcase
 import json
+import os
+from pathlib import Path
 import re
 import shutil
 import subprocess
 import sys
-from collections import defaultdict
-from pathlib import Path
 from typing import TYPE_CHECKING, Optional, Sequence
+
+from dh import atomic_write
+
+
+_RGLIB_SKIP_DIRS = {
+    ".git",
+    ".hg",
+    ".svn",
+    "__pycache__",
+    ".mypy_cache",
+    ".pytest_cache",
+    ".ruff_cache",
+    ".tox",
+    ".nox",
+    ".venv",
+    "venv",
+    "env",
+    ".env",
+    "node_modules",
+    "site-packages",
+    "dist",
+    "build",
+    "target",
+    ".idea",
+    ".vscode",
+    ".cache",
+    "__pypackages__",
+    ".gradle",
+}
+
+
+def rglob(root, pattern="*", skip_dirs=None):
+    """Path.rglob replacement built on os.scandir.
+
+    Recursively matches `pattern` (fnmatch syntax) below `root`, skipping
+    symlinked files and directories and common heavy directories (.git,
+    __pycache__, node_modules, venvs, caches, ...). Never follows symlinks.
+    """
+    if skip_dirs is None:
+        skip_dirs = _RGLIB_SKIP_DIRS
+    root = Path(root)
+    if "/" in pattern:
+        # slashed patterns: delegate to pathlib (rare; equivalent semantics)
+        return root.rglob(pattern)
+    out = []
+
+    def _walk(base):
+        try:
+            with os.scandir(base) as it:
+                entries = list(it)
+        except OSError:
+            return
+        for entry in entries:
+            if entry.is_symlink():
+                continue
+            if entry.is_dir(follow_symlinks=False) and entry.name not in skip_dirs:
+                _walk(entry.path)
+            if fnmatchcase(entry.name, pattern):
+                out.append(Path(entry.path))
+
+    _walk(str(root))
+    return out
+
 
 PLUGIN_PATTERNS: dict[str, list[str]] = {
     "lazy.nvim": [r"lazy\.setup", r"lazy\.nvim", r'require\(["\']lazy["\']', r"\blazy\b"],
@@ -322,7 +386,7 @@ def _safe_move(src: Path, dest_dir: Path) -> Path:
 def cmd_folderize(args: argparse.Namespace) -> int:
 
     root = Path.cwd()
-    lua_files = list(root.rglob("*.lua"))
+    lua_files = list(rglob(root, "*.lua"))
     if not lua_files:
         print("No .lua files found in the current directory tree.")
         return 0
@@ -594,8 +658,6 @@ def _lua_syntax_valid(code: str) -> bool:
 
 
 def cmd_split(args: argparse.Namespace) -> int:
-
-    from dh import atomic_write
 
     strict = args.engine == "strict"
     do_validate = args.validate if args.validate is not None else strict

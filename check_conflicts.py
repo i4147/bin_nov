@@ -19,13 +19,16 @@ Usage:
 """
 
 import argparse
+from importlib.metadata import distributions
 import json
+from pathlib import Path
 import re
 import sys
 import time
-from pathlib import Path
 
 from dh import STDLIB
+from importlib_metadata import distributions
+
 
 PIP_JSON = Path("/sdcard/data/pip.json")
 DEFAULT_REPORT = Path("conflict_report.json")
@@ -52,9 +55,9 @@ def load_pypi_names(path: Path) -> set[str]:
 
 def installed_distributions() -> set[str]:
     try:
-        from importlib.metadata import distributions
+        pass
     except ImportError:  # pragma: no cover - very old Python
-        from importlib_metadata import distributions  # type: ignore
+        pass
 
     names: set[str] = set()
     for dist in distributions():

@@ -24,16 +24,18 @@ find-files, find-lines gcld3 -> filter-lines nltk -> filter-lines
 """
 
 from __future__ import annotations
-
 import argparse
+from collections import Counter, defaultdict
 import csv
 import os
+from pathlib import Path
 import re
 import shutil
 import sys
-from collections import Counter, defaultdict
-from pathlib import Path
 from typing import Iterable, Iterator, Optional
+
+from nltk.corpus import words as nltk_words
+
 
 try:
     import pycld2  # type: ignore
@@ -301,7 +303,7 @@ def _filter_simple(path: Path, move: bool, out_name: str) -> int:
 def _filter_strict(path: Path, move: bool, threshold: float, out_name: str) -> int:
     gcld3_mod = _require_gcld3()
     try:
-        from nltk.corpus import words as nltk_words
+        pass
     except ImportError:
         print(
             "Error: nltk is required for --strict. Install with:\n"

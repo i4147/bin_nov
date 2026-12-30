@@ -1,12 +1,11 @@
 #!/data/data/com.termux/files/usr/bin/env python
 from __future__ import annotations
-
 import argparse
 import ast
-import re
-import sys
 from collections import defaultdict
 from pathlib import Path
+import re
+import sys
 
 
 class FunctionInfo:

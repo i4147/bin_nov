@@ -1,19 +1,18 @@
 #!/data/data/com.termux/files/usr/bin/env python
 from __future__ import annotations
-
 import argparse
-import json
-import sys
 from collections.abc import Iterable, Sequence
+import json
 from multiprocessing import Pool
 from pathlib import Path
+import sys
 from typing import Final, Optional, Tuple
-
-import libcst as cst
-from loguru import logger
 
 from code_utils import SourceStripper
 from dh import cprint  # <-- added
+import libcst as cst
+from loguru import logger
+
 
 POOL_SIZE: Final[int] = 6
 LARGE_FILE_THRESHOLD: Final[int] = 1_000_000
@@ -189,9 +188,7 @@ def main(argv: Iterable[str] | None = None) -> int:
         ),
     )
     parser.add_argument(
-        "files",
-        nargs="*",
-        help="Two file paths to compare. If omitted, auto-detects 2 files in the current directory.",
+        "files", nargs="*", help="Two file paths to compare. If omitted, auto-detects 2 files in the current directory."
     )
     parser.add_argument("--ignore-case", action="store_true", help="Perform case-insensitive comparison.")
     parser.add_argument(

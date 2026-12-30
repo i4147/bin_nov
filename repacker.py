@@ -2,21 +2,22 @@
 
 
 from __future__ import annotations
-
 import argparse
+from concurrent.futures import ProcessPoolExecutor, as_completed
 import contextlib
 import csv
+from dataclasses import dataclass
 import io
 import os
+from pathlib import Path
 import re
 import sys
-import zipfile
-from concurrent.futures import ProcessPoolExecutor, as_completed
-from dataclasses import dataclass
-from pathlib import Path
 from typing import TYPE_CHECKING, Optional
+import zipfile
 
 from dh import MAX_WORKERS
+from loguru import logger
+
 
 # zlib is required for ZIP_DEFLATED; degrade gracefully if unavailable.
 try:
@@ -68,7 +69,6 @@ def read_wheel_tag(wheel_file: Path) -> Optional[str]:
     Returns ``None`` if the file is missing, unreadable, or contains no valid
     tag. ``WHEEL`` is the authoritative source for the tag; we never guess.
     """
-    from loguru import logger
 
     if not wheel_file.is_file():
         return None
@@ -102,7 +102,6 @@ def is_pure_python(tag: str) -> bool:
 
 def find_packages(site_packages: Path) -> list[PackageInfo]:
     """Enumerate installed packages by scanning ``*.dist-info`` folders."""
-    from loguru import logger
 
     packages: list[PackageInfo] = []
     for dist_info in sorted(site_packages.glob("*.dist-info")):
@@ -163,8 +162,6 @@ def repack_package(site_packages: Path, prefix: Path, pkg: PackageInfo, out_dir:
 
     Returns ``None`` on any failure (errors are logged).
     """
-
-    from loguru import logger
 
     logger.info(f"[start] {pkg.name}=={pkg.version} (tag={pkg.tag})")
 
@@ -315,8 +312,6 @@ def build_parser() -> argparse.ArgumentParser:
 
 
 def main(argv: Optional[list[str]] = None) -> int:
-
-    from loguru import logger
 
     parser = build_parser()
     args = parser.parse_args(argv)

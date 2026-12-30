@@ -35,17 +35,17 @@ with -e if you want monolithei's --ignore-errors behaviour too.)
 """
 
 from __future__ import annotations
-
 import argparse
 import base64
+from pathlib import Path
 import re
 import sys
-from pathlib import Path
 from typing import Dict, Optional
 from urllib.parse import urljoin, urlparse
 
-import requests
 from bs4 import BeautifulSoup
+import requests
+
 
 DEFAULT_MIME_TYPES: dict[str, str] = {
     ".css": "text/css",

@@ -1,23 +1,27 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""input_size.py - report the size of a GitHub repo, a remote file, or a local path."""
+"""
+input_size.py - report the size of a GitHub repo, a remote file, or a
+local path.
+
+"""
 
 from __future__ import annotations
-
 import argparse
+from dataclasses import asdict, dataclass
 import http.client
 import json
 import os
+from pathlib import Path
 import re
 import stat
 import sys
+from typing import Optional, Tuple
 import urllib.error
 import urllib.parse
 import urllib.request
-from dataclasses import asdict, dataclass
-from pathlib import Path
-from typing import Optional, Tuple
 
 from dotenv import load_dotenv
+
 
 GITHUB_API = "https://api.github.com"
 USER_AGENT = "input-size/1.0"
@@ -87,19 +91,8 @@ def _safe(url: str) -> str:
     return url.split("?", 1)[0]
 
 
-def _open(
-    url: str,
-    *,
-    method: str = "GET",
-    headers: Optional[dict] = None,
-    timeout: float,
-    follow: bool = True,
-):
-    req = urllib.request.Request(
-        url,
-        method=method,
-        headers={"User-Agent": USER_AGENT, **(headers or {})},
-    )
+def _open(url: str, *, method: str = "GET", headers: Optional[dict] = None, timeout: float, follow: bool = True):
+    req = urllib.request.Request(url, method=method, headers={"User-Agent": USER_AGENT, **(headers or {})})
     opener = _FOLLOW if follow else _NO_FOLLOW
     try:
         return opener.open(req, timeout=timeout)

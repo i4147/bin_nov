@@ -32,13 +32,22 @@ textrank -c 5 python summarizer.py scores article.txt -n 10
 """
 
 from __future__ import annotations
-
 import argparse
-import re
-import sys
 from collections import Counter
 from pathlib import Path
+import re
+import sys
 from typing import Dict, List, Optional, Sequence
+
+from nltk.corpus import stopwords
+from nltk.tokenize import sent_tokenize, word_tokenize
+from sumy.nlp.stemmers import Stemmer
+from sumy.nlp.tokenizers import Tokenizer
+from sumy.parsers.plaintext import PlaintextParser
+from sumy.summarizers.lex_rank import LexRankSummarizer
+from sumy.summarizers.lsa import LsaSummarizer
+from sumy.summarizers.text_rank import TextRankSummarizer
+from sumy.utils import get_stop_words
 
 
 def read_text(path: Path) -> str:
@@ -64,8 +73,6 @@ class NLTKFrequencySummarizer:
     def __init__(self, language: str = "english", variant: str = "summa") -> None:
         if variant not in self.VARIANTS:
             raise ValueError(f"Unknown nltk variant {variant!r}; choose one of {self.VARIANTS}")
-
-        from nltk.corpus import stopwords  # type: ignore
 
         self.language: str = language
         self.variant: str = variant
@@ -116,12 +123,10 @@ class NLTKFrequencySummarizer:
         return re.sub(r"\s+", " ", text).strip()
 
     def _tokenize_sentences(self, text: str) -> list[str]:
-        from nltk.tokenize import sent_tokenize  # type: ignore
 
         return [s.strip() for s in sent_tokenize(text) if len(s.split()) > 2]
 
     def _word_frequencies(self, sentences: Sequence[str]) -> dict[str, float]:
-        from nltk.tokenize import word_tokenize  # type: ignore
 
         counter: Counter = Counter()
         total = 0
@@ -137,7 +142,6 @@ class NLTKFrequencySummarizer:
         return dict(counter)
 
     def _score_sentences(self, sentences: Sequence[str], freqs: dict[str, float]) -> dict[int, float]:
-        from nltk.tokenize import word_tokenize  # type: ignore
 
         scores: dict[int, float] = {}
         for i, sentence in enumerate(sentences):
@@ -159,14 +163,6 @@ class NLTKFrequencySummarizer:
 
 
 def sumy_summarize(text: str, count: int = 5, method: str = "lexrank", language: str = "english") -> str:
-
-    from sumy.nlp.stemmers import Stemmer  # type: ignore
-    from sumy.nlp.tokenizers import Tokenizer  # type: ignore
-    from sumy.parsers.plaintext import PlaintextParser  # type: ignore
-    from sumy.summarizers.lex_rank import LexRankSummarizer  # type: ignore
-    from sumy.summarizers.lsa import LsaSummarizer  # type: ignore
-    from sumy.summarizers.text_rank import TextRankSummarizer  # type: ignore
-    from sumy.utils import get_stop_words  # type: ignore
 
     parser = PlaintextParser.from_string(text, Tokenizer(language))
     stemmer = Stemmer(language)

@@ -21,12 +21,20 @@ Command-line script:
 """
 
 from __future__ import annotations
-
 import argparse
-import re
 from io import StringIO
 from pathlib import Path
+import re
 from typing import TYPE_CHECKING, Any
+
+from dh import atomic_write
+from pdfminer.converter import TextConverter
+from pdfminer.layout import LAParams
+from pdfminer.pdfinterp import PDFPageInterpreter, PDFResourceManager
+from pdfminer.pdfpage import PDFPage
+import pdfplumber
+import pymupdf
+from pypdf import PdfReader
 
 
 class Extractor(object):
@@ -43,8 +51,6 @@ class Extractor(object):
         pdf_path = Path(pdf_path)
         pages = []
         if self.backend == "pymupdf":
-            import pymupdf
-
             doc = pymupdf.open(pdf_path)
             if self.password:
                 doc.authenticate(self.password)
@@ -52,24 +58,15 @@ class Extractor(object):
                 pages.append(page.get_text())
             doc.close()
         elif self.backend == "pypdf":
-            from pypdf import PdfReader
-
             reader = PdfReader(pdf_path, password=self.password) if self.password else PdfReader(pdf_path)
             for page in reader.pages:
                 pages.append(page.extract_text() or "")
         elif self.backend == "pdfplumber":
-            import pdfplumber
-
             kwargs: dict[str, Any] = {"password": self.password} if self.password else {}
             with pdfplumber.open(pdf_path, **kwargs) as pdf:
                 for page in pdf.pages:
                     pages.append(page.extract_text() or "")
         elif self.backend == "pdfminer":
-            from pdfminer.converter import TextConverter
-            from pdfminer.layout import LAParams
-            from pdfminer.pdfinterp import PDFPageInterpreter, PDFResourceManager
-            from pdfminer.pdfpage import PDFPage
-
             rsrcmgr = PDFResourceManager(caching=True)
             laparams = LAParams(detect_vertical=True, char_margin=1.0, line_margin=0.3, word_margin=0.3)
             with open(pdf_path, "rb") as fp:
@@ -93,8 +90,6 @@ class Extractor(object):
 
 
 def main() -> None:
-
-    from dh import atomic_write
 
     parser = argparse.ArgumentParser()
     parser.add_argument("pdffiles", nargs="+")

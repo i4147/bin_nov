@@ -1,10 +1,10 @@
 #!/data/data/com.termux/files/usr/bin/env python
 from __future__ import annotations
-
 import colorsys
+from pathlib import Path
 import re
 import sys
-from pathlib import Path
+
 
 HEX_RE = re.compile(r"^#([0-9a-fA-F]{6})$")
 

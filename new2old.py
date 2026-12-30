@@ -12,11 +12,13 @@ Examples:
 """
 
 from __future__ import annotations
-
-import sys
 from dataclasses import dataclass
 from pathlib import Path
+import sys
 from typing import TYPE_CHECKING, Any, Callable
+
+from dh import atomic_write
+
 
 if sys.version_info < (3, 11):
     import tomli as tomllib
@@ -554,7 +556,6 @@ def _find_builder(backend: str) -> Callable[[ProjectInfo], str] | None:
 
 
 def main() -> None:
-    from dh import atomic_write
 
     info = load_project_info()
     backend = _detect_backend(info.config)

@@ -22,17 +22,82 @@ each original script is listed above and in `--help`.
 """
 
 from __future__ import annotations
-
 import argparse
 import csv
+from datetime import datetime
+from fnmatch import fnmatchcase
+from itertools import product
 import json
+from multiprocessing import Pool, cpu_count
+import os
+from pathlib import Path
 import sys
 import time
-from datetime import datetime
-from itertools import product
-from multiprocessing import Pool, cpu_count
-from pathlib import Path
 from typing import Any, Callable, Iterable, Sequence
+
+from deep_translator import GoogleTranslator
+from langdetect import DetectorFactory, detect
+
+
+_RGLIB_SKIP_DIRS = {
+    ".git",
+    ".hg",
+    ".svn",
+    "__pycache__",
+    ".mypy_cache",
+    ".pytest_cache",
+    ".ruff_cache",
+    ".tox",
+    ".nox",
+    ".venv",
+    "venv",
+    "env",
+    ".env",
+    "node_modules",
+    "site-packages",
+    "dist",
+    "build",
+    "target",
+    ".idea",
+    ".vscode",
+    ".cache",
+    "__pypackages__",
+    ".gradle",
+}
+
+
+def rglob(root, pattern="*", skip_dirs=None):
+    """Path.rglob replacement built on os.scandir.
+
+    Recursively matches `pattern` (fnmatch syntax) below `root`, skipping
+    symlinked files and directories and common heavy directories (.git,
+    __pycache__, node_modules, venvs, caches, ...). Never follows symlinks.
+    """
+    if skip_dirs is None:
+        skip_dirs = _RGLIB_SKIP_DIRS
+    root = Path(root)
+    if "/" in pattern:
+        # slashed patterns: delegate to pathlib (rare; equivalent semantics)
+        return root.rglob(pattern)
+    out = []
+
+    def _walk(base):
+        try:
+            with os.scandir(base) as it:
+                entries = list(it)
+        except OSError:
+            return
+        for entry in entries:
+            if entry.is_symlink():
+                continue
+            if entry.is_dir(follow_symlinks=False) and entry.name not in skip_dirs:
+                _walk(entry.path)
+            if fnmatchcase(entry.name, pattern):
+                out.append(Path(entry.path))
+
+    _walk(str(root))
+    return out
+
 
 try:
     import cv2
@@ -59,9 +124,11 @@ except ImportError:
     HAS_PIL = False
 
 try:
-    from skimage import color as skcolor
-    from skimage import filters as skfilters
-    from skimage import io as skiio
+    from skimage import (
+        color as skcolor,
+        filters as skfilters,
+        io as skiio,
+    )
     from skimage.filters import threshold_local
     from skimage.util import img_as_ubyte
 
@@ -131,7 +198,7 @@ def _fmt_size(n: float) -> str:
 
 
 def _dir_size(p: Path) -> int:
-    return sum(f.stat().st_size for f in p.rglob("*") if f.is_file())
+    return sum(f.stat().st_size for f in rglob(p, "*") if f.is_file())
 
 
 def _pmap(fn: Callable[[Any], Any], items: Sequence[Any], workers: int | None = None) -> list[Any]:
@@ -158,7 +225,7 @@ def find_images(
                 seen.add(p)
                 out.append(p)
         elif p.is_dir():
-            it = p.rglob("*") if recursive else p.glob("*")
+            it = rglob(p, "*") if recursive else p.glob("*")
             for f in it:
                 if f.is_file() and f.suffix.lower() in extensions and f not in seen:
                     seen.add(f)
@@ -582,8 +649,6 @@ def _detect_lang(text: str) -> str:
     if not (stripped := text.strip()):
         return "unknown"
     try:
-        from langdetect import DetectorFactory, detect
-
         DetectorFactory.seed = 0
         return detect(stripped[:500])
     except Exception:
@@ -595,7 +660,6 @@ def _chunks(text: str, size: int) -> list[str]:
 
 
 def cmd_translate(args: argparse.Namespace) -> int:
-    from deep_translator import GoogleTranslator
 
     p: Path = args.input_path
     if not p.exists():

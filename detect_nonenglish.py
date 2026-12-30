@@ -27,16 +27,84 @@ extension.
 """
 
 from __future__ import annotations
-
 import argparse
-import json
-import sys
 from collections import Counter
 from concurrent.futures import ProcessPoolExecutor, as_completed
 from dataclasses import asdict, dataclass, field
 from datetime import datetime
+from fnmatch import fnmatchcase
+import json
+import os
 from pathlib import Path
+import sys
 from typing import Optional, Sequence
+
+from fast_langdetect import detect
+import gcld3
+from langdetect import DetectorFactory, detect_langs
+from lingua import LanguageDetectorBuilder
+import pycld2 as cld2
+
+
+_RGLIB_SKIP_DIRS = {
+    ".git",
+    ".hg",
+    ".svn",
+    "__pycache__",
+    ".mypy_cache",
+    ".pytest_cache",
+    ".ruff_cache",
+    ".tox",
+    ".nox",
+    ".venv",
+    "venv",
+    "env",
+    ".env",
+    "node_modules",
+    "site-packages",
+    "dist",
+    "build",
+    "target",
+    ".idea",
+    ".vscode",
+    ".cache",
+    "__pypackages__",
+    ".gradle",
+}
+
+
+def rglob(root, pattern="*", skip_dirs=None):
+    """Path.rglob replacement built on os.scandir.
+
+    Recursively matches `pattern` (fnmatch syntax) below `root`, skipping
+    symlinked files and directories and common heavy directories (.git,
+    __pycache__, node_modules, venvs, caches, ...). Never follows symlinks.
+    """
+    if skip_dirs is None:
+        skip_dirs = _RGLIB_SKIP_DIRS
+    root = Path(root)
+    if "/" in pattern:
+        # slashed patterns: delegate to pathlib (rare; equivalent semantics)
+        return root.rglob(pattern)
+    out = []
+
+    def _walk(base):
+        try:
+            with os.scandir(base) as it:
+                entries = list(it)
+        except OSError:
+            return
+        for entry in entries:
+            if entry.is_symlink():
+                continue
+            if entry.is_dir(follow_symlinks=False) and entry.name not in skip_dirs:
+                _walk(entry.path)
+            if fnmatchcase(entry.name, pattern):
+                out.append(Path(entry.path))
+
+    _walk(str(root))
+    return out
+
 
 DEFAULT_EXTENSIONS: frozenset[str] = frozenset({
     ".txt",
@@ -145,7 +213,6 @@ class Gcld3Backend(Backend):
     name = "gcld3"
 
     def __init__(self) -> None:
-        import gcld3  # type: ignore
 
         self._det = gcld3.NNetLanguageIdentifier(min_num_bytes=0, max_num_bytes=10_000)
 
@@ -163,7 +230,6 @@ class Pycld2Backend(Backend):
     name = "pycld2"
 
     def __init__(self) -> None:
-        import pycld2 as cld2  # type: ignore
 
         self._cld2 = cld2
 
@@ -184,7 +250,6 @@ class LangdetectBackend(Backend):
     name = "langdetect"
 
     def __init__(self) -> None:
-        from langdetect import DetectorFactory, detect_langs  # type: ignore
 
         DetectorFactory.seed = 0
         self._detect_langs = detect_langs
@@ -206,7 +271,6 @@ class LinguaBackend(Backend):
     name = "lingua"
 
     def __init__(self) -> None:
-        from lingua import LanguageDetectorBuilder  # type: ignore
 
         self._det = LanguageDetectorBuilder.from_all_languages().build()
 
@@ -229,7 +293,6 @@ class FastLangdetectBackend(Backend):
     name = "fast_langdetect"
 
     def __init__(self) -> None:
-        from fast_langdetect import detect  # type: ignore
 
         self._detect = detect
 
@@ -370,7 +433,7 @@ def _discover_files(paths: Sequence[str], extensions: set[str], exclude_dirs: se
         if not p.is_dir():
             print(f"warning: skipping non-existent path: {p}", file=sys.stderr)
             continue
-        for candidate in p.rglob("*"):
+        for candidate in rglob(p, "*"):
             try:
                 if not candidate.is_file():
                     continue

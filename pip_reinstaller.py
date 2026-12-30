@@ -1,9 +1,9 @@
 #!/data/data/com.termux/files/usr/bin/env python
 import os
+from pathlib import Path
 import subprocess
 import sys
 import time
-from pathlib import Path
 
 
 def main():

@@ -1,11 +1,10 @@
 #!/data/data/com.termux/files/usr/bin/env python
 from __future__ import annotations
-
 import ast
-import sys
 from pathlib import Path
+import sys
 
-from dh import cprint, fsz, get_nobinary, gsz, is_binary, mpf, remove_blank_lines, CODE_EXT
+from dh import CODE_EXT, cprint, fsz, get_nobinary, gsz, is_binary, mpf, remove_blank_lines
 
 
 def process_file(path: Path) -> None:

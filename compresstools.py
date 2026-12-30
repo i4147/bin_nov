@@ -1,18 +1,19 @@
 #!/data/data/com.termux/files/usr/bin/env python
 from __future__ import annotations
-
 import argparse
 import asyncio
 import bz2
 import gzip
-import sys
+import lzma
 from pathlib import Path
+import sys
 
 import brotlicffi as brotli
+from dh import fsz, get_dirs, get_files
 import lz4.frame
 import py7zr
 import zstandard as zstd
-from dh import fsz, get_dirs, get_files
+
 
 MAX_WORKERS = 4
 CHUNK_SIZE = 1024 * 1024
@@ -68,8 +69,6 @@ def compress_in_memory(path: Path, out_path: Path, compressor: str) -> bool:
             elif compressor == "lz4":
                 f.write(lz4.frame.compress(data, compression_level=COMPRESSORS["lz4"]["settings"]["compression_level"]))
             elif compressor == "xz":
-                import lzma
-
                 cctx = lzma.LZMACompressor(preset=COMPRESSORS["xz"]["settings"]["preset"])
                 f.write(cctx.compress(data))
                 f.write(cctx.flush())
@@ -137,8 +136,6 @@ def compress_chunked(path: Path, out_path: Path, original_size: int, compressor:
                     )
                     outf.write(compressed)
         elif compressor == "xz":
-            import lzma
-
             with (
                 open(path, "rb") as inf,
                 lzma.open(out_path, "wb", preset=COMPRESSORS["xz"]["settings"]["preset"]) as outf,
@@ -196,8 +193,6 @@ def decompress_file(path: Path, compressor: str) -> bool:
                 decompressed = lz4.frame.decompress(inf.read())
                 outf.write(decompressed)
         elif compressor == "xz":
-            import lzma
-
             with lzma.open(path, "rb") as inf, open(out_path, "wb") as outf:
                 while True:
                     chunk = inf.read(CHUNK_SIZE)

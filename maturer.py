@@ -12,17 +12,18 @@ Examples:
 """
 
 from __future__ import annotations
-
 import base64
 import hashlib
 import os
+from pathlib import Path
 import shutil
 import subprocess
 import sys
 import sysconfig
 import tomllib
 import zipfile
-from pathlib import Path
+
+from dh import atomic_write
 
 
 def get_cargo_metadata() -> tuple[str, str]:
@@ -60,8 +61,6 @@ def build_cargo() -> None:
 
 
 def create_wheel() -> None:
-
-    from dh import atomic_write
 
     pkg_name, version = get_cargo_metadata()
     py_tag, abi_tag, plat_tag = get_wheel_tags()

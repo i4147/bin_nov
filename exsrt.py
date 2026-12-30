@@ -1,6 +1,6 @@
 #!/data/data/com.termux/files/usr/bin/env python
-import sys
 from pathlib import Path
+import sys
 
 from py_subtitle_extractor import extract_subtitle_tracks, extract_subtitles_as_srt
 

@@ -12,7 +12,6 @@ Examples:
 """
 
 from __future__ import annotations
-
 from hashlib import sha224
 from pathlib import Path
 from re import findall
@@ -21,7 +20,9 @@ from tempfile import gettempdir
 from time import sleep
 from typing import TYPE_CHECKING, Any, Callable, Optional
 
+from loguru import logger
 from requests import Response, get
+
 
 __all__: list[str] = ["SaveToDisk", "get_resource", "save_file"]
 __version__: str = "1.0.5"
@@ -34,7 +35,6 @@ class SaveToDisk:
         self._file_path: Path = file_path
 
     def _move_temporary(self, url: str) -> bool:
-        from loguru import logger
 
         if self._file_path.exists():
             logger.info("File already exists")
@@ -44,7 +44,6 @@ class SaveToDisk:
         return True
 
     def get(self, url: str, headers: dict[str, str], timeout: int) -> bool:
-        from loguru import logger
 
         resume_byte_pos: int = self._temp_path.stat().st_size if self._temp_path.exists() else 0
         headers["Range"] = "bytes=%d-" % resume_byte_pos
@@ -60,7 +59,6 @@ class SaveToDisk:
 
 
 def _get_url_data(url: str, get_function: Callable[..., Any], tries: int, timeout: int, wait: int) -> Optional[Any]:
-    from loguru import logger
 
     for i in range(wait, tries):
         try:
@@ -95,7 +93,6 @@ def save_file(
     tries: int = 10,
     save_class: Callable[..., SaveToDisk] = SaveToDisk,
 ) -> bool:
-    from loguru import logger
 
     if not file_name:
         file_name = _get_file_name(url=url)

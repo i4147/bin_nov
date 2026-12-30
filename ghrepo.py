@@ -10,21 +10,24 @@ token from --token or an env file.
 """
 
 from __future__ import annotations
-
 import argparse
+from datetime import datetime
 import json
 import os
+from pathlib import Path
 import shutil
 import subprocess
 import sys
+from typing import Any, NoReturn, Optional
 import urllib.error
 import urllib.request
-from datetime import datetime
-from pathlib import Path
-from typing import Any, NoReturn, Optional
 
+from dh import atomic_write
 from loguru import logger
 from rich.console import Console
+from rich.panel import Panel
+from rich.table import Table
+
 
 __version__: str = "1.0.0"
 
@@ -131,8 +134,6 @@ def _copy_gitignore(cwd: Path, source: Path) -> bool:
 
 
 def _ensure_readme(cwd: Path, name: str) -> bool:
-
-    from dh import atomic_write
 
     if any(p.name not in {".git", ".gitignore"} for p in cwd.iterdir()):
         return False
@@ -266,7 +267,6 @@ def _fail(msg: str, exc: Optional[Exception] = None) -> NoReturn:
 
 
 def _cmd_create(args: argparse.Namespace) -> int:
-    from rich.panel import Panel
 
     client = _build_client(args.token, args.env_file, args.username)
     try:
@@ -286,7 +286,6 @@ def _cmd_create(args: argparse.Namespace) -> int:
 
 
 def _cmd_push(args: argparse.Namespace) -> int:
-    from rich.panel import Panel
 
     name: Optional[str] = args.name
     branch: str = args.branch
@@ -408,7 +407,6 @@ def _cmd_push(args: argparse.Namespace) -> int:
 
 
 def _cmd_status(args: argparse.Namespace) -> int:
-    from rich.table import Table
 
     cwd = Path.cwd()
     table = Table(title="Repository status")
@@ -429,8 +427,6 @@ def _cmd_status(args: argparse.Namespace) -> int:
 
 
 def _cmd_config(args: argparse.Namespace) -> int:
-
-    from rich.table import Table
 
     env_file: Path = args.env_file
     git_bin = shutil.which("git")

@@ -6,17 +6,81 @@ Extract inline CSS/JS from HTML files into external asset files. Analysis / dedu
 """
 
 from __future__ import annotations
-
 import argparse
-import hashlib
-import html.parser
-import secrets
-import sys
 from collections.abc import Sequence
 from concurrent.futures import ProcessPoolExecutor
 from dataclasses import dataclass
+from fnmatch import fnmatchcase
+import hashlib
+import html.parser
+import os
 from pathlib import Path
+import secrets
+import sys
 from typing import TYPE_CHECKING
+
+from dh import atomic_write
+
+
+_RGLIB_SKIP_DIRS = {
+    ".git",
+    ".hg",
+    ".svn",
+    "__pycache__",
+    ".mypy_cache",
+    ".pytest_cache",
+    ".ruff_cache",
+    ".tox",
+    ".nox",
+    ".venv",
+    "venv",
+    "env",
+    ".env",
+    "node_modules",
+    "site-packages",
+    "dist",
+    "build",
+    "target",
+    ".idea",
+    ".vscode",
+    ".cache",
+    "__pypackages__",
+    ".gradle",
+}
+
+
+def rglob(root, pattern="*", skip_dirs=None):
+    """Path.rglob replacement built on os.scandir.
+
+    Recursively matches `pattern` (fnmatch syntax) below `root`, skipping
+    symlinked files and directories and common heavy directories (.git,
+    __pycache__, node_modules, venvs, caches, ...). Never follows symlinks.
+    """
+    if skip_dirs is None:
+        skip_dirs = _RGLIB_SKIP_DIRS
+    root = Path(root)
+    if "/" in pattern:
+        # slashed patterns: delegate to pathlib (rare; equivalent semantics)
+        return root.rglob(pattern)
+    out = []
+
+    def _walk(base):
+        try:
+            with os.scandir(base) as it:
+                entries = list(it)
+        except OSError:
+            return
+        for entry in entries:
+            if entry.is_symlink():
+                continue
+            if entry.is_dir(follow_symlinks=False) and entry.name not in skip_dirs:
+                _walk(entry.path)
+            if fnmatchcase(entry.name, pattern):
+                out.append(Path(entry.path))
+
+    _walk(str(root))
+    return out
+
 
 HTML_SUFFIXES: frozenset[str] = frozenset({".html", ".htm", ".xhtml"})
 MAX_FILE_BYTES: int = 50 * 1024 * 1024
@@ -133,8 +197,6 @@ def unique_file(directory: Path, stem: str, suffix: str) -> Path:
 def process_rewrite(path: Path, assets_name: str, min_size: int, dry_run: bool) -> FileResult:
     """Extract blocks to hash-named files and link them from the HTML."""
 
-    from dh import atomic_write
-
     source: str = path.read_text(encoding="utf-8", errors="replace")
     blocks: list[InlineBlock] = parse_blocks(source, min_size)
     if not blocks:
@@ -170,8 +232,6 @@ def process_rewrite(path: Path, assets_name: str, min_size: int, dry_run: bool) 
 
 def process_dump(path: Path, out_root: Path, min_size: int, dry_run: bool) -> FileResult:
     """Dump block bodies into css/ / js/ without touching the HTML."""
-
-    from dh import atomic_write
 
     source: str = path.read_text(encoding="utf-8", errors="replace")
     result = FileResult(path)
@@ -209,7 +269,7 @@ def find_html_files(inputs: Sequence[Path]) -> list[Path]:
     roots: list[Path] = list(inputs) or [Path.cwd()]
     found: set[Path] = set()
     for root in roots:
-        candidates = root.rglob("*") if root.is_dir() else iter((root,))
+        candidates = rglob(root, "*") if root.is_dir() else iter((root,))
         for path in candidates:
             if path.is_file() and path.suffix.lower() in HTML_SUFFIXES and path.stat().st_size > 0:
                 found.add(path.resolve())

@@ -47,16 +47,17 @@ before applying the usual sdist → pure-wheel → skip priority.
 
 import argparse
 import asyncio
+from pathlib import Path
 import re
 import sys
 import tarfile
 import time
 import zipfile
-from pathlib import Path
 
-import httpx
 from bs4 import BeautifulSoup
 from dh import cprint
+import httpx
+
 
 MIRRORS = {
     "runflare": "https://mirror-pypi.runflare.com",

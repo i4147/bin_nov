@@ -10,24 +10,90 @@ various sources, inspects wheels and Cargo.lock files.
 """
 
 from __future__ import annotations
-
 import argparse
 import configparser
+from dataclasses import dataclass, field
+from email.parser import Parser
+from enum import StrEnum
+from fnmatch import fnmatchcase
 import json
+import os
+from pathlib import Path
 import re
 import shutil
 import subprocess
 import sys
 import tempfile
 import textwrap
-import zipfile
-from dataclasses import dataclass, field
-from email.parser import Parser
-from enum import StrEnum
-from pathlib import Path
 from typing import Any, Iterable, NoReturn
+import zipfile
 
+from dh import atomic_write
+from loguru import logger
 from rich.console import Console
+from rich.panel import Panel
+from rich.table import Table
+
+
+_RGLIB_SKIP_DIRS = {
+    ".git",
+    ".hg",
+    ".svn",
+    "__pycache__",
+    ".mypy_cache",
+    ".pytest_cache",
+    ".ruff_cache",
+    ".tox",
+    ".nox",
+    ".venv",
+    "venv",
+    "env",
+    ".env",
+    "node_modules",
+    "site-packages",
+    "dist",
+    "build",
+    "target",
+    ".idea",
+    ".vscode",
+    ".cache",
+    "__pypackages__",
+    ".gradle",
+}
+
+
+def rglob(root, pattern="*", skip_dirs=None):
+    """Path.rglob replacement built on os.scandir.
+
+    Recursively matches `pattern` (fnmatch syntax) below `root`, skipping
+    symlinked files and directories and common heavy directories (.git,
+    __pycache__, node_modules, venvs, caches, ...). Never follows symlinks.
+    """
+    if skip_dirs is None:
+        skip_dirs = _RGLIB_SKIP_DIRS
+    root = Path(root)
+    if "/" in pattern:
+        # slashed patterns: delegate to pathlib (rare; equivalent semantics)
+        return root.rglob(pattern)
+    out = []
+
+    def _walk(base):
+        try:
+            with os.scandir(base) as it:
+                entries = list(it)
+        except OSError:
+            return
+        for entry in entries:
+            if entry.is_symlink():
+                continue
+            if entry.is_dir(follow_symlinks=False) and entry.name not in skip_dirs:
+                _walk(entry.path)
+            if fnmatchcase(entry.name, pattern):
+                out.append(Path(entry.path))
+
+    _walk(str(root))
+    return out
+
 
 try:
     import tomllib
@@ -57,7 +123,6 @@ class SetupStyle(StrEnum):
 
 
 def _init_logging(verbose: bool) -> None:
-    from loguru import logger
 
     logger.remove()
     logger.add(
@@ -69,7 +134,6 @@ def _init_logging(verbose: bool) -> None:
 
 
 def _fail(msg: str, code: int = 1) -> NoReturn:
-    from loguru import logger
 
     logger.error(msg)
     raise SystemExit(code)
@@ -83,8 +147,6 @@ def _read_text(path: Path) -> str:
 
 
 def _write_text(path: Path, content: str, *, force: bool = False) -> bool:
-    from dh import atomic_write
-    from loguru import logger
 
     if path.exists() and not force:
         logger.warning("{} exists; use --force to overwrite", path)
@@ -788,7 +850,7 @@ def _read_wheel_entry_points(root: Path) -> dict[str, list[str]]:
 
 def _find_extensions(root: Path) -> list[str]:
     out: list[str] = []
-    for path in root.rglob("*"):
+    for path in rglob(root, "*"):
         if path.suffix in BINARY_SUFFIXES:
             dotted = ".".join(path.relative_to(root).with_suffix("").parts)
             out.append(dotted)
@@ -1104,7 +1166,6 @@ if __name__ == "__main__":
 
 
 def _scaffold_setuptools_src(cfg: InitConfig, target: Path) -> None:
-    from dh import atomic_write
 
     name = cfg.name
     module = _module_from_name(name)
@@ -1164,7 +1225,6 @@ def _scaffold_setuptools_src(cfg: InitConfig, target: Path) -> None:
 
 
 def _scaffold_hatchling_typer(cfg: InitConfig, target: Path) -> None:
-    from dh import atomic_write
 
     name = cfg.name
     module = _module_from_name(name)
@@ -1236,7 +1296,6 @@ def _scaffold_hatchling_typer(cfg: InitConfig, target: Path) -> None:
 
 
 def _scaffold_setuptools_cfg(cfg: InitConfig, target: Path) -> None:
-    from dh import atomic_write
 
     name = cfg.name
     user = _load_user_info()
@@ -1271,7 +1330,6 @@ def _scaffold_setuptools_cfg(cfg: InitConfig, target: Path) -> None:
 
 
 def _cmd_init(args: argparse.Namespace) -> None:
-    from rich.panel import Panel
 
     name: str = args.name
     style: InitStyle = args.style
@@ -1316,10 +1374,6 @@ def _cmd_init(args: argparse.Namespace) -> None:
 
 
 def _cmd_dev(args: argparse.Namespace) -> None:
-
-    from dh import atomic_write
-    from loguru import logger
-    from rich.panel import Panel
 
     path: Path = args.path
     install_hooks: bool = args.install_hooks
@@ -1380,7 +1434,6 @@ def _cmd_dev(args: argparse.Namespace) -> None:
 
 
 def _cmd_new_script(args: argparse.Namespace) -> None:
-    from dh import atomic_write
 
     path: Path = args.path
     force: bool = args.force
@@ -1393,7 +1446,6 @@ def _cmd_new_script(args: argparse.Namespace) -> None:
 
 
 def _cmd_setup_pyproject(args: argparse.Namespace) -> None:
-    from rich.panel import Panel
 
     path: Path = args.path
     style: SetupStyle = args.style
@@ -1429,7 +1481,6 @@ def _cmd_setup_pyproject(args: argparse.Namespace) -> None:
 
 
 def _cmd_setup_directory(args: argparse.Namespace) -> None:
-    from rich.panel import Panel
 
     path: Path = args.path
     package: str | None = args.package
@@ -1450,9 +1501,6 @@ def _cmd_setup_directory(args: argparse.Namespace) -> None:
 
 
 def _cmd_setup_wheel(args: argparse.Namespace) -> None:
-
-    from dh import atomic_write
-    from rich.table import Table
 
     wheel: Path = args.wheel
     output_dir: Path | None = args.output_dir
@@ -1496,10 +1544,6 @@ def _cmd_setup_wheel(args: argparse.Namespace) -> None:
 
 
 def _cmd_cargo_generate(args: argparse.Namespace) -> None:
-    from dh import atomic_write
-    from loguru import logger
-    from rich.panel import Panel
-    from rich.table import Table
 
     input_file: Path = args.input_file
     output: Path = args.output

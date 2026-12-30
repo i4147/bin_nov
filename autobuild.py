@@ -7,10 +7,11 @@ as a package.
 
 """
 
-import subprocess
-import sys
 from multiprocessing import Pool
 from pathlib import Path
+import subprocess
+import sys
+
 
 NUM_WORKERS = 8
 CURRENT_DIR = Path.cwd()

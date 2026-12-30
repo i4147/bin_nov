@@ -17,15 +17,17 @@ Usage:
 """
 
 from __future__ import annotations
-
 import argparse
 import os
+from pathlib import Path
 import re
 import sys
 import tempfile
-import zipfile
-from pathlib import Path
 from typing import TYPE_CHECKING
+import zipfile
+
+from dh import atomic_write
+
 
 TARGET_TAG: str = "cp314-cp314-android_24_armeabi_v7a"
 
@@ -95,7 +97,6 @@ def rewrite_wheel(src_path: Path, wheel_member: str, dst_path: Path, content: st
                 if info.filename == wheel_member:
                     data = content.encode("utf-8")
                 dst.writestr(info, data, compress_type=info.compress_type)
-        from dh import atomic_write
 
         atomic_write(dst_path, tmp_path.read_bytes(), format="bytes", mode_from=src_path, verify=True)
         if dst_path != src_path:

@@ -32,15 +32,19 @@ dulwich (backend: dulwich) PyGithub (backend: pygithub) typer
 """
 
 from __future__ import annotations
-
 import argparse
-import os
-import subprocess
-import sys
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta, timezone
+import os
 from pathlib import Path
+import subprocess
+import sys
 from typing import Dict, Iterable, List, Optional, Sequence, Tuple
+
+from dulwich.repo import Repo as DRepo
+from git import Repo
+import github
+import pygit2
 
 
 @dataclass
@@ -210,8 +214,6 @@ class GitPythonBackend(GitBackend):
     def __init__(self, repo: Path) -> None:
         super().__init__(repo)
         try:
-            from git import Repo  # type: ignore
-
             self._r = Repo(str(self.repo))
         except Exception:
             self._r = None
@@ -300,8 +302,6 @@ class Pygit2Backend(GitBackend):
     def __init__(self, repo: Path) -> None:
         super().__init__(repo)
         try:
-            import pygit2  # type: ignore
-
             self._repo = pygit2.Repository(str(self.repo))
         except Exception:
             self._repo = None
@@ -335,8 +335,6 @@ class DulwichBackend(GitBackend):
     def __init__(self, repo: Path) -> None:
         super().__init__(repo)
         try:
-            from dulwich.repo import Repo as DRepo  # type: ignore
-
             self._d = DRepo(str(self.repo))
         except Exception:
             self._d = None
@@ -362,8 +360,6 @@ class PyGithubBackend(GitBackend):
         super().__init__(repo)
         self._gh = None
         try:
-            import github  # type: ignore
-
             token = os.environ.get("GITHUB_TOKEN") or os.environ.get("GH_TOKEN")
             if token:
                 self._gh = github.Github(token)

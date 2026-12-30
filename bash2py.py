@@ -16,9 +16,10 @@ Usage:
 
 """
 
+from pathlib import Path
 import re
 import sys
-from pathlib import Path
+
 
 HEREDOC_START_RE = re.compile(
     r"^(?P<indent>[ \t]*)(?P<cmd>(?:python3?|py)\b[^\n]*?)"

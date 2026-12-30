@@ -1,11 +1,11 @@
 #!/data/data/com.termux/files/usr/bin/env python
 from __future__ import annotations
-
 import sys
 
 import matplotlib
 import matplotlib.pyplot as plt
 import numpy as np
+
 
 matplotlib.use("Agg")
 if len(sys.argv) < 2:

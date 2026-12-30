@@ -1,22 +1,27 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""scan_imports.py: list third-party top-level imports used by Python files.
+"""
+scan_imports.py: list third-party top-level imports used by Python
+files.
 
 Scans a folder recursively for .py files and extensionless files whose
-first line mentions "python". Standard-library modules, local modules and
-local packages are excluded. Results are written to requirements.txt
-(or a custom file) with one import name per line.
+first line mentions "python".
+Standard-library modules, local modules and local packages are
+excluded.
+Results are written to requirements.txt (or a custom file) with one
+import name per line.
 
 Requires Python 3.10+ for sys.stdlib_module_names.
+
 """
 
 from __future__ import annotations
-
 import argparse
 import ast
-import os
-import sys
 from concurrent.futures import ProcessPoolExecutor
+import os
 from pathlib import Path
+import sys
+
 
 SKIP_DIRS = {".git", ".hg", ".svn", ".tox", ".venv", "venv", "env", "__pycache__", "node_modules", "site-packages"}
 STDLIB = frozenset(getattr(sys, "stdlib_module_names", ()))

@@ -1,11 +1,11 @@
 #!/data/data/com.termux/files/usr/bin/env python
 from __future__ import annotations
-
 import io
+from pathlib import Path
 import re
 import sys
 import tokenize
-from pathlib import Path
+
 
 HEREDOC_START = re.compile(
     r"""

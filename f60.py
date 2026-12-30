@@ -1,16 +1,20 @@
 #!/data/data/com.termux/files/usr/bin/env python
-"""List entries whose timestamps fall before (or within) a recent time window."""
+"""
+List entries whose timestamps fall before (or within) a recent time
+window.
+
+"""
 
 from __future__ import annotations
-
 import argparse
-import os
-import sys
-import time
 from datetime import datetime
 from operator import itemgetter
+import os
 from pathlib import Path
+import sys
+import time
 from typing import Iterator
+
 
 CYAN = "\x1b[96m"
 YELLOW = "\x1b[93m"

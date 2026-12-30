@@ -35,25 +35,88 @@ pip-reinstall-entry-points --yes --dry-run
 """
 
 from __future__ import annotations
-
 import argparse
+from concurrent.futures import ProcessPoolExecutor
+from dataclasses import dataclass, field
 import difflib
+from fnmatch import fnmatchcase
+from functools import partial
 import io
 import json
 import os
+from pathlib import Path
 import re
 import shutil
 import subprocess
 import sys
 import time
+from typing import Any, Callable, Iterable, Optional, Sequence
 import urllib.error
 import urllib.request
 import zipfile
-from concurrent.futures import ProcessPoolExecutor
-from dataclasses import dataclass, field
-from functools import partial
-from pathlib import Path
-from typing import Any, Callable, Iterable, Optional, Sequence
+
+from pip._internal.cli.main import main as pip_main
+
+
+_RGLIB_SKIP_DIRS = {
+    ".git",
+    ".hg",
+    ".svn",
+    "__pycache__",
+    ".mypy_cache",
+    ".pytest_cache",
+    ".ruff_cache",
+    ".tox",
+    ".nox",
+    ".venv",
+    "venv",
+    "env",
+    ".env",
+    "node_modules",
+    "site-packages",
+    "dist",
+    "build",
+    "target",
+    ".idea",
+    ".vscode",
+    ".cache",
+    "__pypackages__",
+    ".gradle",
+}
+
+
+def rglob(root, pattern="*", skip_dirs=None):
+    """Path.rglob replacement built on os.scandir.
+
+    Recursively matches `pattern` (fnmatch syntax) below `root`, skipping
+    symlinked files and directories and common heavy directories (.git,
+    __pycache__, node_modules, venvs, caches, ...). Never follows symlinks.
+    """
+    if skip_dirs is None:
+        skip_dirs = _RGLIB_SKIP_DIRS
+    root = Path(root)
+    if "/" in pattern:
+        # slashed patterns: delegate to pathlib (rare; equivalent semantics)
+        return root.rglob(pattern)
+    out = []
+
+    def _walk(base):
+        try:
+            with os.scandir(base) as it:
+                entries = list(it)
+        except OSError:
+            return
+        for entry in entries:
+            if entry.is_symlink():
+                continue
+            if entry.is_dir(follow_symlinks=False) and entry.name not in skip_dirs:
+                _walk(entry.path)
+            if fnmatchcase(entry.name, pattern):
+                out.append(Path(entry.path))
+
+    _walk(str(root))
+    return out
+
 
 try:
     from rapidfuzz import fuzz as _rapidfuzz  # type: ignore
@@ -107,7 +170,7 @@ def path_size(p: Path | str) -> int:
         return p.stat().st_size
     if not p.is_dir():
         return 0
-    return sum(f.stat().st_size for f in p.rglob("*") if f.is_file())
+    return sum(f.stat().st_size for f in rglob(p, "*") if f.is_file())
 
 
 def find_files(root: Path | str, extensions: Sequence[str]) -> list[Path]:
@@ -117,7 +180,7 @@ def find_files(root: Path | str, extensions: Sequence[str]) -> list[Path]:
         return [root] if any(root.name.lower().endswith(e) for e in exts) else []
     if not root.is_dir():
         return []
-    return sorted(f for f in root.rglob("*") if f.is_file() and any(f.name.lower().endswith(e) for e in exts))
+    return sorted(f for f in rglob(root, "*") if f.is_file() and any(f.name.lower().endswith(e) for e in exts))
 
 
 def run_cmd(
@@ -189,7 +252,7 @@ def pip_run_subprocess(args: Sequence[str], timeout: Optional[int] = None) -> tu
 
 def pip_run_api(args: Sequence[str]) -> tuple[int, str, str]:
     try:
-        from pip._internal.cli.main import main as pip_main  # type: ignore
+        pass
     except ImportError as exc:
         return 1, "", f"pip._internal not available: {exc}"
 
@@ -459,7 +522,7 @@ def cmd_wheel_move_installed(args: argparse.Namespace) -> int:
     installed = _installed_versions()
     excludes = set(args.exclude)
     removed = 0
-    for whl in src.rglob("*.whl"):
+    for whl in rglob(src, "*.whl"):
         try:
             dist, ver, *_ = parse_wheel_filename(whl.name)
         except Exception as exc:

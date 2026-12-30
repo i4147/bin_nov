@@ -44,20 +44,33 @@ with Ctrl+C.
 """
 
 from __future__ import annotations
-
 import argparse
+from collections import OrderedDict
+from concurrent.futures import ThreadPoolExecutor, as_completed
 import json
 import os
+from pathlib import Path
 import sys
 import tempfile
 import threading
 import time
-from collections import OrderedDict
-from concurrent.futures import ThreadPoolExecutor, as_completed
-from pathlib import Path
 from typing import Callable, Dict, Iterable, List, Optional, Tuple
 
+from aip import AipNlp
+from aliyunsdkalimt.request.v20181012 import TranslateGeneralRequest
+from aliyunsdkcore.client import AcsClient
+from azure.ai.translation.text import TextTranslationClient
+from azure.core.credentials import AzureKeyCredential
+import boto3
+from deep_translator import GoogleTranslator, LibreTranslateTranslator
+import deepl
+from googletrans import Translator
+from ibm_cloud_sdk_core.authenticators import IAMAuthenticator
+from ibm_watson import LanguageTranslatorV3
 from loguru import logger
+from pygoogletranslation import Translator
+import translate as translate_module
+import translators
 
 
 class BackendError(RuntimeError):
@@ -147,7 +160,7 @@ def _mapped_language(backend: str, language: str) -> str:
 def _make_deep_translator(source: str, target: str, script_path: str) -> TranslationFunction:
     del script_path
     try:
-        from deep_translator import GoogleTranslator
+        pass
     except Exception as exc:
         raise BackendError("install it with: pip install deep_translator") from exc
 
@@ -171,7 +184,7 @@ def _make_deepl(source: str, target: str, script_path: str) -> TranslationFuncti
         raise BackendError("DEEPL_API_KEY is not set")
 
     try:
-        import deepl
+        pass
     except Exception as exc:
         raise BackendError("install it with: pip install deepl") from exc
 
@@ -195,7 +208,7 @@ def _make_libretranslate_remote(source: str, target: str, script_path: str) -> T
         raise BackendError("LIBRETRANSLATE_URL is not set")
 
     try:
-        from deep_translator import LibreTranslateTranslator
+        pass
     except Exception as exc:
         raise BackendError("install it with: pip install deep_translator") from exc
 
@@ -214,7 +227,6 @@ def _make_translate(source: str, target: str, script_path: str) -> TranslationFu
         module_path = Path(__import__("translate").__file__).resolve()
         if module_path == Path(script_path).resolve():
             raise BackendError("import translate resolves to this script; rename this file")
-        import translate as translate_module
     except BackendError:
         raise
     except Exception as exc:
@@ -243,7 +255,7 @@ def _make_translate(source: str, target: str, script_path: str) -> TranslationFu
 def _make_googletrans(source: str, target: str, script_path: str) -> TranslationFunction:
     del script_path
     try:
-        from googletrans import Translator
+        pass
     except Exception as exc:
         raise BackendError('install it with: pip install "googletrans==4.0.0rc1"') from exc
 
@@ -264,7 +276,7 @@ def _make_googletrans(source: str, target: str, script_path: str) -> Translation
 def _make_pygoogletranslation(source: str, target: str, script_path: str) -> TranslationFunction:
     del script_path
     try:
-        from pygoogletranslation import Translator
+        pass
     except Exception as exc:
         raise BackendError("install it with: pip install pygoogletranslation") from exc
 
@@ -285,7 +297,7 @@ def _make_pygoogletranslation(source: str, target: str, script_path: str) -> Tra
 def _make_translators_bing(source: str, target: str, script_path: str) -> TranslationFunction:
     del script_path
     try:
-        import translators
+        pass
     except Exception as exc:
         raise BackendError("install it with: pip install translators; pkg install nodejs") from exc
 
@@ -309,7 +321,7 @@ def _make_translators_bing(source: str, target: str, script_path: str) -> Transl
 def _make_boto3(source: str, target: str, script_path: str) -> TranslationFunction:
     del script_path
     try:
-        import boto3
+        pass
     except Exception as exc:
         raise BackendError("install it with: pip install boto3") from exc
 
@@ -338,7 +350,7 @@ def _make_baidu(source: str, target: str, script_path: str) -> TranslationFuncti
         raise BackendError("BAIDU_APP_ID and BAIDU_APP_KEY are required")
 
     try:
-        from aip import AipNlp
+        pass
     except Exception as exc:
         raise BackendError("install it with: pip install baidu-aip") from exc
 
@@ -364,8 +376,7 @@ def _make_alibaba(source: str, target: str, script_path: str) -> TranslationFunc
         raise BackendError("ALIBABA_ACCESS_KEY_ID and ALIBABA_ACCESS_KEY_SECRET are required")
 
     try:
-        from aliyunsdkalimt.request.v20181012 import TranslateGeneralRequest
-        from aliyunsdkcore.client import AcsClient
+        pass
     except Exception as exc:
         raise BackendError("install it with: pip install aliyun-python-sdk-alimt") from exc
 
@@ -396,8 +407,7 @@ def _make_watson(source: str, target: str, script_path: str) -> TranslationFunct
         raise BackendError("WATSON_API_KEY and WATSON_URL are required")
 
     try:
-        from ibm_cloud_sdk_core.authenticators import IAMAuthenticator
-        from ibm_watson import LanguageTranslatorV3
+        pass
     except Exception as exc:
         raise BackendError("install it with: pip install ibm-watson") from exc
 
@@ -423,8 +433,7 @@ def _make_azure(source: str, target: str, script_path: str) -> TranslationFuncti
         raise BackendError("AZURE_TRANSLATOR_KEY is not set")
 
     try:
-        from azure.ai.translation.text import TextTranslationClient
-        from azure.core.credentials import AzureKeyCredential
+        pass
     except Exception as exc:
         raise BackendError("install it with: pip install azure-ai-translation-text") from exc
 

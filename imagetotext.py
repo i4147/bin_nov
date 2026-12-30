@@ -20,12 +20,77 @@ Examples:
 """
 
 from __future__ import annotations
-
-import os
-import re
+from fnmatch import fnmatchcase
 from multiprocessing import Pool
+import os
 from pathlib import Path
+import re
 from typing import TYPE_CHECKING, Any
+
+from dh import IMAGE_EXT, atomic_write
+from PIL import Image
+import pytesseract
+
+
+_RGLIB_SKIP_DIRS = {
+    ".git",
+    ".hg",
+    ".svn",
+    "__pycache__",
+    ".mypy_cache",
+    ".pytest_cache",
+    ".ruff_cache",
+    ".tox",
+    ".nox",
+    ".venv",
+    "venv",
+    "env",
+    ".env",
+    "node_modules",
+    "site-packages",
+    "dist",
+    "build",
+    "target",
+    ".idea",
+    ".vscode",
+    ".cache",
+    "__pypackages__",
+    ".gradle",
+}
+
+
+def rglob(root, pattern="*", skip_dirs=None):
+    """Path.rglob replacement built on os.scandir.
+
+    Recursively matches `pattern` (fnmatch syntax) below `root`, skipping
+    symlinked files and directories and common heavy directories (.git,
+    __pycache__, node_modules, venvs, caches, ...). Never follows symlinks.
+    """
+    if skip_dirs is None:
+        skip_dirs = _RGLIB_SKIP_DIRS
+    root = Path(root)
+    if "/" in pattern:
+        # slashed patterns: delegate to pathlib (rare; equivalent semantics)
+        return root.rglob(pattern)
+    out = []
+
+    def _walk(base):
+        try:
+            with os.scandir(base) as it:
+                entries = list(it)
+        except OSError:
+            return
+        for entry in entries:
+            if entry.is_symlink():
+                continue
+            if entry.is_dir(follow_symlinks=False) and entry.name not in skip_dirs:
+                _walk(entry.path)
+            if fnmatchcase(entry.name, pattern):
+                out.append(Path(entry.path))
+
+    _walk(str(root))
+    return out
+
 
 # Keep each Tesseract subprocess single-threaded: we already parallelise
 # across images, so this avoids CPU thrashing and extra heat on phones.
@@ -64,7 +129,6 @@ def _is_meaningful(text: str) -> bool:
 
 
 def _ocr(image_input: Any, psm: int, oem: int) -> str:
-    import pytesseract
 
     config = f'--oem {oem} --psm {psm} --tessdata-dir "{TESSDATA}"'
     return pytesseract.image_to_string(image_input, lang=LANGS, config=config)
@@ -87,8 +151,6 @@ def _try_configs(image_input: Any) -> tuple[str, tuple[int, int] | None]:
 
 
 def process_image(img_path_str: str) -> tuple[str, str]:
-    from dh import atomic_write
-    from PIL import Image
 
     img_path = Path(img_path_str)
     txt_path = img_path.with_suffix(".txt")
@@ -124,10 +186,8 @@ def process_image(img_path_str: str) -> tuple[str, str]:
 
 def main() -> None:
 
-    from dh import IMAGE_EXT
-
     root = Path()
-    images = [str(p) for p in root.rglob("*") if p.is_file() and p.suffix.lower() in IMAGE_EXT]
+    images = [str(p) for p in rglob(root, "*") if p.is_file() and p.suffix.lower() in IMAGE_EXT]
 
     print(f"Found {len(images)} image(s) under {root.resolve()}")
     if not images:

@@ -6,20 +6,22 @@ Convert a SQLite database to JSON.
 """
 
 from __future__ import annotations
-
 import argparse
 import base64
+from concurrent.futures import ProcessPoolExecutor, as_completed
+from contextlib import closing
 import json
 import math
 import os
+from pathlib import Path
 import shutil
 import sqlite3
 import sys
 import tempfile
-from concurrent.futures import ProcessPoolExecutor, as_completed
-from contextlib import closing
-from pathlib import Path
 from typing import TYPE_CHECKING, Any, Callable, TextIO
+
+from dh import MAX_WORKERS
+
 
 BLOB_BASE64: str = "__blob_base64"
 BLOB_HEX: str = "__blob_hex"
@@ -183,8 +185,6 @@ def convert_sqlite_to_json(
 
 
 def main(argv: list[str] | None = None) -> int:
-
-    from dh import MAX_WORKERS
 
     parser = argparse.ArgumentParser(description="Convert a SQLite database to JSON.")
     parser.add_argument("database", type=Path, help="SQLite database file")

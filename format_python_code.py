@@ -53,20 +53,28 @@ Command-line script:
 """
 
 from __future__ import annotations
-
 import argparse
 import ast
+from functools import partial
 import io
+from pathlib import Path
 import re
 import subprocess
 import sys
+from textwrap import fill as _fill
 import time
 import tokenize
-import unicodedata
-from functools import partial
-from pathlib import Path
-from textwrap import fill as _fill
 from typing import TYPE_CHECKING, Optional
+import unicodedata
+
+import astor
+from autoflake import fix_code as fix_with_autoflake
+from autopep8 import fix_code as fix_with_autopep
+from black import Mode, TargetVersion, format_str
+from dh import atomic_write, cprint, format_time, fsz, get_files, get_pyfiles, is_binary, mpf
+from isort import code as fix_with_isort
+from yapf.yapflib.yapf_api import FormatCode
+
 
 _DOC_TOKENS: tuple[str, str] = ('"""', "'''")
 _FORMAT_STYLES: tuple[str, ...] = ("black", "isort", "autoflake", "autopep", "yapf")
@@ -165,7 +173,6 @@ def _validate_python(source: str) -> tuple[bool, Optional[str]]:
 
 
 def cmd_fixcode(args: argparse.Namespace) -> int:
-    from dh import atomic_write
 
     src = Path(args.file)
     text = src.read_text(encoding="utf-8", errors="ignore")
@@ -182,7 +189,6 @@ def cmd_fixcode(args: argparse.Namespace) -> int:
 
 
 def _fixindent_apply(path: Path, output: Optional[Path], indent_size: int) -> bool:
-    from dh import atomic_write
 
     if not path.exists():
         print(f"خطا:فایل ورودی یافت نشد:{path}")
@@ -225,8 +231,6 @@ def cmd_fixindent(args: argparse.Namespace) -> int:
 
 
 def _tokenformat_apply(path: Path) -> None:
-
-    from dh import atomic_write
 
     src = path.read_text(encoding="utf-8")
     if not src.endswith("\n"):
@@ -340,8 +344,6 @@ def _reflow_docstring(body: str, token: str, width: int) -> str:
 
 def _reflow_apply(path: Path, width: int) -> None:
 
-    from dh import atomic_write
-
     if not path.exists():
         print(f"Error: File not found at {path}", file=sys.stderr)
         return
@@ -422,8 +424,6 @@ def cmd_reflow(args: argparse.Namespace) -> int:
 
 def _astor_apply(path: Path, backup: bool) -> None:
 
-    from dh import atomic_write, is_binary
-
     if is_binary(path):
         return
     try:
@@ -434,7 +434,6 @@ def _astor_apply(path: Path, backup: bool) -> None:
         if path.suffix == ".py":
             try:
                 tree = ast.parse(text)
-                import astor
 
                 new_src = astor.to_source(tree)
                 atomic_write(path, new_src, encoding="utf-8")
@@ -450,7 +449,6 @@ def _astor_apply(path: Path, backup: bool) -> None:
 
 
 def cmd_astor(args: argparse.Namespace) -> int:
-    from dh import get_files
 
     targets = [Path(f) for f in args.files] if args.files else get_files(Path.cwd())
     for path in targets:
@@ -541,8 +539,6 @@ def _is_main_guard(node: ast.AST) -> bool:
 
 def _sort_apply(path: Path) -> None:
 
-    from dh import atomic_write
-
     try:
         text = path.read_text(encoding="utf-8")
     except Exception as exc:
@@ -631,34 +627,21 @@ def cmd_sort(args: argparse.Namespace) -> int:
 
 def _format_with_style(text: str, style: str) -> str:
     if style == "autoflake":
-        from autoflake import fix_code as fix_with_autoflake
-
         return fix_with_autoflake(text, remove_all_unused_imports=True)
     if style == "isort":
-        from isort import code as fix_with_isort
-
         return fix_with_isort(text)
     if style == "black":
-        from black import Mode, TargetVersion, format_str
-
         return format_str(text, mode=Mode(target_versions={TargetVersion.PY310, TargetVersion.PY313}, line_length=120))
     if style == "autopep":
-        from autopep8 import fix_code as fix_with_autopep
-
         return fix_with_autopep(text, options={"aggressive": 2})
     if style == "yapf":
-        from yapf.yapflib.yapf_api import FormatCode
-
         result, _ = FormatCode(text)
         return result
-    from black import Mode, TargetVersion, format_str
 
     return format_str(text, mode=Mode(target_versions={TargetVersion.PY310, TargetVersion.PY313}, line_length=120))
 
 
 def _format_one(path_str: str, style: str) -> bool:
-
-    from dh import atomic_write, cprint, format_time, fsz
 
     start = time.time()
     path = Path(path_str)
@@ -684,8 +667,6 @@ def _format_one(path_str: str, style: str) -> bool:
 
 
 def cmd_format(args: argparse.Namespace) -> int:
-
-    from dh import get_pyfiles, mpf
 
     files = [str(p) for p in get_pyfiles(Path.cwd())]
     worker = partial(_format_one, style=args.style)

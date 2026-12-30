@@ -1,10 +1,10 @@
 #!/data/data/com.termux/files/usr/bin/env python
 from __future__ import annotations
-
-import sys
 from pathlib import Path
+import sys
 
 from dh import get_pyfiles, runcmd
+
 
 CHUNK_SIZE = 1024 * 1024
 

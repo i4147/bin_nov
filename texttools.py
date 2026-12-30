@@ -37,13 +37,15 @@ Command-line script:
 """
 
 from __future__ import annotations
-
 import argparse
+from pathlib import Path
 import re
 import sys
-import unicodedata
-from pathlib import Path
 from typing import TYPE_CHECKING, Final, Sequence
+import unicodedata
+
+from dh import atomic_write
+
 
 MAX_LEN: Final[int] = 120
 BREAK_PUNCTS: Final[list[str]] = [",", ";", ":", "?"]
@@ -55,8 +57,6 @@ SENT_SPLIT: Final[re.Pattern[str]] = re.compile(r"(?<!\w\.\w.)(?<![A-Z][a-z]\.)(
 
 
 def _clean_file(filename: Path) -> None:
-
-    from dh import atomic_write
 
     try:
         text = filename.read_text(encoding="utf-8")
@@ -86,7 +86,6 @@ def _normalize_line(line: str) -> str:
 
 
 def _normalize_file_in_place(path: Path) -> None:
-    from dh import atomic_write
 
     with path.open("r", encoding="utf-8", newline="") as source:
         text = "".join(_normalize_line(line.rstrip("\n")) + "\n" for line in source)
@@ -108,7 +107,6 @@ def cmd_normalize_lines(args: argparse.Namespace) -> int:
 
 
 def _normalize_white_space(input_path: Path) -> None:
-    from dh import atomic_write
 
     text = input_path.read_text(encoding="utf-8", errors="ignore")
     cleaned = WS_PATTERN.sub(" ", text)
@@ -157,7 +155,6 @@ def _restructure_paragraph(paragraph: str) -> str:
 
 
 def _restructure_file(path: Path) -> None:
-    from dh import atomic_write
 
     backup = path.with_suffix(path.suffix + ".bak")
     text = path.read_text(encoding="utf-8", errors="ignore")
@@ -179,7 +176,6 @@ def cmd_reformat_text(args: argparse.Namespace) -> int:
 
 
 def _restructure_text_file(path: Path) -> None:
-    from dh import atomic_write
 
     if not path.is_file():
         print(f"Error: File not found at {path}")

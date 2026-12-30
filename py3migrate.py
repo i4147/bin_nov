@@ -50,10 +50,15 @@ Only the standard library is used; ruff is invoked if
 """
 
 from __future__ import annotations
-
 import argparse
 import ast
-import logging
+from concurrent.futures import ProcessPoolExecutor
+from fnmatch import fnmatchcase
+from functools import partial
+import importlib
+from lib2to3.refactor import RefactoringTool
+import os
+from pathlib import Path
 import pkgutil
 import re
 import shutil
@@ -61,13 +66,71 @@ import subprocess
 import sys
 import tarfile
 import tempfile
-import zipfile
-from concurrent.futures import ProcessPoolExecutor
-from functools import partial
-from pathlib import Path
 from typing import Iterable, Sequence
+import zipfile
 
-log = logging.getLogger("py3migrate")
+from loguru import logger
+
+
+_RGLIB_SKIP_DIRS = {
+    ".git",
+    ".hg",
+    ".svn",
+    "__pycache__",
+    ".mypy_cache",
+    ".pytest_cache",
+    ".ruff_cache",
+    ".tox",
+    ".nox",
+    ".venv",
+    "venv",
+    "env",
+    ".env",
+    "node_modules",
+    "site-packages",
+    "dist",
+    "build",
+    "target",
+    ".idea",
+    ".vscode",
+    ".cache",
+    "__pypackages__",
+    ".gradle",
+}
+
+
+def rglob(root, pattern="*", skip_dirs=None):
+    """Path.rglob replacement built on os.scandir.
+
+    Recursively matches `pattern` (fnmatch syntax) below `root`, skipping
+    symlinked files and directories and common heavy directories (.git,
+    __pycache__, node_modules, venvs, caches, ...). Never follows symlinks.
+    """
+    if skip_dirs is None:
+        skip_dirs = _RGLIB_SKIP_DIRS
+    root = Path(root)
+    if "/" in pattern:
+        # slashed patterns: delegate to pathlib (rare; equivalent semantics)
+        return root.rglob(pattern)
+    out = []
+
+    def _walk(base):
+        try:
+            with os.scandir(base) as it:
+                entries = list(it)
+        except OSError:
+            return
+        for entry in entries:
+            if entry.is_symlink():
+                continue
+            if entry.is_dir(follow_symlinks=False) and entry.name not in skip_dirs:
+                _walk(entry.path)
+            if fnmatchcase(entry.name, pattern):
+                out.append(Path(entry.path))
+
+    _walk(str(root))
+    return out
+
 
 DEFAULT_EXT: tuple[str, ...] = (".py",)
 DEFAULT_WORKERS: int = 8
@@ -145,7 +208,7 @@ def iter_files(
                 candidates.append(p)
         elif p.is_dir():
             for ext in exts:
-                candidates.extend(p.rglob(f"*{ext}"))
+                candidates.extend(rglob(p, f"*{ext}"))
         for f in candidates:
             if f.name in skip or f in seen:
                 continue
@@ -175,8 +238,6 @@ def _write(path: Path, text: str, *, backup: bool) -> None:
 
 def discover_fixers(fixer_module: str = DEFAULT_FIXER_MODULE) -> list[str]:
     try:
-        import importlib
-
         mod = importlib.import_module(fixer_module)
     except ImportError:
         return list(FALLBACK_FIXERS)
@@ -193,7 +254,7 @@ def resolve_fixers(spec: str, fixer_module: str) -> list[str]:
 
 def _import_refactoring_tool():
     try:
-        from lib2to3.refactor import RefactoringTool  # type: ignore
+        pass
     except ImportError as e:  # pragma: no cover
         raise RuntimeError(
             "lib2to3 is not available in this Python (removed in 3.13). "
@@ -374,7 +435,7 @@ def cmd_detect(args: argparse.Namespace) -> int:
 def cmd_refactor(args: argparse.Namespace) -> int:
     fixers = resolve_fixers(args.fixers, args.fixer_module)
     if not fixers:
-        log.error("No fixers selected.")
+        logger.error("No fixers selected.")
         return 1
     print(f"Using {len(fixers)} fixer(s).")
     if not args.write:
@@ -608,7 +669,7 @@ def _process_tar(path: Path, targets: frozenset[str], tag: str) -> bool:
         tmp_archive = Path(tempfile.mktemp(suffix=path.suffix))
         mode = "w:gz" if path.name.lower().endswith((".tar.gz", ".tgz")) else "w"
         with tarfile.open(tmp_archive, mode) as tout:
-            for entry in sorted(tmpdir_p.rglob("*")):
+            for entry in sorted(rglob(tmpdir_p, "*")):
                 arcname = entry.relative_to(tmpdir_p)
                 tout.add(entry, arcname=str(arcname), recursive=False)
         shutil.move(str(tmp_archive), str(path))
@@ -643,7 +704,7 @@ def cmd_strip_tag(args: argparse.Namespace) -> int:
         p = Path(p)
         if p.is_dir():
             if args.recursive:
-                paths.extend(f for f in p.rglob("*") if f.is_file())
+                paths.extend(f for f in rglob(p, "*") if f.is_file())
             else:
                 paths.extend(f for f in p.iterdir() if f.is_file())
         else:
@@ -787,10 +848,8 @@ def build_parser() -> argparse.ArgumentParser:
 def main(argv: list[str] | None = None) -> int:
     parser = build_parser()
     args = parser.parse_args(argv)
-
-    logging.basicConfig(
-        level=logging.DEBUG if getattr(args, "verbose", False) else logging.INFO, format="%(levelname)s: %(message)s"
-    )
+    logger.remove()
+    logger.add(sys.stderr, level="DEBUG" if getattr(args, "verbose", False) else "INFO", format="{level}: {message}")
 
     dispatch = {
         "detect": cmd_detect,

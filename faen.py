@@ -1,11 +1,10 @@
 #!/data/data/com.termux/files/usr/bin/env python
 from __future__ import annotations
-
 import json
 import os
+from pathlib import Path
 import random
 import sys
-from pathlib import Path
 
 
 class Bidirectionaldictionary:

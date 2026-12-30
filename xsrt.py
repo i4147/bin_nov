@@ -10,12 +10,14 @@ with a progress display.
 """
 
 from __future__ import annotations
-
-import mmap
-import sys
 from io import BytesIO
+import mmap
 from pathlib import Path
+import sys
 from typing import TYPE_CHECKING, Any, BinaryIO, Callable, Optional
+
+from dh import atomic_write
+
 
 SEGMENT: int = 0x18538067
 TRACKS: int = 0x1654AE6B
@@ -293,7 +295,6 @@ def get_output_srt_path(input_path: Path, index: int, total: int, lang: str) -> 
 
 
 def main() -> None:
-    from dh import atomic_write
 
     if len(sys.argv) < 2:
         sys.stderr.write("Usage: subtitle_extract <input_file>\n")

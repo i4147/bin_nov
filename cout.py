@@ -2,17 +2,19 @@
 
 
 from __future__ import annotations
-
 import argparse
-import sys
 from collections.abc import Iterator, Sequence
 from contextlib import ExitStack, suppress
 from dataclasses import dataclass
 from itertools import islice
 from pathlib import Path
+import sys
 from tempfile import NamedTemporaryFile
 from typing import TYPE_CHECKING, Any, Iterable
+
+from dh import atomic_write
 from loguru import logger
+
 
 CHUNK_SIZE: int = 10_000
 SMALL_FILE_BYTES: int = 1 << 20
@@ -264,7 +266,6 @@ def _build_parser() -> argparse.ArgumentParser:
 
 
 def _parse_args(argv: Sequence[str]) -> tuple[argparse.Namespace, Path | None, list[tuple[int, int]]]:
-    from loguru import logger
 
     parser = _build_parser()
     ns = parser.parse_args(list(argv[1:]))
@@ -377,7 +378,6 @@ def main(argv: Sequence[str] | None = None) -> int:
                 if (current_stat.st_mtime_ns, current_stat.st_size) != (initial_stat.st_mtime_ns, initial_stat.st_size):
                     logger.error("Input {} changed during processing; aborting.", file_path)
                     raise SystemExit(3)
-                from dh import atomic_write
 
                 atomic_write(file_path, temp_path.read_bytes(), format="bytes", backup=bool(ns.backup))
                 temp_path.unlink(missing_ok=True)

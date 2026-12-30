@@ -1,9 +1,8 @@
 #!/data/data/com.termux/files/usr/bin/env python
 from __future__ import annotations
-
+from pathlib import Path
 import shutil
 import sys
-from pathlib import Path
 
 
 def compress_folder(folder_path: Path, output_path: Path) -> bool:

@@ -21,7 +21,6 @@ Command-line script:
 """
 
 from __future__ import annotations
-
 import argparse
 import base64
 import difflib
@@ -29,15 +28,19 @@ import hashlib
 import io
 import json
 import mmap
+from multiprocessing import Pool
 import os
+from pathlib import Path
 import re
+import re as _re
 import sys
 import tokenize
-from multiprocessing import Pool
-from pathlib import Path
 from typing import TYPE_CHECKING, Iterator, NamedTuple
 
+from dh import MAX_WORKERS, SKIP_DIRS, atomic_write
 import libcst as cst
+from loguru import logger
+
 
 CAMEL_RE = re.compile(r"^(?P<pre>_*)(?P<body>[a-z][a-z0-9]*(?:[A-Z][a-z0-9]*)+)(?P<post>_*)$")
 PARTIAL_RE = re.compile(r"[a-z][A-Z]")
@@ -131,9 +134,6 @@ def load_json(path: Path) -> dict:
 
 def save_json(path: Path, obj: dict) -> None:
 
-    from dh import atomic_write
-    from loguru import logger
-
     try:
         atomic_write(path, json.dumps(obj, sort_keys=True), "utf-8")
     except OSError as exc:
@@ -158,9 +158,6 @@ def snapshot_undo(store: dict[str, dict], path: Path, data: bytes, encoding: str
 
 def restore_undo(store: dict[str, dict]) -> int:
 
-    from dh import atomic_write
-    from loguru import logger
-
     count = 0
     for key, entry in store.items():
         p = Path(key)
@@ -175,8 +172,6 @@ def restore_undo(store: dict[str, dict]) -> int:
 
 
 def iter_py_files(root: Path) -> Iterator[Path]:
-    from dh import SKIP_DIRS
-    from loguru import logger
 
     if root.is_file():
         if root.suffix == ".py" and not root.is_symlink():
@@ -409,8 +404,6 @@ class FileResult(NamedTuple):
 
 def process_file(payload: tuple[Path, dict[str, str], dict[str, str], str | None, bool, bool, bool]) -> FileResult:
 
-    from dh import atomic_write
-
     path, renames, module_renames, cached_hash, apply, dry_run, want_diff = payload
     try:
         data = read_bytes(path)
@@ -480,7 +473,6 @@ def collect_worker(payload: tuple[Path, set[str]]) -> tuple[Path, dict[str, str]
 
 
 def detect_module_renames(files: list[Path]) -> dict[str, str]:
-    from loguru import logger
 
     renames: dict[str, str] = {}
     for f in files:
@@ -500,7 +492,6 @@ def detect_module_renames(files: list[Path]) -> dict[str, str]:
 def apply_module_file_renames(
     files: list[Path], module_renames: dict[str, str], apply: bool
 ) -> list[tuple[Path, Path]]:
-    from loguru import logger
 
     moves: list[tuple[Path, Path]] = []
     for f in files:
@@ -525,7 +516,6 @@ def apply_module_file_renames(
 
 
 def gather(targets: list[Path]) -> list[Path]:
-    from loguru import logger
 
     seen: set[Path] = set()
     out: list[Path] = []
@@ -554,9 +544,6 @@ def parse_targets(value: str) -> set[str]:
 
 
 def main() -> int:
-
-    from dh import MAX_WORKERS
-    from loguru import logger
 
     logger.remove()
     logger.add(sys.stderr, level="INFO", format="<level>{level}</level>: {message}")
@@ -587,8 +574,6 @@ def main() -> int:
         return 0
     files = gather(args.paths)
     if args.exclude:
-        import re as _re
-
         pats = [_re.compile(p) for p in args.exclude]
         files = [f for f in files if not any(p.search(str(f)) for p in pats)]
     if not files:
@@ -663,8 +648,6 @@ def _handle_result(
     undo_store: dict[str, dict],
     diff_requested: bool,
 ) -> int:
-
-    from loguru import logger
 
     if res.error:
         logger.error("{}: {}", res.path, res.error)

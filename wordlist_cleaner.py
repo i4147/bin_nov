@@ -19,14 +19,14 @@ wordlist.txt
 """
 
 import argparse
+from collections import defaultdict
 import contextlib
 import mmap
 import os
+from pathlib import Path
 import re
 import sys
 import tempfile
-from collections import defaultdict
-from pathlib import Path
 from typing import List, Set
 
 

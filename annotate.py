@@ -21,25 +21,88 @@ superseded (stub generation is skipped).
 """
 
 from __future__ import annotations
-
 import argparse
 import ast
+from dataclasses import dataclass, field
 import difflib
+from fnmatch import fnmatchcase
 import multiprocessing as mp
 import os
+from pathlib import Path
 import re
 import shutil
 import stat
 import subprocess
 import sys
 import tempfile
-from dataclasses import dataclass, field
-from pathlib import Path
 from typing import Optional
 
 import libcst as cst
 from libcst.codemod import CodemodContext
 from libcst.codemod.visitors import ApplyTypeAnnotationsVisitor
+from tree_sitter import Parser
+from tree_sitter_languages import get_language
+import tspack
+
+
+_RGLIB_SKIP_DIRS = {
+    ".git",
+    ".hg",
+    ".svn",
+    "__pycache__",
+    ".mypy_cache",
+    ".pytest_cache",
+    ".ruff_cache",
+    ".tox",
+    ".nox",
+    ".venv",
+    "venv",
+    "env",
+    ".env",
+    "node_modules",
+    "site-packages",
+    "dist",
+    "build",
+    "target",
+    ".idea",
+    ".vscode",
+    ".cache",
+    "__pypackages__",
+    ".gradle",
+}
+
+
+def rglob(root, pattern="*", skip_dirs=None):
+    """Path.rglob replacement built on os.scandir.
+
+    Recursively matches `pattern` (fnmatch syntax) below `root`, skipping
+    symlinked files and directories and common heavy directories (.git,
+    __pycache__, node_modules, venvs, caches, ...). Never follows symlinks.
+    """
+    if skip_dirs is None:
+        skip_dirs = _RGLIB_SKIP_DIRS
+    root = Path(root)
+    if "/" in pattern:
+        # slashed patterns: delegate to pathlib (rare; equivalent semantics)
+        return root.rglob(pattern)
+    out = []
+
+    def _walk(base):
+        try:
+            with os.scandir(base) as it:
+                entries = list(it)
+        except OSError:
+            return
+        for entry in entries:
+            if entry.is_symlink():
+                continue
+            if entry.is_dir(follow_symlinks=False) and entry.name not in skip_dirs:
+                _walk(entry.path)
+            if fnmatchcase(entry.name, pattern):
+                out.append(Path(entry.path))
+
+    _walk(str(root))
+    return out
 
 
 class TypeshedSanitizer(cst.CSTTransformer):
@@ -112,20 +175,16 @@ def _ensure_tree_sitter() -> None:
     if _PY_LANGUAGE is not None:
         return
     try:
-        from tree_sitter import Parser  # noqa: WPS433 (runtime import)
+        pass
     except Exception as exc:  # pragma: no cover
         raise RuntimeError(
             "tree-sitter is required for --remove mode. Install with: pip install tree_sitter tspack"
         ) from exc
 
     try:
-        import tspack  # noqa: WPS433
-
         _PY_LANGUAGE = tspack.get_language("python")
     except (ImportError, LookupError):
         try:
-            from tree_sitter_languages import get_language  # noqa: WPS433
-
             _PY_LANGUAGE = get_language("python")
         except Exception as exc:  # pragma: no cover
             raise RuntimeError(
@@ -482,7 +541,7 @@ def gather_py_files(paths: list[str]) -> list[Path]:
             if path.suffix == ".py":
                 out.append(path.resolve())
         elif path.is_dir():
-            for f in path.rglob("*.py"):
+            for f in rglob(path, "*.py"):
                 if f.is_file():
                     out.append(f.resolve())
         else:

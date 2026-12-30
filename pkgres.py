@@ -21,12 +21,76 @@ Command-line script:
 """
 
 from __future__ import annotations
-
 import argparse
-import re
+from fnmatch import fnmatchcase
 from multiprocessing import Pool
+import os
 from pathlib import Path
+import re
 from typing import TYPE_CHECKING, Any
+
+from dh import MAX_WORKERS, SKIP_DIRS, atomic_write
+
+
+_RGLIB_SKIP_DIRS = {
+    ".git",
+    ".hg",
+    ".svn",
+    "__pycache__",
+    ".mypy_cache",
+    ".pytest_cache",
+    ".ruff_cache",
+    ".tox",
+    ".nox",
+    ".venv",
+    "venv",
+    "env",
+    ".env",
+    "node_modules",
+    "site-packages",
+    "dist",
+    "build",
+    "target",
+    ".idea",
+    ".vscode",
+    ".cache",
+    "__pypackages__",
+    ".gradle",
+}
+
+
+def rglob(root, pattern="*", skip_dirs=None):
+    """Path.rglob replacement built on os.scandir.
+
+    Recursively matches `pattern` (fnmatch syntax) below `root`, skipping
+    symlinked files and directories and common heavy directories (.git,
+    __pycache__, node_modules, venvs, caches, ...). Never follows symlinks.
+    """
+    if skip_dirs is None:
+        skip_dirs = _RGLIB_SKIP_DIRS
+    root = Path(root)
+    if "/" in pattern:
+        # slashed patterns: delegate to pathlib (rare; equivalent semantics)
+        return root.rglob(pattern)
+    out = []
+
+    def _walk(base):
+        try:
+            with os.scandir(base) as it:
+                entries = list(it)
+        except OSError:
+            return
+        for entry in entries:
+            if entry.is_symlink():
+                continue
+            if entry.is_dir(follow_symlinks=False) and entry.name not in skip_dirs:
+                _walk(entry.path)
+            if fnmatchcase(entry.name, pattern):
+                out.append(Path(entry.path))
+
+    _walk(str(root))
+    return out
+
 
 REPLACEMENTS: list[tuple[re.Pattern[str], str, bool, bool]] = [
     (
@@ -78,7 +142,6 @@ GENERIC_USAGE_RE = re.compile(r"pkg_resources\.([A-Za-z_][A-Za-z0-9_]*)")
 
 
 def collect_python_files(paths: list[str]) -> list[Path]:
-    from dh import SKIP_DIRS
 
     py_files: list[Path] = []
     for path_str in paths:
@@ -86,7 +149,7 @@ def collect_python_files(paths: list[str]) -> list[Path]:
         if path.is_file() and path.suffix == ".py":
             py_files.append(path)
         elif path.is_dir():
-            for p in path.rglob("*.py"):
+            for p in rglob(path, "*.py"):
                 if not any(part in SKIP_DIRS for part in p.parts):
                     py_files.append(p)
     return sorted(set(py_files))
@@ -130,7 +193,6 @@ def scan_file(path: Path) -> dict[str, Any]:
 
 
 def autofix_file(path: Path) -> dict[str, Any]:
-    from dh import atomic_write
 
     try:
         content = path.read_text(encoding="utf-8")
@@ -168,8 +230,6 @@ def autofix_file(path: Path) -> dict[str, Any]:
 
 
 def main(argv: list[str] | None = None) -> int:
-
-    from dh import MAX_WORKERS
 
     parser = argparse.ArgumentParser(description="Detect and autofix deprecated pkg_resources usage.")
     parser.add_argument("paths", nargs="*", help="Python files or directories to process")

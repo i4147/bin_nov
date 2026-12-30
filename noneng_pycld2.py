@@ -12,13 +12,13 @@ Examples:
 """
 
 from __future__ import annotations
-
 import os
 from pathlib import Path
 
+import pycld2 as cld2
+
 
 def detect_language(text: str) -> tuple[str, float]:
-    import pycld2 as cld2
 
     try:
         _is_reliable, _text_bytes_found, details = cld2.detect(text)

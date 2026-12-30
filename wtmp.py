@@ -8,6 +8,7 @@ import time
 from watchdog.events import FileSystemEventHandler
 from watchdog.observers import Observer
 
+
 DEST_DIR = pathlib.Path("~/tmp/tgz").expanduser()
 ALLOWED_EXTENSIONS = (".tar.gz", ".whl", ".tar.xz", ".zip", ".tar.bz2")
 

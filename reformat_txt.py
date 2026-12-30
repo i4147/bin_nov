@@ -1,20 +1,23 @@
 #!/data/data/com.termux/files/usr/bin/env python
 
 from __future__ import annotations
-
 import argparse
 import codecs
-import difflib
-import fnmatch
-import os
-import re
-import sys
 from collections.abc import Iterator, Sequence
 from concurrent.futures import ProcessPoolExecutor
 from dataclasses import dataclass, field
+import difflib
+import fnmatch
 from functools import partial
+import os
 from pathlib import Path
+import re
+import sys
 from typing import TYPE_CHECKING, Final, Literal, NamedTuple
+
+from dh import MAX_WORKERS, SKIP_DIRS, atomic_write
+import rignore
+
 
 DEFAULT_WIDTH: Final[int] = 100
 MIN_PIECE: Final[int] = 20
@@ -518,7 +521,6 @@ def format_text(text: str, width: int, markdown: bool) -> str:
 
 
 def make_backup(path: Path, raw: bytes, options: Options) -> Path | None:
-    from dh import atomic_write
 
     if not options.backup:
         return None
@@ -553,8 +555,6 @@ def paint_diff_line(line: str, color: bool) -> str:
 
 
 def process_file(path: Path, options: Options) -> Result:
-
-    from dh import atomic_write
 
     try:
         raw = path.read_bytes()
@@ -619,7 +619,6 @@ def is_excluded(path: Path, root: Path, patterns: Sequence[str]) -> bool:
 
 
 def in_junk_dir(entry: Path, root: Path) -> bool:
-    from dh import SKIP_DIRS
 
     try:
         relative = entry.relative_to(root)
@@ -630,7 +629,6 @@ def in_junk_dir(entry: Path, root: Path) -> bool:
 
 
 def walk_files(root: Path, exclude: Sequence[str]) -> Iterator[Path]:
-    import rignore
 
     for entry in rignore.walk(root):
         if not isinstance(entry, Path):
@@ -810,8 +808,6 @@ def parse_args(argv: Sequence[str] | None) -> argparse.Namespace:
 
 
 def main(argv: Sequence[str] | None = None) -> int:
-
-    from dh import MAX_WORKERS
 
     args = parse_args(argv)
     inputs = list(args.inputs) or [Path()]

@@ -1,9 +1,8 @@
 #!/data/data/com.termux/files/usr/bin/env python
 from __future__ import annotations
-
 import asyncio
-import sys
 from pathlib import Path
+import sys
 
 from pyppeteer import launch
 

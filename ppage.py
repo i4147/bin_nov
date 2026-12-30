@@ -12,15 +12,78 @@ Examples:
 """
 
 from __future__ import annotations
-
-import sys
 from concurrent.futures import ThreadPoolExecutor
+from fnmatch import fnmatchcase
+import os
 from pathlib import Path
+import sys
 from typing import TYPE_CHECKING
+
+from dh import atomic_write
+import pymupdf
+
+
+_RGLIB_SKIP_DIRS = {
+    ".git",
+    ".hg",
+    ".svn",
+    "__pycache__",
+    ".mypy_cache",
+    ".pytest_cache",
+    ".ruff_cache",
+    ".tox",
+    ".nox",
+    ".venv",
+    "venv",
+    "env",
+    ".env",
+    "node_modules",
+    "site-packages",
+    "dist",
+    "build",
+    "target",
+    ".idea",
+    ".vscode",
+    ".cache",
+    "__pypackages__",
+    ".gradle",
+}
+
+
+def rglob(root, pattern="*", skip_dirs=None):
+    """Path.rglob replacement built on os.scandir.
+
+    Recursively matches `pattern` (fnmatch syntax) below `root`, skipping
+    symlinked files and directories and common heavy directories (.git,
+    __pycache__, node_modules, venvs, caches, ...). Never follows symlinks.
+    """
+    if skip_dirs is None:
+        skip_dirs = _RGLIB_SKIP_DIRS
+    root = Path(root)
+    if "/" in pattern:
+        # slashed patterns: delegate to pathlib (rare; equivalent semantics)
+        return root.rglob(pattern)
+    out = []
+
+    def _walk(base):
+        try:
+            with os.scandir(base) as it:
+                entries = list(it)
+        except OSError:
+            return
+        for entry in entries:
+            if entry.is_symlink():
+                continue
+            if entry.is_dir(follow_symlinks=False) and entry.name not in skip_dirs:
+                _walk(entry.path)
+            if fnmatchcase(entry.name, pattern):
+                out.append(Path(entry.path))
+
+    _walk(str(root))
+    return out
 
 
 def split_pdf_by_page(pdf_path: Path, output_dir: Path) -> None:
-    import pymupdf
 
     with pymupdf.open(pdf_path) as document:
         stem: str = pdf_path.stem
@@ -36,8 +99,6 @@ def split_pdf_by_page(pdf_path: Path, output_dir: Path) -> None:
 
 
 def extract_text_by_page(pdf_path: Path, output_dir: Path) -> None:
-    import pymupdf
-    from dh import atomic_write
 
     with pymupdf.open(pdf_path) as document:
         stem: str = pdf_path.stem
@@ -58,14 +119,14 @@ def process_pdfs(input_paths: list[str] | None = None, output_dir: Path | None =
     output_dir.mkdir(exist_ok=True)
     pdf_files: list[Path] = []
     if input_paths is None or len(input_paths) == 0:
-        pdf_files = list(Path.cwd().rglob("*.pdf"))
+        pdf_files = list(rglob(Path.cwd(), "*.pdf"))
     else:
         for path in input_paths:
             p: Path = Path(path)
             if p.is_file() and p.suffix.lower() == ".pdf":
                 pdf_files.append(p)
             elif p.is_dir():
-                pdf_files.extend(p.rglob("*.pdf"))
+                pdf_files.extend(rglob(p, "*.pdf"))
     if not pdf_files:
         print("No PDF files found.")
         return

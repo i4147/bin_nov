@@ -1,7 +1,7 @@
 #!/data/data/com.termux/files/usr/bin/env python
+from pathlib import Path
 import re
 import tarfile
-from pathlib import Path
 
 
 def get_metadata_from_tar(tar_path):

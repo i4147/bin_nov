@@ -1,8 +1,7 @@
 #!/data/data/com.termux/files/usr/bin/env python
 from __future__ import annotations
-
-import sysconfig
 from pathlib import Path
+import sysconfig
 
 
 def clean_record_file(record_path: Path) -> None:

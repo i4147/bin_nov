@@ -1,10 +1,9 @@
 #!/data/data/com.termux/files/usr/bin/env python
 from __future__ import annotations
-
-import gzip
-import sys
 from collections import deque
+import gzip
 from pathlib import Path
+import sys
 from tempfile import NamedTemporaryFile
 
 from dh import cprint, mpf, runcmd

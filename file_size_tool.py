@@ -6,18 +6,82 @@ Size-based file listings: largest files, thresholds, same-size groups. Analysis 
 """
 
 from __future__ import annotations
-
 import argparse
+from collections import defaultdict
+from collections.abc import Sequence
+from fnmatch import fnmatchcase
 import heapq
 import json
+import os
+from pathlib import Path
 import secrets
 import shutil
 import string
 import sys
-from collections import defaultdict
-from collections.abc import Sequence
-from pathlib import Path
 from typing import TYPE_CHECKING
+
+from dh import atomic_write, fsz, gsz
+
+
+_RGLIB_SKIP_DIRS = {
+    ".git",
+    ".hg",
+    ".svn",
+    "__pycache__",
+    ".mypy_cache",
+    ".pytest_cache",
+    ".ruff_cache",
+    ".tox",
+    ".nox",
+    ".venv",
+    "venv",
+    "env",
+    ".env",
+    "node_modules",
+    "site-packages",
+    "dist",
+    "build",
+    "target",
+    ".idea",
+    ".vscode",
+    ".cache",
+    "__pypackages__",
+    ".gradle",
+}
+
+
+def rglob(root, pattern="*", skip_dirs=None):
+    """Path.rglob replacement built on os.scandir.
+
+    Recursively matches `pattern` (fnmatch syntax) below `root`, skipping
+    symlinked files and directories and common heavy directories (.git,
+    __pycache__, node_modules, venvs, caches, ...). Never follows symlinks.
+    """
+    if skip_dirs is None:
+        skip_dirs = _RGLIB_SKIP_DIRS
+    root = Path(root)
+    if "/" in pattern:
+        # slashed patterns: delegate to pathlib (rare; equivalent semantics)
+        return root.rglob(pattern)
+    out = []
+
+    def _walk(base):
+        try:
+            with os.scandir(base) as it:
+                entries = list(it)
+        except OSError:
+            return
+        for entry in entries:
+            if entry.is_symlink():
+                continue
+            if entry.is_dir(follow_symlinks=False) and entry.name not in skip_dirs:
+                _walk(entry.path)
+            if fnmatchcase(entry.name, pattern):
+                out.append(Path(entry.path))
+
+    _walk(str(root))
+    return out
+
 
 DEFAULT_THRESHOLD: int = 1024 * 1024
 TELEGRAM_CACHE: Path = Path("/sdcard/Android/data/org.telegram.messenger/cache")
@@ -27,7 +91,7 @@ UNITS: tuple[str, ...] = ("B", "KB", "MB", "GB", "TB", "PB")
 def iter_files(root: Path) -> list[tuple[Path, int]]:
     """Return (path, size) for every non-symlink file under *root*."""
     found: list[tuple[Path, int]] = []
-    for path in root.rglob("*"):
+    for path in rglob(root, "*"):
         if ".git" in path.parts or path.is_symlink() or not path.is_file():
             continue
         try:
@@ -39,8 +103,6 @@ def iter_files(root: Path) -> list[tuple[Path, int]]:
 
 def cmd_largest(args: argparse.Namespace) -> int:
     """Print the N largest files under a directory."""
-
-    from dh import fsz
 
     count: int = max(1, args.number)
     top: list[tuple[int, str]] = []
@@ -66,8 +128,6 @@ def cmd_largest(args: argparse.Namespace) -> int:
 def cmd_above(args: argparse.Namespace) -> int:
     """Print files larger than a threshold."""
 
-    from dh import fsz
-
     threshold: int = int(args.mb * 1024 * 1024) if args.mb is not None else args.bytes
     hits: list[tuple[Path, int]] = [(p, s) for p, s in iter_files(args.root) if s > threshold]
     for path, size in sorted(hits, key=lambda item: item[1], reverse=True):
@@ -79,8 +139,6 @@ def cmd_above(args: argparse.Namespace) -> int:
 
 def cmd_similar(args: argparse.Namespace) -> int:
     """Group files that share the exact same byte size."""
-
-    from dh import fsz
 
     by_size: dict[int, list[Path]] = defaultdict(list)
     for path, size in iter_files(args.root):
@@ -100,8 +158,6 @@ def cmd_similar(args: argparse.Namespace) -> int:
 
 def cmd_entries(args: argparse.Namespace) -> int:
     """List top-level entries with (recursive) sizes, optionally as JSON."""
-
-    from dh import atomic_write, fsz, gsz
 
     items: list[dict[str, object]] = []
     total: int = 0
@@ -130,8 +186,6 @@ def random_name(length: int = 6) -> str:
 
 def cmd_copy_largest(args: argparse.Namespace) -> int:
     """Copy the single largest file out of a directory."""
-
-    from dh import fsz
 
     files: list[tuple[Path, int]] = iter_files(args.source)
     if not files:

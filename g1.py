@@ -6,36 +6,40 @@ a threshold (default 10MB).
 
 """
 
-import sys
+import argparse
+import io
 import os
+import re
 import shutil
 import subprocess
-import argparse
+import sys
+import tarfile
+
+from dulwich import porcelain
+import git
+from github import Github
+import pygit2
 import requests
 from tqdm import tqdm
 
 
 # ---------- optional backends (imported lazily) ----------
 def _import_dulwich():
-    from dulwich import porcelain
 
     return porcelain
 
 
 def _import_pygit2():
-    import pygit2
 
     return pygit2
 
 
 def _import_gitpython():
-    import git
 
     return git
 
 
 def _import_pygithub():
-    from github import Github
 
     return Github
 
@@ -90,8 +94,6 @@ def stream_progress(process) -> None:
     for line in process.stderr:
         line = line.strip()
         if "Receiving objects" in line or "Resolving deltas" in line:
-            import re
-
             m = re.search(r"(\d+)% \((\d+)/(\d+)\)", line)
             total_mb = re.search(r"([\d.]+) [KM]iB", line)
             if m:
@@ -154,7 +156,6 @@ def clone_pygithub(repo, branch, dest, depth, extra):
     gh = _import_pygithub()(os.environ["GITHUB_TOKEN"]) if os.environ.get("GITHUB_TOKEN") else _import_pygithub__()
     gh_repo = gh.get_repo(api_url_for(repo).split("repos/")[-1])
     print("[INFO] PyGitHub backend downloads a tarball (not a git clone).")
-    import tarfile, io
 
     tar_bytes = gh_repo.get_archive("tarball", ref=branch or "main")
     os.makedirs(dest, exist_ok=True)

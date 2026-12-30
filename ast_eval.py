@@ -22,7 +22,6 @@ exit code.
 """
 
 from __future__ import annotations
-
 import argparse
 import ast
 from multiprocessing import Pool
@@ -31,6 +30,7 @@ from typing import Any, Final
 
 from dh import get_pyfiles
 from loguru import logger
+
 
 POOL_SIZE: Final[int] = 8
 """Fixed number of worker processes used for concurrent file processing."""

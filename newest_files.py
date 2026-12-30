@@ -1,10 +1,10 @@
 #!/data/data/com.termux/files/usr/bin/env python
 from __future__ import annotations
-
-import sys
 from datetime import datetime
 from pathlib import Path
-from dh import get_files, format_time
+import sys
+
+from dh import format_time, get_files
 
 
 def main() -> None:

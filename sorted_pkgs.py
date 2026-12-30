@@ -12,12 +12,14 @@ Examples:
 """
 
 from __future__ import annotations
-
 import json
+from pathlib import Path
 import shutil
 import subprocess
 import sys
-from pathlib import Path
+
+from dh import atomic_write
+
 
 DEFAULT_JSON: Path = Path("installed.json")
 
@@ -81,8 +83,6 @@ def render(packages: list[tuple[str, int]], width: int) -> str:
 
 
 def main(argv: list[str]) -> int:
-
-    from dh import atomic_write
 
     output_path: Path = Path(argv[1]) if len(argv) > 1 else DEFAULT_JSON
     packages = get_installed()

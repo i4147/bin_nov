@@ -10,10 +10,10 @@ LazyVim install path
 """
 
 from __future__ import annotations
-
 import os
-import re
 from pathlib import Path
+import re
+
 
 # ============ CONFIG ============
 LOCAL_LUA = Path.home() / ".config/nvim/lua/plugins/local-plugins.lua"

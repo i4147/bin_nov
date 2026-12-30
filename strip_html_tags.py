@@ -1,12 +1,12 @@
 #!/data/data/com.termux/files/usr/bin/env python
 from __future__ import annotations
-
+from html.parser import HTMLParser
 import multiprocessing as mp
 import os
-import sys
-from html.parser import HTMLParser
 from pathlib import Path
+import sys
 from tempfile import NamedTemporaryFile
+
 
 SKIP_CONTENT_TAGS = {"script", "style", "noscript", "template", "head"}
 BLOCK_TAGS = {

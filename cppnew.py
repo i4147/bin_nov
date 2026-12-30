@@ -8,9 +8,10 @@ Usage:
 
 """
 
+from pathlib import Path
 import subprocess
 import sys
-from pathlib import Path
+
 
 TEMPLATE = """\
 #include <bits/stdc++.h>

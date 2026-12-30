@@ -21,14 +21,17 @@ Command-line script:
 """
 
 from __future__ import annotations
-
 import argparse
 import ast
+from dataclasses import dataclass, field
 import keyword
+from pathlib import Path
 import re
 import sys
-from dataclasses import dataclass, field
-from pathlib import Path
+
+import black
+from dh import atomic_write
+
 
 _S: str = r'(?:"""(?:\\.|[^\\])*?"""' r"|'''(?:\\.|[^\\])*?'''" r'|"(?:\\.|[^"\\\n])*"' r"|'(?:\\.|[^'\\\n])*')"
 TOKEN_RE = re.compile(
@@ -366,8 +369,6 @@ def polish(code: str, use_black: bool) -> str:
         return code
     if use_black:
         try:
-            import black
-
             return black.format_str(code, mode=black.Mode())
         except Exception:
             pass
@@ -415,8 +416,6 @@ def convert(text: str, use_black: bool = True) -> tuple[str, list[tuple[str, str
 
 
 def main() -> None:
-
-    from dh import atomic_write
 
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("input", nargs="?", help="flattened file (default: stdin)")

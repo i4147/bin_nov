@@ -28,19 +28,19 @@ Third-party packages: none.
 """
 
 from __future__ import annotations
-
 import argparse
+from collections import Counter
+from datetime import datetime, timezone
 import heapq
 import json
 import mmap
 import os
+from pathlib import Path
 import shutil
 import sys
 import tempfile
-from collections import Counter
-from datetime import datetime, timezone
-from pathlib import Path
 from typing import Any, Callable, Dict, Iterable, List, Optional, Sequence, Tuple
+
 
 MMAP_THRESHOLD = 1_048_576
 DEFAULT_CHUNK_SIZE = 100_000

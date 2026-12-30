@@ -9,10 +9,11 @@ Usage:
 """
 
 from __future__ import annotations
-
+from pathlib import Path
 import subprocess
 import sys
-from pathlib import Path
+
+from dh import atomic_write
 
 
 def get_installed_packages() -> set[str]:
@@ -41,7 +42,6 @@ def get_installed_packages() -> set[str]:
 
 
 def main(argv: list[str]) -> int:
-    from dh import atomic_write
 
     if len(argv) != 2:
         print(f"usage: {Path(argv[0]).name} PKGS_FILE", file=sys.stderr)

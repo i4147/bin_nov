@@ -16,19 +16,29 @@ Example:
 """
 
 from __future__ import annotations
-
 import argparse
+from concurrent.futures import Future, ThreadPoolExecutor, as_completed
 import json
 import os
+from pathlib import Path
 import sys
 import tempfile
 import threading
 import time
-from concurrent.futures import Future, ThreadPoolExecutor, as_completed
-from pathlib import Path
 from typing import Callable, Iterable
 
+import deep_translator
+from deep_translator import GoogleTranslator
+import deepl
+import googletrans
+from googletrans import Translator as GoogleTransClient
 from loguru import logger
+import pygoogletranslation
+from pygoogletranslation import Translator as PyGoogleTranslator
+import translate
+from translate import Translator as TranslateClient
+import translators
+
 
 Translator = Callable[[str], str]
 
@@ -100,7 +110,6 @@ def _google_language(language: str) -> str:
 
 
 def _make_deep_translator(source: str, target: str) -> Translator:
-    from deep_translator import GoogleTranslator
 
     source_code = _deep_translator_language(source)
     target_code = _deep_translator_language(target)
@@ -113,7 +122,6 @@ def _make_deep_translator(source: str, target: str) -> Translator:
 
 
 def _make_deepl(source: str, target: str) -> Translator:
-    import deepl
 
     api_key = os.environ.get("DEEPL_API_KEY")
     if not api_key:
@@ -132,7 +140,6 @@ def _make_deepl(source: str, target: str) -> Translator:
 
 
 def _make_translate(source: str, target: str) -> Translator:
-    from translate import Translator as TranslateClient
 
     source_code = normalize_language(source)
     target_code = normalize_language(target)
@@ -146,7 +153,6 @@ def _make_translate(source: str, target: str) -> Translator:
 
 
 def _make_translators_bing(source: str, target: str) -> Translator:
-    import translators
 
     source_code = _google_language(source)
     target_code = _google_language(target)
@@ -161,7 +167,6 @@ def _make_translators_bing(source: str, target: str) -> Translator:
 
 
 def _make_googletrans(source: str, target: str) -> Translator:
-    from googletrans import Translator as GoogleTransClient
 
     source_code = _google_language(source)
     target_code = _google_language(target)
@@ -176,7 +181,6 @@ def _make_googletrans(source: str, target: str) -> Translator:
 
 
 def _make_pygoogletranslation(source: str, target: str) -> Translator:
-    from pygoogletranslation import Translator as PyGoogleTranslator
 
     source_code = _google_language(source)
     target_code = _google_language(target)
@@ -326,17 +330,17 @@ def choose_backend(requested: str | None) -> str:
 
         try:
             if backend == "deep_translator":
-                import deep_translator  # noqa: F401
+                pass
             elif backend == "deepl":
-                import deepl  # noqa: F401
+                pass
             elif backend == "translate":
-                import translate  # noqa: F401
+                pass
             elif backend == "translators_bing":
-                import translators  # noqa: F401
+                pass
             elif backend == "googletrans":
-                import googletrans  # noqa: F401
+                pass
             elif backend == "pygoogletranslation":
-                import pygoogletranslation  # noqa: F401
+                pass
         except ImportError:
             logger.debug("Backend {} is unavailable", backend)
             continue

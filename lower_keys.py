@@ -1,8 +1,8 @@
 #!/data/data/com.termux/files/usr/bin/env python
 from __future__ import annotations
-
 import json
 import sys
+
 
 input_file = sys.argv[1]
 with open(input_file, "r", encoding="utf-8") as f:

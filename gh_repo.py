@@ -29,18 +29,27 @@ pygit2 External tools: git, gh
 """
 
 from __future__ import annotations
-
+from abc import ABC, abstractmethod
 import argparse
+from dataclasses import dataclass
+from datetime import datetime
 import os
+from pathlib import Path
 import shutil
 import subprocess
 import sys
 import traceback
-from abc import ABC, abstractmethod
-from dataclasses import dataclass
-from datetime import datetime
-from pathlib import Path
 from typing import Any, Optional, Sequence
+
+from dulwich import porcelain
+from dulwich.repo import Repo
+from git import InvalidGitRepositoryError, Repo
+from github import Github
+from github.Auth import Token
+import github3
+import pygit2
+import requests
+
 
 DEFAULT_GITHUB_USERNAME = "unforgivenii147"
 DEFAULT_GIT_EMAIL = "adnanonagh@gmail.com"
@@ -168,7 +177,6 @@ class SubprocessGit(GitBackend):
 
 class GitPythonGit(GitBackend):
     def _repo(self, path: Path):
-        from git import InvalidGitRepositoryError, Repo
 
         try:
             return Repo(str(path))
@@ -179,7 +187,6 @@ class GitPythonGit(GitBackend):
         return self._repo(path) is not None
 
     def init_repo(self, path: Path) -> None:
-        from git import Repo
 
         Repo.init(str(path))
 
@@ -258,9 +265,6 @@ class DulwichGit(GitBackend):
     @staticmethod
     def _dulwich():
         try:
-            from dulwich import porcelain
-            from dulwich.repo import Repo
-
             return porcelain, Repo
         except ImportError as exc:
             raise SystemExit("dulwich backend requires `pip install dulwich`") from exc
@@ -376,8 +380,6 @@ class Pygit2Git(GitBackend):
     @staticmethod
     def _pg():
         try:
-            import pygit2
-
             return pygit2
         except ImportError as exc:
             raise SystemExit("libgit2 backend requires `pip install pygit2`") from exc
@@ -526,13 +528,11 @@ class RestGitHub(GitHubBackend):
         return {"Authorization": f"token {self.token}", "Accept": "application/vnd.github.v3+json"}
 
     def repo_exists(self, owner: str, name: str) -> bool:
-        import requests
 
         r = requests.get(f"https://api.github.com/repos/{owner}/{name}", headers=self._headers())
         return r.status_code == 200
 
     def create_repo(self, name, description="", private=False, auto_init=False, owner=None):
-        import requests
 
         payload = {"name": name, "description": description, "private": private, "auto_init": auto_init}
         r = requests.post("https://api.github.com/user/repos", headers=self._headers(), json=payload)
@@ -550,8 +550,7 @@ class RestGitHub(GitHubBackend):
 class PyGithubGitHub(GitHubBackend):
     def __init__(self, token: str, username: Optional[str] = None) -> None:
         try:
-            from github import Github
-            from github.Auth import Token
+            pass
         except ImportError as exc:
             raise SystemExit("pygithub backend requires `pip install PyGithub`") from exc
         self.client = Github(auth=Token(token))
@@ -580,7 +579,7 @@ class PyGithubGitHub(GitHubBackend):
 class Github3GitHub(GitHubBackend):
     def __init__(self, token: str, username: Optional[str] = None) -> None:
         try:
-            import github3
+            pass
         except ImportError as exc:
             raise SystemExit("githubpython backend requires `pip install github3.py`") from exc
         self.client = github3.login(token=token)

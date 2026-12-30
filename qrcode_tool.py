@@ -24,15 +24,81 @@ Command-line script:
 """
 
 from __future__ import annotations
-
 import argparse
-import contextlib
-import json
-import sys
 from collections.abc import Sequence
+import contextlib
 from dataclasses import asdict, dataclass
+from fnmatch import fnmatchcase
+import json
+import os
 from pathlib import Path
+import sys
 from typing import TYPE_CHECKING, Any
+
+import cv2
+from PIL import Image
+from pyzbar.pyzbar import decode
+import qrcode
+
+
+_RGLIB_SKIP_DIRS = {
+    ".git",
+    ".hg",
+    ".svn",
+    "__pycache__",
+    ".mypy_cache",
+    ".pytest_cache",
+    ".ruff_cache",
+    ".tox",
+    ".nox",
+    ".venv",
+    "venv",
+    "env",
+    ".env",
+    "node_modules",
+    "site-packages",
+    "dist",
+    "build",
+    "target",
+    ".idea",
+    ".vscode",
+    ".cache",
+    "__pypackages__",
+    ".gradle",
+}
+
+
+def rglob(root, pattern="*", skip_dirs=None):
+    """Path.rglob replacement built on os.scandir.
+
+    Recursively matches `pattern` (fnmatch syntax) below `root`, skipping
+    symlinked files and directories and common heavy directories (.git,
+    __pycache__, node_modules, venvs, caches, ...). Never follows symlinks.
+    """
+    if skip_dirs is None:
+        skip_dirs = _RGLIB_SKIP_DIRS
+    root = Path(root)
+    if "/" in pattern:
+        # slashed patterns: delegate to pathlib (rare; equivalent semantics)
+        return root.rglob(pattern)
+    out = []
+
+    def _walk(base):
+        try:
+            with os.scandir(base) as it:
+                entries = list(it)
+        except OSError:
+            return
+        for entry in entries:
+            if entry.is_symlink():
+                continue
+            if entry.is_dir(follow_symlinks=False) and entry.name not in skip_dirs:
+                _walk(entry.path)
+            if fnmatchcase(entry.name, pattern):
+                out.append(Path(entry.path))
+
+    _walk(str(root))
+    return out
 
 
 @dataclass(slots=True)
@@ -44,7 +110,7 @@ class DecodedCode:
 
 def decode_with_pyzbar(image: object, qr_only: bool) -> list[DecodedCode] | None:
     try:
-        from pyzbar.pyzbar import decode
+        pass
     except ImportError:
         return None
     results: list[DecodedCode] = []
@@ -66,7 +132,7 @@ def decode_with_pyzbar(image: object, qr_only: bool) -> list[DecodedCode] | None
 def decode_with_opencv(path: Path) -> list[DecodedCode] | None:
 
     try:
-        import cv2
+        pass
     except ImportError:
         return None
     image = cv2.imread(str(path))
@@ -88,7 +154,7 @@ def decode_with_opencv(path: Path) -> list[DecodedCode] | None:
 
 def decode_image(path: Path, qr_only: bool) -> list[DecodedCode]:
     try:
-        from PIL import Image
+        pass
     except ImportError:
         msg = "Missing optional dependency: pip install Pillow pyzbar (+ apt libzbar0)"
         raise SystemExit(msg) from None
@@ -112,7 +178,7 @@ def find_images(inputs: Sequence[Path]) -> list[Path]:
         if root.is_file():
             found.append(root)
         elif root.is_dir():
-            found.extend(p for p in sorted(root.rglob("*")) if p.is_file() and p.suffix.lower() in suffixes)
+            found.extend(p for p in sorted(rglob(root, "*")) if p.is_file() and p.suffix.lower() in suffixes)
     return found
 
 
@@ -155,7 +221,7 @@ def cmd_read(args: argparse.Namespace) -> int:
 def cmd_make(args: argparse.Namespace) -> int:
 
     try:
-        import qrcode
+        pass
     except ImportError:
         print("Missing optional dependency: pip install qrcode", file=sys.stderr)
         return 1

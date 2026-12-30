@@ -25,23 +25,87 @@ dedup_tool.py refactor --input-dir . --output-dir output
 """
 
 from __future__ import annotations
-
 import argparse
 import ast
+from concurrent.futures import ProcessPoolExecutor
 import copy
+from dataclasses import dataclass
+from fnmatch import fnmatchcase
 import hashlib
 import os
+from pathlib import Path
 import re
 import sys
-from concurrent.futures import ProcessPoolExecutor
-from dataclasses import dataclass
-from pathlib import Path
 from typing import Iterable, Iterator, Sequence
+
+from tree_sitter import Language, Parser
+import tree_sitter_python as tsp
+import tspack
+
+
+_RGLIB_SKIP_DIRS = {
+    ".git",
+    ".hg",
+    ".svn",
+    "__pycache__",
+    ".mypy_cache",
+    ".pytest_cache",
+    ".ruff_cache",
+    ".tox",
+    ".nox",
+    ".venv",
+    "venv",
+    "env",
+    ".env",
+    "node_modules",
+    "site-packages",
+    "dist",
+    "build",
+    "target",
+    ".idea",
+    ".vscode",
+    ".cache",
+    "__pypackages__",
+    ".gradle",
+}
+
+
+def rglob(root, pattern="*", skip_dirs=None):
+    """Path.rglob replacement built on os.scandir.
+
+    Recursively matches `pattern` (fnmatch syntax) below `root`, skipping
+    symlinked files and directories and common heavy directories (.git,
+    __pycache__, node_modules, venvs, caches, ...). Never follows symlinks.
+    """
+    if skip_dirs is None:
+        skip_dirs = _RGLIB_SKIP_DIRS
+    root = Path(root)
+    if "/" in pattern:
+        # slashed patterns: delegate to pathlib (rare; equivalent semantics)
+        return root.rglob(pattern)
+    out = []
+
+    def _walk(base):
+        try:
+            with os.scandir(base) as it:
+                entries = list(it)
+        except OSError:
+            return
+        for entry in entries:
+            if entry.is_symlink():
+                continue
+            if entry.is_dir(follow_symlinks=False) and entry.name not in skip_dirs:
+                _walk(entry.path)
+            if fnmatchcase(entry.name, pattern):
+                out.append(Path(entry.path))
+
+    _walk(str(root))
+    return out
 
 
 def iter_py_files(root: Path, *, exclude_names: set[str] | None = None) -> Iterator[Path]:
     excl = exclude_names or set()
-    for p in root.rglob("*.py"):
+    for p in rglob(root, "*.py"):
         if p.name in excl:
             continue
         yield p
@@ -289,13 +353,8 @@ def cmd_ast(args: argparse.Namespace) -> int:
 
 def _ts_make_parser():
     try:
-        import tspack
-
         return tspack.get_parser("python")
     except (ImportError, LookupError):
-        import tree_sitter_python as tsp  # type: ignore
-        from tree_sitter import Language, Parser  # type: ignore
-
         parser = Parser()
         parser.language = Language(tsp.language())
         return parser

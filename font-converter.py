@@ -10,12 +10,14 @@ Usage:
 """
 
 from __future__ import annotations
-
 import argparse
 from functools import partial
 from pathlib import Path
 
-from fontTools.ttLib import TTFont
+from dh import cprint, get_files, mpf, unique_path
+from fontTools.pens.ttGlyphPen import TTGlyphPen
+from fontTools.ttLib import TTFont, newTable
+
 
 CWD = Path.cwd()
 SOURCE_EXTS: list[str] = [".otf", ".ttf", ".woff", ".woff2"]
@@ -24,8 +26,6 @@ TARGETS: list[str] = ["woff", "woff2", "ttf"]
 
 def outlines_to_truetype(font: TTFont) -> None:
     """Rebuild CFF/CFF2 outlines as TrueType quadratic glyf outlines."""
-    from fontTools.pens.ttGlyphPen import TTGlyphPen
-    from fontTools.ttLib import newTable
 
     glyph_order = font.getGlyphOrder()
     glyph_set = font.getGlyphSet()
@@ -60,7 +60,6 @@ def outlines_to_truetype(font: TTFont) -> None:
 
 
 def convert(path: Path, target: str, keep: bool) -> None:
-    from dh import cprint, unique_path
 
     path = Path(path)
     out_path = path.with_suffix(f".{target}")
@@ -88,7 +87,6 @@ def convert(path: Path, target: str, keep: bool) -> None:
 
 
 def main() -> int:
-    from dh import cprint, get_files, mpf
 
     parser = argparse.ArgumentParser(description="Convert .otf/.ttf/.woff/.woff2 files in the current directory.")
     parser.add_argument("-t", "--target", required=True, choices=TARGETS, help="output format: woff, woff2, or ttf")

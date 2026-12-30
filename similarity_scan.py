@@ -37,15 +37,14 @@ construction.
 """
 
 from __future__ import annotations
-
 import collections
 import hashlib
 import io
 import json
+from pathlib import Path
 import re
 import sys
 import tokenize
-from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
 

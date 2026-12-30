@@ -1,10 +1,9 @@
 #!/data/data/com.termux/files/usr/bin/env python
 from __future__ import annotations
-
 import json
+from pathlib import Path
 import subprocess
 import sys
-from pathlib import Path
 
 
 def run_git(*args: str, cwd: Path) -> str:

@@ -1,24 +1,87 @@
 #!/data/data/com.termux/files/usr/bin/env python
 """
-srt_translator.py
-Translate .srt subtitle files between English (en) and Persian (fa).
+srt_translator.py Translate .srt subtitle files between English (en)
+and Persian (fa).
 The source language is auto-detected per file.
 
-  English file  ->  <stem>_fa.srt   (Persian)
-  Persian file  ->  <stem>_en.srt   (English)
+English file -> <stem>_fa.srt (Persian) Persian file -> <stem>_en.srt
+(English)
+
 """
 
 import argparse
 import asyncio
+from fnmatch import fnmatchcase
 import inspect
 import os
+from pathlib import Path
 import re
 import sys
-from pathlib import Path
 
+from googletrans import Translator
 from rich.console import Console
 from rich.progress import BarColumn, DownloadColumn, Progress, TextColumn, TimeRemainingColumn, TransferSpeedColumn
-from googletrans import Translator
+
+
+_RGLIB_SKIP_DIRS = {
+    ".git",
+    ".hg",
+    ".svn",
+    "__pycache__",
+    ".mypy_cache",
+    ".pytest_cache",
+    ".ruff_cache",
+    ".tox",
+    ".nox",
+    ".venv",
+    "venv",
+    "env",
+    ".env",
+    "node_modules",
+    "site-packages",
+    "dist",
+    "build",
+    "target",
+    ".idea",
+    ".vscode",
+    ".cache",
+    "__pypackages__",
+    ".gradle",
+}
+
+
+def rglob(root, pattern="*", skip_dirs=None):
+    """Path.rglob replacement built on os.scandir.
+
+    Recursively matches `pattern` (fnmatch syntax) below `root`, skipping
+    symlinked files and directories and common heavy directories (.git,
+    __pycache__, node_modules, venvs, caches, ...). Never follows symlinks.
+    """
+    if skip_dirs is None:
+        skip_dirs = _RGLIB_SKIP_DIRS
+    root = Path(root)
+    if "/" in pattern:
+        # slashed patterns: delegate to pathlib (rare; equivalent semantics)
+        return root.rglob(pattern)
+    out = []
+
+    def _walk(base):
+        try:
+            with os.scandir(base) as it:
+                entries = list(it)
+        except OSError:
+            return
+        for entry in entries:
+            if entry.is_symlink():
+                continue
+            if entry.is_dir(follow_symlinks=False) and entry.name not in skip_dirs:
+                _walk(entry.path)
+            if fnmatchcase(entry.name, pattern):
+                out.append(Path(entry.path))
+
+    _walk(str(root))
+    return out
+
 
 console = Console()
 
@@ -166,7 +229,7 @@ async def process_file(path, translator, args, progress, task, size):
 
 def collect_files(root, recursive):
     base = Path(root)
-    candidates = base.rglob("*") if recursive else base.iterdir()
+    candidates = rglob(base, "*") if recursive else base.iterdir()
     files = []
     for p in sorted(candidates):
         if not p.is_file() or p.suffix.lower() != ".srt":

@@ -10,13 +10,18 @@ supports dry-run, backups and fsync.
 """
 
 from __future__ import annotations
-
 import argparse
+from collections import defaultdict
+from collections.abc import Sequence
+from concurrent.futures import ProcessPoolExecutor
 import contextlib
+from dataclasses import dataclass
+from datetime import timedelta
 import fnmatch
 import glob as _glob
 import json
 import os
+from pathlib import Path
 import re
 import shutil
 import signal
@@ -25,14 +30,12 @@ import subprocess
 import sys
 import tempfile
 import time
-import unicodedata
-from collections import defaultdict
-from collections.abc import Sequence
-from concurrent.futures import ProcessPoolExecutor
-from dataclasses import dataclass
-from datetime import timedelta
-from pathlib import Path
 from typing import TYPE_CHECKING, Any, TypeAlias
+import unicodedata
+
+from dh import MAX_WORKERS, SKIP_DIRS, atomic_write, fsz
+from loguru import logger
+
 
 try:
     from unidecode import unidecode as _translit
@@ -165,8 +168,6 @@ def _slugify_path(p: Path, lowercase: bool, transliterate: bool) -> Path:
 
 def _plan_renames(files: list[Path], slugify: bool, lowercase: bool, transliterate: bool) -> dict[Path, Path]:
 
-    from loguru import logger
-
     if not slugify:
         return {f: f for f in files}
     plans: dict[Path, Path] = {f: _slugify_path(f, lowercase, transliterate) for f in files}
@@ -189,8 +190,6 @@ def _plan_renames(files: list[Path], slugify: bool, lowercase: bool, translitera
 
 
 def _worker(job: Job) -> Result:
-
-    from dh import atomic_write
 
     path = Path(job.path)
     t0 = time.perf_counter()
@@ -320,9 +319,6 @@ def _expand_arg(raw: str | os.PathLike[str]) -> list[Path]:
 
 def _collect(args: argparse.Namespace, cutoff: float | None) -> tuple[list[Path], int]:
 
-    from dh import SKIP_DIRS
-    from loguru import logger
-
     exclude_dirs: set[str] = set()
     if not args.no_default_excludes:
         exclude_dirs.update(SKIP_DIRS)
@@ -402,7 +398,6 @@ def _collect(args: argparse.Namespace, cutoff: float | None) -> tuple[list[Path]
 
 
 def _apply_renames(files: list[Path], rename_plans: dict[Path, Path], dry_run: bool) -> tuple[list[Path], list[Rename]]:
-    from loguru import logger
 
     final: list[Path] = []
     log: list[Rename] = []
@@ -605,9 +600,6 @@ def _build_parser() -> argparse.ArgumentParser:
 
 
 def main(argv: Sequence[str] | None = None) -> int:
-
-    from dh import MAX_WORKERS, fsz
-    from loguru import logger
 
     args = _build_parser().parse_args(argv)
     logger.remove()

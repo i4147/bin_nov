@@ -31,25 +31,88 @@ zstandard -> .zst archive support
 """
 
 from __future__ import annotations
-
 import argparse
 import ast
+from collections import defaultdict
+from dataclasses import dataclass, field
+from fnmatch import fnmatchcase
 import hashlib
 import io
 import json
-import logging
 import multiprocessing as mp
 import os
+from pathlib import Path
 import re
 import shutil
 import sqlite3
 import sys
 import tarfile
-import zipfile
-from collections import defaultdict
-from dataclasses import dataclass, field
-from pathlib import Path
 from typing import Iterable, Iterator, Optional
+import zipfile
+
+from loguru import logger
+import tspack
+
+
+_RGLIB_SKIP_DIRS = {
+    ".git",
+    ".hg",
+    ".svn",
+    "__pycache__",
+    ".mypy_cache",
+    ".pytest_cache",
+    ".ruff_cache",
+    ".tox",
+    ".nox",
+    ".venv",
+    "venv",
+    "env",
+    ".env",
+    "node_modules",
+    "site-packages",
+    "dist",
+    "build",
+    "target",
+    ".idea",
+    ".vscode",
+    ".cache",
+    "__pypackages__",
+    ".gradle",
+}
+
+
+def rglob(root, pattern="*", skip_dirs=None):
+    """Path.rglob replacement built on os.scandir.
+
+    Recursively matches `pattern` (fnmatch syntax) below `root`, skipping
+    symlinked files and directories and common heavy directories (.git,
+    __pycache__, node_modules, venvs, caches, ...). Never follows symlinks.
+    """
+    if skip_dirs is None:
+        skip_dirs = _RGLIB_SKIP_DIRS
+    root = Path(root)
+    if "/" in pattern:
+        # slashed patterns: delegate to pathlib (rare; equivalent semantics)
+        return root.rglob(pattern)
+    out = []
+
+    def _walk(base):
+        try:
+            with os.scandir(base) as it:
+                entries = list(it)
+        except OSError:
+            return
+        for entry in entries:
+            if entry.is_symlink():
+                continue
+            if entry.is_dir(follow_symlinks=False) and entry.name not in skip_dirs:
+                _walk(entry.path)
+            if fnmatchcase(entry.name, pattern):
+                out.append(Path(entry.path))
+
+    _walk(str(root))
+    return out
+
 
 try:
     import tree_sitter
@@ -77,9 +140,8 @@ try:
     HAS_ZSTD = True
 except Exception:  # pragma: no cover
     HAS_ZSTD = False
-
-logging.basicConfig(level=logging.INFO, format="%(asctime)s [%(levelname)s] %(message)s")
-log = logging.getLogger("pyextract")
+logger.remove()
+logger.add(sys.stderr, level="INFO", format="{time:YYYY-MM-DD HH:mm:ss,SSS} [{level}] {message}")
 
 ARCHIVE_EXTS = (".whl", ".zip", ".tar", ".tar.gz", ".tgz", ".tar.zst", ".tar.xz", ".zst")
 UPPER_RE = re.compile(r"^[A-Z_][A-Z0-9_]*$")
@@ -174,20 +236,20 @@ def iter_archive_python(archive: Path) -> Iterator[tuple[str, str]]:
                     except Exception:
                         continue
         except (zipfile.BadZipFile, OSError) as e:
-            log.error("bad zip %s: %s", archive, e)
+            logger.error("bad zip {}: {}", archive, e)
         return
 
     try:
         if n.endswith(".zst"):
             if not HAS_ZSTD:
-                log.warning("zstandard not installed, skipping %s", archive)
+                logger.warning("zstandard not installed, skipping {}", archive)
                 return
             raw = zstd.ZstdDecompressor().decompress(archive.read_bytes())
             tf = tarfile.open(fileobj=io.BytesIO(raw))
         else:
             tf = tarfile.open(archive, "r:*")
     except (tarfile.TarError, OSError) as e:
-        log.error("cannot open %s: %s", archive, e)
+        logger.error("cannot open {}: {}", archive, e)
         return
     with tf:
         for member in tf.getmembers():
@@ -345,7 +407,7 @@ def extract_ast(
     try:
         tree = ast.parse(source, filename=path)
     except SyntaxError as e:
-        log.warning("syntax error in %s: %s", path, e)
+        logger.warning("syntax error in {}: {}", path, e)
         return [], []
     ex = _ASTExtractor(source, path, include_nested, constants_only)
     ex.visit(tree)
@@ -361,7 +423,7 @@ def _extract_libcst_impl(
     try:
         module = cst.parse_module(source)
     except Exception as e:
-        log.warning("libcst parse error in %s: %s", path, e)
+        logger.warning("libcst parse error in {}: {}", path, e)
         return [], []
 
     entities: list[Entity] = []
@@ -445,7 +507,7 @@ def extract_libcst(
     source: str, path: str, include_nested: bool = False, constants_only: bool = False
 ) -> tuple[list[Entity], list[str]]:
     if not HAS_LIBCST:
-        log.error("libcst is not installed — cannot use --parser libcst")
+        logger.error("libcst is not installed — cannot use --parser libcst")
         return [], []
     return _extract_libcst_impl(source, path, include_nested, constants_only)
 
@@ -458,8 +520,6 @@ def _get_ts_parser():
     if _TS_PARSER is not None:
         return _TS_PARSER
     try:
-        import tspack
-
         _TS_PARSER = tspack.get_parser("python")
         return _TS_PARSER
     except (ImportError, LookupError):
@@ -478,7 +538,7 @@ def extract_treesitter(
     source: str, path: str, include_nested: bool = False, constants_only: bool = False
 ) -> tuple[list[Entity], list[str]]:
     if not HAS_TS:
-        log.error("tree-sitter is not installed — cannot use --parser treesitter")
+        logger.error("tree-sitter is not installed — cannot use --parser treesitter")
         return [], []
     parser = _get_ts_parser()
     data = source.encode("utf-8", "replace")
@@ -625,7 +685,7 @@ def write_per_entity(entities: list[Entity], out_dir: Path, write_metadata: bool
         try:
             ast.parse(body)
         except SyntaxError:
-            log.debug("generated file %s has parse warnings (kept)", fp)
+            logger.debug("generated file {} has parse warnings (kept)", fp)
         fp.write_text(body, encoding="utf-8")
         counts[e.type] += 1
 
@@ -783,10 +843,10 @@ def _worker(item: tuple) -> tuple:
 def cmd_extract(args: argparse.Namespace) -> int:
 
     if args.parser == "treesitter" and not HAS_TS:
-        log.error("--parser treesitter requires tree-sitter & tree-sitter-python")
+        logger.error("--parser treesitter requires tree-sitter & tree-sitter-python")
         return 2
     if args.parser == "libcst" and not HAS_LIBCST:
-        log.error("--parser libcst requires libcst")
+        logger.error("--parser libcst requires libcst")
         return 2
 
     roots: list[Path] = []
@@ -797,7 +857,7 @@ def cmd_extract(args: argparse.Namespace) -> int:
     else:
         roots = [Path.cwd()]
     if not roots:
-        log.error("no valid input paths")
+        logger.error("no valid input paths")
         return 2
 
     out_dir = Path(args.output).resolve()
@@ -818,9 +878,9 @@ def cmd_extract(args: argparse.Namespace) -> int:
             pfs, ars = discover(r, skip, args.skip_tests, args.archives)
             py_files.extend(pfs)
             archives.extend(ars)
-    log.info("Found %d Python file(s), %d archive(s)", len(py_files), len(archives))
+    logger.info("Found {} Python file(s), {} archive(s)", len(py_files), len(archives))
     if not py_files and not archives:
-        log.warning("nothing to process")
+        logger.warning("nothing to process")
         return 0
 
     work: list[tuple] = [(str(p), args.parser, args.include_nested, args.constants_only, False) for p in py_files]
@@ -833,28 +893,28 @@ def cmd_extract(args: argparse.Namespace) -> int:
         for item in work:
             path_str, ents, imps, err = _worker(item)
             if err:
-                log.error("%s: %s", path_str, err)
+                logger.error("{}: {}", path_str, err)
             else:
-                log.info("processed %s (%d entities)", path_str, len(ents))
+                logger.info("processed {} ({} entities)", path_str, len(ents))
             all_entities.extend(ents)
             all_imports.extend(imps)
     else:
         with mp.Pool(processes=args.workers) as pool:
             for path_str, ents, imps, err in pool.imap_unordered(_worker, work):
                 if err:
-                    log.error("%s: %s", path_str, err)
+                    logger.error("{}: {}", path_str, err)
                 else:
-                    log.info("processed %s (%d entities)", path_str, len(ents))
+                    logger.info("processed {} ({} entities)", path_str, len(ents))
                 all_entities.extend(ents)
                 all_imports.extend(imps)
 
     if args.dedupe:
         before = len(all_entities)
         all_entities = _dedupe_entities(all_entities)
-        log.info("dedupe: %d -> %d", before, len(all_entities))
+        logger.info("dedupe: {} -> {}", before, len(all_entities))
 
     all_entities.sort(key=lambda e: (e.type, e.full_name, e.path))
-    log.info("total entities: %d", len(all_entities))
+    logger.info("total entities: {}", len(all_entities))
 
     if args.layout == "per-entity":
         write_per_entity(all_entities, out_dir, write_metadata=args.metadata)
@@ -894,7 +954,7 @@ NODE_KINDS["all"] = set().union(*NODE_KINDS.values())
 
 def cmd_nodes(args: argparse.Namespace) -> int:
     if not HAS_TS:
-        log.error("`nodes` requires tree-sitter & tree-sitter-python")
+        logger.error("`nodes` requires tree-sitter & tree-sitter-python")
         return 2
     kinds = NODE_KINDS[args.kind]
     parser = _get_ts_parser()
@@ -908,7 +968,7 @@ def cmd_nodes(args: argparse.Namespace) -> int:
         if p.is_file() and p.suffix == ".py":
             targets.append(p)
         elif p.is_dir():
-            for f in sorted(p.rglob("*.py")):
+            for f in sorted(rglob(p, "*.py")):
                 if any(part.startswith(".") for part in f.parts):
                     continue
                 if DEFAULT_SKIP_DIRS.intersection(f.parts):
@@ -958,7 +1018,7 @@ def _node_to_sexpr(node, data: bytes) -> str:
 
 def cmd_sexpr(args: argparse.Namespace) -> int:
     if not HAS_TS:
-        log.error("`sexpr` requires tree-sitter & tree-sitter-python")
+        logger.error("`sexpr` requires tree-sitter & tree-sitter-python")
         return 2
     p = Path(args.file)
     data = p.read_bytes()

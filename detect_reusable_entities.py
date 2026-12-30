@@ -8,22 +8,23 @@ The script never edits scanned source files. An optional --output-module writes 
 """
 
 from __future__ import annotations
-
 import argparse
+from collections import Counter, defaultdict
 import concurrent.futures
 import csv
+from dataclasses import asdict, dataclass
 import fnmatch
 import io
 import json
 import os
-import sys
-from collections import Counter, defaultdict
-from dataclasses import asdict, dataclass
 from pathlib import Path
+import sys
 from typing import TYPE_CHECKING, Any, Iterable, Sequence
 
+from dh import atomic_write
 import libcst as cst
-from libcst.metadata import ScopeProvider
+from libcst.metadata import MetadataWrapper, PositionProvider, ScopeProvider
+from loguru import logger
 
 
 @dataclass
@@ -99,7 +100,6 @@ class DefinitionCollector(cst.CSTVisitor):
         self._scope_depth = 0
 
     def _add(self, kind: str, name: str, node: cst.CSTNode, decorators: list[str] | None = None) -> None:
-        from libcst.metadata import PositionProvider
 
         private = name.startswith("_")
         if private and not self.include_private:
@@ -170,8 +170,6 @@ class DefinitionCollector(cst.CSTVisitor):
 
 
 def analyze_file(task: tuple[str, str, bool, bool, bool]) -> FileResult:
-    from libcst.metadata import MetadataWrapper
-    from loguru import logger
 
     file_path, relative_path, include_nested, include_private, all_assignments = task
     try:
@@ -420,9 +418,6 @@ def parse_args() -> argparse.Namespace:
 
 
 def main() -> int:
-
-    from dh import atomic_write
-    from loguru import logger
 
     args = parse_args()
     logger.remove()

@@ -21,22 +21,25 @@ Command-line script:
 """
 
 from __future__ import annotations
-
 import argparse
 import ast
 import asyncio
+from collections import Counter
+from collections.abc import Sequence
+from dataclasses import dataclass
 import fnmatch
+from os import environ
+from pathlib import Path
 import re
 import shutil
 import sys
 import time
-import warnings
-from collections import Counter
-from collections.abc import Sequence
-from dataclasses import dataclass
-from os import environ
-from pathlib import Path
 from typing import TYPE_CHECKING
+import warnings
+
+from dh import SKIP_DIRS, atomic_write
+from loguru import logger
+
 
 FELO_CLI: Path = Path(environ.get("FELO_CLI", "/data/data/com.termux/files/home/bashbin/felo-sa.mjs"))
 TIMEOUT: int = int(environ.get("FELO_TIMEOUT", "300"))
@@ -116,8 +119,6 @@ class FeloOutput:
 
 def configure_logging(verbose: bool, log_file: Path) -> None:
 
-    from loguru import logger
-
     logger.remove()
     logger.add(
         sys.stderr,
@@ -137,7 +138,6 @@ def configure_logging(verbose: bool, log_file: Path) -> None:
 
 
 def log_block(label: str, title: str, text: str) -> None:
-    from loguru import logger
 
     logger.debug("[{}] {} ({} chars):\n{}", label, title, len(text), text)
 
@@ -190,8 +190,6 @@ class Simplifier(ast.NodeTransformer):
 
 
 def simplify_source(code: str, label: str) -> str:
-
-    from loguru import logger
 
     try:
         with warnings.catch_warnings():
@@ -272,8 +270,6 @@ def remove_docstring_prefix(body: str) -> str:
 
 async def run_felo(prompt: str, label: str) -> FeloOutput:
 
-    from loguru import logger
-
     size = len(prompt.encode("utf-8"))
     if size > MAX_ARG_BYTES:
         msg = f"prompt too large for a single argv entry: {size} bytes"
@@ -318,8 +314,6 @@ async def run_felo(prompt: str, label: str) -> FeloOutput:
 async def process_one(
     path: Path, opts: Options, gate: asyncio.Semaphore, stats: Counter[str], abort: asyncio.Event
 ) -> None:
-    from dh import atomic_write
-    from loguru import logger
 
     label = path.name
     async with gate:
@@ -382,7 +376,6 @@ async def process_one(
 async def guarded(
     path: Path, opts: Options, gate: asyncio.Semaphore, stats: Counter[str], abort: asyncio.Event
 ) -> None:
-    from loguru import logger
 
     try:
         await process_one(path, opts, gate, stats, abort)
@@ -392,9 +385,6 @@ async def guarded(
 
 
 def collect_files(targets: Sequence[str], pattern: str) -> list[Path]:
-
-    from dh import SKIP_DIRS
-    from loguru import logger
 
     self_path = Path(__file__).resolve()
     candidates: list[Path] = []
@@ -460,8 +450,6 @@ def build_parser() -> argparse.ArgumentParser:
 
 
 def main(argv: Sequence[str] | None = None) -> int:
-
-    from loguru import logger
 
     parser = build_parser()
     args = parser.parse_args(argv)

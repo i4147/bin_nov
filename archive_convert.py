@@ -21,21 +21,86 @@ Command-line script:
 """
 
 from __future__ import annotations
-
 import argparse
 import bz2
+from collections.abc import Iterator
 import contextlib
+from fnmatch import fnmatchcase
 import gzip
 import lzma
 import multiprocessing as mp
 import os
+from pathlib import Path
 import shutil
 import subprocess
 import tarfile
 import tempfile
 import zipfile
-from collections.abc import Iterator
-from pathlib import Path
+
+import brotli
+from dh import MAX_WORKERS, SKIP_DIRS, fsz
+from loguru import logger
+
+
+_RGLIB_SKIP_DIRS = {
+    ".git",
+    ".hg",
+    ".svn",
+    "__pycache__",
+    ".mypy_cache",
+    ".pytest_cache",
+    ".ruff_cache",
+    ".tox",
+    ".nox",
+    ".venv",
+    "venv",
+    "env",
+    ".env",
+    "node_modules",
+    "site-packages",
+    "dist",
+    "build",
+    "target",
+    ".idea",
+    ".vscode",
+    ".cache",
+    "__pypackages__",
+    ".gradle",
+}
+
+
+def rglob(root, pattern="*", skip_dirs=None):
+    """Path.rglob replacement built on os.scandir.
+
+    Recursively matches `pattern` (fnmatch syntax) below `root`, skipping
+    symlinked files and directories and common heavy directories (.git,
+    __pycache__, node_modules, venvs, caches, ...). Never follows symlinks.
+    """
+    if skip_dirs is None:
+        skip_dirs = _RGLIB_SKIP_DIRS
+    root = Path(root)
+    if "/" in pattern:
+        # slashed patterns: delegate to pathlib (rare; equivalent semantics)
+        return root.rglob(pattern)
+    out = []
+
+    def _walk(base):
+        try:
+            with os.scandir(base) as it:
+                entries = list(it)
+        except OSError:
+            return
+        for entry in entries:
+            if entry.is_symlink():
+                continue
+            if entry.is_dir(follow_symlinks=False) and entry.name not in skip_dirs:
+                _walk(entry.path)
+            if fnmatchcase(entry.name, pattern):
+                out.append(Path(entry.path))
+
+    _walk(str(root))
+    return out
+
 
 ARCHIVE_SUFFIXES: tuple[str, ...] = (
     ".tar.gz",
@@ -67,8 +132,6 @@ def relpath(p: Path, base: Path) -> Path:
 
 def find_archives(root: Path) -> Iterator[Path]:
 
-    from dh import SKIP_DIRS
-
     for dirpath, dirnames, filenames in os.walk(root, followlinks=False):
         dirnames[:] = [d for d in dirnames if d not in SKIP_DIRS]
         base = Path(dirpath)
@@ -97,7 +160,7 @@ def _zip_to_tar(src: Path, workdir: Path, tar_path: Path) -> None:
     with zipfile.ZipFile(src) as zf:
         zf.extractall(extract_dir)
     with tarfile.open(tar_path, "w", format=tarfile.PAX_FORMAT) as tf:
-        for entry in sorted(extract_dir.rglob("*")):
+        for entry in sorted(rglob(extract_dir, "*")):
             if entry.is_symlink():
                 continue
             tf.add(entry, arcname=str(entry.relative_to(extract_dir)), recursive=False)
@@ -134,8 +197,6 @@ def _to_tar(src: Path, workdir: Path) -> Path:
 
 
 def _brotli_stream(src: Path, dst: Path) -> None:
-
-    import brotli
 
     size = src.stat().st_size
     quality = BROTLI_QUALITY_BIG if size > BIG_TAR_THRESHOLD else BROTLI_QUALITY_DEFAULT
@@ -187,8 +248,6 @@ def process(src: Path) -> ProcResult:
 
 
 def decompress_one(src: Path) -> tuple[Path, int, int]:
-
-    import brotli
 
     if not src.name.endswith(".tar.br"):
         msg = f"not a .tar.br file: {src.name}"
@@ -257,8 +316,6 @@ def collect_targets(paths: list[Path]) -> list[Path]:
 
 
 def run_decompress(paths: list[Path], cwd: Path) -> int:
-    from dh import fsz
-    from loguru import logger
 
     if not paths:
         msg = "no archive given for -d"
@@ -283,9 +340,6 @@ def run_decompress(paths: list[Path], cwd: Path) -> int:
 
 
 def main(argv: list[str] | None = None) -> int:
-
-    from dh import MAX_WORKERS, fsz
-    from loguru import logger
 
     args = parse_args(argv)
     cwd = Path.cwd()

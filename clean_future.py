@@ -10,12 +10,14 @@ Requires Python 3.10+.
 """
 
 from __future__ import annotations
-
 import ast
-import sys
 from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
+import sys
 from typing import TYPE_CHECKING, Iterator, Sequence
+
+from dh import atomic_write, get_pyfiles
+
 
 # ---------------------------------------------------------------------------
 # core transformer (pure, testable)
@@ -68,7 +70,6 @@ def _process_one(path_str: str) -> tuple[str, int, int, str | None]:
     ``before == after`` iff the file was not modified.  ``error`` non-None
     means the file was skipped (never a partial write).
     """
-    from dh import atomic_write
 
     path = Path(path_str)
     try:
@@ -140,7 +141,6 @@ def _iter_results(paths: list[str], workers: int) -> Iterator[tuple[str, int, in
 
 
 def main(argv: Sequence[str]) -> int:
-    from dh import get_pyfiles
 
     roots = [Path(r) for r in argv[1:]] or [Path.cwd()]
     paths = [str(p) for root in roots for p in get_pyfiles(root)]

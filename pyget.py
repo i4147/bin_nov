@@ -17,25 +17,28 @@ https://example.com/video
 """
 
 from __future__ import annotations
-
+from abc import ABC, abstractmethod
 import argparse
+from concurrent.futures import ThreadPoolExecutor, as_completed
+from contextlib import contextmanager
+from dataclasses import dataclass
 import hashlib
 import os
+from pathlib import Path
 import queue
 import re
 import shutil
 import sys
 import threading
 import time
+from typing import Any, Iterator
 import urllib.error
 import urllib.parse
 import urllib.request
-from abc import ABC, abstractmethod
-from concurrent.futures import ThreadPoolExecutor, as_completed
-from contextlib import contextmanager
-from dataclasses import dataclass
-from pathlib import Path
-from typing import Any, Iterator
+
+import pycurl
+import requests
+
 
 __version__ = "2.0.0"
 
@@ -307,7 +310,6 @@ class RequestsBackend(Backend):
     name = "requests"
 
     def __init__(self) -> None:
-        import requests
 
         self._requests = requests
 
@@ -343,7 +345,6 @@ class PycurlBackend(Backend):
     name = "pycurl"
 
     def __init__(self) -> None:
-        import pycurl  # lazy
 
         self._pc = pycurl
 

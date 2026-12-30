@@ -23,20 +23,27 @@ Coding Coach Date: 2026-09-23
 """
 
 import argparse
+from concurrent.futures import ThreadPoolExecutor, as_completed
+from dataclasses import dataclass, field
 import difflib
+from functools import wraps
 import json
 import os
+from pathlib import Path
 import signal
 import sys
 import threading
 import time
-from concurrent.futures import ThreadPoolExecutor, as_completed
-from dataclasses import dataclass, field
-from functools import wraps
-from pathlib import Path
 from typing import Callable, Dict, Optional
 
+import boto3
+from deep_translator import GoogleTranslator
+import deepl
+from googletrans import Translator
 from loguru import logger
+from pygoogletranslation import Translator
+from translate import Translator
+import translators
 
 
 def setup_logging(debug_log: Path, error_stderr: bool = True) -> None:
@@ -131,7 +138,7 @@ def map_language_code(backend: str, code: str) -> str:
 
 def _make_deep_translator(source: str, target: str) -> Callable:
     try:
-        from deep_translator import GoogleTranslator
+        pass
     except ImportError:
         raise ImportError("deep_translator not installed. Run: pip install deep_translator")
 
@@ -147,7 +154,7 @@ def _make_deep_translator(source: str, target: str) -> Callable:
 
 def _make_deepl(source: str, target: str) -> Callable:
     try:
-        import deepl
+        pass
     except ImportError:
         raise ImportError("deepl not installed. Run: pip install deepl")
 
@@ -168,7 +175,7 @@ def _make_deepl(source: str, target: str) -> Callable:
 
 def _make_translate(source: str, target: str) -> Callable:
     try:
-        from translate import Translator
+        pass
     except ImportError:
         raise ImportError("translate not installed. Run: pip install translate")
 
@@ -184,7 +191,7 @@ def _make_translate(source: str, target: str) -> Callable:
 
 def _make_translators_bing(source: str, target: str) -> Callable:
     try:
-        import translators
+        pass
     except ImportError:
         raise ImportError("translators not installed. Run: pip install translators")
 
@@ -199,7 +206,7 @@ def _make_translators_bing(source: str, target: str) -> Callable:
 
 def _make_googletrans(source: str, target: str) -> Callable:
     try:
-        from googletrans import Translator
+        pass
     except ImportError:
         raise ImportError('googletrans not installed. Run: pip install "googletrans==4.0.0rc1"')
 
@@ -219,7 +226,7 @@ def _make_googletrans(source: str, target: str) -> Callable:
 
 def _make_pygoogletranslation(source: str, target: str) -> Callable:
     try:
-        from pygoogletranslation import Translator
+        pass
     except ImportError:
         raise ImportError("pygoogletranslation not installed. Run: pip install pygoogletranslation")
 
@@ -239,7 +246,7 @@ def _make_pygoogletranslation(source: str, target: str) -> Callable:
 
 def _make_boto3(source: str, target: str) -> Callable:
     try:
-        import boto3
+        pass
     except ImportError:
         raise ImportError("boto3 not installed. Run: pip install boto3")
 
@@ -364,8 +371,6 @@ def atomic_write_json(path: Path, payload: dict) -> None:
         json.dump(payload, f, ensure_ascii=False, indent=2)
         f.flush()
         try:
-            import os
-
             os.fsync(f.fileno())
         except OSError:
             pass

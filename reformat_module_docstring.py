@@ -2,21 +2,21 @@
 
 
 from __future__ import annotations
-
 import argparse
+from collections.abc import Callable, Sequence
 import difflib
+from functools import partial
 import os
+from pathlib import Path
 import re
 import sys
 import textwrap
-from collections.abc import Callable, Sequence
-from functools import partial
-from pathlib import Path
 from typing import TYPE_CHECKING
 
+from dh import SKIP_DIRS, TEXT_EXT, atomic_write
 import libcst as cst
-from dh import TEXT_EXT
-from parallel_runner import FileFilter, TaskOutcome
+from parallel_runner import FileFilter, RunnerConfig, TaskOutcome, build_base_parser, normalize_extensions, run_two_pass
+
 
 # Section headers recognised inside a docstring (matched as "Header:").
 SECTION_HEADERS: tuple[str, ...] = (
@@ -197,8 +197,6 @@ def _format_text_content(source: str) -> str:
 
 def build_file_filter(args: argparse.Namespace) -> FileFilter:
     """Construct a FileFilter from parsed CLI arguments."""
-    from dh import SKIP_DIRS
-    from parallel_runner import FileFilter, normalize_extensions
 
     extra_exts: frozenset[str] = normalize_extensions(args.ext)
     extra_dirs: frozenset[str] = frozenset(d.strip() for d in args.exclude_dir if d.strip())
@@ -228,8 +226,6 @@ def process_file(
     path: Path, root: Path, text_mode: bool, dry_run: bool, check: bool, show_diff: bool, max_file_bytes: int
 ) -> TaskOutcome[None]:
     """Reformat one Python file or extracted text file inside a worker process."""
-    from dh import atomic_write
-    from parallel_runner import TaskOutcome
 
     rel: str = str(path.relative_to(root.resolve()))
 
@@ -283,7 +279,6 @@ def process_file(
 
 def _build_parser() -> argparse.ArgumentParser:
     """Extend the shared runner parser with docstring/text-mode flags."""
-    from parallel_runner import build_base_parser
 
     parser: argparse.ArgumentParser = build_base_parser(
         "Reformat module docstrings or extracted docstring text files recursively."
@@ -307,8 +302,6 @@ def _build_parser() -> argparse.ArgumentParser:
 
 def main(argv: Sequence[str] | None = None) -> int:
     """Parse CLI arguments and run the two-pass docstring/text formatter."""
-
-    from parallel_runner import FileFilter, RunnerConfig, TaskOutcome, run_two_pass
 
     args: argparse.Namespace = _build_parser().parse_args(argv)
 

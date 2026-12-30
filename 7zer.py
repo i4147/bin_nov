@@ -1,15 +1,16 @@
 #!/data/data/com.termux/files/usr/bin/env python
 from __future__ import annotations
-
-import logging
 import multiprocessing as mp
-import shutil
-import tarfile
 from pathlib import Path
+import shutil
+import sys
+import tarfile
 from typing import TYPE_CHECKING
 
-import py7zr
 from dh import fsz, gsz
+from loguru import logger
+import py7zr
+
 
 if TYPE_CHECKING:
     from collections.abc import Iterable
@@ -19,11 +20,11 @@ PY7ZR_PRESET = 9
 
 
 def setup_logging() -> None:
-    logging.basicConfig(
-        level=logging.INFO,
-        format="%(asctime)s [%(levelname)s] %(processName)s %(message)s",
-        handlers=[logging.FileHandler(LOG_FILE, encoding="utf-8"), logging.StreamHandler()],
+    logger.remove()
+    logger.add(
+        LOG_FILE, level="INFO", format="{time:YYYY-MM-DD HH:mm:ss,SSS} [{level}] {process} {message}", encoding="utf-8"
     )
+    logger.add(sys.stderr, level="INFO", format="{time:YYYY-MM-DD HH:mm:ss,SSS} [{level}] {process} {message}")
 
 
 def is_top_level_entry(path: Path) -> bool:
@@ -56,7 +57,7 @@ def safe_remove(path: Path) -> None:
         else:
             path.unlink()
     except Exception:
-        logging.exception("Failed to remove %s", path)
+        logger.exception("Failed to remove {}", path)
 
 
 def compress_dir_to_tar_then_7z(dir_path: str) -> tuple[str, bool, str]:
@@ -78,12 +79,12 @@ def compress_dir_to_tar_then_7z(dir_path: str) -> tuple[str, bool, str]:
         tar_path.unlink(missing_ok=True)
         return str(src), True, f"Compressed directory -> {out_path.name}"
     except Exception as e:
-        logging.exception("Error compressing directory %s", src)
+        logger.exception("Error compressing directory {}", src)
         try:
             if tar_path.exists():
                 tar_path.unlink()
         except Exception:
-            logging.exception("Failed to cleanup tar %s", tar_path)
+            logger.exception("Failed to cleanup tar {}", tar_path)
         return str(src), False, f"{type(e).__name__}: {e}"
 
 
@@ -100,41 +101,41 @@ def compress_file_to_7z(path: str) -> tuple[str, bool, str]:
         src.unlink()
         return str(src), True, f"Compressed file -> {out_path.name}"
     except Exception as e:
-        logging.exception("Error compressing file %s", src)
+        logger.exception("Error compressing file {}", src)
         try:
             if out_path.exists():
                 out_path.unlink()
         except Exception:
-            logging.exception("Failed to cleanup archive %s", out_path)
+            logger.exception("Failed to cleanup archive {}", out_path)
         return str(src), False, f"{type(e).__name__}: {e}"
 
 
 def main() -> None:
     setup_logging()
-    logging.info("Starting compression in %s", ROOT)
+    logger.info("Starting compression in {}", ROOT)
     dirs = list(iter_top_level_dirs(ROOT))
     if dirs:
-        logging.info("Found %d top-level directories", len(dirs))
+        logger.info("Found {} top-level directories", len(dirs))
         with mp.Pool(processes=4) as pool:
             for src, ok, msg in pool.imap_unordered(compress_dir_to_tar_then_7z, map(str, dirs)):
                 if ok:
-                    logging.info("%s: %s", src, msg)
+                    logger.info("{}: {}", src, msg)
                 else:
-                    logging.error("%s: %s", src, msg)
+                    logger.error("{}: {}", src, msg)
     else:
-        logging.info("No top-level directories found")
+        logger.info("No top-level directories found")
     files = list(iter_top_level_files(ROOT))
     if files:
-        logging.info("Found %d top-level files", len(files))
+        logger.info("Found {} top-level files", len(files))
         with mp.Pool(processes=max(1, mp.cpu_count() - 1)) as pool:
             for src, ok, msg in pool.imap_unordered(compress_file_to_7z, map(str, files)):
                 if ok:
-                    logging.info("%s: %s", src, msg)
+                    logger.info("{}: {}", src, msg)
                 else:
-                    logging.error("%s: %s", src, msg)
+                    logger.error("{}: {}", src, msg)
     else:
-        logging.info("No top-level files found")
-    logging.info("Done.")
+        logger.info("No top-level files found")
+    logger.info("Done.")
 
 
 if __name__ == "__main__":

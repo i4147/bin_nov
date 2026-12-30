@@ -1,10 +1,10 @@
 #!/data/data/com.termux/files/usr/bin/env python
 from __future__ import annotations
-
 import ast
+from pathlib import Path
 import re
 import sys
-from pathlib import Path
+
 
 INDENT = " " * 4
 DEF_CLASS = re.compile(r"^\s*(def|class)\s+")

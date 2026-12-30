@@ -9,14 +9,14 @@ to each input and optionally removes the original.
 """
 
 from __future__ import annotations
-
 import argparse
 from pathlib import Path
 from typing import TYPE_CHECKING
 
+from PIL import Image
+
 
 def convert_to_jpg(input_path: Path, remove_orig: bool = False) -> None:
-    from PIL import Image
 
     if not input_path.is_file():
         print(f"Error: File not found -> {input_path}")

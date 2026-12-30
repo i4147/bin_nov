@@ -25,18 +25,79 @@ fontpreview.py simple python fontpreview.py simple --preset fa ./fonts
 """
 
 from __future__ import annotations
-
 import argparse
-import html
-import logging
-import sys
 from collections import namedtuple
 from datetime import datetime
+from fnmatch import fnmatchcase
 from functools import lru_cache
+import html
+import os
 from pathlib import Path
+import sys
 from typing import Iterable, Optional, Sequence
 
-LOG = logging.getLogger("fontpreview")
+from loguru import logger
+
+
+_RGLIB_SKIP_DIRS = {
+    ".git",
+    ".hg",
+    ".svn",
+    "__pycache__",
+    ".mypy_cache",
+    ".pytest_cache",
+    ".ruff_cache",
+    ".tox",
+    ".nox",
+    ".venv",
+    "venv",
+    "env",
+    ".env",
+    "node_modules",
+    "site-packages",
+    "dist",
+    "build",
+    "target",
+    ".idea",
+    ".vscode",
+    ".cache",
+    "__pypackages__",
+    ".gradle",
+}
+
+
+def rglob(root, pattern="*", skip_dirs=None):
+    """Path.rglob replacement built on os.scandir.
+
+    Recursively matches `pattern` (fnmatch syntax) below `root`, skipping
+    symlinked files and directories and common heavy directories (.git,
+    __pycache__, node_modules, venvs, caches, ...). Never follows symlinks.
+    """
+    if skip_dirs is None:
+        skip_dirs = _RGLIB_SKIP_DIRS
+    root = Path(root)
+    if "/" in pattern:
+        # slashed patterns: delegate to pathlib (rare; equivalent semantics)
+        return root.rglob(pattern)
+    out = []
+
+    def _walk(base):
+        try:
+            with os.scandir(base) as it:
+                entries = list(it)
+        except OSError:
+            return
+        for entry in entries:
+            if entry.is_symlink():
+                continue
+            if entry.is_dir(follow_symlinks=False) and entry.name not in skip_dirs:
+                _walk(entry.path)
+            if fnmatchcase(entry.name, pattern):
+                out.append(Path(entry.path))
+
+    _walk(str(root))
+    return out
+
 
 FONT_EXTS: frozenset[str] = frozenset({".ttf", ".otf", ".woff", ".woff2", ".eot", ".svg"})
 
@@ -70,20 +131,20 @@ def find_fonts(paths: Sequence[Path], *, max_fonts: Optional[int] = None) -> lis
         try:
             p = Path(raw).expanduser().resolve()
         except (OSError, ValueError) as e:
-            LOG.warning("Invalid path %r: %s", raw, e)
+            logger.warning("Invalid path {}: {}", raw, e)
             continue
         if not p.exists():
-            LOG.warning("Path does not exist: %s", p)
+            logger.warning("Path does not exist: {}", p)
             continue
 
         if p.is_file():
             if p.suffix.lower() in FONT_EXTS:
                 found.append(p)
             else:
-                LOG.debug("Skipping non-font file: %s", p)
+                logger.debug("Skipping non-font file: {}", p)
             continue
 
-        for f in p.rglob("*"):
+        for f in rglob(p, "*"):
             if f in seen:
                 continue
             seen.add(f)
@@ -93,7 +154,7 @@ def find_fonts(paths: Sequence[Path], *, max_fonts: Optional[int] = None) -> lis
                 continue
             found.append(f)
             if max_fonts is not None and len(found) >= max_fonts:
-                LOG.warning("Reached maximum font limit (%d)", max_fonts)
+                logger.warning("Reached maximum font limit ({})", max_fonts)
                 return found
 
     return sorted(found, key=lambda x: (x.parent, x.name))
@@ -122,9 +183,9 @@ def _parse_paths(raw: Sequence[str]) -> list[Path]:
             if p.exists():
                 out.append(p)
             else:
-                LOG.warning("Path does not exist: %s", r)
+                logger.warning("Path does not exist: {}", r)
         except (OSError, ValueError) as e:
-            LOG.warning("Invalid path %r: %s", r, e)
+            logger.warning("Invalid path {}: {}", r, e)
     return out or [Path.cwd()]
 
 
@@ -161,17 +222,17 @@ def cmd_simple(args: argparse.Namespace) -> int:
     output: Path = Path(args.output) if args.output else Path(preset["output"])
 
     paths = _parse_paths(args.paths)
-    LOG.info("Searching for fonts in %d location(s)...", len(paths))
+    logger.info("Searching for fonts in {} location(s)...", len(paths))
     fonts = find_fonts(paths)
 
     if not fonts:
-        LOG.warning("No font files found. Supported: %s", ", ".join(sorted(FONT_EXTS)))
+        logger.warning("No font files found. Supported: {}", ", ".join(sorted(FONT_EXTS)))
         return 1
 
-    LOG.info("Found %d font(s)", len(fonts))
+    logger.info("Found {} font(s)", len(fonts))
     doc = _generate_simple_html(fonts, text, sizes)
     output.write_text(doc, encoding="utf-8")
-    LOG.info("Wrote %s (%s)", output, format_size(output.stat().st_size))
+    logger.info("Wrote {} ({})", output, format_size(output.stat().st_size))
     return 0
 
 
@@ -184,7 +245,7 @@ def _collect_font_infos(paths: Sequence[Path], *, max_fonts: int = RICH_MAX_FONT
         try:
             st = p.stat()
         except OSError as e:
-            LOG.debug("Skipping %s: %s", p, e)
+            logger.debug("Skipping {}: {}", p, e)
             continue
         infos.append(FontInfo(p, i, st.st_size, font_format(p.suffix)))
     infos.sort(key=lambda f: (f.path.parent, f.path.name))
@@ -384,7 +445,7 @@ def _atomic_write(text: str, dest: Path) -> bool:
         tmp.replace(dest)
         return True
     except OSError as e:
-        LOG.error("Failed to write %s: %s", dest, e)
+        logger.error("Failed to write {}: {}", dest, e)
         return False
 
 
@@ -392,25 +453,25 @@ def cmd_rich(args: argparse.Namespace) -> int:
     root = Path.cwd()
     paths = _parse_paths(args.paths)
 
-    LOG.info("Searching for fonts in %d location(s)...", len(paths))
+    logger.info("Searching for fonts in {} location(s)...", len(paths))
     infos = _collect_font_infos(paths, max_fonts=args.max_fonts)
 
     if not infos:
-        LOG.warning("No font files found. Supported formats: %s", ", ".join(sorted(FONT_EXTS)))
+        logger.warning("No font files found. Supported formats: {}", ", ".join(sorted(FONT_EXTS)))
         return 1
 
-    LOG.info("Found %d font(s)", len(infos))
-    LOG.info("Generating preview HTML...")
+    logger.info("Found {} font(s)", len(infos))
+    logger.info("Generating preview HTML...")
     doc = _generate_rich_html(infos, root, RICH_TEXT_DEFAULT)
 
     output = Path(args.output)
     if not output.is_absolute():
         output = root / output
 
-    LOG.info("Writing to %s...", output)
+    logger.info("Writing to {}...", output)
     if _atomic_write(doc, output):
-        LOG.info("Successfully generated %s", output)
-        LOG.info("  File size: %s", format_size(output.stat().st_size))
+        logger.info("Successfully generated {}", output)
+        logger.info("  File size: {}", format_size(output.stat().st_size))
         return 0
     return 1
 
@@ -455,18 +516,16 @@ def build_parser() -> argparse.ArgumentParser:
 def main(argv: Optional[Sequence[str]] = None) -> int:
     parser = build_parser()
     args = parser.parse_args(argv)
-
-    logging.basicConfig(
-        level=logging.DEBUG if getattr(args, "verbose", False) else logging.INFO, format="%(levelname)s: %(message)s"
-    )
+    logger.remove()
+    logger.add(sys.stderr, level="DEBUG" if getattr(args, "verbose", False) else "INFO", format="{level}: {message}")
 
     try:
         return args.func(args)
     except KeyboardInterrupt:
-        LOG.warning("Operation cancelled by user")
+        logger.warning("Operation cancelled by user")
         return 130
     except Exception as e:  # noqa: BLE001
-        LOG.error("Unexpected error: %s", e, exc_info=True)
+        logger.error("Unexpected error: {}", e, exc_info=True)
         return 1
 
 

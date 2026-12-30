@@ -1,14 +1,13 @@
 #!/data/data/com.termux/files/usr/bin/env python
 from __future__ import annotations
-
+from email import policy
+from email.parser import Parser
 import hashlib
 import json
+from pathlib import Path
 import shutil
 import subprocess
 import zipfile
-from email import policy
-from email.parser import Parser
-from pathlib import Path
 
 
 def extract_wheel_metadata(wheel_path: Path) -> dict:

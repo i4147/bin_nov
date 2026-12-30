@@ -25,17 +25,22 @@ Notes:
 """
 
 from __future__ import annotations
-
 import argparse
 import json
 import os
+from pathlib import Path
 import shutil
 import subprocess
 import sys
-import urllib.request
-from pathlib import Path
 from typing import Optional, Tuple
 from urllib.parse import urlparse
+import urllib.request
+
+from dotenv import load_dotenv
+from dulwich import porcelain
+from git import Repo
+from github import Github
+
 
 CURRENT_DIR = Path.cwd()
 HOME_ENV = Path.home() / ".env"
@@ -50,8 +55,6 @@ def load_env_token() -> Optional[str]:
 
     if HOME_ENV.exists():
         try:
-            from dotenv import load_dotenv
-
             load_dotenv(HOME_ENV)
             return os.environ.get("GITHUB_TOKEN")
         except Exception:
@@ -187,7 +190,7 @@ def download_zip_subprocess(owner: str, repo: str, branch: str, out_path: Path, 
 
 def download_zip_pygithub(owner: str, repo: str, branch: str, out_path: Path, token: Optional[str]) -> bool:
     try:
-        from github import Github
+        pass
     except Exception:
         return False
 
@@ -207,7 +210,7 @@ def download_zip_pygithub(owner: str, repo: str, branch: str, out_path: Path, to
 
 def download_zip_gitpython(owner: str, repo: str, branch: str, out_path: Path, token: Optional[str]) -> bool:
     try:
-        from git import Repo
+        pass
     except Exception:
         return False
 
@@ -224,7 +227,7 @@ def download_zip_gitpython(owner: str, repo: str, branch: str, out_path: Path, t
 
 def download_zip_dulwich(owner: str, repo: str, branch: str, out_path: Path, token: Optional[str]) -> bool:
     try:
-        from dulwich import porcelain
+        pass
     except Exception:
         return False
 

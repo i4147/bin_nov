@@ -6,16 +6,17 @@ Show packages with newer versions available on PyPI.
 """
 
 from __future__ import annotations
-
 import argparse
-import re
-import sys
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from pathlib import Path
+import re
+import sys
 from typing import TYPE_CHECKING, Final
 
+from dh import MAX_WORKERS, atomic_write
+from packaging.version import InvalidVersion, Version
 import requests
-from dh import MAX_WORKERS
+
 
 _TIMEOUT: Final[float] = 10.0
 _DEFAULT_INPUT: Final[str] = "requirements.txt"
@@ -48,7 +49,6 @@ def parse_freeze(path: Path) -> dict[str, str]:
 
 
 def fetch_latest(session: requests.Session, name: str) -> tuple[str, str | None]:
-    import requests
 
     try:
         r = session.get(f"https://pypi.org/pypi/{name}/json", timeout=_TIMEOUT)
@@ -61,9 +61,6 @@ def fetch_latest(session: requests.Session, name: str) -> tuple[str, str | None]
 
 
 def find_upgradable(installed: dict[str, str], *, max_workers: int = MAX_WORKERS) -> dict[str, tuple[str, str]]:
-
-    import requests
-    from packaging.version import InvalidVersion, Version
 
     if not installed:
         return {}
@@ -101,7 +98,6 @@ def render(installed: dict[str, str], upgradable: dict[str, tuple[str, str]]) ->
 
 
 def write_upgradable(path: Path, upgradable: dict[str, tuple[str, str]]) -> None:
-    from dh import atomic_write
 
     atomic_write(path, "\n".join(f"{name}=={new}" for name, (_, new) in upgradable.items()), encoding="utf-8")
 

@@ -12,11 +12,11 @@ Usage:
 """
 
 import argparse
+from datetime import datetime, timezone
+from pathlib import Path
 import subprocess
 import sys
 import tempfile
-from datetime import datetime, timezone
-from pathlib import Path
 
 
 def run_git(args: list[str], check: bool = True) -> subprocess.CompletedProcess:

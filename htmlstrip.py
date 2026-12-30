@@ -27,13 +27,76 @@ Standard library (regex) is used for 'meta' and 'all'.
 """
 
 from __future__ import annotations
-
 import argparse
-import logging
+from fnmatch import fnmatchcase
+import os
+from pathlib import Path
 import re
 import sys
-from pathlib import Path
 from typing import Iterable, Optional, Sequence
+
+from loguru import logger
+
+
+_RGLIB_SKIP_DIRS = {
+    ".git",
+    ".hg",
+    ".svn",
+    "__pycache__",
+    ".mypy_cache",
+    ".pytest_cache",
+    ".ruff_cache",
+    ".tox",
+    ".nox",
+    ".venv",
+    "venv",
+    "env",
+    ".env",
+    "node_modules",
+    "site-packages",
+    "dist",
+    "build",
+    "target",
+    ".idea",
+    ".vscode",
+    ".cache",
+    "__pypackages__",
+    ".gradle",
+}
+
+
+def rglob(root, pattern="*", skip_dirs=None):
+    """Path.rglob replacement built on os.scandir.
+
+    Recursively matches `pattern` (fnmatch syntax) below `root`, skipping
+    symlinked files and directories and common heavy directories (.git,
+    __pycache__, node_modules, venvs, caches, ...). Never follows symlinks.
+    """
+    if skip_dirs is None:
+        skip_dirs = _RGLIB_SKIP_DIRS
+    root = Path(root)
+    if "/" in pattern:
+        # slashed patterns: delegate to pathlib (rare; equivalent semantics)
+        return root.rglob(pattern)
+    out = []
+
+    def _walk(base):
+        try:
+            with os.scandir(base) as it:
+                entries = list(it)
+        except OSError:
+            return
+        for entry in entries:
+            if entry.is_symlink():
+                continue
+            if entry.is_dir(follow_symlinks=False) and entry.name not in skip_dirs:
+                _walk(entry.path)
+            if fnmatchcase(entry.name, pattern):
+                out.append(Path(entry.path))
+
+    _walk(str(root))
+    return out
+
 
 try:
     from bs4 import BeautifulSoup  # type: ignore[import-untyped]
@@ -42,8 +105,6 @@ try:
 except ImportError:
     BeautifulSoup = None  # type: ignore[assignment]
     HAS_BS4 = False
-
-LOG = logging.getLogger("htmlstrip")
 
 DEFAULT_TAG_EXTS: tuple[str, ...] = (".html", ".txt")
 DEFAULT_META_EXTS: tuple[str, ...] = (".html",)
@@ -61,7 +122,7 @@ def _read_text(path: Path) -> str:
 
 def _iter_files(root: Path, extensions: Sequence[str]) -> Iterable[Path]:
     exts = tuple(e.lower() if e.startswith(".") else "." + e.lower() for e in extensions)
-    for p in root.rglob("*"):
+    for p in rglob(root, "*"):
         if p.is_file() and p.suffix.lower() in exts:
             yield p
 
@@ -76,18 +137,18 @@ def _remove_tag_from_file(path: Path, tag: str) -> bool:
     try:
         src = _read_text(path)
     except OSError as e:
-        LOG.error("Cannot read %s: %s", path, e)
+        logger.error("Cannot read {}: {}", path, e)
         return False
 
     try:
         soup = BeautifulSoup(src, "html.parser")
     except Exception as e:  # noqa: BLE001
-        LOG.error("Parse failed for %s: %s", path, e)
+        logger.error("Parse failed for {}: {}", path, e)
         return False
 
     found = soup.find_all(tag)
     if not found:
-        LOG.info("No <%s> found in %s", tag, path)
+        logger.info("No <{}> found in {}", tag, path)
         return False
     for el in found:
         el.decompose()
@@ -95,7 +156,7 @@ def _remove_tag_from_file(path: Path, tag: str) -> bool:
     try:
         path.write_text(str(soup), encoding="utf-8")
     except OSError as e:
-        LOG.error("Cannot write %s: %s", path, e)
+        logger.error("Cannot write {}: {}", path, e)
         return False
 
     print(f"Removed <{tag}> from {path}")
@@ -104,12 +165,12 @@ def _remove_tag_from_file(path: Path, tag: str) -> bool:
 
 def cmd_tag(args: argparse.Namespace) -> int:
     if not HAS_BS4:
-        LOG.error("The 'tag' subcommand requires beautifulsoup4 (pip install beautifulsoup4).")
+        logger.error("The 'tag' subcommand requires beautifulsoup4 (pip install beautifulsoup4).")
         return 2
 
     root = Path(args.directory)
     if not root.is_dir():
-        LOG.error("Not a directory: %s", root)
+        logger.error("Not a directory: {}", root)
         return 1
 
     exts = _normalize_exts(args.extensions, DEFAULT_TAG_EXTS)
@@ -135,7 +196,7 @@ def _remove_meta_from_file(path: Path, pattern: str) -> Optional[bool]:
     try:
         src = path.read_text(encoding="utf-8", errors="ignore")
     except OSError as e:
-        LOG.error("Cannot read %s: %s", path, e)
+        logger.error("Cannot read {}: {}", path, e)
         return None
 
     rx = _meta_rx(pattern)
@@ -148,7 +209,7 @@ def _remove_meta_from_file(path: Path, pattern: str) -> Optional[bool]:
     try:
         path.write_text(new_src, encoding="utf-8")
     except OSError as e:
-        LOG.error("Cannot write %s: %s", path, e)
+        logger.error("Cannot write {}: {}", path, e)
         return None
 
     print(f"Removed meta tags from: {path}")
@@ -187,13 +248,13 @@ def _strip_all_tags(source: str, preserve_markers: Sequence[str]) -> tuple[str, 
 def cmd_all(args: argparse.Namespace) -> int:
     path = Path(args.file)
     if not path.is_file():
-        LOG.error("Not a file: %s", path)
+        logger.error("Not a file: {}", path)
         return 1
 
     try:
         source = path.read_text(encoding="utf-8")
     except OSError as e:
-        LOG.error("Cannot read %s: %s", path, e)
+        logger.error("Cannot read {}: {}", path, e)
         return 1
 
     markers = list(args.preserve_marker) if args.preserve_marker else list(DEFAULT_PRESERVE_MARKERS)
@@ -206,7 +267,7 @@ def cmd_all(args: argparse.Namespace) -> int:
         try:
             path.write_text(new_source, encoding="utf-8")
         except OSError as e:
-            LOG.error("Cannot write %s: %s", path, e)
+            logger.error("Cannot write {}: {}", path, e)
             return 1
         print(f"\nFile updated: {path}")
     else:
@@ -266,16 +327,16 @@ def build_parser() -> argparse.ArgumentParser:
 def main(argv: Optional[Sequence[str]] = None) -> int:
     parser = build_parser()
     args = parser.parse_args(argv)
-
-    logging.basicConfig(level=logging.INFO, format="%(levelname)s: %(message)s")
+    logger.remove()
+    logger.add(sys.stderr, level="INFO", format="{level}: {message}")
 
     try:
         return args.func(args)
     except KeyboardInterrupt:
-        LOG.warning("Operation cancelled by user")
+        logger.warning("Operation cancelled by user")
         return 130
     except Exception as e:  # noqa: BLE001
-        LOG.error("Unexpected error: %s", e, exc_info=True)
+        logger.error("Unexpected error: {}", e, exc_info=True)
         return 1
 
 

@@ -33,21 +33,83 @@ Usage:
 """
 
 from __future__ import annotations
-
 import argparse
 import ast
 import concurrent.futures
+from dataclasses import dataclass
+from fnmatch import fnmatchcase
 import io
 import multiprocessing as mp
+import os
+from pathlib import Path
 import re
 import shutil
 import subprocess
 import sys
 import tokenize
 import traceback
-from dataclasses import dataclass
-from pathlib import Path
 from typing import Callable, Iterable, NamedTuple, Sequence
+
+
+_RGLIB_SKIP_DIRS = {
+    ".git",
+    ".hg",
+    ".svn",
+    "__pycache__",
+    ".mypy_cache",
+    ".pytest_cache",
+    ".ruff_cache",
+    ".tox",
+    ".nox",
+    ".venv",
+    "venv",
+    "env",
+    ".env",
+    "node_modules",
+    "site-packages",
+    "dist",
+    "build",
+    "target",
+    ".idea",
+    ".vscode",
+    ".cache",
+    "__pypackages__",
+    ".gradle",
+}
+
+
+def rglob(root, pattern="*", skip_dirs=None):
+    """Path.rglob replacement built on os.scandir.
+
+    Recursively matches `pattern` (fnmatch syntax) below `root`, skipping
+    symlinked files and directories and common heavy directories (.git,
+    __pycache__, node_modules, venvs, caches, ...). Never follows symlinks.
+    """
+    if skip_dirs is None:
+        skip_dirs = _RGLIB_SKIP_DIRS
+    root = Path(root)
+    if "/" in pattern:
+        # slashed patterns: delegate to pathlib (rare; equivalent semantics)
+        return root.rglob(pattern)
+    out = []
+
+    def _walk(base):
+        try:
+            with os.scandir(base) as it:
+                entries = list(it)
+        except OSError:
+            return
+        for entry in entries:
+            if entry.is_symlink():
+                continue
+            if entry.is_dir(follow_symlinks=False) and entry.name not in skip_dirs:
+                _walk(entry.path)
+            if fnmatchcase(entry.name, pattern):
+                out.append(Path(entry.path))
+
+    _walk(str(root))
+    return out
+
 
 try:
     import libcst as cst
@@ -124,7 +186,7 @@ def gather_python_files(
                 if not any(part.lower() in excl for part in p.parts):
                     seen.add(p)
         elif p.is_dir():
-            for f in p.rglob("*.py"):
+            for f in rglob(p, "*.py"):
                 if f.is_symlink():
                     continue
                 if any(part.lower() in excl for part in f.parts):
@@ -674,7 +736,7 @@ def cmd_regex(args: argparse.Namespace) -> int:
             root = Path(p).resolve()
             if root.is_dir():
                 for suffix in ("*.c", "*.cpp", "*.h", "*.hpp", "*.sh"):
-                    files.extend(f for f in root.rglob(suffix) if f.is_file())
+                    files.extend(f for f in rglob(root, suffix) if f.is_file())
         files = sorted(set(files))
     else:
         files = gather_python_files(args.paths, args.exclude, include_shebang_scripts=True)
@@ -682,7 +744,7 @@ def cmd_regex(args: argparse.Namespace) -> int:
             for p in args.paths:
                 root = Path(p).resolve()
                 if root.is_dir():
-                    files.extend(f for f in root.rglob(f"*.{args.lang}") if f.is_file())
+                    files.extend(f for f in rglob(root, f"*.{args.lang}") if f.is_file())
             files = sorted(set(files))
 
     if not files:
@@ -930,7 +992,7 @@ def cmd_jtc(args: argparse.Namespace) -> int:
             if root.is_file():
                 files.append(root)
             elif root.is_dir():
-                files.extend(f for f in root.rglob("*") if f.suffix in {".py", ".rs"} and f.is_file())
+                files.extend(f for f in rglob(root, "*") if f.suffix in {".py", ".rs"} and f.is_file())
         files = sorted(set(files))
 
     if not files:

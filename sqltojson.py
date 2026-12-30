@@ -12,18 +12,23 @@ Examples:
 """
 
 from __future__ import absolute_import, annotations
-
 import calendar
 import contextlib
 import csv
 import datetime as dt
+from decimal import Decimal
 import json
 import os
-import sys
-from decimal import Decimal
 from pathlib import Path
+import sys
 from typing import TYPE_CHECKING, Any, Iterable, Optional, cast
 from zoneinfo import ZoneInfo
+
+from dateutil.relativedelta import relativedelta
+import fire
+from sqlalchemy import create_engine
+from sqlalchemy.sql import text
+
 
 __version__: str = "0.0.0"
 DATE_FIELDS: list[str] = [
@@ -62,7 +67,6 @@ def _last_day_month(current_date: dt.date) -> dt.date:
 
 
 def _parse_field(field: str, to_add: Any, current_date: Any, date_format: str = "%Y-%m-%d"):
-    from dateutil.relativedelta import relativedelta
 
     if field == "CURRENT_DATE":
         return (current_date + dt.timedelta(days=to_add)).strftime(date_format)
@@ -186,7 +190,6 @@ def handle_run_query2json(
 def run_query(
     engine: Any, raw_query: str, timezone: Optional[str] = None, read_only: bool = False, **kwargs: Any
 ) -> list | dict:
-    from sqlalchemy.sql import text
 
     read_only = _coerce_bool(read_only)
     current_date = _current_date(timezone)
@@ -328,7 +331,6 @@ def _resolve_query_string(connection_name: str | Path, query_name: str, connecti
 def run_query_by_name(
     conection_name: str | Path = "default", query_name: str = "default", **kwargs: Any
 ) -> list | dict:
-    from sqlalchemy import create_engine
 
     config_path = kwargs.pop("config", None) or _find_config()
     timezone = kwargs.pop("timezone", None)
@@ -510,7 +512,6 @@ def emit_result(
 
 
 def main() -> None:
-    import fire
 
     if any(arg in ("--version", "-v") for arg in sys.argv[1:]):
         print(f"sql2json {__version__}")

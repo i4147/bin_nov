@@ -11,18 +11,18 @@ place.
 """
 
 from __future__ import annotations
-
-import sys
 from pathlib import Path
+import sys
 
+from dh import atomic_write, cprint, get_pyfiles, mpf
 import libcst as cst
+from libcst import matchers as m
 
 
 class DataclassSlotsTransformer(cst.CSTTransformer):
     """Mutates @dataclass to include slots=True while preserving formatting."""
 
     def leave_ClassDef(self, original_node: cst.ClassDef, updated_node: cst.ClassDef) -> cst.ClassDef:
-        from libcst import matchers as m
 
         new_decorators = []
         modified = False
@@ -94,7 +94,6 @@ class DataclassSlotsTransformer(cst.CSTTransformer):
 
 def process_file(file_path: Path) -> None:
     """Modifies dataclass decorators in a single file inplace."""
-    from dh import atomic_write, cprint
 
     try:
         source_code = file_path.read_text(encoding="utf-8")
@@ -119,7 +118,6 @@ def process_file(file_path: Path) -> None:
 
 def main(target_dir: str = ".") -> None:
     """Finds all Python files recursively in the target directory and processes them."""
-    from dh import get_pyfiles, mpf
 
     root_path = Path(target_dir).resolve()
     print(f"Scanning directory: {root_path}")

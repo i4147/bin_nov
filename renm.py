@@ -14,12 +14,11 @@ loguru.
 """
 
 from __future__ import annotations
-
 import argparse
-import re
 from collections.abc import Sequence
 from multiprocessing.pool import AsyncResult, Pool
 from pathlib import Path
+import re
 from typing import Final, TypeAlias
 
 from deep_translator import GoogleTranslator  # type: ignore[import-untyped]
@@ -27,6 +26,7 @@ from dh import unique_path  # type: ignore[import-untyped]
 from fastwalk import walk_files  # type: ignore[import-untyped]
 from loguru import logger
 from tqdm import tqdm
+
 
 DIRECTORY: Final[str] = "."
 POOL_WORKERS: Final[int] = 8

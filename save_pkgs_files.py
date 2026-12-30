@@ -7,9 +7,10 @@ x11_files.txt.
 
 """
 
+from pathlib import Path
 import subprocess
 import sys
-from pathlib import Path
+
 
 INPUT_FILE = Path(sys.argv[1].strip())
 OUTPUT_FILE = Path("list.txt")

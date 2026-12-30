@@ -1,10 +1,9 @@
 #!/data/data/com.termux/files/usr/bin/env python
 from __future__ import annotations
-
 import ast
+from pathlib import Path
 import sys
 import textwrap
-from pathlib import Path
 
 from dh import DOC_TH1, DOC_TH2
 

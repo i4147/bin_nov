@@ -1,19 +1,20 @@
 #!/data/data/com.termux/files/usr/bin/env python
 from __future__ import annotations
-
 import argparse
+from concurrent.futures import Future, ThreadPoolExecutor, as_completed
 import importlib
 import json
 import os
+from pathlib import Path
 import sys
 import tempfile
 import threading
 import time
-from concurrent.futures import Future, ThreadPoolExecutor, as_completed
-from pathlib import Path
 from typing import Any, Callable
 
 from loguru import logger
+import requests
+
 
 Translator = Callable[[str], str]
 
@@ -238,8 +239,6 @@ def _make_azure(source: str, target: str) -> Translator:
 
         if not endpoint or not key:
             raise RuntimeError("AZURE_TRANSLATOR_ENDPOINT and AZURE_TRANSLATOR_KEY are required")
-
-        import requests
 
         response = requests.post(
             f"{endpoint.rstrip('/')}/translate",

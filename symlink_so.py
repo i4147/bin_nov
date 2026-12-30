@@ -1,10 +1,9 @@
 #!/data/data/com.termux/files/usr/bin/env python
 from __future__ import annotations
-
 import glob
 import os
-import re
 from pathlib import Path
+import re
 
 
 def should_skip(so_path):

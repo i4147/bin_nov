@@ -1,12 +1,12 @@
 #!/data/data/com.termux/files/usr/bin/env python
 
 from __future__ import annotations
-
 import datetime as dt
 import os
+from pathlib import Path
 import stat
 import sys
-from pathlib import Path
+
 
 REVERSE: bool = "-r" in sys.argv
 

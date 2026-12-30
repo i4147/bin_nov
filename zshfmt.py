@@ -2,27 +2,92 @@
 """
 Custom creative .zsh formatter using the tree-sitter Python bindings.
 
-- Formats .zsh files (and common zsh dotfiles) in place
-- Uses tree-sitter to parse & guard against introducing syntax errors
-- Uses pathlib + multiprocessing for file handling
-- Prints a lively, column-aligned report via rich
+- Formats .zsh files (and common zsh dotfiles) in place - Uses
+tree-sitter to parse & guard against introducing syntax errors - Uses
+pathlib + multiprocessing for file handling - Prints a lively,
+column-aligned report via rich
+
 """
 
 import sys
 
+
 if sys.version_info < (3, 12):
     sys.exit("This script requires Python 3.12+")
 
-from pathlib import Path
+from fnmatch import fnmatchcase
 from multiprocessing import Pool
+import os
+from pathlib import Path
+
+
+_RGLIB_SKIP_DIRS = {
+    ".git",
+    ".hg",
+    ".svn",
+    "__pycache__",
+    ".mypy_cache",
+    ".pytest_cache",
+    ".ruff_cache",
+    ".tox",
+    ".nox",
+    ".venv",
+    "venv",
+    "env",
+    ".env",
+    "node_modules",
+    "site-packages",
+    "dist",
+    "build",
+    "target",
+    ".idea",
+    ".vscode",
+    ".cache",
+    "__pypackages__",
+    ".gradle",
+}
+
+
+def rglob(root, pattern="*", skip_dirs=None):
+    """Path.rglob replacement built on os.scandir.
+
+    Recursively matches `pattern` (fnmatch syntax) below `root`, skipping
+    symlinked files and directories and common heavy directories (.git,
+    __pycache__, node_modules, venvs, caches, ...). Never follows symlinks.
+    """
+    if skip_dirs is None:
+        skip_dirs = _RGLIB_SKIP_DIRS
+    root = Path(root)
+    if "/" in pattern:
+        # slashed patterns: delegate to pathlib (rare; equivalent semantics)
+        return root.rglob(pattern)
+    out = []
+
+    def _walk(base):
+        try:
+            with os.scandir(base) as it:
+                entries = list(it)
+        except OSError:
+            return
+        for entry in entries:
+            if entry.is_symlink():
+                continue
+            if entry.is_dir(follow_symlinks=False) and entry.name not in skip_dirs:
+                _walk(entry.path)
+            if fnmatchcase(entry.name, pattern):
+                out.append(Path(entry.path))
+
+    _walk(str(root))
+    return out
+
 
 try:
-    import tspack
     from tree_sitter import Language, Parser
+    import tspack
 except ImportError as e:  # pragma: no cover
     try:
-        import tree_sitter_zsh
         from tree_sitter import Language, Parser
+        import tree_sitter_zsh
     except ImportError as e:  # pragma: no cover
         sys.exit(f"Missing dependency: {e}\nInstall with: pip install tree-sitter tspack (or tree-sitter-zsh)")
 
@@ -40,14 +105,7 @@ try:
 except (ImportError, LookupError, NameError):
     ZSH_LANGUAGE = Language(tree_sitter_zsh.language())
 
-ZSH_DOTFILES = frozenset({
-    ".zshrc",
-    ".zshenv",
-    ".zprofile",
-    ".zlogin",
-    ".zlogout",
-    ".zpreztorc",
-})
+ZSH_DOTFILES = frozenset({".zshrc", ".zshenv", ".zprofile", ".zlogin", ".zlogout", ".zpreztorc"})
 
 
 # ---- formatting -----------------------------------------------------------
@@ -136,7 +194,7 @@ def collect_files(inputs: list[str]) -> list[Path]:
     for inp in inputs:
         p = Path(inp)
         if p.is_dir():
-            for f in sorted(p.rglob("*")):
+            for f in sorted(rglob(p, "*")):
                 if f.is_file() and (f.suffix == ".zsh" or f.name in ZSH_DOTFILES):
                     rf = f.resolve()
                     if rf not in seen:

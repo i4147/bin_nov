@@ -27,23 +27,29 @@ tspack (or tree_sitter + tree_sitter_python) rapidfuzz # for find-py2
 """
 
 from __future__ import annotations
-
 import argparse
 import ast
+from importlib.machinery import SourceFileLoader
 import importlib.util
+from importlib.util import find_spec
 import keyword
 import multiprocessing
+from multiprocessing import Pool, cpu_count
 import os
+from pathlib import Path
 import random
 import string
 import sys
 import textwrap
 import traceback
-from importlib.machinery import SourceFileLoader
-from importlib.util import find_spec
-from multiprocessing import Pool, cpu_count
-from pathlib import Path
 from typing import Any, Iterable, Iterator
+
+from loguru import logger
+from rapidfuzz import fuzz
+from tree_sitter import Language, Parser
+import tree_sitter_python as tsp
+import tspack
+
 
 DEFAULT_SHEBANG: str = "#!/data/data/com.termux/files/usr/bin/python\n"
 DEFAULT_JOBS: int = 8
@@ -416,15 +422,9 @@ STDLIB_MEMBER_MAP: dict[str, set[str]] = {
 
 
 def _make_logger():
-    try:
-        from loguru import logger as _log  # type: ignore
-
-        return _log
-    except ImportError:
-        import logging
-
-        logging.basicConfig(level=logging.INFO, format="%(message)s")
-        return logging.getLogger("import_tools")
+    logger.remove()
+    logger.add(sys.stderr, level="INFO", format="{message}")
+    return logger
 
 
 LOG = _make_logger()
@@ -849,16 +849,9 @@ def _should_skip(path: Path) -> bool:
 
 def cmd_find_py2(ns: argparse.Namespace) -> int:
     try:
-        from rapidfuzz import fuzz
-        from tree_sitter import Language, Parser
-
         try:
-            import tspack
-
             parser = tspack.get_parser("python")
         except (ImportError, LookupError):
-            import tree_sitter_python as tsp
-
             parser = Parser()
             parser.language = Language(tsp.language())
     except ImportError as exc:

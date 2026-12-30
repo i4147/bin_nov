@@ -6,31 +6,35 @@ Strip comments and docstrings from Python files.
 """
 
 from __future__ import annotations
-
 import argparse
 import ast
 import codecs
+from collections import Counter
+from collections.abc import Callable, Iterable, Iterator, Sequence
+from contextlib import ExitStack, suppress
+from dataclasses import dataclass, replace
+from functools import cache, partial
 import importlib.util
 import io
+from multiprocessing import Pool
+from pathlib import Path, PurePath
 import re
 import subprocess
 import sys
 import tempfile
 import textwrap
 import tokenize
+from typing import TYPE_CHECKING, Any, TypeAlias
 import warnings
 import zipfile
-from collections import Counter
-from collections.abc import Callable, Iterable, Iterator, Sequence
-from contextlib import ExitStack, suppress
-from dataclasses import dataclass, replace
-from functools import cache, partial
-from multiprocessing import Pool
-from pathlib import Path, PurePath
-from typing import TYPE_CHECKING, Any, TypeAlias
 
+from dh import MAX_WORKERS, SKIP_DIRS, atomic_write
 import libcst as cst
-from tree_sitter import Node, Parser
+from loguru import logger
+from tree_sitter import Language, Node, Parser
+import tree_sitter_python
+import tspack
+
 
 try:
     from rich.console import Console
@@ -118,7 +122,6 @@ Backend: TypeAlias = Callable[[str, Options], Stripped]
 
 
 def configure_logging() -> None:
-    from loguru import logger
 
     logger.remove()
     logger.add(sys.stderr, level="INFO", format="{level: <8} {message}", colorize=False)
@@ -299,7 +302,6 @@ def strip_comments(text: str, opts: Options) -> tuple[str, int]:
 
 
 def _libcst_docstring_content(node: object) -> str | None:
-    import libcst as cst
 
     if not isinstance(node, cst.Expr):
         return None
@@ -313,7 +315,6 @@ def _libcst_docstring_content(node: object) -> str | None:
 
 @cache
 def libcst_remover() -> type[cst.CSTTransformer]:
-    import libcst as cst
 
     def is_docstring(node: cst.BaseSmallStatement | cst.BaseStatement) -> bool:
         if not isinstance(node, cst.Expr):
@@ -383,7 +384,6 @@ def libcst_remover() -> type[cst.CSTTransformer]:
 
 
 def strip_libcst(text: str, opts: Options) -> Stripped:
-    import libcst as cst
 
     # `libcst_remover()` is typed as the base transformer it subclasses, so
     # the subclass constructor/attributes are only visible via Any here.
@@ -397,13 +397,8 @@ def strip_libcst(text: str, opts: Options) -> Stripped:
 @cache
 def tree_sitter_parser() -> Parser:
     try:
-        import tspack
-
         return tspack.get_parser("python")
     except (ImportError, LookupError):
-        import tree_sitter_python
-        from tree_sitter import Language, Parser
-
         return Parser(Language(tree_sitter_python.language()))
 
 
@@ -527,8 +522,6 @@ def resolve_backends(requested: str | None) -> tuple[str, ...]:
 
 def strip_source(text: str, opts: Options) -> Stripped:
 
-    from loguru import logger
-
     source_valid = parses(text)
     errors: list[Exception] = []
     primary = opts.backends[0] if opts.backends else None
@@ -550,8 +543,6 @@ def strip_source(text: str, opts: Options) -> Stripped:
 
 
 def process_file(path: Path, opts: Options) -> FileResult:
-    from dh import atomic_write
-    from loguru import logger
 
     result = FileResult(path)
     try:
@@ -591,8 +582,6 @@ def process_file(path: Path, opts: Options) -> FileResult:
 
 
 def process_wheel(path: Path, opts: Options) -> FileResult:
-
-    from loguru import logger
 
     result = FileResult(path)
     wheel_backends: set[str] = set()
@@ -677,8 +666,6 @@ def is_candidate(path: Path) -> bool:
 
 def walk_directory(root: Path) -> Iterator[Path]:
 
-    from dh import SKIP_DIRS
-
     for current, directories, files in root.walk():
         directories[:] = [
             name
@@ -694,7 +681,6 @@ def walk_directory(root: Path) -> Iterator[Path]:
 
 
 def discover(roots: Iterable[Path]) -> Iterator[Path]:
-    from loguru import logger
 
     seen: set[Path] = set()
     for root in roots:
@@ -776,8 +762,6 @@ def summarize(results: Sequence[FileResult]) -> None:
 
 def copy_to_clipboard(code: str) -> None:
 
-    from loguru import logger
-
     try:
         subprocess.run(["termux-clipboard-set"], input=code, text=True, check=True)
     except FileNotFoundError:
@@ -787,8 +771,6 @@ def copy_to_clipboard(code: str) -> None:
 
 
 def run_sources(paths: Sequence[Path], opts: Options) -> Iterator[FileResult]:
-
-    from dh import MAX_WORKERS
 
     if not paths:
         return
@@ -858,7 +840,6 @@ def make_options(args: argparse.Namespace) -> Options:
 
 
 def main(argv: Sequence[str] | None = None) -> int:
-    from loguru import logger
 
     configure_logging()
     args = build_parser().parse_args(argv)

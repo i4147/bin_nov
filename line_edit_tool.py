@@ -55,14 +55,78 @@ Command-line script:
 """
 
 from __future__ import annotations
-
 import argparse
+from collections.abc import Callable, Sequence
+from fnmatch import fnmatchcase
+import os
+from pathlib import Path
 import shutil
 import sys
 import textwrap
-from collections.abc import Callable, Sequence
-from pathlib import Path
 from typing import TYPE_CHECKING
+
+from dh import SKIP_DIRS, atomic_write
+
+
+_RGLIB_SKIP_DIRS = {
+    ".git",
+    ".hg",
+    ".svn",
+    "__pycache__",
+    ".mypy_cache",
+    ".pytest_cache",
+    ".ruff_cache",
+    ".tox",
+    ".nox",
+    ".venv",
+    "venv",
+    "env",
+    ".env",
+    "node_modules",
+    "site-packages",
+    "dist",
+    "build",
+    "target",
+    ".idea",
+    ".vscode",
+    ".cache",
+    "__pypackages__",
+    ".gradle",
+}
+
+
+def rglob(root, pattern="*", skip_dirs=None):
+    """Path.rglob replacement built on os.scandir.
+
+    Recursively matches `pattern` (fnmatch syntax) below `root`, skipping
+    symlinked files and directories and common heavy directories (.git,
+    __pycache__, node_modules, venvs, caches, ...). Never follows symlinks.
+    """
+    if skip_dirs is None:
+        skip_dirs = _RGLIB_SKIP_DIRS
+    root = Path(root)
+    if "/" in pattern:
+        # slashed patterns: delegate to pathlib (rare; equivalent semantics)
+        return root.rglob(pattern)
+    out = []
+
+    def _walk(base):
+        try:
+            with os.scandir(base) as it:
+                entries = list(it)
+        except OSError:
+            return
+        for entry in entries:
+            if entry.is_symlink():
+                continue
+            if entry.is_dir(follow_symlinks=False) and entry.name not in skip_dirs:
+                _walk(entry.path)
+            if fnmatchcase(entry.name, pattern):
+                out.append(Path(entry.path))
+
+    _walk(str(root))
+    return out
+
 
 DEFAULT_APPEND_TEXT: str = "\n#migrate from logging with print and standard logging module to loguru\n"
 DEFAULT_TAB_WIDTH: int = 4
@@ -74,7 +138,6 @@ def read_lines(path: Path) -> list[str]:
 
 
 def emit(text: str, source: Path, output: Path | None, to_stdout: bool) -> None:
-    from dh import atomic_write
 
     if to_stdout:
         print(text, end="" if text.endswith("\n") or not text else "\n")
@@ -87,12 +150,11 @@ def emit(text: str, source: Path, output: Path | None, to_stdout: bool) -> None:
 
 
 def collect_text_files(inputs: Sequence[Path], glob: str = "*") -> list[Path]:
-    from dh import SKIP_DIRS
 
     roots: list[Path] = list(inputs) or [Path.cwd()]
     found: set[Path] = set()
     for root in roots:
-        candidates = root.rglob(glob) if root.is_dir() else iter((root,))
+        candidates = rglob(root, glob) if root.is_dir() else iter((root,))
         for path in candidates:
             if not path.is_file() or any(part in SKIP_DIRS for part in path.parts):
                 continue
@@ -106,7 +168,6 @@ def collect_text_files(inputs: Sequence[Path], glob: str = "*") -> list[Path]:
 
 
 def transform_files(inputs: Sequence[Path], fn: Callable[[str], str], label: str, glob: str = "*") -> int:
-    from dh import atomic_write
 
     changed: int = 0
     for path in collect_text_files(inputs, glob):
@@ -129,8 +190,6 @@ def cmd_prefix(args: argparse.Namespace) -> int:
 
 
 def cmd_append(args: argparse.Namespace) -> int:
-
-    from dh import atomic_write
 
     addition: str = args.text_file.read_text(encoding="utf-8") if args.text_file else args.text
     files: list[Path] = (
@@ -156,8 +215,6 @@ def cmd_escape_nl(args: argparse.Namespace) -> int:
 
 
 def cmd_wrap(args: argparse.Namespace) -> int:
-
-    from dh import atomic_write
 
     width: int = max(args.width or shutil.get_terminal_size().columns, 20)
     content: str = args.file.read_text(encoding="utf-8")
@@ -188,7 +245,6 @@ def cmd_wrap(args: argparse.Namespace) -> int:
 
 
 def cmd_get_range(args: argparse.Namespace) -> int:
-    from dh import atomic_write
 
     lines: list[str] = read_lines(args.file)
     end: int = len(lines) if args.end is None else args.end
@@ -215,7 +271,6 @@ def cmd_join(args: argparse.Namespace) -> int:
 
 
 def cmd_move_range(args: argparse.Namespace) -> int:
-    from dh import atomic_write
 
     lines: list[str] = read_lines(args.src)
     moved: list[str] = lines[args.start - 1 : args.end]

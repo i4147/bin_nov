@@ -1,8 +1,8 @@
 #!/data/data/com.termux/files/usr/bin/env python
 from __future__ import annotations
-
 import os
 import select
+import shutil
 import sys
 import termios
 import tty
@@ -89,8 +89,6 @@ def render_match(text, positions, width, selected=False):
 
 def get_terminal_size():
     try:
-        import shutil
-
         return shutil.get_terminal_size()
     except:
         return os.terminal_size((80, 24))
@@ -103,8 +101,6 @@ def read_key():
         tty.setraw(fd)
         ch = os.read(fd, 1)
         if ch == b"\x1b":
-            import select
-
             if select.select([sys.stdin], [], [], 0.01)[0]:
                 seq = os.read(fd, 2)
                 if seq == b"[A":

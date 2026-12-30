@@ -12,9 +12,8 @@ Examples:
 """
 
 from __future__ import annotations
-
-import shutil
 from pathlib import Path
+import shutil
 from typing import TYPE_CHECKING
 
 

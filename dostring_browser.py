@@ -18,19 +18,22 @@ Command-line script:
 """
 
 from __future__ import annotations
-
 import argparse
 import ast
-import sys
 from dataclasses import dataclass
 from pathlib import Path
+import sys
 from typing import TYPE_CHECKING
 
 from rich.console import Console
+from rich.markdown import Markdown
+
 
 try:
-    from readchar import key as RKEY
-    from readchar import readkey
+    from readchar import (
+        key as RKEY,
+        readkey,
+    )
 
     HAVE_READCHAR = True
 except Exception:
@@ -113,7 +116,6 @@ def extract_docstring(path: Path) -> Document:
 
 
 def render_document(console: Console, document: Document, width: int) -> list[str]:
-    from rich.markdown import Markdown
 
     lines = [f"  {document.name}  ", ""]
     if document.error is not None:
@@ -162,8 +164,6 @@ def build_parser() -> argparse.ArgumentParser:
 
 
 def main() -> int:
-
-    from rich.console import Console
 
     args = build_parser().parse_args()
     console = Console()

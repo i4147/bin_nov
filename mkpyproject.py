@@ -11,16 +11,17 @@ dependencies, ...) to [project] TOML and writes pyproject.toml;
 """
 
 from __future__ import annotations
-
 import argparse
 import configparser
+from email.parser import HeaderParser
 import json
 import os
+from pathlib import Path
 import shutil
 import sys
-from email.parser import HeaderParser
-from pathlib import Path
 from typing import TYPE_CHECKING
+
+from dh import atomic_write
 
 
 def toml_str(val: str) -> str:
@@ -60,7 +61,6 @@ def _safe_move(src: Path, dst: Path, *, overwrite: bool = False) -> bool:
 
 def _write_text_atomic(path: Path, content: str) -> None:
     """Writes UTF-8 text atomically."""
-    from dh import atomic_write
 
     atomic_write(path, content, encoding="utf-8")
 

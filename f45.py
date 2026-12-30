@@ -1,9 +1,9 @@
 #!/data/data/com.termux/files/usr/bin/env python
 import argparse
+from pathlib import Path
 import shutil
 import sys
 import textwrap
-from pathlib import Path
 
 
 def wrap_text_content(content: str, width: int) -> str:

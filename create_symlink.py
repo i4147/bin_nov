@@ -1,7 +1,7 @@
 #!/data/data/com.termux/files/usr/bin/env python
 from __future__ import annotations
-
 from pathlib import Path
+
 
 BASHBIN: Path = Path.home() / "bashbin"
 BIN: Path = Path.home() / "bin"

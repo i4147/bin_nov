@@ -22,16 +22,80 @@ hints and docstrings throughout.
 """
 
 from __future__ import annotations
-
-import sys
 from collections.abc import Iterable
+from fnmatch import fnmatchcase
 from importlib.metadata import distributions
 from multiprocessing import Pool
+import os
 from pathlib import Path
+import sys
 from typing import Final, Optional
 
 from loguru import logger
 from tree_sitter import Language, Parser
+import tree_sitter_python as tsp
+import tspack
+
+
+_RGLIB_SKIP_DIRS = {
+    ".git",
+    ".hg",
+    ".svn",
+    "__pycache__",
+    ".mypy_cache",
+    ".pytest_cache",
+    ".ruff_cache",
+    ".tox",
+    ".nox",
+    ".venv",
+    "venv",
+    "env",
+    ".env",
+    "node_modules",
+    "site-packages",
+    "dist",
+    "build",
+    "target",
+    ".idea",
+    ".vscode",
+    ".cache",
+    "__pypackages__",
+    ".gradle",
+}
+
+
+def rglob(root, pattern="*", skip_dirs=None):
+    """Path.rglob replacement built on os.scandir.
+
+    Recursively matches `pattern` (fnmatch syntax) below `root`, skipping
+    symlinked files and directories and common heavy directories (.git,
+    __pycache__, node_modules, venvs, caches, ...). Never follows symlinks.
+    """
+    if skip_dirs is None:
+        skip_dirs = _RGLIB_SKIP_DIRS
+    root = Path(root)
+    if "/" in pattern:
+        # slashed patterns: delegate to pathlib (rare; equivalent semantics)
+        return root.rglob(pattern)
+    out = []
+
+    def _walk(base):
+        try:
+            with os.scandir(base) as it:
+                entries = list(it)
+        except OSError:
+            return
+        for entry in entries:
+            if entry.is_symlink():
+                continue
+            if entry.is_dir(follow_symlinks=False) and entry.name not in skip_dirs:
+                _walk(entry.path)
+            if fnmatchcase(entry.name, pattern):
+                out.append(Path(entry.path))
+
+    _walk(str(root))
+    return out
+
 
 POOL_SIZE: Final[int] = 8
 OUTPUT_FILE: Final[str] = "importz.txt"
@@ -41,12 +105,8 @@ STDLIB: Final[frozenset[str]] = frozenset(getattr(sys, "stdlib_module_names", ()
 
 def _make_parser() -> Parser:
     try:
-        import tspack
-
         return tspack.get_parser("python")
     except (ImportError, LookupError):
-        import tree_sitter_python as tsp
-
         parser: Parser = Parser()
         parser.language = Language(tsp.language())
         return parser
@@ -127,7 +187,7 @@ def filter_imports(imports: set[str]) -> list[str]:
 
 
 def get_pyfiles(root: Path) -> list[Path]:
-    return [p for p in root.rglob("*.py") if p.is_file()]
+    return [p for p in rglob(root, "*.py") if p.is_file()]
 
 
 def main(argv: Iterable[str] | None = None) -> int:

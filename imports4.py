@@ -18,7 +18,6 @@ Command-line script:
 """
 
 from __future__ import annotations
-
 import argparse
 import ast
 import concurrent.futures
@@ -26,15 +25,19 @@ import contextlib
 import hashlib
 import json
 import os
+from pathlib import Path
 import re
 import subprocess
 import sys
 import time
-from pathlib import Path
 from typing import TYPE_CHECKING, Any, Iterable, Sequence
 
-from dh import PKG_MAPPING, STDLIB
+from dh import PKG_MAPPING, SKIP_DIRS, STDLIB, atomic_write
 from loguru import logger
+import requests
+from yarg import json2package
+from yarg.exceptions import HTTPError
+
 
 PYPI_INDEX_PATH: str = "/sdcard/data/pip.json"
 CACHE_DIR = Path.home() / ".cache" / "piplist"
@@ -77,8 +80,6 @@ def read_cache(module: str) -> object:
 
 def write_cache(module: str, value: Any) -> None:
 
-    from dh import atomic_write
-
     CACHE_DIR.mkdir(parents=True, exist_ok=True)
     p = CACHE_DIR / (cache_key(module) + ".json")
     with contextlib.suppress(Exception):
@@ -116,9 +117,6 @@ def get_installed_packages(python: Any = None):
 
 
 def get_imports_info(module: str, pypi_server: str = "https://pypi.python.org/pypi/", proxy: Any = None) -> str | None:
-    import requests
-    from yarg import json2package
-    from yarg.exceptions import HTTPError
 
     try:
         response = requests.get("{0}{1}/json".format(pypi_server, module), proxies=proxy, timeout=15)
@@ -269,8 +267,6 @@ def read_ignores(path: Path):
 
 
 def init(args: dict[str, Any]) -> int:
-
-    from dh import SKIP_DIRS, atomic_write
 
     level = "WARNING" if args["quiet"] else ("DEBUG" if args["verbose"] else "INFO")
     logger.remove()

@@ -1,11 +1,10 @@
 #!/data/data/com.termux/files/usr/bin/env python
 from __future__ import annotations
-
 import importlib
 import re
+from re import sub as re_sub
 import subprocess
 import sys
-from re import sub as re_sub
 
 import importlib_metadata
 

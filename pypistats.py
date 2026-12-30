@@ -1,11 +1,11 @@
 #!/data/data/com.termux/files/usr/bin/env python
 from __future__ import annotations
-
+from collections import defaultdict
 import json
 import ssl
 import sys
-from collections import defaultdict
 from urllib.request import urlopen
+
 
 PACKAGE = sys.argv[1]
 
