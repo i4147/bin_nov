@@ -9,10 +9,8 @@ import numpy as np
 # ==========================================
 # CONFIGURATION
 # ==========================================
-# Update this path to where you installed Tesseract on Windows
-# pytesseract.pytesseract.tesseract_cmd = r'C:\Program Files\Tesseract-OCR\tesseract.exe'
 
-IMAGE_PATH: str = "dictionary_page.jpg"  # Change to your image name
+IMAGE_PATH: str = "dictionary_page.jpg"
 OUTPUT_JSON: str = "en_fa.json"
 
 

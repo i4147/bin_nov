@@ -37,7 +37,6 @@ except ImportError:  # pragma: no cover
         return False
 
 
-
 SCOPES = ["https://www.googleapis.com/auth/drive.readonly"]
 FOLDER_MIME = "application/vnd.google-apps.folder"
 

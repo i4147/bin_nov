@@ -116,7 +116,14 @@ def main() -> None:
 
     from concurrent.futures import ProcessPoolExecutor, as_completed
     from loguru import logger
-    from rich.progress import BarColumn, MofNCompleteColumn, Progress, TextColumn, TimeElapsedColumn, TimeRemainingColumn
+    from rich.progress import (
+        BarColumn,
+        MofNCompleteColumn,
+        Progress,
+        TextColumn,
+        TimeElapsedColumn,
+        TimeRemainingColumn,
+    )
 
     root = Path()
     files = get_text_files(root)
