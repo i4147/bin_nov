@@ -6,7 +6,6 @@ from collections import defaultdict
 from dataclasses import dataclass, field
 from fnmatch import fnmatchcase
 from functools import lru_cache
-import multiprocessing as mp
 import os
 from pathlib import Path
 import re
@@ -306,6 +305,8 @@ def parse_top_level_items(path: Path) -> tuple[list[str], list[str], list[str], 
 
 
 def collect_from_files(paths: list[Path]) -> tuple[list[str], list[str], list[str], list[str], dict[Path, dict]]:
+    import multiprocessing as mp
+
     try:
         with mp.Pool(WORKERS) as pool:
             results = list(pool.imap(parse_top_level_items, paths))
@@ -544,6 +545,8 @@ def run_legacy_single_mode(opts: Options) -> None:
 
 
 def run_small_package_mode(opts: Options) -> None:
+    import multiprocessing as mp
+
     all_files = list_py_files(opts.root, recursive=False)
     init_path = Path(opts.root) / "__init__.py"
     other_files = [p for p in all_files if p != init_path]
@@ -572,6 +575,8 @@ def run_small_package_mode(opts: Options) -> None:
 
 
 def run_merge_mode(opts: Options) -> None:
+    import multiprocessing as mp
+
     root_path = Path(opts.root)
     all_files = list_py_files(opts.root, recursive=True)
     category_paths = get_category_paths(opts)

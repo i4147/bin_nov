@@ -16,7 +16,6 @@ if sys.version_info < (3, 12):
     sys.exit("This script requires Python 3.12+")
 
 from fnmatch import fnmatchcase
-from multiprocessing import Pool
 import os
 from pathlib import Path
 
@@ -213,6 +212,8 @@ def collect_files(inputs: list[str]) -> list[Path]:
 
 
 def main() -> int:
+    from multiprocessing import Pool
+
     console = Console()
 
     args = sys.argv[1:] or ["."]

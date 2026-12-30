@@ -7,7 +7,6 @@ import re
 import sys
 
 from dh import get_random_filename
-from loguru import logger
 
 
 ENGLISH_RE = re.compile(r"^[A-Za-z][A-Za-z\s\-'.]*$")
@@ -60,6 +59,8 @@ def discover_inputs() -> list[Path]:
 
 
 def collect_inputs(argv: list[str]) -> list[Path]:
+    from loguru import logger
+
     if not argv:
         paths = discover_inputs()
         if not paths:
@@ -85,6 +86,8 @@ def normalize_value(value) -> list:
 
 
 def main():
+    from loguru import logger
+
     input_paths = collect_inputs(sys.argv[1:])
 
     merged: dict[str, list] = defaultdict(list)

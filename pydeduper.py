@@ -9,15 +9,10 @@ from fnmatch import fnmatchcase
 import gzip
 import hashlib
 import lzma
-from multiprocessing import Pool, cpu_count
 import os
 from pathlib import Path
 import sys
-import tarfile
 from typing import Iterable, Iterator, Optional
-import zipfile
-
-from loguru import logger
 
 
 _RGLIB_SKIP_DIRS = {
@@ -136,6 +131,8 @@ class Definition:
 
 
 def _success(msg: str, *args) -> None:
+    from loguru import logger
+
     if _HAS_LOGURU:
         logger.success(msg, *args)
     else:
@@ -143,6 +140,8 @@ def _success(msg: str, *args) -> None:
 
 
 def _setup_logging(level: str, verbose: bool) -> None:
+    from loguru import logger
+
     lvl = "DEBUG" if verbose else level.upper()
     if _HAS_LOGURU:
         logger.remove()
@@ -170,6 +169,8 @@ def _setup_logging(level: str, verbose: bool) -> None:
 
 
 def _safe_read_text(path: Path) -> Optional[str]:
+    from loguru import logger
+
     try:
         return path.read_text(encoding="utf-8")
     except UnicodeDecodeError:
@@ -184,6 +185,8 @@ def _safe_read_text(path: Path) -> Optional[str]:
 
 
 def _decompress(path: Path) -> Optional[bytes]:
+    from loguru import logger
+
     suffix = path.suffix.lower()
     try:
         raw = path.read_bytes()
@@ -213,6 +216,9 @@ def _decompress(path: Path) -> Optional[bytes]:
 
 
 def _iter_zip(path: Path) -> Iterator[Source]:
+    import zipfile
+    from loguru import logger
+
     try:
         with zipfile.ZipFile(path) as zf:
             for info in zf.infolist():
@@ -233,6 +239,9 @@ def _iter_zip(path: Path) -> Iterator[Source]:
 
 
 def _iter_tar(path: Path) -> Iterator[Source]:
+    import tarfile
+    from loguru import logger
+
     try:
         with tarfile.open(path, "r:*") as tf:
             for member in tf.getmembers():
@@ -388,6 +397,8 @@ def _const_names(node: ast.AST, mode: str) -> list[str]:
 
 
 def extract_definitions(text: str, origin: str, path: Optional[Path], const_mode: str = "all") -> list[Definition]:
+    from loguru import logger
+
     try:
         tree = ast.parse(text, filename=origin)
     except SyntaxError as exc:
@@ -435,6 +446,8 @@ def _worker(payload: tuple[str, str, Optional[Path], str]) -> list[Definition]:
 
 
 def _collect_all(sources: list[Source], workers: int, const_mode: str) -> list[Definition]:
+    from multiprocessing import Pool
+
     payloads = [(s.text, s.origin, s.path, const_mode) for s in sources]
     if workers <= 1:
         out: list[Definition] = []
@@ -460,6 +473,8 @@ def group_duplicates(
 
 
 def _read_existing_hashes(path: Path) -> set[str]:
+    from loguru import logger
+
     if not path.exists():
         return set()
     try:
@@ -484,6 +499,8 @@ def write_utils(
     const_file: str,
     dry_run: bool = False,
 ) -> dict[str, Path]:
+    from loguru import logger
+
     utils_dir.mkdir(parents=True, exist_ok=True)
     file_map = {"func": func_file, "class": class_file, "const": const_file}
     by_kind: dict[str, list[Definition]] = defaultdict(list)
@@ -572,6 +589,8 @@ def _insert_imports(lines: list[str], imports: list[str]) -> list[str]:
 
 
 def _patch_file(path: Path, defs: list[Definition], utils_rel: Path, file_map: dict[str, str], dry_run: bool) -> None:
+    from loguru import logger
+
     try:
         text = path.read_text(encoding="utf-8")
     except OSError as exc:
@@ -627,6 +646,8 @@ def patch_originals(
     const_file: str,
     dry_run: bool = False,
 ) -> None:
+    from loguru import logger
+
     try:
         utils_rel = utils_dir.relative_to(root)
     except ValueError:
@@ -647,6 +668,8 @@ def patch_originals(
 
 
 def _add_common_args(p: argparse.ArgumentParser) -> None:
+    from multiprocessing import cpu_count
+
     p.add_argument("--dir", type=Path, default=Path("."), help="root directory to scan (default: current directory)")
     p.add_argument(
         "--workers", type=int, default=max(1, cpu_count() - 1), help="number of worker processes (default: cpu_count-1)"
@@ -688,6 +711,8 @@ def _resolve_utils_dir(args: argparse.Namespace) -> Path:
 
 
 def _load_sources(args: argparse.Namespace) -> list[Source]:
+    from loguru import logger
+
     root = args.dir.resolve()
     if not root.exists():
         logger.error(f"directory does not exist: {root}")
@@ -702,6 +727,8 @@ def _load_sources(args: argparse.Namespace) -> list[Source]:
 
 
 def _extract_and_group(args: argparse.Namespace) -> tuple[list[Definition], dict[str, list[Definition]]]:
+    from loguru import logger
+
     sources = _load_sources(args)
     if not sources:
         return [], {}
@@ -737,6 +764,8 @@ def cmd_report(args: argparse.Namespace) -> int:
 
 
 def cmd_copy(args: argparse.Namespace) -> int:
+    from loguru import logger
+
     _, groups = _extract_and_group(args)
     if not groups:
         _success("no duplicates to copy")
@@ -753,6 +782,8 @@ def cmd_copy(args: argparse.Namespace) -> int:
 
 
 def cmd_move(args: argparse.Namespace) -> int:
+    from loguru import logger
+
     _, groups = _extract_and_group(args)
     if not groups:
         _success("no duplicates to move")
@@ -819,6 +850,8 @@ def build_parser() -> argparse.ArgumentParser:
 
 
 def main(argv: Optional[list[str]] = None) -> int:
+    from loguru import logger
+
     parser = build_parser()
     args = parser.parse_args(argv)
 

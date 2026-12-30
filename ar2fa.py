@@ -1,5 +1,4 @@
 #!/data/data/com.termux/files/usr/bin/env python
-from concurrent.futures import ProcessPoolExecutor
 from fnmatch import fnmatchcase
 import os
 from pathlib import Path
@@ -160,6 +159,8 @@ def iter_files(targets: list[str]) -> Iterator[Path]:
 
 
 def main() -> None:
+
+    from concurrent.futures import ProcessPoolExecutor
 
     files = list(iter_files(sys.argv[1:]))
     if not files:

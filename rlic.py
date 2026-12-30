@@ -29,7 +29,6 @@ from __future__ import annotations
 import argparse
 import ast
 from collections import defaultdict
-from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, field
 from fnmatch import fnmatchcase
 import os
@@ -368,6 +367,8 @@ def _worker_scan(args: tuple[Path, str, int, int]) -> tuple[Path, list[Occurrenc
 def scan_directory(
     root: Path, *, block_mode: str, min_lines: int, min_chars: int, extensions: Optional[set[str]], workers: int
 ) -> dict[str, list[Occurrence]]:
+    from concurrent.futures import ThreadPoolExecutor
+
     files = collect_files(root, block_mode=block_mode, extensions=extensions)
     if not files:
         info("No text files found.")

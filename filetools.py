@@ -30,7 +30,6 @@ import ctypes.util
 from datetime import UTC, datetime
 from fnmatch import fnmatchcase
 from functools import partial
-import multiprocessing as mp
 import operator
 import os
 from pathlib import Path
@@ -40,7 +39,6 @@ import time
 from typing import TYPE_CHECKING, Final, Sequence
 
 from dh import MAX_WORKERS
-from tqdm import tqdm
 
 
 _RGLIB_SKIP_DIRS = {
@@ -143,6 +141,9 @@ def _ctime_if_recent(path: Path, now: float, seconds: float) -> tuple[float, Pat
 
 def cmd_scan_ctime(args: argparse.Namespace) -> int:
 
+    import multiprocessing as mp
+    from tqdm import tqdm
+
     root = Path.cwd()
     files = _iter_files(root)
     if not files:
@@ -226,6 +227,8 @@ def _check_file_age(path: Path, n_minutes: float) -> tuple[str, datetime] | None
 
 
 def cmd_recent_modified(args: argparse.Namespace) -> int:
+
+    import multiprocessing as mp
 
     n_minutes: int = args.minutes
     if n_minutes < 0:

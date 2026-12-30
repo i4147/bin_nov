@@ -1,13 +1,13 @@
 #!/data/data/com.termux/files/usr/bin/env python
 from __future__ import annotations
-from multiprocessing import get_context
 from pathlib import Path
 
 from fastwalk import walk_files
-import pdfplumber
 
 
 def process_file(path) -> None:
+    import pdfplumber
+
     path = Path(path)
     if path.exists() and not path.is_symlink():
         with pdfplumber.open(path) as pdf:
@@ -26,6 +26,8 @@ def process_file(path) -> None:
 
 
 def main() -> None:
+    from multiprocessing import get_context
+
     files = []
     for pth in walk_files("."):
         path = Path(pth)

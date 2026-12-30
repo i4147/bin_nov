@@ -6,7 +6,6 @@ Sort .whl files in a directory into `installed/` and `not_installed/`. A wheel i
 """
 
 from __future__ import annotations
-from importlib import metadata
 from pathlib import Path
 import re
 import shutil
@@ -45,6 +44,8 @@ def wheel_name(path: Path):
 
 
 def is_installed(name: str) -> bool:
+
+    from importlib import metadata
 
     try:
         metadata.version(name)  # any version counts

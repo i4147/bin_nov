@@ -2,7 +2,6 @@
 from __future__ import annotations
 from fnmatch import fnmatchcase
 import json
-import multiprocessing as mp
 import os
 import pathlib
 from pathlib import Path
@@ -97,6 +96,8 @@ def check_file(file_path: str) -> str | None:
 
 
 def main() -> None:
+    import multiprocessing as mp
+
     root = pathlib.Path(".")
     # Define text extensions to check
     text_extensions = {".txt", ".py", ".md", ".json", ".csv", ".xml", ".html", ".css", ".js"}

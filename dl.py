@@ -34,7 +34,6 @@ import contextlib
 import hashlib
 from io import BytesIO
 import json
-import multiprocessing as mp
 import os
 from pathlib import Path
 import re
@@ -46,11 +45,6 @@ from typing import Any, Iterable, Optional
 import urllib.error
 import urllib.parse
 import urllib.request
-
-import requests
-from rich.console import Console
-from rich.progress import BarColumn, DownloadColumn, Progress, TextColumn, TimeRemainingColumn, TransferSpeedColumn
-from tqdm import tqdm
 
 
 try:
@@ -170,6 +164,8 @@ def remote_size_urllib(url: str, timeout: float = 10.0, ua: str = _DEFAULT_UA) -
 
 
 def remote_size_requests(url: str, timeout: float = 15.0) -> Optional[int]:
+    import requests
+
     try:
         r = requests.head(url, allow_redirects=True, timeout=timeout)
         r.raise_for_status()
@@ -201,6 +197,8 @@ def remote_size_pycurl(url: str, timeout: float = 15.0) -> Optional[int]:
 def _download_urllib(
     url: str, dest: Path, timeout: float = 30.0, ua: str = _DEFAULT_UA, resume: bool = False, quiet: bool = False
 ) -> Path:
+    from tqdm import tqdm
+
     dest.parent.mkdir(parents=True, exist_ok=True)
     total = remote_size_urllib(url, timeout, ua)
     start = dest.stat().st_size if resume and dest.exists() else 0
@@ -238,6 +236,8 @@ def _download_urllib(
 def _download_requests(
     url: str, dest: Path, timeout: float = 60.0, ua: str = _DEFAULT_UA, resume: bool = False
 ) -> Path:
+    import requests
+
     dest.parent.mkdir(parents=True, exist_ok=True)
     start = dest.stat().st_size if resume and dest.exists() else 0
     headers = {"User-Agent": ua}
@@ -493,6 +493,8 @@ def _sig_ignore(_signum, _frame):  # noqa: D401
 
 
 def cmd_batch(args: argparse.Namespace) -> int:
+    import multiprocessing as mp
+
     urls_path = Path(args.urls)
     urls = read_url_list(urls_path)
     if not urls:
@@ -560,6 +562,8 @@ def cmd_batch(args: argparse.Namespace) -> int:
 def _threaded_worker(
     url: str, start: int, end: int, filename: str, headers: dict, idx: int, timeout: float, chunk_size: int
 ) -> tuple[str, int]:
+    import requests
+
     h = dict(headers)
     h["Range"] = f"bytes={start}-{end}"
     part = f"{filename}.part{idx}"
@@ -573,6 +577,10 @@ def _threaded_worker(
 
 
 def cmd_threaded(args: argparse.Namespace) -> int:
+    import multiprocessing as mp
+    import requests
+    from tqdm import tqdm
+
     url = args.url
     headers = {"User-Agent": args.user_agent, "Accept": "*/*", "Connection": "keep-alive"}
 
@@ -651,6 +659,8 @@ def cmd_threaded(args: argparse.Namespace) -> int:
 
 
 def _download_chunk(url: str, dest: Path, start: int, end: int, timeout: float, ua: str) -> None:
+    import requests
+
     headers = {"Range": f"bytes={start}-{end}", "User-Agent": ua}
     with requests.get(url, headers=headers, stream=True, timeout=timeout) as r:
         r.raise_for_status()
@@ -670,6 +680,11 @@ def _chunk_worker(url: str, dest_str: str, idx: int, start: int, end: int, timeo
 
 
 def cmd_chunked(args: argparse.Namespace) -> int:
+    import multiprocessing as mp
+    import requests
+    from rich.console import Console
+    from rich.progress import BarColumn, DownloadColumn, Progress, TextColumn, TimeRemainingColumn, TransferSpeedColumn
+
     try:
         pass
     except ImportError:

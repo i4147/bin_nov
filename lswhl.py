@@ -14,7 +14,6 @@ import argparse
 from pathlib import Path
 import shutil
 from typing import TYPE_CHECKING
-import zipfile
 
 from dh import cprint
 
@@ -24,6 +23,8 @@ DIM: tuple[int, int, int] = (90, 90, 90)  # adjust to whatever "dim" should look
 
 
 def has_entry_point(whl_path: Path) -> bool:
+
+    import zipfile
 
     with zipfile.ZipFile(whl_path) as zf:
         for name in zf.namelist():
@@ -60,6 +61,8 @@ def parse_args():
 
 
 def main() -> None:
+
+    import zipfile
 
     args = parse_args()
     wheels = sorted(Path().glob("*.whl"))

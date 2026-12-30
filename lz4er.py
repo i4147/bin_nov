@@ -25,7 +25,6 @@ Command-line script:
 
 from __future__ import annotations
 import argparse
-from concurrent.futures import ProcessPoolExecutor
 import contextlib
 from fnmatch import fnmatchcase
 import io
@@ -33,7 +32,6 @@ import os
 from pathlib import Path
 import shutil
 import sys
-import tarfile
 from typing import TYPE_CHECKING, Any
 
 from dh import MAX_WORKERS, atomic_write, fsz
@@ -132,6 +130,8 @@ def compress_file(
     block_size: int = BLOCK_SIZE_MAX,
 ) -> bool:
 
+    from concurrent.futures import ProcessPoolExecutor
+
     try:
         size = src.stat().st_size
     except OSError:
@@ -161,6 +161,8 @@ def compress_file(
 
 def tar_compress_folder(folder: Path, *, level: int, checksum: bool, block_size: int, keep: bool) -> tuple[bool, str]:
 
+    import tarfile
+
     dst = folder.parent / (folder.name + ".tar.lz4")
     if dst.exists():
         return False, f"Skipped {folder.name}: {dst.name} already exists"
@@ -182,6 +184,8 @@ def tar_compress_folder(folder: Path, *, level: int, checksum: bool, block_size:
 
 
 def tar_decompress(archive: Path) -> tuple[bool, str]:
+
+    import tarfile
 
     name = archive.name
     if not name.endswith(".tar.lz4"):

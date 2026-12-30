@@ -25,7 +25,6 @@ import argparse
 import codecs
 from collections import Counter
 from collections.abc import Iterator, Sequence
-from concurrent.futures import ProcessPoolExecutor
 from dataclasses import dataclass
 from enum import Enum
 import fnmatch
@@ -37,13 +36,8 @@ import sys
 import time
 from typing import TYPE_CHECKING
 
-from binaryornot.check import is_binary
-from charset_normalizer import from_bytes
 from dh import MAX_WORKERS, SKIP_DIRS, atomic_write
-from loguru import logger
-from rich.console import Console
 from rich.table import Table
-from rich.text import Text
 
 
 UTF8_NAMES: frozenset[str] = frozenset({"utf-8", "utf-8-sig"})
@@ -87,6 +81,8 @@ class Result:
 
 def walk(root: Path, skip_dirs: frozenset[str]) -> Iterator[Path]:
 
+    from loguru import logger
+
     try:
         entries = sorted(root.iterdir())
     except OSError as exc:
@@ -119,6 +115,9 @@ def iter_text_files(
     root: Path, skip_dirs: frozenset[str], include: Sequence[str], exclude: Sequence[str], max_size: int
 ) -> Iterator[Path]:
 
+    from binaryornot.check import is_binary
+    from loguru import logger
+
     for path in walk(root, skip_dirs):
         if not is_selected(path.name, include, exclude):
             continue
@@ -135,6 +134,8 @@ def iter_text_files(
 
 
 def detect_encoding(data: bytes, assume: str | None, candidates: Sequence[str] = ()) -> str:
+
+    from charset_normalizer import from_bytes
 
     if assume is not None:
         if assume in UTF8_NAMES:
@@ -201,6 +202,8 @@ def compute_chunksize(total: int, jobs: int) -> int:
 
 def run(files: Sequence[Path], opts: Options, jobs: int) -> Iterator[Result]:
 
+    from concurrent.futures import ProcessPoolExecutor
+
     worker = partial(process_file, opts=opts)
     workers = min(jobs, len(files))
     if workers <= 1:
@@ -214,6 +217,8 @@ def make_row(
     counter: str, path: str, encoding: str, action: Action, counter_width: int, encoding_width: int, action_width: int
 ) -> Table:
 
+    from rich.text import Text
+
     grid = Table.grid(expand=True, padding=(0, 2))
     grid.add_column(width=counter_width, no_wrap=True)
     grid.add_column(ratio=1, min_width=10, no_wrap=True, overflow="ellipsis")
@@ -226,6 +231,8 @@ def make_row(
 
 
 def configure_logging(log_file: Path | None) -> None:
+
+    from loguru import logger
 
     logger.remove()
     logger.add(sys.stderr, level="ERROR", format="<red>{level}</red>: {message}")
@@ -270,6 +277,10 @@ def parse_args(argv: Sequence[str] | None) -> argparse.Namespace:
 
 
 def main(argv: Sequence[str] | None = None) -> int:
+
+    from loguru import logger
+    from rich.console import Console
+    from rich.text import Text
 
     args = parse_args(argv)
     configure_logging(args.log_file)

@@ -16,8 +16,6 @@ from pathlib import Path
 import sys
 from typing import TYPE_CHECKING
 
-import loguru
-
 
 @dataclass(slots=True)
 class Pair:
@@ -52,6 +50,8 @@ def write_output(pairs: list[Pair], path: Path) -> None:
 
 
 def main() -> None:
+
+    import loguru
 
     if len(sys.argv) != 2:
         loguru.logger.error("Usage: python sort_json.py <input.json>")

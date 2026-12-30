@@ -3,13 +3,13 @@ from __future__ import annotations
 import os
 import shutil
 import sys
-import tarfile
 import tempfile
-
-import zstandard as zstd
 
 
 def delete_from_tar_zst(archive_path, file_to_delete):
+    import tarfile
+    import zstandard as zstd
+
     if not os.path.exists(archive_path):
         print(f"Error: Archive '{archive_path}' not found", file=sys.stderr)
         sys.exit(1)

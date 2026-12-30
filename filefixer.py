@@ -23,7 +23,6 @@ filetype
 from __future__ import annotations
 import argparse
 from collections.abc import Iterable, Iterator, Sequence
-import concurrent.futures
 from dataclasses import dataclass
 from functools import lru_cache
 from io import StringIO
@@ -34,12 +33,8 @@ import re
 import shutil
 import subprocess
 import sys
-import tarfile
 import tokenize
 from typing import Any, Callable
-import zipfile
-
-from loguru import logger
 
 
 try:
@@ -514,6 +509,9 @@ def collect_files(
 
 
 def detect_signature(path: Path, sample_size: int = 8192) -> Detection | None:
+    import tarfile
+    import zipfile
+
     try:
         with path.open("rb") as fh:
             data = fh.read(sample_size)
@@ -722,6 +720,8 @@ DETECTORS: dict[str, Callable[[Path], Detection | None]] = {
 
 
 def detect_extension(path: Path, engines: Sequence[str], *, debug: bool = False) -> Detection | None:
+    from loguru import logger
+
     for engine in engines:
         detector = DETECTORS.get(engine)
         if not detector:
@@ -897,6 +897,8 @@ def process_fix_file(
 
 
 def run_fix_pass(files: Sequence[Path], args: argparse.Namespace, *, apply: bool) -> list[FixResult]:
+    import concurrent.futures
+
     engines = parse_engine_list(args.engines)
     protect_ext = set() if args.no_protect else parse_ext_set(args.protect_ext)
     ignore_ext = parse_ext_set(args.ignore_ext)
@@ -1007,6 +1009,8 @@ def validate_one(path: Path, kind: str) -> tuple[Path, bool | None, str]:
 
 
 def cmd_validate(args: argparse.Namespace) -> int:
+    import concurrent.futures
+
     root = Path(args.path).expanduser()
     if not root.exists():
         eprint(f"Error: path {root} does not exist")
@@ -1182,6 +1186,8 @@ def build_parser() -> argparse.ArgumentParser:
 
 
 def main(argv: Sequence[str] | None = None) -> int:
+    from loguru import logger
+
     parser = build_parser()
     args = parser.parse_args(argv)
 

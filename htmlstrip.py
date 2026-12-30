@@ -35,8 +35,6 @@ import re
 import sys
 from typing import Iterable, Optional, Sequence
 
-from loguru import logger
-
 
 _RGLIB_SKIP_DIRS = {
     ".git",
@@ -134,6 +132,8 @@ def _normalize_exts(raw: Sequence[str], default: Sequence[str]) -> list[str]:
 
 
 def _remove_tag_from_file(path: Path, tag: str) -> bool:
+    from loguru import logger
+
     try:
         src = _read_text(path)
     except OSError as e:
@@ -164,6 +164,8 @@ def _remove_tag_from_file(path: Path, tag: str) -> bool:
 
 
 def cmd_tag(args: argparse.Namespace) -> int:
+    from loguru import logger
+
     if not HAS_BS4:
         logger.error("The 'tag' subcommand requires beautifulsoup4 (pip install beautifulsoup4).")
         return 2
@@ -193,6 +195,8 @@ def _meta_rx(pattern: str) -> re.Pattern[str]:
 
 
 def _remove_meta_from_file(path: Path, pattern: str) -> Optional[bool]:
+    from loguru import logger
+
     try:
         src = path.read_text(encoding="utf-8", errors="ignore")
     except OSError as e:
@@ -246,6 +250,8 @@ def _strip_all_tags(source: str, preserve_markers: Sequence[str]) -> tuple[str, 
 
 
 def cmd_all(args: argparse.Namespace) -> int:
+    from loguru import logger
+
     path = Path(args.file)
     if not path.is_file():
         logger.error("Not a file: {}", path)
@@ -325,6 +331,8 @@ def build_parser() -> argparse.ArgumentParser:
 
 
 def main(argv: Optional[Sequence[str]] = None) -> int:
+    from loguru import logger
+
     parser = build_parser()
     args = parser.parse_args(argv)
     logger.remove()

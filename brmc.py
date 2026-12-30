@@ -2,7 +2,6 @@
 from __future__ import annotations
 import argparse
 import ast
-import multiprocessing as mp
 from pathlib import Path
 
 from dh import get_pyfiles
@@ -100,6 +99,8 @@ def process_file(path: Path, cwd: Path) -> tuple[str, int] | None:
 
 
 def main() -> None:
+    import multiprocessing as mp
+
     parser = argparse.ArgumentParser(description="Strip docstrings from Python files (preserves module docstrings).")
     parser.add_argument(
         "targets", nargs="*", help="Files or directories to process (default: current directory, recursive)."

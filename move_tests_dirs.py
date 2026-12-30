@@ -9,14 +9,11 @@ excluded packages, support a `-d` dry-run flag, and log with loguru.
 """
 
 from fnmatch import fnmatchcase
-from multiprocessing.pool import Pool
 import os
 from pathlib import Path
 import shutil
 import sys
 from typing import Final, NamedTuple
-
-from loguru import logger
 
 
 _RGLIB_SKIP_DIRS = {
@@ -116,6 +113,9 @@ def move_tests_folder(tests_path: Path, base_src: Path, base_dst: Path, dry_run:
 
 
 def move_tests_recursive(source_dir: Path = SRC, destination_dir: Path = DEST, dry_run: bool = DRY_RUN) -> int:
+    from multiprocessing.pool import Pool
+    from loguru import logger
+
     source: Path = source_dir.resolve()
     destination: Path = destination_dir
 

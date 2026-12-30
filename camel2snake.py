@@ -28,7 +28,6 @@ import hashlib
 import io
 import json
 import mmap
-from multiprocessing import Pool
 import os
 from pathlib import Path
 import re
@@ -39,7 +38,6 @@ from typing import TYPE_CHECKING, Iterator, NamedTuple
 
 from dh import MAX_WORKERS, SKIP_DIRS, atomic_write
 import libcst as cst
-from loguru import logger
 
 
 CAMEL_RE = re.compile(r"^(?P<pre>_*)(?P<body>[a-z][a-z0-9]*(?:[A-Z][a-z0-9]*)+)(?P<post>_*)$")
@@ -134,6 +132,8 @@ def load_json(path: Path) -> dict:
 
 def save_json(path: Path, obj: dict) -> None:
 
+    from loguru import logger
+
     try:
         atomic_write(path, json.dumps(obj, sort_keys=True), "utf-8")
     except OSError as exc:
@@ -158,6 +158,8 @@ def snapshot_undo(store: dict[str, dict], path: Path, data: bytes, encoding: str
 
 def restore_undo(store: dict[str, dict]) -> int:
 
+    from loguru import logger
+
     count = 0
     for key, entry in store.items():
         p = Path(key)
@@ -172,6 +174,8 @@ def restore_undo(store: dict[str, dict]) -> int:
 
 
 def iter_py_files(root: Path) -> Iterator[Path]:
+
+    from loguru import logger
 
     if root.is_file():
         if root.suffix == ".py" and not root.is_symlink():
@@ -474,6 +478,8 @@ def collect_worker(payload: tuple[Path, set[str]]) -> tuple[Path, dict[str, str]
 
 def detect_module_renames(files: list[Path]) -> dict[str, str]:
 
+    from loguru import logger
+
     renames: dict[str, str] = {}
     for f in files:
         stem = f.stem
@@ -492,6 +498,8 @@ def detect_module_renames(files: list[Path]) -> dict[str, str]:
 def apply_module_file_renames(
     files: list[Path], module_renames: dict[str, str], apply: bool
 ) -> list[tuple[Path, Path]]:
+
+    from loguru import logger
 
     moves: list[tuple[Path, Path]] = []
     for f in files:
@@ -516,6 +524,8 @@ def apply_module_file_renames(
 
 
 def gather(targets: list[Path]) -> list[Path]:
+
+    from loguru import logger
 
     seen: set[Path] = set()
     out: list[Path] = []
@@ -544,6 +554,9 @@ def parse_targets(value: str) -> set[str]:
 
 
 def main() -> int:
+
+    from multiprocessing import Pool
+    from loguru import logger
 
     logger.remove()
     logger.add(sys.stderr, level="INFO", format="<level>{level}</level>: {message}")
@@ -648,6 +661,8 @@ def _handle_result(
     undo_store: dict[str, dict],
     diff_requested: bool,
 ) -> int:
+
+    from loguru import logger
 
     if res.error:
         logger.error("{}: {}", res.path, res.error)

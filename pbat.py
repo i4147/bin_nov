@@ -29,12 +29,6 @@ import shutil
 import subprocess
 import sys
 
-from pygments import highlight as pyg_highlight
-from pygments.formatters import Terminal256Formatter, TerminalTrueColorFormatter
-from pygments.lexers import TextLexer, get_all_lexers, get_lexer_by_name, get_lexer_for_filename, guess_lexer
-from pygments.styles import get_all_styles, get_style_by_name
-from pygments.util import ClassNotFound
-
 
 RESET = "\x1b[0m"
 GRID_COLOR = "\x1b[38;5;238m"
@@ -178,6 +172,9 @@ class Printer:
         return out.getvalue()
 
     def _get_lexer(self, path, content):
+        from pygments.lexers import TextLexer, get_lexer_by_name, get_lexer_for_filename, guess_lexer
+        from pygments.util import ClassNotFound
+
         if self.config.language:
             try:
                 return get_lexer_by_name(self.config.language, stripnl=False, tabsize=self.config.tab_width)
@@ -194,6 +191,10 @@ class Printer:
             return TextLexer(stripnl=False)
 
     def _get_formatter(self):
+        from pygments.formatters import Terminal256Formatter, TerminalTrueColorFormatter
+        from pygments.styles import get_style_by_name
+        from pygments.util import ClassNotFound
+
         if self.config.color == "never":
             return None
         try:
@@ -205,6 +206,8 @@ class Printer:
         return Terminal256Formatter(style=style)
 
     def _highlight_lines(self, lines, lexer, formatter):
+        from pygments import highlight as pyg_highlight
+
         if self.config.plain or formatter is None:
             return lines
         code = "\n".join(lines) + "\n"
@@ -282,11 +285,15 @@ def read_input(path: str):
 
 
 def list_languages():
+    from pygments.lexers import get_all_lexers
+
     for name, aliases, _, _ in sorted(get_all_lexers(), key=lambda x: x[0].lower()):
         print(f"{name:30} {', '.join(aliases)}")
 
 
 def list_themes():
+    from pygments.styles import get_all_styles
+
     for style in sorted(get_all_styles()):
         print(style)
 

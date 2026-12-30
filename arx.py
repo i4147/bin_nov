@@ -17,7 +17,6 @@ from fnmatch import fnmatchcase
 import gzip
 import io
 import lzma
-from multiprocessing import Pool
 import os
 from pathlib import Path
 import shutil
@@ -340,6 +339,8 @@ def find_archives(directory: str = ".") -> list[Path]:
 
 
 def main() -> None:
+
+    from multiprocessing import Pool
 
     if len(sys.argv) > 1:
         archives: list[Path] = sorted({Path(arg).resolve() for arg in sys.argv[1:] if Path(arg).is_file()})

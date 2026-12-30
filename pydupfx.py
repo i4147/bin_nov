@@ -25,12 +25,8 @@ import argparse
 from collections import defaultdict
 from collections.abc import Iterable, Iterator
 from fnmatch import fnmatchcase
-from multiprocessing import Pool
 import os
 from pathlib import Path
-
-from loguru import logger
-from xxhash import xxh64
 
 
 _RGLIB_SKIP_DIRS = {
@@ -108,6 +104,8 @@ def file_stat_key(p: Path) -> tuple[int, int] | None:
 
 
 def quick_hash(path: Path, n: int = QUICK_READ) -> str:
+    from xxhash import xxh64
+
     h = xxh64()
     try:
         size = path.stat().st_size
@@ -127,6 +125,8 @@ def quick_hash(path: Path, n: int = QUICK_READ) -> str:
 
 
 def full_hash(path: Path) -> tuple[str, Path]:
+    from xxhash import xxh64
+
     try:
         if not path.stat().st_size:
             return ("", path)
@@ -178,6 +178,9 @@ def choose_keep(files: list[Path], policy: str = "oldest") -> Path:
 
 
 def main() -> None:
+    from multiprocessing import Pool
+    from loguru import logger
+
     cwd = Path.cwd()
     p = argparse.ArgumentParser(description="Find and delete duplicate files by content.")
     p.add_argument(

@@ -64,7 +64,6 @@ for progress bars in images (falls back to no bar)
 from __future__ import annotations
 import argparse
 import ast
-from concurrent.futures import ProcessPoolExecutor
 from dataclasses import dataclass, field
 from fnmatch import fnmatchcase
 import os
@@ -73,9 +72,6 @@ import re
 import shutil
 import sys
 from typing import Iterable, Iterator, Optional, Sequence
-
-import cv2
-from loguru import logger
 
 
 _RGLIB_SKIP_DIRS = {
@@ -284,6 +280,8 @@ DIM_IN_NAME = re.compile(r"\d+[xX]\d+")
 
 
 def _image_dimensions(path: Path) -> Optional[tuple[int, int]]:
+    import cv2
+
     try:
         pass
     except ImportError:
@@ -320,6 +318,8 @@ def _rename_image(args: tuple[Path, str, bool]) -> tuple[Path, bool, str]:
 
 
 def cmd_images(args: argparse.Namespace) -> int:
+    from concurrent.futures import ProcessPoolExecutor
+
     root = args.root.resolve()
     files = list(iter_paths([root], recursive=True, suffixes=IMAGE_SUFFIXES))
     if not files:
@@ -528,6 +528,8 @@ def _analyze(path: Path) -> NameSuggestion:
 
 
 def cmd_suggest_names(args: argparse.Namespace) -> int:
+    from concurrent.futures import ProcessPoolExecutor
+
     py_files = list(iter_paths(args.paths, recursive=True, suffixes={".py"}))
     if not py_files:
         print("No Python files found.")
@@ -770,6 +772,8 @@ def build_parser() -> argparse.ArgumentParser:
 
 
 def main(argv: Optional[Sequence[str]] = None) -> int:
+    from loguru import logger
+
     parser = build_parser()
     args = parser.parse_args(argv)
     logger.remove()

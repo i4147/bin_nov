@@ -1,10 +1,11 @@
 #!/data/data/com.termux/files/usr/bin/env python
 from pathlib import Path
 import re
-import tarfile
 
 
 def get_metadata_from_tar(tar_path):
+    import tarfile
+
     with tarfile.open(tar_path, "r:gz") as tar:
         members = tar.getmembers()
         if not members:

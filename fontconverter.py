@@ -36,14 +36,11 @@ woff22ttf ./webfonts
 from __future__ import annotations
 import argparse
 from fnmatch import fnmatchcase
-import multiprocessing
 import os
 from pathlib import Path
 import subprocess
 import sys
 from typing import Callable, Iterable, List, Optional, Sequence, Tuple
-
-import fontforge
 
 
 _RGLIB_SKIP_DIRS = {
@@ -160,6 +157,8 @@ def collect_files(paths: Sequence[str], extensions: Sequence[str]) -> list[Path]
 
 
 def run_parallel(func: Callable, items: list, workers: int, *args) -> list:
+    import multiprocessing
+
     if workers <= 1 or len(items) <= 1:
         return [func(item, *args) for item in items]
     with multiprocessing.Pool(processes=workers) as pool:
@@ -309,6 +308,8 @@ def cmd_otf2ttf(args: argparse.Namespace) -> int:
 
 
 def _otf2ttf_fontforge_worker(src: Path, keep_source: bool) -> tuple[str, str]:
+    import fontforge
+
     try:
         pass
     except ImportError:

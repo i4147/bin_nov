@@ -23,7 +23,6 @@ Command-line script:
 from __future__ import annotations
 import argparse
 from collections import defaultdict
-from concurrent.futures import ThreadPoolExecutor, as_completed
 from dataclasses import dataclass, field
 import hashlib
 import os
@@ -89,6 +88,8 @@ class Finder:
     dup_size: int = 0
 
     def scan_and_find_duplicates(self) -> list[str]:
+
+        from concurrent.futures import ThreadPoolExecutor, as_completed
 
         target_path = self.path.expanduser().resolve()
         file_sizes: dict[int, list[str]] = defaultdict(list)
@@ -204,6 +205,8 @@ class Finder:
             print(f"\n[REMOVAL COMPLETE] Successfully deleted {removed_count} duplicate file(s).")
 
     def run_benchmark(self, candidate_files: list[str]) -> None:
+
+        from concurrent.futures import ThreadPoolExecutor
 
         sample_files = candidate_files
         if not sample_files:

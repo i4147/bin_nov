@@ -1,7 +1,6 @@
 #!/data/data/com.termux/files/usr/bin/env python
 from __future__ import annotations
 from functools import partial
-from multiprocessing import Pool, cpu_count
 from pathlib import Path
 import subprocess
 import sys
@@ -20,6 +19,8 @@ def process_file(cli_app, cli_args, path):
 
 
 def main():
+    from multiprocessing import Pool, cpu_count
+
     if len(sys.argv) < 3:
         print("Usage: python run_script.py <extension> <cli_app> [args...]")
         print("Example: python run_script.py .svg svgo")

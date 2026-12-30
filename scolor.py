@@ -8,8 +8,6 @@ import subprocess
 import sys
 from typing import TYPE_CHECKING
 
-import readchar
-
 
 RESET: str = "\033[0m"
 CLEAR_SCREEN: str = "\033[2J\033[H"
@@ -209,6 +207,8 @@ def browse_with_less(swatches: list[str]) -> int:
 
 def browse_swatches(swatches: list[str], page_size: int = PAGE_SIZE, *, clear_screen: bool = True) -> int:
     """Interactive terminal pager for swatch lines."""
+
+    import readchar
 
     if not swatches:
         print("No valid colors to display.")

@@ -33,7 +33,6 @@ webassets.py validate-meson-json docs/meson.json
 
 from __future__ import annotations
 import argparse
-from concurrent.futures import ProcessPoolExecutor
 from dataclasses import dataclass
 from fnmatch import fnmatchcase
 from functools import partial
@@ -184,6 +183,8 @@ def find_files(root: Path | str, extensions: Sequence[str], exclude_parts: Seque
 
 
 def parallel_map(func: Callable[[Any], Any], items: list[Any], workers: Optional[int] = None) -> list[Any]:
+    from concurrent.futures import ProcessPoolExecutor
+
     if not items:
         return []
     if workers is None:

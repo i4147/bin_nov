@@ -9,14 +9,12 @@ from __future__ import annotations
 import argparse
 import ast as ast_module
 from fnmatch import fnmatchcase
-import multiprocessing as mp
 import os
 from pathlib import Path
 import sys
 from typing import TYPE_CHECKING, Sequence
 
 from dh import MAX_WORKERS, atomic_write
-from loguru import logger
 
 
 _RGLIB_SKIP_DIRS = {
@@ -105,6 +103,8 @@ SHEBANG_PREFIX: str = "#!"
 
 def setup_logger(verbose: bool = False) -> None:
 
+    from loguru import logger
+
     if HAS_LOGURU:
         logger.remove()
         logger.add(
@@ -143,6 +143,8 @@ def parse_args() -> argparse.Namespace:
 
 
 def collect_python_files(paths: list[Path]) -> list[Path]:
+
+    from loguru import logger
 
     files: list[Path] = []
     for path in paths:
@@ -319,6 +321,8 @@ class AstTransformer(ast_module.NodeTransformer):
 
 def strip_comments_ast(source: str, options: argparse.Namespace) -> str:
 
+    from loguru import logger
+
     try:
         tree = ast_module.parse(source)
     except SyntaxError as e:
@@ -336,6 +340,8 @@ def strip_comments_ast(source: str, options: argparse.Namespace) -> str:
 
 def strip_comments_tree_sitter(source: str, options: argparse.Namespace) -> str:
 
+    from loguru import logger
+
     if not HAS_TREE_SITTER:
         msg = "tree-sitter is required for this backend. Install with: pip install tree-sitter"
         raise ImportError(msg)
@@ -344,6 +350,8 @@ def strip_comments_tree_sitter(source: str, options: argparse.Namespace) -> str:
 
 
 def validate_python_code(code: str) -> bool:
+
+    from loguru import logger
 
     try:
         ast_module.parse(code)
@@ -354,6 +362,8 @@ def validate_python_code(code: str) -> bool:
 
 
 def process_file(file_path: Path, options: argparse.Namespace) -> tuple[Path, bool, str]:
+
+    from loguru import logger
 
     try:
         logger.debug(f"Processing: {file_path}")
@@ -383,6 +393,9 @@ def process_file(file_path: Path, options: argparse.Namespace) -> tuple[Path, bo
 
 
 def main() -> None:
+
+    import multiprocessing as mp
+    from loguru import logger
 
     args = parse_args()
     setup_logger(args.verbose)

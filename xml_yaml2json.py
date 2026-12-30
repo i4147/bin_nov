@@ -15,7 +15,6 @@ original yaml2json.py -> python merged.py yaml <file> [options...]
 """
 
 import argparse
-import concurrent.futures
 from fnmatch import fnmatchcase
 import json
 import os
@@ -238,6 +237,8 @@ def convert_yaml_to_json_str(
 
 
 def main() -> int:
+    import concurrent.futures
+
     parser = argparse.ArgumentParser(
         description="Convert configuration and data files to JSON.",
         formatter_class=argparse.RawDescriptionHelpFormatter,

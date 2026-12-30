@@ -21,15 +21,12 @@ Examples:
 
 from __future__ import annotations
 from fnmatch import fnmatchcase
-from multiprocessing import Pool
 import os
 from pathlib import Path
 import re
 from typing import TYPE_CHECKING, Any
 
 from dh import IMAGE_EXT, atomic_write
-from PIL import Image
-import pytesseract
 
 
 _RGLIB_SKIP_DIRS = {
@@ -130,6 +127,8 @@ def _is_meaningful(text: str) -> bool:
 
 def _ocr(image_input: Any, psm: int, oem: int) -> str:
 
+    import pytesseract
+
     config = f'--oem {oem} --psm {psm} --tessdata-dir "{TESSDATA}"'
     return pytesseract.image_to_string(image_input, lang=LANGS, config=config)
 
@@ -151,6 +150,8 @@ def _try_configs(image_input: Any) -> tuple[str, tuple[int, int] | None]:
 
 
 def process_image(img_path_str: str) -> tuple[str, str]:
+
+    from PIL import Image
 
     img_path = Path(img_path_str)
     txt_path = img_path.with_suffix(".txt")
@@ -185,6 +186,8 @@ def process_image(img_path_str: str) -> tuple[str, str]:
 
 
 def main() -> None:
+
+    from multiprocessing import Pool
 
     root = Path()
     images = [str(p) for p in rglob(root, "*") if p.is_file() and p.suffix.lower() in IMAGE_EXT]

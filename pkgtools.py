@@ -40,7 +40,6 @@ standard logging module instead.
 
 from __future__ import annotations
 import argparse
-import concurrent.futures
 import csv
 import fnmatch
 import importlib.metadata
@@ -51,9 +50,6 @@ import shutil
 import site
 import sys
 from typing import Any, Iterable, Iterator, Sequence
-
-from loguru import logger
-from packaging.tags import sys_tags
 
 
 _RGLIB_SKIP_DIRS = {
@@ -117,6 +113,8 @@ def rglob(root, pattern="*", skip_dirs=None):
 
 
 def configure_logging(verbose: bool = False) -> None:
+    from loguru import logger
+
     level = "DEBUG" if verbose else "INFO"
     logger.remove()
     logger.add(sys.stderr, level=level, format="{level} | {message}")
@@ -155,6 +153,8 @@ def get_site_packages_paths(include_user: bool = True, include_pythonpath: bool 
 
 
 def find_site_packages_dirs(start: Path) -> list[Path]:
+    from loguru import logger
+
     found: set[Path] = set()
 
     venv_names = [".venv", "venv", "env", "virtualenv"]
@@ -187,6 +187,8 @@ def find_site_packages_dirs(start: Path) -> list[Path]:
 
 
 def find_dist_info(root: Path, pkg: str) -> Path:
+    from loguru import logger
+
     candidates = list(root.glob(f"{pkg}-*.dist-info"))
     if not candidates:
         normalized = pkg.replace("-", "_")
@@ -224,6 +226,8 @@ def clean_record_pyc(dist_info: Path) -> None:
 
 
 def read_metadata(dist_info: Path) -> dict[str, Any]:
+    from loguru import logger
+
     meta: dict[str, Any] = {"name": dist_info.stem.split("-")[0], "version": None, "requires_python": None}
 
     metadata_file = dist_info / "METADATA"
@@ -274,6 +278,8 @@ def copy_record_files(
     skip_pyc: bool = True,
     warn_missing: bool = True,
 ) -> tuple[int, int, int]:
+    from loguru import logger
+
     record = dist_info / "RECORD"
     if not record.exists():
         logger.warning("RECORD not found in {}", dist_info)
@@ -381,6 +387,8 @@ def copy_package_tree(pkg: str, output: Path, site_paths: Sequence[Path], skip_p
 
 
 def generate_wheel_tags(purelib: bool) -> tuple[str, str, str]:
+    from packaging.tags import sys_tags
+
     if purelib:
         return "py3", "none", "any"
 
@@ -395,6 +403,8 @@ def generate_wheel_tags(purelib: bool) -> tuple[str, str, str]:
 
 
 def repack_package(dist_info: Path, site_packages: Path, output_base: Path, verbose: bool = False) -> Path | None:
+    from loguru import logger
+
     record = dist_info / "RECORD"
     if not record.exists():
         logger.warning("Skipping {}: RECORD file not found", dist_info.name)
@@ -454,6 +464,9 @@ def repack_package(dist_info: Path, site_packages: Path, output_base: Path, verb
 
 
 def cmd_record(args: argparse.Namespace) -> int:
+    import concurrent.futures
+    from loguru import logger
+
     cwd = Path.cwd()
 
     if args.clean_record:
@@ -511,6 +524,9 @@ def cmd_record(args: argparse.Namespace) -> int:
 
 
 def cmd_site_copy(args: argparse.Namespace) -> int:
+    import concurrent.futures
+    from loguru import logger
+
     site_paths = get_site_packages_paths(include_user=not args.no_user_site)
     output = Path(args.output).expanduser().resolve()
     output.mkdir(parents=True, exist_ok=True)
@@ -535,6 +551,9 @@ def cmd_site_copy(args: argparse.Namespace) -> int:
 
 
 def cmd_repack(args: argparse.Namespace) -> int:
+    import concurrent.futures
+    from loguru import logger
+
     if args.skip_scan:
         site_dirs = get_site_packages_paths(include_user=not args.no_user_site)
     else:
@@ -579,6 +598,9 @@ def cmd_repack(args: argparse.Namespace) -> int:
 
 
 def cmd_entry_points(args: argparse.Namespace) -> int:
+    import concurrent.futures
+    from loguru import logger
+
     if args.all_sites:
         site_paths = get_site_packages_paths(include_user=True, include_pythonpath=True)
         user_site_only = False

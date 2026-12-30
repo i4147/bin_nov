@@ -65,7 +65,6 @@ from fnmatch import fnmatchcase
 from functools import partial
 import hashlib
 import json
-from multiprocessing import Pool, cpu_count
 import os
 from pathlib import Path
 import platform
@@ -77,10 +76,6 @@ import sys
 import sysconfig
 import tempfile
 from typing import Any, Iterable, Optional, Sequence
-import zipfile
-
-from loguru import logger
-from packaging.tags import sys_tags
 
 
 _RGLIB_SKIP_DIRS = {
@@ -203,6 +198,8 @@ def platform_tag() -> str:
 
 
 def current_sys_tag() -> tuple[str, str, str]:
+    from packaging.tags import sys_tags
+
     try:
         tag = next(sys_tags())
         return tag.interpreter, tag.abi, tag.platform
@@ -223,6 +220,8 @@ def _has_binary(root: Path) -> bool:
 
 
 def _read_metadata(dist_info: Path) -> dict[str, str]:
+    from loguru import logger
+
     for name in ("METADATA", "PKG-INFO"):
         p = dist_info / name
         if not p.exists():
@@ -326,6 +325,8 @@ def resolve_source(source: str, explicit: Optional[Path]) -> Path:
 
 
 def discover_packages(site_packages: Path, names: Optional[Sequence[str]] = None) -> list[PackageInfo]:
+    from loguru import logger
+
     wanted = {n.lower().replace("-", "_") for n in names} if names else None
     out: list[PackageInfo] = []
 
@@ -412,6 +413,8 @@ def _compute_record(base: Path, dist_info_name: str) -> str:
 
 
 def _zip_directory(src: Path, dest: Path) -> None:
+    import zipfile
+
     with zipfile.ZipFile(dest, "w", zipfile.ZIP_DEFLATED) as zf:
         for f in sorted(rglob(src, "*")):
             if f.is_file():
@@ -419,6 +422,8 @@ def _zip_directory(src: Path, dest: Path) -> None:
 
 
 def build_wheel_simple(pkg: PackageInfo, output_dir: Path, verbose: bool) -> tuple[bool, str, Optional[Path]]:
+    from loguru import logger
+
     tag = "py3-none-any" if pkg.is_pure else "-".join(current_sys_tag())
     wheel_path = output_dir / pkg.wheel_filename(tag)
 
@@ -463,6 +468,8 @@ def build_wheel_simple(pkg: PackageInfo, output_dir: Path, verbose: bool) -> tup
 def build_wheel_from_record(
     pkg: PackageInfo, output_dir: Path, on_missing: str, missing_dir: Optional[Path], verbose: bool
 ) -> tuple[bool, str, Optional[Path]]:
+    from loguru import logger
+
     rows = _read_record(pkg.dist_info)
     if rows is None:
         return False, f"no RECORD file in {pkg.dist_info.name}", None
@@ -567,6 +574,8 @@ def _venv_bin_dir(site_packages: Path) -> Optional[Path]:
 
 
 def build_wheel_via_subprocess(src_unpacked: Path, output_dir: Path, verbose: bool) -> tuple[bool, str, Optional[Path]]:
+    from loguru import logger
+
     output_dir.mkdir(parents=True, exist_ok=True)
     cmd = [sys.executable, "-m", "wheel", "pack", str(src_unpacked), "-d", str(output_dir)]
     try:
@@ -620,6 +629,9 @@ class Repacker:
     # ---------------------------------------------------------------- public
 
     def repack_one(self, pkg: PackageInfo) -> tuple[bool, str, Optional[Path]]:
+        import zipfile
+        from loguru import logger
+
         if self.dry_run:
             tag = "py3-none-any" if pkg.is_pure else "-".join(current_sys_tag())
             logger.info("[dry-run] would build {}", pkg.wheel_filename(tag))
@@ -646,6 +658,8 @@ class Repacker:
         return ok, msg, path
 
     def run(self, packages: Sequence[PackageInfo]) -> RepackStats:
+        from loguru import logger
+
         if not packages:
             logger.warning("No packages found to repack")
             return self.stats
@@ -713,6 +727,8 @@ def _worker_repack(args_tuple: tuple[dict[str, Any], PackageInfo]) -> dict[str, 
 
 
 def _find_dist_info_dir(root: Path) -> Optional[Path]:
+    from loguru import logger
+
     if root.name.endswith(".dist-info"):
         return root
     cands = [d for d in root.iterdir() if d.is_dir() and d.name.endswith(".dist-info")]
@@ -741,6 +757,9 @@ def _wheel_tag_from_dist_info(dist_info: Path) -> str:
 
 
 def pack_unpacked_dir_library(src: Path, output_dir: Path, verbose: bool) -> tuple[bool, str, Optional[Path]]:
+    import zipfile
+    from loguru import logger
+
     if not _HAS_WHEEL:
         return False, "wheel library not installed", None
     dist_info = _find_dist_info_dir(src)
@@ -787,6 +806,9 @@ def _pack_worker(args_tuple: tuple[Path, Path, str, bool]) -> tuple[bool, str]:
 
 
 def run_pack_dirs(directory: Path, output_dir: Path, mode: str, parallel: bool, workers: int, verbose: bool) -> int:
+    from multiprocessing import Pool, cpu_count
+    from loguru import logger
+
     if not directory.is_dir():
         logger.error("directory not found: {}", directory)
         return 1
@@ -930,6 +952,8 @@ def build_parser() -> argparse.ArgumentParser:
 
 
 def cmd_repack(args: argparse.Namespace) -> int:
+    from loguru import logger
+
     explicit = args.site_packages
     if explicit is not None:
         site_packages = explicit.expanduser().resolve()
@@ -981,6 +1005,9 @@ def cmd_repack(args: argparse.Namespace) -> int:
 
 
 def _run_parallel(args: argparse.Namespace, packages: Sequence[PackageInfo]) -> int:
+    from multiprocessing import Pool, cpu_count
+    from loguru import logger
+
     workers = args.workers or min(cpu_count(), 8)
     logger.info("Running with {} workers", workers)
     cfg = {
@@ -1029,6 +1056,8 @@ def _run_parallel(args: argparse.Namespace, packages: Sequence[PackageInfo]) -> 
 
 
 def _list_wheels(output_dir: Path) -> None:
+    from loguru import logger
+
     wheels = sorted(output_dir.glob("*.whl"))
     if not wheels:
         logger.info("No .whl files in {}", output_dir)
@@ -1055,6 +1084,8 @@ def cmd_pack_dirs(args: argparse.Namespace) -> int:
 
 
 def main(argv: Optional[Sequence[str]] = None) -> int:
+    from loguru import logger
+
     parser = build_parser()
     args = parser.parse_args(argv)
     logger.remove()

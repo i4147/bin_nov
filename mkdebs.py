@@ -5,11 +5,8 @@ import os
 from pathlib import Path
 import shutil
 import sys
-import tarfile
 
-import apt
 import apt_pkg
-import unix_ar
 
 
 BASE_DIR = Path.home() / "debs"
@@ -18,6 +15,8 @@ apt_pkg.init_system()
 
 
 def get_installed_packages() -> list[str]:
+    import apt
+
     cache = apt.Cache()
     return [pkg.name for pkg in cache if pkg.is_installed]
 
@@ -35,6 +34,8 @@ def get_package_files(pkg_name: str) -> list[str]:
 
 
 def get_package_metadata(pkg_name: str) -> dict[str, str]:
+    import apt
+
     cache = apt.Cache()
     if pkg_name not in cache:
         raise ValueError(f"Package {pkg_name} not found")
@@ -139,11 +140,15 @@ def copy_pkg_files(files: list[str], dest: Path) -> None:
 
 
 def build_tar_xz(source_dir: Path, output_path: Path) -> None:
+    import tarfile
+
     with tarfile.open(output_path, "w:xz") as tar:
         tar.add(source_dir, arcname=".")
 
 
 def build_deb(pkg_dir: Path, output_deb: Path) -> None:
+    import unix_ar
+
     debian_binary_content = b"2.0\n"
     control_tar_path = pkg_dir / "control.tar.xz"
     data_tar_path = pkg_dir / "data.tar.xz"

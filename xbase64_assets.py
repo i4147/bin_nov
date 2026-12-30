@@ -13,14 +13,12 @@ Examples:
 
 from __future__ import annotations
 import base64
-from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
 from datetime import datetime
 from fnmatch import fnmatchcase
 from functools import lru_cache
 import hashlib
 import mimetypes
-from multiprocessing import Pool
 import os
 from pathlib import Path
 import re
@@ -28,7 +26,6 @@ import sys
 from typing import TYPE_CHECKING, Any
 
 from dh import MAX_WORKERS, SKIP_DIRS, atomic_write
-from loguru import logger
 
 
 _RGLIB_SKIP_DIRS = {
@@ -293,6 +290,8 @@ class TreeSitterParser:
 
     def parse_file(self, path: Path) -> str | None:
 
+        from loguru import logger
+
         try:
             with open(path, "r", encoding="utf-8", errors="ignore") as f:
                 return f.read()
@@ -313,6 +312,8 @@ class AssetExtractor:
             (self.assets_dir / subdir).mkdir(exist_ok=True)
 
     def extract_asset(self, match: Base64Match) -> ExtractedAsset | None:
+
+        from loguru import logger
 
         try:
             base64_data = match.base64_str.replace("\n", "").replace("\r", "")
@@ -369,6 +370,8 @@ class FileProcessor:
         self.parser = TreeSitterParser()
 
     def process_file(self, path: Path) -> ProcessingResult:
+
+        from loguru import logger
 
         start_time = datetime.now()
         try:
@@ -462,6 +465,8 @@ class FileProcessor:
     @staticmethod
     def _write_file_atomic(path: Path, content: str) -> None:
 
+        from loguru import logger
+
         atomic_write(path, content, encoding="utf-8")
         logger.debug(f"Updated file: {path}")
 
@@ -469,6 +474,9 @@ class FileProcessor:
 class FileDiscovery:
     @staticmethod
     def discover_files(paths: list[str]) -> list[Path]:
+
+        from concurrent.futures import ThreadPoolExecutor
+        from loguru import logger
 
         discovered: list[Path] = []
         seen: set[Path] = set()
@@ -499,6 +507,8 @@ class FileDiscovery:
     @staticmethod
     def _discover_in_directory(directory: Path) -> list[Path]:
 
+        from loguru import logger
+
         files: list[Path] = []
         try:
             for item in rglob(directory, "*"):
@@ -526,6 +536,9 @@ class Base64AssetExtractor:
         self.results: list[ProcessingResult] = []
 
     def run(self) -> None:
+
+        from multiprocessing import Pool
+        from loguru import logger
 
         print("=" * 70)
         print("Base64 Asset Extractor")
@@ -598,6 +611,8 @@ class Base64AssetExtractor:
 
 
 def main() -> None:
+
+    from loguru import logger
 
     logger.remove()
     logger.add(

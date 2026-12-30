@@ -4,10 +4,11 @@ from pathlib import Path
 import sys
 
 from dh import get_files, mpf
-from markdownify import markdownify
 
 
 def process_file(path) -> None:
+    from markdownify import markdownify
+
     path = Path(path)
     md_path = path.with_suffix(".md")
     content = path.read_text(encoding="utf8")

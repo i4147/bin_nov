@@ -20,13 +20,10 @@ docstrings on every function, and this module-level docstring.
 
 from __future__ import annotations
 from collections.abc import Iterable, Sequence
-from multiprocessing import Pool
 from pathlib import Path
 import sys
 from tempfile import NamedTemporaryFile
 from typing import Optional
-
-from loguru import logger
 
 
 POOL_SIZE: int = 8
@@ -65,6 +62,8 @@ def process_chunk(lines: Sequence[str], comment_char: str) -> list[str]:
 
 
 def _parse_args(argv: Sequence[str]) -> tuple[Path, int, int | None]:
+    from loguru import logger
+
     if not 3 <= len(argv) <= 4:
         logger.error("Usage: python commentout.py <filename> <start_line> [end_line]")
         raise SystemExit(1)
@@ -85,6 +84,8 @@ def _parse_args(argv: Sequence[str]) -> tuple[Path, int, int | None]:
 
 
 def _resolve_comment_char(file_path: Path) -> str:
+    from loguru import logger
+
     ext: str = file_path.suffix.lower()
     comment_char: str | None = COMMENT_MAP.get(ext)
     if comment_char is None:
@@ -94,6 +95,9 @@ def _resolve_comment_char(file_path: Path) -> str:
 
 
 def main(argv: Iterable[str] | None = None) -> int:
+    from multiprocessing import Pool
+    from loguru import logger
+
     args: list[str] = list(argv) if argv is not None else sys.argv
     file_path: Path
     start_line: int

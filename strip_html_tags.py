@@ -1,7 +1,6 @@
 #!/data/data/com.termux/files/usr/bin/env python
 from __future__ import annotations
 from html.parser import HTMLParser
-import multiprocessing as mp
 import os
 from pathlib import Path
 import sys
@@ -177,6 +176,8 @@ def _parse_slice(args: tuple[str, int, int]) -> str:
 
 
 def process_file(path: Path, workers: int | None = None) -> bool:
+    import multiprocessing as mp
+
     if workers is None:
         workers = min(4, os.cpu_count() or 1)
 

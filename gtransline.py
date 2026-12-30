@@ -2,7 +2,6 @@
 from __future__ import annotations
 import argparse
 from fnmatch import fnmatchcase
-import multiprocessing as mp
 import os
 from pathlib import Path
 import re
@@ -170,6 +169,8 @@ def worker(args: tuple[Path, int]) -> None:
 
 
 def main() -> None:
+    import multiprocessing as mp
+
     parser = argparse.ArgumentParser(description="Translate non-English (Chinese) lines in-place.")
     parser.add_argument("files", nargs="+", help="Files or directories to process")
     parser.add_argument(

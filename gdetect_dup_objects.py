@@ -15,7 +15,6 @@ from __future__ import annotations
 import ast
 from fnmatch import fnmatchcase
 import json
-import multiprocessing as mp
 import os
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
@@ -171,6 +170,8 @@ def extract_objects_from_file(file_path: Path) -> list[dict[str, Any]]:
 
 
 def main() -> None:
+
+    import multiprocessing as mp
 
     current_dir = Path.cwd()
     output_dir = current_dir / "output"

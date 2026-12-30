@@ -3,7 +3,6 @@ from __future__ import annotations
 import argparse
 import ast
 from collections import defaultdict
-from concurrent.futures import ProcessPoolExecutor
 from dataclasses import dataclass
 import difflib
 from fnmatch import fnmatchcase
@@ -15,18 +14,6 @@ import sys
 import time
 import tokenize
 from typing import Any, Iterator
-
-from rich.console import Console
-from rich.progress import (
-    BarColumn,
-    MofNCompleteColumn,
-    Progress,
-    SpinnerColumn,
-    TaskProgressColumn,
-    TextColumn,
-    TimeElapsedColumn,
-    TimeRemainingColumn,
-)
 
 
 @dataclass(frozen=True)
@@ -241,6 +228,19 @@ def parse_args() -> argparse.Namespace:
 
 
 def main() -> int:
+    from concurrent.futures import ProcessPoolExecutor
+    from rich.console import Console
+    from rich.progress import (
+        BarColumn,
+        MofNCompleteColumn,
+        Progress,
+        SpinnerColumn,
+        TaskProgressColumn,
+        TextColumn,
+        TimeElapsedColumn,
+        TimeRemainingColumn,
+    )
+
     args = parse_args()
     root = Path(args.dir).resolve()
 

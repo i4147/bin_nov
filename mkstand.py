@@ -12,7 +12,6 @@ import argparse
 import base64
 from fnmatch import fnmatchcase
 import mimetypes
-from multiprocessing import Pool
 import os
 from pathlib import Path
 import re
@@ -21,9 +20,7 @@ import time
 from typing import Any
 from urllib.parse import urljoin, urlparse
 
-from bs4 import BeautifulSoup
 from loguru import logger
-import requests
 
 
 _RGLIB_SKIP_DIRS = {
@@ -121,6 +118,8 @@ def get_mime_type(path: str) -> str:
 
 
 def fetch_remote(url: str) -> bytes | None:
+    import requests
+
     if url.startswith("//"):
         url = "https:" + url
     try:
@@ -180,6 +179,8 @@ def process_css_content(css_content: str, base_path: Path, base_url: str | None 
 
 
 def process_html_file(path: Path) -> dict[str, Any]:
+    from bs4 import BeautifulSoup
+
     stats: dict[str, Any] = {"path": str(path), "local": 0, "remote": 0, "time": 0.0, "status": "success"}
     start: float = time.perf_counter()
     try:
@@ -297,6 +298,8 @@ def process_file(path: Path) -> dict[str, Any]:
 
 
 def main() -> int:
+    from multiprocessing import Pool
+
     parser = argparse.ArgumentParser(description="Standalone HTML/CSS Bundler Tool")
     parser.add_argument(
         "paths", nargs="*", default=["."], help="Files or directories to process (default: current directory)"

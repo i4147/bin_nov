@@ -13,9 +13,7 @@ import json
 import os
 from pathlib import Path
 import struct
-import tarfile
 from typing import TYPE_CHECKING
-import zipfile
 
 from dh import fsz
 
@@ -218,6 +216,9 @@ def analyze_zstd_size(path: Path):
 
 def analyze_archive(path: Path):
 
+    import tarfile
+    import zipfile
+
     path = Path(path)
     ext, archive_type = get_archive_type_info(path)
     comp_size = path.stat().st_size
@@ -325,6 +326,9 @@ def _copy_file_buffered(src_path: str | Path, dst_path: str | Path, buffer_size:
 
 
 def extract_archive(path: str | Path, out_dir: str | Path) -> tuple[bool, str]:
+
+    import tarfile
+    import zipfile
 
     path = Path(path)
     out_dir = Path(out_dir)

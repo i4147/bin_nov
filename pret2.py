@@ -8,14 +8,11 @@ multiprocessing pool of 8 workers, move failures into a sibling
 """
 
 from fnmatch import fnmatchcase
-from multiprocessing.pool import Pool
 import os
 from pathlib import Path
 import shutil
 import subprocess
 from typing import Final, NamedTuple
-
-from loguru import logger
 
 
 _RGLIB_SKIP_DIRS = {
@@ -138,6 +135,8 @@ def unique_path(path: Path) -> Path:
 
 
 def move_to_error_folder(path: Path) -> Path | None:
+    from loguru import logger
+
     error_dir: Path = path.parent / ERROR_DIR_NAME
     error_dir.mkdir(exist_ok=True)
     dest: Path = unique_path(error_dir / path.name)
@@ -173,6 +172,9 @@ def process_file_wrapper(path: Path) -> FormatResult:
 
 
 def main() -> None:
+    from multiprocessing.pool import Pool
+    from loguru import logger
+
     cwd: Path = Path.cwd()
     files: list[Path] = get_files_to_format(cwd)
 

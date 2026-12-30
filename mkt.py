@@ -31,7 +31,6 @@ from urllib.parse import urlparse
 
 from bs4 import BeautifulSoup, Comment, NavigableString, Tag
 from dh import atomic_write
-import requests
 
 
 TEMPLATES_DIR: str = "templates"
@@ -62,6 +61,8 @@ ATTRS_TO_KEEP: tuple[str, ...] = ("class", "id", "role")
 
 
 def fetch_url(url: str, timeout: int = 15) -> str:
+
+    import requests
 
     headers = {
         "User-Agent": (

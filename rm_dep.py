@@ -3,12 +3,9 @@ from __future__ import annotations
 import argparse
 import difflib
 from functools import partial
-import multiprocessing as mp
 from pathlib import Path
 import re
 import site
-
-from loguru import logger
 
 
 RED, GREEN, CYAN, RESET = "\033[31m", "\033[32m", "\033[36m", "\033[0m"
@@ -34,6 +31,8 @@ def load_deps(path: Path) -> frozenset[str]:
 def prompt_deps() -> list[str]:
     """Interactively collect package names until the user presses Enter."""
 
+    from loguru import logger
+
     logger.info("enter package names, one per line (empty line or Ctrl-D to run)")
     names: list[str] = []
     while True:
@@ -53,6 +52,8 @@ def site_packages() -> list[Path]:
 
 def iter_metadata(roots: list[Path]) -> Generator[Path, None, None]:
     """Yield every METADATA file under the given roots (iterative DFS)."""
+
+    from loguru import logger
 
     for root in roots:
         stack: list[Path] = [root]
@@ -116,6 +117,9 @@ def process(meta: Path, deps: frozenset[str], apply: bool) -> tuple[Path, str | 
 def run_once(deps: frozenset[str], apply: bool) -> int:
     """Scan site-packages for one set of dependencies. Returns 1 on errors."""
 
+    import multiprocessing as mp
+    from loguru import logger
+
     roots = site_packages()
     if not roots:
         logger.error("no site-packages directories found")
@@ -163,6 +167,8 @@ def build_parser() -> argparse.ArgumentParser:
 
 
 def main(argv: list[str] | None = None) -> int:
+
+    from loguru import logger
 
     parser = build_parser()
     args = parser.parse_args(argv)

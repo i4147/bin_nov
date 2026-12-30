@@ -22,7 +22,6 @@ Command-line script:
 
 from __future__ import annotations
 import argparse
-import concurrent.futures
 import contextlib
 import os
 from pathlib import Path
@@ -336,6 +335,8 @@ def parse_args(argv: Optional[Sequence[str]] = None) -> argparse.Namespace:
 
 
 def main(argv: Optional[Sequence[str]] = None) -> int:
+
+    import concurrent.futures
 
     args = parse_args(argv)
     if args.list_backends:

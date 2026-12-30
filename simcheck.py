@@ -7,7 +7,6 @@ from __future__ import annotations
 import argparse
 import ast
 from collections import defaultdict
-import concurrent.futures as cf
 import datetime
 import difflib
 import fnmatch
@@ -370,6 +369,8 @@ def _analyze_worker_safe(path: Path, minhash_perm: int, compute_hashes_flag: boo
 
 
 def analyze_all(paths: list[Path], workers: int, minhash_perm: int, compute_hashes_flag: bool, log: Log) -> list[dict]:
+    import concurrent.futures as cf
+
     if workers <= 1 or len(paths) <= 1:
         results = [_analyze_worker_safe(p, minhash_perm, compute_hashes_flag) for p in paths]
     else:
@@ -473,6 +474,8 @@ def compute_best_score(sim: dict) -> float:
 
 
 def compute_pairs(files: list[dict], workers: int, threshold: float, log: Log) -> tuple[list[dict], float]:
+    import concurrent.futures as cf
+
     n = len(files)
     if n < 2:
         return [], 0.0

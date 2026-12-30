@@ -14,7 +14,6 @@ import sys
 from typing import TYPE_CHECKING, Any
 
 from dh import atomic_write
-from PIL import Image, ImageDraw, ImageOps
 
 
 # Braille bit positions, indexed by [row][column] within each 2x4 cell.
@@ -50,6 +49,8 @@ def threshold_int(value: str) -> int:
 
 
 def convert(image_path: Path, columns: int, scale: float, invert: Any, threshold: float) -> tuple[str, Any]:
+
+    from PIL import Image, ImageDraw, ImageOps
 
     with Image.open(image_path) as source:
         # Correct phone-camera orientation, and put transparent pixels on white.

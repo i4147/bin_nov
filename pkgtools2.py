@@ -49,7 +49,6 @@ Command-line script:
 
 from __future__ import annotations
 import argparse
-from concurrent.futures import ProcessPoolExecutor, as_completed
 import csv
 from datetime import datetime
 import hashlib
@@ -63,9 +62,7 @@ import subprocess
 import sys
 from typing import TYPE_CHECKING, Any, Iterable, Optional, Sequence
 
-import apt
 from dh import MAX_WORKERS, atomic_write, fsz
-from loguru import logger
 
 
 DEFAULT_CHUNK_SIZE: int = 8192
@@ -259,6 +256,8 @@ def check_package_missing_full(pkg: str, filter_mode: str, timeout: float) -> di
 
 
 def cmd_missing_files(args: argparse.Namespace) -> int:
+
+    from concurrent.futures import ProcessPoolExecutor, as_completed
 
     packages = get_dpkg_installed_packages()
     if not packages:
@@ -550,6 +549,8 @@ def cmd_list_installed_sizes(args: argparse.Namespace) -> int:
 
 def _make_deb_one(pkg: str, out_dir_str: str, log_path: str) -> bool:
 
+    import apt
+
     try:
         out_dir = Path(out_dir_str)
         out_dir.mkdir(parents=True, exist_ok=True)
@@ -585,6 +586,9 @@ def _make_deb_one(pkg: str, out_dir_str: str, log_path: str) -> bool:
 
 
 def cmd_make_deb(args: argparse.Namespace) -> int:
+
+    import apt
+    from loguru import logger
 
     try:
         pass

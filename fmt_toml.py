@@ -25,14 +25,12 @@ import argparse
 from dataclasses import dataclass
 from fnmatch import fnmatchcase
 from io import StringIO
-from multiprocessing import Pool, cpu_count
 import os
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, Optional
 
 from dh import MAX_WORKERS, atomic_write
 from tree_sitter import Language, Parser
-import tree_sitter_toml
 import tspack
 
 
@@ -107,6 +105,8 @@ TOML_LANGUAGE: Language = None
 
 
 def init_tree_sitter() -> None:
+
+    import tree_sitter_toml
 
     global TOML_LANGUAGE
     try:
@@ -321,6 +321,8 @@ def find_toml_files(start_path: Path) -> list[Path]:
 
 
 def main() -> int:
+
+    from multiprocessing import Pool, cpu_count
 
     parser_obj: argparse.ArgumentParser = argparse.ArgumentParser(
         description="Format TOML files recursively using tree-sitter",

@@ -15,8 +15,6 @@ from __future__ import annotations
 import sys
 from urllib.parse import urlparse
 
-import pdfkit
-
 
 def url_to_filename(url: str) -> str:
 
@@ -31,6 +29,8 @@ def url_to_filename(url: str) -> str:
 
 
 def main(argv: list[str]) -> int:
+    import pdfkit
+
     if len(argv) < 2:
         sys.stderr.write("Usage: python3 script.py <url>\n")
         return 1

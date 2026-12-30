@@ -7,8 +7,6 @@ from importlib import metadata
 from pathlib import Path
 import re
 
-from joblib import Parallel, delayed
-
 
 WORKERS = 8
 
@@ -39,6 +37,8 @@ def package_dependencies(item: tuple[str, metadata.Distribution]) -> tuple[str, 
 
 
 def build_dependency_graph(packages: dict[str, metadata.Distribution]) -> dict[str, list[str]]:
+    from joblib import Parallel, delayed
+
     results = Parallel(n_jobs=WORKERS, prefer="threads")(
         delayed(package_dependencies)(item) for item in packages.items()
     )

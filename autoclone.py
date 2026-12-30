@@ -8,7 +8,6 @@ import subprocess
 import sys
 
 from dotenv import load_dotenv
-import requests
 
 
 env_path = Path.home() / ".env"
@@ -63,6 +62,8 @@ def save_size_cache(cache_data):
 
 
 def get_repo_size(repo, token=None, cache_data=None):
+    import requests
+
     if cache_data and repo in cache_data:
         cached_size = cache_data[repo].get("size_mb")
         cached_date = cache_data[repo].get("fetched_at", "")

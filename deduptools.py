@@ -27,7 +27,6 @@ dedup_tool.py refactor --input-dir . --output-dir output
 from __future__ import annotations
 import argparse
 import ast
-from concurrent.futures import ProcessPoolExecutor
 import copy
 from dataclasses import dataclass
 from fnmatch import fnmatchcase
@@ -38,8 +37,6 @@ import re
 import sys
 from typing import Iterable, Iterator, Sequence
 
-from tree_sitter import Language, Parser
-import tree_sitter_python as tsp
 import tspack
 
 
@@ -302,6 +299,8 @@ def _ast_process_file(job: tuple[str, str]) -> tuple[str, int, str | None]:
 
 
 def cmd_ast(args: argparse.Namespace) -> int:
+    from concurrent.futures import ProcessPoolExecutor
+
     targets: list[Path] = []
     if args.paths:
         for p in args.paths:
@@ -352,6 +351,9 @@ def cmd_ast(args: argparse.Namespace) -> int:
 
 
 def _ts_make_parser():
+    from tree_sitter import Language, Parser
+    import tree_sitter_python as tsp
+
     try:
         return tspack.get_parser("python")
     except (ImportError, LookupError):

@@ -3,15 +3,12 @@ from __future__ import annotations
 import argparse
 from collections.abc import Iterable, Sequence
 import json
-from multiprocessing import Pool
 from pathlib import Path
 import sys
 from typing import Final, Optional, Tuple
 
 from code_utils import SourceStripper
 from dh import cprint  # <-- added
-import libcst as cst
-from loguru import logger
 
 
 POOL_SIZE: Final[int] = 6
@@ -50,6 +47,9 @@ def strip_indentation(lines: Sequence[str]) -> list[str]:
 
 
 def read_file_task(path: Path) -> FileLines:
+    import libcst as cst
+    from loguru import logger
+
     text: str = path.read_text(encoding="utf-8", errors="ignore")
     if path.suffix.lower() == ".py":
         try:
@@ -82,6 +82,8 @@ def find_two_files_in_current_dir() -> Optional[tuple[Path, Path]]:
 
 
 def compare_files(path1: Path, path2: Path, ignore_case: bool = False, ignore_whitespace: bool = False) -> dict:
+    from multiprocessing import Pool
+
     lines1_count: int = count_lines(path1)
     lines2_count: int = count_lines(path2)
 
@@ -176,6 +178,8 @@ def print_colored_report(result: dict) -> None:
 
 
 def main(argv: Iterable[str] | None = None) -> int:
+    from loguru import logger
+
     parser = argparse.ArgumentParser(
         description="Compare lines between two files and report differences. Python files are compared with comments, docstrings, and type annotations stripped (LibCST).",
         formatter_class=argparse.RawDescriptionHelpFormatter,

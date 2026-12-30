@@ -4,14 +4,15 @@ from pathlib import Path
 import sys
 
 from dh import get_files, mpf
-from markdownify import markdownify as md
-from readability import Document
 
 
 remove_orig = True
 
 
 def process_file(path) -> tuple[Path, bool]:
+    from markdownify import markdownify as md
+    from readability import Document
+
     path = Path(path)
     md_file = path.with_suffix(".md")
     if md_file.exists():

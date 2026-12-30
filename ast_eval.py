@@ -24,12 +24,10 @@ exit code.
 from __future__ import annotations
 import argparse
 import ast
-from multiprocessing import Pool
 from pathlib import Path
 from typing import Any, Final
 
 from dh import get_pyfiles
-from loguru import logger
 
 
 POOL_SIZE: Final[int] = 8
@@ -40,6 +38,8 @@ ERROR_DIR_NAME: Final[str] = "error"
 
 
 def process_file(args: tuple[Path, int, int, bool]) -> None:
+    from loguru import logger
+
     path, counter, total, dry_run = args
     path = Path(path)
     prefix = "[DRY RUN] " if dry_run else ""
@@ -77,6 +77,8 @@ def process_file(args: tuple[Path, int, int, bool]) -> None:
 
 
 def get_files_to_process(paths: list[str]) -> list[Path]:
+    from loguru import logger
+
     files: list[Path] = []
     if paths:
         for path_str in paths:
@@ -101,6 +103,9 @@ def get_files_to_process(paths: list[str]) -> list[Path]:
 
 
 def process_files(files: list[Path], dry_run: bool = False) -> None:
+    from multiprocessing import Pool
+    from loguru import logger
+
     total: int = len(files)
     if total == 0:
         return
@@ -129,6 +134,8 @@ def build_parser() -> argparse.ArgumentParser:
 
 
 def main() -> int:
+    from loguru import logger
+
     parser: argparse.ArgumentParser = build_parser()
     args: argparse.Namespace = parser.parse_args()
 

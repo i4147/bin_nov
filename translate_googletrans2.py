@@ -3,7 +3,6 @@ from __future__ import annotations
 import argparse
 import ast
 import asyncio
-from concurrent.futures import ThreadPoolExecutor, as_completed
 import io
 import json
 from pathlib import Path
@@ -19,7 +18,6 @@ import tokenize
 from typing import Any, Callable, Sequence, TypedDict
 
 from dh import MAX_WORKERS, atomic_write, contains_asian
-from googletrans import Translator
 from loguru import logger
 
 
@@ -154,6 +152,8 @@ class TranslationCache:
 
 
 def translate_text(text: str, source_lang: str, target_lang: str) -> str | None:
+
+    from googletrans import Translator
 
     translator: Translator | None = None
     try:
@@ -354,6 +354,8 @@ def translate_py_inplace(
     dry_run: bool,
 ) -> int:
 
+    from concurrent.futures import ThreadPoolExecutor, as_completed
+
     try:
         source = input_path.read_text(encoding="utf-8")
     except OSError as exc:
@@ -428,6 +430,8 @@ def translate_py_inplace(
 
 
 def main() -> int:
+
+    from concurrent.futures import ThreadPoolExecutor, as_completed
 
     global interrupted
     signal.signal(signal.SIGINT, signal_handler)

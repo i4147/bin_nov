@@ -6,7 +6,6 @@ import shutil
 import sys
 from typing import Iterator
 
-import cairosvg
 from PIL import Image
 
 
@@ -14,6 +13,8 @@ IMAGE_EXTENSIONS = {".png", ".jpg", ".jpeg", ".webp", ".bmp", ".gif", ".tiff", "
 
 
 def load_image(file_path: Path) -> Image.Image:
+    import cairosvg
+
     if file_path.suffix.lower() == ".svg":
         try:
             png_bytes = cairosvg.svg2png(url=str(file_path))

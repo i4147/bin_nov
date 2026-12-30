@@ -18,7 +18,6 @@ from __future__ import annotations
 from collections.abc import Sequence
 from dataclasses import dataclass
 from fnmatch import fnmatchcase
-from multiprocessing.pool import AsyncResult, Pool
 import os
 from pathlib import Path
 import re
@@ -26,7 +25,6 @@ import sys
 from typing import Final
 
 from dh import fsz
-from loguru import logger
 
 
 _RGLIB_SKIP_DIRS = {
@@ -237,6 +235,8 @@ def remove_image_lines_md(content: str) -> tuple[str, int]:
 
 
 def process_file(path: Path) -> FileStats | None:
+    from loguru import logger
+
     try:
         with open(path, "r", encoding="utf-8") as f:
             content: str = f.read()
@@ -277,6 +277,8 @@ def process_file(path: Path) -> FileStats | None:
 
 
 def collect_files(directories: Sequence[Path]) -> list[Path]:
+    from loguru import logger
+
     files: list[Path] = []
     for directory in directories:
         if not directory.exists():
@@ -344,6 +346,9 @@ def print_stats(all_stats: Sequence[FileStats], base_path: Path) -> None:
 
 
 def main() -> int:
+    from multiprocessing.pool import AsyncResult, Pool
+    from loguru import logger
+
     argv: list[str] = sys.argv[1:]
     directories: list[Path] = [Path(arg) for arg in argv] if argv else [Path.cwd()]
 

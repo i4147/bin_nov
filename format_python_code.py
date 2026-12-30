@@ -67,13 +67,7 @@ import tokenize
 from typing import TYPE_CHECKING, Optional
 import unicodedata
 
-import astor
-from autoflake import fix_code as fix_with_autoflake
-from autopep8 import fix_code as fix_with_autopep
-from black import Mode, TargetVersion, format_str
 from dh import atomic_write, cprint, format_time, fsz, get_files, get_pyfiles, is_binary, mpf
-from isort import code as fix_with_isort
-from yapf.yapflib.yapf_api import FormatCode
 
 
 _DOC_TOKENS: tuple[str, str] = ('"""', "'''")
@@ -424,6 +418,8 @@ def cmd_reflow(args: argparse.Namespace) -> int:
 
 def _astor_apply(path: Path, backup: bool) -> None:
 
+    import astor
+
     if is_binary(path):
         return
     try:
@@ -626,6 +622,12 @@ def cmd_sort(args: argparse.Namespace) -> int:
 
 
 def _format_with_style(text: str, style: str) -> str:
+    from autoflake import fix_code as fix_with_autoflake
+    from autopep8 import fix_code as fix_with_autopep
+    from black import Mode, TargetVersion, format_str
+    from isort import code as fix_with_isort
+    from yapf.yapflib.yapf_api import FormatCode
+
     if style == "autoflake":
         return fix_with_autoflake(text, remove_all_unused_imports=True)
     if style == "isort":

@@ -31,7 +31,6 @@ import importlib
 import io
 import json
 import mmap
-from multiprocessing import Pool
 import os
 from pathlib import Path
 import pickle
@@ -41,7 +40,6 @@ import sys
 import tomllib as toml_mod
 from typing import Any, Callable, Dict, List, Optional, Tuple
 
-from loguru import logger
 import pandas as pd
 
 
@@ -58,6 +56,8 @@ def _require(modname: str):
 
 
 def read_text(path: Path) -> str:
+    from loguru import logger
+
     size = path.stat().st_size
     if size == 0:
         return ""
@@ -202,6 +202,8 @@ def write_jsonl(tables: Tables, out_path: Path) -> list[Path]:
 
 
 def load_db(path: Path) -> Tables:
+    from loguru import logger
+
     size = path.stat().st_size
     con = sqlite3.connect(f"file:{path}?mode=ro", uri=True)
     con.row_factory = sqlite3.Row
@@ -221,6 +223,8 @@ def load_db(path: Path) -> Tables:
 
 
 def write_db(tables: Tables, out_path: Path) -> list[Path]:
+    from loguru import logger
+
     if out_path.exists():
         out_path.unlink()
     con = sqlite3.connect(out_path)
@@ -1204,6 +1208,8 @@ def _output_path(src: Path, target_fmt: str, out_dir: Optional[Path]) -> Path:
 
 
 def convert_job(job: tuple[str, str, Optional[str]]) -> tuple[str, bool, list[str], str]:
+    from loguru import logger
+
     src_str, target_fmt, out_dir_str = job
     src = Path(src_str)
     try:
@@ -1265,6 +1271,9 @@ def _resolve_target(args: argparse.Namespace) -> str:
 
 
 def main(argv: Optional[list[str]] = None) -> int:
+    from multiprocessing import Pool
+    from loguru import logger
+
     logger.remove()
     logger.add(sys.stderr, format="<level>{level: <8}</level> | {message}")
 

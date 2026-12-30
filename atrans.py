@@ -33,17 +33,13 @@ fr -t es -w 8 -d 0.1 python translate_words.py -i words.txt
 """
 
 import argparse
-from concurrent.futures import ThreadPoolExecutor, as_completed
 import json
 import os
 import sys
 import threading
 import time
 
-from deep_translator import GoogleTranslator
-from googletrans import Translator
 from loguru import logger
-import translate
 
 
 logger.remove()
@@ -67,6 +63,8 @@ class BackendError(Exception):
 
 
 def _make_translate(source, target, script_path):
+    import translate
+
     try:
         pass
     except ImportError as e:
@@ -96,6 +94,8 @@ def _make_translate(source, target, script_path):
 
 
 def _make_deep_translator(source, target, _script_path):
+    from deep_translator import GoogleTranslator
+
     try:
         pass
     except ImportError as e:
@@ -109,6 +109,8 @@ def _make_deep_translator(source, target, _script_path):
 
 
 def _make_googletrans(source, target, _script_path):
+    from googletrans import Translator
+
     try:
         pass
     except ImportError as e:
@@ -235,6 +237,8 @@ def parse_args():
 
 
 def main():
+    from concurrent.futures import ThreadPoolExecutor, as_completed
+
     args = parse_args()
 
     input_path = args.input

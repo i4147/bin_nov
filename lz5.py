@@ -2,14 +2,11 @@
 from __future__ import annotations
 import argparse
 import io
-from multiprocessing import Pool, cpu_count
 import os
 from pathlib import Path
 import shutil
-import tarfile
 
 from dh import fsz
-import lz4.frame
 
 
 def get_folder_size(folder_path):
@@ -23,6 +20,9 @@ def get_folder_size(folder_path):
 
 
 def compress_folder(folder_path):
+    import tarfile
+    import lz4.frame
+
     folder = Path(folder_path)
     if not folder.is_dir():
         return f"Skipped {folder}: Not a directory"
@@ -57,6 +57,9 @@ def compress_folder(folder_path):
 
 
 def decompress_file(path):
+    import tarfile
+    import lz4.frame
+
     file = Path(path)
     if not file.suffix == ".lz4" or not file.stem.endswith(".tar"):
         return f"Skipped {file}: Not a tar.lz4 file"
@@ -114,6 +117,8 @@ def print_compression_report(results):
 
 
 def main():
+    from multiprocessing import Pool, cpu_count
+
     parser = argparse.ArgumentParser(
         description="Compress/decompress folders with LZ4",
         epilog="Default action: compress subfolders in current directory",

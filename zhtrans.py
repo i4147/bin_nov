@@ -44,7 +44,6 @@ the four scripts.
 from __future__ import annotations
 import argparse
 from fnmatch import fnmatchcase
-from multiprocessing import Pool, cpu_count
 import os
 from pathlib import Path
 import re
@@ -53,7 +52,6 @@ import time
 from typing import Iterable, List, Optional, Sequence, Tuple
 
 from deep_translator import GoogleTranslator, single_detection
-from loguru import logger
 
 
 _RGLIB_SKIP_DIRS = {
@@ -151,6 +149,8 @@ def build_translator(source: str = "auto", target: str = "en") -> GoogleTranslat
 def translate_with_retries(
     translator: GoogleTranslator, text: str, retries: int, retry_delay: float, success_delay: float = 0.0
 ) -> Optional[str]:
+    from loguru import logger
+
     for attempt in range(retries):
         try:
             result = translator.translate(text)
@@ -214,6 +214,8 @@ def _worker_single_line(task):
 
 
 def _worker_walk_file(task):
+    from loguru import logger
+
     (file_path, dry_run, threshold, source, target, retries, retry_delay, success_delay) = task
 
     stats = {"file": file_path, "total_lines": 0, "chinese_lines": 0, "translated_lines": 0, "errors": 0}
@@ -266,6 +268,9 @@ def _worker_walk_file(task):
 
 
 def cmd_chunked(args: argparse.Namespace) -> int:
+    from multiprocessing import Pool
+    from loguru import logger
+
     input_path = Path(args.input_file.strip())
     if not input_path.exists():
         logger.error("Input file not found: {}", input_path.name)
@@ -327,6 +332,9 @@ def cmd_chunked(args: argparse.Namespace) -> int:
 
 
 def cmd_line(args: argparse.Namespace) -> int:
+    from multiprocessing import Pool
+    from loguru import logger
+
     input_path = Path(args.input_file.strip())
     if not input_path.exists():
         logger.error("Input file not found: {}", input_path.name)
@@ -400,6 +408,8 @@ def _collect_walk_files(paths: Sequence[str], extensions: Sequence[str], exclude
 
 
 def cmd_walk(args: argparse.Namespace) -> int:
+    from multiprocessing import Pool
+
     files = _collect_walk_files(args.paths, args.extensions, args.exclude)
     if not files:
         print("No files to process.")
@@ -491,6 +501,8 @@ def _translate_python_source(text: str, translator: GoogleTranslator, chunk_size
 
 
 def cmd_whole(args: argparse.Namespace) -> int:
+    from loguru import logger
+
     input_path = Path(args.input_path)
     if not input_path.exists():
         print("File not found.", file=sys.stderr)
@@ -528,6 +540,8 @@ def cmd_whole(args: argparse.Namespace) -> int:
 
 
 def build_parser() -> argparse.ArgumentParser:
+    from multiprocessing import cpu_count
+
     parser = argparse.ArgumentParser(
         prog="merged_translate.py",
         description="Unified Chinese->English translation utility "

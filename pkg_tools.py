@@ -36,7 +36,6 @@ pip-reinstall-entry-points --yes --dry-run
 
 from __future__ import annotations
 import argparse
-from concurrent.futures import ProcessPoolExecutor
 from dataclasses import dataclass, field
 import difflib
 from fnmatch import fnmatchcase
@@ -53,9 +52,6 @@ import time
 from typing import Any, Callable, Iterable, Optional, Sequence
 import urllib.error
 import urllib.request
-import zipfile
-
-from pip._internal.cli.main import main as pip_main
 
 
 _RGLIB_SKIP_DIRS = {
@@ -222,6 +218,8 @@ def default_workers() -> int:
 
 
 def parallel_map(func: Callable[[Any], Any], items: Sequence[Any], workers: int) -> list[Any]:
+    from concurrent.futures import ProcessPoolExecutor
+
     if not items:
         return []
     if workers <= 1 or len(items) == 1:
@@ -251,6 +249,8 @@ def pip_run_subprocess(args: Sequence[str], timeout: Optional[int] = None) -> tu
 
 
 def pip_run_api(args: Sequence[str]) -> tuple[int, str, str]:
+    from pip._internal.cli.main import main as pip_main
+
     try:
         pass
     except ImportError as exc:
@@ -358,6 +358,8 @@ _WHEEL_META_SUFFIXES = (".dist-info/WHEEL", ".dist-info/METADATA")
 
 
 def is_pure_wheel(path: Path) -> bool:
+    import zipfile
+
     if "-none-any" in path.stem:
         return True
     try:

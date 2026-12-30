@@ -7,7 +7,6 @@ import os
 from pathlib import Path
 
 from dh import get_dirs
-from xxhash import xxh64
 
 
 _RGLIB_SKIP_DIRS = {
@@ -88,6 +87,8 @@ def is_nested(path1: Path, path2: Path) -> bool:
 
 
 def hash_folder(folder_path: Path) -> str:
+    from xxhash import xxh64
+
     hasher = xxh64()
     files = []
     for path in rglob(folder_path, "*"):

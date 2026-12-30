@@ -3,7 +3,6 @@ from __future__ import annotations
 import argparse
 from collections import defaultdict
 import hashlib
-import multiprocessing as mp
 import os
 from pathlib import Path
 import sys
@@ -103,6 +102,8 @@ def _hash_worker(task: tuple[str, int | None]) -> tuple[str, str, int, str | Non
 
 
 def find_duplicates(roots: list[Path], workers: int, min_size: int, log) -> list[list[Path]]:
+    import multiprocessing as mp
+
     by_size: dict[int, list[Path]] = defaultdict(list)
     seen_inodes: set[tuple[int, int]] = set()
     n_files = 0

@@ -28,7 +28,6 @@ from dataclasses import dataclass, field
 import difflib
 import fnmatch
 import io
-import multiprocessing
 import os
 from pathlib import Path
 import re
@@ -40,8 +39,6 @@ from typing import TYPE_CHECKING, Any, Callable, Iterable, Optional, Sequence
 
 from dh import atomic_write
 import libcst as cst
-from libcst.helpers import get_full_name_for_node
-from loguru import logger
 
 
 SUPPORTED_EXT = frozenset({".py", ".pyw"})
@@ -317,6 +314,8 @@ class TypingImportCleaner(BaseTransformer):
     @staticmethod
     def _bound_name(alias: cst.ImportAlias) -> str:
 
+        from libcst.helpers import get_full_name_for_node
+
         if alias.asname is not None and isinstance(alias.asname.name, cst.Name):
             return alias.asname.name.value
         return get_full_name_for_node(alias.name) or ""
@@ -349,6 +348,8 @@ class TypingImportCleaner(BaseTransformer):
     def leave_Import(
         self, original_node: cst.Import, updated_node: cst.Import
     ) -> cst.BaseSmallStatement | cst.RemovalSentinel:
+
+        from libcst.helpers import get_full_name_for_node
 
         filtered = []
         for alias in updated_node.names:
@@ -558,6 +559,8 @@ class IgnoreMatcher:
 
 def read_ignore_file(path: Path) -> list[str]:
 
+    from loguru import logger
+
     try:
         return path.read_text(encoding="utf-8").splitlines()
     except FileNotFoundError:
@@ -568,6 +571,8 @@ def read_ignore_file(path: Path) -> list[str]:
 
 
 def find_files(paths: Sequence[Path], extra_ignore: Sequence[str], ignore_file_path: Optional[Path]) -> list[str]:
+
+    from loguru import logger
 
     seen: set[Path] = set()
     collected: list[str] = []
@@ -611,6 +616,8 @@ class PoolExecutor:
         self.run = run_options
 
     def execute(self, paths: list[str], callback: Callable[[FileResult], None]) -> None:
+
+        import multiprocessing
 
         cpu_count = max(1, min(64, len(paths) // 32 or 1))
         context = multiprocessing.get_context()
@@ -757,6 +764,8 @@ def parse_args(args: Optional[Sequence[str]] = None) -> argparse.Namespace:
 
 def setup_logger(verbose: bool) -> None:
 
+    from loguru import logger
+
     logger.remove()
     logger.add(
         sys.stderr,
@@ -767,6 +776,8 @@ def setup_logger(verbose: bool) -> None:
 
 
 def main(args: Optional[Sequence[str]] = None) -> int:
+
+    from loguru import logger
 
     if sys.version_info < PYTHON_VERSION:
         print("pyclean requires Python 3.12 or newer", file=sys.stderr)

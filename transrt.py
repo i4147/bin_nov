@@ -4,11 +4,11 @@ import argparse
 import os
 import time
 
-from deep_translator import GoogleTranslator
-import pysrt
-
 
 def translate_srt(input_file, source_lang, target_lang):
+    from deep_translator import GoogleTranslator
+    import pysrt
+
     subs = pysrt.open(input_file, encoding="utf-8")
     translator = GoogleTranslator(source=source_lang, target=target_lang)
     batch = []

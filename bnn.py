@@ -10,7 +10,6 @@ import shutil
 import sys
 import tempfile
 
-from joblib import Parallel, delayed
 from loguru import logger
 
 
@@ -178,6 +177,8 @@ def process_file_chunked(path: Path, chunk_size: int = 1024 * 1024) -> FileStats
 
 
 def main() -> int:
+    from joblib import Parallel, delayed
+
     parser = argparse.ArgumentParser(
         description="Replace literal \\n with actual newlines in files",
         formatter_class=argparse.RawDescriptionHelpFormatter,

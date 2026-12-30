@@ -11,7 +11,6 @@ lzma, gzip, and bz2 with parallel processing capabilities.
 
 import argparse
 import bz2
-from concurrent.futures import ProcessPoolExecutor, as_completed
 from datetime import datetime
 from fnmatch import fnmatchcase
 import gzip
@@ -21,16 +20,11 @@ import lzma
 import os
 from pathlib import Path
 import sys
-import tarfile
 import tempfile
 import time
 from typing import Any, List, Tuple
 
-import brotli
-from hybrid_compression_benchmark import benchmark_hybrid
 from loguru import logger
-import lz4.frame
-import zstandard as zstd
 
 
 _RGLIB_SKIP_DIRS = {
@@ -164,15 +158,21 @@ DEFAULT_SETTINGS: dict[str, dict[str, str | int]] = {
 
 
 def compress_zstd(data: bytes, level: int) -> bytes:
+    import zstandard as zstd
+
     compressor = zstd.ZstdCompressor(level=level)
     return compressor.compress(data)
 
 
 def compress_brotli_standard(data: bytes, level: int) -> bytes:
+    import brotli
+
     return brotli.compress(data, quality=level)
 
 
 def compress_brotli_streaming(data: bytes, level: int, chunk_size: int = 512 * 1024) -> bytes:
+    import brotli
+
     compressor = brotli.Compressor(quality=level)
     result_parts: list[bytes] = []
     for i in range(0, len(data), chunk_size):
@@ -198,6 +198,8 @@ def compress_bz2(data: bytes, level: int) -> bytes:
 
 
 def compress_lz4(data: bytes, level: int) -> bytes:
+    import lz4.frame
+
     return lz4.frame.compress(data, compression_level=level)
 
 
@@ -337,6 +339,8 @@ def compress_multiple_files(
     remove_original: bool = False,
     verbose: bool = False,
 ) -> list[dict[str, Any]]:
+    from concurrent.futures import ProcessPoolExecutor, as_completed
+
     if max_workers is None:
         max_workers = 8
 
@@ -370,6 +374,8 @@ def create_tar_archive(
     parallel: bool = False,
     max_workers: int | None = None,
 ) -> tuple[Path, dict[str, Any]]:
+    import tarfile
+
     start_time = time.time()
     source_dir = Path(source_dir)
 
@@ -451,6 +457,11 @@ def create_tar_archive(
 def decompress_file(
     compressed_path: str | Path, output_dir: str | Path | None = None, verbose: bool = False
 ) -> Path | str:
+    import tarfile
+    import brotli
+    import lz4.frame
+    import zstandard as zstd
+
     compressed_path = Path(compressed_path)
     ext = compressed_path.suffix.lower()
 
@@ -514,6 +525,9 @@ def decompress_file(
 
 
 def main() -> None:
+    import tarfile
+    from hybrid_compression_benchmark import benchmark_hybrid
+
     parser = argparse.ArgumentParser(
         description="Smart Archiver - Automatically chooses best compression algorithm",
         formatter_class=argparse.RawDescriptionHelpFormatter,

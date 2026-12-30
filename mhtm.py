@@ -21,8 +21,6 @@ import os
 from pathlib import Path
 import sys
 
-import minify_html as mh
-
 
 _RGLIB_SKIP_DIRS = {
     ".git",
@@ -85,6 +83,8 @@ def rglob(root, pattern="*", skip_dirs=None):
 
 
 def _minify_html_backend(data: str) -> str:
+    import minify_html as mh
+
     return mh.minify(data)
 
 

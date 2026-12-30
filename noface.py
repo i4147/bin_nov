@@ -1,7 +1,6 @@
 #!/data/data/com.termux/files/usr/bin/env python
 from __future__ import annotations
 from fnmatch import fnmatchcase
-from multiprocessing import Pool, cpu_count
 import os
 from pathlib import Path
 import shutil
@@ -9,7 +8,6 @@ import sys
 import time
 
 from loguru import logger
-from tqdm import tqdm
 
 
 _RGLIB_SKIP_DIRS = {
@@ -165,6 +163,9 @@ def collect_images(directory: Path, exclude_dir: Path) -> list:
 
 
 def process_images(num_workers: int | None = None):
+    from multiprocessing import Pool, cpu_count
+    from tqdm import tqdm
+
     current_dir = Path.cwd()
     noface_dir = Path("/sdcard/DCIM/noface")
     try:

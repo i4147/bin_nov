@@ -1,7 +1,6 @@
 #!/data/data/com.termux/files/usr/bin/env python
 from __future__ import annotations
 from fnmatch import fnmatchcase
-from multiprocessing import Pool
 import os
 from pathlib import Path
 import sys
@@ -99,6 +98,8 @@ def find_py_files(directory: Path) -> list:
 
 
 def main():
+    from multiprocessing import Pool
+
     if len(sys.argv) > 1:
         target_dir = Path(sys.argv[1])
     else:

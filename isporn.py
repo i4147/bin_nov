@@ -3,7 +3,6 @@ from __future__ import annotations
 from pathlib import Path
 
 from dh import cprint, get_files, mpf
-from nudenet import NudeDetector
 
 
 safe_path = Path("safe")
@@ -15,6 +14,8 @@ porn_path.mkdir(exist_ok=True)
 
 
 def check_porn(path: str):
+    from nudenet import NudeDetector
+
     det = NudeDetector()
     return det.detect(path)
 

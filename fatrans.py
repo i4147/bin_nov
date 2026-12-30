@@ -41,20 +41,14 @@ python translator.py batch-json --glob "*.txt" --out-dir
 
 from __future__ import annotations
 import argparse
-from concurrent.futures import ProcessPoolExecutor, as_completed
 from fnmatch import fnmatchcase
 import json
-from multiprocessing import Pool
 import os
 from pathlib import Path
 import re
 import sys
 import time
 from typing import Callable, Iterable, Optional, Sequence
-
-from deep_translator import GoogleTranslator
-from loguru import logger
-from tqdm import tqdm
 
 
 _RGLIB_SKIP_DIRS = {
@@ -148,6 +142,8 @@ def derive_output_path(src: Path, suffix: str) -> Path:
 def translate_with_retry(
     text: str, source: str = "auto", target: str = "fa", retries: int = 3, base_delay: float = 1.0
 ) -> str:
+    from deep_translator import GoogleTranslator
+
     last_error: Optional[Exception] = None
     for attempt in range(retries):
         try:
@@ -228,6 +224,9 @@ def collect_files(root: Path, suffixes: Iterable[str], exclude: Iterable[str]) -
 
 
 def _worker_line_to_en(line: str) -> Optional[tuple[str, str]]:
+    from deep_translator import GoogleTranslator
+    from loguru import logger
+
     stripped = line.strip()
     if not stripped or not contains_farsi(stripped):
         return None
@@ -240,6 +239,9 @@ def _worker_line_to_en(line: str) -> Optional[tuple[str, str]]:
 
 
 def _worker_chunk_to_en(payload: tuple[str, float]) -> str:
+    from deep_translator import GoogleTranslator
+    from loguru import logger
+
     chunk, sleep_sec = payload
     if not contains_farsi(chunk):
         return chunk
@@ -256,6 +258,9 @@ def _worker_chunk_to_en(payload: tuple[str, float]) -> str:
 
 
 def _worker_file_to_dict(path: Path) -> tuple[Path, dict[str, str]]:
+    from deep_translator import GoogleTranslator
+    from loguru import logger
+
     try:
         content = path.read_text(encoding="utf-8").strip()
         if not content:
@@ -291,6 +296,8 @@ def _worker_file_to_dict(path: Path) -> tuple[Path, dict[str, str]]:
 
 
 def cmd_to_fa(args: argparse.Namespace) -> int:
+    from loguru import logger
+
     src = Path(args.input)
     if not src.exists():
         logger.error(f"File not found: {src}")
@@ -331,6 +338,8 @@ def cmd_to_fa(args: argparse.Namespace) -> int:
 
 
 def _translate_file_to_target(content: str, source: str, target: str, chunk_size: int, retries: int) -> str:
+    from tqdm import tqdm
+
     if len(content) <= chunk_size:
         print(f"[INFO] Content fits in single request ({len(content)} chars)")
         print("[INFO] Translating...")
@@ -360,6 +369,9 @@ def _translate_file_to_target(content: str, source: str, target: str, chunk_size
 
 
 def cmd_lines_to_en(args: argparse.Namespace) -> int:
+    from concurrent.futures import ProcessPoolExecutor, as_completed
+    from loguru import logger
+
     src = Path(args.input)
     if not src.exists():
         logger.error(f"File not found: {src}")
@@ -397,6 +409,8 @@ def cmd_lines_to_en(args: argparse.Namespace) -> int:
 
 
 def cmd_inplace_to_en(args: argparse.Namespace) -> int:
+    from loguru import logger
+
     root = Path(args.path)
     if not root.exists():
         logger.error(f"Path does not exist: {root}")
@@ -416,6 +430,9 @@ def cmd_inplace_to_en(args: argparse.Namespace) -> int:
 
 
 def _inplace_translate_one(path: Path, workers: int, chunk_size: int, sleep: float, final_sleep: float) -> None:
+    from multiprocessing import Pool
+    from loguru import logger
+
     try:
         content = path.read_text(encoding="utf-8")
     except Exception as exc:  # noqa: BLE001
@@ -445,6 +462,9 @@ def _inplace_translate_one(path: Path, workers: int, chunk_size: int, sleep: flo
 
 
 def cmd_batch_json(args: argparse.Namespace) -> int:
+    from multiprocessing import Pool
+    from loguru import logger
+
     directory = Path(args.directory)
     files = sorted(directory.glob(args.glob))
     if not files:

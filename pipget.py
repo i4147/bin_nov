@@ -50,11 +50,8 @@ import asyncio
 from pathlib import Path
 import re
 import sys
-import tarfile
 import time
-import zipfile
 
-from bs4 import BeautifulSoup
 from dh import cprint
 import httpx
 
@@ -186,6 +183,8 @@ def is_pure_wheel(url: str) -> bool:
 
 
 def _validate_tar(path: Path) -> tuple:
+    import tarfile
+
     try:
         with tarfile.open(path, "r:*", errorlevel=2) as tf:
             for member in tf.getmembers():
@@ -205,6 +204,8 @@ def _validate_tar(path: Path) -> tuple:
 
 
 def _validate_zip(path: Path) -> tuple:
+    import zipfile
+
     try:
         with zipfile.ZipFile(path, "r") as zf:
             bad = zf.testzip()
@@ -424,6 +425,8 @@ async def download_file_with_retry(
 async def process_package(
     client: httpx.AsyncClient, spec: str, mirror_base: str, is_simple_index: bool, semaphore: asyncio.Semaphore
 ) -> tuple:
+    from bs4 import BeautifulSoup
+
     pkg_name, version = parse_package_spec(spec)
     label = f"{pkg_name}=={version}" if version else pkg_name
 

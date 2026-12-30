@@ -19,13 +19,10 @@ from __future__ import annotations
 import argparse
 from fnmatch import fnmatchcase
 import json
-from multiprocessing import Pool
 import os
 from pathlib import Path
 import shutil
 from typing import Any
-
-from loguru import logger
 
 
 _RGLIB_SKIP_DIRS = {
@@ -125,6 +122,9 @@ def find_test_files(base_dir: Path) -> list[Path]:
 
 
 def move_files_parallel(test_files: list[Path], base_dir: Path) -> tuple[dict[str, str], list[tuple[str, str]]]:
+    from multiprocessing import Pool
+    from loguru import logger
+
     file_mapping: dict[str, str] = {}
     results: list[tuple[str, str]] = []
     pool: Pool = Pool(processes=POOL_WORKERS)
@@ -152,6 +152,9 @@ def move_files_parallel(test_files: list[Path], base_dir: Path) -> tuple[dict[st
 
 
 def reverse_move(moved_files_log: Path) -> tuple[dict[str, str], list[tuple[str, str]]]:
+    from multiprocessing import Pool
+    from loguru import logger
+
     if not moved_files_log.exists():
         raise FileNotFoundError(f"Log file not found: {moved_files_log}")
 
@@ -204,6 +207,8 @@ def cleanup_empty_dirs(root: Path) -> None:
 
 
 def main() -> int:
+    from loguru import logger
+
     parser: argparse.ArgumentParser = argparse.ArgumentParser(
         description=("Move Python test files to ~/tmp/tests with directory structure preservation.")
     )

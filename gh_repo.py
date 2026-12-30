@@ -44,11 +44,6 @@ from typing import Any, Optional, Sequence
 from dulwich import porcelain
 from dulwich.repo import Repo
 from git import InvalidGitRepositoryError, Repo
-from github import Github
-from github.Auth import Token
-import github3
-import pygit2
-import requests
 
 
 DEFAULT_GITHUB_USERNAME = "unforgivenii147"
@@ -379,6 +374,8 @@ class DulwichGit(GitBackend):
 class Pygit2Git(GitBackend):
     @staticmethod
     def _pg():
+        import pygit2
+
         try:
             return pygit2
         except ImportError as exc:
@@ -529,10 +526,14 @@ class RestGitHub(GitHubBackend):
 
     def repo_exists(self, owner: str, name: str) -> bool:
 
+        import requests
+
         r = requests.get(f"https://api.github.com/repos/{owner}/{name}", headers=self._headers())
         return r.status_code == 200
 
     def create_repo(self, name, description="", private=False, auto_init=False, owner=None):
+
+        import requests
 
         payload = {"name": name, "description": description, "private": private, "auto_init": auto_init}
         r = requests.post("https://api.github.com/user/repos", headers=self._headers(), json=payload)
@@ -549,6 +550,9 @@ class RestGitHub(GitHubBackend):
 
 class PyGithubGitHub(GitHubBackend):
     def __init__(self, token: str, username: Optional[str] = None) -> None:
+        from github import Github
+        from github.Auth import Token
+
         try:
             pass
         except ImportError as exc:
@@ -578,6 +582,8 @@ class PyGithubGitHub(GitHubBackend):
 
 class Github3GitHub(GitHubBackend):
     def __init__(self, token: str, username: Optional[str] = None) -> None:
+        import github3
+
         try:
             pass
         except ImportError as exc:

@@ -14,7 +14,6 @@ Usage:
 """
 
 import argparse
-from concurrent.futures import ThreadPoolExecutor, as_completed
 from fnmatch import fnmatchcase
 import os
 from pathlib import Path
@@ -24,11 +23,7 @@ import sys
 import tempfile
 
 from loguru import logger
-from rich.cells import cell_len
 from rich.console import Console
-from rich.text import Text
-from skimage.color import gray2rgb, rgba2rgb
-import skimage.io as skio
 
 
 _RGLIB_SKIP_DIRS = {
@@ -162,6 +157,9 @@ class Skipped(Exception):
 # Backend load / save
 # ---------------------------------------------------------------------------
 def load_image(path: Path):
+    from skimage.color import gray2rgb, rgba2rgb
+    import skimage.io as skio
+
     if BACKEND == "cv2":
         img = cv2.imread(str(path), cv2.IMREAD_UNCHANGED)
         if img is None:
@@ -200,6 +198,8 @@ def load_image(path: Path):
 
 
 def save_jpg(img, path: Path):
+    import skimage.io as skio
+
     if BACKEND == "cv2":
         ok = cv2.imwrite(str(path), img, [cv2.IMWRITE_JPEG_QUALITY, JPEG_QUALITY_WRITE])
         if not ok:
@@ -331,6 +331,8 @@ def human_bytes(n: int) -> str:
 
 
 def truncate_to_cell_width(s: str, max_width: int) -> str:
+    from rich.cells import cell_len
+
     if cell_len(s) <= max_width:
         return s
     if max_width <= 3:
@@ -374,6 +376,10 @@ def collect_files(roots):
 # Main
 # ---------------------------------------------------------------------------
 def main() -> int:
+    from concurrent.futures import ThreadPoolExecutor, as_completed
+    from rich.cells import cell_len
+    from rich.text import Text
+
     parser = argparse.ArgumentParser(description="Convert images to optimized JPG in place.")
     parser.add_argument("paths", nargs="*", help="files or directories (default: current dir)")
     parser.add_argument("-f", "--force", action="store_true", help="overwrite existing .jpg targets")

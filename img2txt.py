@@ -5,12 +5,10 @@ from collections.abc import Callable
 from pathlib import Path
 import sys
 
-from joblib import Parallel, delayed
-from PIL import Image
-from pytesseract import image_to_string
-
 
 def mpf(process_function: Callable, files: list[Path], **kwargs):
+
+    from joblib import Parallel, delayed
 
     file_strings = [str(f) for f in files]
     return Parallel(n_jobs=2)(delayed(process_function)(file_str, **kwargs) for file_str in file_strings)
@@ -37,6 +35,9 @@ def get_files(path: str | Path, ext: list[str] | None = None) -> list[Path]:
 
 
 def extract_text(image_path: Path) -> str:
+    from PIL import Image
+    from pytesseract import image_to_string
+
     try:
         with Image.open(image_path) as img:
             if img.mode not in ("L", "RGB"):

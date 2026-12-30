@@ -1,7 +1,6 @@
 #!/data/data/com.termux/files/usr/bin/env python
 from __future__ import annotations
 import argparse
-import concurrent.futures
 from fnmatch import fnmatchcase
 import os
 from pathlib import Path
@@ -110,6 +109,8 @@ def process_file(path: Path, auto_fix: bool = False) -> dict:
 
 
 def main():
+    import concurrent.futures
+
     parser = argparse.ArgumentParser(
         description="Recursively find and optionally replace 'is not' with '!=' in Python files."
     )

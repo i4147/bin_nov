@@ -41,7 +41,6 @@ from __future__ import annotations
 import argparse
 import ast
 from collections import defaultdict
-import concurrent.futures
 from fnmatch import fnmatchcase
 import hashlib
 import json
@@ -51,10 +50,6 @@ from pathlib import Path
 import re
 import sys
 from typing import Any, Iterable, Optional
-
-from loguru import logger  # type: ignore
-from rapidfuzz import fuzz
-import ssdeep
 
 
 _RGLIB_SKIP_DIRS = {
@@ -455,6 +450,10 @@ def refactor_to_shared_module(
 
 
 def find_fuzzy_duplicates(objects: list[dict[str, Any]], output_path: Path, similarity_threshold: float) -> None:
+    from loguru import logger  # type: ignore
+    from rapidfuzz import fuzz
+    import ssdeep
+
     try:
         pass
     except ImportError:
@@ -591,6 +590,8 @@ def strip_definition_from_source(source: str, name: str, kind: str, source_code:
 
 
 def cmd_consolidate(args: argparse.Namespace) -> int:
+    import concurrent.futures
+
     root = Path(args.path)
     shared_module = root / args.shared_module
     self_path = Path(__file__).resolve()
@@ -751,6 +752,8 @@ def _collect_prune_targets(inputs: list[str]) -> list[Path]:
 
 
 def cmd_prune(args: argparse.Namespace) -> int:
+    from loguru import logger  # type: ignore
+
     ref_path = Path(args.reference)
     if not ref_path.exists():
         logger.error(f"❌ Reference file not found: {ref_path}")

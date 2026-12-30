@@ -10,7 +10,6 @@ Usage:
 
 from __future__ import annotations
 import argparse
-from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 import queue
 import re
@@ -21,9 +20,6 @@ import time
 from typing import Iterator, Optional
 import urllib.parse
 import urllib.request
-
-import pycurl
-import requests
 
 
 __version__ = "2.0.0"
@@ -304,6 +300,8 @@ class RequestsBackend(Backend):
 
     def __init__(self):
 
+        import requests
+
         self._requests = requests
 
     def open(self, url, start=None, end=None, timeout=30.0):
@@ -437,6 +435,8 @@ class PycurlBackend(Backend):
 
     def __init__(self):
 
+        import pycurl
+
         self._pycurl = pycurl
 
     def open(self, url, start=None, end=None, timeout=30.0):
@@ -533,6 +533,8 @@ def _simple_download(backend: Backend, url: str, part: Path, bar: Bar, timeout: 
 def _chunked_download(
     backend: Backend, url: str, part: Path, bar: Bar, timeout: float, size: int, nchunks: int = CHUNK_PARTS
 ) -> None:
+    from concurrent.futures import ThreadPoolExecutor
+
     chunk_size = size // nchunks
     ranges = []
     for i in range(nchunks):
@@ -668,6 +670,8 @@ def build_parser() -> argparse.ArgumentParser:
 
 
 def main(argv=None) -> int:
+    from concurrent.futures import ThreadPoolExecutor
+
     parser = build_parser()
     args = parser.parse_args(argv)
 

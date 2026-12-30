@@ -2,8 +2,6 @@
 from __future__ import annotations
 from pathlib import Path
 
-from git import GitCommandError, Repo
-
 
 def find_git_repos(root_path: Path) -> list[Path]:
     git_repos = []
@@ -18,6 +16,8 @@ def find_git_repos(root_path: Path) -> list[Path]:
 
 
 def git_pull_all() -> None:
+    from git import GitCommandError, Repo
+
     cwd = Path.cwd()
     print(f"🔍 Scanning for git repositories in: {cwd}")
     repos = find_git_repos(cwd)

@@ -1,7 +1,6 @@
 #!/data/data/com.termux/files/usr/bin/env python
 from __future__ import annotations
 import argparse
-from concurrent.futures import Future, ThreadPoolExecutor, as_completed
 import importlib
 import json
 import os
@@ -11,9 +10,6 @@ import tempfile
 import threading
 import time
 from typing import Any, Callable
-
-from loguru import logger
-import requests
 
 
 Translator = Callable[[str], str]
@@ -25,6 +21,8 @@ LAST_REQUEST_TIME = 0.0
 
 
 def configure_logging() -> None:
+    from loguru import logger
+
     logger.remove()
     logger.add("translate_chunks.log", level="DEBUG", encoding="utf-8", rotation="10 MB", retention=3)
     logger.add(sys.stderr, level="ERROR")
@@ -231,6 +229,8 @@ def _make_watson(source: str, target: str) -> Translator:
 
 
 def _make_azure(source: str, target: str) -> Translator:
+    import requests
+
     def translate(text: str) -> str:
         import_optional("requests")
         endpoint = os.environ.get("AZURE_TRANSLATOR_ENDPOINT", "").strip()
@@ -289,6 +289,8 @@ def wait_for_request_slot(delay: float) -> None:
 
 
 def select_backend(requested: str | None, source: str, target: str) -> tuple[str, Translator]:
+    from loguru import logger
+
     candidates = [requested] if requested else FALLBACK_ORDER
     failures: list[str] = []
 
@@ -349,6 +351,8 @@ def split_chunks(text: str, chunk_size: int) -> list[str]:
 
 
 def load_results(path: Path, continue_mode: bool) -> dict[str, str]:
+    from loguru import logger
+
     if not continue_mode or not path.exists():
         return {}
 
@@ -366,6 +370,8 @@ def load_results(path: Path, continue_mode: bool) -> dict[str, str]:
 
 
 def atomic_save(path: Path, results: dict[str, str]) -> None:
+    from loguru import logger
+
     path.parent.mkdir(parents=True, exist_ok=True)
 
     fd, temporary_name = tempfile.mkstemp(prefix=f".{path.name}.", suffix=".tmp", dir=str(path.parent), text=True)
@@ -397,6 +403,8 @@ def append_failed(path: Path, index: int) -> None:
 def translate_with_retry(
     index: int, text: str, translator: Translator, delay: float, attempts: int = 3
 ) -> tuple[int, str]:
+    from loguru import logger
+
     last_error: Exception | None = None
 
     for attempt in range(1, attempts + 1):
@@ -456,6 +464,9 @@ def validate_args(args: argparse.Namespace) -> None:
 
 
 def run(args: argparse.Namespace) -> int:
+    from concurrent.futures import Future, ThreadPoolExecutor, as_completed
+    from loguru import logger
+
     validate_args(args)
 
     input_path = Path(args.input)
@@ -523,6 +534,8 @@ def run(args: argparse.Namespace) -> int:
 
 
 def main() -> int:
+    from loguru import logger
+
     configure_logging()
 
     try:

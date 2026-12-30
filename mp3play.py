@@ -1,10 +1,6 @@
 #!/data/data/com.termux/files/usr/bin/env python
 from __future__ import annotations
 import os
-from urllib.request import pathname2url
-
-import gi
-from gi.repository import Gst
 
 
 class PlaysoundException(Exception):
@@ -12,6 +8,10 @@ class PlaysoundException(Exception):
 
 
 def playsound(sound, block=True):
+    from urllib.request import pathname2url
+    import gi
+    from gi.repository import Gst
+
     if not block:
         raise NotImplementedError("block=False cannot be used on this platform yet")
 

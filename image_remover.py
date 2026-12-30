@@ -47,7 +47,6 @@ from __future__ import annotations
 import argparse
 from dataclasses import dataclass
 from fnmatch import fnmatchcase
-import multiprocessing as mp
 import os
 from pathlib import Path
 import re
@@ -303,6 +302,8 @@ def find_files(paths: list[str], extensions: tuple[str, ...]) -> list[Path]:
 
 
 def main() -> int:
+
+    import multiprocessing as mp
 
     parser = argparse.ArgumentParser(description="Remove images from documentation")
     subparsers = parser.add_subparsers(dest="mode", required=True)

@@ -39,16 +39,6 @@ import re
 import sys
 from typing import Dict, List, Optional, Sequence
 
-from nltk.corpus import stopwords
-from nltk.tokenize import sent_tokenize, word_tokenize
-from sumy.nlp.stemmers import Stemmer
-from sumy.nlp.tokenizers import Tokenizer
-from sumy.parsers.plaintext import PlaintextParser
-from sumy.summarizers.lex_rank import LexRankSummarizer
-from sumy.summarizers.lsa import LsaSummarizer
-from sumy.summarizers.text_rank import TextRankSummarizer
-from sumy.utils import get_stop_words
-
 
 def read_text(path: Path) -> str:
     return path.read_text(encoding="utf-8")
@@ -71,6 +61,8 @@ class NLTKFrequencySummarizer:
     VARIANTS = ("summa", "simple")
 
     def __init__(self, language: str = "english", variant: str = "summa") -> None:
+        from nltk.corpus import stopwords
+
         if variant not in self.VARIANTS:
             raise ValueError(f"Unknown nltk variant {variant!r}; choose one of {self.VARIANTS}")
 
@@ -124,9 +116,13 @@ class NLTKFrequencySummarizer:
 
     def _tokenize_sentences(self, text: str) -> list[str]:
 
+        from nltk.tokenize import sent_tokenize
+
         return [s.strip() for s in sent_tokenize(text) if len(s.split()) > 2]
 
     def _word_frequencies(self, sentences: Sequence[str]) -> dict[str, float]:
+
+        from nltk.tokenize import word_tokenize
 
         counter: Counter = Counter()
         total = 0
@@ -142,6 +138,8 @@ class NLTKFrequencySummarizer:
         return dict(counter)
 
     def _score_sentences(self, sentences: Sequence[str], freqs: dict[str, float]) -> dict[int, float]:
+
+        from nltk.tokenize import word_tokenize
 
         scores: dict[int, float] = {}
         for i, sentence in enumerate(sentences):
@@ -163,6 +161,14 @@ class NLTKFrequencySummarizer:
 
 
 def sumy_summarize(text: str, count: int = 5, method: str = "lexrank", language: str = "english") -> str:
+
+    from sumy.nlp.stemmers import Stemmer
+    from sumy.nlp.tokenizers import Tokenizer
+    from sumy.parsers.plaintext import PlaintextParser
+    from sumy.summarizers.lex_rank import LexRankSummarizer
+    from sumy.summarizers.lsa import LsaSummarizer
+    from sumy.summarizers.text_rank import TextRankSummarizer
+    from sumy.utils import get_stop_words
 
     parser = PlaintextParser.from_string(text, Tokenizer(language))
     stemmer = Stemmer(language)

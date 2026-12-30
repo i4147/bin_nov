@@ -36,7 +36,6 @@ TODO -p FIXME src/ --dry-run python textclean.py header --ext .py
 
 from __future__ import annotations
 import argparse
-from concurrent.futures import ThreadPoolExecutor
 from fnmatch import fnmatchcase
 import json
 import os
@@ -255,6 +254,8 @@ def cmd_invisible(args: argparse.Namespace) -> int:
 
 
 def cmd_pattern(args: argparse.Namespace) -> int:
+
+    from concurrent.futures import ThreadPoolExecutor
 
     if args.inline is not None:
         pattern = args.inline

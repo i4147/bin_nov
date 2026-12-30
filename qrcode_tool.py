@@ -35,11 +35,6 @@ from pathlib import Path
 import sys
 from typing import TYPE_CHECKING, Any
 
-import cv2
-from PIL import Image
-from pyzbar.pyzbar import decode
-import qrcode
-
 
 _RGLIB_SKIP_DIRS = {
     ".git",
@@ -109,6 +104,8 @@ class DecodedCode:
 
 
 def decode_with_pyzbar(image: object, qr_only: bool) -> list[DecodedCode] | None:
+    from pyzbar.pyzbar import decode
+
     try:
         pass
     except ImportError:
@@ -130,6 +127,8 @@ def decode_with_pyzbar(image: object, qr_only: bool) -> list[DecodedCode] | None
 
 
 def decode_with_opencv(path: Path) -> list[DecodedCode] | None:
+
+    import cv2
 
     try:
         pass
@@ -153,6 +152,8 @@ def decode_with_opencv(path: Path) -> list[DecodedCode] | None:
 
 
 def decode_image(path: Path, qr_only: bool) -> list[DecodedCode]:
+    from PIL import Image
+
     try:
         pass
     except ImportError:
@@ -219,6 +220,8 @@ def cmd_read(args: argparse.Namespace) -> int:
 
 
 def cmd_make(args: argparse.Namespace) -> int:
+
+    import qrcode
 
     try:
         pass

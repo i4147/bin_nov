@@ -4,7 +4,6 @@ import argparse
 from collections.abc import Iterable, Iterator
 from fnmatch import fnmatchcase
 import json
-import multiprocessing as mp
 import os
 from pathlib import Path
 import sys
@@ -14,7 +13,6 @@ from typing import Any
 from dh import is_binary
 import gcld3
 from langdetect import DetectorFactory, detect_langs
-import pycld2 as cld2
 
 
 _RGLIB_SKIP_DIRS = {
@@ -122,6 +120,8 @@ def detect_gcld3(text: str) -> str | None:
 
 
 def detect_pycld2(text: str) -> str | None:
+    import pycld2 as cld2
+
     try:
         _, _, details = cld2.detect(text)
         return details[0][1]
@@ -192,6 +192,8 @@ def process_file_sequential(path: Path, max_len: int) -> list[dict[str, Any]]:
 
 
 def process_file_per_line_parallel(path: Path, max_len: int, workers: int) -> list[dict[str, Any]]:
+    import multiprocessing as mp
+
     local: list[dict[str, Any]] = []
     lines = list(read_text_lines(path))
     if not lines:
@@ -217,6 +219,8 @@ def process_file_per_line_parallel(path: Path, max_len: int, workers: int) -> li
 
 
 def run_per_file(files: list[Path], workers: int, max_len: int):
+    import multiprocessing as mp
+
     with mp.Pool(processes=8) as ex:
         futures = {ex.apply_async(process_file_sequential, args=(f, max_len)): f for f in files}
         for fut in as_completed(futures):
@@ -230,6 +234,8 @@ def run_per_file(files: list[Path], workers: int, max_len: int):
 
 
 def run_per_line(files: list[Path], workers: int, max_len: int):
+    import multiprocessing as mp
+
     with mp.Pool(processes=8) as ex_files:
         futures = {ex_files.apply_async(process_file_per_line_parallel, args=(f, max_len, workers)): f for f in files}
         for fut in as_completed(futures):

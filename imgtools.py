@@ -33,7 +33,6 @@ preserved in the matching subcommand and can be overridden by flags.
 from __future__ import annotations
 import argparse
 import base64
-from concurrent.futures import ProcessPoolExecutor, ThreadPoolExecutor, as_completed
 from fnmatch import fnmatchcase
 import io
 import os
@@ -223,6 +222,8 @@ def parallel_map(
     use_threads: bool = False,
     desc: str = "Processing",
 ) -> list[Any]:
+    from concurrent.futures import ProcessPoolExecutor, ThreadPoolExecutor, as_completed
+
     if not items:
         return []
 
@@ -600,6 +601,8 @@ def _print_embed_result(stats: dict[str, Any]) -> None:
 
 
 def cmd_embed_optimize(args: argparse.Namespace) -> int:
+    from concurrent.futures import ThreadPoolExecutor, as_completed
+
     inputs = [Path(p) for p in args.inputs] if args.inputs else [Path.cwd()]
     files = collect_embed_files(inputs)
 

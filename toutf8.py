@@ -12,15 +12,11 @@ Logging via loguru.
 import argparse
 from collections.abc import Generator
 from fnmatch import fnmatchcase
-from multiprocessing import Pool
-from multiprocessing.pool import AsyncResult
 import os
 from pathlib import Path
 from typing import Final
 
-import chardet  # type: ignore[import-untyped]
 from dh import get_nobinary, is_binary  # type: ignore[import-untyped]
-from loguru import logger
 
 
 _RGLIB_SKIP_DIRS = {
@@ -90,6 +86,8 @@ ConvertResult = tuple[Path, bool, str]
 
 
 def detect_encoding(file_path: Path) -> str:
+    import chardet  # type: ignore[import-untyped]
+
     try:
         with file_path.open("rb") as f:
             raw_data: bytes = f.read(SAMPLE_SIZE)
@@ -122,6 +120,8 @@ def convert_file(file_path: Path) -> ConvertResult:
 
 
 def collect_files(paths: list[str]) -> Generator[Path, None, None]:
+    from loguru import logger
+
     for path_str in paths:
         path: Path = Path(path_str).resolve()
         if path.is_file():
@@ -135,6 +135,9 @@ def collect_files(paths: list[str]) -> Generator[Path, None, None]:
 
 
 def main() -> int:
+    from multiprocessing import Pool
+    from multiprocessing.pool import AsyncResult
+
     parser: argparse.ArgumentParser = argparse.ArgumentParser(
         description="Convert non-UTF8 files to UTF8 encoding (in-place)",
         formatter_class=argparse.RawDescriptionHelpFormatter,

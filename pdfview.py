@@ -6,7 +6,6 @@
 
 from __future__ import annotations
 import argparse
-from concurrent.futures import ProcessPoolExecutor
 from dataclasses import dataclass
 from fnmatch import fnmatchcase
 from io import StringIO
@@ -21,12 +20,7 @@ import textwrap
 import tty
 from typing import Iterable, Iterator, Sequence
 
-import fitz
 from loguru import logger
-from pdfminer.high_level import extract_text_to_fp
-from pdfminer.layout import LAParams
-from pdfminer.pdfpage import PDFPage
-from pypdf import PdfReader
 
 
 _RGLIB_SKIP_DIRS = {
@@ -286,6 +280,8 @@ def resolve_backend(requested: str) -> str:
 
 def page_count_pdfminer(path: Path) -> int:
 
+    from pdfminer.pdfpage import PDFPage
+
     with path.open("rb") as handle:
         count: int = sum(1 for _ in PDFPage.get_pages(handle))
     return count
@@ -293,11 +289,15 @@ def page_count_pdfminer(path: Path) -> int:
 
 def page_count_pypdf(path: Path) -> int:
 
+    from pypdf import PdfReader
+
     reader: PdfReader = PdfReader(str(path), strict=False)
     return len(reader.pages)
 
 
 def page_count_pymupdf(path: Path) -> int:
+
+    import fitz
 
     document = fitz.open(str(path))
     try:
@@ -338,6 +338,10 @@ def get_page_count(path: Path, backend: str) -> int:
 
 def extract_pdfminer_page(path: Path, page_number: int) -> str:
 
+    from pdfminer.high_level import extract_text_to_fp
+    from pdfminer.layout import LAParams
+    from pdfminer.pdfpage import PDFPage
+
     output: StringIO = StringIO()
 
     with path.open("rb") as handle:
@@ -349,12 +353,16 @@ def extract_pdfminer_page(path: Path, page_number: int) -> str:
 
 def extract_pypdf_page(path: Path, page_number: int) -> str:
 
+    from pypdf import PdfReader
+
     reader: PdfReader = PdfReader(str(path), strict=False)
     page = reader.pages[page_number - 1]
     return page.extract_text() or ""
 
 
 def extract_pymupdf_page(path: Path, page_number: int) -> str:
+
+    import fitz
 
     document = fitz.open(str(path))
     try:
@@ -549,6 +557,8 @@ def pager(parts: Sequence[ScreenPart]) -> None:
 
 
 def extract_file(path: Path, backend: str, workers: int) -> list[str]:
+    from concurrent.futures import ProcessPoolExecutor
+
     page_count: int = get_page_count(path, backend)
     logger.info("Extracting {} pages from {} with {}", page_count, path, backend)
 

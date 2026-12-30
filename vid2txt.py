@@ -4,10 +4,7 @@ from multiprocessing import Process, Queue, cpu_count
 from pathlib import Path
 import sys
 
-import cv2
 from dh import cprint
-from PIL import Image
-import pytesseract
 
 
 video = sys.argv[1]
@@ -15,6 +12,10 @@ txtfile = Path(video).with_suffix(".txt")
 
 
 def ocr_worker(q_in: Queue, q_out: Queue) -> None:
+    import cv2
+    from PIL import Image
+    import pytesseract
+
     while True:
         item = q_in.get()
         if item is None:
@@ -33,6 +34,8 @@ def ocr_worker(q_in: Queue, q_out: Queue) -> None:
 
 
 def main() -> None:
+    import cv2
+
     cap = cv2.VideoCapture(video)
     q_in = Queue(maxsize=cpu_count())
     q_out = Queue()

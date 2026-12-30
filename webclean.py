@@ -37,10 +37,8 @@ from pathlib import Path
 import re
 import sys
 from typing import Iterator, Optional
-import urllib.request
 
 import tree_sitter
-from tree_sitter import Language, Parser
 import tree_sitter_css as m
 import tree_sitter_html as m
 import tree_sitter_javascript as m
@@ -134,6 +132,8 @@ _PARSER_CACHE: dict[str, object] = {}
 
 
 def get_parser(lang: str, tsx: bool = False):
+    from tree_sitter import Language, Parser
+
     if lang == "tsx":
         lang, tsx = "ts", True
     key = f"{lang}:{int(tsx)}"
@@ -585,6 +585,8 @@ _RE_CSS_COMMENT_STR = re.compile(r"/\*.*?\*/", re.DOTALL)
 
 
 def _load_asset(src: str, base: Path) -> Optional[str]:
+    import urllib.request
+
     try:
         if src.startswith(("http://", "https://")):
             with urllib.request.urlopen(src, timeout=10) as r:

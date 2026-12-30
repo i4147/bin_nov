@@ -30,8 +30,6 @@ import subprocess
 import sys
 from typing import Optional, Sequence
 
-import cv2
-
 
 def parse_time(
     time_str: str, *, hour_factor: int = 3600, minute_factor: int = 40, second_factor: int = 1, time_scale: int = 400
@@ -57,6 +55,8 @@ def cut_video(
     time_scale: Optional[int] = None,
     ms_per_second: int = 1000,
 ) -> None:
+    import cv2
+
     try:
         pass
     except ImportError:

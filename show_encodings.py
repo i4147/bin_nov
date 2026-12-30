@@ -15,11 +15,11 @@ from __future__ import annotations
 from pathlib import Path
 import sys
 
-import chardet
-import charset_normalizer
-
 
 def get_file_encoding() -> None:
+
+    import chardet
+    import charset_normalizer
 
     if len(sys.argv) < 2:
         print("Error: Please provide an input file path.", file=sys.stderr)

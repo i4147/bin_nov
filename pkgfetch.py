@@ -17,7 +17,6 @@ chunked/ranged HTTP downloading for files above 5 MiB where supported.
 
 from __future__ import annotations
 import argparse
-from concurrent.futures import ThreadPoolExecutor, as_completed
 from dataclasses import dataclass, field
 import hashlib
 from html.parser import HTMLParser
@@ -27,20 +26,13 @@ from pathlib import Path
 import shutil
 import subprocess
 import sys
-import tarfile
 from typing import Any, Iterable, Iterator
 from urllib.parse import parse_qs, unquote, urljoin, urlparse
-import zipfile
 
 import httpx
-from loguru import logger
 from packaging.requirements import Requirement
-from packaging.specifiers import InvalidSpecifier, SpecifierSet
 from packaging.tags import Tag, compatible_tags, cpython_tags, generic_tags, interpreter_name, interpreter_version
-from packaging.utils import InvalidWheelFilename, canonicalize_name, parse_wheel_filename
 from packaging.version import InvalidVersion, Version
-import pycurl
-import requests
 
 
 __all__ = ["Link", "Package", "TargetPython", "PackageFinder", "download", "main"]
@@ -282,6 +274,9 @@ def source_filename_without_extension(filename: str) -> str:
 
 
 def requires_python_matches(requires_python: str, target_python: TargetPython) -> bool:
+    from loguru import logger
+    from packaging.specifiers import InvalidSpecifier, SpecifierSet
+
     try:
         specifier = SpecifierSet(requires_python)
     except InvalidSpecifier:
@@ -292,6 +287,8 @@ def requires_python_matches(requires_python: str, target_python: TargetPython) -
 
 
 def wheel_tag_priority(link: Link, priorities: dict[Tag, int]) -> int:
+    from packaging.utils import InvalidWheelFilename, parse_wheel_filename
+
     unsupported = len(priorities) + 1
 
     if not link.is_wheel:
@@ -315,6 +312,8 @@ def candidate_from_link(
     no_binary: bool,
     only_binary: bool,
 ) -> Package | None:
+    from packaging.utils import InvalidWheelFilename, canonicalize_name, parse_wheel_filename
+
     if link.is_wheel:
         if no_binary:
             return None
@@ -408,6 +407,8 @@ class PackageFinder:
         no_binary: bool = False,
         only_binary: bool = False,
     ) -> list[Package]:
+        from loguru import logger
+
         candidates: list[Package] = []
         seen_urls: set[str] = set()
 
@@ -443,6 +444,8 @@ class PackageFinder:
         return candidates
 
     def _collect_links(self, source_type: str, source_url: str, requirement: Requirement) -> list[Link]:
+        from packaging.utils import canonicalize_name
+
         if source_type == "index":
             package_url = urljoin(source_url.rstrip("/") + "/", canonicalize_name(requirement.name) + "/")
         else:
@@ -520,6 +523,8 @@ def calculate_file_hash(path: Path, algorithm: str) -> str:
 
 
 def verify_hashes(path: Path, hashes: dict[str, str]) -> bool:
+    from loguru import logger
+
     selected_hash = choose_hash(hashes)
 
     if selected_hash is None:
@@ -538,6 +543,10 @@ def verify_hashes(path: Path, hashes: dict[str, str]) -> bool:
 
 
 def verify_archive_integrity(path: Path) -> bool:
+    import tarfile
+    import zipfile
+    from loguru import logger
+
     filename = path.name.lower()
 
     try:
@@ -599,6 +608,8 @@ def download_httpx_single(client: httpx.Client, url: str, destination: Path) -> 
 
 
 def download_httpx_parallel(url: str, destination: Path, size: int, workers: int = DEFAULT_PARALLEL_WORKERS) -> None:
+    from concurrent.futures import ThreadPoolExecutor, as_completed
+
     workers = min(workers, max(2, (size + CHUNK_SIZE - 1) // CHUNK_SIZE))
     part_dir = destination.with_name(destination.name + ".parts")
 
@@ -659,6 +670,8 @@ def download_httpx_parallel(url: str, destination: Path, size: int, workers: int
 
 
 def download_requests(url: str, destination: Path) -> None:
+    import requests
+
     try:
         pass
     except ImportError as exc:
@@ -674,6 +687,8 @@ def download_requests(url: str, destination: Path) -> None:
 
 
 def download_pycurl(url: str, destination: Path) -> None:
+    import pycurl
+
     try:
         pass
     except ImportError as exc:
@@ -724,6 +739,8 @@ def download_aria2c(url: str, destination: Path) -> None:
 
 
 def download(link: Link, destination_dir: Path, *, backend: str = "httpx", client: httpx.Client | None = None) -> Path:
+    from loguru import logger
+
     destination_dir.mkdir(parents=True, exist_ok=True)
 
     if link.is_file:
@@ -898,11 +915,15 @@ def build_parser() -> argparse.ArgumentParser:
 
 
 def configure_logging(verbose: bool) -> None:
+    from loguru import logger
+
     logger.remove()
     logger.add(sys.stderr, level="DEBUG" if verbose else "INFO", format="<level>{level: <8}</level> {message}")
 
 
 def main(argv: list[str] | None = None) -> int:
+    from loguru import logger
+
     args = build_parser().parse_args(argv)
     configure_logging(args.verbose)
 

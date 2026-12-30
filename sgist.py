@@ -1,11 +1,7 @@
 #!/data/data/com.termux/files/usr/bin/env python
 from __future__ import annotations
 import argparse
-import multiprocessing as mp
 import os
-
-from loguru import logger
-import requests
 
 
 API_URL: str = "https://api.github.com/gists/public"
@@ -16,6 +12,9 @@ if TOKEN:
 
 
 def fetch_page(job: tuple[int, int]) -> list[dict]:
+
+    from loguru import logger
+    import requests
 
     page, per_page = job
     try:
@@ -39,6 +38,9 @@ def matches(gist: dict, terms: list[str], language: str | None) -> bool:
 
 
 def main() -> None:
+
+    import multiprocessing as mp
+    from loguru import logger
 
     parser = argparse.ArgumentParser(description="Search public GitHub gists by keyword")
     parser.add_argument("query", nargs="+", help="Terms that must all appear in the description or filenames")

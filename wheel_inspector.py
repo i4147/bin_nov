@@ -4,9 +4,6 @@ import argparse
 from fnmatch import fnmatchcase
 import os
 from pathlib import Path
-import zipfile
-
-from loguru import logger
 
 
 _RGLIB_SKIP_DIRS = {
@@ -78,6 +75,8 @@ class WheelInspector:
             print(f"[INSPECT] {message}")
 
     def inspect_wheel(self, wheel_path: Path) -> dict:
+        import zipfile
+
         if not wheel_path.exists():
             return {"error": f"File not found: {wheel_path}"}
         try:
@@ -112,6 +111,8 @@ class WheelInspector:
             return {"error": str(e)}
 
     def validate_wheel(self, wheel_path: Path) -> tuple[bool, list[str]]:
+        import zipfile
+
         issues = []
         try:
             with zipfile.ZipFile(wheel_path, "r") as zf:
@@ -145,6 +146,8 @@ class WheelInspector:
         return results
 
     def print_inspection(self, wheel_path: Path) -> None:
+        from loguru import logger
+
         info = self.inspect_wheel(wheel_path)
         if "error" in info:
             print(f"Error: {info['error']}")

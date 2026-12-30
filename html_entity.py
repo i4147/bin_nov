@@ -1,6 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
 from __future__ import annotations
-import multiprocessing as mp
 from pathlib import Path
 import re
 import sys
@@ -58,6 +57,8 @@ def process_file(path: Path) -> tuple[Path, bool, str]:
 
 
 def main() -> None:
+    import multiprocessing as mp
+
     cwd = Path.cwd().resolve()
     args = sys.argv[1:]
     files = [Path(p) for p in args] if args else get_nobinary(cwd)

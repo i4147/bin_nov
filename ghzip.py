@@ -34,12 +34,6 @@ import subprocess
 import sys
 from typing import Optional, Tuple
 from urllib.parse import urlparse
-import urllib.request
-
-from dotenv import load_dotenv
-from dulwich import porcelain
-from git import Repo
-from github import Github
 
 
 CURRENT_DIR = Path.cwd()
@@ -49,6 +43,8 @@ SIZE_THRESHOLD = 5 * 1024 * 1024
 
 
 def load_env_token() -> Optional[str]:
+    from dotenv import load_dotenv
+
     token = os.environ.get("GITHUB_TOKEN")
     if token:
         return token
@@ -189,6 +185,9 @@ def download_zip_subprocess(owner: str, repo: str, branch: str, out_path: Path, 
 
 
 def download_zip_pygithub(owner: str, repo: str, branch: str, out_path: Path, token: Optional[str]) -> bool:
+    import urllib.request
+    from github import Github
+
     try:
         pass
     except Exception:
@@ -209,6 +208,8 @@ def download_zip_pygithub(owner: str, repo: str, branch: str, out_path: Path, to
 
 
 def download_zip_gitpython(owner: str, repo: str, branch: str, out_path: Path, token: Optional[str]) -> bool:
+    from git import Repo
+
     try:
         pass
     except Exception:
@@ -226,6 +227,8 @@ def download_zip_gitpython(owner: str, repo: str, branch: str, out_path: Path, t
 
 
 def download_zip_dulwich(owner: str, repo: str, branch: str, out_path: Path, token: Optional[str]) -> bool:
+    from dulwich import porcelain
+
     try:
         pass
     except Exception:

@@ -20,7 +20,6 @@ Command-line script:
 from __future__ import annotations
 import argparse
 import ast
-import concurrent.futures as cf
 from fnmatch import fnmatchcase
 import json
 import os
@@ -211,6 +210,8 @@ def process_one(py_file: Path, out_dir: Path, remove: bool) -> tuple[Path, Path 
 
 
 def process(root: Path, out_dir: Path, json_out: bool, remove: bool, workers: int = MAX_WORKERS) -> None:
+
+    import concurrent.futures as cf
 
     if sys.version_info < (3, 14):
         sys.exit("Error: This script requires Python 3.14 or newer (InterpreterPoolExecutor).")

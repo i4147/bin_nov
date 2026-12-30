@@ -15,15 +15,10 @@ from __future__ import annotations
 import argparse
 from dataclasses import dataclass, field
 from fnmatch import fnmatchcase
-import multiprocessing
 import os
 from pathlib import Path
 import re
 import sys
-import zipfile
-
-from fontTools.ttLib import TTFont
-from loguru import logger
 
 
 _RGLIB_SKIP_DIRS = {
@@ -112,6 +107,8 @@ class APKFontExtractor:
         print("Initialized APKFontExtractor output_dir={} workers={}", self.output_dir, WORKERS)
 
     def _find_apk_files(self, paths: list[Path]) -> list[Path]:
+        from loguru import logger
+
         apk_files: list[Path] = []
         for path in paths:
             if path.is_file() and path.suffix.lower() == ".apk":
@@ -125,6 +122,9 @@ class APKFontExtractor:
         return apk_files
 
     def _extract_fonts_from_apk(self, apk_path: Path) -> list[tuple[Path, bytes, str]]:
+        import zipfile
+        from loguru import logger
+
         fonts: list[tuple[Path, bytes, str]] = []
         try:
             with zipfile.ZipFile(apk_path, "r") as zip_ref:
@@ -146,6 +146,9 @@ class APKFontExtractor:
         return fonts
 
     def _get_font_metadata(self, font_data: bytes) -> FontInfo | None:
+        from fontTools.ttLib import TTFont
+        from loguru import logger
+
         font: TTFont | None = None
         try:
             font = TTFont(io=None, fontData=font_data)  # type: ignore[arg-type]
@@ -259,6 +262,8 @@ class APKFontExtractor:
         return key in self.processed_fonts
 
     def _save_font(self, font_data: bytes, filename: str, source_apk: Path) -> Path | None:
+        from loguru import logger
+
         final_filename = self._handle_duplicate_filename(filename, source_apk, font_data)
         output_path = self.output_dir / final_filename
         try:
@@ -293,6 +298,9 @@ class APKFontExtractor:
         return extracted_count
 
     def process(self, input_paths: list[Path] | None = None) -> int:
+        import multiprocessing
+        from loguru import logger
+
         if input_paths is None:
             input_paths = [Path.cwd()]
         else:
@@ -355,6 +363,8 @@ Examples:
 
 
 def main() -> int:
+    from loguru import logger
+
     args = parse_arguments()
 
     if args.verbose:

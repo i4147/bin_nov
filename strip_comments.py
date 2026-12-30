@@ -24,7 +24,6 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from fnmatch import fnmatchcase
 import io
-from multiprocessing import Pool
 import os
 from pathlib import Path
 import re
@@ -34,7 +33,6 @@ import tokenize
 from typing import Final
 
 from dh import fsz
-from loguru import logger
 
 
 _RGLIB_SKIP_DIRS = {
@@ -547,6 +545,8 @@ _EXT_ICON: Final[dict[str, str]] = {
 
 
 def print_header(active_exts: set[str]) -> None:
+    from loguru import logger
+
     exts_str = "  ".join(sorted(active_exts))
     logger.opt(colors=True).info("")
     logger.opt(colors=True).info(_c("  strip_comments ", BOLD, CYAN) + _c(f"targeting: {exts_str}", DIM))
@@ -554,6 +554,8 @@ def print_header(active_exts: set[str]) -> None:
 
 
 def print_file_result(r: FileResult) -> None:
+    from loguru import logger
+
     icon = _EXT_ICON.get(Path(r.rel).suffix.lower(), "📄")
     if r.error:
         status = _c(" ERROR ", BOLD, RED)
@@ -573,6 +575,8 @@ def print_file_result(r: FileResult) -> None:
 
 
 def print_summary(results: list[FileResult], elapsed: float) -> None:
+    from loguru import logger
+
     total = len(results)
     changed = sum(1 for r in results if r.changed)
     clean = sum(1 for r in results if not r.changed and (not r.error))
@@ -617,6 +621,8 @@ def build_parser() -> argparse.ArgumentParser:
 
 
 def collect_files(dirs: list[str], active_exts: set[str]) -> list[Path]:
+    from loguru import logger
+
     files: list[Path] = []
     seen: set[Path] = set()
     for d in dirs:
@@ -633,6 +639,9 @@ def collect_files(dirs: list[str], active_exts: set[str]) -> list[Path]:
 
 
 def main() -> int:
+
+    from multiprocessing import Pool
+    from loguru import logger
 
     parser = build_parser()
     args = parser.parse_args()

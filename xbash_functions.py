@@ -32,7 +32,6 @@ from __future__ import annotations
 import argparse
 from collections.abc import Iterable, Iterator
 import contextlib
-from multiprocessing import Pool
 import os
 from pathlib import Path
 import re
@@ -40,7 +39,6 @@ import sys
 from typing import Final, Protocol
 
 from fastwalk import walk_files
-from loguru import logger
 
 
 EXCLUDED_SUFFIXES: Final[frozenset[str]] = frozenset({
@@ -106,6 +104,8 @@ class _PrintLogger:
 
 
 def make_logger(use_loguru: bool, verbose: bool) -> _LoggerProtocol:
+    from loguru import logger
+
     if use_loguru:
         try:
             pass
@@ -348,6 +348,8 @@ def _process_one(task: tuple[Path, Path, bool, bool, bool, bool]) -> tuple[Path,
 
 
 def _process_scripts(scripts: list[Path], args: argparse.Namespace, log: _LoggerProtocol) -> int:
+    from multiprocessing import Pool
+
     use_extension = not args.no_extension
     add_header = not args.no_header
     chmod_files = not args.no_chmod

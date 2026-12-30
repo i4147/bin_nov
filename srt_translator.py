@@ -12,15 +12,12 @@ English file -> <stem>_fa.srt (Persian) Persian file -> <stem>_en.srt
 import argparse
 import asyncio
 from fnmatch import fnmatchcase
-import inspect
 import os
 from pathlib import Path
 import re
 import sys
 
-from googletrans import Translator
 from rich.console import Console
-from rich.progress import BarColumn, DownloadColumn, Progress, TextColumn, TimeRemainingColumn, TransferSpeedColumn
 
 
 _RGLIB_SKIP_DIRS = {
@@ -139,6 +136,8 @@ def atomic_write(path: Path, content: str):
 # ----------------------------------------------------------------------
 async def _maybe_await(value):
     """googletrans versions differ on sync/async; handle both."""
+    import inspect
+
     return await value if inspect.isawaitable(value) else value
 
 
@@ -241,6 +240,9 @@ def collect_files(root, recursive):
 
 
 async def run(args):
+    from googletrans import Translator
+    from rich.progress import BarColumn, DownloadColumn, Progress, TextColumn, TimeRemainingColumn, TransferSpeedColumn
+
     files = collect_files(args.dir, args.recursive)
     if not files:
         console.print(f"[yellow]No .srt files found in {Path(args.dir).resolve()}")

@@ -1,15 +1,11 @@
 #!/data/data/com.termux/files/usr/bin/env python
 from __future__ import annotations
-from importlib import metadata
 from io import BytesIO
 import json
-import multiprocessing as mp
 from operator import itemgetter
 from pathlib import Path
 import re
 import sysconfig
-
-import pycurl
 
 
 def _normalize_name(name: str) -> str:
@@ -17,6 +13,8 @@ def _normalize_name(name: str) -> str:
 
 
 def get_installed_packages() -> dict[str, str]:
+    from importlib import metadata
+
     packages = {}
     for distribution in metadata.distributions():
         name = distribution.metadata.get("Name")
@@ -28,6 +26,8 @@ def get_installed_packages() -> dict[str, str]:
 
 
 def get_latest_version(pkg_info):
+    import pycurl
+
     pkg_name, current_version = pkg_info
     url = f"https://pypi.org/pypi/{pkg_name}/json"
     try:
@@ -67,6 +67,8 @@ def compare_versions(pkg_version_tuple):
 
 
 def main():
+    import multiprocessing as mp
+
     print("Getting installed packages...")
     installed_packages = get_installed_packages()
     if not installed_packages:

@@ -2,7 +2,6 @@
 from __future__ import annotations
 from datetime import datetime
 from fnmatch import fnmatchcase
-from multiprocessing import Pool
 import os
 from pathlib import Path
 import sys
@@ -83,6 +82,8 @@ def check_file_age(path):
 
 
 def main():
+    from multiprocessing import Pool
+
     global n_minutes
     if len(sys.argv) < 2:
         print("Usage: python script.py <minutes>")

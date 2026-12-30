@@ -13,12 +13,12 @@ original .whl is preserved.
 """
 
 from pathlib import Path
-from zipfile import BadZipFile, ZipFile
-
-from loguru import logger
 
 
 def process_wheels(directory: Path = Path(".")) -> None:
+
+    from zipfile import BadZipFile, ZipFile
+    from loguru import logger
 
     wheel_files = list(directory.glob("*.whl"))
 

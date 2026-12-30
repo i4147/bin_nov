@@ -34,7 +34,6 @@ import importlib.util
 from importlib.util import find_spec
 import keyword
 import multiprocessing
-from multiprocessing import Pool, cpu_count
 import os
 from pathlib import Path
 import random
@@ -44,10 +43,6 @@ import textwrap
 import traceback
 from typing import Any, Iterable, Iterator
 
-from loguru import logger
-from rapidfuzz import fuzz
-from tree_sitter import Language, Parser
-import tree_sitter_python as tsp
 import tspack
 
 
@@ -422,6 +417,8 @@ STDLIB_MEMBER_MAP: dict[str, set[str]] = {
 
 
 def _make_logger():
+    from loguru import logger
+
     logger.remove()
     logger.add(sys.stderr, level="INFO", format="{message}")
     return logger
@@ -612,6 +609,8 @@ def _worker_check_missing(args: tuple[Path, str]) -> tuple[Path, list[str]]:
 
 
 def cmd_check_missing(ns: argparse.Namespace) -> int:
+    from multiprocessing import Pool
+
     root: Path = ns.directory.resolve()
     if not root.is_dir():
         LOG.error(f"Not a directory: {root}")
@@ -848,6 +847,10 @@ def _should_skip(path: Path) -> bool:
 
 
 def cmd_find_py2(ns: argparse.Namespace) -> int:
+    from rapidfuzz import fuzz
+    from tree_sitter import Language, Parser
+    import tree_sitter_python as tsp
+
     try:
         try:
             parser = tspack.get_parser("python")
@@ -997,6 +1000,8 @@ def cmd_transform(ns: argparse.Namespace) -> int:
 
 
 def build_parser() -> argparse.ArgumentParser:
+    from multiprocessing import cpu_count
+
     p = argparse.ArgumentParser(
         prog="import_tools.py",
         description="Unified Python import hygiene toolkit.",

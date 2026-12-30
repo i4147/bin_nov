@@ -7,7 +7,6 @@ parent folder.
 
 import ast
 from fnmatch import fnmatchcase
-from multiprocessing import Pool, cpu_count
 import os
 from pathlib import Path
 import shutil
@@ -113,6 +112,8 @@ def process_file(file_path: Path) -> tuple[Path, Path] | None:
 
 
 def main(root: str = "."):
+    from multiprocessing import Pool, cpu_count
+
     root_path = Path(root).resolve()
     print(f"Scanning: {root_path}")
 

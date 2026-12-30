@@ -2,7 +2,6 @@
 import argparse
 from fnmatch import fnmatchcase
 import io
-import multiprocessing as mp
 import os
 import pathlib
 from pathlib import Path
@@ -181,6 +180,8 @@ def check_and_fix_file(args):
 
 
 def main():
+    import multiprocessing as mp
+
     parser = argparse.ArgumentParser(
         description="Recursively find and fix 'invalid escape sequence' SyntaxWarnings in Python code."
     )

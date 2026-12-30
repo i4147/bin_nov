@@ -12,8 +12,6 @@ from pathlib import Path
 import stat
 import sys
 
-import sh
-
 
 COMPILERS = {
     ".c": ("clang", ("clang", "gcc")),
@@ -24,6 +22,8 @@ COMPILERS = {
 
 
 def _pick_compiler(candidates):
+    import sh
+
     for c in candidates:
         if sh.which(c):
             return c
@@ -31,6 +31,8 @@ def _pick_compiler(candidates):
 
 
 def cpp_run(*args):
+    import sh
+
     if not args:
         print("Usage: cpprun <file.c|file.cpp|file.cc> [args...]")
         return 1

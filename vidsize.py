@@ -8,7 +8,6 @@ Report the size of videos behind direct links, web pages and HLS playlists.
 
 from __future__ import annotations
 import argparse
-from concurrent.futures import ThreadPoolExecutor, as_completed
 import contextlib
 from datetime import datetime, timezone
 import json
@@ -206,6 +205,8 @@ def parse_media_playlist(text: str, base_url: str) -> tuple[list[str], float, bo
 
 
 def sum_sizes(urls: list, timeout: float, workers: int = 16):
+
+    from concurrent.futures import ThreadPoolExecutor, as_completed
 
     total, ok, unknown = 0, 0, 0
 

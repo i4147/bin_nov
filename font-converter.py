@@ -15,7 +15,6 @@ from functools import partial
 from pathlib import Path
 
 from dh import cprint, get_files, mpf, unique_path
-from fontTools.pens.ttGlyphPen import TTGlyphPen
 from fontTools.ttLib import TTFont, newTable
 
 
@@ -26,6 +25,8 @@ TARGETS: list[str] = ["woff", "woff2", "ttf"]
 
 def outlines_to_truetype(font: TTFont) -> None:
     """Rebuild CFF/CFF2 outlines as TrueType quadratic glyf outlines."""
+
+    from fontTools.pens.ttGlyphPen import TTGlyphPen
 
     glyph_order = font.getGlyphOrder()
     glyph_set = font.getGlyphSet()

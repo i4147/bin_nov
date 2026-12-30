@@ -3,11 +3,11 @@ from __future__ import annotations
 import os
 from pathlib import Path
 
-from dotenv import load_dotenv
-import requests
-
 
 def search_python_repos():
+    from dotenv import load_dotenv
+    import requests
+
     load_dotenv(Path.home() / ".env")
     token = os.getenv("GITHUB_TOKEN")
     headers = {"Authorization": f"Bearer {token}"}

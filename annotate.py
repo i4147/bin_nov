@@ -26,7 +26,6 @@ import ast
 from dataclasses import dataclass, field
 import difflib
 from fnmatch import fnmatchcase
-import multiprocessing as mp
 import os
 from pathlib import Path
 import re
@@ -38,10 +37,6 @@ import tempfile
 from typing import Optional
 
 import libcst as cst
-from libcst.codemod import CodemodContext
-from libcst.codemod.visitors import ApplyTypeAnnotationsVisitor
-from tree_sitter import Parser
-from tree_sitter_languages import get_language
 import tspack
 
 
@@ -142,6 +137,9 @@ def sanitize_stub_cst(stub_cst: cst.Module) -> cst.Module:
 def apply_type_annotations(
     source_code: str, stub_code: str, overwrite_existing: bool = True, use_future_annotations: bool = False
 ) -> str:
+    from libcst.codemod import CodemodContext
+    from libcst.codemod.visitors import ApplyTypeAnnotationsVisitor
+
     try:
         source_cst = cst.parse_module(source_code)
     except Exception as e:
@@ -171,6 +169,9 @@ _TS_PARSER_FACTORY = None  # type: ignore[var-annotated]
 
 
 def _ensure_tree_sitter() -> None:
+    from tree_sitter import Parser
+    from tree_sitter_languages import get_language
+
     global _PY_LANGUAGE, _TS_PARSER_FACTORY
     if _PY_LANGUAGE is not None:
         return
@@ -605,6 +606,8 @@ def build_parser() -> argparse.ArgumentParser:
 
 
 def main(argv: Optional[list[str]] = None) -> int:
+    import multiprocessing as mp
+
     parser = build_parser()
     args = parser.parse_args(argv)
 

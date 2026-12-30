@@ -11,14 +11,9 @@ Logging via loguru.
 """
 
 import json
-from multiprocessing import Pool
-from multiprocessing.pool import AsyncResult
 from pathlib import Path
 import time
 from typing import Final, TypedDict
-
-from deep_translator import GoogleTranslator  # type: ignore[import-untyped]
-from loguru import logger
 
 
 CHUNK_SIZE: Final[int] = 4500
@@ -39,6 +34,8 @@ Chunk = tuple[int, int, str]
 
 
 def chunk_file(file_path: Path, chunk_size: int = CHUNK_SIZE) -> list[Chunk]:
+    from loguru import logger
+
     chunks: list[Chunk] = []
     current_chunk: list[str] = []
     current_size: int = 0
@@ -65,6 +62,9 @@ def chunk_file(file_path: Path, chunk_size: int = CHUNK_SIZE) -> list[Chunk]:
 
 
 def translate_chunk(chunk_data: Chunk, chunk_index: int, total_chunks: int) -> TranslationResult | None:
+    from deep_translator import GoogleTranslator  # type: ignore[import-untyped]
+    from loguru import logger
+
     start_line, end_line, text = chunk_data
 
     if chunk_index > 0:
@@ -88,6 +88,10 @@ def translate_chunk(chunk_data: Chunk, chunk_index: int, total_chunks: int) -> T
 
 
 def main() -> None:
+    from multiprocessing import Pool
+    from multiprocessing.pool import AsyncResult
+    from loguru import logger
+
     if not INPUT_FILE.exists():
         logger.error(f"Input file {INPUT_FILE} not found.")
         return

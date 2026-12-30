@@ -9,13 +9,11 @@ import os
 import subprocess
 import sys
 
-import regex as re
-import requests
-from tqdm import tqdm
-
 
 def get_repo_size(repo_url):
     """Get repository size in MB using GitHub API."""
+    import requests
+
     if not repo_url.startswith(("http://", "https://")):
         repo_url = f"https://github.com/{repo_url}"
     api_url = repo_url.replace("github.com", "api.github.com/repos", 1)
@@ -31,6 +29,9 @@ def get_repo_size(repo_url):
 
 def clone_repo(repo, branch="main"):
     """Clone repository with detailed progress output."""
+    import regex as re
+    from tqdm import tqdm
+
     if not repo.startswith(("http://", "https://")):
         repo = f"https://github.com/{repo}"
     cmd = ["git", "clone", "--depth", "1", "--single-branch", "--branch", branch, repo, "--progress"]

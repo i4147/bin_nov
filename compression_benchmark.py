@@ -18,11 +18,9 @@ import lzma
 from pathlib import Path
 import shutil
 import sys
-import tarfile
 import tempfile
 import time
 from typing import Any, Callable, Optional
-import zipfile
 
 from dh import fsz
 
@@ -76,6 +74,8 @@ Compressor = Callable[[Path, Path, Optional[int]], None]
 
 def make_tar(src_dir: Path, tar_path: Path) -> None:
 
+    import tarfile
+
     with tarfile.open(tar_path, "w") as tar:
         tar.add(src_dir, arcname=src_dir.name)
 
@@ -112,6 +112,8 @@ def compress_lzma(src: Path, dst: Path, level: Optional[int]) -> None:
 
 
 def compress_zip(src: Path, dst: Path, level: Optional[int]) -> None:
+
+    import zipfile
 
     lv = 9 if level is None else level
     with zipfile.ZipFile(dst, "w", zipfile.ZIP_DEFLATED, compresslevel=lv) as zf:

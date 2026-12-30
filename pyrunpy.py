@@ -21,16 +21,12 @@ import argparse
 from dataclasses import dataclass, field
 from enum import Enum
 from fnmatch import fnmatchcase
-from multiprocessing import Pool
-from multiprocessing.pool import AsyncResult
 import os
 from pathlib import Path
 import subprocess
 import sys
 import time
 from typing import Final
-
-from loguru import logger
 
 
 _RGLIB_SKIP_DIRS = {
@@ -190,6 +186,8 @@ def run_file(path: Path, timeout: float) -> FileResult:
 
 
 def _log_result(result: FileResult, verbose: bool) -> None:
+    from loguru import logger
+
     if result.outcome is Outcome.SUCCESS:
         if verbose:
             logger.success(f"OK   {result.path} ({result.duration:.2f}s)")
@@ -233,6 +231,10 @@ def _build_parser() -> argparse.ArgumentParser:
 
 
 def main(argv: list[str] | None = None) -> int:
+    from multiprocessing import Pool
+    from multiprocessing.pool import AsyncResult
+    from loguru import logger
+
     parser = _build_parser()
     args = parser.parse_args(argv)
 

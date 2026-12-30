@@ -3,13 +3,10 @@ from argparse import ArgumentParser, RawDescriptionHelpFormatter
 import ast
 from dataclasses import dataclass, field
 from fnmatch import fnmatchcase
-from multiprocessing import Pool
 import os
 from pathlib import Path
 import re
 import sys
-import tarfile
-import zipfile
 
 
 _RGLIB_SKIP_DIRS = {
@@ -243,6 +240,8 @@ def process_py_file(path):
 
 
 def extract_py_files_from_wheel(wheel_path):
+    import zipfile
+
     result = {}
     try:
         with zipfile.ZipFile(wheel_path, "r") as whl:
@@ -260,6 +259,8 @@ def extract_py_files_from_wheel(wheel_path):
 
 
 def extract_py_files_from_tar_zst(archive_path):
+    import tarfile
+
     result = {}
     try:
         if HAS_ZSTD:
@@ -487,6 +488,8 @@ def print_report(reports, use_color=True, verbose=False, dry_run=False, autofix=
 
 
 def main():
+    from multiprocessing import Pool
+
     parser = ArgumentParser(
         description="Detect and optionally remove unused imports from Python files.",
         formatter_class=RawDescriptionHelpFormatter,

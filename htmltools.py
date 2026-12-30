@@ -24,7 +24,6 @@ from fnmatch import fnmatchcase
 import hashlib
 from io import BytesIO
 import mimetypes
-from multiprocessing import Pool
 import os
 from pathlib import Path
 import re
@@ -35,7 +34,6 @@ from urllib.parse import unquote, urldefrag, urljoin, urlparse
 
 from bs4 import BeautifulSoup, Tag
 from loguru import logger
-import requests
 
 
 _RGLIB_SKIP_DIRS = {
@@ -182,6 +180,8 @@ def discover_html(root: Path, recursive: bool = True) -> list[Path]:
 
 
 def fetch_remote(url: str, timeout: int) -> bytes | None:
+    import requests
+
     if url.startswith("//"):
         url = "https:" + url
     try:
@@ -477,6 +477,8 @@ def _inline_dispatch(args: tuple[Path, int]) -> dict[str, Any]:
 
 
 def cmd_inline(args: argparse.Namespace) -> int:
+    from multiprocessing import Pool
+
     files: list[Path] = []
     for raw in args.paths:
         p = Path(raw)
@@ -752,6 +754,8 @@ def _collect_remote_urls(html_path: Path) -> set[str]:
 def _download_remote_batch(
     urls: Iterable[str], timeout: int, max_size: int, prompt: bool
 ) -> dict[str, tuple[bytes, str]]:
+    import requests
+
     cache: dict[str, tuple[bytes, str]] = {}
     for url in sorted(set(urls)):
         if is_image_url(url):
@@ -904,6 +908,8 @@ def _process_standalone_html(html_str: str) -> bool:
 
 
 def cmd_standalone(args: argparse.Namespace) -> int:
+    from multiprocessing import Pool
+
     paths = [Path(p).resolve() for p in (args.paths or ["."])]
     files: set[Path] = set()
     for p in paths:

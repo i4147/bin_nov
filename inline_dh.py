@@ -39,7 +39,6 @@ import argparse
 import ast
 import importlib
 import importlib.util
-import inspect
 from pathlib import Path
 import sys
 import textwrap
@@ -64,6 +63,8 @@ def find_pkg_source(pkg_name: str) -> Path:
 
 
 def read_module_source(pkg_name: str, submodule: str | None = None) -> tuple[str, Path]:
+    import inspect
+
     full = pkg_name if not submodule else f"{pkg_name}.{submodule}"
     spec = importlib.util.find_spec(full)
     if spec is None:

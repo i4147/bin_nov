@@ -1,14 +1,10 @@
 #!/data/data/com.termux/files/usr/bin/env python
 from datetime import datetime
-import importlib.metadata
 import json
 from pathlib import Path
 import signal
 import sys
 import time
-
-from packaging import version
-import requests
 
 
 class PackageUpdateChecker:
@@ -49,6 +45,8 @@ class PackageUpdateChecker:
             print(f"⚠️  Error saving state: {e}")
 
     def get_installed_packages(self) -> dict[str, str]:
+        import importlib.metadata
+
         packages = {}
         try:
             for dist in importlib.metadata.distributions():
@@ -61,6 +59,8 @@ class PackageUpdateChecker:
         return packages
 
     def get_latest_version(self, package_name: str) -> dict | None:
+        import requests
+
         names_to_try = [package_name, package_name.replace("_", "-")]
         for name in names_to_try:
             url = f"https://pypi.org/pypi/{name}/json"
@@ -109,6 +109,8 @@ class PackageUpdateChecker:
             print(f"⚠️  Error writing to text file: {e}")
 
     def check_updates(self):
+        from packaging import version
+
         print("🔍 Checking installed packages...")
         installed_packages = self.get_installed_packages()
         print(f"📦 Found {len(installed_packages)} installed packages")

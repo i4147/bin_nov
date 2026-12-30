@@ -6,8 +6,6 @@ from re import sub as re_sub
 import subprocess
 import sys
 
-import importlib_metadata
-
 
 def _normalize_name(name: str) -> str:
 
@@ -15,6 +13,8 @@ def _normalize_name(name: str) -> str:
 
 
 def get_installed_python_packages() -> list[tuple[str, str]]:
+    import importlib_metadata
+
     pkgs = []
     for d in importlib_metadata.distributions():
         pkgname = d.metadata.get("Name")

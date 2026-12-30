@@ -25,17 +25,8 @@ from html.parser import HTMLParser
 import os
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, Callable, Iterable
-from xml.etree import ElementTree as ET
 
-from bs4 import BeautifulSoup
 from dh import atomic_write
-import html5lib
-from loguru import logger
-from lxml import (
-    etree,
-    html as lxml_html,
-)
-from tidylib import tidy_document
 
 
 _RGLIB_SKIP_DIRS = {
@@ -244,6 +235,11 @@ def backend_html_parser(raw: str) -> tuple[str, list[str]]:
 
 def backend_lxml(raw: str):
 
+    from lxml import (
+        etree,
+        html as lxml_html,
+    )
+
     errors = []
     try:
         doc = lxml_html.fromstring(raw)
@@ -256,6 +252,9 @@ def backend_lxml(raw: str):
 
 
 def backend_html5lib(raw: str):
+
+    from xml.etree import ElementTree as ET
+    import html5lib
 
     errors = []
     try:
@@ -271,6 +270,8 @@ def backend_html5lib(raw: str):
 
 def backend_beautifulsoup(raw: str):
 
+    from bs4 import BeautifulSoup
+
     errors = []
     try:
         soup = BeautifulSoup(raw, "html.parser")
@@ -283,6 +284,8 @@ def backend_beautifulsoup(raw: str):
 
 
 def backend_tidy(raw: str):
+
+    from tidylib import tidy_document
 
     options = {
         "output-xhtml": 0,
@@ -312,6 +315,8 @@ BACKENDS: dict[str, Any] = {
 
 
 def process_file(path: Path, backend_fn: Callable[..., Any]) -> str:
+
+    from loguru import logger
 
     try:
         raw = path.read_text(encoding="utf-8")
@@ -356,6 +361,8 @@ def process_file(path: Path, backend_fn: Callable[..., Any]) -> str:
 
 
 def main() -> None:
+
+    from loguru import logger
 
     ap = argparse.ArgumentParser()
     ap.add_argument("-b", "--backend", choices=sorted(BACKENDS), default="html.parser")

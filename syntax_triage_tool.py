@@ -9,7 +9,6 @@ from __future__ import annotations
 import argparse
 import ast
 from collections.abc import Sequence
-from concurrent.futures import ProcessPoolExecutor, as_completed
 from fnmatch import fnmatchcase
 import os
 from pathlib import Path
@@ -18,8 +17,6 @@ import subprocess
 from typing import TYPE_CHECKING, Any
 
 from dh import SKIP_DIRS
-from tree_sitter import Language, Parser
-import tree_sitter_lua
 import tspack
 
 
@@ -116,6 +113,9 @@ def check_python_black(path: Path) -> tuple[Path, bool, str]:
 
 def check_lua(path: Path) -> tuple[Path, bool, str]:
     """Return (path, ok, detail) using tree-sitter-lua."""
+    from tree_sitter import Language, Parser
+    import tree_sitter_lua
+
     try:
         parser = tspack.get_parser("lua")
     except (ImportError, LookupError):
@@ -163,6 +163,8 @@ def destination_for(path: Path, ok: bool, args: argparse.Namespace) -> Path | No
 
 def cmd_triage(args: argparse.Namespace) -> int:
     """Run the ``triage`` subcommand."""
+
+    from concurrent.futures import ProcessPoolExecutor, as_completed
 
     suffix: str = ".lua" if args.language == "lua" else ".py"
     checker_name: str = "lua" if args.language == "lua" else args.checker

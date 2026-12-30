@@ -20,13 +20,10 @@ Command-line script:
 from __future__ import annotations
 import argparse
 import ast
-from concurrent.futures import ProcessPoolExecutor, as_completed
 from pathlib import Path
 import shutil
 from typing import TYPE_CHECKING, Literal
 import warnings
-
-from rich.progress import Progress
 
 
 Status = Literal["ok", "error", "warn"]
@@ -54,6 +51,9 @@ def check_file(path: Path) -> tuple[Path, Status]:
 
 
 def main() -> None:
+
+    from concurrent.futures import ProcessPoolExecutor, as_completed
+    from rich.progress import Progress
 
     parser = argparse.ArgumentParser()
     parser.add_argument("-w", "--write", action="store_true")

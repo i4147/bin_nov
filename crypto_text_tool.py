@@ -8,7 +8,6 @@ File/text ciphers: AES files, Morse code, and a ZIP password tester. Analysis / 
 from __future__ import annotations
 import argparse
 from collections.abc import Iterator, Sequence
-from concurrent.futures import ProcessPoolExecutor, as_completed
 from itertools import islice
 import os
 from pathlib import Path
@@ -17,7 +16,6 @@ import string
 import sys
 import time
 from typing import TYPE_CHECKING, Any
-import zipfile
 
 from cryptography.hazmat.primitives import padding
 from cryptography.hazmat.primitives.ciphers import Cipher, algorithms, modes
@@ -177,6 +175,8 @@ def cmd_morse(args: argparse.Namespace) -> int:
 def try_batch(job: tuple[Path, list[str]]) -> tuple[str | None, int]:
     """Test a batch of passwords against the first zip member."""
 
+    import zipfile
+
     zip_path, passwords = job
     tested: int = 0
     try:
@@ -205,6 +205,9 @@ def wordlist_batches(path: Path, batch_size: int) -> Iterator[list[str]]:
 
 def cmd_zip_crack(args: argparse.Namespace) -> int:
     """Dictionary-attack a password-protected zip file."""
+
+    from concurrent.futures import ProcessPoolExecutor, as_completed
+    import zipfile
 
     if not args.zip_file.is_file() or not args.wordlist.is_file():
         print("Error: zip file and wordlist must both exist.", file=sys.stderr)

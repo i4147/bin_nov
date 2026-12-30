@@ -4,7 +4,6 @@ import argparse
 import ast
 from collections import defaultdict
 from collections.abc import Iterable
-from concurrent.futures import ProcessPoolExecutor
 from dataclasses import dataclass
 import os
 from pathlib import Path
@@ -12,8 +11,6 @@ import sys
 from typing import TYPE_CHECKING, TypeAlias
 
 from dh import MAX_WORKERS, cprint, get_pyfiles
-from rich.progress import BarColumn, MofNCompleteColumn, Progress, SpinnerColumn, TextColumn, TimeRemainingColumn
-from xxhash import xxh64_hexdigest
 
 
 ProcessResult: TypeAlias = tuple[str, str | None, str | None]
@@ -129,6 +126,8 @@ def normalize_file(path: Path) -> str:
 
 
 def process_file(path_text: str) -> ProcessResult:
+    from xxhash import xxh64_hexdigest
+
     try:
         normalized = normalize_file(Path(path_text))
         digest = xxh64_hexdigest(normalized.encode("utf-8"))
@@ -138,6 +137,8 @@ def process_file(path_text: str) -> ProcessResult:
 
 
 def _iter_results(paths: list[Path], workers: int) -> Iterable[ProcessResult]:
+    from concurrent.futures import ProcessPoolExecutor
+
     total = len(paths)
     path_strs = [str(p) for p in paths]
 
@@ -152,6 +153,8 @@ def _iter_results(paths: list[Path], workers: int) -> Iterable[ProcessResult]:
 
 
 def process_files(paths: list[Path], workers: int | None, show_progress: bool) -> list[ProcessResult]:
+    from rich.progress import BarColumn, MofNCompleteColumn, Progress, SpinnerColumn, TextColumn, TimeRemainingColumn
+
     total = len(paths)
     if total == 0:
         return []

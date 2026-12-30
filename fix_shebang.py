@@ -15,7 +15,6 @@ and wrong signatures.)
 """
 
 from fnmatch import fnmatchcase
-from multiprocessing import Pool
 import os
 from pathlib import Path
 import re
@@ -204,6 +203,8 @@ def _process_file_star(args: tuple[Path, Path]) -> tuple[Path, bool, str | None,
 
 
 def main() -> int:
+    from multiprocessing import Pool
+
     current_dir = Path.cwd()
     print(f"📁 Scanning directory: {current_dir}")
     print("-" * 40)

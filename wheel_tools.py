@@ -75,9 +75,7 @@ wheel_tools.py size -d ./wheels -r -v
 from __future__ import annotations
 import argparse
 from fnmatch import fnmatchcase
-import importlib.metadata
 import json
-from multiprocessing import Pool, cpu_count
 import os
 from pathlib import Path
 import re
@@ -87,7 +85,6 @@ import sys
 import tempfile
 import textwrap
 from typing import Dict, List, Optional, Sequence, Tuple
-import zipfile
 
 
 _RGLIB_SKIP_DIRS = {
@@ -220,6 +217,8 @@ def find_wheels(directory: Path, recursive: bool = False, exclude: Optional[Path
 
 
 def read_wheel_metadata(whl: Path) -> tuple[Optional[str], Optional[str]]:
+    import zipfile
+
     try:
         with zipfile.ZipFile(whl, "r") as zf:
             meta_name = next((n for n in zf.namelist() if n.endswith("METADATA")), None)
@@ -258,6 +257,8 @@ _BAD_ROOT_SUFFIXES = (".py", ".pyc", ".pyd", ".so", ".dll")
 
 
 def cmd_check(args: argparse.Namespace) -> int:
+    import zipfile
+
     root = Path(args.directory).resolve()
     suspicious = root / args.dest
     print(f"Scanning for .whl files recursively in: {root}\n")
@@ -308,6 +309,8 @@ def cmd_check(args: argparse.Namespace) -> int:
 
 
 def wheel_has_entry_points(whl: Path) -> tuple[bool, Optional[str]]:
+    import zipfile
+
     try:
         with zipfile.ZipFile(whl, "r") as zf:
             for info in zf.filelist:
@@ -416,6 +419,8 @@ def cmd_pypi(args: argparse.Namespace) -> int:
 
 
 def cmd_prune(args: argparse.Namespace) -> int:
+    import importlib.metadata
+
     directory = Path(args.directory)
     if not directory.is_dir():
         print(f"Error: '{directory}' is not a directory", file=sys.stderr)
@@ -597,6 +602,8 @@ def cmd_validate(args: argparse.Namespace) -> int:
 
 
 def _wheel_unpacked_size(whl: Path) -> tuple[Path, int, Optional[str]]:
+    import zipfile
+
     try:
         if not whl.exists():
             return whl, 0, f"File not found: {whl}"
@@ -615,6 +622,8 @@ def _wheel_unpacked_size(whl: Path) -> tuple[Path, int, Optional[str]]:
 
 
 def cmd_size(args: argparse.Namespace) -> int:
+    from multiprocessing import Pool
+
     directory = Path(args.directory)
     if not directory.exists():
         print(f"Error: Directory not found: {directory}", file=sys.stderr)
@@ -704,6 +713,8 @@ def cmd_size(args: argparse.Namespace) -> int:
 
 
 def build_parser() -> argparse.ArgumentParser:
+    from multiprocessing import cpu_count
+
     parser = argparse.ArgumentParser(
         prog="wheel_tools.py",
         description=(

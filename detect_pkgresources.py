@@ -2,7 +2,6 @@
 from __future__ import annotations
 import argparse
 from fnmatch import fnmatchcase
-from multiprocessing import Pool
 import os
 from pathlib import Path
 import re
@@ -161,6 +160,8 @@ def collect_python_files(paths: list[str]) -> list[Path]:
 
 
 def main():
+    from multiprocessing import Pool
+
     parser = argparse.ArgumentParser(
         description="Detect and autofix deprecated pkg_resources usage.",
         formatter_class=argparse.RawDescriptionHelpFormatter,

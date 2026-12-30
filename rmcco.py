@@ -36,16 +36,12 @@ import argparse
 import ast
 from dataclasses import dataclass, field
 from fnmatch import fnmatchcase
-from multiprocessing import Pool
 import os
 from pathlib import Path
 import re
 import shutil
 import tempfile
 from typing import Final
-import zipfile
-
-from loguru import logger
 
 
 _RGLIB_SKIP_DIRS = {
@@ -414,6 +410,8 @@ def process_single_file(path: Path, remove_module_docstring: bool = False, dry_r
 def process_wheel_file(
     wheel_path: Path, remove_module_docstring: bool = False, dry_run: bool = False
 ) -> list[FileResult]:
+    import zipfile
+
     results: list[FileResult] = []
     with tempfile.TemporaryDirectory() as temp_dir:
         temp_path = Path(temp_dir)
@@ -450,6 +448,8 @@ def _worker_process_file(args: tuple[Path, bool, bool]) -> FileResult:
 
 
 def discover_files(start_path: str) -> tuple[list[Path], list[Path]]:
+    from loguru import logger
+
     start = Path(start_path).resolve()
     if not start.exists():
         logger.error(f"Path not found: {start}")
@@ -479,6 +479,8 @@ def print_header(python_count: int, wheel_count: int) -> None:
 
 
 def print_results(stats: ProcessingStats, base_dir: Path) -> None:
+    from loguru import logger
+
     results = sorted(stats.results, key=lambda r: r.path)
     for result in results:
         if result.is_error:
@@ -520,6 +522,9 @@ def _accumulate_result(stats: ProcessingStats, result: FileResult) -> None:
 
 
 def main() -> int:
+    from multiprocessing import Pool
+    from loguru import logger
+
     parser = argparse.ArgumentParser(
         description="Strip comments and docstrings from Python source files",
         formatter_class=argparse.RawDescriptionHelpFormatter,

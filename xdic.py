@@ -3,9 +3,7 @@ import json
 import re
 from typing import Any
 
-import cv2
 import numpy as np
-import pytesseract
 
 
 # ==========================================
@@ -20,6 +18,8 @@ OUTPUT_JSON: str = "en_fa.json"
 
 def preprocess_image(image_path: str):
     """Loads, crops into two columns, and preprocesses the image."""
+
+    import cv2
 
     img = cv2.imread(image_path)
     if img is None:
@@ -44,6 +44,8 @@ def extract_text_from_columns(left_col: Any, right_col: Any) -> str:
 
     # OCR with both English and Persian languages
     # We use psm 6 (Assume a single uniform block of text)
+    import pytesseract
+
     custom_config = r"--oem 3 --psm 6"
 
     left_text = pytesseract.image_to_string(left_col, lang="eng+fas", config=custom_config)

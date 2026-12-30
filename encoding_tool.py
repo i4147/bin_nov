@@ -12,7 +12,6 @@ Examples -------- python3 encoding_tool.py to-utf8 legacy/ python3 encoding_tool
 from __future__ import annotations
 import argparse
 from collections.abc import Sequence
-from concurrent.futures import ProcessPoolExecutor
 from fnmatch import fnmatchcase
 import html
 import os
@@ -21,7 +20,6 @@ import re
 import sys
 from typing import TYPE_CHECKING, Any
 
-import chardet
 from dh import MAX_WORKERS, atomic_write, is_binary
 
 
@@ -129,6 +127,8 @@ def strict_decodings(data: bytes) -> list[str]:
 
 def detect_encoding(data: bytes) -> str | None:
     """Best-guess encoding: strict UTF-8, then chardet, then first strict hit."""
+    import chardet
+
     try:
         data.decode("utf-8")
         return "utf-8"
@@ -183,6 +183,8 @@ def collect_files(inputs: Sequence[Path]) -> list[Path]:
 
 def cmd_to_utf8(args: argparse.Namespace) -> int:
     """Run the ``to-utf8`` subcommand."""
+
+    from concurrent.futures import ProcessPoolExecutor
 
     files: list[Path] = collect_files(args.paths)
     if not files:

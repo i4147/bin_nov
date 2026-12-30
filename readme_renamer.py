@@ -10,15 +10,12 @@ renamed/unchanged/exists.
 """
 
 from __future__ import annotations
-from concurrent.futures import InterpreterPoolExecutor
 from fnmatch import fnmatchcase
 import os
 from pathlib import Path
 import re
 import sys
 from typing import TYPE_CHECKING
-
-from loguru import logger
 
 
 _RGLIB_SKIP_DIRS = {
@@ -106,6 +103,9 @@ def rename_readme(source: Path) -> tuple[Path, Path, str]:
 
 
 def main() -> None:
+
+    from concurrent.futures import InterpreterPoolExecutor
+    from loguru import logger
 
     if sys.version_info < (3, 14):
         sys.exit("Error: This script requires Python 3.14 or newer (InterpreterPoolExecutor).")

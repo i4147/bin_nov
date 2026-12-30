@@ -18,7 +18,6 @@ import sys
 from typing import TYPE_CHECKING, Iterator
 
 from dh import SKIP_DIRS
-import py3langid as langid
 
 
 ROOT = Path.cwd()
@@ -91,6 +90,8 @@ def iter_lines(text: str) -> Iterator[tuple[int, str]]:
 
 
 def detect(text: str):
+
+    import py3langid as langid
 
     results = langid.rank(text)
     if not results:

@@ -29,7 +29,6 @@ from pathlib import Path
 import re
 import sys
 
-import black
 from dh import atomic_write
 
 
@@ -361,6 +360,8 @@ def rebuild_python(source: str) -> str:
 
 
 def polish(code: str, use_black: bool) -> str:
+
+    import black
 
     try:
         ast.parse(code)

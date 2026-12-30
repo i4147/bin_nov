@@ -3,10 +3,10 @@ from __future__ import annotations
 from pathlib import Path
 import sys
 
-from PIL import Image
-
 
 def analyze_image(path: Path, dark_threshold=50, ratio_threshold=0.6) -> tuple[str, float]:
+    from PIL import Image
+
     with Image.open(path) as img:
         img = img.convert("RGB")
         pixels = img.getdata()

@@ -44,7 +44,6 @@ from typing import Dict, Optional
 from urllib.parse import urljoin, urlparse
 
 from bs4 import BeautifulSoup
-import requests
 
 
 DEFAULT_MIME_TYPES: dict[str, str] = {
@@ -82,6 +81,8 @@ class Monolith:
         user_agent: str = DEFAULT_USER_AGENT,
         mime_types: Optional[dict[str, str]] = None,
     ) -> None:
+        import requests
+
         self.timeout = timeout
         self.encoding = encoding
         self.ignore_errors = ignore_errors
@@ -339,6 +340,8 @@ def build_parser() -> argparse.ArgumentParser:
 
 
 def main(argv: Optional[list] = None) -> int:
+    import requests
+
     args = build_parser().parse_args(argv)
 
     archiver = Monolith(

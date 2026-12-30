@@ -4,11 +4,11 @@ from datetime import datetime, timedelta
 import os
 from pathlib import Path
 
-from dotenv import load_dotenv
-import requests
-
 
 def search_github_repos() -> None:
+    from dotenv import load_dotenv
+    import requests
+
     env_path = Path.home() / ".env"
     load_dotenv(env_path)
     token = os.getenv("GITHUB_TOKEN")

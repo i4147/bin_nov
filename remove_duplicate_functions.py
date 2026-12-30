@@ -28,13 +28,10 @@ import ast
 from collections.abc import Sequence
 from fnmatch import fnmatchcase
 import hashlib
-from multiprocessing import Pool
 import os
 from pathlib import Path
 import sys
 from typing import Any, Optional
-
-from loguru import logger
 
 
 _RGLIB_SKIP_DIRS = {
@@ -229,6 +226,9 @@ def parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
 
 
 def main(argv: Sequence[str] | None = None) -> int:
+    from multiprocessing import Pool
+    from loguru import logger
+
     args: argparse.Namespace = parse_args(argv)
 
     ref_path: Path = Path(args.reference)

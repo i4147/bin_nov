@@ -3,10 +3,10 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
-import requests
-
 
 def get_github_repos(username: str, output_file=None) -> None:
+    import requests
+
     if output_file is None:
         url = f"https://api.github.com/users/{username}/repos"
     try:

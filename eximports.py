@@ -24,16 +24,12 @@ hints and docstrings throughout.
 from __future__ import annotations
 from collections.abc import Iterable
 from fnmatch import fnmatchcase
-from importlib.metadata import distributions
-from multiprocessing import Pool
 import os
 from pathlib import Path
 import sys
 from typing import Final, Optional
 
-from loguru import logger
 from tree_sitter import Language, Parser
-import tree_sitter_python as tsp
 import tspack
 
 
@@ -104,6 +100,8 @@ STDLIB: Final[frozenset[str]] = frozenset(getattr(sys, "stdlib_module_names", ()
 
 
 def _make_parser() -> Parser:
+    import tree_sitter_python as tsp
+
     try:
         return tspack.get_parser("python")
     except (ImportError, LookupError):
@@ -150,6 +148,8 @@ def normalize_import(import_line: str) -> str | None:
 
 
 def _get_installed_pkgs() -> set[str]:
+    from importlib.metadata import distributions
+
     pkgs: set[str] = set()
     dist = None
     for dist in distributions():
@@ -164,6 +164,8 @@ def _get_installed_pkgs() -> set[str]:
 
 
 def process_files_parallel(files: list[Path]) -> set[str]:
+    from multiprocessing import Pool
+
     all_imports: set[str] = set()
     if not files:
         return all_imports
@@ -191,6 +193,8 @@ def get_pyfiles(root: Path) -> list[Path]:
 
 
 def main(argv: Iterable[str] | None = None) -> int:
+    from loguru import logger
+
     _ = list(argv) if argv is not None else sys.argv[1:]
 
     outfile: Path = Path(OUTPUT_FILE)

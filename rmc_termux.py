@@ -23,14 +23,12 @@ Command-line script:
 from __future__ import annotations
 import argparse
 import ast
-import concurrent.futures as cf
 from dataclasses import asdict, dataclass
 import difflib
 import fnmatch
 from functools import partial
 import io
 import json
-import multiprocessing as mp
 import os
 from pathlib import Path
 import re
@@ -434,6 +432,9 @@ def configure_logging(error_log: Path, log_file: Path | None, level: str) -> Non
 
 
 def main() -> int:
+
+    import concurrent.futures as cf
+    import multiprocessing as mp
 
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("inputs", nargs="*", type=Path, metavar="PATH")

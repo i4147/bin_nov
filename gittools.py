@@ -30,7 +30,6 @@ install tqdm`
 
 from __future__ import annotations
 import argparse
-from concurrent.futures import ThreadPoolExecutor, as_completed
 import io
 from multiprocessing import Pool
 import os
@@ -40,22 +39,11 @@ import subprocess
 import sys
 from typing import Callable, Iterable, Optional
 from urllib.parse import urlparse
-import zipfile
-
-from dotenv import load_dotenv
-from dulwich import porcelain
-from dulwich.errors import NotGitRepository
-from dulwich.repo import Repo as DulwichRepo
-from git import GitCommandError, Repo
-from git.exc import InvalidGitRepositoryError
-from github import Github
-from github.GithubException import GithubException, UnknownObjectException
-from loguru import logger
-import requests
-from tqdm import tqdm
 
 
 def _load_repo_list(file_path: Path) -> list[str]:
+    from loguru import logger
+
     if not file_path.exists():
         logger.error(f"Error: {file_path} does not exist")
         sys.exit(1)
@@ -94,6 +82,8 @@ def _print_summary(
 
 
 def _pool_consume(pool: Pool, jobs: list[tuple[str, object]], result_handler: Callable[[str, bool, str], None]) -> None:
+    from loguru import logger
+
     for slug, async_res in jobs:
         try:
             _, ok, msg = async_res.get()
@@ -103,6 +93,8 @@ def _pool_consume(pool: Pool, jobs: list[tuple[str, object]], result_handler: Ca
 
 
 def _load_dotenv_token(quiet: bool = False) -> Optional[str]:
+
+    from dotenv import load_dotenv
 
     env_path = Path.home() / ".env"
     if env_path.exists():
@@ -120,6 +112,8 @@ def _load_dotenv_token(quiet: bool = False) -> Optional[str]:
 
 
 def _gh_size_mb(owner: str, repo: str, token: Optional[str] = None) -> Optional[float]:
+    import requests
+
     url = f"https://api.github.com/repos/{owner}/{repo}"
     headers = {"Accept": "application/vnd.github.v3+json"}
     if token:
@@ -149,6 +143,9 @@ def _gh_size_mb(owner: str, repo: str, token: Optional[str] = None) -> Optional[
 
 
 def _git_clone_one(slug: str, output_dir: Path) -> tuple[str, bool, str]:
+
+    from git import GitCommandError, Repo
+    from git.exc import InvalidGitRepositoryError
 
     if not _is_valid_slug(slug):
         return slug, False, f"Invalid format: {slug} (expected user/repo)"
@@ -222,6 +219,9 @@ def cmd_clone(args: argparse.Namespace) -> int:
 
 
 def _zip_download_one(slug: str, output_dir: Path, timeout: int) -> tuple[str, bool, str]:
+    import zipfile
+    import requests
+
     if not _is_valid_slug(slug):
         return slug, False, f"Invalid format: {slug}"
 
@@ -259,6 +259,8 @@ def _zip_download_one(slug: str, output_dir: Path, timeout: int) -> tuple[str, b
 
 
 def cmd_zip(args: argparse.Namespace) -> int:
+    from loguru import logger
+
     repo_file = Path(args.file)
     out_dir = Path(args.output)
     repos = _load_repo_list(repo_file)
@@ -306,6 +308,8 @@ def cmd_zip(args: argparse.Namespace) -> int:
 
 
 def _dulwich_size_check(slug: str, max_bytes: int) -> tuple[bool, int]:
+    import requests
+
     url = f"https://api.github.com/repos/{slug}"
     try:
         resp = requests.get(url, timeout=10)
@@ -320,6 +324,10 @@ def _dulwich_size_check(slug: str, max_bytes: int) -> tuple[bool, int]:
 
 
 def _dulwich_clone_one(slug: str, output_dir: Path, max_bytes: int) -> tuple[str, bool, str]:
+
+    from dulwich import porcelain
+    from dulwich.errors import NotGitRepository
+    from dulwich.repo import Repo as DulwichRepo
 
     if not _is_valid_slug(slug):
         return slug, False, f"Invalid format: {slug} (expected user/repo)"
@@ -350,6 +358,8 @@ def _dulwich_clone_one(slug: str, output_dir: Path, max_bytes: int) -> tuple[str
 
 
 def cmd_dulwich(args: argparse.Namespace) -> int:
+    from loguru import logger
+
     repo_file = Path(args.file)
     out_dir = Path(args.output)
     max_bytes = args.max_size * 1024 * 1024
@@ -437,6 +447,9 @@ def _print_token_help() -> None:
 
 def _gh_authenticate(token: Optional[str]):
 
+    from github import Github
+    from github.GithubException import GithubException
+
     if not token:
         _print_token_help()
         sys.exit(1)
@@ -451,6 +464,8 @@ def _gh_authenticate(token: Optional[str]):
 
 
 def _gh_fork_repo(gh, user, origin_slug: str):
+
+    from github.GithubException import GithubException, UnknownObjectException
 
     try:
         original = gh.get_repo(origin_slug)
@@ -470,6 +485,8 @@ def _gh_fork_repo(gh, user, origin_slug: str):
 
 
 def _clone_fork_and_link(fork, origin_slug: str):
+
+    from git import Repo
 
     repo_name = fork.name
     clone_url = fork.clone_url
@@ -594,6 +611,10 @@ def cmd_gclone(args: argparse.Namespace) -> int:
 
 def _download_zip_with_progress(owner: str, repo: str, branch: str, output: Optional[str]) -> str:
 
+    from github import Github
+    import requests
+    from tqdm import tqdm
+
     gh = Github(os.getenv("GITHUB_TOKEN"))
     gh_repo = gh.get_repo(f"{owner}/{repo}")
     zip_url = gh_repo.get_zipball_url(branch)
@@ -618,6 +639,8 @@ def _download_zip_with_progress(owner: str, repo: str, branch: str, output: Opti
 
 
 def cmd_get_zip(args: argparse.Namespace) -> int:
+
+    from dotenv import load_dotenv
 
     try:
         load_dotenv(Path.home() / ".env")
@@ -656,6 +679,8 @@ def _sparse_clone_one(url: str, output_dir: Path, extensions: list[str], timeout
 
 
 def cmd_sparse(args: argparse.Namespace) -> int:
+    from concurrent.futures import ThreadPoolExecutor, as_completed
+
     tokens = args.items
     extensions: list[str] = []
     urls: list[str] = []

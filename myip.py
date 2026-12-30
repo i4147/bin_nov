@@ -7,7 +7,6 @@ from pathlib import Path
 import re
 import subprocess
 import sys
-import urllib.request
 
 from loguru import logger
 
@@ -102,6 +101,8 @@ class IPAddressManager:
 class GeoIPLookup:
     @staticmethod
     def lookup(ip: str) -> LocationInfo:
+        import urllib.request
+
         if not ip or ip.startswith(("10.", "192.168.", "172.")):
             return LocationInfo()
         try:

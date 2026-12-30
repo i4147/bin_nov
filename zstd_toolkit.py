@@ -25,7 +25,6 @@ from dataclasses import dataclass
 from fnmatch import fnmatchcase
 from functools import partial
 import io
-from multiprocessing import Pool
 import os
 from pathlib import Path
 import shutil
@@ -34,9 +33,6 @@ import tarfile
 import threading
 import time
 from typing import Iterable, List, Optional, Sequence, Tuple
-
-from loguru import logger  # type: ignore
-import zstandard as zstd
 
 
 _RGLIB_SKIP_DIRS = {
@@ -253,6 +249,8 @@ class TaskResult:
 def run_parallel(
     tasks: Sequence[Path], worker, workers: int, operation: str, dry_run: bool = False
 ) -> list[TaskResult]:
+    from multiprocessing import Pool
+
     if not tasks:
         return []
 
@@ -303,6 +301,8 @@ def run_parallel(
 
 
 def compress_file(src: Path, level: int, threads: int, keep: bool, only_if_smaller: bool = False) -> TaskResult:
+    import zstandard as zstd
+
     t0 = time.perf_counter()
     dst = src.with_suffix(src.suffix + ZST_EXT)
     tmp = src.with_suffix(src.suffix + ZST_EXT + ".tmp")
@@ -363,6 +363,8 @@ def compress_file(src: Path, level: int, threads: int, keep: bool, only_if_small
 
 
 def tar_compress_dir(src_dir: Path, level: int, threads: int, keep: bool) -> TaskResult:
+    import zstandard as zstd
+
     t0 = time.perf_counter()
     dst = src_dir.with_name(src_dir.name + TAR_ZST_EXT)
     tmp_tar = src_dir.parent / f".tmp_{src_dir.name}.tar"
@@ -410,6 +412,8 @@ def tar_compress_dir(src_dir: Path, level: int, threads: int, keep: bool) -> Tas
 
 
 def decompress_file(src: Path, keep: bool = True, untar: bool = True) -> TaskResult:
+    import zstandard as zstd
+
     t0 = time.perf_counter()
 
     suffixes = src.suffixes
@@ -525,6 +529,8 @@ def discover_targets(root: Path, args: argparse.Namespace) -> tuple[list[Path], 
 
 
 def print_summary(results: Sequence[TaskResult], operation: str) -> None:
+    from loguru import logger  # type: ignore
+
     total = len(results)
     ok = [r for r in results if r.success]
     fail = [r for r in results if not r.success]
@@ -549,6 +555,8 @@ def print_summary(results: Sequence[TaskResult], operation: str) -> None:
 
 
 def cmd_compress(args: argparse.Namespace) -> int:
+    from loguru import logger  # type: ignore
+
     root = Path(args.directory).resolve()
     if not root.is_dir():
         logger.error(f"{root} is not a directory")
@@ -586,6 +594,8 @@ def cmd_compress(args: argparse.Namespace) -> int:
 
 
 def cmd_decompress(args: argparse.Namespace) -> int:
+    from loguru import logger  # type: ignore
+
     root = Path(args.directory).resolve()
     if not root.is_dir():
         logger.error(f"{root} is not a directory")
@@ -607,6 +617,9 @@ def cmd_decompress(args: argparse.Namespace) -> int:
 
 
 def _verify_archive(archive: Path) -> None:
+    from loguru import logger  # type: ignore
+    import zstandard as zstd
+
     print(f"\nVerifying {archive.name} …")
     try:
         dctx = zstd.ZstdDecompressor()
@@ -625,6 +638,9 @@ def _verify_archive(archive: Path) -> None:
 
 
 def cmd_archive_cwd(args: argparse.Namespace) -> int:
+    from loguru import logger  # type: ignore
+    import zstandard as zstd
+
     cwd = Path.cwd().resolve()
     parent = cwd.parent
 
@@ -684,6 +700,9 @@ def cmd_archive_cwd(args: argparse.Namespace) -> int:
 
 
 def cmd_split(args: argparse.Namespace) -> int:
+    from loguru import logger  # type: ignore
+    import zstandard as zstd
+
     src = Path(args.input).resolve()
     if not src.is_file():
         logger.error(f"Input file not found: {src}")

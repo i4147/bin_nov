@@ -4,7 +4,6 @@ import os
 from pathlib import Path
 import re
 
-from deep_translator import GoogleTranslator
 from fastwalk import walk_files
 
 
@@ -13,6 +12,8 @@ non_english_pattern = re.compile(r"[^\x00-\x7F]")
 
 
 def translate_if_needed(name: str) -> str:
+    from deep_translator import GoogleTranslator
+
     base, ext = os.path.splitext(name)
     if not non_english_pattern.search(base):
         return name

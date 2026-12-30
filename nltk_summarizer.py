@@ -17,10 +17,6 @@ from typing import TYPE_CHECKING
 
 from loguru import logger
 import nltk
-from nltk.corpus import stopwords
-from nltk.probability import FreqDist
-from nltk.stem import PorterStemmer
-from nltk.tokenize import sent_tokenize, word_tokenize
 
 
 nltk.download("punkt_tab", quiet=True)
@@ -28,6 +24,11 @@ nltk.download("stopwords", quiet=True)
 
 
 def _score_sentences(text: str, top_n: int = 5) -> list[str]:
+
+    from nltk.corpus import stopwords
+    from nltk.probability import FreqDist
+    from nltk.stem import PorterStemmer
+    from nltk.tokenize import sent_tokenize, word_tokenize
 
     sentences = sent_tokenize(text)
     if len(sentences) <= top_n:

@@ -2,10 +2,6 @@
 from __future__ import annotations
 from pathlib import Path
 import shutil
-import tarfile
-import zipfile
-
-import py7zr
 
 
 def safe_mkdir(base: Path) -> Path:
@@ -22,6 +18,10 @@ def safe_mkdir(base: Path) -> Path:
 
 
 def unzip_file(archive: Path, target_dir: Path) -> bool:
+    import tarfile
+    import zipfile
+    import py7zr
+
     archive_lower = archive.name.lower()
     try:
         if archive_lower.endswith((".tar.gz", ".tgz")):

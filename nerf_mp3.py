@@ -26,7 +26,6 @@ import argparse
 from dataclasses import dataclass
 from fnmatch import fnmatchcase
 import json
-import multiprocessing as mp
 import os
 from pathlib import Path
 import subprocess
@@ -35,8 +34,6 @@ import time
 from typing import Final
 
 from dh import fsz
-import ffmpeg  # type: ignore[import-untyped]
-from loguru import logger
 
 
 _RGLIB_SKIP_DIRS = {
@@ -133,6 +130,9 @@ class ConversionStats:
 
 
 def check_ffmpeg() -> None:
+    import ffmpeg  # type: ignore[import-untyped]
+    from loguru import logger
+
     try:
         ffmpeg.probe("dummy")  # type: ignore[no-untyped-call]
     except ffmpeg.Error:
@@ -153,6 +153,8 @@ def format_duration(seconds: float) -> str:
 
 
 def get_audio_info(mp3_file: Path) -> tuple[int | None, int | None]:
+    import ffmpeg  # type: ignore[import-untyped]
+
     try:
         result = subprocess_run(["ffprobe", "-v", "quiet", "-print_format", "json", "-show_format", str(mp3_file)])
         info: dict[str, object] = json.loads(result)
@@ -268,6 +270,8 @@ def convert_single_file(mp3_file: Path, base_dir: Path) -> ConversionStats:
 
 
 def print_file_result(stat: ConversionStats, index: int, total: int) -> None:
+    from loguru import logger
+
     if stat.success:
         size_saved = stat.original_size - stat.new_size
         size_percent = (size_saved / stat.original_size * BITRATE_PERCENT_DIVISOR) if stat.original_size > 0 else 0.0
@@ -284,6 +288,8 @@ def print_file_result(stat: ConversionStats, index: int, total: int) -> None:
 
 
 def print_final_summary(stats: list[ConversionStats], total_duration: float) -> None:
+    from loguru import logger
+
     successful = [s for s in stats if s.success]
     failed = [s for s in stats if not s.success]
     total_original = sum(s.original_size for s in successful)
@@ -309,6 +315,8 @@ def print_final_summary(stats: list[ConversionStats], total_duration: float) -> 
 
 
 def find_mp3_files(directories: list[Path]) -> list[Path]:
+    from loguru import logger
+
     mp3_files: list[Path] = []
     for directory in directories:
         if not directory.exists():
@@ -331,6 +339,9 @@ def find_mp3_files(directories: list[Path]) -> list[Path]:
 
 
 def process_directory(directory: Path) -> None:
+    import multiprocessing as mp
+    from loguru import logger
+
     mp3_files = find_mp3_files([directory])
     if not mp3_files:
         logger.warning(f"No MP3 files found in {directory}")
@@ -362,6 +373,8 @@ def process_directory(directory: Path) -> None:
 
 
 def main() -> int:
+    from loguru import logger
+
     parser = argparse.ArgumentParser(
         description="Convert MP3 files to half their original bitrate",
         formatter_class=argparse.RawDescriptionHelpFormatter,

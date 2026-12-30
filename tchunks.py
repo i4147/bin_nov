@@ -23,7 +23,6 @@ Usage:
 from __future__ import annotations
 import argparse
 from collections.abc import Callable
-from concurrent.futures import Future, ThreadPoolExecutor
 import json
 import os
 from pathlib import Path
@@ -33,15 +32,6 @@ import threading
 import time
 from types import FrameType
 from typing import Any
-
-from deep_translator import GoogleTranslator
-import deepl
-from googletrans import Translator as GoogleTransTranslator
-from loguru import logger
-from pygoogletranslation import Translator as PyGoogleTranslator
-from tenacity import retry, retry_if_exception_type, stop_after_attempt, wait_exponential
-from translate import Translator as TranslatePkgTranslator
-import translators as ts
 
 
 class TranslationFailedError(Exception):
@@ -88,6 +78,8 @@ def _lang_for_pygoogletranslation(code: str, *, is_target: bool) -> str:
 
 def _make_deepl(source: str, target: str) -> Callable[[str], str]:
 
+    import deepl
+
     api_key = os.environ.get("DEEPL_API_KEY")
     if not api_key:
         raise NoBackendAvailableError("DEEPL_API_KEY is not set")
@@ -103,6 +95,8 @@ def _make_deepl(source: str, target: str) -> Callable[[str], str]:
 
 
 def _make_deep_translator(source: str, target: str) -> Callable[[str], str]:
+
+    from deep_translator import GoogleTranslator
 
     src = _lang_for_deep_translator(source, is_target=False)
     tgt = _lang_for_deep_translator(target, is_target=True)
@@ -120,6 +114,8 @@ def _make_deep_translator(source: str, target: str) -> Callable[[str], str]:
 
 def _make_translate(source: str, target: str) -> Callable[[str], str]:
 
+    from translate import Translator as TranslatePkgTranslator
+
     src = _lang_for_translate_pkg(source, is_target=False)
     tgt = _lang_for_translate_pkg(target, is_target=True)
 
@@ -134,6 +130,8 @@ def _make_translate(source: str, target: str) -> Callable[[str], str]:
 
 
 def _make_translators_bing(source: str, target: str) -> Callable[[str], str]:
+
+    import translators as ts
 
     src = _lang_for_translators_bing(source, is_target=False)
     tgt = _lang_for_translators_bing(target, is_target=True)
@@ -151,6 +149,8 @@ _googletrans_lock = threading.Lock()
 
 
 def _make_googletrans(source: str, target: str) -> Callable[[str], str]:
+
+    from googletrans import Translator as GoogleTransTranslator
 
     src = _lang_for_googletrans(source, is_target=False)
     tgt = _lang_for_googletrans(target, is_target=True)
@@ -170,6 +170,8 @@ _pygoogletranslation_lock = threading.Lock()
 
 
 def _make_pygoogletranslation(source: str, target: str) -> Callable[[str], str]:
+
+    from pygoogletranslation import Translator as PyGoogleTranslator
 
     src = _lang_for_pygoogletranslation(source, is_target=False)
     tgt = _lang_for_pygoogletranslation(target, is_target=True)
@@ -205,6 +207,8 @@ FALLBACK_ORDER: tuple[str, ...] = (
 
 
 def select_backend(requested: str | None, source: str, target: str) -> tuple[str, Callable[[str], str]]:
+    from loguru import logger
+
     if requested:
         if requested not in BACKEND_FACTORIES:
             valid = ", ".join(sorted(BACKEND_FACTORIES))
@@ -278,6 +282,8 @@ def translate_with_retry(
     translate_fn: Callable[[str], str], text: str, source_lang: str, target_lang: str, delay: float
 ) -> str:
 
+    from tenacity import retry, retry_if_exception_type, stop_after_attempt, wait_exponential
+
     @retry(
         reraise=True,
         stop=stop_after_attempt(3),
@@ -305,6 +311,8 @@ def translate_with_retry(
 
 
 def load_existing_results(output_path: Path) -> dict[str, str]:
+    from loguru import logger
+
     if not output_path.exists():
         return {}
     try:
@@ -342,6 +350,8 @@ _shutdown_requested = threading.Event()
 
 
 def _handle_sigint(signum: int, frame: FrameType | None) -> None:
+    from loguru import logger
+
     logger.info("Ctrl+C received, finishing in-flight chunks and saving...")
     _shutdown_requested.set()
 
@@ -358,6 +368,9 @@ def run_translation(
     delay: float,
     save_every: int,
 ) -> dict[str, str]:
+    from concurrent.futures import Future, ThreadPoolExecutor
+    from loguru import logger
+
     results = dict(existing)
     pending_indices = [i for i in range(len(chunks)) if str(i) not in results]
 
@@ -416,6 +429,8 @@ def run_translation(
 
 
 def configure_logging(log_file: Path) -> None:
+    from loguru import logger
+
     logger.remove()
     logger.add(sys.stderr, level="ERROR", backtrace=False, diagnose=False)
     logger.add(log_file, level="DEBUG", rotation="5 MB", retention=3, encoding="utf-8", backtrace=True, diagnose=False)
@@ -450,6 +465,8 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
 
 
 def main(argv: list[str] | None = None) -> int:
+    from loguru import logger
+
     args = parse_args(argv)
 
     workers = max(1, min(args.workers, 4))

@@ -6,11 +6,6 @@ from pathlib import Path
 import re
 import sys
 
-import numpy as np
-from PIL import Image, ImageOps, ImageStat
-import pytesseract
-from rapidocr_onnxruntime import RapidOCR
-
 
 NODE_MARKERS = ("\u251c\u2500\u2500", "\u2514\u2500\u2500", "|--", "`--")
 FOOTER_RE = re.compile(r"^\d+\s+(directories|files|dirs|items)(,\s*\d+\s+(directories|files|dirs|items))?$")
@@ -130,6 +125,10 @@ def parse_tree_text(text, keep_suffix=False, warn=print):
 
 
 def load_ocr(choice):
+    import numpy as np
+    import pytesseract
+    from rapidocr_onnxruntime import RapidOCR
+
     if choice in ("auto", "rapidocr"):
         try:
             engine = RapidOCR()
@@ -214,6 +213,8 @@ def detect_marker_xs(img, rows, pitch, char_width):
 
 
 def image_to_entries(path, keep_suffix=False, engine="auto"):
+
+    from PIL import Image, ImageOps, ImageStat
 
     try:
         img = Image.open(path)

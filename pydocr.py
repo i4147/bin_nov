@@ -3,8 +3,6 @@ from __future__ import annotations
 import ast
 from collections import deque
 import importlib
-import inspect
-from multiprocessing import get_context
 from pathlib import Path
 import sys
 from textwrap import dedent
@@ -66,6 +64,8 @@ def extract_from_file(py_path: str) -> tuple[str, str, str, list, list]:
 
 
 def extract_from_importable(name: str):
+    import inspect
+
     try:
         module = importlib.import_module(name)
     except Exception:
@@ -134,6 +134,8 @@ def process_file_task(py_file) -> None:
 
 
 def main() -> None:
+    from multiprocessing import get_context
+
     if not BASE_DIR.exists():
         BASE_DIR.mkdir(exist_ok=True)
     cwd = Path.cwd()

@@ -13,7 +13,6 @@ from tempfile import NamedTemporaryFile
 from typing import TYPE_CHECKING, Any, Iterable
 
 from dh import atomic_write
-from loguru import logger
 
 
 CHUNK_SIZE: int = 10_000
@@ -213,6 +212,8 @@ def _dispatch(arg_iter: Iterator[tuple]) -> Iterator[ChunkResult]:
 
 def _resolve_comment_char(file_path: Path | None, override: str | None) -> str:
 
+    from loguru import logger
+
     if override:
         return override
     if file_path is None:
@@ -267,6 +268,8 @@ def _build_parser() -> argparse.ArgumentParser:
 
 def _parse_args(argv: Sequence[str]) -> tuple[argparse.Namespace, Path | None, list[tuple[int, int]]]:
 
+    from loguru import logger
+
     parser = _build_parser()
     ns = parser.parse_args(list(argv[1:]))
     raw_ranges: list[tuple[int, int | None]]
@@ -308,6 +311,8 @@ def _parse_args(argv: Sequence[str]) -> tuple[argparse.Namespace, Path | None, l
 
 
 def main(argv: Sequence[str] | None = None) -> int:
+
+    from loguru import logger
 
     args = list(argv) if argv is not None else sys.argv
     ns, file_path, ranges = _parse_args(args)

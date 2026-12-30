@@ -19,10 +19,11 @@ from pathlib import Path
 import sys
 
 from dh import atomic_write
-import py7zr
 
 
 def main() -> int:
+
+    import py7zr
 
     if len(sys.argv) != 2:
         print(f"Usage: {sys.argv[0]} <file>", file=sys.stderr)

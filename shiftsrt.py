@@ -25,7 +25,6 @@ Notes:
 """
 
 import argparse
-from concurrent.futures import ProcessPoolExecutor
 from fnmatch import fnmatchcase
 import os
 from pathlib import Path
@@ -247,6 +246,8 @@ def build_parser() -> argparse.ArgumentParser:
 
 
 def main(argv: Optional[Sequence[str]] = None) -> int:
+    from concurrent.futures import ProcessPoolExecutor
+
     parser = build_parser()
     args = parser.parse_args(argv)
     paths = [Path(p) for p in args.paths]

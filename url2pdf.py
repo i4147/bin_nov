@@ -14,10 +14,10 @@ Examples:
 from __future__ import annotations
 import sys
 
-from weasyprint import HTML
-
 
 def convert_url_to_pdf(url: str, output_filename: str) -> None:
+
+    from weasyprint import HTML
 
     print(f"Fetching and converting: {url}...")
     try:

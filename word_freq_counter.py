@@ -9,13 +9,11 @@ and save sorted results to counter.json with loguru logging.
 from collections import Counter
 from datetime import datetime
 import json
-from multiprocessing import Pool
 from pathlib import Path
 import re
 from typing import Any
 
 from dh import get_nobinary
-from loguru import logger
 
 
 MAX_WORKERS: int = 8
@@ -24,6 +22,8 @@ OUTPUT_FILE: Path = Path("counter.json")
 
 
 def process_file(path: Path) -> Counter[str]:
+    from loguru import logger
+
     word_counter: Counter[str] = Counter()
     try:
         with open(path, "r", encoding="utf-8", errors="ignore") as f:
@@ -45,6 +45,9 @@ def collect_text_files(directory: Path | None = None) -> list[Path]:
 
 
 def process_files_parallel(paths: list[Path]) -> Counter[str]:
+    from multiprocessing import Pool
+    from loguru import logger
+
     total_counter: Counter[str] = Counter()
     with Pool(processes=MAX_WORKERS) as pool:
         async_results: list[Any] = [pool.apply_async(process_file, (path,)) for path in paths]
@@ -75,6 +78,8 @@ def save_results_json(counter: Counter[str], output_file: Path) -> None:
 
 
 def main() -> int:
+    from loguru import logger
+
     directory: Path = Path.cwd()
     print(f"Starting word frequency analysis in {directory}")
 

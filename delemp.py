@@ -1,6 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
 from __future__ import annotations
-from concurrent.futures import InterpreterPoolExecutor, ProcessPoolExecutor, as_completed
 import contextlib
 import glob
 import os
@@ -10,7 +9,6 @@ import sys
 
 from dh import SKIP_DIRS, is_binary
 from rich.console import Console
-from rich.text import Text
 
 
 console = Console()
@@ -19,6 +17,8 @@ GLOB_CHARS = frozenset("*?[")
 
 
 def warn(msg: str) -> None:
+    from rich.text import Text
+
     console.print(Text(msg, style="yellow"))
 
 
@@ -127,6 +127,8 @@ class Reporter:
         return max(8, min(self.longest, spare))
 
     def add(self, key: str, name: str, delta: int, err: str | None) -> None:
+        from rich.text import Text
+
         self.done.add(key)
         self.count += 1
         if err is not None:
@@ -147,6 +149,8 @@ class Reporter:
         console.print(line)
 
     def summary(self) -> None:
+        from rich.text import Text
+
         console.rule()
         if self.net < 0:
             msg = f"Total space freed: {-self.net:,} bytes ({human(self.net)})"
@@ -161,6 +165,8 @@ class Reporter:
 
 
 def _drain(pool, func, paths: list[str], reporter: Reporter) -> None:
+    from concurrent.futures import as_completed
+
     futures = {pool.submit(func, p): p for p in paths}
     try:
         for fut in as_completed(futures):
@@ -173,6 +179,9 @@ def _drain(pool, func, paths: list[str], reporter: Reporter) -> None:
 
 
 def run_parallel(func, files: list[Path]) -> None:
+    from concurrent.futures import InterpreterPoolExecutor, ProcessPoolExecutor
+    from rich.text import Text
+
     if not files:
         warn("No text files to process.")
         return

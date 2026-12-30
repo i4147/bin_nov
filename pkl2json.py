@@ -5,10 +5,10 @@ import os
 from pathlib import Path
 import pickle
 
-import pandas as pd
-
 
 def load_pkl_file(filepath):
+    import pandas as pd
+
     try:
         with open(filepath, "rb") as f:
             data = pickle.load(f)
@@ -25,6 +25,8 @@ def load_pkl_file(filepath):
 
 
 def main():
+
+    import pandas as pd
 
     pkl_files = sorted(glob.glob("*.pkl"))
 

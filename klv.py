@@ -27,16 +27,12 @@ from __future__ import annotations
 import argparse
 from collections import defaultdict
 from fnmatch import fnmatchcase
-import multiprocessing as mp
 import os
 from pathlib import Path
 import re
 import shutil
 import sys
 from typing import Any, Dict, List, Optional, Sequence, Tuple
-
-from loguru import logger
-from packaging.version import parse
 
 
 _RGLIB_SKIP_DIRS = {
@@ -127,6 +123,8 @@ def fallback_version_key(v: str) -> tuple[Any, ...]:
 
 
 def compare_versions(a: str, b: str) -> int:
+    from packaging.version import parse
+
     try:
         v1 = parse(a)
         v2 = parse(b)
@@ -210,6 +208,8 @@ def normalize_package_name(name: str) -> str:
 
 
 def parse_metadata_filename(path: Path) -> tuple[str, str, Path]:
+    from loguru import logger
+
     stem = path.stem
     m = METADATA_RE.match(stem)
     if not m:
@@ -271,6 +271,8 @@ def process_clean_file(path: Path) -> Optional[tuple[str, str, Path]]:
 
 
 def process_clean_files(files: list[Path], workers: int) -> dict[str, list[tuple[str, Path]]]:
+    import multiprocessing as mp
+
     if workers <= 1:
         results = [process_clean_file(f) for f in files]
     else:
@@ -285,6 +287,8 @@ def process_clean_files(files: list[Path], workers: int) -> dict[str, list[tuple
 
 
 def process_metadata_files(files: list[Path], workers: int) -> dict[str, list[tuple[str, Path]]]:
+    import multiprocessing as mp
+
     if workers <= 1:
         results = [parse_metadata_filename(f) for f in files]
     else:
@@ -320,6 +324,8 @@ def find_latest_version(versions: list[tuple[str, Path]]) -> Optional[tuple[str,
 def remove_old_versions(
     package_map: dict[str, list[tuple[str, Path]]], dry_run: bool, backup_dir: Optional[Path], verbose: bool
 ) -> tuple[int, int]:
+    from loguru import logger
+
     deleted = 0
     kept = 0
     for pkg, versions in package_map.items():
@@ -413,6 +419,8 @@ def cmd_urls(args: argparse.Namespace) -> int:
 
 
 def cmd_clean(args: argparse.Namespace) -> int:
+    from loguru import logger
+
     directory = Path(args.dir).resolve()
     if not directory.exists():
         logger.error("Directory '{}' does not exist", directory)
@@ -457,6 +465,8 @@ def cmd_clean(args: argparse.Namespace) -> int:
 
 
 def cmd_metadata(args: argparse.Namespace) -> int:
+    from loguru import logger
+
     directory = Path(args.directory).resolve()
     if not directory.exists():
         logger.error("Directory '{}' does not exist", directory)
@@ -533,6 +543,8 @@ def build_parser() -> argparse.ArgumentParser:
 
 
 def main(argv: Optional[Sequence[str]] = None) -> int:
+    from loguru import logger
+
     parser = build_parser()
     args = parser.parse_args(argv)
     logger.remove()

@@ -16,11 +16,8 @@ import json
 from pathlib import Path
 import sys
 from typing import TYPE_CHECKING
-import urllib.request
-import xml.etree.ElementTree as ET
 
 from dh import atomic_write
-import requests
 
 
 FEEDS: dict[str, str] = {"updates": "https://pypi.org/rss/updates.xml", "packages": "https://pypi.org/rss/packages.xml"}
@@ -53,6 +50,9 @@ class SearchHit:
 def fetch(url: str, timeout: float, as_json: bool = False) -> object:
     """Fetch *url* as text (or parsed JSON)."""
 
+    import urllib.request
+    import requests
+
     headers: dict[str, str] = {"User-Agent": "pypi-query-tool"}
     if as_json:
         headers["Accept"] = "application/vnd.pypi.simple.v1+json, application/json"
@@ -69,6 +69,8 @@ def fetch(url: str, timeout: float, as_json: bool = False) -> object:
 
 def parse_feed(xml_text: str) -> list[FeedPackage]:
     """Parse a PyPI RSS feed into package records."""
+
+    import xml.etree.ElementTree as ET
 
     root: ET.Element = ET.fromstring(xml_text)
     packages: list[FeedPackage] = []
@@ -250,6 +252,8 @@ def build_parser() -> argparse.ArgumentParser:
 
 def main(argv: Sequence[str] | None = None) -> int:
     """Entry point."""
+
+    import xml.etree.ElementTree as ET
 
     args: argparse.Namespace = build_parser().parse_args(argv)
     try:

@@ -12,7 +12,6 @@ Examples:
 """
 
 from __future__ import annotations
-from concurrent.futures import ThreadPoolExecutor
 from fnmatch import fnmatchcase
 import os
 from pathlib import Path
@@ -20,7 +19,6 @@ import sys
 from typing import TYPE_CHECKING
 
 from dh import atomic_write
-import pymupdf
 
 
 _RGLIB_SKIP_DIRS = {
@@ -85,6 +83,8 @@ def rglob(root, pattern="*", skip_dirs=None):
 
 def split_pdf_by_page(pdf_path: Path, output_dir: Path) -> None:
 
+    import pymupdf
+
     with pymupdf.open(pdf_path) as document:
         stem: str = pdf_path.stem
         total_pages: int = document.page_count
@@ -100,6 +100,8 @@ def split_pdf_by_page(pdf_path: Path, output_dir: Path) -> None:
 
 def extract_text_by_page(pdf_path: Path, output_dir: Path) -> None:
 
+    import pymupdf
+
     with pymupdf.open(pdf_path) as document:
         stem: str = pdf_path.stem
         total_pages: int = document.page_count
@@ -113,6 +115,8 @@ def extract_text_by_page(pdf_path: Path, output_dir: Path) -> None:
 
 
 def process_pdfs(input_paths: list[str] | None = None, output_dir: Path | None = None, text_mode: bool = False) -> None:
+
+    from concurrent.futures import ThreadPoolExecutor
 
     if output_dir is None:
         output_dir = Path.cwd() / "output"

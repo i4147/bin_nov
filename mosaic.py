@@ -17,10 +17,11 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
 import cv2
-import numpy as np
 
 
 def load_tiles(tiles_folder: Path, tile_size: tuple[int, int] = (50, 50)):
+
+    import numpy as np
 
     tiles = []
     tile_avg_colors = []
@@ -49,6 +50,8 @@ def create_mosaic_blended(
     grid_size: tuple[int, int] = (100, 100),
     alpha: float = 0.3,
 ):
+
+    import numpy as np
 
     target_img = cv2.imread(target_image_path, cv2.IMREAD_COLOR)
     if target_img is None:

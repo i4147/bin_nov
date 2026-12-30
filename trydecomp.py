@@ -23,9 +23,7 @@ import lzma
 from pathlib import Path
 import pickle
 import sys
-import tarfile
 from typing import Callable
-import zipfile
 import zlib
 
 
@@ -304,6 +302,8 @@ def try_stream_decompressors(data: bytes, hint: Detection) -> bool:
 
 
 def try_tarfile(filename: str) -> bool:
+    import tarfile
+
     if not tarfile.is_tarfile(filename):
         return False
     try:
@@ -322,6 +322,8 @@ def try_tarfile(filename: str) -> bool:
 
 
 def try_zipfile(filename: str) -> bool:
+    import zipfile
+
     if not zipfile.is_zipfile(filename):
         return False
     try:
@@ -469,6 +471,8 @@ def try_pickle(data: bytes) -> bool:
 
 
 def extract_tar(src: Path) -> None:
+    import tarfile
+
     with tarfile.open(src, "r") as tar:
         for m in tar.getmembers():
             if _safe_member_path(Path.cwd(), m.name) is None:
@@ -478,6 +482,8 @@ def extract_tar(src: Path) -> None:
 
 
 def extract_zip(src: Path) -> None:
+    import zipfile
+
     with zipfile.ZipFile(src, "r") as zf:
         for info in zf.infolist():
             if _safe_member_path(Path.cwd(), info.filename) is None:

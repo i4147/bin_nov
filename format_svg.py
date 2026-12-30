@@ -5,11 +5,12 @@ import sys
 from typing import TYPE_CHECKING, Any
 
 from tree_sitter import Language, Parser
-import tree_sitter_xml
 import tspack
 
 
 def build_parser() -> Parser:
+
+    import tree_sitter_xml
 
     try:
         lang = tspack.get_language("xml")

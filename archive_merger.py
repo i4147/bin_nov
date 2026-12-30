@@ -25,10 +25,8 @@ Command-line script:
 
 from __future__ import annotations
 import argparse
-import multiprocessing as mp
 from pathlib import Path
 import shutil
-import tarfile
 
 from dh import MAX_WORKERS
 
@@ -50,6 +48,8 @@ def compress_tar(folder: Path, output: Path | None = None, cleanup: bool = False
 
 
 def compress_tgz_parallel(folder: Path, num_workers: int = 8, cleanup: bool = True) -> bool:
+
+    import tarfile
 
     try:
         folder = folder.resolve()
@@ -78,6 +78,8 @@ def _remove_item(path: Path) -> None:
 
 
 def _remove_items_fast(items: list[Path], num_workers: int) -> None:
+
+    import multiprocessing as mp
 
     if not items:
         return

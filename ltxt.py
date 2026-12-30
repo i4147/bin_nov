@@ -16,12 +16,10 @@ from __future__ import annotations
 import argparse
 from collections import Counter
 from collections.abc import Sequence
-from multiprocessing.pool import AsyncResult, Pool
 from pathlib import Path
 from typing import TypeAlias
 
 from dh import BIN_EXT  # type: ignore[import-untyped]
-from loguru import logger
 
 
 EXCLUDED_EXTENSIONS: frozenset[str] = frozenset(BIN_EXT)
@@ -32,6 +30,8 @@ LineCounter: TypeAlias = Counter[str]
 
 
 def process_file(path: Path) -> LineCounter:
+    from loguru import logger
+
     counter: LineCounter = Counter()
     try:
         with path.open(encoding="utf-8", errors="ignore") as f:
@@ -60,6 +60,8 @@ def collect_files_by_extension() -> dict[str, list[Path]]:
 
 
 def process_paths(paths: Sequence[Path], method: str) -> list[LineCounter]:
+    from multiprocessing.pool import AsyncResult, Pool
+
     with Pool(processes=POOL_WORKERS) as pool:
         if method == "map":
             return pool.map(process_file, paths)
@@ -78,6 +80,8 @@ def process_paths(paths: Sequence[Path], method: str) -> list[LineCounter]:
 
 
 def collect_lines_for_extension(ext: str, files: Sequence[Path], pool_method: str) -> None:
+    from loguru import logger
+
     if not files:
         return
 
@@ -112,6 +116,8 @@ def parse_args() -> argparse.Namespace:
 
 
 def main() -> None:
+    from loguru import logger
+
     args: argparse.Namespace = parse_args()
     pool_method: str = args.pool_method
 

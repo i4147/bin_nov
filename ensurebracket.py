@@ -1,7 +1,6 @@
 #!/data/data/com.termux/files/usr/bin/env python
 from __future__ import annotations
 from collections import deque
-from multiprocessing import get_context
 from pathlib import Path
 import sys
 
@@ -30,6 +29,8 @@ def process_file(fn: Path) -> bool:
 
 
 def main() -> None:
+    from multiprocessing import get_context
+
     cwd = Path.cwd()
     args = sys.argv[1:]
     files = [Path(f) for f in args] if args else get_files(cwd, ext=[".py"])

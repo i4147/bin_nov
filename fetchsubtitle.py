@@ -10,10 +10,6 @@ from pathlib import Path
 import sys
 
 import babelfish
-from loguru import logger
-from subliminal import download_best_subtitles, save_subtitles
-from subliminal.providers import ProviderError
-from subliminal.video import scan_video
 
 
 PROVIDERS = ["opensubtitles", "podnapisi", "addic7ed", "tvsubtitles"]
@@ -33,6 +29,11 @@ exit status:
 
 def download_subtitle(video_path: Path, output_dir: Path | None = None) -> bool:
     """Find and save English subtitles for one video. Return True on success."""
+    from loguru import logger
+    from subliminal import download_best_subtitles, save_subtitles
+    from subliminal.providers import ProviderError
+    from subliminal.video import scan_video
+
     video_path = video_path.expanduser().resolve()
     if not video_path.is_file():
         logger.error("File not found: {}", video_path)
@@ -96,6 +97,8 @@ def build_parser() -> argparse.ArgumentParser:
 
 
 def main(argv: list[str] | None = None) -> int:
+    from loguru import logger
+
     args = build_parser().parse_args(argv)
     logger.remove()
     logger.add(

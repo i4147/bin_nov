@@ -12,7 +12,6 @@ Examples:
 """
 
 from __future__ import annotations
-import concurrent.futures
 import pathlib
 import site
 import sys
@@ -66,6 +65,8 @@ def find_duplicate_packages(
 
 def process_system_directories(system_dirs: list[pathlib.Path]) -> dict[str, pathlib.Path]:
 
+    import concurrent.futures
+
     system_packages = {}
     with concurrent.futures.ThreadPoolExecutor(max_workers=len(system_dirs) or 1) as executor:
         future_to_dir = {
@@ -82,6 +83,8 @@ def process_system_directories(system_dirs: list[pathlib.Path]) -> dict[str, pat
 
 
 def process_user_directories(user_dirs: list[pathlib.Path]) -> dict[str, pathlib.Path]:
+
+    import concurrent.futures
 
     user_packages = {}
     with concurrent.futures.ThreadPoolExecutor(max_workers=len(user_dirs) or 1) as executor:
@@ -135,6 +138,8 @@ def analyze_package_versions(
 
 
 def main() -> None:
+
+    import concurrent.futures
 
     print("Python Package Duplicate Checker")
     print("-" * 40)

@@ -16,14 +16,14 @@ from collections.abc import Iterable
 import os
 from typing import TYPE_CHECKING, Any, Sequence, cast
 
-from PIL import Image
-
 
 def rgb_to_hex(rgb: Sequence[Any]) -> str:
     return "#{:02x}{:02x}{:02x}".format(rgb[0], rgb[1], rgb[2])
 
 
 def get_colors(image_path: str) -> tuple[list[tuple[tuple[int, int, int], int]], int]:
+
+    from PIL import Image
 
     with Image.open(image_path) as img:
         # Convert to RGB to ensure uniform 3-tuple values

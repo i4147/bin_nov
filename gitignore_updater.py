@@ -2,7 +2,6 @@
 from __future__ import annotations
 from dataclasses import dataclass
 from fnmatch import fnmatchcase
-from multiprocessing import Pool, cpu_count
 import os
 from pathlib import Path
 import sys
@@ -169,6 +168,8 @@ def process_gitignore_wrapper(args: tuple[Path, str]) -> ProcessResult:
 
 
 def main() -> int:
+    from multiprocessing import Pool, cpu_count
+
     if len(sys.argv) < 2:
         logger.error("Usage: python gitignore_updater.py <line> [path1] [path2] ...")
         logger.error("  <line>: The line to add to all .gitignore files")

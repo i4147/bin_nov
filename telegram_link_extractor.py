@@ -27,9 +27,6 @@ import re
 import sys
 from typing import Iterator
 
-from dotenv import load_dotenv
-from telethon import TelegramClient
-
 
 PATTERN_PRESETS: dict[str, str] = {
     "coc": r"https://link\.clashofclans\.com/[a-zA-Z0-9\?\=\&_]+",
@@ -38,6 +35,8 @@ PATTERN_PRESETS: dict[str, str] = {
 
 
 def load_credentials(env_path: Path) -> tuple[str | None, str | None]:
+    from dotenv import load_dotenv
+
     if env_path.exists():
         load_dotenv(env_path)
     api_id = os.environ.get("API_ID")
@@ -51,6 +50,8 @@ def extract_matches(text: str, pattern: str) -> Iterator[str]:
 
 
 async def run_extractor(args: argparse.Namespace) -> None:
+
+    from telethon import TelegramClient
 
     env_file = Path(args.env).expanduser()
     env_api_id, env_api_hash = load_credentials(env_file)

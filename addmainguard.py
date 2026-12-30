@@ -17,14 +17,11 @@ from __future__ import annotations
 import argparse
 from collections.abc import Sequence
 from fnmatch import fnmatchcase
-from multiprocessing.pool import AsyncResult, Pool
 import os
 from pathlib import Path
 import re
 import sys
 from typing import Final, Literal, TypedDict
-
-from loguru import logger
 
 
 _RGLIB_SKIP_DIRS = {
@@ -149,6 +146,8 @@ def add_main_guard(content: str) -> str:
 
 
 def process_file(path: Path, add: bool = False, dry_run: bool = False) -> ProcessResult:
+    from loguru import logger
+
     try:
         content = path.read_text(encoding="utf-8")
     except OSError as exc:
@@ -176,6 +175,8 @@ def process_file(path: Path, add: bool = False, dry_run: bool = False) -> Proces
 
 
 def find_python_files(directory: Path, exclude_patterns: Sequence[str] = DEFAULT_EXCLUDES) -> list[Path]:
+    from loguru import logger
+
     if not directory.exists():
         logger.warning(f"Directory does not exist: {directory}")
         return []
@@ -211,6 +212,9 @@ def build_parser() -> argparse.ArgumentParser:
 
 
 def main() -> int:
+    from multiprocessing.pool import AsyncResult, Pool
+    from loguru import logger
+
     parser = build_parser()
     args = parser.parse_args()
 

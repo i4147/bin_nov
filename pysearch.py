@@ -30,7 +30,6 @@ py7zr, brotli, zstandard, keyboard
 from __future__ import annotations
 import argparse
 from collections import Counter
-from concurrent.futures import ProcessPoolExecutor
 import fnmatch
 import os
 from pathlib import Path
@@ -38,11 +37,9 @@ import re
 import shutil
 import subprocess
 import sys
-import tarfile
 import tempfile
 import threading
 from typing import Iterator, Optional, Sequence
-import zipfile
 
 
 _RGLIB_SKIP_DIRS = {
@@ -350,6 +347,8 @@ def _install_pause_hotkey() -> bool:
 
 
 def cmd_fast(args: argparse.Namespace) -> int:
+    from concurrent.futures import ProcessPoolExecutor
+
     root = Path(args.directory).resolve()
     if not args.no_pause:
         _install_pause_hotkey()
@@ -396,6 +395,9 @@ def cmd_fast(args: argparse.Namespace) -> int:
 
 
 def _scan_archive(archive: Path, pattern: str) -> list[tuple[str, str]]:
+    import tarfile
+    import zipfile
+
     out: list[tuple[str, str]] = []
     needle = pattern.lower()
     name = archive.name.lower()
@@ -467,6 +469,8 @@ def _find_worker(job: tuple[str, str]) -> list[tuple[str, Optional[str]]]:
 
 
 def cmd_find(args: argparse.Namespace) -> int:
+    from concurrent.futures import ProcessPoolExecutor
+
     roots = [Path(d) for d in args.directories]
     files = list(walk_files(roots, hidden=True, allowed_exts=None, blocked_exts=set()))
     jobs = [(str(p), args.pattern) for p in files]
@@ -530,6 +534,8 @@ def _grep_worker(job: tuple[str, str, bool, bool, bool]) -> tuple[str, list[tupl
 
 
 def cmd_grep(args: argparse.Namespace) -> int:
+    from concurrent.futures import ProcessPoolExecutor
+
     pattern = args.pattern_e or args.pattern
     if not pattern:
         print("No pattern provided. Use positional PATTERN or -e PATTERN.", file=sys.stderr)
@@ -708,6 +714,8 @@ def _strings_worker(job: tuple[str, str]) -> Optional[tuple[str, str]]:
 
 
 def cmd_strings(args: argparse.Namespace) -> int:
+    from concurrent.futures import ProcessPoolExecutor
+
     output = Path(args.output)
     if args.files:
         files = [Path(f) for f in args.files if Path(f).is_file()]

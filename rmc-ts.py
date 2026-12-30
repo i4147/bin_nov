@@ -10,7 +10,6 @@ import argparse
 import ast
 from collections import deque
 from collections.abc import Iterator
-from concurrent.futures import Future, ProcessPoolExecutor
 from dataclasses import dataclass
 import functools
 import itertools
@@ -23,9 +22,7 @@ from typing import TYPE_CHECKING, NamedTuple
 
 from dh import MAX_WORKERS, SKIP_DIRS, atomic_write
 from rich.console import Console
-from rich.text import Text
 from tree_sitter import Language, Node, Parser
-import tree_sitter_python as tspy
 import tspack
 
 
@@ -49,6 +46,8 @@ DEFS: set[str] = {"function_definition", "class_definition"}
 
 @functools.cache
 def ts_parser() -> Parser:
+    import tree_sitter_python as tspy
+
     try:
         return tspack.get_parser("python")
     except (ImportError, LookupError):
@@ -288,6 +287,8 @@ class Walker:
 
     def __iter__(self) -> Iterator[str]:
 
+        from rich.text import Text
+
         for root in self.roots:
             if Path(root).is_dir():
                 for folder, dirs, names in os.walk(root):
@@ -345,6 +346,8 @@ class App:
 
     def parallel(self, paths: Walker) -> Iterator[Result]:
 
+        from concurrent.futures import Future, ProcessPoolExecutor
+
         window = 4 * self.workers
         pool = ProcessPoolExecutor(max_workers=self.workers)
         pending: deque[Future[Result]] = deque()
@@ -359,6 +362,8 @@ class App:
             pool.shutdown(cancel_futures=True)
 
     def run(self) -> int:
+
+        from rich.text import Text
 
         count = changed = total = 0
         errors: list[Result] = []

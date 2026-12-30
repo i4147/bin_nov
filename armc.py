@@ -3,7 +3,6 @@ from __future__ import annotations
 import argparse
 import ast
 from fnmatch import fnmatchcase
-import multiprocessing as mp
 import os
 from pathlib import Path
 import sys
@@ -185,6 +184,8 @@ def collect_python_files(inputs: list[str]) -> list[Path]:
 
 
 def main() -> None:
+    import multiprocessing as mp
+
     parser = argparse.ArgumentParser(
         description="Recursively strip comments from Python files in-place using Tree-sitter."
     )

@@ -4,11 +4,11 @@ import os
 import sys
 import tempfile
 
-from pydub import AudioSegment
-import speech_recognition as sr
-
 
 def m4a_to_text(input_file, output_file="out.txt"):
+    from pydub import AudioSegment
+    import speech_recognition as sr
+
     if not os.path.exists(input_file):
         print(f"Error: Input file '{input_file}' not found.")
         sys.exit(1)

@@ -26,10 +26,11 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Any, Iterable, Optional, TextIO
 
 from dh import get_files
-import ssdeep
 
 
 def X(h: Path, M: int = 1) -> Optional[str]:
+
+    import ssdeep
 
     try:
         if h.stat().st_size < M:
@@ -51,6 +52,8 @@ def X(h: Path, M: int = 1) -> Optional[str]:
 
 
 def Z(ag: Iterable[Any], ai: int = 70):
+
+    import ssdeep
 
     t = {}
     for h in ag:

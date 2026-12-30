@@ -27,14 +27,11 @@ opencv-python, pillow-heif, cairosvg, weasyprint, pdf2image, joblib
 
 from __future__ import annotations
 import argparse
-from concurrent.futures import ProcessPoolExecutor, as_completed
 from fnmatch import fnmatchcase
 import os
 from pathlib import Path
 import sys
 from typing import Iterable, Optional, Sequence
-
-from loguru import logger
 
 
 _RGLIB_SKIP_DIRS = {
@@ -156,6 +153,8 @@ except ImportError:  # pragma: no cover
 
 
 def setup_logging(verbose: bool = False) -> None:
+    from loguru import logger
+
     logger.remove()
     logger.add(sys.stdout, level="DEBUG" if verbose else "INFO", format="{time:HH:mm:SS}  {level:<8}  {message}")
 
@@ -215,6 +214,8 @@ def find_files(
     recursive: bool = True,
     exclude_dirs: frozenset[str] = DEFAULT_EXCLUDE_DIRS,
 ) -> list[Path]:
+    from loguru import logger
+
     exts = {e.lower() for e in extensions} if extensions else None
     results: list[Path] = []
     seen: set[Path] = set()
@@ -282,6 +283,9 @@ def human_size(n: int) -> str:
 
 
 def _run_parallel(worker, tasks: list, workers: int) -> list:
+    from concurrent.futures import ProcessPoolExecutor, as_completed
+    from loguru import logger
+
     if not tasks:
         return []
     if workers == 1:
@@ -415,6 +419,8 @@ def _worker_invert(task):
 
 
 def _extract_gif_frames(path: Path, dup_mean: float, dup_frac: float) -> list["np.ndarray"]:
+    from loguru import logger
+
     if not (_HAS_PIL and _HAS_NUMPY):
         raise RuntimeError("Pillow + numpy are required for GIF extraction")
 
@@ -460,6 +466,8 @@ def _extract_gif_frames(path: Path, dup_mean: float, dup_frac: float) -> list["n
 
 
 def _worker_gif(task):
+    from loguru import logger
+
     src, quality, dup_mean, dup_frac, overwrite = task
     try:
         frames = _extract_gif_frames(src, dup_mean, dup_frac)
@@ -489,6 +497,8 @@ def _worker_gif(task):
 
 
 def cmd_to_jpg(args: argparse.Namespace) -> int:
+    from loguru import logger
+
     paths = [Path(p) for p in args.paths] if args.paths else [Path.cwd()]
     exts = {e.lower() for e in args.ext} if args.ext else set(JPG_INPUT_EXTS)
 
@@ -525,6 +535,8 @@ def cmd_to_jpg(args: argparse.Namespace) -> int:
 
 
 def cmd_to_png(args: argparse.Namespace) -> int:
+    from loguru import logger
+
     paths = [Path(p) for p in args.paths] if args.paths else [Path.cwd()]
     exts = {e.lower() for e in args.ext} if args.ext else set(PNG_INPUT_EXTS)
 
@@ -561,6 +573,8 @@ def cmd_to_png(args: argparse.Namespace) -> int:
 
 
 def cmd_gif_to_jpg(args: argparse.Namespace) -> int:
+    from loguru import logger
+
     paths = [Path(p) for p in args.paths] if args.paths else [Path.cwd()]
     files = find_files(paths, {".gif"}, recursive=args.recursive)
     if not files:
@@ -578,6 +592,8 @@ def cmd_gif_to_jpg(args: argparse.Namespace) -> int:
 
 
 def cmd_invert(args: argparse.Namespace) -> int:
+    from loguru import logger
+
     paths = [Path(p) for p in args.paths] if args.paths else [Path.cwd()]
     exts = {e.lower() for e in args.ext} if args.ext else set(INVERT_EXTS)
 
@@ -633,6 +649,8 @@ def _html_to_png(src: str, dst: Path, method: str, width: Optional[int], dpi: in
 
 
 def cmd_html_to_png(args: argparse.Namespace) -> int:
+    from loguru import logger
+
     if not _HAS_WEASYPRINT:
         logger.error("weasyprint is required for html-to-png (pip install weasyprint)")
         return 1
@@ -766,6 +784,8 @@ def build_parser() -> argparse.ArgumentParser:
 
 
 def main(argv: Optional[Sequence[str]] = None) -> int:
+    from loguru import logger
+
     parser = build_parser()
     args = parser.parse_args(argv)
 

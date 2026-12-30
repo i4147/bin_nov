@@ -4,7 +4,6 @@ import re
 import sys
 
 from textual.app import App, ComposeResult
-from textual.containers import Grid
 from textual.widgets import Button, Static
 
 
@@ -31,6 +30,8 @@ class Calculator(Static):
         self.new_input = True
 
     def compose(self) -> ComposeResult:
+        from textual.containers import Grid
+
         yield self.display_widget
         with Grid(id="button-grid"):
             yield Button("C", id="clear", classes="clear")

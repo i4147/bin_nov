@@ -26,7 +26,6 @@ signal --interval 1.5
 
 from __future__ import annotations
 import argparse
-from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime
 import io
 import json
@@ -40,12 +39,6 @@ import subprocess
 import sys
 import time
 from typing import Iterable, List, Optional, Sequence, Tuple
-from urllib import request as urlrequest
-
-import pycurl
-from rich.align import Align
-from rich.console import Console
-from rich.panel import Panel
 
 
 try:
@@ -74,6 +67,8 @@ except ImportError:
 
 
 def get_public_ip() -> Optional[str]:
+    from urllib import request as urlrequest
+
     endpoints = [
         ("https://api.ipify.org?format=json", "ip"),
         ("https://ipinfo.io/json", "ip"),
@@ -142,6 +137,8 @@ def _probe_one(idx: int, total: int, proxy: str, timeout: float, delay: float) -
 
 
 def cmd_proxy_test(args: argparse.Namespace) -> int:
+    from concurrent.futures import ThreadPoolExecutor
+
     if requests is None:
         print("Error: 'requests' package is required for proxy-test. `pip install requests`")
         return 2
@@ -186,6 +183,8 @@ def cmd_proxy_test(args: argparse.Namespace) -> int:
 
 
 def _speed_download(url: str, timeout: float) -> Optional[float]:
+    from urllib import request as urlrequest
+
     t0 = time.time()
     try:
         with urlrequest.urlopen(url, timeout=timeout) as resp:
@@ -197,6 +196,8 @@ def _speed_download(url: str, timeout: float) -> Optional[float]:
 
 
 def _speed_upload(url: str, size: int = 1024 * 1024, timeout: float = 20.0) -> Optional[float]:
+    from urllib import request as urlrequest
+
     payload = "".join(random.choices(string.ascii_letters + string.digits, k=size)).encode()
     boundary = "----------ThIs_Is_tHe_bouNdaRY_$"
     body = (
@@ -399,6 +400,8 @@ def _public_ip_urllib() -> str:
 
 
 def _public_ip_pycurl() -> str:
+    import pycurl
+
     try:
         pass
     except ImportError:
@@ -493,6 +496,10 @@ class SignalMeter:
 
 
 def cmd_signal(args: argparse.Namespace) -> int:
+    from rich.align import Align
+    from rich.console import Console
+    from rich.panel import Panel
+
     try:
         pass
     except ImportError:

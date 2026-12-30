@@ -16,10 +16,11 @@ from pathlib import Path
 import sys
 
 from dh import atomic_write
-from summa import summarizer
 
 
 def summarize_with_summa(text: str):
+
+    from summa import summarizer
 
     return summarizer.summarize(text=text, ratio=0.7)
 

@@ -33,8 +33,6 @@ import shutil
 import sys
 from typing import Dict, Iterable, List, Optional, Sequence, Tuple
 
-import matplotlib.pyplot as plt
-
 
 _RGLIB_SKIP_DIRS = {
     ".git",
@@ -161,6 +159,8 @@ def _safe_folder_name(name: str) -> str:
 
 
 def cmd_info(args: argparse.Namespace) -> int:
+    import matplotlib.pyplot as plt
+
     root = Path(args.directory).resolve()
     if not root.is_dir():
         print(f"Error: {root} is not a directory", file=sys.stderr)
@@ -242,6 +242,8 @@ def cmd_info(args: argparse.Namespace) -> int:
 
 
 def cmd_subdirs(args: argparse.Namespace) -> int:
+    import matplotlib.pyplot as plt
+
     root = Path(args.directory).resolve()
     if not root.is_dir():
         print(f"Error: {root} is not a directory", file=sys.stderr)

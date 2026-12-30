@@ -1,7 +1,6 @@
 #!/data/data/com.termux/files/usr/bin/env python
 from __future__ import annotations
 from fnmatch import fnmatchcase
-from multiprocessing import Pool
 import os
 from pathlib import Path
 import subprocess
@@ -84,6 +83,8 @@ def compile_file(args):
 
 
 def main():
+    from multiprocessing import Pool
+
     root_dir = Path.cwd()
     print(f"Scanning directory: {root_dir}\n")
     c_files = list(rglob(root_dir, "*.c"))

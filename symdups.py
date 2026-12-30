@@ -9,8 +9,6 @@ import os
 from pathlib import Path
 import shutil
 
-from xxhash import xxh64
-
 
 _RGLIB_SKIP_DIRS = {
     ".git",
@@ -77,6 +75,8 @@ MIN_FILE_SIZE = 1
 
 
 def calculate_file_hash(path, chunk_size=32768) -> str | None:
+    from xxhash import xxh64
+
     if not path.is_file():
         return None
     hasher = xxh64()

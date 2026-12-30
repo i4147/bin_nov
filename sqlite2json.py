@@ -8,7 +8,6 @@ Convert a SQLite database to JSON.
 from __future__ import annotations
 import argparse
 import base64
-from concurrent.futures import ProcessPoolExecutor, as_completed
 from contextlib import closing
 import json
 import math
@@ -128,6 +127,8 @@ def convert_sqlite_to_json(
     jobs: int = 1,
     fail_fast: bool = False,
 ) -> list[str]:
+
+    from concurrent.futures import ProcessPoolExecutor, as_completed
 
     make_blob_encoder(blob_encoding)
     indent = max(0, indent)

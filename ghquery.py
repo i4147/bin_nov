@@ -53,9 +53,7 @@ from typing import TYPE_CHECKING
 import urllib.parse
 import urllib.request
 
-from bs4 import BeautifulSoup
 from dh import atomic_write
-import requests
 
 
 API: str = "https://api.github.com"
@@ -90,6 +88,8 @@ def load_token() -> str | None:
 
 def get_json(url: str, params: dict[str, object] | None = None) -> object:
 
+    import requests
+
     full_url: str = url
     if params:
         full_url = url + "?" + urllib.parse.urlencode(params)
@@ -112,6 +112,8 @@ def get_json(url: str, params: dict[str, object] | None = None) -> object:
 
 
 def get_textpage(url: str) -> str:
+
+    import requests
 
     try:
         response = requests.get(url, timeout=30, headers={"User-Agent": "github-query-tool"})
@@ -220,6 +222,8 @@ def cmd_search(args: argparse.Namespace) -> int:
 
 
 def cmd_trending(args: argparse.Namespace) -> int:
+
+    from bs4 import BeautifulSoup
 
     try:
         pass

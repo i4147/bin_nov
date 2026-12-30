@@ -8,7 +8,6 @@ import sys
 import time
 
 from tree_sitter import Language, Node, Parser
-import tree_sitter_vim
 import tspack
 
 
@@ -86,6 +85,8 @@ class ProcessResult:
 
 class VimCommentRemover:
     def __init__(self):
+        import tree_sitter_vim
+
         self.parser = Parser()
         try:
             language = tspack.get_language("vim")

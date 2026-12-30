@@ -3,16 +3,17 @@ from __future__ import annotations
 from pathlib import Path
 import sys
 
-from bs4 import BeautifulSoup
 from dh import get_files, mpf
-from markdownify import markdownify
-import trafilatura
 
 
 remove_orig = "-r" in sys.argv
 
 
 def process_file(path: str | Path) -> tuple[Path, bool]:
+    from bs4 import BeautifulSoup
+    from markdownify import markdownify
+    import trafilatura
+
     path = Path(path)
     md_file = path.with_suffix(".md")
     if md_file.exists():

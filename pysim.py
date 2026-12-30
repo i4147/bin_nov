@@ -9,7 +9,6 @@ content hashing.
 import ast
 import hashlib
 import json
-import multiprocessing as mp
 from pathlib import Path
 from typing import Any
 
@@ -84,6 +83,8 @@ def compare_pair(pair: tuple[dict[str, Any], dict[str, Any]]) -> dict[str, Any]:
 
 
 def main() -> None:
+    import multiprocessing as mp
+
     cwd = Path.cwd()
     py_files = sorted(get_pyfiles(cwd))
 

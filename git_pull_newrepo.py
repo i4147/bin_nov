@@ -5,7 +5,6 @@ from pathlib import Path
 
 from dotenv import load_dotenv
 from git import GitCommandError, Repo
-import requests
 
 
 load_dotenv()
@@ -23,6 +22,8 @@ def find_git_repos(root_path: Path) -> list[Path]:
 
 
 def create_github_repo(repo_name: str, github_token: str) -> str | None:
+    import requests
+
     url = "https://api.github.com/user/repos"
     headers = {"Authorization": f"token {github_token}", "Accept": "application/vnd.github.v3+json"}
     data = {"name": repo_name, "description": f"Repository for {repo_name}", "private": False, "auto_init": False}
@@ -51,6 +52,8 @@ def create_github_repo(repo_name: str, github_token: str) -> str | None:
 
 
 def get_github_username(github_token: str) -> str | None:
+    import requests
+
     url = "https://api.github.com/user"
     headers = {"Authorization": f"token {github_token}"}
     try:

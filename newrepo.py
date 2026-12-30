@@ -7,11 +7,6 @@ import subprocess as sp
 import sys
 from typing import List, Optional, Tuple
 
-import dulwich.repo
-import git
-from github import Github
-import pygit2
-
 
 class GitBackend(ABC):
     @abstractmethod
@@ -125,6 +120,8 @@ class SubprocessBackend(GitBackend):
 
 class GitpythonBackend(GitBackend):
     def __init__(self):
+        import git
+
         try:
             self.git = git
         except ImportError:
@@ -199,6 +196,8 @@ class GitpythonBackend(GitBackend):
 
 class LibGit2Backend(GitBackend):
     def __init__(self):
+        import pygit2
+
         try:
             self.pygit2 = pygit2
         except ImportError:
@@ -275,6 +274,8 @@ class LibGit2Backend(GitBackend):
 
 class DulwichBackend(GitBackend):
     def __init__(self):
+        import dulwich.repo
+
         try:
             self.dulwich = dulwich
         except ImportError:
@@ -348,6 +349,8 @@ class DulwichBackend(GitBackend):
 
 class PyGithubBackend(GitBackend):
     def __init__(self):
+        from github import Github
+
         try:
             self.Github = Github
         except ImportError:

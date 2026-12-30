@@ -1,13 +1,12 @@
 #!/data/data/com.termux/files/usr/bin/env python
 from __future__ import annotations
 import argparse
-from multiprocessing import Pool, cpu_count
 import re
-
-from spellchecker import SpellChecker
 
 
 def process_line(line: str, autofix: bool = False) -> tuple:
+    from spellchecker import SpellChecker
+
     spell = SpellChecker()
     misspelled_count = 0
     fixed_count = 0
@@ -48,6 +47,8 @@ def process_line(line: str, autofix: bool = False) -> tuple:
 
 
 def process_file(path: str, autofix: bool = False, num_processes: int | None = None):
+    from multiprocessing import Pool, cpu_count
+
     try:
         with open(path, "r", encoding="utf-8") as f:
             lines = f.readlines()

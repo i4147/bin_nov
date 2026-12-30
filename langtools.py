@@ -34,8 +34,6 @@ import shutil
 import sys
 from typing import Iterable, Iterator, Optional
 
-from nltk.corpus import words as nltk_words
-
 
 try:
     import pycld2  # type: ignore
@@ -301,6 +299,8 @@ def _filter_simple(path: Path, move: bool, out_name: str) -> int:
 
 
 def _filter_strict(path: Path, move: bool, threshold: float, out_name: str) -> int:
+    from nltk.corpus import words as nltk_words
+
     gcld3_mod = _require_gcld3()
     try:
         pass

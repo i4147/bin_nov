@@ -28,14 +28,12 @@ from __future__ import annotations
 import ast
 from dataclasses import dataclass
 from fnmatch import fnmatchcase
-import multiprocessing as mp
 import os
 from pathlib import Path
 import sys
 from typing import Sequence
 
 import libcst as cst
-from loguru import logger
 
 
 _RGLIB_SKIP_DIRS = {
@@ -203,6 +201,8 @@ class StripTransformer(cst.CSTTransformer):
 
 
 def process_file(path: Path) -> FileReport:
+    from loguru import logger
+
     report = FileReport(path=path)
 
     try:
@@ -266,6 +266,8 @@ def process_file(path: Path) -> FileReport:
 
 
 def _collect_python_files(inputs: Sequence[Path]) -> list[Path]:
+    from loguru import logger
+
     seen: set[Path] = set()
     collected: list[Path] = []
 
@@ -293,6 +295,8 @@ def _collect_python_files(inputs: Sequence[Path]) -> list[Path]:
 
 
 def _configure_logger() -> None:
+    from loguru import logger
+
     logger.remove()
     logger.add(
         sys.stderr,
@@ -305,6 +309,9 @@ def _configure_logger() -> None:
 
 
 def main(argv: Sequence[str] | None = None) -> int:
+    import multiprocessing as mp
+    from loguru import logger
+
     _configure_logger()
 
     raw_args = list(sys.argv[1:] if argv is None else argv)

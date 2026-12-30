@@ -49,7 +49,6 @@ import argparse
 from dataclasses import dataclass
 from fnmatch import fnmatchcase
 import json
-from multiprocessing import Pool
 import os
 from pathlib import Path
 import re
@@ -57,12 +56,7 @@ import sys
 from typing import Iterable, Iterator, Sequence
 
 import bs4
-from bs4 import BeautifulSoup
 import loguru
-from loguru import logger
-import requests
-from requests.adapters import HTTPAdapter
-from urllib3.util.retry import Retry
 
 
 _RGLIB_SKIP_DIRS = {
@@ -429,6 +423,8 @@ def _collect_snips_targets(roots: Sequence[Path], exts: frozenset[str]) -> list[
 
 
 def cmd_snips(args: argparse.Namespace) -> int:
+    from multiprocessing import Pool
+
     cwd = Path.cwd().resolve()
     out_dir = Path(args.output)
     if not out_dir.is_absolute():
@@ -558,6 +554,8 @@ def _pytext_worker(pair: tuple[Path, Path]) -> tuple[str, int]:
 
 
 def cmd_pytext(args: argparse.Namespace) -> int:
+    from multiprocessing import Pool
+
     cwd = Path.cwd().resolve()
     roots = [Path(p).resolve() for p in args.paths] if args.paths else [cwd]
     out_dir = Path(args.output)
@@ -644,6 +642,10 @@ class CodeBlock:
 class HtmlCodeExtractor:
     def __init__(self, retries: int = 3, timeout: int = 10) -> None:
 
+        import requests
+        from requests.adapters import HTTPAdapter
+        from urllib3.util.retry import Retry
+
         self.session = requests.Session()
         retry = Retry(total=retries, backoff_factor=1)
         adapter = HTTPAdapter(max_retries=retry)
@@ -652,6 +654,8 @@ class HtmlCodeExtractor:
         self.timeout = timeout
 
     def fetch(self, url: str) -> str | None:
+
+        from loguru import logger
 
         try:
             r = self.session.get(url, timeout=self.timeout)
@@ -665,6 +669,8 @@ class HtmlCodeExtractor:
         self.session.close()
 
     def extract_from_html(self, html: str, source: str) -> list[CodeBlock]:
+
+        from bs4 import BeautifulSoup
 
         soup = BeautifulSoup(html, "html.parser")
         blocks: list[CodeBlock] = []
@@ -780,6 +786,8 @@ class HtmlExtractorSink:
 
     def process_file(self, path: Path) -> int:
 
+        from loguru import logger
+
         path = Path(path)
         if path.suffix.lower() != ".html":
             return 0
@@ -795,6 +803,8 @@ class HtmlExtractorSink:
             return 0
 
     def process_url(self, url: str) -> int:
+
+        from loguru import logger
 
         try:
             html = self.extractor.fetch(url)
@@ -845,6 +855,8 @@ def _html_file_worker(pair: tuple[str, str]) -> int:
 
 
 def _html_run_multi(files: Sequence[str], output_dir: Path, workers: int) -> int:
+    from multiprocessing import Pool
+
     total = 0
     pool = Pool(processes=workers)
     try:

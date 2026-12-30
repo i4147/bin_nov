@@ -37,10 +37,8 @@ This script falls back to stdlib behaviour if they are not installed.
 """
 
 import argparse
-import concurrent.futures
 from dataclasses import dataclass
 from fnmatch import fnmatchcase
-import multiprocessing
 import os
 from pathlib import Path
 import random
@@ -367,6 +365,8 @@ def process_split_chars_file(path: Path, config: SplitCharsConfig) -> tuple[Path
 
 
 def cmd_split_chars(args: argparse.Namespace) -> int:
+    import concurrent.futures
+
     inputs = [Path(p) for p in args.inputs] if args.inputs else [Path.cwd()]
     extensions = {e.lower().lstrip(".") for e in args.extensions} if args.extensions else None
     files = collect_files(inputs, recursive=not args.no_recursive, extensions=extensions)
@@ -608,6 +608,8 @@ def cmd_merge_text(args: argparse.Namespace) -> int:
 
 
 def build_parser() -> argparse.ArgumentParser:
+    import multiprocessing
+
     parser = argparse.ArgumentParser(prog="text_toolkit.py", description="Unified text splitting and merging toolkit.")
     sub = parser.add_subparsers(dest="command", required=True)
 

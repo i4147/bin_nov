@@ -1,6 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
 import argparse
-from concurrent.futures import ThreadPoolExecutor, as_completed
 import os
 from pathlib import Path
 import random
@@ -11,7 +10,6 @@ import threading
 import time
 from typing import Final
 
-from deep_translator import GoogleTranslator
 from loguru import logger
 
 
@@ -138,6 +136,8 @@ class TranslationCache:
 
 def translate_chunk_factory(source_lang: str, target_lang: str):
 
+    from deep_translator import GoogleTranslator
+
     def translate_chunk(chunk: list[str]) -> tuple[list[str], str | None]:
         chunk_text = "\n".join(chunk)
         translator = GoogleTranslator(source=source_lang, target=target_lang)
@@ -168,6 +168,9 @@ def translate_chunk_factory(source_lang: str, target_lang: str):
 
 
 def main() -> None:
+    from concurrent.futures import ThreadPoolExecutor, as_completed
+    from deep_translator import GoogleTranslator
+
     parser = argparse.ArgumentParser(description="Translate lines in a text file with persistent caching.")
     parser.add_argument("-i", "--input", help="Input text file (one phrase per line)")
     parser.add_argument("-s", "--source", default="ru", help="Source language code (default: ru)")

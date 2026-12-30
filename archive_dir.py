@@ -25,11 +25,9 @@ Command-line script:
 
 from __future__ import annotations
 import argparse
-import multiprocessing as mp
 from pathlib import Path
 import shutil
 import sys
-import tarfile
 from typing import Sequence
 
 from dh import MAX_WORKERS
@@ -65,6 +63,8 @@ def default_tgz_output(source: Path) -> Path:
 
 def create_archive(source: Path, output: Path, mode: str) -> None:
 
+    import tarfile
+
     with tarfile.open(output, mode) as tar:  # ty: ignore[no-matching-overload]
         tar.add(source, arcname=source.name)
 
@@ -95,6 +95,8 @@ def _remove_path_worker(path_str: str) -> None:
 
 
 def cleanup_entries_parallel(entries: Sequence[Path], workers: int) -> None:
+
+    import multiprocessing as mp
 
     if not entries:
         return

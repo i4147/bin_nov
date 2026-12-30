@@ -17,15 +17,12 @@ Usage:
 from __future__ import annotations
 import argparse
 from fnmatch import fnmatchcase
-import multiprocessing as mp
 import os
 from pathlib import Path
 import sys
 from typing import Iterator
 
 from dh import is_binary
-from elftools.common.exceptions import ELFError
-from elftools.elf.elffile import ELFFile
 
 
 _RGLIB_SKIP_DIRS = {
@@ -114,6 +111,9 @@ ELF_MACHINES = {
 
 def analyze_file(path: Path) -> dict | None:
 
+    from elftools.common.exceptions import ELFError
+    from elftools.elf.elffile import ELFFile
+
     try:
         if not is_binary(str(path)):
             return None
@@ -150,6 +150,8 @@ def iter_files(root: Path, follow_symlinks: bool = False) -> Iterator[Path]:
 
 
 def scan(root: Path, follow_symlinks: bool = False) -> Iterator[dict]:
+    import multiprocessing as mp
+
     paths = iter_files(root, follow_symlinks=follow_symlinks)
 
     with mp.Pool(processes=WORKERS) as pool:

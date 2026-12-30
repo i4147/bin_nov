@@ -26,7 +26,6 @@ from collections.abc import Sequence
 import contextlib
 from fnmatch import fnmatchcase
 import lzma
-from multiprocessing import Pool
 import os
 from pathlib import Path
 import shutil
@@ -34,10 +33,8 @@ import sys
 import tarfile
 from typing import TYPE_CHECKING, Any, Self
 
-import brotli
 from dh import MAX_WORKERS, SKIP_DIRS, fsz, gsz
 from loguru import logger
-import zstandard as zstd
 
 
 _RGLIB_SKIP_DIRS = {
@@ -165,6 +162,9 @@ def _has_archive_suffix(path: Path) -> bool:
 
 def _open_compressor(algo: str, level: int, f_out: Any) -> Any:
 
+    import brotli
+    import zstandard as zstd
+
     if algo == "zstd":
         cctx = zstd.ZstdCompressor(level=level, threads=4)
         return cctx.stream_writer(f_out)
@@ -188,6 +188,9 @@ def _archive_suffix(algo: str) -> str:
 
 
 def _compress_with_algo(algo: str, level: int, subdir: Path, tar_path: Path) -> None:
+
+    import brotli
+    import zstandard as zstd
 
     if algo == "brotli":
         with open(tar_path, "wb") as raw_out:
@@ -288,6 +291,9 @@ def _detect_algo(archive_path: Path) -> str:
 
 
 def _open_decompressed_stream(archive_path: Path) -> Any:
+
+    import brotli
+    import zstandard as zstd
 
     algo = _detect_algo(archive_path)
     if algo == "zstd":
@@ -402,6 +408,8 @@ def _resolve_level(algo: str, level_arg: int | None) -> int:
 
 def _run_compression(args: argparse.Namespace) -> int:
 
+    from multiprocessing import Pool
+
     paths: Sequence[str] = args.paths or ["."]
     recursive = not args.no_recursive
     algo = _resolve_algo(args)
@@ -450,6 +458,8 @@ def _run_compression(args: argparse.Namespace) -> int:
 
 
 def _run_decompression(args: argparse.Namespace) -> int:
+
+    from multiprocessing import Pool
 
     paths: Sequence[str] = args.paths or ["."]
     archives = [a for a in iter_target_archives(paths) if a.is_file()]

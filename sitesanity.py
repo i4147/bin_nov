@@ -2,7 +2,6 @@
 from __future__ import annotations
 import argparse
 from fnmatch import fnmatch
-import importlib.metadata
 from pathlib import Path
 import sys
 
@@ -68,6 +67,8 @@ def check_package_dependencies(dist, installed_map: dict[str, str]) -> tuple[lis
 
 
 def main():
+    import importlib.metadata
+
     args = parse_arguments()
     logger.info("Starting Termux site-packages verification scan...\n")
     distributions = list(importlib.metadata.distributions())

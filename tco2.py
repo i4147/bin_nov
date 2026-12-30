@@ -22,7 +22,6 @@ LibreTranslate server elsewhere on the LAN or Internet.
 
 from __future__ import annotations
 import argparse
-from concurrent.futures import Future, ThreadPoolExecutor, as_completed
 import importlib
 import json
 import os
@@ -544,6 +543,8 @@ def _parse_args() -> argparse.Namespace:
 
 
 def _run(args: argparse.Namespace) -> int:
+    from concurrent.futures import Future, ThreadPoolExecutor, as_completed
+
     input_path = Path(args.input)
     output_path = Path(args.output)
     failed_path = Path(args.failed)

@@ -3,7 +3,6 @@ from __future__ import annotations
 import csv
 from pathlib import Path
 import sysconfig
-import zipfile
 
 
 def is_empty_package(dist_info_path) -> bool:
@@ -24,6 +23,8 @@ def is_empty_package(dist_info_path) -> bool:
 
 
 def is_empty_whl(whl_path: Path) -> bool:
+    import zipfile
+
     try:
         with zipfile.ZipFile(whl_path, "r") as zf:
             dist_info_dirs = [name for name in zf.namelist() if ".dist-info/" in name]

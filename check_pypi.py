@@ -1,5 +1,4 @@
 #!/data/data/com.termux/files/usr/bin/env python
-from concurrent.futures import ThreadPoolExecutor
 import json
 import sys
 import urllib.error
@@ -32,6 +31,8 @@ def fetch(line: str):
 
 
 def main(path: str) -> None:
+    from concurrent.futures import ThreadPoolExecutor
+
     with open(path, encoding="utf-8") as fh:
         lines = fh.readlines()
     with ThreadPoolExecutor(max_workers=16) as pool:

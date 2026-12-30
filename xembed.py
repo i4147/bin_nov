@@ -5,7 +5,6 @@ import base64
 import binascii
 from collections import deque
 from collections.abc import Iterator, Sequence
-import concurrent.futures
 from dataclasses import asdict, dataclass, field
 import hashlib
 import json
@@ -19,7 +18,6 @@ from urllib.parse import quote
 
 from dh import MAX_WORKERS, SKIP_DIRS, atomic_write
 from rich.console import Console
-from rich.text import Text
 
 
 PATTERN: Final[re.Pattern[str]] = re.compile(
@@ -299,6 +297,8 @@ def process_file(path: Path, opts: Options, stats: Stats, *, is_asset: bool = Fa
 
 def run_until_clean(opts: Options, stats: Stats) -> None:
 
+    import concurrent.futures
+
     queue: deque[Path] = deque(iter_sources(opts))
     seen: set[Path] = set()
     pass_no = 0
@@ -376,6 +376,8 @@ def write_manifest(opts: Options, stats: Stats) -> None:
 
 
 def print_report(console: Console, stats: Stats) -> None:
+    from rich.text import Text
+
     entries = sorted(stats.per_file, key=lambda item: item[0])
     total = len(entries)
     if not total:

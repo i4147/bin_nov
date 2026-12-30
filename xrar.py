@@ -14,14 +14,12 @@ Examples:
 from __future__ import annotations
 import contextlib
 from fnmatch import fnmatchcase
-import multiprocessing as mp
 import os
 from pathlib import Path
 import sys
 from typing import TYPE_CHECKING, Iterable
 
 from dh import gsz
-import rarfile
 
 
 _RGLIB_SKIP_DIRS = {
@@ -111,6 +109,8 @@ def related_parts(rar_path: Path) -> list[Path]:
 
 def extract_one(rar_path: Path) -> tuple[Path, bool, str, int, int]:
 
+    import rarfile
+
     base = rar_path.stem.split(".part")[0]
     out_dir = rar_path.parent / base
     parts = related_parts(rar_path)
@@ -129,6 +129,8 @@ def extract_one(rar_path: Path) -> tuple[Path, bool, str, int, int]:
 
 
 def main(root: str = ".") -> None:
+
+    import multiprocessing as mp
 
     root_path = Path(root).resolve()
     rar_files = find_rar_files(root_path)

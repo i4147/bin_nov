@@ -20,7 +20,6 @@ Command-line script:
 from __future__ import annotations
 import argparse
 import ast
-from concurrent.futures import InterpreterPoolExecutor
 from fnmatch import fnmatchcase
 import json
 import os
@@ -291,6 +290,8 @@ def generate_html_report(categorized_duplicates: dict[str, list[dict[str, Any]]]
 
 
 def main() -> None:
+
+    from concurrent.futures import InterpreterPoolExecutor
 
     if sys.version_info < (3, 14):
         sys.exit("Error: This script requires Python 3.14 or newer to use InterpreterPoolExecutor.")

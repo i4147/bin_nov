@@ -19,7 +19,6 @@ import re
 from typing import TYPE_CHECKING, Any
 
 from dh import MAX_WORKERS, atomic_write
-from loguru import logger
 
 
 _RGLIB_SKIP_DIRS = {
@@ -163,6 +162,8 @@ def parse_args() -> argparse.Namespace:
 
 
 def discover_sql_files(inputs: Sequence[Path]) -> list[Path]:
+
+    from loguru import logger
 
     roots = list(inputs) if inputs else [Path.cwd()]
     discovered: set[Path] = set()
@@ -377,6 +378,8 @@ def rows_from_statement(statement: str) -> Iterator[dict[str, Any]]:
 
 def convert_file(job: Job, encoding: str, strict: bool) -> Result:
 
+    from loguru import logger
+
     source = job.source
     destination = job.destination
     try:
@@ -402,6 +405,8 @@ def worker(payload: tuple[Job, str, bool]) -> Result:
 
 
 def main() -> int:
+
+    from loguru import logger
 
     args = parse_args()
     files = discover_sql_files(args.inputs)

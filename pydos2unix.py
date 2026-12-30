@@ -2,13 +2,10 @@
 from __future__ import annotations
 import argparse
 from fnmatch import fnmatchcase
-from multiprocessing import Pool
 import os
 from pathlib import Path
 
 from dh import is_binary
-from dos2unix import dos2unix
-from loguru import logger
 
 
 _RGLIB_SKIP_DIRS = {
@@ -81,6 +78,8 @@ def should_skip_dir(directory: Path) -> bool:
 
 
 def convert_file(path: Path) -> tuple[str, bool, str]:
+    from dos2unix import dos2unix
+
     path = Path(path)
     try:
         if not path.is_file():
@@ -117,6 +116,8 @@ def find_text_files(paths: list[Path]) -> list[Path]:
 
 
 def get_input_paths(input_args: list[str] | None) -> list[Path]:
+    from loguru import logger
+
     if not input_args:
         return [Path.cwd()]
     paths = []
@@ -130,6 +131,9 @@ def get_input_paths(input_args: list[str] | None) -> list[Path]:
 
 
 def main():
+    from multiprocessing import Pool
+    from loguru import logger
+
     parser = argparse.ArgumentParser(
         description="Convert DOS/Windows line endings (CRLF) to Unix (LF)",
         formatter_class=argparse.RawDescriptionHelpFormatter,

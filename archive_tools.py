@@ -46,7 +46,6 @@ import tarfile
 import tempfile
 import time
 from typing import Iterable, Iterator, Optional, Sequence
-import zipfile
 
 
 _RGLIB_SKIP_DIRS = {
@@ -334,6 +333,8 @@ def _extract_tar_python(archive: Path, dest: Path) -> None:
 
 
 def extract_with_python(archive: Path, dest: Path) -> None:
+    import zipfile
+
     name = archive.name.lower()
     dest.mkdir(parents=True, exist_ok=True)
 
@@ -453,6 +454,8 @@ def _try_extract(archive: Path, dest: Path, engine: str) -> None:
 
 
 def should_use_subdir(archive: Path) -> bool:
+    import zipfile
+
     name = archive.name.lower()
 
     for ext in (".gz", ".bz2", ".xz", ".lz4", ".lzma", ".zst", ".br"):
@@ -478,6 +481,8 @@ def should_use_subdir(archive: Path) -> bool:
 
 
 def check_integrity(archive: Path) -> tuple[bool, str]:
+    import zipfile
+
     name = archive.name.lower()
     try:
         if name.endswith((".zip", ".whl")):
@@ -772,6 +777,8 @@ def cmd_fix(args: argparse.Namespace) -> int:
 
 
 def cmd_whl(args: argparse.Namespace) -> int:
+    import zipfile
+
     roots = [Path(p) for p in (args.paths or ["."])]
     wheels: list[Path] = []
     for r in roots:

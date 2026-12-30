@@ -8,7 +8,6 @@ local path.
 from __future__ import annotations
 import argparse
 from dataclasses import asdict, dataclass
-import http.client
 import json
 import os
 from pathlib import Path
@@ -92,6 +91,8 @@ def _safe(url: str) -> str:
 
 
 def _open(url: str, *, method: str = "GET", headers: Optional[dict] = None, timeout: float, follow: bool = True):
+    import http.client
+
     req = urllib.request.Request(url, method=method, headers={"User-Agent": USER_AGENT, **(headers or {})})
     opener = _FOLLOW if follow else _NO_FOLLOW
     try:

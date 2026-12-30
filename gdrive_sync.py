@@ -37,14 +37,6 @@ except ImportError:  # pragma: no cover
         return False
 
 
-from google.auth.transport.requests import Request
-from google.oauth2.credentials import Credentials
-from google_auth_oauthlib.flow import InstalledAppFlow
-from googleapiclient.discovery import build
-from googleapiclient.errors import HttpError
-from googleapiclient.http import MediaIoBaseDownload
-import requests
-
 
 SCOPES = ["https://www.googleapis.com/auth/drive.readonly"]
 FOLDER_MIME = "application/vnd.google-apps.folder"
@@ -97,6 +89,10 @@ class DriveClient:
 
     # ------------------------------------------------------------------ auth #
     def _authenticate(self):
+        from google.auth.transport.requests import Request
+        from google.oauth2.credentials import Credentials
+        from googleapiclient.discovery import build
+
         creds: Optional[Credentials] = None
         if os.path.exists(self.token_file):
             with open(self.token_file, "rb") as fh:
@@ -116,6 +112,8 @@ class DriveClient:
         return build("drive", "v3", credentials=creds)
 
     def _installed_oauth_flow(self):
+        from google_auth_oauthlib.flow import InstalledAppFlow
+
         if os.path.exists(self.credentials_file):
             flow = InstalledAppFlow.from_client_secrets_file(self.credentials_file, SCOPES)
         else:
@@ -140,6 +138,9 @@ class DriveClient:
         return flow.run_local_server(port=0)
 
     def _manual_oauth_flow(self):
+        from google.oauth2.credentials import Credentials
+        import requests
+
         if not self.client_id or not self.client_secret:
             raise ValueError(
                 "Manual auth mode requires GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET (env file or CLI flags)."
@@ -190,6 +191,8 @@ class DriveClient:
 
     # -------------------------------------------------------------- listing #
     def list_children(self, folder_id: str = "root") -> list[dict]:
+        from googleapiclient.errors import HttpError
+
         results: list[dict] = []
         page_token: Optional[str] = None
         while True:
@@ -222,6 +225,9 @@ class DriveClient:
 
     # ------------------------------------------------------------- download #
     def download_file(self, file_id: str, name: str, dest: str) -> bool:
+        from googleapiclient.errors import HttpError
+        from googleapiclient.http import MediaIoBaseDownload
+
         try:
             request = self.service.files().get_media(fileId=file_id)
             os.makedirs(os.path.dirname(dest) or ".", exist_ok=True)

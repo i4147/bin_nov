@@ -24,7 +24,6 @@ from __future__ import annotations
 import argparse
 from fnmatch import fnmatchcase
 import io
-import multiprocessing as mp
 import os
 from pathlib import Path
 import sys
@@ -247,6 +246,8 @@ def process_file(path_str: str, dry_run: bool, quiet: bool) -> Result:
 
 
 def main(argv: list[str] | None = None) -> int:
+
+    import multiprocessing as mp
 
     ap = argparse.ArgumentParser()
     ap.add_argument("paths", nargs="+", type=Path)

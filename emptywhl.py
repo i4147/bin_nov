@@ -2,10 +2,11 @@
 from __future__ import annotations
 import csv
 from pathlib import Path
-import zipfile
 
 
 def is_empty_wheel(wheel_path: str) -> bool:
+    import zipfile
+
     print(f"checking {wheel_path}")
     try:
         with zipfile.ZipFile(wheel_path, "r") as z:

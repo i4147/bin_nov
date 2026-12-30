@@ -12,7 +12,6 @@ from datetime import datetime
 from fnmatch import fnmatchcase
 import json
 import mimetypes
-from multiprocessing import Pool
 import os
 from pathlib import Path
 import re
@@ -354,6 +353,8 @@ def _emit_aggregate(counter: Counter, args: argparse.Namespace) -> None:
 
 def cmd_words(args: argparse.Namespace) -> int:
 
+    from multiprocessing import Pool
+
     files = _resolve_files(args.files)
     if not files:
         print("No input files found.", file=sys.stderr)
@@ -412,6 +413,8 @@ def cmd_chars(args: argparse.Namespace) -> int:
 
 
 def cmd_collect_chars(args: argparse.Namespace) -> int:
+
+    from multiprocessing import Pool
 
     root: Path = args.directory.resolve()
     out_path: Path = args.output

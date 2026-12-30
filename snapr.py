@@ -9,15 +9,10 @@ type hints, and docstrings.
 """
 
 import argparse
-import multiprocessing
 from pathlib import Path
 import shutil
 import sys
-import tarfile
 from typing import Any, Tuple
-
-import cramjam  # type: ignore[import-untyped]
-from loguru import logger
 
 
 COMPRESSED_EXT: str = ".snappy"
@@ -25,6 +20,9 @@ POOL_SIZE: int = 8
 
 
 def compress_file(path: Path, remove_original: bool = True) -> tuple[bool, str]:
+    import cramjam  # type: ignore[import-untyped]
+    from loguru import logger
+
     try:
         compressed_path: Path = path.with_suffix(path.suffix + COMPRESSED_EXT)
         with open(path, "rb") as f:
@@ -45,6 +43,9 @@ def compress_file(path: Path, remove_original: bool = True) -> tuple[bool, str]:
 
 
 def decompress_file(path: Path, remove_original: bool = True) -> tuple[bool, str]:
+    import cramjam  # type: ignore[import-untyped]
+    from loguru import logger
+
     try:
         if path.suffix != COMPRESSED_EXT:
             return False, f"File {path} doesn't have {COMPRESSED_EXT} extension"
@@ -88,6 +89,9 @@ def find_files(directory: Path, operation: str, recursive: bool = True) -> list[
 
 
 def create_tar_archive(directory: Path, remove_original: bool = True) -> Path | None:
+    import tarfile
+    from loguru import logger
+
     try:
         tar_path: Path = directory.with_suffix(".tar")
         print(f"Creating tar archive: {tar_path}")
@@ -114,6 +118,9 @@ def tar_subdirectories(base_dir: Path, remove_original: bool = True) -> list[Pat
 
 
 def process_files(paths: list[Path], operation: str, remove_original: bool = True) -> tuple[int, int]:
+    import multiprocessing
+    from loguru import logger
+
     if not paths:
         logger.warning(f"No files found to {operation}")
         return 0, 0
@@ -171,6 +178,8 @@ Examples:
 
 
 def main() -> int:
+    from loguru import logger
+
     args: argparse.Namespace = parse_args()
 
     if args.verbose:

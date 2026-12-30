@@ -3,11 +3,11 @@ from __future__ import annotations
 import os
 import sys
 
-from PIL import Image
-from pyzbar import pyzbar
-
 
 def extract_qr_data_zbar(image_path):
+    from PIL import Image
+    from pyzbar import pyzbar
+
     try:
         with Image.open(image_path) as img:
             if img.mode != "RGB":

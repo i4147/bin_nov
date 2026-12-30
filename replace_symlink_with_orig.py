@@ -8,13 +8,10 @@ and errored symlinks to `replaced.txt` and `errors.txt` via loguru.
 """
 
 from fnmatch import fnmatchcase
-from multiprocessing.pool import Pool
 import os
 from pathlib import Path
 import shutil
 from typing import Final, NamedTuple
-
-from loguru import logger
 
 
 _RGLIB_SKIP_DIRS = {
@@ -113,6 +110,9 @@ def process_symlink(symlink_path: Path) -> ProcessResult | None:
 
 
 def main() -> None:
+    from multiprocessing.pool import Pool
+    from loguru import logger
+
     current_dir: Path = Path.cwd()
     replaced_log: Path = current_dir / REPLACED_LOG_NAME
     errors_log: Path = current_dir / ERRORS_LOG_NAME

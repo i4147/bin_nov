@@ -30,7 +30,6 @@ import sys
 from typing import TYPE_CHECKING, Iterator
 
 from dh import SKIP_DIRS
-import ssdeep
 
 
 BOLD_BLUE: str = "\033[1;34m"
@@ -146,6 +145,8 @@ class AnalysisResult:
 
 
 def analyze_similarity(target: Path, bin_dir: Path, top_n: int = 3, verbose: bool = False) -> AnalysisResult:
+
+    import ssdeep
 
     target_src: str = target.read_text(encoding="utf-8", errors="replace")
     target_normalized: str = normalize_python(target_src)

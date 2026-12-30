@@ -11,7 +11,6 @@ Requires Python 3.10+.
 
 from __future__ import annotations
 import ast
-from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
 import sys
 from typing import TYPE_CHECKING, Iterator, Sequence
@@ -120,6 +119,8 @@ _PARALLEL_THRESHOLD: int = 100
 
 def _iter_results(paths: list[str], workers: int) -> Iterator[tuple[str, int, int, str | None]]:
     """Yield per-file results, in walk order, sequential or parallel."""
+
+    from concurrent.futures import ProcessPoolExecutor
 
     if len(paths) < _PARALLEL_THRESHOLD or workers <= 1:
         for p in paths:

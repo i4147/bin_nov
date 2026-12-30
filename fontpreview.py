@@ -36,8 +36,6 @@ from pathlib import Path
 import sys
 from typing import Iterable, Optional, Sequence
 
-from loguru import logger
-
 
 _RGLIB_SKIP_DIRS = {
     ".git",
@@ -121,6 +119,8 @@ _FONT_FORMATS = {
 
 
 def find_fonts(paths: Sequence[Path], *, max_fonts: Optional[int] = None) -> list[Path]:
+    from loguru import logger
+
     if not paths:
         paths = [Path.cwd()]
 
@@ -174,6 +174,8 @@ def font_format(ext: str) -> str:
 
 
 def _parse_paths(raw: Sequence[str]) -> list[Path]:
+    from loguru import logger
+
     if not raw:
         return [Path.cwd()]
     out: list[Path] = []
@@ -216,6 +218,8 @@ def _generate_simple_html(fonts: Sequence[Path], text: str, sizes: Sequence[int]
 
 
 def cmd_simple(args: argparse.Namespace) -> int:
+    from loguru import logger
+
     preset = PRESETS[args.preset]
     text: str = args.text if args.text is not None else preset["text"]
     sizes: list[int] = list(args.sizes) if args.sizes else list(preset["sizes"])
@@ -240,6 +244,8 @@ FontInfo = namedtuple("FontInfo", ["path", "index", "size", "format"])
 
 
 def _collect_font_infos(paths: Sequence[Path], *, max_fonts: int = RICH_MAX_FONTS_DEFAULT) -> list[FontInfo]:
+    from loguru import logger
+
     infos: list[FontInfo] = []
     for i, p in enumerate(find_fonts(paths, max_fonts=max_fonts), 1):
         try:
@@ -439,6 +445,8 @@ def _rich_footer() -> str:
 
 
 def _atomic_write(text: str, dest: Path) -> bool:
+    from loguru import logger
+
     try:
         tmp = dest.with_suffix(dest.suffix + ".tmp")
         tmp.write_text(text, encoding="utf-8")
@@ -450,6 +458,8 @@ def _atomic_write(text: str, dest: Path) -> bool:
 
 
 def cmd_rich(args: argparse.Namespace) -> int:
+    from loguru import logger
+
     root = Path.cwd()
     paths = _parse_paths(args.paths)
 
@@ -514,6 +524,8 @@ def build_parser() -> argparse.ArgumentParser:
 
 
 def main(argv: Optional[Sequence[str]] = None) -> int:
+    from loguru import logger
+
     parser = build_parser()
     args = parser.parse_args(argv)
     logger.remove()

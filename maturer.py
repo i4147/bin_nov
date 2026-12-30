@@ -21,7 +21,6 @@ import subprocess
 import sys
 import sysconfig
 import tomllib
-import zipfile
 
 from dh import atomic_write
 
@@ -61,6 +60,8 @@ def build_cargo() -> None:
 
 
 def create_wheel() -> None:
+
+    import zipfile
 
     pkg_name, version = get_cargo_metadata()
     py_tag, abi_tag, plat_tag = get_wheel_tags()

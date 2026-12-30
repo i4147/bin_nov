@@ -13,8 +13,6 @@ provides a summary of modified files, removed lines, and errors.
 import argparse
 from dataclasses import dataclass, field
 from fnmatch import fnmatchcase
-from multiprocessing import Pool
-from multiprocessing.pool import AsyncResult
 import os
 from pathlib import Path
 import sys
@@ -22,7 +20,6 @@ import time
 from typing import Final
 
 from dh import is_binary, should_skip
-from loguru import logger
 
 
 _RGLIB_SKIP_DIRS = {
@@ -198,6 +195,8 @@ def process_file_worker(path: Path, remove_spaces: bool = False) -> FileResult:
 
 
 def discover_files(directories: list[str]) -> tuple[list[Path], int]:
+    from loguru import logger
+
     files: list[Path] = []
     skipped_dirs: int = 0
 
@@ -245,6 +244,8 @@ def print_separator() -> None:
 
 
 def print_results(stats: ProcessingStats, show_binary: bool = False) -> None:
+    from loguru import logger
+
     processed: list[FileResult] = [r for r in stats.results if r.status == "processed"]
     unchanged: list[FileResult] = [r for r in stats.results if r.status == "unchanged"]
     skipped_binary: list[FileResult] = [r for r in stats.results if r.status == "skipped_binary"]
@@ -310,6 +311,10 @@ def print_summary(stats: ProcessingStats) -> None:
 
 
 def main() -> int:
+    from multiprocessing import Pool
+    from multiprocessing.pool import AsyncResult
+    from loguru import logger
+
     parser = argparse.ArgumentParser(
         description="Recursively remove blank lines from text files with parallel processing.",
         formatter_class=argparse.RawDescriptionHelpFormatter,

@@ -4,8 +4,6 @@ from pathlib import Path
 import re
 import sys
 
-from pypdf import PdfReader, PdfWriter
-
 
 def extract_index(filename: str) -> tuple:
     match = re.search(r"_(\d+)\.pdf$", filename)
@@ -15,6 +13,8 @@ def extract_index(filename: str) -> tuple:
 
 
 def merge_pdfs(input_paths=None, output_file: str = "merged.pdf") -> None:
+    from pypdf import PdfReader, PdfWriter
+
     if input_paths is None or len(input_paths) == 0:
         pdf_files = sorted(Path.cwd().glob("*.pdf"), key=lambda p: extract_index(p.name))
     else:

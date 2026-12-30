@@ -3,14 +3,14 @@ from collections import Counter
 from multiprocessing import Pool, cpu_count
 from pathlib import Path
 
-from lingua import LanguageDetectorBuilder
-
 
 BATCH_SIZE = 8
 _detector = None
 
 
 def _init_worker():
+    from lingua import LanguageDetectorBuilder
+
     global _detector
     _detector = LanguageDetectorBuilder.from_all_languages().build()
 

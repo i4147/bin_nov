@@ -1,7 +1,6 @@
 #!/data/data/com.termux/files/usr/bin/env python
 from __future__ import annotations
 from fnmatch import fnmatchcase
-import multiprocessing as mp
 import os
 from pathlib import Path
 import re
@@ -87,6 +86,8 @@ def clean_file(path: Path):
 
 
 def main():
+    import multiprocessing as mp
+
     target_dir = Path(".")
     md_files = list(rglob(target_dir, "*.md")) + list(rglob(target_dir, "*.markdown"))
     if not md_files:

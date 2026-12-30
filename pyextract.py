@@ -39,16 +39,13 @@ from fnmatch import fnmatchcase
 import hashlib
 import io
 import json
-import multiprocessing as mp
 import os
 from pathlib import Path
 import re
 import shutil
 import sqlite3
 import sys
-import tarfile
 from typing import Iterable, Iterator, Optional
-import zipfile
 
 from loguru import logger
 import tspack
@@ -222,6 +219,9 @@ def discover(
 
 
 def iter_archive_python(archive: Path) -> Iterator[tuple[str, str]]:
+    import tarfile
+    import zipfile
+
     n = archive.name.lower()
     if n.endswith((".whl", ".zip")):
         try:
@@ -841,6 +841,8 @@ def _worker(item: tuple) -> tuple:
 
 
 def cmd_extract(args: argparse.Namespace) -> int:
+
+    import multiprocessing as mp
 
     if args.parser == "treesitter" and not HAS_TS:
         logger.error("--parser treesitter requires tree-sitter & tree-sitter-python")

@@ -7,9 +7,6 @@ from pathlib import Path
 import random
 import string
 
-from cryptography.hazmat.backends import default_backend
-from cryptography.hazmat.primitives import padding
-from cryptography.hazmat.primitives.ciphers import Cipher, algorithms, modes
 from fastwalk import walk_files
 
 
@@ -22,6 +19,10 @@ def random_key(length: int = 32) -> str:
 
 
 def encrypt_file(path: Path, key: str) -> None:
+    from cryptography.hazmat.backends import default_backend
+    from cryptography.hazmat.primitives import padding
+    from cryptography.hazmat.primitives.ciphers import Cipher, algorithms, modes
+
     iv = urandom(AES_BLOCK_SIZE)
     cipher = Cipher(algorithms.AES(key.encode()), modes.CBC(iv), backend=default_backend())
     encryptor = cipher.encryptor()
@@ -32,6 +33,10 @@ def encrypt_file(path: Path, key: str) -> None:
 
 
 def decrypt_file(path: Path, key: str) -> None:
+    from cryptography.hazmat.backends import default_backend
+    from cryptography.hazmat.primitives import padding
+    from cryptography.hazmat.primitives.ciphers import Cipher, algorithms, modes
+
     raw = path.read_bytes()
     iv, ciphertext = raw[:AES_BLOCK_SIZE], raw[AES_BLOCK_SIZE:]
     cipher = Cipher(algorithms.AES(key.encode()), modes.CBC(iv), backend=default_backend())

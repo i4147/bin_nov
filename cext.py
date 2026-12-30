@@ -23,16 +23,13 @@ import ast
 from collections import defaultdict
 from collections.abc import Callable
 import io
-import multiprocessing as mp
 import os
 from pathlib import Path
 import re
 import tarfile
 from typing import TYPE_CHECKING, Any, NamedTuple
-import zipfile
 
 from dh import MAX_WORKERS, SKIP_DIRS, atomic_write
-from loguru import logger
 import tspack
 
 
@@ -294,6 +291,8 @@ class EntityVisitor(ast.NodeVisitor):
 
 def extract_imports_tree_sitter(source: str) -> list[str]:
 
+    from loguru import logger
+
     if not HAS_TREE_SITTER:
         return []
     try:
@@ -322,6 +321,8 @@ def extract_imports_tree_sitter(source: str) -> list[str]:
 
 def parse_python_source(source: str, virtual_path: str) -> tuple[list[Entity], list[str]]:
 
+    from loguru import logger
+
     try:
         tree: ast.AST = ast.parse(source, filename=virtual_path)
     except SyntaxError as exc:
@@ -348,6 +349,8 @@ def _looks_like_python(data: bytes) -> bool:
 
 def read_py_file(path: Path) -> str | None:
 
+    from loguru import logger
+
     try:
         return path.read_text(encoding="utf-8", errors="replace")
     except (OSError, PermissionError) as exc:
@@ -368,6 +371,9 @@ def process_python_file(
 
 
 def process_zip_archive(archive_path: Path) -> list[tuple[list[Entity], list[str]]]:
+
+    import zipfile
+    from loguru import logger
 
     results: list[tuple[list[Entity], list[str]]] = []
     try:
@@ -401,6 +407,8 @@ def process_zip_archive(archive_path: Path) -> list[tuple[list[Entity], list[str
 
 
 def _open_tar(archive_path: Path) -> tarfile.TarFile | None:
+
+    from loguru import logger
 
     suffix: str = "".join(archive_path.suffixes).lower()
     try:
@@ -515,6 +523,8 @@ def _unique_path(directory: Path, stem: str, suffix: str = ".py") -> Path:
 
 def write_entity(entity: Entity, output_dir: Path) -> Path | None:
 
+    from loguru import logger
+
     subdir: Path = output_dir / TYPE_SUBDIR.get(entity.entity_type, "other")
     subdir.mkdir(parents=True, exist_ok=True)
     stem: str = _safe_filename(entity.full_name)
@@ -539,6 +549,8 @@ def write_entity(entity: Entity, output_dir: Path) -> Path | None:
 
 
 def write_global_imports(imports: list[str], output_dir: Path) -> None:
+
+    from loguru import logger
 
     unique: list[str] = sorted(set(imports))
     content: str = "# Global imports collected from all processed files\n\n"
@@ -576,6 +588,9 @@ def report(entities: list[Entity], all_imports: list[str], saved_count: int) -> 
 
 
 def main(argv: list[str] | None = None) -> int:
+
+    import multiprocessing as mp
+    from loguru import logger
 
     parser: argparse.ArgumentParser = argparse.ArgumentParser(
         description="Extract Python code entities from files and archives."

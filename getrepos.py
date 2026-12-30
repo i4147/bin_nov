@@ -7,9 +7,6 @@ import sys
 import threading
 import time
 
-from dotenv import load_dotenv
-from github import Auth, Github, GithubException
-
 
 def countdown(timeout: int) -> None:
     for remaining in range(timeout, 0, -1):
@@ -21,6 +18,8 @@ def countdown(timeout: int) -> None:
 
 
 def get_repos(username: str, token: str | None = None, timeout: int = 60) -> list:
+    from github import Auth, Github, GithubException
+
     countdown_thread = threading.Thread(target=countdown, args=(timeout,), daemon=True)
     countdown_thread.start()
     try:
@@ -54,6 +53,8 @@ def get_repos(username: str, token: str | None = None, timeout: int = 60) -> lis
 
 
 def main() -> None:
+    from dotenv import load_dotenv
+
     if len(sys.argv) < 2:
         print("Usage: script.py <username>")
         sys.exit(1)

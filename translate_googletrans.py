@@ -2,8 +2,6 @@
 from __future__ import annotations
 import argparse
 import asyncio
-from concurrent.futures import ThreadPoolExecutor, as_completed
-import inspect
 import json
 from pathlib import Path
 import random
@@ -196,6 +194,8 @@ async def _await_translate(coro: Any, translator: Translator) -> Any:
 
 def _translate_once(text: str, source_lang: str, target_lang: str) -> str:
     """Perform a single translation, auto-detecting sync vs async googletrans API."""
+    import inspect
+
     translator = Translator()
     try:
         result = translator.translate(text, src=source_lang, dest=target_lang)
@@ -275,6 +275,8 @@ def save_json(all_lines: list[str], results: dict[str, str], json_path: Path) ->
 
 
 def main() -> int | None:
+    from concurrent.futures import ThreadPoolExecutor, as_completed
+
     signal.signal(signal.SIGINT, signal_handler)
     signal.signal(signal.SIGTERM, signal_handler)
 

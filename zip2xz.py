@@ -11,13 +11,10 @@ from fnmatch import fnmatchcase
 import os
 from pathlib import Path
 import sys
-import tarfile
 import tempfile
 from typing import TYPE_CHECKING
-import zipfile
 
 from dh import atomic_write
-import lzma_mt
 
 
 _RGLIB_SKIP_DIRS = {
@@ -81,6 +78,10 @@ def rglob(root, pattern="*", skip_dirs=None):
 
 
 def convert(zip_path: Path) -> Path:
+
+    import tarfile
+    import zipfile
+    import lzma_mt
 
     tarxz_path = zip_path.with_suffix(".tar.xz")
     fd, tmp_name = tempfile.mkstemp(dir=tarxz_path.parent, suffix=".tar.xz.tmp")

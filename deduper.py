@@ -9,16 +9,12 @@ from fnmatch import fnmatchcase
 import gzip
 import hashlib
 import lzma
-import multiprocessing as mp
 import os
 from pathlib import Path
 import re
 import sys
-import tarfile
 import tempfile
-import zipfile
 
-from loguru import logger
 import tspack
 
 
@@ -143,6 +139,8 @@ def normalize_newlines(text: str) -> str:
 
 
 def safe_read_text(path: Path) -> str | None:
+    from loguru import logger
+
     try:
         return normalize_newlines(path.read_text(encoding="utf-8"))
     except Exception as e:
@@ -151,6 +149,8 @@ def safe_read_text(path: Path) -> str | None:
 
 
 def safe_write_text(path: Path, content: str) -> bool:
+    from loguru import logger
+
     try:
         path.write_text(content, encoding="utf-8", newline="\n")
         return True
@@ -169,6 +169,10 @@ def should_skip_dir(name: str) -> bool:
 
 
 def extract_archive(path: Path) -> str:
+    import tarfile
+    import zipfile
+    from loguru import logger
+
     tmpdir = tempfile.mkdtemp(prefix="dedup_py_")
     low = str(path).lower()
     try:
@@ -215,6 +219,8 @@ def extract_archive(path: Path) -> str:
 
 
 def collect_python_files(base: Path):
+    from loguru import logger
+
     files = []
 
     def walk(p: Path):
@@ -261,6 +267,8 @@ def is_simple_constant_assign(node: ast.Assign) -> bool:
 
 
 def extract_with_ast(code: str):
+    from loguru import logger
+
     objects = []
     try:
         tree = ast.parse(code)
@@ -308,6 +316,8 @@ def extract_with_ast(code: str):
 
 
 def extract_with_tree_sitter(code: str):
+    from loguru import logger
+
     if not TREE_SITTER_AVAILABLE:
         return extract_with_ast(code)
     try:
@@ -369,6 +379,8 @@ def get_utils_path(base: Path) -> Path:
 
 
 def write_utils_file(path: Path, objects) -> bool:
+    from loguru import logger
+
     names_seen = set()
     parts = []
     for obj in objects:
@@ -460,6 +472,8 @@ def file_is_under_base(path: Path, base: Path) -> bool:
 
 
 def update_file_for_move(path: Path, objects_to_remove, utils_module_name: str) -> bool:
+    from loguru import logger
+
     code = safe_read_text(path)
     if code is None:
         return False
@@ -488,6 +502,9 @@ def update_file_for_move(path: Path, objects_to_remove, utils_module_name: str) 
 
 
 def main() -> None:
+    import multiprocessing as mp
+    from loguru import logger
+
     parser = argparse.ArgumentParser(
         description="Find repeated top-level Python objects and optionally move/copy them to utils.py"
     )

@@ -2,15 +2,14 @@
 from __future__ import annotations
 import argparse
 import glob
-from multiprocessing import Pool, cpu_count
 import os
 import re
 import sys
 
-import hunspell
-
 
 def process_line(line: str, autofix: bool = False) -> tuple:
+    import hunspell
+
     h = hunspell.HunSpell("/usr/share/hunspell/en_US.dic", "/usr/share/hunspell/en_US.aff")
     misspelled_count = 0
     fixed_count = 0
@@ -58,6 +57,8 @@ def process_file(
     dic_path: str = "/usr/share/hunspell/en_US.dic",
     aff_path: str = "/usr/share/hunspell/en_US.aff",
 ):
+    from multiprocessing import Pool, cpu_count
+
     try:
         with open(path, "r", encoding="utf-8") as f:
             lines = f.readlines()

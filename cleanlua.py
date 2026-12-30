@@ -12,11 +12,9 @@ un-modified files, and reports summary stats upon completion.
 import argparse
 from collections.abc import Iterator
 from fnmatch import fnmatchcase
-import multiprocessing as mp
 import os
 from pathlib import Path
 
-from loguru import logger
 from tree_sitter import Language, Node, Parser
 
 
@@ -164,6 +162,9 @@ def iter_lua_files(paths: list[Path]) -> Iterator[Path]:
 
 
 def main() -> int:
+    import multiprocessing as mp
+    from loguru import logger
+
     ap = argparse.ArgumentParser(
         description="Remove comments from Lua files in place, preserving '---' annotations (tree-sitter powered)."
     )

@@ -11,13 +11,6 @@ import subprocess
 import sys
 from typing import Any, TextIO
 
-from pygments import highlight as pyg_highlight
-from pygments.formatters.terminal256 import Terminal256Formatter, TerminalTrueColorFormatter
-from pygments.lexers import get_all_lexers, get_lexer_by_name, get_lexer_for_filename, guess_lexer
-from pygments.lexers.special import TextLexer
-from pygments.styles import get_all_styles, get_style_by_name
-from pygments.util import ClassNotFound
-
 
 RESET: str = "\x1b[0m"
 GRID_COLOR: str = "\x1b[38;5;238m"
@@ -163,6 +156,10 @@ class Printer:
 
     def _get_lexer(self, path: Path | None, content: str) -> Any:
 
+        from pygments.lexers import get_lexer_by_name, get_lexer_for_filename, guess_lexer
+        from pygments.lexers.special import TextLexer
+        from pygments.util import ClassNotFound
+
         if self.config.language:
             try:
                 return get_lexer_by_name(self.config.language, stripnl=False, tabsize=self.config.tab_width)
@@ -182,6 +179,10 @@ class Printer:
 
     def _get_formatter(self) -> Any:
 
+        from pygments.formatters.terminal256 import Terminal256Formatter, TerminalTrueColorFormatter
+        from pygments.styles import get_style_by_name
+        from pygments.util import ClassNotFound
+
         if self.config.color == "never":
             return None
 
@@ -197,6 +198,8 @@ class Printer:
         return Terminal256Formatter(style=style)
 
     def _highlight_lines(self, lines: list[str], lexer: Any, formatter: Any) -> list[str]:
+
+        from pygments import highlight as pyg_highlight
 
         if self.config.plain or formatter is None:
             return lines
@@ -289,11 +292,15 @@ def read_input(path: str) -> tuple[Path | None, str]:
 
 def list_languages() -> None:
 
+    from pygments.lexers import get_all_lexers
+
     for name, aliases, _, _ in sorted(get_all_lexers(), key=lambda item: item[0].lower()):
         print(f"{name:30} {', '.join(aliases)}")
 
 
 def list_themes() -> None:
+
+    from pygments.styles import get_all_styles
 
     for style in sorted(get_all_styles()):
         print(style)

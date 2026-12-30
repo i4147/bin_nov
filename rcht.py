@@ -18,8 +18,6 @@ from secrets import randbelow
 import sys
 
 from dh import rainbow
-from rich.console import Console
-from rich.markdown import Markdown
 
 
 _RGLIB_SKIP_DIRS = {
@@ -106,6 +104,9 @@ def select_random_cheat() -> str:
 
 
 def rich_print(content: str) -> None:
+
+    from rich.console import Console
+    from rich.markdown import Markdown
 
     console = Console()
     console.print(Markdown(content, code_theme="monokai"))

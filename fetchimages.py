@@ -33,7 +33,6 @@ from typing import TYPE_CHECKING, Any
 from urllib.parse import unquote, urljoin, urlparse
 
 from dh import atomic_write
-import pycurl
 
 
 IMAGE_EXTS: set[str] = {".jpg", ".jpeg", ".png", ".gif", ".webp", ".bmp", ".svg", ".tif", ".tiff", ".ico", ".avif"}
@@ -71,6 +70,8 @@ class LinkParser(HTMLParser):
 
 
 def fetch(url: str, timeout: int = 30):
+
+    import pycurl
 
     body = io.BytesIO()
     headers = io.BytesIO()

@@ -24,14 +24,11 @@ this module-level docstring.
 from __future__ import annotations
 from collections.abc import Iterable, Sequence
 from fnmatch import fnmatchcase
-from multiprocessing import Pool
 import os
 from pathlib import Path
 import sys
 from typing import Optional
 
-from loguru import logger
-import nbformat
 from nbformat import NotebookNode
 
 
@@ -173,6 +170,8 @@ def nb2py(notebook: NotebookNode) -> str:
 
 
 def process_file(path: Path) -> str | None:
+    import nbformat
+
     path = Path(path)
     fo: Path = path.with_suffix(".py")
     if fo.exists():
@@ -201,6 +200,9 @@ def _collect_files(args: Sequence[str]) -> list[Path]:
 
 
 def main(argv: Iterable[str] | None = None) -> int:
+    from multiprocessing import Pool
+    from loguru import logger
+
     args: list[str] = list(argv) if argv is not None else sys.argv[1:]
     files: list[Path] = _collect_files(args)
 

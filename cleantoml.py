@@ -1,7 +1,6 @@
 #!/data/data/com.termux/files/usr/bin/env python
 from __future__ import annotations
 from fnmatch import fnmatchcase
-from multiprocessing import Pool
 import os
 from pathlib import Path
 import sys
@@ -9,8 +8,6 @@ import time
 from typing import Any, Final, Optional
 
 from dh import fsz
-from tree_sitter import Language, Parser
-import tree_sitter_toml as tstoml
 import tspack
 
 
@@ -82,6 +79,9 @@ _NAME_WIDTH: Final[int] = 50
 
 
 def _get_parser() -> Any:
+    from tree_sitter import Language, Parser
+    import tree_sitter_toml as tstoml
+
     global _parser
     if _parser is None:
         try:
@@ -150,6 +150,8 @@ def collect_toml_files(paths: list[Path]) -> list[Path]:
 
 
 def main() -> int:
+    from multiprocessing import Pool
+
     paths: list[Path]
     if len(sys.argv) > 1:
         paths = [Path(arg) for arg in sys.argv[1:]]

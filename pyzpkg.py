@@ -25,7 +25,6 @@ import shutil
 import site
 import sys
 from typing import TYPE_CHECKING
-import zipfile
 
 
 def get_user_site_packages() -> Path:
@@ -84,6 +83,8 @@ def create_loader_stub(pkg_name: str, site_packages: Path) -> None:
 
 
 def process_package(pkg_name: str, site_packages: Path) -> bool:
+
+    import zipfile
 
     pkg_dir = site_packages / pkg_name
     if not pkg_dir.is_dir() or pkg_name.endswith((".dist-info", ".egg-info", "__pycache__")):

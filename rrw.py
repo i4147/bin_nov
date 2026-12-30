@@ -5,7 +5,6 @@ from pathlib import Path
 import sys
 import unicodedata
 
-import astor
 from dh import get_files, is_binary
 
 
@@ -13,6 +12,8 @@ BACKUP = False
 
 
 def process_file(path) -> None:
+    import astor
+
     path = Path(path)
     if is_binary(path):
         return

@@ -5,7 +5,6 @@ import ast
 from collections import deque
 from dataclasses import dataclass
 from fnmatch import fnmatchcase
-from multiprocessing import Pool, cpu_count
 import os
 from pathlib import Path
 import sys
@@ -245,6 +244,8 @@ def build_merged_source(modules: dict[str, ModuleInfo], ordered: list[str], out_
 
 
 def main():
+    from multiprocessing import Pool, cpu_count
+
     parser = argparse.ArgumentParser(description="Merge a small Python library into a single-file package.")
     parser.add_argument(
         "input",

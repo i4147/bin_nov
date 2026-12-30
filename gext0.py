@@ -1,14 +1,11 @@
 #!/data/data/com.termux/files/usr/bin/env python
 from __future__ import annotations
 import ast
-from multiprocessing import Pool, cpu_count
 import os
 from pathlib import Path
 import re
 import shutil
-import tarfile
 from typing import Any
-import zipfile
 
 
 OUTPUT_DIR = Path("output")
@@ -145,6 +142,9 @@ def process_single_file(path: Path) -> list[dict[str, Any]]:
 
 
 def process_archive(path: Path) -> list[dict[str, Any]]:
+    import tarfile
+    import zipfile
+
     entities = []
     if path.suffix in (".zip", ".whl"):
         try:
@@ -186,6 +186,8 @@ def worker_process(path_str: str) -> list[dict[str, Any]]:
 
 
 def main():
+    from multiprocessing import Pool, cpu_count
+
     print(f"Starting analysis in {Path.cwd()}...")
     if OUTPUT_DIR.exists():
         shutil.rmtree(OUTPUT_DIR)

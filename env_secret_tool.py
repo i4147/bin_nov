@@ -9,7 +9,6 @@ from __future__ import annotations
 import argparse
 from collections import defaultdict
 from collections.abc import Sequence
-from concurrent.futures import ProcessPoolExecutor
 from fnmatch import fnmatchcase
 import json
 import os
@@ -215,6 +214,8 @@ def scan_one(job: tuple[Path, tuple[str, ...]]) -> tuple[Path, list[tuple[str, i
 
 def cmd_scan_secrets(args: argparse.Namespace) -> int:
     """Scan a tree for leaked secrets (exit 1 when any are found)."""
+
+    from concurrent.futures import ProcessPoolExecutor
 
     files: list[Path] = iter_text_files(args.root, args.max_kb * 1024)
     print(f"Scanning {len(files)} file(s) for secrets...")

@@ -13,8 +13,6 @@ import shutil
 import sys
 
 from dh import PY_KEYWORDS
-import nltk
-from nltk.corpus import words
 
 
 _RGLIB_SKIP_DIRS = {
@@ -220,6 +218,9 @@ class TypoFixerWithLearning:
         self.valid_words.update(PY_KEYWORDS)
 
     def _load_word_list(self) -> None:
+        import nltk
+        from nltk.corpus import words
+
         try:
             try:
                 nltk.data.find("corpora/words.zip")

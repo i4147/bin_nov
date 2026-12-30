@@ -10,7 +10,6 @@ PATH.
 
 """
 
-from concurrent.futures import ThreadPoolExecutor, as_completed
 from fnmatch import fnmatchcase
 import os
 from pathlib import Path
@@ -112,6 +111,8 @@ def check_file(path: Path) -> str | None:
 
 
 def main() -> None:
+
+    from concurrent.futures import ThreadPoolExecutor, as_completed
 
     if sys.version_info[:2] != (3, 14):
         print(

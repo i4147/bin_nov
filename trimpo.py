@@ -1,7 +1,6 @@
 #!/data/data/com.termux/files/usr/bin/env python
 from __future__ import annotations
 from importlib import import_module
-from importlib.metadata import distributions
 import sys
 import traceback
 
@@ -22,6 +21,8 @@ def tryimport(package: str) -> bool | str:
 
 
 def tryallimport() -> None:
+    from importlib.metadata import distributions
+
     for pkg in distributions():
         pkn = pkg.metadata["name"]
         try:

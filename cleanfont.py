@@ -10,7 +10,6 @@ import tempfile
 from typing import Any
 
 from dh import atomic_write
-from fontTools import subset
 
 
 CJK_BLOCKS: list[tuple[Any, ...]] = [
@@ -50,6 +49,8 @@ def is_cjk(cp: Any) -> bool:
 
 def make_options():
 
+    from fontTools import subset
+
     opts = subset.Options()
     opts.layout_features = ["*"]
     opts.name_IDs = ["*"]
@@ -61,6 +62,8 @@ def make_options():
 
 
 def subset_font_data(data: bytes, ext: str) -> bytes | None:
+
+    from fontTools import subset
 
     opts = make_options()
     fd, tmp = tempfile.mkstemp(prefix=".cleanfont-", suffix=f".{ext}")
@@ -154,6 +157,8 @@ def process_text_file(path: str) -> bool:
 
 
 def subset_inplace(path: str) -> None:
+
+    from fontTools import subset
 
     opts = make_options()
     font = subset.load_font(path, opts)

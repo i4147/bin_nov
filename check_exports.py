@@ -4,8 +4,6 @@ import ast
 from itertools import chain
 from pathlib import Path
 
-from loguru import logger
-
 
 CATEGORIES = ("functions", "classes", "constants")
 
@@ -25,6 +23,8 @@ examples:
 
 
 def parse_module(path: Path) -> ast.Module | None:
+    from loguru import logger
+
     try:
         return ast.parse(path.read_text(encoding="utf-8"), filename=str(path))
     except (SyntaxError, UnicodeDecodeError) as e:
@@ -83,6 +83,8 @@ def string_elements(value: ast.expr) -> set[str]:
 
 
 def extract_exports_from_init(init_path: Path) -> set[str]:
+    from loguru import logger
+
     exported: set[str] = set()
     tree = parse_module(init_path)
     if tree is None:
@@ -111,6 +113,8 @@ def extract_exports_from_init(init_path: Path) -> set[str]:
 def check_directory(
     directory: Path | None = None, skip: dict[str, set[str]] | None = None, fresh: bool = False
 ) -> dict[str, dict[str, list[str]]]:
+    from loguru import logger
+
     directory = directory or Path.cwd()
     skip = skip if skip is not None else build_skip_rules([], use_defaults=True)
     init_path = directory / "__init__.py"
@@ -202,6 +206,8 @@ def render_fresh(import_block: str, new_names: list[str]) -> str:
 def autofix_init(
     init_path: Path, missing: dict[str, dict[str, list[str]]], dry_run: bool = False, fresh: bool = False
 ) -> bool:
+    from loguru import logger
+
     import_block = build_import_block(missing)
     new_names = sorted({name for categories in missing.values() for names in categories.values() for name in names})
 
@@ -311,6 +317,8 @@ def print_report(missing: dict[str, dict[str, list[str]]]) -> int:
 
 
 def main():
+    from loguru import logger
+
     args = parse_args()
 
     logger.remove()

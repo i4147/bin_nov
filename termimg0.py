@@ -3,10 +3,10 @@ from __future__ import annotations
 from shutil import get_terminal_size
 import sys
 
-from PIL import Image
-
 
 def print_image(image_path, width=40):
+    from PIL import Image
+
     img = Image.open(image_path).convert("RGB")
     aspect_ratio = img.height / img.width
     width = get_terminal_size()[0]

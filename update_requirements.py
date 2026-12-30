@@ -7,14 +7,12 @@ Show packages with newer versions available on PyPI.
 
 from __future__ import annotations
 import argparse
-from concurrent.futures import ThreadPoolExecutor, as_completed
 from pathlib import Path
 import re
 import sys
 from typing import TYPE_CHECKING, Final
 
 from dh import MAX_WORKERS, atomic_write
-from packaging.version import InvalidVersion, Version
 import requests
 
 
@@ -61,6 +59,9 @@ def fetch_latest(session: requests.Session, name: str) -> tuple[str, str | None]
 
 
 def find_upgradable(installed: dict[str, str], *, max_workers: int = MAX_WORKERS) -> dict[str, tuple[str, str]]:
+
+    from concurrent.futures import ThreadPoolExecutor, as_completed
+    from packaging.version import InvalidVersion, Version
 
     if not installed:
         return {}

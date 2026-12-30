@@ -18,7 +18,6 @@ Usage:
 """
 
 from fnmatch import fnmatchcase
-import multiprocessing as mp
 import os
 from pathlib import Path
 import re
@@ -154,6 +153,8 @@ def process(path_str):
 
 
 def main():
+    import multiprocessing as mp
+
     root = Path.cwd()
     self_path = Path(__file__).resolve()
 

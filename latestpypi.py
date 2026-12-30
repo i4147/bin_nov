@@ -6,8 +6,6 @@ file.
 """
 
 from pathlib import Path
-import urllib.request
-import xml.etree.ElementTree as ET
 
 
 RSS_URL = "https://pypi.org/rss/packages.xml"
@@ -15,6 +13,9 @@ OUTPUT_FILE = Path("latest_pypi_packages.txt")
 
 
 def fetch_latest_packages(url: str = RSS_URL) -> list[str]:
+    import urllib.request
+    import xml.etree.ElementTree as ET
+
     req = urllib.request.Request(url, headers={"User-Agent": "pypi-latest-fetcher/1.0"})
     with urllib.request.urlopen(req, timeout=30) as resp:
         data = resp.read()

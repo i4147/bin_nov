@@ -6,8 +6,6 @@ import rlcompleter
 import sys
 
 from textual.app import App, ComposeResult
-from textual.containers import Container
-from textual.log import TextLog
 from textual.widgets import Footer, Header, TextEditor
 
 
@@ -24,6 +22,9 @@ class BasicEditor(App):
         readline.set_completer(rlcompleter.Completer(namespace=sys.modules).complete)
 
     def compose(self) -> ComposeResult:
+        from textual.containers import Container
+        from textual.log import TextLog
+
         self.setup_readline()
         yield Header()
         with Container():
@@ -32,6 +33,8 @@ class BasicEditor(App):
         yield Footer()
 
     def on_mount(self) -> None:
+        from textual.log import TextLog
+
         editor = self.query_one(TextEditor)
         log = self.query_one(TextLog)
         if self.filename:
@@ -50,6 +53,8 @@ class BasicEditor(App):
             log.write("New file. Use Ctrl+O to open or Ctrl+S to save.")
 
     def action_open_file(self) -> None:
+        from textual.log import TextLog
+
         log = self.query_one(TextLog)
         editor = self.query_one(TextEditor)
         try:
@@ -69,6 +74,8 @@ class BasicEditor(App):
             log.write(f"Error opening file: {e}")
 
     def action_save_file(self) -> None:
+        from textual.log import TextLog
+
         log = self.query_one(TextLog)
         editor = self.query_one(TextEditor)
         if not self.filename:
@@ -91,6 +98,8 @@ class BasicEditor(App):
             log.write(f"Error saving file: {e}")
 
     def action_app_quit(self) -> None:
+        from textual.log import TextLog
+
         log = self.query_one(TextLog)
         editor = self.query_one(TextEditor)
         if editor.text and self.is_dirty:

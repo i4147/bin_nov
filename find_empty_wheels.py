@@ -3,7 +3,6 @@ from __future__ import annotations
 from fnmatch import fnmatchcase
 import os
 from pathlib import Path
-import zipfile
 
 
 _RGLIB_SKIP_DIRS = {
@@ -67,6 +66,8 @@ def rglob(root, pattern="*", skip_dirs=None):
 
 
 def is_empty_wheel(whl_path: Path) -> bool | None:
+    import zipfile
+
     try:
         with zipfile.ZipFile(whl_path, "r") as zf:
             for name in zf.namelist():

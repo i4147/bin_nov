@@ -40,7 +40,6 @@ import pkgutil
 import sys
 from typing import Any, Iterable, Sequence
 
-import matplotlib
 import matplotlib.pyplot as plt
 
 
@@ -402,6 +401,8 @@ def build_report(
 
 
 def _load_matplotlib():
+    import matplotlib
+
     try:
         matplotlib.use("Agg")
 

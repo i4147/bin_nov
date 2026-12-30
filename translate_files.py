@@ -20,11 +20,9 @@ reproduce the original behavior exactly.
 
 from __future__ import annotations
 import argparse
-from concurrent.futures import ThreadPoolExecutor, as_completed
 from datetime import datetime
 from fnmatch import fnmatchcase
 import json
-from multiprocessing.pool import Pool
 import os
 from pathlib import Path
 import random
@@ -34,7 +32,6 @@ import sys
 import time
 from typing import Final, Iterable, Sequence
 
-from deep_translator import GoogleTranslator
 from loguru import logger
 
 
@@ -227,6 +224,8 @@ def translate_with_retry(
     max_delay: float,
     raise_on_empty: bool = True,
 ) -> str:
+    from deep_translator import GoogleTranslator
+
     translator = GoogleTranslator(source=source, target=target)
     last_exc: Exception | None = None
     for attempt in range(1, attempts + 1):
@@ -249,6 +248,8 @@ def translate_with_retry(
 
 
 def translate_single_shot(text: str, *, source: str, target: str) -> str:
+    from deep_translator import GoogleTranslator
+
     try:
         result = GoogleTranslator(source=source, target=target).translate(text)
         return result if result is not None else text
@@ -387,6 +388,8 @@ def run_vi(args: argparse.Namespace) -> int:
 
 
 def run_ko(args: argparse.Namespace) -> int:
+    from deep_translator import GoogleTranslator
+
     src = Path(args.input_path)
     if not src.exists():
         print(f"Error: File not found: {src}", file=sys.stderr)
@@ -423,6 +426,8 @@ def run_ko(args: argparse.Namespace) -> int:
 
 
 def _translate_zh_file(path: Path, args: argparse.Namespace) -> None:
+    from concurrent.futures import ThreadPoolExecutor
+
     try:
         text = path.read_text(encoding="utf-8")
     except Exception:  # noqa: BLE001
@@ -450,6 +455,8 @@ def _translate_zh_file(path: Path, args: argparse.Namespace) -> None:
 
 
 def run_zh(args: argparse.Namespace) -> int:
+    from concurrent.futures import ThreadPoolExecutor, as_completed
+
     root = Path(args.root)
     if not root.exists():
         print(f"Error: root path does not exist: {root}", file=sys.stderr)
@@ -470,6 +477,8 @@ def run_zh(args: argparse.Namespace) -> int:
 
 
 def _ru_translate_chunk(line_group: list[str], args: argparse.Namespace):
+    from deep_translator import GoogleTranslator
+
     joined = "\n".join(line_group)
     translator = GoogleTranslator(source=args.source, target=args.target)
     for attempt in range(1, args.attempts + 1):
@@ -494,6 +503,8 @@ def _ru_translate_chunk(line_group: list[str], args: argparse.Namespace):
 
 
 def _ru_per_line(lines: Iterable[str], args: argparse.Namespace) -> dict[str, str]:
+    from deep_translator import GoogleTranslator
+
     out: dict[str, str] = {}
     for line in lines:
         try:
@@ -535,6 +546,8 @@ def _ru_store_chunk(
 
 
 def run_ru(args: argparse.Namespace) -> int:
+    from multiprocessing.pool import Pool
+
     src = Path(args.input_path)
     if not src.exists():
         print(f"Input file not found: {src}", file=sys.stderr)

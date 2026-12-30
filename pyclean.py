@@ -37,7 +37,6 @@ libcst)
 from __future__ import annotations
 import argparse
 import ast
-from concurrent.futures import ProcessPoolExecutor
 from fnmatch import fnmatchcase
 import io
 import os
@@ -45,8 +44,6 @@ from pathlib import Path
 import re
 import sys
 from typing import Iterable, Optional, Sequence
-
-from loguru import logger
 
 
 _RGLIB_SKIP_DIRS = {
@@ -523,6 +520,9 @@ def _process_strip(path_str: str, opts: dict) -> Optional[tuple[str, int, int, b
 
 
 def cmd_strip(args: argparse.Namespace) -> int:
+    from concurrent.futures import ProcessPoolExecutor
+    from loguru import logger
+
     paths = _default_paths(args.paths)
     files = _collect_py_files(paths)
     if not files:
@@ -626,6 +626,8 @@ def _scan_file_for_findings(path_str: str) -> tuple[str, list[tuple[int, str, bo
 
 
 def cmd_check(args: argparse.Namespace) -> int:
+    from concurrent.futures import ProcessPoolExecutor
+
     root = Path(args.directory)
     if not root.is_dir():
         print(f"Error: {root} is not a directory.", file=sys.stderr)
@@ -726,6 +728,9 @@ def _clean_module_doc_worker(job: tuple[str, int, Optional[str]]) -> Optional[tu
 
 
 def cmd_clean_module_doc(args: argparse.Namespace) -> int:
+    from concurrent.futures import ProcessPoolExecutor
+    from loguru import logger
+
     root = Path(args.directory)
     files = _collect_py_files([root])
     self_name = Path(__file__).name
@@ -839,6 +844,8 @@ def build_parser() -> argparse.ArgumentParser:
 
 
 def main(argv: Optional[Sequence[str]] = None) -> int:
+    from loguru import logger
+
     parser = build_parser()
     args = parser.parse_args(argv)
     logger.remove()

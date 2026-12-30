@@ -41,7 +41,6 @@ from __future__ import annotations
 import argparse
 import asyncio
 from collections.abc import Sequence
-from concurrent.futures import ProcessPoolExecutor
 from fnmatch import fnmatchcase
 import html.parser
 import importlib.util
@@ -51,16 +50,8 @@ import re
 import subprocess
 import sys
 from typing import TYPE_CHECKING
-import urllib.request
 
-from bs4 import BeautifulSoup
 from dh import MAX_WORKERS, atomic_write
-import html2text
-from html_to_markdown import Options, convert
-from markdownify import markdownify
-from pyppeteer import launch
-from readability import Document
-import trafilatura
 
 
 _RGLIB_SKIP_DIRS = {
@@ -222,6 +213,8 @@ def html_to_text(source: str, markdown: bool = False) -> str:
 
 def clean_with_soup(source: str, keep_forms: bool) -> str:
 
+    from bs4 import BeautifulSoup
+
     soup = BeautifulSoup(source, "html.parser")
     doomed: list[str] = ["script", "style", "nav", "footer", "aside", "iframe", "noscript"]
     if not keep_forms:
@@ -233,10 +226,17 @@ def clean_with_soup(source: str, keep_forms: bool) -> str:
 
 def main_content(source: str) -> str:
 
+    from readability import Document
+
     return str(Document(source).summary())
 
 
 def convert_engine(source: str, engine: str, keep_forms: bool, only_main: bool, command: str, source_path: Path) -> str:
+
+    import html2text
+    from html_to_markdown import Options, convert
+    from markdownify import markdownify
+    import trafilatura
 
     body: str = main_content(source) if only_main else source
     if engine == "trafilatura":
@@ -329,6 +329,8 @@ def find_html(inputs: Sequence[Path], recursive: bool) -> list[Path]:
 
 def run_batch(files: list[Path], engine: str, args: argparse.Namespace) -> int:
 
+    from concurrent.futures import ProcessPoolExecutor
+
     jobs: list[tuple[Path, str, bool, bool, str, bool]] = [
         (p, engine, args.keep_forms, args.main_content, args.command, args.remove_original) for p in files
     ]
@@ -371,6 +373,8 @@ def cmd_to_text(args: argparse.Namespace) -> int:
 
 def fetch_plain(url: str) -> str:
 
+    import urllib.request
+
     request = urllib.request.Request(url, headers={"User-Agent": "html-to-markdown-tool"})
     with urllib.request.urlopen(request, timeout=30) as response:
         source: str = response.read().decode("utf-8", errors="replace")
@@ -378,6 +382,8 @@ def fetch_plain(url: str) -> str:
 
 
 def cmd_fetch(args: argparse.Namespace) -> int:
+
+    from pyppeteer import launch
 
     if args.render:
         try:

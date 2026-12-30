@@ -21,9 +21,7 @@ from __future__ import annotations
 import argparse
 import asyncio
 from collections import deque
-from concurrent.futures import ThreadPoolExecutor
 import importlib
-import inspect
 import json
 import os
 from pathlib import Path
@@ -287,6 +285,8 @@ def _make_translators_bing(source: str, target: str, script_path: str) -> Transl
 
 
 def _make_googletrans(source: str, target: str, script_path: str) -> Translator:
+    import inspect
+
     mod = _import("googletrans", 'pip install "googletrans==4.0.0rc1"')
     instance = mod.Translator()
     lock = threading.Lock()
@@ -675,6 +675,8 @@ def print_next_steps(failed_count: int, args: argparse.Namespace) -> None:
 
 
 def run(args: argparse.Namespace) -> int:
+
+    from concurrent.futures import ThreadPoolExecutor
 
     if not Path(args.input).is_file():
         raise UserError("Input file '%s' not found. Create it with one word per line or pass -i." % args.input)

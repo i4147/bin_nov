@@ -20,13 +20,10 @@ import argparse
 from collections.abc import Iterator, Sequence
 from dataclasses import dataclass, field
 from fnmatch import fnmatchcase
-from multiprocessing import Pool
 import os
 from pathlib import Path
 import re
 import sys
-
-from loguru import logger
 
 
 _RGLIB_SKIP_DIRS = {
@@ -332,6 +329,9 @@ def _build_parser() -> argparse.ArgumentParser:
 
 
 def main(argv: Sequence[str] | None = None) -> int:
+    from multiprocessing import Pool
+    from loguru import logger
+
     parser = _build_parser()
     args = parser.parse_args(argv)
 

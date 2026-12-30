@@ -22,7 +22,6 @@ Command-line script:
 
 from __future__ import annotations
 import argparse
-from concurrent.futures import ThreadPoolExecutor
 import json
 import lzma
 from pathlib import Path
@@ -31,9 +30,6 @@ from time import time
 from typing import TYPE_CHECKING, Any, Sequence
 
 from dh import MAX_WORKERS
-from loguru import logger
-from markdown import markdown
-from weasyprint import CSS, HTML
 
 
 MARKDOWN_BASE_EXT: list[str] = [
@@ -58,6 +54,10 @@ def md2pdf(
     extras: Sequence[Any] | None = None,
     extras_config: Any = None,
 ) -> None:
+
+    from loguru import logger
+    from markdown import markdown
+    from weasyprint import CSS, HTML
 
     extras_config = extras_config or {}
     extras = extras if extras and len(extras) else []
@@ -107,6 +107,8 @@ def convert_batch(
     extras: Any = None,
     extras_config: Any = None,
 ) -> None:
+
+    from concurrent.futures import ThreadPoolExecutor
 
     started_at = time()
     with ThreadPoolExecutor(max_workers=workers) as pool:

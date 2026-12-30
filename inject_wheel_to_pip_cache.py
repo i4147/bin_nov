@@ -7,10 +7,11 @@ import json
 from pathlib import Path
 import shutil
 import subprocess
-import zipfile
 
 
 def extract_wheel_metadata(wheel_path: Path) -> dict:
+    import zipfile
+
     with zipfile.ZipFile(wheel_path, "r") as wheel_zip:
         metadata_files = [f for f in wheel_zip.namelist() if f.endswith(".dist-info/METADATA")]
         if not metadata_files:

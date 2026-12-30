@@ -41,7 +41,6 @@ from fnmatch import fnmatchcase
 import gzip
 import io
 import lzma
-from multiprocessing import Pool
 import os
 from pathlib import Path
 import sys
@@ -49,13 +48,6 @@ import tarfile
 import tempfile
 from typing import Any, BinaryIO, Callable, Optional
 import zipfile
-
-import brotli
-import cramjam
-from loguru import logger
-import lz4.frame
-import py7zr
-import zstandard as zstd
 
 
 _RGLIB_SKIP_DIRS = {
@@ -192,6 +184,8 @@ def unique_path(p: Path) -> Path:
 
 
 def parallel_map(func: Callable, items: list[Any], workers: int = DEFAULT_WORKERS) -> list[Any]:
+    from multiprocessing import Pool
+
     if not items:
         return []
     if workers <= 1:
@@ -201,6 +195,8 @@ def parallel_map(func: Callable, items: list[Any], workers: int = DEFAULT_WORKER
 
 
 def parallel_imap(func: Callable, items: list[Any], workers: int = DEFAULT_WORKERS) -> list[Any]:
+    from multiprocessing import Pool
+
     if not items:
         return []
     if workers <= 1:
@@ -222,6 +218,11 @@ def _copy_stream(src: BinaryIO, dst: BinaryIO) -> int:
 
 @contextlib.contextmanager
 def open_decompressed(src: Path, codec: str) -> Iterator[BinaryIO]:
+    import brotli
+    import cramjam
+    import lz4.frame
+    import zstandard as zstd
+
     if codec == "gz":
         with gzip.open(src, "rb") as f:
             yield f
@@ -248,6 +249,11 @@ def open_decompressed(src: Path, codec: str) -> Iterator[BinaryIO]:
 
 @contextlib.contextmanager
 def open_compressor(dst: Path, codec: str, level: int = DEFAULT_LEVEL) -> Iterator[BinaryIO]:
+    import brotli
+    import cramjam
+    import lz4.frame
+    import zstandard as zstd
+
     if codec == "gz":
         with gzip.open(dst, "wb", compresslevel=level) as f:
             yield f
@@ -286,6 +292,8 @@ def _parse_tar_codec_name(p: Path) -> Optional[tuple[str, str]]:
 
 
 def _extract_7z_to_tar(src: Path, dst: Path) -> None:
+    import py7zr
+
     tmp = Path(tempfile.mkdtemp(prefix="tar7z_dec_"))
     try:
         with py7zr.SevenZipFile(src, mode="r") as z:
@@ -307,6 +315,8 @@ def _extract_7z_to_tar(src: Path, dst: Path) -> None:
 
 
 def _tar_codec_job(job: tuple[str, str, int]) -> tuple[str, bool, str]:
+    import py7zr
+
     src_str, target, level = job
     src = Path(src_str)
     parsed = _parse_tar_codec_name(src)
@@ -389,6 +399,8 @@ def detect_archive_ext(p: Path) -> Optional[str]:
 
 
 def _iter_archive_members(src: Path, ext: str) -> Iterator[tuple[str, bytes]]:
+    import py7zr
+
     if ext in ZIP_FORMATS:
         with zipfile.ZipFile(src, "r") as zf:
             for info in zf.infolist():
@@ -437,6 +449,8 @@ def _iter_archive_members(src: Path, ext: str) -> Iterator[tuple[str, bytes]]:
 
 
 def _write_archive(members: Iterable[tuple[str, bytes]], dst: Path, ext: str, level: int = DEFAULT_LEVEL) -> int:
+    import py7zr
+
     if ext in ZIP_FORMATS:
         total = 0
         with zipfile.ZipFile(dst, "w", zipfile.ZIP_DEFLATED) as zf:
@@ -510,6 +524,8 @@ def _archive_convert_job(job: tuple[str, str, int]) -> tuple[str, int, bool, str
 
 
 def run_archive_convert(args: argparse.Namespace) -> int:
+    from loguru import logger
+
     inputs: list[Path] = []
     if not args.inputs:
         inputs.extend(Path.cwd().iterdir())
@@ -549,6 +565,9 @@ def run_archive_convert(args: argparse.Namespace) -> int:
 
 
 def run_br2zst(args: argparse.Namespace) -> int:
+    import brotli
+    import zstandard as zstd
+
     root: Path = args.root
     files = sorted(p for p in rglob(root, "*.json.br") if p.is_file())
     if not files:
@@ -835,6 +854,8 @@ def _whl_txz_job(job: tuple[str, bool]) -> tuple[Path, bool, str, Optional[Path]
 
 
 def _setup_logger(verbose: bool, quiet: bool) -> None:
+    from loguru import logger
+
     logger.remove()
     if quiet:
         level = "ERROR"
@@ -850,6 +871,8 @@ def _setup_logger(verbose: bool, quiet: bool) -> None:
 
 
 def _collect_whl_txz_paths(paths: list[str], recursive: bool, to: str) -> list[Path]:
+    from loguru import logger
+
     out: list[Path] = []
     for raw in paths:
         p = Path(raw)
@@ -879,6 +902,8 @@ def _collect_whl_txz_paths(paths: list[str], recursive: bool, to: str) -> list[P
 
 
 def run_whl_txz(args: argparse.Namespace) -> int:
+    from loguru import logger
+
     _setup_logger(args.verbose, args.quiet)
     files = _collect_whl_txz_paths(args.paths, args.recursive, args.to)
     if not files:
@@ -971,6 +996,8 @@ def build_parser() -> argparse.ArgumentParser:
 
 
 def main(argv: Optional[list[str]] = None) -> int:
+    from loguru import logger
+
     parser = build_parser()
     args = parser.parse_args(argv)
     if getattr(args, "verbose", False) and getattr(args, "quiet", False):

@@ -4,8 +4,6 @@ from fnmatch import fnmatchcase
 import os
 from pathlib import Path
 
-from bs4 import BeautifulSoup
-
 
 _RGLIB_SKIP_DIRS = {
     ".git",
@@ -76,6 +74,8 @@ def find_html_files(cwd: str = ".") -> list[Path]:
 
 
 def extract_common_structure(html_files: list[Path]) -> dict:
+    from bs4 import BeautifulSoup
+
     body_classes = []
     meta_tags = []
     link_tags = []
@@ -105,6 +105,8 @@ def extract_common_structure(html_files: list[Path]) -> dict:
 
 
 def merge_html_content(html_files: list[Path]) -> str:
+    from bs4 import BeautifulSoup
+
     merged_sections = []
     for path in html_files:
         try:

@@ -1,7 +1,6 @@
 #!/data/data/com.termux/files/usr/bin/env python
 from __future__ import annotations
 from collections import deque
-from multiprocessing import get_context
 from pathlib import Path
 import sys
 
@@ -29,6 +28,8 @@ def process_file(path) -> None:
 
 
 def main() -> None:
+    from multiprocessing import get_context
+
     cwd = Path.cwd()
     before = gsz(cwd)
     args = sys.argv[1:]

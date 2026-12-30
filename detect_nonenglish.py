@@ -29,7 +29,6 @@ extension.
 from __future__ import annotations
 import argparse
 from collections import Counter
-from concurrent.futures import ProcessPoolExecutor, as_completed
 from dataclasses import asdict, dataclass, field
 from datetime import datetime
 from fnmatch import fnmatchcase
@@ -38,12 +37,6 @@ import os
 from pathlib import Path
 import sys
 from typing import Optional, Sequence
-
-from fast_langdetect import detect
-import gcld3
-from langdetect import DetectorFactory, detect_langs
-from lingua import LanguageDetectorBuilder
-import pycld2 as cld2
 
 
 _RGLIB_SKIP_DIRS = {
@@ -214,6 +207,8 @@ class Gcld3Backend(Backend):
 
     def __init__(self) -> None:
 
+        import gcld3
+
         self._det = gcld3.NNetLanguageIdentifier(min_num_bytes=0, max_num_bytes=10_000)
 
     def detect(self, text: str) -> tuple[str, float, bool]:
@@ -230,6 +225,8 @@ class Pycld2Backend(Backend):
     name = "pycld2"
 
     def __init__(self) -> None:
+
+        import pycld2 as cld2
 
         self._cld2 = cld2
 
@@ -250,6 +247,8 @@ class LangdetectBackend(Backend):
     name = "langdetect"
 
     def __init__(self) -> None:
+
+        from langdetect import DetectorFactory, detect_langs
 
         DetectorFactory.seed = 0
         self._detect_langs = detect_langs
@@ -272,6 +271,8 @@ class LinguaBackend(Backend):
 
     def __init__(self) -> None:
 
+        from lingua import LanguageDetectorBuilder
+
         self._det = LanguageDetectorBuilder.from_all_languages().build()
 
     def detect(self, text: str) -> tuple[str, float, bool]:
@@ -293,6 +294,8 @@ class FastLangdetectBackend(Backend):
     name = "fast_langdetect"
 
     def __init__(self) -> None:
+
+        from fast_langdetect import detect
 
         self._detect = detect
 
@@ -573,6 +576,8 @@ def _build_parser() -> argparse.ArgumentParser:
 
 
 def main(argv: Optional[Sequence[str]] = None) -> int:
+    from concurrent.futures import ProcessPoolExecutor, as_completed
+
     parser = _build_parser()
     args = parser.parse_args(argv)
 

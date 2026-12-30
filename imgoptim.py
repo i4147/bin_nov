@@ -3,7 +3,6 @@ from __future__ import annotations
 import argparse
 import contextlib
 from dataclasses import dataclass
-import multiprocessing as mp
 import os
 from pathlib import Path
 import shutil
@@ -12,7 +11,6 @@ import subprocess
 import sys
 import tempfile
 from typing import Final, Iterable, Iterator
-import xml.etree.ElementTree as ET
 
 from dh import atomic_write
 
@@ -123,6 +121,8 @@ def _validate_png(p: Path) -> str | None:
 
 
 def _validate_svg(p: Path) -> str | None:
+    import xml.etree.ElementTree as ET
+
     try:
         ET.parse(p)
     except ET.ParseError as e:
@@ -259,6 +259,8 @@ def optimize_one(args: tuple[Path, dict, bool]) -> Result:
 
 
 def main() -> int:
+    import multiprocessing as mp
+
     ap = argparse.ArgumentParser()
     ap.add_argument("-n", "--dry-run", action="store_true")
     ap.add_argument(

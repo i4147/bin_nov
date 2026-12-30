@@ -8,7 +8,6 @@ files (Python 3.14+).
 
 from __future__ import annotations
 import argparse
-from concurrent.futures import ProcessPoolExecutor, as_completed
 from dataclasses import dataclass
 import gzip
 import os
@@ -16,11 +15,7 @@ from pathlib import Path
 import re
 import subprocess
 import sys
-import tarfile
 from typing import TYPE_CHECKING, Any, Optional, Sequence
-import zipfile
-
-from compression import zstd
 
 
 TAR_SUFFIXES: tuple[str, ...] = (".tar.gz", ".tgz", ".tar.bz2", ".tbz2", ".tar.xz", ".txz", ".tar.zst", ".tzst", ".tar")
@@ -105,6 +100,10 @@ def is_archive_file(path: Path) -> bool:
 
 
 def search_archive_file(path: Path, cfg: SearchConfig) -> list[MatchResult]:
+
+    import tarfile
+    import zipfile
+    from compression import zstd
 
     results: list[MatchResult] = []
     try:
@@ -294,6 +293,8 @@ def parse_args(argv: Optional[list[str]] = None) -> argparse.Namespace:
 
 
 def main(argv: Optional[list[str]] = None) -> int:
+
+    from concurrent.futures import ProcessPoolExecutor, as_completed
 
     if sys.version_info < (3, 14):
         print("Python 3.14+ is required for stdlib compression.zstd support.", file=sys.stderr)

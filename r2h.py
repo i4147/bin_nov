@@ -4,10 +4,11 @@ from pathlib import Path
 import sys
 
 from dh import get_files
-from docutils.core import publish_parts
 
 
 def rst_to_html(content: str) -> str:
+    from docutils.core import publish_parts
+
     try:
         parts = publish_parts(
             source=content,

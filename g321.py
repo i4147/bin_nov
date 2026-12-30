@@ -22,10 +22,7 @@ import subprocess
 import sys
 import tempfile
 
-from dulwich.repo import Repo
-import git
 import github
-import pygit2
 
 
 def _load_env_file(path: Path | None = None) -> None:
@@ -121,6 +118,8 @@ class GitPythonBackend(SubprocessBackend):
     name = "gitpython"
 
     def __init__(self) -> None:
+        import git
+
         try:
             pass
         except ImportError as exc:
@@ -148,6 +147,8 @@ class Libgit2Backend(SubprocessBackend):
     name = "libgit2"
 
     def __init__(self) -> None:
+        import pygit2
+
         try:
             pass
         except ImportError as exc:
@@ -180,6 +181,8 @@ class DulwichBackend(SubprocessBackend):
     name = "dulwich"
 
     def __init__(self) -> None:
+        from dulwich.repo import Repo
+
         try:
             pass
         except ImportError as exc:

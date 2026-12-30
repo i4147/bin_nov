@@ -37,7 +37,6 @@ import subprocess
 import sys
 import sysconfig
 from typing import Dict, List, Optional, Set, Tuple
-import zipfile
 
 
 WheelInfo = dict[str, object]
@@ -51,6 +50,8 @@ CODE_EXTENSIONS = {".py", ".so", ".pyi", ".pyd", ".pyx"}
 
 
 def is_empty_wheel_basic(wheel_path: Path) -> bool:
+    import zipfile
+
     try:
         with zipfile.ZipFile(wheel_path, "r") as zf:
             file_list = zf.namelist()
@@ -71,6 +72,8 @@ def is_empty_wheel_basic(wheel_path: Path) -> bool:
 
 
 def is_empty_wheel_record(wheel_path: Path) -> bool:
+    import zipfile
+
     try:
         with zipfile.ZipFile(wheel_path, "r") as zf:
             dist_info_dirs = [f for f in zf.namelist() if ".dist-info/" in f]
@@ -100,6 +103,8 @@ def is_empty_wheel_record(wheel_path: Path) -> bool:
 
 
 def is_empty_wheel_ext(wheel_path: Path) -> bool:
+    import zipfile
+
     try:
         with zipfile.ZipFile(wheel_path, "r") as zf:
             for file_name in zf.namelist():

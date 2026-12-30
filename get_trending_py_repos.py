@@ -5,9 +5,6 @@ from dataclasses import asdict, dataclass
 import json
 from pathlib import Path
 
-from bs4 import BeautifulSoup
-import requests
-
 
 BASE_URL = "https://github.com/trending/python"
 TIMEFRAMES = ["daily", "weekly", "monthly"]
@@ -25,6 +22,9 @@ class Repo:
 
 
 def fetch_trending(timeframe: str) -> list[Repo]:
+    from bs4 import BeautifulSoup
+    import requests
+
     url = f"{BASE_URL}?since={timeframe}"
     response = requests.get(url, timeout=10)
     response.raise_for_status()

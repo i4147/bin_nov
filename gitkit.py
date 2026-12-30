@@ -41,11 +41,6 @@ import subprocess
 import sys
 from typing import Dict, Iterable, List, Optional, Sequence, Tuple
 
-from dulwich.repo import Repo as DRepo
-from git import Repo
-import github
-import pygit2
-
 
 @dataclass
 class CommitInfo:
@@ -212,6 +207,8 @@ class GitPythonBackend(GitBackend):
     name = "gitpython"
 
     def __init__(self, repo: Path) -> None:
+        from git import Repo
+
         super().__init__(repo)
         try:
             self._r = Repo(str(self.repo))
@@ -300,6 +297,8 @@ class Pygit2Backend(GitBackend):
     name = "libgit2"
 
     def __init__(self, repo: Path) -> None:
+        import pygit2
+
         super().__init__(repo)
         try:
             self._repo = pygit2.Repository(str(self.repo))
@@ -333,6 +332,8 @@ class DulwichBackend(GitBackend):
     name = "dulwich"
 
     def __init__(self, repo: Path) -> None:
+        from dulwich.repo import Repo as DRepo
+
         super().__init__(repo)
         try:
             self._d = DRepo(str(self.repo))
@@ -357,6 +358,8 @@ class PyGithubBackend(GitBackend):
     name = "pygithub"
 
     def __init__(self, repo: Path) -> None:
+        import github
+
         super().__init__(repo)
         self._gh = None
         try:

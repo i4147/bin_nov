@@ -1,7 +1,6 @@
 #!/data/data/com.termux/files/usr/bin/env python
 import argparse
 import ast
-from concurrent.futures import ThreadPoolExecutor, as_completed
 from fnmatch import fnmatchcase
 from io import BytesIO
 import json
@@ -12,10 +11,8 @@ import sys
 import time
 import tokenize
 
-from deep_translator import GoogleTranslator
 from googletrans import Translator
 from translate import Translator
-import translators as ts
 
 
 _RGLIB_SKIP_DIRS = {
@@ -120,6 +117,9 @@ class TargetFinder(ast.NodeVisitor):
 
 
 def get_translator_func(backend_name):
+    from deep_translator import GoogleTranslator
+    import translators as ts
+
     try:
         if backend_name == "deep_translator":
             translator = GoogleTranslator(source="auto", target="en")
@@ -155,6 +155,8 @@ def safe_translate(text, translate_func, retries=3):
 
 
 def batch_translate(items, translate_func):
+    from concurrent.futures import ThreadPoolExecutor, as_completed
+
     batch_size = 4
     for i in range(0, len(items), batch_size):
         batch = items[i : i + batch_size]

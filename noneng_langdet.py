@@ -32,7 +32,6 @@ import argparse
 from collections.abc import Sequence
 from dataclasses import dataclass, field
 from fnmatch import fnmatchcase
-import multiprocessing as mp
 import os
 from pathlib import Path
 import sys
@@ -460,6 +459,8 @@ class NonEnglishDetector:
         return result
 
     def scan_directory(self, root_dir: Path = Path(".")) -> list[DetectionResult]:
+        import multiprocessing as mp
+
         results: list[DetectionResult] = []
         paths: list[Path] = []
         print(f"Scanning directory: {root_dir.absolute()}")

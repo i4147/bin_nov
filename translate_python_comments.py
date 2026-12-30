@@ -11,7 +11,6 @@ import ast
 from dataclasses import dataclass
 from fnmatch import fnmatchcase
 import json
-import multiprocessing
 from multiprocessing.context import BaseContext
 from multiprocessing.managers import SyncManager
 from multiprocessing.pool import Pool
@@ -472,6 +471,8 @@ def process_file(path: Path, pool: Pool, encoding: str, dry_run: bool, chunk_siz
 
 
 def main() -> int:
+
+    import multiprocessing
 
     args = parse_arguments()
     if args.chunk_size <= 0:

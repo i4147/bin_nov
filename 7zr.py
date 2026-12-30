@@ -33,7 +33,6 @@ import sys
 import tempfile
 from typing import Any, Final
 
-from loguru import logger
 import py7zr
 
 
@@ -159,6 +158,8 @@ def get_dirs(directory: Path) -> list[Path]:
 
 
 def decompress_file(path: Path) -> bool:
+    from loguru import logger
+
     if path.suffix != ".7z":
         return False
     out_path = path.with_suffix("")
@@ -179,6 +180,8 @@ def decompress_file(path: Path) -> bool:
 
 
 def compress_in_memory(infile: Path, outfile: Path) -> bool:
+    from loguru import logger
+
     try:
         data = infile.read_bytes()
         if not data:
@@ -228,6 +231,8 @@ def compress_chunk(data: bytes, chunk_id: int, temp_dir: Path) -> Path:
 
 
 def compress_chunked(in_path: Path, out_path: Path, file_size: int) -> bool:
+    from loguru import logger
+
     temp_dir = TEMP_DIR / f"compress_{in_path.stem}"
     temp_dir.mkdir(parents=True, exist_ok=True)
     try:
@@ -268,6 +273,8 @@ def compress_chunked(in_path: Path, out_path: Path, file_size: int) -> bool:
 
 
 async def compress_folder_async(folder_path: Path, output_path: Path) -> bool:
+    from loguru import logger
+
     loop = asyncio.get_running_loop()
 
     def compress() -> None:
@@ -304,6 +311,8 @@ async def compress_folder_async(folder_path: Path, output_path: Path) -> bool:
 
 
 def compress_file(path: Path) -> tuple[bool, int, int]:
+    from loguru import logger
+
     out_path = path.with_suffix(path.suffix + ".7z")
     if out_path.exists():
         print(f"Skipping {path.name} - output already exists")
@@ -337,6 +346,8 @@ def compress_file(path: Path) -> tuple[bool, int, int]:
 
 
 async def process_compress() -> None:
+    from loguru import logger
+
     cwd = Path.cwd()
     TEMP_DIR.mkdir(parents=True, exist_ok=True)
     print("\n🔧 7-Zip Compression Settings:")
@@ -392,6 +403,8 @@ async def process_compress() -> None:
 
 
 async def process_decompress() -> None:
+    from loguru import logger
+
     cwd = Path.cwd()
     files_to_decompress = get_files(cwd, mode="decompress")
     if not files_to_decompress:
@@ -435,6 +448,8 @@ async def process_decompress() -> None:
 
 
 async def main_async(mode: str = "compress") -> None:
+    from loguru import logger
+
     if mode == "compress":
         await process_compress()
     elif mode == "decompress":
@@ -467,6 +482,8 @@ Examples:
 
 
 def main() -> None:
+    from loguru import logger
+
     parser = _build_parser()
     args = parser.parse_args()
     mode = "decompress" if args.decompress else "compress"

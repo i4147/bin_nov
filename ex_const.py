@@ -3,9 +3,7 @@ import ast
 import operator
 from pathlib import Path
 
-from joblib import Parallel, delayed
 from loguru import logger
-from xxhash import xxh64
 
 
 OUTPUT_DIR = Path("output")
@@ -17,6 +15,8 @@ logger.add(LOG_FILE, level="ERROR", format="{time:YYYY-MM-DD HH:mm:ss,SSS} - {le
 
 
 def get_file_hash(path):
+    from xxhash import xxh64
+
     hasher = xxh64()
     with Path(path).open("rb") as f:
         while chunk := f.read(CHUNK_SIZE):
@@ -63,6 +63,8 @@ def process_file(path):
 
 
 def main():
+    from joblib import Parallel, delayed
+
     cwd = Path.cwd()
     python_files = list(get_pyfiles(cwd))
     if not python_files:

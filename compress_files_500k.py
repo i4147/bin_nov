@@ -30,11 +30,7 @@ import sys
 import tempfile
 from typing import TYPE_CHECKING
 
-import brotli
 from dh import atomic_write
-import lz4.frame
-import py7zr
-import zstandard
 
 
 _RGLIB_SKIP_DIRS = {
@@ -131,6 +127,11 @@ def list_matches(root: Path, algorithm: str, show_reduction: bool) -> None:
 
 def compress_stream(source: Path, destination: Path, algorithm: str) -> None:
 
+    import brotli
+    import lz4.frame
+    import py7zr
+    import zstandard
+
     if algorithm == "xz":
         with source.open("rb") as src, lzma.open(destination, "wb", preset=6) as dst:
             shutil.copyfileobj(src, dst, CHUNK_SIZE)
@@ -159,6 +160,10 @@ def compress_stream(source: Path, destination: Path, algorithm: str) -> None:
 
 
 def decompress_stream(source: Path, destination: Path, algorithm: str) -> None:
+
+    import brotli
+    import lz4.frame
+    import zstandard
 
     if algorithm == "xz":
         opener = lzma.open

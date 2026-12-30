@@ -9,7 +9,6 @@ from __future__ import annotations
 import argparse
 from collections import Counter, defaultdict
 from collections.abc import Sequence
-from concurrent.futures import ThreadPoolExecutor
 import csv
 from fnmatch import fnmatchcase
 import json
@@ -200,6 +199,8 @@ def group_by_extension(root: Path, excluded: frozenset[str]) -> dict[str, list[P
 
 def cmd_dup_lines(args: argparse.Namespace) -> int:
     """Report lines that occur at least --min-count times, per extension."""
+
+    from concurrent.futures import ThreadPoolExecutor
 
     excluded: frozenset[str] = BINARY_EXT | {(e if e.startswith(".") else "." + e).lower() for e in args.exclude}
     groups: dict[str, list[Path]] = group_by_extension(args.root, excluded)

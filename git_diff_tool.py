@@ -40,7 +40,6 @@ Command-line script:
 from __future__ import annotations
 import argparse
 from collections.abc import Sequence
-from concurrent.futures import ProcessPoolExecutor
 from fnmatch import fnmatchcase
 import json
 import os
@@ -213,6 +212,8 @@ def repo_status(repo: Path) -> dict[str, object]:
 
 
 def cmd_status(args: argparse.Namespace) -> int:
+
+    from concurrent.futures import ProcessPoolExecutor
 
     repos: list[Path] = find_repos(args.root)
     if not repos:

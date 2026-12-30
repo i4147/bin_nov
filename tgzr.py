@@ -12,10 +12,8 @@ multiprocessing pool of 8 workers.
 
 from __future__ import annotations
 from collections.abc import Iterable
-import multiprocessing
 from pathlib import Path
 import shutil
-import tarfile
 
 
 _WORKERS: int = 8
@@ -29,6 +27,8 @@ def _remove_item(path: Path) -> None:
 
 
 def remove_items_fast(items: Iterable[Path]) -> None:
+    import multiprocessing
+
     item_list: list[Path] = list(items)
     if not item_list:
         return
@@ -40,6 +40,8 @@ def remove_items_fast(items: Iterable[Path]) -> None:
 
 
 def compress_and_cleanup(root: Path = Path()) -> None:
+    import tarfile
+
     root = root.resolve()
     archive_name: str = f"{root.name}.tar.gz"
     archive_path: Path = root.parent / archive_name

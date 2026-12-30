@@ -4,7 +4,6 @@ import argparse
 from collections.abc import Iterable
 from dataclasses import dataclass
 from fnmatch import fnmatchcase
-import multiprocessing as mp
 import os
 from pathlib import Path
 import re
@@ -259,6 +258,8 @@ def gather_py_files(paths: Iterable[str]) -> list[Path]:
 
 
 def main(argv: list[str] | None = None) -> int:
+    import multiprocessing as mp
+
     parser = argparse.ArgumentParser(description="Remove Python type annotations from .py files (in-place).")
     parser.add_argument("paths", nargs="*", help="Files or directories to process (default: .)")
     parser.add_argument(

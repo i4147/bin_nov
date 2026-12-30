@@ -21,12 +21,6 @@ from typing import TYPE_CHECKING, Any, Iterator
 from urllib.parse import urljoin
 import winreg
 
-from PIL import Image, ImageGrab
-from pyperclip import copy as copy2clipboard
-import pythoncom
-import upyun
-from win32com.shell import shell
-
 
 SYSTEM = platform.system()
 CONFIG_PATH = Path(Path("~").expanduser()).joinpath(".upimg_config.pkl")
@@ -89,6 +83,8 @@ class ClipboardFile:
     @property
     def file_objects(self):
 
+        from PIL import Image, ImageGrab
+
         file_paths = get_clipboard_file_paths()
         if file_paths:
             for path in file_paths:
@@ -106,6 +102,9 @@ class ClipboardFile:
 
 
 def set_config() -> None:
+
+    import pythoncom
+    from win32com.shell import shell
 
     args = {}
     print("--- UpImg Configuration Setup ---")
@@ -147,6 +146,8 @@ def get_config():
 class UpImage:
     def __init__(self, config: Any) -> None:
 
+        import upyun
+
         self.upyun = upyun.UpYun(config.service, config.username, config.password)
         self.upload_path = config.upload_path
 
@@ -170,6 +171,8 @@ def parse_args():
 
 
 def main() -> None:
+
+    from pyperclip import copy as copy2clipboard
 
     args = parse_args()
     if args.config:

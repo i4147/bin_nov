@@ -43,7 +43,6 @@ fatrans.py -> lookup --dict /sdcard/isaac/dic.json --no-fzf fztrans.py
 
 from __future__ import annotations
 import argparse
-from concurrent.futures import ProcessPoolExecutor, ThreadPoolExecutor, as_completed
 from difflib import get_close_matches
 import json
 import os
@@ -54,8 +53,6 @@ import subprocess
 import sys
 import time
 from typing import Any, Iterable, Optional, Sequence
-
-from loguru import logger
 
 
 try:
@@ -103,6 +100,8 @@ except ImportError:  # pragma: no cover - platform dependent
 
 
 def setup_logging(verbose: bool = False) -> None:
+    from loguru import logger
+
     logger.remove()
     logger.add(sys.stderr, level="DEBUG" if verbose else "INFO", format="{time:HH:mm:SS} [{level}] {message}")
 
@@ -133,6 +132,8 @@ def save_json(data: Any, path: Path) -> None:
 def translate_google(
     text: str, source: str = "auto", target: str = "en", retries: int = 3, delay: float = 0.5
 ) -> Optional[str]:
+    from loguru import logger
+
     if GoogleTranslator is None:
         raise RuntimeError("deep-translator is not installed (pip install deep-translator)")
     translator = GoogleTranslator(source=source, target=target)
@@ -151,6 +152,8 @@ def translate_google(
 def translate_pypackage(
     text: str, source: str = "en", target: str = "fa", retries: int = 1, delay: float = 0.5
 ) -> Optional[str]:
+    from loguru import logger
+
     if PyTranslator is None:
         raise RuntimeError("translate package is not installed (pip install translate)")
     translator = PyTranslator(from_lang=source, to_lang=target)
@@ -201,6 +204,8 @@ def get_backend(name: str):
 
 
 def _translate_item(item: tuple[str, str, str, str, int, float]) -> tuple[str, Optional[str]]:
+    from loguru import logger
+
     text, backend_name, source, target, retries, delay = item
     try:
         backend = get_backend(backend_name)
@@ -236,6 +241,9 @@ def split_into_chunks(lines: list[str], max_chars: int) -> list[tuple[int, int, 
 
 
 def cmd_file(args: argparse.Namespace) -> int:
+    from concurrent.futures import ProcessPoolExecutor, ThreadPoolExecutor
+    from loguru import logger
+
     input_path = Path(args.input)
     if not input_path.is_file():
         logger.error("Input file not found: {}", input_path)
@@ -351,6 +359,9 @@ def cmd_file(args: argparse.Namespace) -> int:
 
 
 def cmd_words(args: argparse.Namespace) -> int:
+    from concurrent.futures import ProcessPoolExecutor, ThreadPoolExecutor, as_completed
+    from loguru import logger
+
     input_path = Path(args.input)
     if not input_path.is_file():
         logger.error("Input file not found: {}", input_path)
@@ -455,6 +466,8 @@ def _setup_readline(candidates: list[str]) -> None:
 
 
 def _load_dictionary(path: Path) -> tuple[dict[str, str], dict[str, str]]:
+    from loguru import logger
+
     if not path.exists():
         logger.error("Dictionary file not found: {}", path)
         sys.exit(1)
@@ -472,6 +485,8 @@ def _fuzzy(word: str, candidates: Iterable[str], n: int = 5, cutoff: float = 0.6
 
 
 def _fzf_select(candidates: Iterable[str], prompt: str = "Select word: ") -> Optional[str]:
+    from loguru import logger
+
     if not shutil.which("fzf"):
         return None
     try:

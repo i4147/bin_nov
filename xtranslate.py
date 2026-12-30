@@ -45,7 +45,6 @@ import argparse
 import ast
 from fnmatch import fnmatchcase
 import json
-import multiprocessing as mp
 import os
 from pathlib import Path
 import re
@@ -55,9 +54,6 @@ import sys
 import tempfile
 import time
 from typing import Any, Iterable, Iterator, Sequence
-
-from langdetect import detect
-from loguru import logger
 
 
 _RGLIB_SKIP_DIRS = {
@@ -167,6 +163,8 @@ def has_non_ascii(text: str) -> bool:
 
 
 def looks_english(text: str, method: str = "ascii-ratio", threshold: float = 0.6) -> bool:
+    from langdetect import detect
+
     stripped = text.strip()
     if not stripped:
         return True
@@ -236,6 +234,8 @@ def iter_files(
     exclude: Sequence[str | Path] = (),
     skip_hidden: bool = True,
 ) -> Iterator[Path]:
+    from loguru import logger
+
     exclude_resolved = {Path(p).resolve() for p in exclude}
     ext_set = {e.lower() for e in extensions} if extensions else None
 
@@ -279,6 +279,8 @@ class Translator:
         self.delay = delay
 
     def translate(self, text: str) -> str:
+        from loguru import logger
+
         if not text or not text.strip():
             return text
         last_exc: Exception | None = None
@@ -385,6 +387,8 @@ def _marked_process_one(path: Path, opts: dict[str, Any]) -> str:
 
 
 def _run_workers(worker, tasks: list[tuple], workers: int) -> list[Any]:
+    import multiprocessing as mp
+
     if workers > 1 and len(tasks) > 1:
         with mp.Pool(processes=workers) as pool:
             return pool.map(worker, tasks)
@@ -455,6 +459,8 @@ def _run_file_api_mode(files: list[Path], opts: dict[str, Any], workers: int) ->
 
 
 def mode_copy(args: argparse.Namespace) -> int:
+    from loguru import logger
+
     files = list(iter_files(args.paths, args.extensions, args.exclude, skip_hidden=not args.no_skip_hidden))
     if not files:
         print("No files to process.")
@@ -502,6 +508,8 @@ def _resolve_output_path(path: Path, args: argparse.Namespace) -> Path:
 
 
 def mode_json(args: argparse.Namespace) -> int:
+    from loguru import logger
+
     files = list(iter_files(args.paths, args.extensions, args.exclude, skip_hidden=not args.no_skip_hidden))
     if not files:
         print("No files to process.")
@@ -539,6 +547,8 @@ def mode_json(args: argparse.Namespace) -> int:
 
 
 def mode_pair(args: argparse.Namespace) -> int:
+    from loguru import logger
+
     paths = [Path(p) for p in args.paths]
     files: list[Path] = []
     for p in paths:
@@ -605,6 +615,8 @@ def mode_segment(args: argparse.Namespace) -> int:
 
 
 def _segment_one(path: Path, args: argparse.Namespace, pattern: re.Pattern[str]) -> None:
+    from loguru import logger
+
     try:
         text = path.read_text(encoding="utf-8")
     except OSError as exc:
@@ -671,6 +683,8 @@ _shutdown = False
 
 
 def _handle_signal(signum: int, _frame) -> None:  # noqa: ANN001
+    from loguru import logger
+
     global _shutdown
     logger.warning("Received signal {} — finishing current work and saving…", signum)
     _shutdown = True
@@ -689,6 +703,8 @@ def _resume_translate_batch(task: tuple) -> list[tuple[int, str]]:
 
 
 def mode_resume(args: argparse.Namespace) -> int:
+    from loguru import logger
+
     global _shutdown
     _shutdown = False
     signal.signal(signal.SIGINT, _handle_signal)
@@ -712,6 +728,9 @@ def mode_resume(args: argparse.Namespace) -> int:
 
 
 def _resume_one(path: Path, args: argparse.Namespace) -> None:
+    import multiprocessing as mp
+    from loguru import logger
+
     try:
         text = path.read_text(encoding="utf-8")
     except OSError as exc:
@@ -888,6 +907,8 @@ def build_parser() -> argparse.ArgumentParser:
 
 
 def main(argv: Sequence[str] | None = None) -> int:
+    from loguru import logger
+
     logger.remove()
     logger.add(sys.stderr, level="INFO", format="{message}")
     parser = build_parser()

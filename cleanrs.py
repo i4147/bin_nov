@@ -1,7 +1,6 @@
 #!/data/data/com.termux/files/usr/bin/env python
 from __future__ import annotations
 from fnmatch import fnmatchcase
-import multiprocessing as mp
 import os
 from pathlib import Path
 import sys
@@ -162,6 +161,8 @@ def process_file(path: Path) -> tuple[Path, bool, str]:
 
 
 def process_files_parallel(files: set[Path]):
+    import multiprocessing as mp
+
     files_list = list(files)
     total_files = len(files_list)
     if total_files == 0:

@@ -22,9 +22,7 @@ Command-line script:
 
 from __future__ import annotations
 import argparse
-import concurrent.futures
 from fnmatch import fnmatchcase
-import multiprocessing as mp
 import os
 from pathlib import Path
 import sys
@@ -171,6 +169,9 @@ def find_fonts_in_current_dir() -> list[Path]:
 
 
 def main() -> None:
+
+    import concurrent.futures
+    import multiprocessing as mp
 
     parser = argparse.ArgumentParser(
         description="Convert font files between formats using fonttools with multiprocessing / concurrent.futures."

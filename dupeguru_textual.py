@@ -21,7 +21,6 @@ from typing import ClassVar
 from textual import on
 from textual.app import App, ComposeResult
 from textual.binding import Binding
-from textual.containers import Container, Horizontal, Vertical, VerticalScroll
 from textual.screen import ModalScreen
 from textual.widget import Widget
 from textual.widgets import (
@@ -312,6 +311,8 @@ class ScanSettings(Widget):
     min_size: int = 0
 
     def compose(self) -> ComposeResult:
+        from textual.containers import Horizontal
+
         with Horizontal(classes="setting-row"):
             yield Label("Scan Mode:", id="mode-label")
             yield RadioSet(
@@ -424,6 +425,8 @@ class ScanProgress(ModalScreen):
     """
 
     def compose(self) -> ComposeResult:
+        from textual.containers import Container
+
         with Container():
             yield Label("Scanning...", id="status")
             yield ProgressBar(id="progress", show_eta=False)
@@ -521,6 +524,8 @@ class DupeGuruApp(App):
         self.selected_path: Path | None = None
 
     def compose(self) -> ComposeResult:
+        from textual.containers import Container, Horizontal, Vertical
+
         yield Header()
 
         with Horizontal(id="main-container"):

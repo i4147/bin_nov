@@ -9,18 +9,13 @@ from __future__ import annotations
 import argparse
 from collections import Counter
 from fnmatch import fnmatchcase
-import multiprocessing as mp
 import os
 from pathlib import Path
 import re
 import time
 from typing import TYPE_CHECKING, Any, Iterable, Optional
 
-from deep_translator import GoogleTranslator
 from dh import MAX_WORKERS, atomic_write
-from lingua import LanguageDetectorBuilder
-import pycld2 as cld2
-import pysrt
 
 
 _RGLIB_SKIP_DIRS = {
@@ -184,6 +179,8 @@ _LINGUA_DETECTOR: Any = None
 
 def _lingua_init() -> None:
 
+    from lingua import LanguageDetectorBuilder
+
     global _LINGUA_DETECTOR
     _LINGUA_DETECTOR = LanguageDetectorBuilder.from_all_languages().build()
 
@@ -239,6 +236,8 @@ def _folderize_lingua(path: Path, pool: Any, batch_size: int) -> Optional[tuple[
 
 def _folderize_cld2(path: Path) -> Optional[tuple[str, str]]:
 
+    import pycld2 as cld2
+
     try:
         with open(path, "r", encoding="utf-8") as f:
             text = f.read()
@@ -259,6 +258,8 @@ def _folderize_cld2(path: Path) -> Optional[tuple[str, str]]:
 
 
 def cmd_folderize(args: argparse.Namespace) -> int:
+
+    import multiprocessing as mp
 
     directory = Path(args.directory)
     print(f"🔍 Scanning directory: {directory.absolute()}\n")
@@ -372,6 +373,9 @@ def cmd_vtt2srt(args: argparse.Namespace) -> int:
 
 
 def _translate_srt(input_path: Path, source: str, target: str, max_batch_chars: int, delay: float) -> None:
+
+    from deep_translator import GoogleTranslator
+    import pysrt
 
     subs = pysrt.open(str(input_path), encoding="utf-8")
     translator = GoogleTranslator(source=source, target=target)

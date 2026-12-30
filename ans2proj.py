@@ -17,7 +17,6 @@ import re
 import sys
 
 from dh import atomic_write
-from loguru import logger
 
 
 HEADER_RE: re.Pattern[str] = re.compile(r"^##\s+`([^`]+)`\s*$", re.MULTILINE)
@@ -26,6 +25,8 @@ CLOSE_FENCE_RE: re.Pattern[str] = re.compile(r"(?m)^```[ \t]*\r?$")
 
 
 def extract_sections(text: str) -> list[tuple[str, str]]:
+
+    from loguru import logger
 
     headers = list(HEADER_RE.finditer(text))
     sections: list[tuple[str, str]] = []
@@ -54,6 +55,8 @@ def extract_sections(text: str) -> list[tuple[str, str]]:
 
 def write_file(root: Path, rel: str, content: str) -> bool:
 
+    from loguru import logger
+
     target = root / rel
     try:
         target.parent.mkdir(parents=True, exist_ok=True)
@@ -66,6 +69,8 @@ def write_file(root: Path, rel: str, content: str) -> bool:
 
 
 def main() -> int:
+
+    from loguru import logger
 
     if len(sys.argv) < 2:
         logger.error("usage: script.py <source.md> [output_dir]")

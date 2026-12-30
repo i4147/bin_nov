@@ -18,7 +18,6 @@ import base64
 from collections.abc import Iterable
 from fnmatch import fnmatchcase
 import mimetypes
-from multiprocessing import Pool
 import os
 from pathlib import Path
 import re
@@ -26,8 +25,6 @@ from typing import Final
 import urllib.error
 from urllib.parse import unquote, urldefrag
 import urllib.request
-
-from loguru import logger
 
 
 _RGLIB_SKIP_DIRS = {
@@ -300,6 +297,9 @@ def iter_files(root: Path, exts: tuple[str, ...]) -> list[str]:
 
 
 def main() -> int:
+    from multiprocessing import Pool
+    from loguru import logger
+
     parser = argparse.ArgumentParser()
     parser.add_argument("root", help="Folder to scan")
     parser.add_argument("--timeout", type=int, default=DEFAULT_TIMEOUT)

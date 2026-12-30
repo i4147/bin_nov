@@ -1,5 +1,4 @@
 #!/data/data/com.termux/files/usr/bin/env python
-from multiprocessing import Pool
 from pathlib import Path
 import sys
 
@@ -29,6 +28,8 @@ def clean_file(path, strtofind):
 
 
 def main():
+    from multiprocessing import Pool
+
     args = sys.argv[1:]
     if not args:
         print(f"usage: {sys.argv[0]} [file ...] <search_string>")

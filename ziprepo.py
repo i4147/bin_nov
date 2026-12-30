@@ -6,7 +6,6 @@ from pathlib import Path
 import sys
 
 from dotenv import load_dotenv
-from github import Github, GithubException
 from loguru import logger
 
 
@@ -18,6 +17,8 @@ if env_path.exists():
 
 
 def download_repo_zip(username: str, repo: str, branch: str = "main", output_name: str | None = None) -> Path | None:
+    from github import Github, GithubException
+
     token = os.getenv("GITHUB_TOKEN")
     if not token:
         logger.error("❌ Error: GITHUB_TOKEN environment variable not set.")

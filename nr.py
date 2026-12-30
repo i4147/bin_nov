@@ -29,8 +29,6 @@ from typing import TYPE_CHECKING, Optional
 
 from loguru import logger
 import requests
-from requests.adapters import HTTPAdapter
-from urllib3.util.retry import Retry
 
 
 ENV_FILE = Path.home() / ".env"
@@ -49,6 +47,9 @@ logger.add(
 
 
 def _build_session() -> requests.Session:
+
+    from requests.adapters import HTTPAdapter
+    from urllib3.util.retry import Retry
 
     session = requests.Session()
     retries = Retry(

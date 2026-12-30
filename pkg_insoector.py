@@ -47,7 +47,6 @@ import contextlib
 import csv
 from datetime import datetime
 from fnmatch import fnmatchcase
-from importlib import metadata
 import json
 import os
 from pathlib import Path
@@ -266,6 +265,8 @@ def _is_within(needle: str, haystack: Sequence[str]) -> bool:
 
 
 def _iter_metadata_in_dirs(dirs: Sequence[Path]):
+    from importlib import metadata
+
     dir_strs = [str(d.resolve()) for d in dirs]
     for dist in metadata.distributions():
         try:
@@ -599,6 +600,8 @@ def _is_ignorable(p: Path) -> bool:
 
 
 def cmd_orphans(args: argparse.Namespace) -> int:
+    from importlib import metadata
+
     site_dirs = system_site_dirs()
     if not site_dirs:
         print("No system site-packages directories found.", file=sys.stderr)
@@ -709,6 +712,8 @@ def cmd_small(args: argparse.Namespace) -> int:
 
 
 def cmd_zpkg_list(args: argparse.Namespace) -> int:
+    from importlib import metadata
+
     user_lib = (Path.home() / ".local" / "lib").resolve()
     results: list[str] = []
     seen: set[str] = set()

@@ -1,15 +1,15 @@
 #!/data/data/com.termux/files/usr/bin/env python
 from __future__ import annotations
 from functools import partial
-import multiprocessing
 import sys
 
-import cv2
 import numpy as np
-import pytesseract
 
 
 def _ocr_worker(frame_data: tuple, ocr_config: str) -> tuple[float, str]:
+    import cv2
+    import pytesseract
+
     time_pos, subtitle_region = frame_data
     try:
         gray = cv2.cvtColor(subtitle_region, cv2.COLOR_BGR2GRAY)
@@ -22,6 +22,8 @@ def _ocr_worker(frame_data: tuple, ocr_config: str) -> tuple[float, str]:
 
 
 def _frames_are_similar(a: np.ndarray, b: np.ndarray, threshold: float = 0.97) -> bool:
+    import cv2
+
     small_a = cv2.resize(a, (64, 32))
     small_b = cv2.resize(b, (64, 32))
     diff = cv2.absdiff(small_a, small_b)
@@ -32,6 +34,8 @@ def _frames_are_similar(a: np.ndarray, b: np.ndarray, threshold: float = 0.97) -
 def extract_frames(
     video_path: str, sample_fps: float = 2.0, subtitle_top_ratio: float = 0.75
 ) -> list[tuple[float, np.ndarray]]:
+    import cv2
+
     cap = cv2.VideoCapture(video_path)
     if not cap.isOpened():
         raise OSError(f"Cannot open video: {video_path}")
@@ -76,6 +80,8 @@ def _merge_subtitles(subtitles: list[dict], gap_threshold: float = 1.0) -> list[
 def extract_burned_subs_ocr(
     video_path: str, output_srt_path: str, lang: str = "fas", sample_fps: float = 2.0, workers: int | None = None
 ) -> None:
+    import multiprocessing
+
     if workers is None:
         workers = max(1, multiprocessing.cpu_count() - 1)
     print(f"[1/3] Extracting frames  ({sample_fps} fps sample)…")

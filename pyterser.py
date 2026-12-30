@@ -54,7 +54,6 @@ terser CLI (or a compatible path supplied via --terser).
 from __future__ import annotations
 import argparse
 from functools import partial
-from multiprocessing import Pool
 import os
 from pathlib import Path
 import stat
@@ -533,6 +532,8 @@ def _build_parser() -> argparse.ArgumentParser:
 
 
 def main(argv: Sequence[str] | None = None) -> int:
+    from multiprocessing import Pool
+
     args = _build_parser().parse_args(argv)
 
     roots = [Path(p) for p in args.paths] if args.paths else [Path(".")]

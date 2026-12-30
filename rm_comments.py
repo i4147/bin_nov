@@ -25,14 +25,12 @@ from __future__ import annotations
 import argparse
 from collections.abc import Iterable
 from fnmatch import fnmatchcase
-from multiprocessing import Pool
 import os
 from pathlib import Path
 import sys
 from typing import Final
 
 from dh import is_binary
-from loguru import logger
 
 
 _RGLIB_SKIP_DIRS = {
@@ -309,6 +307,8 @@ def _build_parser() -> argparse.ArgumentParser:
 def _iter_results(
     results: Iterable[ProcessResult], total: int, root_dir: Path, verbose: bool
 ) -> tuple[int, int, int, int, int]:
+    from loguru import logger
+
     total_removed: int = 0
     files_changed: int = 0
     files_with_errors: int = 0
@@ -341,6 +341,9 @@ def _iter_results(
 
 
 def main() -> int:
+    from multiprocessing import Pool
+    from loguru import logger
+
     parser: argparse.ArgumentParser = _build_parser()
     args: argparse.Namespace = parser.parse_args()
 

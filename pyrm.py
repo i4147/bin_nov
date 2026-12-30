@@ -16,7 +16,6 @@ from __future__ import annotations
 import argparse
 from dataclasses import dataclass
 from fnmatch import fnmatchcase
-import multiprocessing as mp
 import os
 from pathlib import Path
 import shutil
@@ -24,9 +23,7 @@ import sys
 from typing import TYPE_CHECKING, Any, Sequence
 
 from dh import fsz, gsz
-from loguru import logger
 from rich.console import Console
-from rich.text import Text
 
 
 _RGLIB_SKIP_DIRS = {
@@ -149,6 +146,8 @@ def find_by_extension(root: Path, ext: str) -> list[Path]:
 def print_line(index: int, total: int, rel: str, size: int) -> None:
     """Print '[i/N]  relpath   size' fitted to the terminal width."""
 
+    from rich.text import Text
+
     width = console.size.width
     prefix = f"[{index}/{total}]"
     avail = max(width - len(prefix) - SIZE_WIDTH - 4, 10)
@@ -163,6 +162,9 @@ def print_line(index: int, total: int, rel: str, size: int) -> None:
 
 
 def main() -> int:
+
+    import multiprocessing as mp
+    from loguru import logger
 
     logger.remove()
     logger.add(sys.stderr, format="<level>{level: <8}</level> {message}")

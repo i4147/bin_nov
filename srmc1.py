@@ -13,7 +13,6 @@ from dataclasses import asdict, dataclass
 import difflib
 from fnmatch import fnmatchcase
 import json
-import multiprocessing
 import os
 from pathlib import Path
 import re
@@ -25,7 +24,6 @@ from typing import TYPE_CHECKING, ClassVar, Iterable, Iterator, Literal, Sequenc
 from dh import MAX_WORKERS, atomic_write
 import libcst as cst
 from libcst.metadata import BaseMetadataProvider, MetadataWrapper, PositionProvider
-from loguru import logger
 
 
 _RGLIB_SKIP_DIRS = {
@@ -562,6 +560,8 @@ def create_work_items(
 
 def run_pool(items: Sequence[WorkItem], workers: int, method: str) -> list[FileResult]:
 
+    import multiprocessing
+
     if not items:
         return []
     with multiprocessing.Pool(processes=workers) as pool:
@@ -695,6 +695,8 @@ def build_parser() -> argparse.ArgumentParser:
 
 def configure_logging(quiet: int, verbose: int) -> None:
 
+    from loguru import logger
+
     if quiet:
         level = "WARNING"
     elif verbose:
@@ -706,6 +708,8 @@ def configure_logging(quiet: int, verbose: int) -> None:
 
 
 def main(argv: Sequence[str] | None = None) -> int:
+
+    from loguru import logger
 
     parser = build_parser()
     arguments = parser.parse_args(argv)

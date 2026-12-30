@@ -25,7 +25,6 @@ tqdm, ppdeep, xorhash, loguru
 from __future__ import annotations
 import argparse
 from collections import defaultdict
-from concurrent.futures import ProcessPoolExecutor, ThreadPoolExecutor
 from dataclasses import dataclass
 from fnmatch import fnmatchcase
 import hashlib
@@ -272,6 +271,8 @@ def _quick_worker(path: Path) -> tuple[Path, Optional[str]]:
 def find_duplicates(
     files: list[Path], *, algorithm: str, workers: int, quick_first: bool, chunk_size: int
 ) -> dict[str, list[Path]]:
+
+    from concurrent.futures import ThreadPoolExecutor
 
     by_size: dict[int, list[Path]] = defaultdict(list)
     for p in files:

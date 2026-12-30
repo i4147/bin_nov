@@ -28,15 +28,11 @@ from datetime import datetime
 from fnmatch import fnmatchcase
 from itertools import product
 import json
-from multiprocessing import Pool, cpu_count
 import os
 from pathlib import Path
 import sys
 import time
 from typing import Any, Callable, Iterable, Sequence
-
-from deep_translator import GoogleTranslator
-from langdetect import DetectorFactory, detect
 
 
 _RGLIB_SKIP_DIRS = {
@@ -202,6 +198,8 @@ def _dir_size(p: Path) -> int:
 
 
 def _pmap(fn: Callable[[Any], Any], items: Sequence[Any], workers: int | None = None) -> list[Any]:
+    from multiprocessing import Pool, cpu_count
+
     items = list(items)
     if not items:
         return []
@@ -584,6 +582,8 @@ def _ocr_file(path: Path, lang: str | None) -> dict[str, Any]:
 
 
 def cmd_ocr(args: argparse.Namespace) -> int:
+    from multiprocessing import cpu_count
+
     _require_tesseract()
     if args.verbose if hasattr(args, "verbose") else False:
         pass
@@ -646,6 +646,8 @@ def _translate_preprocess_pil(img: "Image.Image") -> "Image.Image":
 
 
 def _detect_lang(text: str) -> str:
+    from langdetect import DetectorFactory, detect
+
     if not (stripped := text.strip()):
         return "unknown"
     try:
@@ -660,6 +662,8 @@ def _chunks(text: str, size: int) -> list[str]:
 
 
 def cmd_translate(args: argparse.Namespace) -> int:
+
+    from deep_translator import GoogleTranslator
 
     p: Path = args.input_path
     if not p.exists():

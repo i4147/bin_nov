@@ -3,10 +3,10 @@ from __future__ import annotations
 from pathlib import Path
 import secrets
 
-from fontTools.ttLib import woff2
-
 
 def convert_with_fonttools(src, dst):
+
+    from fontTools.ttLib import woff2
 
     try:
         woff2.decompress(src, dst)

@@ -23,7 +23,6 @@ import argparse
 import contextlib
 from dataclasses import dataclass
 from fnmatch import fnmatchcase
-from multiprocessing import Pool
 import os
 from pathlib import Path
 import sys
@@ -31,7 +30,6 @@ import time
 from typing import List, Optional, Sequence
 
 from dh import fsz
-from loguru import logger
 
 
 _RGLIB_SKIP_DIRS = {
@@ -301,6 +299,8 @@ def convert_font(
 
 
 def find_font_files(paths: Sequence[Path]) -> list[Path]:
+    from loguru import logger
+
     files: list[Path] = []
 
     for path in paths:
@@ -330,6 +330,8 @@ def find_font_files(paths: Sequence[Path]) -> list[Path]:
 
 
 def print_file_stats(result: ConversionResult) -> None:
+    from loguru import logger
+
     name = result.input.name
 
     if result.success:
@@ -450,6 +452,9 @@ Examples:
 
 
 def main(argv: Optional[Sequence[str]] = None) -> int:
+    from multiprocessing import Pool
+    from loguru import logger
+
     args = parse_args(argv)
 
     logger.remove()

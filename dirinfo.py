@@ -9,7 +9,6 @@ from pathlib import Path
 import sys
 
 from dh import fsz
-import matplotlib.pyplot as plt
 
 
 _RGLIB_SKIP_DIRS = {
@@ -127,6 +126,8 @@ def write_summary(filename: Path | None = None) -> None:
 
 
 def create_bar_chart(chart_type: str, output_filename: str = "/sdcard/dirinfo.png") -> None:
+    import matplotlib.pyplot as plt
+
     _, _, _, _, size_by_ext = scan_directory()
     sorted_items = sorted(
         [(ext, size) for ext, size in size_by_ext.items() if size > 0], key=operator.itemgetter(1), reverse=True

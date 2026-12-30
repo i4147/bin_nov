@@ -50,7 +50,6 @@ import subprocess
 import sys
 import tempfile
 from typing import Any, Iterable, Sequence
-import zipfile
 
 
 _RGLIB_SKIP_DIRS = {
@@ -1250,6 +1249,8 @@ def cmd_init(args: argparse.Namespace) -> int:
 
 
 def cmd_make_setup(args: argparse.Namespace) -> int:
+    import zipfile
+
     source = args.source
     target = Path(args.path).expanduser().resolve()
 

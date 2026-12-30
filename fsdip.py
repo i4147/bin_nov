@@ -12,8 +12,6 @@ import os
 from pathlib import Path
 import shutil
 
-from ppdeep import compare, hash_from_file
-
 
 try:
     from tabulate import tabulate
@@ -60,6 +58,8 @@ def collect_files(root: Path, exclude: Path) -> list[Path]:
 
 def hash_files(files: list[Path]) -> dict[Path, str]:
     """Compute a fuzzy hash for each file, skipping unreadable or empty ones."""
+    from ppdeep import hash_from_file
+
     hashes: dict[Path, str] = {}
     for path in files:
         try:
@@ -74,6 +74,8 @@ def hash_files(files: list[Path]) -> dict[Path, str]:
 
 def find_groups(hashes: dict[Path, str], threshold: int) -> list[list[Path]]:
     """Greedily group files whose pairwise score meets the threshold."""
+    from ppdeep import compare
+
     paths = list(hashes)
     assigned: set[Path] = set()
     groups: list[list[Path]] = []
@@ -133,6 +135,8 @@ def write_json_report(groups: list[list[Path]], out_dir: Path) -> None:
 
 def build_matrix(hashes: dict[Path, str], threshold: int) -> tuple[list[Path], list[list]]:
     """Build a symmetric score grid, computing each pair only once."""
+    from ppdeep import compare
+
     names = list(hashes)
     size = len(names)
     grid: list[list] = [[""] * size for _ in range(size)]

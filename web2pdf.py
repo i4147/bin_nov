@@ -10,10 +10,8 @@ import argparse
 from pathlib import Path
 from typing import TYPE_CHECKING
 from urllib.parse import urlparse
-from urllib.request import Request, urlopen
 
 from rich.console import Console
-from weasyprint import CSS, HTML
 
 
 console = Console(stderr=True)
@@ -45,6 +43,8 @@ def to_target(raw: str) -> str:
 
 
 def fetch(url: str, timeout: float, user_agent: str) -> str:
+
+    from urllib.request import Request, urlopen
 
     req = Request(
         url,
@@ -156,6 +156,8 @@ def build_parser() -> argparse.ArgumentParser:
 
 
 def main(argv: list[str] | None = None) -> int:
+
+    from weasyprint import CSS, HTML
 
     args = build_parser().parse_args(argv)
     if args.margin < 0:

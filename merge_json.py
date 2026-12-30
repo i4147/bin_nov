@@ -3,7 +3,6 @@ from __future__ import annotations
 import argparse
 from fnmatch import fnmatchcase
 import json
-import multiprocessing
 import os
 from pathlib import Path
 
@@ -85,6 +84,8 @@ def load_json_file(path):
 
 
 def merge_json_files(input_paths):
+    import multiprocessing
+
     json_files = []
     for path_str in input_paths:
         path = Path(path_str)

@@ -23,9 +23,7 @@ Command-line script:
 from __future__ import annotations
 import argparse
 import ast
-import dataclasses
 from dataclasses import dataclass
-import multiprocessing
 import os
 from pathlib import Path
 import sys
@@ -93,6 +91,8 @@ class StripOptions:
         )
 
     def to_dict(self) -> dict[str, Any]:
+
+        import dataclasses
 
         return dataclasses.asdict(self)
 
@@ -515,6 +515,8 @@ def process_file_worker(args_tuple: tuple[str, dict[str, Any]]) -> tuple[str, st
 
 
 def run_pipeline(paths: list[Path], options: StripOptions) -> None:
+
+    import multiprocessing
 
     actual_backend = options.backend
     if options.backend == "libcst" and not HAS_LIBCST:

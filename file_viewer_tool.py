@@ -16,13 +16,6 @@ import pydoc
 import sys
 from typing import TYPE_CHECKING
 
-from pygments import highlight
-from pygments.formatters.terminal256 import Terminal256Formatter
-from pygments.lexers import get_all_lexers, get_lexer_by_name, get_lexer_for_filename, guess_lexer
-from pygments.lexers.special import TextLexer
-from pygments.styles import get_all_styles
-from pygments.util import ClassNotFound
-
 
 _RGLIB_SKIP_DIRS = {
     ".git",
@@ -104,6 +97,12 @@ def parse_range(spec: str | None) -> tuple[int | None, int | None]:
 
 def highlight_text(text: str, filename: str, language: str | None, theme: str) -> str:
     """Syntax-highlight *text* with Pygments; fall back to plain text."""
+    from pygments import highlight
+    from pygments.formatters.terminal256 import Terminal256Formatter
+    from pygments.lexers import get_lexer_by_name, get_lexer_for_filename, guess_lexer
+    from pygments.lexers.special import TextLexer
+    from pygments.util import ClassNotFound
+
     try:
         pass
     except ImportError:
@@ -169,6 +168,9 @@ def emit(text: str, paging: str) -> None:
 
 def cmd_view(args: argparse.Namespace) -> int:
     """View one or more files (default: stdin)."""
+
+    from pygments.lexers import get_all_lexers
+    from pygments.styles import get_all_styles
 
     if args.list_themes or args.list_languages:
         try:

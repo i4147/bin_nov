@@ -4,11 +4,11 @@ import re
 import sys
 from urllib.parse import quote
 
-import requests
-
 
 class SubtitleDownloader:
     def __init__(self):
+        import requests
+
         self.session = requests.Session()
         self.session.headers.update({"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36"})
 

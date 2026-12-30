@@ -14,8 +14,6 @@ import argparse
 import ast
 from collections.abc import Sequence
 from fnmatch import fnmatchcase
-from multiprocessing import Pool
-from multiprocessing.pool import AsyncResult
 import os
 from pathlib import Path
 import sys
@@ -195,6 +193,9 @@ def gather_files(inputs: list[str]) -> list[Path]:
 
 
 def main() -> None:
+    from multiprocessing import Pool
+    from multiprocessing.pool import AsyncResult
+
     parser = argparse.ArgumentParser(description="Strip comments and docstrings using libcst safely.")
     parser.add_argument("paths", nargs="*", help="Target files or directories to process. Defaults to '.' if empty.")
     args: argparse.Namespace = parser.parse_args()

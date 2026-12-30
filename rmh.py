@@ -2,14 +2,10 @@
 from __future__ import annotations
 from dataclasses import dataclass
 from fnmatch import fnmatchcase
-from multiprocessing import Pool, cpu_count
 import os
 from pathlib import Path
 import re
 import sys
-
-from loguru import logger
-from tqdm import tqdm
 
 
 _RGLIB_SKIP_DIRS = {
@@ -207,6 +203,8 @@ def find_source_files(root_dir: Path) -> list[Path]:
 
 
 def collect_source_files(targets: list[str]) -> list[Path]:
+    from loguru import logger
+
     all_files = set()
     for target in targets:
         path = Path(target).resolve()
@@ -219,6 +217,9 @@ def collect_source_files(targets: list[str]) -> list[Path]:
 
 
 def process_files_parallel(paths: list[Path], num_workers: int | None = None) -> list[ProcessResult]:
+    from multiprocessing import Pool, cpu_count
+    from tqdm import tqdm
+
     num_workers = num_workers or cpu_count()
     remover = CommentRemover()
     with Pool(num_workers) as pool:
@@ -239,6 +240,8 @@ def _format_bytes(bytes_val: int) -> str:
 
 
 def print_summary(results: list[ProcessResult], targets: list[Path]) -> None:
+    from loguru import logger
+
     successful = [r for r in results if r.success]
     failed = [r for r in results if not r.success]
     total_comments = sum(r.comments_removed for r in successful)
@@ -276,6 +279,9 @@ def print_summary(results: list[ProcessResult], targets: list[Path]) -> None:
 def main(
     targets: list[str] | None = None, num_workers: int | None = None, keep_backups: bool = True, dry_run: bool = False
 ) -> int:
+    from multiprocessing import cpu_count
+    from loguru import logger
+
     if not targets:
         targets = ["."]
     target_paths = []

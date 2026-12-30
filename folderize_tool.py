@@ -18,7 +18,6 @@ import sys
 from typing import TYPE_CHECKING
 
 from dh import fsz
-from PIL import Image
 
 
 _RGLIB_SKIP_DIRS = {
@@ -206,6 +205,8 @@ def cmd_by_name(args: argparse.Namespace) -> int:
 
 def cmd_by_image_size(args: argparse.Namespace) -> int:
     """Group images into ``<W>x<H>/`` folders (needs Pillow)."""
+
+    from PIL import Image
 
     try:
         pass

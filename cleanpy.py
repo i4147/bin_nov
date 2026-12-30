@@ -26,15 +26,12 @@ import ast
 from collections.abc import Iterable, Iterator
 from dataclasses import dataclass
 from fnmatch import fnmatchcase
-from multiprocessing import Pool
 import os
 from pathlib import Path
 import sys
 
 import libcst as cst
 from libcst import RemovalSentinel
-from libcst.metadata import MetadataWrapper, PositionProvider
-from loguru import logger
 
 
 _RGLIB_SKIP_DIRS = {
@@ -112,6 +109,8 @@ class FileResult:
 
 
 def iter_python_files(paths: Iterable[Path]) -> Iterator[Path]:
+    from loguru import logger
+
     seen: set[Path] = set()
     for input_path in paths:
         path: Path = input_path.expanduser()
@@ -162,6 +161,8 @@ class _Transformer(cst.CSTTransformer):
         self.docstrings_removed: int = 0
 
     def leave_Comment(self, original_node: cst.Comment, updated_node: cst.Comment) -> cst.Comment | RemovalSentinel:
+        from libcst.metadata import PositionProvider
+
         pos = self.get_metadata(PositionProvider, original_node, None)
         is_first_line: bool = pos is not None and pos.start.line == 1
         if _comment_should_be_preserved(original_node.value, is_first_line):
@@ -221,6 +222,8 @@ def _remove_blank_lines(data: str) -> str:
 
 
 def process_file(path_str: str, remove_module_docstring: bool) -> FileResult:
+    from libcst.metadata import MetadataWrapper
+
     path: Path = Path(path_str)
     result: FileResult = FileResult(path=str(path))
     try:
@@ -282,6 +285,9 @@ def parse_args() -> argparse.Namespace:
 
 
 def main() -> int:
+    from multiprocessing import Pool
+    from loguru import logger
+
     args: argparse.Namespace = parse_args()
     input_paths: list[Path] = args.paths or [Path(".")]
     files: list[Path] = list(iter_python_files(input_paths))

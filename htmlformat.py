@@ -9,7 +9,6 @@ import argparse
 from collections.abc import Iterator
 from dataclasses import dataclass
 from fnmatch import fnmatchcase
-import multiprocessing as mp
 import os
 from pathlib import Path
 import sys
@@ -369,6 +368,8 @@ def process_file(path: Path) -> ProcessingResult:
 
 
 def main() -> int:
+
+    import multiprocessing as mp
 
     parser = argparse.ArgumentParser(
         description="Format HTML files so every tag starts on a new line",

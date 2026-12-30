@@ -19,13 +19,11 @@ into an error subdirectory under CWD via -m/--move.
 from __future__ import annotations
 import argparse
 from collections.abc import Sequence
-from multiprocessing.pool import AsyncResult, Pool
 from pathlib import Path
 import shutil
 from typing import Final, TypeAlias
 
 from dh import get_files, is_binary, runcmd  # type: ignore[import-untyped]
-from loguru import logger
 
 
 POOL_WORKERS: Final[int] = 8
@@ -63,6 +61,8 @@ def is_formattable_file(path: Path) -> bool:
 
 
 def process_file(path_str: str) -> FormatResult:
+    from loguru import logger
+
     path = Path(path_str)
     logger.info(f"Formatting:  {path.name}")
 
@@ -78,6 +78,8 @@ def _process_file_tuple(item: tuple[str]) -> FormatResult:
 
 
 def _run_pool(paths: Sequence[str], method: str) -> list[FormatResult]:
+    from multiprocessing.pool import AsyncResult, Pool
+
     with Pool(processes=POOL_WORKERS) as pool:
         if method == "starmap":
             return pool.starmap(process_file, [(p,) for p in paths])
@@ -104,6 +106,8 @@ def collect_shell_files(cwd: Path) -> list[Path]:
 
 
 def move_failed_files(failed: Sequence[Path], cwd: Path) -> list[Path]:
+    from loguru import logger
+
     error_dir: Path = cwd / ERROR_DIR_NAME
     error_dir.mkdir(exist_ok=True)
 
@@ -170,6 +174,8 @@ def parse_args() -> argparse.Namespace:
 
 
 def main() -> int:
+    from loguru import logger
+
     args: argparse.Namespace = parse_args()
     pool_method: str = args.pool_method
     move_errors: bool = args.move

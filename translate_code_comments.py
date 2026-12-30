@@ -32,7 +32,6 @@ Examples:
 from __future__ import annotations
 import argparse
 import ast
-from concurrent.futures import ThreadPoolExecutor, as_completed
 from dataclasses import dataclass, field
 from fnmatch import fnmatchcase
 import io
@@ -45,10 +44,8 @@ import time
 import tokenize
 from typing import Iterable, Iterator, Sequence
 
-from deep_translator import GoogleTranslator
 from langdetect import detect
 from loguru import logger
-import pycld2
 
 
 _RGLIB_SKIP_DIRS = {
@@ -170,6 +167,8 @@ class Translator:
         self.config = config
 
     def translate(self, text: str) -> str:
+        from deep_translator import GoogleTranslator
+
         if not text.strip():
             return text
 
@@ -190,6 +189,8 @@ class Translator:
             return text
 
     def translate_many(self, texts: Sequence[str]) -> list[str]:
+        from deep_translator import GoogleTranslator
+
         if not texts:
             return []
 
@@ -255,6 +256,8 @@ def is_ignored_text(text: str, config: TranslationConfig, *, conservative: bool)
 
 
 def should_translate_pycld2(text: str, config: TranslationConfig) -> bool:
+    import pycld2
+
     if is_ignored_text(text, config, conservative=True):
         return False
 
@@ -527,6 +530,8 @@ def translate_file(
 
 
 def process_in_parallel(files: Sequence[Path], processor, *, workers: int) -> TranslationStats:
+    from concurrent.futures import ThreadPoolExecutor, as_completed
+
     stats = TranslationStats()
 
     if not files:

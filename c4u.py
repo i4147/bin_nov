@@ -2,7 +2,6 @@
 from __future__ import annotations
 from dataclasses import asdict, dataclass
 import json
-from multiprocessing import Pool, cpu_count
 from pathlib import Path
 import sys
 import time
@@ -10,8 +9,6 @@ from typing import Any
 
 from dh import get_installed_packages
 from loguru import logger
-from packaging import version
-import requests
 
 
 def setup_logging(verbose: bool = True) -> None:
@@ -79,6 +76,8 @@ class PackageStateManager:
 
 def query_pypi(package_name: str, installed_version: str, retries: int = 2) -> PackageInfo:
 
+    import requests
+
     url = f"https://pypi.org/pypi/{package_name}/json"
     pkg_info = PackageInfo(
         pkgname=package_name, installed_version=installed_version, checked_at=time.strftime("%Y-%m-%d %H:%M:%S")
@@ -117,6 +116,8 @@ def query_pypi(package_name: str, installed_version: str, retries: int = 2) -> P
 
 
 def _is_upgradable(installed: str, latest: str) -> bool:
+    from packaging import version
+
     try:
         return version.parse(latest) > version.parse(installed)
     except Exception:
@@ -129,6 +130,8 @@ def _is_upgradable(installed: str, latest: str) -> bool:
 
 
 def main() -> None:
+    from multiprocessing import Pool, cpu_count
+
     print("=" * 40)
     print("🚀 PyPI Package Update Checker (Multiprocessing Enabled)")
     print("=" * 40)

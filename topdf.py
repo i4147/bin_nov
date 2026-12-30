@@ -44,20 +44,8 @@ import sys
 import tempfile
 from typing import Any, Iterable, Optional, Sequence
 
-import cairosvg
-import chm
-import chm.chm as pychm
 import markdown
 from markdown2 import markdown
-from pygments import highlight
-from pygments.formatters import HtmlFormatter
-from pygments.lexers import TextLexer, get_lexer_by_name
-from reportlab.lib.enums import TA_CENTER
-from reportlab.lib.pagesizes import letter
-from reportlab.lib.styles import ParagraphStyle, getSampleStyleSheet
-from reportlab.lib.units import inch
-from reportlab.platypus import PageBreak, Paragraph, SimpleDocTemplate, Spacer
-from weasyprint import CSS, HTML
 
 
 def die(msg: str, code: int = 1) -> "None":
@@ -98,6 +86,8 @@ def render_pdf_from_html(
     css_strings: Sequence[str] = (),
     base_url: Optional[str] = None,
 ) -> None:
+
+    from weasyprint import CSS, HTML
 
     sheets: list[Any] = []
     for f in css_files:
@@ -211,6 +201,8 @@ def inline_css(mode: str) -> str:
 
 
 def cmd_svg(args: argparse.Namespace) -> int:
+    import cairosvg
+
     inp = require_input(args.input, check_suffix=".svg")
     out = resolve_output(inp, args.output)
     try:
@@ -294,6 +286,8 @@ def _clean_topic_html(raw: str) -> str:
 
 
 def _chm_weasyprint_extract(chm_path: Path) -> str:
+    import chm.chm as pychm
+
     try:
         pass
     except ImportError:
@@ -402,6 +396,13 @@ def _strip_html_to_text(raw_html: str) -> str:
 
 
 def _chm_reportlab_convert(chm_path: Path, output: Path) -> None:
+    import chm
+    from reportlab.lib.enums import TA_CENTER
+    from reportlab.lib.pagesizes import letter
+    from reportlab.lib.styles import ParagraphStyle, getSampleStyleSheet
+    from reportlab.lib.units import inch
+    from reportlab.platypus import PageBreak, Paragraph, SimpleDocTemplate, Spacer
+
     try:
         pass
     except ImportError:
@@ -559,6 +560,10 @@ _TOC_NAV = '\n<nav class="toc">\n<h1>Contents</h1>\n<ul></ul>\n</nav>\n'
 
 
 def _convert_markdown2(text: str, *, full_extras: bool, pygments: bool, toc: bool) -> str:
+
+    from pygments import highlight
+    from pygments.formatters import HtmlFormatter
+    from pygments.lexers import TextLexer, get_lexer_by_name
 
     extras = _MARKDOWN2_FULL_EXTRAS if full_extras else _MARKDOWN2_SIMPLE_EXTRAS
     html_text = markdown(text, extras=extras)

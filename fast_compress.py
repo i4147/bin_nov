@@ -37,15 +37,11 @@ from dataclasses import dataclass, field
 import fnmatch
 import heapq
 import json
-from multiprocessing import Pool
 import os
 from pathlib import Path
 import sys
 import threading
 from typing import Any
-
-from loguru import logger
-import zstandard as zstd
 
 
 _RGLIB_SKIP_DIRS = {
@@ -336,6 +332,8 @@ class ScanStats:
 
 
 def resolve_directory(positional: str | None, flag: str | None) -> Path | None:
+    from loguru import logger
+
     if positional is not None and flag is not None and positional != flag:
         logger.error("Specify directory either positionally or with --dir, not both differently")
         return None
@@ -495,6 +493,8 @@ def collect_zstd_tasks(
 def zstd_compress_file(
     path: Path, out: Path, level: int, threads: int, chunk_size: int, remove_original: bool, use_writer: bool
 ) -> tuple[bool, Path, Path, int, int, str | None]:
+    import zstandard as zstd
+
     try:
         original_size = path.stat().st_size
         compressor = zstd.ZstdCompressor(level=level, threads=threads)
@@ -530,6 +530,8 @@ def zstd_compress_file(
 def zstd_decompress_file(
     path: Path, out: Path, chunk_size: int, remove_original: bool
 ) -> tuple[bool, Path, Path, int, int, str | None]:
+    import zstandard as zstd
+
     try:
         compressed_size = path.stat().st_size
         decompressor = zstd.ZstdDecompressor()
@@ -586,6 +588,9 @@ def _handle_zstd_result(
 
 
 def run_zstd(args: argparse.Namespace) -> int:
+    from multiprocessing import Pool
+    from loguru import logger
+
     compress = args.compress or not args.decompress
     root = resolve_directory(args.directory, args.dir_flag)
     if root is None:
@@ -741,6 +746,9 @@ def xz_decompress_file(path: Path, remove_original: bool) -> tuple[bool, Path, P
 
 
 def run_xz(args: argparse.Namespace) -> int:
+    from multiprocessing import Pool
+    from loguru import logger
+
     if lzma_mt is None:
         logger.error("lzma_mt is not installed; xz subcommand is unavailable")
         return 1

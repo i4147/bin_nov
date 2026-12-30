@@ -23,7 +23,6 @@ Coding Coach Date: 2026-09-23
 """
 
 import argparse
-from concurrent.futures import ThreadPoolExecutor, as_completed
 from dataclasses import dataclass, field
 import difflib
 from functools import wraps
@@ -36,17 +35,14 @@ import threading
 import time
 from typing import Callable, Dict, Optional
 
-import boto3
-from deep_translator import GoogleTranslator
-import deepl
 from googletrans import Translator
-from loguru import logger
 from pygoogletranslation import Translator
 from translate import Translator
-import translators
 
 
 def setup_logging(debug_log: Path, error_stderr: bool = True) -> None:
+    from loguru import logger
+
     logger.remove()
 
     logger.add(
@@ -137,6 +133,8 @@ def map_language_code(backend: str, code: str) -> str:
 
 
 def _make_deep_translator(source: str, target: str) -> Callable:
+    from deep_translator import GoogleTranslator
+
     try:
         pass
     except ImportError:
@@ -153,6 +151,8 @@ def _make_deep_translator(source: str, target: str) -> Callable:
 
 
 def _make_deepl(source: str, target: str) -> Callable:
+    import deepl
+
     try:
         pass
     except ImportError:
@@ -190,6 +190,8 @@ def _make_translate(source: str, target: str) -> Callable:
 
 
 def _make_translators_bing(source: str, target: str) -> Callable:
+    import translators
+
     try:
         pass
     except ImportError:
@@ -245,6 +247,8 @@ def _make_pygoogletranslation(source: str, target: str) -> Callable:
 
 
 def _make_boto3(source: str, target: str) -> Callable:
+    import boto3
+
     try:
         pass
     except ImportError:
@@ -378,6 +382,8 @@ def atomic_write_json(path: Path, payload: dict) -> None:
 
 
 def load_state(path: Path) -> Optional[TranslationState]:
+    from loguru import logger
+
     if not path.exists():
         return None
     try:
@@ -392,6 +398,8 @@ def load_state(path: Path) -> Optional[TranslationState]:
 
 
 def save_state(path: Path, state: TranslationState) -> None:
+    from loguru import logger
+
     try:
         atomic_write_json(path, state.to_json())
     except OSError as e:
@@ -399,6 +407,8 @@ def save_state(path: Path, state: TranslationState) -> None:
 
 
 def append_failed_chunk(path: Path, index: int, text: str, error: str) -> None:
+    from loguru import logger
+
     record = {"index": index, "text": text, "error": error, "ts": time.time()}
     try:
         with path.open("a", encoding="utf-8") as f:
@@ -410,6 +420,8 @@ def append_failed_chunk(path: Path, index: int, text: str, error: str) -> None:
 def retry_with_backoff(
     fn: Callable[[], str], attempts: int = 3, base_delay: float = 1.0, max_delay: float = 15.0
 ) -> str:
+    from loguru import logger
+
     last_exc: Optional[BaseException] = None
     for attempt in range(1, attempts + 1):
         try:
@@ -433,6 +445,8 @@ class TranslatorEngine:
         backend_order: Optional[list[str]] = None,
         attempts_per_backend: int = 3,
     ):
+        from loguru import logger
+
         self.source_lang = source_lang
         self.target_lang = target_lang
         self.attempts = attempts_per_backend
@@ -460,6 +474,8 @@ class TranslatorEngine:
             )
 
     def translate_chunk(self, text: str) -> tuple[str, str]:
+        from loguru import logger
+
         errors: list[str] = []
         for name, fn in self.backends:
             try:
@@ -489,6 +505,8 @@ class GracefulShutdown:
         self._prev_term = None
 
     def __enter__(self):
+        from loguru import logger
+
         def handler(signum, frame):  # noqa: ARG001
             if not self.event.is_set():
                 logger.warning(f"Signal {signum} received; finishing current chunks...")
@@ -520,6 +538,9 @@ def run_translation(
     max_workers: int = 2,
     save_every: int = 10,
 ) -> TranslationState:
+    from concurrent.futures import ThreadPoolExecutor, as_completed
+    from loguru import logger
+
     input_path = Path(input_path)
     output_path = Path(output_path)
 
@@ -649,6 +670,8 @@ def parse_args(argv: Optional[list[str]] = None) -> argparse.Namespace:
 
 
 def main(argv: Optional[list[str]] = None) -> int:
+    from loguru import logger
+
     args = parse_args(argv)
 
     if args.list_backends:

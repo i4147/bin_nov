@@ -4,7 +4,6 @@ from argparse import ArgumentParser, Namespace
 from datetime import datetime
 from fnmatch import fnmatchcase
 import itertools
-from multiprocessing import get_context
 import os
 from pathlib import Path
 import re
@@ -365,6 +364,8 @@ def make_arguments_parser() -> Namespace:
 
 
 def main() -> None:
+    from multiprocessing import get_context
+
     make_arguments_parser()
     global log
     if args.before and getoutput:

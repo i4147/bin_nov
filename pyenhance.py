@@ -30,7 +30,6 @@ import difflib
 from fnmatch import fnmatchcase
 from functools import partial
 import io
-import multiprocessing as mp
 import os
 from pathlib import Path
 import re
@@ -40,7 +39,6 @@ from typing import TYPE_CHECKING, NamedTuple
 import warnings
 
 from dh import MAX_WORKERS, SKIP_DIRS, atomic_write
-from loguru import logger
 
 
 _RGLIB_SKIP_DIRS = {
@@ -477,6 +475,8 @@ def process_file(path: Path, cfg: Config) -> FileReport:
 
 def discover(inputs: Sequence[str], excludes: set[str]) -> list[Path]:
 
+    from loguru import logger
+
     roots = [Path(p) for p in inputs] if inputs else [Path.cwd()]
     skip = SKIP_DIRS | excludes
     seen: set[Path] = set()
@@ -505,6 +505,9 @@ def discover(inputs: Sequence[str], excludes: set[str]) -> list[Path]:
 
 
 def iter_results(files: list[Path], cfg: Config) -> Iterator[FileReport]:
+
+    import multiprocessing as mp
+    from loguru import logger
 
     worker = partial(process_file, cfg=cfg)
     try:
@@ -554,6 +557,8 @@ def build_parser() -> argparse.ArgumentParser:
 
 
 def main(argv: Sequence[str] | None = None) -> int:
+
+    from loguru import logger
 
     logger.remove()
     logger.add(sys.stderr, level="INFO", format="<level>{level: <8}</level> | {message}")

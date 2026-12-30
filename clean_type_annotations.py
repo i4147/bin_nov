@@ -24,7 +24,6 @@ recursively.
 from collections.abc import Iterable, Sequence
 from fnmatch import fnmatchcase
 import io
-import multiprocessing as mp
 import os
 from pathlib import Path
 import sys
@@ -246,6 +245,8 @@ def collect_files(inputs: Sequence[str]) -> list[Path]:
 
 
 def main(argv: Sequence[str] | None = None) -> int:
+    import multiprocessing as mp
+
     args = list(sys.argv[1:] if argv is None else argv)
     files = collect_files(args)
 

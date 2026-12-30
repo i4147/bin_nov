@@ -17,7 +17,6 @@ Example:
 
 from __future__ import annotations
 import argparse
-from concurrent.futures import Future, ThreadPoolExecutor, as_completed
 import json
 import os
 from pathlib import Path
@@ -28,16 +27,8 @@ import time
 from typing import Callable, Iterable
 
 import deep_translator
-from deep_translator import GoogleTranslator
-import deepl
 import googletrans
-from googletrans import Translator as GoogleTransClient
-from loguru import logger
 import pygoogletranslation
-from pygoogletranslation import Translator as PyGoogleTranslator
-import translate
-from translate import Translator as TranslateClient
-import translators
 
 
 Translator = Callable[[str], str]
@@ -111,6 +102,9 @@ def _google_language(language: str) -> str:
 
 def _make_deep_translator(source: str, target: str) -> Translator:
 
+    from deep_translator import GoogleTranslator
+    import translate
+
     source_code = _deep_translator_language(source)
     target_code = _deep_translator_language(target)
 
@@ -122,6 +116,9 @@ def _make_deep_translator(source: str, target: str) -> Translator:
 
 
 def _make_deepl(source: str, target: str) -> Translator:
+
+    import deepl
+    import translate
 
     api_key = os.environ.get("DEEPL_API_KEY")
     if not api_key:
@@ -141,6 +138,8 @@ def _make_deepl(source: str, target: str) -> Translator:
 
 def _make_translate(source: str, target: str) -> Translator:
 
+    from translate import Translator as TranslateClient
+
     source_code = normalize_language(source)
     target_code = normalize_language(target)
 
@@ -153,6 +152,8 @@ def _make_translate(source: str, target: str) -> Translator:
 
 
 def _make_translators_bing(source: str, target: str) -> Translator:
+
+    import translators
 
     source_code = _google_language(source)
     target_code = _google_language(target)
@@ -168,6 +169,8 @@ def _make_translators_bing(source: str, target: str) -> Translator:
 
 def _make_googletrans(source: str, target: str) -> Translator:
 
+    from googletrans import Translator as GoogleTransClient
+
     source_code = _google_language(source)
     target_code = _google_language(target)
 
@@ -181,6 +184,8 @@ def _make_googletrans(source: str, target: str) -> Translator:
 
 
 def _make_pygoogletranslation(source: str, target: str) -> Translator:
+
+    from pygoogletranslation import Translator as PyGoogleTranslator
 
     source_code = _google_language(source)
     target_code = _google_language(target)
@@ -205,6 +210,8 @@ BACKEND_FACTORIES: dict[str, Callable[[str, str], Translator]] = {
 
 
 def configure_logging() -> None:
+    from loguru import logger
+
     logger.remove()
 
     logger.add(
@@ -274,6 +281,8 @@ def load_existing_output(path: Path, continue_run: bool) -> dict[str, str]:
 
 
 def atomic_save(path: Path, translations: dict[str, str]) -> None:
+    from loguru import logger
+
     path.parent.mkdir(parents=True, exist_ok=True)
 
     temporary_name: str | None = None
@@ -311,6 +320,8 @@ def is_identity_translation(source: str, translated: str) -> bool:
 
 
 def choose_backend(requested: str | None) -> str:
+    from loguru import logger
+
     if requested:
         if requested == "auto":
             requested = None
@@ -354,6 +365,8 @@ def choose_backend(requested: str | None) -> str:
 def translate_one(
     index: int, text: str, translator: Translator, limiter: RequestLimiter, attempts: int = 3
 ) -> tuple[int, str]:
+    from loguru import logger
+
     last_error: Exception | None = None
 
     for attempt in range(1, attempts + 1):
@@ -432,6 +445,9 @@ def read_input(path: Path) -> str:
 
 
 def run(args: argparse.Namespace) -> int:
+    from concurrent.futures import Future, ThreadPoolExecutor, as_completed
+    from loguru import logger
+
     validate_args(args)
 
     input_path = Path(args.input)
@@ -509,6 +525,8 @@ def run(args: argparse.Namespace) -> int:
 
 
 def main() -> int:
+    from loguru import logger
+
     configure_logging()
 
     try:

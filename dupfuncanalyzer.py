@@ -20,7 +20,6 @@ import argparse
 import ast
 from collections import defaultdict
 from fnmatch import fnmatchcase
-from multiprocessing import Pool
 import os
 from pathlib import Path
 from typing import Any
@@ -125,6 +124,8 @@ def analyze_file(path: Path) -> dict[str, Any]:
 
 
 def analyze_files(target_dirs: list[Path] | None = None) -> list[RepeatedItem]:
+    from multiprocessing import Pool
+
     resolved_dirs: list[Path] = target_dirs if target_dirs else [Path.cwd()]
     py_files: list[Path] = []
     for target_dir in resolved_dirs:
@@ -212,6 +213,8 @@ def refactor_file(path: Path, repeated: list[RepeatedItem]) -> None:
 
 
 def apply_refactoring(repeated: list[RepeatedItem], target_dirs: list[Path] | None = None) -> None:
+    from multiprocessing import Pool
+
     resolved_dirs: list[Path] = target_dirs if target_dirs else [Path.cwd()]
     py_files: list[Path] = []
     for target_dir in resolved_dirs:

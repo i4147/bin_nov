@@ -37,19 +37,12 @@ from collections import defaultdict
 from collections.abc import Iterable
 from fnmatch import fnmatchcase
 import hashlib
-from multiprocessing import Pool
 import os
 from pathlib import Path
 import re
 import sys
-import tarfile
 from typing import Optional
 from urllib.parse import unquote, urlparse
-import zipfile
-
-import py7zr
-from pywebcopy import save_webpage
-import requests
 
 
 _RGLIB_SKIP_DIRS = {
@@ -322,6 +315,8 @@ def _extract_urls(text: str) -> set[str]:
 
 
 def _extract_from_tar(path: Path) -> set[str]:
+    import tarfile
+
     urls: set[str] = set()
     try:
         with tarfile.open(path, "r:*") as tar:
@@ -341,6 +336,8 @@ def _extract_from_tar(path: Path) -> set[str]:
 
 
 def _extract_from_zip(path: Path) -> set[str]:
+    import zipfile
+
     urls: set[str] = set()
     try:
         with zipfile.ZipFile(path, "r") as zf:
@@ -358,6 +355,8 @@ def _extract_from_zip(path: Path) -> set[str]:
 
 
 def _extract_from_7z(path: Path) -> set[str]:
+    import py7zr
+
     try:
         pass
     except ImportError:
@@ -450,6 +449,8 @@ def cmd_clean(args: argparse.Namespace) -> int:
 
 
 def cmd_scan(args: argparse.Namespace) -> int:
+    from multiprocessing import Pool
+
     inputs = [Path(p) for p in args.inputs] if args.inputs else [Path.cwd()]
     skip_dirs = {s for s in args.skip_dirs.split(",") if s}
     git_hosts = tuple(h for h in args.git_hosts.split(",") if h)
@@ -719,6 +720,8 @@ def cmd_move_gitlinks(args: argparse.Namespace) -> int:
 
 
 def cmd_save_page(args: argparse.Namespace) -> int:
+    from pywebcopy import save_webpage
+
     try:
         pass
     except ImportError:
@@ -759,6 +762,8 @@ def _download_filename(url: str) -> str:
 
 
 def _download_one(task: tuple) -> tuple[str, bool, str]:
+    import requests
+
     try:
         pass
     except ImportError:
@@ -775,6 +780,8 @@ def _download_one(task: tuple) -> tuple[str, bool, str]:
 
 
 def cmd_fetch_files(args: argparse.Namespace) -> int:
+    from multiprocessing import Pool
+
     src = Path(args.input)
     if not src.exists():
         log_error(f"{src} not found")

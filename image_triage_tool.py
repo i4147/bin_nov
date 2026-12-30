@@ -15,11 +15,6 @@ import shutil
 import sys
 from typing import TYPE_CHECKING, Any, cast
 
-import cv2
-import nude as nude_lib
-from nudenet import NudeDetector
-from PIL import Image
-
 
 _RGLIB_SKIP_DIRS = {
     ".git",
@@ -117,6 +112,8 @@ def find_images(root: Path, recursive: bool = True) -> list[Path]:
 def analyze_brightness(path: Path, dark_threshold: int, ratio_threshold: float) -> tuple[str, float]:
     """Return (Mostly Dark|Mostly Bright|Mixed, dark-ratio 0..1)."""
 
+    from PIL import Image
+
     try:
         pass
     except ImportError:
@@ -155,6 +152,8 @@ def cmd_brightness(args: argparse.Namespace) -> int:
 def load_cascade(extra_dir: Path | None) -> Any:
     """Load the best available Haar frontal-face cascade."""
 
+    import cv2
+
     try:
         pass
     except ImportError:
@@ -178,6 +177,8 @@ def load_cascade(extra_dir: Path | None) -> Any:
 
 def count_faces(path: Path, cascade: Any, max_dimension: int) -> int | None:
     """Number of faces in an image (None = unreadable)."""
+
+    import cv2
 
     image = cv2.imread(str(path))
     if image is None:
@@ -217,6 +218,8 @@ def cmd_faces(args: argparse.Namespace) -> int:
 
 def cmd_box_faces(args: argparse.Namespace) -> int:
     """Draw rectangles around faces in every frame of a video."""
+
+    import cv2
 
     try:
         pass
@@ -258,6 +261,9 @@ def cmd_box_faces(args: argparse.Namespace) -> int:
 # -------------------------------------------------------------------- nsfw
 def check_with_nude(path: Path, resize: bool) -> bool:
     """True when the ``nude`` library flags an image."""
+    import cv2
+    import nude as nude_lib
+
     try:
         pass
     except ImportError:
@@ -277,6 +283,8 @@ def check_with_nude(path: Path, resize: bool) -> bool:
 
 def nudenet_detector() -> Any:
     """Construct a NudeNet detector (cached as a function attribute)."""
+    from nudenet import NudeDetector
+
     cached: Any = getattr(nudenet_detector, "_cached", None)
     if cached is not None:
         return cached

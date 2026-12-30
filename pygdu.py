@@ -15,7 +15,6 @@ annotations, and docstrings throughout.
 
 from __future__ import annotations
 from dataclasses import dataclass, field
-from multiprocessing import Pool
 from pathlib import Path
 import sys
 import termios
@@ -23,7 +22,6 @@ import tty
 from typing import Final
 
 from dh import fsz
-from loguru import logger
 
 
 POOL_SIZE: Final[int] = 8
@@ -87,6 +85,9 @@ class DiskAnalyzer:
         self.root_path: Path = root_path.resolve()
 
     def scan(self) -> FSItem:
+        from multiprocessing import Pool
+        from loguru import logger
+
         root_item = FSItem(path=self.root_path, name=str(self.root_path), is_dir=True)
         try:
             top_level: list[Path] = list(self.root_path.iterdir())
@@ -164,6 +165,8 @@ def draw_interface(current_node: FSItem, selected_idx: int) -> None:
 
 
 def main() -> int:
+    from loguru import logger
+
     target_dir = Path(sys.argv[1]) if len(sys.argv) > 1 else Path(".")
     if not target_dir.is_dir():
         logger.error("{} is not a valid directory.", target_dir)

@@ -3,7 +3,6 @@ from __future__ import annotations
 from dataclasses import dataclass
 from enum import Enum
 from fnmatch import fnmatchcase
-from multiprocessing import Pool
 import os
 from pathlib import Path
 import re
@@ -292,6 +291,8 @@ class Reporter:
 
 
 def main():
+    from multiprocessing import Pool
+
     Reporter.print_header()
     args = sys.argv[1:]
     if not args:

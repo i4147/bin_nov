@@ -26,13 +26,9 @@ import sys
 import tempfile
 import textwrap
 from typing import Any, Iterable, NoReturn
-import zipfile
 
 from dh import atomic_write
-from loguru import logger
 from rich.console import Console
-from rich.panel import Panel
-from rich.table import Table
 
 
 _RGLIB_SKIP_DIRS = {
@@ -124,6 +120,8 @@ class SetupStyle(StrEnum):
 
 def _init_logging(verbose: bool) -> None:
 
+    from loguru import logger
+
     logger.remove()
     logger.add(
         sys.stderr,
@@ -134,6 +132,8 @@ def _init_logging(verbose: bool) -> None:
 
 
 def _fail(msg: str, code: int = 1) -> NoReturn:
+
+    from loguru import logger
 
     logger.error(msg)
     raise SystemExit(code)
@@ -147,6 +147,8 @@ def _read_text(path: Path) -> str:
 
 
 def _write_text(path: Path, content: str, *, force: bool = False) -> bool:
+
+    from loguru import logger
 
     if path.exists() and not force:
         logger.warning("{} exists; use --force to overwrite", path)
@@ -1331,6 +1333,8 @@ def _scaffold_setuptools_cfg(cfg: InitConfig, target: Path) -> None:
 
 def _cmd_init(args: argparse.Namespace) -> None:
 
+    from rich.panel import Panel
+
     name: str = args.name
     style: InitStyle = args.style
     version: str = args.version
@@ -1374,6 +1378,9 @@ def _cmd_init(args: argparse.Namespace) -> None:
 
 
 def _cmd_dev(args: argparse.Namespace) -> None:
+
+    from loguru import logger
+    from rich.panel import Panel
 
     path: Path = args.path
     install_hooks: bool = args.install_hooks
@@ -1447,6 +1454,8 @@ def _cmd_new_script(args: argparse.Namespace) -> None:
 
 def _cmd_setup_pyproject(args: argparse.Namespace) -> None:
 
+    from rich.panel import Panel
+
     path: Path = args.path
     style: SetupStyle = args.style
     with_cfg: bool = args.with_cfg
@@ -1482,6 +1491,8 @@ def _cmd_setup_pyproject(args: argparse.Namespace) -> None:
 
 def _cmd_setup_directory(args: argparse.Namespace) -> None:
 
+    from rich.panel import Panel
+
     path: Path = args.path
     package: str | None = args.package
     force: bool = args.force
@@ -1501,6 +1512,9 @@ def _cmd_setup_directory(args: argparse.Namespace) -> None:
 
 
 def _cmd_setup_wheel(args: argparse.Namespace) -> None:
+
+    import zipfile
+    from rich.table import Table
 
     wheel: Path = args.wheel
     output_dir: Path | None = args.output_dir
@@ -1544,6 +1558,10 @@ def _cmd_setup_wheel(args: argparse.Namespace) -> None:
 
 
 def _cmd_cargo_generate(args: argparse.Namespace) -> None:
+
+    from loguru import logger
+    from rich.panel import Panel
+    from rich.table import Table
 
     input_file: Path = args.input_file
     output: Path = args.output

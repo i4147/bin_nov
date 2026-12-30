@@ -14,14 +14,8 @@ import subprocess
 import sys
 import tempfile
 from typing import TYPE_CHECKING
-from urllib.request import pathname2url
 
 from dh import atomic_write
-import gi
-from gi.repository import Gst
-from pydub import AudioSegment
-import speech_recognition as sr
-import whisper
 
 
 DEFAULT_OUTPUT: str = "out.txt"
@@ -58,6 +52,9 @@ def chunk_text(text: str, max_chars: int = DEFAULT_MAX_CHARS) -> list[str]:
 
 
 def transcribe_google(audio_path: Path, output: Path, chunk_seconds: int) -> int:
+
+    from pydub import AudioSegment
+    import speech_recognition as sr
 
     try:
         pass
@@ -96,6 +93,8 @@ def transcribe_google(audio_path: Path, output: Path, chunk_seconds: int) -> int
 
 
 def transcribe_whisper(audio_path: Path, output: Path, model_name: str) -> int:
+
+    import whisper
 
     try:
         pass
@@ -144,6 +143,10 @@ def cmd_speak(args: argparse.Namespace) -> int:
 
 
 def cmd_play(args: argparse.Namespace) -> int:
+
+    from urllib.request import pathname2url
+    import gi
+    from gi.repository import Gst
 
     try:
         gi.require_version("Gst", "1.0")

@@ -32,7 +32,6 @@ prettify .
 from __future__ import annotations
 import argparse
 from collections.abc import Callable, Iterable, Iterator, Sequence
-from concurrent.futures import ProcessPoolExecutor, ThreadPoolExecutor, as_completed
 from dataclasses import dataclass
 from fnmatch import fnmatchcase
 from functools import partial
@@ -44,15 +43,7 @@ import subprocess
 import sys
 from typing import Optional
 
-from bs4 import BeautifulSoup
-import cssbeautifier
-import jsbeautifier
-from loguru import logger
-from tqdm import tqdm
-from tree_sitter import Language, Parser
-import tree_sitter_html as ts_html
 import tspack
-import yapf
 
 
 _RGLIB_SKIP_DIRS = {
@@ -139,6 +130,8 @@ class FileResult:
 
 
 def read_text(path: Path, max_bytes: int = 0) -> Optional[str]:
+    from loguru import logger
+
     try:
         if max_bytes and path.stat().st_size > max_bytes:
             logger.warning("File too large ({} bytes): {}", path.stat().st_size, path)
@@ -154,6 +147,8 @@ def read_text(path: Path, max_bytes: int = 0) -> Optional[str]:
 
 
 def atomic_write(path: Path, text: str) -> bool:
+    from loguru import logger
+
     tmp = path.with_suffix(path.suffix + ".tmp")
     try:
         tmp.write_text(text, encoding="utf-8")
@@ -170,6 +165,8 @@ def atomic_write(path: Path, text: str) -> bool:
 
 
 def discover(paths: Sequence[Path], exts: set[str], skip_dir_names: Iterable[str] = ()) -> list[Path]:
+    from loguru import logger
+
     seen: set[Path] = set()
     skip = set(skip_dir_names)
     out: list[Path] = []
@@ -208,6 +205,8 @@ def _unique_path(target: Path) -> Path:
 
 
 def _move_to_error(path: Path, dest_dir: str) -> None:
+    from loguru import logger
+
     target_dir = path.parent / dest_dir
     try:
         target_dir.mkdir(parents=True, exist_ok=True)
@@ -221,6 +220,9 @@ class HtmlTagFormatter:
     INLINE_TAGS: frozenset[str] = frozenset({"b", "i", "u", "em", "strong", "code", "small", "sub", "sup"})
 
     def __init__(self) -> None:
+        from tree_sitter import Language, Parser
+        import tree_sitter_html as ts_html
+
         try:
             try:
                 self._language = tspack.get_language("html")
@@ -231,6 +233,8 @@ class HtmlTagFormatter:
             raise RuntimeError(f"Failed to initialize Tree-sitter parser: {exc}") from exc
 
     def format(self, src: str) -> tuple[str, int]:
+        from loguru import logger
+
         if not src.strip():
             return src, 0
         try:
@@ -322,6 +326,8 @@ def _beautify_treesitter(path: Path, *, max_bytes: int = 50 * 1024 * 1024) -> Fi
 
 
 def _beautify_jsbeautifier(path: Path, *, indent_size: int = 4, json_indent: int = 4) -> FileResult:
+    import jsbeautifier
+
     src = read_text(path)
     if src is None:
         return FileResult(path, success=False, error="Failed to read file")
@@ -389,6 +395,10 @@ def _beautify_prettier(
 
 
 def _beautify_prettify(path: Path) -> FileResult:
+    from bs4 import BeautifulSoup
+    import cssbeautifier
+    import yapf
+
     src = read_text(path)
     if src is None:
         return FileResult(path, success=False, error="Failed to read file")
@@ -423,6 +433,10 @@ def run_batch(
     progress: bool = False,
     move_errors_dir: Optional[str] = None,
 ) -> dict[str, int]:
+    from concurrent.futures import ProcessPoolExecutor, ThreadPoolExecutor, as_completed
+    from loguru import logger
+    from tqdm import tqdm
+
     stats = {"ok": 0, "fail": 0, "modified": 0, "bytes": 0, "detail": 0}
 
     pbar = None
@@ -472,6 +486,8 @@ def run_batch(
 
 
 def cmd_list_large(args: argparse.Namespace) -> int:
+    from loguru import logger
+
     root = Path.home()
     min_bytes = int(args.min_size_mb * 1024 * 1024)
     paths = args.paths or [root]
@@ -514,6 +530,8 @@ def _make_worker(args: argparse.Namespace) -> Callable[[Path], FileResult]:
 
 
 def cmd_format(args: argparse.Namespace) -> int:
+    from loguru import logger
+
     exts = _normalise_exts(args.ext, args.tool)
 
     skip_dirs = list(args.skip_dir or [])
@@ -647,6 +665,8 @@ def build_parser() -> argparse.ArgumentParser:
 
 
 def main(argv: Optional[Sequence[str]] = None) -> int:
+    from loguru import logger
+
     parser = build_parser()
     args = parser.parse_args(argv)
     logger.remove()

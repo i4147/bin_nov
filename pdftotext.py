@@ -28,13 +28,6 @@ import re
 from typing import TYPE_CHECKING, Any
 
 from dh import atomic_write
-from pdfminer.converter import TextConverter
-from pdfminer.layout import LAParams
-from pdfminer.pdfinterp import PDFPageInterpreter, PDFResourceManager
-from pdfminer.pdfpage import PDFPage
-import pdfplumber
-import pymupdf
-from pypdf import PdfReader
 
 
 class Extractor(object):
@@ -47,6 +40,14 @@ class Extractor(object):
         self.normalize_spaces = normalize_spaces
 
     def extract_pages(self, pdf_path: Path) -> list[str]:
+
+        from pdfminer.converter import TextConverter
+        from pdfminer.layout import LAParams
+        from pdfminer.pdfinterp import PDFPageInterpreter, PDFResourceManager
+        from pdfminer.pdfpage import PDFPage
+        import pdfplumber
+        import pymupdf
+        from pypdf import PdfReader
 
         pdf_path = Path(pdf_path)
         pages = []

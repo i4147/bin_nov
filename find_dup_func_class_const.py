@@ -3,7 +3,6 @@ from __future__ import annotations
 import argparse
 import ast
 from collections import defaultdict
-import concurrent.futures
 from fnmatch import fnmatchcase
 import os
 from pathlib import Path
@@ -122,6 +121,8 @@ def modify_affected_file(path_str: str, obj_name: str, obj_type: str, raw_obj_co
 
 
 def main():
+    import concurrent.futures
+
     parser = argparse.ArgumentParser(
         description="Recursively find and consolidate duplicate functions, classes, and constants."
     )

@@ -17,7 +17,6 @@ Requires Python 3.10+ for sys.stdlib_module_names.
 from __future__ import annotations
 import argparse
 import ast
-from concurrent.futures import ProcessPoolExecutor
 import os
 from pathlib import Path
 import sys
@@ -75,6 +74,8 @@ def get_imports(path: Path) -> set[str]:
 
 def scan_all(files: list[Path], workers: int) -> list[set[str]]:
     """Scan files in parallel, falling back to serial if processes are unavailable."""
+    from concurrent.futures import ProcessPoolExecutor
+
     if workers <= 1:
         return [get_imports(f) for f in files]
     try:

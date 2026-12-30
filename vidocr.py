@@ -8,15 +8,12 @@ Extract burned-in subtitles from a video using OCR.
 from __future__ import annotations
 import argparse
 from functools import partial
-import multiprocessing as mp
 from pathlib import Path
 import re
 from typing import TYPE_CHECKING, Optional, Sequence
 
-import cv2
 from dh import MAX_WORKERS
 import numpy as np
-import pytesseract
 
 
 def parse_hms(value: str) -> float:
@@ -46,6 +43,9 @@ def format_srt_time(t: float) -> str:
 
 def _ocr_worker(payload: tuple[float, np.ndarray], config: str) -> tuple[float, str]:
 
+    import cv2
+    import pytesseract
+
     t, frame = payload
     try:
         gray = cv2.cvtColor(frame, cv2.COLOR_BGR2GRAY)
@@ -59,6 +59,8 @@ def _ocr_worker(payload: tuple[float, np.ndarray], config: str) -> tuple[float, 
 
 
 def _frames_similar(a: np.ndarray, b: np.ndarray, threshold: float) -> bool:
+
+    import cv2
 
     ra = cv2.resize(a, (64, 32))
     rb = cv2.resize(b, (64, 32))
@@ -76,6 +78,8 @@ def extract_frames(
     diff_threshold: float = 0.97,
     verbose: bool = False,
 ) -> list[tuple[float, np.ndarray]]:
+
+    import cv2
 
     cap = cv2.VideoCapture(str(video_path))
     if not cap.isOpened():
@@ -178,6 +182,8 @@ def run(
     merge_gap: float = 1.0,
     verbose: bool = False,
 ) -> None:
+
+    import multiprocessing as mp
 
     if workers is None or workers < 1:
         workers = max(1, mp.cpu_count() - 1)

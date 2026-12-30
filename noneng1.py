@@ -24,7 +24,6 @@ from __future__ import annotations
 import argparse
 import codecs
 from dataclasses import dataclass
-import multiprocessing
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, Iterable, Iterator
 
@@ -33,12 +32,7 @@ from dh import (
     SKIP_DIRS,
 )
 from fast_langdetect import detect
-import fasttext
-import gcld3
 from langdetect import DetectorFactory, detect
-from lingua import LanguageDetectorBuilder
-from loguru import logger
-import pycld2
 
 
 CHUNK_SIZE: int = 64 * 1024
@@ -74,6 +68,11 @@ def parse_arguments() -> argparse.Namespace:
 
 def create_detector(backend: str) -> Any:
 
+    import fasttext
+    import gcld3
+    from lingua import LanguageDetectorBuilder
+    import pycld2
+
     if backend == "pycld2":
         return pycld2
     if backend == "gcld3":
@@ -103,6 +102,8 @@ def create_detector(backend: str) -> Any:
 
 
 def validate_backend(backend: str) -> None:
+
+    from loguru import logger
 
     create_detector(backend)
     logger.info("Language backend validated: {}", backend)
@@ -162,6 +163,8 @@ def is_usable_text(text: str) -> bool:
 
 def text_samples(path: Path) -> Iterator[str]:
 
+    from loguru import logger
+
     try:
         with path.open("rb") as handle:
             first_chunk = handle.read(CHUNK_SIZE)
@@ -213,6 +216,8 @@ def scan_file(path: Path) -> ScanResult:
 
 
 def collect_files(inputs: Iterable[Path]) -> list[Path]:
+
+    from loguru import logger
 
     files: dict[Path, Path] = {}
     pending: list[Path] = []
@@ -268,6 +273,8 @@ def display_path(path: Path, base: Path) -> Path:
 
 def print_result(result: ScanResult, base: Path, matches: list[Path], failures: list[ScanResult]) -> None:
 
+    from loguru import logger
+
     shown_path = display_path(result.path, base)
     if result.error is not None:
         failures.append(result)
@@ -281,11 +288,15 @@ def print_result(result: ScanResult, base: Path, matches: list[Path], failures: 
 
 def print_worker_error(error: BaseException, failures: list[ScanResult]) -> None:
 
+    from loguru import logger
+
     logger.error("Worker failure: {}", error)
     failures.append(ScanResult(path=Path("<worker>"), found=False, languages=(), error=str(error)))
 
 
 def ask_to_save_report(matches: list[Path], report_path: Path) -> bool:
+
+    from loguru import logger
 
     if not matches:
         logger.info("No non-English text was detected.")
@@ -300,6 +311,8 @@ def ask_to_save_report(matches: list[Path], report_path: Path) -> bool:
 
 def save_report(matches: list[Path], report_path: Path) -> None:
 
+    from loguru import logger
+
     try:
         unique_matches = sorted({str(path) for path in matches})
         with report_path.open("w", encoding="utf-8", newline="\n") as handle:
@@ -312,6 +325,9 @@ def save_report(matches: list[Path], report_path: Path) -> None:
 
 
 def main() -> int:
+
+    import multiprocessing
+    from loguru import logger
 
     arguments = parse_arguments()
     base = Path.cwd()

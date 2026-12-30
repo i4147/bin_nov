@@ -4,10 +4,10 @@ from datetime import datetime, timedelta
 import json
 import sys
 
-import requests
-
 
 def get_user_repos(username: str) -> list[dict]:
+    import requests
+
     repos = []
     page = 1
     while True:
@@ -43,6 +43,8 @@ def get_user_repos(username: str) -> list[dict]:
 
 
 def get_top_trending_users() -> list[dict]:
+    import requests
+
     week_ago = (datetime.now() - timedelta(days=7)).strftime("%Y-%m-%d")
     url = "https://api.github.com/search/users"
     params = {"q": f"language:python created:>{week_ago}", "sort": "followers", "order": "desc", "per_page": 10}

@@ -16,7 +16,6 @@ docstrings, and expose CLI flags for directory, --no-recursive,
 from __future__ import annotations
 import argparse
 from fnmatch import fnmatchcase
-import multiprocessing
 import os
 from pathlib import Path
 import runpy
@@ -24,8 +23,6 @@ import subprocess
 import sys
 import time
 from typing import Any
-
-from loguru import logger
 
 
 _RGLIB_SKIP_DIRS = {
@@ -185,6 +182,9 @@ def find_python_files(root_dir: Path, recursive: bool = True) -> list[Path]:
 def run_files_parallel(
     files: list[Path], timeout: int = DEFAULT_TIMEOUT, verbose: bool = False
 ) -> dict[str, list[Any]]:
+    import multiprocessing
+    from loguru import logger
+
     results: dict[str, list[Any]] = {"success": [], "failed": []}
     if not files:
         return results
@@ -243,6 +243,8 @@ def _build_parser() -> argparse.ArgumentParser:
 
 
 def main() -> int:
+    from loguru import logger
+
     parser = _build_parser()
     args = parser.parse_args()
 

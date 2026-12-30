@@ -8,10 +8,10 @@ Uses dulwich (pure Python git implementation) - no subprocess.
 import json
 import sys
 
-from dulwich.repo import Repo
-
 
 def get_added_files_per_commit(repo_path: str) -> dict:
+    from dulwich.repo import Repo
+
     repo = Repo(repo_path)
     result = {}
 

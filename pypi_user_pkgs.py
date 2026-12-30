@@ -45,11 +45,6 @@ import shutil
 import subprocess
 import sys
 from urllib.error import HTTPError
-from urllib.request import Request, urlopen
-
-import httpx
-import pycurl
-import requests
 
 
 PYPI_BASE = "https://pypi.org"
@@ -150,12 +145,16 @@ def fetch_bytes(url: str, backend: str = DEFAULT_BACKEND, timeout: float = 30.0)
 
 
 def _fetch_urllib(url: str, timeout: float):
+    from urllib.request import Request, urlopen
+
     req = Request(url, headers={"User-Agent": USER_AGENT})
     with urlopen(req, timeout=timeout) as resp:
         return resp.read(), resp.geturl()
 
 
 def _fetch_requests(url: str, timeout: float):
+
+    import requests
 
     resp = requests.get(url, headers={"User-Agent": USER_AGENT}, timeout=timeout)
     resp.raise_for_status()
@@ -164,12 +163,16 @@ def _fetch_requests(url: str, timeout: float):
 
 def _fetch_httpx(url: str, timeout: float):
 
+    import httpx
+
     resp = httpx.get(url, headers={"User-Agent": USER_AGENT}, timeout=timeout, follow_redirects=True)
     resp.raise_for_status()
     return resp.content, str(resp.url)
 
 
 def _fetch_pycurl(url: str, timeout: float):
+
+    import pycurl
 
     buf = io.BytesIO()
     curl = pycurl.Curl()
@@ -216,6 +219,8 @@ def download_file(url: str, dest: Path, backend: str, max_bytes: int, timeout: f
 
 
 def _download_urllib(url: str, tmp: Path, max_bytes: int, timeout: float) -> int:
+    from urllib.request import Request, urlopen
+
     req = Request(url, headers={"User-Agent": USER_AGENT})
     with urlopen(req, timeout=timeout) as resp:
         declared = resp.headers.get("Content-Length")
@@ -236,6 +241,8 @@ def _download_urllib(url: str, tmp: Path, max_bytes: int, timeout: float) -> int
 
 def _download_requests(url: str, tmp: Path, max_bytes: int, timeout: float) -> int:
 
+    import requests
+
     written = 0
     with requests.get(url, headers={"User-Agent": USER_AGENT}, timeout=timeout, stream=True) as resp:
         resp.raise_for_status()
@@ -254,6 +261,8 @@ def _download_requests(url: str, tmp: Path, max_bytes: int, timeout: float) -> i
 
 
 def _download_pycurl(url: str, tmp: Path, max_bytes: int, timeout: float) -> int:
+
+    import pycurl
 
     written = 0
     aborted = False
@@ -368,6 +377,8 @@ async def _download_one_async(
 async def _download_all_async(
     tasks: list[tuple[str, Path]], max_bytes: int, timeout: float, jobs: int, on_event
 ) -> None:
+
+    import httpx
 
     sem = asyncio.Semaphore(jobs)
 

@@ -56,7 +56,6 @@ import time
 import traceback
 
 from watchdog.events import FileSystemEventHandler
-from watchdog.observers import Observer
 
 
 _RGLIB_SKIP_DIRS = {
@@ -353,6 +352,8 @@ def do_initial_copy(
 
 
 def main(argv: list[str] | None = None) -> int:
+    from watchdog.observers import Observer
+
     args = build_parser().parse_args(argv)
 
     raw_paths = args.paths or [str(Path.cwd())]

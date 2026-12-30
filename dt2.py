@@ -1,7 +1,6 @@
 #!/data/data/com.termux/files/usr/bin/env python
 import argparse
 import json
-import multiprocessing as mp
 from pathlib import Path
 import random
 import re
@@ -11,7 +10,6 @@ import threading
 import time
 from typing import Any, Final
 
-from deep_translator import GoogleTranslator
 from loguru import logger
 
 
@@ -61,6 +59,8 @@ def create_chunks(lines: list[str], max_chunk_size: int) -> list[list[str]]:
 
 
 def translate_chunk(chunk: list[str], source_lang: str, target_lang: str) -> tuple[list[str], str | None]:
+    from deep_translator import GoogleTranslator
+
     if interrupted:
         return (chunk, None)
     chunk_text = "\n".join(chunk)
@@ -171,6 +171,9 @@ def save_progress(
 
 
 def main() -> None:
+    import multiprocessing as mp
+    from deep_translator import GoogleTranslator
+
     global interrupted
     signal.signal(signal.SIGINT, signal_handler)
     signal.signal(signal.SIGTERM, signal_handler)

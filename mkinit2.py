@@ -1,6 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
 import ast
-import multiprocessing as mp
 from pathlib import Path
 import shutil
 import sys
@@ -61,6 +60,8 @@ def parse_existing_init(init_file: Path) -> tuple[set[str], set[str], list[str]]
 
 
 def main():
+    import multiprocessing as mp
+
     cwd = Path.cwd()
     print(f"Scanning directory: {cwd}")
     modules = get_python_modules(cwd)

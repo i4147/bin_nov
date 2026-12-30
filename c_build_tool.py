@@ -23,7 +23,6 @@ Command-line script:
 from __future__ import annotations
 import argparse
 from collections.abc import Callable, Sequence
-from concurrent.futures import ProcessPoolExecutor, as_completed
 from dataclasses import dataclass
 from fnmatch import fnmatchcase
 import os
@@ -159,6 +158,8 @@ def cythonize_one(source: Path) -> JobResult:
 def run_parallel(
     jobs: Sequence[tuple[Path, str, tuple[str, ...], bool]] | Sequence[Path], worker: str, workers: int
 ) -> int:
+
+    from concurrent.futures import ProcessPoolExecutor, as_completed
 
     failed: int = 0
     with ProcessPoolExecutor(max_workers=max(1, workers)) as pool:

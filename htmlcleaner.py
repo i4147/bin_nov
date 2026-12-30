@@ -19,7 +19,6 @@ from dataclasses import dataclass
 from fnmatch import fnmatchcase
 import hashlib
 import html.parser
-import multiprocessing as mp
 import os
 from pathlib import Path
 import re
@@ -390,6 +389,8 @@ Examples:
 
 
 def main() -> int:
+    import multiprocessing as mp
+
     args = parse_arguments()
 
     global MIN_INLINE_SIZE

@@ -24,7 +24,6 @@ Only the packages needed by the chosen --method are imported.
 
 from __future__ import annotations
 import argparse
-from concurrent.futures import ThreadPoolExecutor
 from fnmatch import fnmatchcase
 import os
 from pathlib import Path
@@ -33,11 +32,6 @@ import shutil
 import sys
 import time
 from typing import Any, Dict, Iterable, List, Optional, Sequence, Tuple
-
-import cv2
-import imagehash
-import numpy as np
-from PIL import Image
 
 
 _RGLIB_SKIP_DIRS = {
@@ -145,6 +139,9 @@ def _require(modname: str, method: str) -> bool:
 
 
 def hash_dct_phash(path: Path, hash_size: int = 16) -> Optional[str]:
+    import cv2
+    import numpy as np
+
     if not _require("cv2", "dct-phash"):
         return None
 
@@ -166,6 +163,8 @@ def hash_dct_phash(path: Path, hash_size: int = 16) -> Optional[str]:
 
 
 def hash_dhash_custom(path: Path, hash_size: int = 8) -> Optional[int]:
+    import cv2
+
     if not _require("cv2", "dhash-custom"):
         return None
 
@@ -183,6 +182,9 @@ def hash_dhash_custom(path: Path, hash_size: int = 8) -> Optional[int]:
 
 
 def hash_imagehash(path: Path, method: str, hash_size: int = 8):
+    import imagehash
+    from PIL import Image
+
     if not (_require("PIL", method) and _require("imagehash", method)):
         return None
 
@@ -209,6 +211,9 @@ def hash_imagehash(path: Path, method: str, hash_size: int = 8):
 
 
 def hash_multihash(path: Path, hash_size: int = 8) -> Optional[dict[str, Any]]:
+    import imagehash
+    from PIL import Image
+
     if not (_require("PIL", "multihash") and _require("imagehash", "multihash")):
         return None
 
@@ -226,6 +231,9 @@ def hash_multihash(path: Path, hash_size: int = 8) -> Optional[dict[str, Any]]:
 
 
 def feature_hist(path: Path, size: tuple[int, int] = (64, 64)) -> Optional[Any]:
+    import cv2
+    import numpy as np
+
     if not (_require("cv2", "hist") and _require("numpy", "hist")):
         return None
 
@@ -331,6 +339,8 @@ def collect_images(root: Path, recursive: bool, exclude_parts: Iterable[str]) ->
 
 
 def compute_features(paths: Sequence[Path], method: str, hash_size: int, workers: int) -> list[tuple[Path, Any]]:
+    from concurrent.futures import ThreadPoolExecutor
+
     items: list[tuple[Path, Any]] = []
     if workers <= 1 or len(paths) <= 1:
         for p in paths:
@@ -601,6 +611,8 @@ def cmd_keep_one(args: argparse.Namespace) -> int:
 
 
 def cmd_cluster(args: argparse.Namespace) -> int:
+    import numpy as np
+
     root = Path(args.directory).resolve()
     if not root.is_dir():
         err(f"Not a directory: {root}")

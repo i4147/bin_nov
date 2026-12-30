@@ -5,12 +5,12 @@ import csv
 from datetime import datetime
 import json
 import sys
-import xml.etree.ElementTree as ET
-
-import requests
 
 
 def fetch_pypi_updates() -> list[dict[str, str]]:
+    import xml.etree.ElementTree as ET
+    import requests
+
     url = "https://pypi.org/rss/updates.xml"
     try:
         response = requests.get(url, timeout=30)

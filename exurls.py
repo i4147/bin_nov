@@ -5,7 +5,6 @@ from pathlib import Path
 import sys
 from urllib.parse import urljoin, urlparse
 
-from bs4 import BeautifulSoup
 import requests
 from requests.sessions import Session
 
@@ -27,6 +26,8 @@ def create_session() -> Session:
 
 
 def extract_links(url: str, session: requests.Session):
+    from bs4 import BeautifulSoup
+
     resp = session.get(url, timeout=30, allow_redirects=True)
     resp.raise_for_status()
     resp.encoding = resp.apparent_encoding or "utf-8"

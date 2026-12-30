@@ -4,14 +4,15 @@ from pathlib import Path
 import sys
 
 from dh import get_files, mpf
-import html2text
-from readability import Document
 
 
 remove_orig = True
 
 
 def process_file(path: str | Path) -> tuple[Path, bool]:
+    import html2text
+    from readability import Document
+
     path = Path(path)
     md_file = path.with_suffix(".md")
     if md_file.exists():

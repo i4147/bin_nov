@@ -7,7 +7,6 @@ as a package.
 
 """
 
-from multiprocessing import Pool
 from pathlib import Path
 import subprocess
 import sys
@@ -40,6 +39,8 @@ def build_wheel(pkg_dir: Path) -> tuple[str, bool, str]:
 
 
 def main() -> None:
+    from multiprocessing import Pool
+
     OUTPUT_DIR.mkdir(exist_ok=True)
 
     pkg_dirs = sorted(p for p in CURRENT_DIR.iterdir() if is_package_dir(p) and p != OUTPUT_DIR)

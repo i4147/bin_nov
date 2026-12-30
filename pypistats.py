@@ -4,13 +4,14 @@ from collections import defaultdict
 import json
 import ssl
 import sys
-from urllib.request import urlopen
 
 
 PACKAGE = sys.argv[1]
 
 
 def get_stats(stats_type, package=PACKAGE, period="month"):
+    from urllib.request import urlopen
+
     stats_url = f"https://pypistats.org/api/packages/{package}/{stats_type}?period={period}"
     ctx = ssl.create_default_context()
     ctx.check_hostname = False

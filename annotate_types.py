@@ -12,8 +12,6 @@ import sys
 import tempfile
 
 import libcst as cst
-from libcst.codemod import CodemodContext
-from libcst.codemod.visitors import ApplyTypeAnnotationsVisitor
 
 
 _RGLIB_SKIP_DIRS = {
@@ -144,6 +142,9 @@ def generate_stub(py_path: Path, output_stub_path: Path, verbose: bool = False) 
 def apply_type_annotations(
     source_code: str, stub_code: str, overwrite_existing: bool = True, use_future_annotations: bool = False
 ) -> str:
+    from libcst.codemod import CodemodContext
+    from libcst.codemod.visitors import ApplyTypeAnnotationsVisitor
+
     try:
         source_cst = cst.parse_module(source_code)
     except Exception as e:

@@ -2,10 +2,10 @@
 from __future__ import annotations
 import sys
 
-from git import Repo
-
 
 def sync_branch_with_upstream(repo_path: str = ".") -> bool:
+    from git import Repo
+
     try:
         repo = Repo(repo_path)
         if repo.active_branch.name != "master":
@@ -46,6 +46,8 @@ def sync_branch_with_upstream(repo_path: str = ".") -> bool:
 
 
 def sync_with_plumbing(repo_path: str = ".") -> bool:
+    from git import Repo
+
     try:
         repo = Repo(repo_path)
         origin = repo.remotes.origin

@@ -12,7 +12,6 @@ Default is dry-run; --write applies.
 
 from __future__ import annotations
 import argparse
-from concurrent.futures import ProcessPoolExecutor
 from fnmatch import fnmatchcase
 from functools import partial
 import os
@@ -192,6 +191,8 @@ def build_parser() -> argparse.ArgumentParser:
 
 
 def main(argv: list[str] | None = None) -> None:
+
+    from concurrent.futures import ProcessPoolExecutor
 
     args = build_parser().parse_args(argv)
 

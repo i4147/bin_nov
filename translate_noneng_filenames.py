@@ -4,7 +4,6 @@ import os
 from pathlib import Path
 import re
 
-from deep_translator import GoogleTranslator
 from fastwalk import walk_files
 
 
@@ -17,6 +16,8 @@ def is_english(text: str) -> bool:
 
 
 def translate_filename(filename: str):
+    from deep_translator import GoogleTranslator
+
     try:
         return GoogleTranslator(source="auto", target="en").translate(filename)
     except Exception as e:

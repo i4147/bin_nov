@@ -9,21 +9,13 @@ available.
 
 """
 
-import multiprocessing as mp
 import os
 from pathlib import Path
 import shutil
 import subprocess
 import sys
 
-import cv2
-import numpy as np
-from PIL import Image
 import PIL.Image
-from skimage import (
-    io,
-    io as skio,
-)
 
 
 SKIP_DIRS = frozenset({
@@ -137,6 +129,8 @@ def walk_images(root: str):
 
 def _pil_to_rgb(im):
 
+    from PIL import Image
+
     if im.mode == "RGB":
         return im
     if im.mode in ("RGBA", "LA") or (im.mode == "P" and "transparency" in im.info):
@@ -149,6 +143,9 @@ def _pil_to_rgb(im):
 
 
 def _load_save_cv2(src: Path, dst: Path) -> None:
+
+    import cv2
+    import numpy as np
 
     img = cv2.imread(str(src), cv2.IMREAD_UNCHANGED)
     if img is None:
@@ -172,6 +169,10 @@ def _load_save_cv2(src: Path, dst: Path) -> None:
 
 def _load_save_skimage(src: Path, dst: Path) -> None:
 
+    import numpy as np
+    from PIL import Image
+    from skimage import io as skio
+
     img = skio.imread(str(src))
     if img.dtype != np.uint8:
         if np.issubdtype(img.dtype, np.floating):
@@ -192,6 +193,8 @@ def _load_save_skimage(src: Path, dst: Path) -> None:
 
 
 def _load_save_pillow(src: Path, dst: Path) -> None:
+
+    from PIL import Image
 
     with Image.open(src) as im:
         im.load()
@@ -263,6 +266,8 @@ def convert_one(src_path_str: str):
 
 
 def main() -> None:
+    import multiprocessing as mp
+
     root = sys.argv[1] if len(sys.argv) > 1 else "."
     backend = detect_backend()
     have_jpegoptim = shutil.which("jpegoptim") is not None

@@ -8,7 +8,6 @@ License-file utilities: find, collect, truncate, strip license text. Analysis / 
 from __future__ import annotations
 import argparse
 from collections.abc import Sequence
-from concurrent.futures import ProcessPoolExecutor
 from fnmatch import fnmatchcase
 import os
 from pathlib import Path
@@ -213,6 +212,8 @@ def text_files(root: Path, exclude: Path) -> list[Path]:
 
 def cmd_strip_text(args: argparse.Namespace) -> int:
     """Remove license-text blocks from all text files."""
+
+    from concurrent.futures import ProcessPoolExecutor
 
     if not args.patterns.is_file():
         print(f"Error: pattern file not found: {args.patterns}", file=sys.stderr)

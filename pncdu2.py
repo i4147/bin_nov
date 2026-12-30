@@ -3,24 +3,20 @@ from __future__ import annotations
 import argparse
 from array import array
 from collections.abc import Callable, Iterable, Iterator
-import concurrent.futures as cf
 import contextlib
 from dataclasses import dataclass, field
 from enum import Enum
 import io
 import json
-import multiprocessing as mp
 import os
 from pathlib import Path
 import shutil
 import signal
 import stat
 import sys
-import tarfile
 import tempfile
 import time
 from typing import IO, TYPE_CHECKING, Any, Final, TypeAlias
-import zipfile
 
 
 APP: Final[str] = "ncdu2"
@@ -378,6 +374,8 @@ def load_tar(
     src: IO[bytes], label: str, children: dict[str, VDir | VFile], o: ScanOpts, depth_arch: int, errors: list[str]
 ) -> None:
 
+    import tarfile
+
     count: int = 0
     total: int = 0
     with tarfile.open(fileobj=src, mode="r:*") as tf:
@@ -419,6 +417,8 @@ def load_tar(
 def load_zip(
     src: IO[bytes], label: str, children: dict[str, VDir | VFile], o: ScanOpts, depth_arch: int, errors: list[str]
 ) -> None:
+
+    import zipfile
 
     count: int = 0
     total: int = 0
@@ -696,6 +696,9 @@ def scan_single(root: Path, root_st: os.stat_result, o: ScanOpts) -> tuple[Node,
 
 
 def scan(root: Path, root_st: os.stat_result, o: ScanOpts, workers: int, quiet: bool) -> ScanResult:
+
+    import concurrent.futures as cf
+    import multiprocessing as mp
 
     t0: float = time.perf_counter()
     errors: list[str] = []

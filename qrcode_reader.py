@@ -2,11 +2,11 @@
 from __future__ import annotations
 import sys
 
-from PIL import Image
-from pyzbar.pyzbar import decode
-
 
 def read_qr_code(image_path):
+    from PIL import Image
+    from pyzbar.pyzbar import decode
+
     try:
         img = Image.open(image_path)
         decoded_objects = decode(img)

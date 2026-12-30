@@ -24,15 +24,11 @@ fa_translate.py words <input_file> --processes 8
 from __future__ import annotations
 import argparse
 import json
-from multiprocessing.pool import Pool
 from pathlib import Path
 import re
 import sys
 import time
 from typing import Final, Sequence
-
-from deep_translator import GoogleTranslator
-from loguru import logger
 
 
 PERSIAN_RE: Final = re.compile(r"[\u0600-\u06FF\u0750-\u077F\u08A0-\u08FF\uFB50-\uFDFF\uFE70-\uFEFF]")
@@ -90,6 +86,9 @@ def chunk_lines(lines: Sequence[str], max_chars: int) -> list[list[str]]:
 def translate_with_retry(
     text: str, source: str, target: str, retries: int, retry_delay: float, context: str = "text"
 ) -> str | None:
+    from deep_translator import GoogleTranslator
+    from loguru import logger
+
     translator = GoogleTranslator(source=source, target=target)
 
     for attempt in range(retries):
@@ -127,6 +126,9 @@ def _translate_word_worker(args: tuple[str, str, str, int, float]) -> tuple[str,
 def translate_chunks(
     chunks: Sequence[Sequence[str]], source: str, target: str, processes: int, retries: int, retry_delay: float
 ) -> dict[str, str]:
+    from multiprocessing.pool import Pool
+    from loguru import logger
+
     translations: dict[str, str] = {}
 
     pool = Pool(processes=processes)
@@ -165,6 +167,9 @@ def translate_chunks(
 def translate_words(
     words: Sequence[str], source: str, target: str, processes: int, retries: int, retry_delay: float
 ) -> dict[str, str]:
+    from multiprocessing.pool import Pool
+    from loguru import logger
+
     translations: dict[str, str] = {}
 
     if processes <= 1:
@@ -190,6 +195,8 @@ def translate_words(
 
 
 def cmd_lines(args: argparse.Namespace) -> int:
+    from loguru import logger
+
     input_path: Path = args.input_file
 
     if not input_path.exists():
@@ -262,6 +269,8 @@ def cmd_lines(args: argparse.Namespace) -> int:
 
 
 def cmd_words(args: argparse.Namespace) -> int:
+    from loguru import logger
+
     input_path: Path = args.input_file
 
     if not input_path.exists():
@@ -353,6 +362,8 @@ def build_parser() -> argparse.ArgumentParser:
 
 
 def main(argv: Sequence[str] | None = None) -> int:
+    from loguru import logger
+
     parser = build_parser()
     args = parser.parse_args(argv)
 

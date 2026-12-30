@@ -22,7 +22,6 @@ Command-line script:
 
 from __future__ import annotations
 import argparse
-from concurrent.futures import ProcessPoolExecutor, as_completed
 import subprocess
 import time
 from typing import TYPE_CHECKING, Optional, Sequence
@@ -40,6 +39,8 @@ def run_command(command: str, allowed_codes: tuple[int, ...], sleep: float, iter
 
 
 def main(args: Optional[Sequence[str]] = None) -> int:
+
+    from concurrent.futures import ProcessPoolExecutor, as_completed
 
     parser = argparse.ArgumentParser(description="run a program until it fails")
     parser.add_argument("command", type=str, help="command to run")

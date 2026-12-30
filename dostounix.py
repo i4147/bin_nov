@@ -2,7 +2,6 @@
 from __future__ import annotations
 import argparse
 from fnmatch import fnmatchcase
-from multiprocessing import Pool
 import os
 from pathlib import Path
 import sys
@@ -105,6 +104,8 @@ def _convert_file(path_str: str) -> tuple[Path, bool, str]:
 
 
 def _run_parallel(files: list[Path]) -> tuple[int, int, list[str]]:
+    from multiprocessing import Pool
+
     changed = 0
     errors: list[str] = []
     with Pool(processes=WORKERS) as pool:

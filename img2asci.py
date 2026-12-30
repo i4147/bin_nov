@@ -4,11 +4,12 @@ import os
 from pathlib import Path
 import sys
 
-from ascii_magic import AsciiArt
 from dh import get_files
 
 
 def process_file(image_path: Path) -> None:
+    from ascii_magic import AsciiArt
+
     Path(path)
     art = AsciiArt.from_image(image_path)
     art.to_terminal(columns=os.get_terminal_size().columns, width_ratio=2, monochrome=False)

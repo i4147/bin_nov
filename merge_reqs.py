@@ -36,18 +36,12 @@ import ast
 from collections import defaultdict
 import hashlib
 import json
-import multiprocessing as mp
 import os
 from pathlib import Path
 import re
 import subprocess
 import sys
-import tarfile
 from typing import Any, Dict, Iterable, Iterator, List, Optional, Sequence, Set, Tuple
-import zipfile
-
-import xxhash
-import zstandard
 
 
 try:
@@ -59,6 +53,8 @@ except Exception:  # pragma: no cover
 
 
 def _hash_bytes(data: bytes) -> str:
+    import xxhash
+
     try:
         return xxhash.xxh64(data).hexdigest()
     except Exception:
@@ -541,6 +537,8 @@ def _extract_from_notebook(text: str, extractor: str) -> dict[str, set[str]]:
 
 
 def _extract_from_zip(path: Path, extractor: str) -> dict[str, set[str]]:
+    import zipfile
+
     res = _EMPTY_RESULT()
     try:
         with zipfile.ZipFile(path) as zf:
@@ -558,6 +556,9 @@ def _extract_from_zip(path: Path, extractor: str) -> dict[str, set[str]]:
 
 
 def _extract_from_tar(path: Path, extractor: str) -> dict[str, set[str]]:
+    import tarfile
+    import zstandard
+
     res = _EMPTY_RESULT()
     low = path.name.lower()
     if low.endswith(".tar.zst"):
@@ -719,6 +720,8 @@ def filter_packages(
 
 
 def run_scan(args: argparse.Namespace) -> int:
+    import multiprocessing as mp
+
     root = Path(args.directory).resolve()
     if not root.exists():
         print(f"[!] directory not found: {root}", file=sys.stderr)

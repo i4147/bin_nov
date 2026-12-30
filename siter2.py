@@ -11,7 +11,6 @@ import base64
 import csv
 from fnmatch import fnmatchcase
 import hashlib
-from multiprocessing import cpu_count
 import os
 from pathlib import Path
 import platform
@@ -19,7 +18,6 @@ import shutil
 import sys
 import tempfile
 from typing import TYPE_CHECKING, Any, Optional
-import zipfile
 
 from dh import MAX_WORKERS
 
@@ -100,6 +98,8 @@ class WheelBuilder:
         parallel: bool = True,
         max_workers: Optional[int] = None,
     ) -> None:
+
+        from multiprocessing import cpu_count
 
         self.site_packages: Path = Path(site_packages).resolve()
         self.output_dir: Path = Path(output_dir).resolve()
@@ -226,6 +226,8 @@ class WheelBuilder:
         return all(not path.endswith((".so", ".pyd", ".dll")) for path in records)
 
     def build_wheel(self, dist_info_dir: Path) -> Optional[Path]:
+
+        import zipfile
 
         if not dist_info_dir.is_dir():
             return None

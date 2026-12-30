@@ -29,7 +29,6 @@ import argparse
 import base64
 import codecs
 from collections.abc import Iterator, Sequence
-from concurrent.futures import ProcessPoolExecutor, as_completed
 from dataclasses import dataclass
 from datetime import date, datetime, time
 from decimal import Decimal
@@ -45,8 +44,6 @@ import sys
 import tempfile
 import traceback
 from typing import Any
-
-from loguru import logger
 
 
 _RGLIB_SKIP_DIRS = {
@@ -121,6 +118,8 @@ except ImportError:  # pragma: no cover
 
 
 def _setup_logging(verbose: bool = False) -> None:
+    from loguru import logger
+
     logger.remove()
     logger.add(
         sys.stderr, level="DEBUG" if verbose else "INFO", format="{time:YYYY-MM-DD HH:mm:ss,SSS} [{level}] {message}"
@@ -541,6 +540,8 @@ def _mdb_connect(path: Path):
 def _mdb_convert(
     src: str, dst: str | None = None, overwrite: bool = False, pretty: bool = False, tables: list[str] | None = None
 ) -> tuple[str, bool, str]:
+    from loguru import logger
+
     src_path = Path(src)
     try:
         if not src_path.is_file():
@@ -604,6 +605,8 @@ def _mdb_convert(
 
 
 def _mdb_collect(paths: Sequence[str]) -> list[Path]:
+    from loguru import logger
+
     seen: set[Path] = set()
     out: list[Path] = []
 
@@ -638,6 +641,9 @@ def _mdb_collect(paths: Sequence[str]) -> list[Path]:
 
 
 def cmd_mdb_to_json(args: argparse.Namespace) -> int:
+    from concurrent.futures import ProcessPoolExecutor, as_completed
+    from loguru import logger
+
     _setup_logging(args.verbose)
     inputs = args.inputs or ["."]
     files = _mdb_collect(inputs)
@@ -924,6 +930,8 @@ def _parse_insert_rows(stmt: str) -> Iterator[dict[str, Any]]:
 
 
 def _convert_sql_file(job: SqlJob, encoding: str, strict: bool) -> SqlResult:
+    from loguru import logger
+
     src, dst = job.source, job.destination
     try:
         if dst.exists() and not job.overwrite:
@@ -961,6 +969,8 @@ def _convert_sql_file_star(args_tuple: tuple[SqlJob, str, bool]) -> SqlResult:
 
 
 def _collect_sql_inputs(paths: Sequence[Path]) -> list[Path]:
+    from loguru import logger
+
     roots = list(paths) if paths else [Path.cwd()]
     seen: set[Path] = set()
     for root in roots:
@@ -992,6 +1002,8 @@ def _sql_output_path(src: Path, outdir: Path | None) -> Path:
 
 
 def cmd_sql_to_json(args: argparse.Namespace) -> int:
+    from loguru import logger
+
     _setup_logging(False)
     files = _collect_sql_inputs(args.inputs)
     if not files:

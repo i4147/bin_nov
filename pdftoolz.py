@@ -20,7 +20,6 @@ per page.
 
 from __future__ import annotations
 import argparse
-from concurrent.futures import ProcessPoolExecutor
 from fnmatch import fnmatchcase
 from html.parser import HTMLParser
 import os
@@ -446,6 +445,8 @@ def _convert_one_file(args_tuple: tuple[Path, Path, int, bool]) -> bool:
 
 def cmd_to_img(args: argparse.Namespace) -> int:
 
+    from concurrent.futures import ProcessPoolExecutor
+
     if args.poppler_path:
         print("[WARN] --poppler-path is ignored (the pymupdf backend does not use poppler).")
 
@@ -510,6 +511,8 @@ def _rename_one(path_str: str) -> None:
 
 
 def cmd_rename_pages(args: argparse.Namespace) -> int:
+
+    from concurrent.futures import ProcessPoolExecutor
 
     root = Path.cwd()
     files = [str(p) for p in rglob(root, "*") if p.is_file() and p.suffix == ".pdf"]
@@ -686,6 +689,8 @@ def _shrink_dispatch(path_str: str, engine: str) -> None:
 
 def cmd_shrink(args: argparse.Namespace) -> int:
 
+    from concurrent.futures import ProcessPoolExecutor
+
     files = collect_pdfs(args.inputs) if args.inputs else collect_pdfs([str(Path.cwd())])
     if not files:
         print("No PDF files found.")
@@ -744,6 +749,8 @@ def _split_by_size(input_path: Path, output_dir: Path, max_mb: int) -> None:
 
 def cmd_split_size(args: argparse.Namespace) -> int:
 
+    from concurrent.futures import ProcessPoolExecutor
+
     out_dir = Path(args.output).resolve()
     out_dir.mkdir(parents=True, exist_ok=True)
     files = collect_pdfs(args.inputs) if args.inputs else list(rglob(Path.cwd(), "*.pdf"))
@@ -783,6 +790,8 @@ def _split_by_page(input_path: Path, output_dir: Path) -> None:
 
 
 def cmd_split_page(args: argparse.Namespace) -> int:
+
+    from concurrent.futures import ProcessPoolExecutor
 
     out_dir = Path(args.output).resolve()
     out_dir.mkdir(parents=True, exist_ok=True)

@@ -8,7 +8,6 @@ Normalize line endings in text files (CRLF -> LF, or LF -> CRLF). Analysis / ded
 from __future__ import annotations
 import argparse
 from collections.abc import Sequence
-from concurrent.futures import ProcessPoolExecutor
 from fnmatch import fnmatchcase
 import os
 from pathlib import Path
@@ -128,6 +127,8 @@ def collect_files(inputs: Sequence[Path]) -> list[Path]:
 
 def cmd_convert(args: argparse.Namespace) -> int:
     """Run the ``convert`` subcommand."""
+
+    from concurrent.futures import ProcessPoolExecutor
 
     files: list[Path] = collect_files(args.paths)
     if not files:

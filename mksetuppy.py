@@ -24,8 +24,6 @@ import subprocess
 import sys
 from typing import TYPE_CHECKING, Any, cast
 
-from setuptools import find_packages, setup
-
 
 _RGLIB_SKIP_DIRS = {
     ".git",
@@ -101,6 +99,8 @@ def raise_exception(error: OSError) -> None:
 
 
 def auto_find_packages(module_name: str, subdirectory: Path = ROOT) -> dict[str, Any]:
+
+    from setuptools import find_packages
 
     package_path = subdirectory / module_name
     result: dict[str, Any] = {}
@@ -186,6 +186,8 @@ def get_pep621_metadata(data: dict[str, Any], allow_dynamic: tuple[str, ...] = (
 
 def handle_flit(data: dict[str, Any]) -> None:
 
+    from setuptools import setup
+
     setup_metadata = get_pep621_metadata(data, allow_dynamic=("version", "description"))
     module_name: str | None = None
     if setup_metadata is not None:
@@ -238,6 +240,8 @@ def handle_flit(data: dict[str, Any]) -> None:
 
 def handle_flit_thyself(data: dict[str, Any]) -> None:
 
+    from setuptools import setup
+
     build_system = data["build-system"]
     backend_path = build_system["backend-path"]
     if isinstance(backend_path, str):
@@ -261,6 +265,8 @@ def handle_flit_thyself(data: dict[str, Any]) -> None:
 
 
 def handle_poetry(data: dict[str, Any]) -> None:
+
+    from setuptools import find_packages, setup
 
     metadata = data["tool"]["poetry"]
     authors: list[str] = []
@@ -313,6 +319,8 @@ def handle_poetry(data: dict[str, Any]) -> None:
 
 
 def handle_setuptools(data: dict[str, Any]) -> None:
+
+    from setuptools import setup
 
     setup_py = ROOT / "setup.py"
     if setup_py.exists():

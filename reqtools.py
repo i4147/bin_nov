@@ -7,23 +7,18 @@ Unified command-line tool for cleaning requirements.txt files and inspecting ins
 
 from __future__ import annotations
 import argparse
-from concurrent.futures import ProcessPoolExecutor
 import csv
 from fnmatch import fnmatchcase
-import importlib.metadata
 import os
 from pathlib import Path
 import re
 import shutil
 import site
 import sys
-import tarfile
 import tempfile
 from typing import TYPE_CHECKING, Any, Sequence
-import zipfile
 
 from dh import atomic_write
-from loguru import logger
 
 
 _RGLIB_SKIP_DIRS = {
@@ -93,6 +88,8 @@ except AttributeError:
 
 
 def get_installed_pkgs():
+
+    import importlib.metadata
 
     try:
         return [dist.metadata["Name"] for dist in importlib.metadata.distributions()]
@@ -221,6 +218,8 @@ def cmd_strip_versions(args: argparse.Namespace) -> None:
 
 def cmd_keep_pure(args: argparse.Namespace) -> Any | None:
 
+    from concurrent.futures import ProcessPoolExecutor
+
     req_file = args.file
     binary_output = Path(args.binary_output)
 
@@ -298,6 +297,9 @@ def cmd_keep_pure(args: argparse.Namespace) -> Any | None:
 
 
 def cmd_extract_reqs(args: argparse.Namespace) -> bool | None:
+
+    import tarfile
+    import zipfile
 
     output_path = Path(args.output)
     meta_names = {"METADATA", "PKGINFO", "PKG-INFO"}
@@ -495,6 +497,9 @@ def cmd_strip_stdlib(args: argparse.Namespace) -> list[str] | None:
 
 
 def cmd_trim_imports(args: argparse.Namespace) -> bool | None:
+
+    import importlib.metadata
+    from loguru import logger
 
     log_path = Path(args.log_file)
     try:

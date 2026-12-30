@@ -5,8 +5,6 @@ from dataclasses import dataclass
 import json
 import sys
 
-import requests
-
 
 @dataclass
 class Package:
@@ -27,6 +25,8 @@ class PyPISearch:
         self.timeout = timeout
 
     def search(self, query: str, limit: int | None = None) -> list[Package]:
+        import requests
+
         try:
             response = requests.get(self.SEARCH_URL, timeout=self.timeout)
             response.raise_for_status()

@@ -16,7 +16,6 @@ from dataclasses import dataclass, replace
 from functools import cache, partial
 import importlib.util
 import io
-from multiprocessing import Pool
 from pathlib import Path, PurePath
 import re
 import subprocess
@@ -26,13 +25,10 @@ import textwrap
 import tokenize
 from typing import TYPE_CHECKING, Any, TypeAlias
 import warnings
-import zipfile
 
 from dh import MAX_WORKERS, SKIP_DIRS, atomic_write
 import libcst as cst
-from loguru import logger
 from tree_sitter import Language, Node, Parser
-import tree_sitter_python
 import tspack
 
 
@@ -122,6 +118,8 @@ Backend: TypeAlias = Callable[[str, Options], Stripped]
 
 
 def configure_logging() -> None:
+
+    from loguru import logger
 
     logger.remove()
     logger.add(sys.stderr, level="INFO", format="{level: <8} {message}", colorize=False)
@@ -396,6 +394,8 @@ def strip_libcst(text: str, opts: Options) -> Stripped:
 
 @cache
 def tree_sitter_parser() -> Parser:
+    import tree_sitter_python
+
     try:
         return tspack.get_parser("python")
     except (ImportError, LookupError):
@@ -522,6 +522,8 @@ def resolve_backends(requested: str | None) -> tuple[str, ...]:
 
 def strip_source(text: str, opts: Options) -> Stripped:
 
+    from loguru import logger
+
     source_valid = parses(text)
     errors: list[Exception] = []
     primary = opts.backends[0] if opts.backends else None
@@ -543,6 +545,8 @@ def strip_source(text: str, opts: Options) -> Stripped:
 
 
 def process_file(path: Path, opts: Options) -> FileResult:
+
+    from loguru import logger
 
     result = FileResult(path)
     try:
@@ -582,6 +586,9 @@ def process_file(path: Path, opts: Options) -> FileResult:
 
 
 def process_wheel(path: Path, opts: Options) -> FileResult:
+
+    import zipfile
+    from loguru import logger
 
     result = FileResult(path)
     wheel_backends: set[str] = set()
@@ -682,6 +689,8 @@ def walk_directory(root: Path) -> Iterator[Path]:
 
 def discover(roots: Iterable[Path]) -> Iterator[Path]:
 
+    from loguru import logger
+
     seen: set[Path] = set()
     for root in roots:
         if root.is_file():
@@ -762,6 +771,8 @@ def summarize(results: Sequence[FileResult]) -> None:
 
 def copy_to_clipboard(code: str) -> None:
 
+    from loguru import logger
+
     try:
         subprocess.run(["termux-clipboard-set"], input=code, text=True, check=True)
     except FileNotFoundError:
@@ -771,6 +782,8 @@ def copy_to_clipboard(code: str) -> None:
 
 
 def run_sources(paths: Sequence[Path], opts: Options) -> Iterator[FileResult]:
+
+    from multiprocessing import Pool
 
     if not paths:
         return
@@ -840,6 +853,8 @@ def make_options(args: argparse.Namespace) -> Options:
 
 
 def main(argv: Sequence[str] | None = None) -> int:
+
+    from loguru import logger
 
     configure_logging()
     args = build_parser().parse_args(argv)

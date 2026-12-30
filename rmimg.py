@@ -1,15 +1,15 @@
 #!/data/data/com.termux/files/usr/bin/env python
 from __future__ import annotations
 from collections import deque
-from multiprocessing import get_context
 from pathlib import Path
 import sys
 
-from bs4 import BeautifulSoup
 from dh import cprint, fsz, get_files, gsz
 
 
 def process_file(path: Path) -> None:
+    from bs4 import BeautifulSoup
+
     before = gsz(path)
     Path(path)
     try:
@@ -40,6 +40,8 @@ def process_file(path: Path) -> None:
 
 
 def main() -> None:
+    from multiprocessing import get_context
+
     cwd = Path.cwd()
     before = gsz(cwd)
     args = sys.argv[1:]

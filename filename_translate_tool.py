@@ -8,7 +8,6 @@ Rename non-English filenames to English (translate or transliterate). Analysis /
 from __future__ import annotations
 import argparse
 from collections.abc import Sequence
-from concurrent.futures import ThreadPoolExecutor
 from fnmatch import fnmatchcase
 import os
 from pathlib import Path
@@ -17,7 +16,6 @@ import sys
 from typing import TYPE_CHECKING, Any
 import unicodedata
 
-from deep_translator import GoogleTranslator
 from dh import MAX_WORKERS
 
 
@@ -178,6 +176,8 @@ class Translator:
     """GoogleTranslator wrapper with a stem-level cache."""
 
     def __init__(self, source: str, target: str) -> None:
+        from deep_translator import GoogleTranslator
+
         try:
             pass
         except ImportError:
@@ -202,6 +202,8 @@ class Translator:
 
 def cmd_translate(args: argparse.Namespace) -> int:
     """Translate non-ASCII filenames to the target language."""
+
+    from concurrent.futures import ThreadPoolExecutor
 
     translator: Translator = Translator(args.source_lang, args.target_lang)
     candidates: list[Path] = [p for p in gather_paths(args.root, args.include_dirs) if not is_ascii_text(p.name)]

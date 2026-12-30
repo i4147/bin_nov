@@ -4,9 +4,6 @@ import argparse
 from pathlib import Path
 import sys
 
-from rich.console import Console
-from rich.markdown import Markdown
-
 
 try:
     from readchar import (
@@ -35,6 +32,9 @@ def build_parser() -> argparse.ArgumentParser:
 
 
 def main() -> int:
+    from rich.console import Console
+    from rich.markdown import Markdown
+
     parser = build_parser()
     args = parser.parse_args()
     console = Console()

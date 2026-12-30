@@ -15,7 +15,6 @@ from pathlib import Path
 import subprocess
 import sys
 from typing import TYPE_CHECKING
-import urllib.request
 
 
 _RGLIB_SKIP_DIRS = {
@@ -217,6 +216,8 @@ def read_dotenv_token() -> str | None:
 
 def github_request(token: str, method: str, url: str, payload: dict[str, object] | None = None) -> dict[str, object]:
     """Small GitHub REST helper returning the parsed JSON body."""
+
+    import urllib.request
 
     data: bytes | None = json.dumps(payload).encode() if payload is not None else None
     request = urllib.request.Request(url, data=data, method=method)

@@ -16,16 +16,12 @@ loguru.
 from __future__ import annotations
 import argparse
 from collections.abc import Sequence
-from multiprocessing.pool import AsyncResult, Pool
 from pathlib import Path
 import re
 from typing import Final, TypeAlias
 
-from deep_translator import GoogleTranslator  # type: ignore[import-untyped]
 from dh import unique_path  # type: ignore[import-untyped]
 from fastwalk import walk_files  # type: ignore[import-untyped]
-from loguru import logger
-from tqdm import tqdm
 
 
 DIRECTORY: Final[str] = "."
@@ -42,6 +38,9 @@ def is_english(text: str) -> bool:
 
 
 def translate_name(name: str) -> NamePair:
+    from deep_translator import GoogleTranslator  # type: ignore[import-untyped]
+    from loguru import logger
+
     path = Path(name)
     stem = path.stem
     suffix = path.suffix
@@ -64,6 +63,8 @@ def _translate_name_tuple(item: tuple[str]) -> NamePair:
 
 
 def _run_pool(names: Sequence[str], method: str) -> list[NamePair]:
+    from multiprocessing.pool import AsyncResult, Pool
+
     with Pool(processes=POOL_WORKERS) as pool:
         if method == "map":
             return pool.map(_translate_name_tuple, [(name,) for name in names])
@@ -82,6 +83,8 @@ def _run_pool(names: Sequence[str], method: str) -> list[NamePair]:
 
 
 def _build_translation_map(paths: Sequence[Path], pool_method: str) -> dict[str, str]:
+    from tqdm import tqdm
+
     unique_names: list[str] = sorted({path.name for path in paths if not is_english(path.name)})
     if not unique_names:
         return {}
@@ -95,6 +98,8 @@ def _build_translation_map(paths: Sequence[Path], pool_method: str) -> dict[str,
 
 
 def rename_files(directory: Path, pool_method: str) -> None:
+    from loguru import logger
+
     if not directory.exists() or not directory.is_dir():
         logger.error(f"Not a directory: {directory}")
         return

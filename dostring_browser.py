@@ -26,7 +26,6 @@ import sys
 from typing import TYPE_CHECKING
 
 from rich.console import Console
-from rich.markdown import Markdown
 
 
 try:
@@ -116,6 +115,8 @@ def extract_docstring(path: Path) -> Document:
 
 
 def render_document(console: Console, document: Document, width: int) -> list[str]:
+
+    from rich.markdown import Markdown
 
     lines = [f"  {document.name}  ", ""]
     if document.error is not None:

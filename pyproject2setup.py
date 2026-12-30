@@ -1,6 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
 from __future__ import annotations
-import multiprocessing as mp
 from pathlib import Path
 import pprint
 import re
@@ -9,7 +8,6 @@ import tomllib
 from typing import TYPE_CHECKING, Any, Callable
 
 import libcst as cst
-from loguru import logger
 
 
 NATIVE_BACKENDS: tuple[str, str, str, str] = ("maturin", "mesonpy", "scikit_build_core", "meson_python")
@@ -328,6 +326,8 @@ def render_setup(kwargs: dict[str, Any], where: str) -> str:
 # ---------------------------------------------------------------------------
 def convert(toml_path: Path) -> int:
 
+    from loguru import logger
+
     if not toml_path.is_file():
         logger.error("File not found: {}", toml_path)
         return 2
@@ -363,6 +363,9 @@ def _worker(path_str: str) -> tuple[str, int]:
 
 
 def main(argv: list[str]) -> int:
+
+    import multiprocessing as mp
+    from loguru import logger
 
     targets = [str(Path(arg).resolve()) for arg in argv] or [str(Path("pyproject.toml").resolve())]
     failures = 0

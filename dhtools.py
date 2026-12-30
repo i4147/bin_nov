@@ -41,7 +41,6 @@ Requires Python 3.9+ (uses ast.unparse).
 from __future__ import annotations
 import argparse
 import ast
-from concurrent.futures import ProcessPoolExecutor
 from datetime import datetime
 from fnmatch import fnmatchcase
 import hashlib
@@ -50,8 +49,6 @@ from pathlib import Path
 import re
 import sys
 from typing import Iterable
-
-from loguru import logger
 
 
 _RGLIB_SKIP_DIRS = {
@@ -182,6 +179,8 @@ def _function_hash(source: str, node: ast.FunctionDef, match: str) -> str:
 
 
 def _build_dh_map(dh_path: Path, match: str) -> dict[str, tuple[str, str]]:
+    from loguru import logger
+
     result: dict[str, tuple[str, str]] = {}
     for py_file in sorted(dh_path.glob("**/*.py")):
         source, tree = _read_and_parse(py_file)
@@ -268,6 +267,8 @@ def _prune_unused_imports(source: str) -> str:
 def _apply_reverse_to_file(
     path: Path, dh_map: dict[str, tuple[str, str]], match: str, import_style: str, apply: bool, prune: bool, debug: bool
 ) -> tuple[Path, bool, str]:
+    from loguru import logger
+
     source, tree = _read_and_parse(path)
     if tree is None or source is None:
         return (path, False, "")
@@ -320,6 +321,9 @@ def _reverse_worker(args: tuple) -> tuple[Path, bool, str]:
 
 
 def cmd_reverse(args: argparse.Namespace) -> int:
+    from concurrent.futures import ProcessPoolExecutor
+    from loguru import logger
+
     dh_path: Path = args.dh_path
     if not dh_path.is_dir():
         logger.error("dh package not found at {}", dh_path)
@@ -517,6 +521,9 @@ def _inline_worker(args: tuple) -> tuple[Path, bool, str]:
 
 
 def cmd_inline(args: argparse.Namespace) -> int:
+    from concurrent.futures import ProcessPoolExecutor
+    from loguru import logger
+
     dh_path: Path = args.dh_path
     if not dh_path.is_dir():
         logger.error("dh package not found at {}", dh_path)
@@ -776,6 +783,8 @@ def _build_parser() -> argparse.ArgumentParser:
 
 
 def main(argv: list[str] | None = None) -> int:
+    from loguru import logger
+
     parser = _build_parser()
     args = parser.parse_args(argv)
     logger.remove()

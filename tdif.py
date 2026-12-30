@@ -6,7 +6,6 @@ from pathlib import Path
 from typing import ClassVar
 
 from textual.app import App, ComposeResult
-from textual.color import Color
 from textual.containers import Horizontal, ScrollableContainer
 from textual.widgets import Footer, Header, Label, Static
 
@@ -34,6 +33,8 @@ class DiffLine(Static):
         return f"{prefix}   {safe_text}"
 
     def _apply_styling(self) -> None:
+        from textual.color import Color
+
         if self.line_type == " ":
             self.styles.background = Color(30, 30, 30)
             self.styles.color = Color(200, 200, 200)
@@ -200,6 +201,8 @@ class DiffViewerApp(App):
         self.push_screen("input", on_input, title="Search", instructions="Enter text to search for:")
 
     def highlight_search_results(self) -> None:
+        from textual.color import Color
+
         if not self.search_term:
             return
         for line in self.query(DiffLine):

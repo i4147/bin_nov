@@ -15,14 +15,10 @@ Provide a dry-run default.
 from __future__ import annotations
 import argparse
 from email.parser import HeaderParser
-from multiprocessing import Pool
 from pathlib import Path
 import re
 import shutil
 from typing import Any, Final
-import zipfile
-
-from loguru import logger
 
 
 WHEEL_SUFFIX: Final[str] = ".whl"
@@ -51,6 +47,9 @@ Tags = tuple[str, str, str]
 
 
 def extract_metadata_from_wheel(wheel_path: Path) -> Metadata | None:
+    import zipfile
+    from loguru import logger
+
     try:
         with zipfile.ZipFile(wheel_path, "r") as zf:
             metadata_files = [f for f in zf.namelist() if f.endswith(METADATA_SUFFIX)]
@@ -88,6 +87,9 @@ def extract_wheel_tags(filename: str) -> Tags | None:
 
 
 def reconstruct_wheel_name(wheel_path: Path, metadata: Metadata, original_filename: str) -> str | None:
+    import zipfile
+    from loguru import logger
+
     name = metadata["name"]
     version = metadata["version"]
     tags = extract_wheel_tags(wheel_path.name)
@@ -113,6 +115,8 @@ def reconstruct_wheel_name(wheel_path: Path, metadata: Metadata, original_filena
 
 
 def _process_single_file(path: Path, dry_run: bool, backup_dir: Path | None) -> tuple[bool, str | None]:
+    from loguru import logger
+
     print("[{}] Processing", path.name)
     metadata = extract_metadata_from_wheel(path)
     if not metadata:
@@ -141,6 +145,8 @@ def _process_single_file(path: Path, dry_run: bool, backup_dir: Path | None) -> 
 
 
 def fix_whl_files_by_metadata(directory: str = ".", dry_run: bool = True, backup: bool = True) -> tuple[int, list[str]]:
+    from loguru import logger
+
     path = Path(directory)
     whl_files = sorted(path.glob(f"*{WHEEL_SUFFIX}"))
     if not whl_files:
@@ -186,6 +192,9 @@ def _extract_info_worker(wheel_path: Path) -> tuple[str, Metadata | None, str | 
 
 
 def batch_fix_with_parallel(directory: str = ".") -> None:
+    from multiprocessing import Pool
+    from loguru import logger
+
     path = Path(directory)
     whl_files = sorted(path.glob(f"*{WHEEL_SUFFIX}"))
     if not whl_files:

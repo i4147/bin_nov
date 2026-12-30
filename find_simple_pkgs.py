@@ -19,7 +19,6 @@ Tested on Termux / CPython 3.14.
 """
 
 from __future__ import annotations
-from concurrent.futures import ThreadPoolExecutor
 import contextlib
 from dataclasses import dataclass
 import importlib.metadata as md
@@ -255,6 +254,8 @@ def _check_candidate_safe(cand: Candidate) -> Match | None:
 # Main
 # ---------------------------------------------------------------------------
 def main() -> int:
+
+    from concurrent.futures import ThreadPoolExecutor
 
     site_dirs = system_site_dirs()
     if not site_dirs:

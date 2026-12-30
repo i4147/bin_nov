@@ -10,7 +10,6 @@ The script never edits scanned source files. An optional --output-module writes 
 from __future__ import annotations
 import argparse
 from collections import Counter, defaultdict
-import concurrent.futures
 import csv
 from dataclasses import asdict, dataclass
 import fnmatch
@@ -24,7 +23,6 @@ from typing import TYPE_CHECKING, Any, Iterable, Sequence
 from dh import atomic_write
 import libcst as cst
 from libcst.metadata import MetadataWrapper, PositionProvider, ScopeProvider
-from loguru import logger
 
 
 @dataclass
@@ -170,6 +168,8 @@ class DefinitionCollector(cst.CSTVisitor):
 
 
 def analyze_file(task: tuple[str, str, bool, bool, bool]) -> FileResult:
+
+    from loguru import logger
 
     file_path, relative_path, include_nested, include_private, all_assignments = task
     try:
@@ -418,6 +418,9 @@ def parse_args() -> argparse.Namespace:
 
 
 def main() -> int:
+
+    import concurrent.futures
+    from loguru import logger
 
     args = parse_args()
     logger.remove()

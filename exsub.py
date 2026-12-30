@@ -2,16 +2,16 @@
 from __future__ import annotations
 import argparse
 from functools import partial
-import multiprocessing
 from pathlib import Path
 import re
 
-import cv2
 import numpy as np
-import pytesseract
 
 
 def _ocr_worker(frame_data: tuple, ocr_config: str) -> tuple[float, str]:
+    import cv2
+    import pytesseract
+
     time_pos, subtitle_region = frame_data
     try:
         gray = cv2.cvtColor(subtitle_region, cv2.COLOR_BGR2GRAY)
@@ -25,6 +25,8 @@ def _ocr_worker(frame_data: tuple, ocr_config: str) -> tuple[float, str]:
 
 
 def _frames_are_similar(a: np.ndarray, b: np.ndarray, threshold: float = 0.97) -> bool:
+    import cv2
+
     small_a = cv2.resize(a, (64, 32))
     small_b = cv2.resize(b, (64, 32))
     diff = cv2.absdiff(small_a, small_b)
@@ -39,6 +41,8 @@ def extract_frames(
     start_time: float | None = None,
     end_time: float | None = None,
 ) -> list[tuple[float, np.ndarray]]:
+    import cv2
+
     cap = cv2.VideoCapture(video_path)
     if not cap.isOpened():
         raise OSError(f"Cannot open video: {video_path}")
@@ -147,6 +151,8 @@ def extract_burned_subs_ocr(
     end_time: float | None = None,
     resume: bool = False,
 ) -> None:
+    import multiprocessing
+
     if workers is None:
         workers = max(1, multiprocessing.cpu_count() - 1)
     output_srt_file = Path(output_srt_path)

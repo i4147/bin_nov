@@ -15,15 +15,11 @@ import argparse
 import ast
 from collections.abc import Iterator
 from fnmatch import fnmatchcase
-from multiprocessing import Pool
-from multiprocessing.pool import AsyncResult
 import os
 from pathlib import Path
 
 from dh import gsz, rrs
-from loguru import logger
 from tree_sitter import Language, Node, Parser
-import tree_sitter_python as tsp
 import tspack
 
 
@@ -93,6 +89,8 @@ _PARSER: Parser | None = None
 
 
 def get_parser() -> Parser:
+    import tree_sitter_python as tsp
+
     global _PARSER
     if _PARSER is None:
         try:
@@ -299,6 +297,8 @@ def process_file(path: Path, base: Path) -> tuple[str, int, str]:
 
 
 def iter_py_files(paths: list[Path]) -> Iterator[Path]:
+    from loguru import logger
+
     seen: set[Path] = set()
     for path in paths:
         if path.is_file():
@@ -336,6 +336,10 @@ def _walker(root_dir: Path) -> Iterator[Path]:
 
 
 def main() -> int:
+    from multiprocessing import Pool
+    from multiprocessing.pool import AsyncResult
+    from loguru import logger
+
     cwd: Path = Path.cwd()
     before: int = gsz(cwd)
     parser: argparse.ArgumentParser = argparse.ArgumentParser(

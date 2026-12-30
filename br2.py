@@ -9,13 +9,8 @@ fixed pool of 8 workers, and log with loguru.
 """
 
 import io
-from multiprocessing.pool import Pool
 from pathlib import Path
-import tarfile
 from typing import BinaryIO, Final
-
-import brotli  # type: ignore[import-untyped]
-from loguru import logger
 
 
 MAX_WORKERS: Final[int] = 8
@@ -24,6 +19,8 @@ CHUNK_SIZE: Final[int] = 1024 * 64
 
 
 def compress_stream(input_stream: BinaryIO, output_file_path: Path) -> None:
+    import brotli  # type: ignore[import-untyped]
+
     compressor: brotli.Compressor = brotli.Compressor(quality=BROTLI_QUALITY)
     with output_file_path.open("wb") as f_out:
         while True:
@@ -35,6 +32,8 @@ def compress_stream(input_stream: BinaryIO, output_file_path: Path) -> None:
 
 
 def process_directory(dir_path: Path) -> tuple[Path, bool, str | None]:
+    import tarfile
+
     output_br: Path = dir_path.with_name(f"{dir_path.name}.tar.br")
     tar_buffer: io.BytesIO = io.BytesIO()
     try:
@@ -63,6 +62,9 @@ def _dispatch(job: tuple[Path, bool]) -> tuple[Path, bool, str | None]:
 
 
 def main() -> None:
+    from multiprocessing.pool import Pool
+    from loguru import logger
+
     current_dir: Path = Path(".")
     script_name: str = Path(__file__).name
 

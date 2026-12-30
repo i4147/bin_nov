@@ -3,9 +3,7 @@ from __future__ import annotations
 from pathlib import Path
 import sys
 
-import cv2
 from dh import cprint, get_files, mpf
-import nude
 
 
 nude_path = Path("nude")
@@ -14,6 +12,9 @@ RESIZE = "-r" in sys.argv
 
 
 def check_nude(path: str) -> bool:
+    import cv2
+    import nude
+
     img = cv2.imread(path)
     h, w = img.shape[:2]
     n = nude.Nude(path)

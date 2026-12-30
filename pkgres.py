@@ -23,7 +23,6 @@ Command-line script:
 from __future__ import annotations
 import argparse
 from fnmatch import fnmatchcase
-from multiprocessing import Pool
 import os
 from pathlib import Path
 import re
@@ -230,6 +229,8 @@ def autofix_file(path: Path) -> dict[str, Any]:
 
 
 def main(argv: list[str] | None = None) -> int:
+
+    from multiprocessing import Pool
 
     parser = argparse.ArgumentParser(description="Detect and autofix deprecated pkg_resources usage.")
     parser.add_argument("paths", nargs="*", help="Python files or directories to process")

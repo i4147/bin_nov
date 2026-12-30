@@ -6,15 +6,12 @@
 
 from __future__ import annotations
 import argparse
-from concurrent.futures import ProcessPoolExecutor, as_completed
 import os
 from pathlib import Path
 import shutil
 import subprocess
 import sys
 from typing import Iterable, Iterator
-
-from loguru import logger
 
 
 BEAUTIFIER: tuple[str, ...] = ("html-beautify", "--quiet")
@@ -29,6 +26,8 @@ def _is_html(path: Path, suffixes: frozenset[str]) -> bool:
 
 
 def iter_html_files(root: Path, suffixes: frozenset[str]) -> Iterator[Path]:
+    from loguru import logger
+
     if root.is_symlink():
         logger.debug("skip symlink: {}", root)
         return
@@ -121,6 +120,9 @@ def build_parser() -> argparse.ArgumentParser:
 
 
 def main() -> int:
+    from concurrent.futures import ProcessPoolExecutor, as_completed
+    from loguru import logger
+
     args = build_parser().parse_args()
 
     logger.remove()

@@ -7,8 +7,6 @@ import subprocess
 import sys
 from typing import TYPE_CHECKING, Any, Literal, Protocol, Sequence
 
-from dulwich.refs import Ref as _Ref
-
 
 try:
     import git as gitpython
@@ -411,6 +409,8 @@ class DulwichBackend:
         self._repo = DulwichRepo(str(repo.resolve()))
 
     def current_branch(self) -> str | None:
+        from dulwich.refs import Ref as _Ref
+
         try:
             ref = self._repo.refs.read_ref(_Ref(b"HEAD"))
             if ref is not None and ref.startswith(b"ref: "):

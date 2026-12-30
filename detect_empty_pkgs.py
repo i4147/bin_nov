@@ -24,12 +24,9 @@ files parse but contain just imports, docstrings or `pass` * too small
 import argparse
 import ast
 from fnmatch import fnmatchcase
-import multiprocessing as mp
 import os
 from pathlib import Path
 import shutil
-import tarfile
-import zipfile
 
 
 _RGLIB_SKIP_DIRS = {
@@ -168,6 +165,9 @@ class Archive:
         self._fh = None
 
     def __enter__(self):
+        import tarfile
+        import zipfile
+
         if self.kind == "tar":
             self._fh = tarfile.open(self.path, "r:gz")
         else:
@@ -322,6 +322,9 @@ _CHECKS = (
 
 
 def analyze(path: Path):
+    import tarfile
+    import zipfile
+
     try:
         with Archive(path) as ar:
             members = list(ar.files())
@@ -367,6 +370,8 @@ def parse_args():
 
 
 def main():
+    import multiprocessing as mp
+
     args = parse_args()
 
     cwd = Path.cwd()

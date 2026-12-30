@@ -15,7 +15,6 @@ import csv
 from fnmatch import fnmatchcase
 import hashlib
 import json
-import multiprocessing
 import os
 from pathlib import Path
 import re
@@ -23,11 +22,9 @@ import shutil
 import site
 import sys
 import sysconfig
-import tarfile
 from typing import TYPE_CHECKING, Any, Iterable
 
 from dh import MAX_WORKERS, atomic_write, cprint, fsz, get_files, gsz, unique_path
-from loguru import logger
 
 
 _RGLIB_SKIP_DIRS = {
@@ -211,6 +208,8 @@ def cmd_fix_targz(args: argparse.Namespace) -> None:
 
 def _extract_targz_meta(l: Any):
 
+    import tarfile
+
     with tarfile.open(l, "r:gz") as w:
         members = w.getmembers()
         if not members:
@@ -347,6 +346,9 @@ def _clean_record_pyc_file(d: Path) -> None:
 
 def cmd_update_record(args: argparse.Namespace) -> None:
 
+    import multiprocessing
+    from loguru import logger
+
     m_path = Path.cwd()
     h_dirs = sorted(m_path.glob("*.dist-info"))
     if not h_dirs:
@@ -365,6 +367,8 @@ def cmd_update_record(args: argparse.Namespace) -> None:
 
 def _hash_file(q: Path) -> str:
 
+    from loguru import logger
+
     r = hashlib.sha256()
     try:
         with q.open("rb") as f:
@@ -379,6 +383,8 @@ def _hash_file(q: Path) -> str:
 
 
 def _get_size(q: Path) -> int:
+
+    from loguru import logger
 
     try:
         return q.stat().st_size
@@ -402,6 +408,8 @@ def _is_valid_record_file(q: Path) -> bool:
 
 
 def _update_single_record(i_dir: Path) -> bool:
+
+    from loguru import logger
 
     p_file = i_dir / "RECORD"
     print(f"Processing {p_file}")

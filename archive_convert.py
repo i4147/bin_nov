@@ -28,18 +28,13 @@ import contextlib
 from fnmatch import fnmatchcase
 import gzip
 import lzma
-import multiprocessing as mp
 import os
 from pathlib import Path
 import shutil
 import subprocess
-import tarfile
 import tempfile
-import zipfile
 
-import brotli
 from dh import MAX_WORKERS, SKIP_DIRS, fsz
-from loguru import logger
 
 
 _RGLIB_SKIP_DIRS = {
@@ -155,6 +150,9 @@ def target_path(src: Path) -> Path:
 
 def _zip_to_tar(src: Path, workdir: Path, tar_path: Path) -> None:
 
+    import tarfile
+    import zipfile
+
     extract_dir = workdir / "extracted"
     extract_dir.mkdir()
     with zipfile.ZipFile(src) as zf:
@@ -197,6 +195,8 @@ def _to_tar(src: Path, workdir: Path) -> Path:
 
 
 def _brotli_stream(src: Path, dst: Path) -> None:
+
+    import brotli
 
     size = src.stat().st_size
     quality = BROTLI_QUALITY_BIG if size > BIG_TAR_THRESHOLD else BROTLI_QUALITY_DEFAULT
@@ -248,6 +248,8 @@ def process(src: Path) -> ProcResult:
 
 
 def decompress_one(src: Path) -> tuple[Path, int, int]:
+
+    import brotli
 
     if not src.name.endswith(".tar.br"):
         msg = f"not a .tar.br file: {src.name}"
@@ -317,6 +319,8 @@ def collect_targets(paths: list[Path]) -> list[Path]:
 
 def run_decompress(paths: list[Path], cwd: Path) -> int:
 
+    from loguru import logger
+
     if not paths:
         msg = "no archive given for -d"
         raise SystemExit(msg)
@@ -340,6 +344,9 @@ def run_decompress(paths: list[Path], cwd: Path) -> int:
 
 
 def main(argv: list[str] | None = None) -> int:
+
+    import multiprocessing as mp
+    from loguru import logger
 
     args = parse_args(argv)
     cwd = Path.cwd()

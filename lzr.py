@@ -18,16 +18,11 @@ import argparse
 import asyncio
 from fnmatch import fnmatchcase
 import mmap
-from multiprocessing import Pool
 import os
 from pathlib import Path
 import shutil
 import sys
-import tarfile
 from typing import Final
-
-from loguru import logger
-import lz4.frame
 
 
 _RGLIB_SKIP_DIRS = {
@@ -110,6 +105,9 @@ def fsz(size: int) -> str:
 
 
 def decompress_file(path: Path) -> bool:
+    from loguru import logger
+    import lz4.frame
+
     if path.suffix != ".lz4":
         return False
     out_path = path.with_suffix("")
@@ -130,6 +128,9 @@ def decompress_file(path: Path) -> bool:
 
 
 def compress_in_memory(infile: Path, outfile: Path) -> bool:
+    from loguru import logger
+    import lz4.frame
+
     try:
         data = infile.read_bytes()
         if not data:
@@ -151,6 +152,8 @@ def compress_in_memory(infile: Path, outfile: Path) -> bool:
 
 
 def compress_chunk(data: bytes) -> bytes:
+    import lz4.frame
+
     return lz4.frame.compress(
         data,
         compression_level=LZ4_COMPRESS_LEVEL,
@@ -163,6 +166,10 @@ def compress_chunk(data: bytes) -> bytes:
 
 
 def compress_chunked(in_path: Path, out_path: Path, file_size: int) -> bool:
+    from multiprocessing import Pool
+    from loguru import logger
+    import lz4.frame
+
     try:
         chunk_count = (file_size + CHUNK_SIZE_SMALL - 1) // CHUNK_SIZE_SMALL
         with (
@@ -192,6 +199,9 @@ def compress_chunked(in_path: Path, out_path: Path, file_size: int) -> bool:
 
 
 def create_tar_archive(source_dir: Path, output_path: Path) -> bool:
+    import tarfile
+    from loguru import logger
+
     try:
         with tarfile.open(output_path, "w") as tar:
             for item in rglob(source_dir, "*"):
@@ -205,6 +215,8 @@ def create_tar_archive(source_dir: Path, output_path: Path) -> bool:
 
 
 def compress_tar_to_lz4(tar_path: Path, lz4_path: Path) -> bool:
+    from loguru import logger
+
     try:
         tar_size = tar_path.stat().st_size
         if tar_size < CHUNK_SIZE:
@@ -233,6 +245,8 @@ def compress_tar_to_lz4(tar_path: Path, lz4_path: Path) -> bool:
 
 
 async def compress_folder_async(folder_path: Path, output_base_name: str) -> bool:
+    from loguru import logger
+
     loop = asyncio.get_running_loop()
     tar_path = Path(output_base_name + ".tar")
     lz4_path = Path(output_base_name + ".tar.lz4")
@@ -258,6 +272,9 @@ async def compress_folder_async(folder_path: Path, output_base_name: str) -> boo
 
 
 def compress_file(path: Path) -> tuple[bool, int, int]:
+    from loguru import logger
+    import lz4.frame
+
     out_path = path.with_suffix(path.suffix + ".lz4")
     if out_path.exists():
         logger.warning(f"Skipping {path.name} - output already exists")
@@ -316,6 +333,9 @@ def should_compress(path: Path) -> bool:
 
 
 def extract_tar_archive(tar_path: Path, extract_dir: Path) -> bool:
+    import tarfile
+    from loguru import logger
+
     try:
         with tarfile.open(tar_path, "r") as tar:
             tar.extractall(path=extract_dir)
@@ -326,6 +346,8 @@ def extract_tar_archive(tar_path: Path, extract_dir: Path) -> bool:
 
 
 async def process_compress() -> None:
+    from loguru import logger
+
     cwd = Path.cwd()
     print("\n🔧 LZ4 Compression Settings:")
     print(f"   Level: {LZ4_COMPRESS_LEVEL}/9 (maximum)")
@@ -376,6 +398,9 @@ async def process_compress() -> None:
 
 
 async def process_decompress() -> None:
+    from loguru import logger
+    import lz4.frame
+
     cwd = Path.cwd()
     archives = [p for p in cwd.glob("*.tar.lz4") if p.is_file()]
     if archives:
@@ -434,6 +459,8 @@ async def process_decompress() -> None:
 
 
 async def main_async(mode: str = "compress") -> None:
+    from loguru import logger
+
     if mode == "compress":
         await process_compress()
     elif mode == "decompress":
@@ -443,6 +470,8 @@ async def main_async(mode: str = "compress") -> None:
 
 
 def main() -> None:
+    from loguru import logger
+
     parser = argparse.ArgumentParser(
         description="Multi-threaded LZ4 compression/decompression tool (max compression)",
         formatter_class=argparse.RawDescriptionHelpFormatter,

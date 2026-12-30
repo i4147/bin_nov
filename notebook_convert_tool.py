@@ -43,7 +43,6 @@ Command-line script:
 from __future__ import annotations
 import argparse
 from collections.abc import Callable, Sequence
-from concurrent.futures import ProcessPoolExecutor
 from fnmatch import fnmatchcase
 import json
 import os
@@ -343,6 +342,8 @@ def strip_one(job: tuple[Path, bool]) -> tuple[Path, bool, str]:
 
 
 def cmd_strip(args: argparse.Namespace) -> int:
+
+    from concurrent.futures import ProcessPoolExecutor
 
     files: list[Path] = find_files(args.paths, ".ipynb")
     jobs: list[tuple[Path, bool]] = [(p, args.dry_run) for p in files]

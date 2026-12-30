@@ -8,11 +8,7 @@ import lzma
 from pathlib import Path
 import sys
 
-import brotlicffi as brotli
 from dh import fsz, get_dirs, get_files
-import lz4.frame
-import py7zr
-import zstandard as zstd
 
 
 MAX_WORKERS = 4
@@ -47,6 +43,11 @@ def should_compress(path: Path, compressor: str) -> bool:
 
 
 def compress_in_memory(path: Path, out_path: Path, compressor: str) -> bool:
+    import brotlicffi as brotli
+    import lz4.frame
+    import py7zr
+    import zstandard as zstd
+
     try:
         with open(path, "rb") as f:
             data = f.read()
@@ -83,6 +84,11 @@ def compress_in_memory(path: Path, out_path: Path, compressor: str) -> bool:
 
 
 def compress_chunked(path: Path, out_path: Path, original_size: int, compressor: str) -> bool:
+    import brotlicffi as brotli
+    import lz4.frame
+    import py7zr
+    import zstandard as zstd
+
     try:
         if compressor == "zstd":
             cctx = zstd.ZstdCompressor(level=COMPRESSORS["zstd"]["settings"]["level"])
@@ -155,6 +161,11 @@ def compress_chunked(path: Path, out_path: Path, original_size: int, compressor:
 
 
 def decompress_file(path: Path, compressor: str) -> bool:
+    import brotlicffi as brotli
+    import lz4.frame
+    import py7zr
+    import zstandard as zstd
+
     try:
         out_path = path.with_suffix("")
         if compressor == "zstd":
@@ -211,6 +222,8 @@ def decompress_file(path: Path, compressor: str) -> bool:
 
 
 def decompress_archive(archive_path: Path, compressor: str) -> bool:
+    import py7zr
+
     try:
         if compressor == "py7zr":
             with py7zr.SevenZipFile(archive_path, "r") as archive:
@@ -227,6 +240,8 @@ def decompress_archive(archive_path: Path, compressor: str) -> bool:
 
 
 async def compress_folder_async(dir_path: Path, archive_path: str, compressor: str) -> bool:
+    import py7zr
+
     try:
         if compressor == "py7zr":
             with py7zr.SevenZipFile(f"{archive_path}{COMPRESSORS[compressor]['ext']}", "w") as archive:

@@ -18,7 +18,6 @@ from collections.abc import (
 import contextlib
 from dataclasses import dataclass
 import io
-import multiprocessing as mp
 import os
 from pathlib import Path
 import stat
@@ -26,10 +25,7 @@ import tempfile
 from typing import IO, TYPE_CHECKING, Final
 
 from dh import SKIP_DIRS, atomic_write
-from rich import filesize
 from rich.console import Console
-from rich.table import Table
-from rich.text import Text
 
 
 PROBE_BYTES: Final[int] = 8192
@@ -256,6 +252,9 @@ def render_row(
     console: Console, index: int, total: int, counter_width: int, file_path: Path, bytes_reduced: int
 ) -> None:
 
+    from rich.table import Table
+    from rich.text import Text
+
     grid = Table.grid(expand=True, padding=(0, 1))
     grid.add_column(width=counter_width, no_wrap=True)
     grid.add_column(ratio=1, no_wrap=True, overflow="ellipsis")
@@ -267,6 +266,8 @@ def render_row(
 
 
 def format_freed_space(total_bytes: int) -> str:
+
+    from rich import filesize
 
     if total_bytes < 1000:
         unit = "byte" if total_bytes == 1 else "bytes"
@@ -288,6 +289,8 @@ def deduplicate_inputs(paths: Sequence[Path]) -> tuple[Path, ...]:
 
 def parse_args(argv: Sequence[str] | None = None) -> CliConfig:
 
+    import multiprocessing as mp
+
     parser = argparse.ArgumentParser(description="Remove #-style comments from files in-place.")
     parser.add_argument("files", nargs="*", type=Path, default=[Path()])
     parser.add_argument("-j", "--jobs", type=int, default=max(1, mp.cpu_count()))
@@ -296,6 +299,9 @@ def parse_args(argv: Sequence[str] | None = None) -> CliConfig:
 
 
 def main(argv: Sequence[str] | None = None) -> int:
+
+    import multiprocessing as mp
+    from rich.text import Text
 
     config = parse_args(argv)
     console = Console()

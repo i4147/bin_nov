@@ -28,7 +28,6 @@ from typing import TYPE_CHECKING, Generator
 
 from dh import fsz
 from rich.console import Console
-from rich.status import Status
 
 
 console = Console()
@@ -119,6 +118,8 @@ def print_results(items: list[tuple[int, Path]], total_bytes: int, elapsed_time:
 
 
 def main() -> None:
+
+    from rich.status import Status
 
     args = build_args()
     root_dir: Path = args.dir.resolve()

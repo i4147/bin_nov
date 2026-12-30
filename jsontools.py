@@ -68,7 +68,6 @@ import sys
 from typing import TYPE_CHECKING, Any, Iterator, Optional, Sequence
 
 from dh import MAX_WORKERS, atomic_write
-import pandas as pd
 
 
 _RGLIB_SKIP_DIRS = {
@@ -646,6 +645,8 @@ def cmd_sortdict(args: argparse.Namespace) -> int:
 
 
 def cmd_ss2json(args: argparse.Namespace) -> int:
+
+    import pandas as pd
 
     src = Path(args.csv)
     df = pd.read_csv(str(src))

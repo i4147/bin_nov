@@ -25,7 +25,6 @@ from __future__ import annotations
 import argparse
 import bisect
 from collections.abc import Generator, Iterator
-from concurrent.futures import ProcessPoolExecutor, as_completed
 from dataclasses import dataclass, field
 import fnmatch
 import json
@@ -886,6 +885,8 @@ def _run_files_mode(args: argparse.Namespace, cwd: Path) -> int:
 def _search_quiet(
     files: list[Path], cwd: Path, regex_pattern: str | None, fixed: str, args: argparse.Namespace
 ) -> bool:
+    from concurrent.futures import ProcessPoolExecutor, as_completed
+
     jobs = [
         {
             "path": str(p),
@@ -923,6 +924,8 @@ def _search_quiet(
 
 
 def main(argv: list[str] | None = None) -> int:
+    from concurrent.futures import ProcessPoolExecutor, as_completed
+
     cwd = Path.cwd()
     args = build_argparser().parse_args(argv)
 

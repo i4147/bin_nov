@@ -17,13 +17,9 @@ from __future__ import annotations
 import argparse
 from collections.abc import Sequence
 from fnmatch import fnmatchcase
-from multiprocessing.pool import AsyncResult, Pool
 import os
 from pathlib import Path
 from typing import Final, TypeAlias
-
-from loguru import logger
-from pypdf import PdfReader, PdfWriter  # type: ignore[import-untyped]
 
 
 _RGLIB_SKIP_DIRS = {
@@ -96,6 +92,8 @@ SplitResult: TypeAlias = tuple[Path, int]
 
 
 def split_pdf_by_page(pdf_path: Path, output_dir: Path) -> int:
+    from pypdf import PdfReader, PdfWriter  # type: ignore[import-untyped]
+
     reader = PdfReader(pdf_path)
     stem = pdf_path.stem
     total_pages = len(reader.pages)
@@ -113,6 +111,8 @@ def split_pdf_by_page(pdf_path: Path, output_dir: Path) -> int:
 
 
 def extract_text_by_page(pdf_path: Path, output_dir: Path) -> int:
+    from pypdf import PdfReader
+
     reader = PdfReader(pdf_path)
     stem = pdf_path.stem
     total_pages = len(reader.pages)
@@ -128,6 +128,8 @@ def extract_text_by_page(pdf_path: Path, output_dir: Path) -> int:
 
 
 def _process_pdf(task: SplitTask) -> SplitResult:
+    from loguru import logger
+
     pdf_path, output_dir, text_mode = task
     try:
         if text_mode:
@@ -145,6 +147,8 @@ def _process_pdf_tuple(item: tuple[SplitTask]) -> SplitResult:
 
 
 def _run_pool(tasks: Sequence[SplitTask], method: str) -> list[SplitResult]:
+    from multiprocessing.pool import AsyncResult, Pool
+
     with Pool(processes=POOL_WORKERS) as pool:
         if method == "map":
             return pool.map(_process_pdf_tuple, [(task,) for task in tasks])
@@ -177,6 +181,8 @@ def collect_pdfs(input_paths: Sequence[str]) -> list[Path]:
 
 
 def process_pdfs(input_paths: Sequence[str] | None, output_dir: Path | None, pool_method: str, text_mode: bool) -> int:
+    from loguru import logger
+
     if output_dir is None:
         output_dir = Path.cwd() / DEFAULT_OUTPUT_DIR
     output_dir.mkdir(parents=True, exist_ok=True)

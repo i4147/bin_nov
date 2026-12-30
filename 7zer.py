@@ -4,12 +4,9 @@ import multiprocessing as mp
 from pathlib import Path
 import shutil
 import sys
-import tarfile
 from typing import TYPE_CHECKING
 
 from dh import fsz, gsz
-from loguru import logger
-import py7zr
 
 
 if TYPE_CHECKING:
@@ -20,6 +17,8 @@ PY7ZR_PRESET = 9
 
 
 def setup_logging() -> None:
+    from loguru import logger
+
     logger.remove()
     logger.add(
         LOG_FILE, level="INFO", format="{time:YYYY-MM-DD HH:mm:ss,SSS} [{level}] {process} {message}", encoding="utf-8"
@@ -51,6 +50,8 @@ def iter_top_level_files(root: Path) -> Iterable[Path]:
 
 
 def safe_remove(path: Path) -> None:
+    from loguru import logger
+
     try:
         if path.is_dir():
             shutil.rmtree(path)
@@ -61,6 +62,10 @@ def safe_remove(path: Path) -> None:
 
 
 def compress_dir_to_tar_then_7z(dir_path: str) -> tuple[str, bool, str]:
+    import tarfile
+    from loguru import logger
+    import py7zr
+
     src = Path(dir_path)
     tar_path = src.with_suffix(".tar")
     out_path = src.with_suffix(".tar.7z")
@@ -89,6 +94,9 @@ def compress_dir_to_tar_then_7z(dir_path: str) -> tuple[str, bool, str]:
 
 
 def compress_file_to_7z(path: str) -> tuple[str, bool, str]:
+    from loguru import logger
+    import py7zr
+
     src = Path(path)
     out_path = src.with_suffix(src.suffix + ".7z") if src.suffix else src.with_name(src.name + ".7z")
     try:
@@ -111,6 +119,8 @@ def compress_file_to_7z(path: str) -> tuple[str, bool, str]:
 
 
 def main() -> None:
+    from loguru import logger
+
     setup_logging()
     logger.info("Starting compression in {}", ROOT)
     dirs = list(iter_top_level_dirs(ROOT))

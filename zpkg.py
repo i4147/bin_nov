@@ -7,7 +7,6 @@ from pathlib import Path
 import shutil
 import site
 import sys
-import zipfile
 
 
 def get_user_site_packages():
@@ -65,6 +64,8 @@ def create_loader_stub(pkg_name, site_packages):
 
 
 def process_package(pkg_name, site_packages):
+    import zipfile
+
     pkg_dir = site_packages / pkg_name
     if not pkg_dir.is_dir() or pkg_name.endswith((".dist-info", ".egg-info", "__pycache__")):
         return False

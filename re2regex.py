@@ -16,13 +16,10 @@ from __future__ import annotations
 import argparse
 from collections.abc import Sequence
 from fnmatch import fnmatchcase
-from multiprocessing.pool import AsyncResult, Pool
 import os
 from pathlib import Path
 import re
 from typing import Final, TypeAlias
-
-from loguru import logger
 
 
 _RGLIB_SKIP_DIRS = {
@@ -134,6 +131,8 @@ def _update_file_tuple(task: UpdateTask) -> FileResult:
 
 
 def _run_pool(tasks: Sequence[UpdateTask], method: str) -> list[FileResult]:
+    from multiprocessing.pool import AsyncResult, Pool
+
     with Pool(processes=POOL_WORKERS) as pool:
         if method == "map":
             return pool.map(_update_file_tuple, tasks)
@@ -163,6 +162,8 @@ def parse_args() -> argparse.Namespace:
 
 
 def main() -> int:
+    from loguru import logger
+
     args: argparse.Namespace = parse_args()
     reverse: bool = bool(args.reverse)
     pool_method: str = args.pool_method

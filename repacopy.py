@@ -28,9 +28,6 @@ import site
 import sys
 from typing import TYPE_CHECKING
 
-from loguru import logger
-from packaging.tags import sys_tags
-
 
 _RGLIB_SKIP_DIRS = {
     ".git",
@@ -101,6 +98,8 @@ class PackageRepacker:
 
     def find_site_packages_dirs(self) -> list[Path]:
 
+        from loguru import logger
+
         site_packages_dirs = []
         search_paths = [Path.cwd()]
         venv_patterns = [".venv", "venv", "env", "virtualenv"]
@@ -139,6 +138,8 @@ class PackageRepacker:
 
     def get_package_info_from_dist_info(self, dist_info_dir: Path) -> dict:
 
+        from loguru import logger
+
         metadata = {
             "name": dist_info_dir.name.split("-")[0],
             "version": None,
@@ -175,6 +176,9 @@ class PackageRepacker:
         original_dist_info_dir: Path,
         is_pure_python: bool,
     ) -> Path | None:
+
+        from loguru import logger
+        from packaging.tags import sys_tags
 
         version = metadata["version"] or "0.0.0"
         if is_pure_python:
@@ -242,6 +246,8 @@ class PackageRepacker:
 
     def copy_package_files(self, dist_info_dir: Path, site_packages_path: Path, output_dir: Path) -> bool:
 
+        from loguru import logger
+
         try:
             record_file = dist_info_dir / "RECORD"
             if not record_file.exists():
@@ -305,6 +311,8 @@ class PackageRepacker:
 
 
 def main() -> int:
+
+    from loguru import logger
 
     parser = argparse.ArgumentParser(description="Automatically find and copy Python packages to a wheel structure")
     parser.add_argument("--output", "-o", default="~/tmp/repack", help="Output directory (default: ~/tmp/repack)")

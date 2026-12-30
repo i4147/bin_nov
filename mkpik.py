@@ -25,7 +25,6 @@ Command-line script:
 
 from __future__ import annotations
 import argparse
-from concurrent.futures import ProcessPoolExecutor
 from fnmatch import fnmatchcase
 import os
 from pathlib import Path
@@ -130,6 +129,8 @@ def compile_single_file(file_path: Path, optimize: int = 0, legacy: bool = False
 
 def cmd_compile(args: argparse.Namespace) -> None:
 
+    from concurrent.futures import ProcessPoolExecutor
+
     os.environ["PYTHONPYCACHEPREFIX"] = args.pycache_prefix
     sys.pycache_prefix = args.pycache_prefix
     targets = [Path(p) for p in args.targets]
@@ -151,6 +152,8 @@ def cmd_compile(args: argparse.Namespace) -> None:
 
 
 def cmd_measure(args: argparse.Namespace) -> None:
+
+    from concurrent.futures import ProcessPoolExecutor
 
     cwd = Path.cwd()
     initial_size = gsz(cwd)

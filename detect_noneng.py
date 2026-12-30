@@ -22,7 +22,6 @@ Command-line script:
 
 from __future__ import annotations
 import argparse
-from concurrent.futures import as_completed
 from pathlib import Path
 import re
 import shutil
@@ -30,16 +29,6 @@ import sys
 from typing import TYPE_CHECKING
 
 from dh import SKIP_DIRS
-from rich.console import Console
-from rich.progress import (
-    BarColumn,
-    MofNCompleteColumn,
-    Progress,
-    SpinnerColumn,
-    TextColumn,
-    TimeElapsedColumn,
-    TimeRemainingColumn,
-)
 
 
 if sys.version_info >= (3, 14):
@@ -134,6 +123,18 @@ def _unique_dest(dest_dir: Path, name: str) -> Path:
 
 
 def main() -> int:
+
+    from concurrent.futures import as_completed
+    from rich.console import Console
+    from rich.progress import (
+        BarColumn,
+        MofNCompleteColumn,
+        Progress,
+        SpinnerColumn,
+        TextColumn,
+        TimeElapsedColumn,
+        TimeRemainingColumn,
+    )
 
     parser = argparse.ArgumentParser(
         description="Recursively detect Chinese/Persian/Japanese/Korean text in files. Dry run by default."

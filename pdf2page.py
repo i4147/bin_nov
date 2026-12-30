@@ -54,20 +54,11 @@ process -w 8 <pdf|dir...>
 
 from __future__ import annotations
 import argparse
-from concurrent.futures import ProcessPoolExecutor, ThreadPoolExecutor, as_completed
 from fnmatch import fnmatchcase
 import os
 from pathlib import Path
 import sys
 from typing import Dict, List, Sequence, Tuple
-
-import fitz
-from pdfminer.high_level import extract_text
-from pdfminer.layout import LAParams
-from pdfminer.pdfpage import PDFPage
-import pdfplumber
-from pypdf import PdfReader
-import PyPDF2
 
 
 _RGLIB_SKIP_DIRS = {
@@ -132,6 +123,8 @@ def rglob(root, pattern="*", skip_dirs=None):
 
 def _extract_plumber(pdf_path: str, page_indices: Sequence[int], opts: dict) -> list[tuple[int, str]]:
 
+    import pdfplumber
+
     out: list[tuple[int, str]] = []
     with pdfplumber.open(pdf_path) as pdf:
         for idx in page_indices:
@@ -145,6 +138,8 @@ def _extract_plumber(pdf_path: str, page_indices: Sequence[int], opts: dict) -> 
 
 
 def _extract_fitz(pdf_path: str, page_indices: Sequence[int], opts: dict) -> list[tuple[int, str]]:
+
+    import fitz
 
     sort = bool(opts.get("sort", False))
     out: list[tuple[int, str]] = []
@@ -165,6 +160,8 @@ def _extract_fitz(pdf_path: str, page_indices: Sequence[int], opts: dict) -> lis
 
 def _extract_pypdf(pdf_path: str, page_indices: Sequence[int], opts: dict) -> list[tuple[int, str]]:
 
+    from pypdf import PdfReader
+
     out: list[tuple[int, str]] = []
     with open(pdf_path, "rb") as fh:
         reader = PdfReader(fh)
@@ -180,6 +177,8 @@ def _extract_pypdf(pdf_path: str, page_indices: Sequence[int], opts: dict) -> li
 
 def _extract_pypdf2(pdf_path: str, page_indices: Sequence[int], opts: dict) -> list[tuple[int, str]]:
 
+    import PyPDF2
+
     out: list[tuple[int, str]] = []
     with open(pdf_path, "rb") as fh:
         reader = PyPDF2.PdfReader(fh)
@@ -194,6 +193,9 @@ def _extract_pypdf2(pdf_path: str, page_indices: Sequence[int], opts: dict) -> l
 
 
 def _extract_pdfminer(pdf_path: str, page_indices: Sequence[int], opts: dict) -> list[tuple[int, str]]:
+
+    from pdfminer.high_level import extract_text
+    from pdfminer.layout import LAParams
 
     laparams = None
     if not opts.get("no_laparams", False):
@@ -235,6 +237,12 @@ def _extract_chunk(pdf_path: str, page_indices: Sequence[int], backend: str, opt
 
 
 def _page_count(pdf_path: str, backend: str, password: str = "") -> int:
+    import fitz
+    from pdfminer.pdfpage import PDFPage
+    import pdfplumber
+    from pypdf import PdfReader
+    import PyPDF2
+
     if backend == "plumber":
         with pdfplumber.open(pdf_path) as pdf:
             return len(pdf.pages)
@@ -317,6 +325,8 @@ def _build_opts(args: argparse.Namespace) -> dict:
 
 
 def process_pdf(pdf: Path, args: argparse.Namespace) -> int:
+
+    from concurrent.futures import ProcessPoolExecutor, ThreadPoolExecutor, as_completed
 
     try:
         total = _page_count(str(pdf), args.backend, args.password or "")

@@ -29,10 +29,6 @@ import subprocess
 import sys
 from typing import TYPE_CHECKING, Any, Sequence
 
-import dulwich
-import git as gitpy
-import pygit2
-
 
 def run(
     cmd: str | Sequence[str | Path], cwd: str | Path | None = None, capture: bool = False, check: bool = True
@@ -212,6 +208,10 @@ class SubprocessBackend(Backend):
 
 class GenericBackend(Backend):
     def __init__(self, name: str, repo_path: str | Path = ".") -> None:
+
+        import dulwich
+        import git as gitpy
+        import pygit2
 
         super().__init__(repo_path)
         self.name = name

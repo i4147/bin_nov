@@ -2,13 +2,11 @@
 from __future__ import annotations
 import argparse
 from fnmatch import fnmatchcase
-from multiprocessing import cpu_count
 import os
 from pathlib import Path
 import re
 import sys
 
-from bs4 import BeautifulSoup
 from html_to_markdown import Options, convert
 
 
@@ -73,6 +71,8 @@ def rglob(root, pattern="*", skip_dirs=None):
 
 
 def clean_html(html_content: str) -> str:
+    from bs4 import BeautifulSoup
+
     soup = BeautifulSoup(html_content, "html.parser")
     for script in soup.find_all("script"):
         script.decompose()
@@ -129,6 +129,8 @@ def process_file_wrapper(args: tuple) -> tuple[Path, bool]:
 
 
 def main() -> None:
+    from multiprocessing import cpu_count
+
     parser = argparse.ArgumentParser(
         description="Enhanced HTML to Markdown converter with better HTML5/JS/form handling",
         formatter_class=argparse.RawDescriptionHelpFormatter,

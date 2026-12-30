@@ -3,10 +3,10 @@ from __future__ import annotations
 import os
 import sys
 
-import whisper
-
 
 def m4a_to_text_whisper(input_file, output_file="out.txt"):
+    import whisper
+
     if not os.path.exists(input_file):
         print(f"Error: Input file '{input_file}' not found.")
         sys.exit(1)

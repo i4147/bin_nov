@@ -2,15 +2,14 @@
 from __future__ import annotations
 from datetime import datetime
 import sys
-import xml.etree.ElementTree as ET
-
-import requests
 
 
 PYPI_RSS_URL = "https://pypi.org/rss/packages.xml"
 
 
 def fetch_rss_feed(url: str) -> str | None:
+    import requests
+
     try:
         response = requests.get(url, timeout=55)
         response.raise_for_status()
@@ -21,6 +20,8 @@ def fetch_rss_feed(url: str) -> str | None:
 
 
 def parse_rss_feed(xml_content: str) -> list[dict[str, str]]:
+    import xml.etree.ElementTree as ET
+
     packages = []
     try:
         root = ET.fromstring(xml_content)

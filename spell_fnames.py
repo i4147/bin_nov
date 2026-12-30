@@ -7,8 +7,6 @@ from pathlib import Path
 import re
 import sys
 
-import hunspell
-
 
 _RGLIB_SKIP_DIRS = {
     ".git",
@@ -85,6 +83,8 @@ CAMEL_SPLIT_RE = re.compile(r"(?<=[a-z])(?=[A-Z])")
 
 
 def load_spellchecker():
+    import hunspell
+
     for dic, aff in DICT_PATHS:
         if Path(dic).exists() and Path(aff).exists():
             return hunspell.HunSpell(dic, aff)

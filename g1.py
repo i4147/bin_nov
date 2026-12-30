@@ -13,14 +13,10 @@ import re
 import shutil
 import subprocess
 import sys
-import tarfile
 
 from dulwich import porcelain
 import git
-from github import Github
 import pygit2
-import requests
-from tqdm import tqdm
 
 
 # ---------- optional backends (imported lazily) ----------
@@ -40,6 +36,8 @@ def _import_gitpython():
 
 
 def _import_pygithub():
+
+    from github import Github
 
     return Github
 
@@ -65,6 +63,8 @@ def api_url_for(repo: str) -> str:
 
 def get_repo_size(repo_url: str, token: str | None = None) -> float:
     """Repository size in MB via GitHub API."""
+    import requests
+
     headers = {"Authorization": f"token {token}"} if token else {}
     try:
         r = requests.get(api_url_for(repo_url), headers=headers, timeout=10)
@@ -76,6 +76,8 @@ def get_repo_size(repo_url: str, token: str | None = None) -> float:
 
 
 def default_branch(repo_url: str, token: str | None = None) -> str | None:
+    import requests
+
     headers = {"Authorization": f"token {token}"} if token else {}
     try:
         r = requests.get(api_url_for(repo_url), headers=headers, timeout=10)
@@ -90,6 +92,8 @@ def default_branch(repo_url: str, token: str | None = None) -> str | None:
 
 def stream_progress(process) -> None:
     """Parse git --progress output into a tqdm bar."""
+    from tqdm import tqdm
+
     bar = None
     for line in process.stderr:
         line = line.strip()
@@ -153,6 +157,8 @@ def clone_gitpython(repo, branch, dest, depth, extra):
 
 def clone_pygithub(repo, branch, dest, depth, extra):
     """PyGitHub cannot clone; it downloads a zip archive instead."""
+    import tarfile
+
     gh = _import_pygithub()(os.environ["GITHUB_TOKEN"]) if os.environ.get("GITHUB_TOKEN") else _import_pygithub__()
     gh_repo = gh.get_repo(api_url_for(repo).split("repos/")[-1])
     print("[INFO] PyGitHub backend downloads a tarball (not a git clone).")

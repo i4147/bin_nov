@@ -5,10 +5,11 @@ from pathlib import Path
 import shutil
 import subprocess
 import sys
-import zipfile
 
 
 def is_empty_wheel(wheel_path: Path) -> bool:
+    import zipfile
+
     try:
         with zipfile.ZipFile(wheel_path, "r") as zip_ref:
             all_files = zip_ref.namelist()

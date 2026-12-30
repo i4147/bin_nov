@@ -32,7 +32,6 @@ subcommand is run.
 
 from __future__ import annotations
 import argparse
-from concurrent.futures import ThreadPoolExecutor, as_completed
 import hashlib
 import io
 import json
@@ -370,6 +369,8 @@ def _download_wheel_worker(pkg: str, out_dir: Path, python_version: str) -> tupl
 
 
 def cmd_wheels(args: argparse.Namespace) -> int:
+    from concurrent.futures import ThreadPoolExecutor, as_completed
+
     out_dir = Path(args.output).resolve()
     out_dir.mkdir(parents=True, exist_ok=True)
     print(f"📁 Saving wheels to: {out_dir}\n")

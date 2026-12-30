@@ -13,12 +13,9 @@ if file contents differ.
 
 import argparse
 from collections import defaultdict
-from multiprocessing import Pool
 import os
 from pathlib import Path
 import sys
-
-import xxhash
 
 
 NUM_WORKERS = 8
@@ -28,6 +25,8 @@ MAX_DEPTH = 64
 
 
 def _file_hash(path: Path) -> str:
+    import xxhash
+
     h = xxhash.xxh64()
     with open(path, "rb") as f:
         for chunk in iter(lambda: f.read(HASH_CHUNK_SIZE), b""):
@@ -91,6 +90,8 @@ def _collect_subdirs(root: Path):
 
 
 def folder_signature(args):
+    import xxhash
+
     path_str, mode = args
     root = Path(path_str).resolve()
 
@@ -173,6 +174,8 @@ def parse_args():
 
 
 def main():
+    from multiprocessing import Pool
+
     args = parse_args()
     mode = "structure" if args.structure else "content"
 

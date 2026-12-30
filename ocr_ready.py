@@ -12,15 +12,12 @@ docstrings throughout.
 
 from __future__ import annotations
 from fnmatch import fnmatchcase
-import multiprocessing
 import os
 from pathlib import Path
 import sys
 from typing import Any, Union
 
-from loguru import logger
 import numpy as np
-import pytesseract
 
 
 _RGLIB_SKIP_DIRS = {
@@ -164,6 +161,8 @@ def save_processed_image(img: ImageType, img_path: Path) -> None:
 
 
 def process_single_image(image_path: Path) -> dict[str, Any]:
+    import pytesseract
+
     result: dict[str, Any] = {
         "path": str(image_path),
         "success": False,
@@ -197,6 +196,9 @@ def get_image_files() -> list[Path]:
 
 
 def process() -> None:
+    import multiprocessing
+    from loguru import logger
+
     if not HAS_CV2:
         logger.warning("OpenCV not found, using Pillow as fallback (limited functionality)")
 
@@ -254,6 +256,8 @@ def process() -> None:
 
 
 def main() -> None:
+    from loguru import logger
+
     logger.warning("⚠️  WARNING: This script will MODIFY original image files in-place!")
     logger.warning("⚠️  NO BACKUPS will be created.")
     logger.warning("⚠️  CTRL+C to cancel, ENTER to continue...")

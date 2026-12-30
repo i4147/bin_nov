@@ -25,8 +25,6 @@ import urllib.request
 from dh import atomic_write
 from loguru import logger
 from rich.console import Console
-from rich.panel import Panel
-from rich.table import Table
 
 
 __version__: str = "1.0.0"
@@ -268,6 +266,8 @@ def _fail(msg: str, exc: Optional[Exception] = None) -> NoReturn:
 
 def _cmd_create(args: argparse.Namespace) -> int:
 
+    from rich.panel import Panel
+
     client = _build_client(args.token, args.env_file, args.username)
     try:
         data = client.create(args.name, args.description, args.private, args.auto_init)
@@ -286,6 +286,8 @@ def _cmd_create(args: argparse.Namespace) -> int:
 
 
 def _cmd_push(args: argparse.Namespace) -> int:
+
+    from rich.panel import Panel
 
     name: Optional[str] = args.name
     branch: str = args.branch
@@ -408,6 +410,8 @@ def _cmd_push(args: argparse.Namespace) -> int:
 
 def _cmd_status(args: argparse.Namespace) -> int:
 
+    from rich.table import Table
+
     cwd = Path.cwd()
     table = Table(title="Repository status")
     table.add_column("Key", style="cyan")
@@ -427,6 +431,8 @@ def _cmd_status(args: argparse.Namespace) -> int:
 
 
 def _cmd_config(args: argparse.Namespace) -> int:
+
+    from rich.table import Table
 
     env_file: Path = args.env_file
     git_bin = shutil.which("git")

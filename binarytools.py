@@ -38,7 +38,6 @@ strip subcommand
 
 from __future__ import annotations
 import argparse
-import concurrent.futures as _futures
 import ctypes
 import os
 from pathlib import Path
@@ -47,8 +46,6 @@ import subprocess
 import sys
 import time
 from typing import Iterable, Iterator, Optional, Sequence, Tuple
-
-from loguru import logger
 
 
 SKIP_DIR_NAMES = {
@@ -160,6 +157,8 @@ def is_shebang_script(path: Path) -> bool:
 
 
 def setup_logger(log_path: Path, verbose: bool = False) -> None:
+    from loguru import logger
+
     log_path.parent.mkdir(parents=True, exist_ok=True)
     logger.remove()
     logger.add(
@@ -286,6 +285,8 @@ def _collect_testable_executables(root: Path) -> list[Path]:
 
 
 def cmd_sanity(args: argparse.Namespace) -> int:
+    import concurrent.futures as _futures
+
     root = Path(args.directory).resolve()
     err_dir = Path(args.err_dir)
     if not err_dir.is_absolute():
@@ -374,6 +375,8 @@ def _collect_so_files(inputs: Sequence[str]) -> list[Path]:
 
 
 def cmd_verify_so(args: argparse.Namespace) -> int:
+    from loguru import logger
+
     log_path = Path(args.log_file).expanduser()
     setup_logger(log_path, verbose=args.verbose)
 

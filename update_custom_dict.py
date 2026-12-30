@@ -22,20 +22,12 @@ import argparse
 from collections import Counter
 import contextlib
 import json
-import multiprocessing as mp
 import os
 from pathlib import Path
 import re
 from typing import TYPE_CHECKING, Any, Callable, Iterable, Iterator, Sequence
 
-import blingfire
 from dh import BINARY_EXT, SKIP_DIRS, atomic_write
-import nltk
-from nltk.tokenize import word_tokenize
-import pyonmttok
-from sacremoses import MosesTokenizer
-import spacy
-from spellchecker import SpellChecker
 
 
 CWD = Path.cwd()
@@ -47,6 +39,8 @@ _TOKENIZER: Any = None
 
 
 def _ensure_punkt() -> None:
+
+    import nltk
 
     for res in ("tokenizers/punkt", "tokenizers/punkt_tab"):
         try:
@@ -66,6 +60,8 @@ def _make_regex() -> Callable[..., Any]:
 
 def _make_nltk() -> Callable[..., Any]:
 
+    from nltk.tokenize import word_tokenize
+
     _ensure_punkt()
 
     def tok(text: str) -> list[str]:
@@ -79,6 +75,8 @@ def _make_nltk() -> Callable[..., Any]:
 
 def _make_blingfire() -> Callable[..., Any]:
 
+    import blingfire
+
     def tok(text: str) -> list[str]:
         try:
             raw = blingfire.text_to_words(text)
@@ -90,6 +88,8 @@ def _make_blingfire() -> Callable[..., Any]:
 
 
 def _make_sacremoses() -> Callable[..., Any]:
+
+    from sacremoses import MosesTokenizer
 
     mt = MosesTokenizer(lang="en")
 
@@ -104,6 +104,8 @@ def _make_sacremoses() -> Callable[..., Any]:
 
 
 def _make_spacy() -> Callable[..., Any]:
+
+    import spacy
 
     try:
         nlp = spacy.load("en_core_web_sm", disable=["ner", "parser", "lemmatizer", "tagger", "attribute_ruler"])
@@ -121,6 +123,8 @@ def _make_spacy() -> Callable[..., Any]:
 
 
 def _make_pyonmttok() -> Callable[..., Any]:
+
+    import pyonmttok
 
     tokenizer = pyonmttok.Tokenizer("conservative", joiner_annotate=False)
 
@@ -204,6 +208,9 @@ def write_json_stream(path: Path, pairs: Sequence[tuple[str, int]]) -> None:
 
 
 def main() -> None:
+
+    import multiprocessing as mp
+    from spellchecker import SpellChecker
 
     parser = argparse.ArgumentParser()
     parser.add_argument("-t", "--tokenizer", choices=tuple(TOKENIZER_FACTORIES), default="nltk")

@@ -1,6 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
 from __future__ import annotations
-from multiprocessing import Pool, cpu_count
 from pathlib import Path
 import subprocess
 import sys
@@ -58,6 +57,8 @@ def print_result(result: tuple[Path, bool, str | None]) -> None:
 
 
 def main():
+    from multiprocessing import Pool, cpu_count
+
     root_dir = Path.cwd()
     print(f"Scanning for git repositories in: {root_dir}\n")
     repos = find_git_repos(root_dir)

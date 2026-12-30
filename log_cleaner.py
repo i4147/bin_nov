@@ -8,7 +8,6 @@ Clean terminal transcripts/logs and shell histories; trim audio tails. Analysis 
 from __future__ import annotations
 import argparse
 from collections.abc import Sequence
-from concurrent.futures import ProcessPoolExecutor
 from fnmatch import fnmatchcase
 import os
 from pathlib import Path
@@ -19,7 +18,6 @@ import sys
 from typing import TYPE_CHECKING, Any
 
 from dh import atomic_write
-from moviepy import AudioFileClip
 
 
 _RGLIB_SKIP_DIRS = {
@@ -157,6 +155,8 @@ def cmd_transcript(args: argparse.Namespace) -> int:
 def cmd_logs(args: argparse.Namespace) -> int:
     """Literal-clean every ``*.log`` under a root."""
 
+    from concurrent.futures import ProcessPoolExecutor
+
     files: list[Path] = sorted(rglob(args.root, "*.log")) if args.root.is_dir() else [args.root]
     if not files:
         print("No .log files found.")
@@ -240,6 +240,8 @@ def cmd_mc_import(args: argparse.Namespace) -> int:
 
 def cmd_trim_audio(args: argparse.Namespace) -> int:
     """Keep only the last N minutes of an audio file."""
+
+    from moviepy import AudioFileClip
 
     output: Path = args.output or Path(f"last_{args.minutes:g}_minutes.mp3")
     seconds: float = args.minutes * 60

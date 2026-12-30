@@ -30,7 +30,6 @@ import argparse
 import ast
 from dataclasses import dataclass
 from fnmatch import fnmatchcase
-import multiprocessing as mp
 import os
 from pathlib import Path
 import sys
@@ -432,6 +431,8 @@ def _discover_python_files(paths: Sequence[str]) -> list[Path]:
 
 
 def _parallel_map(files: list[Path], cfg: StripConfig, write: bool, workers: int) -> list[FileResult]:
+    import multiprocessing as mp
+
     if workers <= 1 or len(files) <= 1:
         return [_process_file(f, cfg, write) for f in files]
 

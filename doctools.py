@@ -29,7 +29,6 @@ info (external binary) -- info-to-md docutils (pip) -- rst-to-html
 
 from __future__ import annotations
 import argparse
-from concurrent.futures import ProcessPoolExecutor, ThreadPoolExecutor
 from fnmatch import fnmatchcase
 import hashlib
 import json
@@ -40,11 +39,6 @@ import shutil
 import subprocess
 import sys
 from typing import Iterable, List, Optional, Sequence, Tuple
-
-from bs4 import BeautifulSoup
-import markdown
-import mobi
-from pptx import Presentation
 
 
 _RGLIB_SKIP_DIRS = {
@@ -193,6 +187,8 @@ def _convert_one_info(src: Path) -> Optional[Path]:
 
 
 def cmd_info_to_md(args: argparse.Namespace) -> int:
+    from concurrent.futures import ProcessPoolExecutor
+
     root = Path(args.directory).resolve()
     if not root.is_dir():
         err(f"Not a directory: {root}")
@@ -341,6 +337,8 @@ def cmd_man_to_md(args: argparse.Namespace) -> int:
 
 def _apply_tailwind_classes(html: str) -> str:
 
+    from bs4 import BeautifulSoup
+
     soup = BeautifulSoup(html, "html.parser")
     class_map = {
         "h1": "text-4xl font-bold mt-4 mb-2",
@@ -391,6 +389,8 @@ _HTML_TEMPLATE = """\
 
 
 def cmd_md_to_html(args: argparse.Namespace) -> int:
+    import markdown
+
     try:
         pass
     except ImportError:
@@ -515,6 +515,8 @@ def _convert_one_to_html(args_tuple: tuple[Path, Optional[str]]) -> tuple[Path, 
 
 
 def cmd_rst_to_html(args: argparse.Namespace) -> int:
+    from concurrent.futures import ProcessPoolExecutor
+
     root = Path(args.directory).resolve()
     if not root.is_dir():
         err(f"Not a directory: {root}")
@@ -567,6 +569,8 @@ def cmd_rst_to_html(args: argparse.Namespace) -> int:
 
 
 def cmd_mobi_to_html(args: argparse.Namespace) -> int:
+    import mobi
+
     try:
         pass
     except ImportError:
@@ -605,6 +609,8 @@ def cmd_mobi_to_html(args: argparse.Namespace) -> int:
 
 
 def cmd_pptx_to_txt(args: argparse.Namespace) -> int:
+    from pptx import Presentation
+
     try:
         pass
     except ImportError:

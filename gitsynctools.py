@@ -30,9 +30,7 @@ import subprocess
 import sys
 from typing import Optional, Sequence
 
-from dotenv import load_dotenv
 from git import GitCommandError, InvalidGitRepositoryError, Repo
-from github import Github, GithubException
 
 
 _RGLIB_SKIP_DIRS = {
@@ -96,6 +94,8 @@ def rglob(root, pattern="*", skip_dirs=None):
 
 
 def load_env() -> None:
+    from dotenv import load_dotenv
+
     path = Path.home() / ".env"
     if path.exists():
         load_dotenv(path)
@@ -251,6 +251,8 @@ def build_token_url(url: str, username: str, token: str, fmt: str) -> str:
 
 
 def github_login(token: str, override: Optional[str]) -> str:
+    from github import Github
+
     if override:
         return override
     return Github(token).get_user().login
@@ -259,6 +261,8 @@ def github_login(token: str, override: Optional[str]) -> str:
 def create_repo(
     token: str, name: str, description: Optional[str], private: bool, auto_init: bool, reuse_existing: bool
 ) -> str:
+    from github import Github, GithubException
+
     gh = Github(token)
     user = gh.get_user()
     if reuse_existing:
@@ -274,6 +278,8 @@ def create_repo(
 
 
 def fork_repo(token: str, owner: str, name: str) -> str:
+    from github import Github, GithubException
+
     gh = Github(token)
     user = gh.get_user()
     try:

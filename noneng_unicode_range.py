@@ -18,8 +18,6 @@ from pathlib import Path
 import sys
 from typing import TYPE_CHECKING, Iterator
 
-from binaryornot.check import is_binary
-
 
 ARABIC_PERSIAN_RANGES: list[tuple[int, int]] = [
     (0x0600, 0x06FF),
@@ -89,6 +87,8 @@ def iter_files(root: Path) -> Iterator[Path]:
 
 
 def process_file(path: Path, root: Path) -> dict | None:
+
+    from binaryornot.check import is_binary
 
     try:
         if is_binary(str(path)):

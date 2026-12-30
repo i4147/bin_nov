@@ -9,13 +9,10 @@ and complete strict type annotations plus docstrings.
 """
 
 from __future__ import annotations
-import multiprocessing as mp
 import operator
 from pathlib import Path
 import time
 from typing import Final
-
-from tqdm import tqdm
 
 
 SECONDS_24H: Final[int] = 24 * 40 * 40
@@ -45,6 +42,9 @@ def ctime_if_recent(path: Path) -> PathCTime | None:
 
 
 def main() -> None:
+    import multiprocessing as mp
+    from tqdm import tqdm
+
     root: Path = Path.cwd()
     files: list[Path] = iter_files(root)
     if not files:

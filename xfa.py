@@ -4,7 +4,6 @@ import argparse
 from collections import Counter
 from fnmatch import fnmatchcase
 from functools import partial
-from multiprocessing import Pool, cpu_count
 import os
 from pathlib import Path
 import re
@@ -14,7 +13,6 @@ from typing import TYPE_CHECKING, Any, Generator, Optional
 from dh import MAX_WORKERS, TEXT_EXT
 from loguru import logger
 import nltk
-from nltk.probability import FreqDist
 from persian_tokenizer import PersianTokenizer
 
 
@@ -193,6 +191,8 @@ def collect_files(directory: Path) -> list[str]:
 
 
 def print_statistics(counter: Counter, file_count: int) -> None:
+    from nltk.probability import FreqDist
+
     total_tokens = counter.total()
     unique = len(counter)
     print("\n" + "=" * 40)
@@ -212,6 +212,8 @@ def print_statistics(counter: Counter, file_count: int) -> None:
 
 
 def main() -> None:
+
+    from multiprocessing import Pool, cpu_count
 
     parser = argparse.ArgumentParser(description="Extract unique Persian words from files.")
     parser.add_argument("source", type=str, help="Input directory or single file to scan")

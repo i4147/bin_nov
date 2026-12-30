@@ -4,7 +4,6 @@ from __future__ import annotations
 import argparse
 import codecs
 from collections.abc import Iterator, Sequence
-from concurrent.futures import ProcessPoolExecutor
 from dataclasses import dataclass, field
 import difflib
 import fnmatch
@@ -16,7 +15,6 @@ import sys
 from typing import TYPE_CHECKING, Final, Literal, NamedTuple
 
 from dh import MAX_WORKERS, SKIP_DIRS, atomic_write
-import rignore
 
 
 DEFAULT_WIDTH: Final[int] = 100
@@ -630,6 +628,8 @@ def in_junk_dir(entry: Path, root: Path) -> bool:
 
 def walk_files(root: Path, exclude: Sequence[str]) -> Iterator[Path]:
 
+    import rignore
+
     for entry in rignore.walk(root):
         if not isinstance(entry, Path):
             entry = Path(entry)
@@ -808,6 +808,8 @@ def parse_args(argv: Sequence[str] | None) -> argparse.Namespace:
 
 
 def main(argv: Sequence[str] | None = None) -> int:
+
+    from concurrent.futures import ProcessPoolExecutor
 
     args = parse_args(argv)
     inputs = list(args.inputs) or [Path()]

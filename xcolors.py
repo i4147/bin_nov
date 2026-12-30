@@ -15,7 +15,6 @@ from dataclasses import dataclass, field
 import fnmatch
 import html
 import json
-from multiprocessing import get_context
 import os
 from pathlib import Path
 import re
@@ -23,7 +22,6 @@ import sys
 from typing import TYPE_CHECKING, Final, TextIO
 
 from dh import MAX_WORKERS
-from loguru import logger
 
 
 __version__: Final[str] = "2.1.0"
@@ -193,6 +191,8 @@ def _matches_extensions(path: Path, extensions: frozenset[str]) -> bool:
 
 def _iter_files(source: Path, opts: Options) -> Iterator[Path]:
 
+    from loguru import logger
+
     if not source.is_dir():
         yield source
         return
@@ -218,6 +218,8 @@ def _iter_files(source: Path, opts: Options) -> Iterator[Path]:
 
 
 def collect_files(sources: list[Path], opts: Options) -> list[Path]:
+
+    from loguru import logger
 
     files: list[Path] = []
     for source in sources:
@@ -284,6 +286,8 @@ def _stream_records(
     results: Iterator[FileResult], opts: Options, summary: Summary
 ) -> Iterator[tuple[Path, list[tuple[str, int]]]]:
 
+    from loguru import logger
+
     for result in results:
         if result.error is not None:
             summary.failures += 1
@@ -302,6 +306,8 @@ def _stream_records(
 
 
 def _aggregate_unique(results: Iterator[FileResult], opts: Options, summary: Summary) -> list[tuple[str, int, int]]:
+
+    from loguru import logger
 
     totals: dict[str, int] = {}
     file_counts: dict[str, int] = {}
@@ -445,6 +451,8 @@ def _emit_unique(out: TextIO, records: list[tuple[str, int, int]], opts: Options
 
 def _resolve_sources(inputs: list[str]) -> tuple[list[Path], int]:
 
+    from loguru import logger
+
     sources = inputs or ["."]
     resolved: list[Path] = []
     missing = 0
@@ -562,6 +570,8 @@ def _build_parser() -> argparse.ArgumentParser:
 
 def _configure_logging(verbose: bool, quiet: bool) -> None:
 
+    from loguru import logger
+
     logger.remove()
     if quiet:
         level = "ERROR"
@@ -573,6 +583,8 @@ def _configure_logging(verbose: bool, quiet: bool) -> None:
 
 
 def _read_stdin_paths() -> list[str]:
+
+    from loguru import logger
 
     if sys.stdin.isatty():
         logger.warning("--paths-from-stdin: stdin is a terminal; waiting for input")
@@ -606,6 +618,9 @@ def _parse_exclude_color(raw: str, config: ScanConfig) -> str | None:
 
 
 def main(argv: list[str] | None = None) -> int:
+
+    from multiprocessing import get_context
+    from loguru import logger
 
     parser = _build_parser()
     args = parser.parse_args(argv)

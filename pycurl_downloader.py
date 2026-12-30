@@ -12,13 +12,10 @@ Usage:
 
 """
 
-import multiprocessing as mp
 from pathlib import Path
 import signal
 import sys
 from urllib.parse import unquote, urlparse
-
-import pycurl
 
 
 WORKERS = 8
@@ -55,6 +52,8 @@ def unique_path(directory: Path, name: str) -> Path:
 
 
 def download_one(url: str) -> tuple[str, bool, str]:
+    import pycurl
+
     url = url.strip()
     if not url:
         return (url, False, "empty url")
@@ -123,6 +122,8 @@ def save_failed(path: Path, failed_urls: list[str]) -> None:
 
 
 def main():
+    import multiprocessing as mp
+
     if len(sys.argv) < 2:
         print(f"Usage: {sys.argv[0]} <urls_file>")
         sys.exit(1)

@@ -12,7 +12,6 @@ Usage:
 """
 
 import ast
-import multiprocessing as mp
 import os
 import sys
 
@@ -120,6 +119,8 @@ def write_entity(directory: str, name: str, src: str) -> None:
 
 
 def main():
+    import multiprocessing as mp
+
     inputs = sys.argv[1:]
     if not inputs:
         inputs = ["."]

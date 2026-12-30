@@ -7,7 +7,6 @@ Unified shebang inspection and editing tool for source files.
 
 from __future__ import annotations
 import argparse
-from concurrent.futures import ProcessPoolExecutor
 import contextlib
 from fnmatch import fnmatchcase
 import os
@@ -481,6 +480,8 @@ def _cmd_check(args: argparse.Namespace) -> int:
 
 def _cmd_fix_sh(args: argparse.Namespace) -> int:
 
+    from concurrent.futures import ProcessPoolExecutor
+
     paths = args.paths or [os.getcwd()]
     files = _gather(paths, [".sh"])
     if not files:
@@ -527,6 +528,8 @@ def _cmd_fix_ext(args: argparse.Namespace) -> int:
 
 
 def _cmd_fix(args: argparse.Namespace) -> int:
+
+    from concurrent.futures import ProcessPoolExecutor
 
     root = Path(args.paths[0]) if args.paths else Path.cwd()
     if not root.is_dir():
@@ -629,6 +632,8 @@ def _cmd_rename(args: argparse.Namespace) -> int:
 
 def _cmd_rm(args: argparse.Namespace) -> int:
 
+    from concurrent.futures import ProcessPoolExecutor
+
     paths = args.paths or [os.getcwd()]
     files = _gather(paths, [".py"])
     if not files:
@@ -643,6 +648,8 @@ def _cmd_rm(args: argparse.Namespace) -> int:
 
 def _cmd_add(args: argparse.Namespace) -> int:
 
+    from concurrent.futures import ProcessPoolExecutor
+
     root = Path(args.paths[0]) if args.paths else Path.cwd()
     files = [f for f in rglob(root, "*") if f.is_file() and not f.is_symlink()]
     if not files:
@@ -656,6 +663,8 @@ def _cmd_add(args: argparse.Namespace) -> int:
 
 
 def _cmd_to_cloud(args: argparse.Namespace) -> int:
+
+    from concurrent.futures import ProcessPoolExecutor
 
     root = Path(args.paths[0]) if args.paths else Path()
     if not root.exists() or not root.is_dir():

@@ -1,6 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python
 from __future__ import annotations
-from multiprocessing import Pool, cpu_count
 from pathlib import Path
 import shutil
 
@@ -44,6 +43,8 @@ def scan_and_remove(base_path: Path):
 
 
 def main() -> None:
+    from multiprocessing import Pool, cpu_count
+
     base_path = Path.cwd().resolve()
     with Pool(cpu_count()) as pool:
         pool.map(remove_path, scan_and_remove(base_path))

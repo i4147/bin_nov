@@ -7,16 +7,12 @@ Build Python wheels from package sources.
 
 from __future__ import annotations
 import argparse
-from multiprocessing import Pool, cpu_count
 from pathlib import Path
 import shutil
 import subprocess
 import sys
-import tarfile
 import tempfile
 from typing import TYPE_CHECKING, Optional
-
-from loguru import logger
 
 
 LOCAL_WHEELS: Path = Path("/sdcard/whl")
@@ -43,6 +39,8 @@ def is_already_built(wheels_dir: Path, source_name: str) -> bool:
 
 def has_rust_backend(pkg_dir: Path) -> bool:
 
+    from loguru import logger
+
     cargo_toml = pkg_dir / "Cargo.toml"
     if cargo_toml.exists():
         logger.info(f"  -> Rust backend detected in {pkg_dir.name}")
@@ -51,6 +49,8 @@ def has_rust_backend(pkg_dir: Path) -> bool:
 
 
 def cleanup_build_artifacts(pkg_dir: Path) -> None:
+
+    from loguru import logger
 
     dirs_to_remove = [
         pkg_dir / "build",
@@ -97,6 +97,8 @@ def pip_wheel_cmd(target: Path, wheels_dir: Path) -> list:
 
 def build_wheel_from_dir(pkg_dir: Path) -> tuple[Path, Optional[str]]:
 
+    from loguru import logger
+
     logger.info(f"Processing: {pkg_dir.name}")
     wheels_dir = Path.cwd() / "wheels"
     try:
@@ -132,6 +134,9 @@ def build_wheel_from_dir(pkg_dir: Path) -> tuple[Path, Optional[str]]:
 
 
 def build_wheel_from_tar_gz(tar_gz_file: Path) -> tuple[Path, Optional[str]]:
+
+    import tarfile
+    from loguru import logger
 
     logger.info(f"Processing: {tar_gz_file.name}")
     wheels_dir = Path.cwd() / "wheels"
@@ -181,6 +186,9 @@ def is_valid_package_dir(path: Path) -> bool:
 
 
 def build_from_directories() -> None:
+
+    from multiprocessing import Pool, cpu_count
+    from loguru import logger
 
     current_dir = Path.cwd()
     pkg_dirs = sorted([d for d in current_dir.iterdir() if is_valid_package_dir(d)])
@@ -234,6 +242,9 @@ def build_from_directories() -> None:
 
 def build_from_tar_gz() -> None:
 
+    from multiprocessing import Pool, cpu_count
+    from loguru import logger
+
     current_dir = Path.cwd()
     tar_gz_files = sorted(current_dir.glob("*.tar.gz"))
     if not tar_gz_files:
@@ -284,6 +295,8 @@ def build_from_tar_gz() -> None:
 
 
 def main() -> None:
+
+    from loguru import logger
 
     parser = argparse.ArgumentParser(
         description="Build Python wheels from package sources",

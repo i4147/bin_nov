@@ -6,7 +6,6 @@ from pathlib import Path
 import re
 import urllib
 
-import lxml.html
 import pypdf
 
 
@@ -107,6 +106,8 @@ def add_outline(html_root, reader: pypdf.PdfReader, writer: pypdf.PdfWriter, nod
 
 
 def main() -> None:
+    import lxml.html
+
     parser = argparse.ArgumentParser(prog="mdbook_pdf_summary", description="Add outline to the PDF file.")
     parser.add_argument(
         "--html_path", type=str, help="path of the `print.html` generated `mdbook-pdf`", default="print.html"

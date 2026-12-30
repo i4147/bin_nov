@@ -33,7 +33,6 @@ from __future__ import annotations
 import argparse
 import ast
 import io
-import multiprocessing as mp
 import os
 from pathlib import Path
 import sys
@@ -205,6 +204,8 @@ def build_parser() -> argparse.ArgumentParser:
 
 
 def main(argv: list[str] | None = None) -> int:
+    import multiprocessing as mp
+
     args = build_parser().parse_args(argv)
     roots: list[Path] = args.paths or [Path.cwd()]
 

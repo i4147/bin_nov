@@ -4,16 +4,12 @@ import base64
 import csv
 from fnmatch import fnmatchcase
 import hashlib
-from multiprocessing import cpu_count, get_context
 import os
 from pathlib import Path
 import platform
 import shutil
 import sys
 import tempfile
-import zipfile
-
-from packaging.tags import sys_tags
 
 
 _RGLIB_SKIP_DIRS = {
@@ -78,6 +74,8 @@ def rglob(root, pattern="*", skip_dirs=None):
 
 class WheelBuilder:
     def __init__(self, site_packages, output_dir, force_all=False, parallel=True, max_workers=None):
+        from multiprocessing import cpu_count
+
         self.site_packages = site_packages.resolve()
         self.output_dir = output_dir.resolve()
         self.output_dir.mkdir(parents=True, exist_ok=True)
@@ -179,6 +177,8 @@ class WheelBuilder:
         return data_files
 
     def _get_wheel_tags(self):
+        from packaging.tags import sys_tags
+
         try:
             tag = next(sys_tags())
             return (tag.interpreter, tag.abi, tag.platform)
@@ -195,6 +195,8 @@ class WheelBuilder:
         return all(not path.endswith((".so", ".pyd", ".dll")) for path in records)
 
     def build_wheel(self, dist_info_dir):
+        import zipfile
+
         if not dist_info_dir.is_dir():
             return None
         parts = dist_info_dir.stem.split("-")
@@ -340,6 +342,8 @@ class WheelBuilder:
         return built
 
     def _build_parallel(self, dist_infos):
+        from multiprocessing import get_context
+
         self.processed_packages.clear()
 
         ctx = get_context("spawn")

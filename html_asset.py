@@ -8,7 +8,6 @@ Extract inline CSS/JS from HTML files into external asset files. Analysis / dedu
 from __future__ import annotations
 import argparse
 from collections.abc import Sequence
-from concurrent.futures import ProcessPoolExecutor
 from dataclasses import dataclass
 from fnmatch import fnmatchcase
 import hashlib
@@ -278,6 +277,8 @@ def find_html_files(inputs: Sequence[Path]) -> list[Path]:
 
 def cmd_extract(args: argparse.Namespace) -> int:
     """Run the ``extract`` subcommand."""
+
+    from concurrent.futures import ProcessPoolExecutor
 
     files: list[Path] = find_html_files(args.paths)
     if not files:

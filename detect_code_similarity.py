@@ -1,7 +1,6 @@
 #!/data/data/com.termux/files/usr/bin/env python
 from __future__ import annotations
 import argparse
-from concurrent.futures import ProcessPoolExecutor
 from dataclasses import dataclass
 import difflib
 from fnmatch import fnmatchcase
@@ -289,6 +288,8 @@ def fast_rglob(root: Path, pattern: str, skip_dirs: Set[str]) -> Generator[Path,
 
 
 def main():
+    from concurrent.futures import ProcessPoolExecutor
+
     parser = argparse.ArgumentParser(
         description="Production Python Code Similarity Analyzer (LibCST Powered)",
         epilog="Example: python sim.py -d ./src -t 80 --min-size 100 -o report.json",

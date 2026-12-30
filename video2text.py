@@ -3,10 +3,7 @@ from __future__ import annotations
 from pathlib import Path
 import sys
 
-import cv2
 from dh import cprint
-from PIL import Image
-import pytesseract
 
 
 video = sys.argv[1]
@@ -14,6 +11,10 @@ txtfile = Path(video).with_suffix(".txt")
 
 
 def process_frame(frame_id: int, frame) -> None:
+    import cv2
+    from PIL import Image
+    import pytesseract
+
     frame = cv2.resize(frame, None, fx=1.5, fy=1.5, interpolation=cv2.INTER_CUBIC)
     gray = cv2.cvtColor(frame, cv2.COLOR_BGR2GRAY)
     gray = 255 - gray
@@ -26,6 +27,8 @@ def process_frame(frame_id: int, frame) -> None:
 
 
 def main() -> None:
+    import cv2
+
     cap = cv2.VideoCapture(video)
     frame_id = 0
     while True:

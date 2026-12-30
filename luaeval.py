@@ -10,7 +10,6 @@ import os
 from pathlib import Path
 
 from tree_sitter import Language, Parser
-import tree_sitter_lua
 import tspack
 
 
@@ -75,6 +74,8 @@ def rglob(root, pattern="*", skip_dirs=None):
 
 
 def make_parser() -> Parser:
+    import tree_sitter_lua
+
     try:
         return tspack.get_parser("lua")
     except (ImportError, LookupError):

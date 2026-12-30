@@ -22,7 +22,6 @@ import urllib.parse
 import urllib.request
 
 from loguru import logger
-from sqlalchemy import Boolean, Column, Integer, MetaData, Table, Unicode, create_engine, select
 
 
 DEBUG: bool = True
@@ -41,6 +40,8 @@ class CrawlerDb:
 
     def connect(self) -> None:
 
+        from sqlalchemy import Boolean, Column, Integer, MetaData, Table, Unicode, create_engine
+
         Path(DATABASE_NAME).parent.mkdir(parents=True, exist_ok=True)
         self.engine = create_engine("sqlite:///" + DATABASE_NAME)
         self.connection = self.engine.connect()
@@ -58,6 +59,8 @@ class CrawlerDb:
 
     def enqueue(self, url: str, emails: Any = None) -> bool:
 
+        from sqlalchemy import select
+
         if not self.connected:
             return False
         s = select([self.website_table]).where(self.website_table.c.url == url)
@@ -74,6 +77,8 @@ class CrawlerDb:
         return bool(result)
 
     def dequeue(self):
+
+        from sqlalchemy import select
 
         if not self.connected:
             return False
@@ -100,6 +105,8 @@ class CrawlerDb:
 
     def get_all_emails(self) -> set[Any] | None:
 
+        from sqlalchemy import select
+
         if not self.connected:
             return None
         s = select([self.website_table])
@@ -115,6 +122,8 @@ class CrawlerDb:
         return email_set
 
     def get_all_domains(self) -> set[Any] | None:
+
+        from sqlalchemy import select
 
         if not self.connected:
             return None

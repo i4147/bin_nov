@@ -3,10 +3,11 @@ from __future__ import annotations
 import argparse
 from pathlib import Path
 import shutil
-import zipfile
 
 
 def is_empty_wheel(wheel_path: Path) -> bool:
+    import zipfile
+
     try:
         with zipfile.ZipFile(wheel_path, "r") as zip_ref:
             all_files = zip_ref.namelist()

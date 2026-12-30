@@ -13,7 +13,6 @@ from __future__ import annotations
 import argparse
 from collections import defaultdict
 from collections.abc import Sequence
-from concurrent.futures import ProcessPoolExecutor
 import contextlib
 from dataclasses import dataclass
 from datetime import timedelta
@@ -34,7 +33,6 @@ from typing import TYPE_CHECKING, Any, TypeAlias
 import unicodedata
 
 from dh import MAX_WORKERS, SKIP_DIRS, atomic_write, fsz
-from loguru import logger
 
 
 try:
@@ -167,6 +165,8 @@ def _slugify_path(p: Path, lowercase: bool, transliterate: bool) -> Path:
 
 
 def _plan_renames(files: list[Path], slugify: bool, lowercase: bool, transliterate: bool) -> dict[Path, Path]:
+
+    from loguru import logger
 
     if not slugify:
         return {f: f for f in files}
@@ -319,6 +319,8 @@ def _expand_arg(raw: str | os.PathLike[str]) -> list[Path]:
 
 def _collect(args: argparse.Namespace, cutoff: float | None) -> tuple[list[Path], int]:
 
+    from loguru import logger
+
     exclude_dirs: set[str] = set()
     if not args.no_default_excludes:
         exclude_dirs.update(SKIP_DIRS)
@@ -398,6 +400,8 @@ def _collect(args: argparse.Namespace, cutoff: float | None) -> tuple[list[Path]
 
 
 def _apply_renames(files: list[Path], rename_plans: dict[Path, Path], dry_run: bool) -> tuple[list[Path], list[Rename]]:
+
+    from loguru import logger
 
     final: list[Path] = []
     log: list[Rename] = []
@@ -600,6 +604,9 @@ def _build_parser() -> argparse.ArgumentParser:
 
 
 def main(argv: Sequence[str] | None = None) -> int:
+
+    from concurrent.futures import ProcessPoolExecutor
+    from loguru import logger
 
     args = _build_parser().parse_args(argv)
     logger.remove()

@@ -9,13 +9,11 @@ re-parsing, and log via loguru.
 
 from fnmatch import fnmatchcase
 import importlib
-from multiprocessing.pool import Pool
 import os
 from pathlib import Path
 import sys
 from typing import Final
 
-from loguru import logger
 import tree_sitter
 from tree_sitter import Language, Parser
 import tspack
@@ -184,6 +182,9 @@ def _gather_files(paths: list[Path]) -> list[Path]:
 
 
 def main() -> None:
+    from multiprocessing.pool import Pool
+    from loguru import logger
+
     if len(sys.argv) > 1:
         paths: list[Path] = [Path(arg) for arg in sys.argv[1:]]
     else:

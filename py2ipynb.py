@@ -4,10 +4,10 @@ import argparse
 import json
 from pathlib import Path
 
-import nbformat as nbf
-
 
 def py_to_ipynb(input_file, output_file=None) -> bool:
+    import nbformat as nbf
+
     if not Path(input_file).exists():
         print(f"Error: File '{input_file}' not found.")
         return False
@@ -55,6 +55,8 @@ def py_to_ipynb(input_file, output_file=None) -> bool:
 
 
 def main() -> None:
+    import nbformat as nbf
+
     parser = argparse.ArgumentParser(description="Convert a Python script to a Jupyter notebook")
     parser.add_argument("input", help="Input Python file (.py)")
     parser.add_argument("output", nargs="?", help="Output notebook file (.ipynb) (optional)")

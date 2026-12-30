@@ -11,8 +11,6 @@ import os
 from pathlib import Path
 import sys
 
-from PIL import Image
-
 
 _RGLIB_SKIP_DIRS = {
     ".git",
@@ -144,6 +142,8 @@ def render_half_blocks(width: int, height: int, pixels: list[tuple[int, int, int
 
 
 def render_file(path: Path, max_width: int):
+    from PIL import Image
+
     print(f"\n--- {path} ---")
 
     try:

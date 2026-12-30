@@ -10,7 +10,6 @@ import argparse
 import contextlib
 from dataclasses import dataclass, field
 import json
-from multiprocessing import Pool
 import os
 from pathlib import Path
 import re
@@ -139,6 +138,8 @@ def _clean_worker(args: tuple[Path, CleanConfig]) -> tuple[Path, Path]:
 
 
 def build_plan(files: list[Path], cfg: CleanConfig) -> list[tuple[Path, Path]]:
+
+    from multiprocessing import Pool
 
     if not files:
         return []

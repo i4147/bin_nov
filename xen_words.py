@@ -9,7 +9,6 @@ NLTK words corpus and aggregates per-file sets with a process pool.
 """
 
 from __future__ import annotations
-from concurrent.futures import ProcessPoolExecutor, as_completed
 from dataclasses import dataclass
 from fnmatch import fnmatchcase
 import os
@@ -17,13 +16,10 @@ from pathlib import Path
 import tempfile
 from typing import TYPE_CHECKING
 
-from loguru import logger
 import nltk
 
 # Import specific NLTK submodules directly to avoid circular import
 from nltk.corpus import words as nltk_words
-from nltk.tokenize import word_tokenize
-from rich.progress import BarColumn, MofNCompleteColumn, Progress, TextColumn, TimeElapsedColumn, TimeRemainingColumn
 
 
 _RGLIB_SKIP_DIRS = {
@@ -96,6 +92,9 @@ ENGLISH_WORDS = set(nltk_words.words())
 class FileProcessor:
     def process_file(self, file_path: Path) -> set[str]:
 
+        from loguru import logger
+        from nltk.tokenize import word_tokenize
+
         try:
             text = file_path.read_text(encoding="utf-8", errors="ignore")
             tokens = word_tokenize(text.lower())
@@ -114,6 +113,10 @@ def get_text_files(root: Path) -> list[Path]:
 
 
 def main() -> None:
+
+    from concurrent.futures import ProcessPoolExecutor, as_completed
+    from loguru import logger
+    from rich.progress import BarColumn, MofNCompleteColumn, Progress, TextColumn, TimeElapsedColumn, TimeRemainingColumn
 
     root = Path()
     files = get_text_files(root)

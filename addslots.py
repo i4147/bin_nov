@@ -16,13 +16,14 @@ import sys
 
 from dh import atomic_write, cprint, get_pyfiles, mpf
 import libcst as cst
-from libcst import matchers as m
 
 
 class DataclassSlotsTransformer(cst.CSTTransformer):
     """Mutates @dataclass to include slots=True while preserving formatting."""
 
     def leave_ClassDef(self, original_node: cst.ClassDef, updated_node: cst.ClassDef) -> cst.ClassDef:
+
+        from libcst import matchers as m
 
         new_decorators = []
         modified = False

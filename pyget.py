@@ -19,7 +19,6 @@ https://example.com/video
 from __future__ import annotations
 from abc import ABC, abstractmethod
 import argparse
-from concurrent.futures import ThreadPoolExecutor, as_completed
 from contextlib import contextmanager
 from dataclasses import dataclass
 import hashlib
@@ -35,9 +34,6 @@ from typing import Any, Iterator
 import urllib.error
 import urllib.parse
 import urllib.request
-
-import pycurl
-import requests
 
 
 __version__ = "2.0.0"
@@ -311,6 +307,8 @@ class RequestsBackend(Backend):
 
     def __init__(self) -> None:
 
+        import requests
+
         self._requests = requests
 
     @contextmanager
@@ -345,6 +343,8 @@ class PycurlBackend(Backend):
     name = "pycurl"
 
     def __init__(self) -> None:
+
+        import pycurl
 
         self._pc = pycurl
 
@@ -635,6 +635,8 @@ def collect_urls(args: argparse.Namespace, parser: argparse.ArgumentParser) -> l
 
 
 def main(argv: list[str] | None = None) -> int:
+    from concurrent.futures import ThreadPoolExecutor, as_completed
+
     parser = build_parser()
     args = parser.parse_args(argv)
 

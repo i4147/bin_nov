@@ -18,7 +18,6 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Optional
 
 import gcld3
-import py3langid as langid
 
 
 MIN_PROBABILITY: float = 0.5
@@ -43,6 +42,8 @@ def detect_with_gcld3(text: str) -> Optional[Detection]:
 
 
 def detect_with_langid(text: str) -> Optional[Detection]:
+
+    import py3langid as langid
 
     try:
         lang, score = langid.classify(text)

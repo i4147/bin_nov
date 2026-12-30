@@ -2,9 +2,6 @@
 from __future__ import annotations
 import sys
 
-import numpy as np
-from PIL import Image
-
 
 def get_ansi_color_code(r, g, b):
     if r == g and g == b:
@@ -21,6 +18,9 @@ def get_color(r, g, b) -> str:
 
 
 def show_image(img_path: str) -> None:
+    import numpy as np
+    from PIL import Image
+
     try:
         img = Image.open(img_path)
     except FileNotFoundError:

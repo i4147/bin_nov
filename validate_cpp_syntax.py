@@ -13,7 +13,6 @@ Usage:
 """
 
 from fnmatch import fnmatchcase
-import multiprocessing as mp
 import os
 from pathlib import Path
 import subprocess
@@ -144,6 +143,8 @@ def gather_files(paths):
 
 
 def main():
+    import multiprocessing as mp
+
     args = sys.argv[1:]
     files = gather_files(args)
 

@@ -4,7 +4,6 @@ import argparse
 from pathlib import Path
 
 from dh import FONTEXT, unique_path
-from fontTools.ttLib import TTFont
 
 
 STYLE_MAPPING = {
@@ -28,6 +27,8 @@ STYLE_MAPPING = {
 
 
 def get_font_name_and_style(font_path):
+    from fontTools.ttLib import TTFont
+
     font_path.suffix.lower()
     try:
         font = TTFont(font_path)

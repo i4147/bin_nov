@@ -10,13 +10,11 @@ performance.
 
 """
 
-from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
 from datetime import datetime
 from fnmatch import fnmatchcase
 from functools import lru_cache
 import html
-from multiprocessing import Pool
 import os
 from pathlib import Path
 import re
@@ -25,8 +23,6 @@ from typing import Any, List, Set
 import unicodedata
 
 from loguru import logger
-from tree_sitter import Language, Parser
-import tree_sitter_html
 import tspack
 
 
@@ -542,6 +538,9 @@ class TreeSitterParser:
                 self.available = False
 
     def _init_parser(self) -> None:
+        from tree_sitter import Language, Parser
+        import tree_sitter_html
+
         try:
             try:
                 language = tspack.get_language("html")
@@ -769,6 +768,8 @@ class FileDiscovery:
 
     @staticmethod
     def discover_files(paths: list[str]) -> list[Path]:
+        from concurrent.futures import ThreadPoolExecutor
+
         discovered: list[Path] = []
         seen: set[Path] = set()
 
@@ -828,6 +829,8 @@ class HtmlRenamerApp:
         self.results: list[ProcessingResult] = []
 
     def run(self) -> None:
+        from multiprocessing import Pool
+
         print("=" * 70)
         print("HTML File Renamer (by Title Tag)")
         print("=" * 70)

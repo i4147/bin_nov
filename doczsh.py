@@ -16,7 +16,6 @@ import sys
 from typing import TYPE_CHECKING
 
 from dh import atomic_write
-from loguru import logger
 
 
 _RGLIB_SKIP_DIRS = {
@@ -199,6 +198,8 @@ def collect(target: Path) -> Iterator[Path]:
 
 
 def main() -> int:
+
+    from loguru import logger
 
     parser = argparse.ArgumentParser(description="Annotate zsh scripts with beginner-friendly comments.")
     parser.add_argument("target", type=Path, help="a .zsh file or a directory to scan")

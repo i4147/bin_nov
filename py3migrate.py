@@ -52,7 +52,6 @@ Only the standard library is used; ruff is invoked if
 from __future__ import annotations
 import argparse
 import ast
-from concurrent.futures import ProcessPoolExecutor
 from fnmatch import fnmatchcase
 from functools import partial
 import importlib
@@ -64,12 +63,8 @@ import re
 import shutil
 import subprocess
 import sys
-import tarfile
 import tempfile
 from typing import Iterable, Sequence
-import zipfile
-
-from loguru import logger
 
 
 _RGLIB_SKIP_DIRS = {
@@ -418,6 +413,8 @@ def detect_file(path: Path) -> tuple[Path, int | None, str]:
 
 
 def cmd_detect(args: argparse.Namespace) -> int:
+    from concurrent.futures import ProcessPoolExecutor
+
     files = iter_files(args.paths, args.ext)
     if not files:
         print("No Python files found.")
@@ -433,6 +430,9 @@ def cmd_detect(args: argparse.Namespace) -> int:
 
 
 def cmd_refactor(args: argparse.Namespace) -> int:
+    from concurrent.futures import ProcessPoolExecutor
+    from loguru import logger
+
     fixers = resolve_fixers(args.fixers, args.fixer_module)
     if not fixers:
         logger.error("No fixers selected.")
@@ -561,6 +561,8 @@ def _run_ruff_up010(path: Path) -> str:
 
 
 def cmd_fixprint(args: argparse.Namespace) -> int:
+    from concurrent.futures import ProcessPoolExecutor
+
     files = iter_files(args.paths)
     if not files:
         print("No Python files found to process.")
@@ -600,6 +602,8 @@ def _run_2to3_cli(path: Path) -> tuple[Path, bool, str]:
 
 
 def cmd_run2to3(args: argparse.Namespace) -> int:
+    from concurrent.futures import ProcessPoolExecutor
+
     files = iter_files(args.paths)
     if not files:
         print("No Python files found.")
@@ -620,6 +624,8 @@ def _strip_tag_from_text(text: str, tag: str) -> str:
 
 
 def _process_zip(path: Path, targets: frozenset[str], tag: str) -> bool:
+    import zipfile
+
     tmp_fd, tmp_name = tempfile.mkstemp(suffix=".zip")
     tmp = Path(tmp_name)
     try:
@@ -646,6 +652,8 @@ def _process_zip(path: Path, targets: frozenset[str], tag: str) -> bool:
 
 
 def _process_tar(path: Path, targets: frozenset[str], tag: str) -> bool:
+    import tarfile
+
     with tempfile.TemporaryDirectory() as tmpdir:
         tmpdir_p = Path(tmpdir)
         with tarfile.open(path, "r:*") as tin:
@@ -677,6 +685,9 @@ def _process_tar(path: Path, targets: frozenset[str], tag: str) -> bool:
 
 
 def _strip_tag_file(path: Path, targets: frozenset[str], tag: str) -> tuple[Path, bool, str]:
+    import tarfile
+    import zipfile
+
     low = path.name.lower()
     try:
         if low.endswith((".zip", ".whl")) or zipfile.is_zipfile(path):
@@ -698,6 +709,8 @@ def _strip_tag_file(path: Path, targets: frozenset[str], tag: str) -> tuple[Path
 
 
 def cmd_strip_tag(args: argparse.Namespace) -> int:
+    from concurrent.futures import ProcessPoolExecutor
+
     targets = frozenset(args.target)
     paths: list[Path] = []
     for p in args.paths:
@@ -846,6 +859,8 @@ def build_parser() -> argparse.ArgumentParser:
 
 
 def main(argv: list[str] | None = None) -> int:
+    from loguru import logger
+
     parser = build_parser()
     args = parser.parse_args(argv)
     logger.remove()

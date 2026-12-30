@@ -38,7 +38,6 @@ beautifulsoup4
 from __future__ import annotations
 import argparse
 import base64 as _b64
-import concurrent.futures as _cf
 from dataclasses import dataclass, field
 import hashlib
 import json
@@ -49,9 +48,6 @@ import re
 import shutil
 import sys
 from typing import Callable, Iterable, Iterator, Optional
-
-from bs4 import BeautifulSoup
-import requests
 
 
 MIME2EXT: dict[str, str] = {
@@ -589,6 +585,8 @@ def _process_asset_file(
 
 
 def cmd_extract_assets(args: argparse.Namespace) -> int:
+    import concurrent.futures as _cf
+
     root = Path(args.root).resolve()
     assets_dir = Path(args.out).resolve()
     assets_dir.mkdir(parents=True, exist_ok=True)
@@ -675,6 +673,9 @@ def cmd_extract_elements(args: argparse.Namespace) -> int:
 
 
 def cmd_extract_html(args: argparse.Namespace) -> int:
+    from bs4 import BeautifulSoup
+    import requests
+
     try:
         pass
     except ImportError as e:

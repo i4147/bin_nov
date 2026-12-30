@@ -7,7 +7,6 @@ import time
 
 from dh import cprint, get_installed_packages
 from packaging.version import Version
-import pycurl
 
 
 MAX_WORKERS = 8
@@ -16,6 +15,8 @@ RESULTS_FILE = "/sdcard/upgradable.json"
 
 
 def get_latest_version(pkg_name: str) -> str | None:
+    import pycurl
+
     url = f"https://pypi.org/pypi/{pkg_name}/json"
     try:
         buffer = BytesIO()

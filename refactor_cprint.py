@@ -8,7 +8,6 @@ in-place.
 import argparse
 import difflib
 from fnmatch import fnmatchcase
-from multiprocessing import Pool
 import os
 from pathlib import Path
 import re
@@ -159,6 +158,8 @@ def colored_diff(path: Path, old: str, new: str, use_color: bool) -> str:
 
 
 def main():
+    from multiprocessing import Pool
+
     parser = argparse.ArgumentParser(description="Refactor cprint(text, 'color') -> cprint(text, color='color').")
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument(

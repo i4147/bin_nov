@@ -13,14 +13,11 @@ found, 0 if clean, and 2 on error or interrupt.
 """
 
 from fnmatch import fnmatchcase
-from multiprocessing import Pool
 import os
 from pathlib import Path
 import re
 import sys
 from typing import Any
-
-from loguru import logger
 
 
 _RGLIB_SKIP_DIRS = {
@@ -197,6 +194,9 @@ def get_all_files(root_dir: Path = Path(".")) -> list[Path]:
 
 
 def check_secrets(root_dir: Path = Path(".")) -> tuple[int, int, int]:
+    from multiprocessing import Pool
+    from loguru import logger
+
     files: list[Path] = get_all_files(root_dir)
     if not files:
         print("No files found to scan.")
@@ -225,6 +225,8 @@ def check_secrets(root_dir: Path = Path(".")) -> tuple[int, int, int]:
 
 
 def main() -> int:
+    from loguru import logger
+
     print("-" * 40)
     print("SECRET LEAK DETECTOR - Pre-GitHub Push Scanner")
     print("-" * 40)

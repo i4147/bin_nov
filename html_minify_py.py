@@ -5,7 +5,6 @@ import re
 import sys
 
 from dh import get_files, mpf
-from lxml import html as lxml_html
 from lxml.html import HtmlElement
 
 
@@ -28,6 +27,8 @@ class HTMLMinifier:
         self._preserve_tags = {"pre", "textarea", "code", "script", "style"}
 
     def minify(self, html_str: str) -> str:
+        from lxml import html as lxml_html
+
         try:
             doc = lxml_html.fromstring(html_str)
         except lxml_html.ParserError:

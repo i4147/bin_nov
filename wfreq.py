@@ -12,14 +12,12 @@ Examples:
 """
 
 from __future__ import annotations
-import multiprocessing as mp
 from pathlib import Path
 import re
 import sys
 from typing import TYPE_CHECKING, Iterable, Iterator
 
 from dh import SKIP_DIRS, atomic_write
-from spellchecker import SpellChecker
 
 
 WORD_RE = re.compile(r"[^\W\d_]+(?:['\u2019][^\W\d_]+)*", re.UNICODE)
@@ -145,6 +143,8 @@ def _iter_candidate_files(root: Path, skip: Path) -> Iterator[Path]:
 
 def collect_words(root_dir: Path, output_path: Path, workers: int | None = None) -> set[str]:
 
+    import multiprocessing as mp
+
     all_words: set[str] = set()
     files = [str(p) for p in _iter_candidate_files(root_dir, output_path)]
     if not files:
@@ -164,6 +164,8 @@ def collect_words(root_dir: Path, output_path: Path, workers: int | None = None)
 
 
 def filter_unknown_words(words: set[str]) -> set[str]:
+
+    from spellchecker import SpellChecker
 
     spell = SpellChecker()
     try:

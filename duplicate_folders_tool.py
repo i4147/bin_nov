@@ -9,7 +9,6 @@ from __future__ import annotations
 import argparse
 from collections import defaultdict
 from collections.abc import Sequence
-from concurrent.futures import ProcessPoolExecutor
 from fnmatch import fnmatchcase
 import hashlib
 import json
@@ -19,7 +18,6 @@ import sys
 from typing import TYPE_CHECKING
 
 from dh import MAX_WORKERS, SKIP_DIRS, atomic_write
-import xxhash
 
 
 _RGLIB_SKIP_DIRS = {
@@ -88,6 +86,8 @@ CHUNK_SIZE: int = 1 << 20
 def file_digest(path: Path) -> str:
     """Return a content hash of one file (xxhash if available)."""
 
+    import xxhash
+
     try:
         hasher = xxhash.xxh64()
     except ImportError:
@@ -152,6 +152,8 @@ def prune_nested_groups(groups: dict[str, list[Path]]) -> dict[str, list[Path]]:
 
 def cmd_find(args: argparse.Namespace) -> int:
     """Run the ``find`` subcommand."""
+
+    from concurrent.futures import ProcessPoolExecutor
 
     root: Path = args.root.resolve()
     if not root.is_dir():

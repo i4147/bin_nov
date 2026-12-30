@@ -21,7 +21,6 @@ from collections import defaultdict
 from fnmatch import fnmatchcase
 import importlib.metadata
 import importlib.util
-from multiprocessing import Pool
 import numbers
 import os
 from pathlib import Path
@@ -163,6 +162,8 @@ def has_python_files(dir_path: Path) -> bool:
 def find_imports_for_directory(
     dir_path: Path, start_path: Path, std_libs: set[str], all_local_packages: set[str]
 ) -> list[str]:
+    from multiprocessing import Pool
+
     files: list[Path] = []
     for py_file in rglob(dir_path, "*.py"):
         if py_file.is_file():
@@ -280,6 +281,8 @@ def get_valid_subdirs(start_path: Path) -> list[Path]:
 
 
 def main() -> None:
+    from multiprocessing import Pool
+
     parser = argparse.ArgumentParser(description="Generate requirements.txt by inspecting Python files")
     parser.add_argument(
         "-s", "--save-separate", action="store_true", help="Save separate requirements.txt for each subdirectory"

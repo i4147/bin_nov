@@ -42,11 +42,10 @@ from pathlib import Path
 import sys
 from typing import Iterator, List, Optional
 
-import pdfplumber
-import PyPDF2
-
 
 def _extract_pages_pypdf2(pdf_path: Path) -> Iterator[str]:
+
+    import PyPDF2
 
     with pdf_path.open("rb") as fh:
         reader = PyPDF2.PdfReader(fh)
@@ -56,6 +55,8 @@ def _extract_pages_pypdf2(pdf_path: Path) -> Iterator[str]:
 
 
 def _extract_pages_pdfplumber(pdf_path: Path, encoding: str) -> Iterator[str]:
+
+    import pdfplumber
 
     with pdfplumber.open(pdf_path) as pdf:
         for page in pdf.pages:

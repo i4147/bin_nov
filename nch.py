@@ -42,7 +42,6 @@ from __future__ import annotations
 import argparse
 from dataclasses import dataclass, field
 import fnmatch
-import multiprocessing as mp
 import os
 from pathlib import Path
 import stat as st
@@ -450,6 +449,8 @@ def run_deexec(cfg: Config, *, dry_run: bool, verbose: bool) -> Stats:
 
 
 def run_parallel(cfg: Config, items: list[tuple[str, Path]], jobs: int) -> Stats:
+    import multiprocessing as mp
+
     jobs = max(1, min(jobs, os.cpu_count() or 1, 32))
     chunk = max(1000, len(items) // (jobs * 10) or 1)
 

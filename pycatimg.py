@@ -5,8 +5,6 @@ import io
 import os
 import sys
 
-from cairosvg import svg2png
-from PIL import Image
 from PIL.ImageFile import ImageFile
 
 
@@ -14,6 +12,8 @@ SVG_SUPPORT = True
 
 
 def resize_image(img: ImageFile, terminal_width: int, terminal_height: int, max_width=None, max_height=None):
+    from PIL import Image
+
     orig_width, orig_height = img.size
     if max_width and max_height:
         target_width = min(max_width, terminal_width)
@@ -33,6 +33,9 @@ def resize_image(img: ImageFile, terminal_width: int, terminal_height: int, max_
 
 
 def load_svg(svg_path, width=None, height=None) -> ImageFile:
+    from cairosvg import svg2png
+    from PIL import Image
+
     if not SVG_SUPPORT:
         print("Error: SVG support requires 'cairosvg' library. Install with: pip install cairosvg", file=sys.stderr)
         sys.exit(1)
@@ -51,6 +54,8 @@ def load_svg(svg_path, width=None, height=None) -> ImageFile:
 
 
 def load_image(image_path, width=None, height=None) -> ImageFile:
+    from PIL import Image
+
     if image_path.lower().endswith(".svg"):
         return load_svg(image_path, width, height)
     try:
@@ -79,6 +84,8 @@ def image_to_ansi(img) -> str:
 
 
 def image_to_ansi_blocks(img) -> str:
+    from PIL import Image
+
     img = img.convert("RGB")
     width, height = img.size
     if height % 2 != 0:

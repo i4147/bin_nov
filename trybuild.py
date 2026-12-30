@@ -22,7 +22,6 @@ import time
 from typing import TYPE_CHECKING, Any
 
 from dh import MAX_WORKERS, SKIP_DIRS
-from loguru import logger
 
 
 try:
@@ -48,6 +47,8 @@ def relpath(path: Path, base: Path) -> str:
 
 
 def find_projects(root: Path) -> list[Path]:
+
+    from loguru import logger
 
     found: list[Path] = []
     stack = [root]
@@ -172,6 +173,8 @@ def parse_args() -> argparse.Namespace:
 
 
 def main() -> int:
+
+    from loguru import logger
 
     args = parse_args()
     logger.remove()

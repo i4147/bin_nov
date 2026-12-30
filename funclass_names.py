@@ -15,17 +15,11 @@ from __future__ import annotations
 import ast
 from collections import defaultdict
 import json
-import multiprocessing as mp
 from pathlib import Path
 import sys
-import tarfile
 from typing import TYPE_CHECKING, Any, Iterator
-import zipfile
 
 from dh import SKIP_DIRS, atomic_write
-from rich.console import Console
-from rich.progress import BarColumn, MofNCompleteColumn, Progress, TextColumn, TimeElapsedColumn, TimeRemainingColumn
-import zstandard
 
 
 SKIP_NAMES: set[str] = {
@@ -178,6 +172,8 @@ def _is_relevant(path: Path) -> bool:
 
 def _iter_zip_python(path: Path, messages: list[str]) -> Iterator[tuple[str, str]]:
 
+    import zipfile
+
     try:
         with zipfile.ZipFile(path, "r") as zf:
             for member in zf.namelist():
@@ -192,6 +188,8 @@ def _iter_zip_python(path: Path, messages: list[str]) -> Iterator[tuple[str, str
 
 
 def _iter_tar_python(path: Path, messages: list[str]) -> Iterator[tuple[str, str]]:
+
+    import tarfile
 
     if path.name.endswith(".tar.gz"):
         mode = "r:gz"
@@ -217,6 +215,9 @@ def _iter_tar_python(path: Path, messages: list[str]) -> Iterator[tuple[str, str
 
 def _iter_tar_zst_zstandard(path: Path, messages: list[str]) -> Iterator[tuple[str, str]]:
 
+    import tarfile
+    import zstandard
+
     try:
         pass
     except ImportError:
@@ -239,6 +240,8 @@ def _iter_tar_zst_zstandard(path: Path, messages: list[str]) -> Iterator[tuple[s
 
 
 def _iter_tar_zst_native(path: Path, messages: list[str]) -> Iterator[tuple[str, str]]:
+
+    import tarfile
 
     if sys.version_info < (3, 14):
         yield from _iter_tar_zst_zstandard(path, messages)
@@ -337,6 +340,10 @@ def write_json(path: Path, data: list[dict[str, int]]) -> None:
 
 
 def main() -> None:
+
+    import multiprocessing as mp
+    from rich.console import Console
+    from rich.progress import BarColumn, MofNCompleteColumn, Progress, TextColumn, TimeElapsedColumn, TimeRemainingColumn
 
     directory = Path()
     console = Console()

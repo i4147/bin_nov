@@ -4,7 +4,6 @@ import argparse
 from pathlib import Path
 import re
 
-import cv2
 import numpy as np
 from PIL import Image, ImageColor, ImageDraw, ImageEnhance, ImageFilter, ImageFont, ImageOps
 
@@ -210,6 +209,8 @@ def rotate_image(image: Image.Image, angle: float, background: tuple[int, int, i
 
 
 def opencv_blur(image: Image.Image, radius: float, sigma: float) -> Image.Image:
+    import cv2
+
     array = pil_to_array(image)
     kernel = max(3, round(radius * 2 + 1) | 1)
     sigma = sigma if sigma > 0 else radius
@@ -218,6 +219,8 @@ def opencv_blur(image: Image.Image, radius: float, sigma: float) -> Image.Image:
 
 
 def sharpen_image(image: Image.Image, radius: float, sigma: float, amount: float, threshold: int) -> Image.Image:
+    import cv2
+
     array = pil_to_array(image)
     kernel = max(3, round(radius * 2 + 1) | 1)
     sigma = sigma if sigma > 0 else radius
@@ -230,17 +233,23 @@ def sharpen_image(image: Image.Image, radius: float, sigma: float, amount: float
 
 
 def median_image(image: Image.Image, size: int) -> Image.Image:
+    import cv2
+
     array = pil_to_array(image)
     kernel = max(3, int(size) | 1)
     return array_to_pil(cv2.medianBlur(array, kernel))
 
 
 def despeckle_image(image: Image.Image) -> Image.Image:
+    import cv2
+
     array = pil_to_array(image)
     return array_to_pil(cv2.medianBlur(array, 3))
 
 
 def edge_image(image: Image.Image, radius: float) -> Image.Image:
+    import cv2
+
     gray = np.array(image.convert("L"))
     blurred = cv2.GaussianBlur(gray, (0, 0), max(radius, 0.1))
     edges = cv2.Canny(blurred, 50, 150)
@@ -248,6 +257,8 @@ def edge_image(image: Image.Image, radius: float) -> Image.Image:
 
 
 def emboss_image(image: Image.Image) -> Image.Image:
+    import cv2
+
     array = pil_to_array(image)
     kernel = np.array([[-2, -1, 0], [-1, 1, 1], [0][1][2]], dtype=np.float32)
     result = cv2.filter2D(array, -1, kernel) + 128
@@ -255,6 +266,8 @@ def emboss_image(image: Image.Image) -> Image.Image:
 
 
 def normalize_image(image: Image.Image, equalize: bool = False) -> Image.Image:
+    import cv2
+
     array = pil_to_array(image)
     rgb = array[:, :, :3]
     if equalize:
@@ -279,6 +292,8 @@ def contrast_stretch(image: Image.Image, low: float, high: float) -> Image.Image
 
 
 def gamma_image(image: Image.Image, gamma: float) -> Image.Image:
+    import cv2
+
     array = pil_to_array(image)
     lut = np.clip(((np.arange(256) / 255.0) ** (1.0 / gamma)) * 255, 0, 255).astype(np.uint8)
     array[:, :, :3] = cv2.LUT(array[:, :, :3], lut)
@@ -286,6 +301,8 @@ def gamma_image(image: Image.Image, gamma: float) -> Image.Image:
 
 
 def modulate_image(image: Image.Image, brightness: float, saturation: float, hue: float) -> Image.Image:
+    import cv2
+
     array = pil_to_array(image)
     rgb = array[:, :, :3]
     hsv = cv2.cvtColor(rgb, cv2.COLOR_RGB2HSV).astype(np.float32)
@@ -302,12 +319,16 @@ def tint_image(image: Image.Image, color: tuple[int, int, int, int], amount: flo
 
 
 def threshold_image(image: Image.Image, threshold: int) -> Image.Image:
+    import cv2
+
     gray = np.array(image.convert("L"))
     _, result = cv2.threshold(gray, threshold, 255, cv2.THRESH_BINARY)
     return Image.fromarray(result, "L").convert("RGBA")
 
 
 def adaptive_threshold_image(image: Image.Image, block_size: int, constant: float) -> Image.Image:
+    import cv2
+
     gray = np.array(image.convert("L"))
     block_size = max(3, block_size | 1)
     result = cv2.adaptiveThreshold(gray, 255, cv2.ADAPTIVE_THRESH_GAUSSIAN_C, cv2.THRESH_BINARY, block_size, constant)

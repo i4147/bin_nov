@@ -20,14 +20,11 @@ Usage:
 """
 
 from __future__ import annotations
-from multiprocessing import Pool, cpu_count
 import os
 from pathlib import Path
 import re
 import shutil
-import tarfile
 from typing import Any
-import zipfile
 
 import libcst as cst
 from libcst.metadata import MetadataWrapper, PositionProvider
@@ -200,6 +197,9 @@ def process_single_file(path: Path) -> list[dict[str, Any]]:
 
 
 def process_archive(path: Path) -> list[dict[str, Any]]:
+    import tarfile
+    import zipfile
+
     entities: list[dict[str, Any]] = []
 
     if path.suffix in (".zip", ".whl"):
@@ -244,6 +244,8 @@ def worker_process(path_str: str) -> list[dict[str, Any]]:
 
 
 def main() -> int:
+    from multiprocessing import Pool, cpu_count
+
     print(f"Starting analysis in {Path.cwd()}...")
 
     if OUTPUT_DIR.exists():

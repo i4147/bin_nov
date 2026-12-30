@@ -13,14 +13,10 @@ loguru for logging.
 import argparse
 from fnmatch import fnmatchcase
 import json
-from multiprocessing import Pool
-from multiprocessing.pool import AsyncResult
 import os
 from pathlib import Path
 import sys
 from typing import Final
-
-from loguru import logger
 
 
 _RGLIB_SKIP_DIRS = {
@@ -89,6 +85,8 @@ StripResult = tuple[Path, bool, str]
 
 
 def find_notebook_files(paths: list[Path]) -> set[Path]:
+    from loguru import logger
+
     notebook_files: set[Path] = set()
 
     for path in paths:
@@ -147,6 +145,10 @@ def strip_notebook_output(notebook_path: Path) -> StripResult:
 
 
 def process_notebooks(paths: list[Path]) -> None:
+    from multiprocessing import Pool
+    from multiprocessing.pool import AsyncResult
+    from loguru import logger
+
     notebook_files: set[Path] = find_notebook_files(paths)
     if not notebook_files:
         print("No .ipynb files found to process.")
@@ -178,6 +180,8 @@ def process_notebooks(paths: list[Path]) -> None:
 
 
 def main() -> None:
+    from loguru import logger
+
     parser = argparse.ArgumentParser(
         description="Strip outputs from Jupyter notebook (.ipynb) files",
         formatter_class=argparse.RawDescriptionHelpFormatter,

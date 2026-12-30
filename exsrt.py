@@ -2,10 +2,10 @@
 from pathlib import Path
 import sys
 
-from py_subtitle_extractor import extract_subtitle_tracks, extract_subtitles_as_srt
-
 
 def main() -> None:
+    from py_subtitle_extractor import extract_subtitle_tracks, extract_subtitles_as_srt
+
     if len(sys.argv) < 2:
         print(f"Usage: {sys.argv[0]} <input.mkv> [track_number]")
         sys.exit(1)

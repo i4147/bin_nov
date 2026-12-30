@@ -4,10 +4,10 @@ import asyncio
 from pathlib import Path
 import sys
 
-from pyppeteer import launch
-
 
 async def main():
+    from pyppeteer import launch
+
     url = sys.argv[1]
     browser = await launch()
     page = await browser.newPage()

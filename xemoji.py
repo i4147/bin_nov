@@ -14,7 +14,6 @@ Examples:
 from __future__ import annotations
 from fnmatch import fnmatchcase
 import json
-from multiprocessing import Pool
 import os
 from pathlib import Path
 import re
@@ -126,6 +125,8 @@ def scan_file(path: Path) -> dict[str, str]:
 
 
 def main() -> None:
+
+    from multiprocessing import Pool
 
     here = Path.cwd()
     out_path = here / "emojis.json"

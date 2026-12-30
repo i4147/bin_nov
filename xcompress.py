@@ -33,7 +33,6 @@ import gzip
 import hashlib
 import io
 import lzma
-import multiprocessing as mp
 import os
 from pathlib import Path
 import shutil
@@ -42,10 +41,7 @@ import tarfile
 import tempfile
 import time
 from typing import Any, Optional
-import zipfile
 import zlib
-
-from loguru import logger
 
 
 _RGLIB_SKIP_DIRS = {
@@ -164,6 +160,8 @@ def _sevenz_c(d: bytes, l: int, name: str = "data") -> bytes:
 
 def _zip_c(d: bytes, l: int, name: str = "data") -> bytes:
 
+    import zipfile
+
     buf = io.BytesIO()
     with zipfile.ZipFile(buf, "w", compression=zipfile.ZIP_DEFLATED, compresslevel=l) as zf:
         zf.writestr(name, d)
@@ -171,6 +169,8 @@ def _zip_c(d: bytes, l: int, name: str = "data") -> bytes:
 
 
 def _zip_d(d: bytes) -> bytes:
+
+    import zipfile
 
     with zipfile.ZipFile(io.BytesIO(d), "r") as zf:
         return zf.read(zf.namelist()[0])
@@ -298,6 +298,9 @@ def _mp_chunk_worker(args: tuple[str, bytes]) -> bytes:
 
 
 def cmd_bench(args: argparse.Namespace) -> int:
+    import multiprocessing as mp
+    from loguru import logger
+
     src = Path(args.path).expanduser()
     if not src.exists():
         logger.error("Path does not exist: {}", src)
@@ -367,6 +370,8 @@ def cmd_bench(args: argparse.Namespace) -> int:
 
 
 def _archive_one_file(job: tuple[str, str, list[str], bool]) -> Optional[str]:
+    from loguru import logger
+
     fpath, out_dir, codecs, keep_all = job
     p = Path(fpath)
     try:
@@ -397,6 +402,9 @@ def _archive_one_file(job: tuple[str, str, list[str], bool]) -> Optional[str]:
 
 
 def cmd_archive(args: argparse.Namespace) -> int:
+    import multiprocessing as mp
+    from loguru import logger
+
     target = Path(args.path).expanduser()
     if not target.exists():
         logger.error("Path does not exist: {}", target)
@@ -431,6 +439,8 @@ def cmd_archive(args: argparse.Namespace) -> int:
 def _compress_one_file(
     src: Path, codec: Codec, level: int, keep: bool, verify: bool, out_dir: Optional[Path] = None
 ) -> Optional[Path]:
+    from loguru import logger
+
     try:
         data = src.read_bytes()
     except OSError as e:
@@ -468,6 +478,8 @@ def _compress_one_file(
 def _compress_dir_as_tar(
     src: Path, codec: Codec, level: int, keep: bool, verify: bool, out_dir: Optional[Path] = None
 ) -> Optional[Path]:
+    from loguru import logger
+
     data, arc = tar_bytes(src)
     try:
         blob = codec.compress(data, level)
@@ -483,6 +495,9 @@ def _compress_dir_as_tar(
 
 
 def cmd_compress(args: argparse.Namespace) -> int:
+    import multiprocessing as mp
+    from loguru import logger
+
     codec = CODECS.get(args.algo)
     if codec is None:
         logger.error("Unknown or unavailable codec: {} (available: {})", args.algo, ", ".join(sorted(CODECS)))
@@ -527,6 +542,8 @@ def _guess_codec_from_name(name: str) -> Optional[Codec]:
 
 
 def _decompress_one_file(src: Path, codec: Codec, keep: bool, out_dir: Optional[Path] = None) -> Optional[Path]:
+    from loguru import logger
+
     if codec.decompress is None:
         logger.error("No decompressor implemented for codec {}", codec.name)
         return None
@@ -586,6 +603,9 @@ def _decompress_worker(job: tuple[str, str, bool, Optional[str]]):
 
 
 def cmd_decompress(args: argparse.Namespace) -> int:
+    import multiprocessing as mp
+    from loguru import logger
+
     src = Path(args.path).expanduser()
     if not src.exists():
         logger.error("Path does not exist: {}", src)
@@ -643,6 +663,8 @@ def cmd_decompress(args: argparse.Namespace) -> int:
 
 
 def _subdir_compress(job: tuple[str, str, int]) -> bool:
+    from loguru import logger
+
     dpath, cname, level = job
     src = Path(dpath)
     codec = CODECS[cname]
@@ -660,6 +682,8 @@ def _subdir_compress(job: tuple[str, str, int]) -> bool:
 
 
 def _subdir_decompress(job: tuple[str, bool]) -> bool:
+    from loguru import logger
+
     p, keep = job
     src = Path(p)
     codec = _guess_codec_from_name(src.name)
@@ -694,6 +718,9 @@ def _subdir_decompress(job: tuple[str, bool]) -> bool:
 
 
 def cmd_subdirs(args: argparse.Namespace) -> int:
+    import multiprocessing as mp
+    from loguru import logger
+
     codec = CODECS.get(args.algo)
     if codec is None:
         logger.error("Unknown codec: {}", args.algo)
@@ -812,6 +839,8 @@ def build_parser() -> argparse.ArgumentParser:
 
 
 def main(argv: Optional[Sequence[str]] = None) -> int:
+    from loguru import logger
+
     ap = build_parser()
     ns = ap.parse_args(argv)
     level = "DEBUG" if ns.verbose else ("WARNING" if ns.quiet else "INFO")

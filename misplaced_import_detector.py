@@ -7,8 +7,6 @@ import os
 from pathlib import Path
 import sys
 
-import libcst as cst
-
 
 _RGLIB_SKIP_DIRS = {
     ".git",
@@ -88,6 +86,8 @@ def find_misplaced_imports(module):
       - inside functions / classes, or
       - at module level but after regular code.
     """
+    import libcst as cst
+
     misplaced = []
     seen_line_nos = set()
     seen_non_import = False
@@ -143,6 +143,8 @@ def move_imports(module, misplaced_nodes):
 
     Returns (new_source, moved_count).
     """
+    import libcst as cst
+
     line_nos = {n.lineno for n in misplaced_nodes}
 
     class Mover(cst.CSTTransformer):
@@ -252,6 +254,8 @@ def collect_files(paths):
 
 
 def main():
+    import libcst as cst
+
     parser = argparse.ArgumentParser(description="Report .py files that have imports not at head of file.")
     parser.add_argument("files", nargs="+", help="Files or directories to scan")
     parser.add_argument("-i", "--interactive", action="store_true", help="Ask before moving each import")

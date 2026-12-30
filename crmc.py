@@ -32,7 +32,6 @@ import difflib
 import enum
 import functools
 import io
-import multiprocessing as mp
 from multiprocessing.pool import AsyncResult, Pool
 import os
 from pathlib import Path
@@ -46,7 +45,6 @@ from typing import TYPE_CHECKING, Final, Literal, get_args
 
 from dh import MAX_WORKERS, SKIP_DIRS, atomic_write
 import libcst as cst
-from loguru import logger
 
 
 CHUNKSIZE: Final[int] = 8
@@ -332,6 +330,8 @@ def _looks_like_python_script(path: Path) -> bool:
 
 def _log_walk_error(error: OSError) -> None:
 
+    from loguru import logger
+
     logger.warning("Cannot traverse {}: {}", error.filename, error.strerror or error)
 
 
@@ -384,6 +384,8 @@ def iter_results(pool: Pool, method: PoolMethod, paths: Iterable[Path], options:
 
 
 def report_result(result: FileResult, *, stats: bool, options: Options) -> None:
+
+    from loguru import logger
 
     match result.status:
         case Status.CHANGED:
@@ -480,12 +482,17 @@ def build_parser() -> argparse.ArgumentParser:
 
 def configure_logging(*, verbose: bool, quiet: bool) -> None:
 
+    from loguru import logger
+
     logger.remove()
     level = "DEBUG" if verbose else "ERROR" if quiet else "INFO"
     logger.add(sys.stderr, level=level, format="<level>{level: <8}</level> | {message}")
 
 
 def main(argv: Sequence[str] | None = None) -> int:
+
+    import multiprocessing as mp
+    from loguru import logger
 
     args = build_parser().parse_args(argv)
     configure_logging(verbose=args.verbose, quiet=args.quiet)

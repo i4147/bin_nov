@@ -50,11 +50,8 @@ import os
 from pathlib import Path
 import shutil
 import sys
-import tarfile
 import time
 from typing import Optional, Sequence
-
-from loguru import logger
 
 
 _RGLIB_SKIP_DIRS = {
@@ -230,6 +227,8 @@ class Tool:
         self.close()
 
     def _compress_small(self, src: Path, dst: Path) -> bool:
+        from loguru import logger
+
         try:
             data = src.read_bytes()
             if not data:
@@ -241,6 +240,8 @@ class Tool:
             return False
 
     def _compress_chunked(self, src: Path, dst: Path, size: int) -> bool:
+        from loguru import logger
+
         chunk = self.cfg.chunk_size
         try:
             n = (size + chunk - 1) // chunk
@@ -279,6 +280,9 @@ class Tool:
 
     @staticmethod
     def _create_tar(src_dir: Path, tar_path: Path) -> bool:
+        import tarfile
+        from loguru import logger
+
         try:
             with tarfile.open(tar_path, "w") as tf:
                 for p in rglob(src_dir, "*"):
@@ -292,6 +296,9 @@ class Tool:
 
     @staticmethod
     def _extract_tar(tar_path: Path, dest: Path) -> bool:
+        import tarfile
+        from loguru import logger
+
         try:
             dest.mkdir(parents=True, exist_ok=True)
             with tarfile.open(tar_path, "r") as tf:
@@ -302,6 +309,9 @@ class Tool:
             return False
 
     def compress_dir(self, src_dir: Path) -> bool:
+        import tarfile
+        from loguru import logger
+
         tar_path = src_dir.with_name(src_dir.name + ".tar")
         out_path = src_dir.with_name(src_dir.name + self.cfg.tar_ext)
         try:
@@ -340,6 +350,8 @@ class Tool:
             return False
 
     def compress_single_file(self, src: Path) -> tuple[bool, int, int]:
+        from loguru import logger
+
         dst = Path(str(src) + self.cfg.file_ext)
         if dst.exists():
             print(f"Skipping {src.name} - output already exists")
@@ -368,6 +380,8 @@ class Tool:
             return (False, 0, 0)
 
     def decompress_single_file(self, src: Path) -> bool:
+        from loguru import logger
+
         if src.suffix != self.cfg.file_ext:
             return False
         dst = src.with_suffix("")
@@ -384,6 +398,9 @@ class Tool:
             return False
 
     def decompress_archive(self, archive: Path) -> bool:
+        import tarfile
+        from loguru import logger
+
         tar_path = archive.with_suffix("")
 
         dest = archive.parent
@@ -434,6 +451,8 @@ class Tool:
         ]
 
     def compress(self, paths: Sequence[Path]) -> None:
+        from loguru import logger
+
         cwd = Path.cwd()
 
         if paths:
@@ -483,6 +502,8 @@ class Tool:
             logger.error("\n❌ No files were successfully compressed")
 
     def decompress(self, paths: Sequence[Path]) -> None:
+        from loguru import logger
+
         cwd = Path.cwd()
 
         if paths:
@@ -535,6 +556,8 @@ class Tool:
 def run_gzip_files(
     directories: Sequence[Path], excludes: Sequence[str], workers: int, chunk_size: int, level: int
 ) -> int:
+    from loguru import logger
+
     exclude_set: set[str] = set(EXCLUDE_GZIPER)
     for e in excludes:
         if not e.startswith("."):
@@ -705,6 +728,8 @@ def build_parser() -> argparse.ArgumentParser:
 
 
 def main(argv: Optional[Sequence[str]] = None) -> int:
+    from loguru import logger
+
     parser = build_parser()
     args = parser.parse_args(argv)
 

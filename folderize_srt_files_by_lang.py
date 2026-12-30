@@ -3,8 +3,6 @@ from fnmatch import fnmatchcase
 import os
 from pathlib import Path
 
-import pycld2 as cld2
-
 
 _RGLIB_SKIP_DIRS = {
     ".git",
@@ -71,6 +69,8 @@ def get_srt_files(directory: Path) -> list[Path]:
 
 
 def detect_language(file_path: Path):
+    import pycld2 as cld2
+
     try:
         with open(file_path, "r", encoding="utf-8") as f:
             content = f.read()

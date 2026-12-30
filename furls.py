@@ -7,15 +7,12 @@ import os
 from pathlib import Path
 import re
 import sys
-import tarfile
 from tarfile import TarFile
 import tempfile
 from urllib.parse import urlparse
-import zipfile
 from zipfile import ZipFile
 
 from dh import append_text, is_valid_url
-import zstandard as zstd
 
 
 DEFAULT_MAX_MB = 15
@@ -87,6 +84,9 @@ def is_archive_name(name) -> bool:
 
 
 def open_tar_from_zst_path(path):
+    import tarfile
+    import zstandard as zstd
+
     temp = tempfile.TemporaryFile()
     with Path(path).open("rb") as fh:
         dctx = zstd.ZstdDecompressor()
@@ -149,6 +149,10 @@ def process_tarfile_obj(tarf: TarFile, max_bytes, exts, found, recursion_depth, 
 
 
 def process_bytes_as_archive(b, name, max_bytes, exts, found, recursion_depth: int = 0, max_recursion: int = 3) -> None:
+    import tarfile
+    import zipfile
+    import zstandard as zstd
+
     lname = name.lower()
     bio = io.BytesIO(b)
     try:
@@ -195,6 +199,10 @@ def process_bytes_as_archive(b, name, max_bytes, exts, found, recursion_depth: i
 
 
 def process_path(path: str, max_bytes: int, exts, found, recursion_limit=999) -> None:
+    import tarfile
+    import zipfile
+    import zstandard as zstd
+
     p = Path(path)
     try:
         size = p.stat().st_size

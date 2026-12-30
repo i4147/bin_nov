@@ -16,7 +16,6 @@ import shutil
 import sys
 from typing import TYPE_CHECKING, Any
 
-from cairosvg import svg2png
 from PIL import (
     Image,
     Image as pil_image,
@@ -100,6 +99,8 @@ def load_pillow() -> Any:
 
 def load_image(path: Path, dpi: int, bg_color: str | None) -> Any:
     """Open an image (SVG via cairosvg), composited onto *bg_color*."""
+    from cairosvg import svg2png
+
     Image = load_pillow()
     if path.suffix.lower() == ".svg":
         try:
