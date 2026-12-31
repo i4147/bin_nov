@@ -8,37 +8,18 @@ import sys
 from typing import TYPE_CHECKING, Any, Literal, Protocol, Sequence
 
 
-try:
-    import git as gitpython
+import git as gitpython
+import pygit2
+from dulwich import porcelain as dulwich_porcelain
+from dulwich.repo import Repo as DulwichRepo
 
-    HAS_GITPYTHON = True
-except ImportError:
-    HAS_GITPYTHON = False
-
-try:
-    import pygit2
-
-    HAS_PYGIT2 = True
-except ImportError:
-    HAS_PYGIT2 = False
-
-try:
-    from dulwich import porcelain as dulwich_porcelain
-    from dulwich.repo import Repo as DulwichRepo
-
-    HAS_DULWICH = True
-except ImportError:
-    HAS_DULWICH = False
+HAS_DULWICH = True
+HAS_PYGIT2 = True
+HAS_GITPYTHON = True
 
 BackendName = Literal["subprocess", "gitpython", "pygit2", "dulwich"]
 WHITE_LIST: set[str] = {"py.typed", "__init__.py"}
-AVAILABLE_BACKENDS: list[BackendName] = ["subprocess"]
-if HAS_GITPYTHON:
-    AVAILABLE_BACKENDS.append("gitpython")
-if HAS_PYGIT2:
-    AVAILABLE_BACKENDS.append("pygit2")
-if HAS_DULWICH:
-    AVAILABLE_BACKENDS.append("dulwich")
+AVAILABLE_BACKENDS: list[BackendName] = ["subprocess","gitpython","dulwich","pygit2"]
 
 
 def format_commit_message(when: datetime | None = None) -> str:
@@ -98,7 +79,6 @@ def find_empty_files(repo: Path, paths: Sequence[str]) -> list[str]:
 
 
 def get_diff_stat(repo: Path) -> str:
-    """Return ``git diff HEAD --stat`` output (read-only, informational)."""
     try:
         result = subprocess.run(
             ["git", "diff", "HEAD", "--stat"], cwd=repo, capture_output=True, text=True, check=False
